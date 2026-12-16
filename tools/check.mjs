@@ -9,6 +9,9 @@
 //   1. every inline <script> parses (catches the most common breakage: a bad edit to a big file)
 //   2. the page loads in headless Chrome and runs for a few seconds (past the intro animation)
 //      without an uncaught exception or console.error
+//   3. chess-two only: plays a turn-based and a real-time game against its own computer player
+//      (a scripted white side), and fails if either side stops launching or anything throws
+//   4. any test files in engine/ (engine/*.test.js) pass under node --test
 // Exit code 0 = all good, 1 = something failed (details printed).
 
 import { readFileSync, mkdtempSync, rmSync, existsSync } from 'node:fs';
@@ -73,6 +76,39 @@ function cdp(wsUrl) {
   }));
 }
 
+const PLAY_MS = Number(process.env.CHECK_PLAY_MS || 12000);
+// runs inside the page: white launches a random legal move (captures first) every 150 ms, the page's
+// own computer player answers as black. Reports launch counts per side.
+function playTest(timing, ms){
+  return new Promise(done => {
+    const C2 = window.ChessTwo;
+    if (!C2) return done({error: 'window.ChessTwo is missing'});
+    const P = Object.assign({}, C2.P, {timing, clockMin: 2});
+    C2.setP(P); C2.mode = 'hard'; C2.startGame();
+    const G = C2.G, st = G.st, n = {w: 0, b: 0};
+    let last = null;
+    const t0 = performance.now();
+    const iv = setInterval(() => {
+      try {
+        if (st.last && st.last !== last){ last = st.last; n[st.last.side]++; }
+        if (st.over || performance.now()-t0 > ms){
+          clearInterval(iv);
+          return done({w: n.w, b: n.b, caps: G.captured.w.length+G.captured.b.length, over: st.over ? st.over+' ('+st.reason+')' : null,
+            error: (!st.over && (n.w < 3 || n.b < 3)) ? 'too few launches (white '+n.w+', black '+n.b+')' : null});
+        }
+        if (st.count > 0 || st.paused) return;
+        if (G.turns() && (st.turn !== 'w' || st.phase !== 'aim')) return;
+        const opts = [];
+        for (const p of G.pieces) if (p.alive && p.side === 'w' && !p.mv) for (const a of G.candidates(p)) if (!G.launchError(p, a)) opts.push(a);
+        if (!opts.length) return;
+        const caps = opts.filter(a => a.caps.length);
+        const a = (caps.length ? caps : opts)[Math.floor(Math.random()*(caps.length || opts.length))];
+        G.launch(a.p, a);
+      } catch (e) { clearInterval(iv); done({error: String(e && e.stack || e)}); }
+    }, 150);
+  });
+}
+
 async function runtimeCheck(game, chrome) {
   const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' });
   const target = await res.json();
@@ -94,6 +130,12 @@ async function runtimeCheck(game, chrome) {
   const probe = await c.send('Runtime.evaluate', { returnByValue: true, expression:
     `({canvas: document.querySelectorAll('canvas').length, title: document.title})` });
   if (!probe.result.value?.canvas) errors.push('no <canvas> on the page after load');
+  if (game === 'chess-two' && !errors.length) for (const timing of ['turns', 'realtime']) {
+    const r = await c.send('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `(${playTest})(${JSON.stringify(timing)}, ${PLAY_MS})` });
+    const v = r.result.value || {};
+    if (r.exceptionDetails || v.error) errors.push(`${timing} game: ${v.error || r.exceptionDetails.exception?.description}`);
+    else console.log(`ok   chess-two ${timing} game: white ${v.w} launches, black ${v.b}, ${v.caps} captures${v.over ? ', finished: ' + v.over : ''}`);
+  }
   if (process.env.FOREMAN_SHOT) {
     const shot = await c.send('Page.captureScreenshot', { format: 'png' });
     const { writeFileSync } = await import('node:fs');
@@ -117,5 +159,14 @@ if (!failed) {
     try { for (const g of games) await runtimeCheck(g, chrome); }
     finally { chrome.proc.kill(); setTimeout(() => rmSync(chrome.prof, { recursive: true, force: true }), 500); }
   }
+}
+// engine unit tests, if any
+const { readdirSync } = await import('node:fs');
+const tests = existsSync(join(ROOT, 'engine')) ? readdirSync(join(ROOT, 'engine')).filter(f => f.endsWith('.test.js')).map(f => join(ROOT, 'engine', f)) : [];
+if (tests.length && !wanted.length) {
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync(process.execPath, ['--test', ...tests], { encoding: 'utf8' });
+  if (r.status !== 0) fail('engine', 'unit tests failed\n' + (r.stdout + r.stderr).slice(-3000));
+  else console.log(`ok   engine: ${tests.length} test file(s) pass`);
 }
 process.exit(failed ? 1 : 0);

@@ -11,7 +11,9 @@ Full design notes (rules, every tunable parameter, AI heuristics, metrics): `ref
 
 | Path | What it is |
 |---|---|
-| `chess-two/index.html` | The main game. One self-contained file (~2,350 lines): HTML, CSS, and one `<script>` wrapped in an IIFE `(() => { "use strict"; ... })();`. |
+| `engine/engine.js` | **The rules engine**: the only copy of Chess Two's rules (both modes), with no DOM. Loaded by the game page with a plain `<script src="../engine/engine.js">` and by Node with `require`. |
+| `engine/engine.test.js` | Engine unit tests (`node --test engine/`). |
+| `chess-two/index.html` | The main game page (~1,800 lines): screen, input, sound, computer player and friend play on top of the engine. HTML, CSS, and one `<script>` wrapped in an IIFE. |
 | `jellybrawl/index.html` | A real-time card-battler variant. Same single-file style (~1,270 lines). |
 | `reference/kinetic-chess-export/` | The original v1 game, the Lab, the optimizer and `HANDOFF.md`. **Read-only reference: do not edit.** |
 | `tools/check.mjs` | Smoke test (no npm install): syntax-checks every inline script, then loads each game in headless Chrome for 5 s and fails on any uncaught exception or `console.error`. |
@@ -19,25 +21,33 @@ Full design notes (rules, every tunable parameter, AI heuristics, metrics): `ref
 ## Commands
 
 ```bash
-node tools/check.mjs              # test everything. Run this before you finish. Must print only "ok" lines.
+node tools/check.mjs              # test everything: engine unit tests, both pages load, chess-two plays a turn and a real-time game. Must print only "ok" lines.
+node --test engine/               # engine unit tests only
 node tools/check.mjs chess-two    # test one game
 FOREMAN_SHOT=out.png node tools/check.mjs chess-two   # also save a 1280x900 screenshot
 open chess-two/index.html         # play it (macOS)
 ```
 
-There is no build step, no bundler and no package.json yet. Vanilla JS, Canvas 2D, no frameworks.
+There is no build step and no bundler. Vanilla JS, Canvas 2D, no frameworks.
+
+## The engine (engine/engine.js)
+
+- Module exports: `SCHEMA` (every rule: key, label, range, "next game" or live), `PRESETS`, `DEFAULTS`, `cleanParams(obj)` (sanitise params from anywhere), constants (`N`, `TICK` = 1/60, `VAL`, lane vectors), `mulberry32(seed)`, and `createGame({params, seed, hooks})`.
+- A game instance holds `pieces`, `energy`, `clock`, `captured`, `st`. **These objects are created once and only mutated in place**: the page keeps references to them, so never reassign them.
+- Main calls: `setup()`, `update(dt)` (advance the game; the computer player is NOT in here), `request(side, {k:'l', i, x, y, b})` (a player's launch of piece `i` toward `(x, y)` with flick boost `b`; `{k:'e', i}` takes en passant) which validates and returns `{ok}` or `{ok:false, error}`, `launchError(p, a)`, `aimAt(p, x, y)`, `candidates(p)`, `attackedBy(...)`, `snapshot()` (the whole visible game as JSON), `resign(side)`, `setParams(P)`.
+- Hooks (all optional): `sfx(name)`, `burst(x, y, colorKey, n)`, `over(winner, reason)`, `turn(more)`, `qte(Q)`, `isCpu(side)`.
+- **Determinism**: same params + same seed + same requests at the same `st.tick`, stepped with `update(TICK)`, gives the identical game in both modes. The tests check this. Never use `Math.random()`, `Date` or `performance.now()` in the engine (use the seeded `rng`).
 
 ## Map of chess-two/index.html
 
 The script is split by banner comments `// ================= NAME =================`. Search for the banner
 instead of trusting line numbers. In order:
 
-- **TUNABLE PARAMETERS**: `SCHEMA` (every rule: key, label, range, "next game" or live), `PRESETS`, `DEFAULTS`, the `P` params object, saved in `localStorage` key `chess-two-params`.
-- **constants**: piece values `VAL`, glyphs `GL`, lane vectors `ORTHO`/`DIAG`/`KN`, AI difficulty table `DIFF`.
-- **state**: `pieces` array, `st` game state, `add`, `setup`.
-- **geometry**: `lanes`, `wallDist`, `reflect`, `castRay`, `trace` (full prediction of a launch; drives the aim preview and the AI), `resolveLine`, `resolveJump`, castling `castleFor`, `aimAt`.
-- **simulation**: fast flicks (`boostOf`, `applyBoost`), `launch`, `stop`, en passant QTE (`qte*`), `capture`, `land`, `collide`, `physics(dt)` (sub-stepped), check QTE (`scanCheck`, `check*`), turns (`beginTurn`, `afterLaunch`), `update(dt)`.
-- **computer opponent**: `attackedBy`, `candidates`, `scoreMove`, `lookahead`, `bestMove`, `aiTurn`, `aiTick`.
+- **TUNABLE PARAMETERS**: loads `P` from `localStorage` key `chess-two-params`. `setP(p)` is the only way to swap the whole params object (it tells the engine).
+- **constants**: glyphs `GL`, AI difficulty table `DIFF`, colours `C`, then `const G = E.createGame(...)` with the page's hooks.
+- **state**: `pieces`, `energy`, `clock`, `captured`, `st` come from `G`; the page adds UI fields to `st` (`sel`, `aim`, `mouse`, `mode`, `running`, `paused`...). Engine functions are destructured from `G` so the rest of the file calls them by their plain names.
+- **simulation**: only the drag-speed measurement for fast flicks, and `update(dt)` = `G.update(dt)` then the computer player.
+- **computer opponent**: `scoreMove`, `lookahead`, `bestMove`, `aiTurn`, `aiTick` (the computer plays black).
 - **input**: pointer handling, `pickPiece`, `tryLaunch`. Board flips for the online guest (`FLIP`).
 - **drawing**: `drawBoard`, `drawPiece`, `drawAim`, check effects, `draw()`.
 - **intro**, **sound** (WebAudio tones, `sfx`), **UI** (side panel, clock text, parameter panel `buildParams`).
@@ -55,9 +65,10 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 2. **Run `node tools/check.mjs` before finishing.** A missing bracket in one place breaks the whole game.
 3. **Keep each game one self-contained HTML file** that works when opened straight from disk, unless the task explicitly
    says to split code out. No build steps, no npm packages in the games.
-4. **New rules go through `SCHEMA`** so they show in the House rules tab and save with the other params. Keep the existing defaults unless the task says to change them.
-5. **Keep the engine deterministic in turn mode.** Simulation code (geometry, simulation) must not read the DOM, the clock or `Math.random()` except where it already does (AI noise). Drawing and FX must never change game state.
-6. **Don't break online play.** If you add state that both players must see, add it to `snapshot()` / `applySnap()`.
+4. **Rules changes go in `engine/engine.js`, never in the page.** New rules go through `SCHEMA` so they show in the House rules tab and save with the other params. Keep the existing defaults unless the task says to change them. Add or update a test in `engine/engine.test.js`.
+5. **Keep the engine deterministic and DOM-free** (see above). Drawing and FX must never change game state.
+6. **Don't break online play.** If you add state that both players must see, add it to the engine's `snapshot()` and the page's `applySnap()`.
+   The page exposes `window.ChessTwo = {G, startGame, P, setP, mode}` for tests and the console.
 7. Style: 2-space indent, short functions, terse names that match the surrounding code, `const` by default. Comments explain *why*, in plain sentences.
 8. Do not edit anything under `reference/`.
 9. Never commit secrets, API keys or tokens. The repo may be shared.

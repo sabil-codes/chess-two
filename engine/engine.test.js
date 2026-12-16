@@ -1,0 +1,123 @@
+// Engine unit tests: node --test engine/   (also run by tools/check.mjs)
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const E = require('./engine.js');
+
+function game(over = {}, seed = 1){
+  const g = E.createGame({params: Object.assign({}, E.DEFAULTS, over), seed});
+  g.setup(); g.st.running = true;
+  return g;
+}
+const run = (g, s) => { for (let i = 0; i < Math.round(s/E.TICK); i++) g.update(E.TICK); };
+const idx = (g, type, side) => g.pieces.findIndex(p => p.alive && p.type === type && p.side === side);
+// empty the board, then place pieces: [[type, side, x, y], ...]
+function place(g, list){ g.pieces.length = 0; for (const [t, s, x, y] of list) g.add(t, s, x, y); }
+
+test('a new game has the standard 32 pieces and white to move', () => {
+  const g = game();
+  assert.equal(g.pieces.length, 32);
+  for (const s of ['w', 'b']) assert.equal(g.pieces.filter(p => p.side === s).map(p => p.type).sort().join(''), 'bbknnppppppppqrr');
+  assert.equal(g.st.turn, 'w');
+  assert.equal(g.clock.w, 300);
+});
+
+test('cleanParams keeps known keys, clamps ranges and drops junk', () => {
+  const p = E.cleanParams({radius: 9, speed: 'fast', headOn: 'explode', timing: 'realtime', hack: 1, pierce: 2});
+  assert.equal(p.radius, 0.48);
+  assert.equal(p.speed, E.DEFAULTS.speed);
+  assert.equal(p.headOn, E.DEFAULTS.headOn);
+  assert.equal(p.timing, 'realtime');
+  assert.equal(p.pierce, 2);
+  assert.ok(!('hack' in p));
+});
+
+test('a rook launch along an open file captures the first enemy it meets', () => {
+  const g = game();
+  place(g, [['k', 'w', 7.5, 7.5], ['k', 'b', 7.5, 0.5], ['r', 'w', 0.5, 4.5], ['n', 'b', 5.5, 4.5], ['b', 'b', 6.5, 4.5]]);
+  const r = g.request('w', {k: 'l', i: 2, x: 7.5, y: 4.5});
+  assert.deepEqual(r, {ok: true});
+  run(g, 2);
+  assert.equal(g.pieces[3].alive, false, 'knight captured');
+  assert.equal(g.pieces[4].alive, true, 'bishop behind it untouched (pierce 1)');
+  assert.ok(Math.abs(g.pieces[2].x - 5.5) < 1e-6, 'rook takes the captured piece\'s spot');
+  assert.deepEqual(g.captured.w, ['n']);
+  assert.equal(g.st.turn, 'b');
+});
+
+test('capturing the king ends the game', () => {
+  const g = game();
+  place(g, [['k', 'w', 7.5, 7.5], ['k', 'b', 0.5, 0.5], ['r', 'w', 0.5, 6.5]]);
+  assert.ok(g.request('w', {k: 'l', i: 2, x: 0.5, y: 0.2}).ok);
+  run(g, 2);
+  assert.equal(g.st.over, 'w');
+  assert.match(g.st.reason, /king/);
+  assert.equal(g.request('b', {k: 'l', i: 1, x: 1.5, y: 0.5}).ok, false, 'no moves after the end');
+});
+
+test('turn mode rejects moves out of turn and from the wrong side', () => {
+  const g = game();
+  const bp = idx(g, 'p', 'b'), wp = idx(g, 'p', 'w');
+  assert.equal(g.request('b', {k: 'l', i: bp, x: g.pieces[bp].x, y: 3}).ok, false);
+  assert.equal(g.request('b', {k: 'l', i: wp, x: g.pieces[wp].x, y: 4}).error, 'not your piece');
+  assert.equal(g.request('w', {k: 'l', i: wp, x: g.pieces[wp].x, y: 4}).ok, true);
+  assert.equal(g.request('w', {k: 'l', i: idx(g, 'n', 'w'), x: 2, y: 5.5}).ok, false, 'one launch per turn');
+});
+
+test('the clock runs only for the side to move and a flag ends the game', () => {
+  const g = game({clockMin: 0.5});
+  run(g, 10);
+  assert.ok(Math.abs(g.clock.w - 20) < 0.05);
+  assert.equal(g.clock.b, 30);
+  run(g, 21);
+  assert.equal(g.st.over, 'b');
+  assert.match(g.st.reason, /ran out of time/);
+});
+
+test('real-time mode spends energy and refuses unaffordable launches', () => {
+  const g = game({timing: 'realtime', energyStart: 5, energyRegen: 0});
+  const q = idx(g, 'n', 'w');
+  assert.ok(g.request('w', {k: 'l', i: q, x: g.pieces[q].x + 1, y: g.pieces[q].y - 2}).ok);
+  assert.ok(g.energy.w < 5 && g.energy.w > 0);
+  const p = idx(g, 'p', 'w');
+  const p2 = g.pieces.findIndex((x, i) => i !== p && x.alive && x.type === 'p' && x.side === 'w');
+  assert.ok(g.request('w', {k: 'l', i: p, x: g.pieces[p].x, y: 4}).ok, 'a pawn push still fits');
+  assert.equal(g.request('w', {k: 'l', i: p2, x: g.pieces[p2].x, y: 4}).error, 'Not enough energy');
+  assert.ok(g.request('b', {k: 'l', i: idx(g, 'p', 'b'), x: 0.5, y: 3}).ok, 'both sides move at once');
+});
+
+// Plays a game where both sides pick seeded-random legal launches, recording each request with its tick.
+function scripted(timing, seed, maxTicks){
+  const g = game({timing}, seed), pick = E.mulberry32(seed*7+1), log = [];
+  for (let t = 0; t < maxTicks && !g.st.over; t++){
+    for (const side of ['w', 'b']){
+      if (pick() > (timing === 'turns' ? 0.2 : 0.03)) continue;
+      const opts = [];
+      for (const p of g.pieces) if (p.alive && p.side === side && !p.mv) for (const a of g.candidates(p)) if (!g.launchError(p, a)) opts.push(a);
+      if (!opts.length) continue;
+      const a = opts[Math.floor(pick()*opts.length)];
+      const req = {k: 'l', i: g.pieces.indexOf(a.p), x: a.ex, y: a.ey, b: pick() < 0.2 ? 1.6 : 1};
+      if (g.request(side, req).ok) log.push({t: g.st.tick, side, req});
+    }
+    g.update(E.TICK);
+  }
+  return {g, log};
+}
+function replay(timing, seed, log, ticks){
+  const g = game({timing}, seed);
+  let j = 0;
+  for (let t = 0; t < ticks; t++){
+    while (j < log.length && log[j].t === g.st.tick){ assert.ok(g.request(log[j].side, log[j].req).ok, 'replayed move is legal'); j++; }
+    g.update(E.TICK);
+  }
+  return g;
+}
+
+for (const timing of ['turns', 'realtime']) {
+  test(`${timing}: replaying the same inputs gives the identical game`, () => {
+    const {g, log} = scripted(timing, 42, 60*240);
+    assert.ok(log.length > 10, 'enough moves to mean something: ' + log.length);
+    const again = replay(timing, 42, log, g.st.tick);
+    assert.deepEqual(again.snapshot(), g.snapshot());
+    assert.equal(again.st.over, g.st.over);
+  });
+}
