@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kinetic Chess Optimizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#dce3de; --ink:#17201d; --muted:#53615b; --panel:#e9eee9; --line:rgba(23,32,29,.16);
+  --felt:#25554a; --brass:#b5861f; --hit:#d6452f; --nov:#5b6fd0; --skill:#2f8a6c; --field:#f6f8f6; --grid:rgba(23,32,29,.08);
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1715; --ink:#e3eae6; --muted:#8e9f98; --panel:#16211e; --line:rgba(227,234,230,.13);
+    --brass:#d1a23a; --nov:#8597ee; --skill:#4fbf98; --field:#0f1715; --grid:rgba(227,234,230,.07); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1715; --ink:#e3eae6; --muted:#8e9f98; --panel:#16211e; --line:rgba(227,234,230,.13);
+  --brass:#d1a23a; --nov:#8597ee; --skill:#4fbf98; --field:#0f1715; --grid:rgba(227,234,230,.07); color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Chakra Petch",system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{display:grid;grid-template-columns:360px minmax(0,1fr);gap:24px;max-width:1280px;margin:0 auto;padding:20px}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr);padding:12px}.side{position:static!important;max-height:none!important}}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;position:sticky;top:20px;max-height:calc(100dvh - 40px);overflow:auto}
+h1{font-size:28px;line-height:1.05;margin:0 0 6px;font-weight:700;letter-spacing:-.01em}
+.lede{color:var(--muted);font-size:14px;line-height:1.45;margin:0 0 14px}
+h2{font-size:17px;margin:20px 0 8px}
+h3{font-size:15px;margin:0 0 6px}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--muted);margin-bottom:10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+select,button,input[type=number],textarea{font:inherit;font-size:15px;border:1px solid var(--line);background:var(--field);color:var(--ink);padding:7px 10px;border-radius:6px;width:100%}
+button{font-weight:600;cursor:pointer}
+button.primary{background:var(--felt);color:#f2eee2;border-color:transparent}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;margin:8px 0}.row>*{flex:1}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.help{font-size:12.5px;color:var(--muted);line-height:1.4;margin:2px 0 8px}
+table.prm{width:100%;border-collapse:collapse;font-size:13.5px}
+table.prm td{padding:4px 3px;border-top:1px solid var(--line);vertical-align:middle}
+table.prm td.v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;width:58px}
+table.prm td.b{width:70px}
+.mini{height:6px;background:var(--grid);border-radius:3px;position:relative}
+.mini i{position:absolute;top:0;bottom:0;left:0;background:var(--brass);border-radius:3px}
+input[type=checkbox]{accent-color:var(--brass);width:15px;height:15px}
+textarea{height:96px;font-size:12px;font-family:ui-monospace,Menlo,Consolas,monospace}
+details{margin-top:14px;font-size:14px}
+summary{cursor:pointer;font-weight:600}
+
+.main{display:grid;gap:18px;min-width:0}
+.status{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:18px;align-items:start}
+@media (max-width:700px){.status{grid-template-columns:minmax(0,1fr)}}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stat{background:var(--panel);padding:12px 14px}
+.stat b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--muted)}
+.stat.j b{color:var(--brass)}.stat.s b{color:var(--skill)}.stat.n b{color:var(--nov)}
+.live{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+.live canvas{display:block;width:100%;aspect-ratio:1;border-radius:4px}
+.live p{margin:8px 2px 0;font-size:13px;color:var(--muted);line-height:1.35;min-height:2.7em}
+.now{font-size:14px;color:var(--muted);margin-top:10px;line-height:1.4}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.panel canvas{display:block;width:100%;height:220px}
+.panel canvas.tall{height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin:2px 0 8px}
+.legend i{display:inline-block;width:12px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+.scroll{overflow-x:auto}
+table.log{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+table.log th,table.log td{padding:5px 8px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}
+table.log th{font-weight:600;color:var(--muted);border-top:0}
+table.log th:first-child,table.log td:first-child{text-align:left}
+table.log tr.best td{color:var(--brass);font-weight:600}
+.defs p{font-size:14px;line-height:1.5;margin:0 0 8px;max-width:75ch}
+.defs code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px}
+</style>
+</head>
+<body>
+<main class="wrap">
+<aside class="side">
+  <h1>Kinetic Chess Optimizer</h1>
+  <p class="lede">Computer players face each other under candidate rule sets. The search nudges the rules toward games where the stronger player reliably wins and no two games look alike.</p>
+
+  <div class="row">
+    <button class="primary" id="run">Start optimizing</button>
+    <button id="once">Evaluate current rules</button>
+  </div>
+
+  <h2>Players</h2>
+  <div class="two">
+    <label class="f">Weaker computer<select id="lo"></select></label>
+    <label class="f">Stronger computer<select id="hi"></select></label>
+  </div>
+  <div class="two">
+    <label class="f">Games per evaluation<input type="number" id="games" min="2" max="60" step="2"></label>
+    <label class="f">Move cap per game<input type="number" id="maxHalf" min="20" max="400" step="10"></label>
+  </div>
+  <p class="help">Colors alternate between games. A game that hits the move cap counts as a draw.</p>
+
+  <h2>Objective</h2>
+  <div class="two">
+    <label class="f">Skill weight<input type="number" id="wS" step="0.1"></label>
+    <label class="f">Novelty weight<input type="number" id="wN" step="0.1"></label>
+  </div>
+  <label class="f">Stalled-game penalty<input type="number" id="wL" step="0.1"></label>
+  <p class="help">Score = skill weight &times; skill + novelty weight &times; novelty &minus; penalty &times; share of games that hit the cap.</p>
+
+  <h2>Search</h2>
+  <div class="two">
+    <label class="f">Step size<input type="number" id="a" step="0.05" min="0"></label>
+    <label class="f">Probe size<input type="number" id="c" step="0.05" min="0.01" max="0.5"></label>
+  </div>
+  <label class="f">Re-check the current rules every<select id="centerEvery">
+    <option value="0">Never</option><option value="3">3 steps</option><option value="5">5 steps</option><option value="10">10 steps</option>
+  </select></label>
+
+  <h2>Rules being searched</h2>
+  <p class="help">Untick a rule to hold it fixed. The bar shows where each rule sits in its range.</p>
+  <table class="prm" id="prm"></table>
+
+  <details>
+    <summary>Use these rules in the Lab</summary>
+    <p class="help">Copy the current or best rules, then paste them into the Lab's Tune tab under "Save or share settings". You can also paste Lab settings here to start the search from them.</p>
+    <div class="row"><button id="cpCur">Copy current</button><button id="cpBest">Copy best</button></div>
+    <textarea id="json" spellcheck="false" aria-label="Settings as JSON"></textarea>
+    <div class="row"><button id="imp">Start from pasted</button></div>
+    <p class="help" id="jsonNote"></p>
+  </details>
+  <details>
+    <summary>Run data</summary>
+    <p class="help">The run is saved in this browser and resumes after a reload.</p>
+    <div class="row"><button id="cpLog">Copy run log</button><button id="reset">Clear run</button></div>
+  </details>
+</aside>
+
+<section class="main">
+  <div class="status">
+    <div>
+      <div class="stats">
+        <div class="stat"><b id="sIter">0</b><span>search steps</span></div>
+        <div class="stat"><b id="sGames">0</b><span>games simulated</span></div>
+        <div class="stat j"><b id="sJ">&ndash;</b><span>score, recent average</span></div>
+        <div class="stat s"><b id="sSkill">&ndash;</b><span>skill, recent average</span></div>
+        <div class="stat n"><b id="sNov">&ndash;</b><span>novelty, recent average</span></div>
+        <div class="stat j"><b id="sBest">&ndash;</b><span>best single score</span></div>
+      </div>
+      <p class="now" id="now">Idle. Press Start optimizing to begin.</p>
+    </div>
+    <div class="live">
+      <canvas id="board" aria-label="Game being simulated"></canvas>
+      <p id="liveCap">The game being simulated appears here.</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Score over the search</h3>
+    <div class="legend"><span><i style="background:var(--brass)"></i>Rolling average</span><span><i style="background:var(--muted)"></i>Each probe</span><span><i style="background:var(--ink)"></i>Re-checks of the current rules</span></div>
+    <canvas id="chJ"></canvas>
+  </div>
+  <div class="panel">
+    <h3>Skill and novelty</h3>
+    <div class="legend"><span><i style="background:var(--skill)"></i>Skill</span><span><i style="background:var(--nov)"></i>Novelty</span><span><i style="background:var(--hit)"></i>Games hitting the cap</span><span>Dashed line: skill of 0.5, a coin flip</span></div>
+    <canvas id="chSN"></canvas>
+  </div>
+  <div class="panel">
+    <h3>How the rules moved</h3>
+    <div class="legend"><span>Each row is a rule, each column a search step. Darker means lower in its range, gold means higher.</span></div>
+    <div class="scroll"><canvas id="chP" class="tall"></canvas></div>
+  </div>
+  <div class="panel">
+    <h3>Recent evaluations</h3>
+    <div class="scroll"><table class="log" id="log"></table></div>
+  </div>
+  <div class="panel defs">
+    <h3>How the metrics are measured</h3>
+    <p><strong>Skill</strong> is the stronger computer's score against the weaker one: a win counts 1, a draw 0.5, a loss 0. A value of 0.5 means the rules make the game a coin flip. A value of 1 means the better player always wins. The Elo gap in the table converts this to a rating difference, capped at &plusmn;800.</p>
+    <p><strong>Novelty</strong> is the average dissimilarity between every pair of games in an evaluation, from 0 (identical) to 1. Half of it comes from the moves themselves: each game becomes a set of moves written as piece, start square and end square, compared with Jaccard distance. The other half comes from the shape of the game: which pieces did the work, which pieces were captured, and how long it lasted.</p>
+    <p><strong>The search</strong> uses simultaneous-perturbation gradient ascent (SPSA). Every rule is scaled to a 0&ndash;1 range. Each step nudges all the rules at once in a random direction and its mirror image, plays both versions, and moves the rules toward whichever scored better. Two evaluations per step are enough to estimate a gradient across all the rules, which suits a slow, noisy simulation. On/off rules flip at the midpoint of their range, and whole-number rules round.</p>
+    <p><strong>Computer players.</strong> Random picks any legal launch. Greedy takes the biggest capture it can see. Careful also avoids landing where it can be captured and escapes threats. Deep is Careful plus a look one move ahead, checking which of its pieces would be left hanging. All of them add a little noise, so games differ.</p>
+  </div>
+</section>
+</main>
+
+<script>
+(() => {
+"use strict";
+// ======================= ENGINE (headless turn-based Kinetic Chess) =======================
+const LAB_DEFAULTS = {timing:'turns',clockMin:5,increment:3,launchesPerTurn:1,recoveryTurns:0,energyMax:10,energyRegen:.85,energyStart:4,cooldown:1.6,distCost:.25,costP:1,costN:2.5,costB:2.5,costR:3,costQ:4,costK:1.5,headOn:'both',radius:.34,speed:6.5,aimSpread:0,sliderRange:12,slideUntilHit:false,wallBounces:0,kingRange:1.5,kingFreeAim:true,knightFlies:true,pawnFirstPush:2.05,pawnPush:1.05,pawnStrike:1.45,pawnPushCaptures:false,pierce:1,ownBlock:true};
+let P = Object.assign({}, LAB_DEFAULTS), R = P.radius, pieces = [];
+const N = 8, VAL = {p:1,n:3,b:3,r:5,q:9,k:40};
+const GL = {k:'\u265A',q:'\u265B',r:'\u265C',b:'\u265D',n:'\u265E',p:'\u265F'};
+const S2 = Math.SQRT1_2;
+const ORTHO = [[1,0],[-1,0],[0,1],[0,-1]], DIAG = [[S2,S2],[S2,-S2],[-S2,S2],[-S2,-S2]];
+const KN = [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
+const other = s => s === 'w' ? 'b' : 'w';
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+let G = null;
+
+function setupBoard(){
+  pieces = [];
+  const back = 'rnbqkbnr';
+  const add = (type,side,x,y) => pieces.push({type,side,x,y,mv:null,rest:0,moved:false,alive:true,air:false});
+  for (let i = 0; i < 8; i++){ add(back[i],'b',i+.5,.5); add('p','b',i+.5,1.5); add('p','w',i+.5,6.5); add(back[i],'w',i+.5,7.5); }
+}
+function lanes(p){
+  const f = p.side === 'w' ? -1 : 1;
+  switch (p.type){
+    case 'p': return [{d:[0,f],max:p.moved?P.pawnPush:P.pawnFirstPush,mode:P.pawnPushCaptures?'line':'push'},{d:[S2,f*S2],max:P.pawnStrike,mode:'strike'},{d:[-S2,f*S2],max:P.pawnStrike,mode:'strike'}];
+    case 'r': return ORTHO.map(d => ({d,max:P.sliderRange,mode:'line',slider:true}));
+    case 'b': return DIAG.map(d => ({d,max:P.sliderRange,mode:'line',slider:true}));
+    case 'q': return ORTHO.concat(DIAG).map(d => ({d,max:P.sliderRange,mode:'line',slider:true}));
+    case 'k': return P.kingFreeAim ? null : ORTHO.concat(DIAG).map(d => ({d,max:P.kingRange,mode:'line'}));
+    case 'n': return P.knightFlies ? null : KN.map(o => { const l = Math.hypot(o[0],o[1]); return {d:[o[0]/l,o[1]/l],max:l,mode:'line'}; });
+  }
+  return [];
+}
+function wallDist(x,y,d){
+  let t = Infinity;
+  if (d[0] > 1e-9) t = Math.min(t,(N-R-x)/d[0]); else if (d[0] < -1e-9) t = Math.min(t,(R-x)/d[0]);
+  if (d[1] > 1e-9) t = Math.min(t,(N-R-y)/d[1]); else if (d[1] < -1e-9) t = Math.min(t,(R-y)/d[1]);
+  return Math.max(0,t);
+}
+function reflect(x,y,d){
+  const e = 1e-4;
+  if ((x <= R+e && d[0] < 0) || (x >= N-R-e && d[0] > 0)) d[0] = -d[0];
+  if ((y <= R+e && d[1] < 0) || (y >= N-R-e && d[1] > 0)) d[1] = -d[1];
+}
+function castRay(x,y,d,dist,ign,side){
+  let best = null; const rr = 4*R*R;
+  for (const q of pieces){
+    if (!q.alive || q.air || (ign && ign.has(q))) continue;
+    if (side && !P.ownBlock && q.side === side) continue;
+    const cx = q.x-x, cy = q.y-y, proj = cx*d[0]+cy*d[1];
+    if (proj <= 0) continue;
+    const perp2 = cx*cx+cy*cy-proj*proj;
+    if (perp2 >= rr) continue;
+    let t = proj-Math.sqrt(rr-perp2);
+    if (t > dist) continue;
+    if (t < 0) t = 0;
+    if (!best || t < best.t) best = {q,t};
+  }
+  return best;
+}
+function trace(p,d0,dist,mode){
+  let x = p.x, y = p.y, rem = dist, b = P.wallBounces;
+  const d = [d0[0],d0[1]], caps = [], ign = new Set([p]);
+  let block = null, guard = 0;
+  while (rem > 1e-6 && guard++ < 24){
+    const seg = Math.min(rem,wallDist(x,y,d));
+    const hit = castRay(x,y,d,seg,ign,p.side);
+    if (hit){
+      const hx = x+d[0]*hit.t, hy = y+d[1]*hit.t;
+      if (hit.q.side !== p.side && mode !== 'push'){
+        caps.push(hit.q); ign.add(hit.q);
+        if (caps.length >= P.pierce){ x = hx; y = hy; break; }
+        rem -= hit.t; x = hx; y = hy; continue;
+      }
+      block = hit.q; x = hx; y = hy; break;
+    }
+    x += d[0]*seg; y += d[1]*seg; rem -= seg;
+    if (rem > 1e-6){ if (b > 0){ b--; reflect(x,y,d); } else break; }
+  }
+  return {caps,block,ex:x,ey:y};
+}
+function resolveLine(p,mode,d,dist){
+  const t = trace(p,d,dist,mode);
+  const a = {p,mode,d,dist,ex:t.ex,ey:t.ey,caps:t.caps,valid:dist >= .1};
+  if (mode === 'strike' && !t.caps.length) a.valid = false;
+  if (t.block && Math.hypot(t.ex-p.x,t.ey-p.y) < .05) a.valid = false;
+  return a;
+}
+function resolveJump(p,o){
+  const tx = clamp(p.x+o[0],R,N-R), ty = clamp(p.y+o[1],R,N-R);
+  let valid = Math.hypot(tx-p.x,ty-p.y) >= 1; const caps = [];
+  for (const q of pieces){
+    if (!q.alive || q.air || q === p) continue;
+    if (Math.hypot(q.x-tx,q.y-ty) < 2*R){ if (q.side === p.side){ if (P.ownBlock) valid = false; } else caps.push(q); }
+  }
+  return {p,mode:'jump',dist:Math.hypot(tx-p.x,ty-p.y),ex:tx,ey:ty,caps,valid};
+}
+function rotate(d,a){ const c = Math.cos(a), s = Math.sin(a); return [d[0]*c-d[1]*s,d[0]*s+d[1]*c]; }
+function candidates(p){
+  const out = [], ls = lanes(p);
+  if (ls === null && p.type === 'n'){ for (const o of KN){ const a = resolveJump(p,o); if (a.valid) out.push(a); } return out; }
+  if (ls === null){
+    for (let i = 0; i < 16; i++){
+      const ang = i*Math.PI/8, d = [Math.cos(ang),Math.sin(ang)];
+      const w = P.wallBounces ? P.kingRange : Math.min(P.kingRange,wallDist(p.x,p.y,d));
+      for (const f of [.55,1]){ const a = resolveLine(p,'line',d,w*f); if (a.valid) out.push(a); }
+    }
+    return out;
+  }
+  const spread = P.aimSpread*Math.PI/180;
+  for (const ln of ls){
+    const dirs = [ln.d];
+    if (spread > 0){
+      dirs.push(rotate(ln.d,spread),rotate(ln.d,-spread));
+      for (const q of pieces){
+        if (!q.alive || q.side === p.side) continue;
+        const cx = q.x-p.x, cy = q.y-p.y, L = Math.hypot(cx,cy);
+        if (L > ln.max+R) continue;
+        if (Math.abs(Math.atan2(ln.d[0]*cy-ln.d[1]*cx,ln.d[0]*cx+ln.d[1]*cy)) <= spread) dirs.push([cx/L,cy/L]);
+      }
+    }
+    for (const d of dirs){
+      const w = wallDist(p.x,p.y,d);
+      const mx = P.wallBounces > 0 ? ln.max : Math.min(ln.max,w);
+      if (mx < .1) continue;
+      const ds = new Set();
+      if (ln.slider && P.slideUntilHit) ds.add(mx);
+      else {
+        const hit = castRay(p.x,p.y,d,Math.min(mx,w),new Set([p]),p.side);
+        if (hit && hit.q.side !== p.side && ln.mode !== 'push') ds.add(Math.min(mx,hit.t+.5));
+        if (ln.mode === 'push' || ln.mode === 'strike') ds.add(mx);
+        else for (const f of [.25,.5,.75,1]) ds.add(Math.min(w,ln.max)*f);
+        if (P.wallBounces > 0 && ln.mode === 'line') ds.add(ln.max);
+      }
+      for (const dd of ds){ const a = resolveLine(p,ln.mode,d,dd); if (a.valid) out.push(a); }
+    }
+  }
+  return out;
+}
+function attackedBy(x,y,side,ign){
+  const spread = P.aimSpread*Math.PI/180;
+  for (const e of pieces){
+    if (!e.alive || e.side !== side || e.mv || (ign && ign.has(e))) continue;
+    if (e.rest > 1) continue;
+    const ls = lanes(e);
+    if (ls === null && e.type === 'n'){ for (const o of KN) if (Math.hypot(e.x+o[0]-x,e.y+o[1]-y) < 2*R+.15) return e; continue; }
+    const s = new Set(ign || []); s.add(e);
+    if (ls === null){
+      const L = Math.hypot(x-e.x,y-e.y);
+      if (L > 1e-6 && L <= P.kingRange+2*R){ const h = castRay(e.x,e.y,[(x-e.x)/L,(y-e.y)/L],L,s,side); if (!h || h.t >= L-2*R-.03) return e; }
+      continue;
+    }
+    for (const ln of ls){
+      if (ln.mode === 'push') continue;
+      const cx = x-e.x, cy = y-e.y, L = Math.hypot(cx,cy);
+      if (L < 1e-6) continue;
+      const ang = Math.abs(Math.atan2(ln.d[0]*cy-ln.d[1]*cx,ln.d[0]*cx+ln.d[1]*cy));
+      let d = ln.d, proj = cx*d[0]+cy*d[1];
+      if (ang <= spread){ d = [cx/L,cy/L]; proj = L; }
+      else if (proj <= 0 || Math.abs(cx*d[1]-cy*d[0]) >= 2*R*.9) continue;
+      if (proj > ln.max+2*R) continue;
+      const h = castRay(e.x,e.y,d,proj,s,side);
+      if (!h || h.t >= proj-2*R-.03) return e;
+    }
+  }
+  return null;
+}
+// ---- physics (single mover per launch) ----
+function capture(q,by){ if (!q.alive) return; q.alive = false; q.mv = null; G.captured[by].push(q.type); }
+function keepIn(p){ p.x = clamp(p.x,R,N-R); p.y = clamp(p.y,R,N-R); }
+function pushOff(a,b,share){
+  let dx = a.x-b.x, dy = a.y-b.y, d = Math.hypot(dx,dy);
+  if (d < 1e-6){ const ang = Math.random()*Math.PI*2; dx = Math.cos(ang); dy = Math.sin(ang); d = 1; }
+  const need = 2*R+.002-d; if (need <= 0) return;
+  if (share){ a.x += dx/d*need/2; a.y += dy/d*need/2; b.x -= dx/d*need/2; b.y -= dy/d*need/2; keepIn(b); }
+  else { a.x += dx/d*need; a.y += dy/d*need; }
+  keepIn(a);
+}
+function stopP(p){
+  if (!p.mv) return;
+  p.mv = null; p.air = false;
+  if (p.type === 'p' && ((p.side === 'w' && p.y < .8) || (p.side === 'b' && p.y > N-.8))) p.type = 'q';
+}
+function launchH(p,a){
+  p.moved = true; p.rest = P.recoveryTurns+1;
+  if (a.mode === 'jump'){ p.mv = {mode:'jump',sx:p.x,sy:p.y,tx:a.ex,ty:a.ey,t:0,done:false}; p.air = true; }
+  else p.mv = {mode:a.mode,d:[a.d[0],a.d[1]],rem:a.dist,b:P.wallBounces,caps:0,done:false};
+}
+function collide(){
+  const L = pieces.filter(p => p.alive && !p.air), rr = 4*R*R;
+  for (let i = 0; i < L.length; i++) for (let j = i+1; j < L.length; j++){
+    const a = L[i], b = L[j];
+    if (!a.alive || !b.alive) continue;
+    const dx = b.x-a.x, dy = b.y-a.y;
+    if (dx*dx+dy*dy >= rr) continue;
+    const am = !!a.mv, bm = !!b.mv;
+    if (!am && !bm){ pushOff(a,b,true); continue; }
+    if (a.side === b.side && !P.ownBlock) continue;
+    if (am && bm){ stopP(a); stopP(b); pushOff(a,b,true); continue; }
+    const m = am ? a : b, s = am ? b : a;
+    if (m.side !== s.side && m.mv.mode !== 'push'){
+      capture(s,m.side);
+      if (m.mv.mode === 'jump') continue;
+      if (++m.mv.caps >= P.pierce) stopP(m);
+    } else { stopP(m); pushOff(m,s,false); }
+  }
+}
+function settle(){
+  const dt = 1/40, sub = Math.max(1,Math.ceil(P.speed*dt/.05)), sdt = dt/sub;
+  for (let guard = 0; guard < 4000; guard++){
+    if (!pieces.some(p => p.alive && p.mv)) return;
+    for (let i = 0; i < sub; i++){
+      for (const p of pieces){
+        if (!p.alive || !p.mv) continue;
+        const m = p.mv;
+        if (m.mode === 'jump'){ m.t += sdt/.6; const k = Math.min(1,m.t); p.x = m.sx+(m.tx-m.sx)*k; p.y = m.sy+(m.ty-m.sy)*k; if (m.t >= 1) m.done = true; }
+        else {
+          let s = Math.min(P.speed*sdt,m.rem); const w = wallDist(p.x,p.y,m.d);
+          if (s >= w){ s = w; p.x += m.d[0]*s; p.y += m.d[1]*s; m.rem -= s; if (m.rem > 1e-6){ if (m.b > 0){ m.b--; reflect(p.x,p.y,m.d); } else m.done = true; } }
+          else { p.x += m.d[0]*s; p.y += m.d[1]*s; m.rem -= s; }
+          if (m.rem <= 1e-6) m.done = true;
+        }
+      }
+      for (const p of pieces) if (p.alive && p.mv && p.mv.mode === 'jump' && p.mv.done){
+        p.x = p.mv.tx; p.y = p.mv.ty; p.air = false;
+        for (const q of pieces){ if (q === p || !q.alive || q.air) continue; if (Math.hypot(q.x-p.x,q.y-p.y) < 2*R){ if (q.side !== p.side) capture(q,p.side); else pushOff(q,p,false); } }
+      }
+      collide();
+      for (const p of pieces) if (p.alive && p.mv && p.mv.done) stopP(p);
+    }
+  }
+  for (const p of pieces) if (p.mv){ p.mv = null; p.air = false; }
+}
+
+// ======================= COMPUTER PLAYERS =======================
+const LEVELS = [
+  {name:'Random', kind:'random'},
+  {name:'Greedy', kind:'greedy', noise:.4},
+  {name:'Careful', kind:'careful', risk:.9, noise:.5},
+  {name:'Deep', kind:'deep', risk:1, noise:.15},
+];
+function scoreMove(a,side,lv,cache){
+  const p = a.p, en = other(side), v = VAL[p.type];
+  let s = 0;
+  for (const c of a.caps) s += VAL[c.type]*(c.type === 'k' ? 25 : 1);
+  const ign = new Set([p, ...a.caps]);
+  const thr = attackedBy(a.ex,a.ey,en,ign);
+  if (thr) s -= v*lv.risk*(p.type === 'k' ? 3 : 1);
+  let now = cache.get(p);
+  if (now === undefined){ now = !!attackedBy(p.x,p.y,en,null); cache.set(p,now); }
+  if (now && !thr) s += v*.85;
+  if (p.type === 'p'){
+    s += .3*(side === 'b' ? a.ey-p.y : p.y-a.ey);
+    if ((side === 'b' && a.ey > N-.8) || (side === 'w' && a.ey < .8)) s += 6;
+  } else if (p.type !== 'k'){
+    const c = (x,y) => Math.hypot(x-4,y-4);
+    s += .1*(c(p.x,p.y)-c(a.ex,a.ey));
+    if (!p.moved) s += .25;
+  } else s -= .4;
+  return s;
+}
+function hangingAfter(a,side){
+  // apply the move statically, measure our most valuable piece left en prise, and pressure on their king
+  const p = a.p, ox = p.x, oy = p.y, en = other(side);
+  p.x = a.ex; p.y = a.ey;
+  for (const c of a.caps) c.alive = false;
+  let hang = 0, pressure = 0;
+  for (const q of pieces){
+    if (!q.alive || q.side !== side) continue;
+    if (VAL[q.type] <= hang) continue;
+    if (attackedBy(q.x,q.y,en,null)) hang = VAL[q.type];
+  }
+  const ek = pieces.find(q => q.alive && q.side === en && q.type === 'k');
+  if (ek && attackedBy(ek.x,ek.y,side,null)) pressure = 1.5;
+  p.x = ox; p.y = oy;
+  for (const c of a.caps) c.alive = true;
+  return {hang,pressure};
+}
+function choose(lv,side){
+  const pool = pieces.filter(p => p.alive && p.side === side && !p.mv && p.rest === 0);
+  if (lv.kind === 'random'){
+    for (const p of pool.sort(() => Math.random()-.5)){ const c = candidates(p); if (c.length) return c[Math.floor(Math.random()*c.length)]; }
+    return null;
+  }
+  const all = [];
+  for (const p of pool) for (const a of candidates(p)) all.push(a);
+  if (!all.length) return null;
+  if (lv.kind === 'greedy'){
+    let best = null, bs = -Infinity;
+    for (const a of all){
+      let s = 0; for (const c of a.caps) s += VAL[c.type]*(c.type === 'k' ? 25 : 1);
+      if (a.p.type === 'p') s += .1*(side === 'b' ? a.ey-a.p.y : a.p.y-a.ey);
+      s += (Math.random()-.5)*lv.noise;
+      if (s > bs){ bs = s; best = a; }
+    }
+    return best;
+  }
+  const cache = new Map();
+  for (const a of all) a.score = scoreMove(a,side,lv,cache)+(Math.random()-.5)*lv.noise;
+  all.sort((x,y) => y.score-x.score);
+  if (lv.kind === 'careful') return all[0];
+  const top = all.slice(0,7);
+  for (const a of top){
+    if (a.caps.some(c => c.type === 'k')){ a.score2 = 1e4; continue; }
+    const {hang,pressure} = hangingAfter(a,side);
+    a.score2 = a.score-.8*hang+pressure;
+  }
+  top.sort((x,y) => y.score2-x.score2);
+  return top[0];
+}
+
+// ======================= GAME RUNNER =======================
+function cellOf(x,y){ return 'abcdefgh'[clamp(Math.floor(x),0,7)]+(8-clamp(Math.floor(y),0,7)); }
+function* playGame(white,black,maxHalf){
+  setupBoard();
+  G = {turn:'w',half:0,over:null,reason:'',moves:[],captured:{w:[],b:[]},white,black};
+  let passes = 0;
+  while (!G.over){
+    if (G.half >= maxHalf){ G.over = 'draw'; G.reason = 'cap'; break; }
+    const side = G.turn, lv = side === 'w' ? white : black;
+    for (const p of pieces) if (p.alive && p.side === side && p.rest > 0) p.rest--;
+    let moved = 0;
+    for (let l = 0; l < P.launchesPerTurn && !G.over; l++){
+      const a = choose(lv,side);
+      if (!a) break;
+      const p = a.p, fx = p.x, fy = p.y, before = G.captured[side].length;
+      launchH(p,a); settle(); moved++;
+      G.moves.push({s:side,t:p.type,f:cellOf(fx,fy),to:cellOf(p.x,p.y),c:G.captured[side].slice(before)});
+      const wk = pieces.some(q => q.alive && q.type === 'k' && q.side === 'w');
+      const bk = pieces.some(q => q.alive && q.type === 'k' && q.side === 'b');
+      if (!wk || !bk){ G.over = (!wk && !bk) ? 'draw' : (wk ? 'w' : 'b'); G.reason = 'king'; }
+      yield 'move';
+    }
+    if (!moved){ if (++passes >= 2){ G.over = 'draw'; G.reason = 'stuck'; } } else passes = 0;
+    G.half++;
+    G.turn = other(side);
+  }
+  return {winner:G.over,reason:G.reason,moves:G.moves,half:G.half,captured:G.captured};
+}
+
+// ======================= METRICS =======================
+const TYPES = ['p','n','b','r','q','k'];
+function fingerprint(g,maxHalf){
+  const tokens = new Set(g.moves.map(m => m.t+m.f+'>'+m.to));
+  const use = TYPES.map(t => g.moves.filter(m => m.t === t).length);
+  const caps = TYPES.map(t => g.captured.w.concat(g.captured.b).filter(c => c === t).length);
+  const norm = v => { const s = v.reduce((a,b) => a+b,0); return s ? v.map(x => x/s) : v.map(() => 0); };
+  return {tokens,use:norm(use),caps:norm(caps),len:Math.min(1,g.half/maxHalf)};
+}
+function pairDist(a,b){
+  let inter = 0; for (const t of a.tokens) if (b.tokens.has(t)) inter++;
+  const uni = a.tokens.size+b.tokens.size-inter;
+  const jac = uni ? 1-inter/uni : 0;
+  let u = 0, c = 0;
+  for (let i = 0; i < 6; i++){ u += Math.abs(a.use[i]-b.use[i]); c += Math.abs(a.caps[i]-b.caps[i]); }
+  const shape = (u/2+c/2+Math.abs(a.len-b.len))/3;
+  return {jac,shape};
+}
+function noveltyOf(games,maxHalf){
+  const fp = games.map(g => fingerprint(g,maxHalf));
+  let jac = 0, shape = 0, n = 0;
+  for (let i = 0; i < fp.length; i++) for (let j = i+1; j < fp.length; j++){ const d = pairDist(fp[i],fp[j]); jac += d.jac; shape += d.shape; n++; }
+  if (!n) return {nov:0,jac:0,shape:0};
+  jac /= n; shape /= n;
+  return {nov:.5*jac+.5*shape,jac,shape};
+}
+const elo = s => { const c = clamp(s,.01,.99); return clamp(400*Math.log10(c/(1-c)),-800,800); };
+
+// ======================= SEARCH SPACE =======================
+const SPACE = [
+  {k:'radius',l:'Hitbox radius',type:'num',min:.2,max:.48},
+  {k:'aimSpread',l:'Aim spread',type:'num',min:0,max:30,u:'\u00B0'},
+  {k:'sliderRange',l:'Slider range',type:'num',min:2,max:12},
+  {k:'slideUntilHit',l:'Sliders full range',type:'bool'},
+  {k:'wallBounces',l:'Wall bounces',type:'int',min:0,max:2},
+  {k:'kingRange',l:'King range',type:'num',min:.8,max:2.5},
+  {k:'kingFreeAim',l:'King free aim',type:'bool'},
+  {k:'knightFlies',l:'Knights fly',type:'bool'},
+  {k:'pawnFirstPush',l:'Pawn first push',type:'num',min:1,max:3},
+  {k:'pawnPush',l:'Pawn push',type:'num',min:.6,max:2},
+  {k:'pawnStrike',l:'Pawn strike',type:'num',min:.8,max:2.2},
+  {k:'pawnPushCaptures',l:'Pawn push captures',type:'bool'},
+  {k:'pierce',l:'Captures per launch',type:'int',min:1,max:3},
+  {k:'ownBlock',l:'Own pieces block',type:'bool'},
+  {k:'launchesPerTurn',l:'Launches per turn',type:'int',min:1,max:2},
+  {k:'recoveryTurns',l:'Rest after launch',type:'int',min:0,max:2},
+];
+function encode(params){
+  return SPACE.map(s => {
+    const v = params[s.k];
+    if (s.type === 'bool') return v ? .65 : .35;
+    return clamp((v-s.min)/(s.max-s.min),0,1);
+  });
+}
+function decode(theta){
+  const o = {};
+  SPACE.forEach((s,i) => {
+    const t = clamp(theta[i],0,1);
+    if (s.type === 'bool') o[s.k] = t >= .5;
+    else if (s.type === 'int') o[s.k] = Math.round(s.min+t*(s.max-s.min));
+    else o[s.k] = +(s.min+t*(s.max-s.min)).toFixed(3);
+  });
+  return o;
+}
+function fmtParam(s,v){
+  if (s.type === 'bool') return v ? 'on' : 'off';
+  if (s.type === 'int') return String(v);
+  return (s.k === 'aimSpread' ? v.toFixed(0) : v.toFixed(2))+(s.u || '');
+}
+
+// ======================= OPTIMIZER STATE =======================
+const STORE = 'kinetic-chess-optimizer-v1';
+let O = freshState();
+function freshState(){
+  return {lo:2,hi:3,games:12,maxHalf:160,wS:1,wN:1,wL:.3,a:.3,c:.2,A:5,centerEvery:5,
+    theta:encode(LAB_DEFAULTS),active:SPACE.map(() => true),iter:0,gamesTotal:0,
+    hist:[],evals:[],best:null};
+}
+try { const s = JSON.parse(localStorage.getItem(STORE) || 'null'); if (s && s.theta && s.theta.length === SPACE.length) O = Object.assign(freshState(),s); } catch (e) {}
+function save(){
+  try { O.evals = O.evals.slice(-400); localStorage.setItem(STORE,JSON.stringify(O)); } catch (e) {}
+}
+
+const live = {tag:'',game:0,of:0,lastDraw:0,status:''};
+function* evaluate(theta,tag){
+  P = Object.assign({}, LAB_DEFAULTS, decode(theta)); R = P.radius;
+  const lo = LEVELS[O.lo], hi = LEVELS[O.hi], games = [];
+  let hiScore = 0, caps = 0, kings = 0, len = 0;
+  live.tag = tag; live.of = O.games;
+  for (let g = 0; g < O.games; g++){
+    live.game = g+1;
+    const hiWhite = g%2 === 0;
+    const res = yield* playGame(hiWhite ? hi : lo, hiWhite ? lo : hi, O.maxHalf);
+    const hiSide = hiWhite ? 'w' : 'b';
+    hiScore += res.winner === 'draw' ? .5 : (res.winner === hiSide ? 1 : 0);
+    if (res.reason === 'cap') caps++;
+    if (res.reason === 'king') kings++;
+    len += res.half;
+    games.push(res);
+    O.gamesTotal++;
+  }
+  const skill = hiScore/O.games, nv = noveltyOf(games,O.maxHalf), capRate = caps/O.games;
+  const J = O.wS*skill+O.wN*nv.nov-O.wL*capRate;
+  const e = {iter:O.iter,tag,theta:theta.slice(),skill,nov:nv.nov,jac:nv.jac,shape:nv.shape,capRate,decisive:kings/O.games,len:len/O.games,J,elo:elo(skill),lo:O.lo,hi:O.hi,t:Date.now()};
+  O.evals.push(e);
+  if (!O.best || J > O.best.J) O.best = e;
+  dirty = true;
+  return e;
+}
+function* evaluateOnce(){ yield* evaluate(O.theta.slice(),'check'); save(); }
+function* optimize(){
+  while (true){
+    const k = O.iter;
+    const ck = O.c/Math.pow(k+1,.101), ak = O.a/Math.pow(k+1+O.A,.602);
+    const delta = SPACE.map((s,i) => O.active[i] ? (Math.random() < .5 ? -1 : 1) : 0);
+    const tp = O.theta.map((t,i) => clamp(t+ck*delta[i],0,1));
+    const tm = O.theta.map((t,i) => clamp(t-ck*delta[i],0,1));
+    const ep = yield* evaluate(tp,'+');
+    const em = yield* evaluate(tm,'\u2212');
+    const gscale = (ep.J-em.J)/(2*ck);
+    O.theta = O.theta.map((t,i) => clamp(t+ak*gscale*delta[i],0,1));
+    O.hist.push({iter:k,theta:O.theta.slice(),Jp:ep.J,Jm:em.J,skill:(ep.skill+em.skill)/2,nov:(ep.nov+em.nov)/2,cap:(ep.capRate+em.capRate)/2,step:ak,probe:ck});
+    O.iter++;
+    if (O.centerEvery && O.iter%O.centerEvery === 0) yield* evaluate(O.theta.slice(),'check');
+    save(); dirty = true;
+  }
+}
+
+// ======================= SCHEDULER =======================
+let runner = null, mode = null, dirty = true;
+function startRunner(gen,m){ runner = gen; mode = m; syncButtons(); pump(); }
+function stopRunner(){ runner = null; mode = null; P = Object.assign({},LAB_DEFAULTS,decode(O.theta)); R = P.radius; syncButtons(); save(); dirty = true; }
+function pump(){
+  if (!runner) return;
+  const t0 = performance.now();
+  while (performance.now()-t0 < 30){
+    const r = runner.next();
+    if (r.done){ stopRunner(); break; }
+  }
+  const now = performance.now();
+  if (now-live.lastDraw > 120){ live.lastDraw = now; drawBoard(); updateNow(); }
+  if (dirty){ dirty = false; renderAll(); }
+  if (runner) setTimeout(pump,0);
+}
+
+// ======================= UI =======================
+const el = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+for (const id of ['lo','hi']) el(id).innerHTML = LEVELS.map((l,i) => `<option value="${i}">${l.name}</option>`).join('');
+const numFields = ['games','maxHalf','wS','wN','wL','a','c'];
+function syncInputs(){
+  el('lo').value = O.lo; el('hi').value = O.hi; el('centerEvery').value = String(O.centerEvery);
+  for (const f of numFields) el(f).value = O[f];
+}
+el('lo').addEventListener('change',e => { O.lo = +e.target.value; save(); });
+el('hi').addEventListener('change',e => { O.hi = +e.target.value; save(); });
+el('centerEvery').addEventListener('change',e => { O.centerEvery = +e.target.value; save(); });
+for (const f of numFields) el(f).addEventListener('change',e => {
+  let v = parseFloat(e.target.value); if (!isFinite(v)) { e.target.value = O[f]; return; }
+  if (f === 'games') v = clamp(Math.round(v/2)*2,2,60);
+  if (f === 'maxHalf') v = clamp(Math.round(v),20,400);
+  if (f === 'c') v = clamp(v,.01,.5);
+  if (f === 'a') v = Math.max(0,v);
+  O[f] = v; e.target.value = v; save();
+});
+function syncButtons(){
+  el('run').textContent = mode === 'opt' ? 'Pause' : (O.iter ? 'Resume optimizing' : 'Start optimizing');
+  el('once').disabled = !!runner;
+  el('reset').disabled = !!runner;
+  el('imp').disabled = !!runner;
+}
+el('run').addEventListener('click',() => { if (mode === 'opt') stopRunner(); else if (!runner) startRunner(optimize(),'opt'); });
+el('once').addEventListener('click',() => { if (!runner) startRunner(evaluateOnce(),'once'); });
+el('reset').addEventListener('click',() => {
+  if (runner) return;
+  const keep = {lo:O.lo,hi:O.hi,games:O.games,maxHalf:O.maxHalf,wS:O.wS,wN:O.wN,wL:O.wL,a:O.a,c:O.c,centerEvery:O.centerEvery,active:O.active};
+  O = Object.assign(freshState(),keep); save(); syncButtons(); dirty = true; renderAll();
+});
+function labJson(theta){ return JSON.stringify(Object.assign({},LAB_DEFAULTS,decode(theta)),null,1); }
+function copyText(t,msg){
+  el('json').value = t;
+  const fail = () => { el('json').select(); el('jsonNote').textContent = 'Select the text above and copy it.'; };
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => { el('jsonNote').textContent = msg; },fail); else fail();
+}
+el('cpCur').addEventListener('click',() => copyText(labJson(O.theta),'Current rules copied.'));
+el('cpBest').addEventListener('click',() => { if (O.best) copyText(labJson(O.best.theta),'Best rules copied (score '+O.best.J.toFixed(3)+').'); else el('jsonNote').textContent = 'No evaluations yet.'; });
+el('cpLog').addEventListener('click',() => copyText(JSON.stringify({settings:{lo:LEVELS[O.lo].name,hi:LEVELS[O.hi].name,games:O.games,maxHalf:O.maxHalf,wS:O.wS,wN:O.wN,wL:O.wL},space:SPACE.map(s => s.k),hist:O.hist,evals:O.evals.map(e => Object.assign({},e,{rules:decode(e.theta)}))}),'Run log copied.'));
+el('imp').addEventListener('click',() => {
+  try {
+    const o = JSON.parse(el('json').value);
+    O.theta = encode(Object.assign({},LAB_DEFAULTS,o));
+    save(); dirty = true; renderAll(); el('jsonNote').textContent = 'The search now starts from the pasted rules.';
+  } catch (e) { el('jsonNote').textContent = 'That isn\u2019t valid settings text. Copy it again from the Lab.'; }
+});
+
+function renderParams(){
+  const cur = decode(O.theta);
+  const t = el('prm');
+  if (!t.rows.length){
+    t.innerHTML = SPACE.map((s,i) => `<tr><td><input type="checkbox" id="act-${i}" aria-label="Search ${s.l}"></td><td><label for="act-${i}">${s.l}</label></td><td class="b"><div class="mini"><i id="bar-${i}"></i></div></td><td class="v" id="val-${i}"></td></tr>`).join('');
+    SPACE.forEach((s,i) => el('act-'+i).addEventListener('change',e => { O.active[i] = e.target.checked; save(); }));
+  }
+  SPACE.forEach((s,i) => {
+    el('act-'+i).checked = !!O.active[i];
+    el('bar-'+i).style.width = (O.theta[i]*100)+'%';
+    el('val-'+i).textContent = fmtParam(s,cur[s.k]);
+  });
+}
+const fmt3 = v => v === undefined || v === null || !isFinite(v) ? '\u2013' : v.toFixed(3);
+function recent(arr,key,n){ const r = arr.slice(-n); return r.length ? r.reduce((a,b) => a+b[key],0)/r.length : undefined; }
+function renderStats(){
+  el('sIter').textContent = O.iter;
+  el('sGames').textContent = O.gamesTotal;
+  el('sJ').textContent = fmt3(recent(O.evals,'J',8));
+  el('sSkill').textContent = fmt3(recent(O.evals,'skill',8));
+  el('sNov').textContent = fmt3(recent(O.evals,'nov',8));
+  el('sBest').textContent = O.best ? fmt3(O.best.J) : '\u2013';
+}
+function updateNow(){
+  if (!runner){ el('now').textContent = O.iter ? 'Paused. Your run is saved and resumes where it stopped.' : 'Idle. Press Start optimizing to begin.'; return; }
+  const what = live.tag === 'check' ? 'Re-checking the current rules' : `Step ${O.iter+1}, probe ${live.tag}`;
+  el('now').textContent = `${what}: game ${live.game} of ${live.of}. Keep this tab in front; browsers slow down background tabs.`;
+  if (G){
+    const w = G.white === LEVELS[O.hi] ? 'Stronger' : 'Weaker', b = w === 'Stronger' ? 'Weaker' : 'Stronger';
+    el('liveCap').textContent = `${w} (${G.white.name}) as white against ${b.toLowerCase()} (${G.black.name}), half-move ${G.half}.`;
+  }
+}
+
+// ---- canvases ----
+function prep(c,h){
+  const dpr = window.devicePixelRatio || 1, w = c.clientWidth;
+  const hh = h || c.clientHeight;
+  if (c.width !== Math.round(w*dpr) || c.height !== Math.round(hh*dpr)){ c.width = Math.round(w*dpr); c.height = Math.round(hh*dpr); }
+  const x = c.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,w,hh);
+  return {x,w,h:hh};
+}
+function drawBoard(){
+  const c = el('board'), {x,w} = prep(c,c.clientWidth), U = w/8;
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++){ x.fillStyle = (i+j)%2 ? '#204c41' : '#25554a'; x.fillRect(i*U,j*U,U,U); }
+  if (!G) return;
+  for (const p of pieces){
+    if (!p.alive) continue;
+    const W = p.side === 'w';
+    x.beginPath(); x.arc(p.x*U,p.y*U,R*U,0,Math.PI*2);
+    x.fillStyle = W ? '#f2eee2' : '#2a2521'; x.fill();
+    x.lineWidth = 1; x.strokeStyle = W ? '#a99f86' : '#0c0a09'; x.stroke();
+    x.fillStyle = W ? '#2a2521' : '#f2eee2';
+    x.font = `${R*U*1.3}px "Segoe UI Symbol","Apple Symbols","DejaVu Sans","Noto Sans Symbols 2",serif`;
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(GL[p.type]+'\uFE0E',p.x*U,p.y*U+R*U*.07);
+  }
+}
+function axes(x,w,h,pad,y0,y1,ticks){
+  x.strokeStyle = css('--grid'); x.fillStyle = css('--muted'); x.lineWidth = 1;
+  x.font = '12px "Chakra Petch",sans-serif'; x.textAlign = 'right'; x.textBaseline = 'middle';
+  for (const t of ticks){
+    const yy = pad.t+(1-(t-y0)/(y1-y0))*(h-pad.t-pad.b);
+    x.beginPath(); x.moveTo(pad.l,yy); x.lineTo(w-pad.r,yy); x.stroke();
+    x.fillText(t.toFixed(t % 1 ? 1 : 0),pad.l-6,yy);
+  }
+}
+function line(x,pts,col,wid,dash){
+  if (pts.length < 1) return;
+  x.strokeStyle = col; x.lineWidth = wid; x.setLineDash(dash || []);
+  x.beginPath(); pts.forEach((p,i) => i ? x.lineTo(p[0],p[1]) : x.moveTo(p[0],p[1])); x.stroke(); x.setLineDash([]);
+}
+function emptyMsg(x,w,h,t){ x.fillStyle = css('--muted'); x.font = '14px "Chakra Petch",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t,w/2,h/2); }
+function drawJ(){
+  const {x,w,h} = prep(el('chJ'));
+  const pad = {l:40,r:12,t:10,b:24};
+  const pts = O.evals;
+  if (!pts.length){ emptyMsg(x,w,h,'Scores appear after the first evaluation.'); return; }
+  let y0 = Math.min(...pts.map(e => e.J)), y1 = Math.max(...pts.map(e => e.J));
+  if (y1-y0 < .2){ const m = (y0+y1)/2; y0 = m-.1; y1 = m+.1; }
+  y0 = Math.floor(y0*10)/10; y1 = Math.ceil(y1*10)/10;
+  const ticks = []; for (let t = y0; t <= y1+1e-9; t += (y1-y0) > 1 ? .5 : .1) ticks.push(+t.toFixed(2));
+  axes(x,w,h,pad,y0,y1,ticks);
+  const n = pts.length, X = i => pad.l+(n === 1 ? .5 : i/(n-1))*(w-pad.l-pad.r), Y = v => pad.t+(1-(v-y0)/(y1-y0))*(h-pad.t-pad.b);
+  pts.forEach((e,i) => {
+    x.fillStyle = e.tag === 'check' ? css('--ink') : css('--muted');
+    x.globalAlpha = e.tag === 'check' ? 1 : .55;
+    x.beginPath(); x.arc(X(i),Y(e.J),e.tag === 'check' ? 4 : 2.5,0,Math.PI*2); x.fill();
+  });
+  x.globalAlpha = 1;
+  let ema = null; const sm = [];
+  pts.forEach((e,i) => { ema = ema === null ? e.J : ema*.8+e.J*.2; sm.push([X(i),Y(ema)]); });
+  line(x,sm,css('--brass'),2.5);
+  x.fillStyle = css('--muted'); x.textAlign = 'center'; x.textBaseline = 'top'; x.font = '12px "Chakra Petch",sans-serif';
+  x.fillText('evaluations, oldest to newest',(pad.l+w-pad.r)/2,h-18);
+}
+function drawSN(){
+  const {x,w,h} = prep(el('chSN'));
+  const pad = {l:40,r:12,t:10,b:24};
+  const pts = O.evals;
+  if (!pts.length){ emptyMsg(x,w,h,'Skill and novelty appear after the first evaluation.'); return; }
+  axes(x,w,h,pad,0,1,[0,.25,.5,.75,1]);
+  const n = pts.length, X = i => pad.l+(n === 1 ? .5 : i/(n-1))*(w-pad.l-pad.r), Y = v => pad.t+(1-v)*(h-pad.t-pad.b);
+  line(x,[[pad.l,Y(.5)],[w-pad.r,Y(.5)]],css('--muted'),1,[4,4]);
+  const sm = key => { let e = null; return pts.map((p,i) => { e = e === null ? p[key] : e*.75+p[key]*.25; return [X(i),Y(e)]; }); };
+  line(x,sm('capRate'),css('--hit'),1.5);
+  line(x,sm('skill'),css('--skill'),2.5);
+  line(x,sm('nov'),css('--nov'),2.5);
+}
+function drawP(){
+  const c = el('chP');
+  const rows = SPACE.length, rowH = 18, labW = 150;
+  const cols = Math.max(1,O.hist.length+1);
+  const minW = c.parentElement.clientWidth;
+  const cell = Math.max(4,Math.min(28,(minW-labW-8)/cols));
+  const W = Math.max(minW,labW+cols*cell+8);
+  c.style.width = W+'px'; c.style.height = (rows*rowH+4)+'px';
+  const {x} = prep(c,rows*rowH+4);
+  const thetas = [encode(LAB_DEFAULTS)].concat(O.hist.map(hh => hh.theta));
+  const lo = [24,40,36], hi = [205,158,52];
+  x.font = '12px "Chakra Petch",sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'right';
+  SPACE.forEach((s,r) => {
+    x.fillStyle = O.active[r] ? css('--ink') : css('--muted');
+    x.fillText(s.l,labW-8,r*rowH+rowH/2+2);
+    thetas.forEach((th,ci) => {
+      const t = th[r];
+      x.fillStyle = `rgb(${lo.map((v,k) => Math.round(v+(hi[k]-v)*t)).join(',')})`;
+      x.fillRect(labW+ci*cell,r*rowH+2,Math.max(1,cell-1),rowH-2);
+    });
+  });
+}
+function drawLog(){
+  const rows = O.evals.slice(-14).reverse();
+  const head = '<tr><th>Step</th><th>Probe</th><th>Score</th><th>Skill</th><th>Elo gap</th><th>Novelty</th><th>Move diff</th><th>Shape diff</th><th>Avg length</th><th>King taken</th><th>Hit cap</th></tr>';
+  el('log').innerHTML = head+rows.map(e => `<tr class="${O.best && e.t === O.best.t ? 'best' : ''}"><td>${e.iter+1}</td><td>${e.tag === 'check' ? 'check' : e.tag}</td><td>${e.J.toFixed(3)}</td><td>${e.skill.toFixed(2)}</td><td>${Math.round(e.elo)}</td><td>${e.nov.toFixed(3)}</td><td>${e.jac.toFixed(3)}</td><td>${e.shape.toFixed(3)}</td><td>${e.len.toFixed(0)}</td><td>${Math.round(e.decisive*100)}%</td><td>${Math.round(e.capRate*100)}%</td></tr>`).join('')
+    + (rows.length ? '' : '<tr><td colspan="11">No evaluations yet.</td></tr>');
+}
+function renderAll(){ renderParams(); renderStats(); drawJ(); drawSN(); drawP(); drawLog(); updateNow(); }
+new ResizeObserver(() => { renderAll(); drawBoard(); }).observe(document.querySelector('.main'));
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',renderAll);
+syncInputs(); syncButtons(); renderAll(); drawBoard();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,2353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chess Two</title>
+<meta name="claude:search" content="Chess Two is a continuous, physics-style chess game on a felt board: pieces are chess symbols you drag and launch along their chess lines, stopping at the first piece they touch and capturing enemies. Play turn-based with a chess clock or real-time with energy bars, against the computer or a friend on one screen. Every rule can be tuned. Play online with a friend by sharing a game code, and castle or take en passant with a quick reaction. Also known as kinetic chess, flick chess, or real-time chess.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#dce3de; --ink:#17201d; --muted:#53615b; --panel:#e9eee9; --line:rgba(23,32,29,.16);
+  --track:#c5cfc9; --felt:#2c4560; --brass:#b5861f; --hit:#d6452f; --rim:#4a3626; --field:#f6f8f6;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1715; --ink:#e3eae6; --muted:#8e9f98; --panel:#16211e; --line:rgba(227,234,230,.13);
+    --track:#25322e; --rim:#2e2219; --brass:#d1a23a; --field:#0f1715; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1715; --ink:#e3eae6; --muted:#8e9f98; --panel:#16211e; --line:rgba(227,234,230,.13);
+  --track:#25322e; --rim:#2e2219; --brass:#d1a23a; --field:#0f1715; color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Chakra Petch",system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{display:grid;grid-template-columns:auto 340px;gap:28px;justify-content:center;align-items:start;padding:20px;max-width:1160px;margin:0 auto}
+.arena{display:flex;flex-direction:column;gap:10px;width:min(calc(100vw - 410px),calc(100dvh - 140px),700px);min-width:280px}
+@media (max-width:860px){
+  .wrap{grid-template-columns:minmax(0,1fr);padding:12px;gap:18px}
+  .arena{width:min(100%,calc(100dvh - 130px));margin:0 auto}
+  .panel{position:static !important;max-height:none !important}
+}
+.boardwrap{position:relative;width:100%;aspect-ratio:1;border:7px solid var(--rim);border-radius:8px;overflow:hidden;background:var(--felt)}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.bar{display:grid;grid-template-columns:auto minmax(60px,1fr) auto;align-items:center;gap:10px;min-height:34px}
+.who{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;min-width:96px}
+.chip{width:16px;height:16px;border-radius:50%;border:2px solid var(--brass)}
+.chip.w{background:#f2eee2}.chip.b{background:#2a2521}
+.track{position:relative;height:16px;background:var(--track);border-radius:3px;overflow:hidden}
+.fill{position:absolute;top:0;bottom:0;left:0;background:var(--brass)}
+.cost{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,rgba(0,0,0,.45) 0 4px,rgba(0,0,0,.15) 4px 8px);display:none}
+.cost.short{background:var(--hit)}
+.ticks{position:absolute;inset:0}
+.clock{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted);line-height:1;padding:3px 10px;border-radius:5px;justify-self:start}
+.clock.on{background:var(--ink);color:var(--bg)}
+.clock.low.on{background:var(--hit);color:#fff}
+.bar.turns .track,.bar.realtime .clock{display:none}
+.meta{display:flex;align-items:center;gap:10px;min-width:0}
+.num{font-variant-numeric:tabular-nums;font-weight:600;min-width:3.2ch;text-align:right}
+.bar.turns .num{display:none}
+.caps{font-family:"Segoe UI Symbol","Apple Symbols","DejaVu Sans","Noto Sans Symbols 2",serif;font-size:18px;line-height:1;color:var(--muted);white-space:nowrap;overflow:hidden;max-width:150px}
+.track.flash{animation:flash .45s}
+@keyframes flash{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 3px var(--hit)}}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,20,17,.55);padding:16px}
+.overlay[hidden]{display:none}
+.card{background:var(--panel);color:var(--ink);padding:22px 24px;border-radius:10px;max-width:330px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.card h2{margin:0 0 8px;font-size:26px;line-height:1.1}
+.card p{margin:0 0 16px;line-height:1.45;color:var(--muted)}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 18px 14px;position:sticky;top:20px;max-height:calc(100dvh - 40px);overflow:auto}
+h1{font-size:40px;line-height:1.05;margin:0 0 12px;font-weight:700;letter-spacing:-.01em}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 -18px 14px;padding:0 18px}
+.tab{border:0;background:none;border-bottom:3px solid transparent;border-radius:0;padding:8px 10px;color:var(--muted);font-size:16px}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--brass)}
+.controls{display:grid;gap:10px}
+.controls label{font-size:14px;color:var(--muted);display:grid;gap:4px}
+select,button,textarea,input[type=text]{font:inherit;font-size:15px;border:1px solid var(--line);background:var(--field);color:var(--ink);padding:8px 12px;border-radius:6px}
+button{font-weight:600;cursor:pointer}
+button.primary{background:var(--felt);color:#f2eee2;border-color:transparent}
+.row{display:flex;gap:8px}.row>*{flex:1}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.panel h2{font-size:17px;margin:18px 0 6px}
+.rules p{font-size:14px;line-height:1.5;margin:0 0 9px}
+[hidden]{display:none !important}
+#slash{position:fixed;inset:0;pointer-events:none;z-index:50;opacity:0;visibility:hidden;overflow:hidden;
+  background:radial-gradient(ellipse at center,transparent 45%,rgba(200,24,20,.45) 100%);transition:opacity .25s,visibility .25s}
+#slash::before{content:"";position:absolute;inset:-160px;
+  background:repeating-linear-gradient(-45deg,transparent 0 44px,rgba(214,36,28,.26) 44px 58px,transparent 58px 64px,rgba(214,36,28,.14) 64px 72px)}
+#slash.on{opacity:1;visibility:visible;animation:slashIn .38s cubic-bezier(.2,.9,.3,1),slashPulse .6s ease-in-out infinite alternate}
+#slash.on::before{animation:slashMove .9s linear infinite}
+#slash.urgent{animation:slashIn .38s cubic-bezier(.2,.9,.3,1),slashPulse .25s ease-in-out infinite alternate}
+#slash.urgent::before{animation-duration:.45s}
+@keyframes slashIn{from{clip-path:polygon(0 0,0 0,0 0,0 0)}to{clip-path:polygon(0 0,200% 0,0 200%,0 0)}}
+@keyframes slashMove{from{transform:translateX(0)}to{transform:translateX(101.82px)}}
+@keyframes slashPulse{from{filter:brightness(.85)}to{filter:brightness(1.25)}}
+@media (prefers-reduced-motion:reduce){#slash.on,#slash.urgent,#slash.on::before{animation:none}}
+.online{margin-top:6px}
+.online .row{margin-top:8px}
+.how{margin-top:10px}.how ol{margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.45}.how li{margin-bottom:4px}
+#net-code{font-size:16px;text-transform:lowercase;letter-spacing:.12em;min-width:0}
+.netcode{font-weight:700;color:var(--ink);letter-spacing:.08em}
+.tag{margin:0 0 14px;color:var(--muted);font-size:15px;line-height:1.4}
+#sound{width:100%}
+#fx-toggle{width:100%}
+/* FX: slow ambient light drifting behind the page (decorative, never takes clicks) */
+body::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;
+  background:radial-gradient(38% 34% at 28% 30%,rgba(37,85,74,.2),transparent 70%),radial-gradient(34% 40% at 76% 68%,rgba(181,134,31,.13),transparent 70%),radial-gradient(28% 30% at 62% 18%,rgba(37,85,74,.13),transparent 70%);
+  animation:c2drift 40s ease-in-out infinite alternate}
+@keyframes c2drift{0%{transform:translate3d(0,0,0) rotate(0deg)}50%{transform:translate3d(4%,-3%,0) rotate(8deg)}100%{transform:translate3d(-3%,4%,0) rotate(-6deg)}}
+@media (prefers-reduced-motion:reduce){body::before{animation:none}}
+html.fx-off body::before{display:none}
+.note{font-size:13px;color:var(--muted);margin:6px 0 0;line-height:1.4}
+
+.grp{font-size:16px;font-weight:700;margin:20px 0 4px;padding-top:12px;border-top:1px solid var(--line)}
+.grp:first-of-type{border-top:0;padding-top:0}
+.prm{padding:7px 0}
+.prm-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px}
+.prm-top label{line-height:1.3}
+output{font-variant-numeric:tabular-nums;font-weight:600;color:var(--muted);white-space:nowrap}
+output.chg{color:var(--brass)}
+input[type=range]{width:100%;margin:6px 0 0;accent-color:var(--brass)}
+.prm.bool{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.35}
+.prm.bool input{margin-top:2px;accent-color:var(--brass);width:16px;height:16px;flex:none}
+.prm.bool.chg label{color:var(--brass)}
+.help{font-size:12.5px;color:var(--muted);margin:3px 0 0;line-height:1.35}
+.prm.bool .help{margin-top:2px}
+.prm select{width:100%;margin-top:6px}
+.inactive{opacity:.45}
+details{margin-top:18px;font-size:14px}
+summary{cursor:pointer;font-weight:600}
+textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,Consolas,monospace;margin:8px 0}
+</style>
+</head>
+<body>
+<div id="slash" aria-hidden="true"></div>
+<main class="wrap">
+  <section class="arena" aria-label="Game">
+    <div class="bar" id="bar-b">
+      <div class="who"><span class="chip b"></span><span id="name-b">Computer</span></div>
+      <div>
+        <div class="track" id="track-b"><div class="fill" id="fill-b"></div><div class="cost" id="cost-b"></div><div class="ticks" id="ticks-b"></div></div>
+        <div class="clock" id="clock-b">5:00</div>
+      </div>
+      <div class="meta"><span class="num" id="num-b">0</span><span class="caps" id="caps-b"></span></div>
+    </div>
+    <div class="boardwrap">
+      <canvas id="board" aria-label="Chess Two board"></canvas>
+      <div class="overlay" id="overlay">
+        <div class="card">
+          <h2 id="ov-title">Chess Two</h2>
+          <p id="ov-text">You play white and move first. Press on a piece, drag toward where you want it to go, and let go to launch it.</p>
+          <button class="primary" id="ov-btn">Start game</button>
+        </div>
+      </div>
+    </div>
+    <div class="bar" id="bar-w">
+      <div class="who"><span class="chip w"></span><span id="name-w">You</span></div>
+      <div>
+        <div class="track" id="track-w"><div class="fill" id="fill-w"></div><div class="cost" id="cost-w"></div><div class="ticks" id="ticks-w"></div></div>
+        <div class="clock" id="clock-w">5:00</div>
+      </div>
+      <div class="meta"><span class="num" id="num-w">0</span><span class="caps" id="caps-w"></span></div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <h1>Chess Two</h1>
+    <p class="tag">Chess without squares. Launch your pieces along their chess lines; the first thing they hit is taken.</p>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tab-play" aria-selected="true" aria-controls="pane-play">Play</button>
+      <button class="tab" role="tab" id="tab-tune" aria-selected="false" aria-controls="pane-tune">House rules</button>
+    </div>
+
+    <div id="pane-play" role="tabpanel" aria-labelledby="tab-play">
+      <div class="controls">
+        <label>Rules
+          <select id="timing">
+            <option value="turns">Turns with a chess clock</option>
+            <option value="realtime">Real-time with energy</option>
+          </select>
+        </label>
+        <label>Opponent
+          <select id="mode">
+            <option value="easy">Easy computer</option>
+            <option value="normal" selected>Normal computer</option>
+            <option value="hard">Hard computer</option>
+            <option value="pvp">Two players, one screen</option>
+          </select>
+        </label>
+        <div class="row">
+          <button class="primary" id="new">New game</button>
+          <button id="pause">Pause</button>
+        </div>
+        <div class="row"><button id="sound" aria-pressed="true">Sound on</button><button id="fx-toggle" aria-pressed="true">Effects on</button></div>
+      </div>
+      <div class="online">
+        <h2>Play online with a friend</h2>
+        <p class="note" id="net-status">Create a game, then send your friend the code or the link. You play White; they play Black on their own device.</p>
+        <div class="row" id="net-start">
+          <button class="primary" id="net-host">Create game</button>
+        </div>
+        <div class="row" id="net-joinrow">
+          <input type="text" id="net-code" placeholder="Game code" maxlength="5" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Game code">
+          <button id="net-join">Join</button>
+        </div>
+        <details class="how">
+          <summary>How to challenge a friend</summary>
+          <ol>
+            <li class="in-claude">Share this page with your friend from Claude's Share menu. They need a free Claude account and must be signed in.</li>
+            <li>Press Create game, then Copy invite, and send them the link or the 5-letter code.</li>
+            <li>They open the link and press Join game, or enter the code here and press Join.</li>
+          </ol>
+          <p class="note">Your page runs the game, so keep it open. Your rules (turns or real-time and House rules) apply to both of you. If either of you drops, the game pauses until they rejoin with the same code. Anyone else who joins the code watches.</p>
+        </details>
+        <div class="row" id="net-live" hidden>
+          <button id="net-copy">Copy invite</button>
+          <button id="net-leave">Leave</button>
+        </div>
+      </div>
+      <div class="rules" id="rules-turns">
+        <h2>Turns with a clock</h2>
+        <p>Players alternate. On your turn, launch a piece along its chess line. Your clock runs while you decide and stops while pieces are moving. When the motion settles, the turn passes.</p>
+        <p>A moving piece stops at the first thing it touches. If that's an enemy, it's captured. Positions are continuous, so a line that misses by a hair misses.</p>
+        <p><b>En passant:</b> when an enemy pawn double-pushes past one of your pawns, your pawn lights up. Click it (or press E) before the ring runs out to take the pawn en passant. That counts as your move.</p>
+        <p><b>Pawn strikes</b> only take pieces well off to the side, not ones almost straight ahead. The closer the target, the further to the side it has to be.</p>
+        <p><b>Fast flicks:</b> drag quickly and let go to throw a piece faster, up to twice the normal speed. Great for escaping or a surprise attack. In real-time it costs a little more energy; the label beside your aim shows the speed and cost.</p>
+        <p><b>Check is a race:</b> when your king is under attack, time slows and a countdown starts. Get your king out of danger before it runs out, or the attacker takes it automatically.</p>
+        <p>Every capture puts your piece on the exact spot the captured piece was standing.</p>
+        <p><b>Castling:</b> if your king and a rook haven't moved, nothing stands between them and the king isn't under attack, drag the king two squares toward the rook. The rook hops over to the king's other side.</p>
+        <p>Capture the king, or run your opponent's clock out, to win. When an enemy piece has a clear shot at your king, it glows red and you're in check.</p>
+      </div>
+      <div class="rules" id="rules-realtime" hidden>
+        <h2>Real-time with energy</h2>
+        <p>Both sides play at once. Launches cost energy, which refills over time. After landing, a piece recovers before it can launch again.</p>
+        <p>If two enemy pieces collide while both are moving, the one launched second is lost and the first stops where it is. Losing a piece refunds you some energy, so you can strike back right away.</p>
+        <p>En passant works here too, and it's free: click your glowing pawn (or press E) before the ring runs out. Every capture lands on the captured piece's exact spot.</p>
+        <p>Drag quickly and let go for a fast flick: up to twice the speed for a bit more energy. It's how you outrun an incoming piece or land a hit before they can dodge.</p>
+        <p>When a king is in check, everything slows down and its side gets 5 seconds to escape, or the king is taken.</p>
+        <p>After two minutes, sudden death starts: energy refills faster and faster until someone breaks through.</p>
+        <p>Capture the king to win.</p>
+      </div>
+      <p class="note">Space pauses. E takes en passant. Esc drops the selected piece. N starts a new game. Every rule can be changed under House rules.</p>
+    </div>
+
+    <div id="pane-tune" role="tabpanel" aria-labelledby="tab-tune" hidden>
+      <div class="controls">
+        <label>Preset
+          <select id="preset">
+            <option value="">Choose a preset</option>
+            <option value="default">Defaults</option>
+            <option value="classic">Close to chess</option>
+            <option value="loose">Loose aim, big pieces</option>
+            <option value="pinball">Pinball</option>
+            <option value="double">Two launches per turn</option>
+            <option value="blitz">Blitz clock</option>
+          </select>
+        </label>
+      </div>
+      <p class="note">Changes apply right away unless marked otherwise. Values that differ from the defaults turn gold.</p>
+      <div id="params"></div>
+      <details>
+        <summary>Save or share settings</summary>
+        <textarea id="json" spellcheck="false" aria-label="Settings as JSON"></textarea>
+        <div class="row"><button id="copy">Copy</button><button id="apply">Apply pasted</button></div>
+        <p class="note" id="json-note"></p>
+      </details>
+    </div>
+  </aside>
+</main>
+
+<script>
+(() => {
+"use strict";
+// ================= TUNABLE PARAMETERS =================
+const SCHEMA = [
+  {g:'Turns and clock', only:'turns'},
+  {k:'clockMin', l:'Clock per side', min:.5, max:30, step:.5, def:5, u:' min', next:true},
+  {k:'increment', l:'Increment per turn', min:0, max:30, step:1, def:3, u:' s'},
+  {k:'launchesPerTurn', l:'Launches per turn', min:1, max:3, step:1, def:1, h:'Each piece can launch once per turn.'},
+  {k:'recoveryTurns', l:'Rest after launching', min:0, max:3, step:1, def:0, u:' turns', h:'A piece that launched sits out this many of your following turns.'},
+
+  {g:'Real-time energy', only:'realtime'},
+  {k:'energyMax', l:'Energy cap', min:3, max:20, step:.5, def:10},
+  {k:'energyRegen', l:'Energy per second', min:.1, max:3, step:.05, def:.85},
+  {k:'energyStart', l:'Starting energy', min:0, max:20, step:.5, def:4, next:true},
+  {k:'cooldown', l:'Recovery after landing', min:0, max:5, step:.1, def:1.6, u:' s'},
+  {k:'distCost', l:'Cost per square travelled', min:0, max:1, step:.05, def:.25},
+  {k:'costP', l:'Pawn launch cost', min:0, max:8, step:.25, def:1},
+  {k:'costN', l:'Knight launch cost', min:0, max:8, step:.25, def:2.5},
+  {k:'costB', l:'Bishop launch cost', min:0, max:8, step:.25, def:2.5},
+  {k:'costR', l:'Rook launch cost', min:0, max:8, step:.25, def:3},
+  {k:'costQ', l:'Queen launch cost', min:0, max:8, step:.25, def:4},
+  {k:'costK', l:'King launch cost', min:0, max:8, step:.25, def:1.5},
+  {k:'suddenDeath', l:'Sudden death starts after', min:0, max:600, step:15, def:120, u:' s', h:'From then on, energy refills faster every second. 0 turns it off.'},
+  {k:'headOn', l:'Head-on collision', type:'select', opts:[['second','The one launched second is lost; the first stops where it is'],['both','Both pieces are lost'],['stop','Both pieces stop']], def:'second', h:'When two enemy pieces hit each other while both are moving.'},
+  {k:'captureRefund', l:'Energy refund when you lose a piece', min:0, max:10, step:.5, def:4, h:'Lets you strike back right away.'},
+
+  {k:'checkTime', l:'Check: time to escape', min:0, max:10, step:.5, def:5, u:' s', h:'When your king is in check, time slows and you get this long to get it out of danger, or the attacker takes it. 0 turns it off.'},
+  {k:'checkSlow', l:'Check: slow motion', min:.1, max:1, step:.05, def:.3, u:'\u00D7', h:'How fast pieces move while someone is escaping check.'},
+  {k:'qteTime', l:'En passant reaction window', min:0, max:4, step:.1, def:1.6, u:' s', h:'When an enemy pawn double-pushes past your pawn, you get this long to click your pawn and take it en passant. 0 turns it off.'},
+
+  {g:'Hitboxes and movement'},
+  {k:'flickMax', l:'Fast flick: top speed', min:1, max:3, step:.1, def:2, u:'\u00D7', h:'Drag quickly and let go to launch faster than normal, up to this many times the launch speed. 1 turns it off.'},
+  {k:'flickCost', l:'Fast flick: extra energy at top speed', min:0, max:6, step:.25, def:2.5, h:'Real-time only. A flick at half the boost costs half of this.'},
+  {k:'radius', l:'Hitbox radius', min:.2, max:.48, step:.01, def:.34, u:' sq', h:'At 0.5, pieces one square apart are touching.'},
+  {k:'speed', l:'Launch speed', min:2, max:16, step:.5, def:6.5, u:' sq/s'},
+  {k:'aimSpread', l:'Aim spread', min:0, max:45, step:1, def:0, u:'\u00B0', h:'How far off its chess line a piece may be aimed. 0 keeps lines strict.'},
+  {k:'sliderRange', l:'Rook, bishop and queen range', min:1, max:12, step:.5, def:12, u:' sq'},
+  {k:'slideUntilHit', l:'Rooks, bishops and queens always launch at full range', type:'bool', def:false},
+  {k:'wallBounces', l:'Wall bounces', min:0, max:3, step:1, def:0, h:'With bounces on, drag to the board edge (or past it) for longer launches.'},
+  {k:'kingRange', l:'King range', min:.6, max:3, step:.05, def:1.5, u:' sq'},
+  {k:'kingFreeAim', l:'King aims at any angle', type:'bool', def:true, h:'Off: eight directions, like the queen.'},
+  {k:'knightFlies', l:'Knights fly over pieces', type:'bool', def:true, h:'Off: knights slide along the L diagonal and can be blocked.'},
+  {k:'pawnFirstPush', l:'Pawn first push', min:.5, max:3, step:.05, def:2.05, u:' sq'},
+  {k:'pawnPush', l:'Pawn push', min:.5, max:2.5, step:.05, def:1.05, u:' sq'},
+  {k:'pawnStrike', l:'Pawn diagonal strike', min:.6, max:2.5, step:.05, def:1.45, u:' sq'},
+  {k:'pawnStrikeAngle', l:'Pawn strike: least angle off straight ahead', min:0, max:44, step:1, def:30, u:'\u00B0', h:'A pawn can only strike a piece that sits at least this far to its side. 45 is a pure diagonal.'},
+  {k:'pawnStrikeClose', l:'Pawn strike: extra angle up close', min:0, max:14, step:1, def:12, u:'\u00B0', h:'Added when the target is touching distance away, fading out by full strike range.'},
+  {k:'pawnPushCaptures', l:'Pawns capture when pushing forward', type:'bool', def:false},
+
+  {g:'Collisions'},
+  {k:'pierce', l:'Captures per launch', min:1, max:4, step:1, def:1, h:'Above 1, a piece keeps going after a capture.'},
+  {k:'ownBlock', l:'Your own pieces block your launches', type:'bool', def:true, h:'Off: pieces pass through friendly pieces.'},
+];
+const PRESETS = {
+  default:{},
+  classic:{radius:.3, aimSpread:0, wallBounces:0, pierce:1, kingFreeAim:false, slideUntilHit:false},
+  loose:{radius:.4, aimSpread:18},
+  pinball:{wallBounces:2, pierce:2, aimSpread:8, slideUntilHit:true},
+  double:{launchesPerTurn:2, recoveryTurns:1, increment:5},
+  blitz:{clockMin:1, increment:1},
+};
+const DEFAULTS = {timing:'turns'};
+for (const s of SCHEMA) if (s.k) DEFAULTS[s.k] = s.def;
+let P = Object.assign({}, DEFAULTS);
+const STORE = 'chess-two-params';
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE) || 'null');
+  if (saved){
+    for (const k in DEFAULTS) if (k in saved) P[k] = saved[k];
+    if (!('captureRefund' in saved)) P.headOn = DEFAULTS.headOn; // settings saved before the launched-second rule
+  }
+} catch (e) {}
+function saveP(){ try { localStorage.setItem(STORE, JSON.stringify(P)); } catch (e) {} }
+
+// ================= constants =================
+const N = 8, JUMP_T = .6;
+const VAL = {p:1,n:3,b:3,r:5,q:9,k:40};
+const COSTKEY = {p:'costP',n:'costN',b:'costB',r:'costR',q:'costQ',k:'costK'};
+const GL = {k:'\u265A',q:'\u265B',r:'\u265C',b:'\u265D',n:'\u265E',p:'\u265F'};
+const GFONT = '"Segoe UI Symbol","Apple Symbols","DejaVu Sans","Noto Sans Symbols 2",serif';
+const S2 = Math.SQRT1_2;
+const ORTHO = [[1,0],[-1,0],[0,1],[0,-1]];
+const DIAG = [[S2,S2],[S2,-S2],[-S2,S2],[-S2,-S2]];
+const KN = [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
+const DIFF = {
+  easy:{interval:1.6,noise:1.4,dodge:.35,risk:.4,think:.6,qte:.3},
+  normal:{interval:.9,noise:.5,dodge:.75,risk:.9,think:.9,qte:.6},
+  hard:{interval:.45,noise:.3,dodge:1,risk:.6,think:1.1,deep:true,qte:.9}
+};
+const C = {felt:'#3a5675',felt2:'#1d2b40',ivory:'#f2eee2',ebony:'#2a2521',brass:'#c4952b',hit:'#e0533d',chalk:'rgba(240,236,220,'};
+const other = s => s === 'w' ? 'b' : 'w';
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+let R = P.radius;
+const turns = () => st.timing === 'turns';
+
+// ================= state =================
+const canvas = document.getElementById('board');
+const ctx = canvas.getContext('2d');
+let U = 60, dpr = 1;
+let pieces = [], energy = {w:0,b:0}, clock = {w:0,b:0}, captured = {w:[],b:[]}, parts = [];
+const st = {running:false,paused:false,over:null,reason:'',sel:null,aim:null,drag:false,hover:null,mouse:null,
+  mode:'normal',timing:P.timing,count:0,boost:1,aiT:0,msg:null,turn:'w',phase:'aim',left:1,
+  check:{w:null,b:null},chkT:0,elapsed:0,sd:false,last:null,qte:null,cq:null};
+
+function add(type, side, x, y){
+  pieces.push({type,side,x,y,mv:null,cd:0,rest:0,moved:false,alive:true,air:false,h:0,trail:[]});
+}
+function setup(){
+  st.timing = P.timing; R = P.radius;
+  pieces = []; parts = [];
+  const back = 'rnbqkbnr';
+  for (let i = 0; i < 8; i++){
+    add(back[i],'b',i+.5,.5); add('p','b',i+.5,1.5);
+    add('p','w',i+.5,6.5); add(back[i],'w',i+.5,7.5);
+  }
+  energy = {w:P.energyStart,b:P.energyStart};
+  clock = {w:P.clockMin*60,b:P.clockMin*60};
+  captured = {w:[],b:[]};
+  Object.assign(st,{over:null,reason:'',sel:null,aim:null,drag:false,msg:null,aiT:1,turn:'w',phase:'aim',left:P.launchesPerTurn,
+    check:{w:null,b:null},chkT:0,elapsed:0,sd:false,last:null,qte:null,cq:null});
+}
+
+// ================= geometry =================
+function lanes(p){
+  const f = p.side === 'w' ? -1 : 1;
+  switch (p.type){
+    case 'p': return [
+      {d:[0,f],max:p.moved?P.pawnPush:P.pawnFirstPush,mode:P.pawnPushCaptures?'line':'push'},
+      {d:[S2,f*S2],max:P.pawnStrike,mode:'strike'},
+      {d:[-S2,f*S2],max:P.pawnStrike,mode:'strike'}];
+    case 'r': return ORTHO.map(d => ({d,max:P.sliderRange,mode:'line',slider:true}));
+    case 'b': return DIAG.map(d => ({d,max:P.sliderRange,mode:'line',slider:true}));
+    case 'q': return ORTHO.concat(DIAG).map(d => ({d,max:P.sliderRange,mode:'line',slider:true}));
+    case 'k': return P.kingFreeAim ? null : ORTHO.concat(DIAG).map(d => ({d,max:P.kingRange,mode:'line'}));
+    case 'n': return P.knightFlies ? null : KN.map(o => { const l = Math.hypot(o[0],o[1]); return {d:[o[0]/l,o[1]/l],max:l,mode:'line'}; });
+  }
+  return [];
+}
+function wallDist(x, y, d){
+  let t = Infinity;
+  if (d[0] > 1e-9) t = Math.min(t,(N-R-x)/d[0]); else if (d[0] < -1e-9) t = Math.min(t,(R-x)/d[0]);
+  if (d[1] > 1e-9) t = Math.min(t,(N-R-y)/d[1]); else if (d[1] < -1e-9) t = Math.min(t,(R-y)/d[1]);
+  return Math.max(0,t);
+}
+function reflect(x, y, d){
+  const e = 1e-4;
+  if ((x <= R+e && d[0] < 0) || (x >= N-R-e && d[0] > 0)) d[0] = -d[0];
+  if ((y <= R+e && d[1] < 0) || (y >= N-R-e && d[1] > 0)) d[1] = -d[1];
+}
+// first piece along a straight segment; friendly pieces skipped when they don't block
+function castRay(x, y, d, dist, ign, side){
+  let best = null; const rr = 4*R*R;
+  for (const q of pieces){
+    if (!q.alive || q.air || (ign && ign.has(q))) continue;
+    if (side && !P.ownBlock && q.side === side) continue;
+    const cx = q.x-x, cy = q.y-y, proj = cx*d[0]+cy*d[1];
+    if (proj <= 0) continue;
+    const perp2 = cx*cx+cy*cy-proj*proj;
+    if (perp2 >= rr) continue;
+    let t = proj-Math.sqrt(rr-perp2);
+    if (t > dist) continue;
+    if (t < 0) t = 0;
+    if (!best || t < best.t) best = {q,t};
+  }
+  return best;
+}
+// predicts a launch against the current board: bounces, pierces, blockers
+function trace(p, d0, dist, mode){
+  let x = p.x, y = p.y, rem = dist, b = P.wallBounces;
+  const d = [d0[0],d0[1]], pts = [[x,y]], caps = [], ign = new Set([p]);
+  let block = null, guard = 0;
+  while (rem > 1e-6 && guard++ < 24){
+    const seg = Math.min(rem,wallDist(x,y,d));
+    const hit = castRay(x,y,d,seg,ign,p.side);
+    if (hit){
+      const hx = x+d[0]*hit.t, hy = y+d[1]*hit.t;
+      if (mode === 'strike' && hit.q.side !== p.side && !strikeOk(p,hit.q.x,hit.q.y)){ ign.add(hit.q); continue; } // slips past a piece it may not strike
+      if (hit.q.side !== p.side && mode !== 'push'){
+        caps.push(hit.q); ign.add(hit.q);
+        if (caps.length >= P.pierce){ x = hit.q.x; y = hit.q.y; pts.push([hx,hy],[x,y]); break; }
+        rem -= hit.t; x = hx; y = hy; continue;
+      }
+      block = hit.q; x = hx; y = hy; pts.push([x,y]); break;
+    }
+    x += d[0]*seg; y += d[1]*seg; rem -= seg; pts.push([x,y]);
+    if (rem > 1e-6){ if (b > 0){ b--; reflect(x,y,d); } else break; }
+  }
+  return {pts,caps,block,ex:x,ey:y};
+}
+// a pawn strike only takes something well off to its side; up close it has to be even further over
+function strikeOk(p, x, y, ox, oy){
+  if (ox === undefined){ ox = p.x; oy = p.y; }
+  const f = p.side === 'w' ? -1 : 1, dx = x-ox, fwd = (y-oy)*f, L = Math.hypot(dx,fwd);
+  if (L < 1e-6 || fwd <= 0) return false;
+  const ang = Math.atan2(Math.abs(dx),fwd)*180/Math.PI;
+  const close = clamp(1-(L-2*R)/Math.max(.1,P.pawnStrike),0,1);
+  return ang >= Math.min(44.5,P.pawnStrikeAngle+P.pawnStrikeClose*close);
+}
+function costOf(p, dist){ return P[COSTKEY[p.type]]+P.distCost*dist; }
+
+function resolveLine(p, mode, d, dist){
+  const t = trace(p,d,dist,mode);
+  const a = {p,mode,d,dist,pts:t.pts,ex:t.ex,ey:t.ey,caps:t.caps,block:t.block,cost:costOf(p,dist),valid:dist >= .1};
+  if (mode === 'strike' && (!t.caps.length || !strikeOk(p,t.caps[0].x,t.caps[0].y))) a.valid = false;
+  if (t.block && Math.hypot(t.ex-p.x,t.ey-p.y) < .05) a.valid = false;
+  return a;
+}
+function resolveJump(p, o){
+  const tx = clamp(p.x+o[0],R,N-R), ty = clamp(p.y+o[1],R,N-R);
+  let valid = Math.hypot(tx-p.x,ty-p.y) >= 1;
+  const caps = [];
+  for (const q of pieces){
+    if (!q.alive || q.air || q === p) continue;
+    if (Math.hypot(q.x-tx,q.y-ty) < 2*R){
+      if (q.side === p.side){ if (P.ownBlock) valid = false; }
+      else caps.push(q);
+    }
+  }
+  const dist = Math.hypot(tx-p.x,ty-p.y);
+  const ex = caps.length === 1 ? caps[0].x : tx, ey = caps.length === 1 ? caps[0].y : ty;
+  return {p,mode:'jump',o,dist,pts:[[p.x,p.y],[ex,ey]],ex,ey,caps,block:null,cost:costOf(p,dist),valid};
+}
+function rotate(d, a){ const c = Math.cos(a), s = Math.sin(a); return [d[0]*c-d[1]*s,d[0]*s+d[1]*c]; }
+function laneDist(p, ln, d, want){
+  let dist = Math.max(0,Math.min(want,ln.max));
+  const w = wallDist(p.x,p.y,d);
+  if (P.wallBounces > 0){ if (want >= w-.25) dist = ln.max; }
+  else dist = Math.min(dist,w);
+  if (ln.slider && P.slideUntilHit) dist = P.wallBounces > 0 ? ln.max : Math.min(ln.max,w);
+  return dist;
+}
+// ---------- castling: an unmoved king launched two squares toward an unmoved rook ----------
+function castleFor(p, s){
+  if (p.type !== 'k' || p.moved || p.mv) return null;
+  const en = other(p.side);
+  const rook = pieces.filter(q => q.alive && !q.mv && !q.moved && q.type === 'r' && q.side === p.side && Math.abs(q.y-p.y) < .2 && Math.sign(q.x-p.x) === s)
+    .sort((a,b) => Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
+  if (!rook || Math.abs(rook.x-p.x) < 2.5) return null;
+  const d = [s,0], hit = castRay(p.x,p.y,d,Math.abs(rook.x-p.x),new Set([p]),null);
+  if (!hit || hit.q !== rook) return null; // something stands between them
+  const ex = p.x+2*s, ey = p.y, rx = p.x+s, ry = rook.y;
+  if (attackedBy(p.x,p.y,en,null) || attackedBy(ex,ey,en,new Set([p])) || attackedBy(rx,ey,en,new Set([p]))) return null;
+  return {p,mode:'castle',d,dist:2,pts:[[p.x,p.y],[ex,ey]],ex,ey,caps:[],block:null,cost:costOf(p,2),valid:true,rook,rx,ry};
+}
+function aimAt(p, mx, my){
+  const vx = mx-p.x, vy = my-p.y, L = Math.hypot(vx,vy);
+  if (L < .2) return null;
+  if (p.type === 'k' && !p.moved && Math.abs(vx) >= 1.6 && Math.abs(vy) < .7){
+    const c = castleFor(p,Math.sign(vx)); if (c) return c;
+  }
+  const ls = lanes(p);
+  if (ls === null && p.type === 'n'){
+    let best = null, bd = -2;
+    for (const o of KN){ const dot = (vx*o[0]+vy*o[1])/(L*Math.hypot(o[0],o[1])); if (dot > bd){ bd = dot; best = o; } }
+    return resolveJump(p,best);
+  }
+  if (ls === null){ // free-aim king
+    const d = [vx/L,vy/L];
+    let dist = Math.min(L,P.kingRange);
+    if (P.wallBounces === 0) dist = Math.min(dist,wallDist(p.x,p.y,d));
+    return resolveLine(p,'line',d,dist);
+  }
+  let best = null, bd = -Infinity;
+  for (const ln of ls){ const dot = (vx*ln.d[0]+vy*ln.d[1])/L; if (dot > bd){ bd = dot; best = ln; } }
+  if (!best) return null;
+  const spread = P.aimSpread*Math.PI/180;
+  const cross = best.d[0]*vy-best.d[1]*vx, dot = best.d[0]*vx+best.d[1]*vy;
+  const ang = Math.atan2(cross,dot);
+  if (Math.abs(ang) > spread+1.2) return null;
+  const d = rotate(best.d,clamp(ang,-spread,spread));
+  const want = vx*d[0]+vy*d[1];
+  return resolveLine(p,best.mode,d,laneDist(p,best,d,want));
+}
+
+// ================= simulation =================
+let launchSeq = 0;
+// ---------- fast flicks: release a drag quickly and the piece flies faster, for a little more energy ----------
+const FLICK_SLOW = 10, FLICK_FAST = 34; // drag speed in squares per second
+let drag = [];
+function dragSpeed(){
+  const now = performance.now(), recent = drag.filter(q => now-q[0] < 90);
+  if (recent.length < 2) return 0;
+  const a = recent[0], b = recent[recent.length-1], dt = (b[0]-a[0])/1000;
+  return dt > .008 ? Math.hypot(b[1]-a[1],b[2]-a[2])/dt : 0;
+}
+function boostOf(v){ return P.flickMax > 1 ? 1+clamp((v-FLICK_SLOW)/(FLICK_FAST-FLICK_SLOW),0,1)*(P.flickMax-1) : 1; }
+function flickExtra(b){ return P.flickMax > 1 ? P.flickCost*(b-1)/(P.flickMax-1) : 0; }
+function applyBoost(a, b){
+  if (!a || a.mode === 'castle') return a;
+  b = clamp(+b || 1,1,Math.max(1,P.flickMax));
+  if (b > 1.04){ a.boost = b; if (!turns()) a.cost += flickExtra(b); }
+  return a;
+}
+function boosted(a){ return st.drag ? applyBoost(a,st.boost) : a; }
+function launch(p, a){
+  if (!turns()) energy[p.side] -= a.cost;
+  p.moved = true; p.trail = []; p.seq = ++launchSeq;
+  if (a.boost > 1) burst(p.x,p.y,C.brass,10);
+  st.last = {side:p.side,jump:a.mode === 'jump',pts:a.pts.map(q => q.slice())};
+  sfx(a.mode === 'jump' ? 'jump' : 'launch');
+  if (turns()) p.rest = P.recoveryTurns+1;
+  if (st.qte && ((turns() && st.qte.side === p.side) || st.qte.target === p)) qteEnd(null);
+  if (a.mode === 'castle'){
+    const k = a.rook; k.moved = true; k.trail = []; k.air = true;
+    if (turns()) k.rest = P.recoveryTurns+1;
+    k.mv = {mode:'jump',sx:k.x,sy:k.y,tx:a.rx,ty:a.ry,t:0,done:false};
+    p.mv = {mode:'line',d:[a.d[0],a.d[1]],rem:a.dist,b:0,caps:0,done:false,sx:p.x,sy:p.y,full:a.dist};
+    st.msg = {text:'Castled',x:a.ex,y:a.ey,t:1};
+  } else if (a.mode === 'jump'){ p.mv = {mode:'jump',sx:p.x,sy:p.y,tx:a.ex,ty:a.ey,t:0,done:false}; p.air = true; }
+  else p.mv = {mode:a.mode,d:[a.d[0],a.d[1]],rem:a.dist,b:P.wallBounces,caps:0,done:false,sx:p.x,sy:p.y,full:a.dist};
+  if (a.boost > 1 && p.mv){ p.mv.spd = P.speed*a.boost; p.mv.rate = a.boost; }
+  if (st.sel === p){ st.sel = null; st.aim = null; }
+  if (turns()) st.phase = 'moving';
+}
+function stop(p){
+  if (!p.mv) return;
+  const m = p.mv;
+  if (m.mode === 'push' && p.alive && Math.hypot(p.x-m.sx,p.y-m.sy) > P.pawnPush+.25) qteCheck(p,m.sx,m.sy);
+  p.mv = null; p.air = false; p.h = 0; p.cd = turns() ? 0 : P.cooldown;
+  if (p.type === 'p' && ((p.side === 'w' && p.y < .8) || (p.side === 'b' && p.y > N-.8))){
+    p.type = 'q'; burst(p.x,p.y,C.brass,26); sfx('promote');
+  }
+}
+// ---------- en passant quick time event ----------
+function qteCheck(p, sx, sy){
+  if (!(P.qteTime > 0) || st.over) return;
+  const f = p.side === 'w' ? -1 : 1;
+  const xx = sx, xy = sy+f*Math.min(1,Math.hypot(p.x-sx,p.y-sy)/2); // the spot it skipped over
+  const takers = pieces.filter(q => q.alive && !q.mv && q.type === 'p' && q.side !== p.side &&
+    Math.abs(q.y-p.y) < .6 && Math.abs(q.x-p.x) > .3 && Math.abs(q.x-p.x) < 1.6);
+  if (!takers.length) return;
+  const side = other(p.side), cpu = ai() && side === 'b';
+  const D = DIFF[st.mode] || DIFF.normal;
+  st.qte = {target:p,takers,x:xx,y:xy,side,t:P.qteTime,max:P.qteTime,cpu,
+    aiAt:P.qteTime*(1-(.25+.6*Math.random())), aiGo:Math.random() < (D.qte || .6)};
+  st.msg = {text:'En passant! Click your pawn',x:p.x,y:p.y,t:Math.min(1.6,P.qteTime)};
+  sfx('qte');
+}
+function qteEnd(text){
+  if (text && st.qte) st.msg = {text,x:st.qte.target.x,y:st.qte.target.y,t:1};
+  st.qte = null;
+}
+function qteTake(q){
+  const Q = st.qte; if (!Q || !Q.target.alive || !q.alive || q.mv) return false;
+  if (turns() && (st.turn !== Q.side || st.phase !== 'aim')) return false;
+  const vx = Q.x-q.x, vy = Q.y-q.y, L = Math.hypot(vx,vy);
+  st.qte = null;
+  capture(Q.target,Q.side);
+  burst(Q.x,Q.y,C.brass,18);
+  st.msg = {text:'En passant',x:Q.x,y:Q.y,t:1.1};
+  const rest = q.rest; q.rest = 0;
+  launch(q,{p:q,mode:'line',d:[vx/L,vy/L],dist:L,pts:[[q.x,q.y],[Q.x,Q.y]],ex:Q.x,ey:Q.y,caps:[],cost:0,valid:true});
+  if (!turns()) q.rest = rest;
+  return true;
+}
+function qteTick(dt){
+  const Q = st.qte; if (!Q) return;
+  if (!Q.target.alive || Q.target.mv){ st.qte = null; return; }
+  if (turns() && (st.turn !== Q.side || st.phase !== 'aim')) return; // the window opens on the taker's turn
+  Q.t -= dt;
+  if (Q.cpu && Q.aiGo && Q.t <= Q.aiAt){
+    const q = Q.takers.find(z => z.alive && !z.mv);
+    if (q && qteTake(q)) return;
+  }
+  if (Q.t <= 0) qteEnd(Q.cpu ? null : 'Too slow');
+}
+function capture(q, by){
+  if (!q.alive) return;
+  q.alive = false; q.mv = null;
+  captured[by].push(q.type);
+  if (!turns() && by !== q.side && P.captureRefund > 0) energy[q.side] = Math.min(P.energyMax,energy[q.side]+P.captureRefund);
+  sfx(q.type === 'k' ? 'king' : 'capture');
+  burst(q.x,q.y,q.side === 'w' ? C.ivory : C.ebony,20);
+  burst(q.x,q.y,C.hit,10);
+  if (st.sel === q){ st.sel = null; st.aim = null; }
+}
+function keepIn(p){ p.x = clamp(p.x,R,N-R); p.y = clamp(p.y,R,N-R); }
+function pushOff(a, b, share){
+  let dx = a.x-b.x, dy = a.y-b.y, d = Math.hypot(dx,dy);
+  if (d < 1e-6){ const ang = Math.random()*Math.PI*2; dx = Math.cos(ang); dy = Math.sin(ang); d = 1; }
+  const need = 2*R+.002-d;
+  if (need <= 0) return;
+  if (share){ a.x += dx/d*need/2; a.y += dy/d*need/2; b.x -= dx/d*need/2; b.y -= dy/d*need/2; keepIn(b); }
+  else { a.x += dx/d*need; a.y += dy/d*need; }
+  keepIn(a);
+}
+function land(p){
+  p.x = p.mv.tx; p.y = p.mv.ty; p.air = false; p.h = 0;
+  burst(p.x,p.y,'rgba(240,236,220,.7)',8);
+  const hits = pieces.filter(q => q !== p && q.alive && !q.air && q.side !== p.side && Math.hypot(q.x-p.x,q.y-p.y) < 2*R);
+  for (const q of hits) capture(q,p.side);
+  if (hits.length === 1){ p.x = hits[0].x; p.y = hits[0].y; } // a capture takes the victim's exact spot
+  for (const q of pieces){
+    if (q === p || !q.alive || q.air || q.side !== p.side) continue;
+    if (Math.hypot(q.x-p.x,q.y-p.y) < 2*R) pushOff(q,p,false);
+  }
+}
+function collide(){
+  const L = pieces.filter(p => p.alive && !p.air);
+  const rr = 4*R*R;
+  for (let i = 0; i < L.length; i++){
+    for (let j = i+1; j < L.length; j++){
+      const a = L[i], b = L[j];
+      if (!a.alive || !b.alive) continue;
+      const dx = b.x-a.x, dy = b.y-a.y;
+      if (dx*dx+dy*dy >= rr) continue;
+      const am = !!a.mv, bm = !!b.mv;
+      if (!am && !bm){ pushOff(a,b,true); continue; }
+      if (a.side === b.side && !P.ownBlock) continue;
+      if (am && bm){
+        if (a.side !== b.side && P.headOn === 'second'){
+          const late = (a.seq || 0) > (b.seq || 0) ? a : b, early = late === a ? b : a;
+          capture(late,early.side); stop(early); // the first one stays exactly where it was hit
+        }
+        else if (a.side !== b.side && P.headOn === 'both'){ capture(a,b.side); capture(b,a.side); }
+        else { stop(a); stop(b); pushOff(a,b,true); }
+        continue;
+      }
+      const m = am ? a : b, s = am ? b : a;
+      if (m.mv.mode === 'strike' && m.side !== s.side && !strikeOk(m,s.x,s.y,m.mv.sx,m.mv.sy)) continue;
+      if (m.side !== s.side && m.mv.mode !== 'push'){
+        capture(s,m.side);
+        if (m.mv.mode === 'jump') continue;
+        m.mv.caps++;
+        if (m.mv.caps >= P.pierce){ m.x = s.x; m.y = s.y; stop(m); } // take the captured piece's exact spot
+      } else { stop(m); pushOff(m,s,false); }
+    }
+  }
+}
+function kingsCheck(){
+  const wk = pieces.some(p => p.alive && p.type === 'k' && p.side === 'w');
+  const bk = pieces.some(p => p.alive && p.type === 'k' && p.side === 'b');
+  if (wk && bk) return;
+  endGame((!wk && !bk) ? 'draw' : (wk ? 'w' : 'b'), (!wk && !bk) ? 'Both kings fell in the same instant.' : 'The king has been captured.');
+}
+function endGame(winner, reason){
+  if (st.over) return;
+  st.over = winner; st.reason = reason; st.sel = null; st.aim = null;
+  setTimeout(showOver,700);
+}
+function physics(dt){
+  let top = P.speed;
+  for (const p of pieces) if (p.alive && p.mv && p.mv.spd > top) top = p.mv.spd;
+  const sub = Math.max(1,Math.ceil(top*dt/.05)), sdt = dt/sub;
+  for (let i = 0; i < sub && !st.over; i++){
+    for (const p of pieces){
+      if (!p.alive || !p.mv) continue;
+      const m = p.mv;
+      if (m.mode === 'jump'){
+        m.t += sdt/JUMP_T*(m.rate || 1); const k = Math.min(1,m.t);
+        p.x = m.sx+(m.tx-m.sx)*k; p.y = m.sy+(m.ty-m.sy)*k; p.h = Math.sin(Math.PI*k);
+        if (m.t >= 1) m.done = true;
+      } else {
+        let s = Math.min((m.spd || P.speed)*sdt,m.rem);
+        const w = wallDist(p.x,p.y,m.d);
+        if (s >= w){
+          s = w; p.x += m.d[0]*s; p.y += m.d[1]*s; m.rem -= s;
+          if (m.rem > 1e-6){
+            if (m.b > 0){ m.b--; reflect(p.x,p.y,m.d); burst(p.x,p.y,C.chalk+'.6)',5); }
+            else m.done = true;
+          }
+        } else { p.x += m.d[0]*s; p.y += m.d[1]*s; m.rem -= s; }
+        if (m.rem <= 1e-6) m.done = true;
+      }
+    }
+    for (const p of pieces) if (p.alive && p.mv && p.mv.mode === 'jump' && p.mv.done) land(p);
+    collide();
+    for (const p of pieces) if (p.alive && p.mv && p.mv.done) stop(p);
+    kingsCheck();
+  }
+  for (const p of pieces){
+    if (!p.alive) continue;
+    if (p.mv){ p.trail.push([p.x,p.y,p.h]); if (p.trail.length > 14) p.trail.shift(); }
+    else if (p.trail.length) p.trail.splice(0,2);
+  }
+}
+function kingThreat(side){
+  const k = pieces.find(p => p.alive && p.type === 'k' && p.side === side);
+  if (!k || k.mv) return null;
+  return attackedBy(k.x,k.y,other(side),null);
+}
+function scanCheck(){
+  for (const s of ['w','b']){
+    const t = kingThreat(s), was = st.check[s];
+    st.check[s] = t;
+    if (t && !was && !st.over){
+      const k = pieces.find(p => p.alive && p.type === 'k' && p.side === s);
+      if (k){ st.msg = {text:'Check',x:k.x,y:k.y,t:1.2}; sfx('check'); }
+      if (k && !st.cq && P.checkTime > 0 && !turns()) st.cq = {side:s,t:P.checkTime,max:P.checkTime};
+    }
+  }
+  if (turns() && !st.over && !st.cq && P.checkTime > 0 && st.check[st.turn] && st.phase === 'aim') st.cq = {side:st.turn,t:P.checkTime,max:P.checkTime};
+  if (st.cq && !st.check[st.cq.side] && !turns()) checkEscaped();
+}
+// ---------- check as a quick time event ----------
+function checkEscaped(){
+  st.msg = {text:'Escaped!',x:4,y:4,t:1.2}; st.cq = null; sfx('promote');
+}
+function checkFailed(){
+  const s = st.cq.side; st.cq = null;
+  const k = pieces.find(p => p.alive && p.type === 'k' && p.side === s);
+  if (!k) return;
+  const by = kingThreat(s) || st.check[s];
+  st.msg = {text:'Too slow: the king falls',x:k.x,y:k.y,t:1.6};
+  if (by && by.alive && !by.mv){
+    const a = aimAt(by,k.x,k.y);
+    if (a && a.caps.includes(k)){ launch(by,a); return; }
+  }
+  capture(k,other(s)); kingsCheck();
+}
+function checkTick(dt){
+  const Q = st.cq; if (!Q || st.over) return;
+  if (turns() && (st.turn !== Q.side || st.phase !== 'aim')) return;
+  Q.t -= dt;
+  if (Q.t <= 0) checkFailed();
+}
+function anyMoving(){ return pieces.some(p => p.alive && p.mv); }
+function canMove(side){
+  for (const p of pieces) if (p.alive && p.side === side && !p.mv && p.rest === 0 && candidates(p).length) return true;
+  return false;
+}
+function beginTurn(side, guard){
+  st.turn = side; st.left = P.launchesPerTurn; st.phase = 'aim'; st.aiT = DIFF[st.mode] ? DIFF[st.mode].think : 0;
+  for (const p of pieces) if (p.alive && p.side === side && p.rest > 0) p.rest--;
+  scanCheck();
+  if (!canMove(side)){
+    if (guard){ endGame('draw','Neither side has a legal launch.'); return; }
+    st.msg = {text:(side === 'w' ? 'White' : 'Black')+' has no launch and passes',x:4,y:4,t:1.6};
+    beginTurn(other(side),true);
+  }
+}
+function afterLaunch(){
+  st.left--;
+  const more = st.left > 0 && pieces.some(p => p.alive && p.side === st.turn && p.rest === 0 && candidates(p).length);
+  if (st.cq && st.cq.side === st.turn){
+    if (kingThreat(st.turn)){ checkFailed(); return; }
+    checkEscaped();
+  }
+  if (more){ st.phase = 'aim'; st.aiT = .5; scanCheck(); return; }
+  clock[st.turn] += P.increment;
+  beginTurn(other(st.turn),false);
+}
+function update(dt){
+  if (st.count > 0){ st.count -= dt; return; }
+  checkTick(dt);
+  if (st.over) return;
+  const ts = st.cq ? P.checkSlow : 1; // everything slows while someone escapes check
+  if (turns()){
+    if (st.phase === 'aim'){
+      clock[st.turn] -= dt;
+      if (clock[st.turn] <= 0){
+        clock[st.turn] = 0;
+        endGame(other(st.turn),(st.turn === 'w' ? 'White' : 'Black')+' ran out of time.');
+        return;
+      }
+    }
+    physics(dt*ts);
+    if (st.over) return;
+    if (st.phase === 'moving' && !anyMoving()) afterLaunch();
+    qteTick(dt);
+    if (st.qte && st.qte.cpu && st.turn === st.qte.side) return; // computer waits out its reaction
+    if (ai() && st.turn === 'b' && st.phase === 'aim') aiTurn(dt);
+  } else {
+    st.elapsed += dt;
+    let mult = 1;
+    if (P.suddenDeath > 0 && st.elapsed > P.suddenDeath){
+      if (!st.sd){ st.sd = true; st.msg = {text:'Sudden death: energy speeds up',x:4,y:4,t:2}; sfx('check'); }
+      mult = 1+(st.elapsed-P.suddenDeath)/45;
+    }
+    for (const s of ['w','b']) energy[s] = Math.min(P.energyMax,energy[s]+P.energyRegen*mult*dt*ts);
+    st.chkT -= dt; if (st.chkT <= 0){ st.chkT = .25; scanCheck(); }
+    for (const p of pieces) if (p.alive && !p.mv && p.cd > 0) p.cd = Math.max(0,p.cd-dt*ts);
+    physics(dt*ts);
+    qteTick(dt);
+    if (!st.over && ai()) aiTick(dt);
+  }
+  if (st.sel && (!st.sel.alive || st.sel.mv || !controllable(st.sel))){ st.sel = null; st.aim = null; }
+  if (st.sel && st.mouse) st.aim = boosted(aimAt(st.sel,st.mouse.x,st.mouse.y));
+}
+function burst(x, y, col, n){
+  for (let i = 0; i < n; i++){
+    const a = Math.random()*Math.PI*2, v = .6+Math.random()*2.4;
+    parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.5+Math.random()*.4,max:.9,col});
+  }
+}
+function updParts(dt){
+  for (const q of parts){ q.x += q.vx*dt; q.y += q.vy*dt; q.vx *= .9; q.vy *= .9; q.life -= dt; }
+  parts = parts.filter(q => q.life > 0);
+}
+
+// ================= computer opponent =================
+function attackedBy(x, y, side, ign){
+  const spread = P.aimSpread*Math.PI/180;
+  for (const e of pieces){
+    if (!e.alive || e.side !== side || e.mv || (ign && ign.has(e))) continue;
+    if (turns() && e.rest > 1) continue;
+    const ls = lanes(e);
+    if (ls === null && e.type === 'n'){
+      for (const o of KN) if (Math.hypot(e.x+o[0]-x,e.y+o[1]-y) < 2*R+.15) return e;
+      continue;
+    }
+    const s = new Set(ign || []); s.add(e);
+    if (ls === null){
+      const L = Math.hypot(x-e.x,y-e.y);
+      if (L <= P.kingRange+2*R){
+        const h = castRay(e.x,e.y,[(x-e.x)/L,(y-e.y)/L],L,s,side);
+        if (!h || h.t >= L-2*R-.03) return e;
+      }
+      continue;
+    }
+    for (const ln of ls){
+      if (ln.mode === 'push') continue;
+      if (ln.mode === 'strike' && !strikeOk(e,x,y)) continue;
+      const cx = x-e.x, cy = y-e.y, L = Math.hypot(cx,cy);
+      if (L < 1e-6) continue;
+      const ang = Math.abs(Math.atan2(ln.d[0]*cy-ln.d[1]*cx,ln.d[0]*cx+ln.d[1]*cy));
+      let d = ln.d, proj = cx*d[0]+cy*d[1];
+      if (ang <= spread){ d = [cx/L,cy/L]; proj = L; }
+      else if (proj <= 0 || Math.abs(cx*d[1]-cy*d[0]) >= 2*R*.9) continue;
+      if (proj > ln.max+2*R) continue;
+      const h = castRay(e.x,e.y,d,proj,s,side);
+      if (!h || h.t >= proj-2*R-.03) return e;
+    }
+  }
+  return null;
+}
+function candidates(p){
+  const out = [];
+  const ls = lanes(p);
+  if (ls === null && p.type === 'n'){ for (const o of KN){ const a = resolveJump(p,o); if (a.valid) out.push(a); } return out; }
+  if (p.type === 'k') for (const sg of [-1,1]){ const c = castleFor(p,sg); if (c) out.push(c); }
+  if (ls === null){
+    for (let i = 0; i < 16; i++){
+      const ang = i*Math.PI/8, d = [Math.cos(ang),Math.sin(ang)];
+      const w = P.wallBounces ? P.kingRange : Math.min(P.kingRange,wallDist(p.x,p.y,d));
+      for (const f of [.55,1]){ const a = resolveLine(p,'line',d,w*f); if (a.valid) out.push(a); }
+    }
+    return out;
+  }
+  const spread = P.aimSpread*Math.PI/180;
+  for (const ln of ls){
+    const dirs = [ln.d];
+    if (spread > 0){
+      dirs.push(rotate(ln.d,spread),rotate(ln.d,-spread));
+      for (const q of pieces){
+        if (!q.alive || q.side === p.side || q.air) continue;
+        const cx = q.x-p.x, cy = q.y-p.y, L = Math.hypot(cx,cy);
+        if (L > ln.max+R) continue;
+        const ang = Math.abs(Math.atan2(ln.d[0]*cy-ln.d[1]*cx,ln.d[0]*cx+ln.d[1]*cy));
+        if (ang <= spread) dirs.push([cx/L,cy/L]);
+      }
+    }
+    for (const d of dirs){
+      const w = wallDist(p.x,p.y,d);
+      const mx = P.wallBounces > 0 ? ln.max : Math.min(ln.max,w);
+      if (mx < .1) continue;
+      const ds = new Set();
+      if (ln.slider && P.slideUntilHit) ds.add(mx);
+      else {
+        const hit = castRay(p.x,p.y,d,Math.min(mx,w),new Set([p]),p.side);
+        if (hit && hit.q.side !== p.side && ln.mode !== 'push') ds.add(Math.min(mx,hit.t+.5));
+        if (ln.mode === 'push') ds.add(mx);
+        else if (ln.mode === 'line') for (const f of [.25,.5,.75,1]) ds.add(Math.min(w,ln.max)*f);
+        if (ln.mode === 'strike') ds.add(mx);
+        if (P.wallBounces > 0 && ln.mode === 'line') ds.add(ln.max);
+      }
+      for (const dd of ds){ const a = resolveLine(p,ln.mode,d,dd); if (a.valid) out.push(a); }
+    }
+  }
+  return out;
+}
+function scoreMove(a, side, D){
+  const p = a.p, en = other(side), v = VAL[p.type];
+  let s = 0;
+  for (const c of a.caps) s += VAL[c.type]*(c.type === 'k' ? 25 : 1);
+  const ign = new Set([p, ...a.caps]);
+  const thr = attackedBy(a.ex,a.ey,en,ign);
+  if (thr) s -= v*D.risk*(p.type === 'k' ? 3 : 1);
+  if (attackedBy(p.x,p.y,en,null) && !thr) s += v*.85;
+  if (p.type === 'p'){
+    s += (turns() ? .3 : .75)*(side === 'b' ? a.ey-p.y : p.y-a.ey); // in real-time, pawns press forward harder
+    if ((side === 'b' && a.ey > N-.8) || (side === 'w' && a.ey < .8)) s += 6;
+  } else if (p.type !== 'k'){
+    const c = (x,y) => Math.hypot(x-4,y-4);
+    s += .1*(c(p.x,p.y)-c(a.ex,a.ey));
+    if (!p.moved) s += .25;
+  } else s += a.mode === 'castle' ? .9 : -.4;
+  if (!turns()) s -= a.cost*.08;
+  s += (Math.random()-.5)*D.noise;
+  return s;
+}
+function lookahead(a, side){
+  // play the move on a frozen board, then ask: what do we leave hanging, and do we threaten their king?
+  const p = a.p, ox = p.x, oy = p.y, en = other(side);
+  p.x = a.ex; p.y = a.ey;
+  for (const c of a.caps) c.alive = false;
+  // their best reply: the most material any one launch of theirs could take
+  let worst = 0, kingHit = false;
+  for (const q of pieces){
+    if (!q.alive || q.side !== en || (turns() && q.rest > 1)) continue;
+    for (const r of candidates(q)){
+      let v = 0;
+      for (const c of r.caps) v += c.type === 'k' ? 60 : VAL[c.type];
+      if (v > worst) worst = v;
+    }
+  }
+  const ek = pieces.find(q => q.alive && q.type === 'k' && q.side === en);
+  if (ek && attackedBy(ek.x,ek.y,side,null)) kingHit = true;
+  p.x = ox; p.y = oy;
+  for (const c of a.caps) c.alive = true;
+  return -.9*worst+(kingHit ? 1.5 : 0);
+}
+function bestMove(side, pool, D, energyCap){
+  const all = [];
+  for (const p of pool) for (const a of candidates(p)){
+    if (energyCap !== undefined && a.cost > energyCap) continue;
+    all.push({a,s:scoreMove(a,side,D)});
+  }
+  if (!all.length) return {best:null,bs:-Infinity};
+  all.sort((x,y) => y.s-x.s);
+  if (D.deep && turns()){
+    const top = all.slice(0,7);
+    for (const t of top) if (!t.a.caps.some(c => c.type === 'k')) t.s += lookahead(t.a,side);
+    top.sort((x,y) => y.s-x.s);
+    return {best:top[0].a,bs:top[0].s};
+  }
+  return {best:all[0].a,bs:all[0].s};
+}
+function aiTurn(dt){
+  st.aiT -= dt; if (st.aiT > 0) return;
+  const D = DIFF[st.mode];
+  const pool = pieces.filter(p => p.alive && p.side === 'b' && !p.mv && p.rest === 0);
+  const {best} = bestMove('b',pool,D);
+  if (best) launch(best.p,best);
+  else afterLaunch();
+}
+function escapes(a, m){
+  if (m.mv.mode === 'jump') return Math.hypot(a.ex-m.mv.tx,a.ey-m.mv.ty) > 2*R+.15;
+  const cx = a.ex-m.x, cy = a.ey-m.y, d = m.mv.d, proj = cx*d[0]+cy*d[1];
+  if (proj < 0 || proj > m.mv.rem+2*R) return true;
+  return Math.abs(cx*d[1]-cy*d[0]) > 2*R+.1;
+}
+function aiTick(dt){
+  st.aiT -= dt; if (st.aiT > 0) return;
+  const D = DIFF[st.mode]; st.aiT = D.interval*(.6+Math.random()*.8);
+  const E = energy.b;
+  const ready = pieces.filter(p => p.alive && p.side === 'b' && !p.mv && p.cd <= 0);
+  if (Math.random() < D.dodge){
+    const threats = [];
+    for (const m of pieces){
+      if (!m.alive || m.side !== 'w' || !m.mv) continue;
+      if (m.mv.mode === 'jump'){
+        for (const q of ready) if (Math.hypot(q.x-m.mv.tx,q.y-m.mv.ty) < 2*R+.1) threats.push({q,m});
+      } else if (m.mv.mode !== 'push'){
+        const h = castRay(m.x,m.y,m.mv.d,Math.min(m.mv.rem,wallDist(m.x,m.y,m.mv.d)),new Set([m]),'w');
+        if (h && h.q.side === 'b' && !h.q.mv && h.q.cd <= 0) threats.push({q:h.q,m});
+      }
+    }
+    threats.sort((a,b) => VAL[b.q.type]-VAL[a.q.type]);
+    for (const {q,m} of threats){
+      let best = null, bs = -Infinity;
+      for (const a of candidates(q)){
+        if (a.cost > E || !escapes(a,m)) continue;
+        const s = scoreMove(a,'b',D); if (s > bs){ bs = s; best = a; }
+      }
+      if (best){ launch(q,best); return; }
+    }
+  }
+  const {best,bs} = bestMove('b',ready,D,E);
+  if (!best) return;
+  const full = E >= P.energyMax*.85;
+  st.aiIdle = full ? (st.aiIdle || 0)+D.interval : 0; // sitting on full energy too long: press on anyway
+  if (bs >= 1.5 || (full && bs > -.5) || (bs > .4 && E >= best.cost+2) || (st.aiIdle > 2.5 && bs > -4)){ st.aiIdle = 0; launch(best.p,best); }
+}
+
+// ================= input =================
+let NET = null; // online game: {role:'host'|'guest'|'watch', side, code, r, ...}
+const ai = () => !NET && st.mode !== 'pvp';
+const FLIP = () => !!(NET && NET.side === 'b');
+const LIFT = () => FLIP() ? -1 : 1;
+function toBoard(e){
+  const r = canvas.getBoundingClientRect();
+  const x = (e.clientX-r.left)/r.width*N, y = (e.clientY-r.top)/r.height*N;
+  return FLIP() ? {x:N-x,y:N-y} : {x,y};
+}
+function controllable(p){
+  if (turns() && (st.phase !== 'aim' || p.side !== st.turn)) return false;
+  if (NET) return p.side === NET.side;
+  return st.mode === 'pvp' || p.side === 'w';
+}
+function qteMine(){ return st.qte && !st.qte.cpu && (!NET || st.qte.side === NET.side); }
+function qteTry(q){
+  if (NET && NET.role === 'guest'){ netSend({k:'e',i:pieces.indexOf(q)}); return true; }
+  return qteTake(q);
+}
+function pickPiece(m){
+  let best = null, bd = R*1.3;
+  for (const p of pieces){
+    if (!p.alive || p.air || p.mv || !controllable(p)) continue;
+    const d = Math.hypot(p.x-m.x,p.y-m.y);
+    if (d < bd){ bd = d; best = p; }
+  }
+  return best;
+}
+function say(text, p){ st.msg = {text,x:p.x,y:p.y,t:1.1}; }
+function tryLaunch(){
+  const p = st.sel, a = st.aim;
+  if (!p || !a) return false;
+  if (!a.valid){ say(a.mode === 'strike' ? (a.caps.length ? 'Too far in front: pawns strike to the side' : 'Pawns strike only at enemies') : 'Can\u2019t go there',p); return false; }
+  if (turns()){
+    if (p.rest > 0){ say('Resting for '+p.rest+(p.rest === 1 ? ' more turn' : ' more turns'),p); return false; }
+  } else {
+    if (p.cd > 0){ say('Still recovering',p); return false; }
+    if (energy[p.side] < a.cost){
+      say('Not enough energy',p);
+      const t = document.getElementById('track-'+p.side);
+      t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash');
+      return false;
+    }
+  }
+  if (NET && NET.role === 'guest'){
+    netSend({k:'l',i:pieces.indexOf(p),x:+st.mouse.x.toFixed(3),y:+st.mouse.y.toFixed(3),b:+((a.boost || 1).toFixed(2))});
+    st.sel = null; st.aim = null; return true;
+  }
+  launch(p,a); return true;
+}
+const live = () => st.running && !st.paused && !st.over && st.count <= 0;
+canvas.addEventListener('pointerdown', e => {
+  if (boot < 1){ boot = 1; introDone(); return; }
+  if (!live() || e.button === 2) return;
+  const m = toBoard(e); st.mouse = m;
+  if (qteMine()){
+    const q = st.qte.takers.find(z => z.alive && Math.hypot(z.x-m.x,z.y-m.y) < R*1.6);
+    if (q && qteTry(q)) return;
+  }
+  const p = pickPiece(m);
+  if (p && !(st.sel && p.side !== st.sel.side)){
+    st.sel = p; st.aim = null; st.drag = true; st.boost = 1; drag = [[performance.now(),m.x,m.y]];
+    canvas.setPointerCapture(e.pointerId);
+  } else if (st.sel){
+    st.aim = boosted(aimAt(st.sel,m.x,m.y));
+    if (st.aim) tryLaunch();
+  }
+});
+canvas.addEventListener('pointermove', e => {
+  const m = toBoard(e); st.mouse = m;
+  if (st.drag){ drag.push([performance.now(),m.x,m.y]); if (drag.length > 20) drag.shift(); st.boost = boostOf(dragSpeed()); }
+  st.hover = live() ? pickPiece(m) : null;
+  if (st.sel) st.aim = boosted(aimAt(st.sel,m.x,m.y));
+  canvas.style.cursor = st.hover ? 'grab' : 'crosshair';
+});
+canvas.addEventListener('pointerup', e => {
+  if (!st.drag) return;
+  const m = toBoard(e);
+  drag.push([performance.now(),m.x,m.y]); st.boost = boostOf(dragSpeed());
+  if (st.sel){ st.mouse = m; st.aim = boosted(aimAt(st.sel,m.x,m.y)); }
+  if (st.sel && Math.hypot(m.x-st.sel.x,m.y-st.sel.y) > .45) tryLaunch();
+  st.drag = false; st.boost = 1; drag = [];
+});
+canvas.addEventListener('pointerleave', () => { if (!st.drag) st.mouse = null; st.hover = null; });
+canvas.addEventListener('contextmenu', e => { e.preventDefault(); st.sel = null; st.aim = null; });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b) b.blur(); });
+window.addEventListener('keydown', e => {
+  const tag = e.target.tagName;
+  if (tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'INPUT') return;
+  if (tag === 'BUTTON' && e.key === ' '){ e.preventDefault(); togglePause(); return; }
+  if (e.key === 'Escape'){ st.sel = null; st.aim = null; }
+  else if (e.key === ' '){ e.preventDefault(); togglePause(); }
+  else if ((e.key === 'n' || e.key === 'N') && !(NET && NET.role !== 'host')) startGame();
+  else if ((e.key === 'e' || e.key === 'E') && live() && qteMine()){ const q = st.qte.takers.find(z => z.alive && !z.mv); if (q) qteTry(q); }
+});
+
+// ================= drawing =================
+function resize(){
+  const r = canvas.getBoundingClientRect();
+  if (!r.width) return;
+  dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(r.width*dpr); canvas.height = Math.round(r.width*dpr);
+  U = r.width/N;
+}
+new ResizeObserver(resize).observe(canvas);
+
+// the board: an open field of deep blue, no squares; only faint dots where the old grid crossed
+function boardBg(dots){
+  const g = ctx.createRadialGradient(U*4,U*4,U*.4,U*4,U*4,U*6.3);
+  g.addColorStop(0,C.felt); g.addColorStop(1,C.felt2);
+  ctx.fillStyle = g; ctx.fillRect(0,0,U*N,U*N);
+  if (dots <= 0) return;
+  ctx.fillStyle = C.chalk+(.13*dots)+')';
+  for (let i = 1; i < N; i++) for (let j = 1; j < N; j++){
+    ctx.beginPath(); ctx.arc(i*U,j*U,Math.max(1,U*.022),0,Math.PI*2); ctx.fill();
+  }
+}
+function drawBoard(){
+  boardBg(1);
+  ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle = C.chalk+'.28)';
+  ctx.font = `500 ${Math.max(9,U*.15)}px "Chakra Petch",sans-serif`;
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  const files = FLIP() ? 'hgfedcba' : 'abcdefgh';
+  for (let i = 0; i < N; i++){
+    ctx.fillText(files[i],i*U+U*.06,N*U-U*.06);
+    ctx.fillText(String(FLIP() ? i+1 : 8-i),U*.06,i*U+U*.2);
+  }
+  ctx.restore();
+  if (turns() && st.running && !st.over){
+    ctx.fillStyle = C.brass;
+    const y = st.turn === 'w' ? N*U-U*.05 : 0;
+    ctx.fillRect(0,y,N*U,U*.05);
+  }
+}
+function drawHints(p){
+  ctx.save();
+  ctx.setLineDash([U*.08,U*.1]); ctx.strokeStyle = C.chalk+'.3)'; ctx.lineWidth = Math.max(1,U*.025);
+  const ls = lanes(p);
+  if (ls === null && p.type === 'n'){
+    for (const o of KN){
+      const a = resolveJump(p,o);
+      ctx.beginPath(); ctx.arc(a.ex*U,a.ey*U,R*U*.7,0,Math.PI*2);
+      ctx.strokeStyle = a.valid ? C.chalk+'.35)' : C.chalk+'.1)'; ctx.stroke();
+    }
+  } else if (ls === null){
+    ctx.beginPath(); ctx.arc(p.x*U,p.y*U,P.kingRange*U,0,Math.PI*2); ctx.stroke();
+  } else {
+    const spread = P.aimSpread*Math.PI/180;
+    for (const ln of ls){
+      const mx = Math.min(ln.max,wallDist(p.x,p.y,ln.d));
+      ctx.beginPath(); ctx.moveTo(p.x*U,p.y*U); ctx.lineTo((p.x+ln.d[0]*mx)*U,(p.y+ln.d[1]*mx)*U); ctx.stroke();
+      if (spread > 0){
+        const a0 = Math.atan2(ln.d[1],ln.d[0]);
+        ctx.save(); ctx.setLineDash([]); ctx.fillStyle = C.chalk+'.06)';
+        ctx.beginPath(); ctx.moveTo(p.x*U,p.y*U); ctx.arc(p.x*U,p.y*U,Math.min(ln.max,3)*U,a0-spread,a0+spread); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+  ctx.restore();
+}
+// a piece is its chess symbol alone: solid glyph with a contrasting outline, upright for either player
+function drawGlyph(type, side, x, y, size, glow, glowCol){
+  const W = side === 'w';
+  ctx.save(); ctx.translate(x,y); if (FLIP()) ctx.rotate(Math.PI);
+  ctx.font = `${size}px ${GFONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2,size*.09);
+  ctx.strokeStyle = W ? '#17120f' : 'rgba(242,238,226,.92)';
+  if (glow > 0){ ctx.shadowColor = glowCol; ctx.shadowBlur = glow; }
+  const ch = GL[type]+'︎', dy = size*.04;
+  ctx.strokeText(ch,0,dy);
+  ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+  ctx.fillStyle = W ? C.ivory : C.ebony; ctx.fillText(ch,0,dy);
+  ctx.restore();
+}
+function drawPiece(p){
+  const lift = p.h*U*.6*LIFT(), sc = 1+.3*p.h, r = R*U*sc, x = p.x*U, y = p.y*U-lift;
+  FX.pieceIn(p,x,y);
+  // a flat pool of shadow at the symbol's foot
+  ctx.fillStyle = `rgba(0,0,0,${.28-.14*p.h})`;
+  ctx.beginPath(); ctx.ellipse(p.x*U,p.y*U+R*U*.7*LIFT(),R*U*.78*(1-.2*p.h),R*U*.22*(1-.2*p.h),0,0,Math.PI*2); ctx.fill();
+  let glow = 0, glowCol = C.brass, alpha = 1;
+  if (!p.mv){
+    if (turns()){
+      if (p.rest > 0) alpha = .45;
+      else if (p.side === st.turn && st.phase === 'aim') glow = U*.16;
+    } else if (p.cd > 0){
+      const w = R*U*1.5, bh = Math.max(3,U*.05), bx = x-w/2, by = y+r*1.05*LIFT()-bh/2;
+      ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(bx,by,w,bh);
+      ctx.fillStyle = C.brass; ctx.fillRect(bx,by,w*(1-p.cd/Math.max(.01,P.cooldown)),bh);
+      alpha = .7;
+    } else glow = U*.16;
+  }
+  if (st.sel === p){ glow = U*.38; glowCol = '#f0c25a'; }
+  else if (st.hover === p && !st.sel){ glow = U*.3; glowCol = 'rgba(242,238,226,.9)'; }
+  ctx.globalAlpha = alpha;
+  drawGlyph(p.type,p.side,x,y,r*2.5,glow,glowCol);
+  ctx.globalAlpha = 1;
+  FX.pieceOut();
+}
+function drawAim(a){
+  const p = a.p;
+  const ok = a.valid && (turns() ? p.rest === 0 : (p.cd <= 0 && energy[p.side] >= a.cost));
+  const col = ok ? C.brass : C.chalk+'.55)';
+  ctx.save();
+  ctx.lineWidth = Math.max(2,U*.045); ctx.strokeStyle = col; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (a.mode === 'jump'){
+    ctx.setLineDash([U*.1,U*.1]);
+    const mx = (p.x+a.ex)/2*U, my = (p.y+a.ey)/2*U-U*1.1*LIFT();
+    ctx.beginPath(); ctx.moveTo(p.x*U,p.y*U); ctx.quadraticCurveTo(mx,my,a.ex*U,a.ey*U); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.moveTo(a.pts[0][0]*U,a.pts[0][1]*U);
+    for (let i = 1; i < a.pts.length; i++) ctx.lineTo(a.pts[i][0]*U,a.pts[i][1]*U);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  if (a.mode === 'castle'){
+    ctx.save(); ctx.setLineDash([U*.1,U*.1]);
+    ctx.beginPath(); ctx.moveTo(a.rook.x*U,a.rook.y*U);
+    ctx.quadraticCurveTo((a.rook.x+a.rx)/2*U,a.ry*U-U*.9*LIFT(),a.rx*U,a.ry*U); ctx.stroke();
+    ctx.setLineDash([]); ctx.beginPath(); ctx.arc(a.rx*U,a.ry*U,R*U,0,Math.PI*2); ctx.fillStyle = C.chalk+'.14)'; ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.beginPath(); ctx.arc(a.ex*U,a.ey*U,R*U,0,Math.PI*2);
+  ctx.fillStyle = C.chalk+'.14)'; ctx.fill(); ctx.stroke();
+  for (const q of a.caps){
+    const cx = q.x*U, cy = q.y*U, k = R*U*.55;
+    ctx.strokeStyle = C.hit; ctx.lineWidth = Math.max(2.5,U*.06);
+    ctx.beginPath(); ctx.arc(cx,cy,R*U+U*.1,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx-k,cy-k); ctx.lineTo(cx+k,cy+k); ctx.moveTo(cx+k,cy-k); ctx.lineTo(cx-k,cy+k); ctx.stroke();
+  }
+  if (!turns() || a.boost > 1){
+    const fast = a.boost > 1 ? '\u00D7'+a.boost.toFixed(1)+' speed' : '';
+    const label = turns() ? fast : a.cost.toFixed(1)+(fast ? '  '+fast : '');
+    ctx.font = `600 ${Math.max(11,U*.22)}px "Chakra Petch",sans-serif`;
+    const tw = ctx.measureText(label).width+U*.2, th = Math.max(16,U*.32);
+    const lx = clamp(a.ex*U+R*U+U*.1,2,U*N-tw-2), ly = clamp(a.ey*U-R*U-th,2,U*N-th-2);
+    ctx.fillStyle = energy[p.side] >= a.cost ? 'rgba(20,28,25,.85)' : C.hit;
+    ctx.fillRect(lx,ly,tw,th);
+    ctx.fillStyle = '#f2eee2'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    txt(label,lx+tw/2,ly+th/2,1);
+  }
+  ctx.restore();
+}
+function drawLast(L){
+  ctx.save();
+  ctx.strokeStyle = C.chalk+'.28)'; ctx.lineWidth = Math.max(1.5,U*.035); ctx.lineCap = 'round';
+  ctx.setLineDash([U*.04,U*.09]);
+  const a = L.pts[0], b = L.pts[L.pts.length-1];
+  ctx.beginPath(); ctx.moveTo(a[0]*U,a[1]*U);
+  if (L.jump) ctx.quadraticCurveTo((a[0]+b[0])/2*U,(a[1]+b[1])/2*U-U*.8*LIFT(),b[0]*U,b[1]*U);
+  else for (let i = 1; i < L.pts.length; i++) ctx.lineTo(L.pts[i][0]*U,L.pts[i][1]*U);
+  ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(a[0]*U,a[1]*U,R*U*.45,0,Math.PI*2); ctx.stroke();
+  ctx.restore();
+}
+function drawQte(){
+  const Q = st.qte; if (!Q || st.over) return;
+  const open = !turns() || (st.turn === Q.side && st.phase === 'aim');
+  const k = Math.max(0,Q.t/Q.max), pulse = .5+.5*Math.sin(performance.now()/90);
+  ctx.save();
+  ctx.setLineDash([U*.06,U*.06]); ctx.strokeStyle = C.brass; ctx.lineWidth = Math.max(1.5,U*.035);
+  ctx.beginPath(); ctx.arc(Q.x*U,Q.y*U,R*U,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+  for (const q of Q.takers){
+    if (!q.alive) continue;
+    ctx.globalAlpha = .6+.4*pulse;
+    ctx.beginPath(); ctx.moveTo(q.x*U,q.y*U); ctx.lineTo(Q.x*U,Q.y*U); ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = `rgba(196,149,43,${.15+.2*pulse})`;
+    ctx.beginPath(); ctx.arc(q.x*U,q.y*U,R*U+U*.24,0,Math.PI*2); ctx.fill();
+    ctx.lineWidth = Math.max(3,U*.07); ctx.strokeStyle = open ? C.brass : C.chalk+'.4)';
+    ctx.beginPath(); ctx.arc(q.x*U,q.y*U,R*U+U*.24,-Math.PI/2,-Math.PI/2+Math.PI*2*k); ctx.stroke();
+  }
+  ctx.restore();
+}
+// ---------- check effects: slam, sword-slash streaks, shake, heartbeat ----------
+const cqFx = {key:null,t0:0,beat:0};
+function cqAge(){ return (performance.now()-cqFx.t0)/1000; }
+function cqShake(){
+  const Q = st.cq; if (!Q || st.over || cqFx.key === null) return;
+  const a = cqAge(), amp = (a < .5 ? (1-a/.5)*.12 : 0)+(Q.t < 1.5 ? .025 : 0);
+  if (amp > 0) ctx.translate((Math.random()-.5)*U*amp*2,(Math.random()-.5)*U*amp*2);
+}
+function drawCheckQte(){
+  const Q = st.cq;
+  if (!Q || st.over){ cqFx.key = null; return; }
+  const key = Q.side+':'+Q.max;
+  if (cqFx.key !== key){ cqFx.key = key; cqFx.t0 = performance.now(); cqFx.beat = Math.ceil(Q.t); sfx('checkhit'); }
+  if (Math.ceil(Q.t) < cqFx.beat){ cqFx.beat = Math.ceil(Q.t); sfx(Q.t < 2 ? 'beat2' : 'beat'); }
+  const age = cqAge();
+  ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0);
+  const Wb = U*N;
+  // three sword-slash streaks cut across the board as check lands
+  const cuts = [[-.1,.25,1.1,.85,0],[-.05,.75,1.05,.05,.08],[.2,-.05,.8,1.05,.16]];
+  for (const [x0,y0,x1,y1,dl] of cuts){
+    const t = clamp((age-dl)/.22,0,1), fade = 1-clamp((age-dl-.22)/.5,0,1);
+    if (t <= 0 || fade <= 0) continue;
+    const ex = x0+(x1-x0)*t, ey = y0+(y1-y0)*t;
+    ctx.globalAlpha = fade; ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,70,50,.55)'; ctx.lineWidth = U*.35*fade;
+    ctx.beginPath(); ctx.moveTo(x0*Wb,y0*Wb); ctx.lineTo(ex*Wb,ey*Wb); ctx.stroke();
+    ctx.strokeStyle = '#fff4ec'; ctx.lineWidth = Math.max(2,U*.06);
+    ctx.beginPath(); ctx.moveTo(x0*Wb,y0*Wb); ctx.lineTo(ex*Wb,ey*Wb); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // flash on impact
+  if (age < .18){ ctx.fillStyle = `rgba(255,235,225,${.35*(1-age/.18)})`; ctx.fillRect(0,0,Wb,Wb); }
+  // CHECK slams onto the board, then hangs faintly
+  const sa = clamp(age/.28,0,1), sc = 1+1.8*(1-sa)**3, hold = age < 1.1 ? 1 : Math.max(.16,1-(age-1.1)/.5);
+  ctx.translate(Wb/2,Wb*.46); ctx.rotate(-.1); ctx.scale(sc,sc);
+  ctx.globalAlpha = sa*hold;
+  ctx.font = `800 ${U*1.25}px "Chakra Petch",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round'; ctx.lineWidth = U*.14; ctx.strokeStyle = '#2a0503'; ctx.strokeText('CHECK',0,0);
+  ctx.fillStyle = '#ff3b2a'; ctx.fillText('CHECK',0,0);
+  ctx.lineWidth = U*.03; ctx.strokeStyle = '#ffe3dc'; ctx.strokeText('CHECK',0,0);
+  ctx.restore();
+  drawCheckBar(Q);
+}
+function drawCheckBar(Q){
+  const mine = NET ? Q.side === NET.side : (st.mode === 'pvp' || Q.side === 'w');
+  const k = clamp(Q.t/Q.max,0,1), pulse = .5+.5*Math.sin(performance.now()/120);
+  ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0);
+  const W = U*N, g = ctx.createRadialGradient(W/2,W/2,W*.3,W/2,W/2,W*.75);
+  g.addColorStop(0,'rgba(224,83,61,0)'); g.addColorStop(1,`rgba(224,83,61,${.25+.25*pulse*(1-k)+.1})`);
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,W);
+  const kp = pieces.find(p => p.alive && p.type === 'k' && p.side === Q.side), ky = kp ? (FLIP() ? N-kp.y : kp.y) : 8;
+  st.cqTop = ky >= 4; // keep the countdown away from the king you need to see
+  const h = Math.max(30,U*.5), w = Math.min(W-U*.4,U*5.2), x = W/2-w/2, y = st.cqTop ? U*.08 : W-h-U*.08;
+  ctx.fillStyle = 'rgba(10,15,13,.85)'; ctx.fillRect(x,y,w,h);
+  ctx.fillStyle = C.hit; ctx.fillRect(x,y+h-4,w*k,4);
+  ctx.fillStyle = '#f2eee2'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `700 ${Math.max(13,U*.22)}px "Chakra Petch",sans-serif`;
+  const who = mine ? 'CHECK! Save your king' : (Q.side === 'w' ? 'White' : 'Black')+' must escape check';
+  ctx.fillText(who+'  '+Math.max(0,Q.t).toFixed(1)+'s',W/2,y+h/2-1);
+  ctx.restore();
+}
+function drawChecks(){
+  if (st.over || !st.running) return;
+  const pulse = .55+.45*Math.sin(performance.now()/160);
+  for (const s of ['w','b']){
+    const t = st.check[s]; if (!t || !t.alive) continue;
+    const k = pieces.find(p => p.alive && p.type === 'k' && p.side === s);
+    if (!k) continue;
+    ctx.save();
+    ctx.strokeStyle = C.hit; ctx.globalAlpha = .35+.4*pulse; ctx.lineWidth = Math.max(2,U*.04);
+    ctx.setLineDash([U*.12,U*.08]);
+    ctx.beginPath(); ctx.moveTo(t.x*U,t.y*U); ctx.lineTo(k.x*U,k.y*U); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    ctx.fillStyle = `rgba(224,83,61,${.18+.22*pulse})`;
+    ctx.beginPath(); ctx.arc(k.x*U,k.y*U,R*U+U*.2,0,Math.PI*2); ctx.fill();
+    ctx.lineWidth = Math.max(2.5,U*.06); ctx.strokeStyle = C.hit;
+    ctx.beginPath(); ctx.arc(k.x*U,k.y*U,R*U+U*.2,0,Math.PI*2); ctx.stroke();
+    ctx.restore();
+  }
+}
+// text that stays upright when the board is turned for Black
+function txt(str, x, y, dy){
+  if (!FLIP()){ ctx.fillText(str,x,y+(dy || 0)); return; }
+  ctx.save(); ctx.translate(x,y); ctx.rotate(Math.PI); ctx.fillText(str,0,dy || 0); ctx.restore();
+}
+function banner(text, sub){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle = 'rgba(10,20,17,.45)'; ctx.fillRect(0,0,U*N,U*N);
+  ctx.fillStyle = '#f2eee2'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `700 ${U*1.1}px "Chakra Petch",sans-serif`; ctx.fillText(text,U*4,U*3.85);
+  if (sub){ ctx.font = `500 ${U*.28}px "Chakra Petch",sans-serif`; ctx.fillText(sub,U*4,U*4.7); }
+}
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  if (FLIP()){ ctx.translate(U*N,U*N); ctx.rotate(Math.PI); }
+  FX.shake();
+  cqShake();
+  const intro = boot < 1 ? boot : (st.running && st.count > 0 ? .3+.7*(1-st.count/START_T) : -1);
+  if (intro >= 0){ drawIntro(intro); return; }
+  drawBoard();
+  FX.under();
+  if (st.sel && st.sel.alive) drawHints(st.sel);
+  for (const p of pieces){
+    if (!p.alive || p.trail.length < 2) continue;
+    for (let i = 1; i < p.trail.length; i++){
+      const [x0,y0,h0] = p.trail[i-1], [x1,y1,h1] = p.trail[i];
+      if (Math.hypot(x1-x0,y1-y0) > 1) continue;
+      ctx.strokeStyle = (p.side === 'w' ? 'rgba(242,238,226,' : 'rgba(20,16,14,')+(i/p.trail.length*.45)+')';
+      ctx.lineWidth = R*U*1.4*(i/p.trail.length); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x0*U,y0*U-h0*U*.6*LIFT()); ctx.lineTo(x1*U,y1*U-h1*U*.6*LIFT()); ctx.stroke();
+    }
+  }
+  if (st.last && st.running && !anyMoving()) drawLast(st.last);
+  drawChecks();
+  drawQte();
+  const alive = pieces.filter(p => p.alive);
+  for (const p of alive) if (!p.air) drawPiece(p);
+  if (st.aim && st.sel) drawAim(st.aim);
+  for (const p of alive) if (p.air) drawPiece(p);
+  for (const q of parts){
+    ctx.globalAlpha = Math.max(0,q.life/q.max); ctx.fillStyle = q.col;
+    ctx.beginPath(); ctx.arc(q.x*U,q.y*U,U*.05,0,Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  FX.over();
+  if (st.msg){ // a slim toast on the board's top edge: never over a piece, never in the way of a click
+    ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.font = `600 ${Math.max(12,U*.2)}px "Chakra Petch",sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = ctx.measureText(st.msg.text).width+U*.4, h = Math.max(22,U*.36), x = U*4, y = h/2+U*.08+(st.cq && !st.over && st.cqTop ? Math.max(30,U*.5)+U*.1 : 0);
+    ctx.globalAlpha = Math.min(1,st.msg.t*2)*.92;
+    ctx.fillStyle = 'rgba(10,15,13,.85)';
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x-w/2,y-h/2,w,h,h/2) : ctx.rect(x-w/2,y-h/2,w,h); ctx.fill();
+    ctx.fillStyle = '#f2eee2'; ctx.fillText(st.msg.text,x,y+1);
+    ctx.restore();
+  }
+  drawCheckQte();
+  if (st.paused && !st.over) banner('Paused',NET && NET.wait ? 'Waiting for your friend to reconnect' : 'Press space or Resume');
+}
+
+// ================= intro: the squared board melts into the continuous one =================
+const START_T = 2.4, BOOT_T = 3.4;
+let boot = 0;
+const ease = t => t < .5 ? 2*t*t : 1-((-2*t+2)**2)/2;
+const seg = (k, a, b) => clamp((k-a)/(b-a),0,1);
+function drawIntro(k){
+  boardBg(0);
+  // faint dots fade in where the grid lines crossed
+  boardBg(seg(k,.45,.8));
+  // classic squares shrink and spin away, centre first
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++){
+    const d = Math.hypot(i+.5-4,j+.5-4)/5.7;
+    const t = ease(seg(k,.28+d*.22,.5+d*.22));
+    if (t >= 1) continue;
+    const sz = U*(1-t);
+    ctx.save(); ctx.translate((i+.5)*U,(j+.5)*U); ctx.rotate(t*1.4);
+    ctx.globalAlpha = 1-t*.6;
+    ctx.fillStyle = (i+j)%2 ? '#8a6a48' : '#e9d6b0';
+    ctx.fillRect(-sz/2,-sz/2,sz,sz);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+  // pieces: flat glyphs on squares become the outlined symbols that launch
+  const g = ease(seg(k,.45,.75));
+  for (const p of pieces){
+    if (!p.alive) continue;
+    const x = p.x*U, y = p.y*U, W = p.side === 'w';
+    if (g < 1){
+      ctx.globalAlpha = 1-g; ctx.fillStyle = W ? '#fbf7ea' : '#1d1915';
+      ctx.font = `${U*.7}px ${GFONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      txt(GL[p.type]+'︎',x,y,U*.03);
+    }
+    if (g > 0){
+      ctx.globalAlpha = g;
+      const sz = R*U*2.5*(.85+.15*g+.08*Math.sin(g*Math.PI));
+      drawGlyph(p.type,p.side,x,y,sz,0,null);
+    }
+    ctx.globalAlpha = 1;
+  }
+  drawLogo(k);
+}
+function drawLogo(k){
+  const a = seg(k,0,.12)*(1-seg(k,.78,.95));
+  if (a <= 0) return;
+  ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0);
+  const cx = U*4, cy = U*4, grow = 1+.25*seg(k,.78,.95);
+  ctx.globalAlpha = a*.82; ctx.fillStyle = '#0e1c18';
+  ctx.fillRect(0,cy-U*1.25,U*N,U*2.5);
+  ctx.globalAlpha = a;
+  ctx.translate(cx,cy); ctx.scale(grow,grow);
+  const fs = U*1.05;
+  ctx.font = `700 ${fs}px "Chakra Petch",sans-serif`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  const tw = ctx.measureText('CHESS').width, disc = fs*.52, gap = U*.25;
+  const total = tw+gap+disc*2, x0 = -total/2;
+  ctx.fillStyle = '#f2eee2'; ctx.fillText('CHESS',x0,U*.04);
+  // the "2" is a piece, launched in from the left; it overshoots and settles
+  const t = seg(k,.1,.38), ov = t < 1 ? Math.sin(t*Math.PI*1.2)*(1-t)*.6 : 0;
+  const dx = x0+tw+gap+disc, sx = -U*4.6-disc;
+  const px = sx+(dx-sx)*Math.min(1,ease(t)+ov*.15);
+  if (t > 0 && t < 1){
+    ctx.strokeStyle = 'rgba(196,149,43,.45)'; ctx.lineCap = 'round';
+    ctx.lineWidth = disc*1.4*(1-t); ctx.beginPath(); ctx.moveTo(px-U*2.2*(1-t),0); ctx.lineTo(px,0); ctx.stroke();
+  }
+  ctx.fillStyle = C.brass; ctx.beginPath(); ctx.arc(px,0,disc,0,Math.PI*2); ctx.fill();
+  ctx.lineWidth = Math.max(2,U*.05); ctx.strokeStyle = '#f2eee2'; ctx.stroke();
+  ctx.fillStyle = '#17201d'; ctx.textAlign = 'center'; ctx.font = `700 ${disc*1.45}px "Chakra Petch",sans-serif`;
+  ctx.fillText('2',px,disc*.06);
+  ctx.globalAlpha = a*seg(k,.3,.45);
+  ctx.font = `500 ${U*.26}px "Chakra Petch",sans-serif`; ctx.fillStyle = 'rgba(242,238,226,.8)';
+  ctx.fillText('chess without squares',0,U*.85);
+  ctx.restore();
+}
+function introDone(){
+  if (!st.running && !(NET && NET.role !== 'host')) el('overlay').hidden = false;
+}
+
+// ================= sound =================
+let AC = null, soundOn = true;
+try { soundOn = localStorage.getItem('chess-two-sound') !== 'off'; } catch (e) {}
+function audioInit(){
+  if (AC || !soundOn) return;
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; }
+}
+function tone(f0, f1, dur, type, vol, delay){
+  const t = AC.currentTime+(delay || 0);
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.008); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+dur+.02);
+}
+function sfx(kind){
+  if (!soundOn || !AC || AC.state !== 'running') return;
+  try {
+    if (kind === 'launch') tone(520,180,.12,'triangle',.12);
+    else if (kind === 'jump') tone(300,700,.2,'sine',.1);
+    else if (kind === 'capture'){ tone(160,60,.18,'square',.08); tone(900,300,.08,'triangle',.08); }
+    else if (kind === 'king'){ tone(220,55,.6,'sawtooth',.1); tone(440,110,.5,'square',.05,.05); }
+    else if (kind === 'qte'){ tone(700,1400,.15,'square',.06); tone(1400,1400,.1,'square',.05,.16); }
+    else if (kind === 'checkhit'){ tone(1800,200,.25,'sawtooth',.07); tone(90,40,.4,'sine',.25); tone(2400,600,.15,'square',.04,.05); }
+    else if (kind === 'beat'){ tone(70,45,.18,'sine',.3); tone(70,45,.14,'sine',.22,.18); }
+    else if (kind === 'beat2'){ tone(80,50,.12,'sine',.32); tone(80,50,.1,'sine',.25,.12); tone(1200,1200,.05,'square',.03); }
+    else if (kind === 'check'){ tone(880,880,.09,'square',.05); tone(660,660,.12,'square',.05,.11); }
+    else if (kind === 'promote'){ tone(523,523,.1,'triangle',.09); tone(659,659,.1,'triangle',.09,.09); tone(784,784,.18,'triangle',.09,.18); }
+  } catch (e) {}
+}
+function syncSound(){
+  el('sound').textContent = soundOn ? 'Sound on' : 'Sound off';
+  el('sound').setAttribute('aria-pressed',String(soundOn));
+}
+
+// ================= UI =================
+const el = id => document.getElementById(id);
+function fmt(t){
+  t = Math.max(0,t);
+  if (t < 10) return t.toFixed(1);
+  const m = Math.floor(t/60), s = Math.floor(t%60);
+  return m+':'+String(s).padStart(2,'0');
+}
+function ui(){
+  const sl = el('slash'), on = !!(st.cq && !st.over && st.running);
+  if (sl.classList.contains('on') !== on) sl.classList.toggle('on',on);
+  sl.classList.toggle('urgent',on && st.cq.t < 2);
+  const T = turns();
+  for (const s of ['w','b']){
+    el('bar-'+s).className = 'bar '+(T ? 'turns' : 'realtime');
+    if (T){
+      const c = el('clock-'+s);
+      c.textContent = fmt(clock[s]);
+      c.classList.toggle('on',st.running && !st.over && st.turn === s);
+      c.classList.toggle('low',clock[s] < 20);
+    } else {
+      el('fill-'+s).style.width = (energy[s]/P.energyMax*100)+'%';
+      el('fill-'+s).style.background = st.sd ? 'var(--hit)' : '';
+      el('num-'+s).textContent = energy[s].toFixed(1);
+      const cost = el('cost-'+s);
+      if (st.sel && st.aim && st.sel.side === s){
+        const c = st.aim.cost, e = energy[s];
+        cost.style.display = 'block';
+        if (c > e){ cost.classList.add('short'); cost.style.left = (e/P.energyMax*100)+'%'; cost.style.width = (Math.min(c-e,P.energyMax-e)/P.energyMax*100)+'%'; }
+        else { cost.classList.remove('short'); cost.style.left = ((e-c)/P.energyMax*100)+'%'; cost.style.width = (c/P.energyMax*100)+'%'; }
+      } else cost.style.display = 'none';
+      const step = 100/P.energyMax;
+      el('ticks-'+s).style.background = `repeating-linear-gradient(90deg,transparent 0 calc(${step}% - 2px),var(--bg) calc(${step}% - 2px) ${step}%)`;
+    }
+    const caps = captured[s].slice().sort((a,b) => VAL[b]-VAL[a]).map(t => GL[t]+'\uFE0E').join('');
+    if (el('caps-'+s).textContent !== caps) el('caps-'+s).textContent = caps;
+  }
+}
+function setNames(){
+  const pvp = st.mode === 'pvp';
+  if (NET){
+    const me = NET.side, friend = NET.role === 'host' && !NET.guest ? 'Waiting for friend' : 'Friend';
+    el('name-w').textContent = me === 'w' ? 'You' : me === 'b' ? friend : 'White';
+    el('name-b').textContent = me === 'b' ? 'You' : me === 'w' ? friend : 'Black';
+  } else {
+    el('name-w').textContent = pvp ? 'White' : 'You';
+    el('name-b').textContent = pvp ? 'Black' : 'Computer';
+  }
+  el('bar-w').style.order = FLIP() ? -1 : '';
+  el('bar-b').style.order = FLIP() ? 1 : '';
+}
+function introText(){
+  if (P.timing === 'turns') return st.mode === 'pvp'
+    ? 'Take turns on one screen. White moves first. Press on a piece, drag toward a target, and let go.'
+    : 'You play white and move first. Press on a piece, drag toward where you want it to go, and let go to launch it.';
+  return st.mode === 'pvp'
+    ? 'Both players share one screen and play at once. Press on a piece, drag toward a target, and let go.'
+    : 'You play white against the computer, both at once. Press on a piece, drag toward a target, and let go.';
+}
+function showOver(){
+  const pvp = st.mode === 'pvp';
+  let title;
+  if (st.over === 'draw') title = 'Draw';
+  else if (NET && NET.side) title = st.over === NET.side ? 'You win' : 'Your friend wins';
+  else if (pvp || NET) title = (st.over === 'w' ? 'White' : 'Black')+' wins';
+  else title = st.over === 'w' ? 'You win' : 'Computer wins';
+  el('ov-title').textContent = title;
+  el('ov-text').textContent = st.reason;
+  el('ov-btn').textContent = NET && NET.role === 'guest' ? 'Ask for a rematch' : 'Play again';
+  el('ov-btn').hidden = !!(NET && NET.role === 'watch');
+  el('overlay').hidden = false;
+}
+function startGame(){
+  audioInit(); if (AC && AC.state === 'suspended') AC.resume().catch(() => {});
+  setup(); setNames(); syncRulesText();
+  st.running = true; st.paused = false; st.count = START_T;
+  el('pause').textContent = 'Pause';
+  el('overlay').hidden = true;
+}
+function togglePause(){
+  if (!st.running || st.over) return;
+  if (NET && NET.role !== 'host'){ if (NET.role === 'guest') netSend({k:'p'}); return; }
+  st.paused = !st.paused;
+  el('pause').textContent = st.paused ? 'Resume' : 'Pause';
+}
+function syncRulesText(){
+  el('rules-turns').hidden = P.timing !== 'turns';
+  el('rules-realtime').hidden = P.timing !== 'realtime';
+  document.querySelectorAll('[data-only]').forEach(n => n.classList.toggle('inactive',n.dataset.only !== P.timing));
+}
+el('ov-btn').addEventListener('click', () => {
+  const inv = el('ov-btn').dataset.join;
+  if (inv){ delete el('ov-btn').dataset.join; audioInit(); netJoin(inv); return; }
+  if (NET && NET.role === 'guest'){ if (st.over){ netSend({k:'r'}); el('ov-text').textContent = 'Rematch asked. Waiting for your friend.'; } else netJoin(NET.code); return; }
+  if (NET && NET.role === 'host' && !NET.guest) return;
+  startGame();
+});
+el('new').addEventListener('click', () => { if (NET && NET.role !== 'host') return; if (NET && !NET.guest) return; startGame(); });
+el('pause').addEventListener('click',togglePause);
+el('sound').addEventListener('click', () => {
+  soundOn = !soundOn;
+  try { localStorage.setItem('chess-two-sound',soundOn ? 'on' : 'off'); } catch (e) {}
+  if (soundOn){ audioInit(); if (AC && AC.state === 'suspended') AC.resume().catch(() => {}); }
+  syncSound();
+});
+syncSound();
+el('mode').addEventListener('change', e => {
+  if (NET) netLeave();
+  st.mode = e.target.value; setNames();
+  if (st.running) startGame(); else el('ov-text').textContent = introText();
+});
+el('timing').value = P.timing;
+el('timing').addEventListener('change', e => {
+  P.timing = e.target.value; saveP(); syncRulesText(); refreshJson();
+  if (st.running) startGame(); else { st.timing = P.timing; el('ov-text').textContent = introText(); }
+});
+for (const t of ['play','tune']){
+  el('tab-'+t).addEventListener('click', () => {
+    for (const u of ['play','tune']){
+      el('tab-'+u).setAttribute('aria-selected',String(u === t));
+      el('pane-'+u).hidden = u !== t;
+    }
+  });
+}
+
+// ---------- parameter panel ----------
+function fmtVal(s, v){
+  const dec = s.step < .1 ? 2 : s.step < 1 ? 1 : 0;
+  return (+v).toFixed(dec)+(s.u || '');
+}
+function buildParams(){
+  const host = el('params'); host.innerHTML = '';
+  let group = null;
+  for (const s of SCHEMA){
+    if (s.g){
+      const h = document.createElement('div'); h.className = 'grp'; h.textContent = s.g;
+      group = s.only || null;
+      if (group) h.dataset.only = group;
+      host.appendChild(h); continue;
+    }
+    const row = document.createElement('div');
+    row.className = 'prm'+(s.type === 'bool' ? ' bool' : '');
+    if (group) row.dataset.only = group;
+    const id = 'p-'+s.k;
+    const help = s.h || s.next ? `<p class="help">${s.h ? s.h : ''}${s.next ? (s.h ? ' ' : '')+'Applies to the next game.' : ''}</p>` : '';
+    if (s.type === 'bool'){
+      row.innerHTML = `<input type="checkbox" id="${id}"><div><label for="${id}">${s.l}</label>${help}</div>`;
+      const inp = row.querySelector('input');
+      inp.addEventListener('change', () => { P[s.k] = inp.checked; changed(); });
+    } else if (s.type === 'select'){
+      row.innerHTML = `<div class="prm-top"><label for="${id}">${s.l}</label></div><select id="${id}">${s.opts.map(o => `<option value="${o[0]}">${o[1]}</option>`).join('')}</select>${help}`;
+      const inp = row.querySelector('select');
+      inp.addEventListener('change', () => { P[s.k] = inp.value; changed(); });
+    } else {
+      row.innerHTML = `<div class="prm-top"><label for="${id}">${s.l}</label><output id="o-${s.k}"></output></div><input type="range" id="${id}" min="${s.min}" max="${s.max}" step="${s.step}">${help}`;
+      const inp = row.querySelector('input');
+      inp.addEventListener('input', () => { P[s.k] = parseFloat(inp.value); changed(); });
+    }
+    host.appendChild(row);
+  }
+  syncParams();
+}
+function syncParams(){
+  for (const s of SCHEMA){
+    if (!s.k) continue;
+    const inp = el('p-'+s.k), v = P[s.k], diff = v !== s.def;
+    if (s.type === 'bool'){ inp.checked = !!v; inp.closest('.prm').classList.toggle('chg',diff); }
+    else if (s.type === 'select'){ inp.value = v; }
+    else { inp.value = v; const o = el('o-'+s.k); o.textContent = fmtVal(s,v); o.classList.toggle('chg',diff); }
+  }
+  el('timing').value = P.timing;
+  syncRulesText(); refreshJson();
+}
+function changed(){
+  R = P.radius; saveP(); syncParams();
+  for (const p of pieces) if (p.alive && !p.mv) keepIn(p);
+}
+function refreshJson(){
+  if (document.activeElement !== el('json')) el('json').value = JSON.stringify(P,null,1);
+}
+el('preset').addEventListener('change', e => {
+  const key = e.target.value; if (!key) return;
+  const keepTiming = P.timing;
+  P = Object.assign({}, DEFAULTS, PRESETS[key], {timing:keepTiming});
+  changed(); e.target.value = '';
+});
+el('copy').addEventListener('click', () => {
+  const t = JSON.stringify(P,null,1);
+  el('json').value = t;
+  const done = () => { el('json-note').textContent = 'Copied to clipboard.'; };
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(done,() => { el('json').select(); el('json-note').textContent = 'Select the text above and copy it.'; });
+  else { el('json').select(); el('json-note').textContent = 'Select the text above and copy it.'; }
+});
+el('apply').addEventListener('click', () => {
+  try {
+    const o = JSON.parse(el('json').value);
+    for (const k in DEFAULTS) if (k in o && typeof o[k] === typeof DEFAULTS[k]) P[k] = o[k];
+    changed(); el('json-note').textContent = 'Settings applied.';
+    if (st.running && st.timing !== P.timing) startGame();
+  } catch (err) { el('json-note').textContent = 'That isn\u2019t valid settings text. Copy it again from a saved set.'; }
+});
+
+// ================= online play =================
+// The host's page runs the whole game and shares it as presence; the guest sends launch requests back.
+const r3 = v => Math.round(v*1000)/1000;
+function netStatus(html){ el('net-status').innerHTML = html; }
+function netUi(){
+  const on = !!NET;
+  el('net-start').hidden = on; el('net-joinrow').hidden = on; el('net-live').hidden = !on;
+  el('net-copy').hidden = !(on && NET.role === 'host');
+  el('mode').disabled = on; el('timing').disabled = on && NET.role !== 'host';
+}
+async function getRoom(){
+  if (window.claude && window.claude.use){
+    try { const rm = await window.claude.use('room'); if (rm) return rm; } catch (e) {}
+    return null; // inside Claude the browser blocks direct connections, so there is no fallback here
+  }
+  return peerRoom(); // on any other website: a direct peer-to-peer link
+}
+// Same calls as the Claude room (join, presence, onPeers, leave), carried over a WebRTC data channel.
+// The host's page listens as "chess-two-<code>"; PeerJS's free public server only introduces the two browsers.
+const PEER_URL = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';
+let peerLib = null;
+function loadPeer(){
+  if (window.Peer) return Promise.resolve(window.Peer);
+  if (!peerLib) peerLib = new Promise((ok, no) => {
+    const sc = document.createElement('script'); sc.src = PEER_URL; sc.async = true;
+    sc.onload = () => window.Peer ? ok(window.Peer) : no(new Error('peer'));
+    sc.onerror = () => { peerLib = null; no(new Error('peer')); };
+    document.head.appendChild(sc);
+  });
+  return peerLib;
+}
+function peerRoom(){
+  return {peer:true, join: (name, host) => loadPeer().then(Peer => new Promise((ok, no) => {
+    const hostId = 'chess-two-'+name, opts = window.C2_PEER_OPTS || {};
+    const peer = host ? new Peer(hostId,opts) : new Peer(undefined,opts);
+    const conns = new Map(), hs = [];
+    let mine = {}, myId = null, done = false;
+    const list = () => [{peer:myId,isMe:true,sameTab:true,kind:'viewer',guest:false,by:null,presence:mine,updatedAt:Date.now()}]
+      .concat([...conns].map(([id, c]) => ({peer:id,isMe:false,sameTab:false,kind:'viewer',guest:false,by:null,presence:c.p || {},updatedAt:Date.now()})));
+    const fire = () => { const ps = list(); for (const h of hs) try { h({peers:ps,joined:[],left:[],updated:ps}); } catch (e) {} };
+    const wire = c => {
+      conns.set(c.peer,{c,p:{}});
+      c.on('open', () => { try { c.send({t:'p',p:mine}); } catch (e) {} fire(); });
+      c.on('data', d => { const e = conns.get(c.peer); if (e && d && d.t === 'p' && d.p && typeof d.p === 'object'){ e.p = d.p; fire(); } });
+      c.on('close', () => { conns.delete(c.peer); fire(); });
+      c.on('error', () => { conns.delete(c.peer); fire(); });
+    };
+    const api = {
+      name, connected: () => !peer.disconnected,
+      presence: async patch => {
+        for (const k in patch) if (patch[k] === null) delete mine[k]; else mine[k] = patch[k];
+        for (const [, e] of conns) if (e.c.open) try { e.c.send({t:'p',p:mine}); } catch (err) {}
+      },
+      onPeers: (h, onErr) => { hs.push(h); api.onErr = onErr; setTimeout(fire,0); return () => { const i = hs.indexOf(h); if (i >= 0) hs.splice(i,1); }; },
+      peers: list,
+      leave: async () => { try { peer.destroy(); } catch (e) {} }
+    };
+    peer.on('open', id => {
+      myId = id; done = true;
+      if (!host) wire(peer.connect(hostId,{reliable:true}));
+      ok(api);
+    });
+    peer.on('connection', c => { if (host) wire(c); else c.close(); });
+    peer.on('error', e => {
+      if (!done){ done = true; no(e); return; }
+      if (e && e.type === 'peer-unavailable') netStatus('No game found with that code. Check it, or ask your friend to keep their page open.');
+    });
+  }))};
+}
+function newCode(){
+  const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let c = '';
+  for (let i = 0; i < 5; i++) c += a[Math.floor(Math.random()*a.length)];
+  return c;
+}
+function inviteLink(){
+  const base = location.href.split('#')[0];
+  return base+'#play-'+NET.code;
+}
+function codeHtml(c){ return '<span class="netcode">'+c.replace(/[^a-z0-9]/g,'')+'</span>'; }
+async function netHost(){
+  netStatus('Connecting\u2026');
+  const room = await getRoom();
+  if (!room){ netStatus('Online play isn\u2019t available in this view. Open the game on claude.ai, signed in, or on its own website.'); return; }
+  const code = newCode();
+  let rm;
+  try { rm = await room.join('c2-'+code,true); } catch (e) { netStatus(room.peer ? 'Couldn\u2019t reach the matchmaking server. Check your connection and try again.' : 'Couldn\u2019t open a game room. Try again in a moment.'); return; }
+  NET = {role:'host',side:'w',code,r:rm,guest:null,lastSeq:0,sendT:0,wait:false};
+  st.mode = 'online'; setup(); st.running = false; setNames(); netUi();
+  try { location.hash = 'play-'+code; } catch (e) {}
+  netStatus('Game code '+codeHtml(code)+'. Send your friend the code, or press Copy invite. The game starts when they join.');
+  el('ov-title').textContent = 'Waiting for your friend';
+  el('ov-text').textContent = 'Game code: '+code+'. They open this page, enter the code under Play online, and press Join.';
+  el('ov-btn').hidden = true; el('overlay').hidden = false;
+  rm.onPeers(ch => netHostPeers(ch), () => netStatus('The connection closed. Create a new game to keep playing.'));
+  rm.presence({c2:'host',code,P});
+}
+function netHostPeers(ch){
+  if (!NET || NET.role !== 'host') return;
+  const guests = ch.peers.filter(p => !p.isMe && p.presence && p.presence.c2 === 'guest' && p.presence.code === NET.code);
+  let g = NET.guest && guests.find(p => p.peer === NET.guest);
+  if (!g && guests.length){
+    g = guests[0]; const fresh = !NET.guest; NET.guest = g.peer; NET.lastSeq = (g.presence.q || []).reduce((m,i) => Math.max(m,i.s || 0),0);
+    setNames();
+    if (fresh || !st.running) startGame();
+    else if (NET.wait){ NET.wait = false; st.paused = false; st.msg = {text:'Your friend is back',x:4,y:4,t:1.6}; }
+    netStatus('Playing game '+codeHtml(NET.code)+' with your friend. You are White.');
+  }
+  if (!g && NET.guest && st.running && !st.over && !NET.wait){
+    NET.wait = true; st.paused = true; NET.guest = null;
+    netStatus('Your friend disconnected. The game is paused until they rejoin with code '+codeHtml(NET.code)+'.');
+  }
+  if (g) for (const it of (Array.isArray(g.presence.q) ? g.presence.q : [])){
+    if (!it || typeof it.s !== 'number' || it.s <= NET.lastSeq) continue;
+    NET.lastSeq = it.s; netApply(it);
+  }
+}
+function netApply(it){
+  const k = it.k;
+  if (k === 'r'){ if (st.over) startGame(); return; }
+  if (k === 'p'){ if (st.running && !st.over && !NET.wait){ st.paused = !st.paused; el('pause').textContent = st.paused ? 'Resume' : 'Pause'; } return; }
+  if (!live()) return;
+  const p = pieces[it.i|0];
+  if (!p || !p.alive || p.mv || p.air || p.side !== 'b') return;
+  if (k === 'e'){ if (st.qte && st.qte.side === 'b' && st.qte.takers.includes(p)) qteTake(p); return; }
+  if (k !== 'l' || !isFinite(it.x) || !isFinite(it.y)) return;
+  if (turns() && (st.turn !== 'b' || st.phase !== 'aim' || p.rest > 0)) return;
+  if (!turns() && (p.cd > 0)) return;
+  const a = applyBoost(aimAt(p,+it.x,+it.y),it.b);
+  if (!a || !a.valid) return;
+  if (!turns() && energy.b < a.cost) return;
+  launch(p,a);
+}
+function snapshot(){
+  const idx = q => q ? pieces.indexOf(q) : -1;
+  const Q = st.qte;
+  return {
+    g:NET.guest, run:st.running, pa:st.paused, w8:NET.wait, ov:st.over, rs:st.reason, cn:r3(st.count), tm:st.timing, cq:st.cq ? {s:st.cq.side,t:r3(st.cq.t),m:st.cq.max} : null,
+    tu:st.turn, ph:st.phase, e:[r3(energy.w),r3(energy.b)], c:[r3(clock.w),r3(clock.b)], sd:st.sd,
+    pc:pieces.map(p => [p.type,p.side,r3(p.x),r3(p.y),p.alive?1:0,p.mv?1:0,r3(p.h),p.rest,r3(p.cd),p.air?1:0,p.moved?1:0]),
+    cap:[captured.w.join(''),captured.b.join('')], ck:[idx(st.check.w),idx(st.check.b)],
+    q:Q ? {t:idx(Q.target),k:Q.takers.map(idx),x:r3(Q.x),y:r3(Q.y),tt:r3(Q.t),mx:Q.max,s:Q.side} : null,
+    l:st.last ? {j:st.last.jump,p:st.last.pts.map(v => [r3(v[0]),r3(v[1])])} : null,
+    m:st.msg ? {x:st.msg.text,a:r3(st.msg.x),b:r3(st.msg.y),t:r3(st.msg.t)} : null
+  };
+}
+function netHostTick(dt){
+  NET.sendT -= dt; if (NET.sendT > 0) return;
+  NET.sendT = .05;
+  NET.r.presence({c2:'host',code:NET.code,P,snap:snapshot()}).catch(() => {});
+}
+async function netJoin(code){
+  code = String(code || '').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,5);
+  if (code.length !== 5){ netStatus('Game codes have 5 letters and numbers.'); return; }
+  netStatus('Connecting\u2026');
+  const room = await getRoom();
+  if (!room){ netStatus('Online play isn\u2019t available in this view. Open the game on claude.ai, signed in, or on its own website.'); return; }
+  if (NET) netLeave(true);
+  let rm;
+  try { rm = await room.join('c2-'+code,false); } catch (e) { netStatus(room.peer ? 'Couldn\u2019t reach the matchmaking server. Check your connection and try again.' : 'Couldn\u2019t join that game. Check the code and try again.'); return; }
+  NET = {role:'guest',side:'b',code,r:rm,seq:0,q:[],me:null,got:false,prev:null,overSeen:false};
+  st.mode = 'online'; setup(); st.running = false; setNames(); netUi();
+  el('ov-title').textContent = 'Joining game '+code;
+  el('ov-text').textContent = 'Looking for your friend\u2019s game\u2026';
+  el('ov-btn').hidden = true; el('overlay').hidden = false;
+  netStatus('Joining game '+codeHtml(code)+'\u2026');
+  rm.presence({c2:'guest',code,q:[]}).catch(() => {});
+  rm.onPeers(ch => netGuestPeers(ch), () => netStatus('The connection closed. Join again to keep playing.'));
+  setTimeout(() => { if (NET && NET.role !== 'host' && NET.code === code && !NET.got) netStatus('No game found with code '+codeHtml(code)+' yet. Check the code, or ask your friend to keep their page open.'); }, 8000);
+}
+function netSend(it){
+  if (!NET || NET.role !== 'guest') return;
+  it.s = ++NET.seq; NET.q.push(it); if (NET.q.length > 6) NET.q.shift();
+  NET.r.presence({c2:'guest',code:NET.code,q:NET.q}).catch(() => {});
+}
+function netGuestPeers(ch){
+  if (!NET || NET.role === 'host') return;
+  const me = ch.peers.find(p => p.isMe && p.sameTab); if (me) NET.me = me.peer;
+  const h = ch.peers.find(p => !p.isMe && p.presence && p.presence.c2 === 'host' && p.presence.code === NET.code);
+  if (!h){ if (NET.got) netStatus('Your friend\u2019s page closed or lost connection. The game is on hold.'); return; }
+  if (h.presence.P && typeof h.presence.P === 'object') for (const k in DEFAULTS) if (k in h.presence.P && typeof h.presence.P[k] === typeof DEFAULTS[k]) P[k] = h.presence.P[k];
+  R = P.radius;
+  const sn = h.presence.snap;
+  if (!sn || typeof sn !== 'object') return;
+  const role = sn.g && NET.me && sn.g !== NET.me ? 'watch' : 'guest';
+  if (role !== NET.role || !NET.got){
+    NET.role = role; NET.side = role === 'guest' ? 'b' : null; setNames(); netUi();
+    netStatus(role === 'guest' ? 'Playing game '+codeHtml(NET.code)+' with your friend. You are Black.' : 'Two people are already playing game '+codeHtml(NET.code)+'. You\u2019re watching.');
+  }
+  NET.got = true;
+  applySnap(sn);
+}
+function applySnap(sn){
+  const was = {over:st.over};
+  st.timing = sn.tm === 'realtime' ? 'realtime' : 'turns';
+  st.cq = sn.cq && typeof sn.cq === 'object' ? {side:sn.cq.s === 'b' ? 'b' : 'w',t:+sn.cq.t || 0,max:+sn.cq.m || 1} : null;
+  st.running = !!sn.run; st.paused = !!sn.pa; st.over = sn.ov || null; st.reason = String(sn.rs || ''); st.count = +sn.cn || 0;
+  st.turn = sn.tu === 'b' ? 'b' : 'w'; st.phase = sn.ph === 'moving' ? 'moving' : 'aim'; st.sd = !!sn.sd;
+  NET.wait = !!sn.w8;
+  if (Array.isArray(sn.e)){ energy.w = +sn.e[0] || 0; energy.b = +sn.e[1] || 0; }
+  if (Array.isArray(sn.c)){ clock.w = +sn.c[0] || 0; clock.b = +sn.c[1] || 0; }
+  const pc = Array.isArray(sn.pc) ? sn.pc : [];
+  if (pc.length !== pieces.length){ pieces = []; for (const a of pc) add('p','w',0,0); }
+  pc.forEach((a, i) => {
+    const p = pieces[i]; if (!Array.isArray(a)) return;
+    const type = 'kqrbnp'.includes(a[0]) && a[0].length === 1 ? a[0] : 'p', side = a[1] === 'b' ? 'b' : 'w';
+    const alive = !!a[4], mv = !!a[5], x = +a[2] || 0, y = +a[3] || 0;
+    if (st.running && p.alive && !alive){ burst(p.x,p.y,side === 'w' ? C.ivory : C.ebony,20); burst(p.x,p.y,C.hit,10); sfx(type === 'k' ? 'king' : 'capture'); }
+    if (st.running && alive && mv && !p.mv) sfx(a[9] ? 'jump' : 'launch');
+    if (st.running && alive && p.type === 'p' && type === 'q'){ burst(x,y,C.brass,26); sfx('promote'); }
+    if (mv){ p.trail.push([x,y,+a[6] || 0]); if (p.trail.length > 14) p.trail.shift(); } else if (p.trail.length) p.trail.splice(0,2);
+    Object.assign(p,{type,side,x,y,alive,mv:mv ? {} : null,h:+a[6] || 0,rest:a[7] | 0,cd:+a[8] || 0,air:!!a[9],moved:!!a[10]});
+  });
+  const cap = Array.isArray(sn.cap) ? sn.cap : ['',''];
+  captured = {w:String(cap[0] || '').split('').filter(t => VAL[t]),b:String(cap[1] || '').split('').filter(t => VAL[t])};
+  const ck = Array.isArray(sn.ck) ? sn.ck : [-1,-1];
+  const newCk = {w:pieces[ck[0]] || null,b:pieces[ck[1]] || null};
+  if ((newCk.w && !st.check.w) || (newCk.b && !st.check.b)) sfx('check');
+  st.check = newCk;
+  const q = sn.q;
+  if (q && pieces[q.t]){
+    if (!st.qte && q.s === NET.side) sfx('qte');
+    st.qte = {target:pieces[q.t],takers:(Array.isArray(q.k) ? q.k : []).map(i => pieces[i]).filter(Boolean),x:+q.x,y:+q.y,t:+q.tt,max:+q.mx || 1,side:q.s === 'b' ? 'b' : 'w',cpu:false};
+  } else st.qte = null;
+  st.last = sn.l && Array.isArray(sn.l.p) ? {jump:!!sn.l.j,pts:sn.l.p.map(v => [+v[0],+v[1]])} : null;
+  if (sn.m && typeof sn.m.x === 'string'){
+    const text = sn.m.x.slice(0,60);
+    if (!st.msg || st.msg.text !== text || +sn.m.t > st.msg.t+.2) st.msg = {text,x:+sn.m.a,y:+sn.m.b,t:+sn.m.t};
+  }
+  if (st.sel && (!st.sel.alive || st.sel.mv || !controllable(st.sel))){ st.sel = null; st.aim = null; }
+  if (st.running && !st.over) el('overlay').hidden = true;
+  if (st.over && !was.over) setTimeout(showOver,700);
+  if (!st.running && !st.over){ el('ov-title').textContent = 'Connected'; el('ov-text').textContent = 'Waiting for your friend to start.'; }
+}
+function netLeave(quiet){
+  if (!NET) return;
+  try { NET.r.leave(); } catch (e) {}
+  NET = null; st.mode = el('mode').value;
+  try { if (location.hash) history.replaceState(null,'',location.pathname+location.search); } catch (e) {}
+  try { const saved = JSON.parse(localStorage.getItem(STORE) || 'null'); P = Object.assign({},DEFAULTS); if (saved) for (const k in DEFAULTS) if (k in saved) P[k] = saved[k]; } catch (e) {}
+  R = P.radius; syncParams();
+  setup(); st.running = false; setNames(); netUi();
+  if (!quiet){
+    netStatus('Create a game, then send your friend the code or the link. You play White; they play Black on their own device.');
+    el('ov-title').textContent = 'Chess Two'; el('ov-text').textContent = introText(); el('ov-btn').textContent = 'Start game';
+    el('ov-btn').hidden = false; el('overlay').hidden = false;
+  }
+}
+el('net-host').addEventListener('click', () => { audioInit(); netHost(); });
+el('net-join').addEventListener('click', () => { audioInit(); netJoin(el('net-code').value); });
+el('net-code').addEventListener('keydown', e => { if (e.key === 'Enter'){ audioInit(); netJoin(el('net-code').value); } });
+el('net-leave').addEventListener('click', () => netLeave());
+el('net-copy').addEventListener('click', () => {
+  if (!NET) return;
+  const t = 'Play Chess Two with me: open '+inviteLink()+' and join game '+NET.code+'.';
+  const ok = () => netStatus('Invite copied. Game code '+codeHtml(NET.code)+'. Waiting for your friend.');
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok,() => netStatus('Copy this code for your friend: '+codeHtml(NET.code)));
+  else netStatus('Copy this code for your friend: '+codeHtml(NET.code));
+});
+const hashCode = (location.hash.match(/^#play-([a-z0-9]{5})$/) || [])[1];
+
+// ================= FX LAYER BEGIN: continuous-style graphics (visual only: it reads game state, never changes it, and never takes input) =================
+const FX = (() => {
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let on = true; try { on = localStorage.getItem('chess-two-fx') !== 'off'; } catch (e) {}
+  const INK_T = 2.6, TAU = Math.PI*2;
+  const SIDE = {w:{core:'242,238,226',halo:'255,236,190'}, b:{core:'16,12,10',halo:'196,149,43'}};
+  let T = 0, arr = null, shakeA = 0, sweep = null, lastTurn = null, lastOver = null;
+  let mem = new Map(), inks = [], rings = [], shards = [], stains = [], sparks = [], flashes = [];
+  const easeOut = t => 1-(1-t)*(1-t)*(1-t);
+  const rnd = (a, b) => a+Math.random()*(b-a);
+  function reset(){ mem = new Map(); inks = []; rings = []; shards = []; stains = []; sparks = []; flashes = []; sweep = null; shakeA = 0; }
+  function ring(x, y, r0, r1, life, col, w){ rings.push({x,y,r0,r1,life,max:life,col,w}); }
+  function spark(x, y, v, col, life, r, swirl){
+    const a = Math.random()*TAU;
+    sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,col,life,max:life,r,sw:swirl || null});
+  }
+  // ---------- events, found by watching the game state (works for the online guest too) ----------
+  function onCapture(m, p){
+    const big = m.type === 'k';
+    ring(m.x,m.y,R*.6,big ? 3.4 : 1.4,big ? 1.2 : .55,'224,83,61',big ? .1 : .055);
+    ring(m.x,m.y,R*.3,big ? 2.3 : 1,big ? .95 : .42,SIDE[p.side].core,.035);
+    flashes.push({x:m.x,y:m.y,r:big ? 2.6 : 1.15,life:.3,max:.3});
+    for (let i = 0, n = big ? 20 : 11; i < n; i++){
+      const a = Math.random()*TAU, v = rnd(1.2,big ? 5 : 2.8);
+      shards.push({x:m.x,y:m.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,rot:rnd(0,6),vr:rnd(-14,14),s:R*rnd(.22,.5),life:rnd(.6,1.2),max:1.2,side:p.side});
+    }
+    const blob = []; for (let i = 0, k = 10+(Math.random()*4 | 0); i < k; i++) blob.push(rnd(.5,1.15));
+    stains.push({x:m.x,y:m.y,r:R*(big ? 2.3 : 1.3),blob,rot:rnd(0,6),life:big ? 16 : 9,max:big ? 16 : 9,side:p.side});
+    shakeA = Math.max(shakeA,big ? .17 : .055);
+  }
+  function onLaunch(p, m){
+    ring(p.x,p.y,R*.9,R+.45,.4,'240,236,220',.03);
+    for (let i = 0; i < 6; i++) spark(p.x,p.y,rnd(.6,1.6),'240,236,220',rnd(.3,.55),.035);
+    m.ink = {side:p.side,pts:[[p.x,p.y,p.h,T]],live:true};
+    inks.push(m.ink);
+  }
+  function onLand(p, m){
+    const v = Math.hypot(m.vx,m.vy);
+    ring(p.x,p.y,R*.95,R+.6,.5,'240,236,220',.028);
+    m.wob = T; m.wa = clamp(.06+v*.022,.06,.24);
+    const L = Math.hypot(m.vx,m.vy) || 1; m.wd = [m.vx/L,m.vy/L];
+    for (let i = 0; i < 5; i++) spark(p.x,p.y,rnd(.4,1.2),'240,236,220',rnd(.25,.5),.03);
+  }
+  function onPromote(p){
+    ring(p.x,p.y,R,R+1.1,.8,'196,149,43',.05);
+    for (let i = 0; i < 28; i++) spark(p.x,p.y,0,'226,180,70',rnd(.7,1.3),rnd(.03,.055),{cx:p.x,cy:p.y,a:i/28*TAU,rad:R*.4,va:rnd(4,7),vr:rnd(.7,1.4)});
+  }
+  function onOver(){
+    const k = pieces.find(q => q.alive && q.type === 'k' && q.side === st.over);
+    const x = k ? k.x : 4, y = k ? k.y : 4;
+    ring(x,y,R,6.5,1.8,'196,149,43',.08); ring(x,y,R,4.5,1.3,'242,238,226',.04);
+    for (let i = 0; i < 70; i++) spark(x,y,rnd(1,6),i%2 ? '226,180,70' : '242,238,226',rnd(1,2.2),rnd(.03,.06));
+  }
+  function step(dt){
+    T += dt;
+    if (arr !== pieces){ arr = pieces; reset(); }
+    pieces.forEach((p, i) => {
+      let m = mem.get(p);
+      if (!m){ mem.set(p,{alive:p.alive,mv:!!p.mv,type:p.type,x:p.x,y:p.y,vx:0,vy:0,hov:0,wob:-9,wa:0,wd:[1,0],ph:i*1.7,ink:null}); return; }
+      const mv = !!(p.alive && p.mv);
+      if (dt > 0){
+        const k = Math.min(1,dt*14);
+        if (mv){ m.vx += ((p.x-m.x)/dt-m.vx)*k; m.vy += ((p.y-m.y)/dt-m.vy)*k; }
+        else if (!m.mv){ m.vx *= .8; m.vy *= .8; }
+      }
+      if (m.alive && !p.alive && st.running) onCapture(m,p);
+      if (p.alive && st.running){
+        if (!m.mv && mv) onLaunch(p,m);
+        if (m.mv && !mv) onLand(p,m);
+        if (m.type === 'p' && p.type === 'q') onPromote(p);
+      }
+      m.fast = mv && Math.hypot(m.vx,m.vy) > P.speed*1.12; // a fast flick (seen from motion, so the online guest sees it too)
+      if (m.fast){
+        if (m.ink) m.ink.hot = true;
+        const v = Math.hypot(m.vx,m.vy) || 1;
+        for (let k = 0; k < 2; k++) sparks.push({x:p.x-m.vx/v*R*rnd(.6,1.1)+rnd(-.12,.12),y:p.y-m.vy/v*R*rnd(.6,1.1)+rnd(-.12,.12),vx:-m.vx*rnd(.05,.15),vy:-m.vy*rnd(.05,.15),col:'240,196,90',life:rnd(.2,.4),max:.4,r:rnd(.02,.04),sw:null});
+      }
+      if (mv && m.ink){
+        const l = m.ink.pts[m.ink.pts.length-1];
+        if (Math.hypot(p.x-l[0],p.y-l[1]) > .03) m.ink.pts.push([p.x,p.y,p.h,T]);
+      }
+      if (!mv && m.ink){ m.ink.live = false; m.ink = null; }
+      const hv = p.alive && (st.sel === p || (st.hover === p && !st.sel)) ? 1 : 0;
+      m.hov += (hv-m.hov)*Math.min(1,dt*12);
+      m.alive = p.alive; m.mv = mv; m.type = p.type; m.x = p.x; m.y = p.y;
+    });
+    if (st.running && turns() && !st.over && st.turn !== lastTurn && lastTurn !== null) sweep = {side:st.turn,t:0};
+    lastTurn = st.running ? st.turn : null;
+    if (st.over && !lastOver && st.over !== 'draw') onOver();
+    lastOver = st.over;
+    if (sweep && (sweep.t += dt) > 1.1) sweep = null;
+    shakeA = Math.max(0,shakeA-dt*.45);
+    const dec = q => (q.life -= dt) > 0;
+    rings = rings.filter(dec); flashes = flashes.filter(dec); stains = stains.filter(dec);
+    for (const s of shards){ const f = Math.exp(-4*dt); s.x += s.vx*dt; s.y += s.vy*dt; s.vx *= f; s.vy *= f; s.rot += s.vr*dt; s.vr *= f; }
+    shards = shards.filter(dec);
+    for (const s of sparks){
+      if (s.sw){ const w = s.sw; w.a += w.va*dt; w.rad += w.vr*dt; s.x = w.cx+Math.cos(w.a)*w.rad; s.y = w.cy+Math.sin(w.a)*w.rad-(1-s.life/s.max)*.6*LIFT(); }
+      else { const f = Math.exp(-3.5*dt); s.x += s.vx*dt; s.y += s.vy*dt; s.vx *= f; s.vy *= f; }
+    }
+    sparks = sparks.filter(dec);
+    for (const s of inks) while (s.pts.length > 1 && T-s.pts[0][3] > INK_T) s.pts.shift();
+    inks = inks.filter(s => s.live || (s.pts.length > 1 && T-s.pts[s.pts.length-1][3] < INK_T));
+    if (inks.length > 40) inks.splice(0,inks.length-40);
+  }
+  // ---------- drawing ----------
+  function shake(){
+    if (!on || RM || shakeA <= 0) return;
+    const a = shakeA*U, ox = rnd(-a,a), oy = rnd(-a,a), s = 1+2.4*a/(U*N);
+    ctx.translate(U*4+ox,U*4+oy); ctx.scale(s,s); ctx.translate(-U*4,-U*4);
+  }
+  const ly = (y, h) => y-(h || 0)*.6*LIFT();
+  function ambient(){
+    const t = RM ? 0 : T;
+    // drifting pools of lamp light over the felt
+    for (let i = 0; i < 3; i++){
+      const x = 4+2.6*Math.sin(t*.07+i*2.1), y = 4+2.4*Math.cos(t*.055+i*1.3), r = 3.2+.6*Math.sin(t*.1+i);
+      const g = ctx.createRadialGradient(x*U,y*U,0,x*U,y*U,r*U);
+      g.addColorStop(0,'rgba(255,240,205,.055)'); g.addColorStop(1,'rgba(255,240,205,0)');
+      ctx.fillStyle = g; ctx.fillRect(0,0,U*N,U*N);
+    }
+    // faint currents flowing across the board: chess without squares
+    ctx.save();
+    ctx.lineWidth = Math.max(1,U*.014); ctx.lineCap = 'round';
+    ctx.setLineDash([U*.7,U*1.1]); ctx.lineDashOffset = -t*U*.45;
+    for (let i = 0; i < 5; i++){
+      const y0 = (i+.5)*N/5;
+      ctx.strokeStyle = C.chalk+(.045+.02*Math.sin(t*.4+i))+')';
+      ctx.beginPath();
+      for (let x = 0; x <= N+.01; x += .25){
+        const y = y0+.28*Math.sin(x*.75+t*.3+i*1.1)+.12*Math.sin(x*1.9-t*.45+i*2.3);
+        x ? ctx.lineTo(x*U,y*U) : ctx.moveTo(x*U,y*U);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawStains(){
+    for (const s of stains){
+      const k = s.life/s.max, a = Math.min(1,k*2.5)*(s.side === 'w' ? .16 : .24);
+      ctx.fillStyle = s.side === 'w' ? `rgba(242,238,226,${a})` : `rgba(0,0,0,${a})`;
+      ctx.beginPath();
+      const n = s.blob.length;
+      for (let i = 0; i <= n; i++){
+        const j = i%n, an = s.rot+j/n*TAU, rr = s.r*s.blob[j]*(1+.15*(1-k));
+        const px = (s.x+Math.cos(an)*rr)*U, py = (s.y+Math.sin(an)*rr)*U;
+        if (!i){ ctx.moveTo(px,py); continue; }
+        const pa = s.rot+(j-.5)/n*TAU, pr = s.r*(s.blob[j]+s.blob[(j+n-1)%n])*.62*(1+.15*(1-k));
+        ctx.quadraticCurveTo((s.x+Math.cos(pa)*pr)*U,(s.y+Math.sin(pa)*pr)*U,px,py);
+      }
+      ctx.fill();
+    }
+  }
+  function drawInk(){
+    ctx.save(); ctx.lineCap = 'round';
+    for (const s of inks){
+      const c = SIDE[s.side], P2 = s.pts;
+      for (let i = 1; i < P2.length; i++){
+        const a = P2[i-1], b = P2[i];
+        if (Math.hypot(b[0]-a[0],b[1]-a[1]) > 1.2) continue;
+        const k = clamp(1-(T-b[3])/INK_T,0,1); if (k <= 0) continue;
+        const x0 = a[0]*U, y0 = ly(a[1],a[2])*U, x1 = b[0]*U, y1 = ly(b[1],b[2])*U;
+        ctx.strokeStyle = `rgba(${c.halo},${.13*k})`; ctx.lineWidth = R*U*1.6*k;
+        ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke();
+        ctx.strokeStyle = s.hot ? `rgba(240,196,90,${.7*k})` : `rgba(${c.core},${(s.side === 'w' ? .55 : .5)*k})`; ctx.lineWidth = Math.max(1,U*.05*(.4+.6*k));
+        ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  function drawGlow(){
+    for (const p of pieces){
+      if (!p.alive || !p.mv) continue;
+      const m = mem.get(p), fast = m && m.fast;
+      const x = p.x*U, y = ly(p.y,p.h)*U, r = R*U*(fast ? 3.2 : 2.4), c = fast ? '240,196,90' : SIDE[p.side].halo;
+      const g = ctx.createRadialGradient(x,y,R*U*.5,x,y,r);
+      g.addColorStop(0,`rgba(${c},${fast ? .4 : .28})`); g.addColorStop(1,`rgba(${c},0)`);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x,y,r,0,TAU); ctx.fill();
+      if (fast){ // speed lines streaming off the back of a fast flick
+        const v = Math.hypot(m.vx,m.vy) || 1, dx = m.vx/v, dy = m.vy/v;
+        ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1,U*.025);
+        for (let i = -2; i <= 2; i++){
+          const off = i*R*.45, wob = .5+.5*Math.sin(T*40+i*2), len = R*(1.6+1.4*wob)*(1-Math.abs(i)*.18);
+          const sx = p.x-dx*R*.9-dy*off, sy = ly(p.y,p.h)-dx*0-dy*R*.9+dx*off;
+          ctx.strokeStyle = `rgba(255,236,190,${.55-.1*Math.abs(i)})`;
+          ctx.beginPath(); ctx.moveTo(sx*U,sy*U); ctx.lineTo((sx-dx*len)*U,(sy-dy*len)*U); ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+  }
+  function drawSweep(){
+    if (!sweep) return;
+    const e = easeOut(Math.min(1,sweep.t/1.1)), yc = sweep.side === 'w' ? N*(1-e) : N*e, h = 1.4;
+    const g = ctx.createLinearGradient(0,(yc-h)*U,0,(yc+h)*U);
+    const a = .09*(1-e*.7);
+    g.addColorStop(0,'rgba(196,149,43,0)'); g.addColorStop(.5,`rgba(226,180,70,${a})`); g.addColorStop(1,'rgba(196,149,43,0)');
+    ctx.fillStyle = g; ctx.fillRect(0,(yc-h)*U,U*N,2*h*U);
+  }
+  function under(){
+    if (!on) return;
+    ambient(); drawSweep(); drawStains(); drawInk(); drawGlow();
+  }
+  function aimFlow(a){
+    const p = a.p; let pts;
+    if (a.mode === 'jump'){
+      pts = [];
+      const cx = (p.x+a.ex)/2, cy = (p.y+a.ey)/2-1.1*LIFT();
+      for (let i = 0; i <= 24; i++){ const t = i/24, u = 1-t; pts.push([u*u*p.x+2*u*t*cx+t*t*a.ex,u*u*p.y+2*u*t*cy+t*t*a.ey]); }
+    } else pts = a.pts;
+    if (!pts || pts.length < 2) return;
+    let tot = 0; const segL = [];
+    for (let i = 1; i < pts.length; i++){ const l = Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]); segL.push(l); tot += l; }
+    if (tot < .2) return;
+    const gap = .32;
+    ctx.fillStyle = 'rgba(255,248,228,.85)';
+    for (let d = (T*1.6)%gap; d < tot; d += gap){
+      let r = d, i = 0; while (i < segL.length-1 && r > segL[i]){ r -= segL[i]; i++; }
+      const f = segL[i] ? r/segL[i] : 0, x = pts[i][0]+(pts[i+1][0]-pts[i][0])*f, y = pts[i][1]+(pts[i+1][1]-pts[i][1])*f;
+      const fade = Math.min(1,d/.4,(tot-d)/.4);
+      ctx.globalAlpha = Math.max(0,fade);
+      ctx.beginPath(); ctx.arc(x*U,y*U,U*.04,0,TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  function over(){
+    if (!on) return;
+    ctx.save();
+    if (st.aim && st.sel && st.sel.alive) aimFlow(st.aim);
+    const s = st.sel;
+    if (s && s.alive && !s.mv){
+      ctx.fillStyle = 'rgba(226,180,70,.9)';
+      for (let i = 0; i < 3; i++){
+        const a = T*2.4+i*TAU/3;
+        ctx.beginPath(); ctx.arc((s.x+Math.cos(a)*(R+.22))*U,(s.y+Math.sin(a)*(R+.22))*U,U*.035,0,TAU); ctx.fill();
+      }
+    }
+    for (const f of flashes){
+      const k = f.life/f.max, g = ctx.createRadialGradient(f.x*U,f.y*U,0,f.x*U,f.y*U,f.r*U);
+      g.addColorStop(0,`rgba(255,246,226,${.55*k})`); g.addColorStop(1,'rgba(255,246,226,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.x*U,f.y*U,f.r*U,0,TAU); ctx.fill();
+    }
+    for (const r of rings){
+      const k = r.life/r.max, rr = r.r0+(r.r1-r.r0)*easeOut(1-k);
+      ctx.strokeStyle = `rgba(${r.col},${.75*k})`; ctx.lineWidth = Math.max(1,r.w*U*(.35+.65*k));
+      ctx.beginPath(); ctx.arc(r.x*U,r.y*U,rr*U,0,TAU); ctx.stroke();
+    }
+    for (const s of shards){
+      const k = Math.min(1,s.life/s.max*1.6), W = s.side === 'w';
+      ctx.save(); ctx.translate(s.x*U,s.y*U); ctx.rotate(s.rot); ctx.globalAlpha = k;
+      ctx.fillStyle = W ? C.ivory : C.ebony; ctx.strokeStyle = W ? '#a99f86' : 'rgba(196,149,43,.8)'; ctx.lineWidth = Math.max(1,U*.015);
+      const z = s.s*U;
+      ctx.beginPath(); ctx.moveTo(z,0); ctx.lineTo(-z*.6,z*.7); ctx.lineTo(-z*.4,-z*.8); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+    for (const s of sparks){
+      ctx.globalAlpha = Math.max(0,s.life/s.max); ctx.fillStyle = `rgb(${s.col})`;
+      ctx.beginPath(); ctx.arc(s.x*U,s.y*U,s.r*U,0,TAU); ctx.fill();
+    }
+    ctx.restore();
+  }
+  // squash, stretch, breathing and hover lift: pieces feel soft and alive (purely drawn; hitboxes never change)
+  function pieceIn(p, x, y){
+    ctx.save();
+    if (!on) return;
+    const m = mem.get(p); if (!m) return;
+    let sa = 1, sb = 1, ang = 0;
+    if (p.mv){
+      const v = Math.hypot(m.vx,m.vy);
+      if (v > .1){ const s = Math.min(.17,v*.02); sa = 1+s; sb = 1-s*.7; ang = Math.atan2(m.vy,m.vx); }
+    } else {
+      const dt = T-m.wob;
+      if (dt < .7){ const w = m.wa*Math.exp(-6*dt)*Math.cos(26*dt); sa = 1+w; sb = 1-w; ang = Math.atan2(m.wd[1],m.wd[0]); }
+      if (!RM){ const b = 1+.016*Math.sin(T*2.1+m.ph); sa *= b; sb *= b; }
+    }
+    const h = 1+.07*m.hov; sa *= h; sb *= h;
+    if (sa === 1 && sb === 1) return;
+    ctx.translate(x,y); ctx.rotate(ang); ctx.scale(sa,sb); ctx.rotate(-ang); ctx.translate(-x,-y);
+  }
+  function pieceOut(){ ctx.restore(); }
+  function set(v){
+    on = v; try { localStorage.setItem('chess-two-fx',on ? 'on' : 'off'); } catch (e) {}
+    document.documentElement.classList.toggle('fx-off',!on);
+    const b = el('fx-toggle'); if (b){ b.textContent = on ? 'Effects on' : 'Effects off'; b.setAttribute('aria-pressed',String(on)); }
+  }
+  const b = el('fx-toggle'); if (b) b.addEventListener('click',() => set(!on));
+  set(on);
+  return {step,shake,under,over,pieceIn,pieceOut};
+})();
+// ================= FX LAYER END =================
+
+// ================= loop =================
+let last = performance.now();
+function frame(t){
+  const dt = Math.min(.05,(t-last)/1000); last = t;
+  if (boot < 1){ boot = Math.min(1,boot+dt/BOOT_T); if (boot >= 1) introDone(); }
+  if (!(NET && NET.role !== 'host') && st.running && !st.paused && !st.over) update(dt);
+  if (NET && NET.role === 'host') netHostTick(dt);
+  updParts(dt);
+  FX.step(dt);
+  if (st.msg){ st.msg.t -= dt; if (st.msg.t <= 0) st.msg = null; }
+  draw(); ui();
+  requestAnimationFrame(frame);
+}
+buildParams(); setup(); setNames(); resize(); netUi();
+if (!(window.claude && window.claude.use)) document.querySelectorAll('.in-claude').forEach(n => n.hidden = true);
+el('ov-text').textContent = introText();
+el('overlay').hidden = true;
+if (hashCode){
+  el('net-code').value = hashCode;
+  el('ov-title').textContent = 'You\u2019re invited';
+  el('ov-text').textContent = 'Your friend started game '+hashCode+'. Join to play Black against them.';
+  el('ov-btn').textContent = 'Join game';
+  el('ov-btn').dataset.join = hashCode;
+}
+if (matchMedia('(prefers-reduced-motion: reduce)').matches){ boot = 1; introDone(); }
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

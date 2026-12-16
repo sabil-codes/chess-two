@@ -1,0 +1,1195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kinetic Chess Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#dce3de; --ink:#17201d; --muted:#53615b; --panel:#e9eee9; --line:rgba(23,32,29,.16);
+  --track:#c5cfc9; --felt:#25554a; --brass:#b5861f; --hit:#d6452f; --rim:#4a3626; --field:#f6f8f6;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1715; --ink:#e3eae6; --muted:#8e9f98; --panel:#16211e; --line:rgba(227,234,230,.13);
+    --track:#25322e; --rim:#2e2219; --brass:#d1a23a; --field:#0f1715; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1715; --ink:#e3eae6; --muted:#8e9f98; --panel:#16211e; --line:rgba(227,234,230,.13);
+  --track:#25322e; --rim:#2e2219; --brass:#d1a23a; --field:#0f1715; color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Chakra Petch",system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{display:grid;grid-template-columns:auto 340px;gap:28px;justify-content:center;align-items:start;padding:20px;max-width:1160px;margin:0 auto}
+.arena{display:flex;flex-direction:column;gap:10px;width:min(calc(100vw - 410px),calc(100dvh - 140px),700px);min-width:280px}
+@media (max-width:860px){
+  .wrap{grid-template-columns:minmax(0,1fr);padding:12px;gap:18px}
+  .arena{width:min(100%,calc(100dvh - 130px));margin:0 auto}
+  .panel{position:static !important;max-height:none !important}
+}
+.boardwrap{position:relative;width:100%;aspect-ratio:1;border:7px solid var(--rim);border-radius:8px;overflow:hidden;background:var(--felt)}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.bar{display:grid;grid-template-columns:auto minmax(60px,1fr) auto;align-items:center;gap:10px;min-height:34px}
+.who{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;min-width:96px}
+.chip{width:16px;height:16px;border-radius:50%;border:2px solid var(--brass)}
+.chip.w{background:#f2eee2}.chip.b{background:#2a2521}
+.track{position:relative;height:16px;background:var(--track);border-radius:3px;overflow:hidden}
+.fill{position:absolute;top:0;bottom:0;left:0;background:var(--brass)}
+.cost{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,rgba(0,0,0,.45) 0 4px,rgba(0,0,0,.15) 4px 8px);display:none}
+.cost.short{background:var(--hit)}
+.ticks{position:absolute;inset:0}
+.clock{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted);line-height:1;padding:3px 10px;border-radius:5px;justify-self:start}
+.clock.on{background:var(--ink);color:var(--bg)}
+.clock.low.on{background:var(--hit);color:#fff}
+.bar.turns .track,.bar.realtime .clock{display:none}
+.meta{display:flex;align-items:center;gap:10px;min-width:0}
+.num{font-variant-numeric:tabular-nums;font-weight:600;min-width:3.2ch;text-align:right}
+.bar.turns .num{display:none}
+.caps{font-family:"Segoe UI Symbol","Apple Symbols","DejaVu Sans","Noto Sans Symbols 2",serif;font-size:18px;line-height:1;color:var(--muted);white-space:nowrap;overflow:hidden;max-width:150px}
+.track.flash{animation:flash .45s}
+@keyframes flash{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 3px var(--hit)}}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,20,17,.55);padding:16px}
+.overlay[hidden]{display:none}
+.card{background:var(--panel);color:var(--ink);padding:22px 24px;border-radius:10px;max-width:330px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.card h2{margin:0 0 8px;font-size:26px;line-height:1.1}
+.card p{margin:0 0 16px;line-height:1.45;color:var(--muted)}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 18px 14px;position:sticky;top:20px;max-height:calc(100dvh - 40px);overflow:auto}
+h1{font-size:28px;line-height:1.05;margin:0 0 12px;font-weight:700;letter-spacing:-.01em}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 -18px 14px;padding:0 18px}
+.tab{border:0;background:none;border-bottom:3px solid transparent;border-radius:0;padding:8px 10px;color:var(--muted);font-size:16px}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--brass)}
+.controls{display:grid;gap:10px}
+.controls label{font-size:14px;color:var(--muted);display:grid;gap:4px}
+select,button,textarea{font:inherit;font-size:15px;border:1px solid var(--line);background:var(--field);color:var(--ink);padding:8px 12px;border-radius:6px}
+button{font-weight:600;cursor:pointer}
+button.primary{background:var(--felt);color:#f2eee2;border-color:transparent}
+.row{display:flex;gap:8px}.row>*{flex:1}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.panel h2{font-size:17px;margin:18px 0 6px}
+.rules p{font-size:14px;line-height:1.5;margin:0 0 9px}
+.note{font-size:13px;color:var(--muted);margin:6px 0 0;line-height:1.4}
+
+.grp{font-size:16px;font-weight:700;margin:20px 0 4px;padding-top:12px;border-top:1px solid var(--line)}
+.grp:first-of-type{border-top:0;padding-top:0}
+.prm{padding:7px 0}
+.prm-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px}
+.prm-top label{line-height:1.3}
+output{font-variant-numeric:tabular-nums;font-weight:600;color:var(--muted);white-space:nowrap}
+output.chg{color:var(--brass)}
+input[type=range]{width:100%;margin:6px 0 0;accent-color:var(--brass)}
+.prm.bool{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.35}
+.prm.bool input{margin-top:2px;accent-color:var(--brass);width:16px;height:16px;flex:none}
+.prm.bool.chg label{color:var(--brass)}
+.help{font-size:12.5px;color:var(--muted);margin:3px 0 0;line-height:1.35}
+.prm.bool .help{margin-top:2px}
+.prm select{width:100%;margin-top:6px}
+.inactive{opacity:.45}
+details{margin-top:18px;font-size:14px}
+summary{cursor:pointer;font-weight:600}
+textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,Consolas,monospace;margin:8px 0}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="arena" aria-label="Game">
+    <div class="bar" id="bar-b">
+      <div class="who"><span class="chip b"></span><span id="name-b">Computer</span></div>
+      <div>
+        <div class="track" id="track-b"><div class="fill" id="fill-b"></div><div class="cost" id="cost-b"></div><div class="ticks" id="ticks-b"></div></div>
+        <div class="clock" id="clock-b">5:00</div>
+      </div>
+      <div class="meta"><span class="num" id="num-b">0</span><span class="caps" id="caps-b"></span></div>
+    </div>
+    <div class="boardwrap">
+      <canvas id="board" aria-label="Kinetic chess board"></canvas>
+      <div class="overlay" id="overlay">
+        <div class="card">
+          <h2 id="ov-title">Kinetic Chess</h2>
+          <p id="ov-text">You play white and move first. Press on a piece, drag toward where you want it to go, and let go to launch it.</p>
+          <button class="primary" id="ov-btn">Start game</button>
+        </div>
+      </div>
+    </div>
+    <div class="bar" id="bar-w">
+      <div class="who"><span class="chip w"></span><span id="name-w">You</span></div>
+      <div>
+        <div class="track" id="track-w"><div class="fill" id="fill-w"></div><div class="cost" id="cost-w"></div><div class="ticks" id="ticks-w"></div></div>
+        <div class="clock" id="clock-w">5:00</div>
+      </div>
+      <div class="meta"><span class="num" id="num-w">0</span><span class="caps" id="caps-w"></span></div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <h1>Kinetic Chess Lab</h1>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tab-play" aria-selected="true" aria-controls="pane-play">Play</button>
+      <button class="tab" role="tab" id="tab-tune" aria-selected="false" aria-controls="pane-tune">Tune</button>
+    </div>
+
+    <div id="pane-play" role="tabpanel" aria-labelledby="tab-play">
+      <div class="controls">
+        <label>Rules
+          <select id="timing">
+            <option value="turns">Turns with a chess clock</option>
+            <option value="realtime">Real-time with energy</option>
+          </select>
+        </label>
+        <label>Opponent
+          <select id="mode">
+            <option value="easy">Easy computer</option>
+            <option value="normal" selected>Normal computer</option>
+            <option value="hard">Hard computer</option>
+            <option value="pvp">Two players, one screen</option>
+          </select>
+        </label>
+        <div class="row">
+          <button class="primary" id="new">New game</button>
+          <button id="pause">Pause</button>
+        </div>
+      </div>
+      <div class="rules" id="rules-turns">
+        <h2>Turns with a clock</h2>
+        <p>Players alternate. On your turn, launch a piece along its chess line. Your clock runs while you decide and stops while pieces are moving. When the motion settles, the turn passes.</p>
+        <p>A moving piece stops at the first thing it touches. If that's an enemy, it's captured. Positions are continuous, so a line that misses by a hair misses.</p>
+        <p>Capture the king, or run your opponent's clock out, to win.</p>
+      </div>
+      <div class="rules" id="rules-realtime" hidden>
+        <h2>Real-time with energy</h2>
+        <p>Both sides play at once. Launches cost energy, which refills over time. After landing, a piece recovers before it can launch again.</p>
+        <p>If two enemy pieces collide while both are moving, the head-on rule in Tune decides what happens.</p>
+        <p>Capture the king to win.</p>
+      </div>
+      <p class="note">Space pauses. Esc drops the selected piece. N starts a new game. Every rule above can be changed under Tune.</p>
+    </div>
+
+    <div id="pane-tune" role="tabpanel" aria-labelledby="tab-tune" hidden>
+      <div class="controls">
+        <label>Preset
+          <select id="preset">
+            <option value="">Choose a preset</option>
+            <option value="default">Defaults</option>
+            <option value="classic">Close to chess</option>
+            <option value="loose">Loose aim, big pieces</option>
+            <option value="pinball">Pinball</option>
+            <option value="double">Two launches per turn</option>
+            <option value="blitz">Blitz clock</option>
+          </select>
+        </label>
+      </div>
+      <p class="note">Changes apply right away unless marked otherwise. Values that differ from the defaults turn gold.</p>
+      <div id="params"></div>
+      <details>
+        <summary>Save or share settings</summary>
+        <textarea id="json" spellcheck="false" aria-label="Settings as JSON"></textarea>
+        <div class="row"><button id="copy">Copy</button><button id="apply">Apply pasted</button></div>
+        <p class="note" id="json-note"></p>
+      </details>
+    </div>
+  </aside>
+</main>
+
+<script>
+(() => {
+"use strict";
+// ================= TUNABLE PARAMETERS =================
+const SCHEMA = [
+  {g:'Turns and clock', only:'turns'},
+  {k:'clockMin', l:'Clock per side', min:.5, max:30, step:.5, def:5, u:' min', next:true},
+  {k:'increment', l:'Increment per turn', min:0, max:30, step:1, def:3, u:' s'},
+  {k:'launchesPerTurn', l:'Launches per turn', min:1, max:3, step:1, def:1, h:'Each piece can launch once per turn.'},
+  {k:'recoveryTurns', l:'Rest after launching', min:0, max:3, step:1, def:0, u:' turns', h:'A piece that launched sits out this many of your following turns.'},
+
+  {g:'Real-time energy', only:'realtime'},
+  {k:'energyMax', l:'Energy cap', min:3, max:20, step:.5, def:10},
+  {k:'energyRegen', l:'Energy per second', min:.1, max:3, step:.05, def:.85},
+  {k:'energyStart', l:'Starting energy', min:0, max:20, step:.5, def:4, next:true},
+  {k:'cooldown', l:'Recovery after landing', min:0, max:5, step:.1, def:1.6, u:' s'},
+  {k:'distCost', l:'Cost per square travelled', min:0, max:1, step:.05, def:.25},
+  {k:'costP', l:'Pawn launch cost', min:0, max:8, step:.25, def:1},
+  {k:'costN', l:'Knight launch cost', min:0, max:8, step:.25, def:2.5},
+  {k:'costB', l:'Bishop launch cost', min:0, max:8, step:.25, def:2.5},
+  {k:'costR', l:'Rook launch cost', min:0, max:8, step:.25, def:3},
+  {k:'costQ', l:'Queen launch cost', min:0, max:8, step:.25, def:4},
+  {k:'costK', l:'King launch cost', min:0, max:8, step:.25, def:1.5},
+  {k:'headOn', l:'Head-on collision', type:'select', opts:[['both','Both pieces are lost'],['stop','Both pieces stop']], def:'both', h:'When two enemy pieces hit each other while both are moving.'},
+
+  {g:'Hitboxes and movement'},
+  {k:'radius', l:'Hitbox radius', min:.2, max:.48, step:.01, def:.34, u:' sq', h:'At 0.5, pieces one square apart are touching.'},
+  {k:'speed', l:'Launch speed', min:2, max:16, step:.5, def:6.5, u:' sq/s'},
+  {k:'aimSpread', l:'Aim spread', min:0, max:45, step:1, def:0, u:'\u00B0', h:'How far off its chess line a piece may be aimed. 0 keeps lines strict.'},
+  {k:'sliderRange', l:'Rook, bishop and queen range', min:1, max:12, step:.5, def:12, u:' sq'},
+  {k:'slideUntilHit', l:'Rooks, bishops and queens always launch at full range', type:'bool', def:false},
+  {k:'wallBounces', l:'Wall bounces', min:0, max:3, step:1, def:0, h:'With bounces on, drag to the board edge (or past it) for longer launches.'},
+  {k:'kingRange', l:'King range', min:.6, max:3, step:.05, def:1.5, u:' sq'},
+  {k:'kingFreeAim', l:'King aims at any angle', type:'bool', def:true, h:'Off: eight directions, like the queen.'},
+  {k:'knightFlies', l:'Knights fly over pieces', type:'bool', def:true, h:'Off: knights slide along the L diagonal and can be blocked.'},
+  {k:'pawnFirstPush', l:'Pawn first push', min:.5, max:3, step:.05, def:2.05, u:' sq'},
+  {k:'pawnPush', l:'Pawn push', min:.5, max:2.5, step:.05, def:1.05, u:' sq'},
+  {k:'pawnStrike', l:'Pawn diagonal strike', min:.6, max:2.5, step:.05, def:1.45, u:' sq'},
+  {k:'pawnPushCaptures', l:'Pawns capture when pushing forward', type:'bool', def:false},
+
+  {g:'Collisions'},
+  {k:'pierce', l:'Captures per launch', min:1, max:4, step:1, def:1, h:'Above 1, a piece keeps going after a capture.'},
+  {k:'ownBlock', l:'Your own pieces block your launches', type:'bool', def:true, h:'Off: pieces pass through friendly pieces.'},
+];
+const PRESETS = {
+  default:{},
+  classic:{radius:.3, aimSpread:0, wallBounces:0, pierce:1, kingFreeAim:false, slideUntilHit:false},
+  loose:{radius:.4, aimSpread:18},
+  pinball:{wallBounces:2, pierce:2, aimSpread:8, slideUntilHit:true},
+  double:{launchesPerTurn:2, recoveryTurns:1, increment:5},
+  blitz:{clockMin:1, increment:1},
+};
+const DEFAULTS = {timing:'turns'};
+for (const s of SCHEMA) if (s.k) DEFAULTS[s.k] = s.def;
+let P = Object.assign({}, DEFAULTS);
+const STORE = 'kinetic-chess-lab-params';
+try { const saved = JSON.parse(localStorage.getItem(STORE) || 'null'); if (saved) for (const k in DEFAULTS) if (k in saved) P[k] = saved[k]; } catch (e) {}
+function saveP(){ try { localStorage.setItem(STORE, JSON.stringify(P)); } catch (e) {} }
+
+// ================= constants =================
+const N = 8, JUMP_T = .6;
+const VAL = {p:1,n:3,b:3,r:5,q:9,k:40};
+const COSTKEY = {p:'costP',n:'costN',b:'costB',r:'costR',q:'costQ',k:'costK'};
+const GL = {k:'\u265A',q:'\u265B',r:'\u265C',b:'\u265D',n:'\u265E',p:'\u265F'};
+const GFONT = '"Segoe UI Symbol","Apple Symbols","DejaVu Sans","Noto Sans Symbols 2",serif';
+const S2 = Math.SQRT1_2;
+const ORTHO = [[1,0],[-1,0],[0,1],[0,-1]];
+const DIAG = [[S2,S2],[S2,-S2],[-S2,S2],[-S2,-S2]];
+const KN = [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
+const DIFF = {
+  easy:{interval:1.6,noise:1.4,dodge:.35,risk:.4,think:.6},
+  normal:{interval:.9,noise:.5,dodge:.75,risk:.9,think:.9},
+  hard:{interval:.45,noise:.15,dodge:1,risk:1,think:1.1}
+};
+const C = {felt:'#25554a',felt2:'#204c41',ivory:'#f2eee2',ebony:'#2a2521',brass:'#c4952b',hit:'#e0533d',chalk:'rgba(240,236,220,'};
+const other = s => s === 'w' ? 'b' : 'w';
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+let R = P.radius;
+const turns = () => st.timing === 'turns';
+
+// ================= state =================
+const canvas = document.getElementById('board');
+const ctx = canvas.getContext('2d');
+let U = 60, dpr = 1;
+let pieces = [], energy = {w:0,b:0}, clock = {w:0,b:0}, captured = {w:[],b:[]}, parts = [];
+const st = {running:false,paused:false,over:null,reason:'',sel:null,aim:null,drag:false,hover:null,mouse:null,
+  mode:'normal',timing:P.timing,count:0,aiT:0,msg:null,turn:'w',phase:'aim',left:1};
+
+function add(type, side, x, y){
+  pieces.push({type,side,x,y,mv:null,cd:0,rest:0,moved:false,alive:true,air:false,h:0,trail:[]});
+}
+function setup(){
+  st.timing = P.timing; R = P.radius;
+  pieces = []; parts = [];
+  const back = 'rnbqkbnr';
+  for (let i = 0; i < 8; i++){
+    add(back[i],'b',i+.5,.5); add('p','b',i+.5,1.5);
+    add('p','w',i+.5,6.5); add(back[i],'w',i+.5,7.5);
+  }
+  energy = {w:P.energyStart,b:P.energyStart};
+  clock = {w:P.clockMin*60,b:P.clockMin*60};
+  captured = {w:[],b:[]};
+  Object.assign(st,{over:null,reason:'',sel:null,aim:null,drag:false,msg:null,aiT:1,turn:'w',phase:'aim',left:P.launchesPerTurn});
+}
+
+// ================= geometry =================
+function lanes(p){
+  const f = p.side === 'w' ? -1 : 1;
+  switch (p.type){
+    case 'p': return [
+      {d:[0,f],max:p.moved?P.pawnPush:P.pawnFirstPush,mode:P.pawnPushCaptures?'line':'push'},
+      {d:[S2,f*S2],max:P.pawnStrike,mode:'strike'},
+      {d:[-S2,f*S2],max:P.pawnStrike,mode:'strike'}];
+    case 'r': return ORTHO.map(d => ({d,max:P.sliderRange,mode:'line',slider:true}));
+    case 'b': return DIAG.map(d => ({d,max:P.sliderRange,mode:'line',slider:true}));
+    case 'q': return ORTHO.concat(DIAG).map(d => ({d,max:P.sliderRange,mode:'line',slider:true}));
+    case 'k': return P.kingFreeAim ? null : ORTHO.concat(DIAG).map(d => ({d,max:P.kingRange,mode:'line'}));
+    case 'n': return P.knightFlies ? null : KN.map(o => { const l = Math.hypot(o[0],o[1]); return {d:[o[0]/l,o[1]/l],max:l,mode:'line'}; });
+  }
+  return [];
+}
+function wallDist(x, y, d){
+  let t = Infinity;
+  if (d[0] > 1e-9) t = Math.min(t,(N-R-x)/d[0]); else if (d[0] < -1e-9) t = Math.min(t,(R-x)/d[0]);
+  if (d[1] > 1e-9) t = Math.min(t,(N-R-y)/d[1]); else if (d[1] < -1e-9) t = Math.min(t,(R-y)/d[1]);
+  return Math.max(0,t);
+}
+function reflect(x, y, d){
+  const e = 1e-4;
+  if ((x <= R+e && d[0] < 0) || (x >= N-R-e && d[0] > 0)) d[0] = -d[0];
+  if ((y <= R+e && d[1] < 0) || (y >= N-R-e && d[1] > 0)) d[1] = -d[1];
+}
+// first piece along a straight segment; friendly pieces skipped when they don't block
+function castRay(x, y, d, dist, ign, side){
+  let best = null; const rr = 4*R*R;
+  for (const q of pieces){
+    if (!q.alive || q.air || (ign && ign.has(q))) continue;
+    if (side && !P.ownBlock && q.side === side) continue;
+    const cx = q.x-x, cy = q.y-y, proj = cx*d[0]+cy*d[1];
+    if (proj <= 0) continue;
+    const perp2 = cx*cx+cy*cy-proj*proj;
+    if (perp2 >= rr) continue;
+    let t = proj-Math.sqrt(rr-perp2);
+    if (t > dist) continue;
+    if (t < 0) t = 0;
+    if (!best || t < best.t) best = {q,t};
+  }
+  return best;
+}
+// predicts a launch against the current board: bounces, pierces, blockers
+function trace(p, d0, dist, mode){
+  let x = p.x, y = p.y, rem = dist, b = P.wallBounces;
+  const d = [d0[0],d0[1]], pts = [[x,y]], caps = [], ign = new Set([p]);
+  let block = null, guard = 0;
+  while (rem > 1e-6 && guard++ < 24){
+    const seg = Math.min(rem,wallDist(x,y,d));
+    const hit = castRay(x,y,d,seg,ign,p.side);
+    if (hit){
+      const hx = x+d[0]*hit.t, hy = y+d[1]*hit.t;
+      if (hit.q.side !== p.side && mode !== 'push'){
+        caps.push(hit.q); ign.add(hit.q);
+        if (caps.length >= P.pierce){ x = hx; y = hy; pts.push([x,y]); break; }
+        rem -= hit.t; x = hx; y = hy; continue;
+      }
+      block = hit.q; x = hx; y = hy; pts.push([x,y]); break;
+    }
+    x += d[0]*seg; y += d[1]*seg; rem -= seg; pts.push([x,y]);
+    if (rem > 1e-6){ if (b > 0){ b--; reflect(x,y,d); } else break; }
+  }
+  return {pts,caps,block,ex:x,ey:y};
+}
+function costOf(p, dist){ return P[COSTKEY[p.type]]+P.distCost*dist; }
+
+function resolveLine(p, mode, d, dist){
+  const t = trace(p,d,dist,mode);
+  const a = {p,mode,d,dist,pts:t.pts,ex:t.ex,ey:t.ey,caps:t.caps,block:t.block,cost:costOf(p,dist),valid:dist >= .1};
+  if (mode === 'strike' && !t.caps.length) a.valid = false;
+  if (t.block && Math.hypot(t.ex-p.x,t.ey-p.y) < .05) a.valid = false;
+  return a;
+}
+function resolveJump(p, o){
+  const tx = clamp(p.x+o[0],R,N-R), ty = clamp(p.y+o[1],R,N-R);
+  let valid = Math.hypot(tx-p.x,ty-p.y) >= 1;
+  const caps = [];
+  for (const q of pieces){
+    if (!q.alive || q.air || q === p) continue;
+    if (Math.hypot(q.x-tx,q.y-ty) < 2*R){
+      if (q.side === p.side){ if (P.ownBlock) valid = false; }
+      else caps.push(q);
+    }
+  }
+  const dist = Math.hypot(tx-p.x,ty-p.y);
+  return {p,mode:'jump',o,dist,pts:[[p.x,p.y],[tx,ty]],ex:tx,ey:ty,caps,block:null,cost:costOf(p,dist),valid};
+}
+function rotate(d, a){ const c = Math.cos(a), s = Math.sin(a); return [d[0]*c-d[1]*s,d[0]*s+d[1]*c]; }
+function laneDist(p, ln, d, want){
+  let dist = Math.max(0,Math.min(want,ln.max));
+  const w = wallDist(p.x,p.y,d);
+  if (P.wallBounces > 0){ if (want >= w-.25) dist = ln.max; }
+  else dist = Math.min(dist,w);
+  if (ln.slider && P.slideUntilHit) dist = P.wallBounces > 0 ? ln.max : Math.min(ln.max,w);
+  return dist;
+}
+function aimAt(p, mx, my){
+  const vx = mx-p.x, vy = my-p.y, L = Math.hypot(vx,vy);
+  if (L < .2) return null;
+  const ls = lanes(p);
+  if (ls === null && p.type === 'n'){
+    let best = null, bd = -2;
+    for (const o of KN){ const dot = (vx*o[0]+vy*o[1])/(L*Math.hypot(o[0],o[1])); if (dot > bd){ bd = dot; best = o; } }
+    return resolveJump(p,best);
+  }
+  if (ls === null){ // free-aim king
+    const d = [vx/L,vy/L];
+    let dist = Math.min(L,P.kingRange);
+    if (P.wallBounces === 0) dist = Math.min(dist,wallDist(p.x,p.y,d));
+    return resolveLine(p,'line',d,dist);
+  }
+  let best = null, bd = -Infinity;
+  for (const ln of ls){ const dot = (vx*ln.d[0]+vy*ln.d[1])/L; if (dot > bd){ bd = dot; best = ln; } }
+  if (!best) return null;
+  const spread = P.aimSpread*Math.PI/180;
+  const cross = best.d[0]*vy-best.d[1]*vx, dot = best.d[0]*vx+best.d[1]*vy;
+  const ang = Math.atan2(cross,dot);
+  if (Math.abs(ang) > spread+1.2) return null;
+  const d = rotate(best.d,clamp(ang,-spread,spread));
+  const want = vx*d[0]+vy*d[1];
+  return resolveLine(p,best.mode,d,laneDist(p,best,d,want));
+}
+
+// ================= simulation =================
+function launch(p, a){
+  if (!turns()) energy[p.side] -= a.cost;
+  p.moved = true; p.trail = [];
+  if (turns()) p.rest = P.recoveryTurns+1;
+  if (a.mode === 'jump'){ p.mv = {mode:'jump',sx:p.x,sy:p.y,tx:a.ex,ty:a.ey,t:0,done:false}; p.air = true; }
+  else p.mv = {mode:a.mode,d:[a.d[0],a.d[1]],rem:a.dist,b:P.wallBounces,caps:0,done:false};
+  if (st.sel === p){ st.sel = null; st.aim = null; }
+  if (turns()) st.phase = 'moving';
+}
+function stop(p){
+  if (!p.mv) return;
+  p.mv = null; p.air = false; p.h = 0; p.cd = turns() ? 0 : P.cooldown;
+  if (p.type === 'p' && ((p.side === 'w' && p.y < .8) || (p.side === 'b' && p.y > N-.8))){
+    p.type = 'q'; burst(p.x,p.y,C.brass,26);
+  }
+}
+function capture(q, by){
+  if (!q.alive) return;
+  q.alive = false; q.mv = null;
+  captured[by].push(q.type);
+  burst(q.x,q.y,q.side === 'w' ? C.ivory : C.ebony,20);
+  burst(q.x,q.y,C.hit,10);
+  if (st.sel === q){ st.sel = null; st.aim = null; }
+}
+function keepIn(p){ p.x = clamp(p.x,R,N-R); p.y = clamp(p.y,R,N-R); }
+function pushOff(a, b, share){
+  let dx = a.x-b.x, dy = a.y-b.y, d = Math.hypot(dx,dy);
+  if (d < 1e-6){ const ang = Math.random()*Math.PI*2; dx = Math.cos(ang); dy = Math.sin(ang); d = 1; }
+  const need = 2*R+.002-d;
+  if (need <= 0) return;
+  if (share){ a.x += dx/d*need/2; a.y += dy/d*need/2; b.x -= dx/d*need/2; b.y -= dy/d*need/2; keepIn(b); }
+  else { a.x += dx/d*need; a.y += dy/d*need; }
+  keepIn(a);
+}
+function land(p){
+  p.x = p.mv.tx; p.y = p.mv.ty; p.air = false; p.h = 0;
+  burst(p.x,p.y,'rgba(240,236,220,.7)',8);
+  for (const q of pieces){
+    if (q === p || !q.alive || q.air) continue;
+    if (Math.hypot(q.x-p.x,q.y-p.y) < 2*R){
+      if (q.side !== p.side) capture(q,p.side); else pushOff(q,p,false);
+    }
+  }
+}
+function collide(){
+  const L = pieces.filter(p => p.alive && !p.air);
+  const rr = 4*R*R;
+  for (let i = 0; i < L.length; i++){
+    for (let j = i+1; j < L.length; j++){
+      const a = L[i], b = L[j];
+      if (!a.alive || !b.alive) continue;
+      const dx = b.x-a.x, dy = b.y-a.y;
+      if (dx*dx+dy*dy >= rr) continue;
+      const am = !!a.mv, bm = !!b.mv;
+      if (!am && !bm){ pushOff(a,b,true); continue; }
+      if (a.side === b.side && !P.ownBlock) continue;
+      if (am && bm){
+        if (a.side !== b.side && P.headOn === 'both'){ capture(a,b.side); capture(b,a.side); }
+        else { stop(a); stop(b); pushOff(a,b,true); }
+        continue;
+      }
+      const m = am ? a : b, s = am ? b : a;
+      if (m.side !== s.side && m.mv.mode !== 'push'){
+        capture(s,m.side);
+        if (m.mv.mode === 'jump') continue;
+        m.mv.caps++;
+        if (m.mv.caps >= P.pierce) stop(m);
+      } else { stop(m); pushOff(m,s,false); }
+    }
+  }
+}
+function kingsCheck(){
+  const wk = pieces.some(p => p.alive && p.type === 'k' && p.side === 'w');
+  const bk = pieces.some(p => p.alive && p.type === 'k' && p.side === 'b');
+  if (wk && bk) return;
+  endGame((!wk && !bk) ? 'draw' : (wk ? 'w' : 'b'), (!wk && !bk) ? 'Both kings fell in the same instant.' : 'The king has been captured.');
+}
+function endGame(winner, reason){
+  if (st.over) return;
+  st.over = winner; st.reason = reason; st.sel = null; st.aim = null;
+  setTimeout(showOver,700);
+}
+function physics(dt){
+  const sub = Math.max(1,Math.ceil(P.speed*dt/.05)), sdt = dt/sub;
+  for (let i = 0; i < sub && !st.over; i++){
+    for (const p of pieces){
+      if (!p.alive || !p.mv) continue;
+      const m = p.mv;
+      if (m.mode === 'jump'){
+        m.t += sdt/JUMP_T; const k = Math.min(1,m.t);
+        p.x = m.sx+(m.tx-m.sx)*k; p.y = m.sy+(m.ty-m.sy)*k; p.h = Math.sin(Math.PI*k);
+        if (m.t >= 1) m.done = true;
+      } else {
+        let s = Math.min(P.speed*sdt,m.rem);
+        const w = wallDist(p.x,p.y,m.d);
+        if (s >= w){
+          s = w; p.x += m.d[0]*s; p.y += m.d[1]*s; m.rem -= s;
+          if (m.rem > 1e-6){
+            if (m.b > 0){ m.b--; reflect(p.x,p.y,m.d); burst(p.x,p.y,C.chalk+'.6)',5); }
+            else m.done = true;
+          }
+        } else { p.x += m.d[0]*s; p.y += m.d[1]*s; m.rem -= s; }
+        if (m.rem <= 1e-6) m.done = true;
+      }
+    }
+    for (const p of pieces) if (p.alive && p.mv && p.mv.mode === 'jump' && p.mv.done) land(p);
+    collide();
+    for (const p of pieces) if (p.alive && p.mv && p.mv.done) stop(p);
+    kingsCheck();
+  }
+  for (const p of pieces){
+    if (!p.alive) continue;
+    if (p.mv){ p.trail.push([p.x,p.y,p.h]); if (p.trail.length > 14) p.trail.shift(); }
+    else if (p.trail.length) p.trail.splice(0,2);
+  }
+}
+function anyMoving(){ return pieces.some(p => p.alive && p.mv); }
+function canMove(side){
+  for (const p of pieces) if (p.alive && p.side === side && !p.mv && p.rest === 0 && candidates(p).length) return true;
+  return false;
+}
+function beginTurn(side, guard){
+  st.turn = side; st.left = P.launchesPerTurn; st.phase = 'aim'; st.aiT = DIFF[st.mode] ? DIFF[st.mode].think : 0;
+  for (const p of pieces) if (p.alive && p.side === side && p.rest > 0) p.rest--;
+  if (!canMove(side)){
+    if (guard){ endGame('draw','Neither side has a legal launch.'); return; }
+    st.msg = {text:(side === 'w' ? 'White' : 'Black')+' has no launch and passes',x:4,y:4,t:1.6};
+    beginTurn(other(side),true);
+  }
+}
+function afterLaunch(){
+  st.left--;
+  const more = st.left > 0 && pieces.some(p => p.alive && p.side === st.turn && p.rest === 0 && candidates(p).length);
+  if (more){ st.phase = 'aim'; st.aiT = .5; return; }
+  clock[st.turn] += P.increment;
+  beginTurn(other(st.turn),false);
+}
+function update(dt){
+  if (st.count > 0){ st.count -= dt; return; }
+  if (turns()){
+    if (st.phase === 'aim'){
+      clock[st.turn] -= dt;
+      if (clock[st.turn] <= 0){
+        clock[st.turn] = 0;
+        endGame(other(st.turn),(st.turn === 'w' ? 'White' : 'Black')+' ran out of time.');
+        return;
+      }
+    }
+    physics(dt);
+    if (st.over) return;
+    if (st.phase === 'moving' && !anyMoving()) afterLaunch();
+    if (st.mode !== 'pvp' && st.turn === 'b' && st.phase === 'aim') aiTurn(dt);
+  } else {
+    for (const s of ['w','b']) energy[s] = Math.min(P.energyMax,energy[s]+P.energyRegen*dt);
+    for (const p of pieces) if (p.alive && !p.mv && p.cd > 0) p.cd = Math.max(0,p.cd-dt);
+    physics(dt);
+    if (!st.over && st.mode !== 'pvp') aiTick(dt);
+  }
+  if (st.sel && (!st.sel.alive || st.sel.mv || !controllable(st.sel))){ st.sel = null; st.aim = null; }
+  if (st.sel && st.mouse) st.aim = aimAt(st.sel,st.mouse.x,st.mouse.y);
+}
+function burst(x, y, col, n){
+  for (let i = 0; i < n; i++){
+    const a = Math.random()*Math.PI*2, v = .6+Math.random()*2.4;
+    parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.5+Math.random()*.4,max:.9,col});
+  }
+}
+function updParts(dt){
+  for (const q of parts){ q.x += q.vx*dt; q.y += q.vy*dt; q.vx *= .9; q.vy *= .9; q.life -= dt; }
+  parts = parts.filter(q => q.life > 0);
+}
+
+// ================= computer opponent =================
+function attackedBy(x, y, side, ign){
+  const spread = P.aimSpread*Math.PI/180;
+  for (const e of pieces){
+    if (!e.alive || e.side !== side || e.mv || (ign && ign.has(e))) continue;
+    if (turns() && e.rest > 1) continue;
+    const ls = lanes(e);
+    if (ls === null && e.type === 'n'){
+      for (const o of KN) if (Math.hypot(e.x+o[0]-x,e.y+o[1]-y) < 2*R+.15) return e;
+      continue;
+    }
+    const s = new Set(ign || []); s.add(e);
+    if (ls === null){
+      const L = Math.hypot(x-e.x,y-e.y);
+      if (L <= P.kingRange+2*R){
+        const h = castRay(e.x,e.y,[(x-e.x)/L,(y-e.y)/L],L,s,side);
+        if (!h || h.t >= L-2*R-.03) return e;
+      }
+      continue;
+    }
+    for (const ln of ls){
+      if (ln.mode === 'push') continue;
+      const cx = x-e.x, cy = y-e.y, L = Math.hypot(cx,cy);
+      if (L < 1e-6) continue;
+      const ang = Math.abs(Math.atan2(ln.d[0]*cy-ln.d[1]*cx,ln.d[0]*cx+ln.d[1]*cy));
+      let d = ln.d, proj = cx*d[0]+cy*d[1];
+      if (ang <= spread){ d = [cx/L,cy/L]; proj = L; }
+      else if (proj <= 0 || Math.abs(cx*d[1]-cy*d[0]) >= 2*R*.9) continue;
+      if (proj > ln.max+2*R) continue;
+      const h = castRay(e.x,e.y,d,proj,s,side);
+      if (!h || h.t >= proj-2*R-.03) return e;
+    }
+  }
+  return null;
+}
+function candidates(p){
+  const out = [];
+  const ls = lanes(p);
+  if (ls === null && p.type === 'n'){ for (const o of KN){ const a = resolveJump(p,o); if (a.valid) out.push(a); } return out; }
+  if (ls === null){
+    for (let i = 0; i < 16; i++){
+      const ang = i*Math.PI/8, d = [Math.cos(ang),Math.sin(ang)];
+      const w = P.wallBounces ? P.kingRange : Math.min(P.kingRange,wallDist(p.x,p.y,d));
+      for (const f of [.55,1]){ const a = resolveLine(p,'line',d,w*f); if (a.valid) out.push(a); }
+    }
+    return out;
+  }
+  const spread = P.aimSpread*Math.PI/180;
+  for (const ln of ls){
+    const dirs = [ln.d];
+    if (spread > 0){
+      dirs.push(rotate(ln.d,spread),rotate(ln.d,-spread));
+      for (const q of pieces){
+        if (!q.alive || q.side === p.side || q.air) continue;
+        const cx = q.x-p.x, cy = q.y-p.y, L = Math.hypot(cx,cy);
+        if (L > ln.max+R) continue;
+        const ang = Math.abs(Math.atan2(ln.d[0]*cy-ln.d[1]*cx,ln.d[0]*cx+ln.d[1]*cy));
+        if (ang <= spread) dirs.push([cx/L,cy/L]);
+      }
+    }
+    for (const d of dirs){
+      const w = wallDist(p.x,p.y,d);
+      const mx = P.wallBounces > 0 ? ln.max : Math.min(ln.max,w);
+      if (mx < .1) continue;
+      const ds = new Set();
+      if (ln.slider && P.slideUntilHit) ds.add(mx);
+      else {
+        const hit = castRay(p.x,p.y,d,Math.min(mx,w),new Set([p]),p.side);
+        if (hit && hit.q.side !== p.side && ln.mode !== 'push') ds.add(Math.min(mx,hit.t+.5));
+        if (ln.mode === 'push') ds.add(mx);
+        else if (ln.mode === 'line') for (const f of [.25,.5,.75,1]) ds.add(Math.min(w,ln.max)*f);
+        if (ln.mode === 'strike') ds.add(mx);
+        if (P.wallBounces > 0 && ln.mode === 'line') ds.add(ln.max);
+      }
+      for (const dd of ds){ const a = resolveLine(p,ln.mode,d,dd); if (a.valid) out.push(a); }
+    }
+  }
+  return out;
+}
+function scoreMove(a, side, D){
+  const p = a.p, en = other(side), v = VAL[p.type];
+  let s = 0;
+  for (const c of a.caps) s += VAL[c.type]*(c.type === 'k' ? 25 : 1);
+  const ign = new Set([p, ...a.caps]);
+  const thr = attackedBy(a.ex,a.ey,en,ign);
+  if (thr) s -= v*D.risk*(p.type === 'k' ? 3 : 1);
+  if (attackedBy(p.x,p.y,en,null) && !thr) s += v*.85;
+  if (p.type === 'p'){
+    s += .3*(side === 'b' ? a.ey-p.y : p.y-a.ey);
+    if ((side === 'b' && a.ey > N-.8) || (side === 'w' && a.ey < .8)) s += 6;
+  } else if (p.type !== 'k'){
+    const c = (x,y) => Math.hypot(x-4,y-4);
+    s += .1*(c(p.x,p.y)-c(a.ex,a.ey));
+    if (!p.moved) s += .25;
+  } else s -= .4;
+  if (!turns()) s -= a.cost*.08;
+  s += (Math.random()-.5)*D.noise;
+  return s;
+}
+function bestMove(side, pool, D, energyCap){
+  let best = null, bs = -Infinity;
+  for (const p of pool) for (const a of candidates(p)){
+    if (energyCap !== undefined && a.cost > energyCap) continue;
+    const s = scoreMove(a,side,D); if (s > bs){ bs = s; best = a; }
+  }
+  return {best,bs};
+}
+function aiTurn(dt){
+  st.aiT -= dt; if (st.aiT > 0) return;
+  const D = DIFF[st.mode];
+  const pool = pieces.filter(p => p.alive && p.side === 'b' && !p.mv && p.rest === 0);
+  const {best} = bestMove('b',pool,D);
+  if (best) launch(best.p,best);
+  else afterLaunch();
+}
+function escapes(a, m){
+  if (m.mv.mode === 'jump') return Math.hypot(a.ex-m.mv.tx,a.ey-m.mv.ty) > 2*R+.15;
+  const cx = a.ex-m.x, cy = a.ey-m.y, d = m.mv.d, proj = cx*d[0]+cy*d[1];
+  if (proj < 0 || proj > m.mv.rem+2*R) return true;
+  return Math.abs(cx*d[1]-cy*d[0]) > 2*R+.1;
+}
+function aiTick(dt){
+  st.aiT -= dt; if (st.aiT > 0) return;
+  const D = DIFF[st.mode]; st.aiT = D.interval*(.6+Math.random()*.8);
+  const E = energy.b;
+  const ready = pieces.filter(p => p.alive && p.side === 'b' && !p.mv && p.cd <= 0);
+  if (Math.random() < D.dodge){
+    const threats = [];
+    for (const m of pieces){
+      if (!m.alive || m.side !== 'w' || !m.mv) continue;
+      if (m.mv.mode === 'jump'){
+        for (const q of ready) if (Math.hypot(q.x-m.mv.tx,q.y-m.mv.ty) < 2*R+.1) threats.push({q,m});
+      } else if (m.mv.mode !== 'push'){
+        const h = castRay(m.x,m.y,m.mv.d,Math.min(m.mv.rem,wallDist(m.x,m.y,m.mv.d)),new Set([m]),'w');
+        if (h && h.q.side === 'b' && !h.q.mv && h.q.cd <= 0) threats.push({q:h.q,m});
+      }
+    }
+    threats.sort((a,b) => VAL[b.q.type]-VAL[a.q.type]);
+    for (const {q,m} of threats){
+      let best = null, bs = -Infinity;
+      for (const a of candidates(q)){
+        if (a.cost > E || !escapes(a,m)) continue;
+        const s = scoreMove(a,'b',D); if (s > bs){ bs = s; best = a; }
+      }
+      if (best){ launch(q,best); return; }
+    }
+  }
+  const {best,bs} = bestMove('b',ready,D,E);
+  if (!best) return;
+  const full = E >= P.energyMax*.85;
+  if (bs >= 1.5 || (full && bs > -.5) || (bs > .4 && E >= best.cost+2)) launch(best.p,best);
+}
+
+// ================= input =================
+function toBoard(e){
+  const r = canvas.getBoundingClientRect();
+  return {x:(e.clientX-r.left)/r.width*N,y:(e.clientY-r.top)/r.height*N};
+}
+function controllable(p){
+  if (turns()){
+    if (st.phase !== 'aim' || p.side !== st.turn) return false;
+    if (st.mode !== 'pvp' && p.side !== 'w') return false;
+    return true;
+  }
+  return st.mode === 'pvp' || p.side === 'w';
+}
+function pickPiece(m){
+  let best = null, bd = R*1.3;
+  for (const p of pieces){
+    if (!p.alive || p.air || p.mv || !controllable(p)) continue;
+    const d = Math.hypot(p.x-m.x,p.y-m.y);
+    if (d < bd){ bd = d; best = p; }
+  }
+  return best;
+}
+function say(text, p){ st.msg = {text,x:p.x,y:p.y,t:1.1}; }
+function tryLaunch(){
+  const p = st.sel, a = st.aim;
+  if (!p || !a) return false;
+  if (!a.valid){ say(a.mode === 'strike' ? 'Pawns strike only at enemies' : 'Can\u2019t go there',p); return false; }
+  if (turns()){
+    if (p.rest > 0){ say('Resting for '+p.rest+(p.rest === 1 ? ' more turn' : ' more turns'),p); return false; }
+  } else {
+    if (p.cd > 0){ say('Still recovering',p); return false; }
+    if (energy[p.side] < a.cost){
+      say('Not enough energy',p);
+      const t = document.getElementById('track-'+p.side);
+      t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash');
+      return false;
+    }
+  }
+  launch(p,a); return true;
+}
+const live = () => st.running && !st.paused && !st.over && st.count <= 0;
+canvas.addEventListener('pointerdown', e => {
+  if (!live() || e.button === 2) return;
+  const m = toBoard(e); st.mouse = m;
+  const p = pickPiece(m);
+  if (p && !(st.sel && p.side !== st.sel.side)){
+    st.sel = p; st.aim = null; st.drag = true;
+    canvas.setPointerCapture(e.pointerId);
+  } else if (st.sel){
+    st.aim = aimAt(st.sel,m.x,m.y);
+    if (!st.aim) st.sel = null; else tryLaunch();
+  }
+});
+canvas.addEventListener('pointermove', e => {
+  const m = toBoard(e); st.mouse = m;
+  st.hover = live() ? pickPiece(m) : null;
+  if (st.sel) st.aim = aimAt(st.sel,m.x,m.y);
+  canvas.style.cursor = st.hover ? 'grab' : 'crosshair';
+});
+canvas.addEventListener('pointerup', e => {
+  if (!st.drag) return;
+  st.drag = false;
+  const m = toBoard(e);
+  if (st.sel && Math.hypot(m.x-st.sel.x,m.y-st.sel.y) > .45) tryLaunch();
+});
+canvas.addEventListener('pointerleave', () => { if (!st.drag) st.mouse = null; st.hover = null; });
+canvas.addEventListener('contextmenu', e => { e.preventDefault(); st.sel = null; st.aim = null; });
+window.addEventListener('keydown', e => {
+  const tag = e.target.tagName;
+  if (tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'INPUT') return;
+  if (e.key === 'Escape'){ st.sel = null; st.aim = null; }
+  else if (e.key === ' '){ e.preventDefault(); togglePause(); }
+  else if (e.key === 'n' || e.key === 'N') startGame();
+});
+
+// ================= drawing =================
+function resize(){
+  const r = canvas.getBoundingClientRect();
+  if (!r.width) return;
+  dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(r.width*dpr); canvas.height = Math.round(r.width*dpr);
+  U = r.width/N;
+}
+new ResizeObserver(resize).observe(canvas);
+
+function drawBoard(){
+  ctx.fillStyle = C.felt; ctx.fillRect(0,0,U*N,U*N);
+  ctx.fillStyle = C.felt2;
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if ((i+j)%2) ctx.fillRect(i*U,j*U,U,U);
+  ctx.strokeStyle = C.chalk+'.13)'; ctx.lineWidth = Math.max(1,U*.018);
+  const k = U*.07;
+  for (let i = 1; i < N; i++) for (let j = 1; j < N; j++){
+    ctx.beginPath(); ctx.moveTo(i*U-k,j*U); ctx.lineTo(i*U+k,j*U); ctx.moveTo(i*U,j*U-k); ctx.lineTo(i*U,j*U+k); ctx.stroke();
+  }
+  ctx.fillStyle = C.chalk+'.32)';
+  ctx.font = `500 ${Math.max(9,U*.15)}px "Chakra Petch",sans-serif`;
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  for (let i = 0; i < N; i++){
+    ctx.fillText('abcdefgh'[i],i*U+U*.06,N*U-U*.06);
+    ctx.fillText(String(8-i),U*.06,i*U+U*.2);
+  }
+  if (turns() && st.running && !st.over){
+    ctx.fillStyle = C.brass;
+    const y = st.turn === 'w' ? N*U-U*.05 : 0;
+    ctx.fillRect(0,y,N*U,U*.05);
+  }
+}
+function drawHints(p){
+  ctx.save();
+  ctx.setLineDash([U*.08,U*.1]); ctx.strokeStyle = C.chalk+'.3)'; ctx.lineWidth = Math.max(1,U*.025);
+  const ls = lanes(p);
+  if (ls === null && p.type === 'n'){
+    for (const o of KN){
+      const a = resolveJump(p,o);
+      ctx.beginPath(); ctx.arc(a.ex*U,a.ey*U,R*U*.7,0,Math.PI*2);
+      ctx.strokeStyle = a.valid ? C.chalk+'.35)' : C.chalk+'.1)'; ctx.stroke();
+    }
+  } else if (ls === null){
+    ctx.beginPath(); ctx.arc(p.x*U,p.y*U,P.kingRange*U,0,Math.PI*2); ctx.stroke();
+  } else {
+    const spread = P.aimSpread*Math.PI/180;
+    for (const ln of ls){
+      const mx = Math.min(ln.max,wallDist(p.x,p.y,ln.d));
+      ctx.beginPath(); ctx.moveTo(p.x*U,p.y*U); ctx.lineTo((p.x+ln.d[0]*mx)*U,(p.y+ln.d[1]*mx)*U); ctx.stroke();
+      if (spread > 0){
+        const a0 = Math.atan2(ln.d[1],ln.d[0]);
+        ctx.save(); ctx.setLineDash([]); ctx.fillStyle = C.chalk+'.06)';
+        ctx.beginPath(); ctx.moveTo(p.x*U,p.y*U); ctx.arc(p.x*U,p.y*U,Math.min(ln.max,3)*U,a0-spread,a0+spread); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+    }
+  }
+  ctx.restore();
+}
+function drawPiece(p){
+  const lift = p.h*U*.6, sc = 1+.3*p.h, r = R*U*sc, x = p.x*U, y = p.y*U-lift;
+  ctx.fillStyle = `rgba(0,0,0,${.3-.15*p.h})`;
+  ctx.beginPath(); ctx.ellipse(p.x*U+U*.04,p.y*U+U*.06,R*U*(1-.15*p.h),R*U*.9*(1-.15*p.h),0,0,Math.PI*2); ctx.fill();
+  const W = p.side === 'w';
+  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.fillStyle = W ? C.ivory : C.ebony; ctx.fill();
+  ctx.lineWidth = Math.max(1.5,U*.03); ctx.strokeStyle = W ? '#a99f86' : '#0c0a09'; ctx.stroke();
+  if (!p.mv){
+    const rr = r+U*.055;
+    ctx.lineWidth = Math.max(1.5,U*.03);
+    if (turns()){
+      if (p.rest > 0){
+        ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.setLineDash([U*.05,U*.05]);
+        ctx.beginPath(); ctx.arc(x,y,rr,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+      } else if (p.side === st.turn && st.phase === 'aim'){
+        ctx.strokeStyle = C.brass; ctx.beginPath(); ctx.arc(x,y,rr,0,Math.PI*2); ctx.stroke();
+      }
+    } else if (p.cd > 0){
+      ctx.lineWidth = Math.max(2,U*.045);
+      ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(x,y,rr,0,Math.PI*2); ctx.stroke();
+      ctx.strokeStyle = C.brass; ctx.globalAlpha = .55;
+      ctx.beginPath(); ctx.arc(x,y,rr,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-p.cd/Math.max(.01,P.cooldown))); ctx.stroke();
+      ctx.globalAlpha = 1;
+    } else {
+      ctx.strokeStyle = C.brass; ctx.beginPath(); ctx.arc(x,y,rr,0,Math.PI*2); ctx.stroke();
+    }
+  }
+  if (st.sel === p || (st.hover === p && !st.sel)){
+    ctx.lineWidth = Math.max(2,U*.05); ctx.strokeStyle = st.sel === p ? C.brass : C.chalk+'.6)';
+    ctx.beginPath(); ctx.arc(x,y,r+U*.13,0,Math.PI*2); ctx.stroke();
+  }
+  ctx.fillStyle = W ? C.ebony : C.ivory;
+  ctx.font = `${r*1.3}px ${GFONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(GL[p.type]+'\uFE0E',x,y+r*.07);
+}
+function drawAim(a){
+  const p = a.p;
+  const ok = a.valid && (turns() ? p.rest === 0 : (p.cd <= 0 && energy[p.side] >= a.cost));
+  const col = ok ? C.brass : C.chalk+'.55)';
+  ctx.save();
+  ctx.lineWidth = Math.max(2,U*.045); ctx.strokeStyle = col; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (a.mode === 'jump'){
+    ctx.setLineDash([U*.1,U*.1]);
+    const mx = (p.x+a.ex)/2*U, my = (p.y+a.ey)/2*U-U*1.1;
+    ctx.beginPath(); ctx.moveTo(p.x*U,p.y*U); ctx.quadraticCurveTo(mx,my,a.ex*U,a.ey*U); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.moveTo(a.pts[0][0]*U,a.pts[0][1]*U);
+    for (let i = 1; i < a.pts.length; i++) ctx.lineTo(a.pts[i][0]*U,a.pts[i][1]*U);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(a.ex*U,a.ey*U,R*U,0,Math.PI*2);
+  ctx.fillStyle = C.chalk+'.14)'; ctx.fill(); ctx.stroke();
+  for (const q of a.caps){
+    const cx = q.x*U, cy = q.y*U, k = R*U*.55;
+    ctx.strokeStyle = C.hit; ctx.lineWidth = Math.max(2.5,U*.06);
+    ctx.beginPath(); ctx.arc(cx,cy,R*U+U*.1,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx-k,cy-k); ctx.lineTo(cx+k,cy+k); ctx.moveTo(cx+k,cy-k); ctx.lineTo(cx-k,cy+k); ctx.stroke();
+  }
+  if (!turns()){
+    const label = a.cost.toFixed(1);
+    ctx.font = `600 ${Math.max(11,U*.22)}px "Chakra Petch",sans-serif`;
+    const tw = ctx.measureText(label).width+U*.2, th = Math.max(16,U*.32);
+    const lx = clamp(a.ex*U+R*U+U*.1,2,U*N-tw-2), ly = clamp(a.ey*U-R*U-th,2,U*N-th-2);
+    ctx.fillStyle = energy[p.side] >= a.cost ? 'rgba(20,28,25,.85)' : C.hit;
+    ctx.fillRect(lx,ly,tw,th);
+    ctx.fillStyle = '#f2eee2'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(label,lx+tw/2,ly+th/2+1);
+  }
+  ctx.restore();
+}
+function banner(text, sub){
+  ctx.fillStyle = 'rgba(10,20,17,.45)'; ctx.fillRect(0,0,U*N,U*N);
+  ctx.fillStyle = '#f2eee2'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `700 ${U*1.1}px "Chakra Petch",sans-serif`; ctx.fillText(text,U*4,U*3.85);
+  if (sub){ ctx.font = `500 ${U*.28}px "Chakra Petch",sans-serif`; ctx.fillText(sub,U*4,U*4.7); }
+}
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  drawBoard();
+  if (st.sel && st.sel.alive) drawHints(st.sel);
+  for (const p of pieces){
+    if (!p.alive || p.trail.length < 2) continue;
+    for (let i = 1; i < p.trail.length; i++){
+      const [x0,y0,h0] = p.trail[i-1], [x1,y1,h1] = p.trail[i];
+      if (Math.hypot(x1-x0,y1-y0) > 1) continue;
+      ctx.strokeStyle = (p.side === 'w' ? 'rgba(242,238,226,' : 'rgba(20,16,14,')+(i/p.trail.length*.45)+')';
+      ctx.lineWidth = R*U*1.4*(i/p.trail.length); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x0*U,y0*U-h0*U*.6); ctx.lineTo(x1*U,y1*U-h1*U*.6); ctx.stroke();
+    }
+  }
+  const alive = pieces.filter(p => p.alive);
+  for (const p of alive) if (!p.air) drawPiece(p);
+  if (st.aim && st.sel) drawAim(st.aim);
+  for (const p of alive) if (p.air) drawPiece(p);
+  for (const q of parts){
+    ctx.globalAlpha = Math.max(0,q.life/q.max); ctx.fillStyle = q.col;
+    ctx.beginPath(); ctx.arc(q.x*U,q.y*U,U*.05,0,Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  if (st.msg){
+    ctx.font = `600 ${Math.max(12,U*.22)}px "Chakra Petch",sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = ctx.measureText(st.msg.text).width+U*.3;
+    const y = clamp(st.msg.y*U-R*U-U*.35,U*.3,U*N-U*.3), x = clamp(st.msg.x*U,w/2+2,U*N-w/2-2);
+    ctx.globalAlpha = Math.min(1,st.msg.t*2);
+    ctx.fillStyle = 'rgba(10,15,13,.85)'; ctx.fillRect(x-w/2,y-U*.2,w,U*.4);
+    ctx.fillStyle = '#f2eee2'; ctx.fillText(st.msg.text,x,y+1);
+    ctx.globalAlpha = 1;
+  }
+  if (st.running && st.count > 0) banner(String(Math.ceil(st.count)),'Get ready');
+  else if (st.paused && !st.over) banner('Paused','Press space or Resume');
+}
+
+// ================= UI =================
+const el = id => document.getElementById(id);
+function fmt(t){
+  t = Math.max(0,t);
+  if (t < 10) return t.toFixed(1);
+  const m = Math.floor(t/60), s = Math.floor(t%60);
+  return m+':'+String(s).padStart(2,'0');
+}
+function ui(){
+  const T = turns();
+  for (const s of ['w','b']){
+    el('bar-'+s).className = 'bar '+(T ? 'turns' : 'realtime');
+    if (T){
+      const c = el('clock-'+s);
+      c.textContent = fmt(clock[s]);
+      c.classList.toggle('on',st.running && !st.over && st.turn === s);
+      c.classList.toggle('low',clock[s] < 20);
+    } else {
+      el('fill-'+s).style.width = (energy[s]/P.energyMax*100)+'%';
+      el('num-'+s).textContent = energy[s].toFixed(1);
+      const cost = el('cost-'+s);
+      if (st.sel && st.aim && st.sel.side === s){
+        const c = st.aim.cost, e = energy[s];
+        cost.style.display = 'block';
+        if (c > e){ cost.classList.add('short'); cost.style.left = (e/P.energyMax*100)+'%'; cost.style.width = (Math.min(c-e,P.energyMax-e)/P.energyMax*100)+'%'; }
+        else { cost.classList.remove('short'); cost.style.left = ((e-c)/P.energyMax*100)+'%'; cost.style.width = (c/P.energyMax*100)+'%'; }
+      } else cost.style.display = 'none';
+      const step = 100/P.energyMax;
+      el('ticks-'+s).style.background = `repeating-linear-gradient(90deg,transparent 0 calc(${step}% - 2px),var(--bg) calc(${step}% - 2px) ${step}%)`;
+    }
+    const caps = captured[s].slice().sort((a,b) => VAL[b]-VAL[a]).map(t => GL[t]+'\uFE0E').join('');
+    if (el('caps-'+s).textContent !== caps) el('caps-'+s).textContent = caps;
+  }
+}
+function setNames(){
+  const pvp = st.mode === 'pvp';
+  el('name-w').textContent = pvp ? 'White' : 'You';
+  el('name-b').textContent = pvp ? 'Black' : 'Computer';
+}
+function introText(){
+  if (P.timing === 'turns') return st.mode === 'pvp'
+    ? 'Take turns on one screen. White moves first. Press on a piece, drag toward a target, and let go.'
+    : 'You play white and move first. Press on a piece, drag toward where you want it to go, and let go to launch it.';
+  return st.mode === 'pvp'
+    ? 'Both players share one screen and play at once. Press on a piece, drag toward a target, and let go.'
+    : 'You play white against the computer, both at once. Press on a piece, drag toward a target, and let go.';
+}
+function showOver(){
+  const pvp = st.mode === 'pvp';
+  let title;
+  if (st.over === 'draw') title = 'Draw';
+  else if (pvp) title = (st.over === 'w' ? 'White' : 'Black')+' wins';
+  else title = st.over === 'w' ? 'You win' : 'Computer wins';
+  el('ov-title').textContent = title;
+  el('ov-text').textContent = st.reason;
+  el('ov-btn').textContent = 'Play again';
+  el('overlay').hidden = false;
+}
+function startGame(){
+  setup(); setNames(); syncRulesText();
+  st.running = true; st.paused = false; st.count = 3;
+  el('pause').textContent = 'Pause';
+  el('overlay').hidden = true;
+}
+function togglePause(){
+  if (!st.running || st.over) return;
+  st.paused = !st.paused;
+  el('pause').textContent = st.paused ? 'Resume' : 'Pause';
+}
+function syncRulesText(){
+  el('rules-turns').hidden = P.timing !== 'turns';
+  el('rules-realtime').hidden = P.timing !== 'realtime';
+  document.querySelectorAll('[data-only]').forEach(n => n.classList.toggle('inactive',n.dataset.only !== P.timing));
+}
+el('ov-btn').addEventListener('click',startGame);
+el('new').addEventListener('click',startGame);
+el('pause').addEventListener('click',togglePause);
+el('mode').addEventListener('change', e => {
+  st.mode = e.target.value; setNames();
+  if (st.running) startGame(); else el('ov-text').textContent = introText();
+});
+el('timing').value = P.timing;
+el('timing').addEventListener('change', e => {
+  P.timing = e.target.value; saveP(); syncRulesText(); refreshJson();
+  if (st.running) startGame(); else { st.timing = P.timing; el('ov-text').textContent = introText(); }
+});
+for (const t of ['play','tune']){
+  el('tab-'+t).addEventListener('click', () => {
+    for (const u of ['play','tune']){
+      el('tab-'+u).setAttribute('aria-selected',String(u === t));
+      el('pane-'+u).hidden = u !== t;
+    }
+  });
+}
+
+// ---------- parameter panel ----------
+function fmtVal(s, v){
+  const dec = s.step < .1 ? 2 : s.step < 1 ? 1 : 0;
+  return (+v).toFixed(dec)+(s.u || '');
+}
+function buildParams(){
+  const host = el('params'); host.innerHTML = '';
+  let group = null;
+  for (const s of SCHEMA){
+    if (s.g){
+      const h = document.createElement('div'); h.className = 'grp'; h.textContent = s.g;
+      group = s.only || null;
+      if (group) h.dataset.only = group;
+      host.appendChild(h); continue;
+    }
+    const row = document.createElement('div');
+    row.className = 'prm'+(s.type === 'bool' ? ' bool' : '');
+    if (group) row.dataset.only = group;
+    const id = 'p-'+s.k;
+    const help = s.h || s.next ? `<p class="help">${s.h ? s.h : ''}${s.next ? (s.h ? ' ' : '')+'Applies to the next game.' : ''}</p>` : '';
+    if (s.type === 'bool'){
+      row.innerHTML = `<input type="checkbox" id="${id}"><div><label for="${id}">${s.l}</label>${help}</div>`;
+      const inp = row.querySelector('input');
+      inp.addEventListener('change', () => { P[s.k] = inp.checked; changed(); });
+    } else if (s.type === 'select'){
+      row.innerHTML = `<div class="prm-top"><label for="${id}">${s.l}</label></div><select id="${id}">${s.opts.map(o => `<option value="${o[0]}">${o[1]}</option>`).join('')}</select>${help}`;
+      const inp = row.querySelector('select');
+      inp.addEventListener('change', () => { P[s.k] = inp.value; changed(); });
+    } else {
+      row.innerHTML = `<div class="prm-top"><label for="${id}">${s.l}</label><output id="o-${s.k}"></output></div><input type="range" id="${id}" min="${s.min}" max="${s.max}" step="${s.step}">${help}`;
+      const inp = row.querySelector('input');
+      inp.addEventListener('input', () => { P[s.k] = parseFloat(inp.value); changed(); });
+    }
+    host.appendChild(row);
+  }
+  syncParams();
+}
+function syncParams(){
+  for (const s of SCHEMA){
+    if (!s.k) continue;
+    const inp = el('p-'+s.k), v = P[s.k], diff = v !== s.def;
+    if (s.type === 'bool'){ inp.checked = !!v; inp.closest('.prm').classList.toggle('chg',diff); }
+    else if (s.type === 'select'){ inp.value = v; }
+    else { inp.value = v; const o = el('o-'+s.k); o.textContent = fmtVal(s,v); o.classList.toggle('chg',diff); }
+  }
+  el('timing').value = P.timing;
+  syncRulesText(); refreshJson();
+}
+function changed(){
+  R = P.radius; saveP(); syncParams();
+  for (const p of pieces) if (p.alive && !p.mv) keepIn(p);
+}
+function refreshJson(){
+  if (document.activeElement !== el('json')) el('json').value = JSON.stringify(P,null,1);
+}
+el('preset').addEventListener('change', e => {
+  const key = e.target.value; if (!key) return;
+  const keepTiming = P.timing;
+  P = Object.assign({}, DEFAULTS, PRESETS[key], {timing:keepTiming});
+  changed(); e.target.value = '';
+});
+el('copy').addEventListener('click', () => {
+  const t = JSON.stringify(P,null,1);
+  el('json').value = t;
+  const done = () => { el('json-note').textContent = 'Copied to clipboard.'; };
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(done,() => { el('json').select(); el('json-note').textContent = 'Select the text above and copy it.'; });
+  else { el('json').select(); el('json-note').textContent = 'Select the text above and copy it.'; }
+});
+el('apply').addEventListener('click', () => {
+  try {
+    const o = JSON.parse(el('json').value);
+    for (const k in DEFAULTS) if (k in o && typeof o[k] === typeof DEFAULTS[k]) P[k] = o[k];
+    changed(); el('json-note').textContent = 'Settings applied.';
+    if (st.running && st.timing !== P.timing) startGame();
+  } catch (err) { el('json-note').textContent = 'That isn\u2019t valid settings text. Copy it again from a saved set.'; }
+});
+
+// ================= loop =================
+let last = performance.now();
+function frame(t){
+  const dt = Math.min(.05,(t-last)/1000); last = t;
+  if (st.running && !st.paused && !st.over) update(dt);
+  updParts(dt);
+  if (st.msg){ st.msg.t -= dt; if (st.msg.t <= 0) st.msg = null; }
+  draw(); ui();
+  requestAnimationFrame(frame);
+}
+buildParams(); setup(); setNames(); resize();
+el('ov-text').textContent = introText();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
