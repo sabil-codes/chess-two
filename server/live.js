@@ -1,0 +1,241 @@
+// Live games: ranked matchmaking and server-run Chess Two games over WebSockets.
+//
+// The server is the referee. It runs every game with the shared engine (engine/engine.js) on a fixed
+// 60-tick clock, so both modes are authoritative: clients only send requests ("launch piece i toward
+// x, y") and draw the snapshots the server sends back. Every accepted request is recorded with the
+// tick it was applied on, so a turn-based game can be replayed exactly for review.
+//
+// Protocol (JSON text frames). Client -> server:
+//   {t:'queue', mode:'turns'|'realtime'}   join that mode's ranked queue
+//   {t:'cancel'}                            leave the queue
+//   {t:'req', k:'l', i, x, y, b}            launch piece i toward (x, y) with flick boost b (1 = none)
+//   {t:'req', k:'e', i}                     take en passant with pawn i
+//   {t:'resign'}
+// Server -> client:
+//   {t:'hello', user:{id, username}, game}  on connect; game is set when you have a game in progress
+//   {t:'queued', mode} / {t:'cancelled'}
+//   {t:'start', game}                       game = {id, mode, side, white:{id, username, elo}, black:{...}, rules:{version, params}, seed}
+//   {t:'snap', s}                           engine snapshot, 20 times a second
+//   {t:'rej', error}                        a request was refused (illegal, unaffordable, not your turn...)
+//   {t:'away', side, ms} / {t:'back', side} the opponent dropped / came back
+//   {t:'over', result}                      result = {winner:'w'|'b'|'draw', reason}
+//   {t:'error', error}
+'use strict';
+const crypto = require('node:crypto');
+const { WebSocketServer } = require('ws');
+const E = require('../engine/engine.js');
+
+const MODES = ['turns', 'realtime'];
+
+// opts:
+//   server            the http.Server to attach to (path /ws)
+//   authenticate(req) -> user {id, username, elo_turns, elo_realtime} or null, from the upgrade request's cookies
+//   getRules(mode)    -> {version, params}: the official rules for ranked games of that mode
+//   onGameEnd(record) called once per finished game (store it, update Elo). May return a promise.
+//   speed             engine ticks per 60th of a second; tests use more to play fast (default 1)
+//   disconnectMs      how long a player may be gone before losing (default 60000)
+//   countdown         seconds before the first move (default 3)
+//   now               clock function (default Date.now), for tests
+function createLive(opts){
+  const speed = opts.speed || 1;
+  const disconnectMs = opts.disconnectMs ?? 60000;
+  const countdown = opts.countdown ?? 3;
+  const now = opts.now || Date.now;
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
+  const queues = { turns: [], realtime: [] };   // [{user, ws, since}]
+  const games = new Map();                       // id -> game
+  const byUser = new Map();                      // user id -> game id
+  const sockets = new Map();                     // user id -> Set of ws
+
+  opts.server.on('upgrade', async (req, socket, head) => {
+    if (new URL(req.url, 'http://x').pathname !== '/ws') return; // someone else's upgrade
+    let user = null;
+    try { user = await opts.authenticate(req); } catch (e) { user = null; }
+    if (!user){ socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n'); socket.destroy(); return; }
+    wss.handleUpgrade(req, socket, head, ws => connected(ws, user));
+  });
+
+  const send = (ws, msg) => { if (ws.readyState === 1) ws.send(JSON.stringify(msg)); };
+  const toUser = (uid, msg) => { for (const ws of sockets.get(uid) || []) send(ws, msg); };
+  const elo = (user, mode) => Math.round(mode === 'turns' ? user.elo_turns ?? 1200 : user.elo_realtime ?? 1200);
+  const sideOf = (g, uid) => g.white.id === uid ? 'w' : g.black.id === uid ? 'b' : null;
+  function gameInfo(g, uid){
+    return { id: g.id, mode: g.mode, side: sideOf(g, uid), white: g.white, black: g.black, rules: g.rules, seed: g.seed };
+  }
+
+  function connected(ws, user){
+    if (!sockets.has(user.id)) sockets.set(user.id, new Set());
+    sockets.get(user.id).add(ws);
+    const gid = byUser.get(user.id), g = gid && games.get(gid);
+    send(ws, { t: 'hello', user: { id: user.id, username: user.username }, game: g ? gameInfo(g, user.id) : null });
+    if (g){
+      const side = sideOf(g, user.id);
+      if (g.away[side]){ g.away[side] = null; toUser(other(g, side).id, { t: 'back', side }); }
+      send(ws, { t: 'snap', s: g.game.snapshot() });
+    }
+    ws.on('message', data => {
+      let m; try { m = JSON.parse(data); } catch (e) { return send(ws, { t: 'error', error: 'bad json' }); }
+      try { handle(ws, user, m); } catch (e) { send(ws, { t: 'error', error: 'server error' }); }
+    });
+    ws.on('close', () => {
+      const set = sockets.get(user.id); set.delete(ws);
+      if (set.size) return;
+      sockets.delete(user.id);
+      leaveQueues(user.id);
+      const gid2 = byUser.get(user.id), g2 = gid2 && games.get(gid2);
+      if (g2 && !g2.done){
+        const side = sideOf(g2, user.id);
+        g2.away[side] = now();
+        toUser(other(g2, side).id, { t: 'away', side, ms: disconnectMs });
+      }
+    });
+  }
+  const other = (g, side) => side === 'w' ? g.black : g.white;
+
+  function handle(ws, user, m){
+    if (m.t === 'queue'){
+      if (!MODES.includes(m.mode)) return send(ws, { t: 'error', error: 'unknown mode' });
+      if (byUser.has(user.id)) return send(ws, { t: 'error', error: 'you already have a game in progress' });
+      leaveQueues(user.id);
+      queues[m.mode].push({ user, since: now() });
+      send(ws, { t: 'queued', mode: m.mode });
+      match(m.mode);
+    } else if (m.t === 'cancel'){
+      leaveQueues(user.id); send(ws, { t: 'cancelled' });
+    } else if (m.t === 'req'){
+      const g = games.get(byUser.get(user.id));
+      if (!g || g.done) return send(ws, { t: 'rej', error: 'no game in progress' });
+      const side = sideOf(g, user.id);
+      const req = m.k === 'e' ? { k: 'e', i: m.i | 0 } : { k: 'l', i: m.i | 0, x: +m.x, y: +m.y, b: +m.b || 1 };
+      const tick = g.game.st.tick;
+      const r = g.game.request(side, req);
+      if (!r.ok) return send(ws, { t: 'rej', error: r.error });
+      g.moves.push({ t: tick, s: side, r: req });
+    } else if (m.t === 'resign'){
+      const g = games.get(byUser.get(user.id));
+      if (g && !g.done) resign(g, sideOf(g, user.id));
+    } else send(ws, { t: 'error', error: 'unknown message' });
+  }
+
+  // resignations are recorded like moves, so a replay ends the same way
+  function resign(g, side, reason){
+    g.moves.push({ t: g.game.st.tick, s: side, r: { k: 'resign', reason: reason || null } });
+    g.game.resign(side, reason);
+  }
+
+  function leaveQueues(uid){
+    for (const mode of MODES) queues[mode] = queues[mode].filter(q => q.user.id !== uid);
+  }
+
+  // Pair the longest-waiting player with the closest rating inside a window that widens with waiting:
+  // 100 points at once, plus 50 for every 5 seconds waited.
+  function match(mode){
+    const q = queues[mode];
+    q.sort((a, b) => a.since - b.since);
+    for (let i = 0; i < q.length; i++){
+      const a = q[i], waited = (now() - a.since) / 1000, win = 100 + 50 * Math.floor(waited / 5);
+      let best = -1, bd = Infinity;
+      for (let j = 0; j < q.length; j++){
+        if (j === i || q[j].user.id === a.user.id) continue;
+        const d = Math.abs(elo(a.user, mode) - elo(q[j].user, mode));
+        if (d <= win && d < bd){ bd = d; best = j; }
+      }
+      if (best < 0) continue;
+      const b = q[best];
+      queues[mode] = q.filter(x => x !== a && x !== b);
+      start(mode, a.user, b.user);
+      return match(mode);
+    }
+  }
+
+  function start(mode, u1, u2){
+    const flip = crypto.randomInt(2) === 1;
+    const [w, b] = flip ? [u2, u1] : [u1, u2];
+    const rules = opts.getRules(mode);
+    const params = E.cleanParams(Object.assign({}, rules.params, { timing: mode }));
+    const seed = crypto.randomInt(2 ** 31);
+    const game = E.createGame({ params, seed });
+    game.setup(); game.st.running = true; game.st.count = countdown;
+    const g = {
+      id: crypto.randomUUID(), mode, game, seed, rules: { version: rules.version, params },
+      white: { id: w.id, username: w.username, elo: elo(w, mode) },
+      black: { id: b.id, username: b.username, elo: elo(b, mode) },
+      moves: [], away: { w: null, b: null }, startedAt: now(), done: false, snapT: 0,
+    };
+    games.set(g.id, g); byUser.set(w.id, g.id); byUser.set(b.id, g.id);
+    for (const u of [w, b]){ toUser(u.id, { t: 'start', game: gameInfo(g, u.id) }); toUser(u.id, { t: 'snap', s: game.snapshot() }); }
+  }
+
+  function finish(g){
+    g.done = true;
+    const st = g.game.st;
+    const result = { winner: st.over, reason: st.reason };
+    for (const u of [g.white, g.black]){ toUser(u.id, { t: 'snap', s: g.game.snapshot() }); toUser(u.id, { t: 'over', result }); byUser.delete(u.id); }
+    games.delete(g.id);
+    const record = {
+      id: g.id, mode: g.mode, white: g.white, black: g.black, winner: st.over, reason: st.reason,
+      rulesVersion: g.rules.version, params: g.rules.params, seed: g.seed, countdown, moves: g.moves, ticks: st.tick,
+      startedAt: g.startedAt, endedAt: now(),
+    };
+    if (opts.onGameEnd) Promise.resolve().then(() => opts.onGameEnd(record)).catch(e => console.error('onGameEnd failed', e));
+  }
+
+  // One loop for every game: fixed engine ticks, snapshots at 20 Hz, disconnect forfeits, matchmaking.
+  let matchT = 0;
+  function step(){
+    for (const g of games.values()){
+      if (g.done) continue;
+      for (const side of ['w', 'b']){
+        if (g.away[side] && now() - g.away[side] >= disconnectMs && !g.game.st.over)
+          resign(g, side, (side === 'w' ? 'White' : 'Black') + ' left the game.');
+      }
+      for (let k = 0; k < speed && !g.game.st.over; k++){ g.game.update(E.TICK); g.game.fadeMsg(E.TICK); }
+      if (g.game.st.over){ finish(g); continue; }
+      if (++g.snapT >= 3){
+        g.snapT = 0;
+        const s = g.game.snapshot();
+        for (const u of [g.white, g.black]) toUser(u.id, { t: 'snap', s });
+      }
+    }
+    if (++matchT >= 60){ matchT = 0; for (const mode of MODES) if (queues[mode].length > 1) match(mode); }
+  }
+  // setInterval drifts; keep an accumulator so 60 steps happen per real second on average
+  let acc = 0, last = performance.now();
+  const timer = setInterval(() => {
+    const t = performance.now(); acc += t - last; last = t;
+    let n = 0;
+    while (acc >= 1000 / 60 && n++ < 10){ acc -= 1000 / 60; step(); }
+    if (n >= 10) acc = 0; // far behind (laptop slept): don't fast-forward the games
+  }, 1000 / 60);
+  timer.unref?.();
+
+  return {
+    wss, games, queues,
+    close(){ clearInterval(timer); for (const ws of wss.clients) ws.terminate(); wss.close(); },
+  };
+}
+
+// Replays a recorded game with the engine and returns the finished engine instance.
+// Turn-based records reproduce the game exactly; real-time records do too, but are not kept for review.
+function replay(record, onTick){
+  const g = E.createGame({ params: record.params, seed: record.seed });
+  g.setup(); g.st.running = true;
+  g.st.count = record.countdown ?? 3; // the live game started with a countdown, and its ticks count
+  let j = 0;
+  const apply = () => {
+    while (j < record.moves.length && record.moves[j].t === g.st.tick){
+      const m = record.moves[j++];
+      if (m.r.k === 'resign') g.resign(m.s, m.r.reason || undefined); else g.request(m.s, m.r);
+    }
+  };
+  while (g.st.tick < record.ticks && !g.st.over){
+    apply();
+    if (g.st.over) break;
+    g.update(E.TICK); g.fadeMsg(E.TICK);
+    if (onTick) onTick(g, j);
+  }
+  apply();
+  return g;
+}
+
+module.exports = { createLive, replay, MODES };
