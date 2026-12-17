@@ -545,7 +545,7 @@ function createGame(opts){
   }
   function anyMoving(){ return pieces.some(p => p.alive && p.mv); }
   function canMove(side){
-    for (const p of pieces) if (p.alive && p.side === side && !p.mv && p.rest === 0 && candidates(p).length) return true;
+    for (const p of pieces) if (p.alive && p.side === side && !p.mv && p.rest === 0 && legalLaunches(p).length) return true;
     return false;
   }
   function beginTurn(side, guard){
@@ -554,6 +554,7 @@ function createGame(opts){
     for (const p of pieces) if (p.alive && p.side === side && p.rest > 0) p.rest--;
     scanCheck();
     if (!canMove(side)){
+      if (P.noSelfCheck && kingThreat(side)){ endGame(other(side),'Checkmate: '+(side === 'w' ? 'White' : 'Black')+' has no launch that saves the king.'); return; }
       if (guard){ endGame('draw','Neither side has a legal launch.'); return; }
       st.msg = {text:(side === 'w' ? 'White' : 'Black')+' has no launch and passes',x:4,y:4,t:1.6};
       beginTurn(other(side),true);
@@ -561,7 +562,7 @@ function createGame(opts){
   }
   function afterLaunch(){
     st.left--;
-    const more = st.left > 0 && pieces.some(p => p.alive && p.side === st.turn && p.rest === 0 && candidates(p).length);
+    const more = st.left > 0 && pieces.some(p => p.alive && p.side === st.turn && p.rest === 0 && legalLaunches(p).length);
     if (st.cq && st.cq.side === st.turn){
       if (kingThreat(st.turn)){ checkFailed(); return; }
       checkEscaped();
@@ -717,35 +718,6 @@ function createGame(opts){
   function launchError(p, a){
     if (!a) return {code:'aim',text:'Can\u2019t go there'};
     if (!a.valid) return {code:'aim',text:a.mode === 'strike' ? (a.caps.length ? 'Too far in front: pawns strike to the side' : 'Pawns strike only at enemies') : 'Can\u2019t go there'};
-    // noSelfCheck: refuse launches that would leave your own king attacked
-    if (P.noSelfCheck){
-      const en = other(p.side);
-      if (p.type === 'k'){
-        // king moves: test whether its new position is safe
-        const ox = p.x, oy = p.y;
-        p.x = a.ex; p.y = a.ey;
-        for (const c of a.caps) c.alive = false;
-        // castle: also move the rook so it doesn't block the check
-        let rox, roy;
-        if (a.rook){ const r = a.rook; rox = r.x; roy = r.y; r.x = a.rx; r.y = a.ry; }
-        const safe = !attackedBy(p.x, p.y, en, null);
-        if (a.rook){ a.rook.x = rox; a.rook.y = roy; }
-        p.x = ox; p.y = oy;
-        for (const c of a.caps) c.alive = true;
-        if (!safe) return {code:'check',text:'That leaves your king in danger'};
-      } else {
-        const k = pieces.find(q => q.alive && q.type === 'k' && q.side === p.side);
-        if (k){
-          const ox = p.x, oy = p.y;
-          p.x = a.ex; p.y = a.ey;
-          for (const c of a.caps) c.alive = false;
-          const safe = !attackedBy(k.x, k.y, en, null);
-          p.x = ox; p.y = oy;
-          for (const c of a.caps) c.alive = true;
-          if (!safe) return {code:'check',text:'That leaves your king in danger'};
-        }
-      }
-    }
     if (turns()){
       if (st.turn !== p.side || st.phase !== 'aim') return {code:'turn',text:'Not your turn'};
       if (p.rest > 0) return {code:'rest',text:'Resting for '+p.rest+(p.rest === 1 ? ' more turn' : ' more turns')};
@@ -753,7 +725,30 @@ function createGame(opts){
       if (p.cd > 0) return {code:'cooldown',text:'Still recovering'};
       if (energy[p.side] < a.cost) return {code:'energy',text:'Not enough energy'};
     }
+    if (P.noSelfCheck && leavesKingAttacked(p, a)) return {code:'check',text:'That leaves your king in danger'};
     return null;
+  }
+  // noSelfCheck: would your king be attackable once launch a lands? Simulated without physics:
+  // the piece (and a castling rook) jumps to its end spot and the pieces it would capture vanish.
+  function leavesKingAttacked(p, a){
+    const king = p.type === 'k' ? p : pieces.find(q => q.alive && q.type === 'k' && q.side === p.side);
+    if (!king) return false;
+    const ox = p.x, oy = p.y, r = a.rook, rx = r && r.x, ry = r && r.y;
+    const caps = (a.caps || []).filter(c => c.alive);
+    try {
+      p.x = a.ex; p.y = a.ey;
+      if (r){ r.x = a.rx; r.y = a.ry; }
+      for (const c of caps) c.alive = false;
+      return !!attackedBy(king.x, king.y, other(p.side), null);
+    } finally {
+      p.x = ox; p.y = oy;
+      if (r){ r.x = rx; r.y = ry; }
+      for (const c of caps) c.alive = true;
+    }
+  }
+  function legalLaunches(p){
+    const c = candidates(p);
+    return P.noSelfCheck ? c.filter(a => !leavesKingAttacked(p, a)) : c;
   }
   // A player's request, as sent over the network: {k:'l', i, x, y, b} launches piece i toward (x, y)
   // with flick boost b; {k:'e', i} takes en passant with pawn i. side is who sent it, as the server

@@ -230,3 +230,14 @@ test('noSelfCheck: legal castle is allowed when noSelfCheck is true', () => {
   run(g, 2);
   assert.ok(g.pieces[wk].x > 4.5, 'king moved to kingside past d8');
 });
+
+test('noSelfCheck: a side in check with no launch that saves the king loses (checkmate) instead of the game hanging', () => {
+  const g = game({noSelfCheck: true, checkTime: 0});
+  // black king in the corner, a white rook guards the 2nd rank; the other rook mates along the top rank
+  place(g, [['k', 'b', 0.5, 0.5], ['k', 'w', 7.5, 7.5], ['r', 'w', 7.5, 1.5], ['r', 'w', 6.5, 3.5]]);
+  const r = g.pieces.findIndex(p => p.type === 'r' && p.y === 3.5);
+  assert.ok(g.request('w', {k: 'l', i: r, x: 6.5, y: 0.5}).ok);
+  for (let i = 0; i < 100 && !g.st.over; i++) run(g, .1);
+  assert.equal(g.st.over, 'w');
+  assert.match(g.st.reason, /Checkmate/);
+});
