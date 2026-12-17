@@ -1479,9 +1479,13 @@ function netLeave(quiet){
   }
 }
 // snapshots arrive 20 times a second; ease each piece toward its latest position so motion stays fluid
+// Resting pieces (not currently moving, not airborne) snap to the network position immediately
+// so they do not creep between snapshots.
 function netSmooth(dt){
   const k = 1-Math.exp(-dt*22);
   for (const p of pieces) if (p.gx !== undefined){
+    // Resting pieces: snap to the network target position immediately, do not creep.
+    if (!p.mv && !p.air){ p.x = p.gx; p.y = p.gy; p.gx = undefined; continue; }
     p.x += (p.gx-p.x)*k; p.y += (p.gy-p.y)*k;
     if (Math.abs(p.gx-p.x) < 1e-3 && Math.abs(p.gy-p.y) < 1e-3){ p.x = p.gx; p.y = p.gy; p.gx = undefined; }
   }
