@@ -274,6 +274,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
         <p><b>Fast flicks:</b> drag quickly and let go to throw a piece faster, up to twice the normal speed. Great for escaping or a surprise attack. In real-time it costs a little more energy; the label beside your aim shows the speed and cost.</p>
         <p><b>Check is a race:</b> when your king is under attack, time slows and a countdown starts. Get your king out of danger before it runs out, or the attacker takes it automatically.</p>
         <p>Every capture puts your piece on the exact spot the captured piece was standing.</p>
+        <p><b>Red lines show what a piece attacks from where it would land; thin dashed lines show your pieces that protect it.</b></p>
         <p><b>Castling:</b> if your king and a rook haven't moved, nothing stands between them and the king isn't under attack, drag the king two squares toward the rook. The rook hops over to the king's other side.</p>
         <p>Capture the king, or run your opponent's clock out, to win. When an enemy piece has a clear shot at your king, it glows red and you're in check.</p>
       </div>
@@ -375,7 +376,9 @@ let parts = [];
 Object.assign(st,{running:false,paused:false,hover:null,mouse:null,mode:'normal',count:0,boost:1,aiT:0});
 const {add, lanes, wallDist, reflect, castRay, trace, strikeOk, costOf, resolveLine, resolveJump, rotate, laneDist, castleFor, aimAt,
   boostOf, flickExtra, applyBoost, launch, stop, qteTake, capture, keepIn, pushOff, kingsCheck, endGame, physics, kingThreat, scanCheck,
-  anyMoving, canMove, beginTurn, afterLaunch, attackedBy, candidates} = G;
+  anyMoving, canMove, beginTurn, afterLaunch, attackedBy, candidates, influence} = G;
+let recentLanded = [];
+const pieceMovingHistory = new WeakMap();
 function setup(){ G.setup(); R = G.R; parts = []; }
 
 // ================= simulation =================
@@ -609,6 +612,31 @@ window.addEventListener('keydown', e => {
   else if ((e.key === 'e' || e.key === 'E') && live() && qteMine()){ const q = st.qte.takers.find(z => z.alive && !z.mv); if (q) qteTry(q); }
 });
 
+function drawInfluence(p, x, y, alpha){
+  const {attacks, guards} = influence(p, x, y);
+  ctx.save(); ctx.globalAlpha = alpha;
+  const r = R*U, lw = Math.max(2, U*.05);
+  ctx.lineWidth = lw; ctx.lineCap = 'round';
+  for (const t of attacks){
+    const dx = t.x-x, dy = t.y-y, d = Math.hypot(dx,dy);
+    if (d <= r*2) continue;
+    const f = r/d;
+    ctx.strokeStyle = C.hit;
+    ctx.beginPath(); ctx.moveTo(x*U,y*U); ctx.lineTo((x+dx*(1-f))*U,(y+dy*(1-f))*U); ctx.stroke();
+    const tx = t.x*dx/d - (1-f)*dx, ty = t.y*dy/d - (1-f)*dy;
+    ctx.beginPath(); ctx.arc(t.x*U,t.y*U,r+U*.08,0,Math.PI*2); ctx.strokeStyle = C.hit; ctx.lineWidth = lw; ctx.stroke();
+  }
+  const glw = Math.max(1, U*.025);
+  ctx.lineWidth = glw; ctx.setLineDash([U*.06, U*.08]);
+  for (const g of guards){
+    const dx = x-g.x, dy = y-g.y, d = Math.hypot(dx,dy);
+    if (d <= r*2) continue;
+    const f = r/d;
+    ctx.strokeStyle = C.chalk+'.55)';
+    ctx.beginPath(); ctx.moveTo(g.x*U,g.y*U); ctx.lineTo((g.x+dx*(1-f))*U,(g.y+dy*(1-f))*U); ctx.stroke();
+  }
+  ctx.setLineDash([]); ctx.restore();
+}
 // ================= drawing =================
 function resize(){
   const r = canvas.getBoundingClientRect();
@@ -891,6 +919,8 @@ function draw(){
   drawBoard();
   FX.under();
   if (st.sel && st.sel.alive) drawHints(st.sel);
+  if (st.sel && st.aim) drawInfluence(st.sel, st.aim.ex, st.aim.ey, 1);
+  else if (st.hover && !st.hover.mv) drawInfluence(st.hover, st.hover.x, st.hover.y, .8);
   for (const p of pieces){
     if (!p.alive || p.trail.length < 2) continue;
     for (let i = 1; i < p.trail.length; i++){
@@ -1905,6 +1935,17 @@ function frame(t){
   const dt = Math.min(.05,(t-last)/1000); last = t;
   if (boot < 1){ boot = Math.min(1,boot+dt/BOOT_T); if (boot >= 1) introDone(); }
   if (!(NET && NET.role !== 'host') && st.running && !st.paused && !st.over) update(dt);
+  for (const p of pieces){
+    const was = pieceMovingHistory.get(p), mv = !!p.mv;
+    if (!mv && was){ recentLanded.push({p, t:1.8}); }
+    pieceMovingHistory.set(p, mv);
+  }
+  for (let i = recentLanded.length-1; i >= 0; i--){
+    const e = recentLanded[i];
+    e.t -= dt;
+    if (e.t <= 0 || !e.p.alive){ recentLanded.splice(i, 1); continue; }
+    drawInfluence(e.p, e.p.x, e.p.y, Math.min(1, e.t));
+  }
   if (NET && NET.role === 'host') netHostTick(dt);
   else if (NET) netSmooth(dt);
   updParts(dt);
