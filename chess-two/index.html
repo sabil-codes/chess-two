@@ -109,6 +109,40 @@ body::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none
 html.fx-off body::before{display:none}
 .note{font-size:13px;color:var(--muted);margin:6px 0 0;line-height:1.4}
 
+/* ---------- polish: the same calm, modern controls as the website (site/site.css) ---------- */
+:root{--ease:cubic-bezier(.2,.8,.2,1)}
+body{-webkit-font-smoothing:antialiased}
+.boardwrap{border:0;border-radius:18px;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 0 0 8px var(--rim),0 40px 80px -30px rgba(0,0,0,.7)}
+.panel{border-radius:18px;padding:22px 22px 16px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 24px 60px -30px rgba(0,0,0,.6)}
+.tabs{margin:0 -22px 16px;padding:0 22px}
+.tab{transition:color .2s,border-color .25s var(--ease)}
+select,button,textarea,input[type=text]{border-radius:11px;padding:10px 14px;transition:border-color .2s,background .2s,transform .15s var(--ease),box-shadow .2s}
+button:hover{border-color:rgba(127,127,127,.45)}
+button:active{transform:translateY(1px) scale(.99)}
+button.primary{background:linear-gradient(180deg,#f1c96a,var(--brass));color:#1b1408;box-shadow:0 8px 22px -12px rgba(212,166,64,.8),0 1px 0 rgba(255,255,255,.35) inset}
+button.primary:hover{filter:brightness(1.06)}
+select:focus,input[type=text]:focus,textarea:focus{outline:none;border-color:var(--brass);box-shadow:0 0 0 4px rgba(212,166,64,.15)}
+.clock{border-radius:9px;transition:background .25s,color .25s}
+.clock.on{box-shadow:0 6px 18px -8px rgba(0,0,0,.6)}
+.track{height:12px;border-radius:99px}
+.fill{border-radius:99px;background:linear-gradient(90deg,var(--brass),#f1c96a);transition:width .12s linear}
+.card{border-radius:16px;padding:26px 28px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:cardIn .35s var(--ease)}
+@keyframes cardIn{from{opacity:0;transform:translateY(8px) scale(.98)}}
+.overlay{background:rgba(8,14,12,.5);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.ranked{margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:14px;background:rgba(212,166,64,.05)}
+.ranked h2{margin-top:0}
+/* the website's top bar, shown only when the game runs on the website */
+.sitebar{display:flex;align-items:center;gap:22px;height:56px;padding:0 24px;border-bottom:1px solid var(--line);
+  background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);position:sticky;top:0;z-index:30}
+.sitebar a{color:var(--muted);text-decoration:none;font-weight:500;font-size:15px;transition:color .2s}
+.sitebar a:hover,.sitebar a.home{color:var(--ink)}
+.sitebar a.home{font-weight:700;font-size:17px;margin-right:6px}
+.sitebar .sp{flex:1}
+@media (max-width:640px){.sitebar a.opt{display:none}}
+body.onsite .arena{width:min(calc(100vw - 410px),calc(100dvh - 196px),700px)}
+body.onsite .panel{top:76px;max-height:calc(100dvh - 96px)}
+
 .grp{font-size:16px;font-weight:700;margin:20px 0 4px;padding-top:12px;border-top:1px solid var(--line)}
 .grp:first-of-type{border-top:0;padding-top:0}
 .prm{padding:7px 0}
@@ -130,6 +164,10 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
 </style>
 </head>
 <body>
+<nav class="sitebar" id="sitebar" hidden>
+  <a class="home" href="/">Chess Two</a><a href="/play">Play</a><a class="opt" href="/leaderboard">Leaderboard</a><a class="opt" href="/rules">How to play</a>
+  <span class="sp"></span><a id="sitebar-me" href="/login">Log in</a>
+</nav>
 <div id="slash" aria-hidden="true"></div>
 <main class="wrap">
   <section class="arena" aria-label="Game">
@@ -1549,8 +1587,12 @@ el('save-official').addEventListener('click', async () => {
   } catch (e) { officialNote('Couldn\u2019t save. Try again.'); }
 });
 if (ON_SITE){
-  el('ranked').hidden = false; el('official-row').hidden = false;
-  fetch('/api/session').then(r => r.json()).then(d => { if (d.user && d.user.is_admin) el('save-official').hidden = false; }).catch(() => {});
+  el('ranked').hidden = false; el('official-row').hidden = false; el('sitebar').hidden = false; document.body.classList.add('onsite');
+  fetch('/api/session').then(r => r.json()).then(d => {
+    if (!d.user) return;
+    if (d.user.is_admin) el('save-official').hidden = false;
+    el('sitebar-me').textContent = d.user.username; el('sitebar-me').href = '/u?name='+encodeURIComponent(d.user.username);
+  }).catch(() => {});
 }
 
 el('net-host').addEventListener('click', () => { audioInit(); netHost(); });
