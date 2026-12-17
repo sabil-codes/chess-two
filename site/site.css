@@ -63,6 +63,7 @@ main{flex:1;padding:40px 0 80px}
 .account .who{text-decoration:none;display:flex;align-items:center;gap:8px;font-weight:600}
 .avatar{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;
   background:linear-gradient(135deg,var(--felt-2),var(--felt));color:var(--ivory);box-shadow:0 0 0 1px var(--line-2)}
+.avatar.lg{width:64px;height:64px;font-size:26px}
 @media (max-width:640px){.nav a:not(.keep){display:none}.topbar .container{gap:12px}}
 
 /* ---------- buttons ---------- */

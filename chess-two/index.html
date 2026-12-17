@@ -274,7 +274,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
         <p><b>Fast flicks:</b> drag quickly and let go to throw a piece faster, up to twice the normal speed. Great for escaping or a surprise attack. In real-time it costs a little more energy; the label beside your aim shows the speed and cost.</p>
         <p><b>Check is a race:</b> when your king is under attack, time slows and a countdown starts. Get your king out of danger before it runs out, or the attacker takes it automatically.</p>
         <p>Every capture puts your piece on the exact spot the captured piece was standing.</p>
-        <p><b>Red lines show what a piece attacks from where it would land; thin dashed lines show your pieces that protect it.</b></p>
+        <p><b>Attack lines:</b> while you aim, red lines show what the piece will attack from where it lands, and thin dashed lines show your pieces that protect it. They stay for a moment after it lands.</p>
         <p><b>Castling:</b> if your king and a rook haven't moved, nothing stands between them and the king isn't under attack, drag the king two squares toward the rook. The rook hops over to the king's other side.</p>
         <p>Capture the king, or run your opponent's clock out, to win. When an enemy piece has a clear shot at your king, it glows red and you're in check.</p>
       </div>
@@ -917,13 +917,14 @@ function draw(){
   if (FLIP()){ ctx.translate(U*N,U*N); ctx.rotate(Math.PI); }
   FX.shake();
   cqShake();
-  const intro = boot < 1 ? boot : (st.running && st.count > 0 ? .3+.7*(1-st.count/START_T) : -1);
-  if (intro >= 0){ drawIntro(intro); return; }
+  if (boot < 1){ drawIntro(boot); return; }
   drawBoard();
   FX.under();
   if (st.sel && st.sel.alive) drawHints(st.sel);
-  if (st.sel && st.aim) drawInfluence(st.sel, st.aim.ex, st.aim.ey, 1);
+  if (st.sel && st.aim && st.aim.valid) drawInfluence(st.sel, st.aim.ex, st.aim.ey, 1);
   else if (st.hover && !st.hover.mv) drawInfluence(st.hover, st.hover.x, st.hover.y, .8);
+  // a piece that just landed keeps its lines for a moment, fading out
+  for (const e of recentLanded) if (e.p.alive && !e.p.mv && e.p !== st.sel && e.p !== st.hover) drawInfluence(e.p, e.p.x, e.p.y, Math.min(1, e.t));
   for (const p of pieces){
     if (!p.alive || p.trail.length < 2) continue;
     for (let i = 1; i < p.trail.length; i++){
@@ -959,79 +960,43 @@ function draw(){
     ctx.restore();
   }
   drawCheckQte();
+  if (st.running && st.count > 0) drawCountdown();
   if (st.paused && !st.over) banner('Paused',NET && NET.wait ? 'Waiting for your friend to reconnect' : 'Press space or Resume');
 }
 
 // ================= intro: the squared board melts into the continuous one =================
-const START_T = 2.4, BOOT_T = 3.4;
-let boot = 0;
-const ease = t => t < .5 ? 2*t*t : 1-((-2*t+2)**2)/2;
+const START_T = 2.4, BOOT_T = 1.8;
+const INTRO_STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let boot = INTRO_STILL ? 1 : 0;
+const ease = t => t < .5 ? 4*t*t*t : 1-((-2*t+2)**3)/2; // ease-in-out cubic
 const seg = (k, a, b) => clamp((k-a)/(b-a),0,1);
+// One calm movement: the chequered squares fade away into the felt while the pieces fade in and settle.
 function drawIntro(k){
-  boardBg(0);
-  // faint dots fade in where the grid lines crossed
-  boardBg(seg(k,.45,.8));
-  // classic squares shrink and spin away, centre first
-  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++){
-    const d = Math.hypot(i+.5-4,j+.5-4)/5.7;
-    const t = ease(seg(k,.28+d*.22,.5+d*.22));
-    if (t >= 1) continue;
-    const sz = U*(1-t);
-    ctx.save(); ctx.translate((i+.5)*U,(j+.5)*U); ctx.rotate(t*1.4);
-    ctx.globalAlpha = 1-t*.6;
-    ctx.fillStyle = (i+j)%2 ? '#8a6a48' : '#e9d6b0';
-    ctx.fillRect(-sz/2,-sz/2,sz,sz);
-    ctx.restore();
-  }
-  ctx.globalAlpha = 1;
-  // pieces: flat glyphs on squares become the outlined symbols that launch
-  const g = ease(seg(k,.45,.75));
-  for (const p of pieces){
-    if (!p.alive) continue;
-    const x = p.x*U, y = p.y*U, W = p.side === 'w';
-    if (g < 1){
-      ctx.globalAlpha = 1-g; ctx.fillStyle = W ? '#fbf7ea' : '#1d1915';
-      ctx.font = `${U*.7}px ${GFONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      txt(GL[p.type]+'︎',x,y,U*.03);
-    }
-    if (g > 0){
-      ctx.globalAlpha = g;
-      const sz = R*U*2.5*(.85+.15*g+.08*Math.sin(g*Math.PI));
-      drawGlyph(p.type,p.side,x,y,sz,0,null);
+  const e = ease(k);
+  boardBg(seg(e,.35,1));
+  const sq = 1-seg(e,0,.7);
+  if (sq > 0){
+    ctx.globalAlpha = sq*.85;
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++){
+      ctx.fillStyle = (i+j)%2 ? '#8a6a48' : '#e9d6b0';
+      ctx.fillRect(i*U,j*U,U,U);
     }
     ctx.globalAlpha = 1;
   }
-  drawLogo(k);
+  const pe = seg(e,.25,1);
+  ctx.save(); ctx.globalAlpha = pe; ctx.translate(0,-(1-pe)*6);
+  for (const p of pieces) if (p.alive) drawPiece(p);
+  ctx.restore(); ctx.globalAlpha = 1;
 }
-function drawLogo(k){
-  const a = seg(k,0,.12)*(1-seg(k,.78,.95));
-  if (a <= 0) return;
+// "3, 2, 1" before a game: one number at a time, fading and settling, over a soft dark veil
+function drawCountdown(){
+  const step = START_T/3, n = Math.ceil(st.count/step), f = (st.count-(n-1)*step)/step; // f runs 1 -> 0 for each number
   ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0);
-  const cx = U*4, cy = U*4, grow = 1+.25*seg(k,.78,.95);
-  ctx.globalAlpha = a*.82; ctx.fillStyle = '#0e1c18';
-  ctx.fillRect(0,cy-U*1.25,U*N,U*2.5);
-  ctx.globalAlpha = a;
-  ctx.translate(cx,cy); ctx.scale(grow,grow);
-  const fs = U*1.05;
-  ctx.font = `700 ${fs}px "Chakra Petch",sans-serif`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  const tw = ctx.measureText('CHESS').width, disc = fs*.52, gap = U*.25;
-  const total = tw+gap+disc*2, x0 = -total/2;
-  ctx.fillStyle = '#f2eee2'; ctx.fillText('CHESS',x0,U*.04);
-  // the "2" is a piece, launched in from the left; it overshoots and settles
-  const t = seg(k,.1,.38), ov = t < 1 ? Math.sin(t*Math.PI*1.2)*(1-t)*.6 : 0;
-  const dx = x0+tw+gap+disc, sx = -U*4.6-disc;
-  const px = sx+(dx-sx)*Math.min(1,ease(t)+ov*.15);
-  if (t > 0 && t < 1){
-    ctx.strokeStyle = 'rgba(196,149,43,.45)'; ctx.lineCap = 'round';
-    ctx.lineWidth = disc*1.4*(1-t); ctx.beginPath(); ctx.moveTo(px-U*2.2*(1-t),0); ctx.lineTo(px,0); ctx.stroke();
-  }
-  ctx.fillStyle = C.brass; ctx.beginPath(); ctx.arc(px,0,disc,0,Math.PI*2); ctx.fill();
-  ctx.lineWidth = Math.max(2,U*.05); ctx.strokeStyle = '#f2eee2'; ctx.stroke();
-  ctx.fillStyle = '#17201d'; ctx.textAlign = 'center'; ctx.font = `700 ${disc*1.45}px "Chakra Petch",sans-serif`;
-  ctx.fillText('2',px,disc*.06);
-  ctx.globalAlpha = a*seg(k,.3,.45);
-  ctx.font = `500 ${U*.26}px "Chakra Petch",sans-serif`; ctx.fillStyle = 'rgba(242,238,226,.8)';
-  ctx.fillText('chess without squares',0,U*.85);
+  ctx.fillStyle = `rgba(8,14,12,${.38*Math.min(1,st.count/.3)})`; ctx.fillRect(0,0,U*N,U*N);
+  ctx.globalAlpha = Math.min(1,(1-f)*4)*Math.min(1,f*3+.15);
+  ctx.translate(U*4,U*4); const sc = 1+.1*f; ctx.scale(sc,sc);
+  ctx.font = `600 ${U*1.4}px "Chakra Petch",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#f2eee2'; ctx.fillText(String(Math.max(1,n)),0,U*.05);
   ctx.restore();
 }
 function introDone(){
@@ -1951,8 +1916,7 @@ function frame(t){
   for (let i = recentLanded.length-1; i >= 0; i--){
     const e = recentLanded[i];
     e.t -= dt;
-    if (e.t <= 0 || !e.p.alive){ recentLanded.splice(i, 1); continue; }
-    drawInfluence(e.p, e.p.x, e.p.y, Math.min(1, e.t));
+    if (e.t <= 0 || !e.p.alive) recentLanded.splice(i, 1);
   }
   if (NET && NET.role === 'host') netHostTick(dt);
   else if (NET) netSmooth(dt);

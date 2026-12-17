@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1210">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+<title>Player · Chess Two</title>
+</head>
+<body>
+<main class="container"></main>
+<script>
+addEventListener('DOMContentLoaded', () => C2.ready(me => {
+  const params = new URLSearchParams(location.search);
+  const name = params.get('name') || '';
+  const main = document.querySelector('main');
+
+  async function loadProfile() {
+    try {
+      const data = await C2.api('/api/users/' + encodeURIComponent(name));
+      document.title = data.username + ' · Chess Two';
+      const isMe = !!me && me.username.toLowerCase() === data.username.toLowerCase();
+      const joined = new Date(data.joined).toLocaleDateString();
+      const avatarLetter = C2.esc(data.username[0].toUpperCase());
+
+      let html = `<div class="stack rise" style="--gap:16px">`;
+      html += `<div class="card rise">`;
+      html += `<div style="display:flex;align-items:center;gap:16px">`;
+      html += `<div class="avatar lg">${avatarLetter}</div>`;
+      html += `<div><h2 style="margin:0">${C2.esc(data.username)}${isMe ? ' <span class="pill">You</span>' : ''}</h2>`;
+      html += `<span class="muted">Joined ${joined}</span></div></div></div>`;
+
+      html += `<div class="grid-2">`;
+      html += `<div class="card rise"><h3>Turn-based</h3>`;
+      html += `<div class="stat"><b class="num">${data.turns?.elo ?? 0}</b><span>${data.turns?.games ?? 0} games</span></div></div>`;
+      html += `<div class="card rise"><h3>Real-time</h3>`;
+      html += `<div class="stat"><b class="num">${data.realtime?.elo ?? 0}</b><span>${data.realtime?.games ?? 0} games</span></div></div>`;
+      html += `</div>`;
+
+      html += `<div class="card rise">`;
+      html += `<h3 style="margin-top:0">Recent games</h3>`;
+
+      if (!data.games || data.games.length === 0) {
+        html += `<p class="muted">No ranked games yet.<br><a class="btn" href="/play" style="margin-top:12px">Play</a></p>`;
+      } else {
+        html += `<table class="table"><thead><tr><th>Result</th><th>Opponent</th><th>Mode</th><th>Rating</th><th>When</th><th></th></tr></thead><tbody>`;
+        for (const g of data.games) {
+          const opponent = g.white.username === data.username ? g.black.username : g.white.username;
+          const isWhite = g.white.username === data.username;
+          let result;
+          if (g.winner === 'draw') {
+            result = '<span class="pill">Draw</span>';
+          } else if ((isWhite && g.winner === 'w') || (!isWhite && g.winner === 'b')) {
+            result = '<span class="pill win">Win</span>';
+          } else {
+            result = '<span class="pill loss">Loss</span>';
+          }
+
+          const mine = isWhite ? g.white : g.black;
+          const change = Math.round((mine.elo_after ?? mine.elo_before) - mine.elo_before);
+          const changeText = change === 0 ? '0' : (change > 0 ? '+' + Math.round(change) : Math.round(change));
+          const changeColor = change > 0 ? 'var(--ok)' : change < 0 ? 'var(--hit)' : 'var(--muted)';
+
+          const mode = g.mode === 'turns' ? 'Turn-based' : 'Real-time';
+          const when = C2.ago(g.ended_at);
+          const reviewBtn = g.reviewable ? `<a class="btn sm" href="/review?id=${encodeURIComponent(g.id)}">Review</a>` : '';
+
+          html += `<tr>`;
+          html += `<td>${result}</td>`;
+          html += `<td><a href="/u?name=${encodeURIComponent(opponent)}">${C2.esc(opponent)}</a></td>`;
+          html += `<td>${mode}</td>`;
+          html += `<td style="color:${changeColor}">${C2.esc(changeText)}</td>`;
+          html += `<td>${when}</td>`;
+          html += `<td>${reviewBtn}</td>`;
+          html += `</tr>`;
+        }
+        html += `</tbody></table>`;
+      }
+      html += `</div></div>`;
+
+      main.innerHTML = html;
+    } catch (e) {
+      if (e.status === 404) {
+        document.title = 'Player not found · Chess Two';
+        main.innerHTML = `<div class="card rise">No player called ${C2.esc(name)}.<br><a class="btn" href="/leaderboard" style="margin-top:12px">Leaderboard</a></div>`;
+      } else {
+        main.innerHTML = `<div class="card rise">Failed to load profile.<br><a class="btn" href="/play" style="margin-top:12px">Play</a></div>`;
+      }
+    }
+  }
+
+  loadProfile();
+}));
+</script>
+</body>
+</html>

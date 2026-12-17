@@ -70,7 +70,7 @@ const SCHEMA = [
   {g:'Collisions'},
   {k:'pierce', l:'Captures per launch', min:1, max:4, step:1, def:1, h:'Above 1, a piece keeps going after a capture.'},
   {k:'ownBlock', l:'Your own pieces block your launches', type:'bool', def:true, h:'Off: pieces pass through friendly pieces.'},
-  {k:'noSelfCheck', l:'Moves may not leave your king attacked', type:'checkbox', def:true, h:'A launch is refused if, once it lands, an enemy piece could take your king.'},
+  {k:'noSelfCheck', l:'Moves may not leave your king attacked', type:'bool', def:true, h:'A launch is refused if, once it lands, an enemy piece could take your king.'},
 ];
 const PRESETS = {
   default:{},
