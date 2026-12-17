@@ -206,7 +206,7 @@ test('noSelfCheck: false lets a pinned rook move sideways', () => {
 });
 
 test('noSelfCheck: castle that leaves king in check is refused', () => {
-  const g = game({noSelfCheck: true});
+  const g = game({noSelfCheck: true, captureLine: 1}); // the queen is half a square off the king's file: any touch counts here
   // White king (2.5, 7.5) and unmoved rook (7.5, 7.5). Black bishop on (5.5, 3.5) attacks e6 (5.5, 6.5) which is where king would land on queenside castle.
   // For kingside: king at (2.5, 7.5), rook at (7.5, 7.5). King would land at (4.5, 7.5), rook at (3.5, 7.5).
   // Put a black queen on (7.5, 4.5) attacking along the 8th rank - it attacks king's castling destination (4.5, 7.5)
@@ -232,7 +232,7 @@ test('noSelfCheck: legal castle is allowed when noSelfCheck is true', () => {
 });
 
 test('noSelfCheck: a side in check with no launch that saves the king loses (checkmate) instead of the game hanging', () => {
-  const g = game({noSelfCheck: true, checkTime: 0});
+  const g = game({noSelfCheck: true, checkTime: 0, captureLine: 1}); // with glancing hits allowed, the king can't hide between the ranks
   // black king in the corner, a white rook guards the 2nd rank; the other rook mates along the top rank
   place(g, [['k', 'b', 0.5, 0.5], ['k', 'w', 7.5, 7.5], ['r', 'w', 7.5, 1.5], ['r', 'w', 6.5, 3.5]]);
   const r = g.pieces.findIndex(p => p.type === 'r' && p.y === 3.5);
@@ -240,6 +240,39 @@ test('noSelfCheck: a side in check with no launch that saves the king loses (che
   for (let i = 0; i < 100 && !g.st.over; i++) run(g, .1);
   assert.equal(g.st.over, 'w');
   assert.match(g.st.reason, /Checkmate/);
+});
+
+test('glancing touches stop a piece instead of capturing', () => {
+  const g = E.createGame({ params: E.cleanParams({ timing: 'turns' }) }); g.setup();
+  for (const p of g.pieces) p.alive = false;
+  const put = (i, type, side, x, y) => Object.assign(g.pieces[i], { type, side, x, y, alive: true, mv: null, air: false, h: 0, rest: 0, cd: 0, moved: true });
+  const rook = put(0, 'r', 'w', 0.5, 7.5); put(1, 'k', 'w', 7.5, 7.5); put(2, 'k', 'b', 7.5, 0.5);
+  const side = put(3, 'n', 'b', 0.5 + 0.5, 3.5);   // half a square to the side: touched, but not in the rook's path
+  let a = g.aimAt(rook, 0.5, 1);
+  assert.equal(a.caps.length, 0, 'a glancing touch does not capture');
+  assert.ok(a.ey > 3.5, 'the rook stops at the knight');
+  assert.ok(!g.influence(rook).attacks.includes(side), 'and it is not shown as attacked');
+  Object.assign(side, { x: 0.5 + 0.15 });            // nearly in line: captured
+  a = g.aimAt(rook, 0.5, 1);
+  assert.deepEqual(a.caps, [side]);
+  assert.ok(g.influence(rook).attacks.includes(side));
+  const g1 = E.createGame({ params: E.cleanParams({ timing: 'turns', captureLine: 1 }) }); g1.setup();
+  for (const p of g1.pieces) p.alive = false;
+  Object.assign(g1.pieces[0], { type: 'r', side: 'w', x: 0.5, y: 7.5, alive: true, moved: true });
+  Object.assign(g1.pieces[1], { type: 'k', side: 'w', x: 7.5, y: 7.5, alive: true });
+  Object.assign(g1.pieces[2], { type: 'k', side: 'b', x: 7.5, y: 0.5, alive: true });
+  Object.assign(g1.pieces[3], { type: 'n', side: 'b', x: 1.0, y: 3.5, alive: true });
+  assert.equal(g1.aimAt(g1.pieces[0], 0.5, 1).caps.length, 1, 'with captureLine 1 any touch captures');
+});
+
+test('influence lists the enemies that could take a piece where it would stand', () => {
+  const g = E.createGame({ params: E.cleanParams({ timing: 'turns' }) }); g.setup();
+  for (const p of g.pieces) p.alive = false;
+  const put = (i, type, side, x, y) => Object.assign(g.pieces[i], { type, side, x, y, alive: true, mv: null, air: false, h: 0, rest: 0, cd: 0, moved: true });
+  const n = put(0, 'n', 'w', 1.5, 7.5); put(1, 'k', 'w', 7.5, 7.5); put(2, 'k', 'b', 7.5, 0.5);
+  const br = put(3, 'r', 'b', 4.5, 0.5);
+  assert.ok(g.influence(n, 4.5, 5.5).threats.includes(br), 'the black rook could take the knight on its file');
+  assert.ok(!g.influence(n, 2.5, 5.5).threats.includes(br));
 });
 
 module.exports = {game, run, place};
