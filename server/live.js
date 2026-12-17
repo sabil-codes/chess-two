@@ -215,27 +215,7 @@ function createLive(opts){
   };
 }
 
-// Replays a recorded game with the engine and returns the finished engine instance.
-// Turn-based records reproduce the game exactly; real-time records do too, but are not kept for review.
-function replay(record, onTick){
-  const g = E.createGame({ params: record.params, seed: record.seed });
-  g.setup(); g.st.running = true;
-  g.st.count = record.countdown ?? 3; // the live game started with a countdown, and its ticks count
-  let j = 0;
-  const apply = () => {
-    while (j < record.moves.length && record.moves[j].t === g.st.tick){
-      const m = record.moves[j++];
-      if (m.r.k === 'resign') g.resign(m.s, m.r.reason || undefined); else g.request(m.s, m.r);
-    }
-  };
-  while (g.st.tick < record.ticks && !g.st.over){
-    apply();
-    if (g.st.over) break;
-    g.update(E.TICK); g.fadeMsg(E.TICK);
-    if (onTick) onTick(g, j);
-  }
-  apply();
-  return g;
-}
+// Replays a recorded game with the engine (kept here for existing callers).
+const replay = E.replay;
 
 module.exports = { createLive, replay, MODES };

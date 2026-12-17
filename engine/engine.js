@@ -746,6 +746,30 @@ function createGame(opts){
   };
 }
 
-return {SCHEMA, PRESETS, DEFAULTS, cleanParams, N, JUMP_T, TICK, VAL, COSTKEY, S2, ORTHO, DIAG, KN, FLICK_SLOW, FLICK_FAST,
+// Rebuilds a recorded server game: record = {params, seed, countdown, ticks, moves:[{t, s, r}]} where r is a
+// request ({k:'l'|'e', ...}) or {k:'resign', reason}. onTick(game, movesApplied) runs after every tick.
+// Returns the finished game instance. Used by the server's tests and by the review page.
+function replay(record, onTick){
+  const g = createGame({params:cleanParams(record.params), seed:record.seed});
+  g.setup(); g.st.running = true;
+  g.st.count = record.countdown ?? 3; // live games start with a countdown, and its ticks count
+  let j = 0;
+  const apply = () => {
+    while (j < record.moves.length && record.moves[j].t === g.st.tick){
+      const m = record.moves[j++];
+      if (m.r.k === 'resign') g.resign(m.s,m.r.reason || undefined); else g.request(m.s,m.r);
+    }
+  };
+  while (g.st.tick < record.ticks && !g.st.over){
+    apply();
+    if (g.st.over) break;
+    g.update(TICK); g.fadeMsg(TICK);
+    if (onTick) onTick(g,j);
+  }
+  apply();
+  return g;
+}
+
+return {SCHEMA, PRESETS, DEFAULTS, cleanParams, replay, N, JUMP_T, TICK, VAL, COSTKEY, S2, ORTHO, DIAG, KN, FLICK_SLOW, FLICK_FAST,
   other, clamp, r3, mulberry32, createGame};
 });
