@@ -37,8 +37,22 @@
 
   <div class="card rise d3">
     <h3>Turn-based: alternate turns, chess clock</h3>
-    <p>Players alternate. On your turn, launch a piece along its chess line. Your clock runs while you decide and stops while pieces are moving. When the motion settles, you gain the increment and the turn passes.</p>
+    <p>Players alternate. On your turn, launch a piece along its chess line. Your clock runs while you decide and pauses while pieces are moving — turn-based games have no check countdown QTE, slowdown, or en-passant QTE. When the motion settles, you gain the increment and the turn passes.</p>
     <p>Defaults: 5 minutes per side, +3 seconds increment. You can run your opponent's clock out, or capture their king, to win. If a side has no legal move it passes; if both sides are stuck, it is a draw.</p>
+  </div>
+
+  <div class="card">
+    <h3>Equal piece sizes</h3>
+    <p>All pieces share the same default hitbox size: <code>slimHitbox: 1</code>. Every piece, regardless of type, uses an identical collision radius so cover and captures are perfectly symmetric. Bishops and queens no longer get a smaller hitbox; this makes defensive reads uniform across the board.</p>
+  </div>
+
+  <div class="card">
+    <h3>Visual features</h3>
+    <p><b>Clipped guide rays and blocker rings</b> — your aim ray stops at the first piece, which is highlighted with a ring so you always see where you'll land.</p>
+    <p><b>Cyan defend lines</b> — after you pick a landing spot, friendly pieces that would defend that spot are connected by cyan lines so you can spot reinforcements before launching.</p>
+    <p><b>Post-move new-threat rings</b> — after a piece settles, any enemy piece that can now take it is briefly outlined so you immediately see the consequences.</p>
+    <p><b>Knight target picking</b> — knights show eight possible landing targets as rings; tap one to confirm where you want to land, then the piece flies.</p>
+    <p><b>Live material advantage</b> — a running <code>+N</code> counter at the top of the screen shows the current material difference between sides, updating after every capture.</p>
   </div>
 
   <div class="card">
