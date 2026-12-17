@@ -16,6 +16,9 @@ Full design notes (rules, every tunable parameter, AI heuristics, metrics): `ref
 | `chess-two/index.html` | The main game page (~1,800 lines): screen, input, sound, computer player and friend play on top of the engine. HTML, CSS, and one `<script>` wrapped in an IIFE. |
 | `jellybrawl/index.html` | A real-time card-battler variant. Same single-file style (~1,270 lines). |
 | `reference/kinetic-chess-export/` | The original v1 game, the Lab, the optimizer and `HANDOFF.md`. **Read-only reference: do not edit.** |
+| `server/` | The website's Node server (Express, Node's built-in `node:sqlite`, `ws`). See "The website" below. |
+| `site/` | The website's pages: plain HTML + `site.css` (the design system) + `site.js` (top bar, helpers). |
+| `test/` | Server and page tests (`node --test test/`). |
 | `tools/check.mjs` | Smoke test (no npm install): syntax-checks every inline script, then loads each game in headless Chrome for 5 s and fails on any uncaught exception or `console.error`. |
 
 ## Commands
@@ -28,7 +31,25 @@ FOREMAN_SHOT=out.png node tools/check.mjs chess-two   # also save a 1280x900 scr
 open chess-two/index.html         # play it (macOS)
 ```
 
-There is no build step and no bundler. Vanilla JS, Canvas 2D, no frameworks.
+```bash
+npm install                       # once
+npm test                          # everything: server tests, then tools/check.mjs. Run this before you finish.
+npm start                         # the website on http://localhost:3000 (PORT, DB_PATH, ADMIN_USERNAME)
+```
+
+There is no build step and no bundler. Vanilla JS, Canvas 2D, no frameworks. No native npm packages.
+
+## The website (server/ and site/)
+
+- `server/app.js` `createApp({dbPath})` builds the Express app; `attach(httpServer)` starts live ranked games on `/ws`. Tests use `dbPath: ':memory:'`.
+- `server/db.js`: migrations are `server/migrations/NNN-name.sql`, applied once each in order. **Never edit an existing migration; add a new numbered one.**
+- `server/auth.js`: accounts and cookie sessions. `req.user` is set on every request (or null). Use `requireUser` / `requireAdmin`. `GET /api/session` → `{user}` (never 401), `GET /api/me` → user or 401. Never return `pass_hash`.
+- `server/rules.js`: official rule sets per mode (`GET /api/rules/official`, admin `POST /api/rules/official/:mode`).
+- `server/ratings.js`: Elo per mode, game records, `GET /api/leaderboard?mode=turns|realtime`, `GET /api/users/:name`, `GET /api/games/:id` (turn games include `params, seed, countdown, ticks, moves` for replay).
+- `server/live.js`: matchmaking and server-run games. The server is the referee; `replay(record)` rebuilds a finished game exactly.
+- API errors are JSON `{"error": "A sentence the player can read."}`.
+- **Site pages** (`site/*.html`) are served without the `.html` (`/play`, `/login`). Every page: the same `<head>` as `site/play.html` (font, `/site.css`, `/site.js` deferred), content inside `<main class="container">`. Page scripts run in `addEventListener('DOMContentLoaded', () => C2.ready(user => { ... }))`. Use `C2.api(url, body?)`, `C2.esc(text)` (always escape user names), `C2.ago(ms)`, `C2.toast(text)`.
+- **Design system**: only use the classes and CSS variables in `site/site.css` (`card`, `btn primary|ghost|sm|lg`, `table`, `seg`, `pill win|loss`, `stat`, `eyebrow`, `muted`, `rise d1..d3`, `grid-2`, `stack` with `--gap`). Add to `site.css` rather than inline styles when something is reusable. Dark theme, brass accent, Chakra Petch. Calm, spacious, no clutter.
 
 ## The engine (engine/engine.js)
 

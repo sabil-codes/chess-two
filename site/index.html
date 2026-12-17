@@ -1,1 +1,39 @@
-<!doctype html><title>Chess Two</title><a href="/chess-two/">Play</a>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1210">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+<script src="/engine/engine.js" defer></script>
+<script src="/demo.js" defer></script>
+<title>Chess Two · Chess without squares</title>
+<meta name="description" content="Chess Two is chess without squares. Launch your pieces along their chess lines; the first thing they hit is taken. Play turn-based with a clock or real-time with energy, ranked online with Elo.">
+</head>
+<body>
+<main class="container">
+  <section class="hero">
+    <div>
+      <span class="eyebrow rise">Chess without squares</span>
+      <h1 class="rise d1">Every move<br>is a throw.</h1>
+      <p class="lede rise d2">Pieces are pucks on a continuous board. Launch them along their chess lines and the first thing they hit is taken. Play with a clock, or in real time where both sides move at once.</p>
+      <div class="cta rise d3">
+        <a class="btn primary lg" href="/play">Play now</a>
+        <a class="btn lg" href="/rules">How it works</a>
+      </div>
+    </div>
+    <div class="demo rise d2"><canvas id="demo" aria-label="Two computer players in a live game of Chess Two"></canvas></div>
+  </section>
+  <section class="features">
+    <div class="card hover"><h3>Two ways to play</h3><p>Turn-based with a chess clock, or real-time where launches cost energy and both sides fire at once.</p></div>
+    <div class="card hover"><h3>Ranked, with Elo</h3><p>Separate ratings for each mode. The server referees every ranked game, so results are fair.</p></div>
+    <div class="card hover"><h3>Review your games</h3><p>Step through any turn-based game move by move and see where it turned.</p></div>
+  </section>
+</main>
+<footer class="footer"><div class="container">Chess Two</div></footer>
+</body>
+</html>

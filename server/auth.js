@@ -85,6 +85,9 @@ function authRouter(db, opts = {}){
     res.json({ ok: true });
   });
 
+  // like /me, but 200 with {user: null} when logged out, so pages can ask without an error in the console
+  r.get('/session', (req, res) => res.json({ user: publicUser(req.user) || null }));
+
   r.get('/me', (req, res) => {
     if (!req.user) return bad(res, 401, 'Not logged in.');
     res.json(publicUser(req.user));

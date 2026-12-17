@@ -1,0 +1,23 @@
+// Every site page is served, uses the shared design system, and has what it needs.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const { createApp } = require('../server/app.js');
+
+test('site pages', async () => {
+  const { app } = createApp({ dbPath: ':memory:' });
+  const server = http.createServer(app);
+  await new Promise(r => server.listen(0, r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const page = async p => { const r = await fetch(base + p); assert.equal(r.status, 200, p); return r.text(); };
+  for (const p of ['/', '/play', '/login', '/signup']){
+    const html = await page(p);
+    assert.match(html, /\/site\.css/, p + ' uses site.css');
+    assert.match(html, /\/site\.js/, p + ' uses site.js');
+  }
+  assert.match(await page('/login'), /data-auth="\/api\/login"/);
+  assert.match(await page('/signup'), /data-auth="\/api\/signup"/);
+  assert.match(await page('/'), /id="demo"/);
+  assert.match(await page('/site.css'), /--brass/);
+  server.close();
+});

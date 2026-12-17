@@ -74,6 +74,7 @@ h1{font-size:40px;line-height:1.05;margin:0 0 12px;font-weight:700;letter-spacin
 select,button,textarea,input[type=text]{font:inherit;font-size:15px;border:1px solid var(--line);background:var(--field);color:var(--ink);padding:8px 12px;border-radius:6px}
 button{font-weight:600;cursor:pointer}
 button.primary{background:var(--felt);color:#f2eee2;border-color:transparent}
+button.danger{background:var(--hit);color:#fff;border-color:transparent}
 .row{display:flex;gap:8px}.row>*{flex:1}
 :focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 .panel h2{font-size:17px;margin:18px 0 6px}
@@ -169,7 +170,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
     </div>
 
     <div id="pane-play" role="tabpanel" aria-labelledby="tab-play">
-      <div class="controls">
+      <div class="controls" id="casual-controls">
         <label>Rules
           <select id="timing">
             <option value="turns">Turns with a chess clock</option>
@@ -190,7 +191,19 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
         </div>
         <div class="row"><button id="sound" aria-pressed="true">Sound on</button><button id="fx-toggle" aria-pressed="true">Effects on</button></div>
       </div>
-      <div class="online">
+      <div class="ranked" id="ranked" hidden>
+        <h2>Ranked</h2>
+        <p class="note" id="rk-status">A rated game against someone near your level. The server referees, and your Elo changes.</p>
+        <div class="row" id="rk-start">
+          <button class="primary" data-rk="turns">Turn-based</button>
+          <button class="primary" data-rk="realtime">Real-time</button>
+        </div>
+        <div class="row" id="rk-live" hidden>
+          <button id="rk-cancel">Cancel search</button>
+          <button id="rk-resign" hidden>Resign</button>
+        </div>
+      </div>
+      <div class="online" id="online">
         <h2>Play online with a friend</h2>
         <p class="note" id="net-status">Create a game, then send your friend the code or the link. You play White; they play Black on their own device.</p>
         <div class="row" id="net-start">
@@ -253,6 +266,11 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
           </select>
         </label>
       </div>
+      <div class="row" id="official-row" hidden>
+        <button id="use-official">Use official rules</button>
+        <button id="save-official" hidden>Save as official</button>
+      </div>
+      <p class="note" id="official-note" hidden></p>
       <p class="note">Changes apply right away unless marked otherwise. Values that differ from the defaults turn gold.</p>
       <div id="params"></div>
       <details>
@@ -1023,7 +1041,11 @@ function ui(){
 }
 function setNames(){
   const pvp = st.mode === 'pvp';
-  if (NET){
+  if (NET && NET.ranked){
+    const R0 = NET.ranked, tag = u => u.username+' \u00B7 '+u.elo;
+    el('name-w').textContent = R0.white.id === R0.me ? 'You \u00B7 '+R0.white.elo : tag(R0.white);
+    el('name-b').textContent = R0.black.id === R0.me ? 'You \u00B7 '+R0.black.elo : tag(R0.black);
+  } else if (NET){
     const me = NET.side, friend = NET.role === 'host' && !NET.guest ? 'Waiting for friend' : 'Friend';
     el('name-w').textContent = me === 'w' ? 'You' : me === 'b' ? friend : 'White';
     el('name-b').textContent = me === 'b' ? 'You' : me === 'w' ? friend : 'Black';
@@ -1046,12 +1068,12 @@ function showOver(){
   const pvp = st.mode === 'pvp';
   let title;
   if (st.over === 'draw') title = 'Draw';
-  else if (NET && NET.side) title = st.over === NET.side ? 'You win' : 'Your friend wins';
+  else if (NET && NET.side) title = st.over === NET.side ? 'You win' : (NET.ranked ? (NET.side === 'w' ? NET.ranked.black : NET.ranked.white).username+' wins' : 'Your friend wins');
   else if (pvp || NET) title = (st.over === 'w' ? 'White' : 'Black')+' wins';
   else title = st.over === 'w' ? 'You win' : 'Computer wins';
   el('ov-title').textContent = title;
-  el('ov-text').textContent = st.reason;
-  el('ov-btn').textContent = NET && NET.role === 'guest' ? 'Ask for a rematch' : 'Play again';
+  el('ov-text').textContent = st.reason+(NET && NET.ranked && NET.ranked.note ? ' '+NET.ranked.note : '');
+  el('ov-btn').textContent = NET && NET.ranked ? 'Play another' : NET && NET.role === 'guest' ? 'Ask for a rematch' : 'Play again';
   el('ov-btn').hidden = !!(NET && NET.role === 'watch');
   el('overlay').hidden = false;
 }
@@ -1074,6 +1096,8 @@ function syncRulesText(){
   document.querySelectorAll('[data-only]').forEach(n => n.classList.toggle('inactive',n.dataset.only !== P.timing));
 }
 el('ov-btn').addEventListener('click', () => {
+  if (RK && RK.state === 'queued'){ rkLeave(); return; }
+  if (NET && NET.ranked){ const m = NET.ranked.mode; rkLeave(); rkStart(m); return; }
   const inv = el('ov-btn').dataset.join;
   if (inv){ delete el('ov-btn').dataset.join; audioInit(); netJoin(inv); return; }
   if (NET && NET.role === 'guest'){ if (st.over){ netSend({k:'r'}); el('ov-text').textContent = 'Rematch asked. Waiting for your friend.'; } else netJoin(NET.code); return; }
@@ -1194,6 +1218,8 @@ function netUi(){
   el('net-start').hidden = on; el('net-joinrow').hidden = on; el('net-live').hidden = !on;
   el('net-copy').hidden = !(on && NET.role === 'host');
   el('mode').disabled = on; el('timing').disabled = on && NET.role !== 'host';
+  el('online').hidden = !!(NET && NET.ranked);
+  el('casual-controls').hidden = !!(NET && NET.ranked); // a ranked game's rules and opponent are set by the server
 }
 async function getRoom(){
   if (window.claude && window.claude.use){
@@ -1335,6 +1361,7 @@ async function netJoin(code){
 }
 function netSend(it){
   if (!NET || NET.role !== 'guest') return;
+  if (NET.ranked){ if ((it.k === 'l' || it.k === 'e') && RK && RK.ws.readyState === 1) RK.ws.send(JSON.stringify(Object.assign({t:'req'},it))); return; }
   it.s = ++NET.seq; NET.q.push(it); if (NET.q.length > 6) NET.q.shift();
   NET.r.presence({c2:'guest',code:NET.code,q:NET.q}).catch(() => {});
 }
@@ -1374,7 +1401,9 @@ function applySnap(sn){
     if (st.running && alive && mv && !p.mv) sfx(a[9] ? 'jump' : 'launch');
     if (st.running && alive && p.type === 'p' && type === 'q'){ burst(x,y,C.brass,26); sfx('promote'); }
     if (mv){ p.trail.push([x,y,+a[6] || 0]); if (p.trail.length > 14) p.trail.shift(); } else if (p.trail.length) p.trail.splice(0,2);
-    Object.assign(p,{type,side,x,y,alive,mv:mv ? {} : null,h:+a[6] || 0,rest:a[7] | 0,cd:+a[8] || 0,air:!!a[9],moved:!!a[10]});
+    const jump = !p.alive || !alive || !st.running || Math.hypot(x-p.x,y-p.y) > 3;
+    if (jump){ p.x = x; p.y = y; p.gx = undefined; } else { p.gx = x; p.gy = y; } // netSmooth glides the rest
+    Object.assign(p,{type,side,alive,mv:mv ? {} : null,h:+a[6] || 0,rest:a[7] | 0,cd:+a[8] || 0,air:!!a[9],moved:!!a[10]});
   });
   const cap = Array.isArray(sn.cap) ? sn.cap : ['',''];
   captured.w = String(cap[0] || '').split('').filter(t => VAL[t]); captured.b = String(cap[1] || '').split('').filter(t => VAL[t]);
@@ -1411,6 +1440,119 @@ function netLeave(quiet){
     el('ov-btn').hidden = false; el('overlay').hidden = false;
   }
 }
+// snapshots arrive 20 times a second; ease each piece toward its latest position so motion stays fluid
+function netSmooth(dt){
+  const k = 1-Math.exp(-dt*22);
+  for (const p of pieces) if (p.gx !== undefined){
+    p.x += (p.gx-p.x)*k; p.y += (p.gy-p.y)*k;
+    if (Math.abs(p.gx-p.x) < 1e-3 && Math.abs(p.gy-p.y) < 1e-3){ p.x = p.gx; p.y = p.gy; p.gx = undefined; }
+  }
+}
+
+// ---------- ranked play: the website's server runs the game; this page sends launches and draws its snapshots ----------
+const ON_SITE = /^https?:$/.test(location.protocol);
+let RK = null; // {ws, mode, state:'connecting'|'queued'|'playing'|'over', t0}
+function rkStatus(html){ el('rk-status').innerHTML = html; }
+function rkUi(){
+  el('rk-start').hidden = !!RK; el('rk-live').hidden = !RK;
+  el('rk-cancel').hidden = !RK || RK.state === 'playing' || RK.state === 'over';
+  el('rk-resign').hidden = !RK || RK.state !== 'playing';
+}
+const MODE_NAME = {turns:'turn-based', realtime:'real-time'};
+function rkStart(mode){
+  if (RK) rkLeave(true);
+  if (NET) netLeave(true);
+  audioInit();
+  const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://')+location.host+'/ws');
+  RK = {ws, mode, state:'connecting', opened:false};
+  rkUi(); rkStatus('Connecting\u2026');
+  ws.onopen = () => { RK.opened = true; };
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (RK && RK.ws === ws) rkMsg(m); };
+  ws.onclose = () => {
+    if (!RK || RK.ws !== ws) return;
+    if (!RK.opened){ rkLeave(true); rkStatus('Ranked games need an account. <a href="/login?next=/chess-two/?ranked='+mode+'">Log in</a> or <a href="/signup?next=/chess-two/?ranked='+mode+'">sign up</a>.'); return; }
+    if (RK.state === 'playing'){ rkStatus('Connection lost. Reconnecting\u2026'); setTimeout(() => { if (RK && RK.ws === ws) rkReconnect(); },1500); return; }
+    if (RK.state !== 'over'){ rkLeave(true); rkStatus('Disconnected. Try again in a moment.'); }
+  };
+}
+function rkReconnect(){ const m = RK.mode, s = RK.state; rkStart(m); RK.state = s === 'playing' ? 'connecting' : s; }
+function rkMsg(m){
+  if (m.t === 'hello'){
+    if (m.game) return rkBegin(m.game);
+    RK.ws.send(JSON.stringify({t:'queue',mode:RK.mode}));
+  } else if (m.t === 'queued'){
+    RK.state = 'queued'; RK.t0 = performance.now(); rkUi();
+    rkStatus('Finding a '+MODE_NAME[RK.mode]+' opponent near your rating\u2026');
+    el('ov-title').textContent = 'Finding a match';
+    el('ov-text').textContent = 'Looking for a '+MODE_NAME[RK.mode]+' opponent near your rating. This usually takes a moment.';
+    el('ov-btn').textContent = 'Cancel'; el('ov-btn').hidden = false; el('overlay').hidden = false;
+  } else if (m.t === 'start') rkBegin(m.game);
+  else if (m.t === 'snap'){ if (NET && NET.ranked) applySnap(m.s); }
+  else if (m.t === 'rej'){ const p = st.sel || {x:4,y:4}; st.msg = {text:m.error,x:p.x,y:p.y,t:1.1}; }
+  else if (m.t === 'away') rkStatus('Your opponent disconnected. They have '+Math.round(m.ms/1000)+' seconds to come back.');
+  else if (m.t === 'back') rkStatus(rkPlaying());
+  else if (m.t === 'over'){
+    RK.state = 'over'; rkUi();
+    const mine = NET && NET.ranked ? NET.side : null, before = NET && NET.ranked ? (mine === 'w' ? NET.ranked.white.elo : NET.ranked.black.elo) : null;
+    fetch('/api/session').then(r => r.json()).then(d => {
+      if (!d.user || before === null) return;
+      const now = RK && RK.mode === 'turns' ? d.user.elo_turns : d.user.elo_realtime, diff = now-before;
+      rkStatus('Game over. Your '+MODE_NAME[NET.ranked.mode]+' rating: <b>'+now+'</b> ('+(diff >= 0 ? '+' : '')+diff+').');
+      if (NET && NET.ranked){ NET.ranked.note = 'Your rating: '+now+' ('+(diff >= 0 ? '+' : '')+diff+').'; if (!el('overlay').hidden) el('ov-text').textContent = st.reason+' '+NET.ranked.note; }
+    }).catch(() => {});
+    try { RK.ws.close(); } catch (e) {}
+    el('ov-btn').textContent = 'Play another';
+  }
+}
+function rkPlaying(){ const o = NET.side === 'w' ? NET.ranked.black : NET.ranked.white; return 'Ranked '+MODE_NAME[NET.ranked.mode]+' game against <b>'+o.username+'</b> ('+o.elo+'). You are '+(NET.side === 'w' ? 'White' : 'Black')+'.'; }
+function rkBegin(game){
+  RK.state = 'playing'; rkUi();
+  NET = {role:'guest',side:game.side,ranked:Object.assign({me:(game.side === 'w' ? game.white : game.black).id},game),code:null,r:null,seq:0,q:[],got:true,wait:false};
+  st.mode = 'online';
+  setP(Object.assign({},DEFAULTS,game.rules.params)); syncParams(); // official rules for this game; your own House rules stay saved
+  setup(); st.running = true; setNames(); netUi(); syncRulesText();
+  el('overlay').hidden = true;
+  rkStatus(rkPlaying());
+}
+function rkLeave(quiet){
+  const r = RK; RK = null;
+  if (r){ r.ws.onclose = null; try { r.ws.close(); } catch (e) {} }
+  if (NET && NET.ranked) netLeave(quiet);
+  else if (!quiet){ el('ov-title').textContent = 'Chess Two'; el('ov-text').textContent = introText(); el('ov-btn').textContent = 'Start game'; }
+  rkUi(); rkStatus('A rated game against someone near your level. The server referees, and your Elo changes.');
+}
+for (const b of document.querySelectorAll('[data-rk]')) b.addEventListener('click', () => rkStart(b.dataset.rk));
+el('rk-cancel').addEventListener('click', () => rkLeave());
+// resigning takes two presses, so a stray click can't lose the game
+el('rk-resign').addEventListener('click', () => {
+  const b = el('rk-resign');
+  if (!(RK && RK.state === 'playing')) return;
+  if (b.dataset.armed){ RK.ws.send(JSON.stringify({t:'resign'})); return; }
+  b.dataset.armed = '1'; b.textContent = 'Press again to resign'; b.classList.add('danger');
+  setTimeout(() => { delete b.dataset.armed; b.textContent = 'Resign'; b.classList.remove('danger'); },3000);
+});
+
+// ---------- official rules (on the website): load them, or save yours as official if you're the admin ----------
+function officialNote(text){ el('official-note').textContent = text; el('official-note').hidden = !text; }
+el('use-official').addEventListener('click', async () => {
+  try {
+    const o = await (await fetch('/api/rules/official')).json(), set = o[P.timing];
+    setP(Object.assign({},DEFAULTS,set.params)); saveP(); syncParams();
+    officialNote('Loaded the official '+MODE_NAME[P.timing]+' rules (version '+set.version+').');
+  } catch (e) { officialNote('Couldn\u2019t load the official rules. Try again.'); }
+});
+el('save-official').addEventListener('click', async () => {
+  try {
+    const r = await fetch('/api/rules/official/'+P.timing,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({params:P})});
+    const d = await r.json();
+    officialNote(r.ok ? 'Saved as the official '+MODE_NAME[P.timing]+' rules, version '+d.version+'.' : (d.error || 'Couldn\u2019t save.'));
+  } catch (e) { officialNote('Couldn\u2019t save. Try again.'); }
+});
+if (ON_SITE){
+  el('ranked').hidden = false; el('official-row').hidden = false;
+  fetch('/api/session').then(r => r.json()).then(d => { if (d.user && d.user.is_admin) el('save-official').hidden = false; }).catch(() => {});
+}
+
 el('net-host').addEventListener('click', () => { audioInit(); netHost(); });
 el('net-join').addEventListener('click', () => { audioInit(); netJoin(el('net-code').value); });
 el('net-code').addEventListener('keydown', e => { if (e.key === 'Enter'){ audioInit(); netJoin(el('net-code').value); } });
@@ -1722,6 +1864,7 @@ function frame(t){
   if (boot < 1){ boot = Math.min(1,boot+dt/BOOT_T); if (boot >= 1) introDone(); }
   if (!(NET && NET.role !== 'host') && st.running && !st.paused && !st.over) update(dt);
   if (NET && NET.role === 'host') netHostTick(dt);
+  else if (NET) netSmooth(dt);
   updParts(dt);
   FX.step(dt);
   if (st.msg){ st.msg.t -= dt; if (st.msg.t <= 0) st.msg = null; }
@@ -1742,6 +1885,8 @@ if (hashCode){
   el('ov-btn').dataset.join = hashCode;
 }
 if (matchMedia('(prefers-reduced-motion: reduce)').matches){ boot = 1; introDone(); }
+const rkParam = new URLSearchParams(location.search).get('ranked');
+if (ON_SITE && (rkParam === 'turns' || rkParam === 'realtime')){ boot = 1; rkStart(rkParam); }
 requestAnimationFrame(frame);
 })();
 </script>

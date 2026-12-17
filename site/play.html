@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1210">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+<title>Play · Chess Two</title>
+<style>
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;margin-top:28px}
+.mode{display:flex;flex-direction:column;gap:14px;min-height:250px}
+.mode .stat{margin-top:auto}
+.mode .btn{align-self:flex-start}
+.badge{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--brass-2)}
+</style>
+</head>
+<body>
+<main class="container">
+  <div class="stack rise" style="--gap:10px"><span class="eyebrow">Play</span><h2>Choose your game</h2>
+    <p class="muted" id="intro">Ranked games change your rating. Casual games against the computer don't.</p></div>
+  <div class="modes">
+    <div class="card hover mode rise d1">
+      <span class="badge">Ranked</span><h3>Turn-based</h3>
+      <p class="muted">Take turns against a real player with a chess clock. Every move is saved for review.</p>
+      <div class="stat"><b class="num" id="elo-turns">1200</b><span>Your turn-based rating</span></div>
+      <a class="btn primary" data-ranked="turns" href="/chess-two/?ranked=turns">Find a match</a>
+    </div>
+    <div class="card hover mode rise d2">
+      <span class="badge">Ranked</span><h3>Real-time</h3>
+      <p class="muted">Both sides launch at once. Moves cost energy, so timing is everything.</p>
+      <div class="stat"><b class="num" id="elo-realtime">1200</b><span>Your real-time rating</span></div>
+      <a class="btn primary" data-ranked="realtime" href="/chess-two/?ranked=realtime">Find a match</a>
+    </div>
+    <div class="card hover mode rise d3">
+      <span class="badge" style="color:var(--muted)">Casual</span><h3>Computer or a friend</h3>
+      <p class="muted">Practise against the computer at three levels, play a friend with a game code, or try your own house rules.</p>
+      <a class="btn" href="/chess-two/" style="margin-top:auto">Open the board</a>
+    </div>
+  </div>
+</main>
+<script>
+addEventListener('DOMContentLoaded', () => C2.ready(user => {
+  if (user){
+    document.getElementById('elo-turns').textContent = user.elo_turns;
+    document.getElementById('elo-realtime').textContent = user.elo_realtime;
+  } else {
+    document.getElementById('intro').innerHTML = 'Ranked games need an account. <a href="/signup?next=/play" style="color:var(--brass-2)">Sign up</a> or <a href="/login?next=/play" style="color:var(--brass-2)">log in</a> to play ranked.';
+    for (const a of document.querySelectorAll('[data-ranked]')){ a.textContent = 'Log in to play ranked'; a.href = '/login?next=/play'; a.classList.remove('primary'); }
+  }
+}));
+</script>
+</body>
+</html>
