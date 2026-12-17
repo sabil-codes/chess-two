@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1210">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+<title>Leaderboard · Chess Two</title>
+</head>
+<body>
+<main class="container">
+  <div class="stack rise" style="--gap:10px">
+    <span class="eyebrow">Leaderboard</span>
+    <h2>Top players</h2>
+    <p class="muted">Ratings update after every ranked game.</p>
+  </div>
+  <div class="seg" role="tablist">
+    <button data-mode="turns" aria-pressed="true">Turn‑based</button>
+    <button data-mode="realtime" aria-pressed="false">Real‑time</button>
+  </div>
+  <div class="card" style="margin-top:20px" id="card"></div>
+</main>
+<script>
+addEventListener('DOMContentLoaded', () => C2.ready(user => {
+  const card = document.getElementById('card');
+  const seg = document.querySelector('.seg');
+  const btns = seg.querySelectorAll('button');
+  const params = new URLSearchParams(location.search);
+  let mode = params.get('mode') === 'realtime' ? 'realtime' : 'turns';
+
+  function updateButtons() {
+    btns.forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode ? 'true' : 'false'));
+  }
+
+  function fetchLeaderboard() {
+    updateButtons();
+    card.innerHTML = '<p class="muted">Loading…</p>';
+    C2.api('/api/leaderboard?mode=' + mode).then(render).catch(showError);
+  }
+
+  function render(rows) {
+    if (!rows.length) {
+      card.innerHTML = '<p>No ranked games yet in this mode.</p>'
+        + '<a href="/play" class="btn primary">Play ranked</a>';
+      return;
+    }
+    let html = '<table class="table"><thead><tr><th>Rank</th><th>Player</th><th>Rating</th><th>Games</th></tr></thead><tbody>';
+    rows.forEach((row, i) => {
+      const rank = i + 1;
+      const u = C2.esc(row.username);
+      const me = user && user.username === row.username ? ' me' : '';
+      const top = rank <= 3 ? ' top' : '';
+      html += '<tr class="link" tabindex="0" data-username="' + u + '"' + me + '>'
+        + '<td class="rank' + top + '">' + rank + '</td>'
+        + '<td>' + u + '</td>'
+        + '<td class="r">' + row.elo + '</td>'
+        + '<td class="r">' + row.games + '</td></tr>';
+    });
+    html += '</tbody></table>';
+    card.innerHTML = html;
+    card.querySelectorAll('tr.link').forEach(tr => {
+      tr.addEventListener('click', () => { location.href = '/u?name=' + tr.dataset.username; });
+      tr.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); location.href = '/u?name=' + tr.dataset.username; } });
+    });
+  }
+
+  function showError(err) {
+    card.innerHTML = '<p class="error">' + C2.esc(err.message) + '</p>';
+  }
+
+  seg.addEventListener('click', e => {
+    const b = e.target.closest('button[data-mode]');
+    if (!b) return;
+    mode = b.dataset.mode;
+    history.pushState(null, '', '?mode=' + mode);
+    fetchLeaderboard();
+  });
+
+  fetchLeaderboard();
+}));
+</script>
+</body>
+</html>
