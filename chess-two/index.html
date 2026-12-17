@@ -710,7 +710,7 @@ function drawPiece(p){
   ctx.strokeStyle = (st.sel === p || (st.hover === p && !st.sel) ? C.brass : 'rgba(212,166,64,.55)');
   ctx.lineWidth = Math.max(1,U*.02); ctx.stroke();
   ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
-  ctx.globalAlpha = (p.mv ? 1 : (turns() ? (p.rest > 0 ? .45 : 1) : (p.cd > 0 ? .7 : 1)));
+  ctx.globalAlpha = p.mv ? 1 : (turns() ? (p.rest > 0 ? .45 : 1) : (p.cd > 0 ? .7 : 1));
   drawGlyph(p.type,p.side,x,y,r*1.35,0,null,r);
   ctx.globalAlpha = 1;
   FX.pieceOut();
