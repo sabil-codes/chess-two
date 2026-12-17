@@ -96,7 +96,9 @@ cd ~/code/chess-two && sh tools/beta-link.sh start
 cd ~/code/chess-two && sh tools/beta-link.sh stop
 ```
 
-`sh tools/beta-link.sh status` shows whether it's on and the link. The link works only while it's on and the Mac is awake, and it changes each time you start it. For a link that stays the same, buy a domain and follow Part 1. Log-in cookies are HTTPS-only for anyone coming through the link.
+`sh tools/beta-link.sh status` shows whether it's on and the link.
+
+**With your own domain (a link that stays the same):** buy the domain at Cloudflare (Registrar), then on the Mac run `cloudflared tunnel login` (it opens Cloudflare in your browser: pick the domain) and `sh tools/beta-link.sh setup yourdomain.com`. After that the same start and stop commands use https://yourdomain.com. The link works only while it's on and the Mac is awake, and it changes each time you start it. For a link that stays the same, buy a domain and follow Part 1. Log-in cookies are HTTPS-only for anyone coming through the link.
 
 ## Running the site
 
