@@ -1879,9 +1879,10 @@ const FX = (() => {
       const v = Math.hypot(m.vx,m.vy);
       if (v > .1){ const s = Math.min(.17,v*.02); sa = 1+s; sb = 1-s*.7; ang = Math.atan2(m.vy,m.vx); }
     } else {
+      // Resting pieces must not move: no breathing, wobble, or time-dependent offsets.
+      // Only the transient post-capture wobble (below) decays to rest.
       const dt = T-m.wob;
       if (dt < .7){ const w = m.wa*Math.exp(-6*dt)*Math.cos(26*dt); sa = 1+w; sb = 1-w; ang = Math.atan2(m.wd[1],m.wd[0]); }
-      if (!RM){ const b = 1+.016*Math.sin(T*2.1+m.ph); sa *= b; sb *= b; }
     }
     const h = 1+.07*m.hov; sa *= h; sb *= h;
     if (sa === 1 && sb === 1) return;
