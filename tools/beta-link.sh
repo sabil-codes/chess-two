@@ -33,7 +33,7 @@ ingress:
     service: http://localhost:3000
   - service: http_status:404
 YML
-    cloudflared tunnel ingress validate --config "$CONF" || exit 1
+    cloudflared tunnel --config "$CONF" ingress validate || exit 1
     echo "Set up. Turn it on with: sh tools/beta-link.sh start"
     ;;
   start)
