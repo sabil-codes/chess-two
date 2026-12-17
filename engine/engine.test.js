@@ -276,3 +276,31 @@ test('influence lists the enemies that could take a piece where it would stand',
 });
 
 module.exports = {game, run, place};
+
+test('knights: no jumps off the board, and they take only the piece aimed at', () => {
+  const g = E.createGame({ params: E.cleanParams({ timing: 'turns' }) }); g.setup();
+  const n = g.pieces.find(p => p.type === 'n' && p.side === 'w' && p.x < 2); // b1 (1.5, 7.5)
+  assert.equal(g.aimAt(n, n.x - 2, n.y + 1).valid, false, 'a jump past the edge is refused');
+  assert.equal(g.aimAt(n, n.x + 1, n.y - 2).valid, true);
+  // two black pawns both touching the landing spot (2.5, 5.5): aim near the right one
+  for (const p of g.pieces) if (p !== n && !(p.type === 'k')) p.alive = false;
+  const a = g.pieces.find(p => !p.alive && p.side === 'b'), b = g.pieces.find(p => !p.alive && p.side === 'b' && p !== a);
+  Object.assign(a, { type: 'p', alive: true, x: 2.2, y: 5.5, mv: null, air: false });
+  Object.assign(b, { type: 'p', alive: true, x: 2.8, y: 5.5, mv: null, air: false });
+  const shot = g.aimAt(n, 2.95, 5.5);
+  assert.deepEqual(shot.caps, [b], 'only the pawn nearest the aim');
+  assert.ok(g.request('w', { k: 'l', i: g.pieces.indexOf(n), x: 2.95, y: 5.5 }).ok);
+  for (let i = 0; i < 300 && n.mv; i++) g.update(1 / 60);
+  assert.equal(b.alive, false); assert.equal(a.alive, true, 'the other pawn survives');
+  assert.ok(Math.hypot(a.x - n.x, a.y - n.y) >= g.rad(a) + g.rad(n) - 1e-6, 'and is pushed aside');
+});
+
+test('exposes: moving a piece that blocked a line shows the new attack on the piece behind it', () => {
+  const g = E.createGame({ params: E.cleanParams({ timing: 'turns' }) }); g.setup();
+  for (const p of g.pieces) p.alive = false;
+  const put = (i, type, side, x, y) => Object.assign(g.pieces[i], { type, side, x, y, alive: true, mv: null, air: false, h: 0, rest: 0, cd: 0, moved: true });
+  put(0, 'k', 'w', 7.5, 7.5); put(1, 'k', 'b', 7.5, 0.5);
+  const q = put(2, 'q', 'w', 3.5, 7.5), blocker = put(3, 'n', 'w', 3.5, 5.5), br = put(4, 'r', 'b', 3.5, 1.5);
+  const out = g.exposes(blocker, g.aimAt(blocker, 4.5, 3.5));
+  assert.ok(out.some(([e, m]) => e === br && m === q), 'the rook now attacks the queen');
+});

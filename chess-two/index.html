@@ -274,7 +274,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
         <p><b>Fast flicks:</b> drag quickly and let go to throw a piece faster, up to twice the normal speed. Great for escaping or a surprise attack. In real-time it costs a little more energy; the label beside your aim shows the speed and cost.</p>
         <p><b>Check is a race:</b> when your king is under attack, time slows and a countdown starts. Get your king out of danger before it runs out, or the attacker takes it automatically.</p>
         <p>Every capture puts your piece on the exact spot the captured piece was standing.</p>
-        <p><b>Lines:</b> hover or aim a piece to see, from where it would stand, <span style="color:#e0533d">red</span> lines to what it attacks, <span style="color:#f2a33a">amber</span> lines from enemies that could take it, and thin dashed lines from your pieces that protect it. After a move they stay on the piece that moved (until the next move in turn games, a few seconds in real-time).</p>
+        <p><b>Lines:</b> hover or aim a piece to see, from where it would stand, <span style="color:#e0533d">red</span> lines to what it attacks, <span style="color:#f2a33a">amber</span> lines from enemies that could take it, and thin dashed lines from the pieces that protect it. While aiming, a thin amber dashed line also warns of an attack your move would open on another of your pieces. After a move the lines stay on the piece that moved (until the next move in turn games, a few seconds in real-time); when it's an enemy piece, <span style="color:#5cc28f">green</span> lines show which of your pieces can take it.</p>
         <p><b>Glancing hits:</b> a piece only captures what is roughly in its path. If it just brushes an enemy from the side, it stops there instead.</p>
         <p><b>Castling:</b> if your king and a rook haven't moved, nothing stands between them and the king isn't under attack, drag the king two squares toward the rook. The rook hops over to the king's other side.</p>
         <p>Capture the king, or run your opponent's clock out, to win. When an enemy piece has a clear shot at your king, it glows red and you're in check.</p>
@@ -615,12 +615,16 @@ window.addEventListener('keydown', e => {
   else if ((e.key === 'e' || e.key === 'E') && live() && qteMine()){ const q = st.qte.takers.find(z => z.alive && !z.mv); if (q) qteTry(q); }
 });
 
-// What a piece would do from (x, y): red lines to what it attacks, amber lines from enemies that could take it,
-// thin dashed lines from its own pieces that protect it. Each piece involved gets a ring in the same colour.
-const INF = {atk:'#e0533d', thr:'#f2a33a', grd:'rgba(240,236,220,.75)'};
-function drawInfluence(p, x, y, alpha){
+// What a piece would do from (x, y), seen from the player's side. For your piece: red lines to what it attacks,
+// amber lines from enemies that could take it. For an enemy piece: amber lines to your pieces it attacks, green lines
+// from your pieces that can take it. Thin dashed lines: the piece's own protectors. Each piece involved gets a ring.
+// a (optional, while aiming): the launch being aimed, to also show enemy attacks it would open on your other pieces.
+const INF = {atk:'#e0533d', thr:'#f2a33a', opt:'#5cc28f', grd:'rgba(240,236,220,.75)'};
+function viewer(p){ return NET ? (NET.side || 'w') : st.mode === 'pvp' ? (turns() ? st.turn : p.side) : 'w'; }
+function drawInfluence(p, x, y, alpha, a){
   const {attacks, guards, threats} = influence(p, x, y);
-  if (!attacks.length && !guards.length && !threats.length) return;
+  const mine = p.side === viewer(p), opened = a ? G.exposes(p, a) : [];
+  if (!attacks.length && !guards.length && !threats.length && !opened.length) return;
   // a segment between two discs, stopping at their edges (board units); off shifts it sideways, so two lines between
   // the same pair (you attack it and it attacks you) sit side by side instead of on top of each other
   const seg = (ax, ay, bx, by, ra, rb, off = 0) => {
@@ -636,10 +640,13 @@ function drawInfluence(p, x, y, alpha){
   ctx.strokeStyle = INF.grd; ctx.lineWidth = thin; ctx.setLineDash([U*.06,U*.08]);
   for (const g of guards){ seg(g.x,g.y,x,y,G.rad(g),G.rad(p)); ring(g); }
   ctx.setLineDash([]);
-  ctx.strokeStyle = INF.thr; ctx.lineWidth = thick;
+  ctx.strokeStyle = mine ? INF.thr : INF.opt; ctx.lineWidth = thick;
   for (const t of threats){ seg(t.x,t.y,x,y,G.rad(t),G.rad(p),both.has(t) ? off : 0); ring(t,both.has(t) ? .07 : 0); }
-  ctx.strokeStyle = INF.atk;
+  ctx.strokeStyle = mine ? INF.atk : INF.thr;
   for (const t of attacks){ seg(x,y,t.x,t.y,G.rad(p),G.rad(t),both.has(t) ? off : 0); ring(t); }
+  // attacks this move would open on your other pieces (discovered): thin amber, dashed, ring on the piece left in danger
+  ctx.strokeStyle = INF.thr; ctx.lineWidth = thin; ctx.setLineDash([U*.12,U*.07]);
+  for (const [e, m] of opened){ seg(e.x,e.y,m.x,m.y,G.rad(e),G.rad(m)); ring(m); }
   ctx.restore();
 }
 // ================= drawing =================
@@ -929,7 +936,7 @@ function draw(){
   drawBoard();
   FX.under();
   if (st.sel && st.sel.alive) drawHints(st.sel);
-  if (st.sel && st.aim && st.aim.valid) drawInfluence(st.sel, st.aim.ex, st.aim.ey, 1);
+  if (st.sel && st.aim && st.aim.valid) drawInfluence(st.sel, st.aim.ex, st.aim.ey, 1, st.aim);
   else if (st.hover && !st.hover.mv) drawInfluence(st.hover, st.hover.x, st.hover.y, .8);
   // a piece that just landed keeps its lines for a moment, fading out
   if (!st.sel && !st.hover) for (const e of recentLanded) if (e.p.alive && !e.p.mv) drawInfluence(e.p, e.p.x, e.p.y, .75*Math.min(1, e.t));

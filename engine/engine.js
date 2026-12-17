@@ -60,6 +60,8 @@ const SCHEMA = [
   {k:'wallBounces', l:'Wall bounces', min:0, max:3, step:1, def:0, h:'With bounces on, drag to the board edge (or past it) for longer launches.'},
   {k:'kingRange', l:'King range', min:.6, max:3, step:.05, def:1.5, u:' sq'},
   {k:'kingFreeAim', l:'King aims at any angle', type:'bool', def:true, h:'Off: eight directions, like the queen.'},
+  {k:'knightStaysOn', l:'Knight jumps must land on the board', type:'bool', def:true, h:'Off: a jump past the edge lands against the edge.'},
+  {k:'knightPicks', l:'A knight takes only the piece you aim at', type:'bool', def:true, h:'When its landing spot touches several enemies, it takes the one nearest where you aimed and pushes the others aside. Off: it takes them all.'},
   {k:'knightFlies', l:'Knights fly over pieces', type:'bool', def:true, h:'Off: knights slide along the L diagonal and can be blocked.'},
   {k:'pawnFirstPush', l:'Pawn first push', min:.5, max:3, step:.05, def:2.05, u:' sq'},
   {k:'pawnPush', l:'Pawn push', min:.5, max:2.5, step:.05, def:1.05, u:' sq'},
@@ -249,16 +251,23 @@ function createGame(opts){
     if (t.block && Math.hypot(t.ex-p.x,t.ey-p.y) < .05) a.valid = false;
     return a;
   }
-  function resolveJump(p, o){
-    const tx = clamp(p.x+o[0],R,N-R), ty = clamp(p.y+o[1],R,N-R);
+  // pick: the point the player aimed at; when the landing spot touches several enemies, the knight takes the one nearest it
+  function resolveJump(p, o, pick){
+    const ux = p.x+o[0], uy = p.y+o[1];
+    const tx = clamp(ux,R,N-R), ty = clamp(uy,R,N-R);
     let valid = Math.hypot(tx-p.x,ty-p.y) >= 1;
-    const caps = [];
+    if ((P.knightStaysOn ?? false) && Math.hypot(ux-tx,uy-ty) > .02) valid = false; // the jump would leave the board
+    let caps = [];
     for (const q of pieces){
       if (!q.alive || q.air || q === p) continue;
       if (Math.hypot(q.x-tx,q.y-ty) < rad(p)+rad(q)){
         if (q.side === p.side){ if (P.ownBlock) valid = false; }
         else caps.push(q);
       }
+    }
+    if (caps.length > 1 && (P.knightPicks ?? false)){
+      const [px, py] = pick || [tx,ty];
+      caps = [caps.reduce((b, q) => Math.hypot(q.x-px,q.y-py) < Math.hypot(b.x-px,b.y-py) ? q : b)];
     }
     const dist = Math.hypot(tx-p.x,ty-p.y);
     const ex = caps.length === 1 ? caps[0].x : tx, ey = caps.length === 1 ? caps[0].y : ty;
@@ -297,7 +306,7 @@ function createGame(opts){
     if (ls === null && p.type === 'n'){
       let best = null, bd = -2;
       for (const o of KN){ const dot = (vx*o[0]+vy*o[1])/(L*Math.hypot(o[0],o[1])); if (dot > bd){ bd = dot; best = o; } }
-      return resolveJump(p,best);
+      return resolveJump(p,best,[mx,my]);
     }
     if (ls === null){ // free-aim king
       const d = [vx/L,vy/L];
@@ -342,7 +351,10 @@ function createGame(opts){
       k.mv = {mode:'jump',sx:k.x,sy:k.y,tx:a.rx,ty:a.ry,t:0,done:false};
       p.mv = {mode:'line',d:[a.d[0],a.d[1]],rem:a.dist,b:0,caps:0,done:false,sx:p.x,sy:p.y,full:a.dist};
       st.msg = {text:'Castled',x:a.ex,y:a.ey,t:1};
-    } else if (a.mode === 'jump'){ p.mv = {mode:'jump',sx:p.x,sy:p.y,tx:a.ex,ty:a.ey,t:0,done:false}; p.air = true; }
+    } else if (a.mode === 'jump'){
+      p.mv = {mode:'jump',sx:p.x,sy:p.y,tx:a.ex,ty:a.ey,t:0,done:false}; p.air = true;
+      if ((P.knightPicks ?? false) && a.caps.length === 1) p.mv.only = a.caps[0]; // the piece the player chose
+    }
     else p.mv = {mode:a.mode,d:[a.d[0],a.d[1]],rem:a.dist,b:P.wallBounces,caps:0,done:false,sx:p.x,sy:p.y,full:a.dist};
     if (a.boost > 1 && p.mv){ p.mv.spd = P.speed*a.boost; p.mv.rate = a.boost; }
     if (st.sel === p){ st.sel = null; st.aim = null; }
@@ -422,12 +434,16 @@ function createGame(opts){
   function land(p){
     p.x = p.mv.tx; p.y = p.mv.ty; p.air = false; p.h = 0;
     burst(p.x,p.y,'dust',8);
-    const hits = pieces.filter(q => q !== p && q.alive && !q.air && q.side !== p.side && Math.hypot(q.x-p.x,q.y-p.y) < rad(p)+rad(q));
+    let hits = pieces.filter(q => q !== p && q.alive && !q.air && q.side !== p.side && Math.hypot(q.x-p.x,q.y-p.y) < rad(p)+rad(q));
+    if ((P.knightPicks ?? false) && hits.length > 1){ // take one, push the rest aside
+      const only = p.mv.only && hits.includes(p.mv.only) ? p.mv.only : hits.reduce((b, q) => Math.hypot(q.x-p.x,q.y-p.y) < Math.hypot(b.x-p.x,b.y-p.y) ? q : b);
+      hits = [only];
+    }
     for (const q of hits) capture(q,p.side);
     if (hits.length === 1){ p.x = hits[0].x; p.y = hits[0].y; } // a capture takes the victim's exact spot
     for (const q of pieces){
-      if (q === p || !q.alive || q.air || q.side !== p.side) continue;
-      if (Math.hypot(q.x-p.x,q.y-p.y) < rad(p)+rad(q)) pushOff(q,p,false);
+      if (q === p || !q.alive || q.air) continue;
+      if (Math.hypot(q.x-p.x,q.y-p.y) < rad(p)+rad(q)) pushOff(q,p,false); // anything still touching the landed piece is nudged aside
     }
   }
   function collide(){
@@ -657,6 +673,25 @@ function createGame(opts){
     }
     return null;
   }
+  // Attacks on side's pieces (other than skip): pairs [attacker, target]
+  function attacksOn(side, skip){
+    const out = [];
+    for (const m of pieces){
+      if (!m.alive || m.side !== side || m === skip || m.air) continue;
+      for (const e of pieces) if (e.alive && e.side !== side && !e.mv && !e.air && reaches(e,m.x,m.y,null)) out.push([e,m]);
+    }
+    return out;
+  }
+  // The enemy attacks on your OTHER pieces that action a would newly open up (a discovered attack), as [attacker, target] pairs.
+  function exposes(p, a){
+    if (!a || !a.valid) return [];
+    const before = new Set(attacksOn(p.side,p).map(([e, m]) => pieces.indexOf(e)+'>'+pieces.indexOf(m)));
+    const ox = p.x, oy = p.y, rook = a.rook, rx = rook && rook.x, ry = rook && rook.y;
+    p.x = a.ex; p.y = a.ey; if (rook){ rook.x = a.rx; rook.y = a.ry; }
+    for (const c of a.caps) c.alive = false;
+    try { return attacksOn(p.side,p).filter(([e, m]) => !before.has(pieces.indexOf(e)+'>'+pieces.indexOf(m)) && !a.caps.includes(e)); }
+    finally { p.x = ox; p.y = oy; if (rook){ rook.x = rx; rook.y = ry; } for (const c of a.caps) c.alive = true; }
+  }
   // What piece p would do if it stood at (x, y) (default: where it is): the enemies it could take next,
   // and its own pieces that cover that spot. Used to draw attack and cover lines while aiming.
   function influence(p, x, y){
@@ -803,7 +838,7 @@ function createGame(opts){
     lanes, wallDist, reflect, castRay, trace, strikeOk, costOf, resolveLine, resolveJump, rotate, laneDist, castleFor, aimAt,
     boostOf, flickExtra, applyBoost, launch, stop, qteCheck, qteEnd, qteTake, qteTick, capture, keepIn, pushOff, land, collide,
     kingsCheck, endGame, resign, physics, kingThreat, scanCheck, checkEscaped, checkFailed, checkTick, anyMoving, canMove,
-    beginTurn, afterLaunch, update, fadeMsg, attackedBy, reaches, influence, candidates, launchError, request, snapshot,
+    beginTurn, afterLaunch, update, fadeMsg, attackedBy, reaches, influence, exposes, candidates, launchError, request, snapshot,
   };
 }
 
@@ -811,7 +846,7 @@ function createGame(opts){
 // request ({k:'l'|'e', ...}) or {k:'resign', reason}. onTick(game, movesApplied) runs after every tick.
 // Returns the finished game instance. Used by the server's tests and by the review page.
 function replay(record, onTick){
-  const g = createGame({params:cleanParams(Object.assign({slimHitbox:1, captureLine:1, noSelfCheck:false},record.params)), seed:record.seed});
+  const g = createGame({params:cleanParams(Object.assign({slimHitbox:1, captureLine:1, noSelfCheck:false, knightStaysOn:false, knightPicks:false},record.params)), seed:record.seed});
   g.setup(); g.st.running = true;
   g.st.count = record.countdown ?? 3; // live games start with a countdown, and its ticks count
   let j = 0;
