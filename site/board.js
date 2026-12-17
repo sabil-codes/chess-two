@@ -34,7 +34,7 @@ window.C2Board = canvas => {
     }
     for (const p of g.pieces){
       if (!p.alive) continue;
-      const x = p.x * U, y = (p.y - p.h * .25) * U, r = R * U * (1 + p.h * .15), w = p.side === 'w';
+      const x = p.x * U, y = (p.y - p.h * .25) * U, r = (g.rad ? g.rad(p) : R) * U * (1 + p.h * .15), w = p.side === 'w';
       ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(p.x * U, p.y * U + r * .25, r, r * .8, 0, 0, 7); ctx.fill();
       const gr = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r);
       gr.addColorStop(0, w ? '#ffffff' : '#4a4038'); gr.addColorStop(1, w ? '#d9d1bb' : '#1c1814');

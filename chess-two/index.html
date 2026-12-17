@@ -678,41 +678,42 @@ function drawHints(p){
   ctx.restore();
 }
 // a piece is its chess symbol alone: solid glyph with a contrasting outline, upright for either player
-function drawGlyph(type, side, x, y, size, glow, glowCol){
+function drawGlyph(type, side, x, y, size, glow, glowCol, r){
   const W = side === 'w';
   ctx.save(); ctx.translate(x,y); if (FLIP()) ctx.rotate(Math.PI);
-  ctx.font = `${size}px ${GFONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2,size*.09);
-  ctx.strokeStyle = W ? '#17120f' : 'rgba(242,238,226,.92)';
+  ctx.font = `${(r != null ? r*1.35 : size)}px ${GFONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   if (glow > 0){ ctx.shadowColor = glowCol; ctx.shadowBlur = glow; }
   const ch = GL[type]+'︎', dy = size*.04;
-  ctx.strokeText(ch,0,dy);
   ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
-  ctx.fillStyle = W ? C.ivory : C.ebony; ctx.fillText(ch,0,dy);
+  ctx.fillStyle = W ? '#2a2521' : '#f2eee2'; ctx.fillText(ch,0,dy);
   ctx.restore();
 }
 function drawPiece(p){
-  const lift = p.h*U*.6*LIFT(), sc = 1+.3*p.h, r = R*U*sc, x = p.x*U, y = p.y*U-lift;
+  const lift = p.h*U*.6*LIFT(), sc = 1+.3*p.h, r = G.rad(p)*U*sc, x = p.x*U, y = p.y*U-lift;
   FX.pieceIn(p,x,y);
-  // a flat pool of shadow at the symbol's foot
   ctx.fillStyle = `rgba(0,0,0,${.28-.14*p.h})`;
-  ctx.beginPath(); ctx.ellipse(p.x*U,p.y*U+R*U*.7*LIFT(),R*U*.78*(1-.2*p.h),R*U*.22*(1-.2*p.h),0,0,Math.PI*2); ctx.fill();
-  let glow = 0, glowCol = C.brass, alpha = 1;
+  ctx.beginPath(); ctx.ellipse(p.x*U,p.y*U+G.rad(p)*U*.7*LIFT(),G.rad(p)*U*.78*(1-.2*p.h),G.rad(p)*U*.22*(1-.2*p.h),0,0,Math.PI*2); ctx.fill();
+  const W = p.side === 'w';
+  const gr = ctx.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);
+  gr.addColorStop(0,W?'#ffffff':'#4a4038'); gr.addColorStop(1,W?'#d9d1bb':'#1c1814');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+  let glow = 0, glowCol = C.brass;
   if (!p.mv){
     if (turns()){
-      if (p.rest > 0) alpha = .45;
+      if (p.rest > 0) {}
       else if (p.side === st.turn && st.phase === 'aim') glow = U*.16;
     } else if (p.cd > 0){
-      const w = R*U*1.5, bh = Math.max(3,U*.05), bx = x-w/2, by = y+r*1.05*LIFT()-bh/2;
+      const w = r*1.5, bh = Math.max(3,U*.05), bx = x-w/2, by = y+r*1.05*LIFT()-bh/2;
       ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(bx,by,w,bh);
       ctx.fillStyle = C.brass; ctx.fillRect(bx,by,w*(1-p.cd/Math.max(.01,P.cooldown)),bh);
-      alpha = .7;
     } else glow = U*.16;
   }
-  if (st.sel === p){ glow = U*.38; glowCol = '#f0c25a'; }
-  else if (st.hover === p && !st.sel){ glow = U*.3; glowCol = 'rgba(242,238,226,.9)'; }
-  ctx.globalAlpha = alpha;
-  drawGlyph(p.type,p.side,x,y,r*2.5,glow,glowCol);
+  if (glow > 0){ ctx.shadowColor = (st.sel === p ? '#f0c25a' : C.brass); ctx.shadowBlur = glow; }
+  ctx.strokeStyle = (st.sel === p || (st.hover === p && !st.sel) ? C.brass : 'rgba(212,166,64,.55)');
+  ctx.lineWidth = Math.max(1,U*.02); ctx.stroke();
+  ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+  ctx.globalAlpha = p.mv ? 1 : (turns() ? (p.rest > 0 ? .45 : 1) : (p.cd > 0 ? .7 : 1));
+  drawGlyph(p.type,p.side,x,y,r*1.35,0,null,r);
   ctx.globalAlpha = 1;
   FX.pieceOut();
 }
