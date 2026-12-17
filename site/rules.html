@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1210">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+<title>How to play · Chess Two</title>
+</head>
+<body>
+<main class="container prose">
+  <div class="card rise d1">
+    <span class="eyebrow">How to play</span>
+    <h2>Chess Two — Rules</h2>
+    <p class="muted" style="margin-top:12px">Chess with no squares. Pieces are round pucks at continuous positions on an 8×8 board. You drag a piece and launch it along a direction its chess move allows; it travels at finite speed, stops at the first thing it touches, and captures it if it is an enemy. Capture the king to win.</p>
+  </div>
+
+  <div class="card rise d2">
+    <h3>How each piece moves</h3>
+    <p>Aim snaps to the chess lane closest to your drag direction. Distance is how far you drag, clamped to range and walls. Pawns push forward and strike diagonally. Knights fly over everything. Sliders (bishop, rook, queen) travel along straight lines across the whole board. The king moves any angle but only a short distance.</p>
+    <table class="table">
+      <thead><tr><th>Piece</th><th>Moves</th><th>Range</th></tr></thead>
+      <tbody>
+        <tr><td>♙ Pawn</td><td>Pushes straight forward. Strikes diagonally forward, but only hits enemies well off to the side — the closer the target, the further to the side it must be.</td><td>First push: ~2 squares &middot; later: ~1 &middot; strike: ~1.5</td></tr>
+        <tr><td>♘ Knight</td><td>L-shaped leap (eight fixed offsets). Flies over everything airborne — ignored by collisions — and captures any enemy overlapping the landing spot. Landing on a friendly piece is invalid.</td><td>√5 squares (fixed)</td></tr>
+        <tr><td>♗ Bishop</td><td>Four diagonal directions. Travels in a straight line along the chosen diagonal.</td><td>Full board</td></tr>
+        <tr><td>♖ Rook</td><td>Four orthogonal directions (up, down, left, right). Travels in a straight line along the chosen direction.</td><td>Full board</td></tr>
+        <tr><td>♕ Queen</td><td>Combines rook and bishop: eight directions (four orthogonal, four diagonal).</td><td>Full board</td></tr>
+        <tr><td>♔ King</td><td>Any angle (free aim). Short hops toward danger or escape.</td><td>~1.5 squares</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card rise d3">
+    <h3>Turn-based: alternate turns, chess clock</h3>
+    <p>Players alternate. On your turn, launch a piece along its chess line. Your clock runs while you decide and stops while pieces are moving. When the motion settles, you gain the increment and the turn passes.</p>
+    <p>Defaults: 5 minutes per side, +3 seconds increment. You can run your opponent's clock out, or capture their king, to win. If a side has no legal move it passes; if both sides are stuck, it is a draw.</p>
+  </div>
+
+  <div class="card">
+    <h3>Real-time: both sides move at once</h3>
+    <p>Both sides launch at once. Moves cost energy, which refills continuously over time. After landing, a piece has a short recovery period before it can launch again — this prevents one queen from dominating the board.</p>
+    <p>If two enemy pieces collide while both are moving, the one launched second is lost and the first stops where it is. Losing a piece refunds some energy, so you can strike back right away.</p>
+    <p>After two minutes, sudden death starts: energy refills faster and faster until someone breaks through. Capture the king to win.</p>
+  </div>
+
+  <div class="card">
+    <h3>Special moves</h3>
+    <p><b>Fast flicks</b> — drag quickly and let go to throw a piece faster, up to twice the normal speed. Great for escaping an attack or landing a surprise strike.</p>
+    <p><b>En passant</b> — when an enemy pawn double-pushes past one of your pawns, your pawn lights up. Click it (or press E) before the countdown ring runs out to take the pawn en passant. In real-time it is free; in turn-based it counts as your move.</p>
+    <p><b>Check is a countdown race</b> — when your king is under attack, time slows and a countdown starts. Get your king out of danger before it runs out, or the attacker takes it automatically.</p>
+    <p><b>Castling</b> — if your king and a rook have not moved, nothing stands between them and the king is not under attack, drag the king two squares toward the rook. The rook hops over to the king's other side.</p>
+    <p><b>Promotion</b> — a pawn that stops within a close distance of the far edge becomes a queen automatically.</p>
+  </div>
+
+  <div class="card">
+    <h3>Ranked play</h3>
+    <p>Chess Two maintains separate Elo ratings for turn-based and real-time modes. Everyone starts at 1200. The server referees ranked games and enforces the official rule set, so every match is fair and consistent. Turn-based ranked games are saved in full — params, seed, clocks, all moves — and can be reviewed afterwards.</p>
+  </div>
+
+  <div class="card">
+    <div class="stack" style="--gap:12px">
+      <a class="btn primary lg" href="/chess-two/">Play the computer</a>
+      <a class="btn ghost lg" href="/play">Play ranked</a>
+    </div>
+  </div>
+</main>
+</body>
+</html>
