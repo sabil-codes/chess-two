@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1210">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+<title>Account · Chess Two</title>
+</head>
+<body>
+<main class="container">
+  <form class="card auth stack rise" style="--gap:18px;max-width:440px;margin:6vh auto 0" id="pwform">
+    <div class="stack" style="--gap:6px"><span class="eyebrow">Account</span><h2 id="uname"></h2></div>
+    <div class="field"><label for="cur">Current password</label><input class="input" id="cur" name="current" type="password" autocomplete="current-password" required></div>
+    <div class="field"><label for="nxt">New password</label><input class="input" id="nxt" name="next" type="password" autocomplete="new-password" required></div>
+    <div class="field"><label for="rpt">Repeat new password</label><input class="input" id="rpt" type="password" autocomplete="new-password" required></div>
+    <p class="error" role="alert" hidden></p>
+    <button class="btn primary lg" type="submit">Change password</button>
+  </form>
+</main>
+<script>
+addEventListener('DOMContentLoaded', () => C2.ready(user => {
+  if (!user) { location.href = '/login?next=/account'; return; }
+  document.getElementById('uname').innerHTML = C2.esc(user.username);
+  const form = document.getElementById('pwform');
+  const err = form.querySelector('.error');
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = form.querySelector('button[type=submit]'), label = btn.innerHTML;
+    btn.disabled = true; btn.innerHTML = '<span class="spin"></span>' + label;
+    err.hidden = true;
+    const cur = document.getElementById('cur').value;
+    const nxt = document.getElementById('nxt').value;
+    const rpt = document.getElementById('rpt').value;
+    if (nxt !== rpt) { err.textContent = 'The new passwords don\'t match.'; err.hidden = false; btn.disabled = false; btn.innerHTML = label; return; }
+    try {
+      await C2.api('/api/password', { current: cur, next: nxt });
+      form.reset(); btn.disabled = false; btn.innerHTML = label;
+      C2.toast('Password changed.');
+    } catch (x) { err.textContent = x.message; err.hidden = false; btn.disabled = false; btn.innerHTML = label; }
+  });
+}));
+</script>
+</body>
+</html>

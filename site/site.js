@@ -44,7 +44,7 @@
       <a class="brand" href="/"><i aria-hidden="true"></i>Chess Two</a>
       <nav class="nav">${link('/play', 'Play', true)}${link('/leaderboard', 'Leaderboard')}${link('/rules', 'How to play')}</nav>
       <div class="account">${user
-        ? `<a class="who" href="/u?name=${encodeURIComponent(user.username)}"><span class="avatar">${esc(user.username[0].toUpperCase())}</span><span>${esc(user.username)}</span></a>
+        ? `<a class="who" href="/account"><span class="avatar">${esc(user.username[0].toUpperCase())}</span><span>${esc(user.username)}</span></a>
            <button class="btn ghost sm" id="logout">Log out</button>`
         : `<a class="btn ghost sm" href="/login">Log in</a><a class="btn primary sm" href="/signup">Sign up</a>`}</div>
     </div>`;
