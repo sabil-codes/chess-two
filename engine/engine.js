@@ -70,6 +70,7 @@ const SCHEMA = [
   {g:'Collisions'},
   {k:'pierce', l:'Captures per launch', min:1, max:4, step:1, def:1, h:'Above 1, a piece keeps going after a capture.'},
   {k:'ownBlock', l:'Your own pieces block your launches', type:'bool', def:true, h:'Off: pieces pass through friendly pieces.'},
+  {k:'noSelfCheck', l:'Moves may not leave your king attacked', type:'checkbox', def:true, h:'A launch is refused if, once it lands, an enemy piece could take your king.'},
 ];
 const PRESETS = {
   default:{},
@@ -714,8 +715,37 @@ function createGame(opts){
   // ================= player requests (the page's input, a network peer, the server) =================
   // Why action a by piece p can't happen right now, or null if it can. code lets the page react (flash the energy bar).
   function launchError(p, a){
-    if (!a) return {code:'aim',text:'Can’t go there'};
-    if (!a.valid) return {code:'aim',text:a.mode === 'strike' ? (a.caps.length ? 'Too far in front: pawns strike to the side' : 'Pawns strike only at enemies') : 'Can’t go there'};
+    if (!a) return {code:'aim',text:'Can\u2019t go there'};
+    if (!a.valid) return {code:'aim',text:a.mode === 'strike' ? (a.caps.length ? 'Too far in front: pawns strike to the side' : 'Pawns strike only at enemies') : 'Can\u2019t go there'};
+    // noSelfCheck: refuse launches that would leave your own king attacked
+    if (P.noSelfCheck){
+      const en = other(p.side);
+      if (p.type === 'k'){
+        // king moves: test whether its new position is safe
+        const ox = p.x, oy = p.y;
+        p.x = a.ex; p.y = a.ey;
+        for (const c of a.caps) c.alive = false;
+        // castle: also move the rook so it doesn't block the check
+        let rox, roy;
+        if (a.rook){ const r = a.rook; rox = r.x; roy = r.y; r.x = a.rx; r.y = a.ry; }
+        const safe = !attackedBy(p.x, p.y, en, null);
+        if (a.rook){ a.rook.x = rox; a.rook.y = roy; }
+        p.x = ox; p.y = oy;
+        for (const c of a.caps) c.alive = true;
+        if (!safe) return {code:'check',text:'That leaves your king in danger'};
+      } else {
+        const k = pieces.find(q => q.alive && q.type === 'k' && q.side === p.side);
+        if (k){
+          const ox = p.x, oy = p.y;
+          p.x = a.ex; p.y = a.ey;
+          for (const c of a.caps) c.alive = false;
+          const safe = !attackedBy(k.x, k.y, en, null);
+          p.x = ox; p.y = oy;
+          for (const c of a.caps) c.alive = true;
+          if (!safe) return {code:'check',text:'That leaves your king in danger'};
+        }
+      }
+    }
     if (turns()){
       if (st.turn !== p.side || st.phase !== 'aim') return {code:'turn',text:'Not your turn'};
       if (p.rest > 0) return {code:'rest',text:'Resting for '+p.rest+(p.rest === 1 ? ' more turn' : ' more turns')};

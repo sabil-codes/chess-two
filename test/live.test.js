@@ -18,7 +18,7 @@ async function setup(extra = {}){
   const live = createLive(Object.assign({
     server,
     authenticate: req => USERS[(req.headers.cookie || '').replace('user=', '')] || null,
-    getRules: mode => ({ version: 7, params: Object.assign({}, E.DEFAULTS, { clockMin: 0.5, timing: mode }) }),
+    getRules: mode => ({ version: 7, params: Object.assign({}, E.DEFAULTS, { clockMin: 0.5, timing: mode, noSelfCheck: false }) }),
     onGameEnd: r => ended.push(r),
     speed: 12, countdown: 0.2, disconnectMs: 300,
   }, extra));

@@ -456,6 +456,7 @@ function bestMove(side, pool, D, energyCap){
   const all = [];
   for (const p of pool) for (const a of candidates(p)){
     if (energyCap !== undefined && a.cost > energyCap) continue;
+    if (G.launchError(p, a)) continue;
     all.push({a,s:scoreMove(a,side,D)});
   }
   if (!all.length) return {best:null,bs:-Infinity};
@@ -503,6 +504,7 @@ function aiTick(dt){
       let best = null, bs = -Infinity;
       for (const a of candidates(q)){
         if (a.cost > E || !escapes(a,m)) continue;
+        if (G.launchError(q, a)) continue;
         const s = scoreMove(a,'b',D); if (s > bs){ bs = s; best = a; }
       }
       if (best){ launch(q,best); return; }
