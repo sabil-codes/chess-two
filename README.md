@@ -39,4 +39,4 @@ Settings (environment variables, see `.env.example`):
 
 With Docker: `docker build -t chess-two . && docker run -p 3000:3000 -v chess-two-data:/app/data chess-two`.
 
-Hosting: any service that runs a Node app or a container and keeps one disk volume works (Fly.io, Render, Railway, a small VPS). Put it behind HTTPS and set `SECURE_COOKIES=1`. It runs as one process; WebSockets for ranked games are on `/ws` of the same port.
+Hosting: see HOSTING.md for step-by-step instructions (Cloudflare Tunnel from a Mac, or a small Google Cloud server).

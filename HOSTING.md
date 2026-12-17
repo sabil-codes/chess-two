@@ -1,0 +1,92 @@
+# Hosting Chess Two
+
+Two ways to put the site on the internet. Start with **Part 1** (your Mac, free, about an hour). Move to **Part 2** (a small Google Cloud server) when people play regularly and you don't want the site to depend on the Mac.
+
+The site is one Node program (`node server/index.js`) with its database in one file (`data/chess-two.db`). Ranked games use WebSockets on the same port. Settings are in `.env.example`.
+
+Steps marked **(you)** need your accounts or a payment. Steps marked **(Claude)** are commands Claude can run for you on the Mac.
+
+---
+
+## Before either part
+
+1. **(Claude)** Merge the latest work into `main` and push it to GitHub. The server will be installed from `main`.
+2. **(Claude)** Run `npm test`. Everything must pass before you go public.
+3. **(you)** Decide the address, for example `play.yourdomain.com`. A domain costs about $10 a year (Cloudflare Registrar sells them at cost). You can skip this for a first test with friends: Part 1, step 3 gives you a free temporary address.
+
+---
+
+## Part 1: from the Mac Studio, through a Cloudflare Tunnel
+
+A tunnel connects the Mac out to Cloudflare, and Cloudflare serves your address over HTTPS. Nothing on your router or firewall changes, and your home IP address stays private.
+
+1. **(Claude)** Make the site a background service that starts when you log in and restarts if it stops (a launchd job), instead of the current trial process. Keep the database at `~/code/chess-two/data/chess-two.db`.
+2. **(you)** Install the tunnel program: open Terminal and type
+   ```bash
+   brew install cloudflared
+   ```
+3. **Quick test, no account needed (you):**
+   ```bash
+   cloudflared tunnel --url http://localhost:3000
+   ```
+   It prints an address ending in `trycloudflare.com`. Send it to a friend; it works while that Terminal window stays open. Press Control-C to stop it. The address changes every time.
+4. **Your own address (you):** add your domain to a free Cloudflare account (dash.cloudflare.com, "Add a domain"), then run, replacing the address with yours:
+   ```bash
+   cloudflared tunnel login
+   ```
+   ```bash
+   cloudflared tunnel create chess-two
+   ```
+   ```bash
+   cloudflared tunnel route dns chess-two play.yourdomain.com
+   ```
+5. **(Claude)** Write `~/.cloudflared/config.yml` so the tunnel serves `http://localhost:3000` at your address, install the tunnel as a service (`cloudflared service install`) so it starts with the Mac, and restart the site with `SECURE_COOKIES=1` (log-in cookies only travel over HTTPS).
+6. **(you)** In System Settings, Energy: turn on "Prevent automatic sleeping when the display is off" and "Start up automatically after a power failure".
+7. **(Claude)** Nightly backup: copy the database with `sqlite3 data/chess-two.db ".backup 'backup-DATE.db'"` into a backups folder in iCloud Drive, keeping the last 14.
+8. **(you)** Free uptime alert: at uptimerobot.com add an HTTPS monitor for `https://play.yourdomain.com/api/health`, so you get an email if the site goes down.
+9. **(you)** Sign up on the live site with the username `yasseen`. That account is the admin and can save the official rules for each mode.
+
+Good to know: the site is down whenever the Mac is off, asleep, restarting for an update, or offline. It needs well under 200 MB of memory, so the local models are not affected.
+
+---
+
+## Part 2: a small Google Cloud server
+
+Your Google AI Pro plan includes $10 a month of Google Cloud credit (activated once, in Google AI Studio). Google Cloud's always-free tier also includes one small e2-micro server in some US regions. Together these cover this site.
+
+1. **(you)** In Google AI Studio, activate the developer benefits and link them to a Google Cloud billing account. In Billing, set a budget alert at $5.
+2. **(you)** In the Google Cloud console, Compute Engine, create a VM:
+   - Name `chess-two`, region `us-east1`, machine type `e2-micro`
+   - Boot disk: Debian 12, standard persistent disk, 30 GB
+   - Firewall: allow HTTP and HTTPS traffic
+   - Networking: reserve a static external IP address
+3. **(you)** At your domain's DNS, add an `A` record for `play` pointing at that IP address. If the address was on a Cloudflare Tunnel, delete that route first.
+4. **(Claude, over SSH)** Install the software:
+   ```bash
+   sudo apt-get update && sudo apt-get install -y git sqlite3 caddy
+   ```
+   ```bash
+   curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash - && sudo apt-get install -y nodejs
+   ```
+5. **(Claude)** Copy the site to `/opt/chess-two` (from GitHub `main`), run `npm ci --omit=dev`, and create a system service that runs `node server/index.js` as its own user, with `PORT=3000`, `DB_PATH=/var/lib/chess-two/chess-two.db` and `SECURE_COOKIES=1`, restarting on failure.
+6. **(Claude)** Point Caddy at it. `/etc/caddy/Caddyfile`:
+   ```
+   play.yourdomain.com {
+       reverse_proxy localhost:3000
+   }
+   ```
+   Caddy gets and renews the HTTPS certificate itself and passes WebSockets through.
+7. **(Claude)** Move the data: stop the site on the Mac, copy `data/chess-two.db` to the server, start the server's site. Accounts, ratings and saved games come along.
+8. **(Claude)** Nightly backup to a Cloud Storage bucket (a few cents a month), plus a weekly snapshot of the disk.
+9. **(Claude)** A one-line update script for the server: pull `main`, `npm ci --omit=dev`, `npm test`, restart.
+10. **(you)** Point the UptimeRobot monitor at the new address if it changed.
+
+If the e2-micro ever gets slow (many games at once), switching to `e2-small` is a five-minute change in the console (stop, edit machine type, start).
+
+---
+
+## Before opening it to strangers
+
+- Password reset by email (today a forgotten password needs the admin).
+- A limit on new sign-ups from one address per hour.
+- A short privacy page (what is stored: username, password hash, games, ratings).
