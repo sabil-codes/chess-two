@@ -157,3 +157,19 @@ main{flex:1;padding:40px 0 80px}
 .rv-moves li{padding:8px 10px;border-radius:8px;cursor:pointer;transition:background .15s}
 .rv-moves li:hover{background:rgba(255,255,255,.04)} .rv-moves li.on{background:rgba(212,166,64,.14);color:var(--ink)}
 @media (max-width:860px){.rv-grid{grid-template-columns:1fr}}
+
+/* ---------- friends, challenges ---------- */
+.nav .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--brass-2);margin-left:6px;vertical-align:2px}
+.dialog{background:var(--panel-solid);color:var(--ink);border:1px solid var(--line-2);border-radius:var(--r);padding:24px;width:min(420px,92vw);box-shadow:var(--shadow)}
+.dialog::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(3px)}
+.dialog h3{margin:0}
+.seg button[disabled]{opacity:.4;cursor:not-allowed}
+.invites{position:fixed;right:20px;bottom:20px;z-index:60;display:grid;gap:12px;width:min(340px,calc(100vw - 40px))}
+.invite{padding:16px 18px;animation:rise .4s var(--ease) both}
+.people{display:grid;gap:2px}
+.person{display:flex;align-items:center;gap:12px;padding:10px 4px;border-top:1px solid var(--line)}
+.person:first-child{border-top:0}
+.person .who{flex:1;display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-weight:600}
+.person .who:hover{color:var(--brass-2)}
+.person .elo{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.person .acts{display:flex;gap:8px}

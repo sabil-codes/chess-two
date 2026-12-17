@@ -8,6 +8,7 @@ const { authRouter, loadUser, userFromToken, tokenFromCookieHeader } = require('
 const { rulesRouter, seedRules, getOfficial } = require('./rules.js');
 const { statsRouter, recordGame } = require('./ratings.js');
 const { createLive } = require('./live.js');
+const { createChallenges, socialRouter } = require('./social.js');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -31,6 +32,8 @@ function createApp(opts = {}){
   app.use('/api', authRouter(db, opts));
   app.use('/api/rules', rulesRouter(db));
   app.use('/api', statsRouter(db));
+  const challenges = createChallenges(opts.now);
+  app.use('/api', socialRouter(db, challenges));
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
 
   const stat = dir => express.static(path.join(ROOT, dir), { extensions: ['html'] });
@@ -47,11 +50,13 @@ function createApp(opts = {}){
       authenticate: req => userFromToken(db, tokenFromCookieHeader(req.headers.cookie)),
       getRules: mode => getOfficial(db, mode),
       onGameEnd: rec => recordGame(db, rec),
+      challenges,
+      getUser: id => db.prepare('SELECT * FROM users WHERE id = ?').get(id),
     }, opts.live || {}));
     server.on('close', () => live.close());
     return live;
   }
-  return { app, db, attach, get live(){ return live; } };
+  return { app, db, attach, challenges, get live(){ return live; } };
 }
 
 module.exports = { createApp };

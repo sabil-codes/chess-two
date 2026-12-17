@@ -1,0 +1,139 @@
+// Friends and challenges.
+//
+// Friends: a request from one player to another, accepted by the other. Either side can remove it.
+// Challenges: one player invites another to a game (mode, rated or not). They live in memory for 10 minutes; once
+// accepted, both players open the game page with ?challenge=<id> and the live server starts the game when both are
+// there (see live.js, {t:'join'}). A game is never rated when either player is a bot.
+'use strict';
+const crypto = require('node:crypto');
+const express = require('express');
+const { requireUser } = require('./auth.js');
+
+const MODES = ['turns', 'realtime'];
+const TTL = 10 * 60 * 1000;
+const MAX_OPEN = 5; // challenges one player can have waiting at once
+
+function createChallenges(now = Date.now){
+  const all = new Map(); // id -> challenge
+  const listeners = new Set();
+  const view = c => ({ id: c.id, mode: c.mode, rated: c.rated, status: c.status, created_at: c.created,
+    from: { username: c.from.username }, to: { username: c.to.username } });
+  function sweep(){
+    for (const [id, c] of all){
+      const old = now() - c.created > TTL;
+      if ((c.status === 'pending' && old) || (c.status !== 'pending' && c.status !== 'accepted' && now() - c.changed > 60000) || (c.status === 'accepted' && now() - c.changed > TTL)){
+        if (c.status === 'pending') set(c, 'expired');
+        all.delete(id);
+      }
+    }
+  }
+  function set(c, status){ c.status = status; c.changed = now(); for (const fn of listeners) fn(c); }
+  return {
+    view,
+    get: id => { sweep(); return all.get(id) || null; },
+    forUser(uid){
+      sweep();
+      const list = [...all.values()];
+      return {
+        incoming: list.filter(c => c.to.id === uid && c.status === 'pending').map(view),
+        outgoing: list.filter(c => c.from.id === uid && (c.status === 'pending' || c.status === 'accepted')).map(view),
+      };
+    },
+    create(from, to, mode, rated){
+      sweep();
+      const open = [...all.values()].filter(c => c.from.id === from.id && c.status === 'pending');
+      if (open.length >= MAX_OPEN) return { error: 'You already have ' + MAX_OPEN + ' challenges waiting. Cancel one first.' };
+      const dup = open.find(c => c.to.id === to.id);
+      if (dup) set(dup, 'cancelled'); // a new challenge to the same player replaces the old one
+      const c = { id: crypto.randomUUID(), from: { id: from.id, username: from.username }, to: { id: to.id, username: to.username },
+        mode, rated: !!rated && !from.is_bot && !to.is_bot, status: 'pending', created: now(), changed: now() };
+      all.set(c.id, c);
+      for (const fn of listeners) fn(c);
+      return { challenge: c };
+    },
+    set,
+    onChange: fn => listeners.add(fn),
+  };
+}
+
+function socialRouter(db, challenges){
+  const r = express.Router();
+  const byName = name => typeof name === 'string' && db.prepare('SELECT * FROM users WHERE username = ?').get(name);
+  const bad = (res, code, error) => res.status(code).json({ error });
+
+  // find players by the start of their name
+  r.get('/users', (req, res) => {
+    const q = String(req.query.q || '').trim();
+    if (!/^[A-Za-z0-9_-]{1,20}$/.test(q)) return res.json([]);
+    res.json(db.prepare(`SELECT username, ROUND(elo_turns) AS elo_turns, ROUND(elo_realtime) AS elo_realtime, is_bot FROM users
+      WHERE username LIKE ? ESCAPE '\\' AND pass_hash != '!' ORDER BY username COLLATE NOCASE LIMIT 10`).all(q.replace(/[_%\\]/g, '\\$&') + '%')
+      .map(u => Object.assign(u, { is_bot: !!u.is_bot })));
+  });
+
+  // ---- friends ----
+  r.get('/friends', requireUser, (req, res) => {
+    const me = req.user.id;
+    const rows = db.prepare(`SELECT f.requester_id, f.accepted_at, u.username, ROUND(u.elo_turns) AS elo_turns, ROUND(u.elo_realtime) AS elo_realtime, u.is_bot
+      FROM friends f JOIN users u ON u.id = CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END
+      WHERE f.requester_id = ? OR f.addressee_id = ? ORDER BY u.username COLLATE NOCASE`).all(me, me, me);
+    const pick = x => ({ username: x.username, elo_turns: x.elo_turns, elo_realtime: x.elo_realtime, is_bot: !!x.is_bot });
+    res.json({
+      friends: rows.filter(x => x.accepted_at).map(pick),
+      incoming: rows.filter(x => !x.accepted_at && x.requester_id !== me).map(pick),
+      outgoing: rows.filter(x => !x.accepted_at && x.requester_id === me).map(pick),
+    });
+  });
+  // send a friend request, or accept theirs
+  r.post('/friends/:name', requireUser, (req, res) => {
+    const u = byName(req.params.name);
+    if (!u || u.pass_hash === '!') return bad(res, 404, 'No such player.');
+    if (u.id === req.user.id) return bad(res, 400, 'That’s you.');
+    const theirs = db.prepare('SELECT * FROM friends WHERE requester_id = ? AND addressee_id = ?').get(u.id, req.user.id);
+    if (theirs){
+      if (!theirs.accepted_at) db.prepare('UPDATE friends SET accepted_at = ? WHERE requester_id = ? AND addressee_id = ?').run(Date.now(), u.id, req.user.id);
+      return res.json({ status: 'friends' });
+    }
+    const mine = db.prepare('SELECT * FROM friends WHERE requester_id = ? AND addressee_id = ?').get(req.user.id, u.id);
+    if (mine) return res.json({ status: mine.accepted_at ? 'friends' : 'sent' });
+    const pending = db.prepare('SELECT COUNT(*) AS n FROM friends WHERE requester_id = ? AND accepted_at IS NULL').get(req.user.id).n;
+    if (pending >= 50) return bad(res, 429, 'You have 50 friend requests waiting. Wait for some answers first.');
+    db.prepare('INSERT INTO friends (requester_id, addressee_id, created_at) VALUES (?, ?, ?)').run(req.user.id, u.id, Date.now());
+    res.status(201).json({ status: 'sent' });
+  });
+  // remove a friend, decline their request, or cancel yours
+  r.delete('/friends/:name', requireUser, (req, res) => {
+    const u = byName(req.params.name);
+    if (!u) return bad(res, 404, 'No such player.');
+    db.prepare('DELETE FROM friends WHERE (requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)').run(req.user.id, u.id, u.id, req.user.id);
+    res.json({ status: 'none' });
+  });
+
+  // ---- challenges ----
+  r.get('/challenges', requireUser, (req, res) => res.json(challenges.forUser(req.user.id)));
+  r.post('/challenges', requireUser, (req, res) => {
+    const { to, mode, rated } = req.body || {};
+    if (!MODES.includes(mode)) return bad(res, 400, 'Pick turn-based or real-time.');
+    const u = byName(to);
+    if (!u || u.pass_hash === '!') return bad(res, 404, 'No such player.');
+    if (u.id === req.user.id) return bad(res, 400, 'You can’t challenge yourself.');
+    const out = challenges.create(req.user, u, mode, rated !== false);
+    if (out.error) return bad(res, 429, out.error);
+    res.status(201).json(challenges.view(out.challenge));
+  });
+  r.post('/challenges/:id/:action', requireUser, (req, res) => {
+    const c = challenges.get(req.params.id), act = req.params.action;
+    if (!c || (c.from.id !== req.user.id && c.to.id !== req.user.id)) return bad(res, 404, 'That challenge has expired.');
+    if (act === 'accept' || act === 'decline'){
+      if (c.to.id !== req.user.id) return bad(res, 403, 'Only the player you challenged can answer.');
+      if (c.status !== 'pending') return bad(res, 409, 'That challenge is no longer open.');
+      challenges.set(c, act === 'accept' ? 'accepted' : 'declined');
+    } else if (act === 'cancel'){
+      if (c.status !== 'pending' && c.status !== 'accepted') return bad(res, 409, 'That challenge is no longer open.');
+      challenges.set(c, 'cancelled');
+    } else return bad(res, 404, 'Not found.');
+    res.json(challenges.view(c));
+  });
+  return r;
+}
+
+module.exports = { createChallenges, socialRouter };

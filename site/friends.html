@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1210">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+<title>Friends · Chess Two</title>
+</head>
+<body>
+<main class="container stack" style="--gap:20px">
+  <div class="stack rise" style="--gap:10px"><span class="eyebrow">Friends</span><h2>Friends and challenges</h2>
+    <p class="muted">Add players as friends and challenge them to rated or unrated games. Every game uses the official rules.</p></div>
+  <div class="card rise">
+    <div class="field"><label for="q">Find a player</label><input class="input" id="q" placeholder="Start typing a username" autocomplete="off" spellcheck="false"></div>
+    <div class="people" id="found" style="margin-top:8px"></div>
+  </div>
+  <div class="card rise" id="waiting-card" hidden><h3 style="margin-top:0">Waiting on you</h3><div class="people" id="waiting"></div></div>
+  <div class="card rise"><h3 style="margin-top:0">Your friends</h3><div class="people" id="friends"></div></div>
+  <div class="card rise" id="sent-card" hidden><h3 style="margin-top:0">Sent</h3><div class="people" id="sent"></div></div>
+</main>
+<script>
+addEventListener('DOMContentLoaded', () => C2.ready(me => {
+  if (!me){ location.href = '/login?next=/friends'; return; }
+  const $ = id => document.getElementById(id), esc = C2.esc;
+  const prof = n => '/u?name=' + encodeURIComponent(n);
+  const who = (u, extra) => `<a class="who" href="${prof(u.username)}"><span class="avatar">${esc(u.username[0].toUpperCase())}</span>${esc(u.username)}${u.is_bot ? ' <span class="pill">Bot</span>' : ''}${extra || ''}</a>`;
+  const elo = u => `<span class="elo">${u.elo_turns} \u00B7 ${u.elo_realtime}</span>`;
+  const row = (u, acts, extra) => `<div class="person" data-name="${esc(u.username)}" data-bot="${u.is_bot ? 1 : ''}">${who(u, extra)}${u.elo_turns != null ? elo(u) : ''}<div class="acts">${acts}</div></div>`;
+  const B = (a, label, cls) => `<button class="btn sm ${cls || ''}" data-a="${a}">${label}</button>`;
+  let state = { friends: [], incoming: [], outgoing: [] }, chal = { incoming: [], outgoing: [] };
+
+  async function load(){
+    try { [state, chal] = await Promise.all([C2.api('/api/friends'), C2.api('/api/challenges')]); } catch (e) { return; }
+    const w = chal.incoming.map(c => `<div class="person" data-cid="${esc(c.id)}">${who(c.from, ` <span class="muted" style="font-weight:400">\u00B7 ${c.rated ? 'rated' : 'unrated'} ${C2.MODE[c.mode]} game</span>`)}<div class="acts">${B('accept-c', 'Play', 'primary')}${B('decline-c', 'Decline')}</div></div>`)
+      .concat(state.incoming.map(u => row(u, B('add', 'Accept', 'primary') + B('remove', 'Decline'), ' <span class="muted" style="font-weight:400">\u00B7 wants to be friends</span>')));
+    $('waiting').innerHTML = w.join(''); $('waiting-card').hidden = !w.length;
+    $('friends').innerHTML = state.friends.length ? state.friends.map(u => row(u, B('challenge', 'Challenge', 'primary') + B('remove', 'Remove', 'ghost'))).join('')
+      : '<p class="muted">No friends yet. Find a player above, or open someone\u2019s profile from the leaderboard.</p>';
+    const s = chal.outgoing.map(c => `<div class="person" data-cid="${esc(c.id)}">${who(c.to, ` <span class="muted" style="font-weight:400">\u00B7 ${c.status === 'accepted' ? 'accepted your' : 'your'} ${c.rated ? 'rated' : 'unrated'} ${C2.MODE[c.mode]} challenge</span>`)}<div class="acts"><a class="btn sm primary" href="/chess-two/?challenge=${encodeURIComponent(c.id)}">Go to game</a>${B('cancel-c', 'Cancel', 'ghost')}</div></div>`)
+      .concat(state.outgoing.map(u => row(u, B('remove', 'Cancel request', 'ghost'), ' <span class="muted" style="font-weight:400">\u00B7 friend request sent</span>')));
+    $('sent').innerHTML = s.join(''); $('sent-card').hidden = !s.length;
+    search();
+  }
+
+  let qT = 0;
+  async function search(){
+    const q = $('q').value.trim();
+    if (!q){ $('found').innerHTML = ''; return; }
+    let list = [];
+    try { list = await C2.api('/api/users?q=' + encodeURIComponent(q)); } catch (e) {}
+    if (q !== $('q').value.trim()) return;
+    const rel = n => state.friends.some(u => u.username === n) ? 'friends' : state.outgoing.some(u => u.username === n) ? 'sent' : state.incoming.some(u => u.username === n) ? 'received' : 'none';
+    $('found').innerHTML = list.length ? list.filter(u => u.username !== me.username).map(u => {
+      const r = rel(u.username);
+      const add = r === 'friends' ? '<span class="muted">Friends</span>' : r === 'sent' ? '<span class="muted">Request sent</span>' : B('add', r === 'received' ? 'Accept' : 'Add friend');
+      return row(u, B('challenge', 'Challenge', 'primary') + add);
+    }).join('') : '<p class="muted">No players start with that.</p>';
+  }
+  $('q').addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(search, 200); });
+
+  document.querySelector('main').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-a]'); if (!b) return;
+    const p = b.closest('.person'), name = p.dataset.name, cid = p.dataset.cid, a = b.dataset.a;
+    try {
+      if (a === 'challenge') return C2.challenge(name, !!p.dataset.bot);
+      b.disabled = true;
+      if (a === 'add') await C2.api('/api/friends/' + encodeURIComponent(name), {});
+      if (a === 'remove') await C2.api('/api/friends/' + encodeURIComponent(name), null, 'DELETE');
+      if (a === 'accept-c'){ await C2.api('/api/challenges/' + encodeURIComponent(cid) + '/accept', {}); location.href = '/chess-two/?challenge=' + encodeURIComponent(cid); return; }
+      if (a === 'decline-c') await C2.api('/api/challenges/' + encodeURIComponent(cid) + '/decline', {});
+      if (a === 'cancel-c') await C2.api('/api/challenges/' + encodeURIComponent(cid) + '/cancel', {});
+    } catch (x) { C2.toast(x.message); }
+    load();
+  });
+  load(); setInterval(() => { if (!document.hidden) load(); }, 10000);
+}));
+</script>
+</body>
+</html>

@@ -6,15 +6,18 @@
 // tick it was applied on, so a turn-based game can be replayed exactly for review.
 //
 // Protocol (JSON text frames). Client -> server:
-//   {t:'queue', mode:'turns'|'realtime'}   join that mode's ranked queue
+//   {t:'queue', mode:'turns'|'realtime'}   join that mode's ranked queue (a game against a bot is never rated)
 //   {t:'cancel'}                            leave the queue
+//   {t:'join', challenge}                   wait for (or start) an accepted challenge; see social.js
 //   {t:'req', k:'l', i, x, y, b}            launch piece i toward (x, y) with flick boost b (1 = none)
 //   {t:'req', k:'e', i}                     take en passant with pawn i
 //   {t:'resign'}
 // Server -> client:
 //   {t:'hello', user:{id, username}, game}  on connect; game is set when you have a game in progress
 //   {t:'queued', mode} / {t:'cancelled'}
-//   {t:'start', game}                       game = {id, mode, side, white:{id, username, elo}, black:{...}, rules:{version, params}, seed}
+//   {t:'challenge', c}                      a challenge to or from you changed (new, accepted, declined, cancelled, expired)
+//   {t:'waiting', c}                        you joined a challenge; the game starts when the other player is there too
+//   {t:'start', game}                       game = {id, mode, rated, side, white:{id, username, elo}, black:{...}, rules:{version, params}, seed}
 //   {t:'snap', s}                           engine snapshot, 20 times a second
 //   {t:'rej', error}                        a request was refused (illegal, unaffordable, not your turn...)
 //   {t:'away', side, ms} / {t:'back', side} the opponent dropped / came back
@@ -32,6 +35,8 @@ const MODES = ['turns', 'realtime'];
 //   authenticate(req) -> user {id, username, elo_turns, elo_realtime} or null, from the upgrade request's cookies
 //   getRules(mode)    -> {version, params}: the official rules for ranked games of that mode
 //   onGameEnd(record) called once per finished game (store it, update Elo). May return a promise.
+//   challenges        the challenge store from social.js (optional)
+//   getUser(id)       -> fresh user row (for challenge games), optional
 //   speed             engine ticks per 60th of a second; tests use more to play fast (default 1)
 //   disconnectMs      how long a player may be gone before losing (default 60000)
 //   countdown         seconds before the first move (default 3)
@@ -46,6 +51,14 @@ function createLive(opts){
   const games = new Map();                       // id -> game
   const byUser = new Map();                      // user id -> game id
   const sockets = new Map();                     // user id -> Set of ws
+  const rooms = new Map();                       // challenge id -> Set of user ids waiting there
+  const ch = opts.challenges || null;
+  if (ch) ch.onChange(c => {
+    const msg = { t: 'challenge', c: ch.view(c) };
+    toUser(c.to.id, msg); toUser(c.from.id, msg);
+    if (c.status === 'accepted') tryStart(c);
+    else if (c.status !== 'pending' && c.status !== 'started') rooms.delete(c.id);
+  });
 
   opts.server.on('upgrade', async (req, socket, head) => {
     if (new URL(req.url, 'http://x').pathname !== '/ws') return; // someone else's upgrade
@@ -60,7 +73,19 @@ function createLive(opts){
   const elo = (user, mode) => Math.round(mode === 'turns' ? user.elo_turns ?? 1200 : user.elo_realtime ?? 1200);
   const sideOf = (g, uid) => g.white.id === uid ? 'w' : g.black.id === uid ? 'b' : null;
   function gameInfo(g, uid){
-    return { id: g.id, mode: g.mode, side: sideOf(g, uid), white: g.white, black: g.black, rules: g.rules, seed: g.seed };
+    return { id: g.id, mode: g.mode, rated: g.rated, side: sideOf(g, uid), white: g.white, black: g.black, rules: g.rules, seed: g.seed };
+  }
+  function leaveRooms(uid){ for (const set of rooms.values()) set.delete(uid); }
+  // an accepted challenge starts once both players are on the game page
+  function tryStart(c){
+    const set = rooms.get(c.id);
+    if (!set || c.status !== 'accepted' || !set.has(c.from.id) || !set.has(c.to.id)) return;
+    if (byUser.has(c.from.id) || byUser.has(c.to.id)) return;
+    rooms.delete(c.id);
+    const get = u => (opts.getUser && opts.getUser(u.id)) || u;
+    leaveQueues(c.from.id); leaveQueues(c.to.id);
+    ch.set(c, 'started');
+    start(c.mode, get(c.from), get(c.to), c.rated);
   }
 
   function connected(ws, user){
@@ -81,7 +106,7 @@ function createLive(opts){
       const set = sockets.get(user.id); set.delete(ws);
       if (set.size) return;
       sockets.delete(user.id);
-      leaveQueues(user.id);
+      leaveQueues(user.id); leaveRooms(user.id);
       const gid2 = byUser.get(user.id), g2 = gid2 && games.get(gid2);
       if (g2 && !g2.done){
         const side = sideOf(g2, user.id);
@@ -102,6 +127,16 @@ function createLive(opts){
       match(m.mode);
     } else if (m.t === 'cancel'){
       leaveQueues(user.id); send(ws, { t: 'cancelled' });
+    } else if (m.t === 'join'){
+      const c = ch && typeof m.challenge === 'string' && ch.get(m.challenge);
+      if (!c || (c.from.id !== user.id && c.to.id !== user.id) || (c.status !== 'pending' && c.status !== 'accepted'))
+        return send(ws, { t: 'error', error: 'That challenge is no longer open.' });
+      if (byUser.has(user.id)) return send(ws, { t: 'error', error: 'you already have a game in progress' });
+      leaveQueues(user.id); leaveRooms(user.id);
+      if (!rooms.has(c.id)) rooms.set(c.id, new Set());
+      rooms.get(c.id).add(user.id);
+      send(ws, { t: 'waiting', c: ch.view(c) });
+      tryStart(c);
     } else if (m.t === 'req'){
       const g = games.get(byUser.get(user.id));
       if (!g || g.done) return send(ws, { t: 'rej', error: 'no game in progress' });
@@ -143,12 +178,13 @@ function createLive(opts){
       if (best < 0) continue;
       const b = q[best];
       queues[mode] = q.filter(x => x !== a && x !== b);
-      start(mode, a.user, b.user);
+      start(mode, a.user, b.user, true);
       return match(mode);
     }
   }
 
-  function start(mode, u1, u2){
+  // rated: wanted rated; it is rated only if neither player is a bot
+  function start(mode, u1, u2, rated){
     const flip = crypto.randomInt(2) === 1;
     const [w, b] = flip ? [u2, u1] : [u1, u2];
     const rules = opts.getRules(mode);
@@ -158,6 +194,7 @@ function createLive(opts){
     game.setup(); game.st.running = true; game.st.count = countdown;
     const g = {
       id: crypto.randomUUID(), mode, game, seed, rules: { version: rules.version, params },
+      rated: rated !== false && !w.is_bot && !b.is_bot,
       white: { id: w.id, username: w.username, elo: elo(w, mode) },
       black: { id: b.id, username: b.username, elo: elo(b, mode) },
       moves: [], away: { w: null, b: null }, startedAt: now(), done: false, snapT: 0,
@@ -173,7 +210,7 @@ function createLive(opts){
     for (const u of [g.white, g.black]){ toUser(u.id, { t: 'snap', s: g.game.snapshot() }); toUser(u.id, { t: 'over', result }); byUser.delete(u.id); }
     games.delete(g.id);
     const record = {
-      id: g.id, mode: g.mode, white: g.white, black: g.black, winner: st.over, reason: st.reason,
+      id: g.id, mode: g.mode, rated: g.rated, white: g.white, black: g.black, winner: st.over, reason: st.reason,
       rulesVersion: g.rules.version, params: g.rules.params, seed: g.seed, countdown, moves: g.moves, ticks: st.tick,
       startedAt: g.startedAt, endedAt: now(),
     };

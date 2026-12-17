@@ -16,23 +16,52 @@ function eloUpdate(white, black, score, whiteGames, blackGames){
   };
 }
 
-// Called by the live server when a ranked game ends: saves the game and both players' new ratings in one transaction.
+// Called by the live server when a game ends: saves the game and, for a rated game, both players' new ratings, in one
+// transaction. A game is rated only if rec.rated is true and neither player is a bot (checked again here).
 function recordGame(db, rec){
   const col = rec.mode === 'turns' ? 'turns' : 'realtime';
   return tx(db, () => {
-    const get = id => db.prepare(`SELECT elo_${col} AS elo, games_${col} AS games FROM users WHERE id = ?`).get(id);
+    const get = id => db.prepare(`SELECT elo_${col} AS elo, games_${col} AS games, is_bot FROM users WHERE id = ?`).get(id);
     const w = get(rec.white.id), b = get(rec.black.id);
+    const rated = rec.rated !== false && !w.is_bot && !b.is_bot;
     const score = rec.winner === 'w' ? 1 : rec.winner === 'b' ? 0 : 0.5;
-    const next = eloUpdate(w.elo, b.elo, score, w.games, b.games);
-    const upd = db.prepare(`UPDATE users SET elo_${col} = ?, games_${col} = games_${col} + 1 WHERE id = ?`);
-    upd.run(next.white, rec.white.id); upd.run(next.black, rec.black.id);
+    const next = rated ? eloUpdate(w.elo, b.elo, score, w.games, b.games) : { white: w.elo, black: b.elo };
+    if (rated){
+      const upd = db.prepare(`UPDATE users SET elo_${col} = ?, games_${col} = games_${col} + 1 WHERE id = ?`);
+      upd.run(next.white, rec.white.id); upd.run(next.black, rec.black.id);
+    }
     db.prepare(`INSERT INTO games (id, mode, white_id, black_id, winner, reason, rules_version, params, seed, countdown, ticks,
-      moves, move_count, white_elo_before, black_elo_before, white_elo_after, black_elo_after, started_at, ended_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+      moves, move_count, white_elo_before, black_elo_before, white_elo_after, black_elo_after, started_at, ended_at, rated)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
       rec.id, rec.mode, rec.white.id, rec.black.id, rec.winner, rec.reason, rec.rulesVersion, JSON.stringify(rec.params),
       rec.seed, rec.countdown, rec.ticks, rec.mode === 'turns' ? JSON.stringify(rec.moves) : null,
-      rec.moves.filter(m => m.r.k !== 'resign').length, w.elo, b.elo, next.white, next.black, rec.startedAt, rec.endedAt);
-    return next;
+      rec.moves.filter(m => m.r.k !== 'resign').length, w.elo, b.elo, next.white, next.black, rec.startedAt, rec.endedAt, rated ? 1 : 0);
+    return Object.assign({ rated }, next);
+  });
+}
+
+// Rebuilds every rating from the saved games, in the order they ended. Games with a bot become unrated.
+// Used once when bot games stopped counting (node tools/admin.js recompute-ratings).
+function recomputeRatings(db){
+  return tx(db, () => {
+    db.prepare('UPDATE users SET elo_turns = ?, elo_realtime = ?, games_turns = 0, games_realtime = 0').run(START, START);
+    db.prepare(`UPDATE games SET rated = 0 WHERE white_id IN (SELECT id FROM users WHERE is_bot = 1) OR black_id IN (SELECT id FROM users WHERE is_bot = 1)`).run();
+    const games = db.prepare('SELECT id, mode, white_id, black_id, winner, rated FROM games ORDER BY ended_at, started_at').all();
+    let n = 0;
+    for (const g of games){
+      const col = g.mode === 'turns' ? 'turns' : 'realtime';
+      const get = id => db.prepare(`SELECT elo_${col} AS elo, games_${col} AS games FROM users WHERE id = ?`).get(id);
+      const w = get(g.white_id), b = get(g.black_id);
+      let next = { white: w.elo, black: b.elo };
+      if (g.rated){
+        next = eloUpdate(w.elo, b.elo, g.winner === 'w' ? 1 : g.winner === 'b' ? 0 : 0.5, w.games, b.games);
+        const upd = db.prepare(`UPDATE users SET elo_${col} = ?, games_${col} = games_${col} + 1 WHERE id = ?`);
+        upd.run(next.white, g.white_id); upd.run(next.black, g.black_id); n++;
+      }
+      db.prepare('UPDATE games SET white_elo_before = ?, black_elo_before = ?, white_elo_after = ?, black_elo_after = ? WHERE id = ?')
+        .run(w.elo, b.elo, next.white, next.black, g.id);
+    }
+    return { games: games.length, rated: n };
   });
 }
 
@@ -40,7 +69,7 @@ const gameRow = g => ({
   id: g.id, mode: g.mode, winner: g.winner, reason: g.reason, rules_version: g.rules_version, move_count: g.move_count,
   white: { username: g.white_name, elo_before: Math.round(g.white_elo_before), elo_after: Math.round(g.white_elo_after) },
   black: { username: g.black_name, elo_before: Math.round(g.black_elo_before), elo_after: Math.round(g.black_elo_after) },
-  started_at: g.started_at, ended_at: g.ended_at, reviewable: g.mode === 'turns',
+  started_at: g.started_at, ended_at: g.ended_at, reviewable: g.mode === 'turns', rated: !!g.rated,
 });
 const GAME_SELECT = `SELECT g.*, w.username AS white_name, b.username AS black_name FROM games g
   JOIN users w ON w.id = g.white_id JOIN users b ON b.id = g.black_id`;
@@ -51,14 +80,23 @@ function statsRouter(db){
   r.get('/leaderboard', (req, res) => {
     const m = mode(req.query.mode);
     res.json(db.prepare(`SELECT username, ROUND(elo_${m}) AS elo, games_${m} AS games FROM users
-      WHERE games_${m} > 0 ORDER BY elo_${m} DESC, username LIMIT 100`).all());
+      WHERE games_${m} > 0 AND is_bot = 0 ORDER BY elo_${m} DESC, username LIMIT 100`).all());
   });
   r.get('/users/:name', (req, res) => {
     const u = db.prepare('SELECT * FROM users WHERE username = ?').get(req.params.name);
     if (!u) return res.status(404).json({ error: 'No such player.' });
     const games = db.prepare(`${GAME_SELECT} WHERE g.white_id = ? OR g.black_id = ? ORDER BY g.ended_at DESC LIMIT 50`).all(u.id, u.id);
+    const me = req.user;
+    let friend = 'none';
+    if (me && me.id === u.id) friend = 'self';
+    else if (me){
+      const f = db.prepare(`SELECT requester_id, accepted_at FROM friends WHERE (requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)`).get(me.id, u.id, u.id, me.id);
+      if (f) friend = f.accepted_at ? 'friends' : f.requester_id === me.id ? 'sent' : 'received';
+    }
+    const friends = db.prepare(`SELECT u.username FROM friends f JOIN users u ON u.id = CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END
+      WHERE (f.requester_id = ? OR f.addressee_id = ?) AND f.accepted_at IS NOT NULL ORDER BY u.username COLLATE NOCASE`).all(u.id, u.id, u.id).map(r => r.username);
     res.json({
-      username: u.username, joined: u.created_at,
+      username: u.username, joined: u.created_at, is_bot: !!u.is_bot, friend, friends,
       turns: { elo: Math.round(u.elo_turns), games: u.games_turns },
       realtime: { elo: Math.round(u.elo_realtime), games: u.games_realtime },
       games: games.map(gameRow),
@@ -74,4 +112,4 @@ function statsRouter(db){
   return r;
 }
 
-module.exports = { eloUpdate, recordGame, statsRouter, expected, kFactor, START };
+module.exports = { eloUpdate, recordGame, recomputeRatings, statsRouter, expected, kFactor, START };

@@ -165,7 +165,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
 </head>
 <body>
 <nav class="sitebar" id="sitebar" hidden>
-  <a class="home" href="/">Chess Two</a><a href="/play">Play</a><a class="opt" href="/leaderboard">Leaderboard</a><a class="opt" href="/rules">How to play</a>
+  <a class="home" href="/">Chess Two</a><a href="/play">Play</a><a href="/friends">Friends</a><a class="opt" href="/leaderboard">Leaderboard</a><a class="opt" href="/rules">How to play</a>
   <span class="sp"></span><a id="sitebar-me" href="/login">Log in</a>
 </nav>
 <div id="slash" aria-hidden="true"></div>
@@ -230,8 +230,9 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
         <div class="row"><button id="sound" aria-pressed="true">Sound on</button><button id="fx-toggle" aria-pressed="true">Effects on</button></div>
       </div>
       <div class="ranked" id="ranked" hidden>
-        <h2>Ranked</h2>
-        <p class="note" id="rk-status">A rated game against someone near your level. The server referees, and your Elo changes.</p>
+        <h2 id="rk-title">Ranked</h2>
+        <p class="note" id="rk-status">A rated game against someone near your level. The server referees, and your Elo changes. Games against a practice bot are never rated.</p>
+        <div id="rk-invites"></div>
         <div class="row" id="rk-start">
           <button class="primary" data-rk="turns">Turn-based</button>
           <button class="primary" data-rk="realtime">Real-time</button>
@@ -289,7 +290,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
         <p>After two minutes, sudden death starts: energy refills faster and faster until someone breaks through.</p>
         <p>Capture the king to win.</p>
       </div>
-      <p class="note">Space pauses. E takes en passant. Esc drops the selected piece. N starts a new game. Every rule can be changed under House rules.</p>
+      <p class="note">Space pauses. E takes en passant. Esc drops the selected piece. N starts a new game.<span id="house-note"> Every rule can be changed under House rules.</span></p>
     </div>
 
     <div id="pane-tune" role="tabpanel" aria-labelledby="tab-tune" hidden>
@@ -1117,7 +1118,7 @@ function showOver(){
   else title = st.over === 'w' ? 'You win' : 'Computer wins';
   el('ov-title').textContent = title;
   el('ov-text').textContent = st.reason+(NET && NET.ranked && NET.ranked.note ? ' '+NET.ranked.note : '');
-  el('ov-btn').textContent = NET && NET.ranked ? 'Play another' : NET && NET.role === 'guest' ? 'Ask for a rematch' : 'Play again';
+  el('ov-btn').textContent = NET && NET.ranked ? (NET.ranked.challenge ? 'Back to friends' : 'Play another') : NET && NET.role === 'guest' ? 'Ask for a rematch' : 'Play again';
   el('ov-btn').hidden = !!(NET && NET.role === 'watch');
   el('overlay').hidden = false;
 }
@@ -1140,7 +1141,9 @@ function syncRulesText(){
   document.querySelectorAll('[data-only]').forEach(n => n.classList.toggle('inactive',n.dataset.only !== P.timing));
 }
 el('ov-btn').addEventListener('click', () => {
+  if (el('ov-btn').dataset.close){ delete el('ov-btn').dataset.close; el('overlay').hidden = true; return; }
   if (RK && RK.state === 'queued'){ rkLeave(); return; }
+  if (NET && NET.ranked && NET.ranked.challenge){ location.href = '/friends'; return; }
   if (NET && NET.ranked){ const m = NET.ranked.mode; rkLeave(); rkStart(m); return; }
   const inv = el('ov-btn').dataset.join;
   if (inv){ delete el('ov-btn').dataset.join; audioInit(); netJoin(inv); return; }
@@ -1164,6 +1167,7 @@ el('mode').addEventListener('change', e => {
 });
 el('timing').value = P.timing;
 el('timing').addEventListener('change', e => {
+  if (ON_SITE && !IS_ADMIN){ useOfficial(e.target.value).then(() => { if (st.running) startGame(); else { setup(); st.timing = P.timing; el('ov-text').textContent = introText(); } }); return; }
   P.timing = e.target.value; saveP(); syncRulesText(); refreshJson();
   if (st.running) startGame(); else { st.timing = P.timing; el('ov-text').textContent = introText(); }
 });
@@ -1262,7 +1266,7 @@ function netUi(){
   el('net-start').hidden = on; el('net-joinrow').hidden = on; el('net-live').hidden = !on;
   el('net-copy').hidden = !(on && NET.role === 'host');
   el('mode').disabled = on; el('timing').disabled = on && NET.role !== 'host';
-  el('online').hidden = !!(NET && NET.ranked);
+  el('online').hidden = !!(NET && NET.ranked) || (ON_SITE && !NET && !SITE_FRIEND_CODE);
   el('casual-controls').hidden = !!(NET && NET.ranked); // a ranked game's rules and opponent are set by the server
 }
 async function getRoom(){
@@ -1477,6 +1481,7 @@ function netLeave(quiet){
   try { if (location.hash) history.replaceState(null,'',location.pathname+location.search); } catch (e) {}
   try { const saved = JSON.parse(localStorage.getItem(STORE) || 'null'); P = Object.assign({},DEFAULTS); if (saved) for (const k in DEFAULTS) if (k in saved) P[k] = saved[k]; } catch (e) {}
   setP(P); syncParams();
+  if (ON_SITE && !IS_ADMIN) useOfficial(P.timing); // back to the official rules
   setup(); st.running = false; setNames(); netUi();
   if (!quiet){
     netStatus('Create a game, then send your friend the code or the link. You play White; they play Black on their own device.');
@@ -1507,27 +1512,56 @@ function rkUi(){
   el('rk-resign').hidden = !RK || RK.state !== 'playing';
 }
 const MODE_NAME = {turns:'turn-based', realtime:'real-time'};
-function rkStart(mode){
+// challenge: join that challenge (see /friends) instead of the ranked queue
+function rkStart(mode, challenge){
   if (RK) rkLeave(true);
   if (NET) netLeave(true);
   audioInit();
   const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://')+location.host+'/ws');
-  RK = {ws, mode, state:'connecting', opened:false};
+  RK = {ws, mode, challenge, state:'connecting', opened:false};
   rkUi(); rkStatus('Connecting\u2026');
   ws.onopen = () => { RK.opened = true; };
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (RK && RK.ws === ws) rkMsg(m); };
   ws.onclose = () => {
     if (!RK || RK.ws !== ws) return;
-    if (!RK.opened){ rkLeave(true); rkStatus('Ranked games need an account. <a href="/login?next=/chess-two/?ranked='+mode+'">Log in</a> or <a href="/signup?next=/chess-two/?ranked='+mode+'">sign up</a>.'); return; }
+    if (!RK.opened){ rkLeave(true); rkStatus('Online games need an account. <a href="/login?next=/chess-two/?ranked='+mode+'">Log in</a> or <a href="/signup?next=/chess-two/?ranked='+mode+'">sign up</a>.'); return; }
     if (RK.state === 'playing'){ rkStatus('Connection lost. Reconnecting\u2026'); setTimeout(() => { if (RK && RK.ws === ws) rkReconnect(); },1500); return; }
     if (RK.state !== 'over'){ rkLeave(true); rkStatus('Disconnected. Try again in a moment.'); }
   };
 }
-function rkReconnect(){ const m = RK.mode, s = RK.state; rkStart(m); RK.state = s === 'playing' ? 'connecting' : s; }
+function rkReconnect(){ const m = RK.mode, s = RK.state, c = RK.challenge; rkStart(m,c); RK.state = s === 'playing' ? 'connecting' : s; }
+const RK_IDLE = 'A rated game against someone near your level. The server referees, and your Elo changes. Games against a practice bot are never rated.';
+function chWaitText(c){
+  const me = SITE_USER && SITE_USER.username.toLowerCase(), them = c.from.username.toLowerCase() === me ? c.to.username : c.from.username;
+  const what = (c.rated ? 'rated ' : 'unrated ')+MODE_NAME[c.mode]+' game';
+  return c.status === 'pending' && c.from.username.toLowerCase() === me ? 'Challenge sent. Waiting for '+them+' to accept your '+what+'…'
+    : 'Waiting for '+them+' to join the '+what+'…';
+}
 function rkMsg(m){
   if (m.t === 'hello'){
     if (m.game) return rkBegin(m.game);
-    RK.ws.send(JSON.stringify({t:'queue',mode:RK.mode}));
+    if (RK.challenge) RK.ws.send(JSON.stringify({t:'join',challenge:RK.challenge}));
+    else RK.ws.send(JSON.stringify({t:'queue',mode:RK.mode}));
+  } else if (m.t === 'waiting'){
+    RK.state = 'queued'; RK.c = m.c; RK.mode = m.c.mode; rkUi();
+    el('rk-cancel').textContent = 'Cancel challenge'; el('rk-title').textContent = 'Challenge';
+    rkStatus(C2esc(chWaitText(m.c)));
+    el('ov-title').textContent = 'Challenge';
+    el('ov-text').textContent = chWaitText(m.c);
+    el('ov-btn').textContent = 'Cancel'; el('ov-btn').hidden = false; el('overlay').hidden = false;
+  } else if (m.t === 'challenge'){
+    if (RK.challenge && m.c.id === RK.challenge && RK.state !== 'playing' && RK.state !== 'over'){
+      if (m.c.status === 'accepted'){ RK.c = m.c; rkStatus(C2esc(chWaitText(m.c))); el('ov-text').textContent = chWaitText(m.c); }
+      else if (m.c.status !== 'pending' && m.c.status !== 'started'){
+        const them = m.c.from.username.toLowerCase() === (SITE_USER && SITE_USER.username.toLowerCase()) ? m.c.to.username : m.c.from.username;
+        const why = m.c.status === 'declined' ? them+' declined the challenge.' : m.c.status === 'expired' ? 'The challenge expired.' : 'The challenge was cancelled.';
+        RK.state = 'over'; rkLeave(true); rkStatus(C2esc(why)+' <a href="/friends">Challenge someone</a>');
+        el('ov-title').textContent = 'Challenge'; el('ov-text').textContent = why; el('ov-btn').textContent = 'OK'; el('ov-btn').dataset.close = '1'; el('overlay').hidden = false;
+      }
+    } else if (m.c.status === 'pending' && SITE_USER && m.c.to.username.toLowerCase() === SITE_USER.username.toLowerCase()) chPoll();
+  } else if (m.t === 'error' && RK.challenge && RK.state !== 'playing'){
+    const err = m.error; RK.state = 'over'; rkLeave(true); rkStatus(C2esc(err)+' <a href="/friends">Challenge someone</a>');
+    el('ov-title').textContent = 'Challenge'; el('ov-text').textContent = err; el('ov-btn').textContent = 'OK'; el('ov-btn').dataset.close = '1'; el('overlay').hidden = false;
   } else if (m.t === 'queued'){
     RK.state = 'queued'; RK.t0 = performance.now(); rkUi();
     rkStatus('Finding a '+MODE_NAME[RK.mode]+' opponent near your rating\u2026');
@@ -1541,7 +1575,8 @@ function rkMsg(m){
   else if (m.t === 'back') rkStatus(rkPlaying());
   else if (m.t === 'over'){
     RK.state = 'over'; rkUi();
-    const mine = NET && NET.ranked ? NET.side : null, before = NET && NET.ranked ? (mine === 'w' ? NET.ranked.white.elo : NET.ranked.black.elo) : null;
+    const mine = NET && NET.ranked ? NET.side : null, before = NET && NET.ranked && NET.ranked.rated ? (mine === 'w' ? NET.ranked.white.elo : NET.ranked.black.elo) : null;
+    if (NET && NET.ranked && !NET.ranked.rated){ rkStatus('Game over. It was unrated, so ratings didn\u2019t change. <a href="/friends">Challenge someone</a>'); NET.ranked.note = 'Unrated game.'; }
     fetch('/api/session').then(r => r.json()).then(d => {
       if (!d.user || before === null) return;
       const now = RK && RK.mode === 'turns' ? d.user.elo_turns : d.user.elo_realtime, diff = now-before;
@@ -1549,13 +1584,15 @@ function rkMsg(m){
       if (NET && NET.ranked){ NET.ranked.note = 'Your rating: '+now+' ('+(diff >= 0 ? '+' : '')+diff+').'; if (!el('overlay').hidden) el('ov-text').textContent = st.reason+' '+NET.ranked.note; }
     }).catch(() => {});
     try { RK.ws.close(); } catch (e) {}
-    el('ov-btn').textContent = 'Play another';
+    el('ov-btn').textContent = NET && NET.ranked && NET.ranked.challenge ? 'Back to friends' : 'Play another';
   }
 }
-function rkPlaying(){ const o = NET.side === 'w' ? NET.ranked.black : NET.ranked.white; return 'Ranked '+MODE_NAME[NET.ranked.mode]+' game against <b>'+o.username+'</b> ('+o.elo+'). You are '+(NET.side === 'w' ? 'White' : 'Black')+'.'; }
+function rkPlaying(){ const o = NET.side === 'w' ? NET.ranked.black : NET.ranked.white; return (NET.ranked.rated ? 'Rated ' : 'Unrated ')+MODE_NAME[NET.ranked.mode]+' game against <b>'+C2esc(o.username)+'</b> ('+o.elo+'). You are '+(NET.side === 'w' ? 'White' : 'Black')+'.'; }
+const C2esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function rkBegin(game){
   RK.state = 'playing'; rkUi();
-  NET = {role:'guest',side:game.side,ranked:Object.assign({me:(game.side === 'w' ? game.white : game.black).id},game),code:null,r:null,seq:0,q:[],got:true,wait:false};
+  el('rk-title').textContent = game.rated ? 'Ranked' : 'Unrated';
+  NET = {role:'guest',side:game.side,ranked:Object.assign({me:(game.side === 'w' ? game.white : game.black).id, challenge:!!RK.challenge},game),code:null,r:null,seq:0,q:[],got:true,wait:false};
   st.mode = 'online';
   setP(Object.assign({},DEFAULTS,game.rules.params)); syncParams(); // official rules for this game; your own House rules stay saved
   setup(); st.running = true; setNames(); netUi(); syncRulesText();
@@ -1565,9 +1602,13 @@ function rkBegin(game){
 function rkLeave(quiet){
   const r = RK; RK = null;
   if (r){ r.ws.onclose = null; try { r.ws.close(); } catch (e) {} }
+  // leaving while a challenge still waits cancels it, so the other player isn't left hanging
+  if (r && r.challenge && r.state !== 'playing' && r.state !== 'over') fetch('/api/challenges/'+encodeURIComponent(r.challenge)+'/cancel',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}).catch(() => {});
+  el('rk-cancel').textContent = 'Cancel search'; el('rk-title').textContent = 'Ranked';
+  if (r && r.challenge) try { history.replaceState(null,'',location.pathname+location.hash); } catch (e) {}
   if (NET && NET.ranked) netLeave(quiet);
   else if (!quiet){ el('ov-title').textContent = 'Chess Two'; el('ov-text').textContent = introText(); el('ov-btn').textContent = 'Start game'; }
-  rkUi(); rkStatus('A rated game against someone near your level. The server referees, and your Elo changes.');
+  rkUi(); rkStatus(RK_IDLE);
 }
 for (const b of document.querySelectorAll('[data-rk]')) b.addEventListener('click', () => rkStart(b.dataset.rk));
 el('rk-cancel').addEventListener('click', () => rkLeave());
@@ -1596,12 +1637,41 @@ el('save-official').addEventListener('click', async () => {
     officialNote(r.ok ? 'Saved as the official '+MODE_NAME[P.timing]+' rules, version '+d.version+'.' : (d.error || 'Couldn\u2019t save.'));
   } catch (e) { officialNote('Couldn\u2019t save. Try again.'); }
 });
+// On the website every game starts from the official rules, and only the admin sees House rules (to change them and
+// save them as official). Away from the site (a saved copy, Claude) House rules stay open to everyone.
+let IS_ADMIN = false, SITE_USER = null;
+const SITE_FRIEND_CODE = /^#play-[a-z0-9]{5}$/.test(location.hash); // an old game-code invite link still works
+const OFFICIAL = ON_SITE ? fetch('/api/rules/official').then(r => r.json()).catch(() => null) : null;
+async function useOfficial(timing){
+  const o = await OFFICIAL;
+  if (!o || !o[timing]) return;
+  setP(Object.assign({},DEFAULTS,o[timing].params,{timing})); syncParams();
+}
+// incoming challenges show in the Ranked box, with Play and Decline
+async function chPoll(){
+  if (!SITE_USER || document.hidden) return;
+  let d; try { const r = await fetch('/api/challenges'); if (!r.ok) return; d = await r.json(); } catch (e) { return; }
+  const box = el('rk-invites');
+  box.innerHTML = RK ? '' : d.incoming.map(c => '<p class="note"><b>'+C2esc(c.from.username)+'</b> challenges you to '+(c.rated ? 'a rated' : 'an unrated')+' '+MODE_NAME[c.mode]+' game.</p>'
+    +'<div class="row"><button class="primary" data-ch="accept" data-id="'+C2esc(c.id)+'">Play</button><button data-ch="decline" data-id="'+C2esc(c.id)+'">Decline</button></div>').join('');
+}
+el('rk-invites').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-ch]'); if (!b) return;
+  const id = b.dataset.id, r = await fetch('/api/challenges/'+encodeURIComponent(id)+'/'+b.dataset.ch,{method:'POST',headers:{'content-type':'application/json'},body:'{}'}).catch(() => null);
+  if (b.dataset.ch === 'accept' && r && r.ok){ el('rk-invites').innerHTML = ''; try { history.replaceState(null,'','?challenge='+encodeURIComponent(id)); } catch (x) {} boot = 1; rkStart('turns',id); }
+  else chPoll();
+});
 if (ON_SITE){
   el('ranked').hidden = false; el('official-row').hidden = false; el('sitebar').hidden = false; document.body.classList.add('onsite');
+  el('tab-tune').hidden = true; el('house-note').hidden = true;
+  if (!SITE_FRIEND_CODE) el('online').hidden = true; // friends play through challenges on the site (see /friends)
+  if (!new URLSearchParams(location.search).get('challenge') && !new URLSearchParams(location.search).get('ranked')) useOfficial(P.timing).then(() => { if (!st.running){ setup(); st.timing = P.timing; } });
   fetch('/api/session').then(r => r.json()).then(d => {
     if (!d.user) return;
-    if (d.user.is_admin) el('save-official').hidden = false;
+    SITE_USER = d.user;
+    if (d.user.is_admin){ IS_ADMIN = true; el('save-official').hidden = false; el('tab-tune').hidden = false; el('house-note').hidden = false; }
     el('sitebar-me').textContent = d.user.username; el('sitebar-me').href = '/u?name='+encodeURIComponent(d.user.username);
+    chPoll(); setInterval(chPoll,8000);
   }).catch(() => {});
 }
 
@@ -1949,8 +2019,9 @@ if (hashCode){
   el('ov-btn').dataset.join = hashCode;
 }
 if (matchMedia('(prefers-reduced-motion: reduce)').matches){ boot = 1; introDone(); }
-const rkParam = new URLSearchParams(location.search).get('ranked');
-if (ON_SITE && (rkParam === 'turns' || rkParam === 'realtime')){ boot = 1; rkStart(rkParam); }
+const rkParam = new URLSearchParams(location.search).get('ranked'), chParam = new URLSearchParams(location.search).get('challenge');
+if (ON_SITE && chParam){ boot = 1; rkStart('turns',chParam); }
+else if (ON_SITE && (rkParam === 'turns' || rkParam === 'realtime')){ boot = 1; rkStart(rkParam); }
 requestAnimationFrame(frame);
 })();
 </script>

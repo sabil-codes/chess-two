@@ -31,8 +31,19 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
       html += `<div class="card rise">`;
       html += `<div style="display:flex;align-items:center;gap:16px">`;
       html += `<div class="avatar lg">${avatarLetter}</div>`;
-      html += `<div><h2 style="margin:0">${C2.esc(data.username)}${isMe ? ' <span class="pill">You</span>' : ''}</h2>`;
-      html += `<span class="muted">Joined ${joined}</span></div></div></div>`;
+      html += `<div style="flex:1"><h2 style="margin:0">${C2.esc(data.username)}${isMe ? ' <span class="pill">You</span>' : ''}${data.is_bot ? ' <span class="pill">Bot</span>' : ''}</h2>`;
+      html += `<span class="muted">Joined ${joined}${data.is_bot ? ' \u00B7 practice opponent, games against it are never rated' : ''}</span></div>`;
+      if (me && !isMe){
+        const f = data.friend;
+        const fb = f === 'friends' ? '<button class="btn ghost sm" data-a="unfriend">Remove friend</button>'
+          : f === 'sent' ? '<button class="btn ghost sm" data-a="unfriend">Cancel friend request</button>'
+          : f === 'received' ? '<button class="btn sm" data-a="friend">Accept friend request</button>'
+          : '<button class="btn sm" data-a="friend">Add friend</button>';
+        html += `<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn primary sm" data-a="challenge">Challenge</button>${fb}</div>`;
+      } else if (!me){
+        html += `<a class="btn sm" href="/login?next=${encodeURIComponent(location.pathname + location.search)}">Log in to challenge</a>`;
+      }
+      html += `</div></div>`;
 
       html += `<div class="grid-2">`;
       html += `<div class="card rise"><h3>Turn-based</h3>`;
@@ -45,7 +56,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
       html += `<h3 style="margin-top:0">Recent games</h3>`;
 
       if (!data.games || data.games.length === 0) {
-        html += `<p class="muted">No ranked games yet.<br><a class="btn" href="/play" style="margin-top:12px">Play</a></p>`;
+        html += `<p class="muted">No games yet.<br><a class="btn" href="/play" style="margin-top:12px">Play</a></p>`;
       } else {
         html += `<table class="table"><thead><tr><th>Result</th><th>Opponent</th><th>Mode</th><th>Rating</th><th>When</th><th></th></tr></thead><tbody>`;
         for (const g of data.games) {
@@ -62,7 +73,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
 
           const mine = isWhite ? g.white : g.black;
           const change = Math.round((mine.elo_after ?? mine.elo_before) - mine.elo_before);
-          const changeText = change === 0 ? '0' : (change > 0 ? '+' + Math.round(change) : Math.round(change));
+          const changeText = !g.rated ? 'Unrated' : change === 0 ? '0' : (change > 0 ? '+' + Math.round(change) : Math.round(change));
           const changeColor = change > 0 ? 'var(--ok)' : change < 0 ? 'var(--hit)' : 'var(--muted)';
 
           const mode = g.mode === 'turns' ? 'Turn-based' : 'Real-time';
@@ -80,9 +91,25 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
         }
         html += `</tbody></table>`;
       }
-      html += `</div></div>`;
+      html += `</div>`;
+      if (data.friends && data.friends.length){
+        html += `<div class="card rise"><h3 style="margin-top:0">Friends</h3><div style="display:flex;flex-wrap:wrap;gap:8px">`;
+        for (const n of data.friends) html += `<a class="pill" href="/u?name=${encodeURIComponent(n)}" style="text-decoration:none">${C2.esc(n)}</a>`;
+        html += `</div></div>`;
+      }
+      html += `</div>`;
 
       main.innerHTML = html;
+      main.onclick = async e => {
+        const b = e.target.closest('button[data-a]'); if (!b) return;
+        if (b.dataset.a === 'challenge') return C2.challenge(data.username, data.is_bot);
+        b.disabled = true;
+        try {
+          if (b.dataset.a === 'friend') await C2.api('/api/friends/' + encodeURIComponent(data.username), {});
+          else await C2.api('/api/friends/' + encodeURIComponent(data.username), null, 'DELETE');
+        } catch (x) { C2.toast(x.message); }
+        loadProfile();
+      };
     } catch (e) {
       if (e.status === 404) {
         document.title = 'Player not found · Chess Two';

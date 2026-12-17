@@ -12,7 +12,7 @@ const USERNAME = /^[A-Za-z0-9_-]{3,20}$/;
 const FAIL_LIMIT = 10, FAIL_WINDOW = 15 * 60 * 1000;
 
 const publicUser = u => u && {
-  id: u.id, username: u.username, is_admin: !!u.is_admin,
+  id: u.id, username: u.username, is_admin: !!u.is_admin, is_bot: !!u.is_bot,
   elo_turns: Math.round(u.elo_turns), elo_realtime: Math.round(u.elo_realtime),
   games_turns: u.games_turns, games_realtime: u.games_realtime,
 };
@@ -37,6 +37,8 @@ function authRouter(db, opts = {}){
   // The account that signs up with this name becomes the admin. Unset by default, so that on a public site nobody can
   // claim admin by signing up first; set ADMIN_USERNAME, or use `node tools/admin.js make-admin <name>`.
   const admin = String(opts.adminUsername ?? process.env.ADMIN_USERNAME ?? '').toLowerCase();
+  // practice bots (tools/bot.js) sign up under these names; games against a bot are never rated
+  const bots = new Set(String(opts.botUsernames ?? process.env.BOT_USERNAMES ?? 'practice-bot,practice-bot-rt').toLowerCase().split(',').map(s => s.trim()).filter(Boolean));
   const signups = new Map(); // ip -> [timestamps]: at most SIGNUP_LIMIT new accounts per address per hour
   const secure = !!opts.secureCookies;
   const fails = new Map(); // username (lower case) -> [timestamps]
@@ -63,8 +65,8 @@ function authRouter(db, opts = {}){
     if (mine.length >= SIGNUP_LIMIT) return bad(res, 429, 'Too many new accounts from here. Try again in an hour.');
     mine.push(t); signups.set(ip, mine);
     const hash = bcrypt.hashSync(password, 10);
-    const info = db.prepare('INSERT INTO users (username, pass_hash, is_admin, created_at) VALUES (?, ?, ?, ?)')
-      .run(username, hash, admin && username.toLowerCase() === admin ? 1 : 0, Date.now());
+    const info = db.prepare('INSERT INTO users (username, pass_hash, is_admin, is_bot, created_at) VALUES (?, ?, ?, ?, ?)')
+      .run(username, hash, admin && username.toLowerCase() === admin ? 1 : 0, bots.has(username.toLowerCase()) ? 1 : 0, Date.now());
     startSession(res, Number(info.lastInsertRowid));
     res.status(201).json(publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid)));
   });

@@ -2,6 +2,8 @@
 //   node tools/admin.js make-admin <username>       let this account save the official rules
 //   node tools/admin.js reset-password <username>   set a new random password, print it, and log the account out everywhere
 //   node tools/admin.js delete-account <username>   remove an account: name replaced by deleted-N, can't log in; games stay
+//   node tools/admin.js mark-bot <username>         games against this account are never rated
+//   node tools/admin.js recompute-ratings           rebuild every rating from saved games (bot games don't count)
 //   node tools/admin.js list                         list accounts
 // Uses DB_PATH (default data/chess-two.db), the same as the site.
 'use strict';
@@ -31,10 +33,17 @@ if (cmd === 'make-admin'){
   db.prepare('UPDATE users SET username = ?, pass_hash = ?, is_admin = 0 WHERE id = ?').run(anon, '!', u.id);
   db.prepare('DELETE FROM sessions WHERE user_id = ?').run(u.id);
   console.log(`${u.username} is removed; their games now show ${anon}.`);
+} else if (cmd === 'mark-bot'){
+  const u = find();
+  db.prepare('UPDATE users SET is_bot = 1 WHERE id = ?').run(u.id);
+  console.log(`${u.username} is marked as a bot. Run recompute-ratings to take its past games out of everyone's rating.`);
+} else if (cmd === 'recompute-ratings'){
+  const r = require('../server/ratings.js').recomputeRatings(db);
+  console.log(`Rebuilt ratings from ${r.games} games (${r.rated} rated).`);
 } else if (cmd === 'list'){
-  for (const u of db.prepare('SELECT username, is_admin, games_turns + games_realtime AS games, created_at FROM users ORDER BY created_at').all())
-    console.log(`${u.username}${u.is_admin ? ' (admin)' : ''}  ${u.games} games  joined ${new Date(u.created_at).toLocaleDateString()}`);
+  for (const u of db.prepare('SELECT username, is_admin, is_bot, games_turns + games_realtime AS games, created_at FROM users ORDER BY created_at').all())
+    console.log(`${u.username}${u.is_admin ? ' (admin)' : ''}${u.is_bot ? ' (bot)' : ''}  ${u.games} games  joined ${new Date(u.created_at).toLocaleDateString()}`);
 } else {
-  console.log('Usage: node tools/admin.js make-admin <username> | reset-password <username> | delete-account <username> | list');
+  console.log('Usage: node tools/admin.js make-admin | reset-password | delete-account | mark-bot <username>, or recompute-ratings | list');
   process.exit(cmd ? 1 : 0);
 }

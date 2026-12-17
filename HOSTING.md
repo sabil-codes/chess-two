@@ -102,6 +102,8 @@ node tools/admin.js make-admin SOMEONE
 node tools/admin.js delete-account SOMEONE
 ```
 
+Also `node tools/admin.js mark-bot SOMEONE` (games against that account are never rated) and `node tools/admin.js recompute-ratings` (rebuild every rating from saved games, leaving bot games out).
+
 `reset-password` prints a new password to give to the player privately; they can change it under their name, top right. `delete-account` removes the account and puts an anonymous name on its past games.
 
 Already in place for a public site: at most 5 new accounts per network address per hour, 10 wrong passwords in 15 minutes locks that username for a while, secure log-in cookies over HTTPS, basic security headers, and a privacy page (`/privacy`).
