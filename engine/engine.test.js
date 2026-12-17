@@ -241,3 +241,5 @@ test('noSelfCheck: a side in check with no launch that saves the king loses (che
   assert.equal(g.st.over, 'w');
   assert.match(g.st.reason, /Checkmate/);
 });
+
+module.exports = {game, run, place};
