@@ -31,7 +31,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
   const result = (g, side) => g.winner === 'draw' ? '<span class="pill">Draw</span>' : g.winner === side ? '<span class="pill win">Won</span>' : '<span class="pill loss">Lost</span>';
   const player = (g, side) => { const p = side === 'w' ? g.white : g.black;
     return `<div class="rv-player"><span class="rv-dot ${side}"></span><a href="/u?name=${encodeURIComponent(p.username)}">${C2.esc(p.username)}</a>
-      <span class="muted">${Math.round(p.elo_before)} ${diff(p)}</span><span class="sp"></span><span class="rv-clock" id="clock-${side}"></span>${result(g, side)}</div>`; };
+      <span class="muted">${Math.round(p.elo_before)} ${diff(p)}</span><span class="sp"></span><span class="rv-clock" id="clock-${side}"></span><span id="mat-w" class="rv-mat"></span><span id="mat-b" class="rv-mat"></span>${result(g, side)}</div>`; };
   const fail = text => { title.textContent = 'No game found'; root.innerHTML = `<div class="card"><p>${C2.esc(text)}</p><a class="btn" href="/leaderboard">Leaderboard</a></div>`; };
   if (!id) return fail('This link has no game in it.');
 
@@ -78,6 +78,22 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
       board.draw(view, { highlight: f.last });
       document.getElementById('clock-w').textContent = fmt(f.clock.w);
       document.getElementById('clock-b').textContent = fmt(f.clock.b);
+      const matW = document.getElementById('mat-w'), matB = document.getElementById('mat-b');
+      try {
+        let whiteMat = 0, blackMat = 0;
+        const VAL = window.ChessTwoEngine.VAL || {};
+        for (const p of f.pieces) if (p.alive && p.type !== 'k'){
+          const v = VAL[p.type] || 0;
+          if (p.side === 'w') whiteMat += v; else blackMat += v;
+        }
+        const net = whiteMat - blackMat;
+        matW.className = 'rv-mat' + (net > 0 ? ' win' : '');
+        matB.className = 'rv-mat' + (net < 0 ? ' loss' : '');
+        matW.style.display = net > 0 ? '' : 'none';
+        matB.style.display = net < 0 ? '' : 'none';
+        matW.textContent = net > 0 ? '+' + net : '';
+        matB.textContent = net < 0 ? '−' + Math.abs(net) : '';
+      } catch(_) { matW.style.display = 'none'; matB.style.display = 'none'; }
       scrub.value = cur;
       for (const li of list.children) li.classList.toggle('on', +li.dataset.i === cur);
       const on = list.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
