@@ -44,7 +44,8 @@ function createApp(opts = {}){
   // Pages name their scripts and styles with ?v=<hash of the file>, so a browser or Cloudflare never keeps an old copy
   // after an update (Cloudflare tells browsers to keep scripts for 4 hours). Pages themselves are always re-checked.
   const ASSETS = { '/site.js': 'site/site.js', '/site.css': 'site/site.css', '/board.js': 'site/board.js', '/demo.js': 'site/demo.js',
-    '/engine/engine.js': 'engine/engine.js', '../engine/engine.js': 'engine/engine.js' };
+    '/engine/engine.js': 'engine/engine.js', '../engine/engine.js': 'engine/engine.js',
+    '/engine/ai.js': 'engine/ai.js', '../engine/ai.js': 'engine/ai.js' };
   const pageCache = new Map(); // file -> {mtime, html}
   function versioned(file){
     const st = fs.statSync(file), hit = pageCache.get(file);

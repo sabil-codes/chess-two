@@ -243,6 +243,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
             <option value="easy">Easy computer</option>
             <option value="normal" selected>Normal computer</option>
             <option value="hard">Hard computer</option>
+            <option value="master">Master computer</option>
             <option value="pvp">Two players, one screen</option>
           </select>
         </label>
@@ -345,6 +346,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
 </main>
 
 <script src="../engine/engine.js"></script>
+<script src="../engine/ai.js"></script>
 <script>
 (() => {
 "use strict";
@@ -373,11 +375,8 @@ function saveP(){ try { localStorage.setItem(STORE, JSON.stringify(P)); } catch 
 const {N, JUMP_T, VAL, COSTKEY, S2, ORTHO, DIAG, KN, other, clamp, FLICK_SLOW, FLICK_FAST} = E;
 const GL = {k:'\u265A',q:'\u265B',r:'\u265C',b:'\u265D',n:'\u265E',p:'\u265F'};
 const GFONT = '"Segoe UI Symbol","Apple Symbols","DejaVu Sans","Noto Sans Symbols 2",serif';
-const DIFF = {
-  easy:{interval:1.6,noise:1.4,dodge:.35,risk:.4,think:.6,qte:.3},
-  normal:{interval:.9,noise:.5,dodge:.75,risk:.9,think:.9,qte:.6},
-  hard:{interval:.45,noise:.3,dodge:1,risk:.6,think:1.1,deep:true,qte:.9}
-};
+const AI = window.ChessTwoAI;
+const DIFF = AI.LEVELS;
 const C = {felt:'#3a5675',felt2:'#1d2b40',ivory:'#f2eee2',ebony:'#2a2521',brass:'#c4952b',hit:'#e0533d',chalk:'rgba(240,236,220,'};
 
 // the engine reports sounds and bursts by name; the page picks the colours
@@ -404,9 +403,9 @@ Object.assign(st,{running:false,paused:false,hover:null,mouse:null,mode:'normal'
 const {add, lanes, wallDist, reflect, castRay, trace, strikeOk, costOf, resolveLine, resolveJump, rotate, laneDist, castleFor, aimAt,
   boostOf, flickExtra, applyBoost, launch, stop, qteTake, capture, keepIn, pushOff, kingsCheck, endGame, physics, kingThreat, scanCheck,
   anyMoving, canMove, beginTurn, afterLaunch, attackedBy, attacksOn, candidates, influence} = G;
-let recentLanded = [], recentThreats = [], wasMovingFrame = false, idleAttackKeys = new Set();
+let recentLanded = [], recentThreats = [], wasMovingFrame = false, idleAttackKeys = new Set(), aiState = {recent:[], idle:0};
 const pieceMovingHistory = new WeakMap();
-function setup(){ G.setup(); R = G.R; parts = []; recentLanded = []; recentThreats = []; wasMovingFrame = false; idleAttackKeys = new Set(); }
+function setup(){ G.setup(); R = G.R; parts = []; recentLanded = []; recentThreats = []; wasMovingFrame = false; idleAttackKeys = new Set(); aiState = {recent:[], idle:0}; }
 
 // ================= simulation =================
 // ---------- fast flicks: release a drag quickly and the piece flies faster, for a little more energy ----------
@@ -441,110 +440,18 @@ function updParts(dt){
 }
 
 // ================= computer opponent =================
-function scoreMove(a, side, D){
-  const p = a.p, en = other(side), v = VAL[p.type];
-  let s = 0;
-  for (const c of a.caps) s += VAL[c.type]*(c.type === 'k' ? 25 : 1);
-  const ign = new Set([p, ...a.caps]);
-  const thr = attackedBy(a.ex,a.ey,en,ign);
-  if (thr) s -= v*D.risk*(p.type === 'k' ? 3 : 1);
-  if (attackedBy(p.x,p.y,en,null) && !thr) s += v*.85;
-  if (p.type === 'p'){
-    s += (turns() ? .3 : .75)*(side === 'b' ? a.ey-p.y : p.y-a.ey); // in real-time, pawns press forward harder
-    if ((side === 'b' && a.ey > N-.8) || (side === 'w' && a.ey < .8)) s += 6;
-  } else if (p.type !== 'k'){
-    const c = (x,y) => Math.hypot(x-4,y-4);
-    s += .1*(c(p.x,p.y)-c(a.ex,a.ey));
-    if (!p.moved) s += .25;
-  } else s += a.mode === 'castle' ? .9 : -.4;
-  if (!turns()) s -= a.cost*.08;
-  s += (Math.random()-.5)*D.noise;
-  return s;
-}
-function lookahead(a, side){
-  // play the move on a frozen board, then ask: what do we leave hanging, and do we threaten their king?
-  const p = a.p, ox = p.x, oy = p.y, en = other(side);
-  p.x = a.ex; p.y = a.ey;
-  for (const c of a.caps) c.alive = false;
-  // their best reply: the most material any one launch of theirs could take
-  let worst = 0, kingHit = false;
-  for (const q of pieces){
-    if (!q.alive || q.side !== en || (turns() && q.rest > 1)) continue;
-    for (const r of candidates(q)){
-      let v = 0;
-      for (const c of r.caps) v += c.type === 'k' ? 60 : VAL[c.type];
-      if (v > worst) worst = v;
-    }
-  }
-  const ek = pieces.find(q => q.alive && q.type === 'k' && q.side === en);
-  if (ek && attackedBy(ek.x,ek.y,side,null)) kingHit = true;
-  p.x = ox; p.y = oy;
-  for (const c of a.caps) c.alive = true;
-  return -.9*worst+(kingHit ? 1.5 : 0);
-}
-function bestMove(side, pool, D, energyCap){
-  const all = [];
-  for (const p of pool) for (const a of candidates(p)){
-    if (energyCap !== undefined && a.cost > energyCap) continue;
-    if (G.launchError(p, a)) continue;
-    all.push({a,s:scoreMove(a,side,D)});
-  }
-  if (!all.length) return {best:null,bs:-Infinity};
-  all.sort((x,y) => y.s-x.s);
-  if (D.deep && turns()){
-    const top = all.slice(0,7);
-    for (const t of top) if (!t.a.caps.some(c => c.type === 'k')) t.s += lookahead(t.a,side);
-    top.sort((x,y) => y.s-x.s);
-    return {best:top[0].a,bs:top[0].s};
-  }
-  return {best:all[0].a,bs:all[0].s};
-}
 function aiTurn(dt){
   st.aiT -= dt; if (st.aiT > 0) return;
-  const D = DIFF[st.mode];
-  const pool = pieces.filter(p => p.alive && p.side === 'b' && !p.mv && p.rest === 0);
-  const {best} = bestMove('b',pool,D);
+  const {best} = AI.chooseBestTurnMove(E, G, 'b', st.mode, aiState);
   if (best) launch(best.p,best);
   else afterLaunch();
 }
-function escapes(a, m){
-  if (m.mv.mode === 'jump') return Math.hypot(a.ex-m.mv.tx,a.ey-m.mv.ty) > 2*R+.15;
-  const cx = a.ex-m.x, cy = a.ey-m.y, d = m.mv.d, proj = cx*d[0]+cy*d[1];
-  if (proj < 0 || proj > m.mv.rem+2*R) return true;
-  return Math.abs(cx*d[1]-cy*d[0]) > 2*R+.1;
-}
 function aiTick(dt){
   st.aiT -= dt; if (st.aiT > 0) return;
-  const D = DIFF[st.mode]; st.aiT = D.interval*(.6+Math.random()*.8);
-  const E = energy.b;
-  const ready = pieces.filter(p => p.alive && p.side === 'b' && !p.mv && p.cd <= 0);
-  if (Math.random() < D.dodge){
-    const threats = [];
-    for (const m of pieces){
-      if (!m.alive || m.side !== 'w' || !m.mv) continue;
-      if (m.mv.mode === 'jump'){
-        for (const q of ready) if (Math.hypot(q.x-m.mv.tx,q.y-m.mv.ty) < 2*R+.1) threats.push({q,m});
-      } else if (m.mv.mode !== 'push'){
-        const h = castRay(m.x,m.y,m.mv.d,Math.min(m.mv.rem,wallDist(m.x,m.y,m.mv.d)),new Set([m]),'w');
-        if (h && h.q.side === 'b' && !h.q.mv && h.q.cd <= 0) threats.push({q:h.q,m});
-      }
-    }
-    threats.sort((a,b) => VAL[b.q.type]-VAL[a.q.type]);
-    for (const {q,m} of threats){
-      let best = null, bs = -Infinity;
-      for (const a of candidates(q)){
-        if (a.cost > E || !escapes(a,m)) continue;
-        if (G.launchError(q, a)) continue;
-        const s = scoreMove(a,'b',D); if (s > bs){ bs = s; best = a; }
-      }
-      if (best){ launch(q,best); return; }
-    }
-  }
-  const {best,bs} = bestMove('b',ready,D,E);
-  if (!best) return;
-  const full = E >= P.energyMax*.85;
-  st.aiIdle = full ? (st.aiIdle || 0)+D.interval : 0; // sitting on full energy too long: press on anyway
-  if (bs >= 1.5 || (full && bs > -.5) || (bs > .4 && E >= best.cost+2) || (st.aiIdle > 2.5 && bs > -4)){ st.aiIdle = 0; launch(best.p,best); }
+  const D = DIFF[st.mode] || DIFF.normal;
+  st.aiT = D.interval*(.6+Math.random()*.8);
+  const a = AI.decideRealtime(E, G, 'b', st.mode, aiState);
+  if (a) launch(a.p,a);
 }
 
 // ================= input =================

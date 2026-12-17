@@ -228,13 +228,13 @@ function createGame(opts){
       if (hit){
         const hx = x+d[0]*hit.t, hy = y+d[1]*hit.t;
         if (mode === 'strike' && hit.q.side !== p.side && !strikeOk(p,hit.q.x,hit.q.y)){ ign.add(hit.q); continue; } // slips past a piece it may not strike
-        if (hit.q.side !== p.side && mode !== 'push' && glancing(p,hit.q,x,y,d)){ block = hit.q; x = hx; y = hy; pts.push([x,y]); break; } // brushes it from the side: stops, no capture
+        if (hit.q.side !== p.side && mode !== 'push' && glancing(p,hit.q,x,y,d)){ block = hit.q; x = hx; y = hy; rem = Math.max(0,rem-hit.t); pts.push([x,y]); break; } // brushes it from the side: stops, no capture
         if (hit.q.side !== p.side && mode !== 'push'){
           caps.push(hit.q); ign.add(hit.q);
-          if (caps.length >= P.pierce){ x = hit.q.x; y = hit.q.y; pts.push([hx,hy],[x,y]); break; }
+          if (caps.length >= P.pierce){ x = hit.q.x; y = hit.q.y; rem = Math.max(0,rem-hit.t); pts.push([hx,hy],[x,y]); break; }
           rem -= hit.t; x = hx; y = hy; continue;
         }
-        block = hit.q; x = hx; y = hy; pts.push([x,y]); break;
+        block = hit.q; x = hx; y = hy; rem = Math.max(0,rem-hit.t); pts.push([x,y]); break;
       }
       x += d[0]*seg; y += d[1]*seg; rem -= seg; pts.push([x,y]);
       if (rem > 1e-6){ if (b > 0){ b--; reflect(x,y,d); } else break; }
@@ -274,9 +274,11 @@ function createGame(opts){
       const cands = [];
       for (const q of pieces){
         if (!q.alive || q.air || q === p || q.side === p.side) continue;
-        const cx = q.x-p.x, cy = q.y-p.y, proj = cx*d[0]+cy*d[1], perp = Math.abs(cx*d[1]-cy*d[0]);
+        const cx = q.x-p.x, cy = q.y-p.y, Lq = Math.hypot(cx,cy), proj = cx*d[0]+cy*d[1], perp = Math.abs(cx*d[1]-cy*d[0]);
         if (proj <= 0 || perp > lim(p,q)+1e-9) continue;
-        if (proj-Math.sqrt(Math.max(0,(rad(p)+rad(q))**2-perp*perp)) > dist+1e-9) continue; // aimed short of it
+        const rqSum = rad(p)+rad(q);
+        const touchD = Math.min(proj-Math.sqrt(Math.max(0,rqSum*rqSum-perp*perp)), Lq-rqSum);
+        if (touchD > dist+1e-9) continue; // aimed short of it
         if (mode === 'strike' && !strikeOk(p,q.x,q.y)) continue;
         cands.push({q,proj});
       }
@@ -306,7 +308,9 @@ function createGame(opts){
     const ux = p.x+o[0], uy = p.y+o[1];
     const tx = clamp(ux,R,N-R), ty = clamp(uy,R,N-R);
     let valid = Math.hypot(tx-p.x,ty-p.y) >= 1;
-    if ((P.knightStaysOn ?? false) && Math.hypot(ux-tx,uy-ty) > .02) valid = false; // the jump would leave the board
+    // Allow jumps whose nominal center lands on the 8x8 board [0, N] (clamped at the cushion [R, N-R]),
+    // while refusing jumps that actually leave the board.
+    if ((P.knightStaysOn ?? false) && (ux < -.02 || ux > N+.02 || uy < -.02 || uy > N+.02)) valid = false;
     let caps = [];
     for (const q of pieces){
       if (!q.alive || q.air || q === p) continue;
@@ -345,8 +349,7 @@ function createGame(opts){
     if (attackedBy(p.x,p.y,en,null) || attackedBy(ex,ey,en,new Set([p])) || attackedBy(rx,ey,en,new Set([p]))) return null;
     return {p,mode:'castle',d,dist:2,pts:[[p.x,p.y],[ex,ey]],ex,ey,caps:[],block:null,cost:costOf(p,2),valid:true,rook,rx,ry};
   }
-  // the action a pointer at (mx, my) asks of piece p: snaps to the nearest lane, clamps to range
-  function aimAt(p, mx, my){
+  function _aimRaw(p, mx, my){
     const vx = mx-p.x, vy = my-p.y, L = Math.hypot(vx,vy);
     if (L < .2) return null;
     if (p.type === 'k' && !p.moved && Math.abs(vx) >= 1.6 && Math.abs(vy) < .7){
@@ -356,13 +359,23 @@ function createGame(opts){
     if (ls === null && p.type === 'n'){
       let best = null, bd = -2;
       for (const o of KN){ const dot = (vx*o[0]+vy*o[1])/(L*Math.hypot(o[0],o[1])); if (dot > bd){ bd = dot; best = o; } }
-      return resolveJump(p,best,[mx,my]);
+      return best ? resolveJump(p,best,[mx,my]) : null;
     }
     if (ls === null){ // free-aim king
       const d = [vx/L,vy/L];
       let dist = Math.min(L,P.kingRange);
-      if (P.wallBounces === 0) dist = Math.min(dist,wallDist(p.x,p.y,d));
-      return resolveLine(p,'line',d,dist);
+      const w = P.wallBounces === 0 ? wallDist(p.x,p.y,d) : Infinity;
+      // When aiming across a cushion wall without bounces, slide along the wall instead of stopping dead at distance 0
+      if (P.wallBounces === 0 && w < dist-.05){
+        const cx = clamp(mx,R,N-R), cy = clamp(my,R,N-R);
+        const cvx = cx-p.x, cvy = cy-p.y, cL = Math.hypot(cvx,cvy);
+        if (cL >= .2){
+          const cd = [cvx/cL,cvy/cL], cdist = Math.min(cL,P.kingRange,wallDist(p.x,p.y,cd));
+          if (cdist > w+.05) return resolveLine(p,'line',cd,cdist,[cx,cy]);
+        }
+      }
+      if (P.wallBounces === 0) dist = Math.min(dist,w);
+      return resolveLine(p,'line',d,dist,[mx,my]);
     }
     let best = null, bd = -Infinity;
     for (const ln of ls){ const dot = (vx*ln.d[0]+vy*ln.d[1])/L; if (dot > bd){ bd = dot; best = ln; } }
@@ -371,9 +384,59 @@ function createGame(opts){
     const cross = best.d[0]*vy-best.d[1]*vx, dot = best.d[0]*vx+best.d[1]*vy;
     const ang = Math.atan2(cross,dot);
     if (Math.abs(ang) > spread+1.2) return null;
-    const d = rotate(best.d,clamp(ang,-spread,spread));
-    const want = vx*d[0]+vy*d[1];
-    return resolveLine(p,best.mode,d,laneDist(p,best,d,want),[mx,my]);
+    let clampedAng = clamp(ang,-spread,spread);
+    let d = rotate(best.d,clampedAng);
+    let want = vx*d[0]+vy*d[1];
+    let dist = laneDist(p,best,d,want);
+    // With aimSpread > 0 and no wall bounces, pointing slightly into the board edge shouldn't stall against the wall
+    // when the lane itself (or an inward-clamped target in [R, N-R]) continues smoothly along the edge.
+    if (P.wallBounces === 0 && spread > 0 && (mx < R || mx > N-R || my < R || my > N-R) && dist < Math.min(want,best.max)-.05){
+      const cx = clamp(mx,R,N-R), cy = clamp(my,R,N-R);
+      const cvx = cx-p.x, cvy = cy-p.y, cL = Math.hypot(cvx,cvy);
+      if (cL >= .2){
+        const cang = clamp(Math.atan2(best.d[0]*cvy-best.d[1]*cvx,best.d[0]*cvx+best.d[1]*cvy),-spread,spread);
+        const cd = rotate(best.d,cang), cwant = cvx*cd[0]+cvy*cd[1], cdist = laneDist(p,best,cd,cwant);
+        if (cdist > dist+.05) return resolveLine(p,best.mode,cd,cdist,[cx,cy]);
+      }
+      const bwant = Math.max(0,dot), bdist = laneDist(p,best,best.d,bwant);
+      if (bdist > dist+.05){ d = best.d; want = bwant; dist = bdist; }
+    }
+    return resolveLine(p,best.mode,d,dist,[mx,my]);
+  }
+  // Clicking/dragging directly onto (or the outer edge rim of) a reachable enemy puck should capture it reliably,
+  // even when it rests on a board edge/corner where a slightly skewed cursor would cross into an adjacent wall lane.
+  function targetDiscAt(p, mx, my){
+    const ecx = clamp(mx,R,N-R), ecy = clamp(my,R,N-R);
+    let best = null, bd = Infinity;
+    for (const q of pieces){
+      if (!q.alive || q.air || q === p || q.side === p.side) continue;
+      const dRaw = Math.hypot(q.x-mx,q.y-my);
+      const edgeQ = q.x <= R+.3 || q.x >= N-R-.3 || q.y <= R+.3 || q.y >= N-R-.3;
+      const dUse = edgeQ && (mx < R || mx > N-R || my < R || my > N-R) ? Math.min(dRaw,Math.hypot(q.x-ecx,q.y-ecy)) : dRaw;
+      if (dUse <= rad(q)+.14 && dUse < bd && reaches(p,q.x,q.y,null,rad(q))){ bd = dUse; best = q; }
+    }
+    return best;
+  }
+  // the action a pointer at (mx, my) asks of piece p: snaps to the nearest lane, clamps to range
+  function aimAt(p, mx, my){
+    const q = targetDiscAt(p,mx,my);
+    if (q){
+      if (p.type === 'n' && lanes(p) === null){
+        let best = null, bd = Infinity;
+        for (const o of KN){
+          const a = resolveJump(p,o,[q.x,q.y]);
+          if (a.valid && a.caps.includes(q)){
+            const distToTarget = Math.hypot(a.ex-q.x,a.ey-q.y);
+            if (distToTarget < bd){ bd = distToTarget; best = a; }
+          }
+        }
+        if (best) return best;
+      } else {
+        const a = _aimRaw(p,q.x,q.y);
+        if (a && a.valid && a.caps.includes(q)) return a;
+      }
+    }
+    return _aimRaw(p,mx,my);
   }
 
   // ================= simulation =================
@@ -415,6 +478,7 @@ function createGame(opts){
     const m = p.mv;
     if (m.mode === 'push' && p.alive && Math.hypot(p.x-m.sx,p.y-m.sy) > P.pawnPush+.25) qteCheck(p,m.sx,m.sy);
     p.mv = null; p.air = false; p.h = 0; p.cd = turns() ? 0 : P.cooldown;
+    keepIn(p);
     if (p.type === 'p' && ((p.side === 'w' && p.y < .8) || (p.side === 'b' && p.y > N-.8))){
       p.type = 'q'; burst(p.x,p.y,'brass',26); sfx('promote');
     }
@@ -561,7 +625,7 @@ function createGame(opts){
           let s = Math.min((m.spd || P.speed)*sdt,m.rem);
           const w = wallDist(p.x,p.y,m.d);
           if (s >= w){
-            s = w; p.x += m.d[0]*s; p.y += m.d[1]*s; m.rem -= s;
+            s = w; p.x += m.d[0]*s; p.y += m.d[1]*s; m.rem -= s; keepIn(p);
             if (m.rem > 1e-6){
               if (m.b > 0){ m.b--; reflect(p.x,p.y,m.d); m.sx = p.x; m.sy = p.y; burst(p.x,p.y,'chalk',5); }
               else m.done = true;
@@ -762,7 +826,7 @@ function createGame(opts){
         const ux = e.x+o[0], uy = e.y+o[1];
         const tx = clamp(ux,R,N-R), ty = clamp(uy,R,N-R);
         if (Math.hypot(tx-e.x,ty-e.y) < 1) continue;
-        if ((P.knightStaysOn ?? false) && Math.hypot(ux-tx,uy-ty) > .02) continue;
+        if ((P.knightStaysOn ?? false) && (ux < -.02 || ux > N+.02 || uy < -.02 || uy > N+.02)) continue;
         if (P.ownBlock && pieces.some(q => q.alive && !q.air && q.side === e.side && !s.has(q) && Math.hypot(q.x-tx,q.y-ty) < r0+rad(q))) continue;
         if (Math.hypot(tx-x,ty-y) < r0+tr) return true;
       }
@@ -785,8 +849,8 @@ function createGame(opts){
       let d = ln.d, proj = cx*d[0]+cy*d[1];
       if (ang <= spread){ d = [cx/L,cy/L]; proj = L; }
       else if (proj <= 0 || Math.abs(cx*d[1]-cy*d[0]) > (P.passBy ? Math.min(1,P.captureLine ?? 1)*(r0+tr) : Math.min(2*R*.9,(P.captureLine ?? 1)*(r0+R)))) continue;
-      if (proj > ln.max+2*R) continue;
       if (P.passBy){ d = [cx/L,cy/L]; proj = L; } // the capture flies straight at the target
+      if (proj > ln.max+(P.passBy ? r0+tr : 2*R)) continue;
       const h = castRay(e.x,e.y,d,proj,s,e.side,r0,e);
       if (!h || h.t >= proj-(P.passBy ? r0+tr : 2*R)-.03) return true;
     }
@@ -861,6 +925,13 @@ function createGame(opts){
         const ang = i*Math.PI/8, d = [Math.cos(ang),Math.sin(ang)];
         const w = P.wallBounces ? P.kingRange : Math.min(P.kingRange,wallDist(p.x,p.y,d));
         for (const f of [.55,1]){ const a = resolveLine(p,'line',d,w*f); if (a.valid) out.push(a); }
+      }
+      for (const q of pieces){
+        if (!q.alive || q.air || q.side === p.side) continue;
+        if (Math.hypot(q.x-p.x,q.y-p.y) <= P.kingRange+rad(p)+rad(q)+.1){
+          const a = aimAt(p,q.x,q.y);
+          if (a && a.valid && a.caps.includes(q)) out.push(a);
+        }
       }
       return out;
     }

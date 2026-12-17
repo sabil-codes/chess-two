@@ -487,3 +487,52 @@ test('turns mode: no check QTE, no en-passant QTE, clock pauses during move, con
   run(gq, 2);
   assert.equal(gq.st.qte, null, 'no QTE popup in turn-based mode');
 });
+
+test('edge captures: outer-rim clicks on corner/edge pieces and wall-sliding kings succeed', () => {
+  // Queen aiming at the upper-right rim of a corner enemy queen must capture it rather than hitting the top wall
+  const g = game({ timing: 'turns' });
+  place(g, [['k', 'w', 0.5, 7.5], ['k', 'b', 4.5, 4.5], ['q', 'w', 6.886, 0.535], ['q', 'b', 7.66, 0.34]]);
+  const wq = g.pieces[2], bq = g.pieces[3];
+  const aCorner = g.aimAt(wq, 7.91, 0.09);
+  assert.ok(aCorner && aCorner.valid && aCorner.caps.includes(bq), 'corner queen captured when clicking its outer edge');
+
+  // King on the right wall aiming slightly outside the cushion slides along the edge and captures cleanly
+  place(g, [['k', 'w', 7.66, 4.5], ['k', 'b', 0.5, 0.5], ['p', 'b', 7.66, 3.3]]);
+  const wk = g.pieces[0], bp = g.pieces[2];
+  const aWalk = g.aimAt(wk, 7.68, 3.8);
+  assert.ok(aWalk && aWalk.valid && aWalk.ey < 4.2, 'king on edge slides along wall when pointer nudges outward');
+  const aCap = g.aimAt(wk, 7.91, 3.3);
+  assert.ok(aCap && aCap.valid && aCap.caps.includes(bp), 'king captures enemy against wall when clicking outer disc');
+
+  // With aimSpread > 0 (loose aim), a rook near an edge slides along the edge and captures edge pieces
+  const gl = game({ timing: 'turns', aimSpread: 18 });
+  place(gl, [['k', 'w', 0.5, 0.5], ['k', 'b', 4.5, 4.5], ['r', 'w', 2.473, 7.645], ['p', 'b', 4.863, 7.66]]);
+  const wr = gl.pieces[2], bp2 = gl.pieces[3];
+  const aLoose = gl.aimAt(wr, 4.863, 7.91);
+  assert.ok(aLoose && aLoose.valid && aLoose.caps.includes(bp2), 'loose-aim rook captures edge pawn when clicking outer rim');
+});
+
+test('edge captures: knight captures on edge files/ranks even from slightly offset continuous positions', () => {
+  const g = game({ timing: 'turns', knightStaysOn: true });
+  place(g, [['k', 'w', 0.5, 7.5], ['k', 'b', 0.5, 0.5], ['n', 'w', 5.84, 3.60], ['r', 'b', 7.66, 4.80]]);
+  const wn = g.pieces[2], br = g.pieces[3];
+  assert.equal(g.reaches(wn, br.x, br.y, null, g.rad(br)), true, 'knight reaches edge rook when jump center stays in [0, 8]');
+  const a = g.aimAt(wn, 7.88, 4.80);
+  assert.ok(a && a.valid && a.caps.includes(br), 'knight captures edge rook on click');
+  assert.equal(g.request('w', { k: 'l', i: 2, x: 7.88, y: 4.80 }).ok, true);
+  run(g, 3);
+  assert.equal(br.alive, false, 'edge rook captured by knight leap');
+});
+
+test('reaches and aimAt agree on edge-of-range pawn strikes and blocked slider paths stay valid up to blocker', () => {
+  const g = game({ timing: 'turns' });
+  place(g, [['k', 'w', 4.5, 7.5], ['k', 'b', 4.5, 0.5], ['p', 'w', 1.736, 5.6], ['n', 'b', 0.34, 4.0]]);
+  const wp = g.pieces[2], bn = g.pieces[3];
+  if (g.reaches(wp, bn.x, bn.y, null, g.rad(bn))) {
+    const a = g.aimAt(wp, bn.x, bn.y);
+    assert.ok(a && a.valid && a.caps.includes(bn), 'pawn strike succeeds whenever reaches() says true');
+  }
+  place(g, [['k', 'w', 7.66, 4.5], ['k', 'b', 0.5, 0.5], ['q', 'w', 7.66, 6.5]]);
+  const aBlocked = g.aimAt(g.pieces[2], 7.66, 3.3);
+  assert.ok(aBlocked && aBlocked.valid && aBlocked.ey < 5.3, 'slider moving along edge up to a friendly blocker stays valid');
+});
