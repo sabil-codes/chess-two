@@ -34,7 +34,7 @@ Settings (environment variables, see `.env.example`):
 |---|---|---|
 | `PORT` | 3000 | Port to listen on |
 | `DB_PATH` | `data/chess-two.db` | Where the SQLite database lives. Back this file up. |
-| `ADMIN_USERNAME` | `yasseen` | The account with this username becomes the admin when it signs up, and can save the official rule sets. |
+| `ADMIN_USERNAME` | none | The account with this username becomes the admin when it signs up. On a public site leave it unset and run `node tools/admin.js make-admin <name>` (the admin can save the official rule sets). |
 | `SECURE_COOKIES` | off | Set to `1` when serving over HTTPS. |
 
 With Docker: `docker build -t chess-two . && docker run -p 3000:3000 -v chess-two-data:/app/data chess-two`.

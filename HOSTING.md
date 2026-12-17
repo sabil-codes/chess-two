@@ -20,7 +20,7 @@ Steps marked **(you)** need your accounts or a payment. Steps marked **(Claude)*
 
 A tunnel connects the Mac out to Cloudflare, and Cloudflare serves your address over HTTPS. Nothing on your router or firewall changes, and your home IP address stays private.
 
-1. **(Claude)** Make the site a background service that starts when you log in and restarts if it stops (a launchd job), instead of the current trial process. Keep the database at `~/code/chess-two/data/chess-two.db`.
+1. **(Claude, with your OK)** Make the site a background service that starts when you log in and restarts if it stops: `sh tools/mac-service.sh install` (and `sh tools/mac-service.sh install https` once step 5 is done). The database stays at `~/code/chess-two/data/chess-two.db`. `sh tools/mac-service.sh uninstall` undoes it.
 2. **(you)** Install the tunnel program: open Terminal and type
    ```bash
    brew install cloudflared
@@ -40,11 +40,11 @@ A tunnel connects the Mac out to Cloudflare, and Cloudflare serves your address 
    ```bash
    cloudflared tunnel route dns chess-two play.yourdomain.com
    ```
-5. **(Claude)** Write `~/.cloudflared/config.yml` so the tunnel serves `http://localhost:3000` at your address, install the tunnel as a service (`cloudflared service install`) so it starts with the Mac, and restart the site with `SECURE_COOKIES=1` (log-in cookies only travel over HTTPS).
+5. **(Claude)** Write `~/.cloudflared/config.yml` so the tunnel serves `http://localhost:3000` at your address, install the tunnel as a service (`cloudflared service install`) so it starts with the Mac, and reinstall the site service with `sh tools/mac-service.sh install https` (log-in cookies then only travel over HTTPS).
 6. **(you)** In System Settings, Energy: turn on "Prevent automatic sleeping when the display is off" and "Start up automatically after a power failure".
 7. **(Claude)** Nightly backup: copy the database with `sqlite3 data/chess-two.db ".backup 'backup-DATE.db'"` into a backups folder in iCloud Drive, keeping the last 14.
 8. **(you)** Free uptime alert: at uptimerobot.com add an HTTPS monitor for `https://play.yourdomain.com/api/health`, so you get an email if the site goes down.
-9. **(you)** Sign up on the live site with the username `yasseen`. That account is the admin and can save the official rules for each mode.
+9. Your existing `yasseen` account on the Mac is already the admin (it can save the official rules for each mode). Nobody else can become admin by signing up. To make another account admin, or to help a player who forgot their password, see "Running the site" below.
 
 Good to know: the site is down whenever the Mac is off, asleep, restarting for an update, or offline. It needs well under 200 MB of memory, so the local models are not affected.
 
@@ -85,8 +85,27 @@ If the e2-micro ever gets slow (many games at once), switching to `e2-small` is 
 
 ---
 
-## Before opening it to strangers
+## Running the site
 
-- Password reset by email (today a forgotten password needs the admin).
-- A limit on new sign-ups from one address per hour.
-- A short privacy page (what is stored: username, password hash, games, ratings).
+On the machine that hosts it, in the `chess-two` folder (on the Google server add `DB_PATH=/var/lib/chess-two/chess-two.db ` in front):
+
+```bash
+node tools/admin.js list
+```
+```bash
+node tools/admin.js reset-password SOMEONE
+```
+```bash
+node tools/admin.js make-admin SOMEONE
+```
+```bash
+node tools/admin.js delete-account SOMEONE
+```
+
+`reset-password` prints a new password to give to the player privately; they can change it under their name, top right. `delete-account` removes the account and puts an anonymous name on its past games.
+
+Already in place for a public site: at most 5 new accounts per network address per hour, 10 wrong passwords in 15 minutes locks that username for a while, secure log-in cookies over HTTPS, basic security headers, and a privacy page (`/privacy`).
+
+The practice bots (`practice-bot`, `practice-bot-rt`) are for testing. On a public site, either stop them (they only run when started with `npm run bot`) or keep them as an always-available opponent: they play random moves, so they also give away rating points.
+
+Not done yet: password reset by email (today the owner resets it with the command above).

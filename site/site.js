@@ -53,6 +53,12 @@
     if (out) out.addEventListener('click', async () => { await C2.api('/api/logout', {}); location.href = '/'; });
   }
 
+  function footer(){
+    let f = document.querySelector('footer.footer');
+    if (!f){ f = document.createElement('footer'); f.className = 'footer'; document.body.append(f); }
+    f.innerHTML = `<div class="container foot"><span>Chess Two</span><nav>${link('/rules', 'How to play')}${link('/leaderboard', 'Leaderboard')}${link('/privacy', 'Privacy')}</nav></div>`;
+  }
+
   let resolveUser;
   C2.user = new Promise(r => { resolveUser = r; });
   C2.ready = fn => C2.user.then(fn);
@@ -60,6 +66,7 @@
     let user = null;
     try { user = (await C2.api('/api/session')).user; } catch (e) {}
     topbar(user);
+    footer();
     resolveUser(user);
   });
 

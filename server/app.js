@@ -17,6 +17,12 @@ function createApp(opts = {}){
   seedRules(db);
   const app = express();
   app.disable('x-powered-by');
+  // behind a tunnel or reverse proxy on this machine (cloudflared, Caddy), trust its X-Forwarded-For for req.ip
+  app.set('trust proxy', 'loopback');
+  app.use((req, res, next) => {
+    res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'SAMEORIGIN' });
+    next();
+  });
   app.use(express.json({ limit: '64kb' }));
   app.use(cookieParser());
   app.use(loadUser(db));

@@ -68,7 +68,7 @@ test('too many wrong passwords lock the username for a while', async () => {
 });
 
 test('official rules: defaults for both modes, only the admin saves, versions go up, junk is cleaned', async () => {
-  const t = await start(), anon = t.client(), user = t.client(), admin = t.client();
+  const t = await start({ adminUsername: 'yasseen' }), anon = t.client(), user = t.client(), admin = t.client();
   const o = (await anon.get('/api/rules/official')).json;
   assert.equal(o.turns.version, 1); assert.equal(o.turns.params.timing, 'turns');
   assert.equal(o.realtime.params.timing, 'realtime');
@@ -135,5 +135,18 @@ test('a ranked game end to end: two accounts, matchmaking, resign, Elo, leaderbo
   assert.equal(re.st.over, 'w');
   assert.ok(re.pieces[p].y < 5.5, 'the replayed pawn moved');
   wa.close(); wb.close();
+  await t.stop();
+});
+
+test('launch safety: no admin by default, sign-up limit per address, security headers', async () => {
+  const t = await start();
+  const y = await t.client().post('/api/signup', { username: 'yasseen', password: 'longenough' });
+  assert.equal(y.json.is_admin, false, 'nobody becomes admin just by picking a name');
+  for (let i = 0; i < 4; i++) assert.equal((await t.client().post('/api/signup', { username: 'user' + i, password: 'longenough' })).status, 201);
+  const sixth = await t.client().post('/api/signup', { username: 'user9', password: 'longenough' });
+  assert.equal(sixth.status, 429);
+  const res = await fetch(t.base + '/');
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(res.headers.get('x-frame-options'), 'SAMEORIGIN');
   await t.stop();
 });

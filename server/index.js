@@ -1,4 +1,4 @@
-// Starts the website: PORT (default 3000), DB_PATH (default data/chess-two.db), ADMIN_USERNAME (default yasseen).
+// Starts the website: PORT (default 3000), DB_PATH (default data/chess-two.db), ADMIN_USERNAME (no default: see tools/admin.js).
 'use strict';
 const http = require('node:http');
 const path = require('node:path');

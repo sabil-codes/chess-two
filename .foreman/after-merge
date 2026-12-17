@@ -1,13 +1,21 @@
 #!/bin/sh
-# Run by Foreman after it merges a task into main: restart the local trial site (:3000) and its practice bots.
+# Run by Foreman after it merges a task into main: restart the local site (:3000) and its practice bots.
 cd "$(dirname "$0")/.." || exit 1
 npm install --silent >/dev/null 2>&1
-for p in $(pgrep -f "node server/index.js") $(pgrep -f "tools/bot.js"); do
+for p in $(pgrep -f "tools/bot.js"); do
   lsof -a -d cwd -p "$p" 2>/dev/null | grep -q "$(pwd)$" && kill "$p"
 done
-sleep 1
 mkdir -p data
-nohup node server/index.js > data/server.log 2>&1 &
+if launchctl print "gui/$(id -u)/com.chesstwo.site" >/dev/null 2>&1; then
+  # installed as a service (tools/mac-service.sh): let launchd restart it
+  launchctl kickstart -k "gui/$(id -u)/com.chesstwo.site"
+else
+  for p in $(pgrep -f "node server/index.js"); do
+    lsof -a -d cwd -p "$p" 2>/dev/null | grep -q "$(pwd)$" && kill "$p"
+  done
+  sleep 1
+  nohup node server/index.js > data/server.log 2>&1 &
+fi
 sleep 2
 nohup node tools/bot.js turns > data/bot-turns.log 2>&1 &
 nohup node tools/bot.js realtime > data/bot-realtime.log 2>&1 &

@@ -7,6 +7,7 @@ const bcrypt = require('bcryptjs');
 
 const COOKIE = 'c2s';
 const SESSION_DAYS = 30;
+const SIGNUP_LIMIT = 5;
 const USERNAME = /^[A-Za-z0-9_-]{3,20}$/;
 const FAIL_LIMIT = 10, FAIL_WINDOW = 15 * 60 * 1000;
 
@@ -33,7 +34,10 @@ function tokenFromCookieHeader(header){
 }
 
 function authRouter(db, opts = {}){
-  const admin = String(opts.adminUsername ?? process.env.ADMIN_USERNAME ?? 'yasseen').toLowerCase();
+  // The account that signs up with this name becomes the admin. Unset by default, so that on a public site nobody can
+  // claim admin by signing up first; set ADMIN_USERNAME, or use `node tools/admin.js make-admin <name>`.
+  const admin = String(opts.adminUsername ?? process.env.ADMIN_USERNAME ?? '').toLowerCase();
+  const signups = new Map(); // ip -> [timestamps]: at most SIGNUP_LIMIT new accounts per address per hour
   const secure = !!opts.secureCookies;
   const fails = new Map(); // username (lower case) -> [timestamps]
   const r = express.Router();
@@ -55,9 +59,12 @@ function authRouter(db, opts = {}){
       return bad(res, 400, 'Passwords need at least 8 characters.');
     if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(username))
       return bad(res, 409, 'That username is taken.');
+    const ip = req.ip || '', t = Date.now(), mine = (signups.get(ip) || []).filter(x => t - x < 36e5);
+    if (mine.length >= SIGNUP_LIMIT) return bad(res, 429, 'Too many new accounts from here. Try again in an hour.');
+    mine.push(t); signups.set(ip, mine);
     const hash = bcrypt.hashSync(password, 10);
     const info = db.prepare('INSERT INTO users (username, pass_hash, is_admin, created_at) VALUES (?, ?, ?, ?)')
-      .run(username, hash, username.toLowerCase() === admin ? 1 : 0, Date.now());
+      .run(username, hash, admin && username.toLowerCase() === admin ? 1 : 0, Date.now());
     startSession(res, Number(info.lastInsertRowid));
     res.status(201).json(publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid)));
   });

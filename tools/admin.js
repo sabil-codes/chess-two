@@ -1,0 +1,40 @@
+// Account admin for the site owner, run on the machine that hosts the site (stop nothing; it works while the site runs).
+//   node tools/admin.js make-admin <username>       let this account save the official rules
+//   node tools/admin.js reset-password <username>   set a new random password, print it, and log the account out everywhere
+//   node tools/admin.js delete-account <username>   remove an account: name replaced by deleted-N, can't log in; games stay
+//   node tools/admin.js list                         list accounts
+// Uses DB_PATH (default data/chess-two.db), the same as the site.
+'use strict';
+const path = require('node:path');
+const crypto = require('node:crypto');
+const bcrypt = require('bcryptjs');
+const { openDb } = require('../server/db.js');
+
+const [cmd, name] = process.argv.slice(2);
+const db = openDb(process.env.DB_PATH || path.join(__dirname, '..', 'data', 'chess-two.db'));
+const find = () => {
+  const u = name && db.prepare('SELECT * FROM users WHERE username = ?').get(name);
+  if (!u){ console.error(name ? `No account called ${name}.` : 'Give a username.'); process.exit(1); }
+  return u;
+};
+if (cmd === 'make-admin'){
+  const u = find();
+  db.prepare('UPDATE users SET is_admin = 1 WHERE id = ?').run(u.id);
+  console.log(`${u.username} is now the admin.`);
+} else if (cmd === 'reset-password'){
+  const u = find(), pw = crypto.randomBytes(9).toString('base64url');
+  db.prepare('UPDATE users SET pass_hash = ? WHERE id = ?').run(bcrypt.hashSync(pw, 10), u.id);
+  db.prepare('DELETE FROM sessions WHERE user_id = ?').run(u.id);
+  console.log(`New password for ${u.username}: ${pw}\nGive it to them privately; they can change it under their name, top right.`);
+} else if (cmd === 'delete-account'){
+  const u = find(), anon = 'deleted-' + u.id;
+  db.prepare('UPDATE users SET username = ?, pass_hash = ?, is_admin = 0 WHERE id = ?').run(anon, '!', u.id);
+  db.prepare('DELETE FROM sessions WHERE user_id = ?').run(u.id);
+  console.log(`${u.username} is removed; their games now show ${anon}.`);
+} else if (cmd === 'list'){
+  for (const u of db.prepare('SELECT username, is_admin, games_turns + games_realtime AS games, created_at FROM users ORDER BY created_at').all())
+    console.log(`${u.username}${u.is_admin ? ' (admin)' : ''}  ${u.games} games  joined ${new Date(u.created_at).toLocaleDateString()}`);
+} else {
+  console.log('Usage: node tools/admin.js make-admin <username> | reset-password <username> | delete-account <username> | list');
+  process.exit(cmd ? 1 : 0);
+}
