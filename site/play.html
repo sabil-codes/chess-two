@@ -53,9 +53,9 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
     document.getElementById('elo-turns').textContent = user.elo_turns;
     document.getElementById('elo-realtime').textContent = user.elo_realtime;
   } else {
-    document.getElementById('intro').innerHTML = 'Ranked games need an account. <a href="/signup?next=/play" style="color:var(--brass-2)">Sign up</a> or <a href="/login?next=/play" style="color:var(--brass-2)">log in</a> to play ranked.';
-    const cl = document.getElementById('challenge-link'); cl.textContent = 'Log in to challenge'; cl.href = '/login?next=/friends'; cl.classList.remove('primary');
-    for (const a of document.querySelectorAll('[data-ranked]')){ a.textContent = 'Log in to play ranked'; a.href = '/login?next=/play'; a.classList.remove('primary'); }
+    document.getElementById('intro').innerHTML = 'Play ranked as a guest right away, or <a href="/signup?next=/play" style="color:var(--brass-2)">sign up</a> to keep your name. Guests get a rating too, and can save their account later.';
+    const cl = document.getElementById('challenge-link'); cl.textContent = 'Challenge as a guest'; cl.dataset.guest = '/friends';
+    for (const a of document.querySelectorAll('[data-ranked]')){ a.textContent = 'Play as guest'; a.dataset.guest = a.getAttribute('href'); }
   }
 }));
 </script>

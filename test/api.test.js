@@ -160,3 +160,31 @@ test('log-in cookies are HTTPS-only when the request came through an HTTPS tunne
   assert.doesNotMatch(plain.headers.get('set-cookie'), /Secure/);
   await t.stop();
 });
+
+test('guests: play without signing up, get ratings, can save the account later; limited per address', async () => {
+  const t = await start();
+  const g = t.client();
+  const r = await g.post('/api/guest');
+  assert.equal(r.status, 201); assert.match(r.json.username, /^guest-[a-z0-9]{5}$/); assert.equal(r.json.is_guest, true);
+  assert.equal(r.json.elo_turns, 1200);
+  assert.equal((await g.get('/api/me')).json.username, r.json.username);
+  assert.equal((await g.post('/api/guest')).json.username, r.json.username, 'a guest already in stays the same guest');
+  assert.equal((await t.client().post('/api/login', { username: r.json.username, password: '!guest' })).status, 401, 'nobody can log in as a guest');
+  assert.equal((await t.client().post('/api/signup', { username: 'guest-zzzzz', password: 'longenough' })).status, 400);
+  assert.equal((await g.post('/api/claim', { username: 'Keeper', password: 'short' })).status, 400);
+  const c = await g.post('/api/claim', { username: 'Keeper', password: 'longenough' });
+  assert.equal(c.status, 200); assert.equal(c.json.username, 'Keeper'); assert.equal(c.json.is_guest, false);
+  assert.equal((await t.client().post('/api/login', { username: 'Keeper', password: 'longenough' })).status, 200);
+  assert.equal((await g.post('/api/claim', { username: 'Other', password: 'longenough' })).status, 400, 'only once');
+  for (let i = 0; i < 9; i++) assert.equal((await t.client().post('/api/guest')).status, 201);
+  assert.equal((await t.client().post('/api/guest')).status, 429);
+  await t.stop();
+});
+
+test('through the tunnel, http redirects to https', async () => {
+  const t = await start();
+  const r = await fetch(t.base + '/play', { redirect: 'manual', headers: { 'x-forwarded-proto': 'http', 'x-forwarded-for': '203.0.113.5' } });
+  assert.equal(r.status, 301); assert.match(r.headers.get('location'), /^https:\/\/[^/]+\/play$/);
+  assert.equal((await fetch(t.base + '/play', { redirect: 'manual' })).status, 200, 'local http stays as it is');
+  await t.stop();
+});

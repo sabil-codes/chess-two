@@ -20,6 +20,9 @@ function createApp(opts = {}){
   app.disable('x-powered-by');
   // behind a tunnel or reverse proxy on this machine (cloudflared, Caddy), trust its X-Forwarded-For for req.ip
   app.set('trust proxy', 'loopback');
+  // through the tunnel, plain http becomes https
+  app.use((req, res, next) => req.headers['x-forwarded-proto'] === 'http' && req.protocol === 'http'
+    ? res.redirect(301, 'https://' + req.hostname + req.originalUrl) : next());
   app.use((req, res, next) => {
     res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'SAMEORIGIN' });
     next();

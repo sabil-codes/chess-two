@@ -136,3 +136,30 @@ test('bots never give or take rating points, and stay off the leaderboard', asyn
   assert.deepEqual((await a.get('/api/leaderboard?mode=turns')).json, []);
   await t.stop();
 });
+
+test('two guests play a rated game: real ratings, on the leaderboard', async () => {
+  const t = await start();
+  const mk = async () => {
+    let cookie = '';
+    const r = await fetch(t.base + '/api/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    cookie = r.headers.get('set-cookie').split(';')[0];
+    const me = await r.json();
+    const ws = await new Promise((ok, bad) => {
+      const w = new WebSocket(t.base.replace('http', 'ws') + '/ws', { headers: { cookie } });
+      w.inbox = []; w.waiters = [];
+      w.on('message', d => { const m = JSON.parse(d); w.inbox.push(m); w.waiters = w.waiters.filter(x => !(x.f(m) && (x.ok(m), true))); });
+      w.on('open', () => ok(w)); w.on('error', bad);
+    });
+    return { me, ws };
+  };
+  const a = await mk(), b = await mk();
+  await next(a.ws, is('hello')); await next(b.ws, is('hello'));
+  send(a.ws, { t: 'queue', mode: 'turns' }); send(b.ws, { t: 'queue', mode: 'turns' });
+  const st = await next(a.ws, is('start'));
+  assert.equal(st.game.rated, true);
+  send(a.ws, { t: 'resign' }); await next(a.ws, is('over')); await next(b.ws, is('over')); await wait(50);
+  a.ws.close(); b.ws.close();
+  const lb = (await (await fetch(t.base + '/api/leaderboard?mode=turns')).json()).map(x => x.username);
+  assert.deepEqual(lb, [b.me.username, a.me.username]);
+  await t.stop();
+});

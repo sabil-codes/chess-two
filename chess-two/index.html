@@ -1514,6 +1514,10 @@ function rkUi(){
 const MODE_NAME = {turns:'turn-based', realtime:'real-time'};
 // challenge: join that challenge (see /friends) instead of the ranked queue
 function rkStart(mode, challenge){
+  if (!SITE_USER){ // ask who this is first, so a logged-out visitor gets the guest offer without a failed connection
+    fetch('/api/session').then(r => r.json()).then(d => { if (d.user){ SITE_USER = d.user; rkStart(mode, challenge); } else { if (RK) rkLeave(true); rkNeedPlayer(mode, challenge); } }).catch(() => rkNeedPlayer(mode, challenge));
+    return;
+  }
   if (RK) rkLeave(true);
   if (NET) netLeave(true);
   audioInit();
@@ -1524,10 +1528,22 @@ function rkStart(mode, challenge){
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (RK && RK.ws === ws) rkMsg(m); };
   ws.onclose = () => {
     if (!RK || RK.ws !== ws) return;
-    if (!RK.opened){ rkLeave(true); rkStatus('Online games need an account. <a href="/login?next=/chess-two/?ranked='+mode+'">Log in</a> or <a href="/signup?next=/chess-two/?ranked='+mode+'">sign up</a>.'); return; }
+    if (!RK.opened){ rkLeave(true); rkNeedPlayer(mode, challenge); return; }
     if (RK.state === 'playing'){ rkStatus('Connection lost. Reconnecting\u2026'); setTimeout(() => { if (RK && RK.ws === ws) rkReconnect(); },1500); return; }
     if (RK.state !== 'over'){ rkLeave(true); rkStatus('Disconnected. Try again in a moment.'); }
   };
+}
+// not logged in: offer to play as a guest right here (a generated name with a real rating), or log in
+function rkNeedPlayer(mode, challenge){
+  const next = encodeURIComponent('/chess-two/'+(challenge ? '?challenge='+challenge : '?ranked='+mode));
+  rkStatus('Online games need a player. <a href="#" id="rk-guest">Play as guest</a>, or <a href="/login?next='+next+'">log in</a> or <a href="/signup?next='+next+'">sign up</a>.');
+  el('rk-guest').addEventListener('click', async e => {
+    e.preventDefault();
+    const r = await fetch('/api/guest',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}).catch(() => null);
+    if (!r || !r.ok){ const d = r ? await r.json().catch(() => ({})) : {}; rkStatus(C2esc(d.error || 'Couldn\u2019t start a guest player. Try again.')); return; }
+    const d = await r.json(); SITE_USER = d; el('sitebar-me').textContent = d.username; el('sitebar-me').href = '/u?name='+encodeURIComponent(d.username);
+    chPoll(); rkStart(mode, challenge);
+  });
 }
 function rkReconnect(){ const m = RK.mode, s = RK.state, c = RK.challenge; rkStart(m,c); RK.state = s === 'playing' ? 'connecting' : s; }
 const RK_IDLE = 'A rated game against someone near your level. The server referees, and your Elo changes. Games against a practice bot are never rated.';

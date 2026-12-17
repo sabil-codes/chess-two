@@ -45,8 +45,8 @@
       <nav class="nav">${link('/play', 'Play', true)}${user ? link('/friends', 'Friends<span class="dot" id="friends-dot" hidden></span>', true) : ''}${link('/leaderboard', 'Leaderboard')}${link('/rules', 'How to play')}</nav>
       <div class="account">${user
         ? `<a class="who" href="/account"><span class="avatar">${esc(user.username[0].toUpperCase())}</span><span>${esc(user.username)}</span></a>
-           <button class="btn ghost sm" id="logout">Log out</button>`
-        : `<a class="btn ghost sm" href="/login">Log in</a><a class="btn primary sm" href="/signup">Sign up</a>`}</div>
+           ${user.is_guest ? '<a class="btn sm" href="/account">Save account</a>' : ''}<button class="btn ghost sm" id="logout">Log out</button>`
+        : `<button class="btn ghost sm" data-guest>Play as guest</button><a class="btn ghost sm" href="/login">Log in</a><a class="btn primary sm" href="/signup">Sign up</a>`}</div>
     </div>`;
     document.body.prepend(bar);
     const out = bar.querySelector('#logout');
@@ -125,6 +125,16 @@
     poll(); setInterval(poll, 8000);
     document.addEventListener('visibilitychange', poll);
   }
+
+  // Play as a guest: no form, a generated name and real ratings; the account can be saved later on /account.
+  C2.guest = async next => {
+    try { await C2.api('/api/guest', {}); location.href = next || new URLSearchParams(location.search).get('next') || '/play'; }
+    catch (x) { C2.toast(x.message); }
+  };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-guest]');
+    if (b){ e.preventDefault(); C2.guest(b.dataset.guest || undefined); }
+  });
 
   let resolveUser;
   C2.user = new Promise(r => { resolveUser = r; });

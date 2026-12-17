@@ -8,11 +8,12 @@ const bcrypt = require('bcryptjs');
 const COOKIE = 'c2s';
 const SESSION_DAYS = 30;
 const SIGNUP_LIMIT = 5;
+const GUEST_LIMIT = 10; // guest players per network address per hour
 const USERNAME = /^[A-Za-z0-9_-]{3,20}$/;
 const FAIL_LIMIT = 10, FAIL_WINDOW = 15 * 60 * 1000;
 
 const publicUser = u => u && {
-  id: u.id, username: u.username, is_admin: !!u.is_admin, is_bot: !!u.is_bot,
+  id: u.id, username: u.username, is_admin: !!u.is_admin, is_bot: !!u.is_bot, is_guest: !!u.is_guest,
   elo_turns: Math.round(u.elo_turns), elo_realtime: Math.round(u.elo_realtime),
   games_turns: u.games_turns, games_realtime: u.games_realtime,
 };
@@ -58,6 +59,7 @@ function authRouter(db, opts = {}){
     const { username, password } = req.body || {};
     if (typeof username !== 'string' || !USERNAME.test(username))
       return bad(res, 400, 'Usernames are 3 to 20 letters, numbers, _ or -.');
+    if (/^guest-/i.test(username)) return bad(res, 400, 'Usernames can\u2019t start with guest-.');
     if (typeof password !== 'string' || password.length < 8 || password.length > 200)
       return bad(res, 400, 'Passwords need at least 8 characters.');
     if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(username))
@@ -70,6 +72,37 @@ function authRouter(db, opts = {}){
       .run(username, hash, admin && username.toLowerCase() === admin ? 1 : 0, bots.has(username.toLowerCase()) ? 1 : 0, Date.now());
     startSession(res, Number(info.lastInsertRowid), req);
     res.status(201).json(publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid)));
+  });
+
+  // Play as a guest: no form. A guest gets a name like guest-7k3m9 and a normal session, plays everything (ranked
+  // included, so it has real ratings) and can keep the account later with /api/claim. Without the cookie it is gone.
+  const guests = new Map(); // ip -> [timestamps]
+  r.post('/guest', (req, res) => {
+    if (req.user) return res.json(publicUser(req.user));
+    const ip = req.ip || '', t = Date.now(), mine = (guests.get(ip) || []).filter(x => t - x < 36e5);
+    if (mine.length >= GUEST_LIMIT) return bad(res, 429, 'Too many guest players from here. Try again in an hour, or create an account.');
+    mine.push(t); guests.set(ip, mine);
+    let name;
+    do name = 'guest-' + crypto.randomBytes(4).readUInt32BE(0).toString(36).slice(0, 5).padStart(5, '0');
+    while (db.prepare('SELECT 1 FROM users WHERE username = ?').get(name));
+    const info = db.prepare("INSERT INTO users (username, pass_hash, is_guest, created_at) VALUES (?, '!guest', 1, ?)").run(name, Date.now());
+    startSession(res, Number(info.lastInsertRowid), req);
+    res.status(201).json(publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid)));
+  });
+  // a guest keeps its ratings and games by choosing a username and password
+  r.post('/claim', requireUser, (req, res) => {
+    if (!req.user.is_guest) return bad(res, 400, 'This account is already saved.');
+    const { username, password } = req.body || {};
+    if (typeof username !== 'string' || !USERNAME.test(username) || /^guest-/i.test(username))
+      return bad(res, 400, 'Usernames are 3 to 20 letters, numbers, _ or -, and can\u2019t start with guest-.');
+    if (typeof password !== 'string' || password.length < 8 || password.length > 200)
+      return bad(res, 400, 'Passwords need at least 8 characters.');
+    const taken = db.prepare('SELECT id FROM users WHERE username = ?').get(username);
+    if (taken && taken.id !== req.user.id) return bad(res, 409, 'That username is taken.');
+    if (bots.has(username.toLowerCase())) return bad(res, 409, 'That username is taken.');
+    db.prepare('UPDATE users SET username = ?, pass_hash = ?, is_guest = 0, is_admin = ? WHERE id = ?')
+      .run(username, bcrypt.hashSync(password, 10), admin && username.toLowerCase() === admin ? 1 : 0, req.user.id);
+    res.json(publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id)));
   });
 
   r.post('/login', (req, res) => {

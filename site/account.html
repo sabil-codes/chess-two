@@ -13,6 +13,16 @@
 </head>
 <body>
 <main class="container">
+  <form class="card auth stack rise" style="--gap:18px;max-width:440px;margin:6vh auto 0" id="claimform" hidden>
+    <div class="stack" style="--gap:6px"><span class="eyebrow">Guest</span><h2>Save your account</h2>
+      <p class="muted">You're playing as <b id="gname"></b>. Pick a username and password to keep your ratings, games and friends, and to log in from other devices. Until then, logging out or clearing your browser loses this guest.</p></div>
+    <div class="field"><label for="cu">Username</label><input class="input" id="cu" name="username" autocomplete="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_\-]{3,20}">
+      <span class="hint">3 to 20 letters, numbers, _ or -. Shown on the leaderboard.</span></div>
+    <div class="field"><label for="cp">Password</label><input class="input" id="cp" name="password" type="password" autocomplete="new-password" required minlength="8">
+      <span class="hint">At least 8 characters.</span></div>
+    <p class="error" role="alert" hidden></p>
+    <button class="btn primary lg" type="submit">Save account</button>
+  </form>
   <form class="card auth stack rise" style="--gap:18px;max-width:440px;margin:6vh auto 0" id="pwform">
     <div class="stack" style="--gap:6px"><span class="eyebrow">Account</span><h2 id="uname"></h2></div>
     <div class="field"><label for="cur">Current password</label><input class="input" id="cur" name="current" type="password" autocomplete="current-password" required></div>
@@ -25,6 +35,19 @@
 <script>
 addEventListener('DOMContentLoaded', () => C2.ready(user => {
   if (!user) { location.href = '/login?next=/account'; return; }
+  if (user.is_guest){
+    const cf = document.getElementById('claimform'), cerr = cf.querySelector('.error');
+    cf.hidden = false; document.getElementById('pwform').hidden = true;
+    document.getElementById('gname').textContent = user.username;
+    cf.addEventListener('submit', async e => {
+      e.preventDefault();
+      const btn = cf.querySelector('button[type=submit]'), label = btn.innerHTML;
+      btn.disabled = true; btn.innerHTML = '<span class="spin"></span>' + label; cerr.hidden = true;
+      try { const u = await C2.api('/api/claim', { username: document.getElementById('cu').value, password: document.getElementById('cp').value }); location.href = '/u?name=' + encodeURIComponent(u.username); }
+      catch (x) { cerr.textContent = x.message; cerr.hidden = false; btn.disabled = false; btn.innerHTML = label; }
+    });
+    return;
+  }
   document.getElementById('uname').innerHTML = C2.esc(user.username);
   const form = document.getElementById('pwform');
   const err = form.querySelector('.error');
