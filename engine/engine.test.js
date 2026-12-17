@@ -161,3 +161,46 @@ test('bishops and queens have slimmer hitboxes', () => {
   const same = E.createGame({ params: E.cleanParams({ slimHitbox: 1 }) }); same.setup();
   assert.equal(same.rad(same.pieces.find(p => p.type === 'b')), same.R);
 });
+
+test('noSelfCheck: pinned rook sideways launch is refused', () => {
+  const g = game({noSelfCheck: true});
+  // King on file 4.5 between the rooks: sideways move exposes the king (rook blocks capture path)
+  place(g, [['r', 'b', 4.5, 7.5], ['k', 'w', 4.5, 5.5], ['r', 'w', 4.5, 2.5]]);
+  const wr = idx(g, 'r', 'w');
+  // sideways launch off the file: king is on the file, so black rook would attack it once rook leaves
+  const r1 = g.request('w', {k:'l', i: wr, x: 1.5, y: 2.5});
+  assert.equal(r1.ok, false);
+  assert.equal(r1.error, 'That leaves your king in danger');
+});
+
+test('noSelfCheck: along-file capture allowed when king off the pinning file', () => {
+  // King off file 4.5, so along-file capture works (king doesn\'t block)
+  const g = game({noSelfCheck: true});
+  place(g, [['r', 'b', 4.5, 7.5], ['k', 'w', 7.5, 4.5], ['r', 'w', 4.5, 2.5]]);
+  const wr = idx(g, 'r', 'w');
+  // along the file: black rook gets captured, king (off file) is safe
+  const r2 = g.request('w', {k:'l', i: wr, x: 4.5, y: 7.5});
+  assert.ok(r2.ok, 'along-file capture of checking rook is allowed');
+});
+
+test('noSelfCheck: king may not step onto a square attacked by an enemy rook', () => {
+  const g = game({noSelfCheck: true});
+  place(g, [['k', 'w', 3.5, 3.5], ['r', 'b', 7.5, 3.5]]);
+  const wk = idx(g, 'k', 'w');
+  // king trying to move along the same rank as the black rook: that square is attacked
+  const r1 = g.request('w', {k:'l', i: wk, x: 5.5, y: 3.5});
+  assert.equal(r1.ok, false);
+  assert.equal(r1.error, 'That leaves your king in danger');
+  // king moving off the attacked rank is fine
+  const r2 = g.request('w', {k:'l', i: wk, x: 3.5, y: 1.5});
+  assert.ok(r2.ok, 'moving off the attacked rank is allowed');
+});
+
+test('noSelfCheck: false lets a pinned rook move sideways', () => {
+  const g = game({noSelfCheck: false});
+  place(g, [['r', 'b', 4.5, 7.5], ['k', 'w', 4.5, 5.5], ['r', 'w', 4.5, 2.5]]);
+  const wr = idx(g, 'r', 'w');
+  // sideways launch: noSelfCheck is off, so this is allowed even though king is left in check
+  const r = g.request('w', {k:'l', i: wr, x: 1.5, y: 2.5});
+  assert.ok(r.ok, 'with noSelfCheck false, pinned rook can move sideways');
+});
