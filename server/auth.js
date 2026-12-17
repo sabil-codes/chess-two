@@ -85,6 +85,22 @@ function authRouter(db, opts = {}){
     res.json({ ok: true });
   });
 
+  r.post('/password', requireUser, (req, res) => {
+    const { current, next } = req.body || {};
+    if (typeof current !== 'string' || typeof next !== 'string')
+      return bad(res, 400, 'Enter your current and new passwords.');
+    if (next.length < 8 || next.length > 200)
+      return bad(res, 400, 'Passwords need at least 8 characters.');
+    const u = db.prepare('SELECT * FROM users WHERE username = ?').get(req.user.username);
+    if (!u || !bcrypt.compareSync(current, u.pass_hash))
+      return bad(res, 403, 'Your current password is wrong.');
+    const hash = bcrypt.hashSync(next, 10);
+    const token = req.cookies[COOKIE];
+    db.prepare('UPDATE users SET pass_hash = ? WHERE id = ?').run(hash, u.id);
+    db.prepare('DELETE FROM sessions WHERE user_id = ? AND token != ?').run(u.id, token);
+    res.json({ ok: true });
+  });
+
   // like /me, but 200 with {user: null} when logged out, so pages can ask without an error in the console
   r.get('/session', (req, res) => res.json({ user: publicUser(req.user) || null }));
 
