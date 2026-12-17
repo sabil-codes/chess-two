@@ -41,7 +41,10 @@ There is no build step and no bundler. Vanilla JS, Canvas 2D, no frameworks. No 
 
 ## Attack lines and hitboxes (engine helpers for the page)
 
-- `G.influence(p, x?, y?)` → `{attacks, guards}`: the enemy pieces piece `p` could take next if it stood at (x, y) (default: where it is), and its own pieces that cover that spot. Pure: it does not move anything.
+- `G.influence(p, x?, y?)` → `{attacks, guards, threats, covers}`: the enemy pieces piece `p` could take next if it stood at (x, y) (default: where it is), its own pieces that cover that spot, the enemies that could take it there, and its own pieces it would defend from there. Pure: it does not move anything.
+- `passBy` (default on): a moving piece ignores pieces that only brush its side (centre further than `captureLine` of a full touch from its line), and a capture flies straight from piece to piece. This keeps the aim preview exact and captures symmetric; engine tests check both on random positions.
+- `turnsEvents` (default off): turn-based games have no check countdown, slow motion or en passant window. The clock only runs while a side is aiming, never while pieces move.
+- `G.reaches(e, x, y, ign, tr)`: tr is the target's hitbox radius; pass `G.rad(target)`.
 - `G.rad(p)` is a piece's hitbox radius. Bishops and queens are `P.slimHitbox` (default 0.86) times `G.R`. Always draw a piece at `rad(p)`, never at a fixed size, so pictures match collisions.
 - Throw speed (fast flicks) only counts in real-time games; in turn games `applyBoost` ignores it.
 

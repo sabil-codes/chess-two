@@ -55,6 +55,17 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .meta{display:flex;align-items:center;gap:10px;min-width:0}
 .num{font-variant-numeric:tabular-nums;font-weight:600;min-width:3.2ch;text-align:right}
 .bar.turns .num{display:none}
+.adv{font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted);font-size:15px}
+.adv:empty{display:none}
+.legend{margin:0 0 14px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13.5px}
+.legend summary{cursor:pointer;font-weight:600;padding:2px 0}
+.legend ul{list-style:none;margin:8px 0 4px;padding:0;display:grid;gap:7px}
+.legend li{display:grid;grid-template-columns:34px 1fr;align-items:center;gap:10px;color:var(--muted)}
+.legend li b{color:var(--ink);font-weight:600}
+.legend i{display:block;height:0;border-top:4px solid;border-radius:2px}
+.legend i.thin{border-top-width:2px}
+.legend i.dash{border-top-style:dashed}
+.legend button{margin-top:6px}
 .caps{font-family:"Segoe UI Symbol","Apple Symbols","DejaVu Sans","Noto Sans Symbols 2",serif;font-size:18px;line-height:1;color:var(--muted);white-space:nowrap;overflow:hidden;max-width:150px}
 .track.flash{animation:flash .45s}
 @keyframes flash{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 3px var(--hit)}}
@@ -177,7 +188,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
         <div class="track" id="track-b"><div class="fill" id="fill-b"></div><div class="cost" id="cost-b"></div><div class="ticks" id="ticks-b"></div></div>
         <div class="clock" id="clock-b">5:00</div>
       </div>
-      <div class="meta"><span class="num" id="num-b">0</span><span class="caps" id="caps-b"></span></div>
+      <div class="meta"><span class="num" id="num-b">0</span><span class="caps" id="caps-b"></span><span class="adv" id="adv-b"></span></div>
     </div>
     <div class="boardwrap">
       <canvas id="board" aria-label="Chess Two board"></canvas>
@@ -195,7 +206,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
         <div class="track" id="track-w"><div class="fill" id="fill-w"></div><div class="cost" id="cost-w"></div><div class="ticks" id="ticks-w"></div></div>
         <div class="clock" id="clock-w">5:00</div>
       </div>
-      <div class="meta"><span class="num" id="num-w">0</span><span class="caps" id="caps-w"></span></div>
+      <div class="meta"><span class="num" id="num-w">0</span><span class="caps" id="caps-w"></span><span class="adv" id="adv-w"></span></div>
     </div>
   </section>
 
@@ -207,6 +218,18 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
       <button class="tab" role="tab" id="tab-tune" aria-selected="false" aria-controls="pane-tune">House rules</button>
     </div>
 
+    <details class="legend" id="legend">
+      <summary>What the lines mean</summary>
+      <ul>
+        <li><i style="border-color:#e0533d"></i><span><b>Red:</b> enemy pieces your piece could take from there</span></li>
+        <li><i style="border-color:#f2a33a"></i><span><b>Amber:</b> enemy pieces that could take it there</span></li>
+        <li><i style="border-color:#5cc28f"></i><span><b>Green:</b> your pieces that can take an enemy piece (shown when it lands, and when you point at it)</span></li>
+        <li><i class="thin" style="border-color:#6fb3ff"></i><span><b>Blue:</b> your pieces it would defend from there</span></li>
+        <li><i class="thin dash" style="border-color:#b9b6aa"></i><span><b>Dashed white:</b> your pieces that defend the spot it lands on</span></li>
+        <li><i class="thin dash" style="border-color:#f2a33a"></i><span><b>Dashed amber:</b> one of your other pieces this move would leave open to attack</span></li>
+      </ul>
+      <button class="ghost" id="legend-ok" type="button">Got it</button>
+    </details>
     <div id="pane-play" role="tabpanel" aria-labelledby="tab-play">
       <div class="controls" id="casual-controls">
         <label>Rules
@@ -620,12 +643,12 @@ window.addEventListener('keydown', e => {
 // amber lines from enemies that could take it. For an enemy piece: amber lines to your pieces it attacks, green lines
 // from your pieces that can take it. Thin dashed lines: the piece's own protectors. Each piece involved gets a ring.
 // a (optional, while aiming): the launch being aimed, to also show enemy attacks it would open on your other pieces.
-const INF = {atk:'#e0533d', thr:'#f2a33a', opt:'#5cc28f', grd:'rgba(240,236,220,.75)'};
+const INF = {atk:'#e0533d', thr:'#f2a33a', opt:'#5cc28f', grd:'rgba(240,236,220,.75)', cov:'#6fb3ff'};
 function viewer(p){ return NET ? (NET.side || 'w') : st.mode === 'pvp' ? (turns() ? st.turn : p.side) : 'w'; }
 function drawInfluence(p, x, y, alpha, a){
-  const {attacks, guards, threats} = influence(p, x, y);
-  const mine = p.side === viewer(p), opened = a ? G.exposes(p, a) : [];
-  if (!attacks.length && !guards.length && !threats.length && !opened.length) return;
+  const {attacks, guards, threats, covers: cv} = influence(p, x, y);
+  const mine = p.side === viewer(p), opened = a ? G.exposes(p, a) : [], covers = mine ? cv || [] : [];
+  if (!attacks.length && !guards.length && !threats.length && !opened.length && !covers.length) return;
   // a segment between two discs, stopping at their edges (board units); off shifts it sideways, so two lines between
   // the same pair (you attack it and it attacks you) sit side by side instead of on top of each other
   const seg = (ax, ay, bx, by, ra, rb, off = 0) => {
@@ -641,6 +664,9 @@ function drawInfluence(p, x, y, alpha, a){
   ctx.strokeStyle = INF.grd; ctx.lineWidth = thin; ctx.setLineDash([U*.06,U*.08]);
   for (const g of guards){ seg(g.x,g.y,x,y,G.rad(g),G.rad(p)); ring(g); }
   ctx.setLineDash([]);
+  // your pieces this one would defend from there: thin blue, solid
+  ctx.strokeStyle = INF.cov; ctx.lineWidth = thin;
+  for (const c of covers){ seg(x,y,c.x,c.y,G.rad(p),G.rad(c),guards.includes(c) ? -off : 0); ring(c,.035); }
   ctx.strokeStyle = mine ? INF.thr : INF.opt; ctx.lineWidth = thick;
   for (const t of threats){ seg(t.x,t.y,x,y,G.rad(t),G.rad(p),both.has(t) ? off : 0); ring(t,both.has(t) ? .07 : 0); }
   ctx.strokeStyle = mine ? INF.atk : INF.thr;
@@ -1082,7 +1108,23 @@ function ui(){
     }
     const caps = captured[s].slice().sort((a,b) => VAL[b]-VAL[a]).map(t => GL[t]+'\uFE0E').join('');
     if (el('caps-'+s).textContent !== caps) el('caps-'+s).textContent = caps;
+    const lead = material(s)-material(s === 'w' ? 'b' : 'w'), adv = lead > 0 ? '+'+lead : '';
+    if (el('adv-'+s).textContent !== adv){ el('adv-'+s).textContent = adv; el('adv-'+s).title = adv ? 'Ahead by '+lead+' in material (pawn 1, knight and bishop 3, rook 5, queen 9)' : ''; }
   }
+}
+// material taken by side s: pawn 1, knight 3, bishop 3, rook 5, queen 9
+const MAT = {p:1,n:3,b:3,r:5,q:9,k:0};
+function material(s){ return captured[s].reduce((t, c) => t+(MAT[c] || 0),0); }
+// "What the lines mean" opens by itself for a player's first three games
+const LEGEND_KEY = 'chess-two-games-started';
+function legendGame(){
+  let n = 0; try { n = +localStorage.getItem(LEGEND_KEY) || 0; localStorage.setItem(LEGEND_KEY,String(n+1)); } catch (e) {}
+  if (n < 3) el('legend').open = true;
+}
+function legendInit(){
+  let n = 0; try { n = +localStorage.getItem(LEGEND_KEY) || 0; } catch (e) {}
+  el('legend').open = n < 3;
+  el('legend-ok').addEventListener('click', () => { el('legend').open = false; try { localStorage.setItem(LEGEND_KEY,'99'); } catch (e) {} });
 }
 function setNames(){
   const pvp = st.mode === 'pvp';
@@ -1124,7 +1166,7 @@ function showOver(){
 }
 function startGame(){
   audioInit(); if (AC && AC.state === 'suspended') AC.resume().catch(() => {});
-  setup(); setNames(); syncRulesText();
+  setup(); setNames(); syncRulesText(); legendGame();
   st.running = true; st.paused = false; st.count = START_T;
   el('pause').textContent = 'Pause';
   el('overlay').hidden = true;
@@ -1611,7 +1653,7 @@ function rkBegin(game){
   NET = {role:'guest',side:game.side,ranked:Object.assign({me:(game.side === 'w' ? game.white : game.black).id, challenge:!!RK.challenge},game),code:null,r:null,seq:0,q:[],got:true,wait:false};
   st.mode = 'online';
   setP(Object.assign({},DEFAULTS,game.rules.params)); syncParams(); // official rules for this game; your own House rules stay saved
-  setup(); st.running = true; setNames(); netUi(); syncRulesText();
+  setup(); st.running = true; setNames(); netUi(); syncRulesText(); legendGame();
   el('overlay').hidden = true;
   rkStatus(rkPlaying());
 }
@@ -2038,6 +2080,7 @@ if (matchMedia('(prefers-reduced-motion: reduce)').matches){ boot = 1; introDone
 const rkParam = new URLSearchParams(location.search).get('ranked'), chParam = new URLSearchParams(location.search).get('challenge');
 if (ON_SITE && chParam){ boot = 1; rkStart('turns',chParam); }
 else if (ON_SITE && (rkParam === 'turns' || rkParam === 'realtime')){ boot = 1; rkStart(rkParam); }
+legendInit();
 requestAnimationFrame(frame);
 })();
 </script>

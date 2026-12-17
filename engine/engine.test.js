@@ -250,7 +250,14 @@ test('glancing touches stop a piece instead of capturing', () => {
   const side = put(3, 'n', 'b', 0.5 + 0.5, 3.5);   // half a square to the side: touched, but not in the rook's path
   let a = g.aimAt(rook, 0.5, 1);
   assert.equal(a.caps.length, 0, 'a glancing touch does not capture');
-  assert.ok(a.ey > 3.5, 'the rook stops at the knight');
+  assert.ok(a.ey < 1.1, 'the rook slides on past the knight it only brushes');
+  const g0 = E.createGame({ params: E.cleanParams({ timing: 'turns', passBy: false }) }); g0.setup();
+  for (const p of g0.pieces) p.alive = false;
+  Object.assign(g0.pieces[0], { type: 'r', side: 'w', x: 0.5, y: 7.5, alive: true, moved: true });
+  Object.assign(g0.pieces[1], { type: 'k', side: 'w', x: 7.5, y: 7.5, alive: true });
+  Object.assign(g0.pieces[2], { type: 'k', side: 'b', x: 7.5, y: 0.5, alive: true });
+  Object.assign(g0.pieces[3], { type: 'n', side: 'b', x: 1.0, y: 3.5, alive: true });
+  assert.ok(g0.aimAt(g0.pieces[0], 0.5, 1).ey > 3.5, 'without passBy the rook stops at the knight');
   assert.ok(!g.influence(rook).attacks.includes(side), 'and it is not shown as attacked');
   Object.assign(side, { x: 0.5 + 0.15 });            // nearly in line: captured
   a = g.aimAt(rook, 0.5, 1);
@@ -303,4 +310,80 @@ test('exposes: moving a piece that blocked a line shows the new attack on the pi
   const q = put(2, 'q', 'w', 3.5, 7.5), blocker = put(3, 'n', 'w', 3.5, 5.5), br = put(4, 'r', 'b', 3.5, 1.5);
   const out = g.exposes(blocker, g.aimAt(blocker, 4.5, 3.5));
   assert.ok(out.some(([e, m]) => e === br && m === q), 'the rook now attacks the queen');
+});
+
+// a random middlegame-ish position: kings plus up to 14 other pieces, no overlaps
+function scatter(seed, n = 15){
+  let z = seed; const r = () => (z = (z*1103515245+12345) % 2147483648)/2147483648;
+  const g = E.createGame({ params: E.cleanParams({ timing: 'turns' }), seed }); g.setup();
+  for (const p of g.pieces) p.alive = false;
+  const live = [];
+  for (const p of g.pieces){
+    if (live.length > n && p.type !== 'k') continue;
+    let ok = false, x, y;
+    for (let k = 0; k < 60 && !ok; k++){ x = .4+r()*7.2; y = .4+r()*7.2; ok = live.every(q => Math.hypot(q.x-x,q.y-y) > g.rad(q)+g.rad(p)+.01); }
+    if (!ok) continue;
+    Object.assign(p, { x, y, alive: true, mv: null, air: false, moved: true, rest: 0, cd: 0, h: 0 }); live.push(p);
+  }
+  return { g, live, r };
+}
+
+test('a launched piece ends exactly where its preview said, taking exactly what it said', () => {
+  let n = 0;
+  for (let seed = 1; seed < 700; seed++){
+    const { g, live, r } = scatter(seed);
+    const movers = live.filter(p => p.type !== 'n');
+    const p = movers[Math.floor(r()*movers.length)];
+    const a = g.aimAt(p, r()*8, r()*8);
+    if (!a || !a.valid || a.mode === 'castle') continue;
+    n++;
+    const caps = a.caps.slice(), ex = a.ex, ey = a.ey;
+    g.launch(p, a);
+    for (let i = 0; i < 2000 && g.pieces.some(q => q.alive && q.mv); i++) g.physics(1/60);
+    const real = live.filter(q => q !== p && !q.alive);
+    assert.deepEqual(real.map(q => g.pieces.indexOf(q)).sort(), caps.map(q => g.pieces.indexOf(q)).sort(), 'seed '+seed+': captures');
+    if (p.type !== 'p' || p.y > .8 && p.y < 7.2) assert.ok(Math.hypot(p.x-ex,p.y-ey) < .03, 'seed '+seed+': lands where shown');
+  }
+  assert.ok(n > 300);
+});
+
+test('captures between two bishops, rooks or queens work both ways', () => {
+  let pairs = 0;
+  const canTake = (g, a, b) => g.reaches(a, b.x, b.y, null, g.rad(b));
+  for (let seed = 1; seed < 500; seed++){
+    const { g, live } = scatter(seed);
+    for (const t of ['b','r','q']){
+      const same = live.filter(p => p.type === t);
+      const ws = same.filter(p => p.side === 'w'), bs = same.filter(p => p.side === 'b');
+      for (const a of ws) for (const b of bs){
+        pairs++;
+        assert.equal(canTake(g,a,b), canTake(g,b,a), 'seed '+seed+' '+t);
+        if (canTake(g,a,b)){ const s = g.aimAt(a,b.x,b.y); assert.ok(s && s.valid && s.caps.includes(b), 'seed '+seed+': aiming at it takes it'); }
+      }
+    }
+  }
+  assert.ok(pairs > 50);
+});
+
+test('turn-based: moving pieces do not use the clock, and there is no check timer or en passant window', () => {
+  const g = E.createGame({ params: E.cleanParams({ timing: 'turns' }) }); g.setup();
+  g.st.count = 0; g.st.running = true;
+  const pawn = g.pieces.find(p => p.type === 'p' && p.side === 'w' && Math.abs(p.x-4.5) < .1);
+  g.update(1/60);
+  const before = g.clock.w, a = g.aimAt(pawn, pawn.x, pawn.y-2);
+  assert.ok(a && a.valid);
+  g.launch(pawn, a);
+  let ticks = 0;
+  while (g.st.turn === 'w' && ticks++ < 600) g.update(1/60);
+  assert.ok(ticks > 5, 'the move takes some frames to animate');
+  assert.ok(Math.abs(g.clock.w-(before+g.P.increment)) < 1e-9, 'white’s clock did not run while the pawn moved');
+  assert.equal(g.P.turnsEvents, false);
+  // check: no countdown in turn-based games
+  for (const p of g.pieces) if (p.type !== 'k') p.alive = false;
+  const bk = g.pieces.find(p => p.type === 'k' && p.side === 'b');
+  const wq = g.pieces.find(p => p.type === 'q' && p.side === 'w');
+  Object.assign(wq, { alive: true, x: bk.x, y: bk.y+3, mv: null, rest: 0 });
+  g.scanCheck();
+  assert.ok(g.st.check.b, 'black is in check');
+  assert.equal(g.st.cq, null, 'but there is no check timer');
 });
