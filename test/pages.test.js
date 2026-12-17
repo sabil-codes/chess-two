@@ -10,7 +10,7 @@ test('site pages', async () => {
   await new Promise(r => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}`;
   const page = async p => { const r = await fetch(base + p); assert.equal(r.status, 200, p); return r.text(); };
-  for (const p of ['/', '/play', '/login', '/signup']){
+  for (const p of ['/', '/play', '/login', '/signup', '/leaderboard']){
     const html = await page(p);
     assert.match(html, /\/site\.css/, p + ' uses site.css');
     assert.match(html, /\/site\.js/, p + ' uses site.js');
@@ -19,5 +19,8 @@ test('site pages', async () => {
   assert.match(await page('/signup'), /data-auth="\/api\/signup"/);
   assert.match(await page('/'), /id="demo"/);
   assert.match(await page('/site.css'), /--brass/);
+  assert.match(await page('/leaderboard'), /class="seg"/);
+  assert.match(await page('/leaderboard'), /data-mode="turns"/);
+  assert.match(await page('/leaderboard'), /data-mode="realtime"/);
   server.close();
 });
