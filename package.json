@@ -1,0 +1,19 @@
+{
+  "name": "chess-two",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chess Two: continuous chess. The game, its rules engine, and the website with accounts, ranked play and Elo.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test test/ && node tools/check.mjs"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.7",
+    "express": "^5.1.0",
+    "ws": "^8.18.0"
+  }
+}

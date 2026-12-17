@@ -1,0 +1,17 @@
+CREATE TABLE users (
+  id INTEGER PRIMARY KEY,
+  username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  pass_hash TEXT NOT NULL,
+  is_admin INTEGER NOT NULL DEFAULT 0,
+  elo_turns REAL NOT NULL DEFAULT 1200,
+  elo_realtime REAL NOT NULL DEFAULT 1200,
+  games_turns INTEGER NOT NULL DEFAULT 0,
+  games_realtime INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL
+);
+CREATE TABLE sessions (
+  token TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at INTEGER NOT NULL
+);
+CREATE INDEX sessions_user ON sessions(user_id);
