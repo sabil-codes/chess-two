@@ -622,9 +622,9 @@ function drawInfluence(p, x, y, alpha){
     if (d <= r*2) continue;
     const f = r/d;
     ctx.strokeStyle = C.hit;
-    ctx.beginPath(); ctx.moveTo(x*U,y*U); ctx.lineTo((x+dx*(1-f))*U,(y+dy*(1-f))*U); ctx.stroke();
-    const tx = t.x*dx/d - (1-f)*dx, ty = t.y*dy/d - (1-f)*dy;
-    ctx.beginPath(); ctx.arc(t.x*U,t.y*U,r+U*.08,0,Math.PI*2); ctx.strokeStyle = C.hit; ctx.lineWidth = lw; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo((x+dx*f)*U,(y+dy*f)*U); ctx.lineTo((x+dx*(1-f))*U,(y+dy*(1-f))*U); ctx.stroke();
+    const rx = x+dx*(1-f), ry = y+dy*(1-f);
+    ctx.beginPath(); ctx.arc(rx*U,ry*U,r+U*.08,0,Math.PI*2); ctx.strokeStyle = C.hit; ctx.lineWidth = lw; ctx.stroke();
   }
   const glw = Math.max(1, U*.025);
   ctx.lineWidth = glw; ctx.setLineDash([U*.06, U*.08]);
@@ -633,7 +633,7 @@ function drawInfluence(p, x, y, alpha){
     if (d <= r*2) continue;
     const f = r/d;
     ctx.strokeStyle = C.chalk+'.55)';
-    ctx.beginPath(); ctx.moveTo(g.x*U,g.y*U); ctx.lineTo((g.x+dx*(1-f))*U,(g.y+dy*(1-f))*U); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo((g.x+dx*f)*U,(g.y+dy*f)*U); ctx.lineTo((g.x+dx*(1-f))*U,(g.y+dy*(1-f))*U); ctx.stroke();
   }
   ctx.setLineDash([]); ctx.restore();
 }
