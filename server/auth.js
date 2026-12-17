@@ -44,12 +44,13 @@ function authRouter(db, opts = {}){
   const fails = new Map(); // username (lower case) -> [timestamps]
   const r = express.Router();
 
-  function startSession(res, userId){
+  // the cookie is HTTPS-only when the site says so, or when this request came over HTTPS (through a tunnel or proxy)
+  function startSession(res, userId, req){
     const token = crypto.randomBytes(32).toString('hex');
     const expires = Date.now() + SESSION_DAYS * 864e5;
     db.prepare('INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)').run(token, userId, expires);
     db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());
-    res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure, maxAge: SESSION_DAYS * 864e5, path: '/' });
+    res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: secure || !!(req && req.secure), maxAge: SESSION_DAYS * 864e5, path: '/' });
   }
   const bad = (res, code, error) => res.status(code).json({ error });
 
@@ -67,7 +68,7 @@ function authRouter(db, opts = {}){
     const hash = bcrypt.hashSync(password, 10);
     const info = db.prepare('INSERT INTO users (username, pass_hash, is_admin, is_bot, created_at) VALUES (?, ?, ?, ?, ?)')
       .run(username, hash, admin && username.toLowerCase() === admin ? 1 : 0, bots.has(username.toLowerCase()) ? 1 : 0, Date.now());
-    startSession(res, Number(info.lastInsertRowid));
+    startSession(res, Number(info.lastInsertRowid), req);
     res.status(201).json(publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid)));
   });
 
@@ -83,7 +84,7 @@ function authRouter(db, opts = {}){
       return bad(res, 401, 'Wrong username or password.');
     }
     fails.delete(key);
-    startSession(res, u.id);
+    startSession(res, u.id, req);
     res.json(publicUser(u));
   });
 

@@ -85,6 +85,19 @@ If the e2-micro ever gets slow (many games at once), switching to `e2-small` is 
 
 ---
 
+## Free beta link (no account, no domain)
+
+To share the site from this Mac right away, with a free link like `https://some-words.trycloudflare.com`:
+
+```bash
+cd ~/code/chess-two && sh tools/beta-link.sh start
+```
+```bash
+cd ~/code/chess-two && sh tools/beta-link.sh stop
+```
+
+`sh tools/beta-link.sh status` shows whether it's on and the link. The link works only while it's on and the Mac is awake, and it changes each time you start it. For a link that stays the same, buy a domain and follow Part 1. Log-in cookies are HTTPS-only for anyone coming through the link.
+
 ## Running the site
 
 On the machine that hosts it, in the `chess-two` folder (on the Google server add `DB_PATH=/var/lib/chess-two/chess-two.db ` in front):

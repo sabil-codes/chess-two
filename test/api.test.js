@@ -150,3 +150,13 @@ test('launch safety: no admin by default, sign-up limit per address, security he
   assert.equal(res.headers.get('x-frame-options'), 'SAMEORIGIN');
   await t.stop();
 });
+
+test('log-in cookies are HTTPS-only when the request came through an HTTPS tunnel', async () => {
+  const t = await start();
+  const r = await fetch(t.base + '/api/signup', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-proto': 'https', 'x-forwarded-for': '203.0.113.9' }, body: JSON.stringify({ username: 'tunnel', password: 'longenough' }) });
+  assert.equal(r.status, 201);
+  assert.match(r.headers.get('set-cookie'), /Secure/);
+  const plain = await fetch(t.base + '/api/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: 'local', password: 'longenough' }) });
+  assert.doesNotMatch(plain.headers.get('set-cookie'), /Secure/);
+  await t.stop();
+});
