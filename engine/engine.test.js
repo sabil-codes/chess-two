@@ -121,3 +121,43 @@ for (const timing of ['turns', 'realtime']) {
     assert.equal(again.st.over, g.st.over);
   });
 }
+
+test('influence: attack lines and cover lines from where a piece would stand', () => {
+  const g = E.createGame({ params: E.cleanParams({ timing: 'turns' }) });
+  g.setup();
+  for (const p of g.pieces) p.alive = false;
+  const put = (type, side, x, y) => { const p = g.pieces.find(q => !q.alive && q.type === type && q.side === side) || g.pieces.find(q => !q.alive); Object.assign(p, { type, side, x, y, alive: true, mv: null, air: false, h: 0, rest: 0, cd: 0 }); return p; };
+  const rook = put('r', 'w', 0.5, 7.5), wk = put('k', 'w', 7.5, 7.5), bk = put('k', 'b', 7.5, 0.5);
+  const target = put('n', 'b', 3.5, 3.5), guard = put('r', 'w', 0.5, 3.5);
+  // standing at (3.5, 7.5) the rook looks straight up the file at the black knight; the rook on the 4th rank does not cover that square
+  let inf = g.influence(rook, 3.5, 7.5);
+  assert.ok(inf.attacks.includes(target), 'attacks the knight up the file');
+  assert.ok(!inf.guards.includes(guard));
+  // standing at (2.5, 3.5) it attacks the knight along the rank and the other rook covers it from behind
+  inf = g.influence(rook, 2.5, 3.5);
+  assert.ok(inf.attacks.includes(target));
+  assert.ok(inf.guards.includes(guard));
+  assert.equal(rook.x, 0.5); assert.equal(rook.y, 7.5); // the piece itself did not move
+  assert.ok(!g.influence(rook).attacks.includes(target)); // from its real square nothing is in line
+  void wk; void bk;
+});
+
+test('throw speed only counts in real-time', () => {
+  const t = E.createGame({ params: E.cleanParams({ timing: 'turns' }) }); t.setup();
+  const p = t.pieces.find(q => q.type === 'n' && q.side === 'w');
+  const a = t.candidates(p)[0];
+  assert.equal(t.applyBoost(Object.assign({}, a), 2).boost, undefined);
+  const r = E.createGame({ params: E.cleanParams({ timing: 'realtime' }) }); r.setup();
+  const pr = r.pieces.find(q => q.type === 'n' && q.side === 'w');
+  const ar = r.candidates(pr)[0];
+  assert.equal(r.applyBoost(Object.assign({}, ar), 2).boost, 2);
+});
+
+test('bishops and queens have slimmer hitboxes', () => {
+  const g = E.createGame({ params: E.cleanParams({}) }); g.setup();
+  const q = g.pieces.find(p => p.type === 'q'), r = g.pieces.find(p => p.type === 'r');
+  assert.ok(g.rad(q) < g.rad(r));
+  assert.equal(g.rad(r), g.R);
+  const same = E.createGame({ params: E.cleanParams({ slimHitbox: 1 }) }); same.setup();
+  assert.equal(same.rad(same.pieces.find(p => p.type === 'b')), same.R);
+});

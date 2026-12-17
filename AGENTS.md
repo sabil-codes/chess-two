@@ -39,6 +39,12 @@ npm start                         # the website on http://localhost:3000 (PORT, 
 
 There is no build step and no bundler. Vanilla JS, Canvas 2D, no frameworks. No native npm packages.
 
+## Attack lines and hitboxes (engine helpers for the page)
+
+- `G.influence(p, x?, y?)` → `{attacks, guards}`: the enemy pieces piece `p` could take next if it stood at (x, y) (default: where it is), and its own pieces that cover that spot. Pure: it does not move anything.
+- `G.rad(p)` is a piece's hitbox radius. Bishops and queens are `P.slimHitbox` (default 0.86) times `G.R`. Always draw a piece at `rad(p)`, never at a fixed size, so pictures match collisions.
+- Throw speed (fast flicks) only counts in real-time games; in turn games `applyBoost` ignores it.
+
 ## The website (server/ and site/)
 
 - `server/app.js` `createApp({dbPath})` builds the Express app; `attach(httpServer)` starts live ranked games on `/ws`. Tests use `dbPath: ':memory:'`.

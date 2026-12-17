@@ -51,6 +51,7 @@ const SCHEMA = [
   {k:'flickMax', l:'Fast flick: top speed', min:1, max:3, step:.1, def:2, u:'×', h:'Drag quickly and let go to launch faster than normal, up to this many times the launch speed. 1 turns it off.'},
   {k:'flickCost', l:'Fast flick: extra energy at top speed', min:0, max:6, step:.25, def:2.5, h:'Real-time only. A flick at half the boost costs half of this.'},
   {k:'radius', l:'Hitbox radius', min:.2, max:.48, step:.01, def:.34, u:' sq', h:'At 0.5, pieces one square apart are touching.'},
+  {k:'slimHitbox', l:'Bishop and queen hitbox', min:.6, max:1, step:.02, def:.86, u:'×', h:'Bishops and queens are this much smaller than the other pieces, so they glide through gaps more easily. 1 makes every piece the same.'},
   {k:'speed', l:'Launch speed', min:2, max:16, step:.5, def:6.5, u:' sq/s'},
   {k:'aimSpread', l:'Aim spread', min:0, max:45, step:1, def:0, u:'°', h:'How far off its chess line a piece may be aimed. 0 keeps lines strict.'},
   {k:'sliderRange', l:'Rook, bishop and queen range', min:1, max:12, step:.5, def:12, u:' sq'},
@@ -179,11 +180,15 @@ function createGame(opts){
     if ((y <= R+e && d[1] < 0) || (y >= N-R-e && d[1] > 0)) d[1] = -d[1];
   }
   // first piece along a straight segment; friendly pieces skipped when they don't block
-  function castRay(x, y, d, dist, ign, side){
-    let best = null; const rr = 4*R*R;
+  // a piece's hitbox radius: bishops and queens are a little slimmer
+  function rad(q){ return q.type === 'b' || q.type === 'q' ? R*(P.slimHitbox ?? 1) : R; }
+  // first piece along a straight segment swept by a disc of radius r0; friendly pieces skipped when they don't block
+  function castRay(x, y, d, dist, ign, side, r0 = R){
+    let best = null;
     for (const q of pieces){
       if (!q.alive || q.air || (ign && ign.has(q))) continue;
       if (side && !P.ownBlock && q.side === side) continue;
+      const rr = (r0+rad(q))**2;
       const cx = q.x-x, cy = q.y-y, proj = cx*d[0]+cy*d[1];
       if (proj <= 0) continue;
       const perp2 = cx*cx+cy*cy-proj*proj;
@@ -202,7 +207,7 @@ function createGame(opts){
     let block = null, guard = 0;
     while (rem > 1e-6 && guard++ < 24){
       const seg = Math.min(rem,wallDist(x,y,d));
-      const hit = castRay(x,y,d,seg,ign,p.side);
+      const hit = castRay(x,y,d,seg,ign,p.side,rad(p));
       if (hit){
         const hx = x+d[0]*hit.t, hy = y+d[1]*hit.t;
         if (mode === 'strike' && hit.q.side !== p.side && !strikeOk(p,hit.q.x,hit.q.y)){ ign.add(hit.q); continue; } // slips past a piece it may not strike
@@ -242,7 +247,7 @@ function createGame(opts){
     const caps = [];
     for (const q of pieces){
       if (!q.alive || q.air || q === p) continue;
-      if (Math.hypot(q.x-tx,q.y-ty) < 2*R){
+      if (Math.hypot(q.x-tx,q.y-ty) < rad(p)+rad(q)){
         if (q.side === p.side){ if (P.ownBlock) valid = false; }
         else caps.push(q);
       }
@@ -267,7 +272,7 @@ function createGame(opts){
     const rook = pieces.filter(q => q.alive && !q.mv && !q.moved && q.type === 'r' && q.side === p.side && Math.abs(q.y-p.y) < .2 && Math.sign(q.x-p.x) === s)
       .sort((a,b) => Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
     if (!rook || Math.abs(rook.x-p.x) < 2.5) return null;
-    const d = [s,0], hit = castRay(p.x,p.y,d,Math.abs(rook.x-p.x),new Set([p]),null);
+    const d = [s,0], hit = castRay(p.x,p.y,d,Math.abs(rook.x-p.x),new Set([p]),null,rad(p));
     if (!hit || hit.q !== rook) return null; // something stands between them
     const ex = p.x+2*s, ey = p.y, rx = p.x+s, ry = rook.y;
     if (attackedBy(p.x,p.y,en,null) || attackedBy(ex,ey,en,new Set([p])) || attackedBy(rx,ey,en,new Set([p]))) return null;
@@ -311,7 +316,8 @@ function createGame(opts){
   function applyBoost(a, b){
     if (!a || a.mode === 'castle') return a;
     b = clamp(+b || 1,1,Math.max(1,P.flickMax));
-    if (b > 1.04){ a.boost = b; if (!turns()) a.cost += flickExtra(b); }
+    if (turns()) return a; // throw speed only matters in real-time (energy) games
+    if (b > 1.04){ a.boost = b; a.cost += flickExtra(b); }
     return a;
   }
   function launch(p, a){
@@ -399,7 +405,7 @@ function createGame(opts){
   function pushOff(a, b, share){
     let dx = a.x-b.x, dy = a.y-b.y, d = Math.hypot(dx,dy);
     if (d < 1e-6){ const ang = rng()*Math.PI*2; dx = Math.cos(ang); dy = Math.sin(ang); d = 1; }
-    const need = 2*R+.002-d;
+    const need = rad(a)+rad(b)+.002-d;
     if (need <= 0) return;
     if (share){ a.x += dx/d*need/2; a.y += dy/d*need/2; b.x -= dx/d*need/2; b.y -= dy/d*need/2; keepIn(b); }
     else { a.x += dx/d*need; a.y += dy/d*need; }
@@ -408,23 +414,22 @@ function createGame(opts){
   function land(p){
     p.x = p.mv.tx; p.y = p.mv.ty; p.air = false; p.h = 0;
     burst(p.x,p.y,'dust',8);
-    const hits = pieces.filter(q => q !== p && q.alive && !q.air && q.side !== p.side && Math.hypot(q.x-p.x,q.y-p.y) < 2*R);
+    const hits = pieces.filter(q => q !== p && q.alive && !q.air && q.side !== p.side && Math.hypot(q.x-p.x,q.y-p.y) < rad(p)+rad(q));
     for (const q of hits) capture(q,p.side);
     if (hits.length === 1){ p.x = hits[0].x; p.y = hits[0].y; } // a capture takes the victim's exact spot
     for (const q of pieces){
       if (q === p || !q.alive || q.air || q.side !== p.side) continue;
-      if (Math.hypot(q.x-p.x,q.y-p.y) < 2*R) pushOff(q,p,false);
+      if (Math.hypot(q.x-p.x,q.y-p.y) < rad(p)+rad(q)) pushOff(q,p,false);
     }
   }
   function collide(){
     const L = pieces.filter(p => p.alive && !p.air);
-    const rr = 4*R*R;
     for (let i = 0; i < L.length; i++){
       for (let j = i+1; j < L.length; j++){
         const a = L[i], b = L[j];
         if (!a.alive || !b.alive) continue;
         const dx = b.x-a.x, dy = b.y-a.y;
-        if (dx*dx+dy*dy >= rr) continue;
+        if (dx*dx+dy*dy >= (rad(a)+rad(b))**2) continue;
         const am = !!a.mv, bm = !!b.mv;
         if (!am && !bm){ pushOff(a,b,true); continue; }
         if (a.side === b.side && !P.ownBlock) continue;
@@ -603,40 +608,61 @@ function createGame(opts){
   function fadeMsg(dt){ if (st.msg){ st.msg.t -= dt; if (st.msg.t <= 0) st.msg = null; } }
 
   // ================= threats and legal launches (also used by the computer player) =================
-  function attackedBy(x, y, side, ign){
+  // Could piece e, standing where it is, take something at (x, y)? Pieces in ign are not in the way.
+  function reaches(e, x, y, ign){
     const spread = P.aimSpread*Math.PI/180;
+    const ls = lanes(e);
+    if (ls === null && e.type === 'n'){
+      for (const o of KN) if (Math.hypot(e.x+o[0]-x,e.y+o[1]-y) < 2*R+.15) return true;
+      return false;
+    }
+    const s = new Set(ign || []); s.add(e);
+    if (ls === null){
+      const L = Math.hypot(x-e.x,y-e.y);
+      if (L > 1e-6 && L <= P.kingRange+2*R){
+        const h = castRay(e.x,e.y,[(x-e.x)/L,(y-e.y)/L],L,s,e.side,rad(e));
+        if (!h || h.t >= L-2*R-.03) return true;
+      }
+      return false;
+    }
+    for (const ln of ls){
+      if (ln.mode === 'push') continue;
+      if (ln.mode === 'strike' && !strikeOk(e,x,y)) continue;
+      const cx = x-e.x, cy = y-e.y, L = Math.hypot(cx,cy);
+      if (L < 1e-6) continue;
+      const ang = Math.abs(Math.atan2(ln.d[0]*cy-ln.d[1]*cx,ln.d[0]*cx+ln.d[1]*cy));
+      let d = ln.d, proj = cx*d[0]+cy*d[1];
+      if (ang <= spread){ d = [cx/L,cy/L]; proj = L; }
+      else if (proj <= 0 || Math.abs(cx*d[1]-cy*d[0]) >= 2*R*.9) continue;
+      if (proj > ln.max+2*R) continue;
+      const h = castRay(e.x,e.y,d,proj,s,e.side,rad(e));
+      if (!h || h.t >= proj-2*R-.03) return true;
+    }
+    return false;
+  }
+  function attackedBy(x, y, side, ign){
     for (const e of pieces){
       if (!e.alive || e.side !== side || e.mv || (ign && ign.has(e))) continue;
       if (turns() && e.rest > 1) continue;
-      const ls = lanes(e);
-      if (ls === null && e.type === 'n'){
-        for (const o of KN) if (Math.hypot(e.x+o[0]-x,e.y+o[1]-y) < 2*R+.15) return e;
-        continue;
-      }
-      const s = new Set(ign || []); s.add(e);
-      if (ls === null){
-        const L = Math.hypot(x-e.x,y-e.y);
-        if (L <= P.kingRange+2*R){
-          const h = castRay(e.x,e.y,[(x-e.x)/L,(y-e.y)/L],L,s,side);
-          if (!h || h.t >= L-2*R-.03) return e;
-        }
-        continue;
-      }
-      for (const ln of ls){
-        if (ln.mode === 'push') continue;
-        if (ln.mode === 'strike' && !strikeOk(e,x,y)) continue;
-        const cx = x-e.x, cy = y-e.y, L = Math.hypot(cx,cy);
-        if (L < 1e-6) continue;
-        const ang = Math.abs(Math.atan2(ln.d[0]*cy-ln.d[1]*cx,ln.d[0]*cx+ln.d[1]*cy));
-        let d = ln.d, proj = cx*d[0]+cy*d[1];
-        if (ang <= spread){ d = [cx/L,cy/L]; proj = L; }
-        else if (proj <= 0 || Math.abs(cx*d[1]-cy*d[0]) >= 2*R*.9) continue;
-        if (proj > ln.max+2*R) continue;
-        const h = castRay(e.x,e.y,d,proj,s,side);
-        if (!h || h.t >= proj-2*R-.03) return e;
-      }
+      if (reaches(e,x,y,ign)) return e;
     }
     return null;
+  }
+  // What piece p would do if it stood at (x, y) (default: where it is): the enemies it could take next,
+  // and its own pieces that cover that spot. Used to draw attack and cover lines while aiming.
+  function influence(p, x, y){
+    const ox = p.x, oy = p.y;
+    if (x === undefined){ x = ox; y = oy; }
+    const attacks = [], guards = [];
+    p.x = x; p.y = y;
+    try {
+      for (const q of pieces){
+        if (!q.alive || q === p || q.air) continue;
+        if (q.side !== p.side){ if (reaches(p,q.x,q.y,null)) attacks.push(q); }
+        else if (!q.mv && reaches(q,x,y,new Set([p]))) guards.push(q);
+      }
+    } finally { p.x = ox; p.y = oy; }
+    return {attacks, guards};
   }
   // a discrete set of sensible launches for piece p (every lane at several ranges, shots at enemies, castling)
   function candidates(p){
@@ -672,7 +698,7 @@ function createGame(opts){
         const ds = new Set();
         if (ln.slider && P.slideUntilHit) ds.add(mx);
         else {
-          const hit = castRay(p.x,p.y,d,Math.min(mx,w),new Set([p]),p.side);
+          const hit = castRay(p.x,p.y,d,Math.min(mx,w),new Set([p]),p.side,rad(p));
           if (hit && hit.q.side !== p.side && ln.mode !== 'push') ds.add(Math.min(mx,hit.t+.5));
           if (ln.mode === 'push') ds.add(mx);
           else if (ln.mode === 'line') for (const f of [.25,.5,.75,1]) ds.add(Math.min(w,ln.max)*f);
@@ -737,12 +763,12 @@ function createGame(opts){
 
   return {
     pieces, energy, clock, captured, st,
-    get P(){ return P; }, get R(){ return R; },
+    get P(){ return P; }, get R(){ return R; }, rad,
     setParams, turns, add, setup,
     lanes, wallDist, reflect, castRay, trace, strikeOk, costOf, resolveLine, resolveJump, rotate, laneDist, castleFor, aimAt,
     boostOf, flickExtra, applyBoost, launch, stop, qteCheck, qteEnd, qteTake, qteTick, capture, keepIn, pushOff, land, collide,
     kingsCheck, endGame, resign, physics, kingThreat, scanCheck, checkEscaped, checkFailed, checkTick, anyMoving, canMove,
-    beginTurn, afterLaunch, update, fadeMsg, attackedBy, candidates, launchError, request, snapshot,
+    beginTurn, afterLaunch, update, fadeMsg, attackedBy, reaches, influence, candidates, launchError, request, snapshot,
   };
 }
 
@@ -750,7 +776,7 @@ function createGame(opts){
 // request ({k:'l'|'e', ...}) or {k:'resign', reason}. onTick(game, movesApplied) runs after every tick.
 // Returns the finished game instance. Used by the server's tests and by the review page.
 function replay(record, onTick){
-  const g = createGame({params:cleanParams(record.params), seed:record.seed});
+  const g = createGame({params:cleanParams(Object.assign({slimHitbox:1},record.params)), seed:record.seed});
   g.setup(); g.st.running = true;
   g.st.count = record.countdown ?? 3; // live games start with a countdown, and its ticks count
   let j = 0;
