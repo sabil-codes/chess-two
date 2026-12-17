@@ -55,6 +55,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .meta{display:flex;align-items:center;gap:10px;min-width:0}
 .num{font-variant-numeric:tabular-nums;font-weight:600;min-width:3.2ch;text-align:right}
 .bar.turns .num{display:none}
+.mat{font-variant-numeric:tabular-nums;font-weight:600;font-size:12px;color:var(--gold);min-width:2.4ch;text-align:right}
+.mat:empty{display:none}
 .caps{font-family:"Segoe UI Symbol","Apple Symbols","DejaVu Sans","Noto Sans Symbols 2",serif;font-size:18px;line-height:1;color:var(--muted);white-space:nowrap;overflow:hidden;max-width:150px}
 .track.flash{animation:flash .45s}
 @keyframes flash{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 3px var(--hit)}}
@@ -177,7 +179,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
         <div class="track" id="track-b"><div class="fill" id="fill-b"></div><div class="cost" id="cost-b"></div><div class="ticks" id="ticks-b"></div></div>
         <div class="clock" id="clock-b">5:00</div>
       </div>
-      <div class="meta"><span class="num" id="num-b">0</span><span class="caps" id="caps-b"></span></div>
+      <div class="meta"><span class="num" id="num-b">0</span><span class="mat" id="mat-b"></span><span class="caps" id="caps-b"></span></div>
     </div>
     <div class="boardwrap">
       <canvas id="board" aria-label="Chess Two board"></canvas>
@@ -195,7 +197,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
         <div class="track" id="track-w"><div class="fill" id="fill-w"></div><div class="cost" id="cost-w"></div><div class="ticks" id="ticks-w"></div></div>
         <div class="clock" id="clock-w">5:00</div>
       </div>
-      <div class="meta"><span class="num" id="num-w">0</span><span class="caps" id="caps-w"></span></div>
+      <div class="meta"><span class="num" id="num-w">0</span><span class="mat" id="mat-w"></span><span class="caps" id="caps-w"></span></div>
     </div>
   </section>
 
@@ -268,17 +270,14 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
       </div>
       <div class="rules" id="rules-turns">
         <h2>Turns with a clock</h2>
-        <p>Players alternate. On your turn, launch a piece along its chess line. Your clock runs while you decide and stops while pieces are moving. When the motion settles, the turn passes.</p>
-        <p>A moving piece stops at the first thing it touches. If that's an enemy, it's captured. Positions are continuous, so a line that misses by a hair misses.</p>
-        <p><b>En passant:</b> when an enemy pawn double-pushes past one of your pawns, your pawn lights up. Click it (or press E) before the ring runs out to take the pawn en passant. That counts as your move.</p>
+        <p>Players alternate. On your turn, launch a piece along its chess line. Your clock runs only while you decide — it pauses cleanly during every move animation so animations never cost you time. When the motion settles, the turn passes.</p>
+        <p>A moving piece stops at the first thing it touches. If that's an enemy, it's captured. Positions are continuous, so a line that misses by a hair misses. Dotted hint lines stop at obstacles so you can see every blocker along a ray.</p>
         <p><b>Pawn strikes</b> only take pieces well off to the side, not ones almost straight ahead. The closer the target, the further to the side it has to be.</p>
-        <p><b>Fast flicks:</b> drag quickly and let go to throw a piece faster, up to twice the normal speed. Great for escaping or a surprise attack. In real-time it costs a little more energy; the label beside your aim shows the speed and cost.</p>
-        <p><b>Check is a race:</b> when your king is under attack, time slows and a countdown starts. Get your king out of danger before it runs out, or the attacker takes it automatically.</p>
-        <p>Every capture puts your piece on the exact spot the captured piece was standing.</p>
-        <p><b>Lines:</b> hover or aim a piece to see, from where it would stand, <span style="color:#e0533d">red</span> lines to what it attacks, <span style="color:#f2a33a">amber</span> lines from enemies that could take it, and thin dashed lines from the pieces that protect it. While aiming, a thin amber dashed line also warns of an attack your move would open on another of your pieces. After a move the lines stay on the piece that moved (until the next move in turn games, a few seconds in real-time); when it's an enemy piece, <span style="color:#5cc28f">green</span> lines show which of your pieces can take it.</p>
+        <p>Every capture puts your piece on the exact spot the captured piece was standing, and every piece shares the same size so cover and captures stay symmetric.</p>
+        <p><b>Lines:</b> hover or aim a piece to see, from where it lands, <span style="color:#e0533d">red</span> lines to what it attacks, <span style="color:#6cc6d9">cyan</span> lines to friendly pieces it will defend, <span style="color:#f2a33a">amber</span> lines from enemies that could take it, and thin dashed lines from pieces that protect it. While aiming, a thin amber dashed line warns of a discovered attack your move would open. After a move settles, new threats created by that move are highlighted with warning rings until the next move.</p>
         <p><b>Glancing hits:</b> a piece only captures what is roughly in its path. If it just brushes an enemy from the side, it stops there instead.</p>
         <p><b>Castling:</b> if your king and a rook haven't moved, nothing stands between them and the king isn't under attack, drag the king two squares toward the rook. The rook hops over to the king's other side.</p>
-        <p>Capture the king, or run your opponent's clock out, to win. When an enemy piece has a clear shot at your king, it glows red and you're in check.</p>
+        <p>Checkmate, capturing the king, or running your opponent's clock out wins. When a piece has a clear shot at the king, it glows red for check.</p>
       </div>
       <div class="rules" id="rules-realtime" hidden>
         <h2>Real-time with energy</h2>
@@ -340,6 +339,11 @@ try {
   if (saved){
     for (const k in DEFAULTS) if (k in saved) P[k] = saved[k];
     if (!('captureRefund' in saved)) P.headOn = DEFAULTS.headOn; // settings saved before the launched-second rule
+    if (saved.slimHitbox === .86 && !localStorage.getItem('chess-two-v2')){
+      P.slimHitbox = DEFAULTS.slimHitbox;
+      localStorage.setItem('chess-two-v2','1');
+      localStorage.setItem(STORE, JSON.stringify(P));
+    }
   }
 } catch (e) {}
 function saveP(){ try { localStorage.setItem(STORE, JSON.stringify(P)); } catch (e) {} }
@@ -378,10 +382,10 @@ let parts = [];
 Object.assign(st,{running:false,paused:false,hover:null,mouse:null,mode:'normal',count:0,boost:1,aiT:0});
 const {add, lanes, wallDist, reflect, castRay, trace, strikeOk, costOf, resolveLine, resolveJump, rotate, laneDist, castleFor, aimAt,
   boostOf, flickExtra, applyBoost, launch, stop, qteTake, capture, keepIn, pushOff, kingsCheck, endGame, physics, kingThreat, scanCheck,
-  anyMoving, canMove, beginTurn, afterLaunch, attackedBy, candidates, influence} = G;
-let recentLanded = [];
+  anyMoving, canMove, beginTurn, afterLaunch, attackedBy, attacksOn, candidates, influence} = G;
+let recentLanded = [], recentThreats = [], wasMovingFrame = false, idleAttackKeys = new Set();
 const pieceMovingHistory = new WeakMap();
-function setup(){ G.setup(); R = G.R; parts = []; recentLanded = []; }
+function setup(){ G.setup(); R = G.R; parts = []; recentLanded = []; recentThreats = []; wasMovingFrame = false; idleAttackKeys = new Set(); }
 
 // ================= simulation =================
 // ---------- fast flicks: release a drag quickly and the piece flies faster, for a little more energy ----------
@@ -580,7 +584,8 @@ canvas.addEventListener('pointerdown', e => {
     if (q && qteTry(q)) return;
   }
   const p = pickPiece(m);
-  if (p && !(st.sel && p.side !== st.sel.side)){
+  const tight = p && Math.hypot(p.x-m.x,p.y-m.y) <= G.rad(p);
+  if (p && (!st.sel || (tight && p.side === st.sel.side))){
     st.sel = p; st.aim = null; st.drag = true; st.boost = 1; drag = [[performance.now(),m.x,m.y]];
     canvas.setPointerCapture(e.pointerId);
   } else if (st.sel){
@@ -617,15 +622,15 @@ window.addEventListener('keydown', e => {
 });
 
 // What a piece would do from (x, y), seen from the player's side. For your piece: red lines to what it attacks,
-// amber lines from enemies that could take it. For an enemy piece: amber lines to your pieces it attacks, green lines
-// from your pieces that can take it. Thin dashed lines: the piece's own protectors. Each piece involved gets a ring.
-// a (optional, while aiming): the launch being aimed, to also show enemy attacks it would open on your other pieces.
-const INF = {atk:'#e0533d', thr:'#f2a33a', opt:'#5cc28f', grd:'rgba(240,236,220,.75)'};
+// cyan lines to friendly pieces it will defend, amber lines from enemies that could take it. For an enemy piece:
+// amber lines to your pieces it attacks, green lines from your pieces that can take it. Thin dashed lines: protectors.
+// a (optional, while aiming): the launch being aimed, hiding pieces a would capture and warning of discovered attacks.
+const INF = {atk:'#e0533d', thr:'#f2a33a', opt:'#5cc28f', def:'#6cc6d9', grd:'rgba(240,236,220,.75)'};
 function viewer(p){ return NET ? (NET.side || 'w') : st.mode === 'pvp' ? (turns() ? st.turn : p.side) : 'w'; }
 function drawInfluence(p, x, y, alpha, a){
-  const {attacks, guards, threats} = influence(p, x, y);
+  const {attacks, guards, threats, defends} = influence(p, x, y, a);
   const mine = p.side === viewer(p), opened = a ? G.exposes(p, a) : [];
-  if (!attacks.length && !guards.length && !threats.length && !opened.length) return;
+  if (!attacks.length && !guards.length && !threats.length && !defends.length && !opened.length) return;
   // a segment between two discs, stopping at their edges (board units); off shifts it sideways, so two lines between
   // the same pair (you attack it and it attacks you) sit side by side instead of on top of each other
   const seg = (ax, ay, bx, by, ra, rb, off = 0) => {
@@ -635,12 +640,14 @@ function drawInfluence(p, x, y, alpha, a){
     ctx.beginPath(); ctx.moveTo((ax+dx/d*ra+ox)*U,(ay+dy/d*ra+oy)*U); ctx.lineTo((bx-dx/d*rb+ox)*U,(by-dy/d*rb+oy)*U); ctx.stroke();
   };
   const ring = (q, out = 0) => { ctx.beginPath(); ctx.arc(q.x*U,q.y*U,G.rad(q)*U+U*(.07+out),0,Math.PI*2); ctx.stroke(); };
-  const both = new Set(attacks.filter(q => threats.includes(q))), off = .055;
+  const both = new Set(attacks.filter(q => threats.includes(q))), mutualDef = new Set(defends.filter(q => guards.includes(q))), off = .055;
   ctx.save(); ctx.globalAlpha = alpha; ctx.lineCap = 'round';
   const thick = Math.max(2,U*.045), thin = Math.max(1,U*.025);
   ctx.strokeStyle = INF.grd; ctx.lineWidth = thin; ctx.setLineDash([U*.06,U*.08]);
-  for (const g of guards){ seg(g.x,g.y,x,y,G.rad(g),G.rad(p)); ring(g); }
+  for (const g of guards){ seg(g.x,g.y,x,y,G.rad(g),G.rad(p),mutualDef.has(g) ? -off : 0); ring(g); }
   ctx.setLineDash([]);
+  ctx.strokeStyle = mine ? INF.def : 'rgba(108,198,217,.55)'; ctx.lineWidth = Math.max(1.8,U*.038);
+  for (const d of defends){ seg(x,y,d.x,d.y,G.rad(p),G.rad(d),mutualDef.has(d) ? off : 0); ring(d,mutualDef.has(d) ? .06 : 0); }
   ctx.strokeStyle = mine ? INF.thr : INF.opt; ctx.lineWidth = thick;
   for (const t of threats){ seg(t.x,t.y,x,y,G.rad(t),G.rad(p),both.has(t) ? off : 0); ring(t,both.has(t) ? .07 : 0); }
   ctx.strokeStyle = mine ? INF.atk : INF.thr;
@@ -709,8 +716,15 @@ function drawHints(p){
   } else {
     const spread = P.aimSpread*Math.PI/180;
     for (const ln of ls){
-      const mx = Math.min(ln.max,wallDist(p.x,p.y,ln.d));
-      ctx.beginPath(); ctx.moveTo(p.x*U,p.y*U); ctx.lineTo((p.x+ln.d[0]*mx)*U,(p.y+ln.d[1]*mx)*U); ctx.stroke();
+      const tr = trace(p,ln.d,ln.max,ln.mode);
+      ctx.beginPath(); ctx.moveTo(tr.pts[0][0]*U,tr.pts[0][1]*U);
+      for (let i = 1; i < tr.pts.length; i++) ctx.lineTo(tr.pts[i][0]*U,tr.pts[i][1]*U);
+      ctx.stroke();
+      if (tr.block){
+        ctx.save(); ctx.setLineDash([]); ctx.strokeStyle = C.chalk+'.42)'; ctx.lineWidth = Math.max(1.5,U*.032);
+        ctx.beginPath(); ctx.arc(tr.ex*U,tr.ey*U,U*.11,0,TAU); ctx.stroke();
+        ctx.restore();
+      }
       if (spread > 0){
         const a0 = Math.atan2(ln.d[1],ln.d[0]);
         ctx.save(); ctx.setLineDash([]); ctx.fillStyle = C.chalk+'.06)';
@@ -784,8 +798,12 @@ function drawAim(a){
     ctx.setLineDash([]); ctx.beginPath(); ctx.arc(a.rx*U,a.ry*U,R*U,0,Math.PI*2); ctx.fillStyle = C.chalk+'.14)'; ctx.fill(); ctx.stroke();
     ctx.restore();
   }
-  ctx.beginPath(); ctx.arc(a.ex*U,a.ey*U,R*U,0,Math.PI*2);
+  ctx.beginPath(); ctx.arc(a.ex*U,a.ey*U,G.rad(p)*U,0,Math.PI*2);
   ctx.fillStyle = C.chalk+'.14)'; ctx.fill(); ctx.stroke();
+  if (a.block){
+    ctx.strokeStyle = INF.thr; ctx.lineWidth = Math.max(2,U*.045);
+    ctx.beginPath(); ctx.arc(a.block.x*U,a.block.y*U,G.rad(a.block)*U+U*.08,0,Math.PI*2); ctx.stroke();
+  }
   for (const q of a.caps){
     const cx = q.x*U, cy = q.y*U, k = R*U*.55;
     ctx.strokeStyle = C.hit; ctx.lineWidth = Math.max(2.5,U*.06);
@@ -840,13 +858,13 @@ function drawQte(){
 const cqFx = {key:null,t0:0,beat:0};
 function cqAge(){ return (performance.now()-cqFx.t0)/1000; }
 function cqShake(){
-  const Q = st.cq; if (!Q || st.over || cqFx.key === null) return;
+  const Q = st.cq; if (!Q || st.over || turns() || cqFx.key === null) return;
   const a = cqAge(), amp = (a < .5 ? (1-a/.5)*.12 : 0)+(Q.t < 1.5 ? .025 : 0);
   if (amp > 0) ctx.translate((Math.random()-.5)*U*amp*2,(Math.random()-.5)*U*amp*2);
 }
 function drawCheckQte(){
   const Q = st.cq;
-  if (!Q || st.over){ cqFx.key = null; return; }
+  if (!Q || st.over || turns()){ cqFx.key = null; return; }
   const key = Q.side+':'+Q.max;
   if (cqFx.key !== key){ cqFx.key = key; cqFx.t0 = performance.now(); cqFx.beat = Math.ceil(Q.t); sfx('checkhit'); }
   if (Math.ceil(Q.t) < cqFx.beat){ cqFx.beat = Math.ceil(Q.t); sfx(Q.t < 2 ? 'beat2' : 'beat'); }
@@ -928,6 +946,35 @@ function banner(text, sub){
   ctx.font = `700 ${U*1.1}px "Chakra Petch",sans-serif`; ctx.fillText(text,U*4,U*3.85);
   if (sub){ ctx.font = `500 ${U*.28}px "Chakra Petch",sans-serif`; ctx.fillText(sub,U*4,U*4.7); }
 }
+function drawNewThreats(){
+  if (!recentThreats.length || st.over || !st.running || (st.aim && st.aim.valid)) return;
+  const alphaScale = (!st.sel && !st.hover) ? 1 : .35;
+  const pulse = .65+.35*Math.sin(performance.now()/180);
+  ctx.save(); ctx.lineCap = 'round';
+  for (const nt of recentThreats){
+    const e = nt.e, m = nt.m;
+    if (!e.alive || !m.alive || e.mv || m.mv) continue;
+    const isDanger = m.side === viewer(m), a = Math.min(1,nt.t)*alphaScale;
+    ctx.globalAlpha = a*(.55+.35*pulse);
+    ctx.strokeStyle = isDanger ? INF.thr : INF.atk;
+    ctx.lineWidth = Math.max(2,U*.042);
+    ctx.setLineDash([U*.1,U*.07]);
+    const dx = m.x-e.x, dy = m.y-e.y, d = Math.hypot(dx,dy), re = G.rad(e), rm = G.rad(m);
+    if (d > re+rm){
+      ctx.beginPath(); ctx.moveTo((e.x+dx/d*re)*U,(e.y+dy/d*re)*U); ctx.lineTo((m.x-dx/d*rm)*U,(m.y-dy/d*rm)*U); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(m.x*U,m.y*U,rm*U+U*.12,0,Math.PI*2); ctx.stroke();
+    const bx = m.x*U+rm*U*.72, by = m.y*U-rm*U*.72, br = Math.max(6,U*.13);
+    ctx.globalAlpha = a*.92;
+    ctx.fillStyle = isDanger ? INF.thr : INF.atk;
+    ctx.beginPath(); ctx.arc(bx,by,br,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#121814'; ctx.font = `800 ${Math.max(9,U*.18)}px "Chakra Petch",sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    txt('!',bx,by,.5);
+  }
+  ctx.restore();
+}
 function draw(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
   if (FLIP()){ ctx.translate(U*N,U*N); ctx.rotate(Math.PI); }
@@ -941,6 +988,7 @@ function draw(){
   else if (st.hover && !st.hover.mv) drawInfluence(st.hover, st.hover.x, st.hover.y, .8);
   // a piece that just landed keeps its lines for a moment, fading out
   if (!st.sel && !st.hover) for (const e of recentLanded) if (e.p.alive && !e.p.mv) drawInfluence(e.p, e.p.x, e.p.y, .75*Math.min(1, e.t));
+  drawNewThreats();
   for (const p of pieces){
     if (!p.alive || p.trail.length < 2) continue;
     for (let i = 1; i < p.trail.length; i++){
@@ -1055,10 +1103,16 @@ function fmt(t){
   return m+':'+String(s).padStart(2,'0');
 }
 function ui(){
-  const sl = el('slash'), on = !!(st.cq && !st.over && st.running);
+  const sl = el('slash'), on = !!(!turns() && st.cq && !st.over && st.running);
   if (sl.classList.contains('on') !== on) sl.classList.toggle('on',on);
   sl.classList.toggle('urgent',on && st.cq.t < 2);
   const T = turns();
+  let mw = 0, mb = 0;
+  for (const p of pieces){
+    if (!p.alive || p.type === 'k') continue;
+    if (p.side === 'w') mw += VAL[p.type]; else mb += VAL[p.type];
+  }
+  const diff = mw-mb;
   for (const s of ['w','b']){
     el('bar-'+s).className = 'bar '+(T ? 'turns' : 'realtime');
     if (T){
@@ -1080,6 +1134,10 @@ function ui(){
       const step = 100/P.energyMax;
       el('ticks-'+s).style.background = `repeating-linear-gradient(90deg,transparent 0 calc(${step}% - 2px),var(--bg) calc(${step}% - 2px) ${step}%)`;
     }
+    const lead = s === 'w' ? diff : -diff;
+    const matTxt = lead > 0 ? '+'+lead : '';
+    const matEl = el('mat-'+s);
+    if (matEl.textContent !== matTxt) matEl.textContent = matTxt;
     const caps = captured[s].slice().sort((a,b) => VAL[b]-VAL[a]).map(t => GL[t]+'\uFE0E').join('');
     if (el('caps-'+s).textContent !== caps) el('caps-'+s).textContent = caps;
   }
@@ -1998,20 +2056,44 @@ const FX = (() => {
 
 // ================= loop =================
 let last = performance.now();
+const attackKey = (e, m) => pieces.indexOf(e)+'>'+pieces.indexOf(m);
+function allAttackPairs(){ return attacksOn('w').concat(attacksOn('b')); }
 function frame(t){
   const dt = Math.min(.05,(t-last)/1000); last = t;
   if (boot < 1){ boot = Math.min(1,boot+dt/BOOT_T); if (boot >= 1) introDone(); }
   if (!(NET && NET.role !== 'host') && st.running && !st.paused && !st.over) update(dt);
+  const movingNow = anyMoving();
+  if (movingNow && !wasMovingFrame && turns()) recentThreats.length = 0;
   for (const p of pieces){
     const was = pieceMovingHistory.get(p), mv = !!p.mv;
     if (mv && !was && turns()) recentLanded.length = 0;          // a new launch: the last move's lines give way
     if (!mv && was){ recentLanded = recentLanded.filter(e => e.p !== p); recentLanded.push({p, t:turns() ? 1e9 : 2.5}); }
     pieceMovingHistory.set(p, mv);
   }
+  if (!movingNow && st.running){
+    const pairs = allAttackPairs();
+    if (wasMovingFrame){
+      const fresh = pairs.filter(([e, m]) => !idleAttackKeys.has(attackKey(e,m)));
+      if (turns()) recentThreats = fresh.map(([e, m]) => ({e, m, t:1e9}));
+      else if (fresh.length){
+        const keys = new Set(recentThreats.map(r => attackKey(r.e,r.m)));
+        for (const [e, m] of fresh) if (!keys.has(attackKey(e,m))) recentThreats.push({e, m, t:3.5});
+      }
+    }
+    idleAttackKeys = new Set(pairs.map(([e, m]) => attackKey(e,m)));
+  } else if (!movingNow && !st.running){
+    idleAttackKeys = new Set();
+  }
+  wasMovingFrame = movingNow;
   for (let i = recentLanded.length-1; i >= 0; i--){
     const e = recentLanded[i];
     e.t -= dt;
     if (e.t <= 0 || !e.p.alive) recentLanded.splice(i, 1);
+  }
+  for (let i = recentThreats.length-1; i >= 0; i--){
+    const nt = recentThreats[i];
+    nt.t -= dt;
+    if (nt.t <= 0 || !nt.e.alive || !nt.m.alive) recentThreats.splice(i, 1);
   }
   if (NET && NET.role === 'host') netHostTick(dt);
   else if (NET) netSmooth(dt);

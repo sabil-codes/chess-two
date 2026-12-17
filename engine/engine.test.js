@@ -153,13 +153,14 @@ test('throw speed only counts in real-time', () => {
   assert.equal(r.applyBoost(Object.assign({}, ar), 2).boost, 2);
 });
 
-test('bishops and queens have slimmer hitboxes', () => {
+test('all pieces share the same default hitbox size while slimHitbox remains configurable', () => {
   const g = E.createGame({ params: E.cleanParams({}) }); g.setup();
-  const q = g.pieces.find(p => p.type === 'q'), r = g.pieces.find(p => p.type === 'r');
-  assert.ok(g.rad(q) < g.rad(r));
+  const q = g.pieces.find(p => p.type === 'q'), r = g.pieces.find(p => p.type === 'r'), b = g.pieces.find(p => p.type === 'b');
+  assert.equal(g.rad(q), g.R);
+  assert.equal(g.rad(b), g.R);
   assert.equal(g.rad(r), g.R);
-  const same = E.createGame({ params: E.cleanParams({ slimHitbox: 1 }) }); same.setup();
-  assert.equal(same.rad(same.pieces.find(p => p.type === 'b')), same.R);
+  const slim = E.createGame({ params: E.cleanParams({ slimHitbox: .86 }) }); slim.setup();
+  assert.ok(slim.rad(slim.pieces.find(p => p.type === 'q')) < slim.rad(slim.pieces.find(p => p.type === 'r')));
 });
 
 test('noSelfCheck: pinned rook sideways launch is refused', () => {
@@ -303,4 +304,103 @@ test('exposes: moving a piece that blocked a line shows the new attack on the pi
   const q = put(2, 'q', 'w', 3.5, 7.5), blocker = put(3, 'n', 'w', 3.5, 5.5), br = put(4, 'r', 'b', 3.5, 1.5);
   const out = g.exposes(blocker, g.aimAt(blocker, 4.5, 3.5));
   assert.ok(out.some(([e, m]) => e === br && m === q), 'the rook now attacks the queen');
+});
+
+test('bishop vs bishop capture and glancing stops are symmetric in both directions', () => {
+  const perp = 0.65 * (2 * 0.34); // strictly glancing with default captureLine 0.55
+  const off = perp / Math.SQRT2;
+  for (const dir of [1, -1]) {
+    const g = game({ timing: 'turns' });
+    place(g, [['k', 'w', 0.5, 7.5], ['k', 'b', 7.5, 0.5], ['b', 'w', 3.5, 4.5], ['b', 'b', 5.5 + off, 2.5 + off]]);
+    const wb = g.pieces.find(p => p.type === 'b' && p.side === 'w');
+    const bb = g.pieces.find(p => p.type === 'b' && p.side === 'b');
+    assert.equal(g.reaches(wb, bb.x, bb.y, null, g.rad(bb)), false);
+    assert.equal(g.reaches(bb, wb.x, wb.y, null, g.rad(wb)), false);
+    const mover = dir > 0 ? wb : bb, victim = dir > 0 ? bb : wb;
+    if (dir < 0) g.beginTurn('b');
+    const mv = g.aimAt(mover, victim.x, victim.y);
+    assert.equal(mv.caps.length, 0);
+    g.request(mover.side, { k: 'l', i: g.pieces.indexOf(mover), x: victim.x, y: victim.y });
+    run(g, 4);
+    assert.equal(victim.alive, true, 'glancing shot must not capture on rounding in dir=' + dir);
+  }
+  // Just inside captureLine: both reach symmetrically and capture cleanly
+  const okOff = (0.45 * (2 * 0.34)) / Math.SQRT2;
+  for (const dir of [1, -1]) {
+    const g = game({ timing: 'turns' });
+    place(g, [['k', 'w', 0.5, 7.5], ['k', 'b', 7.5, 0.5], ['b', 'w', 3.5, 4.5], ['b', 'b', 5.5 + okOff, 2.5 + okOff]]);
+    const wb = g.pieces.find(p => p.type === 'b' && p.side === 'w');
+    const bb = g.pieces.find(p => p.type === 'b' && p.side === 'b');
+    assert.equal(g.reaches(wb, bb.x, bb.y, null, g.rad(bb)), true);
+    assert.equal(g.reaches(bb, wb.x, wb.y, null, g.rad(wb)), true);
+    const mover = dir > 0 ? wb : bb, victim = dir > 0 ? bb : wb;
+    if (dir < 0) g.beginTurn('b');
+    g.request(mover.side, { k: 'l', i: g.pieces.indexOf(mover), x: victim.x, y: victim.y });
+    run(g, 4);
+    assert.equal(victim.alive, false, 'direct shot must capture in dir=' + dir);
+  }
+});
+
+test('cover shown on a piece is preserved for recapture after an enemy captures it', () => {
+  const g = game({ timing: 'turns' });
+  place(g, [['k', 'w', 0.5, 7.5], ['k', 'b', 7.5, 0.5], ['r', 'w', 2.5, 4.5], ['p', 'w', 5.5, 4.5], ['b', 'b', 3.5, 2.5]]);
+  const wr = g.pieces.find(p => p.type === 'r' && p.side === 'w');
+  const wp = g.pieces.find(p => p.type === 'p' && p.side === 'w');
+  const bb = g.pieces.find(p => p.type === 'b' && p.side === 'b');
+  const inf = g.influence(wp);
+  assert.ok(inf.guards.includes(wr), 'white rook covers white pawn');
+  g.beginTurn('b');
+  assert.equal(g.request('b', { k: 'l', i: g.pieces.indexOf(bb), x: wp.x, y: wp.y }).ok, true);
+  run(g, 4);
+  assert.equal(wp.alive, false);
+  assert.equal(g.reaches(wr, bb.x, bb.y, null, g.rad(bb)), true, 'rook can recapture bishop at exact captured spot');
+  assert.equal(g.request('w', { k: 'l', i: g.pieces.indexOf(wr), x: bb.x, y: bb.y }).ok, true);
+  run(g, 4);
+  assert.equal(bb.alive, false);
+});
+
+test('influence reports defended allies and hides pieces captured by the previewed action', () => {
+  const g = game({ timing: 'turns' });
+  place(g, [['k', 'w', 0.5, 7.5], ['k', 'b', 7.5, 0.5], ['q', 'w', 2.5, 6.5], ['n', 'w', 5.5, 4.5], ['p', 'b', 2.5, 4.5], ['r', 'b', 2.5, 1.5]]);
+  const wq = g.pieces.find(p => p.type === 'q' && p.side === 'w');
+  const wn = g.pieces.find(p => p.type === 'n' && p.side === 'w');
+  const br = g.pieces.find(p => p.type === 'r' && p.side === 'b');
+  const act = g.aimAt(wq, 2.5, 4.5); // captures bp at (2.5, 4.5)
+  assert.equal(act.caps.length, 1);
+  const inf = g.influence(wq, act.ex, act.ey, act);
+  assert.ok(inf.defends.includes(wn), 'landing defends friendly knight along rank 4.5');
+  assert.ok(inf.attacks.includes(br), 'landing sees black rook behind captured pawn');
+  assert.ok(inf.threats.includes(br), 'captured pawn no longer blocks enemy rook threat');
+});
+
+test('turns mode: no check QTE, no en-passant QTE, clock pauses during move, continuous block avoids false checkmate', () => {
+  const g = game({ timing: 'turns', noSelfCheck: true });
+  // White king at (6.77, 7.5) in check by Black queen at (6.77, 2.5); sparse candidate fractions of wr at (0.5, 5.5)
+  // stop at x=2.29, 4.08, 5.87, 7.66 (every one misses the check beam [6.09..7.45]!). Only continuous block near 6.77 saves the king.
+  place(g, [
+    ['k', 'w', 6.77, 7.5], ['r', 'w', 0.5, 5.5],
+    ['k', 'b', 0.5, 0.5], ['q', 'b', 6.77, 2.5], ['r', 'b', 5.67, 6.22], ['r', 'b', 7.66, 6.22]
+  ]);
+  g.beginTurn('w');
+  assert.equal(g.st.over, null, 'continuous rook block at x=6.77 prevents false checkmate');
+  assert.equal(g.st.cq, null, 'turn-based check never starts a check QTE');
+
+  // Verify clock freezes during move animation and advances cleanly
+  const startClk = g.clock.w;
+  const wr = g.pieces.find(p => p.type === 'r' && p.side === 'w');
+  assert.equal(g.request('w', { k: 'l', i: g.pieces.indexOf(wr), x: 6.77, y: 5.5 }).ok, true);
+  assert.equal(g.st.phase, 'moving');
+  g.update(0.1);
+  assert.equal(g.clock.w, startClk, 'clock does not drain during move animation');
+  run(g, 3);
+  assert.equal(g.st.turn, 'b');
+
+  // Pawn double push past enemy pawn must not trigger QTE in turns mode
+  const gq = game({ timing: 'turns' });
+  place(gq, [['k', 'w', 0.5, 7.5], ['k', 'b', 7.5, 0.5], ['p', 'w', 3.5, 6.5], ['p', 'b', 4.5, 4.5]]);
+  const wp = gq.pieces.find(p => p.type === 'p' && p.side === 'w');
+  gq.beginTurn('w');
+  gq.request('w', { k: 'l', i: gq.pieces.indexOf(wp), x: 3.5, y: 4.45 });
+  run(gq, 2);
+  assert.equal(gq.st.qte, null, 'no QTE popup in turn-based mode');
 });
