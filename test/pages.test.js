@@ -10,11 +10,21 @@ test('site pages', async () => {
   await new Promise(r => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}`;
   const page = async p => { const r = await fetch(base + p); assert.equal(r.status, 200, p); return r.text(); };
-  for (const p of ['/', '/play', '/login', '/signup']){
+  for (const p of ['/', '/play', '/login', '/signup', '/rules']){
     const html = await page(p);
     assert.match(html, /\/site\.css/, p + ' uses site.css');
     assert.match(html, /\/site\.js/, p + ' uses site.js');
   }
+  const rulesHtml = await page('/rules');
+  assert.match(rulesHtml, /Elo/, '/rules mentions Elo');
+  assert.match(rulesHtml, /<table[^>]+class="[^"]*table[^"]*"/, '/rules has a table');
+  assert.match(rulesHtml, /♙/, '/rules has pawn glyph');
+  assert.match(rulesHtml, /♘/, '/rules has knight glyph');
+  assert.match(rulesHtml, /♗/, '/rules has bishop glyph');
+  assert.match(rulesHtml, /♖/, '/rules has rook glyph');
+  assert.match(rulesHtml, /♕/, '/rules has queen glyph');
+  assert.match(rulesHtml, /♔/, '/rules has king glyph');
+  assert.doesNotMatch(rulesHtml, /data-auth="\/api\/login"/, '/rules has no auth form');
   assert.match(await page('/login'), /data-auth="\/api\/login"/);
   assert.match(await page('/signup'), /data-auth="\/api\/signup"/);
   assert.match(await page('/'), /id="demo"/);
