@@ -133,4 +133,4 @@ main{flex:1;padding:40px 0 80px}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
 
 /* current user highlight on leaderboard rows */
-.me{background:rgba(212,166,64,.08)}
+.table tr.me td{background:rgba(212,166,64,.08)}
