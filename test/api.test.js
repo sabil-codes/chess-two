@@ -188,3 +188,12 @@ test('through the tunnel, http redirects to https', async () => {
   assert.equal((await fetch(t.base + '/play', { redirect: 'manual' })).status, 200, 'local http stays as it is');
   await t.stop();
 });
+
+test('pages name scripts and styles by version, so no stale copies after an update', async () => {
+  const t = await start(), c = t.client();
+  const play = await c.get('/play');
+  assert.match(play.text, /src="\/site\.js\?v=[0-9a-f]{10}"/); assert.match(play.text, /href="\/site\.css\?v=[0-9a-f]{10}"/);
+  assert.match((await c.get('/chess-two/')).text, /src="\.\.\/engine\/engine\.js\?v=[0-9a-f]{10}"/);
+  assert.equal((await fetch(t.base + '/%2e%2e/server/app.js')).status, 404);
+  await t.stop();
+});
