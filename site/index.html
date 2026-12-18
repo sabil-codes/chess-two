@@ -12,10 +12,13 @@
 <script src="/engine/engine.js" defer></script>
 <script src="/board.js" defer></script>
 <script src="/demo.js" defer></script>
+<script src="/vendor/three.min.js"></script>
+<script src="/landing3d.js" defer></script>
 <title>Chess Two · Chess without squares</title>
-<meta name="description" content="Chess Two is chess without squares. Launch your pieces along their chess lines; the first thing they hit is taken. Play turn-based with a clock or real-time with energy, ranked online with Elo.">
+<meta name="description" content="Chess Two is chess without squares. Launch your pieces along their chess lines; the first thing they hit is taken. Play turn-based with a clock, or in real time where both sides move at once.">
 </head>
 <body>
+<div id="hero-3d" role="img" aria-label="Interactive 3D scene with floating chess pucks"></div>
 <main class="container">
   <section class="hero">
     <div>
@@ -25,6 +28,11 @@
       <div class="cta rise d3">
         <a class="btn primary lg" href="/play">Play now</a>
         <a class="btn lg" href="/rules">How it works</a>
+        <a class="btn" href="/puzzles">Puzzles</a>
+        <a class="btn" href="/shop">Shop</a>
+      </div>
+      <div class="rise d3" style="margin-top:16px">
+        <span class="pill" id="live-online"><span class="dot"></span> <span class="num" id="live-count">0</span> playing online</span>
       </div>
     </div>
     <div class="demo rise d2"><canvas id="demo" aria-label="Two computer players in a live game of Chess Two"></canvas></div>
