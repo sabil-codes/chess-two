@@ -78,22 +78,22 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
       board.draw(view, { highlight: f.last });
       document.getElementById('clock-w').textContent = fmt(f.clock.w);
       document.getElementById('clock-b').textContent = fmt(f.clock.b);
-      const matW = document.getElementById('mat-w'), matB = document.getElementById('mat-b');
       try {
-        let whiteMat = 0, blackMat = 0;
         const VAL = window.ChessTwoEngine.VAL || {};
+        let whiteMat = 0, blackMat = 0;
         for (const p of f.pieces) if (p.alive && p.type !== 'k'){
           const v = VAL[p.type] || 0;
           if (p.side === 'w') whiteMat += v; else blackMat += v;
         }
         const net = whiteMat - blackMat;
+        const matW = document.getElementById('mat-w'), matB = document.getElementById('mat-b');
         matW.className = 'rv-mat' + (net > 0 ? ' win' : '');
         matB.className = 'rv-mat' + (net < 0 ? ' loss' : '');
         matW.style.display = net > 0 ? '' : 'none';
         matB.style.display = net < 0 ? '' : 'none';
         matW.textContent = net > 0 ? '+' + net : '';
         matB.textContent = net < 0 ? '−' + Math.abs(net) : '';
-      } catch(_) { matW.style.display = 'none'; matB.style.display = 'none'; }
+      } catch(_) { const m = document.getElementById('mat-w'); if(m) m.style.display = 'none'; const n = document.getElementById('mat-b'); if(n) n.style.display = 'none'; }
       scrub.value = cur;
       for (const li of list.children) li.classList.toggle('on', +li.dataset.i === cur);
       const on = list.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
