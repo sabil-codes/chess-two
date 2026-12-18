@@ -80,6 +80,8 @@ const SCHEMA = [
 const PRESETS = {
   default:{},
   classic:{radius:.3, aimSpread:0, wallBounces:0, pierce:1, kingFreeAim:false, slideUntilHit:false},
+  large:{radius:.45},
+  giant:{radius:.48},
   loose:{radius:.4, aimSpread:18},
   pinball:{wallBounces:2, pierce:2, aimSpread:8, slideUntilHit:true},
   double:{launchesPerTurn:2, recoveryTurns:1, increment:5},
@@ -298,7 +300,7 @@ function createGame(opts){
       if (pick){ d = pick.d; dist = pick.dist; t = pick.t; }
     }
     if (P.passBy && t.short !== undefined && !t.caps.length) dist = Math.min(dist,t.short);
-    const a = {p,mode,d,dist,pts:t.pts,ex:t.ex,ey:t.ey,caps:t.caps,block:t.block,cost:costOf(p,dist),valid:dist >= .1};
+    const a = {p,mode,d,dist,pts:t.pts,ex:t.ex,ey:t.ey,caps:t.caps,block:t.block,cost:costOf(p,dist),valid:dist >= .1-1e-6};
     if (mode === 'strike' && (!t.caps.length || !strikeOk(p,t.caps[0].x,t.caps[0].y))) a.valid = false;
     if (t.block && Math.hypot(t.ex-p.x,t.ey-p.y) < .05) a.valid = false;
     return a;
@@ -351,7 +353,7 @@ function createGame(opts){
   }
   function _aimRaw(p, mx, my){
     const vx = mx-p.x, vy = my-p.y, L = Math.hypot(vx,vy);
-    if (L < .2) return null;
+    if (L < .1-1e-6) return null;
     if (p.type === 'k' && !p.moved && Math.abs(vx) >= 1.6 && Math.abs(vy) < .7){
       const c = castleFor(p,Math.sign(vx)); if (c) return c;
     }
@@ -369,7 +371,7 @@ function createGame(opts){
       if (P.wallBounces === 0 && w < dist-.05){
         const cx = clamp(mx,R,N-R), cy = clamp(my,R,N-R);
         const cvx = cx-p.x, cvy = cy-p.y, cL = Math.hypot(cvx,cvy);
-        if (cL >= .2){
+        if (cL >= .1-1e-6){
           const cd = [cvx/cL,cvy/cL], cdist = Math.min(cL,P.kingRange,wallDist(p.x,p.y,cd));
           if (cdist > w+.05) return resolveLine(p,'line',cd,cdist,[cx,cy]);
         }
@@ -393,7 +395,7 @@ function createGame(opts){
     if (P.wallBounces === 0 && spread > 0 && (mx < R || mx > N-R || my < R || my > N-R) && dist < Math.min(want,best.max)-.05){
       const cx = clamp(mx,R,N-R), cy = clamp(my,R,N-R);
       const cvx = cx-p.x, cvy = cy-p.y, cL = Math.hypot(cvx,cvy);
-      if (cL >= .2){
+      if (cL >= .1-1e-6){
         const cang = clamp(Math.atan2(best.d[0]*cvy-best.d[1]*cvx,best.d[0]*cvx+best.d[1]*cvy),-spread,spread);
         const cd = rotate(best.d,cang), cwant = cvx*cd[0]+cvy*cd[1], cdist = laneDist(p,best,cd,cwant);
         if (cdist > dist+.05) return resolveLine(p,best.mode,cd,cdist,[cx,cy]);

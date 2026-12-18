@@ -247,6 +247,14 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
             <option value="pvp">Two players, one screen</option>
           </select>
         </label>
+        <label id="piece-size-wrap">Piece size
+          <select id="piece-size">
+            <option value="0.34">Standard (0.34 sq)</option>
+            <option value="0.45">Large (0.45 sq · +75% area)</option>
+            <option value="0.48">Giant (0.48 sq · 2× area)</option>
+            <option value="custom" hidden>Custom</option>
+          </select>
+        </label>
         <div class="row">
           <button class="primary" id="new">New game</button>
           <button id="pause">Pause</button>
@@ -321,6 +329,8 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
             <option value="">Choose a preset</option>
             <option value="default">Defaults</option>
             <option value="classic">Close to chess</option>
+            <option value="large">Large pieces (+75% area)</option>
+            <option value="giant">Giant pieces (2× area)</option>
             <option value="loose">Loose aim, big pieces</option>
             <option value="pinball">Pinball</option>
             <option value="double">Two launches per turn</option>
@@ -1222,12 +1232,24 @@ function syncParams(){
     else { inp.value = v; const o = el('o-'+s.k); o.textContent = fmtVal(s,v); o.classList.toggle('chg',diff); }
   }
   el('timing').value = P.timing;
+  const ps = el('piece-size'), pr = String(Number(P.radius.toFixed(2)));
+  if (ps){
+    const match = ['0.34','0.45','0.48'].includes(pr);
+    const customOpt = ps.querySelector('option[value="custom"]');
+    if (customOpt){ customOpt.hidden = match; customOpt.textContent = `Custom (${P.radius.toFixed(2)} sq)`; }
+    ps.value = match ? pr : 'custom';
+  }
   syncRulesText(); refreshJson();
 }
 function changed(){
   setP(P); saveP(); syncParams();
   for (const p of pieces) if (p.alive && !p.mv) keepIn(p);
 }
+el('piece-size').addEventListener('change', e => {
+  const v = parseFloat(e.target.value);
+  if (!isFinite(v)) return;
+  P.radius = v; changed();
+});
 function refreshJson(){
   if (document.activeElement !== el('json')) el('json').value = JSON.stringify(P,null,1);
 }
@@ -1675,13 +1697,13 @@ el('rk-invites').addEventListener('click', async e => {
 });
 if (ON_SITE){
   el('ranked').hidden = false; el('official-row').hidden = false; el('sitebar').hidden = false; document.body.classList.add('onsite');
-  el('tab-tune').hidden = true; el('house-note').hidden = true;
+  el('tab-tune').hidden = true; el('house-note').hidden = true; el('piece-size-wrap').hidden = true;
   if (!SITE_FRIEND_CODE) el('online').hidden = true; // friends play through challenges on the site (see /friends)
   if (!new URLSearchParams(location.search).get('challenge') && !new URLSearchParams(location.search).get('ranked')) useOfficial(P.timing).then(() => { if (!st.running){ setup(); st.timing = P.timing; } });
   fetch('/api/session').then(r => r.json()).then(d => {
     if (!d.user) return;
     SITE_USER = d.user;
-    if (d.user.is_admin){ IS_ADMIN = true; el('save-official').hidden = false; el('tab-tune').hidden = false; el('house-note').hidden = false; }
+    if (d.user.is_admin){ IS_ADMIN = true; el('save-official').hidden = false; el('tab-tune').hidden = false; el('house-note').hidden = false; el('piece-size-wrap').hidden = false; }
     el('sitebar-me').textContent = d.user.username; el('sitebar-me').href = '/u?name='+encodeURIComponent(d.user.username);
     chPoll(); setInterval(chPoll,8000);
   }).catch(() => {});

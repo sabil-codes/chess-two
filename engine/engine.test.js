@@ -536,3 +536,26 @@ test('reaches and aimAt agree on edge-of-range pawn strikes and blocked slider p
   const aBlocked = g.aimAt(g.pieces[2], 7.66, 3.3);
   assert.ok(aBlocked && aBlocked.valid && aBlocked.ey < 5.3, 'slider moving along edge up to a friendly blocker stays valid');
 });
+
+test('large and giant piece presets start without overlaps and allow legal tight-clearance requests', () => {
+  assert.equal(E.PRESETS.large.radius, 0.45);
+  assert.equal(E.PRESETS.giant.radius, 0.48);
+  for (const name of ['large', 'giant']) {
+    const g = game(E.PRESETS[name]);
+    for (let i = 0; i < g.pieces.length; i++) {
+      for (let j = i + 1; j < g.pieces.length; j++) {
+        const a = g.pieces[i], b = g.pieces[j];
+        assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > g.rad(a) + g.rad(b), `${name}: starting pieces must not overlap`);
+      }
+    }
+    let legal = 0;
+    for (const p of g.pieces) if (p.side === 'w') {
+      for (const a of g.candidates(p)) if (!g.launchError(p, a)) {
+        legal++;
+        const checkAim = g.aimAt(p, a.ex, a.ey);
+        assert.ok(checkAim && checkAim.valid, `${name}: candidate endpoint remains valid via aimAt`);
+      }
+    }
+    assert.ok(legal >= 12, `${name} allows opening launches (${legal})`);
+  }
+});
