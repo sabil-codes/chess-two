@@ -74,7 +74,7 @@ function authRouter(db, opts = {}){
     if (mine.length >= SIGNUP_LIMIT) return bad(res, 429, 'Too many new accounts from here. Try again in an hour.');
     mine.push(t); signups.set(ip, mine);
     const hash = bcrypt.hashSync(password, 10);
-    const info = db.prepare('INSERT INTO users (username, pass_hash, is_admin, is_bot, created_at, country, avatar, points, equipped_kit, owned_kits) VALUES (?, ?, ?, ?, ?, ?, ?, 500, \'classic\', \'[\"classic\"]\')')
+    const info = db.prepare('INSERT INTO users (username, pass_hash, is_admin, is_bot, created_at, country, avatar, points, equipped_kit, owned_kits) VALUES (?, ?, ?, ?, ?, ?, ?, 150, \'classic\', \'[\"classic\"]\')')
       .run(username, hash, admin && username.toLowerCase() === admin ? 1 : 0, bots.has(username.toLowerCase()) ? 1 : 0, Date.now(), safeCountry, 'avatar-' + Math.floor(Math.random() * AVATARS.length));
     startSession(res, Number(info.lastInsertRowid), req);
     res.status(201).json(publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid)));
@@ -91,7 +91,7 @@ function authRouter(db, opts = {}){
     let name;
     do name = 'guest-' + crypto.randomBytes(4).readUInt32BE(0).toString(36).slice(0, 5).padStart(5, '0');
     while (db.prepare('SELECT 1 FROM users WHERE username = ?').get(name));
-    const info = db.prepare("INSERT INTO users (username, pass_hash, is_guest, created_at, country, avatar, points, equipped_kit, owned_kits) VALUES (?, '!guest', 1, ?, ?, ?, 500, 'classic', '[\"classic\"]')").run(name, Date.now(), COUNTRIES[Math.floor(Math.random() * COUNTRIES.length)], 'avatar-' + Math.floor(Math.random() * AVATARS.length));
+    const info = db.prepare("INSERT INTO users (username, pass_hash, is_guest, created_at, country, avatar, points, equipped_kit, owned_kits) VALUES (?, '!guest', 1, ?, ?, ?, 150, 'classic', '[\"classic\"]')").run(name, Date.now(), COUNTRIES[Math.floor(Math.random() * COUNTRIES.length)], 'avatar-' + Math.floor(Math.random() * AVATARS.length));
     startSession(res, Number(info.lastInsertRowid), req);
     res.status(201).json(publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid)));
   });
