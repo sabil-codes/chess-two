@@ -67,104 +67,107 @@
     var hero = document.getElementById('hero-3d');
     if (!hero) return;
 
-    var w = window.innerWidth, h = window.innerHeight;
-    var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(w, h);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    hero.appendChild(renderer.domElement);
+    try {
+      var w = window.innerWidth, h = window.innerHeight;
+      var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(w, h);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.1;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      hero.appendChild(renderer.domElement);
 
-    scene = new THREE.Scene();
-    scene.background = new THREE.Color(COLORS.obsidian);
-    scene.fog = new THREE.FogExp2(COLORS.obsidian, 0.012);
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(COLORS.obsidian);
+      scene.fog = new THREE.FogExp2(COLORS.obsidian, 0.012);
 
-    camera = new THREE.PerspectiveCamera(50, w / h, 0.1, 200);
-    camera.position.set(0, 12, 18);
-    camera.lookAt(0, 0, 0);
+      camera = new THREE.PerspectiveCamera(50, w / h, 0.1, 200);
+      camera.position.set(0, 12, 18);
+      camera.lookAt(0, 0, 0);
 
-    scene.add(new THREE.AmbientLight(0x1a2e25, 0.5));
-    var dirLight = new THREE.DirectionalLight(0xc8dcd0, 1.2); dirLight.position.set(5, 15, 8); scene.add(dirLight);
-    var rimLight = new THREE.DirectionalLight(COLORS.emerald, 0.6); rimLight.position.set(-8, 3, -10); scene.add(rimLight);
-    var bp1 = new THREE.PointLight(COLORS.brass, 1.5, 30, 2); bp1.position.set(3, 5, 5); scene.add(bp1);
-    var bp2 = new THREE.PointLight(COLORS.brassGlow, 0.8, 25, 2); bp2.position.set(-4, 4, -3); scene.add(bp2);
+      scene.add(new THREE.AmbientLight(0x1a2e25, 0.5));
+      var dirLight = new THREE.DirectionalLight(0xc8dcd0, 1.2); dirLight.position.set(5, 15, 8); scene.add(dirLight);
+      var rimLight = new THREE.DirectionalLight(COLORS.emerald, 0.6); rimLight.position.set(-8, 3, -10); scene.add(rimLight);
+      var bp1 = new THREE.PointLight(COLORS.brass, 1.5, 30, 2); bp1.position.set(3, 5, 5); scene.add(bp1);
+      var bp2 = new THREE.PointLight(COLORS.brassGlow, 0.8, 25, 2); bp2.position.set(-4, 4, -3); scene.add(bp2);
 
-    var groundMat = new THREE.MeshStandardMaterial({ color: 0x0e1a16, metalness: 0.4, roughness: 0.8 });
-    var ground = new THREE.Mesh(puckGeometry(60, 0.05), groundMat); ground.position.y = -0.3; scene.add(ground);
+      var groundMat = new THREE.MeshStandardMaterial({ color: 0x0e1a16, metalness: 0.4, roughness: 0.8 });
+      var ground = new THREE.Mesh(puckGeometry(60, 0.05), groundMat); ground.position.y = -0.3; scene.add(ground);
 
-    var types = [
-      { r: 0.5, h: 0.35, y: 0.8, x: -3, z: -2, col: COLORS.ivory },
-      { r: 0.5, h: 0.35, y: 1.5, x: 4, z: -4, col: COLORS.ebony },
-      { r: 0.7, h: 0.45, y: 1.0, x: -1, z: -6, col: COLORS.ivory },
-      { r: 0.7, h: 0.45, y: 2.0, x: 2, z: -8, col: COLORS.ebony },
-      { r: 0.85, h: 0.55, y: 0.6, x: 6, z: -3, col: COLORS.brass },
-      { r: 0.85, h: 0.55, y: 1.8, x: -5, z: -7, col: COLORS.brass },
-      { r: 1.0, h: 0.6, y: 1.2, x: 0, z: -10, col: COLORS.ivory },
-      { r: 1.0, h: 0.6, y: 2.5, x: -3, z: -12, col: COLORS.ebony },
-      { r: 0.4, h: 0.3, y: 0.5, x: 7, z: -9, col: COLORS.hit },
-      { r: 0.4, h: 0.3, y: 2.2, x: -7, z: -5, col: COLORS.hit },
-      { r: 0.3, h: 0.2, y: 1.0, x: 3, z: -11, col: COLORS.emeraldBright },
-      { r: 0.3, h: 0.2, y: 3.0, x: -2, z: -4, col: COLORS.emeraldBright },
-      { r: 0.6, h: 0.4, y: 1.5, x: -6, z: -2, col: COLORS.ivory },
-      { r: 0.6, h: 0.4, y: 0.7, x: 5, z: -6, col: COLORS.ebony },
-      { r: 0.9, h: 0.5, y: 2.0, x: 1, z: -14, col: COLORS.brass },
-      { r: 0.5, h: 0.35, y: 0.9, x: -8, z: -1, col: COLORS.ivory }
-    ];
+      var types = [
+        { r: 0.5, h: 0.35, y: 0.8, x: -3, z: -2, col: COLORS.ivory },
+        { r: 0.5, h: 0.35, y: 1.5, x: 4, z: -4, col: COLORS.ebony },
+        { r: 0.7, h: 0.45, y: 1.0, x: -1, z: -6, col: COLORS.ivory },
+        { r: 0.7, h: 0.45, y: 2.0, x: 2, z: -8, col: COLORS.ebony },
+        { r: 0.85, h: 0.55, y: 0.6, x: 6, z: -3, col: COLORS.brass },
+        { r: 0.85, h: 0.55, y: 1.8, x: -5, z: -7, col: COLORS.brass },
+        { r: 1.0, h: 0.6, y: 1.2, x: 0, z: -10, col: COLORS.ivory },
+        { r: 1.0, h: 0.6, y: 2.5, x: -3, z: -12, col: COLORS.ebony },
+        { r: 0.4, h: 0.3, y: 0.5, x: 7, z: -9, col: COLORS.hit },
+        { r: 0.4, h: 0.3, y: 2.2, x: -7, z: -5, col: COLORS.hit },
+        { r: 0.3, h: 0.2, y: 1.0, x: 3, z: -11, col: COLORS.emeraldBright },
+        { r: 0.3, h: 0.2, y: 3.0, x: -2, z: -4, col: COLORS.emeraldBright },
+        { r: 0.6, h: 0.4, y: 1.5, x: -6, z: -2, col: COLORS.ivory },
+        { r: 0.6, h: 0.4, y: 0.7, x: 5, z: -6, col: COLORS.ebony },
+        { r: 0.9, h: 0.5, y: 2.0, x: 1, z: -14, col: COLORS.brass },
+        { r: 0.5, h: 0.35, y: 0.9, x: -8, z: -1, col: COLORS.ivory }
+      ];
 
-    for (var i = 0; i < types.length; i++) {
-      var t = types[i];
-      var geo = puckGeometry(t.r, t.h);
-      var mat = makePuckMaterial(t.col, t.col, (t.col === COLORS.brass || t.col === COLORS.hit || t.col === COLORS.emeraldBright) ? 0.1 + Math.random() * 0.15 : 0.03);
-      var mesh = new THREE.Mesh(geo, mat);
-      mesh.position.set(t.x, t.y, t.z);
-      mesh.rotation.set((Math.random() - 0.5) * 0.3, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.3);
-      scene.add(mesh);
-      pieces3d.push({
-        mesh: mesh, vel: new THREE.Vector3((Math.random() - 0.5) * 0.08, (Math.random() - 0.3) * 0.04, (Math.random() - 0.5) * 0.06),
-        angularVel: new THREE.Vector3((Math.random() - 0.5) * 0.02, (Math.random() - 0.5) * 0.03, (Math.random() - 0.5) * 0.02),
-        baseY: t.y, phaseY: Math.random() * Math.PI * 2, phaseX: Math.random() * Math.PI * 2,
-        bobSpeed: 0.3 + Math.random() * 0.5, bobAmpY: 0.15 + Math.random() * 0.25, bobAmpX: 0.3 + Math.random() * 0.5,
-        glow: (t.col === COLORS.brass || t.col === COLORS.hit || t.col === COLORS.emeraldBright) ? 0.15 + Math.random() * 0.25 : 0,
-        mass: t.r * 2, radius: t.r, material: mat, baseEmissive: mat.emissiveIntensity
-      });
-    }
+      for (var i = 0; i < types.length; i++) {
+        var t = types[i];
+        var geo = puckGeometry(t.r, t.h);
+        var mat = makePuckMaterial(t.col, t.col, (t.col === COLORS.brass || t.col === COLORS.hit || t.col === COLORS.emeraldBright) ? 0.1 + Math.random() * 0.15 : 0.03);
+        var mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(t.x, t.y, t.z);
+        mesh.rotation.set((Math.random() - 0.5) * 0.3, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.3);
+        scene.add(mesh);
+        pieces3d.push({
+          mesh: mesh, vel: new THREE.Vector3((Math.random() - 0.5) * 0.08, (Math.random() - 0.3) * 0.04, (Math.random() - 0.5) * 0.06),
+          angularVel: new THREE.Vector3((Math.random() - 0.5) * 0.02, (Math.random() - 0.5) * 0.03, (Math.random() - 0.5) * 0.02),
+          baseY: t.y, phaseY: Math.random() * Math.PI * 2, phaseX: Math.random() * Math.PI * 2,
+          bobSpeed: 0.3 + Math.random() * 0.5, bobAmpY: 0.15 + Math.random() * 0.25, bobAmpX: 0.3 + Math.random() * 0.5,
+          glow: (t.col === COLORS.brass || t.col === COLORS.hit || t.col === COLORS.emeraldBright) ? 0.15 + Math.random() * 0.25 : 0,
+          mass: t.r * 2, radius: t.r, material: mat, baseEmissive: mat.emissiveIntensity
+        });
+      }
 
-    // Floating dust particles
-    var pCount = 300, pGeo = new THREE.BufferGeometry(), pPos = new Float32Array(pCount * 3);
-    for (var i = 0; i < pCount; i++) { pPos[i * 3] = (Math.random() - 0.5) * 60; pPos[i * 3 + 1] = Math.random() * 15; pPos[i * 3 + 2] = (Math.random() - 0.5) * 40 - 5; }
-    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-    scene.add(new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xd4a640, size: 0.04, transparent: true, opacity: 0.25, sizeAttenuation: true })));
+      var pCount = 300, pGeo = new THREE.BufferGeometry(), pPos = new Float32Array(pCount * 3);
+      for (var i = 0; i < pCount; i++) { pPos[i * 3] = (Math.random() - 0.5) * 60; pPos[i * 3 + 1] = Math.random() * 15; pPos[i * 3 + 2] = (Math.random() - 0.5) * 40 - 5; }
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+      scene.add(new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0xd4a640, size: 0.04, transparent: true, opacity: 0.25, sizeAttenuation: true })));
 
-    hero.addEventListener('mousemove', function (e) {
-      var rect = hero.getBoundingClientRect();
-      mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-    }, false);
-    hero.addEventListener('click', function (e) {
-      raycaster.setFromCamera(mouse, camera);
-      var meshes = pieces3d.map(function (p) { return p.mesh; });
-      var intersects = raycaster.intersectObjects(meshes);
-      if (intersects.length > 0) {
-        var hitMesh = intersects[0].object;
-        for (var i = 0; i < pieces3d.length; i++) {
-          if (pieces3d[i].mesh === hitMesh) {
-            var dir = new THREE.Vector3().subVectors(hitMesh.position, camera.position).normalize();
-            pieces3d[i].vel.add(dir.multiplyScalar(0.5));
-            pieces3d[i].vel.y += 0.3;
-            for (var s = 0; s < 12; s++) spawnSpark(hitMesh.position.clone(), COLORS.brassGlow);
-            break;
+      hero.addEventListener('mousemove', function (e) {
+        var rect = hero.getBoundingClientRect();
+        mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      }, false);
+      hero.addEventListener('click', function (e) {
+        raycaster.setFromCamera(mouse, camera);
+        var meshes = pieces3d.map(function (p) { return p.mesh; });
+        var intersects = raycaster.intersectObjects(meshes);
+        if (intersects.length > 0) {
+          var hitMesh = intersects[0].object;
+          for (var i = 0; i < pieces3d.length; i++) {
+            if (pieces3d[i].mesh === hitMesh) {
+              var dir = new THREE.Vector3().subVectors(hitMesh.position, camera.position).normalize();
+              pieces3d[i].vel.add(dir.multiplyScalar(0.5));
+              pieces3d[i].vel.y += 0.3;
+              for (var s = 0; s < 12; s++) spawnSpark(hitMesh.position.clone(), COLORS.brassGlow);
+              break;
+            }
           }
         }
-      }
-    }, false);
-    window.addEventListener('resize', function () {
-      var w = window.innerWidth, h = window.innerHeight;
-      camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
-    }, false);
+      }, false);
+      window.addEventListener('resize', function () {
+        var w = window.innerWidth, h = window.innerHeight;
+        camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
+      }, false);
 
-    clock = new THREE.Clock();
-    animate();
+      clock = new THREE.Clock();
+      animate();
+    } catch (e) {
+      do2dFallback();
+    }
   }
 
   // ---- 3D animate (declared, not executed) ----
