@@ -50,7 +50,7 @@ const SCHEMA = [
   {g:'Hitboxes and movement'},
   {k:'flickMax', l:'Fast flick: top speed', min:1, max:3, step:.1, def:2, u:'×', h:'Drag quickly and let go to launch faster than normal, up to this many times the launch speed. 1 turns it off.'},
   {k:'flickCost', l:'Fast flick: extra energy at top speed', min:0, max:6, step:.25, def:2.5, h:'Real-time only. A flick at half the boost costs half of this.'},
-  {k:'radius', l:'Hitbox radius', min:.2, max:.48, step:.01, def:.34, u:' sq', h:'At 0.5, pieces one square apart are touching.'},
+  {k:'radius', l:'Hitbox radius', min:.2, max:.48, step:.01, def:.45, u:' sq', h:'At 0.5, pieces one square apart are touching.'},
   {k:'captureLine', l:'Glancing hits don\u2019t capture', min:.3, max:1, step:.05, def:.55, u:'×', h:'A moving piece only captures what is roughly in its path: the target\u2019s centre must be within this share of a full touch from the line. A glancing touch just stops it. 1: any touch captures.'},
   {k:'turnsEvents', l:'Turn-based: check timer and en passant window', type:'bool', def:false, h:'Off: turn-based games have no check countdown, no slow motion and no en passant quick time event, like ordinary chess. On: the real-time check and en passant events happen in turn-based games too.'},
   {k:'passBy', l:'Pieces slide past what they only brush', type:'bool', def:true, h:'A moving piece ignores pieces that only brush its side (see Glancing hits) and slides on past them. Captures fly straight from piece to piece, so if one piece can take another, the other can take it back the same way.'},
@@ -79,6 +79,7 @@ const SCHEMA = [
 ];
 const PRESETS = {
   default:{},
+  standard:{radius:.34},
   classic:{radius:.3, aimSpread:0, wallBounces:0, pierce:1, kingFreeAim:false, slideUntilHit:false},
   large:{radius:.45},
   giant:{radius:.48},
