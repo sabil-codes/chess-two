@@ -31,7 +31,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
   const result = (g, side) => g.winner === 'draw' ? '<span class="pill">Draw</span>' : g.winner === side ? '<span class="pill win">Won</span>' : '<span class="pill loss">Lost</span>';
   const player = (g, side) => { const p = side === 'w' ? g.white : g.black;
     return `<div class="rv-player"><span class="rv-dot ${side}"></span><a href="/u?name=${encodeURIComponent(p.username)}">${C2.esc(p.username)}</a>
-      <span class="muted">${Math.round(p.elo_before)} ${diff(p)}</span><span class="sp"></span><span class="rv-clock" id="clock-${side}"></span><span id="mat-w" class="rv-mat"></span><span id="mat-b" class="rv-mat"></span>${result(g, side)}</div>`; };
+      <span class="muted">${Math.round(p.elo_before)} ${diff(p)}</span><span class="sp"></span><span class="rv-clock" id="clock-${side}"></span><span id="mat-${side}" class="rv-mat"></span>${result(g, side)}</div>`; };
   const fail = text => { title.textContent = 'No game found'; root.innerHTML = `<div class="card"><p>${C2.esc(text)}</p><a class="btn" href="/leaderboard">Leaderboard</a></div>`; };
   if (!id) return fail('This link has no game in it.');
 

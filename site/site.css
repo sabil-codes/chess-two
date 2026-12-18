@@ -153,6 +153,9 @@ main{flex:1;padding:40px 0 80px}
 .rv-player .sp{flex:1}
 .rv-dot{width:12px;height:12px;border-radius:50%;border:1px solid var(--line-2)} .rv-dot.w{background:#efe9d8} .rv-dot.b{background:#2a2521}
 .rv-clock{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:500}
+.rv-mat{font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;padding:2px 7px;border-radius:99px;background:rgba(255,255,255,.06);color:var(--muted)}
+.rv-mat.win{color:var(--ok);background:rgba(92,194,143,.14)}
+.rv-mat.loss{color:var(--hit);background:rgba(242,117,87,.14)}
 .rv-moves{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto;border-top:1px solid var(--line)}
 .rv-moves li{padding:8px 10px;border-radius:8px;cursor:pointer;transition:background .15s}
 .rv-moves li:hover{background:rgba(255,255,255,.04)} .rv-moves li.on{background:rgba(212,166,64,.14);color:var(--ink)}
