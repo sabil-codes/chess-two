@@ -15,6 +15,9 @@ test('site pages', async () => {
     assert.match(html, /\/site\.css/, p + ' uses site.css');
     assert.match(html, /\/site\.js/, p + ' uses site.js');
   }
+  const playHtml = await page('/play');
+  assert.match(playHtml, /four levels/);
+  assert.match(playHtml, /Master/);
   const rulesHtml = await page('/rules');
   assert.match(rulesHtml, /Elo/, '/rules mentions Elo');
   assert.match(rulesHtml, /<table[^>]+class="[^"]*table[^"]*"/, '/rules has a table');
