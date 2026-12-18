@@ -11,6 +11,7 @@ const { rulesRouter, seedRules, getOfficial } = require('./rules.js');
 const { statsRouter, recordGame } = require('./ratings.js');
 const { createLive } = require('./live.js');
 const { createChallenges, socialRouter } = require('./social.js');
+const { seedBustlingBots, presenceRouter } = require('./presence.js');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -18,6 +19,14 @@ const ROOT = path.join(__dirname, '..');
 function createApp(opts = {}){
   const db = openDb(opts.dbPath || ':memory:');
   seedRules(db);
+  const pwFile = path.join(ROOT, 'data', 'bot-password');
+  let fleetPw = opts.botPassword || process.env.BOT_FLEET_PASSWORD || '';
+  if (!fleetPw && opts.dbPath && opts.dbPath !== ':memory:'){
+    fs.mkdirSync(path.dirname(pwFile), { recursive: true });
+    if (!fs.existsSync(pwFile)) fs.writeFileSync(pwFile, crypto.randomBytes(12).toString('hex'), { mode: 0o600 });
+    fleetPw = fs.readFileSync(pwFile, 'utf8').trim();
+  }
+  seedBustlingBots(db, { botPassword: fleetPw });
   const app = express();
   app.disable('x-powered-by');
   // behind a tunnel or reverse proxy on this machine (cloudflared, Caddy), trust its X-Forwarded-For for req.ip
@@ -39,6 +48,7 @@ function createApp(opts = {}){
   app.use('/api', statsRouter(db));
   const challenges = createChallenges(opts.now);
   app.use('/api', socialRouter(db, challenges));
+  app.use('/api', presenceRouter(db, () => live));
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
 
   // Pages name their scripts and styles with ?v=<hash of the file>, so a browser or Cloudflare never keeps an old copy
