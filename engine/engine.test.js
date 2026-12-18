@@ -31,6 +31,13 @@ test('cleanParams keeps known keys, clamps ranges and drops junk', () => {
   assert.ok(!('hack' in p));
 });
 
+test('DEFAULTS.radius is 0.45 (Large, the second-largest preset)', () => {
+  assert.equal(E.DEFAULTS.radius, 0.45);
+  assert.equal(E.PRESETS.standard?.radius, 0.34);
+  assert.equal(E.PRESETS.large?.radius, 0.45);
+  assert.equal(E.PRESETS.giant?.radius, 0.48);
+});
+
 test('a rook launch along an open file captures the first enemy it meets', () => {
   const g = game();
   place(g, [['k', 'w', 7.5, 7.5], ['k', 'b', 7.5, 0.5], ['r', 'w', 0.5, 4.5], ['n', 'b', 5.5, 4.5], ['b', 'b', 6.5, 4.5]]);
@@ -319,10 +326,12 @@ function scatter(seed, n = 15){
   const g = E.createGame({ params: E.cleanParams({ timing: 'turns' }), seed }); g.setup();
   for (const p of g.pieces) p.alive = false;
   const live = [];
+  const m = g.P.radius + 0.02;
+  const span = 8 - 2 * m;
   for (const p of g.pieces){
     if (live.length > n && p.type !== 'k') continue;
     let ok = false, x, y;
-    for (let k = 0; k < 60 && !ok; k++){ x = .4+r()*7.2; y = .4+r()*7.2; ok = live.every(q => Math.hypot(q.x-x,q.y-y) > g.rad(q)+g.rad(p)+.01); }
+    for (let k = 0; k < 60 && !ok; k++){ x = m+r()*span; y = m+r()*span; ok = live.every(q => Math.hypot(q.x-x,q.y-y) > g.rad(q)+g.rad(p)+.01); }
     if (!ok) continue;
     Object.assign(p, { x, y, alive: true, mv: null, air: false, moved: true, rest: 0, cd: 0, h: 0 }); live.push(p);
   }
@@ -390,11 +399,12 @@ test('turn-based: moving pieces do not use the clock, and there is no check time
 });
 
 test('bishop vs bishop capture and glancing stops are symmetric in both directions', () => {
-  const perp = 0.65 * (2 * 0.34); // strictly glancing with default captureLine 0.55
-  const off = perp / Math.SQRT2;
+  const off = (perp, r) => perp / Math.SQRT2;
   for (const dir of [1, -1]) {
     const g = game({ timing: 'turns' });
-    place(g, [['k', 'w', 0.5, 7.5], ['k', 'b', 7.5, 0.5], ['b', 'w', 3.5, 4.5], ['b', 'b', 5.5 + off, 2.5 + off]]);
+    const perp = 0.65 * (2 * g.P.radius); // strictly glancing with default captureLine 0.55
+    const bishopOff = off(perp, g.P.radius);
+    place(g, [['k', 'w', 0.5, 7.5], ['k', 'b', 7.5, 0.5], ['b', 'w', 3.5, 4.5], ['b', 'b', 5.5 + bishopOff, 2.5 + bishopOff]]);
     const wb = g.pieces.find(p => p.type === 'b' && p.side === 'w');
     const bb = g.pieces.find(p => p.type === 'b' && p.side === 'b');
     assert.equal(g.reaches(wb, bb.x, bb.y, null, g.rad(bb)), false);
@@ -408,9 +418,9 @@ test('bishop vs bishop capture and glancing stops are symmetric in both directio
     assert.equal(victim.alive, true, 'glancing shot must not capture on rounding in dir=' + dir);
   }
   // Just inside captureLine: both reach symmetrically and capture cleanly
-  const okOff = (0.45 * (2 * 0.34)) / Math.SQRT2;
   for (const dir of [1, -1]) {
     const g = game({ timing: 'turns' });
+    const okOff = (0.45 * (2 * g.P.radius)) / Math.SQRT2;
     place(g, [['k', 'w', 0.5, 7.5], ['k', 'b', 7.5, 0.5], ['b', 'w', 3.5, 4.5], ['b', 'b', 5.5 + okOff, 2.5 + okOff]]);
     const wb = g.pieces.find(p => p.type === 'b' && p.side === 'w');
     const bb = g.pieces.find(p => p.type === 'b' && p.side === 'b');
@@ -489,27 +499,49 @@ test('turns mode: no check QTE, no en-passant QTE, clock pauses during move, con
 });
 
 test('edge captures: outer-rim clicks on corner/edge pieces and wall-sliding kings succeed', () => {
-  // Queen aiming at the upper-right rim of a corner enemy queen must capture it rather than hitting the top wall
-  const g = game({ timing: 'turns' });
-  place(g, [['k', 'w', 0.5, 7.5], ['k', 'b', 4.5, 4.5], ['q', 'w', 6.886, 0.535], ['q', 'b', 7.66, 0.34]]);
-  const wq = g.pieces[2], bq = g.pieces[3];
-  const aCorner = g.aimAt(wq, 7.91, 0.09);
-  assert.ok(aCorner && aCorner.valid && aCorner.caps.includes(bq), 'corner queen captured when clicking its outer edge');
+  // 0.34 radius variant: Queen aiming at the upper-right rim of a corner enemy queen must capture it
+  const g34 = game({ timing: 'turns', radius: 0.34 });
+  place(g34, [['k', 'w', 0.5, 7.5], ['k', 'b', 4.5, 4.5], ['q', 'w', 6.886, 0.535], ['q', 'b', 7.66, 0.34]]);
+  const wq34 = g34.pieces[2], bq34 = g34.pieces[3];
+  const aCorner = g34.aimAt(wq34, 7.91, 0.09);
+  assert.ok(aCorner && aCorner.valid && aCorner.caps.includes(bq34), '0.34 corner queen captured when clicking its outer edge');
 
-  // King on the right wall aiming slightly outside the cushion slides along the edge and captures cleanly
-  place(g, [['k', 'w', 7.66, 4.5], ['k', 'b', 0.5, 0.5], ['p', 'b', 7.66, 3.3]]);
-  const wk = g.pieces[0], bp = g.pieces[2];
-  const aWalk = g.aimAt(wk, 7.68, 3.8);
-  assert.ok(aWalk && aWalk.valid && aWalk.ey < 4.2, 'king on edge slides along wall when pointer nudges outward');
-  const aCap = g.aimAt(wk, 7.91, 3.3);
-  assert.ok(aCap && aCap.valid && aCap.caps.includes(bp), 'king captures enemy against wall when clicking outer disc');
+  // 0.45 radius variant: same geometry adapted for radius 0.45 (8 - 0.45 = 7.55, edge position ~7.55)
+  const g45 = game({ timing: 'turns', radius: 0.45 });
+  place(g45, [['k', 'w', 0.5, 7.5], ['k', 'b', 4.5, 4.5], ['q', 'w', 6.786, 0.535], ['q', 'b', 7.55, 0.45]]);
+  const wq45 = g45.pieces[2], bq45 = g45.pieces[3];
+  const aCorner45 = g45.aimAt(wq45, 7.81, 0.19);
+  assert.ok(aCorner45 && aCorner45.valid && aCorner45.caps.includes(bq45), '0.45 corner queen captured when clicking its outer edge');
 
-  // With aimSpread > 0 (loose aim), a rook near an edge slides along the edge and captures edge pieces
-  const gl = game({ timing: 'turns', aimSpread: 18 });
-  place(gl, [['k', 'w', 0.5, 0.5], ['k', 'b', 4.5, 4.5], ['r', 'w', 2.473, 7.645], ['p', 'b', 4.863, 7.66]]);
+  // 0.34: King on the right wall aiming slightly outside the cushion slides along the edge and captures cleanly
+  place(g34, [['k', 'w', 7.66, 4.5], ['k', 'b', 0.5, 0.5], ['p', 'b', 7.66, 3.3]]);
+  const wk34 = g34.pieces[0], bp34 = g34.pieces[2];
+  const aWalk34 = g34.aimAt(wk34, 7.68, 3.8);
+  assert.ok(aWalk34 && aWalk34.valid && aWalk34.ey < 4.2, '0.34 king on edge slides along wall when pointer nudges outward');
+  const aCap34 = g34.aimAt(wk34, 7.91, 3.3);
+  assert.ok(aCap34 && aCap34.valid && aCap34.caps.includes(bp34), '0.34 king captures enemy against wall when clicking outer disc');
+
+  // 0.45: King on the right wall with 0.45 radius
+  place(g45, [['k', 'w', 7.55, 4.5], ['k', 'b', 0.5, 0.5], ['p', 'b', 7.55, 3.3]]);
+  const wk45 = g45.pieces[0], bp45 = g45.pieces[2];
+  const aWalk45 = g45.aimAt(wk45, 7.57, 3.8);
+  assert.ok(aWalk45 && aWalk45.valid && aWalk45.ey < 4.2, '0.45 king on edge slides along wall when pointer nudges outward');
+  const aCap45 = g45.aimAt(wk45, 7.81, 3.3);
+  assert.ok(aCap45 && aCap45.valid && aCap45.caps.includes(bp45), '0.45 king captures enemy against wall when clicking outer disc');
+
+  // With aimSpread > 0 (loose aim), a rook near an edge slides along the edge and captures edge pieces (0.34)
+  const gl = game({ timing: 'turns', radius: 0.34, aimSpread: 18 });
+  place(gl, [['k', 'w', 0.5, 0.5], ['k', 'b', 4.5, 4.5], ['r', 'w', 2.473, 7.66], ['p', 'b', 4.863, 7.66]]);
   const wr = gl.pieces[2], bp2 = gl.pieces[3];
   const aLoose = gl.aimAt(wr, 4.863, 7.91);
-  assert.ok(aLoose && aLoose.valid && aLoose.caps.includes(bp2), 'loose-aim rook captures edge pawn when clicking outer rim');
+  assert.ok(aLoose && aLoose.valid && aLoose.caps.includes(bp2), '0.34 loose-aim rook captures edge pawn when clicking outer rim');
+
+  // With aimSpread > 0 (loose aim), a rook near an edge slides along the edge and captures edge pieces (0.45)
+  const gl45 = game({ timing: 'turns', radius: 0.45, aimSpread: 18 });
+  place(gl45, [['k', 'w', 0.5, 0.5], ['k', 'b', 4.5, 4.5], ['r', 'w', 2.473, 7.55], ['p', 'b', 4.863, 7.55]]);
+  const wr45 = gl45.pieces[2], bp45_2 = gl45.pieces[3];
+  const aLoose45 = gl45.aimAt(wr45, 4.863, 7.81);
+  assert.ok(aLoose45 && aLoose45.valid && aLoose45.caps.includes(bp45_2), '0.45 loose-aim rook captures edge pawn when clicking outer rim');
 });
 
 test('edge captures: knight captures on edge files/ranks even from slightly offset continuous positions', () => {
@@ -525,16 +557,29 @@ test('edge captures: knight captures on edge files/ranks even from slightly offs
 });
 
 test('reaches and aimAt agree on edge-of-range pawn strikes and blocked slider paths stay valid up to blocker', () => {
-  const g = game({ timing: 'turns' });
+  // 0.34 radius variant (preserves regression values)
+  const g = game({ timing: 'turns', radius: 0.34 });
   place(g, [['k', 'w', 4.5, 7.5], ['k', 'b', 4.5, 0.5], ['p', 'w', 1.736, 5.6], ['n', 'b', 0.34, 4.0]]);
   const wp = g.pieces[2], bn = g.pieces[3];
   if (g.reaches(wp, bn.x, bn.y, null, g.rad(bn))) {
     const a = g.aimAt(wp, bn.x, bn.y);
-    assert.ok(a && a.valid && a.caps.includes(bn), 'pawn strike succeeds whenever reaches() says true');
+    assert.ok(a && a.valid && a.caps.includes(bn), '0.34 pawn strike succeeds whenever reaches() says true');
   }
   place(g, [['k', 'w', 7.66, 4.5], ['k', 'b', 0.5, 0.5], ['q', 'w', 7.66, 6.5]]);
   const aBlocked = g.aimAt(g.pieces[2], 7.66, 3.3);
-  assert.ok(aBlocked && aBlocked.valid && aBlocked.ey < 5.3, 'slider moving along edge up to a friendly blocker stays valid');
+  assert.ok(aBlocked && aBlocked.valid && aBlocked.ey < 5.3, '0.34 slider moving along edge up to a friendly blocker stays valid');
+
+  // 0.45 radius variant: edge-of-range adjusted (8 - 0.45 = 7.55)
+  const g45 = game({ timing: 'turns', radius: 0.45 });
+  place(g45, [['k', 'w', 4.5, 7.5], ['k', 'b', 4.5, 0.5], ['p', 'w', 1.736, 5.6], ['n', 'b', 0.45, 4.0]]);
+  const wp45 = g45.pieces[2], bn45 = g45.pieces[3];
+  if (g45.reaches(wp45, bn45.x, bn45.y, null, g45.rad(bn45))) {
+    const a45 = g45.aimAt(wp45, bn45.x, bn45.y);
+    assert.ok(a45 && a45.valid && a45.caps.includes(bn45), '0.45 pawn strike succeeds whenever reaches() says true');
+  }
+  place(g45, [['k', 'w', 7.56, 4.3], ['k', 'b', 0.5, 0.5], ['q', 'w', 7.56, 6.5]]);
+  const aBlocked45 = g45.aimAt(g45.pieces[2], 7.56, 3.3);
+  assert.ok(aBlocked45 && aBlocked45.valid && aBlocked45.ey < 5.3, '0.45 slider moving along edge up to a friendly blocker stays valid');
 });
 
 test('large and giant piece presets start without overlaps and allow legal tight-clearance requests', () => {
