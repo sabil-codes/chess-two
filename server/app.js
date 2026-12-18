@@ -11,6 +11,7 @@ const { rulesRouter, seedRules, getOfficial } = require('./rules.js');
 const { statsRouter, recordGame } = require('./ratings.js');
 const { createLive } = require('./live.js');
 const { createChallenges, socialRouter } = require('./social.js');
+const { puzzlesRouter } = require('./puzzles.js');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -39,12 +40,14 @@ function createApp(opts = {}){
   app.use('/api', statsRouter(db));
   const challenges = createChallenges(opts.now);
   app.use('/api', socialRouter(db, challenges));
+  app.use('/api', puzzlesRouter(db));
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
 
   // Pages name their scripts and styles with ?v=<hash of the file>, so a browser or Cloudflare never keeps an old copy
   // after an update (Cloudflare tells browsers to keep scripts for 4 hours). Pages themselves are always re-checked.
   const ASSETS = { '/site.js': 'site/site.js', '/site.css': 'site/site.css', '/board.js': 'site/board.js', '/demo.js': 'site/demo.js',
     '/engine/engine.js': 'engine/engine.js', '../engine/engine.js': 'engine/engine.js',
+    '/engine/puzzles.js': 'engine/puzzles.js', '../engine/puzzles.js': 'engine/puzzles.js',
     '/engine/ai.js': 'engine/ai.js', '../engine/ai.js': 'engine/ai.js',
     '/landing3d.js': 'site/landing3d.js', '/vendor/three.min.js': 'site/vendor/three.min.js' };
   const pageCache = new Map(); // file -> {mtime, html}
