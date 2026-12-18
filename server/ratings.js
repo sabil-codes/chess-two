@@ -30,6 +30,13 @@ function recordGame(db, rec){
       const upd = db.prepare(`UPDATE users SET elo_${col} = ?, games_${col} = games_${col} + 1 WHERE id = ?`);
       upd.run(next.white, rec.white.id); upd.run(next.black, rec.black.id);
     }
+    // Award points for non-bot accounts: +25 winner, +12 draw, +8 loser; only when both players are non-bots
+    if (!w.is_bot && !b.is_bot){
+      const whitePts = rec.winner === 'w' ? 25 : rec.winner === 'b' ? 8 : 12;
+      const blackPts = rec.winner === 'b' ? 25 : rec.winner === 'w' ? 8 : 12;
+      db.prepare('UPDATE users SET points = points + ? WHERE id = ?').run(whitePts, rec.white.id);
+      db.prepare('UPDATE users SET points = points + ? WHERE id = ?').run(blackPts, rec.black.id);
+    }
     db.prepare(`INSERT INTO games (id, mode, white_id, black_id, winner, reason, rules_version, params, seed, countdown, ticks,
       moves, move_count, white_elo_before, black_elo_before, white_elo_after, black_elo_after, started_at, ended_at, rated)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
@@ -77,11 +84,11 @@ const GAME_SELECT = `SELECT g.*, w.username AS white_name, b.username AS black_n
 function statsRouter(db){
   const r = express.Router();
   const mode = q => q === 'realtime' ? 'realtime' : 'turns';
-  r.get('/leaderboard', (req, res) => {
-    const m = mode(req.query.mode);
-    res.json(db.prepare(`SELECT username, ROUND(elo_${m}) AS elo, games_${m} AS games FROM users
-      WHERE games_${m} > 0 AND is_bot = 0 ORDER BY elo_${m} DESC, username LIMIT 100`).all());
-  });
+    r.get('/leaderboard', (req, res) => {
+      const m = mode(req.query.mode);
+      res.json(db.prepare(`SELECT username, country, avatar, equipped_kit, points, ROUND(elo_${m}) AS elo, games_${m} AS games FROM users
+        WHERE games_${m} > 0 AND is_bot = 0 ORDER BY elo_${m} DESC, username LIMIT 100`).all());
+    });
   r.get('/users/:name', (req, res) => {
     const u = db.prepare('SELECT * FROM users WHERE username = ?').get(req.params.name);
     if (!u) return res.status(404).json({ error: 'No such player.' });
@@ -96,7 +103,8 @@ function statsRouter(db){
     const friends = db.prepare(`SELECT u.username FROM friends f JOIN users u ON u.id = CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END
       WHERE (f.requester_id = ? OR f.addressee_id = ?) AND f.accepted_at IS NOT NULL ORDER BY u.username COLLATE NOCASE`).all(u.id, u.id, u.id).map(r => r.username);
     res.json({
-      username: u.username, joined: u.created_at, is_bot: !!u.is_bot, friend, friends,
+      username: u.username, country: u.country, avatar: u.avatar, equipped_kit: u.equipped_kit, points: u.points,
+      joined: u.created_at, is_bot: !!u.is_bot, friend, friends,
       turns: { elo: Math.round(u.elo_turns), games: u.games_turns },
       realtime: { elo: Math.round(u.elo_realtime), games: u.games_realtime },
       games: games.map(gameRow),

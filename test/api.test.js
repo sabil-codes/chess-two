@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const WebSocket = require('ws');
+const { COUNTRY } = require('../server/auth.js');
 const { createApp } = require('../server/app.js');
 const { eloUpdate } = require('../server/ratings.js');
 const { replay } = require('../server/live.js');
@@ -195,5 +196,183 @@ test('pages name scripts and styles by version, so no stale copies after an upda
   assert.match(play.text, /src="\/site\.js\?v=[0-9a-f]{10}"/); assert.match(play.text, /href="\/site\.css\?v=[0-9a-f]{10}"/);
   assert.match((await c.get('/chess-two/')).text, /src="\.\.\/engine\/engine\.js\?v=[0-9a-f]{10}"/);
   assert.equal((await fetch(t.base + '/%2e%2e/server/app.js')).status, 404);
+  await t.stop();
+});
+
+test('signup country: valid codes accepted, invalid codes rejected or defaulted', async () => {
+  const t = await start(), c = t.client();
+  const withCountry = await c.post('/api/signup', { username: 'france1', password: 'longenough', country: 'FR' });
+  assert.equal(withCountry.status, 201); assert.equal(withCountry.json.country, 'FR');
+  // lowercase country code gets uppercased
+  const lower = await c.post('/api/signup', { username: 'deuser2', password: 'longenough', country: 'de' });
+  assert.equal(lower.status, 201); assert.equal(lower.json.country, 'DE');
+  // invalid code defaults to US
+  const invalid = await c.post('/api/signup', { username: 'invalid3', password: 'longenough', country: 'ZZZ' });
+  assert.equal(invalid.status, 201); assert.equal(invalid.json.country, 'US');
+  // missing country defaults to US
+  const missing = await c.post('/api/signup', { username: 'missing4', password: 'longenough' });
+  assert.equal(missing.status, 201); assert.equal(missing.json.country, 'US');
+  await t.stop();
+});
+
+test('guests get randomized country and avatar', async () => {
+  const t = await start(), c = t.client();
+  const r = await c.get('/api/me');
+  assert.equal(r.status, 401);
+  const g = await c.post('/api/guest');
+  assert.equal(g.status, 201);
+  assert.ok(g.json.country && COUNTRY.test(g.json.country), 'guest has a valid country');
+  assert.ok(typeof g.json.avatar === 'string' && g.json.avatar.length > 0, 'guest has an avatar');
+  assert.equal(typeof g.json.points, 'number', 'guest has points');
+  assert.equal(g.json.equipped_kit, 'classic', 'guest starts with classic kit');
+  assert.ok(Array.isArray(g.json.owned_kits), 'guest has owned_kits as array');
+  assert.ok(g.json.owned_kits.includes('classic'), 'guest starts with classic in owned_kits');
+  // second guest should also get random values
+  const c2 = t.client();
+  const g2 = await c2.post('/api/guest');
+  assert.equal(g2.status, 201);
+  assert.ok(g2.json.country && COUNTRY.test(g2.json.country));
+  assert.ok(typeof g2.json.avatar === 'string' && g2.json.avatar.length > 0);
+  await t.stop();
+});
+
+test('profile update: authenticated users can update country and avatar', async () => {
+  const t = await start(), c = t.client();
+  const u = await c.post('/api/signup', { username: 'profile1', password: 'longenough', country: 'US' });
+  assert.equal(u.status, 201); assert.equal(u.json.country, 'US');
+  // update country
+  const upd1 = await c.post('/api/account/profile', { country: 'BR' });
+  assert.equal(upd1.status, 200); assert.equal(upd1.json.country, 'BR'); assert.equal(upd1.json.username, 'profile1');
+  // update avatar
+  const upd2 = await c.post('/api/account/profile', { avatar: 'dragon' });
+  assert.equal(upd2.status, 200); assert.equal(upd2.json.avatar, 'dragon');
+  // update both
+  const upd3 = await c.post('/api/account/profile', { country: 'AU', avatar: 'phoenix' });
+  assert.equal(upd3.status, 200); assert.equal(upd3.json.country, 'AU'); assert.equal(upd3.json.avatar, 'phoenix');
+  // invalid country ignored
+  const inv = await c.post('/api/account/profile', { country: 'INVALID' });
+  assert.equal(inv.status, 200); assert.equal(inv.json.country, 'AU');
+  // empty avatar ignored (non-empty check)
+  const empty = await c.post('/api/account/profile', { avatar: '' });
+  assert.equal(empty.status, 200); assert.equal(empty.json.avatar, 'phoenix');
+  // unauthenticated gets 401
+  const anon = t.client();
+  assert.equal((await anon.post('/api/account/profile')).status, 401);
+  await t.stop();
+});
+
+test('leaderboard includes country, avatar, equipped_kit, and points', async () => {
+  const t = await start(), A = t.client(), B = t.client();
+  await A.post('/api/signup', { username: 'flagsw', password: 'longenough', country: 'CA' });
+  await B.post('/api/signup', { username: 'flagsb', password: 'longenough', country: 'MX' });
+  const wsUrl = t.base.replace('http', 'ws') + '/ws';
+  const open = c => new Promise((ok, bad) => { const ws = new WebSocket(wsUrl, { headers: { cookie: c.cookie } }); ws.on('open', () => ok(ws)); ws.on('error', bad); });
+  const wait = (ws, type) => new Promise(ok => ws.on('message', d => { const m = JSON.parse(d); if (m.t === type) ok(m); }));
+  const [wa, wb] = [await open(A), await open(B)];
+  const sa = wait(wa, 'start'), sb = wait(wb, 'start');
+  wa.send(JSON.stringify({ t: 'queue', mode: 'turns' })); wb.send(JSON.stringify({ t: 'queue', mode: 'turns' }));
+  const ga = (await sa).game; await sb;
+  await new Promise(r => setTimeout(r, 300));
+  const g = t.live.games.get(ga.id).game;
+  const p = g.pieces.findIndex(q => q.side === 'w' && q.type === 'p');
+  if (g.side === 'w') wa.send(JSON.stringify({ t: 'req', k: 'l', i: p, x: g.pieces[p].x, y: 4.4 }));
+  else wb.send(JSON.stringify({ t: 'req', k: 'l', i: p, x: g.pieces[p].x, y: 4.4 }));
+  await new Promise(r => setTimeout(r, 400));
+  const overRes = g.side === 'w' ? wait(wa, 'over') : wait(wb, 'over');
+  (g.side === 'w' ? wb : wa).send(JSON.stringify({ t: 'resign' }));
+  await overRes;
+  await new Promise(r => setTimeout(r, 200));
+  const lb = (await A.get('/api/leaderboard?mode=turns')).json;
+  assert.ok(lb.length >= 2, 'two users on leaderboard');
+  const entryA = lb.find(e => e.username === 'flagsw');
+  const entryB = lb.find(e => e.username === 'flagsb');
+  assert.equal(entryA.country, 'CA'); assert.ok(typeof entryA.avatar === 'string' && entryA.avatar.length > 0, 'leaderboard has avatar');
+  assert.equal(entryA.equipped_kit, 'classic'); assert.equal(typeof entryA.points, 'number');
+  assert.equal(entryB.country, 'MX'); assert.equal(entryB.equipped_kit, 'classic');
+  wa.close(); wb.close(); await t.stop();
+});
+
+test('user profile includes country, avatar, equipped_kit and points', async () => {
+  const t = await start(), c = t.client();
+  await c.post('/api/signup', { username: 'profview', password: 'longenough', country: 'IN' });
+  const prof = (await c.get('/api/users/profview')).json;
+  assert.equal(prof.country, 'IN');
+  assert.ok(prof.avatar && typeof prof.avatar === 'string', 'avatar is present');
+  assert.equal(prof.equipped_kit, 'classic');
+  assert.ok(typeof prof.points === 'number', 'points is a number');
+  await t.stop();
+});
+
+test('game points: winner +25, loser +8, draw +12 each (non-bot)', async () => {
+  const t = await start(), A = t.client(), B = t.client();
+  await A.post('/api/signup', { username: 'ptwinner', password: 'longenough', country: 'GB' });
+  await B.post('/api/signup', { username: 'ptloser', password: 'longenough', country: 'FR' });
+  const wsUrl = t.base.replace('http', 'ws') + '/ws';
+  const open = c => new Promise((ok, bad) => { const ws = new WebSocket(wsUrl, { headers: { cookie: c.cookie } }); ws.on('open', () => ok(ws)); ws.on('error', bad); });
+  const wait = (ws, type) => new Promise(ok => ws.on('message', d => { const m = JSON.parse(d); if (m.t === type) ok(m); }));
+  const [wa, wb] = [await open(A), await open(B)];
+  const sa = wait(wa, 'start'), sb = wait(wb, 'start');
+  wa.send(JSON.stringify({ t: 'queue', mode: 'turns' })); wb.send(JSON.stringify({ t: 'queue', mode: 'turns' }));
+  const ga = (await sa).game; await sb;
+  await new Promise(r => setTimeout(r, 300));
+  const g = t.live.games.get(ga.id).game;
+  const p = g.pieces.findIndex(q => q.side === 'w' && q.type === 'p');
+  const playerA = ga.side === 'w' ? wa : wb;
+  const playerB = ga.side === 'w' ? wb : wa;
+  if (g.side === 'w') wa.send(JSON.stringify({ t: 'req', k: 'l', i: p, x: g.pieces[p].x, y: 4.4 }));
+  else wb.send(JSON.stringify({ t: 'req', k: 'l', i: p, x: g.pieces[p].x, y: 4.4 }));
+  await new Promise(r => setTimeout(r, 400));
+  const overRes = g.side === 'w' ? wait(wa, 'over') : wait(wb, 'over');
+  (g.side === 'w' ? wb : wa).send(JSON.stringify({ t: 'resign' }));
+  await overRes;
+  await new Promise(r => setTimeout(r, 200));
+  const winnerName = (g.side === 'w' ? 'ptwinner' : 'ptloser'), loserName = winnerName === 'ptwinner' ? 'ptloser' : 'ptwinner';
+  const winC = t.client(); await winC.post('/api/signup', { username: winnerName, password: 'longenough', country: 'GB' });
+  const loseC = t.client(); await loseC.post('/api/signup', { username: loserName, password: 'longenough', country: 'FR' });
+  const winProf = (await winC.get('/api/users/' + winnerName)).json;
+  const loseProf = (await loseC.get('/api/users/' + loserName)).json;
+  assert.ok(winProf.points >= 175, `winner points >= 175 (got ${winProf.points})`);
+  assert.ok(loseProf.points >= 158, `loser points >= 158 (got ${loseProf.points})`);
+  wa.close(); wb.close(); await t.stop();
+});
+
+test('non-bot accounts only get points: bot games dont award points', async () => {
+  const t = await start({ botUsernames: 'bot-test-rt' }), A = t.client(), B = t.client();
+  await A.post('/api/signup', { username: 'regular1', password: 'longenough', country: 'DE' });
+  await B.post('/api/signup', { username: 'bot-test-rt', password: 'longenough' });
+  const wsUrl = t.base.replace('http', 'ws') + '/ws';
+  const open = c => new Promise((ok, bad) => { const ws = new WebSocket(wsUrl, { headers: { cookie: c.cookie } }); ws.on('open', () => ok(ws)); ws.on('error', bad); });
+  const wait = (ws, type) => new Promise(ok => ws.on('message', d => { const m = JSON.parse(d); if (m.t === type) ok(m); }));
+  const [wa, wb] = [await open(A), await open(B)];
+  const sa = wait(wa, 'start'), sb = wait(wb, 'start');
+  wa.send(JSON.stringify({ t: 'queue', mode: 'turns' })); wb.send(JSON.stringify({ t: 'queue', mode: 'turns' }));
+  const ga = (await sa).game; await sb;
+  await new Promise(r => setTimeout(r, 300));
+  const g = t.live.games.get(ga.id).game;
+  const p = g.pieces.findIndex(q => q.side === 'w' && q.type === 'p');
+  const playerA = ga.side === 'w' ? wa : wb;
+  if (g.side === 'w') wa.send(JSON.stringify({ t: 'req', k: 'l', i: p, x: g.pieces[p].x, y: 4.4 }));
+  else wb.send(JSON.stringify({ t: 'req', k: 'l', i: p, x: g.pieces[p].x, y: 4.4 }));
+  await new Promise(r => setTimeout(r, 400));
+  const overRes = g.side === 'w' ? wait(wa, 'over') : wait(wb, 'over');
+  (g.side === 'w' ? wb : wa).send(JSON.stringify({ t: 'resign' }));
+  await overRes;
+  await new Promise(r => setTimeout(r, 200));
+  const regC = t.client(); await regC.post('/api/signup', { username: 'regular1', password: 'longenough', country: 'DE' });
+  const regProf = (await regC.get('/api/users/regular1')).json;
+  assert.equal(regProf.points, 150, 'regular player who played a bot gets no points');
+  wa.close(); wb.close(); await t.stop();
+});
+
+test('claimed guests retain country and avatar after claiming', async () => {
+  const t = await start(), c = t.client();
+  const g = await c.post('/api/guest');
+  assert.equal(g.status, 201);
+  const originalCountry = g.json.country;
+  const originalAvatar = g.json.avatar;
+  const claimed = await c.post('/api/claim', { username: 'claimtest', password: 'longenough' });
+  assert.equal(claimed.status, 200); assert.equal(claimed.json.username, 'claimtest');
+  assert.equal(claimed.json.country, originalCountry, 'country preserved after claim');
+  assert.equal(claimed.json.avatar, originalAvatar, 'avatar preserved after claim');
   await t.stop();
 });

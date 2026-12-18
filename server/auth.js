@@ -10,12 +10,17 @@ const SESSION_DAYS = 30;
 const SIGNUP_LIMIT = 5;
 const GUEST_LIMIT = 10; // guest players per network address per hour
 const USERNAME = /^[A-Za-z0-9_-]{3,20}$/;
+const COUNTRY = /^[A-Z]{2}$/;
 const FAIL_LIMIT = 10, FAIL_WINDOW = 15 * 60 * 1000;
+const COUNTRIES = ['US','GB','DE','FR','JP','CN','IN','BR','AU','CA','KR','MX','ES','IT','NL','SE','NO','DK','FI','PL','RU','UA','ZA','NG','EG','KE','AR','CL','CO','PE','TH','VN','PH','ID','MY','SG','NZ','IE','PT','GR','TR','SA','AE','IL','PK','BD','LK','UA'];
+const AVATARS = ['classic','rook','bishop','knight','queen','pawn','castle','gem','star','diamond','crystal','shadow','ember','frost','thunder','storm','leaf','blade','axe','sword','shield','wings','halo','skull','dragon','phoenix','raven','wolf','lion','eagle','shark','cobra','fox','bear','owl','hare','crane','raptor'];
 
 const publicUser = u => u && {
   id: u.id, username: u.username, is_admin: !!u.is_admin, is_bot: !!u.is_bot, is_guest: !!u.is_guest,
   elo_turns: Math.round(u.elo_turns), elo_realtime: Math.round(u.elo_realtime),
   games_turns: u.games_turns, games_realtime: u.games_realtime,
+  country: u.country, avatar: u.avatar, points: u.points, equipped_kit: u.equipped_kit,
+  owned_kits: typeof u.owned_kits === 'string' ? JSON.parse(u.owned_kits) : u.owned_kits,
 };
 
 function userFromToken(db, token){
@@ -56,20 +61,21 @@ function authRouter(db, opts = {}){
   const bad = (res, code, error) => res.status(code).json({ error });
 
   r.post('/signup', (req, res) => {
-    const { username, password } = req.body || {};
+    const { username, password, country } = req.body || {};
     if (typeof username !== 'string' || !USERNAME.test(username))
       return bad(res, 400, 'Usernames are 3 to 20 letters, numbers, _ or -.');
     if (/^guest-/i.test(username)) return bad(res, 400, 'Usernames can\u2019t start with guest-.');
     if (typeof password !== 'string' || password.length < 8 || password.length > 200)
       return bad(res, 400, 'Passwords need at least 8 characters.');
+    const safeCountry = (country && typeof country === 'string' && COUNTRY.test(country.toUpperCase())) ? country.toUpperCase() : 'US';
     if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(username))
       return bad(res, 409, 'That username is taken.');
     const ip = req.ip || '', t = Date.now(), mine = (signups.get(ip) || []).filter(x => t - x < 36e5);
     if (mine.length >= SIGNUP_LIMIT) return bad(res, 429, 'Too many new accounts from here. Try again in an hour.');
     mine.push(t); signups.set(ip, mine);
     const hash = bcrypt.hashSync(password, 10);
-    const info = db.prepare('INSERT INTO users (username, pass_hash, is_admin, is_bot, created_at) VALUES (?, ?, ?, ?, ?)')
-      .run(username, hash, admin && username.toLowerCase() === admin ? 1 : 0, bots.has(username.toLowerCase()) ? 1 : 0, Date.now());
+    const info = db.prepare('INSERT INTO users (username, pass_hash, is_admin, is_bot, created_at, country, avatar, points, equipped_kit, owned_kits) VALUES (?, ?, ?, ?, ?, ?, ?, 150, \'classic\', \'[\"classic\"]\')')
+      .run(username, hash, admin && username.toLowerCase() === admin ? 1 : 0, bots.has(username.toLowerCase()) ? 1 : 0, Date.now(), safeCountry, 'avatar-' + Math.floor(Math.random() * AVATARS.length));
     startSession(res, Number(info.lastInsertRowid), req);
     res.status(201).json(publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid)));
   });
@@ -85,7 +91,7 @@ function authRouter(db, opts = {}){
     let name;
     do name = 'guest-' + crypto.randomBytes(4).readUInt32BE(0).toString(36).slice(0, 5).padStart(5, '0');
     while (db.prepare('SELECT 1 FROM users WHERE username = ?').get(name));
-    const info = db.prepare("INSERT INTO users (username, pass_hash, is_guest, created_at) VALUES (?, '!guest', 1, ?)").run(name, Date.now());
+    const info = db.prepare("INSERT INTO users (username, pass_hash, is_guest, created_at, country, avatar, points, equipped_kit, owned_kits) VALUES (?, '!guest', 1, ?, ?, ?, 150, 'classic', '[\"classic\"]')").run(name, Date.now(), COUNTRIES[Math.floor(Math.random() * COUNTRIES.length)], 'avatar-' + Math.floor(Math.random() * AVATARS.length));
     startSession(res, Number(info.lastInsertRowid), req);
     res.status(201).json(publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid)));
   });
@@ -128,6 +134,22 @@ function authRouter(db, opts = {}){
     res.json({ ok: true });
   });
 
+  r.post('/account/profile', requireUser, (req, res) => {
+    const { country, avatar } = req.body || {};
+    const updates = [];
+    const params = [];
+    if (typeof country === 'string' && COUNTRY.test(country.toUpperCase())){
+      updates.push('country = ?'); params.push(country.toUpperCase());
+    }
+    if (typeof avatar === 'string' && avatar.length > 0 && avatar.length <= 50){
+      updates.push('avatar = ?'); params.push(avatar);
+    }
+    if (updates.length === 0) return res.json(publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id)));
+    params.push(req.user.id);
+    db.prepare(`UPDATE users SET ${updates.join(', ')} WHERE id = ?`).run(...params);
+    res.json(publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id)));
+  });
+
   r.post('/password', requireUser, (req, res) => {
     const { current, next } = req.body || {};
     if (typeof current !== 'string' || typeof next !== 'string')
@@ -160,4 +182,4 @@ const requireUser = (req, res, next) => req.user ? next() : res.status(401).json
 const requireAdmin = (req, res, next) => !req.user ? res.status(401).json({ error: 'Not logged in.' })
   : req.user.is_admin ? next() : res.status(403).json({ error: 'Only the admin can do that.' });
 
-module.exports = { authRouter, loadUser, requireUser, requireAdmin, userFromToken, tokenFromCookieHeader, publicUser, COOKIE };
+module.exports = { authRouter, loadUser, requireUser, requireAdmin, userFromToken, tokenFromCookieHeader, publicUser, COOKIE, COUNTRY };
