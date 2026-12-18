@@ -45,7 +45,8 @@ function createApp(opts = {}){
   // after an update (Cloudflare tells browsers to keep scripts for 4 hours). Pages themselves are always re-checked.
   const ASSETS = { '/site.js': 'site/site.js', '/site.css': 'site/site.css', '/board.js': 'site/board.js', '/demo.js': 'site/demo.js',
     '/engine/engine.js': 'engine/engine.js', '../engine/engine.js': 'engine/engine.js',
-    '/engine/ai.js': 'engine/ai.js', '../engine/ai.js': 'engine/ai.js' };
+    '/engine/ai.js': 'engine/ai.js', '../engine/ai.js': 'engine/ai.js',
+    '/landing3d.js': 'site/landing3d.js', '/vendor/three.min.js': 'site/vendor/three.min.js' };
   const pageCache = new Map(); // file -> {mtime, html}
   function versioned(file){
     const st = fs.statSync(file), hit = pageCache.get(file);

@@ -232,7 +232,7 @@
 
     // Particle drift
     scene.children.forEach(function (child) {
-      if (child.isPoints) { var pos = child.geometry.attributes.position; for (var i = 0; i < pos.count; i++) { var y = pos.getY(i); y -= 0.003; if (y < 0) y = 15; pos.setY(i, y); } pos.needsUpdate = true; });
+      if (child.isPoints) { var pos = child.geometry.attributes.position; for (var i = 0; i < pos.count; i++) { var y = pos.getY(i); y -= 0.003; if (y < 0) y = 15; pos.setY(i, y); } pos.needsUpdate = true; }
     });
 
     renderer.render(scene, camera);
@@ -330,7 +330,7 @@
     ctx.fillStyle = fogGrad; ctx.fillRect(0, 0, cW, cH);
   }
 
-  function 2dFallback() {
+  function do2dFallback() {
     var hero = document.getElementById('hero-3d');
     if (!hero) return;
 
@@ -354,7 +354,7 @@
 
   // ---- Boot (executed in browser, skipped in Node --check via guard) ----
   function boot() {
-    if (use3d) init(); else 2dFallback();
+    if (use3d) init(); else do2dFallback();
   }
 
   if (typeof document !== 'undefined' && document.readyState === 'loading') {
