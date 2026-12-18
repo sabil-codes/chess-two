@@ -23,5 +23,32 @@ test('player profile page', async () => {
   const js = await jsRes.text();
   assert.ok(js.includes('C2.COUNTRIES'));
   assert.ok(js.includes('C2.flag'));
+  // signup page has country select using C2.COUNTRIES
+  const sigRes = await fetch(base + '/signup');
+  assert.equal(sigRes.status, 200);
+  const sigHtml = await sigRes.text();
+  assert.match(sigHtml, /name="country"/);
+  assert.match(sigHtml, /C2\.COUNTRIES/);
+  // leaderboard has flag rendering
+  const lbRes = await fetch(base + '/leaderboard');
+  assert.equal(lbRes.status, 200);
+  const lbHtml = await lbRes.text();
+  assert.match(lbHtml, /C2\.flag/);
+  // friends page has flag rendering
+  const frRes = await fetch(base + '/friends');
+  assert.equal(frRes.status, 200);
+  const frHtml = await frRes.text();
+  assert.match(frHtml, /C2\.flag/);
+  // account page has country display and profile form
+  const accRes = await fetch(base + '/account');
+  assert.equal(accRes.status, 200);
+  const accHtml = await accRes.text();
+  assert.match(accHtml, /C2\.flag/);
+  assert.match(accHtml, /profile-form/);
+  // verify .flag and .pts-badge CSS classes exist in site.css
+  const cssRes = await fetch(base + '/site.css');
+  const css = await cssRes.text();
+  assert.ok(css.includes('.flag'));
+  assert.ok(css.includes('.pts-badge'));
   server.close();
 });
