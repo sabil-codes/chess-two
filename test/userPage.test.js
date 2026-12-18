@@ -17,5 +17,11 @@ test('player profile page', async () => {
   assert.match(html, /\/api\/users\//);
   assert.match(html, /Recent games/);
   assert.match(html, /No player called/);
+  assert.match(html, /C2\.flag/);
+  // verify site.js defines C2.flag and C2.COUNTRIES
+  const jsRes = await fetch(base + '/site.js');
+  const js = await jsRes.text();
+  assert.ok(js.includes('C2.COUNTRIES'));
+  assert.ok(js.includes('C2.flag'));
   server.close();
 });
