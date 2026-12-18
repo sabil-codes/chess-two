@@ -31,7 +31,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
       html += `<div class="card rise">`;
       html += `<div style="display:flex;align-items:center;gap:16px">`;
       html += `<div class="avatar lg">${avatarLetter}</div>`;
-      html += `<div style="flex:1"><h2 style="margin:0">${C2.esc(data.username)}${isMe ? ' <span class="pill">You</span>' : ''}${data.is_bot ? ' <span class="pill">Bot</span>' : ''}</h2>`;
+      html += `<div style="flex:1"><h2 style="margin:0">${C2.esc(data.username)}${data.country ? ' ' + C2.flag(data.country) : ''}${isMe ? ' <span class="pill">You</span>' : ''}${data.is_bot ? ' <span class="pill">Bot</span>' : ''}</h2>`;
       html += `<span class="muted">Joined ${joined}${data.is_bot ? ' \u00B7 practice opponent, games against it are never rated' : ''}</span></div>`;
       if (me && !isMe){
         const f = data.friend;

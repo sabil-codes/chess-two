@@ -20,6 +20,11 @@
       <span class="hint">3 to 20 letters, numbers, _ or -. Shown on the leaderboard.</span></div>
     <div class="field"><label for="p">Password</label><input class="input" id="p" name="password" type="password" autocomplete="new-password" required minlength="8">
       <span class="hint">At least 8 characters.</span></div>
+    <div class="field"><label for="c">Country <span class="muted">(optional)</span></label><select class="input" id="c" name="country"><option value=""></option></select>
+      <span class="hint">Used for your profile flag. Defaults to United States.</span></div>
+    <script>
+(function(){var s=document.getElementById('c');var i=Math.floor(Math.random()*C2.COUNTRIES.length);C2.COUNTRIES.forEach(function(p,j){var o=document.createElement('option');o.value=p[0];o.textContent=p[1];if(j===i)o.selected=true;s.appendChild(o)});})();
+</script>
     <p class="error" role="alert" hidden></p>
     <button class="btn primary lg" type="submit">Create account</button>
     <div class="or"><span>or</span></div>

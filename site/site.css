@@ -180,3 +180,7 @@ main{flex:1;padding:40px 0 80px}
 .or{display:flex;align-items:center;gap:12px;color:var(--faint);font-size:13px}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 @media (max-width:640px){.account [data-guest]{display:none}}
+
+/* ---------- country flag & points ---------- */
+.flag{display:inline-block;font-size:1.15em;line-height:1;vertical-align:middle;cursor:default}
+.pts-badge{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--raise);border:1px solid var(--line);color:var(--muted)}
