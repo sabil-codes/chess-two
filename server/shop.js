@@ -53,10 +53,11 @@ function shopRouter(db){
     // deduct points, record purchase, update owned_kits array, and equip
     var ownedArray = typeof req.user.owned_kits === 'string' ? JSON.parse(req.user.owned_kits) : (req.user.owned_kits || []);
     if (ownedArray.indexOf(kitId) < 0) ownedArray.push(kitId);
+    var newBalance = req.user.points - kit.price;
     db.prepare('INSERT INTO owned_kits (user_id, kit_id, purchased_at) VALUES (?, ?, ?)').run(req.user.id, kitId, Date.now());
-    db.prepare('UPDATE users SET points = points - ?, owned_kits = ? WHERE id = ?').run(kit.price, JSON.stringify(ownedArray), req.user.id);
+    db.prepare('UPDATE users SET points = ?, owned_kits = ? WHERE id = ?').run(newBalance, JSON.stringify(ownedArray), req.user.id);
     db.prepare('UPDATE users SET equipped_kit = ? WHERE id = ?').run(kitId, req.user.id);
-    res.json({ status: 'purchased', kitId: kitId, kit: { id: kit.id, name: kit.name, price: kit.price }, remainingBalance: req.user.points - kit.price });
+    res.json({ status: 'purchased', kitId: kitId, kit: { id: kit.id, name: kit.name, price: kit.price }, remainingBalance: newBalance });
   });
 
   // POST /api/shop/equip – equip a owned kit
