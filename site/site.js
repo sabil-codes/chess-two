@@ -142,7 +142,8 @@
   function footer(){
     let f = document.querySelector('footer.footer');
     if (!f){ f = document.createElement('footer'); f.className = 'footer'; document.body.append(f); }
-    f.innerHTML = `<div class="container foot"><span>Chess Two</span><nav>${link('/rules', 'How to play')}${link('/leaderboard', 'Leaderboard')}${link('/privacy', 'Privacy')}</nav></div>`;
+    f.innerHTML = `<div class="container foot"><span>Chess Two</span><nav>${link('/rules', 'How to play')}${link('/leaderboard', 'Leaderboard')}${link('/privacy', 'Privacy')}</nav></div>`
+      + `<div class="container" style="font-size:12px;opacity:.6;margin-top:6px">* This site contains simulated players as a proof of concept.</div>`;
   }
 
   const MODE = { turns: 'turn-based', realtime: 'real-time' };
