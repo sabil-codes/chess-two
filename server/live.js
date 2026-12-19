@@ -11,6 +11,7 @@
 //   {t:'join', challenge}                   wait for (or start) an accepted challenge; see social.js
 //   {t:'req', k:'l', i, x, y, b}            launch piece i toward (x, y) with flick boost b (1 = none)
 //   {t:'req', k:'e', i}                     take en passant with pawn i
+//   {t:'chat', text}                        send in-game chat message (<= 240 chars)
 //   {t:'resign'}
 // Server -> client:
 //   {t:'hello', user:{id, username}, game}  on connect; game is set when you have a game in progress
@@ -21,6 +22,7 @@
 //   {t:'snap', s}                           engine snapshot, 20 times a second
 //   {t:'rej', error}                        a request was refused (illegal, unaffordable, not your turn...)
 //   {t:'away', side, ms} / {t:'back', side} the opponent dropped / came back
+//   {t:'chat', side, from, country, avatar, text, ts}  in-game chat relay to both players
 //   {t:'over', result}                      result = {winner:'w'|'b'|'draw', reason}
 //   {t:'error', error}
 'use strict';
@@ -146,6 +148,20 @@ function createLive(opts){
       const r = g.game.request(side, req);
       if (!r.ok) return send(ws, { t: 'rej', error: r.error });
       g.moves.push({ t: tick, s: side, r: req });
+    } else if (m.t === 'chat'){
+      const g = games.get(byUser.get(user.id));
+      if (!g || g.done) return send(ws, { t: 'rej', error: 'no game in progress' });
+      const text = String(m.text ?? '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 240);
+      if (!text) return send(ws, { t: 'rej', error: 'empty chat message' });
+      const ts = now();
+      if (ws._lastChatAt && ts - ws._lastChatAt < 1200){
+        return send(ws, { t: 'rej', error: 'slow down chat' });
+      }
+      ws._lastChatAt = ts;
+      const side = sideOf(g, user.id);
+      const msg = { t: 'chat', side, from: user.username, country: user.country || 'US', avatar: user.avatar || '', text, ts };
+      toUser(g.white.id, msg);
+      toUser(g.black.id, msg);
     } else if (m.t === 'resign'){
       const g = games.get(byUser.get(user.id));
       if (g && !g.done) resign(g, sideOf(g, user.id));
@@ -195,8 +211,8 @@ function createLive(opts){
     const g = {
       id: crypto.randomUUID(), mode, game, seed, rules: { version: rules.version, params },
       rated: rated !== false && !w.is_bot && !b.is_bot,
-      white: { id: w.id, username: w.username, elo: elo(w, mode) },
-      black: { id: b.id, username: b.username, elo: elo(b, mode) },
+      white: { id: w.id, username: w.username, elo: elo(w, mode), country: w.country || 'US', avatar: w.avatar || '' },
+      black: { id: b.id, username: b.username, elo: elo(b, mode), country: b.country || 'US', avatar: b.avatar || '' },
       moves: [], away: { w: null, b: null }, startedAt: now(), done: false, snapT: 0,
     };
     games.set(g.id, g); byUser.set(w.id, g.id); byUser.set(b.id, g.id);
@@ -248,6 +264,7 @@ function createLive(opts){
 
   return {
     wss, games, queues,
+    isOnline: uid => sockets.has(uid) && sockets.get(uid).size > 0,
     close(){ clearInterval(timer); for (const ws of wss.clients) ws.terminate(); wss.close(); },
   };
 }

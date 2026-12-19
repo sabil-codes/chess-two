@@ -1,0 +1,163 @@
+// Lightweight local LLM conversation engine (local-critic / Qwen3-0.6B) for sporadic human-like bot chat.
+'use strict';
+
+const DEFAULT_URL = 'http://127.0.0.1:4000/v1/chat/completions';
+const DEFAULT_MODEL = 'local-critic';
+const AI_TELLS = /\b(as an ai|language model|artificial intelligence|openai|qwen|assistant|cannot assist|i am a bot|i'm a bot)\b/i;
+
+const FALLBACKS = {
+  reply: [
+    'haha yeah good spot',
+    'oof nice angle honestly',
+    'wait i almost missed that',
+    'glhf!',
+    'hmm interesting line',
+    'lol fair enough',
+    'yeah that radius feels huge here',
+    'nice try, watch the pin',
+    'clean shot',
+    'gg either way',
+  ],
+  opening: ['glhf', 'hey gl', 'hf!', 'glhf :)', 'morning, good luck'],
+  queen_loss: ['rip my queen lmao', 'oof didnt see that angle', 'well there goes my queen', 'ah brutal lol'],
+  multi_capture: ['whoa double hit', 'ouch ok nice pierce', 'yikes missed that line'],
+  idle: ['thinking on this angle hmm', 'tricky position tbh', 'so many weird angles here'],
+};
+
+function stripThinking(raw){
+  let s = String(raw || '');
+  s = s.replace(/<think>[\s\S]*?<\/think>/gi, ' ');
+  s = s.replace(/<think>[\s\S]*$/gi, ' ');
+  return s;
+}
+
+function cleanChatText(raw){
+  let s = stripThinking(raw)
+    .trim()
+    .replace(/^(?:bot|player|assistant|chat|reply)\s*:\s*/i, '')
+    .replace(/[\r\n\t]+/g, ' ')
+    .trim();
+  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))){
+    s = s.slice(1, -1).trim();
+  }
+  s = s.replace(/[!]{2,}/g, '!').replace(/\s+/g, ' ').trim();
+  if (!s || AI_TELLS.test(s)) return '';
+  if (s.length > 120){
+    const cut = s.slice(0, 120);
+    const sp = cut.lastIndexOf(' ');
+    s = (sp > 40 ? cut.slice(0, sp) : cut).trim();
+  }
+  return s;
+}
+
+function pickFallback(kind, rng){
+  const pool = FALLBACKS[kind] || FALLBACKS.reply;
+  return pool[Math.floor(rng() * pool.length) % pool.length];
+}
+
+async function querySmallChatModel({ systemPrompt, userPrompt, fetchFn = globalThis.fetch, timeoutMs = 2500 }){
+  if (typeof fetchFn !== 'function') return null;
+  const url = process.env.CHESS_TWO_CHAT_URL || DEFAULT_URL;
+  const model = process.env.CHESS_TWO_CHAT_MODEL || DEFAULT_MODEL;
+  const apiKey = process.env.CHESS_TWO_CHAT_KEY || process.env.LITELLM_MASTER_KEY || '';
+  const headers = { 'content-type': 'application/json' };
+  if (apiKey) headers.authorization = `Bearer ${apiKey}`;
+
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  timer.unref?.();
+  try {
+    const res = await fetchFn(url, {
+      method: 'POST',
+      headers,
+      signal: ctrl.signal,
+      body: JSON.stringify({
+        model,
+        max_tokens: 45,
+        temperature: 0.85,
+        chat_template_kwargs: { enable_thinking: false },
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt },
+        ],
+      }),
+    });
+    if (!res || !res.ok) return null;
+    const data = await res.json();
+    const content = data?.choices?.[0]?.message?.content ?? data?.choices?.[0]?.text ?? '';
+    return cleanChatText(content) || null;
+  } catch (e){
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function buildPersonaSystem(bot){
+  const name = bot?.username || 'player';
+  const tier = bot?.tier || bot?.skill || 'club';
+  const persona = bot?.persona || 'casual online chess two player';
+  return `You are ${name}, a human ${tier}-level player in an online continuous chess match (${persona}). Reply in 1 very short natural lowercase chat message (under 14 words), casual internet style, no emojis overload, never mention being an AI or bot.`;
+}
+
+async function maybeBotReply({ bot, opponentText, gameSummary = '', chatHistory = [], rng = Math.random, fetchFn = globalThis.fetch } = {}){
+  const cleanOpp = String(opponentText || '').trim();
+  if (!cleanOpp) return null;
+  if (rng() > 0.9) return null;
+
+  const recent = chatHistory.slice(-4).map(m => `${m.from}: ${m.text}`).join('\n');
+  const userPrompt = `Match state: ${gameSummary || 'midgame continuous angles'}\n${recent ? `Recent chat:\n${recent}\n` : ''}Opponent just said: "${cleanOpp}"\nYour short casual reply:`;
+
+  const llmText = await querySmallChatModel({
+    systemPrompt: buildPersonaSystem(bot),
+    userPrompt,
+    fetchFn,
+  });
+  const text = llmText || pickFallback('reply', rng);
+  return {
+    text,
+    delayMs: Math.round(900 + rng() * 1900),
+    source: llmText ? 'llm' : 'fallback',
+  };
+}
+
+const SPORADIC_RATE = {
+  opening: 0.09,
+  queen_loss: 0.12,
+  multi_capture: 0.11,
+  idle: 0.08,
+};
+
+async function maybeSporadicRemark({ bot, event = 'idle', gameSummary = '', chatHistory = [], rng = Math.random, fetchFn = globalThis.fetch } = {}){
+  const botName = bot?.username || '';
+  const botMsgs = chatHistory.filter(m => m.from === botName).length;
+  if (botMsgs >= 3) return null;
+  if (chatHistory.length && chatHistory[chatHistory.length - 1].from === botName && event !== 'queen_loss') return null;
+
+  const rate = SPORADIC_RATE[event] ?? 0.09;
+  if (rng() >= rate) return null;
+
+  const userPrompt = `Moment: ${event}. Match state: ${gameSummary || 'continuous board'}.\nWrite one tiny natural human reaction or nothing dramatic:`;
+  const llmText = await querySmallChatModel({
+    systemPrompt: buildPersonaSystem(bot),
+    userPrompt,
+    fetchFn,
+  });
+  const text = llmText || pickFallback(SPORADIC_RATE[event] ? event : 'idle', rng);
+  return {
+    text,
+    delayMs: Math.round(1100 + rng() * 2200),
+    source: llmText ? 'llm' : 'fallback',
+  };
+}
+
+module.exports = {
+  stripThinking,
+  cleanChatText,
+  maybeBotReply,
+  maybeSporadicRemark,
+  querySmallChatModel,
+  DEFAULT_URL,
+  DEFAULT_MODEL,
+  SPORADIC_RATE,
+};
