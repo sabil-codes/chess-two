@@ -92,14 +92,18 @@ function createApp(opts = {}){
 
   // community players for the live server: opponents for anyone left waiting in a ranked queue, and challenge answers
   const getRow = id => db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+  const practice = new Set(String(opts.botUsernames ?? process.env.BOT_USERNAMES ?? 'practice-bot,practice-bot-rt').toLowerCase().split(',').map(x => x.trim()));
   const communityHooks = {
     pick: (mode, elo, busy) => community.pickOpponent(db, mode, elo, busy),
     prepare: (id, mode) => { const row = getRow(id); if (row) community.refreshRating(db, row, mode); },
     persona: u => {
-      const p = community.find(u && u.username);
-      if (!p) return null;
-      const row = getRow(u.id);
-      return row && row.is_bot ? community.chatPersona(p, Math.max(row.elo_turns, row.elo_realtime)) : null;
+      const row = u && getRow(u.id);
+      if (!row || !row.is_bot) return null;
+      const p = community.find(row.username), elo = Math.max(row.elo_turns, row.elo_realtime);
+      if (p) return community.chatPersona(p, elo);
+      // accounts of the retired bot fleet play the same way; the practice opponent (tools/bot.js) plays for itself
+      if (practice.has(row.username.toLowerCase())) return null;
+      return community.chatPersona({ username: row.username, persona: 'regular Chess Two player', elo_turns: elo }, elo);
     },
   };
 

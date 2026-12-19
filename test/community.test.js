@@ -163,6 +163,23 @@ test('an AI failure only skips that move: the community player still moves and t
   } finally { AI.chooseBestTurnMove = orig; console.error = err; }
 });
 
+test('an account from the retired bot fleet answers a challenge like any other community player', { timeout: 30000 }, async () => {
+  const t = await start();
+  t.db.prepare(`INSERT INTO users (username, pass_hash, is_admin, is_bot, is_guest, created_at, elo_turns, elo_realtime, country, avatar, points, equipped_kit, owned_kits)
+    VALUES ('milo_chen', 'x', 0, 1, 0, 0, 940, 930, 'US', 'geo:amber:hex', 150, 'classic', '["classic"]')`).run();
+  const g = await t.guest();
+  await next(g.ws, is('hello'));
+  const c = await g.api('POST', '/api/challenges', { to: 'milo_chen', mode: 'turns', rated: true });
+  assert.equal(c.status, 201);
+  send(g.ws, { t: 'join', challenge: c.json.id });
+  await next(g.ws, m => m.t === 'challenge' && m.c.status === 'accepted', 8000);
+  const st = await next(g.ws, is('start'), 3000);
+  assert.equal((st.game.side === 'w' ? st.game.black : st.game.white).username, 'milo_chen');
+  send(g.ws, { t: 'resign' });
+  await next(g.ws, is('over'));
+  g.ws.close(); await t.stop();
+});
+
 test('two people in the queue still play each other', { timeout: 20000 }, async () => {
   const t = await start();
   const a = await t.guest(), b = await t.guest();
