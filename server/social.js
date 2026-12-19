@@ -17,7 +17,8 @@ function createChallenges(now = Date.now){
   const all = new Map(); // id -> challenge
   const listeners = new Set();
   const view = c => ({ id: c.id, mode: c.mode, rated: c.rated, status: c.status, created_at: c.created,
-    from: { username: c.from.username }, to: { username: c.to.username } });
+    from: { username: c.from.username, country: c.from.country || 'US', avatar: c.from.avatar || '' },
+    to: { username: c.to.username, country: c.to.country || 'US', avatar: c.to.avatar || '' } });
   function sweep(){
     for (const [id, c] of all){
       const old = now() - c.created > TTL;
@@ -45,7 +46,9 @@ function createChallenges(now = Date.now){
       if (open.length >= MAX_OPEN) return { error: 'You already have ' + MAX_OPEN + ' challenges waiting. Cancel one first.' };
       const dup = open.find(c => c.to.id === to.id);
       if (dup) set(dup, 'cancelled'); // a new challenge to the same player replaces the old one
-      const c = { id: crypto.randomUUID(), from: { id: from.id, username: from.username }, to: { id: to.id, username: to.username },
+      const c = { id: crypto.randomUUID(),
+        from: { id: from.id, username: from.username, country: from.country || 'US', avatar: from.avatar || '' },
+        to: { id: to.id, username: to.username, country: to.country || 'US', avatar: to.avatar || '' },
         mode, rated: !!rated && !from.is_bot && !to.is_bot, status: 'pending', created: now(), changed: now() };
       all.set(c.id, c);
       for (const fn of listeners) fn(c);
@@ -65,7 +68,7 @@ function socialRouter(db, challenges){
   r.get('/users', (req, res) => {
     const q = String(req.query.q || '').trim();
     if (!/^[A-Za-z0-9_-]{1,20}$/.test(q)) return res.json([]);
-    res.json(db.prepare(`SELECT username, ROUND(elo_turns) AS elo_turns, ROUND(elo_realtime) AS elo_realtime, is_bot FROM users
+    res.json(db.prepare(`SELECT username, ROUND(elo_turns) AS elo_turns, ROUND(elo_realtime) AS elo_realtime, country, avatar, is_bot FROM users
       WHERE username LIKE ? ESCAPE '\\' AND pass_hash != '!' ORDER BY username COLLATE NOCASE LIMIT 10`).all(q.replace(/[_%\\]/g, '\\$&') + '%')
       .map(u => Object.assign(u, { is_bot: !!u.is_bot })));
   });
@@ -73,10 +76,10 @@ function socialRouter(db, challenges){
   // ---- friends ----
   r.get('/friends', requireUser, (req, res) => {
     const me = req.user.id;
-    const rows = db.prepare(`SELECT f.requester_id, f.accepted_at, u.username, ROUND(u.elo_turns) AS elo_turns, ROUND(u.elo_realtime) AS elo_realtime, u.is_bot
+    const rows = db.prepare(`SELECT f.requester_id, f.accepted_at, u.username, ROUND(u.elo_turns) AS elo_turns, ROUND(u.elo_realtime) AS elo_realtime, u.country, u.avatar, u.is_bot
       FROM friends f JOIN users u ON u.id = CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END
       WHERE f.requester_id = ? OR f.addressee_id = ? ORDER BY u.username COLLATE NOCASE`).all(me, me, me);
-    const pick = x => ({ username: x.username, elo_turns: x.elo_turns, elo_realtime: x.elo_realtime, is_bot: !!x.is_bot });
+    const pick = x => ({ username: x.username, elo_turns: x.elo_turns, elo_realtime: x.elo_realtime, country: x.country || 'US', avatar: x.avatar || '', is_bot: !!x.is_bot });
     res.json({
       friends: rows.filter(x => x.accepted_at).map(pick),
       incoming: rows.filter(x => !x.accepted_at && x.requester_id !== me).map(pick),
