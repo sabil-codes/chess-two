@@ -16,14 +16,54 @@
 <script src="/landing3d.js" defer></script>
 <title>Chess Two · Chess without squares</title>
 <meta name="description" content="Chess Two is chess without squares. Launch your pieces along their chess lines; the first thing they hit is taken. Play turn-based with a clock, or in real time where both sides move at once.">
+<style>
+/* Landing-only: full-bleed holographic 3D hero (site/landing3d.js draws into #hero-3d). */
+.l-hero{position:relative;isolation:isolate;overflow:hidden;min-height:calc(100svh - 64px);display:flex;align-items:center;
+  background:radial-gradient(60% 70% at 66% 58%,#10241d 0%,#0a1411 55%,#070d0b 100%)}
+#hero-3d{position:absolute;inset:0;z-index:0}
+#hero-3d canvas{display:block;width:100%;height:100%}
+.l-scrim{position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(90deg,rgba(7,13,11,.9) 0%,rgba(7,13,11,.72) 28%,rgba(7,13,11,.2) 52%,rgba(7,13,11,0) 64%),
+             linear-gradient(0deg,var(--bg) 0%,rgba(11,18,16,0) 22%),
+             linear-gradient(180deg,rgba(7,13,11,.55) 0%,rgba(7,13,11,0) 16%)}
+.l-hero-in{position:relative;z-index:2;width:min(1120px,100% - 40px);margin-inline:auto;padding:6vh 0 12vh;pointer-events:none}
+.l-copy{max-width:540px;pointer-events:auto}
+.l-copy h1{font-size:clamp(44px,7vw,84px);margin-top:14px;text-shadow:0 2px 30px rgba(0,0,0,.6)}
+.l-copy h1 em{font-style:normal;background:linear-gradient(100deg,var(--brass-2) 10%,#fff4d2 45%,#7ee0b4 90%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(241,201,106,.25))}
+.l-copy .lede{font-size:19px;color:#b3c2bb;max-width:36ch;margin-top:20px;text-shadow:0 1px 12px rgba(0,0,0,.7)}
+.l-copy .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.l-copy .cta .btn:not(.primary){background:rgba(11,18,16,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.l-live{margin-top:20px}
+.l-live .pill{font-size:14px;padding:6px 14px 6px 12px;color:var(--ink);background:rgba(11,18,16,.6);border-color:rgba(92,194,143,.35);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 0 24px -6px rgba(92,194,143,.45)}
+.l-live .pill .num{color:#8ff0c2;font-weight:700}
+.l-live .pill .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(92,194,143,.6);animation:l-ping 2s ease-out infinite}
+@keyframes l-ping{0%{box-shadow:0 0 0 0 rgba(92,194,143,.6)}70%,100%{box-shadow:0 0 0 9px rgba(92,194,143,0)}}
+.l-down{position:absolute;z-index:2;left:50%;bottom:22px;transform:translateX(-50%);font-size:13px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--muted);text-decoration:none;padding:8px 12px;border-radius:99px;transition:color .2s}
+.l-down:hover{color:var(--ink)} .l-down span{display:inline-block;animation:l-bob 2s ease-in-out infinite}
+@keyframes l-bob{50%{transform:translateY(4px)}}
+.l-watch{padding-top:24px}
+@media (max-width:760px){
+  .l-hero{align-items:flex-start;min-height:calc(100svh - 64px)}
+  .l-hero-in{padding:28px 0 46vh}
+  .l-scrim{background:linear-gradient(180deg,rgba(7,13,11,.86) 0%,rgba(7,13,11,.62) 42%,rgba(7,13,11,0) 64%),
+                     linear-gradient(0deg,var(--bg) 0%,rgba(11,18,16,0) 14%)}
+  .l-copy .lede{font-size:17px}
+  .l-copy .cta{margin-top:24px;gap:10px}
+  .l-down{display:none}
+}
+</style>
 </head>
 <body>
-<div id="hero-3d" role="img" aria-label="Interactive 3D scene with floating chess pucks"></div>
-<main class="container">
-  <section class="hero">
-    <div>
+<section class="l-hero" aria-label="Chess Two">
+  <div id="hero-3d" role="img" aria-label="Holographic chess pieces drifting over a glowing board, now and then launching at each other"></div>
+  <div class="l-scrim" aria-hidden="true"></div>
+  <div class="l-hero-in">
+    <div class="l-copy">
       <span class="eyebrow rise">Chess without squares</span>
-      <h1 class="rise d1">Every move<br>is a throw.</h1>
+      <h1 class="rise d1">Every move<br><em>is a throw.</em></h1>
       <p class="lede rise d2">Pieces are pucks on a continuous board. Launch them along their chess lines and the first thing they hit is taken. Play with a clock, or in real time where both sides move at once.</p>
       <div class="cta rise d3">
         <a class="btn primary lg" href="/play">Play now</a>
@@ -31,11 +71,22 @@
         <a class="btn" href="/puzzles">Puzzles</a>
         <a class="btn" href="/shop">Shop</a>
       </div>
-      <div class="rise d3" style="margin-top:16px">
+      <div class="l-live rise d3">
         <span class="pill" id="live-online"><span class="dot"></span> <span class="num" id="live-count">0</span> playing online</span>
       </div>
     </div>
-    <div class="demo rise d2"><canvas id="demo" aria-label="Two computer players in a live game of Chess Two"></canvas></div>
+  </div>
+  <a class="l-down" href="#watch" aria-label="Watch a live game">Watch a live game <span aria-hidden="true">&darr;</span></a>
+</section>
+<main class="container">
+  <section class="hero l-watch" id="watch">
+    <div>
+      <span class="eyebrow">Live demo</span>
+      <h2 style="margin-top:10px">Two computer players, one continuous board.</h2>
+      <p class="lede">No squares, no grid. Every piece flies along its chess line at real speed and stops at the first thing it touches. This is a real game running right now in your browser.</p>
+      <div class="cta"><a class="btn primary" href="/play">Play a game</a><a class="btn ghost" href="/rules">Read the rules</a></div>
+    </div>
+    <div class="demo"><canvas id="demo" aria-label="Two computer players in a live game of Chess Two"></canvas></div>
   </section>
   <section class="features">
     <div class="card hover"><h3>Two ways to play</h3><p>Turn-based with a chess clock, or real-time where launches cost energy and both sides fire at once.</p></div>
