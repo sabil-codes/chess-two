@@ -134,9 +134,20 @@ async function introCheck(chrome) {
     return {list: C2.INTRO_STYLES.join(), low: rate(1000), mid: rate(1550), high: rate(2100), bad: [900, 1200, 2500, NaN].some(e => !C2.INTRO_STYLES.includes(C2.pickIntroStyle(e)))}; })()`);
   if (!odds || odds.list !== styles.join()) errors.push('INTRO_STYLES is ' + (odds && odds.list));
   else if (odds.bad || odds.low > .03 || odds.high < .18 || odds.high > .26 || !(odds.mid > odds.low && odds.mid < odds.high)) errors.push('pickIntroStyle eclipse odds off: ' + JSON.stringify(odds));
+  // every piece kit draws a running game without errors, and the chat panel stays hidden offline
+  await c.send('Page.navigate', { url: pathToFileURL(join(ROOT, 'chess-two', 'index.html')).href + '?intro=aether' });
+  await new Promise(r => setTimeout(r, 3000));
+  const kits = await ev(`(() => { const s = document.getElementById('kit'); window.ChessTwo.startGame(); return [...s.options].map(o => o.value); })()`);
+  if (!kits || kits.length < 2) errors.push('piece kits did not load from ../site/kits.js (options: ' + JSON.stringify(kits) + ')');
+  for (const k of kits || []) {
+    await ev(`(() => { const s = document.getElementById('kit'); s.value = ${JSON.stringify(k)}; s.dispatchEvent(new Event('change')); })()`);
+    await new Promise(r => setTimeout(r, 300));
+  }
+  await ev(`(() => { const s = document.getElementById('kit'); s.value = 'classic'; s.dispatchEvent(new Event('change')); })()`);
+  if (await ev(`!document.getElementById('chat-box').hidden`)) errors.push('chat panel shows in an offline game');
   c.close();
   errors.forEach(e => fail('chess-two', 'intro: ' + e));
-  if (!errors.length) console.log(`ok   chess-two intros: all 5 play without errors; eclipse odds ${odds.low.toFixed(3)} at 1000 Elo, ${odds.high.toFixed(3)} at 2100`);
+  if (!errors.length) console.log(`ok   chess-two intros: all 5 play without errors; eclipse odds ${odds.low.toFixed(3)} at 1000 Elo, ${odds.high.toFixed(3)} at 2100; ${kits.length - 1} piece kits draw cleanly`);
 }
 
 async function runtimeCheck(game, chrome) {

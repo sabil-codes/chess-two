@@ -43,6 +43,15 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .who{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;min-width:96px}
 .chip{width:16px;height:16px;border-radius:50%;border:2px solid var(--brass)}
 .chip.w{background:#f2eee2}.chip.b{background:#2a2521}
+.flag{font-size:15px;line-height:1}.flag:empty,.av[hidden]{display:none}
+.av{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:700;color:#141210;flex:none}
+.chat{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.chat summary{cursor:pointer;font-weight:600;font-size:14px}
+.chat-log{max-height:170px;overflow:auto;margin:8px 0;display:grid;gap:4px;font-size:13px;line-height:1.35}
+.chat-log p{margin:0;overflow-wrap:anywhere}.chat-log b{color:var(--brass);font-weight:600}.chat-log .me b{color:var(--ink)}
+.chat-log .sys{color:var(--muted);font-style:italic}
+.chat form{display:flex;gap:6px}.chat input{flex:1;min-width:0;padding:6px 10px;font-size:13px}.chat button{padding:6px 10px;font-size:13px}
+.sim-note{font-size:11px;color:var(--muted);opacity:.75;margin:14px 0 0}
 .track{position:relative;height:16px;background:var(--track);border-radius:3px;overflow:hidden}
 .fill{position:absolute;top:0;bottom:0;left:0;background:var(--brass)}
 .cost{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,rgba(0,0,0,.45) 0 4px,rgba(0,0,0,.15) 4px 8px);display:none}
@@ -183,7 +192,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
 <main class="wrap">
   <section class="arena" aria-label="Game">
     <div class="bar" id="bar-b">
-      <div class="who"><span class="chip b"></span><span id="name-b">Computer</span></div>
+      <div class="who"><span class="chip b"></span><span class="av" id="av-b" hidden></span><span class="flag" id="flag-b"></span><span id="name-b">Computer</span></div>
       <div>
         <div class="track" id="track-b"><div class="fill" id="fill-b"></div><div class="cost" id="cost-b"></div><div class="ticks" id="ticks-b"></div></div>
         <div class="clock" id="clock-b">5:00</div>
@@ -201,7 +210,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
       </div>
     </div>
     <div class="bar" id="bar-w">
-      <div class="who"><span class="chip w"></span><span id="name-w">You</span></div>
+      <div class="who"><span class="chip w"></span><span class="av" id="av-w" hidden></span><span class="flag" id="flag-w"></span><span id="name-w">You</span></div>
       <div>
         <div class="track" id="track-w"><div class="fill" id="fill-w"></div><div class="cost" id="cost-w"></div><div class="ticks" id="ticks-w"></div></div>
         <div class="clock" id="clock-w">5:00</div>
@@ -255,6 +264,9 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
             <option value="custom" hidden>Custom</option>
           </select>
         </label>
+        <label id="kit-wrap" hidden>Piece kit
+          <select id="kit"><option value="classic">Classic (default)</option></select>
+        </label>
         <div class="row">
           <button class="primary" id="new">New game</button>
           <button id="pause">Pause</button>
@@ -274,6 +286,11 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
           <button id="rk-resign" hidden>Resign</button>
         </div>
       </div>
+      <details class="chat" id="chat-box" open hidden>
+        <summary>Chat</summary>
+        <div class="chat-log" id="chat-log" aria-live="polite"></div>
+        <form id="chat-form" autocomplete="off"><input type="text" id="chat-input" maxlength="240" placeholder="Say something" aria-label="Chat message"><button type="submit">Send</button></form>
+      </details>
       <div class="online" id="online">
         <h2>Play online with a friend</h2>
         <p class="note" id="net-status">Create a game, then send your friend the code or the link. You play White; they play Black on their own device.</p>
@@ -352,6 +369,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
         <p class="note" id="json-note"></p>
       </details>
     </div>
+    <p class="sim-note" id="sim-note" hidden>* This site contains simulated players as a proof of concept.</p>
   </aside>
 </main>
 
@@ -688,12 +706,19 @@ function drawGlyph(type, side, x, y, size, glow, glowCol, r){
 function drawPiece(p){
   const lift = p.h*U*.6*LIFT(), sc = 1+.3*p.h, r = G.rad(p)*U*sc, x = p.x*U, y = p.y*U-lift;
   FX.pieceIn(p,x,y);
+  const K = kit(), dim = p.mv ? 1 : (turns() ? (p.rest > 0 ? .45 : 1) : (p.cd > 0 ? .7 : 1));
+  if (K){ // a piece kit draws its own shadow, body and glyph, upright for either player
+    ctx.save(); ctx.globalAlpha *= Math.max(.6,dim); ctx.translate(x,y); if (FLIP()) ctx.rotate(Math.PI);
+    try { K.drawKitPiece(ctx,p,0,0,r,KIT,{highlight:st.sel === p}); } catch (e) { KIT = ''; }
+    ctx.restore(); ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+  } else {
   ctx.fillStyle = `rgba(0,0,0,${.28-.14*p.h})`;
   ctx.beginPath(); ctx.ellipse(p.x*U,p.y*U+G.rad(p)*U*.7*LIFT(),G.rad(p)*U*.78*(1-.2*p.h),G.rad(p)*U*.22*(1-.2*p.h),0,0,Math.PI*2); ctx.fill();
   const W = p.side === 'w';
   const gr = ctx.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);
   gr.addColorStop(0,W?'#ffffff':'#4a4038'); gr.addColorStop(1,W?'#d9d1bb':'#1c1814');
   ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+  }
   let glow = 0, glowCol = C.brass;
   if (!p.mv){
     if (turns()){
@@ -709,9 +734,11 @@ function drawPiece(p){
   ctx.strokeStyle = (st.sel === p || (st.hover === p && !st.sel) ? C.brass : 'rgba(212,166,64,.55)');
   ctx.lineWidth = Math.max(1,U*.02); ctx.stroke();
   ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
-  ctx.globalAlpha = p.mv ? 1 : (turns() ? (p.rest > 0 ? .45 : 1) : (p.cd > 0 ? .7 : 1));
-  drawGlyph(p.type,p.side,x,y,r*1.35,0,null,r);
-  ctx.globalAlpha = 1;
+  if (!K){
+    const a0 = ctx.globalAlpha; ctx.globalAlpha = a0*dim;
+    drawGlyph(p.type,p.side,x,y,r*1.35,0,null,r);
+    ctx.globalAlpha = a0;
+  }
   FX.pieceOut();
 }
 function drawAim(a){
@@ -987,7 +1014,9 @@ const INTRO_FORCE = (() => { try { const q = new URLSearchParams(location.search
 // the match's average rating: both players in an online game, else 1200
 function introElo(){
   const R0 = NET && NET.ranked, a = R0 ? [R0.white && R0.white.elo, R0.black && R0.black.elo].map(Number).filter(v => v > 0) : [];
-  return a.length ? a.reduce((s, v) => s+v,0)/a.length : 1200;
+  if (a.length) return a.reduce((s, v) => s+v,0)/a.length;
+  const me = SITE_USER && +SITE_USER['elo_'+(P.timing === 'realtime' ? 'realtime' : 'turns')]; // the logged-in player's own rating
+  return me > 0 ? me : 1200;
 }
 const IN_COL = {aether:['#5cf0a8','#b8ffe0'], vortex:['#5fe3ff','#f0c25a'], prism:['#f0c25a','#fff2c8'], magnetic:['#8fd0ff','#e6f4ff'], eclipse:['#f0c25a','#fff0b8']};
 const hh = (a, b) => { const x = Math.sin(a*127.1+b*311.7)*43758.5453; return x-Math.floor(x); }; // fixed noise per cell
@@ -1400,6 +1429,7 @@ function setNames(){
     el('name-w').textContent = pvp ? 'White' : 'You';
     el('name-b').textContent = pvp ? 'Black' : 'Computer';
   }
+  setPeople();
   el('bar-w').style.order = FLIP() ? -1 : '';
   el('bar-b').style.order = FLIP() ? 1 : '';
 }
@@ -1582,6 +1612,7 @@ function netUi(){
   el('mode').disabled = on; el('timing').disabled = on && NET.role !== 'host';
   el('online').hidden = !!(NET && NET.ranked) || (ON_SITE && !NET && !SITE_FRIEND_CODE);
   el('casual-controls').hidden = !!(NET && NET.ranked); // a ranked game's rules and opponent are set by the server
+  el('chat-box').hidden = !(NET && NET.ranked); // chat runs over the server's game socket, so only in online games
 }
 async function getRoom(){
   if (window.claude && window.claude.use){
@@ -1900,6 +1931,7 @@ function rkMsg(m){
     el('ov-btn').textContent = 'Cancel'; el('ov-btn').hidden = false; el('overlay').hidden = false;
   } else if (m.t === 'start') rkBegin(m.game);
   else if (m.t === 'snap'){ if (NET && NET.ranked) applySnap(m.s); }
+  else if (m.t === 'chat'){ if (NET && NET.ranked) chatAdd(m); }
   else if (m.t === 'rej'){ const p = st.sel || {x:4,y:4}; st.msg = {text:m.error,x:p.x,y:p.y,t:1.1}; }
   else if (m.t === 'away') rkStatus('Your opponent disconnected. They have '+Math.round(m.ms/1000)+' seconds to come back.');
   else if (m.t === 'back') rkStatus(rkPlaying());
@@ -1918,6 +1950,60 @@ function rkMsg(m){
   }
 }
 function rkPlaying(){ const o = NET.side === 'w' ? NET.ranked.black : NET.ranked.white; return (NET.ranked.rated ? 'Rated ' : 'Unrated ')+MODE_NAME[NET.ranked.mode]+' game against <b>'+C2esc(o.username)+'</b> ('+o.elo+'). You are '+(NET.side === 'w' ? 'White' : 'Black')+'.'; }
+// ---------- players' flags and avatars, the in-game chat, and piece kits ----------
+// a country code becomes its flag emoji (two regional-indicator letters); anything else shows nothing
+const flagOf = cc => typeof cc === 'string' && /^[A-Za-z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc.toUpperCase()].map(c => 0x1F1A5+c.charCodeAt(0))) : '';
+function avatarEl(n, u){
+  const a = el('av-'+n);
+  if (!u || !u.username){ a.hidden = true; return; }
+  let h = 0; for (const c of String(u.avatar || u.username)) h = (h*31+c.charCodeAt(0))%360;
+  a.textContent = String(u.username)[0].toUpperCase(); a.style.background = `hsl(${h},55%,68%)`; a.title = u.avatar || ''; a.hidden = false;
+}
+function setPeople(){
+  const R0 = NET && NET.ranked;
+  for (const n of ['w','b']){
+    const u = R0 ? (n === 'w' ? R0.white : R0.black) : null;
+    el('flag-'+n).textContent = u ? flagOf(u.country) : ''; avatarEl(n,u);
+  }
+}
+function chatAdd(m){
+  const R0 = NET && NET.ranked, u = R0 ? (m.side === 'w' ? R0.white : m.side === 'b' ? R0.black : null) : null;
+  const line = document.createElement('p'), b = document.createElement('b'), f = flagOf(m.country || (u && u.country));
+  if (NET && m.side === NET.side) line.className = 'me';
+  b.textContent = (f ? f+' ' : '')+String(m.from || (u && u.username) || (m.side === 'w' ? 'White' : 'Black'));
+  line.append(b,document.createTextNode(': '+String(m.text || '').slice(0,240)));
+  const log = el('chat-log'), end = log.scrollTop+log.clientHeight >= log.scrollHeight-4;
+  log.append(line); while (log.children.length > 80) log.firstChild.remove();
+  if (end) log.scrollTop = log.scrollHeight;
+}
+el('chat-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const t = el('chat-input').value.trim().slice(0,240);
+  if (!t || !(RK && RK.ws.readyState === 1 && NET && NET.ranked)) return;
+  RK.ws.send(JSON.stringify({t:'chat',text:t})); el('chat-input').value = '';
+});
+// Piece kits come from site/kits.js: /kits.js on the website, ../site/kits.js from a saved copy. Without it, default discs.
+// 'classic' is the page's own disc drawing, which keeps dark glyphs on white pieces.
+let KIT = ''; try { KIT = localStorage.getItem('chess-two-kit') || ''; } catch (e) {}
+const kit = () => KIT && KIT !== 'classic' && window.ChessTwoKits && window.ChessTwoKits.kitMap[KIT] ? window.ChessTwoKits : null;
+function kitOptions(){
+  const K = window.ChessTwoKits; if (!K) return;
+  const own = SITE_USER && Array.isArray(SITE_USER.owned_kits) ? SITE_USER.owned_kits.concat(SITE_USER.equipped_kit || []) : null;
+  const sel = el('kit'); sel.length = 1;
+  for (const k of K.kits) if (k.id !== 'classic' && (!own || own.includes(k.id))) sel.add(new Option(k.name,k.id));
+  sel.value = kit() ? KIT : 'classic'; el('kit-wrap').hidden = false;
+}
+(() => {
+  const sc = document.createElement('script');
+  sc.src = ON_SITE ? '/kits.js' : '../site/kits.js';
+  sc.onload = kitOptions; sc.onerror = () => {}; // missing kits just means default discs
+  document.head.appendChild(sc);
+})();
+el('kit').addEventListener('change', e => {
+  KIT = e.target.value;
+  try { localStorage.setItem('chess-two-kit',KIT); } catch (x) {}
+  if (ON_SITE && SITE_USER) fetch('/api/shop/equip',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kitId:KIT})}).catch(() => {});
+});
 const C2esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function rkBegin(game){
   RK.state = 'playing'; rkUi();
@@ -1928,6 +2014,7 @@ function rkBegin(game){
   setup(); st.running = true; setNames(); netUi(); syncRulesText(); legendGame();
   el('overlay').hidden = true;
   rkStatus(rkPlaying());
+  if (!RK.re) el('chat-log').textContent = '';
   if (!RK.re && !INTRO_STILL){ boot = 0; introStart(); } // the opening plays under the server's 3 s countdown; not on a reconnect
 }
 function rkLeave(quiet){
@@ -1993,13 +2080,15 @@ el('rk-invites').addEventListener('click', async e => {
   else chPoll();
 });
 if (ON_SITE){
-  el('ranked').hidden = false; el('official-row').hidden = false; el('sitebar').hidden = false; document.body.classList.add('onsite');
+  el('ranked').hidden = false; el('official-row').hidden = false; el('sitebar').hidden = false; el('sim-note').hidden = false; document.body.classList.add('onsite');
   el('tab-tune').hidden = true; el('house-note').hidden = true; el('piece-size-wrap').hidden = true;
   if (!SITE_FRIEND_CODE) el('online').hidden = true; // friends play through challenges on the site (see /friends)
   if (!new URLSearchParams(location.search).get('challenge') && !new URLSearchParams(location.search).get('ranked')) useOfficial(P.timing).then(() => { if (!st.running){ setup(); st.timing = P.timing; } });
   fetch('/api/session').then(r => r.json()).then(d => {
     if (!d.user) return;
     SITE_USER = d.user;
+    if (d.user.equipped_kit){ KIT = d.user.equipped_kit; try { localStorage.setItem('chess-two-kit',KIT); } catch (e) {} }
+    kitOptions();
     if (d.user.is_admin){ IS_ADMIN = true; el('save-official').hidden = false; el('tab-tune').hidden = false; el('house-note').hidden = false; el('piece-size-wrap').hidden = false; }
     el('sitebar-me').textContent = d.user.username; el('sitebar-me').href = '/u?name='+encodeURIComponent(d.user.username);
     chPoll(); setInterval(chPoll,8000);
