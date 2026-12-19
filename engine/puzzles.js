@@ -1,6 +1,11 @@
-// Continuous Chess Two puzzles (all using default radius 0.45).
+// Chess Two puzzle runtime: sets up a puzzle position, plays launches through the real engine, runs the
+// defending side, and judges a goal. Shared by the server (which owns the catalog and its solutions) and
+// the puzzle page (which only ever sees positions, goals and the defender's replies).
 //
-// Browser: <script src="../engine/puzzles.js"></script> -> window.ChessTwoPuzzles
+// This file holds NO puzzle answers. The catalog with solutions lives in server/puzzle-catalog.js, which is
+// never served to browsers.
+//
+// Browser: <script src="/engine/puzzles.js"></script> -> window.ChessTwoPuzzles
 // Node:    const P = require('./engine/puzzles.js');
 (function (root, factory){
   const api = factory();
@@ -9,353 +14,282 @@
 })(typeof self !== 'undefined' ? self : this, function (){
 "use strict";
 
+const TIERS = [
+  { id: 1, key: 'novice', name: 'Novice', points: 10 },
+  { id: 2, key: 'club', name: 'Club', points: 20 },
+  { id: 3, key: 'expert', name: 'Expert', points: 35 },
+  { id: 4, key: 'master', name: 'Master', points: 60 },
+];
+
+// A puzzle position is {params, turn, pieces: [[type, side, x, y, moved?], ...]}.
+// Pawns count as moved unless they stand on their home rank; kings and rooks count as moved (no castling)
+// unless the spec says otherwise.
 function normPiece(spec){
-  if (Array.isArray(spec)){
-    return { type: spec[0], side: spec[1], x: spec[2], y: spec[3], moved: !!spec[4] };
+  const s = Array.isArray(spec) ? { type: spec[0], side: spec[1], x: spec[2], y: spec[3], moved: spec[4] } : Object.assign({}, spec);
+  if (s.moved === undefined || s.moved === null){
+    if (s.type === 'p') s.moved = !(Math.abs(s.y - (s.side === 'w' ? 6.5 : 1.5)) < .01);
+    else s.moved = s.type === 'k' || s.type === 'r';
   }
-  return { type: spec.type, side: spec.side, x: spec.x, y: spec.y, moved: !!spec.moved };
+  return s;
 }
 
-function puzzleParams(E, puzzle){
-  return E.cleanParams(Object.assign({}, E.DEFAULTS, puzzle.params || {}, { timing: 'turns', radius: 0.45 }));
+function puzzleParams(E, pz){
+  return E.cleanParams(Object.assign({}, E.DEFAULTS, pz.params || {}, { timing: 'turns' }));
 }
 
-function setupPuzzleGame(E, puzzle, seed = 1){
-  const params = puzzleParams(E, puzzle);
-  const g = E.createGame({ params, seed });
-  g.setup();
-  g.pieces.length = 0;
-  for (const raw of puzzle.pieces){
-    const spec = normPiece(raw);
-    g.add(spec.type, spec.side, spec.x, spec.y);
-    const p = g.pieces[g.pieces.length - 1];
-    p.moved = !!spec.moved;
-  }
+function initState(g, turn){
   g.st.running = true;
   g.st.count = 0;
-  g.st.turn = puzzle.turn || 'w';
+  g.st.turn = turn;
   g.st.phase = 'aim';
-  g.st.left = params.launchesPerTurn || 1;
+  g.st.left = g.P.launchesPerTurn || 1;
   g.st.over = null;
   g.st.reason = '';
+  g.st.qte = null; g.st.cq = null; g.st.msg = null;
+  g.clock.w = g.clock.b = 3600;
   g.st.check = { w: g.kingThreat('w'), b: g.kingThreat('b') };
+}
+
+function setupPuzzleGame(E, pz, opts = {}){
+  const g = E.createGame({ params: puzzleParams(E, pz), seed: 7, hooks: opts.hooks });
+  g.setup();
+  g.pieces.length = 0;
+  for (const raw of pz.pieces){
+    const s = normPiece(raw);
+    g.add(s.type, s.side, s.x, s.y);
+    g.pieces[g.pieces.length - 1].moved = !!s.moved;
+  }
+  initState(g, pz.turn || 'w');
   return g;
 }
 
-function findInitialOverlap(g){
+// An independent copy of game g (same piece order, so indices stay valid).
+function cloneGame(E, g){
+  const c = E.createGame({ params: Object.assign({}, g.P), seed: 7 });
+  c.setup();
+  c.pieces.length = 0;
+  for (const p of g.pieces){
+    c.add(p.type, p.side, p.x, p.y);
+    Object.assign(c.pieces[c.pieces.length - 1], { moved: p.moved, alive: p.alive, rest: p.rest });
+  }
+  initState(c, g.st.turn);
+  c.captured.w = g.captured.w.slice(); c.captured.b = g.captured.b.slice();
+  if (g.st.qte){
+    const Q = g.st.qte, ix = q => g.pieces.indexOf(q);
+    c.st.qte = Object.assign({}, Q, { target: c.pieces[ix(Q.target)], takers: Q.takers.map(q => c.pieces[ix(q)]) });
+  }
+  return c;
+}
+
+function overlapError(g){
   const alive = g.pieces.filter(p => p.alive);
   for (let i = 0; i < alive.length; i++){
     const a = alive[i], ra = g.rad(a);
-    if (a.x < ra - 1e-6 || a.x > 8 - ra + 1e-6 || a.y < ra - 1e-6 || a.y > 8 - ra + 1e-6){
-      return `Piece ${i} (${a.side}${a.type}) out of board bounds at (${a.x}, ${a.y})`;
-    }
+    if (a.x < ra - 1e-6 || a.x > 8 - ra + 1e-6 || a.y < ra - 1e-6 || a.y > 8 - ra + 1e-6) return `${a.side}${a.type} at (${a.x}, ${a.y}) is off the board`;
     for (let j = i + 1; j < alive.length; j++){
-      const b = alive[j];
-      const d = Math.hypot(a.x - b.x, a.y - b.y);
-      const minD = ra + g.rad(b);
-      if (d < minD - 1e-6){
-        return `Pieces ${i} and ${j} overlap (${d.toFixed(3)} < ${minD.toFixed(3)})`;
-      }
+      const b = alive[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (d < ra + g.rad(b) - 1e-6) return `${a.side}${a.type} at (${a.x}, ${a.y}) and ${b.side}${b.type} at (${b.x}, ${b.y}) overlap`;
     }
   }
   return null;
 }
 
-function evaluatePuzzleLaunch(E, puzzle, launch){
-  if (!puzzle) return { solved: false, captures: [], reason: 'Unknown puzzle.', error: 'Unknown puzzle.', launchError: 'Unknown puzzle.' };
-  if (!launch || typeof launch !== 'object' || !Number.isInteger(launch.i) || !isFinite(launch.x) || !isFinite(launch.y)){
-    return { solved: false, captures: [], reason: 'Invalid launch payload.', error: 'Invalid launch payload.', launchError: 'Invalid launch payload.' };
+// Steps the engine until everything has come to rest. The same stepping runs on the server and on the page,
+// so both reach the same position. onTick(g, n) runs after every tick (the page uses it to animate).
+function runToRest(E, g, onTick){
+  let n = 0;
+  while (n < 1200 && !g.st.over && (g.st.phase === 'moving' || g.anyMoving())){
+    g.update(E.TICK); g.fadeMsg(E.TICK); n++;
+    if (onTick) onTick(g, n);
   }
-  const g = setupPuzzleGame(E, puzzle);
-  const overlap = findInitialOverlap(g);
-  if (overlap){
-    return { solved: false, captures: [], reason: overlap, error: overlap, launchError: overlap };
+  return n;
+}
+
+const round3 = v => Math.round(v * 1000) / 1000;
+// A move as the API accepts it: {i, x, y} launches piece i toward (x, y); {k: 'e', i} takes en passant.
+function cleanMove(m){
+  if (!m || typeof m !== 'object' || !Number.isInteger(m.i)) return null;
+  if (m.k === 'e') return { k: 'e', i: m.i };
+  const x = Number(m.x), y = Number(m.y);
+  if (!Number.isFinite(x) || !Number.isFinite(y) || Math.abs(x) > 20 || Math.abs(y) > 20) return null;
+  return { k: 'l', i: m.i, x: round3(x), y: round3(y) };
+}
+
+// Plays one move for side on g (it still has to be run to rest). Returns {ok, error}.
+function play(E, g, side, m){
+  const mv = cleanMove(m);
+  if (!mv) return { ok: false, error: 'That is not a launch.' };
+  const p = g.pieces[mv.i];
+  if (!p || !p.alive || p.side !== side) return { ok: false, error: 'Launch one of your own pieces.' };
+  if (g.st.turn !== side || g.st.phase !== 'aim' || g.st.over) return { ok: false, error: 'Not your turn.' };
+  if (mv.k === 'l'){
+    const err = g.launchError(p, g.aimAt(p, mv.x, mv.y));
+    if (err) return { ok: false, error: err.text };
   }
-  const turn = puzzle.turn || 'w';
-  const p = g.pieces[launch.i];
-  if (!p || !p.alive || p.side !== turn){
-    const msg = 'Not a movable piece for your side.';
-    return { solved: false, captures: [], reason: msg, error: msg, launchError: msg };
-  }
-  const aim = g.aimAt(p, +launch.x, +launch.y);
-  const err = g.launchError(p, aim);
-  if (err){
-    return { solved: false, captures: [], reason: err.text, error: err.text, launchError: err.text };
-  }
-  const req = g.request(turn, { k: 'l', i: launch.i, x: +launch.x, y: +launch.y, b: +launch.b || 1 });
-  if (!req.ok){
-    return { solved: false, captures: [], reason: req.error, error: req.error, launchError: req.error };
-  }
-  const beforeCaps = g.captured[turn].slice();
-  for (let tick = 0; tick < 600 && !g.st.over && (g.st.phase === 'moving' || g.anyMoving()); tick++){
-    g.update(E.TICK);
-  }
-  const captures = g.captured[turn].slice(beforeCaps.length);
-  const solved = !!puzzle.winCheck(E, g, { captures, beforeCaps });
-  return {
-    solved,
-    captures,
-    reason: solved ? (puzzle.successText || 'Solved!') : (g.st.over ? g.st.reason : 'Not the winning continuation.'),
-    error: null,
-    launchError: null,
-    over: g.st.over,
+  const r = g.request(side, mv);
+  return r.ok ? { ok: true } : { ok: false, error: r.error };
+}
+
+const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+function material(g, side){
+  let v = 0;
+  for (const p of g.pieces) if (p.alive && p.side === side) v += VALUE[p.type];
+  return v;
+}
+const balance = (g, side) => material(g, side) - material(g, side === 'w' ? 'b' : 'w');
+
+// would action a by p, once it lands, attack the enemy king? (moves like that can mate, so the defender tries them)
+function givesCheck(g, p, a, king){
+  if (!king) return false;
+  const ox = p.x, oy = p.y;
+  try { p.x = a.ex; p.y = a.ey; return g.reaches(p, king.x, king.y, null, g.rad(king)) || !!g.attackedBy(king.x, king.y, p.side, null, g.rad(king)); }
+  finally { p.x = ox; p.y = oy; }
+}
+
+// Every distinct launch side could make now, as plain requests. hot: the move might change the material or
+// the result (a capture, a promotion or a check), so the defender simulates it.
+function sideMoves(g, side){
+  const out = [], seen = new Set();
+  if (g.st.qte && g.st.qte.side === side) for (const q of g.st.qte.takers) if (q.alive) out.push({ k: 'e', i: g.pieces.indexOf(q), hot: true });
+  g.pieces.forEach((p, i) => {
+    if (!p.alive || p.side !== side || p.mv) return;
+    const acts = [];
+    for (const q of g.pieces){ // a shot straight at every enemy, so no capture is missed
+      if (!q.alive || q.side === side) continue;
+      const a = g.aimAt(p, q.x, q.y);
+      if (a && a.valid && a.caps.includes(q)) acts.push([q.x, q.y, true]);
+    }
+    const king = g.pieces.find(q => q.alive && q.type === 'k' && q.side !== side);
+    for (const a of g.candidates(p)){
+      if (g.launchError(p, a)) continue;
+      const promo = p.type === 'p' && (side === 'w' ? a.ey < .8 : a.ey > 7.2);
+      acts.push([a.ex, a.ey, a.caps.length > 0 || promo || givesCheck(g, p, a, king)]);
+    }
+    for (const [x, y, hot] of acts){
+      const m = { k: 'l', i, x: round3(x), y: round3(y), hot }, key = `${i}:${m.x}:${m.y}`;
+      if (!seen.has(key)){ seen.add(key); out.push(m); }
+    }
+  });
+  return out;
+}
+
+// The most side can gain by taking piece `target` right now (0 if that does not help): the recapture.
+// Taking the enemy king, or a capture that mates, counts as 1000.
+function bestCapture(E, g, side, target){
+  if (g.st.over || g.st.phase !== 'aim' || g.st.turn !== side) return 0;
+  const before = balance(g, side);
+  let best = 0;
+  g.pieces.forEach((p, i) => {
+    if (!p.alive || p.side !== side) return;
+    for (const q of g.pieces){
+      if (!q.alive || q.side === side || g.pieces.indexOf(q) !== target) continue;
+      const a = g.aimAt(p, q.x, q.y);
+      if (!a || !a.valid || !a.caps.includes(q) || g.launchError(p, a)) continue;
+      const c = cloneGame(E, g);
+      if (!play(E, c, side, { i, x: q.x, y: q.y }).ok) continue;
+      runToRest(E, c);
+      const v = c.st.over === side ? 1000 : c.st.over ? -1000 : balance(c, side) - before;
+      if (v > best) best = v;
+    }
+  });
+  return best;
+}
+
+// The defending side's reply: the move that wins it the most material once the other side has taken back
+// the piece that moved, if it can (taking the king or mating beats everything), with the puzzle's scripted replies preferred among
+// equals. null when it is not its turn or it has no move. Only moves that can change the material or the result
+// (captures, promotions, checks) and the scripted replies are simulated; any other move scores zero.
+function defenderReply(E, g, side, prefer){
+  if (g.st.over || g.st.phase !== 'aim' || g.st.turn !== side) return null;
+  const other = side === 'w' ? 'b' : 'w';
+  const pref = (prefer || []).map(cleanMove).filter(Boolean);
+  const all = sideMoves(g, side);
+  const before = balance(g, side);
+  let best = null, bestScore = -Infinity;
+  const consider = (m, bonus) => {
+    const c = cloneGame(E, g);
+    if (!play(E, c, side, m).ok) return;
+    runToRest(E, c);
+    let score;
+    if (c.st.over === side) score = 1000;
+    else if (c.st.over) score = -1000;
+    else score = balance(c, side) - before - bestCapture(E, c, other, m.i);
+    score += bonus;
+    if (score > bestScore + 1e-9){ bestScore = score; best = { k: m.k, i: m.i, x: m.x, y: m.y }; }
   };
+  pref.forEach((m, idx) => consider(m, .5 - idx * .01));
+  for (const m of all) if (m.hot) consider(m, 0);
+  if (best === null || bestScore < 0){
+    const quiet = all.find(m => !m.hot);
+    if (quiet) consider(quiet, 0);
+  }
+  if (best && best.k === 'e') return { k: 'e', i: best.i };
+  return best;
 }
 
-const PUZZLES = [
-  {
-    id: 'grazing-corridor',
-    title: 'Thread the Grazing Corridor',
-    difficulty: 'easy',
-    points: 20,
-    prompt: 'Two enemy guards flank file 3.5 within touch distance, yet leave enough room to brush past. Launch the right piece to take Black’s king.',
-    hint: 'At radius 0.45 with passBy on, enemies offset more than 0.495 squares from your path only brush your side.',
-    params: { timing: 'turns', radius: 0.45 },
-    turn: 'w',
-    pieces: [
-      { type: 'k', side: 'w', x: 7.2, y: 7.3 },
-      { type: 'r', side: 'w', x: 3.5, y: 6.5 },
-      { type: 'b', side: 'w', x: 5.5, y: 6.5 },
-      { type: 'k', side: 'b', x: 3.5, y: 0.6 },
-      { type: 'p', side: 'b', x: 2.94, y: 3.5 },
-      { type: 'q', side: 'b', x: 4.08, y: 4.5 },
-      { type: 'r', side: 'b', x: 4.5, y: 5.5 },
-    ],
-    solution: { k: 'l', i: 1, x: 3.5, y: 0.6 },
-    decoys: [
-      { k: 'l', i: 2, x: 4.5, y: 5.5 },
-      { k: 'l', i: 1, x: 4.08, y: 4.5 },
-    ],
-    successText: 'Glided cleanly between both guards to take the king!',
-    winCheck: (E, g) => g.st.over === 'w',
-  },
-  {
-    id: 'continuous-angle-sniper',
-    title: 'Continuous Angle Sniper',
-    difficulty: 'easy',
-    points: 20,
-    prompt: 'A pawn blocks the classic 45° diagonal, but Black’s king sits slightly off-grid. Bend your bishop shot past the screen.',
-    hint: 'With aimSpread = 18°, drag slightly below the pawn toward (6.9, 2.4).',
-    params: { timing: 'turns', radius: 0.45, aimSpread: 18 },
-    turn: 'w',
-    pieces: [
-      { type: 'k', side: 'w', x: 0.6, y: 7.4 },
-      { type: 'b', side: 'w', x: 1.5, y: 6.5 },
-      { type: 'k', side: 'b', x: 6.9, y: 2.4 },
-      { type: 'p', side: 'b', x: 5.5, y: 2.5 },
-    ],
-    solution: { k: 'l', i: 1, x: 6.9, y: 2.4 },
-    decoys: [
-      { k: 'l', i: 1, x: 5.5, y: 2.5 },
-      { k: 'l', i: 0, x: 1.6, y: 7.4 },
-    ],
-    successText: 'Off-grid continuous bishop sniper cleared the blocker!',
-    winCheck: (E, g) => g.st.over === 'w',
-  },
-  {
-    id: 'knight-corner-pick',
-    title: 'Edge-Clamped Knight Selection',
-    difficulty: 'easy',
-    points: 25,
-    prompt: 'Both the enemy king and queen overlap your knight’s corner-clamped L-jump landing zone. Aim accurately to pick the king!',
-    hint: 'Because knightPicks is active, dragging onto the king itself selects the king out of multiple landing targets.',
-    params: { timing: 'turns', radius: 0.45, knightStaysOn: false, knightPicks: true },
-    turn: 'w',
-    pieces: [
-      { type: 'k', side: 'w', x: 1.0, y: 7.2 },
-      { type: 'n', side: 'w', x: 6.4, y: 2.3 },
-      { type: 'k', side: 'b', x: 7.5, y: 1.25 },
-      { type: 'q', side: 'b', x: 6.55, y: 0.65 },
-    ],
-    solution: { k: 'l', i: 1, x: 7.5, y: 1.25 },
-    decoys: [
-      { k: 'l', i: 1, x: 6.55, y: 0.65 },
-      { k: 'l', i: 0, x: 2.0, y: 7.2 },
-    ],
-    successText: 'Exact target selection chose the king at the cushion rim!',
-    winCheck: (E, g) => g.st.over === 'w',
-  },
-  {
-    id: 'linear-double-pierce',
-    title: 'Linear Double Pierce',
-    difficulty: 'medium',
-    points: 35,
-    prompt: 'Black’s king hides behind a pawn shield, while an exposed rook sits down the file. Use pierce = 2 to punch straight through the stronger target.',
-    hint: 'With pierce = 2, your queen keeps moving after capturing the blocking pawn.',
-    params: { timing: 'turns', radius: 0.45, pierce: 2 },
-    turn: 'w',
-    pieces: [
-      { type: 'k', side: 'w', x: 0.6, y: 7.4 },
-      { type: 'q', side: 'w', x: 1.5, y: 6.5 },
-      { type: 'p', side: 'b', x: 3.5, y: 4.5 },
-      { type: 'k', side: 'b', x: 5.5, y: 2.5 },
-      { type: 'r', side: 'b', x: 1.5, y: 2.5 },
-    ],
-    solution: { k: 'l', i: 1, x: 5.5, y: 2.5 },
-    decoys: [
-      { k: 'l', i: 1, x: 1.5, y: 2.5 },
-      { k: 'l', i: 1, x: 6.5, y: 6.5 },
-    ],
-    successText: 'Pierced the pawn shield to capture the king behind it!',
-    winCheck: (E, g) => g.st.over === 'w',
-  },
-  {
-    id: 'pin-escape-precision',
-    title: 'Pin Escape Under Check-Safety',
-    difficulty: 'medium',
-    points: 35,
-    prompt: 'Black’s queen pins your rook to your king, tempting you with an undefended rook on the flank. Respect noSelfCheck and strike along the pin.',
-    hint: 'Sideways captures expose your king; only launching directly along the pinning ray stays legal.',
-    params: { timing: 'turns', radius: 0.45, noSelfCheck: true },
-    turn: 'w',
-    pieces: [
-      { type: 'k', side: 'w', x: 4.0, y: 7.4 },
-      { type: 'r', side: 'w', x: 4.0, y: 5.2 },
-      { type: 'q', side: 'b', x: 4.0, y: 1.8 },
-      { type: 'r', side: 'b', x: 7.0, y: 5.2 },
-      { type: 'k', side: 'b', x: 0.8, y: 0.8 },
-    ],
-    solution: { k: 'l', i: 1, x: 4.0, y: 1.8 },
-    decoys: [
-      { k: 'l', i: 1, x: 7.0, y: 5.2 },
-      { k: 'l', i: 0, x: 4.0, y: 6.4 },
-    ],
-    successText: 'Captured the pinning queen cleanly without exposing your king!',
-    winCheck: (E, g, info) => info.captures.includes('q') && !g.kingThreat('w'),
-  },
-  {
-    id: 'wall-ricochet-snipe',
-    title: 'Single-Bounce Bank Shot',
-    difficulty: 'medium',
-    points: 40,
-    prompt: 'A wall of defenders blocks direct diagonals, yet wallBounces = 1 lets your bishop bank off the right cushion to hit the king.',
-    hint: 'Aim full strength northeast into the right wall near (7.55, 3.45) to reflect northwest toward (4.8, 0.7).',
-    params: { timing: 'turns', radius: 0.45, wallBounces: 1, sliderRange: 12, passBy: false },
-    turn: 'w',
-    pieces: [
-      { type: 'k', side: 'w', x: 1.0, y: 7.2 },
-      { type: 'b', side: 'w', x: 5.5, y: 5.5 },
-      { type: 'k', side: 'b', x: 4.8, y: 0.7 },
-      { type: 'p', side: 'b', x: 3.5, y: 3.5 },
-      { type: 'p', side: 'b', x: 5.5, y: 2.8 },
-    ],
-    solution: { k: 'l', i: 1, x: 7.6, y: 3.4 },
-    decoys: [
-      { k: 'l', i: 1, x: 3.5, y: 3.5 },
-      { k: 'l', i: 1, x: 1.5, y: 1.5 },
-    ],
-    successText: 'Banked cleanly off the cushion right into Black’s king!',
-    winCheck: (E, g) => g.st.over === 'w',
-  },
-  {
-    id: 'mating-net-closure',
-    title: 'Continuous Back-Rank Mate',
-    difficulty: 'hard',
-    points: 45,
-    prompt: 'Black’s king still has room to slip forward if you attack from the wrong rank. Seal every continuous escape ray for mate in one.',
-    hint: 'One rook already guards rank 1.49; drive the second rook all the way onto Black’s back line (7.4, 0.5).',
-    params: { timing: 'turns', radius: 0.45, noSelfCheck: true },
-    turn: 'w',
-    pieces: [
-      { type: 'k', side: 'w', x: 0.7, y: 7.3 },
-      { type: 'r', side: 'w', x: 6.2, y: 1.49 },
-      { type: 'r', side: 'w', x: 7.4, y: 6.2 },
-      { type: 'k', side: 'b', x: 2.2, y: 0.46 },
-      { type: 'p', side: 'b', x: 1.0, y: 2.6 },
-    ],
-    solution: { k: 'l', i: 2, x: 7.4, y: 0.5 },
-    decoys: [
-      { k: 'l', i: 1, x: 2.2, y: 1.55 },
-      { k: 'l', i: 2, x: 5.0, y: 6.2 },
-    ],
-    successText: 'No continuous launch left for Black—Checkmate!',
-    winCheck: (E, g) => g.st.over === 'w' && /Checkmate/i.test(g.st.reason),
-  },
-  {
-    id: 'steep-pawn-strike',
-    title: 'Steep Continuous Pawn Strike',
-    difficulty: 'hard',
-    points: 50,
-    prompt: 'A decoy pawn sits nearly straight ahead inside the forbidden narrow cone, while Black’s king lurks wide enough for a legal pawn strike.',
-    hint: 'With aimSpread = 18°, angle well wide of the front decoy onto the king at (5.05, 1.15).',
-    params: { timing: 'turns', radius: 0.45, aimSpread: 18 },
-    turn: 'w',
-    pieces: [
-      { type: 'k', side: 'w', x: 1.0, y: 7.4 },
-      { type: 'p', side: 'w', x: 4.0, y: 2.0, moved: true },
-      { type: 'k', side: 'b', x: 5.05, y: 1.15 },
-      { type: 'p', side: 'b', x: 4.0, y: 0.8 },
-    ],
-    solution: { k: 'l', i: 1, x: 5.05, y: 1.15 },
-    decoys: [
-      { k: 'l', i: 1, x: 4.0, y: 0.95 },
-      { k: 'l', i: 0, x: 2.0, y: 7.4 },
-    ],
-    successText: 'Steep diagonal pawn strike cleared the minimum strike angle!',
-    winCheck: (E, g) => g.st.over === 'w',
-  },
-  {
-    id: 'flyover-knight-leap',
-    title: 'Flyover Siege Jump',
-    difficulty: 'hard',
-    points: 60,
-    prompt: 'Black’s king is sealed inside a double pawn-and-bishop fortress that stops sliders cold. Leap straight over the wall.',
-    hint: 'Knights fly above blocking pucks while airborne; aim the knight onto (5.5, 1.5).',
-    params: { timing: 'turns', radius: 0.45, knightFlies: true },
-    turn: 'w',
-    pieces: [
-      { type: 'k', side: 'w', x: 2.4, y: 7.3 },
-      { type: 'n', side: 'w', x: 3.5, y: 2.5 },
-      { type: 'q', side: 'w', x: 2.0, y: 5.0 },
-      { type: 'k', side: 'b', x: 5.5, y: 1.5 },
-      { type: 'p', side: 'b', x: 4.4, y: 2.6 },
-      { type: 'p', side: 'b', x: 4.5, y: 1.5 },
-      { type: 'b', side: 'b', x: 5.5, y: 2.6 },
-    ],
-    solution: { k: 'l', i: 1, x: 5.5, y: 1.5 },
-    decoys: [
-      { k: 'l', i: 2, x: 5.5, y: 1.5 },
-      { k: 'l', i: 1, x: 4.5, y: 0.5 },
-    ],
-    successText: 'Airborne knight soared over the ring to win!',
-    winCheck: (E, g) => g.st.over === 'w',
-  },
-  {
-    id: 'check-clearance-pierce',
-    title: 'Check-Clearance Pierce Finale',
-    difficulty: 'master',
-    points: 80,
-    prompt: 'White’s king is under horizontal rook check! Your queen must neutralize the check AND pierce through to capture Black’s king behind it.',
-    hint: 'With pierce = 2 and aimSpread = 15°, fire from (1.5, 3.8) straight through the checking rook at (3.6, 5.4) toward Black’s king at (5.7, 7.0).',
-    params: { timing: 'turns', radius: 0.45, pierce: 2, aimSpread: 15, noSelfCheck: true },
-    turn: 'w',
-    pieces: [
-      { type: 'k', side: 'w', x: 0.8, y: 5.4 },
-      { type: 'q', side: 'w', x: 1.5, y: 3.8 },
-      { type: 'r', side: 'b', x: 3.6, y: 5.4 },
-      { type: 'k', side: 'b', x: 5.7, y: 7.0 },
-      { type: 'p', side: 'b', x: 4.4, y: 3.8 },
-    ],
-    solution: { k: 'l', i: 1, x: 5.7, y: 7.0 },
-    decoys: [
-      { k: 'l', i: 1, x: 4.4, y: 3.8 },
-      { k: 'l', i: 0, x: 0.8, y: 6.6 },
-    ],
-    successText: 'Removed the check and pierced straight into Black’s king!',
-    winCheck: (E, g) => g.st.over === 'w',
-  },
-];
-
-function getPuzzle(id){
-  return PUZZLES.find(p => p.id === id) || null;
+function goalText(goal, moves){
+  const n = moves || 1;
+  if (goal.text) return goal.text;
+  if (goal.type === 'mate') return n > 1 ? `Checkmate in ${n}` : 'Checkmate in one';
+  if (goal.type === 'king') return n > 1 ? `Capture the king in ${n}` : 'Capture the king';
+  const what = goal.min >= 9 ? 'Win the queen' : goal.min >= 5 ? 'Win a rook or more' : goal.min >= 3 ? 'Win a piece' : 'Win material';
+  return n > 1 ? `${what} in ${n} moves` : what;
 }
 
-return {
-  PUZZLES,
-  getPuzzle,
-  puzzleParams,
-  setupPuzzleGame,
-  findInitialOverlap,
-  evaluatePuzzleLaunch,
-};
+// Plays a line for a puzzle: the solver's moves, with the defender answering in between.
+//   pz: {params, turn, pieces, goal, moves}
+//   moves: the solver's moves so far (1 to pz.moves of them)
+//   secret (server only): {replies: [[preferred defender moves after solver move 1], [... after move 2]]}
+// Returns {status: 'solved' | 'failed' | 'continue' | 'illegal', reason, steps, error, game}.
+// steps lists every move played, the solver's and the defender's, so the page can replay them exactly.
+function evaluateLine(E, pz, moves, secret){
+  const need = pz.moves || 1, me = pz.turn || 'w', them = me === 'w' ? 'b' : 'w';
+  if (!Array.isArray(moves) || !moves.length || moves.length > need) return { status: 'illegal', error: `Send 1 to ${need} moves.`, reason: '', steps: [] };
+  const g = setupPuzzleGame(E, pz);
+  const ov = overlapError(g);
+  if (ov) return { status: 'illegal', error: ov, reason: ov, steps: [] };
+  const start = balance(g, me), steps = [];
+  const replies = (secret && secret.replies) || [];
+  const out = (status, reason, extra) => Object.assign({ status, reason, steps, game: g, error: null }, extra || {});
+  const answer = k => {
+    const reply = defenderReply(E, g, them, replies[k]);
+    if (!reply) return false;
+    play(E, g, them, reply); steps.push({ side: them, move: reply });
+    runToRest(E, g);
+    return true;
+  };
+  for (let k = 0; k < moves.length; k++){
+    const mv = cleanMove(moves[k]);
+    const r = play(E, g, me, mv);
+    if (!r.ok) return out(k === moves.length - 1 ? 'illegal' : 'failed', r.error, { error: r.error });
+    steps.push({ side: me, move: mv });
+    runToRest(E, g);
+    if (g.st.over === me){
+      if (pz.goal.type === 'material') return out('solved', /Checkmate/.test(g.st.reason) ? 'Checkmate! Even better than material.' : 'The king falls!', { gain: 99 });
+      return out('solved', /Checkmate/.test(g.st.reason) ? 'Checkmate!' : 'The king falls!');
+    }
+    if (g.st.over) return out('failed', g.st.reason);
+    const last = k === need - 1;
+    const replied = answer(k);
+    if (g.st.over && g.st.over !== me) return out('failed', /Checkmate/.test(g.st.reason) ? 'Black answers with checkmate.' : 'Black takes your king.');
+    if (last){
+      if (pz.goal.type === 'material'){
+        const lastReply = steps[steps.length - 1].side === them ? steps[steps.length - 1].move : null;
+        const back = lastReply ? bestCapture(E, g, me, lastReply.i) : 0, gain = balance(g, me) - start + Math.min(back, 99);
+        const how = back > 0 ? 'after Black\u2019s best reply and your recapture' : 'after Black\u2019s best reply';
+        if (gain >= pz.goal.min) return out('solved', `Clean win: ${gain} point${gain === 1 ? '' : 's'} of material up ${how}.`, { gain });
+        if (gain > 0) return out('failed', `Black\u2019s reply leaves you only ${gain} up. There is a bigger win.`, { gain });
+        return out('failed', gain < 0 ? 'Black punishes it and comes out ahead.' : 'Black wins the material straight back.', { gain });
+      }
+      if (!replied) return out('failed', 'Stalemate: Black cannot move, but the king is not trapped.');
+      return out('failed', pz.goal.type === 'mate' ? 'Not mate: the king gets away.' : 'The king survives.');
+    }
+    if (!replied) return out('failed', 'Stalemate: Black cannot move, but the king is not trapped.');
+    if (k === moves.length - 1) return out('continue', 'Black replies. Your move.');
+  }
+  return out('continue', 'Your move.');
+}
+
+return { TIERS, VALUE, normPiece, puzzleParams, setupPuzzleGame, cloneGame, overlapError, runToRest, cleanMove, play,
+  material, balance, sideMoves, bestCapture, defenderReply, goalText, evaluateLine };
 });
