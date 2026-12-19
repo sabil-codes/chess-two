@@ -340,7 +340,42 @@ function liveGames(t = Date.now()){
   return out;
 }
 
+// Earlier games for a pool player's profile, made up the same way every time: in each hour of the past they finished
+// a game with some chance (busier players more often), against someone near their rating, mostly in the mode they
+// prefer, won or lost by the Elo odds. The schedule is fixed in absolute time, so a game that ended 2 hours ago reads
+// "3 hours ago" an hour later. They are not stored and have no moves, so they have no id and can't be reviewed.
+function pastGames(p, t = Date.now(), n = 12){
+  if (!p) return [];
+  const out = [], all = pool(), u = p.username;
+  const rate = Math.min(0.6, Math.max(0.08, (p.games_turns + p.games_realtime) / Math.max(1, (REF - p.joined) / 36e5)));
+  for (let h = Math.floor(t / 36e5); out.length < n && h > Math.floor(t / 36e5) - 24 * 45; h--){
+    if (hash('g', u, h) >= rate) continue;
+    const end = Math.round((h + hash('ge', u, h)) * 36e5);
+    if (end > t || end < p.joined) continue;
+    const mode = hash('pm', u, h) < (p.mode === 'turns' ? 0.75 : 0.25) ? 'turns' : 'realtime';
+    const col = mode === 'turns' ? 'elo_turns' : 'elo_realtime';
+    const me = Math.round(p[col] + (hash('pe', u, h) * 2 - 1) * 25);
+    let o = null;
+    for (let j = 0; j < 12 && !o; j++){
+      const c = all[Math.floor(hash('po', u, h, j) * all.length)];
+      if (c !== p && Math.abs(c[col] - me) < 140 + j * 30) o = c;
+    }
+    if (!o) continue;
+    const them = Math.round(o[col] + (hash('pt', u, h) * 2 - 1) * 25);
+    const exp = 1 / (1 + Math.pow(10, (them - me) / 400)), roll = hash('pr', u, h);
+    const score = roll < 0.04 ? 0.5 : roll < 0.04 + 0.96 * exp ? 1 : 0;
+    const d = Math.round(16 * (score - exp));
+    const white = hash('pw', u, h) < 0.5;
+    const a = { username: u, elo_before: me, elo_after: me + d }, b = { username: o.username, elo_before: them, elo_after: them - d };
+    const len = (mode === 'turns' ? 6 + hash('pl', u, h) * 14 : 3 + hash('pl', u, h) * 6) * 60000;
+    out.push({ id: null, mode, winner: score === 0.5 ? 'draw' : (score === 1) === white ? 'w' : 'b', reason: null, rules_version: null,
+      move_count: null, white: white ? a : b, black: white ? b : a, started_at: Math.round(end - len), ended_at: end,
+      reviewable: false, rated: true });
+  }
+  return out;
+}
+
 module.exports = {
   COUNTRIES, pool, find, levelFor, chatPersona, ensurePlayer, lookupUser, refreshRating, pickOpponent,
-  onlineSample, liveGames, jitterElo, place, hash, POOL_SIZE,
+  onlineSample, liveGames, pastGames, jitterElo, place, hash, POOL_SIZE,
 };

@@ -176,6 +176,7 @@ main{flex:1;padding:40px 0 80px}
 .person:first-child{border-top:0}
 .person .who{flex:1;display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-weight:600}
 .person .who:hover{color:var(--brass-2)}
+.person .avatar,.person .flag{flex:none}
 .person .elo{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
 .person .acts{display:flex;gap:8px}
 

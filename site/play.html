@@ -17,7 +17,8 @@
 .mode .stat{margin-top:auto}
 .mode .btn{align-self:flex-start}
 .badge{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--brass-2)}
-.online-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px 18px}
+.online-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:6px 28px}
+@media (max-width:520px){.online-grid{grid-template-columns:1fr}.online-grid .elo{display:none}}
 .online-grid .person{min-width:0}
 .online-grid .who{min-width:0;overflow:hidden}
 .online-grid .who span.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -91,7 +92,7 @@ addEventListener('DOMContentLoaded', () => {
       return `<div class="person" data-name="${esc(p.username)}">`
         + `<a class="who" href="/u?name=${encodeURIComponent(p.username)}"><span class="st-dot${busy ? ' busy' : ''}" title="${busy ? 'In a game' : 'Online'}"></span>${C2.avatar(p)}${C2.flag(p.country)} <span class="nm">${esc(p.username)}</span></a>`
         + `<span class="elo" title="Turn-based · real-time">${esc(p.elo_turns)} \u00B7 ${esc(p.elo_realtime)}</span>`
-        + `<div class="acts"><button class="btn sm primary" data-chal="${esc(p.username)}"${busy ? ' disabled title="In a game"' : ''}>Challenge</button></div>`
+        + `<div class="acts"><button class="btn sm ghost" data-chal="${esc(p.username)}"${busy ? ' disabled title="In a game"' : ''}>Challenge</button></div>`
         + `</div>`;
     }).join('') || '<p class="muted">Nobody is free right now. Try a ranked game.</p>';
   }

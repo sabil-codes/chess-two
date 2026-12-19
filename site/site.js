@@ -150,7 +150,7 @@
   C2.MODE = MODE;
 
   // A small dialog to challenge a player: pick the mode and rated or not, then go to the game and wait for them.
-  C2.challenge = name => => {
+  C2.challenge = name => {
     const d = document.createElement('dialog');
     d.className = 'dialog';
     d.innerHTML = `<form method="dialog" class="stack" style="--gap:16px">

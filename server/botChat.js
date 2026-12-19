@@ -1,9 +1,24 @@
-// Lightweight local LLM conversation engine (local-critic / Qwen3-0.6B) for sporadic human-like bot chat.
+// Chat for simulated players: short in-character replies and the odd remark, from the small local model
+// (local-critic / Qwen3-0.6B) with canned lines as a fallback.
+//
+// One rule holds whatever the persona says: a simulated player never claims to be a person. When someone sincerely
+// asks whether they are playing a bot, an AI or a real person, the answer is a fixed honest line, not the model's,
+// and any model line that claims to be human is dropped.
 'use strict';
 
 const DEFAULT_URL = 'http://127.0.0.1:4000/v1/chat/completions';
 const DEFAULT_MODEL = 'local-critic';
 const AI_TELLS = /\b(as an ai|language model|artificial intelligence|openai|qwen|assistant|cannot assist|i am a bot|i'm a bot)\b/i;
+// a model line that claims to be a person is never sent
+const HUMAN_CLAIM = /\b(i'?m|i am|im|am)\s+(a\s+)?(real\s+)?(human|person|real)\b|\bnot\s+a\s+(bot|robot|ai|computer)\b|\b(real|actual)\s+(person|human|player)\s+here\b|\bflesh and blood\b/i;
+// "are you a bot?", "r u human", "is this an ai", "am i playing a computer", "are you real" ...
+const ASKS_IF_BOT = /\b(are|r)\s+(you|u|ya)\s+(a\s+|an\s+)?(real|human|person|bot|robot|ai|a\.i\.?|computer|npc|program|machine)\b|\b(is\s+(this|that|it)|am\s+i\s+(playing|against|vs))\s+(a\s+|an\s+|with\s+|against\s+)?(a\s+|an\s+)?(real|human|person|bot|robot|ai|computer|npc|program|machine)\b|\byou\s+(a\s+)?(bot|robot|ai|human)\s*\?/i;
+const asksIfBot = text => ASKS_IF_BOT.test(String(text || ''));
+const HONEST = [
+  "i'm one of the simulated players here, not a person. still happy to play it out",
+  "nope, not a person: i'm a simulated player on this site. gl anyway",
+  "you caught it, i'm a simulated player, not a human. gg so far",
+];
 
 const FALLBACKS = {
   reply: [
@@ -41,7 +56,7 @@ function cleanChatText(raw){
     s = s.slice(1, -1).trim();
   }
   s = s.replace(/[!]{2,}/g, '!').replace(/\s+/g, ' ').trim();
-  if (!s || AI_TELLS.test(s)) return '';
+  if (!s || AI_TELLS.test(s) || HUMAN_CLAIM.test(s)) return '';
   if (s.length > 120){
     const cut = s.slice(0, 120);
     const sp = cut.lastIndexOf(' ');
@@ -97,12 +112,14 @@ function buildPersonaSystem(bot){
   const name = bot?.username || 'player';
   const tier = bot?.tier || bot?.skill || 'club';
   const persona = bot?.persona || 'casual online chess two player';
-  return `You are ${name}, a human ${tier}-level player in an online continuous chess match (${persona}). Reply in 1 very short natural lowercase chat message (under 14 words), casual internet style, no emojis overload, never mention being an AI or bot.`;
+  return `You write in-game chat for ${name}, a ${tier}-level player in an online continuous chess match (${persona}). Reply in 1 very short natural lowercase chat message (under 14 words), casual internet style, no emojis overload. Talk about the game. Never claim to be a human or a real person.`;
 }
 
 async function maybeBotReply({ bot, opponentText, gameSummary = '', chatHistory = [], rng = Math.random, fetchFn = globalThis.fetch } = {}){
   const cleanOpp = String(opponentText || '').trim();
   if (!cleanOpp) return null;
+  // a sincere "are you a bot?" always gets the honest line, never the model's
+  if (asksIfBot(cleanOpp)) return { text: HONEST[Math.floor(rng() * HONEST.length) % HONEST.length], delayMs: Math.round(1200 + rng() * 1600), source: 'honest' };
   if (rng() > 0.9) return null;
 
   const recent = chatHistory.slice(-4).map(m => `${m.from}: ${m.text}`).join('\n');
@@ -154,6 +171,7 @@ async function maybeSporadicRemark({ bot, event = 'idle', gameSummary = '', chat
 module.exports = {
   stripThinking,
   cleanChatText,
+  asksIfBot,
   maybeBotReply,
   maybeSporadicRemark,
   querySmallChatModel,

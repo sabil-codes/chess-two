@@ -118,7 +118,11 @@ function statsRouter(db){
       joined: u.created_at, friend, friends,
       turns: { elo: Math.round(u.elo_turns), games: u.games_turns },
       realtime: { elo: Math.round(u.elo_realtime), games: u.games_realtime },
-      games: games.map(gameRow),
+      // a pool player's history: their games here, then their earlier ones from the pool
+      games: u.is_bot && community.find(u.username)
+        ? games.map(gameRow).concat(community.pastGames(community.find(u.username), Math.min(Date.now(), ...games.map(g => g.started_at)), 20))
+          .sort((a, b) => b.ended_at - a.ended_at).slice(0, 20)
+        : games.map(gameRow),
     });
   });
   r.get('/games/:id', (req, res) => {

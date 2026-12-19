@@ -123,6 +123,46 @@ test('a challenge to a community player is accepted after a few seconds and play
   g.ws.close(); await t.stop();
 });
 
+test('in a game, asking the other player "are you a bot?" gets an honest answer', { timeout: 30000 }, async () => {
+  const t = await start({ communityWait: [0.2, 0.4] });
+  const g = await t.guest();
+  await next(g.ws, is('hello'));
+  send(g.ws, { t: 'queue', mode: 'turns' });
+  const st = await next(g.ws, is('start'), 5000);
+  const opp = st.game.side === 'w' ? st.game.black : st.game.white;
+  send(g.ws, { t: 'chat', text: 'honest question, are you a bot?' });
+  const ans = await next(g.ws, m => m.t === 'chat' && m.from === opp.username && /simulated/.test(m.text), 8000);
+  assert.match(ans.text, /not a (person|human)/);
+  send(g.ws, { t: 'resign' });
+  await next(g.ws, is('over'));
+  g.ws.close(); await t.stop();
+});
+
+test('an AI failure only skips that move: the community player still moves and the server keeps running', { timeout: 40000 }, async () => {
+  const orig = AI.chooseBestTurnMove;
+  AI.chooseBestTurnMove = () => { throw new TypeError("Cannot read properties of undefined (reading '0')"); };
+  const err = console.error; console.error = () => {};
+  try {
+    const t = await start({ communityWait: [0.2, 0.4] });
+    const a = await t.guest();
+    await next(a.ws, is('hello'));
+    send(a.ws, { t: 'queue', mode: 'turns' });
+    const st = await next(a.ws, is('start'), 5000);
+    const info = st.game, oppSide = info.side === 'w' ? 'b' : 'w';
+    playRandom(t, a.ws, info, 1);
+    const live = t.live.games.get(info.id), deadline = Date.now() + 25000;
+    while (Date.now() < deadline && live.moves.filter(m => m.s === oppSide).length < 2 && !live.done) await wait(200);
+    assert.ok(live.moves.filter(m => m.s === oppSide).length >= 2 || live.done, 'falls back to a legal move');
+    // and a second person can still be paired while that game goes on
+    const b = await t.guest();
+    await next(b.ws, is('hello'));
+    send(b.ws, { t: 'queue', mode: 'realtime' });
+    await next(b.ws, is('start'), 5000);
+    for (const x of [a, b]){ send(x.ws, { t: 'resign' }); x.ws.close(); }
+    await t.stop();
+  } finally { AI.chooseBestTurnMove = orig; console.error = err; }
+});
+
 test('two people in the queue still play each other', { timeout: 20000 }, async () => {
   const t = await start();
   const a = await t.guest(), b = await t.guest();
@@ -140,4 +180,18 @@ test('the realtime AI copes with movers seen only through a snapshot (no path de
   const enemy = g.pieces.find(p => p.side === 'b' && p.type === 'r');
   enemy.mv = {}; // what tools/bot.js rebuilds from a snapshot
   for (let i = 0; i < 30; i++) assert.doesNotThrow(() => AI.decideRealtime(E, g, 'w', 'master', { recent: [], idle: 0 }));
+});
+
+test('a community player profile shows earlier games, the same each time, none reviewable', async () => {
+  const t = await start();
+  const p = community.pool()[7];
+  const a = (await fetch(t.base + '/api/users/' + encodeURIComponent(p.username)).then(r => r.json()));
+  const b = (await fetch(t.base + '/api/users/' + encodeURIComponent(p.username)).then(r => r.json()));
+  assert.ok(a.games.length >= 5);
+  assert.deepEqual(a.games, b.games);
+  assert.ok(a.games.every(g => !g.reviewable && g.id === null && g.ended_at < Date.now() && g.ended_at > p.joined));
+  assert.ok(a.games.every((g, i) => !i || a.games[i - 1].ended_at >= g.ended_at));
+  assert.ok(a.games.every(g => [g.white.username, g.black.username].includes(p.username)));
+  assert.doesNotMatch(JSON.stringify(a), /bot/i);
+  await t.stop();
 });

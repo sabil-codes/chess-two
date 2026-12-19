@@ -1,5 +1,7 @@
 #!/bin/sh
-# Run by Foreman after it merges a task into main: restart the local site (:3000) and its practice bots.
+# Run by Foreman after it merges a task into main: restart the local site (:3000).
+# Opponents for people waiting in a queue now run inside the server (server/live.js), so no bot processes are started;
+# any old ones from this checkout are stopped.
 cd "$(dirname "$0")/.." || exit 1
 npm install --silent >/dev/null 2>&1
 for p in $(pgrep -f "tools/bot.js"); do
@@ -16,6 +18,3 @@ else
   sleep 1
   nohup node server/index.js > data/server.log 2>&1 &
 fi
-sleep 2
-nohup node tools/bot.js turns > data/bot-turns.log 2>&1 &
-nohup node tools/bot.js realtime > data/bot-realtime.log 2>&1 &
