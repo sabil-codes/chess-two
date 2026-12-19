@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1210">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+<script src="/engine/engine.js" defer></script>
+<script src="/engine/puzzles.js" defer></script>
+<script src="/kits.js" defer></script>
+<title>Continuous Puzzles · Chess Two</title>
+<style>
+.pz-grid{display:grid;grid-template-columns:minmax(0,560px) minmax(290px,1fr);gap:24px;align-items:start}
+@media (max-width:860px){.pz-grid{grid-template-columns:1fr}}
+.pz-board{position:relative;aspect-ratio:1;border-radius:18px;overflow:hidden;border:1px solid var(--line-2);background:#1d2b40;box-shadow:var(--shadow);touch-action:none}
+.pz-board canvas{width:100%;height:100%;display:block;cursor:crosshair}
+.pz-list{display:grid;gap:8px;max-height:380px;overflow:auto}
+.pz-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--raise);cursor:pointer;text-align:left;color:var(--ink);font:inherit;transition:border-color .15s,background .15s}
+.pz-item:hover{border-color:var(--line-2)}
+.pz-item.on{border-color:var(--brass);background:rgba(212,166,64,.12)}
+.pz-status{min-height:28px;font-weight:600}
+.pz-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:14px}
+</style>
+</head>
+<body>
+<main class="container">
+  <div class="pz-controls rise" style="margin-top:0;margin-bottom:22px">
+    <div class="stack" style="--gap:6px">
+      <span class="eyebrow">Continuous Geometry Arena</span>
+      <h2>Chess Two Puzzles</h2>
+      <p class="muted">Solve continuous-angle, grazing, bounce, pierce, and pin puzzles at the default <code>0.45</code> puck size to earn shop points.</p>
+    </div>
+    <div class="card" style="padding:12px 18px;display:flex;align-items:center;gap:14px">
+      <div class="stat"><b id="pts-bal" class="num">—</b><span>Points</span></div>
+      <a class="btn sm primary" href="/shop">Open Shop</a>
+    </div>
+  </div>
+
+  <div class="pz-grid">
+    <div class="stack" style="--gap:12px">
+      <div class="pz-board rise d1"><canvas id="pz-canvas" aria-label="Puzzle board"></canvas></div>
+      <div class="pz-controls">
+        <div style="display:flex;gap:8px">
+          <button class="btn sm" id="btn-reset">Reset</button>
+          <button class="btn sm ghost" id="btn-hint">Show hint</button>
+        </div>
+        <div class="pz-status" id="pz-status"></div>
+        <button class="btn sm primary" id="btn-next">Next puzzle</button>
+      </div>
+    </div>
+
+    <div class="card stack rise d2" style="--gap:14px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <h3 id="pz-title">Loading…</h3>
+        <span class="pill" id="pz-reward">+0 pts</span>
+      </div>
+      <p id="pz-prompt" class="muted" style="font-size:15px"></p>
+      <p id="pz-hint-box" class="hint" hidden style="padding:10px 12px;border-radius:10px;background:rgba(212,166,64,.08);border:1px solid rgba(212,166,64,.25);color:var(--ink)"></p>
+      <div class="seg" id="pz-filter" aria-label="Filter by difficulty">
+        <button type="button" data-d="all" aria-pressed="true">All</button>
+        <button type="button" data-d="easy" aria-pressed="false">Easy</button>
+        <button type="button" data-d="medium" aria-pressed="false">Medium</button>
+        <button type="button" data-d="hard" aria-pressed="false">Hard</button>
+        <button type="button" data-d="master" aria-pressed="false">Master</button>
+      </div>
+      <div class="pz-list" id="pz-list"></div>
+    </div>
+  </div>
+</main>
+<script>
+addEventListener('DOMContentLoaded', () => C2.ready(async user => {
+  const E = window.ChessTwoEngine;
+  const P = window.ChessTwoPuzzles;
+  const K = window.ChessTwoKits;
+  const esc = C2.esc;
+  const cv = document.getElementById('pz-canvas');
+  const ctx = cv.getContext('2d');
+  const GL = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+
+  let puzzles = (P && P.PUZZLES) ? P.PUZZLES.slice() : [];
+  let solvedSet = new Set();
+  let filter = 'all';
+  let curIdx = 0;
+  let g = null;
+  let selPiece = null;
+  let aimPreview = null;
+  let dragging = false;
+  let animating = false;
+  let busy = false;
+  const kitId = (user && user.equipped_kit) || localStorage.getItem('chess-two-kit') || 'classic';
+
+  const ptsEl = document.getElementById('pts-bal');
+  const statusEl = document.getElementById('pz-status');
+  const titleEl = document.getElementById('pz-title');
+  const rewardEl = document.getElementById('pz-reward');
+  const promptEl = document.getElementById('pz-prompt');
+  const hintEl = document.getElementById('pz-hint-box');
+  const listEl = document.getElementById('pz-list');
+
+  try {
+    const res = await C2.api('/api/puzzles');
+    if (res.solved) solvedSet = new Set(res.solved);
+    if (user) ptsEl.textContent = String(res.points ?? user.points ?? 150);
+    else ptsEl.textContent = '0';
+  } catch (e){
+    ptsEl.textContent = user ? String(user.points ?? 150) : '0';
+  }
+
+  function resize(){
+    const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
+    cv.width = Math.max(1, r.width * d);
+    cv.height = Math.max(1, r.height * d);
+    draw();
+  }
+  addEventListener('resize', resize);
+
+  function activePuzzle(){
+    return puzzles[curIdx] || puzzles[0];
+  }
+
+  function loadPuzzle(idx){
+    curIdx = (idx + puzzles.length) % puzzles.length;
+    const pz = activePuzzle();
+    g = P.setupPuzzleGame(E, pz);
+    selPiece = null; aimPreview = null; dragging = false; animating = false; busy = false;
+    titleEl.textContent = pz.title;
+    rewardEl.textContent = solvedSet.has(pz.id) ? `✓ Solved (${pz.points} pts)` : `+${pz.points} pts`;
+    rewardEl.className = 'pill' + (solvedSet.has(pz.id) ? ' win' : '');
+    promptEl.textContent = pz.prompt;
+    hintEl.textContent = pz.hint || '';
+    hintEl.hidden = true;
+    statusEl.textContent = 'Drag a white piece along its continuous line.';
+    statusEl.style.color = 'var(--muted)';
+    renderList();
+    draw();
+  }
+
+  function renderList(){
+    const items = puzzles.filter(p => filter === 'all' || p.difficulty === filter);
+    listEl.innerHTML = items.map(p => {
+      const idx = puzzles.indexOf(p);
+      const isSolved = solvedSet.has(p.id);
+      return `<button type="button" class="pz-item${idx === curIdx ? ' on' : ''}" data-idx="${idx}">
+        <div><strong>${esc(p.title)}</strong><div class="hint">${esc(p.difficulty)} · radius ${p.params.radius}</div></div>
+        <span class="pill${isSolved ? ' win' : ''}">${isSolved ? '✓ Solved' : '+' + p.points + ' pts'}</span>
+      </button>`;
+    }).join('');
+  }
+
+  function boardXY(ev){
+    const rect = cv.getBoundingClientRect();
+    return [((ev.clientX - rect.left) / rect.width) * 8, ((ev.clientY - rect.top) / rect.height) * 8];
+  }
+
+  function draw(){
+    if (!g) return;
+    const W = cv.width, U = W / 8;
+    const bg = ctx.createRadialGradient(W * .45, W * .4, W * .1, W / 2, W / 2, W * .75);
+    bg.addColorStop(0, '#3a5675'); bg.addColorStop(1, '#1d2b40');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, W);
+
+    // Subtle continuous coordinate dots
+    ctx.fillStyle = 'rgba(240,236,220,.14)';
+    for (let i = 1; i < 8; i++) for (let j = 1; j < 8; j++){
+      ctx.beginPath(); ctx.arc(i * U, j * U, U * .035, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Aim trajectory & target ring
+    if (aimPreview && aimPreview.pts && aimPreview.pts.length >= 2){
+      const err = selPiece ? g.launchError(selPiece, aimPreview) : null;
+      ctx.save();
+      ctx.strokeStyle = err ? 'rgba(224,83,61,.75)' : 'rgba(241,201,106,.85)';
+      ctx.lineWidth = Math.max(2, U * .055);
+      ctx.setLineDash([U * .14, U * .1]);
+      ctx.beginPath();
+      aimPreview.pts.forEach((pt, idx) => idx ? ctx.lineTo(pt[0] * U, pt[1] * U) : ctx.moveTo(pt[0] * U, pt[1] * U));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(aimPreview.ex * U, aimPreview.ey * U, g.R * U * .95, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    for (const p of g.pieces){
+      if (!p.alive) continue;
+      const r = (g.rad ? g.rad(p) : g.R) * U;
+      const px = p.x * U, py = p.y * U;
+      const hl = p === selPiece;
+      if (K && K.drawKitPiece){
+        K.drawKitPiece(ctx, p, px, py, r, kitId, { highlight: hl });
+      } else {
+        ctx.fillStyle = p.side === 'w' ? '#f2eee2' : '#2a2521';
+        ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = hl ? '#f1c96a' : 'rgba(212,166,64,.6)'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = p.side === 'w' ? '#2a2521' : '#f2eee2';
+        ctx.font = `${r * 1.25}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(GL[p.type] || '♟', px, py + 1);
+      }
+    }
+  }
+
+  cv.addEventListener('pointerdown', ev => {
+    if (!g || animating || busy) return;
+    const [bx, by] = boardXY(ev);
+    let best = null, bd = Infinity;
+    for (const p of g.pieces){
+      if (!p.alive || p.side !== (activePuzzle().turn || 'w')) continue;
+      const d = Math.hypot(p.x - bx, p.y - by);
+      if (d <= g.rad(p) + .2 && d < bd){ bd = d; best = p; }
+    }
+    if (!best) return;
+    selPiece = best; dragging = true; aimPreview = g.aimAt(best, bx, by);
+    cv.setPointerCapture?.(ev.pointerId);
+    draw();
+  });
+
+  cv.addEventListener('pointermove', ev => {
+    if (!dragging || !selPiece) return;
+    const [bx, by] = boardXY(ev);
+    aimPreview = g.aimAt(selPiece, bx, by);
+    draw();
+  });
+
+  async function submitLaunch(piece, aim){
+    const idx = g.pieces.indexOf(piece);
+    const launch = { k: 'l', i: idx, x: aim.ex, y: aim.ey, b: 1 };
+    const pz = activePuzzle();
+    busy = true;
+
+    const req = g.request(pz.turn || 'w', launch);
+    if (!req.ok){
+      statusEl.textContent = req.error || 'Illegal move.';
+      statusEl.style.color = '#ff9d8c';
+      busy = false;
+      return;
+    }
+
+    animating = true;
+    await new Promise(resolve => {
+      function step(){
+        for (let k = 0; k < 2 && !g.st.over && (g.st.phase === 'moving' || g.anyMoving()); k++) g.update(E.TICK);
+        draw();
+        if (!g.st.over && (g.st.phase === 'moving' || g.anyMoving())) requestAnimationFrame(step);
+        else resolve();
+      }
+      requestAnimationFrame(step);
+    });
+    animating = false;
+
+    const evalRes = P.evaluatePuzzleLaunch(E, pz, launch);
+    if (evalRes.solved){
+      if (user){
+        try {
+          const apiRes = await C2.api('/api/puzzles/' + encodeURIComponent(pz.id) + '/solve', launch);
+          if (apiRes.solved){
+            solvedSet.add(pz.id);
+            ptsEl.textContent = String(apiRes.points);
+            statusEl.textContent = apiRes.alreadySolved ? 'Solved! (Points already claimed)' : `Solved! +${apiRes.awarded} pts`;
+            statusEl.style.color = 'var(--ok)';
+            renderList();
+            loadRewardBadge(pz);
+            busy = false;
+            return;
+          }
+        } catch (e){}
+      }
+      solvedSet.add(pz.id);
+      statusEl.textContent = user ? `Solved! +${pz.points} pts` : `Solved! Sign in to keep +${pz.points} pts`;
+      statusEl.style.color = 'var(--ok)';
+      renderList();
+      loadRewardBadge(pz);
+    } else {
+      statusEl.textContent = evalRes.reason || 'Not the winning move. Reset and try another angle!';
+      statusEl.style.color = '#ff9d8c';
+    }
+    busy = false;
+  }
+
+  function loadRewardBadge(pz){
+    rewardEl.textContent = solvedSet.has(pz.id) ? `✓ Solved (${pz.points} pts)` : `+${pz.points} pts`;
+    rewardEl.className = 'pill' + (solvedSet.has(pz.id) ? ' win' : '');
+  }
+
+  cv.addEventListener('pointerup', ev => {
+    if (!dragging || !selPiece) return;
+    dragging = false;
+    const [bx, by] = boardXY(ev);
+    const aim = g.aimAt(selPiece, bx, by);
+    const err = g.launchError(selPiece, aim);
+    if (aim && !err){
+      submitLaunch(selPiece, aim);
+    } else if (err){
+      statusEl.textContent = err.text;
+      statusEl.style.color = '#ff9d8c';
+    }
+    selPiece = null; aimPreview = null;
+    draw();
+  });
+
+  document.getElementById('btn-reset').addEventListener('click', () => loadPuzzle(curIdx));
+  document.getElementById('btn-next').addEventListener('click', () => loadPuzzle(curIdx + 1));
+  document.getElementById('btn-hint').addEventListener('click', () => { hintEl.hidden = !hintEl.hidden; });
+  document.getElementById('pz-filter').addEventListener('click', e => {
+    const b = e.target.closest('button[data-d]'); if (!b) return;
+    filter = b.dataset.d;
+    for (const btn of e.currentTarget.children) btn.setAttribute('aria-pressed', String(btn === b));
+    renderList();
+  });
+  listEl.addEventListener('click', e => {
+    const b = e.target.closest('button[data-idx]');
+    if (b) loadPuzzle(Number(b.dataset.idx));
+  });
+
+  resize();
+  loadPuzzle(0);
+}));
+</script>
+</body>
+</html>
