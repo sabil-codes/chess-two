@@ -275,7 +275,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
       </div>
       <div class="ranked" id="ranked" hidden>
         <h2 id="rk-title">Ranked</h2>
-        <p class="note" id="rk-status">A rated game against someone near your level. The server referees, and your Elo changes. Games against a practice bot are never rated.</p>
+        <p class="note" id="rk-status">A rated game against someone near your level. The server referees, and your Elo changes.</p>
         <div id="rk-invites"></div>
         <div class="row" id="rk-start">
           <button class="primary" data-rk="turns">Turn-based</button>
@@ -1891,7 +1891,7 @@ function rkNeedPlayer(mode, challenge){
   });
 }
 function rkReconnect(){ const m = RK.mode, s = RK.state, c = RK.challenge; rkStart(m,c); RK.state = s === 'playing' ? 'connecting' : s; RK.re = s === 'playing'; }
-const RK_IDLE = 'A rated game against someone near your level. The server referees, and your Elo changes. Games against a practice bot are never rated.';
+const RK_IDLE = 'A rated game against someone near your level. The server referees, and your Elo changes.';
 function chWaitText(c){
   const me = SITE_USER && SITE_USER.username.toLowerCase(), them = c.from.username.toLowerCase() === me ? c.to.username : c.from.username;
   const what = (c.rated ? 'rated ' : 'unrated ')+MODE_NAME[c.mode]+' game';

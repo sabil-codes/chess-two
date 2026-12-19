@@ -31,10 +31,10 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
   const who = (u, extra) => {
     const flag = u.country ? C2.flag(u.country) : '';
     const av = C2.avatar ? C2.avatar(u) : `<span class="avatar">${esc(u.username[0].toUpperCase())}</span>`;
-    return `<a class="who" href="${prof(u.username)}">${av}${flag ? flag + ' ' : ''}${esc(u.username)}${u.is_bot ? ' <span class="pill">Bot</span>' : ''}${extra || ''}</a>`;
+    return `<a class="who" href="${prof(u.username)}">${av}${flag ? flag + ' ' : ''}${esc(u.username)}${extra || ''}</a>`;
   };
   const elo = u => `<span class="elo">${u.elo_turns} \u00B7 ${u.elo_realtime}</span>`;
-  const row = (u, acts, extra) => `<div class="person" data-name="${esc(u.username)}" data-bot="${u.is_bot ? 1 : ''}">${who(u, extra)}${u.elo_turns != null ? elo(u) : ''}<div class="acts">${acts}</div></div>`;
+  const row = (u, acts, extra) => `<div class="person" data-name="${esc(u.username)}">${who(u, extra)}${u.elo_turns != null ? elo(u) : ''}<div class="acts">${acts}</div></div>`;
   const B = (a, label, cls) => `<button class="btn sm ${cls || ''}" data-a="${a}">${label}</button>`;
   let state = { friends: [], incoming: [], outgoing: [] }, chal = { incoming: [], outgoing: [] };
 
@@ -71,7 +71,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
     const b = e.target.closest('button[data-a]'); if (!b) return;
     const p = b.closest('.person'), name = p.dataset.name, cid = p.dataset.cid, a = b.dataset.a;
     try {
-      if (a === 'challenge') return C2.challenge(name, !!p.dataset.bot);
+      if (a === 'challenge') return C2.challenge(name);
       b.disabled = true;
       if (a === 'add') await C2.api('/api/friends/' + encodeURIComponent(name), {});
       if (a === 'remove') await C2.api('/api/friends/' + encodeURIComponent(name), null, 'DELETE');

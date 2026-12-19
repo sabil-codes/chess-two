@@ -125,3 +125,30 @@ test('live.js WS relays sanitized chat with country/avatar and enforces per-sock
 
   A.close(); B.close(); live.close(); server.close();
 });
+
+// Agreed limit: a simulated player never claims to be a person when sincerely asked.
+const { asksIfBot } = require('../server/botChat.js');
+test('a sincere "are you a bot?" gets an honest answer, never a claim to be human', async () => {
+  for (const q of ['are you a bot?', 'r u human', 'Are you an AI', 'is this a bot', 'am i playing a computer?', 'are you real?', 'you a bot?', 'wait are u a real person'])
+    assert.ok(asksIfBot(q), q);
+  for (const q of ['nice shot', 'that bishop is a robot lol', 'glhf', 'real nice move']) assert.ok(!asksIfBot(q), q);
+  // even a model that would claim to be human is never asked, and the reply always comes (no random silence)
+  let called = 0;
+  const liar = async () => { called++; return { ok: true, json: async () => ({ choices: [{ message: { content: 'lol no im a real person' } }] }) }; };
+  for (const r of [0, 0.5, 0.95, 0.999]){
+    const res = await maybeBotReply({ bot: { username: 'ava_r' }, opponentText: 'be honest, are you a bot?', rng: () => r, fetchFn: liar });
+    assert.equal(res.source, 'honest');
+    assert.match(res.text, /simulated player/);
+    assert.match(res.text, /not a (person|human)/);
+  }
+  assert.equal(called, 0);
+});
+
+test('model lines that claim to be human are dropped', async () => {
+  for (const s of ["i'm human lol", 'im a real person', 'not a bot, promise', 'I am a human player', 'real person here']) assert.equal(cleanChatText(s), '', s);
+  assert.equal(cleanChatText('nice pin, real nice'), 'nice pin, real nice');
+  const liar = async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: "relax i'm human" } }] }) });
+  const r = await maybeBotReply({ bot: { username: 'ava_r' }, opponentText: 'you play fast', rng: () => 0.2, fetchFn: liar });
+  assert.equal(r.source, 'fallback');
+  assert.doesNotMatch(r.text, /human|person/);
+});

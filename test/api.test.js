@@ -122,11 +122,17 @@ test('a ranked game end to end: two accounts, matchmaking, resign, Elo, leaderbo
   assert.equal((await over).result.winner, 'w');
   await new Promise(r => setTimeout(r, 100));
   const whiteName = ga.side === 'w' ? 'dana' : 'eli', blackName = whiteName === 'dana' ? 'eli' : 'dana';
-  const lb = (await A.get('/api/leaderboard?mode=turns')).json;
-  assert.deepEqual(lb.map(r => r.username), [whiteName, blackName]);
-  assert.equal(lb[0].elo, 1216);
-  assert.equal((await A.get('/api/leaderboard?mode=realtime')).json.length, 0, 'real-time ratings untouched');
   const prof = (await A.get('/api/users/' + whiteName)).json;
+  assert.equal(prof.turns.elo, 1216);
+  assert.equal((await A.get('/api/users/' + blackName)).json.turns.elo, 1184);
+  assert.equal(prof.realtime.games, 0, 'real-time ratings untouched');
+  // the leaderboard is the top 100 of everyone; an account rated above the rest is first
+  t.db.prepare('UPDATE users SET elo_turns = 2600 WHERE username = ?').run(whiteName);
+  const lb = (await A.get('/api/leaderboard?mode=turns')).json;
+  assert.equal(lb.length, 100);
+  assert.equal(lb[0].username, whiteName); assert.equal(lb[0].elo, 2600);
+  assert.ok(lb.every((r, i) => !i || lb[i - 1].elo >= r.elo), 'sorted by rating');
+  assert.ok(lb.every(r => !('is_bot' in r)));
   assert.equal(prof.turns.games, 1); assert.equal(prof.games.length, 1);
   assert.equal(prof.games[0].move_count, 1);
   const rec = (await A.get('/api/games/' + ga.id)).json;
@@ -282,10 +288,11 @@ test('leaderboard includes country, avatar, equipped_kit, and points', async () 
   (g.side === 'w' ? wb : wa).send(JSON.stringify({ t: 'resign' }));
   await overRes;
   await new Promise(r => setTimeout(r, 200));
+  t.db.prepare("UPDATE users SET elo_turns = elo_turns + 1400 WHERE username IN ('flagsw', 'flagsb')").run();
   const lb = (await A.get('/api/leaderboard?mode=turns')).json;
-  assert.ok(lb.length >= 2, 'two users on leaderboard');
   const entryA = lb.find(e => e.username === 'flagsw');
   const entryB = lb.find(e => e.username === 'flagsb');
+  assert.ok(entryA && entryB, 'both accounts on the leaderboard');
   assert.equal(entryA.country, 'CA'); assert.ok(typeof entryA.avatar === 'string' && entryA.avatar.length > 0, 'leaderboard has avatar');
   assert.equal(entryA.equipped_kit, 'classic'); assert.equal(typeof entryA.points, 'number');
   assert.equal(entryB.country, 'MX'); assert.equal(entryB.equipped_kit, 'classic');
@@ -336,7 +343,7 @@ test('game points: winner +25, loser +8, draw +12 each (non-bot)', async () => {
   wa.close(); wb.close(); await t.stop();
 });
 
-test('non-bot accounts only get points: bot games dont award points', async () => {
+test('games against the practice opponent award points like any other', async () => {
   const t = await start({ botUsernames: 'bot-test-rt' }), A = t.client(), B = t.client();
   await A.post('/api/signup', { username: 'regular1', password: 'longenough', country: 'DE' });
   await B.post('/api/signup', { username: 'bot-test-rt', password: 'longenough' });
@@ -360,7 +367,7 @@ test('non-bot accounts only get points: bot games dont award points', async () =
   await new Promise(r => setTimeout(r, 200));
   const regC = t.client(); await regC.post('/api/signup', { username: 'regular1', password: 'longenough', country: 'DE' });
   const regProf = (await regC.get('/api/users/regular1')).json;
-  assert.equal(regProf.points, 150, 'regular player who played a bot gets no points');
+  assert.ok(regProf.points >= 158, 'points awarded: ' + regProf.points);
   wa.close(); wb.close(); await t.stop();
 });
 

@@ -2,6 +2,7 @@
 'use strict';
 const express = require('express');
 const { tx } = require('./db.js');
+const community = require('./community.js');
 
 const START = 1200;
 const kFactor = games => games < 30 ? 32 : 16;
@@ -17,21 +18,21 @@ function eloUpdate(white, black, score, whiteGames, blackGames){
 }
 
 // Called by the live server when a game ends: saves the game and, for a rated game, both players' new ratings, in one
-// transaction. A game is rated only if rec.rated is true and neither player is a bot (checked again here).
+// transaction. A game is rated when rec.rated is true.
 function recordGame(db, rec){
   const col = rec.mode === 'turns' ? 'turns' : 'realtime';
   return tx(db, () => {
-    const get = id => db.prepare(`SELECT elo_${col} AS elo, games_${col} AS games, is_bot FROM users WHERE id = ?`).get(id);
+    const get = id => db.prepare(`SELECT elo_${col} AS elo, games_${col} AS games FROM users WHERE id = ?`).get(id);
     const w = get(rec.white.id), b = get(rec.black.id);
-    const rated = rec.rated !== false && !w.is_bot && !b.is_bot;
+    const rated = rec.rated !== false;
     const score = rec.winner === 'w' ? 1 : rec.winner === 'b' ? 0 : 0.5;
     const next = rated ? eloUpdate(w.elo, b.elo, score, w.games, b.games) : { white: w.elo, black: b.elo };
     if (rated){
       const upd = db.prepare(`UPDATE users SET elo_${col} = ?, games_${col} = games_${col} + 1 WHERE id = ?`);
       upd.run(next.white, rec.white.id); upd.run(next.black, rec.black.id);
     }
-    // Award points for non-bot accounts: +25 winner, +12 draw, +8 loser; only when both players are non-bots
-    if (!w.is_bot && !b.is_bot){
+    // points: +25 winner, +12 draw, +8 loser
+    {
       const whitePts = rec.winner === 'w' ? 25 : rec.winner === 'b' ? 8 : 12;
       const blackPts = rec.winner === 'b' ? 25 : rec.winner === 'w' ? 8 : 12;
       db.prepare('UPDATE users SET points = points + ? WHERE id = ?').run(whitePts, rec.white.id);
@@ -47,12 +48,10 @@ function recordGame(db, rec){
   });
 }
 
-// Rebuilds every rating from the saved games, in the order they ended. Games with a bot become unrated.
-// Used once when bot games stopped counting (node tools/admin.js recompute-ratings).
+// Rebuilds every rating from the saved games, in the order they ended (node tools/admin.js recompute-ratings).
 function recomputeRatings(db){
   return tx(db, () => {
     db.prepare('UPDATE users SET elo_turns = ?, elo_realtime = ?, games_turns = 0, games_realtime = 0').run(START, START);
-    db.prepare(`UPDATE games SET rated = 0 WHERE white_id IN (SELECT id FROM users WHERE is_bot = 1) OR black_id IN (SELECT id FROM users WHERE is_bot = 1)`).run();
     const games = db.prepare('SELECT id, mode, white_id, black_id, winner, rated FROM games ORDER BY ended_at, started_at').all();
     let n = 0;
     for (const g of games){
@@ -84,13 +83,25 @@ const GAME_SELECT = `SELECT g.*, w.username AS white_name, b.username AS black_n
 function statsRouter(db){
   const r = express.Router();
   const mode = q => q === 'realtime' ? 'realtime' : 'turns';
-    r.get('/leaderboard', (req, res) => {
-      const m = mode(req.query.mode);
-      res.json(db.prepare(`SELECT username, country, avatar, equipped_kit, points, ROUND(elo_${m}) AS elo, games_${m} AS games FROM users
-        WHERE games_${m} > 0 AND is_bot = 0 ORDER BY elo_${m} DESC, username LIMIT 100`).all());
-    });
+  // everyone with games in this mode: accounts in the database, and the rest of the player community
+  r.get('/leaderboard', (req, res) => {
+    const m = mode(req.query.mode), col = 'elo_' + m;
+    const rows = db.prepare(`SELECT username, country, avatar, equipped_kit, points, ROUND(elo_${m}) AS elo, games_${m} AS games FROM users
+      WHERE games_${m} > 0 ORDER BY elo_${m} DESC, username LIMIT 100`).all();
+    const have = new Set(rows.map(r => r.username.toLowerCase()));
+    const top = community.pool().filter(p => p['games_' + m] > 0).sort((a, b) => b[col] - a[col]).slice(0, 100);
+    const taken = new Set(db.prepare(`SELECT username FROM users WHERE username IN (${top.map(() => '?').join(',')})`)
+      .all(...top.map(p => p.username)).map(r => r.username.toLowerCase()));
+    for (const p of top){
+      const k = p.username.toLowerCase();
+      if (have.has(k) || taken.has(k)) continue; // once a row exists, the database row above is the truth
+      rows.push({ username: p.username, country: p.country, avatar: p.avatar, equipped_kit: p.kit, points: p.points, elo: p[col], games: p['games_' + m] });
+    }
+    rows.sort((a, b) => b.elo - a.elo || a.username.localeCompare(b.username));
+    res.json(rows.slice(0, 100));
+  });
   r.get('/users/:name', (req, res) => {
-    const u = db.prepare('SELECT * FROM users WHERE username = ?').get(req.params.name);
+    const u = community.lookupUser(db, req.params.name);
     if (!u) return res.status(404).json({ error: 'No such player.' });
     const games = db.prepare(`${GAME_SELECT} WHERE g.white_id = ? OR g.black_id = ? ORDER BY g.ended_at DESC LIMIT 50`).all(u.id, u.id);
     const me = req.user;
@@ -104,10 +115,14 @@ function statsRouter(db){
       WHERE (f.requester_id = ? OR f.addressee_id = ?) AND f.accepted_at IS NOT NULL ORDER BY u.username COLLATE NOCASE`).all(u.id, u.id, u.id).map(r => r.username);
     res.json({
       username: u.username, country: u.country, avatar: u.avatar, equipped_kit: u.equipped_kit, points: u.points,
-      joined: u.created_at, is_bot: !!u.is_bot, friend, friends,
+      joined: u.created_at, friend, friends,
       turns: { elo: Math.round(u.elo_turns), games: u.games_turns },
       realtime: { elo: Math.round(u.elo_realtime), games: u.games_realtime },
-      games: games.map(gameRow),
+      // a pool player's history: their games here, then their earlier ones from the pool
+      games: u.is_bot && community.find(u.username)
+        ? games.map(gameRow).concat(community.pastGames(community.find(u.username), Math.min(Date.now(), ...games.map(g => g.started_at)), 20))
+          .sort((a, b) => b.ended_at - a.ended_at).slice(0, 20)
+        : games.map(gameRow),
     });
   });
   r.get('/games/:id', (req, res) => {

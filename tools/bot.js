@@ -1,6 +1,7 @@
-// Practice opponent(s) for Chess Two ranked & challenge games, with optional sporadic LLM chat.
+// A practice opponent that plays over the WebSocket like a person would, with optional sporadic LLM chat.
 //   npm run bot -- turns          (or realtime)
-//   node tools/bot.js --fleet     run the international multi-skill bot fleet concurrently
+//   node tools/bot.js --fleet     run both practice opponents (turns and realtime) at once
+// Not needed in normal running: the server itself finds opponents for people waiting in a ranked queue (server/live.js).
 // Its password is generated once and kept in data/bot-password (data/ is not committed).
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const E = require('../engine/engine.js');
@@ -8,8 +9,6 @@ const AI = require('../engine/ai.js');
 const WebSocket = require('ws');
 const { maybeBotReply, maybeSporadicRemark } = require('../server/botChat.js');
 
-let BOT_SPECS = [];
-try { ({ BOT_SPECS } = require('../server/presence.js')); } catch (e) {}
 
 const args = process.argv.slice(2);
 const fleetMode = args.includes('--fleet') || process.env.BOT_FLEET === '1';
@@ -77,8 +76,8 @@ function runBot(botSpec){
 
           ws.on('close', () => { clearTimers(); done(); });
           ws.on('error', () => { clearTimers(); });
-          ws.on('message', d => {
-            const m = JSON.parse(d);
+          ws.on('message', d => { try { onMessage(JSON.parse(d)); } catch (e){ console.error(`${name}:`, e.message); } });
+          const onMessage = m => {
             if (m.t === 'hello'){
               if (m.game) console.log(`${name}: resuming a game`);
               else queue();
@@ -133,12 +132,15 @@ function runBot(botSpec){
               return;
             }
             wait = gameMode === 'turns' ? 12 : 8 + Math.random() * 10;
-            const a = g.turns()
-              ? AI.chooseBestTurnMove(E, g, side, botLevel, aiState).best
-              : AI.decideRealtime(E, g, side, botLevel, aiState);
+            let a = null;
+            try {
+              a = g.turns()
+                ? AI.chooseBestTurnMove(E, g, side, botLevel, aiState).best
+                : AI.decideRealtime(E, g, side, botLevel, aiState);
+            } catch (e){ console.error(`${name}: move skipped:`, e.message); return; }
             if (!a) return;
             ws.send(JSON.stringify({ t: 'req', k: 'l', i: g.pieces.indexOf(a.p), x: a.ex, y: a.ey, b: +(a.boost || 1).toFixed(2) }));
-          });
+          };
         });
       } catch (e){
         console.error(`${name}:`, e.message);
@@ -153,11 +155,11 @@ function runBot(botSpec){
 
 if (require.main === module){
   if (fleetMode){
-    const specs = BOT_SPECS.length ? BOT_SPECS : [
+    const specs = [
       { username: 'practice-bot', skill: 'hard', mode: 'turns' },
       { username: 'practice-bot-rt', skill: 'hard', mode: 'realtime' },
     ];
-    console.log(`Starting Chess Two bot fleet (${specs.length} bots) against ${base}`);
+    console.log(`Starting ${specs.length} practice opponents against ${base}`);
     specs.forEach((b, idx) => setTimeout(() => runBot(b), idx * 150));
   } else {
     const singleName = process.env.BOT_NAME || (defaultMode === 'turns' ? 'practice-bot' : 'practice-bot-rt');

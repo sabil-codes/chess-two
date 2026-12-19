@@ -62,7 +62,7 @@
     return '<span class="flag" title="' + esc(name) + '">' + flagChar + '</span>';
   };
 
-  // Deterministic geometric SVG emblem for each player / bot.
+  // Deterministic geometric SVG emblem for each player.
   C2.avatar = u => {
     const name = String((u && (u.username || u.name)) || u || '?');
     const seedKey = String((u && u.avatar) || name);
@@ -135,7 +135,7 @@
     bar.innerHTML = `<div class="container">
       <a class="brand" href="/"><i aria-hidden="true"></i>Chess Two</a>
       <nav class="nav">${link('/play', 'Play', true)}${link('/puzzles', 'Puzzles')}${link('/shop', 'Shop')}${user ? link('/friends', 'Friends<span class="dot" id="friends-dot" hidden></span>', true) : ''}${link('/leaderboard', 'Leaderboard')}${link('/rules', 'How to play')}</nav>
-      <span class="pts-badge" id="online-pill" title="Active players & bots" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="width:7px;height:7px;border-radius:50%;background:#5cc28f;display:inline-block" aria-hidden="true"></span><span id="online-num">2,400+</span> online</span>
+      <span class="pts-badge" id="online-pill" title="Players online" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="width:7px;height:7px;border-radius:50%;background:#5cc28f;display:inline-block" aria-hidden="true"></span><span id="online-num">2,400+</span> online</span>
       <div class="account">${whoHTML}</div>
     </div>`;
     document.body.prepend(bar);
@@ -154,19 +154,19 @@
   C2.MODE = MODE;
 
   // A small dialog to challenge a player: pick the mode and rated or not, then go to the game and wait for them.
-  C2.challenge = (name, isBot) => {
+  C2.challenge = name => {
     const d = document.createElement('dialog');
     d.className = 'dialog';
     d.innerHTML = `<form method="dialog" class="stack" style="--gap:16px">
       <h3>Challenge ${esc(name)}</h3>
       <div class="field"><label>Game</label><div class="seg" data-k="mode"><button type="button" data-v="turns" aria-pressed="true">Turn-based</button><button type="button" data-v="realtime" aria-pressed="false">Real-time</button></div></div>
-      <div class="field"><label>Rating</label><div class="seg" data-k="rated"><button type="button" data-v="1" aria-pressed="${isBot ? 'false' : 'true'}"${isBot ? ' disabled' : ''}>Rated</button><button type="button" data-v="0" aria-pressed="${isBot ? 'true' : 'false'}">Unrated</button></div>
-        <span class="hint">${isBot ? 'Games against a bot are never rated.' : 'Rated games change both players’ ratings. Official rules are used either way.'}</span></div>
+      <div class="field"><label>Rating</label><div class="seg" data-k="rated"><button type="button" data-v="1" aria-pressed="true">Rated</button><button type="button" data-v="0" aria-pressed="false">Unrated</button></div>
+        <span class="hint">Rated games change both players’ ratings. Official rules are used either way.</span></div>
       <p class="error" role="alert" hidden></p>
       <div class="row" style="display:flex;gap:10px;justify-content:flex-end"><button class="btn ghost" value="cancel">Cancel</button><button class="btn primary" type="button" id="send">Send challenge</button></div>
     </form>`;
     document.body.append(d);
-    const val = { mode: 'turns', rated: isBot ? '0' : '1' };
+    const val = { mode: 'turns', rated: '1' };
     for (const seg of d.querySelectorAll('.seg')) seg.addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b || b.disabled) return;
       for (const x of seg.children) x.setAttribute('aria-pressed', String(x === b));
@@ -246,6 +246,7 @@
         if (numEl && data && data.online != null) numEl.textContent = Number(data.online).toLocaleString();
         const heroCount = document.getElementById('live-count');
         if (heroCount && data && data.online != null) heroCount.textContent = Number(data.online).toLocaleString();
+        window.__c2presence = data;
         window.dispatchEvent(new CustomEvent('c2:presence', { detail: data }));
       } catch (_) {}
     };

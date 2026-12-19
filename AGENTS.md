@@ -51,7 +51,8 @@ There is no build step and no bundler. Vanilla JS, Canvas 2D, no frameworks. No 
 ## Friends, challenges, rated and unrated games
 
 - server/social.js: friends (table `friends`, request then accept), player search (`GET /api/users?q=`), and challenges (in memory, 10 minutes). A challenge is accepted over the API; then both players open `/chess-two/?challenge=<id>`, the page sends `{t:'join'}` on /ws, and live.js starts the game when both are there.
-- A game is rated only if it was asked for rated and neither player is a bot (`users.is_bot`). The live server and `recordGame` both check. Bots never appear on the leaderboard. `games.rated` records it; unrated games keep both ratings and game counts unchanged.
+- A game is rated when it was asked for rated. `games.rated` records it; unrated games keep both ratings and game counts unchanged.
+- Simulated players (`server/community.js`): a fixed, generated pool of ~1,800 players. Their database rows are made on first use and marked `users.is_bot = 1` internally only: never send `is_bot` to the browser or label them in the UI. The only disclosure is the footer asterisk in `site/site.js` `footer()` (and the same line on the game page). The live server plays their side in-process (`server/live.js` `driver`), with every AI call guarded. Their chat (`server/botChat.js`) never claims to be human: a sincere "are you a bot?" always gets the fixed honest line; keep that and its tests.
 - On the site, the game page always starts from the official rules for the chosen mode, and only the admin sees House rules. Off the site (saved file, Claude) House rules stay open.
 
 ## The website (server/ and site/)

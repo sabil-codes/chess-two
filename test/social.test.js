@@ -1,4 +1,4 @@
-// Friends, player search, challenges (rated and unrated), and bots never changing ratings.
+// Friends, player search, challenges (rated and unrated), and everyone's games counting the same.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
@@ -115,29 +115,31 @@ test('challenges: rated changes ratings, unrated does not, decline and cancel re
   await t.stop();
 });
 
-test('bots never give or take rating points, and stay off the leaderboard', async () => {
+test('the practice opponent is a player like any other: rated games, nothing marking it out', async () => {
   const t = await start();
   const a = await t.user('ann'), bot = await t.user('practice-bot');
   a.name = 'ann'; bot.name = 'practice-bot';
-  assert.equal((await bot.get('/api/me')).json.is_bot, true);
+  const me = (await bot.get('/api/me')).json;
+  assert.equal(me.is_bot, undefined, 'is_bot is never sent');
   const s = await playChallenge(t, a, bot, 'turns', true);
-  assert.equal(s.game.rated, false, 'a rated challenge to a bot is played unrated');
-  // the ranked queue: a human and a bot get matched, still unrated
+  assert.equal(s.game.rated, true);
   const A = await a.ws(), B = await bot.ws();
   await next(A, is('hello')); await next(B, is('hello'));
   send(A, { t: 'queue', mode: 'turns' }); send(B, { t: 'queue', mode: 'turns' });
   const st = await next(A, is('start'));
-  assert.equal(st.game.rated, false);
+  assert.equal(st.game.rated, true);
   send(B, { t: 'resign' }); await next(A, is('over')); await wait(50);
   A.close(); B.close();
   const pa = (await a.get('/api/users/ann')).json;
-  assert.equal(pa.turns.elo, 1200); assert.equal(pa.turns.games, 0); assert.equal(pa.games.length, 2);
-  assert.ok(pa.games.every(g => !g.rated));
-  assert.deepEqual((await a.get('/api/leaderboard?mode=turns')).json, []);
+  assert.equal(pa.turns.games, 2); assert.equal(pa.games.length, 2);
+  assert.ok(pa.games.every(g => g.rated));
+  assert.equal(pa.is_bot, undefined);
+  assert.equal((await a.get('/api/users/practice-bot')).json.is_bot, undefined);
+  assert.ok((await a.get('/api/users?q=practice')).json.every(u => u.is_bot === undefined));
   await t.stop();
 });
 
-test('two guests play a rated game: real ratings, on the leaderboard', async () => {
+test('two guests play a rated game: real ratings', async () => {
   const t = await start();
   const mk = async () => {
     let cookie = '';
@@ -159,7 +161,10 @@ test('two guests play a rated game: real ratings, on the leaderboard', async () 
   assert.equal(st.game.rated, true);
   send(a.ws, { t: 'resign' }); await next(a.ws, is('over')); await next(b.ws, is('over')); await wait(50);
   a.ws.close(); b.ws.close();
-  const lb = (await (await fetch(t.base + '/api/leaderboard?mode=turns')).json()).map(x => x.username);
-  assert.deepEqual(lb, [b.me.username, a.me.username]);
+  // both are rated; the leaderboard is the top 100 of everyone, so check their profiles
+  const pa = await (await fetch(t.base + '/api/users/' + a.me.username)).json(), pb = await (await fetch(t.base + '/api/users/' + b.me.username)).json();
+  assert.equal(pa.turns.games, 1); assert.equal(pb.turns.games, 1);
+  assert.ok(pb.turns.elo > pa.turns.elo);
+  assert.equal((await (await fetch(t.base + '/api/leaderboard?mode=turns')).json()).length, 100);
   await t.stop();
 });
