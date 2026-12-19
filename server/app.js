@@ -13,22 +13,16 @@ const { createLive } = require('./live.js');
 const { createChallenges, socialRouter } = require('./social.js');
 const { shopRouter } = require('./shop.js');
 const { puzzlesRouter } = require('./puzzles.js');
-const { seedBustlingBots, presenceRouter } = require('./presence.js');
+const { presenceRouter } = require('./presence.js');
+const community = require('./community.js');
 
 const ROOT = path.join(__dirname, '..');
 
-// opts: {dbPath, adminUsername, secureCookies, live: {speed, countdown, disconnectMs}}
+// opts: {dbPath, adminUsername, secureCookies, live: {speed, countdown, disconnectMs, ...}, community: false to turn off
+// community opponents in the live server}
 function createApp(opts = {}){
   const db = openDb(opts.dbPath || ':memory:');
   seedRules(db);
-  const pwFile = path.join(ROOT, 'data', 'bot-password');
-  let fleetPw = opts.botPassword || process.env.BOT_FLEET_PASSWORD || '';
-  if (!fleetPw && opts.dbPath && opts.dbPath !== ':memory:'){
-    fs.mkdirSync(path.dirname(pwFile), { recursive: true });
-    if (!fs.existsSync(pwFile)) fs.writeFileSync(pwFile, crypto.randomBytes(12).toString('hex'), { mode: 0o600 });
-    fleetPw = fs.readFileSync(pwFile, 'utf8').trim();
-  }
-  seedBustlingBots(db, { botPassword: fleetPw });
   const app = express();
   app.disable('x-powered-by');
   // behind a tunnel or reverse proxy on this machine (cloudflared, Caddy), trust its X-Forwarded-For for req.ip
@@ -62,7 +56,7 @@ function createApp(opts = {}){
     '/engine/puzzles.js': 'engine/puzzles.js', '../engine/puzzles.js': 'engine/puzzles.js',
     '/engine/ai.js': 'engine/ai.js', '../engine/ai.js': 'engine/ai.js',
     '/landing3d.js': 'site/landing3d.js', '/vendor/three.min.js': 'site/vendor/three.min.js',
-    '/kits.js': 'site/kits.js' };
+    '/kits.js': 'site/kits.js', '/worldmap.js': 'site/worldmap.js' };
   const pageCache = new Map(); // file -> {mtime, html}
   function versioned(file){
     const st = fs.statSync(file), hit = pageCache.get(file);
@@ -96,6 +90,19 @@ function createApp(opts = {}){
   app.use('/jellybrawl', stat('jellybrawl'));
   app.use('/', stat('site'));
 
+  // community players for the live server: opponents for anyone left waiting in a ranked queue, and challenge answers
+  const getRow = id => db.prepare('SELECT * FROM users WHERE id = ?').get(id);
+  const communityHooks = {
+    pick: (mode, elo, busy) => community.pickOpponent(db, mode, elo, busy),
+    prepare: (id, mode) => { const row = getRow(id); if (row) community.refreshRating(db, row, mode); },
+    persona: u => {
+      const p = community.find(u && u.username);
+      if (!p) return null;
+      const row = getRow(u.id);
+      return row && row.is_bot ? community.chatPersona(p, Math.max(row.elo_turns, row.elo_realtime)) : null;
+    },
+  };
+
   let live = null;
   // attach(httpServer) starts live ranked games on /ws for that server
   function attach(server){
@@ -105,7 +112,8 @@ function createApp(opts = {}){
       getRules: mode => getOfficial(db, mode),
       onGameEnd: rec => recordGame(db, rec),
       challenges,
-      getUser: id => db.prepare('SELECT * FROM users WHERE id = ?').get(id),
+      getUser: getRow,
+      community: opts.community === false ? null : communityHooks,
     }, opts.live || {}));
     server.on('close', () => live.close());
     return live;

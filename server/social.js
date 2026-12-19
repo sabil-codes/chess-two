@@ -3,11 +3,12 @@
 // Friends: a request from one player to another, accepted by the other. Either side can remove it.
 // Challenges: one player invites another to a game (mode, rated or not). They live in memory for 10 minutes; once
 // accepted, both players open the game page with ?challenge=<id> and the live server starts the game when both are
-// there (see live.js, {t:'join'}). A game is never rated when either player is a bot.
+// there (see live.js, {t:'join'}).
 'use strict';
 const crypto = require('node:crypto');
 const express = require('express');
 const { requireUser } = require('./auth.js');
+const community = require('./community.js');
 
 const MODES = ['turns', 'realtime'];
 const TTL = 10 * 60 * 1000;
@@ -49,7 +50,7 @@ function createChallenges(now = Date.now){
       const c = { id: crypto.randomUUID(),
         from: { id: from.id, username: from.username, country: from.country || 'US', avatar: from.avatar || '' },
         to: { id: to.id, username: to.username, country: to.country || 'US', avatar: to.avatar || '' },
-        mode, rated: !!rated && !from.is_bot && !to.is_bot, status: 'pending', created: now(), changed: now() };
+        mode, rated: !!rated, status: 'pending', created: now(), changed: now() };
       all.set(c.id, c);
       for (const fn of listeners) fn(c);
       return { challenge: c };
@@ -61,25 +62,37 @@ function createChallenges(now = Date.now){
 
 function socialRouter(db, challenges){
   const r = express.Router();
-  const byName = name => typeof name === 'string' && db.prepare('SELECT * FROM users WHERE username = ?').get(name);
+  const byName = name => community.lookupUser(db, name);
   const bad = (res, code, error) => res.status(code).json({ error });
 
   // find players by the start of their name
   r.get('/users', (req, res) => {
     const q = String(req.query.q || '').trim();
     if (!/^[A-Za-z0-9_-]{1,20}$/.test(q)) return res.json([]);
-    res.json(db.prepare(`SELECT username, ROUND(elo_turns) AS elo_turns, ROUND(elo_realtime) AS elo_realtime, country, avatar, is_bot FROM users
-      WHERE username LIKE ? ESCAPE '\\' AND pass_hash != '!' ORDER BY username COLLATE NOCASE LIMIT 10`).all(q.replace(/[_%\\]/g, '\\$&') + '%')
-      .map(u => Object.assign(u, { is_bot: !!u.is_bot })));
+    const rows = db.prepare(`SELECT username, ROUND(elo_turns) AS elo_turns, ROUND(elo_realtime) AS elo_realtime, country, avatar FROM users
+      WHERE username LIKE ? ESCAPE '\\' AND pass_hash != '!' ORDER BY username COLLATE NOCASE LIMIT 10`).all(q.replace(/[_%\\]/g, '\\$&') + '%');
+    // the rest of the community matches too
+    const have = new Set(rows.map(u => u.username.toLowerCase())), ql = q.toLowerCase();
+    for (const p of community.pool()){
+      if (rows.length >= 10) break;
+      if (!p.username.toLowerCase().startsWith(ql) || have.has(p.username.toLowerCase())) continue;
+      if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(p.username)) continue;
+      rows.push({ username: p.username, elo_turns: p.elo_turns, elo_realtime: p.elo_realtime, country: p.country, avatar: p.avatar });
+    }
+    rows.sort((a, b) => a.username.toLowerCase().localeCompare(b.username.toLowerCase()));
+    res.json(rows);
   });
 
   // ---- friends ----
   r.get('/friends', requireUser, (req, res) => {
     const me = req.user.id;
-    const rows = db.prepare(`SELECT f.requester_id, f.accepted_at, u.username, ROUND(u.elo_turns) AS elo_turns, ROUND(u.elo_realtime) AS elo_realtime, u.country, u.avatar, u.is_bot
+    // community players answer friend requests after a little while
+    db.prepare(`UPDATE friends SET accepted_at = ? WHERE requester_id = ? AND accepted_at IS NULL AND created_at < ?
+      AND addressee_id IN (SELECT id FROM users WHERE is_bot = 1)`).run(Date.now(), me, Date.now() - 45000);
+    const rows = db.prepare(`SELECT f.requester_id, f.accepted_at, u.username, ROUND(u.elo_turns) AS elo_turns, ROUND(u.elo_realtime) AS elo_realtime, u.country, u.avatar
       FROM friends f JOIN users u ON u.id = CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END
       WHERE f.requester_id = ? OR f.addressee_id = ? ORDER BY u.username COLLATE NOCASE`).all(me, me, me);
-    const pick = x => ({ username: x.username, elo_turns: x.elo_turns, elo_realtime: x.elo_realtime, country: x.country || 'US', avatar: x.avatar || '', is_bot: !!x.is_bot });
+    const pick = x => ({ username: x.username, elo_turns: x.elo_turns, elo_realtime: x.elo_realtime, country: x.country || 'US', avatar: x.avatar || '' });
     res.json({
       friends: rows.filter(x => x.accepted_at).map(pick),
       incoming: rows.filter(x => !x.accepted_at && x.requester_id !== me).map(pick),

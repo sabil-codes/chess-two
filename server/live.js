@@ -6,7 +6,7 @@
 // tick it was applied on, so a turn-based game can be replayed exactly for review.
 //
 // Protocol (JSON text frames). Client -> server:
-//   {t:'queue', mode:'turns'|'realtime'}   join that mode's ranked queue (a game against a bot is never rated)
+//   {t:'queue', mode:'turns'|'realtime'}   join that mode's ranked queue
 //   {t:'cancel'}                            leave the queue
 //   {t:'join', challenge}                   wait for (or start) an accepted challenge; see social.js
 //   {t:'req', k:'l', i, x, y, b}            launch piece i toward (x, y) with flick boost b (1 = none)
@@ -29,6 +29,7 @@
 const crypto = require('node:crypto');
 const { WebSocketServer } = require('ws');
 const E = require('../engine/engine.js');
+const AI = require('../engine/ai.js');
 
 const MODES = ['turns', 'realtime'];
 
@@ -43,12 +44,22 @@ const MODES = ['turns', 'realtime'];
 //   disconnectMs      how long a player may be gone before losing (default 60000)
 //   countdown         seconds before the first move (default 3)
 //   now               clock function (default Date.now), for tests
+//   community         optional: the player community (see app.js). When set, someone who waits in a ranked queue for
+//                     a few seconds without a match is paired with a community player near their rating, and challenges
+//                     to community players are accepted. The server plays their side with engine/ai.js:
+//                       pick(mode, elo, busy(id)) -> user row or null   prepare(id, mode)   persona(user) -> chat persona or null
+//   communityWait     [min, max] seconds in the queue before a community player is found (default [4, 9])
+//   communityAccept   [min, max] seconds before a community player accepts a challenge (default [2, 6])
+//   chat              chat module for community players (default ./botChat.js)
 function createLive(opts){
   const speed = opts.speed || 1;
   const disconnectMs = opts.disconnectMs ?? 60000;
   const countdown = opts.countdown ?? 3;
   const now = opts.now || Date.now;
-  const BOT_PAIR_WAIT = opts.botPairWait ?? 75;  // seconds two queued bots wait before playing each other
+  const community = opts.community || null;
+  const cWait = opts.communityWait || [4, 9], cAccept = opts.communityAccept || [2, 6];
+  const chatLib = opts.chat || require('./botChat.js');
+  const between = ([a, b]) => (a + Math.random() * (b - a)) * 1000;
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
   const queues = { turns: [], realtime: [] };   // [{user, ws, since}]
   const games = new Map();                       // id -> game
@@ -61,7 +72,25 @@ function createLive(opts){
     toUser(c.to.id, msg); toUser(c.from.id, msg);
     if (c.status === 'accepted') tryStart(c);
     else if (c.status !== 'pending' && c.status !== 'started') rooms.delete(c.id);
+    if (c.status === 'pending' && personaOf(c.to)) answerLater(c);
   });
+  function personaOf(u){
+    if (!community || !u) return null;
+    try { return community.persona(u) || null; } catch (e) { return null; }
+  }
+  // a community player looks at the challenge and accepts it; they are then waiting in the game room
+  function answerLater(c){
+    const t = setTimeout(() => {
+      try {
+        if (c.status !== 'pending') return;
+        if (byUser.has(c.to.id)) return ch.set(c, 'declined');
+        if (!rooms.has(c.id)) rooms.set(c.id, new Set());
+        rooms.get(c.id).add(c.to.id);
+        ch.set(c, 'accepted');
+      } catch (e) { console.error('challenge answer failed', e); }
+    }, between(cAccept));
+    t.unref?.();
+  }
 
   opts.server.on('upgrade', async (req, socket, head) => {
     if (new URL(req.url, 'http://x').pathname !== '/ws') return; // someone else's upgrade
@@ -85,6 +114,7 @@ function createLive(opts){
     if (!set || c.status !== 'accepted' || !set.has(c.from.id) || !set.has(c.to.id)) return;
     if (byUser.has(c.from.id) || byUser.has(c.to.id)) return;
     rooms.delete(c.id);
+    for (const u of [c.from, c.to]) if (personaOf(u)) try { community.prepare(u.id, c.mode); } catch (e) {}
     const get = u => (opts.getUser && opts.getUser(u.id)) || u;
     leaveQueues(c.from.id); leaveQueues(c.to.id);
     ch.set(c, 'started');
@@ -125,7 +155,7 @@ function createLive(opts){
       if (!MODES.includes(m.mode)) return send(ws, { t: 'error', error: 'unknown mode' });
       if (byUser.has(user.id)) return send(ws, { t: 'error', error: 'you already have a game in progress' });
       leaveQueues(user.id);
-      queues[m.mode].push({ user, since: now() });
+      queues[m.mode].push({ user, since: now(), communityAt: now() + between(cWait) });
       send(ws, { t: 'queued', mode: m.mode });
       match(m.mode);
     } else if (m.t === 'cancel'){
@@ -145,10 +175,8 @@ function createLive(opts){
       if (!g || g.done) return send(ws, { t: 'rej', error: 'no game in progress' });
       const side = sideOf(g, user.id);
       const req = m.k === 'e' ? { k: 'e', i: m.i | 0 } : { k: 'l', i: m.i | 0, x: +m.x, y: +m.y, b: +m.b || 1 };
-      const tick = g.game.st.tick;
-      const r = g.game.request(side, req);
+      const r = play(g, side, req);
       if (!r.ok) return send(ws, { t: 'rej', error: r.error });
-      g.moves.push({ t: tick, s: side, r: req });
     } else if (m.t === 'chat'){
       const g = games.get(byUser.get(user.id));
       if (!g || g.done) return send(ws, { t: 'rej', error: 'no game in progress' });
@@ -163,10 +191,19 @@ function createLive(opts){
       const msg = { t: 'chat', side, from: user.username, country: user.country || 'US', avatar: user.avatar || '', text, ts };
       toUser(g.white.id, msg);
       toUser(g.black.id, msg);
+      for (const d of g.drivers) if (d.side !== side) d.heard(user.username, text);
     } else if (m.t === 'resign'){
       const g = games.get(byUser.get(user.id));
       if (g && !g.done) resign(g, sideOf(g, user.id));
     } else send(ws, { t: 'error', error: 'unknown message' });
+  }
+
+  // every accepted request is recorded with the tick it was applied on
+  function play(g, side, req){
+    const tick = g.game.st.tick;
+    const r = g.game.request(side, req);
+    if (r.ok) g.moves.push({ t: tick, s: side, r: req });
+    return r;
   }
 
   // resignations are recorded like moves, so a replay ends the same way
@@ -189,8 +226,6 @@ function createLive(opts){
       let best = -1, bd = Infinity;
       for (let j = 0; j < q.length; j++){
         if (j === i || q[j].user.id === a.user.id) continue;
-        // Two bots only play each other once both have waited a while, so a bot is usually free for a person.
-        if (a.user.is_bot && q[j].user.is_bot && (waited < BOT_PAIR_WAIT || (now() - q[j].since) / 1000 < BOT_PAIR_WAIT)) continue;
         const d = Math.abs(elo(a.user, mode) - elo(q[j].user, mode));
         if (d <= win && d < bd){ bd = d; best = j; }
       }
@@ -202,8 +237,25 @@ function createLive(opts){
     }
   }
 
-  // rated: wanted rated; it is rated only if neither player is a bot
+  // Nobody near your rating after a few seconds: a community player near your rating sits down instead.
+  function matchCommunity(mode){
+    if (!community) return;
+    for (const q of queues[mode].slice()){
+      if (now() < q.communityAt) continue;
+      let opp = null;
+      try {
+        const queued = id => MODES.some(md => queues[md].some(x => x.user.id === id));
+        opp = community.pick(mode, elo(fresh(q.user), mode), id => byUser.has(id) || queued(id));
+      } catch (e) { console.error('community pick failed', e); }
+      if (!opp){ q.communityAt = now() + 3000; continue; }
+      queues[mode] = queues[mode].filter(x => x !== q);
+      start(mode, q.user, opp, true);
+    }
+  }
+  const fresh = u => (opts.getUser && opts.getUser(u.id)) || u;
+
   function start(mode, u1, u2, rated){
+    u1 = fresh(u1); u2 = fresh(u2);
     const flip = crypto.randomInt(2) === 1;
     const [w, b] = flip ? [u2, u1] : [u1, u2];
     const rules = opts.getRules(mode);
@@ -213,11 +265,15 @@ function createLive(opts){
     game.setup(); game.st.running = true; game.st.count = countdown;
     const g = {
       id: crypto.randomUUID(), mode, game, seed, rules: { version: rules.version, params },
-      rated: rated !== false && !w.is_bot && !b.is_bot,
+      rated: rated !== false,
       white: { id: w.id, username: w.username, elo: elo(w, mode), country: w.country || 'US', avatar: w.avatar || '' },
       black: { id: b.id, username: b.username, elo: elo(b, mode), country: b.country || 'US', avatar: b.avatar || '' },
-      moves: [], away: { w: null, b: null }, startedAt: now(), done: false, snapT: 0,
+      moves: [], away: { w: null, b: null }, startedAt: now(), done: false, snapT: 0, drivers: [], chat: [],
     };
+    for (const [side, u] of [['w', w], ['b', b]]){
+      const persona = personaOf(u);
+      if (persona) g.drivers.push(driver(g, side, u, persona));
+    }
     games.set(g.id, g); byUser.set(w.id, g.id); byUser.set(b.id, g.id);
     for (const u of [w, b]){ toUser(u.id, { t: 'start', game: gameInfo(g, u.id) }); toUser(u.id, { t: 'snap', s: game.snapshot() }); }
   }
@@ -236,6 +292,106 @@ function createLive(opts){
     if (opts.onGameEnd) Promise.resolve().then(() => opts.onGameEnd(record)).catch(e => console.error('onGameEnd failed', e));
   }
 
+  // The server plays a community player's side: the engine AI at a level that fits their rating, with human-like
+  // thinking time, and chat through botChat.js. Every AI call is guarded: a failure skips that move and nothing else.
+  function driver(g, side, user, persona){
+    // the AI level follows the player's rating in this mode
+    const r = elo(user, g.mode), level = r < 1050 ? 'easy' : r < 1400 ? 'normal' : r < 1750 ? 'hard' : 'master';
+    const cfg = AI.levelConfig(level);
+    const state = { recent: [], idle: 0 };
+    const speedK = { easy: 1.25, normal: 1, hard: 0.9, master: 0.8 }[level] || 1;
+    let nextAt = 0, qteAt = 0, fails = 0, moves = 0, hadQueen = true, lastEnemy = 16, opened = false, evT = 0, warned = false;
+    const G = g.game;
+    const req = a => ({ k: 'l', i: G.pieces.indexOf(a.p), x: a.ex, y: a.ey, b: +(a.boost || 1).toFixed(2) });
+    const thinkMs = () => {
+      if (moves < 2) return 900 + Math.random() * 1800;
+      let ms = (1600 + Math.random() * 4200) * speedK;
+      if (Math.random() < 0.12) ms += 2500 + Math.random() * 6000; // a long think now and then
+      return ms;
+    };
+    const rtGap = () => ({ easy: [1100, 2300], normal: [700, 1600], hard: [450, 1100], master: [300, 800] }[level] || [700, 1600])
+      .reduce((a, b) => a + Math.random() * (b - a));
+    function say(text){
+      if (!text || g.done) return;
+      const msg = { t: 'chat', side, from: user.username, country: user.country || 'US', avatar: user.avatar || '', text, ts: now() };
+      g.chat.push({ from: user.username, text });
+      toUser(g.white.id, msg); toUser(g.black.id, msg);
+    }
+    const later = res => {
+      if (!res || !res.text) return;
+      const t = setTimeout(() => { try { say(res.text); } catch (e) {} }, res.delayMs || 1500);
+      t.unref?.();
+    };
+    const summary = () => {
+      const mine = G.pieces.filter(p => p.alive && p.side === side).length, theirs = G.pieces.filter(p => p.alive && p.side !== side).length;
+      return `${G.turns() ? 'turns' : 'realtime'} tick ${G.st.tick}, mine=${mine} pcs, opp=${theirs} pcs`;
+    };
+    const remark = event => {
+      try { Promise.resolve(chatLib.maybeSporadicRemark({ bot: persona, event, gameSummary: summary(), chatHistory: g.chat })).then(later, () => {}); } catch (e) {}
+    };
+    function attempt(){
+      let a = null;
+      try {
+        a = G.turns() ? AI.chooseBestTurnMove(E, G, side, level, state).best : AI.decideRealtime(E, G, side, level, state);
+      } catch (e){
+        if (!warned){ warned = true; console.error('community player move failed (skipped)', e && e.message); }
+        a = null;
+      }
+      if (a && play(g, side, req(a)).ok) return true;
+      if (!G.turns() || ++fails < 2) return false;
+      // turn-based and stuck: any legal move rather than letting the clock run out
+      const opts = [];
+      for (const p of G.pieces) if (p.alive && p.side === side && !p.mv) for (const c of G.candidates(p)) if (!G.launchError(p, c)) opts.push(c);
+      while (opts.length){
+        const c = opts.splice(Math.floor(Math.random() * opts.length), 1)[0];
+        if (play(g, side, req(c)).ok) return true;
+      }
+      return false;
+    }
+    return {
+      side,
+      heard(from, text){
+        g.chat.push({ from, text });
+        try { Promise.resolve(chatLib.maybeBotReply({ bot: persona, opponentText: text, gameSummary: summary(), chatHistory: g.chat })).then(later, () => {}); } catch (e) {}
+      },
+      tick(){
+        try {
+          const st = G.st, t = now();
+          if (g.done || st.over || st.count > 0) return;
+          if (!opened){ opened = true; remark('opening'); }
+          if (++evT >= 30){
+            evT = 0;
+            const q = G.pieces.some(p => p.alive && p.side === side && p.type === 'q');
+            if (hadQueen && !q){ hadQueen = false; remark('queen_loss'); }
+            const enemy = G.pieces.filter(p => p.alive && p.side !== side).length;
+            if (lastEnemy - enemy >= 2) remark('multi_capture');
+            lastEnemy = enemy;
+          }
+          // en passant: take it after a human reaction time, if this player notices
+          if (st.qte && st.qte.side === side && st.qte.takers && st.qte.takers.length){
+            if (!qteAt) qteAt = Math.random() < cfg.qte ? t + 250 + Math.random() * 500 : Infinity;
+            if (t >= qteAt){ qteAt = Infinity; play(g, side, { k: 'e', i: G.pieces.indexOf(st.qte.takers[0]) }); }
+            return;
+          }
+          qteAt = 0;
+          if (G.turns()){
+            if (st.turn !== side || st.phase !== 'aim'){ nextAt = 0; return; }
+            if (!nextAt){ nextAt = t + thinkMs(); return; }
+            if (t < nextAt) return;
+            if (attempt()){ moves++; fails = 0; nextAt = 0; } else nextAt = t + 900;
+          } else {
+            if (!nextAt){ nextAt = t + 700 + Math.random() * 1200; return; }
+            if (t < nextAt) return;
+            if (attempt()) moves++;
+            nextAt = t + rtGap();
+          }
+        } catch (e){
+          if (!warned){ warned = true; console.error('community player tick failed (skipped)', e && e.message); }
+        }
+      },
+    };
+  }
+
   // One loop for every game: fixed engine ticks, snapshots at 20 Hz, disconnect forfeits, matchmaking.
   let matchT = 0;
   function step(){
@@ -245,6 +401,7 @@ function createLive(opts){
         if (g.away[side] && now() - g.away[side] >= disconnectMs && !g.game.st.over)
           resign(g, side, (side === 'w' ? 'White' : 'Black') + ' left the game.');
       }
+      for (const d of g.drivers) d.tick();
       for (let k = 0; k < speed && !g.game.st.over; k++){ g.game.update(E.TICK); g.game.fadeMsg(E.TICK); }
       if (g.game.st.over){ finish(g); continue; }
       if (++g.snapT >= 3){
@@ -253,7 +410,10 @@ function createLive(opts){
         for (const u of [g.white, g.black]) toUser(u.id, { t: 'snap', s });
       }
     }
-    if (++matchT >= 60){ matchT = 0; for (const mode of MODES) if (queues[mode].length > 1) match(mode); }
+    if (++matchT >= 30){
+      matchT = 0;
+      for (const mode of MODES){ if (queues[mode].length > 1) match(mode); matchCommunity(mode); }
+    }
   }
   // setInterval drifts; keep an accumulator so 60 steps happen per real second on average
   let acc = 0, last = performance.now();

@@ -336,7 +336,7 @@ test('game points: winner +25, loser +8, draw +12 each (non-bot)', async () => {
   wa.close(); wb.close(); await t.stop();
 });
 
-test('non-bot accounts only get points: bot games dont award points', async () => {
+test('games against the practice opponent award points like any other', async () => {
   const t = await start({ botUsernames: 'bot-test-rt' }), A = t.client(), B = t.client();
   await A.post('/api/signup', { username: 'regular1', password: 'longenough', country: 'DE' });
   await B.post('/api/signup', { username: 'bot-test-rt', password: 'longenough' });
@@ -360,7 +360,7 @@ test('non-bot accounts only get points: bot games dont award points', async () =
   await new Promise(r => setTimeout(r, 200));
   const regC = t.client(); await regC.post('/api/signup', { username: 'regular1', password: 'longenough', country: 'DE' });
   const regProf = (await regC.get('/api/users/regular1')).json;
-  assert.equal(regProf.points, 150, 'regular player who played a bot gets no points');
+  assert.ok(regProf.points >= 158, 'points awarded: ' + regProf.points);
   wa.close(); wb.close(); await t.stop();
 });
 

@@ -641,7 +641,12 @@ function chooseBestTurnMove(E, g, side, mode, state){
 
 function escapesThreat(g, a, m){
   const R = g.R;
-  if (m.mv.mode === 'jump') return Math.hypot(a.ex - m.mv.tx, a.ey - m.mv.ty) > 2 * R + 0.18;
+  if (!m.mv) return true;
+  if (m.mv.mode === 'jump'){
+    if (!isFinite(m.mv.tx) || !isFinite(m.mv.ty)) return true;
+    return Math.hypot(a.ex - m.mv.tx, a.ey - m.mv.ty) > 2 * R + 0.18;
+  }
+  if (!Array.isArray(m.mv.d)) return true;
   const cx = a.ex - m.x, cy = a.ey - m.y, d = m.mv.d, proj = cx * d[0] + cy * d[1];
   if (proj < -0.1 || proj > m.mv.rem + 2 * R) return true;
   return Math.abs(cx * d[1] - cy * d[0]) > 2 * R + 0.14;
@@ -685,6 +690,8 @@ function decideRealtime(E, g, side, mode, state){
     const threats = [];
     for (const m of g.pieces){
       if (!m.alive || m.side !== en || !m.mv) continue;
+      // a mover seen only through a snapshot has no path details (mv = {}): nothing to dodge
+      if (m.mv.mode === 'jump' ? !(isFinite(m.mv.tx) && isFinite(m.mv.ty)) : !Array.isArray(m.mv.d)) continue;
       if (m.mv.mode === 'jump'){
         for (const q of ready){
           if (Math.hypot(q.x - m.mv.tx, q.y - m.mv.ty) < g.rad(q) + g.rad(m) + 0.12){
@@ -692,7 +699,7 @@ function decideRealtime(E, g, side, mode, state){
           }
         }
       } else if (m.mv.mode !== 'push'){
-        const h = g.castRay(m.x, m.y, m.mv.d, Math.min(m.mv.rem, g.wallDist(m.x, m.y, m.mv.d)), new Set([m]), en, g.rad(m), m);
+        const h = g.castRay(m.x, m.y, m.mv.d, Math.min(m.mv.rem ?? Infinity, g.wallDist(m.x, m.y, m.mv.d)), new Set([m]), en, g.rad(m), m);
         if (h && h.q.side === side && !h.q.mv && h.q.cd <= 0){
           threats.push({q: h.q, m, tti: h.t / Math.max(1, m.mv.spd || P.speed)});
         }

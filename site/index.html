@@ -14,6 +14,7 @@
 <script src="/demo.js" defer></script>
 <script src="/vendor/three.min.js"></script>
 <script src="/landing3d.js" defer></script>
+<script src="/worldmap.js" defer></script>
 <title>Chess Two · Chess without squares</title>
 <meta name="description" content="Chess Two is chess without squares. Launch your pieces along their chess lines; the first thing they hit is taken. Play turn-based with a clock, or in real time where both sides move at once.">
 <style>
@@ -45,6 +46,14 @@
 .l-down:hover{color:var(--ink)} .l-down span{display:inline-block;animation:l-bob 2s ease-in-out infinite}
 @keyframes l-bob{50%{transform:translateY(4px)}}
 .l-watch{padding-top:24px}
+/* live games world map, under the hero */
+.l-world{position:relative;padding:56px 0 8px}
+.l-world::before{content:"";position:absolute;inset:0 -20vw;z-index:-1;pointer-events:none;
+  background:radial-gradient(50% 60% at 50% 55%,rgba(47,211,147,.10) 0%,rgba(11,18,16,0) 70%)}
+.l-world-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 28px;flex-wrap:wrap;margin-bottom:22px}
+.l-world-head h2{margin-top:10px;text-shadow:0 0 28px rgba(94,240,200,.18)}
+.l-world-head .lede{max-width:44ch;margin:0}
+@media (max-width:760px){.l-world{padding-top:28px}}
 @media (max-width:760px){
   .l-hero{align-items:flex-start;min-height:calc(100svh - 64px)}
   .l-hero-in{padding:28px 0 46vh}
@@ -79,6 +88,13 @@
   <a class="l-down" href="#watch" aria-label="Watch a live game">Watch a live game <span aria-hidden="true">&darr;</span></a>
 </section>
 <main class="container">
+  <section class="l-world" aria-labelledby="world-h">
+    <div class="l-world-head">
+      <div><span class="eyebrow">Live now</span><h2 id="world-h">Games happening around the world.</h2></div>
+      <p class="lede muted">Every dot is a game in progress. Lines join players in different countries. Hover a dot to see who is playing.</p>
+    </div>
+    <div data-worldmap></div>
+  </section>
   <section class="hero l-watch" id="watch">
     <div>
       <span class="eyebrow">Live demo</span>

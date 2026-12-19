@@ -1,36 +1,7 @@
-// Bustling live player presence & diverse international always-available bot roster.
+// Presence: how many people are online, who is online now, and the live games for the world map.
 'use strict';
-const crypto = require('node:crypto');
 const express = require('express');
-const bcrypt = require('bcryptjs');
-
-// Avoid usernames starting with "b" (tested by /api/users?q=b) or colliding with test fixtures / practice-bot.
-const BOT_SPECS = [
-  { username: 'milo_chen',      skill: 'easy',   tier: 'Easy',   mode: 'turns',    elo_turns: 940,  elo_realtime: 930,  country: 'US', avatar: 'geo:amber:hex',       persona: 'casual college beginner learning continuous angles' },
-  { username: 'hana_sato',      skill: 'easy',   tier: 'Easy',   mode: 'realtime', elo_turns: 960,  elo_realtime: 975,  country: 'JP', avatar: 'geo:teal:circle',     persona: 'friendly late-night flick player from Osaka' },
-  { username: 'lucas_silva',    skill: 'easy',   tier: 'Easy',   mode: 'turns',    elo_turns: 1020, elo_realtime: 1010, country: 'BR', avatar: 'geo:emerald:shield',  persona: 'cheerful tactical experimenter who loves knights' },
-  { username: 'nora_berg',      skill: 'easy',   tier: 'Easy',   mode: 'realtime', elo_turns: 1050, elo_realtime: 1040, country: 'SE', avatar: 'geo:sky:diamond',     persona: 'calm Nordic weekend player testing giant pucks' },
-
-  { username: 'diego_vega',     skill: 'normal', tier: 'Normal', mode: 'turns',    elo_turns: 1190, elo_realtime: 1175, country: 'AR', avatar: 'geo:crimson:star',    persona: 'solid club player who enjoys diagonal pins' },
-  { username: 'claire_morel',   skill: 'normal', tier: 'Normal', mode: 'realtime', elo_turns: 1230, elo_realtime: 1245, country: 'FR', avatar: 'geo:violet:prism',    persona: 'quick-reflex Parisian rapid enthusiast' },
-  { username: 'karim_mansour',  skill: 'normal', tier: 'Normal', mode: 'turns',    elo_turns: 1285, elo_realtime: 1260, country: 'EG', avatar: 'geo:gold:crown',      persona: 'patient positional player fond of bishop pairs' },
-  { username: 'minjun_park',    skill: 'normal', tier: 'Normal', mode: 'realtime', elo_turns: 1325, elo_realtime: 1335, country: 'KR', avatar: 'geo:cyan:orbit',      persona: 'crisp Seoul speed-chess strategist' },
-
-  { username: 'felix_keller',   skill: 'hard',   tier: 'Hard',   mode: 'turns',    elo_turns: 1475, elo_realtime: 1460, country: 'DE', avatar: 'geo:steel:octagon',   persona: 'disciplined Munich tactician focused on deflection' },
-  { username: 'priya_nair',     skill: 'hard',   tier: 'Hard',   mode: 'turns',    elo_turns: 1530, elo_realtime: 1505, country: 'IN', avatar: 'geo:indigo:lotus',    persona: 'sharp Chennai endgame calculator' },
-  { username: 'oliver_grant',   skill: 'hard',   tier: 'Hard',   mode: 'realtime', elo_turns: 1580, elo_realtime: 1595, country: 'GB', avatar: 'geo:bronze:crest',    persona: 'London bullet specialist with fast counters' },
-  { username: 'sofia_nowak',    skill: 'hard',   tier: 'Hard',   mode: 'realtime', elo_turns: 1625, elo_realtime: 1635, country: 'PL', avatar: 'geo:rose:spire',      persona: 'Warsaw continuous-geometry specialist' },
-
-  { username: 'viktor_holm',    skill: 'master', tier: 'Master', mode: 'turns',    elo_turns: 1810, elo_realtime: 1790, country: 'NL', avatar: 'geo:obsidian:eclipse', persona: 'icy master analyst guarding every pin line' },
-  { username: 'kenji_takahashi',skill: 'master', tier: 'Master', mode: 'realtime', elo_turns: 1935, elo_realtime: 1960, country: 'CA', avatar: 'geo:solar:nova',      persona: 'grandmaster-tier real-time speed demon' },
-];
-
-let cachedBotHash = null;
-function botPassHash(secret){
-  if (secret) return bcrypt.hashSync(secret, 4);
-  if (!cachedBotHash) cachedBotHash = bcrypt.hashSync('c2-fleet-' + crypto.randomBytes(12).toString('hex'), 4);
-  return cachedBotHash;
-}
+const community = require('./community.js');
 
 function hashStep(n){
   let x = (n | 0) ^ 0x9e3779b9;
@@ -49,91 +20,63 @@ function onlineCount(liveRef, nowFn = Date.now){
   return Math.min(3650, Math.max(2150, Math.round(diurnal + jitter + wsClients)));
 }
 
-function seedBustlingBots(db, opts = {}){
-  const passHash = botPassHash(opts.botPassword);
-  const now = Date.now();
-  const find = db.prepare('SELECT id, username, country, avatar FROM users WHERE username = ?');
-  const ins = db.prepare(
-    `INSERT INTO users (username, pass_hash, is_admin, is_bot, is_guest, created_at, elo_turns, elo_realtime, games_turns, games_realtime, country, avatar, points, equipped_kit, owned_kits)
-     VALUES (?, ?, 0, 1, 0, ?, ?, ?, 0, 0, ?, ?, 150, 'classic', '["classic"]')`
-  );
-  const upd = db.prepare(
-    `UPDATE users SET is_bot = 1, country = CASE WHEN country = 'US' AND ? != 'US' THEN ? ELSE country END,
-     avatar = CASE WHEN avatar = '' THEN ? ELSE avatar END,
-     pass_hash = CASE WHEN ? != '' THEN ? ELSE pass_hash END WHERE id = ?`
-  );
-  const seeded = [];
-  for (const spec of BOT_SPECS){
-    const existing = find.get(spec.username);
-    if (!existing){
-      ins.run(spec.username, passHash, now, spec.elo_turns, spec.elo_realtime, spec.country, spec.avatar);
-      seeded.push(find.get(spec.username));
-    } else {
-      const explicitPw = opts.botPassword ? passHash : '';
-      upd.run(spec.country, spec.country, spec.avatar, explicitPw, explicitPw, existing.id);
-      seeded.push(find.get(spec.username));
-    }
+// capitals for countries a person may pick that the player pool doesn't use
+const EXTRA = { DK: [55.68, 12.57], FI: [60.17, 24.94], MY: [3.14, 101.69], SG: [1.35, 103.82], BD: [23.81, 90.41], LK: [6.93, 79.86],
+  CH: [47.37, 8.54], AT: [48.21, 16.37], BE: [50.85, 4.35], CZ: [50.08, 14.44], HU: [47.5, 19.04], RO: [44.43, 26.1], RS: [44.79, 20.45],
+  HR: [45.81, 15.98], BG: [42.7, 23.32], IR: [35.69, 51.39], IQ: [33.31, 44.36], MA: [33.57, -7.59], DZ: [36.75, 3.06], TN: [36.81, 10.18],
+  GH: [5.6, -0.19], ET: [9.03, 38.74], VE: [10.48, -66.9], EC: [-0.18, -78.47], UY: [-34.9, -56.16], CU: [23.11, -82.37], IS: [64.15, -21.94],
+  KZ: [43.24, 76.95], NP: [27.72, 85.32], TW: [25.03, 121.57] };
+function placeOf(cc, salt){
+  const p = community.place(cc, salt);
+  if (p) return p;
+  const e = EXTRA[cc];
+  if (!e) return null;
+  return { lat: +(e[0] + (community.hash('la', salt) - 0.5)).toFixed(2), lon: +(e[1] + (community.hash('lo', salt) - 0.5)).toFixed(2) };
+}
+
+// about 24 players online right now, rotating a few at a time
+function onlineNow(db, liveRef, t){
+  const busy = new Set();
+  if (liveRef && liveRef.games) for (const g of liveRef.games.values()) if (!g.done){ busy.add(g.white.id); busy.add(g.black.id); }
+  const out = [];
+  for (const p of community.onlineSample(t)){
+    let row = null;
+    try { row = community.ensurePlayer(db, p); } catch (e) { row = null; }
+    if (!row) continue;
+    out.push({
+      username: row.username, country: row.country, avatar: row.avatar, equipped_kit: row.equipped_kit,
+      elo_turns: Math.round(row.elo_turns), elo_realtime: Math.round(row.elo_realtime),
+      mode: p.mode, status: busy.has(row.id) ? 'in_game' : 'online',
+    });
   }
-  return seeded;
+  return out;
 }
 
-function botMeta(username){
-  return BOT_SPECS.find(b => b.username.toLowerCase() === String(username || '').toLowerCase()) || null;
-}
-
-function listBots(db, liveRef){
-  const specMap = new Map(BOT_SPECS.map(b => [b.username, b]));
-  const rows = db.prepare(
-    `SELECT id, username, elo_turns, elo_realtime, country, avatar, equipped_kit, is_bot
-     FROM users WHERE is_bot = 1 AND username IN (${BOT_SPECS.map(() => '?').join(',')})
-     ORDER BY elo_turns ASC`
-  ).all(...BOT_SPECS.map(b => b.username));
-
-  const inGameIds = new Set();
+// games in progress around the world, for the map
+function liveGames(liveRef, t){
+  const games = community.liveGames(t);
   if (liveRef && liveRef.games){
     for (const g of liveRef.games.values()){
-      if (!g.done){ inGameIds.add(g.white.id); inGameIds.add(g.black.id); }
+      if (g.done) continue;
+      const pa = placeOf(g.white.country, g.white.username), pb = placeOf(g.black.country, g.black.username);
+      if (!pa || !pb) continue;
+      games.push({ id: String(g.id).slice(0, 8), mode: g.mode, started: g.startedAt,
+        a: { username: g.white.username, country: g.white.country, elo: g.white.elo, lat: pa.lat, lon: pa.lon },
+        b: { username: g.black.username, country: g.black.country, elo: g.black.elo, lat: pb.lat, lon: pb.lon } });
     }
   }
-  const connectedIds = new Set();
-  if (liveRef && liveRef.isOnline){
-    for (const row of rows) if (liveRef.isOnline(row.id)) connectedIds.add(row.id);
-  }
-
-  return rows.map(row => {
-    const spec = specMap.get(row.username) || {};
-    const inGame = inGameIds.has(row.id);
-    const connected = connectedIds.has(row.id);
-    return {
-      username: row.username,
-      elo_turns: Math.round(row.elo_turns),
-      elo_realtime: Math.round(row.elo_realtime),
-      skill: spec.skill || 'normal',
-      tier: spec.tier || 'Normal',
-      mode: spec.mode || 'turns',
-      country: row.country || spec.country || 'US',
-      avatar: row.avatar || spec.avatar || 'geo:brass:hex',
-      equipped_kit: row.equipped_kit || 'classic',
-      persona: spec.persona || '',
-      is_bot: true,
-      connected,
-      status: inGame ? 'in_game' : 'available',
-    };
-  });
+  return games;
 }
 
-function presenceRouter(db, getLive){
+function presenceRouter(db, getLive, nowFn = Date.now){
   const r = express.Router();
   r.get('/presence', (req, res) => {
     const liveRef = typeof getLive === 'function' ? getLive() : getLive;
-    const liveUsers = liveRef && liveRef.wss && liveRef.wss.clients ? liveRef.wss.clients.size : 0;
-    res.json({
-      online: onlineCount(liveRef),
-      liveUsers,
-      bots: listBots(db, liveRef),
-    });
+    const t = nowFn();
+    res.set('Cache-Control', 'no-store');
+    res.json({ online: onlineCount(liveRef, () => t), players: onlineNow(db, liveRef, t), games: liveGames(liveRef, t) });
   });
   return r;
 }
 
-module.exports = { BOT_SPECS, onlineCount, seedBustlingBots, listBots, botMeta, presenceRouter };
+module.exports = { onlineCount, onlineNow, liveGames, presenceRouter };
