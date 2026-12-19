@@ -11,6 +11,7 @@
 //      without an uncaught exception or console.error
 //   3. chess-two only: plays a turn-based and a real-time game against its own computer player
 //      (a scripted white side), and fails if either side stops launching or anything throws
+//      and plays each of the five opening morphs (?intro=<name>) and checks pickIntroStyle's odds
 //   4. any test files in engine/ (engine/*.test.js) pass under node --test
 // Exit code 0 = all good, 1 = something failed (details printed).
 
@@ -109,6 +110,35 @@ function playTest(timing, ms){
   });
 }
 
+// chess-two only: play each opening morph (?intro=<name>) through, and check pickIntroStyle's eclipse odds
+async function introCheck(chrome) {
+  const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' });
+  const c = await cdp((await res.json()).webSocketDebuggerUrl);
+  const errors = [];
+  c.on(m => {
+    if (m.method === 'Runtime.exceptionThrown') errors.push(`uncaught: ${m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text}`);
+    else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push('console.error: ' + m.params.args.map(a => a.value ?? a.description ?? '').join(' '));
+  });
+  await c.send('Runtime.enable'); await c.send('Page.enable');
+  await c.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  const ev = async x => (await c.send('Runtime.evaluate', { returnByValue: true, expression: x })).result.value;
+  const styles = ['aether', 'vortex', 'prism', 'magnetic', 'eclipse'];
+  for (const s of styles) {
+    await c.send('Page.navigate', { url: pathToFileURL(join(ROOT, 'chess-two', 'index.html')).href + '?intro=' + s });
+    await new Promise(r => setTimeout(r, 1300));
+    const got = await ev('window.ChessTwo && window.ChessTwo.introStyle');
+    if (got !== s) errors.push(`?intro=${s} played ${got}`);
+    await new Promise(r => setTimeout(r, 1700));
+  }
+  const odds = await ev(`(() => { const C2 = window.ChessTwo, n = 20000, rate = e => { let k = 0; for (let i = 0; i < n; i++) if (C2.pickIntroStyle(e) === 'eclipse') k++; return k/n; };
+    return {list: C2.INTRO_STYLES.join(), low: rate(1000), mid: rate(1550), high: rate(2100), bad: [900, 1200, 2500, NaN].some(e => !C2.INTRO_STYLES.includes(C2.pickIntroStyle(e)))}; })()`);
+  if (!odds || odds.list !== styles.join()) errors.push('INTRO_STYLES is ' + (odds && odds.list));
+  else if (odds.bad || odds.low > .03 || odds.high < .18 || odds.high > .26 || !(odds.mid > odds.low && odds.mid < odds.high)) errors.push('pickIntroStyle eclipse odds off: ' + JSON.stringify(odds));
+  c.close();
+  errors.forEach(e => fail('chess-two', 'intro: ' + e));
+  if (!errors.length) console.log(`ok   chess-two intros: all 5 play without errors; eclipse odds ${odds.low.toFixed(3)} at 1000 Elo, ${odds.high.toFixed(3)} at 2100`);
+}
+
 async function runtimeCheck(game, chrome) {
   const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' });
   const target = await res.json();
@@ -156,7 +186,7 @@ if (!failed) {
   if (!CHROME) { console.log('WARN: no Chrome found, skipped the runtime check (set CHROME_PATH)'); }
   else {
     const chrome = await startChrome();
-    try { for (const g of games) await runtimeCheck(g, chrome); }
+    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')) await introCheck(chrome); }
     finally { chrome.proc.kill(); setTimeout(() => rmSync(chrome.prof, { recursive: true, force: true }), 500); }
   }
 }
