@@ -43,6 +43,15 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .who{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;min-width:96px}
 .chip{width:16px;height:16px;border-radius:50%;border:2px solid var(--brass)}
 .chip.w{background:#f2eee2}.chip.b{background:#2a2521}
+.flag{font-size:15px;line-height:1}.flag:empty,.av[hidden]{display:none}
+.av{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:700;color:#141210;flex:none}
+.chat{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.chat summary{cursor:pointer;font-weight:600;font-size:14px}
+.chat-log{max-height:170px;overflow:auto;margin:8px 0;display:grid;gap:4px;font-size:13px;line-height:1.35}
+.chat-log p{margin:0;overflow-wrap:anywhere}.chat-log b{color:var(--brass);font-weight:600}.chat-log .me b{color:var(--ink)}
+.chat-log .sys{color:var(--muted);font-style:italic}
+.chat form{display:flex;gap:6px}.chat input{flex:1;min-width:0;padding:6px 10px;font-size:13px}.chat button{padding:6px 10px;font-size:13px}
+.sim-note{font-size:11px;color:var(--muted);opacity:.75;margin:14px 0 0}
 .track{position:relative;height:16px;background:var(--track);border-radius:3px;overflow:hidden}
 .fill{position:absolute;top:0;bottom:0;left:0;background:var(--brass)}
 .cost{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,rgba(0,0,0,.45) 0 4px,rgba(0,0,0,.15) 4px 8px);display:none}
@@ -183,7 +192,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
 <main class="wrap">
   <section class="arena" aria-label="Game">
     <div class="bar" id="bar-b">
-      <div class="who"><span class="chip b"></span><span id="name-b">Computer</span></div>
+      <div class="who"><span class="chip b"></span><span class="av" id="av-b" hidden></span><span class="flag" id="flag-b"></span><span id="name-b">Computer</span></div>
       <div>
         <div class="track" id="track-b"><div class="fill" id="fill-b"></div><div class="cost" id="cost-b"></div><div class="ticks" id="ticks-b"></div></div>
         <div class="clock" id="clock-b">5:00</div>
@@ -201,7 +210,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
       </div>
     </div>
     <div class="bar" id="bar-w">
-      <div class="who"><span class="chip w"></span><span id="name-w">You</span></div>
+      <div class="who"><span class="chip w"></span><span class="av" id="av-w" hidden></span><span class="flag" id="flag-w"></span><span id="name-w">You</span></div>
       <div>
         <div class="track" id="track-w"><div class="fill" id="fill-w"></div><div class="cost" id="cost-w"></div><div class="ticks" id="ticks-w"></div></div>
         <div class="clock" id="clock-w">5:00</div>
@@ -255,6 +264,9 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
             <option value="custom" hidden>Custom</option>
           </select>
         </label>
+        <label id="kit-wrap" hidden>Piece kit
+          <select id="kit"><option value="classic">Classic (default)</option></select>
+        </label>
         <div class="row">
           <button class="primary" id="new">New game</button>
           <button id="pause">Pause</button>
@@ -274,6 +286,11 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
           <button id="rk-resign" hidden>Resign</button>
         </div>
       </div>
+      <details class="chat" id="chat-box" open hidden>
+        <summary>Chat</summary>
+        <div class="chat-log" id="chat-log" aria-live="polite"></div>
+        <form id="chat-form" autocomplete="off"><input type="text" id="chat-input" maxlength="240" placeholder="Say something" aria-label="Chat message"><button type="submit">Send</button></form>
+      </details>
       <div class="online" id="online">
         <h2>Play online with a friend</h2>
         <p class="note" id="net-status">Create a game, then send your friend the code or the link. You play White; they play Black on their own device.</p>
@@ -352,6 +369,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
         <p class="note" id="json-note"></p>
       </details>
     </div>
+    <p class="sim-note" id="sim-note" hidden>* This site contains simulated players as a proof of concept.</p>
   </aside>
 </main>
 
@@ -688,12 +706,19 @@ function drawGlyph(type, side, x, y, size, glow, glowCol, r){
 function drawPiece(p){
   const lift = p.h*U*.6*LIFT(), sc = 1+.3*p.h, r = G.rad(p)*U*sc, x = p.x*U, y = p.y*U-lift;
   FX.pieceIn(p,x,y);
+  const K = kit(), dim = p.mv ? 1 : (turns() ? (p.rest > 0 ? .45 : 1) : (p.cd > 0 ? .7 : 1));
+  if (K){ // a piece kit draws its own shadow, body and glyph, upright for either player
+    ctx.save(); ctx.globalAlpha *= Math.max(.6,dim); ctx.translate(x,y); if (FLIP()) ctx.rotate(Math.PI);
+    try { K.drawKitPiece(ctx,p,0,0,r,KIT,{highlight:st.sel === p}); } catch (e) { KIT = ''; }
+    ctx.restore(); ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+  } else {
   ctx.fillStyle = `rgba(0,0,0,${.28-.14*p.h})`;
   ctx.beginPath(); ctx.ellipse(p.x*U,p.y*U+G.rad(p)*U*.7*LIFT(),G.rad(p)*U*.78*(1-.2*p.h),G.rad(p)*U*.22*(1-.2*p.h),0,0,Math.PI*2); ctx.fill();
   const W = p.side === 'w';
   const gr = ctx.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);
   gr.addColorStop(0,W?'#ffffff':'#4a4038'); gr.addColorStop(1,W?'#d9d1bb':'#1c1814');
   ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+  }
   let glow = 0, glowCol = C.brass;
   if (!p.mv){
     if (turns()){
@@ -709,9 +734,11 @@ function drawPiece(p){
   ctx.strokeStyle = (st.sel === p || (st.hover === p && !st.sel) ? C.brass : 'rgba(212,166,64,.55)');
   ctx.lineWidth = Math.max(1,U*.02); ctx.stroke();
   ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
-  ctx.globalAlpha = p.mv ? 1 : (turns() ? (p.rest > 0 ? .45 : 1) : (p.cd > 0 ? .7 : 1));
-  drawGlyph(p.type,p.side,x,y,r*1.35,0,null,r);
-  ctx.globalAlpha = 1;
+  if (!K){
+    const a0 = ctx.globalAlpha; ctx.globalAlpha = a0*dim;
+    drawGlyph(p.type,p.side,x,y,r*1.35,0,null,r);
+    ctx.globalAlpha = a0;
+  }
   FX.pieceOut();
 }
 function drawAim(a){
@@ -968,21 +995,307 @@ function draw(){
 }
 
 // ================= intro: the squared board melts into the continuous one =================
-const START_T = 2.4, BOOT_T = 1.8;
+const START_T = 2.4, BOOT_T = 2.6;
 const INTRO_STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let boot = INTRO_STILL ? 1 : 0;
 const ease = t => t < .5 ? 4*t*t*t : 1-((-2*t+2)**3)/2; // ease-in-out cubic
 const seg = (k, a, b) => clamp((k-a)/(b-a),0,1);
-// One calm movement: the felt and its faint grid fade in, then the pieces fade in and settle into place.
+// Five ways a classic lined chessboard turns into Chess Two's open field. 'eclipse' is the rare one; it gets
+// likelier the stronger the players are, so a high-rated match sometimes opens under a golden eclipse.
+const INTRO_STYLES = ['aether','vortex','prism','magnetic','eclipse'];
+function pickIntroStyle(elo, rnd){
+  const r = rnd || Math.random, e = Number.isFinite(+elo) && +elo > 0 ? +elo : 1200;
+  const t = clamp((e-1100)/900,0,1), pe = .015+(.22-.015)*t*t*(3-2*t); // smoothstep from 1100 to 2000 Elo
+  if (r() < pe) return 'eclipse';
+  return INTRO_STYLES[Math.min(3,Math.floor(r()*4))];
+}
+// ?intro=<name> previews one style
+const INTRO_FORCE = (() => { try { const q = new URLSearchParams(location.search).get('intro'); return INTRO_STYLES.includes(q) ? q : null; } catch (e) { return null; } })();
+// the match's average rating: both players in an online game, else 1200
+function introElo(){
+  const R0 = NET && NET.ranked, a = R0 ? [R0.white && R0.white.elo, R0.black && R0.black.elo].map(Number).filter(v => v > 0) : [];
+  if (a.length) return a.reduce((s, v) => s+v,0)/a.length;
+  const me = SITE_USER && +SITE_USER['elo_'+(P.timing === 'realtime' ? 'realtime' : 'turns')]; // the logged-in player's own rating
+  return me > 0 ? me : 1200;
+}
+const IN_COL = {aether:['#5cf0a8','#b8ffe0'], vortex:['#5fe3ff','#f0c25a'], prism:['#f0c25a','#fff2c8'], magnetic:['#8fd0ff','#e6f4ff'], eclipse:['#f0c25a','#fff0b8']};
+const hh = (a, b) => { const x = Math.sin(a*127.1+b*311.7)*43758.5453; return x-Math.floor(x); }; // fixed noise per cell
+let intro = null;
+function introStart(style){
+  const s = style || INTRO_FORCE || pickIntroStyle(introElo());
+  const kings = pieces.filter(p => p.alive && p.type === 'k');
+  const c0 = {x:3.4+hh(3,9)*1.2, y:3.4+hh(7,2)*1.2}; // where the prism's cracks start
+  const cells = [];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++){
+    const cx = i+.5, cy = j+.5, r = Math.hypot(cx-4,cy-4)/5.66, a = (Math.atan2(cy-4,cx-4)+Math.PI)/(2*Math.PI);
+    let tm;
+    if (s === 'aether') tm = (i+(7-j))/14+.05*Math.sin(j*1.7+i*.9);
+    else if (s === 'vortex') tm = .62*(1-r)+.38*a;
+    else if (s === 'prism') tm = .75*Math.hypot(cx-c0.x,cy-c0.y)/6.5+.25*hh(i,j);
+    else if (s === 'magnetic') tm = (kings.length ? Math.min(...kings.map(k => Math.hypot(cx-k.x,cy-k.y))) : r*5.66)/7;
+    else tm = .8*r+.2*hh(i,j);
+    // the piece nearest this square, so vortex particles spiral into a disc
+    let near = null, nd = 9;
+    for (const p of pieces) if (p.alive){ const d = Math.hypot(p.x-cx,p.y-cy); if (d < nd){ nd = d; near = p; } }
+    cells.push({i, j, cx, cy, tm:clamp(tm,0,1), near, h:hh(i,j)});
+  }
+  const cracks = [];
+  for (let n = 0; n < 6; n++){
+    const a = n/6*Math.PI*2+hh(n,4)*.8, pts = [[c0.x,c0.y]];
+    for (let m = 1; m <= 8; m++){ const d = m*.8, w = (hh(n,m)-.5)*.5; pts.push([c0.x+Math.cos(a)*d-Math.sin(a)*w, c0.y+Math.sin(a)*d+Math.cos(a)*w]); }
+    cracks.push(pts);
+  }
+  const stars = [];
+  for (let n = 0; n < 14; n++) stars.push([.6+hh(n,11)*6.8,.6+hh(n,13)*6.8]);
+  intro = {style:s, cells, cracks, stars, c0, kings:kings.map(k => ({x:k.x, y:k.y})), cue:0};
+  return s;
+}
+// the morph runs between A and B; each square turns over W, starting when the style's wave reaches it
+const IA = .16, IB = .84, IW = .24;
+const cellM = (c, k) => seg(k,IA+c.tm*(IB-IA-IW),IA+c.tm*(IB-IA-IW)+IW);
+function cellAt(x, y){ return intro.cells[clamp(Math.floor(y),0,7)*N+clamp(Math.floor(x),0,7)]; }
 function drawIntro(k){
-  const e = ease(k);
+  if (!intro) introStart();
+  if (intro.cue === 0){ intro.cue = 1; sfx('morph_'+intro.style); }
+  if (intro.cue === 1 && k > .8){ intro.cue = 2; sfx('morph_settle'); }
+  const S = intro.style, col = IN_COL[S], e = ease(k);
+  ctx.save();
   ctx.fillStyle = '#0d1512'; ctx.fillRect(0,0,U*N,U*N);
-  ctx.globalAlpha = seg(e,0,.45); boardBg(seg(e,.15,.7)); ctx.globalAlpha = 1;
-  const pe = seg(e,.4,1);
-  if (pe <= 0) return;
-  ctx.save(); ctx.globalAlpha = pe; ctx.translate(0,-(1-pe)*6);
-  for (const p of pieces) if (p.alive) drawPiece(p);
+  ctx.globalAlpha = seg(k,0,.08); boardBg(0);
+  ctx.globalAlpha = seg(k,.62,1); drawBoard(); // the finished field fades in underneath, so the hand-off is seamless
+  ctx.globalAlpha = 1;
+  if (S === 'eclipse') introEclipseSky(k);
+  introSquares(k);
+  introGuides(k, col);
+  introFx(k, col);
+  introParticles(k, col);
+  introPieces(k, col);
   ctx.restore(); ctx.globalAlpha = 1;
+}
+// the classic board: crisp black and white squares, each leaving in the style's own way
+function introSquares(k){
+  const S = intro.style, fin = seg(k,0,.06), lw = Math.max(1,U*.018);
+  for (const c of intro.cells){
+    const m = cellM(c,k), a = (1-m)*fin;
+    if (a <= .002) continue;
+    const light = (c.i+c.j)%2 === 0, x = c.i*U, y = c.j*U;
+    let fill = light ? '#e9e4d6' : '#1a1917';
+    if (S === 'eclipse') fill = light ? `rgb(${233-30*m|0},${228-50*m|0},${214-120*m|0})` : `rgb(${26+10*m|0},${25+6*m|0},${23})`;
+    ctx.save(); ctx.globalAlpha = a;
+    if (S === 'vortex'){ // curl inward and spin away
+      ctx.translate(x+U/2,y+U/2); ctx.rotate(m*Math.PI*.9*(c.h > .5 ? 1 : -1)); ctx.scale(1-.8*m,1-.8*m);
+      ctx.fillStyle = fill; ctx.fillRect(-U/2,-U/2,U,U);
+      ctx.strokeStyle = '#0a0908'; ctx.lineWidth = lw; ctx.strokeRect(-U/2,-U/2,U,U);
+    } else if (S === 'prism' && m > 0){ // two shards that scatter away from the cracks' heart
+      const dx = c.cx-intro.c0.x, dy = c.cy-intro.c0.y, d = Math.hypot(dx,dy) || 1, f = ease(m)*U*1.1;
+      const tri = c.h > .5 ? [[[0,0],[1,0],[1,1]],[[0,0],[1,1],[0,1]]] : [[[0,0],[1,0],[0,1]],[[1,0],[1,1],[0,1]]];
+      tri.forEach((t, n) => {
+        const s = n ? 1 : -1, ox = dx/d*f-dy/d*f*.35*s, oy = dy/d*f+dx/d*f*.35*s;
+        ctx.save(); ctx.translate(x+U/2+ox,y+U/2+oy); ctx.rotate(m*(c.h-.5)*2.2*s);
+        ctx.beginPath(); t.forEach(([px, py], q) => q ? ctx.lineTo((px-.5)*U,(py-.5)*U) : ctx.moveTo((px-.5)*U,(py-.5)*U)); ctx.closePath();
+        ctx.fillStyle = fill; ctx.fill();
+        ctx.strokeStyle = `rgba(240,194,90,${Math.min(1,m*4)})`; ctx.lineWidth = lw; ctx.stroke();
+        ctx.restore();
+      });
+    } else {
+      ctx.fillStyle = fill; ctx.fillRect(x,y,U,U);
+      ctx.strokeStyle = S === 'eclipse' && m > 0 ? `rgba(240,194,90,${.8*Math.min(1,m*3)})` : '#0a0908';
+      ctx.lineWidth = lw; ctx.strokeRect(x+lw/2,y+lw/2,U-lw,U-lw);
+    }
+    ctx.restore();
+  }
+  // the classic board's heavy frame goes last
+  const fa = fin*(1-seg(k,.45,.75));
+  if (fa > 0){ ctx.strokeStyle = `rgba(10,9,8,${fa})`; ctx.lineWidth = U*.06; ctx.strokeRect(U*.03,U*.03,U*N-U*.06,U*N-U*.06); }
+}
+// hard lines become faint dotted guidelines, with small defects: hairline breaks, chipped corner ticks, glowing nodes
+function introGuides(k, col){
+  const out = 1-seg(k,.82,1);
+  if (out <= 0) return;
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1,U*.018);
+  ctx.setLineDash([U*.035,U*.09]);
+  for (let i = 1; i < N; i++) for (let j = 0; j < N; j++){
+    for (const v of [0,1]){ // v=0: vertical segment at x=i, from y=j to j+1; v=1: horizontal at y=i
+      const c = v ? intro.cells[Math.min(7,i)*N+j] : intro.cells[j*N+Math.min(7,i)], m = cellM(c,k);
+      if (m <= 0) continue;
+      const h = hh(i*3+v,j*5), brk = h < .14; // a hairline break: only part of the segment is drawn
+      const a0 = brk ? 0 : 0, a1 = brk ? .35+h*2 : 1;
+      ctx.strokeStyle = C.chalk+(.42*m*out)+')';
+      ctx.beginPath();
+      if (v){ ctx.moveTo((j+a0)*U,i*U); ctx.lineTo((j+a1)*U,i*U); }
+      else { ctx.moveTo(i*U,(j+a0)*U); ctx.lineTo(i*U,(j+a1)*U); }
+      ctx.stroke();
+    }
+  }
+  ctx.setLineDash([]);
+  for (let i = 1; i < N; i++) for (let j = 1; j < N; j++){
+    const m = cellM(intro.cells[j*N+i],k), h = hh(i,j*7);
+    if (m <= 0) continue;
+    const x = i*U, y = j*U;
+    if (h > .8){ // a glowing node that pulses as the wave passes, then dims
+      const g = Math.sin(Math.PI*Math.min(1,m*1.3))*out, rr = U*(.06+.12*g);
+      const rg = ctx.createRadialGradient(x,y,0,x,y,rr*2);
+      rg.addColorStop(0,col[1]); rg.addColorStop(.35,col[0]); rg.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.globalAlpha = .25+.6*g; ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(x,y,rr*2,0,Math.PI*2); ctx.fill();
+      ctx.globalAlpha = 1;
+    } else if (h < .22){ // a chipped corner tick: an L with one arm broken short
+      const s = U*.12, ch = .35+h*2;
+      ctx.strokeStyle = C.chalk+(.55*m*out)+')';
+      ctx.beginPath(); ctx.moveTo(x-s,y); ctx.lineTo(x,y); ctx.lineTo(x,y+s*ch); ctx.stroke();
+    } else {
+      ctx.fillStyle = C.chalk+(.3*m*out)+')';
+      ctx.beginPath(); ctx.arc(x,y,Math.max(1,U*.024),0,Math.PI*2); ctx.fill();
+    }
+  }
+  // chipped ticks on the four board corners
+  ctx.strokeStyle = C.chalk+(.4*seg(k,.3,.6)*out)+')'; const s = U*.22;
+  for (const [x, y, sx, sy] of [[0,0,1,1],[N,0,-1,1],[0,N,1,-1],[N,N,-1,-1]]){
+    ctx.beginPath(); ctx.moveTo((x+sx*.08)*U+sx*s,(y+sy*.08)*U); ctx.lineTo((x+sx*.08)*U,(y+sy*.08)*U); ctx.lineTo((x+sx*.08)*U,(y+sy*.08)*U+sy*s*.55); ctx.stroke();
+  }
+  ctx.restore();
+}
+// each style's signature: aether's wavefront, vortex's swirl, prism's stress lines, magnetic's rings, the eclipse
+function introFx(k, col){
+  const S = intro.style, span = IB-IA-IW, front = (k-IA)/span;
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (S === 'aether' && front > -.1 && front < 1.15){
+    const s = front*14+1, fa = Math.sin(Math.PI*clamp(front+.1,0,1.2)/1.2);
+    for (const [w, a] of [[U*.7,.12],[U*.28,.25],[Math.max(1.5,U*.03),.9]]){
+      ctx.strokeStyle = w > U*.5 ? `rgba(92,240,168,${a*fa})` : w > U*.1 ? `rgba(92,240,168,${a*fa})` : `rgba(210,255,235,${a*fa})`;
+      ctx.lineWidth = w; ctx.beginPath();
+      for (let t = -1; t <= 9.2; t += .2){ // the line x + (8-y) = s, with a slow ripple along it
+        const wob = Math.sin(t*1.6+k*18)*.14, x = t+wob, y = 8-(s-t)+wob;
+        t > -1 ? ctx.lineTo(x*U,y*U) : ctx.moveTo(x*U,y*U);
+      }
+      ctx.stroke();
+    }
+  } else if (S === 'vortex'){
+    const va = Math.sin(Math.PI*seg(k,.1,.9));
+    for (let n = 0; n < 7; n++){
+      const r = (3.6-n*.45)*(1-.35*e01(seg(k,.2,.9))), a0 = k*9*(1+n*.15)+n*1.3;
+      ctx.strokeStyle = n%2 ? `rgba(95,227,255,${.5*va})` : `rgba(240,194,90,${.5*va})`;
+      ctx.lineWidth = Math.max(1.2,U*.03); ctx.beginPath(); ctx.arc(4*U,4*U,r*U,a0,a0+1.6); ctx.stroke();
+    }
+  } else if (S === 'prism'){
+    const g = seg(k,.06,.34), fa = 1-seg(k,.55,.8);
+    if (g > 0 && fa > 0) for (const pts of intro.cracks){
+      const n = Math.max(1,Math.floor(g*(pts.length-1)+1e-6)), f = g*(pts.length-1)-(n-1);
+      ctx.beginPath(); ctx.moveTo(pts[0][0]*U,pts[0][1]*U);
+      for (let q = 1; q <= n && q < pts.length; q++){
+        const [x, y] = q === n && f < 1 ? [pts[q-1][0]+(pts[q][0]-pts[q-1][0])*f, pts[q-1][1]+(pts[q][1]-pts[q-1][1])*f] : pts[q];
+        ctx.lineTo(x*U,y*U);
+      }
+      ctx.strokeStyle = `rgba(240,194,90,${.35*fa})`; ctx.lineWidth = U*.14; ctx.stroke();
+      ctx.strokeStyle = `rgba(255,244,210,${fa})`; ctx.lineWidth = Math.max(1.2,U*.022); ctx.stroke();
+    }
+  } else if (S === 'magnetic'){
+    for (const kg of intro.kings) for (let n = 0; n < 5; n++){
+      const r = ((k-IA)/(IB-IA))*9-n*.9; if (r <= 0 || r > 9) continue;
+      const a = (1-r/9)*.6;
+      ctx.strokeStyle = `rgba(143,208,255,${a})`; ctx.lineWidth = Math.max(1,U*(.05-n*.008));
+      ctx.setLineDash([U*.05,U*.08]); ctx.beginPath(); ctx.arc(kg.x*U,kg.y*U,r*U,0,Math.PI*2); ctx.stroke();
+      ctx.setLineDash([]); ctx.strokeStyle = `rgba(230,244,255,${a*.6})`; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(kg.x*U,kg.y*U,r*U+U*.06,0,Math.PI*2); ctx.stroke();
+    }
+  } else if (S === 'eclipse') introCorona(k);
+  ctx.restore();
+}
+const e01 = t => 1-(1-t)**3; // ease-out
+function introEclipseSky(k){ // night falls over the classic board, then lifts
+  const a = .55*seg(k,.02,.25)*(1-seg(k,.7,.95));
+  ctx.fillStyle = `rgba(4,3,8,${a})`; ctx.fillRect(0,0,U*N,U*N);
+  // a constellation draws itself between the stars
+  const sa = seg(k,.08,.3)*(1-seg(k,.72,.95)), st0 = intro.stars;
+  if (sa <= 0) return;
+  ctx.save(); ctx.strokeStyle = `rgba(255,232,170,${.35*sa})`; ctx.lineWidth = Math.max(1,U*.012);
+  const shown = Math.floor(seg(k,.1,.5)*(st0.length-1));
+  ctx.beginPath(); ctx.moveTo(st0[0][0]*U,st0[0][1]*U);
+  for (let n = 1; n <= shown; n++) ctx.lineTo(st0[n][0]*U,st0[n][1]*U);
+  ctx.stroke();
+  for (let n = 0; n < st0.length; n++){
+    const tw = .5+.5*Math.sin(k*30+n*2.1);
+    ctx.fillStyle = `rgba(255,240,200,${sa*(.5+.5*tw)})`;
+    ctx.beginPath(); ctx.arc(st0[n][0]*U,st0[n][1]*U,U*(.025+.02*tw),0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+}
+function introCorona(k){
+  const a = seg(k,.05,.22)*(1-seg(k,.74,.96)), cx = 4*U, cy = 4*U, sr = U*1.05;
+  if (a <= 0) return;
+  const tot = seg(k,.1,.42), mx = (1-e01(tot))*U*1.7; // the moon slides over the sun; totality at ~.42
+  ctx.globalAlpha = a;
+  // rays: thin golden spokes, slowly turning
+  for (let n = 0; n < 16; n++){
+    const ang = n/16*Math.PI*2+k*1.2, len = U*(1.9+1.4*hh(n,1))*(.6+.4*tot);
+    const g = ctx.createLinearGradient(cx,cy,cx+Math.cos(ang)*len,cy+Math.sin(ang)*len);
+    g.addColorStop(0,'rgba(255,220,130,.75)'); g.addColorStop(1,'rgba(255,220,130,0)');
+    ctx.strokeStyle = g; ctx.lineWidth = Math.max(1,U*(.02+.03*hh(n,2)));
+    ctx.beginPath(); ctx.moveTo(cx+Math.cos(ang)*sr,cy+Math.sin(ang)*sr); ctx.lineTo(cx+Math.cos(ang)*len,cy+Math.sin(ang)*len); ctx.stroke();
+  }
+  const co = ctx.createRadialGradient(cx,cy,sr*.9,cx,cy,sr*(2.1+.2*Math.sin(k*20)));
+  co.addColorStop(0,`rgba(255,236,170,${.9*tot+.3})`); co.addColorStop(.25,'rgba(240,194,90,.55)'); co.addColorStop(1,'rgba(240,194,90,0)');
+  ctx.fillStyle = co; ctx.beginPath(); ctx.arc(cx,cy,sr*2.4,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#ffe9a8'; ctx.beginPath(); ctx.arc(cx,cy,sr,0,Math.PI*2); ctx.fill();
+  // the obsidian moon, with a thin gold rim where the sun still shows
+  ctx.fillStyle = '#07060a'; ctx.beginPath(); ctx.arc(cx+mx,cy-mx*.3,sr*1.01,0,Math.PI*2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,214,120,.9)'; ctx.lineWidth = Math.max(1,U*.02); ctx.stroke();
+  ctx.globalAlpha = 1;
+}
+// swift wisps: no stored state, each particle's path is a function of time since its square began to turn
+function introParticles(k, col){
+  const S = intro.style, life = .22, n = S === 'prism' ? 2 : 3;
+  ctx.save(); ctx.lineCap = 'round';
+  for (const c of intro.cells){
+    const t0 = IA+c.tm*(IB-IA-IW);
+    for (let q = 0; q < n; q++){
+      const u = (k-t0-q*.025)/life; if (u <= 0 || u >= 1) continue;
+      const h1 = hh(c.i*7+q,c.j*3), h2 = hh(c.j*5+q,c.i*11);
+      const pos = v => {
+        const sx = c.i+.15+.7*h1, sy = c.j+.15+.7*h2;
+        if (S === 'aether') return [sx+Math.sin(v*7+h1*6)*.22+v*.5, sy-v*1.1];
+        if (S === 'vortex'){
+          const tg = c.near || {x:4,y:4}, ang = Math.atan2(sy-tg.y,sx-tg.x)+v*4*(h1 > .5 ? 1 : -1), r = Math.hypot(sx-tg.x,sy-tg.y)*(1-v*.92);
+          return [tg.x+Math.cos(ang)*r, tg.y+Math.sin(ang)*r];
+        }
+        if (S === 'prism'){ const dx = c.cx-intro.c0.x, dy = c.cy-intro.c0.y, d = Math.hypot(dx,dy) || 1; return [sx+dx/d*v*1.6+(h1-.5)*v, sy+dy/d*v*1.6+(h2-.5)*v]; }
+        if (S === 'magnetic'){ const nx = Math.round(sx), ny = Math.round(sy), w = e01(v); return [sx+(nx-sx)*w, sy+(ny-sy)*w]; }
+        const dx = c.cx-4, dy = c.cy-4, d = Math.hypot(dx,dy) || 1; return [sx+dx/d*v*.9, sy+dy/d*v*.9-v*.2];
+      };
+      const [x1, y1] = pos(u), [x0, y0] = pos(Math.max(0,u-.12)), a = Math.sin(Math.PI*u);
+      ctx.strokeStyle = (S === 'vortex' ? (q%2 ? col[0] : col[1]) : q ? col[0] : col[1]);
+      ctx.globalAlpha = a*.85; ctx.lineWidth = Math.max(1,U*(.025+.02*h2));
+      ctx.beginPath(); ctx.moveTo(x0*U,y0*U); ctx.lineTo(x1*U,y1*U); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+// traditional silhouettes give way to pucks as the wave reaches each piece
+function introPieces(k, col){
+  const fin = seg(k,.02,.1);
+  for (const p of pieces){
+    if (!p.alive) continue;
+    const m = cellM(cellAt(p.x,p.y),k), x = p.x*U, y = p.y*U;
+    if (m < 1){
+      ctx.save(); ctx.globalAlpha = fin*(1-ease(m)); ctx.translate(x,y); if (FLIP()) ctx.rotate(Math.PI);
+      const sc = 1+.25*m; ctx.scale(sc,sc);
+      ctx.font = `${U*.84}px ${GFONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const W = p.side === 'w', ch = GL[p.type]+'\uFE0E';
+      ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1.5,U*.035); ctx.strokeStyle = W ? '#141210' : '#e9e4d6';
+      ctx.strokeText(ch,0,U*.03); ctx.fillStyle = W ? '#f7f3e8' : '#141210'; ctx.fillText(ch,0,U*.03);
+      ctx.restore();
+    }
+    if (m > 0){
+      const g = e01(m), sc = .45+.55*g;
+      ctx.save(); ctx.globalAlpha = Math.min(1,m*1.6);
+      ctx.translate(x,y); ctx.scale(sc,sc); ctx.translate(-x,-y);
+      drawPiece(p);
+      ctx.restore();
+      if (m < 1){ // a ring of the style's light as the disc forms
+        ctx.save(); ctx.globalAlpha = Math.sin(Math.PI*m)*.8; ctx.strokeStyle = col[0]; ctx.lineWidth = Math.max(1,U*.03);
+        ctx.beginPath(); ctx.arc(x,y,G.rad(p)*U*(1+.7*m),0,Math.PI*2); ctx.stroke(); ctx.restore();
+      }
+    }
+  }
 }
 // "3, 2, 1" before a game: one number at a time, fading and settling, over a soft dark veil
 function drawCountdown(){
@@ -1026,7 +1339,19 @@ function sfx(kind){
     else if (kind === 'beat2'){ tone(80,50,.12,'sine',.32); tone(80,50,.1,'sine',.25,.12); tone(1200,1200,.05,'square',.03); }
     else if (kind === 'check'){ tone(880,880,.09,'square',.05); tone(660,660,.12,'square',.05,.11); }
     else if (kind === 'promote'){ tone(523,523,.1,'triangle',.09); tone(659,659,.1,'triangle',.09,.09); tone(784,784,.18,'triangle',.09,.18); }
+    else if (kind.startsWith('morph_')) morphSfx(kind.slice(6));
   } catch (e) {}
+}
+// the opening morphs: soft synthesized shimmers and chimes (sine partials with long decays)
+function shimmer(f, n, step, vol, delay){ for (let i = 0; i < n; i++) tone(f*(1+i*.125),f*(1+i*.125)*1.002,.5,'sine',vol,(delay || 0)+i*step); }
+function chime(f, dur, vol, delay){ tone(f,f,dur,'sine',vol,delay); tone(f*2.76,f*2.76,dur*.5,'sine',vol*.25,delay); tone(f*5.4,f*5.4,dur*.25,'sine',vol*.1,delay); }
+function morphSfx(s){
+  if (s === 'aether'){ shimmer(880,6,.07,.025); chime(1318,1.2,.05,.45); }
+  else if (s === 'vortex'){ tone(220,880,.9,'sine',.04); shimmer(660,5,.06,.02,.3); chime(988,1,.05,.7); }
+  else if (s === 'prism'){ for (let i = 0; i < 4; i++) tone(2600-i*200,1700,.06,'triangle',.03,.05+i*.09); chime(1568,1.1,.05,.5); }
+  else if (s === 'magnetic'){ tone(110,110,1.2,'sine',.06); tone(220,220,.3,'sine',.03,.3); tone(220,220,.3,'sine',.03,.7); chime(1046,1,.05,.6); }
+  else if (s === 'eclipse'){ for (const [f, d] of [[392,0],[494,.12],[587,.24],[784,.36]]) chime(f,2.2,.05,d); shimmer(1568,8,.09,.012,.5); }
+  else if (s === 'settle') { chime(1046,.9,.04); chime(1568,.9,.025,.08); }
 }
 function syncSound(){
   el('sound').textContent = soundOn ? 'Sound on' : 'Sound off';
@@ -1104,6 +1429,7 @@ function setNames(){
     el('name-w').textContent = pvp ? 'White' : 'You';
     el('name-b').textContent = pvp ? 'Black' : 'Computer';
   }
+  setPeople();
   el('bar-w').style.order = FLIP() ? -1 : '';
   el('bar-b').style.order = FLIP() ? 1 : '';
 }
@@ -1286,6 +1612,7 @@ function netUi(){
   el('mode').disabled = on; el('timing').disabled = on && NET.role !== 'host';
   el('online').hidden = !!(NET && NET.ranked) || (ON_SITE && !NET && !SITE_FRIEND_CODE);
   el('casual-controls').hidden = !!(NET && NET.ranked); // a ranked game's rules and opponent are set by the server
+  el('chat-box').hidden = !(NET && NET.ranked); // chat runs over the server's game socket, so only in online games
 }
 async function getRoom(){
   if (window.claude && window.claude.use){
@@ -1563,7 +1890,7 @@ function rkNeedPlayer(mode, challenge){
     chPoll(); rkStart(mode, challenge);
   });
 }
-function rkReconnect(){ const m = RK.mode, s = RK.state, c = RK.challenge; rkStart(m,c); RK.state = s === 'playing' ? 'connecting' : s; }
+function rkReconnect(){ const m = RK.mode, s = RK.state, c = RK.challenge; rkStart(m,c); RK.state = s === 'playing' ? 'connecting' : s; RK.re = s === 'playing'; }
 const RK_IDLE = 'A rated game against someone near your level. The server referees, and your Elo changes. Games against a practice bot are never rated.';
 function chWaitText(c){
   const me = SITE_USER && SITE_USER.username.toLowerCase(), them = c.from.username.toLowerCase() === me ? c.to.username : c.from.username;
@@ -1604,6 +1931,7 @@ function rkMsg(m){
     el('ov-btn').textContent = 'Cancel'; el('ov-btn').hidden = false; el('overlay').hidden = false;
   } else if (m.t === 'start') rkBegin(m.game);
   else if (m.t === 'snap'){ if (NET && NET.ranked) applySnap(m.s); }
+  else if (m.t === 'chat'){ if (NET && NET.ranked) chatAdd(m); }
   else if (m.t === 'rej'){ const p = st.sel || {x:4,y:4}; st.msg = {text:m.error,x:p.x,y:p.y,t:1.1}; }
   else if (m.t === 'away') rkStatus('Your opponent disconnected. They have '+Math.round(m.ms/1000)+' seconds to come back.');
   else if (m.t === 'back') rkStatus(rkPlaying());
@@ -1622,6 +1950,60 @@ function rkMsg(m){
   }
 }
 function rkPlaying(){ const o = NET.side === 'w' ? NET.ranked.black : NET.ranked.white; return (NET.ranked.rated ? 'Rated ' : 'Unrated ')+MODE_NAME[NET.ranked.mode]+' game against <b>'+C2esc(o.username)+'</b> ('+o.elo+'). You are '+(NET.side === 'w' ? 'White' : 'Black')+'.'; }
+// ---------- players' flags and avatars, the in-game chat, and piece kits ----------
+// a country code becomes its flag emoji (two regional-indicator letters); anything else shows nothing
+const flagOf = cc => typeof cc === 'string' && /^[A-Za-z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc.toUpperCase()].map(c => 0x1F1A5+c.charCodeAt(0))) : '';
+function avatarEl(n, u){
+  const a = el('av-'+n);
+  if (!u || !u.username){ a.hidden = true; return; }
+  let h = 0; for (const c of String(u.avatar || u.username)) h = (h*31+c.charCodeAt(0))%360;
+  a.textContent = String(u.username)[0].toUpperCase(); a.style.background = `hsl(${h},55%,68%)`; a.title = u.avatar || ''; a.hidden = false;
+}
+function setPeople(){
+  const R0 = NET && NET.ranked;
+  for (const n of ['w','b']){
+    const u = R0 ? (n === 'w' ? R0.white : R0.black) : null;
+    el('flag-'+n).textContent = u ? flagOf(u.country) : ''; avatarEl(n,u);
+  }
+}
+function chatAdd(m){
+  const R0 = NET && NET.ranked, u = R0 ? (m.side === 'w' ? R0.white : m.side === 'b' ? R0.black : null) : null;
+  const line = document.createElement('p'), b = document.createElement('b'), f = flagOf(m.country || (u && u.country));
+  if (NET && m.side === NET.side) line.className = 'me';
+  b.textContent = (f ? f+' ' : '')+String(m.from || (u && u.username) || (m.side === 'w' ? 'White' : 'Black'));
+  line.append(b,document.createTextNode(': '+String(m.text || '').slice(0,240)));
+  const log = el('chat-log'), end = log.scrollTop+log.clientHeight >= log.scrollHeight-4;
+  log.append(line); while (log.children.length > 80) log.firstChild.remove();
+  if (end) log.scrollTop = log.scrollHeight;
+}
+el('chat-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const t = el('chat-input').value.trim().slice(0,240);
+  if (!t || !(RK && RK.ws.readyState === 1 && NET && NET.ranked)) return;
+  RK.ws.send(JSON.stringify({t:'chat',text:t})); el('chat-input').value = '';
+});
+// Piece kits come from site/kits.js: /kits.js on the website, ../site/kits.js from a saved copy. Without it, default discs.
+// 'classic' is the page's own disc drawing, which keeps dark glyphs on white pieces.
+let KIT = ''; try { KIT = localStorage.getItem('chess-two-kit') || ''; } catch (e) {}
+const kit = () => KIT && KIT !== 'classic' && window.ChessTwoKits && window.ChessTwoKits.kitMap[KIT] ? window.ChessTwoKits : null;
+function kitOptions(){
+  const K = window.ChessTwoKits; if (!K) return;
+  const own = SITE_USER && Array.isArray(SITE_USER.owned_kits) ? SITE_USER.owned_kits.concat(SITE_USER.equipped_kit || []) : null;
+  const sel = el('kit'); sel.length = 1;
+  for (const k of K.kits) if (k.id !== 'classic' && (!own || own.includes(k.id))) sel.add(new Option(k.name,k.id));
+  sel.value = kit() ? KIT : 'classic'; el('kit-wrap').hidden = false;
+}
+(() => {
+  const sc = document.createElement('script');
+  sc.src = ON_SITE ? '/kits.js' : '../site/kits.js';
+  sc.onload = kitOptions; sc.onerror = () => {}; // missing kits just means default discs
+  document.head.appendChild(sc);
+})();
+el('kit').addEventListener('change', e => {
+  KIT = e.target.value;
+  try { localStorage.setItem('chess-two-kit',KIT); } catch (x) {}
+  if (ON_SITE && SITE_USER) fetch('/api/shop/equip',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kitId:KIT})}).catch(() => {});
+});
 const C2esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function rkBegin(game){
   RK.state = 'playing'; rkUi();
@@ -1632,6 +2014,8 @@ function rkBegin(game){
   setup(); st.running = true; setNames(); netUi(); syncRulesText(); legendGame();
   el('overlay').hidden = true;
   rkStatus(rkPlaying());
+  if (!RK.re) el('chat-log').textContent = '';
+  if (!RK.re && !INTRO_STILL){ boot = 0; introStart(); } // the opening plays under the server's 3 s countdown; not on a reconnect
 }
 function rkLeave(quiet){
   const r = RK; RK = null;
@@ -1696,13 +2080,15 @@ el('rk-invites').addEventListener('click', async e => {
   else chPoll();
 });
 if (ON_SITE){
-  el('ranked').hidden = false; el('official-row').hidden = false; el('sitebar').hidden = false; document.body.classList.add('onsite');
+  el('ranked').hidden = false; el('official-row').hidden = false; el('sitebar').hidden = false; el('sim-note').hidden = false; document.body.classList.add('onsite');
   el('tab-tune').hidden = true; el('house-note').hidden = true; el('piece-size-wrap').hidden = true;
   if (!SITE_FRIEND_CODE) el('online').hidden = true; // friends play through challenges on the site (see /friends)
   if (!new URLSearchParams(location.search).get('challenge') && !new URLSearchParams(location.search).get('ranked')) useOfficial(P.timing).then(() => { if (!st.running){ setup(); st.timing = P.timing; } });
   fetch('/api/session').then(r => r.json()).then(d => {
     if (!d.user) return;
     SITE_USER = d.user;
+    if (d.user.equipped_kit){ KIT = d.user.equipped_kit; try { localStorage.setItem('chess-two-kit',KIT); } catch (e) {} }
+    kitOptions();
     if (d.user.is_admin){ IS_ADMIN = true; el('save-official').hidden = false; el('tab-tune').hidden = false; el('house-note').hidden = false; el('piece-size-wrap').hidden = false; }
     el('sitebar-me').textContent = d.user.username; el('sitebar-me').href = '/u?name='+encodeURIComponent(d.user.username);
     chPoll(); setInterval(chPoll,8000);
@@ -2065,7 +2451,7 @@ function frame(t){
 }
 buildParams(); setup(); setNames(); resize(); netUi();
 // a handle for tests and the browser console: the engine instance and a way to start a game
-window.ChessTwo = {G, startGame, get P(){ return P; }, setP, set mode(m){ st.mode = m; }};
+window.ChessTwo = {G, startGame, get P(){ return P; }, setP, set mode(m){ st.mode = m; }, pickIntroStyle, INTRO_STYLES, get introStyle(){ return intro && intro.style; }};
 if (!(window.claude && window.claude.use)) document.querySelectorAll('.in-claude').forEach(n => n.hidden = true);
 el('ov-text').textContent = introText();
 el('overlay').hidden = true;
