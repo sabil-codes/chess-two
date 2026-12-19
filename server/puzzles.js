@@ -1,78 +1,67 @@
-// Continuous puzzle catalog and server-verified solution endpoints.
+// Puzzles: the catalog's positions for the page, and server-side judging of a try.
+//
+// The solutions and Black's scripted replies stay on the server (server/puzzle-catalog.js). The page sends the
+// moves it played; the server plays them through the real engine with the defender (engine/puzzles.js
+// evaluateLine) and answers with the result and every move played, so the page can show Black's reply.
+//
+//   GET  /api/puzzles                -> {tiers, puzzles: [public puzzle], solved: [id], points}
+//   POST /api/puzzles/:id/try {moves} -> {status: solved|failed|continue|illegal, reason, steps, awarded, points}
+// A solved puzzle earns its points once per account (guests included). Points are a score; they buy nothing.
 'use strict';
 const express = require('express');
 const E = require('../engine/engine.js');
-const { PUZZLES, getPuzzle, evaluatePuzzleLaunch } = require('../engine/puzzles.js');
-const { requireUser } = require('./auth.js');
+const P = require('../engine/puzzles.js');
+const { PUZZLES, getPuzzle, secretOf } = require('./puzzle-catalog.js');
 const { tx } = require('./db.js');
 
 const publicPuzzle = p => ({
-  id: p.id,
-  title: p.title,
-  difficulty: p.difficulty,
-  points: p.points,
-  prompt: p.prompt,
-  hint: p.hint || '',
-  params: p.params,
-  turn: p.turn || 'w',
-  pieces: p.pieces,
+  id: p.id, tier: p.tier, title: p.title, theme: p.theme || '', prompt: p.prompt, hint: p.hint || '',
+  goal: P.goalText(p.goal, p.moves), goalType: p.goal.type, moves: p.moves, points: p.points,
+  params: p.params || {}, rules: p.rules || '', turn: p.turn || 'w', pieces: p.pieces,
 });
+// the public list never changes while the server runs
+let LIST = null;
+const publicList = () => LIST || (LIST = PUZZLES.map(publicPuzzle));
 
 function puzzlesRouter(db){
   const r = express.Router();
+  // judging a try runs the engine a few hundred times, so keep each visitor to a sane pace
+  const recent = new Map(); // key -> [timestamps]
+  const tooFast = key => {
+    const now = Date.now(), list = (recent.get(key) || []).filter(t => now - t < 60000);
+    list.push(now); recent.set(key, list);
+    if (recent.size > 5000) for (const [k, v] of recent) if (!v.length || now - v[v.length - 1] > 60000) recent.delete(k);
+    return list.length > 40;
+  };
 
   r.get('/puzzles', (req, res) => {
-    const solved = req.user
-      ? db.prepare('SELECT puzzle_id, solved_at, points_awarded FROM puzzle_solves WHERE user_id = ? ORDER BY solved_at').all(req.user.id)
-      : [];
-    res.json({
-      puzzles: PUZZLES.map(publicPuzzle),
-      solved: solved.map(s => s.puzzle_id),
-      solves: solved,
-      points: req.user ? req.user.points : 0,
-    });
+    const solved = req.user ? db.prepare('SELECT puzzle_id FROM puzzle_solves WHERE user_id = ?').all(req.user.id).map(s => s.puzzle_id) : [];
+    const ids = new Set(PUZZLES.map(p => p.id));
+    res.json({ tiers: P.TIERS, puzzles: publicList(), solved: solved.filter(id => ids.has(id)), points: req.user ? req.user.points : 0 });
   });
 
-  r.post('/puzzles/:id/solve', requireUser, (req, res) => {
-    const puzzle = getPuzzle(req.params.id);
-    if (!puzzle) return res.status(404).json({ error: 'No such puzzle.' });
-    const body = req.body || {};
-    const i = body.i;
-    const x = Number(body.x), y = Number(body.y), b = Number(body.b) || 1;
-    if (!Number.isInteger(i) || !Number.isFinite(x) || !Number.isFinite(y)){
-      return res.status(400).json({ error: 'Provide a valid piece index and target coordinates.' });
+  r.post('/puzzles/:id/try', (req, res) => {
+    const pz = getPuzzle(req.params.id);
+    if (!pz) return res.status(404).json({ error: 'No such puzzle.' });
+    if (tooFast(req.user ? 'u' + req.user.id : 'ip' + req.ip)) return res.status(429).json({ error: 'Slow down a little and try again in a minute.' });
+    const moves = req.body && req.body.moves;
+    if (!Array.isArray(moves) || !moves.length || moves.length > pz.moves || moves.some(m => !P.cleanMove(m)))
+      return res.status(400).json({ error: `Send your moves as a list of 1 to ${pz.moves} launches.` });
+    let r0;
+    try { r0 = P.evaluateLine(E, pz, moves, secretOf(pz)); }
+    catch (e){ console.error('puzzle judge failed', pz.id, e); return res.status(500).json({ error: 'Something went wrong. Try again.' }); }
+    const out = { status: r0.status, reason: r0.reason, error: r0.error || null, steps: r0.steps, awarded: 0, alreadySolved: false,
+      points: req.user ? req.user.points : 0 };
+    if (r0.status === 'solved' && req.user){
+      Object.assign(out, tx(db, () => {
+        const info = db.prepare('INSERT OR IGNORE INTO puzzle_solves (user_id, puzzle_id, solved_at, points_awarded) VALUES (?, ?, ?, ?)')
+          .run(req.user.id, pz.id, Date.now(), pz.points);
+        if (info.changes) db.prepare('UPDATE users SET points = points + ? WHERE id = ?').run(pz.points, req.user.id);
+        return { awarded: info.changes ? pz.points : 0, alreadySolved: !info.changes,
+          points: db.prepare('SELECT points FROM users WHERE id = ?').get(req.user.id).points };
+      }));
     }
-    const result = evaluatePuzzleLaunch(E, puzzle, { k: 'l', i, x, y, b });
-    if (!result.solved){
-      return res.json({
-        solved: false,
-        alreadySolved: false,
-        awarded: 0,
-        points: req.user.points,
-        captures: result.captures,
-        reason: result.reason,
-        error: result.launchError,
-      });
-    }
-    const out = tx(db, () => {
-      const info = db.prepare(
-        'INSERT OR IGNORE INTO puzzle_solves (user_id, puzzle_id, solved_at, points_awarded) VALUES (?, ?, ?, ?)'
-      ).run(req.user.id, puzzle.id, Date.now(), puzzle.points);
-      const awarded = info.changes > 0 ? puzzle.points : 0;
-      if (awarded > 0){
-        db.prepare('UPDATE users SET points = points + ? WHERE id = ?').run(awarded, req.user.id);
-      }
-      const user = db.prepare('SELECT points FROM users WHERE id = ?').get(req.user.id);
-      return { awarded, points: user.points };
-    });
-    res.json({
-      solved: true,
-      alreadySolved: out.awarded === 0,
-      awarded: out.awarded,
-      points: out.points,
-      captures: result.captures,
-      reason: result.reason,
-    });
+    res.json(out);
   });
 
   return r;

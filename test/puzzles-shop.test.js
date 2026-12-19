@@ -3,7 +3,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const { createApp } = require('../server/app.js');
-const { PUZZLES } = require('../engine/puzzles.js');
+const E = require('../engine/engine.js');
+const C = require('../server/puzzle-catalog.js');
+// the moves a player sends for a catalog puzzle's solution
+const solve = pz => ({ moves: C.playLine(E, pz, pz.solution).steps.filter(s => s.side === 'w').map(s => s.move) });
 const { addCoins } = require('../server/shop.js');
 
 async function start(){
@@ -57,10 +60,10 @@ test('puzzle points do not buy kits; Coins do', async () => {
   assert.equal(up.json.coins, 0);
 
   // Solving a puzzle adds points, not Coins
-  const hardPz = PUZZLES.find(p => p.points >= 60);
-  const solved = await c.post(`/api/puzzles/${hardPz.id}/solve`, hardPz.solution);
+  const hardPz = C.PUZZLES.find(p => p.points >= 60);
+  const solved = await c.post(`/api/puzzles/${hardPz.id}/try`, solve(hardPz));
   assert.equal(solved.status, 200);
-  assert.equal(solved.json.solved, true);
+  assert.equal(solved.json.status, 'solved');
   assert.equal(solved.json.points, 150 + hardPz.points);
   assert.equal((await c.get('/api/shop/wallet')).json.coins, 0);
 
