@@ -48,6 +48,7 @@ function createLive(opts){
   const disconnectMs = opts.disconnectMs ?? 60000;
   const countdown = opts.countdown ?? 3;
   const now = opts.now || Date.now;
+  const BOT_PAIR_WAIT = opts.botPairWait ?? 75;  // seconds two queued bots wait before playing each other
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
   const queues = { turns: [], realtime: [] };   // [{user, ws, since}]
   const games = new Map();                       // id -> game
@@ -188,6 +189,8 @@ function createLive(opts){
       let best = -1, bd = Infinity;
       for (let j = 0; j < q.length; j++){
         if (j === i || q[j].user.id === a.user.id) continue;
+        // Two bots only play each other once both have waited a while, so a bot is usually free for a person.
+        if (a.user.is_bot && q[j].user.is_bot && (waited < BOT_PAIR_WAIT || (now() - q[j].since) / 1000 < BOT_PAIR_WAIT)) continue;
         const d = Math.abs(elo(a.user, mode) - elo(q[j].user, mode));
         if (d <= win && d < bd){ bd = d; best = j; }
       }
