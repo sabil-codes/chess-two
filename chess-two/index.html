@@ -495,7 +495,8 @@ function aiTick(dt){
 // ================= input =================
 let NET = null; // online game: {role:'host'|'guest'|'watch', side, code, r, ...}
 const ai = () => !NET && st.mode !== 'pvp';
-const FLIP = () => !!(NET && NET.side === 'b');
+let flipView = false; // tests only (window.ChessTwo.flipView): show the board from Black's side in a local game
+const FLIP = () => flipView || !!(NET && NET.side === 'b');
 let FLAT = false; // drawing the 3D view's board surface: no pieces, and no fake 2D heights (the 3D view lifts pieces itself)
 const LIFT = () => FLAT ? 0 : FLIP() ? -1 : 1;
 // snap (3D view only): a press on a piece's body counts as a press on its spot; except: a piece to see through
@@ -2556,7 +2557,7 @@ function frame(t){
 buildParams(); setup(); setNames(); resize(); netUi();
 // a handle for tests and the browser console: the engine instance and a way to start a game
 window.ChessTwo = {G, startGame, get P(){ return P; }, setP, set mode(m){ st.mode = m; }, pickIntroStyle, INTRO_STYLES, get introStyle(){ return intro && intro.style; },
-  setView, get view(){ return B3 ? '3d' : '2d'; }, get view3d(){ return B3; }, get lastRequest(){ return lastReq; }, get booted(){ return boot >= 1; }};
+  setView, get view(){ return B3 ? '3d' : '2d'; }, set flipView(v){ flipView = !!v; setNames(); resize(); }, get view3d(){ return B3; }, get lastRequest(){ return lastReq; }, get booted(){ return boot >= 1; }};
 // the board view: ?view=3d or ?view=2d for this visit, else the last one picked (2D by default)
 {
   const q = new URLSearchParams(location.search).get('view');
