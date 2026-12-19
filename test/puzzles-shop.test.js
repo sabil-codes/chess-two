@@ -3,7 +3,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const { createApp } = require('../server/app.js');
-const { PUZZLES } = require('../engine/puzzles.js');
+const E = require('../engine/engine.js');
+const C = require('../server/puzzle-catalog.js');
+// the moves a player sends for a catalog puzzle's solution
+const solve = pz => ({ moves: C.playLine(E, pz, pz.solution).steps.filter(s => s.side === 'w').map(s => s.move) });
 
 async function start(){
   const a = createApp({ dbPath: ':memory:' });
@@ -56,11 +59,11 @@ test('earn points solving continuous puzzle and spend them in shop to buy and eq
   const tooSoon = await c.post('/api/shop/buy', { kitId: 'clockwork' });
   assert.equal(tooSoon.status, 400);
 
-  // Solve 60-pt flyover puzzle -> 150 + 60 = 210 pts
-  const hardPz = PUZZLES.find(p => p.points >= 60);
-  const solved = await c.post(`/api/puzzles/${hardPz.id}/solve`, hardPz.solution);
+  // Solve a 60-pt master puzzle -> 150 + 60 = 210 pts
+  const hardPz = C.PUZZLES.find(p => p.points >= 60);
+  const solved = await c.post(`/api/puzzles/${hardPz.id}/try`, solve(hardPz));
   assert.equal(solved.status, 200);
-  assert.equal(solved.json.solved, true);
+  assert.equal(solved.json.status, 'solved');
   assert.equal(solved.json.points, 150 + hardPz.points);
 
   // Buy and equip clockwork (200 pts)

@@ -1,9 +1,12 @@
-// Puzzles API tests: listing puzzles, server-side solve evaluation, idempotent point awards.
+// Puzzles API: the page gets positions but never solutions; the server judges every try through the real engine
+// with Black's best reply, and a solve earns its points once.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
+const E = require('../engine/engine.js');
+const P = require('../engine/puzzles.js');
 const { createApp } = require('../server/app.js');
-const { PUZZLES } = require('../engine/puzzles.js');
+const C = require('../server/puzzle-catalog.js');
 
 async function start(){
   const a = createApp({ dbPath: ':memory:' });
@@ -13,11 +16,8 @@ async function start(){
   const client = () => {
     let cookie = '';
     const call = async (method, url, body) => {
-      const res = await fetch(base + url, {
-        method,
-        headers: Object.assign({ 'content-type': 'application/json' }, cookie ? { cookie } : {}),
-        body: body !== undefined ? JSON.stringify(body) : undefined,
-      });
+      const res = await fetch(base + url, { method, headers: Object.assign({ 'content-type': 'application/json' }, cookie ? { cookie } : {}),
+        body: body !== undefined ? JSON.stringify(body) : undefined });
       const set = res.headers.get('set-cookie');
       if (set) cookie = set.split(';')[0];
       const text = await res.text();
@@ -28,56 +28,79 @@ async function start(){
   };
   return { ...a, base, client, stop: () => new Promise(r => { server.close(r); server.closeAllConnections(); }) };
 }
+// the moves a player would send for a catalog line (each aimed at the position the previous moves left)
+function movesFor(pz, line){
+  const r = C.playLine(E, pz, line);
+  return r.steps.filter(s => s.side === (pz.turn || 'w')).map(s => s.move);
+}
 
-test('GET /api/puzzles and /engine/puzzles.js serve all 10 radius-0.45 puzzles', async () => {
-  const t = await start(), anon = t.client();
-  const list = await anon.get('/api/puzzles');
-  assert.equal(list.status, 200);
-  assert.equal(list.json.puzzles.length, 10);
-  assert.deepEqual(list.json.solved, []);
-  assert.ok(list.json.puzzles.every(p => p.params.radius === 0.45));
-
-  const asset = await anon.get('/engine/puzzles.js');
+test('GET /api/puzzles lists every tier with positions and goals, and no answers', async () => {
+  const t = await start(), c = t.client();
+  const r = await c.get('/api/puzzles');
+  assert.equal(r.status, 200);
+  assert.equal(r.json.puzzles.length, C.PUZZLES.length);
+  assert.deepEqual([...new Set(r.json.puzzles.map(p => p.tier))].sort(), [1, 2, 3, 4]);
+  assert.deepEqual(r.json.tiers.map(x => x.name), ['Novice', 'Club', 'Expert', 'Master']);
+  for (const p of r.json.puzzles){
+    assert.ok(p.title && p.prompt && p.goal && p.pieces.length && p.points > 0, p.id);
+    for (const k of ['solution', 'replies', 'wrong']) assert.ok(!(k in p), `${p.id} leaks ${k}`);
+  }
+  assert.doesNotMatch(r.text, /solution|replies/);
+  // the catalog itself is not a public file
+  for (const u of ['/server/puzzle-data.js', '/server/puzzle-catalog.js', '/puzzle-data.js']) assert.notEqual((await c.get(u)).status, 200, u);
+  const asset = await c.get('/engine/puzzles.js');
   assert.equal(asset.status, 200);
   assert.match(asset.text, /ChessTwoPuzzles/);
   await t.stop();
 });
 
-test('POST /api/puzzles/:id/solve verifies solutions server-side and awards points once', async () => {
+test('a try is judged on the server: wrong moves fail, the solution solves, points come once', async () => {
   const t = await start(), anon = t.client(), user = t.client();
-  const pz = PUZZLES[0];
-
-  assert.equal((await anon.post(`/api/puzzles/${pz.id}/solve`, pz.solution)).status, 401);
-
+  const pz = C.PUZZLES.find(p => p.tier === 1 && p.wrong.length);
+  const good = movesFor(pz, pz.solution), bad = movesFor(pz, pz.wrong[0].line);
+  // anyone can try; only an account keeps points
+  const a = await anon.post(`/api/puzzles/${pz.id}/try`, { moves: good });
+  assert.equal(a.json.status, 'solved'); assert.equal(a.json.awarded, 0);
   const up = await user.post('/api/signup', { username: 'solver1', password: 'longenough' });
-  assert.equal(up.status, 201);
-  const startPts = up.json.points;
+  const start0 = up.json.points;
+  assert.equal((await user.post('/api/puzzles/missing/try', { moves: good })).status, 404);
+  assert.equal((await user.post(`/api/puzzles/${pz.id}/try`, { moves: [{ i: 'x', x: 1, y: 1 }] })).status, 400);
+  assert.equal((await user.post(`/api/puzzles/${pz.id}/try`, { moves: [good[0], good[0]] })).status, 400, 'too many moves');
+  const w = await user.post(`/api/puzzles/${pz.id}/try`, { moves: bad });
+  assert.equal(w.status, 200); assert.notEqual(w.json.status, 'solved'); assert.equal(w.json.awarded, 0);
+  assert.ok(w.json.reason);
+  const s1 = await user.post(`/api/puzzles/${pz.id}/try`, { moves: good });
+  assert.equal(s1.json.status, 'solved'); assert.equal(s1.json.awarded, pz.points); assert.equal(s1.json.points, start0 + pz.points);
+  assert.ok(s1.json.steps.length >= 1 && s1.json.steps[0].side === 'w');
+  const s2 = await user.post(`/api/puzzles/${pz.id}/try`, { moves: good });
+  assert.equal(s2.json.alreadySolved, true); assert.equal(s2.json.awarded, 0); assert.equal(s2.json.points, start0 + pz.points);
+  assert.deepEqual((await user.get('/api/puzzles')).json.solved, [pz.id]);
+  await t.stop();
+});
 
-  assert.equal((await user.post('/api/puzzles/missing-pz/solve', pz.solution)).status, 404);
-  assert.equal((await user.post(`/api/puzzles/${pz.id}/solve`, { i: 'bad', x: 1, y: 1 })).status, 400);
+test('a two-move puzzle: the first move gets Black\'s reply and "continue", the full line solves', async () => {
+  const t = await start(), c = t.client();
+  await c.post('/api/guest', {});
+  const pz = C.PUZZLES.find(p => p.moves === 2);
+  const good = movesFor(pz, pz.solution);
+  assert.equal(good.length, 2);
+  const r1 = await c.post(`/api/puzzles/${pz.id}/try`, { moves: [good[0]] });
+  assert.equal(r1.json.status, 'continue');
+  assert.equal(r1.json.steps.length, 2); assert.equal(r1.json.steps[1].side, 'b');
+  // the page replays the same moves locally and reaches the same position as the server
+  const g = P.setupPuzzleGame(E, pz);
+  for (const s of r1.json.steps){ assert.ok(P.play(E, g, s.side, s.move).ok); P.runToRest(E, g); }
+  const r2 = await c.post(`/api/puzzles/${pz.id}/try`, { moves: good });
+  assert.equal(r2.json.status, 'solved');
+  assert.ok(r2.json.awarded > 0, 'guests keep points too');
+  await t.stop();
+});
 
-  const bad = await user.post(`/api/puzzles/${pz.id}/solve`, pz.decoys[0]);
-  assert.equal(bad.status, 200);
-  assert.equal(bad.json.solved, false);
-  assert.equal(bad.json.awarded, 0);
-  assert.equal(bad.json.points, startPts);
-
-  const ok1 = await user.post(`/api/puzzles/${pz.id}/solve`, pz.solution);
-  assert.equal(ok1.status, 200);
-  assert.equal(ok1.json.solved, true);
-  assert.equal(ok1.json.alreadySolved, false);
-  assert.equal(ok1.json.awarded, pz.points);
-  assert.equal(ok1.json.points, startPts + pz.points);
-
-  const ok2 = await user.post(`/api/puzzles/${pz.id}/solve`, pz.solution);
-  assert.equal(ok2.status, 200);
-  assert.equal(ok2.json.solved, true);
-  assert.equal(ok2.json.alreadySolved, true);
-  assert.equal(ok2.json.awarded, 0);
-  assert.equal(ok2.json.points, startPts + pz.points);
-
-  const listed = await user.get('/api/puzzles');
-  assert.deepEqual(listed.json.solved, [pz.id]);
-  assert.equal(listed.json.points, startPts + pz.points);
+test('too many tries in a minute are refused', async () => {
+  const t = await start(), c = t.client();
+  const pz = C.PUZZLES[0], m = movesFor(pz, pz.wrong[0].line);
+  let last = null;
+  for (let k = 0; k < 42; k++) last = await c.post(`/api/puzzles/${pz.id}/try`, { moves: m });
+  assert.equal(last.status, 429);
   await t.stop();
 });

@@ -12,312 +12,270 @@
 <script src="/engine/engine.js" defer></script>
 <script src="/engine/puzzles.js" defer></script>
 <script src="/kits.js" defer></script>
-<title>Continuous Puzzles · Chess Two</title>
+<title>Puzzles · Chess Two</title>
 <style>
+.pz-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:22px}
+.pz-head .muted{max-width:62ch}
 .pz-grid{display:grid;grid-template-columns:minmax(0,560px) minmax(290px,1fr);gap:24px;align-items:start}
 @media (max-width:860px){.pz-grid{grid-template-columns:1fr}}
 .pz-board{position:relative;aspect-ratio:1;border-radius:18px;overflow:hidden;border:1px solid var(--line-2);background:#1d2b40;box-shadow:var(--shadow);touch-action:none}
 .pz-board canvas{width:100%;height:100%;display:block;cursor:crosshair}
-.pz-list{display:grid;gap:8px;max-height:380px;overflow:auto}
+.pz-tiers{display:flex;flex-wrap:wrap}
+.pz-tiers button small{margin-left:6px;color:var(--faint);font-weight:500}
+.pz-goal{font-size:20px;font-weight:700;color:var(--brass-2);margin:0}
+.pz-status{min-height:48px;font-weight:600;line-height:1.4;margin:0}
+.pz-status.ok{color:var(--ok)} .pz-status.bad{color:#ff9d8c} .pz-status.wait{color:var(--muted)}
+.pz-steps{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--faint)}
+.pz-steps:empty{display:none}
+.pz-steps i{width:9px;height:9px;border-radius:50%;border:1px solid var(--line-2);display:inline-block}
+.pz-steps i.done{background:var(--brass);border-color:var(--brass)}
+.pz-list{display:grid;gap:8px}
 .pz-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--raise);cursor:pointer;text-align:left;color:var(--ink);font:inherit;transition:border-color .15s,background .15s}
 .pz-item:hover{border-color:var(--line-2)}
 .pz-item.on{border-color:var(--brass);background:rgba(212,166,64,.12)}
-.pz-status{min-height:28px;font-weight:600}
-.pz-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:14px}
+.pz-actions{display:flex;flex-wrap:wrap;gap:10px}
 </style>
 </head>
 <body>
 <main class="container">
-  <div class="pz-controls rise" style="margin-top:0;margin-bottom:22px">
+  <div class="pz-head rise">
     <div class="stack" style="--gap:6px">
-      <span class="eyebrow">Continuous Geometry Arena</span>
-      <h2>Chess Two Puzzles</h2>
-      <p class="muted">Solve continuous-angle, grazing, bounce, pierce, and pin puzzles at the default <code>0.45</code> puck size to earn shop points.</p>
+      <span class="eyebrow">Puzzles</span>
+      <h2>Find the shot</h2>
+      <p class="muted">Real positions, real rules, the default <code>0.45</code> puck size. Drag a white piece to aim and let go to launch. Black answers with its best reply, so your move has to hold up against it. Each puzzle earns puzzle points once.</p>
     </div>
-    <div class="card" style="padding:12px 18px;display:flex;align-items:center;gap:14px">
-      <div class="stat"><b id="pts-bal" class="num">—</b><span>Points</span></div>
-      <a class="btn sm primary" href="/shop">Open Shop</a>
-    </div>
+    <div class="card" style="padding:12px 18px"><div class="stat"><b id="pts-bal" class="num">0</b><span>Puzzle points</span></div></div>
   </div>
 
-  <div class="pz-grid">
+  <div class="seg pz-tiers rise d1" id="pz-tiers" aria-label="Difficulty"></div>
+
+  <div class="pz-grid" style="margin-top:20px">
     <div class="stack" style="--gap:12px">
       <div class="pz-board rise d1"><canvas id="pz-canvas" aria-label="Puzzle board"></canvas></div>
-      <div class="pz-controls">
-        <div style="display:flex;gap:8px">
-          <button class="btn sm" id="btn-reset">Reset</button>
-          <button class="btn sm ghost" id="btn-hint">Show hint</button>
-        </div>
-        <div class="pz-status" id="pz-status"></div>
-        <button class="btn sm primary" id="btn-next">Next puzzle</button>
+      <div class="pz-actions">
+        <button class="btn sm" id="btn-reset">Start again</button>
+        <button class="btn sm ghost" id="btn-hint">Show hint</button>
+        <button class="btn sm primary" id="btn-next" style="margin-left:auto">Next puzzle</button>
       </div>
     </div>
 
-    <div class="card stack rise d2" style="--gap:14px">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-        <h3 id="pz-title">Loading…</h3>
-        <span class="pill" id="pz-reward">+0 pts</span>
+    <div class="stack" style="--gap:18px">
+      <div class="card stack rise d2" style="--gap:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <h3 id="pz-title" style="margin:0">Loading…</h3>
+          <span class="pill" id="pz-reward"></span>
+        </div>
+        <p class="pz-goal" id="pz-goal"></p>
+        <div class="pz-steps" id="pz-steps"></div>
+        <p id="pz-prompt" class="muted" style="font-size:15px;margin:0"></p>
+        <p id="pz-hint-box" class="hint" hidden style="padding:10px 12px;border-radius:10px;background:rgba(212,166,64,.08);border:1px solid rgba(212,166,64,.25);color:var(--ink);margin:0"></p>
+        <p class="pz-status wait" id="pz-status" role="status" aria-live="polite"></p>
       </div>
-      <p id="pz-prompt" class="muted" style="font-size:15px"></p>
-      <p id="pz-hint-box" class="hint" hidden style="padding:10px 12px;border-radius:10px;background:rgba(212,166,64,.08);border:1px solid rgba(212,166,64,.25);color:var(--ink)"></p>
-      <div class="seg" id="pz-filter" aria-label="Filter by difficulty">
-        <button type="button" data-d="all" aria-pressed="true">All</button>
-        <button type="button" data-d="easy" aria-pressed="false">Easy</button>
-        <button type="button" data-d="medium" aria-pressed="false">Medium</button>
-        <button type="button" data-d="hard" aria-pressed="false">Hard</button>
-        <button type="button" data-d="master" aria-pressed="false">Master</button>
+      <div class="card rise d3">
+        <h3 style="margin-top:0" id="pz-list-h">Puzzles</h3>
+        <div class="pz-list" id="pz-list"></div>
       </div>
-      <div class="pz-list" id="pz-list"></div>
     </div>
   </div>
 </main>
 <script>
 addEventListener('DOMContentLoaded', () => C2.ready(async user => {
-  const E = window.ChessTwoEngine;
-  const P = window.ChessTwoPuzzles;
-  const K = window.ChessTwoKits;
-  const esc = C2.esc;
-  const cv = document.getElementById('pz-canvas');
-  const ctx = cv.getContext('2d');
+  const E = window.ChessTwoEngine, P = window.ChessTwoPuzzles, K = window.ChessTwoKits;
+  const esc = C2.esc, $ = id => document.getElementById(id);
+  const cv = $('pz-canvas'), ctx = cv.getContext('2d');
   const GL = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
-
-  let puzzles = (P && P.PUZZLES) ? P.PUZZLES.slice() : [];
-  let solvedSet = new Set();
-  let filter = 'all';
-  let curIdx = 0;
-  let g = null;
-  let selPiece = null;
-  let aimPreview = null;
-  let dragging = false;
-  let animating = false;
-  let busy = false;
   const kitId = (user && user.equipped_kit) || localStorage.getItem('chess-two-kit') || 'classic';
+  const r3 = v => Math.round(v * 1000) / 1000;
 
-  const ptsEl = document.getElementById('pts-bal');
-  const statusEl = document.getElementById('pz-status');
-  const titleEl = document.getElementById('pz-title');
-  const rewardEl = document.getElementById('pz-reward');
-  const promptEl = document.getElementById('pz-prompt');
-  const hintEl = document.getElementById('pz-hint-box');
-  const listEl = document.getElementById('pz-list');
+  let tiers = P.TIERS, puzzles = [], solved = new Set(), tier = 1;
+  let pz = null, g = null, played = [], sel = null, aim = null, at = null, busy = false, done = false, last = null;
+
+  const say = (text, cls) => { const s = $('pz-status'); s.textContent = text; s.className = 'pz-status ' + (cls || 'wait'); };
 
   try {
     const res = await C2.api('/api/puzzles');
-    if (res.solved) solvedSet = new Set(res.solved);
-    if (user) ptsEl.textContent = String(res.points ?? user.points ?? 150);
-    else ptsEl.textContent = '0';
-  } catch (e){
-    ptsEl.textContent = user ? String(user.points ?? 150) : '0';
+    tiers = res.tiers || tiers; puzzles = res.puzzles || []; solved = new Set(res.solved || []);
+    $('pts-bal').textContent = String(res.points || 0);
+  } catch (e){ say('Could not load the puzzles. Refresh to try again.', 'bad'); return; }
+  if (!puzzles.length){ say('No puzzles yet.'); return; }
+
+  const inTier = t => puzzles.filter(p => p.tier === t);
+  function renderTiers(){
+    $('pz-tiers').innerHTML = tiers.map(t => {
+      const list = inTier(t.id), n = list.filter(p => solved.has(p.id)).length;
+      return list.length ? `<button type="button" data-t="${t.id}" aria-pressed="${t.id === tier}">${esc(t.name)}<small>${n}/${list.length}</small></button>` : '';
+    }).join('');
+  }
+  function renderList(){
+    const t = tiers.find(x => x.id === tier);
+    $('pz-list-h').textContent = `${t ? t.name : ''} puzzles`;
+    $('pz-list').innerHTML = inTier(tier).map(p => `<button type="button" class="pz-item${pz && p.id === pz.id ? ' on' : ''}" data-id="${esc(p.id)}">
+      <div><strong>${esc(p.title)}</strong><div class="hint">${esc(p.goal)}${p.theme ? ' · ' + esc(p.theme) : ''}</div></div>
+      <span class="pill${solved.has(p.id) ? ' win' : ''}">${solved.has(p.id) ? '✓ Solved' : '+' + p.points}</span></button>`).join('');
+  }
+  function renderSteps(){
+    const n = pz.moves || 1, k = played.length;
+    $('pz-steps').innerHTML = n > 1 ? Array.from({ length: n }, (_, i) => `<i class="${i < k ? 'done' : ''}"></i>`).join('') + `<span>Move ${Math.min(k + 1, n)} of ${n}</span>` : '';
+  }
+  function reward(){
+    $('pz-reward').textContent = solved.has(pz.id) ? '✓ Solved' : `+${pz.points} points`;
+    $('pz-reward').className = 'pill' + (solved.has(pz.id) ? ' win' : '');
+  }
+
+  function load(p){
+    pz = p; tier = p.tier;
+    g = P.setupPuzzleGame(E, pz);
+    played = []; sel = null; aim = null; busy = false; done = false; last = null;
+    $('pz-title').textContent = pz.title;
+    $('pz-goal').textContent = pz.goal;
+    $('pz-prompt').textContent = pz.prompt;
+    $('pz-hint-box').textContent = pz.hint; $('pz-hint-box').hidden = true;
+    $('btn-hint').hidden = !pz.hint;
+    reward(); renderSteps(); renderTiers(); renderList();
+    say('White to move. Drag a white piece to aim, let go to launch.');
+    history.replaceState(null, '', '?id=' + encodeURIComponent(pz.id));
+    draw();
   }
 
   function resize(){
     const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
-    cv.width = Math.max(1, r.width * d);
-    cv.height = Math.max(1, r.height * d);
+    cv.width = Math.max(1, r.width * d); cv.height = Math.max(1, r.height * d);
     draw();
   }
   addEventListener('resize', resize);
 
-  function activePuzzle(){
-    return puzzles[curIdx] || puzzles[0];
-  }
-
-  function loadPuzzle(idx){
-    curIdx = (idx + puzzles.length) % puzzles.length;
-    const pz = activePuzzle();
-    g = P.setupPuzzleGame(E, pz);
-    selPiece = null; aimPreview = null; dragging = false; animating = false; busy = false;
-    titleEl.textContent = pz.title;
-    rewardEl.textContent = solvedSet.has(pz.id) ? `✓ Solved (${pz.points} pts)` : `+${pz.points} pts`;
-    rewardEl.className = 'pill' + (solvedSet.has(pz.id) ? ' win' : '');
-    promptEl.textContent = pz.prompt;
-    hintEl.textContent = pz.hint || '';
-    hintEl.hidden = true;
-    statusEl.textContent = 'Drag a white piece along its continuous line.';
-    statusEl.style.color = 'var(--muted)';
-    renderList();
-    draw();
-  }
-
-  function renderList(){
-    const items = puzzles.filter(p => filter === 'all' || p.difficulty === filter);
-    listEl.innerHTML = items.map(p => {
-      const idx = puzzles.indexOf(p);
-      const isSolved = solvedSet.has(p.id);
-      return `<button type="button" class="pz-item${idx === curIdx ? ' on' : ''}" data-idx="${idx}">
-        <div><strong>${esc(p.title)}</strong><div class="hint">${esc(p.difficulty)} · radius ${p.params.radius}</div></div>
-        <span class="pill${isSolved ? ' win' : ''}">${isSolved ? '✓ Solved' : '+' + p.points + ' pts'}</span>
-      </button>`;
-    }).join('');
-  }
-
-  function boardXY(ev){
-    const rect = cv.getBoundingClientRect();
-    return [((ev.clientX - rect.left) / rect.width) * 8, ((ev.clientY - rect.top) / rect.height) * 8];
-  }
-
+  const path = (pts, U) => { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0] * U, q[1] * U) : ctx.moveTo(q[0] * U, q[1] * U)); ctx.stroke(); };
   function draw(){
     if (!g) return;
     const W = cv.width, U = W / 8;
     const bg = ctx.createRadialGradient(W * .45, W * .4, W * .1, W / 2, W / 2, W * .75);
     bg.addColorStop(0, '#3a5675'); bg.addColorStop(1, '#1d2b40');
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, W);
-
-    // Subtle continuous coordinate dots
     ctx.fillStyle = 'rgba(240,236,220,.14)';
-    for (let i = 1; i < 8; i++) for (let j = 1; j < 8; j++){
-      ctx.beginPath(); ctx.arc(i * U, j * U, U * .035, 0, Math.PI * 2); ctx.fill();
+    for (let i = 1; i < 8; i++) for (let j = 1; j < 8; j++){ ctx.beginPath(); ctx.arc(i * U, j * U, U * .035, 0, 7); ctx.fill(); }
+    ctx.lineCap = 'round';
+    if (last){ // the last move's path
+      ctx.strokeStyle = 'rgba(241,201,106,.4)'; ctx.lineWidth = U * .05; ctx.setLineDash([U * .1, U * .12]); path(last, U); ctx.setLineDash([]);
     }
-
-    // Aim trajectory & target ring
-    if (aimPreview && aimPreview.pts && aimPreview.pts.length >= 2){
-      const err = selPiece ? g.launchError(selPiece, aimPreview) : null;
-      ctx.save();
-      ctx.strokeStyle = err ? 'rgba(224,83,61,.75)' : 'rgba(241,201,106,.85)';
-      ctx.lineWidth = Math.max(2, U * .055);
-      ctx.setLineDash([U * .14, U * .1]);
-      ctx.beginPath();
-      aimPreview.pts.forEach((pt, idx) => idx ? ctx.lineTo(pt[0] * U, pt[1] * U) : ctx.moveTo(pt[0] * U, pt[1] * U));
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.beginPath();
-      ctx.arc(aimPreview.ex * U, aimPreview.ey * U, g.R * U * .95, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
+    if (sel && aim && aim.pts && aim.pts.length > 1){
+      const err = g.launchError(sel, aim);
+      ctx.strokeStyle = err ? 'rgba(224,83,61,.8)' : 'rgba(241,201,106,.9)'; ctx.lineWidth = Math.max(2, U * .055);
+      ctx.setLineDash([U * .14, U * .1]); path(aim.pts, U); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(aim.ex * U, aim.ey * U, g.rad(sel) * U, 0, 7); ctx.stroke();
+      ctx.strokeStyle = 'rgba(224,83,61,.9)';
+      for (const q of aim.caps || []){ ctx.beginPath(); ctx.arc(q.x * U, q.y * U, g.rad(q) * U * 1.15, 0, 7); ctx.stroke(); }
     }
-
     for (const p of g.pieces){
       if (!p.alive) continue;
-      const r = (g.rad ? g.rad(p) : g.R) * U;
-      const px = p.x * U, py = p.y * U;
-      const hl = p === selPiece;
-      if (K && K.drawKitPiece){
-        K.drawKitPiece(ctx, p, px, py, r, kitId, { highlight: hl });
-      } else {
-        ctx.fillStyle = p.side === 'w' ? '#f2eee2' : '#2a2521';
-        ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = hl ? '#f1c96a' : 'rgba(212,166,64,.6)'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = p.side === 'w' ? '#2a2521' : '#f2eee2';
-        ctx.font = `${r * 1.25}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(GL[p.type] || '♟', px, py + 1);
+      const r = g.rad(p) * U * (1 + (p.h || 0) * .25), px = p.x * U, py = p.y * U;
+      if (K && K.drawKitPiece) K.drawKitPiece(ctx, p, px, py, r, kitId, { highlight: p === sel });
+      else {
+        ctx.fillStyle = p.side === 'w' ? '#f2eee2' : '#2a2521'; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill();
+        ctx.strokeStyle = p === sel ? '#f1c96a' : 'rgba(212,166,64,.6)'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = p.side === 'w' ? '#2a2521' : '#f2eee2'; ctx.font = `${r * 1.25}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(GL[p.type], px, py + 1);
       }
     }
   }
 
-  cv.addEventListener('pointerdown', ev => {
-    if (!g || animating || busy) return;
-    const [bx, by] = boardXY(ev);
-    let best = null, bd = Infinity;
-    for (const p of g.pieces){
-      if (!p.alive || p.side !== (activePuzzle().turn || 'w')) continue;
-      const d = Math.hypot(p.x - bx, p.y - by);
-      if (d <= g.rad(p) + .2 && d < bd){ bd = d; best = p; }
-    }
-    if (!best) return;
-    selPiece = best; dragging = true; aimPreview = g.aimAt(best, bx, by);
-    cv.setPointerCapture?.(ev.pointerId);
-    draw();
-  });
-
-  cv.addEventListener('pointermove', ev => {
-    if (!dragging || !selPiece) return;
-    const [bx, by] = boardXY(ev);
-    aimPreview = g.aimAt(selPiece, bx, by);
-    draw();
-  });
-
-  async function submitLaunch(piece, aim){
-    const idx = g.pieces.indexOf(piece);
-    const launch = { k: 'l', i: idx, x: aim.ex, y: aim.ey, b: 1 };
-    const pz = activePuzzle();
-    busy = true;
-
-    const req = g.request(pz.turn || 'w', launch);
-    if (!req.ok){
-      statusEl.textContent = req.error || 'Illegal move.';
-      statusEl.style.color = '#ff9d8c';
-      busy = false;
-      return;
-    }
-
-    animating = true;
-    await new Promise(resolve => {
-      function step(){
-        for (let k = 0; k < 2 && !g.st.over && (g.st.phase === 'moving' || g.anyMoving()); k++) g.update(E.TICK);
+  // play one move on the page's game and run it to rest with the same stepping as the server, drawing as it goes
+  function animate(side, m){
+    const p = g.pieces[m.i], from = p ? [p.x, p.y] : null;
+    const r = P.play(E, g, side, m);
+    if (!r.ok) return Promise.resolve(r);
+    return new Promise(fin => {
+      const step = () => {
+        let n = 0;
+        while (n++ < 2 && !g.st.over && (g.st.phase === 'moving' || g.anyMoving())){ g.update(E.TICK); g.fadeMsg(E.TICK); }
         draw();
         if (!g.st.over && (g.st.phase === 'moving' || g.anyMoving())) requestAnimationFrame(step);
-        else resolve();
-      }
+        else { if (from) last = [from, [p.x, p.y]]; draw(); fin(r); }
+      };
       requestAnimationFrame(step);
     });
-    animating = false;
+  }
 
-    const evalRes = P.evaluatePuzzleLaunch(E, pz, launch);
-    if (evalRes.solved){
-      if (user){
-        try {
-          const apiRes = await C2.api('/api/puzzles/' + encodeURIComponent(pz.id) + '/solve', launch);
-          if (apiRes.solved){
-            solvedSet.add(pz.id);
-            ptsEl.textContent = String(apiRes.points);
-            statusEl.textContent = apiRes.alreadySolved ? 'Solved! (Points already claimed)' : `Solved! +${apiRes.awarded} pts`;
-            statusEl.style.color = 'var(--ok)';
-            renderList();
-            loadRewardBadge(pz);
-            busy = false;
-            return;
-          }
-        } catch (e){}
-      }
-      solvedSet.add(pz.id);
-      statusEl.textContent = user ? `Solved! +${pz.points} pts` : `Solved! Sign in to keep +${pz.points} pts`;
-      statusEl.style.color = 'var(--ok)';
-      renderList();
-      loadRewardBadge(pz);
+  async function launch(m){
+    busy = true;
+    const mine = P.cleanMove(m), me = pz.turn || 'w', them = me === 'w' ? 'b' : 'w';
+    const local = await animate(me, mine);
+    if (!local.ok){ busy = false; say(local.error || 'That launch is not allowed.', 'bad'); return; }
+    played.push(mine); renderSteps();
+    say('Black is thinking…');
+    let res;
+    try { res = await C2.api('/api/puzzles/' + encodeURIComponent(pz.id) + '/try', { moves: played }); }
+    catch (e){ busy = false; done = true; say(e.message + ' Start again to retry.', 'bad'); return; }
+    // Black's answer to this move, if it made one
+    const reply = res.steps[played.length * 2 - 1];
+    if (reply && reply.side === them){ await new Promise(r => setTimeout(r, 300)); await animate(them, reply.move); }
+    if (res.status === 'solved'){
+      done = true; solved.add(pz.id);
+      if (user){ $('pts-bal').textContent = String(res.points); say(res.alreadySolved ? `${res.reason} (Already solved before.)` : `${res.reason} +${res.awarded} points.`, 'ok'); }
+      else say(`${res.reason} Play as a guest or sign up to keep the points.`, 'ok');
+      reward(); renderTiers(); renderList();
+    } else if (res.status === 'continue'){
+      say('Black replies. Your move.');
     } else {
-      statusEl.textContent = evalRes.reason || 'Not the winning move. Reset and try another angle!';
-      statusEl.style.color = '#ff9d8c';
+      done = true;
+      say(`${res.reason || res.error || 'Not quite.'} Start again to try another idea.`, 'bad');
     }
     busy = false;
   }
 
-  function loadRewardBadge(pz){
-    rewardEl.textContent = solvedSet.has(pz.id) ? `✓ Solved (${pz.points} pts)` : `+${pz.points} pts`;
-    rewardEl.className = 'pill' + (solvedSet.has(pz.id) ? ' win' : '');
-  }
-
-  cv.addEventListener('pointerup', ev => {
-    if (!dragging || !selPiece) return;
-    dragging = false;
-    const [bx, by] = boardXY(ev);
-    const aim = g.aimAt(selPiece, bx, by);
-    const err = g.launchError(selPiece, aim);
-    if (aim && !err){
-      submitLaunch(selPiece, aim);
-    } else if (err){
-      statusEl.textContent = err.text;
-      statusEl.style.color = '#ff9d8c';
+  const boardXY = ev => { const r = cv.getBoundingClientRect(); return [r3((ev.clientX - r.left) / r.width * 8), r3((ev.clientY - r.top) / r.height * 8)]; };
+  cv.addEventListener('pointerdown', ev => {
+    if (!g || busy || done) return;
+    const [x, y] = boardXY(ev);
+    let best = null, bd = Infinity;
+    for (const p of g.pieces){
+      if (!p.alive || p.side !== (pz.turn || 'w')) continue;
+      const d = Math.hypot(p.x - x, p.y - y);
+      if (d <= g.rad(p) + .2 && d < bd){ bd = d; best = p; }
     }
-    selPiece = null; aimPreview = null;
+    if (!best) return;
+    sel = best; aim = null; at = null; cv.setPointerCapture?.(ev.pointerId); draw();
+  });
+  cv.addEventListener('pointermove', ev => {
+    if (!sel) return;
+    const [x, y] = boardXY(ev);
+    // aim with the exact numbers the server will use
+    if (Math.hypot(x - sel.x, y - sel.y) > g.rad(sel) * .6){ at = [x, y]; aim = g.aimAt(sel, x, y); } else { at = null; aim = null; }
     draw();
   });
+  const release = ev => {
+    if (!sel) return;
+    const p = sel, a = aim, xy = at;
+    sel = null; aim = null; at = null; draw();
+    if (!a || !xy || ev.type === 'pointercancel') return;
+    const err = g.launchError(p, a);
+    if (err) return say(err.text, 'bad');
+    launch({ i: g.pieces.indexOf(p), x: xy[0], y: xy[1] });
+  };
+  cv.addEventListener('pointerup', release);
+  cv.addEventListener('pointercancel', release);
 
-  document.getElementById('btn-reset').addEventListener('click', () => loadPuzzle(curIdx));
-  document.getElementById('btn-next').addEventListener('click', () => loadPuzzle(curIdx + 1));
-  document.getElementById('btn-hint').addEventListener('click', () => { hintEl.hidden = !hintEl.hidden; });
-  document.getElementById('pz-filter').addEventListener('click', e => {
-    const b = e.target.closest('button[data-d]'); if (!b) return;
-    filter = b.dataset.d;
-    for (const btn of e.currentTarget.children) btn.setAttribute('aria-pressed', String(btn === b));
-    renderList();
+  $('btn-reset').addEventListener('click', () => { if (!busy) load(pz); });
+  $('btn-next').addEventListener('click', () => {
+    if (busy) return;
+    const i = puzzles.indexOf(pz), rest = puzzles.slice(i + 1).concat(puzzles.slice(0, i));
+    load(rest.find(p => !solved.has(p.id)) || puzzles[(i + 1) % puzzles.length]);
   });
-  listEl.addEventListener('click', e => {
-    const b = e.target.closest('button[data-idx]');
-    if (b) loadPuzzle(Number(b.dataset.idx));
+  $('btn-hint').addEventListener('click', () => { $('pz-hint-box').hidden = !$('pz-hint-box').hidden; });
+  $('pz-tiers').addEventListener('click', e => {
+    const b = e.target.closest('button[data-t]'); if (!b || busy) return;
+    const list = inTier(+b.dataset.t);
+    load(list.find(p => !solved.has(p.id)) || list[0]);
+  });
+  $('pz-list').addEventListener('click', e => {
+    const b = e.target.closest('button[data-id]'); if (!b || busy) return;
+    load(puzzles.find(p => p.id === b.dataset.id));
   });
 
+  const want = new URLSearchParams(location.search).get('id');
+  load(puzzles.find(p => p.id === want) || puzzles.find(p => !solved.has(p.id)) || puzzles[0]);
   resize();
-  loadPuzzle(0);
+  // for tests and the console
+  window.C2Puzzles = { get game(){ return g; }, get puzzle(){ return pz; }, launch, load, puzzles };
 }));
 </script>
 </body>
