@@ -70,7 +70,15 @@ function pickFallback(kind, rng){
   return pool[Math.floor(rng() * pool.length) % pool.length];
 }
 
-async function querySmallChatModel({ systemPrompt, userPrompt, fetchFn = globalThis.fetch, timeoutMs = 2500 }){
+// Why the model wasn't used, logged at most once every 10 minutes per reason (canned lines are used instead).
+const whySeen = new Map();
+function why(reason){
+  const now = Date.now(), key = reason.slice(0, 40);
+  if (!(now - (whySeen.get(key) || 0) < 600000)){ whySeen.set(key, now); console.warn('chat model not used, canned line instead: ' + reason); }
+  return null;
+}
+
+async function querySmallChatModel({ systemPrompt, userPrompt, fetchFn = globalThis.fetch, timeoutMs = 6000 }){
   if (typeof fetchFn !== 'function') return null;
   const url = process.env.CHESS_TWO_CHAT_URL || DEFAULT_URL;
   const model = process.env.CHESS_TWO_CHAT_MODEL || DEFAULT_MODEL;
@@ -97,12 +105,12 @@ async function querySmallChatModel({ systemPrompt, userPrompt, fetchFn = globalT
         ],
       }),
     });
-    if (!res || !res.ok) return null;
+    if (!res || !res.ok) return why(`the gateway answered HTTP ${res ? res.status : '?'}${res && res.status === 401 ? ' (no or wrong key: start the server with the env file)' : ''}`);
     const data = await res.json();
     const content = data?.choices?.[0]?.message?.content ?? data?.choices?.[0]?.text ?? '';
-    return cleanChatText(content) || null;
+    return cleanChatText(content) || why(`the model's reply was empty or dropped by the filter: ${JSON.stringify(String(content).slice(0, 80))}`);
   } catch (e){
-    return null;
+    return why(e && e.name === 'AbortError' ? `no answer within ${timeoutMs} ms` : `could not reach ${url} (${e && e.message})`);
   } finally {
     clearTimeout(timer);
   }
