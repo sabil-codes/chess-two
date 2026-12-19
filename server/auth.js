@@ -19,7 +19,7 @@ const publicUser = u => u && {
   id: u.id, username: u.username, is_admin: !!u.is_admin, is_bot: !!u.is_bot, is_guest: !!u.is_guest,
   elo_turns: Math.round(u.elo_turns), elo_realtime: Math.round(u.elo_realtime),
   games_turns: u.games_turns, games_realtime: u.games_realtime,
-  country: u.country, avatar: u.avatar, points: u.points, equipped_kit: u.equipped_kit,
+  country: u.country, avatar: u.avatar, points: u.points, coins: u.coins || 0, equipped_kit: u.equipped_kit,
   owned_kits: typeof u.owned_kits === 'string' ? JSON.parse(u.owned_kits) : u.owned_kits,
 };
 

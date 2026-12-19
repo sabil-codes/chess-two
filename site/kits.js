@@ -57,7 +57,7 @@
   var neon_grid = {
     id: 'neon_grid',
     name: 'Neon Grid',
-    price: 100,
+    price: 300,
     drawKitPiece: function(ctx, p, x, y, r, kitId, opts){
       var col = p.side === 'w' ? '#ff00ff' : '#00ffff';
       var colDim = p.side === 'w' ? 'rgba(255,0,255,.15)' : 'rgba(0,255,255,.15)';
@@ -104,7 +104,7 @@
   var stained_glass = {
     id: 'stained_glass',
     name: 'Stained Glass',
-    price: 150,
+    price: 450,
     drawKitPiece: function(ctx, p, x, y, r, kitId, opts){
       var W = p.side === 'w';
       var jewelW = ['#c41e3a','#e8943a','#2e8b57','#4169e1','#9b59b6','#f1c40f'];
@@ -152,7 +152,7 @@
   var clockwork = {
     id: 'clockwork',
     name: 'Clockwork',
-    price: 200,
+    price: 600,
     drawKitPiece: function(ctx, p, x, y, r, kitId, opts){
       var W = p.side === 'w';
       var copper = W ? ['#d4a574','#b8860b','#8b6914'] : ['#6b5b4a','#5a4a3a','#3d3225'];
@@ -222,7 +222,7 @@
   var biolume = {
     id: 'biolume',
     name: 'Biolume',
-    price: 250,
+    price: 800,
     drawKitPiece: function(ctx, p, x, y, r, kitId, opts){
       var colA = p.side === 'w' ? '#00e5c8' : '#a855f7';
       var colB = p.side === 'w' ? '#007769' : '#6d28d9';
@@ -270,7 +270,7 @@
   var origami = {
     id: 'origami',
     name: 'Origami',
-    price: 300,
+    price: 1000,
     drawKitPiece: function(ctx, p, x, y, r, kitId, opts){
       var W = p.side === 'w';
       var gold = W ? ['#f5d76e','#e8b830','#c49a15'] : ['#e74c3c','#c0392b','#922b21'];
@@ -325,6 +325,7 @@
   };
 
   // ---- catalog & draw function ----
+  // Prices are in Coins, the in-game currency (see server/shop.js). Puzzle points do not buy kits.
   var kits = [classic, neon_grid, stained_glass, clockwork, biolume, origami];
   var kitMap = {};
   for (var i = 0; i < kits.length; i++) kitMap[kits[i].id] = kits[i];

@@ -83,6 +83,10 @@
       + `<span style="position:relative;z-index:1;font-size:.82em;font-weight:700">${initial}</span></span>`;
   };
 
+  // Coins: the in-game currency for piece kits. setCoins updates the top bar after a purchase.
+  C2.fmtCoins = n => Number(n || 0).toLocaleString('en-US');
+  C2.setCoins = n => { const el = document.getElementById('nav-coins'); if (el) el.textContent = C2.fmtCoins(n); };
+
   C2.api = async (url, body, method) => {
     const res = await fetch(url, {
       method: method || (body ? 'POST' : 'GET'),
@@ -119,9 +123,9 @@
     bar.className = 'topbar';
     let whoHTML = '';
     if (user) {
-      whoHTML = `<a class="who" href="/account">${C2.avatar(user)}<span>${esc(user.username)}</span>`;
+      whoHTML = `<a class="coin-chip" href="/shop#get-coins" title="Your Coins: spend them on piece kits"><i class="coin" aria-hidden="true"></i><span id="nav-coins">${C2.fmtCoins(user.coins)}</span><span class="sr-only"> Coins</span></a>`;
+      whoHTML += `<a class="who" href="/account" title="${esc(user.username)}">${C2.avatar(user)}<span class="who-name">${esc(user.username)}</span>`;
       if (user.country) whoHTML += ' ' + C2.flag(user.country);
-      if (user.points) whoHTML += ' <span class="pts-badge">' + user.points + ' pts</span>';
       whoHTML += '</a>';
       if (user.is_guest) whoHTML += ' <a class="btn sm" href="/account">Save account</a>';
       whoHTML += ' <button class="btn ghost sm" id="logout">Log out</button>';

@@ -1,4 +1,4 @@
-// Shop: GET /api/shop/kits, POST /api/shop/buy, POST /api/shop/equip.
+// Shop: kits are bought with Coins (not puzzle points). /api/shop/{catalog,wallet,kits,buy,equip,packs/:id/buy}.
 // Also verifies site/kits.js syntax and UMD export.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -7,6 +7,14 @@ const vm = require('node:vm');
 const { readFileSync } = require('node:fs');
 const path = require('node:path');
 const { createApp } = require('../server/app.js');
+const { addCoins } = require('../server/shop.js');
+const { tx } = require('../server/db.js');
+
+// the test stand-in for `node tools/admin.js grant-coins <user> <n>`
+function grant(t, username, n){
+  const u = t.db.prepare('SELECT id FROM users WHERE username = ?').get(username);
+  return tx(t.db, () => addCoins(t.db, u.id, n, 'test-grant'));
+}
 
 async function start(opts = {}){
   const a = createApp(Object.assign({ dbPath: ':memory:', live: { speed: 12, countdown: 0.1, disconnectMs: 300 } }, opts));
@@ -32,258 +40,203 @@ async function start(opts = {}){
 // ---- UMD / syntax tests ----
 
 test('kits.js passes node --check syntax', () => {
-  const kitsPath = path.join(__dirname, '..', 'site', 'kits.js');
-  const code = readFileSync(kitsPath, 'utf8');
-  // verify it's a syntax-valid script (simulates node --check)
+  const code = readFileSync(path.join(__dirname, '..', 'site', 'kits.js'), 'utf8');
   new vm.Script(code, { filename: 'site/kits.js' });
 });
 
-test('kits.js exports kits array with 6 items in CommonJS', () => {
+test('kits.js exports 6 kits priced in Coins', () => {
   var K = require('../site/kits.js');
-  assert.ok(Array.isArray(K.kits), 'exports a kits array');
-  assert.equal(K.kits.length, 6, 'exactly 6 kits');
-  var ids = K.kits.map(k => k.id);
-  assert.deepEqual(ids, ['classic','neon_grid','stained_glass','clockwork','biolume','origami']);
-  var prices = K.kits.map(k => k.price);
-  assert.deepEqual(prices, [0, 100, 150, 200, 250, 300]);
-  assert.equal(typeof K.drawKitPiece, 'function', 'exports drawKitPiece');
-  assert.equal(typeof K.kitMap, 'object', 'exports kitMap');
-});
-
-test('classic kit is free and available without purchase', () => {
-  var K = require('../site/kits.js');
-  var classic = K.kitMap.classic;
-  assert.equal(classic.price, 0);
-  assert.equal(classic.name, 'Classic Brass');
-  assert.equal(typeof classic.drawKitPiece, 'function');
+  assert.ok(Array.isArray(K.kits));
+  assert.deepEqual(K.kits.map(k => k.id), ['classic','neon_grid','stained_glass','clockwork','biolume','origami']);
+  assert.deepEqual(K.kits.map(k => k.price), [0, 300, 450, 600, 800, 1000]);
+  assert.equal(typeof K.drawKitPiece, 'function');
+  assert.equal(typeof K.kitMap, 'object');
+  assert.equal(K.kitMap.classic.name, 'Classic Brass');
 });
 
 // ---- API tests ----
 
-test('GET /api/shop/kits returns catalog and user info', async () => {
+test('new accounts start with 0 Coins and points stay separate', async () => {
   const t = await start(), c = t.client();
-  await c.post('/api/signup', { username: 'shopuser1', password: 'longenough' });
-  var res = await c.get('/api/shop/kits');
+  const up = await c.post('/api/signup', { username: 'shopuser1', password: 'longenough' });
+  assert.equal(up.json.coins, 0);
+  assert.equal(up.json.points, 150);
+  const w = await c.get('/api/shop/wallet');
+  assert.equal(w.status, 200);
+  assert.deepEqual({ coins: w.json.coins, points: w.json.points }, { coins: 0, points: 150 });
+  const res = await c.get('/api/shop/kits');
   assert.equal(res.status, 200);
-  assert.ok(res.json.kits, 'has kits array');
   assert.equal(res.json.kits.length, 6);
-  assert.ok(res.json.user, 'has user object');
-  assert.equal(typeof res.json.user.balance, 'number', 'user has balance');
-  assert.ok(Array.isArray(res.json.user.owned), 'user has owned array');
-  assert.ok(typeof res.json.user.equipped === 'string', 'user has equipped string');
-  assert.ok(res.json.user.owned.includes('classic'), 'user starts with classic');
-  assert.equal(res.json.user.equipped, 'classic', 'user starts with classic equipped');
+  assert.equal(res.json.user.coins, 0);
+  assert.deepEqual(res.json.user.owned, ['classic']);
+  assert.equal(res.json.user.equipped, 'classic');
   await t.stop();
 });
 
-test('buying with insufficient points returns 400', async () => {
+test('puzzle points can no longer buy kits', async () => {
   const t = await start(), c = t.client();
-  await c.post('/api/signup', { username: 'broke', password: 'longenough' });
-  // user has 150 points, buys neon_grid(100), leaves 50
-  await c.post('/api/shop/buy', { kitId: 'neon_grid' });
-  // now try stained_glass(150) - only 50 points left
-  var res = await c.post('/api/shop/buy', { kitId: 'stained_glass' });
+  await c.post('/api/signup', { username: 'pointsonly', password: 'longenough' });
+  t.db.prepare("UPDATE users SET points = 99999 WHERE username = 'pointsonly'").run();
+  const res = await c.post('/api/shop/buy', { kitId: 'neon_grid' });
   assert.equal(res.status, 400);
-  assert.ok(res.json.error, 'has error message');
-  assert.match(res.json.error, /not enough points/i, 'error mentions points');
-  // balance unchanged
-  var cat = await c.get('/api/shop/kits');
-  assert.equal(cat.json.user.balance, 50);
-  assert.ok(!cat.json.user.owned.includes('stained_glass'), 'stained_glass not owned');
+  assert.equal(res.json.code, 'insufficient_coins');
+  assert.match(res.json.error, /not enough coins/i);
+  assert.equal(res.json.need, 300);
+  const me = await c.get('/api/me');
+  assert.equal(me.json.points, 99999, 'points untouched');
   await t.stop();
 });
 
-test('buying with sufficient points deducts and equips', async () => {
+test('buying with Coins deducts, records, equips; insufficient Coins is refused', async () => {
   const t = await start(), c = t.client();
   await c.post('/api/signup', { username: 'richuser', password: 'longenough' });
-  // user has 150 points, neon_grid costs 100
-  var buyRes = await c.post('/api/shop/buy', { kitId: 'neon_grid' });
-  assert.equal(buyRes.status, 200);
-  assert.equal(buyRes.json.status, 'purchased');
-  assert.equal(buyRes.json.kitId, 'neon_grid');
-  assert.equal(buyRes.json.kit.price, 100);
-  assert.equal(buyRes.json.remainingBalance, 50);
-  // verify in catalog
-  var cat = await c.get('/api/shop/kits');
-  assert.equal(cat.json.user.balance, 50);
-  assert.ok(cat.json.user.owned.includes('neon_grid'), 'neon_grid in owned');
-  assert.equal(cat.json.user.equipped, 'neon_grid', 'neon_grid equipped after purchase');
-  // user.points should also be 50 in publicUser view
-  var me = await c.get('/api/me');
-  assert.equal(me.json.points, 50);
-  await t.stop();
-});
-
-test('buying with sufficient points for cheap kit', async () => {
-  const t = await start(), c = t.client();
-  await c.post('/api/signup', { username: 'bigspend', password: 'longenough' });
-  // buy neon_grid(100) - user has 150
-  var buyRes = await c.post('/api/shop/buy', { kitId: 'neon_grid' });
-  assert.equal(buyRes.status, 200);
-  assert.equal(buyRes.json.status, 'purchased');
-  assert.equal(buyRes.json.remainingBalance, 50);
-  var cat = await c.get('/api/shop/kits');
-  assert.equal(cat.json.user.balance, 50);
+  assert.equal(grant(t, 'richuser', 700), 700);
+  const buy = await c.post('/api/shop/buy', { kitId: 'neon_grid' });
+  assert.equal(buy.status, 200);
+  assert.equal(buy.json.status, 'purchased');
+  assert.equal(buy.json.kit.price, 300);
+  assert.equal(buy.json.coins, 400);
+  const cat = await c.get('/api/shop/kits');
+  assert.equal(cat.json.user.coins, 400);
   assert.ok(cat.json.user.owned.includes('neon_grid'));
   assert.equal(cat.json.user.equipped, 'neon_grid');
+  // 400 left, clockwork costs 600
+  const short = await c.post('/api/shop/buy', { kitId: 'clockwork' });
+  assert.equal(short.status, 400);
+  assert.equal(short.json.code, 'insufficient_coins');
+  assert.equal(short.json.coins, 400);
+  assert.equal(short.json.need, 200);
+  const after = await c.get('/api/shop/kits');
+  assert.equal(after.json.user.coins, 400);
+  assert.ok(!after.json.user.owned.includes('clockwork'));
+  const me = await c.get('/api/me');
+  assert.equal(me.json.coins, 400);
+  assert.equal(me.json.points, 150, 'points not spent');
+  const ledger = t.db.prepare('SELECT delta, reason, balance_after FROM coin_ledger ORDER BY id').all().map(r => ({ ...r }));
+  assert.deepEqual(ledger, [
+    { delta: 700, reason: 'test-grant', balance_after: 700 },
+    { delta: -300, reason: 'kit:neon_grid', balance_after: 400 },
+  ]);
   await t.stop();
 });
 
-test('buying unaffordable kit with insufficient remaining points', async () => {
-  const t = await start(), c = t.client();
-  await c.post('/api/signup', { username: 'poor', password: 'longenough' });
-  // buy neon_grid(100), leaves 50
-  await c.post('/api/shop/buy', { kitId: 'neon_grid' });
-  // now try stained_glass(150) - only 50 points left
-  var res = await c.post('/api/shop/buy', { kitId: 'stained_glass' });
-  assert.equal(res.status, 400);
-  var cat = await c.get('/api/shop/kits');
-  assert.equal(cat.json.user.balance, 50);
-  assert.ok(!cat.json.user.owned.includes('stained_glass'));
-  await t.stop();
-});
-
-test('duplicate purchase is idempotent', async () => {
+test('duplicate purchase is idempotent and free kit cannot be bought', async () => {
   const t = await start(), c = t.client();
   await c.post('/api/signup', { username: 'idem', password: 'longenough' });
-  // neon_grid costs 100, user has 150
-  var buy1 = await c.post('/api/shop/buy', { kitId: 'neon_grid' });
-  assert.equal(buy1.status, 200);
-  assert.equal(buy1.json.status, 'purchased');
-  assert.equal(buy1.json.remainingBalance, 50);
-  // buying again should be idempotent
-  var buy2 = await c.post('/api/shop/buy', { kitId: 'neon_grid' });
-  assert.equal(buy2.status, 200);
-  assert.equal(buy2.json.status, 'owned');
-  var cat = await c.get('/api/shop/kits');
-  assert.equal(cat.json.user.balance, 50, 'points not deducted on second buy');
-  assert.equal(cat.json.user.owned.filter(k => k === 'neon_grid').length, 1, 'only one entry');
-  // classic is free (price 0), should return owned
-  var freeBuy = await c.post('/api/shop/buy', { kitId: 'classic' });
-  assert.equal(freeBuy.status, 400);
-  assert.match(freeBuy.json.error, /already/i);
+  grant(t, 'idem', 1000);
+  const b1 = await c.post('/api/shop/buy', { kitId: 'neon_grid' });
+  assert.equal(b1.json.status, 'purchased');
+  const b2 = await c.post('/api/shop/buy', { kitId: 'neon_grid' });
+  assert.equal(b2.status, 200);
+  assert.equal(b2.json.status, 'owned');
+  assert.equal(b2.json.coins, 700, 'not charged twice');
+  const free = await c.post('/api/shop/buy', { kitId: 'classic' });
+  assert.equal(free.status, 400);
+  assert.match(free.json.error, /already/i);
   await t.stop();
 });
 
 test('buying invalid kit returns 400', async () => {
   const t = await start(), c = t.client();
   await c.post('/api/signup', { username: 'inv', password: 'longenough' });
-  var res1 = await c.post('/api/shop/buy', { kitId: 'nonexistent' });
-  assert.equal(res1.status, 400);
-  var res2 = await c.post('/api/shop/buy', { kitId: '' });
-  assert.equal(res2.status, 400);
-  var res3 = await c.post('/api/shop/buy', {});
-  assert.equal(res3.status, 400);
+  assert.equal((await c.post('/api/shop/buy', { kitId: 'nonexistent' })).status, 400);
+  assert.equal((await c.post('/api/shop/buy', { kitId: '' })).status, 400);
+  assert.equal((await c.post('/api/shop/buy', {})).status, 400);
   await t.stop();
 });
 
-test('equipping owned kit succeeds', async () => {
+test('equip: owned kits only', async () => {
   const t = await start(), c = t.client();
   await c.post('/api/signup', { username: 'equipme', password: 'longenough' });
-  // user starts with classic equipped
-  var cat1 = await c.get('/api/shop/kits');
-  assert.equal(cat1.json.user.equipped, 'classic');
-  // buy neon_grid (100), auto-equips
-  await c.post('/api/shop/buy', { kitId: 'neon_grid' });
-  var cat2 = await c.get('/api/shop/kits');
-  assert.equal(cat2.json.user.equipped, 'neon_grid', 'purchase auto-equips');
-  // switch to classic (owned)
-  var eqRes = await c.post('/api/shop/equip', { kitId: 'classic' });
-  assert.equal(eqRes.status, 200);
-  assert.equal(eqRes.json.status, 'equipped');
-  assert.equal(eqRes.json.kitId, 'classic');
-  var cat3 = await c.get('/api/shop/kits');
-  assert.equal(cat3.json.user.equipped, 'classic');
+  assert.equal((await c.post('/api/shop/equip', { kitId: 'biolume' })).status, 400);
+  assert.equal((await c.post('/api/shop/equip', { kitId: 'fake' })).status, 400);
+  grant(t, 'equipme', 800);
+  await c.post('/api/shop/buy', { kitId: 'biolume' });
+  assert.equal((await c.get('/api/shop/kits')).json.user.equipped, 'biolume');
+  const eq = await c.post('/api/shop/equip', { kitId: 'classic' });
+  assert.equal(eq.status, 200);
+  assert.deepEqual(eq.json, { status: 'equipped', kitId: 'classic' });
+  assert.equal((await c.get('/api/shop/kits')).json.user.equipped, 'classic');
+  assert.equal((await c.post('/api/shop/equip', { kitId: 'biolume' })).status, 200);
   await t.stop();
 });
 
-test('equipping unowned kit returns 400', async () => {
+test('catalog is public and lists Coin packs and the Battle Pass as coming soon', async () => {
   const t = await start(), c = t.client();
-  await c.post('/api/signup', { username: 'unown', password: 'longenough' });
-  // user only has classic, try equipping biolume
-  var eqRes = await c.post('/api/shop/equip', { kitId: 'biolume' });
-  assert.equal(eqRes.status, 400);
-  assert.ok(eqRes.json.error, 'has error message');
-  var cat = await c.get('/api/shop/kits');
-  assert.equal(cat.json.user.equipped, 'classic', 'equipped unchanged');
-  // invalid kitId
-  var eqRes2 = await c.post('/api/shop/equip', { kitId: 'fake' });
-  assert.equal(eqRes2.status, 400);
+  const cat = await c.get('/api/shop/catalog');
+  assert.equal(cat.status, 200);
+  assert.equal(cat.json.currency.id, 'coins');
+  assert.deepEqual(cat.json.kits.map(k => [k.id, k.price]), [['classic',0],['neon_grid',300],['stained_glass',450],['clockwork',600],['biolume',800],['origami',1000]]);
+  assert.deepEqual(cat.json.packs.map(p => p.coins), [500, 1200, 2800, 6500]);
+  for (const p of cat.json.packs){
+    assert.equal(p.available, false);
+    assert.equal(p.status, 'coming_soon');
+    assert.match(p.priceLabel, /^\$\d+\.\d\d$/);
+  }
+  assert.equal(cat.json.battlePass.status, 'coming_soon');
+  await t.stop();
+});
+
+test('buying a Coin pack says coming soon and grants nothing', async () => {
+  const t = await start(), c = t.client();
+  assert.equal((await c.post('/api/shop/packs/pouch/buy')).status, 401);
+  await c.post('/api/signup', { username: 'packbuyer', password: 'longenough' });
+  const res = await c.post('/api/shop/packs/vault/buy');
+  assert.equal(res.status, 501);
+  assert.equal(res.json.code, 'coming_soon');
+  assert.match(res.json.error, /coming soon/i);
+  assert.equal((await c.post('/api/shop/packs/nope/buy')).status, 404);
+  assert.equal((await c.get('/api/shop/wallet')).json.coins, 0);
+  assert.equal(t.db.prepare('SELECT COUNT(*) AS n FROM coin_ledger').get().n, 0);
+  await t.stop();
+});
+
+test('addCoins never lets a balance go negative', async () => {
+  const t = await start(), c = t.client();
+  await c.post('/api/signup', { username: 'neg', password: 'longenough' });
+  grant(t, 'neg', 100);
+  assert.equal(grant(t, 'neg', -101), null);
+  assert.equal(grant(t, 'neg', -100), 0);
   await t.stop();
 });
 
 test('unauthenticated access to shop returns 401', async () => {
-  const t = await start();
-  var c = t.client();
-  var res1 = await c.get('/api/shop/kits');
-  assert.equal(res1.status, 401);
-  var res2 = await c.post('/api/shop/buy', { kitId: 'neon_grid' });
-  assert.equal(res2.status, 401);
-  var res3 = await c.post('/api/shop/equip', { kitId: 'classic' });
-  assert.equal(res3.status, 401);
-  await t.stop();
-});
-
-test('shop /api/404 after shop routes', async () => {
   const t = await start(), c = t.client();
-  await c.post('/api/signup', { username: 'notfound', password: 'longenough' });
-  var res = await c.get('/api/nope');
-  assert.equal(res.status, 404);
-  assert.equal(res.json.error, 'Not found.');
+  assert.equal((await c.get('/api/shop/kits')).status, 401);
+  assert.equal((await c.get('/api/shop/wallet')).status, 401);
+  assert.equal((await c.post('/api/shop/buy', { kitId: 'neon_grid' })).status, 401);
+  assert.equal((await c.post('/api/shop/equip', { kitId: 'classic' })).status, 401);
   await t.stop();
 });
 
-test('buy multiple cheap kits from two users', async () => {
+test('two users have separate wallets', async () => {
   const t = await start();
-  var A = t.client(), B = t.client();
+  const A = t.client(), B = t.client();
   await A.post('/api/signup', { username: 'buyerA', password: 'longenough' });
   await B.post('/api/signup', { username: 'buyerB', password: 'longenough' });
-  // A buys neon_grid(100) - leaves 50
-  var a1 = await A.post('/api/shop/buy', { kitId: 'neon_grid' });
-  assert.equal(a1.status, 200); assert.equal(a1.json.status, 'purchased');
-  // A has 50, can't buy stained_glass(150)
-  var a2 = await A.post('/api/shop/buy', { kitId: 'stained_glass' });
-  assert.equal(a2.status, 400);
-  // B buys neon_grid(100), leaves 50, then biolume(250) fails
-  var b1 = await B.post('/api/shop/buy', { kitId: 'neon_grid' });
-  assert.equal(b1.status, 200); assert.equal(b1.json.status, 'purchased');
-  var b2 = await B.post('/api/shop/buy', { kitId: 'biolume' });
-  assert.equal(b2.status, 400);
-  var aCat = await A.get('/api/shop/kits');
-  var bCat = await B.get('/api/shop/kits');
-  assert.deepEqual(aCat.json.user.owned.sort(), ['classic','neon_grid'].sort());
-  assert.deepEqual(bCat.json.user.owned.sort(), ['classic','neon_grid'].sort());
-  assert.equal(aCat.json.user.balance, 50);
-  assert.equal(bCat.json.user.balance, 50);
-  // equip from owned
-  var eqA = await A.post('/api/shop/equip', { kitId: 'classic' });
-  assert.equal(eqA.status, 200);
-  var aCat2 = await A.get('/api/shop/kits');
-  assert.equal(aCat2.json.user.equipped, 'classic');
+  grant(t, 'buyerA', 500);
+  assert.equal((await A.post('/api/shop/buy', { kitId: 'stained_glass' })).status, 200);
+  assert.equal((await B.post('/api/shop/buy', { kitId: 'stained_glass' })).status, 400);
+  assert.deepEqual((await A.get('/api/shop/kits')).json.user.owned, ['classic', 'stained_glass']);
+  assert.deepEqual((await B.get('/api/shop/kits')).json.user.owned, ['classic']);
+  assert.equal((await A.get('/api/shop/wallet')).json.coins, 50);
   await t.stop();
 });
 
-test('kit catalog items have correct structure', async () => {
-  const t = await start(), c = t.client();
-  await c.post('/api/signup', { username: 'catchk', password: 'longenough' });
-  var res = await c.get('/api/shop/kits');
-  assert.equal(res.status, 200);
-  var expected = [
-    { id: 'classic', name: 'Classic Brass', price: 0 },
-    { id: 'neon_grid', name: 'Neon Grid', price: 100 },
-    { id: 'stained_glass', name: 'Stained Glass', price: 150 },
-    { id: 'clockwork', name: 'Clockwork', price: 200 },
-    { id: 'biolume', name: 'Biolume', price: 250 },
-    { id: 'origami', name: 'Origami', price: 300 },
-  ];
-  assert.equal(res.json.kits.length, 6);
-  for (var i = 0; i < expected.length; i++){
-    assert.equal(res.json.kits[i].id, expected[i].id);
-    assert.equal(res.json.kits[i].name, expected[i].name);
-    assert.equal(res.json.kits[i].price, expected[i].price);
-    assert.equal(typeof res.json.kits[i].owned, 'boolean');
-  }
+test('admin grant-coins command adds Coins to an account', async () => {
+  const fs = require('node:fs'), os = require('node:os');
+  const { execFileSync } = require('node:child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'c2-admin-'));
+  const dbPath = path.join(dir, 't.db');
+  const t = await start({ dbPath, botPassword: 'x' }), c = t.client();
+  await c.post('/api/signup', { username: 'granted', password: 'longenough' });
+  const run = (...args) => execFileSync(process.execPath, [path.join(__dirname, '..', 'tools', 'admin.js'), ...args], { env: { ...process.env, DB_PATH: dbPath }, encoding: 'utf8', stdio: 'pipe' });
+  assert.match(run('grant-coins', 'granted', '1200'), /Balance: 1200 Coins/);
+  assert.equal((await c.get('/api/shop/wallet')).json.coins, 1200);
+  assert.throws(() => run('grant-coins', 'granted', 'lots'), /whole number/);
   await t.stop();
+  t.db.close();
+  fs.rmSync(dir, { recursive: true, force: true });
 });
 
 test('kits.js drawKitPiece fallback for unknown kitId', () => {

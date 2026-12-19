@@ -1,9 +1,10 @@
-// End-to-end integration tests for /shop and /puzzles pages plus points earn -> spend flow.
+// End-to-end integration tests for /shop and /puzzles pages: puzzles earn points (a score), kits cost Coins.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const { createApp } = require('../server/app.js');
 const { PUZZLES } = require('../engine/puzzles.js');
+const { addCoins } = require('../server/shop.js');
 
 async function start(){
   const a = createApp({ dbPath: ':memory:' });
@@ -33,7 +34,9 @@ test('GET /shop and GET /puzzles serve complete HTML wired to kits and continuou
   const t = await start(), c = t.client();
   const shop = await c.get('/shop');
   assert.equal(shop.status, 200);
-  assert.match(shop.text, /id="pts-bal"/);
+  assert.match(shop.text, /id="coin-bal"/);
+  assert.match(shop.text, /id="get-coins"/);
+  assert.match(shop.text, /Coming soon/);
   assert.match(shop.text, /\/kits\.js/);
   assert.match(shop.text, /\/site\.css/);
 
@@ -46,34 +49,34 @@ test('GET /shop and GET /puzzles serve complete HTML wired to kits and continuou
   await t.stop();
 });
 
-test('earn points solving continuous puzzle and spend them in shop to buy and equip kit', async () => {
+test('puzzle points do not buy kits; Coins do', async () => {
   const t = await start(), c = t.client();
   const up = await c.post('/api/signup', { username: 'shopper1', password: 'longenough' });
   assert.equal(up.status, 201);
   assert.equal(up.json.points, 150);
+  assert.equal(up.json.coins, 0);
 
-  // Insufficient for 200-pt clockwork kit initially
-  const tooSoon = await c.post('/api/shop/buy', { kitId: 'clockwork' });
-  assert.equal(tooSoon.status, 400);
-
-  // Solve 60-pt flyover puzzle -> 150 + 60 = 210 pts
+  // Solving a puzzle adds points, not Coins
   const hardPz = PUZZLES.find(p => p.points >= 60);
   const solved = await c.post(`/api/puzzles/${hardPz.id}/solve`, hardPz.solution);
   assert.equal(solved.status, 200);
   assert.equal(solved.json.solved, true);
   assert.equal(solved.json.points, 150 + hardPz.points);
+  assert.equal((await c.get('/api/shop/wallet')).json.coins, 0);
 
-  // Buy and equip clockwork (200 pts)
+  // so the 600-Coin clockwork kit stays locked
+  const tooSoon = await c.post('/api/shop/buy', { kitId: 'clockwork' });
+  assert.equal(tooSoon.status, 400);
+  assert.equal(tooSoon.json.code, 'insufficient_coins');
+
+  // with Coins (granted here as the admin tool would) it unlocks
+  addCoins(t.db, up.json.id, 700, 'test-grant');
   const bought = await c.post('/api/shop/buy', { kitId: 'clockwork' });
   assert.equal(bought.status, 200);
-  assert.equal(bought.json.kitId, 'clockwork');
-  assert.equal(bought.json.remainingBalance, 150 + hardPz.points - 200);
-
+  assert.equal(bought.json.coins, 100);
   const kits = await c.get('/api/shop/kits');
-  assert.equal(kits.status, 200);
   assert.equal(kits.json.user.equipped, 'clockwork');
-  assert.ok(kits.json.user.owned.includes('clockwork'));
-  assert.equal(kits.json.user.balance, 150 + hardPz.points - 200);
+  assert.equal(kits.json.user.points, 150 + hardPz.points, 'points untouched');
 
   const eq = await c.post('/api/shop/equip', { kitId: 'classic' });
   assert.equal(eq.status, 200);
