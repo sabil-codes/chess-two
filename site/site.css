@@ -52,11 +52,11 @@ main{flex:1;padding:40px 0 80px}
 .topbar{position:sticky;top:0;z-index:20;backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);
   background:rgba(11,18,16,.62);border-bottom:1px solid var(--line)}
 .topbar .container{display:flex;align-items:center;gap:28px;height:64px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:19px;letter-spacing:-.01em}
+.brand{white-space:nowrap;flex:none;display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:19px;letter-spacing:-.01em}
 .brand i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--ivory) 45%,#c9c2ad);
   box-shadow:0 0 0 2px var(--brass),8px 0 0 -2px var(--ebony),8px 0 0 0 var(--brass)}
 .nav{display:flex;gap:4px;flex:1}
-.nav a{text-decoration:none;color:var(--muted);padding:8px 12px;border-radius:8px;transition:color .2s,background .2s}
+.nav a{white-space:nowrap;text-decoration:none;color:var(--muted);padding:8px 12px;border-radius:8px;transition:color .2s,background .2s}
 .nav a:hover{color:var(--ink);background:var(--raise)}
 .nav a[aria-current="page"]{color:var(--ink)}
 .account{display:flex;align-items:center;gap:10px}
@@ -64,6 +64,8 @@ main{flex:1;padding:40px 0 80px}
 .avatar{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;
   background:linear-gradient(135deg,var(--felt-2),var(--felt));color:var(--ivory);box-shadow:0 0 0 1px var(--line-2)}
 .avatar.lg{width:64px;height:64px;font-size:26px}
+@media (max-width:1100px){.topbar .container{gap:14px}.nav a{padding:8px 9px}}
+@media (max-width:960px){#online-pill{display:none!important}}
 @media (max-width:640px){.nav a:not(.keep){display:none}.topbar .container{gap:12px}}
 
 /* ---------- buttons ---------- */
