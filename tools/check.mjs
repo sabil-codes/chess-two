@@ -12,6 +12,8 @@
 //   3. chess-two only: plays a turn-based and a real-time game against its own computer player
 //      (a scripted white side), and fails if either side stops launching or anything throws
 //      and plays each of the five opening morphs (?intro=<name>) and checks pickIntroStyle's odds
+//      and opens the 3D board (?view=3d): a WebGL canvas, no console errors, a real-time game in 3D, and a launch
+//      made through the 3D input (mouse and touch) sends the same request as the same launch made in 2D
 //   4. any test files in engine/ (engine/*.test.js) pass under node --test
 // Exit code 0 = all good, 1 = something failed (details printed).
 
@@ -48,7 +50,7 @@ function syntaxCheck(game, html) {
 function startChrome() {
   const prof = mkdtempSync(join(tmpdir(), 'chess-check-'));
   const proc = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${prof}`,
-    '--no-first-run', '--no-default-browser-check', '--mute-audio', '--window-size=1280,900',
+    '--no-first-run', '--no-default-browser-check', '--mute-audio', '--window-size=1280,900', '--enable-unsafe-swiftshader',
     '--allow-file-access-from-files', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   return new Promise((ok, bad) => {
     let buf = '';
@@ -150,6 +152,94 @@ async function introCheck(chrome) {
   if (!errors.length) console.log(`ok   chess-two intros: all 5 play without errors; eclipse odds ${odds.low.toFixed(3)} at 1000 Elo, ${odds.high.toFixed(3)} at 2100; ${kits.length - 1} piece kits draw cleanly`);
 }
 
+// chess-two only: the 3D board view (site/board3d.js). It must open with ?view=3d on a WebGL canvas, play without
+// errors, and map pointers onto the board so a launch aimed in 3D sends exactly what the same launch in 2D sends.
+async function view3dCheck(chrome) {
+  const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' });
+  const c = await cdp((await res.json()).webSocketDebuggerUrl);
+  const errors = [];
+  c.on(m => {
+    if (m.method === 'Runtime.exceptionThrown') errors.push(`uncaught: ${m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text}`);
+    else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push('console.error: ' + m.params.args.map(a => a.value ?? a.description ?? '').join(' '));
+  });
+  await c.send('Runtime.enable'); await c.send('Page.enable');
+  await c.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  const ev = async x => { const r = await c.send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: x }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const until = async (x, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await ev(x)) return true; await sleep(100); } return false; };
+  let summary = '';
+  try {
+    await c.send('Page.navigate', { url: pathToFileURL(join(ROOT, 'chess-two', 'index.html')).href + '?view=3d&intro=aether' });
+    if (!await until(`!!(window.ChessTwo && ChessTwo.view3d && ChessTwo.booted)`, 12000)) throw new Error('?view=3d did not open the 3D view (view: ' + await ev(`window.ChessTwo && ChessTwo.view`) + ')');
+    const gl = await ev(`(() => { const b = ChessTwo.view3d, cv = document.querySelector('.boardwrap canvas.b3d');
+      return {canvas: !!cv && cv === b.canvas, webgl: typeof WebGLRenderingContext !== 'undefined' && (b.gl instanceof WebGLRenderingContext || (typeof WebGL2RenderingContext !== 'undefined' && b.gl instanceof WebGL2RenderingContext)), lost: b.gl.isContextLost()}; })()`);
+    if (!gl.canvas || !gl.webgl || gl.lost) throw new Error('no live WebGL canvas in 3D view: ' + JSON.stringify(gl));
+    // board point -> screen -> board point comes back where it started, across the board and past its edges
+    const rt = await ev(`(() => { const b = ChessTwo.view3d; let worst = 0;
+      for (const [x, y] of [[.3,.3],[7.7,.4],[4,4],[1.2,6.8],[7.9,7.9],[2.5,1.5],[-.5,4],[8.6,8.2]]){ const s = b.project(x, y), v = b.toView(s.x, s.y, false); worst = Math.max(worst, Math.hypot(v.x-x, v.y-y)); }
+      return worst; })()`);
+    if (!(rt < 1e-3)) throw new Error('3D pointer mapping does not round-trip (off by ' + rt + ' squares)');
+    // the same launch, made by mouse in 2D, by mouse in 3D and by touch in 3D, must send the same request
+    const gesture = async (view, kind) => {
+      await ev(`ChessTwo.setView(${JSON.stringify(view)})`);
+      if (!await until(`ChessTwo.view === ${JSON.stringify(view)}`, 4000)) throw new Error('could not switch to ' + view);
+      await ev(`(() => { const C2 = ChessTwo; C2.setP(Object.assign({}, C2.P, {timing:'turns'})); C2.mode = 'normal'; C2.startGame(); })()`);
+      if (!await until(`(() => { const st = ChessTwo.G.st; return st.running && st.count <= 0 && st.turn === 'w' && st.phase === 'aim'; })()`, 8000)) throw new Error('game did not start');
+      const pl = await ev(`(() => { const G = ChessTwo.G, b = ChessTwo.view3d, cv = document.getElementById('board').getBoundingClientRect();
+        const p = G.pieces.find(q => q.alive && q.side === 'w' && q.type === 'p' && Math.abs(q.x-3.5) < .2), tx = p.x+.18, ty = p.y-2.1;
+        const scr = (x, y) => b ? b.project(x, y) : {x: cv.left+x/8*cv.width, y: cv.top+y/8*cv.height};
+        return {i: G.pieces.indexOf(p), tx, ty, a: scr(p.x, p.y), m: scr((p.x+tx)/2, (p.y+ty)/2), t: scr(tx, ty)}; })()`);
+      if (kind === 'mouse') {
+        await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pl.a.x, y: pl.a.y });
+        await c.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pl.a.x, y: pl.a.y, button: 'left', buttons: 1, clickCount: 1 });
+        await sleep(150);
+        await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pl.m.x, y: pl.m.y, button: 'left', buttons: 1 });
+        await sleep(150);
+        await c.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pl.t.x, y: pl.t.y, button: 'left', buttons: 1 });
+        await sleep(150);
+        await c.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pl.t.x, y: pl.t.y, button: 'left', buttons: 0, clickCount: 1 });
+      } else {
+        const tp = q => [{ x: q.x, y: q.y, id: 1, radiusX: 2, radiusY: 2, force: 1 }];
+        await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: tp(pl.a) });
+        await sleep(150);
+        await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: tp(pl.m) });
+        await sleep(150);
+        await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: tp(pl.t) });
+        await sleep(150);
+        await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      }
+      await sleep(200);
+      const r = await ev(`(() => { const r = ChessTwo.lastRequest, st = ChessTwo.G.st; return r && {req: r, moved: !!(st.last && st.last.side === 'w')}; })()`);
+      if (!r || !r.moved || r.req.i !== pl.i) throw new Error(`${view} ${kind} launch did not happen: ` + JSON.stringify({ r, pl }));
+      return r.req;
+    };
+    const r2 = await gesture('2d', 'mouse'), r3 = await gesture('3d', 'mouse'), r3t = await gesture('3d', 'touch');
+    const same = (a, b) => a.k === b.k && a.i === b.i && a.b === b.b && Math.abs(a.x - b.x) < .03 && Math.abs(a.y - b.y) < .03;
+    if (!same(r2, r3)) throw new Error('3D mouse launch sent ' + JSON.stringify(r3) + ', 2D sent ' + JSON.stringify(r2));
+    if (!same(r2, r3t)) throw new Error('3D touch launch sent ' + JSON.stringify(r3t) + ', 2D sent ' + JSON.stringify(r2));
+    // a real-time game against the computer, drawn in 3D, with every kit
+    const kits = await ev(`[...document.getElementById('kit').options].map(o => o.value)`);
+    for (const k of kits) { await ev(`(() => { const s = document.getElementById('kit'); s.value = ${JSON.stringify(k)}; s.dispatchEvent(new Event('change')); })()`); await sleep(250); }
+    await ev(`(() => { const s = document.getElementById('kit'); s.value = 'classic'; s.dispatchEvent(new Event('change')); })()`);
+    const pr = await c.send('Runtime.evaluate', { awaitPromise: true, returnByValue: true, expression: `(${playTest})('realtime', ${Math.min(PLAY_MS, 8000)})` });
+    const v = pr.result.value || {};
+    if (pr.exceptionDetails || v.error) throw new Error(`realtime game in 3D: ${v.error || pr.exceptionDetails.exception?.description}`);
+    if (process.env.FOREMAN_SHOT3D) {
+      const shot = await c.send('Page.captureScreenshot', { format: 'png' });
+      const { writeFileSync } = await import('node:fs');
+      writeFileSync(process.env.FOREMAN_SHOT3D, Buffer.from(shot.data, 'base64'));
+      console.log(`screenshot -> ${process.env.FOREMAN_SHOT3D}`);
+    }
+    // back to 2D frees the WebGL canvas
+    await ev(`ChessTwo.setView('2d')`);
+    if (await ev(`!!document.querySelector('canvas.b3d') || ChessTwo.view !== '2d'`)) throw new Error('switching back to 2D left the WebGL canvas behind');
+    summary = `launch request matches 2D (mouse and touch: ${JSON.stringify(r3)}); real-time game ${v.w}/${v.b} launches, ${v.caps} captures; ${kits.length - 1} kits`;
+  } catch (e) { errors.push(e.message); }
+  c.close();
+  errors.forEach(e => fail('chess-two', '3d: ' + e));
+  if (!errors.length) console.log(`ok   chess-two 3d view: WebGL board, ${summary}`);
+}
+
 async function runtimeCheck(game, chrome) {
   const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' });
   const target = await res.json();
@@ -197,7 +287,7 @@ if (!failed) {
   if (!CHROME) { console.log('WARN: no Chrome found, skipped the runtime check (set CHROME_PATH)'); }
   else {
     const chrome = await startChrome();
-    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')) await introCheck(chrome); }
+    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); } }
     finally { chrome.proc.kill(); setTimeout(() => rmSync(chrome.prof, { recursive: true, force: true }), 500); }
   }
 }
