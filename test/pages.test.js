@@ -18,6 +18,14 @@ test('site pages', async () => {
   const playHtml = await page('/play');
   assert.match(playHtml, /four levels/);
   assert.match(playHtml, /Master/);
+  assert.match(playHtml, /live-online-count/);
+  assert.match(playHtml, /Online Bots/);
+  const friendsHtml = await page('/friends');
+  assert.match(friendsHtml, /C2\.avatar/);
+  assert.match(friendsHtml, /C2\.flag/);
+  const siteJs = await page('/site.js');
+  assert.match(siteJs, /\/api\/presence/);
+  assert.match(siteJs, /C2\.avatar/);
   const rulesHtml = await page('/rules');
   assert.match(rulesHtml, /Elo/, '/rules mentions Elo');
   assert.match(rulesHtml, /<table[^>]+class="[^"]*table[^"]*"/, '/rules has a table');

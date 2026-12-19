@@ -62,6 +62,27 @@
     return '<span class="flag" title="' + esc(name) + '">' + flagChar + '</span>';
   };
 
+  // Deterministic geometric SVG emblem for each player / bot.
+  C2.avatar = u => {
+    const name = String((u && (u.username || u.name)) || u || '?');
+    const seedKey = String((u && u.avatar) || name);
+    let h = 2166136261;
+    for (let i = 0; i < seedKey.length; i++){ h ^= seedKey.charCodeAt(i); h = Math.imul(h, 16777619); }
+    const hue = Math.abs(h) % 360;
+    const shape = Math.abs(h >>> 8) % 4;
+    const initial = esc((name[0] || '?').toUpperCase());
+    const motif = shape === 0
+      ? '<polygon points="12,2 22,12 12,22 2,12" fill="none" stroke="currentColor" stroke-width="1.6"/>'
+      : shape === 1
+      ? '<polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="none" stroke="currentColor" stroke-width="1.6"/>'
+      : shape === 2
+      ? '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/>'
+      : '<rect x="5" y="5" width="14" height="14" rx="3" transform="rotate(22 12 12)" fill="none" stroke="currentColor" stroke-width="1.6"/>';
+    return `<span class="avatar" style="position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,hsl(${hue} 46% 28%),hsl(${(hue + 48) % 360} 42% 18%));color:#f5f1e6;border:1px solid hsl(${hue} 65% 62% / .45)" aria-hidden="true">`
+      + `<svg viewBox="0 0 24 24" width="22" height="22" style="position:absolute;inset:0;width:100%;height:100%;opacity:.42;color:hsl(${hue} 78% 72%)">${motif}</svg>`
+      + `<span style="position:relative;z-index:1;font-size:.82em;font-weight:700">${initial}</span></span>`;
+  };
+
   C2.api = async (url, body, method) => {
     const res = await fetch(url, {
       method: method || (body ? 'POST' : 'GET'),
@@ -98,7 +119,7 @@
     bar.className = 'topbar';
     let whoHTML = '';
     if (user) {
-      whoHTML = `<a class="who" href="/account"><span class="avatar">${esc(user.username[0].toUpperCase())}</span><span>${esc(user.username)}</span>`;
+      whoHTML = `<a class="who" href="/account">${C2.avatar(user)}<span>${esc(user.username)}</span>`;
       if (user.country) whoHTML += ' ' + C2.flag(user.country);
       if (user.points) whoHTML += ' <span class="pts-badge">' + user.points + ' pts</span>';
       whoHTML += '</a>';
@@ -110,6 +131,7 @@
     bar.innerHTML = `<div class="container">
       <a class="brand" href="/"><i aria-hidden="true"></i>Chess Two</a>
       <nav class="nav">${link('/play', 'Play', true)}${link('/puzzles', 'Puzzles')}${link('/shop', 'Shop')}${user ? link('/friends', 'Friends<span class="dot" id="friends-dot" hidden></span>', true) : ''}${link('/leaderboard', 'Leaderboard')}${link('/rules', 'How to play')}</nav>
+      <span class="pts-badge" id="online-pill" title="Active players & bots" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="width:7px;height:7px;border-radius:50%;background:#5cc28f;display:inline-block" aria-hidden="true"></span><span id="online-num">2,400+</span> online</span>
       <div class="account">${whoHTML}</div>
     </div>`;
     document.body.prepend(bar);
@@ -210,6 +232,20 @@
     footer();
     resolveUser(user);
     if (user) watchInvites(user);
+    const pollPresence = async () => {
+      try {
+        const res = await fetch('/api/presence', { credentials: 'same-origin' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const numEl = document.getElementById('online-num');
+        if (numEl && data && data.online != null) numEl.textContent = Number(data.online).toLocaleString();
+        const heroCount = document.getElementById('live-count');
+        if (heroCount && data && data.online != null) heroCount.textContent = Number(data.online).toLocaleString();
+        window.dispatchEvent(new CustomEvent('c2:presence', { detail: data }));
+      } catch (_) {}
+    };
+    pollPresence();
+    setInterval(() => { if (!document.hidden) pollPresence(); }, 20000);
   });
 
   // auth forms: <form data-auth="/api/login" data-next="/play">

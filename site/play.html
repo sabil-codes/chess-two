@@ -46,7 +46,81 @@
       <a class="btn" href="/chess-two/" style="margin-top:auto">Open the board</a>
     </div>
   </div>
+  <div class="card rise" id="presence-banner" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#5cc28f;box-shadow:0 0 10px rgba(92,194,143,.75)" aria-hidden="true"></span>
+      <strong><span id="live-online-count">2,400+</span> players online now</strong>
+      <span class="muted" id="live-online-sub">Ranked queues, continuous puzzles &amp; chat bots active worldwide</span>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn sm" href="/puzzles">Continuous Puzzles</a>
+      <a class="btn sm" href="/shop">Piece Kits Shop</a>
+    </div>
+  </div>
+  <div class="card rise" id="bots-card">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+      <h3 style="margin:0">Online Bots &amp; Practice Opponents</h3>
+      <span class="muted" style="font-size:13px">Chat-enabled AI sparring partners across Easy to Master ratings</span>
+    </div>
+    <div class="people" id="bots-list"><p class="muted">Loading online bots…</p></div>
+  </div>
 </main>
+<script>
+addEventListener('DOMContentLoaded', () => {
+  const countEl = document.getElementById('live-online-count');
+  const subEl = document.getElementById('live-online-sub');
+  const listEl = document.getElementById('bots-list');
+  const esc = s => (window.C2 ? C2.esc(s) : String(s ?? ''));
+  const tierColors = { easy: '#5cc28f', normal: '#d4a640', hard: '#f27557', master: '#b794f4' };
+  function renderBots(data){
+    if (!data) return;
+    if (countEl && data.online != null) countEl.textContent = Number(data.online).toLocaleString();
+    if (subEl && Array.isArray(data.bots)) subEl.textContent = `${data.bots.length} sparring bots active · ${data.liveUsers || 0} players in live matches`;
+    if (listEl && Array.isArray(data.bots)) {
+      listEl.innerHTML = data.bots.map(b => {
+        const av = window.C2 && C2.avatar ? C2.avatar(b) : `<span class="avatar">${esc((b.username || '?')[0].toUpperCase())}</span>`;
+        const flag = window.C2 && b.country ? C2.flag(b.country) + ' ' : '';
+        const skill = String(b.skill || 'normal').toLowerCase();
+        const label = skill.charAt(0).toUpperCase() + skill.slice(1);
+        const col = tierColors[skill] || 'var(--muted)';
+        return `<div class="person" data-bot="${esc(b.username)}">`
+          + `<a class="who" href="/u?name=${encodeURIComponent(b.username)}">${av}${flag}<span>${esc(b.username)}</span>`
+          + `<span class="pts-badge" style="color:${col};border-color:${col}">${esc(label)}</span></a>`
+          + `<span class="elo">${esc(b.elo_turns)} \u00B7 ${esc(b.elo_realtime)}</span>`
+          + `<div class="acts"><button class="btn sm primary" data-chal-bot="${esc(b.username)}">Challenge</button></div>`
+          + `</div>`;
+      }).join('') || '<p class="muted">No bots online right now.</p>';
+    }
+  }
+  async function loadPresence(){
+    try {
+      const r = await fetch('/api/presence', { credentials: 'same-origin' });
+      if (!r.ok) return;
+      renderBots(await r.json());
+    } catch (_) {}
+  }
+  if (listEl) {
+    listEl.addEventListener('click', async e => {
+      const btn = e.target.closest('button[data-chal-bot]');
+      if (!btn || !window.C2) return;
+      const botName = btn.dataset.chalBot;
+      btn.disabled = true;
+      try {
+        let sess = await C2.api('/api/session').catch(() => ({ user: null }));
+        if (!sess || !sess.user) await C2.api('/api/guest', {});
+        C2.challenge(botName, true);
+      } catch (err) {
+        if (C2.toast) C2.toast(err.message || 'Could not start challenge');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
+  window.addEventListener('c2:presence', ev => renderBots(ev.detail));
+  loadPresence();
+  setInterval(() => { if (!document.hidden) loadPresence(); }, 20000);
+});
+</script>
 <script>
 addEventListener('DOMContentLoaded', () => C2.ready(user => {
   if (user){
