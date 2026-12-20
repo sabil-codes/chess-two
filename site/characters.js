@@ -26,8 +26,8 @@
     outfitColor: ['#d1a23a', '#2fb3a0', '#3a6ed6', '#c8433a', '#7a4fd0', '#2b2f36', '#f2eee2', '#3f9a4a', '#e07a3a', '#e05a9a'],
     legs: ['pants', 'shorts', 'skirt'],
     legColor: ['#2b2f36', '#3a4e78', '#6b5a44', '#c9b48a', '#1f3b2e', '#8a2f2a', '#e8e2d4'],
-    hat: ['none', 'cap', 'beanie', 'crown', 'tophat', 'wizard', 'headband', 'headset'],
-    acc: ['none', 'glasses', 'shades', 'mustache', 'beard', 'bowtie', 'scarf']
+    hat: ['none', 'cap', 'beanie', 'crown', 'tophat', 'wizard', 'headband', 'headset', 'bucket', 'party', 'pirate'],
+    acc: ['none', 'glasses', 'shades', 'mustache', 'beard', 'bowtie', 'scarf', 'monocle', 'earrings']
   };
   var LABELS = {
     skin: 'Skin', hair: 'Hair', hairColor: 'Hair colour', eyes: 'Eyes', mouth: 'Mouth', outfit: 'Top', outfitColor: 'Top colour',
@@ -94,6 +94,7 @@
     if (next() < 0.6) s.acc = 'none';
     if (s.skin === '#b6e3c8' || s.skin === '#c9d4ff') s.skin = PARTS.skin[Math.floor(next() * 7)]; // simulated players look human-coloured
     if (s.outfit === 'robe' || s.hat === 'wizard' || s.hat === 'crown') { s.outfit = 'tee'; s.hat = 'none'; }
+    if (s.hat === 'pirate' || s.hat === 'party') s.hat = 'none';
     s.costume = '';
     return s;
   }
@@ -289,6 +290,8 @@
       }
     }
     if (A === 'beard'){ ctx.fillStyle = s.hairColor; ctx.beginPath(); ctx.moveTo(-hr + 2 * u, hy + 2 * u); ctx.quadraticCurveTo(0, hy + hr + 9 * u, hr - 2 * u, hy + 2 * u); ctx.quadraticCurveTo(0, hy + 13 * u, -hr + 2 * u, hy + 2 * u); ctx.fill(); }
+    if (A === 'monocle'){ ctx.strokeStyle = '#f1c96a'; ctx.lineWidth = 1.4 * u; ctx.beginPath(); ctx.arc(ex + 1 * u, ey + 1 * u, 3.8 * u, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = 'rgba(180,220,255,.18)'; ctx.beginPath(); ctx.arc(ex + 1 * u, ey + 1 * u, 3.4 * u, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#f1c96a'; ctx.lineWidth = 0.7 * u; ctx.beginPath(); ctx.moveTo(ex + 1 * u, ey + 4.5 * u); ctx.quadraticCurveTo(ex + 5 * u, ey + 14 * u, 2 * u, hy + 12 * u); ctx.stroke(); }
+    if (A === 'earrings'){ ctx.fillStyle = '#f1c96a'; ctx.strokeStyle = shade('#f1c96a', -0.2); ctx.lineWidth = 0.8 * u; for (var ei = -1; ei <= 1; ei += 2){ ctx.beginPath(); ctx.arc(ei * (hr - 1 * u), hy + 5 * u, 2.6 * u, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.arc(ei * (hr - 1 * u), hy + 5 * u, 1.2 * u, 0, Math.PI * 2); ctx.fillStyle = skin; ctx.fill(); ctx.fillStyle = '#f1c96a'; } }
     // hats
     var T = s.hat;
     if (T === 'cap'){ ctx.fillStyle = top; ctx.beginPath(); ctx.ellipse(0, hy - 8 * u, hr * 1.04, hr * 0.7, 0, Math.PI, 0); ctx.fill(); rr(ctx, 0, hy - 9 * u, hr + 9 * u, 4 * u, 2 * u); ctx.fill(); }
@@ -297,7 +300,10 @@
     else if (T === 'tophat'){ ctx.fillStyle = '#16181c'; rr(ctx, -hr - 3 * u, hy - 14 * u, (hr + 3 * u) * 2, 4.5 * u, 2 * u); ctx.fill(); rr(ctx, -11 * u, hy - 37 * u, 22 * u, 24 * u, 2 * u); ctx.fill(); ctx.fillStyle = '#b8352c'; ctx.fillRect(-11 * u, hy - 19 * u, 22 * u, 4 * u); }
     else if (T === 'wizard'){ ctx.fillStyle = '#5a3fb0'; ctx.beginPath(); ctx.moveTo(-hr - 3 * u, hy - 9 * u); ctx.lineTo(hr + 3 * u, hy - 9 * u); ctx.lineTo(6 * u, hy - 46 * u); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#f1c96a'; ctx.beginPath(); ctx.arc(-2 * u, hy - 22 * u, 2 * u, 0, Math.PI * 2); ctx.arc(4 * u, hy - 31 * u, 1.5 * u, 0, Math.PI * 2); ctx.fill(); }
     else if (T === 'headband'){ ctx.fillStyle = '#f2eee2'; rr(ctx, -hr, hy - 9 * u, hr * 2, 4.5 * u, 2 * u); ctx.fill(); ctx.fillStyle = '#c8433a'; ctx.fillRect(-hr, hy - 7.5 * u, hr * 2, 1.4 * u); }
-    else if (T === 'headset'){ ctx.strokeStyle = '#2b2f36'; ctx.lineWidth = 2.6 * u; ctx.beginPath(); ctx.arc(0, hy - 2 * u, hr + 1.5 * u, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke(); ctx.fillStyle = '#2b2f36'; rr(ctx, -hr - 4 * u, hy - 4 * u, 6 * u, 10 * u, 2.5 * u); ctx.fill(); rr(ctx, hr - 2 * u, hy - 4 * u, 6 * u, 10 * u, 2.5 * u); ctx.fill(); ctx.lineWidth = 1.4 * u; ctx.beginPath(); ctx.moveTo(hr + 1 * u, hy + 5 * u); ctx.quadraticCurveTo(hr - 1 * u, hy + 13 * u, 5 * u, my + 1 * u); ctx.stroke(); ctx.fillStyle = '#c8433a'; ctx.beginPath(); ctx.arc(5 * u, my + 1 * u, 1.6 * u, 0, Math.PI * 2); ctx.fill(); }
+    else if (T === 'headset'){ ctx.strokeStyle = '#2b2f36'; ctx.lineWidth = 2.6 * u; ctx.beginPath(); ctx.arc(0, hy - 2 * u, hr + 1.5 * u, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke(); ctx.fillStyle = '#2b2f36'; rr(ctx, -hr - 4 * u, hy - 4 * u, 6 * u, 10 * u, 2.5 * u); ctx.fill(); rr(ctx, hr - 2 * u, hy - 4 * u, 6 * u, 10 * u, 2.5 * u); ctx.fill(); ctx.lineWidth = 1.4 * u; ctx.beginPath(); ctx.moveTo(hr + 1 * u, hy + 5 * u); ctx.quadraticCurveTo(hr - 1 * u, hy + 13 * u, 5 * u, my + 1 * u); ctx.stroke();       ctx.fillStyle = '#c8433a'; ctx.beginPath(); ctx.arc(5 * u, my + 1 * u, 1.6 * u, 0, Math.PI * 2); ctx.fill(); }
+    else if (T === 'bucket'){ ctx.fillStyle = top; ctx.beginPath(); ctx.moveTo(-hr * 1.05, hy - 5 * u); ctx.quadraticCurveTo(-hr * 1.1, hy - 20 * u, 0, hy - 22 * u); ctx.quadraticCurveTo(hr * 1.1, hy - 20 * u, hr * 1.05, hy - 5 * u); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.ellipse(0, hy - 22 * u, 11 * u, 3 * u, 0, 0, Math.PI * 2); ctx.fill(); }
+    else if (T === 'party'){ ctx.fillStyle = top; ctx.beginPath(); ctx.moveTo(-7 * u, hy - 10 * u); ctx.lineTo(0, hy - 40 * u); ctx.lineTo(7 * u, hy - 10 * u); ctx.closePath(); ctx.fill(); ctx.fillStyle = shade(top, -0.3); ctx.beginPath(); ctx.moveTo(-7 * u, hy - 15 * u); ctx.lineTo(0, hy - 22 * u); ctx.lineTo(7 * u, hy - 15 * u); ctx.lineTo(0, hy - 10 * u); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#f2eee2'; ctx.beginPath(); ctx.arc(0, hy - 40 * u, 3.5 * u, 0, Math.PI * 2); ctx.fill(); }
+    else if (T === 'pirate'){ ctx.fillStyle = '#1d1a17'; ctx.beginPath(); ctx.moveTo(-hr - 4 * u, hy - 8 * u); ctx.quadraticCurveTo(-hr - 6 * u, hy - 22 * u, 0, hy - 14 * u); ctx.quadraticCurveTo(hr + 6 * u, hy - 22 * u, hr + 4 * u, hy - 8 * u); ctx.lineTo(hr + 4 * u, hy - 4 * u); ctx.lineTo(-hr - 4 * u, hy - 4 * u); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#f1c96a'; ctx.beginPath(); ctx.moveTo(0, hy - 19 * u); ctx.lineTo(1.5 * u, hy - 15 * u); ctx.lineTo(5 * u, hy - 15 * u); ctx.lineTo(2.2 * u, hy -12.5 * u); ctx.lineTo(3.2 * u, hy - 9 * u); ctx.lineTo(0, hy - 11.5 * u); ctx.lineTo(-3.2 * u, hy - 9 * u); ctx.lineTo(-2.2 * u, hy - 12.5 * u); ctx.lineTo(-5 * u, hy - 15 * u); ctx.lineTo(-1.5 * u, hy - 15 * u); ctx.closePath(); ctx.fill(); }
     ctx.restore(); // head tilt
     arms(false);
 
