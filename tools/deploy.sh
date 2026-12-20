@@ -73,10 +73,11 @@ say "Tests: all passed ($PASS unit tests, browser checks $(grep -q 'WARN: no Chr
 # 5. restart the site and make sure the public link runs
 if launchctl print "gui/$(id -u)/com.chesstwo.site" >/dev/null 2>&1 && \
    launchctl print "gui/$(id -u)/com.chesstwo.site" | grep -q site-run.sh; then
-  OUT=$(sh tools/mac-service.sh restart 2>&1); RC=$?
+  STEP=restart
 else
-  OUT=$(sh tools/mac-service.sh install 2>&1); RC=$?
+  STEP=install
 fi
-echo "$OUT" >> "$LOG"; echo "$OUT"
+sh tools/mac-service.sh $STEP > data/deploy-service.log 2>&1 < /dev/null; RC=$?
+cat data/deploy-service.log; cat data/deploy-service.log >> "$LOG"
 [ $RC -eq 0 ] || { say "DEPLOY PROBLEM: the new code is checked out and tested, but the site or link did not answer. See data/server.log and data/tunnel.log"; exit 1; }
 say "DEPLOY DONE: $BRANCH at $NEW is live."
