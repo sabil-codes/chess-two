@@ -70,7 +70,10 @@
         legs: 'pants', legColor: '#2b2f36', hat: 'headset', acc: 'none' } },
     { id: 'danny', name: 'Danny Hammer', perk: 'costume-danny', blurb: 'An obviously fake mustache and one question: how much for the website? Wants to own all of chess.',
       look: { skin: '#e0ac7e', hair: 'none', hairColor: '#1d1a17', eyes: 'sleepy', mouth: 'smirk', outfit: 'suit', outfitColor: '#2b2f36',
-        legs: 'pants', legColor: '#2b2f36', hat: 'tophat', acc: 'fakestache' } }
+        legs: 'pants', legColor: '#2b2f36', hat: 'tophat', acc: 'fakestache' } },
+    { id: 'ray', name: 'Ray Bans-Niemann', perk: 'skin-ray', blurb: 'Huge glasses with blinking lights and an antenna, which he swears are totally normal. Says he is the greatest in the world.',
+      look: { skin: '#f6d2b8', hair: 'sidepart', hairColor: '#e0c07a', eyes: 'determined', mouth: 'smirk', outfit: 'suit', outfitColor: '#1b1d22',
+        legs: 'pants', legColor: '#1b1d22', hat: 'none', acc: 'shades' } }
   ];
   var costumeMap = {};
   COSTUMES.forEach(function(c){ costumeMap[c.id] = c; });

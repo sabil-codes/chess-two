@@ -83,7 +83,7 @@ function buddyLook(db, u){
     // about one in four wears a parody character's skin, a few show off the outfit their rating has earned
     const h = [...String(u.username)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
     const spec = AV.specFor(u.username, h % 5 === 1 ? botTier(u) : 0);
-    if (h % 4 === 0) spec.skin = ['magnum', 'checkcaru', 'danny'][(h >>> 3) % 3];
+    if (h % 4 === 0) spec.skin = ['magnum', 'checkcaru', 'danny', 'ray'][(h >>> 3) % 4];
     return spec;
   }
   const owned = perksOf(db, u), max = AV.tierFor(winsOf(db, u));

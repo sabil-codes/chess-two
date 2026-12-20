@@ -303,6 +303,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
             <option value="magnum">Magnum Carlton (parody)</option>
             <option value="checkcaru">Checkcaru Nikimura (parody)</option>
             <option value="danny">Danny Hammer (parody)</option>
+            <option value="ray">Ray Bans-Niemann (parody)</option>
           </select>
         </label>
         <p class="note parody-note" id="parody-note" hidden></p>
@@ -2211,7 +2212,7 @@ function rivalSay(moment, pose, force){
   BEM.b = pose ? {pose, t:0} : BEM.b;
   if (line) bubble('b', line);
 }
-const LOSE_POSE = {magnum:'think', checkcaru:'facepalm', danny:'shrug'};
+const LOSE_POSE = {magnum:'think', checkcaru:'facepalm', danny:'shrug', ray:'shrug'};
 // a built 3D avatar for this side, rebuilt when the look changes
 function avatarFor(n){
   const A = AVS(), A3 = window.ChessTwoAvatar3D;

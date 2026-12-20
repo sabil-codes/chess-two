@@ -414,7 +414,7 @@
     // ---- the two avatars (site/avatar3d.js), battle style: yours near the left corner seen from behind, your
     // opponent beyond the far right corner facing you. The page owns them; we only stand them here and light them.
     const AV_S = 2.1, AV_X = H0 + 1.45, AV_Z = H0 - 0.7;
-    const avLights = [new T.HemisphereLight(0xfff4e0, 0x24403a, 0.85), new T.DirectionalLight(0xffffff, 0.85), new T.DirectionalLight(0x8fe3ff, 0.4)];
+    const avLights = [new T.HemisphereLight(0xfff4e8, 0x40404a, 1.25), new T.DirectionalLight(0xffffff, 1.3), new T.DirectionalLight(0x9fe3ff, 0.55)]; // brighter: the lifelike models use standard materials
     avLights[1].position.set(3, 9, 8); avLights[2].position.set(-6, 4, -8);
     scene.add(...avLights);
     const avSlots = {};

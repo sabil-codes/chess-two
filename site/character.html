@@ -102,9 +102,8 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     const f = [];
     f.push(`<div class="cc-field"><h4>Body</h4><div class="cc-opts">${A.BODIES.map(b => opt('body', b.id, esc(b.name))).join('')}</div></div>`);
     f.push(`<div class="cc-field"><h4>Skin tone</h4><div class="cc-opts">${A.TONES.slice(0, A.OPEN_TONES).map(t => opt('tone', t.id, '', ` class="sw" aria-label="Skin tone ${esc(t.id)}" style="background:${esc(t.hex)}"`)).join('')}</div><p class="muted">More skin tones are on the way.</p></div>`);
-    f.push(`<div class="cc-field"><h4>Hair</h4><div class="cc-opts">${A.HAIR.map(h => opt('hair', h, esc(label(h)))).join('')}</div></div>`);
-    f.push(`<div class="cc-field"><h4>Hair colour</h4><div class="cc-opts">${A.HAIR_COLORS.map(h => opt('hairColor', h, '', ` class="sw" aria-label="Hair colour ${esc(h)}" style="background:${esc(h)}"`)).join('')}</div></div>`);
-    f.push(`<div class="cc-field"><h4>Eyes</h4><div class="cc-opts">${A.EYES.map(h => opt('eyes', h, esc(label(h)))).join('')}</div></div>`);
+    // faces and hair come with each body for now (lifelike MakeHuman people); more faces and hairstyles are on the way
+    f.push(`<p class="muted">Each body comes with its own face and hair for now. More faces and hairstyles are on the way.</p>`);
     f.push(`<div class="cc-field"><h4>Outfit tier</h4><div class="cc-opts">${A.TIERS.map(t => opt('tier', String(t.id), esc(t.name) + (t.id > maxTier ? ' 🔒' : ''), t.id > maxTier ? ` class="locked" title="${esc(t.name)} unlocks at ${t.wins} online ${t.wins === 1 ? 'win' : 'wins'}"` : '')).join('')}</div><p class="muted">Win games in the online arena to unlock the next outfit. Everyone starts as a shivering Chud; your first win makes you a Normie.</p></div>`);
     $('fields').innerHTML = f.join('');
     const s = [];

@@ -9,14 +9,16 @@ const AV = require('../site/avatars.js');
 const BOARDS = require('../site/boards.js');
 
 function sandbox(){
-  // a canvas stand-in for the face texture: records nothing, answers everything
+  // a browser stand-in, enough for the glTF loader to parse the model files (no images are decoded)
   const fakeCtx = () => new Proxy({}, { get: (t, k) => k in t ? t[k] : k === 'measureText' ? () => ({ width: 10 }) : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop(){} }) : () => {}, set: (t, k, v) => { t[k] = v; return true; } });
-  const document = { createElement: () => ({ width: 0, height: 0, style: {}, getContext: fakeCtx, addEventListener(){} }) };
-  const ctx = { console, Math, Float32Array, Uint16Array, Uint32Array, Int32Array, Uint8Array, Uint8ClampedArray, Array, Object, JSON, Map, Set, WeakMap, document };
+  const img = () => { const L = {}; return { width: 1, height: 1, style: {}, getContext: fakeCtx, addEventListener(t, f){ L[t] = f; }, removeEventListener(){}, set src(v){ setTimeout(() => L.error && L.error({}), 0); } }; };
+  const document = { createElement: img, createElementNS: img };
+  class Image { set src(v){ setTimeout(() => { this.height = 1; this.onload && this.onload(); }, 0); } }
+  const ctx = { console: { log(){}, warn(){}, error(){} }, Math, Float32Array, Uint16Array, Uint32Array, Int32Array, Uint8Array, Int8Array, Int16Array, Uint8ClampedArray, ArrayBuffer, DataView, TextDecoder, Array, Object, JSON, Map, Set, WeakMap, Promise, setTimeout, document, Image, Blob: class {}, URL: { createObjectURL(){ return ''; }, revokeObjectURL(){} } };
   ctx.self = ctx.window = ctx.globalThis = ctx;
   vm.createContext(ctx);
-  for (const f of ['vendor/three.min.js', 'avatars.js', 'avatar3d.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'site', f), 'utf8'), ctx);
-  assert.ok(ctx.THREE && ctx.ChessTwoAvatars && ctx.ChessTwoAvatar3D, 'the scripts load as globals');
+  for (const f of ['vendor/three.min.js', 'vendor/GLTFLoader.js', 'vendor/SkeletonUtils.js', 'avatars.js', 'avatar3d.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'site', f), 'utf8'), ctx);
+  assert.ok(ctx.THREE && ctx.THREE.GLTFLoader && ctx.THREE.SkeletonUtils && ctx.ChessTwoAvatars && ctx.ChessTwoAvatar3D, 'the scripts load as globals');
   return ctx;
 }
 function tris(root){
@@ -30,22 +32,75 @@ function finite(root){
   root.traverse(o => { for (const v of o.matrixWorld.elements) if (!Number.isFinite(v)) ok = false; });
   return ok;
 }
+function parse(ctx, name){
+  const buf = fs.readFileSync(path.join(__dirname, '..', 'site', 'avatars3d', name + '.glb'));
+  const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+  return new Promise((ok, bad) => new ctx.THREE.GLTFLoader().parse(ab, '', ok, bad));
+}
+// an avatar for a look, with its model attached the way the page does it
+async function avatar(ctx, spec){
+  const T = ctx.THREE, A = ctx.ChessTwoAvatars, A3 = ctx.ChessTwoAvatar3D;
+  const av = A3.build(T, A.sanitize(spec), A);
+  const gltf = await parse(ctx, A3.modelFor(av.spec));
+  A3.attach(T, av, gltf, av.spec, A, { mat: hex => new T.MeshStandardMaterial({ color: hex }), dispose(){} }, g => g);
+  return av;
+}
+const wp = (av, bone) => { av.root.updateMatrixWorld(true); const v = new av.T.Vector3(); return v.setFromMatrixPosition(av.bones[bone].matrixWorld); };
 
-test('every body, tier, skin and piece of gear builds a light 3D avatar', () => {
-  const ctx = sandbox(), T = ctx.THREE, A = ctx.ChessTwoAvatars, A3 = ctx.ChessTwoAvatar3D;
+test('every look has a light model file with the shared skeleton', async () => {
+  const ctx = sandbox(), A = ctx.ChessTwoAvatars, A3 = ctx.ChessTwoAvatar3D;
+  const looks = new Set();
+  for (const b of A.BODIES) for (const t of A.TIERS) looks.add(A3.modelFor({ body: b.id, tier: t.id }));
+  for (const s of A.SKINS) looks.add(A3.modelFor({ skin: s.id }));
+  for (const m of looks) assert.ok(A3.MODELS.includes(m), m + ' is listed');
+  for (const m of A3.MODELS){
+    const file = path.join(__dirname, '..', 'site', 'avatars3d', m + '.glb');
+    assert.ok(fs.existsSync(file), m + '.glb exists');
+    assert.ok(fs.statSync(file).size < 2.2e6, m + '.glb is under 2.2 MB');
+    const g = await parse(ctx, m), bones = new Set();
+    g.scene.traverse(o => { if (o.isBone) bones.add(o.name); });
+    for (const b of ['pelvis', 'spine_02', 'spine_03', 'neck_01', 'head', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r'])
+      assert.ok(bones.has(b), m + ' has the bone ' + b);
+    assert.ok(tris(g.scene) < 26000, `${m} has ${tris(g.scene)} triangles`);
+  }
+});
+
+test('every look, tier, piece of gear and pose stands about one unit tall and stays finite', async () => {
+  const ctx = sandbox(), A = ctx.ChessTwoAvatars, A3 = ctx.ChessTwoAvatar3D;
   const specs = [];
-  for (const b of A.BODIES) for (const t of A.TIERS) for (const hair of A.HAIR) specs.push({ body: b.id, tier: t.id, hair });
+  for (const b of A.BODIES) for (const t of A.TIERS) specs.push({ body: b.id, tier: t.id });
   for (const s of A.SKINS) specs.push({ body: 'f', tier: 2, skin: s.id });
   for (const g of A.GEAR) specs.push({ body: 'nb', tier: 1, gear: { [g.slot]: g.id } });
-  specs.push({ body: 'm', tier: 5, skin: 'knight', gear: Object.fromEntries(A.SLOTS.map(sl => [sl, A.GEAR.find(g => g.slot === sl).id])) });
-  let most = 0;
   for (const sp of specs){
-    const av = A3.build(T, A.sanitize(sp), A);
+    const av = await avatar(ctx, sp);
+    assert.ok(av.ready, JSON.stringify(sp) + ' is ready');
+    const box = new ctx.THREE.Box3().setFromObject(av.root), h = box.max.y - box.min.y;
+    assert.ok(h > .85 && h < 1.4, `${JSON.stringify(sp)} is ${h.toFixed(2)} tall`);
     for (const p of A3.POSES) for (const t of [0, .4, 1.2, 2.3]){ av.pose(p, t, t * 3); assert.ok(finite(av.root), `${JSON.stringify(sp)} pose ${p} at ${t}s`); }
-    most = Math.max(most, tris(av.root));
     av.dispose();
   }
-  assert.ok(most < 16000, `the heaviest avatar has ${most} triangles (ink outlines included)`);
+});
+
+test('the poses move the real skeleton the right way', async () => {
+  const ctx = sandbox();
+  const av = await avatar(ctx, { body: 'm', tier: 1 });
+  av.baseYaw = 0;
+  av.pose('idle', 0, 0);
+  const head = wp(av, 'head').y, handIdle = wp(av, 'hand_l').y;
+  assert.ok(handIdle < wp(av, 'pelvis').y + .1, 'idle: hands hang down by the hips');
+  av.pose('cheer', 1.2, 1.2);
+  assert.ok(wp(av, 'hand_l').y > head && wp(av, 'hand_r').y > head, 'cheer: both hands above the head');
+  av.pose('wave', 1.2, 1.2);
+  assert.ok(wp(av, 'hand_l').y > head - .05, 'wave: the waving hand is up by the head');
+  av.pose('point', 1.2, 1.2);
+  assert.ok(wp(av, 'hand_l').z > wp(av, 'spine_03').z + .2, 'point: the arm reaches forward (the model faces +z)');
+  av.pose('run', 0, .3);
+  const a = wp(av, 'foot_l').z; av.pose('run', 0, .3 + Math.PI / 13);
+  assert.ok(Math.abs(wp(av, 'foot_l').z - a) > .05, 'run: the feet swing');
+  const chud = await avatar(ctx, { body: 'f', tier: 0 });
+  chud.baseYaw = 0; chud.pose('idle', 0, 0);
+  const hl = wp(chud, 'hand_l'), sp = wp(chud, 'spine_03');
+  assert.ok(Math.abs(hl.y - sp.y) < .2 && hl.z > sp.z, 'the Chud hugs itself: hands in front of the chest');
 });
 
 test('the Chud starts everyone off in three body types; tiers unlock by online wins', () => {

@@ -283,7 +283,7 @@ async function v4Check(chrome) {
     if (!await until(`!!(window.ChessTwo && ChessTwo.booted && window.ChessTwoCharacters && window.ChessTwoAvatars && window.ChessTwoIntros)`, 12000)) throw new Error('the page or its avatar scripts did not load');
     await ev(`(() => { ChessTwo.setBuddy('w', {skin:'magnum'}); const r = document.getElementById('rival'); r.value = 'danny'; r.dispatchEvent(new Event('change')); ChessTwo.startGame(); })()`);
     // the avatars are 3D: Three.js loads after the page, then each side's avatar draws into its canvas
-    for (const n of ['w', 'b']) if (!await until(inked('buddy-' + n) + ' > 50', 10000)) errors.push(`the ${n === 'w' ? 'white' : 'black'} avatar did not draw beside the board`);
+    for (const n of ['w', 'b']) if (!await until(inked('buddy-' + n) + ' > 50', 20000)) errors.push(`the ${n === 'w' ? 'white' : 'black'} avatar did not draw beside the board`);
     if (await ev(`document.getElementById('name-b').textContent`) !== 'Danny Hammer') errors.push('the rival\u2019s name is not on the black bar');
     if (await ev(`document.getElementById('parody-note').hidden`)) errors.push('the parody note is hidden while a parody rival plays');
     if (!await until(`!document.getElementById('bub-b').hidden && document.getElementById('bub-b').textContent.length > 3`, 4000)) errors.push('the rival said nothing at the start');

@@ -36,6 +36,16 @@
       idle: ['Chat, someone is saying I am number two again.', 'Faster. Play faster. This is what bullet is about.'],
       catchphrase: ['It is a REAL rivalry!', 'Better in bullet. Standing on business.', 'Chat, are you seeing this?']
     },
+    ray: {
+      start: ['These glasses? Totally normal glasses. Next question.', 'Greatest player in the world, reporting for duty.'],
+      capture: ['Saw that coming. With my eyes. My regular eyes.', 'The greatest in the world does that.'],
+      captured: ['The blinking is a style choice.', 'Fine. Even the greatest drops a pawn.'],
+      check: ['Check. The antenna had nothing to do with it.', 'Check. Greatest in the world, folks.'],
+      win: ['Greatest in the world. I have said it before.', 'Good game. The glasses are just for the sun.'],
+      lose: ['Rematch. The greatest always gets a rematch.', 'The lighting in here is bad for my glasses.'],
+      idle: ['The antenna is decorative.', 'Beep? No. That was not a beep.'],
+      catchphrase: ['These are NOT transmitting.', 'Greatest in the world. Write it down.', 'Totally normal glasses.']
+    },
     danny: {
       start: ['Lovely board. How much do you want for it?', 'Quick question: who owns this website, and are they selling?'],
       capture: ['Mine now. I will be buying the rest shortly.', 'Acquired.'],
