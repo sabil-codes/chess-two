@@ -16,6 +16,7 @@
       blurb: 'Dance, Flex, Clap and Your move. For when the knight fork lands.' },
     { id: 'emotes-salty', kind: 'emotes', name: 'Salty Emotes', price: 250, icon: '\u{1F926}', needs: 'buddy',
       blurb: 'Facepalm, Shrug, Stomp and Nervous. For everything else.' },
+    { id: 'emotes-party', kind: 'emotes', name: 'Party Emotes', price: 250, icon: '\u{1F973}', needs: 'buddy', blurb: 'Bow, Laugh, Spin and Heart. For a gracious win or a great game.' },
     { id: 'intro-curtain', kind: 'intro', name: 'Grand Curtain', price: 300, icon: '\u{1F3AD}',
       blurb: 'Velvet curtains part, a spotlight sweeps the stage, and your pieces take a bow on your board.' },
     { id: 'intro-meteor', kind: 'intro', name: 'Meteor Drop', price: 350, icon: '\u2604\uFE0F',

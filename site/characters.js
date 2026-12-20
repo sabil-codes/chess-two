@@ -50,6 +50,10 @@
     { id: 'shrug', label: 'Shrug', pose: 'shrug', perk: 'emotes-salty', icon: '\u{1F937}' },
     { id: 'stomp', label: 'Stomp', pose: 'stomp', perk: 'emotes-salty', icon: '\u{1F4A2}' },
     { id: 'sweat', label: 'Nervous', pose: 'sweat', perk: 'emotes-salty', icon: '\u{1F605}' },
+    { id: 'bow', label: 'Bow', pose: 'bow', perk: 'emotes-party', icon: '\u{1F647}' },
+    { id: 'laugh', label: 'Laugh', pose: 'laugh', perk: 'emotes-party', icon: '\u{1F602}' },
+    { id: 'spin', label: 'Spin', pose: 'spin', perk: 'emotes-party', icon: '\u{1F4AB}' },
+    { id: 'heart', label: 'Heart', pose: 'heart', perk: 'emotes-party', icon: '\u2764\uFE0F', say: 'Good game, really.' },
     // the costume's signature move: a catchphrase from that character's lines
     { id: 'catchphrase', label: 'Catchphrase', pose: 'point', perk: 'costume', icon: '\u{1F4AC}' }
   ];
@@ -119,6 +123,11 @@
       case 'shrug': p.L = mix(p.L, [0.5, 1.7]); p.R = mix(p.R, [0.5, 1.7]); p.bob += Math.sin(Math.min(1, t * 3) * Math.PI) * 3 * w; p.tilt = 0.1 * Math.sin(t * 2) * w; break;
       case 'stomp': p.L = mix(p.L, [0.7, 1.9]); p.R = mix(p.R, [0.7, 1.9]); p.legs = (Math.sin(t * 13) > 0 ? 1 : -1) * 0.6 * w; p.bob -= Math.abs(Math.sin(t * 13)) * 2 * w; p.fx = 'steam'; break;
       case 'sweat': p.L = mix(p.L, [0.4, 1.0]); p.R = mix(p.R, [1.3, 2.4]); p.lean = Math.sin(t * 20) * 0.02 * w; p.fx = 'sweat'; break;
+      case 'bow': p.lean = 0.35 * w; p.L = mix(p.L, [0.5, 0.9]); p.R = mix(p.R, [0.5, 0.9]); p.tilt = 0.35 * w; p.bob += 3 * w; break;
+      case 'laugh': { var lb = Math.sin(t * 10); p.bob += Math.abs(lb) * 3 * w; p.tilt = lb * 0.08 * w; p.L = mix(p.L, [0.6 + Math.sin(t * 10) * 0.3, 1.2]); p.R = mix(p.R, [0.6 - Math.sin(t * 10) * 0.3, 1.2]); } break;
+      case 'spin': { var sa = t * 6; p.lean = Math.sin(sa) * 0.15 * w; p.squash = Math.sin(sa * 2) * 0.06 * w; p.L = mix(p.L, [2.8, 1.4 + Math.sin(sa) * 0.4]); p.R = mix(p.R, [2.8, 1.4 - Math.sin(sa) * 0.4]); } break;
+      case 'heart': p.L = mix(p.L, [0.6, 2.8]); p.R = mix(p.R, [0.6, 2.8]); p.fx = 'heart'; break;
+
     }
     return p;
   }
@@ -310,6 +319,8 @@
     if (P.fx === 'clap'){ ctx.strokeStyle = '#ffe2a0'; ctx.lineWidth = 1.2 * u; for (var cl = 0; cl < 5; cl++){ var ca2 = -Math.PI / 2 + (cl - 2) * 0.4; ctx.beginPath(); ctx.moveTo(14 * u + Math.cos(ca2) * 6 * u, -52 * u + Math.sin(ca2) * 6 * u); ctx.lineTo(14 * u + Math.cos(ca2) * 10 * u, -52 * u + Math.sin(ca2) * 10 * u); ctx.stroke(); } }
     if (P.fx === 'steam'){ ctx.fillStyle = 'rgba(230,230,230,.7)'; for (var sm = 0; sm < 2; sm++){ var smy = ((t * 30 + sm * 12) % 22) * u; ctx.beginPath(); ctx.arc((sm ? 12 : -12) * u, hy - hr - smy, (3 + smy / u / 8) * u, 0, Math.PI * 2); ctx.fill(); } ctx.strokeStyle = '#d6452f'; ctx.lineWidth = 2 * u; for (var an = 0; an < 4; an++){ var aa = an * Math.PI / 2 + Math.PI / 4, ax2 = 17 * u, ay2 = hy - 12 * u; ctx.beginPath(); ctx.moveTo(ax2 + Math.cos(aa) * 2 * u, ay2 + Math.sin(aa) * 2 * u); ctx.quadraticCurveTo(ax2 + Math.cos(aa + .5) * 3 * u, ay2 + Math.sin(aa + .5) * 3 * u, ax2 + Math.cos(aa) * 5 * u, ay2 + Math.sin(aa) * 5 * u); ctx.stroke(); } }
     if (P.fx === 'sweat'){ ctx.fillStyle = '#8fd0ff'; var sw = (t * 20 % 14) * u; ctx.beginPath(); ctx.moveTo(hr - 2 * u, hy - 8 * u + sw); ctx.quadraticCurveTo(hr + 3 * u, hy - 2 * u + sw, hr - 2 * u, hy + 1 * u + sw); ctx.quadraticCurveTo(hr - 6 * u, hy - 2 * u + sw, hr - 2 * u, hy - 8 * u + sw); ctx.fill(); }
+    if (P.fx === 'heart'){ var ht = (t * 2 % 3) / 3, hAlpha = 1 - ht; ctx.fillStyle = 'rgba(224,90,154,' + hAlpha + ')'; ctx.beginPath(); ctx.moveTo(0, hy - hr - 12 * u + ht * 10 * u); ctx.bezierCurveTo(-7 * u, hy - hr - 18 * u + ht * 10 * u, -12 * u, hy - hr - 8 * u + ht * 10 * u, 0, hy - hr - 2 * u + ht * 10 * u); ctx.bezierCurveTo(12 * u, hy - hr - 8 * u + ht * 10 * u, 7 * u, hy - hr - 18 * u + ht * 10 * u, 0, hy - hr - 12 * u + ht * 10 * u); ctx.fill(); }
+
     ctx.restore();
   }
 
