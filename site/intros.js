@@ -151,8 +151,9 @@
     var U = env.U, S = U * env.N, n = 6, cols = ['#f0c25a', '#5cc2b4', '#e8a0bf'], bs = [];
     for (var i = 0; i < n; i++) bs.push({ x: 1 + hh(i, 1) * 6, y: .3 + hh(i, 3) * 2.5, c: cols[i % 3], t: .22 + hh(i, 5) * .2 + hh(i, 7) * .08 });
     if (!env.three) {
-      var boardSc = 1 - seg(k, .75, .95) * .3;
-      env.board(boardSc);
+      var dark = 1 - seg(k, .05, .35);
+      ctx.fillStyle = 'rgba(6,10,22,' + dark + ')'; ctx.fillRect(0, 0, S, S);
+      env.board(1 - seg(k, .2, .5) * .4);
       for (var h = 0; h < env.pieces.length; h++) {
         var p = env.pieces[h], bk = 1, bd = 999;
         for (var i = 0; i < n; i++) { var d = Math.hypot(p.x - bs[i].x, p.y - bs[i].y); if (d < bd) { bd = d; bk = bs[i].t; } }
