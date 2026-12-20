@@ -12,6 +12,7 @@
 //   {t:'req', k:'l', i, x, y, b}            launch piece i toward (x, y) with flick boost b (1 = none)
 //   {t:'req', k:'e', i}                     take en passant with pawn i
 //   {t:'chat', text}                        send in-game chat message (<= 240 chars)
+//   {t:'emote', id}                         make your Board Buddy do an emote you own (site/characters.js EMOTES)
 //   {t:'resign'}
 // Server -> client:
 //   {t:'hello', user:{id, username}, game}  on connect; game is set when you have a game in progress
@@ -23,6 +24,8 @@
 //   {t:'rej', error}                        a request was refused (illegal, unaffordable, not your turn...)
 //   {t:'away', side, ms} / {t:'back', side} the opponent dropped / came back
 //   {t:'chat', side, from, country, avatar, text, ts}  in-game chat relay to both players
+//   {t:'emote', side, id, say?}             a Board Buddy emote, to both players (say: a costume's catchphrase)
+//   game.buddies = {w, b}                   each side's Board Buddy look (site/characters.js spec) or null
 //   {t:'over', result}                      result = {winner:'w'|'b'|'draw', reason}
 //   {t:'error', error}
 'use strict';
@@ -59,6 +62,10 @@ function createLive(opts){
   const community = opts.community || null;
   const cWait = opts.communityWait || [4, 9], cAccept = opts.communityAccept || [2, 6];
   const chatLib = opts.chat || require('./botChat.js');
+  const CH = require('../site/characters.js'), PL = require('../site/parody-lines.js');
+  const lookOf = u => { try { return opts.buddy ? opts.buddy(u) || null : null; } catch (e) { return null; } };
+  const emotesOf = u => { try { return opts.emotes ? opts.emotes(u) || [] : []; } catch (e) { return []; } };
+  const EMOTE_GAP = 2000; // ms between one player's emotes
   const between = ([a, b]) => (a + Math.random() * (b - a)) * 1000;
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
   const queues = { turns: [], realtime: [] };   // [{user, ws, since}]
@@ -105,7 +112,7 @@ function createLive(opts){
   const elo = (user, mode) => Math.round(mode === 'turns' ? user.elo_turns ?? 1200 : user.elo_realtime ?? 1200);
   const sideOf = (g, uid) => g.white.id === uid ? 'w' : g.black.id === uid ? 'b' : null;
   function gameInfo(g, uid){
-    return { id: g.id, mode: g.mode, rated: g.rated, side: sideOf(g, uid), white: g.white, black: g.black, rules: g.rules, seed: g.seed };
+    return { id: g.id, mode: g.mode, rated: g.rated, side: sideOf(g, uid), white: g.white, black: g.black, rules: g.rules, seed: g.seed, buddies: g.buddies };
   }
   function leaveRooms(uid){ for (const set of rooms.values()) set.delete(uid); }
   // an accepted challenge starts once both players are on the game page
@@ -192,6 +199,15 @@ function createLive(opts){
       toUser(g.white.id, msg);
       toUser(g.black.id, msg);
       for (const d of g.drivers) if (d.side !== side) d.heard(user.username, text);
+    } else if (m.t === 'emote'){
+      const g = games.get(byUser.get(user.id));
+      if (!g || g.done) return send(ws, { t: 'rej', error: 'no game in progress' });
+      const side = sideOf(g, user.id), id = typeof m.id === 'string' ? m.id : '';
+      if (!emotesOf(user).includes(id)) return send(ws, { t: 'rej', error: 'You don\u2019t have that emote.' });
+      const ts = now();
+      if (g.emoteAt[side] && ts - g.emoteAt[side] < EMOTE_GAP) return send(ws, { t: 'rej', error: 'slow down emotes' });
+      g.emoteAt[side] = ts;
+      emote(g, side, id);
     } else if (m.t === 'resign'){
       const g = games.get(byUser.get(user.id));
       if (g && !g.done) resign(g, sideOf(g, user.id));
@@ -204,6 +220,14 @@ function createLive(opts){
     const r = g.game.request(side, req);
     if (r.ok) g.moves.push({ t: tick, s: side, r: req });
     return r;
+  }
+
+  // a Board Buddy emote to both players; a costume's catchphrase carries one of its lines
+  function emote(g, side, id){
+    const look = g.buddies && g.buddies[side], msg = { t: 'emote', side, id };
+    if (id === 'catchphrase' && look && look.costume) msg.say = PL.line(look.costume, 'catchphrase');
+    else if (CH.EMOTE[id] && CH.EMOTE[id].say) msg.say = CH.EMOTE[id].say;
+    toUser(g.white.id, msg); toUser(g.black.id, msg);
   }
 
   // resignations are recorded like moves, so a replay ends the same way
@@ -269,6 +293,7 @@ function createLive(opts){
       white: { id: w.id, username: w.username, elo: elo(w, mode), country: w.country || 'US', avatar: w.avatar || '' },
       black: { id: b.id, username: b.username, elo: elo(b, mode), country: b.country || 'US', avatar: b.avatar || '' },
       moves: [], away: { w: null, b: null }, startedAt: now(), done: false, snapT: 0, drivers: [], chat: [],
+      buddies: { w: lookOf(w), b: lookOf(b) }, emoteAt: { w: 0, b: 0 },
     };
     for (const [side, u] of [['w', w], ['b', b]]){
       const persona = personaOf(u);
@@ -283,6 +308,7 @@ function createLive(opts){
     const st = g.game.st;
     const result = { winner: st.over, reason: st.reason };
     for (const u of [g.white, g.black]){ toUser(u.id, { t: 'snap', s: g.game.snapshot() }); toUser(u.id, { t: 'over', result }); byUser.delete(u.id); }
+    for (const d of g.drivers) if (g.buddies[d.side] && Math.random() < 0.6) try { emote(g, d.side, 'gg'); } catch (e) {}
     games.delete(g.id);
     const record = {
       id: g.id, mode: g.mode, rated: g.rated, white: g.white, black: g.black, winner: st.over, reason: st.reason,
@@ -326,7 +352,14 @@ function createLive(opts){
       const mine = G.pieces.filter(p => p.alive && p.side === side).length, theirs = G.pieces.filter(p => p.alive && p.side !== side).length;
       return `${G.turns() ? 'turns' : 'realtime'} tick ${G.st.tick}, mine=${mine} pcs, opp=${theirs} pcs`;
     };
+    // their Board Buddy reacts too: the same emotes anyone with Board Buddy has, never a costume
+    const emoteSoon = (id, p) => {
+      if (Math.random() >= p) return;
+      const t = setTimeout(() => { try { if (!g.done && g.buddies[side]){ g.emoteAt[side] = now(); emote(g, side, id); } } catch (e) {} }, 600 + Math.random() * 1800);
+      t.unref?.();
+    };
     const remark = event => {
+      emoteSoon({ opening: 'wave', queen_loss: 'think', multi_capture: 'cheer' }[event] || 'think', event === 'opening' ? 0.45 : 0.35);
       try { Promise.resolve(chatLib.maybeSporadicRemark({ bot: persona, event, gameSummary: summary(), chatHistory: g.chat })).then(later, () => {}); } catch (e) {}
     };
     function attempt(){

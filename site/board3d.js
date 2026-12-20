@@ -37,7 +37,8 @@
       const T = root.THREE, h = hashHue(id), col = (hh, sat, l) => '#' + new T.Color().setHSL(((hh % 1) + 1) % 1, sat, l).getHexString();
       s = { w: [col(h, 0.85, 0.62), col(h, 0.9, 0.9), col(h + 0.12, 0.8, 0.7)], b: [col(h + 0.5, 0.85, 0.55), col(h + 0.5, 0.9, 0.88), col(h + 0.62, 0.8, 0.65)], seg: 12 + Math.round(h * 20) };
     }
-    return Object.assign({}, BASE_STYLE, s, { id: id || 'holo' });
+    const extra = def ? { shape: typeof def.shape3d === 'string' ? def.shape3d : '', solidMat: !!def.solid3d } : {};
+    return Object.assign({}, BASE_STYLE, s, extra, { id: id || 'holo' });
   }
 
   // ================= shaders =================
@@ -80,6 +81,27 @@
       col = mix(col, vec3(1.0, 0.28, 0.2) * (0.7 + fr * 1.6), uHit);
       a += edge + cut + uFlash * 0.35 + uHit * 0.15;
       gl_FragColor = vec4(col, clamp(a, 0.0, 1.0) * uAlpha);
+    }`;
+  // solid figures (the Dinosaurs kit): lit, opaque, with the hologram's rise, dissolve, flash and hit effects
+  const SOLID_F = `
+    uniform float uTime; uniform float uAlpha; uniform float uDis; uniform float uFlash; uniform float uSeed; uniform float uHit;
+    uniform float uRise; uniform float uSolid; uniform float uScan; uniform float uFr; uniform float uPulse;
+    uniform vec3 uA; uniform vec3 uB; uniform vec3 uC; varying vec3 vN; varying vec3 vW; varying vec3 vL;
+    float hash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+    void main(){
+      if (vL.y > uRise) discard;
+      float n = hash(floor(vL * 24.0) + uSeed);
+      if (n < uDis * 1.02) discard;
+      vec3 N = normalize(vN); vec3 V = normalize(cameraPosition - vW);
+      if (dot(N, V) < 0.0) N = -N;
+      float key = max(0.0, dot(N, normalize(vec3(0.4, 0.9, 0.5)))), fill = max(0.0, dot(N, normalize(vec3(-0.6, 0.3, -0.4))));
+      float rim = pow(1.0 - abs(dot(N, V)), uFr);
+      float belly = smoothstep(0.1, 0.6, vL.y);
+      vec3 col = mix(uC, uA, belly) * (0.28 + 0.85 * key + 0.25 * fill) + uB * rim * 0.45;
+      float cut = (1.0 - smoothstep(0.0, 0.06, uRise - vL.y)) * step(uRise, 2.4);
+      col += cut * vec3(1.0, 0.85, 0.5) * 2.0 + uFlash * vec3(1.0, 0.92, 0.75) * 0.6;
+      col = mix(col, vec3(1.0, 0.3, 0.22) * (0.6 + key), uHit * 0.8);
+      gl_FragColor = vec4(col, clamp(uAlpha * 1.2, 0.0, 1.0));
     }`;
   // the projection pad under each piece: a pool of light, its ring, a cooldown arc, a selection ring, an optional gear
   const PAD_V = `varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
@@ -200,6 +222,47 @@
       // the mane: a ridge of small blocks down the back of the neck
       return [g.translate(0, 0, -0.09)].concat([0, 1, 2, 3].map(i => box(0.07, 0.11, 0.24, -0.2 + i * 0.045, 0.62 + i * 0.13, 0, 0, -0.5 + i * 0.1)));
     }
+    // Dinosaurs (kits.js 'dinosaurs'): pawn Compsognathus, knight Velociraptor, bishop Pachycephalosaurus, rook
+    // Ankylosaurus, queen Spinosaurus, king Tyrannosaurus rex. Facing +x, like the knight's head, so they turn the same way.
+    function ell(rx, ry, rz, x, y, z, seg) { return new T.SphereGeometry(1, seg, Math.max(4, seg >> 1)).scale(rx, ry, rz).translate(x, y, z); }
+    function limb(r0, r1, len, x, y, z, rz, rx) { const g = new T.CylinderGeometry(r1, r0, len, 6).translate(0, -len / 2, 0); if (rx) g.rotateX(rx); if (rz) g.rotateZ(rz); return g.translate(x, y, z); }
+    function cone(r, len, x, y, z, rz, seg) { const g = new T.ConeGeometry(r, len, seg || 6); if (rz) g.rotateZ(rz); return g.translate(x, y, z); }
+    function biped(o, seg) { // o: size k, body height y, head offset, tail length, leg height, lean
+      const k = o.k, y = o.y, out = [];
+      out.push(ell(0.24 * k, 0.17 * k, 0.15 * k, 0, y, 0, seg));                                   // body
+      out.push(cone(0.12 * k, o.tail * k, -(0.2 + o.tail / 2) * k, y + 0.03 * k, 0, Math.PI / 2 - 0.12, seg)); // tail
+      out.push(limb(0.07 * k, 0.06 * k, o.neck * k, 0.17 * k, y + 0.06 * k, 0, -0.75));            // neck
+      const hx = 0.17 * k + Math.sin(0.75) * o.neck * k, hy = y + 0.06 * k + Math.cos(0.75) * o.neck * k;
+      out.push(ell(o.head * k, o.head * 0.78 * k, o.head * 0.7 * k, hx + o.head * 0.5 * k, hy, 0, seg)); // head
+      out.push(ell(o.head * 0.9 * k, o.head * 0.42 * k, o.head * 0.5 * k, hx + o.head * 1.35 * k, hy - o.head * 0.25 * k, 0, seg)); // snout
+      for (const zz of [-1, 1]) {
+        out.push(limb(0.07 * k, 0.045 * k, y - 0.02, 0.02 * k, y, zz * 0.08 * k, 0.12));             // legs
+        out.push(new T.BoxGeometry(0.16 * k, 0.04, 0.07 * k).translate(0.07 * k, 0.03, zz * 0.08 * k)); // feet
+        if (o.arms) out.push(limb(0.025 * k, 0.02 * k, o.arms * k, 0.2 * k, y - 0.02 * k, zz * 0.1 * k, -0.9));
+      }
+      return { out, hx, hy };
+    }
+    function crown(x, y, r) { return [0, 1, 2, 3, 4].map(i => cone(0.03, 0.1, x + Math.cos(i * TAU / 5) * r, y, Math.sin(i * TAU / 5) * r, 0, 4)).concat([new T.CylinderGeometry(r, r, 0.04, 10, 1, true).translate(x, y - 0.05, 0)]); }
+    const dino = {
+      p: seg => biped({ k: 1.0, y: 0.42, neck: 0.22, head: 0.08, tail: 0.5, arms: 0.08 }, seg).out,
+      n: seg => { const b = biped({ k: 1.05, y: 0.55, neck: 0.25, head: 0.1, tail: 0.6, arms: 0.14 }, seg);
+        return b.out.concat([cone(0.025, 0.12, 0.17, 0.12, 0.09, -0.6, 4), cone(0.025, 0.12, 0.17, 0.12, -0.09, -0.6, 4)]); }, // sickle claws
+      b: seg => { const b = biped({ k: 1.1, y: 0.55, neck: 0.26, head: 0.12, tail: 0.5, arms: 0.08 }, seg);
+        return b.out.concat([ell(0.13, 0.12, 0.11, b.hx + 0.05, b.hy + 0.09, 0, seg)]); },             // the domed head, the bishop's mitre
+      r: seg => {
+        const out = [ell(0.4, 0.17, 0.27, 0, 0.36, 0, seg), cone(0.1, 0.55, -0.62, 0.32, 0, Math.PI / 2, seg), ell(0.12, 0.09, 0.13, -0.92, 0.3, 0, seg),
+          ell(0.13, 0.1, 0.11, 0.46, 0.34, 0, seg)];
+        for (const [x, z] of [[0.25, 0.16], [0.25, -0.16], [-0.22, 0.16], [-0.22, -0.16]]) out.push(limb(0.07, 0.06, 0.26, x, 0.28, z));
+        for (let i = 0; i < 5; i++) for (const zz of [-1, 1]) out.push(cone(0.05, 0.14, -0.3 + i * 0.15, 0.5, zz * 0.14, zz * 0.5, 4).rotateX(zz * 0.6));
+        return out;
+      },
+      q: seg => { const b = biped({ k: 1.15, y: 0.6, neck: 0.28, head: 0.1, tail: 0.65, arms: 0.12 }, seg);
+        const sail = new T.Shape(); sail.moveTo(-0.32, 0); for (let i = 0; i <= 10; i++) { const t = i / 10; sail.lineTo(-0.32 + t * 0.6, Math.sin(t * Math.PI) * 0.52 + (i % 2 ? 0.03 : 0)); } sail.lineTo(0.28, 0);
+        const sg = new T.ExtrudeGeometry(sail, { depth: 0.03, bevelEnabled: false, curveSegments: 2 }).translate(0, b.out.length ? 0.72 : 0.7, -0.015);
+        return b.out.concat([sg], crown(b.hx + 0.06, b.hy + 0.16, 0.06)); },
+      k: seg => { const b = biped({ k: 1.35, y: 0.72, neck: 0.18, head: 0.13, tail: 0.6, arms: 0.05 }, seg);
+        return b.out.concat(crown(b.hx + 0.1, b.hy + 0.2, 0.08)); }
+    };
     const parts = {
       p: seg => [lathe(PROFILE_BASE.concat([[0.24, 0.26], [0.17, 0.42], [0.14, 0.52], [0.23, 0.56], [0.23, 0.6], [0.12, 0.63]], arc(0.77, 0.17, -1.0, Math.PI / 2, 14)), seg)],
       r: seg => [lathe(PROFILE_BASE.concat([[0.27, 0.25], [0.24, 0.5], [0.24, 0.72], [0.31, 0.77], [0.31, 0.98], [0.21, 0.98], [0.21, 0.9], [0, 0.9]]), seg)]
@@ -233,9 +296,10 @@
     }
     return {
       get(type, style) {
-        const key = type + ':' + style.seg + ':' + (style.flat ? 1 : 0);
+        const key = type + ':' + style.seg + ':' + (style.flat ? 1 : 0) + ':' + (style.shape || '');
         if (!cache[key]) {
-          const body = merge((parts[type] || parts.p)(style.seg), style.flat);
+          const set = style.shape === 'dino' ? dino : parts;
+          const body = merge((set[type] || set.p)(style.seg), style.flat);
           cache[key] = { body, edges: new T.EdgesGeometry(body, style.flat ? 20 : 28) };
         }
         return cache[key];
@@ -364,8 +428,8 @@
         uniforms: { uTime, uGlitch: { value: 0 }, uAlpha: { value: 1 }, uDis: { value: 0 }, uFlash: { value: 0 }, uSeed: { value: seed }, uHit: { value: 0 },
           uRise: { value: 9 }, uSolid: { value: style.solid }, uScan: { value: style.scan }, uFr: { value: style.fr }, uPulse: { value: style.pulse },
           uA: { value: col(a) }, uB: { value: col(pal[1]) }, uC: { value: col(c) } },
-        vertexShader: HOLO_V, fragmentShader: HOLO_F, side: T.DoubleSide
-      }, add));
+        vertexShader: HOLO_V, fragmentShader: style.solidMat ? SOLID_F : HOLO_F, side: T.DoubleSide
+      }, style.solidMat ? { transparent: true, depthWrite: true } : add));
     }
     const padGeo = new T.PlaneGeometry(1.7, 1.7).rotateX(-Math.PI / 2);
     const coneGeo = new T.CylinderGeometry(0.3, 0.44, 1.8, 32, 1, true).translate(0, 0.9, 0);

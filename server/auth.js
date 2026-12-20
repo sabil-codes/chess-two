@@ -21,7 +21,14 @@ const publicUser = u => u && {
   games_turns: u.games_turns, games_realtime: u.games_realtime,
   country: u.country, avatar: u.avatar, points: u.points, coins: u.coins || 0, equipped_kit: u.equipped_kit,
   owned_kits: typeof u.owned_kits === 'string' ? JSON.parse(u.owned_kits) : u.owned_kits,
+  perks: parseList(u.perks), buddy: parseBuddy(u.buddy), equipped_intro: u.equipped_intro || '',
 };
+function parseList(v){ if (Array.isArray(v)) return v; try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+// the saved Board Buddy look (always a clean spec; site/characters.js), or null when none was saved yet
+function parseBuddy(v){
+  if (!v) return null;
+  try { return require('../site/characters.js').sanitize(typeof v === 'string' ? JSON.parse(v) : v); } catch (e) { return null; }
+}
 
 function userFromToken(db, token){
   if (!token || typeof token !== 'string') return null;
