@@ -142,7 +142,7 @@ const balance = (g, side) => material(g, side) - material(g, side === 'w' ? 'b' 
 function givesCheck(g, p, a, king){
   if (!king) return false;
   const ox = p.x, oy = p.y;
-  try { p.x = a.ex; p.y = a.ey; return g.reaches(p, king.x, king.y, null, g.rad(king)) || !!g.attackedBy(king.x, king.y, p.side, null, g.rad(king)); }
+  try { p.x = a.ex; p.y = a.ey; return g.reaches(p, king.x, king.y, null, g.rad(king), true) || !!g.attackedBy(king.x, king.y, p.side, null, g.rad(king), true); }
   finally { p.x = ox; p.y = oy; }
 }
 

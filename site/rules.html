@@ -21,7 +21,7 @@
 
   <div class="card rise d2">
     <h3>How each piece moves</h3>
-    <p>Aim snaps to the chess lane closest to your drag direction. Distance is how far you drag, clamped to range and walls. Pawns push forward and strike diagonally. Knights fly over everything. Sliders (bishop, rook, queen) travel along straight lines across the whole board. The king moves any angle but only a short distance.</p>
+    <p>Aim snaps to the chess lane closest to your drag direction. Distance is how far you drag, clamped to range and walls. Pawns push forward and strike diagonally. Knights fly over everything. Sliders (bishop, rook, queen) travel along straight lines across the whole board. The king steps one square, like a chess king.</p>
     <table class="table">
       <thead><tr><th>Piece</th><th>Moves</th><th>Range</th></tr></thead>
       <tbody>
@@ -30,7 +30,7 @@
         <tr><td>♗ Bishop</td><td>Four diagonal directions. Travels in a straight line along the chosen diagonal.</td><td>Full board</td></tr>
         <tr><td>♖ Rook</td><td>Four orthogonal directions (up, down, left, right). Travels in a straight line along the chosen direction.</td><td>Full board</td></tr>
         <tr><td>♕ Queen</td><td>Combines rook and bishop: eight directions (four orthogonal, four diagonal).</td><td>Full board</td></tr>
-        <tr><td>♔ King</td><td>Any angle (free aim). Short hops toward danger or escape.</td><td>~1.5 squares</td></tr>
+        <tr><td>♔ King</td><td>Steps exactly one square in any of the eight chess directions (a step may end a little early at the edge or beside a piece). Takes any enemy within reach, at any angle.</td><td>1 square &middot; takes within ~1.5</td></tr>
       </tbody>
     </table>
   </div>
@@ -39,6 +39,11 @@
     <h3>Turn-based: alternate turns, chess clock</h3>
     <p>Players alternate. On your turn, launch a piece along its chess line. Your clock runs while you decide and pauses while pieces are moving — turn-based games have no check countdown QTE, slowdown, or en-passant QTE. When the motion settles, you gain the increment and the turn passes.</p>
     <p>Defaults: 5 minutes per side, +3 seconds increment. You can run your opponent's clock out, or capture their king, to win. If a side has no legal move it passes; if both sides are stuck, it is a draw.</p>
+    <h2>Check and checkmate</h2>
+    <p>Chess Two is built so that the mates you know from chess are mates here too: scholar's mate, back-rank mates, smothered mates, the queen-and-king box and the rest.</p>
+    <p><b>Check</b> — a king is in check when an enemy piece has a clear shot at it. An attack line hits a king whose centre is within about half a square of it, so a king can't hide in the thin gap between two lines. A king on the square next to a line is safe, as in chess.</p>
+    <p><b>Reach</b> — a capture lands on the victim's spot, so short-range pieces take only what their range reaches: the king takes within about a square and a half, a pawn strike within about a square and a half to its side. No more taking from two squares away.</p>
+    <p><b>Checkmate ends the game at once</b> — if a king is in check and no launch at all could save it (no step, block or capture), the game is over straight away, in both modes. You never have to chase a trapped king around.</p>
   </div>
 
   <div class="card">
@@ -66,7 +71,7 @@
     <h3>Special moves</h3>
     <p><b>Fast flicks</b> — drag quickly and let go to throw a piece faster, up to twice the normal speed. Great for escaping an attack or landing a surprise strike.</p>
     <p><b>En passant</b> — when an enemy pawn double-pushes past one of your pawns, your pawn lights up. Click it (or press E) before the countdown ring runs out to take the pawn en passant. This happens in real-time games only.</p>
-    <p><b>Check is a countdown race</b> — when your king is under attack, time slows and a countdown starts. Get your king out of danger before it runs out, or the attacker takes it automatically. This happens in real-time games only. In turn-based games, as in ordinary chess, you simply may not make a move that leaves your king attacked.</p>
+    <p><b>Check is a countdown race</b> — when your king is under attack, time slows and a countdown starts. Get your king out of danger before it runs out, or the attacker takes it automatically. If no launch at all could save the king, it's checkmate on the spot, with no countdown. This happens in real-time games only. In turn-based games, as in ordinary chess, you simply may not make a move that leaves your king attacked.</p>
     <p><b>Brushing past</b> — a moving piece slides on past a piece that only brushes its side, and captures fly straight from piece to piece. So if one piece can take another, that piece can take it back the same way.</p>
     <p><b>Castling</b> — if your king and a rook have not moved, nothing stands between them and the king is not under attack, drag the king two squares toward the rook. The rook hops over to the king's other side.</p>
     <p><b>Promotion</b> — a pawn that stops within a close distance of the far edge becomes a queen automatically.</p>

@@ -55,6 +55,7 @@ test('one-move puzzles: few of the possible first launches solve', () => {
         if (P.evaluateLine(E, pz, [{ i, x: +x.toFixed(3), y: +y.toFixed(3) }], C.secretOf(pz)).status === 'solved') ok++;
       }
     });
-    assert.ok(ok / n < 0.05, `${pz.id}: ${ok}/${n} launches solve`);
+    // kings step one square now, so a position in check can have only a handful of launches: one answer is fine
+    assert.ok(ok <= 1 || ok / n < 0.05, `${pz.id}: ${ok}/${n} launches solve`);
   }
 });

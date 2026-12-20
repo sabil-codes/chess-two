@@ -61,7 +61,11 @@ const SCHEMA = [
   {k:'slideUntilHit', l:'Rooks, bishops and queens always launch at full range', type:'bool', def:false},
   {k:'wallBounces', l:'Wall bounces', min:0, max:3, step:1, def:0, h:'With bounces on, drag to the board edge (or past it) for longer launches.'},
   {k:'kingRange', l:'King range', min:.6, max:3, step:.05, def:1.5, u:' sq'},
-  {k:'kingFreeAim', l:'King aims at any angle', type:'bool', def:true, h:'Off: eight directions, like the queen.'},
+  {k:'kingFreeAim', l:'King aims at any angle', type:'bool', def:true, h:'Off: eight directions, like the queen. Ignored while King steps one square is on.'},
+  {k:'kingStep', l:'King steps one square', type:'bool', def:true, h:'The king moves exactly one square in one of the eight chess directions, as in ordinary chess (it may end a little early against the edge or a neighbour, but never moves a sliver). It still takes any enemy whose centre is within King range, at any angle. Off: it slides any distance up to King range.'},
+  {k:'kingTouch', l:'Kings can\u2019t hide between attack lines', type:'bool', def:true, h:'An attack hits a king whose centre is within 0.6 of a square of its line (other pieces: see Glancing hits). A king on the square next to a line is safe, as in chess, but it can\u2019t slip into the thin gap between two lines.'},
+  {k:'centreReach', l:'Pieces take only what their range reaches', type:'bool', def:true, h:'A capture lands on the victim\u2019s spot, so the victim\u2019s centre must be within the piece\u2019s range (king, pawn strike, short sliders). Off: a touch at the end of the range is enough, so a king takes from two squares away.'},
+  {k:'instantMate', l:'Checkmate ends the game at once', type:'bool', def:true, h:'Real-time: when a king is in check and no launch at all could save it, the game ends straight away instead of running out the check countdown. Turn-based games always end at checkmate.'},
   {k:'knightStaysOn', l:'Knight jumps must land on the board', type:'bool', def:true, h:'Off: a jump past the edge lands against the edge.'},
   {k:'knightPicks', l:'A knight takes only the piece you aim at', type:'bool', def:true, h:'When its landing spot touches several enemies, it takes the one nearest where you aimed and pushes the others aside. Off: it takes them all.'},
   {k:'knightFlies', l:'Knights fly over pieces', type:'bool', def:true, h:'Off: knights slide along the L diagonal and can be blocked.'},
@@ -73,6 +77,7 @@ const SCHEMA = [
   {k:'pawnPushCaptures', l:'Pawns capture when pushing forward', type:'bool', def:false},
 
   {g:'Collisions'},
+  {k:'minMove', l:'Shortest launch', min:.1, max:1, step:.05, def:.1, u:' sq', h:'A launch that takes nothing must move at least this far. Larger values stop pieces from creeping a sliver at a time into a line or out of one.'},
   {k:'pierce', l:'Captures per launch', min:1, max:4, step:1, def:1, h:'Above 1, a piece keeps going after a capture.'},
   {k:'ownBlock', l:'Your own pieces block your launches', type:'bool', def:true, h:'Off: pieces pass through friendly pieces.'},
   {k:'noSelfCheck', l:'Moves may not leave your king attacked', type:'bool', def:true, h:'A launch is refused if, once it lands, an enemy piece could take your king.'},
@@ -115,6 +120,7 @@ const S2 = Math.SQRT1_2;
 const ORTHO = [[1,0],[-1,0],[0,1],[0,-1]];
 const DIAG = [[S2,S2],[S2,-S2],[-S2,S2],[-S2,-S2]];
 const KN = [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]];
+const KSTEPS = ORTHO.concat(DIAG);
 const FLICK_SLOW = 10, FLICK_FAST = 34; // drag speed in squares per second
 const other = s => s === 'w' ? 'b' : 'w';
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
@@ -148,7 +154,7 @@ function createGame(opts){
   }
   function setup(){
     st.timing = P.timing; R = P.radius;
-    pieces.length = 0; launchSeq = 0;
+    pieces.length = 0; launchSeq = 0; mateSeen = -1;
     const back = 'rnbqkbnr';
     for (let i = 0; i < 8; i++){
       add(back[i],'b',i+.5,.5); add('p','b',i+.5,1.5);
@@ -172,7 +178,7 @@ function createGame(opts){
       case 'r': return ORTHO.map(d => ({d,max:P.sliderRange,mode:'line',slider:true}));
       case 'b': return DIAG.map(d => ({d,max:P.sliderRange,mode:'line',slider:true}));
       case 'q': return ORTHO.concat(DIAG).map(d => ({d,max:P.sliderRange,mode:'line',slider:true}));
-      case 'k': return P.kingFreeAim ? null : ORTHO.concat(DIAG).map(d => ({d,max:P.kingRange,mode:'line'}));
+      case 'k': return P.kingFreeAim || P.kingStep ? null : ORTHO.concat(DIAG).map(d => ({d,max:P.kingRange,mode:'line'}));
       case 'n': return P.knightFlies ? null : KN.map(o => { const l = Math.hypot(o[0],o[1]); return {d:[o[0]/l,o[1]/l],max:l,mode:'line'}; });
     }
     return [];
@@ -191,15 +197,27 @@ function createGame(opts){
   // first piece along a straight segment; friendly pieces skipped when they don't block
   // a piece's hitbox radius: bishops and queens are a little slimmer
   function rad(q){ return q.type === 'b' || q.type === 'q' ? R*(P.slimHitbox ?? 1) : R; }
-  // how far to the side of a mover's line another piece's centre may be and still count as in its path
-  function lim(a, b){ return Math.min(1,P.captureLine ?? 1)*(rad(a)+rad(b)); }
+  // How far to the side of a mover's line a target's centre may be and still be hit (touch: the two radii added).
+  // kingTouch widens it for kings to KING_BAND squares, so a king can't hide between two attack lines one square
+  // apart, while a king on the square next to a line (a full square off a rank, 0.71 off a diagonal) stays safe.
+  const KING_BAND = .6;
+  function band(touch, toKing){
+    const b = Math.min(1,P.captureLine ?? 1)*touch;
+    return toKing && P.kingTouch ? Math.min(touch,Math.max(b,KING_BAND)) : b;
+  }
+  const atKing = (a, b) => b.type === 'k' && a.side !== b.side;
+  // any king, friend or foe, uses the wider band, so a shot past a king is screened the same way in both directions
+  function lim(a, b){ return band(rad(a)+rad(b),b.type === 'k'); }
   // does q only brush the side of a piece moving from (x, y) along d? Then, with passBy, the mover slides past it.
   function brushes(m, q, x, y, d){ return !!P.passBy && Math.abs((q.x-x)*d[1]-(q.y-y)*d[0]) > lim(m,q)+1e-9; }
   // a hit is glancing when the target's centre is too far to the side of the mover's line (from x, y along d)
   function glancing(p, q, x, y, d){
-    const lim = (P.captureLine ?? 1)*(rad(p)+rad(q));
+    const lim = band(rad(p)+rad(q),atKing(p,q));
     return lim < rad(p)+rad(q) && Math.abs((q.x-x)*d[1]-(q.y-y)*d[0]) > lim+1e-9;
   }
+  // centreReach: the farthest a capture by piece p may reach, centre to centre (a capture lands on the victim's spot)
+  const REACH_SLACK = .06;
+  function reachMax(p, max){ return P.centreReach ? (max ?? Infinity)+REACH_SLACK : Infinity; }
   // first piece along a straight segment swept by a disc of radius r0; friendly pieces skipped when they don't block
   // mover: the moving piece, so pieces it only brushes are passed by (passBy)
   function castRay(x, y, d, dist, ign, side, r0 = R, mover = null){
@@ -268,8 +286,10 @@ function createGame(opts){
   }
   function costOf(p, dist){ return P[COSTKEY[p.type]]+P.distCost*dist; }
 
-  function resolveLine(p, mode, d, dist, at){
+  // max: the lane's range, so centreReach can refuse captures beyond it
+  function resolveLine(p, mode, d, dist, at, max){
     let t = trace(p,d,dist,mode);
+    const far = reachMax(p,max);
     // passBy: a capture flies straight from piece to piece, so if one piece can take another, it can take it back.
     // Targets are the enemies near enough the lane (not just brushing it) that the aim reaches; the one under the
     // pointer, else the nearest, with a clear straight path is taken. If none has one, the shot stops at the first.
@@ -282,6 +302,7 @@ function createGame(opts){
         const rqSum = rad(p)+rad(q);
         const touchD = Math.min(proj-Math.sqrt(Math.max(0,rqSum*rqSum-perp*perp)), Lq-rqSum);
         if (touchD > dist+1e-9) continue; // aimed short of it
+        if (Lq > far) continue; // out of range: the victim's centre must be within reach
         if (mode === 'strike' && !strikeOk(p,q.x,q.y)) continue;
         cands.push({q,proj});
       }
@@ -304,6 +325,7 @@ function createGame(opts){
     const a = {p,mode,d,dist,pts:t.pts,ex:t.ex,ey:t.ey,caps:t.caps,block:t.block,cost:costOf(p,dist),valid:dist >= .1-1e-6};
     if (mode === 'strike' && (!t.caps.length || !strikeOk(p,t.caps[0].x,t.caps[0].y))) a.valid = false;
     if (t.block && Math.hypot(t.ex-p.x,t.ey-p.y) < .05) a.valid = false;
+    if (!t.caps.length && Math.hypot(t.ex-p.x,t.ey-p.y) < (P.minMove ?? .1)-1e-6) a.valid = false; // too small a nudge
     return a;
   }
   // pick: the point the player aimed at; when the landing spot touches several enemies, the knight takes the one nearest it
@@ -317,9 +339,10 @@ function createGame(opts){
     let caps = [];
     for (const q of pieces){
       if (!q.alive || q.air || q === p) continue;
-      if (Math.hypot(q.x-tx,q.y-ty) < rad(p)+rad(q)){
+      const dq = Math.hypot(q.x-tx,q.y-ty);
+      if (dq < rad(p)+rad(q)){
         if (q.side === p.side){ if (P.ownBlock) valid = false; }
-        else caps.push(q);
+        else if (dq < jumpReach(p,q)) caps.push(q);
       }
     }
     if (caps.length > 1 && (P.knightPicks ?? false)){
@@ -349,7 +372,7 @@ function createGame(opts){
     const d = [s,0], hit = castRay(p.x,p.y,d,Math.abs(rook.x-p.x),new Set([p]),null,rad(p));
     if (!hit || hit.q !== rook) return null; // something stands between them
     const ex = p.x+2*s, ey = p.y, rx = p.x+s, ry = rook.y;
-    if (attackedBy(p.x,p.y,en,null) || attackedBy(ex,ey,en,new Set([p])) || attackedBy(rx,ey,en,new Set([p]))) return null;
+    if (attackedBy(p.x,p.y,en,null,rad(p),true) || attackedBy(ex,ey,en,new Set([p]),rad(p),true) || attackedBy(rx,ey,en,new Set([p]),rad(p),true)) return null;
     return {p,mode:'castle',d,dist:2,pts:[[p.x,p.y],[ex,ey]],ex,ey,caps:[],block:null,cost:costOf(p,2),valid:true,rook,rx,ry};
   }
   function _aimRaw(p, mx, my){
@@ -358,6 +381,7 @@ function createGame(opts){
     if (p.type === 'k' && !p.moved && Math.abs(vx) >= 1.6 && Math.abs(vy) < .7){
       const c = castleFor(p,Math.sign(vx)); if (c) return c;
     }
+    if (p.type === 'k' && P.kingStep) return kingAim(p,mx,my,vx,vy,L);
     const ls = lanes(p);
     if (ls === null && p.type === 'n'){
       let best = null, bd = -2;
@@ -374,11 +398,11 @@ function createGame(opts){
         const cvx = cx-p.x, cvy = cy-p.y, cL = Math.hypot(cvx,cvy);
         if (cL >= .1-1e-6){
           const cd = [cvx/cL,cvy/cL], cdist = Math.min(cL,P.kingRange,wallDist(p.x,p.y,cd));
-          if (cdist > w+.05) return resolveLine(p,'line',cd,cdist,[cx,cy]);
+          if (cdist > w+.05) return resolveLine(p,'line',cd,cdist,[cx,cy],P.kingRange);
         }
       }
       if (P.wallBounces === 0) dist = Math.min(dist,w);
-      return resolveLine(p,'line',d,dist,[mx,my]);
+      return resolveLine(p,'line',d,dist,[mx,my],P.kingRange);
     }
     let best = null, bd = -Infinity;
     for (const ln of ls){ const dot = (vx*ln.d[0]+vy*ln.d[1])/L; if (dot > bd){ bd = dot; best = ln; } }
@@ -399,13 +423,42 @@ function createGame(opts){
       if (cL >= .1-1e-6){
         const cang = clamp(Math.atan2(best.d[0]*cvy-best.d[1]*cvx,best.d[0]*cvx+best.d[1]*cvy),-spread,spread);
         const cd = rotate(best.d,cang), cwant = cvx*cd[0]+cvy*cd[1], cdist = laneDist(p,best,cd,cwant);
-        if (cdist > dist+.05) return resolveLine(p,best.mode,cd,cdist,[cx,cy]);
+        if (cdist > dist+.05) return resolveLine(p,best.mode,cd,cdist,[cx,cy],best.max);
       }
       const bwant = Math.max(0,dot), bdist = laneDist(p,best,best.d,bwant);
       if (bdist > dist+.05){ d = best.d; want = bwant; dist = bdist; }
     }
-    return resolveLine(p,best.mode,d,dist,[mx,my]);
+    return resolveLine(p,best.mode,d,dist,[mx,my],best.max);
   }
+  // kingStep: an enemy in range under the pointer is taken straight on; otherwise the king steps one square
+  // toward the pointer, in the nearest of the eight chess directions.
+  function kingAim(p, mx, my, vx, vy, L){
+    for (const q of pieces){
+      if (!q.alive || q.air || q.side === p.side || Math.hypot(q.x-mx,q.y-my) >= rad(q)+.14) continue;
+      const Lq = Math.hypot(q.x-p.x,q.y-p.y);
+      if (Lq < 1e-6 || Lq > kingReach(p,q)) continue;
+      const a = resolveLine(p,'line',[(q.x-p.x)/Lq,(q.y-p.y)/Lq],Lq,[q.x,q.y],P.kingRange);
+      if (a.valid && a.caps.includes(q)) return a;
+    }
+    let best = null, bd = -Infinity;
+    for (const d of KSTEPS){ const dot = (vx*d[0]+vy*d[1])/L; if (dot > bd){ bd = dot; best = d; } }
+    return kingStepTo(p,best);
+  }
+  // how far (centre to centre) a stepping king can take q
+  function kingReach(k, q){ return P.centreReach ? P.kingRange+REACH_SLACK : P.kingRange+rad(k)+rad(q); }
+  // One square (a diagonal step is one square across and one along). Pieces are rarely exactly on squares, so a
+  // step may end a little early, against the board edge or a neighbour, but it must cover most of the square:
+  // a step onto a spot a piece already holds is not allowed.
+  const KSTEP_MIN = .55;
+  function kingStepTo(p, d){
+    const full = d[0] && d[1] ? Math.SQRT2 : 1;
+    const dist = Math.min(full,wallDist(p.x,p.y,d));
+    const a = resolveLine(p,'line',d,dist,[p.x+d[0]*full,p.y+d[1]*full],P.kingRange);
+    if (!a.caps.length && Math.hypot(a.ex-p.x,a.ey-p.y) < KSTEP_MIN*full) a.valid = false;
+    return a;
+  }
+  // how close to a knight's landing spot a piece's centre must be for the knight to take it (others are pushed aside)
+  function jumpReach(n, q){ return atKing(n,q) && P.kingTouch ? band(rad(n)+rad(q),true) : rad(n)+rad(q); }
   // Clicking/dragging directly onto (or the outer edge rim of) a reachable enemy puck should capture it reliably,
   // even when it rests on a board edge/corner where a slightly skewed cursor would cross into an adjacent wall lane.
   function targetDiscAt(p, mx, my){
@@ -552,7 +605,7 @@ function createGame(opts){
   function land(p){
     p.x = p.mv.tx; p.y = p.mv.ty; p.air = false; p.h = 0;
     burst(p.x,p.y,'dust',8);
-    let hits = pieces.filter(q => q !== p && q.alive && !q.air && q.side !== p.side && Math.hypot(q.x-p.x,q.y-p.y) < rad(p)+rad(q));
+    let hits = pieces.filter(q => q !== p && q.alive && !q.air && q.side !== p.side && Math.hypot(q.x-p.x,q.y-p.y) < jumpReach(p,q));
     if ((P.knightPicks ?? false) && hits.length > 1){ // take one, push the rest aside
       const only = p.mv.only && hits.includes(p.mv.only) ? p.mv.only : hits.reduce((b, q) => Math.hypot(q.x-p.x,q.y-p.y) < Math.hypot(b.x-p.x,b.y-p.y) ? q : b);
       hits = [only];
@@ -651,7 +704,7 @@ function createGame(opts){
   function kingThreat(side){
     const k = pieces.find(p => p.alive && p.type === 'k' && p.side === side);
     if (!k || k.mv) return null;
-    return attackedBy(k.x,k.y,other(side),null);
+    return attackedBy(k.x,k.y,other(side),null,rad(k),true);
   }
   function scanCheck(){
     if (turns() && st.cq) st.cq = null;
@@ -665,7 +718,22 @@ function createGame(opts){
       }
     }
     if (turns() && P.turnsEvents && !st.over && !st.cq && P.checkTime > 0 && st.check[st.turn] && st.phase === 'aim') st.cq = {side:st.turn,t:P.checkTime,max:P.checkTime};
+    if (!turns()) realtimeMate();
     if (st.cq && !st.check[st.cq.side] && !turns()) checkEscaped();
+  }
+  // instantMate (real-time): a king in check that no launch at all could save (energy and recovery aside) is
+  // checkmated on the spot, so nobody has to sit out the countdown. Judged only once everything has stopped
+  // moving, and again only after the next launch.
+  let mateSeen = -1;
+  function realtimeMate(){
+    if (!P.instantMate || !P.noSelfCheck || st.over || anyMoving() || mateSeen === launchSeq) return;
+    mateSeen = launchSeq;
+    for (const s of ['w','b']){
+      if (!st.check[s] || canMove(s)) continue;
+      st.cq = null;
+      endGame(other(s),'Checkmate: '+(s === 'w' ? 'White' : 'Black')+' has no launch that saves the king.');
+      return;
+    }
   }
   // ---------- check as a quick time event ----------
   function checkEscaped(){
@@ -696,7 +764,7 @@ function createGame(opts){
   function hasContinuousLegalMove(side){
     const king = pieces.find(p => p.alive && p.type === 'k' && p.side === side);
     const en = other(side);
-    const attackers = king ? pieces.filter(e => e.alive && e.side === en && !e.mv && !(turns() && e.rest > 1) && reaches(e, king.x, king.y, null, rad(king))) : [];
+    const attackers = king ? pieces.filter(e => e.alive && e.side === en && !e.mv && !(turns() && e.rest > 1) && reaches(e, king.x, king.y, null, rad(king), true)) : [];
     const linesToBlock = attackers.map(e => {
       const dx = king.x-e.x, dy = king.y-e.y, L = Math.hypot(dx,dy);
       return L > 1e-6 ? {e, u:[dx/L,dy/L]} : null;
@@ -706,13 +774,14 @@ function createGame(opts){
       if (!p.alive || p.side !== side || p.mv || p.rest !== 0) continue;
       const ls = lanes(p);
       if (ls === null && p.type === 'n') continue; // knight L-jumps are discrete and already checked
+      if (p.type === 'k' && P.kingStep) continue; // so are king steps
       if (ls === null){ // free-aim king: 32 angles + 7 radii
         for (let i = 0; i < 32; i++){
           const ang = i*Math.PI/16, d = [Math.cos(ang),Math.sin(ang)];
           const mx = P.wallBounces > 0 ? P.kingRange : Math.min(P.kingRange,wallDist(p.x,p.y,d));
           if (mx < .1) continue;
           for (const dd of [.12, mx*.25, mx*.4, mx*.55, mx*.7, mx*.85, mx]){
-            if (dd >= .1 && dd <= mx+1e-6 && actionLegal(p, resolveLine(p,'line',d,Math.min(mx,dd)))) return true;
+            if (dd >= .1 && dd <= mx+1e-6 && actionLegal(p, resolveLine(p,'line',d,Math.min(mx,dd),undefined,P.kingRange))) return true;
           }
         }
         continue;
@@ -746,7 +815,7 @@ function createGame(opts){
               if (pe >= .1 && pe <= mx) ds.add(pe);
             }
           }
-          for (const dd of ds) if (actionLegal(p, resolveLine(p,ln.mode,d,dd))) return true;
+          for (const dd of ds) if (actionLegal(p, resolveLine(p,ln.mode,d,dd,undefined,ln.max))) return true;
         }
       }
     }
@@ -820,7 +889,8 @@ function createGame(opts){
   // ================= threats and legal launches (also used by the computer player) =================
   // Could piece e, standing where it is, take something at (x, y)? Pieces in ign are not in the way.
   // tr: the target's hitbox radius (default: a normal piece)
-  function reaches(e, x, y, ign, tr = R){
+  // toKing: the target is a king, so with kingTouch any touch counts
+  function reaches(e, x, y, ign, tr = R, toKing = false){
     const spread = P.aimSpread*Math.PI/180;
     const ls = lanes(e), r0 = rad(e);
     const s = new Set(ign || []); s.add(e);
@@ -831,13 +901,13 @@ function createGame(opts){
         if (Math.hypot(tx-e.x,ty-e.y) < 1) continue;
         if ((P.knightStaysOn ?? false) && (ux < -.02 || ux > N+.02 || uy < -.02 || uy > N+.02)) continue;
         if (P.ownBlock && pieces.some(q => q.alive && !q.air && q.side === e.side && !s.has(q) && Math.hypot(q.x-tx,q.y-ty) < r0+rad(q))) continue;
-        if (Math.hypot(tx-x,ty-y) < r0+tr) return true;
+        if (Math.hypot(tx-x,ty-y) < (toKing && P.kingTouch ? band(r0+tr,true) : r0+tr)) return true;
       }
       return false;
     }
     if (ls === null){
       const L = Math.hypot(x-e.x,y-e.y);
-      if (L > 1e-6 && L <= P.kingRange+2*R){
+      if (L > 1e-6 && L <= Math.min(P.kingRange+2*R,reachMax(e,P.kingRange))){
         const h = castRay(e.x,e.y,[(x-e.x)/L,(y-e.y)/L],L,s,e.side,r0,e);
         if (!h || h.t >= L-(P.passBy ? r0+tr : 2*R)-.03) return true;
       }
@@ -851,19 +921,20 @@ function createGame(opts){
       const ang = Math.abs(Math.atan2(ln.d[0]*cy-ln.d[1]*cx,ln.d[0]*cx+ln.d[1]*cy));
       let d = ln.d, proj = cx*d[0]+cy*d[1];
       if (ang <= spread){ d = [cx/L,cy/L]; proj = L; }
-      else if (proj <= 0 || Math.abs(cx*d[1]-cy*d[0]) > (P.passBy ? Math.min(1,P.captureLine ?? 1)*(r0+tr) : Math.min(2*R*.9,(P.captureLine ?? 1)*(r0+R)))) continue;
+      else if (proj <= 0 || Math.abs(cx*d[1]-cy*d[0]) > (P.passBy ? band(r0+tr,toKing) : Math.min(2*R*.9,(P.captureLine ?? 1)*(r0+R)))) continue;
       if (P.passBy){ d = [cx/L,cy/L]; proj = L; } // the capture flies straight at the target
-      if (proj > ln.max+(P.passBy ? r0+tr : 2*R)) continue;
+      if (proj > Math.min(ln.max+(P.passBy ? r0+tr : 2*R),reachMax(e,ln.max))) continue;
       const h = castRay(e.x,e.y,d,proj,s,e.side,r0,e);
       if (!h || h.t >= proj-(P.passBy ? r0+tr : 2*R)-.03) return true;
     }
     return false;
   }
-  function attackedBy(x, y, side, ign, targetRad = R){
+  // toKing: (x, y) is where a king stands or would stand
+  function attackedBy(x, y, side, ign, targetRad = R, toKing = false){
     for (const e of pieces){
       if (!e.alive || e.side !== side || e.mv || (ign && ign.has(e))) continue;
       if (turns() && e.rest > 1) continue;
-      if (reaches(e,x,y,ign,targetRad)) return e;
+      if (reaches(e,x,y,ign,targetRad,toKing)) return e;
     }
     return null;
   }
@@ -872,7 +943,7 @@ function createGame(opts){
     const out = [];
     for (const m of pieces){
       if (!m.alive || m.side !== side || m === skip || m.air) continue;
-      for (const e of pieces) if (e.alive && e.side !== side && !e.mv && !e.air && reaches(e,m.x,m.y,new Set([m]),rad(m))) out.push([e,m]);
+      for (const e of pieces) if (e.alive && e.side !== side && !e.mv && !e.air && reaches(e,m.x,m.y,new Set([m]),rad(m),m.type === 'k')) out.push([e,m]);
     }
     return out;
   }
@@ -902,8 +973,8 @@ function createGame(opts){
       for (const q of pieces){
         if (!q.alive || q === p || q.air) continue;
         if (q.side !== p.side){
-          if (reaches(p,q.x,q.y,new Set([q]),rad(q))) attacks.push(q);
-          if (!q.mv && reaches(q,x,y,new Set([p]),rad(p))) threats.push(q);
+          if (reaches(p,q.x,q.y,new Set([q]),rad(q),q.type === 'k')) attacks.push(q);
+          if (!q.mv && reaches(q,x,y,new Set([p]),rad(p),p.type === 'k')) threats.push(q);
         }
         else {
           if (!q.mv && reaches(q,x,y,new Set([p]),rad(p))) guards.push(q);
@@ -923,11 +994,20 @@ function createGame(opts){
     const ls = lanes(p);
     if (ls === null && p.type === 'n'){ for (const o of KN){ const a = resolveJump(p,o); if (a.valid) out.push(a); } return out; }
     if (p.type === 'k') for (const sg of [-1,1]){ const c = castleFor(p,sg); if (c) out.push(c); }
+    if (p.type === 'k' && P.kingStep){
+      for (const d of KSTEPS){ const a = kingStepTo(p,d); if (a.valid) out.push(a); }
+      for (const q of pieces){
+        if (!q.alive || q.air || q.side === p.side || Math.hypot(q.x-p.x,q.y-p.y) > kingReach(p,q)) continue;
+        const a = aimAt(p,q.x,q.y);
+        if (a && a.valid && a.caps.includes(q)) out.push(a);
+      }
+      return out;
+    }
     if (ls === null){
       for (let i = 0; i < 16; i++){
         const ang = i*Math.PI/8, d = [Math.cos(ang),Math.sin(ang)];
         const w = P.wallBounces ? P.kingRange : Math.min(P.kingRange,wallDist(p.x,p.y,d));
-        for (const f of [.55,1]){ const a = resolveLine(p,'line',d,w*f); if (a.valid) out.push(a); }
+        for (const f of [.55,1]){ const a = resolveLine(p,'line',d,w*f,undefined,P.kingRange); if (a.valid) out.push(a); }
       }
       for (const q of pieces){
         if (!q.alive || q.air || q.side === p.side) continue;
@@ -965,7 +1045,7 @@ function createGame(opts){
           if (ln.mode === 'strike') ds.add(mx);
           if (P.wallBounces > 0 && ln.mode === 'line') ds.add(ln.max);
         }
-        for (const dd of ds){ const a = resolveLine(p,ln.mode,d,dd); if (a.valid) out.push(a); }
+        for (const dd of ds){ const a = resolveLine(p,ln.mode,d,dd,undefined,ln.max); if (a.valid) out.push(a); }
       }
     }
     return out;
@@ -997,7 +1077,7 @@ function createGame(opts){
       p.x = a.ex; p.y = a.ey;
       if (r){ r.x = a.rx; r.y = a.ry; }
       for (const c of caps) c.alive = false;
-      return !!attackedBy(king.x, king.y, other(p.side), null);
+      return !!attackedBy(king.x, king.y, other(p.side), null, rad(king), true);
     } finally {
       p.x = ox; p.y = oy;
       if (r){ r.x = rx; r.y = ry; }
@@ -1059,7 +1139,7 @@ function createGame(opts){
 // request ({k:'l'|'e', ...}) or {k:'resign', reason}. onTick(game, movesApplied) runs after every tick.
 // Returns the finished game instance. Used by the server's tests and by the review page.
 function replay(record, onTick){
-  const g = createGame({params:cleanParams(Object.assign({slimHitbox:1, captureLine:1, noSelfCheck:false, knightStaysOn:false, knightPicks:false, passBy:false, turnsEvents:true},record.params)), seed:record.seed});
+  const g = createGame({params:cleanParams(Object.assign({slimHitbox:1, captureLine:1, noSelfCheck:false, knightStaysOn:false, knightPicks:false, passBy:false, turnsEvents:true, kingStep:false, kingTouch:false, centreReach:false, instantMate:false},record.params)), seed:record.seed});
   g.setup(); g.st.running = true;
   g.st.count = record.countdown ?? 3; // live games start with a countdown, and its ticks count
   let j = 0;

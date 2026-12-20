@@ -334,7 +334,8 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
         <p><b>Lines:</b> hover or aim a piece to see, from where it lands, <span style="color:#e0533d">red</span> lines to what it attacks, <span style="color:#6cc6d9">cyan</span> lines to friendly pieces it will defend, <span style="color:#f2a33a">amber</span> lines from enemies that could take it, and thin dashed lines from pieces that protect it. While aiming, a thin amber dashed line warns of a discovered attack your move would open. After a move settles, new threats created by that move are highlighted with warning rings until the next move.</p>
         <p><b>Glancing hits:</b> a piece only captures what is roughly in its path. If it just brushes an enemy from the side, it stops there instead.</p>
         <p><b>Castling:</b> if your king and a rook haven't moved, nothing stands between them and the king isn't under attack, drag the king two squares toward the rook. The rook hops over to the king's other side.</p>
-        <p>Checkmate, capturing the king, or running your opponent's clock out wins. When a piece has a clear shot at the king, it glows red for check.</p>
+        <p><b>The king</b> steps one square in any of the eight chess directions, never a sliver. It takes any enemy within about a square and a half, at any angle. Short-range pieces (the king and a pawn's strike) take only what their range reaches: the taker lands on the victim's spot.</p>
+        <p><b>Check and mate:</b> when a piece has a clear shot at the king, it glows red for check. Kings can't hide in the thin gap between two attack lines: an attack that passes within about half a square of a king's centre hits it, while a king on the square next to a line is safe, as in chess. If no launch saves the king, it's checkmate and the game ends at once. Capturing the king or running your opponent's clock out also wins.</p>
       </div>
       <div class="rules" id="rules-realtime" hidden>
         <h2>Real-time with energy</h2>
@@ -342,7 +343,8 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
         <p>If two enemy pieces collide while both are moving, the one launched second is lost and the first stops where it is. Losing a piece refunds you some energy, so you can strike back right away.</p>
         <p>En passant works here too, and it's free: click your glowing pawn (or press E) before the ring runs out. Every capture lands on the captured piece's exact spot.</p>
         <p>Drag quickly and let go for a fast flick: up to twice the speed for a bit more energy. It's how you outrun an incoming piece or land a hit before they can dodge.</p>
-        <p>When a king is in check, everything slows down and its side gets 5 seconds to escape, or the king is taken.</p>
+        <p>When a king is in check, everything slows down and its side gets 5 seconds to escape, or the king is taken. If no launch at all could save it, that's checkmate and the game ends straight away.</p>
+        <p>Kings step one square at a time in any of the eight chess directions, and take anything within about a square and a half.</p>
         <p>After two minutes, sudden death starts: energy refills faster and faster until someone breaks through.</p>
         <p>Capture the king to win.</p>
       </div>
@@ -687,6 +689,13 @@ function drawHints(p){
       ctx.beginPath(); ctx.arc(a.ex*U,a.ey*U,R*U*.7,0,Math.PI*2);
       ctx.strokeStyle = a.valid ? C.chalk+'.35)' : C.chalk+'.1)'; ctx.stroke();
     }
+  } else if (p.type === 'k' && P.kingStep){ // the eight one-square steps, dim where the king may not go
+    for (const a of candidates(p)){
+      if (a.mode === 'castle' || a.caps.length) continue;
+      ctx.beginPath(); ctx.arc(a.ex*U,a.ey*U,R*U*.55,0,Math.PI*2);
+      const e = G.launchError(p,a);
+      ctx.strokeStyle = !e || e.code !== 'check' ? C.chalk+'.4)' : C.chalk+'.1)'; ctx.stroke();
+    }
   } else if (ls === null){
     ctx.beginPath(); ctx.arc(p.x*U,p.y*U,P.kingRange*U,0,Math.PI*2); ctx.stroke();
   } else {
@@ -900,10 +909,14 @@ function drawCheckBar(Q){
   ctx.fillText(who+'  '+Math.max(0,Q.t).toFixed(1)+'s',W/2,y+h/2-1);
   ctx.restore();
 }
+// the side that was checkmated, if the game ended that way
+function matedSide(){ return st.over && st.over !== 'draw' && /^Checkmate/.test(st.reason) ? (st.over === 'w' ? 'b' : 'w') : null; }
 function drawChecks(){
-  if (st.over || !st.running) return;
-  const pulse = .55+.45*Math.sin(performance.now()/160);
+  const mated = matedSide();
+  if ((st.over && !mated) || !st.running) return;
+  const pulse = mated ? 1 : .55+.45*Math.sin(performance.now()/160);
   for (const s of ['w','b']){
+    if (mated && s !== mated) continue;
     const t = st.check[s]; if (!t || !t.alive) continue;
     const k = pieces.find(p => p.alive && p.type === 'k' && p.side === s);
     if (!k) continue;
@@ -916,6 +929,13 @@ function drawChecks(){
     ctx.beginPath(); ctx.arc(k.x*U,k.y*U,R*U+U*.2,0,Math.PI*2); ctx.fill();
     ctx.lineWidth = Math.max(2.5,U*.06); ctx.strokeStyle = C.hit;
     ctx.beginPath(); ctx.arc(k.x*U,k.y*U,R*U+U*.2,0,Math.PI*2); ctx.stroke();
+    if (mated){ // say it on the board, above the king
+      ctx.font = `700 ${Math.max(13,U*.26)}px "Chakra Petch",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = Math.max(3,U*.06); ctx.strokeStyle = 'rgba(10,15,13,.9)'; ctx.fillStyle = '#f2eee2';
+      const ty = k.y < 1.2 ? k.y+R+.55 : k.y-R-.5, d = FLIP() ? -1 : 1;
+      ctx.save(); ctx.translate(k.x*U,ty*U); if (d < 0) ctx.rotate(Math.PI);
+      ctx.strokeText('CHECKMATE',0,0); ctx.fillText('CHECKMATE',0,0); ctx.restore();
+    }
     ctx.restore();
   }
 }
@@ -1478,6 +1498,7 @@ function showOver(){
   else if (NET && NET.side) title = st.over === NET.side ? 'You win' : (NET.ranked ? (NET.side === 'w' ? NET.ranked.black : NET.ranked.white).username+' wins' : 'Your friend wins');
   else if (pvp || NET) title = (st.over === 'w' ? 'White' : 'Black')+' wins';
   else title = st.over === 'w' ? 'You win' : 'Computer wins';
+  if (matedSide()) title = 'Checkmate. '+title;
   el('ov-title').textContent = title;
   el('ov-text').textContent = st.reason+(NET && NET.ranked && NET.ranked.note ? ' '+NET.ranked.note : '');
   el('ov-btn').textContent = NET && NET.ranked ? (NET.ranked.challenge ? 'Back to friends' : 'Play another') : NET && NET.role === 'guest' ? 'Ask for a rematch' : 'Play again';

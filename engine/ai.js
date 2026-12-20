@@ -176,7 +176,7 @@ function analyzePosition(E, g, side){
     const grd = [];
     const ignA = new Set([a]);
     for (const e of enemies){
-      if (!e.mv && !(g.turns() && e.rest > 1) && g.reaches(e, a.x, a.y, ignA, g.rad(a))){
+      if (!e.mv && !(g.turns() && e.rest > 1) && g.reaches(e, a.x, a.y, ignA, g.rad(a), a.type === 'k')){
         thr.push(e);
         threatPairs.push([e, a]);
       }
@@ -187,7 +187,7 @@ function analyzePosition(E, g, side){
     }
     for (const f of allies){
       if (f === a || f.mv) continue;
-      if (g.reaches(f, a.x, a.y, ignA, g.rad(a))){
+      if (g.reaches(f, a.x, a.y, ignA, g.rad(a), a.type === 'k')){
         grd.push(f);
         if (thr.length){
           let lst = guardingThreatened.get(f);
@@ -292,7 +292,7 @@ function scoreMove(E, g, a, side, cfg, ctx, recentSet){
     if (ctx && ctx.threatPairs.length){
       for (const [e, m] of ctx.threatPairs){
         if (m === p || a.caps.includes(e)) continue;
-        if (g.reaches(e, m.x, m.y, new Set([m]), g.rad(m))){
+        if (g.reaches(e, m.x, m.y, new Set([m]), g.rad(m), m.type === 'k')){
           const ex = m.x - e.x, ey = m.y - e.y, L2 = ex * ex + ey * ey;
           if (L2 > 1e-4){
             const t = ((a.ex - e.x) * ex + (a.ey - e.y) * ey) / L2;
@@ -421,8 +421,8 @@ function evaluateBoard(E, g, perspective, turnSide){
     }
   }
 
-  if (g.attackedBy(ek.x, ek.y, perspective, null)) score += 0.5;
-  if (g.attackedBy(mk.x, mk.y, en, null)) score -= 0.55;
+  if (g.attackedBy(ek.x, ek.y, perspective, null, g.rad(ek), true)) score += 0.5;
+  if (g.attackedBy(mk.x, mk.y, en, null, g.rad(mk), true)) score -= 0.55;
   return score + pos;
 }
 
@@ -541,7 +541,7 @@ function alphaBeta(E, g, turnSide, perspective, depth, alpha, beta, cfg, deadlin
   const en = E.other(turnSide);
   const maxTurn = turnSide === perspective;
   const k = g.pieces.find(q => q.alive && q.type === 'k' && q.side === turnSide);
-  const inChk = !!(k && g.attackedBy(k.x, k.y, en, null));
+  const inChk = !!(k && g.attackedBy(k.x, k.y, en, null, g.rad(k), true));
   const moves = fastOrderedMoves(E, g, turnSide, cfg.replyBeam || 10, inChk);
   if (!moves.length){
     if (inChk){
@@ -669,7 +669,7 @@ function decideRealtime(E, g, side, mode, state){
           if (a.cost > En || g.launchError(p, a)) continue;
           const safe = !withMove(E, g, a, () => {
             const kk = g.pieces.find(z => z.alive && z.type === 'k' && z.side === side);
-            return kk && g.attackedBy(kk.x, kk.y, en, null);
+            return kk && g.attackedBy(kk.x, kk.y, en, null, g.rad(kk), true);
           });
           if (!safe) continue;
           const s = scoreMove(E, g, a, side, cfg, ctx) + (a.caps.some(c => c.type === 'k') ? 1000 : 0);
@@ -735,7 +735,7 @@ function decideRealtime(E, g, side, mode, state){
       let s = scoreMove(E, g, a, side, cfg, ctx, recentSet);
       if (cfg.depth >= 2 && a.caps.length && !a.caps.some(c => c.type === 'k')){
         s += withMove(E, g, a, () => {
-          const thr = g.attackedBy(a.ex, a.ey, en, new Set([p]));
+          const thr = g.attackedBy(a.ex, a.ey, en, new Set([p]), g.rad(p), p.type === 'k');
           return thr ? -VAL[p.type] * 0.25 : 0.25;
         });
       }
