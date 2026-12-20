@@ -1,5 +1,126 @@
 {
   "about": "Themes for weekly puzzle sets that only work on a squareless board (angles, near-misses, pucks that just slip past).",
   "target": 20,
-  "ideas": []
+  "ideas": [
+    {
+      "id": "puzzle-themes-001",
+      "title": "The Glancing Blow",
+      "pitch": "A piece slides past its target by a hair's breadth, missing capture but leaving the opponent rattled. The narrowest miss in chess history.",
+      "effort": "S"
+    },
+    {
+      "id": "puzzle-themes-002",
+      "title": "Angle of Attack",
+      "pitch": "On a board without squares, pieces find diagonal angles that look impossible. A knight's L-shape becomes a sharp wedge that cuts through defenses.",
+      "effort": "M"
+    },
+    {
+      "id": "puzzle-themes-003",
+      "title": "Slippery Slide",
+      "pitch": "A puck slides along a path so smooth it passes three defenders without touching any. The kind of move that makes coaches check their boards twice.",
+      "effort": "M"
+    },
+    {
+      "id": "puzzle-themes-004",
+      "title": "The Almost Check",
+      "pitch": "A piece declares check but stops one breath short, forcing the king to panic anyway. The most psychological checkmate in the history of chess.",
+      "effort": "S"
+    },
+    {
+      "id": "puzzle-themes-005",
+      "title": "Gap Between Pieces",
+      "pitch": "Two pucks glide through a gap so narrow only a puck could fit. The opponent's formation splits like a bad haircut.",
+      "effort": "S"
+    },
+    {
+      "id": "puzzle-themes-006",
+      "title": "Corner Curve",
+      "pitch": "A piece rounds a corner so sharply it leaves a trail of confusion. The opponent swore that corner was guarded, but the puck just curved around it.",
+      "effort": "M"
+    },
+    {
+      "id": "puzzle-themes-007",
+      "title": "The Whisper Capture",
+      "pitch": "A capture so quiet the opponent does not notice until their piece is gone. It is like a magician stealing a watch while you blink.",
+      "effort": "S"
+    },
+    {
+      "id": "puzzle-themes-008",
+      "title": "Angle Fork",
+      "pitch": "A puck attacks two pieces at once from an angle that looks wrong until it is too late. Both pieces are doomed, and neither saw it coming.",
+      "effort": "M"
+    },
+    {
+      "id": "puzzle-themes-009",
+      "title": "Near Miss Escape",
+      "pitch": "A piece escapes capture by the width of a puck. The opponent reaches out, feels the breeze, and watches it sail past into safety.",
+      "effort": "S"
+    },
+    {
+      "id": "puzzle-themes-010",
+      "title": "The Zigzag Gambit",
+      "pitch": "A piece zigs and zags through enemy territory like a puck on ice. Each turn it changes direction just enough to stay one step ahead.",
+      "effort": "M"
+    },
+    {
+      "id": "puzzle-themes-011",
+      "title": "Skimming the Surface",
+      "pitch": "A piece skims just above the board, avoiding every trap below. The opponent's mines are useless when you refuse to touch the ground.",
+      "effort": "L"
+    },
+    {
+      "id": "puzzle-themes-012",
+      "title": "Angle Pin",
+      "pitch": "A piece pins another from a diagonal angle that should not work. The pinned piece is stuck, staring at an angle that holds it hostage.",
+      "effort": "M"
+    },
+    {
+      "id": "puzzle-themes-013",
+      "title": "The Ghost Pass",
+      "pitch": "A puck passes through enemy lines so smoothly it looks like it phased through solid matter. The defenders blink and wonder what just happened.",
+      "effort": "S"
+    },
+    {
+      "id": "puzzle-themes-014",
+      "title": "Wedge Drive",
+      "pitch": "A piece drives forward like a wedge splitting wood, forcing defenders apart. They try to close the gap but the angle keeps them just out of reach.",
+      "effort": "M"
+    },
+    {
+      "id": "puzzle-themes-015",
+      "title": "The Almost Mate",
+      "pitch": "A checkmate that misses by one breath. The king has no safe square but one remains empty by luck. The crowd gasps at the narrowest victory ever.",
+      "effort": "L"
+    },
+    {
+      "id": "puzzle-themes-016",
+      "title": "Curve Ball Capture",
+      "pitch": "A piece curves around a defender to snare a valuable puck behind it. The defender watches helplessly as the curve bends around their grip.",
+      "effort": "M"
+    },
+    {
+      "id": "puzzle-themes-017",
+      "title": "Thread the Needle",
+      "pitch": "A puck threads through two defenders like a needle through fabric. The gap is smaller than a puck but it fits, and the defenders are left grasping air.",
+      "effort": "S"
+    },
+    {
+      "id": "puzzle-themes-018",
+      "title": "Angle Sweep",
+      "pitch": "A piece sweeps across the board at a sharp angle, touching nothing but threatening everything. It is like a broom made of sharp edges.",
+      "effort": "M"
+    },
+    {
+      "id": "puzzle-themes-019",
+      "title": "The Brush-By",
+      "pitch": "A piece brushes past an opponent so close their paint chips. The opponent is furious but the puck is already three moves ahead, grinning.",
+      "effort": "S"
+    },
+    {
+      "id": "puzzle-themes-020",
+      "title": "Slipstream Victory",
+      "pitch": "A piece rides the slipstream of a captured pawn, using its wake to glide past the queen and deliver mate. It is aerodynamics meets chess.",
+      "effort": "L"
+    }
+  ]
 }
