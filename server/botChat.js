@@ -35,7 +35,7 @@ const FALLBACKS = {
   ],
   opening: ['glhf', 'hey gl', 'hf!', 'glhf :)', 'morning, good luck'],
   queen_loss: ['rip my queen lmao', 'oof didnt see that angle', 'well there goes my queen', 'ah brutal lol'],
-  multi_capture: ['whoa double hit', 'ouch ok nice pierce', 'yikes missed that line'],
+  multi_capture: ['whoa double hit', 'ouch ok nice shot', 'yikes missed that line'],
   idle: ['thinking on this angle hmm', 'tricky position tbh', 'so many weird angles here'],
 };
 

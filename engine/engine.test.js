@@ -22,12 +22,13 @@ test('a new game has the standard 32 pieces and white to move', () => {
 });
 
 test('cleanParams keeps known keys, clamps ranges and drops junk', () => {
-  const p = E.cleanParams({radius: 9, speed: 'fast', headOn: 'explode', timing: 'realtime', hack: 1, pierce: 2});
+  const p = E.cleanParams({radius: 9, speed: 'fast', headOn: 'explode', timing: 'realtime', hack: 1, pierce: 2, wallBounces: 2});
   assert.equal(p.radius, 0.48);
   assert.equal(p.speed, E.DEFAULTS.speed);
   assert.equal(p.headOn, E.DEFAULTS.headOn);
   assert.equal(p.timing, 'realtime');
-  assert.equal(p.pierce, 2);
+  assert.equal(p.wallBounces, 2);
+  assert.ok(!('pierce' in p), 'piercing (several captures per launch) is gone from the rules');
   assert.ok(!('hack' in p));
 });
 
@@ -45,7 +46,7 @@ test('a rook launch along an open file captures the first enemy it meets', () =>
   assert.deepEqual(r, {ok: true});
   run(g, 2);
   assert.equal(g.pieces[3].alive, false, 'knight captured');
-  assert.equal(g.pieces[4].alive, true, 'bishop behind it untouched (pierce 1)');
+  assert.equal(g.pieces[4].alive, true, 'bishop behind it untouched (one capture per launch)');
   assert.ok(Math.abs(g.pieces[2].x - 5.5) < 1e-6, 'rook takes the captured piece\'s spot');
   assert.deepEqual(g.captured.w, ['n']);
   assert.equal(g.st.turn, 'b');
