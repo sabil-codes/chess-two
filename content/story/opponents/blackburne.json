@@ -1,0 +1,52 @@
+{
+  "id": "blackburne",
+  "chapter": 1,
+  "based_on": "Joseph Henry Blackburne (1841-1924)",
+  "rating": 900,
+  "name": "Blackthorne",
+  "title": "The Night Attack",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Plays ten blindfold games at once and counts on his fingers",
+    "Drinks from cups that are not his and calls it 'tactical tasting'",
+    "Threatens to attack from every square at once",
+    "Winks at the opponent before every move, which is more threatening than it sounds"
+  ],
+  "lore": [
+    "Earned the nickname 'the Black Death' for his relentless attacking play and fear-inducing style.",
+    "Famous for blindfold exhibitions where he played against many opponents simultaneously.",
+    "A well-known tale says he once drank an opponent's glass of whisky, explaining it had been left unprotected.",
+    "His attacking reputation made him one of the most feared players of his era."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "swept-back",
+    "hair_color": "#1a1a1a",
+    "outfit": "A black cape with a high collar and a pocket square that is always slightly askew",
+    "prop": "A small crystal whisky tumbler he carries everywhere"
+  },
+  "style": { "aggression": 0.95, "caution": 0.1, "trickery": 0.7, "favourite_piece": "b" },
+  "lines": {
+    "start": [
+      "Shall we begin the nightmare? I mean the game.",
+      "I play blindfolded for fun. This is just practice.",
+      "Your pieces look delicious. I mean... vulnerable."
+    ],
+    "capture": ["Taken! And that was just the appetiser.", "Another piece falls. The feast continues."],
+    "captured": ["I am not dead. I am plotting from the shadows.", "You think you have won? I have ten more games blindfold."],
+    "check": ["Check. Feel the dread.", "Check. Your king is now on the menu."],
+    "win": ["The Black Death strikes again! I mean, I win.", "Victory! And I only took a sip of your whisky."],
+    "lose": ["This is not over. I will come back blindfolded.", "I lost. But my cape is still magnificent."],
+    "idle": [
+      "I am already playing nine other games. You are number ten.",
+      "That glass of whisky is unprotected. I mean the square."
+    ],
+    "catchphrase": ["FEAR THE ATTACK!", "Blindfolded and dangerous.", "Your pieces are mine."]
+  },
+  "unlock": {
+    "type": "gear",
+    "id": "blackburne-cape",
+    "name": "Night Cape",
+    "pitch": "A dramatic black cape that billows behind your avatar like a villain from a very good play."
+  }
+}
