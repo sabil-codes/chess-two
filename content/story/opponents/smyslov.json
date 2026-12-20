@@ -1,0 +1,75 @@
+{
+  "id": "smyslov",
+  "chapter": 3,
+  "based_on": "Vasily Smyslov (1921-2010)",
+  "rating": 1900,
+  "name": "Arioso Smooth",
+  "title": "The Baritone Endgame",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Humms opera arias between every move, usually the same three notes",
+    "Treats endgames like recitals, playing each pawn like a perfectly tuned instrument",
+    "Once refused a draw because the position was not yet crescendo-worthy",
+    "Carries a scarf that is always slightly too long for a chess match"
+  ],
+  "lore": [
+    "The real player was a gifted baritone who once auditioned for the opera before focusing on chess.",
+    "He was known for a smooth, almost effortless endgame technique that made difficult positions look simple.",
+    "A famous story has him playing through an entire endgame sequence while humming an opera tune under his breath."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "swept-back",
+    "hair_color": "#2c2416",
+    "outfit": "A velvet smoking jacket with a dramatic collar, always slightly rumpled from practice",
+    "prop": "A folded opera program tucked into the board, dog-eared on page one"
+  },
+  "style": {
+    "aggression": 0.2,
+    "caution": 0.6,
+    "trickery": 0.3,
+    "favourite_piece": "r"
+  },
+  "lines": {
+    "start": [
+      "Let us begin with a beautiful adagio.",
+      "I have rehearsed this opening. Do not interrupt the aria.",
+      "Every pawn has its voice. Let us hear them sing."
+    ],
+    "capture": [
+      "Taken, like a flat note in an otherwise perfect performance.",
+      "That piece was off-key. I removed it."
+    ],
+    "captured": [
+      "Dissonance! I shall resolve this in the endgame.",
+      "A minor key development. How tedious."
+    ],
+    "check": [
+      "Check. Hear that? The crescendo.",
+      "Check. Your king is now part of the ensemble."
+    ],
+    "win": [
+      "Encore! The audience demands more.",
+      "A perfect cadence. Bravo, to me."
+    ],
+    "lose": [
+      "I shall compose a lament about this loss.",
+      "The critics will not hear the end of this."
+    ],
+    "idle": [
+      "I am planning the final movement of my symphony.",
+      "Patience, the adagio is the most beautiful part."
+    ],
+    "catchphrase": [
+      "EVERY MOVE IS MUSIC!",
+      "Let the endgame sing!",
+      "Smooth as opera, sharp as a trill."
+    ]
+  },
+  "unlock": {
+    "type": "emote",
+    "id": "smyslov-aria-bow",
+    "name": "Opera Bow",
+    "pitch": "Your avatar takes a dramatic curtsy after winning, as the crowd chants bravo."
+  }
+}

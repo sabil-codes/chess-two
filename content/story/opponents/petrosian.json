@@ -1,0 +1,75 @@
+{
+  "id": "petrosian",
+  "chapter": 3,
+  "based_on": "Tigran Petrosian (1929-1984)",
+  "rating": 2100,
+  "name": "Petros Ironclad",
+  "title": "The Fortress Builder",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Sacrifices a rook for a knight just to make a point about defense",
+    "Stops threats before they exist, then apologizes for predicting them",
+    "Calls his opponent's attacks 'mere suggestions' and ignores them politely",
+    "Builds fortresses so strong the opponent starts apologizing"
+  ],
+  "lore": [
+    "The real player was nicknamed 'Iron Tigran' for his impenetrable defensive style.",
+    "He was a master of prophylaxis, stopping threats before they even materialized on the board.",
+    "He was famous for sacrificing the exchange, giving up a rook for a minor piece, to build an impregnable fortress."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "short",
+    "hair_color": "#3d2b1f",
+    "outfit": "A heavy steel-grey coat with reinforced shoulders, looking like armor",
+    "prop": "A small shield emblem pinned to the lapel, polished to a mirror shine"
+  },
+  "style": {
+    "aggression": 0.1,
+    "caution": 1.0,
+    "trickery": 0.5,
+    "favourite_piece": "b"
+  },
+  "lines": {
+    "start": [
+      "I have already stopped your first move. You will not like the second.",
+      "Let us see if your plan survives my defenses.",
+      "I do not attack. I simply... do not let you win."
+    ],
+    "capture": [
+      "That was a suggestion. I declined it permanently.",
+      "Removed. The fortress grows stronger."
+    ],
+    "captured": [
+      "A rook for a knight? A fair trade for peace.",
+      "I gave up a rook willingly. You should be impressed."
+    ],
+    "check": [
+      "Check. Your king is in my fortress now.",
+      "Check. I allowed this. The walls are thicker inside."
+    ],
+    "win": [
+      "The fortress held. As expected.",
+      "I did not need to attack. You ran out of ideas."
+    ],
+    "lose": [
+      "The fortress had a crack. I shall reinforce it next time.",
+      "Even iron bends. But it does not break."
+    ],
+    "idle": [
+      "I am thinking three moves ahead. And three moves past that.",
+      "Your threats are noted. And neutralized."
+    ],
+    "catchphrase": [
+      "NOTHING GETS PAST!",
+      "Iron walls, iron will!",
+      "I stop threats before they begin."
+    ]
+  },
+  "unlock": {
+    "type": "board",
+    "id": "petrosian-fortress-board",
+    "name": "Fortress Board",
+    "pitch": "A board with raised stone walls around the edges, looking like a medieval keep."
+  }
+}
