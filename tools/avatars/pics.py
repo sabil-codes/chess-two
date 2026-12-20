@@ -13,7 +13,7 @@ def job(a):
     n, view = a
     d = f'/tmp/pk_{n}_{view}.json'
     subprocess.run(['node', 'dumpskin.js', json.dumps(spec(n)), 'idle', '0', '1.7', d], check=True, capture_output=True)
-    yaw = -0.35 if view == 'front' else 3.14159 + .75
+    yaw = -0.35 if view == 'front' else 3.14159 - .55  # avatar3d BACK_YAW: from behind, turned right
     A = {"sides": [{"glb": f"/home/claude/chess-two/site/avatars3d/{n}.glb", "dump": d, "pos": [0, 0, 0], "yaw": yaw}],
          "cam": [0, .6, 2.45], "look": [0, .5, 0], "fov": 26, "res": [300, 420], "samples": 14, "floor": False, "world": .9,
          "out": f"/home/claude/review/pics/{n}-{view}.png"}

@@ -109,3 +109,18 @@ test('battle pass: XP from story wins, claims, the premium track and rewards sti
   assert.equal(saved.json.buddy.gear.head, 's1-victorian-top-hat');
   await t.stop();
 });
+
+test('in a game your player, seen from behind, faces the opponent, turned a little to the right', () => {
+  const A3 = require('../site/avatar3d.js');
+  // a model faces +z at yaw 0: yaw θ faces (sin θ, cos θ); the camera looks down -z, so +x is the right of the screen
+  for (const [name, L] of [['battle column', A3.BATTLE], ['phone strip', A3.BATTLE_WIDE]]){
+    const f = { x: Math.sin(L.near.yaw), z: Math.cos(L.near.yaw) }, d = { x: L.far.x - L.near.x, z: L.far.z - L.near.z };
+    const cos = (f.x * d.x + f.z * d.z) / Math.hypot(d.x, d.z);
+    assert.ok(f.z < -0.6, name + ': you stand with your back to the camera');
+    assert.ok(f.x > 0, name + ': you turn to the right, not the left');
+    assert.ok(cos > Math.cos(25 * Math.PI / 180), name + ': you face your opponent (within 25 degrees)');
+    const g = { x: Math.sin(L.far.yaw), z: Math.cos(L.far.yaw) };
+    assert.ok(g.x * -d.x + g.z * -d.z > 0, name + ': your opponent faces you');
+  }
+  assert.ok(Math.sin(A3.BACK_YAW) > 0 && Math.cos(A3.BACK_YAW) < -0.6, 'on its own, your player is seen from behind turned right');
+});

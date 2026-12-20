@@ -2193,6 +2193,7 @@ function storyOver(){
       if (d && d.balance !== undefined && window.C2 && C2.setCoins) C2.setCoins(d.balance); }).catch(() => {});
 }
 let RIVAL = 'magnum'; try { const v = localStorage.getItem('chess-two-rival'); if (v !== null) RIVAL = v; } catch (e) {} // the computer plays as a parody rival unless you pick plain
+const BATTLE_FPS30 = (() => { try { return matchMedia('(max-width: 860px)').matches || (navigator.deviceMemory && navigator.deviceMemory <= 4); } catch (e) { return true; } })();
 let battleAcc = 1, budTime = 0, emoteAt = 0, rival = null, MY_AV = null, AVSTAGE = null, AVLOAD = null;
 const AVR = {w:null, b:null}; // built 3D avatars: {key, av}
 const CHS = () => window.ChessTwoCharacters, PLS = () => window.ChessTwoParodyLines, AVS = () => window.ChessTwoAvatars;
@@ -2305,7 +2306,7 @@ const avPose = n => enterK(n) < 1 ? 'run' : BEM[n] ? BEM[n].pose : (st.over ? (s
 function avEnter(n){
   const k = enterK(n), dir = n === mySide() ? -1 : 1; // you come from the left, your opponent from the right
   if (k >= 1) return {};
-  const base = avView(n) === 'back' ? Math.PI+.85 : -.35, run = dir < 0 ? Math.PI/2 : -Math.PI/2, turn = Math.max(0,(k-.8)/.2);
+  const base = avView(n) === 'back' ? (window.ChessTwoAvatar3D && ChessTwoAvatar3D.BACK_YAW || Math.PI-.55) : -.35, run = dir < 0 ? Math.PI/2 : -Math.PI/2, turn = Math.max(0,(k-.8)/.2);
   return {x:(1-smooth(k))*1.7*dir, yaw:run+(base-run)*smooth(turn)};
 }
 // running on in the battle column: you from the left, your opponent from the right, then turning to face off
@@ -2341,8 +2342,8 @@ function buddyTick(dt){
   const dpr2 = Math.min(2,window.devicePixelRatio || 1);
   // the battle column: you in front seen from behind, your opponent further back facing you
   const bc = el('battle');
-  battleAcc += dt; // the players move smoothly at 30 frames a second; drawing them every frame only costs the board time
-  if (bc.offsetParent !== null && AVSTAGE.drawBattle && battleAcc >= 1/31){
+  battleAcc += dt; // (v4.6) every frame on a computer for smooth motion; 30 a second on phones, where it costs the board time
+  if (bc.offsetParent !== null && AVSTAGE.drawBattle && battleAcc >= (BATTLE_FPS30 ? 1/31 : 0)){
     battleAcc = 0;
     const w = bc.clientWidth, h = bc.clientHeight;
     if (w > 0 && h > 0){

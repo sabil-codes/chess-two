@@ -609,3 +609,54 @@ test('large and giant piece presets start without overlaps and allow legal tight
     assert.ok(legal >= 12, `${name} allows opening launches (${legal})`);
   }
 });
+
+// (v4.6) sliders take a piece only by landing on it; aimed short they stop pressed against it; there are no dead spots
+function slider(type, list){
+  const g = E.createGame({ params: E.cleanParams({ timing: 'turns' }) }); g.setup();
+  for (const p of g.pieces) p.alive = false;
+  const put = (i, t, side, x, y) => Object.assign(g.pieces[i], { type: t, side, x, y, alive: true, mv: null, air: false, h: 0, rest: 0, cd: 0, moved: true });
+  const m = put(0, type, 'w', 0.5, 7.5); put(1, 'k', 'w', 7.5, 7.5); put(2, 'k', 'b', 7.5, 0.5);
+  list.forEach(([t, side, x, y], i) => put(3 + i, t, side, x, y));
+  const go = a => { g.launch(m, a); for (let i = 0; i < 2000 && g.pieces.some(q => q.alive && q.mv); i++) g.physics(1/60); };
+  return { g, m, go, other: g.pieces[3] };
+}
+test('a rook aimed just short of a piece in its way stops pressed against it and takes nothing', () => {
+  const { g, m, go, other } = slider('r', [['n', 'b', 0.5, 3.5]]);
+  const a = g.aimAt(m, 0.5, 4.2);
+  assert.ok(a.valid);
+  assert.equal(a.caps.length, 0, 'close is not a capture');
+  assert.ok(Math.abs(a.ey - (3.5 + 2 * g.rad(other))) < .05, 'it stops pressed right against the knight');
+  go(a);
+  assert.ok(other.alive, 'the knight is still there');
+  assert.ok(Math.abs(m.y - a.ey) < .03, 'and the rook ends where the preview showed');
+});
+test('a rook takes a piece only by landing on it (or aiming through it), and never slides past it', () => {
+  let s = slider('r', [['n', 'b', 0.5, 3.5]]);
+  let a = s.g.aimAt(s.m, 0.5, 3.6);
+  assert.deepEqual(a.caps, [s.other], 'landing on the knight takes it');
+  a = s.g.aimAt(s.m, 0.5, 1);
+  assert.deepEqual(a.caps, [s.other], 'aimed past it, the rook stops on it and takes it');
+  assert.ok(Math.abs(a.ey - 3.5) < .03, 'and goes no further');
+  s.go(a); assert.ok(!s.other.alive);
+  s = slider('r', [['n', 'w', 0.5, 3.5]]);
+  a = s.g.aimAt(s.m, 0.5, 1);
+  assert.equal(a.caps.length, 0);
+  assert.ok(a.ey > 4.3, 'its own piece blocks it: no slipping past');
+  for (const t of ['b', 'q']){
+    s = slider(t, [['n', 'b', 3.5, 4.5]]);
+    a = s.g.aimAt(s.m, 3.0, 5.0);
+    assert.equal(a.caps.length, 0, t + ': aimed short on a diagonal, no capture');
+    a = s.g.aimAt(s.m, 3.5, 4.5);
+    assert.deepEqual(a.caps, [s.other], t + ': landing on it takes it');
+  }
+});
+test('no dead spots: a rook aimed anywhere beside a piece it only brushes lands at the nearest open spot', () => {
+  const { g, m, other } = slider('r', [['n', 'b', 1.1, 3.5]]);
+  for (let ty = 6.9; ty >= 1; ty -= .05){
+    const a = g.aimAt(m, 0.5, ty);
+    assert.ok(a && a.valid, 'aim ' + ty.toFixed(2) + ' is allowed');
+    assert.equal(a.caps.length, 0, 'a brush never captures');
+    assert.ok(Math.hypot(a.ex - other.x, a.ey - other.y) >= 2 * g.rad(other) - 1e-6, 'it never rests on top of the knight');
+    assert.ok(Math.abs(a.ey - ty) < .7, 'aim ' + ty.toFixed(2) + ' lands near the aim, not back at the start');
+  }
+});

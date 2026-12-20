@@ -53,6 +53,7 @@ const SCHEMA = [
   {k:'radius', l:'Hitbox radius', min:.2, max:.48, step:.01, def:.45, u:' sq', h:'At 0.5, pieces one square apart are touching.'},
   {k:'captureLine', l:'Glancing hits don\u2019t capture', min:.3, max:1, step:.05, def:.6, u:'×', h:'A moving piece only captures what is roughly in its path: the target\u2019s centre must be within this share of a full touch from the line. A glancing touch just stops it. 1: any touch captures.'},
   {k:'turnsEvents', l:'Turn-based: check timer and en passant window', type:'bool', def:false, h:'Off: turn-based games have no check countdown, no slow motion and no en passant quick time event, like ordinary chess. On: the real-time check and en passant events happen in turn-based games too.'},
+  {k:'landCapture', l:'Sliders capture only by landing', type:'bool', def:true, h:'Bishops, rooks and queens take a piece only when aimed onto it. Aimed short, they stop pressed against it and take nothing. A shot aimed into the gap beside a piece they only brush stops at the nearest open spot.'},
   {k:'passBy', l:'Pieces slide past what they only brush', type:'bool', def:true, h:'A moving piece ignores pieces that only brush its side (see Glancing hits) and slides on past them. Captures fly straight from piece to piece, so if one piece can take another, the other can take it back the same way.'},
   {k:'slimHitbox', l:'Bishop and queen hitbox', min:.6, max:1, step:.02, def:1, u:'×', h:'Shrinks bishops and queens relative to other pieces so they glide through gaps more easily. At 1 every piece is the same size, keeping cover and captures symmetric.'},
   {k:'speed', l:'Launch speed', min:2, max:16, step:.5, def:6.5, u:' sq/s'},
@@ -210,7 +211,10 @@ function createGame(opts){
   // any king, friend or foe, uses the wider band, so a shot past a king is screened the same way in both directions
   function lim(a, b){ return band(rad(a)+rad(b),b.type === 'k'); }
   // does q only brush the side of a piece moving from (x, y) along d? Then, with passBy, the mover slides past it.
-  function brushes(m, q, x, y, d){ return !!P.passBy && Math.abs((q.x-x)*d[1]-(q.y-y)*d[0]) > lim(m,q)+1e-9; }
+  function brushes(m, q, x, y, d){
+    return !!P.passBy && Math.abs((q.x-x)*d[1]-(q.y-y)*d[0]) > lim(m,q)+1e-9;
+  }
+  const slides = (p, mode) => P.landCapture && mode === 'line' && (p.type === 'b' || p.type === 'r' || p.type === 'q');
   // a hit is glancing when the target's centre is too far to the side of the mover's line (from x, y along d)
   function glancing(p, q, x, y, d){
     const lim = band(rad(p)+rad(q),atKing(p,q));
@@ -260,6 +264,7 @@ function createGame(opts){
       if (rem > 1e-6){ if (b > 0){ b--; reflect(x,y,d); } else break; }
     }
     // passing pieces by mustn't leave the mover resting on top of one: stop short, just clear of it
+    let past = false;
     if (P.passBy && !caps.length && pts.length >= 2){
       const [sx, sy] = pts[pts.length-2], L = Math.hypot(x-sx,y-sy);
       const over = (px, py) => pieces.some(q => q.alive && !q.air && !ign.has(q) && Math.hypot(q.x-px,q.y-py) < rad(p)+rad(q)-1e-6);
@@ -267,10 +272,21 @@ function createGame(opts){
         const ux = (x-sx)/L, uy = (y-sy)/L;
         let k = L;
         while (k > 0 && over(sx+ux*k,sy+uy*k)) k -= .01;
-        k = Math.max(0,k); x = sx+ux*k; y = sy+uy*k; pts[pts.length-1] = [x,y];
-        rem += L-k; // the shot is shorter by this much
+        k = Math.max(0,k);
+        // landCapture: a slider aimed into the gap beside a piece it brushes stops at the nearest open spot,
+        // just short of that piece or just past it, whichever is closer to the aim (never on top of it)
+        let f = Infinity;
+        if (slides(p,mode)){
+          f = L+.01;
+          const lim = L+Math.min(2*R+.05,wallDist(sx+ux*L,sy+uy*L,[ux,uy]));
+          while (f < lim && over(sx+ux*f,sy+uy*f)) f += .01;
+          if (f >= lim || castRay(sx+ux*L,sy+uy*L,[ux,uy],f-L,ign,p.side,rad(p),p)) f = Infinity;
+        }
+        if (f-L < L-k){ x = sx+ux*f; y = sy+uy*f; rem -= f-L; past = true; }
+        else { x = sx+ux*k; y = sy+uy*k; rem += L-k; } // the shot is shorter by this much
+        pts[pts.length-1] = [x,y];
       }
-      return {pts,caps,block,ex:x,ey:y,short:dist-rem};
+      return {pts,caps,block,ex:x,ey:y,short:dist-rem,past};
     }
     return {pts,caps,block,ex:x,ey:y};
   }
@@ -300,7 +316,9 @@ function createGame(opts){
         if (proj <= 0 || perp > lim(p,q)+1e-9) continue;
         const rqSum = rad(p)+rad(q);
         const touchD = Math.min(proj-Math.sqrt(Math.max(0,rqSum*rqSum-perp*perp)), Lq-rqSum);
-        if (touchD > dist+1e-9) continue; // aimed short of it
+        // landCapture: a slider takes a piece only when aimed onto it (the aim reaches inside its hitbox); aimed
+        // shorter, it stops pressed against it and takes nothing (below)
+        if ((slides(p,mode) ? proj-rad(q) : touchD) > dist+1e-9) continue; // aimed short of it
         if (Lq > far) continue; // out of range: the victim's centre must be within reach
         if (mode === 'strike' && !strikeOk(p,q.x,q.y)) continue;
         cands.push({q,proj});
@@ -320,7 +338,7 @@ function createGame(opts){
       }
       if (pick){ d = pick.d; dist = pick.dist; t = pick.t; }
     }
-    if (P.passBy && t.short !== undefined && !t.caps.length) dist = Math.min(dist,t.short);
+    if (P.passBy && t.short !== undefined && !t.caps.length) dist = t.past ? t.short : Math.min(dist,t.short); // a gap aim may land just past the piece it brushes
     const a = {p,mode,d,dist,pts:t.pts,ex:t.ex,ey:t.ey,caps:t.caps,block:t.block,cost:costOf(p,dist),valid:dist >= .1-1e-6};
     if (mode === 'strike' && (!t.caps.length || !strikeOk(p,t.caps[0].x,t.caps[0].y))) a.valid = false;
     if (t.block && Math.hypot(t.ex-p.x,t.ey-p.y) < .05) a.valid = false;
@@ -1144,7 +1162,7 @@ function createGame(opts){
 // request ({k:'l'|'e', ...}) or {k:'resign', reason}. onTick(game, movesApplied) runs after every tick.
 // Returns the finished game instance. Used by the server's tests and by the review page.
 function replay(record, onTick){
-  const g = createGame({params:cleanParams(Object.assign({slimHitbox:1, captureLine:1, noSelfCheck:false, knightStaysOn:false, knightPicks:false, passBy:false, turnsEvents:true, kingStep:false, kingTouch:false, centreReach:false, instantMate:false},record.params)), seed:record.seed});
+  const g = createGame({params:cleanParams(Object.assign({slimHitbox:1, captureLine:1, noSelfCheck:false, knightStaysOn:false, knightPicks:false, passBy:false, landCapture:false, turnsEvents:true, kingStep:false, kingTouch:false, centreReach:false, instantMate:false},record.params)), seed:record.seed});
   g.setup(); g.st.running = true;
   g.st.count = record.countdown ?? 3; // live games start with a countdown, and its ticks count
   let j = 0;

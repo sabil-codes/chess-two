@@ -312,10 +312,11 @@
     if (av.baseYaw === undefined) av.baseYaw = 0;
     // frame to frame the bones glide toward each new pose (about 70 ms), so switching poses never snaps
     var dt = av._lt === undefined ? 0 : time - av._lt; av._lt = time;
-    av._ease = dt > 0 && dt < .2 ? 1 - Math.exp(-dt * 14) : 1;
+    av._ease = dt > 0 && dt < .2 ? 1 - Math.exp(-dt * 10) : 1;
     var P = av.posture, s = Math.sin;
     // idle: the chud hunches, trembles and glances around; higher tiers stand tall with a slow breath
-    var tremble = (1 - P) * .045 * s(time * 31) * (1 - P); // the chud shivers
+    // the chud shivers: a slow, soft shiver (a fast one aliased into jerks at 30 to 60 frames a second)
+    var tremble = (1 - P) * .03 * (s(time * 7.3) * .7 + s(time * 11.1) * .3) * (1 - P);
     var base = { bob: s(time * 2.1) * .004, sx: .32 * (1 - P) + tremble, sz: tremble * .5, nx: -.18 * (1 - P) + .05 * s(time * 1.3),
       ny: (1 - P) * .45 * s(time * .9) * (s(time * .37) > .3 ? 1 : .2), L: [.12 * (1 - P), .25 - .15 * P, .9 * (1 - P) + .2], R: [.12 * (1 - P), .25 - .15 * P, .9 * (1 - P) + .2],
       lL: [0, 0, .04 * (1 - P) - .03 * P], lR: [0, 0, -.04 * (1 - P) + .03 * P] };
@@ -352,7 +353,7 @@
       case 'run': { var rn = s(time * 13); p.fist = .7; p.lL = [rn * .8, .3 + Math.max(0, -rn) * 1.1]; p.lR = [-rn * .8, .3 + Math.max(0, rn) * 1.1]; p.L = [-rn * .9, .15, 1.5]; p.R = [rn * .9, .15, 1.5];
         p.bob = Math.abs(rn) * .035; p.sx = .28; p.nx = -.15; p.ny = 0; p.sz = 0; break; }
       case 'stance': { // fists up, feet apart, weight forward; the chud's fists shake and its knees knock
-        var br = s(time * 2.4) * .008, sh = (1 - P) * .05 * s(time * 29); p.fist = .9;
+        var br = s(time * 2.4) * .008, sh = (1 - P) * .035 * s(time * 8.5); p.fist = .9;
         p.lL = [-.25, .35, -.14]; p.lR = [.3, .4, .14]; p.bob = -.025 + br; p.sx = .14 + .1 * (1 - P); p.sy = .22; p.sz = sh;
         p.L = [.95 + .1 * (1 - P), .35, 2.1 + .4 * (1 - P) + sh * 3]; p.R = [1.05 + .1 * (1 - P), .3, 1.5 + .4 * (1 - P) - sh * 3]; p.nx = -.12 + .1 * (1 - P); p.ny = -.18 + (1 - P) * .3 * s(time * .9); break; }
       case 'lose': p.sx = num(p.sx, .5); p.nx = num(p.nx, .5); p.L = mix(base.L, [0, .05, .1]); p.R = mix(base.R, [0, .05, .1]); p.bob -= .02 * e; break;
@@ -384,9 +385,16 @@
     });
   }
   // the battle column: you in front, seen from behind, your opponent further back facing you (numbers checked in tools/avatars/battle.py)
-  var BATTLE = { near: { x: -.06, z: .5, yaw: Math.PI + .65 }, far: { x: .07, z: -1.05, yaw: -.2 }, cam: [0, 1.42, 2.2], look: [0, .5, -.4], fov: 31 };
+  // A model faces +z at yaw 0, so yaw θ faces (sin θ, cos θ). You stand with your back to the camera and face your
+  // opponent, turned a little to the right of the straight line (Yasseen's ask); your opponent faces you.
+  var yawToward = function(a, b){ return Math.atan2(b.x - a.x, b.z - a.z); };
+  var BATTLE = { near: { x: -.06, z: .5 }, far: { x: .07, z: -1.05, yaw: -.2 }, cam: [0, 1.42, 2.2], look: [0, .5, -.4], fov: 31 };
+  BATTLE.near.yaw = yawToward(BATTLE.near, BATTLE.far) - .3;
   // a wide strip (phones, above the board): you bottom left from behind, your opponent back right facing you
-  var BATTLE_WIDE = { near: { x: -.42, z: .45, yaw: 4.0 }, far: { x: .45, z: -.7, yaw: -.55 }, cam: [0, .88, 2.15], look: [0, .58, -.25], fov: 30 };
+  var BATTLE_WIDE = { near: { x: -.42, z: .45 }, far: { x: .45, z: -.7, yaw: -.55 }, cam: [0, .88, 2.15], look: [0, .58, -.25], fov: 30 };
+  BATTLE_WIDE.near.yaw = yawToward(BATTLE_WIDE.near, BATTLE_WIDE.far) - .15;
+  // you on your own (a single canvas beside the board): from behind, turned right toward the board
+  var BACK_YAW = Math.PI - .55;
 
   function createStage(T, opts){
     opts = opts || {};
@@ -430,7 +438,7 @@
         if (!av.ready){ (PICS || (PICS = pictureStage())).draw(ctx, w, h, av, o); return; } // its picture until the 3D model is in (or if it can't load)
         size(w, h);
         // 'back': you, turned toward the board on your right; 'front': your opponent, facing you a little turned
-        av.baseYaw = o.yaw !== undefined ? o.yaw : o.view === 'back' ? Math.PI + .85 : -.35;
+        av.baseYaw = o.yaw !== undefined ? o.yaw : o.view === 'back' ? BACK_YAW : -.35;
         animate(av, o.name || 'idle', o.t || 0, o.time || 0);
         av.root.position.set(o.x || 0, 0, 0); shadow.position.x = o.x || 0; shadow.visible = true; floorGroup.visible = false;
         hemi.intensity = .55; key.intensity = 1.6; spots.forEach(function(L){ L.visible = false; });
@@ -518,5 +526,5 @@
     return stage;
   }
 
-  return { build: build, MODEL_DIR: MODEL_DIR, skinnedBox: skinnedBox, createStage: createStage, pictureStage: pictureStage, BATTLE: BATTLE, BATTLE_WIDE: BATTLE_WIDE, animate: animate, POSES: POSES, DUR: DUR, modelFor: modelFor, MODELS: MODELS, attach: attach, TIER_DYE: TIER_DYE };
+  return { build: build, MODEL_DIR: MODEL_DIR, skinnedBox: skinnedBox, createStage: createStage, pictureStage: pictureStage, BATTLE: BATTLE, BATTLE_WIDE: BATTLE_WIDE, BACK_YAW: BACK_YAW, animate: animate, POSES: POSES, DUR: DUR, modelFor: modelFor, MODELS: MODELS, attach: attach, TIER_DYE: TIER_DYE };
 });
