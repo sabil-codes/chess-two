@@ -49,7 +49,7 @@
   }
 
   // ---- the face: eyes, brows and mouth drawn on a canvas, wrapped onto the front of the head ----
-  function drawFace(x, expr, eyes, stache){
+  function drawFace(x, expr, eyes, stache, body){
     x.clearRect(0, 0, 128, 128);
     var ey = 64, ex = 30, sharp = eyes === 'sharp', sleepy = eyes === 'sleepy';
     x.lineCap = 'round';
@@ -62,11 +62,16 @@
       x.fillStyle = '#fff'; x.beginPath(); x.arc(cx - 4, ey - h * .25, expr === 'scared' ? 3 : 4.5, 0, TAU); x.fill();
       if (sleepy){ x.fillStyle = 'rgba(0,0,0,0)'; }
       // brows: worried for scared, angled for confident
-      x.strokeStyle = '#2b2018'; x.lineWidth = 5; x.beginPath();
+      x.strokeStyle = '#2b2018'; x.lineWidth = body === 'm' ? 7 : body === 'f' ? 4 : 5; x.beginPath();
       if (expr === 'scared' || expr === 'sad'){ x.moveTo(cx - s * 14, ey - h * .62 - 4); x.lineTo(cx + s * 8, ey - h * .62 - 14); }
       else if (expr === 'confident' || sharp){ x.moveTo(cx - s * 12, ey - h * .62 - 14); x.lineTo(cx + s * 10, ey - h * .62 - 6); }
       else { x.moveTo(cx - 11, ey - h * .62 - 9); x.lineTo(cx + 11, ey - h * .62 - 9); }
       x.stroke();
+      if (body === 'f' && expr !== 'happy'){ // lashes at the outer corner
+        x.strokeStyle = '#1d1a17'; x.lineWidth = 3; x.beginPath();
+        for (var l = 0; l < 3; l++){ var a0 = -Math.PI / 2 + s * (.55 + l * .32), rx = w * .62, ry = h * .62; x.moveTo(cx + Math.cos(a0) * rx, ey + Math.sin(a0) * ry); x.lineTo(cx + Math.cos(a0) * (rx + 7), ey + Math.sin(a0) * (ry + 7)); }
+        x.stroke();
+      }
     }
     // blush, then the mouth
     x.fillStyle = 'rgba(230,110,100,.32)'; x.beginPath(); x.ellipse(24, 86, 9, 5, 0, 0, TAU); x.ellipse(104, 86, 9, 5, 0, 0, TAU); x.fill();
@@ -93,7 +98,8 @@
     var sph = function(r, sx, sy, sz){ return new T.SphereGeometry(r, 12, 9).scale(sx || 1, sy || 1, sz || 1); };
     var cyl = function(r0, r1, h){ return new T.CylinderGeometry(r0, r1, h, 8).translate(0, -h / 2, 0); }; // hangs down from its pivot
     var skin = A ? A.toneHex(spec.tone) : '#f4d6c3';
-    var body = spec.body, wide = body === 'm' ? 1.12 : body === 'f' ? .92 : 1, hips = body === 'f' ? 1.1 : 1;
+    var body = spec.body, wide = body === 'm' ? 1.2 : body === 'f' ? .88 : 1, hips = body === 'f' ? 1.14 : 1;
+    if (body === 'f' && !spec.skin && spec.tier <= 1) O.cut = 'skirt'; // her Chud and Rookie outfits have a skirt (torn on the Chud)
     var frail = spec.skin ? 1 : (spec.tier === 0 ? .82 : spec.tier === 1 ? .92 : 1); // the chud's arms and legs are thin
 
     var root = new T.Group(), hipsG = new T.Group(), torso = new T.Group(), neck = new T.Group(), head = new T.Group();
@@ -101,8 +107,8 @@
     // legs: hip pivot, thigh, knee pivot, shin, shoe
     function leg(side){
       var hip = new T.Group(); hip.position.set(side * .055 * hips, 0, 0);
-      var bare = O.cut === 'shorts';
-      hip.add(mesh(cyl(.05 * frail * hips, .045 * frail, .17), O.bottom));
+      var bare = O.cut === 'shorts' || O.cut === 'skirt';
+      hip.add(mesh(cyl(.05 * frail * hips, .045 * frail, .17), O.cut === 'skirt' ? skin : O.bottom));
       var knee = new T.Group(); knee.position.y = -.16; hip.add(knee);
       knee.add(mesh(cyl(.038 * frail, .034 * frail, .15), bare ? skin : O.bottom));
       var foot = new T.Group(); foot.position.y = -.16; knee.add(foot);
@@ -119,7 +125,7 @@
     hipsG.add(legL.hip, legR.hip);
     // torso: chest, a shirt hem, clothing layers
     var chest = mesh(sph(.12, 1.05 * wide, 1.15, .82).translate(0, .12, 0), O.top); torso.add(chest);
-    torso.add(mesh(new T.CylinderGeometry(.1 * hips, .105 * hips, .08, 10).translate(0, .01, 0), O.cut === 'shorts' || O.cut === 'pants' ? O.bottom : O.top));
+    torso.add(mesh(new T.CylinderGeometry(.1 * hips, .105 * hips, .08, 10).translate(0, .01, 0), O.cut === 'shorts' || O.cut === 'pants' || O.cut === 'skirt' ? O.bottom : O.top));
     if (O.tatters){ // holes and patches on a faded tee, and a ragged hem
       torso.add(mesh(sph(.025, 1, 1, .4), '#5f625c', .05, .14, .095), mesh(sph(.018, 1, 1, .4), '#5f625c', -.06, .07, .093), mesh(new T.BoxGeometry(.04, .035, .01), '#a08a6a', -.03, .2, .094));
       for (var t = 0; t < 7; t++){ var ang = t / 7 * TAU; torso.add(mesh(new T.ConeGeometry(.018, .035, 4).rotateX(Math.PI), O.top, Math.sin(ang) * .115 * wide, .0, Math.cos(ang) * .09)); }
@@ -133,7 +139,8 @@
     if (O.belt) torso.add(mesh(new T.CylinderGeometry(.106 * hips, .106 * hips, .025, 10), O.belt, 0, .02, 0), mesh(new T.BoxGeometry(.03, .03, .02), '#d1a23a', 0, .02, .105));
     if (O.collar) torso.add(mesh(new T.TorusGeometry(.055, .014, 6, 12).rotateX(Math.PI / 2), O.collar, 0, .25, 0));
     if (O.tie) torso.add(mesh(new T.BoxGeometry(.025, .12, .012), O.tie, 0, .17, .105));
-    if (O.cut === 'skirt') torso.add(mesh(new T.CylinderGeometry(.1, .15, .1, 10), O.bottom, 0, -.03, 0));
+    if (O.cut === 'skirt'){ torso.add(mesh(new T.CylinderGeometry(.1 * hips, .16 * hips, .13, 10).translate(0, -.045, 0), O.bottom));
+      if (O.tatters) for (var q = 0; q < 6; q++){ var aq = q / 6 * TAU + .3; torso.add(mesh(new T.ConeGeometry(.02, .04, 4).rotateX(Math.PI), O.bottom, Math.sin(aq) * .15 * hips, -.125, Math.cos(aq) * .15 * hips)); } }
     // arms: shoulder pivot, upper arm, elbow pivot, forearm, hand
     function arm(side){
       var sh = new T.Group(); sh.position.set(side * .13 * wide, .2, 0);
@@ -189,7 +196,7 @@
     var face0 = O.stache;
     var av = {
       root: root, spec: spec, tier: spec.tier, expr: '',
-      setExpression: function(e){ if (!faceX || e === av.expr) return; av.expr = e; drawFace(faceX, e, spec.eyes, face0); faceTex.needsUpdate = true; },
+      setExpression: function(e){ if (!faceX || e === av.expr) return; av.expr = e; drawFace(faceX, e, spec.eyes, face0, spec.body); faceTex.needsUpdate = true; },
       pose: function(name, t, time){ animate(av, name, t || 0, time || 0); },
       dispose: function(){ geos.forEach(function(x){ x.dispose(); }); kit.dispose(); if (faceTex) faceTex.dispose(); root.traverse(function(o){ if (o.material && o.material.userData !== undefined && o.material.map === faceTex) o.material.dispose(); }); },
       j: { hips: hipsG, torso: torso, neck: neck, head: head, armL: armL, armR: armR, legL: legL, legR: legR, pet: pet, cape: cape, flame: flame },
@@ -206,11 +213,11 @@
     var cap = function(sy){ return new T.SphereGeometry(HR * 1.05, 12, 8, 0, TAU, 0, Math.PI * (sy || .52)).translate(0, .11, -.01); };
     switch (spec.hair){
       case 'buzz': add(new T.SphereGeometry(HR * 1.015, 12, 8, 0, TAU, 0, Math.PI * .42).translate(0, .1, -.01)); break;
-      case 'short': add(cap(.5)); add(new T.BoxGeometry(.2, .05, .06), 0, .2, .12); break;
-      case 'long': add(cap(.55)); add(new T.CylinderGeometry(HR * 1.02, HR * 1.12, .26, 12, 1, true, Math.PI * .65, Math.PI * 1.7).translate(0, .02, -.01)); add(new T.BoxGeometry(.24, .05, .06), 0, .2, .12); break;
-      case 'ponytail': add(cap(.52)); add(new T.SphereGeometry(.06, 8, 6).scale(1, 1.6, 1), 0, .1, -.2); add(new T.BoxGeometry(.22, .05, .06), 0, .2, .12); break;
+      case 'short': add(cap(.5)); add(new T.BoxGeometry(.2, .04, .06), 0, .218, .11); break;
+      case 'long': add(cap(.55)); add(new T.CylinderGeometry(HR * 1.02, HR * 1.12, .26, 12, 1, true, Math.PI * .34, Math.PI * 1.32).translate(0, .02, -.01)); add(new T.BoxGeometry(.24, .04, .06), 0, .218, .11); break;
+      case 'ponytail': add(cap(.52)); add(new T.SphereGeometry(.06, 8, 6).scale(1, 1.6, 1), 0, .1, -.2); add(new T.BoxGeometry(.22, .04, .06), 0, .218, .11); break;
       case 'curly': add(cap(.5)); for (var i = 0; i < 9; i++){ var a = i / 9 * TAU; add(new T.SphereGeometry(.05, 7, 5), Math.cos(a) * HR * .85, .2 + Math.sin(i * 2.1) * .02, Math.sin(a) * HR * .8); } break;
-      case 'bob': add(cap(.56)); add(new T.CylinderGeometry(HR * 1.06, HR * 1.12, .14, 12, 1, true, Math.PI * .7, Math.PI * 1.6).translate(0, .07, -.01)); add(new T.BoxGeometry(.24, .05, .06), 0, .2, .12); break;
+      case 'bob': add(cap(.56)); add(new T.CylinderGeometry(HR * 1.06, HR * 1.12, .14, 12, 1, true, Math.PI * .3, Math.PI * 1.4).translate(0, .07, -.01)); add(new T.BoxGeometry(.24, .04, .06), 0, .218, .11); break;
       default: // messy: tufts sticking out every which way
         add(cap(.5));
         for (var k = 0; k < 7; k++){ var b = k / 7 * TAU, m = add(new T.ConeGeometry(.04, .09, 5), Math.cos(b) * HR * .7, .24, Math.sin(b) * HR * .6); m.rotation.set(Math.sin(b) * .9, 0, -Math.cos(b) * .9); }
