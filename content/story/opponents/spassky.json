@@ -1,0 +1,71 @@
+{
+  "id": "spassky",
+  "chapter": 3,
+  "based_on": "Boris Spassky (1937-2025)",
+  "rating": 2200,
+  "name": "Boris Spaaswell",
+  "title": "The Relaxed Universal",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Plays tennis between moves, claiming it warms up the knight",
+    "Stands and applauds brilliant opponent moves even when losing badly",
+    "Treats every game like a friendly match, never raising his voice",
+    "Wears a crisp white shirt to every game, even in the rain",
+    "Says good game after every exchange, including checks"
+  ],
+  "lore": [
+    "Known as a relaxed, universal player who was also a keen tennis fan.",
+    "A famous gentleman who stood and applauded a brilliant game his opponent won against him in 1972.",
+    "Played at a high level for decades with a calm, dignified demeanor."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "swept",
+    "hair_color": "#4a3728",
+    "outfit": "A crisp white tennis shirt with a chess pin on the collar",
+    "prop": "A tennis racket leaning against the chair, used to point at the board"
+  },
+  "style": { "aggression": 0.4, "caution": 0.5, "trickery": 0.3, "favourite_piece": "q" },
+  "lines": {
+    "start": [
+      "Good game, good light, good move. Let us begin.",
+      "I play every piece equally. It is very relaxing.",
+      "Tennis warm-up done. Now for chess."
+    ],
+    "capture": [
+      "A fine capture. Well played, even against me.",
+      "That piece was in the way. Thank you for removing it."
+    ],
+    "captured": [
+      "A fair exchange. I still have my smile.",
+      "You take my knight. I take your patience."
+    ],
+    "check": [
+      "Check. Your king is uncomfortable. I understand.",
+      "Check. Please move calmly."
+    ],
+    "win": [
+      "A lovely game. You earned this.",
+      "I enjoy chess. Today it went your way."
+    ],
+    "lose": [
+      "A brilliant game from you. I applaud.",
+      "You play beautifully. I will practice my tennis."
+    ],
+    "idle": [
+      "Take your time. I am perfectly relaxed.",
+      "The position is clear. No need to rush."
+    ],
+    "catchphrase": [
+      "Good game!",
+      "Relax and play.",
+      "Every piece has a story."
+    ]
+  },
+  "unlock": {
+    "type": "emote",
+    "id": "spassky-stand-applaud",
+    "name": "Gentleman's Applause",
+    "pitch": "Your avatar stands up from the chair and applauds the board after a loss."
+  }
+}

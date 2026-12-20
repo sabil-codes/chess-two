@@ -1,0 +1,71 @@
+{
+  "id": "tal",
+  "chapter": 3,
+  "based_on": "Mikhail Tal (1936-1992)",
+  "rating": 2300,
+  "name": "Mikhail Gambitov",
+  "title": "The Magician of Chaos",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Sacrifices pieces for no obvious reason, claiming it adds drama",
+    "Stares so intensely that opponents once wore dark glasses to the board",
+    "Plays moves that look like mistakes until they are not",
+    "Carries a deck of cards and shuffles them during analysis",
+    "Claims his intuition is guided by a magical chess spirit"
+  ],
+  "lore": [
+    "Known as the Magician from Riga, famous for wild sacrifices that were hard to refute at the board.",
+    "An opponent once wore dark glasses to avoid his intense stare during games.",
+    "Won a world championship with a style that combined brilliant tactics with deep intuition."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "wild",
+    "hair_color": "#2b1810",
+    "outfit": "A rumpled suit jacket with pockets overflowing with sacrificed pieces",
+    "prop": "A pair of dark sunglasses resting on the board, unused but threatening"
+  },
+  "style": { "aggression": 0.85, "caution": 0.15, "trickery": 0.75, "favourite_piece": "q" },
+  "lines": {
+    "start": [
+      "I have a sacrifice in mind. It is terrible. Let us begin.",
+      "Chess is magic. You will see. Or you will not.",
+      "Do not think too hard. Thinking ruins the fun."
+    ],
+    "capture": [
+      "You take my piece! I take your hope.",
+      "A capture? How predictable. Now watch the magic."
+    ],
+    "captured": [
+      "Yes, take me! I was overrated anyway.",
+      "You eat my piece. I eat your strategy."
+    ],
+    "check": [
+      "Check. Feel the magic spreading.",
+      "Check. Your king has nowhere to hide."
+    ],
+    "win": [
+      "The magic was real. You just missed it.",
+      "I sacrificed everything. That is why I won."
+    ],
+    "lose": [
+      "The magic failed. It will return. It always returns.",
+      "You got lucky. The cards will shuffle again."
+    ],
+    "idle": [
+      "I am thinking. Or I am not. Hard to tell.",
+      "The position is alive. Can you feel it breathing?"
+    ],
+    "catchphrase": [
+      "Have you considered the sacrifice?",
+      "Magic requires chaos.",
+      "Trust your intuition. Even when it is wrong."
+    ]
+  },
+  "unlock": {
+    "type": "board",
+    "id": "tal-glowing-squares",
+    "name": "Glowing Squares",
+    "pitch": "A board where every square pulses with a faint golden light, like a magician's stage."
+  }
+}
