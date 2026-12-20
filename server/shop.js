@@ -79,16 +79,18 @@ const botTier = u => AV.tierFor(Math.floor(((u.games_turns || 0) + (u.games_real
 // the tier their online wins earned, and only skins and gear they own.
 function buddyLook(db, u){
   if (!u) return null;
-  if (u.is_bot){ // simulated players: a look from their name; about one in three wears a parody character's skin
-    const spec = AV.specFor(u.username, botTier(u)), h = [...String(u.username)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-    if (h % 3 === 0) spec.skin = ['magnum', 'checkcaru', 'danny'][(h >>> 3) % 3];
+  if (u.is_bot){ // simulated players: a look from their name, mostly in the Chud's tattered clothes;
+    // about one in four wears a parody character's skin, a few show off the outfit their rating has earned
+    const h = [...String(u.username)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+    const spec = AV.specFor(u.username, h % 5 === 1 ? botTier(u) : 0);
+    if (h % 4 === 0) spec.skin = ['magnum', 'checkcaru', 'danny'][(h >>> 3) % 3];
     return spec;
   }
   const owned = perksOf(db, u), max = AV.tierFor(winsOf(db, u));
   let saved = null;
   try { saved = u.buddy ? JSON.parse(u.buddy) : null; } catch (e) { saved = null; }
   const spec = AV.sanitize(saved || AV.specFor(u.username, max), owned, max);
-  if (!saved) spec.tier = max;
+  if (!saved) spec.tier = 0; // everyone wears the Chud's tattered clothes until they pick another outfit they've earned
   return spec;
 }
 // the emotes this player may send now

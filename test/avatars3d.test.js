@@ -45,7 +45,7 @@ test('every body, tier, skin and piece of gear builds a light 3D avatar', () => 
     most = Math.max(most, tris(av.root));
     av.dispose();
   }
-  assert.ok(most < 10000, `the heaviest avatar has ${most} triangles (ink outlines included)`);
+  assert.ok(most < 16000, `the heaviest avatar has ${most} triangles (ink outlines included)`);
 });
 
 test('the Chud starts everyone off in three body types; tiers unlock by online wins', () => {

@@ -418,8 +418,9 @@
     avLights[1].position.set(3, 9, 8); avLights[2].position.set(-6, 4, -8);
     scene.add(...avLights);
     const avSlots = {};
-    for (const [k, x, z, yaw] of [['near', -AV_X, AV_Z, Math.PI - 0.55], ['far', AV_X, -AV_Z, -0.55]]) {
-      const g = new T.Group(); g.position.set(x, 0.02, z); g.scale.setScalar(AV_S);
+    // yours turned well toward the board on its right; your opponent a little nearer you than the far corner
+    for (const [k, x, z, yaw] of [['near', -AV_X, AV_Z, Math.PI - 0.9], ['far', AV_X, -AV_Z + 0.9, -0.55]]) {
+      const g = new T.Group(); g.position.set(x, 0.02, z); g.scale.setScalar(AV_S); g.userData.x = x;
       const pad = new T.Mesh(new T.CircleGeometry(0.3, 24).rotateX(-Math.PI / 2), new T.MeshBasicMaterial(Object.assign({ map: GLOW, color: 0x2fd3b4, opacity: 0.45 }, add)));
       pad.position.y = 0.005; g.add(pad); g.visible = false; scene.add(g);
       avSlots[k] = { g, yaw, av: null };
@@ -435,7 +436,11 @@
         if (!av) continue;
         if (av.root.parent !== sl.g) sl.g.add(av.root);
         av.root.position.set(0, 0, 0); av.root.scale.setScalar(1);
-        av.baseYaw = sl.yaw;
+        // running on at the start of a game: from off the side, facing the way it runs, turning to face the board at the end
+        const ek = o.enter === undefined ? 1 : Math.max(0, Math.min(1, o.enter)), ee = ek * ek * (3 - 2 * ek), dir = k === 'near' ? -1 : 1;
+        sl.g.position.x = sl.g.userData.x + (1 - ee) * 4 * dir;
+        const run = dir < 0 ? Math.PI / 2 : -Math.PI / 2, turn = Math.max(0, (ek - .8) / .2);
+        av.baseYaw = ek < 1 ? run + (sl.yaw - run) * turn * turn * (3 - 2 * turn) : sl.yaw;
         try { av.pose(o.name || 'idle', o.t || 0, o.time || 0); } catch (e) { /* a pose never stops the board */ }
       }
       if (key !== avKey) { avKey = key; fit(); }
@@ -621,7 +626,7 @@
       const e = H0 + 0.36, pts = [[-e, 0, -e], [e, 0, -e], [-e, 0, e], [e, 0, e], [-e, -0.42, e], [e, -0.42, e], [-H0, 1.6, -H0], [H0, 1.6, -H0]];
       // room for the avatars beside the board (their heads and feet)
       if (avKey.includes('near')) pts.push([-AV_X - 0.6, 0, AV_Z + 0.5], [-AV_X - 0.6, AV_S * 1.15, AV_Z]);
-      if (avKey.includes('far')) pts.push([AV_X + 0.6, AV_S * 1.2, -AV_Z], [AV_X + 0.6, 0, -AV_Z - 0.4]);
+      if (avKey.includes('far')) pts.push([AV_X + 0.6, AV_S * 1.2, -AV_Z + 0.9], [AV_X + 0.6, 0, -AV_Z + 0.5]);
       let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
       for (const q of pts) { tmpV.set(q[0], q[1], q[2]).project(cam); x0 = Math.min(x0, tmpV.x); x1 = Math.max(x1, tmpV.x); y0 = Math.min(y0, tmpV.y); y1 = Math.max(y1, tmpV.y); }
       const s = Math.max((x1 - x0) / 1.96, (y1 - y0) / 1.94);

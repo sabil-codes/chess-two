@@ -18,7 +18,7 @@
     { id: 'tan', hex: '#a86f48' }, { id: 'brown', hex: '#8a5634' }, { id: 'deep', hex: '#6a3f26' }, { id: 'ebony', hex: '#4a2b1b' }
   ];
   var OPEN_TONES = 1;
-  var HAIR = ['messy', 'short', 'long', 'ponytail', 'buzz', 'curly', 'bob'];
+  var HAIR = ['messy', 'short', 'swept', 'spiky', 'long', 'ponytail', 'buzz', 'curly', 'bob'];
   var HAIR_COLORS = ['#3b2a1e', '#1d1a17', '#8a5a2b', '#d8b46a', '#b23a2a', '#e8e2d4', '#3f6fd6', '#d65ab0'];
   var EYES = ['round', 'sharp', 'sleepy'];
   var SLOTS = ['head', 'face', 'back', 'hand', 'pet'];
@@ -94,7 +94,8 @@
     return sanitize({ body: BODIES[r(3)].id, tone: TONES[0].id, hair: HAIR[r(HAIR.length)], hairColor: HAIR_COLORS[r(4)], eyes: EYES[r(EYES.length)], tier: tier || 0 });
   }
   // a parody rival's look, for the computer opponents
-  function rival(id){ return sanitize({ body: 'm', hair: id === 'danny' ? 'buzz' : 'short', hairColor: id === 'magnum' ? '#d8b46a' : '#1d1a17', eyes: 'sharp', tier: 3, skin: id }); }
+  // the parody characters' own looks: Magnum swept-back blond, Checkcaru black spikes, Danny under his top hat
+  function rival(id){ return sanitize({ body: 'm', hair: id === 'danny' ? 'buzz' : id === 'magnum' ? 'swept' : 'spiky', hairColor: id === 'magnum' ? '#d8b46a' : '#1d1a17', eyes: id === 'checkcaru' ? 'round' : 'sharp', tier: 3, skin: id }); }
   return { BODIES: BODIES, TONES: TONES, OPEN_TONES: OPEN_TONES, HAIR: HAIR, HAIR_COLORS: HAIR_COLORS, EYES: EYES, SLOTS: SLOTS,
     TIERS: TIERS, SKINS: SKINS, GEAR: GEAR, skinMap: skinMap, gearMap: gearMap, DEFAULT: DEFAULT,
     tierFor: tierFor, sanitize: sanitize, specFor: specFor, rival: rival, toneHex: function(id){ for (var i = 0; i < TONES.length; i++) if (TONES[i].id === id) return TONES[i].hex; return TONES[0].hex; } };

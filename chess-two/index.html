@@ -52,7 +52,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 body.avs .wrap{max-width:1360px}
 body.avs .arena{margin-left:184px;width:min(calc(100vw - 594px),calc(100dvh - 140px),700px)}
 .b3on .buddy,.b3on .bmini{visibility:hidden} /* the 3D board stands the avatars beside the board itself */
-.bar.top .buddy{top:-6px}.bar.bottom .buddy{bottom:-6px}
+.bar.top .buddy{top:34px}.bar.bottom .buddy{bottom:-6px}
 .bmini{width:52px;height:68px;flex:none;display:none;margin:-18px 0 -16px}
 .bubble{position:absolute;right:calc(100% + 60px);max-width:230px;padding:7px 11px;border-radius:12px;background:#f6f1e4;color:#1d1a17;font-size:13px;font-weight:600;line-height:1.3;box-shadow:0 6px 18px -6px rgba(0,0,0,.45);z-index:4;pointer-events:none;animation:bub .25s ease-out}
 .bar.top .bubble{top:-44px;right:calc(100% + 30px)}.bar.bottom .bubble{bottom:200px;right:calc(100% + 30px)}
@@ -2225,9 +2225,22 @@ function avatarFor(n){
 }
 // you from behind, the other side from the front (both from the front in a game for two on one screen, White behind)
 const avView = n => n === mySide() ? 'back' : 'front';
-const avPose = n => BEM[n] ? BEM[n].pose : (st.over ? (st.over === n ? 'win' : st.over === 'draw' ? 'idle' : 'lose') : 'idle');
+// at the start of each game both avatars run on from the side (yours first), then square up in a fighting stance
+let ENTER = {game:null, t:9};
+const ENTER_S = 1.5, smooth = k => k*k*(3-2*k);
+const enterK = n => Math.max(0,Math.min(1,(ENTER.t-(n === mySide() ? 0 : .35))/ENTER_S));
+const avPose = n => enterK(n) < 1 ? 'run' : BEM[n] ? BEM[n].pose : (st.over ? (st.over === n ? 'win' : st.over === 'draw' ? 'idle' : 'lose') : st.running ? 'stance' : 'idle');
+// where a running-on avatar is (2D canvas, in the avatar's own units) and which way it faces
+function avEnter(n){
+  const k = enterK(n), dir = n === mySide() ? -1 : 1; // you come from the left, your opponent from the right
+  if (k >= 1) return {};
+  const base = avView(n) === 'back' ? Math.PI+.85 : -.35, run = dir < 0 ? Math.PI/2 : -Math.PI/2, turn = Math.max(0,(k-.8)/.2);
+  return {x:(1-smooth(k))*1.7*dir, yaw:run+(base-run)*smooth(turn)};
+}
 function buddyTick(dt){
   budTime += dt;
+  if (st.running && st.startedAt !== ENTER.game) ENTER = {game:st.startedAt, t:0};
+  ENTER.t += dt;
   for (const n of ['w','b']) if (BEM[n] && (BEM[n].t += dt) > (CHS() ? CHS().POSE_SECONDS : 2.4)) BEM[n] = null;
   if (!NET && BUD.b && st.running){ // the computer side reacts: a rival with words, the plain computer with a wave and a nod
     const alive = s => pieces.filter(p => p.alive && p.side === s).length, now = {w:alive('w'), b:alive('b'), over:st.over || null, chk:!!(st.check && st.check.w), run:st.count > 0};
@@ -2255,7 +2268,7 @@ function buddyTick(dt){
       const w = cv.clientWidth, h = cv.clientHeight;
       if (cv.width !== Math.round(w*dpr2)){ cv.width = Math.round(w*dpr2); cv.height = Math.round(h*dpr2); }
       const x = cv.getContext('2d'); x.setTransform(dpr2,0,0,dpr2,0,0);
-      try { AVSTAGE.draw(x,w,h,av,{view:avView(n), name:avPose(n), t:BEM[n] ? BEM[n].t : 0, time:budTime+(n === 'b' ? 1.3 : 0)}); } catch (e) {}
+      try { AVSTAGE.draw(x,w,h,av,Object.assign({view:avView(n), name:avPose(n), t:BEM[n] ? BEM[n].t : 0, time:budTime+(n === 'b' ? 1.3 : 0)},avEnter(n))); } catch (e) {}
     }
   }
 }
@@ -2264,7 +2277,7 @@ function avatars3d(){
   const me = mySide(), them = me === 'w' ? 'b' : 'w', out = {};
   for (const [slot, n] of [['near', me], ['far', them]]){
     const av = avatarFor(n);
-    if (av) out[slot] = {av, name:avPose(n), t:BEM[n] ? BEM[n].t : 0, time:budTime+(n === 'b' ? 1.3 : 0)};
+    if (av) out[slot] = {av, name:avPose(n), t:BEM[n] ? BEM[n].t : 0, time:budTime+(n === 'b' ? 1.3 : 0), enter:enterK(n)};
   }
   return out;
 }

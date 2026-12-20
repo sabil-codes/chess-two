@@ -89,7 +89,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   $('need-login').hidden = !!user;
   $('parody-note').textContent = C.PARODY_NOTE;
   const own = id => perks.includes(id);
-  const NAMES = { messy:'Messy', short:'Short', long:'Long', ponytail:'Ponytail', buzz:'Buzz cut', curly:'Curly', bob:'Bob', round:'Round', sharp:'Sharp', sleepy:'Sleepy' };
+  const NAMES = { messy:'Messy', short:'Short', swept:'Swept back', spiky:'Spiky', long:'Long', ponytail:'Ponytail', buzz:'Buzz cut', curly:'Curly', bob:'Bob', round:'Round', sharp:'Sharp', sleepy:'Sleepy' };
   const label = v => NAMES[v] || v.replace(/^\w/, c => c.toUpperCase());
   const opt = (k, v, text, extra) => `<button data-k="${esc(k)}" data-v="${esc(v)}" aria-pressed="${String(spec[k] === v || (k.startsWith('gear.') && spec.gear[k.slice(5)] === v))}"${extra || ''}>${text}</button>`;
   function tier(){

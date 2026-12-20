@@ -127,3 +127,9 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - Avatars have ink outlines (inverted hull in avatar3d.js `toonKit().ink`); tiers start at Chud (shivering) and the first online win makes a Normie. The game page keeps an avatar column left of the board (`body.avs`).
 - Puzzles: `POST /api/puzzles/:id/solution` plays the catalog line; solving after looking earns no points (migration 011, `puzzle_reveals`).
 - site/welcome.js: Magnum Carlton's first-visit welcome on the home page (`?welcome=1` to see it again); your avatar then stays at the side of the home page.
+
+## v4.3 (Dec 20): better 3D players
+- site/avatar3d.js: faces drawn at 512 px (irises, lids, lashes, brows in the hair colour, nose, mouths, stubble, a sweat bead when scared), a small 3D nose and cheeks, hair built from locks (styles messy, short, swept, spiky, long, ponytail, buzz, curly, bob), hands with thumbs, cuffs, shoes on soles. Outfit fields `expr`, `stubble`, `thickBrow`, `iris`, `hood`. No caps on the tier outfits.
+- Poses `walk`, `run`, `stance` (fighting stance; the Chud's shakes) loop while asked for. The game page runs both avatars on at each game start, then holds the stance (`avEnter`, `ENTER`); board3d does the same with `o.enter`.
+- Everyone wears the Chud's clothes until they pick an outfit they've earned; most simulated players do too.
+- No outside character packs were used (this environment can't reach the asset sites).
