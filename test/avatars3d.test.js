@@ -61,7 +61,7 @@ test('every look has a light model file with the shared skeleton', async () => {
     g.scene.traverse(o => { if (o.isBone) bones.add(o.name); });
     for (const b of ['pelvis', 'spine_02', 'spine_03', 'neck_01', 'head', 'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r'])
       assert.ok(bones.has(b), m + ' has the bone ' + b);
-    assert.ok(tris(g.scene) < 26000, `${m} has ${tris(g.scene)} triangles`);
+    assert.ok(tris(g.scene) < 34000, `${m} has ${tris(g.scene)} triangles`);
   }
 });
 

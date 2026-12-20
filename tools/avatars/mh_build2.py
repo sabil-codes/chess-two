@@ -63,7 +63,7 @@ if A.get('export'):
                 except Exception as e: print('MODERR',o.name,m.name,e); o.modifiers.remove(m)
     tris0=sum(len(o.data.polygons) for o in meshes)
     for o in meshes:
-        n=len(o.data.polygons); r=A.get('dec',{}).get(o.name.split('.',1)[-1], 0.33 if n>3000 else (0.5 if n>1200 else 1.0))
+        n=len(o.data.polygons); r=A.get('dec',{}).get(o.name.split('.',1)[-1], 0.6 if n>3000 else (0.7 if n>1200 else 1.0))
         if r<1:
             bpy.context.view_layer.objects.active=o
             d=o.modifiers.new('dec','DECIMATE'); d.ratio=r
