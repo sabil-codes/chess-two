@@ -168,7 +168,11 @@
       var n = (o.material.name || '') + ' ' + o.name;
       if (/casualsuit/i.test(n)){ o.material = o.material.clone(); o.material.color = new T.Color(dye); }
     });
-    av.root.add(holder); av.model = holder; av.bones = bones; av.rest = rest;
+    // skin and cloth are matte: no metal, rough enough not to look like plastic, and they take the reflected room light
+  model.traverse(function(o){ if (!o.isMesh || !o.material) return; var ms = Array.isArray(o.material) ? o.material : [o.material];
+    ms.forEach(function(m){ if (!m.isMeshStandardMaterial) return; m.metalness = 0; m.roughness = Math.max(.6, m.roughness || 0); m.envMapIntensity = .9;
+      if (m.map) m.map.anisotropy = 4; }); });
+  av.root.add(holder); av.model = holder; av.bones = bones; av.rest = rest;
     holder.updateMatrixWorld(true);
     var g = spec.gear || {};
     if (Object.keys(g).some(function(s){ return g[s]; }) && bones.head){
@@ -196,7 +200,8 @@
   // a figure seen with its own left arm on screen-left ("L" = the character's right side, at -x), so L maps to *_r bones.
   // Every bone turns relative to its rest pose, with the same local axes as in Blender: upperarm X swings forward,
   // Z raises (left) or lowers (right) from the A-pose; lowerarm and calf X bend; thigh X swings back; spine/neck X lean forward.
-  var REST_OUT = .84; // the A-pose: arms rest about 48 degrees out from the body
+  var REST_OUT = .84;
+  var ELBOW = .55; // the pose numbers were written for a drawn figure; the real forearm needs about half the bend (checked by hand position) // the A-pose: arms rest about 48 degrees out from the body
   var _e, _q;
   function rot(av, name, x, y, z, order){
     var b = av.bones[name]; if (!b) return;
@@ -213,8 +218,14 @@
     rot(av, 'spine_03', (pose.sx || 0) * .5, (pose.sy || 0) * .5, -(pose.sz || 0) * .5);
     rot(av, 'neck_01', (pose.nx || 0) * .5, (pose.ny || 0) * .5, -(pose.nz || 0) * .5);
     rot(av, 'head', (pose.nx || 0) * .5, (pose.ny || 0) * .5, -(pose.nz || 0) * .5);
-    var arm = function(sfx, v, sgn){ v = v || [0, .15, .2]; rot(av, 'upperarm_' + sfx, v[0], 0, sgn * ((v[1] || 0) - REST_OUT), 'ZXY'); rot(av, 'lowerarm_' + sfx, v[2] || 0, 0, 0); };
+    var arm = function(sfx, v, sgn){ v = v || [0, .15, .2]; rot(av, 'upperarm_' + sfx, v[0], 0, sgn * ((v[1] || 0) - REST_OUT), 'ZXY'); rot(av, 'lowerarm_' + sfx, (v[2] || 0) * ELBOW, 0, 0); };
     arm('r', pose.L, -1); arm('l', pose.R, 1);
+    // fingers: open hands, or curled into fists (pose.fist 0..1)
+    var f = pose.fist || 0, fingers = ['index', 'middle', 'ring', 'pinky'];
+    ['l', 'r'].forEach(function(sfx){
+      fingers.forEach(function(fn, i){ for (var j = 1; j <= 3; j++) rot(av, fn + '_0' + j + '_' + sfx, (.12 + i * .03) + f * (j === 1 ? 1.35 : 1.45), 0, 0); });
+      rot(av, 'thumb_02_' + sfx, f * .5, 0, 0); rot(av, 'thumb_03_' + sfx, f * .6, 0, 0);
+    });
     var leg = function(sfx, v){ v = v || [0, 0]; rot(av, 'thigh_' + sfx, v[0] || 0, 0, -(v[2] || 0)); rot(av, 'calf_' + sfx, v[1] || 0, 0, 0); rot(av, 'foot_' + sfx, -((v[0] || 0) + (v[1] || 0)) * .5, 0, 0); };
     leg('r', pose.lL); leg('l', pose.lR);
   }
@@ -240,7 +251,7 @@
       case 'think': p.R = mix(base.R, [1.1, .2, 2.3]); p.L = mix(base.L, [.6, .3, 1.6]); p.nz = num(0, .15); p.nx = num(p.nx, .1); break;
       case 'cheer': p.L = mix(base.L, [0, 2.8, .2]); p.R = mix(base.R, [0, 2.8, .2]); p.bob += Math.abs(s(t * 9)) * .05 * e; p.sx = num(p.sx, -.1); break;
       case 'dance': p.L = mix(base.L, [.5 + s(t * 8) * .6, 1.2, 1.4]); p.R = mix(base.R, [.5 - s(t * 8) * .6, 1.2, 1.4]); p.hz = s(t * 8) * .12 * e; p.bob += Math.abs(s(t * 8)) * .025 * e; break;
-      case 'flex': p.L = mix(base.L, [0, 1.6, 2.3]); p.R = mix(base.R, [0, 1.6, 2.3]); p.sx = num(p.sx, -.08); p.bob += s(t * 5) * .004; break;
+      case 'flex': p.fist = 1; p.L = mix(base.L, [0, 1.6, 2.3]); p.R = mix(base.R, [0, 1.6, 2.3]); p.sx = num(p.sx, -.08); p.bob += s(t * 5) * .004; break;
       case 'clap': { var c = Math.abs(s(t * 11)); p.L = mix(base.L, [1.3, .25 - c * .2, 1.2]); p.R = mix(base.R, [1.3, .25 - c * .2, 1.2]); break; }
       case 'point': p.R = mix(base.R, [1.5, .1, .05]); p.sx = num(p.sx, .05); p.sy = num(0, -.2); break;
       case 'facepalm': p.R = mix(base.R, [1.6, .1, 2.5]); p.nx = num(p.nx, .35); p.sx = num(p.sx, .15); break;
@@ -256,12 +267,12 @@
       // walking and running on to the stage, then the fighting stance for the battle
       case 'walk': { var wk = s(time * 7); p.lL = [wk * .45, Math.max(0, -wk) * .5]; p.lR = [-wk * .45, Math.max(0, wk) * .5]; p.L = [-wk * .45, .12, .3]; p.R = [wk * .45, .12, .3];
         p.bob = Math.abs(wk) * .012; p.sx = .05 + .2 * (1 - P); p.nx = -.05; p.ny = 0; p.sz = 0; break; }
-      case 'run': { var rn = s(time * 13); p.lL = [rn * .8, .3 + Math.max(0, -rn) * 1.1]; p.lR = [-rn * .8, .3 + Math.max(0, rn) * 1.1]; p.L = [-rn * .9, .15, 1.5]; p.R = [rn * .9, .15, 1.5];
+      case 'run': { var rn = s(time * 13); p.fist = .7; p.lL = [rn * .8, .3 + Math.max(0, -rn) * 1.1]; p.lR = [-rn * .8, .3 + Math.max(0, rn) * 1.1]; p.L = [-rn * .9, .15, 1.5]; p.R = [rn * .9, .15, 1.5];
         p.bob = Math.abs(rn) * .035; p.sx = .28; p.nx = -.15; p.ny = 0; p.sz = 0; break; }
       case 'stance': { // fists up, feet apart, weight forward; the chud's fists shake and its knees knock
-        var br = s(time * 2.4) * .008, sh = (1 - P) * .05 * s(time * 29);
+        var br = s(time * 2.4) * .008, sh = (1 - P) * .05 * s(time * 29); p.fist = .9;
         p.lL = [-.25, .35, -.14]; p.lR = [.3, .4, .14]; p.bob = -.025 + br; p.sx = .14 + .1 * (1 - P); p.sy = .22; p.sz = sh;
-        p.L = [1.15 - .4 * (1 - P), .35, 2.1 + sh * 3]; p.R = [1.45 - .4 * (1 - P), .22, 2.3 - sh * 3]; p.nx = -.12 + .1 * (1 - P); p.ny = -.18 + (1 - P) * .3 * s(time * .9); break; }
+        p.L = [.95 + .1 * (1 - P), .35, 2.1 + .4 * (1 - P) + sh * 3]; p.R = [1.05 + .1 * (1 - P), .3, 1.5 + .4 * (1 - P) - sh * 3]; p.nx = -.12 + .1 * (1 - P); p.ny = -.18 + (1 - P) * .3 * s(time * .9); break; }
       case 'lose': p.sx = num(p.sx, .5); p.nx = num(p.nx, .5); p.L = mix(base.L, [0, .05, .1]); p.R = mix(base.R, [0, .05, .1]); p.bob -= .02 * e; break;
     }
     set(av, e, p); petIdle(av, time);
@@ -275,43 +286,141 @@
 
 
   // ---- a stage: one WebGL renderer drawing avatars into ordinary 2D canvases ----
+  // soft round textures: a contact shadow, a floor glow, a spotlight pool
+  function radial(T, stops){
+    var c = document.createElement('canvas'); c.width = c.height = 128; var x = c.getContext('2d');
+    var g = x.createRadialGradient(64, 64, 0, 64, 64, 64); stops.forEach(function(s){ g.addColorStop(s[0], s[1]); });
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128); var t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t;
+  }
+  var envP = null;
+  // studio-style reflected light (three.js RoomEnvironment, MIT), loaded the first time a stage is made
+  function roomEnv(T, renderer, scene){
+    if (!envP) envP = (T.RoomEnvironment ? Promise.resolve() : script(BASE + 'vendor/RoomEnvironment.js')).then(function(){ return true; }, function(){ return false; });
+    envP.then(function(ok){
+      if (!ok || !T.RoomEnvironment) return;
+      try { var pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(new T.RoomEnvironment(), .04).texture; pm.dispose(); } catch (e) {}
+    });
+  }
+  // the battle column: you in front, seen from behind, your opponent further back facing you (numbers checked in tools/avatars/battle.py)
+  var BATTLE = { near: { x: -.06, z: .5, yaw: Math.PI + .65 }, far: { x: .07, z: -1.05, yaw: -.2 }, cam: [0, 1.42, 2.2], look: [0, .5, -.4], fov: 31 };
+
   function createStage(T, opts){
     opts = opts || {};
     var canvas = document.createElement('canvas'), renderer;
     try { renderer = new T.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true, preserveDrawingBuffer: true }); } catch (e) { return null; }
     renderer.setClearColor(0x000000, 0);
     renderer.outputEncoding = T.sRGBEncoding;
-    var scene = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, .05, 20);
-    scene.add(new T.HemisphereLight(0xfff4e8, 0x40404a, 1.05));
-    var key = new T.DirectionalLight(0xffffff, 1.35); key.position.set(1.5, 2.5, 2.5); scene.add(key);
-    var rim = new T.DirectionalLight(0x9fe3ff, .55); rim.position.set(-2, 1.5, -2.5); scene.add(rim);
-    var shadow = new T.Mesh(new T.CircleGeometry(.24, 20).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .25 }));
-    scene.add(shadow);
+    renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2; // film-like light instead of flat sRGB
+    var scene = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, .05, 30);
+    roomEnv(T, renderer, scene);
+    var hemi = new T.HemisphereLight(0xfff4e8, 0x2a2e3a, .55); scene.add(hemi);
+    var key = new T.DirectionalLight(0xfff1e0, 1.6); key.position.set(1.5, 2.5, 2.5); scene.add(key);
+    var rim = new T.DirectionalLight(0x9fe3ff, 1.1); rim.position.set(-2, 1.5, -2.5); scene.add(rim);
+    var shadowTex = radial(T, [[0, 'rgba(0,0,0,.62)'], [.45, 'rgba(0,0,0,.35)'], [1, 'rgba(0,0,0,0)']]);
+    var blob = function(r){ var m = new T.Mesh(new T.PlaneGeometry(r * 2, r * 2).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, toneMapped: false })); m.position.y = .002; m.renderOrder = 1; return m; };
+    var shadow = blob(.3); scene.add(shadow);
+    // the battle floor: a dark round stage that fades into the background, with a warm pool of light under each player
+    var floorGroup = new T.Group();
+    floorGroup.add(new T.Mesh(new T.PlaneGeometry(7, 7).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: radial(T, [[0, '#2c3a52'], [.5, '#162034'], [1, 'rgba(10,14,24,0)']]), transparent: true, depthWrite: false })));
+    var pool = radial(T, [[0, 'rgba(255,214,140,.45)'], [.5, 'rgba(255,190,110,.14)'], [1, 'rgba(255,190,110,0)']]);
+    var pools = {}, shadows = {};
+    ['near', 'far'].forEach(function(k){
+      var p = new T.Mesh(new T.PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: pool, transparent: true, depthWrite: false, toneMapped: false }));
+      p.position.set(BATTLE[k].x, .001, BATTLE[k].z); floorGroup.add(p); pools[k] = p;
+      shadows[k] = blob(.32); shadows[k].position.set(BATTLE[k].x, .003, BATTLE[k].z); floorGroup.add(shadows[k]);
+    });
+    floorGroup.visible = false; scene.add(floorGroup);
+    var spots = ['near', 'far'].map(function(k){
+      var L = new T.SpotLight(0xffe2b8, 2.2, 0, .55, .6, 0); L.position.set(BATTLE[k].x + .6, 3.2, BATTLE[k].z + 1.2); L.target.position.set(BATTLE[k].x, .45, BATTLE[k].z);
+      L.visible = false; scene.add(L); scene.add(L.target); return L;
+    });
     var dpr = Math.min(2, (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1));
+    function size(w, h){ var pw = Math.max(1, Math.round(w * dpr)), ph = Math.max(1, Math.round(h * dpr)); if (canvas.width !== pw || canvas.height !== ph) renderer.setSize(pw, ph, false); }
+    function waitFor(av, again){ if (!av.ready && !av._waiting){ av._waiting = true; av.whenReady.then(function(){ av._waiting = false; if (av.ready) again(); }); } }
     var stage = {
-      renderer: renderer,
-      // view 'front': the avatar faces you (your opponent); 'back': seen from behind, a little to the side (you)
+      renderer: renderer, scene: scene, BATTLE: BATTLE,
+      // one avatar, full body. view 'front': it faces you (your opponent); 'back': seen from behind, a little to the side (you)
       draw: function(ctx, w, h, av, o){
         o = o || {};
-        if (!av.ready){ // draw it again once its model has loaded (pages that draw only once still get a picture)
-          av._wait = [ctx, w, h, o];
-          if (!av._waiting){ av._waiting = true; av.whenReady.then(function(){ var a = av._wait; if (a && av.ready) stage.draw(a[0], a[1], a[2], av, a[3]); }); }
-        }
-        var pw = Math.max(1, Math.round(w * dpr)), ph = Math.max(1, Math.round(h * dpr));
-        if (canvas.width !== pw || canvas.height !== ph) renderer.setSize(pw, ph, false);
+        waitFor(av, function(){ stage.draw(ctx, w, h, av, o); }); // pages that draw only once still get a picture
+        size(w, h);
         // 'back': you, turned toward the board on your right; 'front': your opponent, facing you a little turned
         av.baseYaw = o.yaw !== undefined ? o.yaw : o.view === 'back' ? Math.PI + .85 : -.35;
         animate(av, o.name || 'idle', o.t || 0, o.time || 0);
-        av.root.position.x = o.x || 0; shadow.position.x = o.x || 0; // o.x: running on from the side
-        cam.aspect = w / h; cam.position.set(0, .62, 3.1); cam.lookAt(0, .5, 0); cam.updateProjectionMatrix();
+        av.root.position.set(o.x || 0, 0, 0); shadow.position.x = o.x || 0; shadow.visible = true; floorGroup.visible = false;
+        hemi.intensity = .55; key.intensity = 1.6; spots.forEach(function(L){ L.visible = false; });
+        cam.fov = 26; cam.aspect = w / h; cam.position.set(0, .6, 2.45); cam.lookAt(0, .5, 0); cam.updateProjectionMatrix();
         var parent = av.root.parent; scene.add(av.root); renderer.render(scene, cam); scene.remove(av.root); if (parent) parent.add(av.root);
-        av.root.position.x = 0; shadow.position.x = 0;
+        av.root.position.set(0, 0, 0); shadow.position.x = 0;
         ctx.clearRect(0, 0, w, h); ctx.drawImage(canvas, 0, 0, w, h);
+      },
+      // both players on one stage (the game's battle column). sides: { near: {av, name, t, time, x, yaw}, far: {...} }
+      drawBattle: function(ctx, w, h, sides){
+        size(w, h);
+        shadow.visible = false; floorGroup.visible = true; hemi.intensity = .35; key.intensity = .9;
+        var added = [];
+        ['near', 'far'].forEach(function(k, i){
+          var s = sides[k]; spots[i].visible = !!s; pools[k].visible = shadows[k].visible = !!(s && s.av.ready);
+          if (!s) return;
+          var av = s.av, B = BATTLE[k];
+          waitFor(av, function(){});
+          av.baseYaw = s.yaw !== undefined ? s.yaw : B.yaw;
+          animate(av, s.name || 'idle', s.t || 0, s.time || 0);
+          av.root.position.set(B.x + (s.x || 0), 0, B.z); shadows[k].position.x = B.x + (s.x || 0);
+          added.push([av.root, av.root.parent]); scene.add(av.root);
+        });
+        cam.fov = BATTLE.fov; cam.aspect = w / h; cam.position.fromArray(BATTLE.cam); cam.lookAt(BATTLE.look[0], BATTLE.look[1], BATTLE.look[2]);
+        cam.updateProjectionMatrix(); renderer.render(scene, cam);
+        added.forEach(function(a){ scene.remove(a[0]); a[0].position.set(0, 0, 0); if (a[1]) a[1].add(a[0]); });
+        floorGroup.visible = false; spots.forEach(function(L){ L.visible = false; });
+        // a dark arena behind the players, then the 3D picture on top
+        var g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0a0f1a'); g.addColorStop(.45, '#121b2c'); g.addColorStop(1, '#0b101b');
+        ctx.clearRect(0, 0, w, h); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); ctx.drawImage(canvas, 0, 0, w, h);
       },
       dispose: function(){ renderer.dispose(); }
     };
     return stage;
   }
 
-  return { build: build, createStage: createStage, animate: animate, POSES: POSES, DUR: DUR, modelFor: modelFor, MODELS: MODELS, attach: attach, TIER_DYE: TIER_DYE };
+  // ---- no 3D here (WebGL off or missing): the same stage, drawn with a picture of each look (site/avatars3d/pics) ----
+  var pics = {};
+  function pic(name, view, again){
+    var k = name + '-' + (view === 'back' ? 'back' : 'front');
+    if (!pics[k]){ var im = new Image(); pics[k] = im; im.onload = function(){ (im._wait || []).forEach(function(f){ f(); }); im._wait = null; }; im.src = BASE + 'avatars3d/pics/' + k + '.webp'; }
+    var im2 = pics[k]; if (!(im2.complete && im2.naturalWidth)){ if (again){ im2._wait = im2._wait || []; if (im2._wait.length < 4) im2._wait.push(again); } return null; }
+    return im2;
+  }
+  // a picture standing with its feet at (cx, feet), h tall; the pictures are 300x420 with the figure's feet near the bottom
+  function stand(ctx, im, cx, feet, h, bob){ var w = h * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, cx - w / 2, feet - h * .97 + (bob || 0), w, h); }
+  function pictureStage(){
+    var stage = {
+      picture: true, BATTLE: BATTLE,
+      draw: function(ctx, w, h, av, o){
+        o = o || {};
+        var im = pic(av.name || modelFor(av.spec), o.view, function(){ stage.draw(ctx, w, h, av, o); });
+        ctx.clearRect(0, 0, w, h); if (!im) return;
+        var bob = Math.sin((o.time || 0) * 2.1) * h * .004;
+        ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(w / 2 + (o.x || 0) * h * .5, h * .93, w * .2, h * .025, 0, 0, 7); ctx.fill(); ctx.restore();
+        stand(ctx, im, w / 2 + (o.x || 0) * h * .5, h * .95, h * .98, bob);
+      },
+      drawBattle: function(ctx, w, h, sides){
+        var g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0a0f1a'); g.addColorStop(.45, '#121b2c'); g.addColorStop(1, '#0b101b');
+        ctx.clearRect(0, 0, w, h); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        var floor = ctx.createRadialGradient(w * .5, h * .62, 0, w * .5, h * .62, h * .55); floor.addColorStop(0, 'rgba(44,58,82,.9)'); floor.addColorStop(1, 'rgba(10,14,24,0)');
+        ctx.fillStyle = floor; ctx.fillRect(0, h * .2, w, h * .8);
+        var place = { far: { cx: .57, feet: .51, ht: .4, view: 'front' }, near: { cx: .42, feet: 1.06, ht: .78, view: 'back' } };
+        ['far', 'near'].forEach(function(k){
+          var s = sides[k]; if (!s) return; var P = place[k], im = pic(s.av.name || modelFor(s.av.spec), P.view);
+          var cx = (P.cx + (s.x || 0) * .35) * w, feet = P.feet * h, ht = P.ht * h;
+          var pool = ctx.createRadialGradient(cx, feet - ht * .02, 0, cx, feet - ht * .02, ht * .3); pool.addColorStop(0, 'rgba(255,214,140,.28)'); pool.addColorStop(1, 'rgba(255,190,110,0)');
+          ctx.fillStyle = pool; ctx.fillRect(cx - ht * .3, feet - ht * .32, ht * .6, ht * .6);
+          if (im) stand(ctx, im, cx, feet, ht, Math.sin((s.time || 0) * 2.1) * ht * .004);
+        });
+      },
+      dispose: function(){}
+    };
+    return stage;
+  }
+
+  return { build: build, createStage: createStage, pictureStage: pictureStage, BATTLE: BATTLE, animate: animate, POSES: POSES, DUR: DUR, modelFor: modelFor, MODELS: MODELS, attach: attach, TIER_DYE: TIER_DYE };
 });

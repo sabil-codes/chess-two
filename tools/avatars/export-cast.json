@@ -36,7 +36,7 @@
    "cortu_cargo_pants",
    "shoes02"
   ],
-  "post": "mh_tex.tatter(bpy.data.objects['Human.elvs_crude_t-shirt_male'],3,holes=11,dirt=1.0)\nmh_tex.tint(bpy.data.objects['Human.cortu_cargo_pants'],(.55,.5,.42),1.9)\nmh_tex.tatter(bpy.data.objects['Human.cortu_cargo_pants'],5,holes=7,dirt=1.0)\nmh_props.cut_below(bpy.data.objects['Human.cortu_cargo_pants'],(mh_props.bone_z(rig,'calf_l')+mh_props.bone_z(rig,'foot_l'))/2,jag=0.03,seed=4)\nmh_tex.tatter(bpy.data.objects['Human.shoes02'],7,holes=2,dirt=.9)"
+  "post": "mh_tex.rags(bpy.data.objects['Human.elvs_crude_t-shirt_male'],3,holes=9,dirt=.85,base=(.8,.76,.66))\nmh_tex.tint(bpy.data.objects['Human.cortu_cargo_pants'],(.55,.5,.42),1.9)\nmh_tex.rags(bpy.data.objects['Human.cortu_cargo_pants'],5,holes=7,dirt=.8)\nmh_props.cut_below(bpy.data.objects['Human.cortu_cargo_pants'],(mh_props.bone_z(rig,'calf_l')+mh_props.bone_z(rig,'foot_l'))/2,jag=0.03,seed=4)\nmh_tex.rags(bpy.data.objects['Human.shoes02'],7,holes=2,dirt=.8)"
  },
  "chud_nb": {
   "macro": {
@@ -75,7 +75,7 @@
    "cortu_cargo_pants",
    "shoes02"
   ],
-  "post": "mh_tex.tatter(bpy.data.objects['Human.elvs_crude_t-shirt_male'],3,holes=11,dirt=1.0)\nmh_tex.tint(bpy.data.objects['Human.cortu_cargo_pants'],(.55,.5,.42),1.9)\nmh_tex.tatter(bpy.data.objects['Human.cortu_cargo_pants'],5,holes=7,dirt=1.0)\nmh_props.cut_below(bpy.data.objects['Human.cortu_cargo_pants'],(mh_props.bone_z(rig,'calf_l')+mh_props.bone_z(rig,'foot_l'))/2,jag=0.03,seed=4)\nmh_tex.tatter(bpy.data.objects['Human.shoes02'],7,holes=2,dirt=.9)"
+  "post": "mh_tex.rags(bpy.data.objects['Human.elvs_crude_t-shirt_male'],3,holes=9,dirt=.85,base=(.8,.76,.66))\nmh_tex.tint(bpy.data.objects['Human.cortu_cargo_pants'],(.55,.5,.42),1.9)\nmh_tex.rags(bpy.data.objects['Human.cortu_cargo_pants'],5,holes=7,dirt=.8)\nmh_props.cut_below(bpy.data.objects['Human.cortu_cargo_pants'],(mh_props.bone_z(rig,'calf_l')+mh_props.bone_z(rig,'foot_l'))/2,jag=0.03,seed=4)\nmh_tex.rags(bpy.data.objects['Human.shoes02'],7,holes=2,dirt=.8)"
  },
  "chud_f": {
   "macro": {
@@ -114,7 +114,7 @@
    "cortu_cargo_pants",
    "shoes02"
   ],
-  "post": "mh_tex.tatter(bpy.data.objects['Human.joepal_crude_t-shirt_female'],3,holes=11,dirt=1.0)\nmh_tex.tint(bpy.data.objects['Human.cortu_cargo_pants'],(.55,.5,.42),1.9)\nmh_tex.tatter(bpy.data.objects['Human.cortu_cargo_pants'],5,holes=7,dirt=1.0)\nmh_props.cut_below(bpy.data.objects['Human.cortu_cargo_pants'],(mh_props.bone_z(rig,'calf_l')+mh_props.bone_z(rig,'foot_l'))/2,jag=0.03,seed=4)\nmh_tex.tatter(bpy.data.objects['Human.shoes02'],7,holes=2,dirt=.9)",
+  "post": "mh_tex.rags(bpy.data.objects['Human.joepal_crude_t-shirt_female'],3,holes=9,dirt=.85,base=(.8,.76,.66))\nmh_tex.tint(bpy.data.objects['Human.cortu_cargo_pants'],(.55,.5,.42),1.9)\nmh_tex.rags(bpy.data.objects['Human.cortu_cargo_pants'],5,holes=7,dirt=.8)\nmh_props.cut_below(bpy.data.objects['Human.cortu_cargo_pants'],(mh_props.bone_z(rig,'calf_l')+mh_props.bone_z(rig,'foot_l'))/2,jag=0.03,seed=4)\nmh_tex.rags(bpy.data.objects['Human.shoes02'],7,holes=2,dirt=.8)",
   "skin": "young_caucasian_female"
  },
  "normie_m": {

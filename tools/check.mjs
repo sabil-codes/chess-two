@@ -284,7 +284,8 @@ async function v4Check(chrome) {
     if (!await until(`!!(window.ChessTwo && ChessTwo.booted && window.ChessTwoCharacters && window.ChessTwoAvatars && window.ChessTwoIntros)`, 12000)) throw new Error('the page or its avatar scripts did not load');
     await ev(`(() => { ChessTwo.setBuddy('w', {skin:'magnum'}); const r = document.getElementById('rival'); r.value = 'danny'; r.dispatchEvent(new Event('change')); ChessTwo.startGame(); })()`);
     // the avatars are 3D: Three.js loads after the page, then each side's avatar draws into its canvas
-    for (const n of ['w', 'b']) if (!await until(inked('buddy-' + n) + ' > 50', 20000)) errors.push(`the ${n === 'w' ? 'white' : 'black'} avatar did not draw beside the board`);
+    // (v4.5) both players stand together in the battle column beside the board
+    if (!await until(inked('battle') + ' > 50', 20000)) errors.push('the battle column with both players did not draw beside the board');
     // (v4.4) both players are the real 3D models, loaded from site/avatars3d/
     if (!await until(`ChessTwo.avatarModels.w && ChessTwo.avatarModels.w.ready && ChessTwo.avatarModels.b && ChessTwo.avatarModels.b.ready`, 20000)) errors.push('the 3D player models did not finish loading');
     const am = await ev(`ChessTwo.avatarModels`);

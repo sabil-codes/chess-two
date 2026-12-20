@@ -164,10 +164,11 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   // the stage: the avatar idles, or plays the emote you pressed (3D: needs WebGL)
   const cv = $('stage'), x = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
   cv.width = 260 * dpr; cv.height = 320 * dpr;
-  const stage = A3 && window.THREE ? A3.createStage(window.THREE) : null;
+  const stage = A3 && window.THREE ? (A3.createStage(window.THREE) || A3.pictureStage()) : null;
   let av = null;
   function rebuild(){ if (!stage) return; if (av) av.dispose(); av = A3.build(window.THREE, spec, A); }
   if (!stage){ $('say').textContent = 'Your browser can\'t show 3D here, so the preview is off. Your choices still save.'; return; }
+  if (stage.picture) $('say').textContent = 'Your browser can\'t show 3D here, so this is a still picture of your look.';
   rebuild();
   let last = performance.now();
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;

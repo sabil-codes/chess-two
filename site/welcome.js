@@ -39,7 +39,7 @@
     var q = new URLSearchParams(location.search).get('welcome'), seen = false;
     try { seen = !!localStorage.getItem(KEY); } catch (e) {}
     var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-    var stage = A3 && T ? A3.createStage(T) : null;
+    var stage = A3 && T ? (A3.createStage(T) || A3.pictureStage()) : null; // pictures where there is no 3D
     var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     window.C2.ready(function(user){
