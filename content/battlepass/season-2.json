@@ -1,0 +1,517 @@
+{
+  "about": "Season 2 battle pass: tiers with a free and a premium reward each, and the feature design behind the pass. Rewards marked existing: true must be items already in the shop (ids from site/perks.js); new rewards get ids starting with the season id and a short pitch.",
+  "season": {
+    "id": "s2",
+    "name": "Season 2: Zero-G Gambit",
+    "theme": "A chess tournament on a space station where gravity is optional and every move floats like a comet",
+    "tiers": 30
+  },
+  "tiers": [
+    {
+      "n": 1,
+      "xp": 100,
+      "free": {
+        "type": "coins",
+        "name": "Space Coins",
+        "amount": 30
+      },
+      "premium": {
+        "type": "board",
+        "id": "s2-starboard",
+        "name": "Starboard",
+        "existing": false,
+        "pitch": "A dark board with tiny twinkling stars painted on each square, like looking up from the observation deck."
+      }
+    },
+    {
+      "n": 2,
+      "xp": 180,
+      "free": {
+        "type": "emote",
+        "id": "s2-orbit-emote",
+        "name": "Orbit Emote",
+        "existing": false,
+        "pitch": "Your avatar spins lazily in a circle like a satellite. Perfect for when you are thinking three moves ahead."
+      },
+      "premium": {
+        "type": "coins",
+        "name": "Star Dust",
+        "amount": 40
+      }
+    },
+    {
+      "n": 3,
+      "xp": 270,
+      "free": {
+        "type": "coins",
+        "name": "Station Credits",
+        "amount": 50
+      },
+      "premium": {
+        "type": "gear",
+        "id": "s2-space-helmet",
+        "name": "Space Helmet",
+        "existing": false,
+        "pitch": "A clear bubble helmet with a faint blue glow. Keeps your hair from floating into your eyes during blitz."
+      }
+    },
+    {
+      "n": 4,
+      "xp": 370,
+      "free": {
+        "type": "coins",
+        "name": "Orbit Tokens",
+        "amount": 60
+      },
+      "premium": {
+        "type": "board",
+        "id": "s2-comet-board",
+        "name": "Comet Board",
+        "existing": false,
+        "pitch": "Pieces leave faint trails as they move across the board, like shooting stars on a Friday night."
+      }
+    },
+    {
+      "n": 5,
+      "xp": 480,
+      "free": {
+        "type": "coins",
+        "name": "Galaxy Chips",
+        "amount": 80
+      },
+      "premium": {
+        "type": "intro",
+        "id": "s2-gravity-warp",
+        "name": "Gravity Warp",
+        "existing": false,
+        "pitch": "An intro animation where pieces spiral in from all directions like objects pulled into a black hole."
+      }
+    },
+    {
+      "n": 6,
+      "xp": 600,
+      "free": {
+        "type": "gear",
+        "id": "s2-space-pet",
+        "name": "Space Pet",
+        "existing": false,
+        "pitch": "A tiny floating robot that follows you around the board, beeping happily when you capture a piece."
+      },
+      "premium": {
+        "type": "coins",
+        "name": "Nebula Notes",
+        "amount": 100
+      }
+    },
+    {
+      "n": 7,
+      "xp": 730,
+      "free": {
+        "type": "coins",
+        "name": "Void Vouchers",
+        "amount": 120
+      },
+      "premium": {
+        "type": "board",
+        "id": "s2-nebula-board",
+        "name": "Nebula Board",
+        "existing": false,
+        "pitch": "Deep purple and pink nebula clouds swirl slowly on the board. Your pieces look like space explorers."
+      }
+    },
+    {
+      "n": 8,
+      "xp": 870,
+      "free": {
+        "type": "emote",
+        "id": "s2-zero-g-emote",
+        "name": "Zero-G Wave",
+        "existing": false,
+        "pitch": "Your avatar floats weightless and waves slowly, like a cosmonaut on their first spacewalk."
+      },
+      "premium": {
+        "type": "xp-boost",
+        "name": "Turbo Boost",
+        "amount": 15
+      }
+    },
+    {
+      "n": 9,
+      "xp": 1020,
+      "free": {
+        "type": "coins",
+        "name": "Cosmic Coins",
+        "amount": 140
+      },
+      "premium": {
+        "type": "gear",
+        "id": "s2-astronaut-gear",
+        "name": "Astronaut Gloves",
+        "existing": false,
+        "pitch": "Thick white gloves with glowing fingertips. Because typing moves in space is hard work."
+      }
+    },
+    {
+      "n": 10,
+      "xp": 1180,
+      "free": {
+        "type": "skin",
+        "id": "skin-astro",
+        "name": "Astronaut",
+        "existing": true
+      },
+      "premium": {
+        "type": "board",
+        "id": "s2-supermassive-board",
+        "name": "Supermassive Board",
+        "existing": false,
+        "pitch": "A board so heavy it bends light around it. The squares orbit slowly like planets around a star."
+      }
+    },
+    {
+      "n": 11,
+      "xp": 1350,
+      "free": {
+        "type": "coins",
+        "name": "Dark Matter",
+        "amount": 160
+      },
+      "premium": {
+        "type": "emote",
+        "id": "s2-void-emote",
+        "name": "Void Stare",
+        "existing": false,
+        "pitch": "Your avatar floats motionless in the void, eyes glowing. It says I see your entire game."
+      }
+    },
+    {
+      "n": 12,
+      "xp": 1530,
+      "free": {
+        "type": "kit",
+        "id": "s2-space-knight",
+        "name": "Space Knight Kit",
+        "existing": false,
+        "pitch": "A knight piece shaped like a tiny spaceship with thrusters. It looks like it could actually fly."
+      },
+      "premium": {
+        "type": "coins",
+        "name": "Plasma Credits",
+        "amount": 180
+      }
+    },
+    {
+      "n": 13,
+      "xp": 1720,
+      "free": {
+        "type": "coins",
+        "name": "Photon Chips",
+        "amount": 200
+      },
+      "premium": {
+        "type": "intro",
+        "id": "s2-rocket-intro",
+        "name": "Rocket Launch",
+        "existing": false,
+        "pitch": "Your pieces blast off from a launchpad on the board. Counting down from ten. Loudly."
+      }
+    },
+    {
+      "n": 14,
+      "xp": 1920,
+      "free": {
+        "type": "gear",
+        "id": "s2-space-visor",
+        "name": "Space Visor",
+        "existing": false,
+        "pitch": "A sleek visor that reflects the board. Because every astronaut needs a good visor."
+      },
+      "premium": {
+        "type": "coins",
+        "name": "Quantum Quarters",
+        "amount": 220
+      }
+    },
+    {
+      "n": 15,
+      "xp": 2130,
+      "free": {
+        "type": "coins",
+        "name": "Starlight",
+        "amount": 240
+      },
+      "premium": {
+        "type": "intro",
+        "id": "s2-star-map",
+        "name": "Star Map",
+        "existing": false,
+        "pitch": "An intro animation showing a star map with your pieces traveling between constellations."
+      }
+    },
+    {
+      "n": 16,
+      "xp": 2350,
+      "free": {
+        "type": "gear",
+        "id": "s2-antigrav-feet",
+        "name": "Antigrav Feet",
+        "existing": false,
+        "pitch": "Your avatar hovers two inches above the ground. Perfect for the zero-gravity lounge."
+      },
+      "premium": {
+        "type": "coins",
+        "name": "Meteor Money",
+        "amount": 260
+      }
+    },
+    {
+      "n": 17,
+      "xp": 2580,
+      "free": {
+        "type": "coins",
+        "name": "Solar Coins",
+        "amount": 280
+      },
+      "premium": {
+        "type": "emote",
+        "id": "s2-solar-flare",
+        "name": "Solar Flare",
+        "existing": false,
+        "pitch": "Pieces glow orange and pulse like a solar flare when you check your opponent. Very dramatic."
+      }
+    },
+    {
+      "n": 18,
+      "xp": 2820,
+      "free": {
+        "type": "emote",
+        "id": "s2-space-echo",
+        "name": "Space Echo",
+        "existing": false,
+        "pitch": "Every move you make echoes across the board like sound in a vacuum. Because silence is boring."
+      },
+      "premium": {
+        "type": "coins",
+        "name": "Astro Bills",
+        "amount": 300
+      }
+    },
+    {
+      "n": 19,
+      "xp": 3070,
+      "free": {
+        "type": "coins",
+        "name": "Comet Cash",
+        "amount": 320
+      },
+      "premium": {
+        "type": "gear",
+        "id": "s2-meteor-shield",
+        "name": "Meteor Shield",
+        "existing": false,
+        "pitch": "A translucent shield that flickers around your avatar. Because meteor strikes are a hazard."
+      }
+    },
+    {
+      "n": 20,
+      "xp": 3330,
+      "free": {
+        "type": "intro",
+        "id": "intro-meteor",
+        "name": "Meteor Drop",
+        "existing": true
+      },
+      "premium": {
+        "type": "board",
+        "id": "s2-blackhole-board",
+        "name": "Black Hole Board",
+        "existing": false,
+        "pitch": "A board with a swirling black hole in the center. Pieces orbit it before settling into position."
+      }
+    },
+    {
+      "n": 21,
+      "xp": 3600,
+      "free": {
+        "type": "coins",
+        "name": "Galaxy Gold",
+        "amount": 340
+      },
+      "premium": {
+        "type": "gear",
+        "id": "s2-space-trophy",
+        "name": "Space Trophy",
+        "existing": false,
+        "pitch": "A trophy shaped like a tiny rocket ship. It floats. It is very proud of itself."
+      }
+    },
+    {
+      "n": 22,
+      "xp": 3880,
+      "free": {
+        "type": "kit",
+        "id": "s2-cosmic-pawn",
+        "name": "Cosmic Pawn Kit",
+        "existing": false,
+        "pitch": "A pawn that glows with inner light. Because every pawn dreams of being a supernova."
+      },
+      "premium": {
+        "type": "coins",
+        "name": "Void Vials",
+        "amount": 360
+      }
+    },
+    {
+      "n": 23,
+      "xp": 4170,
+      "free": {
+        "type": "coins",
+        "name": "Star Dust Coins",
+        "amount": 380
+      },
+      "premium": {
+        "type": "gear",
+        "id": "s2-orbit-crown",
+        "name": "Orbit Crown",
+        "existing": false,
+        "pitch": "A crown that orbits your avatar like a tiny planet ring. Because even astronauts need to feel like royalty."
+      }
+    },
+    {
+      "n": 24,
+      "xp": 4470,
+      "free": {
+        "type": "emote",
+        "id": "s2-space-whisper",
+        "name": "Space Whisper",
+        "existing": false,
+        "pitch": "A subtle whisper sound when you move. In space, no one hears you think."
+      },
+      "premium": {
+        "type": "coins",
+        "name": "Cosmic Cash",
+        "amount": 400
+      }
+    },
+    {
+      "n": 25,
+      "xp": 4780,
+      "free": {
+        "type": "coins",
+        "name": "Nebula Notes",
+        "amount": 420
+      },
+      "premium": {
+        "type": "emote",
+        "id": "s2-starfall",
+        "name": "Starfall",
+        "existing": false,
+        "pitch": "When you win, stars rain down on the board like a meteor shower. Very celebratory."
+      }
+    },
+    {
+      "n": 26,
+      "xp": 5100,
+      "free": {
+        "type": "emote",
+        "id": "s2-quantum-emote",
+        "name": "Quantum Emote",
+        "existing": false,
+        "pitch": "Your avatar exists in two places at once. Schrodinger chess player."
+      },
+      "premium": {
+        "type": "coins",
+        "name": "Plasma Pennies",
+        "amount": 440
+      }
+    },
+    {
+      "n": 27,
+      "xp": 5430,
+      "free": {
+        "type": "coins",
+        "name": "Warp Coins",
+        "amount": 460
+      },
+      "premium": {
+        "type": "intro",
+        "id": "s2-warp-drive",
+        "name": "Warp Drive",
+        "existing": false,
+        "pitch": "Pieces blur and stretch as they move, like they are going through a warp gate. So fast."
+      }
+    },
+    {
+      "n": 28,
+      "xp": 5770,
+      "free": {
+        "type": "emote",
+        "id": "s2-space-aura",
+        "name": "Space Aura",
+        "existing": false,
+        "pitch": "A faint purple glow around your avatar. Because space is mysterious and slightly spooky."
+      },
+      "premium": {
+        "type": "coins",
+        "name": "Starlight Coins",
+        "amount": 480
+      }
+    },
+    {
+      "n": 29,
+      "xp": 6120,
+      "free": {
+        "type": "coins",
+        "name": "Cosmic Coins",
+        "amount": 500
+      },
+      "premium": {
+        "type": "board",
+        "id": "s2-cosmic-board",
+        "name": "Cosmic Board",
+        "existing": false,
+        "pitch": "The ultimate board: galaxies spin in the background and constellations form between moves."
+      }
+    },
+    {
+      "n": 30,
+      "xp": 6480,
+      "free": {
+        "type": "gear",
+        "id": "gear-jetpack",
+        "name": "Jetpack",
+        "existing": true
+      },
+      "premium": {
+        "type": "board",
+        "id": "s2-universe-board",
+        "name": "Universe Board",
+        "existing": false,
+        "pitch": "The grand finale board. Everything you have earned is reflected in the swirling cosmos. You are the captain now."
+      }
+    }
+  ],
+  "features_target": 4,
+  "features": [
+    {
+      "title": "Low-Gravity Board Effect",
+      "how_it_works": "Every game in Season 2 gets a subtle low-gravity visual effect: pieces drift slightly before settling, and captures send pieces floating a moment longer. The effect is purely cosmetic and does not change how pieces move or are captured. It is just space being space.",
+      "screen": "The board glows faintly and pieces float gently. A small badge on the board says Low-G Active. Players can toggle it off in settings if floating makes them dizzy."
+    },
+    {
+      "title": "Weekly Space Challenges",
+      "how_it_works": "Every week a new space-themed challenge drops. Examples: win three games with the knight as your most-used piece, or capture five pawns before move ten. Completing the challenge earns bonus coins and a special space badge for your profile. Challenges reset every Monday at midnight UTC.",
+      "screen": "A space station mission board in the battle pass screen shows the current challenge, your progress bar, and the reward. A countdown timer shows how long is left."
+    },
+    {
+      "title": "Space Story Opponent: Commander Voss",
+      "how_it_works": "A new story-mode opponent joins the space station: Commander Voss, the station chess champion. Voss plays a patient, positional style and loves to talk about the view from the observation deck. Beat Voss in the new space station chapter to unlock exclusive space-themed rewards. Voss has 12 levels of difficulty, from Tourist to Veteran.",
+      "screen": "A new chapter appears in the story ladder called Space Station. Commander Voss greets you with lines about zero-gravity coffee and the best chess views in the galaxy. Each victory unlocks a new piece of the space station lore."
+    },
+    {
+      "title": "Returning Player Catch-Up",
+      "how_it_works": "If you have not played in 30 days or more, you start Season 2 with tier 5 unlocked for free and a head start of 500 XP toward tier 6. You also get a welcome back message from Commander Voss about how the space station missed your moves. Your progress then merges normally with the season. This feature resets each new season.",
+      "screen": "A welcome screen appears when you log in after a long break: Welcome back to the station, Commander! We saved you a seat at the chess table. Your battle pass progress shows a small head-start badge."
+    }
+  ]
+}

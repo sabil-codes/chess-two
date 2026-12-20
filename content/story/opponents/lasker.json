@@ -1,0 +1,71 @@
+{
+  "id": "lasker",
+  "chapter": 2,
+  "based_on": "Emanuel Lasker (1868-1941)",
+  "rating": 1300,
+  "name": "Emanuel Lurkman",
+  "title": "The Psychological Storm",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Takes exactly as long as needed to pick the move that will annoy you most",
+    "Carries a deck of homemade cards and a notebook of philosophy quotes",
+    "Once won a game by making his opponent question their life choices",
+    "Refers to every position as a mathematical proof he is writing"
+  ],
+  "lore": [
+    "Held the world champion title for twenty-seven years, the longest reign in history.",
+    "Earned a doctorate in mathematics and approached chess as a puzzle to be solved.",
+    "Was known for choosing moves based on what would bother his particular opponent the most.",
+    "Wrote about philosophy and invented several card games in his spare time."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "thick",
+    "hair_color": "#2c2416",
+    "outfit": "A slightly rumpled academic robe over a casual sweater, with a chess clock tucked under one arm",
+    "prop": "A worn deck of cards with hand-drawn suits and a leather-bound philosophy notebook"
+  },
+  "style": { "aggression": 0.5, "caution": 0.7, "trickery": 0.9, "favourite_piece": "q" },
+  "lines": {
+    "start": [
+      "I have already decided on the move that will ruin your day.",
+      "Let us see if your psychology is as strong as your opening theory.",
+      "I am going to win, but the real victory is making you doubt yourself."
+    ],
+    "capture": [
+      "That was not about the piece. It was about your feelings.",
+      "Taken. Also, have you considered the meaning of loss?"
+    ],
+    "captured": [
+      "You took my piece. I took your confidence.",
+      "A sacrifice, of course. Your happiness was the price."
+    ],
+    "check": [
+      "Check. Do you feel uncomfortable? Good.",
+      "Check. Let us examine why that makes you nervous."
+    ],
+    "win": [
+      "I did not win by being better. I won by being exactly what you feared.",
+      "Victory. Your mathematics was sound, but your nerves were not."
+    ],
+    "lose": [
+      "I have chosen to lose this one. It will bother you more than winning would.",
+      "Defeat. I am writing a paper on your psychological advantage."
+    ],
+    "idle": [
+      "I am thinking of a move that will change how you see the board.",
+      "You are moving quickly. I prefer to take my time and make you wonder."
+    ],
+    "catchphrase": [
+      "EVERY MOVE IS A PSYCHOLOGICAL OPERATION!",
+      "I do not play chess. I play people.",
+      "The board is a mirror."
+    ]
+  },
+  "unlock": {
+    "type": "emote",
+    "id": "lasker-card-shuffle",
+    "name": "Card Shuffle",
+    "pitch": "Your avatar pulls out a worn deck of cards, shuffles them dramatically, and deals a single card."
+  }
+}

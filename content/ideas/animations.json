@@ -1,0 +1,186 @@
+{
+  "about": "Ideas for new animations on Squareless Chess: piece captures, checkmates, avatar emotes, victory dances, board effects. Each a title, a pitch a reviewer can picture in one read, and the effort to build it (S, M or L).",
+  "target": 30,
+  "ideas": [
+    {
+      "id": "animations-001",
+      "title": "Capture Confetti",
+      "pitch": "When a piece is captured, it bursts into a small shower of confetti that drifts down and fades. The color matches the captured piece's side.",
+      "effort": "S"
+    },
+    {
+      "id": "animations-002",
+      "title": "Pawn Promotion Sparkle",
+      "pitch": "When a pawn reaches the far side and promotes, it spins upward leaving a trail of sparkles before reshaping into the new piece.",
+      "effort": "M"
+    },
+    {
+      "id": "animations-003",
+      "title": "King Check Flicker",
+      "pitch": "The opposing king puck flashes red three times rapidly when put in check, like a warning light. Other pieces glow normally.",
+      "effort": "S"
+    },
+    {
+      "id": "animations-004",
+      "title": "Checkmate Freeze Frame",
+      "pitch": "On checkmate, the entire board pauses for a beat, then all pieces slowly dim except the winner which pulses bright gold.",
+      "effort": "M"
+    },
+    {
+      "id": "animations-005",
+      "title": "Avatar Victory Spin",
+      "pitch": "The player avatar puck jumps up, spins in the air, and lands with a little bounce. Arms (tiny nubs) go up in celebration.",
+      "effort": "M"
+    },
+    {
+      "id": "animations-006",
+      "title": "Avatar Defeat Slump",
+      "pitch": "The losing player avatar sinks down slowly with a tiny sigh sound, then recovers and gives a thumbs-up. Good sport.",
+      "effort": "M"
+    },
+    {
+      "id": "animations-007",
+      "title": "Board Ripple on Move",
+      "pitch": "When a piece moves, a subtle ripple effect spreads outward from its starting position like a stone dropped in water.",
+      "effort": "S"
+    },
+    {
+      "id": "animations-008",
+      "title": "Rook Castle Burst",
+      "pitch": "When castling, the rook puck zips across the board in a flash of light, leaving a brief trail, while the king slides over calmly.",
+      "effort": "M"
+    },
+    {
+      "id": "animations-009",
+      "title": "En Passant Whoosh",
+      "pitch": "The en passant capture shows a quick horizontal whoosh effect as the invisible pawn gets snatched, with a small puff at the landing spot.",
+      "effort": "M"
+    },
+    {
+      "id": "animations-010",
+      "title": "Draw Stalemate Bloom",
+      "pitch": "On stalemate, a gentle flower-like pattern blooms from the center of the board, petals fading to a soft neutral color.",
+      "effort": "S"
+    },
+    {
+      "id": "animations-011",
+      "title": "Knight Leap Arc",
+      "pitch": "Knight pieces trace a visible parabolic arc when they jump, like a little rainbow bridge, emphasizing their unique movement.",
+      "effort": "S"
+    },
+    {
+      "id": "animations-012",
+      "title": "Queen Sweep Trail",
+      "pitch": "When a queen moves, a sweeping trail follows behind it, showing all the directions the queen could have gone. Elegant and flashy.",
+      "effort": "M"
+    },
+    {
+      "id": "animations-013",
+      "title": "Bishop Slide Glow",
+      "pitch": "Bishops leave a diagonal glow trail as they slide, like light reflecting on a glass surface. The glow fades slowly behind them.",
+      "effort": "S"
+    },
+    {
+      "id": "animations-014",
+      "title": "Pawn Advance Pulse",
+      "pitch": "Each time a pawn moves forward, a small pulse of green light radiates from it, showing progress toward promotion.",
+      "effort": "S"
+    },
+    {
+      "id": "animations-015",
+      "title": "Capture Spin-Out",
+      "pitch": "When captured, a piece spins faster and faster while shrinking, until it pops out of existence with a tiny pop.",
+      "effort": "S"
+    },
+    {
+      "id": "animations-016",
+      "title": "Avatar Idle Bounce",
+      "pitch": "Player avatars gently bounce up and down when idle, like they are waiting excitedly. The bounce slows when deep in thought.",
+      "effort": "S"
+    },
+    {
+      "id": "animations-017",
+      "title": "Board Edge Shimmer",
+      "pitch": "The invisible board edges shimmer faintly with a subtle gradient, reminding players where the boundaries are without showing squares.",
+      "effort": "S"
+    },
+    {
+      "id": "animations-018",
+      "title": "Threefold Repetition Echo",
+      "pitch": "When a threefold repetition is called, the last three moves echo backward visually, replaying as ghost images that fade away.",
+      "effort": "M"
+    },
+    {
+      "id": "animations-019",
+      "title": "Fifty Move Countdown",
+      "pitch": "As the fifty-move rule approaches, a subtle timer bar fills along the bottom edge. At fifty moves, it chimes softly.",
+      "effort": "L"
+    },
+    {
+      "id": "animations-020",
+      "title": "Victory Dance Boogie",
+      "pitch": "The winning avatar does a silly little dance, bobbing side to side with a happy wiggle. Lasts about two seconds then stops.",
+      "effort": "M"
+    },
+    {
+      "id": "animations-021",
+      "title": "Capture Tug of War",
+      "pitch": "When two pieces could capture each other, they tug toward each other briefly before one wins and the loser flies off the board.",
+      "effort": "M"
+    },
+    {
+      "id": "animations-022",
+      "title": "Pin Visualization Tether",
+      "pitch": "When a piece is pinned, a faint glowing tether connects it to its king, showing why it cannot move without exposing the king.",
+      "effort": "M"
+    },
+    {
+      "id": "animations-023",
+      "title": "Discovered Check Flash",
+      "pitch": "When a discovered check happens, the piece that moved flashes briefly, then the revealed piece charges forward with a burst of light.",
+      "effort": "S"
+    },
+    {
+      "id": "animations-024",
+      "title": "Board Shatter on Mate",
+      "pitch": "On checkmate, the board surface cracks with a satisfying shatter effect, pieces fly outward gently, then everything resets.",
+      "effort": "L"
+    },
+    {
+      "id": "animations-025",
+      "title": "Avatar Thinking Bubble",
+      "pitch": "When a player is thinking, a small question mark or gear icon bobs above their avatar, showing they are pondering their next move.",
+      "effort": "S"
+    },
+    {
+      "id": "animations-026",
+      "title": "Piece Hover Highlight",
+      "pitch": "When hovering over a piece, it glows softly and lifts slightly, showing it is selected. A subtle ring appears around it.",
+      "effort": "S"
+    },
+    {
+      "id": "animations-027",
+      "title": "Checkmate Crown Drop",
+      "pitch": "On checkmate, a small crown drops from above onto the winning king puck, then bounces once and settles with a sparkle.",
+      "effort": "M"
+    },
+    {
+      "id": "animations-028",
+      "title": "Slow Game Yawn Stretch",
+      "pitch": "If a game goes over thirty minutes, pieces slowly start to yawn and stretch, showing the players have been at it a while.",
+      "effort": "M"
+    },
+    {
+      "id": "animations-029",
+      "title": "Capture Combo Chain",
+      "pitch": "When multiple pieces fall in quick succession, a chain reaction effect links them with glowing lines, celebrating the combo.",
+      "effort": "L"
+    },
+    {
+      "id": "animations-030",
+      "title": "Board Reset Swirl",
+      "pitch": "When the board resets, all pieces swirl into the center in a tornado of color, then burst back out to their starting positions.",
+      "effort": "M"
+    }
+  ]
+}

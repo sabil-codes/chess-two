@@ -1,0 +1,51 @@
+{
+  "id": "steinitz",
+  "chapter": 1,
+  "based_on": "Wilhelm Steinitz (1836-1900)",
+  "rating": 1200,
+  "name": "Wilhelm Position",
+  "title": "The God Pawn",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Insists his weird openings are 'the correct way' and nobody else understands positional play",
+    "Refuses to play anything that has not been properly prepared in his theory book",
+    "Claims he could give God a pawn and the move, and still win",
+    "Treats every pawn move like a doctoral thesis defense"
+  ],
+  "lore": [
+    "The real player was the first official world champion and turned positional play into a formal theory.",
+    "He was known for stubbornly playing unusual and odd openings that others found strange.",
+    "A well-known boast says he could give God a pawn and the move and still win the game."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "swept",
+    "hair_color": "#4a4a4a",
+    "outfit": "A stiff collar and a waistcoat with every button fastened, as if for an examination",
+    "prop": "A thick theory book titled The Principles of Position, dog-eared and annotated in every margin"
+  },
+  "style": { "aggression": 0.3, "caution": 0.95, "trickery": 0.2, "favourite_piece": "p" },
+  "lines": {
+    "start": [
+      "I have prepared a theory. It is correct. You will follow it.",
+      "Positional play is not a suggestion. It is a law of nature.",
+      "I shall demonstrate the correct way to move a pawn."
+    ],
+    "capture": ["A proper capture. Following the theory exactly.", "That pawn was poorly placed. I have corrected it."],
+    "captured": ["This is not how the theory goes. I must consult my book.", "You are playing without principles. How unfortunate."],
+    "check": ["Check! The position demands it!", "Check! Your king is violating positional doctrine."],
+    "win": ["As my theory predicted. I told you so.", "Correct positional play always prevails. I am glad to be proven right."],
+    "lose": ["This game was not played according to the theory. I demand a recount.", "I shall write a paper about what went wrong."],
+    "idle": [
+      "Every move must be justified. I am justifying this one. And this one. And this one.",
+      "You are playing too fast. Positional play requires thought. And a book."
+    ],
+    "catchphrase": ["POSITIONAL PLAY!", "THE THEORY DEMANDS IT!", "GIVE GOD A PAWN!"]
+  },
+  "unlock": {
+    "type": "gear",
+    "id": "steinitz-position-theory",
+    "name": "Position Theory Book",
+    "pitch": "A thick theory book filled with positional principles, dog-eared and annotated in every margin."
+  }
+}

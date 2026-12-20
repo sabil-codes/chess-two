@@ -1,0 +1,53 @@
+{
+  "id": "capablanca",
+  "chapter": 2,
+  "based_on": "Jose Raul Capablanca (1888-1942)",
+  "rating": 1700,
+  "name": "Capa-blanco",
+  "title": "The Chess Machine",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Plays so fast the clock gets confused about whose turn it is",
+    "Claims to have never studied a single book, then wins with effortless ease",
+    "Smiles and charms everyone while quietly crushing their position",
+    "Treats complex positions like a grocery list: simple and done",
+    "Once won a game while signing diplomatic papers with his other hand"
+  ],
+  "lore": [
+    "Known as a chess machine who almost never lost and claimed to hardly study at all.",
+    "Played fast and effortlessly, with a natural talent that seemed almost supernatural.",
+    "Worked as a diplomat and was a famous charmer at tournaments around the world.",
+    "Won six of his first seven games against top players without any preparation."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "slicked",
+    "hair_color": "#1d1a17",
+    "outfit": "A sharp diplomatic suit with a pocket square that always matches the board",
+    "prop": "A thick stack of diplomatic documents used as a chess clock rest"
+  },
+  "style": { "aggression": 0.3, "caution": 0.8, "trickery": 0.2, "favourite_piece": "q" },
+  "lines": {
+    "start": [
+      "Shall we begin? I have a dinner reservation at eight.",
+      "No need to study. I play with my eyes closed. Just kidding.",
+      "I do not study chess. I simply am."
+    ],
+    "capture": ["Taken. That was expected, was it not?", "Another piece gone. How tedious."],
+    "captured": ["Ah, a mistake. Happens to the best of us.", "I suppose even machines glitch occasionally."],
+    "check": ["Check. Try to keep up.", "Check. Your king is quite lost."],
+    "win": ["As effortless as breathing. Shall we play again?", "Victory. I did not even break a sweat."],
+    "lose": ["A rare error. I will blame the diplomatic papers.", "I lost? That is... not in the script."],
+    "idle": [
+      "You are thinking. I am already done.",
+      "Shall I sign a treaty or continue this game?"
+    ],
+    "catchphrase": ["ELEGANCE OVER EFFORT!", "The chess machine never tires.", "Effortless victory."]
+  },
+  "unlock": {
+    "type": "emote",
+    "id": "capablanca-diplomat-bow",
+    "name": "Diplomat Bow",
+    "pitch": "Your avatar bows gracefully like a distinguished ambassador after every game."
+  }
+}

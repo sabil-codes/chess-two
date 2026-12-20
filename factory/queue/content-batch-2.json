@@ -1,0 +1,210 @@
+{
+  "about": "Squareless Chess creative content, batch 2: repetitive, well-scoped writing and drawing jobs, each one file in content/ with a fixed format and a check (node tools/content-check.mjs). Each task branches from claude/content-factory. Read AGENTS.md and content/README.md first. Do not merge anything; finished task branches are reviewed and merged by the owner or the cloud session. Node 22 only, no npm install.",
+  "base_branch": "claude/content-factory",
+  "tasks": [
+    {
+      "title": "Story mode: opponents marshall, spielmann, menchik",
+      "kind": "code",
+      "priority": 7,
+      "goal": "Write 3 story-mode opponents, one file each: content/story/opponents/marshall.json, content/story/opponents/spielmann.json, content/story/opponents/menchik.json. Each is a satirical parody of a chess player from history, in exactly the format of content/story/opponents/nimzowitsch.json (copy its shape; id, chapter, based_on and rating come from content/story/chapters.json). Give each a made-up parody name (a pun is good; the real surname must not appear in the name or in any line, and avoid first names that are awkward in a comedy), a title, the parody_note, 3 to 5 quirks built from the lore, 2 to 4 lore items that retell only the well-known facts given here, a look, a play style, lines for every moment and an unlock reward that fits the joke, with a name no other opponent's unlock uses (look in content/story/opponents/). The players and the facts to riff on: marshall (Frank Marshall (1877-1944), chapter 4, rating 2450): famous for swindles that rescued lost positions; a legendary game ended with spectators showering the board with gold coins after his brilliant queen move; founded a famous chess club in New York; spielmann (Rudolf Spielmann (1883-1942), chapter 4, rating 2500): called the last knight of the King's Gambit; loved sacrifices and wrote a well-known book about the art of sacrifice; said he could find combinations like the greats but not always the quiet moves; menchik (Vera Menchik (1906-1944), chapter 4, rating 2550): the first women's world champion; men who lost to her were jokingly said to join the 'Menchik Club'. Read content/README.md first; it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. A line never claims to be a human being.",
+      "test_cmd": "node tools/content-check.mjs content/story/opponents/marshall.json content/story/opponents/spielmann.json content/story/opponents/menchik.json",
+      "allowed_files": [
+        "content/story/opponents/marshall.json",
+        "content/story/opponents/spielmann.json",
+        "content/story/opponents/menchik.json"
+      ]
+    },
+    {
+      "title": "Story mode: opponents bronstein, keres, miles",
+      "kind": "code",
+      "priority": 7,
+      "goal": "Write 3 story-mode opponents, one file each: content/story/opponents/bronstein.json, content/story/opponents/keres.json, content/story/opponents/miles.json. Each is a satirical parody of a chess player from history, in exactly the format of content/story/opponents/nimzowitsch.json (copy its shape; id, chapter, based_on and rating come from content/story/chapters.json). Give each a made-up parody name (a pun is good; the real surname must not appear in the name or in any line, and avoid first names that are awkward in a comedy), a title, the parody_note, 3 to 5 quirks built from the lore, 2 to 4 lore items that retell only the well-known facts given here, a look, a play style, lines for every moment and an unlock reward that fits the joke, with a name no other opponent's unlock uses (look in content/story/opponents/). The players and the facts to riff on: bronstein (David Bronstein (1924-2006), chapter 4, rating 2600): drew a world championship match 12-12; famous for thinking a very long time, once spending most of an hour on his very first move; loved creative, unusual ideas; keres (Paul Keres (1916-1975), chapter 4, rating 2650): a brilliant attacker nicknamed the 'eternal second' for finishing second in the race for the title again and again; miles (Tony Miles (1955-2001), chapter 4, rating 2700): beat a reigning world champion with the cheeky reply 1...a6, a move nobody took seriously; famous for a sharp sense of humour. Read content/README.md first; it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. A line never claims to be a human being.",
+      "test_cmd": "node tools/content-check.mjs content/story/opponents/bronstein.json content/story/opponents/keres.json content/story/opponents/miles.json",
+      "allowed_files": [
+        "content/story/opponents/bronstein.json",
+        "content/story/opponents/keres.json",
+        "content/story/opponents/miles.json"
+      ]
+    },
+    {
+      "title": "Story scenes: chapter 1, The Romantic Cafe",
+      "kind": "code",
+      "priority": 6,
+      "goal": "Fill content/story/scenes/romantic-cafe.json with 8 short scripted scenes for chapter 1 (The Romantic Cafe, 1840s to 1880s: Smoky cafes, gambits for breakfast and gentlemen who sacrifice their queen to look dashing. Learn to attack.): scene 01 an intro (when 'intro', opponent null), scenes 02 to 07 one 'before' scene for each opponent in ladder order (staunton, anderssen, blackburne, zukertort, morphy, steinitz), and scene 08 an outro (when 'outro', opponent null) after the chapter is won. Read each opponent's file in content/story/opponents/ (if it is there) and keep their parody name, quirks and voice; if a file is missing, give that opponent a voice that fits the slot in content/story/chapters.json, never using the real surname. Each scene has 3 to 6 lines; who is narrator, player or the opponent's id. The example scene in content/README.md shows the format. Keep target as it is. Read content/README.md first; it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. A line never claims to be a human being.",
+      "test_cmd": "node tools/content-check.mjs content/story/scenes/romantic-cafe.json",
+      "allowed_files": [
+        "content/story/scenes/romantic-cafe.json"
+      ]
+    },
+    {
+      "title": "Story scenes: chapter 2, The Hypermodern Salon",
+      "kind": "code",
+      "priority": 6,
+      "goal": "Fill content/story/scenes/hypermodern-salon.json with 8 short scripted scenes for chapter 2 (The Hypermodern Salon, 1900s to 1940s: Theory books, strong opinions and a man who will stand on the table if you beat him. Learn to plan.): scene 01 an intro (when 'intro', opponent null), scenes 02 to 07 one 'before' scene for each opponent in ladder order (lasker, tartakower, reti, nimzowitsch, capablanca, alekhine), and scene 08 an outro (when 'outro', opponent null) after the chapter is won. Read each opponent's file in content/story/opponents/ (if it is there) and keep their parody name, quirks and voice; if a file is missing, give that opponent a voice that fits the slot in content/story/chapters.json, never using the real surname. Each scene has 3 to 6 lines; who is narrator, player or the opponent's id. The example scene in content/README.md shows the format. Keep target as it is. Read content/README.md first; it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. A line never claims to be a human being.",
+      "test_cmd": "node tools/content-check.mjs content/story/scenes/hypermodern-salon.json",
+      "allowed_files": [
+        "content/story/scenes/hypermodern-salon.json"
+      ]
+    },
+    {
+      "title": "Story scenes: chapter 3, The Cold War Clock",
+      "kind": "code",
+      "priority": 6,
+      "goal": "Fill content/story/scenes/cold-war-clock.json with 8 short scripted scenes for chapter 3 (The Cold War Clock, 1940s to 1970s: Ticking clocks, iron preparation and one very particular American who wants the cameras moved. Learn to defend.): scene 01 an intro (when 'intro', opponent null), scenes 02 to 07 one 'before' scene for each opponent in ladder order (smyslov, botvinnik, petrosian, spassky, tal, fischer), and scene 08 an outro (when 'outro', opponent null) after the chapter is won. Read each opponent's file in content/story/opponents/ (if it is there) and keep their parody name, quirks and voice; if a file is missing, give that opponent a voice that fits the slot in content/story/chapters.json, never using the real surname. Each scene has 3 to 6 lines; who is narrator, player or the opponent's id. The example scene in content/README.md shows the format. Keep target as it is. Read content/README.md first; it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. A line never claims to be a human being.",
+      "test_cmd": "node tools/content-check.mjs content/story/scenes/cold-war-clock.json",
+      "allowed_files": [
+        "content/story/scenes/cold-war-clock.json"
+      ]
+    },
+    {
+      "title": "Story scenes: chapter 4, The Swindlers' Hall",
+      "kind": "code",
+      "priority": 3,
+      "goal": "Fill content/story/scenes/swindlers-hall.json with 8 short scripted scenes for chapter 4 (The Swindlers' Hall, 1900s to 1980s: Tricksters, eternal runners-up and one man who answered a world champion with the cheekiest opening move there is. Learn to survive surprises.): scene 01 an intro (when 'intro', opponent null), scenes 02 to 07 one 'before' scene for each opponent in ladder order (marshall, spielmann, menchik, bronstein, keres, miles), and scene 08 an outro (when 'outro', opponent null) after the chapter is won. Read each opponent's file in content/story/opponents/ (if it is there) and keep their parody name, quirks and voice; if a file is missing, give that opponent a voice that fits the slot in content/story/chapters.json, never using the real surname. Each scene has 3 to 6 lines; who is narrator, player or the opponent's id. The example scene in content/README.md shows the format. Keep target as it is. Read content/README.md first; it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. A line never claims to be a human being.",
+      "test_cmd": "node tools/content-check.mjs content/story/scenes/swindlers-hall.json",
+      "allowed_files": [
+        "content/story/scenes/swindlers-hall.json"
+      ]
+    },
+    {
+      "title": "Flavour text for every shop item",
+      "kind": "code",
+      "priority": 6,
+      "goal": "Fill content/flavor/shop.json: items maps every id in site/perks.js (PERKS) to one funny line of flavour text shown under that item in the shop (120 characters at most, no repeats). Read each item's name and kind in site/perks.js first and write a line that fits it. Read content/README.md first; it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. A line never claims to be a human being.",
+      "test_cmd": "node tools/content-check.mjs content/flavor/shop.json",
+      "allowed_files": [
+        "content/flavor/shop.json"
+      ]
+    },
+    {
+      "title": "Battle pass: season 2 tiers and features",
+      "kind": "code",
+      "priority": 5,
+      "goal": "Fill content/battlepass/season-2.json in the same format as content/battlepass/season-1.json (see content/README.md): all 30 tiers and 4 features, keeping the season block. Theme: a chess tournament on a space station. Mix existing shop items (existing: true, exact ids from site/perks.js such as gear-jetpack, skin-astro, board-neon), new space-themed items (existing: false, ids starting s2-, a pitch each), coins and xp-boost rewards. Best rewards at tiers 10, 20 and 30. Features: how season 2 differs from season 1 (low-gravity board effect, weekly space challenges, a space story opponent, a returning-player catch-up). Read content/README.md first; it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. A line never claims to be a human being.",
+      "test_cmd": "node tools/content-check.mjs content/battlepass/season-2.json",
+      "allowed_files": [
+        "content/battlepass/season-2.json"
+      ]
+    },
+    {
+      "title": "Piece kit: candy",
+      "kind": "code",
+      "priority": 5,
+      "goal": "Create the piece kit content/kits/candy.js: six new pieces themed on a sweet shop: a gumdrop, a candy cane, a lollipop, a chocolate bar, a cupcake and a tiered wedding cake, one for each chess piece (moves_like p, n, b, r, q, k; ids candy-p ... candy-k). Copy the wrapper and the shape of content/kits/_example.js exactly. Each draw(ctx, x, y, r, side) paints the piece with Canvas 2D around (x, y), staying within 1.6 r, with clear white ('w') and black ('b') versions. A player must tell the six apart at a glance: the king tallest or with a crown-like top, the pawn smallest and simplest. Give each a name, a one-line concept and a fun rule_idea for how it might move one day. Read content/README.md first; it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. A line never claims to be a human being.",
+      "test_cmd": "node tools/content-check.mjs content/kits/candy.js",
+      "allowed_files": [
+        "content/kits/candy.js"
+      ]
+    },
+    {
+      "title": "Piece kit: space",
+      "kind": "code",
+      "priority": 5,
+      "goal": "Create the piece kit content/kits/space.js: six new pieces themed on space travel: a little satellite, a rocket, a ringed planet, a space station, a comet and a sun with solar flares, one for each chess piece (moves_like p, n, b, r, q, k; ids space-p ... space-k). Copy the wrapper and the shape of content/kits/_example.js exactly. Each draw(ctx, x, y, r, side) paints the piece with Canvas 2D around (x, y), staying within 1.6 r, with clear white ('w') and black ('b') versions. A player must tell the six apart at a glance: the king tallest or with a crown-like top, the pawn smallest and simplest. Give each a name, a one-line concept and a fun rule_idea for how it might move one day. Read content/README.md first; it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. A line never claims to be a human being.",
+      "test_cmd": "node tools/content-check.mjs content/kits/space.js",
+      "allowed_files": [
+        "content/kits/space.js"
+      ]
+    },
+    {
+      "title": "Piece kit: pirates",
+      "kind": "code",
+      "priority": 5,
+      "goal": "Create the piece kit content/kits/pirates.js: six new pieces themed on a pirate ship (original designs, no film characters): a barrel, a parrot, an anchor, a cannon, a treasure chest and a ship's wheel with a captain's hat, one for each chess piece (moves_like p, n, b, r, q, k; ids pirates-p ... pirates-k). Copy the wrapper and the shape of content/kits/_example.js exactly. Each draw(ctx, x, y, r, side) paints the piece with Canvas 2D around (x, y), staying within 1.6 r, with clear white ('w') and black ('b') versions. A player must tell the six apart at a glance: the king tallest or with a crown-like top, the pawn smallest and simplest. Give each a name, a one-line concept and a fun rule_idea for how it might move one day. Read content/README.md first; it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. A line never claims to be a human being.",
+      "test_cmd": "node tools/content-check.mjs content/kits/pirates.js",
+      "allowed_files": [
+        "content/kits/pirates.js"
+      ]
+    },
+    {
+      "title": "Intro: Spotlight Duel",
+      "kind": "code",
+      "priority": 5,
+      "goal": "Create the game-start intro content/intros/spotlight-duel.js with id 'spotlight-duel', name 'Spotlight Duel' and this idea: The stage goes dark, two spotlights sweep in from opposite corners and land on the two kings, a dramatic pause, then the lights come up on the whole board and every piece pops into place. Copy the wrapper and the shape of content/intros/_example.js (read site/intros.js for more examples of the same env). Duration 2.5 to 4 seconds. At k = 1 it must show env.board(1) and every piece exactly in place at full size and opacity; in 3D (env.three) draw only effects. Write a one-line pitch. Read content/README.md first; it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. A line never claims to be a human being.",
+      "test_cmd": "node tools/content-check.mjs content/intros/spotlight-duel.js",
+      "allowed_files": [
+        "content/intros/spotlight-duel.js"
+      ]
+    },
+    {
+      "title": "Intro: Ink Splash",
+      "kind": "code",
+      "priority": 5,
+      "goal": "Create the game-start intro content/intros/ink-splash.js with id 'ink-splash', name 'Ink Splash' and this idea: A drop of ink falls in the middle of the board and splashes outward in a ring; each piece appears as an ink blot where the splash reaches it and dries into the real piece. Copy the wrapper and the shape of content/intros/_example.js (read site/intros.js for more examples of the same env). Duration 2.5 to 4 seconds. At k = 1 it must show env.board(1) and every piece exactly in place at full size and opacity; in 3D (env.three) draw only effects. Write a one-line pitch. Read content/README.md first; it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. A line never claims to be a human being.",
+      "test_cmd": "node tools/content-check.mjs content/intros/ink-splash.js",
+      "allowed_files": [
+        "content/intros/ink-splash.js"
+      ]
+    },
+    {
+      "title": "Intro: Domino Run",
+      "kind": "code",
+      "priority": 5,
+      "goal": "Create the game-start intro content/intros/domino-run.js with id 'domino-run', name 'Domino Run' and this idea: A line of domino-like pawns topples across the board in a wave from left to right; as the wave passes each spot, that piece stands up in place. Copy the wrapper and the shape of content/intros/_example.js (read site/intros.js for more examples of the same env). Duration 2.5 to 4 seconds. At k = 1 it must show env.board(1) and every piece exactly in place at full size and opacity; in 3D (env.three) draw only effects. Write a one-line pitch. Read content/README.md first; it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. A line never claims to be a human being.",
+      "test_cmd": "node tools/content-check.mjs content/intros/domino-run.js",
+      "allowed_files": [
+        "content/intros/domino-run.js"
+      ]
+    },
+    {
+      "title": "Bits: victory lines",
+      "kind": "code",
+      "priority": 4,
+      "goal": "Fill content/bits/victory.json up to its target of 30 lines shown when the player wins: proud and silly, never mocking the opponent. Ids count up with no gaps (victory-001, victory-002, ...). 140 characters each, no repeats. Read content/README.md first; it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. A line never claims to be a human being.",
+      "test_cmd": "node tools/content-check.mjs content/bits/victory.json",
+      "allowed_files": [
+        "content/bits/victory.json"
+      ]
+    },
+    {
+      "title": "Bits: defeat lines",
+      "kind": "code",
+      "priority": 4,
+      "goal": "Fill content/bits/defeat.json up to its target of 30 kind, funny consolation lines after a loss that make the player want a rematch. Ids count up with no gaps (defeat-001, defeat-002, ...). 140 characters each, no repeats. Read content/README.md first; it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. A line never claims to be a human being.",
+      "test_cmd": "node tools/content-check.mjs content/bits/defeat.json",
+      "allowed_files": [
+        "content/bits/defeat.json"
+      ]
+    },
+    {
+      "title": "Bits: tips lines",
+      "kind": "code",
+      "priority": 4,
+      "goal": "Fill content/bits/tips.json up to its target of 30 tips of the day. Read AGENTS.md for how Squareless Chess works (pucks launched along chess moves stop at the first piece they touch and take it if it is an enemy; capture the king to win) and make every tip true and useful, with a light joke. Ids count up with no gaps (tips-001, tips-002, ...). 140 characters each, no repeats. Read content/README.md first; it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. A line never claims to be a human being.",
+      "test_cmd": "node tools/content-check.mjs content/bits/tips.json",
+      "allowed_files": [
+        "content/bits/tips.json"
+      ]
+    },
+    {
+      "title": "Ideas: achievements",
+      "kind": "code",
+      "priority": 4,
+      "goal": "Fill content/ideas/achievements.json up to its target of 30 achievements: a funny title and, in the pitch, exactly how a player earns it. Mix skill (win without losing a piece), silliness (lose to every chapter-one opponent) and story mode. Ids count up with no gaps (achievements-001, ...); each has a title (50 characters), a pitch (240 characters) and an effort S, M or L. Read content/README.md first; it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. A line never claims to be a human being.",
+      "test_cmd": "node tools/content-check.mjs content/ideas/achievements.json",
+      "allowed_files": [
+        "content/ideas/achievements.json"
+      ]
+    },
+    {
+      "title": "Ideas: sounds",
+      "kind": "code",
+      "priority": 4,
+      "goal": "Fill content/ideas/sounds.json up to its target of 30 sound-effect and music-sting ideas: pucks launching and colliding, captures, check, checkmate, menu clicks, story opponents' entrances. Describe each so a sound designer could make it. Ids count up with no gaps (sounds-001, ...); each has a title (50 characters), a pitch (240 characters) and an effort S, M or L. Read content/README.md first; it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. A line never claims to be a human being.",
+      "test_cmd": "node tools/content-check.mjs content/ideas/sounds.json",
+      "allowed_files": [
+        "content/ideas/sounds.json"
+      ]
+    },
+    {
+      "title": "Ideas: story-mechanics",
+      "kind": "code",
+      "priority": 4,
+      "goal": "Fill content/ideas/story-mechanics.json up to its target of 20 small, fair twists a story-mode boss brings to a match, each taken from that opponent's parody (read content/story/opponents/), for example a cat that naps on one spot of the board. Ids count up with no gaps (story-mechanics-001, ...); each has a title (50 characters), a pitch (240 characters) and an effort S, M or L. Read content/README.md first; it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. A line never claims to be a human being.",
+      "test_cmd": "node tools/content-check.mjs content/ideas/story-mechanics.json",
+      "allowed_files": [
+        "content/ideas/story-mechanics.json"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "id": "tartakower",
+  "chapter": 2,
+  "based_on": "Savielly Tartakower (1887-1956)",
+  "rating": 1400,
+  "name": "Savielly Witmore",
+  "title": "The Master of Quips",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Delivers one-liners after every move like a stand-up comedian with a chess board",
+    "Once named an opening after a zoo visit and refused to change it",
+    "Claims every blunder was actually a philosophical statement",
+    "Carries a pocket dictionary to find the perfect word for each position"
+  ],
+  "lore": [
+    "Famous for witty chess aphorisms, including the line that all blunders are on the board waiting to be made.",
+    "Named the unusual 1.b4 opening the Orangutan after a visit to a zoo.",
+    "Known for his sharp humor and love of wordplay, often quipping about his own mistakes."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "wavy",
+    "hair_color": "#4a3728",
+    "outfit": "A flamboyant velvet waistcoat with a pocket square featuring a tiny chess knight",
+    "prop": "A leather-bound notebook of jokes and aphorisms, always open to a new page"
+  },
+  "style": { "aggression": 0.6, "caution": 0.5, "trickery": 0.7, "favourite_piece": "b" },
+  "lines": {
+    "start": [
+      "Remember: every blunder is on the board, waiting to be made. You are up to the task.",
+      "I have prepared a new quip for this position. Shall I deliver it before or after move one?",
+      "Let us play. I promise my jokes are better than your opening preparation."
+    ],
+    "capture": [
+      "I captured your pawn. But did you capture my wit?",
+      "Taken. That is what I said about your strategy too."
+    ],
+    "captured": [
+      "You took my piece. I shall take your dignity next.",
+      "Captured. A blunder? No, a philosophical gesture."
+    ],
+    "check": [
+      "Check. I have also checked your ego, and it is lacking.",
+      "Check. Your king is in check. Your sense of humor is in question."
+    ],
+    "win": [
+      "I won. I also won the wit contest. You lost both.",
+      "Victory. As I always say: the game is won by the better quip."
+    ],
+    "lose": [
+      "I lost. But my jokes remain undefeated.",
+      "Defeat. I shall write a witty essay about this loss."
+    ],
+    "idle": [
+      "I am composing a new aphorism. It involves your last move.",
+      "You are thinking. I am thinking of what to call your style."
+    ],
+    "catchphrase": [
+      "ALL BLUNDERS ARE ON THE BOARD!",
+      "WIT OVER WINNING!",
+      "EVERY MOVE IS A JOKE."
+    ]
+  },
+  "unlock": {
+    "type": "emote",
+    "id": "tartakower-quip-gesture",
+    "name": "Quip Gesture",
+    "pitch": "Your avatar tips an imaginary hat and delivers a dramatic one-liner to the board."
+  }
+}

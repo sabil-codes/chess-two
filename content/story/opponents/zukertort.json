@@ -1,0 +1,51 @@
+{
+  "id": "zukertort",
+  "chapter": 1,
+  "based_on": "Johannes Zukertort (1842-1888)",
+  "rating": 1000,
+  "name": "Johannes Talltort",
+  "title": "The Baron of Tall Tales",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Claims to have spoken a dozen languages, then introduces himself in the wrong one",
+    "Tells a different battle story every game, each more heroic than the last",
+    "Insists he invented the Sicilian Defence in 1863 while riding a horse",
+    "Carries a medal from a war nobody else remembers"
+  ],
+  "lore": [
+    "The real player was famous for tall tales, claiming to speak many languages and to have fought in battles.",
+    "He played in the first official world championship match in 1886.",
+    "Contemporary accounts describe him as a flamboyant character who loved to boast about his accomplishments."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "swept",
+    "hair_color": "#3b2f2f",
+    "outfit": "A military-style coat with far too many medals pinned to it",
+    "prop": "A walking cane topped with a chess knight, which he uses to point dramatically"
+  },
+  "style": { "aggression": 0.6, "caution": 0.3, "trickery": 0.7, "favourite_piece": "q" },
+  "lines": {
+    "start": [
+      "I shall play you in the style of my homeland. Which one? There are many.",
+      "I once beat a grandmaster blindfolded. No, on one foot. Actually, two grandmasters.",
+      "Prepare yourself. I fought in three wars before breakfast."
+    ],
+    "capture": ["Another piece falls! I told you I was a war hero!", "That was nothing. I once captured a fortress."],
+    "captured": ["I have been in worse situations. I once held a bridge alone.", "A tactical retreat! I do that all the time."],
+    "check": ["Check! Like a bayonet charge!", "Check! You are now in my territory."],
+    "win": ["I told you I was a war hero. And a linguist. And a poet.", "Victory! I shall write a memoir about this."],
+    "lose": ["I let you win. I was tired from fighting in that battle.", "This is not over. I have a rematch with history to prepare for."],
+    "idle": [
+      "You know, I once spoke to a king in twelve languages.",
+      "The cavalry is coming. I can feel it. Or maybe that is just the clock."
+    ],
+    "catchphrase": ["I HAVE FIGHT IN THREE WARS!", "A TACTICAL RETREAT!", "DO YOU SPEAK CHESS?"]
+  },
+  "unlock": {
+    "type": "gear",
+    "id": "zukertort-medal-coat",
+    "name": "Medal Coat",
+    "pitch": "A dashing military coat covered in medals for battles that may or may not have happened."
+  }
+}

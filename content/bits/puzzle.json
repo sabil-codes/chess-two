@@ -1,0 +1,6 @@
+{
+  "where": "puzzle",
+  "about": "Quips after a puzzle: about half for a solve, half for a miss. Encouraging, never mean. 140 characters at most.",
+  "target": 30,
+  "bits": []
+}

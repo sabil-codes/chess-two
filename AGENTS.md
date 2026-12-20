@@ -155,3 +155,10 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - Previews that match the game exactly: tools/avatars/dumpskin.js (three.js skinned vertices) + skinview.py (Blender).
 - Phones: welcome canvases have CSS sizes (3x pixel canvases used to push Next off screen); bottom tab bar (site.js);
   tools/check.mjs checks a 390x844 phone at 3x.
+
+## content/ (Dec 20): creative content jobs
+- `content/` holds story-mode opponents, bits (short jokes), idea lists, piece kits, intros and the battle pass as one file per job, in the formats in `content/README.md`. Nothing there is wired into the site yet, and the server does not serve it.
+- Every content task changes only its own file and passes `node tools/content-check.mjs <file>` (Node built-ins only, no browser). Copy the shape of the examples: `content/story/opponents/nimzowitsch.json`, `content/kits/_example.js`, `content/intros/_example.js`.
+- Story-mode opponents are comic parodies of chess players from history who have died: made-up names, the real surname nowhere in the name or lines, a parody note, jokes about chess style and harmless famous quirks only.
+- Review page: `node tools/content-gallery.mjs gallery.html` draws everything (kits, intros playing, lines, the battle pass) with each file's check result.
+- New batches go in `factory/queue/`; the factory queues each new file there by itself (Foreman `intake:`).

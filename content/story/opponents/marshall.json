@@ -1,0 +1,71 @@
+{
+  "id": "marshall",
+  "chapter": 4,
+  "based_on": "Frank Marshall (1877-1944)",
+  "rating": 2450,
+  "name": "Frank Swindleworth",
+  "title": "The Swindler Supreme",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Can turn a losing position into a draw while looking for his car keys",
+    "Once won a game by convincing the opponent he had already resigned",
+    "Keeps a swindle kit in his bag that contains a fake score sheet and a lucky coin",
+    "Treats every lost position as a creative opportunity",
+    "Claims he was winning even when down a queen and a rook"
+  ],
+  "lore": [
+    "The real player was famous for finding incredible swindles to rescue completely lost positions.",
+    "One legendary game ended with spectators showering the board with gold coins after his brilliant queen sacrifice.",
+    "He founded a famous chess club in New York that became a gathering place for players."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "swept",
+    "hair_color": "#3b2f2f",
+    "outfit": "A rumpled suit with one sleeve slightly rolled up, as if he just ran to the board",
+    "prop": "A battered leather bag labeled Swindle Kit"
+  },
+  "style": { "aggression": 0.5, "caution": 0.3, "trickery": 0.9, "favourite_piece": "q" },
+  "lines": {
+    "start": [
+      "I may be losing. But I am losing with style.",
+      "Every position is a swindle waiting to happen.",
+      "I was winning this before you moved."
+    ],
+    "capture": [
+      "You took my piece. I was letting you.",
+      "That capture was exactly what I planned."
+    ],
+    "captured": [
+      "I let you take that. It was a trap. A beautiful trap.",
+      "This position is actually a win. Trust me."
+    ],
+    "check": [
+      "Check. Now watch me swindle my way out.",
+      "Check. I have a plan. Probably."
+    ],
+    "win": [
+      "I told you I was winning. I always tell the truth.",
+      "Another swindle complete. The board is mine!"
+    ],
+    "lose": [
+      "That was not a loss. That was a learning experience.",
+      "I concede. But only because the lights are flickering."
+    ],
+    "idle": [
+      "I am not losing. I am strategically retreating.",
+      "Every master was once a swindler in training."
+    ],
+    "catchphrase": [
+      "I WAS WINNING!",
+      "Trust the swindle!",
+      "Creative opportunity!"
+    ]
+  },
+  "unlock": {
+    "type": "board",
+    "id": "marshall-gold-shower",
+    "name": "Gold Coin Shower",
+    "pitch": "A board that sparkles with gold coin confetti after a brilliant sacrifice."
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "about": "Season 1 battle pass: tiers with a free and a premium reward each, and the feature design behind the pass. Rewards marked existing: true must be items already in the shop (ids from site/perks.js); new rewards get ids starting with the season id and a short pitch.",
+  "season": { "id": "s1", "name": "Season 1: The Grand Tour", "theme": "Travel through chess history: cafes, salons and tournament halls", "tiers": 30 },
+  "tiers": [
+    { "n": 1, "xp": 100, "free": { "type": "coins", "name": "Coins", "amount": 50 }, "premium": { "type": "gear", "id": "gear-monocle", "name": "Monocle", "existing": true } },
+    { "n": 2, "xp": 200, "free": null, "premium": { "type": "emote", "id": "emotes-hype", "name": "Hype Emotes", "existing": true } },
+    { "n": 3, "xp": 300, "free": { "type": "coins", "name": "Coins", "amount": 50 }, "premium": { "type": "gear", "id": "s1-victorian-top-hat", "name": "Victorian Top Hat", "existing": false, "pitch": "A tall black top hat with a chess knight pin, for when you want to look like you belong in a 1850s chess cafe." } },
+    { "n": 4, "xp": 400, "free": { "type": "xp-boost", "name": "XP Boost", "amount": 25 }, "premium": { "type": "gear", "id": "gear-headphones", "name": "Headphones", "existing": true } },
+    { "n": 5, "xp": 500, "free": null, "premium": { "type": "board", "id": "s1-cafe-board", "name": "Cafe Table Board", "existing": false, "pitch": "A wooden cafe table surface as a board, with a faint coffee ring on d4 and a sugar cube on e5." } },
+    { "n": 6, "xp": 600, "free": { "type": "coins", "name": "Coins", "amount": 75 }, "premium": { "type": "intro", "id": "intro-curtain", "name": "Grand Curtain", "existing": true } },
+    { "n": 7, "xp": 700, "free": { "type": "xp-boost", "name": "XP Boost", "amount": 25 }, "premium": { "type": "emote", "id": "s1-story-opponent", "name": "Story Opponent Emotes", "existing": false, "pitch": "Four emotes: Take That!, Blunder!, Brilliant!, and Rematch? for reacting to your story mode rivals." } },
+    { "n": 8, "xp": 800, "free": null, "premium": { "type": "gear", "id": "gear-shades", "name": "Shades", "existing": true } },
+    { "n": 9, "xp": 900, "free": { "type": "coins", "name": "Coins", "amount": 100 }, "premium": { "type": "gear", "id": "s1-romantic-bust", "name": "Romantic-Era Bust", "existing": false, "pitch": "A marble bust of a fictional romantic composer, with a pawn perched on his nose." } },
+    { "n": 10, "xp": 1000, "free": { "type": "board", "id": "board-volcano", "name": "Volcanic Basalt", "existing": true }, "premium": { "type": "gear", "id": "s1-golden-pawn", "name": "Golden Pawn Trophy", "existing": false, "pitch": "A solid-gold pawn on a marble pedestal. The ultimate flex for reaching the Romantic Cafe chapter." } },
+    { "n": 11, "xp": 1100, "free": null, "premium": { "type": "gear", "id": "gear-backpack", "name": "Field Backpack", "existing": true } },
+    { "n": 12, "xp": 1200, "free": { "type": "coins", "name": "Coins", "amount": 100 }, "premium": { "type": "gear", "id": "s1-hypermodern-book", "name": "Hypermodern Theory Book", "existing": false, "pitch": "A leather-bound book of chess theory, with a bookmark sticking out of the Nimzo-Indian chapter." } },
+    { "n": 13, "xp": 1300, "free": { "type": "xp-boost", "name": "XP Boost", "amount": 50 }, "premium": { "type": "emote", "id": "emotes-salty", "name": "Salty Emotes", "existing": true } },
+    { "n": 14, "xp": 1400, "free": null, "premium": { "type": "gear", "id": "gear-cape", "name": "Royal Cape", "existing": true } },
+    { "n": 15, "xp": 1500, "free": { "type": "coins", "name": "Coins", "amount": 125 }, "premium": { "type": "gear", "id": "s1-cold-war-clock", "name": "Antique Tournament Clock", "existing": false, "pitch": "A wooden analog chess clock with two buttons. Press one, press the other, pretend you are in a 1972 match." } },
+    { "n": 16, "xp": 1600, "free": { "type": "xp-boost", "name": "XP Boost", "amount": 50 }, "premium": { "type": "gear", "id": "s1-chess-clock-necklace", "name": "Chess Clock Necklace", "existing": false, "pitch": "A pocket watch on a chain, but it is actually a tiny chess clock. Tick tock, move already." } },
+    { "n": 17, "xp": 1700, "free": null, "premium": { "type": "intro", "id": "intro-meteor", "name": "Meteor Drop", "existing": true } },
+    { "n": 18, "xp": 1800, "free": { "type": "coins", "name": "Coins", "amount": 150 }, "premium": { "type": "gear", "id": "s1-vintage-glasses", "name": "Vintage Pince-Nez", "existing": false, "pitch": "Tiny round glasses that clip to your nose, for looking extra scholarly while blundering your queen." } },
+    { "n": 19, "xp": 1900, "free": { "type": "xp-boost", "name": "XP Boost", "amount": 75 }, "premium": { "type": "gear", "id": "gear-trophy", "name": "Trophy", "existing": true } },
+    { "n": 20, "xp": 2000, "free": { "type": "board", "id": "board-arctic", "name": "Ice Floe", "existing": true }, "premium": { "type": "skin", "id": "s1-grandmaster-robe", "name": "Grandmaster Robe", "existing": false, "pitch": "A velvet ceremonial robe embroidered with chess motifs, for when you have earned the right to sit on a throne." } },
+    { "n": 21, "xp": 2100, "free": null, "premium": { "type": "gear", "id": "s1-cafe-chair", "name": "Cafe Chair Pet", "existing": false, "pitch": "A tiny wooden cafe chair that hops along behind you. It will sit down dramatically when you lose." } },
+    { "n": 22, "xp": 2200, "free": { "type": "coins", "name": "Coins", "amount": 175 }, "premium": { "type": "intro", "id": "intro-portal", "name": "Summoning Portal", "existing": true } },
+    { "n": 23, "xp": 2300, "free": { "type": "xp-boost", "name": "XP Boost", "amount": 75 }, "premium": { "type": "gear", "id": "s1-theater-mask", "name": "Drama Queen Mask", "existing": false, "pitch": "A pair of comedy and tragedy masks for when your game goes from brilliant to catastrophic in one move." } },
+    { "n": 24, "xp": 2400, "free": null, "premium": { "type": "gear", "id": "gear-jetpack", "name": "Jetpack", "existing": true } },
+    { "n": 25, "xp": 2500, "free": { "type": "coins", "name": "Coins", "amount": 200 }, "premium": { "type": "emote", "id": "s1-velvet-rope", "name": "Velvet Rope Emotes", "existing": false, "pitch": "Three emotes: Curtain Call, Bow, and Encore, for showing off after a great game." } },
+    { "n": 26, "xp": 2600, "free": { "type": "xp-boost", "name": "XP Boost", "amount": 100 }, "premium": { "type": "gear", "id": "s1-historian-pen", "name": "Historian Fountain Pen", "existing": false, "pitch": "A brass fountain pen for signing autographs after beating the Hypermodern Salon." } },
+    { "n": 27, "xp": 2700, "free": null, "premium": { "type": "emote", "id": "emotes-dance", "name": "Dance Floor", "existing": true } },
+    { "n": 28, "xp": 2800, "free": { "type": "coins", "name": "Coins", "amount": 250 }, "premium": { "type": "gear", "id": "s1-castle-tower", "name": "Castle Tower Pet", "existing": false, "pitch": "A miniature stone castle tower that waddles behind you. It knocks over when you blunder." } },
+    { "n": 29, "xp": 2900, "free": { "type": "xp-boost", "name": "XP Boost", "amount": 100 }, "premium": { "type": "intro", "id": "intro-stampede", "name": "Dino Stampede", "existing": true } },
+    { "n": 30, "xp": 3000, "free": { "type": "board", "id": "board-neon", "name": "Neon Arcade", "existing": true }, "premium": { "type": "intro", "id": "s1-royal-chess-set", "name": "Royal Chess Set Intro", "existing": false, "pitch": "A grand intro where your pieces march in and assemble on a golden throne. The ultimate victory celebration for the Grand Tour." } }
+  ],
+  "features_target": 6,
+  "features": [
+    {
+      "title": "Earning XP",
+      "how_it_works": "Win online games to earn 50 XP per win. Solve puzzles to earn 10 XP per puzzle (max 5 puzzles per day). Beat story mode opponents to earn 100 XP per opponent win. The more you play, the faster you climb the tiers.",
+      "screen": "A scoreboard showing your current XP, the XP needed for the next tier, and a breakdown of how much you earned from online games, puzzles, and story mode today."
+    },
+    {
+      "title": "Premium Unlocks",
+      "how_it_works": "Every tier has a free reward and a premium reward. Free rewards are available to all players. Premium rewards are unlocked by purchasing the Season 1 pass for 500 coins. Premium rewards include exclusive gear, boards, intros, and emotes themed around chess history.",
+      "screen": "A side-by-side view of each tier showing the free reward on the left and the premium reward on the right, with a gold lock icon on premium items until the pass is purchased."
+    },
+    {
+      "title": "Story Mode Link",
+      "how_it_works": "Beating story mode opponents gives bonus XP and unlocks tier 10, 20, and 30 premium rewards early. Each chapter of the story mode (Romantic Cafe, Hypermodern Salon, Cold War Clock) matches the battle pass theme. Unlocking a chapter gives a one-time XP boost of 200 coins.",
+      "screen": "A map showing the three story chapters as stops on a tour, with progress markers and the XP bonus for each chapter clearly displayed."
+    },
+    {
+      "title": "Season Timer",
+      "how_it_works": "Season 1 runs for 8 weeks. After the season ends, you can still claim unclaimed free rewards for 2 weeks. Premium rewards must be claimed before the season ends. A countdown timer on the battle pass screen shows how much time is left.",
+      "screen": "A large countdown clock showing days, hours, and minutes remaining, with a progress bar showing how far through the season you are."
+    },
+    {
+      "title": "Claim Screen",
+      "how_it_works": "When you reach a new tier, a notification appears with a fanfare. Tap it to open the claim screen where you can see the reward and claim it. Claimed rewards go straight to your inventory. You can also view all unclaimed rewards from the battle pass screen.",
+      "screen": "A modal window with a big celebration animation, the tier number, the reward icon and name, and a big Claim button. A close button takes you back to the battle pass screen."
+    },
+    {
+      "title": "Catch-Up Rule",
+      "how_it_works": "If you miss a tier, you can still claim it within 24 hours of reaching it. After that, the tier locks and you must wait for the next season. This rule gives players a grace period to catch up without feeling penalized for a busy week.",
+      "screen": "A grayed-out tier with a small hourglass icon and the text Claimed within 24 hours of reaching this tier. Once claimed, the hourglass disappears and the reward is added to inventory."
+    }
+  ]
+}

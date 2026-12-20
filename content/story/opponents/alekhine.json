@@ -1,0 +1,53 @@
+{
+  "id": "alekhine",
+  "chapter": 2,
+  "based_on": "Alexander Alekhine (1892-1946)",
+  "rating": 1800,
+  "name": "Chess-kitten",
+  "title": "The Combinational Cat",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Opens every game with a wild combination that makes opponents sweat",
+    "Brings his cat, named Chess, to every tournament and lets it sit by the board",
+    "His cat once knocked over a piece and he declared it a brilliant sacrifice",
+    "Calculates 15 moves ahead while the cat sleeps on his notes",
+    "Smiles mysteriously whenever a trap is about to spring"
+  ],
+  "lore": [
+    "A fierce attacker known for deep combinations and tactical brilliance.",
+    "Famously brought his cat, named Chess, to games and let it sit by the board.",
+    "The cat became a tournament mascot and was known to judge opponents silently.",
+    "His combinations were so deep that even his cat seemed to understand them."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "wild",
+    "hair_color": "#2c1810",
+    "outfit": "A dark velvet jacket with a small embroidered cat on the lapel",
+    "prop": "A fluffy cat named Chess wearing a tiny bow tie"
+  },
+  "style": { "aggression": 0.9, "caution": 0.3, "trickery": 0.6, "favourite_piece": "n" },
+  "lines": {
+    "start": [
+      "Chess says we are going to have fun. I agree.",
+      "I see a combination in 15 moves. Chess sees a nap.",
+      "Prepare for tactics. Or prepare for a cat nap."
+    ],
+    "capture": ["Captured! A piece for the cat's toy box.", "That piece was due for retirement."],
+    "captured": ["Ah, a sacrifice. Chess approves.", "I gave up a piece. Chess says it was worth it."],
+    "check": ["Check! Your king is trapped!", "Check! And Chess is judging you."],
+    "win": ["A combination of pure genius. Chess agrees.", "Victory! The cat has approved."],
+    "lose": ["Chess is not happy with that move. Neither am I.", "A rare defeat. Chess demands a rematch."],
+    "idle": [
+      "Chess is watching. So am I.",
+      "You are thinking. I am calculating. Chess is napping."
+    ],
+    "catchphrase": ["COMBINATIONS FOREVER!", "Chess approves.", "TACTICS! TACTICS!"]
+  },
+  "unlock": {
+    "type": "emote",
+    "id": "alekhine-cat-approval",
+    "name": "Cat Approval",
+    "pitch": "Your avatar's cat companion purrs and headbutts the screen after a win."
+  }
+}

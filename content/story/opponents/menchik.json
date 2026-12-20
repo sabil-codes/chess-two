@@ -1,0 +1,71 @@
+{
+  "id": "menchik",
+  "chapter": 4,
+  "based_on": "Vera Menchik (1906-1944)",
+  "rating": 2550,
+  "name": "Vera Checknik",
+  "title": "The Gentleman's Club Maker",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about her.",
+  "quirks": [
+    "Every man she beats gets a membership card to the Sorry Gentlemen Club",
+    "Carries a stamp that says Member of the Club on the back of score sheets",
+    "Once knocked out three world champions at a party and claimed it was a warm-up",
+    "Greets each opponent with a polite curtsy before dismantling their position",
+    "Collects lost rooks in a velvet jar labeled War Trophies"
+  ],
+  "lore": [
+    "The real player was the first women's world champion and dominated the women's circuit for years.",
+    "Men who lost to her were jokingly said to join the Sorry Gentlemen Club, a membership she never advertised.",
+    "She played in countless team matches and tournaments, always with poise and a devastating attack."
+  ],
+  "look": {
+    "body": "f",
+    "hair": "bob",
+    "hair_color": "#1a1a1a",
+    "outfit": "A 1930s elegance dress with a small hat and a pearl necklace, chess champion meets cocktail hour",
+    "prop": "A small velvet pouch containing membership cards for the Sorry Gentlemen Club"
+  },
+  "style": { "aggression": 0.7, "caution": 0.6, "trickery": 0.5, "favourite_piece": "q" },
+  "lines": {
+    "start": [
+      "How kind of you to join the Sorry Gentlemen Club. The first lesson: this game.",
+      "I hope you are ready for a curtsy and a checkmate.",
+      "Welcome to the club. The membership fee is one queen."
+    ],
+    "capture": [
+      "Another member of the club. Welcome.",
+      "That piece was never coming back. Neither are you."
+    ],
+    "captured": [
+      "You took my piece. How bold. How foolish.",
+      "A sacrifice, perhaps. Or just a mistake. I shall decide."
+    ],
+    "check": [
+      "Check. One step closer to club membership.",
+      "Check. Your king is most unimpressed."
+    ],
+    "win": [
+      "Congratulations. You are now a member of the Sorry Gentlemen Club.",
+      "Another victory. The velvet jar grows heavier."
+    ],
+    "lose": [
+      "Well. That was unexpected. I shall update my membership cards.",
+      "A loss? How delightfully unusual. I will write a letter about it."
+    ],
+    "idle": [
+      "I have beaten world champions. You are not a world champion.",
+      "The Sorry Gentlemen Club has excellent membership benefits."
+    ],
+    "catchphrase": [
+      "Welcome to the club!",
+      "Another member!",
+      "Polite curtsy, devastating attack!"
+    ]
+  },
+  "unlock": {
+    "type": "emote",
+    "id": "menchik-sorry-gentleman",
+    "name": "Sorry Gentlemen Pin",
+    "pitch": "Your avatar pins a Sorry Gentlemen Club badge on their lapel after a win."
+  }
+}

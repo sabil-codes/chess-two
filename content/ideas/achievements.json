@@ -1,0 +1,186 @@
+{
+  "about": "Achievements a player can earn on Squareless Chess: a funny title, how to earn it in the pitch, and the effort to build it (S, M or L). Mix skill, silliness and story mode.",
+  "target": 30,
+  "ideas": [
+    {
+      "id": "achievements-001",
+      "title": "Clean Sweep",
+      "pitch": "Win a game without losing a single piece. Every piece returns home. It is the chess equivalent of leaving a restaurant with your napkin still folded.",
+      "effort": "L"
+    },
+    {
+      "id": "achievements-002",
+      "title": "Pawn Storm",
+      "pitch": "Win a game where every piece you lose is a pawn. The queen, rooks and bishops march home victorious while the pawns stay behind like brave foot soldiers.",
+      "effort": "M"
+    },
+    {
+      "id": "achievements-003",
+      "title": "Knight Rider",
+      "pitch": "Win a game using only knights. No other pieces allowed. The board becomes a rodeo and every move is a gallop.",
+      "effort": "L"
+    },
+    {
+      "id": "achievements-004",
+      "title": "Rook Roll",
+      "pitch": "Win a game using only rooks. No bishops, no knights, no queens. Just two loyal rooks marching down files like a pair of very determined trains.",
+      "effort": "L"
+    },
+    {
+      "id": "achievements-005",
+      "title": "Bishop's Bargain",
+      "pitch": "Win a game using only bishops. Each bishop stays on its own colour forever. They never mix, never mingle, just two parallel monologues.",
+      "effort": "L"
+    },
+    {
+      "id": "achievements-006",
+      "title": "Queen's Absence",
+      "pitch": "Win a game without ever moving your queen. The other pieces hold the fort while the queen sits on the back rank, looking dignified and doing nothing.",
+      "effort": "L"
+    },
+    {
+      "id": "achievements-007",
+      "title": "King's Escape",
+      "pitch": "Win a game where your king captures the opponent's queen. The most underused piece in chess suddenly becomes the star of the show.",
+      "effort": "L"
+    },
+    {
+      "id": "achievements-008",
+      "title": "Castling Champion",
+      "pitch": "Win a game where you castle on both the kingside and queenside. Your king takes a little holiday and still comes back to claim victory.",
+      "effort": "M"
+    },
+    {
+      "id": "achievements-009",
+      "title": "En Passant Fan",
+      "pitch": "Win a game using en passant to capture a piece. The magic move that confuses beginners and delights veterans. A pawn with a secret identity.",
+      "effort": "M"
+    },
+    {
+      "id": "achievements-010",
+      "title": "Checkmate in One",
+      "pitch": "Win a game in exactly one move. The opening gambit that ends the whole match. Your opponent arrives, sees the board, and quietly packs up.",
+      "effort": "M"
+    },
+    {
+      "id": "achievements-011",
+      "title": "Lost to Everyone",
+      "pitch": "Lose a game against every chapter-one opponent. You have met them all and been bested. The board is your teacher and it is very patient.",
+      "effort": "L"
+    },
+    {
+      "id": "achievements-012",
+      "title": "Opening Act",
+      "pitch": "Win a game against the very first opponent. It is a small victory but the first step on a long and slightly crooked path.",
+      "effort": "S"
+    },
+    {
+      "id": "achievements-013",
+      "title": "Stalemate Survivor",
+      "pitch": "Escape a stalemate position and turn it into a win. You were on the edge of a draw and leapt back to life like a phoenix with a crown.",
+      "effort": "M"
+    },
+    {
+      "id": "achievements-014",
+      "title": "Threefold Repeat",
+      "pitch": "Force a draw by threefold repetition. The same position appears three times and the arbiter raises a tiny flag. The board goes on strike.",
+      "effort": "M"
+    },
+    {
+      "id": "achievements-015",
+      "title": "Fifty-Move Rule",
+      "pitch": "Draw a game by the fifty-move rule. No captures, no pawn moves for fifty moves. Everyone is just moving pieces around like furniture in a museum.",
+      "effort": "L"
+    },
+    {
+      "id": "achievements-016",
+      "title": "Blunder Buddy",
+      "pitch": "Make a blunder so spectacular that your opponent congratulates themselves. A move so bad it becomes a compliment to the other side.",
+      "effort": "S"
+    },
+    {
+      "id": "achievements-017",
+      "title": "Blindside Win",
+      "pitch": "Win a game where your opponent never had a single legal move to stop you. They watched helplessly as your plan unfolded like a paper fan.",
+      "effort": "M"
+    },
+    {
+      "id": "achievements-018",
+      "title": "Pawn Promotion Party",
+      "pitch": "Promote a pawn to a queen and use it to deliver checkmate. The humble pawn that started at the bottom of the board now reigns supreme.",
+      "effort": "M"
+    },
+    {
+      "id": "achievements-019",
+      "title": "Back Rank Mate",
+      "pitch": "Win with a back rank mate. The king is trapped behind its own pawns like a cat stuck in a cardboard box. Classic and satisfying.",
+      "effort": "S"
+    },
+    {
+      "id": "achievements-020",
+      "title": "Scholar's Mate",
+      "pitch": "Win with the Scholar's Mate in four moves. The oldest trick in the book, still working on beginners everywhere. Youth is fleeting, tactics are eternal.",
+      "effort": "S"
+    },
+    {
+      "id": "achievements-021",
+      "title": "Speed Demon",
+      "pitch": "Win a game in under thirty seconds. You did not think, you just moved. The clock barely had time to blink.",
+      "effort": "M"
+    },
+    {
+      "id": "achievements-022",
+      "title": "Marathon Player",
+      "pitch": "Play a game that lasts over two hours. Every piece has earned its keep. The board has seen things. The clock has suffered.",
+      "effort": "M"
+    },
+    {
+      "id": "achievements-023",
+      "title": "Capture Collector",
+      "pitch": "Capture ten pieces in a single game. You have cleared the board like a spring cleaner with a queen.",
+      "effort": "M"
+    },
+    {
+      "id": "achievements-024",
+      "title": "Zero Loss Streak",
+      "pitch": "Win five games in a row without losing a single piece in any of them. Your army is pristine, your strategy is flawless, your ego is justified.",
+      "effort": "L"
+    },
+    {
+      "id": "achievements-025",
+      "title": "Story Mode Starter",
+      "pitch": "Complete the first story-mode opponent. You have proven yourself worthy of the narrative. The board has a plot now.",
+      "effort": "S"
+    },
+    {
+      "id": "achievements-026",
+      "title": "Story Mode Veteran",
+      "pitch": "Complete all story-mode opponents. You have faced every challenge the narrative throws at you. The board bows to you.",
+      "effort": "L"
+    },
+    {
+      "id": "achievements-027",
+      "title": "Perfectionist",
+      "pitch": "Win ten games without losing a piece across all of them. Every single piece returns home. You are a hoarder of material and a master of caution.",
+      "effort": "L"
+    },
+    {
+      "id": "achievements-028",
+      "title": "Gambit Guru",
+      "pitch": "Win a game after sacrificing a piece early and recovering it later. You gave something up to get something better. That is the way of the gambit.",
+      "effort": "M"
+    },
+    {
+      "id": "achievements-029",
+      "title": "Draw Artist",
+      "pitch": "Draw five games in a row. You have mastered the art of not losing. It is not winning, but it is not losing either. The grey area champion.",
+      "effort": "M"
+    },
+    {
+      "id": "achievements-030",
+      "title": "Board Hoarder",
+      "pitch": "End a game with every single piece still on the board. Nobody got captured. The board is full, the players are tired, and the draw is mutual respect.",
+      "effort": "L"
+    }
+  ]
+}

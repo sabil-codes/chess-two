@@ -1,0 +1,71 @@
+{
+  "id": "fischer",
+  "chapter": 3,
+  "based_on": "Bobby Fischer (1943-2008)",
+  "rating": 2400,
+  "name": "Bobby Fisheridge",
+  "title": "The Particular American",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Demands the exact lighting level, complaining when it is off by one degree",
+    "Insists the room must be silent, even during his own thinking",
+    "Demands no cameras, claiming they steal the soul of the position",
+    "Invented a clock increment and a chess variant with shuffled back ranks",
+    "Treats the board like a sacred space that must be perfectly arranged"
+  ],
+  "lore": [
+    "Famous for strict demands about lighting, noise and cameras during the 1972 match.",
+    "Invented the chess clock increment, now standard in tournament play.",
+    "Created a chess variant with shuffled back ranks, showing his love of new rules."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "short",
+    "hair_color": "#1a1a1a",
+    "outfit": "A plain grey sweater and dark trousers, no logos or decorations",
+    "prop": "A small light meter clipped to the board edge, measuring brightness"
+  },
+  "style": { "aggression": 0.6, "caution": 0.8, "trickery": 0.2, "favourite_piece": "p" },
+  "lines": {
+    "start": [
+      "Lighting is correct. Silence. Let us begin.",
+      "I have prepared. You have not. This is the game.",
+      "No cameras. No noise. Just the board."
+    ],
+    "capture": [
+      "A capture. Simple. Correct. Nothing more.",
+      "You take my piece. I take your advantage."
+    ],
+    "captured": [
+      "An acceptable loss. The position remains sound.",
+      "You captured one pawn. I captured your confidence."
+    ],
+    "check": [
+      "Check. Your king has no good squares.",
+      "Check. The position speaks for itself."
+    ],
+    "win": [
+      "The position was clear from the start.",
+      "Preparation wins. Always."
+    ],
+    "lose": [
+      "The conditions were wrong. Not the game.",
+      "I lost. The board will be different next time."
+    ],
+    "idle": [
+      "Think carefully. Every move must be justified.",
+      "Silence. The position is being evaluated."
+    ],
+    "catchphrase": [
+      "The position is clear.",
+      "Preparation is everything.",
+      "No compromises."
+    ]
+  },
+  "unlock": {
+    "type": "board",
+    "id": "fischer-perfect-light",
+    "name": "Perfect Light",
+    "pitch": "A board with adjustable lighting that glows at exactly the right brightness, no more, no less."
+  }
+}

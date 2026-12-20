@@ -1,0 +1,26 @@
+{
+  "about": "Ideas for light story-mode mechanics: each a small twist a boss opponent brings to a match (a quirk from their parody, e.g. a cat that sits on one spot of the board), that keeps the game fair and fun.",
+  "target": 20,
+  "ideas": [
+    {"id": "story-mechanics-001", "title": "Chess the Cat", "pitch": "A fluffy cat named Chess dozes on one square. If your piece lands there, the cat bats it aside. Alekhine's companion judges your tactics silently.", "effort": "S"},
+    {"id": "story-mechanics-002", "title": "Sacrifice Homework", "pitch": "The opponent freely offers pieces you can capture. But each capture triggers a hidden tactical sequence. Anderssen calls it excellent homework.", "effort": "M"},
+    {"id": "story-mechanics-003", "title": "Blindfold Squares", "pitch": "Some squares appear fogged and cannot be seen. Blackburne plays ten games at once and occasionally forgets which squares are hidden. Winking adds to the confusion.", "effort": "S"},
+    {"id": "story-mechanics-004", "title": "Opening Footnotes", "pitch": "Every opening phase has a small footnote that activates a trap if you follow the main line. Botvinnik prepared this thesis with appendices and you are the subject.", "effort": "M"},
+    {"id": "story-mechanics-005", "title": "Speed Confusion", "pitch": "Capablanca moves so fast the clock gets confused about whose turn it is. Sometimes you get an extra move, sometimes the clock steals one. Charm your way through.", "effort": "S"},
+    {"id": "story-mechanics-006", "title": "Annoyance Moves", "pitch": "Lasker picks moves that serve no tactical purpose but make you question your life choices. Each turn, a random piece changes color for one move only.", "effort": "M"},
+    {"id": "story-mechanics-007", "title": "Opera Game Tricks", "pitch": "Morphy performs magic tricks with the pieces. Occasionally a piece teleports to a random square while he narrates the Opera Game with sound effects.", "effort": "S"},
+    {"id": "story-mechanics-008", "title": "Overprotection Blockade", "pitch": "Nimzowitsch blocks squares permanently with his blockade theory. You cannot move through them, no matter how many pieces protect the blocked square. Quote his book to find gaps.", "effort": "M"},
+    {"id": "story-mechanics-009", "title": "Pre-Cognition Defense", "pitch": "Petrosian stops threats before they exist. If you declare an attack, he blocks it retroactively. Build your attack so subtly he cannot predict it.", "effort": "L"},
+    {"id": "story-mechanics-010", "title": "Napkin Chess", "pitch": "Reti forgot his set and plays with a napkin. Some squares are actually coffee stains that change piece movement rules. His king can teleport on clean squares.", "effort": "M"},
+    {"id": "story-mechanics-011", "title": "Opera Aria Effects", "pitch": "Smyslov hums opera between moves. After three identical hums, a crescendo triggers: all pawns advance one square. The final aria promotes any pawn to queen.", "effort": "S"},
+    {"id": "story-mechanics-012", "title": "Tea Break Schedule", "pitch": "Staunton insists on strict breaks for tea. Every five moves, the game pauses and you lose a turn. His clipboard marks your moves with a red pen before you play them.", "effort": "S"},
+    {"id": "story-mechanics-013", "title": "Theory Police", "pitch": "Steinitz refuses to play anything not in his theory book. Some moves are simply illegal. You must find the correct positional approach or face automatic losses.", "effort": "M"},
+    {"id": "story-mechanics-014", "title": "Philosophical Blunders", "pitch": "Tartakower claims every blunder is a philosophical statement. When he makes a bad move, it triggers a board-wide effect. Find the wit behind the chaos.", "effort": "L"},
+    {"id": "story-mechanics-015", "title": "Tall Tale Rules", "pitch": "Zukertort tells a different battle story each game. Each story changes one rule: knights move like bishops, or pawns capture backward. His medal is a decoy.", "effort": "M"},
+    {"id": "story-mechanics-016", "title": "Wild Combinations", "pitch": "Alekhine opens with a wild combination that makes the board shake. Every third move, a random piece can leap to any square. Calculate 15 moves ahead or get crushed.", "effort": "L"},
+    {"id": "story-mechanics-017", "title": "Algebra Problems", "pitch": "Anderssen solves algebra problems on score sheets. Each problem gives a number that determines how many squares a piece can move next turn. Queen is just a variable.", "effort": "M"},
+    {"id": "story-mechanics-018", "title": "Tactical Tasting", "pitch": "Blackburne drinks from cups that are not his. Each cup changes a piece type for one turn. Your rook might become a bishop. He calls it tactical tasting.", "effort": "S"},
+    {"id": "story-mechanics-019", "title": "Diplomatic Papers", "pitch": "Capablanca signs diplomatic papers mid-game. Each signature grants a bonus to one of his pieces. Charm him into signing away your advantage instead.", "effort": "M"},
+    {"id": "story-mechanics-020", "title": "Fortress of Defense", "pitch": "Petrosian builds a fortress so strong the opponent starts apologizing. Certain squares become impregnable. You must find the one weak point he forgot to block.", "effort": "L"}
+  ]
+}
