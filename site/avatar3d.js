@@ -196,8 +196,16 @@
     });
     // skin and cloth are matte: no metal, rough enough not to look like plastic, and they take the reflected room light
   model.traverse(function(o){ if (!o.isMesh || !o.material) return; var ms = Array.isArray(o.material) ? o.material : [o.material];
-    ms.forEach(function(m){ if (!m.isMeshStandardMaterial) return; m.metalness = 0; m.roughness = Math.max(.6, m.roughness || 0); m.envMapIntensity = .9;
-      if (m.map) m.map.anisotropy = 4; }); });
+    ms.forEach(function(m){ if (!m.isMeshStandardMaterial) return; m.envMapIntensity = .9;
+      if (/^Human\./.test(m.name || '')){ m.metalness = 0; m.roughness = Math.max(.6, m.roughness || 0); } // props (crown, glasses, moustache) keep their shine
+      if (m.map) m.map.anisotropy = 4;
+      // the exporter marks every MakeHuman material as see-through (glTF BLEND). Drawn that way, three.js sorts whole
+      // meshes and skin, clothes and hair show through each other. Make them solid, with cut-out edges for hair,
+      // brows and lashes (alpha to coverage keeps those edges soft with antialiasing).
+      var hairy = /hair|short0|ponytail|bob|braid|afro|bun|eyebrow|eyelash|beard|stache/i.test(m.name || '');
+      m.transparent = false; m.depthWrite = true;
+      m.alphaTest = hairy ? (/eyelash/i.test(m.name) ? .2 : .35) : .5; m.alphaToCoverage = hairy;
+      m.needsUpdate = true; }); });
   av.root.add(holder); av.model = holder; av.bones = bones; av.rest = rest;
     holder.updateMatrixWorld(true);
     var g = spec.gear || {};
