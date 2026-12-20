@@ -17,13 +17,15 @@ echo "==== deploy $TS ${1:-(current branch)}" >> "$LOG"
 say(){ echo "$*"; echo "$*" >> "$LOG"; }
 die(){ say "DEPLOY STOPPED: $*"; say "The running site was not touched. Details: data/deploy.log"; exit 1; }
 
-CUR=$(git symbolic-ref -q --short HEAD || true)
-PREV=$(git rev-parse HEAD) || die "this folder is not a git checkout"
+CUR=${DEPLOY_CUR-$(git symbolic-ref -q --short HEAD || true)}
+PREV=${DEPLOY_PREV:-$(git rev-parse HEAD)} || die "this folder is not a git checkout"
 BRANCH="${1:-$CUR}"
 [ -n "$BRANCH" ] || die "no branch given and none checked out"
 case "$BRANCH" in -*|*..*|*' '*) die "bad branch name: $BRANCH";; esac
 
-# 1. back up the database (sqlite's own backup is safe while the site runs)
+# 1. back up the database (skipped when this script restarted itself after an update, see step 3)
+# (sqlite's own backup is safe while the site runs)
+if [ -z "$DEPLOY_REEXEC" ]; then
 DB=data/chess-two.db
 if [ -f "$DB" ]; then
   B="data/backups/chess-two-$TS.db"
@@ -33,14 +35,16 @@ if [ -f "$DB" ]; then
 else
   say "Backup: no database yet, nothing to back up"
 fi
+fi
 
 # 2. the folder must have no edits to tracked files (data/ is not tracked)
 DIRTY=$(git status --porcelain --untracked-files=no)
 [ -z "$DIRTY" ] || die "these files have uncommitted edits, commit or stash them first:
 $DIRTY"
 
-# 3. fetch and fast-forward
-git fetch -q origin "$BRANCH" >> "$LOG" 2>&1 || die "could not fetch $BRANCH from GitHub"
+# 3. fetch and fast-forward (a branch that exists only on this Mac, e.g. a factory release, is used as it is)
+ONGH=1; git fetch -q origin "$BRANCH" >> "$LOG" 2>&1 || ONGH=0
+if [ $ONGH = 0 ]; then git show-ref -q --verify "refs/heads/$BRANCH" || die "could not fetch $BRANCH from GitHub"; say "Note: $BRANCH is not on GitHub, using this Mac's copy"; fi
 back(){
   if [ -n "$CUR" ]; then git checkout -q "$CUR" >> "$LOG" 2>&1; git merge -q --ff-only "$PREV" >> "$LOG" 2>&1
     [ "$(git rev-parse HEAD)" = "$PREV" ] || git checkout -q -B "$CUR" "$PREV" >> "$LOG" 2>&1
@@ -49,9 +53,15 @@ back(){
 }
 if git show-ref -q --verify "refs/heads/$BRANCH"; then
   git checkout -q "$BRANCH" >> "$LOG" 2>&1 || die "could not switch to $BRANCH (see data/deploy.log)"
-  git merge -q --ff-only "origin/$BRANCH" >> "$LOG" 2>&1 || { back; die "$BRANCH on this Mac has commits GitHub doesn't, so it can't fast-forward"; }
+  if [ $ONGH = 1 ]; then git merge -q --ff-only "origin/$BRANCH" >> "$LOG" 2>&1 || { back; die "$BRANCH on this Mac and on GitHub have both moved on, so it can't fast-forward; merge them by hand"; }; fi
 else
   git checkout -q -b "$BRANCH" --track "origin/$BRANCH" >> "$LOG" 2>&1 || die "could not check out $BRANCH (see data/deploy.log)"
+fi
+# a release made on this Mac (foreman release --deploy) hands over its merged commit
+if [ -n "$DEPLOY_COMMIT" ]; then git merge -q --ff-only "$DEPLOY_COMMIT" >> "$LOG" 2>&1 || { back; die "could not move $BRANCH to $DEPLOY_COMMIT"; }; fi
+# this script may itself have changed: run the new copy from here (the shell reads a script as it goes)
+if [ -z "$DEPLOY_REEXEC" ] && ! git diff --quiet "$PREV" HEAD -- tools/deploy.sh tools/mac-service.sh; then
+  DEPLOY_REEXEC=1 DEPLOY_PREV="$PREV" DEPLOY_CUR="$CUR" DEPLOY_COMMIT= exec sh tools/deploy.sh "$BRANCH"
 fi
 NEW=$(git rev-parse --short HEAD)
 say "Code: $BRANCH at $NEW ($(git log -1 --format=%s | cut -c1-70))"
