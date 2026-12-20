@@ -2,5 +2,93 @@
   "chapter": 3,
   "about": "Short scripted scenes for chapter 3, The Cold War Clock: an intro, one scene before each opponent's match, and an outro. Each line is said by the narrator, the player or one of this chapter's opponents (by id).",
   "target": 8,
-  "scenes": []
+  "scenes": [
+    {
+      "id": "cold-war-clock-01",
+      "when": "intro",
+      "opponent": null,
+      "lines": [
+        { "who": "narrator", "text": "The year is 1940. Every clock on the wall ticks twice as loud." },
+        { "who": "player", "text": "Is this a chess match or a watch repair shop?" },
+        { "who": "narrator", "text": "Both. The pieces move on schedule." }
+      ]
+    },
+    {
+      "id": "cold-war-clock-02",
+      "when": "before",
+      "opponent": "smyslov",
+      "lines": [
+        { "who": "narrator", "text": "A man in a velvet jacket hums the same three notes while polishing his pieces." },
+        { "who": "smyslov", "text": "Do not rush. The opening is an adagio. The endgame is the aria." },
+        { "who": "player", "text": "Are you warm-up-singing?" },
+        { "who": "smyslov", "text": "I am tuning the board. Every pawn has a voice." }
+      ]
+    },
+    {
+      "id": "cold-war-clock-03",
+      "when": "before",
+      "opponent": "botvinnik",
+      "lines": [
+        { "who": "narrator", "text": "A man in a grey lab coat arranges his pieces by a spreadsheet on a clipboard." },
+        { "who": "botvinnik", "text": "I have computed forty-seven variations. Your move is number forty-eight." },
+        { "who": "player", "text": "Do you ever just play by feel?" },
+        { "who": "botvinnik", "text": "Feel is unmeasured data. I do not trust it." }
+      ]
+    },
+    {
+      "id": "cold-war-clock-04",
+      "when": "before",
+      "opponent": "petrosian",
+      "lines": [
+        { "who": "narrator", "text": "A man in a steel-grey coat sits perfectly still, staring at an empty square." },
+        { "who": "petrosian", "text": "I have already stopped your first move. You will not like the second." },
+        { "who": "player", "text": "You stopped a move I have not made yet?" },
+        { "who": "petrosian", "text": "Every move you could make. I stopped them all at once." }
+      ]
+    },
+    {
+      "id": "cold-war-clock-05",
+      "when": "before",
+      "opponent": "spassky",
+      "lines": [
+        { "who": "narrator", "text": "A tall man in a sharp suit taps his fingers on the table in a complex rhythm." },
+        { "who": "spassky", "text": "Chess is like jazz. You follow the structure, then you surprise everyone." },
+        { "who": "player", "text": "So you improvise?" },
+        { "who": "spassky", "text": "I improvise inside the rules. There is a difference." },
+        { "who": "narrator", "text": "He smiles. It is a polite smile. The board is not so friendly." }
+      ]
+    },
+    {
+      "id": "cold-war-clock-06",
+      "when": "before",
+      "opponent": "tal",
+      "lines": [
+        { "who": "narrator", "text": "A man with wild hair is already three moves ahead, grinning at a trap nobody else sees." },
+        { "who": "tal", "text": "Chess is chaos. I am the only one who enjoys it." },
+        { "who": "player", "text": "Do you plan your attacks or do they plan themselves?" },
+        { "who": "tal", "text": "I suggest an idea to the board. The board usually agrees." }
+      ]
+    },
+    {
+      "id": "cold-war-clock-07",
+      "when": "before",
+      "opponent": "fischer",
+      "lines": [
+        { "who": "narrator", "text": "A man in a plain t-shirt refuses to sit at a table near any mirrors." },
+        { "who": "fischer", "text": "No cameras. No mirrors. Just the board and the truth." },
+        { "who": "player", "text": "Are you afraid of being seen?" },
+        { "who": "fischer", "text": "I am afraid of being distracted. The board deserves my full attention." }
+      ]
+    },
+    {
+      "id": "cold-war-clock-08",
+      "when": "outro",
+      "opponent": null,
+      "lines": [
+        { "who": "narrator", "text": "The clocks stop ticking. For once, silence wins." },
+        { "who": "player", "text": "I think I survived the Cold War." },
+        { "who": "narrator", "text": "You did. The board is yours to defend now." }
+      ]
+    }
+  ]
 }
