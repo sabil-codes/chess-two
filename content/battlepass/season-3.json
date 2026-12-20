@@ -1,0 +1,12 @@
+{
+  "about": "Season 2 battle pass: tiers with a free and a premium reward each, and the feature design behind the pass. Rewards marked existing: true must be items already in the shop (ids from site/perks.js); new rewards get ids starting with the season id and a short pitch.",
+  "season": {
+    "id": "s3",
+    "name": "Season 3: The Grand Tour",
+    "theme": "Rule books, libraries and travelling tournaments, matching story chapter 5.",
+    "tiers": 30
+  },
+  "tiers": [],
+  "features_target": 4,
+  "features": []
+}

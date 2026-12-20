@@ -1,0 +1,6 @@
+{
+  "where": "battlepass",
+  "about": "Lines on the Battle Pass page: when a tier unlocks, when a reward is claimed, when a reward is still being made. 140 characters at most.",
+  "target": 25,
+  "bits": []
+}
