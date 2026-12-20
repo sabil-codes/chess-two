@@ -1,5 +1,96 @@
 {
-  "about": "Ideas for future story mode chapters after the three in content/story/chapters.json: a theme, a setting and which chess players from history (only players who have died) it could parody, with a light joke for each. Each a title, a pitch and the effort (S, M or L).",
+  "about": "Ideas for future story mode chapters after the five in content/story/chapters.json: a theme, a setting and which chess players from history (only players who have died) it could parody, with a light joke for each. Each a title, a pitch and the effort (S, M or L).",
   "target": 15,
-  "ideas": []
+  "ideas": [
+    {
+      "id": "future-chapters-001",
+      "title": "The Clockwork Garden",
+      "pitch": "A Victorian garden party where chess enthusiasts play among the roses. Korchnoi brings his own venom, Larsen plays Bird's Opening with White, and Paulsen arranges everything symmetrically.",
+      "effort": "M"
+    },
+    {
+      "id": "future-chapters-002",
+      "title": "The Midnight Library",
+      "pitch": "A haunted library of chess books where the authors come alive at midnight. Teichmann reads with perfect posture, Janowski uses the books as shields, and Mieses annotates your mistakes.",
+      "effort": "L"
+    },
+    {
+      "id": "future-chapters-003",
+      "title": "The Grand Hotel Lobby",
+      "pitch": "A bustling hotel full of chess tourists checking in and out. Najdorf claims the best room by default, Flohr negotiates the minibar, and Bernstein insists on playing in the rain.",
+      "effort": "M"
+    },
+    {
+      "id": "future-chapters-004",
+      "title": "The Painted Studio",
+      "pitch": "An artist's studio where chess is painted, sculpted, and performed. Lasker writes a novel about the game, Burn paints a portrait of every captured piece, and Bird sketches with a feather.",
+      "effort": "S"
+    },
+    {
+      "id": "future-chapters-005",
+      "title": "The Clockmaker's Workshop",
+      "pitch": "A workshop of clocks and timepieces where every move ticks. Geller winds the master clock, Boleslavsky tunes the pendulum to his rhythm, and Taimanov plays piano between moves.",
+      "effort": "L"
+    },
+    {
+      "id": "future-chapters-006",
+      "title": "The Carnival of Illusions",
+      "pitch": "A traveling carnival with chess games under the big top. Kashdan juggles three boards, St\u00e5hlberg balances on a unicycle, and Mieses sells you a magic pawn at the ticket booth.",
+      "effort": "M"
+    },
+    {
+      "id": "future-chapters-007",
+      "title": "The Royal Observatory",
+      "pitch": "A tower of stars and calculations where chess maps the cosmos. Flohr charts constellations, Najdorf plots escape routes through the Milky Way, and Larsen throws curveballs at the telescope.",
+      "effort": "L"
+    },
+    {
+      "id": "future-chapters-008",
+      "title": "The Music Hall",
+      "pitch": "A theater of melodies and moves where every game is a performance. Taimanov plays a concerto between rounds, Bernstein conducts the orchestra, and Mieses heckles from the front row.",
+      "effort": "M"
+    },
+    {
+      "id": "future-chapters-009",
+      "title": "The Alpine Lodge",
+      "pitch": "A mountain retreat with snow-capped views and chess tables by the fire. Korchnoi brings extra layers of strategy, Geller warms up with endgame studies, and Teichmann polishes every piece.",
+      "effort": "S"
+    },
+    {
+      "id": "future-chapters-010",
+      "title": "The Seaside Pavilion",
+      "pitch": "A beachside resort with ocean views and chess under palm trees. Janowski plays from a deckchair, Bird flies kites between moves, and Paulsen arranges shells into perfect formations.",
+      "effort": "S"
+    },
+    {
+      "id": "future-chapters-011",
+      "title": "The Clockwork Workshop",
+      "pitch": "A workshop of automata and mechanical chess players. Boleslavsky programs the robots with elegance, Flohr calculates their paths, and Lasker talks them into making mistakes.",
+      "effort": "L"
+    },
+    {
+      "id": "future-chapters-012",
+      "title": "The Grand Ballroom",
+      "pitch": "A formal dance hall where chess is played to waltzes and polkas. Najdorf leads every dance, St\u00e5hlberg never misses a step, and Burn choreographs the captured pieces into formations.",
+      "effort": "M"
+    },
+    {
+      "id": "future-chapters-013",
+      "title": "The Secret Garden",
+      "pitch": "A walled garden full of chess puzzles hidden among the flowers. Korchnoi guards the gate with extra strategy, Larsen plants unusual flowers, and Geller tends the puzzle roses.",
+      "effort": "S"
+    },
+    {
+      "id": "future-chapters-014",
+      "title": "The Midnight Market",
+      "pitch": "A night market of chess wares where traders haggle over pieces. Taimanov sells piano lessons with every board, Bernstein haggles over antique sets, and Mieses inspects everything twice.",
+      "effort": "M"
+    },
+    {
+      "id": "future-chapters-015",
+      "title": "The Grand Exhibition",
+      "pitch": "A world's fair of chess where every country shows its style. Flohr represents precision, Najdorf shows the Sicilian defense, and Larsen brings his strangest openings like a carnival barker.",
+      "effort": "L"
+    }
+  ]
 }
