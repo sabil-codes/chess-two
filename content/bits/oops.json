@@ -2,5 +2,31 @@
   "where": "oops",
   "about": "Jokes for the page-not-found page, a lost connection and other small errors. Calm and kind first, joke second. 140 characters at most.",
   "target": 25,
-  "bits": []
+  "bits": [
+    { "id": "oops-001", "text": "This page has left the board. Even grandmasters miss a square now and then." },
+    { "id": "oops-002", "text": "Lost connection? The pieces are still here, just waiting for you to reconnect." },
+    { "id": "oops-003", "text": "Page not found. Like a knight on a5, it wandered off and forgot how to return." },
+    { "id": "oops-004", "text": "Something went sideways. Even the queen slips up on her diagonal sometimes." },
+    { "id": "oops-005", "text": "This spot is empty. The board has 64 squares and we missed this one." },
+    { "id": "oops-006", "text": "Connection dropped like a pawn on move one. Let me try picking it up again." },
+    { "id": "oops-007", "text": "That page is in the next game. Every match has a few lost positions." },
+    { "id": "oops-008", "text": "Oops, this square is unclaimed. Even an empty board starts with a blank slate." },
+    { "id": "oops-009", "text": "The server took a break. Like a player who forgot to press their clock." },
+    { "id": "oops-010", "text": "Nothing here yet. The rook is on h1, but this file is on h8." },
+    { "id": "oops-011", "text": "Lost in transit. Even a well-placed bishop can lose track of its diagonal." },
+    { "id": "oops-012", "text": "This page is on pause. Like a game with the arbiter, it will resume soon." },
+    { "id": "oops-013", "text": "That route is closed. The knight found a better fork and went elsewhere." },
+    { "id": "oops-014", "text": "Connection timed out. The clock ran out before the move was made." },
+    { "id": "oops-015", "text": "Page not here. Like a pawn that never reached promotion, it stopped early." },
+    { "id": "oops-016", "text": "This spot is a mystery. Even the puzzle editor had trouble with this one." },
+    { "id": "oops-017", "text": "The server is thinking. Like a player in time trouble, it will get back soon." },
+    { "id": "oops-018", "text": "That link is a bit off. Like a bishop on the wrong color square." },
+    { "id": "oops-019", "text": "Nothing to see here. The board is set up, but the game has not started." },
+    { "id": "oops-020", "text": "Lost connection again. Even the best players have a few blunders." },
+    { "id": "oops-021", "text": "Page not found. The queen took a wrong turn on her way to checkmate." },
+    { "id": "oops-022", "text": "This square is empty. The pawn structure here is still under construction." },
+    { "id": "oops-023", "text": "Something went wrong. Like castling too late, the timing was off." },
+    { "id": "oops-024", "text": "That page is in the next match. Every tournament has a few byes." },
+    { "id": "oops-025", "text": "Error on the board. Even Magnus blinks. Let us try that again." }
+  ]
 }
