@@ -77,19 +77,18 @@ test('draw() safety for all PARTS values and EMOTE poses', () => {
   }
 });
 
-test('costumes draw safely and resolve returns look + set', () => {
-  for (const name of Object.keys(CH.COSTUMES)) {
+test('costumes draw safely and resolve returns look + costume', () => {
+  for (const cost of CH.COSTUMES) {
+    const name = cost.id;
     const ctx = new FakeContext();
     const spec = { costume: name };
     assert.doesNotThrow(() => CH.draw(ctx, spec, 0, 0, 100, { pose: 'idle', t: 0, face: 1, time: 0 }), `draw threw for costume ${name}`);
     for (const n of ctx.numericArgs) assert.ok(Number.isFinite(n), `non-finite number ${n} for costume ${name}`);
 
     const res = CH.resolve({ costume: name });
-    assert.ok(res.set === name, `resolve for ${name} missing set`);
-    const cost = CH.COSTUMES[name];
-    for (const k in cost) {
-      if (k === 'set') continue;
-      assert.equal(res[k], cost[k], `resolve for ${name} mismatch on ${k}`);
+    assert.equal(res.costume, name, `resolve for ${name} has costume`);
+    for (const k in cost.look) {
+      assert.equal(res[k], cost.look[k], `resolve for ${name} mismatch on ${k}`);
     }
   }
 });
