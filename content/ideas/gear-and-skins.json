@@ -1,5 +1,36 @@
 {
   "about": "Ideas for new avatar gear (slots: head, face, back, hand, pet) and skins (whole outfits). Each a title, a pitch and the effort (S, M or L). Original ideas only: no characters, logos or designs from other games, films or brands.",
   "target": 30,
-  "ideas": []
+  "ideas": [
+    { "id": "gear-and-skins-001", "title": "Victorian Top Hat", "pitch": "A tall black top hat with a chess rook pin, for the player who treats every match like a London club evening.", "effort": "M" },
+    { "id": "gear-and-skins-002", "title": "Theory Book Backpack", "pitch": "A leather satchel bulging with dog-eared opening manuals and margin notes from a hundred editions.", "effort": "M" },
+    { "id": "gear-and-skins-003", "title": "Chess Clock Headphones", "pitch": "Over-ear cans with a digital timer display on each cup, clicking softly with every thought.", "effort": "L" },
+    { "id": "gear-and-skins-004", "title": "Tournament Rosette", "pitch": "A red-white-blue ribbon rosette pinned to the chest, earned at the big open.", "effort": "S" },
+    { "id": "gear-and-skins-005", "title": "Pawn Chain Belt", "pitch": "A leather belt studded with tiny interlocking pawn pieces, each one guarding the next.", "effort": "M" },
+    { "id": "gear-and-skins-006", "title": "Knight's Gauntlet", "pitch": "A steel-plated gauntlet shaped like a rearing horse, knuckles and all.", "effort": "L" },
+    { "id": "gear-and-skins-007", "title": "Bishop's Mitre", "pitch": "A pointed ceremonial hat with a diagonal slit, nodding to the piece that cuts the board in half.", "effort": "M" },
+    { "id": "gear-and-skins-008", "title": "Rook Tower Shield", "pitch": "A small tower-shaped shield strapped to the back, crenellations and all.", "effort": "M" },
+    { "id": "gear-and-skins-009", "title": "Queen's Tiara", "pitch": "A delicate gold tiara with a crown jewel, for when the queen marches forward.", "effort": "M" },
+    { "id": "gear-and-skins-010", "title": "King's Standard", "pitch": "A miniature flagpole with a chess king banner, planted proudly on the backpack.", "effort": "M" },
+    { "id": "gear-and-skins-011", "title": "Score Sheet Satchel", "pitch": "A clipboard-style pouch holding a perfectly notated game score, ready for post-mortem.", "effort": "S" },
+    { "id": "gear-and-skins-012", "title": "Chess Clock Pendant", "pitch": "A pocket-watch-style pendant with two small timer displays, ticking away on a chain.", "effort": "M" },
+    { "id": "gear-and-skins-013", "title": "Gambit Scarf", "pitch": "A bold red scarf draped like a sacrificed pawn, dramatic and unapologetic.", "effort": "S" },
+    { "id": "gear-and-skins-014", "title": "Endgame Trophy", "pitch": "A silver cup held in one hand, engraved with 'First Place, Open Championship'.", "effort": "M" },
+    { "id": "gear-and-skins-015", "title": "Master's Monocle", "pitch": "A gold-rimmed monocle on a braided chain, for reading the board at tea time.", "effort": "M" },
+    { "id": "gear-and-skins-016", "title": "Knight Pet", "pitch": "A tiny horse-head companion that trots alongside, always leading the charge.", "effort": "L" },
+    { "id": "gear-and-skins-017", "title": "Pawn Pet", "pitch": "A small pawn figure that waddles faithfully, the bravest soldier on the board.", "effort": "L" },
+    { "id": "gear-and-skins-018", "title": "Sicilian Visor", "pitch": "A sleek half-visor in steel grey, inspired by the sharpest defense in the book.", "effort": "M" },
+    { "id": "gear-and-skins-019", "title": "Caissa's Hood", "pitch": "A soft hood embroidered with a chess queen motif, for the goddess of the game.", "effort": "M" },
+    { "id": "gear-and-skins-020", "title": "Speed Chess Cap", "pitch": "A backwards baseball cap with a clock icon, for the blitz specialist.", "effort": "S" },
+    { "id": "gear-and-skins-021", "title": "Victorian Chess Club", "pitch": "A full tailcoat and waistcoat ensemble, complete with a pocket watch chain and a serious expression.", "effort": "L" },
+    { "id": "gear-and-skins-022", "title": "Café de la Régence", "pitch": "A striped shirt, flat cap, and a pipe (unlit), channeling the great Parisian chess café.", "effort": "L" },
+    { "id": "gear-and-skins-023", "title": "Soviet Academy", "pitch": "A stern grey tracksuit with a chess federation patch, for the disciplined student.", "effort": "M" },
+    { "id": "gear-and-skins-024", "title": "American Diner", "pitch": "A red-and-white checkered shirt, leather gloves, and a milkshake mug as hand gear.", "effort": "M" },
+    { "id": "gear-and-skins-025", "title": "Hypermodern Salon", "pitch": "A tweed jacket, corduroy trousers, and a tweed cap, for the positional philosopher.", "effort": "L" },
+    { "id": "gear-and-skins-026", "title": "Gambit Gambler", "pitch": "A flashy velvet coat with gold buttons, a cravat, and a daring grin.", "effort": "L" },
+    { "id": "gear-and-skins-027", "title": "Sicilian Street Fighter", "pitch": "A fitted leather jacket, dark jeans, and steel-toed boots, for fighting from the sidelines.", "effort": "M" },
+    { "id": "gear-and-skins-028", "title": "Endgame Scholar", "pitch": "A cardigan with elbow patches, round glasses, and a stack of books as back gear.", "effort": "M" },
+    { "id": "gear-and-skins-029", "title": "Tournament Official", "pitch": "A crisp white shirt, black tie, and a lanyard with a tournament badge.", "effort": "S" },
+    { "id": "gear-and-skins-030", "title": "Blitz Streamer", "pitch": "A gaming hoodie with LED trim, a headset, and a neon chess sign on the back.", "effort": "L" }
+  ]
 }
