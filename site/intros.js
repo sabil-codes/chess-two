@@ -149,33 +149,32 @@
   // 5) Fireworks Finale: rockets rise from the bottom and burst into rings of sparks, revealing pieces
   var fireworks = { id: 'fireworks', name: 'Fireworks Finale', dur: 3.0, draw: function (ctx, k, env) {
     var U = env.U, S = U * env.N, n = 6, cols = ['#f0c25a', '#5cc2b4', '#e8a0bf'], bs = [];
-    for (var i = 0; i < n; i++) bs.push({ x: 1 + hh(i, 1) * 6, y: 2 + hh(i, 3) * 4, c: cols[i % 3], t: .22 + hh(i, 5) * .32 + hh(i, 7) * .1 });
+    for (var i = 0; i < n; i++) bs.push({ x: 1 + hh(i, 1) * 6, y: .3 + hh(i, 3) * 2.5, c: cols[i % 3], t: .22 + hh(i, 5) * .2 + hh(i, 7) * .08 });
     if (!env.three) {
-      // draw the board
-      if (k > .1) env.board(1);
-      // draw all pieces - each piece scales 0.4->1 when nearest burst has exploded
+      var boardSc = 1 - seg(k, .75, .95) * .3;
+      env.board(boardSc);
       for (var h = 0; h < env.pieces.length; h++) {
         var p = env.pieces[h], bk = 1, bd = 999;
         for (var i = 0; i < n; i++) { var d = Math.hypot(p.x - bs[i].x, p.y - bs[i].y); if (d < bd) { bd = d; bk = bs[i].t; } }
+        bk = Math.min(bk, .78);
         var rv = seg(k, bk, .85), sc = .4 + .6 * rv;
         env.piece(p.p, p.x, p.y, sc, Math.min(1, rv * 3));
       }
     }
-    // fireworks FX (drawn in both 2D and 3D)
     ctx.globalAlpha = 1;
     for (var i = 0; i < n; i++) {
-      var b = bs[i], rr = seg(k, 0, b.t), rb = seg(k, b.t, b.t + .25);
-      // rocket trail rising up
+      var b = bs[i], rr = seg(k, 0, b.t), rb = seg(k, b.t, b.t + .35);
       if (rr > 0 && rr < 1) {
-        ctx.fillStyle = '#f7e8c8'; ctx.globalAlpha = (1 - rr) * .6;
-        ctx.beginPath(); ctx.arc(b.x * U, (1 - rr) * S, 2.5, 0, 6.28); ctx.fill();
+        var ry = S - (S - b.y * U) * (1 - rr);
+        ctx.fillStyle = '#f7e8c8'; ctx.globalAlpha = .7 * (1 - rr);
+        ctx.beginPath(); ctx.arc(b.x * U, ry, 2.5, 0, 6.28); ctx.fill();
+        ctx.beginPath(); ctx.arc(b.x * U, ry, U * .04 * (1 - rr), 0, 6.28); ctx.fillStyle = 'rgba(255,200,80,.3)'; ctx.fill();
       }
-      // burst sparks - ring expanding and fading
       if (rb > 0 && rb < 1) {
-        var rs = rb * 4 * U;
-        for (var j = 0; j < 20; j++) { var ang = j / 20 * 6.28, r = rs * (.7 + hh(j, i) * .3);
-          ctx.fillStyle = b.c; ctx.globalAlpha = (1 - rb) * .85;
-          ctx.beginPath(); ctx.arc(b.x * U + Math.cos(ang) * r, b.y * U + Math.sin(ang) * r, 2 * (1 - rb), 0, 6.28); ctx.fill(); }
+        var rs = rb * 4.5 * U;
+        for (var j = 0; j < 22; j++) { var ang = j / 22 * 6.28 + hh(j, i) * .3, r = rs * (.6 + hh(j, i + 50) * .4);
+          ctx.fillStyle = b.c; ctx.globalAlpha = (1 - rb) * .9;
+          ctx.beginPath(); ctx.arc(b.x * U + Math.cos(ang) * r, b.y * U + Math.sin(ang) * r, 2 * (1 - rb) + .5, 0, 6.28); ctx.fill(); }
       }
     }
     ctx.globalAlpha = 1;
