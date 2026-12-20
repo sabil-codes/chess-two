@@ -18,13 +18,16 @@ for (const a of argv){
 const P = E.cleanParams(Object.assign({timing:'turns'}, over));
 
 // True when two piece centres are closer than 0.9 (distance squared < 0.81).
+// Pieces starting ≥ 1.0 apart (standard board spacing) with ±0.1 jitter can
+// reach a minimum distance of 0.8; threshold 0.64 avoids false skips there.
 function tooClose(p1, p2){
   const dx = p1.x - p2.x, dy = p1.y - p2.y;
-  return dx*dx + dy*dy < 0.72;
+  return dx*dx + dy*dy < 0.64;
 }
 
-// Find up to max escape moves: launches that leave the mated king safe.
-function escapes(g, side, max){
+// Find up to max escape launches for side: first legal move that removes the king from check.
+// Returns [{piece, from, to, caps}, ...].
+function escapes(g, side, max = 3){
   const out = [];
   for (const p of g.pieces){
     if (!p.alive || p.side !== side) continue;
@@ -42,67 +45,76 @@ function escapes(g, side, max){
     }
     for (const a of tries){
       if (!a || !a.valid || g.launchError(p, a)) continue;
-      out.push({piece:p.type, from:[+p.x.toFixed(2), +p.y.toFixed(2)], to:[+a.ex.toFixed(2), +a.ey.toFixed(2)], caps:a.caps.map(c => c.type)});
-      if (out.length >= max) return out;
-      break;
+      // Apply the move virtually to check if it removes the king from check
+      const ox = p.x, oy = p.y, rook = a.rook, rx = rook && rook.x, ry = rook && rook.y;
+      const caps = (a.caps || []).filter(c => c.alive);
+      try {
+        p.x = a.ex; p.y = a.ey;
+        if (rook){ rook.x = a.rx; rook.y = a.ry; }
+        for (const c of caps) c.alive = false;
+        if (!g.kingThreat(side)){
+          out.push({piece:p.type, from:[+p.x.toFixed(2), +p.y.toFixed(2)], to:[+a.ex.toFixed(2), +a.ey.toFixed(2)], caps:a.caps.map(c=>c.type)});
+          if (out.length >= max) return out;
+          break;
+        }
+      } finally {
+        p.x = ox; p.y = oy;
+        if (rook){ rook.x = rx; rook.y = ry; }
+        for (const c of caps) c.alive = true;
+      }
     }
   }
   return out;
 }
 
 const rows = [];
-const t0 = process.hrtime.bigint();
-let skippedTotal = 0;
 for (const m of C.MATES){
-  let check = 0, mate = 0, tries = 0;
-  const escRows = [];
+  const entry = {id:m.id, name:m.name, tries:0, check:0, mate:0, escapes:[]};
   for (let k = 0; k < triesArg; k++){
     const g = E.createGame({params: P, seed: 1});
-    g.setup();
+    g.setup(); g.st.running = true;
     const side = C.load(g, m.fen);
 
-    // Jitter: move every piece by random offset in [-J, J] on x and y
+    // Jitter every piece position by random offset in [-jitter, jitter].
     const rng = E.mulberry32(1000 + k);
-    for (const p of g.pieces){
-      const ox = (rng() * 2 - 1) * jitterArg;
-      const oy = (rng() * 2 - 1) * jitterArg;
-      p.x = Math.max(0.45, Math.min(7.55, p.x + ox));
-      p.y = Math.max(0.45, Math.min(7.55, p.y + oy));
+    const J = jitterArg;
+    for (const p of g.pieces) if (p.alive){
+      p.x = Math.max(0.45, Math.min(7.55, p.x + (rng()*2-1)*J));
+      p.y = Math.max(0.45, Math.min(7.55, p.y + (rng()*2-1)*J));
     }
 
-    // Collision check: skip if any two pieces closer than 0.9
+    // Skip if any two pieces are closer than 0.9.
+    const alive = g.pieces.filter(p => p.alive);
     let skip = false;
-    outer: for (let i = 0; i < g.pieces.length; i++){
-      for (let j = i+1; j < g.pieces.length; j++){
-        if (tooClose(g.pieces[i], g.pieces[j])){ skip = true; break outer; }
-      }
-    }
-    if (skip){ skippedTotal++; continue; }
-    tries++;
+    for (let i = 0; i < alive.length && !skip; i++) for (let j = i+1; j < alive.length && !skip; j++) if (tooClose(alive[i], alive[j])) skip = true;
+    if (skip) continue;
+    entry.tries++;
 
-    const isCheck = !!g.kingThreat(side);
-    if (isCheck) check++;
-    if (isCheck && !g.canMove(side)) mate++;
-    // Record escapes for tries that are in check but NOT mate
-    else if (isCheck && g.canMove(side)){
+    // Check and mate.
+    const kingThreat = g.kingThreat(side);
+    const can = g.canMove(side);
+    const isCheck = !!kingThreat;
+    const isMate = isCheck && !can;
+    if (isCheck) entry.check++;
+    if (isMate) entry.mate++;
+
+    // Record escapes for non-mate check positions.
+    if (isCheck && !isMate){
       const esc = escapes(g, side, 3);
-      for (const e of esc) escRows.push({try: k, ...e});
+      for (const e of esc) e.try = k;
+      entry.escapes.push(...esc);
     }
   }
-  rows.push({id: m.id, name: m.name, tries, check, mate, escapes: escRows});
+  rows.push(entry);
 }
-const elapsed = Number(process.hrtime.bigint() - t0) / 1e9;
-
 if (json) console.log(JSON.stringify(rows, null, 1));
 else {
-  let totTries = 0, totCheck = 0, totMate = 0, totEsc = 0;
+  let totalMates = 0, totalTries = 0;
   for (const r of rows){
-    totTries += r.tries; totCheck += r.check; totMate += r.mate;
-    totEsc += r.escapes.length;
-    console.log(`${r.id}  mate ${r.mate}/${r.tries}  check ${r.check}/${r.tries}`);
-    for (const e of r.escapes){
-      console.log(`    try ${e.try}: ${e.piece}(${e.from})→(${e.to})${e.caps.length ? 'x'+e.caps.join('') : ''}`);
-    }
+    console.log(`${r.name.padEnd(24)} mate ${r.mate}/${r.tries}  check ${r.check}/${r.tries}`);
+    if (r.mate === r.tries) totalMates++;
+    totalTries += r.tries;
+    for (const e of r.escapes) console.log(`    try ${e.try}: ${e.piece}(${e.from}) -> (${e.to}) x${e.caps.join('')}`);
   }
-  console.log(`\nTOTAL  mate ${totMate}/${totTries}  check ${totCheck}/${totTries}  ${totEsc} escapes (skipped ${skippedTotal}, ${elapsed.toFixed(1)}s)`);
+  console.log(`\n${totalMates}/${rows.length} still mate, ${totalTries} tries total`);
 }
