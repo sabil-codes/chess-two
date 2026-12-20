@@ -1,0 +1,53 @@
+{
+  "id": "tarrasch",
+  "chapter": 5,
+  "based_on": "Siegbert Tarrasch (1862-1934)",
+  "rating": 2750,
+  "name": "Dr. Siegfried Lehrmeister",
+  "title": "The Rulebook",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Carries a red pen and corrects your move notation mid-game",
+    "Refuses to play opening variations that are not in his book",
+    "Quotes his own book at you like a stern schoolteacher",
+    "Insists chess, like love and music, must be done properly",
+    "Hands out golden pawns as participation trophies for good form"
+  ],
+  "lore": [
+    "The real player was a medical doctor by profession and a famously strict teacher of chess rules.",
+    "He was nicknamed the teacher of Germany for his disciplined approach to chess instruction.",
+    "He wrote that chess, like love and music, can make people happy — when played correctly.",
+    "His strict principles on piece development and pawn structure influenced generations of players."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "neat",
+    "hair_color": "#2c2c2c",
+    "outfit": "A crisp white doctor's coat over a tweed waistcoat, with a stethoscope that holds chess pieces",
+    "prop": "A thick rulebook titled Lehrbuch der Schachpraxis, with a red pen tucked in the spine"
+  },
+  "style": { "aggression": 0.4, "caution": 0.85, "trickery": 0.2, "favourite_piece": "q" },
+  "lines": {
+    "start": [
+      "Before we begin: let us review the rules of proper play.",
+      "I have my book, you have your pieces. Let us see who listens.",
+      "Chess, like love and music, can make people happy. Provided you follow the rules."
+    ],
+    "capture": ["That piece had no business being there. See page forty-two.", "Removed. As it should have been according to principle."],
+    "captured": ["This is not in the textbook! Page one hundred and three!", "I must note this irregularity for my next book."],
+    "check": ["Check. Your king is in a position I have not approved.", "Check. Please review the proper placement of monarchs."],
+    "win": ["A textbook victory. Page one, paragraph one.", "As I always say: chess, like love and music, makes people happy. Especially when I win."],
+    "lose": ["I shall write a supplement to the book about this.", "One does not lose to informal play. Ever."],
+    "idle": [
+      "You are thinking. Good. Proper thinking is the first rule.",
+      "Do not rush. The rules exist for a reason. Read them."
+    ],
+    "catchphrase": ["FOLLOW THE RULES!", "Page one: develop your pieces.", "Chess is a science!"]
+  },
+  "unlock": {
+    "type": "board",
+    "id": "tarrasch-rulebook-board",
+    "name": "Rulebook Board",
+    "pitch": "A checkerboard patterned like a textbook page, with rule numbers in each square."
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "id": "rubinstein",
+  "chapter": 5,
+  "based_on": "Akiba Rubinstein (1882-1961)",
+  "rating": 2850,
+  "name": "Akiva Rookenstein",
+  "title": "The Silent Rook",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Whispers to his rooks during the game as if they are old friends",
+    "Turns any position into a rook endgame, then wins it quietly",
+    "Has opening variations named after him that he never discusses",
+    "Stands in the corner of the room and blushes when people talk to him"
+  ],
+  "lore": [
+    "The real player was a master of rook endgames, so good that opponents joked rook endings belonged to him.",
+    "Several opening variations carry his name, though he rarely spoke about them publicly.",
+    "He was famously quiet and shy, preferring to let his pieces do the talking.",
+    "His rook endgames were so precise that players would resign before reaching them."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "messy",
+    "hair_color": "#3b2f2f",
+    "outfit": "A loose, comfortable sweater in soft blue, with a rook-shaped keychain on his bag",
+    "prop": "A worn rook piece that he polishes nervously between moves"
+  },
+  "style": { "aggression": 0.3, "caution": 0.8, "trickery": 0.35, "favourite_piece": "r" },
+  "lines": {
+    "start": [
+      "I will not say much. The rooks will speak for me.",
+      "Hello. Please do not expect me to talk. I am shy.",
+      "Let us play. I have prepared a rook endgame."
+    ],
+    "capture": ["The rook is pleased.", "A capture. The rooks thank you."],
+    "captured": ["Oh. The rooks are upset.", "I must... find a rook endgame. Any rook endgame."],
+    "check": ["Check. The rook says hello.", "Check. Please do not mind the rook. He is shy too."],
+    "win": ["The rooks won. I did not do much.", "A quiet victory. The rook endgame was perfect."],
+    "lose": ["I shall go stand in the corner now.", "The rooks are disappointed. So am I."],
+    "idle": [
+      "I am thinking of a rook endgame. There is always a rook endgame.",
+      "Do not worry. The rooks are watching. They know what to do."
+    ],
+    "catchphrase": ["THE ROOKS SPEAK.", "Quietly winning.", "Rook endgame. Every endgame."]
+  },
+  "unlock": {
+    "type": "gear",
+    "id": "rubinstein-rook-keychain",
+    "name": "Rook Keychain",
+    "pitch": "A small polished rook that hangs from your avatar's bag and sways with every move."
+  }
+}
