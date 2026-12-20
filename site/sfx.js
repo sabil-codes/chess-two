@@ -1,0 +1,57 @@
+// site/sfx.js: sound effects for Squareless Chess, made with the Web Audio API (no sound files).
+// window.SquarelessSfx.play(name, strength?) where name is one of SOUNDS; .muted() / .setMuted(bool) / .toggle().
+// Sound is on by default and the choice is remembered. Browsers only allow sound after the first click or key
+// press, so nothing plays until then.
+;(function(root){
+  'use strict';
+  var KEY = 'squareless-sound', ctx = null, master = null, muted = false;
+  try { muted = localStorage.getItem(KEY) === 'off'; } catch (e) {}
+  function ac(){
+    if (ctx) return ctx;
+    var A = root.AudioContext || root.webkitAudioContext; if (!A) return null;
+    try { ctx = new A(); master = ctx.createGain(); master.gain.value = .5; master.connect(ctx.destination); } catch (e) { ctx = null; }
+    return ctx;
+  }
+  // unlock on the first gesture
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function(t){
+    root.addEventListener && root.addEventListener(t, function(){ var c = ac(); if (c && c.state === 'suspended') c.resume(); }, { once: true, passive: true });
+  });
+  function tone(f0, f1, dur, type, vol, delay, out){
+    var c = ctx, t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol || .3, t + .008); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
+    o.connect(g); g.connect(out || master); o.start(t); o.stop(t + dur + .05);
+  }
+  function noise(dur, freq, q, vol, delay, sweep){
+    var c = ctx, t = c.currentTime + (delay || 0), n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = b; f.type = 'bandpass'; f.frequency.setValueAtTime(freq, t); if (sweep) f.frequency.exponentialRampToValueAtTime(sweep, t + dur); f.Q.value = q || 1;
+    g.gain.setValueAtTime(vol || .3, t); g.gain.exponentialRampToValueAtTime(.0008, t + dur);
+    s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + .05);
+  }
+  var SOUNDS = {
+    move: function(){ noise(.07, 1800, 2, .18); tone(320, 260, .06, 'triangle', .08); },                 // a piece sliding off
+    land: function(k){ tone(150, 90, .09, 'sine', .22 * (k || 1)); noise(.05, 900, 1.5, .1); },          // a soft wooden landing
+    capture: function(k){ k = k || 1; tone(120, 50, .25, 'sine', .45 * k); noise(.18, 600, .8, .35 * k, 0, 200); tone(900, 400, .08, 'square', .05, .01); },
+    check: function(){ tone(880, 0, .18, 'triangle', .22); tone(1175, 0, .26, 'triangle', .2, .12); },
+    win: function(){ [523, 659, 784, 1047].forEach(function(f, i){ tone(f, 0, .32, 'triangle', .2, i * .11); }); },
+    lose: function(){ [392, 330, 262].forEach(function(f, i){ tone(f, f * .97, .38, 'sine', .2, i * .16); }); },
+    draw: function(){ tone(440, 0, .3, 'sine', .18); tone(440, 0, .3, 'sine', .18, .2); },
+    emote: function(){ tone(600, 1200, .09, 'sine', .18); tone(1200, 900, .08, 'sine', .12, .07); },
+    coin: function(){ tone(988, 0, .08, 'square', .08); tone(1319, 0, .3, 'square', .08, .07); },
+    click: function(){ tone(700, 500, .04, 'triangle', .1); },
+    whoosh: function(){ noise(.55, 300, .6, .35, 0, 3500); },
+    sus: function(){ tone(220, 180, .5, 'sawtooth', .07); tone(233, 190, .5, 'sawtooth', .05, .02); },  // a suspicious "hmmm" sting
+    boing: function(){ tone(180, 520, .18, 'sine', .25); tone(520, 300, .2, 'sine', .15, .16); },
+    drum: function(){ for (var i = 0; i < 10; i++) noise(.07, 220, .7, .1 + i * .03, i * .09); tone(70, 40, .6, 'sine', .5, .92); }, // a drum roll and a boom
+    ding: function(){ tone(1568, 0, .5, 'sine', .18); tone(2093, 0, .4, 'sine', .08, .01); }
+  };
+  function play(name, k){
+    if (muted || !SOUNDS[name]) return;
+    var c = ac(); if (!c || c.state === 'suspended') return;
+    try { SOUNDS[name](k); } catch (e) {}
+  }
+  function setMuted(m){ muted = !!m; try { localStorage.setItem(KEY, muted ? 'off' : 'on'); } catch (e) {} }
+  root.SquarelessSfx = { play: play, muted: function(){ return muted; }, setMuted: setMuted, toggle: function(){ setMuted(!muted); return muted; }, SOUNDS: Object.keys(SOUNDS) };
+})(typeof window !== 'undefined' ? window : globalThis);

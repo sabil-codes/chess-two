@@ -17,6 +17,8 @@
 <script src="/boards.js" defer></script>
 <script src="/avatars.js" defer></script>
 <script src="/avatar3d.js" defer></script>
+<script src="/sfx.js" defer></script>
+<script src="/voices.js" defer></script>
 <script src="/perks.js" defer></script>
 <title>Shop · Squareless Chess</title>
 <style>
@@ -252,6 +254,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
         localStorage.setItem('chess-two-kit', kitId);
         shortNote.hidden = true;
         C2.toast(`Unlocked and equipped ${res.kit?.name || kitId}!`);
+        if (window.SquarelessSfx) window.SquarelessSfx.play('coin');
       } else if (act === 'equip'){
         await C2.api('/api/shop/equip', { kitId });
         state.equipped = kitId;
@@ -402,7 +405,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     b.disabled = true;
     try {
       if (act === 'buy'){
-        await C2.api('/api/shop/perks/buy', { perkId: p.id }); shortNote.hidden = true;
+        await C2.api('/api/shop/perks/buy', { perkId: p.id }); shortNote.hidden = true; if (window.SquarelessSfx) window.SquarelessSfx.play('coin');
         C2.toast(p.kind === 'intro' ? `${p.name} is yours and plays at your next game.` : p.kind === 'board' ? `${p.name} is yours and on your board now.` : p.kind === 'bundle' ? `${p.name} is yours, and it's all equipped.` : p.kind === 'skin' || p.kind === 'gear' ? `${p.name} is yours. Put it on in the avatar creator.` : `${p.name} is yours!`);
         if (p.kind === 'bundle') await refresh();
       } else if (p.kind === 'board') await C2.api('/api/shop/board', { boardId: act === 'equip' ? p.board : '' });

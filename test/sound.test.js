@@ -1,0 +1,48 @@
+// Sound effects (site/sfx.js) and voices (site/voices.js): every sound plays on a stand-in Web Audio context without
+// errors, sound can be switched off and stays off, voices stay silent when sound is off, and Magnum asks for a
+// Swedish voice (on purpose: the wrong accent is the joke) while nobody uses a recording of a real person.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+function page(store){
+  const node = () => ({ connect(){}, start(){}, stop(){}, frequency: param(), gain: param(), Q: { value: 0 }, type: '' });
+  const param = () => ({ value: 0, setValueAtTime(){}, linearRampToValueAtTime(){}, exponentialRampToValueAtTime(){} });
+  let made = 0;
+  class AudioContext { constructor(){ made++; this.state = 'running'; this.currentTime = 0; this.sampleRate = 8000; this.destination = {}; }
+    createGain(){ return node(); } createOscillator(){ return node(); } createBiquadFilter(){ return node(); }
+    createBufferSource(){ return node(); } createBuffer(c, n){ return { getChannelData: () => new Float32Array(n) }; } resume(){} }
+  const spoken = [];
+  const speechSynthesis = { getVoices: () => [{ name: 'Alva', lang: 'sv-SE' }, { name: 'Samantha', lang: 'en-US' }], speak(u){ spoken.push(u); setTimeout(() => u.onend && u.onend(), 0); }, cancel(){}, addEventListener(){} };
+  class SpeechSynthesisUtterance { constructor(t){ this.text = t; } }
+  const ctx = { AudioContext, speechSynthesis, SpeechSynthesisUtterance, setTimeout, Promise, String, Math, Object, Float32Array,
+    localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; } }, addEventListener(){} };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  for (const f of ['sfx.js', 'voices.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'site', f), 'utf8'), ctx);
+  return { ctx, spoken, made: () => made };
+}
+
+test('every sound effect plays, and sound off stays off', () => {
+  const store = {}, { ctx } = page(store), S = ctx.SquarelessSfx;
+  assert.ok(S.SOUNDS.length >= 10);
+  for (const n of S.SOUNDS) assert.doesNotThrow(() => S.play(n, 1), n);
+  S.setMuted(true);
+  assert.equal(store['squareless-sound'], 'off');
+  assert.equal(page(store).ctx.SquarelessSfx.muted(), true, 'the choice is remembered');
+});
+
+test('voices: Magnum asks for a Swedish voice, and nobody talks with sound off', async () => {
+  const store = {}, P = page(store), V = P.ctx.SquarelessVoices;
+  assert.deepEqual([...V.PROFILES.magnum.langs], ['sv-SE', 'sv']);
+  assert.equal(V.voiceFor('magnum').lang, 'sv-SE');
+  assert.equal(V.voiceFor('checkcaru').lang, 'en-US');
+  assert.equal(await V.say('magnum', 'Yes, these are shorts.'), true);
+  assert.equal(P.spoken.length, 1);
+  P.ctx.SquarelessSfx.setMuted(true);
+  assert.equal(await V.say('magnum', 'Hello'), false);
+  assert.equal(P.spoken.length, 1, 'muted: nothing spoken');
+  for (const f of ['sfx.js', 'voices.js']) assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', 'site', f), 'utf8'), /\.(mp3|wav|ogg)\b/, f + ' uses no recordings');
+});

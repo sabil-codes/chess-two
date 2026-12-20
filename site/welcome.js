@@ -8,13 +8,13 @@
   'use strict';
   var KEY = 'sq-welcomed';
   var LINES = [
-    { say: 'Oh. A new player. Welcome to Squareless Chess. I\u2019m Magnum Carlton. Yes, these are shorts. It\u2019s my right.', pose: 'wave' },
+    { say: 'Oh. A new player. Welcome to Squareless Chess. I\u2019m Magnum Carlton. Yes, these are shorts. It\u2019s my right.', pose: 'wave', sfx: 'whoosh' },
     { say: 'Here\u2019s the deal: it\u2019s chess, but the squares are gone. Drag a piece along its chess line and let go. The first thing it hits is taken.', pose: 'point' },
-    { say: 'Then there\u2019s Energy mode. No turns. Both sides move at once, and every launch spends energy that refills while you wait. Think fast. Not too fast.', pose: 'think' },
+    { say: 'Then there\u2019s Energy mode. No turns. Both sides move at once, and every launch spends energy that refills while you wait. Think fast. Not too fast.', pose: 'think', sfx: 'boing' },
     { say: 'And this is you.', pose: 'point', you: true },
     { say: 'Shivering. Scared. A tattered little chud. Don\u2019t worry, everyone starts here. Win one game online and you\u2019re a Normie.', pose: 'shrug', you: true },
-    { say: 'Practice against the computer. Maybe one day you\u2019ll be a great player. But not too good. Because then I will suspect you.', pose: 'flex', you: true },
-    { say: 'Off you go. I\u2019ll be watching. Closely.', pose: 'wave', you: true, last: true }
+    { say: 'Practice against the computer. Maybe one day you\u2019ll be a great player. But not too good. Because then I will suspect you.', pose: 'flex', you: true, sfx: 'sus' },
+    { say: 'Off you go. I\u2019ll be watching. Closely.', pose: 'wave', you: true, last: true, sfx: 'ding' }
   ];
   var CSS = '.wl{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(5,10,8,.86);backdrop-filter:blur(3px);transition:opacity .5s}' +
     '.wl.out{opacity:0;pointer-events:none}' +
@@ -86,12 +86,22 @@
         if (i >= LINES.length) return finish();
         var L = LINES[i];
         text.textContent = L.say; mag.pose(L.pose);
+        speak(L);
         youBox.classList.toggle('on', !!L.you);
         if (L.you && !LINES[i - 1].you) you.pose('sweat');
         next.textContent = L.last ? 'Let\u2019s go' : 'Next';
         next.focus();
       }
+      // Magnum's voice and the little noises (site/voices.js, site/sfx.js). Browsers only allow sound after a click,
+      // so the first line is spoken on the first click if it could not be spoken straight away.
+      var heard = false;
+      function speak(L){
+        if (window.SquarelessSfx && L.sfx) window.SquarelessSfx.play(L.sfx);
+        if (window.SquarelessVoices) window.SquarelessVoices.say('magnum', L.say).then(function(ok){ if (ok) heard = true; });
+      }
+      root.addEventListener('pointerdown', function(){ if (!heard && i === 0) speak(LINES[0]); }, { once: true });
       function finish(){
+        if (window.SquarelessVoices) window.SquarelessVoices.stop();
         try { localStorage.setItem(KEY, '1'); } catch (e) {}
         document.removeEventListener('keydown', onKey);
         // your avatar flies to its spot at the side of the page; the welcome fades away

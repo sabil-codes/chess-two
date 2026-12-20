@@ -306,6 +306,9 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
             <option value="ray">Ray Bans-Niemann (parody)</option>
           </select>
         </label>
+        <label id="sound-wrap">Sound
+          <select id="sound"><option value="on">On</option><option value="off">Off</option></select>
+        </label>
         <p class="note parody-note" id="parody-note" hidden></p>
         <label id="piece-size-wrap">Piece size
           <select id="piece-size">
@@ -2128,7 +2131,7 @@ let RIVAL = 'magnum'; try { const v = localStorage.getItem('chess-two-rival'); i
 let budTime = 0, emoteAt = 0, rival = null, MY_AV = null, AVSTAGE = null, AVLOAD = null;
 const AVR = {w:null, b:null}; // built 3D avatars: {key, av}
 const CHS = () => window.ChessTwoCharacters, PLS = () => window.ChessTwoParodyLines, AVS = () => window.ChessTwoAvatars;
-['avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js'].forEach(f => {
+['avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','voices.js'].forEach(f => {
   const sc = document.createElement('script');
   sc.src = ON_SITE ? '/'+f : '../site/'+f; sc.onload = () => { buddyRefresh(); applyBoard(); }; sc.onerror = () => {};
   document.head.appendChild(sc);
@@ -2195,6 +2198,7 @@ function playEmote(side, id, say){
   const C = CHS(), E0 = C && C.EMOTE[id];
   if (!E0 || !BUD[side]) return;
   BEM[side] = {pose:E0.pose, t:0};
+  SFX('emote');
   if (say) bubble(side, say);
 }
 const bubT = {w:0, b:0};
@@ -2210,7 +2214,7 @@ function rivalSay(moment, pose, force){
   rival.said = t; rival.idle = 0;
   const line = PLS().line(RIVAL, moment);
   BEM.b = pose ? {pose, t:0} : BEM.b;
-  if (line) bubble('b', line);
+  if (line){ bubble('b', line); try { window.SquarelessVoices && window.SquarelessVoices.say(RIVAL, line); } catch (e) {} }
 }
 const LOSE_POSE = {magnum:'think', checkcaru:'facepalm', danny:'shrug', ray:'shrug'};
 // a built 3D avatar for this side, rebuilt when the look changes
@@ -2282,6 +2286,9 @@ function avatars3d(){
   }
   return out;
 }
+// sound on or off (sound effects and the characters' voices), remembered by site/sfx.js
+el('sound').addEventListener('change', e => { if (window.SquarelessSfx) window.SquarelessSfx.setMuted(e.target.value === 'off'); if (e.target.value === 'off' && window.speechSynthesis) speechSynthesis.cancel(); });
+setTimeout(function syncSound(){ if (window.SquarelessSfx) el('sound').value = window.SquarelessSfx.muted() ? 'off' : 'on'; else setTimeout(syncSound, 300); }, 300);
 el('rival').addEventListener('change', e => {
   RIVAL = e.target.value; try { localStorage.setItem('chess-two-rival',RIVAL); } catch (x) {}
   setNames(); buddyRefresh();
@@ -2518,12 +2525,14 @@ el('net-copy').addEventListener('click', () => {
 const hashCode = (location.hash.match(/^#play-([a-z0-9]{5})$/) || [])[1];
 
 // ================= FX LAYER BEGIN: continuous-style graphics (visual only: it reads game state, never changes it, and never takes input) =================
+// sound effects (site/sfx.js) and voices (site/voices.js), when they have loaded
+const SFX = (n, k) => { try { window.SquarelessSfx && window.SquarelessSfx.play(n, k); } catch (e) {} };
 const FX = (() => {
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let on = true; try { on = localStorage.getItem('chess-two-fx') !== 'off'; } catch (e) {}
   const INK_T = 2.6, TAU = Math.PI*2;
   const SIDE = {w:{core:'242,238,226',halo:'255,236,190'}, b:{core:'16,12,10',halo:'196,149,43'}};
-  let T = 0, arr = null, shakeA = 0, sweep = null, lastTurn = null, lastOver = null;
+  let T = 0, arr = null, shakeA = 0, sweep = null, lastTurn = null, lastOver = null, lastCk = false;
   let mem = new Map(), inks = [], rings = [], shards = [], stains = [], sparks = [], flashes = [];
   const easeOut = t => 1-(1-t)*(1-t)*(1-t);
   const rnd = (a, b) => a+Math.random()*(b-a);
@@ -2535,6 +2544,7 @@ const FX = (() => {
   }
   // ---------- events, found by watching the game state (works for the online guest too) ----------
   function onCapture(m, p){
+    SFX('capture', m.type === 'k' ? 1.5 : 1);
     const big = m.type === 'k';
     ring(m.x,m.y,R*.6,big ? 3.4 : 1.4,big ? 1.2 : .55,'224,83,61',big ? .1 : .055);
     ring(m.x,m.y,R*.3,big ? 2.3 : 1,big ? .95 : .42,SIDE[p.side].core,.035);
@@ -2548,6 +2558,7 @@ const FX = (() => {
     shakeA = Math.max(shakeA,big ? .17 : .055);
   }
   function onLaunch(p, m){
+    SFX('move');
     ring(p.x,p.y,R*.9,R+.45,.4,'240,236,220',.03);
     for (let i = 0; i < 6; i++) spark(p.x,p.y,rnd(.6,1.6),'240,236,220',rnd(.3,.55),.035);
     m.ink = {side:p.side,pts:[[p.x,p.y,p.h,T]],live:true};
@@ -2555,16 +2566,19 @@ const FX = (() => {
   }
   function onLand(p, m){
     const v = Math.hypot(m.vx,m.vy);
+    SFX('land', clamp(.4+v*.15,.4,1));
     ring(p.x,p.y,R*.95,R+.6,.5,'240,236,220',.028);
     m.wob = T; m.wa = clamp(.06+v*.022,.06,.24);
     const L = Math.hypot(m.vx,m.vy) || 1; m.wd = [m.vx/L,m.vy/L];
     for (let i = 0; i < 5; i++) spark(p.x,p.y,rnd(.4,1.2),'240,236,220',rnd(.25,.5),.03);
   }
   function onPromote(p){
+    SFX('ding');
     ring(p.x,p.y,R,R+1.1,.8,'196,149,43',.05);
     for (let i = 0; i < 28; i++) spark(p.x,p.y,0,'226,180,70',rnd(.7,1.3),rnd(.03,.055),{cx:p.x,cy:p.y,a:i/28*TAU,rad:R*.4,va:rnd(4,7),vr:rnd(.7,1.4)});
   }
   function onOver(){
+    SFX(NET ? (st.over === mySide() ? 'win' : 'lose') : (st.over === 'w' ? 'win' : 'lose'));
     const k = pieces.find(q => q.alive && q.type === 'k' && q.side === st.over);
     const x = k ? k.x : 4, y = k ? k.y : 4;
     ring(x,y,R,6.5,1.8,'196,149,43',.08); ring(x,y,R,4.5,1.3,'242,238,226',.04);
@@ -2606,6 +2620,8 @@ const FX = (() => {
     if (st.running && turns() && !st.over && st.turn !== lastTurn && lastTurn !== null) sweep = {side:st.turn,t:0};
     lastTurn = st.running ? st.turn : null;
     if (st.over && !lastOver && st.over !== 'draw') onOver();
+    if (st.over === 'draw' && lastOver !== 'draw') SFX('draw');
+    const ck = !!(st.check && (st.check.w || st.check.b)); if (ck && !lastCk && !st.over) SFX('check'); lastCk = ck;
     lastOver = st.over;
     if (sweep && (sweep.t += dt) > 1.1) sweep = null;
     shakeA = Math.max(0,shakeA-dt*.45);
