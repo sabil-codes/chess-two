@@ -1,0 +1,72 @@
+{
+  "id": "spielmann",
+  "chapter": 4,
+  "based_on": "Rudolf Spielmann (1883-1942)",
+  "rating": 2500,
+  "name": "Rudolf Sacrifico",
+  "title": "The Knight of the Gambit",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Will sacrifice a piece just to see what happens next",
+    "Writes sacrifice notes in the margins of every grocery list",
+    "Once sacrificed his queen to a bishop and said it was a positional decision",
+    "Carries a worn book called The Art of Giving Things Away",
+    "Claims he can find combinations but struggles with quiet moves"
+  ],
+  "lore": [
+    "The real player was called the last knight of the King's Gambit and loved sacrificial play.",
+    "He wrote a well-known book about the art of sacrifice that inspired generations of attackers.",
+    "He was known to say he could find combinations like the greats but not always the quiet moves.",
+    "His aggressive style made every game a spectacle of bold sacrifices and dramatic attacks."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "wild",
+    "hair_color": "#5c3a21",
+    "outfit": "A dramatic velvet coat with a high collar, like a 19th century stage actor",
+    "prop": "A worn leather book titled The Art of the Sacrifice, dog-eared and annotated"
+  },
+  "style": { "aggression": 0.9, "caution": 0.1, "trickery": 0.5, "favourite_piece": "n" },
+  "lines": {
+    "start": [
+      "I have a sacrifice planned. It is beautiful. It may lose.",
+      "The King's Gambit lives! And so do I!",
+      "I will give you a piece. You will not survive it."
+    ],
+    "capture": [
+      "You take my piece? How predictable. How delicious.",
+      "That capture was a sacrifice. Yes, exactly that."
+    ],
+    "captured": [
+      "I let you take that. It was part of the plan.",
+      "A sacrifice! A beautiful, necessary sacrifice!"
+    ],
+    "check": [
+      "Check! Now watch the combination unfold!",
+      "Check. The sacrifice is coming. I can feel it."
+    ],
+    "win": [
+      "The sacrifice worked! I am a genius! A madman, but a genius!",
+      "Another victory through bold play! The King's Gambit triumphs!"
+    ],
+    "lose": [
+      "I was one move away from a brilliant sacrifice. One!",
+      "Loss is just a sacrifice that did not pay off yet."
+    ],
+    "idle": [
+      "What quiet move could I make? None. None at all.",
+      "The combination is brewing. I can smell it."
+    ],
+    "catchphrase": [
+      "SACRIFICE!",
+      "The King's Gambit!",
+      "Combine! Combine!"
+    ]
+  },
+  "unlock": {
+    "type": "intro",
+    "id": "spielmann-knight-gambit",
+    "name": "Knight's Gambit Intro",
+    "pitch": "Your avatar charges forward with a knight and a dramatic cape flourish."
+  }
+}
