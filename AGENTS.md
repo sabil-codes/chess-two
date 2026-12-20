@@ -133,3 +133,17 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - Poses `walk`, `run`, `stance` (fighting stance; the Chud's shakes) loop while asked for. The game page runs both avatars on at each game start, then holds the stance (`avEnter`, `ENTER`); board3d does the same with `o.enter`.
 - Everyone wears the Chud's clothes until they pick an outfit they've earned; most simulated players do too.
 - No outside character packs were used (this environment can't reach the asset sites).
+
+
+## v4.4 (work branch claude/v4.4-work): lifelike players, sounds, voices
+- Players are MakeHuman (CC0) glTF models in site/avatars3d/ (see tools/avatars/README.md): chud_m/f/nb,
+  normie_m/f/nb, magnum, checkcaru, danny, ray, skin_paleo/labcoat/astro/knight/racer. site/avatar3d.js keeps
+  the same API (build, createStage, POSES) but loads the model (vendor/GLTFLoader.js, SkeletonUtils.js) and turns
+  the skeleton's bones; av.ready / av.whenReady say when it has loaded, and stage.draw redraws once it has.
+  Tiers 2-5 dye the Normie's clothes (TIER_DYE). Hair/eyes/hair colour no longer change the model.
+- New parody: Ray Bans-Niemann (skin 'ray', rival 'ray'): huge glasses he swears are totally normal; never admits
+  anything (Yasseen's rule).
+- site/sfx.js: Web Audio sound effects; the game page's Sound setting (and localStorage 'squareless-sound') mutes
+  them and the voices. site/voices.js: browser text-to-speech with stock voices; Magnum asks for a Swedish voice
+  on purpose (the joke), others get their own pitch and speed. No recordings, no cloned voices.
+- The first ad: tools/avatars/ad_scene.py renders the stills.

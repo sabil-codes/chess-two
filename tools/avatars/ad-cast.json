@@ -1,0 +1,159 @@
+{
+ "randA": {
+  "skin": "young_caucasian_male",
+  "brows": "eyebrow003",
+  "hair": "short01",
+  "macro": {
+   "gender": 1,
+   "age": 0.45,
+   "muscle": 0.5,
+   "weight": 0.5,
+   "height": 0.55
+  },
+  "targets": {
+   "head-square": 0.3,
+   "nose-scale-vert-incr": 0.2,
+   "chin-prominent-incr": 0.2
+  },
+  "expr": {
+   "mouth-corner-puller": 0.25
+  },
+  "clothes": [
+   "male_casualsuit04",
+   "shoes06"
+  ],
+  "expr_keys": [
+   "eye-left-slit",
+   "eye-right-slit",
+   "eyebrows-left-down",
+   "eyebrows-right-down",
+   "mouth-compression",
+   "mouth-corner-puller",
+   "mouth-open"
+  ],
+  "pose": {
+   "thigh_l": [
+    -82,
+    0,
+    -4
+   ],
+   "thigh_r": [
+    -82,
+    0,
+    4
+   ],
+   "calf_l": [
+    85,
+    0,
+    0
+   ],
+   "calf_r": [
+    85,
+    0,
+    0
+   ],
+   "spine_02": [
+    8,
+    0,
+    0
+   ],
+   "upperarm_l": [
+    5,
+    0,
+    -30
+   ],
+   "upperarm_r": [
+    5,
+    0,
+    30
+   ],
+   "lowerarm_l": [
+    70,
+    0,
+    0
+   ],
+   "lowerarm_r": [
+    70,
+    0,
+    0
+   ]
+  }
+ },
+ "randB": {
+  "skin": "young_caucasian_female",
+  "brows": "eyebrow010",
+  "hair": "ponytail01",
+  "macro": {
+   "gender": 0,
+   "age": 0.5,
+   "muscle": 0.45,
+   "weight": 0.48,
+   "height": 0.5
+  },
+  "targets": {
+   "head-oval": 0.3,
+   "cheek-bones-incr": 0.2
+  },
+  "expr": {},
+  "clothes": [
+   "female_casualsuit02",
+   "shoes05"
+  ],
+  "expr_keys": [
+   "eye-left-slit",
+   "eye-right-slit",
+   "eyebrows-left-down",
+   "eyebrows-right-down",
+   "mouth-compression",
+   "mouth-corner-puller"
+  ],
+  "pose": {
+   "thigh_l": [
+    -82,
+    0,
+    -4
+   ],
+   "thigh_r": [
+    -82,
+    0,
+    4
+   ],
+   "calf_l": [
+    85,
+    0,
+    0
+   ],
+   "calf_r": [
+    85,
+    0,
+    0
+   ],
+   "spine_02": [
+    8,
+    0,
+    0
+   ],
+   "upperarm_l": [
+    5,
+    0,
+    -30
+   ],
+   "upperarm_r": [
+    5,
+    0,
+    30
+   ],
+   "lowerarm_l": [
+    70,
+    0,
+    0
+   ],
+   "lowerarm_r": [
+    70,
+    0,
+    0
+   ]
+  },
+  "post": "mh_tex.tint(bpy.data.objects['Human.female_casualsuit02'],(.85,.3,.25),1.4)"
+ }
+}
