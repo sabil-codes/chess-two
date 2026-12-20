@@ -24,6 +24,8 @@
       blurb: 'A portal opens in the middle of the board and your pieces spiral out to their spots.' },
     { id: 'intro-stampede', kind: 'intro', name: 'Dino Stampede', price: 450, icon: '\u{1F996}',
       blurb: 'A herd of dinosaurs thunders across the board, and your pieces are left standing in the dust.' },
+    { id: 'intro-fireworks', kind: 'intro', name: 'Fireworks Finale', price: 350, icon: '\u{1F386}',
+      blurb: 'Rockets launch from the edges and burst into rings of gold, teal and pink sparks, revealing your pieces beneath each explosion.' },
     { id: 'costume-magnum', kind: 'costume', name: 'Magnum Carlton', price: 600, icon: '\u{1FA73}', costume: 'magnum', parody: true, needs: 'buddy',
       blurb: 'Shorts are his right. Suspicious of every good move you make. Parody character.' },
     { id: 'costume-checkcaru', kind: 'costume', name: 'Checkcaru Nikimura', price: 600, icon: '\u{1F3A7}', costume: 'checkcaru', parody: true, needs: 'buddy',
