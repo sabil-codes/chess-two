@@ -9,7 +9,8 @@ cd "$(dirname "$0")/.." || exit 1
 mkdir -p data
 PIDF=data/tunnel.pid LOG=data/tunnel.log NAME=chess-two
 CONF="$HOME/.cloudflared/$NAME.yml"
-running(){ [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; }
+service(){ launchctl print "gui/$(id -u)/com.chesstwo.tunnel" >/dev/null 2>&1; }   # installed by tools/mac-service.sh
+running(){ service || { [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; }; }
 domain(){ [ -f "$CONF" ] && sed -n 's/^  - hostname: //p' "$CONF" | head -1; }
 link(){ if [ -n "$(domain)" ]; then echo "https://$(domain)"; else grep -ao 'https://[a-z0-9-]*\.trycloudflare\.com' "$LOG" 2>/dev/null | tail -1; fi; }
 command -v cloudflared >/dev/null || { echo "Install Cloudflare's tool first: brew install cloudflared"; exit 1; }
@@ -48,6 +49,7 @@ YML
     if grep -q "Registered tunnel connection" "$LOG" && [ -n "$(link)" ]; then echo "Chess Two is online at: $(link)"; else echo "The tunnel didn't start. See $LOG"; exit 1; fi
     ;;
   stop)
+    if service; then echo "The public link runs as a service: sh tools/mac-service.sh uninstall removes it (and the site service)."; exit 1; fi
     if running; then kill "$(cat "$PIDF")"; rm -f "$PIDF"; echo "The public link is off. The site still runs on this Mac."; else rm -f "$PIDF"; echo "The public link was already off."; fi
     ;;
   status)
