@@ -90,3 +90,36 @@ test('battle pass rewards: shop items must exist, new items need the season pref
   assert.match(p, /must start with "s1-"/);
   assert.match(p, /xp must be more/);
 });
+
+test('story scenes: known speakers, real ids, no real surnames', () => {
+  const f = path.join(ROOT, 'content/story/scenes/hypermodern-salon.json'), orig = fs.readFileSync(f, 'utf8');
+  const scene = (i, extra) => ({ id: `hypermodern-salon-0${i}`, when: 'before', opponent: 'nimzowitsch',
+    lines: [{ who: 'narrator', text: 'A man guards an empty chair.' }, { who: 'nimzowitsch', text: 'Sit. Slowly.' }], ...extra });
+  try {
+    fs.writeFileSync(f, JSON.stringify({ chapter: 2, target: 2, scenes: [scene(1, { when: 'intro', opponent: null }), scene(2)] }));
+    assert.deepEqual(checkFile(f), []);
+    fs.writeFileSync(f, JSON.stringify({ chapter: 2, target: 3, scenes: [scene(1, { opponent: 'morphy' }),
+      scene(2, { lines: [{ who: 'morphy', text: 'Hi.' }, { who: 'narrator', text: 'Nimzowitsch sits down.' }] })] }));
+    const p = checkFile(f).join('\n');
+    assert.match(p, /2 of 3 written/);
+    assert.match(p, /opponent must be an opponent of this chapter/);
+    assert.match(p, /who must be narrator, player or an opponent/);
+    assert.match(p, /uses a real surname/);
+  } finally { fs.writeFileSync(f, orig); }
+});
+
+test('shop flavour text covers every shop item and nothing else', () => {
+  const ids = require('../site/perks.js').PERKS.map(p => p.id);
+  const f = path.join(ROOT, 'content/flavor/shop.json'), orig = fs.readFileSync(f, 'utf8');
+  try {
+    fs.writeFileSync(f, JSON.stringify({ items: Object.fromEntries(ids.map((id, i) => [id, `Line number ${i}.`])) }));
+    assert.deepEqual(checkFile(f), []);
+    const items = Object.fromEntries(ids.slice(1).map((id, i) => [id, 'Same line.']));
+    items['gear-laser'] = 'New.';
+    fs.writeFileSync(f, JSON.stringify({ items }));
+    const p = checkFile(f).join('\n');
+    assert.match(p, new RegExp(`missing ${ids[0]}`));
+    assert.match(p, /gear-laser: not an item/);
+    assert.match(p, /repeats another item/);
+  } finally { fs.writeFileSync(f, orig); }
+});

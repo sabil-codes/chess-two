@@ -29,6 +29,8 @@ See it all on one page: `node tools/content-gallery.mjs gallery.html`, then open
 |---|---|---|
 | `story/chapters.json` | the ladder: chapters and opponent slots (id, based_on, rating) | written by hand |
 | `story/opponents/<id>.json` | one opponent, `<id>` a slot in chapters.json | see `nimzowitsch.json` |
+| `story/scenes/<chapter id>.json` | a chapter's short scripted scenes | see below |
+| `flavor/shop.json` | one line of flavour text per shop item | `{about, items: {"<id from site/perks.js>": "text"}}` |
 | `bits/<where>.json` | short jokes for one place on the site | `{where, about, target, bits: [{id: "<where>-001", text}]}` |
 | `ideas/<name>.json` | an idea list | `{about, target, ideas: [{id: "<name>-001", title, pitch, effort: S, M or L}]}` |
 | `kits/<kit>.js` | a piece kit: 6 pieces, one per chess piece | see `kits/_example.js` |
@@ -50,3 +52,16 @@ and `premium` rewards), `features_target`, `features` (`title`, `how_it_works` u
 player sees, up to 300). A reward is `{type, id, name, existing}`: `existing: true` means an item already in the shop
 (an id from site/perks.js, such as gear-crown or intro-meteor); a new item has `existing: false`, an id starting with
 the season id (s1-...) and a `pitch`. `coins` and `xp-boost` rewards have an `amount` instead of an id.
+
+Story scenes: `{chapter, about, target, scenes: [{id: "<chapter id>-01", when, opponent, lines: [{who, text}]}]}`.
+`when` is intro, before, after-win, after-loss or outro; `opponent` is the id of one of the chapter's opponents (null
+for intro and outro); each scene has 2 to 8 lines of 120 characters at most, and `who` is narrator, player or an
+opponent id of that chapter. Example:
+
+```json
+{ "id": "hypermodern-salon-02", "when": "before", "opponent": "nimzowitsch", "lines": [
+  { "who": "narrator", "text": "A man in tweed is guarding an empty chair. Twice." },
+  { "who": "nimzowitsch", "text": "Sit down. Slowly. That chair is overprotected." },
+  { "who": "player", "text": "Is that a book about you?" },
+  { "who": "nimzowitsch", "text": "It is a book about everything. Chapter one: me." } ] }
+```

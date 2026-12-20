@@ -39,6 +39,15 @@ for (const c of ch.chapters){
       <p><b>Unlock (${esc(o.unlock?.type)}):</b> ${esc(o.unlock?.name)}: ${esc(o.unlock?.pitch)}</p></div>`);
   }
 }
+// ---- scenes and flavour text
+for (const f of files(path.join('story', 'scenes'))){
+  const d = json(f) || {};
+  parts.push(`<h3>Scenes: ${esc(path.basename(f))} ${status(f)}</h3>${(d.scenes || []).map(sc => `<div class="card"><small>${esc(sc.id)} · ${esc(sc.when)}${sc.opponent ? ' · ' + esc(sc.opponent) : ''}</small>${(sc.lines || []).map(l => `<div><b>${esc(l.who)}:</b> ${esc(l.text)}</div>`).join('')}</div>`).join('')}`);
+}
+for (const f of files('flavor')){
+  const d = json(f) || {};
+  parts.push(`<h3>Flavour text: ${esc(path.basename(f))} ${status(f)}</h3><table>${Object.entries(d.items || {}).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>`);
+}
 // ---- bits and ideas
 parts.push('<h2>Bits</h2>');
 for (const f of files('bits')){ const d = json(f) || {}; parts.push(`<h3>${esc(path.basename(f))} ${status(f)}</h3><ol>${(d.bits || []).map(b => `<li>${esc(b.text)}</li>`).join('')}</ol>`); }

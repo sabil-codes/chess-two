@@ -1,0 +1,12 @@
+{
+  "about": "Season 2 battle pass. Same format as season-1.json. Theme: a space-age chess tournament on a space station, for players who finished season 1.",
+  "season": {
+    "id": "s2",
+    "name": "Season 2: Zero Gravity Open",
+    "theme": "A chess tournament on a space station, pucks drifting in low gravity",
+    "tiers": 30
+  },
+  "tiers": [],
+  "features_target": 4,
+  "features": []
+}

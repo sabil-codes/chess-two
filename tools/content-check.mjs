@@ -334,11 +334,65 @@ function checkSeason(file){
   return out;
 }
 
+// story scenes: short scripted moments around a chapter's matches
+const SCENE_WHEN = ['intro', 'before', 'after-win', 'after-loss', 'outro'];
+function checkScenes(file){
+  const d = readJSON(file), out = [];
+  const cid = path.basename(file, '.json');
+  const chapter = chapters().chapters.find(c => c.id === cid);
+  if (!chapter) return [`${cid} is not a chapter id in content/story/chapters.json`];
+  if (d.chapter !== chapter.n) out.push(`chapter must be ${chapter.n}`);
+  const opp = new Set(chapter.opponents.map(o => o.id));
+  const real = chapter.opponents.flatMap(o => realNameWords(o.based_on));
+  const sc = d.scenes;
+  if (!Array.isArray(sc)) return [...out, 'scenes: must be a list'];
+  if (!(d.target > 0)) out.push('target: must be a positive number (set in the seed file; do not lower it)');
+  if (sc.length < d.target) out.push(`scenes: ${sc.length} of ${d.target} written`);
+  const ids = new Set();
+  sc.forEach((x, i) => {
+    const want = `${cid}-${String(i + 1).padStart(2, '0')}`;
+    if (x.id !== want) out.push(`scenes[${i}].id must be "${want}"`);
+    if (ids.has(x.id)) out.push(`${x.id}: id used twice`); ids.add(x.id);
+    if (!SCENE_WHEN.includes(x.when)) out.push(`${x.id}.when must be one of ${SCENE_WHEN.join(', ')}`);
+    const needsOpp = !['intro', 'outro'].includes(x.when);
+    if (needsOpp && !opp.has(x.opponent)) out.push(`${x.id}.opponent must be an opponent of this chapter (${[...opp].join(', ')})`);
+    if (!needsOpp && x.opponent != null) out.push(`${x.id}: an ${x.when} scene has opponent null`);
+    const L = x.lines;
+    if (!Array.isArray(L) || L.length < 2 || L.length > 8) { out.push(`${x.id}.lines: 2 to 8 lines`); return; }
+    L.forEach((l, j) => {
+      const at = `${x.id}.lines[${j}]`;
+      if (!(l && (l.who === 'narrator' || l.who === 'player' || opp.has(l.who)))) out.push(`${at}.who must be narrator, player or an opponent id of this chapter`);
+      out.push(...textProblems(`${at}.text`, l && l.text, 120));
+      if (l && usesName(l.text, real)) out.push(`${at} uses a real surname`);
+      for (const re of HUMAN_CLAIM) if (l && re.test(l.text || '')) out.push(`${at} claims to be human`);
+    });
+  });
+  return out;
+}
+
+// flavor text: one line for every item in the shop
+function checkFlavor(file){
+  const d = readJSON(file), out = [];
+  const items = d.items || {};
+  const ids = [...new Set(require(path.join(ROOT, 'site', 'perks.js')).PERKS.map(p => p.id))];
+  const missing = ids.filter(id => !(id in items));
+  if (missing.length) out.push(`items: ${ids.length - missing.length} of ${ids.length} written; missing ${missing.slice(0, 8).join(', ')}${missing.length > 8 ? ', ...' : ''}`);
+  for (const k of Object.keys(items)) if (!ids.includes(k)) out.push(`items.${k}: not an item in site/perks.js`);
+  const seen = new Set();
+  for (const [k, v] of Object.entries(items)){
+    out.push(...textProblems(`items.${k}`, v, 120));
+    if (seen.has(lc(v))) out.push(`items.${k}: repeats another item's text`); seen.add(lc(v));
+  }
+  return out;
+}
+
 // ------------------------------------------------------------------------------------------------ dispatch
 function checkerFor(rel){
   const r = rel.split(path.sep).join('/');
   if (r === 'content/story/chapters.json') return checkChapters;
   if (/^content\/story\/opponents\/[^/]+\.json$/.test(r)) return checkOpponent;
+  if (/^content\/story\/scenes\/[^/]+\.json$/.test(r)) return checkScenes;
+  if (/^content\/flavor\/[^/]+\.json$/.test(r)) return checkFlavor;
   if (/^content\/bits\/[^/]+\.json$/.test(r)) return checkBits;
   if (/^content\/ideas\/[^/]+\.json$/.test(r)) return checkIdeas;
   if (/^content\/kits\/[^/_][^/]*\.js$/.test(r)) return checkKit;
