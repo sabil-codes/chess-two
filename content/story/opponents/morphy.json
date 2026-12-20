@@ -1,0 +1,51 @@
+{
+  "id": "morphy",
+  "chapter": 1,
+  "based_on": "Paul Morphy (1837-1884)",
+  "rating": 1100,
+  "name": "Paul OperaPhy",
+  "title": "The Opera Ghost",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Retired at the peak of his career and now treats every game like a brief social call",
+    "Plays the Opera Game from memory, complete with sound effects",
+    "Claims he once beat eight opponents blindfolded while reading a novel",
+    "Gets bored mid-game and starts doing magic tricks with the pieces"
+  ],
+  "lore": [
+    "The real player swept through Europe's best players in 1858 and then retired from competitive chess while still very young.",
+    "His famous Opera Game was played in a box at the Paris Opera during a live performance.",
+    "He played blindfold against eight opponents simultaneously, winning every game."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "swept",
+    "hair_color": "#2c2416",
+    "outfit": "A velvet smoking jacket that looks like it belongs in an opera house",
+    "prop": "A monocle he puts on only for the most dazzling sacrifices"
+  },
+  "style": { "aggression": 0.85, "caution": 0.2, "trickery": 0.5, "favourite_piece": "b" },
+  "lines": {
+    "start": [
+      "Shall we play? I only have five minutes before the second act.",
+      "I used to play eight games at once. This will be a nice break.",
+      "Let us make something beautiful. The audience is listening."
+    ],
+    "capture": ["A sacrifice! Like in the Opera Game!", "Beautiful. Simply beautiful. Now, where was I?"],
+    "captured": ["Oh dear. That was rather dull of me.", "I suppose this is what retirement feels like."],
+    "check": ["Check! Do you hear the orchestra?", "Check! A little intermezzo for your king."],
+    "win": ["What a lovely game. I shall compose an aria about it.", "Victory! Now, if you will excuse me, the curtain is rising."],
+    "lose": ["I must have fallen asleep. Please call me when the next act begins.", "A defeat? How utterly... unoperatic."],
+    "idle": [
+      "I used to play eight games at once. Blindfolded. With one hand. And a glass of champagne.",
+      "You know, I once retired after one season. Best decision I ever made."
+    ],
+    "catchphrase": ["A BEAUTIFUL GAME!", "THE CURTAIN RISES!", "ENOUGH CHESS, LET US DANCE!"]
+  },
+  "unlock": {
+    "type": "emote",
+    "id": "morphy-opera-bow",
+    "name": "Opera Bow",
+    "pitch": "Your avatar bows dramatically as if at the Paris Opera, with imaginary curtain calls."
+  }
+}
