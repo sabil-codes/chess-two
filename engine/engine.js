@@ -78,18 +78,16 @@ const SCHEMA = [
 
   {g:'Collisions'},
   {k:'minMove', l:'Shortest launch', min:.1, max:1, step:.05, def:.1, u:' sq', h:'A launch that takes nothing must move at least this far. Larger values stop pieces from creeping a sliver at a time into a line or out of one.'},
-  {k:'pierce', l:'Captures per launch', min:1, max:4, step:1, def:1, h:'Above 1, a piece keeps going after a capture.'},
-  {k:'ownBlock', l:'Your own pieces block your launches', type:'bool', def:true, h:'Off: pieces pass through friendly pieces.'},
   {k:'noSelfCheck', l:'Moves may not leave your king attacked', type:'bool', def:true, h:'A launch is refused if, once it lands, an enemy piece could take your king.'},
 ];
 const PRESETS = {
   default:{},
   standard:{radius:.34},
-  classic:{radius:.3, aimSpread:0, wallBounces:0, pierce:1, kingFreeAim:false, slideUntilHit:false},
+  classic:{radius:.3, aimSpread:0, wallBounces:0, kingFreeAim:false, slideUntilHit:false},
   large:{radius:.45},
   giant:{radius:.48},
   loose:{radius:.4, aimSpread:18},
-  pinball:{wallBounces:2, pierce:2, aimSpread:8, slideUntilHit:true},
+  pinball:{wallBounces:2, aimSpread:8, slideUntilHit:true},
   double:{launchesPerTurn:2, recoveryTurns:1, increment:5},
   blitz:{clockMin:1, increment:1},
 };
@@ -224,7 +222,6 @@ function createGame(opts){
     let best = null;
     for (const q of pieces){
       if (!q.alive || q.air || (ign && ign.has(q))) continue;
-      if (side && !P.ownBlock && q.side === side) continue;
       if (mover && brushes(mover,q,x,y,d)) continue;
       const rr = (r0+rad(q))**2;
       const cx = q.x-x, cy = q.y-y, proj = cx*d[0]+cy*d[1];
@@ -238,7 +235,7 @@ function createGame(opts){
     }
     return best;
   }
-  // predicts a launch against the current board: bounces, pierces, blockers
+  // predicts a launch against the current board: bounces, blockers, the one capture
   function trace(p, d0, dist, mode){
     let x = p.x, y = p.y, rem = dist, b = P.wallBounces;
     const d = [d0[0],d0[1]], pts = [[x,y]], caps = [], ign = new Set([p]);
@@ -251,9 +248,8 @@ function createGame(opts){
         if (mode === 'strike' && hit.q.side !== p.side && !strikeOk(p,hit.q.x,hit.q.y)){ ign.add(hit.q); continue; } // slips past a piece it may not strike
         if (hit.q.side !== p.side && mode !== 'push' && glancing(p,hit.q,x,y,d)){ block = hit.q; x = hx; y = hy; rem = Math.max(0,rem-hit.t); pts.push([x,y]); break; } // brushes it from the side: stops, no capture
         if (hit.q.side !== p.side && mode !== 'push'){
-          caps.push(hit.q); ign.add(hit.q);
-          if (caps.length >= P.pierce){ x = hit.q.x; y = hit.q.y; rem = Math.max(0,rem-hit.t); pts.push([hx,hy],[x,y]); break; }
-          rem -= hit.t; x = hx; y = hy; continue;
+          caps.push(hit.q); ign.add(hit.q); // a launch takes one piece and stops on its spot
+          x = hit.q.x; y = hit.q.y; rem = Math.max(0,rem-hit.t); pts.push([hx,hy],[x,y]); break;
         }
         block = hit.q; x = hx; y = hy; rem = Math.max(0,rem-hit.t); pts.push([x,y]); break;
       }
@@ -261,7 +257,7 @@ function createGame(opts){
       if (rem > 1e-6){ if (b > 0){ b--; reflect(x,y,d); } else break; }
     }
     // passing pieces by mustn't leave the mover resting on top of one: stop short, just clear of it
-    if (P.passBy && !(caps.length >= P.pierce) && pts.length >= 2){
+    if (P.passBy && !caps.length && pts.length >= 2){
       const [sx, sy] = pts[pts.length-2], L = Math.hypot(x-sx,y-sy);
       const over = (px, py) => pieces.some(q => q.alive && !q.air && !ign.has(q) && Math.hypot(q.x-px,q.y-py) < rad(p)+rad(q)-1e-6);
       if (L > 1e-6 && over(x,y)){
@@ -293,7 +289,7 @@ function createGame(opts){
     // passBy: a capture flies straight from piece to piece, so if one piece can take another, it can take it back.
     // Targets are the enemies near enough the lane (not just brushing it) that the aim reaches; the one under the
     // pointer, else the nearest, with a clear straight path is taken. If none has one, the shot stops at the first.
-    if (P.passBy && mode !== 'push' && P.pierce === 1){
+    if (P.passBy && mode !== 'push'){
       const cands = [];
       for (const q of pieces){
         if (!q.alive || q.air || q === p || q.side === p.side) continue;
@@ -341,7 +337,7 @@ function createGame(opts){
       if (!q.alive || q.air || q === p) continue;
       const dq = Math.hypot(q.x-tx,q.y-ty);
       if (dq < rad(p)+rad(q)){
-        if (q.side === p.side){ if (P.ownBlock) valid = false; }
+        if (q.side === p.side) valid = false; // never onto your own piece
         else if (dq < jumpReach(p,q)) caps.push(q);
       }
     }
@@ -627,7 +623,6 @@ function createGame(opts){
         if (dx*dx+dy*dy >= (rad(a)+rad(b))**2) continue;
         const am = !!a.mv, bm = !!b.mv;
         if (!am && !bm){ pushOff(a,b,true); continue; }
-        if (a.side === b.side && !P.ownBlock) continue;
         if (am && bm){
           if (a.side !== b.side && P.headOn === 'second'){
             const late = (a.seq || 0) > (b.seq || 0) ? a : b, early = late === a ? b : a;
@@ -647,7 +642,7 @@ function createGame(opts){
           capture(s,m.side);
           if (m.mv.mode === 'jump') continue;
           m.mv.caps++;
-          if (m.mv.caps >= P.pierce){ m.x = s.x; m.y = s.y; stop(m); } // take the captured piece's exact spot
+          m.x = s.x; m.y = s.y; stop(m); // one capture per launch: take the captured piece's exact spot
         } else { stop(m); pushOff(m,s,false); }
       }
     }
@@ -900,7 +895,7 @@ function createGame(opts){
         const tx = clamp(ux,R,N-R), ty = clamp(uy,R,N-R);
         if (Math.hypot(tx-e.x,ty-e.y) < 1) continue;
         if ((P.knightStaysOn ?? false) && (ux < -.02 || ux > N+.02 || uy < -.02 || uy > N+.02)) continue;
-        if (P.ownBlock && pieces.some(q => q.alive && !q.air && q.side === e.side && !s.has(q) && Math.hypot(q.x-tx,q.y-ty) < r0+rad(q))) continue;
+        if (pieces.some(q => q.alive && !q.air && q.side === e.side && !s.has(q) && Math.hypot(q.x-tx,q.y-ty) < r0+rad(q))) continue;
         if (Math.hypot(tx-x,ty-y) < (toKing && P.kingTouch ? band(r0+tr,true) : r0+tr)) return true;
       }
       return false;
