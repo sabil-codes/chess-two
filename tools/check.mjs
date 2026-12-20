@@ -277,23 +277,23 @@ async function v4Check(chrome) {
     const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > 40) n++; return n; })()`;
   let summary = [];
   try {
-    // a Board Buddy beside each side of the board, emotes with words, and a parody rival who talks
+    // a 3D avatar beside each side of the board, emotes with words, and a parody rival who talks
     await c.send('Page.navigate', { url: url('?intro=aether') });
-    if (!await until(`!!(window.ChessTwo && ChessTwo.booted && window.ChessTwoCharacters && window.ChessTwoIntros)`, 12000)) throw new Error('the page or its Board Buddy scripts did not load');
-    await ev(`(() => { ChessTwo.setBuddy('w', {costume:'magnum'}); const r = document.getElementById('rival'); r.value = 'danny'; r.dispatchEvent(new Event('change')); ChessTwo.startGame(); })()`);
-    await sleep(900);
-    for (const n of ['w', 'b']) if (!(await ev(inked('buddy-' + n)) > 50)) errors.push(`the ${n === 'w' ? 'white' : 'black'} Board Buddy did not draw beside the board`);
+    if (!await until(`!!(window.ChessTwo && ChessTwo.booted && window.ChessTwoCharacters && window.ChessTwoAvatars && window.ChessTwoIntros)`, 12000)) throw new Error('the page or its avatar scripts did not load');
+    await ev(`(() => { ChessTwo.setBuddy('w', {skin:'magnum'}); const r = document.getElementById('rival'); r.value = 'danny'; r.dispatchEvent(new Event('change')); ChessTwo.startGame(); })()`);
+    // the avatars are 3D: Three.js loads after the page, then each side's avatar draws into its canvas
+    for (const n of ['w', 'b']) if (!await until(inked('buddy-' + n) + ' > 50', 10000)) errors.push(`the ${n === 'w' ? 'white' : 'black'} avatar did not draw beside the board`);
     if (await ev(`document.getElementById('name-b').textContent`) !== 'Danny Hammer') errors.push('the rival\u2019s name is not on the black bar');
     if (await ev(`document.getElementById('parody-note').hidden`)) errors.push('the parody note is hidden while a parody rival plays');
     if (!await until(`!document.getElementById('bub-b').hidden && document.getElementById('bub-b').textContent.length > 3`, 4000)) errors.push('the rival said nothing at the start');
     const emotes = await ev(`[...document.querySelectorAll('#emotes button')].map(b => b.dataset.emote)`);
     if (!emotes || !emotes.includes('wave') || !emotes.includes('catchphrase')) errors.push('emote bar: ' + JSON.stringify(emotes));
-    await ev(`document.querySelector('#emotes button[data-emote=catchphrase]').click()`);
+    if (emotes && emotes.includes('catchphrase')) await ev(`document.querySelector('#emotes button[data-emote=catchphrase]').click()`);
     await sleep(300);
     const em = await ev(`({pose: ChessTwo.buddies.emote.w && ChessTwo.buddies.emote.w.pose, say: document.getElementById('bub-w').textContent, shown: !document.getElementById('bub-w').hidden})`);
     if (em.pose !== 'point' || !em.shown || em.say.length < 4) errors.push('catchphrase emote: ' + JSON.stringify(em));
     await shot('buddy.png');
-    summary.push('Board Buddies, emotes and a parody rival');
+    summary.push('avatars, emotes and a parody rival');
     // every game-start intro plays, holds the countdown, then hands over to the game
     const intros = await ev(`window.ChessTwoIntros.INTROS.map(i => [i.id, i.dur])`);
     for (const [id, dur] of intros) {

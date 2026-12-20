@@ -2806,9 +2806,10 @@ function frame(t){
 }
 buildParams(); setup(); setNames(); resize(); netUi();
 // a handle for tests and the browser console: the engine instance and a way to start a game
+// (setBuddy checks a look like the server checks a saved avatar: an old {costume} carries over as a skin)
 window.ChessTwo = {G, startGame, get P(){ return P; }, setP, set mode(m){ st.mode = m; }, pickIntroStyle, INTRO_STYLES, get introStyle(){ return intro && intro.style; },
   setView, get view(){ return B3 ? '3d' : '2d'; },
-  setBuddy(side, spec){ TEST_LOOK[side] = spec; buddyRefresh(); }, get buddies(){ return {w:BUD.w, b:BUD.b, emote:{w:BEM.w, b:BEM.b}}; },
+  setBuddy(side, spec){ TEST_LOOK[side] = spec && AVS() ? AVS().sanitize(spec) : spec; buddyRefresh(); }, get buddies(){ return {w:BUD.w, b:BUD.b, emote:{w:BEM.w, b:BEM.b}}; },
   get board(){ return BOARD; }, get avatarsBuilt(){ return {w:!!(AVR.w && AVR.w.av), b:!!(AVR.b && AVR.b.av)}; },
   emote:(side, id, say) => playEmote(side,id,say), get gsi(){ return GSI ? GSI.I.id : null; }, get rival(){ return RIVAL; }, set flipView(v){ flipView = !!v; setNames(); resize(); }, get view3d(){ return B3; }, get lastRequest(){ return lastReq; }, get booted(){ return boot >= 1; }};
 // the board view: ?view=3d or ?view=2d for this visit, else the last one picked (2D by default)
