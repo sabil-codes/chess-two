@@ -1,0 +1,52 @@
+{
+  "id": "staunton",
+  "chapter": 1,
+  "based_on": "Howard Staunton (1810-1874)",
+  "rating": 700,
+  "name": "Lord Matchington",
+  "title": "The Tournament Master",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Insists every game follows a strict schedule, including breaks for tea",
+    "Claims his face is on every chess piece set in the world and brings it up at dinner",
+    "Practises dodging by side-stepping imaginary challengers",
+    "Carries a clipboard and marks your moves with a red pen before you play them"
+  ],
+  "lore": [
+    "Organised the first international chess tournament in London in 1851, setting the standard for competitions.",
+    "The standard design of wooden chess pieces bears his name, used by players worldwide.",
+    "A famous tale says he never arranged a match with a young American star and was teased for it.",
+    "His name became synonymous with the classic Staunton pattern of chess pieces."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "side-parted",
+    "hair_color": "#2b2b2b",
+    "outfit": "A crisp waistcoat with a pocket watch chain and a medal from a tournament nobody remembers",
+    "prop": "A leather-bound schedule book titled The Official Chess Calendar"
+  },
+  "style": { "aggression": 0.3, "caution": 0.7, "trickery": 0.3, "favourite_piece": "r" },
+  "lines": {
+    "start": [
+      "Right then. Let us follow the rules and the schedule.",
+      "I have arranged this match in triplicate. Please sign here.",
+      "First international tournament, second international tea break."
+    ],
+    "capture": ["That piece was properly filed. Now it is not.", "I expected that to be in the minutes."],
+    "captured": ["This is highly irregular. I will note it.", "My schedule did not include losing a knight."],
+    "check": ["Check. Your king is out of position.", "Check. Please remain within the tournament brackets."],
+    "win": ["As the records show: I win.", "A well-organised victory. Tea at four."],
+    "lose": ["I demand a recount of the pieces.", "This is not how the schedule goes. I will write a letter."],
+    "idle": [
+      "I am waiting for you to move. The clock is ticking.",
+      "I have three more matches this afternoon. Please hurry."
+    ],
+    "catchphrase": ["The schedule is sacred!", "Chess is order. Chess is structure.", "Follow the rules, win the match."]
+  },
+  "unlock": {
+    "type": "board",
+    "id": "staunton-tournament-board",
+    "name": "Tournament Board",
+    "pitch": "A classic wooden board with engraved brackets and a tiny trophy on the corner."
+  }
+}
