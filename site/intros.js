@@ -153,7 +153,7 @@
     if (!env.three) {
       var dark = 1 - seg(k, .05, .35);
       ctx.fillStyle = 'rgba(6,10,22,' + dark + ')'; ctx.fillRect(0, 0, S, S);
-      env.board(1 - seg(k, .2, .5) * .4);
+      env.board(seg(k, .2, .85));
       for (var h = 0; h < env.pieces.length; h++) {
         var p = env.pieces[h], bk = 1, bd = 999;
         for (var i = 0; i < n; i++) { var d = Math.hypot(p.x - bs[i].x, p.y - bs[i].y); if (d < bd) { bd = d; bk = bs[i].t; } }
@@ -170,7 +170,7 @@
         ctx.beginPath(); ctx.arc(b.x * U, ry, 2.5, 0, 6.28); ctx.fill();
         ctx.beginPath(); ctx.arc(b.x * U, ry, U * .04 * (1 - rr), 0, 6.28); ctx.fillStyle = 'rgba(255,200,80,.3)'; ctx.fill();
       }
-      if (rb > 0 && rb < 1) {
+      if (rb > 0) {
         var rs = rb * 4.5 * U;
         for (var j = 0; j < 22; j++) { var ang = j / 22 * 6.28 + hh(j, i) * .3, r = rs * (.6 + hh(j, i + 50) * .4);
           ctx.fillStyle = b.c; ctx.globalAlpha = (1 - rb) * .9;
