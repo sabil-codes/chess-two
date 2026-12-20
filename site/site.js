@@ -134,7 +134,7 @@
     }
     bar.innerHTML = `<div class="container">
       <a class="brand" href="/"><i aria-hidden="true"></i>Squareless Chess</a>
-      <nav class="nav">${link('/play', 'Play', true)}${link('/puzzles', 'Puzzles')}${link('/shop', 'Shop')}${user ? link('/friends', 'Friends<span class="dot" id="friends-dot" hidden></span>', true) : ''}${link('/leaderboard', 'Leaderboard')}${link('/rules', 'How to play')}</nav>
+      <nav class="nav">${link('/play', 'Play', true)}${link('/story', 'Story')}${link('/battlepass', 'Pass')}${link('/puzzles', 'Puzzles')}${link('/shop', 'Shop')}${user ? link('/friends', 'Friends<span class="dot" id="friends-dot" hidden></span>', true) : ''}${link('/leaderboard', 'Leaderboard')}${link('/rules', 'How to play')}</nav>
       <span class="pts-badge" id="online-pill" title="Players online" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="width:7px;height:7px;border-radius:50%;background:#5cc28f;display:inline-block" aria-hidden="true"></span><span id="online-num">2,400+</span> online</span>
       <div class="account">${whoHTML}</div>
     </div>`;
@@ -143,7 +143,7 @@
     const tabs = document.createElement('nav');
     tabs.className = 'tabbar'; tabs.setAttribute('aria-label', 'Sections');
     const tab = (href, icon, text) => `<a href="${href}"${here === href ? ' aria-current="page"' : ''}><span aria-hidden="true">${icon}</span>${text}</a>`;
-    tabs.innerHTML = tab('/play', '\u265E', 'Play') + tab('/puzzles', '\u2726', 'Puzzles') + tab('/shop', '\u25C8', 'Shop') + tab('/character', '\u263A', 'Avatar') + tab('/leaderboard', '\u2655', 'Ranks');
+    tabs.innerHTML = tab('/play', '\u265E', 'Play') + tab('/story', '\u2694', 'Story') + tab('/puzzles', '\u2726', 'Puzzles') + tab('/shop', '\u25C8', 'Shop') + tab('/character', '\u263A', 'Avatar') + tab('/leaderboard', '\u2655', 'Ranks');
     document.body.append(tabs);
     const out = bar.querySelector('#logout');
     if (out) out.addEventListener('click', async () => { await C2.api('/api/logout', {}); location.href = '/'; });

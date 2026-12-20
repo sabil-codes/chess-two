@@ -1,0 +1,68 @@
+{
+  "about": "How the factory's content is wired into the site (written by hand, not a factory job). tools/content-pack.mjs reads this with the rest of content/ and writes site/content-pack.js. Kits and intros get a Shop name and price; story opponents get a look built from the existing 3D players (model, clothes dye, gear) and a voice: a stock browser voice from the country the real player came from, reading English (Yasseen's ask: an accent for each country).",
+  "kits": {
+    "cafe": { "name": "Paris Cafe", "price": 450 },
+    "weather": { "name": "Weather", "price": 450 },
+    "orchestra": { "name": "Orchestra", "price": 450 },
+    "candy": { "name": "Candy Shop", "price": 450 },
+    "space": { "name": "Space", "price": 500 },
+    "pirates": { "name": "Pirates", "price": 500 }
+  },
+  "kitOrder": ["cafe", "candy", "orchestra", "pirates", "space", "weather"],
+  "intros": {
+    "squint-off": { "price": 350, "icon": "👀" },
+    "time-machine": { "price": 400, "icon": "⏳" },
+    "chalkboard": { "price": 300, "icon": "📝" },
+    "spotlight-duel": { "price": 350, "icon": "🔦" },
+    "ink-splash": { "price": 300, "icon": "🖋️" },
+    "domino-run": { "price": 350, "icon": "🁢" }
+  },
+  "chapterRewards": {
+    "romantic-cafe": { "kit": "cafe", "intro": "squint-off" },
+    "hypermodern-salon": { "kit": "orchestra", "intro": "chalkboard" },
+    "cold-war-clock": { "kit": "space", "intro": "time-machine" },
+    "swindlers-hall": { "kit": "pirates", "intro": "spotlight-duel" }
+  },
+  "story": {
+    "voices": {
+      "staunton": "en-GB", "anderssen": "de-DE", "blackburne": "en-GB", "zukertort": "pl-PL", "morphy": "en-US", "steinitz": "de-AT",
+      "lasker": "de-DE", "tartakower": "fr-FR", "reti": "cs-CZ", "nimzowitsch": "da-DK", "capablanca": "es-MX", "alekhine": "ru-RU",
+      "smyslov": "ru-RU", "botvinnik": "ru-RU", "petrosian": "hy-AM", "spassky": "ru-RU", "tal": "lv-LV", "fischer": "en-US",
+      "marshall": "en-US", "spielmann": "de-AT", "menchik": "cs-CZ", "bronstein": "uk-UA", "keres": "et-EE", "miles": "en-GB"
+    },
+    "looks": {
+      "staunton": { "body": "m", "dye": "#2f3a5a", "gear": { "hand": "trophy" } },
+      "anderssen": { "body": "m", "dye": "#6b5a3a" },
+      "blackburne": { "body": "m", "dye": "#1d1d24", "gear": { "back": "cape" } },
+      "zukertort": { "body": "m", "dye": "#2e4a2e", "gear": { "head": "explorer" } },
+      "morphy": { "body": "m", "dye": "#5a1e2e", "gear": { "face": "monocle" } },
+      "steinitz": { "body": "m", "dye": "#44464f", "gear": { "head": "crown" } },
+      "lasker": { "body": "m", "dye": "#6a5a44", "gear": { "hand": "hammer" } },
+      "tartakower": { "body": "m", "dye": "#7a2f4a" },
+      "reti": { "body": "m", "dye": "#6a6a3a", "gear": { "back": "backpack" } },
+      "nimzowitsch": { "body": "m", "dye": "#5b4a30" },
+      "capablanca": { "body": "m", "dye": "#e6e2d6" },
+      "alekhine": { "body": "m", "dye": "#3b1f3f", "gear": { "back": "cape" } },
+      "smyslov": { "body": "m", "dye": "#3d2347" },
+      "botvinnik": { "body": "m", "skin": "labcoat" },
+      "petrosian": { "body": "m", "skin": "knight" },
+      "spassky": { "body": "m", "dye": "#f0efe8" },
+      "tal": { "body": "m", "dye": "#2b2b33", "gear": { "face": "shades" } },
+      "fischer": { "body": "m", "dye": "#6a6a6a", "gear": { "hand": "trophy" } },
+      "marshall": { "body": "m", "dye": "#4a3a2a", "gear": { "back": "backpack" } },
+      "spielmann": { "body": "m", "dye": "#5c1f1f", "gear": { "back": "cape" } },
+      "menchik": { "body": "f", "dye": "#3a2a4a" },
+      "bronstein": { "body": "m", "dye": "#4a2a5a" },
+      "keres": { "body": "m", "dye": "#2f3a4a", "gear": { "hand": "trophy" } },
+      "miles": { "body": "m", "dye": "#3b5a8a", "gear": { "head": "headphones" } }
+    },
+    "coinsPerWin": 40,
+    "coinsPerRating": 0.05,
+    "xpPerWin": 100
+  },
+  "battlepass": {
+    "season": "s1",
+    "premiumPrice": 500,
+    "xp": { "onlineWin": 50, "onlineGame": 15, "computerWin": 20, "puzzle": 10, "puzzlePerDay": 5, "storyWin": 100 }
+  }
+}

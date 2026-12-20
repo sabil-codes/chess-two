@@ -60,7 +60,15 @@
     { id: 'hammer', slot: 'hand', name: 'Fossil Hammer', price: 300, blurb: 'A rock hammer for digging up dinosaurs.' },
     { id: 'trophy', slot: 'hand', name: 'Trophy', price: 700, blurb: 'A gold cup, held high.' },
     { id: 'raptor', slot: 'pet', name: 'Baby Raptor', price: 800, blurb: 'A tiny raptor that follows you around.' },
-    { id: 'ankylo', slot: 'pet', name: 'Mini Ankylo', price: 800, blurb: 'A pocket-sized armoured friend.' }
+    { id: 'ankylo', slot: 'pet', name: 'Mini Ankylo', price: 800, blurb: 'A pocket-sized armoured friend.' },
+    // battle pass season 1 rewards (content/battlepass/season-1.json): earned in the pass, never sold
+    { id: 's1-victorian-top-hat', slot: 'head', name: 'Victorian Top Hat', price: 0, pass: 's1', blurb: 'A tall black top hat with a gold band, straight out of an 1850s chess cafe.' },
+    { id: 's1-vintage-glasses', slot: 'face', name: 'Vintage Pince-Nez', price: 0, pass: 's1', blurb: 'Tiny round glasses for looking scholarly while blundering your queen.' },
+    { id: 's1-golden-pawn', slot: 'hand', name: 'Golden Pawn Trophy', price: 0, pass: 's1', blurb: 'A solid-gold pawn on a marble base. The ultimate flex.' },
+    { id: 's1-hypermodern-book', slot: 'hand', name: 'Hypermodern Theory Book', price: 0, pass: 's1', blurb: 'A leather-bound theory book with a bookmark in the Nimzo-Indian.' },
+    { id: 's1-cold-war-clock', slot: 'hand', name: 'Antique Tournament Clock', price: 0, pass: 's1', blurb: 'A wooden two-faced chess clock. Tick tock, move already.' },
+    { id: 's1-cafe-chair', slot: 'pet', name: 'Cafe Chair Pet', price: 0, pass: 's1', blurb: 'A tiny wooden cafe chair that hops along behind you.' },
+    { id: 's1-castle-tower', slot: 'pet', name: 'Castle Tower Pet', price: 0, pass: 's1', blurb: 'A miniature stone tower that waddles behind you.' }
   ];
   var skinMap = {}, gearMap = {};
   SKINS.forEach(function(s){ skinMap[s.id] = s; });

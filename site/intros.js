@@ -204,5 +204,16 @@
   var INTROS = [curtain, meteor, portal, stampede, bloom, blizzard];
   var map = {};
   INTROS.forEach(function(i){ map[i.id] = i; });
-  return { INTROS: INTROS, map: map, ease: ease, seg: seg };
+  // the factory's intros (content/intros, bundled in site/content-pack.js) join the list, in the same format
+  function adopt(pack){
+    if (!pack || !pack.introArt) return;
+    pack.introArt.forEach(function(i){ if (i && i.id && !map[i.id] && typeof i.draw === 'function'){ INTROS.push(i); map[i.id] = i; } });
+  }
+  (function(){
+    var R = typeof globalThis !== 'undefined' ? globalThis : this;
+    if (typeof module === 'object' && module.exports && typeof require === 'function'){ try { adopt(require('./content-pack.js')); } catch (e) {} }
+    else if (R.SquarelessContent) adopt(R.SquarelessContent);
+    else (R.SquarelessContentHooks = R.SquarelessContentHooks || []).push(adopt);
+  })();
+  return { INTROS: INTROS, map: map, ease: ease, seg: seg, adopt: adopt };
 });

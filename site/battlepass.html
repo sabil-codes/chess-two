@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1210">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+<title>Battle Pass · Squareless Chess</title>
+<style>
+.bp-head{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:end}
+@media (max-width:700px){.bp-head{grid-template-columns:1fr}}
+.xpbar{height:14px;border-radius:99px;background:var(--raise);border:1px solid var(--line);overflow:hidden;margin-top:10px}
+.xpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--brass),var(--brass-2));border-radius:99px}
+.earn{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tiers{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:24px}
+.tier{padding:14px;display:flex;flex-direction:column;gap:10px}
+.tier.reached{border-color:rgba(241,201,106,.45)}
+.tier .n{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
+.tier .n b{font-size:18px;color:var(--ink)}
+.rw{border-radius:10px;padding:10px;background:var(--raise);border:1px solid var(--line);display:flex;flex-direction:column;gap:6px;min-height:92px}
+.rw .k{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.rw.premium .k{color:var(--brass-2)}
+.rw .nm{font-weight:600;line-height:1.2}
+.rw .p{font-size:12px;color:var(--muted);line-height:1.3}
+.rw .btn{align-self:flex-start;margin-top:auto}
+.rw.none{opacity:.45}
+.features{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:14px}
+.features .card{padding:16px}
+</style>
+</head>
+<body>
+<main class="container">
+  <div class="bp-head rise">
+    <div class="stack" style="--gap:8px">
+      <span class="eyebrow">Battle Pass</span>
+      <h2 id="bp-name">Season 1</h2>
+      <p class="muted" id="bp-theme"></p>
+      <div><div style="display:flex;justify-content:space-between;font-size:14px"><span id="bp-tier">Tier 0</span><span id="bp-xp" class="muted"></span></div>
+        <div class="xpbar"><i id="bp-fill" style="width:0%"></i></div></div>
+      <div class="earn" id="bp-earn"></div>
+    </div>
+    <div class="card" style="padding:16px;max-width:320px" id="bp-premium"></div>
+  </div>
+  <div class="tiers" id="tiers"><p class="muted">Loading the pass…</p></div>
+  <section style="margin-top:36px"><h3>How this season works</h3><div class="features" id="features"></div></section>
+</main>
+<script>
+addEventListener('DOMContentLoaded', () => C2.ready(async user => {
+  const esc = C2.esc, fmt = C2.fmtCoins, $ = id => document.getElementById(id);
+  const KIND = { coins: 'Coins', 'xp-boost': 'XP boost', gear: 'Gear', emote: 'Emotes', intro: 'Intro', board: 'Board', skin: 'Skin', kit: 'Piece kit', title: 'Title' };
+  let bp = null;
+  async function load(){ bp = await C2.api('/api/battlepass'); render(); }
+  function reward(t, track){
+    const r = t[track];
+    if (!r) return `<div class="rw none ${track}"><span class="k">${track === 'free' ? 'Free' : 'Premium'}</span><span class="p">Nothing on this tier</span></div>`;
+    const name = r.type === 'coins' ? `${fmt(r.amount)} Coins` : r.type === 'xp-boost' ? `+${r.amount} XP` : r.name;
+    let act = '';
+    if (r.claimed) act = '<span class="pill win">Claimed</span>';
+    else if (!r.made) act = '<span class="pill" title="The factory designed this one; it is still being made">Being made</span>';
+    else if (r.ready) act = `<button class="btn sm primary" data-claim="${t.n}" data-track="${track}">Claim</button>`;
+    else if (track === 'premium' && !bp.premium && bp.xp >= t.xp) act = '<span class="pill">Premium</span>';
+    return `<div class="rw ${track}"><span class="k">${track === 'free' ? 'Free' : 'Premium'} · ${esc(KIND[r.type] || r.type)}</span><span class="nm">${esc(name)}</span>${r.pitch ? `<span class="p">${esc(r.pitch)}</span>` : ''}${act}</div>`;
+  }
+  function render(){
+    if (!bp.season){ $('tiers').innerHTML = '<p class="muted">No season is running right now.</p>'; return; }
+    $('bp-name').textContent = bp.season.name; $('bp-theme').textContent = bp.season.theme;
+    const next = bp.tiers.find(t => t.xp > bp.xp), top = bp.tiers[bp.tiers.length - 1];
+    $('bp-tier').textContent = `Tier ${bp.tier} of ${bp.tiers.length}`;
+    $('bp-xp').textContent = next ? `${fmt(bp.xp)} XP · ${fmt(next.xp - bp.xp)} to tier ${next.n}` : `${fmt(bp.xp)} XP · every tier reached`;
+    $('bp-fill').style.width = Math.min(100, bp.xp / top.xp * 100) + '%';
+    const e = bp.earn;
+    $('bp-earn').innerHTML = [`Online win +${e.onlineWin}`, `Online game +${e.onlineGame}`, `Story win +${e.storyWin}`, `Puzzle +${e.puzzle} (${e.puzzlePerDay} a day)`].map(t => `<span class="pill">${esc(t)}</span>`).join('');
+    $('bp-premium').innerHTML = !user ? '<p class="muted" style="margin:0 0 10px">Sign in to earn XP and claim rewards.</p><a class="btn sm primary" href="/signup">Sign up</a>'
+      : bp.premium ? '<span class="pill win">Premium unlocked</span><p class="muted" style="margin:8px 0 0;font-size:14px">Every premium reward you reach is yours to claim.</p>'
+      : `<b>Premium track</b><p class="muted" style="margin:6px 0 10px;font-size:14px">Unlock the second reward on every tier, including the ones you've already reached.</p><button class="btn sm primary" id="buy-premium">Unlock · ${fmt(bp.premiumPrice)} Coins</button>`;
+    $('tiers').innerHTML = bp.tiers.map(t => `<div class="card tier${bp.xp >= t.xp ? ' reached' : ''}"><div class="n"><b>Tier ${t.n}</b><span>${fmt(t.xp)} XP</span></div>${reward(t, 'free')}${reward(t, 'premium')}</div>`).join('');
+    $('features').innerHTML = (bp.features || []).map(f => `<div class="card"><h4 style="margin:0 0 6px">${esc(f.title)}</h4><p class="muted" style="margin:0;font-size:14px">${esc(f.how_it_works)}</p></div>`).join('');
+  }
+  document.addEventListener('click', async e => {
+    const c = e.target.closest('[data-claim]'), p = e.target.closest('#buy-premium');
+    try {
+      if (c){ c.disabled = true; const d = await C2.api('/api/battlepass/claim', { tier: +c.dataset.claim, track: c.dataset.track }); C2.setCoins(d.coins); C2.toast(`Claimed: ${d.reward.type === 'coins' ? d.reward.amount + ' Coins' : d.reward.name}`); await load(); }
+      if (p){ p.disabled = true; const d = await C2.api('/api/battlepass/premium', {}); C2.setCoins(d.coins); C2.toast('Premium track unlocked'); await load(); }
+    } catch (x){ C2.toast(x.message); if (c) c.disabled = false; if (p) p.disabled = false; }
+  });
+  try { await load(); } catch (x){ $('tiers').innerHTML = `<p class="muted">${esc(x.message)}</p>`; }
+}));
+</script>
+</body>
+</html>

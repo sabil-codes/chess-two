@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js" defer></script>
+<script src="/content-pack.js" defer></script>
 <script src="/kits.js" defer></script>
 <script src="/characters.js" defer></script>
 <script src="/parody-lines.js" defer></script>
@@ -33,6 +34,7 @@
 .notice[hidden]{display:none}
 .kits-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:20px;margin-top:24px}
 .kit-card{display:flex;flex-direction:column;gap:14px}
+.flavor{font-size:13px;font-style:italic;color:#e7c873;margin:-6px 0 0}
 .kit-card.equipped{border-color:rgba(212,166,64,.55);box-shadow:0 0 0 1px rgba(212,166,64,.25),var(--shadow)}
 .kit-preview{width:100%;aspect-ratio:2.1/1;border-radius:12px;background:radial-gradient(circle at 40% 30%,#324b66,#162130);border:1px solid var(--line)}
 .kit-meta{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -110,16 +112,16 @@
       <div class="stack" style="--gap:6px">
         <span class="eyebrow">Wallet</span>
         <h2>Get Coins</h2>
-        <p class="muted">Coins come from Coin packs and the Battle Pass. Both open soon.</p>
+        <p class="muted">Earn Coins in story mode and the Battle Pass. Coin packs open later.</p>
       </div>
     </div>
     <div class="packs" id="packs"></div>
     <div class="card bp" id="battle-pass">
       <div class="stack" style="--gap:10px">
-        <span class="pill soon" style="justify-self:start;width:max-content">Coming soon</span>
+        <span class="pill win" style="justify-self:start;width:max-content">Season 1 is on</span>
         <h3 style="font-size:24px" id="bp-name">Battle Pass · Season 1</h3>
-        <p class="muted" id="bp-blurb">Play games and solve puzzles to climb tiers and earn Coins, exclusive kits and badges.</p>
-        <div><button class="btn sm" disabled>Coming soon</button></div>
+        <p class="muted" id="bp-blurb">Win online games, beat story opponents and solve puzzles to climb 30 tiers of Coins, gear, emotes, boards and intros.</p>
+        <div><a class="btn sm primary" href="/battlepass">Open the Battle Pass</a></div>
       </div>
       <div class="bp-track" aria-hidden="true">
         <span class="c"><i class="coin"></i></span><span>2</span><span class="k">♞</span><span>4</span>
@@ -131,6 +133,10 @@
 <script>
 addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   const esc = C2.esc, fmt = C2.fmtCoins;
+  // the factory's Shop lines and kits (site/content-pack.js): a funny line under each item, piece names for each new kit
+  const CP = window.SquarelessContent || {}, FLAVOR = CP.flavor || {};
+  const kitDesc = id => { const K = window.ChessTwoKits, k = K && K.kitMap[id], n = k && k.pieceNames;
+    return n ? `${n.p} pawns, ${n.n} knights, ${n.b} bishops, ${n.r} rooks, ${n.q} queen and ${n.k} king. Made by the factory.` : 'Handcrafted continuous Squareless Chess kit.'; };
   const grid = document.getElementById('kits');
   const balEl = document.getElementById('coin-bal');
   const guestNote = document.getElementById('guest-note');
@@ -202,7 +208,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
       card.innerHTML = `
         <div class="kit-meta"><h3>${esc(k.name)}</h3>${badge}</div>
         <canvas class="kit-preview" width="380" height="180" aria-label="${esc(k.name)} preview"></canvas>
-        <p class="muted" style="font-size:14px">${esc(DESC[k.id] || 'Handcrafted continuous Squareless Chess kit.')}</p>
+        <p class="muted" style="font-size:14px">${esc(DESC[k.id] || kitDesc(k.id))}</p>
         <div class="kit-try"><a href="/chess-two/?kit=${encodeURIComponent(k.id)}">Try it</a><a href="/chess-two/?kit=${encodeURIComponent(k.id)}&view=3d">Try it in 3D</a></div>
         <div class="kit-foot">
           <span class="hint">${k.price === 0 ? 'Free for everyone' : owned ? 'Yours to keep' : 'Locked'}</span>
@@ -327,7 +333,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     return `<div class="card hover kit-card perk-card" data-pid="${esc(p.id)}">
       <div class="kit-meta"><h3>${esc(p.name)}</h3>${badge}</div>
       <canvas class="kit-preview" width="380" height="180" aria-label="${esc(p.name)} preview"></canvas>
-      <p class="muted" style="font-size:14px">${esc(p.blurb)}</p>${items}
+      <p class="muted" style="font-size:14px">${esc(p.blurb)}</p>${FLAVOR[p.id] ? `<p class="flavor">${esc(FLAVOR[p.id])}</p>` : ''}${items}
       <div class="kit-foot"><span class="hint">${hint}</span><span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">${tryIt}${action}</span></div>
     </div>`;
   }
@@ -335,7 +341,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     const box = document.getElementById('perks-groups');
     if (!PK){ box.innerHTML = '<p class="muted">Perks could not load. Reload the page to try again.</p>'; return; }
     box.innerHTML = GROUPS.map(([kind, title, blurb]) => `<div class="perk-group"><h3>${esc(title)}</h3><p class="muted" style="font-size:14px">${esc(blurb)}</p>
-      <div class="kits-grid perks-grid">${PK.PERKS.filter(p => p.kind === kind).map(perkCard).join('')}</div></div>`).join('');
+      <div class="kits-grid perks-grid">${PK.PERKS.filter(p => p.kind === kind && !p.pass).map(perkCard).join('')}</div></div>`).join('');
     for (const c of box.querySelectorAll('.perk-card')) c.dataset.drawn = '';
     try { perkDraw(0); } catch (e) { console.error('shop preview', e); } // draw the previews now, not only on the next frame
   }
@@ -435,10 +441,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   try {
     const cat = await C2.api('/api/shop/catalog');
     renderPacks(cat.packs || []);
-    if (cat.battlePass){
-      document.getElementById('bp-name').textContent = cat.battlePass.name;
-      document.getElementById('bp-blurb').textContent = cat.battlePass.blurb;
-    }
+
   } catch (e){ packsEl.innerHTML = '<p class="muted">Coin packs are coming soon.</p>'; }
 
   refresh();

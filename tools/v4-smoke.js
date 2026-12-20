@@ -12,7 +12,7 @@ function fakeCtx(){
   const ctx = { calls, depth: 0, bad: [], fillStyle: '', strokeStyle: '', lineWidth: 1, lineCap: '', lineJoin: '', font: '', textAlign: '', textBaseline: '', globalAlpha: 1,
     createLinearGradient: () => grad, createRadialGradient: () => grad, measureText: t => ({ width: String(t).length * 7 }) };
   for (const m of ['translate', 'rotate', 'scale', 'beginPath', 'closePath', 'moveTo', 'lineTo', 'arc', 'arcTo', 'ellipse', 'quadraticCurveTo',
-    'bezierCurveTo', 'fill', 'stroke', 'fillRect', 'fillText', 'rect', 'clip', 'setTransform', 'clearRect', 'drawImage'])
+    'bezierCurveTo', 'fill', 'stroke', 'fillRect', 'fillText', 'rect', 'clip', 'setTransform', 'clearRect', 'drawImage', 'setLineDash', 'strokeRect', 'strokeText', 'roundRect', 'resetTransform', 'transform'])
     ctx[m] = (...a) => { calls.push(m); for (const v of a) if (typeof v === 'number' && !Number.isFinite(v)) ctx.bad.push(m); };
   ctx.save = () => { ctx.depth++; calls.push('save'); };
   ctx.restore = () => { ctx.depth--; calls.push('restore'); };

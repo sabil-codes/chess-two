@@ -118,6 +118,10 @@ body:not(.avs) .bar.top .bubble::after{bottom:auto;top:-6px;border-top-color:tra
 @keyframes flash{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 3px var(--hit)}}
 .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,20,17,.55);padding:16px}
 .overlay[hidden]{display:none}
+.quip{font-style:italic;color:#e7c873;font-size:14px;margin:6px 0 10px}
+.quip[hidden]{display:none}
+.story-banner{border:1px solid rgba(241,201,106,.45);border-radius:10px;padding:8px 10px;background:rgba(241,201,106,.07)}
+.story-banner[hidden]{display:none}
 .card{background:var(--panel);color:var(--ink);padding:22px 24px;border-radius:10px;max-width:330px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .card h2{margin:0 0 8px;font-size:26px;line-height:1.1}
 .card p{margin:0 0 16px;line-height:1.45;color:var(--muted)}
@@ -262,6 +266,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
         <div class="card">
           <h2 id="ov-title">Squareless Chess</h2>
           <p id="ov-text">You play white and move first. Press on a piece, drag toward where you want it to go, and let go to launch it.</p>
+          <p class="quip" id="ov-quip" hidden></p>
           <button class="primary" id="ov-btn">Start game</button>
         </div>
       </div>
@@ -299,6 +304,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
       <button class="ghost" id="legend-ok" type="button">Got it</button>
     </details>
     <div id="pane-play" role="tabpanel" aria-labelledby="tab-play">
+      <p class="note story-banner" id="story-banner" hidden></p>
       <div class="controls" id="casual-controls">
         <label>Rules
           <select id="timing">
@@ -1567,6 +1573,11 @@ function introText(){
     ? 'Both players share one screen and play at once. Press on a piece, drag toward a target, and let go.'
     : 'You play white against the computer, both at once. Press on a piece, drag toward a target, and let go.';
 }
+// a short joke from the factory (site/content-pack.js bits: victory, defeat, waiting, tips, loading) under the overlay text
+function quip(where){
+  const q = el('ov-quip'), B = window.SquarelessContent && window.SquarelessContent.bits, a = B && B[where];
+  q.hidden = !(a && a.length); if (!q.hidden) q.textContent = a[Math.floor(Math.random()*a.length)];
+}
 function showOver(){
   const pvp = st.mode === 'pvp';
   let title;
@@ -1579,6 +1590,9 @@ function showOver(){
   el('ov-text').textContent = st.reason+(NET && NET.ranked && NET.ranked.note ? ' '+NET.ranked.note : '');
   el('ov-btn').textContent = NET && NET.ranked ? (NET.ranked.challenge ? 'Back to friends' : 'Play another') : NET && NET.role === 'guest' ? 'Ask for a rematch' : 'Play again';
   el('ov-btn').hidden = !!(NET && NET.role === 'watch');
+  const me = NET ? NET.side : (pvp ? null : 'w');
+  if (me && st.over && st.over !== 'draw') quip(st.over === me ? 'victory' : 'defeat'); else el('ov-quip').hidden = true;
+  storyOver();
   el('overlay').hidden = false;
 }
 function startGame(){
@@ -1587,7 +1601,11 @@ function startGame(){
   st.running = true; st.paused = false; st.count = START_T;
   const gd = gsiStart(false); if (gd && !NET) st.count = Math.max(START_T,gd+.5);
   st.startedAt = performance.now(); buddyRefresh();
+  STORY_SENT = false; delete el('ov-btn').dataset.story;
+  if (STORY && SITE_USER) fetch('/api/story/'+encodeURIComponent(STORY.o.id)+'/start',{method:'POST',headers:{'content-type':'application/json'},body:'{}'})
+    .then(r => r.json()).then(d => { STORY_TICKET = d && d.ticket || null; }).catch(() => { STORY_TICKET = null; });
   el('pause').textContent = 'Pause';
+  el('ov-quip').hidden = true;
   el('overlay').hidden = true;
 }
 function togglePause(){
@@ -1602,6 +1620,7 @@ function syncRulesText(){
   document.querySelectorAll('[data-only]').forEach(n => n.classList.toggle('inactive',n.dataset.only !== P.timing));
 }
 el('ov-btn').addEventListener('click', () => {
+  if (el('ov-btn').dataset.story){ location.href = el('ov-btn').dataset.story; return; }
   if (el('ov-btn').dataset.close){ delete el('ov-btn').dataset.close; el('overlay').hidden = true; return; }
   if (RK && RK.state === 'queued'){ rkLeave(); return; }
   if (NET && NET.ranked && NET.ranked.challenge){ location.href = '/friends'; return; }
@@ -2059,6 +2078,7 @@ function rkMsg(m){
     rkStatus('Finding a '+MODE_NAME[RK.mode]+' opponent near your rating\u2026');
     el('ov-title').textContent = 'Finding a match';
     el('ov-text').textContent = 'Looking for a '+MODE_NAME[RK.mode]+' opponent near your rating. This usually takes a moment.';
+    quip('waiting');
     el('ov-btn').textContent = 'Cancel'; el('ov-btn').hidden = false; el('overlay').hidden = false;
   } else if (m.t === 'start') rkBegin(m.game);
   else if (m.t === 'snap'){ if (NET && NET.ranked) applySnap(m.s); }
@@ -2128,6 +2148,12 @@ function kitOptions(){
   sel.value = kit() ? KIT : 'classic'; el('kit-wrap').hidden = false;
 }
 (() => {
+  // the factory's kits and intros (site/content-pack.js) join kits.js and intros.js whichever loads first
+  window.ChessTwoKitsAdopted = () => { if (window.ChessTwoKits) kitOptions(); };
+  const cp = document.createElement('script');
+  cp.src = ON_SITE ? '/content-pack.js' : '../site/content-pack.js'; cp.onerror = () => {};
+  cp.onload = () => { storyInit(); if (!st.running && !NET && el('ov-btn').textContent === 'Start game') quip('tips'); };
+  document.head.appendChild(cp);
   const sc = document.createElement('script');
   sc.src = ON_SITE ? '/kits.js' : '../site/kits.js';
   sc.onload = kitOptions; sc.onerror = () => {}; // missing kits just means default discs
@@ -2144,13 +2170,35 @@ el('kit').addEventListener('change', e => {
 // from the front, like a classic handheld monster battle. Rival lines: site/parody-lines.js. Intros: site/intros.js.
 // Boards: site/boards.js. All visual only: nothing here changes the game.
 const BUD = {w:null, b:null}, BEM = {w:null, b:null}, TEST_LOOK = {w:undefined, b:undefined};
+// story mode (?story=<opponent id>): the computer plays as one of the factory's satirical opponents from chess history
+// (site/story.js, site/content-pack.js), at a level that fits their rating, with their lines and their voice
+const STORY_ID = (() => { try { return new URLSearchParams(location.search).get('story') || ''; } catch (e) { return ''; } })();
+let STORY = null, STORY_TICKET = null, STORY_SENT = false;
+function storyInit(){
+  const S = window.SquarelessStory; if (!STORY_ID || STORY || !S || !S.pack()) return;
+  STORY = S.find(STORY_ID); if (!STORY) return;
+  st.mode = S.mode(STORY.o.rating); el('mode').value = st.mode; el('mode').disabled = true;
+  const b = el('story-banner'); b.hidden = false;
+  b.innerHTML = '<b>Story mode</b> \u00b7 Chapter '+STORY.ch.n+': '+C2esc(STORY.ch.title)+'<br>'+C2esc(STORY.o.name)+', '+C2esc(STORY.o.title)+' (rating '+STORY.o.rating+') <a href="/story">Back to the story</a>';
+  setNames(); buddyRefresh();
+}
+function storyOver(){
+  if (!STORY || !st.over || STORY_SENT) return;
+  STORY_SENT = true;
+  const won = st.over === 'w', back = '/story?after='+encodeURIComponent(STORY.o.id)+'&won='+(won ? 1 : 0);
+  el('ov-btn').textContent = 'Back to the story'; el('ov-btn').dataset.story = back;
+  if (won && SITE_USER && STORY_TICKET) fetch('/api/story/'+encodeURIComponent(STORY.o.id)+'/win',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ticket:STORY_TICKET})})
+    .then(r => r.json()).then(d => { try { sessionStorage.setItem('squareless-story-result', JSON.stringify(d)); } catch (e) {}
+      if (d && d.first) el('ov-text').textContent += ' First win: +'+d.coins+' Coins'+(d.xp ? ', +'+d.xp+' Battle Pass XP' : '')+(d.kit ? ', the '+d.kit.name+' kit' : '')+(d.intro ? ', the '+d.intro.name+' intro' : '')+'.';
+      if (d && d.balance !== undefined && window.C2 && C2.setCoins) C2.setCoins(d.balance); }).catch(() => {});
+}
 let RIVAL = 'magnum'; try { const v = localStorage.getItem('chess-two-rival'); if (v !== null) RIVAL = v; } catch (e) {} // the computer plays as a parody rival unless you pick plain
 let battleAcc = 1, budTime = 0, emoteAt = 0, rival = null, MY_AV = null, AVSTAGE = null, AVLOAD = null;
 const AVR = {w:null, b:null}; // built 3D avatars: {key, av}
 const CHS = () => window.ChessTwoCharacters, PLS = () => window.ChessTwoParodyLines, AVS = () => window.ChessTwoAvatars;
-['avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','voices.js'].forEach(f => {
+['avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','voices.js','story.js'].forEach(f => {
   const sc = document.createElement('script');
-  sc.src = ON_SITE ? '/'+f : '../site/'+f; sc.onload = () => { buddyRefresh(); applyBoard(); }; sc.onerror = () => {};
+  sc.src = ON_SITE ? '/'+f : '../site/'+f; sc.onload = () => { storyInit(); buddyRefresh(); applyBoard(); }; sc.onerror = () => {};
   document.head.appendChild(sc);
 });
 // Three.js for the avatars, loaded after the page is up (the 3D board view shares it)
@@ -2168,24 +2216,24 @@ function myLook(){
   if (MY_AV) return MY_AV;
   return A.specFor(SITE_USER ? SITE_USER.username : 'you');
 }
-const rivalOn = () => !NET && st.mode !== 'pvp' && !!RIVAL;
+const rivalOn = () => !NET && st.mode !== 'pvp' && (!!RIVAL || !!STORY);
 // who stands beside the board, for the game being shown
 function buddyRefresh(){
   const A = AVS(), C = CHS();
   if (!A){ BUD.w = BUD.b = null; }
   else if (NET && NET.ranked){ const B = NET.ranked.buddies || {}; BUD.w = B.w ? A.sanitize(B.w) : null; BUD.b = B.b ? A.sanitize(B.b) : null; }
   else if (NET){ BUD.w = BUD.b = null; BUD[NET.side] = myLook(); }
-  else { BUD.w = myLook(); BUD.b = st.mode === 'pvp' ? A.specFor('Player two') : RIVAL ? A.rival(RIVAL) : A.sanitize({body:'m', hair:'buzz', hairColor:'#3f6fd6', eyes:'sharp', tier:3, gear:{face:'shades'}}); }
+  else { BUD.w = myLook(); BUD.b = st.mode === 'pvp' ? A.specFor('Player two') : STORY ? window.SquarelessStory.look(STORY.o) : RIVAL ? A.rival(RIVAL) : A.sanitize({body:'m', hair:'buzz', hairColor:'#3f6fd6', eyes:'sharp', tier:3, gear:{face:'shades'}}); }
   if (TEST_LOOK.b !== undefined && !NET) BUD.b = TEST_LOOK.b;
   for (const n of ['w','b']){ el('buddy-'+n).hidden = el('bmini-'+n).hidden = !BUD[n]; if (!BUD[n]) BEM[n] = null; }
   el('battle').hidden = !(BUD.w || BUD.b);
   document.body.classList.toggle('avs', !!(BUD.w || BUD.b) && AVSTAGE !== false); // room for the avatar column (none without WebGL)
-  el('rival-wrap').hidden = st.mode === 'pvp' || !!NET;
+  el('rival-wrap').hidden = st.mode === 'pvp' || !!NET || !!STORY;
   el('rival').value = RIVAL;
   const note = el('parody-note');
   note.hidden = !rivalOn() && !Object.values(BUD).some(b => b && C && C.costumeMap[b.skin]);
-  if (C) note.textContent = C.PARODY_NOTE;
-  if (rivalOn() && !(NET && NET.ranked)) el('name-b').textContent = C ? C.costumeMap[RIVAL].name : 'Rival';
+  if (C) note.textContent = STORY ? STORY.o.parody_note : C.PARODY_NOTE;
+  if (rivalOn() && !(NET && NET.ranked)) el('name-b').textContent = STORY ? STORY.o.name : C && C.costumeMap[RIVAL] ? C.costumeMap[RIVAL].name : 'Rival';
   if (A && (BUD.w || BUD.b)) avatarsReady().catch(() => {});
   emoteBar();
 }
@@ -2226,13 +2274,13 @@ function bubble(side, text){
 }
 // the parody rival talks about what just happened on the board (vs the computer only)
 function rivalSay(moment, pose, force){
-  if (!rivalOn() || !PLS()) return;
+  if (!rivalOn() || !(STORY ? window.SquarelessStory : PLS())) return;
   const t = performance.now();
   if (!force && rival && t-rival.said < 3500) return;
   rival.said = t; rival.idle = 0;
-  const line = PLS().line(RIVAL, moment);
+  const line = STORY ? window.SquarelessStory.line(STORY.o, moment) : PLS().line(RIVAL, moment);
   BEM.b = pose ? {pose, t:0} : BEM.b;
-  if (line){ bubble('b', line); try { window.SquarelessVoices && window.SquarelessVoices.say(RIVAL, line); } catch (e) {} }
+  if (line){ bubble('b', line); try { if (STORY) window.SquarelessStory.say(STORY.o, line); else if (window.SquarelessVoices) window.SquarelessVoices.say(RIVAL, line); } catch (e) {} }
 }
 const LOSE_POSE = {magnum:'think', checkcaru:'facepalm', danny:'shrug', ray:'shrug'};
 // a built 3D avatar for this side, rebuilt when the look changes

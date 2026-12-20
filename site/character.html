@@ -112,7 +112,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     s.push(`<div class="cc-field"><h4>Skins</h4><div class="cc-opts">${opt('skin', '', 'None')}${A.SKINS.map(k => opt('skin', k.id, esc(k.name) + (own('skin-' + k.id) ? '' : ' 🔒'), own('skin-' + k.id) ? '' : ` class="locked" title="In the Shop for ${k.price} Coins"`)).join('')}</div></div>`);
     for (const slot of A.SLOTS){
       const items = A.GEAR.filter(g => g.slot === slot);
-      s.push(`<div class="cc-field"><h4>${esc(slot === 'pet' ? 'Pet' : slot.replace(/^\w/, c => c.toUpperCase()))}</h4><div class="cc-opts">${opt('gear.' + slot, '', 'None')}${items.map(g => opt('gear.' + slot, g.id, esc(g.name) + (own('gear-' + g.id) ? '' : ' 🔒'), own('gear-' + g.id) ? '' : ` class="locked" title="In the Shop for ${g.price} Coins"`)).join('')}</div></div>`);
+      s.push(`<div class="cc-field"><h4>${esc(slot === 'pet' ? 'Pet' : slot.replace(/^\w/, c => c.toUpperCase()))}</h4><div class="cc-opts">${opt('gear.' + slot, '', 'None')}${items.map(g => opt('gear.' + slot, g.id, esc(g.name) + (own('gear-' + g.id) ? '' : ' 🔒'), own('gear-' + g.id) ? '' : ` class="locked" title="${g.pass ? 'A Battle Pass reward' : 'In the Shop for ' + g.price + ' Coins'}"`)).join('')}</div></div>`);
     }
     s.push('<p class="muted cc-note">Locked skins and gear show on your avatar here so you can try them. Get them in the <a href="/shop#perks">Shop</a> to wear them in games.</p>');
     $('style').innerHTML = s.join('');

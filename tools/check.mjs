@@ -449,7 +449,7 @@ async function siteCheck(chrome) {
       }
       if (!await until(`!document.querySelector('.wl')`, 4000)) errors.push('phone: the welcome did not close after the last step');
     }
-    if (!await ev(`document.querySelectorAll('.tabbar a').length === 5 && getComputedStyle(document.querySelector('.tabbar')).display !== 'none'`)) errors.push('phone: no tab bar with the five sections');
+    if (!await ev(`document.querySelectorAll('.tabbar a').length === 6 && getComputedStyle(document.querySelector('.tabbar')).display !== 'none'`)) errors.push('phone: no tab bar with the six sections');
     await c.send('Page.navigate', { url: base + '/chess-two/' });
     if (!await until(`!!(window.ChessTwo && ChessTwo.booted)`, 15000)) errors.push('phone: the game did not boot');
     else {

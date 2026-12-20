@@ -25,7 +25,7 @@
   ];
   (B ? B.BOARDS : []).forEach(function(b){ if (b.price > 0) PERKS.push({ id: 'board-' + b.id, kind: 'board', name: b.name, price: b.price, icon: '\u{1F7EB}', blurb: b.blurb, board: b.id }); });
   (A ? A.SKINS : []).forEach(function(s){ PERKS.push({ id: 'skin-' + s.id, kind: 'skin', name: s.name, price: s.price, icon: s.parody ? '\u{1F3AD}' : '\u{1F455}', blurb: s.blurb, skin: s.id, parody: !!s.parody }); });
-  (A ? A.GEAR : []).forEach(function(g){ PERKS.push({ id: 'gear-' + g.id, kind: 'gear', name: g.name, price: g.price, icon: '\u{1F392}', blurb: g.blurb, gear: g.id, slot: g.slot }); });
+  (A ? A.GEAR : []).forEach(function(g){ PERKS.push({ id: 'gear-' + g.id, kind: 'gear', name: g.name, price: g.price, icon: '\u{1F392}', blurb: g.blurb, gear: g.id, slot: g.slot, pass: g.pass || '' }); });
   PERKS.push(
     { id: 'bundle-jurassic', kind: 'bundle', name: 'Jurassic Bundle', price: 1300, icon: '\u{1F995}', items: ['kit:dinosaurs', 'board-dig', 'intro-stampede', 'skin-paleo'],
       blurb: 'The Dinosaurs kit, the Fossil Dig Site board, the Dino Stampede intro and the Paleontologist skin.' },
@@ -38,8 +38,25 @@
   );
   var perkMap = {};
   PERKS.forEach(function(p){ perkMap[p.id] = p; });
+  // the factory's intros (site/content-pack.js) are sold like the others, at the price content/site.json gives them
+  function adopt(pack){
+    if (!pack || !pack.introArt || !pack.site) return;
+    var set = pack.site.intros || {};
+    pack.introArt.forEach(function(i){
+      var meta = set[i.id], id = 'intro-' + i.id;
+      if (!meta || perkMap[id]) return;
+      var p = { id: id, kind: 'intro', name: i.name, price: meta.price, icon: meta.icon || '\u2728', blurb: i.pitch || '' };
+      PERKS.push(p); perkMap[id] = p;
+    });
+  }
+  (function(){
+    var R = typeof globalThis !== 'undefined' ? globalThis : this;
+    if (typeof module === 'object' && module.exports && typeof require === 'function'){ try { adopt(require('./content-pack.js')); } catch (e) {} }
+    else if (R.SquarelessContent) adopt(R.SquarelessContent);
+    else (R.SquarelessContentHooks = R.SquarelessContentHooks || []).push(adopt);
+  })();
   var introId = function(perkId){ return perkMap[perkId] && perkMap[perkId].kind === 'intro' ? perkId.slice(6) : ''; };
   // old perk ids from before avatars: the parody costumes became skins, and Board Buddy is free for everyone now
   var LEGACY = { 'costume-magnum': 'skin-magnum', 'costume-checkcaru': 'skin-checkcaru', 'costume-danny': 'skin-danny' };
-  return { PERKS: PERKS, perkMap: perkMap, introId: introId, LEGACY: LEGACY };
+  return { PERKS: PERKS, perkMap: perkMap, introId: introId, LEGACY: LEGACY, adopt: adopt };
 });

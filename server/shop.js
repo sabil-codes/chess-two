@@ -11,8 +11,8 @@
 //   POST /api/shop/intro          { introId } equip an intro you own ('' for none)
 //   POST /api/shop/board          { boardId } equip a board you own ('' or 'classic' for the free one)
 //   GET  /api/me/buddy            signed in: { buddy, perks, emotes, wins, tier }   POST /api/me/buddy { buddy } save your avatar
-// Coins come only from Coin packs (real money) and the Battle Pass; neither is set up yet, so for now the
-// owner grants test Coins with `node tools/admin.js grant-coins <user> <n>`. Puzzle/game points are a separate score.
+// Coins come from story mode wins and the Battle Pass (server/progress.js); Coin packs (real money) are not set up, and
+// the owner can grant test Coins with `node tools/admin.js grant-coins <user> <n>`. Puzzle/game points are a separate score.
 'use strict';
 const express = require('express');
 const { requireUser } = require('./auth.js');
@@ -34,8 +34,8 @@ const COIN_PACKS = [
 ].map(p => Object.assign({ available: false, status: 'coming_soon' }, p));
 
 const BATTLE_PASS = {
-  id: 'season-1', name: 'Battle Pass · Season 1', available: false, status: 'coming_soon',
-  blurb: 'Play games and solve puzzles to climb tiers and earn Coins, exclusive kits and badges.',
+  id: 'season-1', name: 'Battle Pass · Season 1', available: true, status: 'live', url: '/battlepass',
+  blurb: 'Win online games, beat story opponents and solve puzzles to climb 30 tiers of Coins, gear, emotes, boards and intros.',
 };
 
 const kitView = k => ({ id: k.id, name: k.name, price: k.price, currency: CURRENCY.id });
@@ -195,6 +195,7 @@ function shopRouter(db){
     const perkId = (req.body || {}).perkId;
     if (!perkId || typeof perkId !== 'string' || !PERKS.perkMap[perkId]) return bad(res, 400, 'Unknown or invalid perk.');
     const perk = PERKS.perkMap[perkId];
+    if (perk.pass) return bad(res, 400, `${perk.name} is a Battle Pass reward. Earn it on the Battle Pass page.`, { code: 'battle_pass' });
     let price = perk.price;
     const out = tx(db, () => {
       const u = full(req.user.id), owned = perksOf(db, u);

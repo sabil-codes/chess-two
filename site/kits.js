@@ -552,6 +552,45 @@
   var kitMap = {};
   for (var i = 0; i < kits.length; i++) kitMap[kits[i].id] = kits[i];
 
+  // ---- the factory's kits (content/kits, bundled in site/content-pack.js) ----
+  // Each factory piece is a small drawing. It sits on a puck in its side's colour (cream for white, dark for black) with
+  // the chess symbol on a badge, so the type and side always read at a glance whatever the drawing is.
+  var BADGE = { w: ['#fffaf0', '#3a2a1a', '#2a2521'], b: ['#1c1814', '#f1c96a', '#f2eee2'] };
+  function contentKit(art, meta){
+    var by = {};
+    art.pieces.forEach(function(p){ by[p.moves_like] = p; });
+    return { id: art.id, name: meta.name, price: meta.price, factory: true,
+      pieceNames: { p: by.p.name, n: by.n.name, b: by.b.name, r: by.r.name, q: by.q.name, k: by.k.name },
+      // in 3D: solid ivory and ebony pieces with the drawing floating above each one (board3d.js art3d)
+      palette3d: { w: ['#f2eee2', '#fff8e8', '#cfc6ae'], b: ['#3a332c', '#a08a6a', '#1c1814'], solid: 1, scan: 0, fr: 2.2, edge: 0.06 },
+      solid3d: true, emblem3d: true, art3d: true,
+      drawKitPiece: function(ctx, p, x, y, r, kitId, opts){
+        var W = p.side !== 'b', piece = by[p.type] || by.p, B = BADGE[W ? 'w' : 'b'];
+        disc(ctx, x, y, r, W ? '#fbf6ea' : '#3a332c', W ? '#d9cdb2' : '#15110e', W ? '#8a6a3a' : '#f1c96a');
+        if (!(opts && opts.noArt)) try { ctx.save(); piece.draw(ctx, x, y - r * .04, r * .7, W ? 'w' : 'b'); } catch (e) {} finally { ctx.restore(); }
+        // the badge: the chess symbol, bottom right
+        var bx = x + r * .66, by2 = y + r * .62, br = r * .36;
+        ctx.save(); ctx.fillStyle = B[0]; ctx.strokeStyle = B[1]; ctx.lineWidth = Math.max(1, r * .06);
+        ctx.beginPath(); ctx.arc(bx, by2, br, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = B[2]; ctx.font = 'bold ' + Math.round(br * 1.5) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(GL[p.type] || GL.p, bx, by2 + br * .06); ctx.restore();
+        if (opts && opts.highlight){ ctx.strokeStyle = '#f1c96a'; ctx.lineWidth = Math.max(1.5, r * .07); ctx.beginPath(); ctx.arc(x, y, r * 1.06, 0, Math.PI * 2); ctx.stroke(); }
+      } };
+  }
+  function adopt(pack){
+    if (!pack || !pack.kitArt || !pack.kits) return;
+    pack.kitArt.forEach(function(a){
+      if (kitMap[a.id] || !pack.kits[a.id] || !a.pieces || a.pieces.length !== 6) return;
+      var k = contentKit(a, pack.kits[a.id]); kits.push(k); kitMap[k.id] = k;
+    });
+  }
+  (function(){
+    var R = typeof globalThis !== 'undefined' ? globalThis : this;
+    if (typeof module === 'object' && module.exports && typeof require === 'function'){ try { adopt(require('./content-pack.js')); } catch (e) {} }
+    else if (R.SquarelessContent) adopt(R.SquarelessContent);
+    else (R.SquarelessContentHooks = R.SquarelessContentHooks || []).push(function(p){ adopt(p); if (R.ChessTwoKitsAdopted) R.ChessTwoKitsAdopted(); });
+  })();
+
   // pawns a little smaller, kings and queens full size, so the types differ at a glance (drawing only: every
   // piece's hitbox is the same size)
   var SIZE = { p: .82, n: .92, b: .92, r: .96, q: 1, k: 1 };
@@ -580,6 +619,7 @@
     drawKitPiece: drawKitPiece,
     drawDino: drawDino,
     typeMarks: typeMarks,
+    adopt: adopt,
     SIZE: SIZE
   };
 });

@@ -15,6 +15,7 @@ const { shopRouter, buddyLook, emotesOf } = require('./shop.js');
 const { puzzlesRouter } = require('./puzzles.js');
 const { presenceRouter } = require('./presence.js');
 const community = require('./community.js');
+const { progressRouter, addXp } = require('./progress.js');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -46,6 +47,7 @@ function createApp(opts = {}){
   app.use('/api', socialRouter(db, challenges));
   app.use('/api', shopRouter(db));
   app.use('/api', puzzlesRouter(db));
+  app.use('/api', progressRouter(db, { storyMinMs: opts.storyMinMs }));
   app.use('/api', presenceRouter(db, () => live));
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
 
@@ -56,7 +58,7 @@ function createApp(opts = {}){
     '/engine/puzzles.js': 'engine/puzzles.js', '../engine/puzzles.js': 'engine/puzzles.js',
     '/engine/ai.js': 'engine/ai.js', '../engine/ai.js': 'engine/ai.js',
     '/landing3d.js': 'site/landing3d.js', '/vendor/three.min.js': 'site/vendor/three.min.js',
-    '/kits.js': 'site/kits.js', '/worldmap.js': 'site/worldmap.js' };
+    '/kits.js': 'site/kits.js', '/worldmap.js': 'site/worldmap.js', '/content-pack.js': 'site/content-pack.js' };
   const pageCache = new Map(); // file -> {mtime, html}
   function versioned(file){
     const st = fs.statSync(file), hit = pageCache.get(file);
@@ -114,7 +116,15 @@ function createApp(opts = {}){
       server,
       authenticate: req => userFromToken(db, tokenFromCookieHeader(req.headers.cookie)),
       getRules: mode => getOfficial(db, mode),
-      onGameEnd: rec => recordGame(db, rec),
+      onGameEnd: rec => {
+        const out = recordGame(db, rec);
+        // battle pass XP for each player: a finished online game, more for a win (simulated players earn none)
+        try { for (const [side, u] of [['w', rec.white], ['b', rec.black]]){
+          const row = u && getRow(u.id); if (!row || row.is_bot) continue;
+          addXp(db, row.id, rec.winner === side ? 'onlineWin' : 'onlineGame', rec.id);
+        } } catch (e) { console.warn('battle pass XP', e); }
+        return out;
+      },
       challenges,
       getUser: getRow,
       buddy: u => buddyLook(db, getRow(u.id) || u),

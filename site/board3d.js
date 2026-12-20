@@ -39,7 +39,7 @@
       const T = root.THREE, h = hashHue(id), col = (hh, sat, l) => '#' + new T.Color().setHSL(((hh % 1) + 1) % 1, sat, l).getHexString();
       s = { w: [col(h, 0.85, 0.62), col(h, 0.9, 0.9), col(h + 0.12, 0.8, 0.7)], b: [col(h + 0.5, 0.85, 0.55), col(h + 0.5, 0.9, 0.88), col(h + 0.62, 0.8, 0.65)], seg: 12 + Math.round(h * 20) };
     }
-    const extra = def ? { shape: typeof def.shape3d === 'string' ? def.shape3d : '', solidMat: !!def.solid3d || !!s.solidMat, emblem: !!def.emblem3d } : {};
+    const extra = def ? { shape: typeof def.shape3d === 'string' ? def.shape3d : '', solidMat: !!def.solid3d || !!s.solidMat, emblem: !!def.emblem3d, art: def.art3d && def.drawKitPiece ? def : null } : {};
     return Object.assign({}, BASE_STYLE, s, extra, { id: id || 'classic' });
   }
 
@@ -498,7 +498,12 @@
     // ---- emblems: a chess symbol floating over each creature piece, so a dinosaur or an orca always reads as its piece ----
     const GLY = { p: '\u265F', n: '\u265E', b: '\u265D', r: '\u265C', q: '\u265B', k: '\u265A' }, emblemTex = {};
     function emblemOf(type, side) {
-      const key = type + side;
+      const art = style.art, key = (art ? style.id + ':' : '') + type + side;
+      if (!emblemTex[key] && art) { // a factory kit: its own 2D drawing of the piece floats above it (site/kits.js art3d)
+        const c = document.createElement('canvas'); c.width = c.height = 128;
+        try { art.drawKitPiece(c.getContext('2d'), { type, side }, 64, 60, 46, style.id, {}); } catch (e) {}
+        emblemTex[key] = new T.CanvasTexture(c);
+      }
       if (!emblemTex[key]) {
         const c = document.createElement('canvas'); c.width = c.height = 96;
         const x = c.getContext('2d'), W = side === 'w';
@@ -542,7 +547,7 @@
       let emblem = null;
       if (style.emblem) {
         emblem = new T.Sprite(new T.SpriteMaterial({ map: emblemOf(p.type, side), transparent: true, depthWrite: false }));
-        emblem.scale.set(0.42, 0.42 / 0.86, 1); emblem.position.y = (HEIGHT[p.type] || 1.2) * 0.86 + 0.28; emblem.renderOrder = 6;
+        if (style.art) emblem.scale.set(0.95, 0.95, 1); else emblem.scale.set(0.42, 0.42 / 0.86, 1); emblem.position.y = (HEIGHT[p.type] || 1.2) * 0.86 + (style.art ? 0.55 : 0.28); emblem.renderOrder = 6;
         outer.add(emblem);
       }
       const padMat = new T.ShaderMaterial(Object.assign({
@@ -565,7 +570,7 @@
     }
     function retype(e) { // a promotion: same piece, new shape
       const g = GEO.get(e.p.type, style);
-      if (e.emblem) { e.emblem.material.map = emblemOf(e.p.type, e.side); e.emblem.position.y = (HEIGHT[e.p.type] || 1.2) * 0.86 + 0.28; }
+      if (e.emblem) { e.emblem.material.map = emblemOf(e.p.type, e.side); e.emblem.position.y = (HEIGHT[e.p.type] || 1.2) * 0.86 + (style.art ? 0.55 : 0.28); }
       e.body.geometry = g.body; e.edges.geometry = g.edges; e.type = e.p.type;
     }
 

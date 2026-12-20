@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1210">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+<script src="/content-pack.js" defer></script>
+<script src="/kits.js" defer></script>
+<script src="/vendor/three.min.js" defer></script>
+<script src="/boards.js" defer></script>
+<script src="/avatars.js" defer></script>
+<script src="/avatar3d.js" defer></script>
+<script src="/sfx.js" defer></script>
+<script src="/voices.js" defer></script>
+<script src="/perks.js" defer></script>
+<script src="/story.js" defer></script>
+<title>Story mode · Squareless Chess</title>
+<style>
+.chapter{margin-top:34px}
+.chapter-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.chapter-head .reward{font-size:14px;color:var(--brass-2)}
+.ladder{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.opp{display:flex;flex-direction:column;gap:6px;padding:12px;cursor:pointer;text-align:left;font:inherit;color:inherit;position:relative}
+.opp canvas{width:100%;aspect-ratio:3/4;border-radius:10px;background:radial-gradient(70% 60% at 50% 40%,#22324a,#0b101b)}
+.opp h4{margin:2px 0 0;font-size:16px;line-height:1.15}
+.opp .t{font-size:13px;color:var(--muted);line-height:1.25}
+.opp .row{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-top:auto}
+.opp.locked{opacity:.5;cursor:not-allowed}
+.opp.locked canvas{filter:grayscale(1) brightness(.6)}
+.opp.beaten{border-color:rgba(92,194,143,.35)}
+.opp.next{border-color:rgba(241,201,106,.6);box-shadow:0 0 0 1px rgba(241,201,106,.3),var(--shadow)}
+/* the scene: the opponent on a lit stage, the lines beside them */
+.scene{position:fixed;inset:0;z-index:50;background:rgba(5,8,12,.82);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px}
+.scene[hidden]{display:none}
+.scene .box{width:min(920px,100%);max-height:calc(100dvh - 32px);overflow:auto;display:grid;grid-template-columns:minmax(220px,340px) 1fr;gap:20px;padding:20px}
+@media (max-width:700px){.scene .box{grid-template-columns:1fr}.scene canvas.big{max-height:42dvh}}
+.scene canvas.big{width:100%;aspect-ratio:3/4;border-radius:12px;background:radial-gradient(70% 60% at 50% 40%,#22324a,#0b101b);object-fit:contain}
+.lines{display:flex;flex-direction:column;gap:10px;min-height:220px}
+.line{padding:10px 14px;border-radius:12px;background:var(--raise);border:1px solid var(--line);animation:pop .25s var(--ease)}
+.line b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--brass);margin-bottom:2px}
+.line.narrator{font-style:italic;color:var(--muted);background:none}
+.line.player{align-self:flex-end;background:rgba(44,69,96,.35)}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}}
+.scene .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:10px}
+.quirks{font-size:13px;color:var(--muted);margin:0;padding-left:18px}
+.parody{font-size:12px;color:var(--faint)}
+.got{display:flex;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+<main class="container">
+  <div class="stack rise" style="--gap:10px">
+    <span class="eyebrow">Story mode</span>
+    <h2>A grand tour of chess history</h2>
+    <p class="muted" id="intro">Climb four chapters of satirical opponents from chess history, one at a time. Your first win against each one pays Coins and Battle Pass XP. Beat a chapter's last opponent to take home its piece kit and intro.</p>
+    <p class="parody">Every opponent is a comic parody with a made-up name, inspired by a player from history who has died. Not the real person, and nothing here is a claim about them.</p>
+    <p class="muted" id="who-note" hidden></p>
+  </div>
+  <div id="chapters"><p class="muted" style="margin-top:30px">Loading the story…</p></div>
+</main>
+<div class="scene" id="scene" hidden role="dialog" aria-modal="true" aria-labelledby="sc-name">
+  <div class="card box">
+    <div><canvas class="big" id="sc-canvas" width="340" height="453" aria-hidden="true"></canvas></div>
+    <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+      <div><span class="eyebrow" id="sc-eyebrow"></span><h3 id="sc-name" style="font-size:24px;margin-top:4px"></h3><p class="muted" id="sc-title" style="margin:2px 0 0"></p></div>
+      <div class="lines" id="sc-lines" aria-live="polite"></div>
+      <div class="acts" id="sc-acts"></div>
+    </div>
+  </div>
+</div>
+<script>
+addEventListener('DOMContentLoaded', () => C2.ready(async user => {
+  const esc = C2.esc, S = window.SquarelessStory, A = window.ChessTwoAvatars, A3 = window.ChessTwoAvatar3D, T = window.THREE;
+  const $ = id => document.getElementById(id), qs = new URLSearchParams(location.search);
+  const L = S ? S.ladder() : [];
+  if (!L.length){ $('chapters').innerHTML = '<p class="muted">The story could not load. Reload the page to try again.</p>'; return; }
+  const P = S.pack(), K = window.ChessTwoKits, PK = window.ChessTwoPerks, rewardsOf = P.site.chapterRewards || {};
+  // progress: from the server when signed in, else kept on this device (and then no Coins or XP)
+  const LOCAL = 'squareless-story';
+  let state = { beaten: [], open: [], coins: {} };
+  const localBeaten = () => { try { return JSON.parse(localStorage.getItem(LOCAL) || '[]'); } catch (e) { return []; } };
+  async function load(){
+    try { state = await C2.api('/api/story'); } catch (e) { state = { beaten: [], open: [], coins: {} }; }
+    if (!user){ state.beaten = localBeaten(); state.open = L.filter((x, i) => i === 0 || state.beaten.includes(L[i - 1].o.id) || state.beaten.includes(x.o.id)).map(x => x.o.id); }
+  }
+  await load();
+  $('who-note').hidden = !!user;
+  if (!user) $('who-note').innerHTML = 'You can play the story without an account, and your progress stays on this device. <a href="/signup">Sign up</a> or <button class="btn ghost sm" data-guest="/story">play as a guest</button> to earn Coins and Battle Pass XP for each win.';
+
+  // 3D: one stage draws every portrait; each opponent's avatar is built when its card scrolls into view
+  let stage = null;
+  try { stage = T && A3 ? (A3.createStage(T) || A3.pictureStage()) : null; } catch (e) { stage = A3 ? A3.pictureStage() : null; }
+  const avs = {};
+  const avFor = o => avs[o.id] || (avs[o.id] = A3 && T ? A3.build(T, S.look(o), A) : null);
+  function portrait(cv, o, pose, t, time){
+    const av = avFor(o); if (!av || !stage) return;
+    const r = cv.getBoundingClientRect(), w = Math.max(120, Math.round(r.width || 200)), h = Math.round(w * 4 / 3), dpr = Math.min(2, devicePixelRatio || 1);
+    if (cv.width !== w * dpr){ cv.width = w * dpr; cv.height = h * dpr; }
+    const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    stage.draw(x, w, h, av, { view: 'front', name: pose || 'idle', t: t || 0, time: time || 0 });
+  }
+
+  function chapterHTML(ch){
+    const rw = rewardsOf[ch.id] || {}, kit = rw.kit && K && K.kitMap[rw.kit], intro = rw.intro && PK && PK.perkMap['intro-' + rw.intro];
+    const got = [kit ? `the ${esc(kit.name)} kit` : '', intro ? `the ${esc(intro.name)} intro` : ''].filter(Boolean).join(' and ');
+    return `<section class="chapter rise"><div class="chapter-head"><div><span class="eyebrow">Chapter ${ch.n} · ${esc(ch.era)}</span><h3 style="font-size:24px;margin-top:4px">${esc(ch.title)}</h3>
+      <p class="muted" style="margin:4px 0 0">${esc(ch.blurb)}</p></div>${got ? `<span class="reward">Finish it for ${got}</span>` : ''}</div>
+      <div class="ladder">${ch.opponents.map(o => {
+        const beaten = state.beaten.includes(o.id), open = state.open.includes(o.id), next = open && !beaten;
+        return `<button type="button" class="card hover opp${beaten ? ' beaten' : next ? ' next' : open ? '' : ' locked'}" data-id="${esc(o.id)}" ${open ? '' : 'aria-disabled="true"'}>
+          <canvas data-portrait="${esc(o.id)}" aria-hidden="true"></canvas>
+          <h4>${esc(o.name)}</h4><span class="t">${esc(o.title)}</span>
+          <span class="row"><span class="muted">Rating ${o.rating}</span>${beaten ? '<span class="pill win">Beaten</span>' : next ? '<span class="pill" style="color:var(--brass-2)">Next</span>' : open ? '' : '<span class="pill">Locked</span>'}</span>
+        </button>`; }).join('')}</div></section>`;
+  }
+  function render(){
+    $('chapters').innerHTML = P.story.chapters.map(chapterHTML).join('');
+    const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting) return; io.unobserve(e.target);
+      const x = S.find(e.target.dataset.portrait); if (x) portrait(e.target, x.o, 'idle', 0, 0);
+    }), { rootMargin: '200px' }) : null;
+    for (const cv of document.querySelectorAll('canvas[data-portrait]')){ if (io) io.observe(cv); else { const x = S.find(cv.dataset.portrait); if (x) portrait(cv, x.o); } }
+  }
+  render();
+
+  // ---- scenes: lines one at a time, spoken by the opponent's voice, then Play ----
+  let anim = null, sceneQueue = [];
+  function stageLoop(o){
+    cancelAnimationFrame(anim && anim.raf);
+    const cv = $('sc-canvas'), a = { o, pose: 'idle', t: 0, time: 0, last: performance.now() }; anim = a;
+    const frame = now => {
+      if (anim !== a || $('scene').hidden) return;
+      const dt = Math.min(.05, (now - a.last) / 1000); a.last = now; a.time += dt; a.t += dt;
+      if (a.pose !== 'idle' && a.t > 2.4){ a.pose = 'idle'; a.t = 0; }
+      portrait(cv, o, a.pose, a.t, a.time); a.raf = requestAnimationFrame(frame);
+    };
+    a.raf = requestAnimationFrame(frame);
+  }
+  const POSE_FOR = { start: 'wave', win: 'cheer', lose: 'facepalm', catchphrase: 'point' };
+  function addLine(who, text, o){
+    const d = document.createElement('div'), name = who === 'narrator' ? '' : who === 'player' ? (user ? user.username : 'You') : (S.find(who) ? S.find(who).o.name : who);
+    d.className = 'line ' + (who === 'narrator' ? 'narrator' : who === 'player' ? 'player' : 'opp');
+    d.innerHTML = (name ? `<b>${esc(name)}</b>` : '') + esc(text);
+    $('sc-lines').append(d); d.scrollIntoView({ block: 'nearest' });
+    if (o && who === o.id){ S.say(o, text); if (anim) { anim.pose = ['think', 'point', 'shrug', 'wave'][Math.floor(Math.random() * 4)]; anim.t = 0; } }
+  }
+  function openScene(x, lines, acts, eyebrow){
+    const o = x.o;
+    $('sc-eyebrow').textContent = eyebrow || `Chapter ${x.ch.n} · ${x.ch.title}`;
+    $('sc-name').textContent = o.name; $('sc-title').textContent = `${o.title} · rating ${o.rating}`;
+    $('sc-lines').innerHTML = ''; $('scene').hidden = false; stageLoop(o);
+    sceneQueue = lines.slice();
+    const step = () => {
+      const l = sceneQueue.shift();
+      if (l) addLine(l.who, l.text, o);
+      $('sc-acts').innerHTML = sceneQueue.length ? '<button class="btn primary" data-act="next">Next</button><button class="btn ghost" data-act="skip">Skip</button>' : acts;
+    };
+    $('scene')._step = step; step();
+  }
+  function closeScene(){ $('scene').hidden = true; if (window.SquarelessVoices) window.SquarelessVoices.stop(); }
+  $('scene').addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b){ if (e.target === $('scene')) closeScene(); return; }
+    const act = b.dataset.act;
+    if (act === 'next') $('scene')._step();
+    else if (act === 'skip'){ while (sceneQueue.length) { const l = sceneQueue.shift(); addLine(l.who, l.text); } $('scene')._step(); }
+    else if (act === 'close') closeScene();
+    else if (act === 'before'){ const x = S.find(b.dataset.id); if (x) before(x); }
+    else if (act === 'play') location.href = '/chess-two/?story=' + encodeURIComponent(b.dataset.id);
+  });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('scene').hidden) closeScene(); });
+
+  // before a match: the chapter's intro the first time, then the opponent's own scene, then Play
+  function before(x){
+    const o = x.o, lines = [];
+    const first = x.i === 0 && !state.beaten.includes(o.id), intro = first && S.scene(x.ch.id, 'intro');
+    if (intro) lines.push(...intro.lines);
+    const sc = S.scene(x.ch.id, 'before', o.id);
+    if (sc) lines.push(...sc.lines); else lines.push({ who: o.id, text: S.line(o, 'start') });
+    const quirks = `<ul class="quirks">${o.quirks.slice(0, 3).map(q => `<li>${esc(q)}</li>`).join('')}</ul>`;
+    const pay = user && !state.beaten.includes(o.id) ? `<span class="pill">First win: ${state.coins[o.id] || ''} Coins</span>` : '';
+    openScene(x, lines, `${quirks}<div class="acts" style="padding:0;width:100%"><button class="btn primary" data-act="play" data-id="${esc(o.id)}">Play ${esc(o.name)}</button><button class="btn ghost" data-act="close">Not now</button>${pay}</div><p class="parody" style="margin:0">${esc(o.parody_note)}</p>`);
+  }
+  $('chapters').addEventListener('click', e => {
+    const b = e.target.closest('.opp'); if (!b) return;
+    const x = S.find(b.dataset.id); if (!x) return;
+    if (!state.open.includes(x.o.id)){ C2.toast('Beat the opponents before this one first.'); return; }
+    before(x);
+  });
+
+  // back from a game: the result, what you won, and the chapter's ending after its last opponent
+  const after = qs.get('after'), won = qs.get('won') === '1', ax = after && S.find(after);
+  if (ax){
+    try { history.replaceState(null, '', '/story'); } catch (e) {}
+    let got = null; try { got = JSON.parse(sessionStorage.getItem('squareless-story-result') || 'null'); sessionStorage.removeItem('squareless-story-result'); } catch (e) {}
+    if (won && !user){ const b = localBeaten(); if (!b.includes(ax.o.id)){ b.push(ax.o.id); localStorage.setItem(LOCAL, JSON.stringify(b)); } await load(); render(); }
+    const o = ax.o, lines = [{ who: o.id, text: S.line(o, won ? 'lose' : 'win') }];
+    if (won && ax.last){ const out = S.scene(ax.ch.id, 'outro'); if (out) lines.push(...out.lines); }
+    const nextX = L[L.indexOf(ax) + 1];
+    const pills = got && got.first ? [got.coins ? `+${got.coins} Coins` : '', got.xp ? `+${got.xp} Battle Pass XP` : '', got.kit ? `${got.kit.name} kit` : '', got.intro ? `${got.intro.name} intro` : ''].filter(Boolean).map(t => `<span class="pill win">${esc(t)}</span>`).join('') : '';
+    const acts = won
+      ? `<div class="got">${pills || (user ? '' : '<span class="muted" style="font-size:14px">Sign in to earn Coins and XP for wins.</span>')}</div><div class="acts" style="padding:0;width:100%">${nextX ? `<button class="btn primary" data-act="before" data-id="${esc(nextX.o.id)}">Next: ${esc(nextX.o.name)}</button>` : '<span class="pill win">You finished the story</span>'}<button class="btn ghost" data-act="close">Back to the map</button></div>`
+      : `<div class="acts" style="padding:0;width:100%"><button class="btn primary" data-act="play" data-id="${esc(o.id)}">Rematch</button><button class="btn ghost" data-act="close">Back to the map</button></div>`;
+    openScene(ax, lines, acts, won ? 'You won' : 'Not this time');
+  }
+}));
+</script>
+</body>
+</html>

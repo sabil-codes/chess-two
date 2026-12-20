@@ -85,6 +85,20 @@
 
   function petMesh(T, kind, M, G){
     var g = new T.Group(), col = kind === 'raptor' ? '#5aa060' : '#8a7a55', add = function(geo, hex, x, y, z){ var m = new T.Mesh(G(geo), M(hex)); m.position.set(x, y, z); g.add(m); return m; };
+    if (kind === 's1-cafe-chair'){ // a little bistro chair: round seat, four legs, a curved back
+      add(new T.CylinderGeometry(.06, .06, .012, 14), '#7a4e2c', 0, .09, 0);
+      for (var l = 0; l < 4; l++){ var la = l / 4 * Math.PI * 2 + .78; add(new T.CylinderGeometry(.005, .005, .09, 5), '#2a2420', Math.cos(la) * .045, .045, Math.sin(la) * .045); }
+      add(new T.TorusGeometry(.05, .006, 5, 12, Math.PI), '#2a2420', 0, .15, -.05).rotation.y = 0;
+      add(new T.CylinderGeometry(.005, .005, .07, 5), '#2a2420', -.05, .125, -.05); add(new T.CylinderGeometry(.005, .005, .07, 5), '#2a2420', .05, .125, -.05);
+      g.rotation.y = -Math.PI / 2.6; return g;
+    }
+    if (kind === 's1-castle-tower'){ // a stone rook-tower with battlements and two little eyes
+      add(new T.CylinderGeometry(.055, .065, .16, 12), '#8a8a90', 0, .08, 0);
+      for (var b = 0; b < 6; b++){ var ba = b / 6 * Math.PI * 2; add(new T.BoxGeometry(.025, .03, .025), '#8a8a90', Math.cos(ba) * .05, .175, Math.sin(ba) * .05); }
+      add(new T.SphereGeometry(.008, 5, 4), '#111', -.018, .12, .056); add(new T.SphereGeometry(.008, 5, 4), '#111', .018, .12, .056);
+      add(new T.BoxGeometry(.03, .045, .01), '#4a3a2a', 0, .025, .06);
+      return g;
+    }
     if (kind === 'raptor'){
       add(new T.SphereGeometry(.05, 8, 6).scale(1.5, 1, 1), col, 0, .1, 0); add(new T.ConeGeometry(.03, .14, 6).rotateZ(Math.PI / 2), col, -.12, .11, 0);
       add(new T.SphereGeometry(.035, 8, 6).scale(1.4, 1, 1), col, .08, .17, 0); add(new T.SphereGeometry(.008, 5, 4), '#111', .11, .18, .025);
@@ -117,8 +131,14 @@
     if (g.back === 'jetpack'){ for (var j = -1; j <= 1; j += 2) torso.add(mesh(new T.CylinderGeometry(.04, .04, .18, 10), '#9aa4ae', j * .05, .12, -.13), mesh(new T.ConeGeometry(.04, .05, 10).rotateX(Math.PI), '#5a626a', j * .05, .005, -.13));
       flame = mesh(new T.ConeGeometry(.03, .09, 8).rotateX(Math.PI), '#f08a24', 0, -.06, -.13); flame.material = new T.MeshBasicMaterial({ color: '#ffb040', transparent: true, opacity: .85 }); torso.add(flame); }
     if (g.hand === 'hammer') armR.hand.add(mesh(new T.CylinderGeometry(.008, .008, .16, 6), '#6b4a2a', 0, -.04, .02), mesh(new T.BoxGeometry(.07, .03, .03), '#8a929a', 0, -.12, .02));
+    // battle pass season 1 gear
+    if (g.head === 's1-victorian-top-hat') head.add(mesh(new T.CylinderGeometry(.23, .23, .012, 20), '#1a1a1e', 0, .205, 0), mesh(new T.CylinderGeometry(.135, .14, .22, 18), '#1a1a1e', 0, .32, 0), mesh(new T.CylinderGeometry(.142, .142, .035, 18), '#c9a24a', 0, .235, 0));
+    if (g.face === 's1-vintage-glasses') head.add(mesh(new T.TorusGeometry(.03, .005, 6, 16), '#c9a24a', -.05, .1, HR * .99), mesh(new T.TorusGeometry(.03, .005, 6, 16), '#c9a24a', .05, .1, HR * .99), mesh(new T.CylinderGeometry(.003, .003, .04, 4).rotateZ(Math.PI / 2), '#c9a24a', 0, .105, HR * 1.0));
+    if (g.hand === 's1-golden-pawn') armR.hand.add(mesh(new T.CylinderGeometry(.035, .04, .025, 12), '#e8e4dc', 0, -.03, .03), mesh(new T.LatheGeometry([[0, 0], [.028, 0], [.02, .02], [.01, .05], [.018, .065], [0, .095]].map(function(p){ return new T.Vector2(p[0], p[1]); }), 12), '#f1c96a', 0, -.02, .03));
+    if (g.hand === 's1-hypermodern-book') armR.hand.add(mesh(new T.BoxGeometry(.1, .13, .03), '#6b2f22', 0, -.07, .03), mesh(new T.BoxGeometry(.09, .12, .032), '#f2ead8', .006, -.07, .03), mesh(new T.BoxGeometry(.012, .04, .002), '#c9a24a', .02, -.005, .047));
+    if (g.hand === 's1-cold-war-clock') armR.hand.add(mesh(new T.BoxGeometry(.13, .065, .045), '#6b4a2a', 0, -.07, .03), mesh(new T.CylinderGeometry(.022, .022, .006, 14).rotateX(Math.PI / 2), '#f2ead8', -.032, -.07, .055), mesh(new T.CylinderGeometry(.022, .022, .006, 14).rotateX(Math.PI / 2), '#f2ead8', .032, -.07, .055), mesh(new T.CylinderGeometry(.008, .008, .02, 8), '#c43c2c', -.04, -.03, .03), mesh(new T.CylinderGeometry(.008, .008, .02, 8), '#c43c2c', .04, -.03, .03));
     if (g.hand === 'trophy') armR.hand.add(mesh(new T.LatheGeometry([[0, 0], [.03, 0], [.012, .03], [.012, .06], [.05, .08], [.055, .14], [0, .12]].map(function(p){ return new T.Vector2(p[0], p[1]); }), 12), '#f1c96a', 0, -.02, .03));
-    if (g.pet === 'raptor' || g.pet === 'ankylo') { pet = petMesh(T, g.pet, M, G); pet.position.set(.26, 0, .06); root.add(pet); }
+    if (g.pet === 'raptor' || g.pet === 'ankylo' || g.pet === 's1-cafe-chair' || g.pet === 's1-castle-tower') { pet = petMesh(T, g.pet, M, G); pet.position.set(.26, 0, .06); root.add(pet); }
 
     av.j = { pet: pet, cape: cape, flame: flame };
   }
@@ -136,7 +156,10 @@
   }
 
   function build(T, spec, A){
+    // story opponents (site/story.js) dye the Normie's clothes any colour; players' own looks only use the tier dyes
+    var dye0 = spec && typeof spec.dye === 'string' && /^#[0-9a-f]{6}$/i.test(spec.dye) ? spec.dye : '';
     spec = A ? A.sanitize(spec) : spec;
+    if (dye0) spec.dye = dye0;
     var root = new T.Group(), kit = toonKit(T), geos = [], G = function(g){ geos.push(g); return g; };
     var av = { T: T, root: root, spec: spec, tier: spec.tier, expr: '', ready: false, bones: null, rest: null, model: null, j: {},
       posture: spec.skin ? .8 : (A ? A.TIERS[spec.tier].posture : .5), baseYaw: 0 };
@@ -188,7 +211,7 @@
       if (o.isMesh){ o.frustumCulled = false; if (/high.?poly/i.test(o.name) || (o.material && /high.?poly/i.test(o.material.name))) eyes = o; }
     });
     // the tier's dye on the Normie's clothes
-    var dye = !spec.skin && TIER_DYE[spec.tier];
+    var dye = !spec.skin && (spec.dye || TIER_DYE[spec.tier]);
     if (dye) model.traverse(function(o){
       if (!o.isMesh || !o.material) return;
       var n = (o.material.name || '') + ' ' + o.name;

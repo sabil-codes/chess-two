@@ -10,6 +10,7 @@
 // A puzzle whose solution you looked at earns no points if you solve it afterwards (puzzle_reveals).
 // A solved puzzle earns its points once per account (guests included). Points are a score; they buy nothing.
 'use strict';
+const { addXp } = require('./progress.js');
 const express = require('express');
 const E = require('../engine/engine.js');
 const P = require('../engine/puzzles.js');
@@ -61,7 +62,7 @@ function puzzlesRouter(db){
       Object.assign(out, tx(db, () => {
         const info = db.prepare('INSERT OR IGNORE INTO puzzle_solves (user_id, puzzle_id, solved_at, points_awarded) VALUES (?, ?, ?, ?)')
           .run(req.user.id, pz.id, Date.now(), pz.points);
-        if (info.changes) db.prepare('UPDATE users SET points = points + ? WHERE id = ?').run(pz.points, req.user.id);
+        if (info.changes){ db.prepare('UPDATE users SET points = points + ? WHERE id = ?').run(pz.points, req.user.id); addXp(db, req.user.id, 'puzzle', pz.id); }
         return { awarded: info.changes ? pz.points : 0, alreadySolved: !info.changes,
           points: db.prepare('SELECT points FROM users WHERE id = ?').get(req.user.id).points };
       }));

@@ -1,0 +1,111 @@
+// Story mode and the battle pass (server/progress.js), and the factory content bundle (site/content-pack.js).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const { createApp } = require('../server/app.js');
+
+async function start(opts = {}){
+  const a = createApp(Object.assign({ dbPath: ':memory:', community: false, storyMinMs: 0, live: { speed: 12, countdown: 0.1, disconnectMs: 300 } }, opts));
+  const server = http.createServer(a.app);
+  a.attach(server);
+  await new Promise(r => server.listen(0, r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const client = () => {
+    let cookie = '';
+    const call = async (method, url, body) => {
+      const res = await fetch(base + url, { method, headers: Object.assign({ 'content-type': 'application/json' }, cookie ? { cookie } : {}), body: body && JSON.stringify(body) });
+      const set = res.headers.get('set-cookie');
+      if (set) cookie = set.split(';')[0].endsWith('=') ? '' : set.split(';')[0];
+      let json = null; try { json = await res.json(); } catch (e) {}
+      return { status: res.status, json };
+    };
+    return { get: u => call('GET', u), post: (u, b) => call('POST', u, b || {}) };
+  };
+  return { ...a, client, stop: () => new Promise(r => { server.close(r); server.closeAllConnections(); }) };
+}
+const win = async (c, id) => { const s = await c.post(`/api/story/${id}/start`); assert.equal(s.status, 200, JSON.stringify(s.json)); return c.post(`/api/story/${id}/win`, { ticket: s.json.ticket }); };
+
+test('site/content-pack.js matches content/ (run node tools/content-pack.mjs after changing content/)', () => {
+  const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'tools', 'content-pack.mjs'), '--check'], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+});
+
+test('the factory content reaches the kits, intros, perks and story', () => {
+  const K = require('../site/kits.js'), I = require('../site/intros.js'), PK = require('../site/perks.js'), S = require('../site/story.js');
+  for (const id of ['cafe', 'candy', 'orchestra', 'pirates', 'space', 'weather']){
+    const k = K.kitMap[id]; assert.ok(k && k.factory, id);
+    const calls = []; const ctx = new Proxy({}, { get: (o, p) => p in o ? o[p] : (...a) => (calls.push(p), ctx), set: (o, p, v) => (o[p] = v, true) });
+    for (const t of 'pnbrqk') for (const side of 'wb') K.drawKitPiece(ctx, { type: t, side }, 50, 50, 20, id);
+    assert.ok(calls.length > 100, id + ' draws');
+  }
+  for (const id of ['squint-off', 'time-machine', 'chalkboard', 'spotlight-duel', 'ink-splash', 'domino-run']){
+    assert.ok(I.map[id], 'intro ' + id); assert.ok(PK.perkMap['intro-' + id], 'perk intro-' + id);
+  }
+  assert.equal(S.ladder().length, 24);
+  for (const x of S.ladder()){
+    assert.ok(['easy', 'normal', 'hard', 'master'].includes(S.mode(x.o.rating)));
+    assert.match(S.voice(x.o).langs[0], /^[a-z]{2}-[A-Z]{2}$/, x.o.id + ' has a voice');
+    const look = S.look(x.o); assert.ok(look.dye || look.skin, x.o.id + ' has a look');
+  }
+});
+
+test('story mode: the ladder opens in order, a win pays once, a chapter gives its kit and intro', async () => {
+  const t = await start(), c = t.client();
+  const g = await c.get('/api/story');
+  assert.deepEqual(g.json.beaten, []); assert.deepEqual(g.json.open, ['staunton']);
+  assert.equal((await c.post('/api/story/staunton/start')).status, 401); // sign in first
+  await c.post('/api/signup', { username: 'storyfan', password: 'longenough' });
+  assert.equal((await c.post('/api/story/anderssen/start')).json.code, 'locked');
+  assert.equal((await c.post('/api/story/staunton/win', { ticket: 'made-up' })).json.code, 'no_ticket');
+  const s = await c.post('/api/story/staunton/start');
+  const w = await c.post('/api/story/staunton/win', { ticket: s.json.ticket });
+  assert.equal(w.status, 200); assert.equal(w.json.first, true); assert.equal(w.json.coins, 75); assert.equal(w.json.xp, 100);
+  assert.equal(w.json.balance, 75);
+  assert.equal((await c.post('/api/story/staunton/win', { ticket: s.json.ticket })).json.code, 'no_ticket'); // a ticket works once
+  const again = await win(c, 'staunton');
+  assert.equal(again.json.first, false); assert.equal(again.json.balance, 75); // a rematch pays nothing more
+  for (const id of ['anderssen', 'blackburne', 'zukertort', 'morphy']) assert.equal((await win(c, id)).json.first, true);
+  const boss = await win(c, 'steinitz');
+  assert.equal(boss.json.chapterDone, true); assert.equal(boss.json.kit.id, 'cafe'); assert.equal(boss.json.intro.id, 'squint-off');
+  assert.ok(boss.json.open.includes('lasker'));
+  const kits = await c.get('/api/shop/kits'); assert.ok(kits.json.user.owned.includes('cafe'));
+  const perks = await c.get('/api/shop/perks'); assert.ok(perks.json.user.owned.includes('intro-squint-off'));
+  await t.stop();
+});
+
+test('story mode: a game shorter than the minimum does not count', async () => {
+  const t = await start({ storyMinMs: 60000 }), c = t.client();
+  await c.post('/api/signup', { username: 'speedy', password: 'longenough' });
+  const s = await c.post('/api/story/staunton/start');
+  assert.equal((await c.post('/api/story/staunton/win', { ticket: s.json.ticket })).json.code, 'too_short');
+  await t.stop();
+});
+
+test('battle pass: XP from story wins, claims, the premium track and rewards still being made', async () => {
+  const t = await start(), c = t.client();
+  await c.post('/api/signup', { username: 'passfan', password: 'longenough' });
+  let bp = await c.get('/api/battlepass');
+  assert.equal(bp.json.season.id, 's1'); assert.equal(bp.json.xp, 0); assert.equal(bp.json.tiers.length, 30);
+  assert.equal((await c.post('/api/battlepass/claim', { tier: 1, track: 'free' })).status, 400); // not reached
+  for (const id of ['staunton', 'anderssen', 'blackburne', 'zukertort', 'morphy', 'steinitz']) await win(c, id);
+  bp = await c.get('/api/battlepass');
+  assert.equal(bp.json.xp, 600); assert.equal(bp.json.tier, 6);
+  const free = await c.post('/api/battlepass/claim', { tier: 1, track: 'free' });
+  assert.equal(free.json.status, 'claimed'); assert.equal(free.json.coins, 525 + 50);
+  assert.equal((await c.post('/api/battlepass/claim', { tier: 1, track: 'free' })).json.status, 'claimed already');
+  assert.equal((await c.post('/api/battlepass/claim', { tier: 1, track: 'premium' })).status, 400); // premium not bought
+  const prem = await c.post('/api/battlepass/premium');
+  assert.equal(prem.json.status, 'purchased'); assert.equal(prem.json.coins, 75);
+  assert.equal((await c.post('/api/battlepass/claim', { tier: 1, track: 'premium' })).json.status, 'claimed');
+  assert.equal((await c.post('/api/battlepass/claim', { tier: 3, track: 'premium' })).json.status, 'claimed'); // the top hat, made for the pass
+  const notMade = await c.post('/api/battlepass/claim', { tier: 5, track: 'premium' });
+  assert.equal(notMade.json.code, 'not_made');
+  const perks = await c.get('/api/shop/perks');
+  assert.ok(perks.json.user.owned.includes('gear-monocle')); assert.ok(perks.json.user.owned.includes('gear-s1-victorian-top-hat'));
+  assert.equal((await c.post('/api/shop/perks/buy', { perkId: 'gear-s1-golden-pawn' })).json.code, 'battle_pass'); // never sold
+  const saved = await c.post('/api/me/buddy', { buddy: { gear: { head: 's1-victorian-top-hat' } } });
+  assert.equal(saved.json.buddy.gear.head, 's1-victorian-top-hat');
+  await t.stop();
+});
