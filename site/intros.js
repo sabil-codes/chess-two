@@ -157,8 +157,7 @@
       for (var h = 0; h < env.pieces.length; h++) {
         var p = env.pieces[h], bk = 1, bd = 999;
         for (var i = 0; i < n; i++) { var d = Math.hypot(p.x - bs[i].x, p.y - bs[i].y); if (d < bd) { bd = d; bk = bs[i].t; } }
-        bk = Math.min(bk, .78);
-        var rv = seg(k, bk, .85), sc = .4 + .6 * rv;
+        var rv = seg(k, bk, bk + .25), sc = .4 + .6 * rv;
         env.piece(p.p, p.x, p.y, sc, Math.min(1, rv * 3));
       }
     }
