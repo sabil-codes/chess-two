@@ -432,6 +432,32 @@ async function siteCheck(chrome) {
       if (!await until(`document.getElementById('pz-status').textContent.includes('That is the solution')`, 20000)) errors.push('Show solution did not play the solution: ' + await ev(`document.getElementById('pz-status').textContent`));
       await shot('puzzle-solution.png');
     }
+    // (v4.5) phones: a 390x844 phone at 3x. Next must stay on screen and take the tap at every step of the welcome,
+    // the game's board must fill the width, and every section is one tap away in the tab bar
+    await c.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true });
+    await c.send('Page.navigate', { url: base + '/?welcome=1' });
+    if (!await until(`!!document.querySelector('.wl [data-wl=next]')`, 15000)) errors.push('phone: the welcome did not open');
+    else {
+      for (let i = 0; i < 8; i++){
+        const r = await ev(`(() => { const b = document.querySelector('.wl [data-wl=next]'); if (!b) return 'gone'; const q = b.getBoundingClientRect();
+          const x = q.left + q.width / 2, y = q.top + q.height / 2, hit = document.elementFromPoint(x, y);
+          return q.bottom <= innerHeight && q.top >= 0 && q.height >= 40 && (hit === b || b.contains(hit)) ? 'ok' : 'Next at ' + Math.round(q.top) + '-' + Math.round(q.bottom) + ' of ' + innerHeight + ', tap lands on ' + (hit && (hit.className || hit.tagName)); })()`);
+        if (r === 'gone') break;
+        if (r !== 'ok'){ errors.push('phone welcome, step ' + (i + 1) + ': ' + r); break; }
+        await shot('phone-welcome-' + (i + 1) + '.png');
+        await ev(`document.querySelector('.wl [data-wl=next]').click()`); await sleep(350);
+      }
+      if (!await until(`!document.querySelector('.wl')`, 4000)) errors.push('phone: the welcome did not close after the last step');
+    }
+    if (!await ev(`document.querySelectorAll('.tabbar a').length === 5 && getComputedStyle(document.querySelector('.tabbar')).display !== 'none'`)) errors.push('phone: no tab bar with the five sections');
+    await c.send('Page.navigate', { url: base + '/chess-two/' });
+    if (!await until(`!!(window.ChessTwo && ChessTwo.booted)`, 15000)) errors.push('phone: the game did not boot');
+    else {
+      const bw = await ev(`document.querySelector('.boardwrap').getBoundingClientRect().width`);
+      if (bw < 390 * .88) errors.push('phone: the board is only ' + Math.round(bw) + 'px wide on a 390px phone');
+      await shot('phone-game.png');
+    }
+    await c.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
     // the Shop: every board and bundle can be seen in 2D and 3D
     await c.send('Page.navigate', { url: base + '/shop' });
     if (!await until(`document.querySelectorAll('#perks-groups a[href*="view=3d"]').length >= 9`, 15000)) errors.push('the Shop has no See in 3D button on each board and bundle');
@@ -440,7 +466,7 @@ async function siteCheck(chrome) {
   } catch (e) { errors.push(e.message); }
   c.close(); srv.close(); srv.closeAllConnections?.();
   errors.forEach(e => fail('chess-two', 'site: ' + e));
-  if (!errors.length) console.log('ok   chess-two site: welcome, puzzle solution, Shop board previews');
+  if (!errors.length) console.log('ok   chess-two site: welcome, puzzle solution, phone layout, Shop board previews');
 }
 
 async function runtimeCheck(game, chrome) {

@@ -202,16 +202,17 @@
   // Z raises (left) or lowers (right) from the A-pose; lowerarm and calf X bend; thigh X swings back; spine/neck X lean forward.
   var REST_OUT = .84;
   var ELBOW = .55; // the pose numbers were written for a drawn figure; the real forearm needs about half the bend (checked by hand position) // the A-pose: arms rest about 48 degrees out from the body
-  var _e, _q;
+  var _e, _q, _q2;
   function rot(av, name, x, y, z, order){
     var b = av.bones[name]; if (!b) return;
     _e.set(x || 0, y || 0, z || 0, order || 'XYZ'); _q.setFromEuler(_e);
-    b.quaternion.copy(av.rest[name]).multiply(_q);
+    if (av._ease < 1){ _q2.copy(av.rest[name]).multiply(_q); b.quaternion.slerp(_q2, av._ease); } // glide toward the pose
+    else b.quaternion.copy(av.rest[name]).multiply(_q);
   }
   function set(av, k, pose){
     av.root.rotation.y = av.baseYaw + (pose.spin || 0);
     if (!av.bones) return; // still loading
-    if (!_e){ _e = new av.T.Euler(); _q = new av.T.Quaternion(); }
+    if (!_e){ _e = new av.T.Euler(); _q = new av.T.Quaternion(); _q2 = new av.T.Quaternion(); }
     if (av.model) av.model.position.y = (pose.bob || 0);
     rot(av, 'spine_01', 0, pose.hy || 0, 0);
     rot(av, 'spine_02', (pose.sx || 0) * .5, (pose.sy || 0) * .5, -(pose.sz || 0) * .5);
@@ -231,6 +232,9 @@
   }
   function animate(av, name, t, time){
     if (av.baseYaw === undefined) av.baseYaw = 0;
+    // frame to frame the bones glide toward each new pose (about 70 ms), so switching poses never snaps
+    var dt = av._lt === undefined ? 0 : time - av._lt; av._lt = time;
+    av._ease = dt > 0 && dt < .2 ? 1 - Math.exp(-dt * 14) : 1;
     var P = av.posture, s = Math.sin;
     // idle: the chud hunches, trembles and glances around; higher tiers stand tall with a slow breath
     var tremble = (1 - P) * .045 * s(time * 31) * (1 - P); // the chud shivers
@@ -303,6 +307,8 @@
   }
   // the battle column: you in front, seen from behind, your opponent further back facing you (numbers checked in tools/avatars/battle.py)
   var BATTLE = { near: { x: -.06, z: .5, yaw: Math.PI + .65 }, far: { x: .07, z: -1.05, yaw: -.2 }, cam: [0, 1.42, 2.2], look: [0, .5, -.4], fov: 31 };
+  // a wide strip (phones, above the board): you bottom left from behind, your opponent back right facing you
+  var BATTLE_WIDE = { near: { x: -.42, z: .45, yaw: 4.0 }, far: { x: .45, z: -.7, yaw: -.55 }, cam: [0, .88, 2.15], look: [0, .58, -.25], fov: 30 };
 
   function createStage(T, opts){
     opts = opts || {};
@@ -357,19 +363,22 @@
       // both players on one stage (the game's battle column). sides: { near: {av, name, t, time, x, yaw}, far: {...} }
       drawBattle: function(ctx, w, h, sides){
         size(w, h);
+        var L = w / h > 1.2 ? BATTLE_WIDE : BATTLE;
+        ['near', 'far'].forEach(function(k, i){ pools[k].position.set(L[k].x, .001, L[k].z); shadows[k].position.z = L[k].z;
+          spots[i].position.set(L[k].x + .6, 3.2, L[k].z + 1.2); spots[i].target.position.set(L[k].x, .45, L[k].z); spots[i].target.updateMatrixWorld(); });
         shadow.visible = false; floorGroup.visible = true; hemi.intensity = .35; key.intensity = .9;
         var added = [];
         ['near', 'far'].forEach(function(k, i){
           var s = sides[k]; spots[i].visible = !!s; pools[k].visible = shadows[k].visible = !!(s && s.av.ready);
           if (!s) return;
-          var av = s.av, B = BATTLE[k];
+          var av = s.av, B = L[k];
           waitFor(av, function(){});
           av.baseYaw = s.yaw !== undefined ? s.yaw : B.yaw;
           animate(av, s.name || 'idle', s.t || 0, s.time || 0);
           av.root.position.set(B.x + (s.x || 0), 0, B.z); shadows[k].position.x = B.x + (s.x || 0);
           added.push([av.root, av.root.parent]); scene.add(av.root);
         });
-        cam.fov = BATTLE.fov; cam.aspect = w / h; cam.position.fromArray(BATTLE.cam); cam.lookAt(BATTLE.look[0], BATTLE.look[1], BATTLE.look[2]);
+        cam.fov = L.fov; cam.aspect = w / h; cam.position.fromArray(L.cam); cam.lookAt(L.look[0], L.look[1], L.look[2]);
         cam.updateProjectionMatrix(); renderer.render(scene, cam);
         added.forEach(function(a){ scene.remove(a[0]); a[0].position.set(0, 0, 0); if (a[1]) a[1].add(a[0]); });
         floorGroup.visible = false; spots.forEach(function(L){ L.visible = false; });
@@ -408,7 +417,8 @@
         ctx.clearRect(0, 0, w, h); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
         var floor = ctx.createRadialGradient(w * .5, h * .62, 0, w * .5, h * .62, h * .55); floor.addColorStop(0, 'rgba(44,58,82,.9)'); floor.addColorStop(1, 'rgba(10,14,24,0)');
         ctx.fillStyle = floor; ctx.fillRect(0, h * .2, w, h * .8);
-        var place = { far: { cx: .57, feet: .51, ht: .4, view: 'front' }, near: { cx: .42, feet: 1.06, ht: .78, view: 'back' } };
+        var place = w / h > 1.2 ? { far: { cx: .66, feet: .86, ht: .62, view: 'front' }, near: { cx: .3, feet: 1.12, ht: 1.0, view: 'back' } }
+          : { far: { cx: .57, feet: .51, ht: .4, view: 'front' }, near: { cx: .42, feet: 1.06, ht: .78, view: 'back' } };
         ['far', 'near'].forEach(function(k){
           var s = sides[k]; if (!s) return; var P = place[k], im = pic(s.av.name || modelFor(s.av.spec), P.view);
           var cx = (P.cx + (s.x || 0) * .35) * w, feet = P.feet * h, ht = P.ht * h;
@@ -422,5 +432,5 @@
     return stage;
   }
 
-  return { build: build, createStage: createStage, pictureStage: pictureStage, BATTLE: BATTLE, animate: animate, POSES: POSES, DUR: DUR, modelFor: modelFor, MODELS: MODELS, attach: attach, TIER_DYE: TIER_DYE };
+  return { build: build, createStage: createStage, pictureStage: pictureStage, BATTLE: BATTLE, BATTLE_WIDE: BATTLE_WIDE, animate: animate, POSES: POSES, DUR: DUR, modelFor: modelFor, MODELS: MODELS, attach: attach, TIER_DYE: TIER_DYE };
 });

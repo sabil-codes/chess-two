@@ -74,7 +74,8 @@ body:not(.avs) .bar.top .bubble::after{bottom:auto;top:-6px;border-top-color:tra
 }
 @media (max-width:860px){
   body.avs .arena{margin-left:auto;width:min(100%,calc(100dvh - 130px))}
-  .battle{display:none}.bmini:not([hidden]){display:block}
+  .battle{position:relative;right:auto;top:auto;bottom:auto;width:100%;height:clamp(130px,24vh,190px);order:-1;border-radius:14px}
+  .bmini{display:none !important}
   .bubble{right:auto;left:0;max-width:min(260px,80vw)}.bar.top .bubble{top:calc(100% + 4px)}.bar.bottom .bubble{bottom:calc(100% + 4px)}
   .bubble::after{right:auto;left:16px}.bar.top .bubble::after{bottom:auto;top:-6px;border-top-color:transparent;border-bottom:6px solid #f6f1e4}
 }
@@ -2262,7 +2263,7 @@ function avEnter(n){
 // running on in the battle column: you from the left, your opponent from the right, then turning to face off
 function battleEnter(n, slot){
   const k = enterK(n); if (k >= 1) return {};
-  const B = window.ChessTwoAvatar3D.BATTLE[slot], dir = slot === 'near' ? -1 : 1;
+  const bc = el('battle'), A3 = window.ChessTwoAvatar3D, B = (bc.clientWidth / Math.max(1, bc.clientHeight) > 1.2 && A3.BATTLE_WIDE ? A3.BATTLE_WIDE : A3.BATTLE)[slot], dir = slot === 'near' ? -1 : 1;
   const run = dir < 0 ? Math.PI/2 : -Math.PI/2, turn = Math.max(0,(k-.8)/.2);
   return {x:(1-smooth(k))*1.4*dir, yaw:run+(B.yaw-run)*smooth(turn)};
 }
