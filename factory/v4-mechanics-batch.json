@@ -1,0 +1,56 @@
+{
+  "about": "Chess Two v4 factory tasks, mechanics batch. Each task branches from claude/v4-mechanics and touches only its allowed_files. Read AGENTS.md first. Submit each task as written (repo /Users/sabil/code/chess-two). Do not merge anything; the cloud session reviews and merges finished task branches. Test commands use only Node 22 built-ins (and Chrome where a task says so), so no npm install is needed in the worktree. Background: on this branch the king steps exactly one square, captures need the victim's centre within range, an attack hits a king within 0.6 of a square of its line, and checkmate ends the game at once (see the new SCHEMA keys kingStep, kingTouch, centreReach, instantMate in engine/engine.js and the tests in engine/mates.test.js).",
+  "base_branch": "claude/v4-mechanics",
+  "tasks": [
+    {
+      "title": "Browser smoke check of the new mate rules on the Mac",
+      "kind": "code",
+      "priority": 12,
+      "allowed_files": [
+        "chess-two/index.html"
+      ],
+      "test_cmd": "node tools/check.mjs chess-two",
+      "goal": "Run `node tools/check.mjs chess-two`. It syntax-checks the game page and plays it in headless Chrome (Chrome must be at /Applications/Google Chrome.app). It must print only `ok` lines and must not print `WARN: no Chrome found`. If it already passes, make no change at all. If it fails, fix the cause with the smallest possible edit inside chess-two/index.html, and only in the code this branch changed: drawHints (the king branch that draws step rings with candidates and G.launchError), matedSide and drawChecks (the CHECKMATE label), showOver (the 'Checkmate. ' title prefix) and the two rules paragraphs about the king and check. Do not touch the engine, the tests or anything else. In your report, paste the full output of the test command."
+    },
+    {
+      "title": "Mate corpus: 20 more named checkmates",
+      "kind": "code",
+      "priority": 11,
+      "allowed_files": [
+        "engine/mate-corpus.js"
+      ],
+      "test_cmd": "node --test engine/mates.test.js",
+      "goal": "engine/mate-corpus.js holds MATES, a list of standard chess checkmates as {id, name, fen}, where fen is only the board part of a FEN plus the side to move ('w' or 'b'), and that side is checkmated. Append 20 more entries after the existing ones (keep every existing entry unchanged and in place). Use well-known, named mating patterns you are sure of, for example: Opera mate, Morphy's mate, Pillsbury's mate, Greco's mate, Hook mate, Lolli's mate, Blackburne's mate, Swallow's tail (Guéridon) mate, Dovetail mate, Max Lange's mate, Mayet's mate, Réti's mate, Cozio's mate, Kill box mate, Vukovic mate, Triangle mate, Balestra mate, Railroad mate, a bishop-and-knight corner mate and a two-knights-plus-pawn mate. Each id is short kebab-case and unique; each name is plain text. Every position must be legal chess (one king each, no pawns on the first or last rank, the side NOT to move is not in check) and must really be checkmate in ordinary chess: before adding an entry, list every move of the mated side's king, every capture of each checking piece and every block, and confirm each one fails. Do not add a position you cannot fully check by hand. Then run `node --test engine/mates.test.js`. If a new entry fails there, it means Chess Two disagrees: do not change the engine or the test; remove that entry and name it, with the test's error, in your report, so the cloud session can look at it. Do not edit any other file."
+    },
+    {
+      "title": "Tool: off-square stress test for the mate corpus",
+      "kind": "code",
+      "priority": 10,
+      "allowed_files": [
+        "tools/mate-jitter.js"
+      ],
+      "test_cmd": "node tools/mate-jitter.js --json | node -e \"const r=JSON.parse(require('fs').readFileSync(0,'utf8'));if(!Array.isArray(r)||r.length<17||!r.every(x=>typeof x.id==='string'&&x.tries>0&&x.mate>=0&&Array.isArray(x.escapes)))process.exit(1)\"",
+      "goal": "Create tools/mate-jitter.js (CommonJS, 'use strict', Node built-ins only, same style as tools/mate-probe.js, which you should read first and may copy helpers from; do not change mate-probe.js). It answers: when the pieces of a standard mate are not exactly on their squares, is it still mate in Chess Two? Usage: `node tools/mate-jitter.js [--json] [--tries N] [--jitter J] [key=value ...]` with defaults N = 20 and J = 0.1; key=value pairs override engine params like mate-probe.js does. For each entry of require('../engine/mate-corpus.js').MATES and for each try k from 0 to N-1: create a game with E.createGame({params: E.cleanParams(Object.assign({timing:'turns'}, overrides)), seed: 1}), call g.setup(), load the position with C.load(g, m.fen), then move every piece by a random offset in [-J, J] on x and y using E.mulberry32(1000 + k) (never Math.random), clamped to [0.45, 7.55]. If any two pieces' centres are then closer than 0.9, skip that try (it does not count). Otherwise record whether the mated side is in check (g.kingThreat(side)) and whether it is mate (in check and !g.canMove(side)). For tries that are in check but not mate, record up to 3 escapes found the same way as the escapes() function in mate-probe.js (piece type, from, to, captured types), with numbers rounded to 2 decimals. Output: with --json, one JSON array with one object per corpus entry: {id, name, tries, check, mate, escapes: [{try, piece, from, to, caps}]} where tries counts tries that were not skipped and check and mate are counts. Without --json, one line per entry like `scholars  mate 18/20  check 20/20` followed by indented escape lines, then a total line. The whole run must finish in under 60 seconds. Run the test command before finishing."
+    },
+    {
+      "title": "Report: how unique the two-move puzzle answers are",
+      "kind": "code",
+      "priority": 9,
+      "allowed_files": [
+        "factory/reports/v4-puzzle-uniqueness.md"
+      ],
+      "test_cmd": "test -s factory/reports/v4-puzzle-uniqueness.md && grep -q quiet-knight factory/reports/v4-puzzle-uniqueness.md",
+      "goal": "Write a short report, factory/reports/v4-puzzle-uniqueness.md, on how many different first moves solve each two-move puzzle. Do not change any code or puzzle. Steps: list the two-move puzzles with `node -e \"const C=require('./server/puzzle-catalog.js');console.log(C.PUZZLES.filter(p=>p.moves===2).map(p=>p.id).join(' '))\"`. For each id run `node tools/puzzle-lab.js <id>` (one at a time; each can take up to a minute) and copy its `solution:` line and its `sweep:` line. Write the report as a Markdown table with columns: puzzle id, tier, solution result (solved or not), sweep share (the percentage from the sweep line, for example 2.6%), and a flag column that says CHECK when the share is above 5% or the solution does not solve. Under the table, for each flagged puzzle, run `node tools/puzzle-lab.js --map <id>` and paste the first 15 solving launches it lists, in a fenced code block. Add one line at the top with the date and the commit (`git rev-parse --short HEAD`). Plain sentences, no guesses about why: the cloud session will decide what to change."
+    },
+    {
+      "title": "Tool: screenshots of a checkmate in the game page",
+      "kind": "code",
+      "priority": 8,
+      "allowed_files": [
+        "tools/shot-mate.mjs"
+      ],
+      "test_cmd": "node tools/shot-mate.mjs /tmp/c2-mate-board.png /tmp/c2-mate-over.png && test -s /tmp/c2-mate-board.png && test -s /tmp/c2-mate-over.png",
+      "goal": "Create tools/shot-mate.mjs (ES module, Node 22 built-ins only, no npm packages) that opens chess-two/index.html in headless Chrome, sets up a checkmate and saves two PNG screenshots: argv[2] about 300 ms after the mate (the board with the red ring and the CHECKMATE label over the black king, before the game-over box appears) and argv[3] about 1500 ms after (with the game-over box, whose title should start with 'Checkmate.'). Read tools/check.mjs first and copy its CHROME path lookup, startChrome() and cdp() helpers and the way runtimeCheck opens a page and evaluates code (do not change check.mjs, and do not import from it). In the page, after it has loaded, evaluate code that: takes C2 = window.ChessTwo; sets C2.mode = 'hard'; calls C2.startGame(); sets C2.G.st.count = 0; replaces the pieces with a back-rank mate by doing C2.G.pieces.length = 0 and then C2.G.add(type, side, x, y) for: ['k','w',6.5,7.5], ['r','w',0.5,0.5], ['p','w',5.5,6.5], ['p','w',6.5,6.5], ['p','w',7.5,6.5], ['k','b',6.5,0.5], ['p','b',5.5,1.5], ['p','b',6.5,1.5], ['p','b',7.5,1.5] (set moved = true on each new piece); then calls C2.G.beginTurn('b', false) and returns C2.G.st.over and C2.G.st.reason. The script must fail (exit 1, with a clear message) unless st.over is 'w' and the reason starts with 'Checkmate', and must fail if the page logs a console error or throws. Wait, capture with Page.captureScreenshot, write both files, kill Chrome and remove its temp profile like check.mjs does. Print one ok line per file. Run the test command before finishing."
+    }
+  ]
+}
