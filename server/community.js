@@ -230,8 +230,12 @@ function buildPool(){
   POOL = out;
   BY_NAME = new Map(out.map(p => [p.username.toLowerCase(), p]));
 }
-function pool(){ if (!POOL) buildPool(); return POOL; }
-function find(name){ pool(); return BY_NAME.get(String(name || '').toLowerCase()) || null; }
+// One switch for the whole simulated community: SIMULATED_PLAYERS=off (or 0, false, no) in the server's environment
+// empties the pool, so nobody is matched with, shown as online, listed or created from it. Read on every call, so a
+// restart with the variable set is all it takes.
+function enabled(){ return !/^(0|off|false|no)$/i.test(String(process.env.SIMULATED_PLAYERS || '').trim()); }
+function pool(){ if (!enabled()) return []; if (!POOL) buildPool(); return POOL; }
+function find(name){ if (!enabled()) return null; pool(); return BY_NAME.get(String(name || '').toLowerCase()) || null; }
 
 const levelFor = elo => elo < 1050 ? 'easy' : elo < 1400 ? 'normal' : elo < 1750 ? 'hard' : 'master';
 const TIER = { easy: 'casual', normal: 'club', hard: 'strong club', master: 'expert' };
@@ -243,7 +247,7 @@ function chatPersona(p, elo){
 
 // ---- database rows, created on first use ----
 function ensurePlayer(db, p){
-  if (!p) return null;
+  if (!p || !enabled()) return null;
   const row = db.prepare('SELECT * FROM users WHERE username = ?').get(p.username);
   if (row) return row.is_bot ? row : null; // a real account took this name first: leave it alone
   db.prepare(`INSERT INTO users (username, pass_hash, is_admin, is_bot, is_guest, created_at, elo_turns, elo_realtime, games_turns, games_realtime,
@@ -288,6 +292,7 @@ function pickOpponent(db, mode, elo, busy = () => false, rng = Math.random){
 const ONLINE_SLOTS = 24, SLOT_MS = 4 * 60 * 1000;
 function onlineSample(t = Date.now()){
   const all = pool(), out = [], seen = new Set();
+  if (!all.length) return out;
   for (let k = 0; k < ONLINE_SLOTS; k++){
     // each slot changes on its own schedule, so the list rotates a few names at a time
     const b = Math.floor((t + k * (SLOT_MS / ONLINE_SLOTS)) / SLOT_MS);
@@ -311,6 +316,7 @@ function place(cc, salt){
 // so the set changes smoothly. The number of busy lanes follows the time of day.
 function liveGames(t = Date.now()){
   const all = pool(), out = [];
+  if (!all.length) return out;
   const phase = ((t / 1000 % 86400) / 86400) * Math.PI * 2 - 1.1;
   const active = Math.round(128 + 36 * Math.sin(phase)); // 92..164 lanes in use: about 60-150 games
   for (let lane = 0; lane < active; lane++){
@@ -376,6 +382,6 @@ function pastGames(p, t = Date.now(), n = 12){
 }
 
 module.exports = {
-  COUNTRIES, pool, find, levelFor, chatPersona, ensurePlayer, lookupUser, refreshRating, pickOpponent,
+  COUNTRIES, enabled, pool, find, levelFor, chatPersona, ensurePlayer, lookupUser, refreshRating, pickOpponent,
   onlineSample, liveGames, pastGames, jitterElo, place, hash, POOL_SIZE,
 };

@@ -212,3 +212,26 @@ test('a community player profile shows earlier games, the same each time, none r
   assert.doesNotMatch(JSON.stringify(a), /bot/i);
   await t.stop();
 });
+
+test('SIMULATED_PLAYERS=off turns the whole simulated community off: no matches, nobody online, no listings', async () => {
+  const before = process.env.SIMULATED_PLAYERS;
+  process.env.SIMULATED_PLAYERS = 'off';
+  try {
+    assert.equal(community.enabled(), false);
+    assert.deepEqual(community.pool(), []);
+    assert.equal(community.find('anyone'), null);
+    assert.deepEqual(community.onlineSample(), []);
+    assert.deepEqual(community.liveGames(), []);
+    const t = await start();
+    const lb = await fetch(t.base + '/api/leaderboard?mode=turns').then(r => r.json());
+    assert.equal(JSON.stringify(lb).length < 200, true, 'the leaderboard has no simulated players');
+    assert.equal((await fetch(t.base + '/api/users?q=a').then(r => r.json())).length, 0, 'search finds nobody simulated');
+    const pres = await fetch(t.base + '/api/presence').then(r => r.json());
+    assert.ok(!JSON.stringify(pres).includes('"username"'), 'nobody simulated shows as online');
+    await t.stop();
+  } finally {
+    if (before === undefined) delete process.env.SIMULATED_PLAYERS; else process.env.SIMULATED_PLAYERS = before;
+  }
+  assert.equal(community.enabled(), true);
+  assert.ok(community.pool().length > 100, 'back on when the setting is removed');
+});
