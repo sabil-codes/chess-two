@@ -1,12 +1,470 @@
 {
-  "about": "Season 2 battle pass: tiers with a free and a premium reward each, and the feature design behind the pass. Rewards marked existing: true must be items already in the shop (ids from site/perks.js); new rewards get ids starting with the season id and a short pitch.",
+  "about": "Season 3 battle pass: tiers with a free and a premium reward each, and the feature design behind the pass. Rewards marked existing: true must be items already in the shop (ids from site/perks.js); new rewards get ids starting with the season id and a short pitch.",
   "season": {
     "id": "s3",
     "name": "Season 3: The Grand Tour",
     "theme": "Rule books, libraries and travelling tournaments, matching story chapter 5.",
     "tiers": 30
   },
-  "tiers": [],
+  "tiers": [
+    {
+      "n": 1,
+      "xp": 100,
+      "free": {
+        "type": "coins",
+        "name": "Coins",
+        "amount": 30
+      },
+      "premium": {
+        "type": "gear",
+        "id": "s3-librarian-glasses",
+        "name": "Librarian Glasses",
+        "existing": false,
+        "pitch": "Round spectacles with a tiny book clasp on the side. Perfect for pretending you read the rulebook."
+      }
+    },
+    {
+      "n": 2,
+      "xp": 200,
+      "free": null,
+      "premium": {
+        "type": "gear",
+        "id": "gear-headphones",
+        "name": "Headphones",
+        "existing": true
+      }
+    },
+    {
+      "n": 3,
+      "xp": 300,
+      "free": {
+        "type": "coins",
+        "name": "Coins",
+        "amount": 50
+      },
+      "premium": {
+        "type": "board",
+        "id": "s3-tournament-board",
+        "name": "Tournament Hall Board",
+        "existing": false,
+        "pitch": "A polished wooden board with a faint scorecard pattern on the edges, like a serious tournament room."
+      }
+    },
+    {
+      "n": 4,
+      "xp": 400,
+      "free": {
+        "type": "xp-boost",
+        "name": "XP Boost",
+        "amount": 25
+      },
+      "premium": {
+        "type": "gear",
+        "id": "s3-tournament-cap",
+        "name": "Tournament Cap",
+        "existing": false,
+        "pitch": "A flat cap with a small chess rook embroidered on the front. For the serious player on the move."
+      }
+    },
+    {
+      "n": 5,
+      "xp": 500,
+      "free": null,
+      "premium": {
+        "type": "gear",
+        "id": "s3-rulebook",
+        "name": "Rulebook",
+        "existing": false,
+        "pitch": "A leather-bound rulebook with gold edges. Flip it open and everyone knows you are serious about chess."
+      }
+    },
+    {
+      "n": 6,
+      "xp": 600,
+      "free": {
+        "type": "coins",
+        "name": "Coins",
+        "amount": 75
+      },
+      "premium": {
+        "type": "intro",
+        "id": "intro-curtain",
+        "name": "Grand Curtain",
+        "existing": true
+      }
+    },
+    {
+      "n": 7,
+      "xp": 700,
+      "free": {
+        "type": "xp-boost",
+        "name": "XP Boost",
+        "amount": 25
+      },
+      "premium": {
+        "type": "gear",
+        "id": "s3-scorecard",
+        "name": "Vintage Scorecard",
+        "existing": false,
+        "pitch": "A yellowed scorecard with neat handwritten moves. Shows you keep track of everything, even the blunders."
+      }
+    },
+    {
+      "n": 8,
+      "xp": 800,
+      "free": null,
+      "premium": {
+        "type": "gear",
+        "id": "gear-shades",
+        "name": "Shades",
+        "existing": true
+      }
+    },
+    {
+      "n": 9,
+      "xp": 900,
+      "free": {
+        "type": "coins",
+        "name": "Coins",
+        "amount": 100
+      },
+      "premium": {
+        "type": "gear",
+        "id": "s3-book-pet",
+        "name": "Walking Book Pet",
+        "existing": false,
+        "pitch": "A small leather book that waddles behind you, pages fluttering. It whispers endgame tips."
+      }
+    },
+    {
+      "n": 10,
+      "xp": 1000,
+      "free": {
+        "type": "board",
+        "id": "board-volcano",
+        "name": "Volcanic Basalt",
+        "existing": true
+      },
+      "premium": {
+        "type": "gear",
+        "id": "s3-grand-trophy",
+        "name": "Grand Tournament Trophy",
+        "existing": false,
+        "pitch": "A towering silver trophy with a golden king on top. The ultimate prize for finishing the Grand Tour."
+      }
+    },
+    {
+      "n": 11,
+      "xp": 1100,
+      "free": null,
+      "premium": {
+        "type": "gear",
+        "id": "gear-backpack",
+        "name": "Field Backpack",
+        "existing": true
+      }
+    },
+    {
+      "n": 12,
+      "xp": 1200,
+      "free": {
+        "type": "coins",
+        "name": "Coins",
+        "amount": 100
+      },
+      "premium": {
+        "type": "gear",
+        "id": "s3-library-back",
+        "name": "Library Satchel",
+        "existing": false,
+        "pitch": "A canvas satchel stuffed with chess theory books. One strap is always slipping off your shoulder."
+      }
+    },
+    {
+      "n": 13,
+      "xp": 1300,
+      "free": {
+        "type": "xp-boost",
+        "name": "XP Boost",
+        "amount": 50
+      },
+      "premium": {
+        "type": "emote",
+        "id": "emotes-salty",
+        "name": "Salty Emotes",
+        "existing": true
+      }
+    },
+    {
+      "n": 14,
+      "xp": 1400,
+      "free": null,
+      "premium": {
+        "type": "gear",
+        "id": "gear-cape",
+        "name": "Royal Cape",
+        "existing": true
+      }
+    },
+    {
+      "n": 15,
+      "xp": 1500,
+      "free": {
+        "type": "coins",
+        "name": "Coins",
+        "amount": 125
+      },
+      "premium": {
+        "type": "gear",
+        "id": "s3-chess-clock-pet",
+        "name": "Chess Clock Pet",
+        "existing": false,
+        "pitch": "A tiny wooden chess clock that follows you, clicking softly. It beeps when you are thinking too long."
+      }
+    },
+    {
+      "n": 16,
+      "xp": 1600,
+      "free": {
+        "type": "xp-boost",
+        "name": "XP Boost",
+        "amount": 50
+      },
+      "premium": {
+        "type": "gear",
+        "id": "s3-magnifying-glass",
+        "name": "Magnifying Glass",
+        "existing": false,
+        "pitch": "A brass magnifying glass for examining every square. Because one extra look never hurts."
+      }
+    },
+    {
+      "n": 17,
+      "xp": 1700,
+      "free": null,
+      "premium": {
+        "type": "gear",
+        "id": "s3-travel-vest",
+        "name": "Travel Vest",
+        "existing": false,
+        "pitch": "A beige travel vest with pockets for scorecards, pens and snacks. Built for tournament circuits."
+      }
+    },
+    {
+      "n": 18,
+      "xp": 1800,
+      "free": {
+        "type": "coins",
+        "name": "Coins",
+        "amount": 150
+      },
+      "premium": {
+        "type": "gear",
+        "id": "s3-gavel",
+        "name": "Director Gavel",
+        "existing": false,
+        "pitch": "A tournament director's gavel. Tap it once and the room falls silent. Tap it twice and you lose your queen."
+      }
+    },
+    {
+      "n": 19,
+      "xp": 1900,
+      "free": null,
+      "premium": {
+        "type": "gear",
+        "id": "s3-medal",
+        "name": "Tournament Medal",
+        "existing": false,
+        "pitch": "A bronze medal on a ribbon. It does not say first place, but it looks like it should."
+      }
+    },
+    {
+      "n": 20,
+      "xp": 2000,
+      "free": {
+        "type": "board",
+        "id": "board-neon",
+        "name": "Neon Arcade",
+        "existing": true
+      },
+      "premium": {
+        "type": "gear",
+        "id": "s3-grandmaster-helmet",
+        "name": "Grandmaster Helmet",
+        "existing": false,
+        "pitch": "A regal helmet with a chess crown crest and velvet lining. For players who have earned their title through grit and good endgames."
+      }
+    },
+    {
+      "n": 21,
+      "xp": 2100,
+      "free": null,
+      "premium": {
+        "type": "gear",
+        "id": "s3-trophy-cup",
+        "name": "Silver Cup",
+        "existing": false,
+        "pitch": "A gleaming silver cup with your name engraved on it. Even if you just imagined the engraving."
+      }
+    },
+    {
+      "n": 22,
+      "xp": 2200,
+      "free": {
+        "type": "coins",
+        "name": "Coins",
+        "amount": 200
+      },
+      "premium": {
+        "type": "gear",
+        "id": "s3-ribbon",
+        "name": "Victory Ribbon",
+        "existing": false,
+        "pitch": "A red-and-gold ribbon draped over your shoulder. It is slightly crooked and you love it."
+      }
+    },
+    {
+      "n": 23,
+      "xp": 2300,
+      "free": {
+        "type": "xp-boost",
+        "name": "XP Boost",
+        "amount": 75
+      },
+      "premium": {
+        "type": "gear",
+        "id": "s3-bust-pet",
+        "name": "Chess Master Bust Pet",
+        "existing": false,
+        "pitch": "A miniature marble bust of a fictional chess master. It nods approvingly at every good move."
+      }
+    },
+    {
+      "n": 24,
+      "xp": 2400,
+      "free": null,
+      "premium": {
+        "type": "gear",
+        "id": "s3-tournament-hat",
+        "name": "Formal Tournament Hat",
+        "existing": false,
+        "pitch": "A tall black hat with a chess piece pin. Looks very official until you forget you are wearing it."
+      }
+    },
+    {
+      "n": 25,
+      "xp": 2500,
+      "free": {
+        "type": "coins",
+        "name": "Coins",
+        "amount": 250
+      },
+      "premium": {
+        "type": "gear",
+        "id": "s3-pet-pawn",
+        "name": "Pawn Pet",
+        "existing": false,
+        "pitch": "A tiny walking pawn that follows you everywhere. It is small but has big dreams."
+      }
+    },
+    {
+      "n": 26,
+      "xp": 2600,
+      "free": {
+        "type": "xp-boost",
+        "name": "XP Boost",
+        "amount": 75
+      },
+      "premium": {
+        "type": "gear",
+        "id": "s3-endgame-board",
+        "name": "Endgame Study Board",
+        "existing": false,
+        "pitch": "A board with positions already set up for endgame study. Perfect for players who love the quiet beauty of pawn endings."
+      }
+    },
+    {
+      "n": 27,
+      "xp": 2700,
+      "free": null,
+      "premium": {
+        "type": "emote",
+        "id": "emotes-dance",
+        "name": "Dance Floor",
+        "existing": true
+      }
+    },
+    {
+      "n": 28,
+      "xp": 2800,
+      "free": {
+        "type": "coins",
+        "name": "Coins",
+        "amount": 250
+      },
+      "premium": {
+        "type": "gear",
+        "id": "s3-victory-intro",
+        "name": "Victory March",
+        "existing": false,
+        "pitch": "Your pieces march in formation and line up in a perfect row while a tiny trumpet fanfare plays."
+      }
+    },
+    {
+      "n": 29,
+      "xp": 2900,
+      "free": {
+        "type": "xp-boost",
+        "name": "XP Boost",
+        "amount": 100
+      },
+      "premium": {
+        "type": "gear",
+        "id": "s3-grand-intro",
+        "name": "Grand Tour Intro",
+        "existing": false,
+        "pitch": "A map unfurls across the board showing all the tournament cities, then your pieces arrive one by one like a parade."
+      }
+    },
+    {
+      "n": 30,
+      "xp": 3000,
+      "free": {
+        "type": "board",
+        "id": "board-arctic",
+        "name": "Ice Floe",
+        "existing": true
+      },
+      "premium": {
+        "type": "gear",
+        "id": "s3-grandmaster-crown",
+        "name": "Grandmaster Crown",
+        "existing": false,
+        "pitch": "A golden crown with chess pieces as jewels. You are now a true grandmaster of the Grand Tour. Take a bow."
+      }
+    }
+  ],
   "features_target": 4,
-  "features": []
+  "features": [
+    {
+      "title": "Earning XP",
+      "how_it_works": "Win online games to earn 50 XP per win. Solve puzzles to earn 10 XP per puzzle (max 5 puzzles per day). Beat story mode opponents to earn 100 XP per opponent win. The more you play, the faster you climb the tiers.",
+      "screen": "A scoreboard showing your current XP, the XP needed for the next tier, and a breakdown of how much you earned from online games, puzzles, and story mode today."
+    },
+    {
+      "title": "Premium Unlocks",
+      "how_it_works": "Every tier has a free reward and a premium reward. Free rewards are available to all players. Premium rewards are unlocked by purchasing the Season 3 pass for 500 coins. Premium rewards include exclusive gear, boards, intros, and emotes themed around the Grand Tour.",
+      "screen": "A side-by-side view of each tier showing the free reward on the left and the premium reward on the right, with a gold lock icon on premium items until the pass is purchased."
+    },
+    {
+      "title": "Story Mode Link",
+      "how_it_works": "Beating story mode opponents gives bonus XP and unlocks tier 10, 20, and 30 premium rewards early. The Grand Tour chapter matches the battle pass theme. Unlocking the chapter gives a one-time XP boost of 200 coins.",
+      "screen": "A map showing the Grand Tour chapter as a stop on the tour, with progress markers and the XP bonus clearly displayed."
+    },
+    {
+      "title": "Season Timer",
+      "how_it_works": "Season 3 runs for 8 weeks. After the season ends, you can still claim unclaimed free rewards for 2 weeks. Premium rewards must be claimed before the season ends. A countdown timer on the battle pass screen shows how much time is left.",
+      "screen": "A large countdown clock showing days, hours, and minutes remaining, with a progress bar showing how far through the season you are."
+    }
+  ]
 }
