@@ -1,17 +1,17 @@
-# AGENTS.md: working on Chess Two
+# AGENTS.md: working on Squareless Chess
 
 Read this before every task. It is the repo's standing instructions for AI coding agents.
 
 ## What this is
 
-Chess Two is chess with no squares: pieces are round pucks at continuous positions on an 8x8 board.
+Squareless Chess is chess with no squares: pieces are round pucks at continuous positions on an 8x8 board.
 You drag a piece and launch it along a direction its chess move allows; it travels at finite speed,
 stops at the first piece it touches, and captures it if it is an enemy. Capture the king to win.
 Full design notes (rules, every tunable parameter, AI heuristics, metrics): `reference/kinetic-chess-export/HANDOFF.md`.
 
 | Path | What it is |
 |---|---|
-| `engine/engine.js` | **The rules engine**: the only copy of Chess Two's rules (both modes), with no DOM. Loaded by the game page with a plain `<script src="../engine/engine.js">` and by Node with `require`. |
+| `engine/engine.js` | **The rules engine**: the only copy of Squareless Chess's rules (both modes), with no DOM. Loaded by the game page with a plain `<script src="../engine/engine.js">` and by Node with `require`. |
 | `engine/engine.test.js` | Engine unit tests (`node --test engine/`). |
 | `chess-two/index.html` | The main game page (~1,800 lines): screen, input, sound, computer player and friend play on top of the engine. HTML, CSS, and one `<script>` wrapped in an IIFE. |
 | `jellybrawl/index.html` | A real-time card-battler variant. Same single-file style (~1,270 lines). |
@@ -119,3 +119,11 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 7. Style: 2-space indent, short functions, terse names that match the surrounding code, `const` by default. Comments explain *why*, in plain sentences.
 8. Do not edit anything under `reference/`.
 9. Never commit secrets, API keys or tokens. The repo may be shared.
+
+## v4.2 (Dec 20): Squareless Chess
+- The site's name is Squareless Chess (code identifiers like `window.ChessTwo` and the `/chess-two/` path stay).
+- Rules (engine/engine.js): `captureLine` 0.6, so a piece whose centre is within about half a square (0.54) of a slider's line is in its way (it blocks, or it is the one taken); pieces on the next squares over are still passed, as in chess. Wider values let pieces wiggle into lines and break chess mates (engine/mates.test.js). A king also reaches anything on the eight squares around it (`KING_BOX` 1.15 across and along), so a drifted diagonal neighbour can be taken.
+- Pieces differ at a glance: site/kits.js `typeMarks` (rim marks: knight ear, bishop mitre, rook battlements, queen crown, king cross) and `SIZE` (drawn size by rank; hitboxes unchanged).
+- Avatars have ink outlines (inverted hull in avatar3d.js `toonKit().ink`); tiers start at Chud (shivering) and the first online win makes a Normie. The game page keeps an avatar column left of the board (`body.avs`).
+- Puzzles: `POST /api/puzzles/:id/solution` plays the catalog line; solving after looking earns no points (migration 011, `puzzle_reveals`).
+- site/welcome.js: Magnum Carlton's first-visit welcome on the home page (`?welcome=1` to see it again); your avatar then stays at the side of the home page.

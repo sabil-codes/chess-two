@@ -256,16 +256,20 @@ test('glancing touches stop a piece instead of capturing', () => {
   for (const p of g.pieces) p.alive = false;
   const put = (i, type, side, x, y) => Object.assign(g.pieces[i], { type, side, x, y, alive: true, mv: null, air: false, h: 0, rest: 0, cd: 0, moved: true });
   const rook = put(0, 'r', 'w', 0.5, 7.5); put(1, 'k', 'w', 7.5, 7.5); put(2, 'k', 'b', 7.5, 0.5);
-  const side = put(3, 'n', 'b', 0.5 + 0.5, 3.5);   // half a square to the side: touched, but not in the rook's path
+  const side = put(3, 'n', 'b', 0.5 + 0.6, 3.5);   // 0.6 of a square to the side: touched, but not in the rook's path
   let a = g.aimAt(rook, 0.5, 1);
   assert.equal(a.caps.length, 0, 'a glancing touch does not capture');
   assert.ok(a.ey < 1.1, 'the rook slides on past the knight it only brushes');
+  Object.assign(side, { x: 0.5 + 0.5 });            // half a square over: in the rook's path, so it can't slide past
+  a = g.aimAt(rook, 0.5, 1);
+  assert.ok(a.ey > 3, 'half a square to the side is in the way');
+  Object.assign(side, { x: 0.5 + 0.6 });
   const g0 = E.createGame({ params: E.cleanParams({ timing: 'turns', passBy: false }) }); g0.setup();
   for (const p of g0.pieces) p.alive = false;
   Object.assign(g0.pieces[0], { type: 'r', side: 'w', x: 0.5, y: 7.5, alive: true, moved: true });
   Object.assign(g0.pieces[1], { type: 'k', side: 'w', x: 7.5, y: 7.5, alive: true });
   Object.assign(g0.pieces[2], { type: 'k', side: 'b', x: 7.5, y: 0.5, alive: true });
-  Object.assign(g0.pieces[3], { type: 'n', side: 'b', x: 1.0, y: 3.5, alive: true });
+  Object.assign(g0.pieces[3], { type: 'n', side: 'b', x: 1.1, y: 3.5, alive: true });
   assert.ok(g0.aimAt(g0.pieces[0], 0.5, 1).ey > 3.5, 'without passBy the rook stops at the knight');
   assert.ok(!g.influence(rook).attacks.includes(side), 'and it is not shown as attacked');
   Object.assign(side, { x: 0.5 + 0.15 });            // nearly in line: captured

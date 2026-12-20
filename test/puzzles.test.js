@@ -104,3 +104,24 @@ test('too many tries in a minute are refused', async () => {
   assert.equal(last.status, 429);
   await t.stop();
 });
+
+test('the solution can be shown, played out; solving after looking earns no points', async () => {
+  const t = await start(), c = t.client();
+  await c.post('/api/signup', { username: 'peeker_one', password: 'longenough' });
+  const pz = C.PUZZLES[0];
+  const s = await c.post('/api/puzzles/' + pz.id + '/solution', {});
+  assert.equal(s.status, 200);
+  assert.equal(s.json.status, 'solved', 'the intended line solves it');
+  assert.ok(s.json.steps.length >= 1 && s.json.steps[0].side === (pz.turn || 'w'));
+  const r = await c.post('/api/puzzles/' + pz.id + '/try', { moves: movesFor(pz, pz.solution) });
+  assert.equal(r.json.status, 'solved');
+  assert.equal(r.json.revealed, true);
+  assert.equal(r.json.awarded, 0, 'no points after looking');
+  // another puzzle, solved without looking, still pays
+  const other = C.PUZZLES[1], r2 = await c.post('/api/puzzles/' + other.id + '/try', { moves: movesFor(other, other.solution) });
+  assert.equal(r2.json.awarded, other.points);
+  // the page has the button
+  const page = await c.get('/puzzles');
+  assert.match(page.text, /id="btn-solve"/);
+  await t.stop();
+});

@@ -143,12 +143,12 @@ test('saving an avatar: skins and gear need their perk, tiers need their wins', 
   assert.equal(r.status, 200); assert.equal(r.json.buddy.body, 'f');
   assert.equal((await c.post('/api/me/buddy', { buddy: { skin: 'danny' } })).json.needs, 'skin-danny');
   assert.equal((await c.post('/api/me/buddy', { buddy: { gear: { pet: 'raptor' } } })).json.needs, 'gear-raptor');
-  assert.equal((await c.post('/api/me/buddy', { buddy: { tier: 1 } })).json.code, 'tier_locked', 'Rookie needs an online win');
+  assert.equal((await c.post('/api/me/buddy', { buddy: { tier: 1 } })).json.code, 'tier_locked', 'Normie needs an online win');
   await c.post('/api/shop/perks/buy', { perkId: 'skin-danny' });
   await c.post('/api/shop/perks/buy', { perkId: 'gear-raptor' });
   r = await c.post('/api/me/buddy', { buddy: { skin: 'danny', gear: { pet: 'raptor' } } });
   assert.equal(r.status, 200); assert.equal(r.json.buddy.skin, 'danny'); assert.equal(r.json.buddy.gear.pet, 'raptor');
-  // one online win unlocks Rookie
+  // one online win unlocks Normie
   const id = t.db.prepare('SELECT id FROM users WHERE username = ?').get('avatarmaker').id;
   const other = await user(t, 'sparring', 0), oid = t.db.prepare('SELECT id FROM users WHERE username = ?').get('sparring').id;
   t.db.prepare(`INSERT INTO games (id, mode, white_id, black_id, winner, reason, rules_version, params, seed, countdown, ticks, moves, move_count,

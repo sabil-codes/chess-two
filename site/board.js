@@ -1,4 +1,4 @@
-// Draws a Chess Two position on a canvas, in the site's style. Used by the home page demo and the review page.
+// Draws a Squareless Chess position on a canvas, in the site's style. Used by the home page demo and the review page.
 //   const b = C2Board(canvas);  b.draw(game, {rings, highlight});  (game = an engine instance)
 // rings: [{x, y, t}] capture flashes, t from 0 to 1. highlight: {pts: [[x, y], ...]} a path to draw (the last move).
 window.C2Board = canvas => {

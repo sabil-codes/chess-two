@@ -133,7 +133,7 @@
       whoHTML = `<button class="btn ghost sm" data-guest>Play as guest</button><a class="btn ghost sm" href="/login">Log in</a><a class="btn primary sm" href="/signup">Sign up</a>`;
     }
     bar.innerHTML = `<div class="container">
-      <a class="brand" href="/"><i aria-hidden="true"></i>Chess Two</a>
+      <a class="brand" href="/"><i aria-hidden="true"></i>Squareless Chess</a>
       <nav class="nav">${link('/play', 'Play', true)}${link('/puzzles', 'Puzzles')}${link('/shop', 'Shop')}${user ? link('/friends', 'Friends<span class="dot" id="friends-dot" hidden></span>', true) : ''}${link('/leaderboard', 'Leaderboard')}${link('/rules', 'How to play')}</nav>
       <span class="pts-badge" id="online-pill" title="Players online" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="width:7px;height:7px;border-radius:50%;background:#5cc28f;display:inline-block" aria-hidden="true"></span><span id="online-num">2,400+</span> online</span>
       <div class="account">${whoHTML}</div>
@@ -146,7 +146,7 @@
   function footer(){
     let f = document.querySelector('footer.footer');
     if (!f){ f = document.createElement('footer'); f.className = 'footer'; document.body.append(f); }
-    f.innerHTML = `<div class="container foot"><span>Chess Two</span><nav>${link('/rules', 'How to play')}${link('/leaderboard', 'Leaderboard')}${link('/privacy', 'Privacy')}</nav></div>`
+    f.innerHTML = `<div class="container foot"><span>Squareless Chess</span><nav>${link('/rules', 'How to play')}${link('/leaderboard', 'Leaderboard')}${link('/privacy', 'Privacy')}</nav></div>`
       + `<div class="container" style="font-size:12px;opacity:.6;margin-top:6px">* This site contains simulated players as a proof of concept.</div>`;
   }
 

@@ -46,7 +46,7 @@ YML
     fi
     echo $! > "$PIDF"
     i=0; while [ $i -lt 40 ] && ! grep -q "Registered tunnel connection" "$LOG"; do sleep 1; i=$((i+1)); done
-    if grep -q "Registered tunnel connection" "$LOG" && [ -n "$(link)" ]; then echo "Chess Two is online at: $(link)"; else echo "The tunnel didn't start. See $LOG"; exit 1; fi
+    if grep -q "Registered tunnel connection" "$LOG" && [ -n "$(link)" ]; then echo "Squareless Chess is online at: $(link)"; else echo "The tunnel didn't start. See $LOG"; exit 1; fi
     ;;
   stop)
     if service; then echo "The public link runs as a service: sh tools/mac-service.sh uninstall removes it (and the site service)."; exit 1; fi

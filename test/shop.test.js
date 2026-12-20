@@ -259,6 +259,7 @@ test('kits.js drawKitPiece fallback for unknown kitId', () => {
     moveTo: function(){}, lineTo: function(){}, closePath: function(){},
     ellipse: function(){},
     setLineDash: function(){},
+    strokeText: function(){}, rect: function(){},
   };
   var p = { type: 'k', side: 'w', x: 4, y: 7.5 };
   // should not throw even with unknown kitId

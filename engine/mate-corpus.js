@@ -1,6 +1,6 @@
-// Standard chess checkmates and their Chess Two analogues: each piece stands at the centre of its square.
+// Standard chess checkmates and their Squareless Chess analogues: each piece stands at the centre of its square.
 // Used by engine/mates.test.js and tools/mate-probe.js. Every entry is mate in ordinary chess with the
-// side to move (`mated`) checkmated. `expect` says what Chess Two must say: 'mate' unless listed as an exception.
+// side to move (`mated`) checkmated. `expect` says what Squareless Chess must say: 'mate' unless listed as an exception.
 (function (root, factory){
   const api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;

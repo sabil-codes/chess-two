@@ -36,7 +36,7 @@ test('health, the game, the engine and the site are served', async () => {
   const eng = await c.get('/engine/engine.js');
   assert.equal(eng.status, 200); assert.match(eng.text, /createGame/);
   const game = await c.get('/chess-two/');
-  assert.equal(game.status, 200); assert.match(game.text, /<title>Chess Two/);
+  assert.equal(game.status, 200); assert.match(game.text, /<title>Squareless Chess/);
   assert.equal((await c.get('/')).status, 200);
   assert.equal((await c.get('/api/nope')).status, 404);
   await t.stop();

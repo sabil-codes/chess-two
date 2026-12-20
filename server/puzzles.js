@@ -6,12 +6,14 @@
 //
 //   GET  /api/puzzles                -> {tiers, puzzles: [public puzzle], solved: [id], points}
 //   POST /api/puzzles/:id/try {moves} -> {status: solved|failed|continue|illegal, reason, steps, awarded, points}
+//   POST /api/puzzles/:id/solution    -> {steps, reason, revealed}: the intended line played out, both sides' moves
+// A puzzle whose solution you looked at earns no points if you solve it afterwards (puzzle_reveals).
 // A solved puzzle earns its points once per account (guests included). Points are a score; they buy nothing.
 'use strict';
 const express = require('express');
 const E = require('../engine/engine.js');
 const P = require('../engine/puzzles.js');
-const { PUZZLES, getPuzzle, secretOf } = require('./puzzle-catalog.js');
+const { PUZZLES, getPuzzle, secretOf, playLine } = require('./puzzle-catalog.js');
 const { tx } = require('./db.js');
 
 const publicPuzzle = p => ({
@@ -52,7 +54,10 @@ function puzzlesRouter(db){
     catch (e){ console.error('puzzle judge failed', pz.id, e); return res.status(500).json({ error: 'Something went wrong. Try again.' }); }
     const out = { status: r0.status, reason: r0.reason, error: r0.error || null, steps: r0.steps, awarded: 0, alreadySolved: false,
       points: req.user ? req.user.points : 0 };
-    if (r0.status === 'solved' && req.user){
+    const peeked = req.user && db.prepare('SELECT 1 FROM puzzle_reveals WHERE user_id = ? AND puzzle_id = ?').get(req.user.id, pz.id);
+    if (r0.status === 'solved' && req.user && peeked && !db.prepare('SELECT 1 FROM puzzle_solves WHERE user_id = ? AND puzzle_id = ?').get(req.user.id, pz.id)){
+      out.revealed = true; // you saw the answer first: well played, but no points
+    } else if (r0.status === 'solved' && req.user){
       Object.assign(out, tx(db, () => {
         const info = db.prepare('INSERT OR IGNORE INTO puzzle_solves (user_id, puzzle_id, solved_at, points_awarded) VALUES (?, ?, ?, ?)')
           .run(req.user.id, pz.id, Date.now(), pz.points);
@@ -62,6 +67,18 @@ function puzzlesRouter(db){
       }));
     }
     res.json(out);
+  });
+
+  // the answer: the catalog's line played out through the engine, both sides' moves, for the page to show
+  r.post('/puzzles/:id/solution', (req, res) => {
+    const pz = getPuzzle(req.params.id);
+    if (!pz) return res.status(404).json({ error: 'No such puzzle.' });
+    if (tooFast(req.user ? 'u' + req.user.id : 'ip' + req.ip)) return res.status(429).json({ error: 'Slow down a little and try again in a minute.' });
+    let r0;
+    try { r0 = playLine(E, pz, pz.solution); }
+    catch (e){ console.error('puzzle solution failed', pz.id, e); return res.status(500).json({ error: 'Something went wrong. Try again.' }); }
+    if (req.user) db.prepare('INSERT OR IGNORE INTO puzzle_reveals (user_id, puzzle_id, revealed_at) VALUES (?, ?, ?)').run(req.user.id, pz.id, Date.now());
+    res.json({ steps: r0.steps, reason: r0.reason, status: r0.status, revealed: true });
   });
 
   return r;

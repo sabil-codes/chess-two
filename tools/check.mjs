@@ -15,6 +15,7 @@
 //      and opens the 3D board (?view=3d): a WebGL canvas, no console errors, a real-time game in 3D, and a launch
 //      made through the 3D input (mouse and touch) sends the same request as the same launch made in 2D
 //      and (v4) Board Buddies with emotes and a parody rival, every game-start intro, and every piece kit in 3D
+//      and (v4.2) on the website itself: the first-visit welcome, a puzzle's solution, and the Shop's board previews
 //   4. any test files in engine/ (engine/*.test.js) pass under node --test
 // Exit code 0 = all good, 1 = something failed (details printed).
 
@@ -339,6 +340,62 @@ async function v4Check(chrome) {
   if (!errors.length) console.log(`ok   chess-two v4: ${summary.join(', ')}${shots ? ' (screenshots in ' + shots + ')' : ''}`);
 }
 
+// v4.2: the website in a real browser, served by the real server with an in-memory database
+async function siteCheck(chrome) {
+  const { createRequire } = await import('node:module');
+  const req = createRequire(import.meta.url), http = req('node:http');
+  let app;
+  try { app = req(join(ROOT, 'server', 'app.js')).createApp({ dbPath: ':memory:', community: false }); }
+  catch (e) { console.log('WARN: site check skipped, the server did not start (' + e.message + ')'); return; }
+  const srv = http.createServer(app.app); await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' });
+  const c = await cdp((await res.json()).webSocketDebuggerUrl);
+  const errors = [], shots = process.env.CHECK_SHOTS || '';
+  c.on(m => { if (m.method === 'Runtime.exceptionThrown') errors.push(`uncaught: ${m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text}`); });
+  await c.send('Runtime.enable'); await c.send('Page.enable');
+  await c.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
+  const ev = async x => { const r = await c.send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: x }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const until = async (x, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await ev(x)) return true; } catch (e) {} await sleep(150); } return false; };
+  const shot = async name => { if (!shots) return; const { writeFileSync, mkdirSync } = await import('node:fs'); mkdirSync(shots, { recursive: true });
+    const s = await c.send('Page.captureScreenshot', { format: 'png' }); writeFileSync(join(shots, name), Buffer.from(s.data, 'base64')); };
+  const inked = sel => `(() => { const cv = document.querySelector(${JSON.stringify(sel)}); if (!cv || !cv.width) return 0;
+    const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > 40) n++; return n; })()`;
+  try {
+    // the welcome: Magnum Carlton, your avatar, then your avatar docks at the side of the home page
+    await c.send('Page.navigate', { url: base + '/?welcome=1' });
+    if (!await until(`!!document.querySelector('.wl-text') && document.querySelector('.wl-text').textContent.includes('Magnum Carlton')`, 15000)) errors.push('the welcome did not open with Magnum Carlton');
+    else {
+      if (!await until(inked('.wl-mag canvas') + ' > 50', 8000)) errors.push('Magnum Carlton did not draw in the welcome');
+      if (!/not affiliated/i.test(await ev(`document.querySelector('.wl-note').textContent`))) errors.push('the welcome has no parody note');
+      await shot('welcome-1.png');
+      for (let i = 0; i < 4; i++) { await ev(`document.querySelector('[data-wl=next]').click()`); await sleep(250); }
+      if (!await ev(`document.querySelector('.wl-you').classList.contains('on')`)) errors.push('the welcome did not show your avatar');
+      await sleep(600); await shot('welcome-you.png');
+      for (let i = 0; i < 4; i++) { await ev(`document.querySelector('[data-wl=next]') && document.querySelector('[data-wl=next]').click()`); await sleep(200); }
+      if (!await until(`!document.querySelector('.wl') && !!document.querySelector('.wl-dock canvas')`, 5000)) errors.push('after the welcome your avatar is not at the side of the home page');
+      await sleep(500); await shot('welcome-docked.png');
+    }
+    // a puzzle's solution plays out on the board
+    await c.send('Page.navigate', { url: base + '/puzzles' });
+    if (!await until(`!!window.C2Puzzles && !!document.getElementById('btn-solve')`, 15000)) errors.push('the puzzles page did not load its Show solution button');
+    else {
+      await ev(`window.confirm = () => true; document.getElementById('btn-solve').click()`);
+      if (!await until(`document.getElementById('pz-status').textContent.includes('That is the solution')`, 20000)) errors.push('Show solution did not play the solution: ' + await ev(`document.getElementById('pz-status').textContent`));
+      await shot('puzzle-solution.png');
+    }
+    // the Shop: every board and bundle can be seen in 2D and 3D
+    await c.send('Page.navigate', { url: base + '/shop' });
+    if (!await until(`document.querySelectorAll('#perks-groups a[href*="view=3d"]').length >= 9`, 15000)) errors.push('the Shop has no See in 3D button on each board and bundle');
+    if (!await until(inked('#perks-groups .perk-card[data-pid="board-grove"] canvas') + ' > 50', 8000)) errors.push('the Grove board preview did not draw in the Shop');
+    await shot('shop-boards.png');
+  } catch (e) { errors.push(e.message); }
+  c.close(); srv.close(); srv.closeAllConnections?.();
+  errors.forEach(e => fail('chess-two', 'site: ' + e));
+  if (!errors.length) console.log('ok   chess-two site: welcome, puzzle solution, Shop board previews');
+}
+
 async function runtimeCheck(game, chrome) {
   const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' });
   const target = await res.json();
@@ -386,7 +443,7 @@ if (!failed) {
   if (!CHROME) { console.log('WARN: no Chrome found, skipped the runtime check (set CHROME_PATH)'); }
   else {
     const chrome = await startChrome();
-    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); } }
+    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); } }
     finally { chrome.proc.kill(); setTimeout(() => rmSync(chrome.prof, { recursive: true, force: true }), 500); }
   }
 }

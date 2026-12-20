@@ -18,7 +18,7 @@
 <script src="/avatars.js" defer></script>
 <script src="/avatar3d.js" defer></script>
 <script src="/perks.js" defer></script>
-<title>Shop · Chess Two</title>
+<title>Shop · Squareless Chess</title>
 <style>
 :root{--teal:#5cc2b4}
 .shop-head{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:16px}
@@ -200,7 +200,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
       card.innerHTML = `
         <div class="kit-meta"><h3>${esc(k.name)}</h3>${badge}</div>
         <canvas class="kit-preview" width="380" height="180" aria-label="${esc(k.name)} preview"></canvas>
-        <p class="muted" style="font-size:14px">${esc(DESC[k.id] || 'Handcrafted continuous Chess Two kit.')}</p>
+        <p class="muted" style="font-size:14px">${esc(DESC[k.id] || 'Handcrafted continuous Squareless Chess kit.')}</p>
         <div class="kit-try"><a href="/chess-two/?kit=${encodeURIComponent(k.id)}">Try it</a><a href="/chess-two/?kit=${encodeURIComponent(k.id)}&view=3d">Try it in 3D</a></div>
         <div class="kit-foot">
           <span class="hint">${k.price === 0 ? 'Free for everyone' : owned ? 'Yours to keep' : 'Locked'}</span>
@@ -313,14 +313,19 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     else if (owned) action = '<button class="btn sm" disabled>Yours</button>';
     else if (!user) action = '<button class="btn sm primary" data-guest="/shop#perks">Sign in to buy</button>';
     else action = `<button class="btn sm${afford ? ' primary' : ''}" data-perk="buy" data-id="${esc(p.id)}">Buy · ${fmt(price)} Coins</button>`;
-    const tryIt = intro ? `<a class="btn sm" href="/chess-two/?gsi=${esc(intro)}">Try it</a>` : board ? `<a class="btn sm" href="/chess-two/?board=${esc(board)}">Try it</a>` : '';
+    // see a board (or a bundle's board, kit and intro) on the real game page, flat or in 3D
+    const bkit = p.kind === 'bundle' ? (p.items.find(it => it.startsWith('kit:')) || '').slice(4) : '', bboard = p.kind === 'bundle' ? (p.items.find(it => it.startsWith('board-')) || '').slice(6) : board;
+    const bintro = p.kind === 'bundle' ? PK.introId(p.items.find(it => it.startsWith('intro-')) || 'intro-') : '';
+    const qs = bboard ? `board=${encodeURIComponent(bboard)}${bkit ? '&kit=' + encodeURIComponent(bkit) : ''}${bintro ? '&gsi=' + encodeURIComponent(bintro) : ''}` : '';
+    const tryIt = qs ? `<a class="btn sm" href="/chess-two/?${qs}&view=2d">See in 2D</a><a class="btn sm" href="/chess-two/?${qs}&view=3d">See in 3D</a>`
+      : intro ? `<a class="btn sm" href="/chess-two/?gsi=${esc(intro)}">Try it</a>` : '';
     const items = p.kind === 'bundle' ? `<ul class="bundle-items">${p.items.map(it => `<li${ownsItem(it) ? ' class="have"' : ''}>${esc(itemName(it))}${ownsItem(it) ? ' <span class="muted">(yours)</span>' : ''}</li>`).join('')}</ul>` : '';
     const hint = p.parody ? '<span class="pill parody">Parody character</span>' : p.kind === 'gear' ? esc(p.slot === 'pet' ? 'Pet' : p.slot.replace(/^\w/, c => c.toUpperCase())) : '';
     return `<div class="card hover kit-card perk-card" data-pid="${esc(p.id)}">
       <div class="kit-meta"><h3>${esc(p.name)}</h3>${badge}</div>
       <canvas class="kit-preview" width="380" height="180" aria-label="${esc(p.name)} preview"></canvas>
       <p class="muted" style="font-size:14px">${esc(p.blurb)}</p>${items}
-      <div class="kit-foot"><span class="hint">${hint}</span><span style="display:flex;gap:8px">${tryIt}${action}</span></div>
+      <div class="kit-foot"><span class="hint">${hint}</span><span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">${tryIt}${action}</span></div>
     </div>`;
   }
   function perkRender(){
@@ -329,6 +334,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     box.innerHTML = GROUPS.map(([kind, title, blurb]) => `<div class="perk-group"><h3>${esc(title)}</h3><p class="muted" style="font-size:14px">${esc(blurb)}</p>
       <div class="kits-grid perks-grid">${PK.PERKS.filter(p => p.kind === kind).map(perkCard).join('')}</div></div>`).join('');
     for (const c of box.querySelectorAll('.perk-card')) c.dataset.drawn = '';
+    try { perkDraw(0); } catch (e) { console.error('shop preview', e); } // draw the previews now, not only on the next frame
   }
   // previews
   function boardPreview(x, W, H, id, kitId){
@@ -353,8 +359,8 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
       const p = PK && PK.perkMap[card.dataset.pid], cv = card.querySelector('canvas'); if (!p || !cv) continue;
       const moving = p.kind === 'intro' || ps.hover === card;
       if (!moving && card.dataset.drawn) continue;
-      card.dataset.drawn = '1';
       const x = cv.getContext('2d'), W = cv.width, H = cv.height; x.clearRect(0, 0, W, H);
+      card.dataset.drawn = '1';
       if (p.kind === 'intro' && IN){
         const I0 = IN.map[PK.introId(p.id)], k = Math.min(1, (ps.t % (I0.dur + 1.2)) / I0.dur), U = (H - 10) / 8, ox = (W - U * 8) / 2;
         const pcs = [], back = 'rnbqkbnr';

@@ -1,4 +1,4 @@
-// Checks every standard checkmate in engine/mate-corpus.js against Chess Two's rules.
+// Checks every standard checkmate in engine/mate-corpus.js against Squareless Chess's rules.
 //   node tools/mate-probe.js [--json] [key=value ...]   (extra keys override the default params, e.g. kingRange=1.2)
 // For each position: is the king in check, does the engine call it mate, and if not, the launches that escape.
 'use strict';
@@ -56,5 +56,5 @@ else {
     const tag = r.mate ? 'MATE ' : r.check ? 'check' : 'NO CHECK';
     console.log(`${tag.padEnd(8)} ${r.name}${r.escapes.length ? '  escapes: '+r.escapes.map(e => `${e.piece}(${e.from})->(${e.to})${e.caps.length ? 'x'+e.caps.join('') : ''}`).join(', ') : ''}`);
   }
-  console.log(`\n${rows.filter(r => r.mate).length}/${rows.length} are mate in Chess Two`);
+  console.log(`\n${rows.filter(r => r.mate).length}/${rows.length} are mate in Squareless Chess`);
 }

@@ -1,4 +1,4 @@
-// engine/rules.test.js -- 12 isolated tests for Chess Two engine special moves and rule options.
+// engine/rules.test.js -- 12 isolated tests for Squareless Chess engine special moves and rule options.
 // Run with: node --test engine/
 
 const test = require('node:test');
@@ -162,4 +162,43 @@ test('clock increment: after white\'s launch settles in turn mode, white\'s cloc
   assert.ok(g.request('w', {k:'l', i: 2, x: 7.5, y: 4.5}).ok);
   run(g, 2);
   assert.ok(Math.abs(g.clock.w - (wClockBefore + 3)) < 0.1, 'white clock incremented by 3');
+});
+
+// ================= v4.2: kings take diagonally; a slider needs a clear path =================
+
+test('a king takes an enemy on any of the eight squares around it, diagonals included, even a little off its square', () => {
+  const g = game();
+  for (const [dx, dy] of [[1, -1], [-1, 1], [1, 1], [-1, -1], [1.13, -1.12], [0, -1], [1, 0]]){
+    place(g, [['k', 'w', 4.5, 4.5], ['k', 'b', 0.5, 0.5], ['n', 'b', 4.5 + dx, 4.5 + dy]]);
+    const k = g.pieces[0], q = g.pieces[2];
+    const a = g.aimAt(k, q.x, q.y);
+    assert.ok(a && a.valid && a.caps.includes(q), `king takes the knight at ${dx}, ${dy}`);
+    assert.ok(g.candidates(k).some(c => c.caps.includes(q)), `and it is listed as a capture at ${dx}, ${dy}`);
+  }
+  // still not two squares away
+  place(g, [['k', 'w', 4.5, 4.5], ['k', 'b', 0.5, 0.5], ['n', 'b', 6.5, 2.5]]);
+  assert.ok(!g.candidates(g.pieces[0]).some(c => c.caps.includes(g.pieces[2])), 'no capture two squares away');
+});
+
+test('a king may not take a defended piece diagonally (it would walk into check)', () => {
+  const g = game();
+  place(g, [['k', 'w', 4.5, 4.5], ['k', 'b', 0.5, 0.5], ['p', 'b', 5.5, 3.5], ['r', 'b', 5.5, 0.5]]);
+  const k = g.pieces[0], a = g.aimAt(k, 5.5, 3.5);
+  assert.ok(a.caps.length && g.launchError(k, a), 'refused: the rook guards the pawn');
+});
+
+test('a slider can\u2019t reach past a piece in its way, its own or another enemy, but passes pieces on the next squares over', () => {
+  const g = game();
+  // own pawn half a square off the rook's file: in the way, so the far enemy can't be taken
+  place(g, [['k', 'w', 7.5, 7.5], ['k', 'b', 7.5, 0.5], ['r', 'w', 0.5, 7.5], ['p', 'w', 1.0, 4.5], ['n', 'b', 0.5, 1.5]]);
+  let a = g.aimAt(g.pieces[2], 0.5, 1.5);
+  assert.ok(!a.caps.length && a.ey > 4.5, 'the rook stops before its own pawn');
+  // another enemy half a square off the file: that one is in the way and is the one taken
+  place(g, [['k', 'w', 7.5, 7.5], ['k', 'b', 7.5, 0.5], ['r', 'w', 0.5, 7.5], ['p', 'b', 1.0, 4.5], ['n', 'b', 0.5, 1.5]]);
+  a = g.aimAt(g.pieces[2], 0.5, 1.5);
+  assert.ok(!a.caps.includes(g.pieces[4]), 'the knight behind it is out of reach');
+  // pieces on the squares beside a diagonal (as in chess) don't block a bishop
+  place(g, [['k', 'w', 7.5, 7.5], ['k', 'b', 7.5, 0.5], ['b', 'w', 2.5, 7.5], ['p', 'w', 3.5, 7.5], ['p', 'w', 2.5, 6.5], ['n', 'b', 5.5, 4.5]]);
+  a = g.aimAt(g.pieces[2], 5.5, 4.5);
+  assert.ok(a.valid && a.caps.includes(g.pieces[5]), 'the bishop slips between the two pawns beside its path and takes the knight');
 });

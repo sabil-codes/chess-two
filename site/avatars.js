@@ -26,8 +26,8 @@
   // The tier ladder: online arena wins unlock a better outfit and a braver stance.
   // posture: 0 = hunched and trembling (a frail, scared chud) .. 1 = upright and confident.
   var TIERS = [
-    { id: 0, name: 'Chud', wins: 0, posture: 0, blurb: 'Where everyone starts: tattered tee, torn shorts, shoes with a flapping sole, and a nervous look.' },
-    { id: 1, name: 'Rookie', wins: 1, posture: .3, blurb: 'Your first online win. A clean tee, jeans and sneakers that hold together.' },
+    { id: 0, name: 'Chud', wins: 0, posture: 0, blurb: 'Where everyone starts: a shivering, scared little loser in a tattered tee, torn shorts and shoes with a flapping sole.' },
+    { id: 1, name: 'Normie', wins: 1, posture: .3, blurb: 'Your first online win makes you a Normie: a clean tee, jeans and sneakers that hold together.' },
     { id: 2, name: 'Challenger', wins: 5, posture: .5, blurb: 'Five wins. A zip jacket, a cap and some swagger.' },
     { id: 3, name: 'Ace', wins: 15, posture: .7, blurb: 'Fifteen wins. A trainer vest, fingerless gloves and a belt of pouches.' },
     { id: 4, name: 'Champion', wins: 40, posture: .85, blurb: 'Forty wins. A long coat with gold trim and polished boots.' },

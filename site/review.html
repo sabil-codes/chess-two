@@ -11,7 +11,7 @@
 <script src="/site.js" defer></script>
 <script src="/engine/engine.js" defer></script>
 <script src="/board.js" defer></script>
-<title>Game review · Chess Two</title>
+<title>Game review · Squareless Chess</title>
 </head>
 <body>
 <main class="container">
@@ -37,7 +37,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
 
   C2.api('/api/games/' + encodeURIComponent(id)).then(g => {
     title.textContent = `${g.white.username} vs ${g.black.username}`;
-    document.title = title.textContent + ' · Chess Two';
+    document.title = title.textContent + ' · Squareless Chess';
     if (g.mode !== 'turns' || !g.reviewable || !g.moves){
       root.innerHTML = `<div class="card stack" style="max-width:620px">${player(g, 'w')}${player(g, 'b')}
         <p class="muted">${C2.esc(g.reason || '')}</p><p>Real-time games can't be replayed. Here's the result.</p></div>`;

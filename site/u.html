@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js" defer></script>
-<title>Player · Chess Two</title>
+<title>Player · Squareless Chess</title>
 </head>
 <body>
 <main class="container"></main>
@@ -22,7 +22,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
   async function loadProfile() {
     try {
       const data = await C2.api('/api/users/' + encodeURIComponent(name));
-      document.title = data.username + ' · Chess Two';
+      document.title = data.username + ' · Squareless Chess';
       const isMe = !!me && me.username.toLowerCase() === data.username.toLowerCase();
       const joined = new Date(data.joined).toLocaleDateString();
       const avatarLetter = C2.esc(data.username[0].toUpperCase());
@@ -112,7 +112,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
       };
     } catch (e) {
       if (e.status === 404) {
-        document.title = 'Player not found · Chess Two';
+        document.title = 'Player not found · Squareless Chess';
         main.innerHTML = `<div class="card rise">No player called ${C2.esc(name)}.<br><a class="btn" href="/leaderboard" style="margin-top:12px">Leaderboard</a></div>`;
       } else {
         main.innerHTML = `<div class="card rise">Failed to load profile.<br><a class="btn" href="/play" style="margin-top:12px">Play</a></div>`;

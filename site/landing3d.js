@@ -1,4 +1,4 @@
-// Landing page hero: holographic chess pieces drifting over Chess Two's continuous board.
+// Landing page hero: holographic chess pieces drifting over Squareless Chess's continuous board.
 // Every few seconds a piece launches along one of its chess lines at an enemy; the first thing
 // it hits is taken (spark burst, shockwave, the struck piece dissolves and later re-materialises),
 // which mirrors the game's one rule. Click or tap a piece to flick it.

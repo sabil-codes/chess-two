@@ -12,7 +12,7 @@
 <script src="/engine/engine.js" defer></script>
 <script src="/engine/puzzles.js" defer></script>
 <script src="/kits.js" defer></script>
-<title>Puzzles · Chess Two</title>
+<title>Puzzles · Squareless Chess</title>
 <style>
 .pz-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:22px}
 .pz-head .muted{max-width:62ch}
@@ -55,6 +55,7 @@
       <div class="pz-actions">
         <button class="btn sm" id="btn-reset">Start again</button>
         <button class="btn sm ghost" id="btn-hint">Show hint</button>
+        <button class="btn sm ghost" id="btn-solve">Show solution</button>
         <button class="btn sm primary" id="btn-next" style="margin-left:auto">Next puzzle</button>
       </div>
     </div>
@@ -210,7 +211,8 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     if (reply && reply.side === them){ await new Promise(r => setTimeout(r, 300)); await animate(them, reply.move); }
     if (res.status === 'solved'){
       done = true; solved.add(pz.id);
-      if (user){ $('pts-bal').textContent = String(res.points); say(res.alreadySolved ? `${res.reason} (Already solved before.)` : `${res.reason} +${res.awarded} points.`, 'ok'); }
+      if (user && res.revealed) say(`${res.reason} You saw the solution first, so this one earns no points.`, 'ok');
+      else if (user){ $('pts-bal').textContent = String(res.points); say(res.alreadySolved ? `${res.reason} (Already solved before.)` : `${res.reason} +${res.awarded} points.`, 'ok'); }
       else say(`${res.reason} Play as a guest or sign up to keep the points.`, 'ok');
       reward(); renderTiers(); renderList();
     } else if (res.status === 'continue'){
@@ -261,6 +263,24 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     load(rest.find(p => !solved.has(p.id)) || puzzles[(i + 1) % puzzles.length]);
   });
   $('btn-hint').addEventListener('click', () => { $('pz-hint-box').hidden = !$('pz-hint-box').hidden; });
+  // the answer, played out on the board from the start: your moves and Black's replies
+  $('btn-solve').addEventListener('click', async () => {
+    if (busy) return;
+    if (!solved.has(pz.id) && !confirm('Show the solution? If you then solve this puzzle, it earns no points.')) return;
+    busy = true;
+    let res;
+    try { res = await C2.api('/api/puzzles/' + encodeURIComponent(pz.id) + '/solution', {}); }
+    catch (e){ busy = false; say(e.message, 'bad'); return; }
+    const keep = pz; load(pz); busy = true;
+    say('Here is the solution.');
+    for (const st of res.steps){
+      if (pz !== keep) break;
+      await new Promise(r => setTimeout(r, 450));
+      await animate(st.side, st.move);
+    }
+    done = true; busy = false;
+    say(`${res.reason || 'Solved.'} That is the solution. Start again to play it yourself.`, 'ok');
+  });
   $('pz-tiers').addEventListener('click', e => {
     const b = e.target.closest('button[data-t]'); if (!b || busy) return;
     const list = inTier(+b.dataset.t);

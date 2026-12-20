@@ -1,0 +1,124 @@
+// site/welcome.js: the first-visit welcome on the home page. Magnum Carlton (a parody character, see
+// site/characters.js PARODY_NOTE) introduces the game, Energy mode and your own avatar, then your avatar walks off
+// to its spot at the side of the page, where it stays (a link to the avatar creator).
+//
+// Shown once per browser (localStorage 'sq-welcomed'); ?welcome=1 shows it again, ?welcome=0 never.
+// Needs /vendor/three.min.js, /avatars.js, /avatar3d.js and /characters.js; without WebGL it shows the words only.
+(function(){
+  'use strict';
+  var KEY = 'sq-welcomed';
+  var LINES = [
+    { say: 'Oh. A new player. Welcome to Squareless Chess. I\u2019m Magnum Carlton. Yes, these are shorts. It\u2019s my right.', pose: 'wave' },
+    { say: 'Here\u2019s the deal: it\u2019s chess, but the squares are gone. Drag a piece along its chess line and let go. The first thing it hits is taken.', pose: 'point' },
+    { say: 'Then there\u2019s Energy mode. No turns. Both sides move at once, and every launch spends energy that refills while you wait. Think fast. Not too fast.', pose: 'think' },
+    { say: 'And this is you.', pose: 'point', you: true },
+    { say: 'Shivering. Scared. A tattered little chud. Don\u2019t worry, everyone starts here. Win one game online and you\u2019re a Normie.', pose: 'shrug', you: true },
+    { say: 'Practice against the computer. Maybe one day you\u2019ll be a great player. But not too good. Because then I will suspect you.', pose: 'flex', you: true },
+    { say: 'Off you go. I\u2019ll be watching. Closely.', pose: 'wave', you: true, last: true }
+  ];
+  var CSS = '.wl{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(5,10,8,.86);backdrop-filter:blur(3px);transition:opacity .5s}' +
+    '.wl.out{opacity:0;pointer-events:none}' +
+    '.wl-box{position:relative;width:min(860px,94vw);display:grid;grid-template-columns:230px 1fr 190px;gap:14px;align-items:end}' +
+    '@media (max-width:700px){.wl-box{grid-template-columns:150px 1fr;}.wl-you{grid-column:1 / -1;justify-self:end}}' +
+    '.wl canvas{width:100%;height:auto;aspect-ratio:3/4;display:block}' +
+    '.wl-say{align-self:center;background:#f6f1e4;color:#1d1a17;border-radius:16px;padding:16px 18px;font-size:17px;font-weight:600;line-height:1.4;position:relative;min-height:96px}' +
+    '.wl-say::before{content:"";position:absolute;left:-10px;bottom:26px;border:10px solid transparent;border-right-color:#f6f1e4;border-left:0}' +
+    '.wl-who{display:block;font-size:12px;font-weight:700;color:#8a6a1e;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}' +
+    '.wl-you{transition:opacity .4s,transform .4s;opacity:0;transform:translateY(10px)}.wl-you.on{opacity:1;transform:none}' +
+    '.wl-you small{display:block;text-align:center;color:#cfc6b0;font-size:13px}' +
+    '.wl-foot{grid-column:1 / -1;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:6px}' +
+    '.wl-note{color:#8fa59c;font-size:12px}' +
+    '.wl-dock{position:fixed;left:14px;bottom:14px;z-index:30;width:84px;display:block;text-decoration:none;color:#cfc6b0;font-size:11px;text-align:center}' +
+    '.wl-dock canvas{width:84px;height:112px;display:block}' +
+    '.wl-fly{position:fixed;z-index:61;transition:all .9s cubic-bezier(.5,0,.2,1)}';
+
+  function ready(fn){ if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
+  ready(function(){
+    var A = window.ChessTwoAvatars, A3 = window.ChessTwoAvatar3D, C = window.ChessTwoCharacters, T = window.THREE;
+    if (!A || !window.C2) return;
+    var q = new URLSearchParams(location.search).get('welcome'), seen = false;
+    try { seen = !!localStorage.getItem(KEY); } catch (e) {}
+    var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+    var stage = A3 && T ? A3.createStage(T) : null;
+    var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    window.C2.ready(function(user){
+      var mine = A.specFor(user ? user.username : guestSeed(), 0);
+      var go = function(){ if (q === '1' || (!seen && q !== '0')) show(mine); else dock(mine); };
+      if (user && window.C2.api) window.C2.api('/api/me/buddy').then(function(r){ if (r && r.buddy) mine = A.sanitize(r.buddy); go(); }, go);
+      else go();
+    });
+
+    function guestSeed(){
+      var s = ''; try { s = localStorage.getItem('sq-guest-look') || ''; if (!s){ s = 'guest' + Math.random().toString(36).slice(2, 8); localStorage.setItem('sq-guest-look', s); } } catch (e) { s = 'guest'; }
+      return s;
+    }
+
+    // a canvas that draws an avatar every frame (or once, with reduced motion)
+    function avatarCanvas(spec, view, w, h){
+      var cv = document.createElement('canvas'), av = stage ? A3.build(T, spec, A) : null, anim = { name: 'idle', t: 0 }, time = Math.random() * 3;
+      var dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = w * dpr; cv.height = h * dpr;
+      var x = cv.getContext('2d'), last = performance.now(), alive = true;
+      function frame(t){
+        if (!alive) return;
+        var dt = Math.min(.05, (t - last) / 1000); last = t; time += dt; anim.t += dt;
+        if (anim.name !== 'idle' && anim.t > 2.4) anim = { name: 'idle', t: 0 };
+        if (av && cv.isConnected){ x.setTransform(dpr, 0, 0, dpr, 0, 0); stage.draw(x, w, h, av, { view: view, name: anim.name, t: anim.t, time: still ? 0 : time }); }
+        if (!still || anim.name !== 'idle') requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+      return { el: cv, pose: function(n){ anim = { name: n, t: 0 }; if (still) requestAnimationFrame(frame); }, stop: function(){ alive = false; if (av) av.dispose(); } };
+    }
+
+    function show(mine){
+      var root = document.createElement('div'); root.className = 'wl'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Welcome to Squareless Chess');
+      root.innerHTML = '<div class="wl-box"><div class="wl-mag"></div><div class="wl-say" aria-live="polite"><span class="wl-who">Magnum Carlton</span><span class="wl-text"></span></div>' +
+        '<div class="wl-you"><small>You</small></div><div class="wl-foot"><span class="wl-note"></span><span style="display:flex;gap:10px">' +
+        '<button class="btn sm ghost" type="button" data-wl="skip">Skip</button><button class="btn sm primary" type="button" data-wl="next">Next</button></span></div></div>';
+      document.body.appendChild(root);
+      root.querySelector('.wl-note').textContent = C ? C.PARODY_NOTE : 'Parody character, not a real person.';
+      var mag = avatarCanvas(A.rival('magnum'), 'front', 230, 306), you = avatarCanvas(mine, 'front', 190, 253);
+      root.querySelector('.wl-mag').appendChild(mag.el); root.querySelector('.wl-you').insertBefore(you.el, root.querySelector('.wl-you small'));
+      if (!stage){ mag.el.style.display = 'none'; you.el.style.display = 'none'; }
+      var i = -1, text = root.querySelector('.wl-text'), next = root.querySelector('[data-wl=next]'), youBox = root.querySelector('.wl-you');
+      function step(){
+        i++;
+        if (i >= LINES.length) return finish();
+        var L = LINES[i];
+        text.textContent = L.say; mag.pose(L.pose);
+        youBox.classList.toggle('on', !!L.you);
+        if (L.you && !LINES[i - 1].you) you.pose('sweat');
+        next.textContent = L.last ? 'Let\u2019s go' : 'Next';
+        next.focus();
+      }
+      function finish(){
+        try { localStorage.setItem(KEY, '1'); } catch (e) {}
+        document.removeEventListener('keydown', onKey);
+        // your avatar flies to its spot at the side of the page; the welcome fades away
+        var r = you.el.getBoundingClientRect(), fly = you.el;
+        fly.classList.add('wl-fly'); fly.style.left = r.left + 'px'; fly.style.top = r.top + 'px'; fly.style.width = r.width + 'px'; fly.style.height = r.height + 'px';
+        document.body.appendChild(fly); you.pose('wave');
+        requestAnimationFrame(function(){ requestAnimationFrame(function(){
+          fly.style.left = '14px'; fly.style.top = (innerHeight - 126) + 'px'; fly.style.width = '84px'; fly.style.height = '112px';
+        }); });
+        root.classList.add('out');
+        setTimeout(function(){ root.remove(); mag.stop(); fly.remove(); you.stop(); dock(mine); }, still ? 50 : 950);
+      }
+      function onKey(e){ if (e.key === 'Escape') { i = LINES.length; finish(); } }
+      root.addEventListener('click', function(e){
+        var b = e.target.closest('[data-wl]'); if (!b) return;
+        if (b.dataset.wl === 'skip'){ i = LINES.length; finish(); } else step();
+      });
+      document.addEventListener('keydown', onKey);
+      step();
+    }
+
+    // your avatar, standing at the side of the home page: a link to the avatar creator
+    function dock(mine){
+      if (!stage || document.querySelector('.wl-dock')) return;
+      var a = document.createElement('a'); a.className = 'wl-dock'; a.href = '/character'; a.title = 'Your avatar';
+      var c = avatarCanvas(mine, 'front', 84, 112); a.appendChild(c.el); a.appendChild(document.createTextNode('Your avatar'));
+      document.body.appendChild(a);
+    }
+  });
+})();

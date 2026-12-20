@@ -9,13 +9,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js" defer></script>
-<title>How to play · Chess Two</title>
+<title>How to play · Squareless Chess</title>
 </head>
 <body>
 <main class="container prose">
   <div class="card rise d1">
     <span class="eyebrow">How to play</span>
-    <h2>Chess Two — Rules</h2>
+    <h2>Squareless Chess — Rules</h2>
     <p class="muted" style="margin-top:12px">Chess with no squares. Pieces are round pucks at continuous positions on an 8×8 board. You drag a piece and launch it along a direction its chess move allows; it travels at finite speed, stops at the first thing it touches, and captures it if it is an enemy. Capture the king to win.</p>
   </div>
 
@@ -40,7 +40,7 @@
     <p>Players alternate. On your turn, launch a piece along its chess line. Your clock runs while you decide and pauses while pieces are moving — turn-based games have no check countdown QTE, slowdown, or en-passant QTE. When the motion settles, you gain the increment and the turn passes.</p>
     <p>Defaults: 5 minutes per side, +3 seconds increment. You can run your opponent's clock out, or capture their king, to win. If a side has no legal move it passes; if both sides are stuck, it is a draw.</p>
     <h2>Check and checkmate</h2>
-    <p>Chess Two is built so that the mates you know from chess are mates here too: scholar's mate, back-rank mates, smothered mates, the queen-and-king box and the rest.</p>
+    <p>Squareless Chess is built so that the mates you know from chess are mates here too: scholar's mate, back-rank mates, smothered mates, the queen-and-king box and the rest.</p>
     <p><b>Check</b> — a king is in check when an enemy piece has a clear shot at it. An attack line hits a king whose centre is within about half a square of it, so a king can't hide in the thin gap between two lines. A king on the square next to a line is safe, as in chess.</p>
     <p><b>Reach</b> — a capture lands on the victim's spot, so short-range pieces take only what their range reaches: the king takes within about a square and a half, a pawn strike within about a square and a half to its side. No more taking from two squares away.</p>
     <p><b>Checkmate ends the game at once</b> — if a king is in check and no launch at all could save it (no step, block or capture), the game is over straight away, in both modes. You never have to chase a trapped king around.</p>
@@ -79,7 +79,7 @@
 
   <div class="card">
     <h3>Ranked play</h3>
-    <p>Chess Two maintains separate Elo ratings for turn-based and real-time modes. Everyone starts at 1200. The server referees ranked games and enforces the official rule set, so every match is fair and consistent. Turn-based ranked games are saved in full — params, seed, clocks, all moves — and can be reviewed afterwards.</p>
+    <p>Squareless Chess maintains separate Elo ratings for turn-based and real-time modes. Everyone starts at 1200. The server referees ranked games and enforces the official rule set, so every match is fair and consistent. Turn-based ranked games are saved in full — params, seed, clocks, all moves — and can be reviewed afterwards.</p>
   </div>
 
   <div class="card">

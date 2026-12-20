@@ -79,7 +79,11 @@ const botTier = u => AV.tierFor(Math.floor(((u.games_turns || 0) + (u.games_real
 // the tier their online wins earned, and only skins and gear they own.
 function buddyLook(db, u){
   if (!u) return null;
-  if (u.is_bot) return AV.specFor(u.username, botTier(u));
+  if (u.is_bot){ // simulated players: a look from their name; about one in three wears a parody character's skin
+    const spec = AV.specFor(u.username, botTier(u)), h = [...String(u.username)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+    if (h % 3 === 0) spec.skin = ['magnum', 'checkcaru', 'danny'][(h >>> 3) % 3];
+    return spec;
+  }
   const owned = perksOf(db, u), max = AV.tierFor(winsOf(db, u));
   let saved = null;
   try { saved = u.buddy ? JSON.parse(u.buddy) : null; } catch (e) { saved = null; }

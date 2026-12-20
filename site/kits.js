@@ -1,4 +1,4 @@
-// site/kits.js – Procedural piece kits for Chess Two.
+// site/kits.js – Procedural piece kits for Squareless Chess.
 // UMD: window.ChessTwoKits in browser, module.exports in Node.
 ;(function(root, factory){
   if (typeof module === 'object' && typeof module.exports === 'object') {
@@ -15,14 +15,36 @@
   var GL = { p: '\u265F', n: '\u265E', b: '\u265D', r: '\u265C', q: '\u265B', k: '\u265A' };
 
   // ---- helper: draw a subtle vector glyph overlay ----
+  // the chess symbol on a puck: big, with a dark outline so it reads on light and dark pucks alike
   function drawGlyph(ctx, type, side, x, y, r){
     ctx.save();
     ctx.translate(x, y);
-    ctx.font = 'bold ' + Math.round(r * 1.3) + 'px sans-serif';
+    ctx.font = 'bold ' + Math.round(r * 1.45) + 'px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = side === 'w' ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.85)';
-    ctx.fillText(GL[type] || GL.p, 0, 1);
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(1.5, r * .16);
+    ctx.strokeStyle = side === 'w' ? 'rgba(40,30,20,.92)' : 'rgba(0,0,0,.85)';
+    ctx.strokeText(GL[type] || GL.p, 0, r * .04);
+    ctx.fillStyle = side === 'w' ? '#fffdf6' : '#f1c96a';
+    ctx.fillText(GL[type] || GL.p, 0, r * .04);
+    ctx.restore();
+    typeMarks(ctx, type, side, x, y, r);
+  }
+  // marks on a puck's rim, so the piece types differ in outline too: the pawn is plain, the knight has an ear,
+  // the bishop a mitre slit, the rook battlements, the queen a crown of points, the king a cross
+  function typeMarks(ctx, type, side, x, y, r){
+    if (type === 'p') return;
+    var fg = side === 'w' ? '#f4ecd6' : '#2a2420', edge = side === 'w' ? 'rgba(60,45,25,.9)' : 'rgba(241,201,106,.9)';
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = fg; ctx.strokeStyle = edge; ctx.lineWidth = Math.max(1, r * .07); ctx.lineJoin = 'round';
+    var shape = function(){ ctx.fill(); ctx.stroke(); };
+    if (type === 'n'){ ctx.beginPath(); ctx.moveTo(-r * .62, -r * .72); ctx.lineTo(-r * .38, -r * 1.22); ctx.lineTo(-r * .1, -r * .95); ctx.closePath(); shape(); }
+    else if (type === 'b'){ ctx.beginPath(); ctx.ellipse(0, -r * 1.02, r * .2, r * .3, 0, 0, Math.PI * 2); shape(); ctx.beginPath(); ctx.moveTo(-r * .1, -r * 1.12); ctx.lineTo(r * .12, -r * .92); ctx.stroke(); }
+    else if (type === 'r'){ for (var i = -1; i <= 1; i++){ ctx.beginPath(); ctx.rect(i * r * .38 - r * .13, -r * 1.2, r * .26, r * .3); shape(); } }
+    else if (type === 'q'){ for (var j = -2; j <= 2; j++){ var a = -Math.PI / 2 + j * .42; ctx.beginPath(); ctx.moveTo(Math.cos(a - .14) * r * .92, Math.sin(a - .14) * r * .92); ctx.lineTo(Math.cos(a) * r * 1.3, Math.sin(a) * r * 1.3); ctx.lineTo(Math.cos(a + .14) * r * .92, Math.sin(a + .14) * r * .92); ctx.closePath(); shape(); } }
+    else if (type === 'k'){ ctx.beginPath(); ctx.rect(-r * .09, -r * 1.42, r * .18, r * .5); ctx.rect(-r * .25, -r * 1.3, r * .5, r * .17); shape();
+}
     ctx.restore();
   }
 
@@ -354,6 +376,7 @@
   }
   var dinosaurs = {
     id: 'dinosaurs',
+    sized: true, // its dinosaurs are sized by rank already
     name: 'Dinosaurs',
     price: 500,
     dinos: { p: 'Compsognathus', n: 'Velociraptor', b: 'Pachycephalosaurus', r: 'Ankylosaurus', q: 'Spinosaurus', k: 'Tyrannosaurus rex' },
@@ -529,8 +552,12 @@
   var kitMap = {};
   for (var i = 0; i < kits.length; i++) kitMap[kits[i].id] = kits[i];
 
+  // pawns a little smaller, kings and queens full size, so the types differ at a glance (drawing only: every
+  // piece's hitbox is the same size)
+  var SIZE = { p: .82, n: .92, b: .92, r: .96, q: 1, k: 1 };
   function drawKitPiece(ctx, p, x, y, r, kitId, opts){
     var kit = kitMap[kitId];
+    if (!(kit && kit.sized)) r *= SIZE[p.type] || 1;
     if (kit && kit.drawKitPiece) kit.drawKitPiece(ctx, p, x, y, r, kitId, opts);
     else drawGlyph(ctx, p.type, p.side, x, y, r); // fallback
   }
@@ -551,6 +578,8 @@
     kits: kits,
     kitMap: kitMap,
     drawKitPiece: drawKitPiece,
-    drawDino: drawDino
+    drawDino: drawDino,
+    typeMarks: typeMarks,
+    SIZE: SIZE
   };
 });

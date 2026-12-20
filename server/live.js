@@ -1,4 +1,4 @@
-// Live games: ranked matchmaking and server-run Chess Two games over WebSockets.
+// Live games: ranked matchmaking and server-run Squareless Chess games over WebSockets.
 //
 // The server is the referee. It runs every game with the shared engine (engine/engine.js) on a fixed
 // 60-tick clock, so both modes are authoritative: clients only send requests ("launch piece i toward

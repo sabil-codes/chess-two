@@ -1,4 +1,4 @@
-// The Chess Two website: static pages, the game, the API, and live ranked games.
+// The Squareless Chess website: static pages, the game, the API, and live ranked games.
 'use strict';
 const path = require('node:path');
 const fs = require('node:fs');
@@ -103,7 +103,7 @@ function createApp(opts = {}){
       if (p) return community.chatPersona(p, elo);
       // accounts of the retired bot fleet play the same way; the practice opponent (tools/bot.js) plays for itself
       if (practice.has(row.username.toLowerCase())) return null;
-      return community.chatPersona({ username: row.username, persona: 'regular Chess Two player', elo_turns: elo }, elo);
+      return community.chatPersona({ username: row.username, persona: 'regular Squareless Chess player', elo_turns: elo }, elo);
     },
   };
 

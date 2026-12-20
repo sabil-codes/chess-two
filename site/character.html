@@ -14,7 +14,7 @@
 <script src="/avatar3d.js" defer></script>
 <script src="/characters.js" defer></script>
 <script src="/parody-lines.js" defer></script>
-<title>Avatar creator · Chess Two</title>
+<title>Avatar creator · Squareless Chess</title>
 <style>
 .cc{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;align-items:start;margin-top:22px}
 @media (max-width:820px){.cc{grid-template-columns:minmax(0,1fr)}}
@@ -105,7 +105,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     f.push(`<div class="cc-field"><h4>Hair</h4><div class="cc-opts">${A.HAIR.map(h => opt('hair', h, esc(label(h)))).join('')}</div></div>`);
     f.push(`<div class="cc-field"><h4>Hair colour</h4><div class="cc-opts">${A.HAIR_COLORS.map(h => opt('hairColor', h, '', ` class="sw" aria-label="Hair colour ${esc(h)}" style="background:${esc(h)}"`)).join('')}</div></div>`);
     f.push(`<div class="cc-field"><h4>Eyes</h4><div class="cc-opts">${A.EYES.map(h => opt('eyes', h, esc(label(h)))).join('')}</div></div>`);
-    f.push(`<div class="cc-field"><h4>Outfit tier</h4><div class="cc-opts">${A.TIERS.map(t => opt('tier', String(t.id), esc(t.name) + (t.id > maxTier ? ' 🔒' : ''), t.id > maxTier ? ` class="locked" title="${esc(t.name)} unlocks at ${t.wins} online ${t.wins === 1 ? 'win' : 'wins'}"` : '')).join('')}</div><p class="muted">Win games in the online arena to unlock the next outfit. Your first win makes you a Rookie.</p></div>`);
+    f.push(`<div class="cc-field"><h4>Outfit tier</h4><div class="cc-opts">${A.TIERS.map(t => opt('tier', String(t.id), esc(t.name) + (t.id > maxTier ? ' 🔒' : ''), t.id > maxTier ? ` class="locked" title="${esc(t.name)} unlocks at ${t.wins} online ${t.wins === 1 ? 'win' : 'wins'}"` : '')).join('')}</div><p class="muted">Win games in the online arena to unlock the next outfit. Everyone starts as a shivering Chud; your first win makes you a Normie.</p></div>`);
     $('fields').innerHTML = f.join('');
     const s = [];
     s.push(`<div class="cc-field"><h4>Skins</h4><div class="cc-opts">${opt('skin', '', 'None')}${A.SKINS.map(k => opt('skin', k.id, esc(k.name) + (own('skin-' + k.id) ? '' : ' 🔒'), own('skin-' + k.id) ? '' : ` class="locked" title="In the Shop for ${k.price} Coins"`)).join('')}</div></div>`);

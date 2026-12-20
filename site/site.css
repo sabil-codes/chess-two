@@ -1,4 +1,4 @@
-/* Chess Two site design system. One file, used by every page in site/.
+/* Squareless Chess site design system. One file, used by every page in site/.
    Tokens first; components below. Match the game: felt blue, ivory and ebony pucks, brass accent. */
 :root{
   --bg:#0b1210; --bg-2:#0f1815; --panel:rgba(20,31,28,.72); --panel-solid:#141f1c; --raise:rgba(255,255,255,.04);

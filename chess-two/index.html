@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Chess Two</title>
-<meta name="claude:search" content="Chess Two is a continuous, physics-style chess game on a felt board: pieces are chess symbols you drag and launch along their chess lines, stopping at the first piece they touch and capturing enemies. Play turn-based with a chess clock or real-time with energy bars, against the computer or a friend on one screen. Every rule can be tuned. Play online with a friend by sharing a game code, and castle or take en passant with a quick reaction. Also known as kinetic chess, flick chess, or real-time chess.">
+<title>Squareless Chess</title>
+<meta name="claude:search" content="Squareless Chess is a continuous, physics-style chess game on a felt board: pieces are chess symbols you drag and launch along their chess lines, stopping at the first piece they touch and capturing enemies. Play turn-based with a chess clock or real-time with energy bars, against the computer or a friend on one screen. Every rule can be tuned. Play online with a friend by sharing a game code, and castle or take en passant with a quick reaction. Also known as kinetic chess, flick chess, or real-time chess.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -45,17 +45,26 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .chip.w{background:#f2eee2}.chip.b{background:#2a2521}
 .flag{font-size:15px;line-height:1}.flag:empty,.av[hidden]{display:none}
 .av{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:700;color:#141210;flex:none}
-/* Board Buddies (site/characters.js): beside the board on wide screens, a small one in the name row otherwise */
+/* Avatars (site/avatar3d.js): in a column left of the board, yours by your bar seen from behind, your opponent's by
+   theirs facing you; on phones a smaller one in the name row */
 .bar{position:relative}
-.buddy{position:absolute;right:calc(100% + 10px);width:150px;height:200px;pointer-events:none}
+.buddy{position:absolute;right:calc(100% + 8px);width:170px;height:226px;pointer-events:none}
+body.avs .wrap{max-width:1360px}
+body.avs .arena{margin-left:184px;width:min(calc(100vw - 594px),calc(100dvh - 140px),700px)}
 .b3on .buddy,.b3on .bmini{visibility:hidden} /* the 3D board stands the avatars beside the board itself */
 .bar.top .buddy{top:-6px}.bar.bottom .buddy{bottom:-6px}
-.bmini{width:26px;height:34px;flex:none;display:none}
+.bmini{width:52px;height:68px;flex:none;display:none;margin:-18px 0 -16px}
 .bubble{position:absolute;right:calc(100% + 60px);max-width:230px;padding:7px 11px;border-radius:12px;background:#f6f1e4;color:#1d1a17;font-size:13px;font-weight:600;line-height:1.3;box-shadow:0 6px 18px -6px rgba(0,0,0,.45);z-index:4;pointer-events:none;animation:bub .25s ease-out}
-.bar.top .bubble{top:-40px}.bar.bottom .bubble{bottom:150px}
+.bar.top .bubble{top:-44px;right:calc(100% + 30px)}.bar.bottom .bubble{bottom:200px;right:calc(100% + 30px)}
 .bubble::after{content:"";position:absolute;bottom:-6px;right:18px;border:6px solid transparent;border-top-color:#f6f1e4;border-bottom:0}
 @keyframes bub{from{transform:translateY(6px) scale(.96);opacity:0}}
-@media (max-width:1400px){
+@media (max-width:1100px){
+  .buddy{width:120px;height:160px}
+  body.avs .arena{margin-left:132px;width:min(calc(100vw - 542px),calc(100dvh - 140px),700px)}
+  .bar.bottom .bubble{bottom:140px}
+}
+@media (max-width:860px){
+  body.avs .arena{margin-left:auto;width:min(100%,calc(100dvh - 130px))}
   .buddy{display:none}.bmini:not([hidden]){display:block}
   .bubble{right:auto;left:0;max-width:min(260px,80vw)}.bar.top .bubble{top:calc(100% + 4px)}.bar.bottom .bubble{bottom:calc(100% + 4px)}
   .bubble::after{right:auto;left:16px}.bar.top .bubble::after{bottom:auto;top:-6px;border-top-color:transparent;border-bottom:6px solid #f6f1e4}
@@ -213,7 +222,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
 </head>
 <body>
 <nav class="sitebar" id="sitebar" hidden>
-  <a class="home" href="/">Chess Two</a><a href="/play">Play</a><a href="/friends">Friends</a><a class="opt" href="/leaderboard">Leaderboard</a><a class="opt" href="/rules">How to play</a>
+  <a class="home" href="/">Squareless Chess</a><a href="/play">Play</a><a href="/friends">Friends</a><a class="opt" href="/leaderboard">Leaderboard</a><a class="opt" href="/rules">How to play</a>
   <span class="sp"></span><a id="sitebar-me" href="/login">Log in</a>
 </nav>
 <div id="slash" aria-hidden="true"></div>
@@ -230,10 +239,10 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
         <span class="viewsw" id="viewsw" role="group" aria-label="Board view"><button type="button" data-view="2d" aria-pressed="true" title="Flat board">2D</button><button type="button" data-view="3d" aria-pressed="false" title="Holographic 3D board (V)">3D</button></span></div>
     </div>
     <div class="boardwrap">
-      <canvas id="board" aria-label="Chess Two board"></canvas>
+      <canvas id="board" aria-label="Squareless Chess board"></canvas>
       <div class="overlay" id="overlay">
         <div class="card">
-          <h2 id="ov-title">Chess Two</h2>
+          <h2 id="ov-title">Squareless Chess</h2>
           <p id="ov-text">You play white and move first. Press on a piece, drag toward where you want it to go, and let go to launch it.</p>
           <button class="primary" id="ov-btn">Start game</button>
         </div>
@@ -252,7 +261,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
   </section>
 
   <aside class="panel">
-    <h1>Chess Two</h1>
+    <h1>Squareless Chess</h1>
     <p class="tag">Chess without squares. Launch your pieces along their chess lines; the first thing they hit is taken.</p>
     <div class="tabs" role="tablist">
       <button class="tab" role="tab" id="tab-play" aria-selected="true" aria-controls="pane-play">Play</button>
@@ -724,7 +733,13 @@ function drawHints(p){
     }
   } else if (p.type === 'k' && P.kingStep){ // the eight one-square steps, dim where the king may not go
     for (const a of candidates(p)){
-      if (a.mode === 'castle' || a.caps.length) continue;
+      if (a.mode === 'castle') continue;
+      if (a.caps.length){ // a piece it can take, on any of the eight squares around it
+        const q = a.caps[0], e = G.launchError(p,a);
+        ctx.save(); ctx.setLineDash([]); ctx.strokeStyle = e ? C.chalk+'.12)' : C.hit; ctx.globalAlpha = e ? 1 : .75; ctx.lineWidth = Math.max(1.5,U*.04);
+        ctx.beginPath(); ctx.arc(q.x*U,q.y*U,R*U*1.08,0,Math.PI*2); ctx.stroke(); ctx.restore();
+        continue;
+      }
       ctx.beginPath(); ctx.arc(a.ex*U,a.ey*U,R*U*.55,0,Math.PI*2);
       const e = G.launchError(p,a);
       ctx.strokeStyle = !e || e.code !== 'check' ? C.chalk+'.4)' : C.chalk+'.1)'; ctx.stroke();
@@ -765,13 +780,15 @@ function drawGlyph(type, side, x, y, size, glow, glowCol, r){
   ctx.restore();
 }
 function drawPiece(p){
-  const lift = p.h*U*.6*LIFT(), sc = 1+.3*p.h, r = G.rad(p)*U*sc, x = p.x*U, y = p.y*U-lift;
+  const lift = p.h*U*.6*LIFT(), sc = 1+.3*p.h, x = p.x*U, y = p.y*U-lift;
   FX.pieceIn(p,x,y);
-  const K = kit(), dim = p.mv ? 1 : (turns() ? (p.rest > 0 ? .45 : 1) : (p.cd > 0 ? .7 : 1));
+  // drawn a little smaller for pawns, full size for kings and queens, so the types differ at a glance (site/kits.js)
+  const KL = window.ChessTwoKits, K = kit(), sz = KL && KL.SIZE && !(K && K.kitMap[KIT].sized) ? KL.SIZE[p.type] || 1 : 1;
+  const r = G.rad(p)*U*sc*(K ? 1 : sz), dim = p.mv ? 1 : (turns() ? (p.rest > 0 ? .45 : 1) : (p.cd > 0 ? .7 : 1));
   if (K){ // a piece kit draws its own shadow, body and glyph, upright for either player
     ctx.save(); ctx.globalAlpha *= Math.max(.6,dim); ctx.translate(x,y); if (FLIP()) ctx.rotate(Math.PI);
     try { K.drawKitPiece(ctx,p,0,0,r,KIT,{highlight:st.sel === p}); } catch (e) { KIT = ''; }
-    ctx.restore(); ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.restore(); ctx.beginPath(); ctx.arc(x,y,r*sz,0,Math.PI*2);
   } else {
   ctx.fillStyle = `rgba(0,0,0,${.28-.14*p.h})`;
   ctx.beginPath(); ctx.ellipse(p.x*U,p.y*U+G.rad(p)*U*.7*LIFT(),G.rad(p)*U*.78*(1-.2*p.h),G.rad(p)*U*.22*(1-.2*p.h),0,0,Math.PI*2); ctx.fill();
@@ -798,6 +815,7 @@ function drawPiece(p){
   if (!K){
     const a0 = ctx.globalAlpha; ctx.globalAlpha = a0*dim;
     drawGlyph(p.type,p.side,x,y,r*1.35,0,null,r);
+    if (KL && KL.typeMarks){ ctx.save(); ctx.translate(x,y); if (FLIP()) ctx.rotate(Math.PI); KL.typeMarks(ctx,p.type,p.side,0,0,r); ctx.restore(); }
     ctx.globalAlpha = a0;
   }
   FX.pieceOut();
@@ -1082,7 +1100,7 @@ const INTRO_STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let boot = INTRO_STILL ? 1 : 0;
 const ease = t => t < .5 ? 4*t*t*t : 1-((-2*t+2)**3)/2; // ease-in-out cubic
 const seg = (k, a, b) => clamp((k-a)/(b-a),0,1);
-// Five ways a classic lined chessboard turns into Chess Two's open field. 'eclipse' is the rare one; it gets
+// Five ways a classic lined chessboard turns into Squareless Chess's open field. 'eclipse' is the rare one; it gets
 // likelier the stronger the players are, so a high-rated match sometimes opens under a golden eclipse.
 const INTRO_STYLES = ['aether','vortex','prism','magnetic','eclipse'];
 function pickIntroStyle(elo, rnd){
@@ -1920,7 +1938,7 @@ function netLeave(quiet){
   setup(); st.running = false; setNames(); netUi();
   if (!quiet){
     netStatus('Create a game, then send your friend the code or the link. You play White; they play Black on their own device.');
-    el('ov-title').textContent = 'Chess Two'; el('ov-text').textContent = introText(); el('ov-btn').textContent = 'Start game';
+    el('ov-title').textContent = 'Squareless Chess'; el('ov-text').textContent = introText(); el('ov-btn').textContent = 'Start game';
     el('ov-btn').hidden = false; el('overlay').hidden = false;
   }
 }
@@ -2103,7 +2121,7 @@ el('kit').addEventListener('change', e => {
 // from the front, like a classic handheld monster battle. Rival lines: site/parody-lines.js. Intros: site/intros.js.
 // Boards: site/boards.js. All visual only: nothing here changes the game.
 const BUD = {w:null, b:null}, BEM = {w:null, b:null}, TEST_LOOK = {w:undefined, b:undefined};
-let RIVAL = ''; try { RIVAL = localStorage.getItem('chess-two-rival') || ''; } catch (e) {}
+let RIVAL = 'magnum'; try { const v = localStorage.getItem('chess-two-rival'); if (v !== null) RIVAL = v; } catch (e) {} // the computer plays as a parody rival unless you pick plain
 let budTime = 0, emoteAt = 0, rival = null, MY_AV = null, AVSTAGE = null, AVLOAD = null;
 const AVR = {w:null, b:null}; // built 3D avatars: {key, av}
 const CHS = () => window.ChessTwoCharacters, PLS = () => window.ChessTwoParodyLines, AVS = () => window.ChessTwoAvatars;
@@ -2137,6 +2155,7 @@ function buddyRefresh(){
   else { BUD.w = myLook(); BUD.b = st.mode === 'pvp' ? A.specFor('Player two') : RIVAL ? A.rival(RIVAL) : A.sanitize({body:'m', hair:'buzz', hairColor:'#3f6fd6', eyes:'sharp', tier:3, gear:{face:'shades'}}); }
   if (TEST_LOOK.b !== undefined && !NET) BUD.b = TEST_LOOK.b;
   for (const n of ['w','b']){ el('buddy-'+n).hidden = el('bmini-'+n).hidden = !BUD[n]; if (!BUD[n]) BEM[n] = null; }
+  document.body.classList.toggle('avs', !!(BUD.w || BUD.b) && AVSTAGE !== false); // room for the avatar column (none without WebGL)
   el('rival-wrap').hidden = st.mode === 'pvp' || !!NET;
   el('rival').value = RIVAL;
   const note = el('parody-note');
@@ -2224,7 +2243,7 @@ function buddyTick(dt){
   }
   if (B3) return; // the 3D board stands the avatars on the board's corners itself (see draw3d)
   if (!window.THREE || !window.ChessTwoAvatar3D) return;
-  if (AVSTAGE === null) AVSTAGE = window.ChessTwoAvatar3D.createStage(window.THREE) || false; // false: no WebGL here, so no avatars
+  if (AVSTAGE === null){ AVSTAGE = window.ChessTwoAvatar3D.createStage(window.THREE) || false; if (!AVSTAGE) document.body.classList.remove('avs'); } // false: no WebGL here, so no avatars
   if (!AVSTAGE) return;
   const dpr2 = Math.min(2,window.devicePixelRatio || 1);
   for (const n of ['w','b']){
@@ -2398,7 +2417,7 @@ function rkLeave(quiet){
   el('rk-cancel').textContent = 'Cancel search'; el('rk-title').textContent = 'Ranked';
   if (r && r.challenge) try { history.replaceState(null,'',location.pathname+location.hash); } catch (e) {}
   if (NET && NET.ranked) netLeave(quiet);
-  else if (!quiet){ el('ov-title').textContent = 'Chess Two'; el('ov-text').textContent = introText(); el('ov-btn').textContent = 'Start game'; }
+  else if (!quiet){ el('ov-title').textContent = 'Squareless Chess'; el('ov-text').textContent = introText(); el('ov-btn').textContent = 'Start game'; }
   rkUi(); rkStatus(RK_IDLE);
 }
 for (const b of document.querySelectorAll('[data-rk]')) b.addEventListener('click', () => rkStart(b.dataset.rk));
@@ -2475,7 +2494,7 @@ el('net-code').addEventListener('keydown', e => { if (e.key === 'Enter'){ audioI
 el('net-leave').addEventListener('click', () => netLeave());
 el('net-copy').addEventListener('click', () => {
   if (!NET) return;
-  const t = 'Play Chess Two with me: open '+inviteLink()+' and join game '+NET.code+'.';
+  const t = 'Play Squareless Chess with me: open '+inviteLink()+' and join game '+NET.code+'.';
   const ok = () => netStatus('Invite copied. Game code '+codeHtml(NET.code)+'. Waiting for your friend.');
   if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok,() => netStatus('Copy this code for your friend: '+codeHtml(NET.code)));
   else netStatus('Copy this code for your friend: '+codeHtml(NET.code));

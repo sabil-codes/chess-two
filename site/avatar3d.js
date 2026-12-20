@@ -1,4 +1,4 @@
-// site/avatar3d.js: 3D avatars for Chess Two, built from a few low-poly shapes with cel shading (Three.js r147).
+// site/avatar3d.js: 3D avatars for Squareless Chess, built from a few low-poly shapes with cel shading (Three.js r147).
 // Chibi proportions in the spirit of handheld RPG trainer sprites; every design here is original.
 // UMD: window.ChessTwoAvatar3D / module.exports. Needs THREE passed in, and site/avatars.js for the data.
 //
@@ -19,14 +19,14 @@
   function outfit(spec){
     var O = { top: '#8b8f86', trim: '#6b6f68', sleeves: 'short', bottom: '#5b5f6a', cut: 'shorts', shoes: '#6b5a44', shoe: 'worn',
       tatters: false, jacket: null, vest: null, coat: null, cape: null, cap: null, circlet: false, gloves: null, belt: null,
-      tophat: false, headset: false, stache: false, tie: null, plates: null, stripe: null, collar: null };
+      tophat: false, headset: false, stache: false, tie: null, plates: null, stripe: null, collar: null, horse: null };
     var k = spec.skin;
     if (k === 'paleo') return Object.assign(O, { top: '#d8c9a3', trim: '#b8a57a', sleeves: 'short', bottom: '#8a7a55', cut: 'shorts', shoes: '#5a3e22', shoe: 'boot', vest: '#6b7a3a', belt: '#4a3a24' });
     if (k === 'labcoat') return Object.assign(O, { top: '#7aa7d9', trim: '#5a87b9', sleeves: 'long', bottom: '#3a3f4a', cut: 'pants', shoes: '#2b2b2b', shoe: 'sneaker', coat: '#f4f6f6' });
     if (k === 'astro') return Object.assign(O, { top: '#eef1f4', trim: '#c9d0d8', sleeves: 'long', bottom: '#eef1f4', cut: 'pants', shoes: '#c9d0d8', shoe: 'boot', stripe: '#f08a24', collar: '#9aa4b0', gloves: '#eef1f4' });
     if (k === 'knight') return Object.assign(O, { top: '#9aa4ae', trim: '#6e7882', sleeves: 'long', bottom: '#6e7882', cut: 'pants', shoes: '#5a626a', shoe: 'boot', plates: '#c3cbd3', vest: '#2f55a8', gloves: '#6e7882' });
     if (k === 'racer') return Object.assign(O, { top: '#1b1d22', trim: '#2fd3b4', sleeves: 'long', bottom: '#1b1d22', cut: 'pants', shoes: '#1b1d22', shoe: 'sneaker', stripe: '#2fd3b4', gloves: '#1b1d22' });
-    if (k === 'magnum') return Object.assign(O, { top: '#3a6ed6', trim: '#2a54aa', sleeves: 'short', bottom: '#c9b48a', cut: 'shorts', shoes: '#f2eee2', shoe: 'sneaker', collar: '#5a8ae6' });
+    if (k === 'magnum') return Object.assign(O, { top: '#3a6ed6', trim: '#2a54aa', sleeves: 'short', bottom: '#c9b48a', cut: 'shorts', shoes: '#f2eee2', shoe: 'sneaker', collar: '#5a8ae6', horse: '#f4f1e6' });
     if (k === 'checkcaru') return Object.assign(O, { top: '#c8433a', trim: '#a0332c', sleeves: 'long', bottom: '#2b2f36', cut: 'pants', shoes: '#f2eee2', shoe: 'sneaker', headset: true });
     if (k === 'danny') return Object.assign(O, { top: '#2b2f36', trim: '#1b1d22', sleeves: 'long', bottom: '#2b2f36', cut: 'pants', shoes: '#111', shoe: 'boot', tophat: true, stache: true, tie: '#b8352c', collar: '#f2eee2' });
     switch (spec.tier){
@@ -44,19 +44,23 @@
     var ramp = new T.DataTexture(new Uint8Array([90, 90, 90, 255, 175, 175, 175, 255, 255, 255, 255, 255]), 3, 1, T.RGBAFormat);
     ramp.minFilter = ramp.magFilter = T.NearestFilter; ramp.needsUpdate = true;
     var cache = {};
-    return { ramp: ramp, mat: function(hex){ return cache[hex] || (cache[hex] = new T.MeshToonMaterial({ color: new T.Color(hex), gradientMap: ramp })); },
-      dispose: function(){ for (var k in cache) cache[k].dispose(); ramp.dispose(); } };
+    // the ink outline: each part drawn again, inside out and pushed out along its normals, in dark ink
+    var ink = new T.MeshBasicMaterial({ color: 0x1b1512, side: T.BackSide });
+    ink.onBeforeCompile = function(sh){ sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += normalize(objectNormal) * 0.0075;'); };
+    ink.userData.ink = true;
+    return { ramp: ramp, ink: ink, mat: function(hex){ return cache[hex] || (cache[hex] = new T.MeshToonMaterial({ color: new T.Color(hex), gradientMap: ramp })); },
+      dispose: function(){ for (var k in cache) cache[k].dispose(); ramp.dispose(); ink.dispose(); } };
   }
 
   // ---- the face: eyes, brows and mouth drawn on a canvas, wrapped onto the front of the head ----
   function drawFace(x, expr, eyes, stache, body){
     x.clearRect(0, 0, 128, 128);
-    var ey = 64, ex = 30, sharp = eyes === 'sharp', sleepy = eyes === 'sleepy';
+    var ey = 74, ex = 30, sharp = eyes === 'sharp', sleepy = eyes === 'sleepy';
     x.lineCap = 'round';
     for (var s = -1; s <= 1; s += 2){
       var cx = 64 + s * ex;
       if (expr === 'happy'){ x.strokeStyle = '#1d1a17'; x.lineWidth = 6; x.beginPath(); x.arc(cx, ey + 6, 11, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); continue; }
-      var h = expr === 'scared' ? 26 : sleepy ? 14 : sharp ? 18 : 22, w = expr === 'scared' ? 17 : 15;
+      var h = expr === 'scared' ? 30 : sleepy ? 16 : sharp ? 22 : 27, w = expr === 'scared' ? 20 : 18;
       x.fillStyle = '#1d1a17'; x.beginPath(); x.ellipse(cx, ey, w * .62, h * .62, 0, 0, TAU); x.fill();
       x.fillStyle = expr === 'scared' ? '#5a7fa8' : '#3a5a8a'; x.beginPath(); x.ellipse(cx, ey + 3, w * .48, h * .42, 0, 0, TAU); x.fill();
       x.fillStyle = '#fff'; x.beginPath(); x.arc(cx - 4, ey - h * .25, expr === 'scared' ? 3 : 4.5, 0, TAU); x.fill();
@@ -74,8 +78,8 @@
       }
     }
     // blush, then the mouth
-    x.fillStyle = 'rgba(230,110,100,.32)'; x.beginPath(); x.ellipse(24, 86, 9, 5, 0, 0, TAU); x.ellipse(104, 86, 9, 5, 0, 0, TAU); x.fill();
-    var my = 98; x.strokeStyle = '#5a2a22'; x.lineWidth = 5; x.fillStyle = '#5a2a22';
+    x.fillStyle = 'rgba(230,110,100,.32)'; x.beginPath(); x.ellipse(24, 94, 9, 5, 0, 0, TAU); x.ellipse(104, 94, 9, 5, 0, 0, TAU); x.fill();
+    var my = 106; x.strokeStyle = '#5a2a22'; x.lineWidth = 5; x.fillStyle = '#5a2a22';
     if (expr === 'scared'){ x.beginPath(); x.moveTo(52, my); for (var i = 0; i <= 6; i++) x.lineTo(52 + i * 4, my + (i % 2 ? -3 : 3)); x.stroke(); }
     else if (expr === 'happy'){ x.fillStyle = '#fff'; x.beginPath(); x.arc(64, my - 4, 12, .1 * Math.PI, .9 * Math.PI); x.closePath(); x.fill(); x.stroke(); }
     else if (expr === 'confident'){ x.beginPath(); x.moveTo(52, my); x.quadraticCurveTo(62, my + 6, 76, my - 5); x.stroke(); }
@@ -95,11 +99,11 @@
     var kit = toonKit(T), M = kit.mat, O = outfit(spec), geos = [];
     var G = function(g){ geos.push(g); return g; };
     var mesh = function(g, hex, x, y, z){ var m = new T.Mesh(G(g), M(hex)); m.position.set(x || 0, y || 0, z || 0); return m; };
-    var sph = function(r, sx, sy, sz){ return new T.SphereGeometry(r, 12, 9).scale(sx || 1, sy || 1, sz || 1); };
+    var sph = function(r, sx, sy, sz){ return new T.SphereGeometry(r, 14, 11).scale(sx || 1, sy || 1, sz || 1); };
     var cyl = function(r0, r1, h){ return new T.CylinderGeometry(r0, r1, h, 8).translate(0, -h / 2, 0); }; // hangs down from its pivot
     var skin = A ? A.toneHex(spec.tone) : '#f4d6c3';
     var body = spec.body, wide = body === 'm' ? 1.2 : body === 'f' ? .88 : 1, hips = body === 'f' ? 1.14 : 1;
-    if (body === 'f' && !spec.skin && spec.tier <= 1) O.cut = 'skirt'; // her Chud and Rookie outfits have a skirt (torn on the Chud)
+    if (body === 'f' && !spec.skin && spec.tier <= 1) O.cut = 'skirt'; // her Chud and Normie outfits have a skirt (torn on the Chud)
     var frail = spec.skin ? 1 : (spec.tier === 0 ? .82 : spec.tier === 1 ? .92 : 1); // the chud's arms and legs are thin
 
     var root = new T.Group(), hipsG = new T.Group(), torso = new T.Group(), neck = new T.Group(), head = new T.Group();
@@ -138,14 +142,20 @@
     if (O.stripe) torso.add(mesh(new T.BoxGeometry(.25 * wide, .02, .2), O.stripe, 0, .14, 0));
     if (O.belt) torso.add(mesh(new T.CylinderGeometry(.106 * hips, .106 * hips, .025, 10), O.belt, 0, .02, 0), mesh(new T.BoxGeometry(.03, .03, .02), '#d1a23a', 0, .02, .105));
     if (O.collar) torso.add(mesh(new T.TorusGeometry(.055, .014, 6, 12).rotateX(Math.PI / 2), O.collar, 0, .25, 0));
+    if (O.horse){ // a little horse head on the chest (Magnum Carlton's shirt), white on the shirt
+      var hs = new T.Shape(), hp = [[0,0],[.5,0],[.5,.25],[.85,.55],[.95,.75],[.8,.85],[.55,.7],[.6,1],[.45,1.05],[.2,.95],[.05,.65],[0,.3]];
+      hs.moveTo(hp[0][0], hp[0][1]); for (var hi = 1; hi < hp.length; hi++) hs.lineTo(hp[hi][0], hp[hi][1]);
+      var hg = new T.ExtrudeGeometry(hs, { depth: .15, bevelEnabled: false }).translate(-.47, -.5, 0).scale(.075, .075, .075);
+      torso.add(mesh(hg, O.horse, -.04 * wide, .16, .094));
+    }
     if (O.tie) torso.add(mesh(new T.BoxGeometry(.025, .12, .012), O.tie, 0, .17, .105));
     if (O.cut === 'skirt'){ torso.add(mesh(new T.CylinderGeometry(.1 * hips, .16 * hips, .13, 10).translate(0, -.045, 0), O.bottom));
       if (O.tatters) for (var q = 0; q < 6; q++){ var aq = q / 6 * TAU + .3; torso.add(mesh(new T.ConeGeometry(.02, .04, 4).rotateX(Math.PI), O.bottom, Math.sin(aq) * .15 * hips, -.125, Math.cos(aq) * .15 * hips)); } }
     // arms: shoulder pivot, upper arm, elbow pivot, forearm, hand
     function arm(side){
-      var sh = new T.Group(); sh.position.set(side * .13 * wide, .2, 0);
+      var sh = new T.Group(); sh.position.set(side * .122 * wide, .2, 0);
       var sleeveLong = O.sleeves === 'long' || O.coat || O.jacket;
-      sh.add(mesh(sph(.045 * frail, 1, 1, 1), O.coat || O.jacket || O.plates || O.top));
+      sh.add(mesh(sph(.04 * frail, 1, 1, 1), O.coat || O.jacket || O.plates || O.top));
       sh.add(mesh(cyl(.034 * frail, .03 * frail, .13), sleeveLong ? (O.coat || O.jacket || O.top) : O.top));
       if (!sleeveLong) sh.add(mesh(cyl(.026 * frail, .025 * frail, .13).translate(0, -.04, 0), skin));
       var el = new T.Group(); el.position.y = -.125; sh.add(el);
@@ -157,13 +167,13 @@
     var armL = arm(-1), armR = arm(1);
     torso.add(armL.sh, armR.sh);
     // the head: a big round chibi head, ears, hair, the face texture
-    var HR = .16;
+    var HR = .175;
     head.add(mesh(sph(HR, 1, .96, .95).translate(0, .1, 0), skin));
     head.add(mesh(sph(.03, .6, 1, .6), skin, -HR * .98, .09, 0), mesh(sph(.03, .6, 1, .6), skin, HR * .98, .09, 0));
     neck.add(mesh(new T.CylinderGeometry(.035, .04, .06, 8).translate(0, .02, 0), skin));
     var faceCanvas = typeof document !== 'undefined' ? document.createElement('canvas') : null, faceTex = null, faceX = null;
     if (faceCanvas){
-      faceCanvas.width = faceCanvas.height = 128; faceX = faceCanvas.getContext('2d');
+      faceCanvas.width = faceCanvas.height = 256; faceX = faceCanvas.getContext('2d'); faceX.scale(2, 2);
       faceTex = new T.CanvasTexture(faceCanvas);
       var fg = new T.SphereGeometry(HR * 1.012, 18, 14, Math.PI / 2 - .95, 1.9, Math.PI / 2 - .85, 1.55).scale(1, .96, .95).translate(0, .1, 0);
       var fm = new T.MeshBasicMaterial({ map: faceTex, transparent: true, depthWrite: false });
@@ -194,6 +204,10 @@
     if (g.pet === 'raptor' || g.pet === 'ankylo') { pet = petMesh(T, g.pet, M, G); pet.position.set(.26, 0, .06); root.add(pet); }
 
     var face0 = O.stache;
+    // ink outlines on every solid part (not the face decal or tiny bits), for the drawn, cel-shaded look
+    var solid = [];
+    root.traverse(function(o){ if (o.isMesh && o.material && o.material.isMeshToonMaterial && o.geometry && o.geometry.boundingSphere !== undefined) solid.push(o); });
+    solid.forEach(function(o){ if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); if (o.geometry.boundingSphere.radius < .012 || (o.geometry.parameters && o.geometry.parameters.openEnded)) return; var l = new T.Mesh(o.geometry, kit.ink); l.renderOrder = -1; o.add(l); });
     var av = {
       root: root, spec: spec, tier: spec.tier, expr: '',
       setExpression: function(e){ if (!faceX || e === av.expr) return; av.expr = e; drawFace(faceX, e, spec.eyes, face0, spec.body); faceTex.needsUpdate = true; },
@@ -213,13 +227,13 @@
     var cap = function(sy){ return new T.SphereGeometry(HR * 1.05, 12, 8, 0, TAU, 0, Math.PI * (sy || .52)).translate(0, .11, -.01); };
     switch (spec.hair){
       case 'buzz': add(new T.SphereGeometry(HR * 1.015, 12, 8, 0, TAU, 0, Math.PI * .42).translate(0, .1, -.01)); break;
-      case 'short': add(cap(.5)); add(new T.BoxGeometry(.2, .04, .06), 0, .218, .11); break;
-      case 'long': add(cap(.55)); add(new T.CylinderGeometry(HR * 1.02, HR * 1.12, .26, 12, 1, true, Math.PI * .34, Math.PI * 1.32).translate(0, .02, -.01)); add(new T.BoxGeometry(.24, .04, .06), 0, .218, .11); break;
-      case 'ponytail': add(cap(.52)); add(new T.SphereGeometry(.06, 8, 6).scale(1, 1.6, 1), 0, .1, -.2); add(new T.BoxGeometry(.22, .04, .06), 0, .218, .11); break;
-      case 'curly': add(cap(.5)); for (var i = 0; i < 9; i++){ var a = i / 9 * TAU; add(new T.SphereGeometry(.05, 7, 5), Math.cos(a) * HR * .85, .2 + Math.sin(i * 2.1) * .02, Math.sin(a) * HR * .8); } break;
-      case 'bob': add(cap(.56)); add(new T.CylinderGeometry(HR * 1.06, HR * 1.12, .14, 12, 1, true, Math.PI * .3, Math.PI * 1.4).translate(0, .07, -.01)); add(new T.BoxGeometry(.24, .04, .06), 0, .218, .11); break;
+      case 'short': add(cap(.44)); add(new T.BoxGeometry(.2, .04, .06), 0, .1 + HR * .74, HR * .72); break;
+      case 'long': add(cap(.46)); add(new T.CylinderGeometry(HR * 1.02, HR * 1.12, .26, 12, 1, true, Math.PI * .34, Math.PI * 1.32).translate(0, .02, -.01)); add(new T.BoxGeometry(.24, .04, .06), 0, .1 + HR * .74, HR * .72); break;
+      case 'ponytail': add(cap(.44)); add(new T.SphereGeometry(.06, 8, 6).scale(1, 1.6, 1), 0, .1, -.2); add(new T.BoxGeometry(.22, .04, .06), 0, .1 + HR * .74, HR * .72); break;
+      case 'curly': add(cap(.44)); for (var i = 0; i < 9; i++){ var a = i / 9 * TAU; add(new T.SphereGeometry(.05, 7, 5), Math.cos(a) * HR * .85, .2 + Math.sin(i * 2.1) * .02, Math.sin(a) * HR * .8); } break;
+      case 'bob': add(cap(.46)); add(new T.CylinderGeometry(HR * 1.06, HR * 1.12, .14, 12, 1, true, Math.PI * .3, Math.PI * 1.4).translate(0, .07, -.01)); add(new T.BoxGeometry(.24, .04, .06), 0, .1 + HR * .74, HR * .72); break;
       default: // messy: tufts sticking out every which way
-        add(cap(.5));
+        add(cap(.44));
         for (var k = 0; k < 7; k++){ var b = k / 7 * TAU, m = add(new T.ConeGeometry(.04, .09, 5), Math.cos(b) * HR * .7, .24, Math.sin(b) * HR * .6); m.rotation.set(Math.sin(b) * .9, 0, -Math.cos(b) * .9); }
     }
   }
@@ -259,11 +273,12 @@
     if (av.baseYaw === undefined) av.baseYaw = 0;
     var P = av.posture, s = Math.sin, J = av.j;
     // idle: the chud hunches, trembles and glances around; higher tiers stand tall with a slow breath
-    var tremble = (1 - P) * .025 * s(time * 31) * (1 - P);
+    var tremble = (1 - P) * .045 * s(time * 31) * (1 - P); // the chud shivers
     var base = { bob: s(time * 2.1) * .004, sx: .32 * (1 - P) + tremble, sz: tremble * .5, nx: -.18 * (1 - P) + .05 * s(time * 1.3),
       ny: (1 - P) * .45 * s(time * .9) * (s(time * .37) > .3 ? 1 : .2), L: [.12 * (1 - P), .25 - .15 * P, .9 * (1 - P) + .2], R: [.12 * (1 - P), .25 - .15 * P, .9 * (1 - P) + .2],
       lL: [0, 0, .04 * (1 - P) - .03 * P], lR: [0, 0, -.04 * (1 - P) + .03 * P] };
     if (P >= .85){ base.L = [.2, .7, 1.9]; base.R = [.2, .7, 1.9]; } // hands on hips
+    if (P < .1){ base.L = [.75, .05, 2.2 + tremble * 4]; base.R = [.75, .05, 2.2 - tremble * 4]; } // arms wrapped round itself, shivering
     var w = clamp(Math.min(t / .25, (DUR - t) / .35), 0, 1);
     if (name === 'idle' || !name){ set(av, 1, base); petIdle(av, time); return; }
     var e = w, p = {}, k;

@@ -15,8 +15,12 @@
 <script src="/vendor/three.min.js"></script>
 <script src="/landing3d.js" defer></script>
 <script src="/worldmap.js" defer></script>
-<title>Chess Two · Chess without squares</title>
-<meta name="description" content="Chess Two is chess without squares. Launch your pieces along their chess lines; the first thing they hit is taken. Play turn-based with a clock, or in real time where both sides move at once.">
+<script src="/avatars.js" defer></script>
+<script src="/avatar3d.js" defer></script>
+<script src="/characters.js" defer></script>
+<script src="/welcome.js" defer></script>
+<title>Squareless Chess · Chess without squares</title>
+<meta name="description" content="Squareless Chess is chess without squares. Launch your pieces along their chess lines; the first thing they hit is taken. Play turn-based with a clock, or in real time where both sides move at once.">
 <style>
 /* Landing-only: full-bleed holographic 3D hero (site/landing3d.js draws into #hero-3d). */
 .l-hero{position:relative;isolation:isolate;overflow:hidden;min-height:calc(100svh - 64px);display:flex;align-items:center;
@@ -66,7 +70,7 @@
 </style>
 </head>
 <body>
-<section class="l-hero" aria-label="Chess Two">
+<section class="l-hero" aria-label="Squareless Chess">
   <div id="hero-3d" role="img" aria-label="Holographic chess pieces drifting over a glowing board, now and then launching at each other"></div>
   <div class="l-scrim" aria-hidden="true"></div>
   <div class="l-hero-in">
@@ -102,7 +106,7 @@
       <p class="lede">No squares, no grid. Every piece flies along its chess line at real speed and stops at the first thing it touches. This is a real game running right now in your browser.</p>
       <div class="cta"><a class="btn primary" href="/play">Play a game</a><a class="btn ghost" href="/rules">Read the rules</a></div>
     </div>
-    <div class="demo"><canvas id="demo" aria-label="Two computer players in a live game of Chess Two"></canvas></div>
+    <div class="demo"><canvas id="demo" aria-label="Two computer players in a live game of Squareless Chess"></canvas></div>
   </section>
   <section class="features">
     <div class="card hover"><h3>Two ways to play</h3><p>Turn-based with a chess clock, or real-time where launches cost energy and both sides fire at once.</p></div>
@@ -110,6 +114,6 @@
     <div class="card hover"><h3>Review your games</h3><p>Step through any turn-based game move by move and see where it turned.</p></div>
   </section>
 </main>
-<footer class="footer"><div class="container">Chess Two</div></footer>
+<footer class="footer"><div class="container">Squareless Chess</div></footer>
 </body>
 </html>

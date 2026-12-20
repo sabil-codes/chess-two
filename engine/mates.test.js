@@ -1,4 +1,4 @@
-// Check and checkmate: standard chess mates must be mates in Chess Two, and the game must end at once.
+// Check and checkmate: standard chess mates must be mates in Squareless Chess, and the game must end at once.
 // Run with: node --test engine/
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -38,7 +38,7 @@ test('every mate in the corpus is also mate in real time, ending straight away (
   }
 });
 
-test('Chess Two agrees with chess on 400 random positions in check (66 mates, 334 with a way out)', () => {
+test('Squareless Chess agrees with chess on 400 random positions in check (66 mates, 334 with a way out)', () => {
   const wrong = [];
   for (const [fen, mate] of FIXTURES){
     const g = game();

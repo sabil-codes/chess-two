@@ -1,4 +1,4 @@
-// Chess Two computer player: shared by the browser game and the Node practice bot.
+// Squareless Chess computer player: shared by the browser game and the Node practice bot.
 //
 // No DOM, no timers. Purely inspects/temporarily simulates a createGame() instance (always
 // restoring state in try/finally) and returns recommended launch actions cleanly.

@@ -1,4 +1,4 @@
-// Chess Two puzzle runtime: sets up a puzzle position, plays launches through the real engine, runs the
+// Squareless Chess puzzle runtime: sets up a puzzle position, plays launches through the real engine, runs the
 // defending side, and judges a goal. Shared by the server (which owns the catalog and its solutions) and
 // the puzzle page (which only ever sees positions, goals and the defender's replies).
 //

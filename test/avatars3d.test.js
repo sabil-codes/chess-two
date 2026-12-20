@@ -45,14 +45,14 @@ test('every body, tier, skin and piece of gear builds a light 3D avatar', () => 
     most = Math.max(most, tris(av.root));
     av.dispose();
   }
-  assert.ok(most < 6000, `the heaviest avatar has ${most} triangles`);
+  assert.ok(most < 10000, `the heaviest avatar has ${most} triangles (ink outlines included)`);
 });
 
 test('the Chud starts everyone off in three body types; tiers unlock by online wins', () => {
   assert.deepEqual(AV.BODIES.map(b => b.id), ['m', 'f', 'nb']);
   assert.equal(AV.TIERS[0].name, 'Chud');
   assert.equal(AV.tierFor(0), 0);
-  assert.equal(AV.tierFor(1), 1, 'one online win makes you a Rookie');
+  assert.equal(AV.tierFor(1), 1, 'one online win makes you a Normie');
   for (let i = 1; i < AV.TIERS.length; i++) assert.ok(AV.TIERS[i].wins > AV.TIERS[i - 1].wins);
   assert.equal(AV.sanitize({ tier: 4 }, [], 1).tier, 1, 'no tier above what you have earned');
   assert.ok(AV.TONES.length >= 6 && AV.OPEN_TONES >= 1, 'skin tone is a setting, ready for more');

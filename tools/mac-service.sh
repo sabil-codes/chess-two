@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs the Chess Two site, and its public link, as background services on this Mac (launchd agents): they start
+# Runs the Squareless Chess site, and its public link, as background services on this Mac (launchd agents): they start
 # when you log in and restart if they stop. The database stays in data/chess-two.db.
 #   sh tools/mac-service.sh install [https]   install (or refresh) and start both; "https" makes log-in cookies HTTPS-only
 #   sh tools/mac-service.sh restart           restart the site (the public link keeps running)

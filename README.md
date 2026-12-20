@@ -1,4 +1,4 @@
-# Chess Two
+# Squareless Chess
 
 Chess with no squares and no turns-by-tiles: pieces are round pucks on a continuous board, and you flick them in any direction their chess move allows. The game is a single HTML page with a shared rules engine; the website adds accounts, ranked play with Elo, and game review.
 
@@ -6,8 +6,8 @@ Chess with no squares and no turns-by-tiles: pieces are round pucks on a continu
 
 | Folder | What it is |
 |---|---|
-| `chess-two/` | **Chess Two**, the main game. Turn mode with a chess clock or real-time mode with energy, a computer opponent (3 levels), online play with a friend, plus en passant and check as quick-time events, castling, fast flicks, the pawn strike nerf, symbol pieces and the blue board. A House rules tab exposes every tunable rule. |
-| `jellybrawl/` | **Jellybrawl**, a real-time card-battler take on Chess Two. Jelly pieces cost jam, you play them from a cycling hand of 4 cards, and bees occasionally sting the board. Timed matches of 2, 3 or 5 minutes. |
+| `chess-two/` | **Squareless Chess**, the main game. Turn mode with a chess clock or real-time mode with energy, a computer opponent (3 levels), online play with a friend, plus en passant and check as quick-time events, castling, fast flicks, the pawn strike nerf, symbol pieces and the blue board. A House rules tab exposes every tunable rule. |
+| `jellybrawl/` | **Jellybrawl**, a real-time card-battler take on Squareless Chess. Jelly pieces cost jam, you play them from a cycling hand of 4 cards, and bees occasionally sting the board. Timed matches of 2, 3 or 5 minutes. |
 | `engine/` | The rules engine: the one copy of the rules, shared by the game page and the server. |
 | `server/`, `site/` | The website: accounts, official rule sets, ranked matchmaking with server-run games, Elo, game records, and its pages. |
 | `reference/kinetic-chess-export/` | The original Kinetic Chess export the project started from: the v1 game, the Lab, the optimizer, and `HANDOFF.md` with the full design notes. |

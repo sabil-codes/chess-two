@@ -9,4 +9,4 @@ const dbPath = process.env.DB_PATH || path.join(__dirname, '..', 'data', 'chess-
 const { app, attach } = createApp({ dbPath, secureCookies: process.env.SECURE_COOKIES === '1' });
 const server = http.createServer(app);
 attach(server);
-server.listen(port, () => console.log(`Chess Two is running on http://localhost:${port}`));
+server.listen(port, () => console.log(`Squareless Chess is running on http://localhost:${port}`));

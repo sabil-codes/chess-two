@@ -1,4 +1,4 @@
-// Chess Two rules engine: the one copy of the game's rules, shared by the game page and the server.
+// Squareless Chess rules engine: the one copy of the game's rules, shared by the game page and the server.
 //
 // No DOM, no canvas, no sound, no timers. Everything the screen needs (sounds, particle bursts, the
 // game-over overlay) goes out through hooks, so the same code runs headless in Node.
@@ -51,7 +51,7 @@ const SCHEMA = [
   {k:'flickMax', l:'Fast flick: top speed', min:1, max:3, step:.1, def:2, u:'×', h:'Drag quickly and let go to launch faster than normal, up to this many times the launch speed. 1 turns it off.'},
   {k:'flickCost', l:'Fast flick: extra energy at top speed', min:0, max:6, step:.25, def:2.5, h:'Real-time only. A flick at half the boost costs half of this.'},
   {k:'radius', l:'Hitbox radius', min:.2, max:.48, step:.01, def:.45, u:' sq', h:'At 0.5, pieces one square apart are touching.'},
-  {k:'captureLine', l:'Glancing hits don\u2019t capture', min:.3, max:1, step:.05, def:.55, u:'×', h:'A moving piece only captures what is roughly in its path: the target\u2019s centre must be within this share of a full touch from the line. A glancing touch just stops it. 1: any touch captures.'},
+  {k:'captureLine', l:'Glancing hits don\u2019t capture', min:.3, max:1, step:.05, def:.6, u:'×', h:'A moving piece only captures what is roughly in its path: the target\u2019s centre must be within this share of a full touch from the line. A glancing touch just stops it. 1: any touch captures.'},
   {k:'turnsEvents', l:'Turn-based: check timer and en passant window', type:'bool', def:false, h:'Off: turn-based games have no check countdown, no slow motion and no en passant quick time event, like ordinary chess. On: the real-time check and en passant events happen in turn-based games too.'},
   {k:'passBy', l:'Pieces slide past what they only brush', type:'bool', def:true, h:'A moving piece ignores pieces that only brush its side (see Glancing hits) and slides on past them. Captures fly straight from piece to piece, so if one piece can take another, the other can take it back the same way.'},
   {k:'slimHitbox', l:'Bishop and queen hitbox', min:.6, max:1, step:.02, def:1, u:'×', h:'Shrinks bishops and queens relative to other pieces so they glide through gaps more easily. At 1 every piece is the same size, keeping cover and captures symmetric.'},
@@ -432,8 +432,8 @@ function createGame(opts){
     for (const q of pieces){
       if (!q.alive || q.air || q.side === p.side || Math.hypot(q.x-mx,q.y-my) >= rad(q)+.14) continue;
       const Lq = Math.hypot(q.x-p.x,q.y-p.y);
-      if (Lq < 1e-6 || Lq > kingReach(p,q)) continue;
-      const a = resolveLine(p,'line',[(q.x-p.x)/Lq,(q.y-p.y)/Lq],Lq,[q.x,q.y],P.kingRange);
+      if (Lq < 1e-6 || !kingReaches(p,q.x,q.y)) continue;
+      const a = resolveLine(p,'line',[(q.x-p.x)/Lq,(q.y-p.y)/Lq],Lq,[q.x,q.y],Math.max(P.kingRange,Lq));
       if (a.valid && a.caps.includes(q)) return a;
     }
     let best = null, bd = -Infinity;
@@ -442,6 +442,13 @@ function createGame(opts){
   }
   // how far (centre to centre) a stepping king can take q
   function kingReach(k, q){ return P.centreReach ? P.kingRange+REACH_SLACK : P.kingRange+rad(k)+rad(q); }
+  // ...or anything on the eight squares around it, as in chess: a diagonal neighbour that has drifted a little
+  // (centre up to KING_BOX squares across and along) is still in reach, though it is farther than King range
+  const KING_BOX = 1.15;
+  function kingReaches(k, x, y){
+    const dx = Math.abs(x-k.x), dy = Math.abs(y-k.y);
+    return Math.hypot(dx,dy) <= kingReach(k,k) || (!!P.centreReach && Math.max(dx,dy) <= KING_BOX);
+  }
   // One square (a diagonal step is one square across and one along). Pieces are rarely exactly on squares, so a
   // step may end a little early, against the board edge or a neighbour, but it must cover most of the square:
   // a step onto a spot a piece already holds is not allowed.
@@ -902,7 +909,7 @@ function createGame(opts){
     }
     if (ls === null){
       const L = Math.hypot(x-e.x,y-e.y);
-      if (L > 1e-6 && L <= Math.min(P.kingRange+2*R,reachMax(e,P.kingRange))){
+      if (L > 1e-6 && (L <= Math.min(P.kingRange+2*R,reachMax(e,P.kingRange)) || (e.type === 'k' && kingReaches(e,x,y)))){
         const h = castRay(e.x,e.y,[(x-e.x)/L,(y-e.y)/L],L,s,e.side,r0,e);
         if (!h || h.t >= L-(P.passBy ? r0+tr : 2*R)-.03) return true;
       }
@@ -992,7 +999,7 @@ function createGame(opts){
     if (p.type === 'k' && P.kingStep){
       for (const d of KSTEPS){ const a = kingStepTo(p,d); if (a.valid) out.push(a); }
       for (const q of pieces){
-        if (!q.alive || q.air || q.side === p.side || Math.hypot(q.x-p.x,q.y-p.y) > kingReach(p,q)) continue;
+        if (!q.alive || q.air || q.side === p.side || !kingReaches(p,q.x,q.y)) continue;
         const a = aimAt(p,q.x,q.y);
         if (a && a.valid && a.caps.includes(q)) out.push(a);
       }
