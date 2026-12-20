@@ -1,5 +1,36 @@
 {
   "about": "Ideas for sound effects and short music stings: pieces launching, colliding, captures, check, checkmate, menu clicks, story-mode opponents' entrances. Describe each sound so a sound designer could make it.",
   "target": 30,
-  "ideas": []
+  "ideas": [
+    { "id": "sounds-001", "title": "Pawn launch whoosh", "pitch": "A quick air-swoosh rising in pitch, like a tiny rocket taking off. Soft wind noise with a light metallic shimmer at the end. Short, under half a second.", "effort": "S" },
+    { "id": "sounds-002", "title": "Rook slide rumble", "pitch": "A heavy wooden block sliding across a board with a low rumble. Add a subtle thud at the end as it settles. Deep and resonant, about a third of a second.", "effort": "S" },
+    { "id": "sounds-003", "title": "Knight leap boing", "pitch": "A springy boing sound with a playful bounce, like a rubber horse jumping. Slightly cartoonish, mid-range pitch, lasting about half a second.", "effort": "S" },
+    { "id": "sounds-004", "title": "Bishop glide shimmer", "pitch": "A smooth sliding sound with a glassy shimmer, like a stone skipping across water. Elegant and fluid, rising slightly in pitch, about half a second.", "effort": "S" },
+    { "id": "sounds-005", "title": "Queen sweep sparkle", "pitch": "A grand sweeping motion with sparkling chime tones layered on top. Regal and confident, lasting about three quarters of a second.", "effort": "M" },
+    { "id": "sounds-006", "title": "King march thump", "pitch": "A dignified step-thump with a wooden block tone, like a king walking down a hall. Solid and steady, two short thumps with a pause between.", "effort": "S" },
+    { "id": "sounds-007", "title": "Piece collision clack", "pitch": "A crisp wooden clack when two pieces meet on the board. Satisfying and clear, like two dominoes knocking together. Sharp attack, quick decay.", "effort": "S" },
+    { "id": "sounds-008", "title": "Capture crunch snap", "pitch": "A satisfying crunch followed by a snap, like a twig breaking underfoot. Playful but decisive, with a slight metallic ring after the crunch.", "effort": "M" },
+    { "id": "sounds-009", "title": "Capture fly-away zap", "pitch": "A quick zap sound as the captured piece flies off the board, with a tiny fizzling end. Snappy and comic, like a cartoon removal.", "effort": "S" },
+    { "id": "sounds-010", "title": "Check warning ping", "pitch": "A sharp, attention-grabbing ping with a slight echo. Urgent but not alarming, like a friendly alarm clock. Mid-high pitch, lasting about a third of a second.", "effort": "S" },
+    { "id": "sounds-011", "title": "Double check alarm", "pitch": "Two quick pings in succession, slightly higher pitch than single check. More urgent, like a double-tap warning. Playful tension builder.", "effort": "M" },
+    { "id": "sounds-012", "title": "Checkmate fanfare", "pitch": "A short triumphant three-note fanfare in a major key, like a tiny victory march. Bright and celebratory, lasting about a second. Add a soft cymbal shimmer at the end.", "effort": "M" },
+    { "id": "sounds-013", "title": "Checkmate sparkle burst", "pitch": "A burst of sparkling chimes rising in pitch, like confetti cannons going off. Joyful and bright, lasting about three quarters of a second.", "effort": "M" },
+    { "id": "sounds-014", "title": "Menu click pop", "pitch": "A small, satisfying pop sound, like a bubble being pressed. Crisp and clean, with a soft click undertone. Quick and snappy, under a fifth of a second.", "effort": "S" },
+    { "id": "sounds-015", "title": "Menu selection chime", "pitch": "A gentle two-tone chime, like a tiny bell being struck. Warm and inviting, with a soft attack and quick decay. About half a second long.", "effort": "S" },
+    { "id": "sounds-016", "title": "Menu hover tick", "pitch": "A very soft tick or tap sound, like a finger lightly tapping glass. Subtle and understated, barely above a whisper. Quick and clean.", "effort": "S" },
+    { "id": "sounds-017", "title": "Button press thock", "pitch": "A deep, satisfying thock like a mechanical keyboard keypress. Satisfyingly solid with a slight resonance. About a third of a second.", "effort": "S" },
+    { "id": "sounds-018", "title": "Error buzz wobble", "pitch": "A gentle wobbly buzz, like a confused bee. Not harsh or angry, just a friendly error signal. Low volume, mid-range pitch, half a second.", "effort": "S" },
+    { "id": "sounds-019", "title": "Pawn promotion flourish", "pitch": "A short ascending arpeggio on a bright instrument, like a tiny celebration. Triumphant but brief, lasting about three quarters of a second. Add a soft sparkle at the top.", "effort": "M" },
+    { "id": "sounds-020", "title": "Board flip spin", "pitch": "A whooshing spin sound with a light metallic ring, like a plate being twirled. Comic and energetic, lasting about a third of a second.", "effort": "M" },
+    { "id": "sounds-021", "title": "Timer tick tock", "pitch": "A crisp wooden tick-tock, like a small desk clock. Steady and rhythmic, two distinct clicks with even spacing. About a fifth of a second each.", "effort": "S" },
+    { "id": "sounds-022", "title": "Timer buzzer grumble", "pitch": "A low, grumbling buzzer like a sleepy alarm. Not jarring, just a friendly reminder that time is up. Slow attack, sustained for two seconds.", "effort": "M" },
+    { "id": "sounds-023", "title": "Castle swoop swoosh", "pitch": "A fast swooshing sound as rooks and king swap places together. Smooth and swift, like a curtain being drawn. Half a second with a soft landing thud.", "effort": "M" },
+    { "id": "sounds-024", "title": "Draw offer ping", "pitch": "A soft, questioning two-tone ping, like a polite knock on a door. Gentle and neutral, lasting about half a second. Warm tone.", "effort": "S" },
+    { "id": "sounds-025", "title": "Opponent entrance drum roll", "pitch": "A short, dramatic drum roll building to a single hit. Theatrical and comic, like a stage curtain rising. About a second long.", "effort": "M" },
+    { "id": "sounds-026", "title": "Opponent entrance trumpet blast", "pitch": "A bright, bold trumpet fanfare of three notes. Grand and slightly pompous, like a royal carriage arriving. Half a second, major key.", "effort": "M" },
+    { "id": "sounds-027", "title": "Opponent entrance mystery chime", "pitch": "A mysterious descending chime phrase, like a riddle being posed. Atmospheric and playful, with three notes getting lower. About three quarters of a second.", "effort": "M" },
+    { "id": "sounds-028", "title": "Opponent entrance sneaky slide", "pitch": "A sly sliding sound with a quiet giggle-like quality. Comic and mischievous, like a cat creeping across the floor. Half a second, soft and smooth.", "effort": "M" },
+    { "id": "sounds-029", "title": "Opponent entrance heroic chord", "pitch": "A bold, open chord on a bright instrument, like a hero stepping onto a stage. Confident and warm, lasting about three quarters of a second. Major key.", "effort": "M" },
+    { "id": "sounds-030", "title": "Opponent entrance quirky whistle", "pitch": "A playful whistle melody of four notes, slightly off-kilter and charming. Like a character whistling as they approach. Half a second, light and bouncy.", "effort": "M" }
+  ]
 }
