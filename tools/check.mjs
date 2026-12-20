@@ -438,8 +438,9 @@ async function siteCheck(chrome) {
     await c.send('Page.navigate', { url: base + '/?welcome=1' });
     if (!await until(`!!document.querySelector('.wl [data-wl=next]')`, 15000)) errors.push('phone: the welcome did not open');
     else {
+      // 7 lines; after the last one the welcome fades out (pointer-events off), so a closing welcome counts as done
       for (let i = 0; i < 8; i++){
-        const r = await ev(`(() => { const b = document.querySelector('.wl [data-wl=next]'); if (!b) return 'gone'; const q = b.getBoundingClientRect();
+        const r = await ev(`(() => { const w = document.querySelector('.wl'), b = w && w.querySelector('[data-wl=next]'); if (!b || w.classList.contains('out')) return 'gone'; const q = b.getBoundingClientRect();
           const x = q.left + q.width / 2, y = q.top + q.height / 2, hit = document.elementFromPoint(x, y);
           return q.bottom <= innerHeight && q.top >= 0 && q.height >= 40 && (hit === b || b.contains(hit)) ? 'ok' : 'Next at ' + Math.round(q.top) + '-' + Math.round(q.bottom) + ' of ' + innerHeight + ', tap lands on ' + (hit && (hit.className || hit.tagName)); })()`);
         if (r === 'gone') break;
