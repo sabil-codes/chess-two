@@ -16,7 +16,8 @@
   var LINES = {
     magnum: {
       start: ['Yes, these are shorts. It is my right to wear them.', 'Dress code? I am the dress code.',
-        'Before we start: show me both of your hands.'],
+        'Before we start: show me both of your hands.', 'Shorts first, chess second. No excuses for losing.',
+        'Your moves are good. Are you playing with an engine? I am asking as a precaution.'],
       capture: ['Thank you. I will be taking that.', 'Obvious. Even in shorts.', 'Down goes another piece. How embarrassing for you.',
         'I take with my left hand and my shorts still look great.', 'Another piece vanishes. Your setup is getting thinner.'],
       captured: ['Hmm. That move was a little too good.', 'Interesting. Very interesting. Where did you learn that?',
