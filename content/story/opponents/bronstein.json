@@ -1,0 +1,53 @@
+{
+  "id": "bronstein",
+  "chapter": 4,
+  "based_on": "David Bronstein (1924-2006)",
+  "rating": 2600,
+  "name": "Dmitri Bronzstein",
+  "title": "The Eternal Thinker",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Spends forty minutes on the first move, then plays the next nine in two seconds flat",
+    "Carries a pocket watch that is always set to 'artistic time'",
+    "Believes every position has exactly one beautiful move and it is never the obvious one",
+    "Apologizes to pieces he sacrifices and thanks them later",
+    "Refuses to play a game that does not feel like a poem"
+  ],
+  "lore": [
+    "Drew a world championship match 12-12, the only player to ever do so under modern match conditions.",
+    "Once spent nearly an entire hour contemplating his very first move of a game.",
+    "Was celebrated for creative, imaginative play and a willingness to try unusual ideas.",
+    "Known for a generous sportsmanship that endeared him to fans and rivals alike."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "wavy",
+    "hair_color": "#2b1810",
+    "outfit": "A rumpled velvet smoking jacket with paint stains on the cuffs",
+    "prop": "A brass pocket watch, open but not ticking"
+  },
+  "style": { "aggression": 0.5, "caution": 0.4, "trickery": 0.6, "favourite_piece": "b" },
+  "lines": {
+    "start": [
+      "Let us compose a game together. You bring the pieces, I bring the mood.",
+      "I have already thought of the opening. The middlegame will surprise us both.",
+      "Shall we make art, or shall we make moves? Both work."
+    ],
+    "capture": ["A sacrifice, but a beautiful one! You are welcome.", "That piece is now free. It chose to leave."],
+    "captured": ["I am not lost, I am... being reinterpreted.", "Even captured pieces deserve a standing ovation."],
+    "check": ["Check! Your king is now the subject of a portrait.", "Check! I hope you like improvisation."],
+    "win": ["We have made something wonderful together. I suppose I won.", "Victory! Or at least a very convincing draft."],
+    "lose": ["A loss, but what a loss! Please, someone write it down.", "I lose, but the position was so beautiful I cannot be mad."],
+    "idle": [
+      "I am listening to the board. It is whispering something about a knight fork.",
+      "Do not rush me. Beauty requires... at least another twenty minutes."
+    ],
+    "catchphrase": ["ONE BEAUTIFUL MOVE!", "Think deeper!", "Art first, results second!"]
+  },
+  "unlock": {
+    "type": "emote",
+    "id": "bronstein-watch-gaze",
+    "name": "Watch Gaze",
+    "pitch": "Your avatar pulls out a pocket watch, stares at it thoughtfully, then puts it away without checking the time."
+  }
+}
