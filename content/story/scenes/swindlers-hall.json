@@ -2,5 +2,93 @@
   "chapter": 4,
   "about": "Short scripted scenes for chapter 4, The Swindlers' Hall: an intro, one scene before each opponent's match, and an outro. Each line is said by the narrator, the player or one of this chapter's opponents (by id).",
   "target": 8,
-  "scenes": []
+  "scenes": [
+    {
+      "id": "swindlers-hall-01",
+      "when": "intro",
+      "opponent": null,
+      "lines": [
+        { "who": "narrator", "text": "The Swindlers' Hall smells of old tricks and fresh surprises." },
+        { "who": "narrator", "text": "Six players who never do what you expect are waiting." },
+        { "who": "player", "text": "I came to win. I did not come to be confused." },
+        { "who": "narrator", "text": "That is exactly what everyone says before the first move." }
+      ]
+    },
+    {
+      "id": "swindlers-hall-02",
+      "when": "before",
+      "opponent": "marshall",
+      "lines": [
+        { "who": "narrator", "text": "A man in a rumpled suit is tapping his pencil on the board." },
+        { "who": "marshall", "text": "I play the gambit, you take the pawn, and suddenly you are lost." },
+        { "who": "player", "text": "Take the pawn and win, right?" },
+        { "who": "marshall", "text": "Right. Then I take your queen. Then I take your will to live." }
+      ]
+    },
+    {
+      "id": "swindlers-hall-03",
+      "when": "before",
+      "opponent": "spielmann",
+      "lines": [
+        { "who": "narrator", "text": "A dapper man is admiring his own reflection in a polished knight." },
+        { "who": "spielmann", "text": "I sacrifice three pieces to win. That is called art." },
+        { "who": "player", "text": "What if I just take the queen?" },
+        { "who": "spielmann", "text": "Then it is not art. It is plumbing. I prefer art." }
+      ]
+    },
+    {
+      "id": "swindlers-hall-04",
+      "when": "before",
+      "opponent": "menchik",
+      "lines": [
+        { "who": "narrator", "text": "A poised woman sits perfectly still, like a cat who already won." },
+        { "who": "menchik", "text": "I have never lost a rated game. I intend to start today." },
+        { "who": "player", "text": "That sounds... ambitious." },
+        { "who": "menchik", "text": "Ambition is just confidence with better posture." }
+      ]
+    },
+    {
+      "id": "swindlers-hall-05",
+      "when": "before",
+      "opponent": "bronstein",
+      "lines": [
+        { "who": "narrator", "text": "A man with a pencil behind his ear is smiling at nothing in particular." },
+        { "who": "bronstein", "text": "I play the most beautiful move. You do not see it yet." },
+        { "who": "player", "text": "When will I see it?" },
+        { "who": "bronstein", "text": "After you lose. That is when beauty hits hardest." }
+      ]
+    },
+    {
+      "id": "swindlers-hall-06",
+      "when": "before",
+      "opponent": "keres",
+      "lines": [
+        { "who": "narrator", "text": "A friendly man is shaking hands with the board before the game starts." },
+        { "who": "keres", "text": "I lose every final. It keeps me humble and very good at everything else." },
+        { "who": "player", "text": "So what is your strategy?" },
+        { "who": "keres", "text": "Play so well that even the finals forget to end." }
+      ]
+    },
+    {
+      "id": "swindlers-hall-07",
+      "when": "before",
+      "opponent": "miles",
+      "lines": [
+        { "who": "narrator", "text": "A man in a leather jacket opens with a move nobody has seen before." },
+        { "who": "miles", "text": "My first move makes grandmasters check their books twice." },
+        { "who": "player", "text": "Is that legal?" },
+        { "who": "miles", "text": "It is legal. That is the joke." }
+      ]
+    },
+    {
+      "id": "swindlers-hall-08",
+      "when": "outro",
+      "opponent": null,
+      "lines": [
+        { "who": "narrator", "text": "The Swindlers' Hall has been scammed, surprised, and thoroughly outplayed." },
+        { "who": "player", "text": "I thought I was learning chess. I was learning to survive chaos." },
+        { "who": "narrator", "text": "Welcome to the next level. The surprises get better." }
+      ]
+    }
+  ]
 }
