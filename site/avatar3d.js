@@ -375,6 +375,7 @@
       draw: function(ctx, w, h, av, o){
         o = o || {};
         waitFor(av, function(){ stage.draw(ctx, w, h, av, o); }); // pages that draw only once still get a picture
+        if (!av.ready){ (PICS || (PICS = pictureStage())).draw(ctx, w, h, av, o); return; } // its picture until the 3D model is in (or if it can't load)
         size(w, h);
         // 'back': you, turned toward the board on your right; 'front': your opponent, facing you a little turned
         av.baseYaw = o.yaw !== undefined ? o.yaw : o.view === 'back' ? Math.PI + .85 : -.35;
@@ -411,6 +412,8 @@
         // a dark arena behind the players, then the 3D picture on top
         var g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0a0f1a'); g.addColorStop(.45, '#121b2c'); g.addColorStop(1, '#0b101b');
         ctx.clearRect(0, 0, w, h); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); ctx.drawImage(canvas, 0, 0, w, h);
+        // a player whose 3D model is still on its way shows its picture meanwhile (on a phone that can take a few seconds)
+        ['far', 'near'].forEach(function(k){ var s = sides[k]; if (s && !s.av.ready) picSide(ctx, w, h, k, s, true); });
       },
       dispose: function(){ renderer.dispose(); }
     };
@@ -427,6 +430,19 @@
   }
   // a picture standing with its feet at (cx, feet), h tall; the pictures are 300x420 with the figure's feet near the bottom
   function stand(ctx, im, cx, feet, h, bob){ var w = h * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, cx - w / 2, feet - h * .97 + (bob || 0), w, h); }
+  // one player's picture in the battle column or strip (also stands in while a 3D model is still loading)
+  function picSide(ctx, w, h, k, s, pool){
+    var place = w / h > 1.2 ? { far: { cx: .66, feet: .86, ht: .62, view: 'front' }, near: { cx: .3, feet: 1.12, ht: 1.0, view: 'back' } }
+      : { far: { cx: .57, feet: .51, ht: .4, view: 'front' }, near: { cx: .42, feet: 1.06, ht: .78, view: 'back' } };
+    var P = place[k], im = pic(s.av.name || modelFor(s.av.spec), P.view);
+    var cx = (P.cx + (s.x || 0) * .35) * w, feet = P.feet * h, ht = P.ht * h;
+    if (pool){
+      var g = ctx.createRadialGradient(cx, feet - ht * .02, 0, cx, feet - ht * .02, ht * .3); g.addColorStop(0, 'rgba(255,214,140,.28)'); g.addColorStop(1, 'rgba(255,190,110,0)');
+      ctx.fillStyle = g; ctx.fillRect(cx - ht * .3, feet - ht * .32, ht * .6, ht * .6);
+    }
+    if (im) stand(ctx, im, cx, feet, ht, Math.sin((s.time || 0) * 2.1) * ht * .004);
+  }
+  var PICS = null;
   function pictureStage(){
     var stage = {
       picture: true, BATTLE: BATTLE,
@@ -443,15 +459,7 @@
         ctx.clearRect(0, 0, w, h); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
         var floor = ctx.createRadialGradient(w * .5, h * .62, 0, w * .5, h * .62, h * .55); floor.addColorStop(0, 'rgba(44,58,82,.9)'); floor.addColorStop(1, 'rgba(10,14,24,0)');
         ctx.fillStyle = floor; ctx.fillRect(0, h * .2, w, h * .8);
-        var place = w / h > 1.2 ? { far: { cx: .66, feet: .86, ht: .62, view: 'front' }, near: { cx: .3, feet: 1.12, ht: 1.0, view: 'back' } }
-          : { far: { cx: .57, feet: .51, ht: .4, view: 'front' }, near: { cx: .42, feet: 1.06, ht: .78, view: 'back' } };
-        ['far', 'near'].forEach(function(k){
-          var s = sides[k]; if (!s) return; var P = place[k], im = pic(s.av.name || modelFor(s.av.spec), P.view);
-          var cx = (P.cx + (s.x || 0) * .35) * w, feet = P.feet * h, ht = P.ht * h;
-          var pool = ctx.createRadialGradient(cx, feet - ht * .02, 0, cx, feet - ht * .02, ht * .3); pool.addColorStop(0, 'rgba(255,214,140,.28)'); pool.addColorStop(1, 'rgba(255,190,110,0)');
-          ctx.fillStyle = pool; ctx.fillRect(cx - ht * .3, feet - ht * .32, ht * .6, ht * .6);
-          if (im) stand(ctx, im, cx, feet, ht, Math.sin((s.time || 0) * 2.1) * ht * .004);
-        });
+        ['far', 'near'].forEach(function(k){ if (sides[k]) picSide(ctx, w, h, k, sides[k], true); });
       },
       dispose: function(){}
     };
