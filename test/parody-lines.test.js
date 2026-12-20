@@ -28,7 +28,7 @@ test('every parody line is short, plain and within the parody rules', () => {
       assert.equal(set.size, PL.LINES[id][m].length, `${id}.${m}: no repeated lines`);
     }
   }
-  assert.ok(n >= 48, 'enough lines to stay fresh');
+  assert.ok(n >= 120, 'enough lines to stay fresh');
 });
 
 test('line() picks deterministically with a number and answers empty for unknowns', () => {
