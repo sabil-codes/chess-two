@@ -1,0 +1,51 @@
+{
+  "id": "morphy",
+  "chapter": 1,
+  "based_on": "Paul Morphy (1837-1884)",
+  "rating": 1100,
+  "name": "Baron Curtain",
+  "title": "The Curtain Call Champion",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Wins every game and then promptly leaves the board as if the show is over",
+    "Plays blindfold against eight opponents at once, then complains about the draft",
+    "Refuses to play after the first set of games, declaring the curtain has fallen",
+    "Insists every match is a performance at the grand opera"
+  ],
+  "lore": [
+    "The real player swept through the best players of Europe in 1858 and then retired from competitive chess while still young.",
+    "He played the famous Opera Game inside a box at the Paris Opera during a live performance.",
+    "He once played blindfold against eight opponents simultaneously, displaying extraordinary skill."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "swept",
+    "hair_color": "#2c1810",
+    "outfit": "A white dinner jacket with a red bow tie, always immaculate as if for opening night",
+    "prop": "A single opera glass, always pointed at the board"
+  },
+  "style": { "aggression": 0.85, "caution": 0.3, "trickery": 0.5, "favourite_piece": "q" },
+  "lines": {
+    "start": [
+      "The curtain rises. Please behave yourself, this is a performance.",
+      "I have played eight blindfold games today. You are my encore.",
+      "Lights, camera, checkmate. The opera begins now."
+    ],
+    "capture": ["Bravo! Another piece bows to the curtain.", "Down goes your queen. The opera never stops."],
+    "captured": ["I have retired from this particular game.", "The curtain falls on me. How dramatic."],
+    "check": ["Check. The audience holds its breath.", "Check. Encore, encore!"],
+    "win": ["The curtain falls. I bow. I depart.", "Another triumph at the opera house. I must rest now."],
+    "lose": ["I have retired from losing. Good day.", "The curtain was not ready. I shall return another night."],
+    "idle": [
+      "I once played eight games blindfold. This is merely a performance.",
+      "The opera never stops. Neither does my genius."
+    ],
+    "catchphrase": ["CURTAIN CALL!", "ENCORE!", "THE OPERA NEVER STOPS!"]
+  },
+  "unlock": {
+    "type": "emote",
+    "id": "morphy-curtain-bow",
+    "name": "Curtain Bow",
+    "pitch": "Your avatar takes a dramatic bow as if on stage, with imaginary curtains parting behind them."
+  }
+}

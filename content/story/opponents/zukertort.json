@@ -1,0 +1,51 @@
+{
+  "id": "zukertort",
+  "chapter": 1,
+  "based_on": "Johannes Zukertort (1842-1888)",
+  "rating": 1000,
+  "name": "Baron Tallington",
+  "title": "The Master of Tall Tales",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Claims to have spoken a dozen languages, then forgets them all mid-game",
+    "Swears he once dueled a tiger on the edge of a volcano",
+    "Announces a new biography every turn, each one longer than the last",
+    "Insists he taught Napoleon how to castle"
+  ],
+  "lore": [
+    "The real player was famous for tall tales, claiming to speak a dozen languages and to have fought in many battles.",
+    "He played the first official world championship match in 1886, a historic event in chess.",
+    "Contemporary accounts describe him as a charismatic showman who loved to exaggerate his own exploits."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "swept",
+    "hair_color": "#4a3728",
+    "outfit": "A flamboyant velvet coat with too many medals, some of them clearly made of chocolate",
+    "prop": "A rolled-up parchment labeled Autobiography, Vol. 47"
+  },
+  "style": { "aggression": 0.6, "caution": 0.3, "trickery": 0.7, "favourite_piece": "q" },
+  "lines": {
+    "start": [
+      "Before we begin: I have defeated tigers, volcanoes, and your worst fears.",
+      "I speak twelve languages. I will use none of them on you.",
+      "I taught Napoleon how to castle. You are about to learn from the master."
+    ],
+    "capture": ["Down goes another piece. I once fought a tiger. This was easier.", "Captured! I have done this in a dream, a dream I wrote myself."],
+    "captured": ["Why must I lose! I once dueled a bear!", "My autobiography will not mention this game."],
+    "check": ["Check. I have checkmated kings in twelve languages.", "Check. My tiger would have finished this by now."],
+    "win": ["As I predicted in volume forty-seven of my autobiography.", "Victory! I told you I once defeated a volcano."],
+    "lose": ["I allow you to win. I am busy writing my memoirs.", "This is not in my autobiography. I will add it later."],
+    "idle": [
+      "I speak twelve languages. I will not use them on you.",
+      "Did I ever tell you about the time I taught Napoleon to castle?"
+    ],
+    "catchphrase": ["TALL TALE!", "I once dueled a tiger!", "Read volume forty-seven!"]
+  },
+  "unlock": {
+    "type": "emote",
+    "id": "zukertort-autobiography-toss",
+    "name": "Autobiography Toss",
+    "pitch": "Your avatar throws a thick book into the air and it explodes into confetti shaped like medals."
+  }
+}
