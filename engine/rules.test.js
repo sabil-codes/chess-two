@@ -66,7 +66,7 @@ test('pawn push cannot capture by default (pawnPushCaptures false): a pawn pushe
   assert.ok(Math.abs(g.pieces[pw].x - 3) < 0.05, 'white pawn pushed straight');
 });
 
-test('pierce: with pierce 2, a rook launched along a line with two enemies captures both', () => {
+test('no piercing: a rook launched along a line with two enemies takes the first and stops (even if an old setting asks for more)', () => {
   const g = game({pierce: 2});
   place(g, [['k', 'w', 7.5, 7.5], ['k', 'b', 7.5, 0.5], ['r', 'w', 0.5, 4.5], ['b', 'b', 5.5, 4.5], ['b', 'b', 6.5, 4.5]]);
   const r = idx(g, 'r', 'w');
@@ -74,7 +74,8 @@ test('pierce: with pierce 2, a rook launched along a line with two enemies captu
   assert.ok(g.request('w', {k:'l', i: r, x: 7.5, y: 4.5}).ok);
   run(g, 100);
   assert.equal(g.pieces[b1].alive, false, 'first enemy captured');
-  assert.equal(g.pieces[b2].alive, false, 'second enemy also captured');
+  assert.equal(g.pieces[b2].alive, true, 'second enemy untouched');
+  assert.ok(Math.abs(g.pieces[r].x - 5.5) < 1e-6, 'the rook stops on the first enemy\'s spot');
 });
 
 test('ownBlock false: a rook passes through its own pawn and captures an enemy behind it', () => {
