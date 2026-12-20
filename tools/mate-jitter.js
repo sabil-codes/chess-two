@@ -46,81 +46,84 @@ function escapes(g, side, max = 6){
   return out;
 }
 
-const rows = [];
-const t0 = Date.now();
-for (const m of C.MATES){
-  const entry = {id:m.id, name:m.name, tries:0, check:0, mate:0, escapes:[]};
-  
-  for (let k = 0; k < N; k++){
-    const g = E.createGame({params:P, seed:1});
-    g.setup();
-    g.st.running = true;
-    const side = C.load(g, m.fen);
-    
-    // Jitter every piece using E.mulberry32(1000 + k)
-    const rng = E.mulberry32(1000 + k);
-    for (const p of g.pieces){
-      const dx = (rng() * 2 - 1) * J;
-      const dy = (rng() * 2 - 1) * J;
-      p.x = Math.max(0.45, Math.min(7.55, p.x + dx));
-      p.y = Math.max(0.45, Math.min(7.55, p.y + dy));
-    }
-    
-    // Collision check: skip if any two alive pieces clearly overlap.
-    // Pieces on standard squares are ≥ 1.0 apart; jitter ± 0.1 can shrink
-    // this to ≥ 0.8. Threshold 0.64 (0.8²) catches genuine overlaps while
-    // ignoring jitter-induced closeness for pieces at 1.0 spacing.
-    const COLLISION = 0.64;
-    let skip = false;
-    for (let i = 0; i < g.pieces.length && !skip; i++){
-      const a = g.pieces[i];
-      if (!a.alive) continue;
-      for (let j = i + 1; j < g.pieces.length && !skip; j++){
-        const b = g.pieces[j];
-        if (!b.alive) continue;
-        const dx = a.x - b.x, dy = a.y - b.y;
-        if (dx*dx + dy*dy < COLLISION){ skip = true; }
-      }
-    }
-    if (skip) continue;
-    
-    entry.tries++;
-    const inCheck = !!g.kingThreat(side);
-    const noEscape = !g.canMove(side);
-    if (inCheck) entry.check++;
-    if (inCheck && noEscape) entry.mate++;
-    
-    // Record escapes if in check but not mate
-    if (inCheck && !noEscape){
-      const escs = escapes(g, side, 3);
-      for (const e of escs){
-        entry.escapes.push({try: k, ...e});
-      }
-    }
-  }
-  
-  rows.push(entry);
+function dist(a, b){
+  const dx = a.x - b.x, dy = a.y - b.y;
+  return Math.sqrt(dx*dx + dy*dy);
 }
 
-const elapsed = Date.now() - t0;
+const t0 = process.hrtime.bigint();
+const rows = [];
+let totalSkipped = 0;
+let totalTries = 0;
+let totalCheck = 0;
+let totalMate = 0;
 
-if (json) console.log(JSON.stringify(rows, null, 1));
-else {
-  let allMate = 0, allCheck = 0;
-  for (const r of rows){
-    let tag;
-    if (r.check === r.tries && r.check > 0 && r.tries > 0) tag = 'mate';
-    else if (r.mate === r.tries && r.mate > 0) tag = 'mate';
-    else if (r.check > 0) tag = 'check';
-    else tag = 'open';
-    if (r.check === r.tries && r.check > 0) allCheck++;
-    if (r.mate === r.tries && r.mate > 0) allMate++;
-    console.log(`${r.id.padEnd(14)} ${tag} ${r.mate}/${r.tries}  check ${r.check}/${r.tries}`);
-    for (const e of r.escapes){
-      const caps = e.caps.length ? 'x'+e.caps.join('') : '';
-      console.log(`  try ${e.try}: ${e.piece}(${e.from.join(',')}) -> (${e.to.join(',')}) ${caps}`);
+for (const m of C.MATES){
+  const r = {id: m.id, name: m.name, tries: 0, check: 0, mate: 0, escapes: []};
+  for (let k = 0; k < N; k++){
+    const g = E.createGame({params: P, seed: 1});
+    g.setup();
+    g.st.running = true;
+    g.st.phase = 'aim';
+    g.st.over = null;
+    g.st.left = 1;
+    const mated = C.load(g, m.fen);
+    const rng = E.mulberry32(1000 + k);
+
+    // jitter
+    for (const p of g.pieces){
+      const ox = (rng() * 2 - 1) * J;
+      const oy = (rng() * 2 - 1) * J;
+      p.x = Math.max(0.45, Math.min(7.55, p.x + ox));
+      p.y = Math.max(0.45, Math.min(7.55, p.y + oy));
+    }
+
+    // collision check
+    let skip = false;
+    for (let i = 0; i < g.pieces.length && !skip; i++){
+      if (!g.pieces[i].alive) continue;
+      for (let j = i + 1; j < g.pieces.length && !skip; j++){
+        if (!g.pieces[j].alive) continue;
+        if (dist(g.pieces[i], g.pieces[j]) < 0.85){ skip = true; }
+      }
+    }
+    if (skip){ totalSkipped++; continue; }
+
+    r.tries++;
+    totalTries++;
+
+    const kingInCheck = !!g.kingThreat(mated);
+    if (kingInCheck) totalCheck++;
+    r.check++;
+
+    const noEscape = !g.canMove(mated);
+    if (kingInCheck && noEscape){
+      r.mate++;
+      totalMate++;
+    } else if (kingInCheck && !noEscape){
+      // record up to 3 escapes
+      const esc = escapes(g, mated, 3);
+      for (const e of esc){
+        r.escapes.push({try: k, piece: e.piece, from: e.from, to: e.to, caps: e.caps});
+      }
     }
   }
-  const total = rows.length;
-  console.log(`\n${total} positions, ${allMate} fully mated on all tries, ${allCheck} in check on all tries (${elapsed} ms)`);
+  rows.push(r);
+}
+
+const elapsed = Number(process.hrtime.bigint() - t0) / 1e9;
+
+if (json){
+  console.log(JSON.stringify(rows, null, 2));
+} else {
+  for (const r of rows){
+    const tag = r.mate >= r.tries ? 'mate' : r.check > 0 ? 'check' : 'safe';
+    console.log(`${r.id.padEnd(14)} ${tag.padEnd(5)} ${r.mate}/${r.tries}  check ${r.check}/${r.tries}`);
+    for (const e of r.escapes){
+      console.log(`  try ${e.try}: ${e.piece}(${e.from}) -> (${e.to})${e.caps.length ? ' x'+e.caps.join('') : ''}`);
+    }
+  }
+  console.log(`\n${totalMate}/${totalCheck} in-check tries are mate, ${rows.filter(r=>r.tries>0).length} positions tested`);
+  if (totalSkipped > 0) console.log(`Skipped ${totalSkipped} collision tries`);
+  console.log(`${elapsed.toFixed(1)}s`);
 }
