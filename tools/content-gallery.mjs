@@ -83,6 +83,7 @@ for (const f of files('battlepass')){
 }
 
 const html = `<!doctype html><meta charset="utf-8"><title>Squareless Chess content gallery</title>
+<meta name="claude:search" content="A review gallery of creative content for a chess website: story-mode opponents with their lines, scripted scenes, jokes, idea lists, drawn piece kits, looping intro animations and battle pass tiers. Each file shows whether its automatic check passes.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>body{font:15px/1.45 system-ui,sans-serif;max-width:1100px;margin:24px auto;padding:0 16px;background:#14161c;color:#e8e6e1}
 h2{border-bottom:1px solid #333;padding-bottom:4px;margin-top:40px}.muted,small{color:#9a9890}.card{background:#1d2029;border-radius:10px;padding:12px 14px;margin:10px 0}
