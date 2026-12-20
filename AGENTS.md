@@ -147,3 +147,11 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
   them and the voices. site/voices.js: browser text-to-speech with stock voices; Magnum asks for a Swedish voice
   on purpose (the joke), others get their own pitch and speed. No recordings, no cloned voices.
 - The first ad: tools/avatars/ad_scene.py renders the stills.
+
+## v4.5 look (branch claude/v4.5-look)
+- Battle column/strip: createStage().drawBattle(ctx,w,h,{near,far}); BATTLE (tall column beside the board) and
+  BATTLE_WIDE (phones, a strip above the board). pictureStage() draws site/avatars3d/pics/*.webp where WebGL is off.
+- Arm bends: ELBOW=.55 scales pose elbow numbers to the real skeleton; fingers curl with pose.fist.
+- Previews that match the game exactly: tools/avatars/dumpskin.js (three.js skinned vertices) + skinview.py (Blender).
+- Phones: welcome canvases have CSS sizes (3x pixel canvases used to push Next off screen); bottom tab bar (site.js);
+  tools/check.mjs checks a 390x844 phone at 3x.
