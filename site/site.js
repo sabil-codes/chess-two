@@ -139,6 +139,12 @@
       <div class="account">${whoHTML}</div>
     </div>`;
     document.body.prepend(bar);
+    // (v4.5) phones: the top menu only has room for Play, so every page gets a tab bar along the bottom
+    const tabs = document.createElement('nav');
+    tabs.className = 'tabbar'; tabs.setAttribute('aria-label', 'Sections');
+    const tab = (href, icon, text) => `<a href="${href}"${here === href ? ' aria-current="page"' : ''}><span aria-hidden="true">${icon}</span>${text}</a>`;
+    tabs.innerHTML = tab('/play', '\u265E', 'Play') + tab('/puzzles', '\u2726', 'Puzzles') + tab('/shop', '\u25C8', 'Shop') + tab('/character', '\u263A', 'Avatar') + tab('/leaderboard', '\u2655', 'Ranks');
+    document.body.append(tabs);
     const out = bar.querySelector('#logout');
     if (out) out.addEventListener('click', async () => { await C2.api('/api/logout', {}); location.href = '/'; });
   }

@@ -16,20 +16,36 @@
     { say: 'Practice against the computer. Maybe one day you\u2019ll be a great player. But not too good. Because then I will suspect you.', pose: 'flex', you: true, sfx: 'sus' },
     { say: 'Off you go. I\u2019ll be watching. Closely.', pose: 'wave', you: true, last: true, sfx: 'ding' }
   ];
-  var CSS = '.wl{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(5,10,8,.86);backdrop-filter:blur(3px);transition:opacity .5s}' +
+  // Phones: the canvases are drawn at the screen's pixel density, so every canvas gets an explicit CSS size (a canvas
+  // sized only by width:100% inside a shrink-to-fit box takes its pixel width as its size: 3x on a phone pushed the
+  // Next button off the screen). The welcome scrolls if a phone is too short, and Next stays pinned at the bottom.
+  var CSS = '.wl{position:fixed;inset:0;z-index:60;display:grid;place-items:center;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;' +
+    'padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:rgba(5,10,8,.88);backdrop-filter:blur(3px);transition:opacity .5s}' +
     '.wl.out{opacity:0;pointer-events:none}' +
-    '.wl-box{position:relative;width:min(860px,94vw);display:grid;grid-template-columns:230px 1fr 190px;gap:14px;align-items:end}' +
-    '@media (max-width:700px){.wl-box{grid-template-columns:150px 1fr;}.wl-you{grid-column:1 / -1;justify-self:end}}' +
-    '.wl canvas{width:100%;height:auto;aspect-ratio:3/4;display:block}' +
+    '.wl-box{position:relative;width:min(860px,100%);display:grid;grid-template-columns:230px 1fr 190px;gap:14px;align-items:end}' +
+    '.wl-mag canvas{width:230px;height:306px}.wl-you canvas{width:190px;height:253px}' +
+    '.wl canvas{display:block;max-width:100%;pointer-events:none}' +
     '.wl-say{align-self:center;background:#f6f1e4;color:#1d1a17;border-radius:16px;padding:16px 18px;font-size:17px;font-weight:600;line-height:1.4;position:relative;min-height:96px}' +
     '.wl-say::before{content:"";position:absolute;left:-10px;bottom:26px;border:10px solid transparent;border-right-color:#f6f1e4;border-left:0}' +
     '.wl-who{display:block;font-size:12px;font-weight:700;color:#8a6a1e;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}' +
     '.wl-you{transition:opacity .4s,transform .4s;opacity:0;transform:translateY(10px)}.wl-you.on{opacity:1;transform:none}' +
     '.wl-you small{display:block;text-align:center;color:#cfc6b0;font-size:13px}' +
     '.wl-foot{grid-column:1 / -1;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:6px}' +
+    '.wl-foot .btn{min-height:44px;min-width:88px;touch-action:manipulation}' +
     '.wl-note{color:#8fa59c;font-size:12px}' +
-    '.wl-dock{position:fixed;left:14px;bottom:14px;z-index:30;width:84px;display:block;text-decoration:none;color:#cfc6b0;font-size:11px;text-align:center}' +
+    '@media (max-width:700px){' +
+      '.wl{place-items:end center}' +
+      '.wl-box{grid-template-columns:104px 1fr;gap:10px;align-items:center}' +
+      '.wl-mag canvas{width:104px;height:139px}' +
+      '.wl-say{font-size:16px;padding:13px 14px;min-height:0}.wl-say::before{bottom:auto;top:50%;margin-top:-10px}' +
+      '.wl-you{grid-column:1 / -1;justify-self:center;display:none}.wl-you.on{display:block}.wl-you canvas{width:120px;height:160px}' +
+      '.wl-foot{position:sticky;bottom:0;flex-direction:column-reverse;align-items:stretch;gap:8px;padding:10px 0 2px;background:linear-gradient(transparent,rgba(5,10,8,.95) 30%)}' +
+      '.wl-foot>span:last-child{display:grid !important;grid-template-columns:1fr 2fr}.wl-foot .btn{min-height:50px;font-size:17px}' +
+      '.wl-note{text-align:center;font-size:11px}' +
+    '}' +
+    '.wl-dock{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));z-index:30;width:84px;display:block;text-decoration:none;color:#cfc6b0;font-size:11px;text-align:center}' +
     '.wl-dock canvas{width:84px;height:112px;display:block}' +
+    '@media (max-width:700px){.wl-dock{width:60px}.wl-dock canvas{width:60px;height:80px}}' +
     '.wl-fly{position:fixed;z-index:61;transition:all .9s cubic-bezier(.5,0,.2,1)}';
 
   function ready(fn){ if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
@@ -109,7 +125,8 @@
         fly.classList.add('wl-fly'); fly.style.left = r.left + 'px'; fly.style.top = r.top + 'px'; fly.style.width = r.width + 'px'; fly.style.height = r.height + 'px';
         document.body.appendChild(fly); you.pose('wave');
         requestAnimationFrame(function(){ requestAnimationFrame(function(){
-          fly.style.left = '14px'; fly.style.top = (innerHeight - 126) + 'px'; fly.style.width = '84px'; fly.style.height = '112px';
+          var small = innerWidth <= 700, dw = small ? 60 : 84, dh = small ? 80 : 112;
+          fly.style.left = '14px'; fly.style.top = (innerHeight - dh - (small ? 86 : 14)) + 'px'; fly.style.width = dw + 'px'; fly.style.height = dh + 'px';
         }); });
         root.classList.add('out');
         setTimeout(function(){ root.remove(); mag.stop(); fly.remove(); you.stop(); dock(mine); }, still ? 50 : 950);
@@ -127,7 +144,7 @@
     function dock(mine){
       if (!stage || document.querySelector('.wl-dock')) return;
       var a = document.createElement('a'); a.className = 'wl-dock'; a.href = '/character'; a.title = 'Your avatar';
-      var c = avatarCanvas(mine, 'front', 84, 112); a.appendChild(c.el); a.appendChild(document.createTextNode('Your avatar'));
+      var small = innerWidth <= 700, c = avatarCanvas(mine, 'front', small ? 60 : 84, small ? 80 : 112); a.appendChild(c.el); a.appendChild(document.createTextNode('Your avatar'));
       document.body.appendChild(a);
     }
   });

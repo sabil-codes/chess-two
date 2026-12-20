@@ -198,7 +198,14 @@ select:focus,input[type=text]:focus,textarea:focus{outline:none;border-color:var
 .sitebar .sp{flex:1}
 @media (max-width:640px){.sitebar a.opt{display:none}}
 body.onsite .arena{width:min(calc(100vw - 410px),calc(100dvh - 196px),700px)}
+body.onsite.avs .arena{width:min(calc(100vw - 410px - var(--bw)),calc(100dvh - 196px),700px)}
 body.onsite .panel{top:76px;max-height:calc(100dvh - 96px)}
+/* (v4.5) phones: the board takes the full width (the rule above left it at its 280px minimum on the website) */
+@media (max-width:860px){
+  body.onsite .arena,body.onsite.avs .arena{width:min(100%,calc(100dvh - 150px));min-width:0;margin:0 auto}
+  .who{min-width:0}.who span[id^=name-]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .emotes button{min-height:40px}
+}
 
 .grp{font-size:16px;font-weight:700;margin:20px 0 4px;padding-top:12px;border-top:1px solid var(--line)}
 .grp:first-of-type{border-top:0;padding-top:0}

@@ -221,3 +221,17 @@ main{flex:1;padding:40px 0 80px}
 .wm-legend i.t{background:#f1c96a;box-shadow:0 0 8px #f1c96a} .wm-legend i.r{background:#5ef0c8;box-shadow:0 0 8px #5ef0c8}
 @media (max-width:560px){.wm-legend{margin-left:0;flex-basis:100%}.wm-cap{font-size:13px}}
 @media (prefers-reduced-motion:reduce){.wm-dot{animation:none}}
+
+/* (v4.5) phones: a tab bar along the bottom with every section */
+.tabbar{display:none}
+@media (max-width:640px){
+  .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;
+    background:rgba(9,14,13,.94);backdrop-filter:blur(8px);border-top:1px solid rgba(255,255,255,.08);padding:4px 4px max(6px,env(safe-area-inset-bottom))}
+  .tabbar a{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:50px;justify-content:center;text-decoration:none;color:var(--muted);font-size:11px;font-weight:600;border-radius:10px;touch-action:manipulation}
+  .tabbar a span{font-size:20px;line-height:1}
+  .tabbar a[aria-current="page"]{color:var(--brass-2,#e8c15a)}
+  body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  .wl-dock{bottom:calc(72px + env(safe-area-inset-bottom)) !important}
+  .btn{min-height:44px}
+  .btn.sm{min-height:40px}
+}
