@@ -11,7 +11,7 @@ const { rulesRouter, seedRules, getOfficial } = require('./rules.js');
 const { statsRouter, recordGame } = require('./ratings.js');
 const { createLive } = require('./live.js');
 const { createChallenges, socialRouter } = require('./social.js');
-const { shopRouter } = require('./shop.js');
+const { shopRouter, buddyLook, emotesOf } = require('./shop.js');
 const { puzzlesRouter } = require('./puzzles.js');
 const { presenceRouter } = require('./presence.js');
 const community = require('./community.js');
@@ -117,6 +117,8 @@ function createApp(opts = {}){
       onGameEnd: rec => recordGame(db, rec),
       challenges,
       getUser: getRow,
+      buddy: u => buddyLook(db, getRow(u.id) || u),
+      emotes: u => emotesOf(db, getRow(u.id) || u),
       community: opts.community === false ? null : communityHooks,
     }, opts.live || {}));
     server.on('close', () => live.close());

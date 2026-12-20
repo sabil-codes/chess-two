@@ -1,0 +1,30 @@
+{
+  "about": "Chess Two v4 factory tasks, batch 2. Each task branches from claude/v4-shop-avatars and touches only its allowed_files. Read AGENTS.md first. Submit each task as written (repo /Users/sabil/code/chess-two). Do not merge anything; the cloud session reviews and merges finished task branches. Test commands need Node 22 and, for the first task, Google Chrome; no npm install.",
+  "base_branch": "claude/v4-shop-avatars",
+  "tasks": [
+    {
+      "title": "Run the v4 browser checks in Chrome and fix what fails",
+      "kind": "code",
+      "priority": 14,
+      "allowed_files": ["chess-two/index.html", "site/characters.js", "site/intros.js", "site/board3d.js", "site/kits.js", "tools/check.mjs"],
+      "test_cmd": "CHECK_SHOTS=check-shots node tools/check.mjs chess-two",
+      "goal": "The cloud session that built the v4 features (Board Buddies beside the board, emotes, parody rivals, game-start intros, a 3D look for every piece kit including the solid Dinosaurs figures) had no Chrome, so the browser half of tools/check.mjs has never run on them. Run: CHECK_SHOTS=check-shots node tools/check.mjs chess-two (it uses Google Chrome at /Applications/Google Chrome.app). It must print only ok lines, including 'ok   chess-two v4: ...', and it saves screenshots in check-shots/ (buddy.png, intro-<id>.png, kit3d-<id>.png).\n\nIf a check fails, find the cause and fix it with the smallest targeted edit (AGENTS.md: edit, don't rewrite; never reformat or reorder these big files). The v4 code in chess-two/index.html is the block that starts with the comment '// ---------- Board Buddies, emotes, parody rivals and game-start intros ----------' plus a few hooks in draw(), drawScreen(), draw3d(), frame(), startGame(), rkBegin() and setNames(). Fix the code, not the check, unless the check itself is wrong; if you change tools/check.mjs, say exactly why in your summary. Do not change game rules (engine/) or the server. Also look at the screenshots yourself: in buddy.png a cartoon character stands to the left of the board at each player's bar, Danny Hammer (top hat, fake mustache) is the black side's rival with a speech bubble, and Magnum Carlton (shorts) is White's; in kit3d-dinosaurs.png the pieces are solid dinosaur figures, not glowing lathe pieces. Report what you saw in each screenshot and anything that looks wrong, even if the checks pass. Do not commit the check-shots folder."
+    },
+    {
+      "title": "New game-start intro: Fireworks Finale",
+      "kind": "code",
+      "priority": 9,
+      "allowed_files": ["site/intros.js", "site/perks.js"],
+      "test_cmd": "node tools/v4-smoke.js && node --test test/parody-lines.test.js",
+      "goal": "site/intros.js holds the game-start intros sold in the Shop (each { id, name, dur, draw(ctx, k, env) }, k from 0 to 1; read the header comment for env). Add a fifth intro, 'fireworks' named 'Fireworks Finale', dur 3.0: the board starts dark, rockets rise from the bottom edge and burst into rings of sparks in gold, teal and pink, and each burst reveals the pieces under it (a piece appears, scaling up from 0.4 to 1 with env.piece, when the nearest burst to it has exploded); by k = 0.85 every piece is fully shown at its own spot and the board is fully visible (env.board(1)); the last sparks fade by k = 1. In the 3D view (env.three true) draw only the rockets and sparks, never env.piece or env.board. Use only Canvas 2D calls already used in that file, no emoji or text, deterministic randomness via the existing hh(a, b) helper (never Math.random), and keep it under about 60 lines like the other intros. Add it to the INTROS array after stampede.\n\nThen in site/perks.js add the matching perk after intro-stampede: { id: 'intro-fireworks', kind: 'intro', name: 'Fireworks Finale', price: 350, icon: '\\u{1F386}', blurb: '<one sentence in the style of the other intro blurbs>' }.\n\nThe test command runs tools/v4-smoke.js, which draws every intro frame on a fake canvas and checks that the last frame shows every piece at its spot at full size and that the 3D frames draw no pieces. Run it until it passes."
+    },
+    {
+      "title": "Party Emotes pack: Bow, Laugh, Spin and Heart",
+      "kind": "code",
+      "priority": 8,
+      "allowed_files": ["site/characters.js", "site/perks.js"],
+      "test_cmd": "node tools/v4-smoke.js",
+      "goal": "site/characters.js draws Board Buddies and their emotes. Add a new emote pack sold in the Shop. In site/perks.js add, after 'emotes-salty': { id: 'emotes-party', kind: 'emotes', name: 'Party Emotes', price: 250, icon: '\\u{1F973}', needs: 'buddy', blurb: 'Bow, Laugh, Spin and Heart. For a gracious win or a great game.' }.\n\nIn site/characters.js: add four entries to EMOTES, placed before the 'catchphrase' entry: { id: 'bow', label: 'Bow', pose: 'bow', perk: 'emotes-party', icon: '\\u{1F647}' }, { id: 'laugh', label: 'Laugh', pose: 'laugh', perk: 'emotes-party', icon: '\\u{1F602}' }, { id: 'spin', label: 'Spin', pose: 'spin', perk: 'emotes-party', icon: '\\u{1F4AB}' }, { id: 'heart', label: 'Heart', pose: 'heart', perk: 'emotes-party', icon: '\\u2764\\uFE0F', say: 'Good game, really.' }. In the pose() switch add a case for each, in the same style as the existing cases (use w for easing in and out, mix() for arms): bow (lean forward about 0.35 rad with both arms hanging slightly forward, the head dipping), laugh (shoulders bouncing with a quick small bob, arms bent toward the belly, tilt rocking a little), spin (the whole body turning: use lean and a squash that alternates so it reads as a twirl, arms out), heart (both hands meeting above the head; set p.fx = 'heart'). In the pose-effects block at the end of draw() add the 'heart' effect: a small red heart shape drawn with bezierCurveTo above the head that rises and fades over the pose. Do not change any existing emote, pose, part or costume, and use no emoji or text glyphs in the drawing. The test command draws every part in every pose on a fake canvas; run it until it passes."
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "about": "Chess Two v4 factory tasks, batch 1. Each task branches from claude/v4-shop-avatars and touches only its allowed_files. Read AGENTS.md first. Submit each task as written (repo /Users/sabil/code/chess-two). Do not merge anything; the cloud session reviews and merges finished task branches. Test commands use only Node 22 built-ins, so no npm install is needed in the worktree.",
+  "base_branch": "claude/v4-shop-avatars",
+  "tasks": [
+    {
+      "title": "Parody lines: five or more fresh lines per moment",
+      "kind": "code",
+      "priority": 12,
+      "allowed_files": [
+        "site/parody-lines.js",
+        "test/parody-lines.test.js"
+      ],
+      "test_cmd": "node --test test/parody-lines.test.js",
+      "goal": "site/parody-lines.js holds what three comic parody characters say during a game, by moment (start, capture, captured, check, win, lose, idle, catchphrase). Add new lines so every character has at least 5 lines for every moment (keep every existing line unchanged and in place; add new ones after them). Then in test/parody-lines.test.js change the line `assert.ok(n >= 48, 'enough lines to stay fresh');` to `assert.ok(n >= 120, 'enough lines to stay fresh');` and change nothing else in that test.\n\nThe characters (invented names; keep them comic, warm and lighthearted):\n- magnum (Magnum Carlton): wears shorts to every tournament and insists it is his right to wear them; gets suspicious when the opponent plays well and keeps asking, as a running gag, whether they are getting help. His suspicion is always about the opponent in THIS game, phrased as a question or his own paranoia, never as a statement that anyone really cheated.\n- checkcaru (Checkcaru Nikimura): annoyed about being called number two, insists it is a REAL rivalry, says he is better than Magnum at bullet and that he is 'standing on business'; talks to his stream chat ('Chat, ...').\n- danny (Danny Hammer): wears an obviously fake mustache that he insists is real, keeps asking how much the website costs, greedy, wants to buy and monopolize all of chess.\n\nRules for every line (the test checks most of them): plain text, 90 characters at most, no links, no < or >, no real people's names (no Magnus, Carlsen, Hikaru, Nakamura, Niemann, Kramnik, no site names like chess.com, lichess or FIDE), never claims to be a human or a real person, never states real misconduct, crimes, drugs or private matters as fact, no repeated line within a moment. Match the tone of the lines already there: short, punchy, a little absurd, kind to the player."
+    },
+    {
+      "title": "Tests for Board Buddy drawing (site/characters.js)",
+      "kind": "code",
+      "priority": 11,
+      "allowed_files": [
+        "test/characters.test.js"
+      ],
+      "test_cmd": "node --test test/characters.test.js",
+      "goal": "Create test/characters.test.js (node:test and node:assert/strict, like the other files in test/) for site/characters.js, which exports PARTS, DEFAULT, EMOTES, COSTUMES, costumeMap, sanitize(spec), resolve(spec), specFor(seed), draw(ctx, spec, x, y, h, anim), allowedEmotes(perks, costume) and pose(name, t, time). Do not change site/characters.js.\n\nWrite a small fake Canvas 2D context in the test: an object whose methods (save, restore, translate, rotate, scale, beginPath, closePath, moveTo, lineTo, arc, arcTo, ellipse, quadraticCurveTo, bezierCurveTo, fill, stroke, fillRect, fillText) record each call's name and arguments, createLinearGradient and createRadialGradient return an object with addColorStop, and the properties fillStyle, strokeStyle, lineWidth, lineCap, lineJoin, font, textAlign, textBaseline and globalAlpha can be set.\n\nTests:\n1. For every value of every PARTS field, draw() a spec with that value (other fields default) in every pose used by EMOTES plus 'idle', at t 0, 0.5 and 2.0: it must not throw, must call fill at least 10 times, every numeric argument passed to the context must be a finite number (no NaN or Infinity), and save/restore calls must balance.\n2. Every costume in COSTUMES draws the same way, and resolve({costume}) returns that costume's look plus costume set.\n3. sanitize: unknown fields are dropped, unknown values become DEFAULT values, a non-object gives DEFAULT, an unknown costume becomes ''.\n4. specFor: the same seed gives the same spec, 200 different seeds give at least 20 different hair+outfit combinations, and every spec it returns passes through sanitize unchanged.\n5. allowedEmotes: [] without 'buddy'; with ['buddy'] exactly the emotes whose perk is ''; an emote pack adds exactly its own emotes; 'catchphrase' only with a known costume.\nRun node --test test/characters.test.js until it passes."
+    },
+    {
+      "title": "Board Buddy: three new hats and one new extra",
+      "kind": "code",
+      "priority": 10,
+      "allowed_files": [
+        "site/characters.js"
+      ],
+      "test_cmd": "node --test test/parody-lines.test.js && node -e \"require('./site/characters.js')\"",
+      "goal": "site/characters.js draws Board Buddies, small cartoon characters that stand beside the Chess Two board. Add three new hats to PARTS.hat (append after the existing values, keep 'none' first): 'bucket' (a soft bucket hat in the outfit colour), 'party' (a striped cone party hat with a pompom), 'pirate' (a black tricorn with a small white skull-free emblem such as a gold star). Add one new extra to PARTS.acc (append): 'monocle' (one gold-rimmed lens over the right eye with a thin chain). No piercings or earrings of any kind. Draw each in draw() next to the matching existing code: hats in the `// hats` block (if/else chain on T), extras in the `// accessories on the face` block, using the same units (u = h / 100, head centre (0, hy), head radius hr) and the same helpers (rr, shade). Keep each new branch to a few lines like its neighbours. Do not change any existing part, pose, emote, costume or the specFor logic, except that specFor must never pick 'pirate' or 'party' for simulated players: after the existing `if (s.outfit === 'robe' ...` line add one line that sets s.hat = 'none' when s.hat is 'pirate' or 'party'. Do not use emoji or text glyphs in the drawing (some fonts lack them). Run the test command before finishing."
+    }
+  ]
+}

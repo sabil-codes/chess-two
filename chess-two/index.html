@@ -45,6 +45,24 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .chip.w{background:#f2eee2}.chip.b{background:#2a2521}
 .flag{font-size:15px;line-height:1}.flag:empty,.av[hidden]{display:none}
 .av{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:700;color:#141210;flex:none}
+/* Board Buddies (site/characters.js): beside the board on wide screens, a small one in the name row otherwise */
+.bar{position:relative}
+.buddy{position:absolute;right:calc(100% + 14px);width:132px;height:172px;pointer-events:none}
+.bar.top .buddy{top:-6px}.bar.bottom .buddy{bottom:-6px}
+.bmini{width:26px;height:34px;flex:none;display:none}
+.bubble{position:absolute;right:calc(100% + 60px);max-width:230px;padding:7px 11px;border-radius:12px;background:#f6f1e4;color:#1d1a17;font-size:13px;font-weight:600;line-height:1.3;box-shadow:0 6px 18px -6px rgba(0,0,0,.45);z-index:4;pointer-events:none;animation:bub .25s ease-out}
+.bar.top .bubble{top:-40px}.bar.bottom .bubble{bottom:150px}
+.bubble::after{content:"";position:absolute;bottom:-6px;right:18px;border:6px solid transparent;border-top-color:#f6f1e4;border-bottom:0}
+@keyframes bub{from{transform:translateY(6px) scale(.96);opacity:0}}
+@media (max-width:1400px){
+  .buddy{display:none}.bmini:not([hidden]){display:block}
+  .bubble{right:auto;left:0;max-width:min(260px,80vw)}.bar.top .bubble{top:calc(100% + 4px)}.bar.bottom .bubble{bottom:calc(100% + 4px)}
+  .bubble::after{right:auto;left:16px}.bar.top .bubble::after{bottom:auto;top:-6px;border-top-color:transparent;border-bottom:6px solid #f6f1e4}
+}
+.emotes{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;order:3}
+.emotes button{font:inherit;font-size:13px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.emotes button:hover{border-color:var(--brass)}.emotes button:disabled{opacity:.45;cursor:default}
+.parody-note{font-size:12px}
 .chat{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 .chat summary{cursor:pointer;font-weight:600;font-size:14px}
 .chat-log{max-height:170px;overflow:auto;margin:8px 0;display:grid;gap:4px;font-size:13px;line-height:1.35}
@@ -201,7 +219,8 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
 <main class="wrap">
   <section class="arena" aria-label="Game">
     <div class="bar" id="bar-b">
-      <div class="who"><span class="chip b"></span><span class="av" id="av-b" hidden></span><span class="flag" id="flag-b"></span><span id="name-b">Computer</span></div>
+      <canvas class="buddy" id="buddy-b" aria-hidden="true" hidden></canvas><div class="bubble" id="bub-b" role="status" hidden></div>
+      <div class="who"><span class="chip b"></span><canvas class="bmini" id="bmini-b" aria-hidden="true" hidden></canvas><span class="av" id="av-b" hidden></span><span class="flag" id="flag-b"></span><span id="name-b">Computer</span></div>
       <div>
         <div class="track" id="track-b"><div class="fill" id="fill-b"></div><div class="cost" id="cost-b"></div><div class="ticks" id="ticks-b"></div></div>
         <div class="clock" id="clock-b">5:00</div>
@@ -220,13 +239,15 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
       </div>
     </div>
     <div class="bar" id="bar-w">
-      <div class="who"><span class="chip w"></span><span class="av" id="av-w" hidden></span><span class="flag" id="flag-w"></span><span id="name-w">You</span></div>
+      <canvas class="buddy" id="buddy-w" aria-hidden="true" hidden></canvas><div class="bubble" id="bub-w" role="status" hidden></div>
+      <div class="who"><span class="chip w"></span><canvas class="bmini" id="bmini-w" aria-hidden="true" hidden></canvas><span class="av" id="av-w" hidden></span><span class="flag" id="flag-w"></span><span id="name-w">You</span></div>
       <div>
         <div class="track" id="track-w"><div class="fill" id="fill-w"></div><div class="cost" id="cost-w"></div><div class="ticks" id="ticks-w"></div></div>
         <div class="clock" id="clock-w">5:00</div>
       </div>
       <div class="meta"><span class="num" id="num-w">0</span><span class="caps" id="caps-w"></span><span class="adv" id="adv-w"></span></div>
     </div>
+    <div class="emotes" id="emotes" role="group" aria-label="Emotes" hidden></div>
   </section>
 
   <aside class="panel">
@@ -266,6 +287,15 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
             <option value="pvp">Two players, one screen</option>
           </select>
         </label>
+        <label id="rival-wrap">Rival
+          <select id="rival">
+            <option value="">None</option>
+            <option value="magnum">Magnum Carlton (parody)</option>
+            <option value="checkcaru">Checkcaru Nikimura (parody)</option>
+            <option value="danny">Danny Hammer (parody)</option>
+          </select>
+        </label>
+        <p class="note parody-note" id="parody-note" hidden></p>
         <label id="piece-size-wrap">Piece size
           <select id="piece-size">
             <option value="0.34">Standard (0.34 sq)</option>
@@ -987,6 +1017,7 @@ function draw(){
   FX.shake();
   cqShake();
   if (boot < 1){ drawIntro(boot); return; }
+  if (GSI){ drawGsi(false); drawScreen(); return; }
   drawField();
   drawScreen();
 }
@@ -1038,7 +1069,7 @@ function drawScreen(){
     ctx.restore();
   }
   drawCheckQte();
-  if (st.running && st.count > 0) drawCountdown();
+  if (st.running && st.count > 0 && !GSI) drawCountdown();
   if (st.paused && !st.over) banner('Paused',NET && NET.wait ? 'Waiting for your friend to reconnect' : 'Press space or Resume');
 }
 
@@ -1480,6 +1511,9 @@ function setNames(){
   setPeople();
   el('bar-w').style.order = FLIP() ? -1 : '';
   el('bar-b').style.order = FLIP() ? 1 : '';
+  el('bar-w').classList.toggle('top',FLIP()); el('bar-w').classList.toggle('bottom',!FLIP());
+  el('bar-b').classList.toggle('top',!FLIP()); el('bar-b').classList.toggle('bottom',FLIP());
+  if (typeof buddyRefresh === 'function' && CHS()) buddyRefresh();
   const top = el(FLIP() ? 'bar-w' : 'bar-b').querySelector('.meta'); // the 2D / 3D switch sits on the top bar
   if (el('viewsw').parentNode !== top) top.appendChild(el('viewsw'));
 }
@@ -1509,6 +1543,8 @@ function startGame(){
   audioInit(); if (AC && AC.state === 'suspended') AC.resume().catch(() => {});
   setup(); setNames(); syncRulesText(); legendGame();
   st.running = true; st.paused = false; st.count = START_T;
+  const gd = gsiStart(false); if (gd && !NET) st.count = Math.max(START_T,gd+.5);
+  st.startedAt = performance.now(); buddyRefresh();
   el('pause').textContent = 'Pause';
   el('overlay').hidden = true;
 }
@@ -1983,6 +2019,7 @@ function rkMsg(m){
   } else if (m.t === 'start') rkBegin(m.game);
   else if (m.t === 'snap'){ if (NET && NET.ranked) applySnap(m.s); }
   else if (m.t === 'chat'){ if (NET && NET.ranked) chatAdd(m); }
+  else if (m.t === 'emote'){ if (NET && NET.ranked && (m.side === 'w' || m.side === 'b')) playEmote(m.side,String(m.id || ''),typeof m.say === 'string' ? m.say.slice(0,120) : ''); }
   else if (m.t === 'rej'){ const p = st.sel || {x:4,y:4}; st.msg = {text:m.error,x:p.x,y:p.y,t:1.1}; }
   else if (m.t === 'away') rkStatus('Your opponent disconnected. They have '+Math.round(m.ms/1000)+' seconds to come back.');
   else if (m.t === 'back') rkStatus(rkPlaying());
@@ -2036,6 +2073,8 @@ el('chat-form').addEventListener('submit', e => {
 // Piece kits come from site/kits.js: /kits.js on the website, ../site/kits.js from a saved copy. Without it, default discs.
 // 'classic' is the page's own disc drawing, which keeps dark glyphs on white pieces.
 let KIT = ''; try { KIT = localStorage.getItem('chess-two-kit') || ''; } catch (e) {}
+const KIT_FORCE = new URLSearchParams(location.search).get('kit') || ''; // ?kit=<id> previews a kit (the Shop's Try it)
+if (KIT_FORCE) KIT = KIT_FORCE;
 const kit = () => KIT && KIT !== 'classic' && window.ChessTwoKits && window.ChessTwoKits.kitMap[KIT] ? window.ChessTwoKits : null;
 function kitOptions(){
   const K = window.ChessTwoKits; if (!K) return;
@@ -2055,6 +2094,152 @@ el('kit').addEventListener('change', e => {
   try { localStorage.setItem('chess-two-kit',KIT); } catch (x) {}
   if (ON_SITE && SITE_USER) fetch('/api/shop/equip',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kitId:KIT})}).catch(() => {});
 });
+
+// ---------- Board Buddies, emotes, parody rivals and game-start intros ----------
+// Looks and poses: site/characters.js. Rival lines: site/parody-lines.js. Intros: site/intros.js. All visual only:
+// nothing here changes the game. Perks (Board Buddy, emote packs, intros, costumes) come from the signed-in user.
+const BUD = {w:null, b:null}, BEM = {w:null, b:null}, TEST_LOOK = {w:undefined, b:undefined};
+let RIVAL = ''; try { RIVAL = localStorage.getItem('chess-two-rival') || ''; } catch (e) {}
+let budTime = 0, emoteAt = 0, rival = null;
+const CHS = () => window.ChessTwoCharacters, PLS = () => window.ChessTwoParodyLines;
+['characters.js','parody-lines.js','intros.js'].forEach(f => {
+  const sc = document.createElement('script');
+  sc.src = ON_SITE ? '/'+f : '../site/'+f; sc.onload = () => buddyRefresh(); sc.onerror = () => {};
+  document.head.appendChild(sc);
+});
+const myPerks = () => SITE_USER && Array.isArray(SITE_USER.perks) ? SITE_USER.perks : [];
+const mySide = () => NET && NET.side ? NET.side : 'w';
+function myLook(){
+  const C = CHS(); if (!C) return null;
+  if (TEST_LOOK.w !== undefined) return TEST_LOOK.w;
+  if (!SITE_USER || !myPerks().includes('buddy')) return null;
+  const s = C.sanitize(SITE_USER.buddy || C.specFor(SITE_USER.username));
+  if (s.costume && !myPerks().includes('costume-'+s.costume)) s.costume = '';
+  return s;
+}
+const rivalOn = () => !NET && st.mode !== 'pvp' && !!RIVAL;
+// who stands beside the board, for the game being shown
+function buddyRefresh(){
+  const C = CHS();
+  if (!C){ BUD.w = BUD.b = null; }
+  else if (NET && NET.ranked){ const B = NET.ranked.buddies || {}; BUD.w = B.w || null; BUD.b = B.b || null; }
+  else if (NET){ BUD.w = BUD.b = null; BUD[NET.side] = myLook(); }
+  else { BUD.w = myLook(); BUD.b = st.mode === 'pvp' ? null : RIVAL ? {costume:RIVAL} : CPU_LOOK; }
+  if (TEST_LOOK.b !== undefined && !NET) BUD.b = TEST_LOOK.b;
+  for (const n of ['w','b']){ el('buddy-'+n).hidden = el('bmini-'+n).hidden = !BUD[n]; if (!BUD[n]) BEM[n] = null; }
+  el('rival-wrap').hidden = st.mode === 'pvp' || !!NET;
+  el('rival').value = RIVAL;
+  const note = el('parody-note');
+  note.hidden = !rivalOn() && !Object.values(BUD).some(b => b && b.costume);
+  if (C) note.textContent = C.PARODY_NOTE;
+  if (rivalOn() && !(NET && NET.ranked)) el('name-b').textContent = C ? C.costumeMap[RIVAL].name : 'Rival';
+  emoteBar();
+}
+// the emotes you can use: Board Buddy and its packs (and your costume's catchphrase)
+function emoteBar(){
+  const C = CHS(), box = el('emotes'), me = mySide(), look = BUD[me];
+  const ids = C && look ? (TEST_LOOK.w !== undefined ? C.EMOTES.filter(e => e.perk !== 'costume' || look.costume).map(e => e.id) : C.allowedEmotes(myPerks(),look.costume)) : [];
+  const key = ids.join(',');
+  if (box.dataset.key === key) return;
+  box.dataset.key = key; box.textContent = '';
+  for (const id of ids){
+    const e = C.EMOTE[id], b = document.createElement('button');
+    b.type = 'button'; b.dataset.emote = id; b.title = e.label; b.textContent = e.icon+' '+e.label;
+    box.appendChild(b);
+  }
+  box.hidden = !ids.length || (NET && !NET.ranked && true);
+}
+el('emotes').addEventListener('click', e => {
+  const b = e.target.closest('button[data-emote]'); if (!b) return;
+  const t = performance.now(); if (t-emoteAt < 2000) return; emoteAt = t;
+  const id = b.dataset.emote;
+  if (NET && NET.ranked){ if (RK && RK.ws.readyState === 1) RK.ws.send(JSON.stringify({t:'emote',id})); return; }
+  const C = CHS(), look = BUD[mySide()], E0 = C && C.EMOTE[id];
+  if (!E0) return;
+  playEmote(mySide(), id, id === 'catchphrase' && look && look.costume && PLS() ? PLS().line(look.costume,'catchphrase') : E0.say || '');
+});
+function playEmote(side, id, say){
+  const C = CHS(), E0 = C && C.EMOTE[id];
+  if (!E0 || !BUD[side]) return;
+  BEM[side] = {pose:E0.pose, t:0};
+  if (say) bubble(side, say);
+}
+const bubT = {w:0, b:0};
+function bubble(side, text){
+  const b = el('bub-'+side); b.textContent = text; b.hidden = false;
+  clearTimeout(bubT[side]); bubT[side] = setTimeout(() => { b.hidden = true; }, 2600+text.length*25);
+}
+// the parody rival talks about what just happened on the board (vs the computer only)
+function rivalSay(moment, pose, force){
+  if (!rivalOn() || !PLS()) return;
+  const t = performance.now();
+  if (!force && rival && t-rival.said < 3500) return;
+  rival.said = t; rival.idle = 0;
+  const line = PLS().line(RIVAL, moment);
+  BEM.b = pose ? {pose, t:0} : BEM.b;
+  if (line) bubble('b', line);
+}
+const LOSE_POSE = {magnum:'think', checkcaru:'facepalm', danny:'shrug'};
+// the plain computer opponent's own look: a cheerful blue mascot in shades
+const CPU_LOOK = {skin:'#c9d4ff', hair:'none', eyes:'wide', mouth:'grin', outfit:'jersey', outfitColor:'#2fb3a0', legs:'pants', legColor:'#2b2f36', hat:'headband', acc:'shades'};
+function buddyTick(dt){
+  budTime += dt;
+  for (const n of ['w','b']) if (BEM[n] && (BEM[n].t += dt) > (CHS() ? CHS().POSE_SECONDS : 2.4)) BEM[n] = null;
+  if (!NET && BUD.b && st.running){ // the computer side reacts: a rival with words, the plain computer with a wave and a nod
+    const alive = s => pieces.filter(p => p.alive && p.side === s).length, now = {w:alive('w'), b:alive('b'), over:st.over || null, chk:!!(st.check && st.check.w), run:st.count > 0};
+    if (!rival || rival.game !== st.startedAt) rival = {game:st.startedAt, w:now.w, b:now.b, over:null, chk:false, said:0, idle:0, started:false};
+    if (!rival.started && now.run){ rival.started = true; if (rivalOn()) rivalSay('start','wave',true); else BEM.b = {pose:'wave', t:0}; }
+    if (now.w < rival.w) rivalOn() ? rivalSay('capture','cheer') : null;
+    if (now.b < rival.b) rivalOn() ? rivalSay('captured',LOSE_POSE[RIVAL] || 'think') : null;
+    if (now.chk && !rival.chk) rivalSay('check','point');
+    if (now.over && !rival.over){
+      if (rivalOn()) rivalSay(now.over === 'b' ? 'win' : 'lose', now.over === 'b' ? 'cheer' : 'stomp', true);
+      else BEM.b = {pose:'thumbs', t:0};
+    }
+    if (rivalOn() && !st.over && (rival.idle += dt) > 26) rivalSay('idle','think');
+    Object.assign(rival, {w:now.w, b:now.b, over:now.over, chk:now.chk});
+  }
+  const dpr2 = Math.min(2,window.devicePixelRatio || 1);
+  for (const n of ['w','b']){
+    if (!BUD[n] || !CHS()) continue;
+    for (const id of ['buddy-','bmini-']){
+      const cv = el(id+n); if (cv.offsetParent === null) continue;
+      const w = cv.clientWidth, h = cv.clientHeight;
+      if (cv.width !== Math.round(w*dpr2)){ cv.width = Math.round(w*dpr2); cv.height = Math.round(h*dpr2); }
+      const x = cv.getContext('2d'); x.setTransform(dpr2,0,0,dpr2,0,0); x.clearRect(0,0,w,h);
+      try { CHS().draw(x,BUD[n],w/2,h-4,h*.86,{pose:BEM[n] ? BEM[n].pose : 'idle', t:BEM[n] ? BEM[n].t : 0, time:budTime+(n === 'b' ? 1.3 : 0), face:1}); } catch (e) {}
+    }
+  }
+}
+el('rival').addEventListener('change', e => {
+  RIVAL = e.target.value; try { localStorage.setItem('chess-two-rival',RIVAL); } catch (x) {}
+  setNames(); buddyRefresh();
+});
+// game-start intros: ?gsi=<id> previews one; otherwise the one equipped in the Shop
+let GSI = null;
+function gsiStart(online){
+  const L = window.ChessTwoIntros, q = new URLSearchParams(location.search).get('gsi');
+  const id = q || (SITE_USER && SITE_USER.equipped_intro) || '';
+  GSI = L && L.map[id] && !INTRO_STILL ? {I:L.map[id], t:0, k:online ? Math.max(1,L.map[id].dur/2.8) : 1} : null;
+  return GSI ? GSI.I.dur/GSI.k : 0;
+}
+function gsiEnv(three){
+  const fl = FLIP();
+  return {U, N, three, pieces:pieces.filter(p => p.alive).map(p => ({p, x:fl ? N-p.x : p.x, y:fl ? N-p.y : p.y})),
+    piece:(p, x, y, s, a) => {
+      ctx.save(); if (fl){ ctx.translate(U*N,U*N); ctx.rotate(Math.PI); }
+      ctx.globalAlpha *= a; ctx.translate((fl ? N-x : x)*U,(fl ? N-y : y)*U); ctx.scale(s,s); ctx.translate(-p.x*U,-p.y*U);
+      drawPiece(p); ctx.restore();
+    },
+    board:a => { ctx.save(); ctx.globalAlpha = a; if (fl){ ctx.translate(U*N,U*N); ctx.rotate(Math.PI); } drawBoard(); ctx.restore(); },
+    dino:window.ChessTwoKits && window.ChessTwoKits.drawDino};
+}
+function drawGsi(three){
+  ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0);
+  if (!three){ ctx.fillStyle = '#0d1512'; ctx.fillRect(0,0,U*N,U*N); }
+  try { GSI.I.draw(ctx,Math.min(1,GSI.t*GSI.k/GSI.I.dur),gsiEnv(three)); } catch (e) { GSI = null; }
+  ctx.restore();
+}
 
 // ================= 3D view: a holographic board (site/board3d.js on Three.js), switched with 2D / 3D =================
 // The 2D drawing stays the source of truth: each frame the board's markings are drawn onto the 3D view's surface
@@ -2121,6 +2306,7 @@ function draw3d(){
   ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,canvas.width,canvas.height);
   ctx.setTransform(dpr,0,0,dpr,0,0);
   drawScreen();
+  if (GSI) drawGsi(true);
   const a = st.sel && st.aim, p = st.sel;
   const checks = [];
   if (st.running && !st.over && st.check) for (const s of ['w','b']) if (st.check[s] && st.check[s].alive){ const k = pieces.find(q => q.alive && q.type === 'k' && q.side === s); if (k) checks.push(k); }
@@ -2141,7 +2327,8 @@ function rkBegin(game){
   el('overlay').hidden = true;
   rkStatus(rkPlaying());
   if (!RK.re) el('chat-log').textContent = '';
-  if (!RK.re && !INTRO_STILL){ boot = 0; introStart(); } // the opening plays under the server's 3 s countdown; not on a reconnect
+  if (!RK.re && !INTRO_STILL){ if (gsiStart(true)) boot = 1; else { boot = 0; introStart(); } } // an equipped intro, else the opening, under the server's 3 s countdown; not on a reconnect
+  buddyRefresh();
 }
 function rkLeave(quiet){
   const r = RK; RK = null;
@@ -2213,8 +2400,8 @@ if (ON_SITE){
   fetch('/api/session').then(r => r.json()).then(d => {
     if (!d.user) return;
     SITE_USER = d.user;
-    if (d.user.equipped_kit){ KIT = d.user.equipped_kit; try { localStorage.setItem('chess-two-kit',KIT); } catch (e) {} }
-    kitOptions();
+    if (d.user.equipped_kit && !KIT_FORCE){ KIT = d.user.equipped_kit; try { localStorage.setItem('chess-two-kit',KIT); } catch (e) {} }
+    kitOptions(); buddyRefresh();
     if (d.user.is_admin){ IS_ADMIN = true; el('save-official').hidden = false; el('tab-tune').hidden = false; el('house-note').hidden = false; el('piece-size-wrap').hidden = false; }
     el('sitebar-me').textContent = d.user.username; el('sitebar-me').href = '/u?name='+encodeURIComponent(d.user.username);
     chPoll(); setInterval(chPoll,8000);
@@ -2571,6 +2758,8 @@ function frame(t){
   else if (NET) netSmooth(dt);
   updParts(dt);
   FX.step(dt);
+  if (GSI && (GSI.t += dt)*GSI.k >= GSI.I.dur) GSI = null;
+  buddyTick(dt);
   if (st.msg){ st.msg.t -= dt; if (st.msg.t <= 0) st.msg = null; }
   draw(); ui();
   requestAnimationFrame(frame);
@@ -2578,7 +2767,9 @@ function frame(t){
 buildParams(); setup(); setNames(); resize(); netUi();
 // a handle for tests and the browser console: the engine instance and a way to start a game
 window.ChessTwo = {G, startGame, get P(){ return P; }, setP, set mode(m){ st.mode = m; }, pickIntroStyle, INTRO_STYLES, get introStyle(){ return intro && intro.style; },
-  setView, get view(){ return B3 ? '3d' : '2d'; }, set flipView(v){ flipView = !!v; setNames(); resize(); }, get view3d(){ return B3; }, get lastRequest(){ return lastReq; }, get booted(){ return boot >= 1; }};
+  setView, get view(){ return B3 ? '3d' : '2d'; },
+  setBuddy(side, spec){ TEST_LOOK[side] = spec; buddyRefresh(); }, get buddies(){ return {w:BUD.w, b:BUD.b, emote:{w:BEM.w, b:BEM.b}}; },
+  emote:(side, id, say) => playEmote(side,id,say), get gsi(){ return GSI ? GSI.I.id : null; }, get rival(){ return RIVAL; }, set flipView(v){ flipView = !!v; setNames(); resize(); }, get view3d(){ return B3; }, get lastRequest(){ return lastReq; }, get booted(){ return boot >= 1; }};
 // the board view: ?view=3d or ?view=2d for this visit, else the last one picked (2D by default)
 {
   const q = new URLSearchParams(location.search).get('view');
