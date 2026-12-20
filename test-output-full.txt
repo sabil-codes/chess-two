@@ -1,0 +1,6 @@
+ok   chess-two turns game: white 6 launches, black 6, 3 captures
+ok   chess-two realtime game: white 7 launches, black 9, 5 captures
+ok   chess-two: loads and runs 5s without errors
+ok   chess-two intros: all 5 play without errors; eclipse odds 0.016 at 1000 Elo, 0.222 at 2100; 6 piece kits draw cleanly
+ok   chess-two 3d view: WebGL board, launch request matches 2D (mouse and touch, both sides: {"k":"l","i":14,"x":3.68,"y":4.4,"b":1}); real-time game 4/7 launches, 3 captures; 6 kits
+ok   chess-two v4: Board Buddies, emotes and a parody rival, 4 intros, 7 kits in 3D

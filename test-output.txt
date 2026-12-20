@@ -1,0 +1,4 @@
+ok   chess-two turns game: white 7 launches, black 7, 0 captures
+ok   chess-two realtime game: white 8 launches, black 9, 2 captures
+ok   chess-two: loads and runs 5s without errors
+ok   chess-two intros: all 5 play without errors; eclipse odds 0.014 at 1000 Elo, 0.217 at 2100; 6 piece kits draw cleanly
