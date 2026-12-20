@@ -144,7 +144,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   const POSE_FOR = { start: 'wave', win: 'cheer', lose: 'facepalm', catchphrase: 'point' };
   function addLine(who, text, o){
     const d = document.createElement('div'), name = who === 'narrator' ? '' : who === 'player' ? (user ? user.username : 'You') : (S.find(who) ? S.find(who).o.name : who);
-    d.className = 'line ' + (who === 'narrator' ? 'narrator' : who === 'player' ? 'player' : 'opp');
+    d.className = 'line ' + (who === 'narrator' ? 'narrator' : who === 'player' ? 'player' : 'them');
     d.innerHTML = (name ? `<b>${esc(name)}</b>` : '') + esc(text);
     $('sc-lines').append(d); d.scrollIntoView({ block: 'nearest' });
     if (o && who === o.id){ S.say(o, text); if (anim) { anim.pose = ['think', 'point', 'shrug', 'wave'][Math.floor(Math.random() * 4)]; anim.t = 0; } }
@@ -200,7 +200,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     if (won && !user){ const b = localBeaten(); if (!b.includes(ax.o.id)){ b.push(ax.o.id); localStorage.setItem(LOCAL, JSON.stringify(b)); } await load(); render(); }
     const o = ax.o, lines = [{ who: o.id, text: S.line(o, won ? 'lose' : 'win') }];
     if (won && ax.last){ const out = S.scene(ax.ch.id, 'outro'); if (out) lines.push(...out.lines); }
-    const nextX = L[L.indexOf(ax) + 1];
+    const nextX = L[L.findIndex(x => x.o.id === ax.o.id) + 1];
     const pills = got && got.first ? [got.coins ? `+${got.coins} Coins` : '', got.xp ? `+${got.xp} Battle Pass XP` : '', got.kit ? `${got.kit.name} kit` : '', got.intro ? `${got.intro.name} intro` : ''].filter(Boolean).map(t => `<span class="pill win">${esc(t)}</span>`).join('') : '';
     const acts = won
       ? `<div class="got">${pills || (user ? '' : '<span class="muted" style="font-size:14px">Sign in to earn Coins and XP for wins.</span>')}</div><div class="acts" style="padding:0;width:100%">${nextX ? `<button class="btn primary" data-act="before" data-id="${esc(nextX.o.id)}">Next: ${esc(nextX.o.name)}</button>` : '<span class="pill win">You finished the story</span>'}<button class="btn ghost" data-act="close">Back to the map</button></div>`

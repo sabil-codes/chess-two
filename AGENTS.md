@@ -162,3 +162,16 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - Story-mode opponents are comic parodies of chess players from history who have died: made-up names, the real surname nowhere in the name or lines, a parody note, jokes about chess style and harmless famous quirks only.
 - Review page: `node tools/content-gallery.mjs gallery.html` draws everything (kits, intros playing, lines, the battle pass) with each file's check result.
 - New batches go in `factory/queue/`; the factory queues each new file there by itself (Foreman `intake:`).
+
+## v4.6 catch-up (branch claude/v4.6-catchup)
+- site/content-pack.js is GENERATED from content/ by `node tools/content-pack.mjs` (only files that pass
+  content-check go in; test/progress.test.js fails if it is stale). content/site.json is the hand-written wiring:
+  kit names and prices, intro prices, chapter rewards, story looks (Normie dyed + gear, or a skin) and voices.
+- kits.js, intros.js and perks.js adopt the pack (Node: require; browser: window.SquarelessContent or
+  SquarelessContentHooks, whichever loads first). Factory kits draw on a side-coloured puck with a chess-symbol badge;
+  in 3D (board3d art3d) their 2D drawing floats above solid pieces.
+- Story mode: site/story.html, site/story.js, the game page's ?story=<id>, server/progress.js (/api/story...).
+  Wins are reported by the page with a one-use ticket from /start (at least 20 s old).
+- Battle pass: site/battlepass.html, /api/battlepass (XP: online win/game, puzzle 5 a day, story win). Rewards the
+  factory only imagined show "Being made" until an item with that id exists. Pass-only gear: avatars.js GEAR pass:'s1'.
+- avatar3d.js: spec.dye (story opponents), back gear fitted flat to the real back, held items 1.8x past the knuckles.

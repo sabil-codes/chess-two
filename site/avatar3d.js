@@ -125,7 +125,7 @@
     if (g.head === 'crown'){ head.add(mesh(new T.CylinderGeometry(.13, .12, .06, 10, 1, true), '#f1c96a', 0, .27, 0)); for (var c = 0; c < 6; c++){ var ca = c / 6 * TAU; head.add(mesh(new T.ConeGeometry(.025, .07, 4), '#f1c96a', Math.cos(ca) * .125, .33, Math.sin(ca) * .125)); } }
     if (g.head === 'headphones') head.add(mesh(new T.TorusGeometry(HR * 1.08, .016, 6, 16, Math.PI), '#2fb3a0', 0, .11, 0), mesh(new T.CylinderGeometry(.055, .055, .04, 12).rotateZ(Math.PI / 2), '#2fb3a0', -HR * 1.05, .09, 0), mesh(new T.CylinderGeometry(.055, .055, .04, 12).rotateZ(Math.PI / 2), '#2fb3a0', HR * 1.05, .09, 0));
     if (g.face === 'shades') head.add(mesh(new T.BoxGeometry(.24, .05, .02), '#111', 0, .1, HR * .96));
-    if (g.face === 'monocle') head.add(mesh(new T.TorusGeometry(.03, .006, 6, 14), '#f1c96a', .055, .1, HR * .99), mesh(new T.CylinderGeometry(.002, .002, .12, 4), '#f1c96a', .08, .03, HR * .9));
+    if (g.face === 'monocle') head.add(mesh(new T.TorusGeometry(.036, .01, 8, 16), '#f1c96a', .055, .1, HR * 1.02), mesh(new T.CylinderGeometry(.002, .002, .12, 4), '#f1c96a', .08, .03, HR * .9));
     if (g.back === 'backpack') torso.add(mesh(new T.BoxGeometry(.18, .2, .08), '#6b5a3a', 0, .13, -.12), mesh(new T.CylinderGeometry(.04, .04, .19, 8).rotateZ(Math.PI / 2), '#7a8a5a', 0, .25, -.12));
     if (g.back === 'cape'){ cape = mesh(new T.PlaneGeometry(.28, .36, 1, 4).translate(0, -.18, 0), '#a8323c', 0, .25, -.1); cape.material = cape.material.clone(); cape.material.side = T.DoubleSide; torso.add(cape); }
     if (g.back === 'jetpack'){ for (var j = -1; j <= 1; j += 2) torso.add(mesh(new T.CylinderGeometry(.04, .04, .18, 10), '#9aa4ae', j * .05, .12, -.13), mesh(new T.ConeGeometry(.04, .05, 10).rotateX(Math.PI), '#5a626a', j * .05, .005, -.13));
@@ -133,7 +133,7 @@
     if (g.hand === 'hammer') armR.hand.add(mesh(new T.CylinderGeometry(.008, .008, .16, 6), '#6b4a2a', 0, -.04, .02), mesh(new T.BoxGeometry(.07, .03, .03), '#8a929a', 0, -.12, .02));
     // battle pass season 1 gear
     if (g.head === 's1-victorian-top-hat') head.add(mesh(new T.CylinderGeometry(.23, .23, .012, 20), '#1a1a1e', 0, .205, 0), mesh(new T.CylinderGeometry(.135, .14, .22, 18), '#1a1a1e', 0, .32, 0), mesh(new T.CylinderGeometry(.142, .142, .035, 18), '#c9a24a', 0, .235, 0));
-    if (g.face === 's1-vintage-glasses') head.add(mesh(new T.TorusGeometry(.03, .005, 6, 16), '#c9a24a', -.05, .1, HR * .99), mesh(new T.TorusGeometry(.03, .005, 6, 16), '#c9a24a', .05, .1, HR * .99), mesh(new T.CylinderGeometry(.003, .003, .04, 4).rotateZ(Math.PI / 2), '#c9a24a', 0, .105, HR * 1.0));
+    if (g.face === 's1-vintage-glasses') head.add(mesh(new T.TorusGeometry(.036, .009, 8, 18), '#c9a24a', -.052, .1, HR * 1.02), mesh(new T.TorusGeometry(.036, .009, 8, 18), '#c9a24a', .052, .1, HR * 1.02), mesh(new T.CylinderGeometry(.006, .006, .036, 6).rotateZ(Math.PI / 2), '#c9a24a', 0, .108, HR * 1.04));
     if (g.hand === 's1-golden-pawn') armR.hand.add(mesh(new T.CylinderGeometry(.035, .04, .025, 12), '#e8e4dc', 0, -.03, .03), mesh(new T.LatheGeometry([[0, 0], [.028, 0], [.02, .02], [.01, .05], [.018, .065], [0, .095]].map(function(p){ return new T.Vector2(p[0], p[1]); }), 12), '#f1c96a', 0, -.02, .03));
     if (g.hand === 's1-hypermodern-book') armR.hand.add(mesh(new T.BoxGeometry(.1, .13, .03), '#6b2f22', 0, -.07, .03), mesh(new T.BoxGeometry(.09, .12, .032), '#f2ead8', .006, -.07, .03), mesh(new T.BoxGeometry(.012, .04, .002), '#c9a24a', .02, -.005, .047));
     if (g.hand === 's1-cold-war-clock') armR.hand.add(mesh(new T.BoxGeometry(.13, .065, .045), '#6b4a2a', 0, -.07, .03), mesh(new T.CylinderGeometry(.022, .022, .006, 14).rotateX(Math.PI / 2), '#f2ead8', -.032, -.07, .055), mesh(new T.CylinderGeometry(.022, .022, .006, 14).rotateX(Math.PI / 2), '#f2ead8', .032, -.07, .055), mesh(new T.CylinderGeometry(.008, .008, .02, 8), '#c43c2c', -.04, -.03, .03), mesh(new T.CylinderGeometry(.008, .008, .02, 8), '#c43c2c', .04, -.03, .03));
@@ -243,6 +243,27 @@
         hand: fitGear(T, av, bones.hand_l || bones.head, new T.Vector3().setFromMatrixPosition((bones.hand_l || bones.head).matrixWorld), hw, 0, HR_OLD, true)
       };
       addGear(T, av, spec, kit.mat, G, groups);
+      // (v4.6) held items were drawn for the old cartoon hands: about twice as big in a real hand reads as held
+      groups.hand.scale.multiplyScalar(1.8);
+      // ... in the palm, not at the wrist, pointing the way the fingers point (upright when the arm is raised)
+      var hb = bones.hand_l, mid = bones.middle_01_l;
+      if (hb && mid){
+        var palm = new T.Vector3().setFromMatrixPosition(hb.matrixWorld).lerp(new T.Vector3().setFromMatrixPosition(mid.matrixWorld), 1.45); // just past the knuckles, so the hand grips its base
+        groups.hand.position.copy(hb.worldToLocal(palm));
+        groups.hand.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), hb.worldToLocal(new T.Vector3().setFromMatrixPosition(mid.matrixWorld)).normalize()); // up = toward the fingers: held high when the arm is up
+      }
+      // back items (backpack, cape, jetpack) sit flat against the real back instead of floating behind it
+      var tg = groups.torso; holder.updateMatrixWorld(true);
+      if (tg.children.length){
+        var sp = new T.Vector3().setFromMatrixPosition((bones.spine_03 || bones.head).matrixWorld), back = Infinity, v = new T.Vector3();
+        model.traverse(function(o){
+          if (!o.isSkinnedMesh || !o.geometry.attributes.position) return;
+          var pos = o.geometry.attributes.position; o.skeleton.update();
+          for (var i = 0; i < pos.count; i += 3){ v.fromBufferAttribute(pos, i); o.boneTransform(i, v); v.applyMatrix4(o.matrixWorld); if (Math.abs(v.y - sp.y) < .03 && Math.abs(v.x - sp.x) < .05 && v.z < back) back = v.z; }
+        });
+        var gb = new T.Box3().setFromObject(tg);
+        if (isFinite(back) && isFinite(gb.max.z)){ var wp = new T.Vector3(); tg.getWorldPosition(wp); wp.z += back + .003 - gb.max.z; tg.position.copy(tg.parent.worldToLocal(wp)); }
+      }
     }
     av.ready = true;
   }

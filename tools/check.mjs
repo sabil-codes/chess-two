@@ -463,10 +463,29 @@ async function siteCheck(chrome) {
     if (!await until(`document.querySelectorAll('#perks-groups a[href*="view=3d"]').length >= 9`, 15000)) errors.push('the Shop has no See in 3D button on each board and bundle');
     if (!await until(inked('#perks-groups .perk-card[data-pid="board-grove"] canvas') + ' > 50', 8000)) errors.push('the Grove board preview did not draw in the Shop');
     await shot('shop-boards.png');
+    // (v4.6) the factory's kits in the Shop, story mode (map, scene, a story game) and the Battle Pass
+    if (!await until(inked('#kits .kit-card:nth-child(10) canvas') + ' > 50', 8000)) errors.push('the first factory kit (Paris Cafe) did not draw in the Shop');
+    await c.send('Page.navigate', { url: base + '/story' });
+    if (!await until(`document.querySelectorAll('.opp').length === 24`, 15000)) errors.push('the story page does not show 24 opponents');
+    else {
+      if (!await until(inked('canvas[data-portrait="staunton"]') + ' > 50', 20000)) errors.push('the first story opponent did not draw');
+      await shot('story-map.png');
+      await ev(`document.querySelector('.opp.next').click()`);
+      for (let i = 0; i < 12; i++){ if (!await ev(`!!document.querySelector('[data-act=next]')`)) break; await ev(`document.querySelector('[data-act=next]').click()`); await sleep(120); }
+      if (!await until(`!!document.querySelector('[data-act=play][data-id=staunton]')`, 4000)) errors.push('the story scene did not end on a Play button');
+      await sleep(800); await shot('story-scene.png');
+    }
+    await c.send('Page.navigate', { url: base + '/chess-two/?story=staunton' });
+    if (!await until(`!!(window.ChessTwo && ChessTwo.booted) && document.getElementById('name-b').textContent === 'Lord Matchington'`, 20000)) errors.push('a story game did not set up its opponent: ' + await ev(`document.getElementById('name-b').textContent`));
+    else if (await ev(`document.getElementById('mode').value`) !== 'easy') errors.push('the first story opponent is not on the easy computer');
+    await shot('story-game.png');
+    await c.send('Page.navigate', { url: base + '/battlepass' });
+    if (!await until(`document.querySelectorAll('.tier').length === 30`, 15000)) errors.push('the Battle Pass page does not show 30 tiers');
+    await shot('battlepass.png');
   } catch (e) { errors.push(e.message); }
   c.close(); srv.close(); srv.closeAllConnections?.();
   errors.forEach(e => fail('chess-two', 'site: ' + e));
-  if (!errors.length) console.log('ok   chess-two site: welcome, puzzle solution, phone layout, Shop board previews');
+  if (!errors.length) console.log('ok   chess-two site: welcome, puzzle solution, phone layout, Shop board previews, factory kits, story mode, Battle Pass');
 }
 
 async function runtimeCheck(game, chrome) {
