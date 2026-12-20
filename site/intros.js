@@ -123,35 +123,85 @@
     });
   } };
 
-  // 4) Dino Stampede: a herd thunders across the board, and the pieces are left standing in the dust
-  var HERD = [['k', 1.7, .0], ['r', 1.3, .35], ['q', 1.5, .12], ['n', 1.1, .5], ['b', 1.2, .25], ['p', .9, .6], ['k', 1.6, .42], ['n', 1.0, .18], ['r', 1.25, .65], ['p', .9, .3]];
+  // 4) Dino Stampede: the ground rumbles, then four big dinosaurs charge across the middle of the board in a line,
+  //    each clearly outlined; every column's pieces pop up the moment the lead dinosaur passes it
+  var HERD = [['k', 1.9], ['q', 1.7], ['r', 1.5], ['n', 1.3]];
   var stampede = { id: 'stampede', name: 'Dino Stampede', dur: 3.4, draw: function(ctx, k, env){
-    var U = env.U, S = U * env.N, run = seg(k, .05, .85), front = -3 + run * 18; // the herd's front, in board units
-    if (!env.three) env.board(seg(k, .1, .5));
-    // ground shake: a warm dusty tint while they pass
-    ctx.fillStyle = 'rgba(120,90,50,' + .25 * Math.sin(Math.PI * run) + ')'; ctx.fillRect(0, 0, S, S);
+    var U = env.U, S = U * env.N, run = ease(seg(k, .12, .8)), front = -2.5 + run * 15; // the lead dinosaur's nose, in board units
+    var rumble = seg(k, 0, .12) * (1 - seg(k, .8, .95)), jx = Math.sin(k * 140) * U * .03 * rumble;
+    ctx.save(); ctx.translate(jx, 0);
+    if (!env.three) env.board(.35 + .65 * seg(k, .05, .4));
+    // the pieces: a column appears once the lead dinosaur has passed it
     if (!env.three) env.pieces.forEach(function(q){
-      var t = seg(front - q.x - 1, 0, 1.2);
-      if (t > 0) env.piece(q.p, q.x, q.y, .5 + .5 * back(t), t);
+      var t = seg(front - 1.2 - q.x, 0, .9);
+      if (t > 0) env.piece(q.p, q.x, q.y, .4 + .6 * back(t), Math.min(1, t * 2));
     });
-    // dust behind the herd
-    for (var d = 0; d < 40; d++){
-      var dx = front - 1 - hh(d, 1) * 5, dy = hh(d, 2) * 8, age = hh(d, 3);
-      if (dx < -1 || dx > 9) continue;
-      ctx.fillStyle = 'rgba(200,170,120,' + .35 * (1 - age) * (1 - seg(k, .8, 1)) + ')';
-      ctx.beginPath(); ctx.arc(dx * U, dy * U, U * (.3 + .5 * age), 0, 6.28); ctx.fill();
+    // a cloud of dust behind the herd, low and soft
+    for (var d = 0; d < 26; d++){
+      var dx = front - 1.5 - hh(d, 1) * 6, dy = 3.1 + hh(d, 2) * 1.9, age = hh(d, 3);
+      if (dx < -1.5 || dx > 9.5) continue;
+      ctx.fillStyle = 'rgba(214,186,138,' + .5 * (1 - age) * (1 - seg(k, .78, 1)) + ')';
+      ctx.beginPath(); ctx.arc(dx * U, dy * U, U * (.35 + .55 * age), 0, 6.28); ctx.fill();
     }
-    // the herd, bobbing as it runs
+    // the herd: one line across the middle, big and outlined so each dinosaur reads at a glance
     for (var h = 0; h < HERD.length; h++){
-      var it = HERD[h], x = front - it[2] * 4 - (h % 3) * .6, y = .9 + h * .72;
-      if (x < -2 || x > 10) continue;
-      var bob = Math.abs(Math.sin(k * 40 + h)) * .15;
-      ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x * U, (y + .45) * U, U * .55 * it[1], U * .1, 0, 0, 6.28); ctx.fill();
-      if (env.dino) env.dino(ctx, it[0], x * U, (y - bob) * U, U * .62 * it[1], h % 2 ? '#5a3e22' : '#3f6a34');
+      var it = HERD[h], x = front - h * 2.1, y = 4.4 + (h % 2 ? .25 : -.1), sz = U * .78 * it[1];
+      if (x < -2.5 || x > 11) continue;
+      var bob = Math.abs(Math.sin(k * 46 + h * 1.3)) * .12;
+      ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(x * U, (y + .55 * it[1] * .78) * U, sz * .75, U * .12, 0, 0, 6.28); ctx.fill();
+      if (env.dino){
+        ctx.save(); ctx.translate(x * U, (y - bob) * U);
+        ctx.shadowColor = 'rgba(255,240,200,.95)'; ctx.shadowBlur = U * .12;
+        env.dino(ctx, it[0], 0, 0, sz, h % 2 ? '#4f3520' : '#365c2e');
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  } };
+
+  // 5) Bloom: vines creep in from the edges, leaves unfurl, and each piece sprouts up where a vine reaches it
+  var bloom = { id: 'bloom', name: 'Bloom', dur: 3.0, draw: function(ctx, k, env){
+    var U = env.U, S = U * env.N;
+    if (!env.three) env.board(.3 + .7 * seg(k, .05, .6));
+    var grow = ease(seg(k, .05, .75)), fade = 1 - seg(k, .82, 1);
+    ctx.lineCap = 'round';
+    for (var v = 0; v < 8; v++){ // vines from the four edges toward the middle
+      var side = v % 4, sx = side === 0 ? 0 : side === 1 ? S : (hh(v, 1) * .6 + .2) * S, sy = side < 2 ? (hh(v, 2) * .6 + .2) * S : side === 2 ? 0 : S;
+      var tx = S / 2 + (hh(v, 3) - .5) * S * .5, ty = S / 2 + (hh(v, 4) - .5) * S * .5, n = 24, m = Math.floor(n * grow);
+      ctx.strokeStyle = 'rgba(70,120,50,' + .9 * fade + ')'; ctx.lineWidth = U * .07;
+      ctx.beginPath(); ctx.moveTo(sx, sy);
+      for (var i = 1; i <= m; i++){ var t = i / n, px = sx + (tx - sx) * t + Math.sin(t * 9 + v) * U * .35, py = sy + (ty - sy) * t + Math.cos(t * 7 + v) * U * .35; ctx.lineTo(px, py);
+        if (i % 4 === 0){ ctx.save(); ctx.fillStyle = 'rgba(90,165,74,' + fade + ')'; ctx.beginPath(); ctx.ellipse(px, py, U * .18 * Math.min(1, (m - i) / 6 + .3), U * .08, t * 6 + v, 0, 6.28); ctx.fill(); ctx.restore(); } }
+      ctx.stroke();
+    }
+    if (env.three) return;
+    env.pieces.forEach(function(q, i){
+      var d = Math.min(q.x, 8 - q.x, q.y, 8 - q.y), t0 = .15 + .45 * d / 4 + .05 * hh(i, 5), t = seg(k, t0, t0 + .22);
+      if (t > 0) env.piece(q.p, q.x, q.y + .3 * (1 - t), .2 + .8 * back(t), Math.min(1, t * 2));
+    });
+  } };
+
+  // 6) Blizzard: a snowstorm sweeps over the board, then clears from the middle out to show your pieces in place
+  var blizzard = { id: 'blizzard', name: 'Blizzard', dur: 3.0, draw: function(ctx, k, env){
+    var U = env.U, S = U * env.N, clear = ease(seg(k, .35, .85)), storm = seg(k, 0, .2) * (1 - seg(k, .75, 1));
+    if (!env.three) env.board(.2 + .8 * seg(k, .2, .7));
+    if (!env.three) env.pieces.forEach(function(q){
+      var d = Math.hypot(q.x - 4, q.y - 4) / 5.7, t = seg(clear * 1.3 - d, 0, .25);
+      if (t > 0) env.piece(q.p, q.x, q.y, .85 + .15 * back(t), t);
+    });
+    // a white-out that clears from the centre
+    var g = ctx.createRadialGradient(S / 2, S / 2, S * .75 * clear, S / 2, S / 2, S * (.75 * clear + .25));
+    g.addColorStop(0, 'rgba(235,246,255,0)'); g.addColorStop(1, 'rgba(235,246,255,' + .88 * (1 - seg(k, .85, 1)) + ')');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, S, S);
+    // driving snow
+    ctx.fillStyle = 'rgba(255,255,255,' + .9 * storm + ')';
+    for (var f = 0; f < 90; f++){
+      var x = ((hh(f, 1) * S + k * S * (2 + hh(f, 2) * 2)) % (S + U)) - U * .5, y = ((hh(f, 3) * S + k * S * (1 + hh(f, 4))) % S);
+      ctx.beginPath(); ctx.arc(x, y, U * (.02 + .04 * hh(f, 5)), 0, 6.28); ctx.fill();
     }
   } };
 
-  var INTROS = [curtain, meteor, portal, stampede];
+  var INTROS = [curtain, meteor, portal, stampede, bloom, blizzard];
   var map = {};
   INTROS.forEach(function(i){ map[i.id] = i; });
   return { INTROS: INTROS, map: map, ease: ease, seg: seg };

@@ -12,7 +12,7 @@
 //   {t:'req', k:'l', i, x, y, b}            launch piece i toward (x, y) with flick boost b (1 = none)
 //   {t:'req', k:'e', i}                     take en passant with pawn i
 //   {t:'chat', text}                        send in-game chat message (<= 240 chars)
-//   {t:'emote', id}                         make your Board Buddy do an emote you own (site/characters.js EMOTES)
+//   {t:'emote', id}                         make your avatar do an emote you own (site/characters.js EMOTES)
 //   {t:'resign'}
 // Server -> client:
 //   {t:'hello', user:{id, username}, game}  on connect; game is set when you have a game in progress
@@ -24,8 +24,8 @@
 //   {t:'rej', error}                        a request was refused (illegal, unaffordable, not your turn...)
 //   {t:'away', side, ms} / {t:'back', side} the opponent dropped / came back
 //   {t:'chat', side, from, country, avatar, text, ts}  in-game chat relay to both players
-//   {t:'emote', side, id, say?}             a Board Buddy emote, to both players (say: a costume's catchphrase)
-//   game.buddies = {w, b}                   each side's Board Buddy look (site/characters.js spec) or null
+//   {t:'emote', side, id, say?}             an avatar emote, to both players (say: a parody skin's catchphrase)
+//   game.buddies = {w, b}                   each side's avatar (site/avatars.js spec) or null
 //   {t:'over', result}                      result = {winner:'w'|'b'|'draw', reason}
 //   {t:'error', error}
 'use strict';
@@ -222,10 +222,11 @@ function createLive(opts){
     return r;
   }
 
-  // a Board Buddy emote to both players; a costume's catchphrase carries one of its lines
+  // an avatar emote to both players; a parody skin's catchphrase carries one of its lines
   function emote(g, side, id){
     const look = g.buddies && g.buddies[side], msg = { t: 'emote', side, id };
-    if (id === 'catchphrase' && look && look.costume) msg.say = PL.line(look.costume, 'catchphrase');
+    const parody = look && (look.skin || look.costume);
+    if (id === 'catchphrase' && parody) msg.say = PL.line(parody, 'catchphrase');
     else if (CH.EMOTE[id] && CH.EMOTE[id].say) msg.say = CH.EMOTE[id].say;
     toUser(g.white.id, msg); toUser(g.black.id, msg);
   }
@@ -352,7 +353,7 @@ function createLive(opts){
       const mine = G.pieces.filter(p => p.alive && p.side === side).length, theirs = G.pieces.filter(p => p.alive && p.side !== side).length;
       return `${G.turns() ? 'turns' : 'realtime'} tick ${G.st.tick}, mine=${mine} pcs, opp=${theirs} pcs`;
     };
-    // their Board Buddy reacts too: the same emotes anyone with Board Buddy has, never a costume
+    // their avatar reacts too: the basic emotes everyone has, never a parody skin
     const emoteSoon = (id, p) => {
       if (Math.random() >= p) return;
       const t = setTimeout(() => { try { if (!g.done && g.buddies[side]){ g.emoteAt[side] = now(); emote(g, side, id); } } catch (e) {} }, 600 + Math.random() * 1800);

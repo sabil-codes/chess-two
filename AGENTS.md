@@ -70,10 +70,11 @@ There is no build step and no bundler. Vanilla JS, Canvas 2D, no frameworks. No 
 
 ## Perks, Board Buddies, intros and parody characters (v4)
 
-- `site/perks.js`: perks sold for Coins (Board Buddy, emote packs, game-start intros, parody costumes). Server: `server/shop.js` (`/api/shop/perks`, `/api/shop/perks/buy`, `/api/shop/intro`, `/api/me/buddy`), migration 009 (`owned_perks`, `users.perks`, `users.buddy`, `users.equipped_intro`).
-- `site/characters.js`: Board Buddy parts, poses and emotes; `draw(ctx, spec, x, y, h, anim)`. The server only stores specs passed through `sanitize()`. Simulated players get `specFor(username)` and the same base emotes as anyone with Board Buddy, never a costume.
+- `site/perks.js`: perks sold for Coins: emote packs, game-start intros, boards (`board-<id>`), avatar skins (`skin-<id>`), gear (`gear-<id>`) and bundles (`items`: perk ids or `kit:<id>`; the price shrinks by what you own). Server: `server/shop.js` (`/api/shop/perks`, `/api/shop/perks/buy`, `/api/shop/intro`, `/api/shop/board`, `/api/me/buddy`), migrations 009 (`owned_perks`, `users.buddy`, `users.equipped_intro`) and 010 (`users.equipped_board`).
+- `site/avatars.js`: the avatar data (bodies, tones, hair, tiers, skins, gear) and `sanitize()`; everyone starts as a Chud and tiers unlock by online wins (`tierFor(wins)`). Only `OPEN_TONES` skin tones can be picked for now. `site/avatar3d.js` builds the 3D avatar (`build(THREE, spec, avatars)`, `pose(name, t, time)`) and `createStage()` draws one into a 2D canvas. `site/boards.js`: board themes (2D felt and decor, 3D `b3` colours).
+- `site/characters.js`: the emotes (`EMOTES`, `allowedEmotes`), the parody characters (`COSTUMES`, `PARODY_NOTE`) and the older 2D character drawing. Simulated players get an avatar from `avatars.js specFor(username, tier)` and the basic emotes, never a parody skin. No piercings or earrings anywhere (Yasseen's rule).
 - `site/parody-lines.js`: what Magnum Carlton, Checkcaru Nikimura and Danny Hammer say. They are comic parody: invented names, cartoon looks drawn in code, jokes about public personas only, nothing stated as real misconduct, never a claim to be human. `test/parody-lines.test.js` checks every line; the in-game note is `PARODY_NOTE`.
-- `site/intros.js`: game-start intros; each ends (k = 1) on the board with every piece in place. `node tools/v4-smoke.js` checks every intro and every Board Buddy drawing without a browser.
+- `site/intros.js`: game-start intros; each ends (k = 1) on the board with every piece in place. `node tools/v4-smoke.js` checks every intro and the 2D character drawing without a browser; `test/avatars3d.test.js` builds every 3D avatar and pose.
 - Live games: `{t:'emote', id}` (allowed emotes only, one per 2 s); `start` carries `game.buddies`.
 
 ## The engine (engine/engine.js)

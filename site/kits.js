@@ -357,7 +357,7 @@
     name: 'Dinosaurs',
     price: 500,
     dinos: { p: 'Compsognathus', n: 'Velociraptor', b: 'Pachycephalosaurus', r: 'Ankylosaurus', q: 'Spinosaurus', k: 'Tyrannosaurus rex' },
-    shape3d: 'dino', solid3d: true,
+    shape3d: 'dino', solid3d: true, emblem3d: true,
     palette3d: { w: ['#d9c9a0', '#fff6dc', '#8a6a3a'], b: ['#3f8a4a', '#c8f0a0', '#1f4a26'], solid: 0.9, scan: 0, fr: 1.6, edge: 0.12, seg: 12 },
     drawKitPiece: function(ctx, p, x, y, r, kitId, opts){
       var W = p.side === 'w';
@@ -370,7 +370,7 @@
       ctx.strokeStyle = W ? '#8a6a3a' : '#7fbf5a'; ctx.lineWidth = Math.max(1, r * .06);
       ctx.beginPath(); ctx.arc(x, y, r * .96, 0, Math.PI * 2); ctx.stroke();
       // the dinosaur
-      var s = r * .78, body = W ? '#5a3e22' : '#b8e886', hi = W ? '#8a6a3a' : '#e6ffc8';
+      var s = r * ({ p: .62, n: .74, b: .74, r: .8, q: .84, k: .86 }[p.type] || .78), body = W ? '#5a3e22' : '#b8e886', hi = W ? '#8a6a3a' : '#e6ffc8';
       var pts = DINO[p.type] || DINO.p, ox = x, oy = y + r * .02;
       if (p.type === 'q'){ // the sail behind the body
         ctx.fillStyle = W ? '#a0522d' : '#e8a040';
@@ -400,15 +400,132 @@
       var eye = { p: [.45, -.62], n: [.68, -.56], b: [.62, -.6], r: [.75, -.1], q: [.55, -.33], k: [.7, -.56] }[p.type] || [.45, -.62];
       ctx.fillStyle = W ? '#f6ead0' : '#14281a'; ctx.beginPath(); ctx.arc(x + eye[0] * s, oy + eye[1] * s, Math.max(.8, r * .055), 0, Math.PI * 2); ctx.fill();
       // which piece it is, small, so the dinosaurs never hide the chess
-      ctx.save(); ctx.font = 'bold ' + Math.round(r * .5) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillStyle = W ? 'rgba(60,40,20,.75)' : 'rgba(220,255,200,.8)'; ctx.fillText(GL[p.type] || GL.p, x - r * .52, y + r * .5); ctx.restore();
+      badge(ctx, p, x, y, r, W ? '#5a3e22' : '#e6ffc8', W ? 'rgba(255,248,232,.94)' : 'rgba(20,40,26,.94)');
+      if (opts && opts.highlight){ ctx.strokeStyle = '#f1c96a'; ctx.lineWidth = Math.max(1.5, r * .07); ctx.beginPath(); ctx.arc(x, y, r * 1.06, 0, Math.PI * 2); ctx.stroke(); }
+    }
+  };
+
+  // a clear badge with the chess symbol, for kits whose figures are creatures: you can always tell which piece is which
+  function badge(ctx, p, x, y, r, fg, bg){
+    var bx = x - r * .56, by = y + r * .5, br = r * .34;
+    ctx.save();
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = fg; ctx.lineWidth = Math.max(1, r * .045); ctx.stroke();
+    ctx.font = 'bold ' + Math.round(br * 1.5) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = fg; ctx.fillText(GL[p.type] || GL.p, bx, by + br * .08);
+    ctx.restore();
+  }
+  // a disc with a soft shadow and a rim, for the creature kits
+  function disc(ctx, x, y, r, c0, c1, rim){
+    ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(x, y + r * .65, r * .7, r * .18, 0, 0, Math.PI * 2); ctx.fill();
+    var g = ctx.createRadialGradient(x - r * .3, y - r * .35, r * .05, x, y, r);
+    g.addColorStop(0, c0); g.addColorStop(1, c1);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = rim; ctx.lineWidth = Math.max(1, r * .06); ctx.beginPath(); ctx.arc(x, y, r * .96, 0, Math.PI * 2); ctx.stroke();
+  }
+  var ell = function(ctx, x, y, rx, ry, a){ ctx.beginPath(); ctx.ellipse(x, y, rx, ry, a || 0, 0, Math.PI * 2); ctx.fill(); };
+  var tri = function(ctx, a, b, c){ ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.closePath(); ctx.fill(); };
+
+  // 8) arctic – each piece is the arctic animal that fits it: pawn penguin (small, many, marching in rows),
+  //    knight arctic fox (the pouncer that leaps over the snow), bishop snowy owl (glides on the diagonals),
+  //    rook seal (slides in straight lines across the ice), queen orca (the most powerful hunter of the sea),
+  //    king polar bear (the king of the Arctic).
+  var arctic = {
+    id: 'arctic',
+    name: 'Arctic',
+    price: 550,
+    animals: { p: 'Penguin', n: 'Arctic fox', b: 'Snowy owl', r: 'Seal', q: 'Orca', k: 'Polar bear' },
+    shape3d: 'arctic', solid3d: true, emblem3d: true,
+    palette3d: { w: ['#f4fbff', '#ffffff', '#b9d6ea'], b: ['#2c4a6e', '#9cc4e4', '#14243a'], solid: 1, scan: 0, fr: 2, edge: 0.05, seg: 12 },
+    drawKitPiece: function(ctx, p, x, y, r, kitId, opts){
+      var W = p.side === 'w', s = r * .8;
+      disc(ctx, x, y, r, W ? '#e9f6ff' : '#5d7d9e', W ? '#a9cbe6' : '#22384f', W ? '#7fb2d8' : '#a9d4f5');
+      var fur = W ? '#ffffff' : '#1d2f46', ink = W ? '#2c4a6e' : '#d8ecff', acc = '#f0a030';
+      ctx.save(); ctx.translate(x, y); ctx.strokeStyle = ink; ctx.lineWidth = Math.max(.8, r * .04);
+      var X = function(v){ return v * s; };
+      switch (p.type){
+        case 'p': // penguin: upright, white belly, orange beak and feet
+          ctx.fillStyle = W ? '#28384c' : '#0e1622'; ell(ctx, 0, X(.12), X(.32), X(.52)); ell(ctx, 0, X(-.42), X(.24), X(.22));
+          ctx.fillStyle = W ? '#ffffff' : '#c8dcef'; ell(ctx, X(.04), X(.18), X(.2), X(.4));
+          ctx.fillStyle = acc; tri(ctx, [X(.2), X(-.44)], [X(.42), X(-.38)], [X(.2), X(-.34)]); ell(ctx, X(-.1), X(.66), X(.1), X(.04)); ell(ctx, X(.12), X(.66), X(.1), X(.04));
+          ctx.fillStyle = '#fff'; ell(ctx, X(.1), X(-.46), X(.05), X(.05)); break;
+        case 'n': // arctic fox, mid-pounce, with a huge tail
+          ctx.fillStyle = fur; ctx.save(); ctx.rotate(-.35); ell(ctx, 0, 0, X(.42), X(.2)); ctx.stroke(); ctx.restore();
+          ell(ctx, X(-.55), X(.12), X(.3), X(.16), .6); ell(ctx, X(.42), X(-.3), X(.17), X(.15));
+          tri(ctx, [X(.32), X(-.4)], [X(.36), X(-.62)], [X(.46), X(-.42)]); tri(ctx, [X(.46), X(-.42)], [X(.54), X(-.62)], [X(.58), X(-.38)]);
+          tri(ctx, [X(.52), X(-.34)], [X(.78), X(-.26)], [X(.52), X(-.2)]);
+          ctx.lineWidth = Math.max(1, r * .07); ctx.strokeStyle = fur; ctx.beginPath(); ctx.moveTo(X(.2), X(0)); ctx.lineTo(X(.42), X(.3)); ctx.moveTo(X(-.2), X(.15)); ctx.lineTo(X(-.3), X(.45)); ctx.stroke();
+          ctx.fillStyle = ink; ell(ctx, X(.45), X(-.32), X(.03), X(.03)); ell(ctx, X(.78), X(-.26), X(.035), X(.03)); break;
+        case 'b': // snowy owl: round, big eyes, wings folded
+          ctx.fillStyle = fur; ell(ctx, 0, X(.12), X(.38), X(.5)); ell(ctx, 0, X(-.36), X(.32), X(.28));
+          ctx.fillStyle = W ? '#d4e6f4' : '#34506e'; ell(ctx, X(-.3), X(.2), X(.14), X(.34), .2); ell(ctx, X(.3), X(.2), X(.14), X(.34), -.2);
+          ctx.fillStyle = '#f2c230'; ell(ctx, X(-.13), X(-.38), X(.1), X(.1)); ell(ctx, X(.13), X(-.38), X(.1), X(.1));
+          ctx.fillStyle = '#111'; ell(ctx, X(-.13), X(-.38), X(.05), X(.05)); ell(ctx, X(.13), X(-.38), X(.05), X(.05));
+          ctx.fillStyle = ink; tri(ctx, [X(-.05), X(-.26)], [X(.05), X(-.26)], [0, X(-.16)]);
+          for (var d = 0; d < 5; d++){ ell(ctx, X(-.12 + (d % 3) * .12), X(.05 + Math.floor(d / 3) * .14), X(.025), X(.015)); } break;
+        case 'r': // seal, sliding on the ice
+          ctx.fillStyle = W ? '#ffffff' : '#3a5068'; ctx.beginPath(); ctx.moveTo(X(-.8), X(.2)); ctx.quadraticCurveTo(X(-.3), X(-.25), X(.35), X(-.12));
+          ctx.quadraticCurveTo(X(.62), X(-.4), X(.7), X(-.12)); ctx.quadraticCurveTo(X(.72), X(.18), X(.3), X(.28)); ctx.quadraticCurveTo(X(-.3), X(.42), X(-.8), X(.2)); ctx.fill(); ctx.stroke();
+          tri(ctx, [X(-.8), X(.2)], [X(-.98), X(.02)], [X(-.96), X(.36)]); ell(ctx, X(.1), X(.34), X(.16), X(.06), .4);
+          ctx.fillStyle = '#111'; ell(ctx, X(.55), X(-.24), X(.04), X(.045)); ell(ctx, X(.7), X(-.16), X(.03), X(.025));
+          ctx.beginPath(); ctx.moveTo(X(.66), X(-.12)); ctx.lineTo(X(.86), X(-.16)); ctx.moveTo(X(.66), X(-.09)); ctx.lineTo(X(.86), X(-.05)); ctx.stroke(); break;
+        case 'q': // orca, leaping from an ice hole, with a tiara
+          ctx.fillStyle = W ? '#b9d6ea' : '#9cc4e4'; ell(ctx, 0, X(.55), X(.6), X(.13));
+          ctx.fillStyle = W ? '#1c2a3c' : '#0a1220'; ctx.beginPath(); ctx.moveTo(X(-.5), X(.5)); ctx.quadraticCurveTo(X(-.4), X(-.5), X(.3), X(-.4));
+          ctx.quadraticCurveTo(X(.62), X(-.3), X(.55), X(.0)); ctx.quadraticCurveTo(X(.2), X(-.12), X(-.05), X(.5)); ctx.closePath(); ctx.fill();
+          tri(ctx, [X(-.1), X(-.38)], [X(.02), X(-.78)], [X(.16), X(-.42)]);
+          ctx.fillStyle = '#fff'; ell(ctx, X(.36), X(-.26), X(.09), X(.04), -.3); ell(ctx, X(.3), X(-.08), X(.16), X(.06), -.6);
+          ctx.fillStyle = '#f1c96a'; tri(ctx, [X(.3), X(-.48)], [X(.36), X(-.66)], [X(.44), X(-.46)]); break;
+        case 'k': // polar bear, with a crown
+          ctx.fillStyle = fur; ell(ctx, X(-.08), X(.06), X(.56), X(.34)); ell(ctx, X(.5), X(-.16), X(.22), X(.19));
+          ell(ctx, X(.42), X(-.34), X(.07), X(.07)); ell(ctx, X(.62), X(-.3), X(.06), X(.06));
+          ctx.fillRect(X(-.5), X(.2), X(.16), X(.4)); ctx.fillRect(X(-.15), X(.24), X(.16), X(.36)); ctx.fillRect(X(.18), X(.24), X(.16), X(.36));
+          ctx.fillStyle = '#111'; ell(ctx, X(.72), X(-.14), X(.045), X(.04)); ell(ctx, X(.54), X(-.2), X(.03), X(.03));
+          ctx.fillStyle = '#f1c96a'; ctx.beginPath(); ctx.moveTo(X(.36), X(-.42)); ctx.lineTo(X(.36), X(-.6)); ctx.lineTo(X(.44), X(-.5)); ctx.lineTo(X(.52), X(-.64)); ctx.lineTo(X(.6), X(-.5)); ctx.lineTo(X(.68), X(-.6)); ctx.lineTo(X(.68), X(-.42)); ctx.closePath(); ctx.fill(); break;
+      }
+      ctx.restore();
+      badge(ctx, p, x, y, r, W ? '#2c4a6e' : '#e6f4ff', W ? 'rgba(255,255,255,.92)' : 'rgba(20,36,58,.92)');
+      if (opts && opts.highlight){ ctx.strokeStyle = '#f1c96a'; ctx.lineWidth = Math.max(1.5, r * .07); ctx.beginPath(); ctx.arc(x, y, r * 1.06, 0, Math.PI * 2); ctx.stroke(); }
+    }
+  };
+
+  // 9) grove – living wood: carved wooden pieces with twigs and leaves sprouting from them
+  var grove = {
+    id: 'grove',
+    name: 'Grove',
+    price: 500,
+    shape3d: 'grove', solid3d: true,
+    palette3d: { w: ['#e2c28e', '#fff0d0', '#a8804c'], b: ['#5a3a22', '#b08058', '#2e1c10'], solid: 1, scan: 0, fr: 2, edge: 0.04, seg: 14 },
+    drawKitPiece: function(ctx, p, x, y, r, kitId, opts){
+      var W = p.side === 'w';
+      // a slice of wood with growth rings
+      disc(ctx, x, y, r, W ? '#f0d8a8' : '#7a4e2c', W ? '#c89c62' : '#3e2414', W ? '#8a5e30' : '#2a180c');
+      ctx.strokeStyle = W ? 'rgba(120,80,40,.35)' : 'rgba(20,10,4,.45)'; ctx.lineWidth = Math.max(.6, r * .025);
+      for (var k = 1; k <= 3; k++){ ctx.beginPath(); ctx.ellipse(x + r * .05, y - r * .03, r * k * .22, r * k * .2, .3, 0, Math.PI * 2); ctx.stroke(); }
+      // twigs and leaves growing from the rim
+      var leaf = W ? '#5aa54a' : '#c8a030', leaf2 = W ? '#3f8a3a' : '#a86a24', twig = W ? '#6b4423' : '#2a180c';
+      var sprig = function(a, len){
+        var bx = x + Math.cos(a) * r * .9, by = y + Math.sin(a) * r * .9, ex = x + Math.cos(a) * r * (.9 + len), ey = y + Math.sin(a) * r * (.9 + len);
+        ctx.strokeStyle = twig; ctx.lineWidth = Math.max(1, r * .06); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ex, ey); ctx.stroke();
+        for (var i = 0; i < 2; i++){ var t = .5 + i * .45, lx = bx + (ex - bx) * t, ly = by + (ey - by) * t, la = a + (i ? .9 : -.9);
+          ctx.fillStyle = i ? leaf : leaf2; ctx.beginPath(); ctx.ellipse(lx + Math.cos(la) * r * .1, ly + Math.sin(la) * r * .1, r * .13, r * .06, la, 0, Math.PI * 2); ctx.fill(); }
+      };
+      var n = { p: 1, n: 2, b: 2, r: 2, q: 3, k: 3 }[p.type] || 1;
+      for (var s = 0; s < n; s++) sprig(-Math.PI / 2 - .6 + s * (1.2 / Math.max(1, n - 1)) + (n === 1 ? .6 : 0), .22 + .06 * (s % 2));
+      // a root curling out at the bottom
+      ctx.strokeStyle = twig; ctx.lineWidth = Math.max(1, r * .05); ctx.beginPath(); ctx.moveTo(x - r * .2, y + r * .92); ctx.quadraticCurveTo(x - r * .35, y + r * 1.12, x - r * .6, y + r * 1.02); ctx.stroke();
+      // the piece, carved into the wood
+      ctx.save(); ctx.font = 'bold ' + Math.round(r * 1.25) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = W ? '#5a3a1a' : '#f0d8a8'; ctx.fillText(GL[p.type] || GL.p, x, y + r * .06);
+      ctx.fillStyle = W ? 'rgba(255,240,210,.35)' : 'rgba(0,0,0,.35)'; ctx.fillText(GL[p.type] || GL.p, x + r * .03, y + r * .09);
+      ctx.restore();
       if (opts && opts.highlight){ ctx.strokeStyle = '#f1c96a'; ctx.lineWidth = Math.max(1.5, r * .07); ctx.beginPath(); ctx.arc(x, y, r * 1.06, 0, Math.PI * 2); ctx.stroke(); }
     }
   };
 
   // ---- catalog & draw function ----
   // Prices are in Coins, the in-game currency (see server/shop.js). Puzzle points do not buy kits.
-  var kits = [classic, neon_grid, stained_glass, clockwork, biolume, origami, dinosaurs];
+  var kits = [classic, neon_grid, stained_glass, clockwork, biolume, origami, dinosaurs, arctic, grove];
   var kitMap = {};
   for (var i = 0; i < kits.length; i++) kitMap[kits[i].id] = kits[i];
 
