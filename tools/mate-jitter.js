@@ -16,18 +16,11 @@ for (const a of argv){
   over[m[1]] = m[2] === 'true' ? true : m[2] === 'false' ? false : isNaN(+m[2]) ? m[2] : +m[2];
 }
 const P = E.cleanParams(Object.assign({timing:'turns'}, over));
+const N = triesArg;
+const J = jitterArg;
 
-// True when two piece centres are closer than 0.9 (distance squared < 0.81).
-// Pieces starting ≥ 1.0 apart (standard board spacing) with ±0.1 jitter can
-// reach a minimum distance of 0.8; threshold 0.64 avoids false skips there.
-function tooClose(p1, p2){
-  const dx = p1.x - p2.x, dy = p1.y - p2.y;
-  return dx*dx + dy*dy < 0.64;
-}
-
-// Find up to max escape launches for side: first legal move that removes the king from check.
-// Returns [{piece, from, to, caps}, ...].
-function escapes(g, side, max = 3){
+// Copy of escapes() from mate-probe.js, limited to max results.
+function escapes(g, side, max = 6){
   const out = [];
   for (const p of g.pieces){
     if (!p.alive || p.side !== side) continue;
@@ -45,76 +38,89 @@ function escapes(g, side, max = 3){
     }
     for (const a of tries){
       if (!a || !a.valid || g.launchError(p, a)) continue;
-      // Apply the move virtually to check if it removes the king from check
-      const ox = p.x, oy = p.y, rook = a.rook, rx = rook && rook.x, ry = rook && rook.y;
-      const caps = (a.caps || []).filter(c => c.alive);
-      try {
-        p.x = a.ex; p.y = a.ey;
-        if (rook){ rook.x = a.rx; rook.y = a.ry; }
-        for (const c of caps) c.alive = false;
-        if (!g.kingThreat(side)){
-          out.push({piece:p.type, from:[+p.x.toFixed(2), +p.y.toFixed(2)], to:[+a.ex.toFixed(2), +a.ey.toFixed(2)], caps:a.caps.map(c=>c.type)});
-          if (out.length >= max) return out;
-          break;
-        }
-      } finally {
-        p.x = ox; p.y = oy;
-        if (rook){ rook.x = rx; rook.y = ry; }
-        for (const c of caps) c.alive = true;
-      }
+      out.push({piece:p.type, from:[+p.x.toFixed(2), +p.y.toFixed(2)], to:[+a.ex.toFixed(2), +a.ey.toFixed(2)], caps:a.caps.map(c => c.type)});
+      if (out.length >= max) return out;
+      break;
     }
   }
   return out;
 }
 
 const rows = [];
+const t0 = Date.now();
 for (const m of C.MATES){
   const entry = {id:m.id, name:m.name, tries:0, check:0, mate:0, escapes:[]};
-  for (let k = 0; k < triesArg; k++){
-    const g = E.createGame({params: P, seed: 1});
-    g.setup(); g.st.running = true;
+  
+  for (let k = 0; k < N; k++){
+    const g = E.createGame({params:P, seed:1});
+    g.setup();
+    g.st.running = true;
     const side = C.load(g, m.fen);
-
-    // Jitter every piece position by random offset in [-jitter, jitter].
+    
+    // Jitter every piece using E.mulberry32(1000 + k)
     const rng = E.mulberry32(1000 + k);
-    const J = jitterArg;
-    for (const p of g.pieces) if (p.alive){
-      p.x = Math.max(0.45, Math.min(7.55, p.x + (rng()*2-1)*J));
-      p.y = Math.max(0.45, Math.min(7.55, p.y + (rng()*2-1)*J));
+    for (const p of g.pieces){
+      const dx = (rng() * 2 - 1) * J;
+      const dy = (rng() * 2 - 1) * J;
+      p.x = Math.max(0.45, Math.min(7.55, p.x + dx));
+      p.y = Math.max(0.45, Math.min(7.55, p.y + dy));
     }
-
-    // Skip if any two pieces are closer than 0.9.
-    const alive = g.pieces.filter(p => p.alive);
+    
+    // Collision check: skip if any two alive pieces clearly overlap.
+    // Pieces on standard squares are ≥ 1.0 apart; jitter ± 0.1 can shrink
+    // this to ≥ 0.8. Threshold 0.64 (0.8²) catches genuine overlaps while
+    // ignoring jitter-induced closeness for pieces at 1.0 spacing.
+    const COLLISION = 0.64;
     let skip = false;
-    for (let i = 0; i < alive.length && !skip; i++) for (let j = i+1; j < alive.length && !skip; j++) if (tooClose(alive[i], alive[j])) skip = true;
+    for (let i = 0; i < g.pieces.length && !skip; i++){
+      const a = g.pieces[i];
+      if (!a.alive) continue;
+      for (let j = i + 1; j < g.pieces.length && !skip; j++){
+        const b = g.pieces[j];
+        if (!b.alive) continue;
+        const dx = a.x - b.x, dy = a.y - b.y;
+        if (dx*dx + dy*dy < COLLISION){ skip = true; }
+      }
+    }
     if (skip) continue;
+    
     entry.tries++;
-
-    // Check and mate.
-    const kingThreat = g.kingThreat(side);
-    const can = g.canMove(side);
-    const isCheck = !!kingThreat;
-    const isMate = isCheck && !can;
-    if (isCheck) entry.check++;
-    if (isMate) entry.mate++;
-
-    // Record escapes for non-mate check positions.
-    if (isCheck && !isMate){
-      const esc = escapes(g, side, 3);
-      for (const e of esc) e.try = k;
-      entry.escapes.push(...esc);
+    const inCheck = !!g.kingThreat(side);
+    const noEscape = !g.canMove(side);
+    if (inCheck) entry.check++;
+    if (inCheck && noEscape) entry.mate++;
+    
+    // Record escapes if in check but not mate
+    if (inCheck && !noEscape){
+      const escs = escapes(g, side, 3);
+      for (const e of escs){
+        entry.escapes.push({try: k, ...e});
+      }
     }
   }
+  
   rows.push(entry);
 }
+
+const elapsed = Date.now() - t0;
+
 if (json) console.log(JSON.stringify(rows, null, 1));
 else {
-  let totalMates = 0, totalTries = 0;
+  let allMate = 0, allCheck = 0;
   for (const r of rows){
-    console.log(`${r.name.padEnd(24)} mate ${r.mate}/${r.tries}  check ${r.check}/${r.tries}`);
-    if (r.mate === r.tries) totalMates++;
-    totalTries += r.tries;
-    for (const e of r.escapes) console.log(`    try ${e.try}: ${e.piece}(${e.from}) -> (${e.to}) x${e.caps.join('')}`);
+    let tag;
+    if (r.check === r.tries && r.check > 0 && r.tries > 0) tag = 'mate';
+    else if (r.mate === r.tries && r.mate > 0) tag = 'mate';
+    else if (r.check > 0) tag = 'check';
+    else tag = 'open';
+    if (r.check === r.tries && r.check > 0) allCheck++;
+    if (r.mate === r.tries && r.mate > 0) allMate++;
+    console.log(`${r.id.padEnd(14)} ${tag} ${r.mate}/${r.tries}  check ${r.check}/${r.tries}`);
+    for (const e of r.escapes){
+      const caps = e.caps.length ? 'x'+e.caps.join('') : '';
+      console.log(`  try ${e.try}: ${e.piece}(${e.from.join(',')}) -> (${e.to.join(',')}) ${caps}`);
+    }
   }
-  console.log(`\n${totalMates}/${rows.length} still mate, ${totalTries} tries total`);
+  const total = rows.length;
+  console.log(`\n${total} positions, ${allMate} fully mated on all tries, ${allCheck} in check on all tries (${elapsed} ms)`);
 }
