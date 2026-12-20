@@ -26,6 +26,13 @@
     return '/';
   })();
 
+  // phones and small devices load the lighter copies (textures at 512 instead of 1024): site/avatars3d/m/
+  var GLOBAL = typeof globalThis !== 'undefined' ? globalThis : this;
+  var MODEL_DIR = (function(){
+    try { if ((GLOBAL.matchMedia && GLOBAL.matchMedia('(max-width: 860px)').matches) || (GLOBAL.navigator && GLOBAL.navigator.deviceMemory && GLOBAL.navigator.deviceMemory <= 4)) return 'avatars3d/m/'; } catch (e) {}
+    return 'avatars3d/';
+  })();
+
   // ---- which model each look uses ----
   var PARODY = { magnum: 1, checkcaru: 1, danny: 1, ray: 1 };
   var MODELS = ['chud_m', 'chud_f', 'chud_nb', 'normie_m', 'normie_f', 'normie_nb', 'magnum', 'checkcaru', 'danny', 'ray',
@@ -45,17 +52,18 @@
   function loader(T){
     if (!loaderP) loaderP = (T.GLTFLoader ? Promise.resolve() : script(BASE + 'vendor/GLTFLoader.js'))
       .then(function(){ return T.SkeletonUtils ? null : script(BASE + 'vendor/SkeletonUtils.js'); })
-      .then(function(){ return new T.GLTFLoader(); });
+      .then(function(){ return GLOBAL.MeshoptDecoder ? null : script(BASE + 'vendor/meshopt_decoder.js'); }) // the models' meshes are meshopt-compressed
+      .then(function(){ var L = new T.GLTFLoader(); if (GLOBAL.MeshoptDecoder) L.setMeshoptDecoder(GLOBAL.MeshoptDecoder); return L; });
     return loaderP;
   }
   function loadModel(T, name){
     // read the file with XMLHttpRequest, not the loader's fetch: fetch can't read file:// pages (the offline game and its checks)
     if (!cache[name]) cache[name] = loader(T).then(function(L){ return new Promise(function(ok, bad){
-      var url = BASE + 'avatars3d/' + name + '.glb', x = new XMLHttpRequest();
+      var url = BASE + MODEL_DIR + name + '.glb', x = new XMLHttpRequest();
       x.open('GET', url); x.responseType = 'arraybuffer';
       x.onload = function(){
         if (x.status && x.status !== 200 && x.status !== 304) return bad(new Error('avatar model ' + name + ': HTTP ' + x.status));
-        try { L.parse(x.response, BASE + 'avatars3d/', ok, bad); } catch (e) { bad(e); }
+        try { L.parse(x.response, BASE + MODEL_DIR, ok, bad); } catch (e) { bad(e); }
       };
       x.onerror = function(){ bad(new Error('avatar model ' + name + ' did not load')); };
       x.send();
@@ -147,12 +155,30 @@
     return av;
   }
 
+  // the real extent of a model: compressed (quantized) skinned meshes keep their true scale in the skeleton, not in the
+  // mesh, so Box3.setFromObject would measure the compressed numbers. Measure the skinned vertices instead.
+  function skinnedBox(T, obj){
+    var box = new T.Box3(), v = new T.Vector3();
+    obj.updateMatrixWorld(true);
+    obj.traverse(function(o){
+      if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+      var pos = o.geometry.attributes.position, n = pos.count, step = Math.max(1, Math.floor(n / 4000));
+      if (o.isSkinnedMesh){ o.skeleton.update(); }
+      for (var i = 0; i < n; i += step){
+        v.fromBufferAttribute(pos, i);
+        if (o.isSkinnedMesh) o.boneTransform(i, v);
+        v.applyMatrix4(o.matrixWorld); box.expandByPoint(v);
+      }
+    });
+    return box;
+  }
+
   // put a loaded glTF into an avatar: copy it, scale it, find its bones, dye it for the tier, add gear
   function attach(T, av, gltf, spec, A, kit, G){
     var model = T.SkeletonUtils ? T.SkeletonUtils.clone(gltf.scene) : gltf.scene.clone(true);
     var holder = new T.Group(); holder.add(model);
     model.updateMatrixWorld(true);
-    var box = new T.Box3().setFromObject(model), size = box.getSize(new T.Vector3());
+    var box = skinnedBox(T, model), size = box.getSize(new T.Vector3());
     var k = HEIGHT / (size.y || 1);
     model.scale.multiplyScalar(k);
     model.position.set(-(box.min.x + box.max.x) / 2 * k, -box.min.y * k, -(box.min.z + box.max.z) / 2 * k);
@@ -177,7 +203,7 @@
     var g = spec.gear || {};
     if (Object.keys(g).some(function(s){ return g[s]; }) && bones.head){
       var c = new T.Vector3(), ew = .06 * HEIGHT / 1.8 * 1.0;
-      if (eyes){ var eb = new T.Box3().setFromObject(eyes); eb.getCenter(c); ew = eb.max.x - eb.min.x; }
+      if (eyes){ var eb = skinnedBox(T, eyes); eb.getCenter(c); ew = eb.max.x - eb.min.x; }
       else c.setFromMatrixPosition(bones.head.matrixWorld).add(new T.Vector3(0, .05, .05));
       var hw = ew * 1.08, headC = c.clone().add(new T.Vector3(0, hw * .1, -hw * .9));
       var groups = {
@@ -432,5 +458,5 @@
     return stage;
   }
 
-  return { build: build, createStage: createStage, pictureStage: pictureStage, BATTLE: BATTLE, BATTLE_WIDE: BATTLE_WIDE, animate: animate, POSES: POSES, DUR: DUR, modelFor: modelFor, MODELS: MODELS, attach: attach, TIER_DYE: TIER_DYE };
+  return { build: build, MODEL_DIR: MODEL_DIR, skinnedBox: skinnedBox, createStage: createStage, pictureStage: pictureStage, BATTLE: BATTLE, BATTLE_WIDE: BATTLE_WIDE, animate: animate, POSES: POSES, DUR: DUR, modelFor: modelFor, MODELS: MODELS, attach: attach, TIER_DYE: TIER_DYE };
 });

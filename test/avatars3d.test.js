@@ -14,10 +14,10 @@ function sandbox(){
   const img = () => { const L = {}; return { width: 1, height: 1, style: {}, getContext: fakeCtx, addEventListener(t, f){ L[t] = f; }, removeEventListener(){}, set src(v){ setTimeout(() => L.error && L.error({}), 0); } }; };
   const document = { createElement: img, createElementNS: img };
   class Image { set src(v){ setTimeout(() => { this.height = 1; this.onload && this.onload(); }, 0); } }
-  const ctx = { console: { log(){}, warn(){}, error(){} }, Math, Float32Array, Uint16Array, Uint32Array, Int32Array, Uint8Array, Int8Array, Int16Array, Uint8ClampedArray, ArrayBuffer, DataView, TextDecoder, Array, Object, JSON, Map, Set, WeakMap, Promise, setTimeout, document, Image, Blob: class {}, URL: { createObjectURL(){ return ''; }, revokeObjectURL(){} } };
+  const ctx = { console: { log(){}, warn(){}, error(){} }, Math, Float32Array, Uint16Array, Uint32Array, Int32Array, Uint8Array, Int8Array, Int16Array, Uint8ClampedArray, ArrayBuffer, DataView, TextDecoder, WebAssembly, Array, Object, JSON, Map, Set, WeakMap, Promise, setTimeout, document, Image, Blob: class {}, URL: { createObjectURL(){ return ''; }, revokeObjectURL(){} } };
   ctx.self = ctx.window = ctx.globalThis = ctx;
   vm.createContext(ctx);
-  for (const f of ['vendor/three.min.js', 'vendor/GLTFLoader.js', 'vendor/SkeletonUtils.js', 'avatars.js', 'avatar3d.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'site', f), 'utf8'), ctx);
+  for (const f of ['vendor/three.min.js', 'vendor/GLTFLoader.js', 'vendor/SkeletonUtils.js', 'vendor/meshopt_decoder.js', 'avatars.js', 'avatar3d.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'site', f), 'utf8'), ctx);
   assert.ok(ctx.THREE && ctx.THREE.GLTFLoader && ctx.THREE.SkeletonUtils && ctx.ChessTwoAvatars && ctx.ChessTwoAvatar3D, 'the scripts load as globals');
   return ctx;
 }
@@ -32,10 +32,11 @@ function finite(root){
   root.traverse(o => { for (const v of o.matrixWorld.elements) if (!Number.isFinite(v)) ok = false; });
   return ok;
 }
-function parse(ctx, name){
-  const buf = fs.readFileSync(path.join(__dirname, '..', 'site', 'avatars3d', name + '.glb'));
+function parse(ctx, name, dir){
+  const buf = fs.readFileSync(path.join(__dirname, '..', 'site', dir || 'avatars3d', name + '.glb'));
   const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
-  return new Promise((ok, bad) => new ctx.THREE.GLTFLoader().parse(ab, '', ok, bad));
+  const L = new ctx.THREE.GLTFLoader(); L.setMeshoptDecoder(ctx.MeshoptDecoder);
+  return new Promise((ok, bad) => L.parse(ab, '', ok, bad));
 }
 // an avatar for a look, with its model attached the way the page does it
 async function avatar(ctx, spec){
@@ -74,7 +75,7 @@ test('every look, tier, piece of gear and pose stands about one unit tall and st
   for (const sp of specs){
     const av = await avatar(ctx, sp);
     assert.ok(av.ready, JSON.stringify(sp) + ' is ready');
-    const box = new ctx.THREE.Box3().setFromObject(av.root), h = box.max.y - box.min.y;
+    const box = ctx.ChessTwoAvatar3D.skinnedBox(ctx.THREE, av.root), h = box.max.y - box.min.y;
     assert.ok(h > .85 && h < 1.4, `${JSON.stringify(sp)} is ${h.toFixed(2)} tall`);
     for (const p of A3.POSES) for (const t of [0, .4, 1.2, 2.3]){ av.pose(p, t, t * 3); assert.ok(finite(av.root), `${JSON.stringify(sp)} pose ${p} at ${t}s`); }
     av.dispose();
@@ -159,4 +160,18 @@ test('the page loads each model itself (XMLHttpRequest, so file:// pages work to
   await missing.whenReady;
   assert.ok(!missing.ready && !missing.model && /404/.test(missing.failed), 'a missing model is reported: ' + missing.failed);
   missing.pose('cheer', .5, 1);
+});
+
+test('phones get a lighter copy of every model, and both copies are compressed and parse', async () => {
+  const ctx = sandbox(), A3 = ctx.ChessTwoAvatar3D;
+  for (const m of A3.MODELS){
+    const big = path.join(__dirname, '..', 'site', 'avatars3d', m + '.glb'), small = path.join(__dirname, '..', 'site', 'avatars3d', 'm', m + '.glb');
+    assert.ok(fs.existsSync(small), m + ' has a phone copy');
+    assert.ok(fs.statSync(small).size < 800e3, m + ' phone copy is under 800 KB: ' + fs.statSync(small).size);
+    assert.ok(fs.statSync(small).size < fs.statSync(big).size, m + ' phone copy is smaller');
+    for (const dir of ['avatars3d', 'avatars3d/m']){
+      const g = await parse(ctx, m, dir); let bones = 0; g.scene.traverse(o => { if (o.isBone) bones++; });
+      assert.ok(bones > 40, m + ' in ' + dir + ' keeps its skeleton');
+    }
+  }
 });
