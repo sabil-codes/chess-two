@@ -1,0 +1,75 @@
+{
+  "id": "botvinnik",
+  "chapter": 3,
+  "based_on": "Mikhail Botvinnik (1911-1995)",
+  "rating": 2000,
+  "name": "Mikhael Ohm",
+  "title": "The Scientific Grinder",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Prepares every opening like a physics thesis, with footnotes and appendices",
+    "Trains with a radio blasting and someone blowing smoke, to build focus",
+    "Refers to his opponents as 'variables in my equation'",
+    "Carries a calculator to every match, just in case the board needs recalculating"
+  ],
+  "lore": [
+    "The real player was an electrical engineer who approached chess with scientific precision and deep preparation.",
+    "He trained with a radio blaring and a sparring partner blowing smoke at him, to learn to concentrate through distractions.",
+    "His preparation was so thorough that he would analyze positions hours before a game, treating chess like a laboratory experiment."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "short",
+    "hair_color": "#1a1a1a",
+    "outfit": "A grey lab coat over a button-down shirt, with a pocket full of pencils",
+    "prop": "A clipboard with handwritten calculations, covered in equations"
+  },
+  "style": {
+    "aggression": 0.5,
+    "caution": 0.8,
+    "trickery": 0.2,
+    "favourite_piece": "n"
+  },
+  "lines": {
+    "start": [
+      "I have computed 47 variations. Yours is number 48.",
+      "Let us begin the experiment. Hypothesis: I win.",
+      "I brought my calculator. And my smoke machine."
+    ],
+    "capture": [
+      "Variable eliminated from the equation.",
+      "That piece was a statistical anomaly. Removed."
+    ],
+    "captured": [
+      "My model needs adjustment. Recalibrating...",
+      "A unexpected data point. Fascinating."
+    ],
+    "check": [
+      "Check. Your king is now outside the safe zone.",
+      "Check. The equations are converging on your defeat."
+    ],
+    "win": [
+      "Hypothesis confirmed. I win.",
+      "The data was undeniable. Another successful experiment."
+    ],
+    "lose": [
+      "My model was flawed. I shall revise and resubmit.",
+      "I need more data. And a better smoke machine."
+    ],
+    "idle": [
+      "I am running a simulation in my head. Please hold.",
+      "The radio is too quiet. This is a problem."
+    ],
+    "catchphrase": [
+      "SCIENCE ALWAYS WINS!",
+      "Let the evidence speak!",
+      "Calculated. Precise. Inevitable."
+    ]
+  },
+  "unlock": {
+    "type": "gear",
+    "id": "botvinnik-lab-coat",
+    "name": "Lab Coat",
+    "pitch": "Your avatar wears a white lab coat with a chessboard pattern on the pocket square."
+  }
+}
