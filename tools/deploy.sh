@@ -72,11 +72,12 @@ say "Tests: running (takes a few minutes)..."
 TLOG=data/deploy-tests.log
 npm test > "$TLOG" 2>&1; RC=$?
 cat "$TLOG" >> "$LOG"
-PASS=$(grep -Eo '^# pass [0-9]+' "$TLOG" | awk '{s+=$3} END{print s+0}')
-FAIL=$(grep -Eo '^# fail [0-9]+' "$TLOG" | awk '{s+=$3} END{print s+0}')
+# node --test prints "# pass N" (TAP) or "ℹ pass N" (the spec reporter, the default on newer Node): count both
+PASS=$(grep -Eo '^(# |ℹ )pass [0-9]+' "$TLOG" | awk '{s+=$NF} END{print s+0}')
+FAIL=$(grep -Eo '^(# |ℹ )fail [0-9]+' "$TLOG" | awk '{s+=$NF} END{print s+0}')
 BFAIL=$(grep -c '^FAIL' "$TLOG")   # failed browser and engine checks (tools/check.mjs prints FAIL lines)
 if [ $RC -ne 0 ]; then
-  grep -E '^not ok|^FAIL|^# fail' "$TLOG" | tail -8
+  grep -E '^not ok|^✖|^FAIL|^(# |ℹ )fail' "$TLOG" | tail -8
   back; die "tests failed ($FAIL failing unit tests, $BFAIL failing browser checks), went back to $(git rev-parse --short HEAD)"
 fi
 say "Tests: all passed ($PASS unit tests, browser checks $(grep -q 'WARN: no Chrome' "$TLOG" && echo SKIPPED-no-Chrome || echo ok))"
