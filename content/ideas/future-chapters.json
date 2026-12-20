@@ -1,5 +1,96 @@
 {
   "about": "Ideas for future story mode chapters after the three in content/story/chapters.json: a theme, a setting and which chess players from history (only players who have died) it could parody, with a light joke for each. Each a title, a pitch and the effort (S, M or L).",
   "target": 15,
-  "ideas": []
+  "ideas": [
+    {
+      "id": "future-chapters-001",
+      "title": "The Endgame Museum",
+      "pitch": "A grand hall displaying famous endgame positions. Max Euwe insists he solved them all in 1935, Yuri Averbakh says he has analyzed each for sixty years, and Vasily Smyslov keeps offering the quietest possible move.",
+      "effort": "M"
+    },
+    {
+      "id": "future-chapters-002",
+      "title": "The Blitz Bazaar",
+      "pitch": "A chaotic speed-chess tournament where Pal Benko claims he plays by feeling, Bent Larsen insists on moves he does not understand, and Viktor Korchnoi says he has played this exact position forty-seven times.",
+      "effort": "M"
+    },
+    {
+      "id": "future-chapters-003",
+      "title": "The Problemist Garden",
+      "pitch": "A serene garden of chess compositions where Sam Loyd offers a puzzle for every guest, Vasily Linder hides the key move in plain sight, and Richard Reti arranges pieces into positions that look wrong until brilliant.",
+      "effort": "S"
+    },
+    {
+      "id": "future-chapters-004",
+      "title": "The Simul Arena",
+      "pitch": "A massive hall where Harry Nelson Pillsbury plays thirty-two boards at once, claiming he is playing thirty-two games at once, while Max Euwe takes notes and Samuel Reshevsky watches with quiet admiration.",
+      "effort": "L"
+    },
+    {
+      "id": "future-chapters-005",
+      "title": "The Correspondence Castle",
+      "pitch": "A slow-moving fortress where Reuben Fine sent his last move in 1952 and is still waiting for the reply, Gideon Ståhlberg studies every letter with care, and Akiba Rubinstein sends perfectly crafted responses.",
+      "effort": "S"
+    },
+    {
+      "id": "future-chapters-006",
+      "title": "The Blindfold Palace",
+      "pitch": "An echoing palace where Samuel Reshevsky sees the board in his mind and is very impressed, Harry Nelson Pillsbury tells pieces to be brave, and Savielly Tartakower narrates every move as if it were poetry.",
+      "effort": "M"
+    },
+    {
+      "id": "future-chapters-007",
+      "title": "The Olympiad Arena",
+      "pitch": "A team chess stadium where Mark Taimanov says they practice together and win together, Yuri Averbakh has been on this team since 1949, and Lev Polugaevsky treats his board number like a lucky charm.",
+      "effort": "M"
+    },
+    {
+      "id": "future-chapters-008",
+      "title": "The Chess Courier Hall",
+      "pitch": "A room full of chess computers where Alan Turing wrote the program and it wrote him back, David Levy beat his computer then let it beat him again, and Hans Berliner says the machine sees everything.",
+      "effort": "L"
+    },
+    {
+      "id": "future-chapters-009",
+      "title": "The Chess Circus",
+      "pitch": "A traveling show where Harry Nelson Pillsbury performs on a unicycle, Adolf Anderssen sacrifices his queen for applause, and Joseph Henry Blackburne charms every crowd with flair and a flourish of the cape.",
+      "effort": "M"
+    },
+    {
+      "id": "future-chapters-010",
+      "title": "The Opening Laboratory",
+      "pitch": "A research lab where Siegbert Tarrasch declares his opening wrong but it is his wrong, Akiba Rubinstein invents a line then invents it again, and Efim Bogoljubow is so confident in his opening that even he does not know it.",
+      "effort": "M"
+    },
+    {
+      "id": "future-chapters-011",
+      "title": "The Chess Academy",
+      "pitch": "A school where Max Euwe was a mathematician first and a chess player second, Mark Taimanov teaches piano and chess as the same subject, and Yuri Averbakh insists every student is a future champion if they listen.",
+      "effort": "S"
+    },
+    {
+      "id": "future-chapters-012",
+      "title": "The Chess Parlor",
+      "pitch": "A cozy club where Reuben Fine has a PhD in psychology and uses it to read minds, Isaac Kashdan has won every parlor game he ever played, and Pal Benko plays only for fun which is why he always wins.",
+      "effort": "S"
+    },
+    {
+      "id": "future-chapters-013",
+      "title": "The Grand Tournament",
+      "pitch": "A prestigious competition where Viktor Korchnoi has attended more tournaments than he can count, Bent Larsen always finishes in the top three usually first, and Lajos Portisch has been playing since before anyone was born.",
+      "effort": "M"
+    },
+    {
+      "id": "future-chapters-014",
+      "title": "The Exhibition Hall",
+      "pitch": "A public display where Florin Gheorghiu has played on every continent, Jan Smejkal finds the best move then finds a better one, and Lubomir Kavalek has represented three countries all with equal pride.",
+      "effort": "S"
+    },
+    {
+      "id": "future-chapters-015",
+      "title": "The Chess Relay",
+      "pitch": "A relay race of chess where each player sends one move before passing the board. Efim Bogoljubow rushes his move, Reuben Fine overthinks a simple pawn push, and Mark Taimanov plays like he is at a piano recital.",
+      "effort": "L"
+    }
+  ]
 }
