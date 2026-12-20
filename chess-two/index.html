@@ -190,6 +190,12 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
 .viewsw button:active{transform:none}
 .viewsw button[aria-pressed="true"]{background:linear-gradient(180deg,#7cf0e0,#1fb5a8);color:#03110e}
 .viewsw button[data-view="2d"][aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+/* Board Buddies v4: emote buttons beside the piece bars */
+.emote-bar{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--field)}
+.emote-btn{width:28px;height:28px;border:1px solid var(--line);border-radius:4px;background:var(--ink);color:var(--bg);font-size:14px;line-height:1;cursor:pointer;padding:0;box-shadow:none;display:flex;align-items:center;justify-content:center}
+.emote-btn:hover{background:var(--brass);color:#03110e}
+.emote-btn:active{transform:scale(.92)}
+/* riva: rival speech bubble rendered on the 2D canvas */
 </style>
 </head>
 <body>
@@ -385,6 +391,8 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
 
 <script src="../engine/engine.js"></script>
 <script src="../engine/ai.js"></script>
+<script src="../site/characters.js"></script>
+<script src="../site/parody-lines.js"></script>
 <script>
 (() => {
 "use strict";
@@ -444,6 +452,105 @@ const {add, lanes, wallDist, reflect, castRay, trace, strikeOk, costOf, resolveL
 let recentLanded = [], recentThreats = [], wasMovingFrame = false, idleAttackKeys = new Set(), aiState = {recent:[], idle:0};
 const pieceMovingHistory = new WeakMap();
 function setup(){ G.setup(); R = G.R; parts = []; recentLanded = []; recentThreats = []; wasMovingFrame = false; idleAttackKeys = new Set(); aiState = {recent:[], idle:0}; }
+
+// ---------- Board Buddies, emotes, parody rivals and game-start intros ----------
+// Board Buddies: little characters drawn beside the board for each side.
+// A spec = {skin,hair,hairColor,eyes,mouth,outfit,outfitColor,legs,legColor,hat,acc,costume}
+// or a resolved costume look. Drawn by CH.draw(ctx, spec, x, y, h, anim).
+// Emotes: a Buddy plays an animated pose for POSE_SECONDS, optional say text from PL.
+// Parody rivals: PL.line(id, moment, n) for computer events (start, capture, win, lose…).
+const CH = window.ChessTwoCharacters || null;
+const PL = window.ChessTwoParodyLines || null;
+let BUD = { w: null, b: null }, // buddy specs
+    EMOTE = { side: null, id: '', t: 0, say: null, pose: '', face: 1 }, // active emote
+    RIVAL = { line: '', t: 0 }; // rival chat bubble
+const BUDDY_W = 72, BUDDY_H = 90; // pixel dimensions for buddy draw area
+function buddySpec(side){
+  if (side === 'w' && !BUD.w) BUD.w = CH && SITE_USER && SITE_USER.buddy ? CH.sanitize(SITE_USER.buddy) : null;
+  if (side === 'b' && !BUD.b){
+    if (NET && NET.ranked && NET.ranked[side]) BUD.b = CH && NET.ranked[side].buddy ? CH.sanitize(NET.ranked[side].buddy) : null;
+    if (!BUD.b) BUD.b = CH ? CH.specFor('danny') : null;
+  }
+  return BUD[side] || (CH ? CH.specFor('default') : null);
+}
+function setBuddy(side, spec){ if (CH) BUD[side] = spec ? CH.sanitize(spec) : null; }
+function drawBuddy(side, bx, by, h){
+  if (!CH) return;
+  const spec = buddySpec(side); if (!spec) return;
+  const f = FLIP();
+  const face = side === 'w' ? (f ? -1 : 1) : (f ? 1 : -1);
+  // determine anim from game state
+  let pose = 'idle', animT = 0, idleTime = performance.now() / 1000;
+  if (EMOTE.side === side && EMOTE.t < CH.POSE_SECONDS + 0.5){
+    pose = EMOTE.pose; animT = EMOTE.t;
+  }
+  const anim = { pose, t: animT, face, time: idleTime };
+  CH.draw(ctx, spec, bx, by, h, anim);
+  // speech bubble for emote say text
+  if (EMOTE.side === side && EMOTE.say && animT < CH.POSE_SECONDS){
+    drawBubble(bx, by - h / 2 - 20, EMOTE.say, face);
+  }
+  // rival speech bubble from PL lines
+  if (RIVAL.t > 0 && side === (st.turn === 'w' ? 'b' : 'w') && st.turn === (st.over ? null : (pieces.some(p => p.side === 'b' && p.alive && ai())) ? 'b' : null)){
+    drawBubble(bx, by - h / 2 - 20, RIVAL.line, face);
+  }
+}
+function drawBubble(x, y, text, face){
+  ctx.save();
+  ctx.font = '500 ' + Math.max(10, BUDDY_H * 0.1) + 'px "Chakra Petch",sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const tw = ctx.measureText(text).width;
+  const bw = tw + 14, bh = Math.max(20, bw * 0.35);
+  ctx.globalAlpha = Math.min(1, RIVAL.t * 4);
+  ctx.fillStyle = 'rgba(240,236,220,.95)';
+  const r = 6;
+  ctx.beginPath(); ctx.moveTo(x + r - bw/2, y - bh/2); ctx.arcTo(x + bw/2, y - bh/2, x + bw/2, y + bh/2, r);
+  ctx.arcTo(x + bw/2, y + bh/2, x - bw/2, y + bh/2, r);
+  ctx.arcTo(x - bw/2, y + bh/2, x - bw/2, y - bh/2, r);
+  ctx.arcTo(x - bw/2, y - bh/2, x + bw/2, y - bh/2, r);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(23,32,29,.2)'; ctx.lineWidth = 1; ctx.stroke();
+  // tail
+  ctx.fillStyle = 'rgba(240,236,220,.95)';
+  ctx.beginPath(); ctx.moveTo(x - 5 * face, y + bh/2); ctx.lineTo(x, y + bh/2 + 8); ctx.lineTo(x + 5 * face, y + bh/2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(23,32,29,.85)'; ctx.fillText(text, x, y + 1);
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+function playEmote(side, id){
+  if (!CH) return;
+  const e = CH.EMOTE[id]; if (!e) return;
+  EMOTE = { side, id, t: 0, say: e.say || null, pose: e.pose, face: side === 'w' ? 1 : -1 };
+}
+function rivalLine(moment){
+  if (!PL) return;
+  const spec = BUD.b;
+  if (!spec || !spec.costume) return;
+  const line = PL.line(spec.costume, moment, st.last ? pieces.indexOf(st.last.p) : 0);
+  if (line){ RIVAL = { line, t: 3.5 }; }
+}
+// emote buttons: created once, shown when Board Buddy perk is owned
+function buildEmoteBar(){
+  if (!CH || !CH.EMOTES || !CH.EMOTES.length) return;
+  let bar = el('emote-bar');
+  if (!bar){
+    bar = document.createElement('div'); bar.id = 'emote-bar'; bar.className = 'emote-bar';
+    const barW = el('bar-w'), barB = el('bar-b');
+    if (barW) barW.appendChild(bar);
+  }
+  // only basic emotes (perk='')
+  const basics = CH.EMOTES.filter(e => e.perk === '');
+  if (!basics.length) return;
+  bar.innerHTML = '';
+  for (const e of basics){
+    const btn = document.createElement('button');
+    btn.className = 'emote-btn'; btn.type = 'button'; btn.title = e.label;
+    btn.textContent = e.icon || '';
+    btn.addEventListener('click', () => playEmote(st.turn === 'w' ? 'w' : 'b', e.id));
+    bar.appendChild(btn);
+  }
+  return bar;
+}
 
 // ================= simulation =================
 // ---------- fast flicks: release a drag quickly and the piece flies faster, for a little more energy ----------
@@ -969,6 +1076,9 @@ function draw(){
   if (boot < 1){ drawIntro(boot); return; }
   drawField();
   drawScreen();
+  // Board Buddies beside the board
+  if (!boot) drawBuddy('w', U*N + BUDDY_W*0.5, U*7.5, BUDDY_H);
+  if (!boot) drawBuddy('b', -BUDDY_W*0.5, U*7.5, BUDDY_H);
 }
 // everything that lies on the board, in board units. With FLAT (the 3D view's surface) the pieces are left out.
 function drawField(){
@@ -1487,6 +1597,10 @@ function showOver(){
 function startGame(){
   audioInit(); if (AC && AC.state === 'suspended') AC.resume().catch(() => {});
   setup(); setNames(); syncRulesText(); legendGame();
+  // v4: initialize buddies and emote bar
+  BUD = { w: null, b: null }; RIVAL = { line: '', t: 0 }; EMOTE = { side: null, id: '', t: 0, say: null, pose: '', face: 1 };
+  aiState.lastLine = null; aiState.lastCapture = null; aiState.winLine = false; aiState.loseLine = false;
+  buildEmoteBar();
   st.running = true; st.paused = false; st.count = START_T;
   el('pause').textContent = 'Pause';
   el('overlay').hidden = true;
@@ -2117,6 +2231,10 @@ function rkBegin(game){
   st.mode = 'online';
   setP(Object.assign({},DEFAULTS,game.rules.params)); syncParams(); // official rules for this game; your own House rules stay saved
   setup(); st.running = true; setNames(); netUi(); syncRulesText(); legendGame();
+  // v4: init buddies for online
+  BUD = { w: null, b: null }; RIVAL = { line: '', t: 0 }; EMOTE = { side: null, id: '', t: 0, say: null, pose: '', face: 1 };
+  aiState.lastLine = null; aiState.lastCapture = null; aiState.winLine = false; aiState.loseLine = false;
+  buildEmoteBar();
   el('overlay').hidden = true;
   rkStatus(rkPlaying());
   if (!RK.re) el('chat-log').textContent = '';
@@ -2550,6 +2668,22 @@ function frame(t){
   else if (NET) netSmooth(dt);
   updParts(dt);
   FX.step(dt);
+  // v4: decrement emote and rival timers
+  if (EMOTE.t > 0){ EMOTE.t -= dt; if (EMOTE.t <= 0) EMOTE.side = null; }
+  if (RIVAL.t > 0){ RIVAL.t -= dt; if (RIVAL.t <= 0) RIVAL.line = ''; }
+  // v4: play rival lines on computer events
+  if (ai() && st.turn === 'b' && st.phase === 'aim' && !aiState.lastLine && RIVAL.t <= 0){
+    rivalLine('aim'); aiState.lastLine = 'aim';
+  }
+  if (ai() && st.last && st.last.k && RIVAL.t <= 0 && st.last.k !== aiState.lastCapture){
+    rivalLine('capture'); aiState.lastCapture = st.last.k;
+  }
+  if (st.over === 'b' && aiState.winLine !== true && RIVAL.t <= 0){
+    rivalLine('win'); aiState.winLine = true;
+  }
+  if (st.over === 'w' && aiState.loseLine !== true && RIVAL.t <= 0){
+    rivalLine('lose'); aiState.loseLine = true;
+  }
   if (st.msg){ st.msg.t -= dt; if (st.msg.t <= 0) st.msg = null; }
   draw(); ui();
   requestAnimationFrame(frame);
@@ -2557,7 +2691,9 @@ function frame(t){
 buildParams(); setup(); setNames(); resize(); netUi();
 // a handle for tests and the browser console: the engine instance and a way to start a game
 window.ChessTwo = {G, startGame, get P(){ return P; }, setP, set mode(m){ st.mode = m; }, pickIntroStyle, INTRO_STYLES, get introStyle(){ return intro && intro.style; },
-  setView, get view(){ return B3 ? '3d' : '2d'; }, set flipView(v){ flipView = !!v; setNames(); resize(); }, get view3d(){ return B3; }, get lastRequest(){ return lastReq; }, get booted(){ return boot >= 1; }};
+  setView, get view(){ return B3 ? '3d' : '2d'; }, set flipView(v){ flipView = !!v; setNames(); resize(); }, get view3d(){ return B3; }, get lastRequest(){ return lastReq; }, get booted(){ return boot >= 1; },
+  // v4
+  drawBuddy, setBuddy, playEmote, rivalLine, buildEmoteBar, get CH(){ return CH; }, get PL(){ return PL; }, get BUD(){ return BUD; }, get EMOTE(){ return EMOTE; }, get RIVAL(){ return RIVAL; }};
 // the board view: ?view=3d or ?view=2d for this visit, else the last one picked (2D by default)
 {
   const q = new URLSearchParams(location.search).get('view');

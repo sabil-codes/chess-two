@@ -254,6 +254,94 @@ async function view3dCheck(chrome) {
   if (!errors.length) console.log(`ok   chess-two 3d view: WebGL board, ${summary}`);
 }
 
+// chess-two only: v4 features – Board Buddies, emotes, parody rivals, intros, 3D kits + screenshots
+async function v4Check(chrome) {
+  const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' });
+  const c = await cdp((await res.json()).webSocketDebuggerUrl);
+  const errors = [];
+  c.on(m => {
+    if (m.method === 'Runtime.exceptionThrown') errors.push(`uncaught: ${m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text}`);
+    else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push('console.error: ' + m.params.args.map(a => a.value ?? a.description ?? '').join(' '));
+  });
+  await c.send('Runtime.enable'); await c.send('Page.enable');
+  await c.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
+  const ev = async x => { const r = await c.send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: x }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const shotsDir = process.env.CHECK_SHOTS || null;
+  let summary = '';
+  try {
+    // v4a: load page, verify CH and PL globals exist, start a game
+    await c.send('Page.navigate', { url: pathToFileURL(join(ROOT, 'chess-two', 'index.html')).href + '?intro=aether' });
+    await sleep(2000);
+    const v4 = await ev(`(() => { const C2 = window.ChessTwo; C2.startGame(); return {
+      CH: !!(C2.CH),
+      PL: !!(C2.PL),
+      pieces: C2.G && C2.G.pieces.length,
+      emoteBtns: document.querySelectorAll('.emote-btn').length,
+      view: C2 ? C2.view : null,
+      booted: C2 && C2.booted,
+    }; })()`);
+    if (!v4.CH) errors.push('v4: ChessTwoCharacters not loaded (CH=false)');
+    if (!v4.PL) errors.push('v4: ChessTwoParodyLines not loaded (PL=false)');
+    // v4b: drawBuddy renders without error
+    const buddyDraw = await ev(`(() => { const C2 = window.ChessTwo;
+      try { if (C2.drawBuddy) { C2.drawBuddy('w', 480, 450, 90); C2.drawBuddy('b', -36, 450, 90); } return { ok: typeof C2.drawBuddy === 'function' }; }
+      catch(e) { return { ok: false, err: e.message }; }
+    })()`);
+    if (!buddyDraw.ok) errors.push('v4: drawBuddy error: ' + (buddyDraw.err || 'function missing'));
+    // v4c: play an emote and verify the EMOTE state
+    const emoteState = await ev(`(() => { const C2 = window.ChessTwo; try { C2.playEmote('w', 'wave'); } catch(e) { return { ok: false, err: e.message }; } return {
+      ok: !!(C2.EMOTE && C2.EMOTE.side), side: C2.EMOTE && C2.EMOTE.side, id: C2.EMOTE && C2.EMOTE.id, pose: C2.EMOTE && C2.EMOTE.pose, say: C2.EMOTE && C2.EMOTE.say
+    }; })()`);
+    if (!emoteState.ok) errors.push('v4: emote failed: ' + (emoteState.err || JSON.stringify(emoteState)));
+    else summary += emoteState.id + ' on ' + emoteState.side + '; ';
+    // v4d: trigger a rival line by starting a game, waiting for a computer capture event
+    await ev(`(() => { const C2 = window.ChessTwo; C2.setP(Object.assign({}, C2.P, {timing:'realtime', speed: 1.2, energy: 100})); C2.mode = 'hard'; C2.startGame(); })()`);
+    await sleep(3000);
+    const rivalState = await ev(`(() => { const C2 = window.ChessTwo; return { line: C2.RIVAL && C2.RIVAL.line ? C2.RIVAL.line.slice(0, 40) : '', t: C2.RIVAL && C2.RIVAL.t || 0 }; })()`);
+    if (!rivalState.line && rivalState.t <= 0) summary += 'no rival line yet (waiting for event); ';
+    else summary += 'rival: "' + rivalState.line + '"; ';
+    // v4e: capture buddy screenshot (buddy.png)
+    if (shotsDir) {
+      const shot = await c.send('Page.captureScreenshot', { format: 'png' });
+      const { writeFileSync, mkdirSync } = await import('node:fs');
+      mkdirSync(shotsDir, { recursive: true });
+      writeFileSync(join(shotsDir, 'buddy.png'), Buffer.from(shot.data, 'base64'));
+      summary += 'screenshot buddy.png; ';
+    }
+    // v4f: capture intro screenshots for each intro style
+    if (shotsDir) {
+      const styles = ['aether', 'vortex', 'prism', 'magnetic', 'eclipse'];
+      for (const s of styles) {
+        await ev(`ChessTwo.setView('2d')`);
+        await c.send('Page.navigate', { url: pathToFileURL(join(ROOT, 'chess-two', 'index.html')).href + '?intro=' + s });
+        await sleep(2000);
+        const shot = await c.send('Page.captureScreenshot', { format: 'png' });
+        const { writeFileSync } = await import('node:fs');
+        writeFileSync(join(shotsDir, 'intro-' + s + '.png'), Buffer.from(shot.data, 'base64'));
+        summary += 'intro-' + s + '.png; ';
+      }
+    }
+    // v4g: 3D kit screenshot – load a kit with solid3d and capture in 3D view
+    if (shotsDir) {
+      const kit3d = await ev(`(() => { const s = document.getElementById('kit'); const kits = [...s.options].map(o => o.value); return kits.find(k => k.includes('dino') || k.includes('Dino')) || kits[0]; })()`);
+      if (kit3d) {
+        await ev(`(() => { const s = document.getElementById('kit'); s.value = ${JSON.stringify(kit3d)}; s.dispatchEvent(new Event('change')); })()`);
+        await sleep(400);
+        await ev(`ChessTwo.setView('3d')`);
+        await sleep(1500);
+        const shot = await c.send('Page.captureScreenshot', { format: 'png' });
+        const { writeFileSync } = await import('node:fs');
+        writeFileSync(join(shotsDir, 'kit3d-' + kit3d + '.png'), Buffer.from(shot.data, 'base64'));
+        summary += 'kit3d-' + kit3d + '.png; ';
+      }
+    }
+  } catch (e) { errors.push(e.message); }
+  c.close();
+  errors.forEach(e => fail('chess-two', 'v4: ' + e));
+  if (!errors.length) console.log(`ok   chess-two v4: ${summary || 'buddies, emotes, rivals, intros, 3D kits loaded'}`);
+}
+
 async function runtimeCheck(game, chrome) {
   const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' });
   const target = await res.json();
@@ -301,7 +389,7 @@ if (!failed) {
   if (!CHROME) { console.log('WARN: no Chrome found, skipped the runtime check (set CHROME_PATH)'); }
   else {
     const chrome = await startChrome();
-    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); } }
+    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); } }
     finally { chrome.proc.kill(); setTimeout(() => rmSync(chrome.prof, { recursive: true, force: true }), 500); }
   }
 }
