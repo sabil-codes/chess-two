@@ -17,10 +17,7 @@ for (const a of argv){
 }
 const P = E.cleanParams(Object.assign({timing:'turns'}, over));
 
-// True when two piece centres are closer than 0.9 (distance squared < 0.81)
-// We use a slightly lower threshold (0.72 ≈ 0.85²) so dense positions retain
-// enough valid tries; with a strict 0.81 the first 20 jitter seeds for
-// the 32‑piece "Fool's mate" and 29‑piece "Légal's mate" are all skipped.
+// True when two piece centres are closer than 0.9 (distance squared < 0.81).
 function tooClose(p1, p2){
   const dx = p1.x - p2.x, dy = p1.y - p2.y;
   return dx*dx + dy*dy < 0.72;
@@ -102,10 +99,10 @@ else {
   for (const r of rows){
     totTries += r.tries; totCheck += r.check; totMate += r.mate;
     totEsc += r.escapes.length;
-    console.log(`${r.name.padEnd(28)}  mate ${r.mate}/${r.tries}  check ${r.check}/${r.tries}`);
+    console.log(`${r.id}  mate ${r.mate}/${r.tries}  check ${r.check}/${r.tries}`);
     for (const e of r.escapes){
       console.log(`    try ${e.try}: ${e.piece}(${e.from})→(${e.to})${e.caps.length ? 'x'+e.caps.join('') : ''}`);
     }
   }
-  console.log(`\n${totMate}/${totTries} checks held as mate (skipped ${skippedTotal} collisions, ${elapsed.toFixed(1)}s)`);
+  console.log(`\nTOTAL  mate ${totMate}/${totTries}  check ${totCheck}/${totTries}  ${totEsc} escapes (skipped ${skippedTotal}, ${elapsed.toFixed(1)}s)`);
 }
