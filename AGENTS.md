@@ -68,6 +68,14 @@ There is no build step and no bundler. Vanilla JS, Canvas 2D, no frameworks. No 
 - **Site pages** (`site/*.html`) are served without the `.html` (`/play`, `/login`). Every page: the same `<head>` as `site/play.html` (font, `/site.css`, `/site.js` deferred), content inside `<main class="container">`. Page scripts run in `addEventListener('DOMContentLoaded', () => C2.ready(user => { ... }))`. Use `C2.api(url, body?)`, `C2.esc(text)` (always escape user names), `C2.ago(ms)`, `C2.toast(text)`.
 - **Design system**: only use the classes and CSS variables in `site/site.css` (`card`, `btn primary|ghost|sm|lg`, `table`, `seg`, `pill win|loss`, `stat`, `eyebrow`, `muted`, `rise d1..d3`, `grid-2`, `stack` with `--gap`). Add to `site.css` rather than inline styles when something is reusable. Dark theme, brass accent, Chakra Petch. Calm, spacious, no clutter.
 
+## Perks, Board Buddies, intros and parody characters (v4)
+
+- `site/perks.js`: perks sold for Coins (Board Buddy, emote packs, game-start intros, parody costumes). Server: `server/shop.js` (`/api/shop/perks`, `/api/shop/perks/buy`, `/api/shop/intro`, `/api/me/buddy`), migration 009 (`owned_perks`, `users.perks`, `users.buddy`, `users.equipped_intro`).
+- `site/characters.js`: Board Buddy parts, poses and emotes; `draw(ctx, spec, x, y, h, anim)`. The server only stores specs passed through `sanitize()`. Simulated players get `specFor(username)` and the same base emotes as anyone with Board Buddy, never a costume.
+- `site/parody-lines.js`: what Magnum Carlton, Checkcaru Nikimura and Danny Hammer say. They are comic parody: invented names, cartoon looks drawn in code, jokes about public personas only, nothing stated as real misconduct, never a claim to be human. `test/parody-lines.test.js` checks every line; the in-game note is `PARODY_NOTE`.
+- `site/intros.js`: game-start intros; each ends (k = 1) on the board with every piece in place. `node tools/v4-smoke.js` checks every intro and every Board Buddy drawing without a browser.
+- Live games: `{t:'emote', id}` (allowed emotes only, one per 2 s); `start` carries `game.buddies`.
+
 ## The engine (engine/engine.js)
 
 - Module exports: `SCHEMA` (every rule: key, label, range, "next game" or live), `PRESETS`, `DEFAULTS`, `cleanParams(obj)` (sanitise params from anywhere), constants (`N`, `TICK` = 1/60, `VAL`, lane vectors), `mulberry32(seed)`, and `createGame({params, seed, hooks})`.
