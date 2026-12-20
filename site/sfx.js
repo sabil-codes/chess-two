@@ -53,5 +53,8 @@
     try { SOUNDS[name](k); } catch (e) {}
   }
   function setMuted(m){ muted = !!m; try { localStorage.setItem(KEY, muted ? 'off' : 'on'); } catch (e) {} }
-  root.SquarelessSfx = { play: play, muted: function(){ return muted; }, setMuted: setMuted, toggle: function(){ setMuted(!muted); return muted; }, SOUNDS: Object.keys(SOUNDS) };
+  root.SquarelessSfx = { play: play, muted: function(){ return muted; }, setMuted: setMuted, toggle: function(){ setMuted(!muted); return muted; }, SOUNDS: Object.keys(SOUNDS),
+    // for the browser checks: build every sound once, muted or not, and list any that throw
+    selfTest: function(){ var c = ac(); if (!c) return ['no AudioContext']; var bad = [];
+      Object.keys(SOUNDS).forEach(function(n){ try { SOUNDS[n](1); } catch (e) { bad.push(n + ': ' + (e && e.message)); } }); return bad; } };
 })(typeof window !== 'undefined' ? window : globalThis);

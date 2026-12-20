@@ -131,3 +131,32 @@ test('every emote has a 3D pose', () => {
   const ctx = sandbox(), CH = require('../site/characters.js');
   for (const e of CH.EMOTES) assert.ok(ctx.ChessTwoAvatar3D.POSES.includes(e.pose), `emote ${e.id} uses the pose ${e.pose}`);
 });
+
+test('the page loads each model itself (XMLHttpRequest, so file:// pages work too) and reports a missing one', async () => {
+  const ctx = sandbox(), T = ctx.THREE, A = ctx.ChessTwoAvatars, A3 = ctx.ChessTwoAvatar3D, asked = [];
+  ctx.XMLHttpRequest = class {
+    open(m, url){ this.url = url; asked.push(url); }
+    send(){ setTimeout(() => {
+      const f = path.join(__dirname, '..', 'site', this.url.replace(/^\//, ''));
+      if (!fs.existsSync(f)){ this.status = 404; this.onload(); return; }
+      const b = fs.readFileSync(f); this.status = 200; this.response = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); this.onload();
+    }, 0); }
+  };
+  const PAR = { magnum: 1, checkcaru: 1, danny: 1, ray: 1 };
+  for (const name of A3.MODELS){
+    const [kind, body] = name.split('_');
+    const spec = kind === 'chud' ? { body, tier: 0 } : kind === 'normie' ? { body, tier: 1 } : PAR[name] ? { skin: name } : { skin: name.slice(5) };
+    assert.equal(A3.modelFor(A.sanitize(spec)), name, name + ' is the model for its look');
+    const av = A3.build(T, spec, A);
+    await av.whenReady;
+    assert.ok(av.ready && av.model && !av.failed, name + ' loaded through the page\u2019s own path: ' + (av.failed || ''));
+    assert.equal(av.name, name);
+    av.dispose();
+  }
+  assert.ok(asked.every(u => /^\/avatars3d\/[a-z_]+\.glb$/.test(u)), 'models come from /avatars3d/');
+  // a model file that is missing leaves an empty placeholder that still poses, and says why
+  const missing = A3.build(T, { skin: 'nosuchskin' }, null);
+  await missing.whenReady;
+  assert.ok(!missing.ready && !missing.model && /404/.test(missing.failed), 'a missing model is reported: ' + missing.failed);
+  missing.pose('cheer', .5, 1);
+});

@@ -16,6 +16,7 @@
 //      made through the 3D input (mouse and touch) sends the same request as the same launch made in 2D
 //      and (v4) Board Buddies with emotes and a parody rival, every game-start intro, and every piece kit in 3D
 //      and (v4.2) on the website itself: the first-visit welcome, a puzzle's solution, and the Shop's board previews
+//      and (v4.4) every 3D player model loads in Chrome, the sounds build, and the Sound button mutes sounds and voices
 //   4. any test files in engine/ (engine/*.test.js) pass under node --test
 // Exit code 0 = all good, 1 = something failed (details printed).
 
@@ -284,6 +285,11 @@ async function v4Check(chrome) {
     await ev(`(() => { ChessTwo.setBuddy('w', {skin:'magnum'}); const r = document.getElementById('rival'); r.value = 'danny'; r.dispatchEvent(new Event('change')); ChessTwo.startGame(); })()`);
     // the avatars are 3D: Three.js loads after the page, then each side's avatar draws into its canvas
     for (const n of ['w', 'b']) if (!await until(inked('buddy-' + n) + ' > 50', 20000)) errors.push(`the ${n === 'w' ? 'white' : 'black'} avatar did not draw beside the board`);
+    // (v4.4) both players are the real 3D models, loaded from site/avatars3d/
+    if (!await until(`ChessTwo.avatarModels.w && ChessTwo.avatarModels.w.ready && ChessTwo.avatarModels.b && ChessTwo.avatarModels.b.ready`, 20000)) errors.push('the 3D player models did not finish loading');
+    const am = await ev(`ChessTwo.avatarModels`);
+    if (!am.w || am.w.name !== 'magnum' || !am.w.loaded) errors.push('white should be the Magnum model: ' + JSON.stringify(am.w));
+    if (!am.b || am.b.name !== 'danny' || !am.b.loaded) errors.push('black should be the Danny Hammer model: ' + JSON.stringify(am.b));
     if (await ev(`document.getElementById('name-b').textContent`) !== 'Danny Hammer') errors.push('the rival\u2019s name is not on the black bar');
     if (await ev(`document.getElementById('parody-note').hidden`)) errors.push('the parody note is hidden while a parody rival plays');
     if (!await until(`!document.getElementById('bub-b').hidden && document.getElementById('bub-b').textContent.length > 3`, 4000)) errors.push('the rival said nothing at the start');
@@ -295,6 +301,41 @@ async function v4Check(chrome) {
     if (em.pose !== 'point' || !em.shown || em.say.length < 4) errors.push('catchphrase emote: ' + JSON.stringify(em));
     await shot('buddy.png');
     summary.push('avatars, emotes and a parody rival');
+    // (v4.4) every player model loads and attaches in Chrome
+    const models = await ev(`(async () => {
+      const A = window.ChessTwoAvatars, A3 = window.ChessTwoAvatar3D, T = window.THREE, out = [];
+      const PAR = {magnum:1, checkcaru:1, danny:1, ray:1};
+      for (const name of A3.MODELS) {
+        const [kind, body] = name.split('_');
+        const spec = kind === 'chud' ? {body, tier: 0} : kind === 'normie' ? {body, tier: 1} : PAR[name] ? {skin: name} : {skin: name.slice(5)};
+        const want = A3.modelFor(A ? A.sanitize(spec) : spec);
+        if (want !== name) { out.push(name + ': its look loads ' + want); continue; }
+        const av = A3.build(T, spec, A);
+        const ok = await Promise.race([av.whenReady.then(() => true), new Promise(r => setTimeout(() => r(false), 15000))]);
+        if (!ok) out.push(name + ': did not load in 15 s');
+        else if (!av.model) out.push(name + ': ' + (av.failed || 'no model'));
+        else { av.pose('cheer', .5, 1); let bad = false; av.root.updateMatrixWorld(true); av.root.traverse(o => { if (o.matrixWorld && o.matrixWorld.elements.some(x => !isFinite(x))) bad = true; }); if (bad) out.push(name + ': posed to a broken shape'); }
+        av.dispose();
+      }
+      return out;
+    })()`);
+    models.forEach(m => errors.push('player model ' + m));
+    summary.push('all ' + (await ev(`ChessTwoAvatar3D.MODELS.length`)) + ' player models');
+    // (v4.4) sounds and voices: every sound builds, the Sound button mutes them and the voices, and a voice line ends
+    const bad = await ev(`window.SquarelessSfx ? SquarelessSfx.selfTest() : ['site/sfx.js did not load']`);
+    bad.forEach(b => errors.push('sound ' + b));
+    if (!await ev(`!!window.SquarelessVoices`)) errors.push('site/voices.js did not load');
+    else {
+      const was = await ev(`SquarelessSfx.muted()`);
+      await ev(`document.getElementById('sound').click()`);
+      if (await ev(`SquarelessSfx.muted()`) === was) errors.push('the Sound button does not mute the sound effects');
+      if (await ev(`SquarelessVoices.say('magnum', 'test')`) !== false && !was) errors.push('a voice still speaks with Sound off');
+      await ev(`document.getElementById('sound').click()`);
+      if (await ev(`SquarelessSfx.muted()`) !== was) errors.push('the Sound button does not turn the sound back on');
+      const v = await ev(`Promise.race([SquarelessVoices.say('magnum', 'Welcome to Squareless Chess.').then(x => 'ended'), new Promise(r => setTimeout(() => r('stuck'), 8000))])`);
+      if (v !== 'ended') errors.push('Magnum\u2019s voice line never ended');
+    }
+    summary.push('sounds and voices');
     // every game-start intro plays, holds the countdown, then hands over to the game
     const intros = await ev(`window.ChessTwoIntros.INTROS.map(i => [i.id, i.dur])`);
     for (const [id, dur] of intros) {
@@ -367,7 +408,12 @@ async function siteCheck(chrome) {
     await c.send('Page.navigate', { url: base + '/?welcome=1' });
     if (!await until(`!!document.querySelector('.wl-text') && document.querySelector('.wl-text').textContent.includes('Magnum Carlton')`, 15000)) errors.push('the welcome did not open with Magnum Carlton');
     else {
-      if (!await until(inked('.wl-mag canvas') + ' > 50', 8000)) errors.push('Magnum Carlton did not draw in the welcome');
+      if (!await until(inked('.wl-mag canvas') + ' > 50', 20000)) errors.push('Magnum Carlton did not draw in the welcome');
+      if (!await ev(`!!(window.SquarelessSfx && window.SquarelessVoices)`)) errors.push('the home page did not load its sounds and voices');
+      for (const m of ['magnum', 'chud_m']) {
+        const r = await fetch(base + '/avatars3d/' + m + '.glb');
+        if (r.status !== 200 || (await r.arrayBuffer()).byteLength < 100000) errors.push('the server does not serve the ' + m + ' model');
+      }
       if (!/not affiliated/i.test(await ev(`document.querySelector('.wl-note').textContent`))) errors.push('the welcome has no parody note');
       await shot('welcome-1.png');
       for (let i = 0; i < 4; i++) { await ev(`document.querySelector('[data-wl=next]').click()`); await sleep(250); }

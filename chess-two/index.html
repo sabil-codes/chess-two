@@ -146,7 +146,7 @@ button.danger{background:var(--hit);color:#fff;border-color:transparent}
 #net-code{font-size:16px;text-transform:lowercase;letter-spacing:.12em;min-width:0}
 .netcode{font-weight:700;color:var(--ink);letter-spacing:.08em}
 .tag{margin:0 0 14px;color:var(--muted);font-size:15px;line-height:1.4}
-#sound{width:100%}
+
 #fx-toggle{width:100%}
 /* FX: slow ambient light drifting behind the page (decorative, never takes clicks) */
 body::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;
@@ -305,9 +305,6 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
             <option value="danny">Danny Hammer (parody)</option>
             <option value="ray">Ray Bans-Niemann (parody)</option>
           </select>
-        </label>
-        <label id="sound-wrap">Sound
-          <select id="sound"><option value="on">On</option><option value="off">Off</option></select>
         </label>
         <p class="note parody-note" id="parody-note" hidden></p>
         <label id="piece-size-wrap">Piece size
@@ -1603,6 +1600,8 @@ el('sound').addEventListener('click', () => {
   soundOn = !soundOn;
   try { localStorage.setItem('chess-two-sound',soundOn ? 'on' : 'off'); } catch (e) {}
   if (soundOn){ audioInit(); if (AC && AC.state === 'suspended') AC.resume().catch(() => {}); }
+  if (window.SquarelessSfx) window.SquarelessSfx.setMuted(!soundOn);
+  if (!soundOn && window.speechSynthesis) speechSynthesis.cancel();
   syncSound();
 });
 syncSound();
@@ -2287,8 +2286,8 @@ function avatars3d(){
   return out;
 }
 // sound on or off (sound effects and the characters' voices), remembered by site/sfx.js
-el('sound').addEventListener('change', e => { if (window.SquarelessSfx) window.SquarelessSfx.setMuted(e.target.value === 'off'); if (e.target.value === 'off' && window.speechSynthesis) speechSynthesis.cancel(); });
-setTimeout(function syncSound(){ if (window.SquarelessSfx) el('sound').value = window.SquarelessSfx.muted() ? 'off' : 'on'; else setTimeout(syncSound, 300); }, 300);
+// the one Sound button also mutes the shared sound effects and the voices (site/sfx.js, site/voices.js)
+setTimeout(function syncSquarelessSound(){ if (window.SquarelessSfx) window.SquarelessSfx.setMuted(!soundOn); else setTimeout(syncSquarelessSound, 300); }, 300);
 el('rival').addEventListener('change', e => {
   RIVAL = e.target.value; try { localStorage.setItem('chess-two-rival',RIVAL); } catch (x) {}
   setNames(); buddyRefresh();
@@ -2526,7 +2525,7 @@ const hashCode = (location.hash.match(/^#play-([a-z0-9]{5})$/) || [])[1];
 
 // ================= FX LAYER BEGIN: continuous-style graphics (visual only: it reads game state, never changes it, and never takes input) =================
 // sound effects (site/sfx.js) and voices (site/voices.js), when they have loaded
-const SFX = (n, k) => { try { window.SquarelessSfx && window.SquarelessSfx.play(n, k); } catch (e) {} };
+const SFX = (n, k) => { if (!soundOn) return; try { window.SquarelessSfx && window.SquarelessSfx.play(n, k); } catch (e) {} };
 const FX = (() => {
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let on = true; try { on = localStorage.getItem('chess-two-fx') !== 'off'; } catch (e) {}
@@ -2883,6 +2882,7 @@ window.ChessTwo = {G, startGame, get P(){ return P; }, setP, set mode(m){ st.mod
   setView, get view(){ return B3 ? '3d' : '2d'; },
   setBuddy(side, spec){ TEST_LOOK[side] = spec && AVS() ? AVS().sanitize(spec) : spec; buddyRefresh(); }, get buddies(){ return {w:BUD.w, b:BUD.b, emote:{w:BEM.w, b:BEM.b}}; },
   get board(){ return BOARD; }, get avatarsBuilt(){ return {w:!!(AVR.w && AVR.w.av), b:!!(AVR.b && AVR.b.av)}; },
+  get avatarModels(){ const f = n => { const av = AVR[n] && AVR[n].av; return av ? {name: av.name, ready: !!av.ready, loaded: !!av.model, failed: av.failed || ''} : null; }; return {w: f('w'), b: f('b')}; },
   emote:(side, id, say) => playEmote(side,id,say), get gsi(){ return GSI ? GSI.I.id : null; }, get rival(){ return RIVAL; }, set flipView(v){ flipView = !!v; setNames(); resize(); }, get view3d(){ return B3; }, get lastRequest(){ return lastReq; }, get booted(){ return boot >= 1; }};
 // the board view: ?view=3d or ?view=2d for this visit, else the last one picked (2D by default)
 {

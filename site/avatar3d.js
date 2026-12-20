@@ -49,7 +49,17 @@
     return loaderP;
   }
   function loadModel(T, name){
-    if (!cache[name]) cache[name] = loader(T).then(function(L){ return new Promise(function(ok, bad){ L.load(BASE + 'avatars3d/' + name + '.glb', ok, undefined, bad); }); });
+    // read the file with XMLHttpRequest, not the loader's fetch: fetch can't read file:// pages (the offline game and its checks)
+    if (!cache[name]) cache[name] = loader(T).then(function(L){ return new Promise(function(ok, bad){
+      var url = BASE + 'avatars3d/' + name + '.glb', x = new XMLHttpRequest();
+      x.open('GET', url); x.responseType = 'arraybuffer';
+      x.onload = function(){
+        if (x.status && x.status !== 200 && x.status !== 304) return bad(new Error('avatar model ' + name + ': HTTP ' + x.status));
+        try { L.parse(x.response, BASE + 'avatars3d/', ok, bad); } catch (e) { bad(e); }
+      };
+      x.onerror = function(){ bad(new Error('avatar model ' + name + ' did not load')); };
+      x.send();
+    }); });
     return cache[name];
   }
 
@@ -127,13 +137,13 @@
     av.setExpression = function(){}; // faces carry each character's own expression
     var disposed = false;
     av.dispose = function(){ disposed = true; geos.forEach(function(x){ x.dispose(); }); kit.dispose(); if (av.model) root.remove(av.model); };
-    var name = modelFor(spec);
+    var name = modelFor(spec); av.name = name;
     if (typeof document === 'undefined' || !T.WebGLRenderer){ done(av); return av; } // no browser: a placeholder that still poses
     loadModel(T, name).then(function(gltf){
       if (disposed) return;
       attach(T, av, gltf, spec, A, kit, G);
       done(av);
-    }).catch(function(e){ if (typeof console !== 'undefined') console.warn('avatar model', name, e); done(av); });
+    }).catch(function(e){ av.failed = String(e && e.message || e); if (typeof console !== 'undefined') console.warn('avatar model', name, e); done(av); });
     return av;
   }
 
