@@ -78,7 +78,6 @@ const SCHEMA = [
 
   {g:'Collisions'},
   {k:'minMove', l:'Shortest launch', min:.1, max:1, step:.05, def:.1, u:' sq', h:'A launch that takes nothing must move at least this far. Larger values stop pieces from creeping a sliver at a time into a line or out of one.'},
-  {k:'ownBlock', l:'Your own pieces block your launches', type:'bool', def:true, h:'Off: pieces pass through friendly pieces.'},
   {k:'noSelfCheck', l:'Moves may not leave your king attacked', type:'bool', def:true, h:'A launch is refused if, once it lands, an enemy piece could take your king.'},
 ];
 const PRESETS = {
@@ -223,7 +222,6 @@ function createGame(opts){
     let best = null;
     for (const q of pieces){
       if (!q.alive || q.air || (ign && ign.has(q))) continue;
-      if (side && !P.ownBlock && q.side === side) continue;
       if (mover && brushes(mover,q,x,y,d)) continue;
       const rr = (r0+rad(q))**2;
       const cx = q.x-x, cy = q.y-y, proj = cx*d[0]+cy*d[1];
@@ -339,7 +337,7 @@ function createGame(opts){
       if (!q.alive || q.air || q === p) continue;
       const dq = Math.hypot(q.x-tx,q.y-ty);
       if (dq < rad(p)+rad(q)){
-        if (q.side === p.side){ if (P.ownBlock) valid = false; }
+        if (q.side === p.side) valid = false; // never onto your own piece
         else if (dq < jumpReach(p,q)) caps.push(q);
       }
     }
@@ -625,7 +623,6 @@ function createGame(opts){
         if (dx*dx+dy*dy >= (rad(a)+rad(b))**2) continue;
         const am = !!a.mv, bm = !!b.mv;
         if (!am && !bm){ pushOff(a,b,true); continue; }
-        if (a.side === b.side && !P.ownBlock) continue;
         if (am && bm){
           if (a.side !== b.side && P.headOn === 'second'){
             const late = (a.seq || 0) > (b.seq || 0) ? a : b, early = late === a ? b : a;
@@ -898,7 +895,7 @@ function createGame(opts){
         const tx = clamp(ux,R,N-R), ty = clamp(uy,R,N-R);
         if (Math.hypot(tx-e.x,ty-e.y) < 1) continue;
         if ((P.knightStaysOn ?? false) && (ux < -.02 || ux > N+.02 || uy < -.02 || uy > N+.02)) continue;
-        if (P.ownBlock && pieces.some(q => q.alive && !q.air && q.side === e.side && !s.has(q) && Math.hypot(q.x-tx,q.y-ty) < r0+rad(q))) continue;
+        if (pieces.some(q => q.alive && !q.air && q.side === e.side && !s.has(q) && Math.hypot(q.x-tx,q.y-ty) < r0+rad(q))) continue;
         if (Math.hypot(tx-x,ty-y) < (toKing && P.kingTouch ? band(r0+tr,true) : r0+tr)) return true;
       }
       return false;

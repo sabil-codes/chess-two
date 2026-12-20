@@ -78,15 +78,16 @@ test('no piercing: a rook launched along a line with two enemies takes the first
   assert.ok(Math.abs(g.pieces[r].x - 5.5) < 1e-6, 'the rook stops on the first enemy\'s spot');
 });
 
-test('ownBlock false: a rook passes through its own pawn and captures an enemy behind it', () => {
+test('no passing through: a rook stops at its own pawn, even if an old setting says own pieces don\u2019t block', () => {
   const g = game({ownBlock: false});
-  place(g, [['k', 'w', 7.5, 7.5], ['k', 'b', 7.5, 0.5], ['r', 'w', 0.5, 4.5], ['p', 'w', 2.5, 4.5]]);
-  const r = idx(g, 'r', 'w'), bk = idx(g, 'k', 'b');
-  g.pieces[bk].x = 7.5; g.pieces[bk].y = 4.5; // the enemy king stands behind the white pawn on the rook's line
-  assert.ok(g.request('w', {k:'l', i: r, x: 7.5, y: 4.5}).ok);
+  place(g, [['k', 'w', 7.5, 7.5], ['k', 'b', 7.5, 0.5], ['r', 'w', 0.5, 4.5], ['p', 'w', 2.5, 4.5], ['n', 'b', 6.5, 4.5]]);
+  const r = idx(g, 'r', 'w'), n = idx(g, 'n', 'b');
+  assert.ok(g.request('w', {k:'l', i: r, x: 6.5, y: 4.5}).ok);
   settle(g);
-  assert.equal(g.pieces[bk].alive, false, 'enemy king captured through the own pawn');
+  assert.equal(g.pieces[n].alive, true, 'the knight behind the own pawn is safe');
   assert.equal(g.pieces[idx(g, 'p', 'w')].alive, true, 'own pawn untouched');
+  assert.ok(g.pieces[r].x < 2.5-0.8, 'the rook stopped against its pawn');
+  assert.ok(!('ownBlock' in E.cleanParams({ownBlock: false})), 'the switch is gone from the rules');
 });
 
 test('wall bounces: with wallBounces 1, a bishop launched toward a wall reflects (its final x or y is on the other side of where a straight line would end)', () => {
