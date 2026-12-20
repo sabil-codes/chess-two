@@ -44,11 +44,11 @@ test('kits.js passes node --check syntax', () => {
   new vm.Script(code, { filename: 'site/kits.js' });
 });
 
-test('kits.js exports 7 kits priced in Coins', () => {
+test('kits.js exports 9 kits priced in Coins', () => {
   var K = require('../site/kits.js');
   assert.ok(Array.isArray(K.kits));
-  assert.deepEqual(K.kits.map(k => k.id), ['classic','neon_grid','stained_glass','clockwork','biolume','origami','dinosaurs']);
-  assert.deepEqual(K.kits.map(k => k.price), [0, 300, 450, 600, 800, 1000, 500]);
+  assert.deepEqual(K.kits.map(k => k.id), ['classic','neon_grid','stained_glass','clockwork','biolume','origami','dinosaurs','arctic','grove']);
+  assert.deepEqual(K.kits.map(k => k.price), [0, 300, 450, 600, 800, 1000, 500, 550, 500]);
   assert.equal(typeof K.drawKitPiece, 'function');
   assert.equal(typeof K.kitMap, 'object');
   assert.equal(K.kitMap.classic.name, 'Classic Brass');
@@ -66,7 +66,7 @@ test('new accounts start with 0 Coins and points stay separate', async () => {
   assert.deepEqual({ coins: w.json.coins, points: w.json.points }, { coins: 0, points: 150 });
   const res = await c.get('/api/shop/kits');
   assert.equal(res.status, 200);
-  assert.equal(res.json.kits.length, 7);
+  assert.equal(res.json.kits.length, 9);
   assert.equal(res.json.user.coins, 0);
   assert.deepEqual(res.json.user.owned, ['classic']);
   assert.equal(res.json.user.equipped, 'classic');
@@ -166,7 +166,7 @@ test('catalog is public and lists Coin packs and the Battle Pass as coming soon'
   const cat = await c.get('/api/shop/catalog');
   assert.equal(cat.status, 200);
   assert.equal(cat.json.currency.id, 'coins');
-  assert.deepEqual(cat.json.kits.map(k => [k.id, k.price]), [['classic',0],['neon_grid',300],['stained_glass',450],['clockwork',600],['biolume',800],['origami',1000],['dinosaurs',500]]);
+  assert.deepEqual(cat.json.kits.map(k => [k.id, k.price]), [['classic',0],['neon_grid',300],['stained_glass',450],['clockwork',600],['biolume',800],['origami',1000],['dinosaurs',500],['arctic',550],['grove',500]]);
   assert.deepEqual(cat.json.packs.map(p => p.coins), [500, 1200, 2800, 6500]);
   for (const p of cat.json.packs){
     assert.equal(p.available, false);

@@ -47,7 +47,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .av{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:700;color:#141210;flex:none}
 /* Board Buddies (site/characters.js): beside the board on wide screens, a small one in the name row otherwise */
 .bar{position:relative}
-.buddy{position:absolute;right:calc(100% + 14px);width:132px;height:172px;pointer-events:none}
+.buddy{position:absolute;right:calc(100% + 10px);width:150px;height:200px;pointer-events:none}
+.b3on .buddy,.b3on .bmini{visibility:hidden} /* the 3D board stands the avatars beside the board itself */
 .bar.top .buddy{top:-6px}.bar.bottom .buddy{bottom:-6px}
 .bmini{width:26px;height:34px;flex:none;display:none}
 .bubble{position:absolute;right:calc(100% + 60px);max-width:230px;padding:7px 11px;border-radius:12px;background:#f6f1e4;color:#1d1a17;font-size:13px;font-weight:600;line-height:1.3;box-shadow:0 6px 18px -6px rgba(0,0,0,.45);z-index:4;pointer-events:none;animation:bub .25s ease-out}
@@ -680,6 +681,8 @@ function boardBg(dots){
   const g = ctx.createRadialGradient(U*4,U*4,U*.4,U*4,U*4,U*6.3);
   g.addColorStop(0,C.felt); g.addColorStop(1,C.felt2);
   ctx.fillStyle = g; ctx.fillRect(0,0,U*N,U*N);
+  const deco = typeof boardDecorLayer === 'function' ? boardDecorLayer() : null; // a board theme's own decor (site/boards.js)
+  if (deco) ctx.drawImage(deco,0,0,U*N,U*N);
   if (dots <= 0) return;
   // a faint grid where the squares would be, so positions read at a glance
   ctx.strokeStyle = C.chalk+(.07*dots)+')'; ctx.lineWidth = 1;
@@ -2095,50 +2098,58 @@ el('kit').addEventListener('change', e => {
   if (ON_SITE && SITE_USER) fetch('/api/shop/equip',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kitId:KIT})}).catch(() => {});
 });
 
-// ---------- Board Buddies, emotes, parody rivals and game-start intros ----------
-// Looks and poses: site/characters.js. Rival lines: site/parody-lines.js. Intros: site/intros.js. All visual only:
-// nothing here changes the game. Perks (Board Buddy, emote packs, intros, costumes) come from the signed-in user.
+// ---------- Avatars, emotes, parody rivals, board themes and game-start intros ----------
+// Avatars: site/avatars.js (data) and site/avatar3d.js (3D, on Three.js). You are seen from behind and your opponent
+// from the front, like a classic handheld monster battle. Rival lines: site/parody-lines.js. Intros: site/intros.js.
+// Boards: site/boards.js. All visual only: nothing here changes the game.
 const BUD = {w:null, b:null}, BEM = {w:null, b:null}, TEST_LOOK = {w:undefined, b:undefined};
 let RIVAL = ''; try { RIVAL = localStorage.getItem('chess-two-rival') || ''; } catch (e) {}
-let budTime = 0, emoteAt = 0, rival = null;
-const CHS = () => window.ChessTwoCharacters, PLS = () => window.ChessTwoParodyLines;
-['characters.js','parody-lines.js','intros.js'].forEach(f => {
+let budTime = 0, emoteAt = 0, rival = null, MY_AV = null, AVSTAGE = null, AVLOAD = null;
+const AVR = {w:null, b:null}; // built 3D avatars: {key, av}
+const CHS = () => window.ChessTwoCharacters, PLS = () => window.ChessTwoParodyLines, AVS = () => window.ChessTwoAvatars;
+['avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js'].forEach(f => {
   const sc = document.createElement('script');
-  sc.src = ON_SITE ? '/'+f : '../site/'+f; sc.onload = () => buddyRefresh(); sc.onerror = () => {};
+  sc.src = ON_SITE ? '/'+f : '../site/'+f; sc.onload = () => { buddyRefresh(); applyBoard(); }; sc.onerror = () => {};
   document.head.appendChild(sc);
 });
+// Three.js for the avatars, loaded after the page is up (the 3D board view shares it)
+function avatarsReady(){
+  if (window.THREE) return Promise.resolve();
+  if (!AVLOAD) AVLOAD = new Promise((ok, bad) => { const s = document.createElement('script'); s.src = ON_SITE ? '/vendor/three.min.js' : '../site/vendor/three.min.js'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+  return AVLOAD;
+}
 const myPerks = () => SITE_USER && Array.isArray(SITE_USER.perks) ? SITE_USER.perks : [];
 const mySide = () => NET && NET.side ? NET.side : 'w';
+// your own avatar: the one you saved (checked by the server), else a Chud of your own
 function myLook(){
-  const C = CHS(); if (!C) return null;
+  const A = AVS(); if (!A) return null;
   if (TEST_LOOK.w !== undefined) return TEST_LOOK.w;
-  if (!SITE_USER || !myPerks().includes('buddy')) return null;
-  const s = C.sanitize(SITE_USER.buddy || C.specFor(SITE_USER.username));
-  if (s.costume && !myPerks().includes('costume-'+s.costume)) s.costume = '';
-  return s;
+  if (MY_AV) return MY_AV;
+  return A.specFor(SITE_USER ? SITE_USER.username : 'you');
 }
 const rivalOn = () => !NET && st.mode !== 'pvp' && !!RIVAL;
 // who stands beside the board, for the game being shown
 function buddyRefresh(){
-  const C = CHS();
-  if (!C){ BUD.w = BUD.b = null; }
-  else if (NET && NET.ranked){ const B = NET.ranked.buddies || {}; BUD.w = B.w || null; BUD.b = B.b || null; }
+  const A = AVS(), C = CHS();
+  if (!A){ BUD.w = BUD.b = null; }
+  else if (NET && NET.ranked){ const B = NET.ranked.buddies || {}; BUD.w = B.w ? A.sanitize(B.w) : null; BUD.b = B.b ? A.sanitize(B.b) : null; }
   else if (NET){ BUD.w = BUD.b = null; BUD[NET.side] = myLook(); }
-  else { BUD.w = myLook(); BUD.b = st.mode === 'pvp' ? null : RIVAL ? {costume:RIVAL} : CPU_LOOK; }
+  else { BUD.w = myLook(); BUD.b = st.mode === 'pvp' ? A.specFor('Player two') : RIVAL ? A.rival(RIVAL) : A.sanitize({body:'m', hair:'buzz', hairColor:'#3f6fd6', eyes:'sharp', tier:3, gear:{face:'shades'}}); }
   if (TEST_LOOK.b !== undefined && !NET) BUD.b = TEST_LOOK.b;
   for (const n of ['w','b']){ el('buddy-'+n).hidden = el('bmini-'+n).hidden = !BUD[n]; if (!BUD[n]) BEM[n] = null; }
   el('rival-wrap').hidden = st.mode === 'pvp' || !!NET;
   el('rival').value = RIVAL;
   const note = el('parody-note');
-  note.hidden = !rivalOn() && !Object.values(BUD).some(b => b && b.costume);
+  note.hidden = !rivalOn() && !Object.values(BUD).some(b => b && C && C.costumeMap[b.skin]);
   if (C) note.textContent = C.PARODY_NOTE;
   if (rivalOn() && !(NET && NET.ranked)) el('name-b').textContent = C ? C.costumeMap[RIVAL].name : 'Rival';
+  if (A && (BUD.w || BUD.b)) avatarsReady().catch(() => {});
   emoteBar();
 }
-// the emotes you can use: Board Buddy and its packs (and your costume's catchphrase)
+// the emotes you can use: the four basic ones, your packs, and a parody skin's catchphrase
 function emoteBar(){
-  const C = CHS(), box = el('emotes'), me = mySide(), look = BUD[me];
-  const ids = C && look ? (TEST_LOOK.w !== undefined ? C.EMOTES.filter(e => e.perk !== 'costume' || look.costume).map(e => e.id) : C.allowedEmotes(myPerks(),look.costume)) : [];
+  const C = CHS(), box = el('emotes'), look = BUD[mySide()];
+  const ids = C && look ? (TEST_LOOK.w !== undefined ? C.EMOTES.filter(e => e.perk !== 'costume' || C.costumeMap[look.skin]).map(e => e.id) : C.allowedEmotes(myPerks(),look.skin)) : [];
   const key = ids.join(',');
   if (box.dataset.key === key) return;
   box.dataset.key = key; box.textContent = '';
@@ -2156,7 +2167,7 @@ el('emotes').addEventListener('click', e => {
   if (NET && NET.ranked){ if (RK && RK.ws.readyState === 1) RK.ws.send(JSON.stringify({t:'emote',id})); return; }
   const C = CHS(), look = BUD[mySide()], E0 = C && C.EMOTE[id];
   if (!E0) return;
-  playEmote(mySide(), id, id === 'catchphrase' && look && look.costume && PLS() ? PLS().line(look.costume,'catchphrase') : E0.say || '');
+  playEmote(mySide(), id, id === 'catchphrase' && look && C.costumeMap[look.skin] && PLS() ? PLS().line(look.skin,'catchphrase') : E0.say || '');
 });
 function playEmote(side, id, say){
   const C = CHS(), E0 = C && C.EMOTE[id];
@@ -2180,8 +2191,20 @@ function rivalSay(moment, pose, force){
   if (line) bubble('b', line);
 }
 const LOSE_POSE = {magnum:'think', checkcaru:'facepalm', danny:'shrug'};
-// the plain computer opponent's own look: a cheerful blue mascot in shades
-const CPU_LOOK = {skin:'#c9d4ff', hair:'none', eyes:'wide', mouth:'grin', outfit:'jersey', outfitColor:'#2fb3a0', legs:'pants', legColor:'#2b2f36', hat:'headband', acc:'shades'};
+// a built 3D avatar for this side, rebuilt when the look changes
+function avatarFor(n){
+  const A = AVS(), A3 = window.ChessTwoAvatar3D;
+  if (!BUD[n] || !A || !A3 || !window.THREE) return null;
+  const key = JSON.stringify(BUD[n]);
+  if (!AVR[n] || AVR[n].key !== key){
+    if (AVR[n]) try { AVR[n].av.dispose(); } catch (e) {}
+    try { AVR[n] = {key, av:A3.build(window.THREE, BUD[n], A)}; } catch (e) { AVR[n] = null; }
+  }
+  return AVR[n] && AVR[n].av;
+}
+// you from behind, the other side from the front (both from the front in a game for two on one screen, White behind)
+const avView = n => n === mySide() ? 'back' : 'front';
+const avPose = n => BEM[n] ? BEM[n].pose : (st.over ? (st.over === n ? 'win' : st.over === 'draw' ? 'idle' : 'lose') : 'idle');
 function buddyTick(dt){
   budTime += dt;
   for (const n of ['w','b']) if (BEM[n] && (BEM[n].t += dt) > (CHS() ? CHS().POSE_SECONDS : 2.4)) BEM[n] = null;
@@ -2189,8 +2212,8 @@ function buddyTick(dt){
     const alive = s => pieces.filter(p => p.alive && p.side === s).length, now = {w:alive('w'), b:alive('b'), over:st.over || null, chk:!!(st.check && st.check.w), run:st.count > 0};
     if (!rival || rival.game !== st.startedAt) rival = {game:st.startedAt, w:now.w, b:now.b, over:null, chk:false, said:0, idle:0, started:false};
     if (!rival.started && now.run){ rival.started = true; if (rivalOn()) rivalSay('start','wave',true); else BEM.b = {pose:'wave', t:0}; }
-    if (now.w < rival.w) rivalOn() ? rivalSay('capture','cheer') : null;
-    if (now.b < rival.b) rivalOn() ? rivalSay('captured',LOSE_POSE[RIVAL] || 'think') : null;
+    if (now.w < rival.w && rivalOn()) rivalSay('capture','cheer');
+    if (now.b < rival.b && rivalOn()) rivalSay('captured',LOSE_POSE[RIVAL] || 'think');
     if (now.chk && !rival.chk) rivalSay('check','point');
     if (now.over && !rival.over){
       if (rivalOn()) rivalSay(now.over === 'b' ? 'win' : 'lose', now.over === 'b' ? 'cheer' : 'stomp', true);
@@ -2199,22 +2222,56 @@ function buddyTick(dt){
     if (rivalOn() && !st.over && (rival.idle += dt) > 26) rivalSay('idle','think');
     Object.assign(rival, {w:now.w, b:now.b, over:now.over, chk:now.chk});
   }
+  if (B3) return; // the 3D board stands the avatars on the board's corners itself (see draw3d)
+  if (!window.THREE || !window.ChessTwoAvatar3D) return;
+  if (AVSTAGE === null) AVSTAGE = window.ChessTwoAvatar3D.createStage(window.THREE) || false; // false: no WebGL here, so no avatars
+  if (!AVSTAGE) return;
   const dpr2 = Math.min(2,window.devicePixelRatio || 1);
   for (const n of ['w','b']){
-    if (!BUD[n] || !CHS()) continue;
+    const av = avatarFor(n); if (!av) continue;
     for (const id of ['buddy-','bmini-']){
       const cv = el(id+n); if (cv.offsetParent === null) continue;
       const w = cv.clientWidth, h = cv.clientHeight;
       if (cv.width !== Math.round(w*dpr2)){ cv.width = Math.round(w*dpr2); cv.height = Math.round(h*dpr2); }
-      const x = cv.getContext('2d'); x.setTransform(dpr2,0,0,dpr2,0,0); x.clearRect(0,0,w,h);
-      try { CHS().draw(x,BUD[n],w/2,h-4,h*.86,{pose:BEM[n] ? BEM[n].pose : 'idle', t:BEM[n] ? BEM[n].t : 0, time:budTime+(n === 'b' ? 1.3 : 0), face:1}); } catch (e) {}
+      const x = cv.getContext('2d'); x.setTransform(dpr2,0,0,dpr2,0,0);
+      try { AVSTAGE.draw(x,w,h,av,{view:avView(n), name:avPose(n), t:BEM[n] ? BEM[n].t : 0, time:budTime+(n === 'b' ? 1.3 : 0)}); } catch (e) {}
     }
   }
+}
+// the avatars for the 3D board: yours near you, the opponent's beyond the far side
+function avatars3d(){
+  const me = mySide(), them = me === 'w' ? 'b' : 'w', out = {};
+  for (const [slot, n] of [['near', me], ['far', them]]){
+    const av = avatarFor(n);
+    if (av) out[slot] = {av, name:avPose(n), t:BEM[n] ? BEM[n].t : 0, time:budTime+(n === 'b' ? 1.3 : 0)};
+  }
+  return out;
 }
 el('rival').addEventListener('change', e => {
   RIVAL = e.target.value; try { localStorage.setItem('chess-two-rival',RIVAL); } catch (x) {}
   setNames(); buddyRefresh();
 });
+// board themes: the equipped one (the Shop), ?board=<id> to try one, else Midnight Felt
+const BOARD_FORCE = new URLSearchParams(location.search).get('board') || '';
+let BOARD = '', boardDecor = null;
+function applyBoard(){
+  const L = window.ChessTwoBoards; if (!L) return;
+  const id = BOARD_FORCE || (SITE_USER && SITE_USER.equipped_board) || '';
+  const B = L.map[id] || L.map.classic;
+  if (B.id === BOARD) return;
+  BOARD = B.id; C.felt = B.felt; C.felt2 = B.felt2; C.chalk = B.chalk; boardDecor = null;
+}
+function boardDecorLayer(){
+  const L = window.ChessTwoBoards, B = L && L.map[BOARD];
+  if (!B || !B.decor) return null;
+  const px = Math.round(U*N*dpr);
+  if (!boardDecor || boardDecor.width !== px){
+    boardDecor = document.createElement('canvas'); boardDecor.width = boardDecor.height = px;
+    const x = boardDecor.getContext('2d'); x.scale(dpr,dpr);
+    try { B.decor(x,U,N); } catch (e) {}
+  }
+  return boardDecor;
+}
 // game-start intros: ?gsi=<id> previews one; otherwise the one equipped in the Shop
 let GSI = null;
 function gsiStart(online){
@@ -2260,6 +2317,7 @@ function load3d(){
 function syncViewUi(){
   for (const b of document.querySelectorAll('#viewsw button')) b.setAttribute('aria-pressed',String(b.dataset.view === (B3 ? '3d' : VIEW === '3d' && !b3Fail ? '3d' : '2d')));
   canvas.parentNode.classList.toggle('v3d',!!B3);
+  document.body.classList.toggle('b3on',!!B3);
 }
 function view3dFailed(text){
   b3Fail = true; VIEW = '2d';
@@ -2314,6 +2372,8 @@ function draw3d(){
     pieces, flip:FLIP(), sel:p && p.alive ? p : null, hover:st.hover, look:look3d, rad:G.rad, checks,
     aim:a || null, aimOk:!!(a && a.valid && (turns() ? p.rest === 0 : (p.cd <= 0 && energy[p.side] >= a.cost))), caps:a && a.valid ? a.caps : null,
     kit:kit() ? KIT : '', kitDef:kit() ? window.ChessTwoKits.kitMap[KIT] : null, shake:FX.shakeAmt,
+    board3d:window.ChessTwoBoards && window.ChessTwoBoards.map[BOARD] ? window.ChessTwoBoards.map[BOARD].b3 : null,
+    avatars:avatars3d(),
   });
 }
 const C2esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2401,7 +2461,8 @@ if (ON_SITE){
     if (!d.user) return;
     SITE_USER = d.user;
     if (d.user.equipped_kit && !KIT_FORCE){ KIT = d.user.equipped_kit; try { localStorage.setItem('chess-two-kit',KIT); } catch (e) {} }
-    kitOptions(); buddyRefresh();
+    kitOptions(); applyBoard(); buddyRefresh();
+    fetch('/api/me/buddy').then(r => r.ok ? r.json() : null).then(b => { if (b && b.buddy){ MY_AV = b.buddy; buddyRefresh(); } }).catch(() => {});
     if (d.user.is_admin){ IS_ADMIN = true; el('save-official').hidden = false; el('tab-tune').hidden = false; el('house-note').hidden = false; el('piece-size-wrap').hidden = false; }
     el('sitebar-me').textContent = d.user.username; el('sitebar-me').href = '/u?name='+encodeURIComponent(d.user.username);
     chPoll(); setInterval(chPoll,8000);
@@ -2769,6 +2830,7 @@ buildParams(); setup(); setNames(); resize(); netUi();
 window.ChessTwo = {G, startGame, get P(){ return P; }, setP, set mode(m){ st.mode = m; }, pickIntroStyle, INTRO_STYLES, get introStyle(){ return intro && intro.style; },
   setView, get view(){ return B3 ? '3d' : '2d'; },
   setBuddy(side, spec){ TEST_LOOK[side] = spec; buddyRefresh(); }, get buddies(){ return {w:BUD.w, b:BUD.b, emote:{w:BEM.w, b:BEM.b}}; },
+  get board(){ return BOARD; }, get avatarsBuilt(){ return {w:!!(AVR.w && AVR.w.av), b:!!(AVR.b && AVR.b.av)}; },
   emote:(side, id, say) => playEmote(side,id,say), get gsi(){ return GSI ? GSI.I.id : null; }, get rival(){ return RIVAL; }, set flipView(v){ flipView = !!v; setNames(); resize(); }, get view3d(){ return B3; }, get lastRequest(){ return lastReq; }, get booted(){ return boot >= 1; }};
 // the board view: ?view=3d or ?view=2d for this visit, else the last one picked (2D by default)
 {

@@ -53,3 +53,10 @@ test('the Dinosaurs kit: dinosaur shapes, a solid look, and a dinosaur for every
   assert.equal(d.dinos.k, 'Tyrannosaurus rex');
   assert.equal(typeof KITS.drawDino, 'function');
 });
+
+test('holograms are kept for a few kits only; the rest are solid pieces', () => {
+  const ctx = load3d(), { styleFor } = ctx.__test;
+  const holo = KITS.kits.filter(k => !styleFor(k.id, k).solidMat).map(k => k.id);
+  assert.ok(holo.length >= 1 && holo.length <= 3, 'holographic kits: ' + holo.join(', '));
+  assert.ok(!holo.includes('classic'), 'the default kit is solid');
+});

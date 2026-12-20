@@ -1,0 +1,38 @@
+{
+  "about": "Chess Two v4 factory tasks, batch 3: more gear, skins and boards for the Shop. Each task branches from claude/v4-shop-avatars and touches only its allowed_files. Read AGENTS.md first. Submit each task as written (repo /Users/sabil/code/chess-two). Do not merge anything; the cloud session reviews and merges finished task branches. Test commands need Node 22 only; no npm install.",
+  "base_branch": "claude/v4-shop-avatars",
+  "tasks": [
+    {
+      "title": "Three new avatar gear items: Beanie, Star Glasses, Rubber Duck",
+      "kind": "code",
+      "priority": 8,
+      "goal": "Avatar gear is data in site/avatars.js (GEAR: { id, slot, name, price, blurb }; slots head, face, back, hand, pet) and 3D meshes in site/avatar3d.js (see how 'headphones', 'monocle', 'backpack', 'hammer' and the pets are built with mesh(...) and added to head, torso, a hand or the pet group). The Shop and the creator list GEAR by themselves. Add three items, each a few simple shapes (under about 300 triangles each, low segment counts like the existing gear):\n1. { id: 'beanie', slot: 'head', name: 'Knit Beanie', price: 200, blurb: 'A warm knit cap with a pom-pom.' }: a half sphere just over HR on the head with a rolled band (a torus) and a small pom-pom sphere on top, mustard yellow '#e0b040'.\n2. { id: 'stars', slot: 'face', name: 'Star Glasses', price: 250, blurb: 'Star-shaped party glasses.' }: two flat five-point stars (a Shape extruded thin, or a 10-sided CylinderGeometry with alternating radii) in pink '#ff5fa2' over the eyes, joined by a thin bridge, placed like the 'shades'.\n3. { id: 'duck', slot: 'pet', name: 'Rubber Duck', price: 400, blurb: 'A loyal rubber duck that follows you around.' }: a yellow '#ffd23f' body sphere squashed a little, a head sphere, an orange '#ff8a1f' beak, two tiny dark eyes, in the pet group like the raptor and ankylo pets, sized like them.\nThe test builds every gear item on every pose and checks the triangle budget. Keep edits small and targeted (AGENTS.md: edit, don't rewrite; never reformat or reorder these big files). No piercings or earrings anywhere. No names, logos or designs from any existing game or brand.",
+      "test_cmd": "node --test test/avatars3d.test.js",
+      "allowed_files": [
+        "site/avatars.js",
+        "site/avatar3d.js"
+      ]
+    },
+    {
+      "title": "Two new avatar skins: Chef and Beekeeper",
+      "kind": "code",
+      "priority": 7,
+      "goal": "Avatar skins are data in site/avatars.js (SKINS: { id, name, price, blurb }) and an outfit in site/avatar3d.js outfit(spec) (see 'labcoat', 'paleo', 'astro': each sets top, trim, sleeves, bottom, cut, shoes, shoe and optional coat or extras), plus any extra meshes added where the existing skins add theirs (look for how 'astro' adds its helmet or 'paleo' its hat). The Shop and the creator list SKINS by themselves. Add two original, non-branded skins:\n1. { id: 'chef', name: 'Chef', price: 450, blurb: 'Crisp whites, a checked apron and a tall hat.' }: white double-breasted top '#f4f4f0' with dark buttons, a black-and-white checked look done with a dark '#2b2b2b' trim, dark trousers, black shoes, and a tall white chef's hat (a cylinder with a puffy sphere top) on the head.\n2. { id: 'beekeeper', name: 'Beekeeper', price: 500, blurb: 'A full bee suit with a veiled hat, and one friendly bee.' }: a pale cream '#f1ead2' suit (top and long pants), cream gloves, tan boots, a wide round hat with a dark mesh veil (a short open cylinder with low opacity) and one small bee (a yellow-and-black striped sphere with two tiny wings) floating near the shoulder.\nKeep each under about 600 extra triangles. Keep edits small and targeted (AGENTS.md: edit, don't rewrite; never reformat or reorder these big files). No piercings or earrings anywhere. No names, logos or designs from any existing game or brand.",
+      "test_cmd": "node --test test/avatars3d.test.js",
+      "allowed_files": [
+        "site/avatars.js",
+        "site/avatar3d.js"
+      ]
+    },
+    {
+      "title": "Two new boards: Desert Dunes and Candy Land",
+      "kind": "code",
+      "priority": 7,
+      "goal": "Board themes live in site/boards.js (BOARDS: { id, name, price, felt, felt2, chalk, blurb, b3: { em, br, slab }, decor(ctx, U, N) }; look at 'grove', 'arctic' and 'volcano'). felt and felt2 are the 2D board's gradient, chalk is the line colour as 'rgba(r,g,b,' (the page adds the alpha), b3 colours the 3D slab's lines, border and body, and decor draws extra art over the 2D board (U is one square's size in pixels, N = 8; it is drawn once and cached, so it can be detailed, but use only Canvas 2D paths, arcs and gradients, no images or text, and deterministic shapes, never Math.random). The Shop sells every board with a price and its perk id is 'board-<id>' automatically. Add two boards, after 'neon':\n1. { id: 'desert', name: 'Desert Dunes', price: 400 }: warm sand felt '#e2b66e' to '#b07a3a', soft wind ripple lines across the board, a small cactus in two corners and a few pebbles; dark brown chalk lines; b3 { em: '#f0c070', br: '#ffe0a0', slab: '#2c1a0a' }.\n2. { id: 'candy', name: 'Candy Land', price: 450 }: pastel pink felt '#f6c6dc' to '#d98fb6', sprinkles (short rounded strokes in a few bright colours) spread evenly, a peppermint swirl in two corners and a wavy icing edge; deep purple chalk lines; b3 { em: '#ff7ac0', br: '#fff0a8', slab: '#2a0c1c' }.\nKeep the middle of the board calm so pieces stay easy to see. The test draws every board and checks its colours. Keep edits small and targeted (AGENTS.md: edit, don't rewrite; never reformat or reorder these big files). No piercings or earrings anywhere. No names, logos or designs from any existing game or brand.",
+      "test_cmd": "node --test test/avatars3d.test.js",
+      "allowed_files": [
+        "site/boards.js"
+      ]
+    }
+  ]
+}

@@ -36,7 +36,7 @@
   var DEFAULT = { skin: '#f0c8a0', hair: 'short', hairColor: '#4a3020', eyes: 'dots', mouth: 'smile', outfit: 'tee',
     outfitColor: '#d1a23a', legs: 'pants', legColor: '#2b2f36', hat: 'none', acc: 'none', costume: '' };
 
-  // Emotes. perk '' comes with Board Buddy; the rest come with an emote pack. Costumes add their own lines (see parody-lines.js).
+  // Emotes. perk '' is everyone's; the rest come with an emote pack. Parody characters add their own lines (see parody-lines.js).
   var EMOTES = [
     { id: 'wave', label: 'Wave', pose: 'wave', perk: '', icon: '\u{1F44B}' },
     { id: 'gg', label: 'Good game', pose: 'thumbs', perk: '', icon: '\u{1F44D}', say: 'GG!' },
@@ -50,6 +50,10 @@
     { id: 'shrug', label: 'Shrug', pose: 'shrug', perk: 'emotes-salty', icon: '\u{1F937}' },
     { id: 'stomp', label: 'Stomp', pose: 'stomp', perk: 'emotes-salty', icon: '\u{1F4A2}' },
     { id: 'sweat', label: 'Nervous', pose: 'sweat', perk: 'emotes-salty', icon: '\u{1F605}' },
+    { id: 'shuffle', label: 'Pawn Shuffle', pose: 'shuffle', perk: 'emotes-dance', icon: '\u{1F45F}' },
+    { id: 'robot', label: 'Rook Robot', pose: 'robot', perk: 'emotes-dance', icon: '\u{1F916}' },
+    { id: 'knighthop', label: 'Knight Hop', pose: 'knighthop', perk: 'emotes-dance', icon: '\u{1F434}' },
+    { id: 'groove', label: 'Checkmate Groove', pose: 'groove', perk: 'emotes-dance', icon: '\u{1F3B6}' },
     // the costume's signature move: a catchphrase from that character's lines
     { id: 'catchphrase', label: 'Catchphrase', pose: 'point', perk: 'costume', icon: '\u{1F4AC}' }
   ];
@@ -314,10 +318,10 @@
   }
 
   function emoteMap(){ var m = {}; EMOTES.forEach(function(e){ m[e.id] = e; }); return m; }
-  // which emotes a player may use, from the perk ids they own and the costume they wear
+  // which emotes a player may use, from the perk ids they own and the parody skin they wear: the four basic
+  // emotes are everyone's, packs need their perk, the catchphrase needs a parody character's look
   function allowedEmotes(perks, costume){
     perks = perks || [];
-    if (perks.indexOf('buddy') < 0) return [];
     return EMOTES.filter(function(e){
       if (e.perk === '') return true;
       if (e.perk === 'costume') return !!(costume && costumeMap[costume]);

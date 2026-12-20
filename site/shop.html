@@ -13,6 +13,10 @@
 <script src="/characters.js" defer></script>
 <script src="/parody-lines.js" defer></script>
 <script src="/intros.js" defer></script>
+<script src="/vendor/three.min.js" defer></script>
+<script src="/boards.js" defer></script>
+<script src="/avatars.js" defer></script>
+<script src="/avatar3d.js" defer></script>
 <script src="/perks.js" defer></script>
 <title>Shop · Chess Two</title>
 <style>
@@ -53,6 +57,9 @@
 @media (max-width:760px){.bp{grid-template-columns:1fr}}
 .kit-try{display:flex;gap:8px;flex-wrap:wrap;font-size:13px}.kit-try a{color:var(--teal)}
 .perk-card .kit-preview{background:radial-gradient(circle at 50% 75%,#24403a,#101a18 72%)}
+.perk-group{margin-top:28px}.perk-group h3{margin:0 0 4px}
+.perks-grid{margin-top:14px}
+.bundle-items{margin:0;padding-left:18px;font-size:13px;color:var(--ink)}.bundle-items li.have{color:var(--muted)}
 .perk-card .pill.parody{color:var(--teal);border-color:rgba(92,194,180,.35)}
 </style>
 </head>
@@ -62,7 +69,7 @@
     <div class="stack" style="--gap:8px">
       <span class="eyebrow">Customization</span>
       <h2>Shop</h2>
-      <p class="muted">Piece kits, Board Buddies, emotes and game-start intros, all for <b style="color:var(--brass-2)">Coins</b>. Puzzle and game points are your score; they don't buy anything.</p>
+      <p class="muted">Piece kits, boards, avatar skins and gear, emotes and game-start intros, all for <b style="color:var(--brass-2)">Coins</b>. Puzzle and game points are your score; they don't buy anything.</p>
     </div>
     <div class="card bal-card">
       <i class="coin" aria-hidden="true"></i>
@@ -87,12 +94,12 @@
     <div class="section-head">
       <div class="stack" style="--gap:6px">
         <span class="eyebrow">Perks</span>
-        <h2>Board Buddies, emotes and intros</h2>
-        <p class="muted">A character that stands beside your board, emotes for it to do mid-game, and an opening show that ends on your own board.</p>
+        <h2>Boards, bundles and your avatar</h2>
+        <p class="muted">New boards, bundles of a board, kit and intro, skins and gear for your avatar, emotes and opening shows.</p>
       </div>
-      <a class="btn sm" href="/character">Character creator</a>
+      <a class="btn sm" href="/character">Avatar creator</a>
     </div>
-    <div class="kits-grid" id="perks-grid"></div>
+    <div id="perks-groups"></div>
     <p class="muted" id="parody-note" style="font-size:13px;margin-top:14px"></p>
   </section>
 
@@ -259,42 +266,94 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     }
   });
 
-  // ---- perks: Board Buddy, emote packs, intros, parody costumes (site/perks.js) ----
+  // ---- perks: bundles, boards, avatar skins and gear, emote packs, intros (site/perks.js) ----
   const PK = window.ChessTwoPerks, CH = window.ChessTwoCharacters, PL = window.ChessTwoParodyLines, IN = window.ChessTwoIntros;
-  const perkGrid = document.getElementById('perks-grid');
-  const ps = { owned: user && Array.isArray(user.perks) ? user.perks.slice() : [], intro: (user && user.equipped_intro) || '', look: null, t: 0, say: {} };
-  if (CH){ ps.look = CH.sanitize((user && user.buddy) || CH.specFor(user ? user.username : 'shop')); document.getElementById('parody-note').textContent = CH.PARODY_NOTE; }
-  const PACK_POSES = { 'emotes-hype': ['dance', 'flex', 'clap', 'point'], 'emotes-salty': ['facepalm', 'shrug', 'stomp', 'sweat'] };
+  const AVD = window.ChessTwoAvatars, A3 = window.ChessTwoAvatar3D, BD = window.ChessTwoBoards;
+  const ps = { owned: user && Array.isArray(user.perks) ? user.perks.slice() : [], kits: [], intro: (user && user.equipped_intro) || '', board: (user && user.equipped_board) || '', look: null, t: 0, say: {}, quote: {}, hover: null };
+  if (CH) document.getElementById('parody-note').textContent = CH.PARODY_NOTE;
+  if (AVD) ps.look = AVD.sanitize((user && user.buddy) || AVD.specFor(user ? user.username : 'shop', 1));
+  const GROUPS = [['bundle', 'Bundles', 'A board, a piece kit and a matching intro together, for less. You only pay for what you don\'t have yet.'],
+    ['board', 'Boards', 'Change the board itself, in 2D and 3D.'], ['skin', 'Avatar skins', 'A whole new outfit for your avatar.'],
+    ['gear', 'Gear', 'Hats, shades, backpacks, things to hold and pets, to show off in your matches.'],
+    ['emotes', 'Emote packs', 'More moves for your avatar to bust out mid-game.'], ['intro', 'Game-start intros', 'An opening show that ends on your own board.']];
+  const PACK_POSES = { 'emotes-hype': ['dance', 'flex', 'clap', 'point'], 'emotes-salty': ['facepalm', 'shrug', 'stomp', 'sweat'], 'emotes-dance': ['shuffle', 'robot', 'knighthop', 'groove'] };
+  const itemName = it => it.startsWith('kit:') ? (K.kitMap[it.slice(4)] ? K.kitMap[it.slice(4)].name + ' kit' : it) : (PK.perkMap[it] ? PK.perkMap[it].name : it);
+  const ownsItem = it => it.startsWith('kit:') ? ps.kits.includes(it.slice(4)) : ps.owned.includes(it);
   async function perkRefresh(){
-    if (user) try { const r = await C2.api('/api/shop/perks'); ps.owned = r.user.owned; ps.intro = r.user.equippedIntro; if (r.user.buddy) ps.look = r.user.buddy; state.coins = r.user.coins; balEl.textContent = fmt(state.coins); C2.setCoins(state.coins); } catch (e) {}
+    if (user) try {
+      const r = await C2.api('/api/shop/perks');
+      ps.owned = r.user.owned; ps.kits = r.user.kits || []; ps.intro = r.user.equippedIntro; ps.board = r.user.equippedBoard || ''; if (r.user.buddy && AVD) ps.look = AVD.sanitize(r.user.buddy);
+      ps.quote = {}; for (const p of r.perks) ps.quote[p.id] = p;
+      state.coins = r.user.coins; balEl.textContent = fmt(state.coins); C2.setCoins(state.coins);
+    } catch (e) {}
     perkRender();
   }
+  // a shared 3D stage draws the avatar previews (skins, gear, emote packs): each card once, the one under the pointer moving
+  const avStage = AVD && A3 && window.THREE ? A3.createStage(window.THREE) : null, avCache = {};
+  function avFor(p){
+    if (!avStage) return null;
+    let spec = ps.look ? JSON.parse(JSON.stringify(ps.look)) : AVD.specFor('shop', 1);
+    if (p.kind === 'skin') spec.skin = p.skin;
+    if (p.kind === 'gear'){ spec.gear = spec.gear || {}; spec.gear[p.slot] = p.gear; }
+    if (p.id === 'bundle-jurassic') spec.skin = 'paleo';
+    const key = p.id + JSON.stringify(spec);
+    if (!avCache[p.id] || avCache[p.id].key !== key){ if (avCache[p.id]) avCache[p.id].av.dispose(); avCache[p.id] = { key, av: A3.build(window.THREE, AVD.sanitize(spec), AVD) }; }
+    return avCache[p.id].av;
+  }
+  function perkCard(p){
+    const q = ps.quote[p.id], price = q ? q.price : p.price;
+    const owned = p.kind === 'bundle' ? (q ? q.owned : false) : ps.owned.includes(p.id), afford = state.coins >= price;
+    const intro = p.kind === 'intro' ? PK.introId(p.id) : '', board = p.kind === 'board' ? p.board : '';
+    const on = (intro && ps.intro === intro) || (board && ps.board === board);
+    const badge = owned ? (on ? '<span class="pill win">Equipped</span>' : '<span class="pill">Owned</span>')
+      : `<span class="price${user && !afford ? ' short' : ''}">${coin}${fmt(price)}${q && q.fullPrice && q.fullPrice !== price ? ` <s class="muted" style="font-size:12px">${fmt(q.fullPrice)}</s>` : ''}</span>`;
+    let action;
+    if (owned && (intro || board)) action = on ? `<button class="btn sm" data-perk="unequip" data-id="${esc(p.id)}">Turn off</button>` : `<button class="btn sm primary" data-perk="equip" data-id="${esc(p.id)}">Equip</button>`;
+    else if (owned && (p.kind === 'skin' || p.kind === 'gear')) action = '<a class="btn sm" href="/character">Wear it</a>';
+    else if (owned) action = '<button class="btn sm" disabled>Yours</button>';
+    else if (!user) action = '<button class="btn sm primary" data-guest="/shop#perks">Sign in to buy</button>';
+    else action = `<button class="btn sm${afford ? ' primary' : ''}" data-perk="buy" data-id="${esc(p.id)}">Buy · ${fmt(price)} Coins</button>`;
+    const tryIt = intro ? `<a class="btn sm" href="/chess-two/?gsi=${esc(intro)}">Try it</a>` : board ? `<a class="btn sm" href="/chess-two/?board=${esc(board)}">Try it</a>` : '';
+    const items = p.kind === 'bundle' ? `<ul class="bundle-items">${p.items.map(it => `<li${ownsItem(it) ? ' class="have"' : ''}>${esc(itemName(it))}${ownsItem(it) ? ' <span class="muted">(yours)</span>' : ''}</li>`).join('')}</ul>` : '';
+    const hint = p.parody ? '<span class="pill parody">Parody character</span>' : p.kind === 'gear' ? esc(p.slot === 'pet' ? 'Pet' : p.slot.replace(/^\w/, c => c.toUpperCase())) : '';
+    return `<div class="card hover kit-card perk-card" data-pid="${esc(p.id)}">
+      <div class="kit-meta"><h3>${esc(p.name)}</h3>${badge}</div>
+      <canvas class="kit-preview" width="380" height="180" aria-label="${esc(p.name)} preview"></canvas>
+      <p class="muted" style="font-size:14px">${esc(p.blurb)}</p>${items}
+      <div class="kit-foot"><span class="hint">${hint}</span><span style="display:flex;gap:8px">${tryIt}${action}</span></div>
+    </div>`;
+  }
   function perkRender(){
-    if (!PK){ perkGrid.innerHTML = '<p class="muted">Perks could not load. Reload the page to try again.</p>'; return; }
-    perkGrid.innerHTML = PK.PERKS.map(p => {
-      const owned = ps.owned.includes(p.id), blocked = p.needs && !ps.owned.includes(p.needs), afford = state.coins >= p.price;
-      const intro = p.kind === 'intro' ? PK.introId(p.id) : '';
-      const badge = owned ? (intro && ps.intro === intro ? '<span class="pill win">Equipped</span>' : '<span class="pill">Owned</span>')
-        : `<span class="price${user && !afford ? ' short' : ''}">${coin}${fmt(p.price)}</span>`;
-      let action;
-      if (owned && intro) action = ps.intro === intro ? `<button class="btn sm" data-perk="unequip" data-id="${esc(p.id)}">Turn off</button>` : `<button class="btn sm primary" data-perk="equip" data-id="${esc(p.id)}">Equip</button>`;
-      else if (owned && (p.kind === 'buddy' || p.kind === 'costume')) action = '<a class="btn sm" href="/character">Character creator</a>';
-      else if (owned) action = '<button class="btn sm" disabled>Yours</button>';
-      else if (!user) action = '<button class="btn sm primary" data-guest="/shop#perks">Sign in to buy</button>';
-      else if (blocked) action = `<button class="btn sm" disabled title="Needs ${esc(PK.perkMap[p.needs].name)}">Needs ${esc(PK.perkMap[p.needs].name)}</button>`;
-      else action = `<button class="btn sm${afford ? ' primary' : ''}" data-perk="buy" data-id="${esc(p.id)}">Buy · ${fmt(p.price)} Coins</button>`;
-      return `<div class="card hover kit-card perk-card" data-pid="${esc(p.id)}">
-        <div class="kit-meta"><h3>${esc(p.name)}</h3>${badge}</div>
-        <canvas class="kit-preview" width="380" height="180" aria-label="${esc(p.name)} preview"></canvas>
-        <p class="muted" style="font-size:14px">${esc(p.blurb)}</p>
-        <div class="kit-foot"><span class="hint">${p.parody ? '<span class="pill parody">Parody character</span>' : esc({ buddy: 'Character', emotes: 'Emote pack', intro: 'Game-start intro' }[p.kind] || '')}</span>${action}</div>
-      </div>`;
-    }).join('');
+    const box = document.getElementById('perks-groups');
+    if (!PK){ box.innerHTML = '<p class="muted">Perks could not load. Reload the page to try again.</p>'; return; }
+    box.innerHTML = GROUPS.map(([kind, title, blurb]) => `<div class="perk-group"><h3>${esc(title)}</h3><p class="muted" style="font-size:14px">${esc(blurb)}</p>
+      <div class="kits-grid perks-grid">${PK.PERKS.filter(p => p.kind === kind).map(perkCard).join('')}</div></div>`).join('');
+    for (const c of box.querySelectorAll('.perk-card')) c.dataset.drawn = '';
+  }
+  // previews
+  function boardPreview(x, W, H, id, kitId){
+    const B = BD && BD.map[id]; if (!B) return;
+    const U = (H - 10) / 8, ox = (W - U * 8) / 2;
+    x.save(); x.translate(ox, 5); x.beginPath(); x.rect(0, 0, U * 8, U * 8); x.clip();
+    const g = x.createRadialGradient(U * 4, U * 4, U, U * 4, U * 4, U * 6); g.addColorStop(0, B.felt); g.addColorStop(1, B.felt2);
+    x.fillStyle = g; x.fillRect(0, 0, U * 8, U * 8);
+    try { B.decor(x, U, 8); } catch (e) {}
+    x.strokeStyle = B.chalk + '.35)'; x.lineWidth = 1; x.strokeRect(.5, .5, U * 8 - 1, U * 8 - 1);
+    if (kitId){
+      const row = 'rnbqkbnr';
+      for (let i = 0; i < 8; i++){ K.drawKitPiece(x, { type: row[i], side: 'b' }, (i + .5) * U, .5 * U, U * .4, kitId, {}); K.drawKitPiece(x, { type: 'p', side: 'b' }, (i + .5) * U, 1.5 * U, U * .4, kitId, {});
+        K.drawKitPiece(x, { type: 'p', side: 'w' }, (i + .5) * U, 6.5 * U, U * .4, kitId, {}); K.drawKitPiece(x, { type: row[i], side: 'w' }, (i + .5) * U, 7.5 * U, U * .4, kitId, {}); }
+    }
+    x.restore();
   }
   function perkDraw(dt){
     ps.t += dt;
-    for (const card of perkGrid.children){
+    const box = document.getElementById('perks-groups'); if (!box) return;
+    for (const card of box.querySelectorAll('.perk-card')){
       const p = PK && PK.perkMap[card.dataset.pid], cv = card.querySelector('canvas'); if (!p || !cv) continue;
+      const moving = p.kind === 'intro' || ps.hover === card;
+      if (!moving && card.dataset.drawn) continue;
+      card.dataset.drawn = '1';
       const x = cv.getContext('2d'), W = cv.width, H = cv.height; x.clearRect(0, 0, W, H);
       if (p.kind === 'intro' && IN){
         const I0 = IN.map[PK.introId(p.id)], k = Math.min(1, (ps.t % (I0.dur + 1.2)) / I0.dur), U = (H - 10) / 8, ox = (W - U * 8) / 2;
@@ -305,31 +364,42 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
           piece: (q, px, py, s, a) => { x.save(); x.globalAlpha *= a; K.drawKitPiece(x, q, px * U, py * U, U * .4 * s, state.equipped, {}); x.restore(); },
           board: a => { x.save(); x.globalAlpha = a; x.fillStyle = '#2c4560'; x.fillRect(0, 0, U * 8, U * 8); x.restore(); }, dino: K.drawDino });
         x.restore();
-      } else if (CH){
-        const look = p.kind === 'costume' ? { costume: p.costume } : ps.look;
-        const poses = PACK_POSES[p.id] || (p.kind === 'costume' ? ['point', 'idle'] : ['wave', 'thumbs', 'think', 'cheer']);
+      } else if (p.kind === 'board') boardPreview(x, W, H, p.board, '');
+      else if (p.kind === 'bundle'){
+        const kit = (p.items.find(it => it.startsWith('kit:')) || '').slice(4), board = (p.items.find(it => it.startsWith('board-')) || '').slice(6);
+        boardPreview(x, W, H, board, kit);
+      } else if (avStage){
+        const av = avFor(p), poses = PACK_POSES[p.id] || (p.parody ? ['catchphrase', 'idle'] : ['idle', 'wave']);
         const n = Math.floor(ps.t / 2.6) % poses.length, t = ps.t % 2.6;
-        x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
-        const speaks = p.kind === 'costume' && PL;
-        CH.draw(x, look, speaks ? W * .72 : W / 2, H - 8, H * .9, { pose: poses[n], t, time: ps.t });
+        const speaks = p.parody && PL, pose = CH && CH.EMOTE[poses[n]] ? CH.EMOTE[poses[n]].pose : poses[n];
+        x.save();
+        if (speaks){ x.translate(W * .22, 0); }
+        avStage.draw(x, W, H, av, { view: 'front', name: moving ? pose : (PACK_POSES[p.id] ? PACK_POSES[p.id][0] : 'idle'), t: moving ? t : .8, time: moving ? ps.t : 0 });
+        x.restore();
         if (speaks){ // the catchphrase, wrapped on the left
-          const say = ps.say[p.id] || (ps.say[p.id] = PL.line(p.costume, 'catchphrase', p.id.length));
+          const say = ps.say[p.id] || (ps.say[p.id] = PL.line(p.skin, 'catchphrase', p.id.length));
           x.font = '600 16px "Chakra Petch",sans-serif'; x.textAlign = 'left'; x.fillStyle = '#f1c96a';
           let line = '', y = 40;
-          for (const word of say.split(' ')){ if (x.measureText(line + word).width > W * .48 && line){ x.fillText(line.trim(), 16, y); line = ''; y += 22; } line += word + ' '; }
+          for (const word of say.split(' ')){ if (x.measureText(line + word).width > W * .46 && line){ x.fillText(line.trim(), 16, y); line = ''; y += 22; } line += word + ' '; }
           x.fillText(line.trim(), 16, y);
         }
-        x.restore();
-      }
+      } else { x.fillStyle = '#9fb7ae'; x.font = '14px sans-serif'; x.textAlign = 'center'; x.fillText('Preview needs 3D in your browser', W / 2, H / 2); }
     }
   }
-  perkGrid.addEventListener('click', async e => {
+  const groupsEl = document.getElementById('perks-groups');
+  groupsEl.addEventListener('pointerover', e => { const c = e.target.closest('.perk-card'); if (c !== ps.hover){ if (ps.hover) ps.hover.dataset.drawn = ''; ps.hover = c; } });
+  groupsEl.addEventListener('pointerleave', () => { if (ps.hover) ps.hover.dataset.drawn = ''; ps.hover = null; });
+  groupsEl.addEventListener('click', async e => {
     const b = e.target.closest('button[data-perk]'); if (!b) return;
-    const p = PK.perkMap[b.dataset.id], act = b.dataset.perk;
-    if (act === 'buy' && state.coins < p.price) return showShort(p, state.coins);
+    const p = PK.perkMap[b.dataset.id], act = b.dataset.perk, q = ps.quote[p.id], price = q ? q.price : p.price;
+    if (act === 'buy' && state.coins < price) return showShort(Object.assign({}, p, { price }), state.coins);
     b.disabled = true;
     try {
-      if (act === 'buy'){ await C2.api('/api/shop/perks/buy', { perkId: p.id }); shortNote.hidden = true; C2.toast(p.kind === 'intro' ? `${p.name} is yours and plays at your next game.` : `${p.name} is yours!`); }
+      if (act === 'buy'){
+        await C2.api('/api/shop/perks/buy', { perkId: p.id }); shortNote.hidden = true;
+        C2.toast(p.kind === 'intro' ? `${p.name} is yours and plays at your next game.` : p.kind === 'board' ? `${p.name} is yours and on your board now.` : p.kind === 'bundle' ? `${p.name} is yours, and it's all equipped.` : p.kind === 'skin' || p.kind === 'gear' ? `${p.name} is yours. Put it on in the avatar creator.` : `${p.name} is yours!`);
+        if (p.kind === 'bundle') await refresh();
+      } else if (p.kind === 'board') await C2.api('/api/shop/board', { boardId: act === 'equip' ? p.board : '' });
       else await C2.api('/api/shop/intro', { introId: act === 'equip' ? PK.introId(p.id) : '' });
       await perkRefresh();
     } catch (err){ b.disabled = false; C2.toast(err.message); }

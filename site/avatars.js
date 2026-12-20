@@ -1,0 +1,101 @@
+// site/avatars.js: the data behind 3D avatars (site/avatar3d.js draws them): body types, skin tones, hair, the
+// tier ladder earned by winning online games, outfit skins and gear sold in the Shop, and spec validation.
+// Shared by the server (what a player may wear) and every page. UMD: window.ChessTwoAvatars / module.exports.
+//
+// A spec: { body: 'm'|'f'|'nb', tone, hair, hairColor, eyes, tier, skin, gear: {head, face, back, hand, pet} }
+//   tier    the outfit tier shown (0 Chud .. 5); the server never lets it pass the tier the player has earned
+//   skin    an outfit skin they own ('' = the tier's outfit); parody costumes are skins too
+//   gear    one item per slot, each one they own ('' = none)
+;(function(root, factory){
+  if (typeof module === 'object' && typeof module.exports === 'object') module.exports = factory();
+  else root.ChessTwoAvatars = factory();
+})(typeof globalThis !== 'undefined' ? globalThis : this, function(){
+  'use strict';
+  var BODIES = [{ id: 'm', name: 'Male' }, { id: 'f', name: 'Female' }, { id: 'nb', name: 'Non-binary' }];
+  // Skin tones. Only the first OPEN_TONES are offered for now; the rest are ready to switch on.
+  var TONES = [
+    { id: 'porcelain', hex: '#f4d6c3' }, { id: 'light', hex: '#eac0a0' }, { id: 'warm', hex: '#d9a27a' }, { id: 'olive', hex: '#c08a5c' },
+    { id: 'tan', hex: '#a86f48' }, { id: 'brown', hex: '#8a5634' }, { id: 'deep', hex: '#6a3f26' }, { id: 'ebony', hex: '#4a2b1b' }
+  ];
+  var OPEN_TONES = 1;
+  var HAIR = ['messy', 'short', 'long', 'ponytail', 'buzz', 'curly', 'bob'];
+  var HAIR_COLORS = ['#3b2a1e', '#1d1a17', '#8a5a2b', '#d8b46a', '#b23a2a', '#e8e2d4', '#3f6fd6', '#d65ab0'];
+  var EYES = ['round', 'sharp', 'sleepy'];
+  var SLOTS = ['head', 'face', 'back', 'hand', 'pet'];
+
+  // The tier ladder: online arena wins unlock a better outfit and a braver stance.
+  // posture: 0 = hunched and trembling (a frail, scared chud) .. 1 = upright and confident.
+  var TIERS = [
+    { id: 0, name: 'Chud', wins: 0, posture: 0, blurb: 'Where everyone starts: tattered tee, torn shorts, shoes with a flapping sole, and a nervous look.' },
+    { id: 1, name: 'Rookie', wins: 1, posture: .3, blurb: 'Your first online win. A clean tee, jeans and sneakers that hold together.' },
+    { id: 2, name: 'Challenger', wins: 5, posture: .5, blurb: 'Five wins. A zip jacket, a cap and some swagger.' },
+    { id: 3, name: 'Ace', wins: 15, posture: .7, blurb: 'Fifteen wins. A trainer vest, fingerless gloves and a belt of pouches.' },
+    { id: 4, name: 'Champion', wins: 40, posture: .85, blurb: 'Forty wins. A long coat with gold trim and polished boots.' },
+    { id: 5, name: 'Grandmaster', wins: 100, posture: 1, blurb: 'A hundred wins. A royal coat, a cape and a gold circlet.' }
+  ];
+  function tierFor(wins){ var t = 0; for (var i = 0; i < TIERS.length; i++) if ((wins || 0) >= TIERS[i].wins) t = i; return t; }
+
+  // Outfit skins sold in the Shop (perk id 'skin-<id>'). parody: one of the parody characters (site/parody-lines.js).
+  var SKINS = [
+    { id: 'paleo', name: 'Paleontologist', price: 500, blurb: 'Khaki field vest, rolled sleeves and dusty boots, ready for a dig.' },
+    { id: 'labcoat', name: 'Lab Coat', price: 450, blurb: 'A crisp lab coat with a pocket full of pens.' },
+    { id: 'astro', name: 'Astronaut', price: 700, blurb: 'A white flight suit with an orange stripe and a mission patch.' },
+    { id: 'knight', name: 'Knight', price: 650, blurb: 'Steel plates, a blue tabard and a very serious face.' },
+    { id: 'racer', name: 'Neon Racer', price: 550, blurb: 'A black racing suit with glowing teal stripes.' },
+    { id: 'magnum', name: 'Magnum Carlton', price: 600, parody: true, blurb: 'Polo shirt and shorts: it is his right. Parody character.' },
+    { id: 'checkcaru', name: 'Checkcaru Nikimura', price: 600, parody: true, blurb: 'Red hoodie and a streaming headset. A real rivalry. Parody character.' },
+    { id: 'danny', name: 'Danny Hammer', price: 600, parody: true, blurb: 'Pinstripe suit, top hat and a mustache that is definitely real. Parody character.' }
+  ];
+  // Gear sold in the Shop (perk id 'gear-<id>'), one per slot.
+  var GEAR = [
+    { id: 'explorer', slot: 'head', name: 'Explorer Hat', price: 200, blurb: 'A wide-brimmed field hat.' },
+    { id: 'crown', slot: 'head', name: 'Gold Crown', price: 900, blurb: 'For when you want everyone to know.' },
+    { id: 'headphones', slot: 'head', name: 'Headphones', price: 250, blurb: 'Big over-ear cans in teal.' },
+    { id: 'shades', slot: 'face', name: 'Shades', price: 150, blurb: 'Dark glasses. Unreadable.' },
+    { id: 'monocle', slot: 'face', name: 'Monocle', price: 300, blurb: 'One lens, one chain, all class.' },
+    { id: 'backpack', slot: 'back', name: 'Field Backpack', price: 250, blurb: 'A canvas pack with a bedroll.' },
+    { id: 'cape', slot: 'back', name: 'Royal Cape', price: 600, blurb: 'A red cape that sways as you move.' },
+    { id: 'jetpack', slot: 'back', name: 'Jetpack', price: 800, blurb: 'Twin thrusters with a little flame.' },
+    { id: 'hammer', slot: 'hand', name: 'Fossil Hammer', price: 300, blurb: 'A rock hammer for digging up dinosaurs.' },
+    { id: 'trophy', slot: 'hand', name: 'Trophy', price: 700, blurb: 'A gold cup, held high.' },
+    { id: 'raptor', slot: 'pet', name: 'Baby Raptor', price: 800, blurb: 'A tiny raptor that follows you around.' },
+    { id: 'ankylo', slot: 'pet', name: 'Mini Ankylo', price: 800, blurb: 'A pocket-sized armoured friend.' }
+  ];
+  var skinMap = {}, gearMap = {};
+  SKINS.forEach(function(s){ skinMap[s.id] = s; });
+  GEAR.forEach(function(g){ gearMap[g.id] = g; });
+
+  var DEFAULT = { body: 'nb', tone: 'porcelain', hair: 'messy', hairColor: '#3b2a1e', eyes: 'round', tier: 0, skin: '', gear: { head: '', face: '', back: '', hand: '', pet: '' } };
+  var openTone = function(id){ for (var i = 0; i < OPEN_TONES; i++) if (TONES[i].id === id) return true; return false; };
+  // a clean spec from anything; owned: optional list of perk ids (skins and gear are dropped when not owned)
+  function sanitize(spec, owned, maxTier){
+    var src = spec && typeof spec === 'object' ? spec : {}, s = {};
+    s.body = BODIES.some(function(b){ return b.id === src.body; }) ? src.body : DEFAULT.body;
+    s.tone = typeof src.tone === 'string' && openTone(src.tone) ? src.tone : TONES[0].id;
+    s.hair = HAIR.indexOf(src.hair) >= 0 ? src.hair : DEFAULT.hair;
+    s.hairColor = HAIR_COLORS.indexOf(src.hairColor) >= 0 ? src.hairColor : DEFAULT.hairColor;
+    s.eyes = EYES.indexOf(src.eyes) >= 0 ? src.eyes : DEFAULT.eyes;
+    var top = typeof maxTier === 'number' ? maxTier : TIERS.length - 1;
+    s.tier = Math.max(0, Math.min(top, Math.floor(Number(src.tier)) || 0));
+    var skin = typeof src.skin === 'string' ? src.skin : (typeof src.costume === 'string' ? src.costume : ''); // old Board Buddy costumes carry over
+    s.skin = skinMap[skin] && (!owned || owned.indexOf('skin-' + skin) >= 0 || owned.indexOf('costume-' + skin) >= 0) ? skin : '';
+    s.gear = {};
+    var g = src.gear && typeof src.gear === 'object' ? src.gear : {};
+    SLOTS.forEach(function(slot){
+      var id = g[slot], it = typeof id === 'string' && gearMap[id];
+      s.gear[slot] = it && it.slot === slot && (!owned || owned.indexOf('gear-' + id) >= 0) ? id : '';
+    });
+    return s;
+  }
+  function hash(str){ var h = 2166136261 >>> 0; str = String(str); for (var i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
+  // a stable starting look from a name: everyone starts as a Chud; body, hair and eyes vary
+  function specFor(seed, tier){
+    var h = hash(seed), r = function(n){ h = (Math.imul(h ^ (h >>> 13), 2246822507) + 0x9e3779b9) >>> 0; return h % n; };
+    return sanitize({ body: BODIES[r(3)].id, tone: TONES[0].id, hair: HAIR[r(HAIR.length)], hairColor: HAIR_COLORS[r(4)], eyes: EYES[r(EYES.length)], tier: tier || 0 });
+  }
+  // a parody rival's look, for the computer opponents
+  function rival(id){ return sanitize({ body: 'm', hair: id === 'danny' ? 'buzz' : 'short', hairColor: id === 'magnum' ? '#d8b46a' : '#1d1a17', eyes: 'sharp', tier: 3, skin: id }); }
+  return { BODIES: BODIES, TONES: TONES, OPEN_TONES: OPEN_TONES, HAIR: HAIR, HAIR_COLORS: HAIR_COLORS, EYES: EYES, SLOTS: SLOTS,
+    TIERS: TIERS, SKINS: SKINS, GEAR: GEAR, skinMap: skinMap, gearMap: gearMap, DEFAULT: DEFAULT,
+    tierFor: tierFor, sanitize: sanitize, specFor: specFor, rival: rival, toneHex: function(id){ for (var i = 0; i < TONES.length; i++) if (TONES[i].id === id) return TONES[i].hex; return TONES[0].hex; } };
+});

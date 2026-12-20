@@ -314,10 +314,25 @@ async function v4Check(chrome) {
       if (!await until(`!!(window.ChessTwo && ChessTwo.view3d && ChessTwo.booted)`, 12000)) { errors.push('3D view did not open for kit ' + k); continue; }
       await sleep(1600);
       const style = await ev(`ChessTwo.view3d.style`);
-      if (style !== (k === 'classic' ? 'holo' : k)) errors.push(`kit ${k} shows the 3D style ${style}`);
+      if (style !== k) errors.push(`kit ${k} shows the 3D style ${style}`);
       await shot(`kit3d-${k}.png`);
     }
     summary.push(kits.length + ' kits in 3D');
+    // the battle view: both 3D avatars beside the board (yours from behind, the opponent's from the front), in 2D and 3D,
+    // on a bought-style board theme, with a parody rival
+    for (const [q, name] of [['?intro=aether&board=arctic', 'battle-2d'], ['?intro=aether&board=grove&view=3d', 'battle-3d']]) {
+      await c.send('Page.navigate', { url: url(q) });
+      if (!await until(`!!(window.ChessTwo && ChessTwo.booted)`, 12000)) { errors.push(name + ': page did not boot'); continue; }
+      await ev(`(() => { const s = document.getElementById('rival'); s.value = 'magnum'; s.dispatchEvent(new Event('change')); })()`);
+      await ev(`ChessTwo.startGame()`);
+      if (!await until(`ChessTwo.avatarsBuilt.w && ChessTwo.avatarsBuilt.b`, 12000)) errors.push(name + ': the avatars were not built');
+      const want = q.includes('arctic') ? 'arctic' : 'grove';
+      if (await ev(`ChessTwo.board`) !== want) errors.push(name + ': the board theme is not ' + want);
+      await ev(`ChessTwo.emote('w', 'wave')`);
+      await sleep(900);
+      await shot(name + '.png');
+    }
+    summary.push('avatars and boards in 2D and 3D');
   } catch (e) { errors.push(e.message); }
   c.close();
   errors.forEach(e => fail('chess-two', 'v4: ' + e));
