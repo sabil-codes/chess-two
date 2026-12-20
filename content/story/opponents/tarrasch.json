@@ -1,0 +1,51 @@
+{
+  "id": "tarrasch",
+  "chapter": 5,
+  "based_on": "Siegbert Tarrasch (1862-1934)",
+  "rating": 2750,
+  "name": "Professor Tarrasque",
+  "title": "The Rulebook King",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Carries three rulebooks everywhere and quotes them like scripture",
+    "Gets visibly upset when someone plays a piece on an 'incorrect' square",
+    "Believes every chess problem has exactly one correct solution",
+    "Measures the board with a ruler to check piece placement"
+  ],
+  "lore": [
+    "The real player was famous for his dogmatic views on chess principles and wrote many influential books.",
+    "He insisted that certain piece placements were always correct and others always wrong.",
+    "His teachings shaped how generations of players learned the game."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "wispy",
+    "hair_color": "#8B7355",
+    "outfit": "A tweed jacket with elbow patches and a rulebook tucked in the breast pocket",
+    "prop": "A brass ruler he uses to measure piece alignment"
+  },
+  "style": { "aggression": 0.3, "caution": 0.9, "trickery": 0.1, "favourite_piece": "n" },
+  "lines": {
+    "start": [
+      "Remember the rules. Every piece has its proper square.",
+      "I have prepared the correct opening. You will follow it.",
+      "This game will be a lesson in proper chess. Pay attention."
+    ],
+    "capture": ["A capture! That is what the book says to do.", "Correct! You are learning the principles."],
+    "captured": ["That was... unconventional. Let me check the book.", "I suppose that is legal. The book does not mention this."],
+    "check": ["Check! A proper check, according to principle four.", "Check! Your king is in the wrong square."],
+    "win": ["A correct victory. Every move followed the rules.", "The book was right. As always."],
+    "lose": ["This outcome is... not in the book. I must update it.", "An incorrect result. How distressing."],
+    "idle": [
+      "You know, the book says knights belong on c3 or f3 in this position.",
+      "I have never seen a move like that. I will have to write a new chapter."
+    ],
+    "catchphrase": ["THE RULES ARE THE RULES!", "CORRECT PLAY!", "LET US CONSULT THE BOOK!"]
+  },
+  "unlock": {
+    "type": "gear",
+    "id": "tarrasch-rulebook",
+    "name": "Rulebook Glasses",
+    "pitch": "Your avatar wears round spectacles that reflect tiny text from a chess rulebook."
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "id": "euwe",
+  "chapter": 5,
+  "based_on": "Max Euwe (1901-1981)",
+  "rating": 3000,
+  "name": "Max the Mathematician",
+  "title": "The Professor Champion",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Is a mathematics professor who won the title in his spare time",
+    "Calculates move probabilities out loud and writes equations on the board edge",
+    "Gets excited about endgames because they are like math problems",
+    "Treats every chess problem as a theorem to be proven"
+  ],
+  "lore": [
+    "The real player was a mathematics professor who became world champion while working on his academic career.",
+    "He was known for his deep understanding of chess theory and endgame technique.",
+    "His academic background gave him a unique analytical approach to the game."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "parted",
+    "hair_color": "#5C4033",
+    "outfit": "A cardigan over a shirt and tie, with chalk dust on his fingers",
+    "prop": "A small blackboard he uses to draw endgame positions"
+  },
+  "style": { "aggression": 0.4, "caution": 0.7, "trickery": 0.4, "favourite_piece": "k" },
+  "lines": {
+    "start": [
+      "Let us solve this game like a theorem. Step by step.",
+      "I have calculated the probability of every variation. The numbers are clear.",
+      "This is endgame theory. Let us prove it together."
+    ],
+    "capture": ["A capture! The equation balances perfectly.", "Correct! The numbers support that move."],
+    "captured": ["A loss. The variables shifted. I will adjust the formula.", "Interesting. The probability was not what I expected."],
+    "check": ["Check! The king is in the wrong quadrant.", "Check! A necessary step in the proof."],
+    "win": ["Q.E.D. The theorem is proven.", "A correct solution. Every variable in its place."],
+    "lose": ["An incorrect proof. I will study the error.", "The solution was wrong. I will revise my approach."],
+    "idle": [
+      "You know, endgames are just algebra with pieces. Let me show you the formula.",
+      "I won the title while grading papers. This is just another homework problem."
+    ],
+    "catchphrase": ["Q.E.D.!", "THE MATH WORKS!", "LET US PROVE IT!"]
+  },
+  "unlock": {
+    "type": "board",
+    "id": "euwe-math-board",
+    "name": "Professor's Board",
+    "pitch": "A chess board with small mathematical formulas written in chalk along the edges."
+  }
+}

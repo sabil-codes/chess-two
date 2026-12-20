@@ -1,0 +1,51 @@
+{
+  "id": "pillsbury",
+  "chapter": 5,
+  "based_on": "Harry Nelson Pillsbury (1872-1906)",
+  "rating": 2900,
+  "name": "Harry the Speed",
+  "title": "The Simultaneous Wizard",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Plays multiple games simultaneously and keeps a perfect scorecard in his head",
+    "Reads newspapers and magazines while playing blindfolded",
+    "Speaks in rapid-fire sentences and gets excited about complex tactics",
+    "Always seems to be in a hurry, even during quiet endgames"
+  ],
+  "lore": [
+    "The real player was famous for playing many simultaneous games blindfolded and setting records.",
+    "He could play dozens of games at once while reading or doing other activities.",
+    "His brilliant tactical play and incredible memory made him a legend in his time."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "wild",
+    "hair_color": "#8B4513",
+    "outfit": "A slightly rumpled suit with ink stains on the cuffs",
+    "prop": "A stack of newspapers he glances at between moves"
+  },
+  "style": { "aggression": 0.7, "caution": 0.4, "trickery": 0.6, "favourite_piece": "q" },
+  "lines": {
+    "start": [
+      "I am playing forty games right now. This is just a break. Let us go!",
+      "I have already calculated the next ten moves. Are you ready?",
+      "Quickly now! I have three more opponents waiting."
+    ],
+    "capture": ["A capture! And I did that while reading the sports page!", "Excellent! Now, where was I? Oh yes, the other games."],
+    "captured": ["Oh! I did not see that one coming. Let me check my scorecard.", "A loss? I must update all forty of my games now."],
+    "check": ["Check! And I did that while turning a page!", "Check! Quick, make your move, I have a deadline."],
+    "win": ["Victory! Now, back to the other games. Twenty-three to seventeen!", "A win! I hope that does not affect my average."],
+    "lose": ["A loss! I will have to adjust the others to compensate.", "Defeat. How inconvenient. Let me recalculate."],
+    "idle": [
+      "You know, I once played one hundred and thirty games blindfolded. This is easy.",
+      "I am thinking about three moves ahead. And reading. And drinking coffee."
+    ],
+    "catchphrase": ["SPEED IS BEAUTY!", "THE CLOCK WANTS US!", "FORTY GAMES AT ONCE!"]
+  },
+  "unlock": {
+    "type": "emote",
+    "id": "pillsbury-speed-bow",
+    "name": "Speed Bow",
+    "pitch": "Your avatar bows so quickly it leaves a small afterimage behind."
+  }
+}

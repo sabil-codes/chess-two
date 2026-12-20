@@ -1,0 +1,51 @@
+{
+  "id": "schlechter",
+  "chapter": 5,
+  "based_on": "Carl Schlechter (1874-1918)",
+  "rating": 2800,
+  "name": "Carl the Draw",
+  "title": "The Endless Agreement",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Extremely polite and always suggests draws before the first move is even made",
+    "Speaks in perfectly balanced sentences, never more, never less",
+    "Carries a tiny notebook to record all draw agreements",
+    "Gets nervous when a game might actually end"
+  ],
+  "lore": [
+    "The real player was known as one of the finest endgame players of his era and rarely lost.",
+    "He was famous for his draw results, often reaching agreements quickly.",
+    "His solid style made him nearly impossible to beat but difficult to watch."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "neat",
+    "hair_color": "#4A4A4A",
+    "outfit": "A grey suit that is neither too bright nor too dark, perfectly balanced",
+    "prop": "A small notebook and pencil for recording draw agreements"
+  },
+  "style": { "aggression": 0.2, "caution": 0.95, "trickery": 0.05, "favourite_piece": "r" },
+  "lines": {
+    "start": [
+      "Shall we agree to a draw before we begin? I promise it will be pleasant.",
+      "I have prepared a perfectly balanced opening. We will both be satisfied.",
+      "This should be a very fair game. I hope you agree."
+    ],
+    "capture": ["That is acceptable. Not too aggressive, not too passive.", "A reasonable capture. I suppose we can continue."],
+    "captured": ["I accept that loss. It was a fair trade.", "Perhaps we should agree on a draw now? It would be more comfortable."],
+    "check": ["Check. I trust that is acceptable to you.", "Check. Nothing too dramatic, just a polite check."],
+    "win": ["I suppose I must win this one. I hope it does not upset our arrangement.", "A victory. I will record it as a necessary exception."],
+    "lose": ["A draw would have been so much simpler.", "I suppose this is what happens when we cannot agree."],
+    "idle": [
+      "You know, if we both just moved our rooks back and forth, we could draw in ten moves.",
+      "I have never liked endings. They tend to produce winners and losers."
+    ],
+    "catchphrase": ["A DRAW WOULD BE NICE!", "PERFECTLY BALANCED!", "SHALL WE AGREE?"]
+  },
+  "unlock": {
+    "type": "board",
+    "id": "schlechter-draw-board",
+    "name": "Draw Agreement Board",
+    "pitch": "A chess board with two pieces shaking hands and a small agreement scroll between them."
+  }
+}

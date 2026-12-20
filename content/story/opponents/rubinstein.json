@@ -1,0 +1,51 @@
+{
+  "id": "rubinstein",
+  "chapter": 5,
+  "based_on": "Akiba Rubinstein (1882-1961)",
+  "rating": 2850,
+  "name": "Akiba the Quiet",
+  "title": "The Silent Endgame",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Speaks very little and lets the pieces do all the talking",
+    "Plays endgames with such precision that opponents feel they made the mistakes themselves",
+    "Gets a small smile when you blunder into a lost position",
+    "Never celebrates a win, just quietly packs up his pieces"
+  ],
+  "lore": [
+    "The real player was known for his quiet demeanor and was considered one of the greatest endgame players never to become world champion.",
+    "His endgame technique was so precise that he could squeeze wins from seemingly equal positions.",
+    "He rarely spoke during games and preferred to let his chess communicate for him."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "short",
+    "hair_color": "#3B2F2F",
+    "outfit": "A simple dark sweater, comfortable and unassuming",
+    "prop": "A small wooden endgame puzzle he solves between moves"
+  },
+  "style": { "aggression": 0.15, "caution": 0.85, "trickery": 0.3, "favourite_piece": "b" },
+  "lines": {
+    "start": [
+      "I will play quietly. You can make as much noise as you like.",
+      "Let us see where the pieces want to go.",
+      "I do not need to say much. The position will speak for itself."
+    ],
+    "capture": ["A capture. Simple and clean.", "I see what you did there. It is quite elegant."],
+    "captured": ["No problem. The position remains sound.", "That is fine. I have a plan for the endgame."],
+    "check": ["Check. Just a small nudge.", "Check. Your king is not comfortable, is it?"],
+    "win": ["The endgame was correct. As always.", "I did not say much. The pieces said enough."],
+    "lose": ["You played well. I will think about this in silence.", "A defeat. I will not discuss it."],
+    "idle": [
+      "I have been thinking about this endgame. It is very quiet.",
+      "You know, the best moves are often the ones you do not announce."
+    ],
+    "catchphrase": ["THE ENDGAME SPEAKS.", "SILENT VICTORY.", "JUST PLAY THE POSITION."]
+  },
+  "unlock": {
+    "type": "emote",
+    "id": "rubinstein-silent-nod",
+    "name": "Silent Nod",
+    "pitch": "Your avatar gives a small, understanding nod, as if appreciating a beautiful endgame."
+  }
+}

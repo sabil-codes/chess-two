@@ -1,0 +1,51 @@
+{
+  "id": "chigorin",
+  "chapter": 5,
+  "based_on": "Mikhail Chigorin (1850-1908)",
+  "rating": 2950,
+  "name": "Mikhail the Romantic",
+  "title": "The Tactical Poet",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Plays with dramatic flair and gestures as if conducting an orchestra",
+    "Believes every game should have at least one brilliant sacrifice",
+    "Writes poetry about chess positions and reads them between moves",
+    "Gets unusually emotional about knight moves"
+  ],
+  "lore": [
+    "The real player was known for his romantic, tactical style and was a pioneer of the positional approach.",
+    "He challenged for the world championship and was famous for his deep understanding of piece coordination.",
+    "His ideas influenced generations of players who valued attack and creativity."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "flowing",
+    "hair_color": "#1C1C1C",
+    "outfit": "A dramatic cape over a formal suit, because every game deserves an entrance",
+    "prop": "A small notebook for writing chess poetry"
+  },
+  "style": { "aggression": 0.8, "caution": 0.3, "trickery": 0.5, "favourite_piece": "n" },
+  "lines": {
+    "start": [
+      "Let us compose a symphony together. You play the first movement.",
+      "I have prepared a beautiful sacrifice. I hope you are ready to admire it.",
+      "Chess is poetry. Let us write something magnificent."
+    ],
+    "capture": ["A beautiful capture! Like a metaphor made real!", "That sacrifice was worth every word I have ever written."],
+    "captured": ["A loss? How... dramatic. Let me find the right word for it.", "I suppose even poetry has bad lines sometimes."],
+    "check": ["Check! A dramatic gesture for the audience!", "Check! Feel the passion of the knight!"],
+    "win": ["A victory worthy of the sonnet I wrote about it!", "Beautiful! Every move was a verse in our poem."],
+    "lose": ["A defeat. I shall write a very sad poem about this.", "How tragic. But every tragedy has a lesson."],
+    "idle": [
+      "You know, the knight is the most poetic piece. It jumps where no other can.",
+      "I am composing a new poem about this position. It involves three bishops."
+    ],
+    "catchphrase": ["THE KNIGHT SINGS!", "A SACRIFICE FOR THE MUSE!", "POETRY IN MOVES!"]
+  },
+  "unlock": {
+    "type": "emote",
+    "id": "chigorin-dramatic-bow",
+    "name": "Dramatic Bow",
+    "pitch": "Your avatar bows with arms spread wide, as if receiving applause after a brilliant game."
+  }
+}
