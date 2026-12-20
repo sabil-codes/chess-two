@@ -2145,7 +2145,7 @@ el('kit').addEventListener('change', e => {
 // Boards: site/boards.js. All visual only: nothing here changes the game.
 const BUD = {w:null, b:null}, BEM = {w:null, b:null}, TEST_LOOK = {w:undefined, b:undefined};
 let RIVAL = 'magnum'; try { const v = localStorage.getItem('chess-two-rival'); if (v !== null) RIVAL = v; } catch (e) {} // the computer plays as a parody rival unless you pick plain
-let budTime = 0, emoteAt = 0, rival = null, MY_AV = null, AVSTAGE = null, AVLOAD = null;
+let battleAcc = 1, budTime = 0, emoteAt = 0, rival = null, MY_AV = null, AVSTAGE = null, AVLOAD = null;
 const AVR = {w:null, b:null}; // built 3D avatars: {key, av}
 const CHS = () => window.ChessTwoCharacters, PLS = () => window.ChessTwoParodyLines, AVS = () => window.ChessTwoAvatars;
 ['avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','voices.js'].forEach(f => {
@@ -2293,7 +2293,9 @@ function buddyTick(dt){
   const dpr2 = Math.min(2,window.devicePixelRatio || 1);
   // the battle column: you in front seen from behind, your opponent further back facing you
   const bc = el('battle');
-  if (bc.offsetParent !== null && AVSTAGE.drawBattle){
+  battleAcc += dt; // the players move smoothly at 30 frames a second; drawing them every frame only costs the board time
+  if (bc.offsetParent !== null && AVSTAGE.drawBattle && battleAcc >= 1/31){
+    battleAcc = 0;
     const w = bc.clientWidth, h = bc.clientHeight;
     if (w > 0 && h > 0){
       if (bc.width !== Math.round(w*dpr2) || bc.height !== Math.round(h*dpr2)){ bc.width = Math.round(w*dpr2); bc.height = Math.round(h*dpr2); }
