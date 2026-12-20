@@ -1,0 +1,51 @@
+{
+  "id": "nimzowitsch",
+  "chapter": 2,
+  "based_on": "Aron Nimzowitsch (1886-1935)",
+  "rating": 1600,
+  "name": "Aron Grumpowitsch",
+  "title": "The Overprotector",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Protects every piece at least twice, including pieces nobody is attacking",
+    "Treats a blockade as a personality, a hobby and a dinner plan",
+    "Takes great offence at moves you have not made yet",
+    "Carries his own theory book and quotes it at you mid-game"
+  ],
+  "lore": [
+    "The real player wrote a famous theory book and championed blockading pawns and overprotecting key squares.",
+    "A well-known story says he once stood on the table after a loss and shouted at the heavens about his bad luck.",
+    "Another tale has him complaining that an unlit cigar on the table was a threat, since the threat beats the execution."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "swept",
+    "hair_color": "#1d1a17",
+    "outfit": "A buttoned-up tweed suit with too many pockets, each holding a spare pawn",
+    "prop": "A thick book titled My Sistem, bookmarked on every page"
+  },
+  "style": { "aggression": 0.25, "caution": 0.9, "trickery": 0.4, "favourite_piece": "n" },
+  "lines": {
+    "start": [
+      "Before we begin: everything I own is protected. Twice.",
+      "I have a system. You have... pieces.",
+      "Blockade first. Questions never."
+    ],
+    "capture": ["Taken, and now overprotected.", "That pawn was blockading my good mood."],
+    "captured": ["Why must I lose a piece to this... person?", "My book did not mention that move."],
+    "check": ["Check. Your king is now blockaded.", "Check. Please read chapter four."],
+    "win": ["As written on page one: I win.", "A triumph of prophylaxis. And of excellent posture."],
+    "lose": ["Why must I lose to this! I am standing on the table now.", "I protest. I will write a second book about this."],
+    "idle": [
+      "You are threatening to move. The threat is worse than the move.",
+      "I am overprotecting this square. And that one. And that one."
+    ],
+    "catchphrase": ["OVERPROTECT EVERYTHING!", "Blockade! Blockade!", "Prophylaxis is a lifestyle."]
+  },
+  "unlock": {
+    "type": "emote",
+    "id": "nimzowitsch-table-stand",
+    "name": "Table Stand",
+    "pitch": "Your avatar climbs onto the table and shakes a fist at the sky after a loss."
+  }
+}

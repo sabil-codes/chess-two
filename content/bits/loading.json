@@ -1,0 +1,8 @@
+{
+  "where": "loading",
+  "about": "Short jokes shown while a page or game loads. Squareless Chess is chess with no squares: round pucks launched across the board. Light, friendly, 140 characters at most.",
+  "target": 40,
+  "bits": [
+    { "id": "loading-001", "text": "Removing the squares. All 64 of them. Carefully." }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "where": "waiting",
+  "about": "Lines shown while you wait for an opponent, a challenge answer or a rematch. Light, friendly, 140 characters at most.",
+  "target": 30,
+  "bits": []
+}

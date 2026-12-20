@@ -1,0 +1,7 @@
+{
+  "about": "Season 1 battle pass: tiers with a free and a premium reward each, and the feature design behind the pass. Rewards marked existing: true must be items already in the shop (ids from site/perks.js); new rewards get ids starting with the season id and a short pitch.",
+  "season": { "id": "s1", "name": "Season 1: The Grand Tour", "theme": "Travel through chess history: cafes, salons and tournament halls", "tiers": 30 },
+  "tiers": [],
+  "features_target": 6,
+  "features": []
+}
