@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1210">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+<script src="/characters.js" defer></script>
+<script src="/parody-lines.js" defer></script>
+<title>Character creator · Chess Two</title>
+<style>
+.cc{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;align-items:start;margin-top:22px}
+@media (max-width:820px){.cc{grid-template-columns:minmax(0,1fr)}}
+.cc-stage{position:sticky;top:84px;display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px}
+@media (max-width:820px){.cc-stage{position:static}}
+.cc-stage canvas{width:240px;height:300px;border-radius:14px;background:radial-gradient(circle at 50% 70%,#24403a,#101a18 70%)}
+.cc-say{min-height:1.5em;color:var(--brass-2);font-weight:600;text-align:center}
+.cc-emotes{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.cc-field{display:grid;gap:8px;padding:14px 0;border-top:1px solid var(--line)}
+.cc-field:first-child{border-top:0;padding-top:0}
+.cc-field h4{font-size:14px;margin:0;color:var(--muted);font-weight:600}
+.cc-opts{display:flex;flex-wrap:wrap;gap:6px}
+.cc-opts button{min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid var(--line-2);background:var(--raise);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.cc-opts button[aria-pressed="true"]{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass) inset}
+.cc-opts button.sw{width:34px;height:34px;min-height:0;padding:0}
+.cc-costumes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.cc-costume{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center;text-align:left;padding:10px;border-radius:12px;border:1px solid var(--line-2);background:var(--raise);color:var(--ink);font:inherit;cursor:pointer}
+.cc-costume[aria-pressed="true"]{border-color:var(--brass)}
+.cc-costume canvas{width:64px;height:80px}
+.cc-costume small{display:block;color:var(--muted);font-size:12px}
+.cc-note{font-size:13px}
+.cc-banner{margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-color:rgba(212,166,64,.45)}
+.cc-banner[hidden]{display:none}
+</style>
+</head>
+<body>
+<main class="container">
+  <div class="stack rise" style="--gap:8px">
+    <span class="eyebrow">Board Buddy</span>
+    <h2>Character creator</h2>
+    <p class="muted">Make the character that stands beside your board. Your opponent sees it too, and it does your emotes during the game.</p>
+  </div>
+
+  <div class="card cc-banner" id="need-buddy" hidden>
+    <div><strong>Your character shows up in games once you have Board Buddy.</strong> <span class="muted" id="need-buddy-text">It's in the Shop for 400 Coins.</span></div>
+    <a class="btn sm primary" href="/shop#perks">Go to the Shop</a>
+  </div>
+  <div class="card cc-banner" id="need-login" hidden>
+    <div><strong>Design away.</strong> <span class="muted">Sign up or play as a guest to save your character.</span></div>
+    <div style="display:flex;gap:10px"><button class="btn sm primary" data-guest="/character">Play as guest</button><a class="btn sm" href="/signup?next=/character">Sign up</a></div>
+  </div>
+
+  <div class="cc">
+    <div class="card cc-stage">
+      <canvas id="stage" aria-label="Your character"></canvas>
+      <div class="cc-say" id="say" role="status"></div>
+      <div class="cc-emotes" id="emotes"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+        <button class="btn sm" id="random">Surprise me</button>
+        <button class="btn sm primary" id="save">Save character</button>
+      </div>
+    </div>
+    <div class="stack" style="--gap:18px">
+      <div class="card" id="fields"></div>
+      <div class="card stack" style="--gap:12px">
+        <h3>Parody costumes</h3>
+        <p class="muted cc-note" id="parody-note"></p>
+        <div class="cc-costumes" id="costumes"></div>
+      </div>
+    </div>
+  </div>
+</main>
+<script>
+addEventListener('DOMContentLoaded', () => C2.ready(async user => {
+  const C = window.ChessTwoCharacters, PL = window.ChessTwoParodyLines, $ = id => document.getElementById(id), esc = C2.esc;
+  if (!C){ $('fields').textContent = 'The character creator could not load. Reload the page to try again.'; return; }
+  let spec = C.sanitize(C.specFor(user ? user.username : 'guest' + Math.random())), perks = user && Array.isArray(user.perks) ? user.perks : [];
+  let saved = '', anim = null, time = 0;
+  if (user){
+    try { const r = await C2.api('/api/me/buddy'); spec = C.sanitize(r.buddy); perks = r.perks || perks; } catch (e) {}
+    saved = JSON.stringify(spec);
+  }
+  $('need-login').hidden = !!user;
+  $('need-buddy').hidden = !user || perks.includes('buddy');
+  $('parody-note').textContent = C.PARODY_NOTE;
+
+  // the fields: colour swatches or named options, one row each
+  const NAMES = { short:'Short', spiky:'Spiky', long:'Long', bun:'Bun', curly:'Curly', mohawk:'Mohawk', sidepart:'Side part', none:'None',
+    dots:'Dots', happy:'Happy', wide:'Wide', sleepy:'Sleepy', determined:'Determined', smile:'Smile', grin:'Grin', flat:'Flat', open:'Open', smirk:'Smirk',
+    tee:'T-shirt', hoodie:'Hoodie', polo:'Polo', suit:'Suit', jersey:'Jersey', robe:'Robe', pants:'Trousers', shorts:'Shorts', skirt:'Skirt',
+    cap:'Cap', beanie:'Beanie', crown:'Crown', tophat:'Top hat', wizard:'Wizard hat', headband:'Headband', headset:'Headset',
+    glasses:'Glasses', shades:'Shades', mustache:'Mustache', beard:'Beard', bowtie:'Bow tie', scarf:'Scarf', fakestache:'Fake mustache' };
+  const label = v => NAMES[v] || v.replace(/^\w/, c => c.toUpperCase());
+  function fields(){
+    $('fields').innerHTML = Object.keys(C.PARTS).map(k => `<div class="cc-field"><h4>${esc(C.LABELS[k] || k)}</h4><div class="cc-opts" data-k="${esc(k)}">` +
+      C.PARTS[k].map(v => /^#/.test(v)
+        ? `<button class="sw" data-v="${esc(v)}" aria-pressed="${spec[k] === v}" aria-label="${esc(C.LABELS[k])} ${esc(v)}" style="background:${esc(v)}"></button>`
+        : `<button data-v="${esc(v)}" aria-pressed="${spec[k] === v}">${esc(label(v))}</button>`).join('') + '</div></div>').join('');
+  }
+  $('fields').addEventListener('click', e => {
+    const b = e.target.closest('button[data-v]'); if (!b) return;
+    spec[b.parentNode.dataset.k] = b.dataset.v; spec.costume = '';
+    fields(); costumes(); emotes(); anim = { pose:'cheer', t:1.6 };
+  });
+  // parody costumes: wear one you own; the others link to the Shop
+  function costumes(){
+    $('costumes').innerHTML = C.COSTUMES.map(c => {
+      const own = perks.includes(c.perk);
+      return `<button class="cc-costume" data-c="${esc(c.id)}" aria-pressed="${spec.costume === c.id}"><canvas width="128" height="160" data-look="${esc(c.id)}"></canvas>
+        <span><b>${esc(c.name)}</b><small>${own ? (spec.costume === c.id ? 'Wearing it. Press again to take it off.' : 'Yours. Press to wear it.') : 'In the Shop'}</small></span></button>`;
+    }).join('');
+    for (const cv of $('costumes').querySelectorAll('canvas')){ const x = cv.getContext('2d'); x.setTransform(2,0,0,2,0,0); C.draw(x,{costume:cv.dataset.look},32,78,70,{}); }
+  }
+  $('costumes').addEventListener('click', e => {
+    const b = e.target.closest('button[data-c]'); if (!b) return;
+    const c = C.costumeMap[b.dataset.c];
+    if (!perks.includes(c.perk)){ location.href = '/shop#perks'; return; }
+    spec.costume = spec.costume === c.id ? '' : c.id;
+    costumes(); emotes();
+    if (spec.costume && PL){ anim = { pose:'point', t:0 }; $('say').textContent = PL.line(c.id,'catchphrase'); }
+  });
+  // emotes to try: all of them; the ones you don't own are marked
+  function emotes(){
+    const can = C.allowedEmotes(perks.includes('buddy') ? perks : ['buddy'].concat(perks), spec.costume);
+    $('emotes').innerHTML = C.EMOTES.filter(e => e.perk !== 'costume' || spec.costume).map(e =>
+      `<button class="btn sm" data-e="${esc(e.id)}" title="${can.includes(e.id) ? esc(e.label) : esc(e.label) + ': in the Shop'}">${e.icon} ${esc(e.label)}${can.includes(e.id) ? '' : ' 🔒'}</button>`).join('');
+  }
+  $('emotes').addEventListener('click', e => {
+    const b = e.target.closest('button[data-e]'); if (!b) return;
+    const E0 = C.EMOTE[b.dataset.e]; anim = { pose:E0.pose, t:0 };
+    $('say').textContent = b.dataset.e === 'catchphrase' && spec.costume && PL ? PL.line(spec.costume,'catchphrase') : E0.say || '';
+  });
+  $('random').addEventListener('click', () => { spec = C.sanitize(C.specFor(String(Math.random()))); fields(); costumes(); emotes(); anim = { pose:'dance', t:0 }; });
+  $('save').addEventListener('click', async () => {
+    if (!user){ C2.toast('Sign up or play as a guest to save your character.'); return; }
+    try {
+      const r = await C2.api('/api/me/buddy', { buddy: spec });
+      saved = JSON.stringify(r.buddy);
+      C2.toast(r.shown ? 'Saved. Your character is beside your board in every game.' : 'Saved. It shows up in games once you have Board Buddy.');
+      anim = { pose:'thumbs', t:0 };
+    } catch (err){ C2.toast(err.message); }
+  });
+  fields(); costumes(); emotes();
+  // the stage: the character idles, or plays the emote you pressed
+  const cv = $('stage'), x = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
+  cv.width = 240 * dpr; cv.height = 300 * dpr;
+  let last = performance.now();
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function frame(t){
+    const dt = Math.min(.05, (t - last) / 1000); last = t; time += dt;
+    if (anim && (anim.t += dt) > C.POSE_SECONDS){ anim = null; $('say').textContent = ''; }
+    x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,240,300);
+    C.draw(x, spec, 120, 286, 250, { pose: anim ? anim.pose : 'idle', t: anim ? anim.t : 0, time: still ? 0 : time });
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  addEventListener('beforeunload', e => { if (user && saved && JSON.stringify(spec) !== saved){ e.preventDefault(); e.returnValue = ''; } });
+}));
+</script>
+</body>
+</html>

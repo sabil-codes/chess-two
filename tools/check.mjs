@@ -14,6 +14,7 @@
 //      and plays each of the five opening morphs (?intro=<name>) and checks pickIntroStyle's odds
 //      and opens the 3D board (?view=3d): a WebGL canvas, no console errors, a real-time game in 3D, and a launch
 //      made through the 3D input (mouse and touch) sends the same request as the same launch made in 2D
+//      and (v4) Board Buddies with emotes and a parody rival, every game-start intro, and every piece kit in 3D
 //   4. any test files in engine/ (engine/*.test.js) pass under node --test
 // Exit code 0 = all good, 1 = something failed (details printed).
 
@@ -254,6 +255,75 @@ async function view3dCheck(chrome) {
   if (!errors.length) console.log(`ok   chess-two 3d view: WebGL board, ${summary}`);
 }
 
+// chess-two only (v4): Board Buddies beside the board, emotes, a parody rival, every game-start intro, and every piece
+// kit in the 3D view. CHECK_SHOTS=<folder> also saves screenshots there (buddy.png, intro-<id>.png, kit3d-<id>.png).
+async function v4Check(chrome) {
+  const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' });
+  const c = await cdp((await res.json()).webSocketDebuggerUrl);
+  const errors = [], shots = process.env.CHECK_SHOTS || '';
+  c.on(m => {
+    if (m.method === 'Runtime.exceptionThrown') errors.push(`uncaught: ${m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text}`);
+    else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push('console.error: ' + m.params.args.map(a => a.value ?? a.description ?? '').join(' '));
+  });
+  await c.send('Runtime.enable'); await c.send('Page.enable');
+  await c.send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false });
+  const ev = async x => { const r = await c.send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: x }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const until = async (x, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await ev(x)) return true; await sleep(100); } return false; };
+  const shot = async name => { if (!shots) return; const { writeFileSync, mkdirSync } = await import('node:fs'); mkdirSync(shots, { recursive: true });
+    const s = await c.send('Page.captureScreenshot', { format: 'png' }); writeFileSync(join(shots, name), Buffer.from(s.data, 'base64')); };
+  const url = q => pathToFileURL(join(ROOT, 'chess-two', 'index.html')).href + q;
+  const inked = id => `(() => { const cv = document.getElementById(${JSON.stringify(id)}); if (!cv || cv.hidden || !cv.width) return 0;
+    const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > 40) n++; return n; })()`;
+  let summary = [];
+  try {
+    // a Board Buddy beside each side of the board, emotes with words, and a parody rival who talks
+    await c.send('Page.navigate', { url: url('?intro=aether') });
+    if (!await until(`!!(window.ChessTwo && ChessTwo.booted && window.ChessTwoCharacters && window.ChessTwoIntros)`, 12000)) throw new Error('the page or its Board Buddy scripts did not load');
+    await ev(`(() => { ChessTwo.setBuddy('w', {costume:'magnum'}); const r = document.getElementById('rival'); r.value = 'danny'; r.dispatchEvent(new Event('change')); ChessTwo.startGame(); })()`);
+    await sleep(900);
+    for (const n of ['w', 'b']) if (!(await ev(inked('buddy-' + n)) > 50)) errors.push(`the ${n === 'w' ? 'white' : 'black'} Board Buddy did not draw beside the board`);
+    if (await ev(`document.getElementById('name-b').textContent`) !== 'Danny Hammer') errors.push('the rival\u2019s name is not on the black bar');
+    if (await ev(`document.getElementById('parody-note').hidden`)) errors.push('the parody note is hidden while a parody rival plays');
+    if (!await until(`!document.getElementById('bub-b').hidden && document.getElementById('bub-b').textContent.length > 3`, 4000)) errors.push('the rival said nothing at the start');
+    const emotes = await ev(`[...document.querySelectorAll('#emotes button')].map(b => b.dataset.emote)`);
+    if (!emotes || !emotes.includes('wave') || !emotes.includes('catchphrase')) errors.push('emote bar: ' + JSON.stringify(emotes));
+    await ev(`document.querySelector('#emotes button[data-emote=catchphrase]').click()`);
+    await sleep(300);
+    const em = await ev(`({pose: ChessTwo.buddies.emote.w && ChessTwo.buddies.emote.w.pose, say: document.getElementById('bub-w').textContent, shown: !document.getElementById('bub-w').hidden})`);
+    if (em.pose !== 'point' || !em.shown || em.say.length < 4) errors.push('catchphrase emote: ' + JSON.stringify(em));
+    await shot('buddy.png');
+    summary.push('Board Buddies, emotes and a parody rival');
+    // every game-start intro plays, holds the countdown, then hands over to the game
+    const intros = await ev(`window.ChessTwoIntros.INTROS.map(i => [i.id, i.dur])`);
+    for (const [id, dur] of intros) {
+      await c.send('Page.navigate', { url: url('?intro=aether&gsi=' + id) });
+      if (!await until(`!!(window.ChessTwo && ChessTwo.booted && window.ChessTwoIntros)`, 12000)) { errors.push('intro ' + id + ': page did not boot'); continue; }
+      await ev(`ChessTwo.startGame()`);
+      await sleep(dur * 450);
+      if (await ev(`ChessTwo.gsi`) !== id) errors.push(`intro ${id} is not playing after Start`);
+      await shot(`intro-${id}.png`);
+      await sleep(dur * 550 + 900);
+      if (await ev(`ChessTwo.gsi`)) errors.push(`intro ${id} did not end`);
+    }
+    summary.push(intros.length + ' intros');
+    // every kit in the 3D view: its own 3D style, drawn without errors
+    const kits = await ev(`window.ChessTwoKits.kits.map(k => k.id)`);
+    for (const k of kits) {
+      await c.send('Page.navigate', { url: url('?intro=aether&view=3d&kit=' + k) });
+      if (!await until(`!!(window.ChessTwo && ChessTwo.view3d && ChessTwo.booted)`, 12000)) { errors.push('3D view did not open for kit ' + k); continue; }
+      await sleep(1600);
+      const style = await ev(`ChessTwo.view3d.style`);
+      if (style !== (k === 'classic' ? 'holo' : k)) errors.push(`kit ${k} shows the 3D style ${style}`);
+      await shot(`kit3d-${k}.png`);
+    }
+    summary.push(kits.length + ' kits in 3D');
+  } catch (e) { errors.push(e.message); }
+  c.close();
+  errors.forEach(e => fail('chess-two', 'v4: ' + e));
+  if (!errors.length) console.log(`ok   chess-two v4: ${summary.join(', ')}${shots ? ' (screenshots in ' + shots + ')' : ''}`);
+}
+
 async function runtimeCheck(game, chrome) {
   const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' });
   const target = await res.json();
@@ -301,7 +371,7 @@ if (!failed) {
   if (!CHROME) { console.log('WARN: no Chrome found, skipped the runtime check (set CHROME_PATH)'); }
   else {
     const chrome = await startChrome();
-    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); } }
+    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); } }
     finally { chrome.proc.kill(); setTimeout(() => rmSync(chrome.prof, { recursive: true, force: true }), 500); }
   }
 }

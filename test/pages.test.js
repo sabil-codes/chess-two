@@ -10,7 +10,7 @@ test('site pages', async () => {
   await new Promise(r => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}`;
   const page = async p => { const r = await fetch(base + p); assert.equal(r.status, 200, p); return r.text(); };
-  for (const p of ['/', '/play', '/login', '/signup', '/leaderboard', '/rules', '/account', '/privacy', '/friends']){
+  for (const p of ['/', '/play', '/login', '/signup', '/leaderboard', '/rules', '/account', '/privacy', '/friends', '/shop', '/character']){
     const html = await page(p);
     assert.match(html, /\/site\.css/, p + ' uses site.css');
     assert.match(html, /\/site\.js/, p + ' uses site.js');

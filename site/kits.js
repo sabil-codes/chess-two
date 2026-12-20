@@ -418,9 +418,22 @@
     else drawGlyph(ctx, p.type, p.side, x, y, r); // fallback
   }
 
+  // a plain dinosaur silhouette (the Dinosaurs kit's outlines), facing right: for intros and the shop
+  function drawDino(ctx, type, x, y, size, color){
+    var pts = DINO[type] || DINO.p;
+    ctx.fillStyle = color || '#5a3e22';
+    if (type === 'q'){
+      ctx.beginPath(); ctx.moveTo(x - size * .5, y - size * .12);
+      for (var k = 0; k <= 8; k++){ var t = k / 8; ctx.lineTo(x + (-.5 + t * .78) * size, y + (-.2 - Math.sin(t * Math.PI) * .72) * size); }
+      ctx.closePath(); ctx.fill();
+    }
+    smoothPath(ctx, pts, size, x, y); ctx.fill();
+  }
+
   return {
     kits: kits,
     kitMap: kitMap,
-    drawKitPiece: drawKitPiece
+    drawKitPiece: drawKitPiece,
+    drawDino: drawDino
   };
 });

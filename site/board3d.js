@@ -231,14 +231,14 @@
       const k = o.k, y = o.y, out = [];
       out.push(ell(0.24 * k, 0.17 * k, 0.15 * k, 0, y, 0, seg));                                   // body
       out.push(cone(0.12 * k, o.tail * k, -(0.2 + o.tail / 2) * k, y + 0.03 * k, 0, Math.PI / 2 - 0.12, seg)); // tail
-      out.push(limb(0.07 * k, 0.06 * k, o.neck * k, 0.17 * k, y + 0.06 * k, 0, -0.75));            // neck
+      out.push(limb(0.07 * k, 0.06 * k, o.neck * k, 0.17 * k, y + 0.06 * k, 0, Math.PI - 0.75)); // up and forward            // neck
       const hx = 0.17 * k + Math.sin(0.75) * o.neck * k, hy = y + 0.06 * k + Math.cos(0.75) * o.neck * k;
       out.push(ell(o.head * k, o.head * 0.78 * k, o.head * 0.7 * k, hx + o.head * 0.5 * k, hy, 0, seg)); // head
       out.push(ell(o.head * 0.9 * k, o.head * 0.42 * k, o.head * 0.5 * k, hx + o.head * 1.35 * k, hy - o.head * 0.25 * k, 0, seg)); // snout
       for (const zz of [-1, 1]) {
         out.push(limb(0.07 * k, 0.045 * k, y - 0.02, 0.02 * k, y, zz * 0.08 * k, 0.12));             // legs
         out.push(new T.BoxGeometry(0.16 * k, 0.04, 0.07 * k).translate(0.07 * k, 0.03, zz * 0.08 * k)); // feet
-        if (o.arms) out.push(limb(0.025 * k, 0.02 * k, o.arms * k, 0.2 * k, y - 0.02 * k, zz * 0.1 * k, -0.9));
+        if (o.arms) out.push(limb(0.025 * k, 0.02 * k, o.arms * k, 0.2 * k, y - 0.02 * k, zz * 0.1 * k, 0.9));
       }
       return { out, hx, hy };
     }
@@ -257,7 +257,7 @@
         return out;
       },
       q: seg => { const b = biped({ k: 1.15, y: 0.6, neck: 0.28, head: 0.1, tail: 0.65, arms: 0.12 }, seg);
-        const sail = new T.Shape(); sail.moveTo(-0.32, 0); for (let i = 0; i <= 10; i++) { const t = i / 10; sail.lineTo(-0.32 + t * 0.6, Math.sin(t * Math.PI) * 0.52 + (i % 2 ? 0.03 : 0)); } sail.lineTo(0.28, 0);
+        const sail = new T.Shape(); sail.moveTo(-0.32, 0); for (let i = 0; i <= 10; i++) { const t = i / 10; sail.lineTo(-0.32 + t * 0.6, Math.sin(t * Math.PI) * 0.4 + (i % 2 ? 0.03 : 0)); } sail.lineTo(0.28, 0);
         const sg = new T.ExtrudeGeometry(sail, { depth: 0.03, bevelEnabled: false, curveSegments: 2 }).translate(0, b.out.length ? 0.72 : 0.7, -0.015);
         return b.out.concat([sg], crown(b.hx + 0.06, b.hy + 0.16, 0.06)); },
       k: seg => { const b = biped({ k: 1.35, y: 0.72, neck: 0.18, head: 0.13, tail: 0.6, arms: 0.05 }, seg);
