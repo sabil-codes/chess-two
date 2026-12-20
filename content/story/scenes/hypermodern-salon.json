@@ -2,5 +2,92 @@
   "chapter": 2,
   "about": "Short scripted scenes for chapter 2, The Hypermodern Salon: an intro, one scene before each opponent's match, and an outro. Each line is said by the narrator, the player or one of this chapter's opponents (by id).",
   "target": 8,
-  "scenes": []
+  "scenes": [
+    {
+      "id": "hypermodern-salon-01",
+      "when": "intro",
+      "opponent": null,
+      "lines": [
+        { "who": "narrator", "text": "The salon opens its doors to theory, opinions, and a man who will stand on the table." },
+        { "who": "player", "text": "So this is where the hypermoderns gather. I hope they are friendly." },
+        { "who": "narrator", "text": "They are friendly. They are just very particular about the board." }
+      ]
+    },
+    {
+      "id": "hypermodern-salon-02",
+      "when": "before",
+      "opponent": "lasker",
+      "lines": [
+        { "who": "narrator", "text": "A man in a rumpled robe sits at a table, shuffling cards and reading philosophy." },
+        { "who": "lasker", "text": "I have already decided on the move that will ruin your day. Shall we begin?" },
+        { "who": "player", "text": "You seem to have a lot of confidence in that robe." },
+        { "who": "lasker", "text": "Confidence is a move. The robe is a distraction. Both are mine." }
+      ]
+    },
+    {
+      "id": "hypermodern-salon-03",
+      "when": "before",
+      "opponent": "tartakower",
+      "lines": [
+        { "who": "narrator", "text": "A flamboyant man in a velvet waistcoat is composing jokes in a leather notebook." },
+        { "who": "tartakower", "text": "Every blunder is on the board, waiting to be made. You are up to the task." },
+        { "who": "player", "text": "I prefer to make my own blunders, thank you." },
+        { "who": "tartakower", "text": "Wise words. I shall use them in my next essay about this game." }
+      ]
+    },
+    {
+      "id": "hypermodern-salon-04",
+      "when": "before",
+      "opponent": "reti",
+      "lines": [
+        { "who": "narrator", "text": "A disheveled man in a cardigan stares at the board, his suitcase half-open." },
+        { "who": "reti", "text": "I shall control the board from a distance. You occupy the center. We shall see." },
+        { "who": "player", "text": "You seem distracted. Is everything alright?" },
+        { "who": "reti", "text": "I forgot my opening. But my pieces are everywhere. My keys are nowhere." }
+      ]
+    },
+    {
+      "id": "hypermodern-salon-05",
+      "when": "before",
+      "opponent": "nimzowitsch",
+      "lines": [
+        { "who": "narrator", "text": "A man in tweed is guarding an empty chair. Twice." },
+        { "who": "nimzowitsch", "text": "Sit down. Slowly. That chair is overprotected." },
+        { "who": "player", "text": "Is that a book about you?" },
+        { "who": "nimzowitsch", "text": "It is a book about everything. Chapter one: me. Chapter two: you." }
+      ]
+    },
+    {
+      "id": "hypermodern-salon-06",
+      "when": "before",
+      "opponent": "capablanca",
+      "lines": [
+        { "who": "narrator", "text": "A sharply dressed man in a diplomatic suit is signing papers while staring at the board." },
+        { "who": "capablanca", "text": "Shall we begin? I have a dinner reservation at eight." },
+        { "who": "player", "text": "You play so fast. Do you ever stop to think?" },
+        { "who": "capablanca", "text": "I do not think. I simply am. But please, take your time." }
+      ]
+    },
+    {
+      "id": "hypermodern-salon-07",
+      "when": "before",
+      "opponent": "alekhine",
+      "lines": [
+        { "who": "narrator", "text": "A man in a dark velvet jacket strokes a fluffy cat wearing a tiny bow tie." },
+        { "who": "alekhine", "text": "Chess says we are going to have fun. I agree." },
+        { "who": "player", "text": "Your cat seems calm. Is that normal?" },
+        { "who": "alekhine", "text": "Chess is always calm. I am the one calculating fifteen moves ahead." }
+      ]
+    },
+    {
+      "id": "hypermodern-salon-08",
+      "when": "outro",
+      "opponent": null,
+      "lines": [
+        { "who": "narrator", "text": "The salon doors close behind you. The hypermoderns have made their points." },
+        { "who": "player", "text": "I think I understand planning now. Or at least I have been planned at." },
+        { "who": "narrator", "text": "That is the first lesson. The next chapter awaits." }
+      ]
+    }
+  ]
 }
