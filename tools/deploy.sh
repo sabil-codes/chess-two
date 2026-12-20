@@ -74,9 +74,10 @@ npm test > "$TLOG" 2>&1; RC=$?
 cat "$TLOG" >> "$LOG"
 PASS=$(grep -Eo '^# pass [0-9]+' "$TLOG" | awk '{s+=$3} END{print s+0}')
 FAIL=$(grep -Eo '^# fail [0-9]+' "$TLOG" | awk '{s+=$3} END{print s+0}')
+BFAIL=$(grep -c '^FAIL' "$TLOG")   # failed browser and engine checks (tools/check.mjs prints FAIL lines)
 if [ $RC -ne 0 ]; then
   grep -E '^not ok|^FAIL|^# fail' "$TLOG" | tail -8
-  back; die "tests failed ($FAIL failing tests counted), went back to $(git rev-parse --short HEAD)"
+  back; die "tests failed ($FAIL failing unit tests, $BFAIL failing browser checks), went back to $(git rev-parse --short HEAD)"
 fi
 say "Tests: all passed ($PASS unit tests, browser checks $(grep -q 'WARN: no Chrome' "$TLOG" && echo SKIPPED-no-Chrome || echo ok))"
 
