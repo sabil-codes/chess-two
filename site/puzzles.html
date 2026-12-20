@@ -162,13 +162,13 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
       const err = g.launchError(sel, aim);
       ctx.strokeStyle = err ? 'rgba(224,83,61,.8)' : 'rgba(241,201,106,.9)'; ctx.lineWidth = Math.max(2, U * .055);
       ctx.setLineDash([U * .14, U * .1]); path(aim.pts, U); ctx.setLineDash([]);
-      ctx.beginPath(); ctx.arc(aim.ex * U, aim.ey * U, g.rad(sel) * U, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.arc(aim.ex * U, aim.ey * U, g.rad(sel) * (E.PUCK_DRAW || 1) * U, 0, 7); ctx.stroke();
       ctx.strokeStyle = 'rgba(224,83,61,.9)';
-      for (const q of aim.caps || []){ ctx.beginPath(); ctx.arc(q.x * U, q.y * U, g.rad(q) * U * 1.15, 0, 7); ctx.stroke(); }
+      for (const q of aim.caps || []){ ctx.beginPath(); ctx.arc(q.x * U, q.y * U, g.rad(q) * (E.PUCK_DRAW || 1) * U * 1.25, 0, 7); ctx.stroke(); }
     }
     for (const p of g.pieces){
       if (!p.alive) continue;
-      const r = g.rad(p) * U * (1 + (p.h || 0) * .25), px = p.x * U, py = p.y * U;
+      const r = g.rad(p) * (E.PUCK_DRAW || 1) * U * (1 + (p.h || 0) * .25), px = p.x * U, py = p.y * U;
       if (K && K.drawKitPiece) K.drawKitPiece(ctx, p, px, py, r, kitId, { highlight: p === sel });
       else {
         ctx.fillStyle = p.side === 'w' ? '#f2eee2' : '#2a2521'; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill();

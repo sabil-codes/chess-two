@@ -759,7 +759,7 @@
         e.ang += Math.atan2(Math.sin(want - e.ang), Math.cos(want - e.ang)) * Math.min(1, dt * 6);
         e.inner.rotation.y = e.ang;
         e.base.position.set(X, 0.012, Z); e.base.scale.set(sc, 1, sc);
-        e.top = (HEIGHT[p.type] || 1.2) * 0.86 * sc + h; e.girth = 0.34 * sc;
+        e.top = (HEIGHT[p.type] || 1.2) * 0.86 * sc + h; e.girth = 0.34 * sc * (S.pick || 1); // picking keeps the hitbox's size when pucks are drawn smaller
         e.flash = Math.max(0, e.flash - dt * 2.2);
         e.flk = Math.max(0, e.flk - dt * 4);
         if (!style.solidMat && Math.random() < dt * 0.015) e.flk = rnd(0.2, 0.4); // a rare, faint hologram glitch

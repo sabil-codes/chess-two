@@ -112,6 +112,9 @@ function cleanParams(src){
 
 // ================= constants =================
 const N = 8, JUMP_T = .6, TICK = 1/60;
+// Pucks are drawn smaller than their hitbox (0.76 of it: 0.34 of a square at the default 0.45), so a piece passing
+// pieces on the next squares over never looks like it touches them. Drawing only: the rules use the hitbox.
+const PUCK_DRAW = .76;
 const VAL = {p:1,n:3,b:3,r:5,q:9,k:40};
 const COSTKEY = {p:'costP',n:'costN',b:'costB',r:'costR',q:'costQ',k:'costK'};
 const S2 = Math.SQRT1_2;
@@ -1161,6 +1164,6 @@ function replay(record, onTick){
   return g;
 }
 
-return {SCHEMA, PRESETS, DEFAULTS, cleanParams, replay, N, JUMP_T, TICK, VAL, COSTKEY, S2, ORTHO, DIAG, KN, FLICK_SLOW, FLICK_FAST,
+return {SCHEMA, PRESETS, DEFAULTS, cleanParams, replay, N, JUMP_T, TICK, PUCK_DRAW, VAL, COSTKEY, S2, ORTHO, DIAG, KN, FLICK_SLOW, FLICK_FAST,
   other, clamp, r3, mulberry32, createGame};
 });

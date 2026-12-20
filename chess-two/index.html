@@ -434,6 +434,8 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
 // The rules live in engine/engine.js, shared with the server. This page adds the screen, input, sound,
 // the computer player and friend play on top. SCHEMA, PRESETS and DEFAULTS come from the engine.
 const E = window.ChessTwoEngine;
+// how big a puck is drawn (smaller than its hitbox, see PUCK_DRAW in engine/engine.js); pointer picking still uses the hitbox
+const drawRad = p => G.rad(p)*(E.PUCK_DRAW || 1);
 const {SCHEMA, PRESETS, DEFAULTS} = E;
 let P = Object.assign({}, DEFAULTS);
 const STORE = 'chess-two-params';
@@ -655,23 +657,23 @@ function drawInfluence(p, x, y, alpha, a){
     const ox = -dy/d*off, oy = dx/d*off;
     ctx.beginPath(); ctx.moveTo((ax+dx/d*ra+ox)*U,(ay+dy/d*ra+oy)*U); ctx.lineTo((bx-dx/d*rb+ox)*U,(by-dy/d*rb+oy)*U); ctx.stroke();
   };
-  const ring = (q, out = 0) => { ctx.beginPath(); ctx.arc(q.x*U,q.y*U,G.rad(q)*U+U*(.07+out),0,Math.PI*2); ctx.stroke(); };
+  const ring = (q, out = 0) => { ctx.beginPath(); ctx.arc(q.x*U,q.y*U,drawRad(q)*U+U*(.07+out),0,Math.PI*2); ctx.stroke(); };
   const both = new Set(attacks.filter(q => threats.includes(q))), mutualDef = new Set(covers.filter(q => guards.includes(q))), off = .055;
   ctx.save(); ctx.globalAlpha = alpha; ctx.lineCap = 'round';
   const thick = Math.max(2,U*.045), thin = Math.max(1,U*.025);
   ctx.strokeStyle = INF.grd; ctx.lineWidth = thin; ctx.setLineDash([U*.06,U*.08]);
-  for (const g of guards){ seg(g.x,g.y,x,y,G.rad(g),G.rad(p),mutualDef.has(g) ? -off : 0); ring(g); }
+  for (const g of guards){ seg(g.x,g.y,x,y,drawRad(g),drawRad(p),mutualDef.has(g) ? -off : 0); ring(g); }
   ctx.setLineDash([]);
   // your pieces this one would defend from there: thin blue, solid
   ctx.strokeStyle = INF.cov; ctx.lineWidth = thin;
-  for (const c of covers){ seg(x,y,c.x,c.y,G.rad(p),G.rad(c),mutualDef.has(c) ? off : 0); ring(c,.035); }
+  for (const c of covers){ seg(x,y,c.x,c.y,drawRad(p),drawRad(c),mutualDef.has(c) ? off : 0); ring(c,.035); }
   ctx.strokeStyle = mine ? INF.thr : INF.opt; ctx.lineWidth = thick;
-  for (const t of threats){ seg(t.x,t.y,x,y,G.rad(t),G.rad(p),both.has(t) ? off : 0); ring(t,both.has(t) ? .07 : 0); }
+  for (const t of threats){ seg(t.x,t.y,x,y,drawRad(t),drawRad(p),both.has(t) ? off : 0); ring(t,both.has(t) ? .07 : 0); }
   ctx.strokeStyle = mine ? INF.atk : INF.thr;
-  for (const t of attacks){ seg(x,y,t.x,t.y,G.rad(p),G.rad(t),both.has(t) ? off : 0); ring(t); }
+  for (const t of attacks){ seg(x,y,t.x,t.y,drawRad(p),drawRad(t),both.has(t) ? off : 0); ring(t); }
   // attacks this move would open on your other pieces (discovered): thin amber, dashed, ring on the piece left in danger
   ctx.strokeStyle = INF.thr; ctx.lineWidth = thin; ctx.setLineDash([U*.12,U*.07]);
-  for (const [e, m] of opened){ seg(e.x,e.y,m.x,m.y,G.rad(e),G.rad(m)); ring(m); }
+  for (const [e, m] of opened){ seg(e.x,e.y,m.x,m.y,drawRad(e),drawRad(m)); ring(m); }
   ctx.restore();
 }
 // ================= drawing =================
@@ -737,7 +739,7 @@ function drawHints(p){
       if (a.caps.length){ // a piece it can take, on any of the eight squares around it
         const q = a.caps[0], e = G.launchError(p,a);
         ctx.save(); ctx.setLineDash([]); ctx.strokeStyle = e ? C.chalk+'.12)' : C.hit; ctx.globalAlpha = e ? 1 : .75; ctx.lineWidth = Math.max(1.5,U*.04);
-        ctx.beginPath(); ctx.arc(q.x*U,q.y*U,R*U*1.08,0,Math.PI*2); ctx.stroke(); ctx.restore();
+        ctx.beginPath(); ctx.arc(q.x*U,q.y*U,drawRad(q)*U*1.25,0,Math.PI*2); ctx.stroke(); ctx.restore();
         continue;
       }
       ctx.beginPath(); ctx.arc(a.ex*U,a.ey*U,R*U*.55,0,Math.PI*2);
@@ -784,14 +786,14 @@ function drawPiece(p){
   FX.pieceIn(p,x,y);
   // drawn a little smaller for pawns, full size for kings and queens, so the types differ at a glance (site/kits.js)
   const KL = window.ChessTwoKits, K = kit(), sz = KL && KL.SIZE && !(K && K.kitMap[KIT].sized) ? KL.SIZE[p.type] || 1 : 1;
-  const r = G.rad(p)*U*sc*(K ? 1 : sz), dim = p.mv ? 1 : (turns() ? (p.rest > 0 ? .45 : 1) : (p.cd > 0 ? .7 : 1));
+  const r = drawRad(p)*U*sc*(K ? 1 : sz), dim = p.mv ? 1 : (turns() ? (p.rest > 0 ? .45 : 1) : (p.cd > 0 ? .7 : 1));
   if (K){ // a piece kit draws its own shadow, body and glyph, upright for either player
     ctx.save(); ctx.globalAlpha *= Math.max(.6,dim); ctx.translate(x,y); if (FLIP()) ctx.rotate(Math.PI);
     try { K.drawKitPiece(ctx,p,0,0,r,KIT,{highlight:st.sel === p}); } catch (e) { KIT = ''; }
     ctx.restore(); ctx.beginPath(); ctx.arc(x,y,r*sz,0,Math.PI*2);
   } else {
   ctx.fillStyle = `rgba(0,0,0,${.28-.14*p.h})`;
-  ctx.beginPath(); ctx.ellipse(p.x*U,p.y*U+G.rad(p)*U*.7*LIFT(),G.rad(p)*U*.78*(1-.2*p.h),G.rad(p)*U*.22*(1-.2*p.h),0,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(p.x*U,p.y*U+drawRad(p)*U*.7*LIFT(),drawRad(p)*U*.78*(1-.2*p.h),drawRad(p)*U*.22*(1-.2*p.h),0,0,Math.PI*2); ctx.fill();
   const W = p.side === 'w';
   const gr = ctx.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);
   gr.addColorStop(0,W?'#ffffff':'#4a4038'); gr.addColorStop(1,W?'#d9d1bb':'#1c1814');
@@ -843,11 +845,11 @@ function drawAim(a){
     ctx.setLineDash([]); ctx.beginPath(); ctx.arc(a.rx*U,a.ry*U,R*U,0,Math.PI*2); ctx.fillStyle = C.chalk+'.14)'; ctx.fill(); ctx.stroke();
     ctx.restore();
   }
-  ctx.beginPath(); ctx.arc(a.ex*U,a.ey*U,G.rad(p)*U,0,Math.PI*2);
+  ctx.beginPath(); ctx.arc(a.ex*U,a.ey*U,drawRad(p)*U,0,Math.PI*2);
   ctx.fillStyle = C.chalk+'.14)'; ctx.fill(); ctx.stroke();
   if (a.block){
     ctx.strokeStyle = INF.thr; ctx.lineWidth = Math.max(2,U*.045);
-    ctx.beginPath(); ctx.arc(a.block.x*U,a.block.y*U,G.rad(a.block)*U+U*.08,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(a.block.x*U,a.block.y*U,drawRad(a.block)*U+U*.08,0,Math.PI*2); ctx.stroke();
   }
   for (const q of a.caps){
     const cx = q.x*U, cy = q.y*U, k = R*U*.55;
@@ -1015,7 +1017,7 @@ function drawNewThreats(){
     ctx.strokeStyle = isDanger ? INF.thr : INF.atk;
     ctx.lineWidth = Math.max(2,U*.042);
     ctx.setLineDash([U*.1,U*.07]);
-    const dx = m.x-e.x, dy = m.y-e.y, d = Math.hypot(dx,dy), re = G.rad(e), rm = G.rad(m);
+    const dx = m.x-e.x, dy = m.y-e.y, d = Math.hypot(dx,dy), re = drawRad(e), rm = drawRad(m);
     if (d > re+rm){
       ctx.beginPath(); ctx.moveTo((e.x+dx/d*re)*U,(e.y+dy/d*re)*U); ctx.lineTo((m.x-dx/d*rm)*U,(m.y-dy/d*rm)*U); ctx.stroke();
     }
@@ -1392,7 +1394,7 @@ function introPieces(k, col){
       ctx.restore();
       if (m < 1){ // a ring of the style's light as the disc forms
         ctx.save(); ctx.globalAlpha = Math.sin(Math.PI*m)*.8; ctx.strokeStyle = col[0]; ctx.lineWidth = Math.max(1,U*.03);
-        ctx.beginPath(); ctx.arc(x,y,G.rad(p)*U*(1+.7*m),0,Math.PI*2); ctx.stroke(); ctx.restore();
+        ctx.beginPath(); ctx.arc(x,y,drawRad(p)*U*(1+.7*m),0,Math.PI*2); ctx.stroke(); ctx.restore();
       }
     }
   }
@@ -2388,7 +2390,7 @@ function draw3d(){
   const checks = [];
   if (st.running && !st.over && st.check) for (const s of ['w','b']) if (st.check[s] && st.check[s].alive){ const k = pieces.find(q => q.alive && q.type === 'k' && q.side === s); if (k) checks.push(k); }
   B3.render({
-    pieces, flip:FLIP(), sel:p && p.alive ? p : null, hover:st.hover, look:look3d, rad:G.rad, checks,
+    pieces, flip:FLIP(), sel:p && p.alive ? p : null, hover:st.hover, look:look3d, rad:drawRad, pick:1/(E.PUCK_DRAW || 1), checks,
     aim:a || null, aimOk:!!(a && a.valid && (turns() ? p.rest === 0 : (p.cd <= 0 && energy[p.side] >= a.cost))), caps:a && a.valid ? a.caps : null,
     kit:kit() ? KIT : '', kitDef:kit() ? window.ChessTwoKits.kitMap[KIT] : null, shake:FX.shakeAmt,
     board3d:window.ChessTwoBoards && window.ChessTwoBoards.map[BOARD] ? window.ChessTwoBoards.map[BOARD].b3 : null,
