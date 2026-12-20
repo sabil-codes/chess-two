@@ -1,0 +1,71 @@
+{
+  "id": "reti",
+  "chapter": 2,
+  "based_on": "Richard Reti (1889-1929)",
+  "rating": 1500,
+  "name": "Rex Hyperion",
+  "title": "The Remote Controller",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Plays from the center with pieces that seem to control the board from miles away",
+    "Once forgot his chess set at a tournament and played using a napkin and pen",
+    "Could play twenty blindfold games at once and still misplace his coat",
+    "Draws king-and-pawn endgames that seem impossible until his king teleports"
+  ],
+  "lore": [
+    "A leader of the hypermodern school, controlling the board from a distance rather than occupying the center.",
+    "The opening 1.Nf3 1.d4 2.c4 is named after him, reflecting his preference for indirect control.",
+    "Famous for an endgame study where a king catches a pawn it seemingly cannot reach.",
+    "Set a blindfold simultaneous record and was notorious for forgetting his belongings."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "spiky",
+    "hair_color": "#3d2b1f",
+    "outfit": "A slightly disheveled cardigan with mismatched buttons and a chess piece pin on the lapel",
+    "prop": "A half-packed suitcase overflowing with books, a chess clock, and a single sock"
+  },
+  "style": { "aggression": 0.4, "caution": 0.8, "trickery": 0.6, "favourite_piece": "k" },
+  "lines": {
+    "start": [
+      "I shall control the board from a distance. You occupy the center. We shall see.",
+      "I have already forgotten my opening preparation. Let us improvise.",
+      "I play from afar. My pieces are everywhere. My keys are nowhere."
+    ],
+    "capture": [
+      "I captured from a distance. Also, I forgot where I put my capture.",
+      "Taken. I shall remember this. Or perhaps not."
+    ],
+    "captured": [
+      "You took my piece. I have already forgotten it was mine.",
+      "Captured. I was going to give it to you anyway."
+    ],
+    "check": [
+      "Check. My king is also checking your memory.",
+      "Check. I see your king from here. I also see my lost wallet."
+    ],
+    "win": [
+      "I won. My king walked across the board. It was the most logical thing.",
+      "Victory. The endgame was written in my head before the opening began."
+    ],
+    "lose": [
+      "I lost. I also lost my glasses. Typical day.",
+      "Defeat. I shall write an endgame study about this loss."
+    ],
+    "idle": [
+      "I am thinking from a distance. My brain is in the center. My body is here.",
+      "You are moving pieces. I am moving ideas."
+    ],
+    "catchphrase": [
+      "CONTROL FROM AFAR!",
+      "THE KING CAN REACH ANY PAWN!",
+      "HYPERMODERN FOREVER!"
+    ]
+  },
+  "unlock": {
+    "type": "emote",
+    "id": "reti-blindfold-wink",
+    "name": "Blindfold Wink",
+    "pitch": "Your avatar puts on an imaginary blindfold, winks at the board, and plays a move without looking."
+  }
+}
