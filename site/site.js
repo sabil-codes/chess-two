@@ -152,6 +152,9 @@
     const sc = document.createElement('script'); sc.src = V('/music.js'); sc.onload = go; document.head.append(sc);
   }
 
+  // a small click under the main buttons, on the pages that load the sound effects (site/sfx.js); off with Sound
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.btn'); if (b && !b.disabled && window.SquarelessSfx) window.SquarelessSfx.play('click', .6); });
+
   // page backdrops from the overnight art run (site/art/backdrops/*), behind the page, faded so text stays easy to read
   const BACKDROP = { '/': 'home', '/story': 'story', '/shop': 'shop', '/battlepass': 'battlepass', '/about': 'about', '/play': 'game' };
   function backdrop(){

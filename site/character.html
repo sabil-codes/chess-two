@@ -181,7 +181,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
       const r = await C2.api('/api/me/buddy', { buddy: want });
       spec = A.sanitize(r.buddy); saved = JSON.stringify(spec); rebuild(); fields();
       C2.toast(off.length ? `Saved without ${off.join(', ')}. Get ${off.length === 1 ? 'it' : 'them'} in the Shop to wear ${off.length === 1 ? 'it' : 'them'}.` : 'Saved. Your avatar is beside your board in every game.');
-      anim = { pose: 'thumbs', t: 0 };
+      anim = { pose: 'thumbs', t: 0 }; if (window.SquarelessSfx) SquarelessSfx.play('powerup');
     } catch (err){ C2.toast(err.message); }
   });
   fields();
