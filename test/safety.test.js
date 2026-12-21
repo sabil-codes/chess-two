@@ -100,3 +100,29 @@ test('a fault inside one game ends that game and no other', async t0 => {
   send(ws[0], { t: 'queue', mode: 'realtime' }); await next(ws[0], is('queued')); // and they can play again
   await t.stop();
 });
+
+test('one player can\u2019t flood the game server: messages, connections and chat are capped per player', async () => {
+  const t = await start(), a = await t.user('ann'), b = await t.user('ben');
+  const A = await a.ws(), B = await b.ws();
+  for (let i = 0; i < 600; i++) send(A, { t: 'cancel' });
+  send(B, { t: 'cancel' }); await next(B, is('cancelled'));
+  await wait(150);
+  const answered = A.inbox.filter(is('cancelled')).length;
+  assert.ok(answered >= 90 && answered < 130, 'answered ' + answered + ' of 600');
+  const many = []; for (let i = 0; i < 12; i++) many.push(await a.ws());
+  await A.closed;
+  assert.equal([...t.live.wss.clients].filter(ws => ws.readyState === 1).length, 9, '8 for ann, 1 for ben');
+  for (let i = 0; i < 1300; i++) send(many[11], { t: 'cancel' });
+  assert.equal((await many[11].closed).code, 1008);
+  await t.alive();
+});
+
+test('the chat limit holds across a player\u2019s tabs', async () => {
+  const t = await start(), a = await t.user('ann'), b = await t.user('ben');
+  const A = await a.ws(), A2 = await a.ws(), B = await b.ws();
+  send(A, { t: 'queue', mode: 'turns' }); send(B, { t: 'queue', mode: 'turns' });
+  await next(B, is('start'));
+  send(A, { t: 'chat', text: 'hi' }); await next(B, is('chat'));
+  send(A2, { t: 'chat', text: 'hi again' });
+  assert.equal((await next(A2, is('rej'))).error, 'slow down chat');
+});

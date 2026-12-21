@@ -35,6 +35,10 @@ const E = require('../engine/engine.js');
 const AI = require('../engine/ai.js');
 
 const MODES = ['turns', 'realtime'];
+// One player's share of the server. The page uses one connection and a handful of messages a second.
+const MAX_SOCKETS = 8;                        // connections per player (tabs); a ninth closes the oldest
+const MSG_RATE = 30, MSG_BURST = 90;          // messages a second, over all of a player's connections
+const SLOW_SNAP = 128 * 1024, SLOW_MAX = 1024 * 1024; // bytes waiting for a slow connection: skip snapshots, then drop it
 
 // opts:
 //   server            the http.Server to attach to (path /ws)
@@ -116,7 +120,13 @@ function createLive(opts){
     wss.handleUpgrade(req, socket, head, ws => connected(ws, user));
   });
 
-  const send = (ws, msg) => { if (ws.readyState === 1) ws.send(JSON.stringify(msg)); };
+  function sendText(ws, text, skippable){
+    if (ws.readyState !== 1) return;
+    if (ws.bufferedAmount > SLOW_MAX) return ws.terminate(); // it stopped reading; its player can reconnect
+    if (skippable && ws.bufferedAmount > SLOW_SNAP) return;  // the next snapshot replaces this one anyway
+    ws.send(text);
+  }
+  const send = (ws, msg) => sendText(ws, JSON.stringify(msg));
   const toUser = (uid, msg) => { for (const ws of sockets.get(uid) || []) send(ws, msg); };
   const elo = (user, mode) => Math.round(mode === 'turns' ? user.elo_turns ?? 1200 : user.elo_realtime ?? 1200);
   const sideOf = (g, uid) => g.white.id === uid ? 'w' : g.black.id === uid ? 'b' : null;
@@ -138,9 +148,12 @@ function createLive(opts){
   }
 
   function connected(ws, user){
+    ws.ignored = 0;
     ws.on('error', () => {}); // a message that is too big or malformed: ws closes the connection itself
     if (!sockets.has(user.id)) sockets.set(user.id, new Set());
-    sockets.get(user.id).add(ws);
+    const mine = sockets.get(user.id);
+    mine.add(ws);
+    if (mine.size > MAX_SOCKETS) mine.values().next().value.terminate();
     const gid = byUser.get(user.id), g = gid && games.get(gid);
     send(ws, { t: 'hello', user: { id: user.id, username: user.username }, game: g ? gameInfo(g, user.id) : null });
     if (g){
@@ -149,6 +162,7 @@ function createLive(opts){
       send(ws, { t: 'snap', s: g.game.snapshot() });
     }
     ws.on('message', data => {
+      if (!mayTalk(mine)) return ++ws.ignored > 1000 ? ws.close(1008, 'too many messages') : undefined;
       let m; try { m = JSON.parse(data); } catch (e) { return send(ws, { t: 'error', error: 'bad json' }); }
       try { handle(ws, user, m); } catch (e) { send(ws, { t: 'error', error: 'server error' }); }
     });
@@ -166,6 +180,14 @@ function createLive(opts){
     });
   }
   const other = (g, side) => side === 'w' ? g.black : g.white;
+  // a bucket that refills at MSG_RATE, kept on the player's set of connections so more tabs don't mean more messages
+  function mayTalk(set){
+    const t = performance.now();
+    set.left = Math.min(MSG_BURST, (set.left ?? MSG_BURST) + (t - (set.at ?? t)) / 1000 * MSG_RATE);
+    set.at = t;
+    if (set.left < 1) return false;
+    set.left--; return true;
+  }
 
   function handle(ws, user, m){
     if (m.t === 'queue'){
@@ -199,12 +221,9 @@ function createLive(opts){
       if (!g || g.done) return send(ws, { t: 'rej', error: 'no game in progress' });
       const text = String(m.text ?? '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 240);
       if (!text) return send(ws, { t: 'rej', error: 'empty chat message' });
-      const ts = now();
-      if (ws._lastChatAt && ts - ws._lastChatAt < 1200){
-        return send(ws, { t: 'rej', error: 'slow down chat' });
-      }
-      ws._lastChatAt = ts;
-      const side = sideOf(g, user.id);
+      const ts = now(), side = sideOf(g, user.id);
+      if (g.chatAt[side] && ts - g.chatAt[side] < 1200) return send(ws, { t: 'rej', error: 'slow down chat' });
+      g.chatAt[side] = ts;
       const msg = { t: 'chat', side, from: user.username, country: user.country || 'US', avatar: user.avatar || '', text, ts };
       toUser(g.white.id, msg);
       toUser(g.black.id, msg);
@@ -304,7 +323,7 @@ function createLive(opts){
       white: { id: w.id, username: w.username, elo: elo(w, mode), country: w.country || 'US', avatar: w.avatar || '' },
       black: { id: b.id, username: b.username, elo: elo(b, mode), country: b.country || 'US', avatar: b.avatar || '' },
       moves: [], away: { w: null, b: null }, startedAt: now(), done: false, snapT: 0, drivers: [], chat: [],
-      buddies: { w: lookOf(w), b: lookOf(b) }, emoteAt: { w: 0, b: 0 },
+      buddies: { w: lookOf(w), b: lookOf(b) }, emoteAt: { w: 0, b: 0 }, chatAt: { w: 0, b: 0 },
     };
     for (const [side, u] of [['w', w], ['b', b]]){
       const persona = personaOf(u);
@@ -464,8 +483,8 @@ function createLive(opts){
     if (g.game.st.over) return finish(g);
     if (++g.snapT >= 3){
       g.snapT = 0;
-      const s = g.game.snapshot();
-      for (const u of [g.white, g.black]) toUser(u.id, { t: 'snap', s });
+      const text = JSON.stringify({ t: 'snap', s: g.game.snapshot() }); // written out once for everyone watching
+      for (const u of [g.white, g.black]) for (const ws of sockets.get(u.id) || []) sendText(ws, text, true);
     }
   }
   // setInterval drifts; keep an accumulator so 60 steps happen per real second on average
