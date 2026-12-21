@@ -6,6 +6,7 @@
   function rnd(seed){ var a = seed | 0 || 7; return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function make(T, opts){
     opts = opts || {};
+    if (T.ColorManagement) T.ColorManagement.legacyMode = false;   // colours are written as they look (sRGB)
     var low = !!opts.low, TAU = Math.PI * 2, K = { T: T, low: low, TAU: TAU, rnd: rnd };
     var texs = {}, mats = {}, geos = {};
     // ---------- painted textures ----------
@@ -57,7 +58,7 @@
       var m = new (phys ? T.MeshPhysicalMaterial : T.MeshStandardMaterial)(p);
       if (o.clear && low) m.roughness = Math.min(m.roughness, .45);
       if (o.map){ var t = o.map; if (o.rep){ t = t.clone(); t.repeat.set(o.rep[0], o.rep[1]); t.needsUpdate = true; } m.map = t; }
-      if (o.bump && !low){ var b = K.bump[o.bump](); if (o.brep){ b = b.clone(); b.repeat.set(o.brep[0], o.brep[1]); b.needsUpdate = true; } m.bumpMap = b; m.bumpScale = o.bs === undefined ? .006 : o.bs; }
+      if (o.bump && !low){ var b = K.bump[o.bump](); if (o.brep){ b = b.clone(); b.repeat.set(o.brep[0], o.brep[1]); b.needsUpdate = true; } m.bumpMap = b; m.bumpScale = o.bs === undefined ? .0035 : o.bs; }
       if (o.glow){ m.emissive = new T.Color(o.glow); m.emissiveIntensity = o.gi === undefined ? 1 : o.gi; if (o.map && o.gmap) m.emissiveMap = m.map; }
       if (o.side2) m.side = T.DoubleSide;
       if (o.op !== undefined){ m.transparent = true; m.opacity = o.op; m.depthWrite = o.op > .6; }
