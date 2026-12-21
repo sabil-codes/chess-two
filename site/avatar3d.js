@@ -41,8 +41,11 @@
     spec = spec || {};
     if (spec.skin) return PARODY[spec.skin] ? spec.skin : 'skin_' + spec.skin;
     var body = spec.body === 'f' || spec.body === 'nb' ? spec.body : 'm';
-    return (spec.tier ? 'normie_' : 'chud_') + body;
+    var x = spec.mix || {}, rags = !spec.tier && ['top', 'legs', 'feet'].every(function(k){ return !x[k]; }); // the Chud's own model, unless a better piece is worn
+    return (rags ? 'chud_' : 'normie_') + body;
   }
+  // the still picture that stands in for a look (site/avatars3d/pics): the higher tiers have one each
+  function pictureFor(av){ var s = av.spec || {}, n = av.name || modelFor(s); return /^normie_/.test(n) && s.tier > 1 && !s.dye ? 't' + s.tier + n.slice(6) : n; }
   // tiers above the Normie wear the Normie's clothes dyed in the tier's colour (gear and skins come on top)
   var TIER_DYE = { 2: '#7fe0d0', 3: '#ffb070', 4: '#c9a0ff', 5: '#ffd76a' };
 
@@ -498,7 +501,8 @@
         animate(av, o.name || 'idle', o.t || 0, o.time || 0);
         av.root.position.set(o.x || 0, 0, 0); shadow.position.x = o.x || 0; shadow.visible = true; floorGroup.visible = false;
         hemi.intensity = LIGHT.single.sky; key.intensity = LIGHT.single.key; fill.intensity = LIGHT.single.fill; spots.forEach(function(L){ L.visible = false; });
-        cam.fov = 26; cam.aspect = w / h; cam.position.set(0, .6, 2.45); cam.lookAt(0, .5, 0); cam.updateProjectionMatrix();
+        var zm = o.zoom ? clamp(o.zoom, 0, 1) : 0; // 1: the head and shoulders, for picking a face
+        cam.fov = 26 - 15 * zm; cam.aspect = w / h; cam.position.set(0, .6 + .30 * zm, 2.45 - .35 * zm); cam.lookAt(0, .5 + .365 * zm, 0); cam.updateProjectionMatrix();
         var parent = av.root.parent; scene.add(av.root); renderer.render(scene, cam); scene.remove(av.root); if (parent) parent.add(av.root);
         av.root.position.set(0, 0, 0); shadow.position.x = 0;
         ctx.clearRect(0, 0, w, h); ctx.drawImage(canvas, 0, 0, w, h);
@@ -552,7 +556,7 @@
   function picSide(ctx, w, h, k, s, pool){
     var place = w / h > 1.2 ? { far: { cx: .66, feet: .86, ht: .62, view: 'front' }, near: { cx: .3, feet: 1.12, ht: 1.0, view: 'back' } }
       : { far: { cx: .57, feet: .51, ht: .4, view: 'front' }, near: { cx: .42, feet: 1.06, ht: .78, view: 'back' } };
-    var P = place[k], im = pic(s.av.name || modelFor(s.av.spec), P.view);
+    var P = place[k], im = pic(pictureFor(s.av), P.view);
     var cx = (P.cx + (s.x || 0) * .35) * w, feet = P.feet * h, ht = P.ht * h;
     if (pool){
       var g = ctx.createRadialGradient(cx, feet - ht * .02, 0, cx, feet - ht * .02, ht * .3); g.addColorStop(0, 'rgba(255,214,140,.28)'); g.addColorStop(1, 'rgba(255,190,110,0)');
@@ -566,7 +570,7 @@
       picture: true, BATTLE: BATTLE,
       draw: function(ctx, w, h, av, o){
         o = o || {};
-        var im = pic(av.name || modelFor(av.spec), o.view, function(){ stage.draw(ctx, w, h, av, o); });
+        var im = pic(pictureFor(av), o.view, function(){ stage.draw(ctx, w, h, av, o); });
         ctx.clearRect(0, 0, w, h); if (!im) return;
         var bob = Math.sin((o.time || 0) * 2.1) * h * .004;
         ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(w / 2 + (o.x || 0) * h * .5, h * .93, w * .2, h * .025, 0, 0, 7); ctx.fill(); ctx.restore();
@@ -584,5 +588,5 @@
     return stage;
   }
 
-  return { build: build, MODEL_DIR: MODEL_DIR, skinnedBox: skinnedBox, createStage: createStage, pictureStage: pictureStage, BATTLE: BATTLE, BATTLE_WIDE: BATTLE_WIDE, BACK_YAW: BACK_YAW, animate: animate, POSES: POSES, DUR: DUR, modelFor: modelFor, MODELS: MODELS, attach: attach, TIER_DYE: TIER_DYE };
+  return { pictureFor: pictureFor, build: build, MODEL_DIR: MODEL_DIR, skinnedBox: skinnedBox, createStage: createStage, pictureStage: pictureStage, BATTLE: BATTLE, BATTLE_WIDE: BATTLE_WIDE, BACK_YAW: BACK_YAW, animate: animate, POSES: POSES, DUR: DUR, modelFor: modelFor, MODELS: MODELS, attach: attach, TIER_DYE: TIER_DYE };
 });
