@@ -101,7 +101,7 @@ function signInRouter(db, opts, a){
   const flows = store(FLOW_MS, 5000, now);    // Google: state -> {browser, nonce, verifier, redirectUri, mode, userId, next}
   const texts = store(PROOF_MS, 5000, now);   // phone: browser -> {phone, subject, label, tries, mode, userId, next}
   const pending = store(FLOW_MS, 5000, now);  // proven, but one question left (a username, or leaving a guest behind): browser -> {...}
-  const startsByIp = limiter(40, 36e5, now), textsByIp = limiter(5, 36e5, now), accountsByIp = limiter(20, 36e5, now);
+  const startsByIp = limiter(120, 36e5, now), textsByIp = limiter(5, 36e5, now), accountsByIp = limiter(20, 36e5, now);
 
   const bad = (res, code, error, more) => res.status(code).json(Object.assign({ error }, more));
   const siteOf = req => sites.get(String(req.get('host') || '').toLowerCase()) || null;
