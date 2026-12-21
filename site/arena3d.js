@@ -67,7 +67,7 @@
   function createArena(T, renderer, o) {
     const A = { fight: null, quality: 3 }, scene = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .05, 40), MOT = o.motion, F = A.fight = o.fight.createFight(MOT);
     let Q = 3; const junk = [];
-    const col = h => new T.Color(h), own = x => { junk.push(x); return x; };
+    const col = h => new T.Color(h), own = x => { if (x.isMeshStandardMaterial) x.defines.ENV_OWN = '0.276'; junk.push(x); return x; };
 
     // ---------- the ring ----------
     const RING = 1.5, ring = new T.Group(); scene.add(ring);
@@ -110,7 +110,7 @@
     key.position.set(1.7, 3.6, 2.2); key.target.position.set(0, .35, 0); key.castShadow = true; key.shadow.bias = -.0006; key.shadow.normalBias = .012; key.shadow.camera.near = 1.5; key.shadow.camera.far = 7; key.shadow.radius = 3; key.shadow.mapSize.set(2048, 2048);
     back.position.set(-1.6, 2.6, -2.8); fill.position.set(-2.2, 1.2, 2.4); scene.add(hemi, key, key.target, back, fill);
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
-    if (o.env) o.env(scene); scene.environmentIntensity = .4; // light from everywhere flattens faces: keep it low
+    if (o.env) o.env(scene); scene.environmentIntensity = 1.45; // times each surface's own small share (ENV_OWN): light from everywhere flattens faces
 
     // ---------- gloves ----------
     const gloveMat = own(new T.MeshStandardMaterial({ vertexColors: true, roughness: .36, metalness: 0, envMapIntensity: .8 }));

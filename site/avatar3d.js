@@ -89,15 +89,17 @@
     return motionP;
   }
 
+  // a colour used exactly as written: the shop's dyes and gear were picked before Three.js began converting them
+  function raw(T, hex){ var c = new T.Color(); return c.setStyle && T.LinearSRGBColorSpace ? c.setStyle(hex, T.LinearSRGBColorSpace) : c.set(hex); }
   function toonKit(T){
     var ramp = new T.DataTexture(new Uint8Array([90, 90, 90, 255, 175, 175, 175, 255, 255, 255, 255, 255]), 3, 1, T.RGBAFormat);
     ramp.minFilter = ramp.magFilter = T.NearestFilter; ramp.needsUpdate = true;
     var cache = {};
     // the ink outline: each part drawn again, inside out and pushed out along its normals, in dark ink
-    var ink = new T.MeshBasicMaterial({ color: 0x1b1512, side: T.BackSide });
+    var ink = new T.MeshBasicMaterial({ color: raw(T, '#1b1512'), side: T.BackSide });
     ink.onBeforeCompile = function(sh){ sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += normalize(objectNormal) * 0.0075;'); };
     ink.userData.ink = true;
-    return { ramp: ramp, ink: ink, mat: function(hex){ return cache[hex] || (cache[hex] = new T.MeshToonMaterial({ color: new T.Color(hex), gradientMap: ramp })); },
+    return { ramp: ramp, ink: ink, mat: function(hex){ return cache[hex] || (cache[hex] = new T.MeshToonMaterial({ color: raw(T, hex), gradientMap: ramp })); },
       dispose: function(){ for (var k in cache) cache[k].dispose(); ramp.dispose(); ink.dispose(); } };
   }
 
@@ -147,7 +149,7 @@
     if (g.back === 'backpack') torso.add(mesh(new T.BoxGeometry(.18, .2, .08), '#6b5a3a', 0, .13, -.12), mesh(new T.CylinderGeometry(.04, .04, .19, 8).rotateZ(Math.PI / 2), '#7a8a5a', 0, .25, -.12));
     if (g.back === 'cape'){ cape = mesh(new T.PlaneGeometry(.28, .36, 1, 4).translate(0, -.18, 0), '#a8323c', 0, .25, -.1); cape.material = cape.material.clone(); cape.material.side = T.DoubleSide; torso.add(cape); }
     if (g.back === 'jetpack'){ for (var j = -1; j <= 1; j += 2) torso.add(mesh(new T.CylinderGeometry(.04, .04, .18, 10), '#9aa4ae', j * .05, .12, -.13), mesh(new T.ConeGeometry(.04, .05, 10).rotateX(Math.PI), '#5a626a', j * .05, .005, -.13));
-      flame = mesh(new T.ConeGeometry(.03, .09, 8).rotateX(Math.PI), '#f08a24', 0, -.06, -.13); flame.material = new T.MeshBasicMaterial({ color: '#ffb040', transparent: true, opacity: .85 }); torso.add(flame); }
+      flame = mesh(new T.ConeGeometry(.03, .09, 8).rotateX(Math.PI), '#f08a24', 0, -.06, -.13); flame.material = new T.MeshBasicMaterial({ color: raw(T, '#ffb040'), transparent: true, opacity: .85 }); torso.add(flame); }
     if (g.hand === 'hammer') armR.hand.add(mesh(new T.CylinderGeometry(.008, .008, .16, 6), '#6b4a2a', 0, -.04, .02), mesh(new T.BoxGeometry(.07, .03, .03), '#8a929a', 0, -.12, .02));
     // battle pass season 1 gear
     if (g.head === 's1-victorian-top-hat') head.add(mesh(new T.CylinderGeometry(.23, .23, .012, 20), '#1a1a1e', 0, .205, 0), mesh(new T.CylinderGeometry(.135, .14, .22, 18), '#1a1a1e', 0, .32, 0), mesh(new T.CylinderGeometry(.142, .142, .035, 18), '#c9a24a', 0, .235, 0));
@@ -215,6 +217,13 @@
     return box;
   }
 
+  // Three.js now lights every material by one number for the whole scene. Each surface keeps its own share of the room's
+  // light here (envMapIntensity, times scene.environmentIntensity), as it did before.
+  function ownShine(T, m){
+    var C = T.ShaderChunk, k = 'envmap_physical_pars_fragment'; if (!m || !m.isMeshStandardMaterial || !C || !C[k]) return;
+    if (C[k].indexOf('ENV_OWN') < 0) C[k] = '#ifndef ENV_OWN\n#define ENV_OWN 1.0\n#endif\n' + C[k].replace(/\* envMapIntensity/g, '* envMapIntensity * ENV_OWN');
+    m.defines = m.defines || {}; m.defines.ENV_OWN = m.envMapIntensity.toFixed(3); m.needsUpdate = true;
+  }
   // ---- how skin, cloth, hair and eyes take the light ----
   // Skin lets light bleed a little past the shadow's edge, reddest furthest (a cheap stand-in for light scattering under
   // the skin). Cloth is soft with a faint fuzz at its edges. Hair softens the same way and swings behind the head.
@@ -265,7 +274,7 @@
     if (dye) model.traverse(function(o){
       if (!o.isMesh || !o.material) return;
       var n = (o.material.name || '') + ' ' + o.name;
-      if (/casualsuit/i.test(n)){ o.material = o.material.clone(); o.material.color = new T.Color(dye); }
+      if (/casualsuit/i.test(n)){ o.material = o.material.clone(); o.material.color = raw(T, dye); }
     });
     // skin and cloth are matte: no metal, rough enough not to look like plastic, and they take the reflected room light
   model.traverse(function(o){ if (!o.isMesh || !o.material) return; var ms = Array.isArray(o.material) ? o.material : [o.material];
@@ -292,6 +301,7 @@
       o.material = o.material.clone(); var sway = (hair || top) && swayWeights(T, o, bones, hair); if (sway) swings = true;
       if (hair){ o.material.roughness = .58; o.material.envMapIntensity = .35; }
       soften(T, o.material, skin ? 'skin' : hair ? 'hair' : 'cloth', sway ? lag : null); });
+    model.traverse(function(o){ if (o.isMesh && o.material) [].concat(o.material).forEach(function(m){ ownShine(T, m); }); });
   av.root.add(holder); av.model = holder; av.bones = bones; av.rest = rest;
     // hair and hems trail behind the head and overshoot a little when it stops
     if (swings && bones.head){ var hp = new T.Vector3(), lp = null, x = new T.Vector3(), vel = new T.Vector3(), hv = new T.Vector3();
@@ -509,7 +519,7 @@
 
 
   // ---- the light on every stage, in one place (overnight fix for players that looked lit up or glowing) ----
-  // three.js r147 uses legacy lights: a surface of colour a facing a light of intensity i comes out a * i, and the
+  // The light numbers below are written for a surface: one of colour a facing a light of intensity i comes out a * i, and the
   // film tone curve (ACES, exposure / 0.6) turns anything much above 1 into near white. The single-avatar stage (the
   // showcases, the shop, the character page, you in the corner of the game) had key 1.6 + sky .55 + room light .9 on
   // cloth: about 2.2 on a light shirt, so it came out white and looked highlighted. Now a key-lit light surface sums to
