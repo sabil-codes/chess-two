@@ -2,5 +2,31 @@
   "where": "oops",
   "about": "Jokes for the page-not-found page, a lost connection and other small errors. Calm and kind first, joke second. 140 characters at most.",
   "target": 25,
-  "bits": []
+  "bits": [
+    { "id": "oops-001", "text": "The pieces are lost too. Even the pawn that kept wandering off to nap." },
+    { "id": "oops-002", "text": "This page took the long way around the board. It forgot to move." },
+    { "id": "oops-003", "text": "Even a grandmaster misses a square sometimes. You are doing fine." },
+    { "id": "oops-004", "text": "The board has no squares. This is just one of them. Or is it?" },
+    { "id": "oops-005", "text": "Your knight is feeling shy today. It prefers hiding to jumping." },
+    { "id": "oops-006", "text": "This spot is empty. Like my understanding of your last move." },
+    { "id": "oops-007", "text": "The rook went for a walk and never came back. Classic rook behavior." },
+    { "id": "oops-008", "text": "You found the place where the queen goes to think. Very private." },
+    { "id": "oops-009", "text": "I promise this is not a trap. Well, maybe a little one." },
+    { "id": "oops-010", "text": "The bishop took a wrong turn. It is now serving coffee somewhere." },
+    { "id": "oops-011", "text": "Even the king gets lost. He just pretends he knows where he is." },
+    { "id": "oops-012", "text": "This page is playing hard to get. Like a pawn on its last rank." },
+    { "id": "oops-013", "text": "The pieces are on strike. They want better odds and more naps." },
+    { "id": "oops-014", "text": "You are one move away from finding something. Or not. Chess is like that." },
+    { "id": "oops-015", "text": "The board forgot to draw itself. Sorry about the blank space." },
+    { "id": "oops-016", "text": "This is not a bug. It is a very advanced chess strategy." },
+    { "id": "oops-017", "text": "The pawns are having a meeting. They have many complaints about promotion." },
+    { "id": "oops-018", "text": "I checked all sixty-four squares. This one was not on the list." },
+    { "id": "oops-019", "text": "Your luck took a coffee break. The pieces are all on break too." },
+    { "id": "oops-020", "text": "The knight is practicing its jumps. It keeps missing the landing." },
+    { "id": "oops-021", "text": "This page is in checkmate. It could not find its way out." },
+    { "id": "oops-022", "text": "The board is squareless. How do you expect to find your way?" },
+    { "id": "oops-023", "text": "A pawn wandered in and out. It said nothing was here." },
+    { "id": "oops-024", "text": "The pieces agree this is a boring page. They are voting to leave." },
+    { "id": "oops-025", "text": "You are here. The page is not. This is a very chess moment." }
+  ]
 }
