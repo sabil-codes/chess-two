@@ -85,7 +85,9 @@
 .spot[hidden]{display:none}
 .spot-box{display:grid;grid-template-columns:minmax(220px,340px) minmax(220px,380px);gap:18px;align-items:center;max-width:780px;width:100%;
   background:linear-gradient(160deg,#152420,#0b1411);border:1px solid var(--line);border-radius:18px;padding:18px;position:relative}
-.spot-cv{width:100%;aspect-ratio:3/4;display:block;animation:spotin .45s cubic-bezier(.3,1.5,.5,1)}
+.spot-cv{width:100%;aspect-ratio:3/4;display:block;animation:spotin .45s cubic-bezier(.3,1.5,.5,1);cursor:grab;touch-action:pan-y;
+  background:radial-gradient(46% 8% at 50% 90%,rgba(241,201,106,.22),rgba(241,201,106,0) 100%)}
+.spot-cv.drag{cursor:grabbing}
 @keyframes spotin{from{transform:translateY(30px) scale(.85);opacity:0}to{transform:none;opacity:1}}
 .spot-say{background:#f6f1e4;color:#1d1a17;border-radius:14px;padding:12px 14px;font-weight:600;font-size:17px;line-height:1.4;min-height:58px;margin:10px 0}
 .spot-say[hidden]{display:none}
@@ -488,7 +490,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   function spotOpen(p){
     if (!avStage) return C2.toast('Seeing it up close needs 3D in your browser.');
     spotClose(true);
-    sp.p = p; sp.t = 0; sp.mi = 0; sp.last = performance.now(); sp.lineAt = 0;
+    sp.p = p; sp.t = 0; sp.mi = 0; sp.last = performance.now(); sp.lineAt = 0; sp.yaw = null; sp.drag = null;
     let spec = ps.look ? JSON.parse(JSON.stringify(ps.look)) : AVD.specFor('shop', 1);
     if (p.parody && AVD.rival) spec = AVD.rival(p.skin);
     else if (p.kind === 'skin') spec.skin = p.skin;
@@ -512,12 +514,18 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
       const dt = Math.min(.05, (now - sp.last) / 1000); sp.last = now; sp.t += dt;
       const n = Math.floor(sp.t / 3) % poses.length, pose = CH && CH.EMOTE && CH.EMOTE[poses[n]] ? CH.EMOTE[poses[n]].pose : poses[n];
       x.clearRect(0, 0, W, H);
-      avStage.draw(x, W, H, sp.av, { view: 'front', name: pose, t: sp.t % 3, time: sp.t });
+      // (overnight) a slow turntable so gear on the back shows too; dragging turns it by hand
+      const yaw = sp.yaw !== null ? sp.yaw : -.35 + (STILL ? 0 : Math.sin(sp.t * .55) * .75);
+      avStage.draw(x, W, H, sp.av, { view: 'front', name: pose, t: sp.t % 3, time: sp.t, yaw });
       if (p.parody && sp.t >= sp.lineAt){ spotLine(); sp.lineAt = sp.t + 4.5; }
       sp.raf = requestAnimationFrame(frame);
     };
     sp.raf = requestAnimationFrame(frame);
   }
+  const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  spotCv.addEventListener('pointerdown', e => { if (!sp.p) return; sp.drag = { x: e.clientX, y0: sp.yaw !== null ? sp.yaw : -.35 + (STILL ? 0 : Math.sin(sp.t * .55) * .75) }; spotCv.classList.add('drag'); try { spotCv.setPointerCapture(e.pointerId); } catch (x) {} });
+  spotCv.addEventListener('pointermove', e => { if (sp.drag) sp.yaw = sp.drag.y0 + (e.clientX - sp.drag.x) * .014; });
+  for (const t of ['pointerup', 'pointercancel']) spotCv.addEventListener(t, () => { sp.drag = null; spotCv.classList.remove('drag'); });
   function spotClose(quiet){
     if (!sp.p) return;
     cancelAnimationFrame(sp.raf); sp.p = null; if (sp.av) { try { sp.av.dispose(); } catch (e) {} sp.av = null; }
