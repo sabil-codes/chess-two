@@ -22,6 +22,8 @@
 <script src="/site.js" defer></script>
 <script src="/engine/engine.js" defer></script>
 <script src="/board.js" defer></script>
+<script src="/clip.js" defer></script>
+<script src="/clip-ui.js" defer></script>
 <title>Game review · Squareless Chess</title>
 </head>
 <body>
@@ -124,6 +126,16 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
     });
     addEventListener('resize', () => show(cur));
     show(0);
+    // share this game, or the capture being looked at, as a short video made on this device (site/clip-ui.js)
+    const CU = window.SquarelessClipUI;
+    if (CU) try {
+      const looks = { w: null, b: null }, side = user && user.username === g.white.username ? 'w' : user && user.username === g.black.username ? 'b' : null;
+      if (side) fetch('/api/me/buddy').then(r => r.ok ? r.json() : null).then(d => { if (d && d.buddy) looks[side] = d.buddy; }).catch(() => {});
+      const lookOf = s => looks[s] || { username: g[s === 'w' ? 'white' : 'black'].username };
+      const clips = CU.review({ tape: window.SquarelessClip.tapeFromRecord(E, g), me: () => side, info: () => ({ names: { w: g.white.username, b: g.black.username }, person: true, looks: { w: lookOf('w'), b: lookOf('b') },
+        kit: '', kitDef: null, theme: null, small: '', rad: p => view.rad(p) * (E.PUCK_DRAW || 1), music: 'music/battle-hard.mp3' }) });
+      if (clips.any){ const b = CU.button('Share clip'); b.hidden = false; b.onclick = () => clips.open(cur && cur < frames.length - 1 ? moves[cur - 1].t * E.TICK + .5 : undefined); document.querySelector('.rv-controls').after(b); }
+    } catch (e) { console.warn('clips', e); }
   }).catch(e => fail(e.status === 404 ? 'There is no game with that number.' : e.message));
 }));
 </script>

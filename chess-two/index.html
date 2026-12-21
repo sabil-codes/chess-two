@@ -3084,6 +3084,23 @@ const FX = (() => {
 })();
 // ================= FX LAYER END =================
 
+// ================= clips: share a capture or a finished game as a short video (site/clip-ui.js, clip.js, clip-video.js) =================
+// Visual only. The tape keeps where the pieces were, as numbers; a video is drawn from it only when one is asked for.
+let CLIPS = null;
+// what a clip shows besides the pieces: the names, the players' looks, the kit and the board, as they are right now
+function clipInfo(){
+  const R0 = NET && NET.ranked, me = SITE_USER ? SITE_USER.username : 'You', A = AVS(), C0 = CHS(), pvp = st.mode === 'pvp', B = window.ChessTwoBoards;
+  const names = R0 ? {w:R0.white.username, b:R0.black.username} : NET ? {w:NET.side === 'w' ? me : NET.side ? 'Friend' : 'White', b:NET.side === 'b' ? me : NET.side ? 'Friend' : 'Black'}
+    : {w:pvp ? 'White' : me, b:pvp ? 'Black' : STORY ? STORY.o.name : el('name-b').textContent || 'Computer'};
+  const parody = rivalOn() || Object.values(BUD).some(b => b && C0 && C0.costumeMap[b.skin]);
+  return {names, person:!!R0, looks:A ? {w:BUD.w || A.specFor(names.w), b:BUD.b || A.specFor(names.b)} : null, kit:kit() ? KIT : '', kitDef:kit() ? window.ChessTwoKits.kitMap[KIT] : null,
+    theme:B && B.map[BOARD] || null, rad:drawRad, small:!parody ? '' : STORY ? STORY.o.parody_note : C0 ? C0.PARODY_NOTE : '', music:!MUSIC() || MUSIC().on() ? 'music/'+(battleTrack() || 'battle-normal')+'.mp3' : null};
+}
+loadScript(ASSET('clip.js')).then(() => loadScript(ASSET('clip-ui.js'))).then(() => {
+  CLIPS = window.SquarelessClipUI.game({pieces:() => pieces, over:() => st.over ? {winner:st.over, reason:st.reason} : null, live:() => st.running && !st.paused, me:mySide, info:clipInfo,
+    online:() => !!NET, pause:on => { if (NET || !st.running || st.over || st.paused === on) return false; togglePause(); return true; }, bar:document.querySelector('.arena'), after:el('ov-btn')});
+}).catch(() => {}); // no clips is never a reason to stop a game
+
 // ================= loop =================
 let last = performance.now();
 const attackKey = (e, m) => pieces.indexOf(e)+'>'+pieces.indexOf(m);
@@ -3131,6 +3148,7 @@ function frame(t){
   FX.step(dt);
   if (GSI && (GSI.t += dt)*GSI.k >= GSI.I.dur) GSI = null;
   buddyTick(dt);
+  if (CLIPS) try { CLIPS.tick(dt); } catch (e) { CLIPS = null; }
   if (st.msg){ st.msg.t -= dt; if (st.msg.t <= 0) st.msg = null; }
   draw(); ui();
   requestAnimationFrame(frame);

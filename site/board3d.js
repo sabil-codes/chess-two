@@ -537,6 +537,7 @@
 
     // ---- camera: fixed on the viewer's side, fitted so the whole slab and the far pieces fit the square ----
     let W = 1, H = 1;
+    if (opts.size) renderer.setPixelRatio(1); // a clip's size is in real pixels
     const EL = 0.99, DIST = 19, FOV0 = 26;
     function fit() {
       cam.fov = FOV0; cam.aspect = W / H; cam.clearViewOffset();
@@ -557,7 +558,7 @@
     }
     const camBase = new T.Vector3();
     function resize() {
-      const r = host.getBoundingClientRect();
+      const r = opts.size || host.getBoundingClientRect(); // opts.size {width, height}: a fixed picture for a clip (site/clip-video.js)
       W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
       renderer.setSize(W, H, false);
       uPx.value = renderer.getPixelRatio() * Math.min(1.4, Math.max(0.6, H / 700));
@@ -619,7 +620,7 @@
     let last = performance.now(), t = 0, firstFrame = true;
     const tmpC = new T.Color();
     function render(S) {
-      const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+      const now = performance.now(), dt = S.dt !== undefined ? S.dt : Math.min(0.05, (now - last) / 1000); last = now; t += dt; // S.dt: a clip keeps its own time
       uTime.value = t;
       flip = !!S.flip;
       surfTex.needsUpdate = true;
@@ -648,7 +649,7 @@
       }
       ents.forEach((e, p) => { if (!seen.has(p)) { dropEnt(e); ents.delete(p); } });
       // a whole new set (the view opening, a new game, a new kit) rises out of the board in a wave from your side
-      if (firstFrame || fresh.length >= 8) for (const e of fresh) {
+      if (!opts.size && (firstFrame || fresh.length >= 8)) for (const e of fresh) {
         const vy = flip ? N - e.p.y : e.p.y;
         e.rise = 0; e.riseDelay = (N - vy) * 0.055 + Math.random() * 0.08;
       }
@@ -744,6 +745,11 @@
         target.visible = true;
       } else { ribbon.visible = false; ghost.visible = false; target.visible = false; }
 
+      if (S.cam) { // a clip moves the camera itself: {pos: [x, y, z], look: [x, y, z], fov}, in the world's units; the shake below still applies
+        const c = S.cam; cam.clearViewOffset(); cam.fov = c.fov; cam.aspect = W / H; cam.updateProjectionMatrix();
+        camBase.set(c.pos[0], c.pos[1], c.pos[2]); cam.position.copy(camBase); cam.lookAt(c.look[0], c.look[1], c.look[2]);
+      }
+
       // dust, sparks, flashes
       const dp = dust.attributes.position, dl = dust.attributes.aLife;
       for (let i = 0; i < DUST; i++) {
@@ -813,5 +819,5 @@
     return { canvas, gl, surface, surfaceCtx, render, toView, project, dispose, get style() { return style.id; } };
   }
 
-  root.ChessTwoBoard3D = { create, styleFor: id => styleFor(id, null) };
+  root.ChessTwoBoard3D = { create, styleFor: id => styleFor(id, null), clips: true }; // clips: create() takes size, render() takes dt and cam
 })(typeof window !== 'undefined' ? window : globalThis);
