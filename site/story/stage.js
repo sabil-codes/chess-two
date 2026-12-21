@@ -21,7 +21,7 @@
       W = w; H = h; pr = p; R.setPixelRatio(p); R.setSize(w, h, false); free(); main = rt(w * p, h * p, true); a = rt(w * p / 4, h * p / 4); b = rt(w * p / 4, h * p / 4); a2 = rt(w * p / 10, h * p / 10); b2 = rt(w * p / 10, h * p / 10); return true;
     }
     var mk = function(fs, u){ return new T.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false }); };
-    var bright = mk('uniform sampler2D m;varying vec2 v;void main(){vec3 c=min(texture2D(m,v).rgb,vec3(9.));float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.75,1.6,l),1.);}', { m: { value: null } });
+    var bright = mk('uniform sampler2D m;varying vec2 v;void main(){vec3 c=min(texture2D(m,v).rgb,vec3(9.));float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(1.05,2.6,l),1.);}', { m: { value: null } });
     var copy = mk('uniform sampler2D m;varying vec2 v;void main(){gl_FragColor=vec4(min(texture2D(m,v).rgb,vec3(4.)),1.);}', { m: { value: null } });
     var blur = mk('uniform sampler2D m;uniform vec2 d;varying vec2 v;void main(){vec3 c=texture2D(m,v).rgb*.227;c+=(texture2D(m,v+d*1.385).rgb+texture2D(m,v-d*1.385).rgb)*.316;c+=(texture2D(m,v+d*3.23).rgb+texture2D(m,v-d*3.23).rgb)*.0703;gl_FragColor=vec4(c,1.);}', { m: { value: null }, d: { value: new T.Vector2() } });
     var fin = mk('uniform sampler2D m,g,s;uniform float ex,bl,ti,fo,vi,gr,fa,t,wa,asp;uniform vec3 tn;varying vec2 v;'

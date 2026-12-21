@@ -84,7 +84,7 @@
     K.pln = function(w, h, m, x, y, z, flat){ var g = geo('p' + [w, h, flat ? 1 : 0], function(){ var q = new T.PlaneGeometry(w, h); if (flat) q.rotateX(-Math.PI / 2); return q; }); var me = put(new T.Mesh(g, m), x, y, z); me.castShadow = false; return me; };
     K.ext = function(shape, depth, m, x, y, z, bevel){ var g = new T.ExtrudeGeometry(shape, { depth: depth, bevelEnabled: !!bevel, bevelSize: bevel || 0, bevelThickness: bevel || 0, bevelSegments: 2, curveSegments: 14 }); return put(new T.Mesh(g, m), x, y, z); };
     K.grp = function(){ var g = new T.Group(); for (var i = 0; i < arguments.length; i++) if (arguments[i]) g.add(arguments[i]); return g; };
-    K.at = function(o, x, y, z, ry, s){ o.position.set(x || 0, y || 0, z || 0); if (ry) o.rotation.y = ry; if (s) o.scale.setScalar(s); return o; };
+    K.at = function(o, x, y, z, ry, s){ if (x !== undefined) o.position.set(x || 0, y || 0, z || 0); if (ry) o.rotation.y = ry; if (s) o.scale.setScalar(s); return o; };
     // many copies of one mesh (columns, tiles, pews): places = [[x, y, z, ry, s]]
     K.many = function(g, m, places){ var im = new T.InstancedMesh(g, m, places.length), d = new T.Object3D(); places.forEach(function(p, i){ d.position.set(p[0], p[1], p[2]); d.rotation.set(0, p[3] || 0, 0); if (Array.isArray(p[4])) d.scale.fromArray(p[4]); else d.scale.setScalar(p[4] || 1); d.updateMatrix(); im.setMatrixAt(i, d.matrix); }); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; return im; };
     // ---------- architecture ----------
@@ -150,7 +150,7 @@
     K.table = function(kind, w, d, h){ h = h || .42; var g = K.grp(), wd = K.wood('#5b3520'), dk = K.wood('#3a2014');
       if (kind === 'marble'){ g.add(K.cyl(w / 2, w / 2, .03, K.mat('', { map: K.tex.marble('#e9e6df', '#777a80'), rough: .2, clear: .6 }), 0, h - .015, 0, 48), K.turn([[.2, 0], [.18, .03], [.05, .07], [.03, .2], [.05, h - .08], [.12, h - .03]], K.mat('#1d1c1e', { metal: .7, rough: .45 }))); }
       else if (kind === 'low'){ g.add(K.box(w, .035, d, wd, 0, h - .017, 0)); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function(p){ g.add(K.box(.05, h - .03, .05, dk, p[0] * (w / 2 - .06), (h - .03) / 2, p[1] * (d / 2 - .06))); }); }
-      else if (kind === 'block') g.add(K.box(w, h, d, K.mat('#8d8577', { map: null, rough: .9, bump: 'stone', bs: .02 }), 0, h / 2, 0));
+      else if (kind === 'block') g.add(K.box(w, h, d, K.mat('', { map: K.tex.marble('#2c3342', '#8a98b4'), rough: .25, clear: .7 }), 0, h / 2, 0));
       else if (kind === 'cloth'){ g.add(K.cyl(w / 2, w / 2 + .04, h, K.mat('#6e1f28', { rough: .95, bump: 'cloth' }), 0, h / 2, 0, 40), K.cyl(w / 2 + .012, w / 2 + .012, .02, K.gold('#b98a35'), 0, h - .03, 0, 40)); }
       else if (kind === 'metal') g.add(K.box(w, .03, d, K.mat('#c9ced6', { rough: .3, metal: .2, clear: .6 }), 0, h - .015, 0), K.box(.05, h, .05, K.mat('#444a55', { metal: .8, rough: .35 }), -w / 2 + .1, h / 2, 0), K.box(.05, h, .05, K.mat('#444a55', { metal: .8, rough: .35 }), w / 2 - .1, h / 2, 0));
       else { g.add(K.box(w, .04, d, wd, 0, h - .02, 0), K.box(w - .1, .05, d - .1, dk, 0, h - .065, 0)); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function(p){ g.add(K.turn([[.022, 0], [.036, .05], [.02, .1], [.034, .2], [.024, .3], [.034, h - .06]], wd, p[0] * (w / 2 - .08), 0, p[1] * (d / 2 - .08), 12)); }); }
@@ -186,7 +186,7 @@
       return g; };
     // ---------- sky, weather, light in the air ----------
     // stops: colours top to bottom; o: stars, sun/moon {x (-1..1), y (0..1), r, c}
-    K.sky = function(stops, o){ o = o || {}; var key = 'sky' + stops.join() + JSON.stringify(o), t = canvasTex(key, 1024, 512, function(x, w, h, r){ var g = x.createLinearGradient(0, 0, 0, h * .62); stops.forEach(function(c, i){ g.addColorStop(i / (stops.length - 1), c); }); x.fillStyle = g; x.fillRect(0, 0, w, h);
+    K.sky = function(stops, o){ o = o || {}; var key = 'sky' + stops.join() + JSON.stringify(o), t = canvasTex(key, 1024, 512, function(x, w, h, r){ var g = x.createLinearGradient(0, h * .24, 0, h * .52); stops.forEach(function(c, i){ g.addColorStop(i / (stops.length - 1), c); }); x.fillStyle = g; x.fillRect(0, 0, w, h);
         if (o.stars) for (var i = 0; i < 700 * o.stars; i++){ x.fillStyle = 'rgba(255,250,235,' + (.2 + r() * .8) * (1 - i % 7 / 9) + ')'; var s = r() < .06 ? 1.7 : .8; x.beginPath(); x.arc(r() * w, Math.pow(r(), 1.2) * h * .56, s, 0, TAU); x.fill(); }
         if (o.clouds) for (i = 0; i < 26; i++){ var X = r() * w, Y = h * (.18 + r() * .3), W = 60 + r() * 150; var cg = x.createRadialGradient(X, Y * 5, 0, X, Y * 5, W); cg.addColorStop(0, o.clouds); cg.addColorStop(1, 'rgba(255,255,255,0)'); x.save(); x.scale(1, .2); x.fillStyle = cg; x.fillRect(X - W, Y * 5 - W, W * 2, W * 2); x.restore(); }
         var d = o.sun || o.moon; if (d){ var cx = w * .75 + d.x * w * .14, cy = h * .5 - d.y * h * .4, R = d.r || 18; if (o.sun){ var hg = x.createRadialGradient(cx, cy, R * .6, cx, cy, R * 9); hg.addColorStop(0, d.halo || 'rgba(255,220,150,.75)'); hg.addColorStop(1, 'rgba(255,200,120,0)'); x.fillStyle = hg; x.fillRect(0, 0, w, h); } x.fillStyle = d.c || '#fff4d6'; x.beginPath(); x.arc(cx, cy, R, 0, TAU); x.fill(); if (o.moon && !d.full){ x.fillStyle = stops[0]; x.beginPath(); x.arc(cx + R * .45, cy - R * .15, R * .92, 0, TAU); x.fill(); } } }, { clamp: 1 });
