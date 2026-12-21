@@ -270,3 +270,13 @@ test('an accepted challenge nobody turned up for expires and is forgotten', () =
   ch.set(c, 'accepted'); now += 10 * 60 * 1000 + 1;
   assert.equal(ch.get(c.id), null); assert.deepEqual(seen, ['pending', 'accepted', 'expired']);
 });
+
+test('after signing in, ?next= only leads to pages of this site', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'site', 'site.js'), 'utf8');
+  assert.doesNotMatch(src, /location\.href = [^;]*(?<!safeNext\()new URLSearchParams/, 'every use goes through safeNext');
+  const body = src.match(/C2\.safeNext = (v => \{[\s\S]*?\n  \});/)[1];
+  const safeNext = new Function('location', 'return ' + body)({ origin: 'https://play.example' });
+  assert.equal(safeNext('/chess-two/?challenge=a-b#x'), '/chess-two/?challenge=a-b#x');
+  assert.equal(safeNext('/a/..//evil.example'), '/evil.example', 'a page here, not another site');
+  for (const v of ['javascript:alert(1)', 'https://evil.example/', '//evil.example', '/\\evil.example', '/\t/evil.example', 'data:text/html,x', '', null]) assert.equal(safeNext(v), '', String(v));
+});
