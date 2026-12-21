@@ -1,0 +1,198 @@
+{
+  "about": "Squareless Chess batch 4: text and specs only (drawings and 3D are done by the cloud session). Weekly challenges for Season 1, pass-only swaps, a design spec per story opponent, themed Shop sets and four feature specs. Each task branches from claude/content-factory. Read AGENTS.md and content/README.md first. Do not merge anything; finished task branches are reviewed and merged by the cloud session. Node 22 only, no npm install.",
+  "base_branch": "claude/content-factory",
+  "tasks": [
+    {
+      "title": "Weekly challenges: Season 1, weeks 1 to 4",
+      "kind": "code",
+      "priority": 9,
+      "goal": "Fill content/challenges/s1-weeks-1-4.json: weeks 1 to 4 of Season 1 (content/battlepass/season-1.json, a tour through chess history that matches story mode), 3 free and 3 premium challenges each week. Make each week feel different: mix online wins and games, story wins, puzzles, and fun ones like checkmate with a knight, promote a pawn or capture with a bishop. Early weeks easy (count 1 to 3), later weeks harder; premium a little harder than free. XP from 25 to 200, more for harder ones. Title is short and playful; goal says exactly what to do. Read content/README.md first (the 'Batch 4 formats' part has this format); it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. Never name a living person, chess player or not. A line never claims to be a human being. Keep looks friendly and cartoonish, never scary.",
+      "test_cmd": "node tools/content-check.mjs content/challenges/s1-weeks-1-4.json",
+      "allowed_files": [
+        "content/challenges/s1-weeks-1-4.json"
+      ]
+    },
+    {
+      "title": "Weekly challenges: Season 1, weeks 5 to 8",
+      "kind": "code",
+      "priority": 9,
+      "goal": "Fill content/challenges/s1-weeks-5-8.json: weeks 5 to 8 of Season 1 (content/battlepass/season-1.json, a tour through chess history that matches story mode), 3 free and 3 premium challenges each week. Make each week feel different: mix online wins and games, story wins, puzzles, and fun ones like checkmate with a knight, promote a pawn or capture with a bishop. Early weeks easy (count 1 to 3), later weeks harder; premium a little harder than free. XP from 25 to 200, more for harder ones. Title is short and playful; goal says exactly what to do. Read content/README.md first (the 'Batch 4 formats' part has this format); it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. Never name a living person, chess player or not. A line never claims to be a human being. Keep looks friendly and cartoonish, never scary.",
+      "test_cmd": "node tools/content-check.mjs content/challenges/s1-weeks-5-8.json",
+      "allowed_files": [
+        "content/challenges/s1-weeks-5-8.json"
+      ]
+    },
+    {
+      "title": "Ideas: Season 1 pass-only swaps",
+      "kind": "code",
+      "priority": 9,
+      "goal": "Fill content/ideas/s1-pass-swaps.json up to its target of 5 ideas: one pass-only item to replace each Season 1 premium reward that anyone can also buy in the Shop, in this order: Monocle (face gear), Hype Emotes (an emote pack), Headphones (head gear), Grand Curtain (an intro), Shades (face gear). Each idea is a new item of the same kind, themed on chess history like the rest of the season (look at content/battlepass/season-1.json), not already in site/perks.js or site/avatars.js. The title is the item's name; the pitch says what it looks like or does. Ids count up with no gaps (s1-pass-swaps-001, ...); effort S, M or L. Read content/README.md first (the 'Batch 4 formats' part has this format); it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. Never name a living person, chess player or not. A line never claims to be a human being. Keep looks friendly and cartoonish, never scary.",
+      "test_cmd": "node tools/content-check.mjs content/ideas/s1-pass-swaps.json",
+      "allowed_files": [
+        "content/ideas/s1-pass-swaps.json"
+      ]
+    },
+    {
+      "title": "Design specs: chapter 1 opponents",
+      "kind": "code",
+      "priority": 8,
+      "goal": "Write a design spec for each of the 6 opponents of chapter 1 (The Romantic Cafe, 1840s to 1880s): content/designs/opponents/staunton.json, content/designs/opponents/anderssen.json, content/designs/opponents/blackburne.json, content/designs/opponents/zukertort.json, content/designs/opponents/morphy.json, content/designs/opponents/steinitz.json. Read each opponent's file in content/story/opponents/ first and keep their parody name, look, prop and jokes. The goal is a friendlier, more distinct look for each one, so a player can tell all six apart at a glance from far away: a clear silhouette, a 3 to 5 colour palette of its own, an outfit, hair, a happy or cheeky expression and up to a few gear pieces in the slots head, face, back, hand and pet. Cartoonish and warm, never scary or gloomy. Never use the real surname anywhere. Read content/README.md first (the 'Batch 4 formats' part has this format); it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. Never name a living person, chess player or not. A line never claims to be a human being. Keep looks friendly and cartoonish, never scary.",
+      "test_cmd": "node tools/content-check.mjs content/designs/opponents/staunton.json content/designs/opponents/anderssen.json content/designs/opponents/blackburne.json content/designs/opponents/zukertort.json content/designs/opponents/morphy.json content/designs/opponents/steinitz.json",
+      "allowed_files": [
+        "content/designs/opponents/staunton.json",
+        "content/designs/opponents/anderssen.json",
+        "content/designs/opponents/blackburne.json",
+        "content/designs/opponents/zukertort.json",
+        "content/designs/opponents/morphy.json",
+        "content/designs/opponents/steinitz.json"
+      ]
+    },
+    {
+      "title": "Design specs: chapter 2 opponents",
+      "kind": "code",
+      "priority": 8,
+      "goal": "Write a design spec for each of the 6 opponents of chapter 2 (The Hypermodern Salon, 1900s to 1940s): content/designs/opponents/lasker.json, content/designs/opponents/tartakower.json, content/designs/opponents/reti.json, content/designs/opponents/nimzowitsch.json, content/designs/opponents/capablanca.json, content/designs/opponents/alekhine.json. Read each opponent's file in content/story/opponents/ first and keep their parody name, look, prop and jokes. The goal is a friendlier, more distinct look for each one, so a player can tell all six apart at a glance from far away: a clear silhouette, a 3 to 5 colour palette of its own, an outfit, hair, a happy or cheeky expression and up to a few gear pieces in the slots head, face, back, hand and pet. Cartoonish and warm, never scary or gloomy. Never use the real surname anywhere. Read content/README.md first (the 'Batch 4 formats' part has this format); it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. Never name a living person, chess player or not. A line never claims to be a human being. Keep looks friendly and cartoonish, never scary.",
+      "test_cmd": "node tools/content-check.mjs content/designs/opponents/lasker.json content/designs/opponents/tartakower.json content/designs/opponents/reti.json content/designs/opponents/nimzowitsch.json content/designs/opponents/capablanca.json content/designs/opponents/alekhine.json",
+      "allowed_files": [
+        "content/designs/opponents/lasker.json",
+        "content/designs/opponents/tartakower.json",
+        "content/designs/opponents/reti.json",
+        "content/designs/opponents/nimzowitsch.json",
+        "content/designs/opponents/capablanca.json",
+        "content/designs/opponents/alekhine.json"
+      ]
+    },
+    {
+      "title": "Design specs: chapter 3 opponents",
+      "kind": "code",
+      "priority": 8,
+      "goal": "Write a design spec for each of the 6 opponents of chapter 3 (The Cold War Clock, 1940s to 1970s): content/designs/opponents/smyslov.json, content/designs/opponents/botvinnik.json, content/designs/opponents/petrosian.json, content/designs/opponents/spassky.json, content/designs/opponents/tal.json, content/designs/opponents/fischer.json. Read each opponent's file in content/story/opponents/ first and keep their parody name, look, prop and jokes. The goal is a friendlier, more distinct look for each one, so a player can tell all six apart at a glance from far away: a clear silhouette, a 3 to 5 colour palette of its own, an outfit, hair, a happy or cheeky expression and up to a few gear pieces in the slots head, face, back, hand and pet. Cartoonish and warm, never scary or gloomy. Never use the real surname anywhere. Read content/README.md first (the 'Batch 4 formats' part has this format); it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. Never name a living person, chess player or not. A line never claims to be a human being. Keep looks friendly and cartoonish, never scary.",
+      "test_cmd": "node tools/content-check.mjs content/designs/opponents/smyslov.json content/designs/opponents/botvinnik.json content/designs/opponents/petrosian.json content/designs/opponents/spassky.json content/designs/opponents/tal.json content/designs/opponents/fischer.json",
+      "allowed_files": [
+        "content/designs/opponents/smyslov.json",
+        "content/designs/opponents/botvinnik.json",
+        "content/designs/opponents/petrosian.json",
+        "content/designs/opponents/spassky.json",
+        "content/designs/opponents/tal.json",
+        "content/designs/opponents/fischer.json"
+      ]
+    },
+    {
+      "title": "Design specs: chapter 4 opponents",
+      "kind": "code",
+      "priority": 8,
+      "goal": "Write a design spec for each of the 6 opponents of chapter 4 (The Swindlers' Hall, 1900s to 1980s): content/designs/opponents/marshall.json, content/designs/opponents/spielmann.json, content/designs/opponents/menchik.json, content/designs/opponents/bronstein.json, content/designs/opponents/keres.json, content/designs/opponents/miles.json. Read each opponent's file in content/story/opponents/ first and keep their parody name, look, prop and jokes. The goal is a friendlier, more distinct look for each one, so a player can tell all six apart at a glance from far away: a clear silhouette, a 3 to 5 colour palette of its own, an outfit, hair, a happy or cheeky expression and up to a few gear pieces in the slots head, face, back, hand and pet. Cartoonish and warm, never scary or gloomy. Never use the real surname anywhere. Read content/README.md first (the 'Batch 4 formats' part has this format); it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. Never name a living person, chess player or not. A line never claims to be a human being. Keep looks friendly and cartoonish, never scary.",
+      "test_cmd": "node tools/content-check.mjs content/designs/opponents/marshall.json content/designs/opponents/spielmann.json content/designs/opponents/menchik.json content/designs/opponents/bronstein.json content/designs/opponents/keres.json content/designs/opponents/miles.json",
+      "allowed_files": [
+        "content/designs/opponents/marshall.json",
+        "content/designs/opponents/spielmann.json",
+        "content/designs/opponents/menchik.json",
+        "content/designs/opponents/bronstein.json",
+        "content/designs/opponents/keres.json",
+        "content/designs/opponents/miles.json"
+      ]
+    },
+    {
+      "title": "Design specs: chapter 5 opponents",
+      "kind": "code",
+      "priority": 8,
+      "goal": "Write a design spec for each of the 6 opponents of chapter 5 (The Grand Tour, 1880s to 1930s): content/designs/opponents/tarrasch.json, content/designs/opponents/schlechter.json, content/designs/opponents/rubinstein.json, content/designs/opponents/pillsbury.json, content/designs/opponents/chigorin.json, content/designs/opponents/euwe.json. Read each opponent's file in content/story/opponents/ first and keep their parody name, look, prop and jokes. The goal is a friendlier, more distinct look for each one, so a player can tell all six apart at a glance from far away: a clear silhouette, a 3 to 5 colour palette of its own, an outfit, hair, a happy or cheeky expression and up to a few gear pieces in the slots head, face, back, hand and pet. Cartoonish and warm, never scary or gloomy. Never use the real surname anywhere. Read content/README.md first (the 'Batch 4 formats' part has this format); it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. Never name a living person, chess player or not. A line never claims to be a human being. Keep looks friendly and cartoonish, never scary.",
+      "test_cmd": "node tools/content-check.mjs content/designs/opponents/tarrasch.json content/designs/opponents/schlechter.json content/designs/opponents/rubinstein.json content/designs/opponents/pillsbury.json content/designs/opponents/chigorin.json content/designs/opponents/euwe.json",
+      "allowed_files": [
+        "content/designs/opponents/tarrasch.json",
+        "content/designs/opponents/schlechter.json",
+        "content/designs/opponents/rubinstein.json",
+        "content/designs/opponents/pillsbury.json",
+        "content/designs/opponents/chigorin.json",
+        "content/designs/opponents/euwe.json"
+      ]
+    },
+    {
+      "title": "Themed sets: chapters 1 and 2",
+      "kind": "code",
+      "priority": 7,
+      "goal": "Write 2 themed sets for the Shop, one file each: content/sets/romantic-cafe-set.json, content/sets/hypermodern-salon-set.json. Each set is 3 to 6 matching items a player can buy alone or together, with the set price discount_percent (10 to 40) below the sum of its parts. The themes: romantic-cafe-set: story chapter 1, The Romantic Cafe: smoky cafes, gambits and dashing sacrifices; hypermodern-salon-set: story chapter 2, The Hypermodern Salon: theory books, strong opinions and grand salons. Use existing Shop items where they fit (existing: true, exact ids from site/perks.js, or gear-<id> and skin-<id> from site/avatars.js) and add at least one new item per set (existing: false, id starting set-<set id>-, a pitch that says what it looks like). Use each gear slot at most once per set. Do not use Battle Pass items (ids starting s1-). Read content/README.md first (the 'Batch 4 formats' part has this format); it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. Never name a living person, chess player or not. A line never claims to be a human being. Keep looks friendly and cartoonish, never scary.",
+      "test_cmd": "node tools/content-check.mjs content/sets/romantic-cafe-set.json content/sets/hypermodern-salon-set.json",
+      "allowed_files": [
+        "content/sets/romantic-cafe-set.json",
+        "content/sets/hypermodern-salon-set.json"
+      ]
+    },
+    {
+      "title": "Themed sets: chapters 3 to 5",
+      "kind": "code",
+      "priority": 7,
+      "goal": "Write 3 themed sets for the Shop, one file each: content/sets/cold-war-clock-set.json, content/sets/swindlers-hall-set.json, content/sets/grand-tour-set.json. Each set is 3 to 6 matching items a player can buy alone or together, with the set price discount_percent (10 to 40) below the sum of its parts. The themes: cold-war-clock-set: story chapter 3, The Cold War Clock: ticking clocks and iron preparation (no politics); swindlers-hall-set: story chapter 4, The Swindlers' Hall: tricksters and cheeky surprises; grand-tour-set: story chapter 5, The Grand Tour: rule books, libraries and travelling tournaments. Use existing Shop items where they fit (existing: true, exact ids from site/perks.js, or gear-<id> and skin-<id> from site/avatars.js) and add at least one new item per set (existing: false, id starting set-<set id>-, a pitch that says what it looks like). Use each gear slot at most once per set. Do not use Battle Pass items (ids starting s1-). Read content/README.md first (the 'Batch 4 formats' part has this format); it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. Never name a living person, chess player or not. A line never claims to be a human being. Keep looks friendly and cartoonish, never scary.",
+      "test_cmd": "node tools/content-check.mjs content/sets/cold-war-clock-set.json content/sets/swindlers-hall-set.json content/sets/grand-tour-set.json",
+      "allowed_files": [
+        "content/sets/cold-war-clock-set.json",
+        "content/sets/swindlers-hall-set.json",
+        "content/sets/grand-tour-set.json"
+      ]
+    },
+    {
+      "title": "Themed sets: cafe, space, pirates",
+      "kind": "code",
+      "priority": 7,
+      "goal": "Write 3 themed sets for the Shop, one file each: content/sets/paris-cafe-set.json, content/sets/deep-space-set.json, content/sets/pirate-cove-set.json. Each set is 3 to 6 matching items a player can buy alone or together, with the set price discount_percent (10 to 40) below the sum of its parts. The themes: paris-cafe-set: a Paris cafe, to go with the Paris Cafe piece kit; deep-space-set: deep space, to go with the Space piece kit; pirate-cove-set: a pirate cove, to go with the Pirates piece kit. Use existing Shop items where they fit (existing: true, exact ids from site/perks.js, or gear-<id> and skin-<id> from site/avatars.js) and add at least one new item per set (existing: false, id starting set-<set id>-, a pitch that says what it looks like). Use each gear slot at most once per set. Do not use Battle Pass items (ids starting s1-). Read content/README.md first (the 'Batch 4 formats' part has this format); it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. Never name a living person, chess player or not. A line never claims to be a human being. Keep looks friendly and cartoonish, never scary.",
+      "test_cmd": "node tools/content-check.mjs content/sets/paris-cafe-set.json content/sets/deep-space-set.json content/sets/pirate-cove-set.json",
+      "allowed_files": [
+        "content/sets/paris-cafe-set.json",
+        "content/sets/deep-space-set.json",
+        "content/sets/pirate-cove-set.json"
+      ]
+    },
+    {
+      "title": "Themed sets: candy, weather, orchestra",
+      "kind": "code",
+      "priority": 7,
+      "goal": "Write 3 themed sets for the Shop, one file each: content/sets/candy-shop-set.json, content/sets/storm-chaser-set.json, content/sets/orchestra-night-set.json. Each set is 3 to 6 matching items a player can buy alone or together, with the set price discount_percent (10 to 40) below the sum of its parts. The themes: candy-shop-set: a candy shop, to go with the Candy Shop piece kit; storm-chaser-set: wild weather, to go with the Weather piece kit; orchestra-night-set: a night at the orchestra, to go with the Orchestra piece kit. Use existing Shop items where they fit (existing: true, exact ids from site/perks.js, or gear-<id> and skin-<id> from site/avatars.js) and add at least one new item per set (existing: false, id starting set-<set id>-, a pitch that says what it looks like). Use each gear slot at most once per set. Do not use Battle Pass items (ids starting s1-). Read content/README.md first (the 'Batch 4 formats' part has this format); it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. Never name a living person, chess player or not. A line never claims to be a human being. Keep looks friendly and cartoonish, never scary.",
+      "test_cmd": "node tools/content-check.mjs content/sets/candy-shop-set.json content/sets/storm-chaser-set.json content/sets/orchestra-night-set.json",
+      "allowed_files": [
+        "content/sets/candy-shop-set.json",
+        "content/sets/storm-chaser-set.json",
+        "content/sets/orchestra-night-set.json"
+      ]
+    },
+    {
+      "title": "Feature spec: daily-challenge",
+      "kind": "code",
+      "priority": 6,
+      "goal": "Write content/specs/daily-challenge.json: a spec for a daily challenge: one small goal a day for a little Coins and XP, the same for everyone in Squareless Chess (round pucks on a board with no squares; see AGENTS.md for how the site works). Say the problem it solves, what the player sees, the rules, the edge cases, the tests a programmer would write and the data the server stores. Keep it small enough to build in a day or two; effort S, M or L. Read content/README.md first (the 'Batch 4 formats' part has this format); it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. Never name a living person, chess player or not. A line never claims to be a human being. Keep looks friendly and cartoonish, never scary.",
+      "test_cmd": "node tools/content-check.mjs content/specs/daily-challenge.json",
+      "allowed_files": [
+        "content/specs/daily-challenge.json"
+      ]
+    },
+    {
+      "title": "Feature spec: friend-leaderboard",
+      "kind": "code",
+      "priority": 6,
+      "goal": "Write content/specs/friend-leaderboard.json: a spec for a leaderboard of just your friends (server/social.js has friends) for the week: wins, puzzles and story progress in Squareless Chess (round pucks on a board with no squares; see AGENTS.md for how the site works). Say the problem it solves, what the player sees, the rules, the edge cases, the tests a programmer would write and the data the server stores. Keep it small enough to build in a day or two; effort S, M or L. Read content/README.md first (the 'Batch 4 formats' part has this format); it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. Never name a living person, chess player or not. A line never claims to be a human being. Keep looks friendly and cartoonish, never scary.",
+      "test_cmd": "node tools/content-check.mjs content/specs/friend-leaderboard.json",
+      "allowed_files": [
+        "content/specs/friend-leaderboard.json"
+      ]
+    },
+    {
+      "title": "Feature spec: weekend-event",
+      "kind": "code",
+      "priority": 6,
+      "goal": "Write content/specs/weekend-event.json: a spec for a weekend event: a rule twist or a theme for two days with its own small rewards, switched on and off by the admin in Squareless Chess (round pucks on a board with no squares; see AGENTS.md for how the site works). Say the problem it solves, what the player sees, the rules, the edge cases, the tests a programmer would write and the data the server stores. Keep it small enough to build in a day or two; effort S, M or L. Read content/README.md first (the 'Batch 4 formats' part has this format); it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. Never name a living person, chess player or not. A line never claims to be a human being. Keep looks friendly and cartoonish, never scary.",
+      "test_cmd": "node tools/content-check.mjs content/specs/weekend-event.json",
+      "allowed_files": [
+        "content/specs/weekend-event.json"
+      ]
+    },
+    {
+      "title": "Feature spec: after-game-recap",
+      "kind": "code",
+      "priority": 6,
+      "goal": "Write content/specs/after-game-recap.json: a spec for an after-game recap: the game's best moment, the closest call and a funny line, shown when a game ends in Squareless Chess (round pucks on a board with no squares; see AGENTS.md for how the site works). Say the problem it solves, what the player sees, the rules, the edge cases, the tests a programmer would write and the data the server stores. Keep it small enough to build in a day or two; effort S, M or L. Read content/README.md first (the 'Batch 4 formats' part has this format); it has the format and the rules. Create or change only the file(s) named here. Run the test command yourself before you submit: it must print only ok lines. Keep everything comic and kind: jokes about chess style, famous harmless quirks and vanity only, never politics, war, religion, ethnicity, illness, death, crimes, addiction or private life. No piercings or earrings. No links. No names, logos or designs from other games, films or brands. Never name a living person, chess player or not. A line never claims to be a human being. Keep looks friendly and cartoonish, never scary.",
+      "test_cmd": "node tools/content-check.mjs content/specs/after-game-recap.json",
+      "allowed_files": [
+        "content/specs/after-game-recap.json"
+      ]
+    }
+  ]
+}

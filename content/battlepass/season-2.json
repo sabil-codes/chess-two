@@ -12,7 +12,7 @@
       "xp": 100,
       "free": {
         "type": "coins",
-        "name": "Space Coins",
+        "name": "Coins",
         "amount": 30
       },
       "premium": {
@@ -35,7 +35,7 @@
       },
       "premium": {
         "type": "coins",
-        "name": "Star Dust",
+        "name": "Coins",
         "amount": 40
       }
     },
@@ -44,7 +44,7 @@
       "xp": 270,
       "free": {
         "type": "coins",
-        "name": "Station Credits",
+        "name": "Coins",
         "amount": 50
       },
       "premium": {
@@ -60,7 +60,7 @@
       "xp": 370,
       "free": {
         "type": "coins",
-        "name": "Orbit Tokens",
+        "name": "Coins",
         "amount": 60
       },
       "premium": {
@@ -76,7 +76,7 @@
       "xp": 480,
       "free": {
         "type": "coins",
-        "name": "Galaxy Chips",
+        "name": "Coins",
         "amount": 80
       },
       "premium": {
@@ -99,7 +99,7 @@
       },
       "premium": {
         "type": "coins",
-        "name": "Nebula Notes",
+        "name": "Coins",
         "amount": 100
       }
     },
@@ -108,7 +108,7 @@
       "xp": 730,
       "free": {
         "type": "coins",
-        "name": "Void Vouchers",
+        "name": "Coins",
         "amount": 120
       },
       "premium": {
@@ -140,7 +140,7 @@
       "xp": 1020,
       "free": {
         "type": "coins",
-        "name": "Cosmic Coins",
+        "name": "Coins",
         "amount": 140
       },
       "premium": {
@@ -173,7 +173,7 @@
       "xp": 1350,
       "free": {
         "type": "coins",
-        "name": "Dark Matter",
+        "name": "Coins",
         "amount": 160
       },
       "premium": {
@@ -196,7 +196,7 @@
       },
       "premium": {
         "type": "coins",
-        "name": "Plasma Credits",
+        "name": "Coins",
         "amount": 180
       }
     },
@@ -205,7 +205,7 @@
       "xp": 1720,
       "free": {
         "type": "coins",
-        "name": "Photon Chips",
+        "name": "Coins",
         "amount": 200
       },
       "premium": {
@@ -228,7 +228,7 @@
       },
       "premium": {
         "type": "coins",
-        "name": "Quantum Quarters",
+        "name": "Coins",
         "amount": 220
       }
     },
@@ -237,7 +237,7 @@
       "xp": 2130,
       "free": {
         "type": "coins",
-        "name": "Starlight",
+        "name": "Coins",
         "amount": 240
       },
       "premium": {
@@ -260,7 +260,7 @@
       },
       "premium": {
         "type": "coins",
-        "name": "Meteor Money",
+        "name": "Coins",
         "amount": 260
       }
     },
@@ -269,7 +269,7 @@
       "xp": 2580,
       "free": {
         "type": "coins",
-        "name": "Solar Coins",
+        "name": "Coins",
         "amount": 280
       },
       "premium": {
@@ -292,7 +292,7 @@
       },
       "premium": {
         "type": "coins",
-        "name": "Astro Bills",
+        "name": "Coins",
         "amount": 300
       }
     },
@@ -301,7 +301,7 @@
       "xp": 3070,
       "free": {
         "type": "coins",
-        "name": "Comet Cash",
+        "name": "Coins",
         "amount": 320
       },
       "premium": {
@@ -334,7 +334,7 @@
       "xp": 3600,
       "free": {
         "type": "coins",
-        "name": "Galaxy Gold",
+        "name": "Coins",
         "amount": 340
       },
       "premium": {
@@ -357,7 +357,7 @@
       },
       "premium": {
         "type": "coins",
-        "name": "Void Vials",
+        "name": "Coins",
         "amount": 360
       }
     },
@@ -366,7 +366,7 @@
       "xp": 4170,
       "free": {
         "type": "coins",
-        "name": "Star Dust Coins",
+        "name": "Coins",
         "amount": 380
       },
       "premium": {
@@ -389,7 +389,7 @@
       },
       "premium": {
         "type": "coins",
-        "name": "Cosmic Cash",
+        "name": "Coins",
         "amount": 400
       }
     },
@@ -398,7 +398,7 @@
       "xp": 4780,
       "free": {
         "type": "coins",
-        "name": "Nebula Notes",
+        "name": "Coins",
         "amount": 420
       },
       "premium": {
@@ -421,7 +421,7 @@
       },
       "premium": {
         "type": "coins",
-        "name": "Plasma Pennies",
+        "name": "Coins",
         "amount": 440
       }
     },
@@ -430,7 +430,7 @@
       "xp": 5430,
       "free": {
         "type": "coins",
-        "name": "Warp Coins",
+        "name": "Coins",
         "amount": 460
       },
       "premium": {
@@ -453,7 +453,7 @@
       },
       "premium": {
         "type": "coins",
-        "name": "Starlight Coins",
+        "name": "Coins",
         "amount": 480
       }
     },
@@ -462,7 +462,7 @@
       "xp": 6120,
       "free": {
         "type": "coins",
-        "name": "Cosmic Coins",
+        "name": "Coins",
         "amount": 500
       },
       "premium": {
