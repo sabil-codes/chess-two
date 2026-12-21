@@ -1,7 +1,8 @@
 /* Regular chess (site/chess.html). Colours, type, buttons and cards come from site.css. */
 .rc-title{font-size:clamp(28px,4vw,40px)}
 .rc h2{font-size:20px}
-.rc-head{margin-bottom:28px} .rc-head p{max-width:64ch} .rc a:not(.btn){color:var(--brass-2)}
+.rc-head{margin-bottom:28px} .rc-head p{max-width:64ch} 
+.rc-head a,.rc-wait a:not(.btn){color:var(--brass-2)}
 .rc.playing{padding-top:20px} .rc.playing .rc-head{display:none}
 #notice{margin-bottom:20px}
 .rc-sec{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -32,7 +33,8 @@
 .rc-left{display:grid;gap:10px;justify-items:center;min-width:0}
 .rc-left>*{width:var(--size);min-width:min(100%,320px)}
 .rc-bar{display:flex;align-items:center;gap:10px;min-height:44px}
-.rc-bar .nm{display:grid;min-width:0;line-height:1.25} .rc-bar .nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rc-bar .nm{display:grid;min-width:0;line-height:1.25} .rc-bar .nm a{color:inherit;text-decoration:none} .rc-bar .nm a:hover{color:var(--brass-2)} .rc .pill{white-space:nowrap}
+.rc-bar .nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rc-bar .nm small{color:var(--muted);font-size:13px;min-height:18px;display:flex;align-items:center;gap:1px} .rc-bar .cap{width:16px;height:16px} .rc-bar .up{margin-left:5px;font-weight:700}
 .rc-clock{margin-left:auto;font:700 24px/1 var(--font);font-variant-numeric:tabular-nums;padding:9px 12px;border-radius:10px;background:var(--panel-solid);border:1px solid var(--line-2);color:var(--muted)}
 .rc-clock.on{color:var(--brass-ink);background:var(--brass-2);border-color:transparent} .rc-clock.low{color:#ff9d8c} .rc-clock.on.low{color:#fff;background:#c23f2b}
@@ -46,7 +48,7 @@
 .rc-sq.last{background:color-mix(in srgb,var(--sq) 55%,#e3b341)} .rc-sq.sel{background:color-mix(in srgb,var(--sq) 35%,#e8bd4c)}
 .rc-sq.pre{background:color-mix(in srgb,var(--sq) 45%,#8a5cc2)}
 .rc-sq.check{background:radial-gradient(circle,#f0563c 0%,#d9442d 38%,var(--sq) 100%)}
-.rc-sq.dot{cursor:pointer;background-image:radial-gradient(circle,rgba(20,31,28,.48) 0 16%,transparent 17%)}
+.rc-sq.dot{cursor:pointer;background-image:radial-gradient(circle,rgba(20,31,28,.5) 0%,rgba(20,31,28,.5) 16%,rgba(20,31,28,0) 18%)}
 .rc-sq.ring{cursor:pointer;box-shadow:inset 0 0 0 clamp(3px,.6vw,5px) rgba(192,60,38,.8)}
 .rc-sq.over{box-shadow:inset 0 0 0 3px #fff}
 .rc-sq:focus-visible{box-shadow:inset 0 0 0 3px var(--brass),inset 0 0 0 5px #14201c;outline:none;border-radius:0;z-index:1}
