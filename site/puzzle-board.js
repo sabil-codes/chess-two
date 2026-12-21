@@ -100,9 +100,9 @@ root.PuzzleBoard = function(cv, o){
   // ---------- drawing ----------
   const line = (pts, close) => { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0] * U, q[1] * U) : ctx.moveTo(q[0] * U, q[1] * U)); if (close) ctx.closePath(); ctx.stroke(); };
   const ring = (x, y, r) => { ctx.beginPath(); ctx.arc(x * U, y * U, r * U, 0, TAU); ctx.stroke(); };
-  function puck(p, x, y, r, alpha, hi){
+  function puck(p, x, y, r, alpha, hi, ready){
     ctx.globalAlpha = alpha;
-    if (o.kits && o.kits.drawKitPiece) o.kits.drawKitPiece(ctx, p, x, y, r, o.kitId, { highlight: hi });
+    if (o.kits && o.kits.drawKitPiece) o.kits.drawKitPiece(ctx, p, x, y, r, o.kitId, { highlight: hi, ready });
     ctx.globalAlpha = 1;
   }
   function draw(t){
@@ -143,11 +143,8 @@ root.PuzzleBoard = function(cv, o){
   function one(q, t){
     const lag = appear < 1 ? ease((appear * 1.9 - q.i * .07)) : 1, r = g.rad(q.p) * DRAW * U * (1 + q.h * .3) * lag;
     if (lag <= 0) return;
-    puck(q.p, q.x * U, (q.y - q.h * .35) * U, r, lag, q.i === sel);
-    if (q.i === B.light || q.i === sel){
-      const w = q.i === sel ? 0 : Math.sin(t * 4) * .03;
-      ctx.strokeStyle = q.p.side === 'w' ? '#f1c96a' : '#ff9d8c'; ctx.lineWidth = U * .045; ring(q.x, q.y, .42 + w);
-    }
+    puck(q.p, q.x * U, (q.y - q.h * .35) * U, r, lag, q.i === sel, mine(q.p) && !run);
+    if (q.i === B.light){ ctx.strokeStyle = '#f1c96a'; ctx.lineWidth = U * .045; ring(q.x, q.y, .5 + Math.sin(t * 4) * .03); }
   }
   function drawShot(){
     const p = g.pieces[sel]; if (!p || !shot || shot.i !== sel || !shot.a) return;
@@ -158,10 +155,10 @@ root.PuzzleBoard = function(cv, o){
     }
     ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, U * .045); ctx.setLineDash([U * .13, U * .1]); line([pts[0], [a.ex, a.ey]]); ctx.setLineDash([]);
     puck(p, a.ex * U, a.ey * U, g.rad(p) * DRAW * U, bad ? .25 : .55);
-    ring(a.ex, a.ey, g.rad(p) * DRAW + .03);
+    ring(a.ex, a.ey, g.rad(p));
     ctx.lineWidth = Math.max(1.5, U * .025); const c = .09; line([[a.ex - c, a.ey], [a.ex + c, a.ey]]); line([[a.ex, a.ey - c], [a.ex, a.ey + c]]);
     ctx.strokeStyle = 'rgba(224,83,61,.95)'; ctx.lineWidth = U * .05;
-    for (const q of a.caps || []) ring(q.x, q.y, .46);
+    for (const q of a.caps || []) ring(q.x, q.y, .52);
   }
   // the mating net: every step the king had, and who covers it
   function drawNet(t){
