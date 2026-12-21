@@ -89,7 +89,7 @@
     return motionP;
   }
 
-  // a colour used exactly as written: the shop's dyes and gear were picked before Three.js began converting them
+  // a colour used exactly as written: the tiers' shirt dyes were picked before Three.js began converting them
   function raw(T, hex){ var c = new T.Color(); return c.setStyle && T.LinearSRGBColorSpace ? c.setStyle(hex, T.LinearSRGBColorSpace) : c.set(hex); }
   function toonKit(T){
     var ramp = new T.DataTexture(new Uint8Array([90, 90, 90, 255, 175, 175, 175, 255, 255, 255, 255, 255]), 3, 1, T.RGBAFormat);
@@ -99,7 +99,7 @@
     var ink = new T.MeshBasicMaterial({ color: raw(T, '#1b1512'), side: T.BackSide });
     ink.onBeforeCompile = function(sh){ sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed += normalize(objectNormal) * 0.0075;'); };
     ink.userData.ink = true;
-    return { ramp: ramp, ink: ink, mat: function(hex){ return cache[hex] || (cache[hex] = new T.MeshToonMaterial({ color: raw(T, hex), gradientMap: ramp })); },
+    return { ramp: ramp, ink: ink, mat: function(hex){ return cache[hex] || (cache[hex] = new T.MeshToonMaterial({ color: new T.Color(hex), gradientMap: ramp })); },
       dispose: function(){ for (var k in cache) cache[k].dispose(); ramp.dispose(); ink.dispose(); } };
   }
 
@@ -147,9 +147,9 @@
     if (g.face === 'shades') head.add(mesh(new T.BoxGeometry(.24, .05, .02), '#111', 0, .1, HR * .96));
     if (g.face === 'monocle') head.add(mesh(new T.TorusGeometry(.036, .01, 8, 16), '#f1c96a', .055, .1, HR * 1.02), mesh(new T.CylinderGeometry(.002, .002, .12, 4), '#f1c96a', .08, .03, HR * .9));
     if (g.back === 'backpack') torso.add(mesh(new T.BoxGeometry(.18, .2, .08), '#6b5a3a', 0, .13, -.12), mesh(new T.CylinderGeometry(.04, .04, .19, 8).rotateZ(Math.PI / 2), '#7a8a5a', 0, .25, -.12));
-    if (g.back === 'cape'){ cape = mesh(new T.PlaneGeometry(.28, .36, 1, 4).translate(0, -.18, 0), '#a8323c', 0, .25, -.1); cape.material = cape.material.clone(); cape.material.side = T.DoubleSide; torso.add(cape); }
+    if (g.back === 'cape'){ cape = mesh(capeShape(T), '#a8323c', 0, .27, -.1); cape.material = new T.MeshStandardMaterial({ color: '#b3202c', roughness: .72, side: T.DoubleSide, envMapIntensity: .35 }); ownShine(T, cape.material); cape.frustumCulled = false; torso.add(cape); }
     if (g.back === 'jetpack'){ for (var j = -1; j <= 1; j += 2) torso.add(mesh(new T.CylinderGeometry(.04, .04, .18, 10), '#9aa4ae', j * .05, .12, -.13), mesh(new T.ConeGeometry(.04, .05, 10).rotateX(Math.PI), '#5a626a', j * .05, .005, -.13));
-      flame = mesh(new T.ConeGeometry(.03, .09, 8).rotateX(Math.PI), '#f08a24', 0, -.06, -.13); flame.material = new T.MeshBasicMaterial({ color: raw(T, '#ffb040'), transparent: true, opacity: .85 }); torso.add(flame); }
+      flame = mesh(new T.ConeGeometry(.03, .09, 8).rotateX(Math.PI), '#f08a24', 0, -.06, -.13); flame.material = new T.MeshBasicMaterial({ color: new T.Color('#ffb040'), transparent: true, opacity: .85 }); torso.add(flame); }
     if (g.hand === 'hammer') armR.hand.add(mesh(new T.CylinderGeometry(.008, .008, .16, 6), '#6b4a2a', 0, -.04, .02), mesh(new T.BoxGeometry(.07, .03, .03), '#8a929a', 0, -.12, .02));
     // battle pass season 1 gear
     if (g.head === 's1-victorian-top-hat') head.add(mesh(new T.CylinderGeometry(.23, .23, .012, 20), '#1a1a1e', 0, .205, 0), mesh(new T.CylinderGeometry(.135, .14, .22, 18), '#1a1a1e', 0, .32, 0), mesh(new T.CylinderGeometry(.142, .142, .035, 18), '#c9a24a', 0, .235, 0));
@@ -161,6 +161,41 @@
     if (g.pet === 'raptor' || g.pet === 'ankylo' || g.pet === 's1-cafe-chair' || g.pet === 's1-castle-tower') { pet = petMesh(T, g.pet, M, G); pet.position.set(.26, 0, .06); root.add(pet); }
 
     av.j = { pet: pet, cape: cape, flame: flame };
+  }
+
+  // the cape: a small sheet of cloth, pinned along the shoulders, that hangs, swings and drapes over the body
+  var CW = 7, CH = 9;
+  function capeShape(T){
+    var g = new T.PlaneGeometry(1, 1, CW - 1, CH - 1), p = g.attributes.position;
+    for (var i = 0; i < p.count; i++){ var u = (i % CW) / (CW - 1) * 2 - 1, v = Math.floor(i / CW) / (CH - 1); p.setXYZ(i, u * (.105 + .075 * v), -.47 * v, -.012 + .012 * Math.cos(u * 1.4) - .02 * v * (1 + .5 * Math.cos(u * 7))); }
+    g.computeVertexNormals(); return g;
+  }
+  function capeCloth(T, mesh, bones){
+    var fwd = new T.Vector3(), pos = mesh.geometry.attributes.position, n = pos.count, rest = pos.array.slice(), P = new Float32Array(n * 3), Q = new Float32Array(n * 3), links = [], v = new T.Vector3(), inv = new T.Matrix4(), ready = false, clock = 0, pin = new T.Vector3();
+    var body = [['pelvis', 'spine_03', .088], ['spine_03', 'neck_01', .07], ['thigh_l', 'calf_l', .06], ['thigh_r', 'calf_r', .06]].filter(function(b){ return bones[b[0]] && bones[b[1]]; }).map(function(b){ return { a: bones[b[0]], b: bones[b[1]], r: b[2], p: new T.Vector3(), q: new T.Vector3() }; });
+    function world(i, out){ return out.fromArray(rest, i * 3).applyMatrix4(mesh.matrixWorld); }
+    function start(){
+      var a = new T.Vector3(), b = new T.Vector3(), add = function(i, j, k){ links.push([i, j, world(i, a).distanceTo(world(j, b)), k]); }; links.length = 0;
+      for (var y = 0; y < CH; y++) for (var x = 0; x < CW; x++){ var i = y * CW + x; if (x < CW - 1) add(i, i + 1, 1); if (y < CH - 1) add(i, i + CW, 1); if (x < CW - 1 && y < CH - 1){ add(i, i + CW + 1, .5); add(i + 1, i + CW, .5); } if (y < CH - 2) add(i, i + 2 * CW, .15); if (x < CW - 2) add(i, i + 2, .15); }
+      for (var k = 0; k < n; k++){ world(k, a).toArray(P, k * 3); a.toArray(Q, k * 3); } ready = true;
+    }
+    function step(h){
+      clock += h; var drag = Math.exp(-2.6 * h), i, j, k, wind = .35 * Math.sin(clock * 1.7) + .2 * Math.sin(clock * 4.1);
+      for (i = 0; i < n; i++){ if (i < CW){ world(i, v).toArray(P, i * 3); v.toArray(Q, i * 3); continue; }
+        for (k = 0; k < 3; k++){ j = i * 3 + k; var d = (P[j] - Q[j]) * drag, lim = .05; d = d > lim ? lim : d < -lim ? -lim : d; Q[j] = P[j]; P[j] += d + (k === 1 ? -5.5 : wind * (k === 2 ? 1 : .6) * (1 + Math.sin(i + clock * 3)) * .5) * h * h; } }
+      for (var it = 0; it < 5; it++){
+        for (i = 0; i < links.length; i++){ var L = links[i], a = L[0] * 3, b = L[1] * 3, dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2], len = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-5, f = (len - L[2]) / len * L[3], wa = L[0] < CW ? 0 : L[1] < CW ? 1 : .5, wb = L[1] < CW ? 0 : L[0] < CW ? 1 : .5;
+          P[a] += dx * f * wa; P[a + 1] += dy * f * wa; P[a + 2] += dz * f * wa; P[b] -= dx * f * wb; P[b + 1] -= dy * f * wb; P[b + 2] -= dz * f * wb; }
+        for (i = CW; i < n; i++){ j = i * 3; for (k = 0; k < body.length; k++){ var B = body[k], ex = B.q.x - B.p.x, ey = B.q.y - B.p.y, ez = B.q.z - B.p.z, t = clamp(((P[j] - B.p.x) * ex + (P[j + 1] - B.p.y) * ey + (P[j + 2] - B.p.z) * ez) / (ex * ex + ey * ey + ez * ez || 1), 0, 1), px = P[j] - B.p.x - ex * t, py = P[j + 1] - B.p.y - ey * t, pz = P[j + 2] - B.p.z - ez * t, l = Math.sqrt(px * px + py * py + pz * pz) || 1e-5; if (l < B.r){ var o = B.r / l; P[j] = B.p.x + ex * t + px * o; P[j + 1] = B.p.y + ey * t + py * o; P[j + 2] = B.p.z + ez * t + pz * o; } } var ahead = (P[j] - pin.x) * fwd.x + (P[j + 2] - pin.z) * fwd.z - .02; if (ahead > 0){ P[j] -= fwd.x * ahead * .12; P[j + 2] -= fwd.z * ahead * .12; } // never over the shoulder
+          if (P[j + 1] < .012) P[j + 1] = .012; }
+      }
+    }
+    return function(dt){
+      mesh.updateWorldMatrix(true, false); body.forEach(function(B){ B.p.setFromMatrixPosition(B.a.matrixWorld); B.q.setFromMatrixPosition(B.b.matrixWorld); });
+      world(CW >> 1, v); pin.copy(v); fwd.setFromMatrixColumn(mesh.matrixWorld, 1).normalize(); var up = clamp(fwd.y * 2 - .9, 0, 1); fwd.setFromMatrixColumn(mesh.matrixWorld, 2); fwd.y = 0; if (fwd.lengthSq() > 1e-9) fwd.normalize().multiplyScalar(up); var far = ready && Math.abs(P[(CW >> 1) * 3] - v.x) + Math.abs(P[(CW >> 1) * 3 + 2] - v.z) > .4; // moved to another spot: hang afresh
+      if (!ready || far || !(dt > 0)){ start(); for (var s = 0; s < 45; s++) step(1 / 90); } else { var m = Math.min(4, Math.ceil(dt / .0112)); for (var q = 0; q < m; q++) step(Math.min(dt, .045) / m); }
+      inv.copy(mesh.matrixWorld).invert(); for (var i = 0; i < n; i++){ v.fromArray(P, i * 3).applyMatrix4(inv); pos.setXYZ(i, v.x, v.y, v.z); } pos.needsUpdate = true; mesh.geometry.computeVertexNormals();
+    };
   }
 
   // fit a gear group to a bone: the old drawing's head centre (0, .1, 0) goes to the real head's centre
@@ -345,6 +380,7 @@
         if (isFinite(back) && isFinite(gb.max.z)){ var wp = new T.Vector3(); tg.getWorldPosition(wp); wp.z += back + .003 - gb.max.z; tg.position.copy(tg.parent.worldToLocal(wp)); }
       }
     }
+    if (av.j && av.j.cape){ var cloth = capeCloth(T, av.j.cape, bones), hang = av.sway; av.sway = function(dt, root){ if (hang) hang(dt, root); cloth(dt); }; }
     av.ready = true;
   }
   var HR_OLD = .175;
@@ -513,7 +549,6 @@
   function petIdle(av, time){
     var J = av.j;
     if (J.pet){ J.pet.position.y = Math.abs(Math.sin(time * 4)) * .03; J.pet.rotation.z = Math.sin(time * 4) * .08; }
-    if (J.cape) J.cape.rotation.x = .12 + Math.sin(time * 1.7) * .06;
     if (J.flame){ var f = .8 + .3 * Math.sin(time * 40); J.flame.scale.set(f, f * 1.3, f); }
   }
 
