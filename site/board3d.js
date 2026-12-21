@@ -41,7 +41,7 @@
     else if (STYLES[id]) s = STYLES[id];
     else if (!id) s = STYLES.classic;
     else { // an unknown kit still looks its own: two hues picked from its id
-      const T = root.THREE, h = hashHue(id), col = (hh, sat, l) => '#' + new T.Color().setHSL(((hh % 1) + 1) % 1, sat, l).getHexString();
+      const T = root.THREE, h = hashHue(id), col = (hh, sat, l) => '#' + new T.Color().setHSL(((hh % 1) + 1) % 1, sat, l).getHexString(T.LinearSRGBColorSpace);
       s = { w: [col(h, 0.85, 0.62), col(h, 0.9, 0.9), col(h + 0.12, 0.8, 0.7)], b: [col(h + 0.5, 0.85, 0.55), col(h + 0.5, 0.9, 0.88), col(h + 0.62, 0.8, 0.65)], seg: 12 + Math.round(h * 20) };
     }
     const extra = def ? { shape: typeof def.shape3d === 'string' ? def.shape3d : '', solidMat: !!def.solid3d || !!s.solidMat } : {};

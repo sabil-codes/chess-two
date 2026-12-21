@@ -396,6 +396,7 @@
       }
     }
     if (av.j && av.j.cape){ holder.updateMatrixWorld(true); capeFit(T, av.j.cape, bones, model); var cloth = capeCloth(T, av.j.cape, bones), hang = av.sway; av.sway = function(dt, root){ if (hang) hang(dt, root); cloth(dt); }; }
+    if (!av.tick) av.tick = function(d, M, state){ fightFace(av, state, d); }; // its face in the ring (site/arena3d.js calls this)
     av.ready = true;
   }
   var HR_OLD = .175;
@@ -589,7 +590,7 @@
   // studio-style reflected light (three.js RoomEnvironment, MIT), loaded the first time a stage is made
   function roomEnv(T, renderer, scene){
     if (!envP) envP = (T.RoomEnvironment ? Promise.resolve() : script(BASE + 'vendor/RoomEnvironment.js')).then(function(){ return true; }, function(){ return false; });
-    envP.then(function(ok){
+    return envP.then(function(ok){
       if (!ok || !T.RoomEnvironment) return;
       try { var pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(new T.RoomEnvironment(), .04).texture; pm.dispose(); } catch (e) {}
     });
@@ -655,7 +656,6 @@
         ['near', 'far'].forEach(function(k){ arena.setSide(k, sides[k] ? sides[k].av : null); if (sides[k]) follow(k, sides[k]); });
         var now = nowMs(), real = ringLast ? (now - ringLast) / 1000 : 1 / 60; ringLast = now; govern(real);
         var dpr0 = dpr; dpr = dpr0 * ctl.scale; size(w, h); dpr = dpr0;
-        on.forEach(function(k){ var av = sides[k].av; if (!av.tick) av.tick = function(d, M, state){ fightFace(av, state, d); }; });
         arena.render(canvas.width, canvas.height, opts.step || Math.min(real, .05));
         ctx.clearRect(0, 0, w, h); ctx.drawImage(canvas, 0, 0, w, h);
         return true;
@@ -783,5 +783,5 @@
     return stage;
   }
 
-  return { build: build, loadMotion: loadMotion, get motion(){ return MOTION; }, MODEL_DIR: MODEL_DIR, skinnedBox: skinnedBox, createStage: createStage, pictureStage: pictureStage, BATTLE: BATTLE, BATTLE_WIDE: BATTLE_WIDE, BACK_YAW: BACK_YAW, animate: animate, POSES: POSES, DUR: DUR, modelFor: modelFor, MODELS: MODELS, attach: attach, TIER_DYE: TIER_DYE };
+  return { build: build, roomEnv: roomEnv, loadMotion: loadMotion, get motion(){ return MOTION; }, MODEL_DIR: MODEL_DIR, skinnedBox: skinnedBox, createStage: createStage, pictureStage: pictureStage, BATTLE: BATTLE, BATTLE_WIDE: BATTLE_WIDE, BACK_YAW: BACK_YAW, animate: animate, POSES: POSES, DUR: DUR, modelFor: modelFor, MODELS: MODELS, attach: attach, TIER_DYE: TIER_DYE };
 });

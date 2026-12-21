@@ -247,7 +247,7 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
   the fighters only).
 - `site/arena3d.js` (ChessTwoArena3D): the ring, gloves, effects, camera, picture finish. `setQuality(0-3)`.
 - `site/avatar3d.js`: the old calls are unchanged (`build`, `createStage`, `stage.draw`, `stage.drawBattle`, `POSES`). New:
-  `loadMotion()`; `stage.fightEvent(type, data)`; `stage.fight`, `stage.arena`, `stage.quality`, `stage.halfRate`. `drawBattle`
+  `loadMotion()`; `roomEnv(T, renderer, scene)` (the room's reflected light, a promise); `stage.fightEvent(type, data)`; `stage.fight`, `stage.arena`, `stage.quality`, `stage.halfRate`. `drawBattle`
   draws the ring once the moves and both models are in, and the old stage before that or if anything fails
   (`createStage(T, {ring: false})` always gives the old stage). Frames that come late make it drop shadows, sharpness and
   effects step by step, then draw every other frame.
