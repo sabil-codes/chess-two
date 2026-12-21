@@ -287,7 +287,10 @@ async function v4Check(chrome) {
     // (v4.5) both players stand together in the battle column beside the board
     if (!await until(inked('battle') + ' > 50', 20000)) errors.push('the battle column with both players did not draw beside the board');
     // (v4.4) both players are the real 3D models, loaded from site/avatars3d/
-    if (!await until(`ChessTwo.avatarModels.w && ChessTwo.avatarModels.w.ready && ChessTwo.avatarModels.b && ChessTwo.avatarModels.b.ready`, 20000)) errors.push('the 3D player models did not finish loading');
+    // the page swaps the models on its next drawn frame, so wait for the new pair (the old pair is already ready);
+    // reading at once raced that frame and saw the old players (v4.6: failed a deploy on the Mac)
+    const want = `(() => { const m = ChessTwo.avatarModels; return !!(m.w && m.w.name === 'magnum' && m.w.ready && m.b && m.b.name === 'danny' && m.b.ready); })()`;
+    if (!await until(want, 20000)) errors.push('the 3D player models did not finish loading');
     const am = await ev(`ChessTwo.avatarModels`);
     if (!am.w || am.w.name !== 'magnum' || !am.w.loaded) errors.push('white should be the Magnum model: ' + JSON.stringify(am.w));
     if (!am.b || am.b.name !== 'danny' || !am.b.loaded) errors.push('black should be the Danny Hammer model: ' + JSON.stringify(am.b));
