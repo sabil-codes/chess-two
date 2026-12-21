@@ -291,8 +291,8 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
       ['k', 'q', 'r', 'b', 'n', 'p'].forEach((t, idx) => {
         const cx = W * (0.12 + idx * 0.152);
         const bob = Math.sin(phase + idx * 0.6) * 1.5;
-        K.drawKitPiece(ctx, { type: t, side: 'w' }, cx, row1 + bob, r * 0.72, kitId, { highlight: idx === 0 });
-        K.drawKitPiece(ctx, { type: t, side: 'b' }, cx, row2 - bob, r * 0.72, kitId, {});
+        K.drawKitPiece(ctx, { type: t, side: 'w' }, cx, row1 + bob, r * 0.54, kitId, { highlight: idx === 0 });
+        K.drawKitPiece(ctx, { type: t, side: 'b' }, cx, row2 - bob, r * 0.54, kitId, {});
       });
     }
   }
@@ -440,8 +440,8 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     x.strokeStyle = B.chalk + '.35)'; x.lineWidth = 1; x.strokeRect(.5, .5, U * 8 - 1, U * 8 - 1);
     if (kitId){
       const row = 'rnbqkbnr';
-      for (let i = 0; i < 8; i++){ K.drawKitPiece(x, { type: row[i], side: 'b' }, (i + .5) * U, .5 * U, U * .4, kitId, {}); K.drawKitPiece(x, { type: 'p', side: 'b' }, (i + .5) * U, 1.5 * U, U * .4, kitId, {});
-        K.drawKitPiece(x, { type: 'p', side: 'w' }, (i + .5) * U, 6.5 * U, U * .4, kitId, {}); K.drawKitPiece(x, { type: row[i], side: 'w' }, (i + .5) * U, 7.5 * U, U * .4, kitId, {}); }
+      for (let i = 0; i < 8; i++){ K.drawKitPiece(x, { type: row[i], side: 'b' }, (i + .5) * U, .5 * U, U * .33, kitId, {}); K.drawKitPiece(x, { type: 'p', side: 'b' }, (i + .5) * U, 1.5 * U, U * .33, kitId, {});
+        K.drawKitPiece(x, { type: 'p', side: 'w' }, (i + .5) * U, 6.5 * U, U * .33, kitId, {}); K.drawKitPiece(x, { type: row[i], side: 'w' }, (i + .5) * U, 7.5 * U, U * .33, kitId, {}); }
     }
     x.restore();
   }
@@ -460,7 +460,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
         for (let i = 0; i < 8; i++) pcs.push({ type: back[i], side: 'b', x: i + .5, y: .5 }, { type: 'p', side: 'b', x: i + .5, y: 1.5 }, { type: 'p', side: 'w', x: i + .5, y: 6.5 }, { type: back[i], side: 'w', x: i + .5, y: 7.5 });
         x.save(); x.translate(ox, 5); x.beginPath(); x.rect(0, 0, U * 8, U * 8); x.clip(); x.fillStyle = '#0d1512'; x.fillRect(0, 0, U * 8, U * 8);
         I0.draw(x, k, { U, N: 8, three: false, pieces: pcs.map(q => ({ p: q, x: q.x, y: q.y })),
-          piece: (q, px, py, s, a) => { x.save(); x.globalAlpha *= a; K.drawKitPiece(x, q, px * U, py * U, U * .4 * s, state.equipped, {}); x.restore(); },
+          piece: (q, px, py, s, a) => { x.save(); x.globalAlpha *= a; K.drawKitPiece(x, q, px * U, py * U, U * .34 * s, state.equipped, {}); x.restore(); },
           board: a => { x.save(); x.globalAlpha = a; x.fillStyle = '#2c4560'; x.fillRect(0, 0, U * 8, U * 8); x.restore(); }, dino: K.drawDino });
         x.restore();
       } else if (p.kind === 'board') boardPreview(x, W, H, p.board, '');
