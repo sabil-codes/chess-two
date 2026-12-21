@@ -26,6 +26,23 @@
 .st-dot.busy{background:var(--brass-2);box-shadow:0 0 6px var(--brass-2)}
 .sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .sec-head h3{margin:0}
+/* (overnight) opponent picker */
+.vs-pick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.lvl{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;border-radius:14px;cursor:pointer;text-align:left;color:var(--ink);font:inherit;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 14%,transparent),rgba(255,255,255,.02));border:1px solid var(--line-2);transition:transform .15s,border-color .15s,box-shadow .15s}
+.lvl b{font:900 18px/1 "Courier New",ui-monospace,monospace;color:var(--c);min-width:34px;padding:6px 7px;border-radius:6px;background:rgba(0,0,0,.35);
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.35),0 0 0 2px color-mix(in srgb,var(--c) 45%,transparent);text-align:center}
+.lvl span{font-weight:700;font-size:16px;margin-top:4px}
+.lvl i{font-style:normal;font-size:12px;color:var(--muted)}
+.lvl:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--c) 60%,transparent)}
+.lvl.on{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 10px 30px -14px var(--c)}
+.vs-riv{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+.rv-p{font-family:inherit;font-weight:600;font-size:13px;line-height:1;padding:8px 12px;border-radius:99px;border:1px solid var(--line-2);background:var(--raise);color:var(--ink);cursor:pointer}
+.rv-p[aria-pressed="true"]{border-color:var(--brass-2);color:var(--brass-2);background:rgba(241,201,106,.08)}
+.vs-riv.off{opacity:.4;pointer-events:none}
+.vs-go{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px}
+@media (max-width:720px){.vs-pick{grid-template-columns:repeat(2,minmax(0,1fr))}.vs-pick .lvl:last-child{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){.lvl{transition:none}}
 </style>
 </head>
 <body>
@@ -52,7 +69,7 @@
     </div>
     <div class="card hover mode rise d3">
       <span class="badge">New</span><h3>Story mode</h3>
-      <p class="muted">Beat 24 satirical opponents from chess history, chapter by chapter. Wins pay Coins and Battle Pass XP, and each chapter gives a piece kit and an intro.</p>
+      <p class="muted">Beat satirical opponents from chess history, chapter by chapter. Wins pay Coins and Battle Pass XP, and each chapter gives a piece kit and an intro.</p>
       <a class="btn primary" href="/story" style="margin-top:auto">Start the story</a>
     </div>
     <div class="card hover mode rise d3">
@@ -61,6 +78,25 @@
       <a class="btn" href="/chess-two/" style="margin-top:auto">Open the board</a>
     </div>
   </div>
+  <section class="card rise" id="vs-card" aria-labelledby="vs-h">
+    <div class="sec-head"><h3 id="vs-h">Pick your opponent</h3><span class="muted" style="font-size:13px">Casual, never rated</span></div>
+    <div class="vs-pick" role="group" aria-label="Computer level">
+      <button type="button" class="lvl" data-vs="easy" style="--c:#5cc28f"><b>1</b><span>Easy</span><i>Learning the throws</i></button>
+      <button type="button" class="lvl on" data-vs="normal" style="--c:#5aa9ff" aria-pressed="true"><b>2</b><span>Normal</span><i>Plays the obvious shot</i></button>
+      <button type="button" class="lvl" data-vs="hard" style="--c:#f1a24a"><b>3</b><span>Hard</span><i>Reads two moves ahead</i></button>
+      <button type="button" class="lvl" data-vs="master" style="--c:#e8404a"><b>4</b><span>Master</span><i>Punishes every miss</i></button>
+      <button type="button" class="lvl" data-vs="pvp" style="--c:#b37cff"><b>2P</b><span>Same screen</span><i>Two players, one device</i></button>
+    </div>
+    <div class="vs-riv" role="group" aria-label="Who the computer plays as">
+      <span class="muted" style="font-size:13px">The computer plays as</span>
+      <button type="button" class="rv-p" data-rival="magnum" aria-pressed="false">Magnum Carlton</button>
+      <button type="button" class="rv-p" data-rival="checkcaru" aria-pressed="false">Checkcaru Nikimura</button>
+      <button type="button" class="rv-p" data-rival="danny" aria-pressed="false">Danny Hammer</button>
+      <button type="button" class="rv-p" data-rival="ray" aria-pressed="false">Ray Bans-Niemann</button>
+      <button type="button" class="rv-p" data-rival="" aria-pressed="false">Plain computer</button>
+    </div>
+    <div class="vs-go"><span class="muted" style="font-size:12px">The rivals are parodies, played by the computer.</span><a class="btn primary" id="vs-go" href="/chess-two/?vs=normal">Play</a></div>
+  </section>
   <div class="card rise" id="presence-banner" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
       <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#5cc28f;box-shadow:0 0 10px rgba(92,194,143,.75)" aria-hidden="true"></span>
@@ -130,6 +166,27 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
     for (const a of document.querySelectorAll('[data-ranked]')){ a.textContent = 'Play as guest'; a.dataset.guest = a.getAttribute('href'); }
   }
 }));
+</script>
+<script>
+// (overnight) opponent picker: level and rival, remembered with the game page's own rival setting
+addEventListener('DOMContentLoaded', () => {
+  const card = document.getElementById('vs-card'), go = document.getElementById('vs-go'), riv = card.querySelector('.vs-riv');
+  let vs = 'normal', rival = 'magnum';
+  try { const v = localStorage.getItem('chess-two-rival'); if (v !== null) rival = v; } catch (e) {}
+  function sync(){
+    for (const b of card.querySelectorAll('[data-vs]')){ const on = b.dataset.vs === vs; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+    for (const b of card.querySelectorAll('[data-rival]')) b.setAttribute('aria-pressed', b.dataset.rival === rival);
+    riv.classList.toggle('off', vs === 'pvp');
+    go.href = '/chess-two/?vs=' + vs + (vs === 'pvp' ? '' : '&rival=' + encodeURIComponent(rival));
+  }
+  card.addEventListener('click', e => {
+    const l = e.target.closest('[data-vs]'), r = e.target.closest('[data-rival]');
+    if (l) vs = l.dataset.vs; else if (r) rival = r.dataset.rival; else return;
+    if (window.SquarelessSfx) SquarelessSfx.play('select');
+    sync();
+  });
+  sync();
+});
 </script>
 </body>
 </html>

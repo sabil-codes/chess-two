@@ -2253,6 +2253,10 @@ function storyOver(){
       if (d && d.balance !== undefined && window.C2 && C2.setCoins) C2.setCoins(d.balance); }).catch(() => {});
 }
 let RIVAL = 'magnum'; try { const v = localStorage.getItem('chess-two-rival'); if (v !== null) RIVAL = v; } catch (e) {} // the computer plays as a parody rival unless you pick plain
+// (overnight) the Play page's opponent picker opens the board with ?vs=<level>&rival=<id>
+{ const q = new URLSearchParams(location.search), v = q.get('vs'), r = q.get('rival');
+  if (!STORY_ID && ['easy','normal','hard','master','pvp'].includes(v)){ st.mode = v; el('mode').value = v; }
+  if (!STORY_ID && r !== null && [...el('rival').options].some(o => o.value === r)){ RIVAL = r; try { localStorage.setItem('chess-two-rival',RIVAL); } catch (e) {} } }
 const BATTLE_FPS30 = (() => { try { return matchMedia('(max-width: 860px)').matches || (navigator.deviceMemory && navigator.deviceMemory <= 4); } catch (e) { return true; } })();
 let battleAcc = 1, budTime = 0, emoteAt = 0, rival = null, MY_AV = null, AVSTAGE = null, AVLOAD = null;
 const AVR = {w:null, b:null}; // built 3D avatars: {key, av}
