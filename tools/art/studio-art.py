@@ -189,7 +189,7 @@ def convert(src, dst_noext, w):
         r = subprocess.run(['sips', '-s', 'format', 'jpeg', '-s', 'formatOptions', '82', '--resampleWidth', str(w), src, '--out', dst], capture_output=True)
         if r.returncode: return dst, 'jpg', 'sips: ' + r.stderr.decode()[:200]
     size = os.path.getsize(dst)
-    return dst, os.path.splitext(dst)[1][1:], (f'only {size} bytes' if size < 12000 else None)
+    return dst, os.path.splitext(dst)[1][1:], (f'only {size} bytes' if size < max(4000, w * w // 120) else None)
 
 # ---- the repo ----
 def sh(cmd, cwd=None):
@@ -241,18 +241,27 @@ def everything():
     todo = [a for a in assets if done.get(a['id'], {}).get('sig') != sig(a) or not os.path.exists(done[a['id']]['file'])]
     say(f'{len(assets)} graphics, {len(assets) - len(todo)} already made, {len(todo)} to make')
     t0 = time.time()
+    skipped = []
     for i, a in enumerate(todo):
-        wait_free()
         stem = os.path.join(raw, a['id'].replace('/', '__'))
-        make(kind, base, keys, a, neg, stem + '.raw')
-        path, ext, prob = convert(stem + '.raw', stem, a['w']); os.remove(stem + '.raw')
-        if prob: die(f'{a["id"]} came out wrong ({prob}). Run again to retry; finished graphics are kept.')
+        prob = None
+        for attempt in (0, 1):                      # one retry with another seed, then skip it and go on
+            wait_free()
+            b = dict(a, seed=a['seed'] + 7919 * attempt)
+            make(kind, base, keys, b, neg, stem + '.raw')
+            path, ext, prob = convert(stem + '.raw', stem, a['w']); os.remove(stem + '.raw')
+            if not prob: break
+            say(f'  {a["id"]} came out wrong ({prob})' + ('; trying once more' if not attempt else '; skipped for now'))
+        if prob: skipped.append(a['id']); continue
         done[a['id']] = {'sig': sig(a), 'file': path, 'ext': ext}
         json.dump(done, open(os.path.join(CACHE, 'done.json'), 'w'))
         el = time.time() - t0; say(f'  {i + 1}/{len(todo)} made, about {round(el / (i + 1) * (len(todo) - i - 1) / 60)} min left')
+    if skipped: say(f'{len(skipped)} graphics came out wrong twice and were left out (run again later to retry them): ' + ', '.join(skipped))
+    if not any(a['id'] in done for a in assets): die('no graphic was made')
     ad = os.path.join(wt, 'site', 'art'); shutil.rmtree(ad, ignore_errors=True)
     idx = {}
     for a in assets:
+        if a['id'] not in done or not os.path.exists(done[a['id']]['file']): continue
         d = done[a['id']]; dst = os.path.join(ad, a['id'] + '.' + d['ext']); os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copy(d['file'], dst); idx[a['id']] = d['ext']
     with open(os.path.join(ad, 'index.js'), 'w') as f:

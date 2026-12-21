@@ -118,6 +118,44 @@
   const here = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
   const link = (href, text, keep) => `<a href="${href}"${keep ? ' class="keep"' : ''}${here === href.replace(/\.html$/, '') ? ' aria-current="page"' : ''}>${text}</a>`;
 
+  // 8-bit page music (site/music.js): a theme on the home page, the story, the shop and the pass, after the first click,
+  // with a small button in the top bar to turn it off (remembered). The game page plays its own battle themes.
+  const PAGE_MUSIC = { '/': 'menu', '/story': 'story', '/shop': 'menu', '/battlepass': 'menu', '/play': 'menu' };
+  function pageMusic(bar){
+    const theme = PAGE_MUSIC[here]; if (!theme) return;
+    const go = () => {
+      const M = window.SquarelessMusic; if (!M) return;
+      const acc = bar.querySelector('.account');
+      if (acc && !bar.querySelector('#music-toggle')){
+        const b = document.createElement('button'); b.className = 'btn ghost sm'; b.id = 'music-toggle';
+        const sync = () => { b.textContent = M.on() ? '\u266B Music on' : '\u266B Music off'; b.setAttribute('aria-pressed', String(M.on())); };
+        b.addEventListener('click', () => { M.toggle(); if (M.on()) M.play(theme); sync(); });
+        sync(); acc.prepend(b);
+      }
+      M.play(theme);
+    };
+    if (window.SquarelessMusic) return go();
+    if (!window.SquarelessSfx){ const f = document.createElement('script'); f.src = '/sfx.js'; f.defer = true; document.head.append(f); }
+    const sc = document.createElement('script'); sc.src = '/music.js'; sc.onload = go; document.head.append(sc);
+  }
+
+  // page backdrops from the overnight art run (site/art/backdrops/*), behind the page, faded so text stays easy to read
+  const BACKDROP = { '/': 'home', '/story': 'story', '/shop': 'shop', '/battlepass': 'battlepass', '/about': 'about', '/play': 'game' };
+  function backdrop(){
+    const id = BACKDROP[here]; if (!id) return;
+    const apply = () => {
+      const A = window.SquarelessArt || {}, k = 'backdrops/' + id; if (!A[k]) return;
+      const dark = matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+      const veil = dark ? 'rgba(15,23,21,.86)' : 'rgba(236,240,236,.84)';
+      document.body.classList.add('has-backdrop');
+      document.body.style.backgroundImage = `linear-gradient(${veil}, ${veil}), url(/art/${k}.${A[k]})`;
+      document.body.style.backgroundSize = 'cover'; document.body.style.backgroundAttachment = 'fixed'; document.body.style.backgroundPosition = 'center';
+    };
+    if (window.SquarelessArt) return apply();
+    const sc = document.createElement('script'); sc.src = '/art/index.js'; sc.onload = apply; document.head.append(sc);
+  }
+  backdrop();
+
   function topbar(user){
     const bar = document.createElement('header');
     bar.className = 'topbar';
@@ -140,6 +178,7 @@
       <div class="account">${whoHTML}</div>
     </div>`;
     document.body.prepend(bar);
+    pageMusic(bar);
     // (v4.5) phones: the top menu only has room for Play, so every page gets a tab bar along the bottom
     const tabs = document.createElement('nav');
     tabs.className = 'tabbar'; tabs.setAttribute('aria-label', 'Sections');

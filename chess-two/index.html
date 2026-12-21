@@ -161,7 +161,7 @@ button.danger{background:var(--hit);color:#fff;border-color:transparent}
 .netcode{font-weight:700;color:var(--ink);letter-spacing:.08em}
 .tag{margin:0 0 14px;color:var(--muted);font-size:15px;line-height:1.4}
 
-#fx-toggle{width:100%}
+#fx-toggle,#music-btn{width:100%}
 /* FX: slow ambient light drifting behind the page (decorative, never takes clicks) */
 body::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;
   background:radial-gradient(38% 34% at 28% 30%,rgba(37,85,74,.2),transparent 70%),radial-gradient(34% 40% at 76% 68%,rgba(181,134,31,.13),transparent 70%),radial-gradient(28% 30% at 62% 18%,rgba(37,85,74,.13),transparent 70%);
@@ -347,6 +347,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
           <button id="pause">Pause</button>
         </div>
         <div class="row"><button id="sound" aria-pressed="true">Sound on</button><button id="fx-toggle" aria-pressed="true">Effects on</button></div>
+        <div class="row"><button id="music-btn" aria-pressed="true">Music on</button></div>
       </div>
       <div class="ranked" id="ranked" hidden>
         <h2 id="rk-title">Ranked</h2>
@@ -1601,6 +1602,7 @@ function startGame(){
   st.running = true; st.paused = false; st.count = START_T;
   const gd = gsiStart(false); if (gd && !NET) st.count = Math.max(START_T,gd+.5);
   st.startedAt = performance.now(); buddyRefresh();
+  battleMusic();
   STORY_SENT = false; delete el('ov-btn').dataset.story;
   if (STORY && SITE_USER) fetch('/api/story/'+encodeURIComponent(STORY.o.id)+'/start',{method:'POST',headers:{'content-type':'application/json'},body:'{}'})
     .then(r => r.json()).then(d => { STORY_TICKET = d && d.ticket || null; }).catch(() => { STORY_TICKET = null; });
@@ -1608,10 +1610,27 @@ function startGame(){
   el('ov-quip').hidden = true;
   el('overlay').hidden = true;
 }
+// 8-bit music (site/music.js): a battle theme for each game, a boss theme for the rivals, a jingle at the end
+const MUSIC = () => window.SquarelessMusic;
+function battleTrack(){
+  const M = MUSIC(); if (!M) return null;
+  if (STORY) return M.pickFor({opponent: STORY.o.id, chapter: STORY.ch.n});
+  return M.pickFor({mode: st.mode, online: !!NET});
+}
+function battleMusic(){
+  if (!soundOn) return;
+  SFX('intro');
+  setTimeout(() => { const M = MUSIC(), t = battleTrack(); if (M && t && st.running && !st.over) M.play(t); }, 950);
+}
+function endMusic(result){ const M = MUSIC(); if (!M) return; setTimeout(() => M.jingle(result === 'draw' ? 'draw' : result === 'won' ? 'victory' : 'defeat'), 450); }
+function syncMusicBtn(){ const b = el('music-btn'), M = MUSIC(); if (!b) return; const on = !M || M.on(); b.textContent = on ? 'Music on' : 'Music off'; b.setAttribute('aria-pressed',String(on)); }
+el('music-btn').addEventListener('click', () => { const M = MUSIC(); if (!M) return; M.toggle(); if (M.on() && st.running && !st.over){ const t = battleTrack(); if (t) M.play(t); } syncMusicBtn(); });
+setTimeout(function syncMusicLoad(){ if (MUSIC()) syncMusicBtn(); else setTimeout(syncMusicLoad, 400); }, 400);
 function togglePause(){
   if (!st.running || st.over) return;
   if (NET && NET.role !== 'host'){ if (NET.role === 'guest') netSend({k:'p'}); return; }
   st.paused = !st.paused;
+  if (MUSIC()) MUSIC().duck(st.paused);
   el('pause').textContent = st.paused ? 'Resume' : 'Pause';
 }
 function syncRulesText(){
@@ -1639,6 +1658,7 @@ el('sound').addEventListener('click', () => {
   if (soundOn){ audioInit(); if (AC && AC.state === 'suspended') AC.resume().catch(() => {}); }
   if (window.SquarelessSfx) window.SquarelessSfx.setMuted(!soundOn);
   if (!soundOn && window.speechSynthesis) speechSynthesis.cancel();
+  if (MUSIC()){ MUSIC().sync(); if (soundOn && st.running && !st.over){ const t = battleTrack(); if (t) MUSIC().play(t); } }
   syncSound();
 });
 syncSound();
@@ -2197,7 +2217,7 @@ const BATTLE_FPS30 = (() => { try { return matchMedia('(max-width: 860px)').matc
 let battleAcc = 1, budTime = 0, emoteAt = 0, rival = null, MY_AV = null, AVSTAGE = null, AVLOAD = null;
 const AVR = {w:null, b:null}; // built 3D avatars: {key, av}
 const CHS = () => window.ChessTwoCharacters, PLS = () => window.ChessTwoParodyLines, AVS = () => window.ChessTwoAvatars;
-['avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','voices.js','story.js'].forEach(f => {
+['avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','voices.js','story.js','music.js'].forEach(f => {
   const sc = document.createElement('script');
   sc.src = ON_SITE ? '/'+f : '../site/'+f; sc.onload = () => { storyInit(); buddyRefresh(); applyBoard(); }; sc.onerror = () => {};
   document.head.appendChild(sc);
@@ -2669,7 +2689,9 @@ const FX = (() => {
     for (let i = 0; i < 28; i++) spark(p.x,p.y,0,'226,180,70',rnd(.7,1.3),rnd(.03,.055),{cx:p.x,cy:p.y,a:i/28*TAU,rad:R*.4,va:rnd(4,7),vr:rnd(.7,1.4)});
   }
   function onOver(){
-    SFX(NET ? (st.over === mySide() ? 'win' : 'lose') : (st.over === 'w' ? 'win' : 'lose'));
+    const won = NET ? st.over === mySide() : st.over === 'w';
+    SFX('checkmate'); SFX(won ? 'win' : 'lose');
+    endMusic(won ? 'won' : 'lost');
     const k = pieces.find(q => q.alive && q.type === 'k' && q.side === st.over);
     const x = k ? k.x : 4, y = k ? k.y : 4;
     ring(x,y,R,6.5,1.8,'196,149,43',.08); ring(x,y,R,4.5,1.3,'242,238,226',.04);
@@ -2694,6 +2716,7 @@ const FX = (() => {
         if (m.type === 'p' && p.type === 'q') onPromote(p);
       }
       m.fast = mv && Math.hypot(m.vx,m.vy) > P.speed*1.12; // a fast flick (seen from motion, so the online guest sees it too)
+      if (m.fast && !m.wasFast) SFX('dash'); m.wasFast = m.fast;
       if (m.fast){
         if (m.ink) m.ink.hot = true;
         const v = Math.hypot(m.vx,m.vy) || 1;
@@ -2711,7 +2734,7 @@ const FX = (() => {
     if (st.running && turns() && !st.over && st.turn !== lastTurn && lastTurn !== null) sweep = {side:st.turn,t:0};
     lastTurn = st.running ? st.turn : null;
     if (st.over && !lastOver && st.over !== 'draw') onOver();
-    if (st.over === 'draw' && lastOver !== 'draw') SFX('draw');
+    if (st.over === 'draw' && lastOver !== 'draw'){ SFX('draw'); endMusic('draw'); }
     const ck = !!(st.check && (st.check.w || st.check.b)); if (ck && !lastCk && !st.over) SFX('check'); lastCk = ck;
     lastOver = st.over;
     if (sweep && (sweep.t += dt) > 1.1) sweep = null;

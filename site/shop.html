@@ -68,6 +68,7 @@
 .bundle-items{margin:0;padding-left:18px;font-size:13px;color:var(--ink)}.bundle-items li.have{color:var(--muted)}
 .perk-card .pill.parody{color:var(--teal);border-color:rgba(92,194,180,.35)}
 .kit-art{width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:12px;display:block}
+.item-art{aspect-ratio:1/1;max-height:220px;object-fit:contain;background:var(--panel)}
 .kit-3d{width:100%;aspect-ratio:1.5/1;border-radius:12px;overflow:hidden;position:relative;background:#050b0a;border:1px solid var(--line)}
 .kit-3d canvas{width:100% !important;height:100% !important;display:block}
 .kit-try button{background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
@@ -391,7 +392,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     const spot = p.kind === 'skin' || p.kind === 'gear' || p.kind === 'emotes';
     return `<div class="card hover kit-card perk-card" data-pid="${esc(p.id)}"${spot ? ' data-spot="1" title="Click to see it up close"' : ''}>
       <div class="kit-meta"><h3>${esc(p.name)}</h3>${badge}</div>
-      <canvas class="kit-preview" width="380" height="180" aria-label="${esc(p.name)} preview"></canvas>
+      ${window.SquarelessArt && window.SquarelessArt['items/' + p.id] ? `<img class="kit-art item-art" src="/art/items/${esc(p.id)}.${window.SquarelessArt['items/' + p.id]}" alt="" loading="lazy">` : ''}<canvas class="kit-preview" width="380" height="180" aria-label="${esc(p.name)} preview"></canvas>
       <p class="muted" style="font-size:14px">${esc(p.blurb)}</p>${FLAVOR[p.id] ? `<p class="flavor">${esc(FLAVOR[p.id])}</p>` : ''}${items}
       <div class="kit-foot"><span class="hint">${hint}</span><span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">${tryIt}${action}</span></div>
     </div>`;

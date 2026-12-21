@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js" defer></script>
+<script src="/art/index.js" defer></script>
 <script src="/content-pack.js" defer></script>
 <title>Battle Pass · Squareless Chess</title>
 <style>
@@ -31,6 +32,7 @@
 .rw.none{opacity:.45}
 .features{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:14px}
 .features .card{padding:16px}
+.rw-art{width:64px;height:64px;border-radius:10px;object-fit:cover;float:right;margin:0 0 6px 10px;background:var(--panel)}
 </style>
 </head>
 <body>
@@ -65,7 +67,10 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     else if (!r.made) act = '<span class="pill" title="The factory designed this one; it is still being made">Being made</span>';
     else if (r.ready) act = `<button class="btn sm primary" data-claim="${t.n}" data-track="${track}">Claim</button>`;
     else if (track === 'premium' && !bp.premium && bp.xp >= t.xp) act = '<span class="pill">Premium</span>';
-    return `<div class="rw ${track}"><span class="k">${track === 'free' ? 'Free' : 'Premium'} · ${esc(KIND[r.type] || r.type)}</span><span class="nm">${esc(name)}</span>${r.pitch ? `<span class="p">${esc(r.pitch)}</span>` : ''}${act}</div>`;
+    const A = window.SquarelessArt || {}, rid = r.id || String(r.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const aid = A['rewards/' + rid] ? 'rewards/' + rid : A['items/' + rid] ? 'items/' + rid : null;   // pictures from the overnight art run
+    const pic = aid ? `<img class="rw-art" src="/art/${aid}.${A[aid]}" alt="" loading="lazy">` : '';
+    return `<div class="rw ${track}${pic ? ' has-art' : ''}">${pic}<span class="k">${track === 'free' ? 'Free' : 'Premium'} · ${esc(KIND[r.type] || r.type)}</span><span class="nm">${esc(name)}</span>${r.pitch ? `<span class="p">${esc(r.pitch)}</span>` : ''}${act}</div>`;
   }
   function render(){
     if (!bp.season){ $('tiers').innerHTML = '<p class="muted">No season is running right now.</p>'; return; }
@@ -85,7 +90,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   document.addEventListener('click', async e => {
     const c = e.target.closest('[data-claim]'), p = e.target.closest('#buy-premium');
     try {
-      if (c){ c.disabled = true; const d = await C2.api('/api/battlepass/claim', { tier: +c.dataset.claim, track: c.dataset.track }); C2.setCoins(d.coins); C2.toast(`Claimed: ${d.reward.type === 'coins' ? d.reward.amount + ' Coins' : d.reward.name}`); await load(); }
+      if (c){ c.disabled = true; const d = await C2.api('/api/battlepass/claim', { tier: +c.dataset.claim, track: c.dataset.track }); C2.setCoins(d.coins); C2.toast(`Claimed: ${d.reward.type === 'coins' ? d.reward.amount + ' Coins' : d.reward.name}`); if (window.SquarelessSfx) SquarelessSfx.play(d.reward.type === 'coins' ? 'coin' : 'levelup'); await load(); }
       if (p){ p.disabled = true; const d = await C2.api('/api/battlepass/premium', {}); C2.setCoins(d.coins); C2.toast('Premium track unlocked'); await load(); }
     } catch (x){ C2.toast(x.message); if (c) c.disabled = false; if (p) p.disabled = false; }
   });

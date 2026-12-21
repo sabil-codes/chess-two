@@ -1,0 +1,102 @@
+{
+ "about": "Prompts for the Studio versions of the music (tools/music/studio-music.py all). The 8-bit synthesizer versions (tools/music/chiptune.py) are always made too; the site alternates between the two when both exist. Every melody is original: the prompts name a style, never an existing game or tune.",
+ "negative": "vocals, singing, lyrics, orchestra, acoustic, guitar, piano, real instruments, lo-fi hiss, silence",
+ "tracks": [
+  {
+   "id": "menu",
+   "seconds": 60,
+   "seed": 70101,
+   "prompt": "8-bit chiptune instrumental, retro handheld console sound chip, title screen theme, bright and welcoming, 126 BPM, C major, square wave lead melody with vibrato, fast pulse wave arpeggios, triangle wave bass, noise channel drums, crunchy digital sound effects, catchy original melody, loops seamlessly, no vocals"
+  },
+  {
+   "id": "story",
+   "seconds": 60,
+   "seed": 70102,
+   "prompt": "8-bit chiptune instrumental, retro handheld console sound chip, adventure map theme, curious and warm, mid tempo, 108 BPM, A dorian, square wave lead melody with vibrato, fast pulse wave arpeggios, triangle wave bass, noise channel drums, crunchy digital sound effects, catchy original melody, loops seamlessly, no vocals"
+  },
+  {
+   "id": "battle-easy",
+   "seconds": 60,
+   "seed": 70201,
+   "prompt": "8-bit chiptune instrumental, retro handheld console sound chip, light-hearted battle theme, bouncy and playful, 140 BPM, D mixolydian, square wave lead melody with vibrato, fast pulse wave arpeggios, triangle wave bass, noise channel drums, crunchy digital sound effects, catchy original melody, loops seamlessly, no vocals"
+  },
+  {
+   "id": "battle-normal",
+   "seconds": 60,
+   "seed": 70202,
+   "prompt": "8-bit chiptune instrumental, retro handheld console sound chip, driving battle theme, determined and heroic, 150 BPM, A minor, square wave lead melody with vibrato, fast pulse wave arpeggios, triangle wave bass, noise channel drums, crunchy digital sound effects, catchy original melody, loops seamlessly, no vocals"
+  },
+  {
+   "id": "battle-hard",
+   "seconds": 60,
+   "seed": 70203,
+   "prompt": "8-bit chiptune instrumental, retro handheld console sound chip, intense battle theme, galloping rhythm, rising tension, 162 BPM, E harmonic minor, square wave lead melody with vibrato, fast pulse wave arpeggios, triangle wave bass, noise channel drums, crunchy digital sound effects, catchy original melody, loops seamlessly, no vocals"
+  },
+  {
+   "id": "battle-master",
+   "seconds": 60,
+   "seed": 70204,
+   "prompt": "8-bit chiptune instrumental, retro handheld console sound chip, furious final-stage battle theme, relentless and epic, 174 BPM, D phrygian, square wave lead melody with vibrato, fast pulse wave arpeggios, triangle wave bass, noise channel drums, crunchy digital sound effects, catchy original melody, loops seamlessly, no vocals"
+  },
+  {
+   "id": "battle-ch1",
+   "seconds": 60,
+   "seed": 70301,
+   "prompt": "8-bit chiptune instrumental, retro handheld console sound chip, battle theme for a smoky 1850s cafe, jaunty march with gentlemanly swagger, 144 BPM, G major, square wave lead melody with vibrato, fast pulse wave arpeggios, triangle wave bass, noise channel drums, crunchy digital sound effects, catchy original melody, loops seamlessly, no vocals"
+  },
+  {
+   "id": "battle-ch2",
+   "seconds": 60,
+   "seed": 70302,
+   "prompt": "8-bit chiptune instrumental, retro handheld console sound chip, battle theme for an early 1900s salon of theorists, quirky and clever, 148 BPM, F lydian, square wave lead melody with vibrato, fast pulse wave arpeggios, triangle wave bass, noise channel drums, crunchy digital sound effects, catchy original melody, loops seamlessly, no vocals"
+  },
+  {
+   "id": "battle-ch3",
+   "seconds": 60,
+   "seed": 70303,
+   "prompt": "8-bit chiptune instrumental, retro handheld console sound chip, battle theme for a tense 1940s to 1970s clock-ticking rivalry, cold and urgent, 156 BPM, C minor, square wave lead melody with vibrato, fast pulse wave arpeggios, triangle wave bass, noise channel drums, crunchy digital sound effects, catchy original melody, loops seamlessly, no vocals"
+  },
+  {
+   "id": "battle-ch4",
+   "seconds": 60,
+   "seed": 70304,
+   "prompt": "8-bit chiptune instrumental, retro handheld console sound chip, battle theme for a hall of swindlers and tricksters, sneaky and wild, 160 BPM, G harmonic minor, square wave lead melody with vibrato, fast pulse wave arpeggios, triangle wave bass, noise channel drums, crunchy digital sound effects, catchy original melody, loops seamlessly, no vocals"
+  },
+  {
+   "id": "battle-ch5",
+   "seconds": 60,
+   "seed": 70305,
+   "prompt": "8-bit chiptune instrumental, retro handheld console sound chip, battle theme for a grand world tour, sweeping and adventurous, 152 BPM, A# dorian, square wave lead melody with vibrato, fast pulse wave arpeggios, triangle wave bass, noise channel drums, crunchy digital sound effects, catchy original melody, loops seamlessly, no vocals"
+  },
+  {
+   "id": "boss-checkcaru",
+   "seconds": 60,
+   "seed": 70401,
+   "prompt": "8-bit chiptune instrumental, retro handheld console sound chip, boss battle theme for a hyperactive streamer rival, frantic, flashy, over the top, 176 BPM, G# mixolydian, square wave lead melody with vibrato, fast pulse wave arpeggios, triangle wave bass, noise channel drums, crunchy digital sound effects, catchy original melody, loops seamlessly, no vocals"
+  },
+  {
+   "id": "boss-magnum",
+   "seconds": 60,
+   "seed": 70402,
+   "prompt": "8-bit chiptune instrumental, retro handheld console sound chip, final boss battle theme for a champion in shorts, grand, dramatic, menacing but fun, 168 BPM, D harmonic minor, square wave lead melody with vibrato, fast pulse wave arpeggios, triangle wave bass, noise channel drums, crunchy digital sound effects, catchy original melody, loops seamlessly, no vocals"
+  },
+  {
+   "id": "victory",
+   "seconds": 8,
+   "seed": 70501,
+   "prompt": "8-bit chiptune instrumental, retro handheld console sound chip, short victory fanfare jingle, triumphant, 150 BPM, C major, square wave lead melody with vibrato, fast pulse wave arpeggios, triangle wave bass, noise channel drums, crunchy digital sound effects, catchy original melody, no vocals"
+  },
+  {
+   "id": "defeat",
+   "seconds": 8,
+   "seed": 70502,
+   "prompt": "8-bit chiptune instrumental, retro handheld console sound chip, short defeat jingle, sad but funny, 104 BPM, A minor, square wave lead melody with vibrato, fast pulse wave arpeggios, triangle wave bass, noise channel drums, crunchy digital sound effects, catchy original melody, no vocals"
+  },
+  {
+   "id": "draw",
+   "seconds": 8,
+   "seed": 70503,
+   "prompt": "8-bit chiptune instrumental, retro handheld console sound chip, short neutral jingle for a draw, shrug-like, 120 BPM, G mixolydian, square wave lead melody with vibrato, fast pulse wave arpeggios, triangle wave bass, noise channel drums, crunchy digital sound effects, catchy original melody, no vocals"
+  }
+ ]
+}
