@@ -866,21 +866,27 @@ function drawGlyph(type, side, x, y, size, glow, glowCol, r){
 function drawPiece(p){
   const lift = p.h*U*.6*LIFT(), sc = 1+.3*p.h, x = p.x*U, y = p.y*U-lift;
   FX.pieceIn(p,x,y);
-  // drawn a little smaller for pawns, full size for kings and queens, so the types differ at a glance (site/kits.js)
-  const KL = window.ChessTwoKits, K = kit(), sz = KL && KL.SIZE && !(K && K.kitMap[KIT].sized) ? KL.SIZE[p.type] || 1 : 1;
-  const r = drawRad(p)*U*sc*(K ? 1 : sz), dim = p.mv ? 1 : (turns() ? (p.rest > 0 ? .45 : 1) : (p.cd > 0 ? .7 : 1));
-  if (K){ // a piece kit draws its own shadow, body and glyph, upright for either player
+  const KL = window.ChessTwoKits, dim = p.mv ? 1 : (turns() ? (p.rest > 0 ? .45 : 1) : (p.cd > 0 ? .7 : 1));
+  if (KL){ // site/kits.js draws the figure and a faint ring at its hitbox, upright for either player
+    const r = drawRad(p)*U*sc, hit = G.rad(p)*U*sc, on = st.sel === p || (st.hover === p && !st.sel);
+    const ready = !p.mv && (turns() ? !(p.rest > 0) && p.side === st.turn && st.phase === 'aim' : !(p.cd > 0));
     ctx.save(); ctx.globalAlpha *= Math.max(.6,dim); ctx.translate(x,y); if (FLIP()) ctx.rotate(Math.PI);
-    try { K.drawKitPiece(ctx,p,0,0,r,KIT,{highlight:st.sel === p}); } catch (e) { KIT = ''; }
-    ctx.restore(); ctx.beginPath(); ctx.arc(x,y,r*sz,0,Math.PI*2);
-  } else {
+    try { KL.drawKitPiece(ctx,p,0,0,r,KIT || 'classic',{hit, ready, highlight:on}); } catch (e) { KIT = ''; }
+    ctx.restore();
+    if (!p.mv && !turns() && p.cd > 0){ // cooling down: the ring fills up again
+      ctx.save(); ctx.strokeStyle = C.brass; ctx.lineWidth = Math.max(2,U*.045); ctx.lineCap = 'round';
+      const a0 = FLIP() ? Math.PI/2 : -Math.PI/2; ctx.beginPath(); ctx.arc(x,y,hit,a0,a0+Math.PI*2*(1-p.cd/Math.max(.01,P.cooldown))); ctx.stroke(); ctx.restore();
+    }
+    FX.pieceOut(); return;
+  }
+  // without kits.js: plain discs
+  const r = drawRad(p)*U*sc;
   ctx.fillStyle = `rgba(0,0,0,${.28-.14*p.h})`;
   ctx.beginPath(); ctx.ellipse(p.x*U,p.y*U+drawRad(p)*U*.7*LIFT(),drawRad(p)*U*.78*(1-.2*p.h),drawRad(p)*U*.22*(1-.2*p.h),0,0,Math.PI*2); ctx.fill();
   const W = p.side === 'w';
   const gr = ctx.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);
   gr.addColorStop(0,W?'#ffffff':'#4a4038'); gr.addColorStop(1,W?'#d9d1bb':'#1c1814');
   ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
-  }
   let glow = 0, glowCol = C.brass;
   if (!p.mv){
     if (turns()){
@@ -896,12 +902,7 @@ function drawPiece(p){
   ctx.strokeStyle = (st.sel === p || (st.hover === p && !st.sel) ? C.brass : 'rgba(212,166,64,.55)');
   ctx.lineWidth = Math.max(1,U*.02); ctx.stroke();
   ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
-  if (!K){
-    const a0 = ctx.globalAlpha; ctx.globalAlpha = a0*dim;
-    drawGlyph(p.type,p.side,x,y,r*1.35,0,null,r);
-    if (KL && KL.typeMarks){ ctx.save(); ctx.translate(x,y); if (FLIP()) ctx.rotate(Math.PI); KL.typeMarks(ctx,p.type,p.side,0,0,r); ctx.restore(); }
-    ctx.globalAlpha = a0;
-  }
+  const a0 = ctx.globalAlpha; ctx.globalAlpha = a0*dim; drawGlyph(p.type,p.side,x,y,r*1.35,0,null,r); ctx.globalAlpha = a0;
   FX.pieceOut();
 }
 function drawAim(a){
@@ -2245,7 +2246,6 @@ el('chat-form').addEventListener('submit', e => {
   RK.ws.send(JSON.stringify({t:'chat',text:t})); el('chat-input').value = '';
 });
 // Piece kits come from site/kits.js: /kits.js on the website, ../site/kits.js from a saved copy. Without it, default discs.
-// 'classic' is the page's own disc drawing, which keeps dark glyphs on white pieces.
 let KIT = ''; try { KIT = localStorage.getItem('chess-two-kit') || ''; } catch (e) {}
 const KIT_FORCE = new URLSearchParams(location.search).get('kit') || ''; // ?kit=<id> previews a kit (the Shop's Try it)
 if (KIT_FORCE) KIT = KIT_FORCE;
