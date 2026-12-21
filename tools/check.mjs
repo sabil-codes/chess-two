@@ -469,11 +469,35 @@ async function siteCheck(chrome) {
       await shot('phone-game.png');
     }
     await c.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
-    // the Shop: every board and bundle can be seen in 2D and 3D
+    // the Shop: every set, board and bundle can be seen in 2D and 3D, right there (site/shop-preview.js)
     await c.send('Page.navigate', { url: base + '/shop' });
-    if (!await until(`document.querySelectorAll('#perks-groups a[href*="view=3d"]').length >= 9`, 15000)) errors.push('the Shop has no See in 3D button on each board and bundle');
+    if (!await until(`document.querySelectorAll('#perks-groups [data-see="3d"]').length >= 9`, 15000)) errors.push('the Shop has no See in 3D button on each board and bundle');
     if (!await until(inked('#perks-groups .perk-card[data-pid="board-grove"] canvas') + ' > 50', 8000)) errors.push('the Grove board preview did not draw in the Shop');
     await shot('shop-boards.png');
+    // the preview: a set's pieces in 2D and 3D, the set on another board, nothing cut off, on a desktop and on a phone
+    if (!await until(`!!document.querySelector('[data-item="kit:dinosaurs"] [data-see="2d"]')`, 8000)) errors.push('the Shop has no See in 2D button on the Dinosaurs set');
+    else for (const [name, W, H, dpr] of [['desktop', 1400, 900, 1], ['phone', 390, 844, 3]]) {
+      await c.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: dpr, mobile: dpr > 1 });
+      await ev(`document.querySelector('[data-item="kit:dinosaurs"] [data-see="2d"]').click()`);
+      if (!await until(inked('.pv-cv') + ' > 500', 5000)) errors.push(name + ': the preview did not draw a piece in 2D');
+      await ev(`document.querySelector('.pv-step.next').click()`);
+      if (!/knight: Velociraptor/.test(await ev(`document.querySelector('.pv-cap b').textContent`))) errors.push(name + ': Next piece did not show the knight');
+      const cut = await ev(`[...document.querySelectorAll('.pv button, .pv-stage')].filter(b => b.offsetParent && !b.closest('.pv-row')).filter(b => { const r = b.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth + 1; }).map(b => b.textContent || b.className)`);
+      if (cut.length) errors.push(name + ': the preview runs off the side of the screen: ' + cut.join(', '));
+      const bar = await ev(`document.querySelector('.pv-buy').getBoundingClientRect().bottom`);
+      if (bar > H + 1) errors.push(name + ': the preview\u2019s buy bar is below the screen');
+      await sleep(300); await shot(`shop-preview-${name}-2d.png`);
+      await ev(`document.querySelector('.pv [data-dim="3d"]').click()`);
+      if (!await until(`!!document.querySelector('.pv.is3d .pv-3d canvas')`, 8000)) errors.push(name + ': the preview did not switch to 3D');
+      await sleep(900); await shot(`shop-preview-${name}-3d.png`);
+      await ev(`document.querySelector('.pv [data-view="board"]').click(); document.querySelector('.pv [data-pv="boards"] [data-id="dig"]').click()`);
+      if (await ev(`document.querySelector('.pv-cap b').textContent`) !== 'Dinosaurs on Fossil Dig Site') errors.push(name + ': the preview did not put the set on another board');
+      await sleep(1600); await shot(`shop-preview-${name}-board.png`);
+      await ev(`document.querySelector('.pv [data-pv="close"]').click()`); await sleep(200);
+      if (await ev(`!document.querySelector('.pv').hidden || !!document.querySelector('.pv-3d canvas')`)) errors.push(name + ': closing the preview left it, or its 3D view, behind');
+      if (await ev(`location.pathname`) !== '/shop') errors.push(name + ': the preview left the Shop');
+    }
+    await c.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
     // (v4.6) the factory's kits in the Shop, story mode (map, scene, a story game) and the Battle Pass
     if (!await until(inked('#kits .kit-card:nth-child(10) canvas') + ' > 50', 8000)) errors.push('the first factory kit (Paris Cafe) did not draw in the Shop');
     await c.send('Page.navigate', { url: base + '/story' });

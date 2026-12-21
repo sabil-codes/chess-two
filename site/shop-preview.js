@@ -133,7 +133,7 @@
   function create(opts) {
     const K = opts.kits, BD = opts.boards, IN = opts.intros;
     const STILL = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    const VIEW_NAMES = { piece: 'Each piece', board: 'On the board', intro: 'Opening show', outfit: 'Outfit' };
+    const VIEW_NAMES = { piece: 'Pieces', board: 'Board', intro: 'Opening', outfit: 'Outfit' };
     const store = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private window */ } } };
 
     const el = document.createElement('div');

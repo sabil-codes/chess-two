@@ -92,10 +92,10 @@
 .kit-card[data-item]{cursor:pointer}
 /* the in-shop preview (site/shop-preview.js): a sheet with a stage, what to put on it, and a bar that buys it */
 .pv{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:rgba(5,10,8,.84);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
-.pv-box{display:flex;flex-direction:column;width:min(920px,100%);max-height:100%;overflow:hidden;background:linear-gradient(160deg,#152420,#0b1411);border:1px solid var(--line-2);border-radius:18px;animation:rise .3s var(--ease) both}
-.pv-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 18px 12px}
+.pv-box{display:flex;flex-direction:column;width:min(920px,100%);max-height:calc(100dvh - 40px);overflow:hidden;background:linear-gradient(160deg,#152420,#0b1411);border:1px solid var(--line-2);border-radius:18px;animation:rise .3s var(--ease) both}
+.pv-head{display:flex;align-items:flex-start;justify-content:space-between;flex:none;gap:12px;padding:16px 18px 12px}
 .pv-head h3{font-size:24px;margin-top:4px}
-.pv-body{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:22px;padding:0 18px 16px;overflow-y:auto;overscroll-behavior:contain;min-height:0}
+.pv-body{display:grid;flex:1 1 auto;align-content:start;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:22px;padding:0 18px 16px;overflow-y:auto;overscroll-behavior:contain;min-height:0}
 .pv-show{position:relative}
 .pv-stage{position:relative;width:100%;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#050b0a;border:1px solid var(--line-2);touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .pv.is3d .pv-stage{cursor:grab} .pv.is3d .pv-stage:active{cursor:grabbing}
@@ -105,7 +105,7 @@
 .pv-step.prev{left:8px} .pv-step.next{right:8px} .pv-step:hover{border-color:var(--brass)}
 .pv-cap{display:flex;justify-content:space-between;gap:12px;font-size:14px;margin-top:8px;min-height:1.6em}
 .pv-side{display:grid;gap:16px;align-content:start;min-width:0}
-.pv-modes{display:flex;flex-wrap:wrap;gap:10px} .pv .seg button{min-height:36px}
+.pv-modes{display:flex;flex-wrap:wrap;gap:10px} .pv .seg{max-width:100%;overflow-x:auto} .pv .seg button{min-height:36px;white-space:nowrap}
 .pv-pieces{display:grid;gap:10px;justify-items:start}
 .pv-strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;width:100%}
 .pv-opt{display:grid;justify-items:center;gap:2px;padding:4px;min-width:0;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.25);color:var(--muted);font:600 11px/1.2 var(--font);cursor:pointer}
@@ -114,13 +114,13 @@
 .pv-pick{display:grid;gap:6px;min-width:0} .pv-lab{font-size:14px;color:var(--muted)} .pv-lab b{color:var(--ink)}
 .pv-row{display:flex;gap:6px;overflow-x:auto;padding:3px 3px 6px;margin:-3px;scrollbar-width:thin;position:relative} .pv-row .pv-opt{flex:0 0 50px}
 .pv-blurb{font-size:14px} .pv [data-pv="again"]{justify-self:start}
-.pv-buy{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:rgba(0,0,0,.25);font-size:14px}
+.pv-buy{display:flex;flex:none;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:rgba(0,0,0,.25);font-size:14px}
 .pv-bal{font-size:13px;margin-right:auto} .pv-item{display:flex;align-items:center;gap:12px}
 .toast{z-index:90}
-@media (max-width:760px){.pv{padding:0;place-items:end stretch}.pv-box{width:100%;height:100dvh;border-radius:0;border-width:0}
+@media (max-width:760px){.pv{padding:0;backdrop-filter:none;-webkit-backdrop-filter:none}.pv-box{width:100%;height:100dvh;max-height:none;border-radius:0;border-width:0}
   .pv-head{padding:calc(10px + env(safe-area-inset-top)) 16px 8px}.pv-head h3{font-size:20px}
-  .pv-body{grid-template-columns:minmax(0,1fr);gap:14px;padding:0 16px 14px;align-content:start}
-  .pv-stage{width:min(100%,46dvh);margin:0 auto}.pv-buy{padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+  .pv-body{grid-template-columns:minmax(0,1fr);gap:14px;padding:0 16px 14px}
+  .pv-stage{width:min(100%,42dvh);margin:0 auto}.pv-buy{padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
   .pv-item{flex:1 1 100%;justify-content:space-between}.pv-item .btn{min-height:44px}.pv-bal{flex:1 1 100%}}
 @media (prefers-reduced-motion:reduce){.pv-box{animation:none}}
 .spot{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:rgba(5,10,8,.84);backdrop-filter:blur(3px);padding:16px}

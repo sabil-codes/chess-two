@@ -188,3 +188,12 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - Phones allow sound only from the end of a touch: keep the pointerup/touchend/click listeners in music.js and sfx.js.
 - Speaking (`squareless-say`) lowers the music; `d.last === false` marks the end of a line that a newer one replaced.
 - Pictures listed in site/art/index.js that fail to load must fall back (icon, 3D portrait or the lit stage), never a broken image.
+## Shop preview (site/shop-preview.js)
+- Nothing in the Shop starts a game to try something. A card (`data-item="<kind>:<id>"`) opens a sheet: each piece, the
+  whole board, an opening or a bundle's outfit, 2D or 3D, any set on any board, and a bar that buys or equips it.
+- It draws nothing itself: kits.js, boards.js, intros.js and board3d.js do, so new kits and boards appear by themselves.
+  Skins, gear and emotes keep their own close-up in shop.html (`spotOpen`).
+- shop.html keeps the Coins and the buying: `offer(kind, id)` says what an item costs and what can be done with it, and
+  `kitDo` / `perkDo` do it, for the cards and the sheet alike.
+- board3d.js `render({orbit})` is the preview's free camera; the game never passes it. The 3D view is made on first use
+  and disposed when the sheet closes, so there is never more than one.
