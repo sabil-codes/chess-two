@@ -1,215 +1,215 @@
 {
- "about": "Imagination Studio voices, one per character (tools/voices/studio.py). tags is the [style tag] put before each line, as the Studio's own voice jobs do; seed picks the voice; description is used only where the voice job has a description setting; params adds or overrides any other setting for that character. Every voice is made up: never reference audio, never a real person's voice. Change an entry and run studio.py all again: only that character is recorded again.",
+ "about": "Imagination Studio voices, one per character (tools/voices/studio.py). tags is the full voice description put in [brackets] before each line (who is speaking: gender, age, accent, voice, pace, mood), as the Studio's voice reads it; seed picks the voice; params adds or overrides any other setting for that character. Every voice is made up from a description: never reference audio, never a real person's voice or name. Change an entry and run studio.py all again: only that character is recorded again.",
  "voices": {
   "_default": {
-   "description": "An adult speaking clearly in English, neutral accent, friendly and expressive.",
+   "description": "adult speaking English, neutral accent, clear friendly voice, normal pace",
    "seed": 1000,
-   "tags": "clear, friendly"
+   "tags": "adult speaking English, neutral accent, clear friendly voice, normal pace"
   },
   "magnum": {
-   "description": "A man in his thirties with a light Scandinavian accent, dry, deadpan and a little suspicious, speaking English calmly.",
+   "description": "Scandinavian man in his 30s speaking English with a Swedish accent, low dry voice, measured pace, deadpan and a little suspicious",
    "seed": 1101,
-   "tags": "dry, deadpan, a little suspicious"
+   "tags": "Scandinavian man in his 30s speaking English with a Swedish accent, low dry voice, measured pace, deadpan and a little suspicious"
   },
   "checkcaru": {
-   "description": "A man in his thirties with an American accent, fast, loud and hyped like a streamer talking to his chat.",
+   "description": "American man in his 30s, bright energetic voice, very fast pace, loud and hyped like a live streamer",
    "seed": 1102,
-   "tags": "fast, loud, hyped"
+   "tags": "American man in his 30s, bright energetic voice, very fast pace, loud and hyped like a live streamer"
   },
   "danny": {
-   "description": "A deep-voiced man with an American accent, slow, smooth and salesman-like.",
+   "description": "American man in his 40s, deep smooth voice, slow pace, smug salesman",
    "seed": 1103,
-   "tags": "deep, slow, smooth"
+   "tags": "American man in his 40s, deep smooth voice, slow pace, smug salesman"
   },
   "ray": {
-   "description": "A young man with an American accent, brash, cocky and quick.",
+   "description": "young American man in his 20s, nasal brash voice, quick pace, cocky and boastful",
    "seed": 1104,
-   "tags": "brash, cocky"
+   "tags": "young American man in his 20s, nasal brash voice, quick pace, cocky and boastful"
   },
   "narrator": {
-   "description": "A warm storyteller with a British accent, calm, wry and clear, like a documentary narrator.",
+   "description": "British man in his 50s, warm rich voice, calm steady pace, wry storyteller",
    "seed": 1105,
-   "tags": "warm, calm storyteller"
+   "tags": "British man in his 50s, warm rich voice, calm steady pace, wry storyteller"
   },
   "story-staunton": {
    "name": "Lord Matchington",
-   "description": "A man in his fifties with a British accent, dry and theatrical, speaking English. A comic character: the tournament master.",
+   "description": "British man in his 30s, thin reedy voice, measured pace, dry and theatrical",
    "seed": 7793,
-   "tags": "dry, theatrical"
+   "tags": "British man in his 30s, thin reedy voice, measured pace, dry and theatrical"
   },
   "story-anderssen": {
    "name": "Dolph Sacrifico",
-   "description": "A middle-aged man with a German accent, nervous and fussy, speaking English. A comic character: the immortal mathematician.",
+   "description": "German man in his 60s speaking English with a German accent, deep gravelly voice, quick fussy pace, nervous and fussy",
    "seed": 7766,
-   "tags": "nervous, fussy"
+   "tags": "German man in his 60s speaking English with a German accent, deep gravelly voice, quick fussy pace, nervous and fussy"
   },
   "story-blackburne": {
    "name": "Blackthorne",
-   "description": "A middle-aged man with a British accent, calm and smooth, speaking English. A comic character: the night attack.",
+   "description": "British man in his 50s, raspy voice, steady pace, calm and smooth",
    "seed": 8662,
-   "tags": "calm, smooth"
+   "tags": "British man in his 50s, raspy voice, steady pace, calm and smooth"
   },
   "story-zukertort": {
    "name": "Johannes Talltort",
-   "description": "A gravelly older man with a Polish accent, booming and grand, speaking English. A comic character: the baron of tall tales.",
+   "description": "Polish man in his 40s speaking English with a Polish accent, rich baritone voice, grand slow pace, booming and grand",
    "seed": 6435,
-   "tags": "booming, grand"
+   "tags": "Polish man in his 40s speaking English with a Polish accent, rich baritone voice, grand slow pace, booming and grand"
   },
   "story-morphy": {
    "name": "Paul OperaPhy",
-   "description": "A young man with an American accent, calm and smooth, speaking English. A comic character: the opera ghost.",
+   "description": "American man in his 60s, husky voice, steady pace, calm and smooth",
    "seed": 4616,
-   "tags": "calm, smooth"
+   "tags": "American man in his 60s, husky voice, steady pace, calm and smooth"
   },
   "story-steinitz": {
    "name": "Wilhelm Position",
-   "description": "A gravelly older man with an Austrian German accent, warm and pompous, speaking English. A comic character: the god pawn.",
+   "description": "Austrian man in his 60s speaking English with an Austrian accent, bright clear voice, unhurried pace, warm and pompous",
    "seed": 6741,
-   "tags": "warm, pompous"
+   "tags": "Austrian man in his 60s speaking English with an Austrian accent, bright clear voice, unhurried pace, warm and pompous"
   },
   "story-lasker": {
    "name": "Emanuel Lurkman",
-   "description": "A man in his fifties with a German accent, dry and theatrical, speaking English. A comic character: the psychological storm.",
+   "description": "German man in his 50s speaking English with a German accent, thin reedy voice, measured pace, dry and theatrical",
    "seed": 2057,
-   "tags": "dry, theatrical"
+   "tags": "German man in his 50s speaking English with a German accent, thin reedy voice, measured pace, dry and theatrical"
   },
   "story-tartakower": {
    "name": "Savielly Witmore",
-   "description": "An older man with a French accent, dry and theatrical, speaking English. A comic character: the master of quips.",
+   "description": "French man in his 40s speaking English with a French accent, husky voice, measured pace, dry and theatrical",
    "seed": 6765,
-   "tags": "dry, theatrical"
+   "tags": "French man in his 40s speaking English with a French accent, husky voice, measured pace, dry and theatrical"
   },
   "story-reti": {
    "name": "Rex Hyperion",
-   "description": "A man in his fifties with a Czech accent, booming and grand, speaking English. A comic character: the remote controller.",
+   "description": "Czech man in his 30s speaking English with a Czech accent, bright clear voice, grand slow pace, booming and grand",
    "seed": 2583,
-   "tags": "booming, grand"
+   "tags": "Czech man in his 30s speaking English with a Czech accent, bright clear voice, grand slow pace, booming and grand"
   },
   "story-nimzowitsch": {
    "name": "Aron Grumpowitsch",
-   "description": "A young man with a Danish accent, quick and excitable, speaking English. A comic character: the overprotector.",
+   "description": "Danish man in his 70s speaking English with a Danish accent, raspy voice, fast pace, quick and excitable",
    "seed": 5734,
-   "tags": "quick, excitable"
+   "tags": "Danish man in his 70s speaking English with a Danish accent, raspy voice, fast pace, quick and excitable"
   },
   "story-capablanca": {
    "name": "Capa-blanco",
-   "description": "A man in his fifties with a Latin American Spanish accent, dry and theatrical, speaking English. A comic character: the chess machine.",
+   "description": "Cuban man in his 40s speaking English with a Cuban Spanish accent, deep gravelly voice, measured pace, dry and theatrical",
    "seed": 4795,
-   "tags": "dry, theatrical"
+   "tags": "Cuban man in his 40s speaking English with a Cuban Spanish accent, deep gravelly voice, measured pace, dry and theatrical"
   },
   "story-alekhine": {
    "name": "Chess-kitten",
-   "description": "A middle-aged man with a Russian accent, quick and excitable, speaking English. A comic character: the combinational cat.",
+   "description": "Russian man in his 60s speaking English with a Russian accent, rich baritone voice, fast pace, quick and excitable",
    "seed": 6016,
-   "tags": "quick, excitable"
+   "tags": "Russian man in his 60s speaking English with a Russian accent, rich baritone voice, fast pace, quick and excitable"
   },
   "story-smyslov": {
    "name": "Arioso Smooth",
-   "description": "A middle-aged man with a Russian accent, calm and smooth, speaking English. A comic character: the baritone endgame.",
+   "description": "Russian man in his 40s speaking English with a Russian accent, raspy voice, steady pace, calm and smooth",
    "seed": 7480,
-   "tags": "calm, smooth"
+   "tags": "Russian man in his 40s speaking English with a Russian accent, raspy voice, steady pace, calm and smooth"
   },
   "story-botvinnik": {
    "name": "Mikhael Ohm",
-   "description": "A gravelly older man with a Russian accent, nervous and fussy, speaking English. A comic character: the scientific grinder.",
+   "description": "Russian man in his 70s speaking English with a Russian accent, raspy voice, quick fussy pace, nervous and fussy",
    "seed": 4589,
-   "tags": "nervous, fussy"
+   "tags": "Russian man in his 70s speaking English with a Russian accent, raspy voice, quick fussy pace, nervous and fussy"
   },
   "story-petrosian": {
    "name": "Petros Ironclad",
-   "description": "A middle-aged man with an Armenian accent, calm and smooth, speaking English. A comic character: the fortress builder.",
+   "description": "Armenian man in his 70s speaking English with an Armenian accent, raspy voice, steady pace, calm and smooth",
    "seed": 6144,
-   "tags": "calm, smooth"
+   "tags": "Armenian man in his 70s speaking English with an Armenian accent, raspy voice, steady pace, calm and smooth"
   },
   "story-spassky": {
    "name": "Boris Spaaswell",
-   "description": "A gravelly older man with a Russian accent, warm and pompous, speaking English. A comic character: the relaxed universal.",
+   "description": "Russian man in his 40s speaking English with a Russian accent, thin reedy voice, unhurried pace, warm and pompous",
    "seed": 2035,
-   "tags": "warm, pompous"
+   "tags": "Russian man in his 40s speaking English with a Russian accent, thin reedy voice, unhurried pace, warm and pompous"
   },
   "story-tal": {
    "name": "Mikhail Gambitov",
-   "description": "A young man with a Latvian accent, calm and smooth, speaking English. A comic character: the magician of chaos.",
+   "description": "Latvian man in his 30s speaking English with a Latvian accent, husky voice, steady pace, calm and smooth",
    "seed": 3128,
-   "tags": "calm, smooth"
+   "tags": "Latvian man in his 30s speaking English with a Latvian accent, husky voice, steady pace, calm and smooth"
   },
   "story-fischer": {
    "name": "Bobby Fisheridge",
-   "description": "A gravelly older man with an American accent, warm and pompous, speaking English. A comic character: the particular american.",
+   "description": "American man in his 60s, raspy voice, unhurried pace, warm and pompous",
    "seed": 2971,
-   "tags": "warm, pompous"
+   "tags": "American man in his 60s, raspy voice, unhurried pace, warm and pompous"
   },
   "story-marshall": {
    "name": "Frank Swindleworth",
-   "description": "An older man with an American accent, quick and excitable, speaking English. A comic character: the swindler supreme.",
+   "description": "American man in his 40s, husky voice, fast pace, quick and excitable",
    "seed": 4045,
-   "tags": "quick, excitable"
+   "tags": "American man in his 40s, husky voice, fast pace, quick and excitable"
   },
   "story-spielmann": {
    "name": "Rudolf Sacrifico",
-   "description": "A middle-aged man with an Austrian German accent, dry and theatrical, speaking English. A comic character: the knight of the gambit.",
+   "description": "Austrian man in his 60s speaking English with an Austrian accent, deep gravelly voice, measured pace, dry and theatrical",
    "seed": 2096,
-   "tags": "dry, theatrical"
+   "tags": "Austrian man in his 60s speaking English with an Austrian accent, deep gravelly voice, measured pace, dry and theatrical"
   },
   "story-menchik": {
    "name": "Vera Checknik",
-   "description": "A woman in her thirties with a Czech accent, nervous and fussy, speaking English. A comic character: the gentleman's club maker.",
+   "description": "Czech woman in her 30s speaking English with a Czech accent, husky voice, quick fussy pace, nervous and fussy",
    "seed": 3054,
-   "tags": "nervous, fussy"
+   "tags": "Czech woman in her 30s speaking English with a Czech accent, husky voice, quick fussy pace, nervous and fussy"
   },
   "story-bronstein": {
    "name": "Dmitri Bronzstein",
-   "description": "A gravelly older man with a Ukrainian accent, quick and excitable, speaking English. A comic character: the eternal thinker.",
+   "description": "Ukrainian man in his 60s speaking English with a Ukrainian accent, rich baritone voice, fast pace, quick and excitable",
    "seed": 5291,
-   "tags": "quick, excitable"
+   "tags": "Ukrainian man in his 60s speaking English with a Ukrainian accent, rich baritone voice, fast pace, quick and excitable"
   },
   "story-keres": {
    "name": "Pavel Kestrel",
-   "description": "A man in his fifties with an Estonian accent, slow and deliberate, speaking English. A comic character: the silver medalist.",
+   "description": "Estonian man in his 40s speaking English with an Estonian accent, husky voice, slow pace, slow and deliberate",
    "seed": 7495,
-   "tags": "slow, deliberate"
+   "tags": "Estonian man in his 40s speaking English with an Estonian accent, husky voice, slow pace, slow and deliberate"
   },
   "story-miles": {
    "name": "Tony Meilous",
-   "description": "A man in his fifties with a British accent, quick and excitable, speaking English. A comic character: the a6 anarchist.",
+   "description": "British man in his 40s, raspy voice, fast pace, quick and excitable",
    "seed": 7935,
-   "tags": "quick, excitable"
+   "tags": "British man in his 40s, raspy voice, fast pace, quick and excitable"
   },
   "story-tarrasch": {
    "name": "Dr. Siegfried Lehrmeister",
-   "description": "A gravelly older man with a German accent, quick and excitable, speaking English. A comic character: the rulebook.",
+   "description": "German man in his 40s speaking English with a German accent, thin reedy voice, fast pace, quick and excitable",
    "seed": 7755,
-   "tags": "quick, excitable"
+   "tags": "German man in his 40s speaking English with a German accent, thin reedy voice, fast pace, quick and excitable"
   },
   "story-schlechter": {
    "name": "Karl Einigkeit",
-   "description": "A young man with an Austrian German accent, nervous and fussy, speaking English. A comic character: the eternal draw.",
+   "description": "Austrian man in his 30s speaking English with an Austrian accent, husky voice, quick fussy pace, nervous and fussy",
    "seed": 8338,
-   "tags": "nervous, fussy"
+   "tags": "Austrian man in his 30s speaking English with an Austrian accent, husky voice, quick fussy pace, nervous and fussy"
   },
   "story-rubinstein": {
    "name": "Akiva Rookenstein",
-   "description": "A middle-aged man with a Polish accent, smug and playful, speaking English. A comic character: the silent rook.",
+   "description": "Polish man in his 70s speaking English with a Polish accent, deep gravelly voice, easy pace, smug and playful",
    "seed": 3604,
-   "tags": "smug, playful"
+   "tags": "Polish man in his 70s speaking English with a Polish accent, deep gravelly voice, easy pace, smug and playful"
   },
   "story-pillsbury": {
    "name": "Harry N. Biscuitry",
-   "description": "A man in his fifties with an American accent, warm and pompous, speaking English. A comic character: the blindfold baker.",
+   "description": "American man in his 50s, thin reedy voice, unhurried pace, warm and pompous",
    "seed": 2837,
-   "tags": "warm, pompous"
+   "tags": "American man in his 50s, thin reedy voice, unhurried pace, warm and pompous"
   },
   "story-chigorin": {
    "name": "Mikhail N. Gait",
-   "description": "A middle-aged man with a Russian accent, quick and excitable, speaking English. A comic character: the knight champion.",
+   "description": "Russian man in his 50s speaking English with a Russian accent, raspy voice, fast pace, quick and excitable",
    "seed": 3522,
-   "tags": "quick, excitable"
+   "tags": "Russian man in his 50s speaking English with a Russian accent, raspy voice, fast pace, quick and excitable"
   },
   "story-euwe": {
    "name": "Maxwell Numera",
-   "description": "An older man with a Dutch accent, dry and theatrical, speaking English. A comic character: the gentle mathematician.",
+   "description": "Dutch man in his 40s speaking English with a Dutch accent, bright clear voice, measured pace, dry and theatrical",
    "seed": 8765,
-   "tags": "dry, theatrical"
+   "tags": "Dutch man in his 40s speaking English with a Dutch accent, bright clear voice, measured pace, dry and theatrical"
   }
  }
 }
