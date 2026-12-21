@@ -1,0 +1,24 @@
+{
+  "id": "morphy",
+  "summary": "A graceful, opera-loving genius in a velvet smoking jacket and monocle. His relaxed pose, swept hair, and theatrical flair create a silhouette of an elegant showman who treats chess like a performance.",
+  "silhouette": "A lean, elegant figure in a velvet smoking jacket with one hand on the hip and the other adjusting a monocle, swept hair catching the light.",
+  "expression": "A dreamy, appreciative smile with half-closed eyes, like someone admiring a beautiful aria and thinking about the next move.",
+  "avoid": "No sleepy or bored expressions, no gloomy or melancholic looks. Keep the face warm and artistic, never sad or withdrawn.",
+  "palette": ["#4a2040", "#f5deb3", "#c9a959", "#2c1810", "#8b6914"],
+  "outfit": {
+    "top": "A rich burgundy velvet smoking jacket with satin lapels and embroidered thread details on the cuffs",
+    "bottom": "Dark charcoal trousers with a silk stripe running down the seam",
+    "shoes": "Soft leather slippers with a small bow on the vamp"
+  },
+  "hair": {
+    "style": "swept-back",
+    "color": "#2c2416"
+  },
+  "gear": {
+    "head": "A velvet opera hat resting on top of the head, slightly tilted",
+    "face": "A monocle perched on the right eye, reflecting a tiny sparkle",
+    "back": "A draped velvet cloak with a gold clasp, like a theatre costume",
+    "hand": "A white theatrical glove on one hand, the other bare and gesturing",
+    "pet": "A tiny paper mask hanging from a ribbon around the neck"
+  }
+}

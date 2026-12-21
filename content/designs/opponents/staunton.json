@@ -1,0 +1,24 @@
+{
+  "id": "staunton",
+  "summary": "A stiff Victorian gentleman who treats chess like a formal business meeting. Carries a clipboard and schedule book, always perfectly turned out with a waistcoat and pocket watch.",
+  "silhouette": "Upright Victorian gentleman with a clipboard held stiffly at chest level and a pocket watch chain visible across the waistcoat.",
+  "expression": "A pleasant but serious face with raised eyebrows and a polite smile, like a headmaster who is pleased but firm about the rules.",
+  "avoid": "No stern scowls, no intimidating poses, no dark shadows. Keep the face warm and approachable, never harsh or bureaucratic in a scary way.",
+  "palette": ["#1a2a4a", "#f5e6c8", "#8b2252", "#c9a84c", "#3d3d3d"],
+  "outfit": {
+    "top": "Crisp navy waistcoat with a gold pocket watch chain and a small tournament medal",
+    "bottom": "Tailored charcoal trousers with a straight crease down each leg",
+    "shoes": "Polished black leather dress shoes with a low heel"
+  },
+  "hair": {
+    "style": "side-parted",
+    "color": "#2b2b2b"
+  },
+  "gear": {
+    "head": "A small top hat tilted slightly back, resting on the head",
+    "face": "Round wire-rimmed spectacles perched on the nose",
+    "back": "A leather-bound schedule book tucked under one arm",
+    "hand": "A clipboard with a red pen held ready to mark moves",
+    "pet": "A tiny pocket watch on a chain that dangles like a little bell"
+  }
+}

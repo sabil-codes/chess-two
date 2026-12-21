@@ -1,0 +1,24 @@
+{
+  "id": "zukertort",
+  "summary": "A dashing, boastful gentleman with a military coat covered in medals and a walking cane topped with a chess knight. His flamboyant pose creates a larger-than-life silhouette.",
+  "silhouette": "A tall, theatrical figure in a military-style coat with medals, one hand on the hip and the other gripping a knight-topped cane.",
+  "expression": "A grandiose smile with puffed cheeks and one eyebrow raised, like a man telling his best story to an admiring audience.",
+  "avoid": "No actual war imagery, no weapons of violence, no grim or angry expressions. Keep the medals cartoonish and the pose playful.",
+  "palette": ["#2f1b14", "#d4a76a", "#8b0000", "#daa520", "#4a3728"],
+  "outfit": {
+    "top": "A deep maroon military-style coat with gold epaulettes and many medals pinned across the chest",
+    "bottom": "Cream-coloured trousers with a bold stripe down each side",
+    "shoes": "Tall black riding boots with a slight heel"
+  },
+  "hair": {
+    "style": "swept-back",
+    "color": "#3b2f2f"
+  },
+  "gear": {
+    "head": "A small plumed hat with a single white feather curving gracefully to the side",
+    "face": "A confident half-smile and a neatly trimmed curl at each sideburn",
+    "back": "A long military cape with a gold clasp at the shoulder",
+    "hand": "A walking cane topped with a polished chess knight, used for dramatic pointing",
+    "pet": "A tiny brass telescope hanging from a ribbon around the neck like a pocket watch"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "anderssen",
+  "summary": "A cheerful Romantic-era mathematician who sees chess as beautiful equations. Messy hair, chalk-dusted cardigan, and an abacus create a warm academic look. His generous smile and animated gestures make him feel like a beloved teacher.",
+  "silhouette": "A slightly hunched but warm professor figure with tousled hair, a long cardigan, and a wooden abacus held in one hand while the other gestures wildly.",
+  "expression": "A bright, enthusiastic face with wide eyes and an open smile, like someone who just discovered a wonderful solution to a puzzle.",
+  "avoid": "No messy hair that looks unkempt or dirty. Keep the chalk dust light and playful, never grubby. No frowning or intense staring.",
+  "palette": ["#5c4033", "#f0e6d2", "#d4a373", "#6b8e23", "#8b4513"],
+  "outfit": {
+    "top": "A soft brown cardigan dusted with white chalk, worn over a cream shirt with a bow tie",
+    "bottom": "Dark brown corduroy trousers with a comfortable, slightly loose fit",
+    "shoes": "Worn leather loafers with a soft scuff mark on the toe"
+  },
+  "hair": {
+    "style": "tousled",
+    "color": "#3d3225"
+  },
+  "gear": {
+    "head": "A pair of round reading glasses pushed up onto the messy hair",
+    "face": "A few playful chalk smudges on one cheek",
+    "back": "A leather satchel overflowing with score sheets and equations",
+    "hand": "A wooden abacus that he taps thoughtfully with his index finger",
+    "pet": "A tiny paper crane perched on his shoulder like a thought bubble"
+  }
+}

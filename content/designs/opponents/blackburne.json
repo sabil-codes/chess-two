@@ -1,0 +1,24 @@
+{
+  "id": "blackburne",
+  "summary": "A cheeky, flamboyant attacker with a dramatic flair. A flowing cape, swept-back hair, and a crystal tumbler create a playful villain look that is more comedic than scary.",
+  "silhouette": "A dramatic figure with a high-collared black cape billowing behind, a crystal tumbler held aloft, and swept-back hair catching the light.",
+  "expression": "A roguish wink with one eye, a cheeky grin, and raised eyebrows that say he is up to something fun but harmless.",
+  "avoid": "No blood, no dark shadows, no menacing glares. The cape should be cartoonish and flowing, not ominous. Keep the face bright and playful.",
+  "palette": ["#1a1a2e", "#e8d5b7", "#c41e3a", "#ffd700", "#4a4a6a"],
+  "outfit": {
+    "top": "A black high-collared jacket with gold trim on the cuffs and a slightly askew crimson pocket square",
+    "bottom": "Dark navy trousers with a subtle sheen",
+    "shoes": "Pointed black boots with a small gold buckle on the instep"
+  },
+  "hair": {
+    "style": "swept-back",
+    "color": "#1a1a1a"
+  },
+  "gear": {
+    "head": "A small black tricorn hat tilted at a jaunty angle",
+    "face": "A playful smirk with one eyebrow raised higher than the other",
+    "back": "A dramatic black cape with a crimson lining that flutters when he moves",
+    "hand": "A small crystal whisky tumbler held delicately between two fingers",
+    "pet": "A tiny mischievous raven perched on his shoulder, wearing a miniature bow tie"
+  }
+}

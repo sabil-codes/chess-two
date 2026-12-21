@@ -1,0 +1,24 @@
+{
+  "id": "steinitz",
+  "summary": "A serious, bookish positional player with a stiff collar, every-buttoned waistcoat, and a thick theory book. His upright posture creates a silhouette of a meticulous scholar.",
+  "silhouette": "A rigidly upright figure with a stiff high collar, every button fastened on the waistcoat, and a thick theory book held at chest level.",
+  "expression": "A thoughtful, slightly stern face with furrowed brows and a focused gaze, like a professor explaining a complex theorem.",
+  "avoid": "No angry scowls, no intimidating postures, no dark or gloomy tones. Keep the face scholarly and earnest, never hostile or scary.",
+  "palette": ["#2c2c2c", "#f5f0e8", "#6b7b3a", "#a0522d", "#808080"],
+  "outfit": {
+    "top": "A cream waistcoat with every button fastened, worn under a dark grey jacket with a stiff high collar",
+    "bottom": "Dark grey trousers with a sharp crease",
+    "shoes": "Dark brown leather shoes with a square toe"
+  },
+  "hair": {
+    "style": "swept-back",
+    "color": "#4a4a4a"
+  },
+  "gear": {
+    "head": "A small flat cap pushed back slightly on the head",
+    "face": "Round spectacles with thick frames perched on the nose",
+    "back": "A leather satchel bulging with theory papers and annotated score sheets",
+    "hand": "A thick theory book titled The Principles of Position, dog-eared with annotated margins",
+    "pet": "A tiny bronze pawn figurine perched on the shoulder like a wise advisor"
+  }
+}
