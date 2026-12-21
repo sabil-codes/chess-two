@@ -7,6 +7,8 @@ const { createApp } = require('../server/app.js');
 const { simChess, ratingOf } = require('../server/chess.js');
 const community = require('../server/community.js');
 
+const open = []; // every server a test starts is stopped after it, also when it fails
+test.afterEach(() => Promise.all(open.splice(0).map(f => f())));
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function start(chess = {}, more = {}){
   const a = createApp(Object.assign({ dbPath: ':memory:', community: false, chess }, more));
@@ -51,7 +53,9 @@ async function start(chess = {}, more = {}){
     const ga = (await A.next('game')).game, gb = (await B.next('game')).game;
     return ga.side === 'w' ? { W: A, B, w: a, b, ga, gb } : { W: B, B: A, w: b, b: a, ga, gb };
   }
-  return { ...a, base, guest, linked, stop: () => new Promise(r => { server.close(r); server.closeAllConnections(); }) };
+  const stop = () => new Promise(r => { if (!server.listening) return r(); a.chess.close(); a.live.close(); server.close(r); server.closeAllConnections(); });
+  open.push(stop);
+  return { ...a, base, guest, linked, stop };
 }
 // plays moves in turn, waiting for the server to pass each one on
 async function play(p, moves, from = 0){
