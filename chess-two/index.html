@@ -127,6 +127,27 @@ body:not(.avs) .bar.top .bubble::after{bottom:auto;top:-6px;border-top-color:tra
 .ov-pose{display:block;height:170px;width:auto;margin:-6px auto 8px;border-radius:14px;animation:posein .5s cubic-bezier(.3,1.5,.5,1)}
 .ov-pose[hidden]{display:none}
 @keyframes posein{from{opacity:0;transform:translateY(16px) scale(.85)}}
+/* (overnight) the result: 8-bit letters drop in one by one, coins and confetti fall on a win, grey pixels drift on a loss */
+.ov-word{display:flex;justify-content:center;gap:2px;margin:0 0 6px;font:900 clamp(26px,5vw,40px)/1 "Courier New",ui-monospace,monospace;letter-spacing:.04em}
+.ov-word[hidden]{display:none}
+.ov-word span{display:inline-block;animation:letterdrop .5s cubic-bezier(.3,1.7,.5,1) both;animation-delay:calc(var(--i) * 60ms + 120ms)}
+.ov-word.won span{color:#f1c96a;text-shadow:0 3px 0 #7a5a12,0 0 18px rgba(241,201,106,.5)}
+.ov-word.lost span{color:#9fb4d8;text-shadow:0 3px 0 #2a3448}
+.ov-word.draw span{color:#d7e2dc;text-shadow:0 3px 0 #3a4642}
+@keyframes letterdrop{from{transform:translateY(-60px) rotate(-12deg);opacity:0}}
+.ov-rain{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}
+.ov-rain i{position:absolute;top:-16px;left:var(--x);width:var(--s);height:var(--s);background:var(--c);opacity:.9;
+  animation:pixfall var(--t) linear var(--d) infinite;box-shadow:inset -2px -2px 0 rgba(0,0,0,.25)}
+.ov-rain i.coin{border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff4c2,#f1c96a 45%,#a77a1c);box-shadow:none;animation-name:coinfall}
+.ov-rain.lost i{opacity:.35;animation-name:pixdrift}
+@keyframes pixfall{to{transform:translateY(calc(100cqh + 40px)) rotate(540deg)}}
+@keyframes coinfall{0%{transform:translateY(0) scaleX(1)}25%{transform:translateY(calc(25cqh + 10px)) scaleX(.2)}50%{transform:translateY(calc(50cqh + 20px)) scaleX(1)}75%{transform:translateY(calc(75cqh + 30px)) scaleX(.2)}100%{transform:translateY(calc(100cqh + 40px)) scaleX(1)}}
+@keyframes pixdrift{to{transform:translateY(calc(100cqh + 40px)) translateX(-30px)}}
+.overlay{container-type:size}
+.overlay>.card{position:relative;z-index:1}
+.overlay[data-result=lost] .card{animation:resultsag .8s cubic-bezier(.3,1.4,.5,1)}
+@keyframes resultsag{0%{transform:translateY(-30px);opacity:0}60%{transform:translateY(6px) rotate(-1.5deg)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.ov-word span,.ov-rain{animation:none!important;display:none}.ov-word span{display:inline-block}.overlay[data-result=lost] .card{animation:none}}
 /* the battle start: VS splash with your opponent's entrance pose (overnight art), never in the way of a click */
 .vs{position:absolute;inset:0;z-index:8;pointer-events:none;display:grid;place-items:center;overflow:hidden}
 .vs .band{position:absolute;left:-10%;right:-10%;top:50%;height:150px;margin-top:-75px;background:linear-gradient(90deg,#14223a,#2c1a3a);transform:skewY(-6deg) scaleX(0);
@@ -284,7 +305,9 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
     <div class="boardwrap">
       <canvas id="board" aria-label="Squareless Chess board"></canvas>
       <div class="overlay" id="overlay">
+        <div class="ov-rain" id="ov-rain" aria-hidden="true"></div>
         <div class="card">
+          <div class="ov-word" id="ov-word" aria-hidden="true" hidden></div>
           <h2 id="ov-title">Squareless Chess</h2>
           <p id="ov-text">You play white and move first. Press on a piece, drag toward where you want it to go, and let go to launch it.</p>
           <img class="ov-pose" id="ov-pose" alt="" hidden>
@@ -1651,13 +1674,29 @@ function vsSplash(){
 }
 function overPose(result){
   el('overlay').dataset.result = result;   // the result card's colours and its pop (CSS)
+  try { resultFX(result); } catch (e) {}
   const im = el('ov-pose'), o = oppId(); if (!im) return;
   // their pose after the game: their win picture when you lose, their loss picture when you win
   const u = o && result !== 'draw' ? artURL('poses/' + o + '-' + (result === 'won' ? 'lose' : 'win')) : '';
   im.hidden = !u; if (u) im.src = u;
 }
+// (overnight) the big 8-bit word and the falling coins/pixels behind the result card
+function resultFX(result){
+  const w = el('ov-word'), r = el('ov-rain'); if (!w || !r) return;
+  const pvp = st.mode === 'pvp' && !NET;
+  const word = result === 'draw' ? 'DRAW' : pvp ? (result === 'won' ? 'WHITE WINS' : 'BLACK WINS') : result === 'won' ? 'VICTORY!' : 'DEFEAT';
+  const cls = pvp && result !== 'draw' ? 'won' : result;
+  if (cls !== result) el('overlay').dataset.result = cls;   // two players on one screen: somebody won, so it reads as a win
+  w.className = 'ov-word ' + cls; w.hidden = false;
+  w.innerHTML = [...word].map((c, i) => `<span style="--i:${i}">${c === ' ' ? '&nbsp;' : c}</span>`).join('');
+  const n = cls === 'won' ? 34 : cls === 'lost' ? 22 : 0, cols = ['#f1c96a','#5aa9ff','#e8404a','#5ef0c8','#b37cff','#ffffff'];
+  r.className = 'ov-rain ' + cls;
+  r.innerHTML = Array.from({length:n}, (_, i) => { const coin = cls === 'won' && i % 3 === 0, sz = coin ? 12 : 5 + (i * 7) % 6;
+    return `<i class="${coin ? 'coin' : ''}" style="--x:${(i * 37 + 11) % 100}%;--s:${sz}px;--c:${cls === 'lost' ? '#8796ad' : cols[i % cols.length]};--t:${(cls === 'lost' ? 4.5 : 2.2) + (i % 5) * .35}s;--d:${-((i * 0.61) % 3).toFixed(2)}s"></i>`; }).join('');
+}
+function resultClear(){ const w = el('ov-word'), r = el('ov-rain'); if (w){ w.hidden = true; w.innerHTML = ''; } if (r){ r.innerHTML = ''; r.className = 'ov-rain'; } }
 function battleMusic(){
-  try { vsSplash(); el("ov-pose").hidden = true; delete el('overlay').dataset.result; } catch (e) {}
+  try { vsSplash(); el("ov-pose").hidden = true; delete el('overlay').dataset.result; resultClear(); } catch (e) {}
   if (!soundOn) return;
   SFX('intro');
   setTimeout(() => { const M = MUSIC(), t = battleTrack(); if (M && t && st.running && !st.over) M.play(t); }, 950);
@@ -3083,7 +3122,7 @@ function frame(t){
 buildParams(); setup(); setNames(); resize(); netUi();
 // a handle for tests and the browser console: the engine instance and a way to start a game
 // (setBuddy checks a look like the server checks a saved avatar: an old {costume} carries over as a skin)
-window.ChessTwo = {G, startGame, get P(){ return P; }, setP, set mode(m){ st.mode = m; }, pickIntroStyle, INTRO_STYLES, get introStyle(){ return intro && intro.style; },
+window.ChessTwo = {G, startGame, overPose, get P(){ return P; }, setP, set mode(m){ st.mode = m; }, pickIntroStyle, INTRO_STYLES, get introStyle(){ return intro && intro.style; },
   setView, get view(){ return B3 ? '3d' : '2d'; },
   setBuddy(side, spec){ TEST_LOOK[side] = spec && AVS() ? AVS().sanitize(spec) : spec; buddyRefresh(); }, get buddies(){ return {w:BUD.w, b:BUD.b, emote:{w:BEM.w, b:BEM.b}}; },
   get board(){ return BOARD; }, get avatarsBuilt(){ return {w:!!(AVR.w && AVR.w.av), b:!!(AVR.b && AVR.b.av)}; },
