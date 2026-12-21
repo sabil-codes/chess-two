@@ -263,7 +263,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
       else action = `<button class="btn sm${affordable ? ' primary' : ''}" data-act="buy" data-id="${esc(k.id)}">Buy · ${fmt(k.price)} Coins</button>`;
 
       card.innerHTML = `
-        <div class="kit-meta"><h3>${esc(k.name)}</h3>${badge}</div>${window.SquarelessArt && window.SquarelessArt['kits/' + k.id] ? `<img class="kit-art" src="/art/kits/${esc(k.id)}.${window.SquarelessArt['kits/' + k.id]}" alt="" loading="lazy">` : ''}
+        <div class="kit-meta"><h3>${esc(k.name)}</h3>${badge}</div>${window.SquarelessArt && window.SquarelessArt['kits/' + k.id] ? `<img class="kit-art" src="/art/kits/${esc(k.id)}.${window.SquarelessArt['kits/' + k.id]}" alt="" loading="lazy" onerror="this.remove()">` : ''}
         <canvas class="kit-preview" width="380" height="180" aria-label="${esc(k.name)} preview"></canvas>
         <p class="muted" style="font-size:14px">${esc(DESC[k.id] || kitDesc(k.id))}</p>
         <div class="kit-try"><a href="/chess-two/?kit=${encodeURIComponent(k.id)}">Try it</a><button type="button" data-act="3d" data-id="${esc(k.id)}">See it in 3D here</button></div>
@@ -416,7 +416,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     return `<div class="card hover kit-card perk-card rar-${rar}" data-pid="${esc(p.id)}"${spot ? ' data-spot="1" title="Click to see it up close"' : ''}>
       <span class="rar-tag">${rar === 'pass' ? 'PASS' : rar.toUpperCase()}</span>
       <div class="kit-meta"><h3>${esc(p.name)}</h3>${badge}</div>
-      ${window.SquarelessArt && window.SquarelessArt['items/' + p.id] ? `<img class="kit-art item-art" src="/art/items/${esc(p.id)}.${window.SquarelessArt['items/' + p.id]}" alt="" loading="lazy">` : ''}<canvas class="kit-preview" width="380" height="180" aria-label="${esc(p.name)} preview"></canvas>
+      ${window.SquarelessArt && window.SquarelessArt['items/' + p.id] ? `<img class="kit-art item-art" src="/art/items/${esc(p.id)}.${window.SquarelessArt['items/' + p.id]}" alt="" loading="lazy" onerror="this.remove()">` : ''}<canvas class="kit-preview" width="380" height="180" aria-label="${esc(p.name)} preview"></canvas>
       <p class="muted" style="font-size:14px">${esc(p.blurb)}</p>${FLAVOR[p.id] ? `<p class="flavor">${esc(FLAVOR[p.id])}</p>` : ''}${items}
       <div class="kit-foot"><span class="hint">${hint}</span><span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">${tryIt}${action}</span></div>
     </div>`;

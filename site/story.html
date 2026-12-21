@@ -154,7 +154,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
         const beaten = state.beaten.includes(o.id), open = state.open.includes(o.id), next = open && !beaten;
         return `<button type="button" class="card hover opp${beaten ? ' beaten' : next ? ' next' : open ? '' : ' locked'}" data-id="${esc(o.id)}" ${open ? '' : 'aria-disabled="true"'}>
           <span class="lv lv-${S.mode(o.rating)}" aria-hidden="true">${({easy:'LV1',normal:'LV2',hard:'LV3',master:'LV4'})[S.mode(o.rating)]}</span>${beaten ? '<span class="ok8" aria-hidden="true">\u2714</span>' : ''}
-          <canvas data-portrait="${esc(o.id)}" aria-hidden="true"></canvas>${artURL('portraits/' + o.id) ? `<img class="art" src="${artURL('portraits/' + o.id)}" alt="" loading="lazy">` : ''}
+          <canvas data-portrait="${esc(o.id)}" aria-hidden="true"></canvas>${artURL('portraits/' + o.id) ? `<img class="art" src="${artURL('portraits/' + o.id)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
           <h4>${esc(o.name)}</h4><span class="t">${esc(o.title)}</span>
           <span class="row"><span class="muted">Rating ${o.rating}</span>${beaten ? '<span class="pill win">Beaten</span>' : next ? '<span class="pill" style="color:var(--brass-2)">Next</span>' : open ? '' : '<span class="pill">Locked</span>'}</span>
         </button>`; }).join('')}</div></section>`;

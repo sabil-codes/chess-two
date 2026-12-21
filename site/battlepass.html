@@ -107,7 +107,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     else if (track === 'premium' && !bp.premium && bp.xp >= t.xp) act = '<span class="pill">Premium</span>';
     const A = window.SquarelessArt || {}, rid = r.id || String(r.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const aid = A['rewards/' + rid] ? 'rewards/' + rid : A['items/' + rid] ? 'items/' + rid : null;   // pictures from the overnight art run
-    const pic = aid ? `<img class="rw-art" src="/art/${aid}.${A[aid]}" alt="" loading="lazy">` : '';
+    const pic = aid ? `<img class="rw-art" src="/art/${aid}.${A[aid]}" alt="" loading="lazy" onerror="this.parentNode.classList.remove('has-art');this.remove()">` : '';
     return `<div class="rw ${track}${pic ? ' has-art' : ''}">${pic}<span class="k">${track === 'free' ? 'Free' : 'Premium'} · ${esc(KIND[r.type] || r.type)}</span><span class="nm">${esc(name)}</span>${r.pitch ? `<span class="p">${esc(r.pitch)}</span>` : ''}${act}</div>`;
   }
   function render(){
@@ -134,10 +134,11 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     const A = window.SquarelessArt || {}, rid = r.id || String(r.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const aid = A['rewards/' + rid] ? 'rewards/' + rid : A['items/' + rid] ? 'items/' + rid : null;
     const name = r.type === 'coins' ? `${fmt(r.amount)} Coins` : r.type === 'xp-boost' ? `+${r.amount} XP` : r.name;
-    const icon = aid ? `<img src="/art/${aid}.${A[aid]}" alt="">` : `<span class="rv-ico">${r.type === 'coins' ? '\u25C9' : r.type === 'emote' ? '\u263A' : r.type === 'board' ? '\u25A6' : '\u2605'}</span>`;
+    const ico = `<span class="rv-ico">${r.type === 'coins' ? '\u25C9' : r.type === 'emote' ? '\u263A' : r.type === 'board' ? '\u25A6' : '\u2605'}</span>`, icon = aid ? `<img src="/art/${aid}.${A[aid]}" alt="">` : ico;   // a picture that will not load becomes the icon
     const d = document.createElement('div'); d.className = 'rv'; d.setAttribute('role', 'status');
     const bits = Array.from({ length: 28 }, (_, i) => `<i style="--a:${(i * 360 / 28).toFixed(0)}deg;--c:${['#f1c96a', '#5aa9ff', '#e8404a', '#5ef0c8', '#b37cff'][i % 5]};--d:${(i % 7) * .03}s"></i>`).join('');
     d.innerHTML = `<div class="rv-bits">${bits}</div><div class="rv-card"><span class="rv-k">${esc(KIND[r.type] || r.type)}</span>${icon}<b>${esc(name)}</b><span class="rv-k">Yours now</span></div>`;
+    const im = d.querySelector('.rv-card img'); if (im) im.onerror = () => { im.outerHTML = ico; };
     document.body.append(d); const bye = () => { d.classList.add('out'); setTimeout(() => d.remove(), 400); };
     d.addEventListener('click', bye); setTimeout(bye, 3600);
   }
@@ -145,7 +146,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     const c = e.target.closest('[data-claim]'), p = e.target.closest('#buy-premium');
     try {
       if (c){ c.disabled = true; const d = await C2.api('/api/battlepass/claim', { tier: +c.dataset.claim, track: c.dataset.track }); C2.setCoins(d.coins); C2.toast(`Claimed: ${d.reward.type === 'coins' ? d.reward.amount + ' Coins' : d.reward.name}`); if (window.SquarelessSfx) SquarelessSfx.play(d.reward.type === 'coins' ? 'coin' : 'levelup'); reveal(d.reward); await load(); }
-      if (p){ p.disabled = true; const d = await C2.api('/api/battlepass/premium', {}); C2.setCoins(d.coins); C2.toast('Premium track unlocked'); await load(); }
+      if (p){ p.disabled = true; const d = await C2.api('/api/battlepass/premium', {}); C2.setCoins(d.coins); if (window.SquarelessSfx) SquarelessSfx.play('powerup'); C2.toast('Premium track unlocked'); await load(); }
     } catch (x){ C2.toast(x.message); if (c) c.disabled = false; if (p) p.disabled = false; }
   });
   try { await load(); } catch (x){ $('tiers').innerHTML = `<p class="muted">${esc(x.message)}</p>`; }

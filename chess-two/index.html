@@ -1680,7 +1680,7 @@ function vsSplash(){
   const wrap = document.querySelector('.boardwrap'); if (!wrap || NET) return;
   const o = oppId(), them = el('name-b').textContent || 'Computer', pic = o ? (artURL('poses/' + o + '-intro') || artURL('portraits/' + o)) : '';
   const d = document.createElement('div'); d.className = 'vs';
-  d.innerHTML = '<div class="band"></div>' + (pic ? '<img alt="" src="' + pic + '">' : '') + '<div class="txt"><b>' + C2esc(el('name-w').textContent || 'You') + '</b><i>VS</i><b>' + C2esc(them) + '</b></div>';
+  d.innerHTML = '<div class="band"></div>' + (pic ? '<img alt="" onerror="this.remove()" src="' + pic + '">' : '') + '<div class="txt"><b>' + C2esc(el('name-w').textContent || 'You') + '</b><i>VS</i><b>' + C2esc(them) + '</b></div>';
   wrap.appendChild(d); setTimeout(() => d.remove(), 2100);
 }
 function overPose(result){
@@ -1689,7 +1689,7 @@ function overPose(result){
   const im = el('ov-pose'), o = oppId(); if (!im) return;
   // their pose after the game: their win picture when you lose, their loss picture when you win
   const u = o && result !== 'draw' ? artURL('poses/' + o + '-' + (result === 'won' ? 'lose' : 'win')) : '';
-  im.hidden = !u; if (u) im.src = u;
+  im.onerror = () => { im.hidden = true; }; im.hidden = !u; if (u) im.src = u;
 }
 // (overnight) the big 8-bit word and the falling coins/pixels behind the result card
 function resultFX(result){
@@ -1709,7 +1709,8 @@ function resultClear(){ const w = el('ov-word'), r = el('ov-rain'); if (w){ w.hi
 function battleMusic(){
   try { vsSplash(); el("ov-pose").hidden = true; delete el('overlay').dataset.result; resultClear(); } catch (e) {}
   if (!soundOn) return;
-  SFX('intro');
+  if (MUSIC()) MUSIC().duck(false);   // a new game started from a pause plays at full level
+  SFX(/^boss-/.test(battleTrack() || '') ? 'drum' : 'intro');
   setTimeout(() => { const M = MUSIC(), t = battleTrack(); if (M && t && st.running && !st.over) M.play(t); }, 950);
 }
 function endMusic(result){ try { overPose(result); } catch (e) {} const M = MUSIC(); if (!M) return; setTimeout(() => M.jingle(result === 'draw' ? 'draw' : result === 'won' ? 'victory' : 'defeat'), 450); }

@@ -120,11 +120,14 @@
       near.classList.toggle('fallback', !u); near.style.backgroundImage = u ? 'url("' + u + '")' : '';
       far.style.backgroundImage = u ? 'url("' + u + '")' : (o.banner ? 'url("' + o.banner + '")' : '');
       el.querySelector('.pucks').style.display = u ? 'none' : '';
+      if (u && root.Image){ var t = new root.Image(); t.onerror = function(){ if (c.dead || near.style.backgroundImage.indexOf(u) < 0) return;   // the picture will not load: the lit stage instead
+        near.classList.add('fallback'); near.style.backgroundImage = far.style.backgroundImage = ''; el.querySelector('.pucks').style.display = ''; }; t.src = u; }
       var secs = 4 + sc.lines.reduce(function(t, l){ return t + 1.2 + String(l.text).length * .06; }, 0);
       kenBurns(near, far, n, Math.min(40, secs));
     }
     // the rivals have faces for moods (overnight art): a question thinks, a shout laughs, a doubt squints
     function mood(text){ return /\?\s*$/.test(text) ? 'thinking' : /suspic|cheat|engine|hands|watching/i.test(text) ? 'suspicious' : /!\s*$/.test(text) ? 'laughing' : ''; }
+    var lost = {};   // pictures that would not load: the speaker's 3D portrait stands in
     function speaker(who, text){
       var side = who === 'player' ? L : R, other = side === L ? R : L;
       other.classList.remove('in');
@@ -134,7 +137,7 @@
       if (side.dataset.who !== key){
         side.dataset.who = key; side.classList.remove('in'); side.innerHTML = '';
         var u = who === 'player' ? '' : (fu || art('poses/' + who + '-intro') || art('portraits/' + who));
-        if (u){ var im = h('img'); im.src = u; im.alt = ''; side.appendChild(im); }
+        if (u && !lost[u]){ var im = h('img'); im.alt = ''; im.onerror = function(){ lost[u] = 1; if (side.contains(im)){ side.dataset.who = ''; if (!c.dead) speaker(who, text); } }; im.src = u; side.appendChild(im); }
         else if (o.portrait){ var cv = o.portrait(who); if (cv){ side.appendChild(cv);
           // a live 3D portrait: drawn every frame while it is on screen, so its face talks and breathes
           if (cv._tick){ var t0 = performance.now(), mine = side.dataset.who; (function live(){ if (c.dead || side.dataset.who !== mine || !cv.isConnected) return;

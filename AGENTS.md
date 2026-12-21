@@ -182,3 +182,9 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - Scripts, styles, pages, models and big API answers go out as brotli or gzip, made in memory on first use.
 - The site font is served from site/fonts (SIL OFL); the server swaps Google's link for it, so pages keep the standard `<head>`.
 - Load 3D models only when they are about to be seen (site/shop.html `perkNear`): each is about half a megabyte.
+## Music and sound (Dec 21)
+- site/music.js: the Studio song opens a theme and trades places with the 8-bit version. Where each song loops and how
+  loud it plays come from `python3 tools/music/loops.py` (needs numpy, ffmpeg); run it after new Studio tracks arrive.
+- Phones allow sound only from the end of a touch: keep the pointerup/touchend/click listeners in music.js and sfx.js.
+- Speaking (`squareless-say`) lowers the music; `d.last === false` marks the end of a line that a newer one replaced.
+- Pictures listed in site/art/index.js that fail to load must fall back (icon, 3D portrait or the lit stage), never a broken image.
