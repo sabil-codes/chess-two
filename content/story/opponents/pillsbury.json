@@ -1,0 +1,51 @@
+{
+  "id": "pillsbury",
+  "chapter": 5,
+  "based_on": "Harry Nelson Pillsbury (1872-1906)",
+  "rating": 2900,
+  "name": "Harry N. Biscuitry",
+  "title": "The Blindfold Baker",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Plays a dozen games blindfolded and still asks for a cookie after",
+    "Recites grocery lists backwards to stay sharp before a match",
+    "Claims he can see the board from inside his teacup",
+    "Keeps a jar of memory tricks on his desk and snacks on them when nervous"
+  ],
+  "lore": [
+    "The real player was famous for playing dozens of blindfold games at once and memorising long lists of words forwards and backwards.",
+    "He won the great Hastings tournament of 1895 at his first attempt, beating many of the world's best players.",
+    "A tale has him repeating a long list of odd words perfectly in both directions, astonishing everyone who heard it."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "fluffy",
+    "hair_color": "#c4a265",
+    "outfit": "A cheerful baker's apron over a tweed waistcoat, covered in flour and pawn-shaped stickers",
+    "prop": "A large cookie jar labelled Memory Biscuits"
+  },
+  "style": { "aggression": 0.6, "caution": 0.5, "trickery": 0.7, "favourite_piece": "k" },
+  "lines": {
+    "start": [
+      "I can play a hundred games blindfolded. You are game number one.",
+      "Bring on the board. I have my memory biscuits ready.",
+      "Let us begin. I can already see the next ten moves."
+    ],
+    "capture": ["That piece is now in my memory jar.", "Gone, and filed under snacks."],
+    "captured": ["I lost a piece, but I can still recite the alphabet backwards.", "A small loss. My memory is intact."],
+    "check": ["Check. I can see your king from inside this teacup.", "Check. You are now part of my mental list."],
+    "win": ["Victory! And I only needed one memory biscuit.", "As I predicted, forwards and backwards."],
+    "lose": ["I will stand on the table and recite a grocery list.", "This loss is now in my memory jar. I shall study it."],
+    "idle": [
+      "I am calculating twelve games at once. Please wait.",
+      "Do you hear that? The board is whispering to me."
+    ],
+    "catchphrase": ["MEMORY IS EVERYTHING!", "Blindfolded and brilliant!", "One more game, then cookies."]
+  },
+  "unlock": {
+    "type": "emote",
+    "id": "pillsbury-blindfold-march",
+    "name": "Blindfold March",
+    "pitch": "Your avatar ties a blindfold over its eyes and marches confidently across the board."
+  }
+}

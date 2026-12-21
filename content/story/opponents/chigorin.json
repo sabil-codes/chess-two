@@ -1,0 +1,51 @@
+{
+  "id": "chigorin",
+  "chapter": 5,
+  "based_on": "Mikhail Chigorin (1850-1908)",
+  "rating": 2950,
+  "name": "Mikhail N. Gait",
+  "title": "The Knight Champion",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Refuses to play a game without at least three knights on the board",
+    "Has a small wooden knight on his desk that he consults before every move",
+    "Believes bishops are just knights that went to finishing school",
+    "Practices knight jumps on his dining table during dinner"
+  ],
+  "lore": [
+    "The real player was famous for preferring knights over bishops, often building entire strategies around them.",
+    "An opening defence is named after him and is still studied by players today.",
+    "He played two world title matches against the first world champion, showing remarkable courage and skill."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "wild",
+    "hair_color": "#8b4513",
+    "outfit": "A bright red riding coat with gold buttons, always slightly rumpled from horseback",
+    "prop": "A small wooden knight on a velvet cushion, resting on his shoulder"
+  },
+  "style": { "aggression": 0.7, "caution": 0.4, "trickery": 0.5, "favourite_piece": "n" },
+  "lines": {
+    "start": [
+      "I have brought three knights. You have brought... whatever those are.",
+      "Let us play. The board needs more horses.",
+      "Knights first, bishops later, or not at all."
+    ],
+    "capture": ["A knight's work is never done.", "That piece has been knighted."],
+    "captured": ["A knight may fall, but the spirit gallops on.", "My wooden knight is judging me."],
+    "check": ["Check. Your king is under attack by my cavalry.", "Check. Even the bishop agrees this is a knight's move."],
+    "win": ["The knights have triumphed! Huzzah!", "Victory for the cavalry. Bishops may apply for a rematch."],
+    "lose": ["I will train more knight jumps. And then win.", "A defeat, but my wooden knight says I shall return."],
+    "idle": [
+      "I see three knight forks coming. And a fourth one hiding.",
+      "The board is full of horses. I can hear them galloping."
+    ],
+    "catchphrase": ["KNIGHTS TO THE FRONT!", "Every board needs more horses!", "Bishops are optional."]
+  },
+  "unlock": {
+    "type": "emote",
+    "id": "chigorin-knight-bow",
+    "name": "Knight's Bow",
+    "pitch": "Your avatar kneels and kisses a wooden knight before placing it proudly on the board."
+  }
+}
