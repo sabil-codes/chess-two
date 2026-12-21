@@ -210,6 +210,12 @@
       if (o.isBone){ bones[o.name] = o; rest[o.name] = o.quaternion.clone(); }
       if (o.isMesh){ o.frustumCulled = false; if (/high.?poly/i.test(o.name) || (o.material && /high.?poly/i.test(o.material.name))) eyes = o; }
     });
+    // (overnight) friendlier, game-like proportions: realistic heads on a small figure read as uncanny. The head (with
+    // its hair, eyes and brows, all skinned to it) grows about the neck joint, the hands a little; set before any gear is
+    // fitted, so hats, glasses and held items fit the new size.
+    if (bones.head) bones.head.scale.setScalar(PROPORTION.head);
+    ['hand_l', 'hand_r'].forEach(function(n){ if (bones[n]) bones[n].scale.setScalar(PROPORTION.hand); });
+    model.updateMatrixWorld(true);
     // the tier's dye on the Normie's clothes
     var dye = !spec.skin && (spec.dye || TIER_DYE[spec.tier]);
     if (dye) model.traverse(function(o){
@@ -272,6 +278,7 @@
     av.ready = true;
   }
   var HR_OLD = .175;
+  var PROPORTION = { head: 1.12, hand: 1.06 };
 
   // ---- animation: every pose is a function of time; the idle depends on the tier's posture ----
   var POSES = ['idle', 'wave', 'thumbs', 'think', 'cheer', 'dance', 'flex', 'clap', 'point', 'facepalm', 'shrug', 'stomp', 'sweat',
@@ -283,6 +290,7 @@
   // Every bone turns relative to its rest pose, with the same local axes as in Blender: upperarm X swings forward,
   // Z raises (left) or lowers (right) from the A-pose; lowerarm and calf X bend; thigh X swings back; spine/neck X lean forward.
   var REST_OUT = .84;
+  var RELAX = .32; // (overnight) resting finger curl
   var ELBOW = .55; // the pose numbers were written for a drawn figure; the real forearm needs about half the bend (checked by hand position) // the A-pose: arms rest about 48 degrees out from the body
   var _e, _q, _q2;
   function rot(av, name, x, y, z, order){
@@ -306,7 +314,7 @@
     // fingers: open hands, or curled into fists (pose.fist 0..1)
     var f = pose.fist || 0, fingers = ['index', 'middle', 'ring', 'pinky'];
     ['l', 'r'].forEach(function(sfx){
-      fingers.forEach(function(fn, i){ for (var j = 1; j <= 3; j++) rot(av, fn + '_0' + j + '_' + sfx, (.12 + i * .03) + f * (j === 1 ? 1.35 : 1.45), 0, 0); });
+      fingers.forEach(function(fn, i){ for (var j = 1; j <= 3; j++) rot(av, fn + '_0' + j + '_' + sfx, (RELAX + i * .05) * (1 - f) + f * (j === 1 ? 1.35 : 1.45), 0, 0); }); // a relaxed, gently curled hand, not a splayed claw
       rot(av, 'thumb_02_' + sfx, f * .5, 0, 0); rot(av, 'thumb_03_' + sfx, f * .6, 0, 0);
     });
     var leg = function(sfx, v){ v = v || [0, 0]; rot(av, 'thigh_' + sfx, v[0] || 0, 0, -(v[2] || 0)); rot(av, 'calf_' + sfx, v[1] || 0, 0, 0); rot(av, 'foot_' + sfx, -((v[0] || 0) + (v[1] || 0)) * .5, 0, 0); };
@@ -321,8 +329,11 @@
     // idle: the chud hunches, trembles and glances around; higher tiers stand tall with a slow breath
     // the chud shivers: a slow, soft shiver (a fast one aliased into jerks at 30 to 60 frames a second)
     var tremble = (1 - P) * .03 * (s(time * 7.3) * .7 + s(time * 11.1) * .3) * (1 - P);
-    var base = { bob: s(time * 2.1) * .004, sx: .32 * (1 - P) + tremble, sz: tremble * .5, nx: -.18 * (1 - P) + .05 * s(time * 1.3),
-      ny: (1 - P) * .45 * s(time * .9) * (s(time * .37) > .3 ? 1 : .2), L: [.12 * (1 - P), .25 - .15 * P, .9 * (1 - P) + .2], R: [.12 * (1 - P), .25 - .15 * P, .9 * (1 - P) + .2],
+    // (overnight) a living idle: a slow breath in the chest, the weight shifting hip to hip, the head glancing around
+    var base = { bob: s(time * 2.1) * .004, sx: .2 * (1 - P) + tremble + .012 * s(time * 1.7), sz: tremble * .5, nx: -.18 * (1 - P) + .05 * s(time * 1.3),
+      ny: (1 - P) * .45 * s(time * .9) * (s(time * .37) > .3 ? 1 : .2) + P * .07 * s(time * .45), hy: .03 * s(time * .6),
+      // arms hang at the sides with a soft bend (the rig's rest pose holds the forearms out in front: "zombie arms")
+      L: [.04 * (1 - P) + .02 * s(time * .8), .2 - .1 * P, -.95 + .3 * (1 - P)], R: [.04 * (1 - P) - .02 * s(time * .8), .2 - .1 * P, -.95 + .3 * (1 - P)],
       lL: [0, 0, .04 * (1 - P) - .03 * P], lR: [0, 0, -.04 * (1 - P) + .03 * P] };
     if (P >= .85){ base.L = [.2, .7, 1.9]; base.R = [.2, .7, 1.9]; } // hands on hips
     if (P < .1){ base.L = [.75, .05, 2.2 + tremble * 4]; base.R = [.75, .05, 2.2 - tremble * 4]; } // arms wrapped round itself, shivering

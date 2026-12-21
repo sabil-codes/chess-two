@@ -16,7 +16,7 @@ const style = 'friendly stylized 3D cartoon illustration, soft studio lighting, 
 const negative = 'photo, photorealistic, realistic face, scary, creepy, horror, uncanny, angry, dark, gore, text, letters, words, watermark, signature, logo, brand, celebrity, real person likeness';
 const h = s => { let x = 7; for (const c of s) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x; };
 const RIVALS = {
-  magnum: 'a young man with swept blond hair and a small gold crown, light blue polo shirt with a tiny chess knight emblem, khaki shorts, arms crossed, deadpan suspicious smirk',
+  magnum: 'a young man with swept-up brown hair and a small gold crown, light blue polo shirt with a tiny chess knight emblem, khaki shorts, arms crossed, deadpan suspicious smirk',
   checkcaru: 'a cheerful man with short black hair and a neat beard, wearing a teal Hawaiian shirt covered in hibiscus flowers and pineapples, a red gaming headset with a microphone, excited grin, pointing at the viewer',
   danny: 'a bald man with an obviously fake stick-on black mustache, tall top hat, dark pinstripe suit, sly salesman smile, holding a tiny price tag',
   ray: 'a young man with slicked blond hair wearing huge goofy glasses with blinking lights and a little antenna, dark suit, cocky grin',
