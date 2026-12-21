@@ -1,6 +1,95 @@
 {
   "chapter": 5,
-  "about": "Short scripted scenes for chapter 5, The Grand Tour: an intro, one scene before each opponent and an outro.",
+  "about": "Short scripted scenes for chapter 5, The Grand Tour: an intro, one scene before each opponent's match, and an outro. Each line is said by the narrator, the player or one of this chapter's opponents (by id).",
   "target": 8,
-  "scenes": []
+  "scenes": [
+    {
+      "id": "grand-tour-01",
+      "when": "intro",
+      "opponent": null,
+      "lines": [
+        { "who": "narrator", "text": "The Grand Tour, 1880s to 1930s. Rule books, polite draws and a maths teacher who won the title in his spare time." },
+        { "who": "narrator", "text": "This is where chess learns to think. Endgames, theory, and the quiet art of squeezing a win from nothing." },
+        { "who": "player", "text": "Time to learn the endgame. I have a feeling this chapter will be different." },
+        { "who": "player", "text": "Let us see what all this thinking can do." }
+      ]
+    },
+    {
+      "id": "grand-tour-02",
+      "when": "before",
+      "opponent": "tarrasch",
+      "lines": [
+        { "who": "narrator", "text": "A professor in tweed is measuring the distance between pieces with a brass ruler." },
+        { "who": "tarrasch", "text": "Remember: every piece has its proper square. We will follow the rules." },
+        { "who": "player", "text": "You really measure the board?" },
+        { "who": "tarrasch", "text": "Chess is not an art. It is a science. And science requires precision." }
+      ]
+    },
+    {
+      "id": "grand-tour-03",
+      "when": "before",
+      "opponent": "schlechter",
+      "lines": [
+        { "who": "narrator", "text": "A man in a grey suit is sitting perfectly still, a notebook open on his lap." },
+        { "who": "schlechter", "text": "Shall we agree to a draw? I promise it will be very pleasant." },
+        { "who": "player", "text": "You want to draw before we even start?" },
+        { "who": "schlechter", "text": "Why waste energy on endings? A draw is perfectly balanced. Everyone is happy." }
+      ]
+    },
+    {
+      "id": "grand-tour-04",
+      "when": "before",
+      "opponent": "rubinstein",
+      "lines": [
+        { "who": "narrator", "text": "A quiet man in a dark sweater is solving a wooden puzzle between moves." },
+        { "who": "rubinstein", "text": "I will play quietly. You can make as much noise as you like." },
+        { "who": "player", "text": "You never say much during games?" },
+        { "who": "rubinstein", "text": "The pieces speak for themselves. I just listen." }
+      ]
+    },
+    {
+      "id": "grand-tour-05",
+      "when": "before",
+      "opponent": "pillsbury",
+      "lines": [
+        { "who": "narrator", "text": "A man in a rumpled suit is reading a newspaper while moving pieces with his eyes closed." },
+        { "who": "pillsbury", "text": "I am playing forty games right now. This is just a break. Let us go!" },
+        { "who": "player", "text": "Forty games at once?" },
+        { "who": "pillsbury", "text": "Forty! I did that while reading the sports page. You will have to keep up." }
+      ]
+    },
+    {
+      "id": "grand-tour-06",
+      "when": "before",
+      "opponent": "chigorin",
+      "lines": [
+        { "who": "narrator", "text": "A dramatic man in a cape is gesturing with a knight piece like a conductor's baton." },
+        { "who": "chigorin", "text": "Chess is poetry! Let us compose something magnificent together." },
+        { "who": "player", "text": "You write poetry about chess?" },
+        { "who": "chigorin", "text": "Of course! Every knight move is a verse. Every sacrifice is a stanza." }
+      ]
+    },
+    {
+      "id": "grand-tour-07",
+      "when": "before",
+      "opponent": "euwe",
+      "lines": [
+        { "who": "narrator", "text": "A professor in a cardigan is writing equations on the edge of the chess board." },
+        { "who": "euwe", "text": "Let us solve this game like a theorem. Step by step. Q.E.D." },
+        { "who": "player", "text": "You are a maths professor?" },
+        { "who": "euwe", "text": "I won the title while grading papers. This is just another homework problem." }
+      ]
+    },
+    {
+      "id": "grand-tour-08",
+      "when": "outro",
+      "opponent": null,
+      "lines": [
+        { "who": "narrator", "text": "The Grand Tour ends. Six opponents defeated, one lesson learned: chess is mathematics." },
+        { "who": "player", "text": "I came to learn the endgame. I think I understand it now." },
+        { "who": "player", "text": "From rulebooks to poetry, from draws to theorems. What a tour." },
+        { "who": "narrator", "text": "The Grand Tour closes its doors. But the endgames will follow you everywhere." }
+      ]
+    }
+  ]
 }
