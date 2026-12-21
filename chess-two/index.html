@@ -2678,9 +2678,18 @@ const FX = (() => {
   const SIDE = {w:{core:'242,238,226',halo:'255,236,190'}, b:{core:'16,12,10',halo:'196,149,43'}};
   let T = 0, arr = null, shakeA = 0, sweep = null, lastTurn = null, lastOver = null, lastCk = false;
   let mem = new Map(), inks = [], rings = [], shards = [], stains = [], sparks = [], flashes = [];
+  // (overnight) the 8-bit layer: square pixel bits that snap to a grid, and big pixel-style callouts
+  let pix = [], calls = [], combo = {w:{n:0,t:-9}, b:{n:0,t:-9}};
+  const PAL8 = ['255,214,94','255,128,64','232,64,64','96,200,255','140,255,140','255,255,255','196,120,255'];
+  function bits(x, y, n, spd, cols, life, size, grav){
+    for (let i = 0; i < n; i++){ const a = Math.random()*TAU, v = rnd(spd*.35,spd);
+      pix.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-(grav ? rnd(.5,2.2) : 0),col:cols[i % cols.length],life:rnd(life*.6,life),max:life,s:rnd(size*.6,size),g:grav || 0}); }
+    if (pix.length > 500) pix.splice(0,pix.length-500);
+  }
+  function callout(x, y, text, col, big){ calls.push({x,y,text,col,life:big ? 1.6 : 1.05,max:big ? 1.6 : 1.05,big:!!big}); if (calls.length > 6) calls.shift(); }
   const easeOut = t => 1-(1-t)*(1-t)*(1-t);
   const rnd = (a, b) => a+Math.random()*(b-a);
-  function reset(){ mem = new Map(); inks = []; rings = []; shards = []; stains = []; sparks = []; flashes = []; sweep = null; shakeA = 0; }
+  function reset(){ mem = new Map(); inks = []; rings = []; shards = []; stains = []; sparks = []; flashes = []; pix = []; calls = []; combo = {w:{n:0,t:-9}, b:{n:0,t:-9}}; sweep = null; shakeA = 0; }
   function ring(x, y, r0, r1, life, col, w){ rings.push({x,y,r0,r1,life,max:life,col,w}); }
   function spark(x, y, v, col, life, r, swirl){
     const a = Math.random()*TAU;
@@ -2700,6 +2709,12 @@ const FX = (() => {
     const blob = []; for (let i = 0, k = 10+(Math.random()*4 | 0); i < k; i++) blob.push(rnd(.5,1.15));
     stains.push({x:m.x,y:m.y,r:R*(big ? 2.3 : 1.3),blob,rot:rnd(0,6),life:big ? 16 : 9,max:big ? 16 : 9,side:p.side});
     shakeA = Math.max(shakeA,big ? .17 : .055);
+    // 8-bit: a burst of pixel bits in hot colours, and a callout that grows with a capture streak
+    bits(m.x,m.y,big ? 46 : 18,big ? 6 : 3.4,big ? PAL8 : ['255,214,94','255,128,64','232,64,64','255,255,255'],big ? 1.1 : .7,big ? .13 : .09,0);
+    const by = p.side === 'w' ? 'b' : 'w', cb = combo[by];
+    cb.n = T-cb.t < 3 ? cb.n+1 : 1; cb.t = T;
+    if (!big){ const words = ['', 'TAKE!', 'DOUBLE!', 'TRIPLE!', 'RAMPAGE!']; callout(m.x,m.y-.6,words[Math.min(4,cb.n)] + (cb.n > 4 ? ' x'+cb.n : ''),cb.n >= 2 ? '255,214,94' : '255,255,255',cb.n >= 3);
+      if (cb.n >= 2) SFX('hit'); if (cb.n >= 3) shakeA = Math.max(shakeA,.09); }
   }
   function onLaunch(p, m){
     SFX('move');
@@ -2715,11 +2730,13 @@ const FX = (() => {
     m.wob = T; m.wa = clamp(.06+v*.022,.06,.24);
     const L = Math.hypot(m.vx,m.vy) || 1; m.wd = [m.vx/L,m.vy/L];
     for (let i = 0; i < 5; i++) spark(p.x,p.y,rnd(.4,1.2),'240,236,220',rnd(.25,.5),.03);
+    bits(p.x,p.y+.15,clamp(Math.round(v*1.5),3,9),clamp(v*.35,.6,2),['200,196,180','160,156,140','230,226,210'],.45,.06,0);   // landing dust, in pixels
   }
   function onPromote(p){
     SFX('ding');
     ring(p.x,p.y,R,R+1.1,.8,'196,149,43',.05);
     for (let i = 0; i < 28; i++) spark(p.x,p.y,0,'226,180,70',rnd(.7,1.3),rnd(.03,.055),{cx:p.x,cy:p.y,a:i/28*TAU,rad:R*.4,va:rnd(4,7),vr:rnd(.7,1.4)});
+    bits(p.x,p.y,24,3,['255,214,94','255,255,255','196,120,255'],1,.09,0); callout(p.x,p.y-.7,'PROMOTED!','196,120,255',false);
   }
   function onOver(){
     const won = NET ? st.over === mySide() : st.over === 'w';
@@ -2728,6 +2745,7 @@ const FX = (() => {
     const k = pieces.find(q => q.alive && q.type === 'k' && q.side === st.over);
     const x = k ? k.x : 4, y = k ? k.y : 4;
     ring(x,y,R,6.5,1.8,'196,149,43',.08); ring(x,y,R,4.5,1.3,'242,238,226',.04);
+    bits(x,y,110,7,PAL8,2.2,.12,4.5); callout(N/2,N/2-.4,'CHECKMATE!','255,214,94',true); shakeA = Math.max(shakeA,.22);   // 8-bit confetti that falls
     for (let i = 0; i < 70; i++) spark(x,y,rnd(1,6),i%2 ? '226,180,70' : '242,238,226',rnd(1,2.2),rnd(.03,.06));
   }
   function step(dt){
@@ -2768,7 +2786,10 @@ const FX = (() => {
     lastTurn = st.running ? st.turn : null;
     if (st.over && !lastOver && st.over !== 'draw') onOver();
     if (st.over === 'draw' && lastOver !== 'draw'){ SFX('draw'); endMusic('draw'); }
-    const ck = !!(st.check && (st.check.w || st.check.b)); if (ck && !lastCk && !st.over) SFX('check'); lastCk = ck;
+    const ck = !!(st.check && (st.check.w || st.check.b));
+    if (ck && !lastCk && !st.over){ SFX('check'); const sd = st.check.w ? 'w' : 'b', kk = pieces.find(q => q.alive && q.type === 'k' && q.side === sd);
+      if (kk){ callout(kk.x,kk.y-.7,'CHECK!','232,64,64',false); bits(kk.x,kk.y,14,2.4,['232,64,64','255,255,255'],.6,.08,0); } }
+    lastCk = ck;
     lastOver = st.over;
     if (sweep && (sweep.t += dt) > 1.1) sweep = null;
     shakeA = Math.max(0,shakeA-dt*.45);
@@ -2781,6 +2802,8 @@ const FX = (() => {
       else { const f = Math.exp(-3.5*dt); s.x += s.vx*dt; s.y += s.vy*dt; s.vx *= f; s.vy *= f; }
     }
     sparks = sparks.filter(dec);
+    for (const q of pix){ q.vy += q.g*dt; const f = Math.exp(-(q.g ? 1.2 : 3.2)*dt); q.x += q.vx*dt; q.y += q.vy*dt; q.vx *= f; if (!q.g) q.vy *= f; }
+    pix = pix.filter(dec); calls = calls.filter(dec);
     for (const s of inks) while (s.pts.length > 1 && T-s.pts[0][3] > INK_T) s.pts.shift();
     inks = inks.filter(s => s.live || (s.pts.length > 1 && T-s.pts[s.pts.length-1][3] < INK_T));
     if (inks.length > 40) inks.splice(0,inks.length-40);
@@ -2939,6 +2962,25 @@ const FX = (() => {
       ctx.globalAlpha = Math.max(0,s.life/s.max); ctx.fillStyle = `rgb(${s.col})`;
       ctx.beginPath(); ctx.arc(s.x*U,s.y*U,s.r*U,0,TAU); ctx.fill();
     }
+    // 8-bit pixel bits: squares snapped to a coarse grid, blinking out at the end
+    const q8 = Math.max(2,Math.round(U*.035));
+    for (const q of pix){
+      const k = q.life/q.max; if (k < .25 && (Math.floor(T*20) % 2)) continue;
+      const z = Math.max(q8,Math.round(q.s*U*Math.min(1,.4+k)/q8)*q8);
+      ctx.globalAlpha = Math.min(1,k*1.6); ctx.fillStyle = `rgb(${q.col})`;
+      ctx.fillRect(Math.round(q.x*U/q8)*q8-z/2,Math.round(q.y*U/q8)*q8-z/2,z,z);
+    }
+    // callouts: chunky letters with a dark outline, popping in, floating up, blinking out
+    for (const c of calls){
+      const k = c.life/c.max, age = c.max-c.life, pop = Math.min(1,age/.14), sc = (c.big ? 1.9 : 1)*(pop < 1 ? .3+.9*pop : 1+.08*Math.max(0,1-(age-.14)*6));
+      if (k < .2 && (Math.floor(T*16) % 2)) continue;
+      const fs = Math.round(U*.46*sc), x = clamp(c.x*U,fs*2.4,U*N-fs*2.4), y = clamp((c.y-age*.35)*U,fs,U*N-fs*.5);
+      ctx.globalAlpha = Math.min(1,k*2.2);
+      ctx.font = `900 ${fs}px "Courier New",ui-monospace,monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'miter'; ctx.lineWidth = Math.max(3,fs*.18); ctx.strokeStyle = 'rgba(10,12,20,.95)'; ctx.strokeText(c.text,x,y);
+      ctx.fillStyle = `rgb(${c.col})`; ctx.fillText(c.text,x,y);
+      ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x-fs*2,y-fs*.42,fs*4,Math.max(1,fs*.08)); // a scanline glint
+    }
     ctx.restore();
   }
   // squash, stretch, breathing and hover lift: pieces feel soft and alive (purely drawn; hitboxes never change)
@@ -2968,7 +3010,10 @@ const FX = (() => {
   }
   const b = el('fx-toggle'); if (b) b.addEventListener('click',() => set(!on));
   set(on);
-  return {step,shake,under,over,pieceIn,pieceOut,get shakeAmt(){ return on && !RM ? shakeA : 0; }};
+  // for the checks: how many 8-bit bits and callouts are live, and a demo burst (a capture streak and a checkmate)
+  const stats = () => ({pix: pix.length, calls: calls.length, texts: calls.map(c => c.text)});
+  function demo(){ const n = N/2; bits(n,n,46,6,PAL8,1.1,.13,0); callout(n,n-.6,'DOUBLE!','255,214,94',false); bits(n,n,110,7,PAL8,2.2,.12,4.5); callout(n,n-.4,'CHECKMATE!','255,214,94',true); shakeA = Math.max(shakeA,.22); }
+  return {step,shake,under,over,pieceIn,pieceOut,stats,demo,get shakeAmt(){ return on && !RM ? shakeA : 0; }};
 })();
 // ================= FX LAYER END =================
 
@@ -3031,7 +3076,7 @@ window.ChessTwo = {G, startGame, get P(){ return P; }, setP, set mode(m){ st.mod
   setBuddy(side, spec){ TEST_LOOK[side] = spec && AVS() ? AVS().sanitize(spec) : spec; buddyRefresh(); }, get buddies(){ return {w:BUD.w, b:BUD.b, emote:{w:BEM.w, b:BEM.b}}; },
   get board(){ return BOARD; }, get avatarsBuilt(){ return {w:!!(AVR.w && AVR.w.av), b:!!(AVR.b && AVR.b.av)}; },
   get avatarModels(){ const f = n => { const av = AVR[n] && AVR[n].av; return av ? {name: av.name, ready: !!av.ready, loaded: !!av.model, failed: av.failed || ''} : null; }; return {w: f('w'), b: f('b')}; },
-  emote:(side, id, say) => playEmote(side,id,say), get gsi(){ return GSI ? GSI.I.id : null; }, get rival(){ return RIVAL; }, set flipView(v){ flipView = !!v; setNames(); resize(); }, get view3d(){ return B3; }, get lastRequest(){ return lastReq; }, get booted(){ return boot >= 1; }};
+  emote:(side, id, say) => playEmote(side,id,say), get gsi(){ return GSI ? GSI.I.id : null; }, get rival(){ return RIVAL; }, set flipView(v){ flipView = !!v; setNames(); resize(); }, get view3d(){ return B3; }, get lastRequest(){ return lastReq; }, get booted(){ return boot >= 1; }, get fx(){ return FX.stats(); }, fxDemo: () => FX.demo()};
 // the board view: ?view=3d or ?view=2d for this visit, else the last one picked (2D by default)
 {
   const q = new URLSearchParams(location.search).get('view');
