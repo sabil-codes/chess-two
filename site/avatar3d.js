@@ -164,7 +164,7 @@
     if (dye0) spec.dye = dye0;
     var root = new T.Group(), kit = toonKit(T), geos = [], G = function(g){ geos.push(g); return g; };
     var av = { T: T, root: root, spec: spec, tier: spec.tier, expr: '', ready: false, bones: null, rest: null, model: null, j: {},
-      posture: spec.skin ? .8 : (A ? A.TIERS[spec.tier].posture : .5), baseYaw: 0, voiceKey: voiceKey, morphs: [], face: {} };
+      idle: (spec.idle || (A && A.idleOf && !spec.skin && !spec.dye ? A.idleOf(spec.tier) : '')), posture: spec.skin ? .8 : (A ? A.TIERS[spec.tier].posture : .5), baseYaw: 0, voiceKey: voiceKey, morphs: [], face: {} };
     var done; av.whenReady = new Promise(function(ok){ done = ok; });
     av.pose = function(name, t, time){ animate(av, name, t || 0, time || 0); };
     av.setExpression = function(){}; // faces carry each character's own expression
@@ -172,7 +172,7 @@
     av.dispose = function(){ disposed = true; geos.forEach(function(x){ x.dispose(); }); kit.dispose(); if (av.looks) GLOBAL.ChessTwoLooks.dispose(av); if (av.model) root.remove(av.model); };
     var name = modelFor(spec); av.name = name;
     if (typeof document === 'undefined' || !T.WebGLRenderer){ done(av); return av; } // no browser: a placeholder that still poses
-    loadModel(T, name).then(function(gltf){
+    loadModel(T, name).then(function(gltf){ var K = GLOBAL.ChessTwoLooks; return K && K.preload ? K.preload(T, spec, name, BASE).then(function(){ return gltf; }, function(){ return gltf; }) : gltf; }).then(function(gltf){
       if (disposed) return;
       attach(T, av, gltf, spec, A, kit, G);
       done(av);
@@ -314,7 +314,7 @@
     rot(av, 'spine_03', (pose.sx || 0) * .5, (pose.sy || 0) * .5, -(pose.sz || 0) * .5);
     rot(av, 'neck_01', (pose.nx || 0) * .5, (pose.ny || 0) * .5, -(pose.nz || 0) * .5);
     rot(av, 'head', (pose.nx || 0) * .5, (pose.ny || 0) * .5, -(pose.nz || 0) * .5);
-    var arm = function(sfx, v, sgn){ v = v || [0, .15, .2]; rot(av, 'upperarm_' + sfx, v[0], 0, sgn * ((v[1] || 0) - REST_OUT), 'ZXY'); rot(av, 'lowerarm_' + sfx, (v[2] || 0) * ELBOW, 0, 0); };
+    var arm = function(sfx, v, sgn){ v = v || [0, .15, .2]; rot(av, 'upperarm_' + sfx, v[0], sgn * (v[3] || 0), sgn * ((v[1] || 0) - REST_OUT), 'ZXY'); rot(av, 'lowerarm_' + sfx, (v[2] || 0) * ELBOW, 0, 0); };
     arm('r', pose.L, -1); arm('l', pose.R, 1);
     // fingers: open hands, or curled into fists (pose.fist 0..1)
     var f = pose.fist || 0, fingers = ['index', 'middle', 'ring', 'pinky'];
@@ -322,7 +322,7 @@
       fingers.forEach(function(fn, i){ for (var j = 1; j <= 3; j++) rot(av, fn + '_0' + j + '_' + sfx, (RELAX + i * .05) * (1 - f) + f * (j === 1 ? 1.35 : 1.45), 0, 0); }); // a relaxed, gently curled hand, not a splayed claw
       rot(av, 'thumb_02_' + sfx, f * .5, 0, 0); rot(av, 'thumb_03_' + sfx, f * .6, 0, 0);
     });
-    var leg = function(sfx, v){ v = v || [0, 0]; rot(av, 'thigh_' + sfx, v[0] || 0, 0, -(v[2] || 0)); rot(av, 'calf_' + sfx, v[1] || 0, 0, 0); rot(av, 'foot_' + sfx, -((v[0] || 0) + (v[1] || 0)) * .5, 0, 0); };
+    var leg = function(sfx, v){ v = v || [0, 0]; rot(av, 'thigh_' + sfx, v[0] || 0, 0, -(v[2] || 0)); rot(av, 'calf_' + sfx, v[1] || 0, 0, 0); rot(av, 'foot_' + sfx, -((v[0] || 0) + (v[1] || 0)) * .5 + (pose.toes || 0), 0, 0); };
     leg('r', pose.lL); leg('l', pose.lR);
   }
   // ---- faces: an expression for each pose, a friendly half smile at rest, and a moving mouth while the voice talks ----
@@ -368,6 +368,7 @@
       lL: [0, 0, .04 * (1 - P) - .03 * P], lR: [0, 0, -.04 * (1 - P) + .03 * P] };
     if (P >= .85){ base.L = [.2, .7, 1.9]; base.R = [.2, .7, 1.9]; } // hands on hips
     if (P < .1){ base.L = [.75, .05, 2.2 + tremble * 4]; base.R = [.75, .05, 2.2 - tremble * 4]; } // arms wrapped round itself, shivering
+    if (av.looks) GLOBAL.ChessTwoLooks.base(av, base, time);
     var w = LOOP[name] ? clamp(t / .2, 0, 1) : clamp(Math.min(t / .25, (DUR - t) / .35), 0, 1);
     if (name === 'idle' || !name){ set(av, 1, base); petIdle(av, time); return; }
     var e = w, p = {}, k;

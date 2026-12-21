@@ -17,9 +17,20 @@
     { id: 'porcelain', hex: '#f4d6c3' }, { id: 'light', hex: '#eac0a0' }, { id: 'warm', hex: '#d9a27a' }, { id: 'olive', hex: '#c08a5c' },
     { id: 'tan', hex: '#a86f48' }, { id: 'brown', hex: '#8a5634' }, { id: 'deep', hex: '#6a3f26' }, { id: 'ebony', hex: '#4a2b1b' }
   ];
-  var OPEN_TONES = 1;
-  var HAIR = ['messy', 'short', 'swept', 'spiky', 'long', 'ponytail', 'buzz', 'curly', 'bob'];
-  var HAIR_COLORS = ['#3b2a1e', '#1d1a17', '#8a5a2b', '#d8b46a', '#b23a2a', '#e8e2d4', '#3f6fd6', '#d65ab0'];
+  var OPEN_TONES = 8;
+  var HAIR = ['natural', 'messy', 'short', 'crop', 'swept', 'spiky', 'curly', 'buzz', 'mohawk', 'ponytail', 'bun', 'bob', 'long'];
+  var HAIR_COLORS = ['', '#3b2a1e', '#1d1a17', '#6b4326', '#8a5a2b', '#d8b46a', '#b23a2a', '#8f9196', '#e8e2d4', '#3f6fd6', '#2fb3a0', '#7d4fd6', '#d65ab0'];
+  var IRISES = [{ id: '', name: 'Natural', hex: '' }, { id: 'brown', name: 'Brown', hex: '#5a341c' }, { id: 'hazel', name: 'Hazel', hex: '#8a6a34' }, { id: 'green', name: 'Green', hex: '#4c8a4e' }, { id: 'blue', name: 'Blue', hex: '#3f78c8' }, { id: 'grey', name: 'Grey', hex: '#8a9aa6' }, { id: 'amber', name: 'Amber', hex: '#c98a24' }, { id: 'violet', name: 'Violet', hex: '#7a4fc0' }];
+  var BEARDS = ['none', 'stubble', 'moustache', 'goatee', 'full'];
+  var BUILDS = [{ id: '', name: 'Average' }, { id: 'slim', name: 'Slim' }, { id: 'athletic', name: 'Athletic' }, { id: 'heavy', name: 'Heavy' }, { id: 'mighty', name: 'Mighty' }];
+  // the face: seven settings, each -2 .. 2, and ready-made faces that set them all
+  var FACE_AXES = [{ id: 'eyes', name: 'Eyes', lo: 'Small', hi: 'Big' }, { id: 'brow', name: 'Brows', lo: 'Stern', hi: 'Raised' }, { id: 'nose', name: 'Nose', lo: 'Small', hi: 'Big' }, { id: 'cheeks', name: 'Cheeks', lo: 'Hollow', hi: 'Full' }, { id: 'lips', name: 'Lips', lo: 'Thin', hi: 'Full' }, { id: 'jaw', name: 'Jaw', lo: 'Narrow', hi: 'Wide' }, { id: 'chin', name: 'Chin', lo: 'Short', hi: 'Long' }];
+  var FACES = [
+    { id: 'natural', name: 'Natural', face: {} }, { id: 'soft', name: 'Soft', face: { eyes: 1, brow: 1, nose: -1, cheeks: 1, lips: 1, jaw: -1, chin: -1 } },
+    { id: 'sharp', name: 'Sharp', face: { eyes: -1, brow: -2, nose: 1, cheeks: -2, lips: -1, jaw: -1, chin: 1 } }, { id: 'square', name: 'Square', face: { brow: -1, nose: 1, jaw: 2, chin: 1 } },
+    { id: 'round', name: 'Round', face: { eyes: 1, cheeks: 2, jaw: 1, chin: -2 } }, { id: 'hawk', name: 'Hawk', face: { eyes: -1, brow: -2, nose: 2, cheeks: -1, chin: 1 } },
+    { id: 'wide', name: 'Wide-eyed', face: { eyes: 2, brow: 2, nose: -1, lips: 1, chin: -1 } }, { id: 'long', name: 'Long', face: { nose: 1, cheeks: -1, jaw: -2, chin: 2 } }
+  ];
   var EYES = ['round', 'sharp', 'sleepy'];
   var SLOTS = ['head', 'face', 'back', 'hand', 'pet'];
 
@@ -38,7 +49,7 @@
   // top [main, second, badge, lapel or shirt, metal, -], legs [main, stripe, edge], feet [main, sole or trim, cuff]
   var COLORS = {
     0: [{ name: 'Gutter', top: ['#8d8168', '#5f553f', '#6d4a3a'], legs: ['#6f6654', '#4b4336'], feet: ['#4a4036', '#2e2822'], back: ['#6a5f55', '#4c423b', '#8c3b32'], hat: ['#4b4a50', '#3b3a40'] }],
-    1: [{ name: 'Everyday' }],
+    1: [{ name: 'Plain white', top: ['#eceae4', '#d9d6cc', '#8b9390'] }, { name: 'Sky', top: ['#7fb2d9', '#e9eef2', '#f4f6f7'] }, { name: 'Charcoal', top: ['#3a3f45', '#c9cdd0', '#e4b84f'] }],
     2: [{ name: 'Emerald', top: ['#0f6b57', '#efe6d2', '#f1c96a'], legs: ['#20262e', '#efe6d2', '#0f6b57'], feet: ['#f3f1ea', '#d7d2c4', '#0f6b57'], hat: ['#0f6b57', '#efe6d2'] },
       { name: 'Crimson', top: ['#9c2030', '#f0ece2', '#f0ece2'], legs: ['#1c1d22', '#9c2030', '#f0ece2'], feet: ['#1d1d20', '#f0ece2', '#9c2030'], hat: ['#1d1d20', '#9c2030'] },
       { name: 'Midnight', top: ['#23305e', '#f2b33d', '#f2b33d'], legs: ['#2b2f38', '#f2b33d', '#23305e'], feet: ['#f2b33d', '#f3f1ea', '#23305e'], hat: ['#23305e', '#f2b33d'] }],
@@ -55,15 +66,37 @@
       { name: 'Aurora', top: ['#071318', '#4ff0c8', '#0f3a44', '#d8fff5'], legs: ['#081418', '#4ff0c8'], feet: ['#0c1a1f', '#4ff0c8'], back: ['#07161b', '#4ff0c8', '#12505a', '#d8fff5'], hat: ['#c9fff0', '#4ff0c8'], gloves: ['#0b181c', '#4ff0c8'] },
       { name: 'Daybreak', top: ['#efe9dc', '#e8a33a', '#fff6e0', '#e8a33a'], legs: ['#e6dfcf', '#e8a33a'], feet: ['#f2ecdf', '#e8a33a'], back: ['#f4eee1', '#e8a33a', '#ffd98a', '#ff9d5c'], hat: ['#f0b64a', '#ffffff'], gloves: ['#efe9dc', '#e8a33a'] }]
   };
+  // How a player stands, each earned with a tier. The first one of a tier is what it wears unless the player picks another.
+  var IDLES = [
+    { id: 'shiver', name: 'Shiver', tier: 0 }, { id: 'slouch', name: 'Slouch', tier: 1 }, { id: 'bounce', name: 'Warm up', tier: 2 }, { id: 'crossed', name: 'Unimpressed', tier: 3 },
+    { id: 'think', name: 'Calculating', tier: 3 }, { id: 'parade', name: 'At ease', tier: 4 }, { id: 'hips', name: 'Heroic', tier: 5 }, { id: 'float', name: 'Levitate', tier: 6 }
+  ];
+  var idleOf = function(tier){ for (var i = 0; i < IDLES.length; i++) if (IDLES[i].tier === tier) return IDLES[i].id; return 'slouch'; };
   function lookColors(tier, i){ var c = COLORS[tier] || COLORS[1]; return c[i] || c[0]; }
   // which tier's piece is worn on each part of the body: the outfit tier's own, unless the player mixed one in (spec.mix)
   var PARTS = ['top', 'legs', 'feet', 'hat', 'back'];
   var HAS = { hat: [0, 2, 4, 5, 6], back: [0, 5, 6] }; // the tiers that have a hat, and something on the back
   function wearOf(spec){
     var m = (spec && spec.mix) || {}, t = (spec && spec.tier) || 0, w = {};
-    PARTS.forEach(function(p){ var v = typeof m[p] === 'number' ? m[p] : t; w[p] = HAS[p] ? (HAS[p].indexOf(v) >= 0 ? v : -1) : v; });
+    PARTS.forEach(function(p){ var v = typeof m[p] === 'number' ? m[p] : t; if (v === -1){ w[p] = -1; return; } w[p] = HAS[p] ? (HAS[p].indexOf(v) >= 0 ? v : -1) : v; });
     return w;
   }
+  // Titles: a line under the name, each won by one feat (server/tiers.js checks them). They change nothing in the game.
+  var TITLES = [
+    { id: 'first-blood', name: 'First Blood', how: 'Win an online game.' },
+    { id: 'hot-streak', name: 'On a Heater', how: 'Win 5 online games in a row.' },
+    { id: 'unstoppable', name: 'The Unstoppable', how: 'Win 10 online games in a row.' },
+    { id: 'giant-slayer', name: 'Giant Slayer', how: 'Beat someone rated 200 above you in a rated game.' },
+    { id: 'speed-demon', name: 'Speed Demon', how: 'Win 25 real-time games.' },
+    { id: 'deep-thinker', name: 'Deep Thinker', how: 'Win 25 turn-based games.' },
+    { id: 'puzzler', name: 'The Puzzler', how: 'Solve 10 puzzles.' },
+    { id: 'storyteller', name: 'Main Character', how: 'Beat 5 story opponents.' },
+    { id: 'veteran', name: 'The Veteran', how: 'Finish 100 online games.' },
+    { id: 'regular', name: 'The Regular', how: 'Play online on 7 different days.' },
+    { id: 'never-gives-up', name: 'Never Gives Up', how: 'Lose 25 online games and come back for more.' },
+    { id: 'well-travelled', name: 'Well Travelled', how: 'Beat 20 different players.' }
+  ], titleMap = {};
+  TITLES.forEach(function(t){ titleMap[t.id] = t; });
   function tierFor(wins){ var t = 0; for (var i = 0; i < TIERS.length; i++) if ((wins || 0) >= TIERS[i].wins) t = i; return t; }
 
   // Outfit skins sold in the Shop (perk id 'skin-<id>'). parody: one of the parody characters (site/parody-lines.js).
@@ -105,7 +138,7 @@
   SKINS.forEach(function(s){ skinMap[s.id] = s; });
   GEAR.forEach(function(g){ gearMap[g.id] = g; });
 
-  var DEFAULT = { body: 'nb', tone: 'porcelain', hair: 'messy', hairColor: '#3b2a1e', eyes: 'round', tier: 0, skin: '', gear: { head: '', face: '', back: '', hand: '', pet: '' } };
+  var DEFAULT = { body: 'nb', tone: 'porcelain', hair: 'natural', hairColor: '', eyes: 'round', iris: '', beard: 'none', build: '', face: {}, tier: 0, color: 0, idle: '', mix: {}, title: '', skin: '', gear: { head: '', face: '', back: '', hand: '', pet: '' } };
   var openTone = function(id){ for (var i = 0; i < OPEN_TONES; i++) if (TONES[i].id === id) return true; return false; };
   // a clean spec from anything; owned: optional list of perk ids (skins and gear are dropped when not owned)
   function sanitize(spec, owned, maxTier){
@@ -117,6 +150,17 @@
     s.eyes = EYES.indexOf(src.eyes) >= 0 ? src.eyes : DEFAULT.eyes;
     var top = typeof maxTier === 'number' ? maxTier : TIERS.length - 1;
     s.tier = Math.max(0, Math.min(top, Math.floor(Number(src.tier)) || 0));
+    s.iris = IRISES.some(function(i){ return i.id === src.iris; }) ? src.iris : '';
+    s.beard = BEARDS.indexOf(src.beard) >= 0 ? src.beard : 'none';
+    s.build = BUILDS.some(function(b){ return b.id === src.build; }) ? src.build : '';
+    s.face = {}; var f = src.face && typeof src.face === 'object' ? src.face : {};
+    FACE_AXES.forEach(function(a){ var v = Math.max(-2, Math.min(2, Math.round(Number(f[a.id])) || 0)); if (v) s.face[a.id] = v; });
+    // the outfit: its colours, the way it stands, and single pieces swapped in from other tiers, none above the top one
+    s.color = Math.max(0, Math.min((COLORS[s.tier] || [1]).length - 1, Math.floor(Number(src.color)) || 0));
+    var idle = IDLES.filter(function(i){ return i.id === src.idle; })[0]; s.idle = idle && idle.tier <= top ? idle.id : '';
+    s.mix = {}; var mx = src.mix && typeof src.mix === 'object' ? src.mix : {};
+    PARTS.forEach(function(p){ var v = mx[p]; if (typeof v === 'number' && v >= 0 && v <= top && v % 1 === 0 && (!HAS[p] || HAS[p].indexOf(v) >= 0)) s.mix[p] = v; else if (HAS[p] && v === -1) s.mix[p] = -1; });
+    s.title = typeof src.title === 'string' && /^[a-z0-9-]{0,24}$/.test(src.title) && (!src.title || titleMap[src.title]) ? src.title : '';
     var skin = typeof src.skin === 'string' ? src.skin : (typeof src.costume === 'string' ? src.costume : ''); // old Board Buddy costumes carry over
     s.skin = skinMap[skin] && (!owned || owned.indexOf('skin-' + skin) >= 0 || owned.indexOf('costume-' + skin) >= 0) ? skin : '';
     s.gear = {};
@@ -131,12 +175,12 @@
   // a stable starting look from a name: everyone starts as a Chud; body, hair and eyes vary
   function specFor(seed, tier){
     var h = hash(seed), r = function(n){ h = (Math.imul(h ^ (h >>> 13), 2246822507) + 0x9e3779b9) >>> 0; return h % n; };
-    return sanitize({ body: BODIES[r(3)].id, tone: TONES[0].id, hair: HAIR[r(HAIR.length)], hairColor: HAIR_COLORS[r(4)], eyes: EYES[r(EYES.length)], tier: tier || 0 });
+    return sanitize({ body: BODIES[r(3)].id, tone: TONES[0].id, hair: HAIR[r(HAIR.length)], hairColor: HAIR_COLORS[r(8)], eyes: EYES[r(EYES.length)], iris: IRISES[r(IRISES.length)].id, face: FACES[r(FACES.length)].face, tier: tier || 0 });
   }
   // a parody rival's look, for the computer opponents
   // the parody characters' own looks: Magnum swept-back blond, Checkcaru black spikes, Danny under his top hat
   function rival(id){ return sanitize({ body: 'm', hair: id === 'danny' ? 'buzz' : id === 'magnum' ? 'swept' : 'spiky', hairColor: id === 'magnum' ? '#d8b46a' : '#1d1a17', eyes: id === 'checkcaru' ? 'round' : 'sharp', tier: 3, skin: id }); }
-  return { BODIES: BODIES, TONES: TONES, OPEN_TONES: OPEN_TONES, HAIR: HAIR, HAIR_COLORS: HAIR_COLORS, EYES: EYES, SLOTS: SLOTS,
-    TIERS: TIERS, COLORS: COLORS, PARTS: PARTS, HAS: HAS, lookColors: lookColors, wearOf: wearOf, SKINS: SKINS, GEAR: GEAR, skinMap: skinMap, gearMap: gearMap, DEFAULT: DEFAULT,
+  return { BODIES: BODIES, TONES: TONES, OPEN_TONES: OPEN_TONES, IRISES: IRISES, BEARDS: BEARDS, BUILDS: BUILDS, FACE_AXES: FACE_AXES, FACES: FACES, TITLES: TITLES, titleMap: titleMap, HAIR: HAIR, HAIR_COLORS: HAIR_COLORS, EYES: EYES, SLOTS: SLOTS,
+    TIERS: TIERS, COLORS: COLORS, PARTS: PARTS, HAS: HAS, lookColors: lookColors, wearOf: wearOf, IDLES: IDLES, idleOf: idleOf, SKINS: SKINS, GEAR: GEAR, skinMap: skinMap, gearMap: gearMap, DEFAULT: DEFAULT,
     tierFor: tierFor, sanitize: sanitize, specFor: specFor, rival: rival, toneHex: function(id){ for (var i = 0; i < TONES.length; i++) if (TONES[i].id === id) return TONES[i].hex; return TONES[0].hex; } };
 });
