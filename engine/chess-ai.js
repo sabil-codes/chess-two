@@ -35,7 +35,7 @@
     { id: 1, name: 'Beginner', about: 'Knows the moves and little else.', depth: 1, nodes: 2000, noise: 130, slip: 0.3, blind: true },
     { id: 2, name: 'Learner', about: 'Takes free pieces, and gives plenty back.', depth: 1, nodes: 4000, noise: 130, slip: 0.22 },
     { id: 3, name: 'Easy', about: 'Misses many of your threats.', depth: 1, nodes: 4000, noise: 80, slip: 0.1 },
-    { id: 4, name: 'Medium', about: 'Looks a move ahead and slips now and then.', depth: 2, nodes: 10000, noise: 95, slip: 0.09 },
+    { id: 4, name: 'Medium', about: 'Looks a move ahead and slips now and then.', depth: 2, nodes: 10000, noise: 85, slip: 0.06 },
     { id: 5, name: 'Tough', about: 'Slips less, and punishes loose pieces.', depth: 2, nodes: 10000, noise: 45, slip: 0.02 },
     { id: 6, name: 'Hard', about: 'Rarely drops a piece. You need a plan.', depth: 3, nodes: 30000, noise: 38, slip: 0.01 },
     { id: 7, name: 'Expert', about: 'Sees tactics several moves deep.', depth: 5, nodes: 90000, noise: 6, slip: 0 },

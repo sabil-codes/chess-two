@@ -1,7 +1,7 @@
 /* Regular chess (site/chess.html). Colours, type, buttons and cards come from site.css. */
 .rc-title{font-size:clamp(28px,4vw,40px)}
 .rc h2{font-size:20px}
-.rc-head{margin-bottom:28px} .rc-head p{max-width:64ch} 
+.rc-head{margin-bottom:28px} .rc-head p{max-width:64ch}
 .rc-head a,.rc-wait a:not(.btn){color:var(--brass-2)}
 .rc.playing{padding-top:20px} .rc.playing .rc-head{display:none}
 #notice{margin-bottom:20px}
