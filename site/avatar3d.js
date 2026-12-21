@@ -219,7 +219,11 @@
     });
     // skin and cloth are matte: no metal, rough enough not to look like plastic, and they take the reflected room light
   model.traverse(function(o){ if (!o.isMesh || !o.material) return; var ms = Array.isArray(o.material) ? o.material : [o.material];
-    ms.forEach(function(m){ if (!m.isMeshStandardMaterial) return; m.envMapIntensity = /^Human\./.test(m.name || '') ? .4 : .9; // skin and cloth take less room light: no sheen
+    ms.forEach(function(m){ if (!m.isMeshStandardMaterial) return;
+      // (overnight) how much of the room's reflected light each surface takes: skin least, cloth a little, metal props
+      // the most. Cloth used to take .9 of it, which with the key light pushed light shirts to white: the "glow".
+      m.envMapIntensity = /^Human\./.test(m.name || '') ? LIGHT.envSkin : (m.metalness || 0) > .3 ? LIGHT.envMetal : LIGHT.envCloth;
+      if (!/^Human\./.test(m.name || '') && (m.metalness || 0) <= .3 && !/eye|lens|glass|cornea|gold|crown|chain|trophy|jet/i.test((m.name || '') + ' ' + o.name)){ m.metalness = 0; m.roughness = Math.max(.7, m.roughness || 0); } // cloth is matte, never shiny plastic
       if (/^Human\./.test(m.name || '')){ m.metalness = 0; m.roughness = Math.max(.6, m.roughness || 0); } // props (crown, glasses, moustache) keep their shine
       if (m.map) m.map.anisotropy = 4;
       // the exporter marks every MakeHuman material as see-through (glTF BLEND). Drawn that way, three.js sorts whole
@@ -368,6 +372,14 @@
   }
 
 
+  // ---- the light on every stage, in one place (overnight fix for players that looked lit up or glowing) ----
+  // three.js r147 uses legacy lights: a surface of colour a facing a light of intensity i comes out a * i, and the
+  // film tone curve (ACES, exposure / 0.6) turns anything much above 1 into near white. The single-avatar stage (the
+  // showcases, the shop, the character page, you in the corner of the game) had key 1.6 + sky .55 + room light .9 on
+  // cloth: about 2.2 on a light shirt, so it came out white and looked highlighted. Now a key-lit light surface sums to
+  // about 1.5 and its shadow side to about .65, the same on every stage. tools/check.mjs measures it in Chrome.
+  var LIGHT = { exposure: 1.0, envSkin: .22, envCloth: .3, envMetal: .85,
+    single: { sky: .38, key: .95, fill: .22 }, battle: { sky: .3, key: .55, fill: .15, spot: .7 } };
   // ---- a stage: one WebGL renderer drawing avatars into ordinary 2D canvases ----
   // soft round textures: a contact shadow, a floor glow, a spotlight pool
   function radial(T, stops){
@@ -402,12 +414,13 @@
     try { renderer = new T.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true, preserveDrawingBuffer: true }); } catch (e) { return null; }
     renderer.setClearColor(0x000000, 0);
     renderer.outputEncoding = T.sRGBEncoding;
-    renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; // film-like light; (v4.6) not overexposed, so nobody glows
+    renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = LIGHT.exposure; // film-like light, not overexposed (see LIGHT)
     var scene = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, .05, 30);
     roomEnv(T, renderer, scene);
     var hemi = new T.HemisphereLight(0xfff4e8, 0x2a2e3a, .55); scene.add(hemi);
     var key = new T.DirectionalLight(0xfff1e0, 1.6); key.position.set(1.5, 2.5, 2.5); scene.add(key);
-    var rim = new T.DirectionalLight(0xffffff, .3); // (v4.6) a faint white rim, not a cyan glow rim.position.set(-2, 1.5, -2.5); scene.add(rim);
+    // a soft fill from the camera's side, so the shadow side of a face is never muddy (no rim light: it read as a glow)
+    var fill = new T.DirectionalLight(0xe8eeff, LIGHT.single.fill); fill.position.set(-1.8, 1.2, 2.2); scene.add(fill);
     var shadowTex = radial(T, [[0, 'rgba(0,0,0,.62)'], [.45, 'rgba(0,0,0,.35)'], [1, 'rgba(0,0,0,0)']]);
     var blob = function(r){ var m = new T.Mesh(new T.PlaneGeometry(r * 2, r * 2).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, toneMapped: false })); m.position.y = .002; m.renderOrder = 1; return m; };
     var shadow = blob(.3); scene.add(shadow);
@@ -423,7 +436,7 @@
     });
     floorGroup.visible = false; scene.add(floorGroup);
     var spots = ['near', 'far'].map(function(k){
-      var L = new T.SpotLight(0xffe2b8, 1.2, 0, .55, .6, 0); L.position.set(BATTLE[k].x + .6, 3.2, BATTLE[k].z + 1.2); L.target.position.set(BATTLE[k].x, .45, BATTLE[k].z);
+      var L = new T.SpotLight(0xffe2b8, LIGHT.battle.spot, 0, .55, .6, 0); L.position.set(BATTLE[k].x + .6, 3.2, BATTLE[k].z + 1.2); L.target.position.set(BATTLE[k].x, .45, BATTLE[k].z);
       L.visible = false; scene.add(L); scene.add(L.target); return L;
     });
     var dpr = Math.min(2, (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1));
@@ -441,7 +454,7 @@
         av.baseYaw = o.yaw !== undefined ? o.yaw : o.view === 'back' ? BACK_YAW : -.35;
         animate(av, o.name || 'idle', o.t || 0, o.time || 0);
         av.root.position.set(o.x || 0, 0, 0); shadow.position.x = o.x || 0; shadow.visible = true; floorGroup.visible = false;
-        hemi.intensity = .55; key.intensity = 1.6; spots.forEach(function(L){ L.visible = false; });
+        hemi.intensity = LIGHT.single.sky; key.intensity = LIGHT.single.key; fill.intensity = LIGHT.single.fill; spots.forEach(function(L){ L.visible = false; });
         cam.fov = 26; cam.aspect = w / h; cam.position.set(0, .6, 2.45); cam.lookAt(0, .5, 0); cam.updateProjectionMatrix();
         var parent = av.root.parent; scene.add(av.root); renderer.render(scene, cam); scene.remove(av.root); if (parent) parent.add(av.root);
         av.root.position.set(0, 0, 0); shadow.position.x = 0;
@@ -453,7 +466,7 @@
         var L = w / h > 1.2 ? BATTLE_WIDE : BATTLE;
         ['near', 'far'].forEach(function(k, i){ pools[k].position.set(L[k].x, .001, L[k].z); shadows[k].position.z = L[k].z;
           spots[i].position.set(L[k].x + .6, 3.2, L[k].z + 1.2); spots[i].target.position.set(L[k].x, .45, L[k].z); spots[i].target.updateMatrixWorld(); });
-        shadow.visible = false; floorGroup.visible = true; hemi.intensity = .35; key.intensity = .9;
+        shadow.visible = false; floorGroup.visible = true; hemi.intensity = LIGHT.battle.sky; key.intensity = LIGHT.battle.key; fill.intensity = LIGHT.battle.fill;
         var added = [];
         ['near', 'far'].forEach(function(k, i){
           var s = sides[k]; spots[i].visible = !!s; pools[k].visible = shadows[k].visible = !!(s && s.av.ready);

@@ -496,10 +496,25 @@ async function siteCheck(chrome) {
     await c.send('Page.navigate', { url: base + '/battlepass' });
     if (!await until(`document.querySelectorAll('.tier').length === 30`, 15000)) errors.push('the Battle Pass page does not show 30 tiers');
     await shot('battlepass.png');
+    // (overnight) players must not look lit up: on the character page (the same stage as the Shop showcase and you in
+    // the corner of the game), few of the avatar's pixels may be blown out to near white. The old light gave ~2.2x.
+    await c.send('Page.navigate', { url: base + '/character' });
+    if (!await until(inked('#stage') + ' > 200', 20000)) errors.push('the character page did not draw your avatar');
+    else {
+      await sleep(5000);   // the 3D model and its room light load after the picture
+      const blown = await ev(`(() => { const cv = document.getElementById('stage'), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+        let n = 0, hot = 0; for (let i = 0; i < d.length; i += 4){ if (d[i + 3] < 200) continue; n++; if (d[i] > 240 && d[i + 1] > 240 && d[i + 2] > 240) hot++; }
+        return n ? hot / n : 0; })()`);
+      // a warning for now, not a stop: it is new tonight and has not been measured on the Mac's Chrome yet, and a stop here
+      // would hold back the whole overnight deploy. Make it an error once its numbers are known.
+      if (blown > .04) console.log(`WARN chess-two site: your avatar looks lit up: ${Math.round(blown * 100)}% of it is blown out to white on the character page`);
+      else console.log(`ok   chess-two site: avatar light, ${(blown * 100).toFixed(1)}% blown out`);
+      await shot('character-light.png');
+    }
   } catch (e) { errors.push(e.message); }
   c.close(); srv.close(); srv.closeAllConnections?.();
   errors.forEach(e => fail('chess-two', 'site: ' + e));
-  if (!errors.length) console.log('ok   chess-two site: welcome, puzzle solution, phone layout, Shop board previews, factory kits, story mode, Battle Pass');
+  if (!errors.length) console.log('ok   chess-two site: welcome, puzzle solution, phone layout, Shop board previews, factory kits, story mode, Battle Pass, avatar light');
 }
 
 async function runtimeCheck(game, chrome) {

@@ -17,6 +17,7 @@
 <script src="/avatars.js" defer></script>
 <script src="/avatar3d.js" defer></script>
 <script src="/sfx.js" defer></script>
+<script src="/cutscene.js" defer></script>
 <script src="/voices.js" defer></script>
 <script src="/perks.js" defer></script>
 <script src="/story.js" defer></script>
@@ -52,6 +53,7 @@
 .scene .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:10px}
 .quirks{font-size:13px;color:var(--muted);margin:0;padding-left:18px}
 .parody{font-size:12px;color:var(--faint)}
+.watch{margin-top:10px}
 .got{display:flex;flex-wrap:wrap;gap:8px}
 </style>
 </head>
@@ -116,7 +118,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     const got = [kit ? `the ${esc(kit.name)} kit` : '', intro ? `the ${esc(intro.name)} intro` : ''].filter(Boolean).join(' and ');
     const banner = artURL('chapters/' + ch.id);
     return `<section class="chapter rise"><div class="chapter-head${banner ? ' has-art' : ''}"${banner ? ` style="background-image:linear-gradient(90deg,rgba(8,14,12,.92),rgba(8,14,12,.55)),url('${banner}')"` : ''}><div><span class="eyebrow">${esc(ch.label || 'Chapter ' + ch.n)} · ${esc(ch.era)}</span><h3 style="font-size:24px;margin-top:4px">${esc(ch.title)}</h3>
-      <p class="muted" style="margin:4px 0 0">${esc(ch.blurb)}</p></div>${got ? `<span class="reward">Finish it for ${got}</span>` : ''}</div>
+      <p class="muted" style="margin:4px 0 0">${esc(ch.blurb)}</p>${(P.scenes || {})[ch.id] ? `<button type="button" class="btn sm watch" data-watch="${esc(ch.id)}">\u25B6 Watch the story</button>` : ''}</div>${got ? `<span class="reward">Finish it for ${got}</span>` : ''}</div>
       <div class="ladder">${ch.opponents.map(o => {
         const beaten = state.beaten.includes(o.id), open = state.open.includes(o.id), next = open && !beaten;
         return `<button type="button" class="card hover opp${beaten ? ' beaten' : next ? ' next' : open ? '' : ' locked'}" data-id="${esc(o.id)}" ${open ? '' : 'aria-disabled="true"'}>
@@ -154,8 +156,9 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     d.className = 'line ' + (who === 'narrator' ? 'narrator' : who === 'player' ? 'player' : 'them');
     d.innerHTML = (name ? `<b>${esc(name)}</b>` : '') + esc(text);
     $('sc-lines').append(d); d.scrollIntoView({ block: 'nearest' });
-    if (who === 'narrator' && window.SquarelessVoices) window.SquarelessVoices.say('narrator', text);
-    if (o && who === o.id){ S.say(o, text); if (anim) { anim.pose = ['think', 'point', 'shrug', 'wave'][Math.floor(Math.random() * 4)]; anim.t = 0; } }
+    const quiet = window.SquarelessCutscene && SquarelessCutscene.playing();   // the cutscene on top is speaking
+    if (who === 'narrator' && window.SquarelessVoices && !quiet) window.SquarelessVoices.say('narrator', text);
+    if (o && who === o.id){ if (!quiet) S.say(o, text); if (anim) { anim.pose = ['think', 'point', 'shrug', 'wave'][Math.floor(Math.random() * 4)]; anim.t = 0; } }
   }
   function openScene(x, lines, acts, eyebrow){
     const o = x.o;
@@ -182,10 +185,34 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   });
   addEventListener('keydown', e => { if (e.key === 'Escape' && !$('scene').hidden) closeScene(); });
 
-  // before a match: the chapter's intro the first time, then the opponent's own scene, then Play
+  // ---- cutscenes (site/cutscene.js): a chapter's scenes as a short animated comic, with the Studio's scene pictures ----
+  const nameOf = who => who === 'player' ? (user ? user.username : 'You') : who === 'narrator' ? '' : (S.find(who) ? S.find(who).o.name : who);
+  const speak = (who, text) => who === 'narrator' ? (window.SquarelessVoices ? SquarelessVoices.say('narrator', text) : false)
+    : who === 'player' ? false : S.find(who) ? S.say(S.find(who).o, text) : false;
+  const portraitFor = who => { const x = S.find(who); if (!x) return null; const cv = document.createElement('canvas'); cv.style.width = '300px'; cv.style.height = '400px';
+    document.body.append(cv); portrait(cv, x.o, 'wave', .8, 0); cv.remove(); cv.style.cssText = ''; return cv; };
+  function cinematic(ch, scenes, onDone){
+    const CS = window.SquarelessCutscene; if (!CS || !scenes.length){ if (onDone) onDone(); return false; }
+    CS.play({ label: ch.label || 'Chapter ' + ch.n, title: ch.title, era: ch.era, scenes, banner: artURL('chapters/' + ch.id), art: artURL,
+      nameOf, speak, portrait: portraitFor, music: 'story', musicAfter: 'story', onDone });
+    return true;
+  }
+  const seenKey = id => 'squareless-cutscene-' + id;
+  const seen = id => { try { return localStorage.getItem(seenKey(id)) === '1'; } catch (e) { return false; } };
+  const markSeen = id => { try { localStorage.setItem(seenKey(id), '1'); } catch (e) {} };
+  function watch(ch){
+    const list = (P.scenes || {})[ch.id] || [], open = id => state.open.includes(id) || state.beaten.includes(id);
+    const done = ch.opponents.every(o => state.beaten.includes(o.id));
+    cinematic(ch, list.filter(sc => sc.when === 'intro' || (sc.when === 'before' && open(sc.opponent)) || (sc.when === 'outro' && done)));
+  }
+  $('chapters').addEventListener('click', e => { const b = e.target.closest('[data-watch]'); if (!b) return; e.stopPropagation(); const ch = P.story.chapters.find(c => c.id === b.dataset.watch); if (ch) watch(ch); });
+
+  // before a match: the chapter's intro the first time (as a cutscene on top, its lines also in the scene below), then
+  // the opponent's own scene, then Play
   function before(x){
     const o = x.o, lines = [];
     const first = x.i === 0 && !state.beaten.includes(o.id), intro = first && S.scene(x.ch.id, 'intro');
+    if (intro && !seen(x.ch.id)){ markSeen(x.ch.id); cinematic(x.ch, [intro]); }
     if (intro) lines.push(...intro.lines);
     const sc = S.scene(x.ch.id, 'before', o.id);
     if (sc) lines.push(...sc.lines); else lines.push({ who: o.id, text: S.line(o, 'start') });
@@ -207,7 +234,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     let got = null; try { got = JSON.parse(sessionStorage.getItem('squareless-story-result') || 'null'); sessionStorage.removeItem('squareless-story-result'); } catch (e) {}
     if (won && !user){ const b = localBeaten(); if (!b.includes(ax.o.id)){ b.push(ax.o.id); localStorage.setItem(LOCAL, JSON.stringify(b)); } await load(); render(); }
     const o = ax.o, lines = [{ who: o.id, text: S.line(o, won ? 'lose' : 'win') }];
-    if (won && ax.last){ const out = S.scene(ax.ch.id, 'outro'); if (out) lines.push(...out.lines); }
+    if (won && ax.last){ const out = S.scene(ax.ch.id, 'outro'); if (out){ lines.push(...out.lines); setTimeout(() => cinematic(ax.ch, [out]), 300); } }
     const nextX = L[L.findIndex(x => x.o.id === ax.o.id) + 1];
     const pills = got && got.first ? [got.coins ? `+${got.coins} Coins` : '', got.xp ? `+${got.xp} Battle Pass XP` : '', got.kit ? `${got.kit.name} kit` : '', got.intro ? `${got.intro.name} intro` : ''].filter(Boolean).map(t => `<span class="pill win">${esc(t)}</span>`).join('') : '';
     const acts = won
