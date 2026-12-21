@@ -297,6 +297,8 @@
     for (const e of document.querySelectorAll('[data-bit]')){ const a = B && B[e.dataset.bit]; if (a && a.length) e.textContent = a[Math.floor(Math.random() * a.length)]; else e.hidden = true; }
     resolveUser(user);
     if (user) watchInvites(user);
+    // a promotion earned since the last visit is shown on the next page opened (site/rankup.js)
+    if (user && !/welcome=1/.test(location.search)) C2.api('/api/me/rank').then(k => { if (!k.promo) return; const sc = document.createElement('script'); sc.src = '/rankup.js'; sc.onload = () => window.SquarelessRankUp && window.SquarelessRankUp.check(); if (window.SquarelessRankUp) sc.onload(); else document.head.append(sc); }).catch(() => {});
     const pollPresence = async () => {
       try {
         const res = await fetch('/api/presence', { credentials: 'same-origin' });

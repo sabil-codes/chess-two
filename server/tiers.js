@@ -2,6 +2,7 @@
 //   GET  /api/me/rank        signed in: { wins, tier, step, label, from, next, titles, promo }
 //                            promo: { from, to } when the player has climbed since the last time they were shown
 //   POST /api/me/rank/seen   the promotion has been shown: remember it
+//   GET  /api/users/:name/look   public: { look, label, title } for a player's profile
 //   GET  /api/titles         every title and how it is won (public)
 // Rules: only online wins move you up, nothing moves you down, and Coins can't buy a tier or a title. To stop two friends
 // trading wins, at most FARM_CAP wins a day against the same opponent count (from the day the rule started; wins from
@@ -76,6 +77,13 @@ function tiersRouter(db){
     db.prepare(`INSERT INTO avatar_ranks (user_id, seen_step, seen_at) VALUES (?, ?, ?)
       ON CONFLICT(user_id) DO UPDATE SET seen_step = MAX(seen_step, excluded.seen_step), seen_at = excluded.seen_at`).run(req.user.id, step, Date.now());
     res.json({ seen: step });
+  });
+  // what a player looks like and what they have earned, for their profile
+  r.get('/users/:name/look', (req, res) => {
+    const u = db.prepare('SELECT * FROM users WHERE username = ?').get(String(req.params.name));
+    if (!u) return res.status(404).json({ error: 'No such player.' });
+    const look = require('./shop.js').buddyLook(db, u), k = AV.STEPS[look.rank || 0], t = AV.titleMap[look.title];
+    res.json({ look, label: k.label, title: t ? t.name : '' });
   });
   r.get('/titles', (req, res) => res.json({ titles: AV.TITLES }));
   return r;
