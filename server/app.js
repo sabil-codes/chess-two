@@ -105,6 +105,16 @@ function createApp(opts = {}){
     res.status(404).set('Cache-Control', 'no-cache').type('html').send(versioned(f));
   });
 
+  // Errors: a sentence for the player and the details in the log. Express's own error page shows file paths from this machine.
+  app.use((err, req, res, next) => {
+    const status = err.status >= 400 && err.status < 600 ? err.status : 500;
+    if (status >= 500) console.error('request failed', req.method, req.path, err);
+    if (res.headersSent) return next(err);
+    const error = status === 413 ? 'That is too much to send at once.' : status < 500 ? 'That request could not be read.' : 'Something went wrong. Try again.';
+    if (req.originalUrl.startsWith('/api')) res.status(status).json({ error });
+    else res.status(status).type('text').send(error);
+  });
+
   // community players for the live server: opponents for anyone left waiting in a ranked queue, and challenge answers
   const getRow = id => db.prepare('SELECT * FROM users WHERE id = ?').get(id);
   const practice = new Set(String(opts.botUsernames ?? process.env.BOT_USERNAMES ?? 'practice-bot,practice-bot-rt').toLowerCase().split(',').map(x => x.trim()));

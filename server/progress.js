@@ -22,7 +22,7 @@ const SITE = PACK.site || {}, STORY = SITE.story || {}, BPS = SITE.battlepass ||
 const MIN_GAME_MS = 20000, TICKET_MS = 3 * 3600 * 1000;
 const LADDER = []; // every opponent in order, with its chapter
 for (const ch of PACK.story.chapters) ch.opponents.forEach((o, i) => LADDER.push({ o, ch, last: i === ch.opponents.length - 1 }));
-const byId = Object.fromEntries(LADDER.map(x => [x.o.id, x]));
+const byId = Object.assign(Object.create(null), Object.fromEntries(LADDER.map(x => [x.o.id, x])));
 const SEASON = PACK.battlepass[BPS.season] || null;
 
 const coinsFor = o => Math.round((STORY.coinsPerWin || 40) + (o.rating || 0) * (STORY.coinsPerRating || 0.05));

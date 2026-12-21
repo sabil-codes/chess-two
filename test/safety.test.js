@@ -153,3 +153,21 @@ test('a page on another site can\u2019t act as a signed-in player', async () => 
   const res = await fetch(t.base + '/');
   assert.match(res.headers.get('content-security-policy'), /frame-ancestors 'self'/);
 });
+
+test('bad requests get a short answer, never an error page with this machine\u2019s file paths', async t0 => {
+  t0.mock.method(console, 'error', () => {});
+  const t = await start(), a = await t.user('ann');
+  const post = (url, body) => fetch(t.base + url, { method: 'POST', headers: { 'content-type': 'application/json', cookie: a.cookie }, body });
+  const bad = await post('/api/shop/buy', '{oops');
+  assert.equal(bad.status, 400); assert.deepEqual(await bad.json(), { error: 'That request could not be read.' });
+  assert.equal((await post('/api/shop/buy', JSON.stringify({ kitId: 'x'.repeat(70000) }))).status, 413);
+  for (const url of ['/api/users/%E0%A4%A', '/%E0%A4%A', '/chess-two/%00']){
+    const r = await fetch(t.base + url), text = await r.text();
+    assert.ok(r.status >= 400 && r.status < 500, url + ' ' + r.status); assert.doesNotMatch(text, /node_modules|\/server\/|\bat \S+ \(/);
+  }
+  for (const id of ['constructor', '__proto__', 'toString']){
+    assert.equal((await a.post('/api/shop/buy', { kitId: id })).status, 400);
+    assert.equal((await a.post('/api/shop/perks/buy', { perkId: id })).status, 400);
+    assert.equal((await a.post('/api/story/' + id + '/start')).status, 404);
+  }
+});
