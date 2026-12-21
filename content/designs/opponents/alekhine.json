@@ -1,0 +1,24 @@
+{
+  "id": "alekhine",
+  "summary": "A fierce tactician with wild hair and a dark velvet jacket, always calculating combinations while his cat Chess naps nearby. His mysterious smile hints at traps about to spring.",
+  "silhouette": "Tall lean figure with wild hair and arms spread in a dramatic calculating pose. A dark velvet jacket with an embroidered cat on the lapel.",
+  "expression": "A mysterious knowing smile with bright calculating eyes. Looks like he just spotted a brilliant combination. Always looks excited and playful.",
+  "avoid": "No dark colors, no skulls, no fangs, no menacing shadows. Keep the tactical look warm and cartoonish.",
+  "palette": ["#2c1810", "#8b4513", "#f5e6c8", "#d4a843"],
+  "outfit": {
+    "top": "Dark velvet jacket with a small embroidered cat on the lapel",
+    "bottom": "Brown corduroy trousers",
+    "shoes": "Brown leather boots with a slight scuff"
+  },
+  "hair": {
+    "style": "tousled",
+    "color": "#2c1810"
+  },
+  "gear": {
+    "head": "A small black cat-ear headband",
+    "face": "A mischievous grin with one eyebrow raised",
+    "back": "A chessboard pattern cape",
+    "hand": "A crystal ball showing possible combinations",
+    "pet": "A fluffy cat named Chess wearing a tiny bow tie"
+  }
+}

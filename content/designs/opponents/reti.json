@@ -1,0 +1,24 @@
+{
+  "id": "reti",
+  "summary": "A disheveled hypermodern thinker whose pieces control from a distance. His tousled hair and mismatched cardigan buttons hint at a brilliant mind scattered across ideas rather than belongings.",
+  "silhouette": "Tall slightly stooped figure with arms held wide as if reaching across the board. A cardigan with mismatched buttons hangs loosely. One hand raised.",
+  "expression": "A dreamy distracted smile with wide eyes, as if looking through the board at something only he can see. Warm and absent-minded.",
+  "avoid": "No dark colors, no skulls, no fangs, no menacing shadows. Keep the absent-minded look friendly and approachable.",
+  "palette": ["#5b7553", "#f5e6c8", "#8b6914", "#3d2b1f"],
+  "outfit": {
+    "top": "Slightly disheveled sage green cardigan with mismatched buttons and a chess piece pin",
+    "bottom": "Medium brown wool trousers",
+    "shoes": "Brown leather shoes with one slightly scuffed toe"
+  },
+  "hair": {
+    "style": "tousled",
+    "color": "#3d2b1f"
+  },
+  "gear": {
+    "head": "A pair of round reading glasses perched on the forehead",
+    "face": "A small chess piece pin shaped like a king",
+    "back": "A half-packed suitcase with books and a single sock sticking out",
+    "hand": "A silver pocket watch with no hands",
+    "pet": "A small mouse wearing a tiny crown"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "capablanca",
+  "summary": "A sharp-dressed diplomat who plays chess effortlessly while charming everyone. His side-parted hair and perfect suit with a matching pocket square make him look like a smooth chess machine.",
+  "silhouette": "Tall elegant figure with a sharp posture and one hand gesturing smoothly. A crisp suit with a pocket square matching the board colors.",
+  "expression": "A warm confident smile with bright eyes. Always looks relaxed and charming, as if chess is the easiest thing in the world. Never arrogant, always inviting.",
+  "avoid": "No dark colors, no skulls, no fangs, no menacing shadows. Keep the diplomat look friendly and approachable.",
+  "palette": ["#f5f5f0", "#2c1810", "#d4a843", "#4a6741"],
+  "outfit": {
+    "top": "Crisp white diplomatic suit jacket with a green pocket square matching the board",
+    "bottom": "White tailored trousers",
+    "shoes": "Polished white leather dress shoes"
+  },
+  "hair": {
+    "style": "side-parted",
+    "color": "#1d1a17"
+  },
+  "gear": {
+    "head": "A small diplomatic sash draped over one shoulder",
+    "face": "A thin well-groomed mustache",
+    "back": "A stack of diplomatic documents used as a chess clock rest",
+    "hand": "A gold pen for signing treaties between moves",
+    "pet": "A white dove wearing a tiny crown"
+  }
+}

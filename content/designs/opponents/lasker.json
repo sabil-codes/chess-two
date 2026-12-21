@@ -1,0 +1,24 @@
+{
+  "id": "lasker",
+  "summary": "A rumpled academic with a deck of cards and philosophy notebook, always one psychological move ahead. His tousled hair and mismatched buttons hint at a mind that thinks ten steps forward while his coat pocket overflows with handmade cards.",
+  "silhouette": "Hunched academic in a long rumpled robe, one arm under a chess clock, the other holding a fanned deck of cards. Broad shoulders taper to narrow waist.",
+  "expression": "A knowing smirk with raised eyebrows, eyes half-closed as if he already knows your next move. Warm and cheeky.",
+  "avoid": "No dark colors, no skulls, no fangs, no menacing shadows. Keep the academic look friendly and approachable.",
+  "palette": ["#6b4c8a", "#f5e6c8", "#d4a843", "#3d2b1f"],
+  "outfit": {
+    "top": "Rumpled purple academic robe over a mustard sweater",
+    "bottom": "Dark brown corduroy trousers",
+    "shoes": "Scuffed brown leather loafers"
+  },
+  "hair": {
+    "style": "tousled",
+    "color": "#2c2416"
+  },
+  "gear": {
+    "head": "A small leather-bound philosophy notebook perched on the head like a hat",
+    "face": "Round spectacles with slightly crooked frames",
+    "back": "A fanned deck of hand-drawn playing cards",
+    "hand": "A wooden chess clock with worn buttons",
+    "pet": "A small owl wearing a tiny graduation cap"
+  }
+}

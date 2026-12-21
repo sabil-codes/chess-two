@@ -1,0 +1,24 @@
+{
+  "id": "nimzowitsch",
+  "summary": "A grumpy theorist with a tweed suit full of spare pawns, always overprotecting everything twice. His swept hair and thick theory book make him look like a stern but lovable chess professor.",
+  "silhouette": "Stout upright figure with arms crossed over pockets. A thick book tucked under one arm. Pockets bulge with spare pawns.",
+  "expression": "A stern frown with furrowed brows, but with a hint of warmth in the eyes. Looks like a grumpy but lovable professor who secretly enjoys teaching.",
+  "avoid": "No dark colors, no skulls, no fangs, no menacing shadows. Keep the grumpy look friendly and cartoonish.",
+  "palette": ["#6b5b3a", "#f5e6c8", "#8b7355", "#2c1810"],
+  "outfit": {
+    "top": "Buttoned-up tweed suit jacket with many pockets each holding a spare pawn",
+    "bottom": "Dark brown wool trousers",
+    "shoes": "Brown leather oxfords with polished toes"
+  },
+  "hair": {
+    "style": "swept-back",
+    "color": "#1d1a17"
+  },
+  "gear": {
+    "head": "A thick theory book titled My Sistem on top of the head",
+    "face": "A stern mustache that twitches when provoked",
+    "back": "A wooden paddle for enforcing blockades",
+    "hand": "A fountain pen for annotating moves",
+    "pet": "A small tortoise with a chessboard shell pattern"
+  }
+}

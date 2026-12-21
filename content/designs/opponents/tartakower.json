@@ -1,0 +1,24 @@
+{
+  "id": "tartakower",
+  "summary": "A flamboyant wit in a velvet waistcoat, delivering one-liners after every move. His wavy hair and pocket square with a tiny knight pin make him look like a chess-playing stand-up comedian.",
+  "silhouette": "Tall theatrical figure with arms spread wide like a stage performer. A velvet waistcoat flares out with a knight-emblem pocket square.",
+  "expression": "A broad cheeky grin with sparkling eyes, as if just delivered a great punchline. Always looks like he is about to say something funny.",
+  "avoid": "No dark colors, no skulls, no fangs, no menacing shadows. Keep the comedian look warm and inviting.",
+  "palette": ["#c41e3a", "#f5e6c8", "#2c1810", "#d4a843"],
+  "outfit": {
+    "top": "Flamboyant crimson velvet waistcoat with a white shirt and tiny knight pocket square",
+    "bottom": "Cream-colored tailored trousers",
+    "shoes": "Polished black patent leather shoes with a slight heel"
+  },
+  "hair": {
+    "style": "wavy",
+    "color": "#4a3728"
+  },
+  "gear": {
+    "head": "A tiny top hat with a chess knight badge",
+    "face": "A monocle that is slightly crooked",
+    "back": "A leather-bound notebook of jokes and aphorisms",
+    "hand": "A pocket dictionary with a red bookmark",
+    "pet": "A parrot wearing a tiny bow tie perched on the shoulder"
+  }
+}
