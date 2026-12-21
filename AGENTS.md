@@ -139,7 +139,7 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 ## v4.2 (Dec 20): Squareless Chess
 - The site's name is Squareless Chess (code identifiers like `window.ChessTwo` and the `/chess-two/` path stay).
 - Rules (engine/engine.js): `captureLine` 0.6, so a piece whose centre is within about half a square (0.54) of a slider's line is in its way (it blocks, or it is the one taken); pieces on the next squares over are still passed, as in chess. Wider values let pieces wiggle into lines and break chess mates (engine/mates.test.js). A king also reaches anything on the eight squares around it (`KING_BOX` 1.15 across and along), so a drifted diagonal neighbour can be taken.
-- Pieces differ at a glance: site/kits.js `typeMarks` (rim marks: knight ear, bishop mitre, rook battlements, queen crown, king cross) and `SIZE` (drawn size by rank; hitboxes unchanged).
+- Pieces differ at a glance by their own shapes: see "Pieces (v4.7)" at the end.
 - Avatars have ink outlines (inverted hull in avatar3d.js `toonKit().ink`); tiers start at Chud (shivering) and the first online win makes a Normie. The game page keeps an avatar column left of the board (`body.avs`).
 - Puzzles: `POST /api/puzzles/:id/solution` plays the catalog line; solving after looking earns no points (migration 011, `puzzle_reveals`).
 - site/welcome.js: Magnum Carlton's first-visit welcome on the home page (`?welcome=1` to see it again); your avatar then stays at the side of the home page.
@@ -184,8 +184,7 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
   content-check go in; test/progress.test.js fails if it is stale). content/site.json is the hand-written wiring:
   kit names and prices, intro prices, chapter rewards, story looks (Normie dyed + gear, or a skin) and voices.
 - kits.js, intros.js and perks.js adopt the pack (Node: require; browser: window.SquarelessContent or
-  SquarelessContentHooks, whichever loads first). Factory kits draw on a side-coloured puck with a chess-symbol badge;
-  in 3D (board3d art3d) their 2D drawing floats above solid pieces.
+  SquarelessContentHooks, whichever loads first).
 - Story mode: site/story.html, site/story.js, the game page's ?story=<id>, server/progress.js (/api/story...).
   Wins are reported by the page with a one-use ticket from /start (at least 20 s old).
 - Battle pass: site/battlepass.html, /api/battlepass (XP: online win/game, puzzle 5 a day, story win). Rewards the
@@ -213,3 +212,15 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
   `kitDo` / `perkDo` do it, for the cards and the sheet alike.
 - board3d.js `render({orbit})` is the preview's free camera; the game never passes it. The 3D view is made on first use
   and disposed when the sheet closes, so there is never more than one.
+## Pieces (v4.7): figures, not pucks (Yasseen's ask)
+- A piece is its own shape. Never put a filled disc, a badge or a pool of light behind it. A faint see-through ring at the
+  true hitbox (`G.rad(p)`) is the only circle; it brightens when the piece can move and turns brass when selected.
+- site/kits.js draws every kit in 2D: `drawKitPiece(ctx, p, x, y, r, kitId, opts)` with the same inputs as before, and new
+  `opts.hit`, `opts.ready` (documented at the top of the file). Live engine pieces get the ring by themselves; shop
+  pictures ({type, side}) get none. Figures stand about 1.3 r tall each way, so leave 2.7 r between rows.
+- In every kit: pawn small with a round top, knight a head on an arched neck facing left, bishop a tall slit mitre, rook
+  wide with battlements, queen a spread coronet, king tallest with a cross. White is light with a dark outline, Black dark
+  with a bright outline, so the sides also differ in greyscale. test/kits2d.test.js checks this.
+- site/pieces3d.js turns the same 2D figures into solids for the 3D board, so a new kit needs only its 2D drawing.
+  board3d.js loads it by itself if the page did not. Figures face the viewer and lean back by `LEAN`; picking leans too.
+- A new factory kit (content/kits) works at once with a plain look; give it a drawing in kits.js `FACTORY` for a real one.
