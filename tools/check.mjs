@@ -460,13 +460,25 @@ async function siteCheck(chrome) {
       }
       if (!await until(`!document.querySelector('.wl')`, 4000)) errors.push('phone: the welcome did not close after the last step');
     }
-    if (!await ev(`document.querySelectorAll('.tabbar a').length === 6 && getComputedStyle(document.querySelector('.tabbar')).display !== 'none'`)) errors.push('phone: no tab bar with the six sections');
+    if (!await ev(`document.querySelectorAll('.tabbar a').length === 7 && getComputedStyle(document.querySelector('.tabbar')).display !== 'none'`)) errors.push('phone: no tab bar with the seven sections');
     await c.send('Page.navigate', { url: base + '/chess-two/' });
     if (!await until(`!!(window.ChessTwo && ChessTwo.booted)`, 15000)) errors.push('phone: the game did not boot');
     else {
       const bw = await ev(`document.querySelector('.boardwrap').getBoundingClientRect().width`);
       if (bw < 390 * .88) errors.push('phone: the board is only ' + Math.round(bw) + 'px wide on a 390px phone');
       await shot('phone-game.png');
+    }
+    // regular chess on a phone: the board fills the screen, nothing sticks out, and the computer answers a move
+    await c.send('Page.navigate', { url: base + '/chess' });
+    if (!await until(`!!window.RegularChessPage && !document.getElementById('lobby').hidden`, 15000)) errors.push('phone: the regular chess page did not open');
+    else {
+      if (await ev(`document.documentElement.scrollWidth > innerWidth + 1`)) errors.push('phone: the regular chess lobby is wider than the screen');
+      await shot('phone-regular-lobby.png');
+      await ev(`document.getElementById('go-cpu').click(); RegularChessPage.play('e4')`);
+      if (!await until(`RegularChessPage.state && RegularChessPage.state.game.list.length === 2`, 15000)) errors.push('phone: the regular chess computer did not answer e4');
+      if (await ev(`document.querySelector('.rc-board').getBoundingClientRect().width`) < 390 * .95) errors.push('phone: the regular chess board does not fill the screen');
+      if (await ev(`document.documentElement.scrollWidth > innerWidth + 1`)) errors.push('phone: the regular chess game is wider than the screen');
+      await shot('phone-regular-game.png');
     }
     await c.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
     // the Shop: every board and bundle can be seen in 2D and 3D
