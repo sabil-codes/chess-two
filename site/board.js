@@ -6,13 +6,18 @@ window.C2Board = canvas => {
   const ctx = canvas.getContext('2d');
   const GL = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
   const FONT = '"Segoe UI Symbol","Apple Symbols","DejaVu Sans","Noto Sans Symbols 2",serif';
-  let U = 1;
+  let U = 1, again = null;
+  // the pieces are the figures of site/kits.js; a page that did not load it gets it here (plain discs until then)
+  if (!window.ChessTwoKits && !document.querySelector('script[src*="kits.js"]')){
+    const sc = document.createElement('script'); sc.src = window.C2V ? window.C2V('/kits.js') : '/kits.js'; sc.onload = () => { if (again) again(); }; document.head.appendChild(sc);
+  }
   function size(){
     const r = canvas.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
     canvas.width = Math.max(1, r.width * d); canvas.height = Math.max(1, r.height * d); U = canvas.width / 8;
   }
   size(); addEventListener('resize', size);
   function draw(g, o = {}){
+    again = () => draw(g, o);
     const W = canvas.width, R = g.R;
     const bg = ctx.createRadialGradient(W * .45, W * .4, W * .1, W / 2, W / 2, W * .75);
     bg.addColorStop(0, '#3a5675'); bg.addColorStop(1, '#1d2b40');
@@ -35,6 +40,7 @@ window.C2Board = canvas => {
     for (const p of g.pieces){
       if (!p.alive) continue;
       const x = p.x * U, y = (p.y - p.h * .25) * U, r = (g.rad ? g.rad(p) : R) * ((window.ChessTwoEngine && window.ChessTwoEngine.PUCK_DRAW) || 1) * U * (1 + p.h * .15), w = p.side === 'w';
+      if (window.ChessTwoKits){ window.ChessTwoKits.drawKitPiece(ctx, p, x, y, r, 'classic', { ready: !!p.mv }); continue; }
       ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(p.x * U, p.y * U + r * .25, r, r * .8, 0, 0, 7); ctx.fill();
       const gr = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .1, x, y, r);
       gr.addColorStop(0, w ? '#ffffff' : '#4a4038'); gr.addColorStop(1, w ? '#d9d1bb' : '#1c1814');

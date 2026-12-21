@@ -30,6 +30,7 @@
 <script src="/boards.js" defer></script>
 <script src="/avatars.js" defer></script>
 <script src="/avatar3d.js" defer></script>
+<script src="/pieces3d.js" defer></script>
 <script src="/board3d.js" defer></script>
 <script src="/sfx.js" defer></script>
 <script src="/voices.js" defer></script>
@@ -326,8 +327,8 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
       ['k', 'q', 'r', 'b', 'n', 'p'].forEach((t, idx) => {
         const cx = W * (0.12 + idx * 0.152);
         const bob = Math.sin(phase + idx * 0.6) * 1.5;
-        K.drawKitPiece(ctx, { type: t, side: 'w' }, cx, row1 + bob, r * 0.72, kitId, { highlight: idx === 0 });
-        K.drawKitPiece(ctx, { type: t, side: 'b' }, cx, row2 - bob, r * 0.72, kitId, {});
+        K.drawKitPiece(ctx, { type: t, side: 'w' }, cx, row1 + bob, r * 0.54, kitId, { highlight: idx === 0 });
+        K.drawKitPiece(ctx, { type: t, side: 'b' }, cx, row2 - bob, r * 0.54, kitId, {});
       });
     }
   }
@@ -463,7 +464,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     const B = BD && BD.map[id]; if (!B || !SP) return;
     const U = (H - 10) / 8;
     x.save(); x.translate((W - U * 8) / 2, 5); x.beginPath(); x.rect(0, 0, U * 8, U * 8); x.clip();
-    SP.paintBoard(x, U, B, K, kitId, { plain: true, r: .4 });
+    SP.paintBoard(x, U, B, K, kitId, { plain: true });
     x.strokeStyle = B.chalk + '.35)'; x.lineWidth = 1; x.strokeRect(.5, .5, U * 8 - 1, U * 8 - 1);
     x.restore();
   }
@@ -482,7 +483,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
       if (p.kind === 'intro' && IN){
         const I0 = IN.map[PK.introId(p.id)], k = Math.min(1, (ps.t % (I0.dur + 1.2)) / I0.dur), U = (H - 10) / 8, ox = (W - U * 8) / 2;
         x.save(); x.translate(ox, 5); x.beginPath(); x.rect(0, 0, U * 8, U * 8); x.clip();
-        SP.paintIntro(x, U, I0, k, BD.map[ps.board] || BD.map.classic, K, state.equipped, { plain: true, r: .4 });
+        SP.paintIntro(x, U, I0, k, BD.map[ps.board] || BD.map.classic, K, state.equipped, { plain: true });
         x.restore();
       } else if (p.kind === 'board') boardPreview(x, W, H, p.board, state.equipped);
       else if (p.kind === 'bundle'){
