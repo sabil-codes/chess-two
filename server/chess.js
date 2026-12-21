@@ -89,7 +89,8 @@ function chessRouter(db, getLive){
   r.get('/me', (req, res) => {
     if (!req.user) return res.json({ elo: START, games: 0, recent: [] });
     const x = ratingOf(db, req.user.id);
-    res.json({ elo: Math.round(x.elo), games: x.games, recent: recent(req.user.id, 10) });
+    const live = getLive();
+    res.json({ elo: Math.round(x.elo), games: x.games, recent: recent(req.user.id, 10), playing: !!live && live.busy(req.user.id) });
   });
   r.get('/leaderboard', (req, res) => {
     const rows = db.prepare(`SELECT u.username, u.country, u.avatar, ROUND(c.elo) AS elo, c.games FROM chess_ratings c JOIN users u ON u.id = c.user_id
