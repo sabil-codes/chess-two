@@ -25,7 +25,7 @@
     catch (x) { err.textContent = x.message; err.hidden = false; btn.disabled = false; btn.innerHTML = label; }
   };
 
-  const nextPage = () => C2.next();
+  const nextPage = () => C2.safeNext(new URLSearchParams(location.search).get('next'));
 
   S.googleButton = (o, text, mode, err) => {
     const b = el('button', 'btn lg google'); b.type = 'button';

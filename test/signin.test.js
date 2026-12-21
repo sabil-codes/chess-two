@@ -391,6 +391,14 @@ test('phone is off by default and stays off when half set up; turning it off nev
   console.warn = warn;
 });
 
+test('the pages send people only to this site after signing in', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../site/site.js'), 'utf8');
+  const next = new Function('location', 'return ' + src.match(/C2\.safeNext = (v => \{[\s\S]*?\n  \});/)[1])({ origin: 'https://play.example' });
+  assert.equal(next('/u?name=a#b'), '/u?name=a#b');
+  for (const bad of ['javascript:alert(1)', 'https://evil.example/', '//evil.example', '/\\evil.example', '/\t/evil.example', '', null]) assert.equal(next(bad), '', String(bad));
+  assert.equal(next('/a/..//evil.example'), '/evil.example', 'never two slashes at the start');
+});
+
 test('phone numbers and next pages are cleaned', () => {
   const us = ['+1'];
   assert.equal(cleanPhone('1-415-555-0123', us), '+14155550123');

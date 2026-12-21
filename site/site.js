@@ -110,9 +110,10 @@
     return data;
   };
 
-  // where to go after signing in (?next=): only a page of this site, never a script or another site
-  C2.next = () => {
-    try { const n = new URLSearchParams(location.search).get('next') || '', u = new URL(n, location.origin); return n[0] === '/' && u.origin === location.origin ? u.pathname.replace(/^\/+/, '/') + u.search + u.hash : ''; }
+  // Where to go after signing in, from ?next=. Only a page of this site: anyone can send a link with a javascript: address
+  // or another website in it.
+  C2.safeNext = v => {
+    try { const u = new URL(v, location.origin); return /^\/(?![\/\\])/.test(v) && u.origin === location.origin ? u.pathname.replace(/^\/+/, '/') + u.search + u.hash : ''; }
     catch (e) { return ''; }
   };
 
@@ -282,7 +283,7 @@
 
   // Play as a guest: no form, a generated name and real ratings; the account can be saved later on /account.
   C2.guest = async next => {
-    try { await C2.api('/api/guest', {}); location.href = next || C2.next() || '/play'; }
+    try { await C2.api('/api/guest', {}); location.href = next || C2.safeNext(new URLSearchParams(location.search).get('next')) || '/play'; }
     catch (x) { C2.toast(x.message); }
   };
   document.addEventListener('click', e => {
@@ -330,7 +331,7 @@
     err.hidden = true;
     try {
       await C2.api(f.dataset.auth, Object.fromEntries(new FormData(f)));
-      location.href = C2.next() || f.dataset.next || '/';
+      location.href = C2.safeNext(new URLSearchParams(location.search).get('next')) || f.dataset.next || '/';
     } catch (x) {
       err.textContent = x.message; err.hidden = false;
       btn.disabled = false; btn.innerHTML = label;
