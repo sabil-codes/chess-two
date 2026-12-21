@@ -114,14 +114,17 @@
       var secs = 4 + sc.lines.reduce(function(t, l){ return t + 1.2 + String(l.text).length * .06; }, 0);
       kenBurns(near, far, n, Math.min(40, secs));
     }
-    function speaker(who){
+    // the rivals have faces for moods (overnight art): a question thinks, a shout laughs, a doubt squints
+    function mood(text){ return /\?\s*$/.test(text) ? 'thinking' : /suspic|cheat|engine|hands|watching/i.test(text) ? 'suspicious' : /!\s*$/.test(text) ? 'laughing' : ''; }
+    function speaker(who, text){
       var side = who === 'player' ? L : R, other = side === L ? R : L;
       other.classList.remove('in');
       if (who === 'narrator'){ L.classList.remove('in'); R.classList.remove('in'); return; }
-      var key = who === 'player' ? 'player' : who;
+      var face = mood(text || ''), fu = face && art('faces/' + who + '-' + face);
+      var key = who === 'player' ? 'player' : who + (fu ? ':' + face : '');
       if (side.dataset.who !== key){
         side.dataset.who = key; side.classList.remove('in'); side.innerHTML = '';
-        var u = who === 'player' ? '' : (art('poses/' + who + '-intro') || art('portraits/' + who));
+        var u = who === 'player' ? '' : (fu || art('poses/' + who + '-intro') || art('portraits/' + who));
         if (u){ var im = h('img'); im.src = u; im.alt = ''; side.appendChild(im); }
         else if (o.portrait){ var cv = o.portrait(who); if (cv) side.appendChild(cv); }
         if (!side.firstChild){ side.dataset.who = ''; return; }
@@ -151,7 +154,7 @@
       var b = beats[c.i];
       prog.style.width = Math.round((c.i + 1) / beats.length * 100) + '%';
       if (b.first) background(b.sc, b.si);
-      speaker(b.who);
+      speaker(b.who, b.text);
       cap.className = 'cap' + (b.who === 'narrator' ? ' narrator' : '');
       cap.querySelector('b').textContent = b.who === 'narrator' ? '' : (o.nameOf ? o.nameOf(b.who) : b.who);
       var p = cap.querySelector('p'), more = cap.querySelector('.more'); more.style.visibility = 'hidden';
