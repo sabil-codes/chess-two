@@ -5,7 +5,7 @@
 //   node tools/puzzle-prove.js <id> [<id>...]  prove some of them (and update only those)
 //   node tools/puzzle-prove.js --dry [<id>]    prove, write nothing
 //   node tools/puzzle-prove.js --file x.json   prove drafts from a JSON file (an array of catalog entries), write nothing
-//   JOBS=4 sets how many run side by side.
+//   JOBS=4 sets how many run side by side; STEP=.0131 proves it again on a different grid.
 //
 // THE CLAIM. "Exactly one answer" means one idea at every launch of the line: one piece doing one thing, which for a
 // piece that slides is one unbroken stretch of landing spots. Everything outside it fails against best play.
@@ -31,7 +31,7 @@ const S = require('../server/puzzle-solver.js');
 const J = require('../server/puzzle-judge.js');
 const { ideasOf } = require('./puzzle-lib.js');
 
-const STEP = .0173, WIDE = .12;
+const STEP = +(process.env.STEP || .0173), WIDE = .12;
 const OUT = path.join(__dirname, '..', 'server', 'puzzle-proof.js');
 const r3 = v => Math.round(v * 1000) / 1000;
 const make = (p, m) => m.pass ? p.clone() : S.make(p, m.i, m.x, m.y, m.c, new S.Pos());
@@ -54,10 +54,10 @@ function refutation(o, n, h, moved){
 function spoils(o, m, n, h){ const q = make(o, m); return !q.a[q.k[0]] || !S.canForce(q, 0, n, h, 4); }
 
 // does launch m of White reach the goal? For a wrong one, `by` is the reply that shows it.
-function verdict(p, m, goal, n, hint){
+function verdict(p, m, goal, n, hint, hold = .0289){
   const o = make(p, m);
   if (goal.type === 'hold'){
-    let by = null; S.mates(o, 1, .0289, (i, x, y, c, l, t, ax, ay) => { by = { i, x, y, c, l, t, ax, ay }; return true; });
+    let by = null; S.mates(o, 1, hold, (i, x, y, c, l, t, ax, ay) => { by = { i, x, y, c, l, t, ax, ay }; return true; });
     return by ? { ok: false, by } : { ok: true };
   }
   if (S.isMate(o, 1, .02)) return { ok: true, mate: true };
@@ -97,10 +97,9 @@ function edge(p, good, bad, goal, n){
   let a = good.t, b = bad;
   for (let k = 0; k < 12; k++){
     const mid = (a + b) / 2; let hit = null;
-    S.sweepPiece(p, good.i, 50, () => false);
     const dx = (good.ax - p.x[good.i]) / good.t, dy = (good.ay - p.y[good.i]) / good.t;
     hit = S.launchAt(p, good.i, good.l, mid);
-    if (hit && !S.exposesKing(p, hit.i, hit.x, hit.y, hit.c) && hit.c === good.c && verdict(p, Object.assign(hit, { ax: p.x[good.i] + dx * mid, ay: p.y[good.i] + dy * mid }), goal, n).ok) a = mid; else b = mid;
+    if (hit && !S.exposesKing(p, hit.i, hit.x, hit.y, hit.c) && hit.c === good.c && verdict(p, Object.assign(hit, { ax: p.x[good.i] + dx * mid, ay: p.y[good.i] + dy * mid }), goal, n, null, .0061).ok) a = mid; else b = mid;
   }
   return a;
 }

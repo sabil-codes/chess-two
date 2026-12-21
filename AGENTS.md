@@ -64,7 +64,7 @@ There is no build step and no bundler. Vanilla JS, Canvas 2D, no frameworks. No 
 - `server/rules.js`: official rule sets per mode (`GET /api/rules/official`, admin `POST /api/rules/official/:mode`).
 - `server/ratings.js`: Elo per mode, game records, `GET /api/leaderboard?mode=turns|realtime`, `GET /api/users/:name`, `GET /api/games/:id` (turn games include `params, seed, countdown, ticks, moves` for replay).
 - `server/live.js`: matchmaking and server-run games. The server is the referee; `replay(record)` rebuilds a finished game exactly.
-- Puzzles: positions and solutions live in `server/puzzle-data.js` (server only, never served); `engine/puzzles.js` is the runtime both sides share (setup, the defender, `evaluateLine`). `POST /api/puzzles/:id/try {moves}` judges a try. To add puzzles: `node tools/puzzle-search.js material|mate <seconds>` finds two-move drafts, `node tools/puzzle-lab.js [--sound] <id>` checks one, `tools/puzzle-place.js` tunes a piece's spot. `test/puzzle-catalog.test.js` checks every entry.
+- Puzzles: see "Puzzles, rebuilt" at the end. Positions and answers live in `server/puzzle-data.js` (server only, never served); `engine/puzzles.js` is the runtime both sides share.
 - API errors are JSON `{"error": "A sentence the player can read."}`.
 - **Site pages** (`site/*.html`) are served without the `.html` (`/play`, `/login`). Every page: the same `<head>` as `site/play.html` (font, `/site.css`, `/site.js` deferred), content inside `<main class="container">`. Page scripts run in `addEventListener('DOMContentLoaded', () => C2.ready(user => { ... }))`. Use `C2.api(url, body?)`, `C2.esc(text)` (always escape user names), `C2.ago(ms)`, `C2.toast(text)`.
 - **Design system**: only use the classes and CSS variables in `site/site.css` (`card`, `btn primary|ghost|sm|lg`, `table`, `seg`, `pill win|loss`, `stat`, `eyebrow`, `muted`, `rise d1..d3`, `grid-2`, `stack` with `--gap`). Add to `site.css` rather than inline styles when something is reusable. Dark theme, brass accent, Chakra Petch. Calm, spacious, no clutter.
@@ -233,3 +233,18 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - site/pieces3d.js turns the same 2D figures into solids for the 3D board, so a new kit needs only its 2D drawing.
   board3d.js loads it by itself if the page did not. Figures face the viewer and lean back by `LEAN`; picking leans too.
 - A new factory kit (content/kits) works at once with a plain look; give it a drawing in kits.js `FACTORY` for a real one.
+## Puzzles, rebuilt (Dec 21)
+- 32 puzzles in server/puzzle-data.js, each with exactly ONE answer. That is proven by `node tools/puzzle-prove.js` (half a minute; rewrites
+  server/puzzle-proof.js, never edit that by hand). The top of tools/puzzle-prove.js says what "one answer" means, how it is shown and what the
+  sweep could miss. Change a position, or any default rule, and it has to be proven again: the tests fail until it is.
+- server/puzzle-solver.js is a second, fast copy of the DEFAULT rules, only for proving and judging. engine/engine.js stays the one source of
+  the rules; test/puzzle-solver.test.js plays both side by side (SOLVER_ROUNDS=5000 SOLVER_SEED=n for a long run).
+- server/puzzle-judge.js judges a try: first launch against the proof, launches in between with the solver, the last one by the engine's own
+  checkmate. A wrong try comes back with the Black reply that refutes it. Goals: `mate` (in 1 to 3) and `hold` (stop Black's mate).
+- New puzzles: `node tools/puzzle-search.js 2 60` prints drafts with tags for what is special about them; write the texts by hand
+  (prompt, two hints, why, two or three tempting tries), add the entry, prove it. No two puzzles should share a trick.
+- The page is site/puzzles.html on top of site/puzzle-board.js (drawing, aiming, playing out). Aim, then press Launch; the arrows or -/+
+  move the landing spot by a hair. "Try things out" moves both sides without judging.
+- Solves of the 37 older puzzles stay in puzzle_solves with their points; GET /api/puzzles counts them as `retired`.
+- Known engine quirk: about once in 7,000 random mates the engine calls checkmate although a capture past another piece would save the king
+  (hasContinuousLegalMove only aims along lines). The proof refuses any puzzle where that happens.

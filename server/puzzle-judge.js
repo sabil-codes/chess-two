@@ -67,14 +67,14 @@ function aimFor(p, m){
 // ---------- judging ----------
 const resolveMove = (g, m) => m.at === undefined ? m : { i: m.i, x: g.pieces[m.at].x, y: g.pieces[m.at].y };
 
-// says what Black's reply did, in a sentence
-function tell(before, g, reply, mine){
+// says what Black's reply did, in a sentence. right: White's launch was the right one, so nothing got away
+function tell(before, g, reply, mine, right){
   const q = g.pieces[reply.i], name = NAMES[before[reply.i].type], took = before.findIndex((b, k) => b.alive && !g.pieces[k].alive);
   if (took === mine) return `Black’s ${name} takes the ${NAMES[before[took].type]} you just launched.`;
   if (took >= 0) return `Black’s ${name} takes your ${NAMES[before[took].type]}.`;
-  if (q.type === 'k') return 'Black’s king steps out of the net.';
+  if (q.type === 'k') return right ? 'Black’s king steps aside.' : 'Black’s king steps out of the net.';
   if (before[reply.i].type === 'p' && q.type === 'q') return 'Black’s pawn becomes a queen.';
-  return before.check ? `Black’s ${name} drops into the line of check.` : `Black’s ${name} moves, and the net has a hole.`;
+  return before.check ? `Black’s ${name} drops into the line of check.` : right ? `Black’s ${name} moves.` : `Black’s ${name} moves, and the net has a hole.`;
 }
 
 // Plays the player's launches so far. proof: this puzzle's entry in puzzle-proof.js.
@@ -83,13 +83,13 @@ function judge(pz, moves, proof){
   const need = pz.moves || 1, hold = pz.goal.type === 'hold', g = P.setupPuzzleGame(E, pz), steps = [];
   const out = (status, reason, extra) => Object.assign({ status, reason, steps, error: null, game: g }, extra || {});
   if (!Array.isArray(moves) || !moves.length || moves.length > need) return out('illegal', '', { error: `Send 1 to ${need} launches.` });
-  const black = (m, mine) => { // plays Black's move; false if the engine refuses it
+  const black = (m, mine, right) => { // plays Black's move; false if the engine refuses it
     if (!m) return null;
     const before = g.pieces.map(q => ({ type: q.type, alive: q.alive })); before.check = !!g.st.check.b;
     const mv = P.cleanMove(m);
     if (!mv || !P.play(E, g, 'b', mv).ok) return null;
     steps.push({ side: 'b', move: mv }); P.runToRest(E, g);
-    return tell(before, g, mv, mine);
+    return tell(before, g, mv, mine, right);
   };
   for (let k = 0; k < moves.length; k++){
     const mv = P.cleanMove(moves[k]), left = need - k - 1, p = S.fromGame(g), q = mv && g.pieces[mv.i];
@@ -101,8 +101,10 @@ function judge(pz, moves, proof){
     if (g.st.over) return out('failed', g.st.reason);
     const o = S.fromGame(g), check = !!g.st.check.b;
     if (hold){
-      let by = null; S.mates(o, 1, .05, (i, x, y, c, l, t, ax, ay) => { by = { i, x, y, c, l, t, ax, ay }; return true; });
-      if (!by) return out('solved', 'Black has no mate left.');
+      const right = proof && m && within(m, proof.key);
+      let by = null; if (!right) S.mates(o, 1, .0173, (i, x, y, c, l, t, ax, ay) => { by = { i, x, y, c, l, t, ax, ay }; return true; });
+      if (right || !by && !proof) return out('solved', 'Black has no mate left.');
+      if (!by) return out('failed', 'That leaves Black a mate.', { launch: m }); // proven, though this quick look did not find it
       Object.assign(by, aimFor(o, by));
       black({ i: by.i, x: by.ax, y: by.ay }, mv.i);
       return out('failed', `Black’s ${NAMES[S.NAME[o.t[by.i]]]} mates you at once.`, { launch: m });
@@ -111,9 +113,9 @@ function judge(pz, moves, proof){
     const right = left > 0 && m && (k === 0 && proof ? within(m, proof.key) : !S.refute(o, 1, left, left > 1 ? .19 : .0973));
     if (right){
       const want = (pz.replies || [])[k];
-      let said = want && black(resolveMove(g, want), mv.i);
+      let said = want && black(resolveMove(g, want), mv.i, true);
       if (!said){ // the written reply is not possible from here: the first legal one will do
-        for (const b of S.replies(o, 1, .2)) if (!b.pass && (said = black(Object.assign({ i: b.i }, (({ ax, ay }) => ({ x: ax, y: ay }))(aimFor(o, b))), mv.i))) break;
+        for (const b of S.replies(o, 1, .2)) if (!b.pass && (said = black(Object.assign({ i: b.i }, (({ ax, ay }) => ({ x: ax, y: ay }))(aimFor(o, b))), mv.i, true))) break;
       }
       if (g.st.over) return out(g.st.over === 'w' ? 'solved' : 'failed', g.st.reason);
       if (k === moves.length - 1) return out('continue', said || 'Black passes.', { check });
