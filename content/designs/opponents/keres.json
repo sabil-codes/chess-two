@@ -1,0 +1,23 @@
+{
+  "id": "keres",
+  "summary": "A polished and optimistic champion-in-waiting with a sharp suit and a pocket square that changes colour, always carrying a gleaming silver trophy.",
+  "silhouette": "A tall, confident figure in a tailored suit with a bright pocket square, holding a silver trophy cup with both hands like a cherished friend",
+  "expression": "A warm, optimistic smile with bright eyes, radiating genuine enthusiasm and quiet determination with a touch of self-aware charm",
+  "avoid": "No frustrated or disappointed expressions, no overly serious or intense looks. Keep him friendly, warm and always hopeful",
+  "palette": ["#3a2a1a", "#c0c0c0", "#d4a574", "#4a6fa5", "#f0e6d3"],
+  "outfit": {
+    "top": "A sharp navy blue suit jacket with a crisp white shirt and no tie, top button open",
+    "bottom": "Matching navy blue tailored trousers with a sharp crease",
+    "shoes": "Polished dark brown leather oxfords"
+  },
+  "hair": {
+    "style": "side-parted",
+    "color": "#3a2a1a"
+  },
+  "gear": {
+    "head": "A silver medal ribbon draped around his neck like a necklace",
+    "face": "A small silver lapel pin shaped like a knight",
+    "hand": "A polished silver trophy cup, cradled gently",
+    "pet": "A tiny silver trophy cup no bigger than a teacup perched on his shoulder"
+  }
+}

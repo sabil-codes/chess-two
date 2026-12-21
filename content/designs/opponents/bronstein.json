@@ -1,0 +1,23 @@
+{
+  "id": "bronstein",
+  "summary": "A thoughtful artist of chess with wavy hair and a velvet smoking jacket, always pondering the single beautiful move hidden in every position.",
+  "silhouette": "A relaxed, contemplative figure with a slightly rumpled velvet jacket, one hand in his pocket and the other holding a pocket watch",
+  "expression": "A gentle, dreamy smile with soft eyes, as if listening to a melody only he can hear on the other side of the board",
+  "avoid": "No tired or weary expressions, no dark or gloomy tones. Keep the character warm, creative and full of quiet joy",
+  "palette": ["#2b1810", "#8b6f47", "#d4a574", "#c9a96e", "#f0e6d3"],
+  "outfit": {
+    "top": "A deep burgundy velvet smoking jacket with subtle paint stains on the cuffs",
+    "bottom": "Dark charcoal trousers with a relaxed fit",
+    "shoes": "Soft brown leather loafers with a slight scuff mark"
+  },
+  "hair": {
+    "style": "wavy",
+    "color": "#2b1810"
+  },
+  "gear": {
+    "face": "Round wire-framed spectacles with a warm copper tint",
+    "hand": "A brass pocket watch, open but not ticking, held gently",
+    "back": "A canvas satchel with paintbrushes peeking out",
+    "pet": "A tiny watercolour palette resting on his shoulder like a parrot"
+  }
+}

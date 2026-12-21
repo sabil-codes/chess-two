@@ -1,0 +1,23 @@
+{
+  "id": "marshall",
+  "summary": "A charming swindler with a rumpled suit and a mischievous grin, carrying a battered leather bag that hints at hidden tricks and creative escapes from hopeless positions.",
+  "silhouette": "A slightly hunched figure with one shoulder lower than the other, as if carrying a heavy bag, wearing a rumpled suit jacket that hangs off one shoulder",
+  "expression": "A cheeky, knowing grin with raised eyebrows, as if sharing a secret joke that only the board understands",
+  "avoid": "No sharp angles, no dark shadows, no menacing postures. Keep the character warm and approachable with soft curves and friendly colours",
+  "palette": ["#d4a574", "#6b4423", "#f0e6d3", "#c0392b", "#2c3e50"],
+  "outfit": {
+    "top": "A rumpled tan waistcoat over a cream shirt with the top button undone and one sleeve rolled up",
+    "bottom": "Dark brown trousers with a slight crease from sitting at the board for hours",
+    "shoes": "Scuffed brown leather shoes, one slightly scuffed more than the other"
+  },
+  "hair": {
+    "style": "swept-back",
+    "color": "#3b2f2f"
+  },
+  "gear": {
+    "head": "A tilted flat cap perched at a rakish angle",
+    "face": "Round spectacles that keep sliding down his nose",
+    "hand": "A battered leather swindle kit bag with brass buckles",
+    "pet": "A small gold coin charm dangling from his belt loop"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "id": "menchik",
+  "summary": "An elegant 1930s champion in a stylish dress and small hat, radiating polite confidence while collecting victories with a warm smile.",
+  "silhouette": "A poised and graceful figure with a small hat, pearl necklace, and a neat bob hairstyle, standing with elegant posture",
+  "expression": "A warm, polite smile with bright eyes, radiating confidence and gentle charm that masks a fierce competitive spirit",
+  "avoid": "No cold or distant expressions, no sharp or angular styling. Keep her look elegant but approachable and warm",
+  "palette": ["#1a1a1a", "#f5e6cc", "#c9a96e", "#8b0000", "#e8d5b7"],
+  "outfit": {
+    "top": "A navy blue 1930s elegance dress with a fitted waist and three-quarter sleeves",
+    "bottom": "Matching navy blue dress flowing to mid-calf with a subtle pleat",
+    "shoes": "Black patent leather Mary Jane shoes with a low heel"
+  },
+  "hair": {
+    "style": "bob",
+    "color": "#1a1a1a"
+  },
+  "gear": {
+    "head": "A small navy blue pillbox hat with a tiny chess piece pin",
+    "face": "A pearl necklace with a small chess queen pendant",
+    "hand": "A small velvet pouch with a gold clasp for membership cards",
+    "pet": "A tiny velvet jar shaped like a trophy with a gold lid"
+  }
+}

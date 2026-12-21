@@ -1,0 +1,23 @@
+{
+  "id": "spielmann",
+  "summary": "A dramatic knight of the gambit with wild hair and a velvet coat, always ready to sacrifice a piece for the thrill of the combination.",
+  "silhouette": "A tall, theatrical figure with a high-collared coat billowing behind him like a cape, arms spread wide as if embracing the board",
+  "expression": "An enthusiastic, slightly manic smile with wide eyes, full of creative energy and the joy of a bold sacrifice",
+  "avoid": "No dark or sinister tones, no dramatic shadows. Keep the theatrical look warm and comic, like a stage actor who loves his role",
+  "palette": ["#8b1a1a", "#2c1810", "#d4a574", "#e8d5b7", "#5c3a21"],
+  "outfit": {
+    "top": "A deep red velvet coat with a high standing collar and wide lapels, worn open",
+    "bottom": "Dark brown fitted trousers with a subtle sheen",
+    "shoes": "Polished black leather boots with a slight heel"
+  },
+  "hair": {
+    "style": "tousled",
+    "color": "#5c3a21"
+  },
+  "gear": {
+    "head": "A small velvet beret pushed back on his head",
+    "face": "A dramatic handlebar moustache that curls upward",
+    "back": "A worn leather satchel with The Art of Sacrifice peeking out",
+    "hand": "A knight chess piece he tosses and catches absentmindedly"
+  }
+}

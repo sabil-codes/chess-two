@@ -1,0 +1,23 @@
+{
+  "id": "miles",
+  "summary": "A cheeky prankster in a casual denim jacket with enamel pins, sporting spiky hair and a rubber chicken knight helmet, always ready with a wink and a surprise.",
+  "silhouette": "A relaxed, playful figure with spiky hair and a casual denim jacket, one hand on his hip and the other holding a rubber chicken wearing a tiny helmet",
+  "expression": "A mischievous, cheeky grin with a twinkle in his eye, as if he just pulled off a brilliant prank and is loving every moment",
+  "avoid": "No angry or mean expressions, no aggressive postures. Keep the character fun, lighthearted and approachable",
+  "palette": ["#1a1a1a", "#4a6fa5", "#d4a574", "#e8d5b7", "#f0e6d3"],
+  "outfit": {
+    "top": "A light blue denim jacket covered in enamel pins of chess pieces doing silly things",
+    "bottom": "Dark casual jeans with a relaxed fit",
+    "shoes": "White canvas sneakers with a small paint smudge"
+  },
+  "hair": {
+    "style": "crew-cut",
+    "color": "#1a1a1a"
+  },
+  "gear": {
+    "head": "A tiny knight helmet worn like a crown, tilted to one side",
+    "face": "A small enamel pin shaped like a winking chess piece on his jacket",
+    "hand": "A small rubber chicken wearing a tiny silver knight helmet",
+    "pet": "A miniature chessboard patch on his jacket that seems to show a tiny game in progress"
+  }
+}
