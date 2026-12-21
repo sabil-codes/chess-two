@@ -8,6 +8,7 @@ const cookieParser = require('cookie-parser');
 const { openDb } = require('./db.js');
 const { authRouter, loadUser, userFromToken, tokenFromCookieHeader, COOKIE } = require('./auth.js');
 const { sameOrigin, apiLimits } = require('./limits.js');
+const fairplay = require('./fairplay.js');
 const { rulesRouter, seedRules, getOfficial } = require('./rules.js');
 const { statsRouter, recordGame } = require('./ratings.js');
 const { createLive } = require('./live.js');
@@ -141,10 +142,11 @@ function createApp(opts = {}){
       server,
       authenticate: req => userFromToken(db, tokenFromCookieHeader(req.headers.cookie)),
       getRules: mode => getOfficial(db, mode),
+      mayRate: (a, b) => fairplay.mayRate(db, a, b),
       onGameEnd: rec => {
         const out = recordGame(db, rec);
         // battle pass XP for each player: a finished online game, more for a win (simulated players earn none)
-        try { for (const [side, u] of [['w', rec.white], ['b', rec.black]]){
+        try { if (fairplay.earnsXp(db, rec)) for (const [side, u] of [['w', rec.white], ['b', rec.black]]){
           const row = u && getRow(u.id); if (!row || row.is_bot) continue;
           addXp(db, row.id, rec.winner === side ? 'onlineWin' : 'onlineGame', rec.id);
         } } catch (e) { console.warn('battle pass XP', e); }

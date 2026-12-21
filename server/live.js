@@ -47,6 +47,7 @@ const SLOW_SNAP = 128 * 1024, SLOW_MAX = 1024 * 1024; // bytes waiting for a slo
 //   getRules(mode)    -> {version, params}: the official rules for ranked games of that mode
 //   onGameEnd(record) called once per finished game (store it, update Elo). May return a promise.
 //   challenges        the challenge store from social.js (optional)
+//   mayRate(id, id)   -> false when these two have had their rated games for today (optional; see fairplay.js)
 //   getUser(id)       -> fresh user row (for challenge games), optional
 //   speed             engine ticks per 60th of a second; tests use more to play fast (default 1)
 //   disconnectMs      how long a player may be gone before losing (default 60000)
@@ -325,7 +326,7 @@ function createLive(opts){
     game.setup(); game.st.running = true; game.st.count = countdown;
     const g = {
       id: crypto.randomUUID(), mode, game, seed, rules: { version: rules.version, params },
-      rated: rated !== false,
+      rated: rated !== false && (!opts.mayRate || opts.mayRate(w.id, b.id)),
       white: { id: w.id, username: w.username, elo: elo(w, mode), country: w.country || 'US', avatar: w.avatar || '' },
       black: { id: b.id, username: b.username, elo: elo(b, mode), country: b.country || 'US', avatar: b.avatar || '' },
       moves: [], away: { w: null, b: null }, startedAt: now(), done: false, snapT: 0, drivers: [], chat: [],

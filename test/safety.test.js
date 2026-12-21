@@ -199,3 +199,31 @@ test('request limits: per player, per address (an IPv6 home counts as one), and 
   assert.deepEqual(guests, [201, 201, 201, 429, 429], 'new addresses from one IPv6 home don\u2019t help');
   assert.equal((await fetch(t.base + '/api/health')).status, 200);
 });
+
+test('two accounts can\u2019t trade wins for rating, points and XP: only a few games a day between them count', async () => {
+  const t = await start({ live: { speed: 12, countdown: 0, disconnectMs: 300 } }), a = await t.user('ann'), b = await t.user('ben');
+  const A = await a.ws(), B = await b.ws();
+  async function game(launches){
+    const c = (await a.post('/api/challenges', { to: 'ben', mode: 'realtime', rated: true })).json;
+    await b.post('/api/challenges/' + c.id + '/accept');
+    send(A, { t: 'join', challenge: c.id }); send(B, { t: 'join', challenge: c.id });
+    const g = (await next(A, is('start'))).game; await next(B, is('start'));
+    const G = t.live.games.get(g.id);
+    if (launches) for (const s of ['w', 'b']) G.moves.push({ t: 0, s, r: { k: 'l' } }, { t: 0, s, r: { k: 'l' } }); // two real launches each
+    send(B, { t: 'resign' });
+    await next(A, is('over')); await next(B, is('over')); await wait(20);
+    return g.rated;
+  }
+  const xp = async () => (await a.get('/api/battlepass')).json.xp;
+  assert.equal(await game(false), true);
+  assert.equal(await xp(), 0, 'quitting before playing earns no XP');
+  assert.equal(await game(true), true);
+  assert.equal(await xp(), 50, 'a played game does');
+  const rated = []; for (let i = 0; i < 6; i++) rated.push(await game(true));
+  assert.deepEqual(rated, [true, true, true, false, false, false], 'the first 5 of the day are rated');
+  const me = (await a.get('/api/me')).json;
+  assert.equal(me.games_realtime, 5); assert.equal(me.points, 150 + 5 * 25);
+  assert.equal(await xp(), 200);
+  t.db.prepare('UPDATE games SET ended_at = ended_at - 86400001').run(); // a day later
+  assert.equal(await game(true), true);
+});
