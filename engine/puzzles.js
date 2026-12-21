@@ -1,9 +1,9 @@
-// Squareless Chess puzzle runtime: sets up a puzzle position, plays launches through the real engine, runs the
-// defending side, and judges a goal. Shared by the server (which owns the catalog and its solutions) and
-// the puzzle page (which only ever sees positions, goals and the defender's replies).
+// Squareless Chess puzzle runtime: sets up a puzzle position and plays launches through the real engine. Shared by the
+// server (which owns the catalog, the answers and the judging) and the puzzle page (which only ever sees positions,
+// goals and Black's replies).
 //
-// This file holds NO puzzle answers. The catalog with solutions lives in server/puzzle-catalog.js, which is
-// never served to browsers.
+// This file holds NO puzzle answers. They live in server/puzzle-catalog.js, and judging in server/puzzle-judge.js;
+// neither is ever served to browsers.
 //
 // Browser: <script src="/engine/puzzles.js"></script> -> window.ChessTwoPuzzles
 // Node:    const P = require('./engine/puzzles.js');
@@ -130,166 +130,29 @@ function play(E, g, side, m){
   return r.ok ? { ok: true } : { ok: false, error: r.error };
 }
 
-const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-function material(g, side){
-  let v = 0;
-  for (const p of g.pieces) if (p.alive && p.side === side) v += VALUE[p.type];
-  return v;
-}
-const balance = (g, side) => material(g, side) - material(g, side === 'w' ? 'b' : 'w');
-
-// would action a by p, once it lands, attack the enemy king? (moves like that can mate, so the defender tries them)
-function givesCheck(g, p, a, king){
-  if (!king) return false;
-  const ox = p.x, oy = p.y;
-  try { p.x = a.ex; p.y = a.ey; return g.reaches(p, king.x, king.y, null, g.rad(king), true) || !!g.attackedBy(king.x, king.y, p.side, null, g.rad(king), true); }
-  finally { p.x = ox; p.y = oy; }
+function goalText(goal, moves){
+  if (goal.text) return goal.text;
+  if (goal.type === 'hold') return 'Stop the mate';
+  return (moves || 1) > 1 ? `Checkmate in ${moves}` : 'Checkmate in one';
 }
 
-// Every distinct launch side could make now, as plain requests. hot: the move might change the material or
-// the result (a capture, a promotion or a check), so the defender simulates it.
-function sideMoves(g, side){
-  const out = [], seen = new Set();
-  if (g.st.qte && g.st.qte.side === side) for (const q of g.st.qte.takers) if (q.alive) out.push({ k: 'e', i: g.pieces.indexOf(q), hot: true });
-  g.pieces.forEach((p, i) => {
-    if (!p.alive || p.side !== side || p.mv) return;
-    const acts = [];
-    for (const q of g.pieces){ // a shot straight at every enemy, so no capture is missed
-      if (!q.alive || q.side === side) continue;
-      const a = g.aimAt(p, q.x, q.y);
-      if (a && a.valid && a.caps.includes(q)) acts.push([q.x, q.y, true]);
-    }
-    const king = g.pieces.find(q => q.alive && q.type === 'k' && q.side !== side);
-    for (const a of g.candidates(p)){
-      if (g.launchError(p, a)) continue;
-      const promo = p.type === 'p' && (side === 'w' ? a.ey < .8 : a.ey > 7.2);
-      acts.push([a.ex, a.ey, a.caps.length > 0 || promo || givesCheck(g, p, a, king)]);
-    }
-    for (const [x, y, hot] of acts){
-      const m = { k: 'l', i, x: round3(x), y: round3(y), hot }, key = `${i}:${m.x}:${m.y}`;
-      if (!seen.has(key)){ seen.add(key); out.push(m); }
-    }
-  });
+// Why the king standing on side `side` is mated, for the page to draw: every step it might take, as
+// {x, y, by: [indices of the pieces that cover it], full: a piece of its own (or the edge) is in the way}.
+function netAround(g, side){
+  const king = g.pieces.find(q => q.alive && q.type === 'k' && q.side === side), en = side === 'w' ? 'b' : 'w', out = [];
+  if (!king) return out;
+  const R = g.R, hold = new Set([king]);
+  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++){
+    const x = Math.min(8 - R, Math.max(R, king.x + dx)), y = Math.min(8 - R, Math.max(R, king.y + dy));
+    if ((dx || dy) && Math.hypot(x - king.x, y - king.y) < .55 * Math.hypot(dx, dy)) continue; // the edge
+    if ((dx && Math.abs(x - king.x) < .3) || (dy && Math.abs(y - king.y) < .3)) continue;
+    const own = g.pieces.some(q => q.alive && q !== king && q.side === side && Math.hypot(q.x - x, q.y - y) < .8);
+    const by = [];
+    if (!own) g.pieces.forEach((q, i) => { if (q.alive && q.side === en && !q.mv && g.reaches(q, x, y, hold, g.rad(king), true)) by.push(i); });
+    out.push({ x, y, by, full: own, here: !dx && !dy });
+  }
   return out;
 }
 
-// The most side can gain by taking piece `target` right now (0 if that does not help): the recapture.
-// Taking the enemy king, or a capture that mates, counts as 1000.
-function bestCapture(E, g, side, target){
-  if (g.st.over || g.st.phase !== 'aim' || g.st.turn !== side) return 0;
-  const before = balance(g, side);
-  let best = 0;
-  g.pieces.forEach((p, i) => {
-    if (!p.alive || p.side !== side) return;
-    for (const q of g.pieces){
-      if (!q.alive || q.side === side || g.pieces.indexOf(q) !== target) continue;
-      const a = g.aimAt(p, q.x, q.y);
-      if (!a || !a.valid || !a.caps.includes(q) || g.launchError(p, a)) continue;
-      const c = cloneGame(E, g);
-      if (!play(E, c, side, { i, x: q.x, y: q.y }).ok) continue;
-      runToRest(E, c);
-      const v = c.st.over === side ? 1000 : c.st.over ? -1000 : balance(c, side) - before;
-      if (v > best) best = v;
-    }
-  });
-  return best;
-}
-
-// The defending side's reply: the move that wins it the most material once the other side has taken back
-// the piece that moved, if it can (taking the king or mating beats everything), with the puzzle's scripted replies preferred among
-// equals. null when it is not its turn or it has no move. Only moves that can change the material or the result
-// (captures, promotions, checks) and the scripted replies are simulated; any other move scores zero.
-function defenderReply(E, g, side, prefer){
-  if (g.st.over || g.st.phase !== 'aim' || g.st.turn !== side) return null;
-  const other = side === 'w' ? 'b' : 'w';
-  const pref = (prefer || []).map(cleanMove).filter(Boolean);
-  const all = sideMoves(g, side);
-  const before = balance(g, side);
-  let best = null, bestScore = -Infinity;
-  const consider = (m, bonus) => {
-    const c = cloneGame(E, g);
-    if (!play(E, c, side, m).ok) return;
-    runToRest(E, c);
-    let score;
-    if (c.st.over === side) score = 1000;
-    else if (c.st.over) score = -1000;
-    else score = balance(c, side) - before - bestCapture(E, c, other, m.i);
-    score += bonus;
-    if (score > bestScore + 1e-9){ bestScore = score; best = { k: m.k, i: m.i, x: m.x, y: m.y }; }
-  };
-  pref.forEach((m, idx) => consider(m, .5 - idx * .01));
-  for (const m of all) if (m.hot) consider(m, 0);
-  if (best === null || bestScore < 0){
-    const quiet = all.find(m => !m.hot);
-    if (quiet) consider(quiet, 0);
-  }
-  if (best && best.k === 'e') return { k: 'e', i: best.i };
-  return best;
-}
-
-function goalText(goal, moves){
-  const n = moves || 1;
-  if (goal.text) return goal.text;
-  if (goal.type === 'mate') return n > 1 ? `Checkmate in ${n}` : 'Checkmate in one';
-  if (goal.type === 'king') return n > 1 ? `Capture the king in ${n}` : 'Capture the king';
-  const what = goal.min >= 9 ? 'Win the queen' : goal.min >= 5 ? 'Win a rook or more' : goal.min >= 3 ? 'Win a piece' : 'Win material';
-  return n > 1 ? `${what} in ${n} moves` : what;
-}
-
-// Plays a line for a puzzle: the solver's moves, with the defender answering in between.
-//   pz: {params, turn, pieces, goal, moves}
-//   moves: the solver's moves so far (1 to pz.moves of them)
-//   secret (server only): {replies: [[preferred defender moves after solver move 1], [... after move 2]]}
-// Returns {status: 'solved' | 'failed' | 'continue' | 'illegal', reason, steps, error, game}.
-// steps lists every move played, the solver's and the defender's, so the page can replay them exactly.
-function evaluateLine(E, pz, moves, secret){
-  const need = pz.moves || 1, me = pz.turn || 'w', them = me === 'w' ? 'b' : 'w';
-  if (!Array.isArray(moves) || !moves.length || moves.length > need) return { status: 'illegal', error: `Send 1 to ${need} moves.`, reason: '', steps: [] };
-  const g = setupPuzzleGame(E, pz);
-  const ov = overlapError(g);
-  if (ov) return { status: 'illegal', error: ov, reason: ov, steps: [] };
-  const start = balance(g, me), steps = [];
-  const replies = (secret && secret.replies) || [];
-  const out = (status, reason, extra) => Object.assign({ status, reason, steps, game: g, error: null }, extra || {});
-  const answer = k => {
-    const reply = defenderReply(E, g, them, replies[k]);
-    if (!reply) return false;
-    play(E, g, them, reply); steps.push({ side: them, move: reply });
-    runToRest(E, g);
-    return true;
-  };
-  for (let k = 0; k < moves.length; k++){
-    const mv = cleanMove(moves[k]);
-    const r = play(E, g, me, mv);
-    if (!r.ok) return out(k === moves.length - 1 ? 'illegal' : 'failed', r.error, { error: r.error });
-    steps.push({ side: me, move: mv });
-    runToRest(E, g);
-    if (g.st.over === me){
-      if (pz.goal.type === 'material') return out('solved', /Checkmate/.test(g.st.reason) ? 'Checkmate! Even better than material.' : 'The king falls!', { gain: 99 });
-      return out('solved', /Checkmate/.test(g.st.reason) ? 'Checkmate!' : 'The king falls!');
-    }
-    if (g.st.over) return out('failed', g.st.reason);
-    const last = k === need - 1;
-    const replied = answer(k);
-    if (g.st.over && g.st.over !== me) return out('failed', /Checkmate/.test(g.st.reason) ? 'Black answers with checkmate.' : 'Black takes your king.');
-    if (last){
-      if (pz.goal.type === 'material'){
-        const lastReply = steps[steps.length - 1].side === them ? steps[steps.length - 1].move : null;
-        const back = lastReply ? bestCapture(E, g, me, lastReply.i) : 0, gain = balance(g, me) - start + Math.min(back, 99);
-        const how = back > 0 ? 'after Black\u2019s best reply and your recapture' : 'after Black\u2019s best reply';
-        if (gain >= pz.goal.min) return out('solved', `Clean win: ${gain} point${gain === 1 ? '' : 's'} of material up ${how}.`, { gain });
-        if (gain > 0) return out('failed', `Black\u2019s reply leaves you only ${gain} up. There is a bigger win.`, { gain });
-        return out('failed', gain < 0 ? 'Black punishes it and comes out ahead.' : 'Black wins the material straight back.', { gain });
-      }
-      if (!replied) return out('failed', 'Stalemate: Black cannot move, but the king is not trapped.');
-      return out('failed', pz.goal.type === 'mate' ? 'Not mate: the king gets away.' : 'The king survives.');
-    }
-    if (!replied) return out('failed', 'Stalemate: Black cannot move, but the king is not trapped.');
-    if (k === moves.length - 1) return out('continue', 'Black replies. Your move.');
-  }
-  return out('continue', 'Your move.');
-}
-
-return { TIERS, VALUE, normPiece, puzzleParams, setupPuzzleGame, cloneGame, overlapError, runToRest, cleanMove, play,
-  material, balance, sideMoves, bestCapture, defenderReply, goalText, evaluateLine };
+return { TIERS, normPiece, puzzleParams, setupPuzzleGame, cloneGame, overlapError, runToRest, cleanMove, play, goalText, netAround };
 });

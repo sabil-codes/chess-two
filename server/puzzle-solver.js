@@ -356,6 +356,13 @@ function sweepPiece(p, i, h, f){
   }
   return false;
 }
+// the launch of piece i along line l (0-7, or 50 for a push) sent exactly t: where it ends up, or null
+function launchAt(p, i, l, t){
+  const push = l === 50, d = push ? [0, p.s[i] ? 1 : -1] : LANES[p.t[i]][l], max = push ? (p.m[i] ? PUSH : PUSH1) : SLIDE;
+  const w = Math.min(max, wallDist(p.x[i], p.y[i], d[0], d[1]), t);
+  resolveLine(p, i, d[0], d[1], w, push ? 1 : 0, !push, max, NaNv, NaNv);
+  return rOK ? { i, x: rX, y: rY, c: rC, l: rC >= 0 ? 8 + rC : l, t: w, ax: p.x[i] + d[0] * w, ay: p.y[i] + d[1] * w } : null;
+}
 function sweep(p, side, h, f){ for (let i = 0; i < p.n; i++) if (p.a[i] && p.s[i] === side && sweepPiece(p, i, h, f)) return true; return false; }
 
 // every legal launch of a side, as records
@@ -542,4 +549,4 @@ function forcing(p, side, n, h, depth, f){
 }
 
 module.exports = { R, TOUCH, BAND, KBAND, NAME, CODE, VALUE, RULES, checkRules, Pos, fromList, fromGame, toList, castRay, reaches, attackedBy, inCheck, exposesKing,
-  sweepPiece, sweep, launches, make, savesKing, isMate, replies, refute, canForce, forcing, mates, canMateNow, strikeOk, LANES, KN, ALL8, wallDist };
+  sweepPiece, launchAt, sweep, launches, make, savesKing, isMate, replies, refute, canForce, forcing, mates, canMateNow, strikeOk, LANES, KN, ALL8, wallDist };
