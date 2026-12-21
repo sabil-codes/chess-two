@@ -364,7 +364,7 @@
     if (!gl) return null;
     let renderer;
     try { renderer = new T.WebGLRenderer({ canvas, context: gl, antialias: true }); } catch (e) { return null; }
-    renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(opts.size ? 1 : Math.min(root.devicePixelRatio || 1, 2));
     renderer.setClearColor(0x050b0a, 1);
     host.insertBefore(canvas, host.firstChild);
 
@@ -643,7 +643,7 @@
     }
     const camBase = new T.Vector3();
     function resize() {
-      const r = host.getBoundingClientRect();
+      const r = opts.size || host.getBoundingClientRect(); // opts.size {width, height}: a fixed picture for a clip (site/clip-video.js)
       W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
       renderer.setSize(W, H, false);
       uPx.value = renderer.getPixelRatio() * Math.min(1.4, Math.max(0.6, H / 700));
@@ -702,7 +702,7 @@
     let last = performance.now(), t = 0, firstFrame = true;
     const tmpC = new T.Color();
     function render(S) {
-      const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+      const now = performance.now(), dt = S.dt !== undefined ? S.dt : Math.min(0.05, (now - last) / 1000); last = now; t += dt; // S.dt: a clip keeps its own time
       uTime.value = t;
       flip = !!S.flip;
       surfTex.needsUpdate = true;
@@ -729,7 +729,7 @@
       }
       ents.forEach((e, p) => { if (!seen.has(p)) { dropEnt(e); ents.delete(p); } });
       // a whole new set (the view opening, a new game, a new kit) rises out of the board in a wave from your side
-      if (firstFrame || fresh.length >= 8) for (const e of fresh) {
+      if (!opts.size && (firstFrame || fresh.length >= 8)) for (const e of fresh) {
         const vy = flip ? N - e.p.y : e.p.y;
         e.rise = 0; e.riseDelay = (N - vy) * 0.055 + Math.random() * 0.08;
       }
@@ -858,6 +858,10 @@
       shakeK = Math.max(0, shakeK - dt * 2.2);
       const sh = Math.max(shakeK * shakeK * 0.35, (S.shake || 0) * 1.4);
       cam.position.set(camBase.x + rnd(-sh, sh), camBase.y + rnd(-sh, sh), camBase.z);
+      if (S.cam) { // a clip moves the camera itself: {pos: [x, y, z], look: [x, y, z], fov}, in the world's units
+        const c = S.cam; cam.clearViewOffset(); cam.fov = c.fov; cam.aspect = W / H; cam.updateProjectionMatrix();
+        cam.position.set(c.pos[0] + rnd(-sh, sh) * 0.4, c.pos[1] + rnd(-sh, sh) * 0.4, c.pos[2]); cam.lookAt(c.look[0], c.look[1], c.look[2]);
+      }
       renderer.render(scene, cam);
     }
     function w8(x, z, s) { const w = waves[wi = (wi + 1) % 4]; w.set(x, z, uTime.value, s); }
@@ -884,5 +888,5 @@
     return { canvas, gl, surface, surfaceCtx, render, toView, project, dispose, get style() { return style.id; } };
   }
 
-  root.ChessTwoBoard3D = { create, styleFor: id => styleFor(id, null) };
+  root.ChessTwoBoard3D = { create, styleFor: id => styleFor(id, null), clips: true }; // clips: create() takes size, render() takes dt and cam
 })(typeof window !== 'undefined' ? window : globalThis);
