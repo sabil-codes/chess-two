@@ -23,7 +23,7 @@
 <script src="/engine/engine.js" defer></script>
 <script src="/board.js" defer></script>
 <script src="/demo.js" defer></script>
-<script src="/vendor/three.min.js"></script>
+<script src="/vendor/three.min.js" defer></script>
 <script src="/landing3d.js" defer></script>
 <script src="/worldmap.js" defer></script>
 <script src="/avatars.js" defer></script>
@@ -170,7 +170,7 @@
   let started = false;
   async function fill(){
     if (started) return; started = true;
-    if (!window.SquarelessContent) await new Promise(ok => { const sc = document.createElement('script'); sc.src = '/content-pack.js'; sc.onload = sc.onerror = ok; document.head.append(sc); });
+    if (!window.SquarelessContent) await new Promise(ok => { const sc = document.createElement('script'); sc.src = window.C2V ? C2V('/content-pack.js') : '/content-pack.js'; sc.onload = sc.onerror = ok; document.head.append(sc); });
     const P = window.SquarelessContent; if (!P || !P.story) return;
     let st = { beaten: [] }; try { st = await (await fetch('/api/story', { credentials: 'same-origin' })).json() || st; } catch (e) {}
     const beaten = new Set(st.beaten || []), looks = (P.site && P.site.story && P.site.story.looks) || {}, A = window.SquarelessArt || {};
