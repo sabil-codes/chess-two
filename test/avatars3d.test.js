@@ -175,3 +175,18 @@ test('phones get a lighter copy of every model, and both copies are compressed a
     }
   }
 });
+
+test('(overnight) every model has a face: smile, frown, open and raised brows, driven by poses and by speech', async () => {
+  const ctx = sandbox(), A3 = ctx.ChessTwoAvatar3D;
+  for (const m of A3.MODELS){
+    const g = await parse(ctx, m), names = new Set();
+    g.scene.traverse(o => { if (o.morphTargetDictionary) Object.keys(o.morphTargetDictionary).forEach(n => names.add(n)); });
+    for (const n of ['smile', 'frown', 'open', 'browsUp']) assert.ok(names.has(n), m + ' has the face key ' + n);
+  }
+  const av = await avatar(ctx, { skin: 'magnum', body: 'm' });
+  assert.equal(av.voiceKey, 'magnum');
+  const infl = () => { const o = av.morphs[0]; const d = o.morphTargetDictionary; return Object.fromEntries(Object.keys(d).map(k => [k, o.morphTargetInfluences[d[k]]])); };
+  av.pose('cheer', 1, 1); assert.ok(infl().smile > .9, 'cheer smiles');
+  av.pose('lose', 1, 9); assert.ok(infl().frown > .9 && infl().smile < .1, 'lose frowns');
+  av.pose('idle', 0, 20); assert.ok(infl().smile > .2 && infl().smile < .4 && infl().open === 0, 'a friendly half smile at rest, mouth shut');
+});

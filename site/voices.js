@@ -61,9 +61,17 @@
     return en[0] || voices[0] || null;
   }
   function muted(){ return root.SquarelessSfx ? root.SquarelessSfx.muted() : false; }
+  // (overnight) tell the 3D players who is talking, so the right mouth moves (site/avatar3d.js listens)
+  function talking(who, text, end){
+    try { if (root.dispatchEvent && root.CustomEvent) root.dispatchEvent(new root.CustomEvent('squareless-say', { detail: { who: who, ms: 700 + String(text || '').length * 62, end: !!end } })); } catch (e) {}
+  }
   function say(who, text, opts){
     opts = opts || {};
     if (muted() || !text) return Promise.resolve(false);
+    talking(who, text);
+    return sayNow(who, text, opts).then(function(v){ talking(who, text, true); return v; });
+  }
+  function sayNow(who, text, opts){
     var rec = playClip(who, text, opts);
     if (rec) return rec.then(function(v){ return v === null ? speak(who, text, opts) : v; }); // a missing file: the browser voice
     return speak(who, text, opts);

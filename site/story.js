@@ -22,6 +22,7 @@
     var P = pack(), L = (P && P.site && P.site.story && P.site.story.looks || {})[o.id] || {};
     var spec = { body: L.body || (o.look && o.look.body) || 'm', tier: 1, gear: L.gear || {} };
     if (L.skin) spec.skin = L.skin; else if (L.dye) spec.dye = L.dye;
+    spec.voice = o.voice || 'story-' + o.id;   // (overnight) the voice whose lines move this opponent's mouth
     return spec;
   }
   // each opponent speaks English with a stock voice from their real player's country (Yasseen's ask), at their own

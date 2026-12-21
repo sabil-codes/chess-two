@@ -158,11 +158,12 @@
   function build(T, spec, A){
     // story opponents (site/story.js) dye the Normie's clothes any colour; players' own looks only use the tier dyes
     var dye0 = spec && typeof spec.dye === 'string' && /^#[0-9a-f]{6}$/i.test(spec.dye) ? spec.dye : '';
+    var voiceKey = spec && (typeof spec.voice === 'string' ? spec.voice : typeof spec.skin === 'string' ? spec.skin : '') || ''; // whose voice moves this mouth
     spec = A ? A.sanitize(spec) : spec;
     if (dye0) spec.dye = dye0;
     var root = new T.Group(), kit = toonKit(T), geos = [], G = function(g){ geos.push(g); return g; };
     var av = { T: T, root: root, spec: spec, tier: spec.tier, expr: '', ready: false, bones: null, rest: null, model: null, j: {},
-      posture: spec.skin ? .8 : (A ? A.TIERS[spec.tier].posture : .5), baseYaw: 0 };
+      posture: spec.skin ? .8 : (A ? A.TIERS[spec.tier].posture : .5), baseYaw: 0, voiceKey: voiceKey, morphs: [], face: {} };
     var done; av.whenReady = new Promise(function(ok){ done = ok; });
     av.pose = function(name, t, time){ animate(av, name, t || 0, time || 0); };
     av.setExpression = function(){}; // faces carry each character's own expression
@@ -240,6 +241,8 @@
       m.alphaTest = hairy ? (/eyelash/i.test(m.name) ? .2 : .35) : .5; m.alphaToCoverage = hairy;
       m.needsUpdate = true; }); });
   av.root.add(holder); av.model = holder; av.bones = bones; av.rest = rest;
+    // (overnight) the face's shape keys (smile, frown, open, browsUp: tools/avatars/faces.mjs), on the body, lashes and brows
+    av.morphs = []; model.traverse(function(o){ if (o.morphTargetDictionary && o.morphTargetInfluences) av.morphs.push(o); });
     holder.updateMatrixWorld(true);
     var g = spec.gear || {};
     if (Object.keys(g).some(function(s){ return g[s]; }) && bones.head){
@@ -320,7 +323,32 @@
     var leg = function(sfx, v){ v = v || [0, 0]; rot(av, 'thigh_' + sfx, v[0] || 0, 0, -(v[2] || 0)); rot(av, 'calf_' + sfx, v[1] || 0, 0, 0); rot(av, 'foot_' + sfx, -((v[0] || 0) + (v[1] || 0)) * .5, 0, 0); };
     leg('r', pose.lL); leg('l', pose.lR);
   }
+  // ---- faces: an expression for each pose, a friendly half smile at rest, and a moving mouth while the voice talks ----
+  var FACE = { idle: { smile: .28 }, wave: { smile: .9, browsUp: .3 }, thumbs: { smile: 1 }, think: { frown: .15, browsUp: .55 },
+    cheer: { smile: 1, open: .35, browsUp: .4 }, dance: { smile: .9 }, flex: { smile: .7, browsUp: .2 }, clap: { smile: 1, open: .2 },
+    point: { smile: .6, browsUp: .25 }, facepalm: { frown: .8 }, shrug: { frown: .3, browsUp: .9 }, stomp: { frown: .7 }, sweat: { frown: .6, browsUp: .7 },
+    shuffle: { smile: .9 }, robot: { smile: .3 }, knighthop: { smile: 1, open: .25 }, groove: { smile: 1 }, win: { smile: 1, open: .45, browsUp: .5 },
+    lose: { frown: 1, browsUp: .35 }, walk: { smile: .35 }, run: { smile: .2, open: .2 }, stance: { smile: .15, browsUp: .1 } };
+  var TALK = {};   // voice key -> when its line ends (ms)
+  var nowMs = function(){ return typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now(); };
+  if (typeof addEventListener === 'function') addEventListener('squareless-say', function(e){ var d = e && e.detail; if (d && d.who) TALK[d.who] = d.end ? 0 : nowMs() + (d.ms || 2000); });
+  function face(av, name, time){
+    if (!av.morphs || !av.morphs.length) return;
+    var want = FACE[name] || FACE.idle, f = av.face, k = av._ease < 1 ? Math.min(1, av._ease * 1.6) : 1;
+    ['smile', 'frown', 'browsUp'].forEach(function(n){ var w = want[n] || 0; f[n] = f[n] === undefined ? w : f[n] + (w - f[n]) * k; });
+    var talking = av.voiceKey && TALK[av.voiceKey] > nowMs();
+    // syllable-like mouth flaps: two rhythms mixed, never fully shut, never wider than a laugh
+    var flap = talking ? .12 + .5 * Math.abs(Math.sin(time * 14.3)) * (.65 + .35 * Math.sin(time * 3.7)) : 0;
+    f.open = Math.max(want.open || 0, flap);
+    if (talking) f.smile *= .6;
+    av.morphs.forEach(function(o){ var d = o.morphTargetDictionary, I = o.morphTargetInfluences;
+      for (var n in d) I[d[n]] = n === 'open' ? f.open : (f[n] || 0); });
+  }
   function animate(av, name, t, time){
+    animatePose(av, name, t, time);
+    face(av, name || 'idle', time || 0);
+  }
+  function animatePose(av, name, t, time){
     if (av.baseYaw === undefined) av.baseYaw = 0;
     // frame to frame the bones glide toward each new pose (about 70 ms), so switching poses never snaps
     var dt = av._lt === undefined ? 0 : time - av._lt; av._lt = time;
