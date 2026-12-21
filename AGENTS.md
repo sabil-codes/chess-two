@@ -77,6 +77,21 @@ There is no build step and no bundler. Vanilla JS, Canvas 2D, no frameworks. No 
 - `site/intros.js`: game-start intros; each ends (k = 1) on the board with every piece in place. `node tools/v4-smoke.js` checks every intro and the 2D character drawing without a browser; `test/avatars3d.test.js` builds every 3D avatar and pose.
 - Live games: `{t:'emote', id}` (allowed emotes only, one per 2 s); `start` carries `game.buddies`.
 
+## Regular chess (/chess): a separate game beside Squareless Chess
+- Normal chess with the standard rules. It shares accounts, friends, challenges and the design system with the rest of the site, and nothing else:
+  its own rules, computer, socket, tables and rating. Never mix the two; `engine/engine.js` and `engine/ai.js` know nothing about it.
+- `engine/chess.js`: the rules (`Position` for speed, `Game` for the page and server: `move`, `moves(sq)`, `status()`, `pgn()`). `engine/chess.test.js`
+  checks the published perft counts; if one is off, a rule is wrong. Draws are automatic: stalemate, dead position, third repetition, fifty moves.
+- `engine/chess-ai.js`: the computer. Eight `LEVELS` set by positions searched and slips, never by time. `forRating(elo)` is a simulated player's strength.
+  After changing it run `node tools/chess-ladder.js` (each level must beat the one below).
+- `server/chess.js`: `/chess-ws` (protocol at the top of the file), `/api/chess/...`, friend links, matchmaking, clocks, `recordGame`. Migration 020: `chess_ratings`,
+  `chess_games`. Simulated players think in `server/chess-worker.js`. They follow the same rules as everywhere: `SIMULATED_PLAYERS=off` turns them off, `is_bot` is
+  never sent, and the footer line on every page discloses them.
+- Challenges use `server/social.js` with `mode: 'chess'` and a time control `tc`; `C2.gameUrl(c)` says which page a challenge opens; `live.js` ignores them.
+- Page: `site/chess.html`, `chess.css`, `chess-page.js`, `chess-board.js` (board and original piece drawings).
+- Licences: the rules, computer, opening lines and piece drawings were all written for this repo. No outside chess library, engine, or piece set is used, so there
+  is nothing to credit or pay. Keep it that way: Stockfish and most well-known piece sets carry conditions.
+
 ## The engine (engine/engine.js)
 
 - Module exports: `SCHEMA` (every rule: key, label, range, "next game" or live), `PRESETS`, `DEFAULTS`, `cleanParams(obj)` (sanitise params from anywhere), constants (`N`, `TICK` = 1/60, `VAL`, lane vectors), `mulberry32(seed)`, and `createGame({params, seed, hooks})`.

@@ -84,13 +84,12 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
   }
   const WORTH = { p: 1, n: 3, b: 3, r: 5, q: 9 };
   function drawBars(g) {
-    // what each side has taken, worked out from the pieces left on the board
-    const count = { w: {}, b: {} }; let diff = 0;
-    for (const p of g.pieces()) if (p.type !== 'k') { count[p.color][p.type] = (count[p.color][p.type] || 0) + 1; diff += (p.color === 'w' ? 1 : -1) * WORTH[p.type]; }
-    const full = { p: 8, n: 2, b: 2, r: 2, q: 1 };
+    let diff = 0; const took = { w: [], b: [] };
+    for (const p of g.pieces()) if (p.type !== 'k') diff += (p.color === 'w' ? 1 : -1) * WORTH[p.type];
+    for (const m of g.list) if (m.captured) took[m.color].push(m.captured);
     const bar = s => {
       const n = S.names[s], o = other(s);
-      let cap = ''; for (const t of 'pnbrq') for (let i = count[o][t] || 0; i < full[t]; i++) cap += P.svg(t, o, 'cap');
+      const cap = took[s].sort((x, y) => WORTH[x] - WORTH[y]).map(t => P.svg(t, o, 'cap')).join('');
       const up = (s === 'w' ? diff : -diff);
       const who = n.link ? `<a href="/u?name=${encodeURIComponent(n.name)}">${esc(n.name)}</a>` : esc(n.name);
       return `${n.user ? C2.avatar(n.user) : `<span class="avatar" aria-hidden="true">${P.svg('k', s)}</span>`}<span class="nm"><b>${who}${n.elo ? ` <span class="muted num">${esc(n.elo)}</span>` : ''}</b>`

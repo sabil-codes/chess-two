@@ -43,6 +43,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
   async function loadProfile() {
     try {
       const data = await C2.api('/api/users/' + encodeURIComponent(name));
+      const chess = await C2.api('/api/chess/users/' + encodeURIComponent(name)).catch(() => null); // regular chess, kept apart (server/chess.js)
       document.title = data.username + ' · Squareless Chess';
       const isMe = !!me && me.username.toLowerCase() === data.username.toLowerCase();
       const joined = new Date(data.joined).toLocaleDateString();
@@ -74,6 +75,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
       html += `<div class="stat"><b class="num">${data.turns?.elo ?? 0}</b><span>${data.turns?.games ?? 0} games</span></div></div>`;
       html += `<div class="card rise"><h3>Real-time</h3>`;
       html += `<div class="stat"><b class="num">${data.realtime?.elo ?? 0}</b><span>${data.realtime?.games ?? 0} games</span></div></div>`;
+      if (chess) html += `<div class="card rise"><h3>Regular chess</h3><div class="stat"><b class="num">${chess.elo}</b><span>${chess.games} games</span></div></div>`;
       html += `</div>`;
 
       html += `<div class="card rise">`;
@@ -116,6 +118,15 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
         html += `</tbody></table>`;
       }
       html += `</div>`;
+      if (chess && chess.recent.length){
+        html += `<div class="card rise"><h3 style="margin-top:0">Regular chess games</h3><table class="table"><thead><tr><th>Result</th><th>Opponent</th><th>Rating</th><th>When</th><th></th></tr></thead><tbody>`;
+        for (const g of chess.recent){
+          const w = g.white.username === data.username, m = w ? g.white : g.black, o = w ? g.black : g.white, d = m.elo_after - m.elo_before;
+          const r = g.winner === 'draw' ? ['', 'Draw'] : (g.winner === 'w') === w ? ['win', 'Win'] : ['loss', 'Loss'];
+          html += `<tr><td><span class="pill ${r[0]}">${r[1]}</span></td><td><a href="/u?name=${encodeURIComponent(o.username)}">${C2.esc(o.username)}</a></td><td>${g.rated ? (d > 0 ? '+' : '') + d : 'Unrated'}</td><td>${C2.ago(g.ended_at)}</td><td><a class="btn sm" href="/chess?game=${encodeURIComponent(g.id)}">Review</a></td></tr>`;
+        }
+        html += `</tbody></table></div>`;
+      }
       if (data.friends && data.friends.length){
         html += `<div class="card rise"><h3 style="margin-top:0">Friends</h3><div style="display:flex;flex-wrap:wrap;gap:8px">`;
         for (const n of data.friends) html += `<a class="pill" href="/u?name=${encodeURIComponent(n)}" style="text-decoration:none">${C2.esc(n)}</a>`;

@@ -49,6 +49,7 @@ tr.me td{background:rgba(241,201,106,.07)}
   <div class="seg" style="margin-top:24px">
     <button data-mode="turns" aria-pressed="true">Turn‑based</button>
     <button data-mode="realtime" aria-pressed="false">Real‑time</button>
+    <button data-mode="chess" aria-pressed="false">Regular chess</button>
   </div>
   <div class="card" style="margin-top:20px" id="card"></div>
 </main>
@@ -58,7 +59,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
   const seg = document.querySelector('.seg');
   const btns = seg.querySelectorAll('button');
   const params = new URLSearchParams(location.search);
-  let mode = params.get('mode') === 'realtime' ? 'realtime' : 'turns';
+  let mode = ['realtime', 'chess'].includes(params.get('mode')) ? params.get('mode') : 'turns';
 
   function updateButtons() {
     btns.forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode ? 'true' : 'false'));
@@ -67,13 +68,13 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
   function fetchLeaderboard() {
     updateButtons();
     card.innerHTML = '<p class="muted loading8">Loading…</p>';
-    C2.api('/api/leaderboard?mode=' + mode).then(render).catch(showError);
+    C2.api(mode === 'chess' ? '/api/chess/leaderboard' : '/api/leaderboard?mode=' + mode).then(render).catch(showError);
   }
 
   function render(rows) {
     if (!rows.length) {
       card.innerHTML = '<p>No ranked games yet in this mode.</p>'
-        + '<a href="/play" class="btn primary">Play ranked</a>';
+        + '<a href="' + (mode === 'chess' ? '/chess' : '/play') + '" class="btn primary">Play ranked</a>';
       return;
     }
     const pod = (row, n) => row ? `<a class="pod p${n}" href="/u?name=${encodeURIComponent(row.username)}"><span class="who">${C2.avatar(row)}<span class="nm">${C2.flag(row.country)} ${C2.esc(row.username)}</span><span class="el">${C2.esc(row.elo)}</span></span><span class="step">${n}</span></a>` : '<span></span>';

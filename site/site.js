@@ -184,7 +184,7 @@
     }
     bar.innerHTML = `<div class="container">
       <a class="brand" href="/"><i aria-hidden="true"></i>Squareless Chess</a>
-      <nav class="nav">${link('/play', 'Play', true)}${link('/story', 'Story')}${link('/battlepass', 'Pass')}${link('/puzzles', 'Puzzles')}${link('/shop', 'Shop')}${user ? link('/friends', 'Friends<span class="dot" id="friends-dot" hidden></span>', true) : ''}${link('/leaderboard', 'Leaderboard')}${link('/rules', 'How to play')}${link('/about', 'About')}</nav>
+      <nav class="nav">${link('/play', 'Play', true)}${link('/chess', 'Regular chess')}${link('/story', 'Story')}${link('/battlepass', 'Pass')}${link('/puzzles', 'Puzzles')}${link('/shop', 'Shop')}${user ? link('/friends', 'Friends<span class="dot" id="friends-dot" hidden></span>', true) : ''}${link('/leaderboard', 'Leaderboard')}${link('/rules', 'How to play')}${link('/about', 'About')}</nav>
       <span class="pts-badge" id="online-pill" title="Players online" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="width:7px;height:7px;border-radius:50%;background:#5cc28f;display:inline-block" aria-hidden="true"></span><span id="online-num">2,400+</span> online</span>
       <div class="account">${whoHTML}</div>
     </div>`;
@@ -194,7 +194,7 @@
     const tabs = document.createElement('nav');
     tabs.className = 'tabbar'; tabs.setAttribute('aria-label', 'Sections');
     const tab = (href, icon, text) => `<a href="${href}"${here === href ? ' aria-current="page"' : ''}><span aria-hidden="true">${icon}</span>${text}</a>`;
-    tabs.innerHTML = tab('/play', '\u265E', 'Play') + tab('/story', '\u2694', 'Story') + tab('/puzzles', '\u2726', 'Puzzles') + tab('/shop', '\u25C8', 'Shop') + tab('/character', '\u263A', 'Avatar') + tab('/leaderboard', '\u2655', 'Ranks');
+    tabs.innerHTML = tab('/play', '\u265E', 'Play') + tab('/chess', '\u265A', 'Regular') + tab('/story', '\u2694', 'Story') + tab('/puzzles', '\u2726', 'Puzzles') + tab('/shop', '\u25C8', 'Shop') + tab('/character', '\u263A', 'Avatar') + tab('/leaderboard', '\u2655', 'Ranks');
     document.body.append(tabs);
     const out = bar.querySelector('#logout');
     if (out) out.addEventListener('click', async () => { await C2.api('/api/logout', {}); location.href = '/'; });
@@ -207,8 +207,10 @@
       + `<div class="container" style="font-size:12px;opacity:.6;margin-top:6px">* This site contains simulated players as a proof of concept.</div>`;
   }
 
-  const MODE = { turns: 'turn-based', realtime: 'real-time' };
+  const MODE = { turns: 'turn-based', realtime: 'real-time', chess: 'regular chess' };
   C2.MODE = MODE;
+  // where a challenge is played: regular chess has its own page
+  C2.gameUrl = c => (c.mode === 'chess' ? '/chess?challenge=' : '/chess-two/?challenge=') + encodeURIComponent(c.id);
 
   // A small dialog to challenge a player: pick the mode and rated or not, then go to the game and wait for them.
   C2.challenge = name => {
@@ -216,7 +218,8 @@
     d.className = 'dialog';
     d.innerHTML = `<form method="dialog" class="stack" style="--gap:16px">
       <h3>Challenge ${esc(name)}</h3>
-      <div class="field"><label>Game</label><div class="seg" data-k="mode"><button type="button" data-v="turns" aria-pressed="true">Turn-based</button><button type="button" data-v="realtime" aria-pressed="false">Real-time</button></div></div>
+      <div class="field"><label>Game</label><div class="seg" data-k="mode"><button type="button" data-v="turns" aria-pressed="true">Turn-based</button><button type="button" data-v="realtime" aria-pressed="false">Real-time</button><button type="button" data-v="chess" aria-pressed="false">Regular chess</button></div></div>
+      <div class="field" data-tc hidden><label for="ch-tc">Clock</label><select class="input" id="ch-tc"><option value="3+2">3 min + 2 s a move</option><option value="5+0">5 min</option><option value="10+0" selected>10 min</option><option value="15+10">15 min + 10 s a move</option><option value="30+0">30 min</option></select></div>
       <div class="field"><label>Rating</label><div class="seg" data-k="rated"><button type="button" data-v="1" aria-pressed="true">Rated</button><button type="button" data-v="0" aria-pressed="false">Unrated</button></div>
         <span class="hint">Rated games change both players’ ratings. Official rules are used either way.</span></div>
       <p class="error" role="alert" hidden></p>
@@ -228,12 +231,13 @@
       const b = e.target.closest('button'); if (!b || b.disabled) return;
       for (const x of seg.children) x.setAttribute('aria-pressed', String(x === b));
       val[seg.dataset.k] = b.dataset.v;
+      d.querySelector('[data-tc]').hidden = val.mode !== 'chess';
     });
     d.querySelector('#send').addEventListener('click', async () => {
       const err = d.querySelector('.error'); err.hidden = true;
       try {
-        const c = await C2.api('/api/challenges', { to: name, mode: val.mode, rated: val.rated === '1' });
-        location.href = '/chess-two/?challenge=' + encodeURIComponent(c.id);
+        const c = await C2.api('/api/challenges', { to: name, mode: val.mode, rated: val.rated === '1', tc: d.querySelector('#ch-tc').value });
+        location.href = C2.gameUrl(c);
       } catch (x) { err.textContent = x.message; err.hidden = false; }
     });
     d.addEventListener('close', () => d.remove());
@@ -263,7 +267,7 @@
           const b = e.target.closest('button'); if (!b) return;
           try {
             await C2.api('/api/challenges/' + encodeURIComponent(c.id) + '/' + b.dataset.a, {});
-            if (b.dataset.a === 'accept') location.href = '/chess-two/?challenge=' + encodeURIComponent(c.id);
+            if (b.dataset.a === 'accept') location.href = C2.gameUrl(c);
             else card.remove();
           } catch (x) { C2.toast(x.message); card.remove(); }
         });
