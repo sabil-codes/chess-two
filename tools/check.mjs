@@ -417,7 +417,13 @@ async function siteCheck(chrome) {
       }
       if (!/not affiliated/i.test(await ev(`document.querySelector('.wl-note').textContent`))) errors.push('the welcome has no parody note');
       await shot('welcome-1.png');
-      for (let i = 0; i < 4; i++) { await ev(`document.querySelector('[data-wl=next]').click()`); await sleep(250); }
+      // (v4.6) Checkcaru butts in after Energy mode: his canvas takes Magnum's place for his lines
+      let sawChk = false;
+      for (let i = 0; i < 10 && !await ev(`document.querySelector('.wl-you').classList.contains('on')`); i++) {
+        await ev(`document.querySelector('[data-wl=next]').click()`); await sleep(250);
+        if (await ev(`document.querySelector('.wl-who').textContent.includes('Checkcaru')`)) sawChk = true;
+      }
+      if (!sawChk) errors.push('the welcome did not show Checkcaru');
       if (!await ev(`document.querySelector('.wl-you').classList.contains('on')`)) errors.push('the welcome did not show your avatar');
       await sleep(600); await shot('welcome-you.png');
       for (let i = 0; i < 4; i++) { await ev(`document.querySelector('[data-wl=next]') && document.querySelector('[data-wl=next]').click()`); await sleep(200); }
@@ -438,8 +444,8 @@ async function siteCheck(chrome) {
     await c.send('Page.navigate', { url: base + '/?welcome=1' });
     if (!await until(`!!document.querySelector('.wl [data-wl=next]')`, 15000)) errors.push('phone: the welcome did not open');
     else {
-      // 7 lines; after the last one the welcome fades out (pointer-events off), so a closing welcome counts as done
-      for (let i = 0; i < 8; i++){
+      // 10 lines; after the last one the welcome fades out (pointer-events off), so a closing welcome counts as done
+      for (let i = 0; i < 12; i++){
         const r = await ev(`(() => { const w = document.querySelector('.wl'), b = w && w.querySelector('[data-wl=next]'); if (!b || w.classList.contains('out')) return 'gone'; const q = b.getBoundingClientRect();
           const x = q.left + q.width / 2, y = q.top + q.height / 2, hit = document.elementFromPoint(x, y);
           return q.bottom <= innerHeight && q.top >= 0 && q.height >= 40 && (hit === b || b.contains(hit)) ? 'ok' : 'Next at ' + Math.round(q.top) + '-' + Math.round(q.bottom) + ' of ' + innerHeight + ', tap lands on ' + (hit && (hit.className || hit.tagName)); })()`);

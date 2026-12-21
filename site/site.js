@@ -128,13 +128,14 @@
       if (user.country) whoHTML += ' ' + C2.flag(user.country);
       whoHTML += '</a>';
       if (user.is_guest) whoHTML += ' <a class="btn sm" href="/account">Save account</a>';
+      if (user.is_admin) whoHTML += ' <a class="btn ghost sm" id="replay-intro" href="/?welcome=1" title="Admin: play the opening welcome again">Replay intro</a>';
       whoHTML += ' <button class="btn ghost sm" id="logout">Log out</button>';
     } else {
       whoHTML = `<button class="btn ghost sm" data-guest>Play as guest</button><a class="btn ghost sm" href="/login">Log in</a><a class="btn primary sm" href="/signup">Sign up</a>`;
     }
     bar.innerHTML = `<div class="container">
       <a class="brand" href="/"><i aria-hidden="true"></i>Squareless Chess</a>
-      <nav class="nav">${link('/play', 'Play', true)}${link('/story', 'Story')}${link('/battlepass', 'Pass')}${link('/puzzles', 'Puzzles')}${link('/shop', 'Shop')}${user ? link('/friends', 'Friends<span class="dot" id="friends-dot" hidden></span>', true) : ''}${link('/leaderboard', 'Leaderboard')}${link('/rules', 'How to play')}</nav>
+      <nav class="nav">${link('/play', 'Play', true)}${link('/story', 'Story')}${link('/battlepass', 'Pass')}${link('/puzzles', 'Puzzles')}${link('/shop', 'Shop')}${user ? link('/friends', 'Friends<span class="dot" id="friends-dot" hidden></span>', true) : ''}${link('/leaderboard', 'Leaderboard')}${link('/rules', 'How to play')}${link('/about', 'About')}</nav>
       <span class="pts-badge" id="online-pill" title="Players online" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="width:7px;height:7px;border-radius:50%;background:#5cc28f;display:inline-block" aria-hidden="true"></span><span id="online-num">2,400+</span> online</span>
       <div class="account">${whoHTML}</div>
     </div>`;
@@ -152,7 +153,7 @@
   function footer(){
     let f = document.querySelector('footer.footer');
     if (!f){ f = document.createElement('footer'); f.className = 'footer'; document.body.append(f); }
-    f.innerHTML = `<div class="container foot"><span>Squareless Chess</span><nav>${link('/rules', 'How to play')}${link('/leaderboard', 'Leaderboard')}${link('/privacy', 'Privacy')}</nav></div>`
+    f.innerHTML = `<div class="container foot"><span>Squareless Chess</span><nav>${link('/about', 'About')}${link('/rules', 'How to play')}${link('/leaderboard', 'Leaderboard')}${link('/privacy', 'Privacy')}</nav></div>`
       + `<div class="container" style="font-size:12px;opacity:.6;margin-top:6px">* This site contains simulated players as a proof of concept.</div>`;
   }
 

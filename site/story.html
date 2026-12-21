@@ -86,7 +86,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   const localBeaten = () => { try { return JSON.parse(localStorage.getItem(LOCAL) || '[]'); } catch (e) { return []; } };
   async function load(){
     try { state = await C2.api('/api/story'); } catch (e) { state = { beaten: [], open: [], coins: {} }; }
-    if (!user){ state.beaten = localBeaten(); state.open = L.filter((x, i) => i === 0 || state.beaten.includes(L[i - 1].o.id) || state.beaten.includes(x.o.id)).map(x => x.o.id); }
+    if (!user){ state.beaten = localBeaten(); const chain = L.filter(x => !x.ch.always); state.open = L.filter(x => x.ch.always).map(x => x.o.id).concat(chain.filter((x, i) => i === 0 || state.beaten.includes(chain[i - 1].o.id) || state.beaten.includes(x.o.id)).map(x => x.o.id)); }
   }
   await load();
   $('who-note').hidden = !!user;
@@ -108,7 +108,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   function chapterHTML(ch){
     const rw = rewardsOf[ch.id] || {}, kit = rw.kit && K && K.kitMap[rw.kit], intro = rw.intro && PK && PK.perkMap['intro-' + rw.intro];
     const got = [kit ? `the ${esc(kit.name)} kit` : '', intro ? `the ${esc(intro.name)} intro` : ''].filter(Boolean).join(' and ');
-    return `<section class="chapter rise"><div class="chapter-head"><div><span class="eyebrow">Chapter ${ch.n} · ${esc(ch.era)}</span><h3 style="font-size:24px;margin-top:4px">${esc(ch.title)}</h3>
+    return `<section class="chapter rise"><div class="chapter-head"><div><span class="eyebrow">${esc(ch.label || 'Chapter ' + ch.n)} · ${esc(ch.era)}</span><h3 style="font-size:24px;margin-top:4px">${esc(ch.title)}</h3>
       <p class="muted" style="margin:4px 0 0">${esc(ch.blurb)}</p></div>${got ? `<span class="reward">Finish it for ${got}</span>` : ''}</div>
       <div class="ladder">${ch.opponents.map(o => {
         const beaten = state.beaten.includes(o.id), open = state.open.includes(o.id), next = open && !beaten;
@@ -151,7 +151,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   }
   function openScene(x, lines, acts, eyebrow){
     const o = x.o;
-    $('sc-eyebrow').textContent = eyebrow || `Chapter ${x.ch.n} · ${x.ch.title}`;
+    $('sc-eyebrow').textContent = eyebrow || `${x.ch.label || 'Chapter ' + x.ch.n} · ${x.ch.title}`;
     $('sc-name').textContent = o.name; $('sc-title').textContent = `${o.title} · rating ${o.rating}`;
     $('sc-lines').innerHTML = ''; $('scene').hidden = false; stageLoop(o);
     sceneQueue = lines.slice();

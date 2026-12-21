@@ -44,5 +44,7 @@ test('voices: Magnum asks for a Swedish voice, and nobody talks with sound off',
   P.ctx.SquarelessSfx.setMuted(true);
   assert.equal(await V.say('magnum', 'Hello'), false);
   assert.equal(P.spoken.length, 1, 'muted: nothing spoken');
-  for (const f of ['sfx.js', 'voices.js']) assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', 'site', f), 'utf8'), /\.(mp3|wav|ogg)\b/, f + ' uses no recordings');
+  assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', 'site', 'sfx.js'), 'utf8'), /\.(mp3|wav|ogg)\b/, 'sfx.js uses no recordings');
+  // (v4.6) voices.js plays the site's own recorded lines (site/voices/, made by tools/voices/render.py) and nothing else
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'site', 'voices.js'), 'utf8'), /var BASE = '\/voices\/'/);
 });

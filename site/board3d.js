@@ -414,14 +414,14 @@
     // ---- the two avatars (site/avatar3d.js), battle style: yours near the left corner seen from behind, your
     // opponent beyond the far right corner facing you. The page owns them; we only stand them here and light them.
     const AV_S = 2.1, AV_X = H0 + 1.45, AV_Z = H0 - 0.7;
-    const avLights = [new T.HemisphereLight(0xfff4e8, 0x40404a, 1.25), new T.DirectionalLight(0xffffff, 1.3), new T.DirectionalLight(0x9fe3ff, 0.55)]; // brighter: the lifelike models use standard materials
+    const avLights = [new T.HemisphereLight(0xfff4e8, 0x40404a, 0.75), new T.DirectionalLight(0xffffff, 1.05), new T.DirectionalLight(0xffffff, 0.2)]; // (v4.6) no glow: plain light, no cyan rim (Yasseen's ask)
     avLights[1].position.set(3, 9, 8); avLights[2].position.set(-6, 4, -8);
     scene.add(...avLights);
     const avSlots = {};
     // yours turned well toward the board on its right; your opponent a little nearer you than the far corner
     for (const [k, x, z, yaw] of [['near', -AV_X, AV_Z, Math.PI - 0.9], ['far', AV_X, -AV_Z + 0.9, -0.55]]) {
       const g = new T.Group(); g.position.set(x, 0.02, z); g.scale.setScalar(AV_S); g.userData.x = x;
-      const pad = new T.Mesh(new T.CircleGeometry(0.3, 24).rotateX(-Math.PI / 2), new T.MeshBasicMaterial(Object.assign({ map: GLOW, color: 0x2fd3b4, opacity: 0.45 }, add)));
+      const pad = new T.Mesh(new T.CircleGeometry(0.3, 24).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: GLOW, color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false })); // a soft contact shadow, not a glowing pad
       pad.position.y = 0.005; g.add(pad); g.visible = false; scene.add(g);
       avSlots[k] = { g, yaw, av: null };
     }

@@ -33,6 +33,7 @@
     return { langs: [lang, lang.split('-')[0]], pitch: (f ? 1.15 : .82) + (h % 7) * .03, rate: .9 + (h % 5) * .04 };
   }
   function register(o){
+    if (o.voice) return o.voice; // the site's own parody rivals keep their own voices
     var V = typeof globalThis !== 'undefined' && globalThis.SquarelessVoices;
     if (V && V.PROFILES && !V.PROFILES['story-' + o.id]) V.PROFILES['story-' + o.id] = voice(o);
     return 'story-' + o.id;

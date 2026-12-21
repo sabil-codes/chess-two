@@ -10,6 +10,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkFile } from './content-check.mjs';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const C = path.join(ROOT, 'content'), OUT = path.join(ROOT, 'site', 'content-pack.js');
@@ -36,6 +38,16 @@ export function build(){
   data.story = { about: chapters.about, chapters: chapters.chapters.map(ch => Object.assign({}, ch, {
     opponents: ch.opponents.filter(s => opp[s.id]).map(s => opp[s.id]) })) };
   for (const f of files(path.join(C, 'story', 'scenes'))) if (keep(f)) data.scenes[path.basename(f, '.json')] = readJSON(f).scenes;
+  // (v4.6) the site's own parody rivals as a Boss round, open from the start (content/site.json story.rivals)
+  const R = site.story && site.story.rivals;
+  if (R){
+    const PL = require('../site/parody-lines.js').LINES, CH = require('../site/characters.js');
+    const opps = R.opponents.filter(o => PL[o.id] && CH.costumeMap[o.id]).map(o => ({ id: o.id, chapter: 0, rating: o.rating,
+      name: CH.costumeMap[o.id].name, title: o.title, voice: o.id, parody: true, parody_note: CH.PARODY_NOTE,
+      quirks: o.quirks, lines: PL[o.id], look: { body: 'm' } }));
+    data.story.chapters.unshift(Object.assign({}, R.chapter, { opponents: opps }));
+    data.scenes[R.chapter.id] = R.scenes;
+  }
   for (const f of files(path.join(C, 'battlepass'))) if (keep(f)) { const s = readJSON(f); data.battlepass[s.season.id] = s; }
   for (const f of files(path.join(C, 'bits'))) if (keep(f)) data.bits[path.basename(f, '.json')] = readJSON(f).bits.map(b => b.text);
   const shop = path.join(C, 'flavor', 'shop.json');

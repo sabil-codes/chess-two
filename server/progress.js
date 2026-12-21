@@ -27,10 +27,12 @@ const SEASON = PACK.battlepass[BPS.season] || null;
 
 const coinsFor = o => Math.round((STORY.coinsPerWin || 40) + (o.rating || 0) * (STORY.coinsPerRating || 0.05));
 const beatenOf = (db, uid) => uid ? db.prepare('SELECT opponent_id FROM story_wins WHERE user_id = ?').all(uid).map(r => r.opponent_id) : [];
-// the ladder opens one opponent at a time: the first one, and every one after a beaten one
+// the ladder opens one opponent at a time: the first one, and every one after a beaten one. A chapter marked always
+// (the Boss round with the site's parody rivals) is open from the start and sits outside that chain.
 function openOf(beaten){
-  const set = new Set(beaten), open = [];
-  LADDER.forEach((x, i) => { if (i === 0 || set.has(LADDER[i - 1].o.id) || set.has(x.o.id)) open.push(x.o.id); });
+  const set = new Set(beaten), open = [], chain = LADDER.filter(x => !x.ch.always);
+  LADDER.forEach(x => { if (x.ch.always) open.push(x.o.id); });
+  chain.forEach((x, i) => { if (i === 0 || set.has(chain[i - 1].o.id) || set.has(x.o.id)) open.push(x.o.id); });
   return open;
 }
 

@@ -219,7 +219,7 @@
     });
     // skin and cloth are matte: no metal, rough enough not to look like plastic, and they take the reflected room light
   model.traverse(function(o){ if (!o.isMesh || !o.material) return; var ms = Array.isArray(o.material) ? o.material : [o.material];
-    ms.forEach(function(m){ if (!m.isMeshStandardMaterial) return; m.envMapIntensity = .9;
+    ms.forEach(function(m){ if (!m.isMeshStandardMaterial) return; m.envMapIntensity = /^Human\./.test(m.name || '') ? .4 : .9; // skin and cloth take less room light: no sheen
       if (/^Human\./.test(m.name || '')){ m.metalness = 0; m.roughness = Math.max(.6, m.roughness || 0); } // props (crown, glasses, moustache) keep their shine
       if (m.map) m.map.anisotropy = 4;
       // the exporter marks every MakeHuman material as see-through (glTF BLEND). Drawn that way, three.js sorts whole
@@ -402,19 +402,19 @@
     try { renderer = new T.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true, preserveDrawingBuffer: true }); } catch (e) { return null; }
     renderer.setClearColor(0x000000, 0);
     renderer.outputEncoding = T.sRGBEncoding;
-    renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2; // film-like light instead of flat sRGB
+    renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; // film-like light; (v4.6) not overexposed, so nobody glows
     var scene = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, .05, 30);
     roomEnv(T, renderer, scene);
     var hemi = new T.HemisphereLight(0xfff4e8, 0x2a2e3a, .55); scene.add(hemi);
     var key = new T.DirectionalLight(0xfff1e0, 1.6); key.position.set(1.5, 2.5, 2.5); scene.add(key);
-    var rim = new T.DirectionalLight(0x9fe3ff, 1.1); rim.position.set(-2, 1.5, -2.5); scene.add(rim);
+    var rim = new T.DirectionalLight(0xffffff, .3); // (v4.6) a faint white rim, not a cyan glow rim.position.set(-2, 1.5, -2.5); scene.add(rim);
     var shadowTex = radial(T, [[0, 'rgba(0,0,0,.62)'], [.45, 'rgba(0,0,0,.35)'], [1, 'rgba(0,0,0,0)']]);
     var blob = function(r){ var m = new T.Mesh(new T.PlaneGeometry(r * 2, r * 2).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, toneMapped: false })); m.position.y = .002; m.renderOrder = 1; return m; };
     var shadow = blob(.3); scene.add(shadow);
     // the battle floor: a dark round stage that fades into the background, with a warm pool of light under each player
     var floorGroup = new T.Group();
     floorGroup.add(new T.Mesh(new T.PlaneGeometry(7, 7).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: radial(T, [[0, '#2c3a52'], [.5, '#162034'], [1, 'rgba(10,14,24,0)']]), transparent: true, depthWrite: false })));
-    var pool = radial(T, [[0, 'rgba(255,214,140,.45)'], [.5, 'rgba(255,190,110,.14)'], [1, 'rgba(255,190,110,0)']]);
+    var pool = radial(T, [[0, 'rgba(255,214,140,.2)'], [.5, 'rgba(255,190,110,.07)'], [1, 'rgba(255,190,110,0)']]);
     var pools = {}, shadows = {};
     ['near', 'far'].forEach(function(k){
       var p = new T.Mesh(new T.PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: pool, transparent: true, depthWrite: false, toneMapped: false }));
@@ -423,7 +423,7 @@
     });
     floorGroup.visible = false; scene.add(floorGroup);
     var spots = ['near', 'far'].map(function(k){
-      var L = new T.SpotLight(0xffe2b8, 2.2, 0, .55, .6, 0); L.position.set(BATTLE[k].x + .6, 3.2, BATTLE[k].z + 1.2); L.target.position.set(BATTLE[k].x, .45, BATTLE[k].z);
+      var L = new T.SpotLight(0xffe2b8, 1.2, 0, .55, .6, 0); L.position.set(BATTLE[k].x + .6, 3.2, BATTLE[k].z + 1.2); L.target.position.set(BATTLE[k].x, .45, BATTLE[k].z);
       L.visible = false; scene.add(L); scene.add(L.target); return L;
     });
     var dpr = Math.min(2, (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1));

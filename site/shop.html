@@ -18,6 +18,7 @@
 <script src="/boards.js" defer></script>
 <script src="/avatars.js" defer></script>
 <script src="/avatar3d.js" defer></script>
+<script src="/board3d.js" defer></script>
 <script src="/sfx.js" defer></script>
 <script src="/voices.js" defer></script>
 <script src="/perks.js" defer></script>
@@ -65,6 +66,22 @@
 .perks-grid{margin-top:14px}
 .bundle-items{margin:0;padding-left:18px;font-size:13px;color:var(--ink)}.bundle-items li.have{color:var(--muted)}
 .perk-card .pill.parody{color:var(--teal);border-color:rgba(92,194,180,.35)}
+.kit-3d{width:100%;aspect-ratio:1.5/1;border-radius:12px;overflow:hidden;position:relative;background:#050b0a;border:1px solid var(--line)}
+.kit-3d canvas{width:100% !important;height:100% !important;display:block}
+.kit-try button{background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
+.perk-card[data-spot]{cursor:pointer}
+.spot{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:rgba(5,10,8,.84);backdrop-filter:blur(3px);padding:16px}
+.spot[hidden]{display:none}
+.spot-box{display:grid;grid-template-columns:minmax(220px,340px) minmax(220px,380px);gap:18px;align-items:center;max-width:780px;width:100%;
+  background:linear-gradient(160deg,#152420,#0b1411);border:1px solid var(--line);border-radius:18px;padding:18px;position:relative}
+.spot-cv{width:100%;aspect-ratio:3/4;display:block;animation:spotin .45s cubic-bezier(.3,1.5,.5,1)}
+@keyframes spotin{from{transform:translateY(30px) scale(.85);opacity:0}to{transform:none;opacity:1}}
+.spot-say{background:#f6f1e4;color:#1d1a17;border-radius:14px;padding:12px 14px;font-weight:600;font-size:17px;line-height:1.4;min-height:58px;margin:10px 0}
+.spot-say[hidden]{display:none}
+.spot-x{position:absolute;top:10px;right:10px}
+.spot-acts{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:700px){.spot{place-items:end center}.spot-box{grid-template-columns:1fr}.spot-cv{max-height:46vh;width:auto;margin:0 auto}}
+@media (prefers-reduced-motion:reduce){.spot-cv{animation:none}}
 </style>
 </head>
 <body>
@@ -130,6 +147,20 @@
     </div>
   </section>
 </main>
+<div class="spot" id="spot" hidden role="dialog" aria-modal="true" aria-labelledby="spot-name">
+  <div class="spot-box">
+    <button class="btn sm ghost spot-x" type="button" data-spot-act="close" aria-label="Close">Close</button>
+    <canvas class="spot-cv" id="spot-cv" width="340" height="453" aria-hidden="true"></canvas>
+    <div>
+      <span class="eyebrow" id="spot-kind"></span>
+      <h3 id="spot-name" style="font-size:26px;margin:4px 0 6px"></h3>
+      <p class="muted" id="spot-blurb" style="font-size:14px;margin:0"></p>
+      <div class="spot-say" id="spot-say" aria-live="polite" hidden></div>
+      <p class="muted" id="spot-note" style="font-size:12px"></p>
+      <div class="spot-acts" id="spot-acts"></div>
+    </div>
+  </div>
+</div>
 <script>
 addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   const esc = C2.esc, fmt = C2.fmtCoins;
@@ -187,6 +218,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   }
 
   function render(){
+    if (typeof close3d === 'function') try { close3d(); } catch (e) {}
     grid.innerHTML = '';
     for (const k of state.catalog){
       const owned = state.owned.includes(k.id) || k.price === 0;
@@ -209,7 +241,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
         <div class="kit-meta"><h3>${esc(k.name)}</h3>${badge}</div>
         <canvas class="kit-preview" width="380" height="180" aria-label="${esc(k.name)} preview"></canvas>
         <p class="muted" style="font-size:14px">${esc(DESC[k.id] || kitDesc(k.id))}</p>
-        <div class="kit-try"><a href="/chess-two/?kit=${encodeURIComponent(k.id)}">Try it</a><a href="/chess-two/?kit=${encodeURIComponent(k.id)}&view=3d">Try it in 3D</a></div>
+        <div class="kit-try"><a href="/chess-two/?kit=${encodeURIComponent(k.id)}">Try it</a><button type="button" data-act="3d" data-id="${esc(k.id)}">See it in 3D here</button></div>
         <div class="kit-foot">
           <span class="hint">${k.price === 0 ? 'Free for everyone' : owned ? 'Yours to keep' : 'Locked'}</span>
           ${action}
@@ -245,7 +277,30 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   function tick(ts){ drawAll(ts); try { perkDraw(Math.min(.05, (ts - lastTs) / 1000)); } catch (e) {} lastTs = ts; if (!reduced) requestAnimationFrame(tick); }
   if (!reduced) requestAnimationFrame(tick); else setTimeout(() => perkDraw(1.2), 300);
 
+  // (v4.6) a kit's pieces in 3D, right on its card: one live 3D view at a time (browsers allow only a few)
+  let live3d = null;
+  function close3d(){
+    if (!live3d) return;
+    const L = live3d; live3d = null; cancelAnimationFrame(L.raf); try { L.b.dispose(); } catch (e) {}
+    L.host.replaceWith(L.card._canvas); L.btn.textContent = 'See it in 3D here';
+  }
+  function open3d(card, kitId, btn){
+    close3d();
+    const B3D = window.ChessTwoBoard3D; if (!B3D) return C2.toast('3D could not load. Reload the page to try again.');
+    const host = document.createElement('div'); host.className = 'kit-3d'; card._canvas.replaceWith(host);
+    let b = null; try { b = B3D.create(host, { N: 8, onLost: close3d }); } catch (e) { b = null; }
+    if (!b){ host.replaceWith(card._canvas); return C2.toast('Your browser can\u2019t show 3D here.'); }
+    const back = 'rnbqkbnr', pieces = [];
+    for (let i = 0; i < 8; i++) pieces.push({ type: back[i], side: 'b', x: i + .5, y: .5, alive: true }, { type: 'p', side: 'b', x: i + .5, y: 1.5, alive: true },
+      { type: 'p', side: 'w', x: i + .5, y: 6.5, alive: true }, { type: back[i], side: 'w', x: i + .5, y: 7.5, alive: true });
+    const def = K.kitMap ? K.kitMap[kitId] : null;
+    live3d = { card, host, b, btn, raf: 0 }; btn.textContent = 'Back to 2D';
+    const frame = () => { if (!live3d || live3d.b !== b) return; try { b.render({ pieces, flip: false, kit: kitId, kitDef: def, avatars: {} }); } catch (e) { console.error('shop 3D', e); close3d(); return; } live3d.raf = requestAnimationFrame(frame); };
+    frame();
+  }
   grid.addEventListener('click', async e => {
+    const t3 = e.target.closest('button[data-act="3d"]');
+    if (t3){ const card = t3.closest('.kit-card'); if (live3d && live3d.card === card) close3d(); else open3d(card, t3.dataset.id, t3); return; }
     const b = e.target.closest('button[data-act]');
     if (!b) return;
     const kitId = b.dataset.id, act = b.dataset.act;
@@ -330,7 +385,8 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
       : intro ? `<a class="btn sm" href="/chess-two/?gsi=${esc(intro)}">Try it</a>` : '';
     const items = p.kind === 'bundle' ? `<ul class="bundle-items">${p.items.map(it => `<li${ownsItem(it) ? ' class="have"' : ''}>${esc(itemName(it))}${ownsItem(it) ? ' <span class="muted">(yours)</span>' : ''}</li>`).join('')}</ul>` : '';
     const hint = p.parody ? '<span class="pill parody">Parody character</span>' : p.kind === 'gear' ? esc(p.slot === 'pet' ? 'Pet' : p.slot.replace(/^\w/, c => c.toUpperCase())) : '';
-    return `<div class="card hover kit-card perk-card" data-pid="${esc(p.id)}">
+    const spot = p.kind === 'skin' || p.kind === 'gear' || p.kind === 'emotes';
+    return `<div class="card hover kit-card perk-card" data-pid="${esc(p.id)}"${spot ? ' data-spot="1" title="Click to see it up close"' : ''}>
       <div class="kit-meta"><h3>${esc(p.name)}</h3>${badge}</div>
       <canvas class="kit-preview" width="380" height="180" aria-label="${esc(p.name)} preview"></canvas>
       <p class="muted" style="font-size:14px">${esc(p.blurb)}</p>${FLAVOR[p.id] ? `<p class="flavor">${esc(FLAVOR[p.id])}</p>` : ''}${items}
@@ -404,6 +460,62 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   const groupsEl = document.getElementById('perks-groups');
   groupsEl.addEventListener('pointerover', e => { const c = e.target.closest('.perk-card'); if (c !== ps.hover){ if (ps.hover) ps.hover.dataset.drawn = ''; ps.hover = c; } });
   groupsEl.addEventListener('pointerleave', () => { if (ps.hover) ps.hover.dataset.drawn = ''; ps.hover = null; });
+  // (v4.6) click a character, skin, gear or emote pack: it pops up big, moving, and the parody characters talk
+  const spotEl = document.getElementById('spot'), spotCv = document.getElementById('spot-cv'), spotSay = document.getElementById('spot-say');
+  const sp = { p: null, av: null, raf: 0, t: 0, n: 0, last: 0, lineAt: 0, moments: ['start', 'catchphrase', 'capture', 'check', 'idle', 'win', 'captured', 'lose'], mi: 0 };
+  function spotLine(){
+    const p = sp.p; if (!p || !p.parody || !PL) return;
+    const who = p.skin, m = sp.moments[sp.mi++ % sp.moments.length], text = PL.line(who, m, Math.floor(Math.random() * 1000));
+    if (!text) return;
+    spotSay.textContent = text; spotSay.hidden = false;
+    if (window.SquarelessVoices) window.SquarelessVoices.say(who, text);
+  }
+  function spotOpen(p){
+    if (!avStage) return C2.toast('Seeing it up close needs 3D in your browser.');
+    spotClose(true);
+    sp.p = p; sp.t = 0; sp.mi = 0; sp.last = performance.now(); sp.lineAt = 0;
+    let spec = ps.look ? JSON.parse(JSON.stringify(ps.look)) : AVD.specFor('shop', 1);
+    if (p.parody && AVD.rival) spec = AVD.rival(p.skin);
+    else if (p.kind === 'skin') spec.skin = p.skin;
+    if (p.kind === 'gear'){ spec.gear = spec.gear || {}; spec.gear[p.slot] = p.gear; }
+    sp.av = A3.build(window.THREE, AVD.sanitize(spec), AVD);
+    document.getElementById('spot-kind').textContent = p.parody ? 'Parody character' : p.kind === 'gear' ? 'Gear, on your avatar' : p.kind === 'skin' ? 'Skin, on your avatar' : 'Emote pack, on your avatar';
+    document.getElementById('spot-name').textContent = p.name;
+    document.getElementById('spot-blurb').textContent = p.blurb || '';
+    document.getElementById('spot-note').textContent = p.parody && CH ? CH.PARODY_NOTE : '';
+    spotSay.hidden = true; spotSay.textContent = '';
+    // the card's own buttons (buy, wear) work from here too
+    const card = [...groupsEl.querySelectorAll('.perk-card')].find(c => c.dataset.pid === p.id), acts = document.getElementById('spot-acts');
+    acts.innerHTML = '';
+    if (card) for (const a of card.querySelectorAll('.kit-foot button, .kit-foot a')){ const c = a.cloneNode(true); if (c.tagName === 'BUTTON') c.addEventListener('click', ev => { ev.stopPropagation(); a.click(); spotClose(); }); acts.append(c); }
+    spotCv.style.animation = 'none'; void spotCv.offsetWidth; spotCv.style.animation = '';
+    spotEl.hidden = false; spotEl.querySelector('.spot-x').focus();
+    const x = spotCv.getContext('2d'), W = spotCv.width, H = spotCv.height;
+    const poses = PACK_POSES[p.id] || (p.parody ? ['wave', 'point', 'shrug', 'flex', 'think', 'cheer'] : ['wave', 'idle', 'flex', 'point']);
+    const frame = now => {
+      if (!sp.p) return;
+      const dt = Math.min(.05, (now - sp.last) / 1000); sp.last = now; sp.t += dt;
+      const n = Math.floor(sp.t / 3) % poses.length, pose = CH && CH.EMOTE && CH.EMOTE[poses[n]] ? CH.EMOTE[poses[n]].pose : poses[n];
+      x.clearRect(0, 0, W, H);
+      avStage.draw(x, W, H, sp.av, { view: 'front', name: pose, t: sp.t % 3, time: sp.t });
+      if (p.parody && sp.t >= sp.lineAt){ spotLine(); sp.lineAt = sp.t + 4.5; }
+      sp.raf = requestAnimationFrame(frame);
+    };
+    sp.raf = requestAnimationFrame(frame);
+  }
+  function spotClose(quiet){
+    if (!sp.p) return;
+    cancelAnimationFrame(sp.raf); sp.p = null; if (sp.av) { try { sp.av.dispose(); } catch (e) {} sp.av = null; }
+    if (window.SquarelessVoices) window.SquarelessVoices.stop();
+    spotEl.hidden = true;
+  }
+  spotEl.addEventListener('click', e => { if (e.target === spotEl || e.target.closest('[data-spot-act="close"]')) spotClose(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') spotClose(); });
+  groupsEl.addEventListener('click', e => {
+    if (e.target.closest('button, a')) return;
+    const c = e.target.closest('.perk-card[data-spot]'); if (!c) return;
+    const p = PK && PK.perkMap[c.dataset.pid]; if (p) spotOpen(p);
+  });
   groupsEl.addEventListener('click', async e => {
     const b = e.target.closest('button[data-perk]'); if (!b) return;
     const p = PK.perkMap[b.dataset.id], act = b.dataset.perk, q = ps.quote[p.id], price = q ? q.price : p.price;

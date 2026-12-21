@@ -1,8 +1,9 @@
 // site/welcome.js: the first-visit welcome on the home page. Magnum Carlton (a parody character, see
-// site/characters.js PARODY_NOTE) introduces the game, Energy mode and your own avatar, then your avatar walks off
+// site/characters.js PARODY_NOTE) introduces the game and Energy mode, Checkcaru Nikimura butts in, then your own avatar, then your avatar walks off
 // to its spot at the side of the page, where it stays (a link to the avatar creator).
 //
-// Shown once per browser (localStorage 'sq-welcomed'); ?welcome=1 shows it again, ?welcome=0 never.
+// Shown once per browser (localStorage 'sq-welcomed'); ?welcome=1 shows it again (the admin's Replay welcome link in
+// the account menu), ?welcome=0 never.
 // Needs /vendor/three.min.js, /avatars.js, /avatar3d.js and /characters.js; without WebGL it shows the words only.
 (function(){
   'use strict';
@@ -11,6 +12,9 @@
     { say: 'Oh. A new player. Welcome to Squareless Chess. I\u2019m Magnum Carlton. Yes, these are shorts. It\u2019s my right.', pose: 'wave', sfx: 'whoosh' },
     { say: 'Here\u2019s the deal: it\u2019s chess, but the squares are gone. Drag a piece along its chess line and let go. The first thing it hits is taken.', pose: 'point' },
     { say: 'Then there\u2019s Energy mode. No turns. Both sides move at once, and every launch spends energy that refills while you wait. Think fast. Not too fast.', pose: 'think', sfx: 'boing' },
+    { who: 'checkcaru', say: 'Chat, hold on. Energy mode is just bullet with extra steps. Number one in bullet, by the way. Facts.', pose: 'point', sfx: 'whoosh' },
+    { say: 'Checkcaru. Of course. He thinks we are rivals. We are not rivals. I have never even looked at his rating. It is number two.', pose: 'shrug' },
+    { who: 'checkcaru', say: 'It IS a real rivalry. New player, you will see us both in story mode. Clip it, chat.', pose: 'wave' },
     { say: 'And this is you.', pose: 'point', you: true },
     { say: 'Shivering. Scared. A tattered little chud. Don\u2019t worry, everyone starts here. Win one game online and you\u2019re a Normie.', pose: 'shrug', you: true },
     { say: 'Practice against the computer. Maybe one day you\u2019ll be a great player. But not too good. Because then I will suspect you.', pose: 'flex', you: true, sfx: 'sus' },
@@ -25,6 +29,8 @@
     '.wl-box{position:relative;width:min(860px,100%);display:grid;grid-template-columns:230px 1fr 190px;gap:14px;align-items:end}' +
     '.wl-mag canvas{width:230px;height:306px}.wl-you canvas{width:190px;height:253px}' +
     '.wl canvas{display:block;max-width:100%;pointer-events:none}' +
+    '.wl-pop{animation:wlpop .45s cubic-bezier(.3,1.6,.5,1)}@keyframes wlpop{from{transform:translateY(30px) scale(.8);opacity:0}to{transform:none;opacity:1}}' +
+    '@media (prefers-reduced-motion:reduce){.wl-pop{animation:none}}' +
     '.wl-say{align-self:center;background:#f6f1e4;color:#1d1a17;border-radius:16px;padding:16px 18px;font-size:17px;font-weight:600;line-height:1.4;position:relative;min-height:96px}' +
     '.wl-say::before{content:"";position:absolute;left:-10px;bottom:26px;border:10px solid transparent;border-right-color:#f6f1e4;border-left:0}' +
     '.wl-who{display:block;font-size:12px;font-weight:700;color:#8a6a1e;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}' +
@@ -94,14 +100,19 @@
       document.body.appendChild(root);
       root.querySelector('.wl-note').textContent = C ? C.PARODY_NOTE : 'Parody character, not a real person.';
       var mag = avatarCanvas(A.rival('magnum'), 'front', 230, 306), you = avatarCanvas(mine, 'front', 190, 253);
-      root.querySelector('.wl-mag').appendChild(mag.el); root.querySelector('.wl-you').insertBefore(you.el, root.querySelector('.wl-you small'));
+      var chk = avatarCanvas(A.rival('checkcaru'), 'front', 230, 306); chk.el.style.display = 'none'; chk.el.classList.add('wl-pop');
+      root.querySelector('.wl-mag').appendChild(mag.el); root.querySelector('.wl-mag').appendChild(chk.el); root.querySelector('.wl-you').insertBefore(you.el, root.querySelector('.wl-you small'));
       if (!stage){ mag.el.style.display = 'none'; you.el.style.display = 'none'; }
+      var who = root.querySelector('.wl-who'), NAMES = { magnum: 'Magnum Carlton', checkcaru: 'Checkcaru Nikimura' };
       var i = -1, text = root.querySelector('.wl-text'), next = root.querySelector('[data-wl=next]'), youBox = root.querySelector('.wl-you');
       function step(){
         i++;
         if (i >= LINES.length) return finish();
         var L = LINES[i];
-        text.textContent = L.say; mag.pose(L.pose);
+        var w = L.who || 'magnum', cur = w === 'checkcaru' ? chk : mag;
+        who.textContent = NAMES[w];
+        if (stage){ mag.el.style.display = cur === mag ? '' : 'none'; chk.el.style.display = cur === chk ? '' : 'none'; }
+        text.textContent = L.say; cur.pose(L.pose);
         speak(L);
         youBox.classList.toggle('on', !!L.you);
         if (L.you && !LINES[i - 1].you) you.pose('sweat');
@@ -113,7 +124,7 @@
       var heard = false;
       function speak(L){
         if (window.SquarelessSfx && L.sfx) window.SquarelessSfx.play(L.sfx);
-        if (window.SquarelessVoices) window.SquarelessVoices.say('magnum', L.say).then(function(ok){ if (ok) heard = true; });
+        if (window.SquarelessVoices) window.SquarelessVoices.say(L.who || 'magnum', L.say).then(function(ok){ if (ok) heard = true; });
       }
       root.addEventListener('pointerdown', function(){ if (!heard && i === 0) speak(LINES[0]); }, { once: true });
       function finish(){
@@ -129,7 +140,7 @@
           fly.style.left = '14px'; fly.style.top = (innerHeight - dh - (small ? 86 : 14)) + 'px'; fly.style.width = dw + 'px'; fly.style.height = dh + 'px';
         }); });
         root.classList.add('out');
-        setTimeout(function(){ root.remove(); mag.stop(); fly.remove(); you.stop(); dock(mine); }, still ? 50 : 950);
+        setTimeout(function(){ root.remove(); mag.stop(); chk.stop(); fly.remove(); you.stop(); dock(mine); }, still ? 50 : 950);
       }
       function onKey(e){ if (e.key === 'Escape') { i = LINES.length; finish(); } }
       root.addEventListener('click', function(e){

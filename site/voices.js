@@ -1,4 +1,5 @@
-// site/voices.js: the characters' voices, spoken by the browser's own text-to-speech (no recordings, no cloned voices).
+// site/voices.js: the characters' voices: recordings made ahead of time with a neural voice (no cloned voices), and
+// for anything not recorded, the browser's own text-to-speech.
 // Each character has a stock voice picked by language and tuned by pitch and speed. Magnum Carlton asks for a Swedish
 // voice reading English on purpose (he is a parody of a Norwegian player; the wrong accent is the joke). If a device
 // has no voice for a language, an English voice stands in. Voices are off whenever sound is off (site/sfx.js).
@@ -15,6 +16,37 @@
     normie:    { langs: ['en-US', 'en-GB'], pitch: 1, rate: 1 },
     narrator:  { langs: ['en-US', 'en-GB'], pitch: .9, rate: .92 }
   };
+  // (v4.6) recorded lines: every fixed line is recorded ahead of time with a neural voice (Piper, LibriTTS model,
+  // CC BY 4.0; tools/voices/), much less robotic than the browser's own voices. site/voices/index.js lists them;
+  // a line without a recording falls back to the browser voice below.
+  function clean(text){ return String(text).replace(/[*_#]/g, '').replace(/\s+/g, ' ').trim(); }
+  function clipKey(who, text){ var s = who + '|' + clean(text), h = 2166136261; for (var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
+  var BASE = '/voices/', clips = null, playing = null;
+  function loadClips(){
+    if (clips || !root.document) return;
+    clips = root.SquarelessVoiceClips || {};
+    if (root.SquarelessVoiceClips) return;
+    var sc = root.document.createElement('script'); sc.src = BASE + 'index.js'; sc.async = true;
+    sc.onload = function(){ clips = root.SquarelessVoiceClips || {}; };
+    (root.document.head || root.document.documentElement).appendChild(sc);
+  }
+  function stopClip(){ if (playing){ try { playing.pause(); } catch (e) {} playing = null; } }
+  function playClip(who, text, opts){
+    loadClips();
+    var k = clipKey(who, text);
+    if (!clips || !clips[k] || !root.Audio) return null;
+    return new Promise(function(ok){
+      var a = new root.Audio(BASE + k + '.mp3'), done = false, end = function(v){ if (!done){ done = true; if (playing === a) playing = null; ok(v); } };
+      a.volume = opts.volume === undefined ? 1 : opts.volume;
+      a.onended = function(){ end(true); };
+      a.onerror = function(){ end(null); };
+      if (!opts.queue){ stopClip(); if (S) try { S.cancel(); } catch (e) {} }
+      playing = a;
+      var p = a.play(); if (p && p.catch) p.catch(function(){ end(false); }); // false: the browser blocked sound until a click
+      setTimeout(function(){ end(true); }, 1500 + String(text).length * 120);
+    });
+  }
+  if (root.document) loadClips();
   var voices = [];
   function load(){ try { voices = S ? S.getVoices() : []; } catch (e) { voices = []; } }
   if (S){ load(); if (S.addEventListener) S.addEventListener('voiceschanged', load); else S.onvoiceschanged = load; }
@@ -31,7 +63,13 @@
   function muted(){ return root.SquarelessSfx ? root.SquarelessSfx.muted() : false; }
   function say(who, text, opts){
     opts = opts || {};
-    if (!S || !root.SpeechSynthesisUtterance || muted() || !text) return Promise.resolve(false);
+    if (muted() || !text) return Promise.resolve(false);
+    var rec = playClip(who, text, opts);
+    if (rec) return rec.then(function(v){ return v === null ? speak(who, text, opts) : v; }); // a missing file: the browser voice
+    return speak(who, text, opts);
+  }
+  function speak(who, text, opts){
+    if (!S || !root.SpeechSynthesisUtterance) return Promise.resolve(false);
     var p = PROFILES[who] || PROFILES.normie, u = new root.SpeechSynthesisUtterance(String(text).replace(/[*_#]/g, ''));
     var v = pick(p); if (v){ u.voice = v; u.lang = v.lang; } else u.lang = p.langs[0];
     u.pitch = opts.pitch || p.pitch; u.rate = opts.rate || p.rate; u.volume = opts.volume === undefined ? 1 : opts.volume;
@@ -43,5 +81,6 @@
       try { S.speak(u); } catch (e) { end(); }
     });
   }
-  root.SquarelessVoices = { say: say, PROFILES: PROFILES, stop: function(){ if (S) S.cancel(); }, voiceFor: function(who){ return pick(PROFILES[who] || PROFILES.normie); } };
+  root.SquarelessVoices = { say: say, PROFILES: PROFILES, clipKey: clipKey, clean: clean, stop: function(){ stopClip(); if (S) S.cancel(); }, voiceFor: function(who){ return pick(PROFILES[who] || PROFILES.normie); } };
+  if (typeof module === 'object' && module.exports) module.exports = root.SquarelessVoices;
 })(typeof window !== 'undefined' ? window : globalThis);

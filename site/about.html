@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1210">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+<title>About · Squareless Chess</title>
+<style>
+.ad{width:100%;max-width:860px;aspect-ratio:16/9;border-radius:14px;background:#050b0a;border:1px solid var(--line);display:block}
+.about-grid{display:grid;gap:18px}
+.credits{font-size:13px}
+</style>
+</head>
+<body>
+<main class="container prose">
+  <div class="card rise about-grid">
+    <div>
+      <span class="eyebrow">About</span>
+      <h2>Squareless Chess</h2>
+      <p>Chess without the squares. Every piece is a puck that slides along its chess line, and the first thing it lands on is taken. Play turn by turn, or switch to Energy mode, where nobody waits for a turn and every launch spends energy.</p>
+    </div>
+    <div>
+      <h3>The ad</h3>
+      <video class="ad" id="ad" src="/media/squareless-ad.mp4" poster="/media/squareless-ad-poster.jpg" controls playsinline preload="metadata" aria-label="Squareless Chess ad"></video>
+    </div>
+    <div>
+      <h3>Who you'll meet</h3>
+      <p>Magnum Carlton, Checkcaru Nikimura and the rest of the cast are parody characters with made-up names. They are not real people, and nothing they say is a claim about anyone. Story mode's opponents are comic parodies inspired by chess players from history.</p>
+    </div>
+    <div class="credits muted">
+      <h3>Credits</h3>
+      <p>Character voices are made with <a href="https://github.com/rhasspy/piper">Piper</a> text to speech, using a model trained on the <a href="https://www.openslr.org/60/">LibriTTS</a> recordings (CC BY 4.0). 3D players are built with MakeHuman assets. 3D graphics run on three.js.</p>
+      <p><a href="/privacy">Privacy</a> · <a href="/rules">How to play</a></p>
+    </div>
+  </div>
+</main>
+</body>
+</html>

@@ -2179,7 +2179,7 @@ function storyInit(){
   STORY = S.find(STORY_ID); if (!STORY) return;
   st.mode = S.mode(STORY.o.rating); el('mode').value = st.mode; el('mode').disabled = true;
   const b = el('story-banner'); b.hidden = false;
-  b.innerHTML = '<b>Story mode</b> \u00b7 Chapter '+STORY.ch.n+': '+C2esc(STORY.ch.title)+'<br>'+C2esc(STORY.o.name)+', '+C2esc(STORY.o.title)+' (rating '+STORY.o.rating+') <a href="/story">Back to the story</a>';
+  b.innerHTML = '<b>Story mode</b> \u00b7 '+(STORY.ch.label ? C2esc(STORY.ch.label) : 'Chapter '+STORY.ch.n)+': '+C2esc(STORY.ch.title)+'<br>'+C2esc(STORY.o.name)+', '+C2esc(STORY.o.title)+' (rating '+STORY.o.rating+') <a href="/story">Back to the story</a>';
   setNames(); buddyRefresh();
 }
 function storyOver(){

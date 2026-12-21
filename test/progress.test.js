@@ -43,7 +43,10 @@ test('the factory content reaches the kits, intros, perks and story', () => {
   for (const id of ['squint-off', 'time-machine', 'chalkboard', 'spotlight-duel', 'ink-splash', 'domino-run']){
     assert.ok(I.map[id], 'intro ' + id); assert.ok(PK.perkMap['intro-' + id], 'perk intro-' + id);
   }
-  assert.equal(S.ladder().length, 24);
+  assert.equal(S.ladder().length, 26); // 24 opponents from history and the Boss round's two parody rivals (v4.6)
+  const boss = S.ladder().filter(x => x.ch.always).map(x => x.o.id);
+  assert.deepEqual(boss, ['checkcaru', 'magnum']);
+  for (const id of boss){ const o = S.find(id).o; assert.equal(S.register(o), id, id + ' keeps his own voice'); assert.equal(S.look(o).skin, id); assert.ok(o.lines.start.length); }
   for (const x of S.ladder()){
     assert.ok(['easy', 'normal', 'hard', 'master'].includes(S.mode(x.o.rating)));
     assert.match(S.voice(x.o).langs[0], /^[a-z]{2}-[A-Z]{2}$/, x.o.id + ' has a voice');
@@ -54,7 +57,7 @@ test('the factory content reaches the kits, intros, perks and story', () => {
 test('story mode: the ladder opens in order, a win pays once, a chapter gives its kit and intro', async () => {
   const t = await start(), c = t.client();
   const g = await c.get('/api/story');
-  assert.deepEqual(g.json.beaten, []); assert.deepEqual(g.json.open, ['staunton']);
+  assert.deepEqual(g.json.beaten, []); assert.deepEqual(g.json.open, ['checkcaru', 'magnum', 'staunton']); // the Boss round is open from the start
   assert.equal((await c.post('/api/story/staunton/start')).status, 401); // sign in first
   await c.post('/api/signup', { username: 'storyfan', password: 'longenough' });
   assert.equal((await c.post('/api/story/anderssen/start')).json.code, 'locked');
