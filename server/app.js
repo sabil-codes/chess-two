@@ -15,6 +15,7 @@ const { shopRouter, buddyLook, emotesOf } = require('./shop.js');
 const { puzzlesRouter } = require('./puzzles.js');
 const { presenceRouter } = require('./presence.js');
 const community = require('./community.js');
+const { createChess, chessRouter } = require('./chess.js');
 const { progressRouter, addXp } = require('./progress.js');
 
 const ROOT = path.join(__dirname, '..');
@@ -49,6 +50,7 @@ function createApp(opts = {}){
   app.use('/api', puzzlesRouter(db));
   app.use('/api', progressRouter(db, { storyMinMs: opts.storyMinMs }));
   app.use('/api', presenceRouter(db, () => live));
+  app.use('/api/chess', chessRouter(db, () => chess)); // regular chess (server/chess.js)
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
 
   // Pages name their scripts and styles with ?v=<hash of the file>, so a browser or Cloudflare never keeps an old copy
@@ -58,7 +60,9 @@ function createApp(opts = {}){
     '/engine/puzzles.js': 'engine/puzzles.js', '../engine/puzzles.js': 'engine/puzzles.js',
     '/engine/ai.js': 'engine/ai.js', '../engine/ai.js': 'engine/ai.js',
     '/landing3d.js': 'site/landing3d.js', '/vendor/three.min.js': 'site/vendor/three.min.js',
-    '/kits.js': 'site/kits.js', '/worldmap.js': 'site/worldmap.js', '/content-pack.js': 'site/content-pack.js' };
+    '/kits.js': 'site/kits.js', '/worldmap.js': 'site/worldmap.js', '/content-pack.js': 'site/content-pack.js',
+    '/engine/chess.js': 'engine/chess.js', '/engine/chess-ai.js': 'engine/chess-ai.js', '/chess.css': 'site/chess.css',
+    '/chess-board.js': 'site/chess-board.js', '/chess-page.js': 'site/chess-page.js' };
   const pageCache = new Map(); // file -> {mtime, html}
   function versioned(file){
     const st = fs.statSync(file), hit = pageCache.get(file);
@@ -116,7 +120,7 @@ function createApp(opts = {}){
     },
   };
 
-  let live = null;
+  let live = null, chess = null;
   // attach(httpServer) starts live ranked games on /ws for that server
   function attach(server){
     live = createLive(Object.assign({
@@ -138,10 +142,17 @@ function createApp(opts = {}){
       emotes: u => emotesOf(db, getRow(u.id) || u),
       community: opts.community === false ? null : communityHooks,
     }, opts.live || {}));
-    server.on('close', () => live.close());
+    // regular chess has its own socket (/chess-ws), rating and games
+    chess = createChess(Object.assign({
+      server, db, challenges, getUser: getRow,
+      authenticate: req => userFromToken(db, tokenFromCookieHeader(req.headers.cookie)),
+      persona: opts.community === false ? null : communityHooks.persona,
+      busyElsewhere: id => [...live.games.values()].some(g => !g.done && (g.white.id === id || g.black.id === id)),
+    }, opts.chess || {}));
+    server.on('close', () => { live.close(); chess.close(); });
     return live;
   }
-  return { app, db, attach, challenges, get live(){ return live; } };
+  return { app, db, attach, challenges, get live(){ return live; }, get chess(){ return chess; } };
 }
 
 module.exports = { createApp };

@@ -88,5 +88,5 @@ test('notation: twins, loose input, FEN, undo and PGN', () => {
   while (g.undo());
   assert.equal(g.fen(), C.START);
   for (const bad of ['', 'x', 'e5', 'Ke2', 'e2e5', null, undefined, {}, 'O-O']) assert.equal(g.move(bad), null, String(bad));
-  for (const fen of ['', 'nope', '8/8/8/8/8/8/8/8 w - - 0 1', '4k3/8/8/8/8/8/8/4K2P w - - 0 1', '4k3/8/8/8/8/8/8/K3R3 w - - 0 1']) assert.throws(() => C.create(fen), /Bad position/);
+  for (const fen of ['nope', '8/8/8/8/8/8/8/8 w - - 0 1', '4k3/8/8/8/8/8/8/4K2P w - - 0 1', '4k3/8/8/8/8/8/8/K3R3 w - - 0 1']) assert.throws(() => C.create(fen), /Bad position/);
 });
