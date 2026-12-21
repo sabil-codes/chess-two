@@ -263,9 +263,11 @@ def worktree():
         sh(['git', 'fetch', '-q', 'origin', BRANCH], WT); sh(['git', 'checkout', '-q', '--detach', 'origin/' + BRANCH], WT); sh(['git', 'reset', '-q', '--hard', 'origin/' + BRANCH], WT)
     return WT
 
+STUDIO_MIN_S, STUDIO_MAX_S = 10, 300   # the Studio makes songs 10 to 300 seconds long (its own 400 answer, Dec 21)
 def track_list(wt):
     j = json.load(open(os.path.join(wt, 'tools', 'music', 'studio-music.json')))
-    return j['tracks'], j['negative']
+    # the short jingles (victory, defeat, draw) stay 8-bit synthesizer only: a 10-second song is not a jingle
+    return [dict(t, seconds=min(STUDIO_MAX_S, t['seconds'])) for t in j['tracks'] if t['seconds'] >= STUDIO_MIN_S], j['negative']
 
 def check():
     say(f'Imagination Studio at {URL}')
@@ -317,7 +319,9 @@ def everything():
     for i, t in enumerate(todo):
         wait_free()
         stem = os.path.join(raw, t['id'])
-        make(kind, base, keys, t, neg, stem + '.raw')
+        try: make(kind, base, keys, t, neg, stem + '.raw')
+        except SystemExit:   # one refused or lost track no longer stops the rest; the made ones still get pushed
+            say(f'  {t["id"]}: the Studio could not make it (above); skipped, the site keeps its 8-bit version'); skipped.append(t['id']); continue
         path, ext, secs = encode(stem + '.raw', stem); os.remove(stem + '.raw')
         if secs < min(4, t['seconds'] * .5): say(f'  {t["id"]} came out only {round(secs, 1)} s long; skipped'); skipped.append(t['id']); continue
         done[t['id']] = {'sig': sig(t), 'file': path, 'ext': ext}
