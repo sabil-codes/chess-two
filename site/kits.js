@@ -160,7 +160,7 @@
   }
 
   // 3) stained glass: jewel panes held by lead. White is a bright window with dark lead, Black a night window with gold lead
-  var GLASS = { w: { pane: ['#ffe9a6', '#ffd0c2', '#cfeaff', '#fff6d6', '#ffdc8a', '#d9f3d0'], lead: '#2b2622', gem: '#d8324a' }, b: { pane: ['#5a1230', '#14285e', '#0f4a3a', '#3c1760', '#6a2a12', '#0d3a5c'], lead: '#f0c35a', gem: '#ffdf8a' } };
+  var GLASS = { w: { pane: ['#ffe9a6', '#ffd0c2', '#cfeaff', '#fff6d6', '#ffdc8a', '#d9f3d0'], lead: '#2b2622', gem: '#7b45c9' }, b: { pane: ['#5a1230', '#14285e', '#0f4a3a', '#3c1760', '#6a2a12', '#0d3a5c'], lead: '#f0c35a', gem: '#ffdf8a' } };
   function drawGlass(ctx, type, side, x, y, u){
     var T = GLASS[side], c = T.pane, P = staunton(type, { body: [c[3], c[3], c[3]], trim: T.gem, ink: T.lead, eye: T.lead, mane: c[0], top: T.gem });
     shadow(ctx, x, y, u, .58); paint(ctx, P, x, y, u, T.lead, .07);
