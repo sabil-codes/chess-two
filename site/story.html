@@ -38,6 +38,18 @@
 .opp.locked canvas{filter:grayscale(1) brightness(.6)}
 .opp.beaten{border-color:rgba(92,194,143,.35)}
 .opp.next{border-color:rgba(241,201,106,.6);box-shadow:0 0 0 1px rgba(241,201,106,.3),var(--shadow)}
+/* (overnight) 8-bit level badge, a check on the ones you beat, a pulse on the one to play next, a lift on hover */
+.opp .lv{position:absolute;z-index:2;top:18px;left:18px;font:900 11px/1 "Courier New",ui-monospace,monospace;letter-spacing:.08em;padding:4px 6px 3px;border-radius:4px;
+  background:rgba(0,0,0,.6);color:var(--c);box-shadow:0 0 0 2px var(--c),inset 0 -2px 0 rgba(0,0,0,.4)}
+.lv-easy{--c:#5cc28f}.lv-normal{--c:#5aa9ff}.lv-hard{--c:#f1a24a}.lv-master{--c:#e8404a}
+.opp .ok8{position:absolute;z-index:2;top:14px;right:16px;width:26px;height:26px;display:grid;place-items:center;border-radius:6px;font-size:15px;font-weight:900;
+  color:#06140d;background:#5ef0c8;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25);transform:rotate(8deg)}
+.opp canvas,.opp .art{transition:transform .35s var(--ease)}
+.opp:not(.locked):hover canvas,.opp:not(.locked):hover .art{transform:scale(1.04)}
+.opp:not(.locked):hover{transform:translateY(-3px)}
+.opp.next{animation:nextpulse 1.6s ease-in-out infinite}
+@keyframes nextpulse{50%{box-shadow:0 0 0 4px rgba(241,201,106,.22),var(--shadow)}}
+.opp.beaten canvas{filter:saturate(.8)}
 /* the scene: the opponent on a lit stage, the lines beside them */
 .scene{position:fixed;inset:0;z-index:50;background:rgba(5,8,12,.82);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px}
 .scene[hidden]{display:none}
@@ -125,6 +137,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
       <div class="ladder">${ch.opponents.map(o => {
         const beaten = state.beaten.includes(o.id), open = state.open.includes(o.id), next = open && !beaten;
         return `<button type="button" class="card hover opp${beaten ? ' beaten' : next ? ' next' : open ? '' : ' locked'}" data-id="${esc(o.id)}" ${open ? '' : 'aria-disabled="true"'}>
+          <span class="lv lv-${S.mode(o.rating)}" aria-hidden="true">${({easy:'LV1',normal:'LV2',hard:'LV3',master:'LV4'})[S.mode(o.rating)]}</span>${beaten ? '<span class="ok8" aria-hidden="true">\u2714</span>' : ''}
           <canvas data-portrait="${esc(o.id)}" aria-hidden="true"></canvas>${artURL('portraits/' + o.id) ? `<img class="art" src="${artURL('portraits/' + o.id)}" alt="" loading="lazy">` : ''}
           <h4>${esc(o.name)}</h4><span class="t">${esc(o.title)}</span>
           <span class="row"><span class="muted">Rating ${o.rating}</span>${beaten ? '<span class="pill win">Beaten</span>' : next ? '<span class="pill" style="color:var(--brass-2)">Next</span>' : open ? '' : '<span class="pill">Locked</span>'}</span>
