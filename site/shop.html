@@ -421,12 +421,20 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
       <div class="kit-foot"><span class="hint">${hint}</span><span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">${tryIt}${action}</span></div>
     </div>`;
   }
+  const perkNear = 'IntersectionObserver' in window ? new IntersectionObserver(es => {
+    const got = es.filter(e => e.isIntersecting); if (!got.length) return;
+    for (const e of got){ e.target.dataset.near = '1'; perkNear.unobserve(e.target); }
+    try { perkDraw(0); } catch (e) { console.error('shop preview', e); }
+  }, { rootMargin: '300px' }) : null;
   function perkRender(){
     const box = document.getElementById('perks-groups');
     if (!PK){ box.innerHTML = '<p class="muted">Perks could not load. Reload the page to try again.</p>'; return; }
     box.innerHTML = GROUPS.map(([kind, title, blurb]) => `<div class="perk-group"><h3>${esc(title)}</h3><p class="muted" style="font-size:14px">${esc(blurb)}</p>
       <div class="kits-grid perks-grid">${PK.PERKS.filter(p => p.kind === kind && !p.pass).map(perkCard).join('')}</div></div>`).join('');
     for (const c of box.querySelectorAll('.perk-card')) c.dataset.drawn = '';
+    // the 3D previews are about half a megabyte each: load one only when its card is about to come into view
+    if (perkNear) perkNear.disconnect();
+    for (const c of box.querySelectorAll('.perk-card[data-spot]')) if (perkNear) perkNear.observe(c); else c.dataset.near = '1';
     try { perkDraw(0); } catch (e) { console.error('shop preview', e); } // draw the previews now, not only on the next frame
   }
   // previews
@@ -452,6 +460,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
       const p = PK && PK.perkMap[card.dataset.pid], cv = card.querySelector('canvas'); if (!p || !cv) continue;
       const moving = p.kind === 'intro' || ps.hover === card;
       if (!moving && card.dataset.drawn) continue;
+      if (card.dataset.spot && !card.dataset.near) continue;
       const x = cv.getContext('2d'), W = cv.width, H = cv.height; x.clearRect(0, 0, W, H);
       card.dataset.drawn = '1';
       if (p.kind === 'intro' && IN){
