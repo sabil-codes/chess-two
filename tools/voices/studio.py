@@ -74,7 +74,37 @@ def template():
     die('found no finished voice job in the Studio to copy the format from. Make one short line in the Studio\'s voice tab, '
         'then run this again.\nWhat the Studio answered: ' + json.dumps(tried, indent=1))
 
+MCP_FILE = os.path.expanduser('~/ImaginationStudio/mcp/studio-mcp.py')
+def submit_kinds(stored):
+    """the job kinds to try when queueing a voice line, best first: what the Studio's own MCP queue_voice tool sends
+    (read from its source on disk), what the Studio's API lists, then the stored job's kind"""
+    found, notes = [], []
+    if os.path.exists(MCP_FILE):
+        src = open(MCP_FILE, encoding='utf8', errors='replace').read()
+        m = re.search(r'def\s+queue_voice\b[\s\S]*?(?=\n(?:async\s+)?def\s|\Z)', src)
+        body = m.group(0) if m else ''
+        notes.append('studio-mcp.py queue_voice:\n' + '\n'.join('    ' + l for l in body.splitlines()[:60]) if body else 'studio-mcp.py has no queue_voice')
+        for k in re.findall(r'''["']kind["']\s*[:=]\s*["']([\w.-]+)["']|kind\s*=\s*["']([\w.-]+)["']''', body):
+            k = k[0] or k[1]
+            if k not in found: found.append(k)
+        for k in re.findall(r'''["']([a-z][\w.-]*(?:voice|tts|speech|say|line)[\w.-]*)["']''', body, re.I):   # e.g. a helper called with the kind
+            if k not in found and '/' not in k: found.append(k)
+        for k in re.findall(r'''["']kind["']\s*:\s*["']([\w.-]*(?:voice|tts|speech|say|line)[\w.-]*)["']''', src, re.I):
+            if k not in found: found.append(k)
+    else: notes.append(f'no {MCP_FILE} on disk')
+    for p in ('/api/kinds', '/api/job-kinds', '/api/jobs/kinds', '/openapi.json', '/api'):
+        code, d = api(p)
+        if code == 200:
+            notes.append(f'{p}: {str(d)[:400]}')
+            for k in re.findall(r'["\']?([\w.-]*(?:voice|tts|speech)[\w.-]*)["\']?', json.dumps(d) if not isinstance(d, str) else d, re.I):
+                if k and '/' not in k and k not in found and len(k) < 40: found.append(k)
+    for k in [stored, 'voice_line', 'voice-line', 'tts', 'speech', 'voice.line', 'say']:
+        if k not in found: found.append(k)
+    return found, notes
+
+TAGGED = False
 def keys_of(params):
+    global TAGGED
     tk = next((k for k in TEXT_KEYS if isinstance(params.get(k), str)), None)
     if not tk:
         s = [(len(v), k) for k, v in params.items() if isinstance(v, str)]
@@ -83,13 +113,17 @@ def keys_of(params):
     dk = next((k for k in DESC_KEYS if k in params and k != tk), None)
     sk = next((k for k in SEED_KEYS if k in params), None)
     refs = [k for k in params if REF_KEYS.search(k) and k not in (tk, dk, sk)]
+    TAGGED = bool(re.match(r'\s*\[[^\]]+\]', params.get(tk, '')))
     return tk, dk, sk, refs
 
 def params_for(base, keys, who, text, vmap):
     tk, dk, sk, refs = keys
     p = {k: v for k, v in base.items() if k not in refs}        # never any reference audio: no voice copying
-    p[tk] = text
     v = vmap.get(who) or vmap['_default']
+    # the Studio's voice takes its delivery from a [bracket tag] at the start of the words (as in its own jobs)
+    tags = v.get('tags') if TAGGED else None
+    p[tk] = (f'[{tags}] ' if tags else '') + text
+    if 'title' in p and tk != 'title': p['title'] = f'Squareless · {v.get("name", who)}'
     if dk: p[dk] = v['description']
     if sk: p[sk] = v['seed']
     p.update(v.get('params', {}))
@@ -115,13 +149,24 @@ def fetch_audio(path, dest):
         if code == 200 and len(data) > 1000: open(dest, 'wb').write(data); return True
     return False
 
-def run_batch(kind, base, keys, vmap, items, title):
-    """items: [(who, text, dest)] -> [(dest, seconds, problem)]; queues all, waits for each"""
+KIND = None
+def run_batch(kinds, base, keys, vmap, items, title):
+    """items: [(who, text, dest)] -> [(dest, seconds)]; queues all, waits for each. The first time, tries each
+    candidate job kind until the Studio accepts one, and keeps that one."""
+    global KIND
     jobs = []
     for who, text, dest in items:
-        code, js = api('/api/jobs', {'kind': kind, 'title': f'{title}: {who}', 'params': params_for(base, keys, who, text, vmap)})
-        jid = js.get('id') if isinstance(js, dict) else None
-        if code != 200 or jid is None: die(f'the Studio refused a voice job ({code}): {str(js)[:400]}')
+        body = lambda k: {'kind': k, 'title': f'{title}: {who}', 'params': params_for(base, keys, who, text, vmap)}
+        tried = []
+        for k in ([KIND] if KIND else kinds):
+            code, js = api('/api/jobs', body(k))
+            jid = js.get('id') if isinstance(js, dict) else None
+            if code == 200 and jid is not None:
+                if not KIND: KIND = k; say(f'The Studio takes voice lines as job kind "{k}"')
+                break
+            tried.append(f'{k}: {code} {str(js)[:150]}')
+            if KIND or 'kind' not in str(js).lower(): die('the Studio refused a voice job: ' + tried[-1])
+        else: die('the Studio refused every job kind tried:\n  ' + '\n  '.join(tried))
         jobs.append((jid, who, text, dest, time.time()))
     res = []
     for jid, who, text, dest, t0 in jobs:
@@ -190,9 +235,12 @@ def check():
     say('Memory: ' + (json.dumps(mem)[:600] if code == 200 else f'(no /api/memory answer: {code})'))
     kind, base, job = template()
     keys = keys_of(base)
+    kinds, notes = submit_kinds(kind)
     say(f'Voice job format, copied from job {job.get("id")}: kind "{kind}", params {json.dumps(base)[:500]}')
-    say(f'Words go in "{keys[0]}"; each character\'s voice in ' + (f'"{keys[1]}"' if keys[1] else 'no description setting') + (f' and "{keys[2]}"' if keys[2] else '') + (f'; left out (reference audio): {keys[3]}' if keys[3] else ''))
-    if not keys[1] and not keys[2]: say('WARNING: this voice job has no setting for which voice to use, so every character may sound the same. Add one under "params" in tools/voices/studio-voices.json.')
+    for n in notes: say(n)
+    say('Job kinds to try, in order: ' + ', '.join(kinds))
+    say(f'Words go in "{keys[0]}"' + (' after a [style tag]' if TAGGED else '') + '; each character\'s voice from ' + ' and '.join(x for x in [f'"{keys[1]}"' if keys[1] else '', f'"{keys[2]}"' if keys[2] else '', 'its [style tag]' if TAGGED else ''] if x) + (f'; left out (reference audio): {keys[3]}' if keys[3] else ''))
+    if not keys[1] and not keys[2] and not TAGGED: say('WARNING: this voice job has no setting for which voice to use, so every character may sound the same. Add one under "params" in tools/voices/studio-voices.json.')
     wt = worktree(); vmap = voice_map(wt); lines = lines_in(wt)
     pick = []
     for who in ('magnum', 'checkcaru', 'story-anderssen', 'narrator'):
@@ -200,8 +248,8 @@ def check():
         if l: pick.append(l)
     shutil.rmtree(CHECK_DIR, ignore_errors=True); os.makedirs(CHECK_DIR)
     t0 = time.time()
-    got = run_batch(kind, base, keys, vmap, [(l['who'], l['text'], os.path.join(CHECK_DIR, l['who'] + '.raw')) for l in pick], 'Squareless check')
-    rep = [f'Imagination Studio voice check, {time.strftime("%Y-%m-%d %H:%M")}', f'kind: {kind}', f'words in: {keys[0]}, voice in: {keys[1]} {keys[2] or ""}', '']
+    got = run_batch(kinds, base, keys, vmap, [(l['who'], l['text'], os.path.join(CHECK_DIR, l['who'] + '.raw')) for l in pick], 'Squareless check')
+    rep = [f'Imagination Studio voice check, {time.strftime("%Y-%m-%d %H:%M")}', f'kind: {KIND}', f'words in: {keys[0]}, voice in: {keys[1]} {keys[2] or ""}', '']
     for (dest, secs_wait), l in zip(got, pick):
         path, ext, secs, prob = convert(dest, os.path.join(CHECK_DIR, l['who']))
         prob = prob or length_problem(secs, l['text'])
@@ -212,7 +260,7 @@ def check():
     if sys.platform == 'darwin': subprocess.run(['open', CHECK_DIR])
 
 def everything():
-    kind, base, job = template(); keys = keys_of(base)
+    kind, base, job = template(); keys = keys_of(base); kinds, _ = submit_kinds(kind)
     wt = worktree(); vmap = voice_map(wt); lines = lines_in(wt)
     raw = os.path.join(CACHE, 'audio'); os.makedirs(raw, exist_ok=True)
     sig = lambda l: json.dumps(params_for(base, keys, l['who'], l['text'], vmap), sort_keys=True)
@@ -224,7 +272,7 @@ def everything():
     t0 = time.time()
     for i in range(0, len(todo), BATCH):
         part = todo[i:i + BATCH]
-        got = run_batch(kind, base, keys, vmap, [(l['who'], l['text'], os.path.join(raw, l['key'] + '.raw')) for l in part], 'Squareless voices')
+        got = run_batch(kinds, base, keys, vmap, [(l['who'], l['text'], os.path.join(raw, l['key'] + '.raw')) for l in part], 'Squareless voices')
         for (dest, _), l in zip(got, part):
             path, ext, secs, prob = convert(dest, os.path.join(raw, l['key']))
             os.remove(dest)
