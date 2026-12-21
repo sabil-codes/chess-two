@@ -10,5 +10,15 @@ if [ -z "$CHESS_TWO_CHAT_KEY" ] && [ -f "$F" ]; then
   [ -n "$KEY" ] && export CHESS_TWO_CHAT_KEY="$KEY"
   unset KEY
 fi
+# Sign-in settings (Google's keys and so on; HOSTING.md, "Signing in with Google") come from a file outside this folder,
+# so they can never be committed. Only these names are taken from it.
+S="${CHESS_TWO_SETTINGS:-$HOME/.config/chess-two/env}"
+if [ -f "$S" ]; then
+  for V in SITE_URL GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET PASSWORD_SIGNUP PHONE_SIGNIN PHONE_KEY PHONE_PREFIXES PHONE_DAILY_LIMIT TWILIO_API_KEY TWILIO_API_SECRET TWILIO_VERIFY_SERVICE; do
+    X=$( . "$S" >/dev/null 2>&1; eval "printf '%s' \"\${$V}\"" )
+    [ -n "$X" ] && export "$V=$X"
+  done
+  unset V X
+fi
 [ -n "$CHESS_TWO_CHAT_KEY" ] && echo "$(date '+%F %T') site starting, chat key loaded" || echo "$(date '+%F %T') site starting, NO chat key (canned chat lines)"
 exec "${NODE_BIN:-node}" server/index.js

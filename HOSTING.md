@@ -100,6 +100,52 @@ cd ~/code/chess-two && sh tools/beta-link.sh stop
 
 **With your own domain (a link that stays the same):** buy the domain at Cloudflare (Registrar), then on the Mac run `cloudflared tunnel login` (it opens Cloudflare in your browser: pick the domain) and `sh tools/beta-link.sh setup yourdomain.com`. After that the same start and stop commands use https://yourdomain.com. The link works only while it's on and the Mac is awake, and it changes each time you start it. For a link that stays the same, buy a domain and follow Part 1. Log-in cookies are HTTPS-only for anyone coming through the link.
 
+## Signing in with Google
+
+Players can sign up and log in with their Google account, so the site doesn't hold passwords for them. It is free. The site talks to Google directly; no other company is involved. Until the keys below are set, the site works as before, with passwords.
+
+Google needs an address that stays the same, so this doesn't work on the free link that changes each time.
+
+1. **(you)** Go to https://console.cloud.google.com/auth/overview , make a project (any name), and fill in the app's name, your email and "External". Google asks you to accept its terms.
+2. **(you)** Under Branding, add your site's home page and `https://yourdomain.com/privacy`. Under Audience, press Publish app.
+3. **(you)** Under Clients, press Create client, choose Web application, and under Authorized redirect URIs add these two, with your own address in the first. If `www.` also opens your site, add that one too.
+   ```
+   https://yourdomain.com/api/auth/google/callback
+   http://localhost:3000/api/auth/google/callback
+   ```
+4. **(you)** Google shows the client secret once. On the Mac, make the settings file and open it:
+   ```bash
+   mkdir -p ~/.config/chess-two && touch ~/.config/chess-two/env && chmod 600 ~/.config/chess-two/env && open -e ~/.config/chess-two/env
+   ```
+   Put these lines in it, with your own address and keys, and save. Never put the keys in this folder, in a chat or on GitHub.
+   ```
+   SITE_URL=https://yourdomain.com,http://localhost:3000
+   GOOGLE_CLIENT_ID=paste-the-client-id
+   GOOGLE_CLIENT_SECRET=paste-the-client-secret
+   ```
+5. **(you)** Restart the site: `sh tools/mac-service.sh restart`. If you start it by hand, use `sh tools/site-run.sh`. On the Google server, put the same lines in the service's settings.
+6. **(you)** Google asks that the button carry its G picture. Download it from https://developers.google.com/identity/branding-guidelines and save the small G as `site/icons/google-g.svg`. The button works without it.
+7. **(you)** Log in with your own account, open your name (top right), and connect Google. You can then remove your password.
+
+Google may take from 5 minutes to a few hours to accept a new address. If it says `redirect_uri_mismatch`, the address in step 3 isn't exactly the one people use. Google deletes a client nobody has used for six months, after an email to you.
+
+What changes once it is on: new accounts are made with Google only (`PASSWORD_SIGNUP=on` keeps passwords too). Everyone who has a password can still log in with it. They connect Google on their account page, or press "Continue with Google" and give the old password once. Guests keep everything when they save their account. If Google ever stops working for the site, `node tools/admin.js reset-password SOMEONE` still gives a player a way in.
+
+## Signing in with a phone number (off)
+
+This is built and switched off, because every text costs money. It uses Twilio Verify: $0.05 for each code that works plus about $0.008 for each US text (December 2026). The risk is "SMS pumping", where fraudsters make a site send texts to numbers they earn from. The site allows only US and Canadian numbers, 5 texts a day to one number, 5 an hour from one network address and 50 a day in all (`PHONE_DAILY_LIMIT`). In Twilio, also turn on Fraud Guard, allow only the countries you want under Verify Geo Permissions, and set a spending alert. Someone who takes over a phone number can sign in with it, and phone companies give old numbers to new people, so Google is the safer choice.
+
+1. **(you)** Make a Twilio account, add a payment method, create a Verify service with only SMS on, and create an API key.
+2. **(you)** Run `openssl rand -hex 32` and keep the result somewhere safe. If it is lost or changed, phone sign-ins no longer find their accounts.
+3. **(you)** Add to the same settings file, then restart the site:
+   ```
+   PHONE_SIGNIN=on
+   PHONE_KEY=paste-the-long-random-text
+   TWILIO_API_KEY=paste-the-key-SID
+   TWILIO_API_SECRET=paste-the-key-secret
+   TWILIO_VERIFY_SERVICE=paste-the-service-SID
+   ```
+
 ## Running the site
 
 On the machine that hosts it, in the `chess-two` folder (on the Google server add `DB_PATH=/var/lib/chess-two/chess-two.db ` in front):
@@ -121,8 +167,8 @@ Also `node tools/admin.js mark-bot SOMEONE` (games against that account are neve
 
 `reset-password` prints a new password to give to the player privately; they can change it under their name, top right. `delete-account` removes the account and puts an anonymous name on its past games.
 
-Already in place for a public site: at most 5 new accounts per network address per hour, 10 wrong passwords in 15 minutes locks that username for a while, secure log-in cookies over HTTPS, basic security headers, and a privacy page (`/privacy`).
+Already in place for a public site: at most 5 new accounts per network address per hour, 10 wrong passwords in 15 minutes stop that network address from trying that username for a while (100 stop everyone), secure log-in cookies over HTTPS, sign-in requests only from the site's own pages, basic security headers, and a privacy page (`/privacy`).
 
 The practice bots (`practice-bot`, `practice-bot-rt`) are for testing. On a public site, either stop them (they only run when started with `npm run bot`) or keep them as an always-available opponent: they play random moves, so they also give away rating points.
 
-Not done yet: password reset by email (today the owner resets it with the command above).
+Not done yet: password reset by email (today the owner resets it with the command above). Players who use Google don't need it.

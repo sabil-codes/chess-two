@@ -180,6 +180,8 @@ main{flex:1;padding:40px 0 80px}
 .person .elo{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
 .person .acts{display:flex;gap:8px}
 
+/* Google's own colours for its button on dark pages (developers.google.com/identity/branding-guidelines) */
+.btn.google{background:#131314;border-color:#8e918f;color:#e3e3e3;gap:10px} .btn.google:hover{background:#1e1f20;border-color:#8e918f}
 .or{display:flex;align-items:center;gap:12px;color:var(--faint);font-size:13px}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 @media (max-width:640px){.account [data-guest]{display:none}}

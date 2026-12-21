@@ -33,6 +33,7 @@ if (cmd === 'make-admin'){
   const u = find(), anon = 'deleted-' + u.id;
   db.prepare('UPDATE users SET username = ?, pass_hash = ?, is_admin = 0 WHERE id = ?').run(anon, '!', u.id);
   db.prepare('DELETE FROM sessions WHERE user_id = ?').run(u.id);
+  db.prepare('DELETE FROM identities WHERE user_id = ?').run(u.id); // or Google would still open it
   console.log(`${u.username} is removed; their games now show ${anon}.`);
 } else if (cmd === 'mark-bot'){
   const u = find();

@@ -28,7 +28,9 @@ test('player profile page', async () => {
   assert.equal(sigRes.status, 200);
   const sigHtml = await sigRes.text();
   assert.match(sigHtml, /name="country"/);
-  assert.match(sigHtml, /C2\.COUNTRIES/);
+  assert.match(sigHtml, /<select[^>]+data-countries/);
+  assert.match(sigHtml, /\/signin\.js/);
+  assert.match(await (await fetch(base + '/signin.js')).text(), /C2\.COUNTRIES/);
   // leaderboard has flag rendering
   const lbRes = await fetch(base + '/leaderboard');
   assert.equal(lbRes.status, 200);
