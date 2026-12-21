@@ -439,24 +439,33 @@ function createLive(opts){
   // One loop for every game: fixed engine ticks, snapshots at 20 Hz, disconnect forfeits, matchmaking.
   let matchT = 0;
   function step(){
-    for (const g of games.values()){
-      if (g.done) continue;
-      for (const side of ['w', 'b']){
-        if (g.away[side] && now() - g.away[side] >= disconnectMs && !g.game.st.over)
-          resign(g, side, (side === 'w' ? 'White' : 'Black') + ' left the game.');
-      }
-      for (const d of g.drivers) d.tick();
-      for (let k = 0; k < speed && !g.game.st.over; k++){ g.game.update(E.TICK); g.game.fadeMsg(E.TICK); }
-      if (g.game.st.over){ finish(g); continue; }
-      if (++g.snapT >= 3){
-        g.snapT = 0;
-        const s = g.game.snapshot();
-        for (const u of [g.white, g.black]) toUser(u.id, { t: 'snap', s });
-      }
-    }
+    for (const g of games.values()) if (!g.done) try { stepGame(g); } catch (e) { abandon(g, e); }
     if (++matchT >= 30){
       matchT = 0;
-      for (const mode of MODES){ if (queues[mode].length > 1) match(mode); matchCommunity(mode); }
+      for (const mode of MODES) try { if (queues[mode].length > 1) match(mode); matchCommunity(mode); } catch (e) { console.error('matchmaking failed', e); }
+    }
+  }
+  // a fault in one game ends that game, unrated and unrecorded, and leaves the others alone
+  function abandon(g, e){
+    console.error('game stopped by a fault', g.id, e);
+    g.done = true; games.delete(g.id);
+    for (const u of [g.white, g.black]){
+      if (byUser.get(u.id) === g.id) byUser.delete(u.id);
+      toUser(u.id, { t: 'over', result: { winner: 'draw', reason: 'Something went wrong on our side, so this game doesn\u2019t count.' } });
+    }
+  }
+  function stepGame(g){
+    for (const side of ['w', 'b']){
+      if (g.away[side] && now() - g.away[side] >= disconnectMs && !g.game.st.over)
+        resign(g, side, (side === 'w' ? 'White' : 'Black') + ' left the game.');
+    }
+    for (const d of g.drivers) d.tick();
+    for (let k = 0; k < speed && !g.game.st.over; k++){ g.game.update(E.TICK); g.game.fadeMsg(E.TICK); }
+    if (g.game.st.over) return finish(g);
+    if (++g.snapT >= 3){
+      g.snapT = 0;
+      const s = g.game.snapshot();
+      for (const u of [g.white, g.black]) toUser(u.id, { t: 'snap', s });
     }
   }
   // setInterval drifts; keep an accumulator so 60 steps happen per real second on average

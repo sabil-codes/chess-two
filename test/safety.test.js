@@ -83,3 +83,20 @@ test('an oversized or malformed game message closes that player\u2019s connectio
   assert.equal((await next(B, is('queued'))).mode, 'turns', 'the other player is still connected');
   await t.alive(); await t.stop();
 });
+
+test('a fault inside one game ends that game and no other', async t0 => {
+  t0.mock.method(console, 'error', () => {});
+  const t = await start(), us = []; for (const n of ['ann', 'ben', 'cat', 'dov']) us.push(await t.user(n));
+  const ws = []; for (const u of us) ws.push(await u.ws());
+  for (const w of ws.slice(0, 2)) send(w, { t: 'queue', mode: 'turns' });
+  const g1 = (await next(ws[0], is('start'))).game;
+  for (const w of ws.slice(2)) send(w, { t: 'queue', mode: 'turns' });
+  const g2 = (await next(ws[2], is('start'))).game;
+  t.live.games.get(g1.id).game.update = () => { throw new Error('engine fault'); };
+  assert.match((await next(ws[0], is('over'))).result.reason, /doesn\u2019t count/);
+  await next(ws[1], is('over'));
+  assert.equal(t.live.games.has(g1.id), false); assert.equal(t.live.games.has(g2.id), true, 'the other game goes on');
+  assert.equal(t.db.prepare('SELECT COUNT(*) AS n FROM games').get().n, 0, 'nobody loses rating');
+  send(ws[0], { t: 'queue', mode: 'realtime' }); await next(ws[0], is('queued')); // and they can play again
+  await t.stop();
+});
