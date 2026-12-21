@@ -156,6 +156,15 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - Phones: welcome canvases have CSS sizes (3x pixel canvases used to push Next off screen); bottom tab bar (site.js);
   tools/check.mjs checks a 390x844 phone at 3x.
 
+## Share clips
+- `site/clip.js` keeps a tape of each game (positions as numbers, no pictures), picks the moments and plans the clip; `site/clip-video.js` draws it with
+  board3d.js and the players and makes the file; `site/mp4.js` writes the MP4; `site/clip-ui.js` is the button and the sheet. All visual only.
+- Everything happens on the player's device: never upload a clip or post it from the site. The other player's name can be hidden.
+- Hooks: one `CLIPS.tick(dt)` in the game page's `frame()`, `clipInfo()` beside it, and a button on `site/review.html`. board3d.js `create()` takes `size`,
+  and its `render()` takes `dt` and `cam`; keep those when changing it (`ChessTwoBoard3D.clips` says they are there, else clips use the flat board).
+- The boxing match comes from arena3d.js, fight3d.js and motion3d.js when the page has loaded them, else from `createStage().drawBattle` with poses.
+- What each browser makes: see `ways()` in clip-video.js. `test/clip.test.js` covers the tape, the plan, the MP4 file and that choice.
+
 ## content/ (Dec 20): creative content jobs
 - `content/` holds story-mode opponents, bits (short jokes), idea lists, piece kits, intros and the battle pass as one file per job, in the formats in `content/README.md`. Nothing there is wired into the site yet, and the server does not serve it.
 - Every content task changes only its own file and passes `node tools/content-check.mjs <file>` (Node built-ins only, no browser). Copy the shape of the examples: `content/story/opponents/nimzowitsch.json`, `content/kits/_example.js`, `content/intros/_example.js`.
@@ -175,12 +184,3 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - Battle pass: site/battlepass.html, /api/battlepass (XP: online win/game, puzzle 5 a day, story win). Rewards the
   factory only imagined show "Being made" until an item with that id exists. Pass-only gear: avatars.js GEAR pass:'s1'.
 - avatar3d.js: spec.dye (story opponents), back gear fitted flat to the real back, held items 1.8x past the knuckles.
-
-## Share clips
-- `site/clip.js` keeps a tape of each game (positions as numbers, no pictures), picks the moments and plans the clip; `site/clip-video.js` draws it with
-  board3d.js and the players and makes the file; `site/mp4.js` writes the MP4; `site/clip-ui.js` is the button and the sheet. All visual only.
-- Everything happens on the player's device: never upload a clip or post it from the site. The other player's name can be hidden.
-- Hooks: one `CLIPS.tick(dt)` in the game page's `frame()`, `clipInfo()` beside it, and a button on `site/review.html`. board3d.js `create()` takes `size`,
-  and its `render()` takes `dt` and `cam`; keep those when changing it (`ChessTwoBoard3D.clips` says they are there, else clips use the flat board).
-- The boxing match comes from arena3d.js, fight3d.js and motion3d.js when the page has loaded them, else from `createStage().drawBattle` with poses.
-- What each browser makes: see `ways()` in clip-video.js. `test/clip.test.js` covers the tape, the plan, the MP4 file and that choice.
