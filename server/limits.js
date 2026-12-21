@@ -43,4 +43,27 @@ function sameOrigin(req){
   if (!origin || EXTRA.includes(origin)) return true;
   try { return new URL(origin).host === String(req.headers.host || '').toLowerCase(); } catch (e) { return false; }
 }
-module.exports = { ipKey, createLimiter, sameOrigin };
+// The API's limits. A signed-in player is counted as themselves and everyone else by address, so a school or dorm behind
+// one address isn't counted as one person once they have signed in. An open page asks for about 20 things a minute.
+//   perPlayer, perAddress   API calls a minute
+//   signIns                 tries at a password or a new account a minute, per address (each one costs real work)
+//   accounts                new accounts and guests an hour, per address (server/auth.js has its own, lower for IPv4)
+function apiLimits(opts = {}){
+  const o = Object.assign({ perPlayer: 300, perAddress: 900, signIns: 30, accounts: 20 }, opts), hour = 3600000;
+  const player = createLimiter({ max: o.perPlayer }), address = createLimiter({ max: o.perAddress });
+  const signIns = createLimiter({ max: o.signIns }), accounts = createLimiter({ max: o.accounts, windowMs: hour });
+  const slow = (res, secs, error) => res.status(429).set('Retry-After', String(secs)).json({ error });
+  return (req, res, next) => {
+    if (req.path === '/health') return next(); // the uptime check
+    const ip = ipKey(req.ip);
+    if (!(req.user ? player.hit(req.user.id) : address.hit(ip))) return slow(res, 60, 'Slow down a little and try again in a minute.');
+    if (req.method === 'POST' && /^\/(login|signup|claim|password)\/?$/i.test(req.path) && !signIns.hit(ip))
+      return slow(res, 60, 'Too many tries. Wait a minute and try again.');
+    if (req.method === 'POST' && /^\/(signup|guest)\/?$/i.test(req.path) && !(req.user && /guest/i.test(req.path))){
+      if (accounts.full(ip)) return slow(res, 3600, 'Too many new players from here. Try again in an hour.');
+      res.on('finish', () => { if (res.statusCode === 201) accounts.hit(ip); });
+    }
+    next();
+  };
+}
+module.exports = { ipKey, createLimiter, sameOrigin, apiLimits };

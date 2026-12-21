@@ -7,7 +7,7 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 const { openDb } = require('./db.js');
 const { authRouter, loadUser, userFromToken, tokenFromCookieHeader, COOKIE } = require('./auth.js');
-const { sameOrigin } = require('./limits.js');
+const { sameOrigin, apiLimits } = require('./limits.js');
 const { rulesRouter, seedRules, getOfficial } = require('./rules.js');
 const { statsRouter, recordGame } = require('./ratings.js');
 const { createLive } = require('./live.js');
@@ -38,12 +38,14 @@ function createApp(opts = {}){
       'Content-Security-Policy': "object-src 'none'; base-uri 'self'; frame-ancestors 'self'" });
     next();
   });
+  app.use(['/api/login', '/api/signup', '/api/claim', '/api/password'], express.json({ limit: '4kb' }));
   app.use(express.json({ limit: '64kb' }));
   app.use(cookieParser());
   // nothing another site's page sends may act as the player who is signed in here
   app.use('/api', (req, res, next) => !/^(GET|HEAD|OPTIONS)$/.test(req.method) && req.cookies[COOKIE] && !sameOrigin(req)
     ? res.status(403).json({ error: 'That request came from another site.' }) : next());
   app.use(loadUser(db));
+  app.use('/api', apiLimits(opts.limits));
 
   app.get('/api/health', (req, res) => res.json({ ok: true }));
   app.use('/api', authRouter(db, opts));

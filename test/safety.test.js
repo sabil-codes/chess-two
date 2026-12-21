@@ -171,3 +171,31 @@ test('bad requests get a short answer, never an error page with this machine\u20
     assert.equal((await a.post('/api/story/' + id + '/start')).status, 404);
   }
 });
+
+test('request limits: per player, per address (an IPv6 home counts as one), and tighter for sign-ins', async () => {
+  const { ipKey, createLimiter } = require('../server/limits.js');
+  assert.equal(ipKey('::ffff:203.0.113.9'), '203.0.113.9');
+  assert.equal(ipKey('2001:db8:1:2:aaaa::1'), ipKey('2001:db8:1:2:bbbb:cccc:dddd:eeee'));
+  assert.notEqual(ipKey('2001:db8:1:2::1'), ipKey('2001:db8:1:3::1'));
+  assert.equal(ipKey('::1'), '0:0:0:0::/64');
+  let t1 = 0; const lim = createLimiter({ max: 2, windowMs: 1000, now: () => t1, maxKeys: 50 });
+  assert.deepEqual([lim.hit('a'), lim.hit('a'), lim.hit('a')], [true, true, false]);
+  t1 = 1001; assert.equal(lim.hit('a'), true, 'a new window');
+  for (let i = 0; i < 500; i++) lim.hit('k' + i);
+  assert.ok(lim.size <= 50, 'it never grows past maxKeys');
+
+  const t = await start({ limits: { perPlayer: 20, perAddress: 40, signIns: 5, accounts: 3 } });
+  const a = await t.user('ann', '198.51.100.7'), anon = await t.user(null, '198.51.100.8');
+  const codes = async (n, f) => { const out = []; for (let i = 0; i < n; i++) out.push((await f(i)).status); return out; };
+  const mine = await codes(25, () => a.get('/api/me'));
+  assert.equal(mine.filter(s => s === 200).length, 20); assert.equal(mine.at(-1), 429);
+  assert.equal((await anon.get('/api/session')).status, 200, 'someone else is not slowed down');
+  // the client can add its own X-Forwarded-For, but the tunnel adds the real address after it
+  const faked = await codes(45, i => fetch(t.base + '/api/session', { headers: { 'x-forwarded-for': `10.0.0.${i}, 198.51.100.9` } }));
+  assert.equal(faked.at(-1), 429);
+  const tries = await codes(7, i => anon.post('/api/login', { username: 'nobody' + i, password: 'wrongwrong' }));
+  assert.deepEqual(tries.slice(-2), [429, 429]);
+  const guests = await codes(5, async i => (await t.user(null, `2001:db8:5:5::${i + 1}`)).post('/api/guest'));
+  assert.deepEqual(guests, [201, 201, 201, 429, 429], 'new addresses from one IPv6 home don\u2019t help');
+  assert.equal((await fetch(t.base + '/api/health')).status, 200);
+});
