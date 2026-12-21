@@ -493,6 +493,10 @@ async function siteCheck(chrome) {
     if (!await until(`!!(window.ChessTwo && ChessTwo.booted) && document.getElementById('name-b').textContent === 'Lord Matchington'`, 20000)) errors.push('a story game did not set up its opponent: ' + await ev(`document.getElementById('name-b').textContent`));
     else if (await ev(`document.getElementById('mode').value`) !== 'easy') errors.push('the first story opponent is not on the easy computer');
     await shot('story-game.png');
+    // (overnight) the 8-bit layer draws: a demo burst puts pixel bits and two callouts on the board (a warning for now)
+    try { const fx = await ev(`(ChessTwo.fxDemo(), ChessTwo.fx)`); await sleep(400); await shot('fx-demo.png');
+      if (!(fx && fx.pix > 50 && fx.calls === 2)) console.log('WARN chess-two site: the 8-bit effects did not start: ' + JSON.stringify(fx)); else console.log('ok   chess-two site: 8-bit effects draw');
+    } catch (e) { console.log('WARN chess-two site: the 8-bit effects check failed: ' + e.message); }
     await c.send('Page.navigate', { url: base + '/battlepass' });
     if (!await until(`document.querySelectorAll('.tier').length === 30`, 15000)) errors.push('the Battle Pass page does not show 30 tiers');
     await shot('battlepass.png');
