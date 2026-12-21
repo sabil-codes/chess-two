@@ -39,6 +39,21 @@
 #bp-fill{background-image:repeating-linear-gradient(90deg,transparent 0 10px,rgba(0,0,0,.3) 10px 12px)!important;background-color:#f1c96a!important;image-rendering:pixelated;transition:width 1.2s steps(30)}
 .tier.reached .n b::after{content:" \2605";color:#f1c96a}
 @media (prefers-reduced-motion:reduce){.rw button[data-claim]{animation:none}#bp-fill{transition:none}}
+.rv{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(5,8,12,.72);backdrop-filter:blur(3px);cursor:pointer;animation:rvfade .25s ease}
+.rv.out{opacity:0;transition:opacity .35s}
+@keyframes rvfade{from{opacity:0}}
+.rv-card{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:220px;padding:22px 26px;border-radius:18px;text-align:center;
+  background:linear-gradient(160deg,#1b2436,#0e1422);border:2px solid #f1c96a;box-shadow:0 0 0 4px rgba(241,201,106,.15),0 30px 80px -20px #000;
+  animation:rvspin .7s cubic-bezier(.25,1.5,.5,1)}
+@keyframes rvspin{from{transform:rotateY(180deg) scale(.4);opacity:0}}
+.rv-card img{width:150px;height:150px;object-fit:cover;border-radius:12px;image-rendering:auto}
+.rv-card b{font-size:22px;color:#fff}
+.rv-ico{font-size:72px;line-height:1;color:#f1c96a;text-shadow:0 0 24px rgba(241,201,106,.5)}
+.rv-k{font:900 11px/1 "Courier New",ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:#9fb4d8}
+.rv-bits{position:absolute;left:50%;top:50%;width:0;height:0}
+.rv-bits i{position:absolute;width:9px;height:9px;background:var(--c);transform:rotate(var(--a)) translateX(0);animation:rvbit .9s cubic-bezier(.1,.8,.3,1) var(--d) forwards;opacity:0}
+@keyframes rvbit{10%{opacity:1}100%{transform:rotate(var(--a)) translateX(46vmin);opacity:0}}
+@media (prefers-reduced-motion:reduce){.rv-card{animation:none}.rv-bits{display:none}}
 </style>
 </head>
 <body>
@@ -93,10 +108,24 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     $('tiers').innerHTML = bp.tiers.map(t => `<div class="card tier${bp.xp >= t.xp ? ' reached' : ''}"><div class="n"><b>Tier ${t.n}</b><span>${fmt(t.xp)} XP</span></div>${reward(t, 'free')}${reward(t, 'premium')}</div>`).join('');
     $('features').innerHTML = (bp.features || []).map(f => `<div class="card"><h4 style="margin:0 0 6px">${esc(f.title)}</h4><p class="muted" style="margin:0;font-size:14px">${esc(f.how_it_works)}</p></div>`).join('');
   }
+  // (overnight) the reward reveal: a card spins in over a burst of pixel confetti, with the reward's picture when the
+  // overnight art run made one, and goes away on a tap or after a few seconds
+  function reveal(r){
+    if (!r) return;
+    const A = window.SquarelessArt || {}, rid = r.id || String(r.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const aid = A['rewards/' + rid] ? 'rewards/' + rid : A['items/' + rid] ? 'items/' + rid : null;
+    const name = r.type === 'coins' ? `${fmt(r.amount)} Coins` : r.type === 'xp-boost' ? `+${r.amount} XP` : r.name;
+    const icon = aid ? `<img src="/art/${aid}.${A[aid]}" alt="">` : `<span class="rv-ico">${r.type === 'coins' ? '\u25C9' : r.type === 'emote' ? '\u263A' : r.type === 'board' ? '\u25A6' : '\u2605'}</span>`;
+    const d = document.createElement('div'); d.className = 'rv'; d.setAttribute('role', 'status');
+    const bits = Array.from({ length: 28 }, (_, i) => `<i style="--a:${(i * 360 / 28).toFixed(0)}deg;--c:${['#f1c96a', '#5aa9ff', '#e8404a', '#5ef0c8', '#b37cff'][i % 5]};--d:${(i % 7) * .03}s"></i>`).join('');
+    d.innerHTML = `<div class="rv-bits">${bits}</div><div class="rv-card"><span class="rv-k">${esc(KIND[r.type] || r.type)}</span>${icon}<b>${esc(name)}</b><span class="rv-k">Yours now</span></div>`;
+    document.body.append(d); const bye = () => { d.classList.add('out'); setTimeout(() => d.remove(), 400); };
+    d.addEventListener('click', bye); setTimeout(bye, 3600);
+  }
   document.addEventListener('click', async e => {
     const c = e.target.closest('[data-claim]'), p = e.target.closest('#buy-premium');
     try {
-      if (c){ c.disabled = true; const d = await C2.api('/api/battlepass/claim', { tier: +c.dataset.claim, track: c.dataset.track }); C2.setCoins(d.coins); C2.toast(`Claimed: ${d.reward.type === 'coins' ? d.reward.amount + ' Coins' : d.reward.name}`); if (window.SquarelessSfx) SquarelessSfx.play(d.reward.type === 'coins' ? 'coin' : 'levelup'); await load(); }
+      if (c){ c.disabled = true; const d = await C2.api('/api/battlepass/claim', { tier: +c.dataset.claim, track: c.dataset.track }); C2.setCoins(d.coins); C2.toast(`Claimed: ${d.reward.type === 'coins' ? d.reward.amount + ' Coins' : d.reward.name}`); if (window.SquarelessSfx) SquarelessSfx.play(d.reward.type === 'coins' ? 'coin' : 'levelup'); reveal(d.reward); await load(); }
       if (p){ p.disabled = true; const d = await C2.api('/api/battlepass/premium', {}); C2.setCoins(d.coins); C2.toast('Premium track unlocked'); await load(); }
     } catch (x){ C2.toast(x.message); if (c) c.disabled = false; if (p) p.disabled = false; }
   });
