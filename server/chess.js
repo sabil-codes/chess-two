@@ -32,6 +32,7 @@ const AI = require('../engine/chess-ai.js');
 const community = require('./community.js');
 const { tx } = require('./db.js');
 const { eloUpdate, START } = require('./ratings.js');
+const { sameOrigin } = require('./limits.js');
 
 // time controls: minutes + seconds added per move
 const TCS = Object.fromEntries(['1+0', '3+2', '5+0', '10+0', '15+10', '30+0'].map(k => {
@@ -44,15 +45,6 @@ const MAX_SOCKETS = 8;                 // connections per player (tabs); a ninth
 const MSG_RATE = 30, MSG_BURST = 90;   // messages a second, over all of a player's connections
 const SLOW_MAX = 1024 * 1024;          // bytes waiting for a connection that stopped reading: drop it
 const PAIR_PER_DAY = 5;                // rated games between the same two players that count, in any 24 hours
-
-// A page on another site can't play as someone signed in here: browsers name the calling page in Origin. Programs that
-// aren't browsers send none. ALLOWED_ORIGINS lists extra ones.
-const EXTRA = String(process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
-function sameOrigin(req){
-  const origin = req.headers.origin;
-  if (!origin || EXTRA.includes(origin)) return true;
-  try { return new URL(origin).host === String(req.headers.host || '').toLowerCase(); } catch (e) { return false; }
-}
 
 const tcOf = id => typeof id === 'string' && Object.hasOwn(TCS, id) ? TCS[id] : null;
 
