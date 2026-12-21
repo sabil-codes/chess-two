@@ -1,130 +1,69 @@
 #!/usr/bin/env node
-// Puzzle search: looks for two-move puzzles in random positions, using the same engine and the same defender as
-// the puzzle server. It prints drafts in the catalog format; check them with tools/puzzle-lab.js --sound before
-// copying them into server/puzzle-data.js, and write a title, prompt and hint by hand.
+// Puzzle search: throws together random positions and keeps the rare ones with exactly one winning first launch.
+// Prints one JSON draft per line, with what is interesting about it ("tags"), so the good ones can be picked by hand.
 //
-//   node tools/puzzle-search.js material [seconds] [seed]   win the queen or a rook in two moves (forks, skewers)
-//   node tools/puzzle-search.js mate [seconds] [seed]       checkmate in two
+//   node tools/puzzle-search.js <moves 1-3> [seconds] [seed] [recipe]
 //
-// A draft is kept only if: the position is legal and nobody is in check; no single move already reaches the goal;
-// one or two first moves (among captures, checks and promotions) reach it against EVERY Black reply the defender
-// could choose; and the other tempting first moves fail. The first of those is the solution.
+// recipe: white pieces / black pieces besides the kings, e.g. "rn/pprn"; default: a random small army each time.
+// A draft is only a draft: write its texts, add it to server/puzzle-data.js, and prove it with tools/puzzle-prove.js.
 'use strict';
+const S = require('../server/puzzle-solver.js');
 const E = require('../engine/engine.js');
-const P = require('../engine/puzzles.js');
+const { sameIdea, ideasOf, tagsOf } = require('./puzzle-lib.js');
 
-const [kind = 'material', secs = '60', seedArg] = process.argv.slice(2);
+const [movesArg = '2', secs = '30', seedArg, recipe] = process.argv.slice(2);
+const N = +movesArg, H = .0973;
 const rng = E.mulberry32(seedArg ? +seedArg : (Date.now() & 0xffffffff));
-const r = n => Math.floor(rng() * n);
 const deadline = Date.now() + +secs * 1000;
+const r = n => Math.floor(rng() * n), pickOf = a => a[r(a.length)];
+const WHITE = ['r', 'n', 'q', 'rn', 'rb', 'bn', 'rr', 'nn', 'qn', 'qb', 'rp', 'np', 'bb', 'rnp', 'rbp', 'bnp', 'qp', 'nnp', 'rbn', 'bbn', 'rnn', 'npp', 'rpp', 'bpp', 'bnn'];
+const BLACK = ['p', 'pp', 'ppp', 'n', 'b', 'r', 'pn', 'pb', 'pr', 'ppn', 'ppb', 'ppr', 'rb', 'rn', 'bn', 'prb', 'prn', 'pbn', 'pprb', 'pprn', 'ppbn', 'q', 'pq', 'ppq', 'rr', 'prr'];
 
-// a random position: pieces on square centres, some nudged off them, kings at their own ends
-function randomPosition(){
-  const used = [], pieces = [];
-  const put = (type, side, ys) => {
+function randomList(){
+  const list = [];
+  const put = (t, s, ys) => {
     for (let k = 0; k < 40; k++){
-      let x = r(8) + .5, y = ys[r(ys.length)] + .5;
-      if (type !== 'k' && rng() < .35){ x += (rng() - .5) * .5; y += (rng() - .5) * .5; }
-      x = Math.min(7.55, Math.max(.45, +x.toFixed(2))); y = Math.min(7.55, Math.max(.45, +y.toFixed(2)));
-      if (used.some(([a, b]) => Math.hypot(a - x, b - y) < 1)) continue;
-      used.push([x, y]); pieces.push([type, side, x, y]); return true;
+      let x = r(8) + .5, y = (ys ? pickOf(ys) : r(8)) + .5;
+      const off = rng();
+      if (off < .22){ x = Math.round((x + rng() - .5) * 20) / 20; y = Math.round((y + rng() - .5) * 20) / 20; }
+      else if (off < .34) x += .5; else if (off < .46) y += .5;
+      x = Math.min(7.5, Math.max(.5, x)); y = Math.min(7.5, Math.max(.5, y));
+      if (t === 'p' && (y < 1.2 || y > 6.8)) continue;
+      if (list.every(q => Math.hypot(q[2] - x, q[3] - y) >= .92)){ list.push([t, s, +x.toFixed(2), +y.toFixed(2)]); return true; }
     }
     return false;
   };
-  const any = [0, 1, 2, 3, 4, 5, 6, 7];
-  put('k', 'w', [6, 7]); put('k', 'b', [0, 1]);
-  if (kind === 'mate'){
-    const wh = [['q', 'r'], ['q', 'n'], ['r', 'r'], ['q', 'b'], ['r', 'n', 'b'], ['q']][r(6)];
-    for (const t of wh) put(t, 'w', any);
-    for (let k = r(3) + 1; k--;) put('p', 'w', [4, 5, 6]);
-    for (let k = r(3) + 1; k--;) put('p', 'b', [1, 2]);
-    for (const t of [['r'], ['b'], ['n'], ['r', 'b'], ['q'], ['n', 'r']][r(6)]) put(t, 'b', [0, 1, 2, 3]);
-  } else {
-    const wh = [['n'], ['n', 'r'], ['q'], ['r', 'b'], ['b', 'n'], ['r'], ['q', 'n']][r(7)];
-    for (const t of wh) put(t, 'w', any);
-    for (let k = r(3); k--;) put('p', 'w', [4, 5, 6]);
-    put(rng() < .7 ? 'q' : 'r', 'b', any);
-    for (let k = r(3) + 1; k--;) put(['p', 'p', 'n', 'b', 'r'][r(5)], 'b', [0, 1, 2, 3, 4]);
-  }
-  return pieces;
+  const [w, b] = recipe ? recipe.split('/') : [pickOf(WHITE), pickOf(BLACK)];
+  put('k', 'b', rng() < .75 ? [0] : [0, 1, 2]);
+  const bk = list[0];
+  put('k', 'w', rng() < .6 ? [Math.floor(bk[3]) + 2] : null);
+  for (const t of w) put(t, 'w');
+  for (const t of b) put(t, 'b', rng() < .7 ? [0, 1, 2, 3] : null);
+  return list;
 }
 
-const after = (g, side, m) => { const c = P.cloneGame(E, g); if (!P.play(E, c, side, m).ok) return null; P.runToRest(E, c); return c; };
-
-// The goal is reached on White's last move: the king falls or is mated, or (material) White is at least `min` up
-// once Black has answered and White has taken back what Black moved.
-function lastMoveWins(g, start, goal){
-  for (const m of P.sideMoves(g, 'w')){
-    if (!m.hot) continue;
-    const c = after(g, 'w', m);
-    if (!c) continue;
-    if (c.st.over === 'w') return m;
-    if (c.st.over || goal.type !== 'material') continue;
-    const rep = P.defenderReply(E, c, 'b');
-    let back = 0;
-    if (rep){ P.play(E, c, 'b', rep); P.runToRest(E, c); if (c.st.over) continue; back = P.bestCapture(E, c, 'w', rep.i); }
-    if (P.balance(c, 'w') - start + Math.min(back, 99) >= goal.min) return m;
-  }
-  return null;
-}
-
-// does first move m win against every Black reply? returns the replies (with White's answer) or null
-function forces(g, m, start, goal){
-  const c = after(g, 'w', m);
-  if (!c || c.st.over) return null;
-  const replies = P.sideMoves(c, 'b');
-  if (!replies.length) return null; // stalemate or mate in one: not a two-mover
-  const line = [];
-  for (const rep of replies){
-    const d = after(c, 'b', rep);
-    if (!d) continue;
-    if (d.st.over) return null;
-    const win = lastMoveWins(d, start, goal);
-    if (!win) return null;
-    line.push({ rep, win });
-  }
-  return line.length ? line : null;
-}
-
-function examine(pieces){
-  const goal = kind === 'mate' ? { type: 'mate' } : { type: 'material', min: 0 };
-  const pz = { pieces, turn: 'w', goal, moves: 2 };
-  const g = P.setupPuzzleGame(E, pz);
-  if (P.overlapError(g) || g.st.check.w || g.st.check.b) return null;
-  const start = P.balance(g, 'w');
-  if (kind === 'material'){
-    const target = g.pieces.find(p => p.side === 'b' && (p.type === 'q' || p.type === 'r'));
-    goal.min = target.type === 'q' ? 9 : 5;
-  }
-  // nothing wins in one move
-  if (lastMoveWins(g, start, kind === 'mate' ? goal : { type: 'material', min: Math.max(2, goal.min - 3) })) return null;
-  const firsts = P.sideMoves(g, 'w').filter(m => m.hot);
+function examine(list){
+  const p = S.fromList(list);
+  if (S.inCheck(p, 1) || S.inCheck(p, 0)) return null;
+  if (N > 1 && S.canMateNow(p, 0, H)) return null;
+  if (N > 2 && S.canForce(p, 0, 2, .19)) return null;
   const wins = [];
-  for (const m of firsts){
-    const line = forces(g, m, start, goal);
-    if (line) wins.push({ m, line });
-    if (wins.length > 2) return null; // too many ways
-  }
-  if (!wins.length) return null;
-  const sol = wins[0];
-  const wrong = firsts.filter(m => !wins.some(w => w.m.i === m.i && w.m.x === m.x && w.m.y === m.y)).slice(0, 3)
-    .map(m => ({ line: [{ i: m.i, x: m.x, y: m.y }], note: 'tempting first move' }));
-  const first = { i: sol.m.i, x: sol.m.x, y: sol.m.y };
-  // the reply the defender is most likely to choose, scripted, and White's answer to it
-  const c = after(g, 'w', first), rep = P.defenderReply(E, c, 'b');
-  const ans = sol.line.find(l => l.rep.i === rep.i && l.rep.x === rep.x && l.rep.y === rep.y) || sol.line[0];
-  return {
-    id: 'draft-' + Math.floor(rng() * 1e6).toString(36), tier: kind === 'mate' ? 4 : 3, moves: 2, goal, pieces,
-    solution: [first, { i: ans.win.i, x: ans.win.x, y: ans.win.y }], replies: [[{ i: ans.rep.i, x: ans.rep.x, y: ans.rep.y }]],
-    wrong, ways: wins.length, replyCount: sol.line.length,
-  };
+  const add = m => { if (!wins.length || sameIdea(wins[wins.length - 1], m, H)) wins.push(m); else { wins.push(m); return true; } return false; };
+  let many = false;
+  if (N === 1) many = S.mates(p, 0, H, (i, x, y, c, l, t, ax, ay) => add({ i, x, y, c, l, t, ax, ay }));
+  else many = S.forcing(p, 0, N, N > 2 ? .19 : H, 0, add);
+  if (many || !wins.length) return null;
+  if (wins[0].c < 0 && wins[0].l < 100 && wins.length < 2) return null; // too thin to aim
+  const mid = wins[wins.length >> 1];
+  return { pieces: list, n: N, key: mid, width: +(wins[wins.length - 1].t - wins[0].t).toFixed(2), tags: tagsOf(p, mid, N, H) };
 }
 
 let tried = 0, found = 0;
 while (Date.now() < deadline){
-  tried++;
-  let d = null;
-  try { d = examine(randomPosition()); } catch (e) { d = null; }
-  if (d){ found++; console.log(JSON.stringify(d)); }
+  const list = randomList(); tried++;
+  const d = examine(list);
+  if (!d || !d.tags) continue;
+  found++;
+  console.log(JSON.stringify({ tags: d.tags, n: d.n, pieces: d.pieces, key: `${list[d.key.i][0]}${d.key.i}${d.key.c >= 0 ? 'x' + list[d.key.c][0] + d.key.c : ''}@${d.key.x.toFixed(2)},${d.key.y.toFixed(2)}`, width: d.width }));
 }
-console.error(`${kind}: ${tried} positions, ${found} drafts`);
+console.error(`mate in ${N}: ${tried} positions, ${found} drafts`);
