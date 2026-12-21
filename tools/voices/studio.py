@@ -402,6 +402,7 @@ def everything():
     sh(['git', 'add', '-A', 'site/voices'], wt)
     if sh(['git', 'status', '--porcelain'], wt):
         sh(['git', '-c', 'user.name=Squareless voices', '-c', 'user.email=voices@localhost', 'commit', '-q', '-m', f'Voices recorded with Imagination Studio ({len(lines)} lines)'], wt)
+        sh(['git', 'fetch', '-q', 'origin', BRANCH], wt); sh(['git', 'rebase', '-q', 'origin/' + BRANCH], wt)   # someone may have pushed meanwhile
         sh(['git', 'push', '-q', 'origin', 'HEAD:refs/heads/' + BRANCH], wt)
         say('Pushed the new voices to ' + BRANCH)
     say('Deploying...')
