@@ -1,0 +1,80 @@
+{
+ "battle-ch1": {
+  "from": 7.587,
+  "to": 57.7248,
+  "loops": true,
+  "gain": 1.75
+ },
+ "battle-ch2": {
+  "from": 1.9868,
+  "to": 22.2912,
+  "loops": false,
+  "gain": 3.11
+ },
+ "battle-ch3": {
+  "from": 16.5689,
+  "to": 56.6102,
+  "loops": true,
+  "gain": 1.56
+ },
+ "battle-ch4": {
+  "from": 5.5225,
+  "to": 17.2756,
+  "loops": false,
+  "gain": 2.49
+ },
+ "battle-ch5": {
+  "from": 1.9947,
+  "to": 11.4939,
+  "loops": false,
+  "gain": 1.75
+ },
+ "battle-easy": {
+  "from": 13.2034,
+  "to": 34.2494,
+  "loops": true,
+  "gain": 1.82
+ },
+ "battle-hard": {
+  "from": 9.3164,
+  "to": 31.3469,
+  "loops": true,
+  "gain": 2.03
+ },
+ "battle-master": {
+  "from": 3.1445,
+  "to": 32.9027,
+  "loops": false,
+  "gain": 1.9
+ },
+ "battle-normal": {
+  "from": 5.306,
+  "to": 17.0202,
+  "loops": false,
+  "gain": 1.57
+ },
+ "boss-checkcaru": {
+  "from": 3.2998,
+  "to": 17.74,
+  "loops": false,
+  "gain": 1.63
+ },
+ "boss-magnum": {
+  "from": 2.0114,
+  "to": 9.5434,
+  "loops": false,
+  "gain": 1.76
+ },
+ "menu": {
+  "from": 5.9824,
+  "to": 15.6967,
+  "loops": false,
+  "gain": 1.6
+ },
+ "story": {
+  "from": 6.4823,
+  "to": 17.4614,
+  "loops": false,
+  "gain": 2.54
+ }
+}
