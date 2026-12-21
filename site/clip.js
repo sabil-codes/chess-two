@@ -182,7 +182,7 @@
     const c = shot.cam, m = shot.m, X = x => (c.fl ? 8 - x : x) - 4, t = timeAt(shot, k), who = m.by >= 0 ? posAt(tape.tracks[m.by], t) : null, P = who ? { x: X(who.x), z: X(who.y) } : c.S;
     const sg = c.ang < 0 ? -1 : 1, [sx, sz] = turn(c, c.ang * .35);
     // a: the wide look (the first shot only), b: behind the piece, c: the blow
-    const wide = { p: [-c.dx * 9.2, 8.8, -c.dz * 9.2], l: [c.V.x * .35, 0, c.V.z * .35], f: 50 };
+    const wide = { p: [c.V.x * .3 - c.dx * 8, 8.6, c.V.z * .3 - c.dz * 8], l: [c.V.x * .5, 0, c.V.z * .5], f: 48 };
     const chase = { p: [P.x - sx * 4.1, 3.3, P.z - sz * 4.1], l: [P.x + c.dx * 1.5, .35, P.z + c.dz * 1.5], f: 48 };
     const swing = c.ang + sg * .42 * smooth((k - shot.fly) / (shot.dur - shot.fly)), [hx, hz] = turn(c, swing), out = 1 + .16 * smooth((k - shot.hit) / (shot.dur - shot.hit));
     const blow = { p: [c.T.x - hx * c.T.r * out, 2.35 * (c.T.r / 3.1) * out, c.T.z - hz * c.T.r * out], l: [c.T.x, .5, c.T.z], f: 44 };

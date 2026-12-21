@@ -72,12 +72,12 @@
     }
     let icon = null; try { icon = new Image(); icon.src = url('icons/icon-192.png'); await within(icon.decode ? icon.decode() : new Promise(ok => { icon.onload = ok; icon.onerror = ok; }), 1500); if (!icon.naturalWidth) icon = null; } catch (e) { icon = null; }
 
-    let objs = null, cur = null, lastU = 0, still = null;
+    let objs = null, here = null, cur = null, lastU = 0, still = null;
     const themeOf = job.theme || { felt: '#3a5675', felt2: '#1d2b40', b3: null }, rad = job.rad || (() => .342);
 
     function board(f, dt){
       const s = f.shot, m = s.m, now = K.at(job.tape, f.t);
-      if (cur !== s){ objs = now; cur = s; dt = 0; } else now.forEach((p, i) => Object.assign(objs[i], p));
+      if (cur !== s){ objs = now; cur = s; dt = 0; here = objs.filter(p => p.alive); } else now.forEach((p, i) => Object.assign(objs[i], p));
       const fl = s.cam.fl, by = m.by >= 0 ? objs[m.by] : null, target = objs[m.i], before = f.k < s.hit, shake = before ? 0 : Math.max(0, .14 - (f.k - s.hit) * .16) * (m.kind === 'capture' ? 1 : 1.4);
       if (!view) return flat(f, objs, by, target, before);
       const g = view.surfaceCtx, U = view.surface.width / 8, px = q => (fl ? 8 - q : q) * U;
@@ -89,7 +89,7 @@
         g.globalAlpha = 1;
         if (!before){ const r = (f.k - s.hit) * 2.2; if (r < 1.6){ g.strokeStyle = 'rgba(255,214,140,' + (1 - r / 1.6) + ')'; g.lineWidth = U * .1; g.beginPath(); g.arc(px(m.x), px(m.y), U * (.4 + r), 0, 7); g.stroke(); } }
       }
-      view.render({ pieces: objs, flip: fl, sel: null, hover: null, rad, look: () => ({ dim: 1, ready: 0, cd: -1 }), dt, cam: f.cam, shake, kit: job.kit || '', kitDef: job.kitDef || null, board3d: themeOf.b3 || null,
+      view.render({ pieces: here, flip: fl, sel: null, hover: null, rad, look: () => ({ dim: 1, ready: 0, cd: -1 }), dt, cam: f.cam, shake, kit: job.kit || '', kitDef: job.kitDef || null, board3d: themeOf.b3 || null,
         aim: null, caps: before && f.k > s.lead * .3 && target.alive && m.kind !== 'mate' ? [target] : null, checks: m.kind === 'mate' && !before ? [target] : null });
       x.drawImage(view.canvas, 0, 0, W, H);
     }
@@ -163,7 +163,8 @@
     const shot = P.shots.find(s => s.kind === 'fight'); if (!shot || !job.looks || !job.looks.w || !job.looks.b) return null;
     await need('ChessTwoAvatars', 'avatars.js'); await need('ChessTwoAvatar3D', 'avatar3d.js');
     const T = root.THREE, A = root.ChessTwoAvatars, A3 = root.ChessTwoAvatar3D, them = job.me === 'w' ? 'b' : 'w'; if (!T) return null;
-    const av = { near: A3.build(T, job.looks[job.me], A), far: A3.build(T, job.looks[them], A) };
+    const look = s => { const l = job.looks[s]; return l.username ? A.specFor(l.username) : l; }; // only a name: that player's own generated look
+    const av = { near: A3.build(T, look(job.me), A), far: A3.build(T, look(them), A) };
     await within(Promise.all([av.near.whenReady, av.far.whenReady]), 9000);
     const lose = shot.by === 'near' ? 'far' : 'near', free = () => { for (const k in av) try { av[k].dispose(); } catch (e) {} };
     const box = av.near.ready && av.far.ready ? await arena(T, av, W, H, job).catch(() => null) : null;
@@ -175,8 +176,10 @@
     const has = (n, or) => A3.POSES.indexOf(n) >= 0 ? n : or, dpr = stage.renderer ? stage.renderer.domElement && Math.min(2, root.devicePixelRatio || 1) : 1, sc = Math.max(1, dpr), t0 = 3;
     const win = has(shot.ko ? 'win' : 'flex', 'cheer'), sad = has(shot.ko ? 'lose' : 'facepalm', 'think');
     return { how: 'stage', dispose(){ try { stage.dispose(); if (stage.renderer) stage.renderer.forceContextLoss(); } catch (e) {} free(); }, draw(x, k, dt, s){
-      const after = k - s.hit, side = n => ({ av: av[n], name: after < 0 ? 'stance' : n === s.by ? win : sad, t: after < 0 ? 1 : after + .1, time: t0 + k + (n === 'far' ? 1.3 : 0) });
-      x.save(); x.scale(sc, sc); try { stage.drawBattle(x, W / sc, H / sc, { [s.by]: side(s.by), [lose]: side(lose), kick: after < 0 ? 0 : Math.max(0, 1 - after * 2.2) }); } finally { x.restore(); } } };
+      // squared up, a straight arm at the blow (these players have no punch of their own), then one celebrates and one does not
+      const after = k - s.hit, jab = after > -.2 && after < .3, side = n => ({ av: av[n], name: n === s.by && jab ? has('point', 'stance') : after < 0 ? 'stance' : n === s.by ? win : sad, t: n === s.by && jab ? after + .3 : after < 0 ? 1 : after + (n === s.by ? -.2 : .12), time: t0 + k + (n === 'far' ? 1.3 : 0) });
+      const top = Math.round(H * .11); x.fillStyle = '#0a0f1a'; x.fillRect(0, 0, W, H); // room for the names above their heads
+      x.save(); x.translate(0, top); x.scale(sc, sc); try { stage.drawBattle(x, W / sc, (H - top) / sc, { [s.by]: side(s.by), [lose]: side(lose), kick: after < 0 ? 0 : Math.max(0, 1 - after * 2.2) }); } finally { x.restore(); } } };
   }
   // the boxing ring (site/arena3d.js, fight3d.js, motion3d.js), when this version of the site has it
   async function arena(T, av, W, H, job){
