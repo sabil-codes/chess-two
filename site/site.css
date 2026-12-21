@@ -235,3 +235,9 @@ main{flex:1;padding:40px 0 80px}
   .btn{min-height:44px}
   .btn.sm{min-height:40px}
 }
+/* (overnight) an 8-bit loading line: three pixel blocks hop in turn before the text */
+.loading8{display:flex;align-items:center;gap:12px;font-family:"Courier New",ui-monospace,monospace;font-weight:700;letter-spacing:.04em}
+.loading8::before{content:"";width:8px;height:8px;background:#f1c96a;flex:none;
+  box-shadow:12px 0 0 #5aa9ff,24px 0 0 #e8404a;margin-right:24px;animation:hop8 .9s steps(3) infinite}
+@keyframes hop8{0%{transform:translateY(0)}33%{transform:translateY(-6px)}66%{transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.loading8::before{animation:none}}

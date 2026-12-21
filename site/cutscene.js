@@ -135,7 +135,10 @@
         side.dataset.who = key; side.classList.remove('in'); side.innerHTML = '';
         var u = who === 'player' ? '' : (fu || art('poses/' + who + '-intro') || art('portraits/' + who));
         if (u){ var im = h('img'); im.src = u; im.alt = ''; side.appendChild(im); }
-        else if (o.portrait){ var cv = o.portrait(who); if (cv) side.appendChild(cv); }
+        else if (o.portrait){ var cv = o.portrait(who); if (cv){ side.appendChild(cv);
+          // a live 3D portrait: drawn every frame while it is on screen, so its face talks and breathes
+          if (cv._tick){ var t0 = performance.now(), mine = side.dataset.who; (function live(){ if (c.dead || side.dataset.who !== mine || !cv.isConnected) return;
+            try { cv._tick((performance.now() - t0) / 1000); } catch (e) { return; } requestAnimationFrame(live); })(); } } }
         if (!side.firstChild){ side.dataset.who = ''; return; }
         void side.offsetWidth; sfx('select');
       }

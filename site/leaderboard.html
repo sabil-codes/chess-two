@@ -38,7 +38,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
 
   function fetchLeaderboard() {
     updateButtons();
-    card.innerHTML = '<p class="muted">Loading…</p>';
+    card.innerHTML = '<p class="muted loading8">Loading…</p>';
     C2.api('/api/leaderboard?mode=' + mode).then(render).catch(showError);
   }
 

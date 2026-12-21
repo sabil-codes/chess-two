@@ -54,6 +54,9 @@
 .quirks{font-size:13px;color:var(--muted);margin:0;padding-left:18px}
 .parody{font-size:12px;color:var(--faint)}
 .watch{margin-top:10px}
+.stamp{display:inline-block;margin-left:12px;vertical-align:middle;font:900 12px/1 "Courier New",ui-monospace,monospace;letter-spacing:.18em;color:#5ef0c8;border:2px solid #5ef0c8;padding:4px 7px 3px;transform:rotate(-6deg);box-shadow:0 0 0 2px rgba(94,240,200,.15);animation:stampin .5s cubic-bezier(.3,1.8,.5,1) both}
+@keyframes stampin{from{transform:rotate(-6deg) scale(2.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){.stamp{animation:none}}
 .got{display:flex;flex-wrap:wrap;gap:8px}
 </style>
 </head>
@@ -67,7 +70,7 @@
     <p class="muted bit" data-bit="story"></p>
     <p class="muted" id="who-note" hidden></p>
   </div>
-  <div id="chapters"><p class="muted" style="margin-top:30px">Loading the story…</p></div>
+  <div id="chapters"><p class="muted loading8" style="margin-top:30px">Loading the story…</p></div>
 </main>
 <div class="scene" id="scene" hidden role="dialog" aria-modal="true" aria-labelledby="sc-name">
   <div class="card box">
@@ -116,8 +119,8 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   function chapterHTML(ch){
     const rw = rewardsOf[ch.id] || {}, kit = rw.kit && K && K.kitMap[rw.kit], intro = rw.intro && PK && PK.perkMap['intro-' + rw.intro];
     const got = [kit ? `the ${esc(kit.name)} kit` : '', intro ? `the ${esc(intro.name)} intro` : ''].filter(Boolean).join(' and ');
-    const banner = artURL('chapters/' + ch.id);
-    return `<section class="chapter rise"><div class="chapter-head${banner ? ' has-art' : ''}"${banner ? ` style="background-image:linear-gradient(90deg,rgba(8,14,12,.92),rgba(8,14,12,.55)),url('${banner}')"` : ''}><div><span class="eyebrow">${esc(ch.label || 'Chapter ' + ch.n)} · ${esc(ch.era)}</span><h3 style="font-size:24px;margin-top:4px">${esc(ch.title)}</h3>
+    const banner = artURL('chapters/' + ch.id), cleared = ch.opponents.every(o => state.beaten.includes(o.id));
+    return `<section class="chapter rise"><div class="chapter-head${banner ? ' has-art' : ''}"${banner ? ` style="background-image:linear-gradient(90deg,rgba(8,14,12,.92),rgba(8,14,12,.55)),url('${banner}')"` : ''}><div><span class="eyebrow">${esc(ch.label || 'Chapter ' + ch.n)} · ${esc(ch.era)}</span><h3 style="font-size:24px;margin-top:4px">${esc(ch.title)}${cleared ? '<span class="stamp">CLEARED</span>' : ''}</h3>
       <p class="muted" style="margin:4px 0 0">${esc(ch.blurb)}</p>${(P.scenes || {})[ch.id] ? `<button type="button" class="btn sm watch" data-watch="${esc(ch.id)}">\u25B6 Watch the story</button>` : ''}</div>${got ? `<span class="reward">Finish it for ${got}</span>` : ''}</div>
       <div class="ladder">${ch.opponents.map(o => {
         const beaten = state.beaten.includes(o.id), open = state.open.includes(o.id), next = open && !beaten;
@@ -190,7 +193,9 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   const speak = (who, text) => who === 'narrator' ? (window.SquarelessVoices ? SquarelessVoices.say('narrator', text) : false)
     : who === 'player' ? false : S.find(who) ? S.say(S.find(who).o, text) : false;
   const portraitFor = who => { const x = S.find(who); if (!x) return null; const cv = document.createElement('canvas'); cv.style.width = '300px'; cv.style.height = '400px';
-    document.body.append(cv); portrait(cv, x.o, 'wave', .8, 0); cv.remove(); cv.style.cssText = ''; return cv; };
+    document.body.append(cv); portrait(cv, x.o, 'wave', .8, 0); cv.remove(); cv.style.cssText = '';
+    cv._tick = time => portrait(cv, x.o, 'idle', 0, time);   // (overnight) drawn live in the cutscene, so the mouth moves with the line
+    return cv; };
   function cinematic(ch, scenes, onDone){
     const CS = window.SquarelessCutscene; if (!CS || !scenes.length){ if (onDone) onDone(); return false; }
     CS.play({ label: ch.label || 'Chapter ' + ch.n, title: ch.title, era: ch.era, scenes, banner: artURL('chapters/' + ch.id), art: artURL,
