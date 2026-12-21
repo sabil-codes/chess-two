@@ -15,10 +15,10 @@ test('finds mates and wins loose pieces', () => {
 });
 
 test('avoids a repetition when it is winning', () => {
-  const g = C.create('7k/8/8/8/8/8/1Q6/K7 w - - 0 1');
+  const g = C.create('6k1/8/8/8/8/8/1Q6/K7 w - - 0 1');
   const rng = rngFrom(5);
   for (let i = 0; i < 60 && !g.status().over; i++){
-    const r = AI.think('7k/8/8/8/8/8/1Q6/K7 w - - 0 1', g.list.map(m => m.uci), { nodes: g.turn === 'w' ? 40000 : 3000, book: false, rng });
+    const r = AI.think('6k1/8/8/8/8/8/1Q6/K7 w - - 0 1', g.list.map(m => m.uci), { nodes: g.turn === 'w' ? 40000 : 3000, book: false, rng });
     assert.ok(g.move(r.move));
   }
   assert.equal(g.status().code, 'checkmate', 'queen and king mate a lone king');

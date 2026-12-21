@@ -79,8 +79,8 @@ test('who can still win on time', () => {
 
 test('notation: twins, loose input, FEN, undo and PGN', () => {
   assert.equal(C.create('4k3/8/8/8/8/8/4K3/R6R w - - 0 1').move('a1d1').san, 'Rad1');
-  assert.equal(C.create('R3k3/8/8/8/8/8/4K3/R7 w - - 0 1').move('a1a4').san, 'R1a4');
-  assert.equal(C.create('4k3/8/8/8/Q6Q/8/4K3/7Q w - - 0 1').move('h4e4').san, 'Qh4e4+');
+  assert.equal(C.create('R7/4k3/8/8/8/8/4K3/R7 w - - 0 1').move('a1a4').san, 'R1a4');
+  assert.equal(C.create('2k5/8/8/8/Q6Q/8/3K4/7Q w - - 0 1').move('h4e4').san, 'Qh4e4');
   const g = play('e4 E5 nf3 Nc6 Bb5 a6 bxc6 dxc6 0-0');
   assert.equal(g.list.map(m => m.san).join(' '), 'e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 O-O');
   assert.equal(g.fen(), 'r1bqkbnr/1pp2ppp/p1p5/4p3/4P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 1 5');
