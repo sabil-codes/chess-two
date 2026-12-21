@@ -10,6 +10,23 @@
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js" defer></script>
 <title>Leaderboard · Squareless Chess</title>
+<style>
+/* (overnight) the top three on an 8-bit podium */
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;max-width:620px;margin:22px auto 4px}
+.pod{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:var(--ink);min-width:0}
+.pod .who{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;max-width:100%}
+.pod .who .avatar{transform:scale(1.5);margin:10px 0}
+.pod .nm{font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod .el{font-size:13px;color:var(--muted)}
+.pod .step{width:100%;display:grid;place-items:start center;padding-top:10px;border-radius:10px 10px 4px 4px;font:900 26px/1 "Courier New",ui-monospace,monospace;
+  color:#0b1210;background:var(--m);box-shadow:inset 0 -6px 0 rgba(0,0,0,.25),inset 0 4px 0 rgba(255,255,255,.35);animation:podrise .7s cubic-bezier(.3,1.4,.5,1) both}
+.pod.p1{--m:#f1c96a}.pod.p1 .step{height:120px;animation-delay:.35s}
+.pod.p2{--m:#c9d3dc}.pod.p2 .step{height:86px;animation-delay:.15s}
+.pod.p3{--m:#d4925a}.pod.p3 .step{height:64px;animation-delay:0s}
+.pod.p1 .nm::before{content:"\265B ";color:#f1c96a}
+@keyframes podrise{from{transform:scaleY(0);transform-origin:bottom;opacity:0}}
+tr.me td{background:rgba(241,201,106,.07)}
+</style>
 </head>
 <body>
 <main class="container">
@@ -48,7 +65,9 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
         + '<a href="/play" class="btn primary">Play ranked</a>';
       return;
     }
-    let html = '<table class="table"><thead><tr><th>Rank</th><th>Player</th><th>Rating</th><th>Games</th></tr></thead><tbody>';
+    const pod = (row, n) => row ? `<a class="pod p${n}" href="/u?name=${encodeURIComponent(row.username)}"><span class="who">${C2.avatar(row)}<span class="nm">${C2.flag(row.country)} ${C2.esc(row.username)}</span><span class="el">${C2.esc(row.elo)}</span></span><span class="step">${n}</span></a>` : '<span></span>';
+    let html = rows.length >= 3 ? `<div class="podium" aria-label="Top three">${pod(rows[1], 2)}${pod(rows[0], 1)}${pod(rows[2], 3)}</div>` : '';
+    html += '<table class="table"><thead><tr><th>Rank</th><th>Player</th><th>Rating</th><th>Games</th></tr></thead><tbody>';
     rows.forEach((row, i) => {
       const rank = i + 1;
       const u = C2.esc(row.username);
