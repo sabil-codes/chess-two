@@ -475,10 +475,13 @@ function createLive(opts){
   // a fault in one game ends that game, unrated and unrecorded, and leaves the others alone
   function abandon(g, e){
     console.error('game stopped by a fault', g.id, e);
+    drop(g, 'Something went wrong on our side, so this game doesn\u2019t count.');
+  }
+  function drop(g, reason){
     g.done = true; games.delete(g.id);
     for (const u of [g.white, g.black]){
       if (byUser.get(u.id) === g.id) byUser.delete(u.id);
-      toUser(u.id, { t: 'over', result: { winner: 'draw', reason: 'Something went wrong on our side, so this game doesn\u2019t count.' } });
+      toUser(u.id, { t: 'over', result: { winner: 'draw', reason } });
     }
   }
   function stepGame(g){
@@ -523,6 +526,12 @@ function createLive(opts){
   return {
     wss, games, queues,
     isOnline: uid => sockets.has(uid) && sockets.get(uid).size > 0,
+    // before a restart: tell everyone in a game that it doesn't count, then let their connections go
+    shutdown(){
+      clearInterval(timer); clearInterval(beat);
+      for (const g of [...games.values()]) if (!g.done) drop(g, 'The site is restarting, so this game doesn\u2019t count.');
+      for (const ws of wss.clients) ws.close(1012, 'restarting');
+    },
     close(){ clearInterval(timer); clearInterval(beat); for (const ws of wss.clients) ws.terminate(); wss.close(); },
   };
 }

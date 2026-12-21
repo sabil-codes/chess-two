@@ -280,3 +280,30 @@ test('after signing in, ?next= only leads to pages of this site', () => {
   assert.equal(safeNext('/a/..//evil.example'), '/evil.example', 'a page here, not another site');
   for (const v of ['javascript:alert(1)', 'https://evil.example/', '//evil.example', '/\\evil.example', '/\t/evil.example', 'data:text/html,x', '', null]) assert.equal(safeNext(v), '', String(v));
 });
+
+test('stopping the server tells players, saves, and exits by itself', async () => {
+  const { spawn } = require('node:child_process'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'c2-')), dbPath = path.join(dir, 'x.db');
+  const probe = net.createServer(); await new Promise(r => probe.listen(0, '127.0.0.1', r));
+  const port = probe.address().port; await new Promise(r => probe.close(r));
+  const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'index.js')], { env: { ...process.env, PORT: String(port), DB_PATH: dbPath, SIMULATED_PLAYERS: 'off' } });
+  try {
+    const exited = new Promise(r => srv.on('exit', (code, sig) => r({ code, sig })));
+    await new Promise((ok, bad) => { srv.stdout.on('data', d => /running/.test(d) && ok()); srv.on('exit', () => bad(new Error('did not start'))); });
+    const join = async () => {
+      const cookie = (await fetch(`http://127.0.0.1:${port}/api/guest`, { method: 'POST' })).headers.get('set-cookie').split(';')[0];
+      const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`, { headers: { cookie } }); ws.inbox = []; ws.waiters = [];
+      ws.on('message', d => { const m = JSON.parse(d); ws.inbox.push(m); ws.waiters = ws.waiters.filter(w => !(w.f(m) && (w.ok(m), true))); });
+      ws.closed = new Promise(r => ws.on('close', code => r(code)));
+      await new Promise(r => ws.on('open', r)); send(ws, { t: 'queue', mode: 'turns' }); return ws;
+    };
+    const A = await join(), B = await join();
+    await next(A, is('start')); await next(B, is('start'));
+    const t0 = Date.now(); srv.kill('SIGTERM');
+    assert.match((await next(A, is('over'))).result.reason, /restarting/);
+    assert.equal(await B.closed, 1012);
+    assert.deepEqual(await exited, { code: 0, sig: null });
+    assert.ok(Date.now() - t0 < 2500, 'quickly');
+    assert.equal(fs.existsSync(dbPath + '-wal'), false, 'everything is in the database file');
+  } finally { srv.kill('SIGKILL'); fs.rmSync(dir, { recursive: true, force: true }); }
+});
