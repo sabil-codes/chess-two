@@ -23,10 +23,10 @@
   function jobFor(src, choice, set){
     const i = src.info(), me = src.me() || 'w', them = me === 'w' ? 'b' : 'w', names = Object.assign({}, i.names);
     if (i.person && !set.names){ names[them] = 'Opponent'; if (!src.me()){ names.w = 'White'; names.b = 'Black'; } }
-    return Object.assign({}, i, { tape: src.tape, list: choice.list, game: choice.game, me, names, sound: set.sound, site: site(), phone: small() });
+    return Object.assign({}, i, { tape: src.tape, list: choice.list, game: choice.game, me, names, sound: set.sound, site: site(), phone: small(), ac: src.ac || null });
   }
   function fileName(choice){ const m = choice.list[choice.list.length - 1]; return 'squareless-chess-' + (choice.game ? 'game' : K().label(m)).toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, ''); }
-  function words(choice){ const m = choice.list[choice.list.length - 1]; return (m.kind === 'capture' ? K().label(m) : K().label(m) + '!') + ' Squareless Chess, chess without squares: https://' + site(); }
+  function words(choice){ const m = choice.list[choice.list.length - 1]; return (m.kind === 'capture' ? K().label(m) + '.' : K().label(m) + '!') + ' Squareless Chess, chess without squares: https://' + site(); }
   const key = (choice, set) => choice.list.map(m => m.t.toFixed(3)).join() + '|' + choice.game + '|' + set.names + '|' + set.sound;
 
   function maker(src){
@@ -95,6 +95,8 @@
   // choices: [{text, list, game}], first: which one. straight: the tap that opened it should go on to the share sheet
   function sheet(src, M, choices, first, onClose){
     style();
+    // iPhones only let a sound start from the tap itself, and older ones have to play the clip through to record it
+    if (!src.ac && !root.AudioEncoder) try { src.ac = new (root.AudioContext || root.webkitAudioContext)(); if (src.ac.resume) src.ac.resume().catch(() => {}); } catch (e) { src.ac = null; }
     const set = { names: store.get('names', true), sound: store.get('sound', true) }, info = src.info(); let cur = choices[first] || choices[0], clip = null, link = null, straight = true, closed = false, n = 0;
     const box = document.createElement('div'), back = document.activeElement; box.className = 'clip-sheet';
     box.innerHTML = `<div class="clip-card" role="dialog" aria-modal="true" aria-labelledby="clip-h"><div class="clip-head"><h2 id="clip-h">Share a clip</h2><button type="button" class="clip-x" aria-label="Close">\u00d7</button></div>
@@ -129,7 +131,7 @@
       if (r === 'shared') close(); else if (r === 'tap'){ note.textContent = (clip.note ? clip.note + ' ' : '') + 'Your clip is ready. Press Share.'; go.focus({ preventScroll: true }); }
       else if (r === 'no') note.textContent = 'Sharing didn\u2019t open here. Save the ' + (clip.kind === 'video' ? 'video' : 'picture') + ' and post it from there.';
     }
-    function close(){ if (closed) return; closed = true; n++; document.removeEventListener('keydown', keys, true); clear(); box.remove(); if (M.run && !M.run.done) M.stop(); if (back && back.focus) try { back.focus({ preventScroll: true }); } catch (e) {} if (onClose) onClose(); }
+    function close(){ if (closed) return; closed = true; n++; document.removeEventListener('keydown', keys, true); clear(); box.remove(); if (M.run && !M.run.done) M.stop(); if (src.ac){ try { src.ac.close().catch(() => {}); } catch (e) {} src.ac = null; } if (back && back.focus) try { back.focus({ preventScroll: true }); } catch (e) {} if (onClose) onClose(); }
     function keys(e){
       e.stopPropagation(); // the game's own keys rest while the sheet is up
       if (e.key === 'Escape'){ e.preventDefault(); close(); }

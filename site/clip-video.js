@@ -4,7 +4,8 @@
 // Loaded the first time a clip is made (site/clip-ui.js). window.SquarelessClipVideo:
 //
 //   make(job, {progress(0..1), signal}) -> Promise<{blob, type, ext, kind: 'video'|'picture', way, note}>
-//     job: {tape, list, game, me, names: {w, b}, looks: {w, b}, kit, kitDef, theme, rad, small, site, sound, music, phone}
+//     job: {tape, list, game, me, names: {w, b}, looks: {w, b}, kit, kitDef, theme, rad, small, site, sound, music, phone,
+//           ac: a sound context opened by the tap, for browsers that must record in real time}
 //   ways(caps, sound)  the order in which to try the ways of making the file, from what the browser can do (see capabilities)
 ;(function(root){
   'use strict';
@@ -170,9 +171,10 @@
     const box = av.near.ready && av.far.ready ? await arena(T, av, W, H, job).catch(() => null) : null;
     if (box) return { how: 'arena', dispose(){ box.dispose(); free(); }, sent: 0, draw(x, k, dt, s){
       if (this.sent < 1){ this.sent = 1; box.fight.event('launch', { by: s.by, eta: s.hit, power: s.power }); }
-      if (this.sent < 2 && k >= s.hit - (s.ko ? .12 : .02)){ this.sent = 2; if (s.ko) box.fight.event('over', { winner: s.by }); else box.fight.event('capture', { by: s.by, power: s.power, streak: 1 }); }
+      if (this.sent < 2 && k >= s.hit - .15){ this.sent = 2; /* their fist needs about this long to arrive */ if (s.ko) box.fight.event('over', { winner: s.by }); else box.fight.event('capture', { by: s.by, power: s.power, streak: 1 }); }
       box.arena.render(W, H, Math.min(.05, dt)); x.drawImage(box.canvas, 0, 0, W, H); } };
     const stage = A3.createStage(T) || A3.pictureStage(); if (!stage || !stage.drawBattle){ free(); return null; }
+    if (stage.picture){ stage.drawBattle(canvasOf(90, 160).getContext('2d'), 90, 160, { near: { av: av.near }, far: { av: av.far } }); await wait(900); } // its pictures load when first drawn
     const has = (n, or) => A3.POSES.indexOf(n) >= 0 ? n : or, dpr = stage.renderer ? stage.renderer.domElement && Math.min(2, root.devicePixelRatio || 1) : 1, sc = Math.max(1, dpr), t0 = 3;
     const win = has(shot.ko ? 'win' : 'flex', 'cheer'), sad = has(shot.ko ? 'lose' : 'facepalm', 'think');
     return { how: 'stage', dispose(){ try { stage.dispose(); if (stage.renderer) stage.renderer.forceContextLoss(); } catch (e) {} free(); }, draw(x, k, dt, s){
@@ -249,17 +251,17 @@
     const file = root.SquarelessMP4.mux({ video: { width: W, height: H, avcC, chunks: V }, audio: A.length ? { codec, rate: RATE, channels: 2, config: cfgA, chunks: A } : null });
     return new Blob([file], { type: 'video/mp4' });
   }
-  async function record(S, audio, type, o){ // the browser's recorder: the clip plays once in real time while it records
+  async function record(S, audio, type, o, ready){ // the browser's recorder: the clip plays once in real time while it records
     if (document.hidden) throw new Error('hidden');
     S.draw(0); const stream = S.canvas.captureStream(FPS), parts = []; let ac = null, src = null, rec;
     try {
-      if (audio){ ac = new (root.AudioContext || root.webkitAudioContext)(); if (ac.state !== 'running') await within(ac.resume(), 800); if (ac.state !== 'running') throw new Error('no sound yet'); const d = ac.createMediaStreamDestination(); src = ac.createBufferSource(); src.buffer = audio; src.connect(d); d.stream.getAudioTracks().forEach(t => stream.addTrack(t)); }
+      if (audio){ ac = ready || new (root.AudioContext || root.webkitAudioContext)(); if (ac.state !== 'running') await within(ac.resume(), 800); if (ac.state !== 'running') throw new Error('no sound yet'); const d = ac.createMediaStreamDestination(); src = ac.createBufferSource(); src.buffer = audio; src.connect(d); d.stream.getAudioTracks().forEach(t => stream.addTrack(t)); }
       rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 7e6, audioBitsPerSecond: 128000 }); rec.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
       const done = new Promise((ok, bad) => { rec.onstop = ok; rec.onerror = e => bad(e.error || new Error('recorder')); });
       rec.start(); if (src) src.start(); const t0 = performance.now(), dur = S.plan.dur;
       await Promise.race([done, (async () => { for (;;){ aborted(o.signal); if (document.hidden) throw new Error('hidden'); const u = (performance.now() - t0) / 1000; if (u >= dur) break; S.draw(u); if (o.progress) o.progress(u / dur * .97); await new Promise(ok => requestAnimationFrame(ok)); } })()]);
       if (rec.state !== 'inactive') rec.stop(); await done;
-    } finally { try { if (rec && rec.state !== 'inactive') rec.stop(); } catch (e) {} stream.getTracks().forEach(t => t.stop()); if (ac) try { ac.close(); } catch (e) {} }
+    } finally { try { if (rec && rec.state !== 'inactive') rec.stop(); } catch (e) {} stream.getTracks().forEach(t => t.stop()); if (ac && !ready) try { ac.close(); } catch (e) {} }
     const b = new Blob(parts, { type: type.split(';')[0] }); if (!b.size) throw new Error('the recorder made nothing'); return b;
   }
   const still = S => { const u = S.best(); for (let t = Math.max(0, u - .6); t < u; t += 1 / FPS) S.draw(t); S.draw(u); return new Promise((ok, bad) => S.canvas.toBlob(b => b ? ok(b) : bad(new Error('no picture')), 'image/jpeg', .92)); };
@@ -279,7 +281,7 @@
           if (way === 'mp4') return done(await encode(S, audio, caps, audio ? 'aac' : null, o), 'video', 'mp4');
           if (way === 'mp4-opus') return done(await encode(S, audio, caps, audio ? 'opus' : null, o), 'video', 'mp4', audio ? NOTE['mp4-opus'] : '');
           if (way === 'mp4-silent') return done(await encode(S, null, caps, null, o), 'video', 'mp4', NOTE['mp4-silent']);
-          if (way === 'record'){ const webm = !/mp4/.test(caps.record); return done(await record(S, audio, caps.record, o), 'video', webm ? 'webm' : 'mp4', webm ? NOTE.webm : ''); }
+          if (way === 'record'){ const webm = !/mp4/.test(caps.record); return done(await record(S, audio, caps.record, o, job.ac), 'video', webm ? 'webm' : 'mp4', webm ? NOTE.webm : ''); }
           return done(await still(S), 'picture', 'jpg', NOTE.picture);
         } catch (e) { if (e && e.name === 'AbortError') throw e; tried.push(way + ': ' + (e && e.message)); }
       }
