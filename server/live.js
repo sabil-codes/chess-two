@@ -82,6 +82,7 @@ function createLive(opts){
   const rooms = new Map();                       // challenge id -> Set of user ids waiting there
   const ch = opts.challenges || null;
   if (ch) ch.onChange(c => {
+    if (!MODES.includes(c.mode)) return; // regular chess challenges belong to server/chess.js
     const msg = { t: 'challenge', c: ch.view(c) };
     toUser(c.to.id, msg); toUser(c.from.id, msg);
     if (c.status === 'accepted') tryStart(c);
@@ -208,7 +209,7 @@ function createLive(opts){
       leaveQueues(user.id); send(ws, { t: 'cancelled' });
     } else if (m.t === 'join'){
       const c = ch && typeof m.challenge === 'string' && ch.get(m.challenge);
-      if (!c || (c.from.id !== user.id && c.to.id !== user.id) || (c.status !== 'pending' && c.status !== 'accepted'))
+      if (!c || !MODES.includes(c.mode) || (c.from.id !== user.id && c.to.id !== user.id) || (c.status !== 'pending' && c.status !== 'accepted'))
         return send(ws, { t: 'error', error: 'That challenge is no longer open.' });
       if (byUser.has(user.id)) return send(ws, { t: 'error', error: 'you already have a game in progress' });
       leaveQueues(user.id); leaveRooms(user.id);

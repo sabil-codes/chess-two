@@ -56,7 +56,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
     $('waiting').innerHTML = w.join(''); $('waiting-card').hidden = !w.length;
     $('friends').innerHTML = state.friends.length ? state.friends.map(u => row(u, B('challenge', 'Challenge', 'primary') + B('remove', 'Remove', 'ghost'))).join('')
       : '<p class="muted">No friends yet. Find a player above, or open someone\u2019s profile from the leaderboard.</p>';
-    const s = chal.outgoing.map(c => `<div class="person" data-cid="${esc(c.id)}">${who(c.to, ` <span class="muted" style="font-weight:400">\u00B7 ${c.status === 'accepted' ? 'accepted your' : 'your'} ${c.rated ? 'rated' : 'unrated'} ${C2.MODE[c.mode]} challenge</span>`)}<div class="acts"><a class="btn sm primary" href="/chess-two/?challenge=${encodeURIComponent(c.id)}">Go to game</a>${B('cancel-c', 'Cancel', 'ghost')}</div></div>`)
+    const s = chal.outgoing.map(c => `<div class="person" data-cid="${esc(c.id)}">${who(c.to, ` <span class="muted" style="font-weight:400">\u00B7 ${c.status === 'accepted' ? 'accepted your' : 'your'} ${c.rated ? 'rated' : 'unrated'} ${C2.MODE[c.mode]} challenge</span>`)}<div class="acts"><a class="btn sm primary" href="${C2.gameUrl(c)}">Go to game</a>${B('cancel-c', 'Cancel', 'ghost')}</div></div>`)
       .concat(state.outgoing.map(u => row(u, B('remove', 'Cancel request', 'ghost'), ' <span class="muted" style="font-weight:400">\u00B7 friend request sent</span>')));
     $('sent').innerHTML = s.join(''); $('sent-card').hidden = !s.length;
     search();
@@ -86,7 +86,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
       b.disabled = true;
       if (a === 'add') await C2.api('/api/friends/' + encodeURIComponent(name), {});
       if (a === 'remove') await C2.api('/api/friends/' + encodeURIComponent(name), null, 'DELETE');
-      if (a === 'accept-c'){ await C2.api('/api/challenges/' + encodeURIComponent(cid) + '/accept', {}); location.href = '/chess-two/?challenge=' + encodeURIComponent(cid); return; }
+      if (a === 'accept-c'){ await C2.api('/api/challenges/' + encodeURIComponent(cid) + '/accept', {}); location.href = C2.gameUrl(chal.incoming.find(c => c.id === cid) || { id: cid }); return; }
       if (a === 'decline-c') await C2.api('/api/challenges/' + encodeURIComponent(cid) + '/decline', {});
       if (a === 'cancel-c') await C2.api('/api/challenges/' + encodeURIComponent(cid) + '/cancel', {});
     } catch (x) { C2.toast(x.message); }

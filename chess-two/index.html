@@ -2117,7 +2117,7 @@ function rkUi(){
   el('rk-cancel').hidden = !RK || RK.state === 'playing' || RK.state === 'over';
   el('rk-resign').hidden = !RK || RK.state !== 'playing';
 }
-const MODE_NAME = {turns:'turn-based', realtime:'real-time'};
+const MODE_NAME = {turns:'turn-based', realtime:'real-time', chess:'regular chess'};
 // challenge: join that challenge (see /friends) instead of the ranked queue
 function rkStart(mode, challenge){
   if (!SITE_USER){ // ask who this is first, so a logged-out visitor gets the guest offer without a failed connection
@@ -2694,11 +2694,12 @@ async function chPoll(){
   let d; try { const r = await fetch('/api/challenges'); if (!r.ok) return; d = await r.json(); } catch (e) { return; }
   const box = el('rk-invites');
   box.innerHTML = RK ? '' : d.incoming.map(c => '<p class="note"><b>'+C2esc(c.from.username)+'</b> challenges you to '+(c.rated ? 'a rated' : 'an unrated')+' '+MODE_NAME[c.mode]+' game.</p>'
-    +'<div class="row"><button class="primary" data-ch="accept" data-id="'+C2esc(c.id)+'">Play</button><button data-ch="decline" data-id="'+C2esc(c.id)+'">Decline</button></div>').join('');
+    +'<div class="row"><button class="primary" data-ch="accept" data-mode="'+C2esc(c.mode)+'" data-id="'+C2esc(c.id)+'">Play</button><button data-ch="decline" data-id="'+C2esc(c.id)+'">Decline</button></div>').join('');
 }
 el('rk-invites').addEventListener('click', async e => {
   const b = e.target.closest('button[data-ch]'); if (!b) return;
   const id = b.dataset.id, r = await fetch('/api/challenges/'+encodeURIComponent(id)+'/'+b.dataset.ch,{method:'POST',headers:{'content-type':'application/json'},body:'{}'}).catch(() => null);
+  if (b.dataset.ch === 'accept' && r && r.ok && b.dataset.mode === 'chess'){ location.href = '/chess?challenge='+encodeURIComponent(id); return; } // regular chess has its own page
   if (b.dataset.ch === 'accept' && r && r.ok){ el('rk-invites').innerHTML = ''; try { history.replaceState(null,'','?challenge='+encodeURIComponent(id)); } catch (x) {} boot = 1; rkStart('turns',id); }
   else chPoll();
 });

@@ -16,6 +16,7 @@ const { shopRouter, buddyLook, emotesOf } = require('./shop.js');
 const { puzzlesRouter } = require('./puzzles.js');
 const { presenceRouter } = require('./presence.js');
 const community = require('./community.js');
+const { createChess, chessRouter } = require('./chess.js');
 const { progressRouter, addXp } = require('./progress.js');
 const { createAssets, smallJson } = require('./assets.js');
 
@@ -59,6 +60,7 @@ function createApp(opts = {}){
   app.use('/api', puzzlesRouter(db));
   app.use('/api', progressRouter(db, { storyMinMs: opts.storyMinMs }));
   app.use('/api', presenceRouter(db, () => live));
+  app.use('/api/chess', chessRouter(db, () => chess)); // regular chess (server/chess.js)
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
 
   // pages, scripts, models and media: compressed, and kept by the browser until the file changes (server/assets.js)
@@ -102,7 +104,7 @@ function createApp(opts = {}){
     },
   };
 
-  let live = null;
+  let live = null, chess = null;
   // attach(httpServer) starts live ranked games on /ws for that server
   function attach(server){
     live = createLive(Object.assign({
@@ -125,10 +127,19 @@ function createApp(opts = {}){
       emotes: u => emotesOf(db, getRow(u.id) || u),
       community: opts.community === false ? null : communityHooks,
     }, opts.live || {}));
-    server.on('close', () => live.close());
+    // regular chess has its own socket (/chess-ws), rating and games
+    chess = createChess(Object.assign({
+      server, db, challenges, getUser: getRow,
+      authenticate: req => userFromToken(db, tokenFromCookieHeader(req.headers.cookie)),
+      persona: opts.community === false ? null : communityHooks.persona,
+      busyElsewhere: id => [...live.games.values()].some(g => !g.done && (g.white.id === id || g.black.id === id)),
+    }, opts.chess || {}));
+    const quit = live.shutdown; // a clean stop, where the server has one, ends regular chess games politely too
+    if (quit) live.shutdown = () => { chess.shutdown(); quit(); };
+    server.on('close', () => { live.close(); chess.close(); });
     return live;
   }
-  return { app, db, attach, challenges, get live(){ return live; } };
+  return { app, db, attach, challenges, get live(){ return live; }, get chess(){ return chess; } };
 }
 
 module.exports = { createApp };

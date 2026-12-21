@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta property="og:site_name" content="Squareless Chess">
+<meta property="og:title" content="Squareless Chess">
+<meta property="og:description" content="Chess without squares. Launch your pieces along their chess lines; the first thing they hit is taken.">
+<meta property="og:image" content="https://squarelesschess.com/icons/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1210">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+<link rel="stylesheet" href="/chess.css">
+<script src="/sfx.js" defer></script>
+<script src="/engine/chess.js" defer></script>
+<script src="/engine/chess-ai.js" defer></script>
+<script src="/chess-board.js" defer></script>
+<script src="/chess-page.js" defer></script>
+<title>Regular chess · Squareless Chess</title>
+<meta name="description" content="Normal chess with the standard rules: play the computer, a friend by link, or a ranked game.">
+</head>
+<body>
+<main class="container rc">
+  <div class="stack rise rc-head" style="--gap:10px"><span class="eyebrow">Regular chess</span><h1 class="rc-title">Normal chess, squares and all</h1>
+    <p class="muted">The standard rules you already know: 64 squares, check and checkmate, with a rating of its own. Looking for pieces that fly? <a href="/play">Play Squareless Chess</a>.</p></div>
+
+  <div id="lobby" hidden>
+    <div class="card" id="notice" hidden></div>
+    <div class="rc-lobby">
+      <section class="card stack rise d1" aria-labelledby="h-cpu" style="--gap:16px">
+        <div class="rc-sec"><h2 id="h-cpu">Play the computer</h2><span class="pill">Never rated</span></div>
+        <div class="rc-levels" id="levels" role="group" aria-label="Computer level"></div>
+        <p class="muted" id="level-about"></p>
+        <div class="rc-opts">
+          <div class="field"><span class="rc-label" id="l-side">You play</span><div class="seg" data-k="side" role="group" aria-labelledby="l-side"><button type="button" data-v="w">White</button><button type="button" data-v="random">Either</button><button type="button" data-v="b">Black</button></div></div>
+          <div class="field"><label for="cpu-tc">Clock</label><select class="input" id="cpu-tc"><option value="">No clock</option><option value="3+2">3 min + 2 s a move</option><option value="5+0">5 min</option><option value="10+0">10 min</option><option value="15+10">15 min + 10 s a move</option></select></div>
+        </div>
+        <div class="rc-row-btns"><button class="btn primary lg" id="go-cpu" type="button">Play</button><button class="btn" id="go-two" type="button">Two players, one screen</button></div>
+      </section>
+      <div class="stack" style="--gap:20px">
+        <section class="card stack rise d2" aria-labelledby="h-ranked" style="--gap:14px">
+          <div class="rc-sec"><h2 id="h-ranked">Ranked</h2><span class="pill">Your rating <b class="num" id="my-elo">1200</b></span></div>
+          <div class="rc-tcs" id="ranked" role="group" aria-label="Ranked games by clock"></div>
+          <p class="hint" id="ranked-note">Paired with someone near your rating.* This rating is only for regular chess.</p>
+        </section>
+        <section class="card stack rise d3" aria-labelledby="h-friend" style="--gap:14px">
+          <h2 id="h-friend">Play a friend</h2>
+          <div class="rc-opts">
+            <div class="field"><label for="link-tc">Clock</label><select class="input" id="link-tc"></select></div>
+            <div class="field"><label for="link-color">You play</label><select class="input" id="link-color"><option value="random">Either</option><option value="w">White</option><option value="b">Black</option></select></div>
+          </div>
+          <label class="rc-check"><input type="checkbox" id="link-rated"> Count it for our ratings</label>
+          <div class="rc-row-btns"><button class="btn primary" id="go-link" type="button">Make a link</button><a class="btn" href="/friends" id="go-friends">Challenge from Friends</a></div>
+        </section>
+      </div>
+      <section class="card rise d3 rc-wide" id="recent-card" hidden><h2>Your games</h2><div id="recent"></div></section>
+    </div>
+  </div>
+
+  <div id="wait" class="card stack rc-wait" style="--gap:16px" hidden aria-live="polite">
+    <h2 id="wait-title"></h2><p class="muted" id="wait-text"></p>
+    <div id="wait-link" class="rc-link" hidden><label class="sr-only" for="link-url">Link for your friend</label><input class="input" id="link-url" readonly><button class="btn primary" id="copy-link" type="button">Copy link</button></div>
+    <div class="rc-row-btns" id="wait-btns"></div>
+  </div>
+
+  <div id="play" class="rc-play" hidden>
+    <div class="rc-left">
+      <div class="rc-bar" id="bar-top"></div>
+      <div id="board"></div>
+      <div class="rc-bar" id="bar-low"></div>
+    </div>
+    <div class="rc-side">
+      <div class="card stack rc-status" style="--gap:12px"><div class="rc-sec"><span class="eyebrow" id="g-kind"></span><span class="muted num" id="g-tc"></span></div>
+        <p id="g-status" role="status"></p><p class="muted" id="g-sub" hidden></p><div class="rc-row-btns" id="g-ask" hidden></div></div>
+      <div class="card rc-moves"><div id="moves" role="group" aria-label="Moves"></div>
+        <div class="rc-nav"><button class="btn sm" id="n-first" type="button" aria-label="First move">|&lt;</button><button class="btn sm" id="n-prev" type="button" aria-label="Move back">&lt;</button><button class="btn sm" id="n-next" type="button" aria-label="Move on">&gt;</button><button class="btn sm" id="n-last" type="button" aria-label="Latest move">&gt;|</button></div></div>
+      <div class="card stack" id="check-card" style="--gap:12px" hidden></div>
+      <div class="rc-row-btns" id="g-btns"></div>
+      <form id="type-move" class="rc-type"><label class="sr-only" for="type-in">Type a move</label><input class="input" id="type-in" placeholder="Or type a move, like Nf3" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" type="submit">Play it</button></form>
+      <div class="rc-tools"><button class="btn ghost sm" id="t-flip" type="button">Flip board</button><button class="btn ghost sm" id="t-hints" type="button"></button><button class="btn ghost sm" id="t-sound" type="button"></button></div>
+    </div>
+  </div>
+  <div class="sr-only" id="say" aria-live="assertive"></div>
+</main>
+</body>
+</html>

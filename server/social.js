@@ -10,15 +10,16 @@ const crypto = require('node:crypto');
 const express = require('express');
 const { requireUser } = require('./auth.js');
 const community = require('./community.js');
+const { tcOf } = require('./chess.js');
 
-const MODES = ['turns', 'realtime'];
+const MODES = ['turns', 'realtime', 'chess']; // 'chess' is regular chess (server/chess.js), with a time control c.tc
 const TTL = 10 * 60 * 1000;
 const MAX_OPEN = 5; // challenges one player can have waiting at once
 
 function createChallenges(now = Date.now){
   const all = new Map(); // id -> challenge
   const listeners = new Set();
-  const view = c => ({ id: c.id, mode: c.mode, rated: c.rated, status: c.status, created_at: c.created,
+  const view = c => ({ id: c.id, mode: c.mode, tc: c.tc, rated: c.rated, status: c.status, created_at: c.created,
     from: { username: c.from.username, country: c.from.country || 'US', avatar: c.from.avatar || '' },
     to: { username: c.to.username, country: c.to.country || 'US', avatar: c.to.avatar || '' } });
   function sweep(){
@@ -42,7 +43,7 @@ function createChallenges(now = Date.now){
         outgoing: list.filter(c => c.from.id === uid && (c.status === 'pending' || c.status === 'accepted')).map(view),
       };
     },
-    create(from, to, mode, rated){
+    create(from, to, mode, rated, tc){
       sweep();
       const open = [...all.values()].filter(c => c.from.id === from.id && c.status === 'pending');
       if (open.length >= MAX_OPEN) return { error: 'You already have ' + MAX_OPEN + ' challenges waiting. Cancel one first.' };
@@ -51,7 +52,7 @@ function createChallenges(now = Date.now){
       const c = { id: crypto.randomUUID(),
         from: { id: from.id, username: from.username, country: from.country || 'US', avatar: from.avatar || '' },
         to: { id: to.id, username: to.username, country: to.country || 'US', avatar: to.avatar || '' },
-        mode, rated: !!rated, status: 'pending', created: now(), changed: now() };
+        mode, tc: tc || undefined, rated: !!rated, status: 'pending', created: now(), changed: now() };
       all.set(c.id, c);
       for (const fn of listeners) fn(c);
       return { challenge: c };
@@ -131,12 +132,13 @@ function socialRouter(db, challenges){
   // ---- challenges ----
   r.get('/challenges', requireUser, (req, res) => res.json(challenges.forUser(req.user.id)));
   r.post('/challenges', requireUser, (req, res) => {
-    const { to, mode, rated } = req.body || {};
-    if (!MODES.includes(mode)) return bad(res, 400, 'Pick turn-based or real-time.');
+    const { to, mode, rated, tc } = req.body || {};
+    if (!MODES.includes(mode)) return bad(res, 400, 'Pick turn-based, real-time or regular chess.');
+    if (mode === 'chess' && !tcOf(tc)) return bad(res, 400, 'Pick a time control.');
     const u = byName(to);
     if (!u || u.pass_hash === '!') return bad(res, 404, 'No such player.');
     if (u.id === req.user.id) return bad(res, 400, 'You can’t challenge yourself.');
-    const out = challenges.create(req.user, u, mode, rated !== false);
+    const out = challenges.create(req.user, u, mode, rated !== false, mode === 'chess' ? tc : null);
     if (out.error) return bad(res, 429, out.error);
     res.status(201).json(challenges.view(out.challenge));
   });
