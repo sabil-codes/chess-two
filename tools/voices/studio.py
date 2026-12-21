@@ -22,6 +22,7 @@ CACHE = os.path.expanduser(os.environ.get('VOICE_CACHE', '~/ImaginationStudio-ex
 CHECK_DIR = os.path.expanduser('~/Desktop/squareless-voice-check')
 KEY_FILE = os.path.expanduser('~/ImaginationStudio/access-key')
 BATCH = int(os.environ.get('VOICE_BATCH', '6'))
+POLL = float(os.environ.get('VOICE_POLL', '3'))
 TEXT_KEYS = ['text', 'script', 'prompt', 'line', 'input', 'content', 'transcript']
 DESC_KEYS = ['voice_prompt', 'voice_description', 'speaker_description', 'description', 'instructions', 'instruct', 'style', 'caption']
 SEED_KEYS = ['seed', 'speaker_seed', 'voice_seed']
@@ -129,7 +130,7 @@ def run_batch(kind, base, keys, vmap, items, title):
             st = str(js.get('status', '')).lower() if isinstance(js, dict) else ''
             if st in ('done', 'finished', 'complete', 'completed'): break
             if st in ('failed', 'error', 'cancelled', 'canceled'): die(f'voice job {jid} for {who} ended as {st}: {str(js.get("error") or js)[:400]}')
-            time.sleep(3)
+            time.sleep(POLL)
         outs = outputs(js)
         if not outs or not fetch_audio(outs[0], dest): die(f'voice job {jid} finished but its audio could not be found: {str(js)[:400]}')
         res.append((dest, round(time.time() - t0, 1)))
