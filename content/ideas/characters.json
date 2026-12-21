@@ -1,0 +1,126 @@
+{
+  "about": "New original cartoon characters for the avatar shop and story extras: friendly, silly, never based on a living person.",
+  "target": 20,
+  "ideas": [
+    {
+      "id": "characters-001",
+      "title": "The Pawn with a Big Ego",
+      "pitch": "A pawn who insists everyone call him 'Your Majesty' despite being on the second rank. Wears a paper crown that keeps sliding over his eyes.",
+      "effort": "S"
+    },
+    {
+      "id": "characters-002",
+      "title": "Knight the Confused",
+      "pitch": "A knight who always arrives at the wrong square, apologizing profusely while doing a little dance of embarrassment. Carries a tiny map upside down.",
+      "effort": "S"
+    },
+    {
+      "id": "characters-003",
+      "title": "Bishop the Preacher",
+      "pitch": "A bishop who narrates every move like a sports commentator, complete with dramatic pauses and a tiny megaphone made from a pawn.",
+      "effort": "S"
+    },
+    {
+      "id": "characters-004",
+      "title": "Rook the Fort",
+      "pitch": "A rook who treats every square like a castle wall, polishing it with a handkerchief before stepping on it. Very proud of his straight lines.",
+      "effort": "S"
+    },
+    {
+      "id": "characters-005",
+      "title": "Queen the Socialite",
+      "pitch": "A queen who stops to chat with every piece on the board, asking about their families and whether they've eaten. The most popular piece at tea time.",
+      "effort": "S"
+    },
+    {
+      "id": "characters-006",
+      "title": "King the Sleepy",
+      "pitch": "A king who falls asleep mid-game, snoring softly while his queen fights on. Wakes up startled every time someone says 'check'.",
+      "effort": "S"
+    },
+    {
+      "id": "characters-007",
+      "title": "The Gambit Guru",
+      "pitch": "A character who throws pieces away for fun, claiming it's 'advanced strategy'. His opponents are always confused but impressed by his confidence.",
+      "effort": "M"
+    },
+    {
+      "id": "characters-008",
+      "title": "The En Passant Detective",
+      "pitch": "A detective character who only appears when en passant is possible, pointing dramatically at the square and declaring 'I see you!'",
+      "effort": "M"
+    },
+    {
+      "id": "characters-009",
+      "title": "Pawn Star",
+      "pitch": "A pawn who dreams of promotion and practices walking forward in the mirror. Collects tiny crowns and frames them on the wall.",
+      "effort": "S"
+    },
+    {
+      "id": "characters-010",
+      "title": "The Forker",
+      "pitch": "A mischievous knight who loves creating forks, giggling as he splits two pieces at once. Carries a tiny pitchfork as a prop.",
+      "effort": "S"
+    },
+    {
+      "id": "characters-011",
+      "title": "The Castling Coach",
+      "pitch": "An enthusiastic coach who demonstrates castling moves with arm waves and cheerleading. Always yells 'Go king, go rook!'",
+      "effort": "M"
+    },
+    {
+      "id": "characters-012",
+      "title": "The Stalemate Scholar",
+      "pitch": "A quiet character who celebrates stalemate like a victory, holding up a sign that says 'Draw is a win!' to confused opponents.",
+      "effort": "S"
+    },
+    {
+      "id": "characters-013",
+      "title": "Rook Rocket",
+      "pitch": "A rook with rocket boots who zooms straight down files, leaving a trail of sparkles. Claims he's 'too fast for tactics'.",
+      "effort": "M"
+    },
+    {
+      "id": "characters-014",
+      "title": "The Pin Master",
+      "pitch": "A character who loves pinning pieces, drawing invisible strings on his board and pretending to pull them like a puppeteer.",
+      "effort": "M"
+    },
+    {
+      "id": "characters-015",
+      "title": "Bishop the Teapot",
+      "pitch": "A bishop shaped like a teapot with steam coming from his spout. Offers everyone tea after each move, even in blitz games.",
+      "effort": "M"
+    },
+    {
+      "id": "characters-016",
+      "title": "The Zugzwang Wizard",
+      "pitch": "A wizard who makes opponents move when they'd rather pass, cackling as they pick up their pieces against their will.",
+      "effort": "L"
+    },
+    {
+      "id": "characters-017",
+      "title": "Knight the Hopper",
+      "pitch": "A spring-loaded knight who bounces around the board, landing in unexpected places. His motto: 'Why walk when you can hop?'",
+      "effort": "M"
+    },
+    {
+      "id": "characters-018",
+      "title": "The Endgame Elder",
+      "pitch": "An old sage with a long beard made of thread, reciting endgame tablebases like poetry. Every piece listens respectfully.",
+      "effort": "M"
+    },
+    {
+      "id": "characters-019",
+      "title": "Queen the Quick",
+      "pitch": "A queen who moves so fast she leaves afterimages, claiming she's 'practicing for the speed tournament'. Always late to think.",
+      "effort": "M"
+    },
+    {
+      "id": "characters-020",
+      "title": "The Checkmate Clown",
+      "pitch": "A jester character who announces checkmate with a honk and a shower of confetti. Losers get a participation balloon.",
+      "effort": "M"
+    }
+  ]
+}

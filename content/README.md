@@ -65,3 +65,34 @@ opponent id of that chapter. Example:
   { "who": "player", "text": "Is that a book about you?" },
   { "who": "nimzowitsch", "text": "It is a book about everything. Chapter one: me." } ] }
 ```
+
+## Batch 4 formats (Dec 21)
+
+| Folder | One file is | Format |
+|---|---|---|
+| `challenges/<season>-weeks-<a>-<b>.json` | weekly challenges for some weeks of a season | see below |
+| `sets/<set id>.json` | a themed set: matching items sold alone or together | see below |
+| `designs/opponents/<id>.json` | a friendlier, distinct look for one story opponent, in words | see below |
+| `specs/<name>.json` | a feature written down well enough to build and test | see below |
+
+Every Battle Pass `coins` reward is named exactly `Coins`: the game has one currency name.
+
+Weekly challenges: keep `season`, `about`, `first_week` and `last_week` from the seed; `weeks` has one entry per week
+(`week` counting up from `first_week`), each with `free` and `premium`, exactly 3 challenges each. A challenge is
+`{id: "<season>-w<week>-f1" (p1.. for premium), title (50), goal (140), track, count (1 to 20), xp (25 to 200, a
+multiple of 5), piece?}`. `track` is what the server counts: online-win, online-game, story-win, puzzle-solve, capture,
+checkmate, promote, castle, check. `piece` (p n b r q k) only with capture or checkmate ("checkmate with a knight").
+
+Sets: `{id (the file name), name (40), theme (140), pitch (240), discount_percent (10 to 40), items: 3 to 6 of {slot,
+existing, id, name (40), pitch?}}`. `slot` is head, face, back, hand, pet, board, emote, intro, kit or skin (at most one
+item per gear slot). `existing: true` means an id from the shop (site/perks.js, or gear-/skin- ids from site/avatars.js);
+a new item has `existing: false`, an id starting `set-<set id>-` and a `pitch` (160). At least one item is new.
+
+Design specs: `{id, summary (240), silhouette, expression, avoid (160 each), palette (3 to 5 #rrggbb), outfit {top,
+bottom, shoes} (100 each), hair {style, color #rrggbb}, gear? {head, face, back, hand, pet} (100 each, words)}`. `id` is
+a slot in chapters.json. Friendly and cartoonish: no skulls, blood, fangs, scars, claws or anything creepy or menacing.
+The real surname appears nowhere. `hair.style` is one of short, side-parted, swept-back, curly, wavy, bald, balding,
+long, bun, ponytail, bob, crew-cut, tousled.
+
+Feature specs: `{title (60), problem (400), player_sees (500), rules (3 to 10), edge_cases (3 to 10), tests (4 to 12),
+data (what the server stores, 1+), effort S, M or L}`; each list item is one sentence of 220 characters at most.

@@ -1,0 +1,32 @@
+{
+  "where": "battlepass",
+  "about": "Lines on the Battle Pass page: when a tier unlocks, when a reward is claimed, when a reward is still being made. 140 characters at most.",
+  "target": 25,
+  "bits": [
+    { "id": "battlepass-001", "text": "Tier 1 unlocked! The pawn takes its first brave step forward. Checkmate awaits, but first: tea." },
+    { "id": "battlepass-002", "text": "Tier 2 unlocked! The knight hops in with flair. Why walk when you can leap in style?" },
+    { "id": "battlepass-003", "text": "Tier 3 unlocked! The bishop slides diagonally, smug about its angle advantage." },
+    { "id": "battlepass-004", "text": "Tier 4 unlocked! The rook rolls in like a bowling ball with royal ambitions." },
+    { "id": "battlepass-005", "text": "Tier 5 unlocked! The queen arrives and everyone suddenly remembers who runs the board." },
+    { "id": "battlepass-006", "text": "Tier 6 unlocked! The king steps out of his castle. Brave? Foolish? Both!" },
+    { "id": "battlepass-007", "text": "Tier 7 unlocked! Pawns dream of promotion and other ambitious career moves." },
+    { "id": "battlepass-008", "text": "Tier 8 unlocked! The board stretches wider. More space for more mistakes." },
+    { "id": "battlepass-009", "text": "Tier 9 unlocked! Clocks appear. Time is the opponent you cannot capture." },
+    { "id": "battlepass-010", "text": "Tier 10 unlocked! A trophy glints on the horizon. Or is it just a shiny button?" },
+    { "id": "battlepass-011", "text": "Reward claimed! You earned a golden pawn. It still can only move one square, but now it sparkles." },
+    { "id": "battlepass-012", "text": "Reward claimed! A knight's cape. Now it looks heroic even when it gets forked." },
+    { "id": "battlepass-013", "text": "Reward claimed! Bishop's monocle. It sees diagonals more clearly now. And your mistakes." },
+    { "id": "battlepass-014", "text": "Reward claimed! The rook got a crown. Castling has never looked so regal." },
+    { "id": "battlepass-015", "text": "Reward claimed! Queen's scepter. She was always the boss, but now she has paperwork." },
+    { "id": "battlepass-016", "text": "Reward claimed! King's cushion. Even monarchs need back support during long games." },
+    { "id": "battlepass-017", "text": "Reward claimed! A set of chess clocks. One for you, one for your conscience." },
+    { "id": "battlepass-018", "text": "Reward claimed! A tournament flag. Wave it proudly when you finally win." },
+    { "id": "battlepass-019", "text": "Reward claimed! A pawn's graduation certificate. Promotion pending." },
+    { "id": "battlepass-020", "text": "Reward claimed! A board made of marble. Heavy, expensive, and still gets checkmated." },
+    { "id": "battlepass-021", "text": "Reward still being made! The legendary diamond knight is being polished. It keeps slipping." },
+    { "id": "battlepass-022", "text": "Reward still being made! The enchanted queen is waiting for the final enchantment. Patience!" },
+    { "id": "battlepass-023", "text": "Reward still being made! The golden rook is being gilded. Even gold needs time to dry." },
+    { "id": "battlepass-024", "text": "Reward still being made! The master's board is being carved. One chip and we start over." },
+    { "id": "battlepass-025", "text": "Reward still being made! The ultimate trophy is being assembled. The pieces are late." }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "where": "story",
+  "about": "Lines shown during and between story-mode games: hints, encouragement after a loss, teasing before a rematch. 140 characters at most.",
+  "target": 25,
+  "bits": [
+    { "id": "story-001", "text": "Remember: every great player once lost a knight to a clumsy pawn. Keep going!" },
+    { "id": "story-002", "text": "Your opponent thinks they are clever. Let us see how clever they are." },
+    { "id": "story-003", "text": "That was not a blunder. That was a creative repositioning. Trust yourself." },
+    { "id": "story-004", "text": "They won this round. The next one belongs to you. Breathe. Think. Attack." },
+    { "id": "story-005", "text": "A wise player knows when to retreat. A great one knows when to strike back." },
+    { "id": "story-006", "text": "Your rook is bored. It wants to cross the board. Give it permission." },
+    { "id": "story-007", "text": "Do not fear the sacrifice. Fear the move that does nothing." },
+    { "id": "story-008", "text": "They are grinning. Do not be fooled. Even champions trip over their own pawns." },
+    { "id": "story-009", "text": "Every check is a question. The best answer is a counter-attack." },
+    { "id": "story-010", "text": "Your bishop has been quiet. It is waiting for the perfect diagonal." },
+    { "id": "story-011", "text": "Lost a piece? Good. Now they have to worry about yours. Stay sharp." },
+    { "id": "story-012", "text": "The clock ticks. So do you. Use every second to find something beautiful." },
+    { "id": "story-013", "text": "They offered a draw. You offered them a surprise. Checkmate is waiting." },
+    { "id": "story-014", "text": "Your queen is powerful. But the knight? The knight is sneaky. Use that." },
+    { "id": "story-015", "text": "A bad move is just a lesson in disguise. What will you learn today?" },
+    { "id": "story-016", "text": "They think you are tired. Show them what a fresh idea looks like." },
+    { "id": "story-017", "text": "The board is full of possibilities. Pick the one that makes them sweat." },
+    { "id": "story-018", "text": "Your king is safe. Your pawns are brave. Your strategy? Simply brilliant." },
+    { "id": "story-019", "text": "They are counting on your mistake. Surprise them with something clever." },
+    { "id": "story-020", "text": "A good player plans three moves ahead. You? You are already five." },
+    { "id": "story-021", "text": "Do not chase every piece. Let them come to you. Set the trap." },
+    { "id": "story-022", "text": "Your opponent is nervous. They can feel it. Lean in. Make it real." },
+    { "id": "story-023", "text": "Every game teaches something. Today it teaches you how to finish strong." },
+    { "id": "story-024", "text": "They said you could not do it. You are doing it. Checkmate follows." },
+    { "id": "story-025", "text": "This is your moment. Not theirs. Not anyone else. Yours. Play it well." }
+  ]
+}

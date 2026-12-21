@@ -1,0 +1,126 @@
+{
+  "about": "Seasonal and weekend events for Squareless Chess (pucks on a board with no squares): what changes, what players win, how long it runs.",
+  "target": 20,
+  "ideas": [
+    {
+      "id": "events-001",
+      "title": "Spring Blossom Board",
+      "pitch": "A cherry-blossom board appears for one weekend. Captured pieces turn into petals that float away. Win to earn a blossom-themed intro animation.",
+      "effort": "M"
+    },
+    {
+      "id": "events-002",
+      "title": "Summer Lightning Matches",
+      "pitch": "Two-hour weekend of rapid games with a ticking sun on the side. Each win adds a golden token. Collect five to unlock a sunbeam intro.",
+      "effort": "S"
+    },
+    {
+      "id": "events-003",
+      "title": "Autumn Harvest Rooks",
+      "pitch": "For one weekend, rooks move twice as fast but only on brown squares. Win three games to earn a harvest-themed board skin.",
+      "effort": "M"
+    },
+    {
+      "id": "events-004",
+      "title": "Winter Frost Check",
+      "pitch": "A frozen board for the weekend. Captured pieces leave frost marks on the squares. Win to earn an icicle-themed gear piece.",
+      "effort": "M"
+    },
+    {
+      "id": "events-005",
+      "title": "Weekend Pawn Promotion",
+      "pitch": "Every pawn that reaches the end promotes to a queen automatically. The board fills with tiny crowns. Winners get a crown-themed intro.",
+      "effort": "S"
+    },
+    {
+      "id": "events-006",
+      "title": "Spring Cleaning Blitz",
+      "pitch": "A two-day blitz event where every captured piece is removed from the board entirely. No captures means you win the cleaning challenge.",
+      "effort": "S"
+    },
+    {
+      "id": "events-007",
+      "title": "Summer Solstice Queens",
+      "pitch": "Queens double in value for one weekend. Capture two queens and you unlock a golden queen skin. The board glows like midday sun.",
+      "effort": "M"
+    },
+    {
+      "id": "events-008",
+      "title": "Autumn Equinox Draw",
+      "pitch": "A weekend where draws count as half-wins. The board shows equal halves of day and night. Collect enough to earn a twilight board.",
+      "effort": "S"
+    },
+    {
+      "id": "events-009",
+      "title": "Winter Solstice Silence",
+      "pitch": "No chat, no reactions, just pure chess for one weekend. The board is dark with a single candle. Winners get a candle intro animation.",
+      "effort": "M"
+    },
+    {
+      "id": "events-010",
+      "title": "Weekend Knight Parade",
+      "pitch": "Only knights may move for one weekend. The board becomes a cavalry parade. Win three games to earn a knight helmet gear piece.",
+      "effort": "S"
+    },
+    {
+      "id": "events-011",
+      "title": "Spring Festival Forks",
+      "pitch": "A weekend-themed event where knight forks earn triple points. The board has a festive banner. Collect points to unlock a parade intro.",
+      "effort": "M"
+    },
+    {
+      "id": "events-012",
+      "title": "Summer Beach Chess",
+      "pitch": "A sandy board with a wave sound effect for one weekend. Captured pieces sink into the sand. Winners earn a beach-themed board skin.",
+      "effort": "M"
+    },
+    {
+      "id": "events-013",
+      "title": "Autumn Leaves Sweep",
+      "pitch": "For one weekend, every time you sweep a row of pieces, they turn into autumn leaves. Win to earn a leaf-patterned intro animation.",
+      "effort": "S"
+    },
+    {
+      "id": "events-014",
+      "title": "Winter Wonderland Pieces",
+      "pitch": "All pieces wear tiny winter hats for one weekend. The board is covered in snow. Capture five pieces to unlock a snow globe intro.",
+      "effort": "M"
+    },
+    {
+      "id": "events-015",
+      "title": "Weekend Bishop's Sunday",
+      "pitch": "Bishops move one extra square diagonally for one weekend. The board has a stained-glass feel. Winners get a stained-glass board skin.",
+      "effort": "S"
+    },
+    {
+      "id": "events-016",
+      "title": "Spring Rain Retreat",
+      "pitch": "A weekend where retreating your king is safe and rewarded. The board has a gentle rain effect. Win to earn a raindrop-themed intro.",
+      "effort": "M"
+    },
+    {
+      "id": "events-017",
+      "title": "Summer Starlight Games",
+      "pitch": "Night-mode boards for one weekend. Stars twinkle in the corners. Capture a piece under starlight to earn a starlight intro animation.",
+      "effort": "M"
+    },
+    {
+      "id": "events-018",
+      "title": "Autumn Festival of Pawns",
+      "pitch": "A weekend celebrating pawns. They move one extra square forward. Win with a pawn checkmate to earn a pawn-crown gear piece.",
+      "effort": "S"
+    },
+    {
+      "id": "events-019",
+      "title": "Winter Hearthside Chess",
+      "pitch": "A cozy weekend with a fireplace animation on the board. Captured pieces warm by the fire. Winners get a cozy mug-themed intro.",
+      "effort": "M"
+    },
+    {
+      "id": "events-020",
+      "title": "Weekend Rook's Roost",
+      "pitch": "Rooks gain a one-time jump move for one weekend. The board has a bird's-eye view. Win to unlock a nest-themed board skin.",
+      "effort": "S"
+    }
+  ]
+}

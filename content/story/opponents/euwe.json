@@ -1,0 +1,51 @@
+{
+  "id": "euwe",
+  "chapter": 5,
+  "based_on": "Max Euwe (1901-1981)",
+  "rating": 3000,
+  "name": "Maxwell Numera",
+  "title": "The Gentle Mathematician",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Calculates the probability of every move out loud before playing it",
+    "Brings a blackboard to tournaments and writes equations between games",
+    "Apologises to his opponent after winning, saying he was only doing the math",
+    "Has a habit of grading his own games with a red pen and a smile"
+  ],
+  "lore": [
+    "The real player was a mathematics teacher who won the world title in 1935 while still studying, before becoming a professor.",
+    "He was famous for his excellent manners, fairness and sportsmanship on and off the board.",
+    "He later led the world chess federation, guiding the game with patience and careful planning."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "neat",
+    "hair_color": "#555555",
+    "outfit": "A cardigan with elbow patches, a crisp white shirt, and a warm pocket watch",
+    "prop": "A small blackboard on a stand, covered in chalk equations and chess diagrams"
+  },
+  "style": { "aggression": 0.3, "caution": 0.8, "trickery": 0.3, "favourite_piece": "q" },
+  "lines": {
+    "start": [
+      "Good day. I have calculated the optimal opening. Shall we begin?",
+      "A pleasure to meet you. I always enjoy a well-mannered game.",
+      "Let us play. I have brought my blackboard and my good manners."
+    ],
+    "capture": ["A clean capture. The mathematics works out perfectly.", "That piece has been subtracted from your side."],
+    "captured": ["Oh dear. I had not calculated that. My apologies.", "A loss, but the numbers will even out eventually."],
+    "check": ["Check. The equation now favours me.", "Check. Your king is now part of my proof."],
+    "win": ["Victory. I hope you found the game educational.", "A win, but only because the math was on my side."],
+    "lose": ["I had not expected that. Let me grade my own game.", "A defeat. I shall study this with my red pen."],
+    "idle": [
+      "I am calculating the probability of every possible response. One moment, please.",
+      "How courteous of you. I appreciate good manners at the board."
+    ],
+    "catchphrase": ["LET US BE MATHEMATICAL!", "GOOD MOVES, GOOD MANNERS!", "THE NUMBERS DO NOT LIE."]
+  },
+  "unlock": {
+    "type": "board",
+    "id": "euwe-blackboard-board",
+    "name": "Blackboard Board",
+    "pitch": "A chess board made of slate with chalk-drawn squares and equations floating in the margins."
+  }
+}

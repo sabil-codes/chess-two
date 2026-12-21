@@ -8,12 +8,36 @@
       "era": "1840s to 1880s",
       "blurb": "Smoky cafes, gambits for breakfast and gentlemen who sacrifice their queen to look dashing. Learn to attack.",
       "opponents": [
-        { "id": "staunton", "based_on": "Howard Staunton (1810-1874)", "rating": 700 },
-        { "id": "anderssen", "based_on": "Adolf Anderssen (1818-1879)", "rating": 800 },
-        { "id": "blackburne", "based_on": "Joseph Henry Blackburne (1841-1924)", "rating": 900 },
-        { "id": "zukertort", "based_on": "Johannes Zukertort (1842-1888)", "rating": 1000 },
-        { "id": "morphy", "based_on": "Paul Morphy (1837-1884)", "rating": 1100 },
-        { "id": "steinitz", "based_on": "Wilhelm Steinitz (1836-1900)", "rating": 1200 }
+        {
+          "id": "staunton",
+          "based_on": "Howard Staunton (1810-1874)",
+          "rating": 700
+        },
+        {
+          "id": "anderssen",
+          "based_on": "Adolf Anderssen (1818-1879)",
+          "rating": 800
+        },
+        {
+          "id": "blackburne",
+          "based_on": "Joseph Henry Blackburne (1841-1924)",
+          "rating": 900
+        },
+        {
+          "id": "zukertort",
+          "based_on": "Johannes Zukertort (1842-1888)",
+          "rating": 1000
+        },
+        {
+          "id": "morphy",
+          "based_on": "Paul Morphy (1837-1884)",
+          "rating": 1100
+        },
+        {
+          "id": "steinitz",
+          "based_on": "Wilhelm Steinitz (1836-1900)",
+          "rating": 1200
+        }
       ]
     },
     {
@@ -23,12 +47,36 @@
       "era": "1900s to 1940s",
       "blurb": "Theory books, strong opinions and a man who will stand on the table if you beat him. Learn to plan.",
       "opponents": [
-        { "id": "lasker", "based_on": "Emanuel Lasker (1868-1941)", "rating": 1300 },
-        { "id": "tartakower", "based_on": "Savielly Tartakower (1887-1956)", "rating": 1400 },
-        { "id": "reti", "based_on": "Richard Reti (1889-1929)", "rating": 1500 },
-        { "id": "nimzowitsch", "based_on": "Aron Nimzowitsch (1886-1935)", "rating": 1600 },
-        { "id": "capablanca", "based_on": "Jose Raul Capablanca (1888-1942)", "rating": 1700 },
-        { "id": "alekhine", "based_on": "Alexander Alekhine (1892-1946)", "rating": 1800 }
+        {
+          "id": "lasker",
+          "based_on": "Emanuel Lasker (1868-1941)",
+          "rating": 1300
+        },
+        {
+          "id": "tartakower",
+          "based_on": "Savielly Tartakower (1887-1956)",
+          "rating": 1400
+        },
+        {
+          "id": "reti",
+          "based_on": "Richard Reti (1889-1929)",
+          "rating": 1500
+        },
+        {
+          "id": "nimzowitsch",
+          "based_on": "Aron Nimzowitsch (1886-1935)",
+          "rating": 1600
+        },
+        {
+          "id": "capablanca",
+          "based_on": "Jose Raul Capablanca (1888-1942)",
+          "rating": 1700
+        },
+        {
+          "id": "alekhine",
+          "based_on": "Alexander Alekhine (1892-1946)",
+          "rating": 1800
+        }
       ]
     },
     {
@@ -38,12 +86,36 @@
       "era": "1940s to 1970s",
       "blurb": "Ticking clocks, iron preparation and one very particular American who wants the cameras moved. Learn to defend.",
       "opponents": [
-        { "id": "smyslov", "based_on": "Vasily Smyslov (1921-2010)", "rating": 1900 },
-        { "id": "botvinnik", "based_on": "Mikhail Botvinnik (1911-1995)", "rating": 2000 },
-        { "id": "petrosian", "based_on": "Tigran Petrosian (1929-1984)", "rating": 2100 },
-        { "id": "spassky", "based_on": "Boris Spassky (1937-2025)", "rating": 2200 },
-        { "id": "tal", "based_on": "Mikhail Tal (1936-1992)", "rating": 2300 },
-        { "id": "fischer", "based_on": "Bobby Fischer (1943-2008)", "rating": 2400 }
+        {
+          "id": "smyslov",
+          "based_on": "Vasily Smyslov (1921-2010)",
+          "rating": 1900
+        },
+        {
+          "id": "botvinnik",
+          "based_on": "Mikhail Botvinnik (1911-1995)",
+          "rating": 2000
+        },
+        {
+          "id": "petrosian",
+          "based_on": "Tigran Petrosian (1929-1984)",
+          "rating": 2100
+        },
+        {
+          "id": "spassky",
+          "based_on": "Boris Spassky (1937-2025)",
+          "rating": 2200
+        },
+        {
+          "id": "tal",
+          "based_on": "Mikhail Tal (1936-1992)",
+          "rating": 2300
+        },
+        {
+          "id": "fischer",
+          "based_on": "Bobby Fischer (1943-2008)",
+          "rating": 2400
+        }
       ]
     },
     {
@@ -53,12 +125,75 @@
       "era": "1900s to 1980s",
       "blurb": "Tricksters, eternal runners-up and one man who answered a world champion with the cheekiest opening move there is. Learn to survive surprises.",
       "opponents": [
-        { "id": "marshall", "based_on": "Frank Marshall (1877-1944)", "rating": 2450 },
-        { "id": "spielmann", "based_on": "Rudolf Spielmann (1883-1942)", "rating": 2500 },
-        { "id": "menchik", "based_on": "Vera Menchik (1906-1944)", "rating": 2550 },
-        { "id": "bronstein", "based_on": "David Bronstein (1924-2006)", "rating": 2600 },
-        { "id": "keres", "based_on": "Paul Keres (1916-1975)", "rating": 2650 },
-        { "id": "miles", "based_on": "Tony Miles (1955-2001)", "rating": 2700 }
+        {
+          "id": "marshall",
+          "based_on": "Frank Marshall (1877-1944)",
+          "rating": 2450
+        },
+        {
+          "id": "spielmann",
+          "based_on": "Rudolf Spielmann (1883-1942)",
+          "rating": 2500
+        },
+        {
+          "id": "menchik",
+          "based_on": "Vera Menchik (1906-1944)",
+          "rating": 2550
+        },
+        {
+          "id": "bronstein",
+          "based_on": "David Bronstein (1924-2006)",
+          "rating": 2600
+        },
+        {
+          "id": "keres",
+          "based_on": "Paul Keres (1916-1975)",
+          "rating": 2650
+        },
+        {
+          "id": "miles",
+          "based_on": "Tony Miles (1955-2001)",
+          "rating": 2700
+        }
+      ]
+    },
+    {
+      "n": 5,
+      "id": "grand-tour",
+      "title": "The Grand Tour",
+      "era": "1880s to 1930s",
+      "blurb": "Rule books, endless polite draws and a maths teacher who won the title in his spare time. Learn the endgame.",
+      "opponents": [
+        {
+          "id": "tarrasch",
+          "based_on": "Siegbert Tarrasch (1862-1934)",
+          "rating": 2750
+        },
+        {
+          "id": "schlechter",
+          "based_on": "Carl Schlechter (1874-1918)",
+          "rating": 2800
+        },
+        {
+          "id": "rubinstein",
+          "based_on": "Akiba Rubinstein (1882-1961)",
+          "rating": 2850
+        },
+        {
+          "id": "pillsbury",
+          "based_on": "Harry Nelson Pillsbury (1872-1906)",
+          "rating": 2900
+        },
+        {
+          "id": "chigorin",
+          "based_on": "Mikhail Chigorin (1850-1908)",
+          "rating": 2950
+        },
+        {
+          "id": "euwe",
+          "based_on": "Max Euwe (1901-1981)",
+          "rating": 3000
+        }
       ]
     }
   ]

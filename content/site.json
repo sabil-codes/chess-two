@@ -103,7 +103,13 @@
       "menchik": "cs-CZ",
       "bronstein": "uk-UA",
       "keres": "et-EE",
-      "miles": "en-GB"
+      "miles": "en-GB",
+      "tarrasch": "de-DE",
+      "schlechter": "de-AT",
+      "rubinstein": "pl-PL",
+      "pillsbury": "en-US",
+      "chigorin": "ru-RU",
+      "euwe": "nl-NL"
     },
     "looks": {
       "staunton": {
@@ -244,11 +250,47 @@
           "head": "headphones"
         }
       },
-      "checkcaru": {
-        "skin": "checkcaru"
+      "tarrasch": {
+        "body": "m",
+        "dye": "#3a4a6a",
+        "gear": {
+          "face": "monocle"
+        }
+      },
+      "schlechter": {
+        "body": "m",
+        "dye": "#5a6a5a"
+      },
+      "rubinstein": {
+        "body": "m",
+        "dye": "#4a3a5a"
+      },
+      "pillsbury": {
+        "body": "m",
+        "dye": "#2a3a2a",
+        "gear": {
+          "head": "explorer"
+        }
+      },
+      "chigorin": {
+        "body": "m",
+        "dye": "#6a2a2a",
+        "gear": {
+          "back": "cape"
+        }
+      },
+      "euwe": {
+        "body": "m",
+        "dye": "#2a4a6a",
+        "gear": {
+          "head": "crown"
+        }
       },
       "magnum": {
         "skin": "magnum"
+      },
+      "checkcaru": {
+        "skin": "checkcaru"
       }
     },
     "coinsPerWin": 40,

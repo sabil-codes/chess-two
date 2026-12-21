@@ -1,0 +1,32 @@
+{
+  "where": "shop",
+  "about": "Lines from the Shop counter: browsing, buying, not enough Coins, owning everything. 140 characters at most.",
+  "target": 25,
+  "bits": [
+    {"id": "shop-001", "text": "Welcome to the pawn shop. No, not that kind. We only sell pawns who got promoted."},
+    {"id": "shop-002", "text": "Browsing the shop is like studying openings: everyone does it, few admit they enjoy it."},
+    {"id": "shop-003", "text": "The knight display is moving. That is just a reflection. It is definitely not a reflection."},
+    {"id": "shop-004", "text": "Pro tip: hovering over an item three times makes it feel appreciated. Try it."},
+    {"id": "shop-005", "text": "This shop has more items than a chess book has footnotes. And fewer footnotes."},
+    {"id": "shop-006", "text": "Browsing is free. Judging your life choices while browsing is also free."},
+    {"id": "shop-007", "text": "The bishop accessories are on sale. They are still diagonally priced."},
+    {"id": "shop-008", "text": "You have been staring at the rook tower for forty seconds. It is flattered."},
+    {"id": "shop-009", "text": "Every shop has a display window. Ours just has a very small display window."},
+    {"id": "shop-010", "text": "Browsing the shop: because playing chess is hard but deciding what to buy is harder."},
+    {"id": "shop-011", "text": "You bought the golden pawn! It does not actually promote faster. But it looks fancy."},
+    {"id": "shop-012", "text": "Purchase complete! Your new board skin is loading. It will arrive after your next blunder."},
+    {"id": "shop-013", "text": "The queen crown is now yours. She has been waiting. She has opinions."},
+    {"id": "shop-014", "text": "Buy one kit, get a complimentary piece of chess advice. Not valid on checkmate."},
+    {"id": "shop-015", "text": "You bought the meteor intro. Your pieces arrive dramatically. They also arrive late."},
+    {"id": "shop-016", "text": "Transaction successful! Your coins are gone. Your ego is slightly inflated."},
+    {"id": "shop-017", "text": "The shop accepts pawns, knights, and reasonable offers. Cash is not a piece."},
+    {"id": "shop-018", "text": "Not enough Coins! Do not worry, even grandmasters sometimes forget to capture."},
+    {"id": "shop-019", "text": "Your coin purse is lighter than a fianchetto. It needs more material."},
+    {"id": "shop-020", "text": "Insufficient funds. Even the queen needs to earn her keep sometimes."},
+    {"id": "shop-021", "text": "Not enough Coins! Try winning a few games. Or just come back tomorrow."},
+    {"id": "shop-022", "text": "You own everything. Congratulations. The shop is now empty and slightly jealous."},
+    {"id": "shop-023", "text": "You have purchased all items. The shopkeeper is filing for promotion to grandmaster."},
+    {"id": "shop-024", "text": "Owning everything is like having all the pieces. Still need to play well though."},
+    {"id": "shop-025", "text": "You own the shop. The shop is confused. The shop is proud. Mostly confused."}
+  ]
+}

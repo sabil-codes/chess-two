@@ -317,6 +317,7 @@ function checkSeason(file){
       if (r === null && track === 'free') continue;
       if (!r || !REWARD_TYPES.includes(r.type)) { out.push(`tier ${t.n} ${track}: type must be one of ${REWARD_TYPES.join(', ')}`); continue; }
       out.push(...textProblems(`tier ${t.n} ${track}.name`, r.name, 40));
+      if (r.type === 'coins' && r.name !== 'Coins') out.push(`tier ${t.n} ${track}: a coins reward is always named "Coins" (one currency name), not "${r.name}"`);
       if (r.type === 'coins' || r.type === 'xp-boost') { if (!(r.amount > 0)) out.push(`tier ${t.n} ${track}: ${r.type} needs an amount`); continue; }
       if (r.existing) { if (!known.has(r.id)) out.push(`tier ${t.n} ${track}: "${r.id}" is not an item in the shop (site/perks.js, site/avatars.js)`); }
       else {
@@ -386,6 +387,109 @@ function checkFlavor(file){
   return out;
 }
 
+
+// ------------------------------------------------------------------------------------------------ batch 4 formats
+const GEAR_SLOTS = ['head', 'face', 'back', 'hand', 'pet'];
+const SET_SLOTS = [...GEAR_SLOTS, 'board', 'emote', 'intro', 'kit', 'skin'];
+const SCARY = [/\bblood/i, /\bskull/i, /\bfangs?\b/i, /\bscars?\b/i, /\bhorror/i, /\bcreepy/i, /\bzombie/i, /\bdemon/i, /\bgore\b/i,
+  /\bmenacing/i, /\bsinister/i, /\bwounds?\b/i, /\bclaws?\b/i];
+const HEX = /^#[0-9a-f]{6}$/i;
+function friendlyProblems(where, s){ return SCARY.filter(re => re.test(String(s || ''))).map(re => `${where}: keep looks friendly, not scary (${re.source})`); }
+
+// weekly challenges: what a player does in a week for XP; every challenge uses a track the server can count
+const TRACKS = ['online-win', 'online-game', 'story-win', 'puzzle-solve', 'capture', 'checkmate', 'promote', 'castle', 'check'];
+const PIECE_TRACKS = ['capture', 'checkmate'];
+function checkChallenges(file){
+  const d = readJSON(file), out = [];
+  if (!SLUG.test(d.season || '')) out.push('season: a season id such as s1 (set in the seed file)');
+  if (!(d.first_week >= 1 && d.last_week >= d.first_week)) out.push('first_week and last_week: set in the seed file, do not change');
+  const W = d.weeks || [], want = (d.last_week || 0) - (d.first_week || 0) + 1, seen = new Set();
+  if (W.length < want) out.push(`weeks: ${W.length} of ${want} written`);
+  W.forEach((w, i) => {
+    const n = (d.first_week || 1) + i;
+    if (w.week !== n) out.push(`weeks[${i}].week must be ${n}`);
+    for (const [track, count] of [['free', 3], ['premium', 3]]){
+      const list = w[track] || [];
+      if (list.length !== count) out.push(`week ${n} ${track}: exactly ${count} challenges`);
+      list.forEach((c, j) => {
+        const id = `${d.season}-w${n}-${track === 'free' ? 'f' : 'p'}${j + 1}`, at = `week ${n} ${track}[${j}]`;
+        if (c.id !== id) out.push(`${at}.id must be "${id}"`);
+        out.push(...textProblems(`${at}.title`, c.title, 50), ...textProblems(`${at}.goal`, c.goal, 140));
+        if (!TRACKS.includes(c.track)) out.push(`${at}.track must be one of ${TRACKS.join(', ')}`);
+        if (!(Number.isInteger(c.count) && c.count >= 1 && c.count <= 20)) out.push(`${at}.count: a whole number from 1 to 20`);
+        if (c.piece != null && (!PIECE_TRACKS.includes(c.track) || !PIECES.includes(c.piece))) out.push(`${at}.piece: only for ${PIECE_TRACKS.join(' or ')}, one of ${PIECES.join(' ')}`);
+        if (!(Number.isInteger(c.xp) && c.xp >= 25 && c.xp <= 200 && c.xp % 5 === 0)) out.push(`${at}.xp: a multiple of 5 from 25 to 200`);
+        const key = lc(c.title); if (seen.has(key)) out.push(`${at}: repeats an earlier title`); seen.add(key);
+      });
+    }
+  });
+  return out;
+}
+
+// themed sets: matching items sold alone or together, with the set cheaper than the parts
+function checkSet(file){
+  const d = readJSON(file), out = [], id = path.basename(file, '.json');
+  if (d.id !== id) out.push(`id must be "${id}" (the file name)`);
+  out.push(...textProblems('name', d.name, 40), ...textProblems('theme', d.theme, 140), ...textProblems('pitch', d.pitch, 240));
+  out.push(...friendlyProblems('pitch', d.pitch));
+  if (!(Number.isInteger(d.discount_percent) && d.discount_percent >= 10 && d.discount_percent <= 40)) out.push('discount_percent: a whole number from 10 to 40');
+  const items = d.items || [], known = shopIds(), slots = new Set(), ids = new Set();
+  if (items.length < 3 || items.length > 6) out.push('items: 3 to 6 items');
+  items.forEach((x, i) => {
+    const at = `items[${i}]`;
+    if (!SET_SLOTS.includes(x.slot)) out.push(`${at}.slot must be one of ${SET_SLOTS.join(', ')}`);
+    if (GEAR_SLOTS.includes(x.slot)) { if (slots.has(x.slot)) out.push(`${at}: two items for the ${x.slot} slot`); slots.add(x.slot); }
+    out.push(...textProblems(`${at}.name`, x.name, 40));
+    if (x.existing === true){ if (!known.has(x.id)) out.push(`${at}: "${x.id}" is not an item in the shop (site/perks.js, site/avatars.js)`); }
+    else if (x.existing === false){
+      if (!String(x.id || '').startsWith(`set-${id}-`) || !SLUG.test(x.id || '')) out.push(`${at}: a new item's id must start with "set-${id}-"`);
+      out.push(...textProblems(`${at}.pitch`, x.pitch, 160), ...friendlyProblems(`${at}.pitch`, x.pitch));
+    } else out.push(`${at}.existing must be true or false`);
+    if (ids.has(x.id)) out.push(`${at}: ${x.id} used twice`); ids.add(x.id);
+  });
+  if (!items.some(x => x.existing === false)) out.push('items: at least one new item, so the set has something of its own');
+  return out;
+}
+
+// character design specs: a friendlier, distinct look for one story opponent, in words, for the 3D artist
+const HAIR = ['short', 'side-parted', 'swept-back', 'curly', 'wavy', 'bald', 'balding', 'long', 'bun', 'ponytail', 'bob', 'crew-cut', 'tousled'];
+function checkDesign(file){
+  const d = readJSON(file), out = [], id = path.basename(file, '.json');
+  const slot = chapters().chapters.flatMap(c => c.opponents).find(o => o.id === id);
+  if (!slot) return [`${id} is not an opponent in content/story/chapters.json`];
+  if (d.id !== id) out.push(`id must be "${id}"`);
+  const words = realNameWords(slot.based_on);
+  for (const k of ['summary', 'silhouette', 'expression', 'avoid']) out.push(...textProblems(k, d[k], k === 'summary' ? 240 : 160));
+  if (!Array.isArray(d.palette) || d.palette.length < 3 || d.palette.length > 5 || !d.palette.every(c => HEX.test(c))) out.push('palette: 3 to 5 colours as #rrggbb');
+  const o = d.outfit || {};
+  for (const k of ['top', 'bottom', 'shoes']) out.push(...textProblems(`outfit.${k}`, o[k], 100));
+  if (!HAIR.includes((d.hair || {}).style)) out.push(`hair.style must be one of ${HAIR.join(', ')}`);
+  if (!HEX.test((d.hair || {}).color || '')) out.push('hair.color: #rrggbb');
+  for (const [k, v] of Object.entries(d.gear || {})){
+    if (!GEAR_SLOTS.includes(k)) out.push(`gear.${k}: slots are ${GEAR_SLOTS.join(', ')}`);
+    out.push(...textProblems(`gear.${k}`, v, 100));
+  }
+  const all = JSON.stringify(Object.assign({}, d, { id: '' }));
+  if (usesName(all, words)) out.push('uses the real surname; use the parody name or nothing');
+  out.push(...friendlyProblems('design', [d.summary, d.silhouette, d.expression, JSON.stringify(o), JSON.stringify(d.gear || {})].join(' ')));
+  return out;
+}
+
+// feature specs: a feature written down well enough to build and test
+function checkSpec(file){
+  const d = readJSON(file), out = [];
+  out.push(...textProblems('title', d.title, 60), ...textProblems('problem', d.problem, 400), ...textProblems('player_sees', d.player_sees, 500));
+  for (const [k, lo, hi] of [['rules', 3, 10], ['edge_cases', 3, 10], ['tests', 4, 12]]){
+    const a = d[k];
+    if (!Array.isArray(a) || a.length < lo || a.length > hi) { out.push(`${k}: ${lo} to ${hi} items`); continue; }
+    a.forEach((s, i) => out.push(...textProblems(`${k}[${i}]`, s, 220)));
+  }
+  if (!['S', 'M', 'L'].includes(d.effort)) out.push('effort must be S, M or L');
+  if (!Array.isArray(d.data) || !d.data.length) out.push('data: list what the server stores (tables or fields), at least one line');
+  else d.data.forEach((s, i) => out.push(...textProblems(`data[${i}]`, s, 160)));
+  return out;
+}
+
 // ------------------------------------------------------------------------------------------------ dispatch
 function checkerFor(rel){
   const r = rel.split(path.sep).join('/');
@@ -398,6 +502,10 @@ function checkerFor(rel){
   if (/^content\/kits\/[^/_][^/]*\.js$/.test(r)) return checkKit;
   if (/^content\/intros\/[^/_][^/]*\.js$/.test(r)) return checkIntro;
   if (/^content\/battlepass\/[^/]+\.json$/.test(r)) return checkSeason;
+  if (/^content\/challenges\/[^/]+\.json$/.test(r)) return checkChallenges;
+  if (/^content\/sets\/[^/]+\.json$/.test(r)) return checkSet;
+  if (/^content\/designs\/opponents\/[^/]+\.json$/.test(r)) return checkDesign;
+  if (/^content\/specs\/[^/]+\.json$/.test(r)) return checkSpec;
   return null;
 }
 function walk(p){

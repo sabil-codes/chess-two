@@ -43,7 +43,7 @@ test('the factory content reaches the kits, intros, perks and story', () => {
   for (const id of ['squint-off', 'time-machine', 'chalkboard', 'spotlight-duel', 'ink-splash', 'domino-run']){
     assert.ok(I.map[id], 'intro ' + id); assert.ok(PK.perkMap['intro-' + id], 'perk intro-' + id);
   }
-  assert.equal(S.ladder().length, 26); // 24 opponents from history and the Boss round's two parody rivals (v4.6)
+  assert.equal(S.ladder().length, 32); // 30 opponents from history and the Boss round's two parody rivals (v4.6)
   const boss = S.ladder().filter(x => x.ch.always).map(x => x.o.id);
   assert.deepEqual(boss, ['checkcaru', 'magnum']);
   for (const id of boss){ const o = S.find(id).o; assert.equal(S.register(o), id, id + ' keeps his own voice'); assert.equal(S.look(o).skin, id); assert.ok(o.lines.start.length); }

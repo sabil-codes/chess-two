@@ -1,0 +1,26 @@
+{
+  "about": "Features for playing with friends: rematches, clubs, spectating, reactions, with nothing that shares private details.",
+  "target": 20,
+  "ideas": [
+    {"id": "social-001", "title": "Rematch Roulette", "pitch": "After a game ends, both players spin a wheel to decide who plays white next. The spinner clacks like a rook sliding across the board.", "effort": "S"},
+    {"id": "social-002", "title": "Club of Odd Moves", "pitch": "A club where members only share their weirdest move from each game. The best odd move gets pinned to a corkboard of curiosities.", "effort": "M"},
+    {"id": "social-003", "title": "Spectator Gallery", "pitch": "Watch live games from a gallery view. Click any piece to see its thoughts bubble up like steam from a freshly brewed pot.", "effort": "M"},
+    {"id": "social-004", "title": "Pawn Clap", "pitch": "Send a wave of animated pawns clapping across the board after a good move. The pawns march in rhythm and disappear with a cheerful pop.", "effort": "S"},
+    {"id": "social-005", "title": "Rematch Streaks", "pitch": "Track how many rematches you win in a row. Each win adds a tiny crown to your profile that grows taller with each victory.", "effort": "S"},
+    {"id": "social-006", "title": "Club Name Contest", "pitch": "Every chess club submits a silly name for voting. The winning name gets displayed on a golden plaque in the club lobby.", "effort": "M"},
+    {"id": "social-007", "title": "Spectator Chat Bubbles", "pitch": "Spectators can drop animated chat bubbles that float above the board. Each bubble pops with a soft sound when clicked.", "effort": "M"},
+    {"id": "social-008", "title": "Knight Nod", "pitch": "Send a single knight that bows from the edge of the board. The knight stays for three seconds before trotting away.", "effort": "S"},
+    {"id": "social-009", "title": "Friend Match Queue", "pitch": "Invite a friend and both players queue up together. The board lights up with a shared glow while you wait for your opponent.", "effort": "S"},
+    {"id": "social-010", "title": "Club Trophy Shelf", "pitch": "Every club earns a trophy for milestones. A bronze rook for ten games, a silver queen for fifty, and a gold bishop for a hundred.", "effort": "M"},
+    {"id": "social-011", "title": "Spectator Scorecards", "pitch": "Spectators can fill out a scorecard rating each move. The players see a summary after the game with a smiley face for good moves.", "effort": "L"},
+    {"id": "social-012", "title": "Queen Wave", "pitch": "A queen waves from the corner of the board. Her scarf flutters in a gentle breeze that only she can feel.", "effort": "S"},
+    {"id": "social-013", "title": "Rematch Reminders", "pitch": "Set a reminder to rematch a friend later. A tiny alarm clock piece sits on your board until the rematch happens.", "effort": "S"},
+    {"id": "social-014", "title": "Club Badge Parade", "pitch": "Club members earn badges for participation. Stack them on your profile like a tower of building blocks.", "effort": "M"},
+    {"id": "social-015", "title": "Spectator Spotlight", "pitch": "A random spectator gets their avatar highlighted on the board for one minute. They bounce happily while everyone watches.", "effort": "M"},
+    {"id": "social-016", "title": "Bishop Blink", "pitch": "Send a bishop that blinks out of existence and reappears on the other side of the board. A playful teleport for a fun move.", "effort": "S"},
+    {"id": "social-017", "title": "Club Challenge Board", "pitch": "Clubs post weekly challenges like mate in three or longest game. Members submit results and the leaderboard updates automatically.", "effort": "L"},
+    {"id": "social-018", "title": "Rook Roar", "pitch": "After a capture, a rook slams its fist on the board and a small thunderclap echoes. Dramatic but delightfully harmless.", "effort": "S"},
+    {"id": "social-019", "title": "Spectator Confetti", "pitch": "When someone wins, confetti rains down from the top of the screen. Each piece of confetti is shaped like a tiny chess piece.", "effort": "S"},
+    {"id": "social-020", "title": "Friend Activity Ring", "pitch": "See which friends are playing at a glance with a colorful ring around their avatar. The ring pulses gently when they are in a game.", "effort": "M"}
+  ]
+}

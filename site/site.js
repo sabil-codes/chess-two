@@ -242,6 +242,9 @@
     try { user = (await C2.api('/api/session')).user; } catch (e) {}
     topbar(user);
     footer();
+    // (v4.6) a joke from the factory under a page's heading: <p data-bit="shop|story|battlepass"> (site/content-pack.js bits)
+    const B = window.SquarelessContent && window.SquarelessContent.bits;
+    for (const e of document.querySelectorAll('[data-bit]')){ const a = B && B[e.dataset.bit]; if (a && a.length) e.textContent = a[Math.floor(Math.random() * a.length)]; else e.hidden = true; }
     resolveUser(user);
     if (user) watchInvites(user);
     const pollPresence = async () => {

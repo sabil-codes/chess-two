@@ -1,0 +1,186 @@
+{
+  "about": "Daily challenges a player can finish in a few minutes: a goal, a twist on the rules and a small Coin or XP reward.",
+  "target": 30,
+  "ideas": [
+    {
+      "id": "daily-challenges-001",
+      "title": "Pawn Rush",
+      "pitch": "Win using only pawns. No other pieces allowed. The board becomes a tiny army parade and every move is a brave little march forward.",
+      "effort": "M"
+    },
+    {
+      "id": "daily-challenges-002",
+      "title": "Knight Fork Frenzy",
+      "pitch": "Win a game where your knight delivers checkmate. The L-shaped dancer finally gets its solo spotlight on the grand stage.",
+      "effort": "M"
+    },
+    {
+      "id": "daily-challenges-003",
+      "title": "No Castling Today",
+      "pitch": "Win without castling. Your king stays home all game, refusing to take the scenic route. It is a stubborn king indeed.",
+      "effort": "S"
+    },
+    {
+      "id": "daily-challenges-004",
+      "title": "Bishop's Colour Run",
+      "pitch": "Win a game where every piece you move stays on the same colour square it started on. Bishops are homebodies, and so is everyone else today.",
+      "effort": "M"
+    },
+    {
+      "id": "daily-challenges-005",
+      "title": "Speedy Three Moves",
+      "pitch": "Win in exactly three moves. The fastest game ever played. Your opponent arrives, shakes your hand, and leaves before the kettle boils.",
+      "effort": "S"
+    },
+    {
+      "id": "daily-challenges-006",
+      "title": "Queen Sacrifice Act",
+      "pitch": "Win a game by sacrificing your queen. She goes gallantly into the fray so the rest of the army can have their moment to shine.",
+      "effort": "L"
+    },
+    {
+      "id": "daily-challenges-007",
+      "title": "Rook Highway",
+      "pitch": "Win using only rooks and king. No bishops, no knights, no queens. Just two straight-line warriors and their patient monarch.",
+      "effort": "M"
+    },
+    {
+      "id": "daily-challenges-008",
+      "title": "En Passant Surprise",
+      "pitch": "Win a game where en passant captures the winning piece. The sneaky pawn move that nobody sees coming, like a magician with a hat.",
+      "effort": "S"
+    },
+    {
+      "id": "daily-challenges-009",
+      "title": "Stalemate Escape",
+      "pitch": "Start in a stalemate position and turn it into a win. The board declares a draw and you say no, not today. A little rebellion.",
+      "effort": "M"
+    },
+    {
+      "id": "daily-challenges-010",
+      "title": "Checkmate with King",
+      "pitch": "Win where your king delivers the final checkmate. The quiet monarch finally picks up a sword and storms the castle.",
+      "effort": "S"
+    },
+    {
+      "id": "daily-challenges-011",
+      "title": "One Move Wonder",
+      "pitch": "Win in exactly one move. The shortest game in history. Your opponent sets up the pieces, you move, and the credits roll.",
+      "effort": "S"
+    },
+    {
+      "id": "daily-challenges-012",
+      "title": "Pawn Promotion Party",
+      "pitch": "Promote a pawn to queen and win with it. The humble pawn gets its coronation moment and finally rules the board.",
+      "effort": "M"
+    },
+    {
+      "id": "daily-challenges-013",
+      "title": "Back Rank Blunder",
+      "pitch": "Win by exploiting a back rank weakness. The opponent's king is trapped behind its own pawns like a cat behind a closed door.",
+      "effort": "S"
+    },
+    {
+      "id": "daily-challenges-014",
+      "title": "Fork Factory",
+      "pitch": "Win a game where every piece you lose is a knight. The rest march home victorious while knights stay behind like lost tourists.",
+      "effort": "M"
+    },
+    {
+      "id": "daily-challenges-015",
+      "title": "Double Bishop Mate",
+      "pitch": "Win using a double bishop checkmate. Two bishops working together like a perfect pair of dancing partners on a checkered floor.",
+      "effort": "S"
+    },
+    {
+      "id": "daily-challenges-016",
+      "title": "No Queen Allowed",
+      "pitch": "Win without ever moving your queen. The queen sits on the back rank doing nothing while the other pieces carry the team.",
+      "effort": "M"
+    },
+    {
+      "id": "daily-challenges-017",
+      "title": "Pin Perfect",
+      "pitch": "Win a game where a pin on the queenside decides everything. The pinned piece freezes like a statue and cannot move an inch.",
+      "effort": "S"
+    },
+    {
+      "id": "daily-challenges-018",
+      "title": "Castling Victory",
+      "pitch": "Win a game where you castle in the first five moves and never move those rooks again. They sit there like loyal guards.",
+      "effort": "M"
+    },
+    {
+      "id": "daily-challenges-019",
+      "title": "Underdog Pawn Win",
+      "pitch": "Win a game starting with a disadvantage of one full piece. The underdog triumphs and the crowd goes wild for the little guy.",
+      "effort": "L"
+    },
+    {
+      "id": "daily-challenges-020",
+      "title": "Skewer Surprise",
+      "pitch": "Win using a skewer tactic. The valuable piece is forced to move and the lesser piece behind it gets taken. A clever trick.",
+      "effort": "S"
+    },
+    {
+      "id": "daily-challenges-021",
+      "title": "All Bishops Game",
+      "pitch": "Win using only bishops and king. Two diagonal dreamers paint across the board while the king watches from a distance.",
+      "effort": "M"
+    },
+    {
+      "id": "daily-challenges-022",
+      "title": "Discovered Check",
+      "pitch": "Win with a discovered check. You move one piece and suddenly the piece behind it reveals a deadly attack. Like opening a curtain.",
+      "effort": "S"
+    },
+    {
+      "id": "daily-challenges-023",
+      "title": "Three Knight Mate",
+      "pitch": "Win with two knights and a king against a lone king. The most awkward checkmate possible, like trying to hug with mittens.",
+      "effort": "L"
+    },
+    {
+      "id": "daily-challenges-024",
+      "title": "Queen Racket",
+      "pitch": "Win a game where your queen captures five or more pieces. She is the star of the show and the board is her personal stage.",
+      "effort": "M"
+    },
+    {
+      "id": "daily-challenges-025",
+      "title": "Rook Rampage",
+      "pitch": "Win where one rook captures seven or more pieces. The straight-line destroyer leaves a trail of fallen pieces behind it.",
+      "effort": "M"
+    },
+    {
+      "id": "daily-challenges-026",
+      "title": "X-Ray Attack",
+      "pitch": "Win using an x-ray tactic through a rook. Your piece attacks through an enemy rook to hit something behind it. Ghostly!",
+      "effort": "S"
+    },
+    {
+      "id": "daily-challenges-027",
+      "title": "Blocked King Mate",
+      "pitch": "Win where the opponent's king is mated with all escape squares blocked by its own pieces. A self-imposed prison cell.",
+      "effort": "S"
+    },
+    {
+      "id": "daily-challenges-028",
+      "title": "Minor Piece Sweep",
+      "pitch": "Win a game without losing any minor pieces. Knights and bishops return home safe while the pawns take all the hits.",
+      "effort": "M"
+    },
+    {
+      "id": "daily-challenges-029",
+      "title": "Queen Checkmate",
+      "pitch": "Win with a queen and king checkmate. The classic finale, reliable as sunrise. The queen delivers with elegant precision.",
+      "effort": "S"
+    },
+    {
+      "id": "daily-challenges-030",
+      "title": "Pawn Chain Win",
+      "pitch": "Win a game where your pawn chain pushes all the way to promotion. A little line of pawns marches like a friendly army.",
+      "effort": "M"
+    }
+  ]
+}

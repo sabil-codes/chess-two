@@ -1,0 +1,52 @@
+{
+  "id": "schlechter",
+  "chapter": 5,
+  "based_on": "Carl Schlechter (1874-1918)",
+  "rating": 2800,
+  "name": "Karl Einigkeit",
+  "title": "The Eternal Draw",
+  "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
+  "quirks": [
+    "Greets every game with a formal bow and a handshake that lasts too long",
+    "Secretly hopes for a draw and plans for it three moves ahead",
+    "Has a pocket full of pre-printed draw offer cards",
+    "Compliments your play so much it becomes a distraction"
+  ],
+  "lore": [
+    "The real player was famously peaceful and polite, known for drawing a great many games in his career.",
+    "He drew a world championship match 5-5 in 1910, which was remarkable for its lack of drama.",
+    "His calm demeanor and solid style made him one of the most agreeable players of his era.",
+    "Contemporary players noted his exceptional ability to hold positions that others would lose."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "soft",
+    "hair_color": "#5c4033",
+    "outfit": "A soft grey cardigan with a neat bow tie, looking like a friendly librarian",
+    "prop": "A velvet draw-offer box with golden tabs, always within arm's reach"
+  },
+  "style": { "aggression": 0.1, "caution": 0.95, "trickery": 0.15, "favourite_piece": "r" },
+  "lines": {
+    "start": [
+      "A pleasure. Shall we aim for a lovely, harmonious game?",
+      "I have prepared a draw. It is very well thought out.",
+      "Shall we shake hands? I find it helps the mood."
+    ],
+    "capture": ["How unfortunate. Let us make up for it with a draw.", "A capture? How exciting. Shall we equalise?"],
+    "captured": ["Oh dear. How very unfortunate. Perhaps a draw would be nicer?", "I suppose I must accept this. But the draw remains on the table."],
+    "check": ["Check. But please do not worry, I have a draw in mind.", "Check. A temporary inconvenience before our peaceful conclusion."],
+    "win": ["What a surprise! I suppose I shall celebrate with a draw offer.", "A victory! How unusual. I shall now offer you a draw."],
+    "lose": ["Ah. A loss. How very... educational. Shall we draw next time?", "I suppose the draw was meant to be. A fine, gentlemanly result."],
+    "idle": [
+      "I am thinking. Or perhaps I am just admiring the symmetry.",
+      "You play so well. Shall we discuss a draw?"
+    ],
+    "catchphrase": ["SHALL WE DRAW?", "Peace through equality!", "A gentleman's game."]
+  },
+  "unlock": {
+    "type": "emote",
+    "id": "schlechter-draw-offer",
+    "name": "Draw Offer Bow",
+    "pitch": "Your avatar bows deeply and presents a golden draw-offer card to the opponent."
+  }
+}
