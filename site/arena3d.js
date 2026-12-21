@@ -179,7 +179,10 @@
     const C = { az: .5, el: .2, dist: 3, look: new T.Vector3(0, .45, 0), init: false }, vR = new T.Vector3(), vU = new T.Vector3(), vD = new T.Vector3(), v = new T.Vector3(), w3 = new T.Vector3(), tmp = {};
     function camera(w, h, dt) {
       const asp = w / h, wide = asp > 1.2, V = F.view, g = V.tight, ko = V.ko;
-      const az = F.axis * -.6 + (wide ? .92 : .4) + g * (wide ? .3 : .4) + ko * (wide ? -.35 + Math.sin(F.time * .22) * .25 : .1 + Math.sin(F.time * .22) * .3), el = (wide ? .2 : .34) - g * (wide ? .06 : .13) - ko * .1;
+      let az = F.axis * -.6 + (wide ? .92 : .46) + g * (wide ? .3 : .4) + ko * (wide ? -.35 + Math.sin(F.time * .22) * .25 : .1 + Math.sin(F.time * .22) * .3), el = (wide ? .2 : .34) - g * (wide ? .06 : .13) - ko * .1;
+      if (S.near && S.far) { // never let the near player stand in front of the far one
+        const a = S.near.M.pos, b = S.far.M.pos, line = clamp(Math.atan2(b.x - a.x, a.z - b.z), -1, 1), rel = az + line, least = wide ? .7 : .5; if (rel < least) az += least - rel;
+      }
       const k = C.init ? 1 - Math.exp(-dt * 3.4) : 1; C.az += (az - C.az) * k; C.el += (el - C.el) * k; F.camYaw = C.az;
       vD.set(Math.sin(C.az) * Math.cos(C.el), Math.sin(C.el), Math.cos(C.az) * Math.cos(C.el)); vR.set(Math.cos(C.az), 0, -Math.sin(C.az)); vU.crossVectors(vD, vR);
       const fov = wide ? 26 : 30, tv = Math.tan(fov * Math.PI / 360), th = tv * asp, mx = wide ? .8 : .9 + .03 * g, top = wide ? .84 : .74, bot = wide ? -.9 : -.86;
