@@ -215,6 +215,31 @@
     return box;
   }
 
+  // ---- how skin, cloth, hair and eyes take the light ----
+  // Skin lets light bleed a little past the shadow's edge, reddest furthest (a cheap stand-in for light scattering under
+  // the skin). Cloth is soft with a faint fuzz at its edges. Hair softens the same way and swings behind the head.
+  var SOFT = { skin: ['vec3(0.40, 0.17, 0.11)', '1.35', '0.05'], cloth: ['vec3(0.12)', '1.0', '0.30'], hair: ['vec3(0.30, 0.26, 0.22)', '1.2', '0.12'] };
+  function soften(T, m, kind, lag){
+    if (!T.ShaderChunk || !T.ShaderChunk.lights_physical_pars_fragment) return;
+    var K = SOFT[kind];
+    m.onBeforeCompile = function(sh){
+      sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', T.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;',
+        'reflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;\n vec3 softW = ' + K[0] + '; irradiance = pow(saturate((vec3(dot(geometryNormal, directLight.direction)) + softW) / (1.0 + softW)), vec3(' + K[1] + ')) * directLight.color;'))
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n  { float fuzz = 1.0 - saturate(dot(normalize(geometryNormal), geometryViewDir)); reflectedLight.indirectDiffuse += material.diffuseColor * (fuzz * fuzz * fuzz * ' + K[2] + ') * (0.35 + reflectedLight.directDiffuse); }');
+      if (lag){ sh.uniforms.uLag = lag; sh.vertexShader = 'uniform vec3 uLag; attribute float aSway;\n' + sh.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  transformed += uLag * aSway;'); }
+    };
+    m.customProgramCacheKey = function(){ return 'sq-' + kind + (lag ? '-sway' : ''); };
+  }
+  // how freely each point of a hair or shirt mesh swings: hair by its distance from the skull, a shirt by its hem
+  function swayWeights(T, o, bones, hair){
+    var geo = o.geometry; if (geo.attributes.aSway) return true; if (!o.isSkinnedMesh || !bones.head || !bones.pelvis || !bones.spine_02) return false;
+    var pos = geo.attributes.position, w = new Float32Array(pos.count), v = new T.Vector3(), c = new T.Vector3().setFromMatrixPosition(bones.head.matrixWorld), hip = new T.Vector3().setFromMatrixPosition(bones.pelvis.matrixWorld).y, top = new T.Vector3().setFromMatrixPosition(bones.spine_02.matrixWorld).y, any = false;
+    c.y += .062; o.skeleton.update();
+    for (var i = 0; i < pos.count; i++){ v.fromBufferAttribute(pos, i); o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld);
+      var k = hair ? clamp((v.distanceTo(c) - .092) / .1, 0, 1) : clamp((top - v.y) / Math.max(.02, top - hip + .02), 0, 1) * .3; w[i] = hair ? Math.pow(k, 1.3) : k * k; if (w[i] > .05) any = true; }
+    geo.setAttribute('aSway', new T.BufferAttribute(w, 1)); return any || true;
+  }
+
   // put a loaded glTF into an avatar: copy it, scale it, find its bones, dye it for the tier, add gear
   function attach(T, av, gltf, spec, A, kit, G){
     var model = T.SkeletonUtils ? T.SkeletonUtils.clone(gltf.scene) : gltf.scene.clone(true);
@@ -257,8 +282,22 @@
       var hairy = /hair|short0|ponytail|bob|braid|afro|bun|eyebrow|eyelash|beard|stache/i.test(m.name || '');
       m.transparent = false; m.depthWrite = true;
       m.alphaTest = hairy ? (/eyelash/i.test(m.name) ? .2 : .35) : .5; m.alphaToCoverage = hairy;
+      if (/high.?poly/i.test(m.name || '')){ m.roughness = .12; m.envMapIntensity = 1.1; } // wet eyes catch the light
       m.needsUpdate = true; }); });
+    var lag = { value: new T.Vector3() }, swings = false;
+    model.updateMatrixWorld(true);
+    model.traverse(function(o){ if (!o.isMesh || !o.material || Array.isArray(o.material) || !o.material.isMeshStandardMaterial) return;
+      var n = (o.material.name || '') + ' ' + o.name, skin = /Human\.(body|lips|ears|fingernails|nipple)/i.test(o.material.name || ''), hair = /hair|short0|ponytail|bob|braid|afro|bun|beard/i.test(n) && !/eyebrow|eyelash/i.test(n), top = /shirt|polo|coat|jacket/i.test(n);
+      if (/high.?poly|eyelash|eyebrow|gold|ruby|glass|lens/i.test(n) || (o.material.metalness || 0) > .3) return;
+      o.material = o.material.clone(); var sway = (hair || top) && swayWeights(T, o, bones, hair); if (sway) swings = true;
+      if (hair){ o.material.roughness = .58; o.material.envMapIntensity = .35; }
+      soften(T, o.material, skin ? 'skin' : hair ? 'hair' : 'cloth', sway ? lag : null); });
   av.root.add(holder); av.model = holder; av.bones = bones; av.rest = rest;
+    // hair and hems trail behind the head and overshoot a little when it stops
+    if (swings && bones.head){ var hp = new T.Vector3(), lp = null, x = new T.Vector3(), vel = new T.Vector3(), hv = new T.Vector3();
+      av.sway = function(dt, root){ if (!(dt > 0)) return; hp.setFromMatrixPosition(bones.head.matrixWorld); if (!lp){ lp = hp.clone(); return; } hv.copy(hp).sub(lp).divideScalar(dt); lp.copy(hp); if (hv.length() > 6) hv.set(0, 0, 0);
+        var n = Math.min(3, Math.ceil(dt / .012)), h = dt / n; for (var i = 0; i < n; i++){ vel.addScaledVector(x, -170 * h).addScaledVector(hv, -9 * h).multiplyScalar(Math.exp(-7 * h)); x.addScaledVector(vel, h); } if (x.length() > .06) x.setLength(.06);
+        var yaw = root ? root.rotation.y : av.root.rotation.y, c = Math.cos(yaw), s = Math.sin(yaw); lag.value.set((x.x * c - x.z * s) / k, x.y * .6 / k, (x.x * s + x.z * c) / k); }; }
     // (overnight) the face's shape keys (smile, frown, open, browsUp: tools/avatars/faces.mjs), on the body, lashes and brows
     av.morphs = []; model.traverse(function(o){ if (o.morphTargetDictionary && o.morphTargetInfluences) av.morphs.push(o); });
     holder.updateMatrixWorld(true);
@@ -387,7 +426,7 @@
     M.pos.x = M.pos.z = 0; M.yaw = 0; M.look = null; M.feet = name === 'stance' ? 1 : 0; M.posture = name === 'stance' ? clamp((.45 - av.posture) * .3, 0, .16) : 0;
     av.root.rotation.y = av.baseYaw;
     if (clip) fingers(av, name === 'stance' || name === 'run' || name === 'win' || name === 'cheer' ? 1 : name === 'point' ? .12 : .25, name === 'point');
-    M.step(jump ? 0 : dt); if (jump){ M.pos.x = M.pos.z = 0; }
+    M.step(jump ? 0 : dt); if (av.sway) av.sway(jump ? 0 : dt); if (jump){ M.pos.x = M.pos.z = 0; }
     petIdle(av, time); face(av, name, time || 0);
   }
   // hands for recorded moves: open, curled, or one finger out for a point (the pointing hand is the right one, *_r)

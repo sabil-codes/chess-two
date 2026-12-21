@@ -11,7 +11,7 @@ in Blender's Python module, then exported as small glTF files. Nothing here runs
 - Eyes from github.com/makehumancommunity/makehuman (CC0).
 - The horse and knight emblems (`horse.png`, `knight.png`), the crown, headset, top hat, fake moustache and
   "totally normal" glasses are drawn here in code (`mh_props.py`).
-- Three.js r147 GLTFLoader and SkeletonUtils in `site/vendor/` (MIT).
+- Three.js r188 GLTFLoader and SkeletonUtils in `site/vendor/` (MIT).
 
 ## Rules for the cast
 - Everyone starts from the same neutral MakeHuman base (the race blend is left at its default for every model).

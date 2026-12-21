@@ -64,6 +64,7 @@
       const c = f.M.pack.clips[name]; if (!c || !c.hits.length) return; o = o || {};
       if (downed(f)) { f.down = 0; }
       const hits = c.hits.map((h, i) => ({ t: h[0], hand: h[1], kind: h[2], at: h[3], res: Array.isArray(res) ? res[Math.min(i, res.length - 1)] : res, power: o.power || .5, done: false }));
+      if (o.from) hits.splice(0, o.from); // join a long combination near its end
       const first = hits[0].t, lead = o.lead === undefined ? first : clamp(o.lead * (o.rate || 1), .06, first);
       f.state = 'strike'; f.M.feet = 1; f.M.lookW = 1; f.M.play(name, { at: first - lead, rate: o.rate || 1, blend: o.blend || (lead < .2 ? .1 : .18) });
       f.plan = { name, hits, heavy: !!o.heavy, finish: o.finish || null, end: o.cut || c.dur, power: o.power || .5, warned: false, hold: o.hold || 0 };
@@ -141,7 +142,7 @@
         if (soon && (soon.t - f.M.t) / f.M.rate < .34) { for (const h of f.plan.hits) if (h.t >= soon.t) h.res = 'hit'; for (const h of left) h.power = w * (h === left[left.length - 1] ? 1 : .6); soon.power = Math.max(soon.power, w * .8); f.plan.heavy = heavy; f.plan.finish = finish; f.plan.await = null; f.M.rate = Math.max(f.M.rate, 1.15); d.def = null; return; }
       }
       const name = pick(BLOWS[Math.min(4, p)]), c = f.M.pack.clips[name], one = c.hits.length === 1;
-      strike(f, name, 'hit', { lead: one ? .15 : .12, power: w, heavy, finish, rate: 1.08, blend: .09 }); if (f.plan) f.plan.hits.forEach((h, i) => { if (i < f.plan.hits.length - 1) h.power = w * .6; });
+      strike(f, name, 'hit', { from: one ? 0 : c.hits.length - 2, lead: one ? .15 : .12, power: w, heavy, finish, rate: 1.08, blend: .09 }); if (f.plan) f.plan.hits.forEach((h, i) => { if (i < f.plan.hits.length - 1) h.power = w * .6; });
     }
     function taunt(f, name, dur) { f.state = 'taunt'; f.M.feet = .6; f.M.play(name, { blend: .32, at: name === 'point' ? .1 : .3 }); f.until = F.time + Math.min(dur, f.M.pack.clips[name].dur - .1); }
     function enter(f) {

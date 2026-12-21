@@ -6,7 +6,7 @@
 // onto `surface`, a flat 2D canvas this view lays over the slab, then calls render(state) with the live pieces.
 // Input: toView(clientX, clientY) raycasts a pointer onto the board plane and returns board coordinates in the
 // viewer's frame (the same numbers the 2D canvas would give), so the page's aim and launch code is unchanged.
-// Needs Three.js r147 as window.THREE. create() returns null when WebGL is unavailable; the page then stays 2D.
+// Needs Three.js r188 as window.THREE. create() returns null when WebGL is unavailable; the page then stays 2D.
 (function (root) {
   'use strict';
   const TAU = Math.PI * 2;
@@ -283,19 +283,20 @@
     canvas.setAttribute('aria-hidden', 'true');
     const attrs = { alpha: false, antialias: true, depth: true, stencil: false, powerPreference: 'high-performance' };
     let gl = null;
-    try { gl = canvas.getContext('webgl2', attrs) || canvas.getContext('webgl', attrs); } catch (e) { gl = null; }
+    try { gl = canvas.getContext('webgl2', attrs); } catch (e) { gl = null; }
     if (!gl) return null;
     let renderer;
     try { renderer = new T.WebGLRenderer({ canvas, context: gl, antialias: true }); } catch (e) { return null; }
     renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, 2));
-    renderer.setClearColor(0x050b0a, 1);
+    renderer.outputColorSpace = T.LinearSRGBColorSpace; renderer.setClearColor(new T.Color().setHex(0x050b0a, T.LinearSRGBColorSpace), 1);
     host.insertBefore(canvas, host.firstChild);
 
     const scene = new T.Scene();
     const cam = new T.PerspectiveCamera(34, 1, 0.1, 120);
     const uTime = { value: 0 };
     const add = { transparent: true, depthWrite: false, blending: T.AdditiveBlending };
-    const col = c => new T.Color(c);
+    // (r188) this view's shaders write screen colours directly, so its colours pass through unconverted, as they always did
+    const RAW = T.LinearSRGBColorSpace, col = c => typeof c === 'number' ? new T.Color().setHex(c, RAW) : new T.Color().setStyle(c, RAW), put = (o, c) => o.setStyle(c, RAW);
     const GEO = makeGeos(T);
 
     function glowTex() {
@@ -330,14 +331,14 @@
       new T.ShaderMaterial({ uniforms: { uTime }, vertexShader: BOARD_V, fragmentShader: FLOOR_F }));
     floor.renderOrder = -5;
     const under = new T.Mesh(new T.PlaneGeometry(20, 20).rotateX(-Math.PI / 2).translate(0, -1.15, 0),
-      new T.MeshBasicMaterial(Object.assign({ map: GLOW, color: 0x2fd3b4, opacity: 0.32 }, add)));
+      new T.MeshBasicMaterial(Object.assign({ map: GLOW, color: col('#2fd3b4'), opacity: 0.32 }, add)));
     under.renderOrder = -4;
     scene.add(floor, under, sides, board);
 
     // ---- the two avatars (site/avatar3d.js), battle style: yours near the left corner seen from behind, your
     // opponent beyond the far right corner facing you. The page owns them; we only stand them here and light them.
     const AV_S = 2.1, AV_X = H0 + 1.45, AV_Z = H0 - 0.7;
-    const avLights = [new T.HemisphereLight(0xfff4e8, 0x40404a, 0.75), new T.DirectionalLight(0xffffff, 1.05), new T.DirectionalLight(0xffffff, 0.2)]; // (v4.6) no glow: plain light, no cyan rim (Yasseen's ask)
+    const avLights = [new T.HemisphereLight(0xfff4e8, 0x40404a, 0.75 * Math.PI), new T.DirectionalLight(0xffffff, 1.05 * Math.PI), new T.DirectionalLight(0xffffff, 0.2 * Math.PI)]; // (v4.6) no glow: plain light, no cyan rim (Yasseen's ask)
     avLights[1].position.set(3, 9, 8); avLights[2].position.set(-6, 4, -8);
     scene.add(...avLights);
     const avSlots = {};
@@ -406,7 +407,7 @@
     }
     const WHITE = col('#fff3d6');
     const flashes = [0, 1, 2, 3].map(() => {
-      const s = new T.Sprite(new T.SpriteMaterial(Object.assign({ map: GLOW, color: 0xfff0c8, opacity: 0 }, add)));
+      const s = new T.Sprite(new T.SpriteMaterial(Object.assign({ map: GLOW, color: col('#fff0c8'), opacity: 0 }, add)));
       s.userData.t = 9; s.renderOrder = 5; scene.add(s); return s;
     });
     let fi = 0, shakeK = 0;
@@ -628,8 +629,8 @@
       const bt = S.board3d || null, bk = bt ? JSON.stringify(bt) : '';
       if (bk !== boardKey) { // a board theme: {em, br, slab} colours for the slab's lines, border and body
         boardKey = bk;
-        boardCols.uEm.value.set(bt && bt.em || '#29a085'); boardCols.uBr.value.set(bt && bt.br || '#f2c25c');
-        if (bt && bt.slab) boardCols.uSlab.value.set(bt.slab); else boardCols.uSlab.value.setRGB(0.012, 0.045, 0.045);
+        put(boardCols.uEm.value, bt && bt.em || '#29a085'); put(boardCols.uBr.value, bt && bt.br || '#f2c25c');
+        if (bt && bt.slab) put(boardCols.uSlab.value, bt.slab); else boardCols.uSlab.value.setRGB(0.012, 0.045, 0.045);
       }
       const key = (S.kit || '') + '|' + haveFigs() + '|' + (S.kitDef && S.kitDef.palette3d ? JSON.stringify(S.kitDef.palette3d) : '');
       if (key !== styleKey) {
@@ -721,7 +722,7 @@
       const A = S.aim;
       if (A && sel && A.pts && A.pts.length) {
         const ok = !!S.aimOk;
-        tmpC.set(ok ? '#f1c96a' : '#9fb4ad');
+        put(tmpC, ok ? '#f1c96a' : '#9fb4ad');
         ribMat.uniforms.uCol.value.copy(tmpC); tgtMat.color.copy(tmpC);
         ribMat.uniforms.uAlpha.value = ok ? 1 : 0.6;
         const sx = toWorldX(sel.x), sz = toWorldZ(sel.y), ex = toWorldX(A.ex), ez = toWorldZ(A.ey);
