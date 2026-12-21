@@ -26,16 +26,19 @@
 .podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;max-width:620px;margin:22px auto 4px}
 .pod{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:var(--ink);min-width:0}
 .pod .who{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;max-width:100%}
-.pod .who .avatar{transform:scale(1.5);margin:10px 0}
+.pod .who .avatar{width:58px;height:58px;margin:4px 0;box-shadow:0 0 0 3px var(--m),0 10px 24px -8px #000}
+.pod.p1 .who .avatar{width:78px;height:78px;box-shadow:0 0 0 4px var(--m),0 0 34px -4px rgba(241,201,106,.6)}
+.pod .crown{width:58px;height:44px;margin-bottom:-14px;z-index:1;color:var(--m);filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}
 .pod .nm{font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pod .el{font-size:13px;color:var(--muted)}
-.pod .step{width:100%;display:grid;place-items:start center;padding-top:10px;border-radius:10px 10px 4px 4px;font:900 26px/1 "Courier New",ui-monospace,monospace;
-  color:#0b1210;background:var(--m);box-shadow:inset 0 -6px 0 rgba(0,0,0,.25),inset 0 4px 0 rgba(255,255,255,.35);animation:podrise .7s cubic-bezier(.3,1.4,.5,1) both}
+.pod .step{position:relative;width:100%;display:grid;place-items:start center;padding-top:14px;border-radius:12px 12px 4px 4px;font:700 30px/1 var(--font);
+  color:var(--m);background:linear-gradient(180deg,#26352f,#111b18 85%);border-top:4px solid var(--m);box-shadow:0 18px 30px -18px #000;animation:podrise .7s cubic-bezier(.3,1.4,.5,1) both}
 .pod.p1{--m:#f1c96a}.pod.p1 .step{height:120px;animation-delay:.35s}
 .pod.p2{--m:#c9d3dc}.pod.p2 .step{height:86px;animation-delay:.15s}
 .pod.p3{--m:#d4925a}.pod.p3 .step{height:64px;animation-delay:0s}
-.pod.p1 .nm::before{content:"\265B ";color:#f1c96a}
 @keyframes podrise{from{transform:scaleY(0);transform-origin:bottom;opacity:0}}
+.lb-who{display:inline-flex;align-items:center;gap:10px;vertical-align:middle}
+@media (max-width:640px){.lb-who{gap:7px}.lb-who .avatar{display:none}}
 tr.me td{background:rgba(241,201,106,.07)}
 </style>
 </head>
@@ -76,7 +79,8 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
         + '<a href="/play" class="btn primary">Play ranked</a>';
       return;
     }
-    const pod = (row, n) => row ? `<a class="pod p${n}" href="/u?name=${encodeURIComponent(row.username)}"><span class="who">${C2.avatar(row)}<span class="nm">${C2.flag(row.country)} ${C2.esc(row.username)}</span><span class="el">${C2.esc(row.elo)}</span></span><span class="step">${n}</span></a>` : '<span></span>';
+    const CROWN = '<svg class="crown" viewBox="0 0 58 44" aria-hidden="true"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffeab5"/><stop offset=".5" stop-color="#e9b754"/><stop offset="1" stop-color="#a87a1f"/></linearGradient></defs><path d="M8 36L4 13l13 9L29 5l12 17 13-9-4 23z" fill="url(#cg)" stroke="#6b4a10" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 36h42v5a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2z" fill="#c8922f" stroke="#6b4a10" stroke-width="1.2"/><circle cx="4" cy="12" r="3.5" fill="#ffe3a0"/><circle cx="29" cy="5" r="4" fill="#ffe3a0"/><circle cx="54" cy="12" r="3.5" fill="#ffe3a0"/><circle cx="29" cy="30" r="3.4" fill="#c0142c"/><circle cx="17" cy="31" r="2.4" fill="#12a06a"/><circle cx="41" cy="31" r="2.4" fill="#12a06a"/></svg>';
+    const pod = (row, n) => row ? `<a class="pod p${n}" href="/u?name=${encodeURIComponent(row.username)}"><span class="who">${n === 1 ? CROWN : ''}${C2.avatar(row)}<span class="nm">${C2.flag(row.country)} ${C2.esc(row.username)}</span><span class="el">${C2.esc(row.elo)}</span></span><span class="step">${n}</span></a>` : '<span></span>';
     let html = rows.length >= 3 ? `<div class="podium" aria-label="Top three">${pod(rows[1], 2)}${pod(rows[0], 1)}${pod(rows[2], 3)}</div>` : '';
     html += '<table class="table"><thead><tr><th>Rank</th><th>Player</th><th>Rating</th><th>Games</th></tr></thead><tbody>';
     rows.forEach((row, i) => {
@@ -86,7 +90,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
       const top = rank <= 3 ? ' top' : '';
       html += '<tr class="link' + me + '" tabindex="0" data-username="' + u + '">'
         + '<td class="rank' + top + '">' + rank + '</td>'
-        + '<td>' + C2.flag(row.country) + ' ' + u + '</td>'
+        + '<td><span class="lb-who">' + C2.avatar(row) + C2.flag(row.country) + '<span>' + u + '</span></span></td>'
         + '<td class="r">' + row.elo + '</td>'
         + '<td class="r">' + row.games + '</td></tr>';
     });

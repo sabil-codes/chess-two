@@ -52,35 +52,47 @@
     if (!code) return '';
     const upper = String(code).toUpperCase();
     if (upper.length !== 2 || !/^[A-Z]{2}$/.test(upper)) return '';
-    const pts = [...upper].map(c => 0x1F1E6 + c.charCodeAt(0) - 65);
-    const flagChar = String.fromCodePoint(...pts);
-    let name = upper;
-    if (C2.COUNTRIES) {
-      const found = C2.COUNTRIES.find(c => c[0] === upper);
-      if (found) name = found[1];
-    }
-    return '<span class="flag" title="' + esc(name) + '">' + flagChar + '</span>';
+    const k = C2.COUNTRIES.findIndex(c => c[0] === upper);
+    if (k < 0) return '';
+    // drawn flags (site/icons/flags.webp, 15 across, in the order of COUNTRIES): Windows has no flag emoji, so players there saw letters
+    const name = esc(C2.COUNTRIES[k][1]), rows = Math.ceil(C2.COUNTRIES.length / 15);
+    return `<span class="flag" role="img" aria-label="${name}" title="${name}" style="background-position:${(k % 15 / 14 * 100).toFixed(3)}% ${(Math.floor(k / 15) / (rows - 1) * 100).toFixed(3)}%"></span>`;
   };
 
-  // Deterministic geometric SVG emblem for each player.
-  C2.avatar = u => {
+  // The six chess silhouettes and the menu icons, drawn on a 24 by 24 grid.
+  C2.GLYPH = {
+    p: 'M12 2.6a3.9 3.9 0 0 1 2.55 6.85h1.5a.95.95 0 0 1 0 1.9H14.5c.15 3.05 1.05 5.2 3.05 6.95H6.45c2-1.75 2.9-3.9 3.05-6.95H7.95a.95.95 0 0 1 0-1.9h1.5A3.9 3.9 0 0 1 12 2.6zM5.9 19.2h12.2a.9.9 0 0 1 .9.9v1.5H5v-1.5a.9.9 0 0 1 .9-.9z',
+    r: 'M5.6 3h3v2h1.9V3h3v2h1.9V3h3v5.1l-1.9 1.7.7 8.5H6.8l.7-8.5-1.9-1.7zM5.4 19.2h13.2a.9.9 0 0 1 .9.9v1.5h-15v-1.5a.9.9 0 0 1 .9-.9z',
+    n: 'M9.2 2.3l1.75 1.95c4.9.35 8.05 3.75 8.05 9.1 0 1.8-.25 3.45-.7 4.95H7.1c-.1-2.6 1.1-4.3 3-5.75 1.05-.8 1.5-1.5 1.45-2.45-1.1 1.05-2.3 1.45-3.75 1.4l-1.5 1.35c-.4.35-.95.35-1.3 0l-1-1c-.35-.35-.4-.9-.1-1.3l3-4.35c.1-1.55.85-2.75 2.05-3.4zM5.4 19.2h13.2a.9.9 0 0 1 .9.9v1.5h-15v-1.5a.9.9 0 0 1 .9-.9z',
+    b: 'M12 1.7a1.55 1.55 0 0 1 1.1 2.6c2.6 1.6 4.3 4.3 4.3 6.6 0 1.7-.8 2.9-2.1 3.7l1.4 3.7H7.3l1.4-3.7c-1.3-.8-2.1-2-2.1-3.7 0-2.3 1.7-5 4.3-6.6A1.55 1.55 0 0 1 12 1.7zM5.4 19.2h13.2a.9.9 0 0 1 .9.9v1.5h-15v-1.5a.9.9 0 0 1 .9-.9z',
+    q: 'M12 2a1.5 1.5 0 0 1 .75 2.8l1.95 5 2.75-3.55a1.45 1.45 0 1 1 1.6.75l-1.85 7.6.35 3.7H6.45l.35-3.7-1.85-7.6a1.45 1.45 0 1 1 1.6-.75L9.3 9.8l1.95-5A1.5 1.5 0 0 1 12 2zM5.4 19.2h13.2a.9.9 0 0 1 .9.9v1.5h-15v-1.5a.9.9 0 0 1 .9-.9z',
+    k: 'M11 1.6h2v1.6h1.7v1.9H13v1.8c.9.35 1.6 1 2 1.85 2.9-1.45 6 .15 6 3.15 0 2.1-1.35 3.75-3.35 4.65l.25 1.75H6.1l.25-1.75C4.35 15.65 3 14 3 11.9c0-3 3.1-4.6 6-3.15.4-.85 1.1-1.5 2-1.85V5.1H9.3V3.2H11zM5.4 19.2h13.2a.9.9 0 0 1 .9.9v1.5h-15v-1.5a.9.9 0 0 1 .9-.9z'
+  };
+  const ICON = {
+    play: C2.GLYPH.n,
+    story: 'M11.2 6.1C9.2 4.6 6.5 4 3.6 4.3c-.6.1-1.1.6-1.1 1.2v12.4c0 .7.6 1.2 1.3 1.2 2.7-.2 5.1.3 7.4 1.5zM12.8 6.1c2-1.5 4.7-2.1 7.6-1.8.6.1 1.1.6 1.1 1.2v12.4c0 .7-.6 1.2-1.3 1.2-2.7-.2-5.1.3-7.4 1.5z',
+    puzzles: 'M10.6 6.3a2.5 2.5 0 1 1 3.8 0h3.1c.8 0 1.5.7 1.5 1.5v3.3a2.5 2.5 0 1 0 0 3.8v4.1c0 .8-.7 1.5-1.5 1.5h-3.2a2.5 2.5 0 1 0-3.8 0H5c-.8 0-1.5-.7-1.5-1.5V7.8c0-.8.7-1.5 1.5-1.5z',
+    shop: 'M8 8V7a4 4 0 0 1 8 0v1h2.3c.7 0 1.3.5 1.4 1.2l1.2 10.2c.1.9-.6 1.6-1.4 1.6H4.5c-.8 0-1.5-.7-1.4-1.6L4.3 9.2C4.4 8.5 5 8 5.7 8zm1.8 0h4.4V7a2.2 2.2 0 0 0-4.4 0z',
+    avatar: 'M12 3a4.6 4.6 0 1 1 0 9.2A4.6 4.6 0 0 1 12 3zM12 13.6c4.9 0 8.6 2.5 8.6 6 0 .9-.7 1.5-1.5 1.5H4.9c-.8 0-1.5-.6-1.5-1.5 0-3.5 3.7-6 8.6-6z',
+    ranks: 'M7 3h10c.5 0 .9.4.9.9V5h2.2c.6 0 1 .4 1 1v1.2c0 2.5-1.7 4.4-4.1 4.7a5.4 5.4 0 0 1-3.8 2.9v2.4h2.1c.8 0 1.5.6 1.6 1.4l.2 1.6c0 .4-.3.8-.7.8H7.6c-.4 0-.7-.4-.7-.8l.2-1.6c.1-.8.8-1.4 1.6-1.4h2.1v-2.4A5.4 5.4 0 0 1 7 11.9C4.6 11.6 2.9 9.7 2.9 7.2V6c0-.6.4-1 1-1h2.2V3.9c0-.5.4-.9.9-.9zM6.1 6.8H4.7v.4c0 1.3.7 2.4 1.7 2.8-.2-.8-.3-1.7-.3-2.6zM17.9 6.8v.6c0 .9-.1 1.8-.3 2.6 1-.4 1.7-1.5 1.7-2.8v-.4z',
+  };
+  C2.icon = k => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${ICON[k] || C2.GLYPH[k] || ''}"/></svg>`;
+
+  const hex = (h, s, l) => { const a = s * Math.min(l, 100 - l) / 1e4; return '#' + [0, 8, 4].map(n => { const k = (n + h / 30) % 12; return Math.round(255 * (l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0'); }).join(''); };
+  // Each player's emblem: a round puck in their own two colours with one of the chess silhouettes, always the same for a name.
+  C2.avatar = (u, size) => {
     const name = String((u && (u.username || u.name)) || u || '?');
     const seedKey = String((u && u.avatar) || name);
     let h = 2166136261;
     for (let i = 0; i < seedKey.length; i++){ h ^= seedKey.charCodeAt(i); h = Math.imul(h, 16777619); }
-    const hue = Math.abs(h) % 360;
-    const shape = Math.abs(h >>> 8) % 4;
-    const initial = esc((name[0] || '?').toUpperCase());
-    const motif = shape === 0
-      ? '<polygon points="12,2 22,12 12,22 2,12" fill="none" stroke="currentColor" stroke-width="1.6"/>'
-      : shape === 1
-      ? '<polygon points="12,2 21,7 21,17 12,22 3,17 3,7" fill="none" stroke="currentColor" stroke-width="1.6"/>'
-      : shape === 2
-      ? '<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3.5" fill="currentColor"/>'
-      : '<rect x="5" y="5" width="14" height="14" rx="3" transform="rotate(22 12 12)" fill="none" stroke="currentColor" stroke-width="1.6"/>';
-    return `<span class="avatar" style="position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(135deg,hsl(${hue} 46% 28%),hsl(${(hue + 48) % 360} 42% 18%));color:#f5f1e6;border:1px solid hsl(${hue} 65% 62% / .45)" aria-hidden="true">`
-      + `<svg viewBox="0 0 24 24" width="22" height="22" style="position:absolute;inset:0;width:100%;height:100%;opacity:.42;color:hsl(${hue} 78% 72%)">${motif}</svg>`
-      + `<span style="position:relative;z-index:1;font-size:.82em;font-weight:700">${initial}</span></span>`;
+    h = (h ^ h >>> 13) >>> 0;
+    const hue = h % 360, hue2 = (hue + 40 + (h >>> 9) % 50) % 360, k = 'pnbrqk'[(h >>> 17) % 6], turn = (h >>> 21) % 4 * 45, id = 'e' + h.toString(36);
+    return `<span class="avatar${size ? ' ' + size : ''}" aria-hidden="true"><svg viewBox="0 0 48 48"><defs>`
+      + `<radialGradient id="${id}" cx=".34" cy=".26" r=".95"><stop offset="0" stop-color="${hex(hue, 70, 62)}"/><stop offset=".55" stop-color="${hex(hue, 58, 40)}"/><stop offset="1" stop-color="${hex(hue2, 55, 20)}"/></radialGradient></defs>`
+      + `<circle cx="24" cy="24" r="24" fill="${hex(hue, 45, 74)}"/><circle cx="24" cy="24" r="21.6" fill="url(#${id})"/>`
+      + `<path d="M24 24L2.4 24A21.6 21.6 0 0 1 24 2.4zM24 24L45.6 24A21.6 21.6 0 0 1 24 45.6z" fill="${hex(hue2, 60, 55)}" opacity=".28" transform="rotate(${turn} 24 24)"/>`
+      + `<circle cx="24" cy="24" r="18.4" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1"/>`
+      + `<path transform="translate(9 8.6) scale(1.25)" d="${C2.GLYPH[k]}" fill="#000" opacity=".3"/><path transform="translate(9 7.6) scale(1.25)" d="${C2.GLYPH[k]}" fill="#fbf6e9"/></svg></span>`;
   };
 
   // Coins: the in-game currency for piece kits. setCoins updates the top bar after a purchase.
@@ -96,6 +108,16 @@
     const t0 = performance.now(), ms = Math.min(900, 300 + Math.abs(to - from) / 4);
     const tick = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = C2.fmtCoins(Math.round(from + (to - from) * e)); if (k < 1) el._t = requestAnimationFrame(tick); else el._t = 0; };
     el._t = requestAnimationFrame(tick);
+  };
+
+  // The picture for an id in site/art/index.js, or '' when there is none: C2.art('chapters/rivals') -> '/art/chapters/rivals.webp'
+  C2.art = (...ids) => { const A = window.SquarelessArt || {}; for (const id of ids) if (A[id]) return '/art/' + id + '.' + A[id]; return ''; };
+  // The picture for a Battle Pass reward or a Shop item, by its type and id
+  C2.rewardArt = r => {
+    if (!r) return '';
+    if (r.type === 'coins') return C2.art('rewards/coins'); if (r.type === 'xp-boost') return C2.art('rewards/xp-boost');
+    const id = r.id || String(r.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    return C2.art('rewards/' + id, 'items/' + id, 'items/gear-' + id);
   };
 
   C2.api = async (url, body, method) => {
@@ -156,16 +178,14 @@
     const id = BACKDROP[here]; if (!id) return;
     const apply = () => {
       const A = window.SquarelessArt || {}, k = 'backdrops/' + id; if (!A[k]) return;
-      const dark = matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
-      const veil = dark ? 'rgba(15,23,21,.86)' : 'rgba(236,240,236,.84)';
-      document.body.classList.add('has-backdrop');
-      document.body.style.backgroundImage = `linear-gradient(${veil}, ${veil}), url(/art/${k}.${A[k]})`;
-      document.body.style.backgroundSize = 'cover'; document.body.style.backgroundAttachment = 'fixed'; document.body.style.backgroundPosition = 'center';
+      // The site is always dark, whatever the device prefers. A layer of its own (not background-attachment: fixed) scrolls smoothly on phones.
+      const d = document.createElement('div'); d.className = 'backdrop'; d.setAttribute('aria-hidden', 'true');
+      d.style.backgroundImage = `url(/art/${k}.${A[k]})`; document.body.classList.add('has-backdrop'); document.body.prepend(d);
     };
     if (window.SquarelessArt) return apply();
     const sc = document.createElement('script'); sc.src = '/art/index.js'; sc.onload = apply; document.head.append(sc);
   }
-  backdrop();
+  document.addEventListener('DOMContentLoaded', backdrop);
 
   function topbar(user){
     const bar = document.createElement('header');
@@ -183,7 +203,7 @@
       whoHTML = `<button class="btn ghost sm" data-guest>Play as guest</button><a class="btn ghost sm" href="/login">Log in</a><a class="btn primary sm" href="/signup">Sign up</a>`;
     }
     bar.innerHTML = `<div class="container">
-      <a class="brand" href="/"><i aria-hidden="true"></i>Squareless Chess</a>
+      <a class="brand" href="/"><img src="/icons/mark.svg" width="28" height="28" alt="">Squareless Chess</a>
       <nav class="nav">${link('/play', 'Play', true)}${link('/story', 'Story')}${link('/battlepass', 'Pass')}${link('/puzzles', 'Puzzles')}${link('/shop', 'Shop')}${user ? link('/friends', 'Friends<span class="dot" id="friends-dot" hidden></span>', true) : ''}${link('/leaderboard', 'Leaderboard')}${link('/rules', 'How to play')}${link('/about', 'About')}</nav>
       <span class="pts-badge" id="online-pill" title="Players online" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="width:7px;height:7px;border-radius:50%;background:#5cc28f;display:inline-block" aria-hidden="true"></span><span id="online-num">2,400+</span> online</span>
       <div class="account">${whoHTML}</div>
@@ -193,8 +213,8 @@
     // (v4.5) phones: the top menu only has room for Play, so every page gets a tab bar along the bottom
     const tabs = document.createElement('nav');
     tabs.className = 'tabbar'; tabs.setAttribute('aria-label', 'Sections');
-    const tab = (href, icon, text) => `<a href="${href}"${here === href ? ' aria-current="page"' : ''}><span aria-hidden="true">${icon}</span>${text}</a>`;
-    tabs.innerHTML = tab('/play', '\u265E', 'Play') + tab('/story', '\u2694', 'Story') + tab('/puzzles', '\u2726', 'Puzzles') + tab('/shop', '\u25C8', 'Shop') + tab('/character', '\u263A', 'Avatar') + tab('/leaderboard', '\u2655', 'Ranks');
+    const tab = (href, icon, text) => `<a href="${href}"${here === href ? ' aria-current="page"' : ''}>${C2.icon(icon)}${text}</a>`;
+    tabs.innerHTML = tab('/play', 'play', 'Play') + tab('/story', 'story', 'Story') + tab('/puzzles', 'puzzles', 'Puzzles') + tab('/shop', 'shop', 'Shop') + tab('/character', 'avatar', 'Avatar') + tab('/leaderboard', 'ranks', 'Ranks');
     document.body.append(tabs);
     const out = bar.querySelector('#logout');
     if (out) out.addEventListener('click', async () => { await C2.api('/api/logout', {}); location.href = '/'; });

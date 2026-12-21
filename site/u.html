@@ -46,12 +46,11 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
       document.title = data.username + ' · Squareless Chess';
       const isMe = !!me && me.username.toLowerCase() === data.username.toLowerCase();
       const joined = new Date(data.joined).toLocaleDateString();
-      const avatarLetter = C2.esc(data.username[0].toUpperCase());
 
       let html = `<div class="stack rise" style="--gap:16px">`;
       html += `<div class="card rise">`;
       html += `<div style="display:flex;align-items:center;gap:16px">`;
-      html += `<div class="avatar lg">${avatarLetter}</div>`;
+      html += C2.avatar(data, 'lg');
       html += `<div style="flex:1"><h2 style="margin:0">${C2.esc(data.username)}${data.country ? ' ' + C2.flag(data.country) : ''}${isMe ? ' <span class="pill">You</span>' : ''}</h2>`;
       html += `<span class="muted">Joined ${joined}</span></div>`;
       if (me && !isMe){

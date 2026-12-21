@@ -70,7 +70,7 @@ def studio():
 def catcher():
     o = plane(40, mat('catch', '#808080')); o.is_shadow_catcher = True; return o
 
-def fit(direction=(0, -10.5, 3.7), fill=.86, lens=85):
+def fit(direction=(0, -10.5, 3.7), fill=.86, lens=85, w=512, h=512):
     """The item camera: looks along one fixed direction, then moves so that whatever was modelled fills the frame."""
     from bpy_extras.object_utils import world_to_camera_view as wc
     bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); pts = []
@@ -78,10 +78,12 @@ def fit(direction=(0, -10.5, 3.7), fill=.86, lens=85):
         if o.type not in ('MESH', 'CURVE', 'FONT') or o.is_shadow_catcher or o.get('nofit'): continue
         e = o.evaluated_get(dg); me = e.to_mesh(); vs = me.vertices; st = max(1, len(vs) // 400); pts += [e.matrix_world @ vs[i].co for i in range(0, len(vs), st)]; e.to_mesh_clear()
     lo = Vector([min(p[i] for p in pts) for i in range(3)]); hi = Vector([max(p[i] for p in pts) for i in range(3)]); c = (lo + hi) / 2
-    d = Vector(direction).normalized(); cam = camera(c + d * 11, c, lens); s = bpy.context.scene; s.render.resolution_x = s.render.resolution_y = 512
+    for o in bpy.context.scene.objects:
+        if o.is_shadow_catcher: o.location.z = lo.z - .002
+    d = Vector(direction).normalized(); cam = camera(c + d * 11, c, lens); s = bpy.context.scene; s.render.resolution_x = w; s.render.resolution_y = h
     for _ in range(5):
         bpy.context.view_layer.update(); q = [wc(s, cam, p) for p in pts]; x0, x1, y0, y1 = min(p.x for p in q), max(p.x for p in q), min(p.y for p in q), max(p.y for p in q)
-        cam.data.shift_x += (x0 + x1) / 2 - .5; cam.data.shift_y += (y0 + y1) / 2 - .5 + .01; k = fill / max(x1 - x0, y1 - y0); cam.data.lens *= k; cam.data.shift_x *= k; cam.data.shift_y *= k
+        cam.data.shift_x += (x0 + x1) / 2 - .5; cam.data.shift_y += ((y0 + y1) / 2 - .5 + .01) * h / w; k = fill / max(x1 - x0, y1 - y0); cam.data.lens *= k; cam.data.shift_x *= k; cam.data.shift_y *= k
     return cam
 
 def render(path, w, h, samples=96, transparent=False, exposure=0.0):
@@ -296,9 +298,9 @@ def rrect(w, h, r, n=8):
     return out
 
 _font = None
-def text(t, size, depth, m, x=0, y=0, z=0, rx=90, ry=0, rz=0, align='CENTER', bev=.01):
+def text(t, size, depth, m, x=0, y=0, z=0, rx=90, ry=0, rz=0, align='CENTER', bev=.01, space=1.0):
     """Words in Chakra Petch (SIL OFL), set CHAKRA to the .ttf/.woff path; else Blender's own font."""
-    c = bpy.data.curves.new('x', 'FONT'); c.body = t; c.size = size; c.extrude = depth / 2; c.bevel_depth = bev; c.align_x = align; c.align_y = 'CENTER'
+    c = bpy.data.curves.new('x', 'FONT'); c.body = t; c.size = size; c.extrude = depth / 2; c.bevel_depth = bev; c.align_x = align; c.align_y = 'CENTER'; c.space_character = space
     if os.environ.get('CHAKRA'): c.font = bpy.data.fonts.load(os.environ['CHAKRA'], check_existing=True)
     c.materials.append(m); o = bpy.data.objects.new('x', c); bpy.context.collection.objects.link(o); return at(o, x, y, z, rx, ry, rz)
 
@@ -349,3 +351,7 @@ def coin(x=0, y=0, z=0, rx=0, ry=0, rz=0, r=.5, k='k'):
     P = [lathe([(0, 0), (r * .96, 0), (r, r * .04), (r, r * .2), (r * .96, r * .24), (r * .84, r * .24), (r * .8, r * .19), (0, r * .19)], gold(), 96), glyph(k, r * 1.15, r * .1, gold(), r * .02, z=r * .2)]
     P += [box(r * .035, r * .012, r * .15, gold(), 0, x=r * 1.0 * math.cos(TAU * i / 72), y=r * 1.0 * math.sin(TAU * i / 72), z=r * .045, rz=5 * i + 90) for i in range(72)]
     return group(P, x, y, z, rx, ry, rz)
+
+def place(fn, x=0, y=0, z=0, rz=0, s=1, rx=0, ry=0):
+    """Put a whole item model somewhere in a scene."""
+    old = set(bpy.data.objects); fn(); new = [o for o in bpy.data.objects if o not in old and not o.parent]; return group(new, x, y, z, rx, ry, rz, s)

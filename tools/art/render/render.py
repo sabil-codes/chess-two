@@ -10,7 +10,7 @@
 
 Models: a module with ART = {id: (kind, fn)}. fn builds the thing in kit.py's scene. kind picks frame and backdrop:
 'gear' 'pet' 'emote' 'board' 'intro' 'skin' 'coins' 'xp' 'kit' are square item pictures (512 px, one camera, one light rig, a
-coloured studio backdrop); ('scene', w, h) is a full scene that sets its own camera and lights.
+coloured studio backdrop); ('wide', w, h, tone) is the same studio in another shape; ('scene', w, h, exposure) is a full scene that sets its own camera and lights.
 """
 import glob, importlib, json, os, sys, tempfile, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -21,11 +21,11 @@ MODULES = ['basics', 'gear', 'season1', 'later', 'scenes']
 TONE = {'gear': ('#4f9c8a', '#0c1f1b'), 'pet': ('#6fa757', '#13220f'), 'emote': ('#8f63d6', '#190f30'), 'board': ('#4f86c4', '#0c1a2e'),
         'intro': ('#c8564f', '#2a0d14'), 'skin': ('#b0568f', '#270f22'), 'coins': ('#b98a35', '#231705'), 'xp': ('#3fb4d6', '#071e2b'), 'kit': ('#c98a4a', '#26150a')}
 
-def backdrop(kind, n):
+def backdrop(kind, n, h=None):
     import numpy as np
     from PIL import Image
     a, b = [np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float) for h in TONE[kind]]
-    y, x = np.mgrid[0:n, 0:n] / n
+    h = h or n; y, x = np.mgrid[0:h, 0:n].astype(float); x = (x / n - .5) * n / max(n, h) * 1.15 + .5; y = y / h
     d = np.clip(np.hypot((x - .5) * 1.0, (y - .46) * 1.05) / .72, 0, 1); t = (1 - d) ** 1.5
     img = b + (a - b) * t[..., None] * .92
     img *= (1 - .35 * np.clip((y - .72) / .28, 0, 1))[..., None]          # the floor falls away into the dark
@@ -36,12 +36,15 @@ def draw(aid, kind, fn, out, draft=False):
     import kit
     from PIL import Image
     tmp = tempfile.mktemp(suffix='.png'); t = time.time(); kit.reset(); kit.random.seed(aid)
-    if isinstance(kind, tuple):
-        _, w, h = kind; fn(); k = .5 if draft else 1; kit.render(tmp, int(w * k), int(h * k), 24 if draft else 80)
+    if isinstance(kind, tuple) and kind[0] == 'wide':
+        _, w, h, tone = kind; kit.studio(); kit.catcher(); fn(); kit.fit(w=w, h=h, fill=.88); k = .5 if draft else 1; kit.render(tmp, int(w * k), int(h * k), 24 if draft else 80, transparent=True)
+        im = Image.alpha_composite(backdrop(tone, int(w * k), int(h * k)), Image.open(tmp).convert('RGBA')).convert('RGB'); q = 88
+    elif isinstance(kind, tuple):
+        w, h = kind[1:3]; fn(); k = .5 if draft else 1; kit.render(tmp, int(w * k), int(h * k), 24 if draft else 80, exposure=kind[3] if len(kind) > 3 else 0)
         im = Image.open(tmp).convert('RGB').resize((w, h), Image.LANCZOS); q = 84
     else:
         kit.studio(); kit.catcher(); fn()
-        if not kit.bpy.context.scene.camera: kit.fit()
+        if not kit.bpy.context.scene.camera: kit.fit((0, -7.5, 7.6) if kind == 'board' else (0, -10.5, 3.7))
         n = 256 if draft else 512; kit.render(tmp, n, n, 24 if draft else 80, transparent=True)
         fg = Image.open(tmp).convert('RGBA'); im = Image.alpha_composite(backdrop(kind, n), fg).convert('RGB')
         q = 88
@@ -69,6 +72,7 @@ def main():
     bad = [i for i in ids if i not in reg]
     if bad: sys.exit('no model for: ' + ', '.join(bad))
     for aid, (kind, fn) in reg.items():
+        if aid.startswith('icons/') and not (ids or pre): continue   # sources for tools/art/icons.py, not pictures of their own
         if (ids and aid not in ids) or (pre and not aid.startswith(pre)): continue
         if not (force or ids) and os.path.exists(os.path.join(out, aid + '.webp')): continue
         draw(aid, kind, fn, out, draft)
