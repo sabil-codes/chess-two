@@ -85,7 +85,18 @@
 
   // Coins: the in-game currency for piece kits. setCoins updates the top bar after a purchase.
   C2.fmtCoins = n => Number(n || 0).toLocaleString('en-US');
-  C2.setCoins = n => { const el = document.getElementById('nav-coins'); if (el) el.textContent = C2.fmtCoins(n); };
+  // (overnight) the balance counts up or down to the new number, and the chip bumps when Coins come in
+  C2.setCoins = n => {
+    const el = document.getElementById('nav-coins'); if (!el) return;
+    const from = Number(String(el.textContent).replace(/[^0-9-]/g, '')) || 0, to = Number(n || 0);
+    if (el._t) cancelAnimationFrame(el._t);
+    const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (from === to || still || !window.requestAnimationFrame){ el.textContent = C2.fmtCoins(to); return; }
+    const chip = el.closest('.coin-chip'); if (chip){ chip.classList.remove('gain', 'spend'); void chip.offsetWidth; chip.classList.add(to > from ? 'gain' : 'spend'); }
+    const t0 = performance.now(), ms = Math.min(900, 300 + Math.abs(to - from) / 4);
+    const tick = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = C2.fmtCoins(Math.round(from + (to - from) * e)); if (k < 1) el._t = requestAnimationFrame(tick); else el._t = 0; };
+    el._t = requestAnimationFrame(tick);
+  };
 
   C2.api = async (url, body, method) => {
     const res = await fetch(url, {

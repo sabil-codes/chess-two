@@ -241,3 +241,11 @@ main{flex:1;padding:40px 0 80px}
   box-shadow:12px 0 0 #5aa9ff,24px 0 0 #e8404a;margin-right:24px;animation:hop8 .9s steps(3) infinite}
 @keyframes hop8{0%{transform:translateY(0)}33%{transform:translateY(-6px)}66%{transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){.loading8::before{animation:none}}
+
+/* (overnight) the Coins chip bumps up when Coins come in and dips when you spend them */
+.coin-chip.gain{animation:coingain .6s cubic-bezier(.3,1.8,.5,1)}
+.coin-chip.gain .coin{animation:coinspin .6s steps(6)}
+.coin-chip.spend{animation:coinspend .4s ease}
+@keyframes coingain{30%{transform:translateY(-3px) scale(1.12);box-shadow:0 0 0 3px rgba(241,201,106,.35)}}
+@keyframes coinspend{40%{transform:translateY(2px) scale(.96)}}
+@keyframes coinspin{50%{transform:scaleX(.15)}}
