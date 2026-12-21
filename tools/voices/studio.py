@@ -149,6 +149,97 @@ def fetch_audio(path, dest):
         if code == 200 and len(data) > 1000: open(dest, 'wb').write(data); return True
     return False
 
+# ---- the Studio's own voice endpoints (POST /api/voice/takes), read from its /openapi.json ----
+SPEC = None
+def openapi():
+    global SPEC
+    if SPEC is None:
+        code, d = api('/openapi.json')
+        SPEC = d if code == 200 and isinstance(d, dict) else {}
+        if SPEC:
+            os.makedirs(os.path.expanduser('~/Desktop'), exist_ok=True)
+            json.dump(SPEC, open(os.path.expanduser('~/Desktop/studio-openapi.json'), 'w'), indent=1)
+    return SPEC
+
+def resolve(x, depth=0):
+    if depth > 8: return x
+    if isinstance(x, dict):
+        if '$ref' in x:
+            node = SPEC
+            for part in x['$ref'].lstrip('#/').split('/'): node = node.get(part, {})
+            return resolve(node, depth + 1)
+        return {k: resolve(v, depth + 1) for k, v in x.items()}
+    if isinstance(x, list): return [resolve(v, depth + 1) for v in x]
+    return x
+
+def body_schema(path, method='post'):
+    op = (openapi().get('paths', {}).get(path) or {}).get(method)
+    if not op: return None
+    rb = op.get('requestBody', {}).get('content', {})
+    sch = resolve(next(iter(rb.values()), {}).get('schema', {})) if rb else {}
+    if 'allOf' in sch: sch = {'properties': {k: v for a in sch['allOf'] for k, v in a.get('properties', {}).items()}, 'required': [r for a in sch['allOf'] for r in a.get('required', [])]}
+    return {'properties': sch.get('properties', {}), 'required': sch.get('required', []), 'params': [p.get('name') for p in op.get('parameters', [])]}
+
+def take_body(sch, base, keys, vmap, who, text):
+    """the body for POST /api/voice/takes: our words and voice settings, under the names the Studio's schema uses"""
+    want = params_for(base, keys, who, text, vmap)
+    props, out = sch['properties'], {}
+    tk = next((k for k in ('text', 'line', 'script', 'prompt', 'input', 'content') if k in props), None)
+    if tk: out[tk] = want[keys[0]]
+    for k, v in want.items():
+        if k in props and k not in out: out[k] = v
+    missing = [r for r in sch['required'] if r not in out]
+    if missing or not tk:
+        die('the Studio\'s voice endpoint needs settings this script does not know how to fill: ' + ', '.join(missing or ['(no field for the words)'])
+            + '\nIts request format (also saved to ~/Desktop/studio-openapi.json):\n' + json.dumps(sch, indent=1)[:3000])
+    return out
+
+def find_id(js):
+    if isinstance(js, dict):
+        for k in ('take_id', 'id', 'job_id'):
+            if isinstance(js.get(k), (str, int)): return js[k]
+        for k in ('take', 'job', 'data', 'result'):
+            if isinstance(js.get(k), dict):
+                r = find_id(js[k])
+                if r is not None: return r
+    return None
+
+def run_takes(sch, base, keys, vmap, items):
+    """items: [(who, text, dest)] -> [(dest, seconds)] through POST /api/voice/takes, polling GET /api/voice/takes/<id>"""
+    jobs = []
+    for who, text, dest in items:
+        code, js = api('/api/voice/takes', take_body(sch, base, keys, vmap, who, text), timeout=600)
+        if code != 200: die(f'the Studio refused a voice take ({code}): {str(js)[:600]}')
+        jobs.append((js, who, dest, time.time()))
+    res = []
+    for js, who, dest, t0 in jobs:
+        tid = find_id(js)
+        while not outputs(js):
+            st = str(js.get('status') or js.get('state') or '').lower() if isinstance(js, dict) else ''
+            if st in ('failed', 'error', 'cancelled', 'canceled'): die(f'the voice take for {who} ended as {st}: {str(js)[:400]}')
+            if tid is None: die(f'the Studio answered a voice take with neither audio nor an id: {str(js)[:600]}')
+            time.sleep(POLL)
+            code, js = api(f'/api/voice/takes/{urllib.parse.quote(str(tid))}')
+            if code != 200: die(f'could not read voice take {tid} ({code}): {str(js)[:300]}')
+        if not fetch_audio(outputs(js)[0], dest): die(f'voice take {tid} for {who} finished but its audio could not be found: {str(js)[:400]}')
+        res.append((dest, round(time.time() - t0, 1)))
+    return res
+
+def voice_route(kind):
+    """('takes', schema) when the Studio has POST /api/voice/takes, else ('jobs', kinds)"""
+    sch = body_schema('/api/voice/takes')
+    if sch is not None:
+        say('The Studio records voice through POST /api/voice/takes. Its request format: ' + json.dumps(sch)[:1500])
+        sheet = body_schema('/api/voice/sheet')
+        if sheet is not None: say('(POST /api/voice/sheet, for casting voices, takes: ' + json.dumps(sheet)[:600] + ')')
+        return 'takes', sch
+    kinds, notes = submit_kinds(kind)
+    for n in notes: say(n)
+    return 'jobs', kinds
+
+def record(route, base, keys, vmap, items, title):
+    return run_takes(route[1], base, keys, vmap, items) if route[0] == 'takes' else run_batch(route[1], base, keys, vmap, items, title)
+
 KIND = None
 def run_batch(kinds, base, keys, vmap, items, title):
     """items: [(who, text, dest)] -> [(dest, seconds)]; queues all, waits for each. The first time, tries each
@@ -235,10 +326,8 @@ def check():
     say('Memory: ' + (json.dumps(mem)[:600] if code == 200 else f'(no /api/memory answer: {code})'))
     kind, base, job = template()
     keys = keys_of(base)
-    kinds, notes = submit_kinds(kind)
-    say(f'Voice job format, copied from job {job.get("id")}: kind "{kind}", params {json.dumps(base)[:500]}')
-    for n in notes: say(n)
-    say('Job kinds to try, in order: ' + ', '.join(kinds))
+    say(f'Voice settings, copied from job {job.get("id")}: params {json.dumps(base)[:500]}')
+    route = voice_route(kind)
     say(f'Words go in "{keys[0]}"' + (' after a [style tag]' if TAGGED else '') + '; each character\'s voice from ' + ' and '.join(x for x in [f'"{keys[1]}"' if keys[1] else '', f'"{keys[2]}"' if keys[2] else '', 'its [style tag]' if TAGGED else ''] if x) + (f'; left out (reference audio): {keys[3]}' if keys[3] else ''))
     if not keys[1] and not keys[2] and not TAGGED: say('WARNING: this voice job has no setting for which voice to use, so every character may sound the same. Add one under "params" in tools/voices/studio-voices.json.')
     wt = worktree(); vmap = voice_map(wt); lines = lines_in(wt)
@@ -248,8 +337,8 @@ def check():
         if l: pick.append(l)
     shutil.rmtree(CHECK_DIR, ignore_errors=True); os.makedirs(CHECK_DIR)
     t0 = time.time()
-    got = run_batch(kinds, base, keys, vmap, [(l['who'], l['text'], os.path.join(CHECK_DIR, l['who'] + '.raw')) for l in pick], 'Squareless check')
-    rep = [f'Imagination Studio voice check, {time.strftime("%Y-%m-%d %H:%M")}', f'kind: {KIND}', f'words in: {keys[0]}, voice in: {keys[1]} {keys[2] or ""}', '']
+    got = record(route, base, keys, vmap, [(l['who'], l['text'], os.path.join(CHECK_DIR, l['who'] + '.raw')) for l in pick], 'Squareless check')
+    rep = [f'Imagination Studio voice check, {time.strftime("%Y-%m-%d %H:%M")}', f'route: ' + (route[0] if route[0] == 'takes' else f'jobs, kind {KIND}'), f'words in: {keys[0]}, voice in: {keys[1]} {keys[2] or ""}', '']
     for (dest, secs_wait), l in zip(got, pick):
         path, ext, secs, prob = convert(dest, os.path.join(CHECK_DIR, l['who']))
         prob = prob or length_problem(secs, l['text'])
@@ -260,7 +349,7 @@ def check():
     if sys.platform == 'darwin': subprocess.run(['open', CHECK_DIR])
 
 def everything():
-    kind, base, job = template(); keys = keys_of(base); kinds, _ = submit_kinds(kind)
+    kind, base, job = template(); keys = keys_of(base); route = voice_route(kind)
     wt = worktree(); vmap = voice_map(wt); lines = lines_in(wt)
     raw = os.path.join(CACHE, 'audio'); os.makedirs(raw, exist_ok=True)
     sig = lambda l: json.dumps(params_for(base, keys, l['who'], l['text'], vmap), sort_keys=True)
@@ -272,7 +361,7 @@ def everything():
     t0 = time.time()
     for i in range(0, len(todo), BATCH):
         part = todo[i:i + BATCH]
-        got = run_batch(kinds, base, keys, vmap, [(l['who'], l['text'], os.path.join(raw, l['key'] + '.raw')) for l in part], 'Squareless voices')
+        got = record(route, base, keys, vmap, [(l['who'], l['text'], os.path.join(raw, l['key'] + '.raw')) for l in part], 'Squareless voices')
         for (dest, _), l in zip(got, part):
             path, ext, secs, prob = convert(dest, os.path.join(raw, l['key']))
             os.remove(dest)
