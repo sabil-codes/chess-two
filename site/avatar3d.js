@@ -170,6 +170,21 @@
     for (var i = 0; i < p.count; i++){ var u = (i % CW) / (CW - 1) * 2 - 1, v = Math.floor(i / CW) / (CH - 1); p.setXYZ(i, u * (.105 + .075 * v), -.47 * v, -.012 + .012 * Math.cos(u * 1.4) - .02 * v * (1 + .5 * Math.cos(u * 7))); }
     g.computeVertexNormals(); return g;
   }
+  // pin the cape's top edge along the real shoulders of this body, just off the skin or shirt (called in the rest pose, facing +z)
+  function capeFit(T, mesh, bones, model){
+    var at = function(n){ return new T.Vector3().setFromMatrixPosition(bones[n].matrixWorld); }, v = new T.Vector3(), pos = mesh.geometry.attributes.position, pts = [];
+    if (!bones.neck_01 || !bones.upperarm_l || !bones.upperarm_r) return;
+    var neck = at('neck_01'), l = at('upperarm_l'), r = at('upperarm_r'), half = Math.abs(l.x - r.x) / 2, mid = (l.x + r.x) / 2, sy = (l.y + r.y) / 2;
+    model.traverse(function(o){ if (!o.isSkinnedMesh || !o.geometry.attributes.position || /hair|short0|ponytail|bob|braid|afro/i.test((o.material && o.material.name || '') + o.name)) return; var p = o.geometry.attributes.position; o.skeleton.update();
+      for (var i = 0; i < p.count; i++){ v.fromBufferAttribute(p, i); o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld); if (v.y > sy - .08 && v.y < neck.y + .05 && Math.abs(v.x - mid) < half + .03) pts.push(v.x, v.y, v.z); } });
+    mesh.updateWorldMatrix(true, false); var inv = new T.Matrix4().copy(mesh.matrixWorld).invert(), top = [];
+    for (var c = 0; c < CW; c++){ var u = c / (CW - 1) * 2 - 1, x = mid + u * half * .92, y = neck.y - .012 - (neck.y - sy) * .55 * Math.abs(u), z = Infinity;
+      for (var k = 0; k < pts.length; k += 3) if (Math.abs(pts[k] - x) < .018 && Math.abs(pts[k + 1] - y) < .016 && pts[k + 2] < z) z = pts[k + 2];
+      top.push([x, y, z]); }
+    var known = top.filter(function(t){ return isFinite(t[2]); }), avg = known.length ? known.reduce(function(a, t){ return a + t[2]; }, 0) / known.length : neck.z - .05;
+    for (var i = 0; i < pos.count; i++){ var t = top[i % CW], w = Math.floor(i / CW) / (CH - 1), u2 = (i % CW) / (CW - 1) * 2 - 1; v.set(t[0] + u2 * .05 * w, t[1] - .47 * w, (isFinite(t[2]) ? t[2] : avg) - .008 - .035 * w - .012 * w * Math.cos(u2 * 7)).applyMatrix4(inv); pos.setXYZ(i, v.x, v.y, v.z); }
+    pos.needsUpdate = true; mesh.geometry.computeVertexNormals();
+  }
   function capeCloth(T, mesh, bones){
     var fwd = new T.Vector3(), pos = mesh.geometry.attributes.position, n = pos.count, rest = pos.array.slice(), P = new Float32Array(n * 3), Q = new Float32Array(n * 3), links = [], v = new T.Vector3(), inv = new T.Matrix4(), ready = false, clock = 0, pin = new T.Vector3();
     var body = [['pelvis', 'spine_03', .088], ['spine_03', 'neck_01', .07], ['thigh_l', 'calf_l', .06], ['thigh_r', 'calf_r', .06]].filter(function(b){ return bones[b[0]] && bones[b[1]]; }).map(function(b){ return { a: bones[b[0]], b: bones[b[1]], r: b[2], p: new T.Vector3(), q: new T.Vector3() }; });
@@ -380,7 +395,7 @@
         if (isFinite(back) && isFinite(gb.max.z)){ var wp = new T.Vector3(); tg.getWorldPosition(wp); wp.z += back + .003 - gb.max.z; tg.position.copy(tg.parent.worldToLocal(wp)); }
       }
     }
-    if (av.j && av.j.cape){ var cloth = capeCloth(T, av.j.cape, bones), hang = av.sway; av.sway = function(dt, root){ if (hang) hang(dt, root); cloth(dt); }; }
+    if (av.j && av.j.cape){ holder.updateMatrixWorld(true); capeFit(T, av.j.cape, bones, model); var cloth = capeCloth(T, av.j.cape, bones), hang = av.sway; av.sway = function(dt, root){ if (hang) hang(dt, root); cloth(dt); }; }
     av.ready = true;
   }
   var HR_OLD = .175;
