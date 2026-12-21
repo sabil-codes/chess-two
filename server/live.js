@@ -49,6 +49,7 @@ const SLOW_SNAP = 128 * 1024, SLOW_MAX = 1024 * 1024; // bytes waiting for a slo
 //   getUser(id)       -> fresh user row (for challenge games), optional
 //   speed             engine ticks per 60th of a second; tests use more to play fast (default 1)
 //   disconnectMs      how long a player may be gone before losing (default 60000)
+//   heartbeatMs       how often connections are checked (default 25000)
 //   countdown         seconds before the first move (default 3)
 //   now               clock function (default Date.now), for tests
 //   community         optional: the player community (see app.js). When set, someone who waits in a ranked queue for
@@ -117,7 +118,7 @@ function createLive(opts){
     let user = null;
     try { user = await opts.authenticate(req); } catch (e) { user = null; }
     if (!user) return refuse('401 Unauthorized');
-    wss.handleUpgrade(req, socket, head, ws => connected(ws, user));
+    wss.handleUpgrade(req, socket, head, ws => { ws.cookie = req.headers.cookie; connected(ws, user); });
   });
 
   function sendText(ws, text, skippable){
@@ -149,6 +150,8 @@ function createLive(opts){
 
   function connected(ws, user){
     ws.ignored = 0;
+    ws.quiet = false;
+    ws.on('pong', () => { ws.quiet = false; });
     ws.on('error', () => {}); // a message that is too big or malformed: ws closes the connection itself
     if (!sockets.has(user.id)) sockets.set(user.id, new Set());
     const mine = sockets.get(user.id);
@@ -162,6 +165,7 @@ function createLive(opts){
       send(ws, { t: 'snap', s: g.game.snapshot() });
     }
     ws.on('message', data => {
+      ws.quiet = false;
       if (!mayTalk(mine)) return ++ws.ignored > 1000 ? ws.close(1008, 'too many messages') : undefined;
       let m; try { m = JSON.parse(data); } catch (e) { return send(ws, { t: 'error', error: 'bad json' }); }
       try { handle(ws, user, m); } catch (e) { send(ws, { t: 'error', error: 'server error' }); }
@@ -497,10 +501,25 @@ function createLive(opts){
   }, 1000 / 60);
   timer.unref?.();
 
+  // A phone that loses its signal doesn't say goodbye, so ask every connection now and then: one that stayed silent since
+  // the last time is gone, which starts its player's countdown. This also keeps quiet connections open through Cloudflare.
+  // A player who has logged out since then (or whose account is gone) is disconnected too.
+  const beat = setInterval(async () => {
+    for (const ws of [...wss.clients]){
+      if (ws.quiet){ ws.terminate(); continue; }
+      ws.quiet = true;
+      try {
+        if (!await opts.authenticate({ headers: { cookie: ws.cookie } })) ws.close(4001, 'signed out');
+        else ws.ping();
+      } catch (e) { console.error('connection check failed', e); }
+    }
+  }, opts.heartbeatMs || 25000);
+  beat.unref?.();
+
   return {
     wss, games, queues,
     isOnline: uid => sockets.has(uid) && sockets.get(uid).size > 0,
-    close(){ clearInterval(timer); for (const ws of wss.clients) ws.terminate(); wss.close(); },
+    close(){ clearInterval(timer); clearInterval(beat); for (const ws of wss.clients) ws.terminate(); wss.close(); },
   };
 }
 

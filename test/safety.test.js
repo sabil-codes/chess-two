@@ -126,3 +126,17 @@ test('the chat limit holds across a player\u2019s tabs', async () => {
   send(A2, { t: 'chat', text: 'hi again' });
   assert.equal((await next(A2, is('rej'))).error, 'slow down chat');
 });
+
+test('a player whose connection dies silently loses it, and one who logs out is disconnected', async () => {
+  const t = await start({ live: { speed: 12, countdown: 0.1, disconnectMs: 200, heartbeatMs: 100 } });
+  const a = await t.user('ann'), b = await t.user('ben'), c = await t.user('cat');
+  const A = await a.ws(), B = await b.ws(), C = await c.ws();
+  send(A, { t: 'queue', mode: 'turns' }); send(B, { t: 'queue', mode: 'turns' });
+  const g = (await next(B, is('start'))).game;
+  A._socket.pause(); // still open, but nothing comes back
+  await next(B, is('away'));
+  assert.equal((await next(B, is('over'))).result.winner, g.side);
+  assert.equal(C.readyState, 1, 'a quiet but healthy connection stays');
+  await c.post('/api/logout');
+  assert.equal((await C.closed).code, 4001);
+});
