@@ -858,7 +858,18 @@
       shakeK = Math.max(0, shakeK - dt * 2.2);
       const sh = Math.max(shakeK * shakeK * 0.35, (S.shake || 0) * 1.4);
       cam.position.set(camBase.x + rnd(-sh, sh), camBase.y + rnd(-sh, sh), camBase.z);
+      if (S.orbit) orbit(S.orbit); else if (orbiting) { orbiting = false; fit(); }
       renderer.render(scene, cam);
+    }
+    // the Shop's preview (site/shop-preview.js) looks at board point (x, y), h above it, from any side: S.orbit is
+    // {x, y, h, yaw, pitch, dist, fov}. The game never sets it, so its camera and pointer maths stay as they are.
+    let orbiting = false;
+    function orbit(o) {
+      const tx = o.x - H0, tz = o.y - H0, r = Math.cos(o.pitch) * o.dist;
+      orbiting = true;
+      cam.clearViewOffset(); cam.fov = o.fov; cam.aspect = W / H;
+      cam.position.set(tx + Math.sin(o.yaw) * r, o.h + Math.sin(o.pitch) * o.dist, tz + Math.cos(o.yaw) * r);
+      cam.lookAt(tx, o.h, tz); cam.updateProjectionMatrix();
     }
     function w8(x, z, s) { const w = waves[wi = (wi + 1) % 4]; w.set(x, z, uTime.value, s); }
 
