@@ -52,6 +52,31 @@
 .l-down:hover{color:var(--ink)} .l-down span{display:inline-block;animation:l-bob 2s ease-in-out infinite}
 @keyframes l-bob{50%{transform:translateY(4px)}}
 .l-watch{padding-top:24px}
+/* (overnight) story mode strip on the home screen: one card per chapter with its rivals as pucks */
+.l-story{padding:40px 0 4px}
+.l-story-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-bottom:18px}
+.l-story-head h2{margin-top:10px}
+.l-chs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px;scrollbar-width:thin}
+.l-ch{--h:150;position:relative;isolation:isolate;overflow:hidden;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;min-height:230px;padding:16px;
+  border-radius:16px;border:1px solid var(--line-2);color:var(--ink);text-decoration:none;
+  background:linear-gradient(160deg,hsl(var(--h) 45% 18%),hsl(var(--h) 40% 8%));transition:transform .2s,border-color .2s}
+.l-ch:hover,.l-ch:focus-visible{transform:translateY(-3px);border-color:rgba(241,201,106,.55)}
+.l-ch .bg{position:absolute;inset:0;z-index:-1;background-size:cover;background-position:center;opacity:.42;transition:opacity .3s,transform 6s}
+.l-ch:hover .bg{opacity:.55;transform:scale(1.06)}
+.l-ch::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,rgba(7,13,11,.92) 10%,rgba(7,13,11,.2) 75%)}
+.l-ch .n{font:800 11px/1 "Courier New",ui-monospace,monospace;letter-spacing:.18em;color:var(--brass-2)}
+.l-ch h3{font-size:20px;margin:0}
+.l-ch .era{font-size:12px;color:var(--muted);margin:-4px 0 0}
+.l-ch p{font-size:14px;color:#b9c6c0;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.l-ch .pk{display:flex;margin-top:auto;padding-top:6px}
+.l-ch .pk i{width:30px;height:30px;margin-right:-7px;border-radius:50%;display:grid;place-items:center;font:700 11px/1 var(--font);font-style:normal;color:#fff;
+  background:var(--c);border:2px solid rgba(7,13,11,.85);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+.l-ch .pk i.won{outline:2px solid var(--ok);outline-offset:-2px}
+.l-ch .st{position:absolute;top:14px;right:14px;font:800 10px/1 "Courier New",monospace;letter-spacing:.14em;padding:5px 7px;border-radius:6px;background:rgba(0,0,0,.45);color:#d7e2dc}
+.l-ch .st.done{background:var(--ok);color:#06140d}
+.l-ch .bar{height:4px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
+.l-ch .bar b{display:block;height:100%;width:var(--p);background:linear-gradient(90deg,var(--brass),var(--brass-2))}
+@media (prefers-reduced-motion:reduce){.l-ch,.l-ch .bg{transition:none}}
 /* live games world map, under the hero */
 .l-world{position:relative;padding:56px 0 8px}
 .l-world::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
@@ -83,6 +108,7 @@
       <div class="cta rise d3">
         <a class="btn primary lg" href="/play">Play now</a>
         <a class="btn lg" href="/rules">How it works</a>
+        <a class="btn" href="/story">Story</a>
         <a class="btn" href="/puzzles">Puzzles</a>
         <a class="btn" href="/shop">Shop</a>
       </div>
@@ -94,6 +120,13 @@
   <a class="l-down" href="#watch" aria-label="Watch a live game">Watch a live game <span aria-hidden="true">&darr;</span></a>
 </section>
 <main class="container">
+  <section class="l-story" aria-labelledby="story-h" hidden>
+    <div class="l-story-head">
+      <div><span class="eyebrow">Story mode</span><h2 id="story-h">Beat history's strangest players.</h2></div>
+      <a class="btn primary" href="/story" id="story-go">Play story mode</a>
+    </div>
+    <div class="l-chs" id="l-chs"></div>
+  </section>
   <section class="l-world" aria-labelledby="world-h">
     <div class="l-world-head">
       <div><span class="eyebrow">Live now</span><h2 id="world-h">Games happening around the world.</h2></div>
@@ -117,5 +150,33 @@
   </section>
 </main>
 <footer class="footer"><div class="container">Squareless Chess</div></footer>
+<script>
+// (overnight) the home screen's story strip. The story content is big, so it loads only once the strip is near the screen.
+(function(){
+  const sec = document.querySelector('.l-story'), box = document.getElementById('l-chs');
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const ini = n => String(n || '?').split(/\s+/).filter(w => /^[A-Z]/.test(w)).slice(0, 2).map(w => w[0]).join('') || String(n || '?')[0];
+  let started = false;
+  async function fill(){
+    if (started) return; started = true;
+    if (!window.SquarelessContent) await new Promise(ok => { const sc = document.createElement('script'); sc.src = '/content-pack.js'; sc.onload = sc.onerror = ok; document.head.append(sc); });
+    const P = window.SquarelessContent; if (!P || !P.story) return;
+    let st = { beaten: [] }; try { st = await (await fetch('/api/story', { credentials: 'same-origin' })).json() || st; } catch (e) {}
+    const beaten = new Set(st.beaten || []), looks = (P.site && P.site.story && P.site.story.looks) || {}, A = window.SquarelessArt || {};
+    const hue = [42, 160, 205, 0, 280, 120];
+    box.innerHTML = P.story.chapters.map((ch, k) => {
+      const won = ch.opponents.filter(o => beaten.has(o.id)).length, all = ch.opponents.length;
+      const art = A['chapters/' + ch.id] ? `<span class="bg" style="background-image:url('/art/chapters/${ch.id}.${A['chapters/' + ch.id]}')"></span>` : '';
+      const pk = ch.opponents.map(o => `<i class="${beaten.has(o.id) ? 'won' : ''}" style="--c:${esc((looks[o.id] || {}).dye || '#3b4a63')}" title="${esc(o.name)}">${esc(ini(o.name))}</i>`).join('');
+      const tag = won === all ? '<span class="st done">CLEARED</span>' : won ? `<span class="st">${won}/${all}</span>` : '';
+      return `<a class="l-ch" href="/story#${esc(ch.id)}" style="--h:${hue[k % hue.length]}">${art}${tag}<span class="n">${esc(ch.label || 'CHAPTER ' + ch.n).toUpperCase()}</span><h3>${esc(ch.title)}</h3>${ch.era ? `<span class="era">${esc(ch.era)}</span>` : ''}<p>${esc(ch.blurb)}</p><span class="bar"><b style="--p:${Math.round(100 * won / all)}%"></b></span><span class="pk">${pk}</span></a>`;
+    }).join('');
+    if (beaten.size) document.getElementById('story-go').textContent = 'Continue story';
+    sec.hidden = false;
+  }
+  if ('IntersectionObserver' in window){ const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)){ io.disconnect(); fill(); } }, { rootMargin: '600px' }); sec.hidden = false; io.observe(sec); }
+  else fill();
+})();
+</script>
 </body>
 </html>

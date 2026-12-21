@@ -120,7 +120,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     const rw = rewardsOf[ch.id] || {}, kit = rw.kit && K && K.kitMap[rw.kit], intro = rw.intro && PK && PK.perkMap['intro-' + rw.intro];
     const got = [kit ? `the ${esc(kit.name)} kit` : '', intro ? `the ${esc(intro.name)} intro` : ''].filter(Boolean).join(' and ');
     const banner = artURL('chapters/' + ch.id), cleared = ch.opponents.every(o => state.beaten.includes(o.id));
-    return `<section class="chapter rise"><div class="chapter-head${banner ? ' has-art' : ''}"${banner ? ` style="background-image:linear-gradient(90deg,rgba(8,14,12,.92),rgba(8,14,12,.55)),url('${banner}')"` : ''}><div><span class="eyebrow">${esc(ch.label || 'Chapter ' + ch.n)} · ${esc(ch.era)}</span><h3 style="font-size:24px;margin-top:4px">${esc(ch.title)}${cleared ? '<span class="stamp">CLEARED</span>' : ''}</h3>
+    return `<section class="chapter rise" id="ch-${esc(ch.id)}"><div class="chapter-head${banner ? ' has-art' : ''}"${banner ? ` style="background-image:linear-gradient(90deg,rgba(8,14,12,.92),rgba(8,14,12,.55)),url('${banner}')"` : ''}><div><span class="eyebrow">${esc(ch.label || 'Chapter ' + ch.n)} · ${esc(ch.era)}</span><h3 style="font-size:24px;margin-top:4px">${esc(ch.title)}${cleared ? '<span class="stamp">CLEARED</span>' : ''}</h3>
       <p class="muted" style="margin:4px 0 0">${esc(ch.blurb)}</p>${(P.scenes || {})[ch.id] ? `<button type="button" class="btn sm watch" data-watch="${esc(ch.id)}">\u25B6 Watch the story</button>` : ''}</div>${got ? `<span class="reward">Finish it for ${got}</span>` : ''}</div>
       <div class="ladder">${ch.opponents.map(o => {
         const beaten = state.beaten.includes(o.id), open = state.open.includes(o.id), next = open && !beaten;
@@ -139,6 +139,8 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     for (const cv of document.querySelectorAll('canvas[data-portrait]')){ if (io) io.observe(cv); else { const x = S.find(cv.dataset.portrait); if (x) portrait(cv, x.o); } }
   }
   render();
+  // (overnight) the home screen's chapter cards link to /story#<chapter id>
+  { const h = decodeURIComponent(location.hash.slice(1)), el = h && document.getElementById('ch-' + h); if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); }
 
   // ---- scenes: lines one at a time, spoken by the opponent's voice, then Play ----
   let anim = null, sceneQueue = [];
