@@ -43,7 +43,7 @@
     { id: 'knight', name: 'Knight', price: 650, blurb: 'Steel plates, a blue tabard and a very serious face.' },
     { id: 'racer', name: 'Neon Racer', price: 550, blurb: 'A black racing suit with glowing teal stripes.' },
     { id: 'magnum', name: 'Magnum Carlton', price: 600, parody: true, blurb: 'Polo shirt and shorts: it is his right. Parody character.' },
-    { id: 'checkcaru', name: 'Checkcaru Nikimura', price: 600, parody: true, blurb: 'Red hoodie and a streaming headset. A real rivalry. Parody character.' },
+    { id: 'checkcaru', name: 'Checkcaru Nikimura', price: 600, parody: true, blurb: 'A Hawaiian shirt full of flowers and pineapples, and a streaming headset. A real rivalry. Parody character.' },
     { id: 'danny', name: 'Danny Hammer', price: 600, parody: true, blurb: 'Pinstripe suit, top hat and a mustache that is definitely real. Parody character.' },
     { id: 'ray', name: 'Ray Bans-Niemann', price: 600, parody: true, blurb: 'A black suit and huge glasses with blinking lights and an antenna. Totally normal glasses, he says. Parody character.' }
   ];

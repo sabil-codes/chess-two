@@ -442,6 +442,2054 @@
    "h": 512,
    "seed": 7029,
    "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, product showcase of a themed set of round chess pucks with a Weather theme: Raindrop pawns, Cloud knights, Lightning Bolt bishops, Snowflake rooks, a Sun queen and a Rainbow Storm king, arranged on a smooth board without squares, soft shadows"
+  },
+  {
+   "id": "poses/magnum-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 14154,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a young man with swept blond hair and a small gold crown, light blue polo shirt with a tiny chess knight emblem, khaki shorts, arms crossed, deadpan suspicious smirk, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/magnum-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 11706,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a young man with swept blond hair and a small gold crown, light blue polo shirt with a tiny chess knight emblem, khaki shorts, arms crossed, deadpan suspicious smirk, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/magnum-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 15431,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a young man with swept blond hair and a small gold crown, light blue polo shirt with a tiny chess knight emblem, khaki shorts, arms crossed, deadpan suspicious smirk, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/checkcaru-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 12146,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a cheerful man with short black hair and a neat beard, wearing a teal Hawaiian shirt covered in hibiscus flowers and pineapples, a red gaming headset with a microphone, excited grin, pointing at the viewer, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/checkcaru-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 14338,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a cheerful man with short black hair and a neat beard, wearing a teal Hawaiian shirt covered in hibiscus flowers and pineapples, a red gaming headset with a microphone, excited grin, pointing at the viewer, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/checkcaru-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 13727,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a cheerful man with short black hair and a neat beard, wearing a teal Hawaiian shirt covered in hibiscus flowers and pineapples, a red gaming headset with a microphone, excited grin, pointing at the viewer, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/danny-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 12319,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a bald man with an obviously fake stick-on black mustache, tall top hat, dark pinstripe suit, sly salesman smile, holding a tiny price tag, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/danny-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 13503,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a bald man with an obviously fake stick-on black mustache, tall top hat, dark pinstripe suit, sly salesman smile, holding a tiny price tag, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/danny-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 16066,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a bald man with an obviously fake stick-on black mustache, tall top hat, dark pinstripe suit, sly salesman smile, holding a tiny price tag, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/ray-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 15169,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a young man with slicked blond hair wearing huge goofy glasses with blinking lights and a little antenna, dark suit, cocky grin, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/ray-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 15361,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a young man with slicked blond hair wearing huge goofy glasses with blinking lights and a little antenna, dark suit, cocky grin, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/ray-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 15440,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a young man with slicked blond hair wearing huge goofy glasses with blinking lights and a little antenna, dark suit, cocky grin, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/staunton-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 16275,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1840s to 1880s, side-parted hair, a crisp waistcoat with a pocket watch chain and a medal from a tournament nobody remembers, with a leather-bound schedule book titled the official chess calendar, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/staunton-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 12547,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1840s to 1880s, side-parted hair, a crisp waistcoat with a pocket watch chain and a medal from a tournament nobody remembers, with a leather-bound schedule book titled the official chess calendar, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/staunton-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 16398,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1840s to 1880s, side-parted hair, a crisp waistcoat with a pocket watch chain and a medal from a tournament nobody remembers, with a leather-bound schedule book titled the official chess calendar, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/anderssen-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 11278,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1840s to 1880s, messy hair, a chalk-dusted cardigan with a bow tie and a pen tucked behind the ear, with a wooden abacus that he taps when he is thinking, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/anderssen-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 13086,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1840s to 1880s, messy hair, a chalk-dusted cardigan with a bow tie and a pen tucked behind the ear, with a wooden abacus that he taps when he is thinking, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/anderssen-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 14803,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1840s to 1880s, messy hair, a chalk-dusted cardigan with a bow tie and a pen tucked behind the ear, with a wooden abacus that he taps when he is thinking, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/blackburne-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 14710,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1840s to 1880s, swept-back hair, a black cape with a high collar and a pocket square that is always slightly askew, with a small crystal whisky tumbler he carries everywhere, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/blackburne-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 14758,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1840s to 1880s, swept-back hair, a black cape with a high collar and a pocket square that is always slightly askew, with a small crystal whisky tumbler he carries everywhere, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/blackburne-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 16155,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1840s to 1880s, swept-back hair, a black cape with a high collar and a pocket square that is always slightly askew, with a small crystal whisky tumbler he carries everywhere, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/zukertort-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 13185,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1840s to 1880s, swept hair, a military-style coat with far too many medals pinned to it, with a walking cane topped with a chess knight, which he uses to point dramatically, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/zukertort-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 14497,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1840s to 1880s, swept hair, a military-style coat with far too many medals pinned to it, with a walking cane topped with a chess knight, which he uses to point dramatically, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/zukertort-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 13328,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1840s to 1880s, swept hair, a military-style coat with far too many medals pinned to it, with a walking cane topped with a chess knight, which he uses to point dramatically, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/morphy-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 11692,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1840s to 1880s, swept hair, a velvet smoking jacket that looks like it belongs in an opera house, with a monocle he puts on only for the most dazzling sacrifices, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/morphy-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 12540,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1840s to 1880s, swept hair, a velvet smoking jacket that looks like it belongs in an opera house, with a monocle he puts on only for the most dazzling sacrifices, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/morphy-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 16581,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1840s to 1880s, swept hair, a velvet smoking jacket that looks like it belongs in an opera house, with a monocle he puts on only for the most dazzling sacrifices, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/steinitz-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 11911,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1840s to 1880s, swept hair, a stiff collar and a waistcoat with every button fastened, as if for an examination, with a thick theory book titled the principles of position, dog-eared and annotated in every margin, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/steinitz-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 14887,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1840s to 1880s, swept hair, a stiff collar and a waistcoat with every button fastened, as if for an examination, with a thick theory book titled the principles of position, dog-eared and annotated in every margin, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/steinitz-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 14858,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1840s to 1880s, swept hair, a stiff collar and a waistcoat with every button fastened, as if for an examination, with a thick theory book titled the principles of position, dog-eared and annotated in every margin, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/lasker-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 13475,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1900s to 1940s, thick hair, a slightly rumpled academic robe over a casual sweater, with a chess clock tucked under one arm, with a worn deck of cards with hand-drawn suits and a leather-bound philosophy notebook, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/lasker-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 15619,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1900s to 1940s, thick hair, a slightly rumpled academic robe over a casual sweater, with a chess clock tucked under one arm, with a worn deck of cards with hand-drawn suits and a leather-bound philosophy notebook, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/lasker-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 13918,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1900s to 1940s, thick hair, a slightly rumpled academic robe over a casual sweater, with a chess clock tucked under one arm, with a worn deck of cards with hand-drawn suits and a leather-bound philosophy notebook, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/tartakower-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 12735,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1900s to 1940s, wavy hair, a flamboyant velvet waistcoat with a pocket square featuring a tiny chess knight, with a leather-bound notebook of jokes and aphorisms, always open to a new page, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/tartakower-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 16831,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1900s to 1940s, wavy hair, a flamboyant velvet waistcoat with a pocket square featuring a tiny chess knight, with a leather-bound notebook of jokes and aphorisms, always open to a new page, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/tartakower-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 12642,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1900s to 1940s, wavy hair, a flamboyant velvet waistcoat with a pocket square featuring a tiny chess knight, with a leather-bound notebook of jokes and aphorisms, always open to a new page, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/reti-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 13173,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1900s to 1940s, spiky hair, a slightly disheveled cardigan with mismatched buttons and a chess piece pin on the lapel, with a half-packed suitcase overflowing with books, a chess clock, and a single sock, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/reti-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 14453,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1900s to 1940s, spiky hair, a slightly disheveled cardigan with mismatched buttons and a chess piece pin on the lapel, with a half-packed suitcase overflowing with books, a chess clock, and a single sock, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/reti-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 13772,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1900s to 1940s, spiky hair, a slightly disheveled cardigan with mismatched buttons and a chess piece pin on the lapel, with a half-packed suitcase overflowing with books, a chess clock, and a single sock, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/nimzowitsch-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 13502,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1900s to 1940s, swept hair, a buttoned-up tweed suit with too many pockets, each holding a spare pawn, with a thick book titled my sistem, bookmarked on every page, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/nimzowitsch-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 14686,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1900s to 1940s, swept hair, a buttoned-up tweed suit with too many pockets, each holding a spare pawn, with a thick book titled my sistem, bookmarked on every page, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/nimzowitsch-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 12483,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1900s to 1940s, swept hair, a buttoned-up tweed suit with too many pockets, each holding a spare pawn, with a thick book titled my sistem, bookmarked on every page, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/capablanca-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 14489,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1900s to 1940s, slicked hair, a sharp diplomatic suit with a pocket square that always matches the board, with a thick stack of diplomatic documents used as a chess clock rest, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/capablanca-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 11753,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1900s to 1940s, slicked hair, a sharp diplomatic suit with a pocket square that always matches the board, with a thick stack of diplomatic documents used as a chess clock rest, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/capablanca-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 15112,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1900s to 1940s, slicked hair, a sharp diplomatic suit with a pocket square that always matches the board, with a thick stack of diplomatic documents used as a chess clock rest, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/alekhine-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 13204,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1900s to 1940s, wild hair, a dark velvet jacket with a small embroidered cat on the lapel, with a fluffy cat named chess wearing a tiny bow tie, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/alekhine-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 16164,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1900s to 1940s, wild hair, a dark velvet jacket with a small embroidered cat on the lapel, with a fluffy cat named chess wearing a tiny bow tie, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/alekhine-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 11005,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1900s to 1940s, wild hair, a dark velvet jacket with a small embroidered cat on the lapel, with a fluffy cat named chess wearing a tiny bow tie, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/smyslov-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 15164,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1940s to 1970s, swept-back hair, a velvet smoking jacket with a dramatic collar, always slightly rumpled from practice, with a folded opera program tucked into the board, dog-eared on page one, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/smyslov-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 11372,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1940s to 1970s, swept-back hair, a velvet smoking jacket with a dramatic collar, always slightly rumpled from practice, with a folded opera program tucked into the board, dog-eared on page one, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/smyslov-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 12117,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1940s to 1970s, swept-back hair, a velvet smoking jacket with a dramatic collar, always slightly rumpled from practice, with a folded opera program tucked into the board, dog-eared on page one, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/botvinnik-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 13983,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1940s to 1970s, short hair, a grey lab coat over a button-down shirt, with a pocket full of pencils, with a clipboard with handwritten calculations, covered in equations, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/botvinnik-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 16879,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1940s to 1970s, short hair, a grey lab coat over a button-down shirt, with a pocket full of pencils, with a clipboard with handwritten calculations, covered in equations, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/botvinnik-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 12386,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1940s to 1970s, short hair, a grey lab coat over a button-down shirt, with a pocket full of pencils, with a clipboard with handwritten calculations, covered in equations, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/petrosian-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 14204,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1940s to 1970s, short hair, a heavy steel-grey coat with reinforced shoulders, looking like armor, with a small shield emblem pinned to the lapel, polished to a mirror shine, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/petrosian-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 12588,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1940s to 1970s, short hair, a heavy steel-grey coat with reinforced shoulders, looking like armor, with a small shield emblem pinned to the lapel, polished to a mirror shine, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/petrosian-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 15557,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1940s to 1970s, short hair, a heavy steel-grey coat with reinforced shoulders, looking like armor, with a small shield emblem pinned to the lapel, polished to a mirror shine, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/spassky-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 12985,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1940s to 1970s, swept hair, a crisp white tennis shirt with a chess pin on the collar, with a tennis racket leaning against the chair, used to point at the board, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/spassky-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 11545,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1940s to 1970s, swept hair, a crisp white tennis shirt with a chess pin on the collar, with a tennis racket leaning against the chair, used to point at the board, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/spassky-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 12888,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1940s to 1970s, swept hair, a crisp white tennis shirt with a chess pin on the collar, with a tennis racket leaning against the chair, used to point at the board, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/tal-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 14876,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1940s to 1970s, wild hair, a rumpled suit jacket with pockets overflowing with sacrificed pieces, with a pair of dark sunglasses resting on the board, unused but threatening, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/tal-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 12380,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1940s to 1970s, wild hair, a rumpled suit jacket with pockets overflowing with sacrificed pieces, with a pair of dark sunglasses resting on the board, unused but threatening, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/tal-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 13029,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1940s to 1970s, wild hair, a rumpled suit jacket with pockets overflowing with sacrificed pieces, with a pair of dark sunglasses resting on the board, unused but threatening, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/fischer-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 11753,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1940s to 1970s, short hair, a plain grey sweater and dark trousers, no logos or decorations, with a small light meter clipped to the board edge, measuring brightness, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/fischer-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 14793,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1940s to 1970s, short hair, a plain grey sweater and dark trousers, no logos or decorations, with a small light meter clipped to the board edge, measuring brightness, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/fischer-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 11608,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1940s to 1970s, short hair, a plain grey sweater and dark trousers, no logos or decorations, with a small light meter clipped to the board edge, measuring brightness, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/marshall-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 16479,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1900s to 1980s, swept hair, a rumpled suit with one sleeve slightly rolled up, as if he just ran to the board, with a battered leather bag labeled swindle kit, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/marshall-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 15135,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1900s to 1980s, swept hair, a rumpled suit with one sleeve slightly rolled up, as if he just ran to the board, with a battered leather bag labeled swindle kit, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/marshall-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 15506,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1900s to 1980s, swept hair, a rumpled suit with one sleeve slightly rolled up, as if he just ran to the board, with a battered leather bag labeled swindle kit, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/spielmann-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 11700,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1900s to 1980s, wild hair, a dramatic velvet coat with a high collar, like a 19th century stage actor, with a worn leather book titled the art of the sacrifice, dog-eared and annotated, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/spielmann-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 15140,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1900s to 1980s, wild hair, a dramatic velvet coat with a high collar, like a 19th century stage actor, with a worn leather book titled the art of the sacrifice, dog-eared and annotated, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/spielmann-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 15261,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1900s to 1980s, wild hair, a dramatic velvet coat with a high collar, like a 19th century stage actor, with a worn leather book titled the art of the sacrifice, dog-eared and annotated, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/menchik-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 12526,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon woman chess player from the 1900s to 1980s, bob hair, a 1930s elegance dress with a small hat and a pearl necklace, chess champion meets cocktail hour, with a small velvet pouch containing membership cards for the sorry gentlemen club, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/menchik-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 13278,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon woman chess player from the 1900s to 1980s, bob hair, a 1930s elegance dress with a small hat and a pearl necklace, chess champion meets cocktail hour, with a small velvet pouch containing membership cards for the sorry gentlemen club, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/menchik-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 14387,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon woman chess player from the 1900s to 1980s, bob hair, a 1930s elegance dress with a small hat and a pearl necklace, chess champion meets cocktail hour, with a small velvet pouch containing membership cards for the sorry gentlemen club, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/bronstein-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 16033,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1900s to 1980s, wavy hair, a rumpled velvet smoking jacket with paint stains on the cuffs, with a brass pocket watch, open but not ticking, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/bronstein-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 13409,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1900s to 1980s, wavy hair, a rumpled velvet smoking jacket with paint stains on the cuffs, with a brass pocket watch, open but not ticking, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/bronstein-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 13488,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1900s to 1980s, wavy hair, a rumpled velvet smoking jacket with paint stains on the cuffs, with a brass pocket watch, open but not ticking, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/keres-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 13829,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1900s to 1980s, neat hair, a sharp suit with a pocket square that changes colour every tournament, with a silver trophy cup, polished to a mirror shine, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/keres-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 15557,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1900s to 1980s, neat hair, a sharp suit with a pocket square that changes colour every tournament, with a silver trophy cup, polished to a mirror shine, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/keres-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 12700,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1900s to 1980s, neat hair, a sharp suit with a pocket square that changes colour every tournament, with a silver trophy cup, polished to a mirror shine, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/miles-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 14141,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1900s to 1980s, spiky hair, a casual denim jacket covered in enamel pins of chess pieces doing ridiculous things, with a small rubber chicken wearing a tiny knight's helmet, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/miles-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 14749,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1900s to 1980s, spiky hair, a casual denim jacket covered in enamel pins of chess pieces doing ridiculous things, with a small rubber chicken wearing a tiny knight's helmet, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/miles-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 13028,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1900s to 1980s, spiky hair, a casual denim jacket covered in enamel pins of chess pieces doing ridiculous things, with a small rubber chicken wearing a tiny knight's helmet, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/tarrasch-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 16105,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1880s to 1930s, neat hair, a crisp white doctor's coat over a tweed waistcoat, with a stethoscope that holds chess pieces, with a thick rulebook titled lehrbuch der schachpraxis, with a red pen tucked in the spine, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/tarrasch-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 15865,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1880s to 1930s, neat hair, a crisp white doctor's coat over a tweed waistcoat, with a stethoscope that holds chess pieces, with a thick rulebook titled lehrbuch der schachpraxis, with a red pen tucked in the spine, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/tarrasch-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 15880,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1880s to 1930s, neat hair, a crisp white doctor's coat over a tweed waistcoat, with a stethoscope that holds chess pieces, with a thick rulebook titled lehrbuch der schachpraxis, with a red pen tucked in the spine, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/schlechter-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 11538,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1880s to 1930s, soft hair, a soft grey cardigan with a neat bow tie, looking like a friendly librarian, with a velvet draw-offer box with golden tabs, always within arm's reach, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/schlechter-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 13746,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1880s to 1930s, soft hair, a soft grey cardigan with a neat bow tie, looking like a friendly librarian, with a velvet draw-offer box with golden tabs, always within arm's reach, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/schlechter-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 13343,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1880s to 1930s, soft hair, a soft grey cardigan with a neat bow tie, looking like a friendly librarian, with a velvet draw-offer box with golden tabs, always within arm's reach, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/rubinstein-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 13624,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1880s to 1930s, messy hair, a loose, comfortable sweater in soft blue, with a rook-shaped keychain on his bag, with a worn rook piece that he polishes nervously between moves, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/rubinstein-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 11720,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1880s to 1930s, messy hair, a loose, comfortable sweater in soft blue, with a rook-shaped keychain on his bag, with a worn rook piece that he polishes nervously between moves, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/rubinstein-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 14457,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1880s to 1930s, messy hair, a loose, comfortable sweater in soft blue, with a rook-shaped keychain on his bag, with a worn rook piece that he polishes nervously between moves, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/pillsbury-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 15655,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1880s to 1930s, fluffy hair, a cheerful baker's apron over a tweed waistcoat, covered in flour and pawn-shaped stickers, with a large cookie jar labelled memory biscuits, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/pillsbury-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 14103,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1880s to 1930s, fluffy hair, a cheerful baker's apron over a tweed waistcoat, covered in flour and pawn-shaped stickers, with a large cookie jar labelled memory biscuits, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/pillsbury-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 13146,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1880s to 1930s, fluffy hair, a cheerful baker's apron over a tweed waistcoat, covered in flour and pawn-shaped stickers, with a large cookie jar labelled memory biscuits, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/chigorin-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 13218,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1880s to 1930s, wild hair, a bright red riding coat with gold buttons, always slightly rumpled from horseback, with a small wooden knight on a velvet cushion, resting on his shoulder, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/chigorin-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 13506,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1880s to 1930s, wild hair, a bright red riding coat with gold buttons, always slightly rumpled from horseback, with a small wooden knight on a velvet cushion, resting on his shoulder, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/chigorin-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 14751,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1880s to 1930s, wild hair, a bright red riding coat with gold buttons, always slightly rumpled from horseback, with a small wooden knight on a velvet cushion, resting on his shoulder, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/euwe-intro",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 11439,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body heroic entrance pose, one hand raised, dynamic camera angle, dramatic rim light, confetti of tiny chess pucks, a friendly cartoon gentleman chess player from the 1880s to 1930s, neat hair, a cardigan with elbow patches, a crisp white shirt, and a warm pocket watch, with a small blackboard on a stand, covered in chalk equations and chess diagrams, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/euwe-win",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 16303,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body victory celebration, jumping with joy, fists in the air, sparkles and stars, a friendly cartoon gentleman chess player from the 1880s to 1930s, neat hair, a cardigan with elbow patches, a crisp white shirt, and a warm pocket watch, with a small blackboard on a stand, covered in chalk equations and chess diagrams, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "poses/euwe-lose",
+   "kind": "pose",
+   "w": 768,
+   "h": 1024,
+   "seed": 14978,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body comic defeat pose, hand on forehead, exaggerated cartoon sigh, small storm cloud above, still friendly and funny, a friendly cartoon gentleman chess player from the 1880s to 1930s, neat hair, a cardigan with elbow patches, a crisp white shirt, and a warm pocket watch, with a small blackboard on a stand, covered in chalk equations and chess diagrams, invented character, not a real person, plain soft gradient background"
+  },
+  {
+   "id": "faces/magnum-suspicious",
+   "kind": "face",
+   "w": 768,
+   "h": 768,
+   "seed": 17167,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, head-and-shoulders close-up of a young man with swept blond hair and a small gold crown, light blue polo shirt with a tiny chess knight emblem, khaki shorts, arms crossed, deadpan suspicious smirk, narrowed suspicious eyes, one eyebrow raised, playful parody game character, plain colored background"
+  },
+  {
+   "id": "faces/magnum-laughing",
+   "kind": "face",
+   "w": 768,
+   "h": 768,
+   "seed": 16035,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, head-and-shoulders close-up of a young man with swept blond hair and a small gold crown, light blue polo shirt with a tiny chess knight emblem, khaki shorts, arms crossed, deadpan suspicious smirk, laughing out loud, eyes closed with joy, playful parody game character, plain colored background"
+  },
+  {
+   "id": "faces/magnum-shocked",
+   "kind": "face",
+   "w": 768,
+   "h": 768,
+   "seed": 15999,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, head-and-shoulders close-up of a young man with swept blond hair and a small gold crown, light blue polo shirt with a tiny chess knight emblem, khaki shorts, arms crossed, deadpan suspicious smirk, cartoon shocked face, jaw dropped, eyes wide, playful parody game character, plain colored background"
+  },
+  {
+   "id": "faces/magnum-thinking",
+   "kind": "face",
+   "w": 768,
+   "h": 768,
+   "seed": 17210,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, head-and-shoulders close-up of a young man with swept blond hair and a small gold crown, light blue polo shirt with a tiny chess knight emblem, khaki shorts, arms crossed, deadpan suspicious smirk, thinking hard, hand on chin, looking up, playful parody game character, plain colored background"
+  },
+  {
+   "id": "faces/checkcaru-suspicious",
+   "kind": "face",
+   "w": 768,
+   "h": 768,
+   "seed": 16143,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, head-and-shoulders close-up of a cheerful man with short black hair and a neat beard, wearing a teal Hawaiian shirt covered in hibiscus flowers and pineapples, a red gaming headset with a microphone, excited grin, pointing at the viewer, narrowed suspicious eyes, one eyebrow raised, playful parody game character, plain colored background"
+  },
+  {
+   "id": "faces/checkcaru-laughing",
+   "kind": "face",
+   "w": 768,
+   "h": 768,
+   "seed": 15299,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, head-and-shoulders close-up of a cheerful man with short black hair and a neat beard, wearing a teal Hawaiian shirt covered in hibiscus flowers and pineapples, a red gaming headset with a microphone, excited grin, pointing at the viewer, laughing out loud, eyes closed with joy, playful parody game character, plain colored background"
+  },
+  {
+   "id": "faces/checkcaru-shocked",
+   "kind": "face",
+   "w": 768,
+   "h": 768,
+   "seed": 17967,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, head-and-shoulders close-up of a cheerful man with short black hair and a neat beard, wearing a teal Hawaiian shirt covered in hibiscus flowers and pineapples, a red gaming headset with a microphone, excited grin, pointing at the viewer, cartoon shocked face, jaw dropped, eyes wide, playful parody game character, plain colored background"
+  },
+  {
+   "id": "faces/checkcaru-thinking",
+   "kind": "face",
+   "w": 768,
+   "h": 768,
+   "seed": 15770,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, head-and-shoulders close-up of a cheerful man with short black hair and a neat beard, wearing a teal Hawaiian shirt covered in hibiscus flowers and pineapples, a red gaming headset with a microphone, excited grin, pointing at the viewer, thinking hard, hand on chin, looking up, playful parody game character, plain colored background"
+  },
+  {
+   "id": "scenes/cold-war-clock-01",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 24111,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Cold War Clock, 1940s to 1970s: The year is 1940. Every clock on the wall ticks twice as loud. Both. The pieces move on schedule., a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/cold-war-clock-02",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 24112,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Cold War Clock, 1940s to 1970s: A man in a velvet jacket hums the same three notes while polishing his pieces., featuring a friendly cartoon gentleman chess player from the 1940s to 1970s, swept-back hair, a velvet smoking jacket with a dramatic collar, always slightly rumpled from practice, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/cold-war-clock-03",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 24113,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Cold War Clock, 1940s to 1970s: A man in a grey lab coat arranges his pieces by a spreadsheet on a clipboard., featuring a friendly cartoon gentleman chess player from the 1940s to 1970s, short hair, a grey lab coat over a button-down shirt, with a pocket full of pencils, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/cold-war-clock-04",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 24114,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Cold War Clock, 1940s to 1970s: A man in a steel-grey coat sits perfectly still, staring at an empty square., featuring a friendly cartoon gentleman chess player from the 1940s to 1970s, short hair, a heavy steel-grey coat with reinforced shoulders, looking like armor, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/cold-war-clock-05",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 24115,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Cold War Clock, 1940s to 1970s: A tall man in a sharp suit taps his fingers on the table in a complex rhythm. He smiles. It is a polite smile. The board is not so friendly., featuring a friendly cartoon gentleman chess player from the 1940s to 1970s, swept hair, a crisp white tennis shirt with a chess pin on the collar, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/cold-war-clock-06",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 24116,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Cold War Clock, 1940s to 1970s: A man with wild hair is already three moves ahead, grinning at a trap nobody else sees., featuring a friendly cartoon gentleman chess player from the 1940s to 1970s, wild hair, a rumpled suit jacket with pockets overflowing with sacrificed pieces, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/cold-war-clock-07",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 24117,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Cold War Clock, 1940s to 1970s: A man in a plain t-shirt refuses to sit at a table near any mirrors., featuring a friendly cartoon gentleman chess player from the 1940s to 1970s, short hair, a plain grey sweater and dark trousers, no logos or decorations, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/cold-war-clock-08",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 24118,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Cold War Clock, 1940s to 1970s: The clocks stop ticking. For once, silence wins. You did. The board is yours to defend now., a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/grand-tour-01",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 28742,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Grand Tour, 1880s to 1930s: The Grand Tour, 1880s to 1930s. Rule books, polite draws and a maths teacher who won the title in his spare time. This is where chess learns to think. Endgames, theory, and the quiet art of squeezing a win from nothing., a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/grand-tour-02",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 28743,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Grand Tour, 1880s to 1930s: A professor in tweed is measuring the distance between pieces with a brass ruler., featuring a friendly cartoon gentleman chess player from the 1880s to 1930s, neat hair, a crisp white doctor's coat over a tweed waistcoat, with a stethoscope that holds chess pieces, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/grand-tour-03",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 28744,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Grand Tour, 1880s to 1930s: A man in a grey suit is sitting perfectly still, a notebook open on his lap., featuring a friendly cartoon gentleman chess player from the 1880s to 1930s, soft hair, a soft grey cardigan with a neat bow tie, looking like a friendly librarian, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/grand-tour-04",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 28745,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Grand Tour, 1880s to 1930s: A quiet man in a dark sweater is solving a wooden puzzle between moves., featuring a friendly cartoon gentleman chess player from the 1880s to 1930s, messy hair, a loose, comfortable sweater in soft blue, with a rook-shaped keychain on his bag, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/grand-tour-05",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 28746,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Grand Tour, 1880s to 1930s: A man in a rumpled suit is reading a newspaper while moving pieces with his eyes closed., featuring a friendly cartoon gentleman chess player from the 1880s to 1930s, fluffy hair, a cheerful baker's apron over a tweed waistcoat, covered in flour and pawn-shaped stickers, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/grand-tour-06",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 28747,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Grand Tour, 1880s to 1930s: A dramatic man in a cape is gesturing with a knight piece like a conductor's baton., featuring a friendly cartoon gentleman chess player from the 1880s to 1930s, wild hair, a bright red riding coat with gold buttons, always slightly rumpled from horseback, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/grand-tour-07",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 28748,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Grand Tour, 1880s to 1930s: A professor in a cardigan is writing equations on the edge of the chess board., featuring a friendly cartoon gentleman chess player from the 1880s to 1930s, neat hair, a cardigan with elbow patches, a crisp white shirt, and a warm pocket watch, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/grand-tour-08",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 28749,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Grand Tour, 1880s to 1930s: The Grand Tour ends. Six opponents defeated, one lesson learned: chess is mathematics. The Grand Tour closes its doors. But the endgames will follow you everywhere., a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/hypermodern-salon-01",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 20314,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Hypermodern Salon, 1900s to 1940s: The salon opens its doors to theory, opinions, and a man who will stand on the table. They are friendly. They are just very particular about the board., a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/hypermodern-salon-02",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 20315,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Hypermodern Salon, 1900s to 1940s: A man in a rumpled robe sits at a table, shuffling cards and reading philosophy., featuring a friendly cartoon gentleman chess player from the 1900s to 1940s, thick hair, a slightly rumpled academic robe over a casual sweater, with a chess clock tucked under one arm, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/hypermodern-salon-03",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 20316,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Hypermodern Salon, 1900s to 1940s: A flamboyant man in a velvet waistcoat is composing jokes in a leather notebook., featuring a friendly cartoon gentleman chess player from the 1900s to 1940s, wavy hair, a flamboyant velvet waistcoat with a pocket square featuring a tiny chess knight, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/hypermodern-salon-04",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 20317,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Hypermodern Salon, 1900s to 1940s: A disheveled man in a cardigan stares at the board, his suitcase half-open., featuring a friendly cartoon gentleman chess player from the 1900s to 1940s, spiky hair, a slightly disheveled cardigan with mismatched buttons and a chess piece pin on the lapel, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/hypermodern-salon-05",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 20318,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Hypermodern Salon, 1900s to 1940s: A man in tweed is guarding an empty chair. Twice., featuring a friendly cartoon gentleman chess player from the 1900s to 1940s, swept hair, a buttoned-up tweed suit with too many pockets, each holding a spare pawn, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/hypermodern-salon-06",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 20319,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Hypermodern Salon, 1900s to 1940s: A sharply dressed man in a diplomatic suit is signing papers while staring at the board., featuring a friendly cartoon gentleman chess player from the 1900s to 1940s, slicked hair, a sharp diplomatic suit with a pocket square that always matches the board, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/hypermodern-salon-07",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 20320,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Hypermodern Salon, 1900s to 1940s: A man in a dark velvet jacket strokes a fluffy cat wearing a tiny bow tie., featuring a friendly cartoon gentleman chess player from the 1900s to 1940s, wild hair, a dark velvet jacket with a small embroidered cat on the lapel, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/hypermodern-salon-08",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 20321,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Hypermodern Salon, 1900s to 1940s: The salon doors close behind you. The hypermoderns have made their points. That is the first lesson. The next chapter awaits., a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/romantic-cafe-01",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 25556,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Romantic Cafe, 1840s to 1880s: A smoky café in the 1840s. Gentlemen sip tea and sacrifice queens for breakfast. The Romantic Cafe: where attacks are fashionable and every gambit is a love letter., a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/romantic-cafe-02",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 25557,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Romantic Cafe, 1840s to 1880s: A man in a crisp waistcoat is arranging chess pieces into alphabetical order., featuring a friendly cartoon gentleman chess player from the 1840s to 1880s, side-parted hair, a crisp waistcoat with a pocket watch chain and a medal from a tournament nobody remembers, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/romantic-cafe-03",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 25558,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Romantic Cafe, 1840s to 1880s: A man in a chalk-dusted cardigan is solving algebra problems on a napkin., featuring a friendly cartoon gentleman chess player from the 1840s to 1880s, messy hair, a chalk-dusted cardigan with a bow tie and a pen tucked behind the ear, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/romantic-cafe-04",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 25559,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Romantic Cafe, 1840s to 1880s: A man in a black cape is winking at an empty chair. And the table. And the clock., featuring a friendly cartoon gentleman chess player from the 1840s to 1880s, swept-back hair, a black cape with a high collar and a pocket square that is always slightly askew, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/romantic-cafe-05",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 25560,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Romantic Cafe, 1840s to 1880s: A man in a medal-covered coat is pointing dramatically with a knight-headed cane., featuring a friendly cartoon gentleman chess player from the 1840s to 1880s, swept hair, a military-style coat with far too many medals pinned to it, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/romantic-cafe-06",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 25561,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Romantic Cafe, 1840s to 1880s: A man in a velvet smoking jacket is doing magic tricks with a rook and a bishop., featuring a friendly cartoon gentleman chess player from the 1840s to 1880s, swept hair, a velvet smoking jacket that looks like it belongs in an opera house, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/romantic-cafe-07",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 25562,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Romantic Cafe, 1840s to 1880s: A man in a stiff collar is reading a thick theory book between every breath., featuring a friendly cartoon gentleman chess player from the 1840s to 1880s, swept hair, a stiff collar and a waistcoat with every button fastened, as if for an examination, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/romantic-cafe-08",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 25563,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Romantic Cafe, 1840s to 1880s: The smoke clears from the Romantic Cafe. Eight opponents defeated, one lesson learned. The Romantic Cafe closes its doors. But the attacks will follow you everywhere., a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/swindlers-hall-01",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 22158,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Swindlers' Hall, 1900s to 1980s: The Swindlers' Hall smells of old tricks and fresh surprises. Six players who never do what you expect are waiting. That is exactly what everyone says before the first move., a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/swindlers-hall-02",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 22159,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Swindlers' Hall, 1900s to 1980s: A man in a rumpled suit is tapping his pencil on the board., featuring a friendly cartoon gentleman chess player from the 1900s to 1980s, swept hair, a rumpled suit with one sleeve slightly rolled up, as if he just ran to the board, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/swindlers-hall-03",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 22160,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Swindlers' Hall, 1900s to 1980s: A dapper man is admiring his own reflection in a polished knight., featuring a friendly cartoon gentleman chess player from the 1900s to 1980s, wild hair, a dramatic velvet coat with a high collar, like a 19th century stage actor, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/swindlers-hall-04",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 22161,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Swindlers' Hall, 1900s to 1980s: A poised woman sits perfectly still, like a cat who already won., featuring a friendly cartoon woman chess player from the 1900s to 1980s, bob hair, a 1930s elegance dress with a small hat and a pearl necklace, chess champion meets cocktail hour, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/swindlers-hall-05",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 22162,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Swindlers' Hall, 1900s to 1980s: A man with a pencil behind his ear is smiling at nothing in particular., featuring a friendly cartoon gentleman chess player from the 1900s to 1980s, wavy hair, a rumpled velvet smoking jacket with paint stains on the cuffs, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/swindlers-hall-06",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 22163,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Swindlers' Hall, 1900s to 1980s: A friendly man is shaking hands with the board before the game starts., featuring a friendly cartoon gentleman chess player from the 1900s to 1980s, neat hair, a sharp suit with a pocket square that changes colour every tournament, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/swindlers-hall-07",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 22164,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Swindlers' Hall, 1900s to 1980s: A man in a leather jacket opens with a move nobody has seen before., featuring a friendly cartoon gentleman chess player from the 1900s to 1980s, spiky hair, a casual denim jacket covered in enamel pins of chess pieces doing ridiculous things, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/swindlers-hall-08",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 22165,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Swindlers' Hall, 1900s to 1980s: The Swindlers' Hall has been scammed, surprised, and thoroughly outplayed. Welcome to the next level. The surprises get better., a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/rivals-intro",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 25767,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Rivals, Open any time: Two parody rivals share one stage. Neither will admit it is a rivalry. The loud one. Then the one in shorts., a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/rivals-before-checkcaru",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 28728,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Rivals, Open any time: Two rivals who say they are not rivals. Beat Checkcaru, then take on Magnum Carlton himself. Open from the start., featuring a cheerful man with short black hair and a neat beard, wearing a teal Hawaiian shirt covered in hibiscus flowers and pineapples, a red gaming headset with a microphone, excited grin, pointing at the viewer, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "scenes/rivals-before-magnum",
+   "kind": "scene",
+   "w": 1536,
+   "h": 864,
+   "seed": 23188,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, cinematic wide story illustration, storybook comic panel, The Rivals, Open any time: Two rivals who say they are not rivals. Beat Checkcaru, then take on Magnum Carlton himself. Open from the start., featuring a young man with swept blond hair and a small gold crown, light blue polo shirt with a tiny chess knight emblem, khaki shorts, arms crossed, deadpan suspicious smirk, a chessboard without squares and round chess pucks, rich background detail, depth and atmosphere"
+  },
+  {
+   "id": "items/skin-paleo",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 31166,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body character outfit showcase on a small round pedestal, a cheerful cartoon person wearing khaki field vest, rolled sleeves and dusty boots, ready for a dig, game shop item card art"
+  },
+  {
+   "id": "items/skin-labcoat",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 32301,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body character outfit showcase on a small round pedestal, a cheerful cartoon person wearing a crisp lab coat with a pocket full of pens, game shop item card art"
+  },
+  {
+   "id": "items/skin-astro",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 30680,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body character outfit showcase on a small round pedestal, a cheerful cartoon person wearing a white flight suit with an orange stripe and a mission patch, game shop item card art"
+  },
+  {
+   "id": "items/skin-knight",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 30020,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body character outfit showcase on a small round pedestal, a cheerful cartoon person wearing steel plates, a blue tabard and a very serious face, game shop item card art"
+  },
+  {
+   "id": "items/skin-racer",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 30562,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body character outfit showcase on a small round pedestal, a cheerful cartoon person wearing a black racing suit with glowing teal stripes, game shop item card art"
+  },
+  {
+   "id": "items/skin-magnum",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 32090,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body character outfit showcase on a small round pedestal, a young man with swept blond hair and a small gold crown, light blue polo shirt with a tiny chess knight emblem, khaki shorts, arms crossed, deadpan suspicious smirk, game shop item card art"
+  },
+  {
+   "id": "items/skin-checkcaru",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 32906,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body character outfit showcase on a small round pedestal, a cheerful man with short black hair and a neat beard, wearing a teal Hawaiian shirt covered in hibiscus flowers and pineapples, a red gaming headset with a microphone, excited grin, pointing at the viewer, game shop item card art"
+  },
+  {
+   "id": "items/skin-danny",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 30125,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body character outfit showcase on a small round pedestal, a bald man with an obviously fake stick-on black mustache, tall top hat, dark pinstripe suit, sly salesman smile, holding a tiny price tag, game shop item card art"
+  },
+  {
+   "id": "items/skin-ray",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 30219,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, full-body character outfit showcase on a small round pedestal, a young man with slicked blond hair wearing huge goofy glasses with blinking lights and a little antenna, dark suit, cocky grin, game shop item card art"
+  },
+  {
+   "id": "items/gear-explorer",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 31446,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single collectible game item floating with a soft glow ring under it: Explorer Hat, a wide-brimmed field hat, game shop item icon, centered, plain gradient background"
+  },
+  {
+   "id": "items/gear-crown",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 32280,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single collectible game item floating with a soft glow ring under it: Gold Crown, for when you want everyone to know, game shop item icon, centered, plain gradient background"
+  },
+  {
+   "id": "items/gear-headphones",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 33692,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single collectible game item floating with a soft glow ring under it: Headphones, big over-ear cans in teal, game shop item icon, centered, plain gradient background"
+  },
+  {
+   "id": "items/gear-shades",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 33797,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single collectible game item floating with a soft glow ring under it: Shades, dark glasses. unreadable, game shop item icon, centered, plain gradient background"
+  },
+  {
+   "id": "items/gear-monocle",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 33338,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single collectible game item floating with a soft glow ring under it: Monocle, one lens, one chain, all class, game shop item icon, centered, plain gradient background"
+  },
+  {
+   "id": "items/gear-backpack",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 32455,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single collectible game item floating with a soft glow ring under it: Field Backpack, a canvas pack with a bedroll, game shop item icon, centered, plain gradient background"
+  },
+  {
+   "id": "items/gear-cape",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 31746,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single collectible game item floating with a soft glow ring under it: Royal Cape, a red cape that sways as you move, game shop item icon, centered, plain gradient background"
+  },
+  {
+   "id": "items/gear-jetpack",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 32803,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single collectible game item floating with a soft glow ring under it: Jetpack, twin thrusters with a little flame, game shop item icon, centered, plain gradient background"
+  },
+  {
+   "id": "items/gear-hammer",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 32629,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single collectible game item floating with a soft glow ring under it: Fossil Hammer, a rock hammer for digging up dinosaurs, game shop item icon, centered, plain gradient background"
+  },
+  {
+   "id": "items/gear-trophy",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 31863,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single collectible game item floating with a soft glow ring under it: Trophy, a gold cup, held high, game shop item icon, centered, plain gradient background"
+  },
+  {
+   "id": "items/gear-raptor",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 31549,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single collectible game item floating with a soft glow ring under it: Baby Raptor, a tiny raptor that follows you around, game shop item icon, centered, plain gradient background"
+  },
+  {
+   "id": "items/gear-ankylo",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 31509,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single collectible game item floating with a soft glow ring under it: Mini Ankylo, a pocket-sized armoured friend, game shop item icon, centered, plain gradient background"
+  },
+  {
+   "id": "items/gear-s1-victorian-top-hat",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 33765,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single collectible game item floating with a soft glow ring under it: Victorian Top Hat, a tall black top hat with a gold band, straight out of an 1850s chess cafe, game shop item icon, centered, plain gradient background"
+  },
+  {
+   "id": "items/gear-s1-vintage-glasses",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 33291,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single collectible game item floating with a soft glow ring under it: Vintage Pince-Nez, tiny round glasses for looking scholarly while blundering your queen, game shop item icon, centered, plain gradient background"
+  },
+  {
+   "id": "items/gear-s1-golden-pawn",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 33028,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single collectible game item floating with a soft glow ring under it: Golden Pawn Trophy, a solid-gold pawn on a marble base. the ultimate flex, game shop item icon, centered, plain gradient background"
+  },
+  {
+   "id": "items/gear-s1-hypermodern-book",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 32203,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single collectible game item floating with a soft glow ring under it: Hypermodern Theory Book, a leather-bound theory book with a bookmark in the nimzo-indian, game shop item icon, centered, plain gradient background"
+  },
+  {
+   "id": "items/gear-s1-cold-war-clock",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 31360,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single collectible game item floating with a soft glow ring under it: Antique Tournament Clock, a wooden two-faced chess clock. tick tock, move already, game shop item icon, centered, plain gradient background"
+  },
+  {
+   "id": "items/gear-s1-cafe-chair",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 32829,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single collectible game item floating with a soft glow ring under it: Cafe Chair Pet, a tiny wooden cafe chair that hops along behind you, game shop item icon, centered, plain gradient background"
+  },
+  {
+   "id": "items/gear-s1-castle-tower",
+   "kind": "item",
+   "w": 768,
+   "h": 768,
+   "seed": 31844,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single collectible game item floating with a soft glow ring under it: Castle Tower Pet, a miniature stone tower that waddles behind you, game shop item icon, centered, plain gradient background"
+  },
+  {
+   "id": "rewards/s1-victorian-top-hat",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35765,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Victorian Top Hat, a tall black top hat with a chess knight pin, for when you want to look like you belong in a 1850s chess cafe, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s1-cafe-board",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 34110,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a board: Cafe Table Board, a wooden cafe table surface as a board, with a faint coffee ring on d4 and a sugar cube on e5, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s1-story-opponent",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35661,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a emote: Story Opponent Emotes, four emotes: take that!, blunder!, brilliant!, and rematch? for reacting to your story mode rivals, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s1-romantic-bust",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35576,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Romantic-Era Bust, a marble bust of a fictional romantic composer, with a pawn perched on his nose, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s1-golden-pawn",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35028,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Golden Pawn Trophy, a solid-gold pawn on a marble pedestal. the ultimate flex for reaching the romantic cafe chapter, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s1-hypermodern-book",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 34203,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Hypermodern Theory Book, a leather-bound book of chess theory, with a bookmark sticking out of the nimzo-indian chapter, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s1-cold-war-clock",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 33360,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Antique Tournament Clock, a wooden analog chess clock with two buttons. press one, press the other, pretend you are in a 1972 match, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s1-chess-clock-necklace",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 34898,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Chess Clock Necklace, a pocket watch on a chain, but it is actually a tiny chess clock. tick tock, move already, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s1-vintage-glasses",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35291,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Vintage Pince-Nez, tiny round glasses that clip to your nose, for looking extra scholarly while blundering your queen, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s1-grandmaster-robe",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35295,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a skin: Grandmaster Robe, a velvet ceremonial robe embroidered with chess motifs, for when you have earned the right to sit on a throne, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s1-cafe-chair",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 34829,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Cafe Chair Pet, a tiny wooden cafe chair that hops along behind you. it will sit down dramatically when you lose, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s1-theater-mask",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 34568,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Drama Queen Mask, a pair of comedy and tragedy masks for when your game goes from brilliant to catastrophic in one move, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s1-velvet-rope",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35847,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a emote: Velvet Rope Emotes, three emotes: curtain call, bow, and encore, for showing off after a great game, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s1-historian-pen",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 33325,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Historian Fountain Pen, a brass fountain pen for signing autographs after beating the hypermodern salon, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s1-castle-tower",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 33844,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Castle Tower Pet, a miniature stone castle tower that waddles behind you. it knocks over when you blunder, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s1-royal-chess-set",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 33679,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a intro: Royal Chess Set Intro, a grand intro where your pieces march in and assemble on a golden throne. the ultimate victory celebration for the grand tour, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-starboard",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 34853,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a board: Starboard, a dark board with tiny twinkling stars painted on each square, like looking up from the observation deck, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-orbit-emote",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 33014,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a emote: Orbit Emote, your avatar spins lazily in a circle like a satellite. perfect for when you are thinking three moves ahead, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-space-helmet",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35483,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Space Helmet, a clear bubble helmet with a faint blue glow. keeps your hair from floating into your eyes during blitz, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-comet-board",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 34202,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a board: Comet Board, pieces leave faint trails as they move across the board, like shooting stars on a friday night, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-gravity-warp",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 34918,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a intro: Gravity Warp, an intro animation where pieces spiral in from all directions like objects pulled into a black hole, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-space-pet",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 33225,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Space Pet, a tiny floating robot that follows you around the board, beeping happily when you capture a piece, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-nebula-board",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35551,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a board: Nebula Board, deep purple and pink nebula clouds swirl slowly on the board. your pieces look like space explorers, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-zero-g-emote",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35164,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a emote: Zero-G Wave, your avatar floats weightless and waves slowly, like a cosmonaut on their first spacewalk, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-astronaut-gear",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 33162,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Astronaut Gloves, thick white gloves with glowing fingertips. because typing moves in space is hard work, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-supermassive-board",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35633,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a board: Supermassive Board, a board so heavy it bends light around it. the squares orbit slowly like planets around a star, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-void-emote",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 34350,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a emote: Void Stare, your avatar floats motionless in the void, eyes glowing. it says i see your entire game, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-space-knight",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35579,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a kit: Space Knight Kit, a knight piece shaped like a tiny spaceship with thrusters. it looks like it could actually fly, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-rocket-intro",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 34386,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a intro: Rocket Launch, your pieces blast off from a launchpad on the board. counting down from ten. loudly, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-space-visor",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35997,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Space Visor, a sleek visor that reflects the board. because every astronaut needs a good visor, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-star-map",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 33096,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a intro: Star Map, an intro animation showing a star map with your pieces traveling between constellations, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-antigrav-feet",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35170,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Antigrav Feet, your avatar hovers two inches above the ground. perfect for the zero-gravity lounge, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-solar-flare",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 33299,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a emote: Solar Flare, pieces glow orange and pulse like a solar flare when you check your opponent. very dramatic, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-space-echo",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35987,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a emote: Space Echo, every move you make echoes across the board like sound in a vacuum. because silence is boring, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-meteor-shield",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 34819,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Meteor Shield, a translucent shield that flickers around your avatar. because meteor strikes are a hazard, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-blackhole-board",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 33793,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a board: Black Hole Board, a board with a swirling black hole in the center. pieces orbit it before settling into position, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-space-trophy",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 33422,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Space Trophy, a trophy shaped like a tiny rocket ship. it floats. it is very proud of itself, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-cosmic-pawn",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 34406,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a kit: Cosmic Pawn Kit, a pawn that glows with inner light. because every pawn dreams of being a supernova, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-orbit-crown",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 33029,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Orbit Crown, a crown that orbits your avatar like a tiny planet ring. because even astronauts need to feel like royalty, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-space-whisper",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35564,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a emote: Space Whisper, a subtle whisper sound when you move. in space, no one hears you think, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-starfall",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 33988,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a emote: Starfall, when you win, stars rain down on the board like a meteor shower. very celebratory, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-quantum-emote",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35815,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a emote: Quantum Emote, your avatar exists in two places at once. schrodinger chess player, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-warp-drive",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35692,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a intro: Warp Drive, pieces blur and stretch as they move, like they are going through a warp gate. so fast, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-space-aura",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 33417,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a emote: Space Aura, a faint purple glow around your avatar. because space is mysterious and slightly spooky, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-cosmic-board",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35416,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a board: Cosmic Board, the ultimate board: galaxies spin in the background and constellations form between moves, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s2-universe-board",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 34869,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a board: Universe Board, the grand finale board. everything you have earned is reflected in the swirling cosmos. you are the captain now, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s3-librarian-glasses",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 34311,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Librarian Glasses, round spectacles with a tiny book clasp on the side. perfect for pretending you read the rulebook, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s3-tournament-board",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35840,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a board: Tournament Hall Board, a polished wooden board with a faint scorecard pattern on the edges, like a serious tournament room, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s3-tournament-cap",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35308,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Tournament Cap, a flat cap with a small chess rook embroidered on the front. for the serious player on the move, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s3-rulebook",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 33099,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Rulebook, a leather-bound rulebook with gold edges. flip it open and everyone knows you are serious about chess, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s3-scorecard",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35588,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Vintage Scorecard, a yellowed scorecard with neat handwritten moves. shows you keep track of everything, even the blunders, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s3-book-pet",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 34337,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Walking Book Pet, a small leather book that waddles behind you, pages fluttering. it whispers endgame tips, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s3-grand-trophy",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35095,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Grand Tournament Trophy, a towering silver trophy with a golden king on top. the ultimate prize for finishing the grand tour, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s3-library-back",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 33751,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Library Satchel, a canvas satchel stuffed with chess theory books. one strap is always slipping off your shoulder, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s3-chess-clock-pet",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 33861,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Chess Clock Pet, a tiny wooden chess clock that follows you, clicking softly. it beeps when you are thinking too long, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s3-magnifying-glass",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 33318,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Magnifying Glass, a brass magnifying glass for examining every square. because one extra look never hurts, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s3-travel-vest",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 33349,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Travel Vest, a beige travel vest with pockets for scorecards, pens and snacks. built for tournament circuits, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s3-gavel",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35853,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Director Gavel, a tournament director's gavel. tap it once and the room falls silent. tap it twice and you lose your queen, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s3-medal",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35721,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Tournament Medal, a bronze medal on a ribbon. it does not say first place, but it looks like it should, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s3-grandmaster-helmet",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35242,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Grandmaster Helmet, a regal helmet with a chess crown crest and velvet lining. for players who have earned their title through grit and good endgames, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s3-trophy-cup",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 33903,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Silver Cup, a gleaming silver cup with your name engraved on it. even if you just imagined the engraving, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s3-ribbon",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 34444,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Victory Ribbon, a red-and-gold ribbon draped over your shoulder. it is slightly crooked and you love it, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s3-bust-pet",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35420,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Chess Master Bust Pet, a miniature marble bust of a fictional chess master. it nods approvingly at every good move, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s3-tournament-hat",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 34117,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Formal Tournament Hat, a tall black hat with a chess piece pin. looks very official until you forget you are wearing it, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s3-pet-pawn",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 33916,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Pawn Pet, a tiny walking pawn that follows you everywhere. it is small but has big dreams, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s3-endgame-board",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 35416,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Endgame Study Board, a board with positions already set up for endgame study. perfect for players who love the quiet beauty of pawn endings, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s3-victory-intro",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 34731,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Victory March, your pieces march in formation and line up in a perfect row while a tiny trumpet fanfare plays, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s3-grand-intro",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 34861,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Grand Tour Intro, a map unfurls across the board showing all the tournament cities, then your pieces arrive one by one like a parade, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "rewards/s3-grandmaster-crown",
+   "kind": "reward",
+   "w": 512,
+   "h": 512,
+   "seed": 34498,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, a single game reward icon for a gear: Grandmaster Crown, a golden crown with chess pieces as jewels. you are now a true grandmaster of the grand tour. take a bow, centered, bold silhouette, plain gradient background"
+  },
+  {
+   "id": "backdrops/home",
+   "kind": "backdrop",
+   "w": 1920,
+   "h": 1080,
+   "seed": 37062,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, wide soft background painting, a magical chess park at golden hour with floating round chess pucks, no people, low contrast, gentle blur toward the edges, plenty of empty space in the middle"
+  },
+  {
+   "id": "backdrops/story",
+   "kind": "backdrop",
+   "w": 1920,
+   "h": 1080,
+   "seed": 38054,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, wide soft background painting, an old library of chess history with portraits on the walls and a winding path through eras, no people, low contrast, gentle blur toward the edges, plenty of empty space in the middle"
+  },
+  {
+   "id": "backdrops/shop",
+   "kind": "backdrop",
+   "w": 1920,
+   "h": 1080,
+   "seed": 37109,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, wide soft background painting, a cozy shop full of shelves of chess pucks, outfits and trophies, no people, low contrast, gentle blur toward the edges, plenty of empty space in the middle"
+  },
+  {
+   "id": "backdrops/battlepass",
+   "kind": "backdrop",
+   "w": 1920,
+   "h": 1080,
+   "seed": 36552,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, wide soft background painting, a festival stage with banners, ribbons and a long staircase of reward chests, no people, low contrast, gentle blur toward the edges, plenty of empty space in the middle"
+  },
+  {
+   "id": "backdrops/about",
+   "kind": "backdrop",
+   "w": 1920,
+   "h": 1080,
+   "seed": 38526,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, wide soft background painting, a sunny workshop where little robots carve round chess pucks, no people, low contrast, gentle blur toward the edges, plenty of empty space in the middle"
+  },
+  {
+   "id": "backdrops/game",
+   "kind": "backdrop",
+   "w": 1920,
+   "h": 1080,
+   "seed": 38817,
+   "prompt": "friendly stylized 3D cartoon illustration, soft studio lighting, rounded shapes, warm inviting colors, clean simple background, high detail, cheerful game art, wide soft background painting, a grand arena with a soft spotlight on a chessboard without squares, no people, low contrast, gentle blur toward the edges, plenty of empty space in the middle"
   }
  ]
 }
