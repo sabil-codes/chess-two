@@ -3,5 +3,58 @@
   "about": "Weekly challenges for Season 1, weeks 1 to 4: 3 for everyone and 3 more for premium each week. Each one counts something the server can see (a track), so finishing it gives XP by itself.",
   "first_week": 1,
   "last_week": 4,
-  "weeks": []
+  "weeks": [
+    {
+      "week": 1,
+      "free": [
+        { "id": "s1-w1-f1", "title": "First Steps Online", "goal": "Win your first online game to start your chess journey.", "track": "online-win", "count": 1, "xp": 25 },
+        { "id": "s1-w1-f2", "title": "Puzzle Starter", "goal": "Solve 3 puzzles to warm up your brain.", "track": "puzzle-solve", "count": 3, "xp": 30 },
+        { "id": "s1-w1-f3", "title": "Bishop's First Bite", "goal": "Capture an opponent's piece with your bishop on its diagonal.", "track": "capture", "count": 1, "xp": 30, "piece": "b" }
+      ],
+      "premium": [
+        { "id": "s1-w1-p1", "title": "Storybook Win", "goal": "Beat your first story mode opponent to begin the tour.", "track": "story-win", "count": 1, "xp": 50 },
+        { "id": "s1-w1-p2", "title": "Knight's Surprise", "goal": "Deliver checkmate with a knight in one game.", "track": "checkmate", "count": 1, "xp": 75, "piece": "n" },
+        { "id": "s1-w1-p3", "title": "Pawn's Big Move", "goal": "Promote a pawn to a new piece in a real game.", "track": "promote", "count": 1, "xp": 75 }
+      ]
+    },
+    {
+      "week": 2,
+      "free": [
+        { "id": "s1-w2-f1", "title": "Two Wins Shine", "goal": "Win 2 online games to build your streak.", "track": "online-win", "count": 2, "xp": 50 },
+        { "id": "s1-w2-f2", "title": "Castle Time", "goal": "Castle once in a game to get your king to safety.", "track": "castle", "count": 1, "xp": 40 },
+        { "id": "s1-w2-f3", "title": "Puzzle Sprint", "goal": "Solve 5 puzzles in one sitting.", "track": "puzzle-solve", "count": 5, "xp": 50 }
+      ],
+      "premium": [
+        { "id": "s1-w2-p1", "title": "Story Tourist", "goal": "Win 2 story mode games to explore more of the tour.", "track": "story-win", "count": 2, "xp": 100 },
+        { "id": "s1-w2-p2", "title": "Rook's Rampage", "goal": "Capture 3 pieces with your rook in one game.", "track": "capture", "count": 3, "xp": 125, "piece": "r" },
+        { "id": "s1-w2-p3", "title": "Checkmate Trio", "goal": "Checkmate 3 different opponents in online games.", "track": "checkmate", "count": 3, "xp": 125 }
+      ]
+    },
+    {
+      "week": 3,
+      "free": [
+        { "id": "s1-w3-f1", "title": "Three to Climb", "goal": "Win 3 online games to show your progress.", "track": "online-win", "count": 3, "xp": 75 },
+        { "id": "s1-w3-f2", "title": "Check Collector", "goal": "Deliver check in 4 different games.", "track": "check", "count": 4, "xp": 60 },
+        { "id": "s1-w3-f3", "title": "Puzzle Master", "goal": "Solve 8 puzzles to prove your calculation skills.", "track": "puzzle-solve", "count": 8, "xp": 75 }
+      ],
+      "premium": [
+        { "id": "s1-w3-p1", "title": "Story Explorer", "goal": "Win 3 story mode games to uncover the tour's secrets.", "track": "story-win", "count": 3, "xp": 125 },
+        { "id": "s1-w3-p2", "title": "Queen's Gambit", "goal": "Capture 5 pieces with your queen in one game.", "track": "capture", "count": 5, "xp": 150, "piece": "q" },
+        { "id": "s1-w3-p3", "title": "Knight's Checkmate", "goal": "Checkmate an opponent using only a knight to deliver the final blow.", "track": "checkmate", "count": 1, "xp": 150, "piece": "n" }
+      ]
+    },
+    {
+      "week": 4,
+      "free": [
+        { "id": "s1-w4-f1", "title": "Four Strong Wins", "goal": "Win 4 online games to prove your worth.", "track": "online-win", "count": 4, "xp": 100 },
+        { "id": "s1-w4-f2", "title": "Bishop's Diagonal", "goal": "Capture 3 pieces with your bishop across the board.", "track": "capture", "count": 3, "xp": 80, "piece": "b" },
+        { "id": "s1-w4-f3", "title": "Puzzle Challenge", "goal": "Solve 10 puzzles to sharpen your tactics.", "track": "puzzle-solve", "count": 10, "xp": 100 }
+      ],
+      "premium": [
+        { "id": "s1-w4-p1", "title": "Story Champion", "goal": "Win 4 story mode games to master the tour.", "track": "story-win", "count": 4, "xp": 150 },
+        { "id": "s1-w4-p2", "title": "Promotion Party", "goal": "Promote 2 pawns to queens in online games.", "track": "promote", "count": 2, "xp": 175 },
+        { "id": "s1-w4-p3", "title": "King's Demise", "goal": "Checkmate 5 opponents with different pieces delivering the final blow.", "track": "checkmate", "count": 5, "xp": 200 }
+      ]
+    }
+  ]
 }
