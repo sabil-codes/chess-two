@@ -79,7 +79,7 @@
     function board(f, dt){
       const s = f.shot, m = s.m, now = K.at(job.tape, f.t);
       if (cur !== s){ objs = now; cur = s; dt = 0; here = objs.filter(p => p.alive); } else now.forEach((p, i) => Object.assign(objs[i], p));
-      const fl = s.cam.fl, by = m.by >= 0 ? objs[m.by] : null, target = objs[m.i], before = f.k < s.hit, shake = before ? 0 : Math.max(0, .14 - (f.k - s.hit) * .16) * (m.kind === 'capture' ? 1 : 1.4);
+      const fl = s.cam.fl, by = m.by >= 0 ? objs[m.by] : null, target = objs[m.i], before = f.k < s.hit, shake = before ? 0 : Math.max(0, .07 - (f.k - s.hit) * .1) * (m.kind === 'capture' ? 1 : 1.4);
       if (!view) return flat(f, objs, by, target, before);
       const g = view.surfaceCtx, U = view.surface.width / 8, px = q => (fl ? 8 - q : q) * U;
       g.clearRect(0, 0, 8 * U, 8 * U);

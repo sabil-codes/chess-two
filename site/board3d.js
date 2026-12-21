@@ -364,7 +364,7 @@
     if (!gl) return null;
     let renderer;
     try { renderer = new T.WebGLRenderer({ canvas, context: gl, antialias: true }); } catch (e) { return null; }
-    renderer.setPixelRatio(opts.size ? 1 : Math.min(root.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, 2));
     renderer.setClearColor(0x050b0a, 1);
     host.insertBefore(canvas, host.firstChild);
 
@@ -623,6 +623,7 @@
 
     // ---- camera: fixed on the viewer's side, fitted so the whole slab and the far pieces fit the square ----
     let W = 1, H = 1;
+    if (opts.size) renderer.setPixelRatio(1); // a clip's size is in real pixels
     const EL = 0.99, DIST = 19, FOV0 = 26;
     function fit() {
       cam.fov = FOV0; cam.aspect = W / H; cam.clearViewOffset();
@@ -826,6 +827,11 @@
         target.visible = true;
       } else { ribbon.visible = false; ghost.visible = false; target.visible = false; }
 
+      if (S.cam) { // a clip moves the camera itself: {pos: [x, y, z], look: [x, y, z], fov}, in the world's units; the shake below still applies
+        const c = S.cam; cam.clearViewOffset(); cam.fov = c.fov; cam.aspect = W / H; cam.updateProjectionMatrix();
+        camBase.set(c.pos[0], c.pos[1], c.pos[2]); cam.position.copy(camBase); cam.lookAt(c.look[0], c.look[1], c.look[2]);
+      }
+
       // dust, sparks, flashes
       const dp = dust.attributes.position, dl = dust.attributes.aLife;
       for (let i = 0; i < DUST; i++) {
@@ -858,10 +864,6 @@
       shakeK = Math.max(0, shakeK - dt * 2.2);
       const sh = Math.max(shakeK * shakeK * 0.35, (S.shake || 0) * 1.4);
       cam.position.set(camBase.x + rnd(-sh, sh), camBase.y + rnd(-sh, sh), camBase.z);
-      if (S.cam) { // a clip moves the camera itself: {pos: [x, y, z], look: [x, y, z], fov}, in the world's units
-        const c = S.cam; cam.clearViewOffset(); cam.fov = c.fov; cam.aspect = W / H; cam.updateProjectionMatrix();
-        cam.position.set(c.pos[0] + rnd(-sh, sh) * 0.4, c.pos[1] + rnd(-sh, sh) * 0.4, c.pos[2]); cam.lookAt(c.look[0], c.look[1], c.look[2]);
-      }
       renderer.render(scene, cam);
     }
     function w8(x, z, s) { const w = waves[wi = (wi + 1) % 4]; w.set(x, z, uTime.value, s); }
