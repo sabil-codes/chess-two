@@ -33,6 +33,7 @@ const crypto = require('node:crypto');
 const { WebSocketServer } = require('ws');
 const E = require('../engine/engine.js');
 const AI = require('../engine/ai.js');
+const { sameOrigin } = require('./limits.js');
 
 const MODES = ['turns', 'realtime'];
 // One player's share of the server. The page uses one connection and a handful of messages a second.
@@ -115,6 +116,7 @@ function createLive(opts){
       setTimeout(() => { if (!socket.destroyed && !socket.bytesWritten) refuse('404 Not Found'); }, opts.server.listenerCount('upgrade') < 2 ? 0 : 500);
       return;
     }
+    if (!sameOrigin(req)) return refuse('403 Forbidden'); // a page on another site, using this player's cookie
     let user = null;
     try { user = await opts.authenticate(req); } catch (e) { user = null; }
     if (!user) return refuse('401 Unauthorized');

@@ -140,3 +140,16 @@ test('a player whose connection dies silently loses it, and one who logs out is 
   await c.post('/api/logout');
   assert.equal((await C.closed).code, 4001);
 });
+
+test('a page on another site can\u2019t act as a signed-in player', async () => {
+  const t = await start(), a = await t.user('ann');
+  const evil = { origin: 'https://evil.example' }, own = { origin: t.base };
+  await assert.rejects(a.ws(evil), /403/);
+  await assert.rejects(a.ws({ origin: 'null' }), /403/);
+  (await a.ws(own)).close();
+  assert.equal((await a.post('/api/account/profile', { country: 'FR' }, evil)).status, 403);
+  assert.equal((await a.get('/api/me')).json.country, 'US');
+  assert.equal((await a.post('/api/account/profile', { country: 'FR' }, own)).status, 200);
+  const res = await fetch(t.base + '/');
+  assert.match(res.headers.get('content-security-policy'), /frame-ancestors 'self'/);
+});

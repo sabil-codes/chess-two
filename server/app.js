@@ -6,7 +6,8 @@ const crypto = require('node:crypto');
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const { openDb } = require('./db.js');
-const { authRouter, loadUser, userFromToken, tokenFromCookieHeader } = require('./auth.js');
+const { authRouter, loadUser, userFromToken, tokenFromCookieHeader, COOKIE } = require('./auth.js');
+const { sameOrigin } = require('./limits.js');
 const { rulesRouter, seedRules, getOfficial } = require('./rules.js');
 const { statsRouter, recordGame } = require('./ratings.js');
 const { createLive } = require('./live.js');
@@ -32,11 +33,16 @@ function createApp(opts = {}){
   app.use((req, res, next) => req.headers['x-forwarded-proto'] === 'http' && req.protocol === 'http'
     ? res.redirect(301, 'https://' + req.hostname + req.originalUrl) : next());
   app.use((req, res, next) => {
-    res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'SAMEORIGIN' });
+    res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'SAMEORIGIN',
+      // inline scripts are how these pages are built, so this only closes what they never use
+      'Content-Security-Policy': "object-src 'none'; base-uri 'self'; frame-ancestors 'self'" });
     next();
   });
   app.use(express.json({ limit: '64kb' }));
   app.use(cookieParser());
+  // nothing another site's page sends may act as the player who is signed in here
+  app.use('/api', (req, res, next) => !/^(GET|HEAD|OPTIONS)$/.test(req.method) && req.cookies[COOKIE] && !sameOrigin(req)
+    ? res.status(403).json({ error: 'That request came from another site.' }) : next());
   app.use(loadUser(db));
 
   app.get('/api/health', (req, res) => res.json({ ok: true }));
