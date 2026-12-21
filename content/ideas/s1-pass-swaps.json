@@ -1,5 +1,36 @@
 {
   "about": "Five pass-only items to replace the Season 1 premium rewards that anyone can also buy in the Shop (Monocle, Hype Emotes, Headphones, Grand Curtain, Shades). Each idea is a new item for the same slot or kind, themed on chess history like the rest of the season.",
   "target": 5,
-  "ideas": []
+  "ideas": [
+    {
+      "id": "s1-pass-swaps-001",
+      "title": "Victorian Lorgnette",
+      "pitch": "A brass-framed lorgnette with tiny chess pieces etched into the frame, for the serious 1850s chess player who wants to peer at the board with proper Victorian flair.",
+      "effort": "S"
+    },
+    {
+      "id": "s1-pass-swaps-002",
+      "title": "Chess Cafe Cheers",
+      "pitch": "Four emotes: The Gambit!, En Passant!, Time Trouble!, and The Draw Agreement! For when you want to celebrate like you are in a 19th-century chess cafe.",
+      "effort": "M"
+    },
+    {
+      "id": "s1-pass-swaps-003",
+      "title": "Tournament Cap",
+      "pitch": "A flat academic cap with a small knight emblem, like what you would see at a 1920s tournament hall. Look scholarly while you blunder your queen.",
+      "effort": "S"
+    },
+    {
+      "id": "s1-pass-swaps-004",
+      "title": "Staunton Rising",
+      "pitch": "Your pieces rise from a wooden box and arrange themselves on the board in the classic Staunton style. The board fills with history before your game begins.",
+      "effort": "M"
+    },
+    {
+      "id": "s1-pass-swaps-005",
+      "title": "Chess Player's Visor",
+      "pitch": "A wide-brimmed sun visor with a tiny chess clock stitched on the front, for outdoor matches in the park. Keep your eyes on the board and the sun out of them.",
+      "effort": "S"
+    }
+  ]
 }
