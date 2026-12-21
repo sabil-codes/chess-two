@@ -99,11 +99,20 @@ function createLive(opts){
     t.unref?.();
   }
 
+  // Anyone on the internet can send an upgrade request, so nothing in here may throw: an error with no handler stops the
+  // whole server, and every game with it.
   opts.server.on('upgrade', async (req, socket, head) => {
-    if (new URL(req.url, 'http://x').pathname !== '/ws') return; // someone else's upgrade
+    socket.on('error', () => socket.destroy()); // Node takes its own handler off before this event
+    const refuse = status => socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+    let path = '';
+    try { path = new URL(req.url, 'http://x').pathname; } catch (e) { return refuse('400 Bad Request'); }
+    if (path !== '/ws'){ // another part of the site may answer it; if none has in half a second, nobody will
+      setTimeout(() => { if (!socket.destroyed && !socket.bytesWritten) refuse('404 Not Found'); }, opts.server.listenerCount('upgrade') < 2 ? 0 : 500);
+      return;
+    }
     let user = null;
     try { user = await opts.authenticate(req); } catch (e) { user = null; }
-    if (!user){ socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n'); socket.destroy(); return; }
+    if (!user) return refuse('401 Unauthorized');
     wss.handleUpgrade(req, socket, head, ws => connected(ws, user));
   });
 
