@@ -91,6 +91,13 @@ function createApp(opts = {}){
   app.use('/engine', stat('engine'));
   app.use('/jellybrawl', stat('jellybrawl'));
   app.use('/', stat('site'));
+  // (overnight) an 8-bit page for addresses that lead nowhere (the API keeps its JSON 404 above)
+  app.use((req, res, next) => {
+    if ((req.method !== 'GET' && req.method !== 'HEAD') || !req.accepts('html')) return next();
+    const f = path.join(ROOT, 'site', '404.html');
+    if (!fs.existsSync(f)) return next();
+    res.status(404).set('Cache-Control', 'no-cache').type('html').send(versioned(f));
+  });
 
   // community players for the live server: opponents for anyone left waiting in a ranked queue, and challenge answers
   const getRow = id => db.prepare('SELECT * FROM users WHERE id = ?').get(id);
