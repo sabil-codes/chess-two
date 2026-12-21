@@ -1,0 +1,21 @@
+{
+  "id": "tal",
+  "summary": "A lively, slightly rumpled figure in a suit jacket with pockets overflowing with pieces. Tousled hair and a mischievous glint in the eye, dark sunglasses resting on the board.",
+  "silhouette": "Slightly hunched with a rumpled suit, pockets bulging with pieces, leaning forward with theatrical energy",
+  "expression": "Mischievous and intense with a wide grin, eyes sparkling behind dark sunglasses",
+  "avoid": "Nothing dark or sinister: no fangs, no menacing grin, no shadows or gloomy atmosphere",
+  "palette": ["#2b1810", "#8b4513", "#d4a017", "#c0392b", "#f5f5dc"],
+  "outfit": {
+    "top": "Rumpled brown suit jacket with pockets overflowing with chess pieces",
+    "bottom": "Dark brown trousers with a slight wrinkle",
+    "shoes": "Scuffed leather shoes with gold buckles"
+  },
+  "hair": {
+    "style": "tousled",
+    "color": "#2b1810"
+  },
+  "gear": {
+    "face": "Dark sunglasses resting on the bridge of the nose, unused but threatening",
+    "hand": "A deck of playing cards fanned out during analysis"
+  }
+}

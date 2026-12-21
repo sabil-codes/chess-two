@@ -1,0 +1,21 @@
+{
+  "id": "petrosian",
+  "summary": "A solid, immovable figure in a heavy steel-grey coat with reinforced shoulders and a polished shield emblem on the lapel. Short hair and a calm, reassuring expression radiating quiet confidence.",
+  "silhouette": "Broad and blocky with reinforced shoulders that make the upper body look like a fortress wall",
+  "expression": "Calm and reassuring with a gentle half-smile, steady eyes that never waver",
+  "avoid": "Nothing aggressive or threatening: no clenched fists, no furrowed brow, no intimidation stance",
+  "palette": ["#708090", "#a9b4c2", "#3d2b1f", "#c0c0c0", "#f5f5dc"],
+  "outfit": {
+    "top": "Heavy steel-grey coat with reinforced shoulders and a polished shield emblem on the lapel",
+    "bottom": "Dark brown trousers with a subtle pinstripe",
+    "shoes": "Sturdy leather boots with reinforced toes"
+  },
+  "hair": {
+    "style": "short",
+    "color": "#3d2b1f"
+  },
+  "gear": {
+    "back": "A small shield emblem pinned to the coat, polished to a mirror shine",
+    "head": "A simple leather headband holding back the hair"
+  }
+}

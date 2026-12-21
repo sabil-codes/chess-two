@@ -1,0 +1,21 @@
+{
+  "id": "botvinnik",
+  "summary": "A compact, neat figure in a grey lab coat over a button-down shirt, pockets stuffed with pencils. Short hair and a focused but friendly expression, carrying a clipboard covered in equations.",
+  "silhouette": "Stocky and compact with a lab coat that hangs straight down, clipboard held close to the chest",
+  "expression": "Focused and curious with a slight smile, glasses perched on the nose, eyes bright with calculation",
+  "avoid": "Nothing cold or sterile: no hospital-white backgrounds, no robotic posture, no emotionless stare",
+  "palette": ["#808080", "#f0f0f0", "#1a1a1a", "#4a90d9", "#d4a017"],
+  "outfit": {
+    "top": "Grey lab coat over a crisp blue button-down shirt with a pocket full of pencils",
+    "bottom": "Dark grey slacks with a straight crease",
+    "shoes": "Brown leather oxfords, scuffed from lab work"
+  },
+  "hair": {
+    "style": "short",
+    "color": "#1a1a1a"
+  },
+  "gear": {
+    "hand": "Clipboard covered in handwritten equations and footnotes",
+    "face": "Round wire-frame glasses reflecting a chessboard pattern"
+  }
+}

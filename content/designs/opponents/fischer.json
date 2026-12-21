@@ -1,0 +1,21 @@
+{
+  "id": "fischer",
+  "summary": "A neat, precise figure in a plain grey sweater and dark trousers, no logos or decorations. Short hair and a calm, serious expression, a small light meter clipped to the board edge.",
+  "silhouette": "Straight and upright with a simple grey sweater, minimal silhouette, posture perfectly straight",
+  "expression": "Calm and serious with a neutral mouth, steady focused eyes, always evaluating",
+  "avoid": "Nothing flashy or decorative: no bold patterns, no flashy colors, no dramatic gestures",
+  "palette": ["#808080", "#2c2c2c", "#1a1a1a", "#f5f5dc", "#a0a0a0"],
+  "outfit": {
+    "top": "Plain grey sweater with a simple crew neck, no logos or decorations",
+    "bottom": "Dark charcoal trousers with a straight hem",
+    "shoes": "Simple black leather shoes, scuffed from careful use"
+  },
+  "hair": {
+    "style": "short",
+    "color": "#1a1a1a"
+  },
+  "gear": {
+    "hand": "A small light meter clipped to the board edge, measuring brightness",
+    "head": "A simple black headband holding back the hair"
+  }
+}

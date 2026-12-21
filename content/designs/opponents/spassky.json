@@ -1,0 +1,21 @@
+{
+  "id": "spassky",
+  "summary": "A tall, athletic figure in a crisp white tennis shirt with a chess pin on the collar. Swept-back hair and a warm, relaxed smile with a tennis racket leaning against the chair.",
+  "silhouette": "Tall and athletic with broad shoulders, relaxed posture with one hand resting on a tennis racket",
+  "expression": "Warm and relaxed with a genuine smile, eyes crinkled at the corners, always looking approachable",
+  "avoid": "Nothing stiff or competitive: no clenched jaw, no intense glare, no aggressive stance",
+  "palette": ["#ffffff", "#1e56a0", "#2e8b57", "#4a3728", "#ffd700"],
+  "outfit": {
+    "top": "Crisp white tennis shirt with a small chess knight pin on the collar",
+    "bottom": "Navy blue tennis shorts with white trim",
+    "shoes": "White tennis shoes with a green stripe"
+  },
+  "hair": {
+    "style": "swept-back",
+    "color": "#4a3728"
+  },
+  "gear": {
+    "hand": "A wooden tennis racket leaning against the chair, used to point at the board",
+    "face": "A small gold chess pin shaped like a knight on the collar"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "smyslov",
+  "summary": "A tall, elegant figure in a velvet smoking jacket with a dramatic collar, carrying the folded opera program tucked into the board. Swept-back hair frames a warm, smiling face with a gentle, baritone expression.",
+  "silhouette": "Tall and slender with broad shoulders from the smoking jacket, long scarf trailing down the back",
+  "expression": "Warm and inviting with a gentle smile, eyes half-closed as if humming a tune",
+  "avoid": "Nothing scary or formal: no stern scowls, no military posture, no dark shadows or sharp angles",
+  "palette": ["#6b2fa0", "#c9a0dc", "#f5e6d0", "#2c2416", "#d4af37"],
+  "outfit": {
+    "top": "Purple velvet smoking jacket with dramatic wide collar and gold buttons",
+    "bottom": "Dark tailored trousers with a gold-trimmed stripe",
+    "shoes": "Polished leather loafers with a slight heel"
+  },
+  "hair": {
+    "style": "swept-back",
+    "color": "#2c2416"
+  },
+  "gear": {
+    "hand": "Folded opera program with dog-eared pages",
+    "face": "A small gold monocle resting on the cheek"
+  }
+}
