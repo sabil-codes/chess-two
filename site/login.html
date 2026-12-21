@@ -20,13 +20,15 @@
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js" defer></script>
+<script src="/signin.js" defer></script>
 <title>Log in · Squareless Chess</title>
 </head>
 <body>
 <main class="container">
   <form class="card auth stack rise" style="--gap:18px" data-auth="/api/login" data-next="/play">
     <div class="stack" style="--gap:6px"><span class="eyebrow">Welcome back</span><h2>Log in</h2></div>
-    <div class="field"><label for="u">Username</label><input class="input" id="u" name="username" autocomplete="username" required autofocus></div>
+    <div data-signin="login" hidden></div>
+    <div class="field"><label for="u">Username</label><input class="input" id="u" name="username" autocomplete="username" required></div>
     <div class="field"><label for="p">Password</label><input class="input" id="p" name="password" type="password" autocomplete="current-password" required></div>
     <p class="error" role="alert" hidden></p>
     <button class="btn primary lg" type="submit">Log in</button>

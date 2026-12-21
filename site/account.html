@@ -20,6 +20,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js" defer></script>
+<script src="/signin.js" defer></script>
 <title>Account · Squareless Chess</title>
 </head>
 <body>
@@ -39,16 +40,25 @@
   </div>
   <form class="card auth stack rise" style="--gap:18px;max-width:440px;margin:6vh auto 0" id="claimform" hidden>
     <div class="stack" style="--gap:6px"><span class="eyebrow">Guest</span><h2>Save your account</h2>
-      <p class="muted">You're playing as <b id="gname"></b>. Pick a username and password to keep your ratings, games and friends, and to log in from other devices. Until then, logging out or clearing your browser loses this guest.</p></div>
+      <p class="muted">You're playing as <b id="gname"></b>. Save it to keep your ratings, games and friends, and to log in from other devices. Until then, logging out or clearing your browser loses this guest.</p></div>
+    <div data-signin="save" hidden></div>
+    <div class="stack" style="--gap:18px" data-with-password hidden>
     <div class="field"><label for="cu">Username</label><input class="input" id="cu" name="username" autocomplete="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_\-]{3,20}">
       <span class="hint">3 to 20 letters, numbers, _ or -. Shown on the leaderboard.</span></div>
     <div class="field"><label for="cp">Password</label><input class="input" id="cp" name="password" type="password" autocomplete="new-password" required minlength="8">
       <span class="hint">At least 8 characters.</span></div>
     <p class="error" role="alert" hidden></p>
     <button class="btn primary lg" type="submit">Save account</button>
+    </div>
   </form>
-  <form class="card auth stack rise" style="--gap:18px;max-width:440px;margin:6vh auto 0" id="pwform">
-    <div class="stack" style="--gap:6px"><span class="eyebrow">Account</span><h2 id="uname"></h2></div>
+  <div class="card auth stack rise" style="--gap:16px;max-width:440px;margin:6vh auto 0" id="ways" hidden>
+    <div class="stack" style="--gap:6px"><span class="eyebrow">Account</span><h2 id="uname"></h2><p class="muted" id="ways-note"></p></div>
+    <div class="stack" style="--gap:12px" id="ways-list"></div>
+    <div class="stack" style="--gap:12px" id="confirm" hidden></div>
+    <p class="error" role="alert" hidden></p>
+  </div>
+  <form class="card auth stack rise" style="--gap:18px;max-width:440px;margin:6vh auto 0" id="pwform" hidden>
+    <div class="stack" style="--gap:6px"><span class="eyebrow">Password</span><h3>Change your password</h3></div>
     <div class="field"><label for="cur">Current password</label><input class="input" id="cur" name="current" type="password" autocomplete="current-password" required></div>
     <div class="field"><label for="nxt">New password</label><input class="input" id="nxt" name="next" type="password" autocomplete="new-password" required></div>
     <div class="field"><label for="rpt">Repeat new password</label><input class="input" id="rpt" type="password" autocomplete="new-password" required></div>
@@ -61,7 +71,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
   if (!user) { location.href = '/login?next=/account'; return; }
   if (user.is_guest){
     const cf = document.getElementById('claimform'), cerr = cf.querySelector('.error');
-    cf.hidden = false; document.getElementById('pwform').hidden = true;
+    cf.hidden = false;
     document.getElementById('gname').textContent = user.username;
     cf.addEventListener('submit', async e => {
       e.preventDefault();
@@ -90,6 +100,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
     } catch (x) { err.textContent = x.message; err.hidden = false; }
   });
   document.getElementById('uname').innerHTML = C2.esc(user.username);
+  waysIn();
   const form = document.getElementById('pwform');
   const err = form.querySelector('.error');
   form.addEventListener('submit', async e => {
@@ -108,6 +119,49 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
     } catch (x) { err.textContent = x.message; err.hidden = false; btn.disabled = false; btn.innerHTML = label; }
   });
 }));
+
+// How you sign in: connect or disconnect Google and a phone number, and drop the password once one of them is there
+async function waysIn(){
+  const $ = id => document.getElementById(id), card = $('ways'), list = $('ways-list'), box = $('confirm'), err = card.querySelector('.error');
+  const [o, w] = await Promise.all([C2.signIn.options, C2.api('/api/account/sign-in')]);
+  const q = new URLSearchParams(location.search);
+  $('pwform').hidden = !w.password; card.hidden = false; list.innerHTML = ''; box.hidden = true; box.innerHTML = '';
+  const working = (w.google && o.google) || (w.phone && o.phone);
+  $('ways-note').textContent = w.password ? (working ? 'You can sign in without your password now, so you can remove it.' : o.google ? 'Connect Google and you won\u2019t need your password any more.' : '') : 'This account has no password.';
+
+  // changing how you sign in needs a fresh proof that it's you; `then` runs once a password has given it
+  function confirmFirst(then){
+    if (w.confirmed) return then();
+    box.hidden = false; err.hidden = true;
+    box.innerHTML = '<p class="muted">First confirm it\u2019s you.</p>';
+    if (w.password){
+      box.insertAdjacentHTML('beforeend', '<form class="stack" style="--gap:12px"><div class="field"><label for="cfp">Password</label><input class="input" id="cfp" type="password" autocomplete="current-password" required></div><button class="btn primary" type="submit">Confirm</button></form>');
+      box.querySelector('form').addEventListener('submit', e => { e.preventDefault();
+        C2.signIn.busy(box.querySelector('button'), err, async () => { await C2.api('/api/account/confirm', { password: $('cfp').value }); w.confirmed = true; box.hidden = true; then(); }); });
+      $('cfp').focus();
+    }
+    if (w.google && o.google) box.append(C2.signIn.googleButton(o, 'Confirm with Google', 'confirm', err));
+    if (w.phone && o.phone) box.append(C2.signIn.phoneBox(o, 'Confirm with your phone number', 'confirm', err));
+  }
+  function row(name, detail, action, run){
+    const d = document.createElement('div'); d.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px';
+    d.innerHTML = `<div><b>${C2.esc(name)}</b><div class="hint">${C2.esc(detail)}</div></div>`;
+    if (action){ const b = document.createElement('button'); b.className = 'btn sm'; b.type = 'button'; b.textContent = action; b.addEventListener('click', () => confirmFirst(() => run(b, d))); d.append(b); }
+    list.append(d);
+  }
+  const drop = (url, body, done) => b => C2.signIn.busy(b, err, async () => { await C2.api(url, body); C2.toast(done); await waysIn(); });
+  const since = x => 'Connected ' + new Date(x.since).toLocaleDateString();
+  if (w.google) row('Google', since(w.google) + (o.google ? '' : '. Not available at this address'), 'Disconnect', drop('/api/account/disconnect', { provider: 'google' }, 'Google disconnected.'));
+  else if (o.google) row('Google', 'Not connected', 'Connect', (b, d) => { const g = C2.signIn.googleButton(o, 'Continue with Google', 'link', err); d.replaceWith(g); g.click(); });
+  if (w.phone) row('Phone number', 'Ends in ' + w.phone.ends + '. ' + since(w.phone), 'Disconnect', drop('/api/account/disconnect', { provider: 'phone' }, 'Phone number disconnected.'));
+  else if (o.phone) row('Phone number', 'Not connected', 'Connect', (b, d) => { const f = C2.signIn.phoneBox(o, 'Connect a phone number', 'link', err); d.replaceWith(f); f.querySelector('button').click(); });
+  if (w.password) row('Password', working ? 'No longer needed' : 'How you sign in now', working ? 'Remove' : '', drop('/api/account/remove-password', {}, 'Password removed.'));
+
+  const p = C2.signIn.problem(); if (p){ err.textContent = p; err.hidden = false; }
+  else if (q.get('connected')) C2.toast(q.get('connected') === 'phone' ? 'Phone number connected.' : 'Google connected.');
+  else if (q.get('confirmed')) C2.toast('Confirmed. You can change how you sign in for the next 10 minutes.');
+  if (location.search) history.replaceState(null, '', location.pathname); // so a reload doesn't say it again
+}
 </script>
 </body>
 </html>

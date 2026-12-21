@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta property="og:site_name" content="Squareless Chess">
+<meta property="og:title" content="Squareless Chess">
+<meta property="og:description" content="Chess without squares. Launch your pieces along their chess lines; the first thing they hit is taken.">
+<meta property="og:image" content="https://squarelesschess.com/icons/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1210">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+<script src="/signin.js" defer></script>
+<title>Almost there · Squareless Chess</title>
+</head>
+<body>
+<main class="container">
+  <div class="card auth stack rise" style="--gap:18px" id="gone" hidden>
+    <div class="stack" style="--gap:6px"><span class="eyebrow">Sign in</span><h2>That sign-in has ended</h2><p class="muted">It took longer than 15 minutes, or it was finished already.</p></div>
+    <a class="btn primary lg" href="/login">Start again</a>
+  </div>
+
+  <form class="card auth stack rise" style="--gap:18px" id="pick" hidden>
+    <div class="stack" style="--gap:6px"><span class="eyebrow">Almost there</span><h2>Pick your username</h2><p class="muted" id="pick-note"></p></div>
+    <div class="field"><label for="u">Username</label><input class="input" id="u" autocomplete="off" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_\-]{3,20}">
+      <span class="hint">3 to 20 letters, numbers, _ or -. Everyone can see it, so don't use your real name unless you want to.</span></div>
+    <div class="field" id="pick-country"><label for="c">Country <span class="muted">(optional)</span></label><select class="input" id="c" data-countries></select>
+      <span class="hint">Used for your profile flag. Defaults to United States.</span></div>
+    <p class="error" role="alert" hidden></p>
+    <button class="btn primary lg" type="submit"></button>
+    <p class="switch">Played here before? <a href="#" id="to-have">Use the account you already have</a></p>
+  </form>
+
+  <form class="card auth stack rise" style="--gap:18px" id="have" hidden>
+    <div class="stack" style="--gap:6px"><span class="eyebrow">Your account</span><h2>Connect your account</h2><p class="muted" id="have-note"></p></div>
+    <div class="field"><label for="hu">Username</label><input class="input" id="hu" autocomplete="username" autocapitalize="none" required></div>
+    <div class="field"><label for="hp">Password</label><input class="input" id="hp" type="password" autocomplete="current-password" required></div>
+    <p class="error" role="alert" hidden></p>
+    <button class="btn primary lg" type="submit">Connect and log in</button>
+    <p class="switch"><a href="#" id="to-pick">Back to picking a new username</a></p>
+  </form>
+
+  <form class="card auth stack rise" style="--gap:18px" id="switch" hidden>
+    <div class="stack" style="--gap:6px"><span class="eyebrow">Welcome back</span><h2>Go to <span id="sw-name"></span>?</h2><p class="muted" id="sw-note"></p></div>
+    <p class="error" role="alert" hidden></p>
+    <button class="btn primary lg" type="submit">Go to that account</button>
+    <a class="btn lg" href="/play">Stay a guest</a>
+  </form>
+</main>
+<script>
+// The last step after Google or a texted code: a username for a new account, or a choice for a guest (server/signin.js)
+addEventListener('DOMContentLoaded', () => C2.ready(async () => {
+  const $ = id => document.getElementById(id), show = id => { for (const x of ['gone', 'pick', 'have', 'switch']) $(x).hidden = x !== id; };
+  const p = await C2.api('/api/auth/pending').catch(() => ({ kind: null }));
+  if (!p.kind) return show('gone');
+  const send = (form, url, body) => form.addEventListener('submit', e => {
+    e.preventDefault();
+    C2.signIn.busy(form.querySelector('button[type=submit]'), form.querySelector('.error'), async () => { location.href = (await C2.api(url, body())).go; });
+  });
+  const g = p.guest, games = g && (g.games === 1 ? '1 game' : g.games + ' games');
+  if (p.kind === 'switch'){
+    $('sw-name').textContent = p.username;
+    $('sw-note').textContent = 'This ' + p.provider + (p.provider === 'Google' ? ' account' : '') + ' already belongs to ' + p.username + '.'
+      + (g ? ' If you go there, you leave ' + g.username + ' behind for good, with its rating, ' + games + ' and ' + C2.fmtCoins(g.coins) + ' Coins. The two can\u2019t be joined.' : '');
+    send($('switch'), '/api/auth/finish/switch', () => ({}));
+    return show('switch');
+  }
+  $('pick-note').textContent = g ? 'You keep everything from ' + g.username + ': your rating, ' + games + ' and ' + C2.fmtCoins(g.coins) + ' Coins.' : 'Every player starts at 1200 in both turn-based and real-time.';
+  $('pick').querySelector('button').textContent = g ? 'Save my account' : 'Create account';
+  $('pick-country').hidden = !!g;
+  $('have-note').textContent = 'Log in once with your password. After that, ' + p.provider + ' opens it, and your name, rating and Coins stay as they are.'
+    + (g ? ' You leave ' + g.username + ' behind for good.' : '');
+  $('to-have').addEventListener('click', e => { e.preventDefault(); show('have'); $('hu').focus(); });
+  $('to-pick').addEventListener('click', e => { e.preventDefault(); show('pick'); $('u').focus(); });
+  send($('pick'), '/api/auth/finish', () => ({ username: $('u').value.trim(), country: $('c').value }));
+  send($('have'), '/api/auth/finish/existing', () => ({ username: $('hu').value.trim(), password: $('hp').value }));
+  show('pick'); $('u').focus();
+}));
+</script>
+</body>
+</html>
