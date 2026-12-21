@@ -23,7 +23,7 @@ async function start(chess = {}, more = {}){
       const set = res.headers.get('set-cookie'); if (set) cookie = set.split(';')[0];
       return { status: res.status, json: await res.json().catch(() => null) };
     };
-    const u = { get: x => call('GET', x), post: (x, b) => call('POST', x, b || {}) };
+    const u = { cookie: () => cookie, get: x => call('GET', x), post: (x, b) => call('POST', x, b || {}) };
     u.name = (await u.post('/api/guest')).json.username;
     u.ws = (where = '/chess-ws') => new Promise((ok, bad) => {
       const ws = new WebSocket(base.replace('http', 'ws') + where, { headers: { cookie } });
@@ -230,5 +230,45 @@ test('without simulated players a lone player just waits', async () => {
   assert.equal(t.chess.games.size, 0);
   const res = await new Promise(ok => { const ws = new WebSocket(t.base.replace('http', 'ws') + '/chess-ws'); ws.on('error', e => ok(e.message)); ws.on('open', () => ok('open')); });
   assert.match(res, /401/, 'logged-out visitors are refused');
+  await t.stop();
+});
+
+test('the socket: other sites, floods, too many tabs, dead connections, signing out, and a restart', async () => {
+  const t = await start({ heartbeatMs: 150, disconnectMs: 60000 }), a = await t.guest();
+  const from = origin => new Promise(ok => {
+    const ws = new WebSocket(t.base.replace('http', 'ws') + '/chess-ws', { headers: Object.assign({ cookie: a.cookie() }, origin && { origin }) });
+    ws.on('open', () => { ok('open'); ws.close(); }); ws.on('error', e => ok(e.message));
+  });
+  assert.match(await from('https://evil.example'), /403/); assert.equal(await from(t.base), 'open'); assert.equal(await from(), 'open');
+  // a flood is ignored, then cut off, and the server carries on
+  const F = await a.ws(), gone = new Promise(r => F.on('close', r));
+  for (let i = 0; i < 1300; i++) F.say({ t: 'nonsense' });
+  assert.equal(await gone, 1008); assert.ok(F.inbox.length < 200);
+  F.on('error', () => {});
+  const big = await a.ws(), bye = new Promise(r => big.on('close', r)); big.send('x'.repeat(5000)); await bye;
+  const tabs = []; for (let i = 0; i < 10; i++) tabs.push(await a.ws());
+  await wait(50); assert.equal(tabs.filter(w => w.readyState === 1).length, 8);
+  tabs.forEach(w => w.terminate());
+  // one side goes silent without closing: noticed, and the other side is told
+  const p = await t.linked(); await play(p, 'e2e4 e7e5');
+  p.B.pong = () => {}; p.B._receiver.removeAllListeners('ping');
+  assert.equal((await p.W.next('away')).side, 'b');
+  // signed out: disconnected
+  const out = new Promise(r => p.W.on('close', r)); await p.w.post('/api/logout'); assert.equal(await out, 4001);
+  // a restart calls games off
+  const q = await t.linked(); await play(q, 'e2e4 e7e5'); const id = q.ga.id;
+  t.chess.shutdown(); const o = await q.W.next('over'); assert.equal(o.result.winner, null); assert.match(o.result.reason, /restarting/);
+  assert.equal((await q.w.get('/api/chess/games/' + id)).status, 404);
+  await t.stop();
+});
+
+test('the same two players can only move their ratings five times a day', async () => {
+  const t = await start(), a = await t.guest(), b = await t.guest(), A = await a.ws(), B = await b.ws();
+  for (let i = 0; i < 6; i++){
+    A.say({ t: 'invite', tc: '5+0', rated: true, color: 'w' }); B.say({ t: 'join', code: (await A.next('invited')).code });
+    const g = (await A.next('game')).game; await B.next('game'); assert.equal(g.rated, i < 5, 'game ' + (i + 1));
+    await play({ W: A, B }, 'e2e4 e7e5'); B.say({ t: 'resign' }); await A.next('over'); await B.next('over');
+  }
+  assert.equal((await a.get('/api/chess/me')).json.games, 5);
   await t.stop();
 });

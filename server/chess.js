@@ -39,6 +39,21 @@ const TCS = Object.fromEntries(['1+0', '3+2', '5+0', '10+0', '15+10', '30+0'].ma
   return [k, { id: k, base: m * 60000, inc: s * 1000 }];
 }));
 const RANKED = ['3+2', '5+0', '10+0', '15+10'];
+// One player's share of the server, the same as on /ws. The page uses one connection and a message every few seconds.
+const MAX_SOCKETS = 8;                 // connections per player (tabs); a ninth closes the oldest
+const MSG_RATE = 30, MSG_BURST = 90;   // messages a second, over all of a player's connections
+const SLOW_MAX = 1024 * 1024;          // bytes waiting for a connection that stopped reading: drop it
+const PAIR_PER_DAY = 5;                // rated games between the same two players that count, in any 24 hours
+
+// A page on another site can't play as someone signed in here: browsers name the calling page in Origin. Programs that
+// aren't browsers send none. ALLOWED_ORIGINS lists extra ones.
+const EXTRA = String(process.env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+function sameOrigin(req){
+  const origin = req.headers.origin;
+  if (!origin || EXTRA.includes(origin)) return true;
+  try { return new URL(origin).host === String(req.headers.host || '').toLowerCase(); } catch (e) { return false; }
+}
+
 const tcOf = id => typeof id === 'string' && Object.hasOwn(TCS, id) ? TCS[id] : null;
 
 // ---- ratings and records ----
@@ -55,6 +70,9 @@ function ratingOf(db, uid){
   db.prepare('INSERT OR IGNORE INTO chess_ratings (user_id, elo, games) VALUES (?, ?, ?)').run(uid, first.elo, first.games);
   return first;
 }
+// Two accounts can't pass rating back and forth all day: asked when a game starts, so both see "Friendly" from move one.
+const mayRate = (db, a, b, t) => db.prepare(`SELECT COUNT(*) AS n FROM chess_games WHERE ((white_id = ? AND black_id = ?) OR (white_id = ? AND black_id = ?))
+  AND rated = 1 AND ended_at > ?`).get(a, b, b, a, t - 24 * 3600 * 1000).n < PAIR_PER_DAY;
 // Saves a finished game and, when it is rated, both new ratings, together.
 function recordGame(db, rec){
   return tx(db, () => {
@@ -129,7 +147,7 @@ function chessRouter(db, getLive){
 
 // ---- live games ----
 // opts: server, db, authenticate(req), getUser(id), challenges (social.js), persona(user) -> truthy for a simulated
-// player (null turns them off), busyElsewhere(id), and for tests: now, disconnectMs, firstMoveMs, simWait, simAccept, simSpeed
+// player (null turns them off), busyElsewhere(id), and for tests: now, disconnectMs, firstMoveMs, heartbeatMs, simWait, simAccept, simSpeed
 function createChess(opts){
   const db = opts.db, now = opts.now || Date.now, getUser = opts.getUser;
   const disconnectMs = opts.disconnectMs ?? 60000, firstMoveMs = opts.firstMoveMs ?? 30000;
@@ -144,7 +162,11 @@ function createChess(opts){
     const t = setTimeout(() => { timers.delete(t); try { fn(); } catch (e) { console.error('regular chess timer failed', e); } }, ms);
     timers.add(t); t.unref?.();
   };
-  const send = (ws, m) => { if (ws.readyState === 1) ws.send(JSON.stringify(m)); };
+  const send = (ws, m) => {
+    if (ws.readyState !== 1) return;
+    if (ws.bufferedAmount > SLOW_MAX) return ws.terminate(); // it stopped reading; its player can reconnect
+    ws.send(JSON.stringify(m));
+  };
   const toUser = (uid, m) => { for (const ws of sockets.get(uid) || []) send(ws, m); };
   const both = (g, m) => { toUser(g.white.id, m); toUser(g.black.id, m); };
   const isSim = u => { if (!opts.persona || !u) return false; try { return !!opts.persona(u); } catch (e) { return false; } };
@@ -178,34 +200,49 @@ function createChess(opts){
   }
 
   // ---- connections ----
+  // Anyone can send an upgrade request, so nothing in here may throw: an error with no handler stops the whole server.
   opts.server.on('upgrade', async (req, socket, head) => {
-    let where; try { where = new URL(req.url, 'http://x').pathname; } catch (e) { return; }
+    let where = ''; try { where = new URL(req.url, 'http://x').pathname; } catch (e) { return; }
     if (where !== '/chess-ws') return; // someone else's upgrade
+    socket.on('error', () => socket.destroy());
+    const refuse = status => socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+    if (!sameOrigin(req)) return refuse('403 Forbidden');
     let user = null;
     try { user = await opts.authenticate(req); } catch (e) { user = null; }
-    if (!user){ socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n'); socket.destroy(); return; }
-    wss.handleUpgrade(req, socket, head, ws => connected(ws, user));
+    if (!user) return refuse('401 Unauthorized');
+    wss.handleUpgrade(req, socket, head, ws => { ws.cookie = req.headers.cookie; connected(ws, user); });
   });
+  // a bucket that refills at MSG_RATE, kept on the player's set of connections so more tabs don't mean more messages
+  function mayTalk(set){
+    const t = performance.now();
+    set.left = Math.min(MSG_BURST, (set.left ?? MSG_BURST) + (t - (set.at ?? t)) / 1000 * MSG_RATE);
+    set.at = t;
+    if (set.left < 1) return false;
+    set.left--; return true;
+  }
   const gameOf = uid => games.get(byUser.get(uid)) || null;
 
   function connected(ws, user){
+    ws.quiet = false; ws.ignored = 0;
+    ws.on('pong', () => { ws.quiet = false; });
+    ws.on('error', () => {}); // a message that is too big or malformed: ws closes the connection itself
     if (!sockets.has(user.id)) sockets.set(user.id, new Set());
-    sockets.get(user.id).add(ws);
+    const mine = sockets.get(user.id);
+    mine.add(ws);
+    if (mine.size > MAX_SOCKETS) mine.values().next().value.terminate();
     const g = gameOf(user.id);
     if (g){
       const side = sideOf(g, user.id);
       if (g.away[side]){ g.away[side] = 0; toUser(player(g, other(side)).id, { t: 'back', side }); }
     }
     send(ws, { t: 'hello', user: { id: user.id, username: user.username }, game: g ? info(g, user.id) : null });
-    let budget = 60, at = now();
     ws.on('message', data => {
-      budget = Math.min(60, budget + (now() - at) / 100); at = now(); // ten messages a second, with room for a burst
-      if (--budget < 0) return ws.close(1008, 'too many messages');
+      ws.quiet = false;
+      if (!mayTalk(mine)) return ++ws.ignored > 1000 ? ws.close(1008, 'too many messages') : undefined;
       let m; try { m = JSON.parse(data); } catch (e) { return send(ws, { t: 'error', error: 'bad json' }); }
       if (!m || typeof m !== 'object') return send(ws, { t: 'error', error: 'bad message' });
       try { handle(ws, user, m); } catch (e) { console.error('regular chess message failed', e); send(ws, { t: 'error', error: 'Something went wrong.' }); }
     });
-    ws.on('error', () => {});
     ws.on('close', () => {
       const set = sockets.get(user.id); if (!set) return;
       set.delete(ws);
@@ -365,7 +402,7 @@ function createChess(opts){
     w = fresh(w); b = fresh(b);
     for (const u of [w, b]){ leaveQueue(u.id); leaveRooms(u.id); dropInvites(u.id); }
     const who = u => ({ id: u.id, username: u.username, country: u.country || 'US', avatar: u.avatar || '', elo: Math.round(eloOf(u)) });
-    const g = { id: crypto.randomUUID(), white: who(w), black: who(b), tc, rated: !!rated, chess: C.create(), moves: [], clock: { w: tc.base, b: tc.base },
+    const g = { id: crypto.randomUUID(), white: who(w), black: who(b), tc, rated: !!rated && mayRate(db, w.id, b.id, now()), chess: C.create(), moves: [], clock: { w: tc.base, b: tc.base },
       since: now(), startedAt: now(), away: { w: 0, b: 0 }, offer: null, offeredAt: { w: -99, b: -99 }, done: false, sims: {} };
     for (const [s, u] of [['w', w], ['b', b]]) if (isSim(u)) g.sims[s] = sim(g, s);
     games.set(g.id, g); byUser.set(w.id, g.id); byUser.set(b.id, g.id);
@@ -490,7 +527,11 @@ function createChess(opts){
         continue;
       }
       if (g.sims[side]) g.sims[side].tick();
-    } catch (e) { console.error('regular chess game tick failed', e); }
+    } catch (e) {
+      // a fault in one game ends that game, without a result, and leaves the others alone
+      console.error('regular chess game stopped by a fault', g.id, e);
+      finish(g, null, 'fault', 'Something went wrong on our side, so this game doesn\u2019t count');
+    }
     if (++beat % 5 === 0) try {
       if (queue.length){ match(); matchSims(); }
       if (beat % 600 === 0){
@@ -502,9 +543,28 @@ function createChess(opts){
   }, 100);
   timer.unref?.();
 
+  // A phone that loses its signal doesn't say goodbye: a connection that stayed silent since the last check is gone, which
+  // starts its player's minute. A player who has signed out since then is disconnected too.
+  const heart = setInterval(async () => {
+    for (const ws of [...wss.clients]){
+      if (ws.quiet){ ws.terminate(); continue; }
+      ws.quiet = true;
+      try { if (!await opts.authenticate({ headers: { cookie: ws.cookie } })) ws.close(4001, 'signed out'); else ws.ping(); }
+      catch (e) { console.error('regular chess connection check failed', e); }
+    }
+  }, opts.heartbeatMs || 25000);
+  heart.unref?.();
+  const stop = () => { clearInterval(timer); clearInterval(heart); for (const t of timers) clearTimeout(t); if (worker){ const w = worker; worker = null; w.terminate(); } };
+
   return {
     wss, games, invite, isOnline, busy: uid => byUser.has(uid), get queue(){ return queue; },
-    close(){ clearInterval(timer); for (const t of timers) clearTimeout(t); if (worker){ const w = worker; worker = null; w.terminate(); } for (const ws of wss.clients) ws.terminate(); wss.close(); },
+    // before a restart: tell everyone in a game that it doesn't count, then let their connections go
+    shutdown(){
+      for (const g of [...games.values()]) finish(g, null, 'restart', 'The site is restarting, so this game doesn\u2019t count');
+      stop();
+      for (const ws of wss.clients) ws.close(1012, 'restarting');
+    },
+    close(){ stop(); for (const ws of wss.clients) ws.terminate(); wss.close(); },
   };
 }
 

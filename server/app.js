@@ -149,6 +149,8 @@ function createApp(opts = {}){
       persona: opts.community === false ? null : communityHooks.persona,
       busyElsewhere: id => [...live.games.values()].some(g => !g.done && (g.white.id === id || g.black.id === id)),
     }, opts.chess || {}));
+    const quit = live.shutdown; // a clean stop, where the server has one, ends regular chess games politely too
+    if (quit) live.shutdown = () => { chess.shutdown(); quit(); };
     server.on('close', () => { live.close(); chess.close(); });
     return live;
   }
