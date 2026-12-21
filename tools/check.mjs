@@ -26,6 +26,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import vm from 'node:vm';
+import { createRequire } from 'node:module';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const GAMES = ['chess-two', 'jellybrawl'];
@@ -476,11 +477,14 @@ async function siteCheck(chrome) {
     // (v4.6) the factory's kits in the Shop, story mode (map, scene, a story game) and the Battle Pass
     if (!await until(inked('#kits .kit-card:nth-child(10) canvas') + ' > 50', 8000)) errors.push('the first factory kit (Paris Cafe) did not draw in the Shop');
     await c.send('Page.navigate', { url: base + '/story' });
-    if (!await until(`document.querySelectorAll('.opp').length === 24`, 15000)) errors.push('the story page does not show 24 opponents');
+    // every opponent in the content pack (the history chapters and the Boss round), counted from the data, not a constant
+    const PACK = createRequire(import.meta.url)(join(ROOT, 'site', 'content-pack.js'));
+    const nOpp = PACK.story.chapters.reduce((n, ch) => n + ch.opponents.length, 0);
+    if (!await until(`document.querySelectorAll('.opp').length === ${nOpp}`, 15000)) errors.push(`the story page does not show ${nOpp} opponents: ` + await ev(`document.querySelectorAll('.opp').length`));
     else {
       if (!await until(inked('canvas[data-portrait="staunton"]') + ' > 50', 20000)) errors.push('the first story opponent did not draw');
       await shot('story-map.png');
-      await ev(`document.querySelector('.opp.next').click()`);
+      await ev(`document.querySelector('.opp[data-id="staunton"]').click()`); // the history ladder's first opponent (the Boss round is open too, and comes first)
       for (let i = 0; i < 12; i++){ if (!await ev(`!!document.querySelector('[data-act=next]')`)) break; await ev(`document.querySelector('[data-act=next]').click()`); await sleep(120); }
       if (!await until(`!!document.querySelector('[data-act=play][data-id=staunton]')`, 4000)) errors.push('the story scene did not end on a Play button');
       await sleep(800); await shot('story-scene.png');
