@@ -52,6 +52,7 @@
   function loader(T){
     if (!loaderP) loaderP = (T.GLTFLoader ? Promise.resolve() : script(BASE + 'vendor/GLTFLoader.js'))
       .then(function(){ return T.SkeletonUtils ? null : script(BASE + 'vendor/SkeletonUtils.js'); })
+      .then(function(){ return GLOBAL.ChessTwoLooks ? null : script(BASE + 'avatar-looks.js').catch(function(){}); }) // the tiers' clothes, faces and hair
       .then(function(){ return GLOBAL.MeshoptDecoder ? null : script(BASE + 'vendor/meshopt_decoder.js'); }) // the models' meshes are meshopt-compressed
       .then(function(){ var L = new T.GLTFLoader(); if (GLOBAL.MeshoptDecoder) L.setMeshoptDecoder(GLOBAL.MeshoptDecoder); return L; });
     return loaderP;
@@ -168,7 +169,7 @@
     av.pose = function(name, t, time){ animate(av, name, t || 0, time || 0); };
     av.setExpression = function(){}; // faces carry each character's own expression
     var disposed = false;
-    av.dispose = function(){ disposed = true; geos.forEach(function(x){ x.dispose(); }); kit.dispose(); if (av.model) root.remove(av.model); };
+    av.dispose = function(){ disposed = true; geos.forEach(function(x){ x.dispose(); }); kit.dispose(); if (av.looks) GLOBAL.ChessTwoLooks.dispose(av); if (av.model) root.remove(av.model); };
     var name = modelFor(spec); av.name = name;
     if (typeof document === 'undefined' || !T.WebGLRenderer){ done(av); return av; } // no browser: a placeholder that still poses
     loadModel(T, name).then(function(gltf){
@@ -217,8 +218,8 @@
     if (bones.head) bones.head.scale.setScalar(PROPORTION.head);
     ['hand_l', 'hand_r'].forEach(function(n){ if (bones[n]) bones[n].scale.setScalar(PROPORTION.hand); });
     model.updateMatrixWorld(true);
-    // the tier's dye on the Normie's clothes
-    var dye = !spec.skin && (spec.dye || TIER_DYE[spec.tier]);
+    // story opponents dye the Normie's clothes; the tiers' own clothes come from site/avatar-looks.js
+    var dye = !spec.skin && (spec.dye || (!GLOBAL.ChessTwoLooks && TIER_DYE[spec.tier]));
     if (dye) model.traverse(function(o){
       if (!o.isMesh || !o.material) return;
       var n = (o.material.name || '') + ' ' + o.name;
@@ -244,6 +245,7 @@
     // (overnight) the face's shape keys (smile, frown, open, browsUp: tools/avatars/faces.mjs), on the body, lashes and brows
     av.morphs = []; model.traverse(function(o){ if (o.morphTargetDictionary && o.morphTargetInfluences) av.morphs.push(o); });
     holder.updateMatrixWorld(true);
+    if (GLOBAL.ChessTwoLooks) try { GLOBAL.ChessTwoLooks.dress(T, av, model, spec, A); } catch (e) { if (typeof console !== 'undefined') console.error('avatar look', e); }
     var g = spec.gear || {};
     if (Object.keys(g).some(function(s){ return g[s]; }) && bones.head){
       var c = new T.Vector3(), ew = .06 * HEIGHT / 1.8 * 1.0;
@@ -347,6 +349,7 @@
   function animate(av, name, t, time){
     animatePose(av, name, t, time);
     face(av, name || 'idle', time || 0);
+    if (av.looks) GLOBAL.ChessTwoLooks.tick(av, time || 0);
   }
   function animatePose(av, name, t, time){
     if (av.baseYaw === undefined) av.baseYaw = 0;

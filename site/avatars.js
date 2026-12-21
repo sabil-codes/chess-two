@@ -26,13 +26,44 @@
   // The tier ladder: online arena wins unlock a better outfit and a braver stance.
   // posture: 0 = hunched and trembling (a frail, scared chud) .. 1 = upright and confident.
   var TIERS = [
-    { id: 0, name: 'Chud', wins: 0, posture: 0, blurb: 'Where everyone starts: a shivering, scared little loser in a ragged tee, torn trousers and beat-up shoes.' },
-    { id: 1, name: 'Normie', wins: 1, posture: .3, blurb: 'Your first online win makes you a Normie: a clean tee, jeans and sneakers that hold together.' },
-    { id: 2, name: 'Challenger', wins: 5, posture: .5, blurb: 'Five wins. A zip jacket, a cap and some swagger.' },
-    { id: 3, name: 'Ace', wins: 15, posture: .7, blurb: 'Fifteen wins. A trainer vest, fingerless gloves and a belt of pouches.' },
-    { id: 4, name: 'Champion', wins: 40, posture: .85, blurb: 'Forty wins. A long coat with gold trim and polished boots.' },
-    { id: 5, name: 'Grandmaster', wins: 100, posture: 1, blurb: 'A hundred wins. A royal coat, a cape and a gold circlet.' }
+    { id: 0, name: 'Chud', wins: 0, posture: 0, piece: 'pawn', blurb: 'Where everyone starts: a shivering, scared little loser in a ragged tee, torn trousers and somebody else\u2019s blanket.' },
+    { id: 1, name: 'Normie', wins: 1, posture: .3, piece: 'pawn', blurb: 'Your first online win. A clean tee, jeans and sneakers that hold together. You have stopped shaking.' },
+    { id: 2, name: 'Challenger', wins: 5, posture: .5, piece: 'knight', blurb: 'Five wins. A varsity bomber with a knight on the back, a cap, and a bounce in your step.' },
+    { id: 3, name: 'Master', wins: 15, posture: .75, piece: 'bishop', blurb: 'Fifteen wins. A pinstripe suit cut for you, a silk tie and a gold watch chain.' },
+    { id: 4, name: 'Grandmaster', wins: 40, posture: .88, piece: 'rook', blurb: 'Forty wins. A greatcoat frogged in gold, epaulettes, medals and tall boots. People stand up when you walk in.' },
+    { id: 5, name: 'Legend', wins: 100, posture: 1, piece: 'queen', blurb: 'A hundred wins. Plate armour, rook-tower shoulders and a chequered cape to the ankles.' },
+    { id: 6, name: 'Immortal', wins: 250, posture: 1, piece: 'king', blurb: 'Two hundred and fifty wins. A robe with a living chessboard in it, a crown that floats, and feet that no longer touch the floor.' }
   ];
+  // Each tier's colours. Every tier has three sets: the first comes with the tier, the others with its divisions II and I.
+  // top [main, second, badge, lapel or shirt, metal, -], legs [main, stripe, edge], feet [main, sole or trim, cuff]
+  var COLORS = {
+    0: [{ name: 'Gutter', top: ['#8d8168', '#5f553f', '#6d4a3a'], legs: ['#6f6654', '#4b4336'], feet: ['#4a4036', '#2e2822'], back: ['#6a5f55', '#4c423b', '#8c3b32'], hat: ['#4b4a50', '#3b3a40'] }],
+    1: [{ name: 'Everyday' }],
+    2: [{ name: 'Emerald', top: ['#0f6b57', '#efe6d2', '#f1c96a'], legs: ['#20262e', '#efe6d2', '#0f6b57'], feet: ['#f3f1ea', '#d7d2c4', '#0f6b57'], hat: ['#0f6b57', '#efe6d2'] },
+      { name: 'Crimson', top: ['#9c2030', '#f0ece2', '#f0ece2'], legs: ['#1c1d22', '#9c2030', '#f0ece2'], feet: ['#1d1d20', '#f0ece2', '#9c2030'], hat: ['#1d1d20', '#9c2030'] },
+      { name: 'Midnight', top: ['#23305e', '#f2b33d', '#f2b33d'], legs: ['#2b2f38', '#f2b33d', '#23305e'], feet: ['#f2b33d', '#f3f1ea', '#23305e'], hat: ['#23305e', '#f2b33d'] }],
+    3: [{ name: 'Midnight wool', top: ['#1d2438', '#f4f1ea', '#8e1f2e', '#121726', '#d9b25a'], legs: ['#1d2438', '#d9b25a'], feet: ['#2a1a12', '#4a3020', '#2a1a12'], gloves: ['#17120f', '#d9b25a'] },
+      { name: 'Charcoal', top: ['#34363b', '#eef0f2', '#1f6f63', '#222327', '#d5d9de'], legs: ['#34363b', '#d5d9de'], feet: ['#151313', '#2a2726', '#151313'], gloves: ['#151313', '#d5d9de'] },
+      { name: 'Oxblood', top: ['#4b1420', '#f4efe6', '#1b1b1f', '#2c0b13', '#e0bb66'], legs: ['#1b1b1f', '#e0bb66'], feet: ['#1a1111', '#3a2222', '#1a1111'], gloves: ['#1a1111', '#e0bb66'] }],
+    4: [{ name: 'Imperial', top: ['#7c1522', '#e2b85c', '#f2eddf'], legs: ['#f0ead9', '#e2b85c'], feet: ['#17120f', '#e2b85c', '#5a3a24'], accent: '#1f4f9a', hat: ['#7c1522', '#e2b85c', '#17120f'], gloves: ['#f4f0e6', '#e2b85c'] },
+      { name: 'Admiral', top: ['#14264f', '#e8c46d', '#f2eddf'], legs: ['#f0ead9', '#e8c46d'], feet: ['#14110f', '#e8c46d', '#14264f'], accent: '#a3202f', hat: ['#f2eddf', '#e8c46d', '#14264f'], gloves: ['#f4f0e6', '#e8c46d'] },
+      { name: 'Winter court', top: ['#e9e6de', '#d3a94c', '#1c4a43'], legs: ['#1c4a43', '#d3a94c'], feet: ['#2b1d14', '#d3a94c', '#1c4a43'], accent: '#1c4a43', hat: ['#e9e6de', '#d3a94c', '#1c4a43'], gloves: ['#2b1d14', '#d3a94c'] }],
+    5: [{ name: 'Ivory king', top: ['#d9dce2', '#e8bd58', '#3a1d5c'], legs: ['#2b1a44', '#e8bd58'], feet: ['#d9dce2', '#e8bd58', '#3a1d5c'], back: ['#4a2278', '#e8bd58', '#e9e2d2', '#efe9da'], hat: ['#e8bd58', '#7a3fd0'], gloves: ['#c6cad2', '#e8bd58'] },
+      { name: 'Black queen', top: ['#4a4d57', '#e8bd58', '#5c1220'], legs: ['#1c1a20', '#e8bd58'], feet: ['#4a4d57', '#e8bd58', '#5c1220'], back: ['#7d1626', '#e8bd58', '#1c1a20', '#1c1a20'], hat: ['#e8bd58', '#d02a3c'], gloves: ['#3e414a', '#e8bd58'] },
+      { name: 'Rose gold', top: ['#e6c0ae', '#f6e6d0', '#1d4d57'], legs: ['#173a42', '#f0c9a8'], feet: ['#e6c0ae', '#f6e6d0', '#1d4d57'], back: ['#1d5f6b', '#f0c9a8', '#f3e8dc', '#f3e8dc'], hat: ['#f0c9a8', '#2ec4b6'], gloves: ['#d9b09c', '#f6e6d0'] }],
+    6: [{ name: 'Eclipse', top: ['#0c0b14', '#f5c65a', '#241a3e', '#cfe4ff'], legs: ['#0e0d16', '#f5c65a'], feet: ['#14121c', '#f5c65a'], back: ['#0f0c1c', '#f5c65a', '#2a1c52', '#cfe4ff'], hat: ['#f5c65a', '#ffffff'], gloves: ['#12101a', '#f5c65a'] },
+      { name: 'Aurora', top: ['#071318', '#4ff0c8', '#0f3a44', '#d8fff5'], legs: ['#081418', '#4ff0c8'], feet: ['#0c1a1f', '#4ff0c8'], back: ['#07161b', '#4ff0c8', '#12505a', '#d8fff5'], hat: ['#c9fff0', '#4ff0c8'], gloves: ['#0b181c', '#4ff0c8'] },
+      { name: 'Daybreak', top: ['#efe9dc', '#e8a33a', '#fff6e0', '#e8a33a'], legs: ['#e6dfcf', '#e8a33a'], feet: ['#f2ecdf', '#e8a33a'], back: ['#f4eee1', '#e8a33a', '#ffd98a', '#ff9d5c'], hat: ['#f0b64a', '#ffffff'], gloves: ['#efe9dc', '#e8a33a'] }]
+  };
+  function lookColors(tier, i){ var c = COLORS[tier] || COLORS[1]; return c[i] || c[0]; }
+  // which tier's piece is worn on each part of the body: the outfit tier's own, unless the player mixed one in (spec.mix)
+  var PARTS = ['top', 'legs', 'feet', 'hat', 'back'];
+  var HAS = { hat: [0, 2, 4, 5, 6], back: [0, 5, 6] }; // the tiers that have a hat, and something on the back
+  function wearOf(spec){
+    var m = (spec && spec.mix) || {}, t = (spec && spec.tier) || 0, w = {};
+    PARTS.forEach(function(p){ var v = typeof m[p] === 'number' ? m[p] : t; w[p] = HAS[p] ? (HAS[p].indexOf(v) >= 0 ? v : -1) : v; });
+    return w;
+  }
   function tierFor(wins){ var t = 0; for (var i = 0; i < TIERS.length; i++) if ((wins || 0) >= TIERS[i].wins) t = i; return t; }
 
   // Outfit skins sold in the Shop (perk id 'skin-<id>'). parody: one of the parody characters (site/parody-lines.js).
@@ -106,6 +137,6 @@
   // the parody characters' own looks: Magnum swept-back blond, Checkcaru black spikes, Danny under his top hat
   function rival(id){ return sanitize({ body: 'm', hair: id === 'danny' ? 'buzz' : id === 'magnum' ? 'swept' : 'spiky', hairColor: id === 'magnum' ? '#d8b46a' : '#1d1a17', eyes: id === 'checkcaru' ? 'round' : 'sharp', tier: 3, skin: id }); }
   return { BODIES: BODIES, TONES: TONES, OPEN_TONES: OPEN_TONES, HAIR: HAIR, HAIR_COLORS: HAIR_COLORS, EYES: EYES, SLOTS: SLOTS,
-    TIERS: TIERS, SKINS: SKINS, GEAR: GEAR, skinMap: skinMap, gearMap: gearMap, DEFAULT: DEFAULT,
+    TIERS: TIERS, COLORS: COLORS, PARTS: PARTS, HAS: HAS, lookColors: lookColors, wearOf: wearOf, SKINS: SKINS, GEAR: GEAR, skinMap: skinMap, gearMap: gearMap, DEFAULT: DEFAULT,
     tierFor: tierFor, sanitize: sanitize, specFor: specFor, rival: rival, toneHex: function(id){ for (var i = 0; i < TONES.length; i++) if (TONES[i].id === id) return TONES[i].hex; return TONES[0].hex; } };
 });
