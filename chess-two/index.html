@@ -2244,6 +2244,8 @@ el('chat-form').addEventListener('submit', e => {
   if (!t || !(RK && RK.ws.readyState === 1 && NET && NET.ranked)) return;
   RK.ws.send(JSON.stringify({t:'chat',text:t})); el('chat-input').value = '';
 });
+// where a site file is: with its version on the website (window.C2V, server/assets.js), next to us from a saved copy
+function ASSET(f){ return !ON_SITE ? '../site/'+f : window.C2V ? window.C2V('/'+f) : '/'+f; }
 // Piece kits come from site/kits.js: /kits.js on the website, ../site/kits.js from a saved copy. Without it, default discs.
 // 'classic' is the page's own disc drawing, which keeps dark glyphs on white pieces.
 let KIT = ''; try { KIT = localStorage.getItem('chess-two-kit') || ''; } catch (e) {}
@@ -2261,11 +2263,11 @@ function kitOptions(){
   // the factory's kits and intros (site/content-pack.js) join kits.js and intros.js whichever loads first
   window.ChessTwoKitsAdopted = () => { if (window.ChessTwoKits) kitOptions(); };
   const cp = document.createElement('script');
-  cp.src = ON_SITE ? '/content-pack.js' : '../site/content-pack.js'; cp.onerror = () => {};
+  cp.src = ASSET('content-pack.js'); cp.onerror = () => {};
   cp.onload = () => { storyInit(); if (!st.running && !NET && el('ov-btn').textContent === 'Start game') quip('tips'); };
   document.head.appendChild(cp);
   const sc = document.createElement('script');
-  sc.src = ON_SITE ? '/kits.js' : '../site/kits.js';
+  sc.src = ASSET('kits.js');
   sc.onload = kitOptions; sc.onerror = () => {}; // missing kits just means default discs
   document.head.appendChild(sc);
 })();
@@ -2313,13 +2315,13 @@ const AVR = {w:null, b:null}; // built 3D avatars: {key, av}
 const CHS = () => window.ChessTwoCharacters, PLS = () => window.ChessTwoParodyLines, AVS = () => window.ChessTwoAvatars;
 ['avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','voices.js','story.js','music.js','art/index.js'].forEach(f => {
   const sc = document.createElement('script');
-  sc.src = ON_SITE ? '/'+f : '../site/'+f; sc.onload = () => { storyInit(); buddyRefresh(); applyBoard(); }; sc.onerror = () => {};
+  sc.src = ASSET(f); sc.onload = () => { storyInit(); buddyRefresh(); applyBoard(); }; sc.onerror = () => {};
   document.head.appendChild(sc);
 });
 // Three.js for the avatars, loaded after the page is up (the 3D board view shares it)
 function avatarsReady(){
   if (window.THREE) return Promise.resolve();
-  if (!AVLOAD) AVLOAD = new Promise((ok, bad) => { const s = document.createElement('script'); s.src = ON_SITE ? '/vendor/three.min.js' : '../site/vendor/three.min.js'; s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+  if (!AVLOAD) AVLOAD = new Promise((ok, bad) => { const s = document.createElement('script'); s.src = ASSET('vendor/three.min.js'); s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
   return AVLOAD;
 }
 const myPerks = () => SITE_USER && Array.isArray(SITE_USER.perks) ? SITE_USER.perks : [];
@@ -2553,13 +2555,12 @@ function drawGsi(three){
 // energy and online requests are exactly the 2D ones. Without WebGL the page stays 2D.
 const VIEW_KEY = 'chess-two-view';
 let VIEW = '2d', B3 = null, b3Load = null, b3Fail = false;
-const ASSET = f => ON_SITE ? '/'+f : '../site/'+f;
 function loadScript(src){
   return new Promise((ok, bad) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = () => bad(new Error('could not load '+src)); document.head.appendChild(sc); });
 }
 function load3d(){
   if (!b3Load) b3Load = (window.THREE ? Promise.resolve() : loadScript(ASSET('vendor/three.min.js')))
-    .then(() => window.ChessTwoBoard3D ? null : loadScript(ASSET('board3d.js')+'?v=1'));
+    .then(() => window.ChessTwoBoard3D ? null : loadScript(ASSET('board3d.js')));
   return b3Load;
 }
 function syncViewUi(){

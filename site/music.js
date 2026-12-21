@@ -15,7 +15,7 @@
     if (list) return cb(list);
     if (root.SquarelessMusicTracks){ list = root.SquarelessMusicTracks; return cb(list); }
     var d = root.document; if (!d || !d.createElement || !d.head) return cb({});
-    var sc = d.createElement('script'); sc.src = BASE + 'index.js'; sc.async = true;
+    var sc = d.createElement('script'); sc.src = root.C2V ? root.C2V(BASE + 'index.js') : BASE + 'index.js'; sc.async = true;
     sc.onload = function(){ list = root.SquarelessMusicTracks || {}; cb(list); };
     sc.onerror = function(){ list = {}; cb(list); };
     d.head.appendChild(sc);

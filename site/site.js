@@ -5,6 +5,8 @@
   const C2 = window.C2 = {};
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   C2.esc = esc;
+  // the address of a script with its version, so browsers can keep it (window.C2V comes with the page: server/assets.js)
+  const V = u => window.C2V ? window.C2V(u) : u;
 
   C2.COUNTRIES = [
     ['AF','Afghanistan'],['AL','Albania'],['DZ','Algeria'],['AD','Andorra'],['AO','Angola'],
@@ -146,8 +148,8 @@
       M.play(theme);
     };
     if (window.SquarelessMusic) return go();
-    if (!window.SquarelessSfx){ const f = document.createElement('script'); f.src = '/sfx.js'; f.defer = true; document.head.append(f); }
-    const sc = document.createElement('script'); sc.src = '/music.js'; sc.onload = go; document.head.append(sc);
+    if (!window.SquarelessSfx){ const f = document.createElement('script'); f.src = V('/sfx.js'); f.defer = true; document.head.append(f); }
+    const sc = document.createElement('script'); sc.src = V('/music.js'); sc.onload = go; document.head.append(sc);
   }
 
   // page backdrops from the overnight art run (site/art/backdrops/*), behind the page, faded so text stays easy to read
@@ -163,7 +165,7 @@
       document.body.style.backgroundSize = 'cover'; document.body.style.backgroundAttachment = 'fixed'; document.body.style.backgroundPosition = 'center';
     };
     if (window.SquarelessArt) return apply();
-    const sc = document.createElement('script'); sc.src = '/art/index.js'; sc.onload = apply; document.head.append(sc);
+    const sc = document.createElement('script'); sc.src = V('/art/index.js'); sc.onload = apply; document.head.append(sc);
   }
   backdrop();
 

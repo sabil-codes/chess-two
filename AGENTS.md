@@ -175,3 +175,10 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - Battle pass: site/battlepass.html, /api/battlepass (XP: online win/game, puzzle 5 a day, story win). Rewards the
   factory only imagined show "Being made" until an item with that id exists. Pass-only gear: avatars.js GEAR pass:'s1'.
 - avatar3d.js: spec.dye (story opponents), back gear fitted flat to the real back, held items 1.8x past the knuckles.
+
+## Speed: how files are sent (server/assets.js)
+- Pages name every script and style as `?v=<hash of the file>` and browsers keep those for a year; a changed file gets a new address by itself. Nothing to bump by hand, no build step.
+- A page script that loads another script itself must ask for `window.C2V('/file.js')` (site.js `V`, the game page's `ASSET`), or browsers check it with the server on every visit. `C2V` knows every .js and .css in site/ and engine/, vendor/ and the index.js lists; models (.glb) are always checked, sounds and pictures are kept for a day.
+- Scripts, styles, pages, models and big API answers go out as brotli or gzip, made in memory on first use.
+- The site font is served from site/fonts (SIL OFL); the server swaps Google's link for it, so pages keep the standard `<head>`.
+- Load 3D models only when they are about to be seen (site/shop.html `perkNear`): each is about half a megabyte.

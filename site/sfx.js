@@ -19,7 +19,7 @@
   function loadList(){
     if (root.SquarelessSounds){ FILES = root.SquarelessSounds; return; }
     var d = root.document; if (!d || !d.createElement || !d.head) return;
-    var sc = d.createElement('script'); sc.src = BASE + 'index.js'; sc.async = true;
+    var sc = d.createElement('script'); sc.src = root.C2V ? root.C2V(BASE + 'index.js') : BASE + 'index.js'; sc.async = true;
     sc.onload = function(){ FILES = root.SquarelessSounds || {}; if (ctx) fetchAll(); };
     d.head.appendChild(sc);
   }

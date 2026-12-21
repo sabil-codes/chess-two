@@ -26,7 +26,7 @@
     if (clips || !root.document) return;
     clips = root.SquarelessVoiceClips || {};
     if (root.SquarelessVoiceClips) return;
-    var sc = root.document.createElement('script'); sc.src = BASE + 'index.js'; sc.async = true;
+    var sc = root.document.createElement('script'); sc.src = root.C2V ? root.C2V(BASE + 'index.js') : BASE + 'index.js'; sc.async = true;
     sc.onload = function(){ clips = root.SquarelessVoiceClips || {}; };
     (root.document.head || root.document.documentElement).appendChild(sc);
   }

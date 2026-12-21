@@ -1,0 +1,179 @@
+// Pages and static files, sent small and cached safely. No build step: everything is worked out from the files on disk.
+// - Text files (scripts, styles, pages, 3D models) go out as brotli or gzip. The small copies are kept in memory and
+//   made again when a file changes: a quick one for the first visitor, then a tighter one in the background.
+// - Pages name every script and style with ?v=<hash of the file>, and those addresses may be kept for a year: a changed
+//   file gets a new address. window.C2V(url) gives page scripts the same address for files they load themselves.
+// - Anything asked for without the right ?v is checked with the server each time, so nobody runs an old script.
+'use strict';
+const path = require('node:path');
+const fs = require('node:fs');
+const crypto = require('node:crypto');
+const zlib = require('node:zlib');
+const { promisify } = require('node:util');
+const express = require('express');
+
+const brotli = promisify(zlib.brotliCompress), gzip = promisify(zlib.gzip);
+const YEAR = 'public, max-age=31536000, immutable', CHECK = 'no-cache';
+const DAY = 'public, max-age=86400, stale-while-revalidate=604800'; // sounds, music, pictures: an old copy does no harm
+const TYPES = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml',
+  '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json', '.glb': 'model/gltf-binary' };
+const MEDIA = /\.(?:mp3|ogg|wav|m4a|mp4|webm|webp|png|jpe?g|gif|avif|ico)$/i;
+
+// Google's stylesheet for the site font, swapped for our own copies (site/fonts): one less server to wait for
+const GOOGLE_FONT = /<link href="https:\/\/fonts\.googleapis\.com\/css2\?family=Chakra\+Petch:[^"]*" rel="stylesheet">/;
+const PRECONNECT = /<link rel="preconnect" href="https:\/\/fonts\.(?:googleapis|gstatic)\.com"(?: crossorigin)?>\n?/g;
+const RANGES = {
+  thai: 'U+02D7,U+0303,U+0331,U+0E01-0E5B,U+200C-200D,U+25CC',
+  vietnamese: 'U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB',
+  'latin-ext': 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF',
+  latin: 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD',
+};
+
+function createAssets(root){
+  const hashes = new Map(); // file -> {stamp, hash}
+  const packed = new Map(); // file + encoding -> {hash, body: Promise<Buffer>}
+  const pageCache = new Map(); // file -> {stamp, html, hash}
+  const sha = data => crypto.createHash('sha1').update(data).digest('hex').slice(0, 10);
+  const stampOf = st => st.mtimeMs + ':' + st.size;
+
+  function hashOf(file, st = fs.statSync(file)){
+    const stamp = stampOf(st), hit = hashes.get(file);
+    if (hit && hit.stamp === stamp) return hit.hash;
+    const hash = sha(fs.readFileSync(file));
+    hashes.set(file, { stamp, hash });
+    return hash;
+  }
+
+  // every script, style and font a page may load: address -> file (tests and server-only files left out)
+  let listed = 0, list = new Map();
+  function assetList(){
+    if (Date.now() - listed < 2000) return list;
+    const next = new Map();
+    const add = (url, dir, ok) => {
+      let names = []; try { names = fs.readdirSync(path.join(root, dir)); } catch (e) {}
+      for (const n of names) if (ok.test(n) && !/\.test\.js$/.test(n)) next.set(url + n, path.join(root, dir, n));
+    };
+    add('/', 'site', /\.(?:js|css)$/);
+    add('/engine/', 'engine', /\.js$/);
+    add('/vendor/', 'site/vendor', /\.js$/);
+    add('/fonts/', 'site/fonts', /\.woff2$/);
+    for (const d of ['art', 'music', 'sounds', 'voices']) add(`/${d}/`, 'site/' + d, /^index\.js$/);
+    listed = Date.now();
+    return list = next;
+  }
+  function versions(){
+    const out = {};
+    for (const [url, file] of assetList()) try { out[url] = hashOf(file); } catch (e) {} // deleted a moment ago
+    return out;
+  }
+
+  function fontCss(v){
+    const faces = [];
+    for (const w of [400, 500, 600, 700]) for (const [set, range] of Object.entries(RANGES)){
+      const url = `/fonts/chakra-petch-${set}-${w}.woff2`;
+      if (!v[url]) return ''; // our copies are missing: leave Google's link alone
+      faces.push(`@font-face{font-family:'Chakra Petch';font-style:normal;font-weight:${w};font-display:swap;src:url(${url}?v=${v[url]}) format('woff2');unicode-range:${range}}`);
+    }
+    return faces.join('\n');
+  }
+
+  function page(file){
+    const v = versions(), stamp = stampOf(fs.statSync(file)) + JSON.stringify(v), hit = pageCache.get(file);
+    if (hit && hit.stamp === stamp) return hit;
+    let html = fs.readFileSync(file, 'utf8');
+    html = html.replace(/(src|href)="((?:\.\.)?(\/[^"?]+\.(?:js|css)))"/g, (m, attr, url, abs) => v[abs] ? `${attr}="${url}?v=${v[abs]}"` : m);
+    const font = GOOGLE_FONT.test(html) && fontCss(v);
+    if (font){
+      html = html.replace(GOOGLE_FONT, () => `<style>\n${font}\n</style>`);
+      if (!/fonts\.googleapis\.com\/css/.test(html)) html = html.replace(PRECONNECT, '');
+    }
+    const own = Object.fromEntries(Object.entries(v).filter(([url]) => url.endsWith('.js')));
+    html = html.replace(/<script/, () => `<script>window.C2V=(v=>u=>v[u]?u+'?v='+v[u]:u)(${JSON.stringify(own)})</script>\n<script`);
+    const out = { stamp, html, hash: sha(html) };
+    pageCache.set(file, out);
+    return out;
+  }
+
+  // one tight pass at a time in the background, so a visitor never waits for it
+  let queue = Promise.resolve();
+  const squeeze = (data, enc, best) => enc === 'br'
+    ? brotli(data, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: best ? 11 : 5, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: data.length } })
+    : gzip(data, { level: best ? 9 : 6 });
+  function pack(key, hash, enc, read, tighten){
+    const id = enc + ' ' + key, hit = packed.get(id);
+    if (hit && hit.hash === hash) return hit.body;
+    const entry = { hash, body: null };
+    entry.body = Promise.resolve().then(read).then(data => {
+      if (tighten) queue = queue.then(() => packed.get(id) === entry ? squeeze(data, enc, true).then(b => { entry.body = Promise.resolve(b); }) : null).catch(() => {});
+      return squeeze(data, enc, false);
+    });
+    entry.body.catch(() => { if (packed.get(id) === entry) packed.delete(id); });
+    packed.set(id, entry);
+    return entry.body;
+  }
+
+  async function send(req, res, { key, hash, type, read, tighten = true }){
+    const enc = req.acceptsEncodings('br') ? 'br' : req.acceptsEncodings('gzip') ? 'gzip' : null;
+    res.vary('Accept-Encoding');
+    res.set({ 'Content-Type': type, ETag: `W/"${hash}"` });
+    if (req.fresh) return res.status(304).end();
+    if (!enc) return res.send(await read());
+    const body = await pack(key, hash, enc, read, tighten);
+    res.set('Content-Encoding', enc).send(body);
+  }
+  function sendPage(req, res, file){
+    const p = page(file);
+    res.set('Cache-Control', CHECK);
+    return send(req, res, { key: file, hash: p.hash, type: 'text/html; charset=utf-8', read: () => Buffer.from(p.html) });
+  }
+
+  // the file a request names inside dir, or null
+  function find(base, rel){
+    const file = path.join(base, rel);
+    if (!file.startsWith(base + path.sep) || rel.split('/').some(x => x.startsWith('.')) || rel.includes('\0')) return null;
+    try { const st = fs.statSync(file); return st.isFile() ? { file, st } : null; } catch (e) { return null; }
+  }
+  // the middleware for one folder: its pages (with or without .html), its text files, then everything else
+  function serve(dir){
+    const base = path.join(root, dir);
+    const own = async (req, res, next) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+      if (req.path === '/' && !req.originalUrl.split('?')[0].endsWith('/')) return next(); // let static add the slash
+      let rel; try { rel = decodeURIComponent(req.path); } catch (e) { return next(); }
+      if (rel.endsWith('/')) rel += 'index.html';
+      const ext = path.extname(rel).toLowerCase();
+      if (TYPES[ext]){
+        const f = find(base, rel); if (!f) return next();
+        const hash = hashOf(f.file, f.st);
+        res.set('Cache-Control', req.query.v === hash ? YEAR : CHECK);
+        // models are already packed tight inside, so the quick pass is enough
+        return send(req, res, { key: f.file, hash, type: TYPES[ext], read: () => fs.promises.readFile(f.file), tighten: ext !== '.glb' });
+      }
+      const f = find(base, ext === '.html' ? rel : rel + '.html');
+      return f ? sendPage(req, res, f.file) : next();
+    };
+    const files = express.static(base, { extensions: ['html'], setHeaders(res, file){
+      if (MEDIA.test(file)) res.set('Cache-Control', DAY);
+      else if (/\.woff2$/.test(file)) res.set('Cache-Control', res.req.query.v === hashOf(file) ? YEAR : CHECK);
+    } });
+    return [own, files];
+  }
+  return { serve, sendPage, versions };
+}
+
+// API answers over about a kilobyte go out compressed too (the online list alone is 20 KB, asked for every 20 seconds)
+function smallJson(req, res, next){
+  const json = res.json;
+  res.json = body => {
+    const text = JSON.stringify(body);
+    if (text === undefined || text.length < 1000) return json.call(res, body);
+    res.vary('Accept-Encoding');
+    const enc = req.acceptsEncodings('br') ? 'br' : req.acceptsEncodings('gzip') ? 'gzip' : null;
+    if (!enc) return json.call(res, body);
+    const data = enc === 'br' ? zlib.brotliCompressSync(text, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } }) : zlib.gzipSync(text);
+    return res.set('Content-Encoding', enc).type('json').send(data);
+  };
+  next();
+}
+
+module.exports = { createAssets, smallJson };
