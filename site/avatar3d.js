@@ -190,7 +190,7 @@
       if (o.isSkinnedMesh){ o.skeleton.update(); }
       for (var i = 0; i < n; i += step){
         v.fromBufferAttribute(pos, i);
-        if (o.isSkinnedMesh) o.boneTransform(i, v);
+        if (o.isSkinnedMesh) o.applyBoneTransform(i, v);
         v.applyMatrix4(o.matrixWorld); box.expandByPoint(v);
       }
     });
@@ -272,7 +272,7 @@
         model.traverse(function(o){
           if (!o.isSkinnedMesh || !o.geometry.attributes.position) return;
           var pos = o.geometry.attributes.position; o.skeleton.update();
-          for (var i = 0; i < pos.count; i += 3){ v.fromBufferAttribute(pos, i); o.boneTransform(i, v); v.applyMatrix4(o.matrixWorld); if (Math.abs(v.y - sp.y) < .03 && Math.abs(v.x - sp.x) < .05 && v.z < back) back = v.z; }
+          for (var i = 0; i < pos.count; i += 3){ v.fromBufferAttribute(pos, i); o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld); if (Math.abs(v.y - sp.y) < .03 && Math.abs(v.x - sp.x) < .05 && v.z < back) back = v.z; }
         });
         var gb = new T.Box3().setFromObject(tg);
         if (isFinite(back) && isFinite(gb.max.z)){ var wp = new T.Vector3(); tg.getWorldPosition(wp); wp.z += back + .003 - gb.max.z; tg.position.copy(tg.parent.worldToLocal(wp)); }
@@ -424,7 +424,7 @@
   function radial(T, stops){
     var c = document.createElement('canvas'); c.width = c.height = 128; var x = c.getContext('2d');
     var g = x.createRadialGradient(64, 64, 0, 64, 64, 64); stops.forEach(function(s){ g.addColorStop(s[0], s[1]); });
-    x.fillStyle = g; x.fillRect(0, 0, 128, 128); var t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t;
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128); var t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
   }
   var envP = null;
   // studio-style reflected light (three.js RoomEnvironment, MIT), loaded the first time a stage is made
@@ -452,7 +452,7 @@
     var canvas = document.createElement('canvas'), renderer;
     try { renderer = new T.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true, preserveDrawingBuffer: true }); } catch (e) { return null; }
     renderer.setClearColor(0x000000, 0);
-    renderer.outputEncoding = T.sRGBEncoding;
+    renderer.outputColorSpace = T.SRGBColorSpace;
     renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = LIGHT.exposure; // film-like light, not overexposed (see LIGHT)
     var scene = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, .05, 30);
     roomEnv(T, renderer, scene);
