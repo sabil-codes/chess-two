@@ -184,6 +184,7 @@ def take_body(sch, base, keys, vmap, who, text):
     """the body for POST /api/voice/takes: our words and voice settings, under the names the Studio's schema uses"""
     want = params_for(base, keys, who, text, vmap)
     props, out = sch['properties'], {}
+    if not props: return want   # the endpoint reads a raw JSON body: send what the Studio's own voice jobs hold
     tk = next((k for k in ('text', 'line', 'script', 'prompt', 'input', 'content') if k in props), None)
     if tk: out[tk] = want[keys[0]]
     for k, v in want.items():
@@ -205,11 +206,16 @@ def find_id(js):
     return None
 
 def run_takes(sch, base, keys, vmap, items):
+    run_takes.shown = getattr(run_takes, 'shown', False)
     """items: [(who, text, dest)] -> [(dest, seconds)] through POST /api/voice/takes, polling GET /api/voice/takes/<id>"""
     jobs = []
     for who, text, dest in items:
-        code, js = api('/api/voice/takes', take_body(sch, base, keys, vmap, who, text), timeout=600)
-        if code != 200: die(f'the Studio refused a voice take ({code}): {str(js)[:600]}')
+        body = take_body(sch, base, keys, vmap, who, text)
+        code, js = api('/api/voice/takes', body, timeout=600)
+        if not jobs and not run_takes.shown:
+            run_takes.shown = True
+            say(f'First voice take: sent {json.dumps(body)[:400]}\n  the Studio answered {code}: {json.dumps(js) if not isinstance(js, str) else js}'[:1500])
+        if code != 200: die(f'the Studio refused a voice take ({code}). Its full answer:\n{json.dumps(js, indent=1) if not isinstance(js, str) else js}'[:4000])
         jobs.append((js, who, dest, time.time()))
     res = []
     for js, who, dest, t0 in jobs:
@@ -219,8 +225,10 @@ def run_takes(sch, base, keys, vmap, items):
             if st in ('failed', 'error', 'cancelled', 'canceled'): die(f'the voice take for {who} ended as {st}: {str(js)[:400]}')
             if tid is None: die(f'the Studio answered a voice take with neither audio nor an id: {str(js)[:600]}')
             time.sleep(POLL)
-            code, js = api(f'/api/voice/takes/{urllib.parse.quote(str(tid))}')
-            if code != 200: die(f'could not read voice take {tid} ({code}): {str(js)[:300]}')
+            code, js2 = api(f'/api/voice/takes/{urllib.parse.quote(str(tid))}')
+            if code != 200: code, js2 = api(f'/api/jobs/{urllib.parse.quote(str(tid))}')   # a take may be a queued job
+            if code != 200: die(f'could not read voice take {tid} ({code}): {str(js2)[:300]}')
+            js = js2
         if not fetch_audio(outputs(js)[0], dest): die(f'voice take {tid} for {who} finished but its audio could not be found: {str(js)[:400]}')
         res.append((dest, round(time.time() - t0, 1)))
     return res
