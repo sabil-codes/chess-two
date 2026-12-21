@@ -3,5 +3,230 @@
   "about": "Weekly challenges for Season 1, weeks 5 to 8: 3 for everyone and 3 more for premium each week. Each one counts something the server can see (a track), so finishing it gives XP by itself.",
   "first_week": 5,
   "last_week": 8,
-  "weeks": []
+  "weeks": [
+    {
+      "week": 5,
+      "free": [
+        {
+          "id": "s1-w5-f1",
+          "title": "First Win",
+          "goal": "Win your first online game this week. Even a tiny win counts — the board rewards the brave!",
+          "track": "online-win",
+          "count": 1,
+          "xp": 25
+        },
+        {
+          "id": "s1-w5-f2",
+          "title": "Puzzle Warm-up",
+          "goal": "Solve 2 puzzles to stretch your brain. Think of puzzles as chess push-ups.",
+          "track": "puzzle-solve",
+          "count": 2,
+          "xp": 50
+        },
+        {
+          "id": "s1-w5-f3",
+          "title": "Cafe Clash",
+          "goal": "Beat Staunton in the Romantic Cafe. He measures everything with a ruler — watch out for his precision!",
+          "track": "story-win",
+          "count": 1,
+          "xp": 75
+        }
+      ],
+      "premium": [
+        {
+          "id": "s1-w5-p1",
+          "title": "Double Trouble",
+          "goal": "Win 2 online games this week. Two is better than one, especially when you are the one winning.",
+          "track": "online-win",
+          "count": 2,
+          "xp": 100
+        },
+        {
+          "id": "s1-w5-p2",
+          "title": "Checkmate Starter",
+          "goal": "Deliver 2 checkmates this week. Checkmate is the most satisfying sound a chess game makes.",
+          "track": "checkmate",
+          "count": 2,
+          "xp": 125
+        },
+        {
+          "id": "s1-w5-p3",
+          "title": "Puzzle Sprint",
+          "goal": "Solve 4 puzzles in one week. Speed and accuracy — two skills that make puzzles fun.",
+          "track": "puzzle-solve",
+          "count": 4,
+          "xp": 150
+        }
+      ]
+    },
+    {
+      "week": 6,
+      "free": [
+        {
+          "id": "s1-w6-f1",
+          "title": "Game Day",
+          "goal": "Play 5 online games. Wins help, but just playing counts — every game teaches you something!",
+          "track": "online-game",
+          "count": 5,
+          "xp": 50
+        },
+        {
+          "id": "s1-w6-f2",
+          "title": "Piece Taker",
+          "goal": "Capture 3 pieces from your opponents. Take what you can — they will try to take yours back!",
+          "track": "capture",
+          "count": 3,
+          "xp": 75
+        },
+        {
+          "id": "s1-w6-f3",
+          "title": "Salon Showdown",
+          "goal": "Beat Lasker in the Hypermodern Salon. He loves theory — beat him with instinct!",
+          "track": "story-win",
+          "count": 1,
+          "xp": 100
+        }
+      ],
+      "premium": [
+        {
+          "id": "s1-w6-p1",
+          "title": "Puzzle Grinder",
+          "goal": "Solve 6 puzzles in one week. Speed and accuracy — two skills that make puzzles fun.",
+          "track": "puzzle-solve",
+          "count": 6,
+          "xp": 150
+        },
+        {
+          "id": "s1-w6-p2",
+          "title": "Knight's Knight",
+          "goal": "Deliver 3 checkmates with your knights. Knights jump and win — the most acrobatic piece on the board!",
+          "track": "checkmate",
+          "count": 3,
+          "xp": 175,
+          "piece": "n"
+        },
+        {
+          "id": "s1-w6-p3",
+          "title": "Bishop's Banquet",
+          "goal": "Capture 4 pieces using only your bishops. Bishops love diagonals — let them feast!",
+          "track": "capture",
+          "count": 4,
+          "xp": 200,
+          "piece": "b"
+        }
+      ]
+    },
+    {
+      "week": 7,
+      "free": [
+        {
+          "id": "s1-w7-f1",
+          "title": "Clockwork Victory",
+          "goal": "Beat Smyslov in the Cold War Clock. He defends like a fortress — find his weak spot!",
+          "track": "story-win",
+          "count": 1,
+          "xp": 100
+        },
+        {
+          "id": "s1-w7-f2",
+          "title": "Pawn Power",
+          "goal": "Promote 2 pawns to powerful pieces. A pawn's dream is to reach the other side!",
+          "track": "promote",
+          "count": 2,
+          "xp": 125
+        },
+        {
+          "id": "s1-w7-f3",
+          "title": "Castle Builder",
+          "goal": "Castle 3 times in your games this week. Castling is the safest move and the smartest one.",
+          "track": "castle",
+          "count": 3,
+          "xp": 100
+        }
+      ],
+      "premium": [
+        {
+          "id": "s1-w7-p1",
+          "title": "Win Machine",
+          "goal": "Win 4 online games this week. Four wins in a week means you are on fire!",
+          "track": "online-win",
+          "count": 4,
+          "xp": 175
+        },
+        {
+          "id": "s1-w7-p2",
+          "title": "Rook's Rampage",
+          "goal": "Deliver 4 checkmates with your rooks. Rooks slide and strike — the most powerful checkmate artist!",
+          "track": "checkmate",
+          "count": 4,
+          "xp": 200,
+          "piece": "r"
+        },
+        {
+          "id": "s1-w7-p3",
+          "title": "Puzzle Overload",
+          "goal": "Solve 10 puzzles in one week. If puzzles were vegetables, you would be eating them by the bowl.",
+          "track": "puzzle-solve",
+          "count": 10,
+          "xp": 200
+        }
+      ]
+    },
+    {
+      "week": 8,
+      "free": [
+        {
+          "id": "s1-w8-f1",
+          "title": "Final Puzzle Push",
+          "goal": "Solve 5 puzzles to finish the season strong. A puzzle a day keeps the blunders away!",
+          "track": "puzzle-solve",
+          "count": 5,
+          "xp": 100
+        },
+        {
+          "id": "s1-w8-f2",
+          "title": "Grand Capture",
+          "goal": "Capture 5 pieces in your games this week. Collect them like trading cards — but with more clacking!",
+          "track": "capture",
+          "count": 5,
+          "xp": 125
+        },
+        {
+          "id": "s1-w8-f3",
+          "title": "Grand Tour Triumph",
+          "goal": "Beat Tarrasch in The Grand Tour. He follows rules — break them to win!",
+          "track": "story-win",
+          "count": 1,
+          "xp": 150
+        }
+      ],
+      "premium": [
+        {
+          "id": "s1-w8-p1",
+          "title": "Queen's Checkmate",
+          "goal": "Deliver 5 checkmates with your queen. The queen is the most powerful piece — use her wisely!",
+          "track": "checkmate",
+          "count": 5,
+          "xp": 200,
+          "piece": "q"
+        },
+        {
+          "id": "s1-w8-p2",
+          "title": "Championship Finish",
+          "goal": "Win 5 online games before the season ends. A champion's finish to a grand tour!",
+          "track": "online-win",
+          "count": 5,
+          "xp": 200
+        },
+        {
+          "id": "s1-w8-p3",
+          "title": "Castle Champion",
+          "goal": "Castle 5 times in one week. Castling five times in a week — you are a castle enthusiast!",
+          "track": "castle",
+          "count": 5,
+          "xp": 200
+        }
+      ]
+    }
+  ]
 }
