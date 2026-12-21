@@ -38,6 +38,12 @@
 /* (overnight) an 8-bit progress bar: the fill shows tier notches like a game's level meter */
 #bp-fill{background-image:repeating-linear-gradient(90deg,transparent 0 10px,rgba(0,0,0,.3) 10px 12px)!important;background-color:#f1c96a!important;image-rendering:pixelated;transition:width 1.2s steps(30)}
 .tier.reached .n b::after{content:" \2605";color:#f1c96a}
+/* (overnight) phones: the tiers become a row you swipe through, opening on the tier you're on */
+@media (max-width:640px){
+  .tiers{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:80%;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;padding-bottom:10px;margin-inline:-4px;padding-inline:4px}
+  .tier{scroll-snap-align:center}
+  .tier.now{border-color:var(--brass-2);box-shadow:0 0 0 1px var(--brass-2)}
+}
 @media (prefers-reduced-motion:reduce){.rw button[data-claim]{animation:none}#bp-fill{transition:none}}
 .rv{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(5,8,12,.72);backdrop-filter:blur(3px);cursor:pointer;animation:rvfade .25s ease}
 .rv.out{opacity:0;transition:opacity .35s}
@@ -105,7 +111,9 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     $('bp-premium').innerHTML = !user ? '<p class="muted" style="margin:0 0 10px">Sign in to earn XP and claim rewards.</p><a class="btn sm primary" href="/signup">Sign up</a>'
       : bp.premium ? '<span class="pill win">Premium unlocked</span><p class="muted" style="margin:8px 0 0;font-size:14px">Every premium reward you reach is yours to claim.</p>'
       : `<b>Premium track</b><p class="muted" style="margin:6px 0 10px;font-size:14px">Unlock the second reward on every tier, including the ones you've already reached.</p><button class="btn sm primary" id="buy-premium">Unlock · ${fmt(bp.premiumPrice)} Coins</button>`;
-    $('tiers').innerHTML = bp.tiers.map(t => `<div class="card tier${bp.xp >= t.xp ? ' reached' : ''}"><div class="n"><b>Tier ${t.n}</b><span>${fmt(t.xp)} XP</span></div>${reward(t, 'free')}${reward(t, 'premium')}</div>`).join('');
+    const nowN = (bp.tiers.find(t => (t.free && t.free.ready && !t.free.claimed) || (t.premium && t.premium.ready && !t.premium.claimed)) || next || top).n;
+    $('tiers').innerHTML = bp.tiers.map(t => `<div class="card tier${bp.xp >= t.xp ? ' reached' : ''}${t.n === nowN ? ' now' : ''}"><div class="n"><b>Tier ${t.n}</b><span>${fmt(t.xp)} XP</span></div>${reward(t, 'free')}${reward(t, 'premium')}</div>`).join('');
+    { const box = $('tiers'), cur = box.querySelector('.tier.now'); if (cur && box.scrollWidth > box.clientWidth + 4) box.scrollLeft = cur.offsetLeft - box.offsetLeft - (box.clientWidth - cur.offsetWidth) / 2; }
     $('features').innerHTML = (bp.features || []).map(f => `<div class="card"><h4 style="margin:0 0 6px">${esc(f.title)}</h4><p class="muted" style="margin:0;font-size:14px">${esc(f.how_it_works)}</p></div>`).join('');
   }
   // (overnight) the reward reveal: a card spins in over a burst of pixel confetti, with the reward's picture when the
