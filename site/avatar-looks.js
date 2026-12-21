@@ -378,7 +378,7 @@
     var sleeves = function(mat, t0, t1, thick){ ['l', 'r'].forEach(function(s){ tube(T, L, S.both, L.arm[s], t0, t1, 20, 20, function(i){ return S.both.part[i][2] > .35 && (s === 'l') === (S.both.p[i * 3] > 0) && S.both.part[i][0] < 2.05; }, function(t, a){ return thick(t, a) + .004 * (1 - smooth(.2, .5, t)); }, armWeights(s), mat, 'sleeve', function(t, a){ return [t, 0, 1, 1]; }); }); };
     var m, y = L.y, H = y.neck - y.hip, vy = function(v){ return y.hip + v * H; };
     var tee = function(cols, d){ shell(T, L, cloth, onTop, function(){ return d; }, fabric(T, L, 'tee', cols), 'tee', body4); };
-    if (tier === 1){ tee(C.top, .0015); return; }
+    if (tier === 1){ tee(S.dye ? [S.dye, shade(S.dye, .72), shade(S.dye, 1.35)] : C.top, .0015); return; }
     if (tier === 2) tee(['#f1efe8', '#dcd8cc', '#f1efe8'], .0008);
     if (tier === 0){
       if (!S.chud) tee(['#6d624e', '#544a3a', '#6d624e'], .0008);
@@ -424,6 +424,7 @@
       belt(T, L, S, [C.top[1], C.top[1]], vy(.09), .012, .014, true);
     }
   }
+  function shade(hex, k){ var n = parseInt(hex.slice(1), 16); return '#' + [n >> 16 & 255, n >> 8 & 255, n & 255].map(function(v){ return ('0' + Math.min(255, Math.round(v * k)).toString(16)).slice(-2); }).join(''); }
   function partFill(m, v){ if (!m) return; var a = m.geometry.attributes.aPart; for (var i = 0; i < a.count; i++) a.setXYZW(i, v[0], v[1], v[2], v[3]); }
   function neckGirth(L, S){ if (S._neck) return S._neck; var src = S.body, z = 0, n = 0, i, y = L.y.neck + .012, pts = [];
     for (i = 0; i < src.w.length; i++) if (Math.abs(src.p[i * 3 + 1] - y) < .012 && Math.abs(src.p[i * 3]) < .06){ pts.push(i); }
@@ -521,7 +522,7 @@
     if (tier === 6){ // a crown that floats above the head
       m = fabric(T, L, 'plain', [C.hat[0]], 2, { env: 1.2 }); var parts = [new T.CylinderGeometry(h.r * .82, h.r * .74, h.r * .26, 30, 1, true)];
       for (var j = 0; j < 8; j++){ var b = j / 8 * TAU, big = j % 2 === 0, c = new T.ConeGeometry(h.r * .13, h.r * (big ? .62 : .36), 4); c.translate(0, h.r * (big ? .40 : .28), 0); c.rotateX(.14); c.rotateY(b); c.translate(Math.sin(b) * h.r * .80, 0, Math.cos(b) * h.r * .80); parts.push(c); var s = new T.SphereGeometry(h.r * .075, 8, 6); s.translate(Math.sin(b) * h.r * .9, h.r * (big ? .74 : .5), Math.cos(b) * h.r * .9); parts.push(s); }
-      var cr = rigid(T, L, 'head', merge(T, parts), m, h.x, h.top + h.r * .42, h.z - .004); if (cr) L.av.lk.crown = { m: cr, p: cr.position.clone(), q: cr.quaternion.clone(), up: new T.Vector3(0, 1, 0).applyMatrix4(new T.Matrix4().extractRotation(L.boneInv.head)).normalize(), s: 1 / L.boneScale.head }; }
+      var cr = rigid(T, L, 'head', merge(T, parts), m, h.x, h.top + h.r * .20, h.z - .004); if (cr) L.av.lk.crown = { m: cr, p: cr.position.clone(), q: cr.quaternion.clone(), up: new T.Vector3(0, 1, 0).applyMatrix4(new T.Matrix4().extractRotation(L.boneInv.head)).normalize(), s: 1 / L.boneScale.head }; }
   }
 
   // ---------------------------------------------------------------- small living details
@@ -750,7 +751,7 @@
     }
     if (A && A.wearOf && S.suit && F){
       var W = A.wearOf(spec), Cz = function(t){ return A.lookColors(t, spec.color); }, isChud = /^chud/.test(av.name || '');
-      S.both = join(S.suit, S.body); S.tops = S.suit;
+      S.dye = spec.dye || ''; S.both = join(S.suit, S.body); S.tops = S.suit;
       S.chud = isChud;
       if (isChud){ // the Chud's own model: its shirt and trousers go dingy, with sackcloth rags over the top
         M.suit.forEach(function(o){ o.material = o.material.clone(); o.material.color.set(/pants/i.test(o.material.name) ? '#a89a80' : '#93836a'); L.mats.push(o.material); });
@@ -803,13 +804,14 @@
     crossed: function(b, t){ var q = .012 * Math.sin(t * 1.7); b.L = [.62, -.23, .59, 1.64]; b.R = [.49, -.23, .31, 1.36]; b.fist = .35; b.sx = -.05 + q; b.nx = .05 + .02 * Math.sin(t * 1.1); b.nz = .06; b.lL = [0, .02, 0]; b.lR = [-.08, .12, .05]; b.sz = -.02; },
     parade: function(b, t){ b.L = [-.62, .34, .26, 1.6]; b.R = [-.60, .42, .5, 1.68]; b.sx = -.09 + .012 * Math.sin(t * 1.5); b.nx = .02; b.ny = .22 * Math.sin(t * .42); b.lL = [0, 0, 0]; b.lR = [0, 0, 0]; },
     hips: function(b, t){ b.L = [-.18, 1.06, 1.55, 1.2]; b.R = [-.18, 1.06, 1.55, 1.2]; b.fist = .75; b.sx = -.09 + .014 * Math.sin(t * 1.4); b.nx = .01; b.ny = .14 * Math.sin(t * .4); b.lL = [0, .02, -.06]; b.lR = [0, .02, .06]; },
-    float: function(b, t){ var q = Math.sin(t * 1.15); b.bob = .062 + .016 * q; b.L = [.02, .82 + .06 * q, .02, .2]; b.R = [.02, .82 + .06 * q, .02, .2]; b.sx = -.08; b.nx = .06; b.lL = [-.16, .34 + .05 * q, -.02]; b.lR = [.06, .14 - .04 * q, .02]; b.ny = .10 * Math.sin(t * .5); b.toes = .7; },
+    float: function(b, t){ var q = Math.sin(t * 1.15); b.bob = 0; b.L = [.02, .82 + .06 * q, .02, .2]; b.R = [.02, .82 + .06 * q, .02, .2]; b.sx = -.08; b.nx = .06; b.lL = [-.16, .34 + .05 * q, -.02]; b.lR = [.06, .14 - .04 * q, .02]; b.ny = .10 * Math.sin(t * .5); b.toes = .7; },
     think: function(b, t){ b.L = [.58, -.27, .26, 1.64]; b.R = [.83, -.23, 1.87, .82]; b.fist = .45; b.nx = .10; b.nz = .08 + .03 * Math.sin(t * .9); b.lR = [-.08, .14, .02]; }
   };
   function base(av, b, time){ var id = av.idle; if (id && IDLES[id]) IDLES[id](b, time); }
   var _v = null;
   function tick(av, time){
     var L = av.looks, k = av.lk; if (!L) return; L.time.value = time;
+    if (av.idle === 'float' && av.model) av.model.position.y += .026 + .010 * Math.sin(time * 1.15); // off the floor, whatever the pose
     if (k.puffs){ var h = L.bones.head; if (!_v) _v = new av.T.Vector3(); av.root.updateMatrixWorld(true); _v.setFromMatrixPosition(h.matrixWorld); av.root.worldToLocal(_v);
       k.puffs.forEach(function(s, i){ var c = ((time * .42 + i * .16) % 1.6), on = c < 1 ? c : 1; s.position.set(_v.x + .012 + i * .006, _v.y + .012 + on * .035 + i * .008, _v.z + .085 + on * .11); var z = .03 + on * .085; s.scale.set(z, z, z); s.material.opacity = c < 1 ? .5 * Math.sin(on * PI) * (1 - i * .15) : 0; });
       k.flies.forEach(function(f, i){ var a = time * (3.1 + i * .9) + i * 2; f.position.set(_v.x + Math.sin(a) * (.09 + .02 * Math.sin(a * .7)), _v.y + .10 + .03 * Math.sin(a * 1.9 + i), _v.z + Math.cos(a * 1.1) * .08); }); }

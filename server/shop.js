@@ -22,6 +22,7 @@ const PERKS = require('../site/perks.js');
 const CH = require('../site/characters.js');
 const AV = require('../site/avatars.js');
 const BOARDS = require('../site/boards.js');
+const { winsOf, hasTitle } = require('./tiers.js'); // online wins, tiers and titles
 
 const CURRENCY = { id: 'coins', name: 'Coins', singular: 'Coin' };
 
@@ -68,13 +69,9 @@ function perksOf(db, u){
   for (const id of [...set]) if (PERKS.LEGACY[id]) set.add(PERKS.LEGACY[id]);
   return [...set].filter(id => PERKS.perkMap[id]).sort();
 }
-// Online arena wins: every finished live game (rated or not) this player won.
-function winsOf(db, u){
-  if (!u || !u.id) return 0;
-  return db.prepare("SELECT COUNT(*) AS n FROM games WHERE (white_id = ? AND winner = 'w') OR (black_id = ? AND winner = 'b')").get(u.id, u.id).n;
-}
 // Simulated players' tier comes from their own game history, so their outfits look earned.
-const botTier = u => AV.tierFor(Math.floor(((u.games_turns || 0) + (u.games_realtime || 0)) * 0.5));
+const botWins = u => Math.floor(((u.games_turns || 0) + (u.games_realtime || 0)) * 0.5);
+const botTier = u => AV.tierFor(botWins(u));
 // What everyone sees for this player: an avatar spec (site/avatars.js). Everyone has one: the Chud set to start,
 // the tier their online wins earned, and only skins and gear they own.
 function buddyLook(db, u){
@@ -83,14 +80,22 @@ function buddyLook(db, u){
     // about one in four wears a parody character's skin, a few show off the outfit their rating has earned
     const h = [...String(u.username)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
     const spec = AV.specFor(u.username, h % 5 === 1 ? botTier(u) : 0);
+    spec.rank = AV.rankOf(botWins(u)).step;
     if (h % 4 === 0) spec.skin = ['magnum', 'checkcaru', 'danny', 'ray'][(h >>> 3) % 4];
     return spec;
   }
-  const owned = perksOf(db, u), max = AV.tierFor(winsOf(db, u));
+  const owned = perksOf(db, u), wins = winsOf(db, u), max = AV.tierFor(wins);
   let saved = null;
   try { saved = u.buddy ? JSON.parse(u.buddy) : null; } catch (e) { saved = null; }
-  const spec = AV.sanitize(saved || AV.specFor(u.username, max), owned, max);
-  if (!saved) spec.tier = 0; // everyone wears the Chud's tattered clothes until they pick another outfit they've earned
+  // avatars saved before hair, faces and tones could be picked held made-up values for them: those people keep the face
+  // and hair they have been seeing
+  if (saved && !saved.v) saved = Object.assign({}, saved, { hair: 'natural', hairColor: '' });
+  // a new player, and anyone who chose to, wears the newest outfit they've earned
+  const auto = !saved || saved.follow === true;
+  const src = saved || Object.assign(AV.specFor(u.username, max), { hair: 'natural', hairColor: '', iris: '', face: {} });
+  const spec = AV.sanitize(auto ? Object.assign({}, src, { tier: max }) : src, owned, max, wins);
+  if (!saved) spec.follow = true;
+  spec.rank = AV.rankOf(wins).step;
   return spec;
 }
 // the emotes this player may send now
@@ -261,7 +266,7 @@ function shopRouter(db){
   r.post('/me/buddy', requireUser, (req, res) => {
     const body = req.body || {};
     if (!body.buddy || typeof body.buddy !== 'object' || Array.isArray(body.buddy)) return bad(res, 400, 'Send your avatar as an object.');
-    const u = full(req.user.id), owned = perksOf(db, u), max = AV.tierFor(winsOf(db, u)), want = body.buddy;
+    const u = full(req.user.id), owned = perksOf(db, u), wins = winsOf(db, u), max = AV.tierFor(wins), want = body.buddy;
     const skin = typeof want.skin === 'string' ? want.skin : (typeof want.costume === 'string' ? want.costume : '');
     if (skin && AV.skinMap[skin] && !owned.includes('skin-' + skin))
       return bad(res, 400, `Buy the ${AV.skinMap[skin].name} skin in the Shop to wear it.`, { code: 'needs_perk', needs: 'skin-' + skin });
@@ -270,8 +275,10 @@ function shopRouter(db){
       if (g && AV.gearMap[g] && !owned.includes('gear-' + g)) return bad(res, 400, `Buy the ${AV.gearMap[g].name} in the Shop to wear it.`, { code: 'needs_perk', needs: 'gear-' + g });
     }
     if (Number(want.tier) > max) return bad(res, 400, `${AV.TIERS[Math.min(AV.TIERS.length - 1, Number(want.tier) | 0)].name} unlocks at ${AV.TIERS[Math.min(AV.TIERS.length - 1, Number(want.tier) | 0)].wins} online wins.`, { code: 'tier_locked' });
-    const spec = AV.sanitize(want, owned, max);
+    if (want.title && AV.titleMap[want.title] && !hasTitle(db, u, want.title)) return bad(res, 400, `${AV.titleMap[want.title].name} is won by this: ${AV.titleMap[want.title].how}`, { code: 'title_locked' });
+    const spec = Object.assign(AV.sanitize(want, owned, max, wins), { v: 2 }); // v 2: hair, face and tone are the player's own picks
     db.prepare('UPDATE users SET buddy = ? WHERE id = ?').run(JSON.stringify(spec), u.id);
+    spec.rank = AV.rankOf(wins).step;
     res.json({ status: 'saved', buddy: spec, shown: true });
   });
 

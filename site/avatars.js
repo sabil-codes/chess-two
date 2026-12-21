@@ -97,6 +97,23 @@
     { id: 'well-travelled', name: 'Well Travelled', how: 'Beat 20 different players.' }
   ], titleMap = {};
   TITLES.forEach(function(t){ titleMap[t.id] = t; });
+  // Inside a tier there are three divisions, III, II and I (the Chud has none, one win and you're out). Steps count every
+  // division from the bottom: 0 Chud, 1 Normie III, 2 Normie II ... A step up is a promotion; nothing ever moves you down.
+  var STEPS = (function(){
+    var out = [{ step: 0, tier: 0, division: 0, wins: 0, label: 'Chud' }];
+    for (var t = 1; t < TIERS.length; t++){
+      var a = TIERS[t].wins, b = t + 1 < TIERS.length ? TIERS[t + 1].wins : 1000;
+      for (var d = 0; d < 3; d++) out.push({ step: out.length, tier: t, division: 3 - d, wins: Math.round(a + (b - a) * d / 3), label: TIERS[t].name + ' ' + ['III', 'II', 'I'][d] });
+    }
+    return out;
+  })();
+  function rankOf(wins){
+    wins = wins || 0; var k = 0; for (var i = 0; i < STEPS.length; i++) if (wins >= STEPS[i].wins) k = i;
+    var s = STEPS[k], n = STEPS[k + 1] || null;
+    return { step: k, tier: s.tier, division: s.division, label: s.label, from: s.wins, next: n ? { step: n.step, label: n.label, wins: n.wins, tier: n.tier } : null };
+  }
+  // the colour sets a player may wear of a tier: one for reaching it, one more for each division climbed, all once past it
+  function colorsOpen(tier, wins){ var k = rankOf(wins); return tier < k.tier ? 3 : tier > k.tier ? 0 : Math.max(1, 4 - (k.division || 3)); }
   function tierFor(wins){ var t = 0; for (var i = 0; i < TIERS.length; i++) if ((wins || 0) >= TIERS[i].wins) t = i; return t; }
 
   // Outfit skins sold in the Shop (perk id 'skin-<id>'). parody: one of the parody characters (site/parody-lines.js).
@@ -141,7 +158,8 @@
   var DEFAULT = { body: 'nb', tone: 'porcelain', hair: 'natural', hairColor: '', eyes: 'round', iris: '', beard: 'none', build: '', face: {}, tier: 0, color: 0, idle: '', mix: {}, title: '', skin: '', gear: { head: '', face: '', back: '', hand: '', pet: '' } };
   var openTone = function(id){ for (var i = 0; i < OPEN_TONES; i++) if (TONES[i].id === id) return true; return false; };
   // a clean spec from anything; owned: optional list of perk ids (skins and gear are dropped when not owned)
-  function sanitize(spec, owned, maxTier){
+  // wins: optional; when given, colour sets not yet earned fall back to the tier's first
+  function sanitize(spec, owned, maxTier, wins){
     var src = spec && typeof spec === 'object' ? spec : {}, s = {};
     s.body = BODIES.some(function(b){ return b.id === src.body; }) ? src.body : DEFAULT.body;
     s.tone = typeof src.tone === 'string' && openTone(src.tone) ? src.tone : TONES[0].id;
@@ -156,11 +174,14 @@
     s.face = {}; var f = src.face && typeof src.face === 'object' ? src.face : {};
     FACE_AXES.forEach(function(a){ var v = Math.max(-2, Math.min(2, Math.round(Number(f[a.id])) || 0)); if (v) s.face[a.id] = v; });
     // the outfit: its colours, the way it stands, and single pieces swapped in from other tiers, none above the top one
-    s.color = Math.max(0, Math.min((COLORS[s.tier] || [1]).length - 1, Math.floor(Number(src.color)) || 0));
+    var sets = Math.min((COLORS[s.tier] || [1]).length, typeof wins === 'number' ? Math.max(1, colorsOpen(s.tier, wins)) : 3);
+    s.color = Math.max(0, Math.min(sets - 1, Math.floor(Number(src.color)) || 0));
     var idle = IDLES.filter(function(i){ return i.id === src.idle; })[0]; s.idle = idle && idle.tier <= top ? idle.id : '';
     s.mix = {}; var mx = src.mix && typeof src.mix === 'object' ? src.mix : {};
     PARTS.forEach(function(p){ var v = mx[p]; if (typeof v === 'number' && v >= 0 && v <= top && v % 1 === 0 && (!HAS[p] || HAS[p].indexOf(v) >= 0)) s.mix[p] = v; else if (HAS[p] && v === -1) s.mix[p] = -1; });
     s.title = typeof src.title === 'string' && /^[a-z0-9-]{0,24}$/.test(src.title) && (!src.title || titleMap[src.title]) ? src.title : '';
+    s.follow = src.follow === true; // always wear the newest outfit, promotion after promotion
+    var rk = Math.floor(Number(src.rank)); s.rank = rk > 0 && STEPS[rk] ? rk : 0; // the step shown on the name plate (set by the server)
     var skin = typeof src.skin === 'string' ? src.skin : (typeof src.costume === 'string' ? src.costume : ''); // old Board Buddy costumes carry over
     s.skin = skinMap[skin] && (!owned || owned.indexOf('skin-' + skin) >= 0 || owned.indexOf('costume-' + skin) >= 0) ? skin : '';
     s.gear = {};
@@ -182,5 +203,5 @@
   function rival(id){ return sanitize({ body: 'm', hair: id === 'danny' ? 'buzz' : id === 'magnum' ? 'swept' : 'spiky', hairColor: id === 'magnum' ? '#d8b46a' : '#1d1a17', eyes: id === 'checkcaru' ? 'round' : 'sharp', tier: 3, skin: id }); }
   return { BODIES: BODIES, TONES: TONES, OPEN_TONES: OPEN_TONES, IRISES: IRISES, BEARDS: BEARDS, BUILDS: BUILDS, FACE_AXES: FACE_AXES, FACES: FACES, TITLES: TITLES, titleMap: titleMap, HAIR: HAIR, HAIR_COLORS: HAIR_COLORS, EYES: EYES, SLOTS: SLOTS,
     TIERS: TIERS, COLORS: COLORS, PARTS: PARTS, HAS: HAS, lookColors: lookColors, wearOf: wearOf, IDLES: IDLES, idleOf: idleOf, SKINS: SKINS, GEAR: GEAR, skinMap: skinMap, gearMap: gearMap, DEFAULT: DEFAULT,
-    tierFor: tierFor, sanitize: sanitize, specFor: specFor, rival: rival, toneHex: function(id){ for (var i = 0; i < TONES.length; i++) if (TONES[i].id === id) return TONES[i].hex; return TONES[0].hex; } };
+    tierFor: tierFor, STEPS: STEPS, rankOf: rankOf, colorsOpen: colorsOpen, sanitize: sanitize, specFor: specFor, rival: rival, toneHex: function(id){ for (var i = 0; i < TONES.length; i++) if (TONES[i].id === id) return TONES[i].hex; return TONES[0].hex; } };
 });

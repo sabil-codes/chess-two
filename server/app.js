@@ -16,6 +16,7 @@ const { puzzlesRouter } = require('./puzzles.js');
 const { presenceRouter } = require('./presence.js');
 const community = require('./community.js');
 const { progressRouter, addXp } = require('./progress.js');
+const { tiersRouter } = require('./tiers.js');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -48,6 +49,7 @@ function createApp(opts = {}){
   app.use('/api', shopRouter(db));
   app.use('/api', puzzlesRouter(db));
   app.use('/api', progressRouter(db, { storyMinMs: opts.storyMinMs }));
+  app.use('/api', tiersRouter(db));
   app.use('/api', presenceRouter(db, () => live));
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
 
