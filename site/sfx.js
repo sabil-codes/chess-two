@@ -35,8 +35,11 @@
   }
   loadList();
   // unlock on the first gesture
-  ['pointerdown', 'keydown', 'touchstart'].forEach(function(t){
-    root.addEventListener && root.addEventListener(t, function(){ var c = ac(); if (c && c.state === 'suspended') c.resume(); fetchAll(); }, { once: true, passive: true });
+  // (phones only allow sound from the end of a touch, not its start, so this listens to both and keeps listening)
+  var asked = false;
+  function wake(){ var c = ac(); if (!c) return null; if (c.state !== 'running'){ try { var r = c.resume(); if (r && r.catch) r.catch(function(){}); return r; } catch (e) {} } return null; }
+  ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(function(t){
+    root.addEventListener && root.addEventListener(t, function(){ if (!ctx || ctx.state !== 'running') wake(); if (!asked){ asked = true; fetchAll(); } }, { capture: true, passive: true });
   });
   function tone(f0, f1, dur, type, vol, delay, out){
     var c = ctx, t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
@@ -84,7 +87,10 @@
   }
   function play(name, k){
     if (muted || !SOUNDS[name]) return;
-    var c = ac(); if (!c || c.state === 'suspended') return;
+    var c = ac(); if (!c) return;
+    if (c.state !== 'running'){   // the first tap wakes the sound a moment after it asks for one: play it then, unless it is late
+      var t0 = Date.now(), r = wake(); if (r && r.then) r.then(function(){ if (c.state === 'running' && Date.now() - t0 < 400) play(name, k); }, function(){}); return;
+    }
     try { if (!playFile(name, k)) SOUNDS[name](k); } catch (e) {}
   }
   function setMuted(m){ muted = !!m; try { localStorage.setItem(KEY, muted ? 'off' : 'on'); } catch (e) {} }

@@ -43,7 +43,9 @@
       if (!opts.queue){ stopClip(); if (S) try { S.cancel(); } catch (e) {} }
       playing = a;
       var p = a.play(); if (p && p.catch) p.catch(function(){ end(false); }); // false: the browser blocked sound until a click
-      setTimeout(function(){ end(true); }, 1500 + String(text).length * 120);
+      // never wait forever, but never cut a line short either: once the length is known, wait that long
+      var late = function(){ if (playing === a) stopClip(); end(true); }, lim = setTimeout(late, 1500 + String(text).length * 120);
+      a.onloadedmetadata = function(){ if (a.duration > 0 && isFinite(a.duration)){ clearTimeout(lim); lim = setTimeout(late, a.duration * 1000 + 1500); } };
     });
   }
   if (root.document) loadClips();
@@ -62,14 +64,15 @@
   }
   function muted(){ return root.SquarelessSfx ? root.SquarelessSfx.muted() : false; }
   // (overnight) tell the 3D players who is talking, so the right mouth moves (site/avatar3d.js listens)
-  function talking(who, text, end){
-    try { if (root.dispatchEvent && root.CustomEvent) root.dispatchEvent(new root.CustomEvent('squareless-say', { detail: { who: who, ms: 700 + String(text || '').length * 62, end: !!end } })); } catch (e) {}
+  var turn = 0;
+  function talking(who, text, end, last){
+    try { if (root.dispatchEvent && root.CustomEvent) root.dispatchEvent(new root.CustomEvent('squareless-say', { detail: { who: who, ms: 700 + String(text || '').length * 62, end: !!end, last: last } })); } catch (e) {}
   }
   function say(who, text, opts){
     opts = opts || {};
     if (muted() || !text) return Promise.resolve(false);
-    talking(who, text);
-    return sayNow(who, text, opts).then(function(v){ talking(who, text, true); return v; });
+    talking(who, text); var my = ++turn;
+    return sayNow(who, text, opts).then(function(v){ talking(who, text, true, my === turn); return v; });
   }
   function sayNow(who, text, opts){
     var rec = playClip(who, text, opts);

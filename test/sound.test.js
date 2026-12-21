@@ -49,3 +49,31 @@ test('voices: Magnum asks for a Swedish voice, and nobody talks with sound off',
   // (v4.6) voices.js plays the site's own recorded lines (site/voices/, made by tools/voices/render.py) and nothing else
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'site', 'voices.js'), 'utf8'), /var BASE = '\/voices\/'/);
 });
+
+test('on a phone the end of a tap wakes the sound effects, and that tap is heard', async () => {
+  const on = {}; let made = null, started = 0;
+  const param = () => ({ value: 0, setValueAtTime(){}, linearRampToValueAtTime(){}, exponentialRampToValueAtTime(){} });
+  const node = () => ({ connect(){}, start(){ started++; }, stop(){}, frequency: param(), gain: param(), Q: {} });
+  class AudioContext { constructor(){ made = this; this.state = 'suspended'; this.currentTime = 0; this.sampleRate = 8000; } createGain(){ return node(); } createOscillator(){ return node(); }
+    resume(){ return new Promise(r => { this.wake = () => { this.state = 'running'; r(); }; }); } }
+  const ctx = { AudioContext, Promise, localStorage: { getItem: () => null }, addEventListener: (t, f) => { (on[t] = on[t] || []).push(f); } };
+  ctx.window = ctx; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'site', 'sfx.js'), 'utf8'), ctx);
+  on.pointerdown[0](); on.click[0]();                    // the start of the touch does nothing; the click asks again
+  ctx.SquarelessSfx.play('click'); assert.equal(started, 0);
+  made.wake(); await new Promise(r => setTimeout(r, 5));
+  assert.equal(started, 1, 'the sound plays as soon as the phone allows it');
+});
+
+test('voices: a recording longer than its text suggests is never cut short', async () => {
+  const timers = []; let audio = null;
+  const ctx = { Promise, setTimeout: (f, ms) => { timers.push({ f, ms }); return timers.length; }, clearTimeout: i => { timers[i - 1].f = null; } };
+  ctx.Audio = class { constructor(){ audio = this; } play(){ return Promise.resolve(); } pause(){ this.paused = true; } };
+  ctx.window = ctx; vm.createContext(ctx);
+  const V = require('../site/voices.js'), text = 'Relax and play.';
+  ctx.SquarelessVoiceClips = { [V.clipKey('story-spassky', text)]: 1 }; ctx.document = {};
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'site', 'voices.js'), 'utf8'), ctx);
+  const said = ctx.SquarelessVoices.say('story-spassky', text);
+  audio.duration = 20; audio.onloadedmetadata();
+  const live = timers.filter(t => t.f); assert.equal(live.length, 1); assert.ok(live[0].ms > 20000);
+  audio.onended(); assert.equal(await said, true);
+});
