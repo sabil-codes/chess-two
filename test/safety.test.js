@@ -243,3 +243,30 @@ test('two programs on one database: buying waits for the other writer instead of
   tx(t.db, () => assert.throws(() => { t2.db.exec('PRAGMA busy_timeout = 50'); tx(t2.db, () => {}); }, /locked/), 'the lock is taken before reading');
   await t.stop(); await t2.stop(); t.db.close(); t2.db.close(); fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('challenges, story tickets and the chat model can\u2019t be piled up', async () => {
+  const t = await start(), a = await t.user('ann'); await t.user('ben');
+  const codes = []; for (let i = 0; i < 12; i++) codes.push((await a.post('/api/challenges', { to: 'ben', mode: 'turns' })).status);
+  assert.deepEqual([codes.filter(s => s === 201).length, codes.at(-1)], [10, 429]);
+
+  const first = (await a.post('/api/story/staunton/start')).json.ticket;
+  for (let i = 0; i < 5; i++) await a.post('/api/story/staunton/start');
+  assert.equal((await a.post('/api/story/staunton/win', { ticket: first })).json.code, 'no_ticket', 'only the newest 5 stay');
+
+  const { querySmallChatModel } = require('../server/botChat.js');
+  let running = 0, most = 0;
+  const slow = async () => { most = Math.max(most, ++running); await wait(30); running--; return { ok: true, json: async () => ({ choices: [{ message: { content: 'nice shot' } }] }) }; };
+  const ask = () => querySmallChatModel({ systemPrompt: '', userPrompt: '', fetchFn: slow });
+  const out = await Promise.all(Array.from({ length: 10 }, ask));
+  assert.equal(most, 3); assert.equal(out.filter(Boolean).length, 3);
+  assert.equal(await ask(), 'nice shot', 'and it answers again afterwards');
+});
+
+test('an accepted challenge nobody turned up for expires and is forgotten', () => {
+  const { createChallenges } = require('../server/social.js');
+  let now = 1000; const seen = [], ch = createChallenges(() => now);
+  ch.onChange(c => seen.push(c.status));
+  const c = ch.create({ id: 1, username: 'a' }, { id: 2, username: 'b' }, 'turns', true).challenge;
+  ch.set(c, 'accepted'); now += 10 * 60 * 1000 + 1;
+  assert.equal(ch.get(c.id), null); assert.deepEqual(seen, ['pending', 'accepted', 'expired']);
+});

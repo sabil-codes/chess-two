@@ -374,10 +374,11 @@ function createLive(opts){
     };
     const rtGap = () => ({ easy: [1100, 2300], normal: [700, 1600], hard: [450, 1100], master: [300, 800] }[level] || [700, 1600])
       .reduce((a, b) => a + Math.random() * (b - a));
+    const remember = (from, text) => { g.chat.push({ from, text }); if (g.chat.length > 40) g.chat.splice(0, g.chat.length - 40); };
     function say(text){
       if (!text || g.done) return;
       const msg = { t: 'chat', side, from: user.username, country: user.country || 'US', avatar: user.avatar || '', text, ts: now() };
-      g.chat.push({ from: user.username, text });
+      remember(user.username, text);
       toUser(g.white.id, msg); toUser(g.black.id, msg);
     }
     const later = res => {
@@ -421,7 +422,7 @@ function createLive(opts){
     return {
       side,
       heard(from, text){
-        g.chat.push({ from, text });
+        remember(from, text);
         try { Promise.resolve(chatLib.maybeBotReply({ bot: persona, opponentText: text, gameSummary: summary(), chatHistory: g.chat })).then(later, () => {}); } catch (e) {}
       },
       tick(){

@@ -78,8 +78,12 @@ function why(reason){
   return null;
 }
 
+// the model runs on the owner's own machine, so a busy site must not queue up work for it
+const MAX_ASKING = 3;
+let asking = 0;
 async function querySmallChatModel({ systemPrompt, userPrompt, fetchFn = globalThis.fetch, timeoutMs = 6000 }){
   if (typeof fetchFn !== 'function') return null;
+  if (asking >= MAX_ASKING) return why('it is busy with other games');
   const url = process.env.CHESS_TWO_CHAT_URL || DEFAULT_URL;
   const model = process.env.CHESS_TWO_CHAT_MODEL || DEFAULT_MODEL;
   const apiKey = process.env.CHESS_TWO_CHAT_KEY || process.env.LITELLM_MASTER_KEY || '';
@@ -89,6 +93,7 @@ async function querySmallChatModel({ systemPrompt, userPrompt, fetchFn = globalT
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   timer.unref?.();
+  asking++;
   try {
     const res = await fetchFn(url, {
       method: 'POST',
@@ -112,6 +117,7 @@ async function querySmallChatModel({ systemPrompt, userPrompt, fetchFn = globalT
   } catch (e){
     return why(e && e.name === 'AbortError' ? `no answer within ${timeoutMs} ms` : `could not reach ${url} (${e && e.message})`);
   } finally {
+    asking--;
     clearTimeout(timer);
   }
 }

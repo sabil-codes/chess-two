@@ -19,7 +19,7 @@ const PERKS = require('../site/perks.js');
 const KITS = require('../site/kits.js');
 
 const SITE = PACK.site || {}, STORY = SITE.story || {}, BPS = SITE.battlepass || {};
-const MIN_GAME_MS = 20000, TICKET_MS = 3 * 3600 * 1000;
+const MIN_GAME_MS = 20000, TICKET_MS = 3 * 3600 * 1000, MAX_TICKETS = 5;
 const LADDER = []; // every opponent in order, with its chapter
 for (const ch of PACK.story.chapters) ch.opponents.forEach((o, i) => LADDER.push({ o, ch, last: i === ch.opponents.length - 1 }));
 const byId = Object.assign(Object.create(null), Object.fromEntries(LADDER.map(x => [x.o.id, x])));
@@ -102,7 +102,9 @@ function progressRouter(db, opts = {}){
     if (!x) return bad(res, 404, 'No such story opponent.');
     if (!openOf(beatenOf(db, req.user.id)).includes(x.o.id)) return bad(res, 400, 'Beat the opponents before this one first.', { code: 'locked' });
     const now = Date.now();
-    for (const [k, t] of tickets) if (now - t.at > TICKET_MS) tickets.delete(k);
+    const mine = []; // a player can have MAX_TICKETS games open; starting another gives up the oldest
+    for (const [k, t] of tickets) if (now - t.at > TICKET_MS) tickets.delete(k); else if (t.uid === req.user.id) mine.push(k);
+    while (mine.length >= MAX_TICKETS) tickets.delete(mine.shift());
     const ticket = crypto.randomBytes(12).toString('hex');
     tickets.set(ticket, { uid: req.user.id, id: x.o.id, at: now });
     res.json({ ticket });
