@@ -138,6 +138,7 @@ function createLive(opts){
   }
 
   function connected(ws, user){
+    ws.on('error', () => {}); // a message that is too big or malformed: ws closes the connection itself
     if (!sockets.has(user.id)) sockets.set(user.id, new Set());
     sockets.get(user.id).add(ws);
     const gid = byUser.get(user.id), g = gid && games.get(gid);

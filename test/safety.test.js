@@ -6,6 +6,9 @@ const net = require('node:net');
 const WebSocket = require('ws');
 const { createApp } = require('../server/app.js');
 
+// every server a test starts is stopped when it ends, also when the test fails
+const running = new Set();
+test.afterEach(async () => { for (const stop of [...running]) await stop(); });
 async function start(opts = {}){
   const a = createApp(Object.assign({ dbPath: ':memory:', community: false, live: { speed: 12, countdown: 0.1, disconnectMs: 300 } }, opts));
   const server = http.createServer(a.app);
@@ -34,7 +37,9 @@ async function start(opts = {}){
     return u;
   }
   const alive = async () => assert.deepEqual(await (await fetch(base + '/api/health')).json(), { ok: true });
-  return { ...a, server, port, base, user, alive, stop: () => new Promise(r => { server.close(r); server.closeAllConnections(); }) };
+  const stop = () => { running.delete(stop); return new Promise(r => { server.close(r); server.closeAllConnections(); for (const ws of a.live.wss.clients) ws.terminate(); }); };
+  running.add(stop);
+  return { ...a, server, port, base, user, alive, stop };
 }
 function next(ws, f, ms = 10000){
   const have = ws.inbox.find(f);
@@ -62,5 +67,19 @@ test('a broken upgrade request, from anyone, is refused and the server stays up'
   assert.match(await raw(t.port, upgrade('/nope')), /^HTTP\/1\.1 404/);
   assert.match(await raw(t.port, upgrade('/ws')), /^HTTP\/1\.1 401/);
   for (const p of ['/nope', '/ws', '//']) await raw(t.port, upgrade(p), s => s.resetAndDestroy()); // hangs up rudely
+  await t.alive(); await t.stop();
+});
+
+test('an oversized or malformed game message closes that player\u2019s connection and nothing else', async () => {
+  const t = await start(), a = await t.user('ann'), b = await t.user('ben');
+  const B = await b.ws(), big = await a.ws(), junk = await a.ws();
+  big.on('error', () => {}); junk.on('error', () => {});
+  big.send('x'.repeat(5000));
+  assert.equal((await big.closed).code, 1009);
+  junk._socket.write(Buffer.from([0x81, 0x82, 0, 0, 0, 0, 0xff, 0xfe])); // a text frame that isn't text
+  assert.equal((await junk.closed).code, 1007);
+  for (const m of ['', 'null', '[]', '7', '{"t":{}}', '{"t":"req","k":"l","i":-1,"x":null,"y":"1e999"}', '{"t":"chat","text":{"toString":1}}', '{"t":"join","challenge":{}}']) B.send(m);
+  send(B, { t: 'queue', mode: 'turns' });
+  assert.equal((await next(B, is('queued'))).mode, 'turns', 'the other player is still connected');
   await t.alive(); await t.stop();
 });
