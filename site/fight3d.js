@@ -22,7 +22,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, smooth = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
-  const HEAD_R = .078, BODY_R = .088, GLOVE = .092, GUARD = .86, TALK = .85; // sizes and distances, players being about .95 tall
+  const HEAD_R = .078, BODY_R = .088, GLOVE = .092, GUARD = .76, TALK = .85; // sizes and distances, players being about .95 tall
   // blows by weight: [clip, weight in the draw]
   const BLOWS = {
     1: [['jab', 3], ['cross', 3], ['jab2', 2], ['leadupper', 1]],
@@ -142,7 +142,7 @@
         if (soon && (soon.t - f.M.t) / f.M.rate < .34) { for (const h of f.plan.hits) if (h.t >= soon.t) h.res = 'hit'; for (const h of left) h.power = w * (h === left[left.length - 1] ? 1 : .6); soon.power = Math.max(soon.power, w * .8); f.plan.heavy = heavy; f.plan.finish = finish; f.plan.await = null; f.M.rate = Math.max(f.M.rate, 1.15); d.def = null; return; }
       }
       const name = pick(BLOWS[Math.min(4, p)]), c = f.M.pack.clips[name], one = c.hits.length === 1;
-      strike(f, name, 'hit', { from: one ? 0 : c.hits.length - 2, lead: one ? .15 : .12, power: w, heavy, finish, rate: 1.08, blend: .09 }); if (f.plan) f.plan.hits.forEach((h, i) => { if (i < f.plan.hits.length - 1) h.power = w * .6; });
+      strike(f, name, 'hit', { from: one ? 0 : c.hits.length - 2, lead: one ? .16 : .14, power: w, heavy, finish, rate: 1.08, blend: .09 }); if (f.plan) f.plan.hits.forEach((h, i) => { if (i < f.plan.hits.length - 1) h.power = w * .6; });
     }
     function taunt(f, name, dur) { f.state = 'taunt'; f.M.feet = .6; f.M.play(name, { blend: .32, at: name === 'point' ? .1 : .3 }); f.until = F.time + Math.min(dur, f.M.pack.clips[name].dur - .1); }
     function enter(f) {
@@ -218,7 +218,7 @@
             // glide so that this fist, as recorded, ends on its mark: the feet do the walking
             if (next.pk === undefined) next.pk = M.peek(M.name, next.t, [next.hand === 'l' ? 'hand_l' : 'hand_r'])[0];
             const tr = Math.max(.012, (next.t - M.t) / Math.max(M.rate, .2)), g = targetOf(f, next, next.pt || (next.pt = {})), c = Math.cos(M.yaw), s = Math.sin(M.yaw), rx = next.pk.x + (next.pk.px - M.path.x), rz = next.pk.z + (next.pk.pz - M.path.z);
-            const short = next.res === 'short' ? .2 : 0; let ex = g.x - next.dx * short - (M.pos.x + rx * c + rz * s), ez = g.z - next.dz * short - (M.pos.z - rx * s + rz * c); const k2 = Math.min(1, dt / tr * (tr > .25 ? .75 : 1.15)); let mx = ex * k2, mz = ez * k2; const lim = 3.2 * dt, l = Math.hypot(mx, mz); if (l > lim) { mx *= lim / l; mz *= lim / l; }
+            const short = next.res === 'short' ? .2 : 0; let ex = g.x - next.dx * short - (M.pos.x + rx * c + rz * s), ez = g.z - next.dz * short - (M.pos.z - rx * s + rz * c); const k2 = Math.min(1, dt / tr * (tr > .25 ? .75 : 1.15)); let mx = ex * k2, mz = ez * k2; const lim = 4.6 * dt, l = Math.hypot(mx, mz); if (l > lim) { mx *= lim / l; mz *= lim / l; }
             M.pos.x += mx; M.pos.z += mz;
           }
           for (const x of f.plan.hits) if (x.res !== 'short' && x.res !== 'slip') { const u = M.t - x.t, w = u < 0 ? smooth(1 + u / .11) : u < .03 ? 1 : smooth(1 - (u - .03) / .13); if (w > .01) { const r = M.reach[x.hand === 'l' ? 0 : 1]; if (w > r.want) { r.want = w; const g = x.done && x.pt ? x.pt : targetOf(f, x, x.pt || (x.pt = {})); r.x = g.x; r.y = g.y; r.z = g.z; } } }
