@@ -28,7 +28,8 @@
       "staunton": "en-GB", "anderssen": "de-DE", "blackburne": "en-GB", "zukertort": "pl-PL", "morphy": "en-US", "steinitz": "de-AT",
       "lasker": "de-DE", "tartakower": "fr-FR", "reti": "cs-CZ", "nimzowitsch": "da-DK", "capablanca": "es-MX", "alekhine": "ru-RU",
       "smyslov": "ru-RU", "botvinnik": "ru-RU", "petrosian": "hy-AM", "spassky": "ru-RU", "tal": "lv-LV", "fischer": "en-US",
-      "marshall": "en-US", "spielmann": "de-AT", "menchik": "cs-CZ", "bronstein": "uk-UA", "keres": "et-EE", "miles": "en-GB"
+      "marshall": "en-US", "spielmann": "de-AT", "menchik": "cs-CZ", "bronstein": "uk-UA", "keres": "et-EE", "miles": "en-GB",
+      "tarrasch": "de-DE", "schlechter": "de-AT", "rubinstein": "pl-PL", "pillsbury": "en-US", "chigorin": "ru-RU", "euwe": "nl-NL"
     },
     "looks": {
       "staunton": { "body": "m", "dye": "#2f3a5a", "gear": { "hand": "trophy" } },
@@ -54,7 +55,13 @@
       "menchik": { "body": "f", "dye": "#3a2a4a" },
       "bronstein": { "body": "m", "dye": "#4a2a5a" },
       "keres": { "body": "m", "dye": "#2f3a4a", "gear": { "hand": "trophy" } },
-      "miles": { "body": "m", "dye": "#3b5a8a", "gear": { "head": "headphones" } }
+      "miles": { "body": "m", "dye": "#3b5a8a", "gear": { "head": "headphones" } },
+      "tarrasch": { "body": "m", "dye": "#3a4a6a", "gear": { "face": "monocle" } },
+      "schlechter": { "body": "m", "dye": "#5a6a5a" },
+      "rubinstein": { "body": "m", "dye": "#4a3a5a" },
+      "pillsbury": { "body": "m", "dye": "#2a3a2a", "gear": { "head": "explorer" } },
+      "chigorin": { "body": "m", "dye": "#6a2a2a", "gear": { "back": "cape" } },
+      "euwe": { "body": "m", "dye": "#2a4a6a", "gear": { "head": "crown" } }
     },
     "coinsPerWin": 40,
     "coinsPerRating": 0.05,

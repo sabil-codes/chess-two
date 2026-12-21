@@ -43,7 +43,7 @@ test('the factory content reaches the kits, intros, perks and story', () => {
   for (const id of ['squint-off', 'time-machine', 'chalkboard', 'spotlight-duel', 'ink-splash', 'domino-run']){
     assert.ok(I.map[id], 'intro ' + id); assert.ok(PK.perkMap['intro-' + id], 'perk intro-' + id);
   }
-  assert.equal(S.ladder().length, 24);
+  assert.equal(S.ladder().length, 30);
   for (const x of S.ladder()){
     assert.ok(['easy', 'normal', 'hard', 'master'].includes(S.mode(x.o.rating)));
     assert.match(S.voice(x.o).langs[0], /^[a-z]{2}-[A-Z]{2}$/, x.o.id + ' has a voice');
