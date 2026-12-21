@@ -1576,7 +1576,7 @@ function introText(){
 // a short joke from the factory (site/content-pack.js bits: victory, defeat, waiting, tips, loading) under the overlay text
 function quip(where){
   const q = el('ov-quip'), B = window.SquarelessContent && window.SquarelessContent.bits, a = B && B[where];
-  q.hidden = !(a && a.length); if (!q.hidden) q.textContent = a[Math.floor(Math.random()*a.length)];
+  q.hidden = !(a && a.length); if (!q.hidden){ q.textContent = a[Math.floor(Math.random()*a.length)]; if (where !== 'tips' && window.SquarelessVoices) try { window.SquarelessVoices.say('narrator', q.textContent); } catch (e) {} } // read out (v4.6), except the tip on first load
 }
 function showOver(){
   const pvp = st.mode === 'pvp';

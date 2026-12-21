@@ -1,52 +1,83 @@
 #!/usr/bin/env python3
-"""tools/voices/render.py: records every line from tools/voices/collect.mjs with Piper (neural text to speech, MIT)
-and its LibriTTS high model (904 speakers, CC BY 4.0), as small mp3 files in site/voices/<key>.mp3, plus
-site/voices/index.js, the list site/voices.js reads. Each character gets one speaker (picked by pitch: men lower,
-women higher) and a speed. Usage: render.py lines.json model.onnx out_dir [f0.json]. Needs ffmpeg."""
-import io, json, os, subprocess, sys, wave
+"""tools/voices/render.py: records every line from tools/voices/collect.mjs with Kokoro (open text to speech,
+Apache-2.0, kokoro-onnx), as small mp3 files in site/voices/<key>.mp3, plus site/voices/index.js, the list
+site/voices.js reads. Every character gets an original voice: a fixed blend of two of Kokoro's stock voices (never a
+copy of a real person's voice), American or British by the country in content/site.json, with its own speed.
+
+Usage: render.py lines.json kokoro-v1.0.onnx voices-v1.0.bin site_json out_dir
+Model files: github.com/thewh1teagle/kokoro-onnx releases, model-files-v1.0. Needs ffmpeg.
+Writes into a fresh folder and swaps it in only when every line passed its checks (length, not silent)."""
+import io, json, os, shutil, subprocess, sys, zlib
 from concurrent.futures import ProcessPoolExecutor
 
-LINES, MODEL, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
-F0 = json.load(open(sys.argv[4])) if len(sys.argv) > 4 else {}
-# chosen by ear-free rules: the parody rivals by hand from the pitch scan, everyone else spread over the male or female range
-FIXED = {'magnum': (342, 1.0), 'checkcaru': (90, .86), 'danny': (498, 1.05), 'ray': (186, .95)}
+LINES, MODEL, VOICES, SITE, OUT = sys.argv[1:6]
+US = ['am_adam', 'am_echo', 'am_eric', 'am_fenrir', 'am_liam', 'am_michael', 'am_onyx', 'am_puck', 'am_santa']
+UK = ['bm_daniel', 'bm_fable', 'bm_george', 'bm_lewis']
+WOMEN_UK = ['bf_emma', 'bf_isabella', 'bf_alice', 'bf_lily']
+# the site's own parody rivals, by hand: Magnum dry and British-leaning, Checkcaru quick and loud, Danny deep, Ray brash
+FIXED = {'magnum': (('bm_george', .7), ('bm_lewis', .3), 'en-gb', .95), 'checkcaru': (('am_puck', .7), ('am_eric', .3), 'en-us', 1.12),
+         'danny': (('am_onyx', .8), ('am_santa', .2), 'en-us', .92), 'ray': (('am_liam', .7), ('am_adam', .3), 'en-us', 1.03),
+         'narrator': (('bm_fable', .6), ('bm_daniel', .4), 'en-gb', .95)}
 FEMALE = {'story-menchik'}
-men = sorted([int(k) for k, v in F0.items() if 95 <= v <= 150 and int(k) not in {s for s, _ in FIXED.values()}], key=lambda k: F0[str(k)])
-women = sorted([int(k) for k, v in F0.items() if 175 <= v <= 240], key=lambda k: F0[str(k)])
 
-def speaker(who, order):
+def voice_for(who, country):
     if who in FIXED: return FIXED[who]
-    pool = women if who in FEMALE else men
-    i = order.index(who)
-    return (pool[(i * 7) % len(pool)] if pool else 0, .95 + (i % 3) * .04)
+    h = zlib.crc32(who.encode())
+    pool = WOMEN_UK if who in FEMALE else US if country == 'en-US' else UK
+    a = pool[h % len(pool)]; b = pool[(h // 7 + 1 + h % (len(pool) - 1)) % len(pool)]
+    if b == a: b = pool[(pool.index(a) + 1) % len(pool)]
+    w = .55 + (h % 5) * .07
+    return ((a, w), (b, 1 - w), 'en-gb' if pool is not US else 'en-us', .92 + ((h >> 8) % 6) * .025)
 
-_v = None
+_k = None
 def job(a):
-    global _v
-    line, spk, ls = a
-    path = os.path.join(OUT, line['key'] + '.mp3')
-    if os.path.exists(path): return line['key'], True
-    if _v is None:
-        from piper_tts import PiperVoice
-        _v = PiperVoice.load(MODEL)
-    from piper_tts.config import SynthesisConfig
-    b = io.BytesIO(); w = wave.open(b, 'wb'); _v.synthesize_wav(line['text'], w, SynthesisConfig(speaker_id=spk, length_scale=ls, noise_scale=.6, noise_w_scale=.7)); w.close()
-    r = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'wav', '-i', '-', '-af', 'loudnorm=I=-16:TP=-1.5,silenceremove=start_periods=1:start_threshold=-45dB',
-                        '-ac', '1', '-ar', '22050', '-b:a', '40k', path], input=b.getvalue(), capture_output=True)
-    return line['key'], r.returncode == 0
+    global _k
+    line, spec = a
+    if _k is None:
+        from kokoro_onnx import Kokoro
+        _k = Kokoro(MODEL, VOICES)
+    import numpy as np
+    (v1, w1), (v2, w2), lang, speed = spec
+    style = w1 * _k.get_voice_style(v1) + w2 * _k.get_voice_style(v2)
+    audio, sr = _k.create(line['text'], voice=style, speed=speed, lang=lang)
+    audio = np.asarray(audio, dtype=np.float32)
+    dur = len(audio) / sr; words = max(1, len(line['text'].split()))
+    loud = float(np.sqrt(np.mean(audio ** 2))) if len(audio) else 0.0
+    problem = None
+    if dur < .25 * words * .5 or dur > words * .9 + 3: problem = f'length {dur:.2f}s for {words} words'
+    elif loud < .01: problem = 'silent'
+    pcm = (np.clip(audio, -1, 1) * 32767).astype('<i2').tobytes()
+    path = os.path.join(OUT + '.new', line['key'] + '.mp3')
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(sr), '-ac', '1', '-i', '-',
+                        '-af', 'loudnorm=I=-16:TP=-1.5', '-ar', '24000', '-b:a', '48k', path], input=pcm, capture_output=True)
+    if r.returncode != 0: problem = 'ffmpeg: ' + r.stderr.decode()[:200]
+    return line['key'], line['who'], round(dur, 2), problem
 
 if __name__ == '__main__':
-    lines = json.load(open(LINES)); os.makedirs(OUT, exist_ok=True)
-    order = sorted({l['who'] for l in lines if l['who'] not in FIXED})
-    jobs = [(l,) + speaker(l['who'], order) for l in lines]
-    ok = {}
-    with ProcessPoolExecutor(4) as ex:
-        for k, good in ex.map(job, jobs, chunksize=8):
-            if good: ok[k] = 1
-    keep = set(ok)
-    for f in os.listdir(OUT):
-        if f.endswith('.mp3') and f[:-4] not in keep: os.remove(os.path.join(OUT, f))  # lines that changed or went away
-    with open(os.path.join(OUT, 'index.js'), 'w') as f:
-        f.write('// site/voices/index.js: GENERATED by tools/voices/render.py. The recorded lines (site/voices.js plays them).\n')
-        f.write('window.SquarelessVoiceClips = ' + json.dumps(dict(sorted(ok.items())), separators=(',', ':')) + ';\n')
-    print(len(ok), 'of', len(lines), 'recorded')
+    lines = json.load(open(LINES)); site = json.load(open(SITE)); countries = site.get('story', {}).get('voices', {})
+    tmp = OUT + '.new'; shutil.rmtree(tmp, ignore_errors=True); os.makedirs(tmp)
+    specs = {}
+    for l in lines:
+        if l['who'] not in specs: specs[l['who']] = voice_for(l['who'], countries.get(l['who'].replace('story-', ''), 'en-GB'))
+    # a line already recorded with the same voice is kept as it is (so a re-run only records what is new)
+    old = {}
+    try: old = json.load(open(os.path.join(OUT, 'voices.json')))
+    except Exception: pass
+    same = lambda w: w in old and old[w] == {'mix': [list(specs[w][0]), list(specs[w][1])], 'lang': specs[w][2], 'speed': specs[w][3]}
+    res, todo = [], []
+    for l in lines:
+        src = os.path.join(OUT, l['key'] + '.mp3')
+        if same(l['who']) and os.path.exists(src): shutil.copy(src, os.path.join(tmp, l['key'] + '.mp3')); res.append((l['key'], l['who'], 0, None))
+        else: todo.append(l)
+    print(len(res), 'kept,', len(todo), 'to record')
+    with ProcessPoolExecutor(min(8, os.cpu_count() or 4)) as ex:
+        res += list(ex.map(job, [(l, specs[l['who']]) for l in todo], chunksize=6))
+    bad = [r for r in res if r[3]]
+    for k, who, d, p in bad: print('PROBLEM', who, k, p)
+    if bad or len(res) != len(lines): sys.exit(f'{len(bad)} of {len(lines)} lines failed their checks; site/voices left as it was')
+    with open(os.path.join(tmp, 'index.js'), 'w') as f:
+        f.write('// site/voices/index.js: GENERATED by tools/voices/render.py (Kokoro). The recorded lines (site/voices.js plays them).\n')
+        f.write('window.SquarelessVoiceClips = ' + json.dumps({k: 1 for k, *_ in sorted(res)}, separators=(',', ':')) + ';\n')
+    with open(os.path.join(tmp, 'voices.json'), 'w') as f: json.dump({w: {'mix': [list(s[0]), list(s[1])], 'lang': s[2], 'speed': s[3]} for w, s in sorted(specs.items())}, f, indent=1)
+    shutil.rmtree(OUT, ignore_errors=True); os.rename(tmp, OUT)
+    print(len(res), 'lines in all,', len(todo), 'recorded now,', len(specs), 'voices')

@@ -148,6 +148,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     d.className = 'line ' + (who === 'narrator' ? 'narrator' : who === 'player' ? 'player' : 'them');
     d.innerHTML = (name ? `<b>${esc(name)}</b>` : '') + esc(text);
     $('sc-lines').append(d); d.scrollIntoView({ block: 'nearest' });
+    if (who === 'narrator' && window.SquarelessVoices) window.SquarelessVoices.say('narrator', text);
     if (o && who === o.id){ S.say(o, text); if (anim) { anim.pose = ['think', 'point', 'shrug', 'wave'][Math.floor(Math.random() * 4)]; anim.t = 0; } }
   }
   function openScene(x, lines, acts, eyebrow){

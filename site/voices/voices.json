@@ -1,0 +1,492 @@
+{
+ "checkcaru": {
+  "mix": [
+   [
+    "am_puck",
+    0.7
+   ],
+   [
+    "am_eric",
+    0.3
+   ]
+  ],
+  "lang": "en-us",
+  "speed": 1.12
+ },
+ "danny": {
+  "mix": [
+   [
+    "am_onyx",
+    0.8
+   ],
+   [
+    "am_santa",
+    0.2
+   ]
+  ],
+  "lang": "en-us",
+  "speed": 0.92
+ },
+ "magnum": {
+  "mix": [
+   [
+    "bm_george",
+    0.7
+   ],
+   [
+    "bm_lewis",
+    0.3
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 0.95
+ },
+ "narrator": {
+  "mix": [
+   [
+    "bm_fable",
+    0.6
+   ],
+   [
+    "bm_daniel",
+    0.4
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 0.95
+ },
+ "ray": {
+  "mix": [
+   [
+    "am_liam",
+    0.7
+   ],
+   [
+    "am_adam",
+    0.3
+   ]
+  ],
+  "lang": "en-us",
+  "speed": 1.03
+ },
+ "story-alekhine": {
+  "mix": [
+   [
+    "bm_george",
+    0.8300000000000001
+   ],
+   [
+    "bm_lewis",
+    0.16999999999999993
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 0.92
+ },
+ "story-anderssen": {
+  "mix": [
+   [
+    "bm_george",
+    0.6900000000000001
+   ],
+   [
+    "bm_lewis",
+    0.30999999999999994
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 1.045
+ },
+ "story-blackburne": {
+  "mix": [
+   [
+    "bm_george",
+    0.8300000000000001
+   ],
+   [
+    "bm_fable",
+    0.16999999999999993
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 0.92
+ },
+ "story-botvinnik": {
+  "mix": [
+   [
+    "bm_lewis",
+    0.6200000000000001
+   ],
+   [
+    "bm_daniel",
+    0.3799999999999999
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 0.9450000000000001
+ },
+ "story-bronstein": {
+  "mix": [
+   [
+    "bm_fable",
+    0.6900000000000001
+   ],
+   [
+    "bm_george",
+    0.30999999999999994
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 1.02
+ },
+ "story-capablanca": {
+  "mix": [
+   [
+    "bm_george",
+    0.55
+   ],
+   [
+    "bm_lewis",
+    0.44999999999999996
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 0.9450000000000001
+ },
+ "story-chigorin": {
+  "mix": [
+   [
+    "bm_fable",
+    0.76
+   ],
+   [
+    "bm_lewis",
+    0.24
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 1.045
+ },
+ "story-euwe": {
+  "mix": [
+   [
+    "bm_fable",
+    0.55
+   ],
+   [
+    "bm_george",
+    0.44999999999999996
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 0.9950000000000001
+ },
+ "story-fischer": {
+  "mix": [
+   [
+    "am_echo",
+    0.6200000000000001
+   ],
+   [
+    "am_fenrir",
+    0.3799999999999999
+   ]
+  ],
+  "lang": "en-us",
+  "speed": 0.9950000000000001
+ },
+ "story-keres": {
+  "mix": [
+   [
+    "bm_lewis",
+    0.55
+   ],
+   [
+    "bm_george",
+    0.44999999999999996
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 1.045
+ },
+ "story-lasker": {
+  "mix": [
+   [
+    "bm_george",
+    0.76
+   ],
+   [
+    "bm_fable",
+    0.24
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 1.045
+ },
+ "story-marshall": {
+  "mix": [
+   [
+    "am_echo",
+    0.6200000000000001
+   ],
+   [
+    "am_onyx",
+    0.3799999999999999
+   ]
+  ],
+  "lang": "en-us",
+  "speed": 1.045
+ },
+ "story-menchik": {
+  "mix": [
+   [
+    "bf_alice",
+    0.8300000000000001
+   ],
+   [
+    "bf_lily",
+    0.16999999999999993
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 0.9450000000000001
+ },
+ "story-miles": {
+  "mix": [
+   [
+    "bm_fable",
+    0.6900000000000001
+   ],
+   [
+    "bm_lewis",
+    0.30999999999999994
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 0.9450000000000001
+ },
+ "story-morphy": {
+  "mix": [
+   [
+    "am_santa",
+    0.76
+   ],
+   [
+    "am_onyx",
+    0.24
+   ]
+  ],
+  "lang": "en-us",
+  "speed": 0.92
+ },
+ "story-nimzowitsch": {
+  "mix": [
+   [
+    "bm_george",
+    0.6900000000000001
+   ],
+   [
+    "bm_lewis",
+    0.30999999999999994
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 0.9450000000000001
+ },
+ "story-petrosian": {
+  "mix": [
+   [
+    "bm_george",
+    0.6900000000000001
+   ],
+   [
+    "bm_lewis",
+    0.30999999999999994
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 1.045
+ },
+ "story-pillsbury": {
+  "mix": [
+   [
+    "am_michael",
+    0.6200000000000001
+   ],
+   [
+    "am_onyx",
+    0.3799999999999999
+   ]
+  ],
+  "lang": "en-us",
+  "speed": 0.9450000000000001
+ },
+ "story-reti": {
+  "mix": [
+   [
+    "bm_lewis",
+    0.55
+   ],
+   [
+    "bm_daniel",
+    0.44999999999999996
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 1.02
+ },
+ "story-rubinstein": {
+  "mix": [
+   [
+    "bm_lewis",
+    0.55
+   ],
+   [
+    "bm_fable",
+    0.44999999999999996
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 1.045
+ },
+ "story-schlechter": {
+  "mix": [
+   [
+    "bm_lewis",
+    0.6200000000000001
+   ],
+   [
+    "bm_george",
+    0.3799999999999999
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 0.9950000000000001
+ },
+ "story-smyslov": {
+  "mix": [
+   [
+    "bm_george",
+    0.55
+   ],
+   [
+    "bm_daniel",
+    0.44999999999999996
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 0.9950000000000001
+ },
+ "story-spassky": {
+  "mix": [
+   [
+    "bm_daniel",
+    0.8300000000000001
+   ],
+   [
+    "bm_fable",
+    0.16999999999999993
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 0.92
+ },
+ "story-spielmann": {
+  "mix": [
+   [
+    "bm_george",
+    0.8300000000000001
+   ],
+   [
+    "bm_lewis",
+    0.16999999999999993
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 0.92
+ },
+ "story-staunton": {
+  "mix": [
+   [
+    "bm_george",
+    0.55
+   ],
+   [
+    "bm_lewis",
+    0.44999999999999996
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 0.92
+ },
+ "story-steinitz": {
+  "mix": [
+   [
+    "bm_lewis",
+    0.8300000000000001
+   ],
+   [
+    "bm_daniel",
+    0.16999999999999993
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 0.9450000000000001
+ },
+ "story-tal": {
+  "mix": [
+   [
+    "bm_george",
+    0.6900000000000001
+   ],
+   [
+    "bm_lewis",
+    0.30999999999999994
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 0.92
+ },
+ "story-tarrasch": {
+  "mix": [
+   [
+    "bm_fable",
+    0.6900000000000001
+   ],
+   [
+    "bm_george",
+    0.30999999999999994
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 1.02
+ },
+ "story-tartakower": {
+  "mix": [
+   [
+    "bm_fable",
+    0.55
+   ],
+   [
+    "bm_george",
+    0.44999999999999996
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 0.9700000000000001
+ },
+ "story-zukertort": {
+  "mix": [
+   [
+    "bm_lewis",
+    0.55
+   ],
+   [
+    "bm_daniel",
+    0.44999999999999996
+   ]
+  ],
+  "lang": "en-gb",
+  "speed": 1.045
+ }
+}

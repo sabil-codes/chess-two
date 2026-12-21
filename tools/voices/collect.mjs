@@ -28,7 +28,10 @@ for (const x of S.ladder()){
 }
 for (const [ch, list] of Object.entries(PACK.scenes || {})) for (const sc of list) for (const l of sc.lines || []){
   const x = S.find(l.who); if (x) add(S.register(x.o), l.text);
+  else if (l.who === 'narrator') add('narrator', l.text); // (v4.6) the story's narrator speaks too
 }
+// (v4.6) the factory's jokes the game page reads out under its overlay (victory, defeat, waiting)
+for (const set of ['victory', 'defeat', 'waiting']) for (const t of (PACK.bits && PACK.bits[set]) || []) add('narrator', t);
 const list = [...out.values()];
 fs.writeFileSync(process.argv[2] || '/tmp/voice-lines.json', JSON.stringify(list));
 console.log(list.length, 'lines,', new Set(list.map(l => l.who)).size, 'speakers');

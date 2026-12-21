@@ -36,7 +36,7 @@
     var k = clipKey(who, text);
     if (!clips || !clips[k] || !root.Audio) return null;
     return new Promise(function(ok){
-      var a = new root.Audio(BASE + k + '.mp3'), done = false, end = function(v){ if (!done){ done = true; if (playing === a) playing = null; ok(v); } };
+      var a = new root.Audio(BASE + k + '.' + (clips[k] === 1 ? 'mp3' : clips[k])), done = false, end = function(v){ if (!done){ done = true; if (playing === a) playing = null; ok(v); } };
       a.volume = opts.volume === undefined ? 1 : opts.volume;
       a.onended = function(){ end(true); };
       a.onerror = function(){ end(null); };
