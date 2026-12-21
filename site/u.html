@@ -21,6 +21,16 @@
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js" defer></script>
 <title>Player · Squareless Chess</title>
+<style>
+/* (overnight) recent form: one pixel block per game, newest on the right */
+.form8{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.form8 .bl{display:flex;gap:4px}
+.form8 .bl i{width:18px;height:18px;border-radius:3px;display:grid;place-items:center;font:900 10px/1 "Courier New",ui-monospace,monospace;font-style:normal;color:#06140d;
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.28);animation:formin .35s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--i) * 45ms)}
+.form8 .bl i.w{background:#5ef0c8}.form8 .bl i.l{background:#e8607a}.form8 .bl i.d{background:#9aa7a2}
+.form8 .sum{font-size:14px;color:var(--muted)}
+@keyframes formin{from{transform:translateY(-10px) scale(.4);opacity:0}}
+</style>
 </head>
 <body>
 <main class="container"></main>
@@ -56,6 +66,9 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
       }
       html += `</div></div>`;
 
+      { const res = (data.games || []).slice(0, 10).map(g => { const w = g.white.username === data.username; return g.winner === 'draw' ? 'd' : (w && g.winner === 'w') || (!w && g.winner === 'b') ? 'w' : 'l'; }).reverse();
+        if (res.length){ const n = k => res.filter(r => r === k).length;
+          html += `<div class="card rise form8"><h3 style="margin:0;font-size:16px">Recent form</h3><span class="bl" aria-label="Last ${res.length} games, oldest first">${res.map((r, i) => `<i class="${r}" style="--i:${i}">${r.toUpperCase()}</i>`).join('')}</span><span class="sum">${n('w')} won, ${n('l')} lost${n('d') ? `, ${n('d')} drawn` : ''}</span></div>`; } }
       html += `<div class="grid-2">`;
       html += `<div class="card rise"><h3>Turn-based</h3>`;
       html += `<div class="stat"><b class="num">${data.turns?.elo ?? 0}</b><span>${data.turns?.games ?? 0} games</span></div></div>`;
