@@ -12,7 +12,7 @@
 //                                                         bishop, 3 rook, 4 queen
 //                           'check' {by}                  by points at the other player
 //                           'over' {winner|null}          knockout and celebration, or a glove touch for a draw
-//                           'emote' {by, name, dur}       see EMOTES; anything else is left to the page's own poses
+//                           'emote' {by, name, dur, fn?}  see EMOTES, or fn(motor) fills the pose itself
 //   F.update(dt)            advance; F.view = camera wish {az, el, tight, ko}, F.fx = things to draw this frame
 //                           [{type: 'hit'|'block'|'whiff'|'step'|'fall'|'swing', x, y, z, power, kind, by}]
 //   F.on(fn)                the same things as they happen, for sounds: fn(fx)
@@ -111,7 +111,7 @@
       e = e || {}; const f = e.by && F[e.by], d = f && other(f);
       if (type === 'start') { F.phase = 'spar'; F.axis = F.axisTo = 0; F.cx = F.cz = 0; for (const k of ['near', 'far']) { const p = F[k]; if (!p) continue; p.em = null; p.def = p.plan = null; p.dizzy = p.down = 0; p.kx = p.kz = p.vx = p.vz = 0; enter(p); } nextAct = 1.9; return; }
       if (type === 'over') { over(e.winner && F[e.winner] ? e.winner : null); return; }
-      if (type === 'emote') { if (f && EMOTES[e.name]) f.em = { name: e.name, t: F.time, until: F.time + (e.dur || 2.4) }; return; }
+      if (type === 'emote') { if (f && (EMOTES[e.name] || e.fn)) f.em = { name: e.name, t: F.time, until: F.time + (e.dur || 2.4), fn: e.fn, from: e.from }; return; }
       if (F.phase !== 'spar' || !f || !d || f.state === 'enter' || d.state === 'enter') return;
       if (type === 'launch') {
         if (e.eta !== undefined && e.eta < 1.6) { // a capture is on its way: wind up now, land with it
@@ -145,7 +145,7 @@
     }
     function taunt(f, name, dur) { f.state = 'taunt'; f.M.feet = .6; f.M.play(name, { blend: .32, at: name === 'point' ? .1 : .3 }); f.until = F.time + Math.min(dur, f.M.pack.clips[name].dur - .1); }
     function enter(f) {
-      f.state = 'enter'; f.t0 = F.time + (f.k === 'near' ? 0 : .3); const h = home(f), s = f.k === 'near' ? -1 : 1; f.sx = h.x + s * 1.5; f.sz = h.z + (f.k === 'near' ? .35 : -.25);
+      f.state = 'enter'; f.t0 = F.time + (f.k === 'near' ? 0 : .3); const h = home(f), s = f.k === 'near' ? -1 : 1; f.goal = h; f.sx = h.x + s * 1.5; f.sz = h.z + (f.k === 'near' ? .35 : -.25);
       f.M.pos.x = f.sx; f.M.pos.z = f.sz; f.M.yaw = Math.atan2(h.x - f.sx, h.z - f.sz); f.M.feet = 0; f.M.snap(); f.M.play('run', { at: rnd(0, .5), rate: 1.05, blend: 0 });
     }
     function over(w) {
@@ -201,7 +201,7 @@
         if (F.phase === 'over' && f.k === F.winner && f.state !== 'strike' && f.state !== 'party') { f.state = 'party'; f.stage = 0; f.until = 0; M.feet = 0; }
         if (f.state === 'party' && now >= f.until) { const seq = ['winjump', 'fistpump', 'dance', 'cheer', 'groove'], n = seq[f.stage % seq.length]; f.stage++; M.play(n, { blend: .35 }); f.until = now + (M.clip.loop ? M.clip.dur * (n === 'cheer' ? 2 : 1.5) : M.clip.dur - .15); }
         // an emote the player asked for, when the hands are free
-        if (f.em) { if (now > f.em.until || f.state === 'fall') { if (f.state === 'emote') guard(f, .35); f.em = null; } else if (f.state === 'guard' || f.state === 'taunt') { const l = EMOTES[f.em.name]; f.state = 'emote'; M.feet = f.em.name === 'point' || f.em.name === 'clap' ? 1 : 0; M.play(l[Math.floor(rnd(0, l.length * .999))], { blend: .3 }); } else if (f.state === 'emote' && M.done()) M.play(M.name, { blend: .3 }); }
+        if (f.em) { if (now > f.em.until || f.state === 'fall') { if (f.state === 'emote') guard(f, .35); f.em = null; } else if (f.state === 'guard' || f.state === 'taunt') { const l = EMOTES[f.em.name]; f.state = 'emote'; M.feet = f.em.name === 'point' || f.em.name === 'clap' ? 1 : 0; if (f.em.fn) { if (f.em.from) f.em.from(); f.em.until = Math.max(f.em.until, now + 1.2); M.pose(f.em.fn, .3); } else M.play(l[Math.floor(rnd(0, l.length * .999))], { blend: .3 }); } else if (f.state === 'emote' && M.done()) M.play(M.name, { blend: .3 }); }
         // cover up or slip in time
         if (f.def && now >= f.def.at) { const D = f.def; if (free(f)) { f.state = 'cover'; M.play(D.name, { at: D.from, blend: .16, rate: 1 }); f.until = now + (M.clip.dur - D.from) * .92; f.dl = D.last; } f.def = null; }
         if (f.state === 'cover') { const s = o && o.plan, busy = s && s.hits.some(x => !x.done && x.res === 'block'); if (M.name === 'block' && busy && M.t > .38) M.rate = .12; else M.rate = 1; if (M.t > M.clip.dur * .9) guard(f, .25); }

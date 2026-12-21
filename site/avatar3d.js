@@ -1,14 +1,18 @@
-// site/avatar3d.js: 3D players for Squareless Chess (Three.js r147). The people are MakeHuman (CC0) characters exported as
+// site/avatar3d.js: 3D players for Squareless Chess (Three.js r188). The people are MakeHuman (CC0) characters exported as
 // light glTF files in site/avatars3d/ (one per look: the Chud and the Normie in three body types, the parody characters
 // and the outfit skins). Gear is small shapes drawn here and fixed to the skeleton. Poses are functions of time that turn
 // the skeleton's bones, so every emote works on every character.
 // UMD: window.ChessTwoAvatar3D / module.exports. Needs THREE passed in, and site/avatars.js for the data. The glTF loader
-// (site/vendor/GLTFLoader.js and SkeletonUtils.js, from Three.js r147) is loaded the first time a model is needed.
+// (site/vendor/GLTFLoader.js and SkeletonUtils.js, from Three.js r188) is loaded the first time a model is needed.
 //
 //   build(T, spec, A)            -> avatar: { root, spec, ready, whenReady, pose(name, t, time), dispose() }
 //                                   (about 1 unit tall, facing +z; the model fills root in once its file has loaded)
 //   createStage(T, opts)         -> stage: one small WebGL renderer that draws avatars into 2D canvases:
 //                                   stage.draw(ctx2d, w, h, avatar, {view: 'front'|'back', name, t, time})
+//                                   stage.drawBattle(ctx2d, w, h, {near, far, kick}) -> both players in the boxing ring
+//                                   stage.fight -> the match once it has loaded (site/fight3d.js): .event(type, data), .on(fn)
+//   Recorded motion: once avatars3d/motion.bin has loaded, poses play recorded moves through site/motion3d.js and
+//   drawBattle draws the ring of site/arena3d.js. Until then (or without them) the drawn poses below are used.
 //   modelFor(spec)               which model file a look uses; MODELS lists them all
 //   POSES                        every pose name animate() knows (emotes use these)
 ;(function(root, factory){
@@ -69,6 +73,20 @@
       x.send();
     }); });
     return cache[name];
+  }
+
+  // ---- recorded motion and the ring: loaded once, after the first model is in ----
+  var MOTION = null, motionP = null, motionOff = false;
+  function loadMotion(){
+    if (motionP) return motionP;
+    if (motionOff || typeof document === 'undefined') return Promise.resolve(null);
+    var need = [['ChessTwoMotion3D', 'motion3d.js'], ['ChessTwoFight3D', 'fight3d.js'], ['ChessTwoArena3D', 'arena3d.js']];
+    motionP = Promise.all(need.map(function(n){ return GLOBAL[n[0]] ? null : script(BASE + n[1]); })).then(function(){ return new Promise(function(ok, bad){
+      var x = new XMLHttpRequest(); x.open('GET', BASE + 'avatars3d/motion.bin'); x.responseType = 'arraybuffer';
+      x.onload = function(){ if (x.status && x.status !== 200 && x.status !== 304) return bad(new Error('motion.bin: HTTP ' + x.status)); try { ok(GLOBAL.ChessTwoMotion3D.parse(x.response)); } catch (e) { bad(e); } };
+      x.onerror = function(){ bad(new Error('motion.bin did not load')); }; x.send();
+    }); }).then(function(pack){ MOTION = pack; return pack; }).catch(function(e){ motionOff = true; if (typeof console !== 'undefined') console.warn('player motion', e); return null; });
+    return motionP;
   }
 
   function toonKit(T){
@@ -174,7 +192,7 @@
     loadModel(T, name).then(function(gltf){
       if (disposed) return;
       attach(T, av, gltf, spec, A, kit, G);
-      done(av);
+      loadMotion(); done(av);
     }).catch(function(e){ av.failed = String(e && e.message || e); if (typeof console !== 'undefined') console.warn('avatar model', name, e); done(av); });
     return av;
   }
@@ -255,7 +273,7 @@
         torso: fitGear(T, av, bones.spine_03 || bones.head, new T.Vector3().setFromMatrixPosition((bones.spine_03 || bones.head).matrixWorld), hw * 1.9, .14, .13, false),
         hand: fitGear(T, av, bones.hand_l || bones.head, new T.Vector3().setFromMatrixPosition((bones.hand_l || bones.head).matrixWorld), hw, 0, HR_OLD, true)
       };
-      addGear(T, av, spec, kit.mat, G, groups);
+      addGear(T, av, spec, kit.mat, G, groups); av.handGear = groups.hand;
       // (v4.6) held items were drawn for the old cartoon hands: about twice as big in a real hand reads as held
       groups.hand.scale.multiplyScalar(1.8);
       // ... in the palm, not at the wrist, pointing the way the fingers point (upright when the arm is raised)
@@ -299,6 +317,7 @@
   function rot(av, name, x, y, z, order){
     var b = av.bones[name]; if (!b) return;
     _e.set(x || 0, y || 0, z || 0, order || 'XYZ'); _q.setFromEuler(_e);
+    if (av.sink && av.sink(name, _q)) return; // the motion layer takes the big bones and blends them itself
     if (av._ease < 1){ _q2.copy(av.rest[name]).multiply(_q); b.quaternion.slerp(_q2, av._ease); } // glide toward the pose
     else b.quaternion.copy(av.rest[name]).multiply(_q);
   }
@@ -306,7 +325,7 @@
     av.root.rotation.y = av.baseYaw + (pose.spin || 0);
     if (!av.bones) return; // still loading
     if (!_e){ _e = new av.T.Euler(); _q = new av.T.Quaternion(); _q2 = new av.T.Quaternion(); }
-    if (av.model) av.model.position.y = (pose.bob || 0);
+    if (av.sink) av.sinkBob = pose.bob || 0; else if (av.model) av.model.position.y = (pose.bob || 0);
     rot(av, 'spine_01', 0, pose.hy || 0, 0);
     rot(av, 'spine_02', (pose.sx || 0) * .5, (pose.sy || 0) * .5, -(pose.sz || 0) * .5);
     rot(av, 'spine_03', (pose.sx || 0) * .5, (pose.sy || 0) * .5, -(pose.sz || 0) * .5);
@@ -344,15 +363,54 @@
     av.morphs.forEach(function(o){ var d = o.morphTargetDictionary, I = o.morphTargetInfluences;
       for (var n in d) I[d[n]] = n === 'open' ? f.open : (f[n] || 0); });
   }
-  function animate(av, name, t, time){
-    animatePose(av, name, t, time);
-    face(av, name || 'idle', time || 0);
+  // which recorded move plays for a pose; the others stay drawn (above) but go through the same blending
+  var CLIPS = { cheer: 'fistpump', dance: 'dance', clap: 'clap', point: 'point', shuffle: 'shuffle', groove: 'groove', win: 'winjump', lose: 'hurt', walk: 'walk', run: 'run', stance: 'guard', stomp: 'tantrum' };
+  function clipFor(av, name){ if (name === 'idle') return av.posture >= .3 && av.posture < .85 && !(av.spec && av.spec.skin) ? 'stand' : ''; return CLIPS[name] || ''; }
+  // a drawn pose as a source for the motion layer
+  function drawnPose(av, get){
+    return function(M){ var o = get(); for (var i = 0; i < M.L.length; i++) M.L[i] = i % 4 === 3 ? 1 : 0; av.sink = M.setTurn; av._ease = 1; animatePose(av, o.name, o.t, o.time, true); av.sink = null; M.R[1] = av.sinkBob || 0; };
   }
-  function animatePose(av, name, t, time){
+  function animate(av, name, t, time){
+    name = name || 'idle';
+    var M = MOTION && av.ready && GLOBAL.ChessTwoMotion3D ? av.motor || (av.motor = GLOBAL.ChessTwoMotion3D.createMotor(av.T, av, MOTION)) : null;
+    if (!M){ animatePose(av, name, t, time); face(av, name, time || 0); return; }
+    if (av.baseYaw === undefined) av.baseYaw = 0;
+    var dt = av._mt === undefined ? -1 : time - av._mt, jump = !(dt >= 0 && dt < .25), clip = clipFor(av, name); av._mt = time;
+    if (av.model) av.model.position.y = 0;
+    av._pose = { name: name, t: t, time: time };
+    if (jump || av._mn !== name || t < (av._mts || 0) - .3){
+      if (jump) M.snap();
+      if (clip) M.play(clip, { at: jump ? (LOOP[name] || name === 'idle' ? time : t) : 0, blend: jump ? 0 : .3 }); else M.pose(av._drawn || (av._drawn = drawnPose(av, function(){ return av._pose; })), .3);
+      if (!clip) M.clip = null;
+    } else if (clip && M.done()) M.play(clip, { blend: .3 });
+    av._mn = name; av._mts = t; av._ease = jump ? 1 : 1 - Math.exp(-dt * 10);
+    M.pos.x = M.pos.z = 0; M.yaw = 0; M.look = null; M.feet = name === 'stance' ? 1 : 0; M.posture = name === 'stance' ? clamp((.45 - av.posture) * .3, 0, .16) : 0;
+    av.root.rotation.y = av.baseYaw;
+    if (clip) fingers(av, name === 'stance' || name === 'run' || name === 'win' || name === 'cheer' ? 1 : name === 'point' ? .12 : .25, name === 'point');
+    M.step(jump ? 0 : dt); if (jump){ M.pos.x = M.pos.z = 0; }
+    petIdle(av, time); face(av, name, time || 0);
+  }
+  // hands for recorded moves: open, curled, or one finger out for a point (the pointing hand is the right one, *_r)
+  function fingers(av, f, point){
+    if (!_e){ _e = new av.T.Euler(); _q = new av.T.Quaternion(); _q2 = new av.T.Quaternion(); }
+    ['l', 'r'].forEach(function(sfx){
+      ['index', 'middle', 'ring', 'pinky'].forEach(function(fn, i){ var c = point && sfx === 'r' ? (i ? 1 : 0) : f; for (var j = 1; j <= 3; j++) rot(av, fn + '_0' + j + '_' + sfx, (RELAX + i * .05) * (1 - c) * (point && sfx === 'r' && !i ? .15 : 1) + c * (j === 1 ? 1.35 : 1.45), 0, 0); });
+      rot(av, 'thumb_02_' + sfx, f * .5, 0, 0); rot(av, 'thumb_03_' + sfx, f * .6, 0, 0);
+    });
+  }
+  // faces in the ring: set jaws, winces, dazed looks
+  var FIGHT_FACE = { guard: { frown: .25, browsUp: 0 }, strike: { frown: .7, open: .18 }, cover: { frown: .6 }, stun: { frown: .7, open: .4, browsUp: .6 }, fall: { frown: .5, open: .7, browsUp: .9 }, floor: { frown: .4, open: .3, browsUp: .4 },
+    getup: { frown: .8 }, taunt: { smile: .75, browsUp: .5, open: .12 }, party: { smile: 1, open: .4, browsUp: .4 }, enter: { smile: .15, open: .15 }, emote: { smile: .8, browsUp: .3 } };
+  function fightFace(av, state, dt){
+    if (!av.morphs || !av.morphs.length) return; var want = FIGHT_FACE[state] || FIGHT_FACE.guard, f = av.face, k = 1 - Math.exp(-(dt || .016) * 16), time = nowMs() / 1000, talking = av.voiceKey && TALK[av.voiceKey] > nowMs();
+    ['smile', 'frown', 'browsUp', 'open'].forEach(function(n){ var w = want[n] || 0; if (n === 'open' && talking) w = Math.max(w, .12 + .5 * Math.abs(Math.sin(time * 14.3)) * (.65 + .35 * Math.sin(time * 3.7))); f[n] = (f[n] || 0) + (w - (f[n] || 0)) * (n === 'open' && talking ? 1 : k); });
+    av.morphs.forEach(function(o){ var d = o.morphTargetDictionary, I = o.morphTargetInfluences; for (var n in d) I[d[n]] = f[n] || 0; });
+  }
+  function animatePose(av, name, t, time, sunk){
     if (av.baseYaw === undefined) av.baseYaw = 0;
     // frame to frame the bones glide toward each new pose (about 70 ms), so switching poses never snaps
     var dt = av._lt === undefined ? 0 : time - av._lt; av._lt = time;
-    av._ease = dt > 0 && dt < .2 ? 1 - Math.exp(-dt * 10) : 1;
+    if (!sunk) av._ease = dt > 0 && dt < .2 ? 1 - Math.exp(-dt * 10) : 1;
     var P = av.posture, s = Math.sin;
     // idle: the chud hunches, trembles and glances around; higher tiers stand tall with a slow breath
     // the chud shivers: a slow, soft shiver (a fast one aliased into jerks at 30 to 60 frames a second)
@@ -417,6 +475,8 @@
   // showcases, the shop, the character page, you in the corner of the game) had key 1.6 + sky .55 + room light .9 on
   // cloth: about 2.2 on a light shirt, so it came out white and looked highlighted. Now a key-lit light surface sums to
   // about 1.5 and its shadow side to about .65, the same on every stage. tools/check.mjs measures it in Chrome.
+  // (r188) lights are in physical units now: the same picture needs the old numbers times pi, done where they are set.
+  var PI = Math.PI;
   var LIGHT = { exposure: 1.0, envSkin: .22, envCloth: .3, envMetal: .85,
     single: { sky: .38, key: .95, fill: .22 }, battle: { sky: .3, key: .55, fill: .15, spot: .7 } };
   // ---- a stage: one WebGL renderer drawing avatars into ordinary 2D canvases ----
@@ -456,10 +516,10 @@
     renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = LIGHT.exposure; // film-like light, not overexposed (see LIGHT)
     var scene = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, .05, 30);
     roomEnv(T, renderer, scene);
-    var hemi = new T.HemisphereLight(0xfff4e8, 0x2a2e3a, .55); scene.add(hemi);
-    var key = new T.DirectionalLight(0xfff1e0, 1.6); key.position.set(1.5, 2.5, 2.5); scene.add(key);
+    var hemi = new T.HemisphereLight(0xfff4e8, 0x2a2e3a, .55 * PI); scene.add(hemi);
+    var key = new T.DirectionalLight(0xfff1e0, 1.6 * PI); key.position.set(1.5, 2.5, 2.5); scene.add(key);
     // a soft fill from the camera's side, so the shadow side of a face is never muddy (no rim light: it read as a glow)
-    var fill = new T.DirectionalLight(0xe8eeff, LIGHT.single.fill); fill.position.set(-1.8, 1.2, 2.2); scene.add(fill);
+    var fill = new T.DirectionalLight(0xe8eeff, LIGHT.single.fill * PI); fill.position.set(-1.8, 1.2, 2.2); scene.add(fill);
     var shadowTex = radial(T, [[0, 'rgba(0,0,0,.62)'], [.45, 'rgba(0,0,0,.35)'], [1, 'rgba(0,0,0,0)']]);
     var blob = function(r){ var m = new T.Mesh(new T.PlaneGeometry(r * 2, r * 2).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, toneMapped: false })); m.position.y = .002; m.renderOrder = 1; return m; };
     var shadow = blob(.3); scene.add(shadow);
@@ -475,14 +535,57 @@
     });
     floorGroup.visible = false; scene.add(floorGroup);
     var spots = ['near', 'far'].map(function(k){
-      var L = new T.SpotLight(0xffe2b8, LIGHT.battle.spot, 0, .55, .6, 0); L.position.set(BATTLE[k].x + .6, 3.2, BATTLE[k].z + 1.2); L.target.position.set(BATTLE[k].x, .45, BATTLE[k].z);
+      var L = new T.SpotLight(0xffe2b8, LIGHT.battle.spot * PI, 0, .55, .6, 0); L.position.set(BATTLE[k].x + .6, 3.2, BATTLE[k].z + 1.2); L.target.position.set(BATTLE[k].x, .45, BATTLE[k].z);
       L.visible = false; scene.add(L); scene.add(L.target); return L;
     });
     var dpr = Math.min(2, (typeof devicePixelRatio === 'number' ? devicePixelRatio : 1));
     function size(w, h){ var pw = Math.max(1, Math.round(w * dpr)), ph = Math.max(1, Math.round(h * dpr)); if (canvas.width !== pw || canvas.height !== ph) renderer.setSize(pw, ph, false); }
     function waitFor(av, again){ if (!av.ready && !av._waiting){ av._waiting = true; av.whenReady.then(function(){ av._waiting = false; if (av.ready) again(); }); } }
+    // ---- the boxing ring (site/arena3d.js), used as soon as both models and the recorded motion are in ----
+    var arena = null, ringLast = 0, slow = 0, seen = { near: {}, far: {} }, ctl = { q: startQuality(), scale: 1 };
+    function ringBattle(ctx, w, h, sides){
+      if (!MOTION || !GLOBAL.ChessTwoArena3D || ringBattle.off || opts.ring === false) return false;
+      var on = ['near', 'far'].filter(function(k){ return sides[k]; });
+      if (!on.length || !on.every(function(k){ return sides[k].av.ready; })) return false;
+      try {
+        if (!arena){
+          arena = GLOBAL.ChessTwoArena3D.createArena(T, renderer, { fight: GLOBAL.ChessTwoFight3D, motion: GLOBAL.ChessTwoMotion3D, pack: MOTION, quality: ctl.q, env: function(sc){ roomEnv(T, renderer, sc); } });
+          stage.fight = arena.fight; stage.arena = arena; waiting.splice(0).forEach(function(e){ arena.fight.event(e[0], e[1]); });
+          arena.fight.on(function(e){ try { if (typeof CustomEvent === 'function' && GLOBAL.dispatchEvent) GLOBAL.dispatchEvent(new CustomEvent('squareless-fight', { detail: e })); } catch (x) {} });
+        }
+        ['near', 'far'].forEach(function(k){ arena.setSide(k, sides[k] ? sides[k].av : null); if (sides[k]) follow(k, sides[k]); });
+        var now = nowMs(), real = ringLast ? (now - ringLast) / 1000 : 1 / 60; ringLast = now; govern(real);
+        var dpr0 = dpr; dpr = dpr0 * ctl.scale; size(w, h); dpr = dpr0;
+        on.forEach(function(k){ var av = sides[k].av; if (!av.tick) av.tick = function(d, M, state){ fightFace(av, state, d); }; });
+        arena.render(canvas.width, canvas.height, opts.step || Math.min(real, .05));
+        ctx.clearRect(0, 0, w, h); ctx.drawImage(canvas, 0, 0, w, h);
+        return true;
+      } catch (e) { ringBattle.off = true; if (typeof console !== 'undefined') console.warn('boxing ring', e); try { if (arena) arena.dispose(); } catch (x) {} arena = null; stage.fight = null; renderer.setRenderTarget(null); renderer.toneMapping = T.ACESFilmicToneMapping; return false; }
+    }
+    // the page says what each player is doing in words ('run', 'stance', 'win', an emote); the match takes its cues from them
+    function follow(k, s){
+      var F = arena.fight, m = seen[k], n = s.name || 'idle', again = n !== m.name || (s.t || 0) < (m.t || 0) - .2; m.t = s.t || 0;
+      if (!again) return; m.name = n;
+      if (n === 'run'){ if (F.phase !== 'spar' || F.time - (F.startT || -9) > 3){ F.startT = F.time; F.event('start'); } }
+      else if (n === 'stance'){ if (F.phase !== 'spar'){ F.startT = F.time; F.event('start'); } }
+      else if (n === 'win'){ if (F.phase !== 'over') F.event('over', { winner: k }); }
+      else if (n === 'lose'){ if (F.phase !== 'over') F.event('over', { winner: k === 'near' ? 'far' : 'near' }); }
+      else if (n !== 'idle' && n !== 'walk'){ var av = s.av, o = { name: n, t: 0, time: 0 }, t0 = F.time; F.event('emote', { by: k, name: n, dur: DUR, fn: CLIPS[n] ? null : drawnPose(av, function(){ o.t = F.time - t0; o.time = F.time; return o; }), from: function(){ t0 = F.time; } }); }
+    }
+    // keep it smooth: when frames come late for a while, give up the costliest extra first
+    function startQuality(){ try { if ((GLOBAL.matchMedia && GLOBAL.matchMedia('(max-width: 860px)').matches) || (GLOBAL.navigator && GLOBAL.navigator.deviceMemory && GLOBAL.navigator.deviceMemory <= 4)) return 2; } catch (e) {} return 3; }
+    function govern(real){
+      if (real > .25) return; // a hidden tab or a pause, not a slow device
+      slow = slow * .96 + (real > 1 / 45 ? 1 : 0) * .04; ctl.n = (ctl.n || 0) + 1;
+      if (ctl.n < 90 || slow < .55) return; ctl.n = 0; slow = 0;
+      if (ctl.q === 3) ctl.q = 2; else if (ctl.scale > .75) ctl.scale = .7; else if (ctl.q > 0) ctl.q--; else { stage.halfRate = true; return; }
+      arena.setQuality(ctl.q);
+    }
+    var waiting = [];
     var stage = {
-      renderer: renderer, scene: scene, BATTLE: BATTLE,
+      renderer: renderer, scene: scene, BATTLE: BATTLE, fight: null, arena: null, halfRate: false, quality: ctl,
+      // tell the match what happened on the board; kept until the ring is up
+      fightEvent: function(type, data){ if (arena) arena.fight.event(type, data); else if (type === 'start' || type === 'over'){ waiting.length = 0; waiting.push([type, data]); } },
       // one avatar, full body. view 'front': it faces you (your opponent); 'back': seen from behind, a little to the side (you)
       draw: function(ctx, w, h, av, o){
         o = o || {};
@@ -493,7 +596,7 @@
         av.baseYaw = o.yaw !== undefined ? o.yaw : o.view === 'back' ? BACK_YAW : -.35;
         animate(av, o.name || 'idle', o.t || 0, o.time || 0);
         av.root.position.set(o.x || 0, 0, 0); shadow.position.x = o.x || 0; shadow.visible = true; floorGroup.visible = false;
-        hemi.intensity = LIGHT.single.sky; key.intensity = LIGHT.single.key; fill.intensity = LIGHT.single.fill; spots.forEach(function(L){ L.visible = false; });
+        hemi.intensity = LIGHT.single.sky * PI; key.intensity = LIGHT.single.key * PI; fill.intensity = LIGHT.single.fill * PI; spots.forEach(function(L){ L.visible = false; });
         cam.fov = 26; cam.aspect = w / h; cam.position.set(0, .6, 2.45); cam.lookAt(0, .5, 0); cam.updateProjectionMatrix();
         var parent = av.root.parent; scene.add(av.root); renderer.render(scene, cam); scene.remove(av.root); if (parent) parent.add(av.root);
         av.root.position.set(0, 0, 0); shadow.position.x = 0;
@@ -501,11 +604,12 @@
       },
       // both players on one stage (the game's battle column). sides: { near: {av, name, t, time, x, yaw}, far: {...} }
       drawBattle: function(ctx, w, h, sides){
+        if (ringBattle(ctx, w, h, sides)) return;
         size(w, h);
         var L = w / h > 1.2 ? BATTLE_WIDE : BATTLE;
         ['near', 'far'].forEach(function(k, i){ pools[k].position.set(L[k].x, .001, L[k].z); shadows[k].position.z = L[k].z;
           spots[i].position.set(L[k].x + .6, 3.2, L[k].z + 1.2); spots[i].target.position.set(L[k].x, .45, L[k].z); spots[i].target.updateMatrixWorld(); });
-        shadow.visible = false; floorGroup.visible = true; hemi.intensity = LIGHT.battle.sky; key.intensity = LIGHT.battle.key; fill.intensity = LIGHT.battle.fill;
+        shadow.visible = false; floorGroup.visible = true; hemi.intensity = LIGHT.battle.sky * PI; key.intensity = LIGHT.battle.key * PI; fill.intensity = LIGHT.battle.fill * PI;
         var added = [];
         ['near', 'far'].forEach(function(k, i){
           var s = sides[k]; spots[i].visible = !!s; pools[k].visible = shadows[k].visible = !!(s && s.av.ready);
@@ -529,7 +633,7 @@
         // a player whose 3D model is still on its way shows its picture meanwhile (on a phone that can take a few seconds)
         ['far', 'near'].forEach(function(k){ var s = sides[k]; if (s && !s.av.ready) picSide(ctx, w, h, k, s, true); });
       },
-      dispose: function(){ renderer.dispose(); }
+      dispose: function(){ if (arena) arena.dispose(); renderer.dispose(); }
     };
     return stage;
   }
@@ -580,5 +684,5 @@
     return stage;
   }
 
-  return { build: build, MODEL_DIR: MODEL_DIR, skinnedBox: skinnedBox, createStage: createStage, pictureStage: pictureStage, BATTLE: BATTLE, BATTLE_WIDE: BATTLE_WIDE, BACK_YAW: BACK_YAW, animate: animate, POSES: POSES, DUR: DUR, modelFor: modelFor, MODELS: MODELS, attach: attach, TIER_DYE: TIER_DYE };
+  return { build: build, loadMotion: loadMotion, get motion(){ return MOTION; }, MODEL_DIR: MODEL_DIR, skinnedBox: skinnedBox, createStage: createStage, pictureStage: pictureStage, BATTLE: BATTLE, BATTLE_WIDE: BATTLE_WIDE, BACK_YAW: BACK_YAW, animate: animate, POSES: POSES, DUR: DUR, modelFor: modelFor, MODELS: MODELS, attach: attach, TIER_DYE: TIER_DYE };
 });

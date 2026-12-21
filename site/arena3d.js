@@ -53,7 +53,7 @@
   const BLUR = `uniform sampler2D tex; uniform vec2 dir; varying vec2 vUv; void main(){ vec3 c = texture2D(tex, vUv).rgb * 0.227; c += (texture2D(tex, vUv + dir * 1.385).rgb + texture2D(tex, vUv - dir * 1.385).rgb) * 0.316; c += (texture2D(tex, vUv + dir * 3.231).rgb + texture2D(tex, vUv - dir * 3.231).rgb) * 0.0703; gl_FragColor = vec4(c, 1.0); }`;
   const FINISH = `uniform sampler2D tex; uniform sampler2D glow; uniform float uGlow; uniform float uHit; uniform vec2 uAt; uniform float uAsp; uniform float uT; varying vec2 vUv;
     vec3 film(vec3 x){ // a gentle film curve: true midtones, soft highlights
-      x *= 0.92; vec3 a = x * (2.51 * x + 0.03), b = x * (2.43 * x + 0.59) + 0.14; return clamp(a / b, 0.0, 1.0); }
+      x *= 0.56; vec3 a = x * (2.51 * x + 0.03), b = x * (2.43 * x + 0.59) + 0.14; return clamp(a / b, 0.0, 1.0); }
     void main(){
       vec2 d = vUv - uAt; float r = length(d * vec2(uAsp, 1.0)); vec2 k = d * uHit * 0.035 * smoothstep(0.08, 0.6, r);
       vec3 c; if (uHit > 0.01){ c = vec3(texture2D(tex, vUv - k * 1.3).r, texture2D(tex, vUv - k).g, texture2D(tex, vUv - k * 0.7).b) * 0.5; c += texture2D(tex, vUv - k * 2.0).rgb * 0.3; c += texture2D(tex, vUv - k * 3.0).rgb * 0.2; } else c = texture2D(tex, vUv).rgb;
@@ -71,36 +71,37 @@
     const RING = 1.5, ring = new T.Group(); scene.add(ring);
     // the canvas: a chessboard, worn in the middle, made once in code
     const tex = (() => { const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d'), n = 8, s = 1024 / n; let seed = 5; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { x.fillStyle = (i + j) % 2 ? '#8f6f4c' : '#d9c6a2'; x.fillRect(i * s, j * s, s, s); }
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { x.fillStyle = (i + j) % 2 ? '#4b3a2c' : '#9c8562'; x.fillRect(i * s, j * s, s, s); }
       x.globalAlpha = .05; for (let i = 0; i < 1400; i++) { x.fillStyle = r() < .5 ? '#000' : '#fff'; const w = 20 + r() * 160; x.fillRect(r() * 1024, r() * 1024, w, 1 + r() * 1.5); } x.globalAlpha = 1;
       const g = x.createRadialGradient(512, 512, 60, 512, 512, 720); g.addColorStop(0, 'rgba(255,240,214,.16)'); g.addColorStop(.55, 'rgba(30,18,10,.05)'); g.addColorStop(1, 'rgba(20,10,6,.6)'); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024);
       const t = own(new T.CanvasTexture(c)); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; })();
     const floor = new T.Mesh(own(new T.PlaneGeometry(RING * 2 + .3, RING * 2 + .3).rotateX(-Math.PI / 2)), own(new T.MeshStandardMaterial({ map: tex, roughness: .82, metalness: 0, envMapIntensity: .25 }))); floor.receiveShadow = true; ring.add(floor);
     const apron = new T.Mesh(own(new T.BoxGeometry(RING * 2 + .34, .5, RING * 2 + .34)), own(new T.MeshStandardMaterial({ color: 0x141a26, roughness: .9 }))); apron.position.y = -.256; ring.add(apron);
+    const sides = []; // what stands between the camera and the players is not drawn
     // posts topped like rooks, and three ropes that sag and shake when somebody hits them
-    { const parts = [], M = (x, y, z) => new T.Matrix4().makeTranslation(x, y, z);
-      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = sx * RING, z = sz * RING, c = sx * sz > 0 ? 0x9a2026 : 0x1c479c; parts.push([new T.CylinderGeometry(.04, .046, .98, 14), 0x2a2f3a, M(x, .49, z)], [new T.CylinderGeometry(.062, .05, .07, 14), 0xc89b45, M(x, 1.0, z)], [new T.CylinderGeometry(.066, .066, .03, 14), 0xc89b45, M(x, 1.05, z)]);
+    { const M = (x, y, z) => new T.Matrix4().makeTranslation(x, y, z), mat = own(new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .15 }));
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const parts = [], x = sx * RING, z = sz * RING, c = sx * sz > 0 ? 0x9a2026 : 0x1c479c; parts.push([new T.CylinderGeometry(.04, .046, .98, 14), 0x2a2f3a, M(x, .49, z)], [new T.CylinderGeometry(.062, .05, .07, 14), 0xc89b45, M(x, 1.0, z)], [new T.CylinderGeometry(.066, .066, .03, 14), 0xc89b45, M(x, 1.05, z)]);
         for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; parts.push([new T.BoxGeometry(.03, .04, .02), 0xc89b45, new T.Matrix4().compose(new T.Vector3(x + Math.cos(a) * .052, 1.085, z + Math.sin(a) * .052), new T.Quaternion().setFromEuler(new T.Euler(0, Math.PI / 2 - a, 0)), new T.Vector3(1, 1, 1))]); }
-        parts.push([new T.BoxGeometry(.075, .62, .075), c, M(x - sx * .06, .56, z - sz * .06)]); }
-      const posts = new T.Mesh(own(join(T, parts)), own(new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .15 }))); posts.castShadow = true; ring.add(posts); }
+        parts.push([new T.BoxGeometry(.075, .62, .075), c, M(x - sx * .06, .56, z - sz * .06)]);
+        const post = new T.Mesh(own(join(T, parts)), mat); post.castShadow = true; ring.add(post); sides.push({ m: post, x, z, at: .55 }); } }
     const ropeU = { uShake: { value: new T.Vector4(0, 0, 0, 0) }, uTime: { value: 0 } };
-    { const parts = []; [[.36, 0xe9e4d8], [.58, 0xb3262b], [.8, 0xe9e4d8]].forEach(([y, c]) => { for (let s = 0; s < 4; s++) { const g = new T.CylinderGeometry(.0105, .0105, RING * 2 - .1, 7, 18, true).rotateZ(Math.PI / 2); parts.push([g, c, new T.Matrix4().makeRotationY(s * Math.PI / 2).multiply(new T.Matrix4().makeTranslation(0, y, RING))]); } });
+    { const four = [[], [], [], []]; [[.36, 0xe9e4d8], [.58, 0xb3262b], [.8, 0xe9e4d8]].forEach(([y, c]) => { for (let s = 0; s < 4; s++) { const parts = four[s]; const g = new T.CylinderGeometry(.0105, .0105, RING * 2 - .1, 7, 18, true).rotateZ(Math.PI / 2); parts.push([g, c, new T.Matrix4().makeRotationY(s * Math.PI / 2).multiply(new T.Matrix4().makeTranslation(0, y, RING))]); } });
       const mat = own(new T.MeshStandardMaterial({ vertexColors: true, roughness: .55 }));
       mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, ropeU); sh.vertexShader = 'uniform vec4 uShake; uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         { bool side = abs(position.x) > abs(position.z); float a = side ? position.z : position.x; float m = 1.0 - (a * a) / ${(RING * RING).toFixed(3)}; transformed.y -= 0.02 * m; float w = uShake.w * m * sin(uTime * 38.0 + position.y * 9.0) * 0.03; if (side) transformed.x += w; else transformed.z += w; }`); };
-      const ropes = new T.Mesh(own(join(T, parts)), mat); ropes.castShadow = false; ring.add(ropes); }
+      four.forEach((parts, s) => { const m = new T.Mesh(own(join(T, parts)), mat); ring.add(m); sides.push({ m, x: Math.sin(s * Math.PI / 2) * RING, z: Math.cos(s * Math.PI / 2) * RING, at: .3 }); }); }
     // the hall behind: a dark gradient with soft lamps far out of focus
     const hall = new T.Mesh(own(new T.SphereGeometry(14, 32, 16)), own(new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { uT: ropeU.uTime, uPop: { value: 0 } }, vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `uniform float uT; uniform float uPop; varying vec3 vD;
         float h1(float n){ return fract(sin(n * 127.1) * 43758.5453); }
-        void main(){ vec3 d = normalize(vD); float y = d.y; vec3 c = mix(vec3(0.020, 0.028, 0.050), vec3(0.006, 0.008, 0.016), smoothstep(-0.05, 0.7, y)); c += vec3(0.060, 0.044, 0.040) * exp(-pow((y - 0.02) * 6.0, 2.0));
+        void main(){ vec3 d = normalize(vD); float y = d.y; vec3 c = mix(vec3(0.012, 0.018, 0.036), vec3(0.003, 0.004, 0.009), smoothstep(-0.05, 0.7, y)); c += vec3(0.040, 0.027, 0.024) * exp(-pow((y - 0.02) * 6.0, 2.0));
           float a = atan(d.x, d.z) / 6.2831853 + 0.5;
           for (int L = 0; L < 3; L++){ float n = 26.0 + float(L) * 14.0, row = 0.05 + float(L) * 0.10, f = a * n, id = floor(f), r = h1(id + float(L) * 57.0); vec2 q = vec2((fract(f) - 0.5 + (r - 0.5) * 0.5) * 6.2831853 / n, y - row - (h1(id * 3.7 + float(L)) - 0.5) * 0.09); float R = 0.022 + 0.03 * h1(id * 1.9 + 4.0); float m = 1.0 - smoothstep(R * 0.86, R, length(q)); float e = 0.75 + 0.25 * smoothstep(R * 0.5, R * 0.95, length(q));
             vec3 k = mix(vec3(1.0, 0.72, 0.42), vec3(0.45, 0.62, 1.0), step(0.62, h1(id * 7.3))); float on = step(0.35, r) * (0.07 + 0.05 * sin(uT * (0.3 + r) + id)); float fl = step(0.93, h1(id + floor(uT * 9.0))) * uPop * 1.6; c += (k * on + vec3(fl)) * m * e; }
           gl_FragColor = vec4(c, 1.0); }` }))); hall.renderOrder = -10; hall.frustumCulled = false; scene.add(hall);
 
     // ---------- light: one warm key from above the camera's shoulder, sky and bounce, a soft lamp behind for shape ----------
-    const hemi = new T.HemisphereLight(0xdfe7ff, 0x4a3524, 1.05), key = new T.SpotLight(0xffeed8, 40, 12, .5, .55, 1.6), back = new T.DirectionalLight(0xbcd0ff, .55), fill = new T.DirectionalLight(0xffe9d2, .55);
+    const hemi = new T.HemisphereLight(0xcfdcff, 0x3a2a1e, .5), key = new T.SpotLight(0xffe9cf, 21, 12, .46, .6, 1.6), back = new T.DirectionalLight(0xc4d4ff, .5), fill = new T.DirectionalLight(0xffe6d0, .32);
     key.position.set(1.7, 3.6, 2.2); key.target.position.set(0, .35, 0); key.castShadow = true; key.shadow.bias = -.0006; key.shadow.normalBias = .012; key.shadow.camera.near = 1.5; key.shadow.camera.far = 7; key.shadow.radius = 3; key.shadow.mapSize.set(2048, 2048);
     back.position.set(-1.6, 2.6, -2.8); fill.position.set(-2.2, 1.2, 2.4); scene.add(hemi, key, key.target, back, fill);
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
@@ -167,7 +168,7 @@
     const C = { az: .5, el: .2, dist: 3, look: new T.Vector3(0, .45, 0), init: false }, vR = new T.Vector3(), vU = new T.Vector3(), vD = new T.Vector3(), v = new T.Vector3(), w3 = new T.Vector3(), tmp = {};
     function camera(w, h, dt) {
       const asp = w / h, wide = asp > 1.2, V = F.view, g = V.tight, ko = V.ko;
-      const az = F.axis * -.6 + (wide ? .92 : .5) + g * (wide ? .3 : .42) + ko * (wide ? -.35 + Math.sin(F.time * .22) * .25 : .1 + Math.sin(F.time * .22) * .3), el = (wide ? .2 : .34) - g * (wide ? .06 : .13) - ko * .1;
+      const az = F.axis * -.6 + (wide ? .92 : .4) + g * (wide ? .3 : .4) + ko * (wide ? -.35 + Math.sin(F.time * .22) * .25 : .1 + Math.sin(F.time * .22) * .3), el = (wide ? .2 : .34) - g * (wide ? .06 : .13) - ko * .1;
       const k = C.init ? 1 - Math.exp(-dt * 3.4) : 1; C.az += (az - C.az) * k; C.el += (el - C.el) * k; F.camYaw = C.az;
       vD.set(Math.sin(C.az) * Math.cos(C.el), Math.sin(C.el), Math.cos(C.az) * Math.cos(C.el)); vR.set(Math.cos(C.az), 0, -Math.sin(C.az)); vU.crossVectors(vD, vR);
       const fov = wide ? 26 : 30, tv = Math.tan(fov * Math.PI / 360), th = tv * asp, mx = wide ? .8 : .9 + .03 * g, top = wide ? .84 : .74, bot = wide ? -.9 : -.86;
@@ -175,8 +176,9 @@
       for (let it = 0; it < 3; it++) { // measure both players on the picture, then centre them and step back or in to fit
         let x0 = 9, x1 = -9, y0 = 9, y1 = -9, any = false;
         for (const key of ['near', 'far']) { const s = S[key]; if (!s) continue; any = true; const M = s.M;
+          const f = F[key], en = f && f.state === 'enter' ? f.goal : null; // while they run in, frame the spot they run to
           for (const [b, ox, oy] of [['head', 0, .15], ['head', .07, 0], ['head', -.07, 0], ['foot_l', 0, -.05], ['foot_r', 0, -.05], ['hand_l', 0, 0], ['hand_r', 0, 0], ['pelvis', .1, 0], ['pelvis', -.1, 0]]) {
-            M.point(b, tmp); v.set(tmp.x, tmp.y + oy, tmp.z).addScaledVector(vR, ox).sub(look); const z = dist - v.dot(vD), x = v.dot(vR) / (z * th), y = v.dot(vU) / (z * tv); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } }
+            M.point(b, tmp); if (en) { tmp.x += en.x - M.pos.x; tmp.z += en.z - M.pos.z; } v.set(tmp.x, tmp.y + oy, tmp.z).addScaledVector(vR, ox).sub(look); const z = dist - v.dot(vD), x = v.dot(vR) / (z * th), y = v.dot(vU) / (z * tv); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } }
         if (!any) break;
         const f = Math.max((x1 - x0) / (2 * mx), (y1 - y0) / (top - bot)), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 - (top + bot) / 2 * f; look = look.addScaledVector(vR, cx * dist * th).addScaledVector(vU, cy * dist * tv); dist = clamp(dist * f, 1.5, 6.5);
       }
@@ -184,6 +186,7 @@
       const kl = C.init ? 1 - Math.exp(-dt * 5) : 1, kd = C.init ? 1 - Math.exp(-dt * (dist > C.dist ? 5.5 : 2.4)) : 1; C.look.lerp(look, kl); C.dist += (dist - C.dist) * kd; C.init = true;
       kick.x += kick.v * dt * 6; kick.v *= Math.exp(-dt * 9); kick.x *= Math.exp(-dt * 11); const sh = kick.x * .05, t = F.time * 1 + performance.now() / 1000;
       cam.fov = fov * (1 - .05 * Math.min(1, kick.x)); cam.aspect = asp; cam.position.copy(C.look).addScaledVector(vD, C.dist).addScaledVector(vR, Math.sin(t * 71) * sh).addScaledVector(vU, Math.sin(t * 57 + 1) * sh); w3.copy(C.look).addScaledVector(vR, Math.sin(t * 63 + 2) * sh * .6); cam.lookAt(w3); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      for (const s of sides) s.m.visible = (s.x * vD.x + s.z * vD.z) / RING < s.at;
       key.position.set(C.look.x + vD.x * 1.6 + vR.x * 1.5, 3.7, C.look.z + vD.z * 1.6 + vR.z * 1.5); key.target.position.set(F.cx, .4, F.cz);
       fill.position.set(vD.x * 2 - vR.x * 2.2, 1.3, vD.z * 2 - vR.z * 2.2); back.position.set(-vD.x * 2.6 - vR.x * 1.3, 2.5, -vD.z * 2.6 - vR.z * 1.3);
     }
