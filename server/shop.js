@@ -103,7 +103,9 @@ function emotesOf(db, u){
 
 function shopRouter(db){
   const r = express.Router();
-  const kitMap = KITS.kitMap;
+  // only real ids: a plain object also answers to names like 'constructor'
+  const own = m => Object.assign(Object.create(null), m);
+  const kitMap = own(KITS.kitMap), perkMap = own(PERKS.perkMap);
   const bad = (res, code, error, extra) => res.status(code).json(Object.assign({ error }, extra));
   const fresh = id => db.prepare('SELECT id, coins, points, owned_kits, equipped_kit FROM users WHERE id = ?').get(id);
 
@@ -193,8 +195,8 @@ function shopRouter(db){
 
   r.post('/shop/perks/buy', requireUser, (req, res) => {
     const perkId = (req.body || {}).perkId;
-    if (!perkId || typeof perkId !== 'string' || !PERKS.perkMap[perkId]) return bad(res, 400, 'Unknown or invalid perk.');
-    const perk = PERKS.perkMap[perkId];
+    if (!perkId || typeof perkId !== 'string' || !perkMap[perkId]) return bad(res, 400, 'Unknown or invalid perk.');
+    const perk = perkMap[perkId];
     if (perk.pass) return bad(res, 400, `${perk.name} is a Battle Pass reward. Earn it on the Battle Pass page.`, { code: 'battle_pass' });
     let price = perk.price;
     const out = tx(db, () => {

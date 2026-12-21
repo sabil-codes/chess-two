@@ -33,8 +33,13 @@ const crypto = require('node:crypto');
 const { WebSocketServer } = require('ws');
 const E = require('../engine/engine.js');
 const AI = require('../engine/ai.js');
+const { sameOrigin } = require('./limits.js');
 
 const MODES = ['turns', 'realtime'];
+// One player's share of the server. The page uses one connection and a handful of messages a second.
+const MAX_SOCKETS = 8;                        // connections per player (tabs); a ninth closes the oldest
+const MSG_RATE = 30, MSG_BURST = 90;          // messages a second, over all of a player's connections
+const SLOW_SNAP = 128 * 1024, SLOW_MAX = 1024 * 1024; // bytes waiting for a slow connection: skip snapshots, then drop it
 
 // opts:
 //   server            the http.Server to attach to (path /ws)
@@ -42,9 +47,11 @@ const MODES = ['turns', 'realtime'];
 //   getRules(mode)    -> {version, params}: the official rules for ranked games of that mode
 //   onGameEnd(record) called once per finished game (store it, update Elo). May return a promise.
 //   challenges        the challenge store from social.js (optional)
+//   mayRate(id, id)   -> false when these two have had their rated games for today (optional; see fairplay.js)
 //   getUser(id)       -> fresh user row (for challenge games), optional
 //   speed             engine ticks per 60th of a second; tests use more to play fast (default 1)
 //   disconnectMs      how long a player may be gone before losing (default 60000)
+//   heartbeatMs       how often connections are checked (default 25000)
 //   countdown         seconds before the first move (default 3)
 //   now               clock function (default Date.now), for tests
 //   community         optional: the player community (see app.js). When set, someone who waits in a ranked queue for
@@ -99,15 +106,31 @@ function createLive(opts){
     t.unref?.();
   }
 
+  // Anyone on the internet can send an upgrade request, so nothing in here may throw: an error with no handler stops the
+  // whole server, and every game with it.
   opts.server.on('upgrade', async (req, socket, head) => {
-    if (new URL(req.url, 'http://x').pathname !== '/ws') return; // someone else's upgrade
+    socket.on('error', () => socket.destroy()); // Node takes its own handler off before this event
+    const refuse = status => socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+    let path = '';
+    try { path = new URL(req.url, 'http://x').pathname; } catch (e) { return refuse('400 Bad Request'); }
+    if (path !== '/ws'){ // another part of the site may answer it; if none has in half a second, nobody will
+      setTimeout(() => { if (!socket.destroyed && !socket.bytesWritten) refuse('404 Not Found'); }, opts.server.listenerCount('upgrade') < 2 ? 0 : 500);
+      return;
+    }
+    if (!sameOrigin(req)) return refuse('403 Forbidden'); // a page on another site, using this player's cookie
     let user = null;
     try { user = await opts.authenticate(req); } catch (e) { user = null; }
-    if (!user){ socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n'); socket.destroy(); return; }
-    wss.handleUpgrade(req, socket, head, ws => connected(ws, user));
+    if (!user) return refuse('401 Unauthorized');
+    wss.handleUpgrade(req, socket, head, ws => { ws.cookie = req.headers.cookie; connected(ws, user); });
   });
 
-  const send = (ws, msg) => { if (ws.readyState === 1) ws.send(JSON.stringify(msg)); };
+  function sendText(ws, text, skippable){
+    if (ws.readyState !== 1) return;
+    if (ws.bufferedAmount > SLOW_MAX) return ws.terminate(); // it stopped reading; its player can reconnect
+    if (skippable && ws.bufferedAmount > SLOW_SNAP) return;  // the next snapshot replaces this one anyway
+    ws.send(text);
+  }
+  const send = (ws, msg) => sendText(ws, JSON.stringify(msg));
   const toUser = (uid, msg) => { for (const ws of sockets.get(uid) || []) send(ws, msg); };
   const elo = (user, mode) => Math.round(mode === 'turns' ? user.elo_turns ?? 1200 : user.elo_realtime ?? 1200);
   const sideOf = (g, uid) => g.white.id === uid ? 'w' : g.black.id === uid ? 'b' : null;
@@ -129,8 +152,14 @@ function createLive(opts){
   }
 
   function connected(ws, user){
+    ws.ignored = 0;
+    ws.quiet = false;
+    ws.on('pong', () => { ws.quiet = false; });
+    ws.on('error', () => {}); // a message that is too big or malformed: ws closes the connection itself
     if (!sockets.has(user.id)) sockets.set(user.id, new Set());
-    sockets.get(user.id).add(ws);
+    const mine = sockets.get(user.id);
+    mine.add(ws);
+    if (mine.size > MAX_SOCKETS) mine.values().next().value.terminate();
     const gid = byUser.get(user.id), g = gid && games.get(gid);
     send(ws, { t: 'hello', user: { id: user.id, username: user.username }, game: g ? gameInfo(g, user.id) : null });
     if (g){
@@ -139,6 +168,8 @@ function createLive(opts){
       send(ws, { t: 'snap', s: g.game.snapshot() });
     }
     ws.on('message', data => {
+      ws.quiet = false;
+      if (!mayTalk(mine)) return ++ws.ignored > 1000 ? ws.close(1008, 'too many messages') : undefined;
       let m; try { m = JSON.parse(data); } catch (e) { return send(ws, { t: 'error', error: 'bad json' }); }
       try { handle(ws, user, m); } catch (e) { send(ws, { t: 'error', error: 'server error' }); }
     });
@@ -156,6 +187,14 @@ function createLive(opts){
     });
   }
   const other = (g, side) => side === 'w' ? g.black : g.white;
+  // a bucket that refills at MSG_RATE, kept on the player's set of connections so more tabs don't mean more messages
+  function mayTalk(set){
+    const t = performance.now();
+    set.left = Math.min(MSG_BURST, (set.left ?? MSG_BURST) + (t - (set.at ?? t)) / 1000 * MSG_RATE);
+    set.at = t;
+    if (set.left < 1) return false;
+    set.left--; return true;
+  }
 
   function handle(ws, user, m){
     if (m.t === 'queue'){
@@ -189,12 +228,9 @@ function createLive(opts){
       if (!g || g.done) return send(ws, { t: 'rej', error: 'no game in progress' });
       const text = String(m.text ?? '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 240);
       if (!text) return send(ws, { t: 'rej', error: 'empty chat message' });
-      const ts = now();
-      if (ws._lastChatAt && ts - ws._lastChatAt < 1200){
-        return send(ws, { t: 'rej', error: 'slow down chat' });
-      }
-      ws._lastChatAt = ts;
-      const side = sideOf(g, user.id);
+      const ts = now(), side = sideOf(g, user.id);
+      if (g.chatAt[side] && ts - g.chatAt[side] < 1200) return send(ws, { t: 'rej', error: 'slow down chat' });
+      g.chatAt[side] = ts;
       const msg = { t: 'chat', side, from: user.username, country: user.country || 'US', avatar: user.avatar || '', text, ts };
       toUser(g.white.id, msg);
       toUser(g.black.id, msg);
@@ -290,11 +326,11 @@ function createLive(opts){
     game.setup(); game.st.running = true; game.st.count = countdown;
     const g = {
       id: crypto.randomUUID(), mode, game, seed, rules: { version: rules.version, params },
-      rated: rated !== false,
+      rated: rated !== false && (!opts.mayRate || opts.mayRate(w.id, b.id)),
       white: { id: w.id, username: w.username, elo: elo(w, mode), country: w.country || 'US', avatar: w.avatar || '' },
       black: { id: b.id, username: b.username, elo: elo(b, mode), country: b.country || 'US', avatar: b.avatar || '' },
       moves: [], away: { w: null, b: null }, startedAt: now(), done: false, snapT: 0, drivers: [], chat: [],
-      buddies: { w: lookOf(w), b: lookOf(b) }, emoteAt: { w: 0, b: 0 },
+      buddies: { w: lookOf(w), b: lookOf(b) }, emoteAt: { w: 0, b: 0 }, chatAt: { w: 0, b: 0 },
     };
     for (const [side, u] of [['w', w], ['b', b]]){
       const persona = personaOf(u);
@@ -338,10 +374,11 @@ function createLive(opts){
     };
     const rtGap = () => ({ easy: [1100, 2300], normal: [700, 1600], hard: [450, 1100], master: [300, 800] }[level] || [700, 1600])
       .reduce((a, b) => a + Math.random() * (b - a));
+    const remember = (from, text) => { g.chat.push({ from, text }); if (g.chat.length > 40) g.chat.splice(0, g.chat.length - 40); };
     function say(text){
       if (!text || g.done) return;
       const msg = { t: 'chat', side, from: user.username, country: user.country || 'US', avatar: user.avatar || '', text, ts: now() };
-      g.chat.push({ from: user.username, text });
+      remember(user.username, text);
       toUser(g.white.id, msg); toUser(g.black.id, msg);
     }
     const later = res => {
@@ -385,7 +422,7 @@ function createLive(opts){
     return {
       side,
       heard(from, text){
-        g.chat.push({ from, text });
+        remember(from, text);
         try { Promise.resolve(chatLib.maybeBotReply({ bot: persona, opponentText: text, gameSummary: summary(), chatHistory: g.chat })).then(later, () => {}); } catch (e) {}
       },
       tick(){
@@ -429,24 +466,36 @@ function createLive(opts){
   // One loop for every game: fixed engine ticks, snapshots at 20 Hz, disconnect forfeits, matchmaking.
   let matchT = 0;
   function step(){
-    for (const g of games.values()){
-      if (g.done) continue;
-      for (const side of ['w', 'b']){
-        if (g.away[side] && now() - g.away[side] >= disconnectMs && !g.game.st.over)
-          resign(g, side, (side === 'w' ? 'White' : 'Black') + ' left the game.');
-      }
-      for (const d of g.drivers) d.tick();
-      for (let k = 0; k < speed && !g.game.st.over; k++){ g.game.update(E.TICK); g.game.fadeMsg(E.TICK); }
-      if (g.game.st.over){ finish(g); continue; }
-      if (++g.snapT >= 3){
-        g.snapT = 0;
-        const s = g.game.snapshot();
-        for (const u of [g.white, g.black]) toUser(u.id, { t: 'snap', s });
-      }
-    }
+    for (const g of games.values()) if (!g.done) try { stepGame(g); } catch (e) { abandon(g, e); }
     if (++matchT >= 30){
       matchT = 0;
-      for (const mode of MODES){ if (queues[mode].length > 1) match(mode); matchCommunity(mode); }
+      for (const mode of MODES) try { if (queues[mode].length > 1) match(mode); matchCommunity(mode); } catch (e) { console.error('matchmaking failed', e); }
+    }
+  }
+  // a fault in one game ends that game, unrated and unrecorded, and leaves the others alone
+  function abandon(g, e){
+    console.error('game stopped by a fault', g.id, e);
+    drop(g, 'Something went wrong on our side, so this game doesn\u2019t count.');
+  }
+  function drop(g, reason){
+    g.done = true; games.delete(g.id);
+    for (const u of [g.white, g.black]){
+      if (byUser.get(u.id) === g.id) byUser.delete(u.id);
+      toUser(u.id, { t: 'over', result: { winner: 'draw', reason } });
+    }
+  }
+  function stepGame(g){
+    for (const side of ['w', 'b']){
+      if (g.away[side] && now() - g.away[side] >= disconnectMs && !g.game.st.over)
+        resign(g, side, (side === 'w' ? 'White' : 'Black') + ' left the game.');
+    }
+    for (const d of g.drivers) d.tick();
+    for (let k = 0; k < speed && !g.game.st.over; k++){ g.game.update(E.TICK); g.game.fadeMsg(E.TICK); }
+    if (g.game.st.over) return finish(g);
+    if (++g.snapT >= 3){
+      g.snapT = 0;
+      const text = JSON.stringify({ t: 'snap', s: g.game.snapshot() }); // written out once for everyone watching
+      for (const u of [g.white, g.black]) for (const ws of sockets.get(u.id) || []) sendText(ws, text, true);
     }
   }
   // setInterval drifts; keep an accumulator so 60 steps happen per real second on average
@@ -459,10 +508,31 @@ function createLive(opts){
   }, 1000 / 60);
   timer.unref?.();
 
+  // A phone that loses its signal doesn't say goodbye, so ask every connection now and then: one that stayed silent since
+  // the last time is gone, which starts its player's countdown. This also keeps quiet connections open through Cloudflare.
+  // A player who has logged out since then (or whose account is gone) is disconnected too.
+  const beat = setInterval(async () => {
+    for (const ws of [...wss.clients]){
+      if (ws.quiet){ ws.terminate(); continue; }
+      ws.quiet = true;
+      try {
+        if (!await opts.authenticate({ headers: { cookie: ws.cookie } })) ws.close(4001, 'signed out');
+        else ws.ping();
+      } catch (e) { console.error('connection check failed', e); }
+    }
+  }, opts.heartbeatMs || 25000);
+  beat.unref?.();
+
   return {
     wss, games, queues,
     isOnline: uid => sockets.has(uid) && sockets.get(uid).size > 0,
-    close(){ clearInterval(timer); for (const ws of wss.clients) ws.terminate(); wss.close(); },
+    // before a restart: tell everyone in a game that it doesn't count, then let their connections go
+    shutdown(){
+      clearInterval(timer); clearInterval(beat);
+      for (const g of [...games.values()]) if (!g.done) drop(g, 'The site is restarting, so this game doesn\u2019t count.');
+      for (const ws of wss.clients) ws.close(1012, 'restarting');
+    },
+    close(){ clearInterval(timer); clearInterval(beat); for (const ws of wss.clients) ws.terminate(); wss.close(); },
   };
 }
 

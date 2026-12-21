@@ -5,6 +5,7 @@
 // accepted, both players open the game page with ?challenge=<id> and the live server starts the game when both are
 // there (see live.js, {t:'join'}).
 'use strict';
+const { createLimiter } = require('./limits.js');
 const crypto = require('node:crypto');
 const express = require('express');
 const { requireUser } = require('./auth.js');
@@ -24,7 +25,7 @@ function createChallenges(now = Date.now){
     for (const [id, c] of all){
       const old = now() - c.created > TTL;
       if ((c.status === 'pending' && old) || (c.status !== 'pending' && c.status !== 'accepted' && now() - c.changed > 60000) || (c.status === 'accepted' && now() - c.changed > TTL)){
-        if (c.status === 'pending') set(c, 'expired');
+        if (c.status === 'pending' || c.status === 'accepted') set(c, 'expired'); // the live server lets go of its room too
         all.delete(id);
       }
     }
@@ -64,6 +65,9 @@ function socialRouter(db, challenges){
   const r = express.Router();
   const byName = name => community.lookupUser(db, name);
   const bad = (res, code, error) => res.status(code).json({ error });
+  // each challenge pops up on the other player's screen, so only so many a minute
+  const sent = createLimiter({ max: 10 });
+  r.post('/challenges', requireUser, (req, res, next) => sent.hit(req.user.id) ? next() : bad(res, 429, 'That’s a lot of challenges. Wait a minute and try again.'));
 
   // find players by the start of their name
   r.get('/users', (req, res) => {

@@ -3,6 +3,7 @@
 const express = require('express');
 const { tx } = require('./db.js');
 const community = require('./community.js');
+const { earnsPoints } = require('./fairplay.js');
 
 const START = 1200;
 const kFactor = games => games < 30 ? 32 : 16;
@@ -32,7 +33,7 @@ function recordGame(db, rec){
       upd.run(next.white, rec.white.id); upd.run(next.black, rec.black.id);
     }
     // points: +25 winner, +12 draw, +8 loser
-    {
+    if (earnsPoints(db, rec)){
       const whitePts = rec.winner === 'w' ? 25 : rec.winner === 'b' ? 8 : 12;
       const blackPts = rec.winner === 'b' ? 25 : rec.winner === 'w' ? 8 : 12;
       db.prepare('UPDATE users SET points = points + ? WHERE id = ?').run(whitePts, rec.white.id);

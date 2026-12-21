@@ -30,9 +30,11 @@ function migrate(db){
 }
 
 function tx(db, fn){
-  db.exec('BEGIN');
+  // take the write lock first: a transaction that reads and then writes fails at once, without waiting, when tools/admin.js
+  // or a second server wrote in between
+  db.exec('BEGIN IMMEDIATE');
   try { const r = fn(); db.exec('COMMIT'); return r; }
-  catch (e) { db.exec('ROLLBACK'); throw e; }
+  catch (e) { try { db.exec('ROLLBACK'); } catch (x) {} throw e; }
 }
 
 module.exports = { openDb, migrate, tx };

@@ -5,7 +5,9 @@ const fs = require('node:fs');
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const { openDb } = require('./db.js');
-const { authRouter, loadUser, userFromToken, tokenFromCookieHeader } = require('./auth.js');
+const { authRouter, loadUser, userFromToken, tokenFromCookieHeader, COOKIE } = require('./auth.js');
+const { sameOrigin, apiLimits } = require('./limits.js');
+const fairplay = require('./fairplay.js');
 const { rulesRouter, seedRules, getOfficial } = require('./rules.js');
 const { statsRouter, recordGame } = require('./ratings.js');
 const { createLive } = require('./live.js');
@@ -32,12 +34,19 @@ function createApp(opts = {}){
   app.use((req, res, next) => req.headers['x-forwarded-proto'] === 'http' && req.protocol === 'http'
     ? res.redirect(301, 'https://' + req.hostname + req.originalUrl) : next());
   app.use((req, res, next) => {
-    res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'SAMEORIGIN' });
+    res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'SAMEORIGIN',
+      // inline scripts are how these pages are built, so this only closes what they never use
+      'Content-Security-Policy': "object-src 'none'; base-uri 'self'; frame-ancestors 'self'" });
     next();
   });
+  app.use(['/api/login', '/api/signup', '/api/claim', '/api/password'], express.json({ limit: '4kb' }));
   app.use(express.json({ limit: '64kb' }));
   app.use(cookieParser());
+  // nothing another site's page sends may act as the player who is signed in here
+  app.use('/api', (req, res, next) => !/^(GET|HEAD|OPTIONS)$/.test(req.method) && req.cookies[COOKIE] && !sameOrigin(req)
+    ? res.status(403).json({ error: 'That request came from another site.' }) : next());
   app.use(loadUser(db));
+  app.use('/api', apiLimits(opts.limits));
 
   app.use('/api', smallJson);
   app.get('/api/health', (req, res) => res.json({ ok: true }));
@@ -66,6 +75,16 @@ function createApp(opts = {}){
     return assets.sendPage(req, res.status(404), f);
   });
 
+  // Errors: a sentence for the player and the details in the log. Express's own error page shows file paths from this machine.
+  app.use((err, req, res, next) => {
+    const status = err.status >= 400 && err.status < 600 ? err.status : 500;
+    if (status >= 500) console.error('request failed', req.method, req.path, err);
+    if (res.headersSent) return next(err);
+    const error = status === 413 ? 'That is too much to send at once.' : status < 500 ? 'That request could not be read.' : 'Something went wrong. Try again.';
+    if (req.originalUrl.startsWith('/api')) res.status(status).json({ error });
+    else res.status(status).type('text').send(error);
+  });
+
   // community players for the live server: opponents for anyone left waiting in a ranked queue, and challenge answers
   const getRow = id => db.prepare('SELECT * FROM users WHERE id = ?').get(id);
   const practice = new Set(String(opts.botUsernames ?? process.env.BOT_USERNAMES ?? 'practice-bot,practice-bot-rt').toLowerCase().split(',').map(x => x.trim()));
@@ -90,10 +109,11 @@ function createApp(opts = {}){
       server,
       authenticate: req => userFromToken(db, tokenFromCookieHeader(req.headers.cookie)),
       getRules: mode => getOfficial(db, mode),
+      mayRate: (a, b) => fairplay.mayRate(db, a, b),
       onGameEnd: rec => {
         const out = recordGame(db, rec);
         // battle pass XP for each player: a finished online game, more for a win (simulated players earn none)
-        try { for (const [side, u] of [['w', rec.white], ['b', rec.black]]){
+        try { if (fairplay.earnsXp(db, rec)) for (const [side, u] of [['w', rec.white], ['b', rec.black]]){
           const row = u && getRow(u.id); if (!row || row.is_bot) continue;
           addXp(db, row.id, rec.winner === side ? 'onlineWin' : 'onlineGame', rec.id);
         } } catch (e) { console.warn('battle pass XP', e); }
