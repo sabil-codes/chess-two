@@ -400,6 +400,40 @@ test('phone numbers and next pages are cleaned', () => {
   for (const bad of ['https://evil.example', '//evil.example', '/\\evil.example', '/\t/evil.example', 'javascript:alert(1)', '/a/..//evil.example', '/api/logout', 5, undefined]) assert.equal(safeNext(bad), '', String(bad));
 });
 
+test('sessions are kept only as hashes, old ones carry on, and a copied database logs in as nobody', async () => {
+  const t = await start({ passwordSignup: 'on' }), c = await member(t), raw = c.jar.get('c2s');
+  const kept = t.db.prepare('SELECT token FROM sessions').get().token;
+  assert.ok(!kept.includes(raw));
+  const as = cookie => fetch(t.base + '/api/me', { headers: { cookie: 'c2s=' + cookie } }).then(r => r.status);
+  assert.equal(await as(raw), 200);
+  for (const x of [kept, encodeURIComponent(kept), kept.slice(2), 'j:{"a":1}', encodeURIComponent('j:{"a":1}')]) assert.equal(await as(x), 401, x);
+  t.db.prepare('UPDATE sessions SET token = ?').run(raw); // as the site stored it before
+  assert.equal(await as(raw), 200);
+  assert.equal(t.db.prepare('SELECT token FROM sessions').get().token, kept);
+  for (const u of ['/api/logout', '/api/password']) assert.ok((await fetch(t.base + u, { method: 'POST', headers: { cookie: 'c2s=' + encodeURIComponent('j:{"a":1}'), 'content-type': 'application/json' }, body: '{}' })).status < 500, u);
+  assert.equal((await c.post('/api/logout')).status, 200); assert.equal(await as(raw), 401);
+  await t.stop();
+});
+
+test('wrong passwords stop the address that tries them, not the player; many at once count too', async () => {
+  const t = await start({ passwordSignup: 'on' }); await member(t);
+  const from = ip => ({ 'x-forwarded-for': ip }), login = (password, ip) => t.client().post('/api/login', { username: 'alice', password }, from(ip));
+  const all = await Promise.all(Array.from({ length: 15 }, (_, i) => login('wrong' + i, '203.0.113.7')));
+  assert.equal(all.filter(r => r.status === 401).length, 10); assert.equal(all.filter(r => r.status === 429).length, 5);
+  assert.equal((await login('longenough', '203.0.113.7')).status, 429);
+  assert.equal((await login('longenough', '203.0.113.8')).status, 200, 'the player, from home');
+  for (let i = 0; i < 10; i++) await login('nope', '2001:db8:1:2::' + (i + 1).toString(16));
+  assert.equal((await login('longenough', '2001:db8:1:2:aaaa::9')).status, 429, 'one phone’s many addresses count as one');
+  await t.stop();
+});
+
+test('two people taking the same name at once: one gets it, the other is told', async () => {
+  const t = await start({ passwordSignup: 'on' });
+  const r = await Promise.all([1, 2, 3].map(() => t.client().post('/api/signup', { username: 'same', password: 'longenough' })));
+  assert.deepEqual(r.map(x => x.status).sort(), [201, 409, 409]);
+  await t.stop();
+});
+
 test('the admin tool: a deleted account can’t be opened with Google any more', async () => {
   const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'c2-')), file = path.join(dir, 'a.db');

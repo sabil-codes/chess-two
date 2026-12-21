@@ -167,7 +167,7 @@ Also `node tools/admin.js mark-bot SOMEONE` (games against that account are neve
 
 `reset-password` prints a new password to give to the player privately; they can change it under their name, top right. `delete-account` removes the account and puts an anonymous name on its past games.
 
-Already in place for a public site: at most 5 new accounts per network address per hour, 10 wrong passwords in 15 minutes locks that username for a while, secure log-in cookies over HTTPS, sign-in requests only from the site's own pages, basic security headers, and a privacy page (`/privacy`).
+Already in place for a public site: at most 5 new accounts per network address per hour, 10 wrong passwords in 15 minutes stop that network address from trying that username for a while (100 stop everyone), secure log-in cookies over HTTPS, sign-in requests only from the site's own pages, basic security headers, and a privacy page (`/privacy`).
 
 The practice bots (`practice-bot`, `practice-bot-rt`) are for testing. On a public site, either stop them (they only run when started with `npm run bot`) or keep them as an always-available opponent: they play random moves, so they also give away rating points.
 

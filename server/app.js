@@ -59,7 +59,6 @@ function createApp(opts = {}){
     '/engine/ai.js': 'engine/ai.js', '../engine/ai.js': 'engine/ai.js',
     '/landing3d.js': 'site/landing3d.js', '/vendor/three.min.js': 'site/vendor/three.min.js',
     '/kits.js': 'site/kits.js', '/worldmap.js': 'site/worldmap.js', '/content-pack.js': 'site/content-pack.js' };
-  ASSETS['/signin.js'] = 'site/signin.js';
   const pageCache = new Map(); // file -> {mtime, html}
   function versioned(file){
     const st = fs.statSync(file), hit = pageCache.get(file);

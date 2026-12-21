@@ -11,6 +11,7 @@ const path = require('node:path');
 const express = require('express');
 const { tx } = require('./db.js');
 const { createGoogle } = require('./google.js');
+const { ipKey, throttle } = require('./throttle.js');
 const { cleanPhone, phoneId, createTwilio } = require('./phone.js');
 
 const BROWSER = 'c2b';
@@ -34,18 +35,6 @@ function store(ms, max, now){
     delete(k){ m.delete(k); },
   };
 }
-// at most `max` per key in `ms`: true when this one is allowed
-function limiter(max, ms, now){
-  const m = new Map();
-  return key => {
-    if (m.size > 5000) for (const [k, v] of m) if (now() - v[v.length - 1] > ms) m.delete(k);
-    const t = now(), mine = (m.get(key) || []).filter(x => t - x < ms);
-    if (mine.length >= max) return false;
-    mine.push(t); m.set(key, mine);
-    return true;
-  };
-}
-
 // only addresses on this site, so a crafted link can't send someone elsewhere after they sign in
 function safeNext(s){
   if (typeof s !== 'string' || s.length > 500 || !s.startsWith('/')) return '';
@@ -101,7 +90,7 @@ function signInRouter(db, opts, a){
   const flows = store(FLOW_MS, 5000, now);    // Google: state -> {browser, nonce, verifier, redirectUri, mode, userId, next}
   const texts = store(PROOF_MS, 5000, now);   // phone: browser -> {phone, subject, label, tries, mode, userId, next}
   const pending = store(FLOW_MS, 5000, now);  // proven, but one question left (a username, or leaving a guest behind): browser -> {...}
-  const startsByIp = limiter(120, 36e5, now), textsByIp = limiter(5, 36e5, now), accountsByIp = limiter(20, 36e5, now);
+  const startsByIp = throttle(120, 36e5, now), textsByIp = throttle(5, 36e5, now), accountsByIp = throttle(60, 36e5, now); // a whole school can share one address
 
   const bad = (res, code, error, more) => res.status(code).json(Object.assign({ error }, more));
   const siteOf = req => sites.get(String(req.get('host') || '').toLowerCase()) || null;
@@ -174,7 +163,7 @@ function signInRouter(db, opts, a){
     if (!googleHere(req)) return bad(res, 404, 'Google sign-in isn\u2019t available at this address.');
     const mode = modeOf(req);
     if (!mayStart(req, res, 'google', mode)) return;
-    if (!startsByIp(req.ip || '')) return bad(res, 429, 'Too many tries from here. Wait a while and try again.');
+    if (!startsByIp.hit(ipKey(req.ip))) return bad(res, 429, 'Too many tries from here. Wait a while and try again.');
     const flow = { nonce: random(), verifier: random(), redirectUri: siteOf(req) + '/api/auth/google/callback', mode, userId: mode === 'login' ? 0 : req.user.id, next: safeNext((req.body || {}).next) };
     const state = random();
     let url;
@@ -217,7 +206,7 @@ function signInRouter(db, opts, a){
     const mine = db.prepare('SELECT COUNT(*) n, MAX(sent_at) last FROM phone_texts WHERE phone_hash = ?').get(subject);
     if (mine.last && t - mine.last < 60000) return bad(res, 429, 'A code was just sent to that number. Wait a minute before asking for another.');
     if (mine.n >= 5) return bad(res, 429, 'Too many codes for that number today. Try again tomorrow.');
-    if (!textsByIp(req.ip || '')) return bad(res, 429, 'Too many codes from here. Try again in an hour.');
+    if (!textsByIp.hit(ipKey(req.ip))) return bad(res, 429, 'Too many codes from here. Try again in an hour.');
     if (db.prepare('SELECT COUNT(*) n FROM phone_texts').get().n >= phone.dailyLimit) return bad(res, 503, 'Phone sign-in has reached today\u2019s limit. Try again tomorrow, or sign in another way.');
     // counted before it is sent, so many requests at once can't slip past the limits
     db.prepare('INSERT INTO phone_texts (phone_hash, sent_at) VALUES (?, ?)').run(subject, t);
@@ -267,7 +256,7 @@ function signInRouter(db, opts, a){
     if (p.guest && !(req.user && req.user.id === p.guest && req.user.is_guest)) return gone(res);
     const problem = a.nameProblem(username);
     if (problem) return bad(res, problem.code, problem.error);
-    if (!p.guest && !accountsByIp(req.ip || '')) return bad(res, 429, 'Too many new accounts from here. Try again in an hour.');
+    if (!p.guest && !accountsByIp.hit(ipKey(req.ip))) return bad(res, 429, 'Too many new accounts from here. Try again in an hour.');
     let id;
     try {
       id = tx(db, () => {
@@ -286,12 +275,13 @@ function signInRouter(db, opts, a){
   });
 
   // "I already have an account": its password proves it, and from then on this sign-in opens it
-  r.post('/auth/finish/existing', sameOrigin, (req, res) => {
+  r.post('/auth/finish/existing', sameOrigin, async (req, res) => {
     const { b, p } = left(req);
     if (!p || p.kind !== 'new') return gone(res);
     const { username, password } = req.body || {};
-    const c = a.checkPassword(username, password);
+    const c = await a.checkPassword(req, username, password);
     if (!c.user) return bad(res, c.code, c.error);
+    if (pending.get(b) !== p) return gone(res); // finished in another tab while the password was checked
     if (identitiesOf(c.user.id).some(i => i.provider === p.provider)) return bad(res, 409, 'That account is already connected to a different ' + (p.provider === 'google' ? 'Google account.' : 'phone number.'));
     try { connect(c.user.id, p); }
     catch (e) { if (clash(e)) return bad(res, 409, 'That sign-in already has an account. Start again to use it.', { again: true }); throw e; }
@@ -321,8 +311,8 @@ function signInRouter(db, opts, a){
     for (const i of identitiesOf(req.user.id)) out[i.provider] = { since: i.created_at, ends: i.label };
     res.set('Cache-Control', 'no-store').json(out);
   });
-  r.post('/account/confirm', sameOrigin, member, (req, res) => {
-    const c = a.checkPassword(req.user.username, (req.body || {}).password);
+  r.post('/account/confirm', sameOrigin, member, async (req, res) => {
+    const c = await a.checkPassword(req, req.user.username, (req.body || {}).password);
     if (!c.user) return bad(res, c.code === 401 ? 403 : c.code, c.code === 401 ? 'That password is wrong.' : c.error);
     db.prepare('UPDATE sessions SET auth_at = ? WHERE token = ?').run(now(), a.sessionRow(req).token);
     res.json({ ok: true });

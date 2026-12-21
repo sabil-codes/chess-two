@@ -3,7 +3,8 @@
 'use strict';
 const crypto = require('node:crypto');
 const express = require('express');
-const bcrypt = require('bcryptjs');
+const passwords = require('./passwords.js');
+const { ipKey, throttle } = require('./throttle.js');
 const { signInRouter, settings, sameOrigin } = require('./signin.js');
 
 const COOKIE = 'c2s';
@@ -31,17 +32,23 @@ function parseBuddy(v){
   try { return require('../site/avatars.js').sanitize(typeof v === 'string' ? JSON.parse(v) : v); } catch (e) { return null; }
 }
 
-function userFromToken(db, token){
-  if (!token || typeof token !== 'string') return null;
-  const row = db.prepare(`SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id
-    WHERE s.token = ? AND s.expires_at > ?`).get(token, Date.now());
-  return row || null;
-}
+// The database keeps only a hash of each session's token, so a copied database or backup can't log in as anyone.
+const tokenHash = token => 'h:' + crypto.createHash('sha256').update(token).digest('hex');
 
-// the live session behind a cookie: {token, user_id, expires_at, auth_at}, or null
+// the live session behind a cookie: {token (its hash), user_id, expires_at, auth_at}, or null
 function sessionRow(db, token){
-  if (!token || typeof token !== 'string') return null;
-  return db.prepare('SELECT * FROM sessions WHERE token = ? AND expires_at > ?').get(token, Date.now()) || null;
+  if (typeof token !== 'string' || !/^[0-9a-f]{64}$/.test(token)) return null;
+  const find = db.prepare('SELECT * FROM sessions WHERE token = ? AND expires_at > ?'), h = tokenHash(token);
+  const row = find.get(h, Date.now());
+  if (row) return row;
+  // a session from before tokens were hashed: still good, and hashed from now on
+  if (!find.get(token, Date.now())) return null;
+  db.prepare('UPDATE sessions SET token = ? WHERE token = ?').run(h, token);
+  return find.get(h, Date.now());
+}
+function userFromToken(db, token){
+  const s = sessionRow(db, token);
+  return s && db.prepare('SELECT * FROM users WHERE id = ?').get(s.user_id) || null;
 }
 
 // reads the session cookie straight from a raw request (the WebSocket upgrade has no Express on it)
@@ -59,16 +66,15 @@ function authRouter(db, opts = {}){
   const admin = String(opts.adminUsername ?? process.env.ADMIN_USERNAME ?? '').toLowerCase();
   // the practice opponent (tools/bot.js) signs up under these names
   const bots = new Set(String(opts.botUsernames ?? process.env.BOT_USERNAMES ?? 'practice-bot,practice-bot-rt').toLowerCase().split(',').map(s => s.trim()).filter(Boolean));
-  const signups = new Map(); // ip -> [timestamps]: at most SIGNUP_LIMIT new accounts per address per hour
+  const signups = throttle(SIGNUP_LIMIT, 36e5), guests = throttle(GUEST_LIMIT, 36e5); // new ones per network address
   const secure = !!opts.secureCookies;
-  const fails = new Map(); // username (lower case) -> [timestamps]
   const r = express.Router();
 
   // the cookie is HTTPS-only when the site says so, or when this request came over HTTPS (through a tunnel or proxy)
   function startSession(res, userId, req){
     const token = crypto.randomBytes(32).toString('hex');
     const expires = Date.now() + SESSION_DAYS * 864e5;
-    db.prepare('INSERT INTO sessions (token, user_id, expires_at, auth_at) VALUES (?, ?, ?, ?)').run(token, userId, expires, Date.now());
+    db.prepare('INSERT INTO sessions (token, user_id, expires_at, auth_at) VALUES (?, ?, ?, ?)').run(tokenHash(token), userId, expires, Date.now());
     db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());
     res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: secure || !!(req && req.secure), maxAge: SESSION_DAYS * 864e5, path: '/' });
   }
@@ -84,19 +90,20 @@ function authRouter(db, opts = {}){
   const isAdminName = username => admin && username.toLowerCase() === admin ? 1 : 0;
   const safeCountry = c => typeof c === 'string' && COUNTRY.test(c.toUpperCase()) ? c.toUpperCase() : 'US';
   const hasPassword = u => String(u.pass_hash).startsWith('$2');
-  // the right password for a username -> {user}; otherwise {code, error}. Ten wrong ones lock the name for a while.
-  function checkPassword(username, password){
-    if (typeof username !== 'string' || typeof password !== 'string') return { code: 400, error: 'Enter your username and password.' };
-    const key = username.toLowerCase(), t = Date.now();
-    const recent = (fails.get(key) || []).filter(x => t - x < FAIL_WINDOW);
-    if (recent.length >= FAIL_LIMIT) return { code: 429, error: 'Too many tries. Wait a few minutes and try again.' };
+  // the right password for a username -> {user}; otherwise {code, error}. Ten wrong ones from one address stop that
+  // address for a while; the name itself stops only after many more, so a stranger can't easily keep a player out.
+  const failsHere = throttle(FAIL_LIMIT, FAIL_WINDOW), failsName = throttle(FAIL_LIMIT * 10, FAIL_WINDOW);
+  async function checkPassword(req, username, password){
+    if (typeof username !== 'string' || typeof password !== 'string' || password.length > 200) return { code: 400, error: 'Enter your username and password.' };
+    const name = username.toLowerCase().slice(0, 40), here = name + ' ' + ipKey(req.ip);
+    if (failsHere.full(here) || failsName.full(name)) return { code: 429, error: 'Too many tries. Wait a few minutes and try again.' };
+    // counted as wrong until it proves right, so many tries at once can't slip past
+    failsHere.hit(here); failsName.hit(name);
     const u = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
-    if (!u || !bcrypt.compareSync(password, u.pass_hash)){
-      recent.push(t); fails.set(key, recent);
-      return { code: 401, error: 'Wrong username or password.' };
-    }
-    fails.delete(key);
-    return { user: u };
+    if (!u || !hasPassword(u) || !await passwords.matches(password, u.pass_hash)) return { code: 401, error: 'Wrong username or password.' };
+    failsHere.clear(here); failsName.undo(name);
+    const now = db.prepare('SELECT * FROM users WHERE id = ?').get(u.id);
+    return now && now.pass_hash === u.pass_hash ? { user: now } : { code: 401, error: 'Wrong username or password.' };
   }
   const NO_PASSWORDS = 'New accounts here sign in with Google.';
   // the practice bots (tools/bot.js) sign up from this machine with a password
@@ -111,7 +118,7 @@ function authRouter(db, opts = {}){
     saveGuest: (id, username) => { db.prepare("UPDATE users SET username = ?, pass_hash = '!none', is_guest = 0, is_admin = ? WHERE id = ? AND is_guest = 1").run(username, isAdminName(username), id); return id; },
   }));
 
-  r.post('/signup', sameOrigin, (req, res) => {
+  r.post('/signup', sameOrigin, async (req, res) => {
     const { username, password, country } = req.body || {};
     if (!config.passwordSignup && !localBot(req, username)) return bad(res, 403, NO_PASSWORDS);
     if (typeof username !== 'string' || !USERNAME.test(username))
@@ -121,10 +128,9 @@ function authRouter(db, opts = {}){
       return bad(res, 400, 'Passwords need at least 8 characters.');
     if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(username))
       return bad(res, 409, 'That username is taken.');
-    const ip = req.ip || '', t = Date.now(), mine = (signups.get(ip) || []).filter(x => t - x < 36e5);
-    if (mine.length >= SIGNUP_LIMIT) return bad(res, 429, 'Too many new accounts from here. Try again in an hour.');
-    mine.push(t); signups.set(ip, mine);
-    const hash = bcrypt.hashSync(password, 10);
+    if (!signups.hit(ipKey(req.ip))) return bad(res, 429, 'Too many new accounts from here. Try again in an hour.');
+    const hash = await passwords.hash(password);
+    if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(username)) return bad(res, 409, 'That username is taken.'); // meanwhile
     const info = db.prepare('INSERT INTO users (username, pass_hash, is_admin, is_bot, created_at, country, avatar, points, equipped_kit, owned_kits) VALUES (?, ?, ?, ?, ?, ?, ?, 150, \'classic\', \'[\"classic\"]\')')
       .run(username, hash, admin && username.toLowerCase() === admin ? 1 : 0, bots.has(username.toLowerCase()) ? 1 : 0, Date.now(), safeCountry(country), 'avatar-' + Math.floor(Math.random() * AVATARS.length));
     startSession(res, Number(info.lastInsertRowid), req);
@@ -133,12 +139,9 @@ function authRouter(db, opts = {}){
 
   // Play as a guest: no form. A guest gets a name like guest-7k3m9 and a normal session, plays everything (ranked
   // included, so it has real ratings) and can keep the account later with /api/claim. Without the cookie it is gone.
-  const guests = new Map(); // ip -> [timestamps]
   r.post('/guest', sameOrigin, (req, res) => {
     if (req.user) return res.json(publicUser(req.user));
-    const ip = req.ip || '', t = Date.now(), mine = (guests.get(ip) || []).filter(x => t - x < 36e5);
-    if (mine.length >= GUEST_LIMIT) return bad(res, 429, 'Too many guest players from here. Try again in an hour, or create an account.');
-    mine.push(t); guests.set(ip, mine);
+    if (!guests.hit(ipKey(req.ip))) return bad(res, 429, 'Too many guest players from here. Try again in an hour, or create an account.');
     let name;
     do name = 'guest-' + crypto.randomBytes(4).readUInt32BE(0).toString(36).slice(0, 5).padStart(5, '0');
     while (db.prepare('SELECT 1 FROM users WHERE username = ?').get(name));
@@ -147,7 +150,7 @@ function authRouter(db, opts = {}){
     res.status(201).json(publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid)));
   });
   // a guest keeps its ratings and games by choosing a username and password
-  r.post('/claim', sameOrigin, requireUser, (req, res) => {
+  r.post('/claim', sameOrigin, requireUser, async (req, res) => {
     if (!req.user.is_guest) return bad(res, 400, 'This account is already saved.');
     if (!config.passwordSignup) return bad(res, 403, NO_PASSWORDS);
     const { username, password } = req.body || {};
@@ -158,13 +161,16 @@ function authRouter(db, opts = {}){
     const taken = db.prepare('SELECT id FROM users WHERE username = ?').get(username);
     if (taken && taken.id !== req.user.id) return bad(res, 409, 'That username is taken.');
     if (bots.has(username.toLowerCase())) return bad(res, 409, 'That username is taken.');
+    const hash = await passwords.hash(password), now = db.prepare('SELECT id FROM users WHERE username = ?').get(username); // things may have changed meanwhile
+    if (now && now.id !== req.user.id) return bad(res, 409, 'That username is taken.');
+    if (!db.prepare('SELECT is_guest FROM users WHERE id = ?').get(req.user.id).is_guest) return bad(res, 400, 'This account is already saved.');
     db.prepare('UPDATE users SET username = ?, pass_hash = ?, is_guest = 0, is_admin = ? WHERE id = ?')
-      .run(username, bcrypt.hashSync(password, 10), admin && username.toLowerCase() === admin ? 1 : 0, req.user.id);
+      .run(username, hash, admin && username.toLowerCase() === admin ? 1 : 0, req.user.id);
     res.json(publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id)));
   });
 
-  r.post('/login', sameOrigin, (req, res) => {
-    const { username, password } = req.body || {}, c = checkPassword(username, password), u = c.user;
+  r.post('/login', sameOrigin, async (req, res) => {
+    const { username, password } = req.body || {}, c = await checkPassword(req, username, password), u = c.user;
     if (!u) return bad(res, c.code, c.error);
     startSession(res, u.id, req);
     res.json(publicUser(u));
@@ -172,7 +178,8 @@ function authRouter(db, opts = {}){
 
   r.post('/logout', sameOrigin, (req, res) => {
     const token = req.cookies && req.cookies[COOKIE];
-    if (token) db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
+    const s = sessionRow(db, token);
+    if (s) db.prepare('DELETE FROM sessions WHERE token = ?').run(s.token);
     res.clearCookie(COOKIE, { path: '/' });
     res.json({ ok: true });
   });
@@ -184,7 +191,7 @@ function authRouter(db, opts = {}){
     if (typeof country === 'string' && COUNTRY.test(country.toUpperCase())){
       updates.push('country = ?'); params.push(country.toUpperCase());
     }
-    if (typeof avatar === 'string' && avatar.length > 0 && avatar.length <= 50){
+    if (typeof avatar === 'string' && (AVATARS.includes(avatar) || /^avatar-\d{1,2}$/.test(avatar))){
       updates.push('avatar = ?'); params.push(avatar);
     }
     if (updates.length === 0) return res.json(publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id)));
@@ -193,19 +200,18 @@ function authRouter(db, opts = {}){
     res.json(publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id)));
   });
 
-  r.post('/password', sameOrigin, requireUser, (req, res) => {
+  r.post('/password', sameOrigin, requireUser, async (req, res) => {
     const { current, next } = req.body || {};
     if (typeof current !== 'string' || typeof next !== 'string')
       return bad(res, 400, 'Enter your current and new passwords.');
     if (next.length < 8 || next.length > 200)
       return bad(res, 400, 'Passwords need at least 8 characters.');
-    const u = db.prepare('SELECT * FROM users WHERE username = ?').get(req.user.username);
-    if (!u || !bcrypt.compareSync(current, u.pass_hash))
-      return bad(res, 403, 'Your current password is wrong.');
-    const hash = bcrypt.hashSync(next, 10);
-    const token = req.cookies[COOKIE];
+    const c = await checkPassword(req, req.user.username, current), u = c.user;
+    if (!u) return c.code === 401 ? bad(res, 403, 'Your current password is wrong.') : bad(res, c.code, c.error);
+    const hash = await passwords.hash(next), s = sessionRow(db, req.cookies[COOKIE]);
+    if (!s) return bad(res, 401, 'Not logged in.');
     db.prepare('UPDATE users SET pass_hash = ? WHERE id = ?').run(hash, u.id);
-    db.prepare('DELETE FROM sessions WHERE user_id = ? AND token != ?').run(u.id, token);
+    db.prepare('DELETE FROM sessions WHERE user_id = ? AND token != ?').run(u.id, s.token);
     res.json({ ok: true });
   });
 
