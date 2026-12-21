@@ -517,7 +517,9 @@
           av.root.position.set(B.x + (s.x || 0), 0, B.z); shadows[k].position.x = B.x + (s.x || 0);
           added.push([av.root, av.root.parent]); scene.add(av.root);
         });
-        cam.fov = L.fov; cam.aspect = w / h; cam.position.fromArray(L.cam); cam.lookAt(L.look[0], L.look[1], L.look[2]);
+        // a capture punches the camera in a little and jolts it, easing back as the board's shake fades
+        var kick = sides.kick > 0 ? Math.min(1, sides.kick) : 0, jx = kick ? (Math.random() - .5) * .03 * kick : 0, jy = kick ? (Math.random() - .5) * .02 * kick : 0;
+        cam.fov = L.fov * (1 - .09 * kick); cam.aspect = w / h; cam.position.fromArray(L.cam); cam.position.x += jx; cam.position.y += jy; cam.lookAt(L.look[0], L.look[1], L.look[2]);
         cam.updateProjectionMatrix(); renderer.render(scene, cam);
         added.forEach(function(a){ scene.remove(a[0]); a[0].position.set(0, 0, 0); if (a[1]) a[1].add(a[0]); });
         floorGroup.visible = false; spots.forEach(function(L){ L.visible = false; });

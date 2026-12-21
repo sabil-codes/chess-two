@@ -2414,6 +2414,7 @@ function buddyTick(dt){
         const av = avatarFor(n); if (!av) continue;
         sides[slot] = Object.assign({av, name:avPose(n), t:BEM[n] ? BEM[n].t : 0, time:budTime+(n === 'b' ? 1.3 : 0)}, battleEnter(n, slot));
       }
+      try { sides.kick = Math.min(1,FX.shakeAmt*7); } catch (e) {}   // (overnight) the battle camera punches in with a capture or a checkmate
       try { AVSTAGE.drawBattle(x,w,h,sides); } catch (e) {}
     }
   }
