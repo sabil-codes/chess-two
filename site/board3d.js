@@ -1,6 +1,6 @@
 // site/board3d.js: the game page's 3D board view (chess-two/index.html, the "2D / 3D" switch).
-// A holographic slab in perspective with lathe-turned hologram pieces rising out of it, in the same family as
-// the landing hero (site/landing3d.js): fresnel and scanline shaders, a teal emissive grid, gold and teal light.
+// A holographic slab in perspective, in the same family as the landing hero (site/landing3d.js), with solid figures
+// rising out of it: site/pieces3d.js models the drawings of site/kits.js, and a faint ring shows each hitbox.
 //
 // The page stays in charge of the game. Every frame it draws the board's markings (hints, lines, aim, effects)
 // onto `surface`, a flat 2D canvas this view lays over the slab, then calls render(state) with the live pieces.
@@ -12,6 +12,11 @@
   const TAU = Math.PI * 2;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rnd = (a, b) => a + Math.random() * (b - a);
+
+  // the solid figures live in pieces3d.js, beside this file; a page that did not load it gets it here
+  if (typeof document !== 'undefined' && !root.ChessTwoPieces3D && document.currentScript && /board3d\.js/.test(document.currentScript.src)) {
+    const sc = document.createElement('script'); sc.src = document.currentScript.src.replace(/board3d\.js.*$/, 'pieces3d.js'); document.head.appendChild(sc);
+  }
 
   // ================= kit looks =================
   // a: body colour, b: highlight, c: the iridescent edge tint. Each kit gets its own shape language too:
@@ -39,7 +44,7 @@
       const T = root.THREE, h = hashHue(id), col = (hh, sat, l) => '#' + new T.Color().setHSL(((hh % 1) + 1) % 1, sat, l).getHexString();
       s = { w: [col(h, 0.85, 0.62), col(h, 0.9, 0.9), col(h + 0.12, 0.8, 0.7)], b: [col(h + 0.5, 0.85, 0.55), col(h + 0.5, 0.9, 0.88), col(h + 0.62, 0.8, 0.65)], seg: 12 + Math.round(h * 20) };
     }
-    const extra = def ? { shape: typeof def.shape3d === 'string' ? def.shape3d : '', solidMat: !!def.solid3d || !!s.solidMat, emblem: !!def.emblem3d, art: def.art3d && def.drawKitPiece ? def : null } : {};
+    const extra = def ? { shape: typeof def.shape3d === 'string' ? def.shape3d : '', solidMat: !!def.solid3d || !!s.solidMat } : {};
     return Object.assign({}, BASE_STYLE, s, extra, { id: id || 'classic' });
   }
 
@@ -105,26 +110,25 @@
       col = mix(col, vec3(1.0, 0.3, 0.22) * (0.6 + key), uHit * 0.8);
       gl_FragColor = vec4(col, clamp(uAlpha * 1.2, 0.0, 1.0));
     }`;
-  // the projection pad under each piece: a pool of light, its ring, a cooldown arc, a selection ring, an optional gear
+  // under each piece: a faint ring at its hitbox (uRing), a cooldown arc and a selection ring. No disc and no pool of
+  // light, so nothing but the piece itself gives its shape
   const PAD_V = `varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
   const PAD_F = `
-    uniform float uTime; uniform float uAlpha; uniform float uSel; uniform float uReady; uniform float uProg; uniform float uTeeth;
+    uniform float uTime; uniform float uAlpha; uniform float uSel; uniform float uReady; uniform float uProg;
     uniform float uHit; uniform float uRing; uniform vec3 uCol; uniform vec3 uHi; varying vec2 vP;
     void main(){
       float r = length(vP), a = atan(vP.y, vP.x);
-      float pool = exp(-r * r * 9.0) * 0.38;
-      float ring = 1.0 - smoothstep(0.0, 0.03, abs(r - uRing));
-      if (uTeeth > 0.0) ring += (1.0 - smoothstep(0.0, 0.035, abs(r - uRing - 0.07))) * step(0.25, sin(a * uTeeth + uTime * 0.7)) * 0.7;
-      float glow = exp(-pow((r - uRing) * 9.0, 2.0)) * 0.25 * uReady;
-      float sel = (1.0 - smoothstep(0.0, 0.03, abs(r - uRing - 0.17))) * step(0.0, sin(a * 9.0 - uTime * 3.0)) * uSel;
+      float ring = 1.0 - smoothstep(0.004, 0.02, abs(r - uRing));
+      float fillIn = (1.0 - smoothstep(uRing - 0.01, uRing, r)) * 0.035;
+      float sel = (1.0 - smoothstep(0.0, 0.03, abs(r - uRing - 0.1))) * step(0.0, sin(a * 9.0 - uTime * 3.0)) * uSel;
       float prog = 0.0, track = 0.0;
       if (uProg >= 0.0){
         float k = fract(0.25 - a / 6.2831853);
-        float band = 1.0 - smoothstep(0.0, 0.035, abs(r - uRing - 0.08));
+        float band = 1.0 - smoothstep(0.0, 0.035, abs(r - uRing));
         prog = band * step(k, uProg); track = band * 0.25;
       }
-      vec3 col = uCol * (pool + ring * (0.35 + 0.4 * uReady) + glow + track) + uHi * (sel * 1.3 + prog * 1.1);
-      col = mix(col, vec3(1.0, 0.3, 0.2) * (pool * 1.4 + ring + 0.5 * exp(-r * r * 4.0)), uHit);
+      vec3 col = uCol * (fillIn + ring * (0.2 + 0.22 * uReady + 0.4 * uSel) + track) + uHi * (sel * 1.3 + prog * 1.1);
+      col = mix(col, vec3(1.0, 0.3, 0.2) * (ring + 0.5 * exp(-r * r * 4.0)), uHit);
       gl_FragColor = vec4(col, uAlpha);
     }`;
   const CONE_V = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
@@ -204,7 +208,7 @@
     void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, d) * vA;
       gl_FragColor = vec4(mix(vC, vec3(1.0), smoothstep(0.25, 0.0, d) * 0.7), a); }`;
 
-  // ================= piece shapes (lathe profiles, as on the landing page) =================
+  // ================= plain lathe pieces, only for when pieces3d.js or kits.js did not load =================
   const PROFILE_BASE = [[0, 0], [0.4, 0], [0.41, 0.05], [0.37, 0.09], [0.33, 0.12], [0.36, 0.155], [0.36, 0.18], [0.28, 0.22]];
   const arc = (cy, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [Math.cos(a) * r, cy + Math.sin(a) * r]; });
   const HEIGHT = { p: 0.95, n: 1.3, b: 1.32, r: 1.1, q: 1.5, k: 1.88 };
@@ -224,84 +228,6 @@
       // the mane: a ridge of small blocks down the back of the neck
       return [g.translate(0, 0, -0.09)].concat([0, 1, 2, 3].map(i => box(0.07, 0.11, 0.24, -0.2 + i * 0.045, 0.62 + i * 0.13, 0, 0, -0.5 + i * 0.1)));
     }
-    // Dinosaurs (kits.js 'dinosaurs'): pawn Compsognathus, knight Velociraptor, bishop Pachycephalosaurus, rook
-    // Ankylosaurus, queen Spinosaurus, king Tyrannosaurus rex. Facing +x, like the knight's head, so they turn the same way.
-    function ell(rx, ry, rz, x, y, z, seg) { return new T.SphereGeometry(1, seg, Math.max(4, seg >> 1)).scale(rx, ry, rz).translate(x, y, z); }
-    function ellR(rx, ry, rz, x, y, z, seg, rot) { return new T.SphereGeometry(1, seg, Math.max(4, seg >> 1)).scale(rx, ry, rz).rotateZ(rot || 0).translate(x, y, z); }
-    function limb(r0, r1, len, x, y, z, rz, rx) { const g = new T.CylinderGeometry(r1, r0, len, 6).translate(0, -len / 2, 0); if (rx) g.rotateX(rx); if (rz) g.rotateZ(rz); return g.translate(x, y, z); }
-    function cone(r, len, x, y, z, rz, seg) { const g = new T.ConeGeometry(r, len, seg || 6); if (rz) g.rotateZ(rz); return g.translate(x, y, z); }
-    function biped(o, seg) { // o: size k, body height y, head offset, tail length, leg height, lean
-      const k = o.k, y = o.y, out = [];
-      out.push(ell(0.24 * k, 0.17 * k, 0.15 * k, 0, y, 0, seg));                                   // body
-      out.push(cone(0.12 * k, o.tail * k, -(0.2 + o.tail / 2) * k, y + 0.03 * k, 0, Math.PI / 2 - 0.12, seg)); // tail
-      out.push(limb(0.07 * k, 0.06 * k, o.neck * k, 0.17 * k, y + 0.06 * k, 0, Math.PI - 0.75)); // up and forward            // neck
-      const hx = 0.17 * k + Math.sin(0.75) * o.neck * k, hy = y + 0.06 * k + Math.cos(0.75) * o.neck * k;
-      out.push(ell(o.head * k, o.head * 0.78 * k, o.head * 0.7 * k, hx + o.head * 0.5 * k, hy, 0, seg)); // head
-      out.push(ell(o.head * 0.9 * k, o.head * 0.42 * k, o.head * 0.5 * k, hx + o.head * 1.35 * k, hy - o.head * 0.25 * k, 0, seg)); // snout
-      for (const zz of [-1, 1]) {
-        out.push(limb(0.07 * k, 0.045 * k, y - 0.02, 0.02 * k, y, zz * 0.08 * k, 0.12));             // legs
-        out.push(new T.BoxGeometry(0.16 * k, 0.04, 0.07 * k).translate(0.07 * k, 0.03, zz * 0.08 * k)); // feet
-        if (o.arms) out.push(limb(0.025 * k, 0.02 * k, o.arms * k, 0.2 * k, y - 0.02 * k, zz * 0.1 * k, 0.9));
-      }
-      return { out, hx, hy };
-    }
-    function twigs(type) {
-      const h = (HEIGHT[type] || 1.2) * 0.86, out = [], n = { p: 2, n: 3, b: 3, r: 3, q: 4, k: 4 }[type] || 2;
-      for (let i = 0; i < n; i++) {
-        const a = i / n * TAU + 0.6, y = h * (0.45 + 0.4 * ((i * 37) % 10) / 10), len = 0.16 + 0.04 * (i % 2);
-        const tw = new T.CylinderGeometry(0.008, 0.014, len, 4).translate(0, len / 2, 0).rotateZ(-0.9).rotateY(-a).translate(Math.cos(a) * 0.16, y, Math.sin(a) * 0.16);
-        const tip = [Math.cos(a) * (0.16 + len * 0.78), y + len * 0.62, Math.sin(a) * (0.16 + len * 0.78)];
-        out.push(tw, new T.SphereGeometry(0.07, 6, 4).scale(1.4, 0.35, 0.8).rotateY(-a).translate(tip[0], tip[1], tip[2]),
-          new T.SphereGeometry(0.055, 6, 4).scale(1.4, 0.35, 0.8).rotateY(-a + 1).translate(tip[0] * 0.85, tip[1] - 0.05, tip[2] * 0.85));
-      }
-      for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 0.2; out.push(new T.CylinderGeometry(0.01, 0.02, 0.22, 4).translate(0, 0.11, 0).rotateZ(-1.35).rotateY(-a).translate(Math.cos(a) * 0.3, 0.03, Math.sin(a) * 0.3)); } // roots
-      return out;
-    }
-    function crown(x, y, r) { return [0, 1, 2, 3, 4].map(i => cone(0.03, 0.1, x + Math.cos(i * TAU / 5) * r, y, Math.sin(i * TAU / 5) * r, 0, 4)).concat([new T.CylinderGeometry(r, r, 0.04, 10, 1, true).translate(x, y - 0.05, 0)]); }
-    const dino = {
-      p: seg => biped({ k: 1.0, y: 0.42, neck: 0.22, head: 0.08, tail: 0.5, arms: 0.08 }, seg).out,
-      n: seg => { const b = biped({ k: 1.05, y: 0.55, neck: 0.25, head: 0.1, tail: 0.6, arms: 0.14 }, seg);
-        return b.out.concat([cone(0.025, 0.12, 0.17, 0.12, 0.09, -0.6, 4), cone(0.025, 0.12, 0.17, 0.12, -0.09, -0.6, 4)]); }, // sickle claws
-      b: seg => { const b = biped({ k: 1.1, y: 0.55, neck: 0.26, head: 0.12, tail: 0.5, arms: 0.08 }, seg);
-        return b.out.concat([ell(0.13, 0.12, 0.11, b.hx + 0.05, b.hy + 0.09, 0, seg)]); },             // the domed head, the bishop's mitre
-      r: seg => {
-        const out = [ell(0.4, 0.17, 0.27, 0, 0.36, 0, seg), cone(0.1, 0.55, -0.62, 0.32, 0, Math.PI / 2, seg), ell(0.12, 0.09, 0.13, -0.92, 0.3, 0, seg),
-          ell(0.13, 0.1, 0.11, 0.46, 0.34, 0, seg)];
-        for (const [x, z] of [[0.25, 0.16], [0.25, -0.16], [-0.22, 0.16], [-0.22, -0.16]]) out.push(limb(0.07, 0.06, 0.26, x, 0.28, z));
-        for (let i = 0; i < 5; i++) for (const zz of [-1, 1]) out.push(cone(0.05, 0.14, -0.3 + i * 0.15, 0.5, zz * 0.14, zz * 0.5, 4).rotateX(zz * 0.6));
-        return out;
-      },
-      q: seg => { const b = biped({ k: 1.15, y: 0.6, neck: 0.28, head: 0.1, tail: 0.65, arms: 0.12 }, seg);
-        const sail = new T.Shape(); sail.moveTo(-0.32, 0); for (let i = 0; i <= 10; i++) { const t = i / 10; sail.lineTo(-0.32 + t * 0.6, Math.sin(t * Math.PI) * 0.4 + (i % 2 ? 0.03 : 0)); } sail.lineTo(0.28, 0);
-        const sg = new T.ExtrudeGeometry(sail, { depth: 0.03, bevelEnabled: false, curveSegments: 2 }).translate(0, b.out.length ? 0.72 : 0.7, -0.015);
-        return b.out.concat([sg], crown(b.hx + 0.06, b.hy + 0.16, 0.06)); },
-      k: seg => { const b = biped({ k: 1.35, y: 0.72, neck: 0.18, head: 0.13, tail: 0.6, arms: 0.05 }, seg);
-        return b.out.concat(crown(b.hx + 0.1, b.hy + 0.2, 0.08)); }
-    };
-    // Arctic (kits.js 'arctic'): pawn penguin, knight arctic fox, bishop snowy owl, rook seal, queen orca, king polar bear.
-    const arctic = {
-      p: seg => [ell(0.17, 0.27, 0.15, 0, 0.3, 0, seg), ell(0.12, 0.12, 0.12, 0, 0.63, 0, seg), cone(0.035, 0.1, 0.14, 0.62, 0, -Math.PI / 2, 5),
-        ell(0.05, 0.14, 0.03, 0, 0.32, 0.15, seg).rotateY(0), ell(0.03, 0.12, 0.07, 0, 0.32, -0.16, seg), ell(0.03, 0.12, 0.07, 0, 0.32, 0.16, seg),
-        new T.BoxGeometry(0.12, 0.03, 0.1).translate(0.05, 0.02, -0.06), new T.BoxGeometry(0.12, 0.03, 0.1).translate(0.05, 0.02, 0.06)],
-      n: seg => { const out = [ellR(0.24, 0.11, 0.1, 0, 0.46, 0, seg, 0.3), ell(0.11, 0.09, 0.09, 0.24, 0.62, 0, seg), cone(0.035, 0.12, 0.38, 0.6, 0, -Math.PI / 2, 5),
-          cone(0.035, 0.1, 0.22, 0.74, 0.05, 0, 4), cone(0.035, 0.1, 0.22, 0.74, -0.05, 0, 4), ellR(0.26, 0.11, 0.11, -0.34, 0.5, 0, seg, 0.6)];
-        for (const [x, z, a] of [[0.12, 0.06, -0.5], [0.12, -0.06, -0.5], [-0.14, 0.06, 0.5], [-0.14, -0.06, 0.5]]) out.push(limb(0.025, 0.02, 0.4, x, 0.42, z, a));
-        return out; },
-      b: seg => [ell(0.2, 0.26, 0.19, 0, 0.36, 0, seg), ell(0.17, 0.15, 0.16, 0, 0.7, 0, seg), cone(0.03, 0.07, 0.16, 0.67, 0, -Math.PI / 2, 4),
-        ell(0.06, 0.2, 0.15, 0, 0.36, 0.17, seg), ell(0.06, 0.2, 0.15, 0, 0.36, -0.17, seg), new T.CylinderGeometry(0.2, 0.22, 0.08, 10).translate(0, 0.04, 0)],
-      r: seg => [ell(0.42, 0.13, 0.17, -0.05, 0.14, 0, seg), ell(0.13, 0.11, 0.11, 0.35, 0.3, 0, seg), ell(0.1, 0.05, 0.08, 0.47, 0.28, 0, seg),
-        cone(0.12, 0.2, -0.52, 0.1, 0, Math.PI / 2, 5), ell(0.12, 0.03, 0.06, 0.05, 0.05, 0.17, seg), ell(0.12, 0.03, 0.06, 0.05, 0.05, -0.17, seg)],
-      q: seg => { // an orca breaching from a hole in the ice
-        const out = [new T.CylinderGeometry(0.4, 0.42, 0.05, 16).translate(0, 0.025, 0), ellR(0.17, 0.46, 0.16, 0.02, 0.5, 0, seg, -0.45),
-          ellR(0.1, 0.06, 0.12, 0.26, 0.92, 0, seg, -0.45), ellR(0.07, 0.05, 0.1, -0.15, 0.12, 0, seg, 0.5)];
-        const fin = new T.Shape(); fin.moveTo(-0.09, 0); fin.lineTo(-0.04, 0.3); fin.lineTo(0.09, 0); fin.lineTo(-0.09, 0);
-        out.push(new T.ExtrudeGeometry(fin, { depth: 0.035, bevelEnabled: false }).rotateZ(0.5).translate(-0.12, 0.62, -0.017));
-        return out.concat(crown(0.22, 1.02, 0.06)); },
-      k: seg => { const out = [ell(0.34, 0.24, 0.24, -0.04, 0.5, 0, seg), ell(0.15, 0.13, 0.13, 0.36, 0.6, 0, seg), ell(0.07, 0.05, 0.06, 0.5, 0.56, 0, seg),
-          ell(0.04, 0.04, 0.03, 0.34, 0.74, 0.08, seg), ell(0.04, 0.04, 0.03, 0.34, 0.74, -0.08, seg)];
-        for (const [x, z] of [[0.18, 0.13], [0.18, -0.13], [-0.24, 0.13], [-0.24, -0.13]]) out.push(limb(0.08, 0.07, 0.34, x, 0.36, z));
-        return out.concat(crown(0.36, 0.84, 0.07)); }
-    };
     const parts = {
       p: seg => [lathe(PROFILE_BASE.concat([[0.24, 0.26], [0.17, 0.42], [0.14, 0.52], [0.23, 0.56], [0.23, 0.6], [0.12, 0.63]], arc(0.77, 0.17, -1.0, Math.PI / 2, 14)), seg)],
       r: seg => [lathe(PROFILE_BASE.concat([[0.27, 0.25], [0.24, 0.5], [0.24, 0.72], [0.31, 0.77], [0.31, 0.98], [0.21, 0.98], [0.21, 0.9], [0, 0.9]]), seg)]
@@ -335,12 +261,9 @@
     }
     return {
       get(type, style) {
-        const key = type + ':' + style.seg + ':' + (style.flat ? 1 : 0) + ':' + (style.shape || '');
+        const key = type + ':' + style.seg + ':' + (style.flat ? 1 : 0);
         if (!cache[key]) {
-          const set = style.shape === 'dino' ? dino : style.shape === 'arctic' ? arctic : parts;
-          let list = (set[type] || set.p)(style.seg);
-          if (style.shape === 'grove') list = list.concat(twigs(type)); // living wood: twigs and leaves sprouting from each piece
-          const body = merge(list, style.flat);
+          const body = merge((parts[type] || parts.p)(style.seg), style.flat);
           cache[key] = { body, edges: new T.EdgesGeometry(body, style.flat ? 20 : 28) };
         }
         return cache[key];
@@ -447,7 +370,7 @@
     }
 
     // ---- particles: rising dust and sparks ----
-    const uPx = { value: 1 };
+    const uPx = { value: 1 }, uWide = { value: 0.004 }; // uWide: the figures' outline, as a share of the screen
     function points(n, k) {
       const g = new T.BufferGeometry();
       g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3));
@@ -495,26 +418,6 @@
       shakeK = Math.max(shakeK, s * 0.6);
     }
 
-    // ---- emblems: a chess symbol floating over each creature piece, so a dinosaur or an orca always reads as its piece ----
-    const GLY = { p: '\u265F', n: '\u265E', b: '\u265D', r: '\u265C', q: '\u265B', k: '\u265A' }, emblemTex = {};
-    function emblemOf(type, side) {
-      const art = style.art, key = (art ? style.id + ':' : '') + type + side;
-      if (!emblemTex[key] && art) { // a factory kit: its own 2D drawing of the piece floats above it (site/kits.js art3d)
-        const c = document.createElement('canvas'); c.width = c.height = 128;
-        try { art.drawKitPiece(c.getContext('2d'), { type, side }, 64, 60, 46, style.id, {}); } catch (e) {}
-        emblemTex[key] = new T.CanvasTexture(c);
-      }
-      if (!emblemTex[key]) {
-        const c = document.createElement('canvas'); c.width = c.height = 96;
-        const x = c.getContext('2d'), W = side === 'w';
-        x.fillStyle = W ? 'rgba(255,250,238,.92)' : 'rgba(18,26,34,.92)'; x.beginPath(); x.arc(48, 48, 40, 0, TAU); x.fill();
-        x.strokeStyle = '#f1c96a'; x.lineWidth = 5; x.stroke();
-        x.fillStyle = W ? '#2a2521' : '#f2eee2'; x.font = 'bold 54px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(GLY[type] + '\uFE0E', 48, 52);
-        emblemTex[key] = new T.CanvasTexture(c);
-      }
-      return emblemTex[key];
-    }
-
     // ---- pieces ----
     let style = styleFor('', null), styleKey = '';
     const ents = new Map(); // piece object -> its visuals
@@ -531,28 +434,38 @@
     }
     const padGeo = new T.PlaneGeometry(1.7, 1.7).rotateX(-Math.PI / 2);
     const coneGeo = new T.CylinderGeometry(0.3, 0.44, 1.8, 32, 1, true).translate(0, 0.9, 0);
+    // the solid figures (site/pieces3d.js): each kit's own drawings, modelled. Without that file or kits.js: lathe pieces
+    const FIG = root.ChessTwoPieces3D, figs = {}, skins = {}, LEAN = 0.34; // LEAN: tipped back a little, so you see faces and outlines and not only tops
+    const haveFigs = () => !!(FIG && root.ChessTwoKits && root.ChessTwoKits.solidParts);
+    function shapeOf(type) {
+      const k = style.id + type;
+      if (figs[k]) return figs[k];
+      const m = haveFigs() ? FIG.model(T, style.id, type) : null;
+      if (!m) return GEO.get(type, style);
+      return figs[k] = { body: m.geo, edges: m.geo, top: m.top, fig: true };
+    }
+    const skinOf = (type, side) => { const k = style.id + type + side; return skins[k] || (skins[k] = FIG.skin(T, style.id, type, side)); };
+    function dressFig(e) { const u = e.mat.uniforms; u.uMap.value = skinOf(e.type, e.side); e.em.uniforms.uInk.value.set(FIG.ink(style.id, e.type, e.side)); }
     let seedN = 0;
     function makeEnt(p) {
       const seed = (seedN++ * 1.618) % 10;
       const side = p.side === 'b' ? 'b' : 'w', pal = style[side];
-      const g = GEO.get(p.type, style), mat = holoMat(p, seed);
-      const em = new T.LineBasicMaterial(Object.assign({ color: col(pal[1]), opacity: style.edge }, add));
+      const g = shapeOf(p.type), mat = holoMat(p, seed);
+      if (g.fig) Object.assign(mat, { vertexShader: FIG.VERT, fragmentShader: FIG.FRAG, side: T.FrontSide, transparent: true, depthWrite: true, blending: T.NormalBlending });
+      if (g.fig) Object.assign(mat.uniforms, { uMap: { value: null }, uGlow: { value: FIG.GLOW[style.id] || 0 } });
+      const mu = mat.uniforms, em = g.fig
+        ? new T.ShaderMaterial({ uniforms: { uAlpha: mu.uAlpha, uDis: mu.uDis, uSeed: mu.uSeed, uRise: mu.uRise, uInk: { value: col('#000000') }, uWide }, vertexShader: FIG.INK_VERT, fragmentShader: FIG.INK_FRAG, side: T.BackSide, transparent: true })
+        : new T.LineBasicMaterial(Object.assign({ color: col(pal[1]), opacity: style.edge }, add));
       const outer = new T.Group(), inner = new T.Group();
-      const body = new T.Mesh(g.body, mat), edges = new T.LineSegments(g.edges, em);
+      const body = new T.Mesh(g.body, mat), edges = g.fig ? new T.Mesh(g.edges, em) : new T.LineSegments(g.edges, em);
       body.renderOrder = 2; edges.renderOrder = 2;
       inner.add(body, edges);
       const halo = new T.Sprite(new T.SpriteMaterial(Object.assign({ map: GLOW, color: col(pal[0]), opacity: 0.15 }, add)));
       halo.scale.set(2.2, 2.2, 1); halo.position.y = 0.7; halo.renderOrder = 1;
       outer.add(inner, halo);
-      let emblem = null;
-      if (style.emblem) {
-        emblem = new T.Sprite(new T.SpriteMaterial({ map: emblemOf(p.type, side), transparent: true, depthWrite: false }));
-        if (style.art) emblem.scale.set(0.95, 0.95, 1); else emblem.scale.set(0.42, 0.42 / 0.86, 1); emblem.position.y = (HEIGHT[p.type] || 1.2) * 0.86 + (style.art ? 0.55 : 0.28); emblem.renderOrder = 6;
-        outer.add(emblem);
-      }
       const padMat = new T.ShaderMaterial(Object.assign({
-        uniforms: { uTime, uAlpha: { value: 1 }, uSel: { value: 0 }, uReady: { value: 0 }, uProg: { value: -1 }, uTeeth: { value: style.teeth }, uHit: { value: 0 },
-          uRing: { value: style.ring }, uCol: { value: col(pal[0]) }, uHi: { value: col('#ffe2a0') } },
+        uniforms: { uTime, uAlpha: { value: 1 }, uSel: { value: 0 }, uReady: { value: 0 }, uProg: { value: -1 }, uHit: { value: 0 },
+          uRing: { value: style.ring }, uCol: { value: col('#cfe0ea') }, uHi: { value: col('#ffe2a0') } },
         vertexShader: PAD_V, fragmentShader: PAD_F
       }, add));
       const pad = new T.Mesh(padGeo, padMat); pad.renderOrder = -1;
@@ -561,17 +474,19 @@
       cone.renderOrder = 1;
       const base = new T.Group(); base.add(pad, cone);
       scene.add(outer, base);
-      return { p, type: p.type, side, outer, inner, body, edges, mat, em, halo, base, pad, padMat, cone, emblem,
+      const e = { p, type: p.type, side, fig: !!g.fig, tall: g.fig ? g.top : (HEIGHT[p.type] || 1.2) * 0.86, outer, inner, body, edges, mat, em, halo, base, pad, padMat, cone,
         alive: p.alive, mv: !!p.mv, dis: p.alive ? 0 : 1, rise: 0, riseDelay: 0, x: 0, z: 0, vx: 0, vz: 0, flash: 0, flk: 0, seed, sc: 1, init: false };
+      if (e.fig) dressFig(e);
+      return e;
     }
     function dropEnt(e) {
       scene.remove(e.outer, e.base);
-      e.mat.dispose(); e.em.dispose(); e.halo.material.dispose(); e.padMat.dispose(); e.cone.material.dispose(); if (e.emblem) e.emblem.material.dispose();
+      e.mat.dispose(); e.em.dispose(); e.halo.material.dispose(); e.padMat.dispose(); e.cone.material.dispose();
     }
     function retype(e) { // a promotion: same piece, new shape
-      const g = GEO.get(e.p.type, style);
-      if (e.emblem) { e.emblem.material.map = emblemOf(e.p.type, e.side); e.emblem.position.y = (HEIGHT[e.p.type] || 1.2) * 0.86 + (style.art ? 0.55 : 0.28); }
+      const g = shapeOf(e.p.type);
       e.body.geometry = g.body; e.edges.geometry = g.edges; e.type = e.p.type;
+      if (e.fig) { e.tall = g.top; dressFig(e); }
     }
 
     // ---- aiming: a glowing ribbon along the path (an arc for a jump) and a ghost of the piece where it lands ----
@@ -595,10 +510,9 @@
         uRise: { value: 9 }, uSolid: { value: 0.02 }, uScan: { value: 120 }, uFr: { value: 1.4 }, uPulse: { value: 0 },
         uA: { value: col('#f1c96a') }, uB: { value: col('#fff3d6') }, uC: { value: col('#9fd4ff') } },
       vertexShader: HOLO_V, fragmentShader: HOLO_F, side: T.DoubleSide }, add));
-    const ghostEdgeMat = new T.LineBasicMaterial(Object.assign({ color: col('#fff3d6'), opacity: 0.35 }, add));
-    const ghost = new T.Group(), ghostBody = new T.Mesh(GEO.get('p', style).body, ghostMat), ghostEdges = new T.LineSegments(GEO.get('p', style).edges, ghostEdgeMat);
-    ghostBody.renderOrder = 3; ghostEdges.renderOrder = 3;
-    ghost.add(ghostBody, ghostEdges); ghost.visible = false;
+    const ghost = new T.Group(), ghostBody = new T.Mesh(GEO.get('p', style).body, ghostMat);
+    ghostBody.renderOrder = 3;
+    ghost.add(ghostBody); ghost.visible = false;
     const tgtMat = new T.MeshBasicMaterial(Object.assign({ color: col('#f1c96a'), opacity: 0.8 }, add));
     const target = new T.Mesh(new T.RingGeometry(0.4, 0.46, 48).rotateX(-Math.PI / 2), tgtMat);
     target.renderOrder = 3; target.visible = false;
@@ -647,6 +561,7 @@
       W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
       renderer.setSize(W, H, false);
       uPx.value = renderer.getPixelRatio() * Math.min(1.4, Math.max(0.6, H / 700));
+      uWide.value = Math.max(0.0032, 2.2 / Math.max(300, Math.min(W, H)));
       fit();
     }
     const ro = 'ResizeObserver' in root ? new ResizeObserver(resize) : null;
@@ -713,11 +628,11 @@
         boardCols.uEm.value.set(bt && bt.em || '#29a085'); boardCols.uBr.value.set(bt && bt.br || '#f2c25c');
         if (bt && bt.slab) boardCols.uSlab.value.set(bt.slab); else boardCols.uSlab.value.setRGB(0.012, 0.045, 0.045);
       }
-      const key = (S.kit || '') + '|' + (S.kitDef && S.kitDef.palette3d ? JSON.stringify(S.kitDef.palette3d) : '');
+      const key = (S.kit || '') + '|' + haveFigs() + '|' + (S.kitDef && S.kitDef.palette3d ? JSON.stringify(S.kitDef.palette3d) : '');
       if (key !== styleKey) {
         styleKey = key; style = styleFor(S.kit, S.kitDef);
         ents.forEach(dropEnt); ents.clear();
-        const g = GEO.get('p', style); ghostBody.geometry = g.body; ghostEdges.geometry = g.edges; ghost.userData.type = 'p';
+        ghostBody.geometry = shapeOf('p').body; ghost.userData.type = 'p';
       }
       // pieces in and out (a new game makes new piece objects); new ones rise out of the board in a wave
       const seen = new Set(), fresh = [];
@@ -757,19 +672,19 @@
         e.outer.visible = !gone; e.base.visible = !gone;
         if (gone) return;
         const life = 1 - e.dis, rise = e.rise * e.rise * (3 - 2 * e.rise);
-        const sc = (S.rad ? S.rad(p) : 0.45) / 0.41 * 0.98;
+        const rad = S.rad ? S.rad(p) : 0.342, hit = S.rad ? rad * (S.pick || 1) : 0.45, sc = rad / 0.41 * 0.98; // as in the game when the caller gives no size
         const h = (p.h || 0) * 1.7, lift = !p.alive ? e.dis * 0.5 : 0;
-        e.outer.position.set(X, 0.035 + h + lift, Z);
-        e.outer.scale.set(sc, sc * 0.86, sc);
-        e.outer.rotation.set(clamp(e.vz * 0.035, -0.35, 0.35), 0, clamp(-e.vx * 0.035, -0.35, 0.35));
+        e.outer.position.set(X, (e.fig ? 0.05 : 0.035) + h + lift, Z);
+        e.outer.scale.set(sc, sc * (e.fig ? 1 : 0.86), sc);
+        e.outer.rotation.set(clamp(e.vz * 0.035, -0.35, 0.35) - (e.fig ? LEAN : 0), 0, clamp(-e.vx * 0.035, -0.35, 0.35));
         // knights look toward the other side of the board
         // knights look toward the other side, turned a little toward the middle so their profile reads
         const fwd = (e.side === 'w' ? -1 : 1) * (flip ? -1 : 1), want = Math.atan2(-fwd, X > 0 ? -0.75 : 0.75);
         if (e.ang === undefined) e.ang = want;
         e.ang += Math.atan2(Math.sin(want - e.ang), Math.cos(want - e.ang)) * Math.min(1, dt * 6);
-        e.inner.rotation.y = e.ang;
+        e.inner.rotation.y = e.fig ? 0 : e.ang; // figures face you, as in 2D
         e.base.position.set(X, 0.012, Z); e.base.scale.set(sc, 1, sc);
-        e.top = (HEIGHT[p.type] || 1.2) * 0.86 * sc + h; e.girth = 0.34 * sc * (S.pick || 1); // picking keeps the hitbox's size when pucks are drawn smaller
+        e.top = e.tall * sc + h; e.girth = 0.34 * sc * (S.pick || 1); // picking keeps the hitbox's size when pucks are drawn smaller
         e.flash = Math.max(0, e.flash - dt * 2.2);
         e.flk = Math.max(0, e.flk - dt * 4);
         if (!style.solidMat && Math.random() < dt * 0.015) e.flk = rnd(0.2, 0.4); // a rare, faint hologram glitch
@@ -783,17 +698,16 @@
         u.uRise.value = rise >= 1 ? 9 : rise * 2.2 - 0.05;
         u.uAlpha.value = (0.86 + 0.02 * Math.sin(t * 3 + e.seed * 7)) * (1 - e.flk * 0.15) * (0.4 + 0.6 * vis.dim);
         e.em.opacity = style.edge * life * (0.5 + 0.5 * vis.dim) * (rise >= 1 ? 1 : rise);
-        e.halo.material.opacity = (style.solidMat ? 0.4 : 1) * (0.06 + 0.04 * vis.ready + e.flash * 0.3 + (isSel ? 0.12 : 0)) * life * rise;
-        if (e.emblem) e.emblem.material.opacity = 0.95 * life * rise;
+        e.halo.material.opacity = (e.flash * 0.22 + (isSel ? 0.05 : 0)) * life * rise;
         // the pad and light column fade as a knight jumps away from them
         const ground = clamp(1 - (p.h || 0) * 1.4, 0, 1) * life;
         const pu = e.padMat.uniforms;
         pu.uAlpha.value = ground * rise * (0.55 + 0.45 * vis.dim);
-        pu.uSel.value = isSel ? 1 : isHov ? 0.5 : 0;
+        pu.uRing.value = hit / sc; pu.uSel.value = isSel ? 1 : isHov ? 0.5 : 0;
         pu.uReady.value = vis.ready;
         pu.uProg.value = vis.cd >= 0 ? vis.cd : -1;
         pu.uHit.value = targeted || checked ? 0.6 + 0.4 * pulse : 0;
-        e.cone.material.uniforms.uAlpha.value = ground * rise * (0.45 + 0.25 * vis.ready + e.flash) * vis.dim;
+        e.cone.material.uniforms.uAlpha.value = ground * rise * e.flash * 0.7 * vis.dim;
         // sparks off a fast-moving piece
         if (mv && Math.hypot(e.vx, e.vz) > 6 && Math.random() < dt * 30) emit(X, 0.15 + h, Z, e.mat.uniforms.uA.value, 1, 0.6, 0.4);
       });
@@ -815,14 +729,14 @@
         if (pts.length < 2) pts.push([ex, 0.05, ez]);
         setRibbon(pts, 0.085);
         ribbon.visible = true;
-        if (ghost.userData.type !== sel.type) { const g = GEO.get(sel.type, style); ghostBody.geometry = g.body; ghostEdges.geometry = g.edges; ghost.userData.type = sel.type; }
+        if (ghost.userData.type !== sel.type) { ghostBody.geometry = shapeOf(sel.type).body; ghost.userData.type = sel.type; }
         const gs = (S.rad ? S.rad(sel) : 0.45) / 0.41 * 0.98;
-        ghost.position.set(ex, 0.035, ez); ghost.scale.set(gs, gs * 0.86, gs);
-        ghost.rotation.y = Math.atan2(-((sel.side === 'w' ? -1 : 1) * (flip ? -1 : 1)), ex > 0 ? -0.75 : 0.75);
-        ghostMat.uniforms.uA.value.copy(tmpC); ghostEdgeMat.color.copy(tmpC);
-        ghostMat.uniforms.uAlpha.value = ok ? 0.55 : 0.3; ghostEdgeMat.opacity = ok ? 0.35 : 0.18;
+        ghost.position.set(ex, 0.035, ez); ghost.scale.set(gs, gs * (haveFigs() ? 1 : 0.86), gs);
+        if (haveFigs()) ghost.rotation.set(-LEAN, 0, 0); else ghost.rotation.set(0, Math.atan2(-((sel.side === 'w' ? -1 : 1) * (flip ? -1 : 1)), ex > 0 ? -0.75 : 0.75), 0);
+        ghostMat.uniforms.uA.value.copy(tmpC);
+        ghostMat.uniforms.uAlpha.value = ok ? 0.55 : 0.3;
         ghost.visible = true;
-        target.position.set(ex, 0.03, ez); target.scale.setScalar(gs * (1 + 0.06 * Math.sin(t * 6)));
+        target.position.set(ex, 0.03, ez); target.scale.setScalar((S.rad ? S.rad(sel) * (S.pick || 1) : 0.45) / 0.46 * (1 + 0.04 * Math.sin(t * 6))); // the hitbox where it would land
         target.visible = true;
       } else { ribbon.visible = false; ghost.visible = false; target.visible = false; }
 
@@ -875,7 +789,7 @@
         if (o.geometry) o.geometry.dispose();
         if (o.material) o.material.dispose();
       });
-      GEO.dispose(); padGeo.dispose(); coneGeo.dispose();
+      GEO.dispose(); for (const k in figs) figs[k].body.dispose(); for (const k in skins) if (skins[k]) skins[k].dispose(); padGeo.dispose(); coneGeo.dispose();
       GLOW.dispose(); surfTex.dispose();
       renderer.dispose();
       try { renderer.forceContextLoss(); } catch (e) { /* already gone */ }

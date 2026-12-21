@@ -516,7 +516,8 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
 // The rules live in engine/engine.js, shared with the server. This page adds the screen, input, sound,
 // the computer player and friend play on top. SCHEMA, PRESETS and DEFAULTS come from the engine.
 const E = window.ChessTwoEngine;
-// how big a puck is drawn (smaller than its hitbox, see PUCK_DRAW in engine/engine.js); pointer picking still uses the hitbox
+// how big a piece's body counts as when drawing (smaller than its hitbox, see PUCK_DRAW in engine/engine.js): lines between
+// pieces stop there. Rings (selection, threats, where a launch lands) and pointer picking use the true hitbox, G.rad(p)
 const drawRad = p => G.rad(p)*(E.PUCK_DRAW || 1);
 const {SCHEMA, PRESETS, DEFAULTS} = E;
 let P = Object.assign({}, DEFAULTS);
@@ -739,7 +740,7 @@ function drawInfluence(p, x, y, alpha, a){
     const ox = -dy/d*off, oy = dx/d*off;
     ctx.beginPath(); ctx.moveTo((ax+dx/d*ra+ox)*U,(ay+dy/d*ra+oy)*U); ctx.lineTo((bx-dx/d*rb+ox)*U,(by-dy/d*rb+oy)*U); ctx.stroke();
   };
-  const ring = (q, out = 0) => { ctx.beginPath(); ctx.arc(q.x*U,q.y*U,drawRad(q)*U+U*(.07+out),0,Math.PI*2); ctx.stroke(); };
+  const ring = (q, out = 0) => { ctx.beginPath(); ctx.arc(q.x*U,q.y*U,G.rad(q)*U+U*out,0,Math.PI*2); ctx.stroke(); };
   const both = new Set(attacks.filter(q => threats.includes(q))), mutualDef = new Set(covers.filter(q => guards.includes(q))), off = .055;
   ctx.save(); ctx.globalAlpha = alpha; ctx.lineCap = 'round';
   const thick = Math.max(2,U*.045), thin = Math.max(1,U*.025);
@@ -821,7 +822,7 @@ function drawHints(p){
       if (a.caps.length){ // a piece it can take, on any of the eight squares around it
         const q = a.caps[0], e = G.launchError(p,a);
         ctx.save(); ctx.setLineDash([]); ctx.strokeStyle = e ? C.chalk+'.12)' : C.hit; ctx.globalAlpha = e ? 1 : .75; ctx.lineWidth = Math.max(1.5,U*.04);
-        ctx.beginPath(); ctx.arc(q.x*U,q.y*U,drawRad(q)*U*1.25,0,Math.PI*2); ctx.stroke(); ctx.restore();
+        ctx.beginPath(); ctx.arc(q.x*U,q.y*U,G.rad(q)*U,0,Math.PI*2); ctx.stroke(); ctx.restore();
         continue;
       }
       ctx.beginPath(); ctx.arc(a.ex*U,a.ey*U,R*U*.55,0,Math.PI*2);
@@ -928,11 +929,11 @@ function drawAim(a){
     ctx.setLineDash([]); ctx.beginPath(); ctx.arc(a.rx*U,a.ry*U,R*U,0,Math.PI*2); ctx.fillStyle = C.chalk+'.14)'; ctx.fill(); ctx.stroke();
     ctx.restore();
   }
-  ctx.beginPath(); ctx.arc(a.ex*U,a.ey*U,drawRad(p)*U,0,Math.PI*2);
+  ctx.beginPath(); ctx.arc(a.ex*U,a.ey*U,G.rad(p)*U,0,Math.PI*2);
   ctx.fillStyle = C.chalk+'.14)'; ctx.fill(); ctx.stroke();
   if (a.block){
     ctx.strokeStyle = INF.thr; ctx.lineWidth = Math.max(2,U*.045);
-    ctx.beginPath(); ctx.arc(a.block.x*U,a.block.y*U,drawRad(a.block)*U+U*.08,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(a.block.x*U,a.block.y*U,G.rad(a.block)*U,0,Math.PI*2); ctx.stroke();
   }
   for (const q of a.caps){
     const cx = q.x*U, cy = q.y*U, k = R*U*.55;
@@ -1105,7 +1106,7 @@ function drawNewThreats(){
       ctx.beginPath(); ctx.moveTo((e.x+dx/d*re)*U,(e.y+dy/d*re)*U); ctx.lineTo((m.x-dx/d*rm)*U,(m.y-dy/d*rm)*U); ctx.stroke();
     }
     ctx.setLineDash([]);
-    ctx.beginPath(); ctx.arc(m.x*U,m.y*U,rm*U+U*.12,0,Math.PI*2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(m.x*U,m.y*U,G.rad(m)*U,0,Math.PI*2); ctx.stroke();
     const bx = m.x*U+rm*U*.72, by = m.y*U-rm*U*.72, br = Math.max(6,U*.13);
     ctx.globalAlpha = a*.92;
     ctx.fillStyle = isDanger ? INF.thr : INF.atk;
@@ -2559,7 +2560,8 @@ function loadScript(src){
 }
 function load3d(){
   if (!b3Load) b3Load = (window.THREE ? Promise.resolve() : loadScript(ASSET('vendor/three.min.js')))
-    .then(() => window.ChessTwoBoard3D ? null : loadScript(ASSET('board3d.js')+'?v=1'));
+    .then(() => window.ChessTwoPieces3D ? null : loadScript(ASSET('pieces3d.js')).catch(() => {})) // without it the board falls back to plain pieces
+    .then(() => window.ChessTwoBoard3D ? null : loadScript(ASSET('board3d.js')+'?v=2'));
   return b3Load;
 }
 function syncViewUi(){
