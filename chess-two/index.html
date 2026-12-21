@@ -118,6 +118,12 @@ body:not(.avs) .bar.top .bubble::after{bottom:auto;top:-6px;border-top-color:tra
 @keyframes flash{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 3px var(--hit)}}
 .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,20,17,.55);padding:16px}
 .overlay[hidden]{display:none}
+.overlay[data-result] .card{animation:resultpop .55s cubic-bezier(.3,1.6,.5,1)}
+.overlay[data-result=won] #ov-title{color:#f1c96a;text-shadow:0 2px 0 #7a5a12,0 0 24px rgba(241,201,106,.45);letter-spacing:.02em}
+.overlay[data-result=lost] #ov-title{color:#9fb4d8}
+.overlay[data-result=won] .card{border-color:rgba(241,201,106,.55);box-shadow:0 0 0 2px rgba(241,201,106,.2),0 30px 80px -20px rgba(0,0,0,.7)}
+@keyframes resultpop{from{transform:scale(.7) translateY(20px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.overlay[data-result] .card{animation:none}}
 .ov-pose{display:block;height:170px;width:auto;margin:-6px auto 8px;border-radius:14px;animation:posein .5s cubic-bezier(.3,1.5,.5,1)}
 .ov-pose[hidden]{display:none}
 @keyframes posein{from{opacity:0;transform:translateY(16px) scale(.85)}}
@@ -1644,13 +1650,14 @@ function vsSplash(){
   wrap.appendChild(d); setTimeout(() => d.remove(), 2100);
 }
 function overPose(result){
+  el('overlay').dataset.result = result;   // the result card's colours and its pop (CSS)
   const im = el('ov-pose'), o = oppId(); if (!im) return;
   // their pose after the game: their win picture when you lose, their loss picture when you win
   const u = o && result !== 'draw' ? artURL('poses/' + o + '-' + (result === 'won' ? 'lose' : 'win')) : '';
   im.hidden = !u; if (u) im.src = u;
 }
 function battleMusic(){
-  try { vsSplash(); el("ov-pose").hidden = true; } catch (e) {}
+  try { vsSplash(); el("ov-pose").hidden = true; delete el('overlay').dataset.result; } catch (e) {}
   if (!soundOn) return;
   SFX('intro');
   setTimeout(() => { const M = MUSIC(), t = battleTrack(); if (M && t && st.running && !st.over) M.play(t); }, 950);

@@ -68,6 +68,14 @@
 .bundle-items{margin:0;padding-left:18px;font-size:13px;color:var(--ink)}.bundle-items li.have{color:var(--muted)}
 .perk-card .pill.parody{color:var(--teal);border-color:rgba(92,194,180,.35)}
 .kit-art{width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:12px;display:block}
+.perk-card{position:relative;overflow:hidden}
+.rar-tag{position:absolute;top:0;left:14px;font:900 10px/1 "Courier New",ui-monospace,monospace;letter-spacing:.12em;padding:4px 7px 3px;border-radius:0 0 6px 6px;color:#0b0f17;background:var(--rar,#9aa6b2)}
+.rar-common{--rar:#9aa6b2} .rar-rare{--rar:#5aa9ff} .rar-epic{--rar:#b37cff} .rar-legendary{--rar:#f1c96a} .rar-pass{--rar:#5ef0c8}
+.perk-card.rar-rare,.perk-card.rar-epic,.perk-card.rar-legendary,.perk-card.rar-pass{border-color:color-mix(in srgb,var(--rar) 45%,transparent)}
+.perk-card.rar-legendary::after{content:"";position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 45%,rgba(241,201,106,.16) 50%,transparent 55%);transform:translateX(-60%);animation:shine 4.5s ease-in-out infinite;pointer-events:none}
+@keyframes shine{0%,60%{transform:translateX(-60%)}100%{transform:translateX(60%)}}
+.perk-card:hover{transform:translateY(-3px) rotate(-.4deg)}
+@media (prefers-reduced-motion:reduce){.perk-card.rar-legendary::after{animation:none;display:none}.perk-card:hover{transform:none}}
 .item-art{aspect-ratio:1/1;max-height:220px;object-fit:contain;background:var(--panel)}
 .kit-3d{width:100%;aspect-ratio:1.5/1;border-radius:12px;overflow:hidden;position:relative;background:#050b0a;border:1px solid var(--line)}
 .kit-3d canvas{width:100% !important;height:100% !important;display:block}
@@ -390,7 +398,10 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     const items = p.kind === 'bundle' ? `<ul class="bundle-items">${p.items.map(it => `<li${ownsItem(it) ? ' class="have"' : ''}>${esc(itemName(it))}${ownsItem(it) ? ' <span class="muted">(yours)</span>' : ''}</li>`).join('')}</ul>` : '';
     const hint = p.parody ? '<span class="pill parody">Parody character</span>' : p.kind === 'gear' ? esc(p.slot === 'pet' ? 'Pet' : p.slot.replace(/^\w/, c => c.toUpperCase())) : '';
     const spot = p.kind === 'skin' || p.kind === 'gear' || p.kind === 'emotes';
-    return `<div class="card hover kit-card perk-card" data-pid="${esc(p.id)}"${spot ? ' data-spot="1" title="Click to see it up close"' : ''}>
+    // (overnight) rarity by price, game-shop style: a coloured edge and a small 8-bit tag
+    const rar = p.pass ? 'pass' : price >= 800 ? 'legendary' : price >= 600 ? 'epic' : price >= 400 ? 'rare' : 'common';
+    return `<div class="card hover kit-card perk-card rar-${rar}" data-pid="${esc(p.id)}"${spot ? ' data-spot="1" title="Click to see it up close"' : ''}>
+      <span class="rar-tag">${rar === 'pass' ? 'PASS' : rar.toUpperCase()}</span>
       <div class="kit-meta"><h3>${esc(p.name)}</h3>${badge}</div>
       ${window.SquarelessArt && window.SquarelessArt['items/' + p.id] ? `<img class="kit-art item-art" src="/art/items/${esc(p.id)}.${window.SquarelessArt['items/' + p.id]}" alt="" loading="lazy">` : ''}<canvas class="kit-preview" width="380" height="180" aria-label="${esc(p.name)} preview"></canvas>
       <p class="muted" style="font-size:14px">${esc(p.blurb)}</p>${FLAVOR[p.id] ? `<p class="flavor">${esc(FLAVOR[p.id])}</p>` : ''}${items}

@@ -33,6 +33,12 @@
 .features{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:14px}
 .features .card{padding:16px}
 .rw-art{width:64px;height:64px;border-radius:10px;object-fit:cover;float:right;margin:0 0 6px 10px;background:var(--panel)}
+.rw button[data-claim]{animation:claimpulse 1.2s ease-in-out infinite}
+@keyframes claimpulse{50%{box-shadow:0 0 0 6px rgba(241,201,106,.25)}}
+/* (overnight) an 8-bit progress bar: the fill shows tier notches like a game's level meter */
+#bp-fill{background-image:repeating-linear-gradient(90deg,transparent 0 10px,rgba(0,0,0,.3) 10px 12px)!important;background-color:#f1c96a!important;image-rendering:pixelated;transition:width 1.2s steps(30)}
+.tier.reached .n b::after{content:" \2605";color:#f1c96a}
+@media (prefers-reduced-motion:reduce){.rw button[data-claim]{animation:none}#bp-fill{transition:none}}
 </style>
 </head>
 <body>

@@ -43,7 +43,10 @@
 .cs .ctl{position:absolute;top:calc(9vh + 12px);right:14px;z-index:6;display:flex;gap:8px}\
 .cs .ctl button{background:#0009;color:#fff;border:1px solid #fff4;border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}\
 .cs .prog{position:absolute;left:0;bottom:0;height:3px;background:#f1c96a;z-index:6;transition:width .4s ease}\
-@media (prefers-reduced-motion:reduce){.cs .near,.cs .far{transition:none!important;animation:none!important}.cs .who.in{animation:none}.cs .pucks{display:none}}\
+.cs .wipe{position:absolute;inset:0;z-index:3;display:grid;grid-template-columns:repeat(12,1fr);pointer-events:none}\
+.cs .wipe i{background:#05070b;transform:scaleY(0);animation:cswipe .75s steps(7) var(--d) both}\
+@keyframes cswipe{45%,55%{transform:scaleY(1);transform-origin:top}100%{transform:scaleY(0);transform-origin:bottom}}\
+@media (prefers-reduced-motion:reduce){.cs .wipe{display:none}.cs .near,.cs .far{transition:none!important;animation:none!important}.cs .who.in{animation:none}.cs .pucks{display:none}}\
 @media (max-width:700px){.cs .who{height:44vh;max-width:70vw;bottom:calc(9vh + 120px)}}';
   var el = null, cur = null;
   function h(tag, cls, html){ var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
@@ -106,6 +109,12 @@
     if (o.music && root.SquarelessMusic) root.SquarelessMusic.play(o.music);
     var title = h('div', 'title', '<span class="k">' + esc(o.label || '') + '</span><h2>' + esc(o.title || '') + '</h2><span class="e">' + esc(o.era || '') + '</span>');
     el.appendChild(title); sfx('whoosh');
+    // an 8-bit wipe between scenes: columns of black shutter down and up in steps, staggered left to right
+    function wipe(){
+      if (reduce()) return;
+      var w = h('div', 'wipe'); for (var i = 0; i < 12; i++){ var b = h('i'); b.style.setProperty('--d', (i * .025) + 's'); w.appendChild(b); }
+      el.appendChild(w); sfx('whoosh'); setTimeout(function(){ w.remove(); }, 1100);
+    }
     function background(sc, n){
       var u = art('scenes/' + sc.id) || o.banner || '';
       near.classList.toggle('fallback', !u); near.style.backgroundImage = u ? 'url("' + u + '")' : '';
@@ -153,7 +162,7 @@
       if (c.i >= beats.length){ stop(false); return; }
       var b = beats[c.i];
       prog.style.width = Math.round((c.i + 1) / beats.length * 100) + '%';
-      if (b.first) background(b.sc, b.si);
+      if (b.first){ if (b.si > 0){ wipe(); var bb = b; setTimeout(function(){ if (!c.dead) background(bb.sc, bb.si); }, 330); } else background(b.sc, b.si); }
       speaker(b.who, b.text);
       cap.className = 'cap' + (b.who === 'narrator' ? ' narrator' : '');
       cap.querySelector('b').textContent = b.who === 'narrator' ? '' : (o.nameOf ? o.nameOf(b.who) : b.who);
