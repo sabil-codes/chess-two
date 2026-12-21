@@ -591,11 +591,13 @@
         ents.forEach(e => {
           if (!e.alive || e.p === except || !e.outer.visible) return;
           const ax = e.x, az = e.z, top = e.top || 1, r = e.girth || 0.3;
-          // closest points between the ray o + t d (t >= 0, d unit) and the axis (ax, s, az), s in [0, top]
-          const wx = o.x - ax, wy = o.y, wz = o.z - az, b = d.y, dw = d.x * wx + d.y * wy + d.z * wz, den = 1 - b * b;
-          const sY = clamp(den > 1e-6 ? (wy - b * dw) / den : 0, 0, top);
+          // closest points between the ray o + t d (t >= 0, d unit) and the axis (ax, s cy, az - s cz), s in [0, top]:
+          // upright, or tipped back as the figures are
+          const cy = e.fig ? Math.cos(LEAN) : 1, cz = e.fig ? Math.sin(LEAN) : 0;
+          const wx = o.x - ax, wy = o.y, wz = o.z - az, b = d.y * cy - d.z * cz, dw = d.x * wx + d.y * wy + d.z * wz, den = 1 - b * b;
+          const sY = clamp(den > 1e-6 ? (wy * cy - wz * cz - b * dw) / den : 0, 0, top);
           const t = Math.max(0, b * sY - dw);
-          const px = wx + d.x * t, py = wy + d.y * t - sY, pz = wz + d.z * t;
+          const px = wx + d.x * t, py = wy + d.y * t - sY * cy, pz = wz + d.z * t + sY * cz;
           const k = Math.hypot(px, py, pz) / r;
           if (k < bd) { bd = k; best = e.p; }
         });

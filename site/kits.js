@@ -175,7 +175,7 @@
   }
 
   // 4) clockwork: machines. A cog for a head, a riveted drum with cog battlements, a wind-up key for the king's cross
-  var CLOCK = { w: { body: ['#fff0c4', '#e9bd62', '#a8742a'], trim: '#8a4f22', ink: '#33200e', cog: '#f6d88e' }, b: { body: ['#6d8296', '#37475a', '#18222e'], trim: '#c8803a', ink: '#bfe0f5', cog: '#4d6175' } };
+  var CLOCK = { w: { body: ['#fffae6', '#f8dc9c', '#c99a50'], trim: '#c07c3e', ink: '#33200e', cog: '#ffefc4' }, b: { body: ['#4a5c70', '#223042', '#0c141d'], trim: '#8f5722', ink: '#bfe0f5', cog: '#31445a' } };
   function drawClock(ctx, type, side, x, y, u){
     var T = CLOCK[side], B = T.body, S = SH, o = [], hub = function(X, Y, r, n){ o.push({ p: gear(X, Y, r, n, r * .3), f: T.cog }, { p: oval(X, Y, r * .5), f: T.trim, s: T.ink, w: .03, d: 1 }); };
     o.push({ p: gear(0, .74, .42, 14, .08).map(function(p){ return p.map(function(v){ return [v[0] * (type === 'p' ? 1.02 : 1.24), .68 + (v[1] - .74) * .24]; }); }), f: T.trim });
@@ -220,7 +220,7 @@
 
   // 9) grove: living wood. An acorn, a carved horse with a leaf mane, a bud, a tree-stump tower, a crown of leaves,
   // and a trunk with a cross of twigs
-  var WOOD = { w: { body: ['#fff0cf', '#ecca92', '#b78a50'], ink: '#4a2c10', trim: '#7cab45', leaf: '#5f9c3a', bark: '#a87842', ring: 'rgba(120,76,30,.45)' }, b: { body: ['#85573a', '#50301c', '#28150b'], ink: '#f2cf94', trim: '#d98a2b', leaf: '#e2a23a', bark: '#3c2213', ring: 'rgba(255,214,150,.26)' } };
+  var WOOD = { w: { body: ['#fff0cf', '#ecca92', '#b78a50'], ink: '#4a2c10', trim: '#8cbf50', leaf: '#86c04e', bark: '#c0915a', ring: 'rgba(120,76,30,.45)' }, b: { body: ['#85573a', '#50301c', '#28150b'], ink: '#f2cf94', trim: '#b0691c', leaf: '#b8741f', bark: '#3c2213', ring: 'rgba(255,214,150,.26)' } };
   function leaf(x, y, l, a){ return move(path('M0 0 Q.34 -.3 1 0 Q.34 .3 0 0 Z'), x, y, l, a); }
   function drawGrove(ctx, type, side, x, y, u){
     var T = WOOD[side], B = T.body, S = SH[type], P = staunton(type, { body: B, trim: T.bark, ink: T.ink, eye: T.ink, mane: T.leaf, top: T.leaf }), L = [];
@@ -262,8 +262,8 @@
 
   // 7) dinosaurs: a hatchling, a raptor's head on its neck, a domed pachycephalosaur whose dome is the mitre, a walled
   // ankylosaur, a spinosaur whose sail is the coronet, and a crowned T. rex
-  var REX = { w: { a: ['#fff3d2', '#ecd49a', '#bb955a'], b: '#d9774a', c: '#fffaf0', foot: ['#f2e2ba', '#d8bd84', '#a9824a'], ink: '#46301a', gold: '#f0b93a', egg: ['#ffffff', '#f6eeda', '#cfc09a'] },
-    b: { a: ['#4f9a58', '#2c6a3a', '#123a20'], b: '#e08a35', c: '#dff5b8', foot: ['#3b7044', '#214c2c', '#0e2a18'], ink: '#d3f59a', gold: '#f3c64a', egg: ['#6fae72', '#3f7f4d', '#1f4f30'] } };
+  var REX = { w: { a: ['#fff3d2', '#ecd49a', '#bb955a'], b: '#f09a6a', c: '#fffaf0', foot: ['#f2e2ba', '#d8bd84', '#a9824a'], ink: '#46301a', gold: '#f0b93a', egg: ['#ffffff', '#f6eeda', '#cfc09a'] },
+    b: { a: ['#3d8048', '#1f5230', '#0b2c18'], b: '#b8621c', c: '#a8cf7c', foot: ['#3b7044', '#214c2c', '#0e2a18'], ink: '#d3f59a', gold: '#d9a22c', egg: ['#4f8c58', '#2a6238', '#133c22'] } };
   function drawRex(ctx, type, side, x, y, u){
     var T = REX[side], A = T.a, o;
     if (type === 'p') o = [{ p: oval(-.02, -.12, .28), f: A }, { p: oval(-.24, -.04, .17, .12), f: A }, eye(-.1, -.2, .075, T), { p: path('M-.4 0 Q-.24 .07 -.08 .02'), s: T.ink, w: .035, d: 1 },
@@ -301,25 +301,25 @@
   // ---- the factory's kits (content/kits): the things they name, drawn as chess pieces ----
   // 10) Paris cafe: a sugar cube with a pearl, a croissant that arches like a horse, an espresso with a mitre of cream,
   // a teapot tower, a cake stand crowned with cherries, a chandelier with a cross
-  var CAFE = { w: { a: ['#ffffff', '#f7efe0', '#d3c2a2'], b: '#c4814a', c: '#e9f1f7', foot: ['#fbf4e6', '#ead9ba', '#b99b6d'], ink: '#4a2c18', gold: '#d9a03c', bun: ['#ffe0a0', '#eab15c', '#c07a30'], tea: '#6b3d22' },
-    b: { a: ['#6a4c3a', '#3a261b', '#1a0f0a'], b: '#d08a4c', c: '#86634a', foot: ['#54392a', '#2e1d14', '#140b07'], ink: '#f4cf8a', gold: '#f0bd58', bun: ['#8a5530', '#57301a', '#2b150a'], tea: '#d99a5c' } };
+  var CAFE = { w: { a: ['#ffffff', '#f7efe0', '#d3c2a2'], b: '#c4814a', c: '#e9f1f7', foot: ['#fbf4e6', '#ead9ba', '#b99b6d'], ink: '#4a2c18', gold: '#d9a03c', bun: ['#ffeabc', '#f5c67c', '#cc8c44'], tea: '#6b3d22', cream: ['#fffdf6', '#fbe9cd', '#dcb98a'], ice: ['#fffdf6', '#ffe9ee', '#f3bccb'], brass: ['#ffe9a8', '#efbe52', '#b9822a'], wax: '#fffaf0' },
+    b: { a: ['#6a4c3a', '#3a261b', '#1a0f0a'], b: '#d08a4c', c: '#86634a', foot: ['#54392a', '#2e1d14', '#140b07'], ink: '#f4cf8a', gold: '#f0bd58', bun: ['#8a5530', '#57301a', '#2b150a'], tea: '#d99a5c', cream: ['#a8744e', '#75482c', '#40230f'], ice: ['#a86a4c', '#744028', '#3f1f10'], brass: ['#a8742c', '#74490f', '#402604'], wax: '#c9a878' } };
   function drawCafe(ctx, type, side, x, y, u){
     var T = CAFE[side], A = T.a, o;
     if (type === 'p') o = [foot(.44, T), { p: path('M0 0 L.36 .16 L.36 .5 L0 .68 L-.36 .5 L-.36 .16 Z'), f: A[1] }, { p: path('M0 .32 L.36 .16 L.36 .5 L0 .68 Z'), f: A[2], d: 1 }, { p: path('M0 0 L.36 .16 L0 .32 L-.36 .16 Z'), f: A[0], d: 1 }, { p: path('M0 .32 L0 .68 M-.36 .16 L0 .32 L.36 .16'), s: T.ink, w: .03, d: 1 }, { p: oval(0, -.12, .23), f: A }];
     else if (type === 'n') o = [foot(.5, T), { p: path('M.02 -.72 L.12 -1.02 L.26 -.66 Z'), f: T.bun }, { p: path('M.4 .62 C.72 .2 .7 -.42 .26 -.68 C-.1 -.86 -.36 -.6 -.5 -.36 L-.8 .0 Q-.72 .2 -.54 .12 C-.3 0 -.2 -.12 -.04 -.04 C.1 .1 -.3 .3 -.36 .62 Z'), f: T.bun },
       { p: path('M.06 -.74 Q-.06 -.4 -.14 -.1 M.42 -.54 Q.18 -.3 -.02 -.02 M.62 -.12 Q.3 -.1 .02 .06 M.58 .26 Q.3 .16 -.06 .22 M-.34 -.56 Q-.36 -.3 -.46 .06'), s: T.b, w: .05, d: 1 }, { p: oval(-.24, -.4, .055), f: T.ink, d: 1 }];
-    else if (type === 'b') o = [{ p: oval(0, .7, .56, .1), f: A }, { p: oval(.42, .34, .17, .16), s: A[1], w: .09 }, mitre(0, .08, 1.02, ['#fffdf6', '#fbe9cd', '#dcb98a'], T, T.tea), { p: sym('M0 .06 L.42 .06 Q.4 .5 .2 .66 L0 .66'), f: A }, { p: box(-.38, .2, .76, .07), f: T.gold, d: 1 }];
+    else if (type === 'b') o = [{ p: oval(0, .7, .56, .1), f: A }, { p: oval(.42, .34, .17, .16), s: A[1], w: .09 }, mitre(0, .08, 1.02, T.cream, T, T.tea), { p: sym('M0 .06 L.42 .06 Q.4 .5 .2 .66 L0 .66'), f: A }, { p: box(-.38, .2, .76, .07), f: T.gold, d: 1 }];
     else if (type === 'r') o = [{ p: path('M.44 .1 Q.86 .02 .82 .3 Q.8 .54 .46 .56'), s: T.gold, w: .12 }, { p: path('M-.4 .5 Q-.6 .46 -.66 .2 L-.86 -.06 L-.7 -.14 L-.36 .16 Z'), f: A }, walls(0, -.12, .5, .5, A), { p: sym('M0 -.14 L.42 -.14 Q.62 .1 .56 .44 Q.5 .7 .4 .78 L0 .78'), f: A }, { p: box(-.47, -.14, .94, .1), f: T.gold, d: 1 }, { p: star(0, .32, .09, .2, 6), f: T.gold, d: 1 }];
-    else if (type === 'q') o = [foot(.5, T), { p: box(-.08, .3, .16, .32), f: T.gold }, { p: sym('M0 .2 L.62 .2 Q.64 .3 .5 .34 L0 .34'), f: A }, coronet(0, -.42, .96, ['#fffdf6', '#ffe9ee', '#f3bccb'], '#d8283f'), { p: box(-.44, -.1, .88, .32), f: side === 'w' ? ['#fff3df', '#f6d9b4', '#d8a878'] : ['#8a5a3c', '#5a3422', '#2e1810'] }, { p: box(-.36, -.42, .72, .34), f: side === 'w' ? ['#fff3df', '#f6d9b4', '#d8a878'] : ['#8a5a3c', '#5a3422', '#2e1810'] }, { p: path('M-.44 -.1 Q-.36 .06 -.28 -.06 Q-.18 .1 -.08 -.06 Q.02 .1 .12 -.06 Q.22 .08 .3 -.06 Q.38 .06 .44 -.1 Z').concat(path('M-.36 -.42 Q-.28 -.26 -.18 -.38 Q-.08 -.22 .02 -.38 Q.12 -.22 .2 -.38 Q.3 -.26 .36 -.42 Z')), f: side === 'w' ? '#f59ab2' : '#ffd9a8', d: 1 }];
+    else if (type === 'q') o = [foot(.5, T), { p: box(-.08, .3, .16, .32), f: T.gold }, { p: sym('M0 .2 L.62 .2 Q.64 .3 .5 .34 L0 .34'), f: A }, coronet(0, -.42, .96, T.ice, '#d8283f'), { p: box(-.44, -.1, .88, .32), f: side === 'w' ? ['#fff3df', '#f6d9b4', '#d8a878'] : ['#8a5a3c', '#5a3422', '#2e1810'] }, { p: box(-.36, -.42, .72, .34), f: side === 'w' ? ['#fff3df', '#f6d9b4', '#d8a878'] : ['#8a5a3c', '#5a3422', '#2e1810'] }, { p: path('M-.44 -.1 Q-.36 .06 -.28 -.06 Q-.18 .1 -.08 -.06 Q.02 .1 .12 -.06 Q.22 .08 .3 -.06 Q.38 .06 .44 -.1 Z').concat(path('M-.36 -.42 Q-.28 -.26 -.18 -.38 Q-.08 -.22 .02 -.38 Q.12 -.22 .2 -.38 Q.3 -.26 .36 -.42 Z')), f: side === 'w' ? '#f59ab2' : '#ffd9a8', d: 1 }];
     else { var arm = [path('M0 .1 Q-.62 .22 -.62 -.16')[0], path('M0 .1 Q.62 .22 .62 -.16')[0], path('M0 -.12 Q-.34 0 -.33 -.3')[0], path('M0 -.12 Q.34 0 .33 -.3')[0]];
-      o = [foot(.54, T), { p: arm, s: T.gold, w: .09 }, { p: sym('M0 -.62 L.1 -.62 Q.08 -.2 .16 0 Q.06 .3 .3 .6 L0 .6'), f: T.gold }, { p: oval(0, .1, .17).concat(oval(0, -.3, .13)), f: A }, { p: box(-.69, -.34, .14, .2).concat(box(.55, -.34, .14, .2), box(-.4, -.48, .14, .2), box(.26, -.48, .14, .2)), f: '#fffaf0' }, { p: [[-.62, -.44], [.62, -.44], [-.33, -.58], [.33, -.58]].map(function(q){ return oval(q[0], q[1], .055, .1)[0]; }), f: '#ff9c2a' },
-        { p: [[-.44, .34], [.44, .34], [-.24, .3], [.24, .3]].map(function(q){ return oval(q[0], q[1], .055, .09)[0]; }), f: T.c }, crown(0, -.6, .74, T.gold)]; }
+      o = [foot(.54, T), { p: arm, s: T.brass[1], w: .09 }, { p: sym('M0 -.62 L.1 -.62 Q.08 -.2 .16 0 Q.06 .3 .3 .6 L0 .6'), f: T.brass }, { p: oval(0, .1, .17).concat(oval(0, -.3, .13)), f: A }, { p: box(-.69, -.34, .14, .2).concat(box(.55, -.34, .14, .2), box(-.4, -.48, .14, .2), box(.26, -.48, .14, .2)), f: T.wax }, { p: [[-.62, -.44], [.62, -.44], [-.33, -.58], [.33, -.58]].map(function(q){ return oval(q[0], q[1], .055, .1)[0]; }), f: '#ff9c2a' },
+        { p: [[-.44, .34], [.44, .34], [-.24, .3], [.24, .3]].map(function(q){ return oval(q[0], q[1], .055, .09)[0]; }), f: T.c }, crown(0, -.6, .74, T.brass, T.gold)]; }
     put(ctx, x, y, u, T, type === 'p' ? .46 : .58, o);
   }
 
   // 11) candy shop: a gumdrop, a candy cane with a horse's ear, a mitre lollipop, a chocolate tower, a cupcake with a
   // coronet of cherries, a wedding cake with a cross
-  var CANDY = { w: { a: ['#fff5f8', '#ffd3df', '#ee9db4'], b: '#e8365a', c: '#ffffff', foot: ['#fff7ea', '#f6deb8', '#d1aa74'], ink: '#7a1f38', gold: '#f3b63c', bar: ['#e9bd8c', '#cf9660', '#9c6535'] },
+  var CANDY = { w: { a: ['#fff5f8', '#ffd3df', '#ee9db4'], b: '#e8365a', c: '#ffffff', foot: ['#fff7ea', '#f6deb8', '#d1aa74'], ink: '#7a1f38', gold: '#f3b63c', bar: ['#fbdcb4', '#e8ba86', '#bf8a56'] },
     b: { a: ['#8c3a5c', '#5a1b38', '#2a0a19'], b: '#ff7d9c', c: '#4a2030', foot: ['#5c3a28', '#381f14', '#1b0d08'], ink: '#ffc4d2', gold: '#f3b63c', bar: ['#6b4128', '#422313', '#200f07'] } };
   function drawCandy(ctx, type, side, x, y, u){
     var T = CANDY[side], A = T.a, o;
@@ -336,12 +336,12 @@
 
   // 12) orchestra: a drum with a mallet's ball, a trumpet that rears up, a pointed harp, a piano tower with its keys for
   // battlements, a violin under a coronet of pegs, a conductor with arms spread wide
-  var ORCH = { w: { a: ['#fff2d6', '#e9c48a', '#b07f42'], b: '#fffdf4', c: '#8a4b20', foot: ['#fff4df', '#ecd2a4', '#b78d55'], ink: '#3a2110', gold: '#e5a92e', dark: '#c8893f', suit: ['#ffffff', '#efe8da', '#bfb196'] },
-    b: { a: ['#6a3f2c', '#3f2015', '#1c0c07'], b: '#e9c98a', c: '#d99a4c', foot: ['#3c332f', '#211b18', '#0d0a09'], ink: '#f2cc7c', gold: '#e8b03a', dark: '#1a0f0a', suit: ['#4a4a55', '#26262e', '#0e0e13'] } };
+  var ORCH = { w: { a: ['#fff2d6', '#e9c48a', '#b07f42'], b: '#fffdf4', c: '#8a4b20', foot: ['#fff4df', '#ecd2a4', '#b78d55'], ink: '#3a2110', gold: '#e5a92e', dark: '#c8893f', horn: ['#fff0b4', '#f5c550', '#c48c22'], suit: ['#ffffff', '#efe8da', '#bfb196'] },
+    b: { a: ['#6a3f2c', '#3f2015', '#1c0c07'], b: '#e9c98a', c: '#d99a4c', foot: ['#3c332f', '#211b18', '#0d0a09'], ink: '#f2cc7c', gold: '#e8b03a', dark: '#1a0f0a', horn: ['#a8742c', '#74490f', '#402604'], suit: ['#4a4a55', '#26262e', '#0e0e13'] } };
   function drawOrch(ctx, type, side, x, y, u){
     var T = ORCH[side], A = T.a, o;
     if (type === 'p') o = [{ p: box(-.055, -.1, .11, .4), f: T.gold }, { p: oval(0, -.2, .23), f: side === 'w' ? ['#ffffff', '#f4e6cf', '#c9ac7c'] : ['#8a5a3c', '#56301e', '#2a140b'] }, { p: sym('M0 .16 L.46 .16 L.46 .68 Q.3 .8 0 .8'), f: A }, { p: oval(0, .18, .46, .11), f: T.b }, { p: path('M-.44 .3 L-.26 .72 L-.08 .32 L.1 .74 L.28 .32 L.44 .66'), s: T.gold, w: .045, d: 1 }, { p: path('M-.46 .64 Q0 .82 .46 .64'), s: T.gold, w: .07, d: 1 }];
-    else if (type === 'n') o = [foot(.5, T), { p: [path('M.2 .6 C.2 .3 .5 .1 .4 -.2 C.3 -.5 .1 -.5 -.2 -.36')[0]], s: T.gold, w: .24 }, { p: path('M-.1 -.6 L-.62 -.66 Q-.8 -.2 -.62 .22 L-.04 -.18 Z'), f: T.gold }, { p: oval(-.64, -.22, .1, .44, 0), f: T.dark }, { p: path('M0 -.56 L.12 -.94 L.26 -.52 Z'), f: T.gold }, { p: oval(.5, -.42, .09).concat(oval(.62, -.18, .09), oval(.62, .08, .09)), f: T.b }, { p: oval(-.14, -.4, .055), f: T.ink, d: 1 }, { p: path('M.3 .5 C.3 .3 .58 .1 .48 -.18'), s: side === 'w' ? '#fff3c4' : '#fff0b8', w: .045, d: 1 }];
+    else if (type === 'n') o = [foot(.5, T), { p: [path('M.2 .6 C.2 .3 .5 .1 .4 -.2 C.3 -.5 .1 -.5 -.2 -.36')[0]], s: T.horn[1], w: .24 }, { p: path('M-.1 -.6 L-.62 -.66 Q-.8 -.2 -.62 .22 L-.04 -.18 Z'), f: T.horn }, { p: oval(-.64, -.22, .1, .44, 0), f: T.dark }, { p: path('M0 -.56 L.12 -.94 L.26 -.52 Z'), f: T.horn }, { p: oval(.5, -.42, .09).concat(oval(.62, -.18, .09), oval(.62, .08, .09)), f: T.b }, { p: oval(-.14, -.4, .055), f: T.ink, d: 1 }, { p: path('M.3 .5 C.3 .3 .58 .1 .48 -.18'), s: side === 'w' ? '#fff3c4' : '#d9a550', w: .045, d: 1 }];
     else if (type === 'b') o = [foot(.46, T), { p: path('M0 -1.02 Q.42 -.6 .4 -.2 Q.36 .3 .24 .62 L-.24 .62 Q-.36 .3 -.4 -.2 Q-.42 -.6 0 -1.02 Z'), f: A }, { p: path('M.02 -.7 Q.24 -.46 .23 -.18 Q.2 .2 .12 .46 L-.12 .46 Q-.2 .2 -.23 -.18 Q-.24 -.46 .02 -.7 Z'), f: side === 'w' ? '#6b4526' : '#0f0906', d: 1 }, { p: path('M-.12 -.42 L-.08 .44 M0 -.58 L.0 .44 M.12 -.42 L.08 .44'), s: T.gold, w: .03, d: 1 }, { p: path('M-.24 .04 L.24 -.42'), s: A[0], w: .11, d: 1 }, { p: oval(0, -.98, .1), f: T.gold }];
     else if (type === 'r') o = [foot(.64, T), { p: sym('M0 -.2 L.56 -.2 L.56 .14 L.48 .2 L.48 .6 L0 .6'), f: side === 'w' ? A : T.suit }, { p: [-.46, -.23, 0, .23, .46].map(function(q){ return box(q - .1, -.66, .2, .5)[0]; }), f: '#fffdf4' }, { p: [-.345, -.115, .115, .345].map(function(q){ return box(q - .05, -.4, .1, .22)[0]; }), f: '#1c1512', d: 1 }, { p: box(-.5, -.18, 1, .09), f: T.gold, d: 1 }, { p: path('M-.2 .5 L-.2 .16 L.12 .08 L.12 .42 M-.2 .24 L.12 .16'), s: T.gold, w: .06, d: 1 }, { p: oval(-.26, .5, .08, .06).concat(oval(.06, .43, .08, .06)), f: T.gold, d: 1 }];
     else if (type === 'q') o = [coronet(0, -.46, .92, T.gold, T.b), { p: sym('M0 -.52 L.1 -.52 L.1 -.3 Q.4 -.28 .36 -.04 Q.2 .1 .24 .2 Q.56 .28 .5 .58 Q.42 .8 0 .8'), f: A }, { p: box(-.06, -.5, .12, .74), f: T.dark, d: 1 }, { p: path('M-.02 -.4 L-.02 .6 M.03 -.4 L.03 .6'), s: T.b, w: .018, d: 1 }, { p: path('M-.2 .28 Q-.1 .38 -.2 .46 Q-.3 .54 -.2 .62 M.2 .28 Q.1 .38 .2 .46 Q.3 .54 .2 .62'), s: T.ink, w: .04, d: 1 }, { p: box(-.12, .6, .24, .06), f: T.gold, d: 1 }];
@@ -359,7 +359,7 @@
     else if (type === 'n') o = [foot(.5, T), { p: path('M.06 -.7 L.0 -1.08 L.24 -.8 L.34 -1.02 L.38 -.68 Z'), f: T.wing }, { p: path('M.38 .62 C.66 .2 .62 -.4 .36 -.66 C.12 -.86 -.28 -.8 -.4 -.44 C-.38 -.2 -.24 -.06 -.2 .06 C-.2 .3 -.36 .4 -.36 .62 Z'), f: T.bird }, { p: path('M-.34 -.6 C-.74 -.56 -.84 -.16 -.6 .06 C-.58 -.14 -.46 -.16 -.32 -.2 Z'), f: T.gold }, { p: path('M.42 -.2 Q.86 .1 .6 .6 Q.24 .5 .16 .2 Q.18 -.1 .42 -.2 Z'), f: T.wing }, { p: path('M.3 .14 Q.5 .3 .52 .52 M.42 -.02 Q.62 .2 .62 .42'), s: T.ink, w: .035, d: 1 }, eye(-.14, -.44, .1, T)];
     else if (type === 'b') o = [{ p: path('M-.6 .24 L-.74 .5 L-.52 .48 C-.38 .74 -.14 .8 0 .8 C.14 .8 .38 .74 .52 .48 L.74 .5 L.6 .24 L.34 .38 L.4 .44 C.3 .58 .2 .6 .1 .62 L.1 0 L-.1 0 L-.1 .62 C-.2 .6 -.3 .58 -.4 .44 L-.34 .38 Z'), f: T.iron }, mitre(0, -.04, 1, side === 'w' ? ['#ffffff', '#f3ead6', '#cbb890'] : T.a, T, T.c), { p: path('M-.1 .1 L.1 .22 M-.1 .3 L.1 .42'), s: T.gold, w: .06, d: 1 }];
     else if (type === 'r') o = [{ p: sym('M0 .5 L.66 .5 L.66 .78 L0 .78'), f: A }, walls(0, -.2, .54, .46, T.iron), { p: sym('M0 -.24 L.42 -.24 L.36 .0 L.44 .56 L0 .56'), f: T.iron }, { p: box(-.5, -.26, 1, .1).concat(box(-.42, .16, .84, .09)), f: T.gold }, { p: oval(-.44, .62, .2).concat(oval(.44, .62, .2)), f: A }, { p: oval(-.44, .62, .07).concat(oval(.44, .62, .07)), f: T.gold, d: 1 }, { p: path('M0 .42 L0 .3'), s: T.ink, w: .05, d: 1 }];
-    else if (type === 'q') o = [{ p: path('M-.6 .12 L-.68 -.26 Q0 -.52 .68 -.26 L.6 .12 Z'), f: side === 'w' ? ['#c98d4c', '#a56a30', '#754517'] : ['#5a3a20', '#331d0e', '#160b04'] }, coronet(0, -.24, 1.02, T.gold, T.c), { p: path('M-.52 .16 Q-.46 -.1 -.22 -.1 Q0 -.26 .2 -.1 Q.48 -.1 .52 .16 Z'), f: ['#ffe58a', '#f6c23c', '#d1912a'] }, { p: box(-.62, .12, 1.24, .66), f: A }, { p: box(-.62, .12, 1.24, .1).concat(box(-.62, .3, .12, .48), box(.5, .3, .12, .48)), f: T.gold, d: 1 }, { p: box(-.12, .16, .24, .26), f: T.gold, s: T.ink, w: .035, d: 1 }, { p: oval(0, .26, .045).concat(box(-.02, .26, .04, .1)), f: T.ink, d: 1 }];
+    else if (type === 'q') o = [{ p: path('M-.6 .12 L-.68 -.26 Q0 -.52 .68 -.26 L.6 .12 Z'), f: side === 'w' ? ['#e8b478', '#cf9250', '#99642c'] : ['#5a3a20', '#331d0e', '#160b04'] }, coronet(0, -.24, 1.02, T.gold, T.c), { p: path('M-.52 .16 Q-.46 -.1 -.22 -.1 Q0 -.26 .2 -.1 Q.48 -.1 .52 .16 Z'), f: side === 'w' ? ['#fff0a8', '#ffd45a', '#dda032'] : ['#b9822a', '#8a5a14', '#523206'] }, { p: box(-.62, .12, 1.24, .66), f: A }, { p: box(-.62, .12, 1.24, .1).concat(box(-.62, .3, .12, .48), box(.5, .3, .12, .48)), f: T.gold, d: 1 }, { p: box(-.12, .16, .24, .26), f: T.gold, s: T.ink, w: .035, d: 1 }, { p: oval(0, .26, .045).concat(box(-.02, .26, .04, .1)), f: T.ink, d: 1 }];
     else { var sp = []; for (var i = 0; i < 8; i++){ var a = i / 8 * TAU + .39; sp.push([[0, .18], [Math.cos(a) * .64, .18 + Math.sin(a) * .56]]); }
       o = [foot(.46, T), { p: sp, s: A[1], w: .12 }, { p: oval(0, .18, .42), s: A[1], w: .17 }, { p: oval(0, .18, .42), s: T.gold, w: .035, d: 1 }, { p: oval(0, .18, .13), f: T.gold }, crown(0, -.56, .72, T.gold), { p: path('M-.7 -.26 Q-.5 -.66 -.16 -.62 Q0 -.56 .16 -.62 Q.5 -.66 .7 -.26 Q0 -.5 -.7 -.26 Z'), f: side === 'w' ? ['#fffaf0', '#efe2c6', '#bfa678'] : ['#4a4250', '#26202c', '#0e0b12'] }, { p: path('M-.6 -.34 Q0 -.58 .6 -.34'), s: T.c, w: .05, d: 1 }]; }
     put(ctx, x, y, u, T, type === 'p' ? .44 : .6, o);
@@ -368,7 +368,7 @@
   // 14) space: a round satellite on legs, a rocket horse, a ringed planet, a station tower, a comet with five tails for
   // a coronet, and a sun with a cross
   var SPACE = { w: { a: ['#ffffff', '#e8eef6', '#a9b7ca'], b: '#ff6b3d', c: '#3f8fe0', foot: ['#f6f9fd', '#cfdae8', '#8d9db4'], ink: '#1c2a48', gold: '#ffc23c', ball: ['#ffe3b0', '#f5b97a', '#c97e46'], sun: ['#fff6b8', '#ffd84a', '#f59a1c'] },
-    b: { a: ['#4a5a8c', '#262f5a', '#0d1130'], b: '#ff7a4a', c: '#5fd4ff', foot: ['#3a4474', '#1d2348', '#0a0d24'], ink: '#a8e6ff', gold: '#ffc84a', ball: ['#5a4aa8', '#33277a', '#150f3c'], sun: ['#b8461c', '#7a2412', '#360c08'] } };
+    b: { a: ['#4a5a8c', '#262f5a', '#0d1130'], b: '#ff7a4a', c: '#5fd4ff', foot: ['#3a4474', '#1d2348', '#0a0d24'], ink: '#a8e6ff', gold: '#ffc84a', ball: ['#43368a', '#241b58', '#0e0a2a'], sun: ['#b8461c', '#7a2412', '#360c08'] } };
   function drawSpace(ctx, type, side, x, y, u){
     var T = SPACE[side], A = T.a, o;
     if (type === 'p') o = [{ p: path('M-.14 0 L-.42 .74 M.14 0 L.42 .74 M0 0 L0 .72'), s: A[1], w: .1 }, { p: oval(-.42, .74, .08, .05).concat(oval(.42, .74, .08, .05), oval(0, .74, .08, .05)), f: T.b }, { p: box(-.64, -.2, .3, .24).concat(box(.34, -.2, .3, .24)), f: T.c }, { p: oval(0, -.08, .33), f: A }, { p: oval(-.02, -.1, .13), f: T.c, s: T.ink, w: .04, d: 1 }];
@@ -420,7 +420,7 @@
   }
   // ================= one way to draw them all =================
   // The picture of a piece is drawn once per size and kept, so gradients, glass and glow cost nothing while you play.
-  var sprites = {}, spriteN = 0, SPAN = 1.5; // SPAN: how far a picture reaches from its centre, in hitbox radii
+  var sprites = {}, spriteN = 0, SPAN = 1.36; // SPAN: how far a picture reaches from its centre, in hitbox radii
   // a hair smaller than drawn, so a king's cross on the back row stays on the board
   function stand(kit, ctx, type, side, x, y, u){ kit.art(ctx, type, side, x, y + .06 * u, u * .94); }
   function sprite(kit, type, side, px){
