@@ -227,3 +227,19 @@ test('two accounts can\u2019t trade wins for rating, points and XP: only a few g
   t.db.prepare('UPDATE games SET ended_at = ended_at - 86400001').run(); // a day later
   assert.equal(await game(true), true);
 });
+
+test('two programs on one database: buying waits for the other writer instead of failing or double spending', async () => {
+  const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'c2-')), dbPath = path.join(dir, 'x.db');
+  const t = await start({ dbPath }), t2 = await start({ dbPath });
+  const a = await t.user('ann'); const { cookie } = a;
+  const kit = require('../site/kits.js').kits.find(k => k.price > 0);
+  t.db.prepare('UPDATE users SET coins = ? WHERE username = ?').run(kit.price, 'ann');
+  const buy = base => fetch(base + '/api/shop/buy', { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify({ kitId: kit.id }) }).then(r => r.json());
+  const out = await Promise.all([buy(t.base), buy(t2.base), buy(t.base), buy(t2.base)]);
+  assert.deepEqual(out.map(x => x.status).sort(), ['owned', 'owned', 'owned', 'purchased']);
+  assert.equal(t.db.prepare('SELECT coins FROM users WHERE username = ?').get('ann').coins, 0);
+  const { tx } = require('../server/db.js');
+  tx(t.db, () => assert.throws(() => { t2.db.exec('PRAGMA busy_timeout = 50'); tx(t2.db, () => {}); }, /locked/), 'the lock is taken before reading');
+  await t.stop(); await t2.stop(); t.db.close(); t2.db.close(); fs.rmSync(dir, { recursive: true, force: true });
+});
