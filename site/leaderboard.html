@@ -22,36 +22,34 @@
 <script src="/site.js" defer></script>
 <title>Leaderboard · Squareless Chess</title>
 <style>
-/* (overnight) the top three on an 8-bit podium */
+/* the top three */
 .podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;max-width:620px;margin:22px auto 4px}
 .pod{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:var(--ink);min-width:0}
 .pod .who{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;max-width:100%}
-.pod .who .avatar{width:58px;height:58px;margin:4px 0;box-shadow:0 0 0 3px var(--m),0 10px 24px -8px #000}
-.pod.p1 .who .avatar{width:78px;height:78px;box-shadow:0 0 0 4px var(--m),0 0 34px -4px rgba(241,201,106,.6)}
-.pod .crown{width:58px;height:44px;margin-bottom:-14px;z-index:1;color:var(--m);filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}
+.pod .who .avatar{width:58px;height:58px;margin:4px 0;box-shadow:0 0 0 2px var(--m)}
+.pod.p1 .who .avatar{width:78px;height:78px;box-shadow:0 0 0 3px var(--m)}
+.pod .crown{width:40px;height:30px;margin-bottom:-10px;z-index:1;color:var(--m)}
 .pod .nm{font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pod .el{font-size:13px;color:var(--muted)}
 .pod .step{position:relative;width:100%;display:grid;place-items:start center;padding-top:14px;border-radius:12px 12px 4px 4px;font:700 30px/1 var(--font);
-  color:var(--m);background:linear-gradient(180deg,#26352f,#111b18 85%);border-top:4px solid var(--m);box-shadow:0 18px 30px -18px #000;animation:podrise .7s cubic-bezier(.3,1.4,.5,1) both}
-.pod.p1{--m:#f1c96a}.pod.p1 .step{height:120px;animation-delay:.35s}
-.pod.p2{--m:#c9d3dc}.pod.p2 .step{height:86px;animation-delay:.15s}
-.pod.p3{--m:#d4925a}.pod.p3 .step{height:64px;animation-delay:0s}
-@keyframes podrise{from{transform:scaleY(0);transform-origin:bottom;opacity:0}}
+  color:var(--m);background:var(--raise);border-top:2px solid var(--m)}
+.pod.p1{--m:#f1c96a}.pod.p1 .step{height:104px}
+.pod.p2{--m:#c9d3dc}.pod.p2 .step{height:76px}
+.pod.p3{--m:#d4925a}.pod.p3 .step{height:56px}
 .lb-who{display:inline-flex;align-items:center;gap:10px;vertical-align:middle}
 @media (max-width:640px){.lb-who{gap:7px}.lb-who .avatar{display:none}}
-tr.me td{background:rgba(241,201,106,.07)}
 </style>
 </head>
 <body>
 <main class="container">
   <div class="stack rise" style="--gap:10px">
     <span class="eyebrow">Leaderboard</span>
-    <h2>Top players</h2>
+    <h1 class="title">Top players</h1>
     <p class="muted">Ratings update after every ranked game. For this season’s climb, see <a href="/ladder" style="color:var(--brass-2)">the ladder</a>.</p>
   </div>
   <div class="seg" style="margin-top:24px">
-    <button data-mode="turns" aria-pressed="true">Turn‑based</button>
-    <button data-mode="realtime" aria-pressed="false">Real‑time</button>
+    <button data-mode="turns" aria-pressed="true">Turn-based</button>
+    <button data-mode="realtime" aria-pressed="false">Real-time</button>
     <button data-mode="chess" aria-pressed="false">Regular chess</button>
   </div>
   <div class="card" style="margin-top:20px" id="card"></div>
@@ -76,14 +74,13 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
 
   function render(rows) {
     if (!rows.length) {
-      card.innerHTML = '<p>No ranked games yet in this mode.</p>'
-        + '<a href="' + (mode === 'chess' ? '/chess' : '/play') + '" class="btn primary">Play ranked</a>';
+      card.innerHTML = '<div class="empty"><b>No ranked games yet</b><p>The first one played in this mode starts the list.</p><a href="' + (mode === 'chess' ? '/chess' : '/play') + '" class="btn primary">Play ranked</a></div>';
       return;
     }
     const CROWN = '<svg class="crown" viewBox="0 0 58 44" aria-hidden="true"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffeab5"/><stop offset=".5" stop-color="#e9b754"/><stop offset="1" stop-color="#a87a1f"/></linearGradient></defs><path d="M8 36L4 13l13 9L29 5l12 17 13-9-4 23z" fill="url(#cg)" stroke="#6b4a10" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 36h42v5a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2z" fill="#c8922f" stroke="#6b4a10" stroke-width="1.2"/><circle cx="4" cy="12" r="3.5" fill="#ffe3a0"/><circle cx="29" cy="5" r="4" fill="#ffe3a0"/><circle cx="54" cy="12" r="3.5" fill="#ffe3a0"/><circle cx="29" cy="30" r="3.4" fill="#c0142c"/><circle cx="17" cy="31" r="2.4" fill="#12a06a"/><circle cx="41" cy="31" r="2.4" fill="#12a06a"/></svg>';
     const pod = (row, n) => row ? `<a class="pod p${n}" href="/u?name=${encodeURIComponent(row.username)}"><span class="who">${n === 1 ? CROWN : ''}${C2.avatar(row)}<span class="nm">${C2.flag(row.country)} ${C2.esc(row.username)}</span><span class="el">${C2.esc(row.elo)}</span></span><span class="step">${n}</span></a>` : '<span></span>';
     let html = rows.length >= 3 ? `<div class="podium" aria-label="Top three">${pod(rows[1], 2)}${pod(rows[0], 1)}${pod(rows[2], 3)}</div>` : '';
-    html += '<table class="table"><thead><tr><th>Rank</th><th>Player</th><th>Rating</th><th>Games</th></tr></thead><tbody>';
+    html += '<table class="table"><thead><tr><th>Rank</th><th>Player</th><th class="r">Rating</th><th class="r hs">Games</th></tr></thead><tbody>';
     rows.forEach((row, i) => {
       const rank = i + 1;
       const u = C2.esc(row.username);
@@ -93,7 +90,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
         + '<td class="rank' + top + '">' + rank + '</td>'
         + '<td><span class="lb-who">' + C2.avatar(row) + C2.flag(row.country) + '<span>' + u + '</span></span></td>'
         + '<td class="r">' + row.elo + '</td>'
-        + '<td class="r">' + row.games + '</td></tr>';
+        + '<td class="r hs">' + row.games + '</td></tr>';
     });
     html += '</tbody></table>';
     card.innerHTML = html;

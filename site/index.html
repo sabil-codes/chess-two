@@ -45,22 +45,18 @@
              linear-gradient(180deg,rgba(7,13,11,.55) 0%,rgba(7,13,11,0) 16%)}
 .l-hero-in{position:relative;z-index:2;width:min(1120px,100% - 40px);margin-inline:auto;padding:6vh 0 12vh;pointer-events:none}
 .l-copy{max-width:540px;pointer-events:auto}
-.l-copy h1{font-size:clamp(44px,7vw,84px);margin-top:14px;text-shadow:0 2px 30px rgba(0,0,0,.6)}
-.l-copy h1 em{font-style:normal;background:linear-gradient(100deg,var(--brass-2) 10%,#fff4d2 45%,#7ee0b4 90%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(241,201,106,.25))}
-.l-copy .lede{font-size:19px;color:#b3c2bb;max-width:36ch;margin-top:20px;text-shadow:0 1px 12px rgba(0,0,0,.7)}
+.l-copy h1{font-size:clamp(44px,7vw,84px);margin-top:14px}
+.l-copy h1 em{font-style:normal;color:var(--brass-2)}
+.l-copy .lede{font-size:19px;color:#b3c2bb;max-width:36ch;margin-top:20px}
 .l-copy .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
-.l-copy .cta .btn:not(.primary){background:rgba(11,18,16,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.l-copy .cta .btn:not(.primary){background:rgba(11,18,16,.7)}
 .l-live{margin-top:20px}
-.l-live .pill{font-size:14px;padding:6px 14px 6px 12px;color:var(--ink);background:rgba(11,18,16,.6);border-color:rgba(92,194,143,.35);
-  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 0 24px -6px rgba(92,194,143,.45)}
-.l-live .pill .num{color:#8ff0c2;font-weight:700}
-.l-live .pill .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(92,194,143,.6);animation:l-ping 2s ease-out infinite}
-@keyframes l-ping{0%{box-shadow:0 0 0 0 rgba(92,194,143,.6)}70%,100%{box-shadow:0 0 0 9px rgba(92,194,143,0)}}
+.l-live .pill{font-size:14px;padding:6px 14px 6px 12px;color:var(--ink);background:rgba(11,18,16,.7)}
+.l-live .pill .num{color:var(--ok);font-weight:700}
+.l-live .pill .dot{margin:0;background:var(--ok)}
 .l-down{position:absolute;z-index:2;left:50%;bottom:22px;transform:translateX(-50%);font-size:13px;letter-spacing:.12em;text-transform:uppercase;
   color:var(--muted);text-decoration:none;padding:8px 12px;border-radius:99px;transition:color .2s}
-.l-down:hover{color:var(--ink)} .l-down span{display:inline-block;animation:l-bob 2s ease-in-out infinite}
-@keyframes l-bob{50%{transform:translateY(4px)}}
+.l-down:hover{color:var(--ink)} 
 .l-watch{padding-top:24px}
 /* (overnight) story mode strip on the home screen: one card per chapter with its rivals as pucks */
 .l-story{padding:40px 0 4px}
@@ -69,12 +65,11 @@
 .l-chs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px;scrollbar-width:thin}
 .l-ch{--h:150;position:relative;isolation:isolate;overflow:hidden;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-height:370px;padding:16px;
   border-radius:16px;border:1px solid var(--line-2);color:var(--ink);text-decoration:none;
-  background:linear-gradient(160deg,hsl(var(--h) 45% 18%),hsl(var(--h) 40% 8%));transition:transform .2s,border-color .2s}
-.l-ch:hover,.l-ch:focus-visible{transform:translateY(-3px);border-color:rgba(241,201,106,.55)}
-.l-ch .bg{position:absolute;inset:0;z-index:-1;background-size:cover;background-position:center;opacity:.95;transition:opacity .3s,transform 6s}
-.l-ch:hover .bg{opacity:1;transform:scale(1.06)}
+  background:linear-gradient(160deg,hsl(var(--h) 45% 18%),hsl(var(--h) 40% 8%));transition:border-color .2s}
+.l-ch:hover,.l-ch:focus-visible{border-color:rgba(241,201,106,.55)}
+.l-ch .bg{position:absolute;inset:0;z-index:-1;background-size:cover;background-position:center;opacity:.95;}
 .l-ch::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,rgba(7,13,11,.97) 43%,rgba(7,13,11,.8) 56%,rgba(7,13,11,0) 76%)}
-.l-ch .n{font:800 11px/1 "Courier New",ui-monospace,monospace;letter-spacing:.18em;color:var(--brass-2)}
+.l-ch .n{font-weight:600;font-size:12px;line-height:1;letter-spacing:.12em;color:var(--brass-2)}
 .l-ch h3{font-size:20px;margin:0}
 .l-ch .era{font-size:12px;color:var(--muted);margin:-4px 0 0}
 .l-ch p{font-size:14px;color:#b9c6c0;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -83,17 +78,14 @@
 .l-ch .pk i{width:30px;height:30px;margin-right:-7px;border-radius:50%;display:grid;place-items:center;font:700 11px/1 var(--font);font-style:normal;color:#fff;
   background:var(--c);border:2px solid rgba(7,13,11,.85);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
 .l-ch .pk i.won{outline:2px solid var(--ok);outline-offset:-2px}
-.l-ch .st{position:absolute;top:14px;right:14px;font:800 10px/1 "Courier New",monospace;letter-spacing:.14em;padding:5px 7px;border-radius:6px;background:rgba(0,0,0,.45);color:#d7e2dc}
+.l-ch .st{position:absolute;top:14px;right:14px;font-weight:600;font-size:12px;line-height:1;padding:5px 8px;border-radius:6px;background:rgba(0,0,0,.45);color:#d7e2dc}
 .l-ch .st.done{background:var(--ok);color:#06140d}
 .l-ch .bar{height:4px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
 .l-ch .bar b{display:block;height:100%;width:var(--p);background:linear-gradient(90deg,var(--brass),var(--brass-2))}
-@media (prefers-reduced-motion:reduce){.l-ch,.l-ch .bg{transition:none}}
 /* live games world map, under the hero */
 .l-world{position:relative;padding:56px 0 8px}
-.l-world::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background:radial-gradient(50% 60% at 50% 55%,rgba(47,211,147,.10) 0%,rgba(11,18,16,0) 70%)}
 .l-world-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 28px;flex-wrap:wrap;margin-bottom:22px}
-.l-world-head h2{margin-top:10px;text-shadow:0 0 28px rgba(94,240,200,.18)}
+.l-world-head h2{margin-top:10px}
 .l-world-head .lede{max-width:44ch;margin:0}
 @media (max-width:760px){.l-world{padding-top:28px}}
 @media (max-width:760px){
@@ -119,9 +111,6 @@
       <div class="cta rise d3">
         <a class="btn primary lg" id="play-now" href="/play">Play now</a>
         <a class="btn lg" href="/rules">How it works</a>
-        <a class="btn" href="/story">Story</a>
-        <a class="btn" href="/puzzles">Puzzles</a>
-        <a class="btn" href="/shop">Shop</a>
       </div>
       <div class="l-live rise d3">
         <span class="pill" id="live-online"><span class="dot"></span> <span class="num" id="live-count">0</span> playing online</span>

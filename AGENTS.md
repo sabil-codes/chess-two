@@ -402,3 +402,11 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - `site/lite.js` draws the switches, the still home picture and the one-time offer on slow devices (few cores or little memory, data saver, no real WebGL, or slow drawing). "No thanks" is remembered. It never interrupts a game.
 - The board (`LITE` in chess-two/index.html): 2D first, no fighters, splash, confetti or effects, a background drawn once and fewer redraws while nothing moves. 3D still opens on request with `low: true` (site/board3d.js). Rules, timing and input are the same: only drawing is skipped.
 - `test/lite.test.js` checks the pages and pictures; `liteCheck` in tools/check.mjs looks in a real browser and only warns.
+
+## Shared page pieces (Dec 22)
+- One look, few effects: nothing moves or glows behind words, one typeface (Chakra Petch; the story map alone keeps its serif), solid panels. When unsure, take away.
+- `site/site.js`: `SECTIONS` is the one list behind the More menu, the phone Menu sheet and the footer. The phone bar has Play, Daily, Puzzles, Story and Menu; `tools/check.mjs` opens the Menu and checks its links.
+- `site/site.css`: `.title` for a page's one h1, `.empty` for "nothing here yet", `.hs` hides a table cell on phones and `.ss` shows it only there, `.jump` for links inside a long page.
+- Keep every page within 360 px. The world map is only on the home page.
+- `site/story/page.js` lists chapters as `<details>`; all opponents stay in the page, and only the current chapter starts open.
+- The game page's callouts use the site font. The rules in its side panel fold away.

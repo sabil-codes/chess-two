@@ -59,7 +59,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .flag{font-size:15px;line-height:1}.flag:empty,.av[hidden]{display:none}
 .av{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:700;color:#141210;flex:none}
 /* the tier and title beside a player's name */
-.rankline{font-size:11px;font-weight:600;color:#f1c96a;opacity:.9;margin-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.rankline{font-size:12px;font-weight:600;color:#f1c96a;opacity:.9;margin-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 @media (max-width:480px){.rankline{max-width:34vw}}
 /* Avatars (site/avatar3d.js): in a column left of the board, yours by your bar seen from behind, your opponent's by
    theirs facing you; on phones a smaller one in the name row */
@@ -103,7 +103,7 @@ body:not(.avs) .bar.top .bubble::after{bottom:auto;top:-6px;border-top-color:tra
 .chat-log p{margin:0;overflow-wrap:anywhere}.chat-log b{color:var(--brass);font-weight:600}.chat-log .me b{color:var(--ink)}
 .chat-log .sys{color:var(--muted);font-style:italic}
 .chat form{display:flex;gap:6px}.chat input{flex:1;min-width:0;padding:6px 10px;font-size:13px}.chat button{padding:6px 10px;font-size:13px}
-.sim-note{font-size:11px;color:var(--muted);opacity:.75;margin:14px 0 0}
+.sim-note{font-size:12px;color:var(--muted);margin:14px 0 0}
 .track{position:relative;height:16px;background:var(--track);border-radius:3px;overflow:hidden}
 .fill{position:absolute;top:0;bottom:0;left:0;background:var(--brass)}
 .cost{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,rgba(0,0,0,.45) 0 4px,rgba(0,0,0,.15) 4px 8px);display:none}
@@ -118,7 +118,8 @@ body:not(.avs) .bar.top .bubble::after{bottom:auto;top:-6px;border-top-color:tra
 .bar.turns .num{display:none}
 .adv{font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted);font-size:15px}
 .adv:empty{display:none}
-.legend{margin:0 0 14px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13.5px}
+.legend{margin:18px 0 0;border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px}
+.rules{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}.rules details{margin:0}.rules summary{padding:2px 0}.rules summary+p{margin-top:10px}
 .legend summary{cursor:pointer;font-weight:600;padding:2px 0}
 .legend ul{list-style:none;margin:8px 0 4px;padding:0;display:grid;gap:7px}
 .legend li{display:grid;grid-template-columns:34px 1fr;align-items:center;gap:10px;color:var(--muted)}
@@ -132,49 +133,29 @@ body:not(.avs) .bar.top .bubble::after{bottom:auto;top:-6px;border-top-color:tra
 @keyframes flash{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 3px var(--hit)}}
 .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,20,17,.55);padding:16px}
 .overlay[hidden]{display:none}
-.overlay[data-result] .card{animation:resultpop .55s cubic-bezier(.3,1.6,.5,1)}
-.overlay[data-result=won] #ov-title{color:#f1c96a;text-shadow:0 2px 0 #7a5a12,0 0 24px rgba(241,201,106,.45);letter-spacing:.02em}
-.overlay[data-result=lost] #ov-title{color:#9fb4d8}
-.overlay[data-result=won] .card{border-color:rgba(241,201,106,.55);box-shadow:0 0 0 2px rgba(241,201,106,.2),0 30px 80px -20px rgba(0,0,0,.7)}
-@keyframes resultpop{from{transform:scale(.7) translateY(20px);opacity:0}}
-@media (prefers-reduced-motion:reduce){.overlay[data-result] .card{animation:none}}
-.ov-pose{display:block;height:170px;width:auto;margin:-6px auto 8px;border-radius:14px;animation:posein .5s cubic-bezier(.3,1.5,.5,1)}
+.overlay[data-result=won] .card{border:1px solid rgba(241,201,106,.45)}
+.ov-pose{display:block;height:150px;width:auto;margin:-4px auto 8px;border-radius:12px}
 .ov-pose[hidden]{display:none}
-@keyframes posein{from{opacity:0;transform:translateY(16px) scale(.85)}}
-/* (overnight) the result: 8-bit letters drop in one by one, coins and confetti fall on a win, grey pixels drift on a loss */
-.ov-word{display:flex;justify-content:center;gap:2px;margin:0 0 6px;font:900 clamp(26px,5vw,40px)/1 "Courier New",ui-monospace,monospace;letter-spacing:.04em}
+/* the result: one word, then the card's own title and text; a win gets a short, light fall of brass and ivory */
+.ov-word{margin:0 0 6px;font-weight:700;font-size:13px;line-height:1.2;letter-spacing:.14em;color:var(--muted)}
 .ov-word[hidden]{display:none}
-.ov-word span{display:inline-block;animation:letterdrop .5s cubic-bezier(.3,1.7,.5,1) both;animation-delay:calc(var(--i) * 60ms + 120ms)}
-.ov-word.won span{color:#f1c96a;text-shadow:0 3px 0 #7a5a12,0 0 18px rgba(241,201,106,.5)}
-.ov-word.lost span{color:#9fb4d8;text-shadow:0 3px 0 #2a3448}
-.ov-word.draw span{color:#d7e2dc;text-shadow:0 3px 0 #3a4642}
-@keyframes letterdrop{from{transform:translateY(-60px) rotate(-12deg);opacity:0}}
+.ov-word.won{color:#f1c96a}
 .ov-rain{position:absolute;inset:0;overflow:hidden;pointer-events:none;border-radius:inherit}
-.ov-rain i{position:absolute;top:-16px;left:var(--x);width:var(--s);height:var(--s);background:var(--c);opacity:.9;
-  animation:pixfall var(--t) linear var(--d) infinite;box-shadow:inset -2px -2px 0 rgba(0,0,0,.25)}
-.ov-rain i.coin{border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff4c2,#f1c96a 45%,#a77a1c);box-shadow:none;animation-name:coinfall}
-.ov-rain.lost i{opacity:.35;animation-name:pixdrift}
-@keyframes pixfall{to{transform:translateY(calc(100cqh + 40px)) rotate(540deg)}}
-@keyframes coinfall{0%{transform:translateY(0) scaleX(1)}25%{transform:translateY(calc(25cqh + 10px)) scaleX(.2)}50%{transform:translateY(calc(50cqh + 20px)) scaleX(1)}75%{transform:translateY(calc(75cqh + 30px)) scaleX(.2)}100%{transform:translateY(calc(100cqh + 40px)) scaleX(1)}}
-@keyframes pixdrift{to{transform:translateY(calc(100cqh + 40px)) translateX(-30px)}}
+.ov-rain i{position:absolute;top:-12px;left:var(--x);width:5px;height:9px;border-radius:1px;background:var(--c);animation:pixfall var(--t) ease-in var(--d) both}
+@keyframes pixfall{0%{opacity:0}10%,70%{opacity:.8}100%{opacity:0;transform:translateY(calc(100cqh + 20px)) rotate(300deg)}}
 .overlay{container-type:size}
 .overlay>.card{position:relative;z-index:1}
-.overlay[data-result=lost] .card{animation:resultsag .8s cubic-bezier(.3,1.4,.5,1)}
-@keyframes resultsag{0%{transform:translateY(-30px);opacity:0}60%{transform:translateY(6px) rotate(-1.5deg)}100%{transform:none}}
-@media (prefers-reduced-motion:reduce){.ov-word span,.ov-rain{animation:none!important;display:none}.ov-word span{display:inline-block}.overlay[data-result=lost] .card{animation:none}}
+@media (prefers-reduced-motion:reduce){.ov-rain{display:none}}
 /* the battle start: VS splash with your opponent's entrance pose (overnight art), never in the way of a click */
 .vs{position:absolute;inset:0;z-index:8;pointer-events:none;display:grid;place-items:center;overflow:hidden}
-.vs .band{position:absolute;left:-10%;right:-10%;top:50%;height:150px;margin-top:-75px;background:linear-gradient(90deg,#14223a,#2c1a3a);transform:skewY(-6deg) scaleX(0);
-  animation:vsband 1.9s cubic-bezier(.2,.9,.2,1) forwards;box-shadow:0 0 0 3px #f1c96a55}
-.vs .txt{position:relative;display:flex;align-items:center;gap:18px;font-weight:800;color:#fff;text-shadow:0 4px 18px #000;animation:vsfade 1.9s ease forwards}
-.vs .txt b{font-size:clamp(18px,3vw,28px)} .vs .txt i{font-style:normal;font-size:clamp(38px,7vw,66px);color:#f1c96a;animation:vspunch .5s cubic-bezier(.3,1.8,.5,1) .25s both}
-.vs img{position:absolute;right:4%;bottom:0;height:78%;width:auto;filter:drop-shadow(0 16px 26px #000b);animation:vsin 1.9s cubic-bezier(.2,.9,.2,1) forwards}
-@keyframes vsband{12%{transform:skewY(-6deg) scaleX(1)}85%{transform:skewY(-6deg) scaleX(1);opacity:1}to{transform:skewY(-6deg) scaleX(1);opacity:0}}
+.vs .band{position:absolute;left:0;right:0;top:50%;height:120px;margin-top:-60px;background:rgba(11,18,16,.9);border:solid rgba(241,201,106,.35);border-width:1px 0;animation:vsfade 1.9s ease forwards}
+.vs .txt{position:relative;display:flex;align-items:center;gap:18px;font-weight:700;color:#fff;animation:vsfade 1.9s ease forwards}
+.vs .txt b{font-size:clamp(18px,3vw,28px)} .vs .txt i{font-style:normal;font-size:clamp(20px,3vw,28px);color:#f1c96a}
+.vs img{position:absolute;right:4%;bottom:0;height:78%;width:auto;animation:vsin 1.9s cubic-bezier(.2,.9,.2,1) forwards}
 @keyframes vsfade{0%{opacity:0}15%,82%{opacity:1}to{opacity:0}}
-@keyframes vspunch{from{transform:scale(2.4);opacity:0}}
 @keyframes vsin{0%{transform:translateX(60%);opacity:0}18%,82%{transform:none;opacity:1}to{transform:translateX(-10%);opacity:0}}
 @media (prefers-reduced-motion:reduce){.vs{display:none}}
-.quip{font-style:italic;color:#e7c873;font-size:14px;margin:6px 0 10px}
+.quip{color:#e7c873;font-size:14px;margin:6px 0 10px}
 .quip[hidden]{display:none}
 .story-banner{border:1px solid rgba(241,201,106,.45);border-radius:10px;padding:8px 10px;background:rgba(241,201,106,.07)}
 .story-banner[hidden]{display:none}
@@ -183,7 +164,7 @@ body:not(.avs) .bar.top .bubble::after{bottom:auto;top:-6px;border-top-color:tra
 .card p{margin:0 0 16px;line-height:1.45;color:var(--muted)}
 
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 18px 14px;position:sticky;top:20px;max-height:calc(100dvh - 40px);overflow:auto}
-h1{font-size:40px;line-height:1.05;margin:0 0 12px;font-weight:700;letter-spacing:-.01em}
+h1{font-size:24px;line-height:1.15;margin:0 0 8px;font-weight:700;letter-spacing:-.01em}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 -18px 14px;padding:0 18px}
 .tab{border:0;background:none;border-bottom:3px solid transparent;border-radius:0;padding:8px 10px;color:var(--muted);font-size:16px}
 .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--brass)}
@@ -198,18 +179,9 @@ button.danger{background:var(--hit);color:#fff;border-color:transparent}
 .panel h2{font-size:17px;margin:18px 0 6px}
 .rules p{font-size:14px;line-height:1.5;margin:0 0 9px}
 [hidden]{display:none !important}
-#slash{position:fixed;inset:0;pointer-events:none;z-index:50;opacity:0;visibility:hidden;overflow:hidden;
-  background:radial-gradient(ellipse at center,transparent 45%,rgba(200,24,20,.45) 100%);transition:opacity .25s,visibility .25s}
-#slash::before{content:"";position:absolute;inset:-160px;
-  background:repeating-linear-gradient(-45deg,transparent 0 44px,rgba(214,36,28,.26) 44px 58px,transparent 58px 64px,rgba(214,36,28,.14) 64px 72px)}
-#slash.on{opacity:1;visibility:visible;animation:slashIn .38s cubic-bezier(.2,.9,.3,1),slashPulse .6s ease-in-out infinite alternate}
-#slash.on::before{animation:slashMove .9s linear infinite}
-#slash.urgent{animation:slashIn .38s cubic-bezier(.2,.9,.3,1),slashPulse .25s ease-in-out infinite alternate}
-#slash.urgent::before{animation-duration:.45s}
-@keyframes slashIn{from{clip-path:polygon(0 0,0 0,0 0,0 0)}to{clip-path:polygon(0 0,200% 0,0 200%,0 0)}}
-@keyframes slashMove{from{transform:translateX(0)}to{transform:translateX(101.82px)}}
-@keyframes slashPulse{from{filter:brightness(.85)}to{filter:brightness(1.25)}}
-@media (prefers-reduced-motion:reduce){#slash.on,#slash.urgent,#slash.on::before{animation:none}}
+#slash{position:fixed;inset:0;pointer-events:none;z-index:50;opacity:0;visibility:hidden;box-shadow:inset 0 0 0 3px rgba(224,83,61,.8),inset 0 0 90px rgba(224,83,61,.28);transition:opacity .2s,visibility .2s}
+#slash.on{opacity:.75;visibility:visible}
+#slash.urgent{opacity:1}
 .online{margin-top:6px}
 .online .row{margin-top:8px}
 .how{margin-top:10px}.how ol{margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.45}.how li{margin-bottom:4px}
@@ -218,46 +190,44 @@ button.danger{background:var(--hit);color:#fff;border-color:transparent}
 .tag{margin:0 0 14px;color:var(--muted);font-size:15px;line-height:1.4}
 
 #fx-toggle,#music-btn,#lite-btn{width:100%}
-/* FX: slow ambient light drifting behind the page (decorative, never takes clicks) */
-body::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;
-  background:radial-gradient(38% 34% at 28% 30%,rgba(37,85,74,.2),transparent 70%),radial-gradient(34% 40% at 76% 68%,rgba(181,134,31,.13),transparent 70%),radial-gradient(28% 30% at 62% 18%,rgba(37,85,74,.13),transparent 70%);
-  animation:c2drift 40s ease-in-out infinite alternate}
-@keyframes c2drift{0%{transform:translate3d(0,0,0) rotate(0deg)}50%{transform:translate3d(4%,-3%,0) rotate(8deg)}100%{transform:translate3d(-3%,4%,0) rotate(-6deg)}}
-@media (prefers-reduced-motion:reduce){body::before{animation:none}}
-html.fx-off body::before{display:none}
+/* one still, soft light behind the page */
+body{background:radial-gradient(1000px 520px at 40% -120px,rgba(44,69,96,.22),transparent 70%) no-repeat var(--bg)}
+/* on the website the bar above already names the game, and players have one tab */
+body.onsite .panel>h1,body.onsite .panel>.tag,body.onsite .tabs:has(#tab-tune[hidden]){display:none}
 .note{font-size:13px;color:var(--muted);margin:6px 0 0;line-height:1.4}
 
 /* ---------- polish: the same calm, modern controls as the website (site/site.css) ---------- */
 :root{--ease:cubic-bezier(.2,.8,.2,1)}
 body{-webkit-font-smoothing:antialiased}
-.boardwrap{border:0;border-radius:18px;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 0 0 8px var(--rim),0 40px 80px -30px rgba(0,0,0,.7)}
-.panel{border-radius:18px;padding:22px 22px 16px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-  box-shadow:0 1px 0 rgba(255,255,255,.04) inset,0 24px 60px -30px rgba(0,0,0,.6)}
+.boardwrap{border:0;border-radius:14px;box-shadow:0 0 0 5px var(--rim),0 24px 50px -30px rgba(0,0,0,.7)}
+.panel{border-radius:16px;padding:22px 22px 16px}
 .tabs{margin:0 -22px 16px;padding:0 22px}
 .tab{transition:color .2s,border-color .25s var(--ease)}
 select,button,textarea,input[type=text]{border-radius:11px;padding:10px 14px;transition:border-color .2s,background .2s,transform .15s var(--ease),box-shadow .2s}
 button:hover{border-color:rgba(127,127,127,.45)}
 button:active{transform:translateY(1px) scale(.99)}
-button.primary{background:linear-gradient(180deg,#f1c96a,var(--brass));color:#1b1408;box-shadow:0 8px 22px -12px rgba(212,166,64,.8),0 1px 0 rgba(255,255,255,.35) inset}
+button.primary{background:linear-gradient(180deg,#f1c96a,var(--brass));color:#1b1408;box-shadow:0 1px 0 rgba(255,255,255,.3) inset}
 button.primary:hover{filter:brightness(1.06)}
 select:focus,input[type=text]:focus,textarea:focus{outline:none;border-color:var(--brass);box-shadow:0 0 0 4px rgba(212,166,64,.15)}
 .clock{border-radius:9px;transition:background .25s,color .25s}
 .clock.on{box-shadow:0 6px 18px -8px rgba(0,0,0,.6)}
 .track{height:12px;border-radius:99px}
-.fill{border-radius:99px;background:linear-gradient(90deg,var(--brass),#f1c96a);transition:width .12s linear}
-.card{border-radius:16px;padding:26px 28px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:cardIn .35s var(--ease)}
+.fill{border-radius:99px;background:var(--brass);transition:width .12s linear}
+.card{border-radius:16px;padding:26px 28px;animation:cardIn .35s var(--ease)}
 @keyframes cardIn{from{opacity:0;transform:translateY(8px) scale(.98)}}
-.overlay{background:rgba(8,14,12,.5);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.overlay{background:rgba(8,14,12,.66)}
 .ranked{margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:14px;background:rgba(212,166,64,.05)}
 .ranked h2{margin-top:0}
 /* the website's top bar, shown only when the game runs on the website */
 .sitebar{display:flex;align-items:center;gap:22px;height:56px;padding:0 24px;border-bottom:1px solid var(--line);
-  background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);position:sticky;top:0;z-index:30}
+  background:var(--bg);position:sticky;top:0;z-index:30}
 .sitebar a{color:var(--muted);text-decoration:none;font-weight:500;font-size:15px;transition:color .2s}
 .sitebar a:hover,.sitebar a.home{color:var(--ink)}
-.sitebar a.home{font-weight:700;font-size:17px;margin-right:6px}
+.sitebar a.home{display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;margin-right:6px;white-space:nowrap}
+#sitebar-me{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .sitebar .sp{flex:1}
-@media (max-width:640px){.sitebar a.opt{display:none}}
+@media (max-width:860px){.sitebar a.opt{display:none}.sitebar{gap:16px;padding:0 14px}}
+@media (max-width:480px){.sitebar a.home{font-size:0;gap:0}}
 body.onsite .arena{width:min(calc(100vw - 410px),calc(100dvh - 196px),700px)}
 body.onsite.avs .arena{width:min(calc(100vw - 410px - var(--bw)),calc(100dvh - 196px),700px)}
 body.onsite .panel{top:76px;max-height:calc(100dvh - 96px)}
@@ -301,17 +271,17 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
 /* 3D board view (site/board3d.js): the WebGL canvas sits under the 2D canvas, which then only carries the HUD and takes input */
 #board{position:relative}
 .boardwrap canvas.b3d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.boardwrap.v3d{background:#050b0a;box-shadow:0 0 0 1px rgba(95,227,255,.18),0 0 0 8px #0b1716,0 0 46px -6px rgba(47,211,180,.35),0 40px 80px -30px rgba(0,0,0,.7)}
+.boardwrap.v3d{background:#050b0a;box-shadow:0 0 0 5px #0b1716,0 24px 50px -30px rgba(0,0,0,.7)}
 .viewsw{display:inline-flex;flex:none;border:1px solid var(--line);border-radius:99px;overflow:hidden;background:var(--field)}
 .viewsw button{padding:3px 9px;font-size:12px;line-height:1.3;font-weight:700;letter-spacing:.05em;border:0;border-radius:0;background:transparent;color:var(--muted);box-shadow:none}
 .viewsw button:active{transform:none}
-.viewsw button[aria-pressed="true"]{background:linear-gradient(180deg,#7cf0e0,#1fb5a8);color:#03110e}
-.viewsw button[data-view="2d"][aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.viewsw button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+
 </style>
 </head>
 <body>
 <nav class="sitebar" id="sitebar" hidden>
-  <a class="home" href="/">Squareless Chess</a><a href="/play">Play</a><a href="/friends">Friends</a><a class="opt" href="/leaderboard">Leaderboard</a><a class="opt" href="/rules">How to play</a>
+  <a class="home" href="/"><img src="/icons/mark.svg" width="26" height="26" alt="" loading="lazy">Squareless Chess</a><a href="/play">Play</a><a class="opt" href="/daily">Daily</a><a class="opt" href="/puzzles">Puzzles</a><a class="opt" href="/story">Story</a><a class="opt" href="/leaderboard">Leaderboard</a><a href="/friends">Friends</a><a class="opt" href="/rules">How to play</a>
   <span class="sp"></span><a id="sitebar-me" href="/login">Log in</a>
 </nav>
 <div id="slash" aria-hidden="true"></div>
@@ -326,7 +296,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
         <div class="clock" id="clock-b">5:00</div>
       </div>
       <div class="meta"><span class="num" id="num-b">0</span><span class="caps" id="caps-b"></span><span class="adv" id="adv-b"></span>
-        <span class="viewsw" id="viewsw" role="group" aria-label="Board view"><button type="button" data-view="2d" aria-pressed="true" title="Flat board">2D</button><button type="button" data-view="3d" aria-pressed="false" title="Holographic 3D board (V)">3D</button></span></div>
+        <span class="viewsw" id="viewsw" role="group" aria-label="Board view"><button type="button" data-view="2d" aria-pressed="true" title="Flat board">2D</button><button type="button" data-view="3d" aria-pressed="false" title="3D board (V)">3D</button></span></div>
     </div>
     <div class="boardwrap">
       <canvas id="board" aria-label="Squareless Chess board"></canvas>
@@ -363,18 +333,6 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
       <button class="tab" role="tab" id="tab-tune" aria-selected="false" aria-controls="pane-tune">House rules</button>
     </div>
 
-    <details class="legend" id="legend">
-      <summary>What the lines mean</summary>
-      <ul>
-        <li><i style="border-color:#e0533d"></i><span><b>Red:</b> enemy pieces your piece could take from there</span></li>
-        <li><i style="border-color:#f2a33a"></i><span><b>Amber:</b> enemy pieces that could take it there</span></li>
-        <li><i style="border-color:#5cc28f"></i><span><b>Green:</b> your pieces that can take an enemy piece (shown when it lands, and when you point at it)</span></li>
-        <li><i class="thin" style="border-color:#6fb3ff"></i><span><b>Blue:</b> your pieces it would defend from there</span></li>
-        <li><i class="thin dash" style="border-color:#b9b6aa"></i><span><b>Dashed white:</b> your pieces that defend the spot it lands on</span></li>
-        <li><i class="thin dash" style="border-color:#f2a33a"></i><span><b>Dashed amber:</b> one of your other pieces this move would leave open to attack</span></li>
-      </ul>
-      <button class="ghost" id="legend-ok" type="button">Got it</button>
-    </details>
     <div id="pane-play" role="tabpanel" aria-labelledby="tab-play">
       <p class="note story-banner" id="story-banner" hidden></p>
       <div class="controls" id="casual-controls">
@@ -463,29 +421,39 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
           <button id="net-leave">Leave</button>
         </div>
       </div>
-      <div class="rules" id="rules-turns">
-        <h2>Turns with a clock</h2>
-        <p>Players alternate. On your turn, launch a piece along its chess line. Your clock runs only while you decide — it pauses cleanly during every move animation so animations never cost you time. When the motion settles, the turn passes.</p>
-        <p>A moving piece stops at the first thing it touches. If that's an enemy, it's captured. Positions are continuous, so a line that misses by a hair misses. Dotted hint lines stop at obstacles so you can see every blocker along a ray.</p>
-        <p><b>Pawn strikes</b> only take pieces well off to the side, not ones almost straight ahead. The closer the target, the further to the side it has to be.</p>
-        <p>Every capture puts your piece on the exact spot the captured piece was standing, and every piece shares the same size so cover and captures stay symmetric.</p>
-        <p><b>Lines:</b> hover or aim a piece to see, from where it lands, <span style="color:#e0533d">red</span> lines to what it attacks, <span style="color:#6cc6d9">cyan</span> lines to friendly pieces it will defend, <span style="color:#f2a33a">amber</span> lines from enemies that could take it, and thin dashed lines from pieces that protect it. While aiming, a thin amber dashed line warns of a discovered attack your move would open. After a move settles, new threats created by that move are highlighted with warning rings until the next move.</p>
+    <details class="legend" id="legend">
+      <summary>What the lines mean</summary>
+      <ul>
+        <li><i style="border-color:#e0533d"></i><span><b>Red:</b> enemy pieces your piece could take from there</span></li>
+        <li><i style="border-color:#f2a33a"></i><span><b>Amber:</b> enemy pieces that could take it there</span></li>
+        <li><i style="border-color:#5cc28f"></i><span><b>Green:</b> your pieces that can take an enemy piece (shown when it lands, and when you point at it)</span></li>
+        <li><i class="thin" style="border-color:#6fb3ff"></i><span><b>Blue:</b> your pieces it would defend from there</span></li>
+        <li><i class="thin dash" style="border-color:#b9b6aa"></i><span><b>Dashed white:</b> your pieces that defend the spot it lands on</span></li>
+        <li><i class="thin dash" style="border-color:#f2a33a"></i><span><b>Dashed amber:</b> one of your other pieces this move would leave open to attack</span></li>
+      </ul>
+      <button class="ghost" id="legend-ok" type="button">Got it</button>
+    </details>
+      <div class="rules" id="rules-turns"><details>
+        <summary>Rules: turns with a clock</summary>
+        <p>Players take turns. On yours, launch one piece along its chess line. Your clock runs only while you decide, never while pieces are moving.</p>
+        <p>A moving piece stops at the first thing it touches. If that's an enemy, it's captured and your piece takes its exact spot. The dotted hint lines stop at whatever is in the way.</p>
         <p><b>Glancing hits:</b> a piece only captures what is roughly in its path. If it just brushes an enemy from the side, it stops there instead.</p>
+        <p><b>Pawn strikes</b> only take pieces well off to the side, not ones almost straight ahead. The closer the target, the further to the side it has to be.</p>
+        <p><b>The king</b> steps one square in any of the eight chess directions, never less. It takes any enemy within about a square and a half, at any angle.</p>
         <p><b>Castling:</b> if your king and a rook haven't moved, nothing stands between them and the king isn't under attack, drag the king two squares toward the rook. The rook hops over to the king's other side.</p>
-        <p><b>The king</b> steps one square in any of the eight chess directions, never a sliver. It takes any enemy within about a square and a half, at any angle. Short-range pieces (the king and a pawn's strike) take only what their range reaches: the taker lands on the victim's spot.</p>
-        <p><b>Check and mate:</b> when a piece has a clear shot at the king, it glows red for check. Kings can't hide in the thin gap between two attack lines: an attack that passes within about half a square of a king's centre hits it, while a king on the square next to a line is safe, as in chess. If no launch saves the king, it's checkmate and the game ends at once. Capturing the king or running your opponent's clock out also wins.</p>
-      </div>
-      <div class="rules" id="rules-realtime" hidden>
-        <h2>Real-time with energy</h2>
+        <p><b>Check and mate:</b> when a piece has a clear shot at the king, it glows red for check. An attack that passes within about half a square of the king's centre hits it, so a king can't hide in the thin gap between two attack lines. If no launch saves the king, it's checkmate. Capturing the king or running your opponent's clock out also wins.</p>
+      </details></div>
+      <div class="rules" id="rules-realtime" hidden><details>
+        <summary>Rules: real-time with energy</summary>
         <p>Both sides play at once. Launches cost energy, which refills over time. After landing, a piece recovers before it can launch again.</p>
-        <p>If two enemy pieces collide while both are moving, the one launched second is lost and the first stops where it is. Losing a piece refunds you some energy, so you can strike back right away.</p>
-        <p>En passant works here too, and it's free: click your glowing pawn (or press E) before the ring runs out. Every capture lands on the captured piece's exact spot.</p>
-        <p>Drag quickly and let go for a fast flick: up to twice the speed for a bit more energy. It's how you outrun an incoming piece or land a hit before they can dodge.</p>
-        <p>When a king is in check, everything slows down and its side gets 5 seconds to escape, or the king is taken. If no launch at all could save it, that's checkmate and the game ends straight away.</p>
+        <p>If two enemy pieces collide while both are moving, the one launched second is lost and the first stops where it is. Losing a piece gives you some energy back, so you can strike right away.</p>
+        <p>En passant works here too, and it's free: click your glowing pawn (or press E) before the ring runs out.</p>
+        <p>Drag quickly and let go for a fast flick: up to twice the speed for a bit more energy.</p>
+        <p>When a king is in check, everything slows down and its side gets 5 seconds to escape, or the king is taken. If no launch at all could save it, that's checkmate.</p>
         <p>Kings step one square at a time in any of the eight chess directions, and take anything within about a square and a half.</p>
         <p>After two minutes, sudden death starts: energy refills faster and faster until someone breaks through.</p>
         <p>Capture the king to win.</p>
-      </div>
+      </details></div>
       <p class="note">Space pauses. E takes en passant. Esc drops the selected piece. N starts a new game.<span id="house-note"> Every rule can be changed under House rules.</span></p>
     </div>
 
@@ -1041,14 +1009,9 @@ function drawQte(){
   }
   ctx.restore();
 }
-// ---------- check effects: slam, sword-slash streaks, shake, heartbeat ----------
+// ---------- check in a real-time game: the word, then the countdown ----------
 const cqFx = {key:null,t0:0,beat:0};
 function cqAge(){ return (performance.now()-cqFx.t0)/1000; }
-function cqShake(){
-  const Q = st.cq; if (!Q || st.over || turns() || cqFx.key === null) return;
-  const a = cqAge(), amp = (a < .5 ? (1-a/.5)*.12 : 0)+(Q.t < 1.5 ? .025 : 0);
-  if (amp > 0) ctx.translate((Math.random()-.5)*U*amp*2,(Math.random()-.5)*U*amp*2);
-}
 function drawCheckQte(){
   const Q = st.cq;
   if (!Q || st.over || turns()){ cqFx.key = null; return; }
@@ -1058,21 +1021,6 @@ function drawCheckQte(){
   const age = cqAge();
   ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0);
   const Wb = U*N;
-  // three sword-slash streaks cut across the board as check lands
-  const cuts = [[-.1,.25,1.1,.85,0],[-.05,.75,1.05,.05,.08],[.2,-.05,.8,1.05,.16]];
-  for (const [x0,y0,x1,y1,dl] of cuts){
-    const t = clamp((age-dl)/.22,0,1), fade = 1-clamp((age-dl-.22)/.5,0,1);
-    if (t <= 0 || fade <= 0) continue;
-    const ex = x0+(x1-x0)*t, ey = y0+(y1-y0)*t;
-    ctx.globalAlpha = fade; ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(255,70,50,.55)'; ctx.lineWidth = U*.35*fade;
-    ctx.beginPath(); ctx.moveTo(x0*Wb,y0*Wb); ctx.lineTo(ex*Wb,ey*Wb); ctx.stroke();
-    ctx.strokeStyle = '#fff4ec'; ctx.lineWidth = Math.max(2,U*.06);
-    ctx.beginPath(); ctx.moveTo(x0*Wb,y0*Wb); ctx.lineTo(ex*Wb,ey*Wb); ctx.stroke();
-  }
-  ctx.globalAlpha = 1;
-  // flash on impact
-  if (age < .18){ ctx.fillStyle = `rgba(255,235,225,${.35*(1-age/.18)})`; ctx.fillRect(0,0,Wb,Wb); }
   // CHECK slams onto the board, then hangs faintly
   const sa = clamp(age/.28,0,1), sc = 1+1.8*(1-sa)**3, hold = age < 1.1 ? 1 : Math.max(.16,1-(age-1.1)/.5);
   ctx.translate(Wb/2,Wb*.46); ctx.rotate(-.1); ctx.scale(sc,sc);
@@ -1147,7 +1095,7 @@ function banner(text, sub){
 function drawNewThreats(){
   if (!recentThreats.length || st.over || !st.running || (st.aim && st.aim.valid)) return;
   const alphaScale = (!st.sel && !st.hover) ? 1 : .35;
-  const pulse = .65+.35*Math.sin(performance.now()/180);
+  const pulse = 1;
   ctx.save(); ctx.lineCap = 'round';
   for (const nt of recentThreats){
     const e = nt.e, m = nt.m;
@@ -1178,7 +1126,6 @@ function draw(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
   if (FLIP()){ ctx.translate(U*N,U*N); ctx.rotate(Math.PI); }
   FX.shake();
-  cqShake();
   if (boot < 1){ drawIntro(boot); return; }
   if (GSI){ drawGsi(false); drawScreen(); return; }
   drawField();
@@ -1199,7 +1146,7 @@ function drawField(){
     for (let i = 1; i < p.trail.length; i++){
       const [x0,y0,h0] = p.trail[i-1], [x1,y1,h1] = p.trail[i];
       if (Math.hypot(x1-x0,y1-y0) > 1) continue;
-      ctx.strokeStyle = (p.side === 'w' ? 'rgba(242,238,226,' : 'rgba(20,16,14,')+(i/p.trail.length*.45)+')';
+      ctx.strokeStyle = (p.side === 'w' ? 'rgba(242,238,226,' : 'rgba(20,16,14,')+(i/p.trail.length*.2)+')';
       ctx.lineWidth = R*U*1.4*(i/p.trail.length); ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(x0*U,y0*U-h0*U*.6*LIFT()); ctx.lineTo(x1*U,y1*U-h1*U*.6*LIFT()); ctx.stroke();
     }
@@ -1791,19 +1738,17 @@ function overPose(result){
   const u = o && result !== 'draw' ? artURL('poses/' + o + '-' + (result === 'won' ? 'lose' : 'win')) : '';
   im.onerror = () => { im.hidden = true; }; im.hidden = !u; if (u) im.src = u;
 }
-// (overnight) the big 8-bit word and the falling coins/pixels behind the result card
+// the word over the result card's title, and a light fall of brass and ivory once after a win
 function resultFX(result){
   const w = el('ov-word'), r = el('ov-rain'); if (!w || !r) return;
   const pvp = st.mode === 'pvp' && !NET;
-  const word = result === 'draw' ? 'DRAW' : pvp ? (result === 'won' ? 'WHITE WINS' : 'BLACK WINS') : result === 'won' ? 'VICTORY!' : 'DEFEAT';
+  const word = result === 'draw' ? 'DRAW' : pvp ? (result === 'won' ? 'WHITE WINS' : 'BLACK WINS') : result === 'won' ? 'VICTORY' : 'DEFEAT';
   const cls = pvp && result !== 'draw' ? 'won' : result;
   if (cls !== result) el('overlay').dataset.result = cls;   // two players on one screen: somebody won, so it reads as a win
   w.className = 'ov-word ' + cls; w.hidden = false;
-  w.innerHTML = [...word].map((c, i) => `<span style="--i:${i}">${c === ' ' ? '&nbsp;' : c}</span>`).join('');
-  const n = LITE ? 0 : cls === 'won' ? 34 : cls === 'lost' ? 22 : 0, cols = ['#f1c96a','#5aa9ff','#e8404a','#5ef0c8','#b37cff','#ffffff'];
+  w.textContent = word;
   r.className = 'ov-rain ' + cls;
-  r.innerHTML = Array.from({length:n}, (_, i) => { const coin = cls === 'won' && i % 3 === 0, sz = coin ? 12 : 5 + (i * 7) % 6;
-    return `<i class="${coin ? 'coin' : ''}" style="--x:${(i * 37 + 11) % 100}%;--s:${sz}px;--c:${cls === 'lost' ? '#8796ad' : cols[i % cols.length]};--t:${(cls === 'lost' ? 4.5 : 2.2) + (i % 5) * .35}s;--d:${-((i * 0.61) % 3).toFixed(2)}s"></i>`; }).join('');
+  r.innerHTML = LITE || cls !== 'won' ? '' : Array.from({length:18}, (_, i) => `<i style="--x:${(i * 37 + 11) % 100}%;--c:${i % 2 ? '#f1c96a' : '#f2eee2'};--t:${2.4 + (i % 5) * .3}s;--d:${(i % 6) * .12}s"></i>`).join('');
 }
 function resultClear(){ const w = el('ov-word'), r = el('ov-rain'); if (w){ w.hidden = true; w.innerHTML = ''; } if (r){ r.innerHTML = ''; r.className = 'ov-rain'; } }
 function battleMusic(){
@@ -3046,8 +2991,8 @@ const FX = (() => {
   let on = !LITE; if (!LITE) try { on = localStorage.getItem('chess-two-fx') !== 'off'; } catch (e) {}
   const INK_T = 2.6, TAU = Math.PI*2;
   const SIDE = {w:{core:'242,238,226',halo:'255,236,190'}, b:{core:'16,12,10',halo:'196,149,43'}};
-  let T = 0, arr = null, shakeA = 0, sweep = null, lastTurn = null, lastOver = null, lastCk = false;
-  let mem = new Map(), inks = [], rings = [], shards = [], stains = [], sparks = [], flashes = [];
+  let T = 0, arr = null, shakeA = 0, lastOver = null, lastCk = false;
+  let mem = new Map(), inks = [], rings = [], shards = [], sparks = [], flashes = [];
   // (overnight) the 8-bit layer: square pixel bits that snap to a grid, and big pixel-style callouts
   let pix = [], calls = [], combo = {w:{n:0,t:-9}, b:{n:0,t:-9}};
   const PAL8 = ['255,214,94','255,128,64','232,64,64','96,200,255','140,255,140','255,255,255','196,120,255'];
@@ -3059,7 +3004,7 @@ const FX = (() => {
   function callout(x, y, text, col, big){ calls.push({x,y,text,col,life:big ? 1.6 : 1.05,max:big ? 1.6 : 1.05,big:!!big}); if (calls.length > 6) calls.shift(); }
   const easeOut = t => 1-(1-t)*(1-t)*(1-t);
   const rnd = (a, b) => a+Math.random()*(b-a);
-  function reset(){ mem = new Map(); inks = []; rings = []; shards = []; stains = []; sparks = []; flashes = []; pix = []; calls = []; combo = {w:{n:0,t:-9}, b:{n:0,t:-9}}; sweep = null; shakeA = 0; }
+  function reset(){ mem = new Map(); inks = []; rings = []; shards = []; sparks = []; flashes = []; pix = []; calls = []; combo = {w:{n:0,t:-9}, b:{n:0,t:-9}}; shakeA = 0; }
   function ring(x, y, r0, r1, life, col, w){ rings.push({x,y,r0,r1,life,max:life,col,w}); }
   function spark(x, y, v, col, life, r, swirl){
     const a = Math.random()*TAU;
@@ -3070,43 +3015,34 @@ const FX = (() => {
     SFX('capture', m.type === 'k' ? 1.5 : 1);
     const big = m.type === 'k';
     ring(m.x,m.y,R*.6,big ? 3.4 : 1.4,big ? 1.2 : .55,'224,83,61',big ? .1 : .055);
-    ring(m.x,m.y,R*.3,big ? 2.3 : 1,big ? .95 : .42,SIDE[p.side].core,.035);
-    flashes.push({x:m.x,y:m.y,r:big ? 2.6 : 1.15,life:.3,max:.3});
-    for (let i = 0, n = big ? 20 : 11; i < n; i++){
+    if (big) ring(m.x,m.y,R*.3,2.3,.95,SIDE[p.side].core,.035);
+    flashes.push({x:m.x,y:m.y,r:big ? 2 : .9,life:.22,max:.22});
+    for (let i = 0, n = big ? 12 : 6; i < n; i++){
       const a = Math.random()*TAU, v = rnd(1.2,big ? 5 : 2.8);
       shards.push({x:m.x,y:m.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,rot:rnd(0,6),vr:rnd(-14,14),s:R*rnd(.22,.5),life:rnd(.6,1.2),max:1.2,side:p.side});
     }
-    const blob = []; for (let i = 0, k = 10+(Math.random()*4 | 0); i < k; i++) blob.push(rnd(.5,1.15));
-    stains.push({x:m.x,y:m.y,r:R*(big ? 2.3 : 1.3),blob,rot:rnd(0,6),life:big ? 16 : 9,max:big ? 16 : 9,side:p.side});
-    shakeA = Math.max(shakeA,big ? .17 : .055);
-    // 8-bit: a burst of pixel bits in hot colours, and a callout that grows with a capture streak
-    bits(m.x,m.y,big ? 46 : 18,big ? 6 : 3.4,big ? PAL8 : ['255,214,94','255,128,64','232,64,64','255,255,255'],big ? 1.1 : .7,big ? .13 : .09,0);
+    if (big) shakeA = Math.max(shakeA,.08);
     const by = p.side === 'w' ? 'b' : 'w', cb = combo[by];
     cb.n = T-cb.t < 3 ? cb.n+1 : 1; cb.t = T;
-    if (!big){ const words = ['', 'TAKE!', 'DOUBLE!', 'TRIPLE!', 'RAMPAGE!']; callout(m.x,m.y-.6,words[Math.min(4,cb.n)] + (cb.n > 4 ? ' x'+cb.n : ''),cb.n >= 2 ? '255,214,94' : '255,255,255',cb.n >= 3);
-      if (cb.n >= 2) SFX('hit'); if (cb.n >= 3) shakeA = Math.max(shakeA,.09); }
+    if (!big && cb.n >= 2) SFX('hit');
   }
   function onLaunch(p, m){
     SFX('move');
-    ring(p.x,p.y,R*.9,R+.45,.4,'240,236,220',.03);
-    for (let i = 0; i < 6; i++) spark(p.x,p.y,rnd(.6,1.6),'240,236,220',rnd(.3,.55),.035);
     m.ink = {side:p.side,pts:[[p.x,p.y,p.h,T]],live:true};
     inks.push(m.ink);
   }
   function onLand(p, m){
     const v = Math.hypot(m.vx,m.vy);
     SFX('land', clamp(.4+v*.15,.4,1));
-    ring(p.x,p.y,R*.95,R+.6,.5,'240,236,220',.028);
+    ring(p.x,p.y,R*.95,R+.3,.35,'240,236,220',.022);
     m.wob = T; m.wa = clamp(.06+v*.022,.06,.24);
     const L = Math.hypot(m.vx,m.vy) || 1; m.wd = [m.vx/L,m.vy/L];
-    for (let i = 0; i < 5; i++) spark(p.x,p.y,rnd(.4,1.2),'240,236,220',rnd(.25,.5),.03);
-    bits(p.x,p.y+.15,clamp(Math.round(v*1.5),3,9),clamp(v*.35,.6,2),['200,196,180','160,156,140','230,226,210'],.45,.06,0);   // landing dust, in pixels
   }
   function onPromote(p){
     SFX('ding');
     ring(p.x,p.y,R,R+1.1,.8,'196,149,43',.05);
-    for (let i = 0; i < 28; i++) spark(p.x,p.y,0,'226,180,70',rnd(.7,1.3),rnd(.03,.055),{cx:p.x,cy:p.y,a:i/28*TAU,rad:R*.4,va:rnd(4,7),vr:rnd(.7,1.4)});
-    bits(p.x,p.y,24,3,['255,214,94','255,255,255','196,120,255'],1,.09,0); callout(p.x,p.y-.7,'PROMOTED!','196,120,255',false);
+    for (let i = 0; i < 14; i++) spark(p.x,p.y,0,'226,180,70',rnd(.7,1.3),rnd(.03,.055),{cx:p.x,cy:p.y,a:i/14*TAU,rad:R*.4,va:rnd(4,7),vr:rnd(.7,1.4)});
+    callout(p.x,p.y-.7,'QUEEN','255,214,94',false);
   }
   function onOver(){
     const won = NET ? st.over === mySide() : st.over === 'w';
@@ -3115,8 +3051,8 @@ const FX = (() => {
     const k = pieces.find(q => q.alive && q.type === 'k' && q.side === st.over);
     const x = k ? k.x : 4, y = k ? k.y : 4;
     ring(x,y,R,6.5,1.8,'196,149,43',.08); ring(x,y,R,4.5,1.3,'242,238,226',.04);
-    bits(x,y,110,7,PAL8,2.2,.12,4.5); callout(N/2,N/2-.4,'CHECKMATE!','255,214,94',true); shakeA = Math.max(shakeA,.22);   // 8-bit confetti that falls
-    for (let i = 0; i < 70; i++) spark(x,y,rnd(1,6),i%2 ? '226,180,70' : '242,238,226',rnd(1,2.2),rnd(.03,.06));
+    callout(N/2,N/2-.4,'CHECKMATE!','255,214,94',true);
+    for (let i = 0; i < 24; i++) spark(x,y,rnd(1,6),i%2 ? '226,180,70' : '242,238,226',rnd(1,2.2),rnd(.03,.06));
   }
   function step(dt){
     T += dt;
@@ -3152,20 +3088,17 @@ const FX = (() => {
       m.hov += (hv-m.hov)*Math.min(1,dt*12);
       m.alive = p.alive; m.mv = mv; m.type = p.type; m.x = p.x; m.y = p.y;
     });
-    if (st.running && turns() && !st.over && st.turn !== lastTurn && lastTurn !== null) sweep = {side:st.turn,t:0};
-    lastTurn = st.running ? st.turn : null;
     if (st.over && !lastOver && st.over !== 'draw') onOver();
     if (st.over === 'draw' && lastOver !== 'draw'){ SFX('draw'); endMusic('draw'); }
     const ck = !!(st.check && (st.check.w || st.check.b));
     if (ck && !lastCk && !st.over){ SFX('check'); const sd = st.check.w ? 'w' : 'b', kk = pieces.find(q => q.alive && q.type === 'k' && q.side === sd);
-      if (kk){ callout(kk.x,kk.y-.7,'CHECK!','232,64,64',false); bits(kk.x,kk.y,14,2.4,['232,64,64','255,255,255'],.6,.08,0); } }
+      if (kk){ callout(kk.x,kk.y-.7,'CHECK!','232,64,64',false); } }
     lastCk = ck;
     lastOver = st.over;
-    if (LITE){ rings.length = flashes.length = stains.length = shards.length = sparks.length = pix.length = calls.length = inks.length = shakeA = 0; sweep = null; return; } // the sounds stay, the show goes
-    if (sweep && (sweep.t += dt) > 1.1) sweep = null;
+    if (LITE){ rings.length = flashes.length = shards.length = sparks.length = pix.length = calls.length = inks.length = shakeA = 0; return; } // the sounds stay, the show goes
     shakeA = Math.max(0,shakeA-dt*.45);
     const dec = q => (q.life -= dt) > 0;
-    rings = rings.filter(dec); flashes = flashes.filter(dec); stains = stains.filter(dec);
+    rings = rings.filter(dec); flashes = flashes.filter(dec);
     for (const s of shards){ const f = Math.exp(-4*dt); s.x += s.vx*dt; s.y += s.vy*dt; s.vx *= f; s.vy *= f; s.rot += s.vr*dt; s.vr *= f; }
     shards = shards.filter(dec);
     for (const s of sparks){
@@ -3186,53 +3119,6 @@ const FX = (() => {
     ctx.translate(U*4+ox,U*4+oy); ctx.scale(s,s); ctx.translate(-U*4,-U*4);
   }
   const ly = (y, h) => y-(h || 0)*.6*LIFT();
-  let pools = null, poolsAt = -1; // the lamp light, painted small a few times a second and stretched over the board: it is soft and drifts slowly
-  function ambient(){
-    const t = RM ? 0 : T;
-    // drifting pools of lamp light over the felt
-    if (!pools || Math.abs(t-poolsAt) > .06){
-      if (!pools){ pools = document.createElement('canvas'); pools.width = pools.height = 128; }
-      const c = pools.getContext('2d'), u = 128/N; c.clearRect(0,0,128,128); poolsAt = t;
-      for (let i = 0; i < 3; i++){
-        const x = 4+2.6*Math.sin(t*.07+i*2.1), y = 4+2.4*Math.cos(t*.055+i*1.3), r = 3.2+.6*Math.sin(t*.1+i);
-        const g = c.createRadialGradient(x*u,y*u,0,x*u,y*u,r*u);
-        g.addColorStop(0,'rgba(255,240,205,.055)'); g.addColorStop(1,'rgba(255,240,205,0)');
-        c.fillStyle = g; c.fillRect(0,0,128,128);
-      }
-    }
-    ctx.drawImage(pools,0,0,U*N,U*N);
-    // faint currents flowing across the board: chess without squares
-    ctx.save();
-    ctx.lineWidth = Math.max(1,U*.014); ctx.lineCap = 'round';
-    ctx.setLineDash([U*.7,U*1.1]); ctx.lineDashOffset = -t*U*.45;
-    for (let i = 0; i < 5; i++){
-      const y0 = (i+.5)*N/5;
-      ctx.strokeStyle = C.chalk+(.045+.02*Math.sin(t*.4+i))+')';
-      ctx.beginPath();
-      for (let x = 0; x <= N+.01; x += .25){
-        const y = y0+.28*Math.sin(x*.75+t*.3+i*1.1)+.12*Math.sin(x*1.9-t*.45+i*2.3);
-        x ? ctx.lineTo(x*U,y*U) : ctx.moveTo(x*U,y*U);
-      }
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-  function drawStains(){
-    for (const s of stains){
-      const k = s.life/s.max, a = Math.min(1,k*2.5)*(s.side === 'w' ? .16 : .24);
-      ctx.fillStyle = s.side === 'w' ? `rgba(242,238,226,${a})` : `rgba(0,0,0,${a})`;
-      ctx.beginPath();
-      const n = s.blob.length;
-      for (let i = 0; i <= n; i++){
-        const j = i%n, an = s.rot+j/n*TAU, rr = s.r*s.blob[j]*(1+.15*(1-k));
-        const px = (s.x+Math.cos(an)*rr)*U, py = (s.y+Math.sin(an)*rr)*U;
-        if (!i){ ctx.moveTo(px,py); continue; }
-        const pa = s.rot+(j-.5)/n*TAU, pr = s.r*(s.blob[j]+s.blob[(j+n-1)%n])*.62*(1+.15*(1-k));
-        ctx.quadraticCurveTo((s.x+Math.cos(pa)*pr)*U,(s.y+Math.sin(pa)*pr)*U,px,py);
-      }
-      ctx.fill();
-    }
-  }
   function drawInk(){
     ctx.save(); ctx.lineCap = 'round';
     for (const s of inks){
@@ -3242,7 +3128,7 @@ const FX = (() => {
         if (Math.hypot(b[0]-a[0],b[1]-a[1]) > 1.2) continue;
         const k = clamp(1-(T-b[3])/INK_T,0,1); if (k <= 0) continue;
         const x0 = a[0]*U, y0 = ly(a[1],a[2])*U, x1 = b[0]*U, y1 = ly(b[1],b[2])*U;
-        ctx.strokeStyle = `rgba(${c.halo},${.13*k})`; ctx.lineWidth = R*U*1.6*k;
+        ctx.strokeStyle = `rgba(${c.halo},${.05*k})`; ctx.lineWidth = R*U*1.6*k;
         ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke();
         ctx.strokeStyle = s.hot ? `rgba(240,196,90,${.7*k})` : `rgba(${c.core},${(s.side === 'w' ? .55 : .5)*k})`; ctx.lineWidth = Math.max(1,U*.05*(.4+.6*k));
         ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke();
@@ -3256,7 +3142,7 @@ const FX = (() => {
       const m = mem.get(p), fast = m && m.fast;
       const x = p.x*U, y = ly(p.y,p.h)*U, r = R*U*(fast ? 3.2 : 2.4), c = fast ? '240,196,90' : SIDE[p.side].halo;
       const g = ctx.createRadialGradient(x,y,R*U*.5,x,y,r);
-      g.addColorStop(0,`rgba(${c},${fast ? .4 : .28})`); g.addColorStop(1,`rgba(${c},0)`);
+      g.addColorStop(0,`rgba(${c},${fast ? .22 : .12})`); g.addColorStop(1,`rgba(${c},0)`);
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x,y,r,0,TAU); ctx.fill();
       if (fast){ // speed lines streaming off the back of a fast flick
         const v = Math.hypot(m.vx,m.vy) || 1, dx = m.vx/v, dy = m.vy/v;
@@ -3271,52 +3157,13 @@ const FX = (() => {
       }
     }
   }
-  function drawSweep(){
-    if (!sweep) return;
-    const e = easeOut(Math.min(1,sweep.t/1.1)), yc = sweep.side === 'w' ? N*(1-e) : N*e, h = 1.4;
-    const g = ctx.createLinearGradient(0,(yc-h)*U,0,(yc+h)*U);
-    const a = .09*(1-e*.7);
-    g.addColorStop(0,'rgba(196,149,43,0)'); g.addColorStop(.5,`rgba(226,180,70,${a})`); g.addColorStop(1,'rgba(196,149,43,0)');
-    ctx.fillStyle = g; ctx.fillRect(0,(yc-h)*U,U*N,2*h*U);
-  }
   function under(){
     if (!on) return;
-    ambient(); drawSweep(); drawStains(); drawInk(); drawGlow();
-  }
-  function aimFlow(a){
-    const p = a.p; let pts;
-    if (a.mode === 'jump'){
-      pts = [];
-      const cx = (p.x+a.ex)/2, cy = (p.y+a.ey)/2-1.1*LIFT();
-      for (let i = 0; i <= 24; i++){ const t = i/24, u = 1-t; pts.push([u*u*p.x+2*u*t*cx+t*t*a.ex,u*u*p.y+2*u*t*cy+t*t*a.ey]); }
-    } else pts = a.pts;
-    if (!pts || pts.length < 2) return;
-    let tot = 0; const segL = [];
-    for (let i = 1; i < pts.length; i++){ const l = Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]); segL.push(l); tot += l; }
-    if (tot < .2) return;
-    const gap = .32;
-    ctx.fillStyle = 'rgba(255,248,228,.85)';
-    for (let d = (T*1.6)%gap; d < tot; d += gap){
-      let r = d, i = 0; while (i < segL.length-1 && r > segL[i]){ r -= segL[i]; i++; }
-      const f = segL[i] ? r/segL[i] : 0, x = pts[i][0]+(pts[i+1][0]-pts[i][0])*f, y = pts[i][1]+(pts[i+1][1]-pts[i][1])*f;
-      const fade = Math.min(1,d/.4,(tot-d)/.4);
-      ctx.globalAlpha = Math.max(0,fade);
-      ctx.beginPath(); ctx.arc(x*U,y*U,U*.04,0,TAU); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
+    drawInk(); drawGlow();
   }
   function over(){
     if (!on) return;
     ctx.save();
-    if (st.aim && st.sel && st.sel.alive) aimFlow(st.aim);
-    const s = st.sel;
-    if (s && s.alive && !s.mv){
-      ctx.fillStyle = 'rgba(226,180,70,.9)';
-      for (let i = 0; i < 3; i++){
-        const a = T*2.4+i*TAU/3;
-        ctx.beginPath(); ctx.arc((s.x+Math.cos(a)*(R+.22))*U,(s.y+Math.sin(a)*(R+.22))*U,U*.035,0,TAU); ctx.fill();
-      }
-    }
     for (const f of flashes){
       const k = f.life/f.max, g = ctx.createRadialGradient(f.x*U,f.y*U,0,f.x*U,f.y*U,f.r*U);
       g.addColorStop(0,`rgba(255,246,226,${.55*k})`); g.addColorStop(1,'rgba(255,246,226,0)');
@@ -3347,16 +3194,14 @@ const FX = (() => {
       ctx.globalAlpha = Math.min(1,k*1.6); ctx.fillStyle = `rgb(${q.col})`;
       ctx.fillRect(Math.round(q.x*U/q8)*q8-z/2,Math.round(q.y*U/q8)*q8-z/2,z,z);
     }
-    // callouts: chunky letters with a dark outline, popping in, floating up, blinking out
+    // callouts: a word with a dark outline that comes in, drifts up and fades
     for (const c of calls){
-      const k = c.life/c.max, age = c.max-c.life, pop = Math.min(1,age/.14), sc = (c.big ? 1.9 : 1)*(pop < 1 ? .3+.9*pop : 1+.08*Math.max(0,1-(age-.14)*6));
-      if (k < .2 && (Math.floor(T*16) % 2)) continue;
+      const k = c.life/c.max, age = c.max-c.life, pop = Math.min(1,age/.14), sc = (c.big ? 1.9 : 1)*(pop < 1 ? .8+.2*pop : 1);
       const fs = Math.round(U*.46*sc), x = clamp(c.x*U,fs*2.4,U*N-fs*2.4), y = clamp((c.y-age*.35)*U,fs,U*N-fs*.5);
       ctx.globalAlpha = Math.min(1,k*2.2);
-      ctx.font = `900 ${fs}px "Courier New",ui-monospace,monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.lineJoin = 'miter'; ctx.lineWidth = Math.max(3,fs*.18); ctx.strokeStyle = 'rgba(10,12,20,.95)'; ctx.strokeText(c.text,x,y);
+      ctx.font = `700 ${fs}px "Chakra Petch",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3,fs*.16); ctx.strokeStyle = 'rgba(10,12,20,.95)'; ctx.strokeText(c.text,x,y);
       ctx.fillStyle = `rgb(${c.col})`; ctx.fillText(c.text,x,y);
-      ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(x-fs*2,y-fs*.42,fs*4,Math.max(1,fs*.08)); // a scanline glint
     }
     ctx.restore();
   }
@@ -3390,10 +3235,10 @@ const FX = (() => {
   // for the checks: how many 8-bit bits and callouts are live, and a demo burst (a capture streak and a checkmate)
   const stats = () => ({pix: pix.length, calls: calls.length, texts: calls.map(c => c.text)});
   function demo(){ const n = N/2; bits(n,n,46,6,PAL8,1.1,.13,0); callout(n,n-.6,'DOUBLE!','255,214,94',false); bits(n,n,110,7,PAL8,2.2,.12,4.5); callout(n,n-.4,'CHECKMATE!','255,214,94',true); shakeA = Math.max(shakeA,.22); }
-  // nothing of this layer is playing (old stains only fade, slowly)
+  // nothing of this layer is playing
   function quiet(){
     if (!on) return true;
-    if (sweep || shakeA > 0 || inks.length || rings.length || shards.length || sparks.length || flashes.length || pix.length || calls.length) return false;
+    if (shakeA > 0 || inks.length || rings.length || shards.length || sparks.length || flashes.length || pix.length || calls.length) return false;
     for (const m of mem.values()) if (m.hov > .01 || T-m.wob < .8) return false;
     return true;
   }
