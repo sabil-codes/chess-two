@@ -167,10 +167,10 @@
     const S = { near: null, far: null };
     A.setSide = function (k, av, meta) {
       const cur = S[k]; if (cur && cur.av === av) return true;
-      if (cur) { F.set(k, null); cur.off(); scene.remove(cur.av.root); cur.av.model.traverse(q => { if (q.isMesh) q.castShadow = q.receiveShadow = false; }); if (cur.back && cur.back !== scene) cur.back.add(cur.av.root); S[k] = null; }
+      if (cur) { F.set(k, null); cur.off(); scene.remove(cur.av.root); cur.av.root.traverse(q => { if (q.isMesh) q.castShadow = q.receiveShadow = false; }); if (cur.back && cur.back !== scene) cur.back.add(cur.av.root); S[k] = null; }
       if (!av || !av.ready || !o.pack) return false;
       const M = av.motor || (av.motor = MOT.createMotor(T, av, o.pack)); if (!M) return false;
-      const back = av.root.parent; scene.add(av.root); av.model.traverse(q => { if (q.isMesh) { q.castShadow = !/lash|brow|high.?poly/i.test((q.material && q.material.name) || ''); q.receiveShadow = true; } });
+      const back = av.root.parent; scene.add(av.root); av.root.traverse(q => { if (q.isMesh) { q.castShadow = !(q.material && q.material.transparent) && !/lash|brow|high.?poly/i.test((q.material && q.material.name) || ''); q.receiveShadow = true; } });
       S[k] = { av, M, off: gloveOn(av, k), back }; F.set(k, M, meta || { posture: av.posture }); return true;
     };
     A.side = k => S[k] && S[k].av;
