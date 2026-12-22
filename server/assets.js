@@ -158,7 +158,7 @@ function createAssets(root){
     } });
     return [own, files];
   }
-  return { serve, sendPage, versions };
+  return { fileOf: url => assetList().get(url), serve, sendPage, versions, page };
 }
 
 // API answers over about a kilobyte go out compressed too (the online list alone is 20 KB, asked for every 20 seconds)

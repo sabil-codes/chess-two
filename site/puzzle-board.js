@@ -68,7 +68,7 @@ root.PuzzleBoard = function(cv, o){
         if (run.was[i].type !== q.type){ burst(q.x, q.y, '#f1c96a', 26); sfx('powerup'); }
       });
     }
-    if (!moving()){ const f = run.fin; run = null; if (g.st.over !== 'w' && g.st.over !== 'b') sfx('land'); wake(); f(); }
+    if (!moving()){ const f = run.fin; run = null; if (g.st.over !== 'w' && g.st.over !== 'b') sfx('land'); findChecks(); wake(); f(); }
   }
   function burst(x, y, col, n){
     if (calm()) return;
@@ -124,7 +124,7 @@ root.PuzzleBoard = function(cv, o){
       const m = reachMask(sel, shot && shot.i === sel ? shot.a : null);
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(m, 0, 0, W, W);
     }
-    if (B.net) drawNet(t);
+    if (B.net) drawNet(t); else if (!run) drawChecks();
     if (sel >= 0 && !run) drawShot();
 
     const k = run ? Math.min(1, run.acc / E.TICK) : 1, air = [];
@@ -159,6 +159,22 @@ root.PuzzleBoard = function(cv, o){
     ctx.lineWidth = Math.max(1.5, U * .025); const c = .09; line([[a.ex - c, a.ey], [a.ex + c, a.ey]]); line([[a.ex, a.ey - c], [a.ex, a.ey + c]]);
     ctx.strokeStyle = 'rgba(224,83,61,.95)'; ctx.lineWidth = U * .05;
     for (const q of a.caps || []) ring(q.x, q.y, .52);
+  }
+  // a king that is in check, and who is giving it
+  let checks = [];
+  function findChecks(){
+    checks = g.st.over ? [] : ['w', 'b'].filter(s => g.st.check[s]).map(s => {
+      const k = g.pieces.find(q => q.alive && q.type === 'k' && q.side === s), here = k && P.netAround(g, s).find(q => q.here);
+      return k && { k, by: here ? here.by.map(i => g.pieces[i]) : [] };
+    }).filter(Boolean);
+  }
+  function drawChecks(){
+    for (const { k, by } of checks){
+      ctx.fillStyle = 'rgba(224,83,61,.32)'; ctx.beginPath(); ctx.arc(k.x * U, k.y * U, U * .5, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(224,83,61,.55)'; ctx.lineWidth = U * .04; ctx.setLineDash([U * .06, U * .1]);
+      for (const q of by) line([[q.x, q.y], [k.x, k.y]]);
+      ctx.setLineDash([]); ring(k.x, k.y, .5);
+    }
   }
   // the mating net: every step the king had, and who covers it
   function drawNet(t){
@@ -230,7 +246,7 @@ root.PuzzleBoard = function(cv, o){
   root.addEventListener('resize', resize);
   if (root.ResizeObserver) new ResizeObserver(resize).observe(cv);
 
-  function show(game, opt){ g = game; run = null; maskKey = ''; B.trail = null; B.net = null; B.light = -1; ghosts = []; sparks = []; sel = -1; shot = null; drag = null; appear = opt && opt.quiet ? 1 : 0; resize(); if (o.onShot) o.onShot(null); }
+  function show(game, opt){ g = game; run = null; maskKey = ''; B.trail = null; B.net = null; B.light = -1; ghosts = []; sparks = []; sel = -1; shot = null; drag = null; appear = opt && opt.quiet ? 1 : 0; findChecks(); resize(); if (o.onShot) o.onShot(null); }
   function showNet(side){ B.net = { spots: P.netAround(g, side) }; wake(); }
   return Object.defineProperties(B, Object.getOwnPropertyDescriptors({ show, showNet, play, set, clear, nudge, wake, resize, pick(i){ sel = i; shot = null; wake(); } }));
 };

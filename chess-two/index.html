@@ -2337,7 +2337,7 @@ const BATTLE_FPS30 = (() => { try { return matchMedia('(max-width: 860px)').matc
 let battleAcc = 1, budTime = 0, emoteAt = 0, rival = null, MY_AV = null, AVSTAGE = null, AVLOAD = null;
 const AVR = {w:null, b:null}; // built 3D avatars: {key, av}
 const CHS = () => window.ChessTwoCharacters, PLS = () => window.ChessTwoParodyLines, AVS = () => window.ChessTwoAvatars;
-['avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','voices.js','story.js','music.js','art/index.js','after-game.js','watch-share.js'].forEach(f => {
+['avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','fight-sfx.js','voices.js','story.js','music.js','art/index.js','after-game.js','watch-share.js'].forEach(f => {
   const sc = document.createElement('script');
   sc.src = ASSET(f); sc.onload = () => { storyInit(); buddyRefresh(); applyBoard(); }; sc.onerror = () => {};
   document.head.appendChild(sc);
@@ -2540,6 +2540,8 @@ function fightGuess(p){
   }
   return best;
 }
+// the match is heard (site/fight-sfx.js) only while a game is on; with two players on one screen the crowd takes no side
+window.SquarelessFightOpts = {live:() => !st.paused && !!(st.running || st.over), home:() => !!NET || st.mode !== 'pvp'};
 // the avatars for the 3D board: the boxing ring beside it shows them now, in both views, so the board keeps the room
 function avatars3d(){
   if (AVSTAGE && AVSTAGE.drawBattle) return null;
@@ -3141,6 +3143,7 @@ const FX = (() => {
 
 // ================= clips: share a capture or a finished game as a short video (site/clip-ui.js, clip.js, clip-video.js) =================
 // Visual only. The tape keeps where the pieces were, as numbers; a video is drawn from it only when one is asked for.
+if (ON_SITE) loadScript(ASSET('offline.js')).catch(() => {}); // playing with no connection
 let CLIPS = null;
 // what a clip shows besides the pieces: the names, the players' looks, the kit and the board, as they are right now
 function clipInfo(){

@@ -400,6 +400,7 @@ async function siteCheck(chrome) {
   const errors = [], shots = process.env.CHECK_SHOTS || '';
   c.on(m => { if (m.method === 'Runtime.exceptionThrown') errors.push(`uncaught: ${m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text}`); });
   await c.send('Runtime.enable'); await c.send('Page.enable');
+  await c.send('Network.enable'); await c.send('Network.setBypassServiceWorker', { bypass: true }); // offlineCheck looks at the worker
   await c.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
   const ev = async x => { const r = await c.send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: x }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -460,7 +461,14 @@ async function siteCheck(chrome) {
       }
       if (!await until(`!document.querySelector('.wl')`, 4000)) errors.push('phone: the welcome did not close after the last step');
     }
-    if (!await ev(`document.querySelectorAll('.tabbar a').length === 7 && getComputedStyle(document.querySelector('.tabbar')).display !== 'none'`)) errors.push('phone: no tab bar with the seven sections');
+    // every section is one tap away: each link is on the screen and big enough to hit
+    const tabs = await ev(`(() => { const b = document.querySelector('.tabbar'); if (!b || getComputedStyle(b).display === 'none') return 'no tab bar';
+      const want = ['/play', '/daily', '/chess', '/story', '/puzzles', '/shop', '/character', '/leaderboard'], a = [...b.querySelectorAll('a')], have = a.map(x => x.getAttribute('href'));
+      const miss = want.filter(w => !have.includes(w)); if (miss.length) return 'missing ' + miss.join(', ');
+      const bad = a.filter(x => { const q = x.getBoundingClientRect(); return q.left < -1 || q.right > innerWidth + 1 || q.width < 40 || q.height < 44; }); return bad.length ? 'cut off or too small: ' + bad.map(x => x.textContent).join(', ') : ''; })()`);
+    if (tabs) errors.push('phone: the tab bar: ' + tabs);
+    const wide = await ev(`[innerWidth, document.documentElement.scrollWidth].join('/')`);
+    if (wide !== '390/390') console.log('WARN: chess-two: site: phone: the home page is wider than the screen: ' + wide);
     await c.send('Page.navigate', { url: base + '/chess-two/' });
     if (!await until(`!!(window.ChessTwo && ChessTwo.booted)`, 15000)) errors.push('phone: the game did not boot');
     else {
@@ -496,8 +504,10 @@ async function siteCheck(chrome) {
       if (!/knight: Velociraptor/.test(await ev(`document.querySelector('.pv-cap b').textContent`))) errors.push(name + ': Next piece did not show the knight');
       const cut = await ev(`[...document.querySelectorAll('.pv button, .pv-stage')].filter(b => b.offsetParent && !b.closest('.pv-row')).filter(b => { const r = b.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth + 1; }).map(b => b.textContent || b.className)`);
       if (cut.length) errors.push(name + ': the preview runs off the side of the screen: ' + cut.join(', '));
+      // measured once the sheet has stopped moving
+      await until(`document.querySelector('.pv-box').getAnimations().every(a => a.playState === 'finished')`, 3000);
       const bar = await ev(`document.querySelector('.pv-buy').getBoundingClientRect().bottom`);
-      if (bar > H + 1) errors.push(name + ': the preview\u2019s buy bar is below the screen');
+      if (bar > H + 1) errors.push(name + ': the preview\u2019s buy bar is below the screen: ends at ' + Math.round(bar) + ' of ' + H + ', window ' + await ev(`innerWidth + 'x' + innerHeight + ', page ' + document.documentElement.scrollWidth + ' wide'`));
       await sleep(300); await shot(`shop-preview-${name}-2d.png`);
       await ev(`document.querySelector('.pv [data-dim="3d"]').click()`);
       if (!await until(`!!document.querySelector('.pv.is3d .pv-3d canvas')`, 8000)) errors.push(name + ': the preview did not switch to 3D');
@@ -518,7 +528,9 @@ async function siteCheck(chrome) {
     const nOpp = PACK.story.chapters.reduce((n, ch) => n + ch.opponents.length, 0);
     if (!await until(`document.querySelectorAll('.opp').length === ${nOpp}`, 15000)) errors.push(`the story page does not show ${nOpp} opponents: ` + await ev(`document.querySelectorAll('.opp').length`));
     else {
-      if (!await until(inked('canvas[data-portrait="staunton"]') + ' > 50', 20000)) errors.push('the first story opponent did not draw');
+      // portraits draw as their card comes near the screen, and the Boss round is above this one
+      await ev(`document.querySelector('canvas[data-portrait="staunton"]').scrollIntoView({ block: 'center' })`);
+      if (!await until(inked('canvas[data-portrait="staunton"]') + ' > 50', 20000)) errors.push('the first story opponent did not draw: ' + await ev(`(() => { const c = document.querySelector('canvas[data-portrait="staunton"]'), q = c.getBoundingClientRect(); return 'canvas ' + c.width + 'x' + c.height + ' at ' + Math.round(q.top) + ' of ' + innerHeight; })()`));
       await shot('story-map.png');
       await ev(`document.querySelector('.opp[data-id="staunton"]').click()`); // the history ladder's first opponent (the Boss round is open too, and comes first)
       for (let i = 0; i < 12; i++){ if (!await ev(`!!document.querySelector('[data-act=next]')`)) break; await ev(`document.querySelector('[data-act=next]').click()`); await sleep(120); }
@@ -572,6 +584,34 @@ async function siteCheck(chrome) {
   if (!errors.length) console.log('ok   chess-two site: welcome, puzzle solution, phone layout, Shop board previews, factory kits, story mode, Battle Pass, avatar light, watching and the broadcast view');
 }
 
+// playing with no connection, in a real browser: save, stop the server, play, start it again, switch it off. Only warns: a
+// problem here is a reason to run `node tools/offline.js off`, not to hold back a build.
+async function offlineCheck(chrome) {
+  const { createRequire } = await import('node:module'), { writeFileSync, rmSync: rm } = await import('node:fs');
+  const req = createRequire(import.meta.url), http = req('node:http'), flag = join(chrome.prof, 'offline-off');
+  let srv = null, c = null;
+  try {
+    const app = req(join(ROOT, 'server', 'app.js')).createApp({ dbPath: ':memory:', community: false, offlineSwitch: flag });
+    const up = port => new Promise((ok, no) => { srv = http.createServer(app.app); srv.on('error', no); srv.listen(port, '127.0.0.1', ok); });
+    const stop = () => new Promise(ok => { srv.close(ok); srv.closeAllConnections(); });
+    await up(0); const port = srv.address().port, base = `http://127.0.0.1:${port}`;
+    const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' }); c = await cdp((await res.json()).webSocketDebuggerUrl);
+    await c.send('Runtime.enable'); await c.send('Page.enable');
+    const ev = async x => (await c.send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: x })).result.value;
+    const until = async (x, ms, what) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await ev(x)) return; } catch (e) {} await new Promise(r => setTimeout(r, 150)); } throw new Error(what); };
+    const go = u => c.send('Page.navigate', { url: base + u });
+    await go('/rules'); await until('window.SquarelessOffline && SquarelessOffline.saved && SquarelessOffline.saved.ready', 40000, 'the pages were not saved');
+    await stop();
+    await go('/chess-two/?vs=easy'); await until('window.C2SAVED && window.ChessTwo && ChessTwo.G.pieces.length === 32', 15000, 'the board did not open with the server stopped');
+    await go('/puzzles'); await until('window.C2SAVED && window.C2Puzzles', 15000, 'the puzzles did not open with the server stopped');
+    await go('/shop'); await until('!!document.querySelector("[data-offline-home]")', 15000, 'the offline page did not show');
+    await up(port); await go('/chess-two/'); await until('window.ChessTwo && !window.C2SAVED', 15000, 'the saved copy was used although the site was back');
+    writeFileSync(flag, ''); await go('/rules'); await until('Promise.all([navigator.serviceWorker.getRegistrations(), caches.keys()]).then(([a, b]) => location.pathname === "/rules" && !a.length && !b.length)', 40000, 'the off switch left something behind');
+    console.log('ok   offline: saves, plays with the server stopped, comes back to the live site, and switches off clean');
+  } catch (e) { console.log('WARN offline play: ' + e.message + ' (node tools/offline.js off turns it off for everybody)'); }
+  finally { rm(flag, { force: true }); if (c) try { await c.send('Page.close'); } catch (e) {} if (srv) { srv.close(); srv.closeAllConnections(); } }
+}
+
 async function runtimeCheck(game, chrome) {
   const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' });
   const target = await res.json();
@@ -619,7 +659,7 @@ if (!failed) {
   if (!CHROME) { console.log('WARN: no Chrome found, skipped the runtime check (set CHROME_PATH)'); }
   else {
     const chrome = await startChrome();
-    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); } }
+    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); await offlineCheck(chrome); } }
     finally { chrome.proc.kill(); setTimeout(() => rmSync(chrome.prof, { recursive: true, force: true }), 500); }
   }
 }

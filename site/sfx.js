@@ -11,7 +11,7 @@
   function ac(){
     if (ctx) return ctx;
     var A = root.AudioContext || root.webkitAudioContext; if (!A) return null;
-    try { ctx = new A(); master = ctx.createGain(); master.gain.value = .5; master.connect(ctx.destination); } catch (e) { ctx = null; }
+    try { ctx = new A(); master = ctx.createGain(); master.gain.value = muted ? 0 : .5; master.connect(ctx.destination); } catch (e) { ctx = null; }
     return ctx;
   }
   // the 8-bit recordings: the list loads with the page, the files after the first gesture
@@ -93,8 +93,10 @@
     }
     try { if (!playFile(name, k)) SOUNDS[name](k); } catch (e) {}
   }
-  function setMuted(m){ muted = !!m; try { localStorage.setItem(KEY, muted ? 'off' : 'on'); } catch (e) {} }
+  function setMuted(m){ muted = !!m; if (master) master.gain.value = muted ? 0 : .5; try { localStorage.setItem(KEY, muted ? 'off' : 'on'); } catch (e) {} }
   root.SquarelessSfx = { play: play, recorded: function(){ return Object.keys(BUF).filter(function(n){ return BUF[n] && BUF[n] !== 'loading'; }); }, muted: function(){ return muted; }, setMuted: setMuted, toggle: function(){ setMuted(!muted); return muted; }, SOUNDS: Object.keys(SOUNDS),
+    // for longer sounds made elsewhere (site/fight-sfx.js): the running sound context and where to connect, or null while muted or not yet allowed
+    audio: function(){ return !muted && ctx && ctx.state === 'running' ? { ctx: ctx, out: master } : null; },
     // for the browser checks: build every sound once, muted or not, and list any that throw
     selfTest: function(){ var c = ac(); if (!c) return ['no AudioContext']; var bad = [];
       Object.keys(SOUNDS).forEach(function(n){ try { SOUNDS[n](1); } catch (e) { bad.push(n + ': ' + (e && e.message)); } }); return bad; } };

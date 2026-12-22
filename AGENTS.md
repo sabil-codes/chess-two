@@ -258,7 +258,7 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
   board3d.js loads it by itself if the page did not. Figures face the viewer and lean back by `LEAN`; picking leans too.
 - A new factory kit (content/kits) works at once with a plain look; give it a drawing in kits.js `FACTORY` for a real one.
 ## Puzzles, rebuilt (Dec 21)
-- 32 puzzles in server/puzzle-data.js, each with exactly ONE answer. That is proven by `node tools/puzzle-prove.js` (half a minute; rewrites
+- 57 puzzles in server/puzzle-data.js (32 from Dec 21, 25 from Dec 22), each with exactly ONE answer. That is proven by `node tools/puzzle-prove.js` (a minute; rewrites
   server/puzzle-proof.js, never edit that by hand). The top of tools/puzzle-prove.js says what "one answer" means, how it is shown and what the
   sweep could miss. Change a position, or any default rule, and it has to be proven again: the tests fail until it is.
 - server/puzzle-solver.js is a second, fast copy of the DEFAULT rules, only for proving and judging. engine/engine.js stays the one source of
@@ -291,10 +291,31 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
   (`createStage(T, {ring: false})` always gives the old stage). Frames that come late make it drop shadows, sharpness and
   effects step by step, then draw every other frame.
 - Sounds: `window` gets a `squareless-fight` event for each `hit`, `block`, `whiff`, `swing`, `step` and `fall`
-  (`detail: {type, by, power, kind, x, y, z}`). Nothing plays on it yet.
+  (`detail: {type, by, power, kind, x, y, z}`), and for `start`, `check` and `over`. See "Fight sounds" below.
 - chess-two/index.html: `fightTick()` watches the pieces and tells the match; `fightGuess()` guesses what a flying piece will
   take so that the punch lands with the capture. They only read the game: never let the match change or delay a move.
 - Tests: `test/fight3d.test.js`. Phones start one quality step lower.
+## Fight sounds (site/fight-sfx.js)
+- Plays on the `squareless-fight` events and only listens. `window.SquarelessFightOpts` on the game page says when a game is on (`live`)
+  and whether the crowd has a side (`home`). Levels are in `LEVEL`: keep every one under a capture on the board.
+- All 31 sounds are slices of site/sounds/fight.mp3, made in code by `node tools/music/fight-sounds.mjs` (needs ffmpeg; `--wav <dir>`
+  to hear them one by one). The tool also rewrites the `SHEET` line in fight-sfx.js, never edit that by hand. No recordings, nothing to credit.
+- It uses the sound context of site/sfx.js through `SquarelessSfx.audio()`, which is null while muted or before the first tap. So the
+  Sound button and the phone unlock work by themselves: do not give it a context or a switch of its own.
+- The file loads when the ring first moves with sound on, never before. Speaking (`squareless-say`) lowers the crowd.
+- Tests: `test/fight-sfx.test.js`.
+## Offline: the installed app and playing with no connection
+- `server/offline-worker.js` is the service worker (served as /sw.js), `server/offline.js` lists what it saves, `site/offline.js` is the page's part.
+  The five rules at the top of the worker are what keeps players off old versions. Keep them: pages come from the site first, scripts are used
+  only by their exact `?v=` hash, a saved set is whole or not used, nothing under /api or from an account is saved, and /sw.js is never cached.
+- Saved pages: `/chess-two/`, `/chess`, `/puzzles` and `/offline` (`PAGES` in server/offline.js). Their scripts are found by reading the pages, so a new
+  `<script src>` or a quoted file name in the game page or site.js is saved by itself. Big 3D or video scripts go in `HEAVY`: those, models, music and
+  sounds are saved only after a visit has used them. Nothing to bump after a change.
+- A saved page has `window.C2SAVED`, and `html.c2away` is set while the site can't be reached: hide what needs the server with it.
+  `C2.api` asks `SquarelessOffline.answer` when there is no answer; anything it doesn't know gets a sentence for the player.
+- Offline computer games earn nothing. Offline puzzle solves wait in localStorage and count only once the server has judged the same launches.
+  The judge in /offline/judge.js is puzzle-solver.js and puzzle-judge.js as they are; never put an answer in either file.
+- `node tools/offline.js off | on | status` switches it for everybody at once, without a restart. Off makes browsers delete the worker and everything saved.
 
 ## Avatar tiers and the character creator (Dec 22)
 - Seven tiers by online wins, kept forever: Chud 0, Normie 1, Challenger 5, Master 15, Grandmaster 40, Legend 100, Immortal 250, each with

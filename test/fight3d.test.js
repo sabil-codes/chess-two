@@ -81,8 +81,9 @@ test('a long wild match stays finite, on the floor and apart', async () => {
 
 test('a knockdown for a big capture, and the loser stays down when the game is over', async () => {
   const m = await match({ body: 'm', tier: 2 }, { body: 'f', tier: 2 }); m.event('start'); m.run(3);
+  assert.ok(m.log.some(e => e.type === 'start'), 'the start is announced, for the bell'); m.event('check', { by: 'far' }); assert.ok(m.log.some(e => e.type === 'check' && e.by === 'far')); m.run(2);
   m.event('capture', { by: 'near', power: 4 }); m.run(4); assert.ok(m.log.some(e => e.type === 'fall' && e.by === 'far'), 'a queen falls hard'); m.run(3); assert.ok(!['floor', 'fall'].includes(m.F.far.state), 'and gets up again');
-  m.event('over', { winner: 'far' }); m.run(7); assert.equal(m.F.near.state, 'floor'); assert.equal(m.F.far.state, 'party');
+  m.event('over', { winner: 'far' }); assert.ok(m.log.some(e => e.type === 'over' && e.by === 'far'), 'and the end, for the crowd'); m.run(7); assert.equal(m.F.near.state, 'floor'); assert.equal(m.F.far.state, 'party');
 });
 
 test('the match only watches: no engine calls or writes to pieces from the game page hooks', () => {
