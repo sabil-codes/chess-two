@@ -8,7 +8,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <meta property="og:site_name" content="Squareless Chess">
 <meta property="og:title" content="Squareless Chess">
-<meta property="og:description" content="Chess without squares. Launch your pieces along their chess lines; the first thing they hit is taken.">
+<meta property="og:description" content="Chess without squares. Travel the whole history of chess, from India about 625 to today.">
 <meta property="og:image" content="https://squarelesschess.com/icons/share.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -24,275 +24,131 @@
 <script src="/art/index.js" defer onerror="this.remove()"></script>
 <script src="/kits.js" defer></script>
 <script src="/vendor/three.min.js" defer></script>
-<script src="/boards.js" defer></script>
-<script src="/avatars.js" defer></script>
-<script src="/avatar3d.js" defer></script>
 <script src="/sfx.js" defer></script>
 <script src="/cutscene.js" defer></script>
 <script src="/voices.js" defer></script>
 <script src="/perks.js" defer></script>
 <script src="/story.js" defer></script>
+<script src="/story/land.js" defer></script>
+<script src="/story/kit.js" defer></script>
+<script src="/story/stage.js" defer></script>
+<script src="/story/pieces.js" defer></script>
+<script src="/story/figures.js" defer></script>
+<script src="/story/sets.js" defer></script>
+<script src="/story/map.js" defer></script>
+<script src="/story/film.js" defer></script>
+<script src="/story/page.js" defer></script>
 <title>Story mode · Squareless Chess</title>
 <style>
-.chapter{margin-top:34px}
-.chapter-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}
-.chapter-head .reward{font-size:14px;color:var(--brass-2)}
-.ladder{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
-.opp{display:flex;flex-direction:column;gap:6px;padding:12px;cursor:pointer;text-align:left;font:inherit;color:inherit;position:relative}
-.opp canvas{width:100%;aspect-ratio:3/4;border-radius:10px;background:radial-gradient(70% 60% at 50% 40%,#22324a,#0b101b)}
-.opp .art{position:absolute;left:12px;right:12px;top:12px;width:calc(100% - 24px);aspect-ratio:3/4;object-fit:cover;border-radius:10px} /* (v4.6) Imagination Studio portrait over the 3D one */
+/* ---- the world map, full width under the top bar ---- */
+.atlas{position:relative;width:100%;height:calc(100dvh - 64px);min-height:520px;background:#07090d;overflow:hidden;isolation:isolate;--gold:#e9c477;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
+.atlas>canvas,.atlas .touch,.labels,.flatmap{position:absolute;inset:0;width:100%;height:100%}
+.atlas>canvas{opacity:0;transition:opacity 1.2s}.atlas.ready>canvas{opacity:1}
+.atlas .touch{touch-action:none;cursor:grab}.labels{pointer-events:none;overflow:hidden}
+.flatmap{display:none}.atlas.flat .flatmap{display:block}.atlas.flat>canvas,.atlas.flat .touch,.atlas.flat .zoom{display:none}.flatmap svg{width:100%;height:100%}.flatmap circle{cursor:pointer}
+.tag{position:absolute;left:0;top:0;opacity:0;visibility:hidden;pointer-events:none;border:0;background:none;color:#f6ead0;font:inherit;text-align:center;line-height:1.1;padding:2px 4px;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 10px #000;transition:opacity .25s;cursor:pointer}
+.tag.on{opacity:1;visibility:visible;pointer-events:auto}.tag b{display:block;font-family:var(--serif);font-size:15px;font-weight:600}.tag i{font-style:normal;font-size:11.5px;color:#d8c39a}
+.tag[data-st=locked]{color:#b8a98c}.tag[data-st=locked] i{color:#94876e}.tag[data-st=next] b,.tag.sel b{color:#ffd98a}
+.at-top{position:absolute;left:clamp(16px,3vw,40px);top:clamp(14px,2.4vw,30px);max-width:min(420px,calc(100% - 32px));pointer-events:none}
+.at-top>*{pointer-events:auto}.at-top .eyebrow{color:var(--gold)}.at-top h1{font-family:var(--serif);font-weight:600;font-size:clamp(28px,3.6vw,46px);letter-spacing:-.01em;margin:6px 0 10px;text-shadow:0 2px 18px rgba(0,0,0,.7)}
+.at-top p{margin:0 0 14px;color:#d9d2c0;font-size:15px;line-height:1.45;max-width:36ch;text-shadow:0 1px 8px #000}
+.has-panel .at-top p{display:none}
+.at-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.at-row .btn.primary{font-size:17px;padding:13px 22px}
+.meter{font-size:13px;color:#d9d2c0;min-width:120px}.meter i{display:block;height:4px;border-radius:4px;background:rgba(255,255,255,.16);margin-top:5px;overflow:hidden}.meter u{display:block;height:100%;background:var(--gold);width:0;transition:width .8s}
+.zoom{position:absolute;left:clamp(16px,3vw,40px);bottom:128px;display:flex;gap:6px}.zoom button{width:44px;height:44px;border-radius:10px;border:1px solid rgba(233,196,119,.3);background:rgba(8,10,14,.66);color:#f3e6c8;font:600 20px/1 var(--font);cursor:pointer}.zoom #at-all{width:auto;padding:0 14px;font-size:14px}
+.zoom button:hover,.stopch:hover{border-color:var(--gold)}
+/* ---- the row of chapters ---- */
+.rail{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;overflow-x:auto;padding:14px clamp(16px,3vw,40px) 16px;background:linear-gradient(transparent,rgba(5,6,9,.86) 40%);scrollbar-width:thin;scrollbar-color:rgba(233,196,119,.35) transparent}
+.stopch{flex:0 0 auto;min-width:148px;max-width:200px;text-align:left;font:inherit;color:#efe6d2;background:rgba(14,16,21,.84);border:1px solid rgba(233,196,119,.2);border-radius:10px;padding:9px 12px 10px;cursor:pointer;display:grid;gap:2px}
+.stopch i{font-style:normal;font-size:12px;color:#c9b58c}.stopch b{font-family:var(--serif);font-weight:600;font-size:15.5px;line-height:1.15}.stopch span{display:flex;gap:4px;margin-top:5px}
+.stopch u{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.14)}.stopch u.o{background:none;box-shadow:inset 0 0 0 2px var(--gold)}.stopch u.y{background:var(--gold)}
+.stopch.shut{color:#a49b88}.stopch.shut i{color:#8d836e}.stopch.sel{border-color:var(--gold);background:rgba(52,40,20,.9)}
+/* ---- the panel ---- */
+.panel{position:absolute;right:clamp(12px,2.4vw,32px);top:clamp(12px,2.4vw,28px);bottom:122px;width:min(404px,calc(100% - 24px));background:linear-gradient(180deg,rgba(28,22,16,.95),rgba(15,14,16,.96));border:1px solid rgba(233,196,119,.34);border-radius:14px;box-shadow:0 24px 70px -20px #000;animation:slidein .4s var(--ease);display:flex}
+.panel[hidden]{display:none}@keyframes slidein{from{opacity:0;transform:translateX(26px)}}
+#panel-body{overflow:auto;padding:20px 20px 22px;display:flex;flex-direction:column;gap:12px;width:100%;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(233,196,119,.35) transparent}
+#panel-body>*{margin:0;flex-shrink:0}.panel h3{font-family:var(--serif);font-weight:600;font-size:27px;padding-right:34px}.panel h3 em{font-style:normal;color:var(--gold);font-size:.68em;white-space:nowrap}.panel .where{color:#b7ab93;font-size:14px;margin-top:-10px!important}
+.panel p{font-size:15px;line-height:1.5;color:#ddd5c4}.panel .eyebrow{color:var(--gold);padding-right:34px}
+.panel-x{position:absolute;right:8px;top:8px;width:44px;height:44px;border:0;background:none;color:#d8c9a8;font-size:24px;line-height:1;cursor:pointer;z-index:2}
+.who{display:grid;grid-template-columns:104px 1fr;gap:14px;align-items:center}.who .face{width:104px;height:130px}.who b{display:block;font-size:19px;line-height:1.15}.who i{display:block;font-style:normal;color:#b7ab93;font-size:14px;margin:3px 0 8px}
+img.face{object-fit:cover;border-radius:10px;background:radial-gradient(70% 60% at 50% 35%,#4a3a26,#17130f);display:block}
+.lv2{display:inline-block;font-size:13px;font-weight:600;color:var(--c);border:1px solid var(--c);border-radius:6px;padding:2px 8px}
+.panel .acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.ready{font-family:var(--serif);font-size:18px;color:var(--gold)}
+.house{border-left:3px solid var(--gold);padding:2px 0 2px 12px}.house b{display:block;font-size:13px;color:var(--gold)}
+.facts{display:grid;gap:9px;border-top:1px solid rgba(233,196,119,.18);padding-top:13px}.facts h5{margin:0;font-family:var(--serif);font-size:17px;font-weight:600;color:#f3e6c8}.facts p{margin:0;font-size:14.5px}.facts a{color:#c9b58c;font-size:13px}
+.ft{display:inline-block;font-size:12px;font-weight:600;border-radius:5px;padding:1px 7px;margin-right:7px;background:#24483a;color:#bff0d4}.ft-legend{background:#52306a;color:#ecd2ff}.ft-debated{background:#5e4a1c;color:#ffe3a0}
+.quirks{font-size:14px;color:#b7ab93;padding-left:18px}.panel .parody,.parody{font-size:12.5px;color:#9a917f;line-height:1.45}.lockmsg{color:#c9b58c!important}
+.relic{display:flex;gap:8px;color:#a99e88!important}.relic i{font-style:normal}.relic.got{color:#ffd98a!important}
+.crew{display:grid;gap:6px}.mate{display:grid;grid-template-columns:46px 1fr auto;gap:12px;align-items:center;text-align:left;font:inherit;color:inherit;background:rgba(255,255,255,.035);border:1px solid transparent;border-radius:10px;padding:6px 12px 6px 6px;cursor:pointer}.mate:hover{border-color:rgba(233,196,119,.4)}
+.mate .face{width:46px;height:56px;border-radius:7px}.mate b{display:block;font-size:15px}.mate i{font-style:normal;font-size:13px;color:#b7ab93}.mate u{text-decoration:none;color:#7fe0b0}.mate.locked{opacity:.62}.mate.next{border-color:rgba(233,196,119,.55)}
+.got{display:flex;flex-wrap:wrap;gap:8px}.reward{color:var(--brass-2)!important;font-size:14px!important}.pill.gold{color:var(--brass-2)}
+/* ---- the film ---- */
+.film{position:absolute;inset:0;z-index:5;cursor:pointer;user-select:none;-webkit-user-select:none}.film[hidden]{display:none}
+.film::before,.film::after{content:"";position:absolute;left:0;right:0;height:clamp(34px,8.5vh,84px);background:#000;animation:bar .7s var(--ease)}.film::before{top:0}.film::after{bottom:0}@keyframes bar{from{height:0}}
+.filming .atlas{position:fixed;inset:0;z-index:60;height:100dvh}.filming .at-top,.filming .rail,.filming .panel,.filming .zoom,.filming .labels,.filming .touch{display:none}.filming{overflow:hidden}
+.film-cap{position:absolute;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(clamp(34px,8.5vh,84px) + 14px);width:min(780px,calc(100% - 32px));text-align:center;text-shadow:0 2px 3px #000,0 0 22px rgba(0,0,0,.9);padding:16px 24px;background:radial-gradient(60% 120% at 50% 60%,rgba(0,0,0,.62),transparent)}
+#film-who{display:block;font-size:14px;font-weight:600;color:var(--gold);margin-bottom:3px}#film-text{font-family:var(--serif);font-size:clamp(19px,2.3vw,27px);line-height:1.34;color:#fbf5e6;min-height:1.34em}.film-cap[data-who=narrator] #film-text{font-style:italic}
+.film-cap.ready #film-text::after{content:"";display:inline-block;width:0;height:0;border:6px solid transparent;border-top-color:var(--gold);border-bottom:0;margin-left:10px;vertical-align:middle}
+.film-card{position:absolute;z-index:2;left:clamp(24px,7vw,110px);bottom:calc(clamp(34px,8.5vh,84px) + 5vh);text-shadow:0 3px 26px rgba(0,0,0,.85);opacity:0;transform:translateY(14px);transition:opacity .7s,transform .9s var(--ease)}.film-card.in{opacity:1;transform:none}
+.film-card span{display:block;font-size:15px;color:#f3e6c8}.film-card h2{font-family:var(--serif);font-weight:600;font-size:clamp(38px,7vw,88px);line-height:1;margin:4px 0 8px;color:#fff8e8}.film-card b{font-size:clamp(18px,2.2vw,26px);color:var(--gold);font-weight:600}.film-card i{font-style:normal;color:#e4dac4;margin-left:12px;font-size:17px}
+.film-trip{position:absolute;z-index:2;left:50%;top:calc(clamp(34px,8.5vh,84px) + 18px);transform:translateX(-50%);text-align:center;text-shadow:0 2px 20px #000}.film-trip b{display:block;font:600 clamp(40px,6vw,76px)/1 var(--serif);color:#ffe9b8;font-variant-numeric:tabular-nums}.film-trip span{color:#f3e6c8;font-size:17px}.film-trip i{font-style:normal;color:#b7ab93}
+.film-bar{position:absolute;z-index:3;right:clamp(10px,2vw,26px);top:0;height:clamp(44px,8.5vh,84px);display:flex;align-items:center;gap:8px;color:#a99e88;font-size:13px}.film-bar button{font:600 14px/1 var(--font);color:#f3e6c8;background:rgba(255,255,255,.08);border:1px solid rgba(233,196,119,.35);border-radius:8px;min-height:36px;padding:0 14px;cursor:pointer}
+#film-next{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.atlas :focus-visible{outline:2px solid #ffd98a;outline-offset:2px}
+/* ---- everyone, in a list ---- */
+.chapter{margin-top:34px}.chapter h3{font-size:24px;margin-top:4px}.chapter .muted{margin:4px 0 0;max-width:70ch}
+.chapter-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}.chapter-head .reward{font-size:14px;color:var(--brass-2)}
 .chapter-head.has-art{padding:18px;border-radius:14px;background-size:cover;background-position:center;min-height:120px}
-.opp h4{margin:2px 0 0;font-size:16px;line-height:1.15}
-.opp .t{font-size:13px;color:var(--muted);line-height:1.25}
-.opp .row{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-top:auto}
-.opp.locked{opacity:.5;cursor:not-allowed}
-.opp.locked canvas{filter:grayscale(1) brightness(.6)}
-.opp.beaten{border-color:rgba(92,194,143,.35)}
-.opp.next{border-color:rgba(241,201,106,.6);box-shadow:0 0 0 1px rgba(241,201,106,.3),var(--shadow)}
-/* (overnight) 8-bit level badge, a check on the ones you beat, a pulse on the one to play next, a lift on hover */
-.opp .lv{position:absolute;z-index:2;top:18px;left:18px;font:900 11px/1 "Courier New",ui-monospace,monospace;letter-spacing:.08em;padding:4px 6px 3px;border-radius:4px;
-  background:rgba(0,0,0,.6);color:var(--c);box-shadow:0 0 0 2px var(--c),inset 0 -2px 0 rgba(0,0,0,.4)}
-.lv-easy{--c:#5cc28f}.lv-normal{--c:#5aa9ff}.lv-hard{--c:#f1a24a}.lv-master{--c:#e8404a}
-.opp .ok8{position:absolute;z-index:2;top:14px;right:16px;width:26px;height:26px;display:grid;place-items:center;border-radius:6px;font-size:15px;font-weight:900;
-  color:#06140d;background:#5ef0c8;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25);transform:rotate(8deg)}
-.opp canvas,.opp .art{transition:transform .35s var(--ease)}
-.opp:not(.locked):hover canvas,.opp:not(.locked):hover .art{transform:scale(1.04)}
-.opp:not(.locked):hover{transform:translateY(-3px)}
-.opp.next{animation:nextpulse 1.6s ease-in-out infinite}
-@keyframes nextpulse{50%{box-shadow:0 0 0 4px rgba(241,201,106,.22),var(--shadow)}}
-.opp.beaten canvas{filter:saturate(.8)}
-/* the scene: the opponent on a lit stage, the lines beside them */
-.scene{position:fixed;inset:0;z-index:50;background:rgba(5,8,12,.82);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px}
-.scene[hidden]{display:none}
-.scene .box{width:min(920px,100%);max-height:calc(100dvh - 32px);overflow:auto;display:grid;grid-template-columns:minmax(220px,340px) 1fr;gap:20px;padding:20px}
-@media (max-width:700px){.scene .box{grid-template-columns:1fr}.scene canvas.big{max-height:42dvh}}
-.scene canvas.big{width:100%;aspect-ratio:3/4;border-radius:12px;background:radial-gradient(70% 60% at 50% 40%,#22324a,#0b101b);object-fit:contain}
-.lines{display:flex;flex-direction:column;gap:10px;min-height:220px}
-.line{padding:10px 14px;border-radius:12px;background:var(--raise);border:1px solid var(--line);animation:pop .25s var(--ease)}
-.line b{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--brass);margin-bottom:2px}
-.line.narrator{font-style:italic;color:var(--muted);background:none}
-.line.player{align-self:flex-end;background:rgba(44,69,96,.35)}
-/* (overnight) a game text box: pixel double border, a blinking arrow on the line being read */
-.line.them{background:#0f1a2e;border:0;box-shadow:0 0 0 2px #0f1a2e,0 0 0 4px #e8eef7,0 0 0 6px #0f1a2e;margin:6px;border-radius:6px}
-.line.them b{color:#f1c96a}
-.line.cur:not(.typing)::after{content:"\25BC";display:inline-block;margin-left:6px;font-size:10px;color:#f1c96a;animation:blink8 .8s steps(2) infinite}
-@keyframes blink8{50%{opacity:0}}
-@keyframes pop{from{opacity:0;transform:translateY(6px)}}
-.scene .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:10px}
-.quirks{font-size:13px;color:var(--muted);margin:0;padding-left:18px}
-.parody{font-size:12px;color:var(--faint)}
+.ladder{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.opp{display:flex;flex-direction:column;gap:6px;padding:10px;cursor:pointer;text-align:left;font:inherit;color:inherit;position:relative}.opp .face{width:100%;height:auto;aspect-ratio:4/5}
+.opp h4{margin:2px 0 0;font-size:16px;line-height:1.15}.opp .t{font-size:13px;color:var(--muted);line-height:1.3}.opp .row{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-top:auto}
+.opp.locked .face{filter:grayscale(1) brightness(.55)}.opp.locked h4,.opp.locked .t{color:var(--muted)}.opp.beaten{border-color:rgba(92,194,143,.35)}.opp.next{border-color:rgba(241,201,106,.6);box-shadow:0 0 0 1px rgba(241,201,106,.3),var(--shadow)}.opp:hover{border-color:rgba(233,196,119,.5)}
+.opp .lv{position:absolute;z-index:2;top:16px;left:16px;font:900 11px/1 "Courier New",ui-monospace,monospace;letter-spacing:.08em;padding:4px 6px 3px;border-radius:4px;background:rgba(0,0,0,.6);color:var(--c);box-shadow:0 0 0 2px var(--c)}
+.lv-easy{--c:#5cc28f}.lv-normal{--c:#5aa9ff}.lv-hard{--c:#f1a24a}.lv-master{--c:#ff6a70}
+.opp .ok8{position:absolute;z-index:2;top:14px;right:14px;width:26px;height:26px;display:grid;place-items:center;border-radius:6px;font-size:15px;font-weight:900;color:#06140d;background:#5ef0c8}
+.stamp{display:inline-block;margin-left:12px;vertical-align:middle;font:900 12px/1 "Courier New",ui-monospace,monospace;letter-spacing:.18em;color:#5ef0c8;border:2px solid #5ef0c8;padding:4px 7px 3px;transform:rotate(-6deg)}
 .watch{margin-top:10px}
-.stamp{display:inline-block;margin-left:12px;vertical-align:middle;font:900 12px/1 "Courier New",ui-monospace,monospace;letter-spacing:.18em;color:#5ef0c8;border:2px solid #5ef0c8;padding:4px 7px 3px;transform:rotate(-6deg);box-shadow:0 0 0 2px rgba(94,240,200,.15);animation:stampin .5s cubic-bezier(.3,1.8,.5,1) both}
-@keyframes stampin{from{transform:rotate(-6deg) scale(2.2);opacity:0}}
-@media (prefers-reduced-motion:reduce){.stamp{animation:none}}
-.got{display:flex;flex-wrap:wrap;gap:8px}
+@media (max-width:860px){
+  .atlas{height:calc(100dvh - 64px - 58px);min-height:440px}.at-top p{display:none}.at-top h1{font-size:27px;margin:2px 0 8px}.at-row .btn.primary{font-size:16px;padding:11px 16px}.has-panel .at-top,.has-panel .zoom{display:none}
+  .panel{left:10px;right:10px;width:auto;top:auto;bottom:10px;max-height:62%;animation-name:slideup}@keyframes slideup{from{opacity:0;transform:translateY(30px)}}.has-panel .rail{display:none}
+  #panel-body{padding:16px 16px 18px;gap:10px}.panel h3{font-size:23px}.who{grid-template-columns:76px 1fr}.who .face{width:76px;height:95px}.zoom{bottom:118px}.stopch{min-width:134px}
+  .film-cap{padding:12px 10px}.tag b{font-size:13.5px}
+}
+@media (max-height:560px) and (min-width:640px){.atlas{min-height:0}.at-top p{display:none}.panel{bottom:10px}.has-panel .rail{display:none}.film-cap{bottom:clamp(34px,8.5vh,84px)}}
+@media (prefers-reduced-motion:reduce){.film::before,.film::after,.panel,.film-card{animation:none;transition:none}}
 </style>
 </head>
 <body>
-<main class="container">
-  <div class="stack rise" style="--gap:10px">
+<section class="atlas" id="atlas" aria-label="Map of the history of chess">
+  <canvas id="st-canvas" aria-hidden="true"></canvas>
+  <div class="flatmap" id="flatmap"></div>
+  <div class="touch" id="st-touch"></div>
+  <div class="labels" id="labels"></div>
+  <div class="at-top">
     <span class="eyebrow">Story mode</span>
-    <h2>A grand tour of chess history</h2>
-    <p class="muted" id="intro">Climb five chapters of satirical opponents from chess history, one at a time, or jump straight into the Boss round against Checkcaru and Magnum. Your first win against each one pays Coins and Battle Pass XP. Beat a chapter's last opponent to take home its piece kit and intro.</p>
-    <p class="parody">Every opponent in the chapters is a comic parody with a made-up name, inspired by a player from history who has died. Not the real person, and nothing here is a claim about them. The Boss round's rivals are the site's own parody characters.</p>
+    <h1>The history of chess</h1>
+    <p>Walk the whole road with Pada, a pawn who has been on it since India. Every stop is a real place, a year and somebody to beat.</p>
+    <div class="at-row"><button type="button" class="btn primary" id="at-go" hidden>Begin the journey</button><div class="meter"><span id="at-count"></span><i><u id="at-bar"></u></i></div></div>
+  </div>
+  <div class="zoom"><button type="button" id="at-in" aria-label="Zoom in">+</button><button type="button" id="at-out" aria-label="Zoom out">−</button><button type="button" id="at-all">Whole map</button></div>
+  <nav class="rail" id="rail" aria-label="Chapters"></nav>
+  <aside class="panel" id="panel" role="dialog" aria-labelledby="sc-name" hidden><button type="button" class="panel-x" id="panel-x" aria-label="Close">×</button><div id="panel-body"></div></aside>
+  <div class="film" id="film" hidden>
+    <div class="film-bar"><span id="film-pos"></span><button type="button" id="film-mute">Sound on</button><button type="button" id="film-skip">Skip</button></div>
+    <div class="film-trip" id="film-trip" hidden></div><div class="film-card" id="film-card" hidden></div>
+    <div class="film-cap" id="film-cap" hidden aria-live="polite"><span id="film-who"></span><span id="film-text"></span></div><button type="button" id="film-next" aria-label="Next line"></button>
+  </div>
+</section>
+<main class="container">
+  <div class="stack" style="--gap:10px;margin-top:34px">
+    <h2>Everyone on the road</h2>
+    <p class="muted" id="intro">Fifteen chapters, one opponent at a time, and a Boss round you can play whenever you like. Your first win against each one pays Coins and Battle Pass XP. Some chapters also give a piece kit or an intro.</p>
+    <p class="parody">Every opponent in the chapters is a comic parody with a made-up name: players from history who have died, imagined characters, legends and machines. Not the real person, and nothing they say here is a real quote. The Boss round's rivals are the site's own parody characters. The facts on each stop are checked, with a source, and marked when they are a legend or still debated.</p>
     <p class="muted bit" data-bit="story"></p>
     <p class="muted" id="who-note" hidden></p>
   </div>
   <div id="chapters"><p class="muted loading8" style="margin-top:30px">Loading the story…</p></div>
 </main>
-<div class="scene" id="scene" hidden role="dialog" aria-modal="true" aria-labelledby="sc-name">
-  <div class="card box">
-    <div><canvas class="big" id="sc-canvas" width="340" height="453" aria-hidden="true"></canvas></div>
-    <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
-      <div><span class="eyebrow" id="sc-eyebrow"></span><h3 id="sc-name" style="font-size:24px;margin-top:4px"></h3><p class="muted" id="sc-title" style="margin:2px 0 0"></p></div>
-      <div class="lines" id="sc-lines" aria-live="polite"></div>
-      <div class="acts" id="sc-acts"></div>
-    </div>
-  </div>
-</div>
-<script>
-addEventListener('DOMContentLoaded', () => C2.ready(async user => {
-  const esc = C2.esc, S = window.SquarelessStory, A = window.ChessTwoAvatars, A3 = window.ChessTwoAvatar3D, T = window.THREE;
-  const $ = id => document.getElementById(id), qs = new URLSearchParams(location.search);
-  const L = S ? S.ladder() : [];
-  if (!L.length){ $('chapters').innerHTML = '<p class="muted">The story could not load. Reload the page to try again.</p>'; return; }
-  const P = S.pack(), K = window.ChessTwoKits, PK = window.ChessTwoPerks, rewardsOf = P.site.chapterRewards || {};
-  // progress: from the server when signed in, else kept on this device (and then no Coins or XP)
-  const LOCAL = 'squareless-story';
-  let state = { beaten: [], open: [], coins: {} };
-  const localBeaten = () => { try { return JSON.parse(localStorage.getItem(LOCAL) || '[]'); } catch (e) { return []; } };
-  async function load(){
-    try { state = await C2.api('/api/story'); } catch (e) { state = { beaten: [], open: [], coins: {} }; }
-    if (!user){ state.beaten = localBeaten(); const chain = L.filter(x => !x.ch.always); state.open = L.filter(x => x.ch.always).map(x => x.o.id).concat(chain.filter((x, i) => i === 0 || state.beaten.includes(chain[i - 1].o.id) || state.beaten.includes(x.o.id)).map(x => x.o.id)); }
-  }
-  await load();
-  $('who-note').hidden = !!user;
-  if (!user) $('who-note').innerHTML = 'You can play the story without an account, and your progress stays on this device. <a href="/signup">Sign up</a> or <button class="btn ghost sm" data-guest="/story">play as a guest</button> to earn Coins and Battle Pass XP for each win.';
-
-  // 3D: one stage draws every portrait; each opponent's avatar is built when its card scrolls into view
-  let stage = null;
-  try { stage = T && A3 ? (A3.createStage(T) || A3.pictureStage()) : null; } catch (e) { stage = A3 ? A3.pictureStage() : null; }
-  const avs = {};
-  const avFor = o => avs[o.id] || (avs[o.id] = A3 && T ? A3.build(T, S.look(o), A) : null);
-  function portrait(cv, o, pose, t, time){
-    const av = avFor(o); if (!av || !stage) return;
-    const r = cv.getBoundingClientRect(), w = Math.max(120, Math.round(r.width || 200)), h = Math.round(w * 4 / 3), dpr = Math.min(2, devicePixelRatio || 1);
-    if (cv.width !== w * dpr){ cv.width = w * dpr; cv.height = h * dpr; }
-    const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
-    stage.draw(x, w, h, av, { view: 'front', name: pose || 'idle', t: t || 0, time: time || 0 });
-  }
-
-  // (v4.6) graphics made with Imagination Studio (site/art/index.js lists those that exist)
-  const artURL = id => { const A = window.SquarelessArt, e = A && A[id]; return e ? '/art/' + id + '.' + e : ''; };
-  function chapterHTML(ch){
-    const rw = rewardsOf[ch.id] || {}, kit = rw.kit && K && K.kitMap[rw.kit], intro = rw.intro && PK && PK.perkMap['intro-' + rw.intro];
-    const got = [kit ? `the ${esc(kit.name)} kit` : '', intro ? `the ${esc(intro.name)} intro` : ''].filter(Boolean).join(' and ');
-    const banner = artURL('chapters/' + ch.id), cleared = ch.opponents.every(o => state.beaten.includes(o.id));
-    return `<section class="chapter rise" id="ch-${esc(ch.id)}"><div class="chapter-head${banner ? ' has-art' : ''}"${banner ? ` style="background-image:linear-gradient(90deg,rgba(8,14,12,.92),rgba(8,14,12,.55)),url('${banner}')"` : ''}><div><span class="eyebrow">${esc(ch.label || 'Chapter ' + ch.n)} · ${esc(ch.era)}</span><h3 style="font-size:24px;margin-top:4px">${esc(ch.title)}${cleared ? '<span class="stamp">CLEARED</span>' : ''}</h3>
-      <p class="muted" style="margin:4px 0 0">${esc(ch.blurb)}</p>${(P.scenes || {})[ch.id] ? `<button type="button" class="btn sm watch" data-watch="${esc(ch.id)}">\u25B6 Watch the story</button>` : ''}</div>${got ? `<span class="reward">Finish it for ${got}</span>` : ''}</div>
-      <div class="ladder">${ch.opponents.map(o => {
-        const beaten = state.beaten.includes(o.id), open = state.open.includes(o.id), next = open && !beaten;
-        return `<button type="button" class="card hover opp${beaten ? ' beaten' : next ? ' next' : open ? '' : ' locked'}" data-id="${esc(o.id)}" ${open ? '' : 'aria-disabled="true"'}>
-          <span class="lv lv-${S.mode(o.rating)}" aria-hidden="true">${({easy:'LV1',normal:'LV2',hard:'LV3',master:'LV4'})[S.mode(o.rating)]}</span>${beaten ? '<span class="ok8" aria-hidden="true">\u2714</span>' : ''}
-          <canvas data-portrait="${esc(o.id)}" aria-hidden="true"></canvas>${artURL('portraits/' + o.id) ? `<img class="art" src="${artURL('portraits/' + o.id)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
-          <h4>${esc(o.name)}</h4><span class="t">${esc(o.title)}</span>
-          <span class="row"><span class="muted">Rating ${o.rating}</span>${beaten ? '<span class="pill win">Beaten</span>' : next ? '<span class="pill" style="color:var(--brass-2)">Next</span>' : open ? '' : '<span class="pill">Locked</span>'}</span>
-        </button>`; }).join('')}</div></section>`;
-  }
-  function render(){
-    $('chapters').innerHTML = P.story.chapters.map(chapterHTML).join('');
-    const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
-      if (!e.isIntersecting) return; io.unobserve(e.target);
-      const x = S.find(e.target.dataset.portrait); if (x) portrait(e.target, x.o, 'idle', 0, 0);
-    }), { rootMargin: '200px' }) : null;
-    for (const cv of document.querySelectorAll('canvas[data-portrait]')){ if (io) io.observe(cv); else { const x = S.find(cv.dataset.portrait); if (x) portrait(cv, x.o); } }
-  }
-  render();
-  // (overnight) the home screen's chapter cards link to /story#<chapter id>
-  { const h = decodeURIComponent(location.hash.slice(1)), el = h && document.getElementById('ch-' + h); if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); }
-
-  // ---- scenes: lines one at a time, spoken by the opponent's voice, then Play ----
-  let anim = null, sceneQueue = [];
-  function stageLoop(o){
-    cancelAnimationFrame(anim && anim.raf);
-    const cv = $('sc-canvas'), a = { o, pose: 'idle', t: 0, time: 0, last: performance.now() }; anim = a;
-    const frame = now => {
-      if (anim !== a || $('scene').hidden) return;
-      const dt = Math.min(.05, (now - a.last) / 1000); a.last = now; a.time += dt; a.t += dt;
-      if (a.pose !== 'idle' && a.t > 2.4){ a.pose = 'idle'; a.t = 0; }
-      portrait(cv, o, a.pose, a.t, a.time); a.raf = requestAnimationFrame(frame);
-    };
-    a.raf = requestAnimationFrame(frame);
-  }
-  // (overnight) lines type out like a game's text box; the next line or Skip finishes the one before at once
-  let typing = null;
-  const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function typeOut(el, text, now){
-    if (typing) typing.finish();
-    for (const old of document.querySelectorAll('#sc-lines .line.cur')) old.classList.remove('cur');
-    el.parentNode.classList.add('cur');
-    if (now || STILL){ el.textContent = text; typing = null; return; }
-    let i = 0, timer = 0; const step = Math.max(1, Math.round(text.length / 90));
-    const t = { finish(){ clearInterval(timer); el.textContent = text; el.parentNode.classList.remove('typing'); if (typing === t) typing = null; } };
-    el.parentNode.classList.add('typing'); typing = t;
-    timer = setInterval(() => { i += step; el.textContent = text.slice(0, i); if (i >= text.length) t.finish(); }, 22);
-  }
-  const POSE_FOR = { start: 'wave', win: 'cheer', lose: 'facepalm', catchphrase: 'point' };
-  function addLine(who, text, o){
-    const d = document.createElement('div'), name = who === 'narrator' ? '' : who === 'player' ? (user ? user.username : 'You') : (S.find(who) ? S.find(who).o.name : who);
-    d.className = 'line ' + (who === 'narrator' ? 'narrator' : who === 'player' ? 'player' : 'them');
-    d.innerHTML = (name ? `<b>${esc(name)}</b>` : '') + '<span class="tx"></span>';
-    $('sc-lines').append(d); d.scrollIntoView({ block: 'nearest' });
-    typeOut(d.querySelector('.tx'), text, !o);
-    const quiet = window.SquarelessCutscene && SquarelessCutscene.playing();   // the cutscene on top is speaking
-    if (who === 'narrator' && window.SquarelessVoices && !quiet) window.SquarelessVoices.say('narrator', text);
-    if (o && who === o.id){ if (!quiet) S.say(o, text); if (anim) { anim.pose = ['think', 'point', 'shrug', 'wave'][Math.floor(Math.random() * 4)]; anim.t = 0; } }
-  }
-  function openScene(x, lines, acts, eyebrow){
-    const o = x.o;
-    $('sc-eyebrow').textContent = eyebrow || `${x.ch.label || 'Chapter ' + x.ch.n} · ${x.ch.title}`;
-    $('sc-name').textContent = o.name; $('sc-title').textContent = `${o.title} · rating ${o.rating}`;
-    $('sc-lines').innerHTML = ''; $('scene').hidden = false; stageLoop(o);
-    sceneQueue = lines.slice();
-    const step = () => {
-      const l = sceneQueue.shift();
-      if (l) addLine(l.who, l.text, o);
-      $('sc-acts').innerHTML = sceneQueue.length ? '<button class="btn primary" data-act="next">Next</button><button class="btn ghost" data-act="skip">Skip</button>' : acts;
-    };
-    $('scene')._step = step; step();
-  }
-  function closeScene(){ $('scene').hidden = true; if (window.SquarelessVoices) window.SquarelessVoices.stop(); }
-  $('scene').addEventListener('click', e => {
-    const b = e.target.closest('[data-act]'); if (!b){ if (e.target === $('scene')) closeScene(); return; }
-    const act = b.dataset.act;
-    if (act === 'next') $('scene')._step();
-    else if (act === 'skip'){ while (sceneQueue.length) { const l = sceneQueue.shift(); addLine(l.who, l.text); } $('scene')._step(); }
-    else if (act === 'close') closeScene();
-    else if (act === 'before'){ const x = S.find(b.dataset.id); if (x) before(x); }
-    else if (act === 'play') location.href = '/chess-two/?story=' + encodeURIComponent(b.dataset.id);
-  });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !$('scene').hidden) closeScene(); });
-
-  // ---- cutscenes (site/cutscene.js): a chapter's scenes as a short animated comic, with the Studio's scene pictures ----
-  const nameOf = who => who === 'player' ? (user ? user.username : 'You') : who === 'narrator' ? '' : (S.find(who) ? S.find(who).o.name : who);
-  const speak = (who, text) => who === 'narrator' ? (window.SquarelessVoices ? SquarelessVoices.say('narrator', text) : false)
-    : who === 'player' ? false : S.find(who) ? S.say(S.find(who).o, text) : false;
-  const portraitFor = who => { const x = S.find(who); if (!x) return null; const cv = document.createElement('canvas'); cv.style.width = '300px'; cv.style.height = '400px';
-    document.body.append(cv); portrait(cv, x.o, 'wave', .8, 0); cv.remove(); cv.style.cssText = '';
-    cv._tick = time => portrait(cv, x.o, 'idle', 0, time);   // (overnight) drawn live in the cutscene, so the mouth moves with the line
-    return cv; };
-  function cinematic(ch, scenes, onDone){
-    const CS = window.SquarelessCutscene; if (!CS || !scenes.length){ if (onDone) onDone(); return false; }
-    CS.play({ label: ch.label || 'Chapter ' + ch.n, title: ch.title, era: ch.era, scenes, banner: artURL('chapters/' + ch.id), art: artURL,
-      nameOf, speak, portrait: portraitFor, music: 'story', musicAfter: 'story', onDone });
-    return true;
-  }
-  const seenKey = id => 'squareless-cutscene-' + id;
-  const seen = id => { try { return localStorage.getItem(seenKey(id)) === '1'; } catch (e) { return false; } };
-  const markSeen = id => { try { localStorage.setItem(seenKey(id), '1'); } catch (e) {} };
-  function watch(ch){
-    const list = (P.scenes || {})[ch.id] || [], open = id => state.open.includes(id) || state.beaten.includes(id);
-    const done = ch.opponents.every(o => state.beaten.includes(o.id));
-    cinematic(ch, list.filter(sc => sc.when === 'intro' || (sc.when === 'before' && open(sc.opponent)) || (sc.when === 'outro' && done)));
-  }
-  $('chapters').addEventListener('click', e => { const b = e.target.closest('[data-watch]'); if (!b) return; e.stopPropagation(); const ch = P.story.chapters.find(c => c.id === b.dataset.watch); if (ch) watch(ch); });
-
-  // before a match: the chapter's intro the first time (as a cutscene on top, its lines also in the scene below), then
-  // the opponent's own scene, then Play
-  function before(x){
-    const o = x.o, lines = [];
-    const first = x.i === 0 && !state.beaten.includes(o.id), intro = first && S.scene(x.ch.id, 'intro');
-    if (intro && !seen(x.ch.id)){ markSeen(x.ch.id); cinematic(x.ch, [intro]); }
-    if (intro) lines.push(...intro.lines);
-    const sc = S.scene(x.ch.id, 'before', o.id);
-    if (sc) lines.push(...sc.lines); else lines.push({ who: o.id, text: S.line(o, 'start') });
-    const quirks = `<ul class="quirks">${o.quirks.slice(0, 3).map(q => `<li>${esc(q)}</li>`).join('')}</ul>`;
-    const pay = user && !state.beaten.includes(o.id) ? `<span class="pill">First win: ${state.coins[o.id] || ''} Coins</span>` : '';
-    openScene(x, lines, `${quirks}<div class="acts" style="padding:0;width:100%"><button class="btn primary" data-act="play" data-id="${esc(o.id)}">Play ${esc(o.name)}</button><button class="btn ghost" data-act="close">Not now</button>${pay}</div><p class="parody" style="margin:0">${esc(o.parody_note)}</p>`);
-  }
-  $('chapters').addEventListener('click', e => {
-    const b = e.target.closest('.opp'); if (!b) return;
-    const x = S.find(b.dataset.id); if (!x) return;
-    if (!state.open.includes(x.o.id)){ C2.toast('Beat the opponents before this one first.'); return; }
-    before(x);
-  });
-
-  // back from a game: the result, what you won, and the chapter's ending after its last opponent
-  const after = qs.get('after'), won = qs.get('won') === '1', ax = after && S.find(after);
-  if (ax){
-    try { history.replaceState(null, '', '/story'); } catch (e) {}
-    let got = null; try { got = JSON.parse(sessionStorage.getItem('squareless-story-result') || 'null'); sessionStorage.removeItem('squareless-story-result'); } catch (e) {}
-    if (won && !user){ const b = localBeaten(); if (!b.includes(ax.o.id)){ b.push(ax.o.id); localStorage.setItem(LOCAL, JSON.stringify(b)); } await load(); render(); }
-    const o = ax.o, lines = [{ who: o.id, text: S.line(o, won ? 'lose' : 'win') }];
-    if (won && ax.last){ const out = S.scene(ax.ch.id, 'outro'); if (out){ lines.push(...out.lines); setTimeout(() => cinematic(ax.ch, [out]), 300); } }
-    const nextX = L[L.findIndex(x => x.o.id === ax.o.id) + 1];
-    const pills = got && got.first ? [got.coins ? `+${got.coins} Coins` : '', got.xp ? `+${got.xp} Battle Pass XP` : '', got.kit ? `${got.kit.name} kit` : '', got.intro ? `${got.intro.name} intro` : ''].filter(Boolean).map(t => `<span class="pill win">${esc(t)}</span>`).join('') : '';
-    const acts = won
-      ? `<div class="got">${pills || (user ? '' : '<span class="muted" style="font-size:14px">Sign in to earn Coins and XP for wins.</span>')}</div><div class="acts" style="padding:0;width:100%">${nextX ? `<button class="btn primary" data-act="before" data-id="${esc(nextX.o.id)}">Next: ${esc(nextX.o.name)}</button>` : '<span class="pill win">You finished the story</span>'}<button class="btn ghost" data-act="close">Back to the map</button></div>`
-      : `<div class="acts" style="padding:0;width:100%"><button class="btn primary" data-act="play" data-id="${esc(o.id)}">Rematch</button><button class="btn ghost" data-act="close">Back to the map</button></div>`;
-    openScene(ax, lines, acts, won ? 'You won' : 'Not this time');
-  }
-}));
-</script>
+<script>addEventListener('DOMContentLoaded', () => C2.ready(user => SqStoryPage.start(user)));</script>
 </body>
 </html>

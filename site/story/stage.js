@@ -9,8 +9,8 @@
     opts = opts || {};
     var R; try { R = new T.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: 'high-performance' }); } catch (e) { return null; }
     var small = false; try { small = matchMedia('(max-width: 860px)').matches || (navigator.deviceMemory && navigator.deviceMemory <= 4); } catch (e) {}
-    var low = opts.low !== undefined ? opts.low : small, gl2 = R.capabilities.isWebGL2;
-    R.outputEncoding = T.LinearEncoding; R.toneMapping = T.NoToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = low ? T.PCFShadowMap : T.PCFSoftShadowMap; R.autoClear = false;
+    var low = opts.low !== undefined ? opts.low : small, gl2 = R.capabilities.isWebGL2 !== false, modern = +T.REVISION >= 152;
+    if (modern) R.outputColorSpace = 'srgb-linear'; else R.outputEncoding = T.LinearEncoding; R.toneMapping = T.NoToneMapping; R.shadowMap.enabled = true; R.shadowMap.type = low || modern ? T.PCFShadowMap : T.PCFSoftShadowMap; R.autoClear = false;
     var ortho = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new T.Mesh(new T.PlaneGeometry(2, 2)), qs = new T.Scene(); quad.frustumCulled = false; qs.add(quad);
     var W = 2, H = 2, pr = 1, main, a, b, a2, b2, scale = 1;
     function rt(w, h, ms){ var o = { minFilter: T.LinearFilter, magFilter: T.LinearFilter, type: T.HalfFloatType, format: T.RGBAFormat, depthBuffer: !!ms }; var t = new T.WebGLRenderTarget(Math.max(2, w | 0), Math.max(2, h | 0), o); if (ms && gl2) t.samples = low ? 2 : 4; return t; }

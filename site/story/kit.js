@@ -6,14 +6,17 @@
   function rnd(seed){ var a = seed | 0 || 7; return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function make(T, opts){
     opts = opts || {};
-    if (T.ColorManagement) T.ColorManagement.legacyMode = false;   // colours are written as they look (sRGB)
-    var low = !!opts.low, TAU = Math.PI * 2, K = { T: T, low: low, TAU: TAU, rnd: rnd };
+    // colours are written as they look (sRGB). Works with the older and the newer Three.js: colour spaces and the units
+    // of light changed between them, so K.LI scales every light and K.modern picks the names.
+    var modern = +T.REVISION >= 152, LI = +T.REVISION >= 155 ? Math.PI : 1;
+    if (T.ColorManagement){ if (modern) T.ColorManagement.enabled = true; else T.ColorManagement.legacyMode = false; }
+    var low = !!opts.low, TAU = Math.PI * 2, K = { T: T, low: low, TAU: TAU, rnd: rnd, modern: modern, LI: LI };
     var texs = {}, mats = {}, geos = {};
     // ---------- painted textures ----------
     function canvasTex(key, w, h, draw, o){
       if (texs[key]) return texs[key];
       var c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h, rnd(key.length * 977 + w));
-      var t = new T.CanvasTexture(c); o = o || {}; t.wrapS = t.wrapT = o.clamp ? T.ClampToEdgeWrapping : T.RepeatWrapping; if (!o.data) t.encoding = T.sRGBEncoding; t.anisotropy = 4;
+      var t = new T.CanvasTexture(c); o = o || {}; t.wrapS = t.wrapT = o.clamp ? T.ClampToEdgeWrapping : T.RepeatWrapping; if (!o.data){ if (modern) t.colorSpace = 'srgb'; else t.encoding = T.sRGBEncoding; } t.anisotropy = 4;
       return texs[key] = t;
     }
     K.canvasTex = canvasTex;
