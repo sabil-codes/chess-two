@@ -14,7 +14,7 @@ def sky(n=9, s=1.25):
 def sboard(m, dress, pcs=True):
     def f():
         random.seed(3); board(3.2, m(), rim=gun(), th=.35, rz=38, z=.35); g = group([], rz=38, z=.36); dress(g)
-        if pcs: [setattr(puck(k, sd, x, y, .0, .33), 'parent', g) for k, sd, x, y in (('k', 'w', -1.0, -1.05), ('n', 'b', .95, 1.05), ('p', 'w', 1.05, -.9), ('r', 'b', -1.05, .95))]
+        if pcs: [setattr(man(k, sd, x, y, .0, .33), 'parent', g) for k, sd, x, y in (('k', 'w', -1.0, -1.05), ('n', 'b', .95, 1.05), ('p', 'w', 1.05, -.9), ('r', 'b', -1.05, .95))]
     return f
 def d_star(g): stars(90, 1.55, 1.55, .02, g)
 def d_comet(g):
@@ -39,7 +39,7 @@ def void(): P = face('none', 'b', z=1.0, rz=-8); [ball(.13, glow('#8a5cff', 3.5)
 def flare():
     face('grin', 'g', z=1.05, rz=0, s=.85)
     for i in range(16): a = 360 * i / 16; L = .5 if i % 2 else .32; at(lathe([(0, L), (.1, 0), (0, 0)], glow('#ff8a1a' if i % 2 else '#ffc23a', 1.3), 16), .95 * math.sin(math.radians(a)), .1, 1.05 + .95 * math.cos(math.radians(a)), ry=a)
-def echo(): puck('p', 'w', 0, 0, 0, .55); [torus(.75 + .32 * i, .035 - .005 * i, glow('#6ad8ff', 1.8 - .4 * i), z=.12) for i in range(4)]; [torus(.62 + .3 * i, .025, glow('#6ad8ff', 1.4 - .35 * i), z=.6 + .28 * i) for i in range(3)]
+def echo(): man('p', 'w', 0, 0, 0, .55); [torus(.75 + .32 * i, .035 - .005 * i, glow('#6ad8ff', 1.8 - .4 * i), z=.12) for i in range(4)]; [torus(.62 + .3 * i, .025, glow('#6ad8ff', 1.4 - .35 * i), z=.6 + .28 * i) for i in range(3)]
 def whisper(): face('wink', 'w', z=.9, rz=-10, s=.88, x=-.25); bubble('...', .95, -.2, 1.95, .95, mat('bub', '#dfe6ff', .3), 6)
 def starfall():
     face('grin', 'w', z=.85, s=.82, rz=-6); random.seed(5)
@@ -86,7 +86,7 @@ def warp():
 def launch():
     rocket(white(), False).location.z = 1.0; lathe([(0, .55), (.1, .8), (.22, 1.22), (0, 1.25)], glow('#ffb030', 1.8)); S = mat('smoke', '#e6e2dc', 1); random.seed(3)
     for i in range(34): a = random.uniform(0, TAU); r = random.uniform(.1, 1.2); ball(random.uniform(.12, .28), S, r * math.cos(a), r * math.sin(a) * .7, random.uniform(.08, .3) * (1.4 - r * .6), seg=16)
-    puck('n', 'w', -1.2, -.7, .0, .32); puck('p', 'b', 1.2, -.75, .0, .3); point((0, -.2, .7), 60, '#ff9a40')
+    man('n', 'w', -1.2, -.7, .0, .32); man('p', 'b', 1.2, -.75, .0, .3); point((0, -.2, .7), 60, '#ff9a40')
 def starmap():
     box(3.2, .06, 2.1, SP(), .03, z=.2, rx=-12); random.seed(8); [box(3.3, .1, .08, gold(), .02, z=z, y=(z - .2) * .21, rx=-12) for z in (.18, 2.25)]; P = [(-1.25, .65), (-.75, 1.45), (-.1, 1.05), (.45, 1.75), (1.2, 1.3), (.9, .6)]; q = lambda x, z: (x, (z - .2) * .21 - .06, z)
     tube([q(*p) for p in P], .018, glow('#9fd8ff', 2)); [extrude([star_ring(4, .13, .045)], .03, glow('#ffffff', 3), .004, x=x, y=q(x, z)[1] - .03, z=z, rx=78) for x, z in P]; [ball(random.uniform(.012, .025), glow('#ffffff', 3), *q(random.uniform(-1.5, 1.5), random.uniform(.35, 2.1)), seg=6) for _ in range(45)]
@@ -103,10 +103,10 @@ def libglasses():
     for s in (-1, 1): P += [torus(.55, .085, T, x=s * .7, rx=90), at(lathe([(0, .02), (.52, .01), (.52, -.01), (0, -.02)], mat('lens2', '#e6fbf4', .02, trans=1)), s * .7, rx=90), tube([(s * 1.25, 0, .1), (s * 1.36, .1, .1), (s * 1.38, 1.4, .06), (s * 1.34, 1.85, -.25)], .05, T, smooth=True), box(.1, .05, .16, brass(), .015, x=s * 1.27, y=-.07, z=.02)]
     P.append(tube([(-.18, 0, .12), (0, -.03, .22), (.18, 0, .12)], .06, T, smooth=True)); group(P, z=.72, rz=-22, rx=4); group(book(mat('cov9', '#2a3c66', .5, coat=.15, bump=.2, scale=40), 2.6, .3, 1.9), .1, .6, .16, rx=90, rz=-10)
 def hallboard():
-    board(3.2, felt(), rim=walnut(), th=.4, rz=38, z=.4); g = group([], rz=38, z=.41); [setattr(puck(k, sd, x, y, 0, .33), 'parent', g) for k, sd, x, y in (('k', 'w', -.75, -.85), ('n', 'b', .3, .7), ('p', 'w', .75, -.6), ('r', 'b', -.65, .55))]
+    board(3.2, felt(), rim=walnut(), th=.4, rz=38, z=.4); g = group([], rz=38, z=.41); [setattr(man(k, sd, x, y, 0, .33), 'parent', g) for k, sd, x, y in (('k', 'w', -.75, -.85), ('n', 'b', .3, .7), ('p', 'w', .75, -.6), ('r', 'b', -.65, .55))]
     for i in range(12): box(.22, .3, .012, paper(), .002, x=-1.6 + i * .29, y=-1.87, z=.005).parent = g
 def cap():
-    T = mat('tweed', '#6a6252', .95, bump=.6, scale=40, tex='weave', color2='#4e483c'); P = [ball(1.0, T, 0, .12, .42, sx=1.0, sy=1.12, sz=.52), lathe([(.86, .1), (.9, .12), (.9, .34), (.84, .4)], T), ball(.95, T, 0, -.62, .2, sx=.78, sy=.75, sz=.13), ball(.08, T, 0, .12, .96), glyph('r', .42, .05, gold(), .01, y=-.86, z=.44, rx=68)]; group(P, rz=22)
+    T = mat('tweed', '#b9a987', .9, sheen=.3, bump=.3, scale=60, color2='#9a8a69'); P = [ball(1.0, T, 0, .12, .42, sx=1.0, sy=1.12, sz=.52), lathe([(.86, .1), (.9, .12), (.9, .34), (.84, .4)], T), ball(.95, T, 0, -.62, .2, sx=.78, sy=.75, sz=.13), ball(.08, T, 0, .12, .96), glyph('r', .46, .05, gold(), .01, y=-.93, z=.56, rx=62)]; group(P, rz=22)
 def rulebook(): group(book(mat('rulec', '#1f3f7a', .45, coat=.2, bump=.3, scale=38)) + [glyph('k', .75, .05, gold(), .01, y=-.25, z=1.15, rx=90), box(.9, .03, .06, gold(), .005, y=-.25, z=.55), box(.6, .03, .05, gold(), .005, y=-.25, z=.42)], rz=24, rx=-5)
 def scorecard():
     P = [box(1.7, .03, 2.3, paper(), .01), box(1.4, .02, .2, walnut(), .005, y=-.025, z=2.0)]; I = mat('ink', '#14234a', .3); random.seed(6)
@@ -127,7 +127,7 @@ def bigcup(m, top):
 def satchel(): C, L = canvas(), leather(); P = [box(2.0, .75, 1.35, C, .14), box(2.04, .86, .75, L, .1, y=-.04, z=.66), tube([(-.98, 0, 1.2), (-.7, .1, 2.2), (.2, .15, 2.55), (.9, .1, 2.1), (.98, 0, 1.2)], .06, L, smooth=True)] + [box(.16, .06, .55, L, .015, x=x, y=-.5, z=.42) for x in (-.5, .5)] + [box(.24, .08, .2, brass(), .03, x=x, y=-.54, z=.5) for x in (-.5, .5)]; [P.append(box(.22, .5, .5 + .1 * i, mat('sb%d' % i, ['#7a2a24', '#24513f', '#2a3c66', '#8a6a34'][i], .5), .02, x=-.6 + i * .32, y=.1, z=1.15, ry=[-6, 4, -3, 8][i])) for i in range(4)]; group(P, rz=18)
 def clockpet():
     place(clock, 0, 0, .4, 0, .85); [tube([(x, 0, .42), (x, 0, .1)], .05, black()) for x in (-.5, .5)]; [ball(.15, black(), x, -.1, .08, sy=1.5, sz=.6, seg=20) for x in (-.5, .5)]; [ball(.035, black(), x, -.45, 1.02, seg=10) for x in ()]
-def magnifier(): B = brass(); group([torus(.85, .09, B), lathe([(0, .1), (.5, .07), (.82, 0), (.5, -.07), (0, -.1)], mat('lens3', '#e9fbf6', .02, trans=1)), cyl(.11, .25, B, x=.88, ry=90), cyl(.15, 1.35, walnut(), x=1.12, ry=90, bev=.05), torus(.15, .03, B, x=1.15, ry=90)], -.35, -.2, 1.35, rx=70, ry=38, rz=-8); puck('n', 'b', -.45, .5, .0, .55); puck('p', 'w', .75, -.55, 0, .36)
+def magnifier(): B = brass(); group([torus(.85, .09, B), lathe([(0, .1), (.5, .07), (.82, 0), (.5, -.07), (0, -.1)], mat('lens3', '#e9fbf6', .02, trans=1)), cyl(.11, .25, B, x=.88, ry=90), cyl(.15, 1.35, walnut(), x=1.12, ry=90, bev=.05), torus(.15, .03, B, x=1.15, ry=90)], -.35, -.2, 1.35, rx=70, ry=38, rz=-8); man('n', 'b', -.45, .5, .0, .5); man('p', 'w', .75, -.55, 0, .36)
 def vest():
     C = mat('khaki', '#b59a6a', .9, bump=.4, scale=46, tex='weave', color2='#a3895c'); P = []
     for s in (-1, 1):
@@ -160,7 +160,7 @@ def march():
 def grandtour():
     box(3.4, 2.3, .05, mat('map', '#d8c79a', .8, bump=.1, scale=3, color2='#b9b07a', tex='marble'), .01, rz=12); [cyl(.13, 2.35, oak(), x=s * 1.7 * math.cos(math.radians(12)), y=s * 1.7 * math.sin(math.radians(12)) - 0, z=.1, rx=90, rz=12) for s in ()]
     P = [(-1.3, -.7), (-.7, .3), (.1, -.35), (.7, .55), (1.35, .1)]; tube([(x, y, .07) for x, y in P], .025, red(), smooth=True)
-    for (x, y), k in zip(P, 'pnbrq'): puck(k, 'w' if k in 'pbq' else 'b', x, y, .06, .26); 
+    for (x, y), k in zip(P, 'pnbrq'): man(k, 'w' if k in 'pbq' else 'b', x, y, .06, .26); 
     for x, y in P[1:4]: tube([(x + .25, y + .1, .06), (x + .25, y + .1, .75)], .018, brass()); extrude([[(0, 0), (.36, -.1), (0, -.22)]], .02, red(), .004, x=x + .27, y=y + .1, z=.75, rx=90)
     piece('k', x=1.45, y=.95, s=.5, m=gold())
 def gcrown():
