@@ -515,11 +515,15 @@ async function siteCheck(chrome) {
       }
       if (!await until(`!document.querySelector('.wl')`, 4000)) errors.push('phone: the welcome did not close after the last step');
     }
-    // every section is one tap away: each link is on the screen and big enough to hit
-    const tabs = await ev(`(() => { const b = document.querySelector('.tabbar'); if (!b || getComputedStyle(b).display === 'none') return 'no tab bar';
-      const want = ['/play', '/daily', '/chess', '/story', '/puzzles', '/shop', '/character', '/leaderboard'], a = [...b.querySelectorAll('a')], have = a.map(x => x.getAttribute('href'));
-      const miss = want.filter(w => !have.includes(w)); if (miss.length) return 'missing ' + miss.join(', ');
-      const bad = a.filter(x => { const q = x.getBoundingClientRect(); return q.left < -1 || q.right > innerWidth + 1 || q.width < 40 || q.height < 44; }); return bad.length ? 'cut off or too small: ' + bad.map(x => x.textContent).join(', ') : ''; })()`);
+    // the busiest sections are in the tab bar, big enough to hit, and Menu opens a sheet with all the rest
+    const tabs = await ev(`(async () => { const b = document.querySelector('.tabbar'); if (!b || getComputedStyle(b).display === 'none') return 'no tab bar';
+      const cut = (list, w, h) => { const bad = list.filter(x => { const q = x.getBoundingClientRect(); return q.left < -1 || q.right > innerWidth + 1 || q.width < w || q.height < h; }); return bad.length ? 'cut off or too small: ' + bad.map(x => x.textContent).join(', ') : ''; };
+      const a = [...b.querySelectorAll('a')], m = b.querySelector('[data-menu]'), miss = (list, want) => want.filter(w => !list.some(x => x.getAttribute('href') === w));
+      const no = miss(a, ['/play', '/daily', '/puzzles', '/story']); if (no.length || !m) return 'missing ' + (no.join(', ') || 'Menu');
+      const bad = cut([...a, m], 40, 44); if (bad) return bad;
+      m.click(); await new Promise(r => setTimeout(r, 300)); const s = document.getElementById('site-menu'); if (!s || s.hidden) return 'Menu did not open';
+      const all = [...s.querySelectorAll('a')], no2 = miss(all, ['/play', '/chess', '/shop', '/character', '/leaderboard', '/battlepass', '/boss', '/tournaments', '/watch']); if (no2.length) return 'the menu is missing ' + no2.join(', ');
+      const bad2 = cut(all, 40, 40); document.body.click(); return bad2 || (s.hidden ? '' : 'a press outside did not close the menu'); })()`);
     if (tabs) errors.push('phone: the tab bar: ' + tabs);
     const wide = await ev(`[innerWidth, document.documentElement.scrollWidth].join('/')`);
     if (wide !== '390/390') console.log('WARN: chess-two: site: phone: the home page is wider than the screen: ' + wide + ' because of ' + await ev(`[...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > 391; }).slice(0, 8).map(e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + '.' + String(e.className).split(' ')[0] + ' ' + Math.round(e.getBoundingClientRect().right)).join(', ')`));

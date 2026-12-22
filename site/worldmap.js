@@ -77,7 +77,7 @@
   const isLand = (lon, lat) => LP.some(p => inside(p, lon, lat)) && !WP.some(p => inside(p, lon, lat));
 
   const TOP = 76, BOT = -56; // latitudes shown
-  const COL = { turns: [241, 201, 106], realtime: [94, 240, 200] };
+  const COL = { turns: [241, 201, 106], realtime: [111, 199, 178] };
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const esc = s => (window.C2 ? C2.esc(s) : String(s ?? ''));
   const flag = cc => (window.C2 && C2.flag ? C2.flag(cc) : '');
@@ -90,7 +90,7 @@
     const stage = root.querySelector('.wm-stage'), land = root.querySelector('.wm-land'), fx = root.querySelector('.wm-fx');
     const tip = root.querySelector('.wm-tip'), num = root.querySelector('.wm-n');
     const g2 = fx.getContext('2d');
-    let W = 0, H = 0, dpr = 1, games = new Map(), raf = 0, visible = true, hover = null;
+    let busy = 0, W = 0, H = 0, dpr = 1, games = new Map(), raf = 0, visible = true, hover = null;
     const X = lon => (lon + 180) / 360 * W, Y = lat => (TOP - lat) / (TOP - BOT) * H;
 
     function drawLand(){
@@ -108,9 +108,7 @@
         for (let x = step / 2; x < W; x += step){
           const lon = x / W * 360 - 180;
           if (!isLand(lon, lat)) continue;
-          // a faint shimmer band across the middle, like the hero's hologram
-          const glow = 0.16 + 0.14 * Math.exp(-Math.pow((lat - 25) / 40, 2));
-          g.fillStyle = `rgba(80,226,190,${glow.toFixed(3)})`;
+          g.fillStyle = 'rgba(145,162,155,.24)';
           g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
         }
       }
@@ -134,7 +132,6 @@
       g2.setTransform(dpr, 0, 0, dpr, 0, 0);
       g2.clearRect(0, 0, W, H);
       const still = reduce.matches;
-      g2.globalCompositeOperation = 'lighter';
       for (const [id, s] of games){
         let a = still ? 1 : Math.min(1, (t - s.born) / 1400);
         if (s.out){ a *= Math.max(0, 1 - (t - s.out) / 1400); if (a <= 0 && !still){ games.delete(id); continue; } if (still){ games.delete(id); continue; } }
@@ -143,39 +140,25 @@
         const far = g.a.country !== g.b.country;
         if (far){
           const mx = (ax + bx) / 2, my = (ay + by) / 2 - Math.hypot(bx - ax, by - ay) * 0.28;
-          g2.strokeStyle = `rgba(${c[0]},${c[1]},${c[2]},${(0.22 * a).toFixed(3)})`;
+          g2.strokeStyle = `rgba(${c[0]},${c[1]},${c[2]},${(0.12 * a).toFixed(3)})`;
           g2.lineWidth = 1;
           g2.beginPath(); g2.moveTo(ax, ay); g2.quadraticCurveTo(mx, my, bx, by); g2.stroke();
-          if (!still){
-            // a spark running along the arc
-            const u = ((t / 2600 + s.phase) % 1), v = 1 - u;
-            const px = v * v * ax + 2 * u * v * mx + u * u * bx, py = v * v * ay + 2 * u * v * my + u * u * by;
-            g2.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${(0.7 * a).toFixed(3)})`;
-            g2.beginPath(); g2.arc(px, py, 1.3, 0, Math.PI * 2); g2.fill();
-          }
         }
-        const pulse = still ? 0.5 : 0.5 + 0.5 * Math.sin(t / 520 + s.phase);
         const hot = hover && hover.id === id;
         for (const [x, y] of far ? [[ax, ay], [bx, by]] : [[ax, ay]]){
-          const r = (hot ? 9 : 6) + pulse * 4;
-          const grd = g2.createRadialGradient(x, y, 0, x, y, r);
-          grd.addColorStop(0, `rgba(${c[0]},${c[1]},${c[2]},${(0.75 * a).toFixed(3)})`);
-          grd.addColorStop(0.35, `rgba(${c[0]},${c[1]},${c[2]},${(0.28 * a).toFixed(3)})`);
-          grd.addColorStop(1, `rgba(${c[0]},${c[1]},${c[2]},0)`);
-          g2.fillStyle = grd; g2.beginPath(); g2.arc(x, y, r, 0, Math.PI * 2); g2.fill();
-          g2.fillStyle = `rgba(255,255,255,${(0.85 * a).toFixed(3)})`;
-          g2.beginPath(); g2.arc(x, y, hot ? 2.2 : 1.5, 0, Math.PI * 2); g2.fill();
+          g2.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${((hot ? .3 : .16) * a).toFixed(3)})`; g2.beginPath(); g2.arc(x, y, hot ? 8 : 5, 0, Math.PI * 2); g2.fill();
+          g2.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${(0.95 * a).toFixed(3)})`; g2.beginPath(); g2.arc(x, y, hot ? 3 : 2, 0, Math.PI * 2); g2.fill();
         }
       }
-      g2.globalCompositeOperation = 'source-over';
     }
     function loop(t){
       raf = 0;
       if (!visible || document.hidden || reduce.matches) return;
       frame(t);
-      raf = requestAnimationFrame(loop);
+      if (t < busy) raf = requestAnimationFrame(loop);
     }
-    const kick = () => { if (!raf && visible && !document.hidden && !reduce.matches) raf = requestAnimationFrame(loop); else if (reduce.matches) frame(performance.now() + 5000); };
+    // the map moves only while a game fades in or out: the loop stops by itself after that
+    const kick = () => { busy = performance.now() + 1600; if (!raf && visible && !document.hidden && !reduce.matches) raf = requestAnimationFrame(loop); else if (reduce.matches) frame(performance.now() + 5000); };
 
     // tooltip: the nearest game dot under the pointer
     function pickAt(px, py){
@@ -193,7 +176,7 @@
     function showTip(e){
       const r = stage.getBoundingClientRect();
       const h = pickAt(e.clientX - r.left, e.clientY - r.top);
-      hover = h;
+      hover = h; kick();
       if (!h){ tip.hidden = true; stage.style.cursor = ''; if (reduce.matches) frame(performance.now() + 5000); return; }
       const g = h.g, who = p => `<span class="wm-p">${flag(p.country)} <b>${esc(p.username)}</b> <span class="wm-elo">${esc(p.elo)}</span></span>`;
       tip.innerHTML = `${who(g.a)}<span class="wm-vs">vs</span>${who(g.b)}<span class="wm-mode">${MODE[g.mode] || ''}${g.watch ? ' \u00B7 press to watch' : ''}</span>`;
@@ -208,7 +191,7 @@
     stage.addEventListener('pointerdown', showTip);
     // only games that can really be watched carry `watch` (server/presence.js)
     stage.addEventListener('click', () => { if (hover && hover.g.watch) location.href = '/watch?g=' + encodeURIComponent(hover.g.watch); });
-    stage.addEventListener('pointerleave', () => { hover = null; tip.hidden = true; });
+    stage.addEventListener('pointerleave', () => { hover = null; tip.hidden = true; kick(); });
 
     drawLand();
     let rw = W;

@@ -1,36 +1,35 @@
 /* Squareless Chess site design system. One file, used by every page in site/.
    Tokens first; components below. Match the game: felt blue, ivory and ebony pucks, brass accent. */
 :root{
-  --bg:#0b1210; --bg-2:#0f1815; --panel:rgba(20,31,28,.72); --panel-solid:#141f1c; --raise:rgba(255,255,255,.04);
+  --bg:#0b1210; --bg-2:#0f1815; --panel:#121c19; --panel-solid:#141f1c; --raise:rgba(255,255,255,.04);
   --line:rgba(226,234,229,.09); --line-2:rgba(226,234,229,.16);
-  --ink:#e9efeb; --muted:#91a29b; --faint:#61716b;
+  --ink:#e9efeb; --muted:#91a29b; --faint:#84958e;
   --brass:#d4a640; --brass-2:#f1c96a; --brass-ink:#1b1408;
   --felt:#2c4560; --felt-2:#3a5675; --ivory:#f2eee2; --ebony:#2a2521;
-  --hit:#e0533d; --ok:#5cc28f;
-  --r:16px; --r-sm:10px; --shadow:0 1px 0 rgba(255,255,255,.04) inset,0 20px 50px -20px rgba(0,0,0,.6);
+  --hit:#ef6a54; --ok:#5cc28f;
+  --r:16px; --r-sm:10px; --shadow:0 1px 0 rgba(255,255,255,.03) inset,0 10px 30px -18px rgba(0,0,0,.6);
   --ease:cubic-bezier(.2,.8,.2,1);
   --font:"Chakra Petch",system-ui,-apple-system,"Segoe UI",sans-serif;
   color-scheme:dark;
 }
 *,*::before,*::after{box-sizing:border-box}
+::selection{background:rgba(212,166,64,.35)}
 html{-webkit-text-size-adjust:100%}
 html{background:var(--bg)}
 body{margin:0;min-height:100dvh;color:var(--ink);font:16px/1.55 var(--font);
   -webkit-font-smoothing:antialiased;display:flex;flex-direction:column}
-/* slow ambient light behind everything */
-body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
-  background:radial-gradient(40% 35% at 20% 15%,rgba(44,69,96,.35),transparent 70%),
-             radial-gradient(30% 30% at 85% 30%,rgba(212,166,64,.10),transparent 70%),
-             radial-gradient(45% 40% at 60% 95%,rgba(37,85,74,.22),transparent 70%);
-  animation:drift 50s ease-in-out infinite alternate}
-@keyframes drift{to{transform:translate3d(3%,-2%,0) rotate(4deg)}}
-@media (prefers-reduced-motion:reduce){body::before{animation:none}*{transition:none !important;animation:none !important}}
+/* one soft light at the top of the page. Nothing behind the words moves, and no picture sits there. */
+body{background:radial-gradient(1100px 520px at 50% -160px,rgba(44,69,96,.30),transparent 70%) no-repeat}
+@media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
 a{color:inherit}
-h1,h2,h3{line-height:1.08;letter-spacing:-.015em;margin:0}
+h1,h2,h3{line-height:1.12;letter-spacing:-.015em;margin:0;text-wrap:balance}
 h1{font-size:clamp(40px,6vw,68px);font-weight:700}
 h2{font-size:clamp(24px,3vw,32px);font-weight:700}
+/* the name of a page, at the top of it: the same size everywhere */
+.title{font-size:clamp(30px,4vw,40px)}
 h3{font-size:18px;font-weight:600}
-p{margin:0}
+p{margin:0;text-wrap:pretty}
+input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--brass)}
 .muted{color:var(--muted)} .faint{color:var(--faint)}
 .num{font-variant-numeric:tabular-nums}
 :focus-visible{outline:2px solid var(--brass);outline-offset:3px;border-radius:6px}
@@ -39,8 +38,9 @@ p{margin:0}
 /* ---------- layout ---------- */
 .container{width:min(1120px,100% - 40px);margin-inline:auto}
 main{flex:1;padding:40px 0 80px}
-.stack{display:grid;gap:var(--gap,16px)}
-.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+/* minmax(0,...): one long name or a wide table can never push the page past the edge of a phone */
+.stack{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap,16px)}
+.grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:20px}
 
 /* ---------- prose ---------- */
 .prose{max-width:760px;margin-inline:auto;line-height:1.65}
@@ -48,17 +48,20 @@ main{flex:1;padding:40px 0 80px}
 .prose h2{margin-bottom:0.5rem}
 .prose h3{margin-bottom:0.5rem}
 .prose .card h3{margin-top:0}
+.prose>.card+.card{margin-top:16px}
+.prose .card>:last-child{margin-bottom:0}
+.prose a:not(.btn){color:var(--brass-2);text-underline-offset:3px}
 
 /* ---------- top bar ---------- */
 .topbar{position:sticky;top:0;z-index:20;backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);
-  background:rgba(11,18,16,.62);border-bottom:1px solid var(--line)}
+  background:rgba(11,18,16,.86);border-bottom:1px solid var(--line)}
 .topbar .container{display:flex;align-items:center;gap:28px;height:64px}
 .brand{white-space:nowrap;flex:none;display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:19px;letter-spacing:-.01em}
 .brand img{width:28px;height:28px;flex:none;display:block;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
 .nav{display:flex;gap:4px;flex:1}
 .nav a{white-space:nowrap;text-decoration:none;color:var(--muted);padding:8px 12px;border-radius:8px;transition:color .2s,background .2s}
 .nav a:hover{color:var(--ink);background:var(--raise)}
-.nav a[aria-current="page"]{color:var(--ink)}
+.nav a[aria-current="page"]{color:var(--ink);box-shadow:0 -2px 0 var(--brass) inset;border-radius:0}
 .account{display:flex;align-items:center;gap:10px}
 .account .who{text-decoration:none;display:flex;align-items:center;gap:8px;font-weight:600}
 .avatar{width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center;flex:none;font-size:13px;font-weight:700;overflow:hidden;
@@ -66,18 +69,45 @@ main{flex:1;padding:40px 0 80px}
 .avatar svg{width:100%;height:100%;display:block}
 .avatar.lg{width:72px;height:72px;font-size:26px}
 .ico{width:22px;height:22px;display:block;flex:none}
-/* the page's picture, far behind everything: dark at the top and bottom so words always read */
-.backdrop{position:fixed;inset:0;z-index:-2;pointer-events:none;background-size:cover;background-position:center;opacity:.25;
-  -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.55),#000 30%,#000 60%,rgba(0,0,0,.35));mask-image:linear-gradient(180deg,rgba(0,0,0,.55),#000 30%,#000 60%,rgba(0,0,0,.35))}
-@media (max-width:640px){.backdrop{opacity:.18}}  /* on a phone the words run right across the picture */
-/* more sections than a laptop screen has room for: the bar may be wider than the page, How to play and About stay in the
-   footer, and what still doesn't fit scrolls inside the menu instead of pushing the account off the screen */
-.topbar .container{width:min(1560px,100% - 32px)}
-.nav{min-width:0;overflow-x:auto;scrollbar-width:none} .nav::-webkit-scrollbar{display:none}
-@media (max-width:1590px){.topbar .container{gap:16px}.nav a{padding:8px 8px}.nav a[href="/rules"],.nav a[href="/about"]{display:none}}
-@media (max-width:1180px){#online-pill{display:none!important}}
-@media (max-width:1100px){.topbar .container{gap:14px}.nav a{padding:8px 8px}.topbar .who-name,.topbar .who .flag{display:none}}
-@media (max-width:640px){.nav a:not(.keep){display:none}.topbar .container{gap:12px}.brand{gap:8px}.brand img{width:24px;height:24px}}
+/* The bar holds the busiest sections; More opens every one (site.js SECTIONS). As the window narrows, w2 then w1 leave the bar:
+   they are all in More. On a phone the tab bar takes over and the bar can never be wider than the page (clip, not hidden, so
+   nothing that hangs below it is cut). */
+.topbar .container{width:min(1360px,100% - 40px);gap:20px}
+.nav{min-width:0}
+.nav-more{font:inherit;color:var(--muted);background:none;border:0;padding:8px 26px 8px 12px;border-radius:8px;cursor:pointer;white-space:nowrap;position:relative;transition:color .2s,background .2s}
+.nav-more::after{content:"";position:absolute;right:12px;top:50%;width:6px;height:6px;margin-top:-5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);transition:transform .2s}
+.nav-more:hover,.nav-more[aria-expanded="true"]{color:var(--ink);background:var(--raise)}
+.nav-more[aria-expanded="true"]::after{transform:rotate(225deg);margin-top:-2px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--brass-2);margin-left:6px;vertical-align:2px}
+.w2-dot{display:none}
+#online-pill{display:inline-flex;align-items:center;gap:6px;white-space:nowrap} #online-pill i{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.menu{position:fixed;inset:0;z-index:35;padding-top:72px;background:rgba(5,10,8,.5);animation:menuin .16s ease}
+.menu-in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 28px;width:min(840px,100% - 40px);max-height:calc(100dvh - 96px);overflow-y:auto;overscroll-behavior:contain;margin:0 auto;padding:22px 24px;
+  background:var(--panel-solid);border:1px solid var(--line-2);border-radius:var(--r);box-shadow:0 30px 70px -20px #000}
+.menu h2{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:0 0 6px 10px}
+.menu a,.menu button{display:block;width:100%;padding:9px 10px;border:0;border-radius:8px;background:none;color:var(--ink);font:500 15px/1.3 var(--font);text-align:left;text-decoration:none;cursor:pointer;transition:background .15s}
+.menu a:hover,.menu button:hover{background:var(--raise)} .menu a[aria-current="page"]{color:var(--brass-2)}
+@keyframes menuin{from{opacity:0}}
+@media (max-width:1480px){#online-pill{display:none!important}}
+@media (max-width:1400px){.topbar .who-name,.topbar .who .flag{display:none}}
+@media (max-width:1240px){.nav a,.nav-more{padding-left:9px}.nav a{padding-right:9px}}
+@media (max-width:1080px){.nav .w2{display:none}.nav .w2-dot:not([hidden]){display:inline-block}}
+@media (max-width:900px){.nav .w1,.topbar #replay-intro{display:none}.topbar .container{gap:14px}}
+@media (max-width:800px){.nav a[href="/story"],.nav a[href="/chess"]{display:none}}
+@media (max-width:640px){
+  .topbar{overflow-x:clip}
+  .topbar .container{width:calc(100% - 24px);gap:10px;height:56px}
+  .topbar .nav,.topbar #logout,.topbar #replay-intro,.topbar .wide-only,.account [data-guest]{display:none}
+  .topbar .brand{font-size:16px;gap:8px} .brand img{width:24px;height:24px}
+  .topbar .account{margin-left:auto;gap:8px} .topbar .account .btn{padding-inline:10px}
+  /* the music button is only its note there, dimmed when off */
+  #music-toggle{font-size:0;padding-inline:8px}#music-toggle::before{content:"\266B";font-size:17px}#music-toggle[aria-pressed="false"]{opacity:.45}
+  .menu{padding:0;display:flex;align-items:flex-end;padding-bottom:calc(63px + env(safe-area-inset-bottom))}
+  .menu[hidden]{display:none}
+  .menu-in{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px;width:100%;max-height:calc(100dvh - 130px);padding:20px 12px;border-width:1px 0 0;border-radius:18px 18px 0 0}
+  .menu a,.menu button{padding:12px 10px}
+}
+@media (max-width:400px){.topbar:has(.who) .brand{font-size:0;gap:0}}
 
 /* ---------- buttons ---------- */
 .btn{--b:var(--raise);display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 15px/1 var(--font);
@@ -86,21 +116,20 @@ main{flex:1;padding:40px 0 80px}
 .btn:hover{border-color:rgba(226,234,229,.3);background:rgba(255,255,255,.07)}
 .btn:active{transform:translateY(1px) scale(.99)}
 .btn.primary{background:linear-gradient(180deg,var(--brass-2),var(--brass));color:var(--brass-ink);border-color:transparent;
-  box-shadow:0 8px 24px -10px rgba(212,166,64,.7),0 1px 0 rgba(255,255,255,.35) inset}
-.btn.primary:hover{filter:brightness(1.06);box-shadow:0 10px 30px -10px rgba(212,166,64,.85),0 1px 0 rgba(255,255,255,.35) inset}
+  box-shadow:0 6px 18px -12px rgba(212,166,64,.6),0 1px 0 rgba(255,255,255,.3) inset}
+.btn.primary:hover{filter:brightness(1.06);box-shadow:0 8px 22px -12px rgba(212,166,64,.75),0 1px 0 rgba(255,255,255,.3) inset}
 .btn.ghost{background:none;border-color:transparent;color:var(--muted)} .btn.ghost:hover{color:var(--ink);background:var(--raise)}
 .btn.lg{padding:16px 24px;font-size:17px;border-radius:14px}
 .btn.sm{padding:8px 12px;font-size:14px;border-radius:9px}
-.btn[disabled]{opacity:.45;pointer-events:none}
+.btn[disabled]{opacity:.45;pointer-events:none;box-shadow:none}
 .btn .spin{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* ---------- surfaces ---------- */
-.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:24px;box-shadow:var(--shadow);
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:24px;box-shadow:var(--shadow)}
 .card.hover{transition:transform .25s var(--ease),border-color .25s}
 .card.hover:hover{transform:translateY(-2px);border-color:var(--line-2)}
-.eyebrow{font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--brass)}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--brass)}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;
   background:var(--raise);border:1px solid var(--line);color:var(--muted)}
 .pill.win{color:var(--ok);border-color:rgba(92,194,143,.3)} .pill.loss{color:var(--hit);border-color:rgba(224,83,61,.3)}
@@ -114,8 +143,15 @@ main{flex:1;padding:40px 0 80px}
 .field label{font-size:14px;font-weight:600;color:var(--muted)}
 .input{font:16px var(--font);color:var(--ink);background:rgba(0,0,0,.25);border:1px solid var(--line-2);border-radius:12px;
   padding:13px 14px;transition:border-color .2s,box-shadow .2s;width:100%}
+.input::placeholder{color:var(--faint);opacity:1}
+/* a select looks like the other fields, with one arrow for every browser */
+select.input{appearance:none;-webkit-appearance:none;padding-right:40px;text-overflow:ellipsis;background:rgba(0,0,0,.25) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2391a29b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center}
+select.input option{background:var(--panel-solid);color:var(--ink)}
 .input:focus{outline:none;border-color:var(--brass);box-shadow:0 0 0 4px rgba(212,166,64,.15)}
 .hint{font-size:13px;color:var(--faint)}
+/* nothing here yet: what will be here, and one thing to do about it */
+.empty{display:grid;justify-items:center;gap:14px;padding:28px 16px;text-align:center;color:var(--muted)}
+.empty b{color:var(--ink);font-size:18px}
 .error{font-size:14px;color:#ff9d8c;background:rgba(224,83,61,.1);border:1px solid rgba(224,83,61,.25);border-radius:10px;padding:10px 12px}
 .switch{text-align:center;font-size:14px;color:var(--muted)} .switch a{color:var(--brass-2);text-decoration:none;font-weight:600}
 
@@ -125,10 +161,16 @@ main{flex:1;padding:40px 0 80px}
 .table td{padding:14px;border-top:1px solid var(--line)}
 .table tr.link{cursor:pointer;transition:background .15s} .table tr.link:hover td{background:var(--raise)}
 .table .r{text-align:right}
+.table th{white-space:nowrap}
+.table td a:not(.btn){text-decoration-color:var(--line-2);text-underline-offset:3px} .table td a:not(.btn):hover{color:var(--brass-2)}
+/* phones: .hs is a column that waits for a wider screen, .ss the short line that stands in for it */
+.ss{display:none;color:var(--muted);font-size:13px}
+@media (max-width:640px){.table th,.table td{padding-inline:6px}.table th:first-child,.table td:first-child{padding-left:0}.table th:last-child,.table td:last-child{padding-right:0}
+  .table .hs{display:none}.ss{display:block}.table .btn.sm{padding-inline:10px}}
 .rank{width:44px;color:var(--faint)} .rank.top{color:var(--brass-2);font-weight:700}
 
 /* ---------- segmented control ---------- */
-.seg{display:inline-flex;padding:4px;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
+.seg{display:inline-flex;max-width:100%;padding:4px;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
 .seg button{font:600 14px var(--font);color:var(--muted);background:none;border:0;padding:8px 14px;border-radius:9px;cursor:pointer;transition:all .2s var(--ease)}
 .seg button[aria-pressed="true"]{background:var(--raise);color:var(--ink);box-shadow:0 0 0 1px var(--line-2) inset}
 
@@ -142,7 +184,7 @@ main{flex:1;padding:40px 0 80px}
 .hero{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center;padding:4vh 0 48px}
 .hero .lede{font-size:19px;color:var(--muted);max-width:34ch;margin-top:18px}
 .hero .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
-.demo{aspect-ratio:1;border-radius:22px;overflow:hidden;border:1px solid var(--line-2);box-shadow:0 40px 80px -30px rgba(0,0,0,.8),0 0 0 8px rgba(255,255,255,.02);background:var(--felt)}
+.demo{aspect-ratio:1;border-radius:22px;overflow:hidden;border:1px solid var(--line-2);box-shadow:0 24px 50px -30px rgba(0,0,0,.8);background:var(--felt)}
 .demo canvas{width:100%;height:100%;display:block}
 @media (max-width:860px){.hero{grid-template-columns:1fr;gap:32px}.demo{max-width:460px}}
 .features{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:24px}
@@ -150,7 +192,9 @@ main{flex:1;padding:40px 0 80px}
 .features .f-pic{display:block;width:calc(100% + 48px);height:190px;margin:-24px -24px 18px;object-fit:cover;object-position:50% 46%;border-bottom:1px solid var(--line)}
 .features .card p{color:var(--muted);margin-top:8px;font-size:15px}
 .footer{border-top:1px solid var(--line);padding:28px 0;color:var(--faint);font-size:14px}
-.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap} .foot nav{display:flex;flex-wrap:wrap;gap:6px 18px;min-width:0} .foot a{color:var(--muted);text-decoration:none} .foot a:hover{color:var(--ink)}
+.foot{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:12px 28px}
+.foot-brand{font-weight:600} .foot nav{display:flex;flex-wrap:wrap;gap:8px 20px;min-width:0} .foot p{flex-basis:100%;font-size:12px}
+.foot a{color:var(--muted);text-decoration:none} .foot a:hover{color:var(--ink)}
 
 /* entrance */
 .rise{animation:rise .7s var(--ease) both} .rise.d1{animation-delay:.08s} .rise.d2{animation-delay:.16s} .rise.d3{animation-delay:.24s}
@@ -177,7 +221,6 @@ main{flex:1;padding:40px 0 80px}
 @media (max-width:860px){.rv-grid{grid-template-columns:1fr}}
 
 /* ---------- friends, challenges ---------- */
-.nav .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--brass-2);margin-left:6px;vertical-align:2px}
 .dialog{background:var(--panel-solid);color:var(--ink);border:1px solid var(--line-2);border-radius:var(--r);padding:24px;width:min(420px,92vw);box-shadow:var(--shadow)}
 .dialog::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(3px)}
 .dialog h3{margin:0}
@@ -197,7 +240,6 @@ main{flex:1;padding:40px 0 80px}
 .btn.google{background:#131314;border-color:#8e918f;color:#e3e3e3;gap:10px} .btn.google:hover{background:#1e1f20;border-color:#8e918f}
 .or{display:flex;align-items:center;gap:12px;color:var(--faint);font-size:13px}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
-@media (max-width:640px){.account [data-guest]{display:none}}
 
 /* ---------- country flag & points ---------- */
 .flag{display:inline-block;flex:none;width:1.4em;height:1.05em;border-radius:3px;vertical-align:-.12em;cursor:default;
@@ -206,7 +248,7 @@ main{flex:1;padding:40px 0 80px}
 /* ---------- Coins (in-game currency) ---------- */
 .coin{display:inline-block;flex:none;width:1em;height:1em;border-radius:50%;vertical-align:-.12em;
   background:radial-gradient(circle at 35% 30%,#fff3c4,var(--brass-2) 38%,var(--brass) 70%,#8a6418);
-  box-shadow:inset 0 0 0 .09em rgba(27,20,8,.35),inset 0 0 0 .2em rgba(255,236,170,.35),0 0 .5em rgba(241,201,106,.25)}
+  box-shadow:inset 0 0 0 .09em rgba(27,20,8,.35),inset 0 0 0 .2em rgba(255,236,170,.35)}
 .coin-chip{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:none;text-decoration:none;font-size:13px;font-weight:700;
   font-variant-numeric:tabular-nums;padding:4px 10px;border-radius:99px;color:var(--brass-2);
   background:rgba(212,166,64,.08);border:1px solid rgba(212,166,64,.32);transition:background .2s,border-color .2s}
@@ -217,70 +259,47 @@ main{flex:1;padding:40px 0 80px}
 /* World map of live games (site/worldmap.js) */
 .wm{position:relative}
 .wm-stage{position:relative;width:100%;border-radius:var(--r);overflow:hidden;touch-action:pan-y;
-  background:radial-gradient(70% 90% at 50% 40%,rgba(47,211,147,.09) 0%,rgba(7,13,11,0) 70%),#070d0b;
-  box-shadow:inset 0 0 0 1px rgba(94,240,200,.12),0 0 60px -20px rgba(47,211,147,.35)}
-.wm-stage::after{content:"";position:absolute;inset:0;pointer-events:none;
-  background:repeating-linear-gradient(0deg,rgba(182,255,226,.025) 0 1px,transparent 1px 3px)}
+  background:#0a1210;border:1px solid var(--line)}
 .wm-stage canvas{position:absolute;inset:0;display:block}
 .wm-tip{position:absolute;z-index:2;pointer-events:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;max-width:300px;
-  padding:8px 11px;border-radius:10px;font-size:13px;color:var(--ink);background:rgba(9,18,15,.92);
-  border:1px solid rgba(94,240,200,.35);box-shadow:0 0 22px -6px rgba(94,240,200,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.wm-tip .wm-elo{color:#8ff0c2;font-variant-numeric:tabular-nums}
+  padding:8px 11px;border-radius:10px;font-size:13px;color:var(--ink);background:var(--panel-solid);
+  border:1px solid var(--line-2);box-shadow:var(--shadow)}
+.wm-tip .wm-elo{color:var(--ok);font-variant-numeric:tabular-nums}
 .wm-tip .wm-vs{color:var(--faint);font-size:12px}
 .wm-tip .wm-mode{flex-basis:100%;color:var(--muted);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 .wm-cap{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 2px 0;color:var(--muted);font-size:14px}
-.wm-cap b{color:#8ff0c2;font-size:16px;font-variant-numeric:tabular-nums}
-.wm-dot{width:8px;height:8px;border-radius:50%;background:#5ef0c8;box-shadow:0 0 10px #5ef0c8;animation:wm-ping 2s ease-out infinite}
-@keyframes wm-ping{0%{box-shadow:0 0 0 0 rgba(94,240,200,.6)}70%,100%{box-shadow:0 0 0 8px rgba(94,240,200,0)}}
+.wm-cap b{color:var(--ok);font-size:16px;font-variant-numeric:tabular-nums}
+.wm-dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
 .wm-legend{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--faint)}
 .wm-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:8px}
-.wm-legend i.t{background:#f1c96a;box-shadow:0 0 8px #f1c96a} .wm-legend i.r{background:#5ef0c8;box-shadow:0 0 8px #5ef0c8}
+.wm-legend i.t{background:#f1c96a} .wm-legend i.r{background:#6fc7b2}
 @media (max-width:560px){.wm-legend{margin-left:0;flex-basis:100%}.wm-cap{font-size:13px}}
-@media (prefers-reduced-motion:reduce){.wm-dot{animation:none}}
 
-/* (v4.5) phones: a tab bar along the bottom with every section */
+/* phones: a tab bar along the bottom */
 .tabbar{display:none}
 @media (max-width:640px){
-  .tabbar{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:40;
-    background:rgba(9,14,13,.94);backdrop-filter:blur(8px);border-top:1px solid rgba(255,255,255,.08);padding:4px 4px max(6px,env(safe-area-inset-bottom))}
-  .tabbar a{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:50px;justify-content:center;text-decoration:none;color:var(--muted);font-size:11px;font-weight:600;border-radius:10px;touch-action:manipulation}
-  .tabbar a .ico{width:22px;height:22px;margin-bottom:1px}
-  .tabbar a[aria-current="page"]{color:var(--brass-2,#e8c15a)}
-  body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  .tabbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:40;
+    background:rgba(9,14,13,.96);border-top:1px solid var(--line-2);padding:4px 8px max(6px,env(safe-area-inset-bottom))}
+  .tabbar a,.tabbar button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;padding:0;border:0;background:none;text-decoration:none;color:var(--muted);font:600 12px/1.2 var(--font);border-radius:10px;touch-action:manipulation;cursor:pointer}
+  .tabbar .ico{width:22px;height:22px}
+  .tabbar .dot{position:absolute;top:6px;left:calc(50% + 10px);margin:0}
+  .tabbar a[aria-current="page"],.tabbar button[aria-expanded="true"]{color:var(--brass-2)}
+  body{padding-bottom:calc(63px + env(safe-area-inset-bottom))}
   .wl-dock{bottom:calc(72px + env(safe-area-inset-bottom)) !important}
   .btn{min-height:44px}
   .btn.sm{min-height:40px}
 }
-/* (overnight) an 8-bit loading line: three pixel blocks hop in turn before the text */
-.loading8{display:flex;align-items:center;gap:12px;font-family:"Courier New",ui-monospace,monospace;font-weight:700;letter-spacing:.04em}
-.loading8::before{content:"";width:8px;height:8px;background:#f1c96a;flex:none;
-  box-shadow:12px 0 0 #5aa9ff,24px 0 0 #e8404a;margin-right:24px;animation:hop8 .9s steps(3) infinite}
-@keyframes hop8{0%{transform:translateY(0)}33%{transform:translateY(-6px)}66%{transform:translateY(0)}}
+/* a loading line: three quiet dots before the words */
+.loading8{display:flex;align-items:center;gap:12px}
+.loading8::before{content:"";width:6px;height:6px;margin-right:22px;border-radius:50%;background:var(--brass);flex:none;
+  box-shadow:11px 0 0 rgba(212,166,64,.6),22px 0 0 rgba(212,166,64,.3);animation:load3 1.2s ease-in-out infinite}
+@keyframes load3{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.loading8::before{animation:none}}
 
 /* (overnight) the Coins chip bumps up when Coins come in and dips when you spend them */
 .coin-chip.gain{animation:coingain .6s cubic-bezier(.3,1.8,.5,1)}
-.coin-chip.gain .coin{animation:coinspin .6s steps(6)}
+.coin-chip.gain .coin{animation:coinspin .6s ease}
 .coin-chip.spend{animation:coinspend .4s ease}
 @keyframes coingain{30%{transform:translateY(-3px) scale(1.12);box-shadow:0 0 0 3px rgba(241,201,106,.35)}}
 @keyframes coinspend{40%{transform:translateY(2px) scale(.96)}}
 @keyframes coinspin{50%{transform:scaleX(.15)}}
-
-/* with Daily in the menu too, the online count and then the name give way a little sooner; phones have Play in the tab bar */
-@media (max-width:1480px){#online-pill{display:none!important}}
-@media (max-width:1360px){.topbar .who-name,.topbar .who .flag{display:none}}
-@media (max-width:640px){.topbar .nav{display:none}.topbar .account{margin-left:auto;gap:5px}.topbar .account .btn{padding-inline:9px}
-  /* the music button is only its note there, dimmed when off, so Log out stays on the screen */
-  #music-toggle{font-size:0;padding-inline:8px}#music-toggle::before{content:"\266B";font-size:17px}#music-toggle[aria-pressed="false"]{opacity:.45}}
-
-/* phones: the brand, the music note, Log in and Sign up have to share 390px. The bar once came out 9px too wide, and a phone then
-   lays the whole page out wider than its screen. Smaller words here, only the mark once you are signed in, and the bar can never
-   widen the page again (clip, not hidden, so nothing that hangs below it is cut) */
-@media (max-width:640px){
-  .topbar{overflow-x:clip}
-  .topbar .container{width:calc(100% - 24px);gap:10px}
-  .topbar .brand{font-size:15px;gap:7px}
-  .topbar:has(.who) .brand{font-size:0;gap:0}
-  .topbar #replay-intro,.topbar .wide-only{display:none}
-}
-@media (max-width:380px){.topbar .brand{font-size:0;gap:0}}

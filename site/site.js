@@ -79,6 +79,7 @@
     puzzles: 'M10.6 6.3a2.5 2.5 0 1 1 3.8 0h3.1c.8 0 1.5.7 1.5 1.5v3.3a2.5 2.5 0 1 0 0 3.8v4.1c0 .8-.7 1.5-1.5 1.5h-3.2a2.5 2.5 0 1 0-3.8 0H5c-.8 0-1.5-.7-1.5-1.5V7.8c0-.8.7-1.5 1.5-1.5z',
     shop: 'M8 8V7a4 4 0 0 1 8 0v1h2.3c.7 0 1.3.5 1.4 1.2l1.2 10.2c.1.9-.6 1.6-1.4 1.6H4.5c-.8 0-1.5-.7-1.4-1.6L4.3 9.2C4.4 8.5 5 8 5.7 8zm1.8 0h4.4V7a2.2 2.2 0 0 0-4.4 0z',
     avatar: 'M12 3a4.6 4.6 0 1 1 0 9.2A4.6 4.6 0 0 1 12 3zM12 13.6c4.9 0 8.6 2.5 8.6 6 0 .9-.7 1.5-1.5 1.5H4.9c-.8 0-1.5-.6-1.5-1.5 0-3.5 3.7-6 8.6-6z',
+    menu: 'M4 6.2h16v2H4zM4 11h16v2H4zM4 15.8h16v2H4z',
     ranks: 'M7 3h10c.5 0 .9.4.9.9V5h2.2c.6 0 1 .4 1 1v1.2c0 2.5-1.7 4.4-4.1 4.7a5.4 5.4 0 0 1-3.8 2.9v2.4h2.1c.8 0 1.5.6 1.6 1.4l.2 1.6c0 .4-.3.8-.7.8H7.6c-.4 0-.7-.4-.7-.8l.2-1.6c.1-.8.8-1.4 1.6-1.4h2.1v-2.4A5.4 5.4 0 0 1 7 11.9C4.6 11.6 2.9 9.7 2.9 7.2V6c0-.6.4-1 1-1h2.2V3.9c0-.5.4-.9.9-.9zM6.1 6.8H4.7v.4c0 1.3.7 2.4 1.7 2.8-.2-.8-.3-1.7-.3-2.6zM17.9 6.8v.6c0 .9-.1 1.8-.3 2.6 1-.4 1.7-1.5 1.7-2.8v-.4z',
   };
   C2.icon = k => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${ICON[k] || C2.GLYPH[k] || ''}"/></svg>`;
@@ -172,7 +173,7 @@
   };
 
   const here = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
-  const link = (href, text, keep) => `<a href="${href}"${keep ? ' class="keep"' : ''}${here === href.replace(/\.html$/, '') ? ' aria-current="page"' : ''}>${text}</a>`;
+  const link = (href, text, cls) => `<a href="${href}"${cls ? ` class="${cls}"` : ''}${here === href.replace(/\.html$/, '') ? ' aria-current="page"' : ''}>${text}</a>`;
 
   // 8-bit page music (site/music.js): a theme on the home page, the story, the shop and the pass, after the first click,
   // with a small button in the top bar to turn it off (remembered). The game page plays its own battle themes.
@@ -198,21 +199,6 @@
   // a small click under the main buttons, on the pages that load the sound effects (site/sfx.js); off with Sound
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.btn'); if (b && !b.disabled && window.SquarelessSfx) window.SquarelessSfx.play('click', .6); });
 
-  // page backdrops from the overnight art run (site/art/backdrops/*), behind the page, faded so text stays easy to read
-  const BACKDROP = { '/': 'home', '/story': 'story', '/shop': 'shop', '/battlepass': 'battlepass', '/about': 'about', '/play': 'game' };
-  function backdrop(){
-    const id = BACKDROP[here]; if (!id) return;
-    const apply = () => {
-      const A = window.SquarelessArt || {}, k = 'backdrops/' + id; if (!A[k]) return;
-      // The site is always dark, whatever the device prefers. A layer of its own (not background-attachment: fixed) scrolls smoothly on phones.
-      const d = document.createElement('div'); d.className = 'backdrop'; d.setAttribute('aria-hidden', 'true');
-      d.style.backgroundImage = `url(/art/${k}.${A[k]})`; document.body.classList.add('has-backdrop'); document.body.prepend(d);
-    };
-    if (window.SquarelessArt) return apply();
-    const sc = document.createElement('script'); sc.src = V('/art/index.js'); sc.onload = apply; document.head.append(sc);
-  }
-  document.addEventListener('DOMContentLoaded', backdrop);
-
   function topbar(user){
     const bar = document.createElement('header');
     bar.className = 'topbar';
@@ -224,33 +210,58 @@
       whoHTML += '</a>';
       if (user.is_guest) whoHTML += ' <a class="btn sm" href="/account">Save<span class="wide-only"> account</span></a>';
       if (user.is_admin) whoHTML += ' <a class="btn ghost sm" id="replay-intro" href="/?welcome=1" title="Admin: play the opening welcome again">Replay intro</a>';
-      whoHTML += ' <button class="btn ghost sm" id="logout">Log out</button>';
+      whoHTML += ' <button class="btn ghost sm" id="logout" data-logout>Log out</button>';
     } else {
       whoHTML = `<button class="btn ghost sm" data-guest>Play as guest</button><a class="btn ghost sm" href="/login">Log in</a><a class="btn primary sm" href="/signup">Sign up</a>`;
     }
     bar.innerHTML = `<div class="container">
       <a class="brand" href="/"><img src="${MARK}" width="28" height="28" alt="">Squareless Chess</a>
-      <nav class="nav">${link('/play', 'Play', true)}${link('/daily', 'Daily')}${link('/boss', 'Boss')}${link('/chess', 'Regular chess')}${link('/story', 'Story')}${link('/battlepass', 'Pass')}${link('/puzzles', 'Puzzles')}${link('/shop', 'Shop')}${user ? link('/friends', 'Friends<span class="dot" id="friends-dot" hidden></span>', true) : ''}${link('/leaderboard', 'Leaderboard')}${link('/rules', 'How to play')}</nav>
-      <span class="pts-badge" id="online-pill" title="Players online" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="width:7px;height:7px;border-radius:50%;background:#5cc28f;display:inline-block" aria-hidden="true"></span><span id="online-num">2,400+</span> online</span>
+      <nav class="nav" aria-label="Main">${link('/play', 'Play')}${link('/daily', 'Daily')}${link('/puzzles', 'Puzzles')}${link('/chess', 'Regular chess')}${link('/story', 'Story')}${link('/shop', 'Shop', 'w1')}${link('/leaderboard', 'Leaderboard', 'w2')}${user ? link('/friends', 'Friends<span class="dot" data-friends-dot hidden></span>', 'w2') : ''}<button type="button" class="nav-more" data-menu aria-expanded="false" aria-controls="site-menu">More${user ? '<span class="dot w2-dot" data-friends-dot hidden></span>' : ''}</button></nav>
+      <span class="pts-badge" id="online-pill" title="Players online"><i aria-hidden="true"></i><span id="online-num">2,400+</span> online</span>
       <div class="account">${whoHTML}</div>
     </div>`;
     document.body.prepend(bar);
     pageMusic(bar);
-    // (v4.5) phones: the top menu only has room for Play, so every page gets a tab bar along the bottom
+    // phones: the four places people go most, and Menu for everything else
     const tabs = document.createElement('nav');
     tabs.className = 'tabbar'; tabs.setAttribute('aria-label', 'Sections');
     const tab = (href, icon, text) => `<a href="${href}"${here === href ? ' aria-current="page"' : ''}>${C2.icon(icon)}${text}</a>`;
-    tabs.innerHTML = tab('/play', 'play', 'Play') + tab('/daily', 'daily', 'Daily') + tab('/chess', 'regular', 'Regular') + tab('/story', 'story', 'Story') + tab('/puzzles', 'puzzles', 'Puzzles') + tab('/shop', 'shop', 'Shop') + tab('/character', 'avatar', 'Avatar') + tab('/leaderboard', 'ranks', 'Ranks');
+    tabs.innerHTML = tab('/play', 'play', 'Play') + tab('/daily', 'daily', 'Daily') + tab('/puzzles', 'puzzles', 'Puzzles') + tab('/story', 'story', 'Story')
+      + `<button type="button" data-menu aria-expanded="false" aria-controls="site-menu">${C2.icon('menu')}Menu<span class="dot" data-friends-dot hidden></span></button>`;
     document.body.append(tabs);
-    const out = bar.querySelector('#logout');
-    if (out) out.addEventListener('click', async () => { await C2.api('/api/logout', {}); location.href = '/'; });
+    siteMenu(user);
+  }
+
+  // Every section of the site in one place: More in the top bar and Menu on phones open it. A new page goes in here, and only
+  // the busiest ones belong in the bar itself. A 1 marks a page only for someone signed in.
+  const SECTIONS = [
+    ['Play', [['/play', 'Find a game'], ['/chess', 'Regular chess'], ['/tournaments', 'Tournaments'], ['/boss', 'Weekly boss'], ['/story', 'Story mode']]],
+    ['Train', [['/daily', 'Daily puzzle'], ['/puzzles', 'Puzzles'], ['/rules', 'How to play']]],
+    ['Compete', [['/leaderboard', 'Leaderboard'], ['/ladder', 'Season ladder'], ['/watch', 'Watch live'], ['/friends', 'Friends', 1]]],
+    ['You', [['/account', 'Account', 1], ['/character', 'Avatar'], ['/shop', 'Shop'], ['/battlepass', 'Battle Pass']]],
+  ];
+  function siteMenu(user){
+    const m = document.createElement('div'); m.className = 'menu'; m.id = 'site-menu'; m.hidden = true;
+    m.innerHTML = '<nav class="menu-in" aria-label="All sections">' + SECTIONS.map(([head, items]) => `<div><h2>${head}</h2>${items.filter(i => user || !i[2]).map(i => link(i[0], i[1] + (i[0] === '/friends' ? '<span class="dot" data-friends-dot hidden></span>' : ''))).join('')}`
+      + (head === 'You' ? user ? '<button type="button" data-logout>Log out</button>' : link('/login', 'Log in') + link('/signup', 'Sign up') : '') + '</div>').join('') + '</nav>';
+    document.body.append(m);
+    const btns = () => document.querySelectorAll('[data-menu]');
+    let from = null;
+    const show = on => { if (on === !m.hidden) return; m.hidden = !on; for (const b of btns()) b.setAttribute('aria-expanded', String(on)); document.documentElement.classList.toggle('menu-open', on); };
+    document.addEventListener('click', async e => {
+      const b = e.target.closest('[data-menu]'), out = e.target.closest('[data-logout]');
+      if (out){ await C2.api('/api/logout', {}); location.href = '/'; return; }
+      if (b){ from = b; show(m.hidden); if (!m.hidden && e.detail === 0) m.querySelector('a').focus(); return; } // opened from the keyboard: go to the first link
+      if (!m.hidden && !e.target.closest('.menu-in')) show(false);
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !m.hidden){ show(false); if (from) from.focus(); } });
   }
 
   function footer(){
     let f = document.querySelector('footer.footer');
     if (!f){ f = document.createElement('footer'); f.className = 'footer'; document.body.append(f); }
-    f.innerHTML = `<div class="container foot"><span>Squareless Chess</span><nav>${link('/about', 'About')}${link('/rules', 'How to play')}${link('/leaderboard', 'Leaderboard')}${link('/ladder', 'Ladder')}${link('/tournaments', 'Tournaments')}${link('/watch', 'Watch live')}${link('/boss', 'Weekly boss')}${link('/privacy', 'Privacy')}</nav></div>`
-      + `<div class="container" style="font-size:12px;opacity:.6;margin-top:6px">* This site contains simulated players as a proof of concept.</div>`;
+    f.innerHTML = `<div class="container foot"><a class="foot-brand" href="/">Squareless Chess</a><nav aria-label="More pages">${link('/rules', 'How to play')}${link('/leaderboard', 'Leaderboard')}${link('/ladder', 'Ladder')}${link('/tournaments', 'Tournaments')}${link('/watch', 'Watch live')}${link('/boss', 'Weekly boss')}${link('/about', 'About')}${link('/privacy', 'Privacy')}</nav>`
+      + `<p>* This site contains simulated players as a proof of concept.</p></div>`;
   }
 
   const MODE = { turns: 'turn-based', realtime: 'real-time', chess: 'regular chess' };
@@ -299,8 +310,7 @@
       if (document.hidden) return;
       let ch, fr;
       try { [ch, fr] = await Promise.all([C2.api('/api/challenges'), C2.api('/api/friends')]); } catch (e) { return; }
-      const dot = document.getElementById('friends-dot');
-      if (dot) dot.hidden = !(ch.incoming.length || fr.incoming.length);
+      for (const dot of document.querySelectorAll('[data-friends-dot]')) dot.hidden = !(ch.incoming.length || fr.incoming.length);
       const open = new Set(ch.incoming.map(c => c.id));
       for (const card of [...box.children]) if (card.dataset.id !== 'tournament' && !open.has(card.dataset.id)) card.remove();
       for (const c of ch.incoming){
