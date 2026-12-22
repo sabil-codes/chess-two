@@ -558,7 +558,7 @@ async function siteCheck(chrome) {
       if (bad.length) errors.push(`${what}: ${bad.length} pictures on ${path} did not load: ` + bad.slice(0, 3).join(', '));
       await shot('pics-' + (path.slice(1) || 'home') + '.png');
     };
-    const ART = createRequire(import.meta.url)(join(ROOT, 'site', 'art', 'index.js'));
+    const ART = vm.runInNewContext(readFileSync(join(ROOT, 'site', 'art', 'index.js'), 'utf8') + ';window.SquarelessArt', { window: {} });
     const nCh = PACK.story.chapters.filter(ch => ART['chapters/' + ch.id]).length;
     await pics('/battlepass', '#tiers img.rw-art', 15, 'Battle Pass rewards');
     await pics('/story', '.chapter-head.has-art', nCh, 'story chapters');

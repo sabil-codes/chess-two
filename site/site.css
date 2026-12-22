@@ -67,8 +67,9 @@ main{flex:1;padding:40px 0 80px}
 .avatar.lg{width:72px;height:72px;font-size:26px}
 .ico{width:22px;height:22px;display:block;flex:none}
 /* the page's picture, far behind everything: dark at the top and bottom so words always read */
-.backdrop{position:fixed;inset:0;z-index:-2;pointer-events:none;background-size:cover;background-position:center;opacity:.34;
+.backdrop{position:fixed;inset:0;z-index:-2;pointer-events:none;background-size:cover;background-position:center;opacity:.25;
   -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.55),#000 30%,#000 60%,rgba(0,0,0,.35));mask-image:linear-gradient(180deg,rgba(0,0,0,.55),#000 30%,#000 60%,rgba(0,0,0,.35))}
+@media (max-width:640px){.backdrop{opacity:.18}}  /* on a phone the words run right across the picture */
 /* more sections than a laptop screen has room for: the bar may be wider than the page, How to play and About stay in the
    footer, and what still doesn't fit scrolls inside the menu instead of pushing the account off the screen */
 .topbar .container{width:min(1560px,100% - 32px)}
