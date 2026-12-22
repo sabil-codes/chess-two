@@ -42,6 +42,6 @@
     // see-through panels were readable because of the blur behind them, so they are solid here
     'html.lite .topbar,html.lite .tabbar,html.lite .sitebar{background:#0d1513!important}' +
     'html.lite .card{background:#141f1c;box-shadow:none}html.lite .btn.primary,html.lite button.primary,html.lite .panel{box-shadow:none}' +
-    'html.lite h1,html.lite h1 em,html.lite h2{text-shadow:none!important;filter:none!important}';
+    'html.lite h1,html.lite h1 em,html.lite h2{filter:none!important}';
   (d.head || root).appendChild(css);
 })(window, document);
