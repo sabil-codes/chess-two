@@ -678,15 +678,17 @@
   var NATURAL = { chud_m: ['spiky', '#1c1815'], chud_nb: ['spiky', '#1c1815'], chud_f: ['ponytail', '#5a3a26'], normie_m: ['short', '#4a3626'], normie_nb: ['short', '#4a3626'], normie_f: ['ponytail', '#7a4a2c'] };
   var FILES = { messy: ['messy'], short: ['short'], crop: ['crop'], swept: ['swept'], spiky: ['spiky'], curly: ['curly'], ponytail: ['ponytail'], bun: ['crop'], bob: ['swept'], long: ['swept'] }, hairCache = {};
   function hairOf(spec, name){ var nat = NATURAL[name] || NATURAL.normie_m; return { style: spec.hair && spec.hair !== 'natural' ? spec.hair : nat[0], hex: spec.hairColor || nat[1] }; }
-  function preload(T, spec, name, base){
+  // fileUrl(f) gives the address of a file in site/avatars3d/ (avatar3d.js: with its version, so browsers keep it)
+  function preload(T, spec, name, fileUrl){
     if (typeof document === 'undefined' || spec.skin || !/^(chud|normie)_/.test(name)) return Promise.resolve();
     var want = (FILES[hairOf(spec, name).style] || []).slice();
     return Promise.all(want.map(function(id){ return hairCache[id] || (hairCache[id] = new Promise(function(ok){
-      var x = new XMLHttpRequest(), url = base + 'avatars3d/hair/' + id; x.open('GET', url + '.bin'); x.responseType = 'arraybuffer';
+      var pic = new Promise(function(yes){ var im = new Image(); im.onload = function(){ yes(im); }; im.onerror = function(){ yes(null); }; im.src = fileUrl('hair/' + id + '.webp'); }); // beside the shape, not after it
+      var x = new XMLHttpRequest(); x.open('GET', fileUrl('hair/' + id + '.bin')); x.responseType = 'arraybuffer';
       x.onerror = function(){ ok(null); };
       x.onload = function(){ if (x.status && x.status !== 200 && x.status !== 304) return ok(null);
         try { var b = x.response, n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n, q = new Int16Array(b, o, h.v * 3), uv = new Uint16Array(b, o + h.v * 6, h.v * 2), ix = new Uint16Array(b, o + h.v * 10, h.i);
-          var im = new Image(); im.onload = function(){ var t = new T.Texture(im); t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; ok({ q: q, uv: uv, ix: ix, s: h.s, tex: t }); }; im.onerror = function(){ ok(null); }; im.src = url + '.webp'; } catch (e) { ok(null); } };
+          pic.then(function(im){ if (!im) return ok(null); var t = new T.Texture(im); t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; ok({ q: q, uv: uv, ix: ix, s: h.s, tex: t }); }); } catch (e) { ok(null); } };
       x.send(); })); })).then(function(l){ L0[name + JSON.stringify([spec.hair, spec.hairColor])] = l; });
   }
   var L0 = {};

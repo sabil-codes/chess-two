@@ -156,7 +156,7 @@ test('the page loads each model itself (XMLHttpRequest, so file:// pages work to
     assert.equal(av.name, name);
     av.dispose();
   }
-  assert.ok(asked.every(u => /^\/avatars3d\/[a-z_]+\.glb$/.test(u)), 'models come from /avatars3d/');
+  assert.ok(asked.every(u => /^\/avatars3d\/([a-z_]+\.glb|motion\.bin)$/.test(u)), 'models (and the recorded motion, fetched beside its reader) come from /avatars3d/');
   // a model file that is missing leaves an empty placeholder that still poses, and says why
   const missing = A3.build(T, { skin: 'nosuchskin' }, null);
   await missing.whenReady;
