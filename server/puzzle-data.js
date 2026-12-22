@@ -504,7 +504,7 @@ module.exports = [
     pieces: [["k", "b", 0.5, 0.5], ["k", "w", 1.5, 2.5], ["b", "w", 5.5, 5], ["p", "w", 4.5, 3.5]],
     solution: [{ i: 3, x: 4.5, y: 2.718 }],
     wrong: [
-      { line: [{ i: 3, x: 4.5, y: 3.25 }], title: "A short push", note: "The bishop sees the king now, but the pawn still covers for the step to the right." },
+      { line: [{ i: 3, x: 4.5, y: 3.15 }], title: "A short push", note: "The bishop sees the king now, but the pawn still covers for the step to the right." },
       { line: [{ i: 2, x: 5.36, y: 5.14 }], title: "Move the bishop", note: "The new slant hits the king and misses the spot next to it." },
     ],
   },

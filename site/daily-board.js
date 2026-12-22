@@ -29,6 +29,9 @@
       for (const p of g.pieces){
         if (!p.alive) continue;
         const r = R(p) * (1 + (p.h || 0) * .25), px = p.x * U, py = p.y * U;
+        if (p.type === 'k' && g.st.check[p.side] && !g.st.over && g.st.phase !== 'moving'){ // in check
+          ctx.fillStyle = 'rgba(224,83,61,.32)'; ctx.strokeStyle = 'rgba(224,83,61,.6)'; ctx.lineWidth = U * .04; ctx.beginPath(); ctx.arc(px, py, U * .5, 0, 7); ctx.fill(); ctx.stroke();
+        }
         if (K() && K().drawKitPiece) K().drawKitPiece(ctx, p, px, py, r, opts.kit || 'classic', { highlight: p === sel });
         else {
           ctx.fillStyle = p.side === 'w' ? '#f2eee2' : '#2a2521'; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill();
