@@ -200,6 +200,7 @@ function trophiesRouter(db, now = Date.now){
   r.post('/trophies/pin', requireUser, (req, res) => {
     const uid = req.user.id, ids = (req.body || {}).ids;
     if (!Array.isArray(ids) || ids.length > 3 || ids.some(x => typeof x !== 'string')) return bad(res, 400, 'Pick up to three trophies.');
+    checkSafe(db, uid, now());
     const pick = [...new Set(ids)], have = new Set(owned(db, uid).map(x => x.trophy_id));
     if (pick.some(id => !have.has(id))) return bad(res, 400, 'You can only show trophies you have earned.');
     tx(db, () => {

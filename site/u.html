@@ -20,6 +20,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js" defer></script>
+<script src="/trophies.js" defer></script>
 <title>Player · Squareless Chess</title>
 <style>
 /* recent form: one block a game, newest on the right */
@@ -147,6 +148,10 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
           + t.latest.map(x => `<a class="pill" style="text-decoration:none" href="/tournament?id=${encodeURIComponent(x.id)}">${M[x.place - 1]}: ${C2.esc(x.name)}, ${new Date(x.starts).toLocaleDateString()}</a>`).join('') + '</div>';
         main.querySelector('.u-nums').after(c);
       }).catch(() => {});
+      if (window.SquarelessTrophies){ // earned trophies, pinned first (site/trophies.js)
+        const c = document.createElement('div'); c.className = 'card'; c.hidden = true; main.querySelector('.u-nums').after(c);
+        SquarelessTrophies.shelf(c, data.username).catch(() => c.remove());
+      }
       main.onclick = async e => {
         const b = e.target.closest('button[data-a]'); if (!b) return;
         if (b.dataset.a === 'challenge') return C2.challenge(data.username);

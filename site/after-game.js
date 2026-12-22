@@ -85,6 +85,16 @@
     p.textContent = who ? who + ' wants a rematch.' : ''; p.hidden = !who;
     if (who && window.SquarelessSfx) try { SquarelessSfx.play('select'); } catch (e) {}
   };
+  // trophies this game (or anything since) just earned, as one more line on the card (server/trophies.js)
+  async function trophies(mine){
+    try {
+      const r = await fetch('/api/trophies/seen', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }); if (!r.ok || mine !== token) return;
+      const got = (await r.json()).seen || []; if (!got.length) return;
+      const d = document.createElement('div'); d.className = 'ag-m good ag-up';
+      d.innerHTML = `New trophy: ${got.slice(0, 3).map(t => esc(t.name)).join(', ')}${got.length > 3 ? ` and ${got.length - 3} more` : ''}. <a href="/trophies">See them</a>`;
+      el('ag').append(d);
+    } catch (e) {}
+  }
   A.over = async o => {
     boxes(); const mine = ++token; askedBy = '';
     el('ag').innerHTML = ''; el('ag-act').innerHTML = '';
@@ -99,7 +109,7 @@
     // the server saves the game just after it says the game is over, so ask again if it isn't there yet
     for (const wait of [150, 500, 1200, 2500]){
       await new Promise(r => setTimeout(r, wait)); if (mine !== token) return;
-      try { const r = await fetch('/api/after-game?id=' + encodeURIComponent(o.online.id)); if (r.ok){ const n = await r.json(); if (mine === token) show(n, o); return; } if (r.status !== 404) return; } catch (e) { return; }
+      try { const r = await fetch('/api/after-game?id=' + encodeURIComponent(o.online.id)); if (r.ok){ const n = await r.json(); if (mine === token){ show(n, o); trophies(mine); } return; } if (r.status !== 404) return; } catch (e) { return; }
     }
   };
   // R: straight into the next game from the result card
