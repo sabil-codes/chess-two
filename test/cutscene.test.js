@@ -34,7 +34,8 @@ test('every fact on the map has a source and says when it is a legend or still d
 
 test('the story page: the map, a list of everyone, films that can be skipped, and a way through without 3D', () => {
   const html = read('site/story.html'), js = read('site/story/page.js'), film = read('site/story/film.js');
-  for (const f of ['land', 'kit', 'stage', 'pieces', 'figures', 'sets', 'map', 'film', 'page']) assert.ok(html.includes(`<script src="/story/${f}.js" defer></script>`), f);
+  for (const f of ['land', 'kit', 'stage', 'pieces', 'figures', 'sets', 'map', 'film']) assert.ok(html.includes(`<script type="c2/later" src="/story/${f}.js"></script>`), f); // after the list is up
+  assert.ok(html.includes('<script src="/story/page.js" defer></script>'));
   assert.match(html, /<script src="\/cutscene.js" defer><\/script>/); assert.match(js, /SquarelessCutscene/, 'the comic strip stands in without WebGL');
   assert.match(html, /id="film-skip"/); assert.match(js, /data-watch=/); assert.match(js, /flatMap\(\)/);
   assert.match(film, /prefers-reduced-motion/, 'motion can be turned down');

@@ -231,9 +231,11 @@ function questsRouter(db, challenges, now = Date.now){
   // People you have played at least twice, most games first. Accounts only: a simulated player is nobody's rival.
   r.get('/rivals', requireUser, (req, res) => {
     const uid = req.user.id;
-    const rows = db.prepare(`SELECT u.id, u.username, u.country, u.avatar, COUNT(*) AS n, MAX(g.ended_at) AS last FROM games g
-      JOIN users u ON u.id = CASE WHEN g.white_id = ? THEN g.black_id ELSE g.white_id END
-      WHERE (g.white_id = ? OR g.black_id = ?) AND u.is_bot = 0 GROUP BY u.id HAVING n >= 2 ORDER BY n DESC, last DESC LIMIT 5`).all(uid, uid, uid);
+    // count per opponent first, then look up only the names that can be on the list
+    const rows = db.prepare(`SELECT u.id, u.username, u.country, u.avatar, g.n, g.last FROM (
+        SELECT opp, COUNT(*) AS n, MAX(ended_at) AS last FROM (SELECT black_id AS opp, ended_at FROM games WHERE white_id = ?
+          UNION ALL SELECT white_id, ended_at FROM games WHERE black_id = ?) GROUP BY opp HAVING n >= 2) g
+      JOIN users u ON u.id = g.opp WHERE u.is_bot = 0 ORDER BY g.n DESC, g.last DESC LIMIT 5`).all(uid, uid);
     res.json({ rivals: rows.map(x => ({ username: x.username, country: x.country, avatar: x.avatar, games: x.n, last: x.last, score: score(db, uid, x.id) })) });
   });
 

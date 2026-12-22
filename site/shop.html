@@ -20,18 +20,18 @@
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js" defer></script>
-<script src="/content-pack.js" defer></script>
+<script src="/content-items.js" defer></script>
 <script src="/art/index.js" defer onerror="this.remove()"></script>
 <script src="/kits.js" defer></script>
 <script src="/characters.js" defer></script>
 <script src="/parody-lines.js" defer></script>
 <script src="/intros.js" defer></script>
-<script src="/vendor/three.min.js" defer></script>
+<script type="c2/later" src="/vendor/three.min.js"></script>
 <script src="/boards.js" defer></script>
 <script src="/avatars.js" defer></script>
-<script src="/avatar3d.js" defer></script>
-<script src="/pieces3d.js" defer></script>
-<script src="/board3d.js" defer></script>
+<script type="c2/later" src="/avatar3d.js"></script>
+<script type="c2/later" src="/pieces3d.js"></script>
+<script type="c2/later" src="/board3d.js"></script>
 <script src="/sfx.js" defer></script>
 <script src="/voices.js" defer></script>
 <script src="/perks.js" defer></script>
@@ -377,7 +377,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
 
   // ---- perks: bundles, boards, avatar skins and gear, emote packs, intros (site/perks.js) ----
   const PK = window.ChessTwoPerks, CH = window.ChessTwoCharacters, PL = window.ChessTwoParodyLines, IN = window.ChessTwoIntros;
-  const AVD = window.ChessTwoAvatars, A3 = window.ChessTwoAvatar3D, BD = window.ChessTwoBoards;
+  const AVD = window.ChessTwoAvatars, BD = window.ChessTwoBoards;
   const ps = { owned: user && Array.isArray(user.perks) ? user.perks.slice() : [], kits: [], intro: (user && user.equipped_intro) || '', board: (user && user.equipped_board) || '', look: null, t: 0, say: {}, quote: {}, hover: null };
   if (CH) document.getElementById('parody-note').textContent = CH.PARODY_NOTE;
   if (AVD) ps.look = AVD.sanitize((user && user.buddy) || AVD.specFor(user ? user.username : 'shop', 1));
@@ -398,7 +398,13 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     perkRender();
   }
   // a shared 3D stage draws the avatar previews (skins, gear, emote packs): each card once, the one under the pointer moving
-  const avStage = AVD && A3 && (window.THREE || A3.lite) ? (A3.createStage(window.THREE) || A3.pictureStage()) : null, avCache = {};
+  // the 3D scripts come after the shop has filled in (C2.later in site.js); until then those cards wait
+  let A3 = null, avStage = null, wait3d = true; const avCache = {};
+  C2.later.then(() => {
+    A3 = window.ChessTwoAvatar3D; wait3d = false;
+    avStage = AVD && A3 && (window.THREE || A3.lite) ? (A3.createStage(window.THREE) || A3.pictureStage()) : null;
+    try { perkDraw(0); } catch (e) { console.error('shop preview', e); }
+  });
   function avFor(p){
     if (!avStage) return null;
     let spec = ps.look ? JSON.parse(JSON.stringify(ps.look)) : AVD.specFor('shop', 1);
@@ -471,7 +477,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     for (const card of box.querySelectorAll('.perk-card')){
       const p = PK && PK.perkMap[card.dataset.pid], cv = card.querySelector('canvas'); if (!p || !cv) continue;
       const moving = p.kind === 'intro' || ps.hover === card;
-      if (card.dataset.needs3d && !card.dataset.near) continue;
+      if (card.dataset.needs3d && (!card.dataset.near || wait3d)) continue;
       if ((!moving && card.dataset.drawn) || (card._off && card.dataset.drawn)) continue;
       const x = cv.getContext('2d'), W = cv.width, H = cv.height; x.clearRect(0, 0, W, H);
       card.dataset.drawn = '1';
@@ -516,6 +522,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     if (window.SquarelessVoices) window.SquarelessVoices.say(who, text);
   }
   function spotOpen(p){
+    if (wait3d) return void C2.later.then(() => spotOpen(p));
     if (!avStage) return C2.toast('Seeing it up close needs 3D in your browser.');
     spotClose(true);
     sp.p = p; sp.t = 0; sp.mi = 0; sp.last = performance.now(); sp.lineAt = 0; sp.yaw = null; sp.drag = null; sp.n = -1;
@@ -587,7 +594,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     else if (!on && user){ o.act = 'equip'; o.label = 'Equip'; }
     return o;
   }
-  const preview = SP && PK && BD && IN && K.kitMap ? SP.create({ kits: K, boards: BD, intros: IN, board3d: window.ChessTwoBoard3D, offer,
+  const preview = SP && PK && BD && IN && K.kitMap ? SP.create({ kits: K, boards: BD, intros: IN, get board3d(){ return window.ChessTwoBoard3D; }, later: () => wait3d ? C2.later : null, offer,
     perk: id => PK.perkMap[id], mine: () => ({ kit: state.equipped, board: ps.board, intro: ps.intro }),
     act: (kind, id, act) => kind === 'kit' ? kitDo(act, id) : perkDo(act, id),
     coins: () => user ? `You have ${fmt(state.coins)} Coins` : '', getCoins: () => document.getElementById('get-coins').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }),
@@ -595,6 +602,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   // your avatar in a bundle's skin, by way of a spare canvas: the 3D stage may redraw late, when its model has loaded
   const outfitCv = document.createElement('canvas');
   function drawOutfit(x, w, h, id, t, yaw){
+    if (wait3d) return;
     if (!avStage){ x.fillStyle = '#9fb7ae'; x.font = `${w / 24}px sans-serif`; x.textAlign = 'center'; x.fillText('Your avatar needs 3D in your browser', w / 2, h / 2); return; }
     if (outfitCv.width !== w){ outfitCv.width = w; outfitCv.height = h; }
     const poses = ['idle', 'wave', 'point'], n = Math.floor(t / 3) % 3;

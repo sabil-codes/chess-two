@@ -5,7 +5,7 @@
 ;(function(root){
   'use strict';
   async function start(user){
-    const C2 = root.C2, esc = C2.esc, S = root.SquarelessStory, T = root.THREE, $ = id => document.getElementById(id), qs = new URLSearchParams(location.search);
+    const C2 = root.C2, esc = C2.esc, S = root.SquarelessStory, $ = id => document.getElementById(id), qs = new URLSearchParams(location.search);
     const P = S && S.pack(), L = S ? S.ladder() : [];
     if (!L.length){ $('chapters').innerHTML = '<p class="muted">The story could not load. Reload the page to try again.</p>'; $('atlas').hidden = true; return; }
     const K2 = root.ChessTwoKits, PK = root.ChessTwoPerks, rewardsOf = P.site.chapterRewards || {}, CH = P.story.chapters, ROAD = CH.filter(c => !c.always);
@@ -50,6 +50,11 @@
     const stops = L.filter(x => x.o.place).map(x => ({ id: x.o.id, ch: x.ch.id, lat: x.o.place.lat, lon: x.o.place.lon, piece: x.o.place.piece, style: x.o.place.style, big: x.last })), roads = [];
     ROAD.forEach(c => { const ids = c.opponents.map(o => o.id); for (let i = 1; i < ids.length; i++) roads.push([ids[i - 1], ids[i]]); (c.after || []).slice(0, 1).forEach(a => { const f = chOf(a); roads.push([f.opponents[f.opponents.length - 1].id, ids[0], c.side]); }); });
     const hot = id => { if (map && map.pos(id)) for (const s of stops) map.pos(s.id).hot = s.id === id; labels(true); };
+    // the list, the chapters and your progress are up first; the world's scripts come after them (C2.later in site.js).
+    // A button pressed in between is pressed again once everything is there.
+    let tapped = ''; const early = e => { const b = e.target.closest('#chapters button, #rail button, #at-go'), d = b && b.dataset; if (b) tapped = b.id ? '#' + b.id : d.watch ? `[data-watch="${d.watch}"]` : d.ch ? `#rail [data-ch="${d.ch}"]` : `.opp[data-id="${d.id}"]`; };
+    document.addEventListener('click', early); render(); await C2.later; document.removeEventListener('click', early);
+    const T = root.THREE;
     if (T && root.SqStage && qs.get('flat') !== '1') try {
       const st = root.SqStage.create(T, glCanvas, qs.has('fixed') ? { fixed: true } : {});
       if (st){ const K = root.SqKit.make(T, { low: st.low }), figs = root.SqFigures.make(K), pcs = root.SqPieces.make(K); K.figs = figs; K.pcs = pcs; W = { T, S: st, K, figs, pcs, sets: root.SqSets.make(K), ui: filmUI() };
@@ -186,6 +191,7 @@
       if (won && x.last){ const out = scenesOf(x.ch, 'outro'); if (out.length){ play(x.ch, out, { onDone: card }); return; } } card();
     }
     function forks(x, won, n){ if (!won || !x.last) return ''; const o = ROAD.filter(c => (c.after || []).includes(x.ch.id) && chOpen(c) && !finished(c) && (!n || c.id !== n.ch.id)); return o.length ? `<p class="muted">Another road opened too: ${o.map(c => `<button type="button" class="btn ghost sm" data-act="stop" data-id="${esc(c.opponents[0].id)}">${esc(c.title)}</button>`).join(' ')}</p>` : ''; }
+    if (tapped){ const b = document.querySelector(tapped); if (b) b.click(); }
     root.SqStoryPage.live = { map, film, pick, chapter, watch, play, hide, get state(){ return state; }, W };
   }
   root.SqStoryPage = { start };

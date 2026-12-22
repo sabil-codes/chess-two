@@ -17,7 +17,10 @@ test('review page', async () => {
   const html = await page('/review?id=1'); // assume id 1 exists in fixture DB (may be empty, but page should still 200)
   assert.match(html, /\/engine\.js/);
   assert.match(html, /\/board\.js/);
-  assert.match(html, /id="mat-\$\{side\}"/);
-  assert.match(html, /class="rv-mat"/);
+  assert.match(html, /\/record\.js/);
+  assert.match(html, /\/review\.js/);
+  const js = await page('/review.js');
+  assert.match(js, /id="mat-\$\{s\}"/);
+  assert.match(js, /class="rv-mat"/);
   server.close();
 });

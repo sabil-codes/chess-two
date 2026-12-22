@@ -56,6 +56,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .who{display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;min-width:96px}
 .chip{width:16px;height:16px;border-radius:50%;border:2px solid var(--brass)}
 .chip.w{background:#f2eee2}.chip.b{background:#2a2521}
+.ckp{flex:none;font-size:12px;font-weight:700;line-height:1;padding:4px 7px;border-radius:6px;background:var(--hit);color:#fff;white-space:nowrap} /* who is in check, beside their name (site/calls.js has the words on the board) */
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .flag{font-size:15px;line-height:1}.flag:empty,.av[hidden]{display:none}
 .av{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:700;color:#141210;flex:none}
 /* the tier and title beside a player's name */
@@ -285,12 +287,13 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
   <span class="sp"></span><a id="sitebar-me" href="/login">Log in</a>
 </nav>
 <div id="slash" aria-hidden="true"></div>
+<div class="sr" id="call-say" role="status" aria-live="assertive"></div>
 <main class="wrap">
   <section class="arena" aria-label="Game">
     <canvas class="battle" id="battle" aria-hidden="true" hidden></canvas>
     <div class="bar" id="bar-b">
       <canvas class="buddy" id="buddy-b" aria-hidden="true" hidden></canvas><div class="bubble" id="bub-b" role="status" hidden></div>
-      <div class="who"><span class="chip b"></span><canvas class="bmini" id="bmini-b" aria-hidden="true" hidden></canvas><span class="av" id="av-b" hidden></span><span class="flag" id="flag-b"></span><span id="name-b">Computer</span><small class="rankline" id="rank-b" hidden></small></div>
+      <div class="who"><span class="chip b"></span><canvas class="bmini" id="bmini-b" aria-hidden="true" hidden></canvas><span class="av" id="av-b" hidden></span><span class="flag" id="flag-b"></span><span id="name-b">Computer</span><span class="ckp" id="ck-b" hidden>Check</span><small class="rankline" id="rank-b" hidden></small></div>
       <div>
         <div class="track" id="track-b"><div class="fill" id="fill-b"></div><div class="cost" id="cost-b"></div><div class="ticks" id="ticks-b"></div></div>
         <div class="clock" id="clock-b">5:00</div>
@@ -315,7 +318,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
     </div>
     <div class="bar" id="bar-w">
       <canvas class="buddy" id="buddy-w" aria-hidden="true" hidden></canvas><div class="bubble" id="bub-w" role="status" hidden></div>
-      <div class="who"><span class="chip w"></span><canvas class="bmini" id="bmini-w" aria-hidden="true" hidden></canvas><span class="av" id="av-w" hidden></span><span class="flag" id="flag-w"></span><span id="name-w">You</span><small class="rankline" id="rank-w" hidden></small></div>
+      <div class="who"><span class="chip w"></span><canvas class="bmini" id="bmini-w" aria-hidden="true" hidden></canvas><span class="av" id="av-w" hidden></span><span class="flag" id="flag-w"></span><span id="name-w">You</span><span class="ckp" id="ck-w" hidden>Check</span><small class="rankline" id="rank-w" hidden></small></div>
       <div>
         <div class="track" id="track-w"><div class="fill" id="fill-w"></div><div class="cost" id="cost-w"></div><div class="ticks" id="ticks-w"></div></div>
         <div class="clock" id="clock-w">5:00</div>
@@ -376,6 +379,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
           <button class="primary" id="new">New game</button>
           <button id="pause">Pause</button>
         </div>
+        <div class="row"><button id="undo" hidden disabled>Take back</button></div>
         <div class="row"><button id="sound" aria-pressed="true">Sound on</button><button id="fx-toggle" aria-pressed="true">Effects on</button></div>
         <div class="row"><button id="music-btn" aria-pressed="true">Music on</button><button id="lite-btn" aria-pressed="false" hidden>Low graphics off</button></div>
         <div id="levels"></div>
@@ -539,7 +543,7 @@ const G = E.createGame({params:P, hooks:{
   burst: (x, y, col, n) => burst(x,y,FXCOL[col] || col,n),
   over: () => setTimeout(showOver,700),
   turn: more => { st.aiT = more ? .5 : (DIFF[st.mode] ? DIFF[st.mode].think : 0); },
-  isCpu: side => ai() && side === 'b',
+  isCpu: side => ai() && side === CPU(),
   qte: Q => { if (!Q.cpu) return; const D = DIFF[st.mode] || DIFF.normal; Q.aiAt = Q.t*(1-(.25+.6*Math.random())); Q.aiGo = Math.random() < (D.qte || .6); },
 }});
 let R = P.radius;
@@ -558,7 +562,9 @@ const {add, lanes, wallDist, reflect, castRay, trace, strikeOk, costOf, resolveL
   anyMoving, canMove, beginTurn, afterLaunch, attackedBy, attacksOn, candidates, influence} = G;
 let recentLanded = [], recentThreats = [], wasMovingFrame = false, idleAttackKeys = new Set(), aiState = {recent:[], idle:0};
 const pieceMovingHistory = new WeakMap();
-function setup(){ G.setup(); storyPieces(); R = G.R; parts = []; recentLanded = []; recentThreats = []; wasMovingFrame = false; idleAttackKeys = new Set(); aiState = {recent:[], idle:0}; }
+const GSET = () => window.SquarelessGameSetup; // clock, side, start and take-back for games against the computer (site/game-setup.js)
+const GREC = () => window.SquarelessGameRecord; // keeps local games for the review page, and starts from ?pos= (site/game-record.js)
+function setup(){ G.setup(); storyPieces(); if (!NET && !STORY_ID){ if (GSET()) GSET().place(G); if (GREC()) GREC().place(G); } R = G.R; parts = []; recentLanded = []; recentThreats = []; wasMovingFrame = false; idleAttackKeys = new Set(); aiState = {recent:[], idle:0}; }
 
 // ================= simulation =================
 // ---------- fast flicks: release a drag quickly and the piece flies faster, for a little more energy ----------
@@ -576,7 +582,7 @@ function update(dt){
   if (counting || st.over) return;
   if (turns()){
     if (st.qte && st.qte.cpu && st.turn === st.qte.side) {} // computer waits out its reaction
-    else if (ai() && st.turn === 'b' && st.phase === 'aim') aiTurn(dt);
+    else if (ai() && st.turn === CPU() && st.phase === 'aim') aiTurn(dt);
   } else if (ai()) aiTick(dt);
   if (st.sel && (!st.sel.alive || st.sel.mv || !controllable(st.sel))){ st.sel = null; st.aim = null; }
   if (st.sel && st.mouse) st.aim = boosted(aimAt(st.sel,st.mouse.x,st.mouse.y));
@@ -595,7 +601,7 @@ function updParts(dt){
 // ================= computer opponent =================
 function aiTurn(dt){
   st.aiT -= dt; if (st.aiT > 0) return;
-  const {best} = AI.chooseBestTurnMove(E, G, 'b', st.mode, aiState);
+  const {best} = AI.chooseBestTurnMove(E, G, CPU(), st.mode, aiState);
   if (best) launch(best.p,best);
   else afterLaunch();
 }
@@ -603,15 +609,17 @@ function aiTick(dt){
   st.aiT -= dt; if (st.aiT > 0) return;
   const D = DIFF[st.mode] || DIFF.normal;
   st.aiT = D.interval*(.6+Math.random()*.8);
-  const a = AI.decideRealtime(E, G, 'b', st.mode, aiState);
+  const a = AI.decideRealtime(E, G, CPU(), st.mode, aiState);
   if (a) launch(a.p,a);
 }
 
 // ================= input =================
 let NET = null; // online game: {role:'host'|'guest'|'watch', side, code, r, ...}
 const ai = () => !NET && st.mode !== 'pvp';
+let ME = 'w'; // your side against the computer (the Play page's options, site/game-setup.js)
+const CPU = () => ME === 'w' ? 'b' : 'w';
 let flipView = false; // tests only (window.ChessTwo.flipView): show the board from Black's side in a local game
-const FLIP = () => flipView || !!(NET && NET.side === 'b');
+const FLIP = () => flipView || (NET ? NET.side === 'b' : ME === 'b' && ai());
 let FLAT = false; // drawing the 3D view's board surface: no pieces, and no fake 2D heights (the 3D view lifts pieces itself)
 const LIFT = () => FLAT ? 0 : FLIP() ? -1 : 1;
 // snap (3D view only): a press on a piece's body counts as a press on its spot; except: a piece to see through
@@ -624,7 +632,7 @@ function toBoard(e, snap, except){
 function controllable(p){
   if (turns() && (st.phase !== 'aim' || p.side !== st.turn)) return false;
   if (NET) return p.side === NET.side;
-  return st.mode === 'pvp' || p.side === 'w';
+  return st.mode === 'pvp' || p.side === ME;
 }
 function qteMine(){ return st.qte && !st.qte.cpu && (!NET || st.qte.side === NET.side); }
 function qteTry(q){
@@ -641,7 +649,7 @@ function pickPiece(m){
   return best;
 }
 let lastReq = null, dragPtr = null; // the finger (or mouse) that holds a piece: another one touching the board changes nothing
-function say(text, p){ st.msg = {text,x:p.x,y:p.y,t:1.1}; }
+function say(text, p){ st.msg = {text,x:p.x,y:p.y,t:1.1,side:p.side}; }
 function tryLaunch(){
   const p = st.sel, a = st.aim;
   if (!p || !a) return false;
@@ -718,9 +726,16 @@ window.addEventListener('keydown', e => {
 // from your pieces that can take it. Thin dashed lines: the piece's own protectors. Each piece involved gets a ring.
 // a (optional, while aiming): the launch being aimed, to also show enemy attacks it would open on your other pieces.
 const INF = {atk:'#e0533d', thr:'#f2a33a', opt:'#5cc28f', grd:'rgba(240,236,220,.75)', cov:'#6fb3ff'};
+// The same lines are drawn for many frames in a row, so what a piece attacks is worked out again only when the board changed.
+const infMemo = new Map();
+function influenceNow(p, x, y){
+  let m = infMemo.get(p);
+  if (!m || m.n !== STAMP.n || m.x !== x || m.y !== y){ if (infMemo.size > 64) infMemo.clear(); infMemo.set(p, m = {n:STAMP.n, x, y, v:influence(p, x, y)}); }
+  return m.v;
+}
 function viewer(p){ return NET ? (NET.side || 'w') : st.mode === 'pvp' ? (turns() ? st.turn : p.side) : 'w'; }
 function drawInfluence(p, x, y, alpha, a){
-  const {attacks, guards, threats, covers: cv} = influence(p, x, y, a);
+  const {attacks, guards, threats, covers: cv} = a ? influence(p, x, y, a) : influenceNow(p, x, y);
   const mine = p.side === viewer(p), opened = a ? G.exposes(p, a) : [], covers = mine ? cv || [] : [];
   if (!attacks.length && !guards.length && !threats.length && !opened.length && !covers.length) return;
   // a segment between two discs, stopping at their edges (board units); off shifts it sideways, so two lines between
@@ -793,8 +808,21 @@ function paintBg(dots){
     ctx.beginPath(); ctx.arc(i*U,j*U,Math.max(1,U*.022),0,Math.PI*2); ctx.fill();
   }
 }
+// the empty board, painted once and then copied each frame: painted again only when its size, colours or theme change
+let boardPic = null, boardPicKey = '';
+function boardLayer(){
+  const deco = typeof boardDecorLayer === 'function' ? boardDecorLayer() : null, key = [canvas.width,U,dpr,C.felt,C.felt2,C.chalk,FLIP()].join();
+  if (!boardPic || boardPicKey !== key || boardPic.deco !== deco){
+    const keep = ctx;
+    if (!boardPic) boardPic = document.createElement('canvas');
+    boardPic.width = canvas.width; boardPic.height = canvas.height; boardPic.deco = deco; boardPicKey = key;
+    ctx = boardPic.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+    try { boardBg(1); } finally { ctx = keep; }
+  }
+  return boardPic;
+}
 function drawBoard(){
-  boardBg(1);
+  if (!FLAT) ctx.drawImage(boardLayer(),0,0,U*N,U*N);
   ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle = C.chalk+'.28)';
   ctx.font = `500 ${Math.max(9,U*.15)}px "Chakra Petch",sans-serif`;
@@ -951,7 +979,8 @@ function drawAim(a){
     const label = turns() ? fast : a.cost.toFixed(1)+(fast ? '  '+fast : '');
     ctx.font = `600 ${Math.max(11,U*.22)}px "Chakra Petch",sans-serif`;
     const tw = ctx.measureText(label).width+U*.2, th = Math.max(16,U*.32);
-    const lx = clamp(a.ex*U+R*U+U*.1,2,U*N-tw-2), ly = clamp(a.ey*U-R*U-th,2,U*N-th-2);
+    const f = FLIP(); // above and to the right of the landing spot, as the player sees it
+    const lx = clamp(f ? a.ex*U-R*U-U*.1-tw : a.ex*U+R*U+U*.1,2,U*N-tw-2), ly = clamp(f ? a.ey*U+R*U : a.ey*U-R*U-th,2,U*N-th-2);
     ctx.fillStyle = energy[p.side] >= a.cost ? 'rgba(20,28,25,.85)' : C.hit;
     ctx.fillRect(lx,ly,tw,th);
     ctx.fillStyle = '#f2eee2'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -986,7 +1015,7 @@ function drawQte(){
     ctx.fillStyle = `rgba(196,149,43,${.15+.2*pulse})`;
     ctx.beginPath(); ctx.arc(q.x*U,q.y*U,R*U+U*.24,0,Math.PI*2); ctx.fill();
     ctx.lineWidth = Math.max(3,U*.07); ctx.strokeStyle = open ? C.brass : C.chalk+'.4)';
-    ctx.beginPath(); ctx.arc(q.x*U,q.y*U,R*U+U*.24,-Math.PI/2,-Math.PI/2+Math.PI*2*k); ctx.stroke();
+    const a0 = FLIP() ? Math.PI/2 : -Math.PI/2; ctx.beginPath(); ctx.arc(q.x*U,q.y*U,R*U+U*.24,a0,a0+Math.PI*2*k); ctx.stroke();
   }
   ctx.restore();
 }
@@ -999,37 +1028,53 @@ function drawCheckQte(){
   const key = Q.side+':'+Q.max;
   if (cqFx.key !== key){ cqFx.key = key; cqFx.t0 = performance.now(); cqFx.beat = Math.ceil(Q.t); sfx('checkhit'); }
   if (Math.ceil(Q.t) < cqFx.beat){ cqFx.beat = Math.ceil(Q.t); sfx(Q.t < 2 ? 'beat2' : 'beat'); }
-  const age = cqAge();
-  ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0);
-  const Wb = U*N;
-  // CHECK slams onto the board, then hangs faintly
-  const sa = clamp(age/.28,0,1), sc = 1+1.8*(1-sa)**3, hold = age < 1.1 ? 1 : Math.max(.16,1-(age-1.1)/.5);
-  ctx.translate(Wb/2,Wb*.46); ctx.rotate(-.1); ctx.scale(sc,sc);
-  ctx.globalAlpha = sa*hold;
-  ctx.font = `800 ${U*1.25}px "Chakra Petch",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.lineJoin = 'round'; ctx.lineWidth = U*.14; ctx.strokeStyle = '#2a0503'; ctx.strokeText('CHECK',0,0);
-  ctx.fillStyle = '#ff3b2a'; ctx.fillText('CHECK',0,0);
-  ctx.lineWidth = U*.03; ctx.strokeStyle = '#ffe3dc'; ctx.strokeText('CHECK',0,0);
-  ctx.restore();
   drawCheckBar(Q);
 }
+// The race to save a king: one call with the seconds left, in that player's half and clear of the king itself. The red
+// light comes from their edge of the board, not from all round it.
 function drawCheckBar(Q){
-  const mine = NET ? Q.side === NET.side : (st.mode === 'pvp' || Q.side === 'w');
-  const k = clamp(Q.t/Q.max,0,1), pulse = .5+.5*Math.sin(performance.now()/120);
+  const k = clamp(Q.t/Q.max,0,1), pulse = .5+.5*Math.sin(performance.now()/120), low = Q.side === bottomSide();
   ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0);
-  const W = U*N, g = ctx.createRadialGradient(W/2,W/2,W*.3,W/2,W/2,W*.75);
-  g.addColorStop(0,'rgba(224,83,61,0)'); g.addColorStop(1,`rgba(224,83,61,${.25+.25*pulse*(1-k)+.1})`);
+  const W = U*N, g = ctx.createLinearGradient(0,low ? W : 0,0,low ? W*.45 : W*.55);
+  g.addColorStop(0,`rgba(224,83,61,${.25+.25*pulse*(1-k)+.1})`); g.addColorStop(1,'rgba(224,83,61,0)');
   ctx.fillStyle = g; ctx.fillRect(0,0,W,W);
-  const kp = pieces.find(p => p.alive && p.type === 'k' && p.side === Q.side), ky = kp ? (FLIP() ? N-kp.y : kp.y) : 8;
-  st.cqTop = ky >= 4; // keep the countdown away from the king you need to see
-  const h = Math.max(30,U*.5), w = Math.min(W-U*.4,U*5.2), x = W/2-w/2, y = st.cqTop ? U*.08 : W-h-U*.08;
-  ctx.fillStyle = 'rgba(10,15,13,.85)'; ctx.fillRect(x,y,w,h);
-  ctx.fillStyle = C.hit; ctx.fillRect(x,y+h-4,w*k,4);
-  ctx.fillStyle = '#f2eee2'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = `700 ${Math.max(13,U*.22)}px "Chakra Petch",sans-serif`;
-  const who = mine ? 'CHECK! Save your king' : (Q.side === 'w' ? 'White' : 'Black')+' must escape check';
-  ctx.fillText(who+'  '+Math.max(0,Q.t).toFixed(1)+'s',W/2,y+h/2-1);
+  const L = CALLS(), v = L && callView();
+  if (L) L.plate(ctx,Object.assign(L.race(Q.side,Q.t,callWho()),{age:cqAge(), left:k, row:L.row(Q.side,v.bottom,v.kings.filter(q => q.side === Q.side))}),v);
   ctx.restore();
+}
+// ---------- calls: the words on the board (site/calls.js), each in the half of the player it is about ----------
+const CALLS = () => window.SquarelessCalls;
+const bottomSide = () => FLIP() ? 'b' : 'w';
+// the side of the person looking at this page: none with two players on one screen, or when watching
+const seat = () => NET ? NET.side || null : st.mode === 'pvp' ? null : ME;
+function callWho(){
+  const me = seat(), R0 = NET && NET.ranked, them = R0 ? null : NET ? 'Your friend' : st.mode === 'pvp' ? null : el('name-'+(ME === 'w' ? 'b' : 'w')).textContent || 'The computer';
+  return {me, names:{w:R0 ? R0.white.username : me === 'b' ? them : 'White', b:R0 ? R0.black.username : me === 'w' ? them : 'Black'}};
+}
+function callView(){
+  const f = FLIP(), box = B3 && canvas.getBoundingClientRect();
+  return {U, bottom:bottomSide(), still:INTRO_STILL, kings:pieces.filter(p => p.alive && p.type === 'k').map(p => ({side:p.side, x:f ? N-p.x : p.x, y:f ? N-p.y : p.y})),
+    spot:B3 ? y => { const a = B3.project(4,y,0), l = B3.project(3.5,y,0), r = B3.project(4.5,y,0); return {y:a.y-box.top, k:clamp((r.x-l.x)/U,.7,1.15)}; } : null};
+}
+let callOn = null; // made once site/calls.js is here; without it the board just stays quiet
+const callList = () => callOn || (CALLS() ? callOn = CALLS().create() : null);
+function call(kind, ...a){
+  const L = callList(); if (!L) return;
+  const c = CALLS()[kind](...a,callWho()); if (!c) return;
+  L.add(c); if (kind !== 'streak') el('call-say').textContent = c.text+'. '+c.sub+(c.sub ? '.' : '');
+}
+// the engine's short notices, each at the edge of the player it is about
+const noteAt = {passant:null, escaped:null, msg:null, out:null};
+function notice(){
+  const m = st.msg; if (!m) return null;
+  if (st.qte) noteAt.passant = st.qte.side;
+  if (st.cq) noteAt.escaped = st.cq.side;
+  const key = m.text+'|'+(m.side || '')+'|'+m.x+'|'+m.y+'|'+st.mode;
+  if (noteAt.msg !== key){
+    noteAt.msg = key; const near = (x, y) => { let b = null, d = 1e9; for (const p of pieces) if (p.alive && p.type === 'k' && Math.hypot(p.x-x,p.y-y) < d){ d = Math.hypot(p.x-x,p.y-y); b = p.side; } return b; };
+    noteAt.out = CALLS() ? CALLS().notice(m,{king:near, passant:noteAt.passant, escaped:noteAt.escaped},callWho()) : {side:null, text:m.text};
+  }
+  return noteAt.out;
 }
 // the side that was checkmated, if the game ended that way
 function matedSide(){ return st.over && st.over !== 'draw' && /^Checkmate/.test(st.reason) ? (st.over === 'w' ? 'b' : 'w') : null; }
@@ -1051,13 +1096,6 @@ function drawChecks(){
     ctx.beginPath(); ctx.arc(k.x*U,k.y*U,R*U+U*.2,0,Math.PI*2); ctx.fill();
     ctx.lineWidth = Math.max(2.5,U*.06); ctx.strokeStyle = C.hit;
     ctx.beginPath(); ctx.arc(k.x*U,k.y*U,R*U+U*.2,0,Math.PI*2); ctx.stroke();
-    if (mated){ // say it on the board, above the king
-      ctx.font = `700 ${Math.max(13,U*.26)}px "Chakra Petch",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.lineWidth = Math.max(3,U*.06); ctx.strokeStyle = 'rgba(10,15,13,.9)'; ctx.fillStyle = '#f2eee2';
-      const ty = k.y < 1.2 ? k.y+R+.55 : k.y-R-.5, d = FLIP() ? -1 : 1;
-      ctx.save(); ctx.translate(k.x*U,ty*U); if (d < 0) ctx.rotate(Math.PI);
-      ctx.strokeText('CHECKMATE',0,0); ctx.fillText('CHECKMATE',0,0); ctx.restore();
-    }
     ctx.restore();
   }
 }
@@ -1092,7 +1130,8 @@ function drawNewThreats(){
     }
     ctx.setLineDash([]);
     ctx.beginPath(); ctx.arc(m.x*U,m.y*U,G.rad(m)*U,0,Math.PI*2); ctx.stroke();
-    const bx = m.x*U+rm*U*.72, by = m.y*U-rm*U*.72, br = Math.max(6,U*.13);
+    const up = FLIP() ? -1 : 1, bx = m.x*U+rm*U*.72*up, by = m.y*U-rm*U*.72*up, // the badge is at the top right for either player
+       br = Math.max(6,U*.13);
     ctx.globalAlpha = a*.92;
     ctx.fillStyle = isDanger ? INF.thr : INF.atk;
     ctx.beginPath(); ctx.arc(bx,by,br,0,Math.PI*2); ctx.fill();
@@ -1148,18 +1187,20 @@ function drawField(){
 }
 // what sits on the screen rather than the board: toasts, the check alarm, the countdown, the pause banner
 function drawScreen(){
-  if (st.msg){ // a slim toast on the board's top edge: never over a piece, never in the way of a click
+  const note = notice();
+  if (note){ // a slim toast on the edge of the player it is about (the top edge when it is about nobody): never in the way of a click
     ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.font = `600 ${Math.max(12,U*.2)}px "Chakra Petch",sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const w = ctx.measureText(st.msg.text).width+U*.4, h = Math.max(22,U*.36), x = U*4, y = h/2+U*.08+(st.cq && !st.over && st.cqTop ? Math.max(30,U*.5)+U*.1 : 0);
+    const w = ctx.measureText(note.text).width+U*.4, h = Math.max(22,U*.36), x = U*4, y = note.side === bottomSide() ? U*N-h/2-U*.08 : h/2+U*.08;
     ctx.globalAlpha = Math.min(1,st.msg.t*2)*.92;
     ctx.fillStyle = 'rgba(10,15,13,.85)';
     ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x-w/2,y-h/2,w,h,h/2) : ctx.rect(x-w/2,y-h/2,w,h); ctx.fill();
-    ctx.fillStyle = '#f2eee2'; ctx.fillText(st.msg.text,x,y+1);
+    ctx.fillStyle = '#f2eee2'; ctx.fillText(note.text,x,y+1);
     ctx.restore();
   }
   drawCheckQte();
+  if (callOn && callOn.list.length){ ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0); callOn.draw(ctx,callView()); ctx.restore(); }
   if (st.running && st.count > 0 && !GSI) drawCountdown();
   if (st.paused && !st.over) banner('Paused',NET && NET.wait ? 'Waiting for your friend to reconnect' : 'Press space or Resume');
 }
@@ -1500,7 +1541,7 @@ function syncSound(){
 // beside the board (site/coach.js). Anyone whose first game starts another way gets the tips too, at the level they picked.
 let COACH = null, FIRST_AUTO = false, COACHED = false;
 const FIRST = (() => {
-  const q = new URLSearchParams(location.search), other = ['story','ranked','challenge'].some(k => q.get(k)) || /^#play-/.test(location.hash);
+  const q = new URLSearchParams(location.search), other = ['story','ranked','challenge','pos'].some(k => q.get(k)) || /^#play-/.test(location.hash);
   let n = 0, seen = null; try { n = +localStorage.getItem('chess-two-games-started') || 0; seen = localStorage.getItem('squareless-coach'); } catch (e) {}
   if (other) return {tips:false, fresh:false};
   FIRST_AUTO = q.get('first') === '1';
@@ -1531,8 +1572,10 @@ function fmt(t){
   return m+':'+String(s).padStart(2,'0');
 }
 function ui(){
-  const sl = el('slash'), on = !!(!turns() && st.cq && !st.over && st.running);
+  const sl = el('slash'), on = !!(!turns() && st.cq && !st.over && st.running && st.cq.side === seat()); // the page turns red only for the player in danger
   if (sl.classList.contains('on') !== on) sl.classList.toggle('on',on);
+  // text and styles are written only when they change: writing the same clock again still made the browser lay the page out
+  const text = (n, v) => { if (n.textContent !== v) n.textContent = v; }, css = (n, k, v) => { const o = n._css || (n._css = {}); if (o[k] !== v){ o[k] = v; n.style[k] = v; } };
   sl.classList.toggle('urgent',on && st.cq.t < 2);
   const T = turns();
   let mw = 0, mb = 0;
@@ -1540,27 +1583,30 @@ function ui(){
     if (!p.alive || p.type === 'k') continue;
     if (p.side === 'w') mw += VAL[p.type]; else mb += VAL[p.type];
   }
-  const diff = mw-mb;
+  const diff = mw-mb, mated = matedSide();
   for (const s of ['w','b']){
-    el('bar-'+s).className = 'bar '+(T ? 'turns' : 'realtime');
+    const ck = el('ck-'+s), word = mated === s ? 'Checkmate' : st.running && !st.over && st.check && st.check[s] ? 'Check' : '';
+    if (ck.hidden !== !word) ck.hidden = !word; if (word && ck.textContent !== word) ck.textContent = word;
+    const bar = el('bar-'+s), cls = 'bar '+(T ? 'turns' : 'realtime');
+    if (bar.className !== cls) bar.className = cls;
     if (T){
       const c = el('clock-'+s);
-      c.textContent = fmt(clock[s]);
+      text(c,fmt(clock[s]));
       c.classList.toggle('on',st.running && !st.over && st.turn === s);
       c.classList.toggle('low',clock[s] < 20);
     } else {
-      el('fill-'+s).style.width = (energy[s]/P.energyMax*100)+'%';
-      el('fill-'+s).style.background = st.sd ? 'var(--hit)' : '';
-      el('num-'+s).textContent = energy[s].toFixed(1);
+      css(el('fill-'+s),'width',(energy[s]/P.energyMax*100)+'%');
+      css(el('fill-'+s),'background',st.sd ? 'var(--hit)' : '');
+      text(el('num-'+s),energy[s].toFixed(1));
       const cost = el('cost-'+s);
       if (st.sel && st.aim && st.sel.side === s){
         const c = st.aim.cost, e = energy[s];
-        cost.style.display = 'block';
+        css(cost,'display','block');
         if (c > e){ cost.classList.add('short'); cost.style.left = (e/P.energyMax*100)+'%'; cost.style.width = (Math.min(c-e,P.energyMax-e)/P.energyMax*100)+'%'; }
         else { cost.classList.remove('short'); cost.style.left = ((e-c)/P.energyMax*100)+'%'; cost.style.width = (c/P.energyMax*100)+'%'; }
-      } else cost.style.display = 'none';
+      } else css(cost,'display','none');
       const step = 100/P.energyMax;
-      el('ticks-'+s).style.background = `repeating-linear-gradient(90deg,transparent 0 calc(${step}% - 2px),var(--bg) calc(${step}% - 2px) ${step}%)`;
+      css(el('ticks-'+s),'background',`repeating-linear-gradient(90deg,transparent 0 calc(${step}% - 2px),var(--bg) calc(${step}% - 2px) ${step}%)`);
     }
     const caps = captured[s].slice().sort((a,b) => VAL[b]-VAL[a]).map(t => GL[t]+'\uFE0E').join('');
     if (el('caps-'+s).textContent !== caps) el('caps-'+s).textContent = caps;
@@ -1590,8 +1636,8 @@ function setNames(){
     el('name-w').textContent = me === 'w' ? 'You' : me === 'b' ? friend : 'White';
     el('name-b').textContent = me === 'b' ? 'You' : me === 'w' ? friend : 'Black';
   } else {
-    el('name-w').textContent = pvp ? 'White' : 'You';
-    el('name-b').textContent = pvp ? 'Black' : 'Computer';
+    el('name-w').textContent = pvp ? 'White' : ME === 'w' ? 'You' : 'Computer';
+    el('name-b').textContent = pvp ? 'Black' : ME === 'b' ? 'You' : 'Computer';
   }
   setPeople();
   el('bar-w').style.order = FLIP() ? -1 : '';
@@ -1621,19 +1667,20 @@ function showOver(){
   if (st.over === 'draw') title = 'Draw';
   else if (NET && NET.side) title = st.over === NET.side ? 'You win' : (NET.ranked ? (NET.side === 'w' ? NET.ranked.black : NET.ranked.white).username+' wins' : 'Your friend wins');
   else if (pvp || NET) title = (st.over === 'w' ? 'White' : 'Black')+' wins';
-  else title = st.over === 'w' ? 'You win' : 'Computer wins';
+  else title = st.over === ME ? 'You win' : 'Computer wins';
   if (matedSide()) title = 'Checkmate. '+title;
   el('ov-title').textContent = title;
   el('ov-text').textContent = st.reason+(NET && NET.ranked && NET.ranked.note ? ' '+NET.ranked.note : '');
   el('ov-btn').textContent = NET && NET.ranked ? (NET.ranked.boss ? 'See what it did' : NET.ranked.challenge ? 'Back to friends' : 'Play another') : NET && NET.role === 'guest' ? 'Ask for a rematch' : 'Play again';
   if (NET && NET.ranked && NET.ranked.arena) el('ov-btn').textContent = 'Next game';
   el('ov-btn').hidden = !!(NET && NET.role === 'watch');
-  const me = NET ? NET.side : (pvp ? null : 'w');
+  const me = NET ? NET.side : (pvp ? null : ME);
   if (me && st.over && st.over !== 'draw') quip(st.over === me ? 'victory' : 'defeat'); else el('ov-quip').hidden = true;
   storyOver();
   el('ov-next').hidden = !(COACHED && ON_SITE); COACHED = false;
   el('overlay').hidden = false;
   afterGame(me);
+  if (GREC()) GREC().over({id: NET && NET.ranked && !NET.ranked.boss && NET.role !== 'watch' ? NET.ranked.id : null, local: !NET});
 }
 // the card's ladder, quests, near-miss and rematch lines (site/after-game.js); a page without it just shows the result
 function afterGame(me){
@@ -1644,6 +1691,7 @@ function afterGame(me){
 }
 function startGame(){
   if (window.SquarelessAfterGame) window.SquarelessAfterGame.clear();
+  ME = !NET && !STORY_ID && GSET() && turns() && !POS_ASKED ? GSET().side(st.mode !== 'pvp') : 'w';
   setup(); setNames(); syncRulesText(); legendGame();
   st.running = true; st.paused = false; st.count = START_T;
   const gd = gsiStart(false); if (gd && !NET) st.count = Math.max(START_T,gd+.5);
@@ -1668,9 +1716,9 @@ const oppId = () => STORY ? STORY.o.id : (!NET && st.mode !== 'pvp' && RIVAL) ? 
 const artURL = id => { const A = window.SquarelessArt, e = A && A[id]; return e ? (ON_SITE ? '/art/' : '../site/art/') + id + '.' + e : ''; };
 function vsSplash(){
   const wrap = document.querySelector('.boardwrap'); if (!wrap || NET || LITE || coachable()) return; // a first game opens on a clear board
-  const o = oppId(), them = el('name-b').textContent || 'Computer', pic = o ? (artURL('poses/' + o + '-intro') || artURL('portraits/' + o) || (STORY && STORY.o.place ? (ON_SITE ? '/' : '../site/') + 'story/faces/' + o + '.webp' : '')) : '';
+  const o = oppId(), them = el('name-'+(mySide() === 'w' ? 'b' : 'w')).textContent || 'Computer', pic = o ? (artURL('poses/' + o + '-intro') || artURL('portraits/' + o) || (STORY && STORY.o.place ? (ON_SITE ? '/' : '../site/') + 'story/faces/' + o + '.webp' : '')) : '';
   const d = document.createElement('div'); d.className = 'vs';
-  d.innerHTML = '<div class="band"></div>' + (pic ? '<img alt="" onerror="this.remove()" src="' + pic + '">' : '') + '<div class="txt"><b>' + C2esc(el('name-w').textContent || 'You') + '</b><i>VS</i><b>' + C2esc(them) + '</b></div>';
+  d.innerHTML = '<div class="band"></div>' + (pic ? '<img alt="" onerror="this.remove()" src="' + pic + '">' : '') + '<div class="txt"><b>' + C2esc(el('name-'+mySide()).textContent || 'You') + '</b><i>VS</i><b>' + C2esc(them) + '</b></div>';
   wrap.appendChild(d); setTimeout(() => d.remove(), 2100);
 }
 function overPose(result){
@@ -1684,8 +1732,8 @@ function overPose(result){
 // the word over the result card's title, and a light fall of brass and ivory once after a win
 function resultFX(result){
   const w = el('ov-word'), r = el('ov-rain'); if (!w || !r) return;
-  const pvp = st.mode === 'pvp' && !NET;
-  const word = result === 'draw' ? 'DRAW' : pvp ? (result === 'won' ? 'WHITE WINS' : 'BLACK WINS') : result === 'won' ? 'VICTORY' : 'DEFEAT';
+  const pvp = !seat();
+  const word = result === 'draw' ? 'DRAW' : pvp && (st.over === 'w' || st.over === 'b') ? (st.over === 'w' ? 'WHITE WINS' : 'BLACK WINS') : result === 'won' ? 'VICTORY' : 'DEFEAT';
   const cls = pvp && result !== 'draw' ? 'won' : result;
   if (cls !== result) el('overlay').dataset.result = cls;   // two players on one screen: somebody won, so it reads as a win
   w.className = 'ov-word ' + cls; w.hidden = false;
@@ -1735,6 +1783,7 @@ el('ov-btn').addEventListener('click', () => {
 });
 el('new').addEventListener('click', () => { if (NET && NET.role !== 'host') return; if (NET && !NET.guest) return; startGame(); });
 el('pause').addEventListener('click',togglePause);
+el('undo').addEventListener('click',() => takeBack());
 el('sound').addEventListener('click', () => {
   soundOn = !soundOn;
   try { for (const k of ['chess-two-sound','squareless-sound']) localStorage.setItem(k,soundOn ? 'on' : 'off'); } catch (e) {}
@@ -2197,11 +2246,13 @@ const RK_IDLE = 'A rated game against someone near your level. The server refere
 function chWaitText(c){
   const me = SITE_USER && SITE_USER.username.toLowerCase(), them = c.from.username.toLowerCase() === me ? c.to.username : c.from.username;
   const what = (c.rated ? 'rated ' : 'unrated ')+MODE_NAME[c.mode]+' game';
+  if (window.SquarelessChallenges) return window.SquarelessChallenges.words.waitText(c,me,Date.now()+(c.now ? c.now-c.heard : 0)); // seen or not, busy or not, and the time left
   return c.status === 'pending' && c.from.username.toLowerCase() === me ? 'Challenge sent. Waiting for '+them+' to accept your '+what+'…'
     : 'Waiting for '+them+' to join the '+what+'…';
 }
 function rkMsg(m){
   if (m.t === 'watch' || m.t === 'over'){ const to = RK.ws, a = window.SquarelessWatchLast = [m, x => { if (to.readyState === 1) to.send(JSON.stringify(x)); }]; if (window.SquarelessWatchShare) window.SquarelessWatchShare.msg(...a); } // who can watch (site/watch-share.js)
+  if (m.c) m.c.heard = Date.now();
   if (m.t === 'hello'){
     RK.tries = 0;
     if (m.game) return rkBegin(m.game);
@@ -2228,14 +2279,15 @@ function rkMsg(m){
     el('ov-btn').textContent = 'Cancel'; el('ov-btn').hidden = false; el('overlay').hidden = false;
   } else if (m.t === 'challenge'){
     if (RK.challenge && m.c.id === RK.challenge && RK.state !== 'playing' && RK.state !== 'over'){
-      if (m.c.status === 'accepted'){ RK.c = m.c; rkStatus(C2esc(chWaitText(m.c))); el('ov-text').textContent = chWaitText(m.c); }
+      if (m.c.status === 'accepted' || m.c.status === 'pending'){ RK.c = m.c; rkStatus(C2esc(chWaitText(m.c))); el('ov-text').textContent = chWaitText(m.c); }
       else if (m.c.status !== 'pending' && m.c.status !== 'started'){
         const them = m.c.from.username.toLowerCase() === (SITE_USER && SITE_USER.username.toLowerCase()) ? m.c.to.username : m.c.from.username;
-        const why = m.c.status === 'declined' ? them+' declined the challenge.' : m.c.status === 'expired' ? 'The challenge expired.' : 'The challenge was cancelled.';
+        const W = window.SquarelessChallenges, why = W ? W.words.endText(m.c,SITE_USER && SITE_USER.username) : m.c.status === 'declined' ? them+' declined the challenge.' : m.c.status === 'expired' ? 'The challenge expired.' : 'The challenge was cancelled.';
+        if (W){ W.attention(why); const L = chCards(); if (L) L.told(m.c.id); }
         RK.state = 'over'; rkLeave(true); rkStatus(C2esc(why)+' <a href="/friends">Challenge someone</a>');
         cardReset(); el('ov-title').textContent = 'Challenge'; el('ov-text').textContent = why; el('ov-btn').textContent = 'OK'; el('ov-btn').dataset.close = '1'; el('overlay').hidden = false;
       }
-    } else if (m.c.status === 'pending' && SITE_USER && m.c.to.username.toLowerCase() === SITE_USER.username.toLowerCase()) chPoll();
+    } else chPoll(); // to or from this player: the card beside the board shows it
   } else if (m.t === 'error' && (RK.challenge || RK.mode === 'boss') && RK.state !== 'playing'){
     const err = m.error, bs = RK.mode === 'boss'; RK.state = 'over'; rkLeave(true); rkStatus(C2esc(err)+(bs ? ' <a href="/boss">Back to the boss</a>' : ' <a href="/friends">Challenge someone</a>'));
     cardReset(); el('ov-title').textContent = bs ? 'Weekly boss' : 'Challenge'; el('ov-text').textContent = err; el('ov-btn').textContent = 'OK'; el('ov-btn').dataset.close = '1'; el('overlay').hidden = false;
@@ -2251,7 +2303,7 @@ function rkMsg(m){
   else if (m.t === 'snap'){ if (NET && NET.ranked) applySnap(m.s); }
   else if (m.t === 'chat'){ if (NET && NET.ranked) chatAdd(m); }
   else if (m.t === 'emote'){ if (NET && NET.ranked && (m.side === 'w' || m.side === 'b')) playEmote(m.side,String(m.id || ''),typeof m.say === 'string' ? m.say.slice(0,120) : ''); }
-  else if (m.t === 'rej'){ const p = st.sel || {x:4,y:4}; st.msg = {text:m.error,x:p.x,y:p.y,t:1.1}; }
+  else if (m.t === 'rej'){ const p = st.sel || {x:4,y:4}; st.msg = {text:m.error,x:p.x,y:p.y,t:1.1,side:NET && NET.side || undefined}; }
   else if (m.t === 'away') rkStatus('Your opponent disconnected. They have '+Math.round(m.ms/1000)+' seconds to come back.');
   else if (m.t === 'back') rkStatus(rkPlaying());
   else if (m.t === 'over'){
@@ -2330,7 +2382,8 @@ function kitOptions(){
   // the factory's kits and intros (site/content-pack.js) join kits.js and intros.js whichever loads first
   window.ChessTwoKitsAdopted = () => { if (window.ChessTwoKits) kitOptions(); };
   const cp = document.createElement('script');
-  cp.src = ASSET('content-pack.js'); cp.onerror = () => {};
+  // the whole pack only for a story match; every other game takes the one without the story
+  cp.src = ASSET(/[?&]story=/.test(location.search) ? 'content-pack.js' : 'content-items.js'); cp.onerror = () => {};
   cp.onload = () => { storyInit(); if (!st.running && !NET && el('ov-btn').textContent === 'Start game') quip('tips'); };
   document.head.appendChild(cp);
   const sc = document.createElement('script');
@@ -2353,6 +2406,23 @@ const BUD = {w:null, b:null}, BEM = {w:null, b:null}, TEST_LOOK = {w:undefined, 
 // (site/story.js, site/content-pack.js), at a level that fits their rating, with their lines and their voice
 const STORY_ID = (() => { try { return new URLSearchParams(location.search).get('story') || ''; } catch (e) { return ''; } })();
 let STORY = null, STORY_TICKET = null, STORY_SENT = false;
+// /chess-two/?pos=<position>: play on from a position of the analysis board, turn-based
+const POS_ASKED = (() => { try { return new URLSearchParams(location.search).has('pos') && !STORY_ID; } catch (e) { return false; } })();
+let posDone = false, setupDone = false;
+// the choices made on the Play page (?clock= &side= &start=); never in story or online games
+function setupRules(){ if (!NET && !STORY_ID && GSET() && turns()) setP(Object.assign({},P,GSET().rules())); }
+function setupInit(){
+  if (setupDone || STORY_ID || NET || !GSET()) return;
+  setupDone = true; el('undo').hidden = false; if (!GSET().any) return;
+  setP(Object.assign({},P,{timing:'turns'})); setupRules(); syncParams(); if (!st.running){ ME = GSET().side(true); setup(); setNames(); el('ov-text').textContent = GSET().words(ME); }
+}
+function takeBack(){ const S = GSET(); if (!S || NET || STORY || st.over || !st.running || !S.back(G,st.mode === 'pvp' ? null : ME)) return; st.sel = null; st.aim = null; if (GREC()) GREC().rewind(st.mode === 'pvp' ? 1 : 2); }
+function posInit(){
+  if (!POS_ASKED || posDone || st.running || !GREC() || !window.SquarelessRecord) return;
+  posDone = true; setP(Object.assign({},P,{timing:'turns'})); syncParams();
+  const go = () => { if (st.running) return; setup(); if (GREC().place(G)) el('ov-text').textContent = 'You play White from your position'+(st.turn === 'b' ? ', and Black moves first.' : '.'); };
+  go(); if (ON_SITE && !IS_ADMIN) useOfficial('turns').then(go);
+}
 function storyInit(){
   const S = window.SquarelessStory; if (!STORY_ID || STORY || !S || !S.pack()) return;
   STORY = S.find(STORY_ID); if (!STORY) return;
@@ -2437,13 +2507,16 @@ let RIVAL = 'magnum'; try { const v = localStorage.getItem('chess-two-rival'); i
   if (!STORY_ID && ['easy','normal','hard','master','pvp'].includes(v)){ st.mode = v; el('mode').value = v; }
   if (!STORY_ID && r !== null && [...el('rival').options].some(o => o.value === r)){ RIVAL = r; try { localStorage.setItem('chess-two-rival',RIVAL); } catch (e) {} } }
 const BATTLE_FPS30 = (() => { try { return matchMedia('(max-width: 860px)').matches || (navigator.deviceMemory && navigator.deviceMemory <= 4); } catch (e) { return true; } })();
+// the ring is the heaviest thing on the page: it isn't drawn while it is scrolled out of sight
+let battleSeen = true;
+if ('IntersectionObserver' in window) new IntersectionObserver(es => { battleSeen = es[es.length-1].isIntersecting; }).observe(el('battle'));
 let battleAcc = 1, budTime = 0, emoteAt = 0, rival = null, MY_AV = null, AVSTAGE = LITE ? false : null, AVLOAD = null;
 const AVR = {w:null, b:null}; // built 3D avatars: {key, av}
 const CHS = () => window.ChessTwoCharacters, PLS = () => window.ChessTwoParodyLines, AVS = () => window.ChessTwoAvatars;
-['avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','fight-sfx.js','voices.js','story.js','music.js','sound-panel.js','art/index.js','after-game.js','watch-share.js'].forEach(f => {
+['calls.js','challenge.js','avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','fight-sfx.js','voices.js','story.js','music.js','sound-panel.js','art/index.js','after-game.js','watch-share.js','game-setup.js','game-record.js'].concat(POS_ASKED ? ['record.js'] : []).forEach(f => {
   if (LITE && /^(?:intros|avatar3d|fight-sfx|art\/index)\.js$/.test(f)) return; // the show, not the game
   const sc = document.createElement('script');
-  sc.src = ASSET(f); sc.onload = () => { storyInit(); buddyRefresh(); applyBoard(); }; sc.onerror = () => {};
+  sc.src = ASSET(f); sc.onload = () => { storyInit(); setupInit(); posInit(); buddyRefresh(); applyBoard(); }; sc.onerror = () => {};
   document.head.appendChild(sc);
 });
 // Three.js for the avatars, loaded after the page is up (the 3D board view shares it)
@@ -2453,7 +2526,7 @@ function avatarsReady(){
   return AVLOAD;
 }
 const myPerks = () => SITE_USER && Array.isArray(SITE_USER.perks) ? SITE_USER.perks : [];
-const mySide = () => NET && NET.side ? NET.side : 'w';
+const mySide = () => NET && NET.side ? NET.side : ai() ? ME : 'w';
 // your own avatar: the one you saved (checked by the server), else a Chud of your own
 function myLook(){
   const A = AVS(); if (!A) return null;
@@ -2468,7 +2541,7 @@ function buddyRefresh(){
   if (!A){ BUD.w = BUD.b = null; }
   else if (NET && NET.ranked){ const B = NET.ranked.buddies || {}; BUD.w = B.w ? A.sanitize(B.w) : null; BUD.b = NET.ranked.boss ? bossLook(B.b) : B.b ? A.sanitize(B.b) : null; }
   else if (NET){ BUD.w = BUD.b = null; BUD[NET.side] = myLook(); }
-  else { BUD.w = myLook(); BUD.b = st.mode === 'pvp' ? A.specFor('Player two') : STORY ? window.SquarelessStory.look(STORY.o) : RIVAL ? A.rival(RIVAL) : A.sanitize({body:'m', hair:'buzz', hairColor:'#3f6fd6', eyes:'sharp', tier:3, gear:{face:'shades'}}); }
+  else { const foe = mySide() === 'w' ? 'b' : 'w'; BUD[mySide()] = myLook(); BUD[foe] = st.mode === 'pvp' ? A.specFor('Player two') : STORY ? window.SquarelessStory.look(STORY.o) : RIVAL ? A.rival(RIVAL) : A.sanitize({body:'m', hair:'buzz', hairColor:'#3f6fd6', eyes:'sharp', tier:3, gear:{face:'shades'}}); }
   if (TEST_LOOK.b !== undefined && !NET) BUD.b = TEST_LOOK.b;
   for (const n of ['w','b']){ el('buddy-'+n).hidden = el('bmini-'+n).hidden = !BUD[n]; if (!BUD[n]) BEM[n] = null; }
   // the tier and title under each name, in games against other players
@@ -2480,7 +2553,7 @@ function buddyRefresh(){
   const note = el('parody-note');
   note.hidden = !rivalOn() && !Object.values(BUD).some(b => b && C && C.costumeMap[b.skin]);
   if (C) note.textContent = STORY ? STORY.o.parody_note : C.PARODY_NOTE;
-  if (rivalOn() && !(NET && NET.ranked)) el('name-b').textContent = STORY ? STORY.o.name : C && C.costumeMap[RIVAL] ? C.costumeMap[RIVAL].name : 'Rival';
+  if (rivalOn() && !(NET && NET.ranked)) el('name-'+(mySide() === 'w' ? 'b' : 'w')).textContent = STORY ? STORY.o.name : C && C.costumeMap[RIVAL] ? C.costumeMap[RIVAL].name : 'Rival';
   if (A && (BUD.w || BUD.b) && !LITE) avatarsReady().catch(() => {});
   emoteBar();
 }
@@ -2527,8 +2600,8 @@ function rivalSay(moment, pose, force){
   if (!force && rival && t-rival.said < 3500) return;
   rival.said = t; rival.idle = 0;
   const line = STORY ? window.SquarelessStory.line(STORY.o, moment) : PLS().line(RIVAL, moment);
-  BEM.b = pose ? {pose, t:0} : BEM.b;
-  if (line){ bubble('b', line); try { if (STORY) window.SquarelessStory.say(STORY.o, line); else if (window.SquarelessVoices) window.SquarelessVoices.say(RIVAL, line); } catch (e) {} }
+  BEM[CPU()] = pose ? {pose, t:0} : BEM[CPU()];
+  if (line){ bubble(CPU(), line); try { if (STORY) window.SquarelessStory.say(STORY.o, line); else if (window.SquarelessVoices) window.SquarelessVoices.say(RIVAL, line); } catch (e) {} }
 }
 const LOSE_POSE = {magnum:'think', checkcaru:'facepalm', danny:'shrug', ray:'shrug'};
 // a built 3D avatar for this side, rebuilt when the look changes
@@ -2568,16 +2641,17 @@ function buddyTick(dt){
   if (st.running && st.startedAt !== ENTER.game) ENTER = {game:st.startedAt, t:0};
   ENTER.t += dt;
   for (const n of ['w','b']) if (BEM[n] && (BEM[n].t += dt) > (CHS() ? CHS().POSE_SECONDS : 2.4)) BEM[n] = null;
-  if (!NET && BUD.b && st.running){ // the computer side reacts: a rival with words, the plain computer with a wave and a nod
-    const alive = s => pieces.filter(p => p.alive && p.side === s).length, now = {w:alive('w'), b:alive('b'), over:st.over || null, chk:!!(st.check && st.check.w), run:st.count > 0};
+  if (!NET && BUD.w && BUD.b && st.running){ // the computer side reacts: a rival with words, the plain computer with a wave and a nod
+    const alive = s => pieces.filter(p => p.alive && p.side === s).length, you = mySide(), them = you === 'w' ? 'b' : 'w', // in rival and now, w is you and b is the computer
+      now = {w:alive(you), b:alive(them), over:!st.over ? null : st.over === 'draw' ? 'draw' : st.over === you ? 'w' : 'b', chk:!!(st.check && st.check[you]), run:st.count > 0};
     if (!rival || rival.game !== st.startedAt) rival = {game:st.startedAt, w:now.w, b:now.b, over:null, chk:false, said:0, idle:0, started:false};
-    if (!rival.started && now.run){ rival.started = true; if (rivalOn()) rivalSay('start','wave',true); else BEM.b = {pose:'wave', t:0}; }
+    if (!rival.started && now.run){ rival.started = true; if (rivalOn()) rivalSay('start','wave',true); else BEM[them] = {pose:'wave', t:0}; }
     if (now.w < rival.w && rivalOn()) rivalSay('capture','cheer');
     if (now.b < rival.b && rivalOn()) rivalSay('captured',LOSE_POSE[RIVAL] || 'think');
     if (now.chk && !rival.chk) rivalSay('check','point');
     if (now.over && !rival.over){
       if (rivalOn()) rivalSay(now.over === 'b' ? 'win' : 'lose', now.over === 'b' ? 'cheer' : 'stomp', true);
-      else BEM.b = {pose:'thumbs', t:0};
+      else BEM[them] = {pose:'thumbs', t:0};
     }
     if (rivalOn() && !st.over && (rival.idle += dt) > 26) rivalSay('idle','think');
     Object.assign(rival, {w:now.w, b:now.b, over:now.over, chk:now.chk});
@@ -2590,7 +2664,7 @@ function buddyTick(dt){
   // the battle column: you in front seen from behind, your opponent further back facing you
   const bc = el('battle');
   battleAcc += dt; // (v4.6) every frame on a computer for smooth motion; 30 a second on phones, where it costs the board time
-  if (bc.offsetParent !== null && AVSTAGE.drawBattle && battleAcc >= (AVSTAGE.halfRate || (BATTLE_FPS30 && !AVSTAGE.fight) ? 1/31 : 0)){
+  if (battleSeen && bc.offsetParent !== null && AVSTAGE.drawBattle && battleAcc >= (AVSTAGE.halfRate || (BATTLE_FPS30 && !AVSTAGE.fight) ? 1/31 : 0)){
     battleAcc = 0;
     const w = bc.clientWidth, h = bc.clientHeight;
     if (w > 0 && h > 0){
@@ -2766,14 +2840,20 @@ function look3d(p){
   }
   return {dim, ready, cd};
 }
+// the markings on the 3D board are a picture sent to the graphics card: every frame while something happens, every third at rest
+let markOn = null, markN = 0;
 function draw3d(){
   const keep = [ctx, U, dpr], S = B3.surface;
-  ctx = B3.surfaceCtx; U = S.width/N; dpr = 1; FLAT = true;
-  try {
-    ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,S.width,S.height);
-    if (FLIP()){ ctx.translate(U*N,U*N); ctx.rotate(Math.PI); }
-    drawField();
-  } finally { FLAT = false; [ctx, U, dpr] = keep; }
+  if (markOn !== S){ markOn = S; markN = 0; }
+  const same = markN++ % 3 > 0 && boardAtRest();
+  if (!same){
+    ctx = B3.surfaceCtx; U = S.width/N; dpr = 1; FLAT = true;
+    try {
+      ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,S.width,S.height);
+      if (FLIP()){ ctx.translate(U*N,U*N); ctx.rotate(Math.PI); }
+      drawField();
+    } finally { FLAT = false; [ctx, U, dpr] = keep; }
+  }
   ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,canvas.width,canvas.height);
   ctx.setTransform(dpr,0,0,dpr,0,0);
   drawScreen();
@@ -2786,7 +2866,7 @@ function draw3d(){
     aim:a || null, aimOk:!!(a && a.valid && (turns() ? p.rest === 0 : (p.cd <= 0 && energy[p.side] >= a.cost))), caps:a && a.valid ? a.caps : null,
     kit:kit() ? KIT : '', kitDef:kit() ? window.ChessTwoKits.kitMap[KIT] : null, shake:FX.shakeAmt,
     board3d:window.ChessTwoBoards && window.ChessTwoBoards.map[BOARD] ? window.ChessTwoBoards.map[BOARD].b3 : null,
-    avatars:avatars3d(),
+    avatars:avatars3d(), sameSurface:same,
   });
 }
 const C2esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2800,6 +2880,7 @@ function rkBegin(game){
   setP(Object.assign({},DEFAULTS,game.rules.params)); syncParams(); // official rules for this game; your own House rules stay saved
   setup(); st.running = true; setNames(); netUi(); syncRulesText(); legendGame();
   el('overlay').hidden = true;
+  if (window.SquarelessChallenges) window.SquarelessChallenges.attention('Your game is starting');
   rkStatus(rkPlaying());
   if (game.arena) rkStatus(rkPlaying()+' Make your first move within '+Math.round(game.arena.firstMoveMs/1000)+' seconds, or the game goes to your opponent.');
   el('chat-log').textContent = '';
@@ -2858,29 +2939,42 @@ if (FIRST.tips) loadScript(ASSET('coach.js')).then(coachStart).catch(() => {}); 
 async function useOfficial(timing){
   const o = await OFFICIAL;
   if (!o || !o[timing]) return;
-  setP(Object.assign({},DEFAULTS,o[timing].params,{timing})); syncParams(); storyRules();
+  setP(Object.assign({},DEFAULTS,o[timing].params,{timing})); setupRules(); syncParams(); storyRules();
 }
-// incoming challenges show in the Ranked box, with Play and Decline
+// Challenges: a card beside the board, never on it (site/challenge.js). In a game against someone it only offers "after this
+// game", so nobody leaves one by a slip. If that file did not load, they show in the Ranked box as plain buttons.
+let CH_CARDS = null, chAway = 0;
+const chBusy = () => RK && RK.state === 'playing' ? 'online' : st.running && !st.over ? 'local' : null;
+// the player you just played asks for a rematch: the result card has that one
+const chRematch = c => { if (!(RK && RK.state === 'over' && NET && NET.ranked && window.SquarelessAfterGame && SquarelessAfterGame.asked)) return false;
+  const o = NET.side === 'w' ? NET.ranked.black : NET.ranked.white; return c.from.username === o.username && c.mode === NET.ranked.mode && c.rated === NET.ranked.rated; };
+function chGo(c){ // an accepted challenge: its board opens here, regular chess has its own page
+  if (c.mode === 'chess'){ location.href = '/chess?challenge='+encodeURIComponent(c.id); return; }
+  el('rk-invites').innerHTML = el('rk-invites').dataset.html = ''; boot = 1;
+  if (TP()) TP().quit(); ARENA = null; // or the tournament's next game would push this one out
+  rkStart(c.mode === 'realtime' ? 'realtime' : 'turns',c.id); try { history.replaceState(null,'','?challenge='+encodeURIComponent(c.id)); } catch (x) {}
+}
+function chCards(){
+  const W = window.SquarelessChallenges; if (!W) return null;
+  return CH_CARDS = CH_CARDS || W.create({me:() => SITE_USER ? SITE_USER.username : '', go:chGo, busy:chBusy, place:() => 'game', waiting:() => RK && RK.challenge || null, skip:chRematch, refresh:chPoll});
+}
 async function chPoll(){
-  if (!SITE_USER || document.hidden) return;
+  if (!SITE_USER) return;
+  if (document.hidden && ++chAway % 2) return; // in the background half as often, for the tab's title
   let d; try { const r = await fetch('/api/challenges'); if (!r.ok) return; d = await r.json(); } catch (e) { return; }
-  const box = el('rk-invites');
-  const free = !RK || RK.state === 'over'; // between games; the last game's card is still up
-  if (RK && RK.state === 'over' && NET && NET.ranked && window.SquarelessAfterGame && SquarelessAfterGame.asked){
-    const o = NET.side === 'w' ? NET.ranked.black : NET.ranked.white; // did the player you just played ask for a rematch?
-    SquarelessAfterGame.asked(d.incoming.find(c => c.from.username === o.username && c.mode === NET.ranked.mode && c.rated === NET.ranked.rated) || null);
-  }
-  const html = !free ? '' : d.incoming.map(c => '<p class="note"><b>'+C2esc(c.from.username)+'</b> challenges you to '+(c.rated ? 'a rated' : 'an unrated')+' '+MODE_NAME[c.mode]+' game.</p>'
+  if (RK && RK.state === 'over' && NET && NET.ranked && window.SquarelessAfterGame && SquarelessAfterGame.asked) SquarelessAfterGame.asked(d.incoming.find(chRematch) || null);
+  const L = chCards(), box = el('rk-invites'); if (L) L.feed(d);
+  const html = L || (RK && RK.state !== 'over') ? '' : d.incoming.map(c => '<p class="note"><b>'+C2esc(c.from.username)+'</b> challenges you to '+(c.rated ? 'a rated' : 'an unrated')+' '+MODE_NAME[c.mode]+' game.</p>'
     +'<div class="row"><button class="primary" data-ch="accept" data-mode="'+C2esc(c.mode)+'" data-id="'+C2esc(c.id)+'">Play</button><button data-ch="decline" data-id="'+C2esc(c.id)+'">Decline</button></div>').join('');
   if (box.dataset.html !== html){ box.dataset.html = html; box.innerHTML = html; } // only when it changed, so a button keeps the focus
 }
 el('rk-invites').addEventListener('click', async e => {
   const b = e.target.closest('button[data-ch]'); if (!b) return;
   const id = b.dataset.id, r = await fetch('/api/challenges/'+encodeURIComponent(id)+'/'+b.dataset.ch,{method:'POST',headers:{'content-type':'application/json'},body:'{}'}).catch(() => null);
-  if (b.dataset.ch === 'accept' && r && r.ok && b.dataset.mode === 'chess'){ location.href = '/chess?challenge='+encodeURIComponent(id); return; } // regular chess has its own page
-  if (b.dataset.ch === 'accept' && r && r.ok){ el('rk-invites').innerHTML = el('rk-invites').dataset.html = ''; boot = 1; if (TP()) TP().quit(); ARENA = null; /* or the tournament's next game would push this one out */ rkStart('turns',id); try { history.replaceState(null,'','?challenge='+encodeURIComponent(id)); } catch (x) {} }
-  else chPoll();
+  if (b.dataset.ch === 'accept' && r && r.ok) chGo({id, mode:b.dataset.mode}); else chPoll();
 });
+// while this page waits on a challenge, the time it has left counts down in the card on the board
+setInterval(() => { if (RK && RK.challenge && RK.c && RK.state === 'queued' && !el('overlay').hidden && el('ov-title').textContent === 'Challenge') el('ov-text').textContent = chWaitText(RK.c); },1000);
 if (ON_SITE){
   el('ranked').hidden = false; el('official-row').hidden = false; el('sitebar').hidden = false; el('sim-note').hidden = false; document.body.classList.add('onsite');
   el('tab-tune').hidden = true; el('house-note').hidden = true; el('piece-size-wrap').hidden = true;
@@ -2925,20 +3019,20 @@ const FX = (() => {
   let on = !LITE; if (!LITE) try { on = localStorage.getItem('chess-two-fx') !== 'off'; } catch (e) {}
   const INK_T = 2.6, TAU = Math.PI*2;
   const SIDE = {w:{core:'242,238,226',halo:'255,236,190'}, b:{core:'16,12,10',halo:'196,149,43'}};
-  let T = 0, arr = null, shakeA = 0, lastOver = null, lastCk = false;
+  let T = 0, arr = null, shakeA = 0, lastOver = null, lastCk = {w:false,b:false};
   let mem = new Map(), inks = [], rings = [], shards = [], sparks = [], flashes = [];
-  // (overnight) the 8-bit layer: square pixel bits that snap to a grid, and big pixel-style callouts
-  let pix = [], calls = [], combo = {w:{n:0,t:-9}, b:{n:0,t:-9}};
+  // (overnight) the 8-bit layer: square pixel bits that snap to a grid. The words are site/calls.js, drawn over the board.
+  let pix = [], combo = {w:{n:0,t:-9}, b:{n:0,t:-9}};
   const PAL8 = ['255,214,94','255,128,64','232,64,64','96,200,255','140,255,140','255,255,255','196,120,255'];
   function bits(x, y, n, spd, cols, life, size, grav){
     for (let i = 0; i < n; i++){ const a = Math.random()*TAU, v = rnd(spd*.35,spd);
-      pix.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-(grav ? rnd(.5,2.2) : 0),col:cols[i % cols.length],life:rnd(life*.6,life),max:life,s:rnd(size*.6,size),g:grav || 0}); }
+      pix.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-(grav ? rnd(.5,2.2)*down() : 0),col:cols[i % cols.length],life:rnd(life*.6,life),max:life,s:rnd(size*.6,size),g:grav || 0}); }
     if (pix.length > 500) pix.splice(0,pix.length-500);
   }
-  function callout(x, y, text, col, big){ calls.push({x,y,text,col,life:big ? 1.6 : 1.05,max:big ? 1.6 : 1.05,big:!!big}); if (calls.length > 6) calls.shift(); }
+  const down = () => FLIP() ? -1 : 1; // things fall toward the bottom of the screen for either player
   const easeOut = t => 1-(1-t)*(1-t)*(1-t);
   const rnd = (a, b) => a+Math.random()*(b-a);
-  function reset(){ mem = new Map(); inks = []; rings = []; shards = []; sparks = []; flashes = []; pix = []; calls = []; combo = {w:{n:0,t:-9}, b:{n:0,t:-9}}; shakeA = 0; }
+  function reset(){ mem = new Map(); inks = []; rings = []; shards = []; sparks = []; flashes = []; pix = []; combo = {w:{n:0,t:-9}, b:{n:0,t:-9}}; shakeA = 0; }
   function ring(x, y, r0, r1, life, col, w){ rings.push({x,y,r0,r1,life,max:life,col,w}); }
   function spark(x, y, v, col, life, r, swirl){
     const a = Math.random()*TAU;
@@ -2958,7 +3052,8 @@ const FX = (() => {
     if (big) shakeA = Math.max(shakeA,.08);
     const by = p.side === 'w' ? 'b' : 'w', cb = combo[by];
     cb.n = T-cb.t < 3 ? cb.n+1 : 1; cb.t = T;
-    if (!big && cb.n >= 2) SFX('hit');
+    // a streak gets a call in the half of the player who is taking
+    if (!big){ call('streak',by,cb.n); if (cb.n >= 2) SFX('hit'); }
   }
   function onLaunch(p, m){
     SFX('move');
@@ -2976,16 +3071,15 @@ const FX = (() => {
     SFX('ding');
     ring(p.x,p.y,R,R+1.1,.8,'196,149,43',.05);
     for (let i = 0; i < 14; i++) spark(p.x,p.y,0,'226,180,70',rnd(.7,1.3),rnd(.03,.055),{cx:p.x,cy:p.y,a:i/14*TAU,rad:R*.4,va:rnd(4,7),vr:rnd(.7,1.4)});
-    callout(p.x,p.y-.7,'QUEEN','255,214,94',false);
+    call('promote',p.side);
   }
   function onOver(){
-    const won = NET ? st.over === mySide() : st.over === 'w';
+    const won = st.over === (seat() || st.over); // two on one screen, or watching: somebody won, whichever side it was
     SFX('checkmate'); if (!heardEnd()) SFX(won ? 'win' : 'lose');
     endMusic(won ? 'won' : 'lost');
     const k = pieces.find(q => q.alive && q.type === 'k' && q.side === st.over);
     const x = k ? k.x : 4, y = k ? k.y : 4;
     ring(x,y,R,6.5,1.8,'196,149,43',.08); ring(x,y,R,4.5,1.3,'242,238,226',.04);
-    callout(N/2,N/2-.4,'CHECKMATE!','255,214,94',true);
     for (let i = 0; i < 24; i++) spark(x,y,rnd(1,6),i%2 ? '226,180,70' : '242,238,226',rnd(1,2.2),rnd(.03,.06));
   }
   function step(dt){
@@ -3022,14 +3116,20 @@ const FX = (() => {
       m.hov += (hv-m.hov)*Math.min(1,dt*12);
       m.alive = p.alive; m.mv = mv; m.type = p.type; m.x = p.x; m.y = p.y;
     });
+    if (st.over && !lastOver) call('end',st.over,st.reason);
+    if (!st.over && lastOver && callOn) callOn.clear(); // a new game
     if (st.over && !lastOver && st.over !== 'draw') onOver();
     if (st.over === 'draw' && lastOver !== 'draw'){ if (!heardEnd()) SFX('draw'); endMusic('draw'); }
-    const ck = !!(st.check && (st.check.w || st.check.b));
-    if (ck && !lastCk && !st.over){ SFX('check'); const sd = st.check.w ? 'w' : 'b', kk = pieces.find(q => q.alive && q.type === 'k' && q.side === sd);
-      if (kk){ callout(kk.x,kk.y-.7,'CHECK!','232,64,64',false); } }
-    lastCk = ck;
+    // each king on its own: a check answered with a check is news too. In real time the race to save the king says it (drawCheckBar).
+    for (const sd of ['w','b']){
+      const ck = !!(st.running && st.check && st.check[sd]);
+      if (ck && !lastCk[sd] && !st.over){ SFX('check'); if (turns()) call('check',sd); else if (CALLS()) el('call-say').textContent = 'Check. '+CALLS().check(sd,callWho()).sub+'.'; }
+      if (!ck && lastCk[sd] && callOn) callOn.drop(sd,'check');
+      lastCk[sd] = ck;
+    }
+    if (callOn) callOn.step(dt);
     lastOver = st.over;
-    if (LITE){ rings.length = flashes.length = shards.length = sparks.length = pix.length = calls.length = inks.length = shakeA = 0; return; } // the sounds stay, the show goes
+    if (LITE){ rings.length = flashes.length = shards.length = sparks.length = pix.length = inks.length = shakeA = 0; return; } // the sounds and the words (callOn) stay, the show goes
     shakeA = Math.max(0,shakeA-dt*.45);
     const dec = q => (q.life -= dt) > 0;
     rings = rings.filter(dec); flashes = flashes.filter(dec);
@@ -3040,8 +3140,8 @@ const FX = (() => {
       else { const f = Math.exp(-3.5*dt); s.x += s.vx*dt; s.y += s.vy*dt; s.vx *= f; s.vy *= f; }
     }
     sparks = sparks.filter(dec);
-    for (const q of pix){ q.vy += q.g*dt; const f = Math.exp(-(q.g ? 1.2 : 3.2)*dt); q.x += q.vx*dt; q.y += q.vy*dt; q.vx *= f; if (!q.g) q.vy *= f; }
-    pix = pix.filter(dec); calls = calls.filter(dec);
+    for (const q of pix){ q.vy += q.g*down()*dt; const f = Math.exp(-(q.g ? 1.2 : 3.2)*dt); q.x += q.vx*dt; q.y += q.vy*dt; q.vx *= f; if (!q.g) q.vy *= f; }
+    pix = pix.filter(dec);
     for (const s of inks) while (s.pts.length > 1 && T-s.pts[0][3] > INK_T) s.pts.shift();
     inks = inks.filter(s => s.live || (s.pts.length > 1 && T-s.pts[s.pts.length-1][3] < INK_T));
     if (inks.length > 40) inks.splice(0,inks.length-40);
@@ -3128,15 +3228,6 @@ const FX = (() => {
       ctx.globalAlpha = Math.min(1,k*1.6); ctx.fillStyle = `rgb(${q.col})`;
       ctx.fillRect(Math.round(q.x*U/q8)*q8-z/2,Math.round(q.y*U/q8)*q8-z/2,z,z);
     }
-    // callouts: a word with a dark outline that comes in, drifts up and fades
-    for (const c of calls){
-      const k = c.life/c.max, age = c.max-c.life, pop = Math.min(1,age/.14), sc = (c.big ? 1.9 : 1)*(pop < 1 ? .8+.2*pop : 1);
-      const fs = Math.round(U*.46*sc), x = clamp(c.x*U,fs*2.4,U*N-fs*2.4), y = clamp((c.y-age*.35)*U,fs,U*N-fs*.5);
-      ctx.globalAlpha = Math.min(1,k*2.2);
-      ctx.font = `700 ${fs}px "Chakra Petch",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3,fs*.16); ctx.strokeStyle = 'rgba(10,12,20,.95)'; ctx.strokeText(c.text,x,y);
-      ctx.fillStyle = `rgb(${c.col})`; ctx.fillText(c.text,x,y);
-    }
     ctx.restore();
   }
   // squash, stretch, breathing and hover lift: pieces feel soft and alive (purely drawn; hitboxes never change)
@@ -3166,10 +3257,17 @@ const FX = (() => {
   }
   const b = el('fx-toggle'); if (b) b.addEventListener('click',() => set(!on));
   set(on); if (LITE && b) b.hidden = true; // Low graphics has its own button (site/lite.js)
-  // for the checks: how many 8-bit bits and callouts are live, and a demo burst (a capture streak and a checkmate)
-  const stats = () => ({pix: pix.length, calls: calls.length, texts: calls.map(c => c.text)});
-  function demo(){ const n = N/2; bits(n,n,46,6,PAL8,1.1,.13,0); callout(n,n-.6,'DOUBLE!','255,214,94',false); bits(n,n,110,7,PAL8,2.2,.12,4.5); callout(n,n-.4,'CHECKMATE!','255,214,94',true); shakeA = Math.max(shakeA,.22); }
-  return {step,shake,under,over,pieceIn,pieceOut,stats,demo,get shakeAmt(){ return on && !RM ? shakeA : 0; }};
+  // for the checks: how many 8-bit bits and callouts are live, and a demo burst (a streak and a check)
+  const stats = () => ({pix: pix.length, calls: callOn ? callOn.list.length : 0, texts: callOn ? callOn.list.map(c => c.text) : [], list: callOn ? callOn.list : []});
+  function demo(){ const n = N/2; bits(n,n,46,6,PAL8,1.1,.13,0); bits(n,n,110,7,PAL8,2.2,.12,4.5); call('check','b'); call('streak','w',2); shakeA = Math.max(shakeA,.22); }
+  // nothing of this layer is playing
+  function quiet(){
+    if (!on) return true;
+    if (shakeA > 0 || inks.length || rings.length || shards.length || sparks.length || flashes.length || pix.length || (callOn && callOn.list.length)) return false;
+    for (const m of mem.values()) if (m.hov > .01 || T-m.wob < .8) return false;
+    return true;
+  }
+  return {step,shake,under,over,pieceIn,pieceOut,stats,demo,quiet,get shakeAmt(){ return on && !RM ? shakeA : 0; }};
 })();
 // ================= FX LAYER END =================
 
@@ -3182,7 +3280,7 @@ let CLIPS = null;
 function clipInfo(){
   const R0 = NET && NET.ranked, me = SITE_USER ? SITE_USER.username : 'You', A = AVS(), C0 = CHS(), pvp = st.mode === 'pvp', B = window.ChessTwoBoards;
   const names = R0 ? {w:R0.white.username, b:R0.black.username} : NET ? {w:NET.side === 'w' ? me : NET.side ? 'Friend' : 'White', b:NET.side === 'b' ? me : NET.side ? 'Friend' : 'Black'}
-    : {w:pvp ? 'White' : me, b:pvp ? 'Black' : STORY ? STORY.o.name : el('name-b').textContent || 'Computer'};
+    : {w:pvp ? 'White' : ME === 'w' ? me : el('name-w').textContent || 'Computer', b:pvp ? 'Black' : ME === 'b' ? me : STORY ? STORY.o.name : el('name-b').textContent || 'Computer'};
   const parody = rivalOn() || Object.values(BUD).some(b => b && C0 && C0.costumeMap[b.skin]);
   return {names, person:!!R0, looks:A ? {w:BUD.w || A.specFor(names.w), b:BUD.b || A.specFor(names.b)} : null, kit:kit() ? KIT : '', kitDef:kit() ? window.ChessTwoKits.kitMap[KIT] : null,
     theme:B && B.map[BOARD] || null, rad:drawRad, small:!parody ? '' : STORY ? STORY.o.parody_note : C0 ? C0.PARODY_NOTE : '', music:MUSIC() && heardEnd() ? MUSIC().file(battleTrack() || 'battle-normal') : null};
@@ -3193,25 +3291,46 @@ loadScript(ASSET('clip.js')).then(() => loadScript(ASSET('clip-ui.js'))).then(()
 }).catch(() => {}); // no clips is never a reason to stop a game
 
 // ================= loop =================
-let last = performance.now();
+let last = performance.now(), idlePairs = null;
 // low graphics: the game itself runs on every frame, but the picture is drawn again only when it can have changed: at full
 // speed while something moves or is being aimed, 12 times a second in a quiet real-time game, 4 times in a quiet turn game
 // (the clocks). On a device that can't keep up, every other picture of a moving board is left out too.
 if (LITE) for (const n of ['pointermove','pointerdown','pointerup','keydown','resize','click']) addEventListener(n,() => { liteTouch = performance.now(); },{capture:true, passive:true});
 function liteDue(t, gap){
   const now = performance.now();
-  if (boot < 1 || st.aim || st.qte || st.cq || st.msg || st.count > 0 || parts.length || COACH || anyMoving()) liteTouch = now;
+  if (boot < 1 || st.aim || st.qte || st.cq || st.msg || st.count > 0 || parts.length || COACH || (callOn && callOn.list.length) || anyMoving()) liteTouch = now;
   const busy = now-liteTouch < 400;
   if (busy && st.running && !document.hidden && (liteGap += (Math.min(100,gap)-liteGap)*.04) > 26) liteSlow = true;
   if (busy ? liteSlow && (liteSkip = !liteSkip) : t-liteAt < (st.running && !st.over && !st.paused && !turns() ? 80 : 240)) return false;
   liteAt = t; return true;
 }
 const attackKey = (e, m) => pieces.indexOf(e)+'>'+pieces.indexOf(m);
-function allAttackPairs(){ return attacksOn('w').concat(attacksOn('b')); }
+// STAMP.n goes up whenever something that decides an attack changes (and twice a second, to be safe). Working out every
+// attack is the most expensive thing the page did on a waiting board, sixty times a second for the same answer.
+const STAMP = {n:0, v:[], P:null, at:-1e9};
+function boardStamp(){
+  const v = STAMP.v, now = performance.now(); let same = STAMP.P === P && now-STAMP.at < 500, i = 0;
+  const put = x => { if (v[i] !== x){ v[i] = x; same = false; } i++; };
+  for (const p of pieces){ put(p); put(p.x); put(p.y); put(p.type); put(p.alive); put(!!p.mv); put(!!p.air); put(!!p.moved); put(p.rest > 0); }
+  if (v.length !== i){ v.length = i; same = false; }
+  if (!same){ STAMP.n++; STAMP.P = P; STAMP.at = now; }
+  return STAMP.n;
+}
+let pairsAt = -1, pairsNow = [];
+function allAttackPairs(){
+  if (pairsAt !== STAMP.n){ pairsAt = STAMP.n; pairsNow = attacksOn('w').concat(attacksOn('b')); }
+  return pairsNow;
+}
+// Nothing on the board is happening: a turn game waiting for a move, no effect playing, nothing picked up or pointed at.
+// Only the faint currents in the felt still drift, so every other frame is enough, and slow computers get a rest.
+const boardAtRest = () => boot >= 1 && !GSI && !COACH && turns() && !anyMoving() && !st.sel && !st.hover && !st.msg && !st.qte && !st.cq && !(st.count > 0) && !parts.length
+  && !(st.check && (st.check.w || st.check.b)) && !recentThreats.length && recentLanded.every(e => e.t > 1) && pieces.every(p => p.trail.length < 2) && FX.quiet();
+let restSkip = false;
 function frame(t){
   const gap = t-last, dt = Math.min(.05,gap/1000); last = t;
   if (boot < 1){ boot = Math.min(1,boot+dt/BOOT_T); if (boot >= 1) introDone(); }
   if (!(NET && NET.role !== 'host') && st.running && !st.paused && !st.over) update(dt);
+  boardStamp();
   const movingNow = anyMoving();
   if (movingNow && !wasMovingFrame && turns()) recentThreats.length = 0;
   for (const p of pieces){
@@ -3230,9 +3349,10 @@ function frame(t){
         for (const [e, m] of fresh) if (!keys.has(attackKey(e,m))) recentThreats.push({e, m, t:3.5});
       }
     }
-    idleAttackKeys = new Set(pairs.map(([e, m]) => attackKey(e,m)));
+    if (pairs !== idlePairs) idleAttackKeys = new Set(pairs.map(([e, m]) => attackKey(e,m)));
+    idlePairs = pairs;
   } else if (!movingNow && !st.running){
-    idleAttackKeys = new Set();
+    idleAttackKeys = new Set(); idlePairs = null;
   }
   wasMovingFrame = movingNow;
   for (let i = recentLanded.length-1; i >= 0; i--){
@@ -3253,15 +3373,17 @@ function frame(t){
   buddyTick(dt);
   if (CLIPS) try { CLIPS.tick(dt); } catch (e) { CLIPS = null; }
   if (st.msg){ st.msg.t -= dt; if (st.msg.t <= 0) st.msg = null; }
-  const show = !LITE || liteDue(t,gap);
-  if (show){ draw(); ui(); }
+  restSkip = !LITE && !restSkip && !B3 && boardAtRest();
+  const show = LITE ? liteDue(t,gap) : !restSkip;
+  if (show) draw();
+  if (show || !LITE) ui();
   if (COACH){ COACH.tick(dt); if (show && !B3){ ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0); COACH.draw(ctx,U); ctx.restore(); } }
   requestAnimationFrame(frame);
 }
 buildParams(); setup(); setNames(); resize(); netUi();
 // a handle for tests and the browser console: the engine instance and a way to start a game
 // (setBuddy checks a look like the server checks a saved avatar: an old {costume} carries over as a skin)
-window.ChessTwo = {G, startGame, overPose, get P(){ return P; }, setP, set mode(m){ st.mode = m; }, pickIntroStyle, INTRO_STYLES, get introStyle(){ return intro && intro.style; },
+window.ChessTwo = {G, startGame, get mode(){ return st.mode; }, get online(){ return !!NET; }, get side(){ return mySide(); }, overPose, get P(){ return P; }, setP, set mode(m){ st.mode = m; }, pickIntroStyle, INTRO_STYLES, get introStyle(){ return intro && intro.style; },
   setView, get coach(){ return COACH; }, get view(){ return B3 ? '3d' : '2d'; },
   setBuddy(side, spec){ TEST_LOOK[side] = spec && AVS() ? AVS().sanitize(spec) : spec; buddyRefresh(); }, get buddies(){ return {w:BUD.w, b:BUD.b, emote:{w:BEM.w, b:BEM.b}}; },
   get board(){ return BOARD; }, get avatarsBuilt(){ return {w:!!(AVR.w && AVR.w.av), b:!!(AVR.b && AVR.b.av)}; },

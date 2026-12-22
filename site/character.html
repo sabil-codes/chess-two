@@ -20,9 +20,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js" defer></script>
-<script src="/vendor/three.min.js" defer></script>
+<script type="c2/later" src="/vendor/three.min.js"></script>
 <script src="/avatars.js" defer></script>
-<script src="/avatar3d.js" defer></script>
+<script type="c2/later" src="/avatar3d.js"></script>
 <script src="/rankup.js" defer></script>
 <script src="/sfx.js" defer></script>
 <script src="/voices.js" defer></script>
@@ -138,7 +138,8 @@
 </main>
 <script>
 addEventListener('DOMContentLoaded', () => C2.ready(async user => {
-  const A = window.ChessTwoAvatars, A3 = window.ChessTwoAvatar3D, C = window.ChessTwoCharacters, PL = window.ChessTwoParodyLines, $ = id => document.getElementById(id), esc = C2.esc;
+  let A3 = null; // the 3D comes once the choices are up (C2.later in site.js)
+  const A = window.ChessTwoAvatars, C = window.ChessTwoCharacters, PL = window.ChessTwoParodyLines, $ = id => document.getElementById(id), esc = C2.esc;
   if (!A || !C){ $('panel').textContent = 'The avatar creator could not load. Reload the page to try again.'; return; }
   const copy = o => JSON.parse(JSON.stringify(o)), SFX = (n, k) => { try { window.SquarelessSfx.play(n, k); } catch (e) {} };
   let perks = user && Array.isArray(user.perks) ? user.perks : [], wins = 0, titles = {}, maxTier = 0;
@@ -295,14 +296,15 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   const end = () => { drag = null; cv.classList.remove('drag'); };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   $('turn').addEventListener('click', () => { view = view === 'back' ? 'front' : 'back'; yaw = null; });
-  const stage = A3 && (window.THREE || A3.lite) ? (A3.createStage(window.THREE) || A3.pictureStage()) : null;
-  let av = null, coming = null, timer = 0;
+  let stage = null, av = null, coming = null, timer = 0;
   // the old avatar stays up until the new one is ready, so nothing blinks while you slide
   function rebuild(){
     if (!stage) return; clearTimeout(timer);
     timer = setTimeout(() => { const a = A3.build(window.THREE, spec, A); if (coming) coming.dispose(); coming = a; const show = () => { if (coming !== a) return; if (av) av.dispose(); av = a; coming = null; }; if (!av || stage.picture) show(); else a.whenReady.then(show); }, av ? 60 : 0);
   }
   render();
+  await C2.later; A3 = window.ChessTwoAvatar3D;
+  stage = A3 && (window.THREE || A3.lite) ? (A3.createStage(window.THREE) || A3.pictureStage()) : null;
   if (!stage){ $('say').textContent = 'Your browser can\'t show 3D here, so the preview is off. Your choices still save.'; return; }
   if (stage.picture) $('say').textContent = A3.lite ? 'Low graphics is on, so this is a still picture of your outfit.' : 'Your browser can\'t show 3D here, so this is a still picture of your outfit.';
   rebuild();

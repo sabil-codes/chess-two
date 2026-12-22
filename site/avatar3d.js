@@ -56,27 +56,28 @@
   // ---- loading: one parse per model file, then a cheap skeleton-aware copy for each avatar ----
   var loaderP = null, cache = {};
   function script(src){ if (GLOBAL.C2V && src.indexOf(BASE) === 0) src = BASE + GLOBAL.C2V('/' + src.slice(BASE.length)).slice(1); // the file's version, so browsers can keep it (server/assets.js)
-    return new Promise(function(ok, bad){ var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); }
+    return new Promise(function(ok, bad){ var s = document.createElement('script'); s.async = false; s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); } // not async: downloaded together, still run in order
+  // the address of a file in site/avatars3d, with the models' version on the website so that browsers keep it
+  function fileUrl(f){ return GLOBAL.C2V ? BASE + GLOBAL.C2V('/avatars3d/' + f).slice(1) : BASE + 'avatars3d/' + f; }
+  function bytes(url, what){ return new Promise(function(ok, bad){
+    // XMLHttpRequest, not fetch: fetch can't read file:// pages (the offline game and its checks)
+    var x = new XMLHttpRequest(); x.open('GET', url); x.responseType = 'arraybuffer';
+    x.onload = function(){ if (x.status && x.status !== 200 && x.status !== 304) return bad(new Error(what + ': HTTP ' + x.status)); ok(x.response); };
+    x.onerror = function(){ bad(new Error(what + ' did not load')); };
+    x.send();
+  }); }
   function loader(T){
-    if (!loaderP) loaderP = (T.GLTFLoader ? Promise.resolve() : script(BASE + 'vendor/GLTFLoader.js'))
-      .then(function(){ return T.SkeletonUtils ? null : script(BASE + 'vendor/SkeletonUtils.js'); })
-      .then(function(){ return GLOBAL.ChessTwoLooks ? null : script(BASE + 'avatar-looks.js').catch(function(){}); }) // the tiers' clothes, faces and hair
-      .then(function(){ return GLOBAL.MeshoptDecoder ? null : script(BASE + 'vendor/meshopt_decoder.js'); }) // the models' meshes are meshopt-compressed
-      .then(function(){ var L = new T.GLTFLoader(); if (GLOBAL.MeshoptDecoder) L.setMeshoptDecoder(GLOBAL.MeshoptDecoder); return L; });
+    if (!loaderP) loaderP = Promise.all([
+      T.GLTFLoader ? null : script(BASE + 'vendor/GLTFLoader.js'),
+      T.SkeletonUtils ? null : script(BASE + 'vendor/SkeletonUtils.js'),
+      GLOBAL.MeshoptDecoder ? null : script(BASE + 'vendor/meshopt_decoder.js'), // the models' meshes are meshopt-compressed
+      GLOBAL.ChessTwoLooks ? null : script(BASE + 'avatar-looks.js').catch(function(){}) // the tiers' clothes, faces and hair
+    ]).then(function(){ var L = new T.GLTFLoader(); if (GLOBAL.MeshoptDecoder) L.setMeshoptDecoder(GLOBAL.MeshoptDecoder); return L; });
     return loaderP;
   }
   function loadModel(T, name){
-    // read the file with XMLHttpRequest, not the loader's fetch: fetch can't read file:// pages (the offline game and its checks)
-    if (!cache[name]) cache[name] = loader(T).then(function(L){ return new Promise(function(ok, bad){
-      var url = BASE + MODEL_DIR + name + '.glb', x = new XMLHttpRequest();
-      x.open('GET', url); x.responseType = 'arraybuffer';
-      x.onload = function(){
-        if (x.status && x.status !== 200 && x.status !== 304) return bad(new Error('avatar model ' + name + ': HTTP ' + x.status));
-        try { L.parse(x.response, BASE + MODEL_DIR, ok, bad); } catch (e) { bad(e); }
-      };
-      x.onerror = function(){ bad(new Error('avatar model ' + name + ' did not load')); };
-      x.send();
-    }); });
+    if (!cache[name]) cache[name] = Promise.all([loader(T), bytes(fileUrl(MODEL_DIR.replace('avatars3d/', '') + name + '.glb'), 'avatar model ' + name)])
+      .then(function(r){ return new Promise(function(ok, bad){ try { r[0].parse(r[1], BASE + MODEL_DIR, ok, bad); } catch (e) { bad(e); } }); });
     return cache[name];
   }
 
@@ -86,11 +87,8 @@
     if (motionP) return motionP;
     if (motionOff || typeof document === 'undefined') return Promise.resolve(null);
     var need = [['ChessTwoMotion3D', 'motion3d.js'], ['ChessTwoFight3D', 'fight3d.js'], ['ChessTwoArena3D', 'arena3d.js']];
-    motionP = Promise.all(need.map(function(n){ return GLOBAL[n[0]] ? null : script(BASE + n[1]); })).then(function(){ return new Promise(function(ok, bad){
-      var x = new XMLHttpRequest(); x.open('GET', BASE + 'avatars3d/motion.bin'); x.responseType = 'arraybuffer';
-      x.onload = function(){ if (x.status && x.status !== 200 && x.status !== 304) return bad(new Error('motion.bin: HTTP ' + x.status)); try { ok(GLOBAL.ChessTwoMotion3D.parse(x.response)); } catch (e) { bad(e); } };
-      x.onerror = function(){ bad(new Error('motion.bin did not load')); }; x.send();
-    }); }).then(function(pack){ MOTION = pack; return pack; }).catch(function(e){ motionOff = true; if (typeof console !== 'undefined') console.warn('player motion', e); return null; });
+    motionP = Promise.all([bytes(fileUrl('motion.bin'), 'motion.bin')].concat(need.map(function(n){ return GLOBAL[n[0]] ? null : script(BASE + n[1]); })))
+      .then(function(r){ return GLOBAL.ChessTwoMotion3D.parse(r[0]); }).then(function(pack){ MOTION = pack; return pack; }).catch(function(e){ motionOff = true; if (typeof console !== 'undefined') console.warn('player motion', e); return null; });
     return motionP;
   }
 
@@ -232,7 +230,9 @@
     return g;
   }
 
-  function build(T, spec, A){
+  // o.picture: this avatar is only ever shown as its picture (pictureStage), so its model isn't fetched
+  var NO3D = false; // this browser has no WebGL at all: no models then either
+  function build(T, spec, A, o){
     // story opponents (site/story.js) dye the Normie's clothes any colour; players' own looks only use the tier dyes
     var dye0 = spec && typeof spec.dye === 'string' && /^#[0-9a-f]{6}$/i.test(spec.dye) ? spec.dye : '';
     var voiceKey = spec && (typeof spec.voice === 'string' ? spec.voice : typeof spec.skin === 'string' ? spec.skin : '') || ''; // whose voice moves this mouth
@@ -249,8 +249,9 @@
     var disposed = false;
     av.dispose = function(){ disposed = true; geos.forEach(function(x){ x.dispose(); }); kit.dispose(); if (av.looks) GLOBAL.ChessTwoLooks.dispose(av); if (av.model) root.remove(av.model); };
     var name = modelFor(spec); av.name = name;
-    if (typeof document === 'undefined' || !T.WebGLRenderer){ done(av); return av; } // no browser: a placeholder that still poses
-    loadModel(T, name).then(function(gltf){ var K = GLOBAL.ChessTwoLooks; return K && K.preload ? K.preload(T, spec, name, BASE).then(function(){ return gltf; }, function(){ return gltf; }) : gltf; }).then(function(gltf){
+    if (typeof document === 'undefined' || !T || !T.WebGLRenderer || NO3D || (o && o.picture)){ done(av); return av; } // no browser: a placeholder that still poses
+    var hair = loader(T).then(function(){ var K = GLOBAL.ChessTwoLooks; return K && K.preload ? K.preload(T, spec, name, fileUrl) : null; }).catch(function(){}); // beside the model, not after it
+    loadModel(T, name).then(function(gltf){ return hair.then(function(){ return gltf; }); }).then(function(gltf){
       if (disposed) return;
       attach(T, av, gltf, spec, A, kit, G);
       loadMotion(); done(av);
@@ -624,7 +625,8 @@
   function createStage(T, opts){
     opts = opts || {};
     var canvas = document.createElement('canvas'), renderer;
-    try { renderer = new T.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true, preserveDrawingBuffer: true }); } catch (e) { return null; }
+    try { renderer = new T.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true, preserveDrawingBuffer: true }); }
+    catch (e) { try { NO3D = !document.createElement('canvas').getContext('webgl2'); } catch (e2) { NO3D = true; } return null; }
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = T.SRGBColorSpace;
     renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = LIGHT.exposure; // film-like light, not overexposed (see LIGHT)

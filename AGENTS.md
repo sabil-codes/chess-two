@@ -223,7 +223,7 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - New batches go in `factory/queue/`; the factory queues each new file there by itself (Foreman `intake:`).
 
 ## v4.6 catch-up (branch claude/v4.6-catchup)
-- site/content-pack.js is GENERATED from content/ by `node tools/content-pack.mjs` (only files that pass
+- site/content-pack.js (and content-items.js, the same without the story) is GENERATED from content/ by `node tools/content-pack.mjs` (only files that pass
   content-check go in; test/progress.test.js fails if it is stale). content/site.json is the hand-written wiring:
   kit names and prices, intro prices, chapter rewards, story looks (Normie dyed + gear, or a skin) and voices.
 - kits.js, intros.js and perks.js adopt the pack (Node: require; browser: window.SquarelessContent or
@@ -236,10 +236,17 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 
 ## Speed: how files are sent (server/assets.js)
 - Pages name every script and style as `?v=<hash of the file>` and browsers keep those for a year; a changed file gets a new address by itself. Nothing to bump by hand, no build step.
-- A page script that loads another script itself must ask for `window.C2V('/file.js')` (site.js `V`, the game page's `ASSET`), or browsers check it with the server on every visit. `C2V` knows every .js and .css in site/ and engine/, vendor/ and the index.js lists; models (.glb) are always checked, sounds and pictures are kept for a day.
+- A page script that loads another script itself must ask for `window.C2V('/file.js')` (site.js `V`, the game page's `ASSET`), or browsers check it with the server on every visit. `C2V` knows every .js and .css in site/ and engine/, vendor/ and the index.js lists; everything in site/avatars3d/ shares one version for the folder (ask with `C2V('/avatars3d/...')`, avatar3d.js `fileUrl`), sounds and pictures are kept for a day.
 - Scripts, styles, pages, models and big API answers go out as brotli or gzip, made in memory on first use.
 - The site font is served from site/fonts (SIL OFL); the server swaps Google's link for it, so pages keep the standard `<head>`.
 - Load 3D models only when they are about to be seen (site/shop.html `perkNear`): each is about half a megabyte.
+- **A page shows before its 3D.** Scripts a page is usable without are written `<script type="c2/later" src="...">`: the browser skips them, and site.js loads them in order once the page has filled in. Code that needs them waits for `C2.later` and reads `window.THREE` and friends after it, not at the top. Buttons must work or wait while they load (shop.html `wait3d`, story/page.js `tapped`).
+- Pages without the story load `content-items.js`, a quarter the size of `content-pack.js`; `node tools/content-pack.mjs` writes both. The game takes the big one only for `?story=`.
+- site.js builds the top bar as soon as it runs; `C2.ready` still waits for the page's other scripts. `/api/presence?brief=1` is the online number alone, for pages that show no map or player list.
+- The game's drawing (chess-two/index.html): `boardStamp()` counts changes to the pieces, and `allAttackPairs()` works attacks out again only when it moves. **A new thing that changes who attacks whom goes into the stamp.** `boardLayer()` keeps the empty board as a picture. `boardAtRest()` says nothing is happening, and then the board is drawn every other frame (3D: its markings every third); a new effect that moves on a waiting board must make it false. `ui()` writes to the page through `text()` and `css()`, which skip values that are already there.
+- Questions about one player's games go to the `games_white` and `games_black` indexes one side at a time, then UNION; `white_id = ? OR black_id = ?` with a sort reads every game they ever played.
+- After exporting chud_* or normie_* models again, run `python3 tools/avatars/slim_hair.py`.
+- test/speed.test.js checks these.
 ## Music and sound (Dec 22): quiet
 - Yasseen asked for relaxed, mature music and no annoying or high-pitched noise. Keep it: no square, saw or triangle waves, no sweeps up, no hiss, nothing strong above 1 kHz.
 - Music: seven slow piano pieces and three endings, written as notes in `tools/music/calm.py` (its docstring says how to run it and where the piano recordings
@@ -402,6 +409,7 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - `site/lite.js` draws the switches, the still home picture and the one-time offer on slow devices (few cores or little memory, data saver, no real WebGL, or slow drawing). "No thanks" is remembered. It never interrupts a game.
 - The board (`LITE` in chess-two/index.html): 2D first, no fighters, splash, confetti or effects, a background drawn once and fewer redraws while nothing moves. 3D still opens on request with `low: true` (site/board3d.js). Rules, timing and input are the same: only drawing is skipped.
 - `test/lite.test.js` checks the pages and pictures; `liteCheck` in tools/check.mjs looks in a real browser and only warns.
+
 ## Shared page pieces (Dec 22)
 - One look, few effects: nothing moves or glows behind words, one typeface (Chakra Petch; the story map alone keeps its serif), solid panels. When unsure, take away.
 - `site/site.js`: `SECTIONS` is the one list behind the More menu, the phone Menu sheet and the footer. The phone bar has Play, Daily, Puzzles, Story and Menu; `tools/check.mjs` opens the Menu and checks its links.
@@ -409,6 +417,33 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - Keep every page within 360 px. The world map is only on the home page.
 - `site/story/page.js` lists chapters as `<details>`; all opponents stay in the page, and only the current chapter starts open.
 - The game page's callouts use the site font. The rules in its side panel fold away.
+## Study tools (Dec 22): record, review, analysis, strategy guide, training, statistics
+- `site/record.js` (`SquarelessRecord`, browser and Node) is the base: notation (a cell plus two digits for tenths across and up, `e4.73`; the plain cell within .06 of its middle), positions as text (`posText`), a game rebuilt from the server's launches or from this device, the `.sgn` file, and `study()`.
+- `study()` reports only what the engine can show: a checkmate in one, a capture that wins material, how near an attack line came. Never call a launch "best"; nothing here can prove that.
+- `/review` (`?id=`, `?local=n`, `&m=` launch), `/analysis` (`?pos=`), `/learn` (`site/lessons.js`), `/train` (`site/train.js`), `/stats?name=` (`server/stats.js`). They share `site/review.css`. `PuzzleBoard` has `B.flip` for Black's side.
+- `/train` keeps its positions on the device (`squareless-train:<name>`). A solved one returns after 1, 3, 7 and 21 days.
+- `site/game-record.js` keeps the last 20 finished turn-based games played on this device (`squareless-games`). Real-time games on the server keep their launches from Dec 22 on, so they can be reviewed; older ones can't.
+- `site/game-setup.js` is the options for unrated games on this device: `?clock=`, `?side=b`, `?start=`, take back. In `chess-two/index.html`, `ME` is the person's side and `CPU()` the computer's: never write 'w' for the person.
+- Clocks other than the official one exist only for unrated turn-based challenges (`CLOCKS` in `server/social.js`). Rated games always use the official clock.
+- Changing a lesson's position or the engine: run `test/lessons.test.js`, `test/record.test.js` and `test/study.test.js`.
+
+## Calls on the board (site/calls.js, Dec 22): check, checkmate, promoted, streaks, how it ended
+- One rule: a call sits in the half of the player it is ABOUT, as the viewer sees the board, upright, and says who. Check and checkmate: the side whose
+  king it is, with "You win" or the winner's name. Promotion: the pawn's owner, though it happens at the other end. Streaks: the side that takes.
+- Never write words inside `drawField()` or `FX.over()`: that canvas is turned round for Black (and lies flat in 3D). Use `call(kind, side, ...)` in the
+  game page; it draws in `drawScreen()`, in 2D and 3D, with effects off too. `txt()` is only for small marks tied to a spot on the board.
+- `seat()` is the side of the person looking: null with two players on one screen or when watching. Nobody's own win or loss is assumed then.
+- The engine's notices (`st.msg`) go to the edge of the player they are about: `SquarelessCalls.notice()`. A new engine text about a side needs a line there.
+- The same file serves /watch, /stream (site/watch-view.js) and regular chess (`call()` in site/chess-page.js, `.rc-call`).
+- Tests: test/calls.test.js, and "every call is upright" in test/game-page.test.js, which reads the canvas as White and as Black.
+
+## Challenge cards (site/challenge.js, Dec 22)
+- One file draws them everywhere: site.js feeds it on every page, `chPoll()` on the game page. `C2.inGame()` and `C2.waitingFor()` let a page with a board say so.
+- In a game against someone there is no Accept, only "After this game" (`later`); in a game on this device Accept asks twice. A card never covers or moves the
+  board: over the side panel when it is wide, else a 56 px strip on top of the page's bar. Keep both.
+- One soft low note (196 Hz) per challenge over all tabs, through the site's sound switch, and not twice a minute for one player. No other sounds here.
+- server/social.js: `elo`, `expires_at`, `seen`, `later`, `busy` on a challenge; GET /api/challenges also has `answered` (yours that ended in the last minute),
+  `now` and `busy`. Nothing is stored in the database. Tests: test/challenge.test.js.
 
 ## The homecoming scene (site/homecoming): the prologue of story mode
 - Two high school classmates on a hill after homecoming, about two and a quarter minutes. Yasseen's own words are the script: change no line without asking.

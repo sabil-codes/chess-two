@@ -158,6 +158,6 @@ self.addEventListener('fetch', e => {
   if (/^\/(?:api|jellybrawl)\//.test(p) || p === '/sw.js' || p === DONE) return;
   if (r.mode === 'navigate') return e.respondWith(page(e, u));
   if (p.startsWith('/offline/') && p.endsWith('.json')) return e.respondWith(data(e, p));
+  if (MEDIA.test(p)) return e.respondWith(media(e, u)); // before the next line: models have a ?v as well, for the browser's own cache
   if (u.searchParams.has('v')) return e.respondWith(versioned(e, u));
-  if (MEDIA.test(p)) return e.respondWith(media(e, u));
 });

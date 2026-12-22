@@ -8,6 +8,8 @@
 //   B.nudge(+1 | -1)                   move the shot a hair along its line
 //   B.play(side, move, {speed})        play a launch out; resolves when everything has come to rest
 //   B.reach (bool)                     shade the spots the picked piece could hit a king on
+//   B.under = (ctx, U) => {}           draws below the pieces (the analysis board's control map)
+//   B.flip (bool)                      seen from Black's side; every position stays in board terms
 //   B.net, B.light, B.trail            overlays: the mating net, a lit-up piece, the last launch
 'use strict';
 (function(root){
@@ -18,7 +20,7 @@ root.PuzzleBoard = function(cv, o){
   const { E, P } = o, ctx = cv.getContext('2d'), sfx = o.sfx || (() => {}), DRAW = E.PUCK_DRAW || 1;
   let g = null, U = 60, dirty = true, raf = 0, last = 0;
   let sel = -1, shot = null, drag = null, touch = false, run = null, mask = null, maskKey = '', ghosts = [], sparks = [], appear = 0;
-  const B = { sides: 'w', reach: true, net: null, light: -1, trail: null, get shot(){ return shot; }, get picked(){ return sel; }, get game(){ return g; }, get busy(){ return !!run; } };
+  const B = { sides: 'w', reach: true, flip: false, net: null, light: -1, trail: null, get shot(){ return shot; }, get picked(){ return sel; }, get game(){ return g; }, get busy(){ return !!run; } };
 
   // ---------- sizes and the frame loop ----------
   function resize(){
@@ -102,7 +104,9 @@ root.PuzzleBoard = function(cv, o){
   const ring = (x, y, r) => { ctx.beginPath(); ctx.arc(x * U, y * U, r * U, 0, TAU); ctx.stroke(); };
   function puck(p, x, y, r, alpha, hi, ready){
     ctx.globalAlpha = alpha;
+    if (B.flip){ ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI); ctx.translate(-x, -y); } // pieces stay upright
     if (o.kits && o.kits.drawKitPiece) o.kits.drawKitPiece(ctx, p, x, y, r, o.kitId, { highlight: hi, ready });
+    if (B.flip) ctx.restore();
     ctx.globalAlpha = 1;
   }
   function draw(t){
@@ -112,8 +116,10 @@ root.PuzzleBoard = function(cv, o){
     const bg = ctx.createRadialGradient(W * .42, W * .36, W * .08, W / 2, W / 2, W * .78);
     bg.addColorStop(0, '#3c5979'); bg.addColorStop(1, '#1a273b');
     ctx.globalAlpha = 1; ctx.fillStyle = bg; ctx.fillRect(0, 0, W, W);
+    ctx.save(); if (B.flip){ ctx.translate(W, W); ctx.rotate(Math.PI); }
     ctx.fillStyle = 'rgba(240,236,220,.13)';
     for (let i = 1; i < 8; i++) for (let j = 1; j < 8; j++){ ctx.beginPath(); ctx.arc(i * U, j * U, U * .032, 0, TAU); ctx.fill(); }
+    if (B.under) B.under(ctx, U);
     ctx.lineCap = ctx.lineJoin = 'round';
 
     if (B.trail && !run){
@@ -137,13 +143,13 @@ root.PuzzleBoard = function(cv, o){
     for (const q of air){ ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(q.x * U, q.y * U, U * .3, U * .24, 0, 0, TAU); ctx.fill(); one(q, t); }
     for (const s of ghosts){ const a = ease(s.t / .45); puck(s.p, s.x * U, s.y * U, s.r * DRAW * U * (1 + a * .9), (1 - a) * .7); }
     for (const s of sparks){ ctx.globalAlpha = 1 - s.t / s.life; ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(s.x * U, s.y * U, U * .05 * (1 - s.t / s.life * .5), 0, TAU); ctx.fill(); }
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = 1; ctx.restore();
     if (drag && touch && shot && shot.i === sel) loupe();
   }
   function one(q, t){
     const lag = appear < 1 ? ease((appear * 1.9 - q.i * .07)) : 1, r = g.rad(q.p) * DRAW * U * (1 + q.h * .3) * lag;
     if (lag <= 0) return;
-    puck(q.p, q.x * U, (q.y - q.h * .35) * U, r, lag, q.i === sel, mine(q.p) && !run);
+    puck(q.p, q.x * U, (q.y - q.h * (B.flip ? -.35 : .35)) * U, r, lag, q.i === sel, mine(q.p) && !run);
     if (q.i === B.light){ ctx.strokeStyle = '#f1c96a'; ctx.lineWidth = U * .045; ring(q.x, q.y, .5 + Math.sin(t * 4) * .03); }
   }
   function drawShot(){
@@ -190,16 +196,16 @@ root.PuzzleBoard = function(cv, o){
   // a finger hides the landing spot, so show it enlarged in a corner
   function loupe(){
     const a = shot.a; if (!a) return;
-    const W = cv.width, r = W * .17, z = 2.2, left = drag.x > 4, cx = left ? r + W * .02 : W - r - W * .02, cy = drag.y < 3.4 && (left ? drag.x < 5.6 : drag.x > 2.4) ? W - r - W * .02 : r + W * .02, s = r / z;
+    const see = v => B.flip ? 8 - v : v, dx = see(drag.x), dy = see(drag.y), W = cv.width, r = W * .17, z = 2.2, left = dx > 4, cx = left ? r + W * .02 : W - r - W * .02, cy = dy < 3.4 && (left ? dx < 5.6 : dx > 2.4) ? W - r - W * .02 : r + W * .02, s = r / z;
     ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.clip(); ctx.fillStyle = '#1a273b'; ctx.fillRect(cx - r, cy - r, 2 * r, 2 * r);
-    ctx.drawImage(cv, a.ex * U - s, a.ey * U - s, 2 * s, 2 * s, cx - r, cy - r, 2 * r, 2 * r); ctx.restore();
+    ctx.drawImage(cv, see(a.ex) * U - s, see(a.ey) * U - s, 2 * s, 2 * s, cx - r, cy - r, 2 * r, 2 * r); ctx.restore();
     ctx.strokeStyle = 'rgba(241,201,106,.8)'; ctx.lineWidth = U * .04; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke();
   }
 
   // ---------- aiming ----------
   let finger = null; // the pointer that is aiming
   const r3 = v => Math.round(v * 1000) / 1000;
-  const xy = ev => { const r = cv.getBoundingClientRect(); return [r3((ev.clientX - r.left) / r.width * 8), r3((ev.clientY - r.top) / r.height * 8)]; };
+  const xy = ev => { const r = cv.getBoundingClientRect(), f = v => r3(B.flip ? 8 - v : v); return [f((ev.clientX - r.left) / r.width * 8), f((ev.clientY - r.top) / r.height * 8)]; };
   const mine = p => B.sides === 'both' ? p.side === g.st.turn : p.side === B.sides && p.side === g.st.turn;
   function pieceAt(x, y){
     let best = -1, bd = Infinity;

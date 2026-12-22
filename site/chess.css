@@ -56,6 +56,11 @@
 .rc-man.drag{transition:none;z-index:3;filter:drop-shadow(0 8px 8px rgba(0,0,0,.45))} .rc-man.drag svg{transform:scale(1.12)}
 .rc-pick{position:absolute;top:0;width:12.5%;z-index:5;display:grid;background:#f4f1e8;box-shadow:0 12px 40px rgba(0,0,0,.6),0 0 0 2px var(--brass)} .rc-pick.low{top:auto;bottom:0}
 .rc-pick button{border:0;padding:5%;background:none;cursor:pointer;aspect-ratio:1} .rc-pick button svg{display:block;width:100%;height:100%} .rc-pick button:hover,.rc-pick button:focus-visible{background:#e8c56a;outline:none}
+/* a call on the board (check, checkmate): in the half of the player it is about, never in the way of a click */
+.rc-call{position:absolute;left:50%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;display:grid;justify-items:center;gap:3px;max-width:94%;padding:.5em 1em;border-radius:12px;background:rgba(10,15,13,.84);border:1px solid rgba(240,236,220,.18);color:#f2eee2;font-size:clamp(12px,1.7vw,14px);font-weight:600;line-height:1.3;text-align:center;overflow-wrap:anywhere;animation:rc-call var(--life,1.6s) ease both}
+.rc-call b{display:flex;align-items:center;gap:.4em;font-size:clamp(20px,3.4vw,30px);line-height:1.05;letter-spacing:.02em;text-transform:uppercase;color:#f1c96a} .rc-call.is-check b{color:#ff6a55}
+.rc-call i{width:.55em;height:.55em;border-radius:50%;border:2px solid var(--brass);background:#2a2521} .rc-call i.w{background:var(--ivory)}
+@keyframes rc-call{0%{opacity:0;scale:1.15}9%{opacity:1;scale:1}82%{opacity:1}100%{opacity:0}}
 .rc-side{display:grid;gap:14px;min-width:0} .rc-side .card{padding:16px}
 #g-status{font-size:18px;font-weight:600;line-height:1.35}
 .rc-moves #moves{height:clamp(120px,30dvh,300px);overflow:auto;display:grid;grid-template-columns:34px 1fr 1fr;align-content:start;gap:2px;font-variant-numeric:tabular-nums}
@@ -79,4 +84,4 @@
   .rc-row-btns .btn{flex:1 1 auto}
   .rc-link{flex-wrap:wrap} .rc-link .btn{flex:1}
 }
-@media (prefers-reduced-motion:reduce){.rc-man{transition:none}}
+@media (prefers-reduced-motion:reduce){.rc-man{transition:none}@keyframes rc-call{0%,90%{opacity:1}100%{opacity:0}}}

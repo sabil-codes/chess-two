@@ -20,6 +20,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js" defer></script>
+<script src="/game-setup.js" defer></script>
 <script src="/today.js" defer></script>
 <script src="/coach.js" defer></script>
 <title>Play · Squareless Chess</title>
@@ -69,6 +70,7 @@
 .rv-p{font-family:inherit;font-weight:600;font-size:13px;line-height:1;padding:8px 12px;border-radius:99px;border:1px solid var(--line-2);background:var(--raise);color:var(--ink);cursor:pointer}
 .rv-p[aria-pressed="true"]{border-color:var(--brass-2);color:var(--brass-2);background:rgba(241,201,106,.08)}
 .vs-riv.off{opacity:.4;pointer-events:none}
+.vs-more{margin-top:16px}.vs-more summary{cursor:pointer;font-weight:600;color:var(--muted);width:fit-content;padding:6px 0}.vs-more summary:hover{color:var(--ink)}.vs-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:10px}
 .vs-go{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px}
 @media (max-width:720px){.vs-pick{grid-template-columns:repeat(2,minmax(0,1fr))}.vs-pick .lvl:last-child{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){.lvl{transition:none}}
@@ -115,6 +117,14 @@
       <button type="button" class="rv-p" data-rival="ray" aria-pressed="false">Ray Bans-Niemann</button>
       <button type="button" class="rv-p" data-rival="" aria-pressed="false">Plain computer</button>
     </div>
+    <details class="vs-more" id="vs-more"><summary>More options</summary>
+      <div class="vs-opts">
+        <div class="field"><label for="o-clock">Clock</label><select class="input" id="o-clock"></select></div>
+        <div class="field" data-cpu><label for="o-side">Your side</label><select class="input" id="o-side"></select></div>
+        <div class="field"><label for="o-start">Start from</label><select class="input" id="o-start"></select></div>
+      </div>
+      <p class="hint" style="margin-top:10px">For turn-based games. Mistakes can be taken back while you play, and you can review the game afterwards. To start from any position, use the <a href="/analysis">analysis board</a>.</p>
+    </details>
     <div class="vs-go"><span class="hint">The rivals are parodies, played by the computer.</span><a class="btn primary" id="vs-go" href="/chess-two/?vs=normal">Play</a></div>
   </section>
   <section class="card rise" aria-labelledby="ways-h">
@@ -203,11 +213,20 @@ addEventListener('DOMContentLoaded', () => {
   }
   let vs = fresh ? 'easy' : 'normal', rival = 'magnum';
   try { const v = localStorage.getItem('chess-two-rival'); if (v !== null) rival = v; } catch (e) {}
+  const clock = document.getElementById('o-clock'), side = document.getElementById('o-side'), start = document.getElementById('o-start'), GS = window.SquarelessGameSetup, KEY = 'squareless-setup';
+  for (const [el, of] of [[clock, GS.CLOCKS], [side, GS.SIDES], [start, GS.STARTS]]) el.innerHTML = Object.entries(of).map(([v, t]) => `<option value="${v}">${C2.esc(t)}</option>`).join('');
+  clock.value = '5+3';
+  try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const [k, el] of [['clock', clock], ['side', side], ['start', start]]) if ([...el.options].some(x => x.value === o[k])) el.value = o[k]; if (o.clock && (o.clock !== '5+3' || o.side !== 'w' || o.start)) document.getElementById('vs-more').open = true; } catch (e) {}
+  card.addEventListener('change', () => { try { localStorage.setItem(KEY, JSON.stringify({ clock: clock.value, side: side.value, start: start.value })); } catch (e) {} sync(); });
   function sync(){
     for (const b of card.querySelectorAll('[data-vs]')){ const on = b.dataset.vs === vs; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
     for (const b of card.querySelectorAll('[data-rival]')) b.setAttribute('aria-pressed', b.dataset.rival === rival);
     riv.classList.toggle('off', vs === 'pvp');
-    go.href = '/chess-two/?vs=' + vs + (vs === 'pvp' ? '' : '&rival=' + encodeURIComponent(rival));
+    card.querySelector('[data-cpu]').hidden = vs === 'pvp';
+    for (const o of start.options) if (/^g/.test(o.value)) o.hidden = o.disabled = vs === 'pvp'; // giving a piece is for games against the computer
+    if (vs === 'pvp' && /^g/.test(start.value)) start.value = '';
+    const own = [['clock', clock.value === '5+3' ? '' : clock.value], ['side', vs === 'pvp' || side.value === 'w' ? '' : side.value], ['start', start.value]].filter(o => o[1]);
+    go.href = '/chess-two/?vs=' + vs + (vs === 'pvp' ? '' : '&rival=' + encodeURIComponent(rival)) + own.map(o => `&${o[0]}=${encodeURIComponent(o[1])}`).join('');
   }
   card.addEventListener('click', e => {
     const l = e.target.closest('[data-vs]'), r = e.target.closest('[data-rival]');

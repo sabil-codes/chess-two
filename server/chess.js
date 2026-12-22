@@ -108,9 +108,10 @@ function chessRouter(db, getLive){
       WHERE c.games > 0 ORDER BY c.elo DESC, u.username LIMIT 100`).all();
     // the rest of the player community, as on the other leaderboards; once a player has a rating row, the row is the truth
     const top = community.pool().map(p => Object.assign({ p }, simChess(p))).filter(x => x.games > 0).sort((a, b) => b.elo - a.elo).slice(0, 100);
-    const has = db.prepare('SELECT u.is_bot, c.user_id FROM users u LEFT JOIN chess_ratings c ON c.user_id = u.id WHERE u.username = ?');
+    const known = new Map(db.prepare(`SELECT u.username, u.is_bot, c.user_id FROM users u LEFT JOIN chess_ratings c ON c.user_id = u.id
+      WHERE u.username IN (${top.map(() => '?').join(',')})`).all(...top.map(x => x.p.username)).map(r => [r.username.toLowerCase(), r]));
     for (const x of top){
-      const row = has.get(x.p.username);
+      const row = known.get(x.p.username.toLowerCase());
       if (row && (!row.is_bot || row.user_id)) continue;
       rows.push({ username: x.p.username, country: x.p.country, avatar: x.p.avatar, elo: x.elo, games: x.games });
     }

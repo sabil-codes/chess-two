@@ -209,7 +209,7 @@
   function need(file, ready) { // a script of ours: there already, on its way, or fetched now
     return new Promise((ok, no) => {
       if (ready()) return ok();
-      let s = document.querySelector(`script[src*="/${file}"]`);
+      let s = document.querySelector(`script[src*="/${file}"]:not([type="c2/later"])`);
       if (!s) { s = document.createElement('script'); s.src = window.C2V ? window.C2V('/' + file) : '/' + file; document.head.appendChild(s); }
       const end = () => ready() ? ok() : no(new Error('no ' + file));
       s.addEventListener('load', end); s.addEventListener('error', end); setTimeout(end, 15000);

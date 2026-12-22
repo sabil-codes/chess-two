@@ -2,7 +2,8 @@
 // - Text files (scripts, styles, pages, 3D models) go out as brotli or gzip. The small copies are kept in memory and
 //   made again when a file changes: a quick one for the first visitor, then a tighter one in the background.
 // - Pages name every script and style with ?v=<hash of the file>, and those addresses may be kept for a year: a changed
-//   file gets a new address. window.C2V(url) gives page scripts the same address for files they load themselves.
+//   file gets a new address. window.C2V(url) gives page scripts the same address for files they load themselves. The 3D
+//   models share one ?v for the whole folder (site/avatars3d), so the page doesn't have to carry a list of them.
 // - Anything asked for without the right ?v is checked with the server each time, so nobody runs an old script.
 'use strict';
 const path = require('node:path');
@@ -31,6 +32,7 @@ const RANGES = {
 };
 
 function createAssets(root){
+  const models = path.join(root, 'site', 'avatars3d') + path.sep;
   const hashes = new Map(); // file -> {stamp, hash}
   const packed = new Map(); // file + encoding -> {hash, body: Promise<Buffer>}
   const pageCache = new Map(); // file -> {stamp, html, hash}
@@ -70,6 +72,19 @@ function createAssets(root){
     return out;
   }
 
+  // one version for everything in site/avatars3d: any change there gives all of it new addresses
+  let modelsAt = 0, modelsV = '';
+  function modelsVersion(){
+    if (Date.now() - modelsAt < 2000) return modelsV;
+    const all = [];
+    for (const d of ['', 'm', 'hair', 'pics']) try {
+      const dir = path.join(root, 'site/avatars3d', d);
+      for (const n of fs.readdirSync(dir).sort()){ const f = path.join(dir, n), st = fs.statSync(f); if (st.isFile()) all.push(d + '/' + n + ' ' + hashOf(f, st)); }
+    } catch (e) {}
+    modelsAt = Date.now();
+    return modelsV = all.length ? sha(all.join('\n')) : '';
+  }
+
   function fontCss(v){
     const faces = [];
     for (const w of [400, 500, 600, 700]) for (const [set, range] of Object.entries(RANGES)){
@@ -82,7 +97,7 @@ function createAssets(root){
 
   // low: the page for low graphics (server/lite.js), without the 3D scripts and the big pictures
   function page(file, low = false){
-    const key = (low ? 'low ' : '') + file, v = versions(), stamp = stampOf(fs.statSync(file)) + JSON.stringify(v), hit = pageCache.get(key);
+    const key = (low ? 'low ' : '') + file, v = versions(), mv = modelsVersion(), stamp = stampOf(fs.statSync(file)) + mv + JSON.stringify(v), hit = pageCache.get(key);
     if (hit && hit.stamp === stamp) return hit;
     let html = fs.readFileSync(file, 'utf8');
     if (low) html = lite.lighten(html);
@@ -93,7 +108,7 @@ function createAssets(root){
       if (!/fonts\.googleapis\.com\/css/.test(html)) html = html.replace(PRECONNECT, '');
     }
     const own = Object.fromEntries(Object.entries(v).filter(([url]) => url.endsWith('.js')));
-    html = html.replace(/<script/, () => `<script>window.C2V=(v=>u=>v[u]?u+'?v='+v[u]:u)(${JSON.stringify(own)})</script>\n<script>${low ? 'window.C2LITE=true;' : ''}${liteHead()}</script>\n<script`);
+    html = html.replace(/<script/, () => `<script>window.C2V=((v,m)=>u=>v[u]?u+'?v='+v[u]:m&&/^\\/avatars3d\\//.test(u)?u+'?v='+m:u)(${JSON.stringify(own)},'${mv}')</script>\n<script>${low ? 'window.C2LITE=true;' : ''}${liteHead()}</script>\n<script`);
     const out = { stamp, html, hash: sha(html) };
     pageCache.set(key, out);
     return out;
@@ -156,7 +171,7 @@ function createAssets(root){
       if (TYPES[ext]){
         const f = find(base, rel); if (!f) return next();
         const hash = hashOf(f.file, f.st);
-        res.set('Cache-Control', req.query.v === hash ? YEAR : CHECK);
+        res.set('Cache-Control', req.query.v && (req.query.v === hash || (f.file.startsWith(models) && req.query.v === modelsVersion())) ? YEAR : CHECK);
         // models are already packed tight inside, so the quick pass is enough
         return send(req, res, { key: f.file, hash, type: TYPES[ext], read: () => fs.promises.readFile(f.file), tighten: ext !== '.glb' });
       }
@@ -164,7 +179,7 @@ function createAssets(root){
       return f ? sendPage(req, res, f.file) : next();
     };
     const files = express.static(base, { extensions: ['html'], setHeaders(res, file){
-      if (MEDIA.test(file)) res.set('Cache-Control', DAY);
+      if (MEDIA.test(file)) res.set('Cache-Control', file.startsWith(models) && res.req.query.v && res.req.query.v === modelsVersion() ? YEAR : DAY);
       else if (/\.woff2$/.test(file)) res.set('Cache-Control', res.req.query.v === hashOf(file) ? YEAR : CHECK);
     } });
     return [own, files];

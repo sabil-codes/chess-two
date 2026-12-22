@@ -40,6 +40,7 @@ const { WebSocketServer } = require('ws');
 const E = require('../engine/engine.js');
 const AI = require('../engine/ai.js');
 const { sameOrigin } = require('./limits.js');
+const { CLOCKS } = require('./social.js');
 
 const MODES = ['turns', 'realtime'];
 // One player's share of the server. The page uses one connection and a handful of messages a second.
@@ -165,7 +166,7 @@ function createLive(opts){
     const get = u => (opts.getUser && opts.getUser(u.id)) || u;
     leaveQueues(c.from.id); leaveQueues(c.to.id);
     ch.set(c, 'started');
-    start(c.mode, get(c.from), get(c.to), c.rated, true);
+    start(c.mode, get(c.from), get(c.to), c.rated, true, null, c.rated ? null : CLOCKS[c.tc]);
   }
 
   function connected(ws, user){
@@ -355,12 +356,13 @@ function createLive(opts){
   const fresh = u => (opts.getUser && opts.getUser(u.id)) || u;
 
   // friend: not listed for watching. inArena: {id, name, ends, white} for a tournament game; white is the user id who plays White
-  function start(mode, u1, u2, rated, friend, inArena){
+  // clock: [minutes, seconds a launch] for an unrated turn-based challenge that picked its own
+  function start(mode, u1, u2, rated, friend, inArena, clock){
     u1 = fresh(u1); u2 = fresh(u2);
     const flip = inArena ? inArena.white === u2.id : crypto.randomInt(2) === 1;
     const [w, b] = flip ? [u2, u1] : [u1, u2];
     const rules = opts.getRules(mode);
-    const params = E.cleanParams(Object.assign({}, rules.params, { timing: mode }));
+    const params = E.cleanParams(Object.assign({}, rules.params, { timing: mode }, clock && mode === 'turns' ? { clockMin: clock[0], increment: clock[1] } : {}));
     const seed = crypto.randomInt(2 ** 31);
     const game = E.createGame({ params, seed });
     game.setup(); game.st.running = true; game.st.count = countdown;

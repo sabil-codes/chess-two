@@ -172,6 +172,11 @@
     clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2600);
   };
 
+  // This script is deferred, so the page has been read by the time it runs, but the scripts after it may still be on their way
+  // (Three.js is big). The top bar doesn't wait for them; allIn says when they have all run, as DOMContentLoaded does.
+  const whenRead = f => { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', f); else f(); };
+  const allIn = new Promise(ok => { if (document.readyState === 'complete') return ok(); document.addEventListener('DOMContentLoaded', () => ok()); addEventListener('load', () => ok()); });
+
   const here = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
   const link = (href, text, cls) => `<a href="${href}"${cls ? ` class="${cls}"` : ''}${here === href.replace(/\.html$/, '') ? ' aria-current="page"' : ''}>${text}</a>`;
 
@@ -214,7 +219,7 @@
       <div class="account">${whoHTML}</div>
     </div>`;
     document.body.prepend(bar);
-    pageMusic(bar);
+    allIn.then(() => pageMusic(bar));
     // phones: the four places people go most, and Menu for everything else
     const tabs = document.createElement('nav');
     tabs.className = 'tabbar'; tabs.setAttribute('aria-label', 'Sections');
@@ -229,7 +234,7 @@
   // the busiest ones belong in the bar itself. A 1 marks a page only for someone signed in.
   const SECTIONS = [
     ['Play', [['/play', 'Find a game'], ['/chess', 'Regular chess'], ['/tournaments', 'Tournaments'], ['/boss', 'Weekly boss'], ['/story', 'Story mode']]],
-    ['Train', [['/daily', 'Daily puzzle'], ['/puzzles', 'Puzzles'], ['/rules', 'How to play']]],
+    ['Train', [['/daily', 'Daily puzzle'], ['/puzzles', 'Puzzles'], ['/train', 'Your own games'], ['/learn', 'Strategy guide'], ['/analysis', 'Analysis board'], ['/rules', 'How to play']]],
     ['Compete', [['/leaderboard', 'Leaderboard'], ['/ladder', 'Season ladder'], ['/watch', 'Watch live'], ['/friends', 'Friends', 1]]],
     ['You', [['/account', 'Account', 1], ['/character', 'Avatar'], ['/shop', 'Shop'], ['/battlepass', 'Battle Pass']]],
   ];
@@ -253,12 +258,13 @@
   function footer(){
     let f = document.querySelector('footer.footer');
     if (!f){ f = document.createElement('footer'); f.className = 'footer'; document.body.append(f); }
-    f.innerHTML = `<div class="container foot"><a class="foot-brand" href="/">Squareless Chess</a><nav aria-label="More pages">${link('/rules', 'How to play')}${link('/leaderboard', 'Leaderboard')}${link('/ladder', 'Ladder')}${link('/tournaments', 'Tournaments')}${link('/watch', 'Watch live')}${link('/boss', 'Weekly boss')}${link('/about', 'About')}${link('/privacy', 'Privacy')}</nav>`
+    f.innerHTML = `<div class="container foot"><a class="foot-brand" href="/">Squareless Chess</a><nav aria-label="More pages">${link('/rules', 'How to play')}${link('/leaderboard', 'Leaderboard')}${link('/ladder', 'Ladder')}${link('/tournaments', 'Tournaments')}${link('/learn', 'Strategy')}${link('/train', 'Training')}${link('/analysis', 'Analysis')}${link('/watch', 'Watch live')}${link('/boss', 'Weekly boss')}${link('/about', 'About')}${link('/privacy', 'Privacy')}</nav>`
       + `<p>* This site contains simulated players as a proof of concept.</p></div>`;
   }
 
   const MODE = { turns: 'turn-based', realtime: 'real-time', chess: 'regular chess' };
   C2.MODE = MODE;
+  C2.tcText = c => c.tc ? `, ${c.tc.replace('+', ' min + ')} s` : ''; // the clock a challenge asks for
   // where a challenge is played: regular chess has its own page
   C2.gameUrl = c => (c.mode === 'chess' ? '/chess?challenge=' : '/chess-two/?challenge=') + encodeURIComponent(c.id);
 
@@ -269,9 +275,10 @@
     d.innerHTML = `<form method="dialog" class="stack" style="--gap:16px">
       <h3>Challenge ${esc(name)}</h3>
       <div class="field"><label>Game</label><div class="seg" data-k="mode"><button type="button" data-v="turns" aria-pressed="true">Turn-based</button><button type="button" data-v="realtime" aria-pressed="false">Real-time</button><button type="button" data-v="chess" aria-pressed="false">Regular chess</button></div></div>
+      <div class="field" data-tt hidden><label for="ch-tt">Clock</label><select class="input" id="ch-tt"><option value="1+1">1 min + 1 s a launch</option><option value="3+2">3 min + 2 s</option><option value="official" selected>5 min + 3 s, the official clock</option><option value="10+5">10 min + 5 s</option><option value="30+30">30 min + 30 s</option></select></div>
       <div class="field" data-tc hidden><label for="ch-tc">Clock</label><select class="input" id="ch-tc"><option value="3+2">3 min + 2 s a move</option><option value="5+0">5 min</option><option value="10+0" selected>10 min</option><option value="15+10">15 min + 10 s a move</option><option value="30+0">30 min</option></select></div>
       <div class="field"><label>Rating</label><div class="seg" data-k="rated"><button type="button" data-v="1" aria-pressed="true">Rated</button><button type="button" data-v="0" aria-pressed="false">Unrated</button></div>
-        <span class="hint">Rated games change both players’ ratings. Official rules are used either way.</span></div>
+        <span class="hint">Rated games change both players’ ratings. The official rules are used either way; an unrated turn-based game can have its own clock.</span></div>
       <p class="error" role="alert" hidden></p>
       <div class="row" style="display:flex;gap:10px;justify-content:flex-end"><button class="btn ghost" value="cancel">Cancel</button><button class="btn primary" type="button" id="send">Send challenge</button></div>
     </form>`;
@@ -281,12 +288,12 @@
       const b = e.target.closest('button'); if (!b || b.disabled) return;
       for (const x of seg.children) x.setAttribute('aria-pressed', String(x === b));
       val[seg.dataset.k] = b.dataset.v;
-      d.querySelector('[data-tc]').hidden = val.mode !== 'chess';
+      d.querySelector('[data-tc]').hidden = val.mode !== 'chess'; d.querySelector('[data-tt]').hidden = val.mode !== 'turns' || val.rated === '1';
     });
     d.querySelector('#send').addEventListener('click', async () => {
       const err = d.querySelector('.error'); err.hidden = true;
       try {
-        const c = await C2.api('/api/challenges', { to: name, mode: val.mode, rated: val.rated === '1', tc: d.querySelector('#ch-tc').value });
+        const c = await C2.api('/api/challenges', { to: name, mode: val.mode, rated: val.rated === '1', tc: d.querySelector(val.mode === 'chess' ? '#ch-tc' : '#ch-tt').value });
         location.href = C2.gameUrl(c);
       } catch (x) { err.textContent = x.message; err.hidden = false; }
     });
@@ -294,37 +301,32 @@
     d.showModal();
   };
 
-  // Incoming challenges pop up on every page; the Friends link gets a dot for anything waiting on you.
+  // Challenges to you, and what became of yours, on every page (site/challenge.js draws the cards); the Friends link gets a
+  // dot for anything waiting on you. A page with a board tells the cards about it: C2.inGame() -> 'online' | 'local' | null,
+  // C2.waitingFor() -> the id of the challenge it waits on itself. C2.pollInvites() asks the server at once.
   function watchInvites(user){
-    const shown = new Set();
-    const box = document.createElement('div'); box.className = 'invites'; box.setAttribute('aria-live', 'polite');
+    const box = document.createElement('div'); box.className = 'invites'; box.setAttribute('aria-live', 'polite'); // the tournament card (site/tournament-alert.js)
     document.body.append(box);
-    async function poll(){
-      if (document.hidden) return;
-      let ch, fr;
-      try { [ch, fr] = await Promise.all([C2.api('/api/challenges'), C2.api('/api/friends')]); } catch (e) { return; }
-      for (const dot of document.querySelectorAll('[data-friends-dot]')) dot.hidden = !(ch.incoming.length || fr.incoming.length);
-      const open = new Set(ch.incoming.map(c => c.id));
-      for (const card of [...box.children]) if (card.dataset.id !== 'tournament' && !open.has(card.dataset.id)) card.remove();
-      for (const c of ch.incoming){
-        if (shown.has(c.id)) continue;
-        shown.add(c.id);
-        const card = document.createElement('div'); card.className = 'invite card'; card.dataset.id = c.id;
-        card.innerHTML = `<b>${esc(c.from.username)}</b> challenges you to ${c.rated ? 'a rated' : 'an unrated'} ${MODE[c.mode]} game.
-          <div style="display:flex;gap:8px;margin-top:12px"><button class="btn primary sm" data-a="accept">Accept</button><button class="btn sm" data-a="decline">Decline</button></div>`;
-        card.addEventListener('click', async e => {
-          const b = e.target.closest('button'); if (!b) return;
-          try {
-            await C2.api('/api/challenges/' + encodeURIComponent(c.id) + '/' + b.dataset.a, {});
-            if (b.dataset.a === 'accept') location.href = C2.gameUrl(c);
-            else card.remove();
-          } catch (x) { C2.toast(x.message); card.remove(); }
-        });
-        box.append(card);
-      }
+    let cards = null, n = 0, friends = 0, asks = 0;
+    const inGame = () => C2.inGame ? C2.inGame() : null;
+    async function poll(every){
+      if (document.hidden && every === true && n++ % 4) return; // in the background: every 16 seconds, for the tab's title
+      let ch; try { ch = await C2.api('/api/challenges'); } catch (e) { return; }
+      if (cards) cards.feed(ch);
+      const dots = [...document.querySelectorAll('[data-friends-dot]')];
+      if (!document.hidden && dots.length && friends++ % 5 === 0) try { asks = (await C2.api('/api/friends')).incoming.length; } catch (e) {}
+      for (const dot of dots) dot.hidden = !(ch.incoming.length || asks);
     }
-    poll(); setInterval(poll, 8000);
-    document.addEventListener('visibilitychange', poll);
+    C2.pollInvites = () => poll();
+    const sc = document.createElement('script'); sc.src = V('/challenge.js');
+    sc.onload = () => {
+      cards = window.SquarelessChallenges.create({ me: () => user.username, go: c => { location.href = C2.gameUrl(c); }, busy: inGame, place: () => inGame() ? 'game' : 'site',
+        waiting: () => C2.waitingFor ? C2.waitingFor() : null, refresh: () => poll(), avatar: u => C2.avatar(u) });
+      poll();
+    };
+    document.head.append(sc);
+    setInterval(() => poll(true), 4000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
   }
 
   // Play as a guest: no form, a generated name and real ratings; the account can be saved later on /account.
@@ -340,12 +342,18 @@
   let resolveUser;
   C2.user = new Promise(r => { resolveUser = r; });
   C2.ready = fn => C2.user.then(fn);
-  document.addEventListener('DOMContentLoaded', async () => {
+  // Scripts a page is usable without (the 3D ones), marked <script type="c2/later" src="...">: the browser skips them, and
+  // they load here, in their order, once the page has filled itself in. C2.later resolves when each has loaded or failed.
+  C2.later = C2.user.then(() => new Promise(ok => setTimeout(ok, 0))).then(() => Promise.all([...document.querySelectorAll('script[type="c2/later"]')].map(tag => new Promise(ok => {
+    const s = document.createElement('script'); s.async = false; s.onload = s.onerror = ok; s.src = tag.getAttribute('src'); document.head.append(s);
+  }))));
+  whenRead(async () => {
     let user = null;
     try { user = (await C2.api('/api/session')).user; } catch (e) {}
     topbar(user);
     footer();
     { const s = document.createElement('script'); s.src = V('/lite.js'); document.head.append(s); } // the Low graphics switch in the footer, and the offer on a slow device
+    await allIn; // what follows, and every page waiting on C2.ready, uses the other scripts
     // (v4.6) a joke from the factory under a page's heading: <p data-bit="shop|story|battlepass"> (site/content-pack.js bits)
     const B = window.SquarelessContent && window.SquarelessContent.bits;
     for (const e of document.querySelectorAll('[data-bit]')){ const a = B && B[e.dataset.bit]; if (a && a.length) e.textContent = a[Math.floor(Math.random() * a.length)]; else e.hidden = true; }
@@ -354,9 +362,11 @@
     if (user){ const s = document.createElement('script'); s.src = V('/tournament-alert.js'); document.head.append(s); } // a card when a tournament you joined is about to start
     // a promotion earned since the last visit is shown on the next page opened (site/rankup.js)
     if (user) C2.api('/api/me/rank').then(k => { if (!k.promo) return; const sc = document.createElement('script'); sc.src = V('/rankup.js'); sc.onload = () => window.SquarelessRankUp && window.SquarelessRankUp.check(); if (window.SquarelessRankUp) sc.onload(); else document.head.append(sc); }).catch(() => {});
+    // only the map and the Play page show who is online; everywhere else the number is enough
+    const everyone = here === '/play' || !!document.querySelector('[data-worldmap]');
     const pollPresence = async () => {
       try {
-        const res = await fetch('/api/presence', { credentials: 'same-origin' });
+        const res = await fetch(everyone ? '/api/presence' : '/api/presence?brief=1', { credentials: 'same-origin' });
         if (!res.ok) return;
         const data = await res.json();
         const numEl = document.getElementById('online-num');

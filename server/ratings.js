@@ -43,7 +43,7 @@ function recordGame(db, rec){
       moves, move_count, white_elo_before, black_elo_before, white_elo_after, black_elo_after, started_at, ended_at, rated)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
       rec.id, rec.mode, rec.white.id, rec.black.id, rec.winner, rec.reason, rec.rulesVersion, JSON.stringify(rec.params),
-      rec.seed, rec.countdown, rec.ticks, rec.mode === 'turns' ? JSON.stringify(rec.moves) : null,
+      rec.seed, rec.countdown, rec.ticks, JSON.stringify(rec.moves),
       rec.moves.filter(m => m.r.k !== 'resign').length, w.elo, b.elo, next.white, next.black, rec.startedAt, rec.endedAt, rated ? 1 : 0);
     return Object.assign({ rated }, next);
   });
@@ -76,7 +76,7 @@ const gameRow = g => ({
   id: g.id, mode: g.mode, winner: g.winner, reason: g.reason, rules_version: g.rules_version, move_count: g.move_count,
   white: { username: g.white_name, elo_before: Math.round(g.white_elo_before), elo_after: Math.round(g.white_elo_after) },
   black: { username: g.black_name, elo_before: Math.round(g.black_elo_before), elo_after: Math.round(g.black_elo_after) },
-  started_at: g.started_at, ended_at: g.ended_at, reviewable: g.mode === 'turns', rated: !!g.rated,
+  started_at: g.started_at, ended_at: g.ended_at, reviewable: g.moves !== null && g.moves !== undefined, rated: !!g.rated,
 });
 const GAME_SELECT = `SELECT g.*, w.username AS white_name, b.username AS black_name FROM games g
   JOIN users w ON w.id = g.white_id JOIN users b ON b.id = g.black_id`;
@@ -104,7 +104,9 @@ function statsRouter(db){
   r.get('/users/:name', (req, res) => {
     const u = community.lookupUser(db, req.params.name);
     if (!u) return res.status(404).json({ error: 'No such player.' });
-    const games = db.prepare(`${GAME_SELECT} WHERE g.white_id = ? OR g.black_id = ? ORDER BY g.ended_at DESC LIMIT 50`).all(u.id, u.id);
+    // the newest 50 on each side come straight from the indexes, however many games the player has
+    const side = c => `SELECT id FROM (SELECT id FROM games WHERE ${c}_id = ? ORDER BY ended_at DESC LIMIT 50)`;
+    const games = db.prepare(`${GAME_SELECT} WHERE g.id IN (${side('white')} UNION ${side('black')}) ORDER BY g.ended_at DESC LIMIT 50`).all(u.id, u.id);
     const me = req.user;
     let friend = 'none';
     if (me && me.id === u.id) friend = 'self';
@@ -130,7 +132,8 @@ function statsRouter(db){
     const g = db.prepare(`${GAME_SELECT} WHERE g.id = ?`).get(req.params.id);
     if (!g) return res.status(404).json({ error: 'No such game.' });
     const out = gameRow(g);
-    if (g.mode === 'turns') Object.assign(out, { params: JSON.parse(g.params), seed: g.seed, countdown: g.countdown, ticks: g.ticks, moves: JSON.parse(g.moves) });
+    if (out.reviewable) Object.assign(out, { // real-time games from before Dec 22 kept no launches
+      params: JSON.parse(g.params), seed: g.seed, countdown: g.countdown, ticks: g.ticks, moves: JSON.parse(g.moves) });
     res.json(out);
   });
   return r;
