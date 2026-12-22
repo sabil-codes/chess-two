@@ -2025,7 +2025,12 @@ async function netJoin(code){
 }
 function netSend(it){
   if (!NET || NET.role !== 'guest') return;
-  if (NET.ranked){ if ((it.k === 'l' || it.k === 'e') && RK && RK.ws.readyState === 1) RK.ws.send(JSON.stringify(Object.assign({t:'req'},it))); return; }
+  if (NET.ranked){
+    if (it.k !== 'l' && it.k !== 'e') return;
+    if (RK && RK.ws.readyState === 1) RK.ws.send(JSON.stringify(Object.assign({t:'req'},it)));
+    else if (st.running && !st.over) st.msg = {text:'Not connected right now',x:4,y:4,t:1.4};
+    return;
+  }
   it.s = ++NET.seq; NET.q.push(it); if (NET.q.length > 6) NET.q.shift();
   NET.r.presence({c2:'guest',code:NET.code,q:NET.q}).catch(() => {});
 }
@@ -2137,17 +2142,60 @@ function rkStart(mode, challenge){
   if (RK) rkLeave(true);
   if (NET) netLeave(true);
   audioInit();
-  const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://')+location.host+'/ws');
-  RK = {ws, mode, challenge, state:'connecting', opened:false};
+  RK = {ws:null, mode, challenge, state:'connecting', opened:false, tries:0};
   rkUi(); rkStatus('Connecting\u2026');
-  ws.onopen = () => { RK.opened = true; };
+  rkConnect();
+}
+function rkConnect(){
+  const ws = RK.ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://')+location.host+'/ws');
+  RK.opened = false;
+  ws.onopen = () => { if (RK && RK.ws === ws) RK.opened = true; };
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (RK && RK.ws === ws) rkMsg(m); };
-  ws.onclose = () => {
+  ws.onclose = e => {
     if (!RK || RK.ws !== ws) return;
-    if (!RK.opened){ rkLeave(true); rkNeedPlayer(mode, challenge); return; }
-    if (RK.state === 'playing'){ rkStatus('Connection lost. Reconnecting\u2026'); setTimeout(() => { if (RK && RK.ws === ws) rkReconnect(); },1500); return; }
-    if (RK.state !== 'over'){ rkLeave(true); rkStatus('Disconnected. Try again in a moment.'); }
+    const {mode, challenge} = RK;
+    // in a game: keep the board and keep trying. The server holds the game for a minute (server/live.js disconnectMs).
+    // Waiting for one: a few tries, then the search or the challenge starts again by itself.
+    const tries = RK.state === 'playing' ? 40 : RK.state === 'queued' ? 6 : 0;
+    if (tries && e.code !== 4001 && ++RK.tries <= tries){
+      RK.re = true; rkStatus('Connection lost. Reconnecting\u2026');
+      setTimeout(() => { if (RK && RK.ws === ws) rkConnect(); },Math.min(5000,700*RK.tries)); return;
+    }
+    if (RK.state === 'playing' && e.code !== 4001){ rkStatus('The connection keeps dropping. Reload the page to try again.'); return; }
+    if (!RK.opened || e.code === 4001){ rkRefused(mode, challenge); return; }
+    if (RK.state !== 'over'){ rkLeave(true); rkClosed('Disconnected. Try again in a moment.'); }
   };
+}
+// the server didn't take the connection: signed out since the page opened, or no way through just now
+async function rkRefused(mode, challenge){
+  const me = RK; let d = null;
+  try { d = await (await fetch('/api/session')).json(); } catch (e) {}
+  if (RK !== me) return;
+  RK.state = 'over'; rkLeave(true); // 'over': a challenge that is still open stays open
+  if (d && !d.user){ SITE_USER = null; rkNeedPlayer(mode, challenge); } else rkClosed('Couldn\u2019t connect. Try again in a moment.');
+}
+// a search or a connection that ended by itself: say so, and give the card its Start button back
+function rkClosed(text){
+  rkStatus(C2esc(text)); if (el('overlay').hidden) return;
+  cardReset(); el('ov-title').textContent = 'Squareless Chess'; el('ov-text').textContent = text; el('ov-btn').textContent = 'Start game'; el('ov-btn').hidden = false;
+}
+// the game finished while this page was cut off: show how it went, and don't look for another by itself
+function rkMissed(){
+  const id = NET.ranked.id, me = RK; RK.state = 'over'; RK.re = false; rkUi(); st.running = false; st.sel = st.aim = null;
+  try { RK.ws.close(); } catch (e) {}
+  rkStatus('The game ended while you were away.');
+  cardReset(); el('ov-title').textContent = 'Game over'; el('ov-text').textContent = 'The game ended while you were away.';
+  el('ov-btn').textContent = NET.ranked.challenge ? 'Back to friends' : 'Play another'; el('ov-btn').hidden = false; el('overlay').hidden = false;
+  fetch('/api/after-game?id='+encodeURIComponent(id)).then(r => r.ok ? r.json() : null).then(n => {
+    if (n && RK === me) el('ov-title').textContent = n.result === 1 ? 'You win' : n.result === 0 ? n.opponent+' wins' : 'Draw';
+  }).catch(() => {});
+}
+// the result card's leftovers (the big word, falling pixels, what its button did) go before it says something new
+function cardReset(){
+  const o = el('overlay'), b = el('ov-btn');
+  resultClear(); delete o.dataset.result; el('ov-pose').hidden = true; el('ov-quip').hidden = true;
+  delete b.dataset.close; delete b.dataset.story;
+  if (window.SquarelessAfterGame) window.SquarelessAfterGame.clear();
 }
 // not logged in: offer to play as a guest right here (a generated name with a real rating), or log in
 function rkNeedPlayer(mode, challenge){
@@ -2161,7 +2209,6 @@ function rkNeedPlayer(mode, challenge){
     chPoll(); rkStart(mode, challenge);
   });
 }
-function rkReconnect(){ const m = RK.mode, s = RK.state, c = RK.challenge; rkStart(m,c); RK.state = s === 'playing' ? 'connecting' : s; RK.re = s === 'playing'; }
 const RK_IDLE = 'A rated game against someone near your level. The server referees, and your Elo changes.';
 function chWaitText(c){
   const me = SITE_USER && SITE_USER.username.toLowerCase(), them = c.from.username.toLowerCase() === me ? c.to.username : c.from.username;
@@ -2171,14 +2218,16 @@ function chWaitText(c){
 }
 function rkMsg(m){
   if (m.t === 'hello'){
+    RK.tries = 0;
     if (m.game) return rkBegin(m.game);
+    if (RK.re && NET && NET.ranked) return rkMissed();
     if (RK.challenge) RK.ws.send(JSON.stringify({t:'join',challenge:RK.challenge}));
     else RK.ws.send(JSON.stringify({t:'queue',mode:RK.mode}));
   } else if (m.t === 'waiting'){
     RK.state = 'queued'; RK.c = m.c; RK.mode = m.c.mode; rkUi();
     el('rk-cancel').textContent = 'Cancel challenge'; el('rk-title').textContent = 'Challenge';
     rkStatus(C2esc(chWaitText(m.c)));
-    if (window.SquarelessAfterGame) window.SquarelessAfterGame.clear();
+    cardReset();
     el('ov-title').textContent = 'Challenge';
     el('ov-text').textContent = chWaitText(m.c);
     el('ov-btn').textContent = 'Cancel'; el('ov-btn').hidden = false; el('overlay').hidden = false;
@@ -2189,16 +2238,16 @@ function rkMsg(m){
         const them = m.c.from.username.toLowerCase() === (SITE_USER && SITE_USER.username.toLowerCase()) ? m.c.to.username : m.c.from.username;
         const why = m.c.status === 'declined' ? them+' declined the challenge.' : m.c.status === 'expired' ? 'The challenge expired.' : 'The challenge was cancelled.';
         RK.state = 'over'; rkLeave(true); rkStatus(C2esc(why)+' <a href="/friends">Challenge someone</a>');
-        el('ov-title').textContent = 'Challenge'; el('ov-text').textContent = why; el('ov-btn').textContent = 'OK'; el('ov-btn').dataset.close = '1'; el('overlay').hidden = false;
+        cardReset(); el('ov-title').textContent = 'Challenge'; el('ov-text').textContent = why; el('ov-btn').textContent = 'OK'; el('ov-btn').dataset.close = '1'; el('overlay').hidden = false;
       }
     } else if (m.c.status === 'pending' && SITE_USER && m.c.to.username.toLowerCase() === SITE_USER.username.toLowerCase()) chPoll();
   } else if (m.t === 'error' && RK.challenge && RK.state !== 'playing'){
     const err = m.error; RK.state = 'over'; rkLeave(true); rkStatus(C2esc(err)+' <a href="/friends">Challenge someone</a>');
-    el('ov-title').textContent = 'Challenge'; el('ov-text').textContent = err; el('ov-btn').textContent = 'OK'; el('ov-btn').dataset.close = '1'; el('overlay').hidden = false;
+    cardReset(); el('ov-title').textContent = 'Challenge'; el('ov-text').textContent = err; el('ov-btn').textContent = 'OK'; el('ov-btn').dataset.close = '1'; el('overlay').hidden = false;
   } else if (m.t === 'queued'){
     RK.state = 'queued'; RK.t0 = performance.now(); rkUi();
     rkStatus('Finding a '+MODE_NAME[RK.mode]+' opponent near your rating\u2026');
-    if (window.SquarelessAfterGame) window.SquarelessAfterGame.clear();
+    cardReset();
     el('ov-title').textContent = 'Finding a match';
     el('ov-text').textContent = 'Looking for a '+MODE_NAME[RK.mode]+' opponent near your rating. This usually takes a moment.';
     quip('waiting');
@@ -2670,7 +2719,8 @@ function draw3d(){
 }
 const C2esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function rkBegin(game){
-  if (window.SquarelessAfterGame) window.SquarelessAfterGame.clear();
+  if (RK.re && NET && NET.ranked && NET.ranked.id === game.id){ RK.re = false; rkStatus(rkPlaying()); return; } // back after a dropped connection: the board is still here
+  RK.re = false; cardReset();
   RK.state = 'playing'; rkUi();
   el('rk-title').textContent = game.rated ? 'Ranked' : 'Unrated';
   NET = {role:'guest',side:game.side,ranked:Object.assign({me:(game.side === 'w' ? game.white : game.black).id, challenge:!!RK.challenge},game),code:null,r:null,seq:0,q:[],got:true,wait:false};
@@ -2679,9 +2729,9 @@ function rkBegin(game){
   setup(); st.running = true; setNames(); netUi(); syncRulesText(); legendGame();
   el('overlay').hidden = true;
   rkStatus(rkPlaying());
-  if (!RK.re) el('chat-log').textContent = '';
-  if (!RK.re && !INTRO_STILL){ if (gsiStart(true)) boot = 1; else { boot = 0; introStart(); } } // an equipped intro, else the opening, under the server's 3 s countdown; not on a reconnect
-  buddyRefresh();
+  el('chat-log').textContent = '';
+  if (!INTRO_STILL){ if (gsiStart(true)) boot = 1; else { boot = 0; introStart(); } } // an equipped intro, else the opening, under the server's 3 s countdown
+  buddyRefresh(); battleMusic();
 }
 function rkLeave(quiet){
   const r = RK; RK = null;
