@@ -106,6 +106,17 @@ There is no build step and no bundler. Vanilla JS, Canvas 2D, no frameworks. No 
 - Licences: the rules, computer, opening lines and piece drawings were all written for this repo. No outside chess library, engine, or piece set is used, so there
   is nothing to credit or pay. Keep it that way: Stockfish and most well-known piece sets carry conditions.
 
+## Watching live games (/watch, /stream)
+- `server/watch.js`: `/watch-ws` (protocol at the top of the file), `/api/watch`, `/api/watch/settings`; migration 060 `watch_prefs`. `server/live.js`
+  only reports to it through `watched(...)`; a fault in watching must never touch a game.
+- Fair play: everything is 20 s late, and in turn games what follows a launch is held until the next launch. Never send watchers anything newer,
+  the players' chat, or a result before they have seen the end; never send players the crowd's reactions.
+- Games from the queue between two people are listed when both allow it. Friend games, and games against simulated players, are private until a
+  player shares them, and are never listed. The invented games on the world map have no `watch` id. Every count shown is counted: keep it so.
+- Watchers get changes, not snapshots (`view`, `diff`, `patch`): about 5 kbit/s each. A new thing they should see goes into `view()`.
+- `site/watch-view.js` is the connection, board and ring for both pages; `site/watch.html` (list, one game, the stream link builder),
+  `site/stream.html` (broadcast view, no top bar, sizes from the window), `site/watch-share.js` (the box on the game page).
+
 ## The engine (engine/engine.js)
 
 - Module exports: `SCHEMA` (every rule: key, label, range, "next game" or live), `PRESETS`, `DEFAULTS`, `cleanParams(obj)` (sanitise params from anywhere), constants (`N`, `TICK` = 1/60, `VAL`, lane vectors), `mulberry32(seed)`, and `createGame({params, seed, hooks})`.

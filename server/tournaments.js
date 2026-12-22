@@ -220,7 +220,7 @@ function createTournaments(db, opts = {}){
       // whoever has had White less gets it; even, it's a coin toss
       const d = (m.white.get(p) || 0) - (m.white.get(q) || 0), white = d < 0 ? p : d > 0 ? q : crypto.randomInt(2) ? p : q;
       ready.delete(p); ready.delete(q);
-      ctl.start(x.mode, users.get(p), users.get(q), !!x.rated, { id: x.id, name: x.name, ends: x.ends_at, white });
+      ctl.start(x.mode, users.get(p), users.get(q), !!x.rated, x.kind === 'private', { id: x.id, name: x.name, ends: x.ends_at, white });
     }
   }
 

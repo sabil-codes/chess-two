@@ -15,6 +15,7 @@
 //   {t:'emote', id}                         make your avatar do an emote you own (site/characters.js EMOTES)
 //   {t:'arena', id, back}                 wait for opponents in a tournament; see tournaments.js
 //   {t:'resign'}
+//   {t:'watch', on}                         share this game's watch link, or stop people watching it (server/watch.js)
 // Server -> client:
 //   {t:'hello', user:{id, username}, game}  on connect; game is set when you have a game in progress
 //   {t:'queued', mode} / {t:'cancelled'}
@@ -28,6 +29,7 @@
 //   {t:'emote', side, id, say?}             an avatar emote, to both players (say: a parody skin's catchphrase)
 //   game.buddies = {w, b}                   each side's avatar (site/avatars.js spec) or null
 //   {t:'arena', state, ...}                 where you stand in the tournament you wait in (tournaments.js status())
+//   {t:'watch', id, state, n, ...}          whether this game can be watched, and by how many people (server/watch.js)
 //   {t:'over', result}                      result = {winner:'w'|'b'|'draw', reason}
 //   {t:'error', error}
 'use strict';
@@ -64,6 +66,7 @@ const SLOW_SNAP = 128 * 1024, SLOW_MAX = 1024 * 1024; // bytes waiting for a slo
 //   communityAccept   [min, max] seconds before a community player accepts a challenge (default [2, 6])
 //   arena             optional: tournaments (tournaments.js .live): attach, message, left, noShow, tick
 //   noShowMs          tournament games: how long a player may take over their first move before losing (default 40000)
+//   watch             optional: server/watch.js, told about every game so that people can watch it late
 //   chat              chat module for community players (default ./botChat.js)
 function createLive(opts){
   const speed = opts.speed || 1;
@@ -74,6 +77,8 @@ function createLive(opts){
   const community = opts.community || null;
   const cWait = opts.communityWait || [4, 9], cAccept = opts.communityAccept || [2, 6];
   const chatLib = opts.chat || require('./botChat.js');
+  // watching is an extra: a fault in it never touches a game
+  const watched = (what, ...a) => { if (opts.watch) try { opts.watch[what](...a); } catch (e) { console.error('watch ' + what + ' failed', e); } };
   const CH = require('../site/characters.js'), PL = require('../site/parody-lines.js');
   const lookOf = u => { try { return opts.buddy ? opts.buddy(u) || null : null; } catch (e) { return null; } };
   const emotesOf = u => { try { return opts.emotes ? opts.emotes(u) || [] : []; } catch (e) { return []; } };
@@ -156,7 +161,7 @@ function createLive(opts){
     const get = u => (opts.getUser && opts.getUser(u.id)) || u;
     leaveQueues(c.from.id); leaveQueues(c.to.id);
     ch.set(c, 'started');
-    start(c.mode, get(c.from), get(c.to), c.rated);
+    start(c.mode, get(c.from), get(c.to), c.rated, true);
   }
 
   function connected(ws, user){
@@ -171,6 +176,7 @@ function createLive(opts){
     const gid = byUser.get(user.id), g = gid && games.get(gid);
     send(ws, { t: 'hello', user: { id: user.id, username: user.username }, game: g ? gameInfo(g, user.id) : null });
     if (g){
+      watched('hello', g, user.id);
       const side = sideOf(g, user.id);
       if (g.away[side]){ g.away[side] = null; toUser(other(g, side).id, { t: 'back', side }); }
       send(ws, { t: 'snap', s: g.game.snapshot() });
@@ -257,6 +263,9 @@ function createLive(opts){
       if (g.emoteAt[side] && ts - g.emoteAt[side] < EMOTE_GAP) return send(ws, { t: 'rej', error: 'slow down emotes' });
       g.emoteAt[side] = ts;
       emote(g, side, id);
+    } else if (m.t === 'watch'){
+      const g = games.get(byUser.get(user.id));
+      if (g && !g.done) watched('set', g, user.id, m.on === true);
     } else if (m.t === 'resign'){
       const g = games.get(byUser.get(user.id));
       if (g && !g.done) resign(g, sideOf(g, user.id));
@@ -286,6 +295,7 @@ function createLive(opts){
     if (id === 'catchphrase' && parody) msg.say = PL.line(parody, 'catchphrase');
     else if (CH.EMOTE[id] && CH.EMOTE[id].say) msg.say = CH.EMOTE[id].say;
     toUser(g.white.id, msg); toUser(g.black.id, msg);
+    watched('emote', g, msg);
   }
 
   // resignations are recorded like moves, so a replay ends the same way
@@ -337,8 +347,8 @@ function createLive(opts){
   }
   const fresh = u => (opts.getUser && opts.getUser(u.id)) || u;
 
-  // inArena: {id, name, ends, white} for a tournament game; white is the user id who plays White
-  function start(mode, u1, u2, rated, inArena){
+  // friend: not listed for watching. inArena: {id, name, ends, white} for a tournament game; white is the user id who plays White
+  function start(mode, u1, u2, rated, friend, inArena){
     u1 = fresh(u1); u2 = fresh(u2);
     const flip = inArena ? inArena.white === u2.id : crypto.randomInt(2) === 1;
     const [w, b] = flip ? [u2, u1] : [u1, u2];
@@ -362,6 +372,7 @@ function createLive(opts){
     }
     games.set(g.id, g); byUser.set(w.id, g.id); byUser.set(b.id, g.id);
     for (const u of [w, b]){ toUser(u.id, { t: 'start', game: gameInfo(g, u.id) }); toUser(u.id, { t: 'snap', s: game.snapshot() }); }
+    watched('start', g, { friend: !!friend, toUser });
   }
 
   function finish(g){
@@ -370,6 +381,7 @@ function createLive(opts){
     const st = g.game.st;
     const result = { winner: st.over, reason: st.reason };
     for (const u of [g.white, g.black]){ toUser(u.id, { t: 'snap', s: g.game.snapshot() }); toUser(u.id, { t: 'over', result }); byUser.delete(u.id); }
+    watched('over', g, result);
     for (const d of g.drivers) if (g.buddies[d.side] && Math.random() < 0.6) try { emote(g, d.side, 'gg'); } catch (e) {}
     games.delete(g.id);
     const record = {
@@ -526,6 +538,7 @@ function createLive(opts){
   }
   function drop(g, reason){
     g.done = true; games.delete(g.id);
+    watched('over', g, { winner: 'draw', reason });
     for (const u of [g.white, g.black]){
       if (byUser.get(u.id) === g.id) byUser.delete(u.id);
       toUser(u.id, { t: 'over', result: { winner: 'draw', reason } });
@@ -542,8 +555,9 @@ function createLive(opts){
     if (g.game.st.over) return finish(g);
     if (++g.snapT >= 3){
       g.snapT = 0;
-      const text = JSON.stringify({ t: 'snap', s: g.game.snapshot() }); // written out once for everyone watching
+      const s = g.game.snapshot(), text = JSON.stringify({ t: 'snap', s }); // written out once for everyone watching
       for (const u of [g.white, g.black]) for (const ws of sockets.get(u.id) || []) sendText(ws, text, true);
+      watched('frame', g, s);
     }
   }
   // setInterval drifts; keep an accumulator so 60 steps happen per real second on average

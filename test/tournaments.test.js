@@ -143,7 +143,8 @@ test('nobody moves: the game doesn\u2019t count; one side moves: the other loses
   const t = await start({ noShowMs: 300 }), a = t.player('a1'), b = t.player('b1');
   const id = await t.make(a, { rated: true }), A = await a.enter(id), B = await b.enter(id);
   const s = await a.saw(m => m.t === 'start', 'a game');
-  assert.equal(s.game.arena.id, id); assert.equal(s.game.rated, true); assert.equal(s.game.arena.firstMoveMs, 300);
+  assert.equal(s.game.arena.id, id); assert.equal(s.game.rated, true);
+  assert.ok(!JSON.stringify(await (await fetch(t.base + '/api/watch')).json()).includes(s.game.id), 'a game among friends isn\u2019t listed for watching'); assert.equal(s.game.arena.firstMoveMs, 300);
   // turn-based: White moves, Black never does
   const [w, wx, l] = s.game.side === 'w' ? [a, A, b] : [b, B, a], g = t.live.games.get(s.game.id);
   await until(() => { const m = launch(g, 'w'); if (m && !g.moves.length) wx.send(JSON.stringify(m)); return g.moves.length; }, 'White\u2019s move');
