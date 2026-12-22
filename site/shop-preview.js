@@ -121,6 +121,7 @@
 
   // ================= the sheet =================
   // opts: kits, boards, intros, board3d   the modules (kits.js, boards.js, intros.js, board3d.js)
+  //       later()                         a promise while board3d is still loading, else null
   //       perk(id)                        an entry of perks.js
   //       mine()                          {kit, board, intro}: what the player has on
   //       offer(kind, id)                 {name, blurb, badge, price, short, act, label}: what the bar shows for an item;
@@ -235,6 +236,7 @@
     function step(d) { setType(TYPES[(TYPES.indexOf(S.type) + d + TYPES.length) % TYPES.length]); }
     function setView(v) { S.view = v; resetCam(); if (v === 'intro') replay(!STILL); sync(); }
     function setDim(d) {
+      S.soon = false;
       if (d === '3d' && !open3d()) return;
       S.dim = d; store.set('squareless-shop-view', d); resetCam(); sync();
     }
@@ -280,6 +282,12 @@
     // ---- 3D ----
     function open3d() {
       if (b3) return true;
+      const soon = !no3d && opts.later && opts.later();
+      if (soon) { // stays in 2D until the scripts are in, then turns to 3D unless 2D was picked meanwhile
+        const at = S; at.soon = true;
+        soon.then(() => { if (S === at && at.soon && S.view !== 'intro' && open3d()) { S.dim = '3d'; resetCam(); sync(); } });
+        return false;
+      }
       const B3D = opts.board3d;
       if (!no3d && B3D) try { b3 = B3D.create($.host, { N, surface: 512, onLost: () => { drop3d(); if (S) { no3d = true; S.dim = '2d'; opts.toast('3D stopped on this device. Back to 2D.'); sync(); } } }); } catch (e) { b3 = null; }
       if (!b3) { no3d = true; opts.toast('Your browser can\u2019t show 3D here, so this stays in 2D.'); return false; }

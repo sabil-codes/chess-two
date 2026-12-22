@@ -343,6 +343,11 @@
   let resolveUser;
   C2.user = new Promise(r => { resolveUser = r; });
   C2.ready = fn => C2.user.then(fn);
+  // Scripts a page is usable without (the 3D ones), marked <script type="c2/later" src="...">: the browser skips them, and
+  // they load here, in their order, once the page has filled itself in. C2.later resolves when each has loaded or failed.
+  C2.later = C2.user.then(() => new Promise(ok => setTimeout(ok, 0))).then(() => Promise.all([...document.querySelectorAll('script[type="c2/later"]')].map(tag => new Promise(ok => {
+    const s = document.createElement('script'); s.async = false; s.onload = s.onerror = ok; s.src = tag.getAttribute('src'); document.head.append(s);
+  }))));
   whenRead(async () => {
     let user = null;
     try { user = (await C2.api('/api/session')).user; } catch (e) {}

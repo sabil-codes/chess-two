@@ -2424,7 +2424,8 @@ function kitOptions(){
   // the factory's kits and intros (site/content-pack.js) join kits.js and intros.js whichever loads first
   window.ChessTwoKitsAdopted = () => { if (window.ChessTwoKits) kitOptions(); };
   const cp = document.createElement('script');
-  cp.src = ASSET('content-pack.js'); cp.onerror = () => {};
+  // the whole pack only for a story match; every other game takes the one without the story
+  cp.src = ASSET(/[?&]story=/.test(location.search) ? 'content-pack.js' : 'content-items.js'); cp.onerror = () => {};
   cp.onload = () => { storyInit(); if (!st.running && !NET && el('ov-btn').textContent === 'Start game') quip('tips'); };
   document.head.appendChild(cp);
   const sc = document.createElement('script');
