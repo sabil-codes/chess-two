@@ -102,7 +102,7 @@
     { s: 'Dexter', x: 'The mattress.', c: 'dexClose', d: 2.3, a: { dex: 'hide' }, f: 'sadhorn' },
     { s: 'Moderator', x: 'That’s minus four thousand aura, live. Same desk tomorrow, same squares. He has no choice.', c: 'wideEnd', a: { mod: 'raise', kni: 'cheer' }, do: 'taken', f: 'newsjingle' },
   ];
-  const CHAT = ['chat is this real', 'he’s so cooked', 'W knight', 'skill issue (geometry)', 'source?? his own survey', 'bro only sees 32 squares', 'mod rook aura +900', 'crash out incoming', 'nah he’d draw', 'clanker opening tbh',
+  const CHAT = ['chat is this real', 'he’s so cooked', 'W knight', 'skill issue (geometry)', 'source?? his own survey', 'bro only sees 32 squares', 'mod rook aura +900', 'crash out incoming', 'nah he’d draw', 'toaster opening tbh',
     'lock in dexter', 'the mattress is mid', 'this is a canon event', 'bishop lore goes hard', '67', 'L-shaped W', 'forked on his own stream', 'someone castle him'];
   const HEAD = { Clerk: 'clerk', Judge: 'judge', Accused: 'accused', Prosecutor: 'pros', Juror: 'j1', Moderator: 'mod', Dexter: 'dex', Knight: 'kni', 'Caller, a pawn': 'cp', 'Caller, a queen': 'cq', Duck: 'duck', Frog: 'frog', Newt: 'newt' };
   const PNAME = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };

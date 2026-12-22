@@ -21,7 +21,7 @@
   function shout(text, rate, pitch) { if (A.film || !O.speak || !O.vol || !window.speechSynthesis) return; try { if (speechSynthesis.speaking) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text.toLowerCase()); u.rate = rate || 1.15; u.pitch = pitch === undefined ? .35 : pitch; u.volume = Math.min(1, O.vol / 80); speechSynthesis.speak(u); } catch (e) {} }
 
   // ---------- words over the picture ----------
-  const calls = [], pops = []; let toastT = 0, tickX = 0, tickW = 1, loreT = 6, hitT = 0;
+  const calls = [], pops = []; let toastT = 0, tickX = 0, tickW = 1, loreT = 6, loreI = Math.floor(Math.random() * 9), hitT = 0;
   function call(text, small, l, say) { const n = document.createElement('div'); n.innerHTML = `<span>${esc(text)}</span>${small ? `<small>${esc(small)}</small>` : ''}`; const box = $('#call'); while (calls.length) calls.pop().n.remove(); box.append(n); calls.push({ n, t: 0, l: l || 1.5, r: (Math.random() - .5) * (O.calm ? 0 : 7) }); if (say !== false) shout(text); }
   function feed(text, c) { const li = document.createElement('li'); li.textContent = text; if (c) li.className = c; const f = $('#feed'); f.append(li); while (f.children.length > 9) f.firstChild.remove(); }
   function pop(i) { if (!pics.length || window.C2LITE || O.calm && Math.random() < .6) return; if (pops.length > 1) pops.shift().n.remove(); const n = new Image(); n.alt = ''; n.src = pics[(i === undefined ? Math.floor(Math.random() * 99) : i) % pics.length]; const b = box.board; n.style.left = (b.x + (Math.random() < .5 ? .03 : .72) * b.w + Math.random() * .05 * b.w) + 'px'; n.style.top = (b.y + b.h * (.16 + Math.random() * .3)) + 'px'; $('#pops').append(n); pops.push({ n, t: 0, r: (Math.random() - .5) * 26 }); }
@@ -31,7 +31,7 @@
     for (let i = pops.length - 1; i >= 0; i--) { const c = pops[i]; c.t += dt; if (c.t > 1.9) { c.n.remove(); pops.splice(i, 1); continue; } c.n.style.transform = `rotate(${c.r + (O.calm ? 0 : Math.sin(c.t * 21) * 2.5)}deg) scale(${Math.min(1, c.t * 9) * (c.t > 1.7 ? Math.max(0, (1.9 - c.t) * 5) : 1)})`; }
     toastT -= dt; $('#toast').style.opacity = Math.max(0, Math.min(1, toastT * 4)); hitT = Math.max(0, hitT - dt * 5); $('#hitx').style.opacity = hitT;
     const s = $('#tick span'); tickX += dt * 62; if (!s.textContent || tickX > tickW) { const l = L.ERA[R.ERAS[Math.max(0, D.era)].id].lines.concat(L.GENERAL), i = Math.floor(Math.random() * l.length); s.textContent = [0, 1, 2, 3].map(k => l[(i + k * 5) % l.length]).join('   ///   '); tickX = 0; tickW = s.scrollWidth; } s.style.transform = `translateX(${-tickX}px)`;
-    if ((loreT -= dt) <= 0) { loreT = 11; const l = L.ERA[R.ERAS[Math.max(0, D.era)].id].lines; feed(l[Math.floor(Math.random() * l.length)], 'lore'); }
+    if ((loreT -= dt) <= 0) { loreT = 11; const l = L.ERA[R.ERAS[Math.max(0, D.era)].id].lines; feed(l[loreI++ % l.length], 'lore'); }
   }
   const who = s => D.mode === 'cpu' ? s === D.side ? 'You' : 'Computer' : s === 'w' ? 'White' : 'Black', nm = p => (p.side === 'w' ? 'White ' : 'Black ') + R.NAME[p.type], pick = l => l[Math.floor(Math.random() * l.length)];
 
