@@ -2,7 +2,7 @@
 // the words are all there, its files exist and stay small, and nothing of it loads until somebody asks.
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
-const ROOT = path.join(__dirname, '..'), DIR = path.join(ROOT, 'site', 'homecoming'), F = require('../site/homecoming/film.js'), read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
+const ROOT = path.join(__dirname, '..'), DIR = path.join(ROOT, 'site', 'homecoming'), F = require('../site/homecoming/film.js'), MEN = require('../site/homecoming/men.js'), read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 test('the mate in the sky is a real smothered mate', () => {
   const g = require('../engine/chess.js').create(F.MATE.fen), all = () => g.moves().map(m => m.uci);
@@ -13,26 +13,33 @@ test('the mate in the sky is a real smothered mate', () => {
 // a canvas that draws nothing but refuses numbers that are not numbers, the way a real one silently would not
 function fakeCanvas(w, h, log){
   const grad = { addColorStop(k, c){ assert.ok(k >= 0 && k <= 1 && !/NaN|undefined/.test(c), 'gradient ' + k + ' ' + c); } };
-  const ctx = new Proxy({ globalAlpha: 1 }, { get: (o, k) => k in o ? o[k] : /^create.*Gradient$/.test(String(k)) ? (...a) => { assert.ok(a.every(Number.isFinite), k + ' ' + a); return grad; } : k === 'createPattern' ? () => ({}) : (...a) => { log.n++; if (k === 'drawImage') assert.ok(a[0], 'draws a missing picture'); a.forEach(v => { if (typeof v === 'number') assert.ok(Number.isFinite(v), k + ' got ' + v); }); },
+  const ctx = new Proxy({ globalAlpha: 1 }, { get: (o, k) => k in o ? o[k] : /^create.*Gradient$/.test(String(k)) ? (...a) => { assert.ok(a.every(Number.isFinite), k + ' ' + a); return grad; } : k === 'createPattern' ? () => ({}) : k === 'createImageData' ? (iw, ih) => ({ width: iw, height: ih, data: new Uint8ClampedArray(iw * ih * 4) }) : (...a) => { log.n++; if (k === 'drawImage') assert.ok(a[0], 'draws a missing picture'); a.forEach(v => { if (typeof v === 'number') assert.ok(Number.isFinite(v), k + ' got ' + v); }); },
     set: (o, k, v) => { if (k === 'globalAlpha') assert.ok(v >= 0 && v <= 1.0001, 'alpha ' + v); o[k] = v; return true; } });
   return { width: w, height: h, getContext: () => ctx };
 }
 test('every second draws, wide and tall, with all pictures and with none', () => {
   const log = { n: 0 }, canvas = (w, h) => fakeCanvas(w, h, log), all = Object.fromEntries(F.ART.concat('grain').map(n => [n, { width: 2048, height: 1152 }]));
-  for (const [w, h] of [[1280, 720], [390, 844]]) for (const images of [all, {}]){ const film = F.create({ images, canvas }), c = canvas(w, h); for (let t = 0; t <= F.DUR; t += images === all ? .25 : 2) film.draw(c.getContext(), w, h, t); }
+  for (const [w, h] of [[1280, 720], [390, 844]]) for (const images of [all, {}]){ const film = F.create({ images, canvas, men: images === all ? MEN : undefined }), c = canvas(w, h); for (let t = 0; t <= F.DUR; t += images === all ? .5 : 2) film.draw(c.getContext(), w, h, t); }
   assert.ok(log.n > 1e4);
+});
+
+test('no clouds and no lines in the sky: the pieces are stars, three thousand each', () => {
+  const src = read('site/homecoming/film.js'), art = fs.readdirSync(path.join(DIR, 'art')); assert.ok(!art.some(f => /cloud/.test(f))); assert.doesNotMatch(src, /\.stroke\(|\.lineTo\(W \/|setLineDash/);
+  assert.equal(Buffer.from(MEN.data, 'base64').length, MEN.n * 6 * 10); assert.deepEqual(fs.readdirSync(path.join(DIR, 'art')).filter(f => f !== 'grain.png').map(f => f.replace('.webp', '')).sort(), F.ART.slice().sort(), 'no picture is left over');
 });
 
 test('the words: in order, never on top of each other, spoken as written', () => {
   const said = F.LINES.map(l => l.text).join(' ');
   for (const s of ["Why'd you want me to take you to homecoming?", 'kind of spaced out', "a lot going on inside your head", "I don't really get you", 'if anyone really does', 'really interesting', 'have a fun time', "Why'd you want to go with me?", 'I like playing games with you.', 'teach me the smothered mate', 'I definitely can']) assert.ok(said.includes(s), s);
   F.LINES.forEach((l, i) => { const n = F.LINES[i + 1]; assert.ok(!n || l.t + l.d <= n.t, l.id + ' runs into the next line'); assert.equal(F.caption(l.t + .3).text, l.text); });
+  const at = id => F.LINES.find(l => l.id === id); assert.ok(at('h1').t + at('h1').d <= 46.45, 'she is heard before he closes his eyes'); assert.ok(at('g3').t + at('g3').d <= 90.75, 'and he before he blinks again'); assert.ok(F.TURN >= at('h11').t + at('h11').d && F.TURN + 1.9 <= at('g5').t, 'he turns after her words and before his'); assert.ok(at('g6').t + at('g6').d <= 113);
+  for (const id of ['g1', 'h1', 'g4', 'h10', 'h11', 'g5', 'g6']) assert.ok(Math.abs(F.MOUTH[id].length / 12 - at(id).d) < .2, id + ': the lips last as long as the words');
   assert.equal(F.caption(20), null, 'the opening is left alone'); assert.equal(F.caption(94), null, 'so is the quiet after he blinks');
   assert.ok(F.STILLS.every((s, i) => s[1] <= F.DUR && (!i || s[0] > F.STILLS[i - 1][0])));
 });
 
 test('its files are there, and small enough to send to a phone', () => {
-  let kb = 0; for (const f of F.ART.map(n => 'art/' + n + '.webp').concat('art/grain.png', 'music.mp3', 'voices.mp3')) kb += fs.statSync(path.join(DIR, f)).size / 1024;
+  let kb = 0; for (const f of F.ART.map(n => 'art/' + n + '.webp').concat('art/grain.png', 'music.mp3', F.VOICES, 'men.js')) kb += fs.statSync(path.join(DIR, f)).size / 1024;
   assert.ok(kb < 6500, Math.round(kb) + ' KB');
 });
 

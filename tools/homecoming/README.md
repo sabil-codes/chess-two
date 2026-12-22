@@ -8,8 +8,10 @@ Nothing here runs on the site. Set `HC_WORK` to an empty working folder first; i
    simulation, her knotted hair is strands. The second has his arm down, for the later shot.
    Keep the faces in profile, in shadow, turned away or far off: these models look like mannequins from the front.
 3. `render.sh`: the hill, the grass and the moon (`scene.py`), five shots and the small pictures of faces that move. `POSE` turns heads and opens mouths.
-4. `sky.py <dir>` paints the night, the clouds, the clouds that become pieces, the town. `grade.py out <dir>` colours the Blender pictures.
-   Copy `<dir>/*.webp` and `grain.png` to `site/homecoming/art`.
+4. `night.py <dir>` paints the Milky Way, `sky.py <dir>` the town, the grass and the film grain, `grade.py out <dir>` colours the Blender pictures.
+   Copy `<dir>/*.webp` and `grain.png` to `site/homecoming/art`. `men.py site/homecoming/men.js` carves the six chessmen and sprinkles 3,000 stars on each.
+   Rules of the sky (asked for): no drawn clouds, no lines between stars. The pieces are only ever stars. The position hangs there, askew, from the first
+   wide shot (`omen` in film.js); the stars turn into pieces where they are, and move only after he has seen the pattern.
 5. `voices.py <folder with kokoro-v1.0.onnx and voices-v1.0.bin>` speaks the lines (Kokoro, Apache-2.0, blends of stock voices, nobody's own voice).
 6. `music.py <piano> voice site/homecoming/film.js <out>`: the music, written for this scene note by note in the file, and the voices as he hears them.
    Piano: npm `@audio-samples/piano-velocity1` to `5` (Salamander Grand Piano, Alexander Holm, CC BY 3.0; credited on /about), one per folder `1` to `5`.

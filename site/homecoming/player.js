@@ -75,7 +75,7 @@
     c.vis = function(){ if (D.hidden){ c.was = c.paused; hold(c, true); } else if (!c.was) hold(c, false); }; D.addEventListener('visibilitychange', c.vis);
     c.lev = function(){ if (c === cur) levels(c); }; root.addEventListener('squareless-audio', c.lev);
     // the sound has to be started by the same tap that opened the film, so it starts silent here and is rewound at the first picture
-    c.music = new root.Audio('/homecoming/music.mp3'); c.voices = new root.Audio('/homecoming/voices.mp3'); [c.music, c.voices].forEach(function(a){ a.preload = 'auto'; a.muted = true; var p = a.play(); if (p && p.catch) p.catch(function(){}); });
+    c.music = new root.Audio('/homecoming/music.mp3'); c.voices = new root.Audio('/homecoming/' + F.VOICES); [c.music, c.voices].forEach(function(a){ a.preload = 'auto'; a.muted = true; var p = a.play(); if (p && p.catch) p.catch(function(){}); });
     try { root.SquarelessMusic.hush(true); } catch (e) {} try { root.SquarelessVoices.stop(); } catch (e) {}
     D.body.classList.add('hc-on'); D.body.appendChild(b); levels(c); show(c); b.focus({ preventScroll: true });
     load(c).then(function(bad){
