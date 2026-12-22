@@ -71,3 +71,14 @@ test('low graphics, reduced motion and slow computers get the held pictures', as
   for (const o of [{ lite: true }, { reduce: true }]){ const p = page(o); p.w.SqHomecoming.play(); await settle(); p.step(2); assert.equal(p.w.SqHomecoming.mode, 'still'); }
   const p = page({}); p.w.SqHomecoming.play(); await settle(); p.step(20); assert.equal(p.w.SqHomecoming.mode, 'film', 'twenty pictures a second is fine'); p.step(20, 125); assert.equal(p.w.SqHomecoming.mode, 'still', 'eight is not');
 });
+test('new recordings of any length find their place, and one that cannot fit is refused in words', () => {
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'hc-')), SR = 16000, HOME = JSON.parse(read('tools/homecoming/lines.json')), run = stretch => {
+    const clips = {}; for (const l of F.LINES){ const n = Math.round((HOME[l.id].d * stretch(l.id) + .7) * SR), b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(SR, 24); b.writeUInt32LE(SR * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40);
+      for (let i = 0; i < n; i++){ const t = i / SR, on = t > .3 && t < n / SR - .4; b.writeInt16LE(on ? Math.round(9000 * Math.sin(t * 1100) * (.6 + .4 * Math.sin(t * 23))) : 0, 44 + i * 2); } clips[l.id] = path.join(dir, l.id + '.wav'); fs.writeFileSync(clips[l.id], b); }
+    fs.writeFileSync(path.join(dir, 'clips.json'), JSON.stringify(clips)); return require('node:child_process').spawnSync(process.execPath, [path.join(ROOT, 'tools/homecoming/voicemix.mjs'), path.join(DIR, 'film.js'), path.join(dir, 'clips.json'), path.join(dir, 'out')], { encoding: 'utf8' }); };
+  try {
+    let r = run(id => id === 'h3' ? 1.7 : id === 'g3' ? 1.3 : id === 'g2' ? .7 : 1.15); assert.equal(r.status, 0, r.stderr); const G = require(path.join(dir, 'out', 'film.js')), at = id => G.LINES.find(l => l.id === id);
+    G.LINES.forEach((l, i) => { const n = G.LINES[i + 1]; assert.equal(l.text, F.LINES[i].text); assert.ok(!n || l.t + l.d <= n.t, l.id + ' runs into the next line'); }); assert.ok(at('h1').t + at('h1').d <= 46.45 && at('g3').t + at('g3').d <= 90.75 && at('h9').t + at('h9').d < at('g2').t); assert.ok(G.TURN >= at('h11').t + at('h11').d && G.TURN + 1.9 <= at('g5').t); assert.ok(Math.abs(G.MOUTH.h11.length / 12 - at('h11').d) < .2);
+    r = run(id => id === 'h11' ? 3 : 1); assert.equal(r.status, 2); assert.match(r.stderr, /smothered mate.*too long/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

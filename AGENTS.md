@@ -455,4 +455,6 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - The story page loads it only on a press of `[data-homecoming=play]`, or at `/story#homecoming`. It never starts by itself for anyone.
 - The sky (asked for by Yasseen): no drawn clouds, no lines between stars. The chessmen are only ever stars (`men.js`, 3,000 each, made by tools/homecoming/men.py),
   added straight into the pixels (`put`, `men`, `shine`). The position hangs there loose and askew from the first wide shot; it moves only after he has noticed it.
+- Voices: `python3 tools/homecoming/studio_voices.py` on the Mac records them with Imagination Studio and commits; it rewrites `LINES` times, `TURN`, `VOICES` and
+  `MOUTH` in film.js, so keep those on one line each in the same form. Its seconds come from tools/homecoming/lines.json.
 - The smothered mate is real (Qg8+ Rxg8 Nf7#) and `test/homecoming.test.js` plays it. How the pictures were made: tools/homecoming/README.md.

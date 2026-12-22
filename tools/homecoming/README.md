@@ -12,7 +12,11 @@ Nothing here runs on the site. Set `HC_WORK` to an empty working folder first; i
    Copy `<dir>/*.webp` and `grain.png` to `site/homecoming/art`. `men.py site/homecoming/men.js` carves the six chessmen and sprinkles 3,000 stars on each.
    Rules of the sky (asked for): no drawn clouds, no lines between stars. The pieces are only ever stars. The position hangs there, askew, from the first
    wide shot (`omen` in film.js); the stars turn into pieces where they are, and move only after he has seen the pattern.
-5. `voices.py <folder with kokoro-v1.0.onnx and voices-v1.0.bin>` speaks the lines (Kokoro, Apache-2.0, blends of stock voices, nobody's own voice).
+5. The voices. **On the Mac, with Imagination Studio open:** `python3 tools/homecoming/studio_voices.py`. It records four takes of every line through
+   `tools/voices/studio.py`, chooses a voice for each of them, fits the lines into the film (`voicemix.mjs`: times, lips, the turn of his head, the way he
+   hears her while he drifts), runs the scene's tests, commits, and opens a page to watch the scene and swap takes. Nothing is recorded twice, nothing is
+   deployed. Who they are: `homecoming-him` and `homecoming-her` in `tools/voices/studio-voices.json`. How each line is said, and its second: `lines.json`.
+   The voices in the repo until then come from `voices.py <folder with kokoro-v1.0.onnx and voices-v1.0.bin>` (Kokoro, Apache-2.0, blends of stock voices, nobody's own voice).
 6. `music.py <piano> voice site/homecoming/film.js <out>`: the music, written for this scene note by note in the file, and the voices as he hears them.
    Piano: npm `@audio-samples/piano-velocity1` to `5` (Salamander Grand Piano, Alexander Holm, CC BY 3.0; credited on /about), one per folder `1` to `5`.
    Copy `music.mp3` and `voices.mp3`; `mouth.json` is the `MOUTH` table in film.js.
