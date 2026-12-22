@@ -1,0 +1,1828 @@
+{
+  "about": "Where and when each story opponent stands on the map, the miniature set they play in (site/story/sets.js), the chessman on their stop, the match, and facts a player can check. tag: fact, legend or debated. match.fen is a normal chess position turned into starting places, match.params are engine settings that already exist (engine/engine.js SCHEMA), match.timing and match.mode are optional, match.note is the house note shown before the game.",
+  "places": {
+    "mahout": {
+      "city": "Kannauj",
+      "country": "India",
+      "lat": 27.06,
+      "lon": 79.92,
+      "year": "About 625",
+      "set": "kannauj",
+      "opts": {},
+      "piece": "b",
+      "style": "india",
+      "facts": [
+        {
+          "text": "Chaturanga means having four limbs: elephants, horses, chariots and foot soldiers.",
+          "url": "https://iranicaonline.org/articles/chess",
+          "tag": "fact"
+        },
+        {
+          "text": "The old Indian board, the ashtapada, was eight by eight and all one colour.",
+          "url": "https://en.wikipedia.org/wiki/Chaturanga",
+          "tag": "fact"
+        },
+        {
+          "text": "How the first elephants moved is uncertain: three different moves are recorded.",
+          "url": "https://en.wikipedia.org/wiki/Chaturanga",
+          "tag": "debated"
+        }
+      ],
+      "match": {
+        "fen": "rnb1kbnr/pppppppp/8/8/8/8/PPPPPPPP/RNB1KBNR",
+        "params": {
+          "pawnFirstPush": 1.05
+        },
+        "note": "In early India the piece beside the king took one small slanting step. Our board has no piece like that, so both seats stay empty until a pawn earns one. Pawns take one step at a time."
+      }
+    },
+    "kavi": {
+      "city": "Kannauj",
+      "country": "India",
+      "lat": 26.2,
+      "lon": 79.2,
+      "year": "About 625",
+      "set": "kannauj",
+      "opts": {},
+      "piece": "n",
+      "style": "india",
+      "facts": [
+        {
+          "text": "Around 625 the poet Bana wrote that in King Harsha's peaceful land only game boards taught the positions of an army.",
+          "url": "https://www.worldhistory.org/article/2793/the-history-of-chess/",
+          "tag": "fact"
+        },
+        {
+          "text": "Whether he meant chess itself is still debated.",
+          "url": "https://en.wikipedia.org/wiki/Harshacharita",
+          "tag": "debated"
+        },
+        {
+          "text": "No early chess pieces have been found in India itself.",
+          "url": "https://www.metmuseum.org/exhibitions/listings/2011/the-game-of-kings-medieval-ivory-chessmen-from-the-isle-of-lewis/exhibition-blog/game-of-kings/blog/shah-mat",
+          "tag": "fact"
+        }
+      ],
+      "match": {
+        "fen": "rn2k1nr/pppppppp/2b2b2/8/8/2B2B2/PPPPPPPP/RN2K1NR",
+        "params": {
+          "pawnFirstPush": 1.05
+        },
+        "note": "In early India the piece beside the king took one small slanting step. Our board has no piece like that, so both seats stay empty until a pawn earns one. The poet has set his elephants out in front."
+      }
+    },
+    "envoy": {
+      "city": "Ctesiphon",
+      "country": "Persia (now Iraq)",
+      "lat": 33.094,
+      "lon": 44.581,
+      "year": "A tale set in the 500s",
+      "set": "ctesiphon",
+      "opts": {},
+      "piece": "r",
+      "style": "persia",
+      "facts": [
+        {
+          "text": "In a Middle Persian tale an Indian king tests the Persian court with a chess set that has no rules attached.",
+          "url": "https://www.iranicaonline.org/articles/wizarisn-catrang-nihisn-ardaxir/",
+          "tag": "legend"
+        },
+        {
+          "text": "In the tale the pieces are sixteen of emerald and sixteen of ruby.",
+          "url": "https://www.iranicaonline.org/articles/wizarisn-catrang-nihisn-ardaxir/",
+          "tag": "legend"
+        },
+        {
+          "text": "Historians doubt the story as history. They love it as a story.",
+          "url": "https://www.iranicaonline.org/articles/wizarisn-catrang-nihisn-ardaxir/",
+          "tag": "fact"
+        }
+      ],
+      "match": {
+        "fen": "rnb1kbnr/pppppppp/8/8/8/8/PPPPPPPP/RNB1KBNR",
+        "params": {
+          "pawnFirstPush": 1.05
+        },
+        "note": "In the Persian game the piece beside the king took one small slanting step. Our board has no piece like that, so both seats stay empty until a pawn earns one. The envoy brought sixteen of ruby and sixteen of emerald."
+      }
+    },
+    "vizier": {
+      "city": "Ctesiphon",
+      "country": "Persia (now Iraq)",
+      "lat": 32.2,
+      "lon": 45.9,
+      "year": "A tale set in the 500s",
+      "set": "ctesiphon",
+      "opts": {},
+      "piece": "k",
+      "style": "persia",
+      "facts": [
+        {
+          "text": "In the tale the sage Wuzurgmihr explains the game, wins three times, then sends back a puzzle of his own: backgammon.",
+          "url": "https://www.iranicaonline.org/articles/wizarisn-catrang-nihisn-ardaxir/",
+          "tag": "legend"
+        },
+        {
+          "text": "Check comes from the Persian shah, king.",
+          "url": "https://www.iranicaonline.org/?p=7574",
+          "tag": "fact"
+        },
+        {
+          "text": "Shah mat more likely means the king is helpless than that the king is dead.",
+          "url": "https://www.iranicaonline.org/?p=7574",
+          "tag": "debated"
+        }
+      ],
+      "match": {
+        "fen": "r1b1kb1r/pppppppp/2n2n2/8/8/8/PPPPPPPP/RNB1KBNR",
+        "params": {
+          "pawnFirstPush": 1.05
+        },
+        "note": "In the Persian game the piece beside the king took one small slanting step. Our board has no piece like that, so both seats stay empty until a pawn earns one. The vizier has already worked out the first move, so his knights start forward."
+      }
+    },
+    "aladli": {
+      "city": "Samarra",
+      "country": "Iraq",
+      "lat": 34.2,
+      "lon": 43.87,
+      "year": "About 847",
+      "set": "baghdad",
+      "opts": {},
+      "piece": "n",
+      "style": "shatranj",
+      "facts": [
+        {
+          "text": "Al-Adli wrote the first known book on chess, about 842. It is lost; later books quote it.",
+          "url": "https://en.wikipedia.org/wiki/Al-Adli",
+          "tag": "fact"
+        },
+        {
+          "text": "Around 847, already old, he lost to ar-Razi in front of the caliph.",
+          "url": "https://en.wikipedia.org/wiki/Shatranj",
+          "tag": "fact"
+        },
+        {
+          "text": "The best players formed a class of their own, the aliyat. For a time he was its only member.",
+          "url": "https://en.wikipedia.org/wiki/Shatranj",
+          "tag": "fact"
+        }
+      ],
+      "match": {
+        "fen": "rnb1kbnr/pppppppp/8/8/8/8/PPPPPPPP/RNB1KBNR",
+        "params": {
+          "pawnFirstPush": 1.05
+        },
+        "note": "In shatranj the piece beside the king took one small slanting step. Our board has no piece like that, so both seats stay empty until a pawn earns one."
+      }
+    },
+    "mawardi": {
+      "city": "Baghdad",
+      "country": "Iraq",
+      "lat": 33.34,
+      "lon": 44.39,
+      "year": "About 905",
+      "set": "baghdad",
+      "opts": {},
+      "piece": "r",
+      "style": "shatranj",
+      "facts": [
+        {
+          "text": "Some time between 902 and 908 the champion al-Mawardi met a newcomer at the caliph's court in Baghdad, and lost his place.",
+          "url": "https://en.wikipedia.org/wiki/As-Suli",
+          "tag": "fact"
+        },
+        {
+          "text": "Old Baghdad players had set battle arrays for the opening, called ta'biyat.",
+          "url": "https://en.wikipedia.org/wiki/Shatranj",
+          "tag": "fact"
+        },
+        {
+          "text": "In shatranj you could also win by taking everything but the king.",
+          "url": "https://en.wikipedia.org/wiki/Shatranj",
+          "tag": "fact"
+        }
+      ],
+      "match": {
+        "fen": "r1b1kb1r/pp3ppp/2nppn2/2p5/5P2/2NPPN2/PPP3PP/R1B1KB1R",
+        "params": {
+          "pawnFirstPush": 1.05
+        },
+        "note": "In shatranj the piece beside the king took one small slanting step. Our board has no piece like that, so both seats stay empty until a pawn earns one. Both sides begin from a battle array, already marched forward."
+      }
+    },
+    "suli": {
+      "city": "Baghdad",
+      "country": "Iraq",
+      "lat": 32.6,
+      "lon": 43.1,
+      "year": "About 908",
+      "set": "baghdad",
+      "opts": {},
+      "piece": "q",
+      "style": "shatranj",
+      "facts": [
+        {
+          "text": "As-Suli beat the champion al-Mawardi at the caliph's court. To play like as-Suli became the highest praise.",
+          "url": "https://en.wikipedia.org/wiki/As-Suli",
+          "tag": "fact"
+        },
+        {
+          "text": "He boasted that nobody on earth had solved his Diamond unless he had taught them.",
+          "url": "https://en.wikipedia.org/wiki/As-Suli",
+          "tag": "fact"
+        },
+        {
+          "text": "Its solution is credited to the grandmaster Yuri Averbakh, about a thousand years later.",
+          "url": "https://www.chess.com/blog/introuble2/abu-bakr-bin-yahya-al-suli-and-his-diamond-mansuba",
+          "tag": "fact"
+        }
+      ],
+      "match": {
+        "fen": "2r1k1r1/ppp2ppp/2nb1n2/8/8/2NB1N2/PPP2PPP/2R1K1R1",
+        "params": {
+          "pawnFirstPush": 1.05
+        },
+        "note": "In shatranj the piece beside the king took one small slanting step. Our board has no piece like that, so both seats stay empty until a pawn earns one. A small, sharp position, in the spirit of his problems."
+      }
+    },
+    "sumi": {
+      "city": "Nara",
+      "country": "Japan",
+      "lat": 34.683,
+      "lon": 135.831,
+      "year": "1058",
+      "set": "nara",
+      "opts": {},
+      "piece": "p",
+      "style": "shogi",
+      "facts": [
+        {
+          "text": "The oldest known shogi pieces were found in a well at Kofuku-ji temple in Nara, beside a wooden label dated 1058.",
+          "url": "https://www.pref.nara.jp/secure/292352/R4-6-shogikoma.pdf",
+          "tag": "fact"
+        },
+        {
+          "text": "They were cut from old writing tablets and inked by hand, already five-sided.",
+          "url": "https://en.wikipedia.org/wiki/History_of_shogi",
+          "tag": "fact"
+        },
+        {
+          "text": "Later Japanese chess lets you drop captured pieces back in as your own. Nobody knows when that began.",
+          "url": "https://en.wikipedia.org/wiki/Shogi",
+          "tag": "debated"
+        }
+      ],
+      "match": {
+        "fen": "rnb1kbnr/8/pppppppp/8/8/PPPPPPPP/8/RNB1KBNR",
+        "params": {
+          "pawnFirstPush": 1.05
+        },
+        "note": "In Japan the pawns line up a row further forward, and so do yours. Dropping captured pieces back in is a rule our board does not have, so what is taken stays taken."
+      }
+    },
+    "teahouse": {
+      "city": "Kaifeng",
+      "country": "China",
+      "lat": 34.8,
+      "lon": 114.31,
+      "year": "About 1105",
+      "set": "kaifeng",
+      "opts": {},
+      "piece": "r",
+      "style": "xiangqi",
+      "facts": [
+        {
+          "text": "Chinese chess, xiangqi, is played on the points where the lines cross, not in the squares.",
+          "url": "https://sites.asiasociety.org/arts/asiangames/war02.html",
+          "tag": "fact"
+        },
+        {
+          "text": "Its cannon was first a stone-throwing catapult: it captures by jumping over one piece.",
+          "url": "https://en.wikipedia.org/wiki/Xiangqi",
+          "tag": "fact"
+        },
+        {
+          "text": "Bronze sets from about 1100 carry a character on one side and a picture on the other.",
+          "url": "https://babelstone.co.uk/Blog/2008/07/tangut-chess.html",
+          "tag": "fact"
+        }
+      ],
+      "match": {
+        "fen": "rnb1kbnr/8/1r5r/p1p1p1p1/P1P1P1P1/1R5R/8/RNB1KBNR",
+        "params": {
+          "pawnFirstPush": 1.05
+        },
+        "note": "Five foot soldiers a side, as in xiangqi. The real cannon captures by jumping over a piece. Ours has no such move, so two extra rooks stand on the cannons' points."
+      }
+    },
+    "ras": {
+      "city": "Chelekot",
+      "country": "Ethiopia",
+      "lat": 13.367,
+      "lon": 39.467,
+      "year": "1810",
+      "set": "chelekot",
+      "opts": {},
+      "piece": "k",
+      "style": "senterej",
+      "facts": [
+        {
+          "text": "In 1810 a British visitor, Henry Salt, wrote that the Ras of Tigray was always at chess when he was not busy.",
+          "url": "https://kwx.liehendr.com/content/wikisource_en_all_maxi_2022-09/A/Page%3AA_voyage_to_Abyssinia_(Salt).djvu/264",
+          "tag": "fact"
+        },
+        {
+          "text": "Salt was told the way to win his favour was to learn the game and make sure he never lost.",
+          "url": "https://kwx.liehendr.com/content/wikisource_en_all_maxi_2022-09/A/Page%3AA_voyage_to_Abyssinia_(Salt).djvu/264",
+          "tag": "fact"
+        },
+        {
+          "text": "Ethiopian chess, senterej, began with both sides moving at once, as fast as they liked, until the first capture.",
+          "url": "https://en.wikipedia.org/wiki/Senterej",
+          "tag": "fact"
+        }
+      ],
+      "match": {
+        "fen": "rnb1kbnr/pppppppp/8/8/8/8/PPPPPPPP/RNB1KBNR",
+        "params": {
+          "pawnFirstPush": 1.05
+        },
+        "timing": "realtime",
+        "note": "No turns! In Ethiopia both sides moved at once until the first capture. Here the whole game is live, and every launch costs energy."
+      }
+    },
+    "quill": {
+      "city": "Einsiedeln Abbey",
+      "country": "Switzerland",
+      "lat": 47.13,
+      "lon": 8.75,
+      "year": "About 997",
+      "set": "einsiedeln",
+      "opts": {},
+      "piece": "q",
+      "style": "medieval",
+      "facts": [
+        {
+          "text": "A Latin poem kept at Einsiedeln Abbey, written about 997, is the earliest known European text on chess.",
+          "url": "https://en.wikipedia.org/wiki/Versus_de_scachis",
+          "tag": "fact"
+        },
+        {
+          "text": "It is the first to call the king's neighbour a queen.",
+          "url": "https://www.metmuseum.org/en/perspectives/chessboard",
+          "tag": "fact"
+        },
+        {
+          "text": "It praises chess as a game with no dice and no cheating. Its colours are white and red.",
+          "url": "https://antigonejournal.com/2022/02/versus-de-scachis-chess/",
+          "tag": "fact"
+        }
+      ],
+      "match": {
+        "fen": "rnb1kbnr/pppppppp/8/8/8/8/PPPPPPPP/RNB1KBNR",
+        "params": {
+          "pawnFirstPush": 1.05
+        },
+        "note": "In the abbey's poem the piece beside the king took one small slanting step. Our board has no piece like that, so both seats stay empty until a pawn earns one."
+      }
+    },
+    "warder": {
+      "city": "Trondheim",
+      "country": "Norway",
+      "lat": 63.43,
+      "lon": 10.4,
+      "year": "About 1175",
+      "set": "trondheim",
+      "opts": {},
+      "piece": "r",
+      "style": "lewis",
+      "facts": [
+        {
+          "text": "The Lewis hoard holds 93 objects: 78 chess pieces, 14 gaming counters and one buckle.",
+          "url": "https://www.nms.ac.uk/explore-our-collections/stories/scottish-history-and-archaeology/lewis-chess-pieces/",
+          "tag": "fact"
+        },
+        {
+          "text": "Most are walrus ivory, probably carved in Norway, perhaps Trondheim, about 1150 to 1200.",
+          "url": "https://www.britishmuseum.org/collection/term/BIOG69713",
+          "tag": "debated"
+        },
+        {
+          "text": "Some of the rooks are warriors biting their shields, like the berserkers of the sagas.",
+          "url": "https://www.metmuseum.org/exhibitions/listings/2011/the-game-of-kings-medieval-ivory-chessmen-from-the-isle-of-lewis/exhibition-blog/game-of-kings/blog/armed-to-the-teeth",
+          "tag": "fact"
+        }
+      ],
+      "match": {
+        "fen": "rnbrkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBRKBNR",
+        "params": {
+          "pawnFirstPush": 1.05
+        },
+        "note": "The queens stay in the carver's workshop. A third warder guards each king instead. That part is our joke, not history."
+      }
+    },
+    "alfonso": {
+      "city": "Seville",
+      "country": "Spain",
+      "lat": 37.38,
+      "lon": -5.99,
+      "year": "1283",
+      "set": "seville",
+      "opts": {},
+      "piece": "k",
+      "style": "alfonso",
+      "facts": [
+        {
+          "text": "His Book of Games was begun and finished in Seville, says its last page, in 1283.",
+          "url": "https://core.ac.uk/download/187421751.pdf",
+          "tag": "fact"
+        },
+        {
+          "text": "It holds 103 chess problems and about 150 painted miniatures. Women, men, Christians, Muslims and Jews all play.",
+          "url": "https://repository.arizona.edu/handle/10150/194159",
+          "tag": "fact"
+        },
+        {
+          "text": "Its Great Chess uses a 12 by 12 board with lions, giraffes and unicorns.",
+          "url": "https://dialnet.unirioja.es/descarga/articulo/8019898.pdf",
+          "tag": "fact"
+        }
+      ],
+      "match": {
+        "fen": "rnb1kbnr/ppp2ppp/3pp3/8/8/3PP3/PPP2PPP/RNB1KBNR",
+        "params": {},
+        "note": "The king's book lets a pawn take two steps at first, so yours can too. His queen still took one small slanting step, so both queens sit this one out. No giraffes yet."
+      }
+    },
+    "rabiosa": {
+      "city": "Valencia",
+      "country": "Spain",
+      "lat": 39.475,
+      "lon": -0.375,
+      "year": "About 1475",
+      "set": "valencia",
+      "opts": {},
+      "piece": "q",
+      "style": "newchess",
+      "facts": [
+        {
+          "text": "Around 1475 a poem from Valencia, Scachs d'amor, set out a game with the modern queen and bishop: 64 verses, one for each square.",
+          "url": "https://scachsdamor.org/",
+          "tag": "fact"
+        },
+        {
+          "text": "People called it the queen's chess, or chess of the mad queen.",
+          "url": "https://www.ehumanista.ucsb.edu/sites/secure.lsit.ucsb.edu.span.d7_eh/files/sitefiles/ehumanista/volume5/GomezIvanov.pdf",
+          "tag": "fact"
+        },
+        {
+          "text": "Some see Queen Isabella behind the new piece. No document proves it.",
+          "url": "https://en.chessbase.com/post/scachs-damor-poem-part-3",
+          "tag": "debated"
+        }
+      ],
+      "match": {
+        "fen": "rnb1kbnr/ppp1pppp/8/3q4/3Q4/8/PPP1PPPP/RNB1KBNR",
+        "params": {},
+        "note": "She runs! The queens are back on the board, already out in the middle, and it is your move."
+      }
+    },
+    "lucena": {
+      "city": "Salamanca",
+      "country": "Spain",
+      "lat": 40.961,
+      "lon": -5.667,
+      "year": "About 1497",
+      "set": "salamanca",
+      "opts": {},
+      "piece": "n",
+      "style": "newchess",
+      "facts": [
+        {
+          "text": "His book of about 1497 is the oldest surviving printed guide to modern chess. It holds 150 positions.",
+          "url": "https://www.sothebys.com/buy/ffe7b3ee-4c38-4a8a-b34b-da3fecf72d30/lots/18a74f31-d1c7-4e1b-bb3e-aa946f3cc760",
+          "tag": "fact"
+        },
+        {
+          "text": "It tells you to seat your opponent facing the light, and to keep a single candle on your own left.",
+          "url": "https://www.ehumanista.ucsb.edu/sites/secure.lsit.ucsb.edu.span.d7_eh/files/sitefiles/ehumanista/volume5/GomezIvanov.pdf",
+          "tag": "fact"
+        },
+        {
+          "text": "Half the volume is a mock lecture about love.",
+          "url": "https://www.ehumanista.ucsb.edu/sites/secure.lsit.ucsb.edu.span.d7_eh/files/sitefiles/ehumanista/volume5/GomezIvanov.pdf",
+          "tag": "fact"
+        }
+      ]
+    },
+    "ruylopez": {
+      "city": "Madrid",
+      "country": "Spain",
+      "lat": 40.418,
+      "lon": -3.714,
+      "year": "About 1575",
+      "set": "madrid",
+      "opts": {},
+      "piece": "b",
+      "style": "newchess",
+      "facts": [
+        {
+          "text": "Ruy Lopez, a priest from Zafra, published his chess book in 1561. It brought the word gambit into chess.",
+          "url": "https://en.wikipedia.org/wiki/Ruy_L%C3%B3pez_de_Segura",
+          "tag": "fact"
+        },
+        {
+          "text": "About 1575 the Italian Leonardo and others beat him at the court of Philip II in Madrid.",
+          "url": "https://en.wikipedia.org/wiki/Ruy_L%C3%B3pez_de_Segura",
+          "tag": "fact"
+        },
+        {
+          "text": "The opening named after him is still one of the most played there is.",
+          "url": "https://en.wikipedia.org/wiki/Ruy_Lopez",
+          "tag": "fact"
+        }
+      ],
+      "match": {
+        "fen": "r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R",
+        "turn": "b",
+        "params": {},
+        "note": "The opening named after him is already on the board: king's pawn, knight, bishop. He moves next."
+      }
+    },
+    "greco": {
+      "city": "London",
+      "country": "United Kingdom",
+      "lat": 51.513,
+      "lon": -0.092,
+      "year": "1623",
+      "set": "london1623",
+      "opts": {},
+      "piece": "n",
+      "style": "early",
+      "facts": [
+        {
+          "text": "Greco, from Calabria, travelled Europe selling handwritten books of his traps. In London, about 1623, he began writing out whole games.",
+          "url": "https://en.wikipedia.org/wiki/Gioachino_Greco",
+          "tag": "fact"
+        },
+        {
+          "text": "His sparkling games may be composed examples rather than real contests. Nobody is sure.",
+          "url": "https://en.wikipedia.org/wiki/Gioachino_Greco",
+          "tag": "debated"
+        },
+        {
+          "text": "They were printed only after his death: London 1656, Paris 1669.",
+          "url": "https://en.wikipedia.org/wiki/Gioachino_Greco",
+          "tag": "fact"
+        }
+      ],
+      "match": {
+        "fen": "rnbqkbnr/pppp1ppp/8/4p3/4PP2/8/PPPP2PP/RNBQKBNR",
+        "turn": "b",
+        "params": {},
+        "note": "A King's Gambit, one of his favourite weapons. This time the free pawn is yours to give."
+      }
+    },
+    "philidor": {
+      "city": "Paris",
+      "country": "France",
+      "lat": 48.863,
+      "lon": 2.336,
+      "year": "1749",
+      "set": "cafe",
+      "opts": {
+        "era": "old"
+      },
+      "piece": "p",
+      "style": "regence",
+      "facts": [
+        {
+          "text": "In 1749 he wrote of the pawns: \"ils sont l'ame des Echecs\", they are the soul of chess.",
+          "url": "https://chesshistory.com/winter/extra/philidor.html",
+          "tag": "fact"
+        },
+        {
+          "text": "He was a successful opera composer; his Tom Jones was staged in 1765.",
+          "url": "https://en.wikipedia.org/wiki/Fran%C3%A7ois-Andr%C3%A9_Danican_Philidor",
+          "tag": "fact"
+        },
+        {
+          "text": "In London in May 1783 he played three games at once in a blindfold show.",
+          "url": "https://en.wikipedia.org/wiki/Fran%C3%A7ois-Andr%C3%A9_Danican_Philidor",
+          "tag": "fact"
+        }
+      ],
+      "match": {
+        "fen": "r1b1k1nr/pppppppp/8/8/8/8/PPPPPPPP/R1B1K1NR",
+        "params": {},
+        "note": "The queens, a knight and a bishop from each side have gone to the opera. Listen to the pawns."
+      }
+    },
+    "turk": {
+      "city": "Schönbrunn Palace, Vienna",
+      "country": "Austria",
+      "lat": 48.185,
+      "lon": 16.312,
+      "year": "1770",
+      "set": "schonbrunn",
+      "opts": {},
+      "piece": "q",
+      "style": "turk",
+      "facts": [
+        {
+          "text": "Wolfgang von Kempelen showed his chess automaton at Maria Theresa's court in Vienna in 1770.",
+          "url": "https://www.lindahall.org/about/news/scientist-of-the-day/wolfgang-von-kempelen",
+          "tag": "fact"
+        },
+        {
+          "text": "A strong player was hidden inside the cabinet, following the game by magnets under the board.",
+          "url": "https://en.wikipedia.org/wiki/Mechanical_Turk",
+          "tag": "fact"
+        },
+        {
+          "text": "It toured for over eighty years and burned in Philadelphia in 1854.",
+          "url": "https://www.lindahall.org/about/news/scientist-of-the-day/wolfgang-von-kempelen",
+          "tag": "fact"
+        }
+      ]
+    },
+    "staunton": {
+      "city": "Paris",
+      "country": "France",
+      "lat": 48.863,
+      "lon": 2.3364,
+      "year": "1843",
+      "set": "cafe",
+      "opts": {
+        "era": "old",
+        "chess": "staunton"
+      },
+      "piece": "r",
+      "style": "staunton",
+      "facts": [
+        {
+          "text": "Staunton won 11 games, lost 6 and drew 4 against Saint-Amant in Paris at the end of 1843.",
+          "url": "https://en.wikipedia.org/wiki/Howard_Staunton",
+          "tag": "fact"
+        },
+        {
+          "text": "The match was held at the Cercle des Échecs, which adjoined the Café de la Régence. One game took 14 and a half hours over two days.",
+          "url": "https://billwallchess.blogspot.com/2020/11/pierre-charles-fournier-de-saint-amant.html",
+          "tag": "fact"
+        },
+        {
+          "text": "The chess set named after Staunton was designed and registered by Nathaniel Cooke in 1849. Staunton promoted it and signed the boxes.",
+          "url": "https://en.wikipedia.org/wiki/Howard_Staunton",
+          "tag": "fact"
+        }
+      ]
+    },
+    "anderssen": {
+      "city": "London",
+      "country": "United Kingdom",
+      "lat": 51.5165,
+      "lon": -0.1455,
+      "year": "1851",
+      "set": "club",
+      "opts": {
+        "wall": "#4a2f3a",
+        "out": "#d8e4ec",
+        "arch": "round",
+        "chess": "staunton",
+        "hat": "tophat"
+      },
+      "piece": "b",
+      "style": "staunton",
+      "facts": [
+        {
+          "text": "Anderssen, a mathematics teacher from Breslau, won the 1851 knockout and about £335, two-thirds of the £500 prize fund.",
+          "url": "https://en.wikipedia.org/wiki/Adolf_Anderssen",
+          "tag": "fact"
+        },
+        {
+          "text": "His Immortal Game, dated 21 June 1851 in London, gave up a bishop, both rooks and the queen before mating Kieseritzky.",
+          "url": "https://en.wikipedia.org/wiki/Adolf_Anderssen",
+          "tag": "fact"
+        },
+        {
+          "text": "The next year in Berlin he played another classic against Jean Dufresne, now called the Evergreen Game.",
+          "url": "https://en.wikipedia.org/wiki/Adolf_Anderssen",
+          "tag": "fact"
+        }
+      ]
+    },
+    "blackburne": {
+      "city": "Manchester",
+      "country": "United Kingdom",
+      "lat": 53.4808,
+      "lon": -2.2426,
+      "year": "1861",
+      "set": "club",
+      "opts": {
+        "wall": "#2a2a34",
+        "out": "#5a6a84",
+        "crowd": 8
+      },
+      "piece": "n",
+      "style": "staunton",
+      "facts": [
+        {
+          "text": "After Paulsen's November 1861 visit to Manchester, Blackburne tried blindfold chess himself. A local paper confirms three games at once on 7 December.",
+          "url": "https://chessmail.com/blackburne/Blackburne-blindfold.html",
+          "tag": "fact"
+        },
+        {
+          "text": "By late January 1862 he was playing ten opponents at once without seeing the boards.",
+          "url": "https://chessmail.com/blackburne/Blackburne-blindfold.html",
+          "tag": "fact"
+        },
+        {
+          "text": "He was nicknamed the Black Death after Vienna 1873, for his large black beard and his attacking style.",
+          "url": "https://en.wikipedia.org/wiki/Joseph_Henry_Blackburne",
+          "tag": "fact"
+        }
+      ]
+    },
+    "zukertort": {
+      "city": "London",
+      "country": "United Kingdom",
+      "lat": 51.5099,
+      "lon": -0.134,
+      "year": "1883",
+      "set": "club",
+      "opts": {
+        "wall": "#3a2f4a",
+        "clock": 1,
+        "demo": 1
+      },
+      "piece": "n",
+      "style": "staunton",
+      "facts": [
+        {
+          "text": "Zukertort scored 22 out of 26 to finish three points clear of Steinitz, which set up their 1886 title match.",
+          "url": "https://en.wikipedia.org/wiki/Johannes_Zukertort",
+          "tag": "fact"
+        },
+        {
+          "text": "He had first place secured after 23 rounds, then lost his last three games.",
+          "url": "https://en.chessbase.com/newsroom/post/london-1883-prelude-to-the-first-world-championship-match-april-26-1883-june-23-1883",
+          "tag": "fact"
+        },
+        {
+          "text": "London 1883 was the first tournament to use a double-sided chess clock, built by Thomas Bright Wilson of Manchester.",
+          "url": "https://en.wikipedia.org/wiki/London_1883_chess_tournament",
+          "tag": "fact"
+        }
+      ]
+    },
+    "morphy": {
+      "city": "Paris",
+      "country": "France",
+      "lat": 48.8687,
+      "lon": 2.3353,
+      "year": "1858",
+      "set": "opera",
+      "opts": {},
+      "piece": "q",
+      "style": "staunton",
+      "facts": [
+        {
+          "text": "Morphy beat the Duke of Brunswick and Count Isouard, who chose their moves together, in 17 moves during an opera.",
+          "url": "https://en.wikipedia.org/wiki/Opera_Game",
+          "tag": "fact"
+        },
+        {
+          "text": "Nobody is certain which opera was on. Norma and The Barber of Seville are the main candidates.",
+          "url": "https://en.wikipedia.org/wiki/Opera_Game",
+          "tag": "fact"
+        },
+        {
+          "text": "In Paris that December Morphy beat Adolf Anderssen by seven wins to two, with two draws.",
+          "url": "https://en.wikipedia.org/wiki/Paul_Morphy",
+          "tag": "fact"
+        }
+      ]
+    },
+    "steinitz": {
+      "city": "New York",
+      "country": "United States",
+      "lat": 40.7359,
+      "lon": -73.993,
+      "year": "1886",
+      "set": "club",
+      "opts": {
+        "demo": 1,
+        "wall": "#2f4a3a",
+        "crowd": 8
+      },
+      "piece": "k",
+      "style": "staunton",
+      "facts": [
+        {
+          "text": "The 1886 match against Zukertort began in New York on 11 January, then moved to St. Louis and finished in New Orleans.",
+          "url": "https://en.wikipedia.org/wiki/World_Chess_Championship_1886",
+          "tag": "fact"
+        },
+        {
+          "text": "Steinitz won ten games to five, with five draws.",
+          "url": "https://en.wikipedia.org/wiki/World_Chess_Championship_1886",
+          "tag": "fact"
+        },
+        {
+          "text": "A demonstration board about one metre square hung above the players so the audience could follow the moves.",
+          "url": "https://en.wikipedia.org/wiki/World_Chess_Championship_1886",
+          "tag": "fact"
+        }
+      ]
+    },
+    "tarrasch": {
+      "city": "Nuremberg",
+      "country": "Germany",
+      "lat": 49.4521,
+      "lon": 11.0767,
+      "year": "1905",
+      "set": "club",
+      "opts": {
+        "arch": "pointed",
+        "wall": "#5a4a2f",
+        "clock": 1
+      },
+      "piece": "b",
+      "style": "staunton",
+      "facts": [
+        {
+          "text": "Tarrasch won the 1905 match with eight wins, one loss and eight draws.",
+          "url": "https://en.wikipedia.org/wiki/Siegbert_Tarrasch",
+          "tag": "fact"
+        },
+        {
+          "text": "The match was in Nuremberg, where Tarrasch lived, and where Marshall came back to win the 1906 congress.",
+          "url": "https://www.chess.com/blog/kahns/a-century-of-chess-nuremberg-1906",
+          "tag": "fact"
+        },
+        {
+          "text": "His tournament wins include Breslau 1889, Manchester 1890, Dresden 1892, Leipzig 1894 and Ostend 1907.",
+          "url": "https://en.wikipedia.org/wiki/Siegbert_Tarrasch",
+          "tag": "fact"
+        }
+      ]
+    },
+    "schlechter": {
+      "city": "Vienna",
+      "country": "Austria",
+      "lat": 48.2082,
+      "lon": 16.3738,
+      "year": "1910",
+      "set": "cafe",
+      "opts": {
+        "era": "vienna"
+      },
+      "piece": "p",
+      "style": "staunton",
+      "facts": [
+        {
+          "text": "The ten-game match began in Vienna and ended in Berlin. Schlechter led until Lasker won the last game.",
+          "url": "https://en.wikipedia.org/wiki/World_Chess_Championship_1910_(Lasker%E2%80%93Schlechter)",
+          "tag": "fact"
+        },
+        {
+          "text": "Games four and five were played at a coffeehouse, the Café Marienbrücke.",
+          "url": "https://chesshistory.com/winter/extra/laskerschlechter.html",
+          "tag": "fact"
+        },
+        {
+          "text": "If an opponent came late, Schlechter is said to have quietly taken the same time off his own clock.",
+          "url": "https://en.wikipedia.org/wiki/Carl_Schlechter",
+          "tag": "debated"
+        }
+      ]
+    },
+    "rubinstein": {
+      "city": "Łódź",
+      "country": "Poland",
+      "lat": 51.7592,
+      "lon": 19.456,
+      "year": "1907",
+      "set": "cafe",
+      "opts": {
+        "era": "belle"
+      },
+      "piece": "r",
+      "style": "staunton",
+      "facts": [
+        {
+          "text": "Rubinstein beat Rotlewi with Black in one of the most admired attacks in chess.",
+          "url": "https://en.wikipedia.org/wiki/Akiba_Rubinstein",
+          "tag": "fact"
+        },
+        {
+          "text": "Schlechter called the combination perhaps the most magnificent of all time.",
+          "url": "https://en.wikipedia.org/wiki/Akiba_Rubinstein",
+          "tag": "fact"
+        },
+        {
+          "text": "In 1912 he won five major tournaments in a row, starting at San Sebastián.",
+          "url": "https://en.wikipedia.org/wiki/Akiba_Rubinstein",
+          "tag": "fact"
+        }
+      ]
+    },
+    "pillsbury": {
+      "city": "Hastings",
+      "country": "United Kingdom",
+      "lat": 50.8552,
+      "lon": 0.5729,
+      "year": "1895",
+      "set": "seaside",
+      "opts": {
+        "iron": "#6a2f3a"
+      },
+      "piece": "q",
+      "style": "staunton",
+      "facts": [
+        {
+          "text": "Pillsbury scored 16.5 out of 21, ahead of Chigorin, Lasker, Tarrasch and Steinitz.",
+          "url": "https://en.wikipedia.org/wiki/Hastings_1895_chess_tournament",
+          "tag": "fact"
+        },
+        {
+          "text": "The 22 players met at the Brassey Institute from 5 August to 2 September 1895.",
+          "url": "https://en.wikipedia.org/wiki/Hastings_1895_chess_tournament",
+          "tag": "fact"
+        },
+        {
+          "text": "He could play chess and checkers at the same time as a hand of whist.",
+          "url": "https://en.wikipedia.org/wiki/Harry_Nelson_Pillsbury",
+          "tag": "fact"
+        }
+      ]
+    },
+    "chigorin": {
+      "city": "St Petersburg",
+      "country": "Russia",
+      "lat": 59.9343,
+      "lon": 30.3351,
+      "year": "1890",
+      "set": "club",
+      "opts": {
+        "telegraph": 1,
+        "snow": 1,
+        "wall": "#3a4a6a",
+        "clock": 1
+      },
+      "piece": "n",
+      "style": "staunton",
+      "facts": [
+        {
+          "text": "Chigorin beat world champion Steinitz 2-0 in a telegraph match begun in 1890 to settle an argument about openings.",
+          "url": "https://en.wikipedia.org/wiki/Mikhail_Chigorin",
+          "tag": "fact"
+        },
+        {
+          "text": "He founded a chess club in St Petersburg.",
+          "url": "https://en.wikipedia.org/wiki/Mikhail_Chigorin",
+          "tag": "fact"
+        },
+        {
+          "text": "He played two world title matches in Havana, in 1889 and 1892. The second was level after 20 games.",
+          "url": "https://en.wikipedia.org/wiki/World_Chess_Championship_1892",
+          "tag": "fact"
+        }
+      ]
+    },
+    "euwe": {
+      "city": "Zandvoort",
+      "country": "Netherlands",
+      "lat": 52.3713,
+      "lon": 4.5331,
+      "year": "1935",
+      "set": "seaside",
+      "opts": {
+        "iron": "#2f4a7a",
+        "fog": "#d4dce4"
+      },
+      "piece": "k",
+      "style": "staunton",
+      "facts": [
+        {
+          "text": "Euwe beat Alekhine in Zandvoort on 3 December 1935, a game still called the Pearl of Zandvoort.",
+          "url": "https://en.chessbase.com/post/alekhine-euwe-1935-powerful-images",
+          "tag": "fact"
+        },
+        {
+          "text": "The match toured 13 Dutch towns in about 80 days. Euwe won it 15.5 to 14.5.",
+          "url": "https://en.wikipedia.org/wiki/Max_Euwe",
+          "tag": "fact"
+        },
+        {
+          "text": "Euwe was a mathematics teacher who played serious chess mostly in the school holidays.",
+          "url": "https://en.wikipedia.org/wiki/Max_Euwe",
+          "tag": "fact"
+        }
+      ]
+    },
+    "lasker": {
+      "city": "Montreal",
+      "country": "Canada",
+      "lat": 45.5019,
+      "lon": -73.5674,
+      "year": "1894",
+      "set": "club",
+      "opts": {
+        "wall": "#4a3a2a",
+        "clock": 1,
+        "out": "#e4ecf4"
+      },
+      "piece": "k",
+      "style": "staunton",
+      "facts": [
+        {
+          "text": "The 1894 title match was played in New York, Philadelphia and Montreal. Lasker scored his tenth win on 26 May.",
+          "url": "https://en.wikipedia.org/wiki/World_Chess_Championship_1894",
+          "tag": "fact"
+        },
+        {
+          "text": "He stayed champion for 27 years, from 1894 to 1921, the longest reign of any world champion.",
+          "url": "https://en.wikipedia.org/wiki/Emanuel_Lasker",
+          "tag": "fact"
+        },
+        {
+          "text": "Lasker was also a research mathematician. Laskerian rings in algebra are named after him.",
+          "url": "https://en.wikipedia.org/wiki/Emanuel_Lasker",
+          "tag": "fact"
+        }
+      ]
+    },
+    "tartakower": {
+      "city": "New York",
+      "country": "United States",
+      "lat": 40.8506,
+      "lon": -73.8769,
+      "year": "1924",
+      "set": "zoo",
+      "opts": {},
+      "piece": "b",
+      "style": "staunton",
+      "facts": [
+        {
+          "text": "During New York 1924 Tartakower visited the zoo, then opened 1.b4 against Maróczy on 21 March. It is still called the Orangutan.",
+          "url": "https://en.wikipedia.org/wiki/Polish_Opening",
+          "tag": "fact"
+        },
+        {
+          "text": "He said an orangutan named Susan had advised the move. The game was drawn.",
+          "url": "https://en.wikipedia.org/wiki/Polish_Opening",
+          "tag": "debated"
+        },
+        {
+          "text": "He is known for witty sayings, such as: No game was ever won by resigning.",
+          "url": "https://en.wikipedia.org/wiki/Savielly_Tartakower",
+          "tag": "fact"
+        }
+      ],
+      "match": {
+        "fen": "rnbqkbnr/p1pppppp/8/1p6/8/8/PPPPPPPP/RNBQKBNR",
+        "params": {},
+        "note": "He has already pushed his knight's pawn, on the advice of an orangutan."
+      }
+    },
+    "reti": {
+      "city": "São Paulo",
+      "country": "Brazil",
+      "lat": -23.5505,
+      "lon": -46.6333,
+      "year": "1925",
+      "set": "tropical",
+      "opts": {
+        "city": 1,
+        "sound": "city",
+        "wall": "#d8b4a0",
+        "tile": "#5a4a8a"
+      },
+      "piece": "n",
+      "style": "staunton",
+      "facts": [
+        {
+          "text": "In São Paulo in 1925 Réti played 29 opponents at once blindfold, a world record at the time.",
+          "url": "https://en.wikipedia.org/wiki/Blindfold_chess",
+          "tag": "fact"
+        },
+        {
+          "text": "He won 21 of the 29 games, drew 6 and lost 2.",
+          "url": "https://en.wikipedia.org/wiki/Richard_R%C3%A9ti",
+          "tag": "fact"
+        },
+        {
+          "text": "At New York 1924 he beat Capablanca, who had not lost a game for eight years.",
+          "url": "https://en.wikipedia.org/wiki/Richard_R%C3%A9ti",
+          "tag": "fact"
+        }
+      ]
+    },
+    "nimzowitsch": {
+      "city": "Karlovy Vary",
+      "country": "Czechia",
+      "lat": 50.231,
+      "lon": 12.88,
+      "year": "1929",
+      "set": "spa",
+      "opts": {},
+      "piece": "n",
+      "style": "staunton",
+      "facts": [
+        {
+          "text": "Nimzowitsch won with 15 points in a field of 22. Capablanca and Spielmann shared second on 14.5.",
+          "url": "https://en.wikipedia.org/wiki/Carlsbad_1929_chess_tournament",
+          "tag": "fact"
+        },
+        {
+          "text": "The tournament was played in the Kurhaus, a grand spa building.",
+          "url": "https://en.wikipedia.org/wiki/Carlsbad_1929_chess_tournament",
+          "tag": "fact"
+        },
+        {
+          "text": "His book My System, from 1925, is one of the most influential chess books ever written.",
+          "url": "https://en.wikipedia.org/wiki/Aron_Nimzowitsch",
+          "tag": "fact"
+        }
+      ]
+    },
+    "capablanca": {
+      "city": "Havana",
+      "country": "Cuba",
+      "lat": 23.137,
+      "lon": -82.35,
+      "year": "1921",
+      "set": "tropical",
+      "opts": {},
+      "piece": "k",
+      "style": "staunton",
+      "facts": [
+        {
+          "text": "Capablanca beat Lasker with four wins, ten draws and no losses. Lasker resigned the match after game 14.",
+          "url": "https://en.wikipedia.org/wiki/World_Chess_Championship_1921",
+          "tag": "fact"
+        },
+        {
+          "text": "Game 1 was at the Union Club, on the table used by Steinitz and Chigorin for the 1892 title match.",
+          "url": "https://chessskill.blogspot.com/2021/03/capablanca-lasker-game-1.html",
+          "tag": "fact"
+        },
+        {
+          "text": "He is said to have learned chess at four by watching his father play.",
+          "url": "https://en.wikipedia.org/wiki/Jos%C3%A9_Ra%C3%BAl_Capablanca",
+          "tag": "debated"
+        }
+      ]
+    },
+    "alekhine": {
+      "city": "Buenos Aires",
+      "country": "Argentina",
+      "lat": -34.603,
+      "lon": -58.381,
+      "year": "1927",
+      "set": "club",
+      "opts": {
+        "wall": "#3a2a1e",
+        "curtain": "#5a2a20",
+        "crowd": 2,
+        "clock": 1,
+        "out": "#24345a"
+      },
+      "piece": "q",
+      "style": "staunton",
+      "facts": [
+        {
+          "text": "Alekhine won six games, lost three and drew 25. The match ran from 16 September to 29 November 1927.",
+          "url": "https://en.wikipedia.org/wiki/World_Chess_Championship_1927",
+          "tag": "fact"
+        },
+        {
+          "text": "At 34 games it was the longest title match until 1984-85, which went to 48.",
+          "url": "https://en.wikipedia.org/wiki/World_Chess_Championship_1984%E2%80%931985",
+          "tag": "fact"
+        },
+        {
+          "text": "The games were at the Club Argentino, then at Carlos Pellegrini 449, apart from two at the Jockey Club.",
+          "url": "https://kwabc.org/en/newsitem/the-chess-treasures-of-caba.html",
+          "tag": "fact"
+        }
+      ]
+    },
+    "smyslov": {
+      "city": "Zurich",
+      "country": "Switzerland",
+      "lat": 47.3769,
+      "lon": 8.5417,
+      "year": "1953",
+      "set": "alpine",
+      "opts": {
+        "lake": 1
+      },
+      "piece": "r",
+      "style": "soviet",
+      "facts": [
+        {
+          "text": "Smyslov scored 18 out of 28 and finished two points ahead of Bronstein, Keres and Reshevsky.",
+          "url": "https://en.wikipedia.org/wiki/Candidates_Tournament_1953",
+          "tag": "fact"
+        },
+        {
+          "text": "He was an accomplished baritone who auditioned for the Bolshoi in 1950 and sometimes sang at tournaments.",
+          "url": "https://en.wikipedia.org/wiki/Vasily_Smyslov",
+          "tag": "fact"
+        },
+        {
+          "text": "In 1957 he beat Botvinnik to become the seventh world champion.",
+          "url": "https://en.wikipedia.org/wiki/Vasily_Smyslov",
+          "tag": "fact"
+        }
+      ]
+    },
+    "botvinnik": {
+      "city": "The Hague",
+      "country": "Netherlands",
+      "lat": 52.0705,
+      "lon": 4.3007,
+      "year": "1948",
+      "set": "arena",
+      "opts": {
+        "drape": "#2a3a5a"
+      },
+      "piece": "k",
+      "style": "soviet",
+      "facts": [
+        {
+          "text": "The 1948 championship was a tournament for five players. It opened in The Hague in March and finished in Moscow in May.",
+          "url": "https://en.wikipedia.org/wiki/World_Chess_Championship_1948",
+          "tag": "fact"
+        },
+        {
+          "text": "Botvinnik scored 14 out of 20, three points ahead of Smyslov.",
+          "url": "https://en.wikipedia.org/wiki/World_Chess_Championship_1948",
+          "tag": "fact"
+        },
+        {
+          "text": "He was an electrical engineer, and his chess school later trained Karpov, Kasparov and Kramnik.",
+          "url": "https://en.wikipedia.org/wiki/Mikhail_Botvinnik",
+          "tag": "fact"
+        }
+      ]
+    },
+    "petrosian": {
+      "city": "Yerevan",
+      "country": "Armenia",
+      "lat": 40.184,
+      "lon": 44.517,
+      "year": "1970",
+      "set": "yerevan",
+      "opts": {},
+      "piece": "r",
+      "style": "soviet",
+      "facts": [
+        {
+          "text": "Petrosian laid the first stone of the triangular Yerevan Chess House, which opened in 1970 and took his name in 1984.",
+          "url": "https://en.wikipedia.org/wiki/Tigran_Petrosian_Chess_House",
+          "tag": "fact"
+        },
+        {
+          "text": "He became world champion in 1963 by beating Botvinnik five wins to two, with 15 draws.",
+          "url": "https://en.wikipedia.org/wiki/Tigran_Petrosian",
+          "tag": "fact"
+        },
+        {
+          "text": "In ten Olympiads he lost only one of his 129 games.",
+          "url": "https://en.wikipedia.org/wiki/Tigran_Petrosian",
+          "tag": "fact"
+        }
+      ]
+    },
+    "spassky": {
+      "city": "Reykjavik",
+      "country": "Iceland",
+      "lat": 64.1403,
+      "lon": -21.8767,
+      "year": "1972",
+      "set": "arena",
+      "opts": {
+        "camera": 1,
+        "drape": "#1f3a4a",
+        "beam": "#d0e8ff"
+      },
+      "piece": "n",
+      "style": "soviet",
+      "facts": [
+        {
+          "text": "After losing game six in 1972, Spassky joined the audience in applauding Fischer's play.",
+          "url": "https://en.wikipedia.org/wiki/World_Chess_Championship_1972",
+          "tag": "fact"
+        },
+        {
+          "text": "At Santa Monica 1966 Spassky won the Piatigorsky Cup half a point ahead of Fischer.",
+          "url": "https://en.wikipedia.org/wiki/Boris_Spassky",
+          "tag": "fact"
+        },
+        {
+          "text": "His 1960 win over Bronstein was adapted for the opening chess scene in From Russia with Love.",
+          "url": "https://en.wikipedia.org/wiki/Boris_Spassky",
+          "tag": "fact"
+        }
+      ]
+    },
+    "tal": {
+      "city": "Riga",
+      "country": "Latvia",
+      "lat": 56.9496,
+      "lon": 24.1052,
+      "year": "1958",
+      "set": "arena",
+      "opts": {
+        "drape": "#7a1f22"
+      },
+      "piece": "q",
+      "style": "soviet",
+      "facts": [
+        {
+          "text": "Tal won the 1958 Soviet Championship in Riga with 12 out of 19, his second title in a row.",
+          "url": "https://en.wikipedia.org/wiki/Mikhail_Tal",
+          "tag": "fact"
+        },
+        {
+          "text": "In 1960, aged 23, he beat Botvinnik in Moscow and became the youngest world champion up to that time.",
+          "url": "https://en.wikipedia.org/wiki/Mikhail_Tal",
+          "tag": "fact"
+        },
+        {
+          "text": "In 1973-74 he went 95 games in a row without losing.",
+          "url": "https://en.wikipedia.org/wiki/Mikhail_Tal",
+          "tag": "fact"
+        }
+      ]
+    },
+    "fischer": {
+      "city": "Reykjavik",
+      "country": "Iceland",
+      "lat": 64.1403,
+      "lon": -21.8767,
+      "year": "1972",
+      "set": "arena",
+      "opts": {
+        "camera": 1,
+        "drape": "#1f3a4a",
+        "beam": "#d0e8ff"
+      },
+      "piece": "b",
+      "style": "soviet",
+      "facts": [
+        {
+          "text": "Fischer won seven games, lost three including one forfeit, and drew eleven.",
+          "url": "https://en.wikipedia.org/wiki/World_Chess_Championship_1972",
+          "tag": "fact"
+        },
+        {
+          "text": "Game three was moved to a small room backstage, away from the audience.",
+          "url": "https://en.wikipedia.org/wiki/World_Chess_Championship_1972",
+          "tag": "fact"
+        },
+        {
+          "text": "He won his first US Championship at 14 and later took the 1963-64 event with a perfect 11-0.",
+          "url": "https://en.wikipedia.org/wiki/Bobby_Fischer",
+          "tag": "fact"
+        }
+      ],
+      "match": {
+        "fen": "bqnrkrnb/pppppppp/8/8/8/8/PPPPPPPP/BQNRKRNB",
+        "params": {},
+        "note": "A shuffled back row, the idea he later put his name to. Both sides start the same."
+      }
+    },
+    "marshall": {
+      "city": "Wrocław",
+      "country": "Poland",
+      "lat": 51.1079,
+      "lon": 17.0385,
+      "year": "1912",
+      "set": "club",
+      "opts": {
+        "wall": "#5a2a2a",
+        "trim": "#c9a23a",
+        "clock": 1
+      },
+      "piece": "q",
+      "style": "staunton",
+      "facts": [
+        {
+          "text": "On 20 July 1912 Marshall beat Levitsky in Breslau by placing his queen where three pieces could take it.",
+          "url": "https://en.wikipedia.org/wiki/Levitsky_versus_Marshall",
+          "tag": "fact"
+        },
+        {
+          "text": "Marshall wrote that spectators showered him with gold pieces. Historians have never been able to confirm it.",
+          "url": "https://chesshistory.com/winter/extra/marshall1.html",
+          "tag": "fact"
+        },
+        {
+          "text": "In Montreal in 1922 he played 155 people at once, and afterwards could recall almost every game.",
+          "url": "https://en.wikipedia.org/wiki/Frank_Marshall_(chess_player)",
+          "tag": "fact"
+        }
+      ]
+    },
+    "spielmann": {
+      "city": "Semmering",
+      "country": "Austria",
+      "lat": 47.637,
+      "lon": 15.829,
+      "year": "1926",
+      "set": "alpine",
+      "opts": {},
+      "piece": "n",
+      "style": "staunton",
+      "facts": [
+        {
+          "text": "The tournament was held in March 1926 at the Hotel Panhans on the Semmering mountain pass.",
+          "url": "https://en.chessbase.com/newsroom/post/semmering-1926-rudolf-spielmann?page=0",
+          "tag": "fact"
+        },
+        {
+          "text": "Spielmann drew with Alekhine in the last round to win by half a point.",
+          "url": "https://en.chessbase.com/newsroom/post/semmering-1926-rudolf-spielmann?page=0",
+          "tag": "fact"
+        },
+        {
+          "text": "He was called the Master of Attack and wrote The Art of Sacrifice in Chess.",
+          "url": "https://en.wikipedia.org/wiki/Rudolf_Spielmann",
+          "tag": "fact"
+        }
+      ]
+    },
+    "menchik": {
+      "city": "Folkestone",
+      "country": "United Kingdom",
+      "lat": 51.0814,
+      "lon": 1.1695,
+      "year": "1933",
+      "set": "seaside",
+      "opts": {
+        "iron": "#4a3a6a"
+      },
+      "piece": "q",
+      "style": "staunton",
+      "facts": [
+        {
+          "text": "Menchik won all 14 of her games at the 1933 women's championship in Folkestone.",
+          "url": "https://en.wikipedia.org/wiki/Vera_Menchik",
+          "tag": "fact"
+        },
+        {
+          "text": "She became the first women's world champion in London in 1927, scoring 10.5 out of 11.",
+          "url": "https://en.wikipedia.org/wiki/Vera_Menchik",
+          "tag": "fact"
+        },
+        {
+          "text": "At Carlsbad 1929 masters joked about a Vera Menchik Club for those she beat. Albert Becker, who proposed it, became its first member.",
+          "url": "https://en.wikipedia.org/wiki/Vera_Menchik",
+          "tag": "fact"
+        }
+      ]
+    },
+    "bronstein": {
+      "city": "Moscow",
+      "country": "Russia",
+      "lat": 55.7702,
+      "lon": 37.5957,
+      "year": "1951",
+      "set": "arena",
+      "opts": {
+        "organ": 1
+      },
+      "piece": "b",
+      "style": "soviet",
+      "facts": [
+        {
+          "text": "Bronstein led by a point with two games left, lost game 23 and drew game 24. At 12-12 Botvinnik kept the title.",
+          "url": "https://en.wikipedia.org/wiki/David_Bronstein",
+          "tag": "fact"
+        },
+        {
+          "text": "In 1963 he beat the M-20 computer in Moscow, the oldest known game between a grandmaster and a machine.",
+          "url": "https://en.wikipedia.org/wiki/David_Bronstein",
+          "tag": "fact"
+        },
+        {
+          "text": "In 1973 he suggested adding a little time for every move. Digital clocks now do something very similar.",
+          "url": "https://en.wikipedia.org/wiki/David_Bronstein",
+          "tag": "fact"
+        }
+      ]
+    },
+    "keres": {
+      "city": "Tallinn",
+      "country": "Estonia",
+      "lat": 59.437,
+      "lon": 24.7536,
+      "year": "1975",
+      "set": "arena",
+      "opts": {
+        "drape": "#24464a",
+        "snow": 1
+      },
+      "piece": "r",
+      "style": "soviet",
+      "facts": [
+        {
+          "text": "Keres won Tallinn 1975 ahead of former world champion Spassky and Friðrik Ólafsson.",
+          "url": "https://en.wikipedia.org/wiki/Paul_Keres",
+          "tag": "fact"
+        },
+        {
+          "text": "At AVRO 1938 he tied for first with Reuben Fine and won on tie-break.",
+          "url": "https://en.wikipedia.org/wiki/Paul_Keres",
+          "tag": "fact"
+        },
+        {
+          "text": "Keres beat nine world champions, from Capablanca to Fischer. Estonia put him on its 5-krooni note.",
+          "url": "https://en.wikipedia.org/wiki/Paul_Keres",
+          "tag": "fact"
+        }
+      ]
+    },
+    "miles": {
+      "city": "Skara",
+      "country": "Sweden",
+      "lat": 58.3863,
+      "lon": 13.4383,
+      "year": "1980",
+      "set": "club",
+      "opts": {
+        "modern": 1,
+        "wall": "#4a5a6a",
+        "clock": 1
+      },
+      "piece": "n",
+      "style": "soviet",
+      "facts": [
+        {
+          "text": "At the 1980 European Team Championship Miles beat Anatoly Karpov with Black, starting 1.e4 a6.",
+          "url": "https://en.wikipedia.org/wiki/St._George_Defence",
+          "tag": "fact"
+        },
+        {
+          "text": "The odd-looking opening is known as the St. George Defence.",
+          "url": "https://en.wikipedia.org/wiki/St._George_Defence",
+          "tag": "fact"
+        },
+        {
+          "text": "In 1976 Miles became the first over-the-board grandmaster born in the United Kingdom.",
+          "url": "https://en.wikipedia.org/wiki/Tony_Miles",
+          "tag": "fact"
+        }
+      ],
+      "match": {
+        "fen": "rnbqkbnr/1ppppppp/p7/8/4P3/8/PPPP1PPP/RNBQKBNR",
+        "params": {},
+        "note": "You have played e4 and he has answered with the rook's pawn, one small step. It worked on a world champion."
+      }
+    },
+    "rookmachine": {
+      "city": "Paris",
+      "country": "France",
+      "lat": 48.8485,
+      "lon": 2.3432,
+      "year": "1914",
+      "set": "machine1914",
+      "opts": {},
+      "piece": "r",
+      "style": "staunton",
+      "facts": [
+        {
+          "text": "Leonardo Torres Quevedo's machine of 1912 was shown at the University of Paris in 1914. Nobody was hidden inside.",
+          "url": "https://spectrum.ieee.org/chess-computer-1920-2661943802",
+          "tag": "fact"
+        },
+        {
+          "text": "It played one ending by itself: its king and rook against your lone king.",
+          "url": "https://spectrum.ieee.org/chess-computer-1920-2661943802",
+          "tag": "fact"
+        },
+        {
+          "text": "It always won, though its method could take up to 63 moves. Three illegal moves from you and it stopped playing.",
+          "url": "https://spectrum.ieee.org/chess-computer-1920-2661943802",
+          "tag": "fact"
+        }
+      ],
+      "match": {
+        "fen": "4k3/pppppppp/8/8/8/8/8/R3K2R",
+        "params": {},
+        "mode": "normal",
+        "note": "The real machine only ever played the winning side: a king and one rook. Today you hold the king and rooks, and it gets eight pawns to be polite."
+      }
+    },
+    "papermachine": {
+      "city": "Manchester",
+      "country": "United Kingdom",
+      "lat": 53.4668,
+      "lon": -2.2339,
+      "year": "1952",
+      "set": "lab",
+      "opts": {},
+      "piece": "p",
+      "style": "staunton",
+      "facts": [
+        {
+          "text": "In 1948 Alan Turing and David Champernowne wrote rules for a chess program before a computer could run them.",
+          "url": "https://en.wikipedia.org/wiki/Turochamp",
+          "tag": "fact"
+        },
+        {
+          "text": "In Manchester in 1952 Turing worked the program by hand against a colleague. It lost in 29 moves.",
+          "url": "https://en.chessbase.com/newsroom/post/reconstructing-turing-s-paper-machine",
+          "tag": "fact"
+        },
+        {
+          "text": "Each move took about half an hour to work out.",
+          "url": "https://en.chessbase.com/newsroom/post/reconstructing-turing-s-paper-machine",
+          "tag": "fact"
+        }
+      ],
+      "match": {
+        "params": {},
+        "mode": "easy",
+        "note": "The paper machine lost its only recorded game, so its level here is gentle on purpose. Enjoy the rest before the next one."
+      }
+    },
+    "indigo": {
+      "city": "New York",
+      "country": "United States",
+      "lat": 40.7616,
+      "lon": -73.9818,
+      "year": "1997",
+      "set": "tower",
+      "opts": {},
+      "piece": "k",
+      "style": "modern",
+      "facts": [
+        {
+          "text": "In May 1997 in New York, IBM's Deep Blue beat the world champion by three and a half points to two and a half.",
+          "url": "https://ibm.com/history/deep-blue",
+          "tag": "fact"
+        },
+        {
+          "text": "It could examine about 200 million positions a second.",
+          "url": "https://webdocs.cs.ualberta.ca/~jonathan/PREVIOUS/Grad/Papers/db.html",
+          "tag": "fact"
+        },
+        {
+          "text": "The players sat on the 35th floor. The crowd watched on big screens downstairs.",
+          "url": "https://webdocs.cs.ualberta.ca/~jonathan/PREVIOUS/Grad/Papers/db.html",
+          "tag": "fact"
+        }
+      ]
+    },
+    "zero": {
+      "city": "London",
+      "country": "United Kingdom",
+      "lat": 51.5332,
+      "lon": -0.1258,
+      "year": "2017",
+      "set": "selfplay",
+      "opts": {},
+      "piece": "n",
+      "style": "digital",
+      "facts": [
+        {
+          "text": "AlphaZero was given only the rules and learned by playing against itself.",
+          "url": "https://deepmind.google/blog/alphazero-shedding-new-light-on-chess-shogi-and-go/",
+          "tag": "fact"
+        },
+        {
+          "text": "It trained at chess for about nine hours, on thousands of special processors, and passed the program Stockfish after about four.",
+          "url": "https://deepmind.google/blog/alphazero-shedding-new-light-on-chess-shogi-and-go/",
+          "tag": "fact"
+        },
+        {
+          "text": "In a 1,000-game match against Stockfish it won 155, lost 6 and drew the rest.",
+          "url": "https://deepmind.google/blog/alphazero-shedding-new-light-on-chess-shogi-and-go/",
+          "tag": "fact"
+        }
+      ]
+    },
+    "coach": {
+      "city": "Chennai",
+      "country": "India",
+      "lat": 13.0827,
+      "lon": 80.2707,
+      "year": "Today",
+      "set": "chennai",
+      "opts": {},
+      "piece": "n",
+      "style": "modern",
+      "facts": [
+        {
+          "text": "Chennai hosted the 2022 Chess Olympiad and painted Napier Bridge as a chessboard for it.",
+          "url": "https://en.wikipedia.org/wiki/44th_Chess_Olympiad",
+          "tag": "fact"
+        },
+        {
+          "text": "India won the open and the women's gold medals at the 2024 Olympiad. Uzbekistan and China won them in 2026.",
+          "url": "https://www.fide.com/uzbekistans-dream-finish-olympiad-gold-in-samarkand/",
+          "tag": "fact"
+        },
+        {
+          "text": "Chess is taught in classrooms, clubs and on phones all over the world.",
+          "url": "https://en.wikipedia.org/wiki/Chess",
+          "tag": "fact"
+        }
+      ]
+    },
+    "guest": {
+      "city": "Everywhere",
+      "country": "Online",
+      "lat": 1.29,
+      "lon": 103.85,
+      "year": "Tonight",
+      "set": "online",
+      "opts": {},
+      "piece": "p",
+      "style": "digital",
+      "facts": [
+        {
+          "text": "One big chess site grew from about 35 million members in 2020 to 100 million by the end of 2022.",
+          "url": "https://www.chess.com/article/view/chesscom-reaches-100-million-members",
+          "tag": "fact"
+        },
+        {
+          "text": "On 10 December 2026 Javokhir Sindarov of Uzbekistan became world champion, beating Gukesh of India.",
+          "url": "https://chess.com/news/view/2026-fide-world-chess-championship-game-13",
+          "tag": "fact"
+        },
+        {
+          "text": "Chess is not solved. Perfect play is known only with seven pieces or fewer on the board.",
+          "url": "https://en.wikipedia.org/wiki/Solving_chess",
+          "tag": "fact"
+        }
+      ]
+    },
+    "curator": {
+      "city": "The Vault",
+      "country": "Under the map",
+      "lat": -14,
+      "lon": -28,
+      "year": "Now",
+      "set": "vault",
+      "opts": {},
+      "piece": "q",
+      "style": "squareless",
+      "facts": [
+        {
+          "text": "Every rule in this chess was changed by somebody: the queen, the bishop, the pawn's first step, castling, the clock.",
+          "url": "https://en.wikipedia.org/wiki/History_of_chess",
+          "tag": "fact"
+        },
+        {
+          "text": "Claude Shannon put the number of possible chess games near 10 to the 120, far more than the atoms in the visible universe.",
+          "url": "https://en.wikipedia.org/wiki/Shannon_number",
+          "tag": "fact"
+        },
+        {
+          "text": "No perfect game of chess is known. It is still open.",
+          "url": "https://en.wikipedia.org/wiki/Solving_chess",
+          "tag": "fact"
+        }
+      ]
+    },
+    "checkcaru": {
+      "city": "The Rivals' stage",
+      "country": "Open any time",
+      "lat": 6,
+      "lon": -52,
+      "year": "Any time",
+      "set": "arena",
+      "opts": {
+        "camera": 1,
+        "neon": "#ff3a6a",
+        "drape": "#1a1a2e"
+      },
+      "piece": "q",
+      "style": "modern",
+      "facts": []
+    },
+    "magnum": {
+      "city": "The Rivals' stage",
+      "country": "Open any time",
+      "lat": -2,
+      "lon": -47,
+      "year": "Any time",
+      "set": "arena",
+      "opts": {
+        "camera": 1,
+        "neon": "#ff3a6a",
+        "drape": "#1a1a2e"
+      },
+      "piece": "k",
+      "style": "modern",
+      "facts": []
+    }
+  }
+}

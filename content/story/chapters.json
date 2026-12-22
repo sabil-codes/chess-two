@@ -1,198 +1,478 @@
 {
-  "about": "Story mode ladder. The player climbs chapter by chapter, beating satirical parodies of chess players from history; each win unlocks that opponent's reward. Every opponent here is a comic parody with a made-up name, never the real person. Only players who have died are on this list. One file per opponent in content/story/opponents/<id>.json (format in content/README.md).",
+  "about": "Story mode ladder: the whole history of chess, chapter by chapter, from India about 625 to today. A chapter opens when any chapter in its after list is finished (or once one of its own opponents has been beaten), so the road can fork. Every opponent is a comic parody with a made-up name, never the real person: only players who have died, plus imagined characters, legends and machines. One file per opponent in content/story/opponents/<id>.json (format in content/README.md); where each one stands on the map, the room, the match and the checked facts are in content/story/places.json; what they look like as carved figures is in content/story/figures.json.",
   "chapters": [
     {
       "n": 1,
-      "id": "romantic-cafe",
-      "title": "The Romantic Cafe",
-      "era": "1840s to 1880s",
-      "blurb": "Smoky cafes, gambits for breakfast and gentlemen who sacrifice their queen to look dashing. Learn to attack.",
+      "id": "first-board",
+      "title": "The First Board",
+      "era": "About 625",
+      "blurb": "Kannauj, India. Elephants, horses, chariots, foot soldiers and a poet who can count. Learn how it all began.",
+      "after": [],
+      "relic": "The clay elephant",
       "opponents": [
         {
-          "id": "staunton",
-          "based_on": "Howard Staunton (1810-1874)",
-          "rating": 700
+          "id": "mahout",
+          "based_on": "An elephant driver of Kannauj (imagined)",
+          "rating": 400
         },
         {
-          "id": "anderssen",
-          "based_on": "Adolf Anderssen (1818-1879)",
-          "rating": 800
-        },
-        {
-          "id": "blackburne",
-          "based_on": "Joseph Henry Blackburne (1841-1924)",
-          "rating": 900
-        },
-        {
-          "id": "zukertort",
-          "based_on": "Johannes Zukertort (1842-1888)",
-          "rating": 1000
-        },
-        {
-          "id": "morphy",
-          "based_on": "Paul Morphy (1837-1884)",
-          "rating": 1100
-        },
-        {
-          "id": "steinitz",
-          "based_on": "Wilhelm Steinitz (1836-1900)",
-          "rating": 1200
+          "id": "kavi",
+          "based_on": "A court poet of King Harsha (imagined)",
+          "rating": 450
         }
       ]
     },
     {
       "n": 2,
-      "id": "hypermodern-salon",
-      "title": "The Hypermodern Salon",
-      "era": "1900s to 1940s",
-      "blurb": "Theory books, strong opinions and a man who will stand on the table if you beat him. Learn to plan.",
+      "id": "shah-of-shahs",
+      "title": "The Riddle of the Shah",
+      "era": "A tale set in the 500s",
+      "blurb": "A locked jewel box arrives in Persia with thirty-two pieces and no rules. Work it out, or pay tribute. A legend, and told as one.",
+      "after": [
+        "first-board"
+      ],
+      "relic": "The word shah",
       "opponents": [
         {
-          "id": "lasker",
-          "based_on": "Emanuel Lasker (1868-1941)",
-          "rating": 1300
+          "id": "envoy",
+          "based_on": "The Indian envoy of a Persian tale (legend)",
+          "rating": 500
         },
         {
-          "id": "tartakower",
-          "based_on": "Savielly Tartakower (1887-1956)",
-          "rating": 1400
-        },
-        {
-          "id": "reti",
-          "based_on": "Richard Reti (1889-1929)",
-          "rating": 1500
-        },
-        {
-          "id": "nimzowitsch",
-          "based_on": "Aron Nimzowitsch (1886-1935)",
-          "rating": 1600
-        },
-        {
-          "id": "capablanca",
-          "based_on": "Jose Raul Capablanca (1888-1942)",
-          "rating": 1700
-        },
-        {
-          "id": "alekhine",
-          "based_on": "Alexander Alekhine (1892-1946)",
-          "rating": 1800
+          "id": "vizier",
+          "based_on": "The wise minister of a Persian tale (legend)",
+          "rating": 550
         }
       ]
     },
     {
       "n": 3,
-      "id": "cold-war-clock",
-      "title": "The Cold War Clock",
-      "era": "1940s to 1970s",
-      "blurb": "Ticking clocks, iron preparation and one very particular American who wants the cameras moved. Learn to defend.",
+      "id": "caliphs-court",
+      "title": "The Caliph's Court",
+      "era": "847 to 908",
+      "blurb": "Baghdad turns a pastime into a science: ranks, books, champions and a puzzle that lasts a thousand years.",
+      "after": [
+        "shah-of-shahs"
+      ],
+      "relic": "The Diamond",
       "opponents": [
         {
-          "id": "smyslov",
-          "based_on": "Vasily Smyslov (1921-2010)",
-          "rating": 1900
+          "id": "aladli",
+          "based_on": "Al-Adli ar-Rumi (c. 800-870)",
+          "rating": 600
         },
         {
-          "id": "botvinnik",
-          "based_on": "Mikhail Botvinnik (1911-1995)",
-          "rating": 2000
+          "id": "mawardi",
+          "based_on": "Al-Mawardi (fl. c. 900)",
+          "rating": 650
         },
         {
-          "id": "petrosian",
-          "based_on": "Tigran Petrosian (1929-1984)",
-          "rating": 2100
-        },
-        {
-          "id": "spassky",
-          "based_on": "Boris Spassky (1937-2025)",
-          "rating": 2200
-        },
-        {
-          "id": "tal",
-          "based_on": "Mikhail Tal (1936-1992)",
-          "rating": 2300
-        },
-        {
-          "id": "fischer",
-          "based_on": "Bobby Fischer (1943-2008)",
-          "rating": 2400
+          "id": "suli",
+          "based_on": "Abu Bakr as-Suli (c. 880-946)",
+          "rating": 700
         }
       ]
     },
     {
       "n": 4,
-      "id": "swindlers-hall",
-      "title": "The Swindlers' Hall",
-      "era": "1900s to 1980s",
-      "blurb": "Tricksters, eternal runners-up and one man who answered a world champion with the cheekiest opening move there is. Learn to survive surprises.",
+      "id": "silk-road-cousins",
+      "title": "Cousins of the Silk Road",
+      "era": "1058 to 1810",
+      "blurb": "A side road east and south: Japan, China and Ethiopia, where the same game grew three different faces.",
+      "after": [
+        "caliphs-court"
+      ],
+      "relic": "Three tokens",
+      "side": true,
       "opponents": [
         {
-          "id": "marshall",
-          "based_on": "Frank Marshall (1877-1944)",
-          "rating": 2450
+          "id": "sumi",
+          "based_on": "A monk of Nara who cut and inked game pieces (imagined)",
+          "rating": 750
         },
         {
-          "id": "spielmann",
-          "based_on": "Rudolf Spielmann (1883-1942)",
-          "rating": 2500
+          "id": "teahouse",
+          "based_on": "A teahouse strategist of Kaifeng (imagined)",
+          "rating": 800
         },
         {
-          "id": "menchik",
-          "based_on": "Vera Menchik (1906-1944)",
-          "rating": 2550
-        },
-        {
-          "id": "bronstein",
-          "based_on": "David Bronstein (1924-2006)",
-          "rating": 2600
-        },
-        {
-          "id": "keres",
-          "based_on": "Paul Keres (1916-1975)",
-          "rating": 2650
-        },
-        {
-          "id": "miles",
-          "based_on": "Tony Miles (1955-2001)",
-          "rating": 2700
+          "id": "ras",
+          "based_on": "Ras Wolde Selassie (c. 1736-1816)",
+          "rating": 850
         }
       ]
     },
     {
       "n": 5,
+      "id": "castles-and-monks",
+      "title": "Castles and Monks",
+      "era": "997 to 1283",
+      "blurb": "A monk names the first queen, a rook bites his shield and a king paints a book where everyone gets a seat.",
+      "after": [
+        "caliphs-court"
+      ],
+      "relic": "The painted page",
+      "opponents": [
+        {
+          "id": "quill",
+          "based_on": "A monk of Einsiedeln who copied verses on chess (imagined)",
+          "rating": 880
+        },
+        {
+          "id": "warder",
+          "based_on": "The shield-biting warders of the Lewis chessmen (imagined)",
+          "rating": 920
+        },
+        {
+          "id": "alfonso",
+          "based_on": "King Alfonso X of Castile (1221-1284)",
+          "rating": 960
+        }
+      ]
+    },
+    {
+      "n": 6,
+      "id": "mad-queen",
+      "title": "The Mad Queen",
+      "era": "1475 to 1575",
+      "blurb": "In Valencia the queen stops walking and starts to run. Chess is never slow again.",
+      "after": [
+        "castles-and-monks"
+      ],
+      "relic": "The queen's crown",
+      "opponents": [
+        {
+          "id": "rabiosa",
+          "based_on": "The new queen of about 1475 (imagined)",
+          "rating": 1000
+        },
+        {
+          "id": "lucena",
+          "based_on": "Luis Ramirez de Lucena (c. 1465-1530)",
+          "rating": 1050
+        },
+        {
+          "id": "ruylopez",
+          "based_on": "Ruy Lopez de Segura (c. 1530-1580)",
+          "rating": 1100
+        }
+      ]
+    },
+    {
+      "n": 7,
+      "id": "soul-of-chess",
+      "title": "The Soul of Chess",
+      "era": "1623 to 1770",
+      "blurb": "A trapsmith in London, an opera composer in Paris and a machine in Vienna that smells of sandwich.",
+      "after": [
+        "mad-queen"
+      ],
+      "relic": "The candle",
+      "opponents": [
+        {
+          "id": "greco",
+          "based_on": "Gioachino Greco (c. 1600-1634)",
+          "rating": 1150
+        },
+        {
+          "id": "philidor",
+          "based_on": "Francois-Andre Danican Philidor (1726-1795)",
+          "rating": 1200
+        },
+        {
+          "id": "turk",
+          "based_on": "The Mechanical Turk (1770-1854)",
+          "rating": 1250
+        }
+      ]
+    },
+    {
+      "n": 8,
+      "id": "romantic-cafe",
+      "title": "The Romantic Cafe",
+      "era": "1843 to 1886",
+      "blurb": "Smoky cafes, gambits for breakfast and gentlemen who sacrifice their queen to look dashing. Learn to attack.",
+      "after": [
+        "soul-of-chess"
+      ],
+      "relic": "The velvet ticket",
+      "opponents": [
+        {
+          "id": "staunton",
+          "based_on": "Howard Staunton (1810-1874)",
+          "rating": 1300
+        },
+        {
+          "id": "anderssen",
+          "based_on": "Adolf Anderssen (1818-1879)",
+          "rating": 1350
+        },
+        {
+          "id": "blackburne",
+          "based_on": "Joseph Henry Blackburne (1841-1924)",
+          "rating": 1400
+        },
+        {
+          "id": "zukertort",
+          "based_on": "Johannes Zukertort (1842-1888)",
+          "rating": 1450
+        },
+        {
+          "id": "morphy",
+          "based_on": "Paul Morphy (1837-1884)",
+          "rating": 1500
+        },
+        {
+          "id": "steinitz",
+          "based_on": "Wilhelm Steinitz (1836-1900)",
+          "rating": 1550
+        }
+      ]
+    },
+    {
+      "n": 9,
       "id": "grand-tour",
       "title": "The Grand Tour",
-      "era": "1880s to 1930s",
+      "era": "1890 to 1935",
       "blurb": "Rule books, endless polite draws and a maths teacher who won the title in his spare time. Learn the endgame.",
+      "after": [
+        "romantic-cafe"
+      ],
+      "relic": "The double clock",
       "opponents": [
         {
           "id": "tarrasch",
           "based_on": "Siegbert Tarrasch (1862-1934)",
-          "rating": 2750
+          "rating": 1600
         },
         {
           "id": "schlechter",
           "based_on": "Carl Schlechter (1874-1918)",
-          "rating": 2800
+          "rating": 1650
         },
         {
           "id": "rubinstein",
           "based_on": "Akiba Rubinstein (1882-1961)",
-          "rating": 2850
+          "rating": 1700
         },
         {
           "id": "pillsbury",
           "based_on": "Harry Nelson Pillsbury (1872-1906)",
-          "rating": 2900
+          "rating": 1750
         },
         {
           "id": "chigorin",
           "based_on": "Mikhail Chigorin (1850-1908)",
-          "rating": 2950
+          "rating": 1800
         },
         {
           "id": "euwe",
           "based_on": "Max Euwe (1901-1981)",
+          "rating": 1850
+        }
+      ]
+    },
+    {
+      "n": 10,
+      "id": "hypermodern-salon",
+      "title": "The Hypermodern Salon",
+      "era": "1894 to 1929",
+      "blurb": "Theory books, strong opinions and a man who will stand on the table if you beat him. Learn to plan.",
+      "after": [
+        "grand-tour",
+        "romantic-cafe"
+      ],
+      "relic": "The empty centre",
+      "opponents": [
+        {
+          "id": "lasker",
+          "based_on": "Emanuel Lasker (1868-1941)",
+          "rating": 1900
+        },
+        {
+          "id": "tartakower",
+          "based_on": "Savielly Tartakower (1887-1956)",
+          "rating": 1950
+        },
+        {
+          "id": "reti",
+          "based_on": "Richard Reti (1889-1929)",
+          "rating": 2000
+        },
+        {
+          "id": "nimzowitsch",
+          "based_on": "Aron Nimzowitsch (1886-1935)",
+          "rating": 2050
+        },
+        {
+          "id": "capablanca",
+          "based_on": "Jose Raul Capablanca (1888-1942)",
+          "rating": 2100
+        },
+        {
+          "id": "alekhine",
+          "based_on": "Alexander Alekhine (1892-1946)",
+          "rating": 2150
+        }
+      ]
+    },
+    {
+      "n": 11,
+      "id": "cold-war-clock",
+      "title": "The Cold War Clock",
+      "era": "1948 to 1972",
+      "blurb": "Ticking clocks, iron preparation and one very particular American who wants the cameras moved. Learn to defend.",
+      "after": [
+        "hypermodern-salon"
+      ],
+      "relic": "The applause",
+      "opponents": [
+        {
+          "id": "smyslov",
+          "based_on": "Vasily Smyslov (1921-2010)",
+          "rating": 2200
+        },
+        {
+          "id": "botvinnik",
+          "based_on": "Mikhail Botvinnik (1911-1995)",
+          "rating": 2250
+        },
+        {
+          "id": "petrosian",
+          "based_on": "Tigran Petrosian (1929-1984)",
+          "rating": 2300
+        },
+        {
+          "id": "spassky",
+          "based_on": "Boris Spassky (1937-2025)",
+          "rating": 2350
+        },
+        {
+          "id": "tal",
+          "based_on": "Mikhail Tal (1936-1992)",
+          "rating": 2400
+        },
+        {
+          "id": "fischer",
+          "based_on": "Bobby Fischer (1943-2008)",
+          "rating": 2450
+        }
+      ]
+    },
+    {
+      "n": 12,
+      "id": "swindlers-hall",
+      "title": "The Swindlers' Hall",
+      "era": "1912 to 1980",
+      "blurb": "Tricksters, eternal runners-up and one man who answered a world champion with the cheekiest opening move there is. Learn to survive surprises.",
+      "after": [
+        "cold-war-clock"
+      ],
+      "relic": "The silly first move",
+      "opponents": [
+        {
+          "id": "marshall",
+          "based_on": "Frank Marshall (1877-1944)",
+          "rating": 2500
+        },
+        {
+          "id": "spielmann",
+          "based_on": "Rudolf Spielmann (1883-1942)",
+          "rating": 2550
+        },
+        {
+          "id": "menchik",
+          "based_on": "Vera Menchik (1906-1944)",
+          "rating": 2600
+        },
+        {
+          "id": "bronstein",
+          "based_on": "David Bronstein (1924-2006)",
+          "rating": 2650
+        },
+        {
+          "id": "keres",
+          "based_on": "Paul Keres (1916-1975)",
+          "rating": 2700
+        },
+        {
+          "id": "miles",
+          "based_on": "Tony Miles (1955-2001)",
+          "rating": 2750
+        }
+      ]
+    },
+    {
+      "n": 13,
+      "id": "thinking-machines",
+      "title": "The Thinking Machines",
+      "era": "1914 to 2017",
+      "blurb": "A box of relays, a program on paper, two tall cupboards and something that taught itself before lunch.",
+      "after": [
+        "swindlers-hall"
+      ],
+      "relic": "The unsolved card",
+      "opponents": [
+        {
+          "id": "rookmachine",
+          "based_on": "El Ajedrecista (machine, 1912)",
+          "rating": 2800
+        },
+        {
+          "id": "papermachine",
+          "based_on": "Turochamp (machine, 1948)",
+          "rating": 2850
+        },
+        {
+          "id": "indigo",
+          "based_on": "Deep Blue (machine, 1997)",
+          "rating": 2900
+        },
+        {
+          "id": "zero",
+          "based_on": "AlphaZero (machine, 2017)",
+          "rating": 2950
+        }
+      ]
+    },
+    {
+      "n": 14,
+      "id": "everybodys-game",
+      "title": "Everybody's Game",
+      "era": "Today",
+      "blurb": "Back where it began, in a classroom in Chennai, and everywhere else at once.",
+      "after": [
+        "thinking-machines"
+      ],
+      "relic": "The bell",
+      "opponents": [
+        {
+          "id": "coach",
+          "based_on": "A chess coach in Chennai (imagined)",
           "rating": 3000
+        },
+        {
+          "id": "guest",
+          "based_on": "Anybody, online (imagined)",
+          "rating": 3050
+        }
+      ]
+    },
+    {
+      "n": 15,
+      "id": "the-vault",
+      "title": "The Vault",
+      "era": "Now",
+      "blurb": "Every case the Curator closed is waiting. One game decides whether chess stays finished.",
+      "after": [
+        "everybodys-game"
+      ],
+      "relic": "An open door",
+      "opponents": [
+        {
+          "id": "curator",
+          "based_on": "The keeper of the finished game (imagined)",
+          "rating": 3200
         }
       ]
     }

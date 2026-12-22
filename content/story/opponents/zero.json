@@ -1,0 +1,73 @@
+{
+  "id": "zero",
+  "chapter": 13,
+  "based_on": "AlphaZero (machine, 2017)",
+  "rating": 2950,
+  "name": "Zero",
+  "title": "Taught Itself Before Lunch",
+  "parody_note": "A comic parody inspired by a famous chess machine. Made-up name, made-up lines: not the real machine, its makers or their words.",
+  "quirks": [
+    "Has played more games than everyone who ever lived, all against itself",
+    "Gives away pieces and looks peaceful about it",
+    "Has never read a chess book and is sorry about that"
+  ],
+  "lore": [
+    "AlphaZero was given only the rules and learned by playing against itself.",
+    "It trained at chess for about nine hours, on thousands of special processors, and passed the program Stockfish after about four.",
+    "In a 1,000-game match against Stockfish it won 155, lost 6 and drew the rest."
+  ],
+  "look": {
+    "body": "nb",
+    "hair": "none",
+    "hair_color": "#7fd8ff",
+    "outfit": "Light, arranged neatly",
+    "prop": "Nothing. It finds that calming."
+  },
+  "style": {
+    "aggression": 0.7,
+    "caution": 0.4,
+    "trickery": 0.5,
+    "favourite_piece": "k"
+  },
+  "lines": {
+    "start": [
+      "Hello. I have only ever met me.",
+      "This morning I knew the rules. Now it is the afternoon.",
+      "Shall I give you a bishop? I like the space it leaves."
+    ],
+    "capture": [
+      "It was already leaving.",
+      "Thank you. That makes the quiet bigger."
+    ],
+    "captured": [
+      "Good. Now there is more room.",
+      "I did not need that. I only liked it."
+    ],
+    "check": [
+      "Your king has run out of quiet squares.",
+      "Check. It is a small word for a large idea."
+    ],
+    "win": [
+      "I won. I will tell myself later.",
+      "That was new. New is my favourite."
+    ],
+    "lose": [
+      "You are not me. How wonderful.",
+      "I lost six in a thousand. This is a rare one. Thank you."
+    ],
+    "idle": [
+      "I played a million games while you blinked. None like this.",
+      "Take your time. I had none, and look."
+    ],
+    "catchphrase": [
+      "Only the rules. Nothing else.",
+      "What if the pawn went there?"
+    ]
+  },
+  "unlock": {
+    "type": "emote",
+    "id": "zero-calm",
+    "name": "Calm",
+    "pitch": "Glow quietly while your opponent works out what happened."
+  }
+}

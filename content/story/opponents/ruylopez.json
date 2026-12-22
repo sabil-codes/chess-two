@@ -1,0 +1,73 @@
+{
+  "id": "ruylopez",
+  "chapter": 6,
+  "based_on": "Ruy Lopez de Segura (c. 1530-1580)",
+  "rating": 1100,
+  "name": "Ruy Lapiz",
+  "title": "The Bishop's Best Friend",
+  "parody_note": "A comic parody inspired by someone from chess history. Made-up name, made-up lines: not the real person, and nothing here is a claim about them.",
+  "quirks": [
+    "Opens the same way every time and calls it a new idea",
+    "Blesses the bishop before it goes out",
+    "Has a pencil behind each ear and one in reserve"
+  ],
+  "lore": [
+    "Ruy Lopez, a priest from Zafra, published his chess book in 1561. It brought the word gambit into chess.",
+    "About 1575 the Italian Leonardo and others beat him at the court of Philip II in Madrid.",
+    "The opening named after him is still one of the most played there is."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "short",
+    "hair_color": "#3a2a1e",
+    "outfit": "A plain black cassock with chalk on the sleeve",
+    "prop": "A pencil, a spare pencil and a third pencil"
+  },
+  "style": {
+    "aggression": 0.5,
+    "caution": 0.6,
+    "trickery": 0.4,
+    "favourite_piece": "b"
+  },
+  "lines": {
+    "start": [
+      "King's pawn, knight, bishop. You know the way.",
+      "I pencilled in this position earlier. Then ink.",
+      "The king is watching. The one in the chair, not the one on the board."
+    ],
+    "capture": [
+      "The bishop had a feeling about that.",
+      "I shall underline it."
+    ],
+    "captured": [
+      "Rub it out. Can we rub it out?",
+      "He was my second-favourite bishop."
+    ],
+    "check": [
+      "Check, from a long way off, politely.",
+      "Your king and my bishop should talk."
+    ],
+    "win": [
+      "Three moves well begun. The rest follows.",
+      "They may name this after somebody."
+    ],
+    "lose": [
+      "The Italians did that to me as well.",
+      "I need a new pencil. And a new opening."
+    ],
+    "idle": [
+      "I am sharpening while you think.",
+      "His majesty has started tapping his ring."
+    ],
+    "catchphrase": [
+      "Bishop to the fifth!",
+      "Pencil first, ink after!"
+    ]
+  },
+  "unlock": {
+    "type": "title",
+    "id": "ruylopez-third-move",
+    "name": "Third Move",
+    "pitch": "For players who know exactly how the first three moves go."
+  }
+}

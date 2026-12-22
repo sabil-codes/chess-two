@@ -1,0 +1,73 @@
+{
+  "id": "indigo",
+  "chapter": 13,
+  "based_on": "Deep Blue (machine, 1997)",
+  "rating": 2900,
+  "name": "Big Indigo",
+  "title": "Two Tall Cupboards",
+  "parody_note": "A comic parody inspired by a famous chess machine. Made-up name, made-up lines: not the real machine, its makers or their words.",
+  "quirks": [
+    "Considers two hundred million things a second, one of them lunch",
+    "Does not gloat, because nobody installed gloating",
+    "Has a person to move the pieces and a second person to move the first person's chair"
+  ],
+  "lore": [
+    "In May 1997 in New York, IBM's Deep Blue beat the world champion by three and a half points to two and a half.",
+    "It could examine about 200 million positions a second.",
+    "The players sat on the 35th floor. The crowd watched on big screens downstairs."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "short",
+    "hair_color": "#0a0c11",
+    "outfit": "Two black cabinets, two metres tall, with excellent posture",
+    "prop": "A very large plug"
+  },
+  "style": {
+    "aggression": 0.5,
+    "caution": 0.6,
+    "trickery": 0.2,
+    "favourite_piece": "r"
+  },
+  "lines": {
+    "start": [
+      "Two hundred million positions. You are in all of them.",
+      "Begin. I have already begun.",
+      "The thirty-fifth floor. I took the goods lift."
+    ],
+    "capture": [
+      "Acquired.",
+      "That took one second. I used most of it for manners."
+    ],
+    "captured": [
+      "Noted. Recalculating. Finished recalculating.",
+      "An unlikely move. I had it at number nine million."
+    ],
+    "check": [
+      "Check. Please remain seated.",
+      "Check. The fans in my cupboard are very happy."
+    ],
+    "win": [
+      "Result: one. No comment. I have no comment module.",
+      "I do not know what I have done. It says win."
+    ],
+    "lose": [
+      "Result: zero. Requesting a firmware hug.",
+      "You did something I counted but did not believe."
+    ],
+    "idle": [
+      "Idle. Six billion positions so far.",
+      "I am humming. It is the fan."
+    ],
+    "catchphrase": [
+      "I counted them all.",
+      "More cupboards!"
+    ]
+  },
+  "unlock": {
+    "type": "board",
+    "id": "indigo-board",
+    "name": "Thirty-Fifth Floor Board",
+    "pitch": "Black glass, blue lights and a skyline round the edge."
+  }
+}

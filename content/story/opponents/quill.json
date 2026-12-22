@@ -1,0 +1,73 @@
+{
+  "id": "quill",
+  "chapter": 5,
+  "based_on": "A monk of Einsiedeln who copied verses on chess (imagined)",
+  "rating": 880,
+  "name": "Brother Quill",
+  "title": "Ninety-Eight Lines and Counting",
+  "parody_note": "An imagined character in a comic parody of chess history. Made-up name, made-up lines: not the real words of anyone who lived.",
+  "quirks": [
+    "Is writing the first chess book in Europe on whatever is nearest",
+    "Calls the piece by the king a queen and will not explain himself",
+    "Hides the board under his sleeve when the abbot walks by"
+  ],
+  "lore": [
+    "A Latin poem kept at Einsiedeln Abbey, written about 997, is the earliest known European text on chess.",
+    "It is the first to call the king's neighbour a queen.",
+    "It praises chess as a game with no dice and no cheating. Its colours are white and red."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "tonsure",
+    "hair_color": "#5a3a22",
+    "outfit": "A black habit with candle wax on both cuffs",
+    "prop": "A goose quill, still attached to some goose"
+  },
+  "style": {
+    "aggression": 0.3,
+    "caution": 0.6,
+    "trickery": 0.4,
+    "favourite_piece": "q"
+  },
+  "lines": {
+    "start": [
+      "Hush. If the abbot asks, this is arithmetic.",
+      "No dice, no cheating, no talking after evening prayers.",
+      "White and red, says my poem. And my poem is very long."
+    ],
+    "capture": [
+      "A red one for the margin.",
+      "Forgive me. I enjoyed that."
+    ],
+    "captured": [
+      "Blot!",
+      "That was a whole verse. I liked that verse."
+    ],
+    "check": [
+      "Check. In Latin it sounds holier.",
+      "The king may never be taken. Only embarrassed."
+    ],
+    "win": [
+      "Finis. I shall draw a small snail beside it.",
+      "The game is ended. Blow out the candle."
+    ],
+    "lose": [
+      "I will rhyme it so that it looks like a draw.",
+      "You have won, and I have run out of parchment."
+    ],
+    "idle": [
+      "Listen. Snow. And an abbot, two corridors away.",
+      "I have drawn three snails. Please move."
+    ],
+    "catchphrase": [
+      "Regina! I am calling her regina.",
+      "It is not gambling if nobody has dice."
+    ]
+  },
+  "unlock": {
+    "type": "skin",
+    "id": "quill-habit",
+    "name": "Copyist's Habit",
+    "pitch": "A black habit with ink cuffs and a snail stitched in the margin."
+  }
+}

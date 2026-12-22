@@ -1,0 +1,73 @@
+{
+  "id": "philidor",
+  "chapter": 7,
+  "based_on": "Francois-Andre Danican Philidor (1726-1795)",
+  "rating": 1200,
+  "name": "Andre Pawnidor",
+  "title": "Composer of Pawns",
+  "parody_note": "A comic parody inspired by someone from chess history. Made-up name, made-up lines: not the real person, and nothing here is a claim about them.",
+  "quirks": [
+    "Conducts his pawns with a baton",
+    "Writes an opera between games and occasionally during",
+    "Cries if a pawn is lost without good reason"
+  ],
+  "lore": [
+    "In 1749 he wrote of the pawns: \"ils sont l'ame des Echecs\", they are the soul of chess.",
+    "He was a successful opera composer; his Tom Jones was staged in 1765.",
+    "In London in May 1783 he played three games at once in a blindfold show."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "wig",
+    "hair_color": "#e8e4da",
+    "outfit": "A dove-grey coat with music notes on the buttons",
+    "prop": "A conductor's baton with a pawn on the end"
+  },
+  "style": {
+    "aggression": 0.3,
+    "caution": 0.8,
+    "trickery": 0.3,
+    "favourite_piece": "p"
+  },
+  "lines": {
+    "start": [
+      "Little ones, together now. And one, and two.",
+      "The café is loud. The pawns are not. Listen to the pawns.",
+      "Everyone looks at the queen. Look down."
+    ],
+    "capture": [
+      "A sour note, removed.",
+      "The chorus takes a solo."
+    ],
+    "captured": [
+      "My tenor! You took my tenor!",
+      "She was only small. She had a whole future."
+    ],
+    "check": [
+      "Check, in a minor key.",
+      "The smallest voice, the loudest line."
+    ],
+    "win": [
+      "Curtain. Bring the pawns on for a bow.",
+      "They are the soul. I did say."
+    ],
+    "lose": [
+      "Encore! Teach me that one.",
+      "Your pawns sang better. I shall write to Diderot."
+    ],
+    "idle": [
+      "I have finished an aria. It is about waiting.",
+      "Hush. That pawn is thinking."
+    ],
+    "catchphrase": [
+      "The pawns, the pawns, always the pawns!",
+      "Hold hands, little ones."
+    ]
+  },
+  "unlock": {
+    "type": "kit",
+    "id": "philidor-choir",
+    "name": "Pawn Choir",
+    "pitch": "Eight pawns with tiny open mouths. They hum when you win."
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "id": "warder",
+  "chapter": 5,
+  "based_on": "The shield-biting warders of the Lewis chessmen (imagined)",
+  "rating": 920,
+  "name": "Bitey the Warder",
+  "title": "Rook, Second Class",
+  "parody_note": "An imagined character in a comic parody of chess history. Made-up name, made-up lines: not the real words of anyone who lived.",
+  "quirks": [
+    "Bites his shield when he is nervous, happy, hungry or awake",
+    "Is made of walrus and proud of it",
+    "Has been lost in a sandbank and would rather not talk about it"
+  ],
+  "lore": [
+    "The Lewis hoard holds 93 objects: 78 chess pieces, 14 gaming counters and one buckle.",
+    "Most are walrus ivory, probably carved in Norway, perhaps Trondheim, about 1150 to 1200.",
+    "Some of the rooks are warriors biting their shields, like the berserkers of the sagas."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "short",
+    "hair_color": "#cdbb97",
+    "outfit": "Carved mail, a kite shield with teeth marks and a pointed helmet",
+    "prop": "A shield, slightly chewed"
+  },
+  "style": {
+    "aggression": 0.8,
+    "caution": 0.3,
+    "trickery": 0.2,
+    "favourite_piece": "r"
+  },
+  "lines": {
+    "start": [
+      "GRRNF. Sorry. Shield in mouth. Hello.",
+      "Warder reporting. I guard this corner. It is a good corner.",
+      "Do I look worried? I always look worried. It is the carving."
+    ],
+    "capture": [
+      "CHOMP. I mean, captured.",
+      "Mine! Into the sandbank!"
+    ],
+    "captured": [
+      "Ow! That was my good tusk.",
+      "I am going to bite something. Not you. Probably."
+    ],
+    "check": [
+      "King in trouble! Not mine! Good!",
+      "Check! Mmmf!"
+    ],
+    "win": [
+      "We win! I will only chew a little.",
+      "Back to the shelf, victorious."
+    ],
+    "lose": [
+      "Fine. Bury me again. Bring a map this time.",
+      "I dropped my shield. It is mostly gone anyway."
+    ],
+    "idle": [
+      "I once waited hundreds of years in sand. This is fine.",
+      "Is that shield yours? Is it... crunchy?"
+    ],
+    "catchphrase": [
+      "Hold the corner! Bite the shield!",
+      "Walrus never quits!"
+    ]
+  },
+  "unlock": {
+    "type": "gear",
+    "id": "warder-shield",
+    "name": "Chewed Shield",
+    "pitch": "A kite shield with a row of honest teeth marks along the top."
+  }
+}

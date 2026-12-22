@@ -1,0 +1,73 @@
+{
+  "id": "turk",
+  "chapter": 7,
+  "based_on": "The Mechanical Turk (1770-1854)",
+  "rating": 1250,
+  "name": "The Clockwork Marvel",
+  "title": "Nobody Inside, Definitely",
+  "parody_note": "A comic parody inspired by a famous chess machine. Made-up name, made-up lines: not the real machine, its makers or their words.",
+  "quirks": [
+    "Smells faintly of candle smoke and somebody's sandwich",
+    "Rolls its eyes with real gears",
+    "Sneezes, which is unusual for a cupboard"
+  ],
+  "lore": [
+    "Wolfgang von Kempelen showed his chess automaton at Maria Theresa's court in Vienna in 1770.",
+    "A strong player was hidden inside the cabinet, following the game by magnets under the board.",
+    "It toured for over eighty years and burned in Philadelphia in 1854."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "short",
+    "hair_color": "#1d1410",
+    "outfit": "A fur-trimmed robe and turban over a very large cabinet",
+    "prop": "A long pipe and a door that says do not open"
+  },
+  "style": {
+    "aggression": 0.5,
+    "caution": 0.5,
+    "trickery": 0.8,
+    "favourite_piece": "q"
+  },
+  "lines": {
+    "start": [
+      "Tick. Tock. Please do not lean on the door.",
+      "Whirr. I am all gears. Ignore the sandwich.",
+      "Click. Would anyone like to see the empty half of the cupboard?"
+    ],
+    "capture": [
+      "Clank. That was a gear. A happy gear.",
+      "Whirr. Thank you."
+    ],
+    "captured": [
+      "Ow. I mean: tick.",
+      "Clonk. That was the good leg. Lever! I mean lever."
+    ],
+    "check": [
+      "Tock! Three nods for check.",
+      "Ding. The king is requested."
+    ],
+    "win": [
+      "The machine wins. The machine would like some air.",
+      "Tick, tock, applause."
+    ],
+    "lose": [
+      "Beaten! Somebody oil my pride.",
+      "Achoo. The gears are very dusty."
+    ],
+    "idle": [
+      "Hurry, the candle in here is quite short.",
+      "Creak. My back. My, er, back plate."
+    ],
+    "catchphrase": [
+      "Nothing up my sleeve but magnets!",
+      "Tick. Tock. Do not open the door."
+    ]
+  },
+  "unlock": {
+    "type": "skin",
+    "id": "turk-cabinet",
+    "name": "Do Not Open",
+    "pitch": "A cabinet costume with real doors and a small smoky window."
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "chapter": 14,
+  "about": "Short scripted scenes for chapter 14, Everybody's Game: an intro, one scene before each match, and an outro. Each line is said by the narrator, Pada the pawn, the Curator, the player or one of this chapter's opponents (by id). cam, act, mood and demo steer the film (site/story/film.js).",
+  "target": 4,
+  "scenes": [
+    {
+      "id": "everybodys-game-01",
+      "when": "intro",
+      "opponent": null,
+      "at": "coach",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "India. Fourteen hundred years later. Listen to that. Forty children and one bell.",
+          "cam": "crane"
+        },
+        {
+          "who": "pada",
+          "text": "They painted a whole bridge like a chessboard here. I walked across it twice.",
+          "cam": "orbit"
+        },
+        {
+          "who": "player",
+          "text": "You are home.",
+          "cam": "reverse",
+          "act": "nod"
+        },
+        {
+          "who": "pada",
+          "text": "I am. Give me a minute.",
+          "cam": "pada",
+          "mood": "sad"
+        }
+      ]
+    },
+    {
+      "id": "everybodys-game-02",
+      "when": "before",
+      "opponent": "coach",
+      "lines": [
+        {
+          "who": "coach",
+          "text": "Shoes off. Sit. Your pawn looks tired. Has it walked far?",
+          "cam": "medium",
+          "act": "point"
+        },
+        {
+          "who": "pada",
+          "text": "A bit.",
+          "cam": "pada",
+          "act": "nod"
+        },
+        {
+          "who": "coach",
+          "text": "Then it knows the rule. We do not stop. We do it again.",
+          "cam": "close",
+          "act": "raise"
+        },
+        {
+          "who": "player",
+          "text": "How many of these children will be champions?",
+          "cam": "reverse"
+        },
+        {
+          "who": "coach",
+          "text": "All of them play. That is already the good part.",
+          "cam": "close",
+          "act": "laugh"
+        }
+      ]
+    },
+    {
+      "id": "everybodys-game-03",
+      "when": "before",
+      "opponent": "guest",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "And this is where everyone else is. Anywhere. Any hour.",
+          "cam": "crane"
+        },
+        {
+          "who": "guest",
+          "text": "gg gl hf! Sorry, tunnel.",
+          "cam": "close",
+          "act": "raise"
+        },
+        {
+          "who": "player",
+          "text": "Who are you?",
+          "cam": "reverse"
+        },
+        {
+          "who": "guest",
+          "text": "Nobody. Anybody! I learned last month. I have already lost four hundred games. It is great.",
+          "cam": "medium",
+          "act": "laugh"
+        },
+        {
+          "who": "pada",
+          "text": "Fifteen hundred years, and they still say one more.",
+          "cam": "pada",
+          "act": "cheer"
+        }
+      ]
+    },
+    {
+      "id": "everybodys-game-04",
+      "when": "outro",
+      "opponent": null,
+      "at": "guest",
+      "lines": [
+        {
+          "who": "guest",
+          "text": "Same time tomorrow?",
+          "cam": "close",
+          "act": "raise"
+        },
+        {
+          "who": "player",
+          "text": "There is one more door, isn't there.",
+          "cam": "reverse"
+        },
+        {
+          "who": "pada",
+          "text": "One. He has heard us coming. We have been opening his cases for fifteen centuries.",
+          "cam": "pada",
+          "sfx": "powerup"
+        },
+        {
+          "who": "pada",
+          "text": "I am one square from the end, you know. I have never been this far.",
+          "cam": "padalow"
+        }
+      ]
+    }
+  ]
+}

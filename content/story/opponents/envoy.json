@@ -1,0 +1,73 @@
+{
+  "id": "envoy",
+  "chapter": 2,
+  "based_on": "The Indian envoy of a Persian tale (legend)",
+  "rating": 500,
+  "name": "Envoy Sixteen Rubies",
+  "title": "The Riddle Bearer",
+  "parody_note": "An imagined character in a comic parody of chess history. Made-up name, made-up lines: not the real words of anyone who lived.",
+  "quirks": [
+    "Refuses to explain the rules, because that is the whole point",
+    "Polishes every ruby between moves",
+    "Travels with a camel just for the box"
+  ],
+  "lore": [
+    "In a Middle Persian tale an Indian king tests the Persian court with a chess set that has no rules attached.",
+    "In the tale the pieces are sixteen of emerald and sixteen of ruby.",
+    "Historians doubt the story as history. They love it as a story."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "short",
+    "hair_color": "#1d1410",
+    "outfit": "A peacock-blue travelling robe with pearl trim",
+    "prop": "A locked jewel box that rattles"
+  },
+  "style": {
+    "aggression": 0.5,
+    "caution": 0.4,
+    "trickery": 0.6,
+    "favourite_piece": "r"
+  },
+  "lines": {
+    "start": [
+      "My king sends a question. It has thirty-two pieces.",
+      "No, I will not tell you how they move. That is the test.",
+      "Guess well. A year of tribute is riding on it."
+    ],
+    "capture": [
+      "A ruby for my box. Thank you.",
+      "Correct! That is how that one moves."
+    ],
+    "captured": [
+      "Careful! That is somebody's dowry!",
+      "Emerald down! Emerald down!"
+    ],
+    "check": [
+      "Check. Now you know that word too.",
+      "Your king has a problem. My king sent it."
+    ],
+    "win": [
+      "The riddle stands! Fetch the tribute!",
+      "You were very close. In a distant way."
+    ],
+    "lose": [
+      "You solved it. My king will be so annoyed.",
+      "I must go home and tell him you are clever."
+    ],
+    "idle": [
+      "The camel is asleep. You may hurry.",
+      "Hints cost extra."
+    ],
+    "catchphrase": [
+      "It is only a riddle. With elephants.",
+      "Handle the rubies by the edges!"
+    ]
+  },
+  "unlock": {
+    "type": "board",
+    "id": "envoy-ruby-board",
+    "name": "Ruby and Emerald Board",
+    "pitch": "A board fit for a riddle, with a rim of red and green stones."
+  }
+}

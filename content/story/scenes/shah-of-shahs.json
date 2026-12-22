@@ -1,0 +1,138 @@
+{
+  "chapter": 2,
+  "about": "Short scripted scenes for chapter 2, The Riddle of the Shah: an intro, one scene before each match, and an outro. Each line is said by the narrator, Pada the pawn, the Curator, the player or one of this chapter's opponents (by id). cam, act, mood and demo steer the film (site/story/film.js).",
+  "target": 4,
+  "scenes": [
+    {
+      "id": "shah-of-shahs-01",
+      "when": "intro",
+      "opponent": null,
+      "at": "envoy",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "This part is a tale. The Persians told it so well that I am never sure I was not there.",
+          "cam": "crane"
+        },
+        {
+          "who": "pada",
+          "text": "A king of India sent a chess set to the king of Persia. No rules. Just the pieces.",
+          "cam": "board"
+        },
+        {
+          "who": "player",
+          "text": "A present?",
+          "cam": "reverse"
+        },
+        {
+          "who": "pada",
+          "text": "A dare. Solve it, or pay tribute.",
+          "cam": "pada",
+          "mood": "wow"
+        }
+      ]
+    },
+    {
+      "id": "shah-of-shahs-02",
+      "when": "before",
+      "opponent": "envoy",
+      "lines": [
+        {
+          "who": "envoy",
+          "text": "Sixteen of emerald. Sixteen of ruby. How do they move? I am so glad you asked.",
+          "cam": "close",
+          "act": "raise"
+        },
+        {
+          "who": "envoy",
+          "text": "I shall not tell you.",
+          "cam": "medium",
+          "act": "shake"
+        },
+        {
+          "who": "player",
+          "text": "That is not very helpful.",
+          "cam": "reverse"
+        },
+        {
+          "who": "envoy",
+          "text": "It is a riddle. Helpful would ruin it.",
+          "cam": "low"
+        },
+        {
+          "who": "pada",
+          "text": "He is allowed to be smug. In the story he has the camel and the rubies.",
+          "cam": "pada"
+        }
+      ]
+    },
+    {
+      "id": "shah-of-shahs-03",
+      "when": "before",
+      "opponent": "vizier",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "One man in the court looked at the board, went home, and slept badly.",
+          "cam": "orbit"
+        },
+        {
+          "who": "vizier",
+          "text": "The horse jumps. The chariot runs. The small ones only go forward, poor things.",
+          "cam": "close",
+          "act": "think"
+        },
+        {
+          "who": "pada",
+          "text": "I am standing right here.",
+          "cam": "pada",
+          "mood": "cross"
+        },
+        {
+          "who": "vizier",
+          "text": "And when the king is trapped, you say shah mat. The king is helpless.",
+          "cam": "medium",
+          "act": "point"
+        },
+        {
+          "who": "player",
+          "text": "Checkmate.",
+          "cam": "reverse",
+          "act": "nod"
+        },
+        {
+          "who": "vizier",
+          "text": "You say it with an accent. But yes.",
+          "cam": "ots",
+          "act": "laugh"
+        }
+      ]
+    },
+    {
+      "id": "shah-of-shahs-04",
+      "when": "outro",
+      "opponent": null,
+      "at": "vizier",
+      "lines": [
+        {
+          "who": "vizier",
+          "text": "I sent the envoy home with a riddle of our own. It has dice.",
+          "cam": "medium",
+          "act": "laugh"
+        },
+        {
+          "who": "pada",
+          "text": "So the tale says. Scholars doubt it. But say check in any language and you are saying shah.",
+          "cam": "pada"
+        },
+        {
+          "who": "pada",
+          "text": "There. A word, out of its case. Words travel light. Baghdad next.",
+          "cam": "pull",
+          "act": "cheer",
+          "sfx": "powerup"
+        }
+      ]
+    }
+  ]
+}

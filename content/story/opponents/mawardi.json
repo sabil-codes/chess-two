@@ -1,0 +1,73 @@
+{
+  "id": "mawardi",
+  "chapter": 3,
+  "based_on": "Al-Mawardi (fl. c. 900)",
+  "rating": 650,
+  "name": "Al-Mawarned",
+  "title": "The Caliph's Favourite",
+  "parody_note": "A comic parody inspired by someone from chess history. Made-up name, made-up lines: not the real person, and nothing here is a claim about them.",
+  "quirks": [
+    "Has the caliph cheering for him during the game",
+    "Checks over his shoulder for talented newcomers",
+    "Carries his own applause"
+  ],
+  "lore": [
+    "Some time between 902 and 908 the champion al-Mawardi met a newcomer at the caliph's court in Baghdad, and lost his place.",
+    "Old Baghdad players had set battle arrays for the opening, called ta'biyat.",
+    "In shatranj you could also win by taking everything but the king."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "short",
+    "hair_color": "#2a1a12",
+    "outfit": "A crimson court robe and slippers with opinions",
+    "prop": "A small personal gong"
+  },
+  "style": {
+    "aggression": 0.6,
+    "caution": 0.4,
+    "trickery": 0.4,
+    "favourite_piece": "r"
+  },
+  "lines": {
+    "start": [
+      "The caliph is on my side. Say hello to the caliph.",
+      "New here? How lovely. How worrying.",
+      "I have been champion since breakfast. Which year, I forget."
+    ],
+    "capture": [
+      "Applause, please. Thank you.",
+      "The caliph liked that one."
+    ],
+    "captured": [
+      "Did the caliph see that? He saw that.",
+      "A lucky newcomer. There is always one."
+    ],
+    "check": [
+      "Shah! Louder, for the back row!",
+      "Shah. Gong!"
+    ],
+    "win": [
+      "As expected. By me, and by the caliph.",
+      "Champion before lunch, champion after."
+    ],
+    "lose": [
+      "I had a feeling it would be somebody like you.",
+      "Oh no. It is happening again."
+    ],
+    "idle": [
+      "Is that a talented newcomer behind you? No? Good.",
+      "The caliph is yawning. Do something."
+    ],
+    "catchphrase": [
+      "The favourite, ladies and gentlemen!",
+      "I am not nervous. I am alert."
+    ]
+  },
+  "unlock": {
+    "type": "emote",
+    "id": "mawardi-gong",
+    "name": "Personal Gong",
+    "pitch": "Announce your own good moves. One tasteful bong."
+  }
+}

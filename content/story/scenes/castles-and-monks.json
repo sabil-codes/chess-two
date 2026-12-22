@@ -1,0 +1,172 @@
+{
+  "chapter": 5,
+  "about": "Short scripted scenes for chapter 5, Castles and Monks: an intro, one scene before each match, and an outro. Each line is said by the narrator, Pada the pawn, the Curator, the player or one of this chapter's opponents (by id). cam, act, mood and demo steer the film (site/story/film.js).",
+  "target": 5,
+  "scenes": [
+    {
+      "id": "castles-and-monks-01",
+      "when": "intro",
+      "opponent": null,
+      "at": "quill",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "Some say a musician carried me to Spain. It is a lovely story. Nobody has found who wrote it first.",
+          "cam": "crane"
+        },
+        {
+          "who": "pada",
+          "text": "What we do have is a poem. In a cold abbey, about 997.",
+          "cam": "board"
+        },
+        {
+          "who": "player",
+          "text": "A poem about chess?",
+          "cam": "reverse"
+        },
+        {
+          "who": "pada",
+          "text": "Ninety-eight lines. Snow, candles, and the first queen in the world.",
+          "cam": "pada",
+          "mood": "wow"
+        }
+      ]
+    },
+    {
+      "id": "castles-and-monks-02",
+      "when": "before",
+      "opponent": "quill",
+      "lines": [
+        {
+          "who": "quill",
+          "text": "Hush. Rex. Regina. Comes. Eques. Rochus. Pedes. I am naming them for the poem.",
+          "cam": "close",
+          "act": "think"
+        },
+        {
+          "who": "pada",
+          "text": "Regina! In Persia that piece was a man with a moustache.",
+          "cam": "pada",
+          "mood": "wow"
+        },
+        {
+          "who": "quill",
+          "text": "He stands beside the king all day and has opinions. I wrote queen.",
+          "cam": "medium",
+          "act": "shrug"
+        },
+        {
+          "who": "player",
+          "text": "Can she move?",
+          "cam": "reverse"
+        },
+        {
+          "who": "quill",
+          "text": "One step, on the slant. She is a queen, not a miracle.",
+          "cam": "board",
+          "demo": "counsellor"
+        }
+      ]
+    },
+    {
+      "id": "castles-and-monks-03",
+      "when": "before",
+      "opponent": "warder",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "Norway, about 1175. Somebody in this town was carving walrus tusks into people.",
+          "cam": "crane"
+        },
+        {
+          "who": "warder",
+          "text": "Grrnf.",
+          "cam": "close",
+          "act": "bite"
+        },
+        {
+          "who": "player",
+          "text": "Is he biting his shield?",
+          "cam": "reverse"
+        },
+        {
+          "who": "warder",
+          "text": "It helps. I am a rook. I guard the corner. Corners are stressful.",
+          "cam": "medium",
+          "act": "shudder"
+        },
+        {
+          "who": "pada",
+          "text": "His family was found on a Scottish island in 1831. Ninety-three carvings, and that expression.",
+          "cam": "pada"
+        }
+      ]
+    },
+    {
+      "id": "castles-and-monks-04",
+      "when": "before",
+      "opponent": "alfonso",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "Seville, 1283. A king has just finished a book about games. All the games.",
+          "cam": "crane"
+        },
+        {
+          "who": "alfonso",
+          "text": "One hundred and three chess problems! Everybody plays in the pictures. That is the idea.",
+          "cam": "medium",
+          "act": "raise"
+        },
+        {
+          "who": "pada",
+          "text": "He means it. Muslims and Jews and Christians, ladies and prisoners, all at the same board.",
+          "cam": "pada"
+        },
+        {
+          "who": "alfonso",
+          "text": "And at the back, a bigger chess. It has a giraffe.",
+          "cam": "close",
+          "act": "laugh"
+        },
+        {
+          "who": "player",
+          "text": "Does it need a giraffe?",
+          "cam": "reverse"
+        },
+        {
+          "who": "alfonso",
+          "text": "Everything needs a giraffe.",
+          "cam": "low",
+          "act": "nod"
+        }
+      ]
+    },
+    {
+      "id": "castles-and-monks-05",
+      "when": "outro",
+      "opponent": null,
+      "at": "alfonso",
+      "lines": [
+        {
+          "who": "alfonso",
+          "text": "The painter has finished you. He gave you a better chin.",
+          "cam": "medium",
+          "act": "laugh"
+        },
+        {
+          "who": "pada",
+          "text": "Out of the case it comes: one page, full of people who would not normally share a table.",
+          "cam": "board",
+          "act": "cheer",
+          "sfx": "powerup"
+        },
+        {
+          "who": "pada",
+          "text": "But the game is slow, still. It can take all day to say hello. Somebody is about to fix that.",
+          "cam": "pull"
+        }
+      ]
+    }
+  ]
+}

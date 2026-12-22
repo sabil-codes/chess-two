@@ -1,0 +1,139 @@
+{
+  "chapter": 15,
+  "about": "Short scripted scenes for chapter 15, The Vault: an intro, one scene before each match, and an outro. Each line is said by the narrator, Pada the pawn, the Curator, the player or one of this chapter's opponents (by id). cam, act, mood and demo steer the film (site/story/film.js).",
+  "target": 3,
+  "scenes": [
+    {
+      "id": "the-vault-01",
+      "when": "intro",
+      "opponent": null,
+      "stage": {
+        "set": "vault",
+        "place": "The Vault",
+        "year": "Outside time",
+        "cast": "curator"
+      },
+      "lines": [
+        {
+          "who": "curator",
+          "text": "You have left fingerprints on everything.",
+          "cam": "reveal",
+          "mood": "cross"
+        },
+        {
+          "who": "player",
+          "text": "That is what it is for.",
+          "cam": "reverse"
+        },
+        {
+          "who": "curator",
+          "text": "Four limbs. A word. A diamond. A crown. I kept them safe. Safe from you.",
+          "cam": "close",
+          "act": "shake"
+        },
+        {
+          "who": "pada",
+          "text": "You kept them still. It is not the same thing.",
+          "cam": "pada"
+        }
+      ]
+    },
+    {
+      "id": "the-vault-02",
+      "when": "before",
+      "opponent": "curator",
+      "lines": [
+        {
+          "who": "curator",
+          "text": "And now this. A board with no squares. Who said you could take away the squares?",
+          "cam": "close",
+          "mood": "wow"
+        },
+        {
+          "who": "player",
+          "text": "Who said she could cross the board? Who said the elephant could be a bishop?",
+          "cam": "reverse",
+          "act": "point"
+        },
+        {
+          "who": "curator",
+          "text": "Then where does it end?",
+          "cam": "low",
+          "mood": "sad"
+        },
+        {
+          "who": "pada",
+          "text": "It does not. That is the good news. I have been trying to tell you for fourteen chapters.",
+          "cam": "pada",
+          "act": "laugh"
+        },
+        {
+          "who": "curator",
+          "text": "One game, then. If you win, the lids come off.",
+          "cam": "medium",
+          "act": "nod"
+        },
+        {
+          "who": "pada",
+          "text": "One step left. Ready when you are.",
+          "cam": "boardlow"
+        }
+      ]
+    },
+    {
+      "id": "the-vault-03",
+      "when": "outro",
+      "opponent": null,
+      "stage": {
+        "set": "vault",
+        "opts": {
+          "open": 15
+        },
+        "place": "The Vault, open",
+        "year": "Now",
+        "cast": "curator"
+      },
+      "lines": [
+        {
+          "who": "pada",
+          "text": "That is the last row. I am standing on the last row.",
+          "cam": "boardlow",
+          "mood": "wow"
+        },
+        {
+          "who": "curator",
+          "text": "You may become anything you like. Those are the rules. A queen, most say.",
+          "cam": "close",
+          "act": "bow"
+        },
+        {
+          "who": "pada",
+          "text": "I walked all this way beside people who changed the rules. I think I will stay a pawn. And start again.",
+          "cam": "pada",
+          "act": "hop",
+          "sfx": "powerup"
+        },
+        {
+          "who": "curator",
+          "text": "The lids are open. It is very loud in here.",
+          "cam": "medium",
+          "act": "laugh",
+          "sfx": "win"
+        },
+        {
+          "who": "player",
+          "text": "That is the sound of people playing.",
+          "cam": "reverse",
+          "act": "cheer"
+        },
+        {
+          "who": "pada",
+          "text": "Your move. It always was.",
+          "cam": "pull",
+          "all": "cheer",
+          "hold": 2200
+        }
+      ]
+    }
+  ]
+}

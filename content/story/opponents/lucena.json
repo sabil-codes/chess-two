@@ -1,0 +1,73 @@
+{
+  "id": "lucena",
+  "chapter": 6,
+  "based_on": "Luis Ramirez de Lucena (c. 1465-1530)",
+  "rating": 1050,
+  "name": "Luis de Lucerna",
+  "title": "Student of Love and Low Tricks",
+  "parody_note": "A comic parody inspired by someone from chess history. Made-up name, made-up lines: not the real person, and nothing here is a claim about them.",
+  "quirks": [
+    "Moves the candle before he moves a pawn",
+    "Orders you a very large lunch",
+    "Sells a book that is half about love and will not say which half works"
+  ],
+  "lore": [
+    "His book of about 1497 is the oldest surviving printed guide to modern chess. It holds 150 positions.",
+    "It tells you to seat your opponent facing the light, and to keep a single candle on your own left.",
+    "Half the volume is a mock lecture about love."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "bob",
+    "hair_color": "#3a2414",
+    "outfit": "A dark student gown with a book in every pocket",
+    "prop": "A single candle on a very long holder"
+  },
+  "style": {
+    "aggression": 0.5,
+    "caution": 0.4,
+    "trickery": 0.9,
+    "favourite_piece": "n"
+  },
+  "lines": {
+    "start": [
+      "Sit there, facing the window. No reason.",
+      "Have you eaten? Eat more. I insist.",
+      "One candle. On my left. It is simply where candles go."
+    ],
+    "capture": [
+      "Did the light trouble you? How sad.",
+      "That was page nine."
+    ],
+    "captured": [
+      "You squint very accurately.",
+      "I had water with lunch. It should have worked."
+    ],
+    "check": [
+      "Check. Can you see it? No? Wonderful.",
+      "Check, and would you like dessert?"
+    ],
+    "win": [
+      "A bright future. Mostly in your eyes.",
+      "Buy the book. It explains what I just did."
+    ],
+    "lose": [
+      "Next time I shall bring two windows.",
+      "You ate a light lunch, didn't you."
+    ],
+    "idle": [
+      "Shall I move the candle? I shall move the candle.",
+      "More soup while you think?"
+    ],
+    "catchphrase": [
+      "Mind the light!",
+      "It is all in the second half of the book."
+    ]
+  },
+  "unlock": {
+    "type": "gear",
+    "id": "lucena-candle",
+    "name": "Left-Hand Candle",
+    "pitch": "A candle on a long arm. Always on your left, never on theirs."
+  }
+}

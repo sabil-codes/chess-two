@@ -1,17 +1,34 @@
 {
-  "chapter": 1,
-  "about": "Short scripted scenes for chapter 1, The Romantic Cafe: an intro, one scene before each opponent's match, and an outro. Each line is said by the narrator, the player or one of this chapter's opponents (by id).",
+  "chapter": 8,
+  "about": "Short scripted scenes for chapter 8, The Romantic Cafe: an intro, one scene before each match, and an outro. Each line is said by the narrator, Pada the pawn, the Curator, the player or one of this chapter's opponents (by id). cam, act, mood and demo steer the film (site/story/film.js).",
   "target": 8,
   "scenes": [
     {
       "id": "romantic-cafe-01",
       "when": "intro",
       "opponent": null,
+      "at": "staunton",
       "lines": [
-        { "who": "narrator", "text": "A smoky café in the 1840s. Gentlemen sip tea and sacrifice queens for breakfast." },
-        { "who": "narrator", "text": "The Romantic Cafe: where attacks are fashionable and every gambit is a love letter." },
-        { "who": "player", "text": "Right. Time to learn to attack like a proper romantic." },
-        { "who": "player", "text": "Let us see what this café has to teach me." }
+        {
+          "who": "pada",
+          "text": "Paris, London, Manchester, New York. For forty years nobody defended anything.",
+          "cam": "crane"
+        },
+        {
+          "who": "narrator",
+          "text": "A smoky café in the 1840s. Gentlemen sip tea and sacrifice queens for breakfast.",
+          "cam": "orbit"
+        },
+        {
+          "who": "player",
+          "text": "Right. Time to learn to attack like a proper romantic.",
+          "cam": "reverse"
+        },
+        {
+          "who": "pada",
+          "text": "In 1851 they held the first international tournament. No clocks. Bring a cushion.",
+          "cam": "pada"
+        }
       ]
     },
     {
@@ -19,12 +36,30 @@
       "when": "before",
       "opponent": "staunton",
       "lines": [
-        { "who": "narrator", "text": "A man in a crisp waistcoat is arranging chess pieces into alphabetical order." },
-        { "who": "staunton", "text": "Right then. Let us follow the rules and the schedule." },
-        { "who": "player", "text": "You are Lord Matchington? I recognise you from the chess pieces." },
-        { "who": "staunton", "text": "Of course you do. My face is on every set in the world. Now, shall we begin?" },
-        { "who": "player", "text": "I hope you can handle an unorthodox opening." },
-        { "who": "staunton", "text": "Unorthodox is not in the schedule. But let us see what you have." }
+        {
+          "who": "narrator",
+          "text": "A man in a crisp waistcoat is arranging chess pieces into alphabetical order."
+        },
+        {
+          "who": "staunton",
+          "text": "Right then. Let us follow the rules and the schedule."
+        },
+        {
+          "who": "player",
+          "text": "You are Lord Matchington? I recognise you from the chess pieces."
+        },
+        {
+          "who": "staunton",
+          "text": "Of course you do. My face is on every set in the world. Now, shall we begin?"
+        },
+        {
+          "who": "player",
+          "text": "I hope you can handle an unorthodox opening."
+        },
+        {
+          "who": "staunton",
+          "text": "Unorthodox is not in the schedule. But let us see what you have."
+        }
       ]
     },
     {
@@ -32,12 +67,30 @@
       "when": "before",
       "opponent": "anderssen",
       "lines": [
-        { "who": "narrator", "text": "A man in a chalk-dusted cardigan is solving algebra problems on a napkin." },
-        { "who": "anderssen", "text": "Let us solve this game like a beautiful equation." },
-        { "who": "player", "text": "Is that a wooden abacus?" },
-        { "who": "anderssen", "text": "It helps me count the sacrifices. A queen is just a variable, you know." },
-        { "who": "player", "text": "You give away pieces for fun?" },
-        { "who": "anderssen", "text": "For fun? No, for mathematics. And beauty. Mostly beauty." }
+        {
+          "who": "narrator",
+          "text": "A man in a chalk-dusted cardigan is solving algebra problems on a napkin."
+        },
+        {
+          "who": "anderssen",
+          "text": "Let us solve this game like a beautiful equation."
+        },
+        {
+          "who": "player",
+          "text": "Is that a wooden abacus?"
+        },
+        {
+          "who": "anderssen",
+          "text": "It helps me count the sacrifices. A queen is just a variable, you know."
+        },
+        {
+          "who": "player",
+          "text": "You give away pieces for fun?"
+        },
+        {
+          "who": "anderssen",
+          "text": "For fun? No, for mathematics. And beauty. Mostly beauty."
+        }
       ]
     },
     {
@@ -45,12 +98,30 @@
       "when": "before",
       "opponent": "blackburne",
       "lines": [
-        { "who": "narrator", "text": "A man in a black cape is winking at an empty chair. And the table. And the clock." },
-        { "who": "blackburne", "text": "Shall we begin the nightmare? I mean the game." },
-        { "who": "player", "text": "You are playing blindfolded later, aren't you?" },
-        { "who": "blackburne", "text": "Ten games at once. This is just practice. Now, are you ready to tremble?" },
-        { "who": "player", "text": "I am ready. Let us play." },
-        { "who": "blackburne", "text": "Excellent. Your pieces look delicious. I mean... vulnerable." }
+        {
+          "who": "narrator",
+          "text": "A man in a black cape is winking at an empty chair. And the table. And the clock."
+        },
+        {
+          "who": "blackburne",
+          "text": "Shall we begin the nightmare? I mean the game."
+        },
+        {
+          "who": "player",
+          "text": "You are playing blindfolded later, aren't you?"
+        },
+        {
+          "who": "blackburne",
+          "text": "Ten games at once. This is just practice. Now, are you ready to tremble?"
+        },
+        {
+          "who": "player",
+          "text": "I am ready. Let us play."
+        },
+        {
+          "who": "blackburne",
+          "text": "Excellent. Your pieces look delicious. I mean... vulnerable."
+        }
       ]
     },
     {
@@ -58,12 +129,30 @@
       "when": "before",
       "opponent": "zukertort",
       "lines": [
-        { "who": "narrator", "text": "A man in a medal-covered coat is pointing dramatically with a knight-headed cane." },
-        { "who": "zukertort", "text": "I shall play you in the style of my homeland. Which one? There are many." },
-        { "who": "player", "text": "You really fought in three wars before breakfast?" },
-        { "who": "zukertort", "text": "I told you the cavalry is coming. Or maybe that is just the clock. Either way, check!" },
-        { "who": "player", "text": "I think I should ask about those medals first." },
-        { "who": "zukertort", "text": "Later. First, I shall demonstrate my tactical retreat. And then my victory." }
+        {
+          "who": "narrator",
+          "text": "A man in a medal-covered coat is pointing dramatically with a knight-headed cane."
+        },
+        {
+          "who": "zukertort",
+          "text": "I shall play you in the style of my homeland. Which one? There are many."
+        },
+        {
+          "who": "player",
+          "text": "You really fought in three wars before breakfast?"
+        },
+        {
+          "who": "zukertort",
+          "text": "I told you the cavalry is coming. Or maybe that is just the clock. Either way, check!"
+        },
+        {
+          "who": "player",
+          "text": "I think I should ask about those medals first."
+        },
+        {
+          "who": "zukertort",
+          "text": "Later. First, I shall demonstrate my tactical retreat. And then my victory."
+        }
       ]
     },
     {
@@ -71,12 +160,30 @@
       "when": "before",
       "opponent": "morphy",
       "lines": [
-        { "who": "narrator", "text": "A man in a velvet smoking jacket is doing magic tricks with a rook and a bishop." },
-        { "who": "morphy", "text": "Shall we play? I only have five minutes before the second act." },
-        { "who": "player", "text": "You retired at the top of your game?" },
-        { "who": "morphy", "text": "I retired at the top of everything. Best decision I ever made. Now, let us make something beautiful." },
-        { "who": "player", "text": "This is going to be a short and dazzling game." },
-        { "who": "morphy", "text": "Dazzling is the only kind I know. The audience is listening." }
+        {
+          "who": "narrator",
+          "text": "A man in a velvet smoking jacket is doing magic tricks with a rook and a bishop."
+        },
+        {
+          "who": "morphy",
+          "text": "Shall we play? I only have five minutes before the second act."
+        },
+        {
+          "who": "player",
+          "text": "You retired at the top of your game?"
+        },
+        {
+          "who": "morphy",
+          "text": "I retired at the top of everything. Best decision I ever made. Now, let us make something beautiful."
+        },
+        {
+          "who": "player",
+          "text": "This is going to be a short and dazzling game."
+        },
+        {
+          "who": "morphy",
+          "text": "Dazzling is the only kind I know. The audience is listening."
+        }
       ]
     },
     {
@@ -84,23 +191,60 @@
       "when": "before",
       "opponent": "steinitz",
       "lines": [
-        { "who": "narrator", "text": "A man in a stiff collar is reading a thick theory book between every breath." },
-        { "who": "steinitz", "text": "I have prepared a theory. It is correct. You will follow it." },
-        { "who": "player", "text": "You really think you could give God a pawn and the move?" },
-        { "who": "steinitz", "text": "And still win. Positional play is not a suggestion. It is a law of nature." },
-        { "who": "player", "text": "I will try to follow your theory then." },
-        { "who": "steinitz", "text": "You will follow the correct way. Every move must be justified. Starting with this pawn." }
+        {
+          "who": "narrator",
+          "text": "A man in a stiff collar is reading a thick theory book between every breath."
+        },
+        {
+          "who": "steinitz",
+          "text": "I have prepared a theory. It is correct. You will follow it."
+        },
+        {
+          "who": "player",
+          "text": "You really think you could give God a pawn and the move?"
+        },
+        {
+          "who": "steinitz",
+          "text": "And still win. Positional play is not a suggestion. It is a law of nature."
+        },
+        {
+          "who": "player",
+          "text": "I will try to follow your theory then."
+        },
+        {
+          "who": "steinitz",
+          "text": "You will follow the correct way. Every move must be justified. Starting with this pawn."
+        }
       ]
     },
     {
       "id": "romantic-cafe-08",
       "when": "outro",
       "opponent": null,
+      "at": "steinitz",
       "lines": [
-        { "who": "narrator", "text": "The smoke clears from the Romantic Cafe. Eight opponents defeated, one lesson learned." },
-        { "who": "player", "text": "I came to learn to attack. I think I have learned more than that." },
-        { "who": "player", "text": "From schedules to sacrifices, from opera to theory. What a café." },
-        { "who": "narrator", "text": "The Romantic Cafe closes its doors. But the attacks will follow you everywhere." }
+        {
+          "who": "narrator",
+          "text": "The smoke clears from the Romantic Cafe. Six opponents defeated, one lesson learned.",
+          "cam": "orbit"
+        },
+        {
+          "who": "player",
+          "text": "I came to learn to attack. I think I have learned more than that.",
+          "cam": "reverse"
+        },
+        {
+          "who": "pada",
+          "text": "A velvet ticket, a champion's title and the most beautiful game ever played in a noisy room. All ours again.",
+          "cam": "board",
+          "act": "cheer",
+          "sfx": "powerup"
+        },
+        {
+          "who": "narrator",
+          "text": "The Romantic Cafe closes its doors. But the attacks will follow you everywhere.",
+          "cam": "pull"
+        }
       ]
     }
   ]

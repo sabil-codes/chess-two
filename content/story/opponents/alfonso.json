@@ -1,0 +1,73 @@
+{
+  "id": "alfonso",
+  "chapter": 5,
+  "based_on": "King Alfonso X of Castile (1221-1284)",
+  "rating": 960,
+  "name": "Alfonso the Wise-ish",
+  "title": "King of the Big Book of Games",
+  "parody_note": "A comic parody inspired by someone from chess history. Made-up name, made-up lines: not the real person, and nothing here is a claim about them.",
+  "quirks": [
+    "Has a miniature painted of every move, including the bad ones",
+    "Is designing a bigger board with a giraffe on it",
+    "Asks both players to hold still for the artist"
+  ],
+  "lore": [
+    "His Book of Games was begun and finished in Seville, says its last page, in 1283.",
+    "It holds 103 chess problems and about 150 painted miniatures. Women, men, Christians, Muslims and Jews all play.",
+    "Its Great Chess uses a 12 by 12 board with lions, giraffes and unicorns."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "bob",
+    "hair_color": "#5a3a22",
+    "outfit": "A robe quartered with castles and lions",
+    "prop": "A book nearly as big as the table"
+  },
+  "style": {
+    "aggression": 0.4,
+    "caution": 0.5,
+    "trickery": 0.6,
+    "favourite_piece": "b"
+  },
+  "lines": {
+    "start": [
+      "Hold that pose! The painter is still on your elbow.",
+      "Everyone plays at my table. That is the point of the table.",
+      "Page one. You, me, and a very patient artist."
+    ],
+    "capture": [
+      "Paint that! Quickly, before he takes it back!",
+      "Problem one hundred and four. Lovely."
+    ],
+    "captured": [
+      "We shall leave that one out of the book.",
+      "Paint me looking calm."
+    ],
+    "check": [
+      "Check. Gold leaf for that one.",
+      "Your king is about to be an illustration."
+    ],
+    "win": [
+      "The end! Two pages, full colour.",
+      "A wise-ish game."
+    ],
+    "lose": [
+      "Paint it anyway. The book must be honest.",
+      "You win! I shall add a giraffe to be sure next time."
+    ],
+    "idle": [
+      "The painter thanks you for not moving.",
+      "What this board needs is a lion."
+    ],
+    "catchphrase": [
+      "Put it in the book!",
+      "Bigger board! More animals!"
+    ]
+  },
+  "unlock": {
+    "type": "board",
+    "id": "alfonso-book-board",
+    "name": "Painted Page Board",
+    "pitch": "A board drawn on vellum with gold leaf and castles in the corners."
+  }
+}

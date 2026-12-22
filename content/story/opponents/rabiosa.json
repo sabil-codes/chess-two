@@ -1,0 +1,73 @@
+{
+  "id": "rabiosa",
+  "chapter": 6,
+  "based_on": "The new queen of about 1475 (imagined)",
+  "rating": 1000,
+  "name": "Lady Rabiosa",
+  "title": "The Mad Queen",
+  "parody_note": "An imagined character in a comic parody of chess history. Made-up name, made-up lines: not the real words of anyone who lived.",
+  "quirks": [
+    "Used to move one step; has been making up for it ever since",
+    "Crosses the board for a glass of water",
+    "Refuses to be called mad and prefers thorough"
+  ],
+  "lore": [
+    "Around 1475 a poem from Valencia, Scachs d'amor, set out a game with the modern queen and bishop: 64 verses, one for each square.",
+    "People called it the queen's chess, or chess of the mad queen.",
+    "Some see Queen Isabella behind the new piece. No document proves it."
+  ],
+  "look": {
+    "body": "f",
+    "hair": "updo",
+    "hair_color": "#3a1a12",
+    "outfit": "A crimson gown that needs its own row of the board",
+    "prop": "A sceptre used mainly for pointing at the far corner"
+  },
+  "style": {
+    "aggression": 0.9,
+    "caution": 0.2,
+    "trickery": 0.5,
+    "favourite_piece": "q"
+  },
+  "lines": {
+    "start": [
+      "One step? ONE? For eight hundred and fifty years?",
+      "I shall be over there. And there. And also there.",
+      "Clear the diagonals, darling. All of them."
+    ],
+    "capture": [
+      "Oh, was that on my way?",
+      "From the other side of the board! Did you see?"
+    ],
+    "captured": [
+      "They took a knight. I have plans about that.",
+      "Rude. I was going to use him."
+    ],
+    "check": [
+      "Check. From here. I barely moved.",
+      "Check! Tell your king I said hello."
+    ],
+    "win": [
+      "And I still have not sat down.",
+      "Call it madness. I call it a good walk."
+    ],
+    "lose": [
+      "Well played. You walked further than I did.",
+      "Somebody finally kept up!"
+    ],
+    "idle": [
+      "I have crossed the board six times in my head.",
+      "Do let me know when I may gallop."
+    ],
+    "catchphrase": [
+      "All the way, or not at all!",
+      "Who is mad? I am delighted."
+    ]
+  },
+  "unlock": {
+    "type": "intro",
+    "id": "rabiosa-first-gallop",
+    "name": "First Gallop",
+    "pitch": "The queen takes her first long move, right across the screen."
+  }
+}

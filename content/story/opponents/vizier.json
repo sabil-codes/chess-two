@@ -1,0 +1,73 @@
+{
+  "id": "vizier",
+  "chapter": 2,
+  "based_on": "The wise minister of a Persian tale (legend)",
+  "rating": 550,
+  "name": "Vizier Oneguess",
+  "title": "The Man Who Worked It Out",
+  "parody_note": "An imagined character in a comic parody of chess history. Made-up name, made-up lines: not the real words of anyone who lived.",
+  "quirks": [
+    "Answers questions before they are asked, usually correctly",
+    "Once solved a riddle so fast that the envoy asked for his camel back",
+    "Replies to every puzzle with a bigger puzzle"
+  ],
+  "lore": [
+    "In the tale the sage Wuzurgmihr explains the game, wins three times, then sends back a puzzle of his own: backgammon.",
+    "Check comes from the Persian shah, king.",
+    "Shah mat more likely means the king is helpless than that the king is dead."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "short",
+    "hair_color": "#e8e2d6",
+    "outfit": "A deep blue caftan with pearl roundels and a tall felt hat",
+    "prop": "A backgammon board he claims to have invented"
+  },
+  "style": {
+    "aggression": 0.4,
+    "caution": 0.7,
+    "trickery": 0.6,
+    "favourite_piece": "q"
+  },
+  "lines": {
+    "start": [
+      "Do not explain. I have it. The horse is the odd one.",
+      "I needed one day. I took two, to be polite.",
+      "Sit. I will tell you how you lose, then we play."
+    ],
+    "capture": [
+      "As I explained to the ambassador.",
+      "That piece was a clue."
+    ],
+    "captured": [
+      "I foresaw that. I disliked it then, too.",
+      "An excellent question, badly timed."
+    ],
+    "check": [
+      "Shah! That means you.",
+      "Shah. The word will travel further than either of us."
+    ],
+    "win": [
+      "Shah mat. The king is out of answers.",
+      "Three wins. That is what the story says, too."
+    ],
+    "lose": [
+      "Then I send you a harder one. With dice.",
+      "Helpless! So that is how it feels."
+    ],
+    "idle": [
+      "I have solved your next move. You may make it.",
+      "The arch has stood here for ages. It can wait too."
+    ],
+    "catchphrase": [
+      "Shah, and shah, and mat!",
+      "A good riddle deserves a better one."
+    ]
+  },
+  "unlock": {
+    "type": "intro",
+    "id": "vizier-riddle",
+    "name": "The Unopened Box",
+    "pitch": "A jewel box opens and thirty-two pieces find their places."
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "id": "teahouse",
+  "chapter": 4,
+  "based_on": "A teahouse strategist of Kaifeng (imagined)",
+  "rating": 800,
+  "name": "Old Crosslines",
+  "title": "Best Table by the Bridge",
+  "parody_note": "An imagined character in a comic parody of chess history. Made-up name, made-up lines: not the real words of anyone who lived.",
+  "quirks": [
+    "Puts every piece on the corners and will not discuss it",
+    "Keeps a catapult under the table, and in every sentence",
+    "Has not paid for tea since the bridge was built"
+  ],
+  "lore": [
+    "Chinese chess, xiangqi, is played on the points where the lines cross, not in the squares.",
+    "Its cannon was first a stone-throwing catapult: it captures by jumping over one piece.",
+    "Bronze sets from about 1100 carry a character on one side and a picture on the other."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "long",
+    "hair_color": "#e6e2da",
+    "outfit": "A plain round-collared robe and a black gauze cap",
+    "prop": "A tiny bronze catapult and a bottomless teacup"
+  },
+  "style": {
+    "aggression": 0.6,
+    "caution": 0.5,
+    "trickery": 0.6,
+    "favourite_piece": "r"
+  },
+  "lines": {
+    "start": [
+      "Corners. The good things happen on the corners.",
+      "Sit. The river goes down the middle. Do not get wet.",
+      "You bring the pieces, I bring the catapult."
+    ],
+    "capture": [
+      "Over the wall and gone!",
+      "Never stand behind a friend. Somebody will jump him."
+    ],
+    "captured": [
+      "You crossed the river! In those shoes?",
+      "Hm. More tea."
+    ],
+    "check": [
+      "General, the window is open!",
+      "Check. From behind a friend, naturally."
+    ],
+    "win": [
+      "Loser pays for the tea. The tea was years ago.",
+      "The river keeps flowing. You do not."
+    ],
+    "lose": [
+      "Fine. I will pay. Has anyone seen my purse?",
+      "You learn quickly for somebody inside a square."
+    ],
+    "idle": [
+      "The barge has gone past twice.",
+      "Drink. It is cold, but drink."
+    ],
+    "catchphrase": [
+      "On the lines, not in the boxes!",
+      "Always mind the catapult."
+    ]
+  },
+  "unlock": {
+    "type": "emote",
+    "id": "teahouse-catapult",
+    "name": "Pocket Catapult",
+    "pitch": "Fling a tiny bronze disc over your opponent's head."
+  }
+}

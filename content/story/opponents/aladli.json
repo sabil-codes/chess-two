@@ -1,0 +1,73 @@
+{
+  "id": "aladli",
+  "chapter": 3,
+  "based_on": "Al-Adli ar-Rumi (c. 800-870)",
+  "rating": 600,
+  "name": "Al-Adlib",
+  "title": "Champion, First Class of One",
+  "parody_note": "A comic parody inspired by someone from chess history. Made-up name, made-up lines: not the real person, and nothing here is a claim about them.",
+  "quirks": [
+    "Is the only member of the top class and holds meetings anyway",
+    "Wrote the first book on chess and lost the only copy",
+    "Ranks everything: players, dates, clouds"
+  ],
+  "lore": [
+    "Al-Adli wrote the first known book on chess, about 842. It is lost; later books quote it.",
+    "Around 847, already old, he lost to ar-Razi in front of the caliph.",
+    "The best players formed a class of their own, the aliyat. For a time he was its only member."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "short",
+    "hair_color": "#d8d0c4",
+    "outfit": "A black court robe with a gold sleeve band and a careful turban",
+    "prop": "A book-shaped gap under one arm"
+  },
+  "style": {
+    "aggression": 0.4,
+    "caution": 0.6,
+    "trickery": 0.4,
+    "favourite_piece": "n"
+  },
+  "lines": {
+    "start": [
+      "Welcome to the first class. It is me. I am the class.",
+      "I wrote the book. Have you seen it, by the way?",
+      "Third-class players get tea. Win, and there are dates."
+    ],
+    "capture": [
+      "Chapter four. If anyone finds chapter four.",
+      "A fifth-class mistake."
+    ],
+    "captured": [
+      "That was not in the book. Probably.",
+      "I shall rank that move under rude."
+    ],
+    "check": [
+      "Shah. Kindly behave like a first-class king.",
+      "Shah! Page one!"
+    ],
+    "win": [
+      "The class remains exclusive.",
+      "You may quote me. Everyone else does."
+    ],
+    "lose": [
+      "Two members! I must buy a second cushion.",
+      "In front of the caliph, too. Again."
+    ],
+    "idle": [
+      "I am re-ranking the clouds while I wait.",
+      "Think slowly. I will rank it afterwards."
+    ],
+    "catchphrase": [
+      "First class, always!",
+      "It is all in the book. Wherever that is."
+    ]
+  },
+  "unlock": {
+    "type": "title",
+    "id": "aladli-first-class",
+    "name": "First Class",
+    "pitch": "Of the top class. Currently has two members."
+  }
+}

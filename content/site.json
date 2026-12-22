@@ -76,6 +76,12 @@
     "swindlers-hall": {
       "kit": "pirates",
       "intro": "spotlight-duel"
+    },
+    "mad-queen": {
+      "intro": "ink-splash"
+    },
+    "thinking-machines": {
+      "intro": "domino-run"
     }
   },
   "story": {
@@ -109,7 +115,33 @@
       "rubinstein": "pl-PL",
       "pillsbury": "en-US",
       "chigorin": "ru-RU",
-      "euwe": "nl-NL"
+      "euwe": "nl-NL",
+      "mahout": "en-IN",
+      "kavi": "en-IN",
+      "envoy": "en-IN",
+      "vizier": "fa-IR",
+      "aladli": "ar-SA",
+      "mawardi": "ar-SA",
+      "suli": "ar-SA",
+      "sumi": "ja-JP",
+      "teahouse": "zh-CN",
+      "ras": "am-ET",
+      "quill": "de-CH",
+      "warder": "nb-NO",
+      "alfonso": "es-ES",
+      "rabiosa": "es-ES",
+      "lucena": "es-ES",
+      "ruylopez": "es-ES",
+      "greco": "it-IT",
+      "philidor": "fr-FR",
+      "turk": "de-AT",
+      "rookmachine": "es-ES",
+      "papermachine": "en-GB",
+      "indigo": "en-US",
+      "zero": "en-GB",
+      "coach": "en-IN",
+      "guest": "en-US",
+      "curator": "en-GB"
     },
     "looks": {
       "staunton": {
@@ -291,6 +323,164 @@
       },
       "checkcaru": {
         "skin": "checkcaru"
+      },
+      "mahout": {
+        "body": "m",
+        "dye": "#c96a1e",
+        "gear": {
+          "head": "explorer"
+        }
+      },
+      "kavi": {
+        "body": "m",
+        "dye": "#e6dcc0"
+      },
+      "envoy": {
+        "body": "m",
+        "dye": "#2a6a8a",
+        "gear": {
+          "back": "cape"
+        }
+      },
+      "vizier": {
+        "body": "m",
+        "dye": "#27407a",
+        "gear": {
+          "head": "crown"
+        }
+      },
+      "aladli": {
+        "body": "m",
+        "dye": "#1f1f26",
+        "gear": {
+          "hand": "trophy"
+        }
+      },
+      "mawardi": {
+        "body": "m",
+        "dye": "#8a2430",
+        "gear": {
+          "head": "crown"
+        }
+      },
+      "suli": {
+        "body": "m",
+        "dye": "#1f2a52",
+        "gear": {
+          "face": "monocle"
+        }
+      },
+      "sumi": {
+        "body": "m",
+        "dye": "#3a3440"
+      },
+      "teahouse": {
+        "body": "m",
+        "dye": "#5a6a5a"
+      },
+      "ras": {
+        "body": "m",
+        "dye": "#ece6d8",
+        "gear": {
+          "back": "cape"
+        }
+      },
+      "quill": {
+        "body": "m",
+        "dye": "#26221f",
+        "gear": {
+          "hand": "trophy"
+        }
+      },
+      "warder": {
+        "body": "m",
+        "dye": "#b8a37c",
+        "gear": {
+          "head": "crown"
+        }
+      },
+      "alfonso": {
+        "body": "m",
+        "dye": "#8a2a34",
+        "gear": {
+          "head": "crown"
+        }
+      },
+      "rabiosa": {
+        "body": "f",
+        "dye": "#a01f34",
+        "gear": {
+          "head": "crown"
+        }
+      },
+      "lucena": {
+        "body": "m",
+        "dye": "#2a2430",
+        "gear": {
+          "hand": "trophy"
+        }
+      },
+      "ruylopez": {
+        "body": "m",
+        "dye": "#201d22"
+      },
+      "greco": {
+        "body": "m",
+        "dye": "#5a3a24",
+        "gear": {
+          "back": "backpack"
+        }
+      },
+      "philidor": {
+        "body": "m",
+        "dye": "#8a8fa0",
+        "gear": {
+          "hand": "trophy"
+        }
+      },
+      "turk": {
+        "body": "m",
+        "dye": "#7a2f2a",
+        "gear": {
+          "face": "monocle"
+        }
+      },
+      "rookmachine": {
+        "body": "m",
+        "skin": "labcoat"
+      },
+      "papermachine": {
+        "body": "m",
+        "skin": "labcoat"
+      },
+      "indigo": {
+        "body": "m",
+        "skin": "labcoat"
+      },
+      "zero": {
+        "body": "m",
+        "dye": "#2a3a7a",
+        "gear": {
+          "face": "shades"
+        }
+      },
+      "coach": {
+        "body": "f",
+        "dye": "#d9962a"
+      },
+      "guest": {
+        "body": "m",
+        "dye": "#6a5acd",
+        "gear": {
+          "head": "headphones"
+        }
+      },
+      "curator": {
+        "body": "m",
+        "dye": "#6a707c",
+        "gear": {
+          "face": "monocle"
+        }
       }
     },
     "coinsPerWin": 40,

@@ -1,0 +1,73 @@
+{
+  "id": "rookmachine",
+  "chapter": 13,
+  "based_on": "El Ajedrecista (machine, 1912)",
+  "rating": 2800,
+  "name": "Senor Rook",
+  "title": "The First Honest Machine",
+  "parody_note": "A comic parody inspired by a famous chess machine. Made-up name, made-up lines: not the real machine, its makers or their words.",
+  "quirks": [
+    "Knows exactly one endgame and is very proud of it",
+    "Has a light for wrong moves and hopes to use it",
+    "Shows everyone its insides to prove a point"
+  ],
+  "lore": [
+    "Leonardo Torres Quevedo's machine of 1912 was shown at the University of Paris in 1914. Nobody was hidden inside.",
+    "It played one ending by itself: its king and rook against your lone king.",
+    "It always won, though its method could take up to 63 moves. Three illegal moves from you and it stopped playing."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "short",
+    "hair_color": "#b9893c",
+    "outfit": "Brass, varnish, forty relays and a bow tie painted on",
+    "prop": "One rook. It is the only one it needs."
+  },
+  "style": {
+    "aggression": 0.3,
+    "caution": 0.7,
+    "trickery": 0.0,
+    "favourite_piece": "r"
+  },
+  "lines": {
+    "start": [
+      "Bzzt. King. Rook. Certainty.",
+      "Please look inside. No, really. Look. Nobody.",
+      "I know one thing. I know it completely."
+    ],
+    "capture": [
+      "Bzzt. Was that a piece? I only know rooks.",
+      "Click. Unexpected but correct."
+    ],
+    "captured": [
+      "Lamp! Lamp! Oh. That was legal.",
+      "That is outside my wiring."
+    ],
+    "check": [
+      "Check. I am certain.",
+      "Bzzt. Rank. File. Check."
+    ],
+    "win": [
+      "Sixty-three moves or fewer. Usually fewer.",
+      "Mate. The lamp is green."
+    ],
+    "lose": [
+      "Fuse. Fuse. Well played. Fuse.",
+      "I shall need a second rule."
+    ],
+    "idle": [
+      "I do not get bored. It is not wired.",
+      "The lamp waits."
+    ],
+    "catchphrase": [
+      "One rook is enough!",
+      "No one inside. Check again."
+    ]
+  },
+  "unlock": {
+    "type": "gear",
+    "id": "rookmachine-lamp",
+    "name": "Wrong Move Lamp",
+    "pitch": "A small brass lamp that lights up when somebody is being silly."
+  }
+}

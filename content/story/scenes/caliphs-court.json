@@ -1,0 +1,165 @@
+{
+  "chapter": 3,
+  "about": "Short scripted scenes for chapter 3, The Caliph's Court: an intro, one scene before each match, and an outro. Each line is said by the narrator, Pada the pawn, the Curator, the player or one of this chapter's opponents (by id). cam, act, mood and demo steer the film (site/story/film.js).",
+  "target": 5,
+  "scenes": [
+    {
+      "id": "caliphs-court-01",
+      "when": "intro",
+      "opponent": null,
+      "at": "mawardi",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "Baghdad, about 905. Here they did something new with the game. They took it seriously.",
+          "cam": "crane"
+        },
+        {
+          "who": "pada",
+          "text": "Books. Ranks. Champions. Problems so hard that they had names.",
+          "cam": "orbit"
+        },
+        {
+          "who": "player",
+          "text": "And the caliph watched?",
+          "cam": "reverse"
+        },
+        {
+          "who": "pada",
+          "text": "And the caliph had favourites. Which is never good for anyone's chess.",
+          "cam": "pada"
+        }
+      ]
+    },
+    {
+      "id": "caliphs-court-02",
+      "when": "before",
+      "opponent": "aladli",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "First, an old champion. Before Baghdad's great days, he wrote the first book on chess.",
+          "cam": "crane"
+        },
+        {
+          "who": "aladli",
+          "text": "The first class has one member. Me. We meet on Tuesdays.",
+          "cam": "close",
+          "act": "bow"
+        },
+        {
+          "who": "player",
+          "text": "What does the book say?",
+          "cam": "reverse"
+        },
+        {
+          "who": "aladli",
+          "text": "Everything! I had it here a moment ago.",
+          "cam": "medium",
+          "act": "turn"
+        },
+        {
+          "who": "pada",
+          "text": "It is lost. Later books copied bits of it, so we know it was good. And a bit bossy.",
+          "cam": "pada"
+        }
+      ]
+    },
+    {
+      "id": "caliphs-court-03",
+      "when": "before",
+      "opponent": "mawardi",
+      "lines": [
+        {
+          "who": "mawardi",
+          "text": "I am the caliph's favourite player. He told me so. Loudly.",
+          "cam": "medium",
+          "act": "raise"
+        },
+        {
+          "who": "player",
+          "text": "I heard somebody new is coming to court.",
+          "cam": "reverse"
+        },
+        {
+          "who": "mawardi",
+          "text": "There is always somebody new. They usually trip on the carpet.",
+          "cam": "close",
+          "act": "laugh"
+        },
+        {
+          "who": "pada",
+          "text": "He did meet somebody new. Be gentle. He has not read ahead.",
+          "cam": "pada",
+          "act": "lean"
+        }
+      ]
+    },
+    {
+      "id": "caliphs-court-04",
+      "when": "before",
+      "opponent": "suli",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "That is the newcomer. For six hundred years, to play like him was the best thing you could say.",
+          "cam": "crane"
+        },
+        {
+          "who": "suli",
+          "text": "I made a small puzzle. I call it the Diamond. Nobody has solved it unless I taught them.",
+          "cam": "close",
+          "act": "think"
+        },
+        {
+          "who": "player",
+          "text": "How long did it take to solve?",
+          "cam": "reverse"
+        },
+        {
+          "who": "pada",
+          "text": "About a thousand years. A Russian grandmaster got there in the end.",
+          "cam": "pada",
+          "mood": "wow"
+        },
+        {
+          "who": "suli",
+          "text": "I left the lamp on.",
+          "cam": "low",
+          "act": "shrug"
+        }
+      ]
+    },
+    {
+      "id": "caliphs-court-05",
+      "when": "outro",
+      "opponent": null,
+      "at": "suli",
+      "lines": [
+        {
+          "who": "suli",
+          "text": "Take the Diamond. It has been solved. It only wants to be looked at.",
+          "cam": "close",
+          "act": "bow"
+        },
+        {
+          "who": "pada",
+          "text": "From here the game went two ways at once. West, over the sea to Spain.",
+          "cam": "board",
+          "sfx": "powerup"
+        },
+        {
+          "who": "pada",
+          "text": "And I have cousins in the east. They do not look like me at all.",
+          "cam": "pada",
+          "act": "cheer"
+        },
+        {
+          "who": "player",
+          "text": "Then we have a choice.",
+          "cam": "pull"
+        }
+      ]
+    }
+  ]
+}

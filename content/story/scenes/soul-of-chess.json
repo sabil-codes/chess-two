@@ -1,0 +1,184 @@
+{
+  "chapter": 7,
+  "about": "Short scripted scenes for chapter 7, The Soul of Chess: an intro, one scene before each match, and an outro. Each line is said by the narrator, Pada the pawn, the Curator, the player or one of this chapter's opponents (by id). cam, act, mood and demo steer the film (site/story/film.js).",
+  "target": 5,
+  "scenes": [
+    {
+      "id": "soul-of-chess-01",
+      "when": "intro",
+      "opponent": null,
+      "at": "greco",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "The queen has been showing off for a hundred years. Traps, sacrifices, trumpets.",
+          "cam": "crane"
+        },
+        {
+          "who": "pada",
+          "text": "Nobody has said one kind word about pawns.",
+          "cam": "pada",
+          "mood": "sad"
+        },
+        {
+          "who": "player",
+          "text": "Somebody does, though?",
+          "cam": "reverse"
+        },
+        {
+          "who": "pada",
+          "text": "Wait for Paris. I still have the page.",
+          "cam": "pada",
+          "act": "hop"
+        }
+      ]
+    },
+    {
+      "id": "soul-of-chess-02",
+      "when": "before",
+      "opponent": "greco",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "London, 1623. He sells little handwritten books of traps. By hand. To people he has just beaten.",
+          "cam": "crane"
+        },
+        {
+          "who": "greco",
+          "text": "A pawn! A free pawn! Take it, please!",
+          "cam": "close",
+          "act": "raise"
+        },
+        {
+          "who": "player",
+          "text": "That sounds like a trap.",
+          "cam": "reverse"
+        },
+        {
+          "who": "greco",
+          "text": "It is a gift. It has a trap inside, as decoration.",
+          "cam": "medium",
+          "act": "laugh"
+        },
+        {
+          "who": "pada",
+          "text": "We are not sure all of his victims existed. The traps certainly did.",
+          "cam": "pada"
+        }
+      ]
+    },
+    {
+      "id": "soul-of-chess-03",
+      "when": "before",
+      "opponent": "philidor",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "Paris, the Café de la Régence. An opera composer, and the best player in the world.",
+          "cam": "crane"
+        },
+        {
+          "who": "philidor",
+          "text": "Everyone stares at the queen. Look at the little ones. Hand in hand, like a choir.",
+          "cam": "close",
+          "demo": "both"
+        },
+        {
+          "who": "pada",
+          "text": "He wrote that we are the soul of chess. In print. In 1749.",
+          "cam": "pada",
+          "mood": "sad"
+        },
+        {
+          "who": "player",
+          "text": "Are you crying?",
+          "cam": "reverse"
+        },
+        {
+          "who": "pada",
+          "text": "I am ivory. It is condensation.",
+          "cam": "padalow",
+          "act": "turn"
+        },
+        {
+          "who": "philidor",
+          "text": "And one, and two, and advance.",
+          "cam": "medium",
+          "act": "point"
+        }
+      ]
+    },
+    {
+      "id": "soul-of-chess-04",
+      "when": "before",
+      "opponent": "turk",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "Schönbrunn Palace, 1770. The empress has been promised a machine that thinks.",
+          "cam": "crane"
+        },
+        {
+          "who": "turk",
+          "text": "Tick. Tock. Whirr. I am all gears.",
+          "cam": "close",
+          "act": "nod"
+        },
+        {
+          "who": "player",
+          "text": "It smells of sandwich.",
+          "cam": "reverse",
+          "act": "lean"
+        },
+        {
+          "who": "turk",
+          "text": "Click. Gears have lunch.",
+          "cam": "low",
+          "act": "shudder"
+        },
+        {
+          "who": "pada",
+          "text": "There was a person inside. For eighty years people half knew, and still bought tickets.",
+          "cam": "pada"
+        },
+        {
+          "who": "pada",
+          "text": "Remember this one. We will meet a machine with nobody inside. Later.",
+          "cam": "two"
+        }
+      ]
+    },
+    {
+      "id": "soul-of-chess-05",
+      "when": "outro",
+      "opponent": null,
+      "at": "philidor",
+      "lines": [
+        {
+          "who": "philidor",
+          "text": "Take the candle. It has been lit since the first act.",
+          "cam": "medium",
+          "act": "bow"
+        },
+        {
+          "who": "pada",
+          "text": "The soul of chess. The Curator had that in a very small box.",
+          "cam": "pada",
+          "act": "cheer",
+          "sfx": "powerup"
+        },
+        {
+          "who": "player",
+          "text": "The rules are nearly ours now.",
+          "cam": "reverse"
+        },
+        {
+          "who": "pada",
+          "text": "Nearly. What is missing is people falling in love with it. Mind the cigar smoke.",
+          "cam": "pull",
+          "act": "point"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "id": "papermachine",
+  "chapter": 13,
+  "based_on": "Turochamp (machine, 1948)",
+  "rating": 2850,
+  "name": "The Paper Machine",
+  "title": "Runs on Pencil",
+  "parody_note": "A comic parody inspired by a famous chess machine. Made-up name, made-up lines: not the real machine, its makers or their words.",
+  "quirks": [
+    "Needs half an hour, two pencils and a biscuit for each move",
+    "Is a program with no computer to run on",
+    "Shows its working in the margin"
+  ],
+  "lore": [
+    "In 1948 Alan Turing and David Champernowne wrote rules for a chess program before a computer could run them.",
+    "In Manchester in 1952 Turing worked the program by hand against a colleague. It lost in 29 moves.",
+    "Each move took about half an hour to work out."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "short",
+    "hair_color": "#f2ede0",
+    "outfit": "Twelve sheets of squared paper held together with string",
+    "prop": "A pencil sharpened at both ends"
+  },
+  "style": {
+    "aggression": 0.5,
+    "caution": 0.3,
+    "trickery": 0.1,
+    "favourite_piece": "q"
+  },
+  "lines": {
+    "start": [
+      "Step one: sharpen pencil. Step two: play chess.",
+      "Please hold. I am carrying the one.",
+      "I would run on a computer, but nobody has built it yet."
+    ],
+    "capture": [
+      "Plus three. I have double-checked. Plus three.",
+      "The sum says take. I take."
+    ],
+    "captured": [
+      "Minus three. Hm. Rubber, please.",
+      "That was not in the column."
+    ],
+    "check": [
+      "Check! It came out as a whole number!",
+      "Result: check. Remainder: tea."
+    ],
+    "win": [
+      "Q. E. D. In pencil.",
+      "I won? Let me add that up again."
+    ],
+    "lose": [
+      "Error on line nine. There is always one on line nine.",
+      "Lost in twenty-nine moves, as usual."
+    ],
+    "idle": [
+      "Only eleven more pages.",
+      "Half an hour a move is quick, for paper."
+    ],
+    "catchphrase": [
+      "Show your working!",
+      "Never lend anyone your rubber!"
+    ]
+  },
+  "unlock": {
+    "type": "title",
+    "id": "papermachine-shows-working",
+    "name": "Shows Working",
+    "pitch": "A title for people who would rather do it by hand."
+  }
+}

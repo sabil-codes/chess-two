@@ -1,0 +1,169 @@
+{
+  "chapter": 4,
+  "about": "Short scripted scenes for chapter 4, Cousins of the Silk Road: an intro, one scene before each match, and an outro. Each line is said by the narrator, Pada the pawn, the Curator, the player or one of this chapter's opponents (by id). cam, act, mood and demo steer the film (site/story/film.js).",
+  "target": 5,
+  "scenes": [
+    {
+      "id": "silk-road-cousins-01",
+      "when": "intro",
+      "opponent": null,
+      "at": "teahouse",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "Same family, different faces. The game went to China, Japan and the mountains of Ethiopia.",
+          "cam": "crane"
+        },
+        {
+          "who": "pada",
+          "text": "Everybody changed it. Nobody asked permission.",
+          "cam": "boardlow"
+        },
+        {
+          "who": "player",
+          "text": "The Curator must hate this chapter.",
+          "cam": "reverse",
+          "act": "laugh"
+        },
+        {
+          "who": "pada",
+          "text": "He has it in a drawer marked miscellaneous.",
+          "cam": "pada",
+          "act": "laugh"
+        }
+      ]
+    },
+    {
+      "id": "silk-road-cousins-02",
+      "when": "before",
+      "opponent": "sumi",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "Nara, Japan, 1058. We know the year because it was written on a label down the same well.",
+          "cam": "crane"
+        },
+        {
+          "who": "sumi",
+          "text": "I cut the pieces from old writing boards. Then I write their names on.",
+          "cam": "close",
+          "act": "bow"
+        },
+        {
+          "who": "player",
+          "text": "They are all the same shape.",
+          "cam": "top"
+        },
+        {
+          "who": "sumi",
+          "text": "They point at the enemy. That is how you know whose they are.",
+          "cam": "medium",
+          "act": "point"
+        },
+        {
+          "who": "pada",
+          "text": "One day, here, a captured piece could change sides and come back. Nobody knows who thought of it.",
+          "cam": "pada",
+          "act": "think"
+        }
+      ]
+    },
+    {
+      "id": "silk-road-cousins-03",
+      "when": "before",
+      "opponent": "teahouse",
+      "lines": [
+        {
+          "who": "teahouse",
+          "text": "You are standing inside a square. Come out. The good spots are where the lines cross.",
+          "cam": "medium",
+          "act": "point"
+        },
+        {
+          "who": "pada",
+          "text": "This is xiangqi, Chinese chess. It has a river. And that is a catapult.",
+          "cam": "board"
+        },
+        {
+          "who": "teahouse",
+          "text": "It takes by jumping over somebody. Friend or enemy. The catapult is not fussy.",
+          "cam": "close",
+          "act": "laugh"
+        },
+        {
+          "who": "player",
+          "text": "Our board has no river.",
+          "cam": "reverse"
+        },
+        {
+          "who": "teahouse",
+          "text": "Then I shall imagine one. Bring a towel.",
+          "cam": "ots",
+          "act": "shrug"
+        }
+      ]
+    },
+    {
+      "id": "silk-road-cousins-04",
+      "when": "before",
+      "opponent": "ras",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "This is a much later year, but a very old game. In Ethiopia they kept it going, and fast.",
+          "cam": "crane"
+        },
+        {
+          "who": "ras",
+          "text": "The start has a name: the werera. Both sides move at once until somebody takes something!",
+          "cam": "close",
+          "act": "raise"
+        },
+        {
+          "who": "player",
+          "text": "At the same time? No turns?",
+          "cam": "reverse",
+          "mood": "wow"
+        },
+        {
+          "who": "ras",
+          "text": "Turns! Such patience. Everybody here says I have never lost.",
+          "cam": "medium",
+          "act": "laugh"
+        },
+        {
+          "who": "pada",
+          "text": "An English visitor wrote that down in 1810. He was told to make sure of it.",
+          "cam": "pada",
+          "act": "lean"
+        }
+      ]
+    },
+    {
+      "id": "silk-road-cousins-05",
+      "when": "outro",
+      "opponent": null,
+      "at": "sumi",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "A well in Japan, a teahouse in China, a hall in the highlands. One family.",
+          "cam": "orbit"
+        },
+        {
+          "who": "player",
+          "text": "So there was never one correct chess.",
+          "cam": "reverse",
+          "act": "nod"
+        },
+        {
+          "who": "pada",
+          "text": "Write that on the glass on your way past. Here: three tokens, three cousins.",
+          "cam": "board",
+          "act": "cheer",
+          "sfx": "powerup"
+        }
+      ]
+    }
+  ]
+}

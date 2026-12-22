@@ -1,0 +1,610 @@
+{
+  "about": "How each story character is carved (site/story/figures.js): skin, clothes, hair, hat, prop. Painted wooden figurines, never a likeness of a real person.",
+  "figures": {
+    "pada": {
+      "kind": "pada"
+    },
+    "curator": {
+      "kind": "curator"
+    },
+    "player": {
+      "skin": "#c98f66",
+      "shape": "coat",
+      "robe": "#1f7a80",
+      "trim": "#e8b04a",
+      "inner": "#f0e6d0",
+      "hat": "hood",
+      "hatColor": "#1f7a80",
+      "collar": "scarf"
+    },
+    "mahout": {
+      "skin": "#6e4028",
+      "shape": "robe",
+      "robe": "#d9741e",
+      "trim": "#f2c14a",
+      "hat": "turban",
+      "hatColor": "#a02430",
+      "beard": "moustache",
+      "girth": 1.18,
+      "prop": "staff",
+      "propColor": "#d9a441"
+    },
+    "kavi": {
+      "skin": "#9a6040",
+      "shape": "robe",
+      "robe": "#f1ead8",
+      "trim": "#d9a441",
+      "hair": "long",
+      "hairColor": "#1d1410",
+      "collar": "shawl",
+      "prop": "quill",
+      "size": 0.98
+    },
+    "envoy": {
+      "skin": "#9a6040",
+      "shape": "robe",
+      "robe": "#1f6a8a",
+      "trim": "#f2ead0",
+      "hat": "turban",
+      "hatColor": "#f2ead0",
+      "jewel": "#e0243a",
+      "beard": "short",
+      "collar": "necklace",
+      "prop": "diamond",
+      "propColor": "#e0243a"
+    },
+    "vizier": {
+      "skin": "#c98f66",
+      "shape": "robe",
+      "robe": "#27407a",
+      "trim": "#f2e6c0",
+      "hat": "tallcrown",
+      "hatColor": "#d9a441",
+      "beard": "full",
+      "hairColor": "#e8e2d6",
+      "prop": "book"
+    },
+    "aladli": {
+      "skin": "#c98f66",
+      "shape": "robe",
+      "robe": "#1f1f28",
+      "trim": "#d9a441",
+      "hat": "turban",
+      "hatColor": "#f2ead8",
+      "beard": "long",
+      "hairColor": "#e0d8cc",
+      "stoop": 0.12
+    },
+    "mawardi": {
+      "skin": "#c98f66",
+      "shape": "robe",
+      "robe": "#9a2430",
+      "trim": "#f2c14a",
+      "hat": "turban",
+      "hatColor": "#f2ead8",
+      "jewel": "#2fb48a",
+      "beard": "short",
+      "hairColor": "#2a1a12",
+      "girth": 1.2
+    },
+    "suli": {
+      "skin": "#9a6040",
+      "shape": "robe",
+      "robe": "#1f2a52",
+      "trim": "#cfd6e6",
+      "hat": "turban",
+      "hatColor": "#3a4a7a",
+      "jewel": "#8fe0ff",
+      "beard": "goatee",
+      "hairColor": "#1d1410",
+      "prop": "diamond",
+      "propColor": "#bfeaff"
+    },
+    "sumi": {
+      "skin": "#f0c8a8",
+      "shape": "monk",
+      "robe": "#3a3440",
+      "trim": "#8a7a5a",
+      "hair": "none",
+      "prop": "brush",
+      "size": 0.95
+    },
+    "teahouse": {
+      "skin": "#e0ac84",
+      "shape": "robe",
+      "robe": "#6a7a66",
+      "trim": "#d8d0b8",
+      "hat": "gauze",
+      "beard": "goatee",
+      "hairColor": "#e6e2da",
+      "prop": "cup"
+    },
+    "ras": {
+      "skin": "#6e4028",
+      "shape": "robe",
+      "robe": "#f4f0e6",
+      "trim": "#b8242e",
+      "hair": "curly",
+      "hairColor": "#2a2220",
+      "beard": "short",
+      "collar": "shawl",
+      "girth": 1.12,
+      "prop": "piece"
+    },
+    "quill": {
+      "skin": "#f4d8c0",
+      "shape": "monk",
+      "robe": "#2a2522",
+      "trim": "#8a7a60",
+      "hair": "tonsure",
+      "hairColor": "#7a4a2a",
+      "prop": "quill",
+      "girth": 1.08,
+      "cheek": 1
+    },
+    "warder": {
+      "kind": "warder"
+    },
+    "alfonso": {
+      "skin": "#f0c8a8",
+      "shape": "robe",
+      "robe": "#a02a34",
+      "trim": "#f2c14a",
+      "inner": "#f2ead8",
+      "hair": "bob",
+      "hairColor": "#5a3a22",
+      "hat": "crown",
+      "beard": "short",
+      "prop": "book"
+    },
+    "rabiosa": {
+      "kind": "queen"
+    },
+    "lucena": {
+      "skin": "#e0ac84",
+      "shape": "gown",
+      "robe": "#2a2430",
+      "trim": "#6a5a3a",
+      "hair": "bob",
+      "hairColor": "#3a2414",
+      "hat": "cap",
+      "hatColor": "#2a2430",
+      "prop": "lamp",
+      "size": 0.94
+    },
+    "ruylopez": {
+      "skin": "#e0ac84",
+      "shape": "monk",
+      "robe": "#1c1a1f",
+      "trim": "#1c1a1f",
+      "hair": "short",
+      "hairColor": "#3a2a1e",
+      "beard": "short",
+      "collar": "ruff",
+      "prop": "quill"
+    },
+    "greco": {
+      "skin": "#c98f66",
+      "shape": "coat",
+      "robe": "#6a4428",
+      "trim": "#c9983a",
+      "hair": "long",
+      "hairColor": "#2a1a14",
+      "hat": "plume",
+      "hatColor": "#3a2a22",
+      "collar": "lace",
+      "beard": "goatee",
+      "prop": "ledger"
+    },
+    "philidor": {
+      "skin": "#f4d8c0",
+      "shape": "coat",
+      "robe": "#8a93a8",
+      "trim": "#e6d6a0",
+      "inner": "#f4ecd8",
+      "hair": "wig",
+      "hairColor": "#f0ece2",
+      "collar": "cravat",
+      "girth": 1.12,
+      "prop": "quill"
+    },
+    "turk": {
+      "kind": "clockwork"
+    },
+    "rookmachine": {
+      "kind": "rookbox"
+    },
+    "papermachine": {
+      "kind": "papers"
+    },
+    "indigo": {
+      "kind": "cabinet"
+    },
+    "zero": {
+      "kind": "zero"
+    },
+    "coach": {
+      "skin": "#9a6040",
+      "shape": "robe",
+      "robe": "#e0982a",
+      "trim": "#a02a34",
+      "hair": "bun",
+      "hairColor": "#1a1210",
+      "collar": "necklace",
+      "prop": "cup",
+      "glasses": "round"
+    },
+    "guest": {
+      "skin": "#e0ac84",
+      "shape": "suit",
+      "robe": "#6a5acd",
+      "trim": "#4a3aa0",
+      "hair": "swept",
+      "hairColor": "#3a2418",
+      "hat": "headphones",
+      "hatColor": "#1c1f28",
+      "prop": "phone",
+      "size": 0.96
+    },
+    "staunton": {
+      "skin": "#f0c8a8",
+      "shape": "suit",
+      "robe": "#2f3a5a",
+      "trim": "#d9a441",
+      "inner": "#d8c89a",
+      "hair": "side",
+      "hairColor": "#2b2b2b",
+      "collar": "cravat",
+      "beard": "mutton",
+      "prop": "ledger",
+      "girth": 1.1
+    },
+    "anderssen": {
+      "skin": "#f0c8a8",
+      "shape": "suit",
+      "robe": "#6b5a3a",
+      "inner": "#e6dcc0",
+      "hair": "balding",
+      "hairColor": "#8a7a6a",
+      "collar": "bow",
+      "glasses": "round",
+      "prop": "abacus",
+      "girth": 1.12
+    },
+    "blackburne": {
+      "skin": "#f4d8c0",
+      "shape": "coat",
+      "robe": "#1d1d24",
+      "trim": "#8a2430",
+      "hair": "swept",
+      "hairColor": "#141216",
+      "beard": "full",
+      "collar": "cravat",
+      "hat": "tophat",
+      "hatColor": "#1a1a20"
+    },
+    "zukertort": {
+      "skin": "#f0c8a8",
+      "shape": "coat",
+      "robe": "#2e4a2e",
+      "trim": "#d9a441",
+      "hair": "curly",
+      "hairColor": "#5a3a22",
+      "beard": "full",
+      "collar": "medals",
+      "prop": "cane"
+    },
+    "morphy": {
+      "skin": "#f4d8c0",
+      "shape": "suit",
+      "robe": "#5a1e2e",
+      "trim": "#d9a441",
+      "hair": "side",
+      "hairColor": "#1d1614",
+      "collar": "bow",
+      "glasses": "monocle",
+      "size": 0.94,
+      "prop": "piece"
+    },
+    "steinitz": {
+      "skin": "#f0c8a8",
+      "shape": "suit",
+      "robe": "#44464f",
+      "hair": "balding",
+      "hairColor": "#a0522a",
+      "beard": "full",
+      "collar": "cravat",
+      "girth": 1.22,
+      "size": 0.94,
+      "prop": "book"
+    },
+    "tarrasch": {
+      "skin": "#f0c8a8",
+      "shape": "suit",
+      "robe": "#6a5a3a",
+      "hair": "side",
+      "hairColor": "#4a3a2a",
+      "beard": "goatee",
+      "glasses": "monocle",
+      "collar": "tie",
+      "tie": "#7a2a2a",
+      "prop": "book"
+    },
+    "schlechter": {
+      "skin": "#f0c8a8",
+      "shape": "suit",
+      "robe": "#6a7070",
+      "hair": "side",
+      "hairColor": "#6a5a44",
+      "beard": "handlebar",
+      "collar": "tie",
+      "prop": "ledger",
+      "size": 0.96
+    },
+    "rubinstein": {
+      "skin": "#f0c8a8",
+      "shape": "suit",
+      "robe": "#33303c",
+      "hair": "short",
+      "hairColor": "#2a2220",
+      "beard": "handlebar",
+      "collar": "tie",
+      "tie": "#4a3a5a",
+      "glasses": "round",
+      "girth": 1.06
+    },
+    "pillsbury": {
+      "skin": "#f4d8c0",
+      "shape": "suit",
+      "robe": "#4a5a4a",
+      "hair": "swept",
+      "hairColor": "#3a2a1e",
+      "collar": "bow",
+      "prop": "cup",
+      "hat": "bowler",
+      "hatColor": "#3a3a30",
+      "size": 0.98
+    },
+    "chigorin": {
+      "skin": "#f0c8a8",
+      "shape": "coat",
+      "robe": "#6a2a2a",
+      "trim": "#d9a441",
+      "hair": "swept",
+      "hairColor": "#2a1e18",
+      "beard": "full",
+      "collar": "cravat",
+      "prop": "piece"
+    },
+    "euwe": {
+      "skin": "#f0c8a8",
+      "shape": "suit",
+      "robe": "#2a4a6a",
+      "hair": "side",
+      "hairColor": "#5a4a3a",
+      "glasses": "round",
+      "collar": "tie",
+      "tie": "#c9983a",
+      "prop": "quill",
+      "size": 1.05
+    },
+    "lasker": {
+      "skin": "#f0c8a8",
+      "shape": "gown",
+      "robe": "#6a5a44",
+      "trim": "#a0522a",
+      "hair": "wild",
+      "hairColor": "#4a4240",
+      "beard": "moustache",
+      "collar": "cravat",
+      "prop": "book"
+    },
+    "tartakower": {
+      "skin": "#f0c8a8",
+      "shape": "suit",
+      "robe": "#7a2f4a",
+      "inner": "#e6dcc0",
+      "hair": "balding",
+      "hairColor": "#3a2a22",
+      "glasses": "round",
+      "collar": "bow",
+      "prop": "quill"
+    },
+    "reti": {
+      "skin": "#f0c8a8",
+      "shape": "suit",
+      "robe": "#6a6a3a",
+      "hair": "short",
+      "hairColor": "#2a2220",
+      "collar": "tie",
+      "tie": "#8a5a2a",
+      "girth": 1.15,
+      "prop": "cup"
+    },
+    "nimzowitsch": {
+      "skin": "#f0c8a8",
+      "shape": "suit",
+      "robe": "#5b4a30",
+      "hair": "balding",
+      "hairColor": "#4a3a2a",
+      "glasses": "round",
+      "collar": "tie",
+      "tie": "#7a2a2a",
+      "prop": "book"
+    },
+    "capablanca": {
+      "skin": "#c98f66",
+      "shape": "suit",
+      "robe": "#ece6d6",
+      "inner": "#ffffff",
+      "hair": "swept",
+      "hairColor": "#141012",
+      "collar": "tie",
+      "tie": "#27407a",
+      "hat": "panama",
+      "prop": "flower"
+    },
+    "alekhine": {
+      "skin": "#f4d8c0",
+      "shape": "suit",
+      "robe": "#3b1f3f",
+      "hair": "swept",
+      "hairColor": "#c9a878",
+      "collar": "bow",
+      "prop": "cup",
+      "size": 1.04
+    },
+    "smyslov": {
+      "skin": "#f4d8c0",
+      "shape": "suit",
+      "robe": "#3d2347",
+      "hair": "swept",
+      "hairColor": "#8a5a2a",
+      "collar": "bow",
+      "size": 1.1,
+      "prop": "mic"
+    },
+    "botvinnik": {
+      "skin": "#f0c8a8",
+      "shape": "coat",
+      "robe": "#c9ccd0",
+      "trim": "#8a8f98",
+      "hair": "side",
+      "hairColor": "#2a2624",
+      "glasses": "square",
+      "collar": "tie",
+      "tie": "#3a4a5a",
+      "prop": "ledger"
+    },
+    "petrosian": {
+      "skin": "#c98f66",
+      "shape": "suit",
+      "robe": "#5a616c",
+      "hair": "swept",
+      "hairColor": "#181416",
+      "collar": "tie",
+      "tie": "#8a2a2a",
+      "girth": 1.1,
+      "size": 0.96
+    },
+    "spassky": {
+      "skin": "#f0c8a8",
+      "shape": "suit",
+      "robe": "#e6e2d6",
+      "hair": "swept",
+      "hairColor": "#4a3a2c",
+      "collar": "tie",
+      "tie": "#2f4a7a",
+      "size": 1.06
+    },
+    "tal": {
+      "skin": "#f0c8a8",
+      "shape": "suit",
+      "robe": "#2b2b33",
+      "hair": "wild",
+      "hairColor": "#1c1614",
+      "collar": "tie",
+      "tie": "#a02a2a",
+      "eye": "#1a1210",
+      "prop": "cup"
+    },
+    "fischer": {
+      "skin": "#f0c8a8",
+      "shape": "suit",
+      "robe": "#6a6a72",
+      "hair": "side",
+      "hairColor": "#4a3220",
+      "collar": "tie",
+      "tie": "#5a2a6a",
+      "size": 1.1,
+      "prop": "piece"
+    },
+    "marshall": {
+      "skin": "#f0c8a8",
+      "shape": "suit",
+      "robe": "#4a3a2a",
+      "hair": "swept",
+      "hairColor": "#4a3424",
+      "collar": "bow",
+      "tie": "#c9983a",
+      "prop": "coins",
+      "size": 1.05
+    },
+    "spielmann": {
+      "skin": "#f0c8a8",
+      "shape": "suit",
+      "robe": "#5c1f1f",
+      "hair": "swept",
+      "hairColor": "#6a4a2a",
+      "beard": "moustache",
+      "collar": "tie",
+      "prop": "flower"
+    },
+    "menchik": {
+      "skin": "#f4d8c0",
+      "shape": "suit",
+      "robe": "#3a2a4a",
+      "trim": "#d9c8a0",
+      "hair": "bob",
+      "hairColor": "#4a3220",
+      "collar": "necklace",
+      "prop": "cup"
+    },
+    "bronstein": {
+      "skin": "#f0c8a8",
+      "shape": "suit",
+      "robe": "#4a2a5a",
+      "hair": "none",
+      "glasses": "round",
+      "collar": "tie",
+      "tie": "#d9a441",
+      "prop": "quill",
+      "size": 0.95
+    },
+    "keres": {
+      "skin": "#f4d8c0",
+      "shape": "suit",
+      "robe": "#2f3a4a",
+      "hair": "swept",
+      "hairColor": "#a88a5a",
+      "collar": "tie",
+      "tie": "#2f6a8a",
+      "size": 1.08,
+      "prop": "trophy"
+    },
+    "miles": {
+      "skin": "#f0c8a8",
+      "shape": "suit",
+      "robe": "#3b3a44",
+      "trim": "#8a2430",
+      "hair": "long",
+      "hairColor": "#6a4a2c",
+      "beard": "moustache",
+      "glasses": "shades",
+      "prop": "cup"
+    },
+    "magnum": {
+      "skin": "#f0c8a8",
+      "shape": "suit",
+      "robe": "#8fb8d8",
+      "hair": "swept",
+      "hairColor": "#7a5230",
+      "collar": "tie",
+      "tie": "#27407a",
+      "size": 1.05,
+      "prop": "piece"
+    },
+    "checkcaru": {
+      "skin": "#e0ac84",
+      "shape": "suit",
+      "robe": "#1c1f28",
+      "trim": "#e0243a",
+      "hair": "short",
+      "hairColor": "#121014",
+      "hat": "headphones",
+      "hatColor": "#e0243a",
+      "prop": "mic",
+      "size": 0.96
+    }
+  }
+}

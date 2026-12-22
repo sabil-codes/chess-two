@@ -1,0 +1,73 @@
+{
+  "id": "guest",
+  "chapter": 14,
+  "based_on": "Anybody, online (imagined)",
+  "rating": 3050,
+  "name": "Guest_4721",
+  "title": "Your Next Opponent",
+  "parody_note": "An imagined character in a comic parody of chess history. Made-up name, made-up lines: not the real words of anyone who lived.",
+  "quirks": [
+    "Is playing from a bus and the bus is going through a tunnel",
+    "Has eleven tabs open and one of them is this",
+    "Says \"gg\" before the game starts"
+  ],
+  "lore": [
+    "One big chess site grew from about 35 million members in 2020 to 100 million by the end of 2022.",
+    "On 10 December 2026 Javokhir Sindarov of Uzbekistan became world champion, beating Gukesh of India.",
+    "Chess is not solved. Perfect play is known only with seven pieces or fewer on the board."
+  ],
+  "look": {
+    "body": "nb",
+    "hair": "short",
+    "hair_color": "#5a3a2a",
+    "outfit": "A hoodie, headphones and somebody else's bus seat",
+    "prop": "A phone at four percent"
+  },
+  "style": {
+    "aggression": 0.6,
+    "caution": 0.3,
+    "trickery": 0.6,
+    "favourite_piece": "q"
+  },
+  "lines": {
+    "start": [
+      "gg gl hf. My bus is in a tunnel, one sec.",
+      "Four percent battery. Let's make it count.",
+      "Hi from a bus! Where are you?"
+    ],
+    "capture": [
+      "Thanks! Didn't mean to, but thanks!",
+      "Ooh. Free piece."
+    ],
+    "captured": [
+      "Mouse slip! On a phone! It happens!",
+      "Nooo, my stop is next as well."
+    ],
+    "check": [
+      "Check? Check! It says check!",
+      "Is that check? It went red."
+    ],
+    "win": [
+      "Wait, did I win? I was buying a ticket!",
+      "gg! Same time tomorrow?"
+    ],
+    "lose": [
+      "gg! You are really good. Rematch?",
+      "Two percent and no queen. Fair."
+    ],
+    "idle": [
+      "Still here! Tunnel!",
+      "brb, the ticket inspector."
+    ],
+    "catchphrase": [
+      "One more game, then bed.",
+      "gg!"
+    ]
+  },
+  "unlock": {
+    "type": "title",
+    "id": "guest-one-more",
+    "name": "One More Game",
+    "pitch": "A title everyone has earned at one in the morning."
+  }
+}

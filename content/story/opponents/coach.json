@@ -1,0 +1,73 @@
+{
+  "id": "coach",
+  "chapter": 14,
+  "based_on": "A chess coach in Chennai (imagined)",
+  "rating": 3000,
+  "name": "Coach Kaapi",
+  "title": "Forty Students, One Whistle",
+  "parody_note": "An imagined character in a comic parody of chess history. Made-up name, made-up lines: not the real words of anyone who lived.",
+  "quirks": [
+    "Teaches forty children at once and knows which one moved the bishop",
+    "Measures time in filter coffees",
+    "Says \"again\" in eleven different tones of voice"
+  ],
+  "lore": [
+    "Chennai hosted the 2022 Chess Olympiad and painted Napier Bridge as a chessboard for it.",
+    "India won the open and the women's gold medals at the 2024 Olympiad. Uzbekistan and China won them in 2026.",
+    "Chess is taught in classrooms, clubs and on phones all over the world."
+  ],
+  "look": {
+    "body": "f",
+    "hair": "braid",
+    "hair_color": "#1a1210",
+    "outfit": "A mustard cotton kurta, trainers and a whistle on a ribbon",
+    "prop": "A steel tumbler of filter coffee"
+  },
+  "style": {
+    "aggression": 0.5,
+    "caution": 0.6,
+    "trickery": 0.5,
+    "favourite_piece": "n"
+  },
+  "lines": {
+    "start": [
+      "Shoes off, phones off, brains on. We start.",
+      "You have come home, you know. This is where it began.",
+      "First we play. Then coffee. Then we play again."
+    ],
+    "capture": [
+      "Loose piece! What do we say about loose pieces?",
+      "See that, class? Write it down."
+    ],
+    "captured": [
+      "Good. Who taught you that? Not me? Hm.",
+      "I saw it. I saw it late. Same as not seeing it."
+    ],
+    "check": [
+      "Check. Do not panic. Panicking is next week.",
+      "King looks lonely. Check."
+    ],
+    "win": [
+      "Again! That is not a punishment. That is the lesson.",
+      "Good game. Show me where it turned."
+    ],
+    "lose": [
+      "Class, close your books. Watch this one.",
+      "Excellent. Now teach it to somebody smaller."
+    ],
+    "idle": [
+      "My coffee is getting cold. That is your clock.",
+      "Look at all of the board. All of it."
+    ],
+    "catchphrase": [
+      "Again!",
+      "Every champion was somebody's noisy student."
+    ]
+  },
+  "unlock": {
+    "type": "emote",
+    "id": "coach-whistle",
+    "name": "Whistle",
+    "pitch": "One short blow. Everyone sits up straight."
+  }
+}

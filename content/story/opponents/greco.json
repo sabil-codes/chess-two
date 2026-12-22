@@ -1,0 +1,73 @@
+{
+  "id": "greco",
+  "chapter": 7,
+  "based_on": "Gioachino Greco (c. 1600-1634)",
+  "rating": 1150,
+  "name": "Gioachino Gotcha",
+  "title": "The Travelling Trapsmith",
+  "parody_note": "A comic parody inspired by someone from chess history. Made-up name, made-up lines: not the real person, and nothing here is a claim about them.",
+  "quirks": [
+    "Hides a trap in every gift and a gift in every trap",
+    "Writes down the game before you have lost it",
+    "Says \"take it, please\" far too often"
+  ],
+  "lore": [
+    "Greco, from Calabria, travelled Europe selling handwritten books of his traps. In London, about 1623, he began writing out whole games.",
+    "His sparkling games may be composed examples rather than real contests. Nobody is sure.",
+    "They were printed only after his death: London 1656, Paris 1669."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "long",
+    "hair_color": "#2a1a14",
+    "outfit": "A road-worn doublet and a lace collar that has seen better inns",
+    "prop": "A notebook where you already lose on page three"
+  },
+  "style": {
+    "aggression": 0.9,
+    "caution": 0.2,
+    "trickery": 0.9,
+    "favourite_piece": "n"
+  },
+  "lines": {
+    "start": [
+      "A free pawn! For you! Take it, please!",
+      "I have written this game already. You are very good in it, until move nine.",
+      "Rain, a fire, a gambit. London is not so bad."
+    ],
+    "capture": [
+      "Gotcha.",
+      "And you took the pawn. They always take the pawn."
+    ],
+    "captured": [
+      "Ah! You did not read page three!",
+      "That was not the bait. That was supper."
+    ],
+    "check": [
+      "Check! And I have not even stood up.",
+      "Check. Turn the page."
+    ],
+    "win": [
+      "Beautiful. I shall sell it in Paris.",
+      "You were wonderful. Same trap tomorrow?"
+    ],
+    "lose": [
+      "Now I must write a new page. Thank you, truly.",
+      "You left the pawn. Nobody leaves the pawn!"
+    ],
+    "idle": [
+      "No hurry. The trap keeps.",
+      "Have you considered the free pawn?"
+    ],
+    "catchphrase": [
+      "Take it, please!",
+      "Always read the ending first!"
+    ]
+  },
+  "unlock": {
+    "type": "emote",
+    "id": "greco-gotcha",
+    "name": "Gotcha",
+    "pitch": "A little bow, a big grin, and your pawn is gone."
+  }
+}

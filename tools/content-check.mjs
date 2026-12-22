@@ -32,6 +32,7 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const lc = s => String(s || '').toLowerCase();
 // the real person's surname, from based_on "First Last (1837-1884)"; a parody name may keep the first name
 function realNameWords(basedOn){
+  if (/\((?:imagined|legend)\)/.test(basedOn || '')) return []; // nobody to name: an invented character or a figure from a tale
   const words = String(basedOn || '').replace(/\(.*?\)/g, ' ').trim().split(/\s+/);
   return [plain(words[words.length - 1] || '')].filter(Boolean);
 }
@@ -126,18 +127,21 @@ function shopIds(){
 }
 
 // ------------------------------------------------------------------------------------------------ checkers
+const BASED_ON = /\((?:c\. ?|fl\. c\. ?)?\d{3,4}(?:[–-]\d{3,4})?\)$|\((?:imagined|legend)\)$|\(machine, \d{4}\)$/;
 function checkChapters(file){
   const d = readJSON(file), out = [];
   if (!Array.isArray(d.chapters) || !d.chapters.length) return ['chapters: must be a non-empty list'];
-  const ids = new Set(); let lastRating = 0;
+  const ids = new Set(), chs = new Set(); let lastRating = 0;
   d.chapters.forEach((c, i) => {
+    if (!Array.isArray(c.after) || c.after.some(a => !chs.has(a)) || (i && !c.after.length)) out.push(`chapter ${i + 1}: after must list earlier chapters (empty only for the first)`);
+    chs.add(c.id);
     if (c.n !== i + 1) out.push(`chapter ${i + 1}: n must be ${i + 1}`);
     for (const k of ['id', 'title', 'era', 'blurb']) if (!c[k]) out.push(`chapter ${i + 1}: needs ${k}`);
     for (const o of c.opponents || []){
       if (!SLUG.test(o.id || '')) out.push(`chapter ${c.n}: bad opponent id ${o.id}`);
       if (ids.has(o.id)) out.push(`opponent ${o.id} listed twice`);
       ids.add(o.id);
-      if (!/\(\d{4}[–-]\d{4}\)/.test(o.based_on || '')) out.push(`${o.id}: based_on must read "Name (born-died)"`);
+      if (!BASED_ON.test(o.based_on || '')) out.push(`${o.id}: based_on must read "Name (born-died)", or end in (imagined), (legend) or (machine, year)`);
       if (!(o.rating > lastRating)) out.push(`${o.id}: ratings must rise along the ladder`);
       lastRating = o.rating;
     }
@@ -336,6 +340,9 @@ function checkSeason(file){
 }
 
 // story scenes: short scripted moments around a chapter's matches
+const STORY_CAST = ['narrator', 'player', 'pada', 'curator'];
+const CAMS = ['crane', 'reveal', 'wide', 'two', 'close', 'medium', 'ots', 'reverse', 'pada', 'padalow', 'board', 'boardlow', 'top', 'low', 'orbit', 'sky', 'back', 'pull'];
+const ACTS = ['nod', 'shake', 'hop', 'bow', 'lean', 'laugh', 'spin', 'shudder', 'turn', 'raise', 'cheer', 'point', 'shrug', 'slam', 'think', 'bite'];
 const SCENE_WHEN = ['intro', 'before', 'after-win', 'after-loss', 'outro'];
 function checkScenes(file){
   const d = readJSON(file), out = [];
@@ -362,12 +369,47 @@ function checkScenes(file){
     if (!Array.isArray(L) || L.length < 2 || L.length > 8) { out.push(`${x.id}.lines: 2 to 8 lines`); return; }
     L.forEach((l, j) => {
       const at = `${x.id}.lines[${j}]`;
-      if (!(l && (l.who === 'narrator' || l.who === 'player' || opp.has(l.who)))) out.push(`${at}.who must be narrator, player or an opponent id of this chapter`);
+      if (!(l && (STORY_CAST.includes(l.who) || opp.has(l.who)))) out.push(`${at}.who must be narrator, player or an opponent id of this chapter (or pada, curator)`);
+      if (l && l.cam && !CAMS.includes(l.cam)) out.push(`${at}.cam must be one of ${CAMS.join(', ')}`);
+      if (l && l.act && !ACTS.includes(l.act)) out.push(`${at}.act must be one of ${ACTS.join(', ')}`);
       out.push(...textProblems(`${at}.text`, l && l.text, 120));
       if (l && usesName(l.text, real)) out.push(`${at} uses a real surname`);
       for (const re of HUMAN_CLAIM) if (l && re.test(l.text || '')) out.push(`${at} claims to be human`);
     });
   });
+  return out;
+}
+
+// where each opponent stands on the map, their room, their match and the facts a player can check
+const FACT_TAGS = ['fact', 'legend', 'debated'];
+export function fenProblems(fen){
+  const rows = String(fen || '').split('/'), n = { w: { k: 0, p: 0 }, b: { k: 0, p: 0 } }, out = [];
+  if (rows.length !== 8) return ['fen: needs 8 rows'];
+  rows.forEach((r, i) => { let w = 0; for (const c of r){ if (/[1-8]/.test(c)) w += +c; else if (/[pnbrqk]/i.test(c)){ w++; const s = c === c.toUpperCase() ? 'w' : 'b', t = c.toLowerCase(); n[s][t] = (n[s][t] || 0) + 1; if (t === 'p' && (i === 0 || i === 7)) out.push('fen: a pawn on the last row'); } else out.push(`fen: ${c}`); } if (w !== 8) out.push(`fen row ${i + 1} is ${w} wide`); });
+  if (n.w.k !== 1 || n.b.k !== 1) out.push('fen: one king each');
+  return out;
+}
+function checkPlaces(file){
+  const d = readJSON(file), out = [], P = d.places || {}, E = require(path.join(ROOT, 'engine', 'engine.js')), ids = chapters().chapters.flatMap(c => c.opponents.map(o => o.id));
+  for (const id of ids) if (!P[id]) out.push(`${id}: no place`);
+  for (const [id, p] of Object.entries(P)){
+    for (const k of ['city', 'country', 'year', 'set', 'piece', 'style']) if (!p[k]) out.push(`${id}: needs ${k}`);
+    if (!(p.lat >= -60 && p.lat <= 80) || !(p.lon >= -180 && p.lon <= 180)) out.push(`${id}: lat and lon`);
+    if (ids.includes(id) && !(p.facts || []).length) out.push(`${id}: needs facts`);
+    for (const f of p.facts || []){ out.push(...textProblems(`${id} fact`, f.text, 200)); if (!FACT_TAGS.includes(f.tag)) out.push(`${id}: fact tag must be one of ${FACT_TAGS.join(', ')}`); if (!/^https:\/\//.test(f.url || '')) out.push(`${id}: a fact needs its source address`); }
+    const m = p.match; if (!m) continue;
+    if (m.fen) out.push(...fenProblems(m.fen).map(x => `${id}: ${x}`));
+    for (const [k, v] of Object.entries(m.params || {})) if (!(k in E.DEFAULTS) || typeof v !== typeof E.DEFAULTS[k]) out.push(`${id}: ${k} is not an engine setting`);
+    if (m.timing && !['turns', 'realtime'].includes(m.timing)) out.push(`${id}: timing`);
+    if (m.mode && !['easy', 'normal', 'hard', 'master'].includes(m.mode)) out.push(`${id}: mode`);
+    out.push(...textProblems(`${id} match note`, m.note, 260));
+  }
+  return out;
+}
+function checkFigures(file){
+  const F = readJSON(file).figures || {}, out = [];
+  for (const id of ['pada', 'player', 'curator', ...chapters().chapters.flatMap(c => c.opponents.map(o => o.id))]) if (!F[id]) out.push(`${id}: no figure`);
+  for (const [id, f] of Object.entries(F)) for (const [k, v] of Object.entries(f)) if (/color|robe|trim|skin|inner|tie|jewel|eye$/i.test(k) && k !== 'collar' && typeof v === 'string' && !/^#[0-9a-f]{6}$/i.test(v)) out.push(`${id}.${k} must be a #rrggbb colour`);
   return out;
 }
 

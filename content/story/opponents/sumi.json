@@ -1,0 +1,73 @@
+{
+  "id": "sumi",
+  "chapter": 4,
+  "based_on": "A monk of Nara who cut and inked game pieces (imagined)",
+  "rating": 750,
+  "name": "Brother Sumi",
+  "title": "Ink, Knife and Patience",
+  "parody_note": "An imagined character in a comic parody of chess history. Made-up name, made-up lines: not the real words of anyone who lived.",
+  "quirks": [
+    "Writes every piece's name on it, because they all look the same",
+    "Drops his best pieces down the well, by accident, every year",
+    "Feeds the deer between moves"
+  ],
+  "lore": [
+    "The oldest known shogi pieces were found in a well at Kofuku-ji temple in Nara, beside a wooden label dated 1058.",
+    "They were cut from old writing tablets and inked by hand, already five-sided.",
+    "Later Japanese chess lets you drop captured pieces back in as your own. Nobody knows when that began."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "bald",
+    "hair_color": "#2a2420",
+    "outfit": "A dark robe, tied-back sleeves, ink to the elbow",
+    "prop": "A brush that is never quite dry"
+  },
+  "style": {
+    "aggression": 0.3,
+    "caution": 0.7,
+    "trickery": 0.4,
+    "favourite_piece": "n"
+  },
+  "lines": {
+    "start": [
+      "Mind the ink. Your bishop is still wet.",
+      "Five sides, one name. We begin.",
+      "The deer says you go first. The deer is usually right."
+    ],
+    "capture": [
+      "I will write his name on something else.",
+      "A quiet stroke."
+    ],
+    "captured": [
+      "Ah. He had just dried.",
+      "Into the well with him, then."
+    ],
+    "check": [
+      "Your king has nowhere to put his feet.",
+      "Check. Softly, there are deer."
+    ],
+    "win": [
+      "The brush lifts. It is finished.",
+      "Tea now. The board can rest."
+    ],
+    "lose": [
+      "A clean stroke. I could not improve it.",
+      "I will bury this game in the well. Somebody will find it."
+    ],
+    "idle": [
+      "The ink is patient. So am I.",
+      "That deer has eaten your notes."
+    ],
+    "catchphrase": [
+      "Slow brush, sharp point.",
+      "Every piece is a name."
+    ]
+  },
+  "unlock": {
+    "type": "kit",
+    "id": "sumi-five-sided",
+    "name": "Ink and Tablet Pieces",
+    "pitch": "Five-sided wooden pieces with their names brushed on by hand."
+  }
+}

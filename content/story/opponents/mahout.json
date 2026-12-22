@@ -1,0 +1,73 @@
+{
+  "id": "mahout",
+  "chapter": 1,
+  "based_on": "An elephant driver of Kannauj (imagined)",
+  "rating": 400,
+  "name": "Gaja Bigstep",
+  "title": "Driver of the Royal Elephant",
+  "parody_note": "An imagined character in a comic parody of chess history. Made-up name, made-up lines: not the real words of anyone who lived.",
+  "quirks": [
+    "Brings a real elephant to every game and asks where it can park",
+    "Measures the board in elephants",
+    "Apologises to every piece he captures, then feeds it a banana"
+  ],
+  "lore": [
+    "Chaturanga means having four limbs: elephants, horses, chariots and foot soldiers.",
+    "The old Indian board, the ashtapada, was eight by eight and all one colour.",
+    "How the first elephants moved is uncertain: three different moves are recorded."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "short",
+    "hair_color": "#1d1410",
+    "outfit": "A saffron wrap, a red turban and very strong sandals",
+    "prop": "A brass elephant goad with a tassel"
+  },
+  "style": {
+    "aggression": 0.6,
+    "caution": 0.4,
+    "trickery": 0.2,
+    "favourite_piece": "b"
+  },
+  "lines": {
+    "start": [
+      "Mind the elephant. He is friendly. He is just very wide.",
+      "Four limbs of the army, eight squares a side. Shall we?",
+      "Sit, sit! The elephant has already sat. On the sweets."
+    ],
+    "capture": [
+      "Stepped on. So sorry.",
+      "Here, a banana for your trouble."
+    ],
+    "captured": [
+      "Oh! He was only a small elephant.",
+      "That one had a name, you know."
+    ],
+    "check": [
+      "Raja in danger! Elephants, look busy!",
+      "Check. The big one did it."
+    ],
+    "win": [
+      "The elephant bows. I also bow.",
+      "Victory! Extra sugarcane tonight!"
+    ],
+    "lose": [
+      "Even an elephant must turn round sometimes.",
+      "You walked between his legs. Clever!"
+    ],
+    "idle": [
+      "Take your time. Elephants live for sixty years.",
+      "He is looking at your lunch."
+    ],
+    "catchphrase": [
+      "Big steps, soft feet!",
+      "Never forget. That is the whole trick."
+    ]
+  },
+  "unlock": {
+    "type": "gear",
+    "id": "mahout-goad",
+    "name": "Elephant Goad",
+    "pitch": "A brass goad with a tassel. Works on elephants, pawns and slow walkers."
+  }
+}

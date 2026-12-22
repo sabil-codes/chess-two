@@ -1,0 +1,175 @@
+{
+  "chapter": 6,
+  "about": "Short scripted scenes for chapter 6, The Mad Queen: an intro, one scene before each match, and an outro. Each line is said by the narrator, Pada the pawn, the Curator, the player or one of this chapter's opponents (by id). cam, act, mood and demo steer the film (site/story/film.js).",
+  "target": 5,
+  "scenes": [
+    {
+      "id": "mad-queen-01",
+      "when": "intro",
+      "opponent": null,
+      "at": "rabiosa",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "Valencia, about 1475. Three friends are writing a poem about love. It is also a chess game.",
+          "cam": "crane"
+        },
+        {
+          "who": "pada",
+          "text": "One verse for every square. And in it, for the first time we can see, she moves.",
+          "cam": "board",
+          "demo": "newqueen"
+        },
+        {
+          "who": "player",
+          "text": "All the way across the board?",
+          "cam": "reverse",
+          "mood": "wow"
+        },
+        {
+          "who": "pada",
+          "text": "I had walked beside her for eight hundred years. She never said a word. Then she RAN.",
+          "cam": "pada",
+          "mood": "wow"
+        }
+      ]
+    },
+    {
+      "id": "mad-queen-02",
+      "when": "before",
+      "opponent": "rabiosa",
+      "lines": [
+        {
+          "who": "rabiosa",
+          "text": "One step at a time. On the slant. Do you know how long that takes?",
+          "cam": "close",
+          "mood": "cross"
+        },
+        {
+          "who": "rabiosa",
+          "text": "Never again.",
+          "cam": "low",
+          "act": "turn"
+        },
+        {
+          "who": "player",
+          "text": "They are calling it the mad queen's chess.",
+          "cam": "reverse"
+        },
+        {
+          "who": "rabiosa",
+          "text": "Mad? I have somewhere to be. Everywhere.",
+          "cam": "medium",
+          "act": "laugh"
+        },
+        {
+          "who": "pada",
+          "text": "Some say it was for Queen Isabella. There is no proof. She would like you to know she did it herself.",
+          "cam": "pada"
+        }
+      ]
+    },
+    {
+      "id": "mad-queen-03",
+      "when": "before",
+      "opponent": "lucena",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "Salamanca, about 1497. The oldest chess book still on a shelf. Written by a student. You can tell.",
+          "cam": "crane"
+        },
+        {
+          "who": "lucena",
+          "text": "Do sit there. In front of the window. The bright one.",
+          "cam": "medium",
+          "act": "point"
+        },
+        {
+          "who": "player",
+          "text": "I can hardly see the board.",
+          "cam": "reverse"
+        },
+        {
+          "who": "lucena",
+          "text": "Page after page of wisdom, and that is the one people remember.",
+          "cam": "close",
+          "act": "shrug"
+        },
+        {
+          "who": "pada",
+          "text": "It is really in the book. Facing the light. And the candle always on his left.",
+          "cam": "pada",
+          "act": "nod"
+        }
+      ]
+    },
+    {
+      "id": "mad-queen-04",
+      "when": "before",
+      "opponent": "ruylopez",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "Madrid, about 1575. A priest with a famous opening is about to have a difficult week.",
+          "cam": "crane"
+        },
+        {
+          "who": "ruylopez",
+          "text": "Pawn. Knight. Bishop. I have sharpened a pencil for each.",
+          "cam": "close",
+          "act": "nod",
+          "demo": "openking"
+        },
+        {
+          "who": "player",
+          "text": "They named that after you.",
+          "cam": "reverse"
+        },
+        {
+          "who": "ruylopez",
+          "text": "Did they? How kind. I also brought you the word gambit. From Italy. It bites.",
+          "cam": "medium"
+        },
+        {
+          "who": "pada",
+          "text": "The Italians are in the next room. They beat him, in the end, in front of the king.",
+          "cam": "pada",
+          "act": "lean"
+        }
+      ]
+    },
+    {
+      "id": "mad-queen-05",
+      "when": "outro",
+      "opponent": null,
+      "at": "rabiosa",
+      "lines": [
+        {
+          "who": "rabiosa",
+          "text": "That thing on the shelf in a jar? That is my crown. I will have it back.",
+          "cam": "close",
+          "act": "raise"
+        },
+        {
+          "who": "pada",
+          "text": "In about a century the whole of Europe played her way. Nobody voted. They just wanted another game.",
+          "cam": "orbit",
+          "sfx": "powerup"
+        },
+        {
+          "who": "player",
+          "text": "One change, and everything sped up.",
+          "cam": "reverse",
+          "act": "nod"
+        },
+        {
+          "who": "pada",
+          "text": "That is what the Curator is afraid of. Come. Somebody is finally going to talk about pawns.",
+          "cam": "pada",
+          "act": "cheer"
+        }
+      ]
+    }
+  ]
+}

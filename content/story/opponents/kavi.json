@@ -1,0 +1,73 @@
+{
+  "id": "kavi",
+  "chapter": 1,
+  "based_on": "A court poet of King Harsha (imagined)",
+  "rating": 450,
+  "name": "Kavi Fourlimbs",
+  "title": "The Poet Who Counts",
+  "parody_note": "An imagined character in a comic parody of chess history. Made-up name, made-up lines: not the real words of anyone who lived.",
+  "quirks": [
+    "Turns every capture into a couplet",
+    "Cannot count past eight without starting a new verse",
+    "Asks for his fee in grains, doubled"
+  ],
+  "lore": [
+    "Around 625 the poet Bana wrote that in King Harsha's peaceful land only game boards taught the positions of an army.",
+    "Whether he meant chess itself is still debated.",
+    "No early chess pieces have been found in India itself."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "long",
+    "hair_color": "#2a1a12",
+    "outfit": "A white silk shawl with a gold edge and ink on every finger",
+    "prop": "A palm-leaf manuscript and a very long reed pen"
+  },
+  "style": {
+    "aggression": 0.4,
+    "caution": 0.5,
+    "trickery": 0.5,
+    "favourite_piece": "n"
+  },
+  "lines": {
+    "start": [
+      "A peaceful land, where armies only march on boards.",
+      "I shall need eight lines, eight squares and some silence.",
+      "Let us begin. I have already written the ending."
+    ],
+    "capture": [
+      "One soldier falls; one verse is done.",
+      "That rhymes with ouch."
+    ],
+    "captured": [
+      "Cruel reader! You cut my best line!",
+      "A tragic stanza. I will keep it."
+    ],
+    "check": [
+      "Check! It scans beautifully.",
+      "The king must move, or spoil the metre."
+    ],
+    "win": [
+      "And so the poem ends. With me.",
+      "My fee is one grain. Then two. Then four."
+    ],
+    "lose": [
+      "A twist in the last line! I taught you too well.",
+      "Write this down: the guest was better."
+    ],
+    "idle": [
+      "Your silence is very poetic. Is it a move?",
+      "I have finished two odes. You have moved no pawns."
+    ],
+    "catchphrase": [
+      "Double it, and double it again!",
+      "All war should be this quiet."
+    ]
+  },
+  "unlock": {
+    "type": "title",
+    "id": "kavi-grain-counter",
+    "name": "Grain Counter",
+    "pitch": "A title for people who read the small print on doubling."
+  }
+}

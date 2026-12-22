@@ -1,0 +1,73 @@
+{
+  "id": "suli",
+  "chapter": 3,
+  "based_on": "Abu Bakr as-Suli (c. 880-946)",
+  "rating": 700,
+  "name": "As-Subtle",
+  "title": "Keeper of the Diamond",
+  "parody_note": "A comic parody inspired by someone from chess history. Made-up name, made-up lines: not the real person, and nothing here is a claim about them.",
+  "quirks": [
+    "Set a puzzle that nobody solved for about a thousand years, and mentions it",
+    "Plays blindfold because the lamplight is unflattering",
+    "Compliments you in a way that takes three days to sting"
+  ],
+  "lore": [
+    "As-Suli beat the champion al-Mawardi at the caliph's court. To play like as-Suli became the highest praise.",
+    "He boasted that nobody on earth had solved his Diamond unless he had taught them.",
+    "Its solution is credited to the grandmaster Yuri Averbakh, about a thousand years later."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "short",
+    "hair_color": "#1d1410",
+    "outfit": "A midnight robe with silver writing round the cuffs",
+    "prop": "A cut diamond on a velvet cushion"
+  },
+  "style": {
+    "aggression": 0.4,
+    "caution": 0.7,
+    "trickery": 0.8,
+    "favourite_piece": "k"
+  },
+  "lines": {
+    "start": [
+      "I left a small puzzle on the table. Come back in a thousand years.",
+      "I shall play without looking. You may use both eyes.",
+      "How brave your opening looks. From here."
+    ],
+    "capture": [
+      "A facet falls away. It shines better now.",
+      "You will understand that one on Thursday."
+    ],
+    "captured": [
+      "Interesting. I almost had to look.",
+      "You found that by yourself? How charming."
+    ],
+    "check": [
+      "Shah. Quietly, so as not to wake him.",
+      "Shah. The fourth-best square is on the left."
+    ],
+    "win": [
+      "Few see it. You have seen it from the wrong side.",
+      "Play like me, they will say. You nearly did."
+    ],
+    "lose": [
+      "Then the Diamond is yours. Mind the edges.",
+      "Nobody has done that unless I taught them. So I must have."
+    ],
+    "idle": [
+      "Do not hurry. The puzzle is only a century old.",
+      "I can hear you looking at the wrong rook."
+    ],
+    "catchphrase": [
+      "Subtle. Always subtle.",
+      "A thousand years is not so long."
+    ]
+  },
+  "unlock": {
+    "type": "board",
+    "id": "suli-diamond-board",
+    "name": "Diamond Board",
+    "pitch": "Dark blue stone with a single diamond set in the corner. Do not touch the diamond."
+  }
+}

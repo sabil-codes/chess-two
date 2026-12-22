@@ -1,0 +1,73 @@
+{
+  "id": "ras",
+  "chapter": 4,
+  "based_on": "Ras Wolde Selassie (c. 1736-1816)",
+  "rating": 850,
+  "name": "The Ras Who Never Loses",
+  "title": "Undefeated, Ask Anyone",
+  "parody_note": "A comic parody inspired by someone from chess history. Made-up name, made-up lines: not the real person, and nothing here is a claim about them.",
+  "quirks": [
+    "Has never lost, according to everyone in the room",
+    "Starts moving before you have sat down, as the rules require",
+    "Has a crowd that shouts advice to both sides"
+  ],
+  "lore": [
+    "In 1810 a British visitor, Henry Salt, wrote that the Ras of Tigray was always at chess when he was not busy.",
+    "Salt was told the way to win his favour was to learn the game and make sure he never lost.",
+    "Ethiopian chess, senterej, began with both sides moving at once, as fast as they liked, until the first capture."
+  ],
+  "look": {
+    "body": "m",
+    "hair": "short",
+    "hair_color": "#2a2220",
+    "outfit": "A white cotton shamma with a red border and a warm smile",
+    "prop": "A turned ivory king he keeps in his sleeve"
+  },
+  "style": {
+    "aggression": 0.7,
+    "caution": 0.3,
+    "trickery": 0.3,
+    "favourite_piece": "p"
+  },
+  "lines": {
+    "start": [
+      "Go! Go! Both of us! Do not wait, this is the good part!",
+      "Everybody here says I never lose. Everybody here lives here.",
+      "Fast hands first. Manners after the first capture."
+    ],
+    "capture": [
+      "Hah! The whole room saw that!",
+      "The horse has eaten. Continue!"
+    ],
+    "captured": [
+      "Somebody told you to do that. Who told him?",
+      "A gift. I let you have it."
+    ],
+    "check": [
+      "Your negus is awake! Good!",
+      "Check! Shout it, everybody!"
+    ],
+    "win": [
+      "As the room predicted.",
+      "With a pawn! That is the finest way of all."
+    ],
+    "lose": [
+      "The room is very quiet. I like you.",
+      "Nobody has ever done that. On purpose."
+    ],
+    "idle": [
+      "Do not wait for me, I am not waiting for you!",
+      "The crowd says the knight. The crowd is guessing."
+    ],
+    "catchphrase": [
+      "Never lost! Ask them!",
+      "Everybody move!"
+    ]
+  },
+  "unlock": {
+    "type": "title",
+    "id": "ras-never-loses",
+    "name": "Never Loses",
+    "pitch": "A title. The crowd will back you up."
+  }
+}

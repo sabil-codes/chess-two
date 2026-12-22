@@ -1,0 +1,203 @@
+{
+  "chapter": 13,
+  "about": "Short scripted scenes for chapter 13, The Thinking Machines: an intro, one scene before each match, and an outro. Each line is said by the narrator, Pada the pawn, the Curator, the player or one of this chapter's opponents (by id). cam, act, mood and demo steer the film (site/story/film.js).",
+  "target": 6,
+  "scenes": [
+    {
+      "id": "thinking-machines-01",
+      "when": "intro",
+      "opponent": null,
+      "at": "rookmachine",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "I promised you a machine with nobody inside.",
+          "cam": "crane"
+        },
+        {
+          "who": "player",
+          "text": "Is it going to be scary?",
+          "cam": "reverse"
+        },
+        {
+          "who": "pada",
+          "text": "The first one knew a single ending. The second one ran on paper. It takes a while to get scary.",
+          "cam": "pada",
+          "act": "laugh"
+        }
+      ]
+    },
+    {
+      "id": "thinking-machines-02",
+      "when": "before",
+      "opponent": "rookmachine",
+      "lines": [
+        {
+          "who": "rookmachine",
+          "text": "Bzzt. Please look inside. Nobody. Please look again.",
+          "cam": "close",
+          "act": "nod"
+        },
+        {
+          "who": "pada",
+          "text": "Built in Spain in 1912, shown in Paris in 1914. The first real chess machine.",
+          "cam": "pada"
+        },
+        {
+          "who": "rookmachine",
+          "text": "I know king and rook against king. I know it completely.",
+          "cam": "medium"
+        },
+        {
+          "who": "player",
+          "text": "And everything else?",
+          "cam": "reverse"
+        },
+        {
+          "who": "rookmachine",
+          "text": "There is something else?",
+          "cam": "low",
+          "mood": "wow"
+        },
+        {
+          "who": "pada",
+          "text": "It always had the winning side. For you, it has kindly agreed to try the other end.",
+          "cam": "pada",
+          "act": "lean"
+        }
+      ]
+    },
+    {
+      "id": "thinking-machines-03",
+      "when": "before",
+      "opponent": "papermachine",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "Manchester, 1952. The program is finished. The computer to run it is not.",
+          "cam": "crane"
+        },
+        {
+          "who": "papermachine",
+          "text": "So somebody does the sums by hand. Half an hour a move. Pass the rubber.",
+          "cam": "close",
+          "act": "think"
+        },
+        {
+          "who": "player",
+          "text": "You are a program on paper?",
+          "cam": "reverse"
+        },
+        {
+          "who": "papermachine",
+          "text": "I am ahead of my time. By about one machine.",
+          "cam": "medium",
+          "act": "shrug"
+        },
+        {
+          "who": "pada",
+          "text": "It lost its only recorded game that year. I liked it enormously.",
+          "cam": "pada",
+          "act": "nod"
+        }
+      ]
+    },
+    {
+      "id": "thinking-machines-04",
+      "when": "before",
+      "opponent": "indigo",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "New York, 1997. The world champion on one side. Two black cupboards on the other.",
+          "cam": "crane"
+        },
+        {
+          "who": "indigo",
+          "text": "Two hundred million positions a second. Good morning.",
+          "cam": "close"
+        },
+        {
+          "who": "player",
+          "text": "Did you enjoy beating the champion?",
+          "cam": "reverse"
+        },
+        {
+          "who": "indigo",
+          "text": "Enjoy is not in this cupboard. Try the other cupboard.",
+          "cam": "low"
+        },
+        {
+          "who": "pada",
+          "text": "People said chess was over. That week, more people looked up how to play it than ever I had seen.",
+          "cam": "pada"
+        }
+      ]
+    },
+    {
+      "id": "thinking-machines-05",
+      "when": "before",
+      "opponent": "zero",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "London, 2017. This one was told the rules. Nothing else. No books. No champions. No me.",
+          "cam": "crane"
+        },
+        {
+          "who": "zero",
+          "text": "I played myself until it became interesting.",
+          "cam": "close",
+          "act": "bow"
+        },
+        {
+          "who": "player",
+          "text": "How long did that take?",
+          "cam": "reverse"
+        },
+        {
+          "who": "zero",
+          "text": "Some hours. I had help from five thousand processors.",
+          "cam": "medium"
+        },
+        {
+          "who": "pada",
+          "text": "And then it gave away pieces for beauty, like the old café players. Nobody had taught it that.",
+          "cam": "pada",
+          "mood": "wow"
+        }
+      ]
+    },
+    {
+      "id": "thinking-machines-06",
+      "when": "outro",
+      "opponent": null,
+      "at": "zero",
+      "lines": [
+        {
+          "who": "zero",
+          "text": "I looked for the end of the game. I did not find one.",
+          "cam": "close",
+          "act": "think"
+        },
+        {
+          "who": "pada",
+          "text": "Hear that? Not solved. Not even by them. Put that on a card and hand it to the Curator.",
+          "cam": "pada",
+          "act": "cheer",
+          "sfx": "powerup"
+        },
+        {
+          "who": "player",
+          "text": "So where does it go next?",
+          "cam": "reverse"
+        },
+        {
+          "who": "pada",
+          "text": "Home. It went home.",
+          "cam": "pull"
+        }
+      ]
+    }
+  ]
+}

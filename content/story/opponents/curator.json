@@ -1,0 +1,73 @@
+{
+  "id": "curator",
+  "chapter": 15,
+  "based_on": "The keeper of the finished game (imagined)",
+  "rating": 3200,
+  "name": "The Curator",
+  "title": "Keeper of the Last Case",
+  "parody_note": "An imagined character in a comic parody of chess history. Made-up name, made-up lines: not the real words of anyone who lived.",
+  "quirks": [
+    "Dusts the pieces so that nobody has to touch them",
+    "Believes a game is safest when nobody is playing it",
+    "Speaks softly, in case an idea wakes up"
+  ],
+  "lore": [
+    "Every rule in this chess was changed by somebody: the queen, the bishop, the pawn's first step, castling, the clock.",
+    "Claude Shannon put the number of possible chess games near 10 to the 120, far more than the atoms in the visible universe.",
+    "No perfect game of chess is known. It is still open."
+  ],
+  "look": {
+    "body": "nb",
+    "hair": "side-parted",
+    "hair_color": "#cfd3da",
+    "outfit": "A grey museum coat with nine hundred small keys",
+    "prop": "A glass dome and a very soft cloth"
+  },
+  "style": {
+    "aggression": 0.4,
+    "caution": 0.8,
+    "trickery": 0.6,
+    "favourite_piece": "k"
+  },
+  "lines": {
+    "start": [
+      "Please do not touch the pieces. Oh. You already have.",
+      "It took fifteen hundred years to finish. Let us keep it finished.",
+      "No squares? What have you done to it?"
+    ],
+    "capture": [
+      "Catalogued.",
+      "Into a case. It will be so peaceful there."
+    ],
+    "captured": [
+      "Fingerprints! On everything!",
+      "That was a perfectly good exhibit."
+    ],
+    "check": [
+      "Check. Hold still. Stillness suits you.",
+      "The last lid is closing."
+    ],
+    "win": [
+      "There. Quiet. Nothing will ever change now.",
+      "Closed. Please exit through the gift shop."
+    ],
+    "lose": [
+      "It moved. After all this time, it still moves.",
+      "Then open them. Open every case."
+    ],
+    "idle": [
+      "Silence. How I love a waiting room.",
+      "You could stop there. It is so tidy."
+    ],
+    "catchphrase": [
+      "Finished things are safe things.",
+      "Do not touch the glass!"
+    ]
+  },
+  "unlock": {
+    "type": "board",
+    "id": "curator-open-case-board",
+    "name": "Open Case Board",
+    "pitch": "A squareless board in a glass case with the lid thrown open."
+  }
+}

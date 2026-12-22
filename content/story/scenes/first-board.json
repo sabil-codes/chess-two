@@ -1,0 +1,175 @@
+{
+  "chapter": 1,
+  "about": "Short scripted scenes for chapter 1, The First Board: an intro, one scene before each match, and an outro. Each line is said by the narrator, Pada the pawn, the Curator, the player or one of this chapter's opponents (by id). cam, act, mood and demo steer the film (site/story/film.js).",
+  "target": 4,
+  "scenes": [
+    {
+      "id": "first-board-01",
+      "when": "intro",
+      "opponent": null,
+      "stage": {
+        "set": "vault",
+        "place": "The Vault",
+        "year": "Outside time",
+        "cast": "curator"
+      },
+      "lines": [
+        {
+          "who": "curator",
+          "text": "Fifteen hundred years of moves. And at last, nobody is touching anything.",
+          "cam": "reveal",
+          "act": "bow"
+        },
+        {
+          "who": "pada",
+          "text": "Psst. Down here. On the table. The small one.",
+          "cam": "pada",
+          "act": "hop"
+        },
+        {
+          "who": "player",
+          "text": "A pawn that talks?",
+          "cam": "reverse",
+          "act": "lean"
+        },
+        {
+          "who": "pada",
+          "text": "My name is Pada. It means foot. I have walked across this whole game, one step at a time.",
+          "cam": "padalow"
+        },
+        {
+          "who": "curator",
+          "text": "The game is finished. When the last lid closes, no one will ever change a rule again.",
+          "cam": "close",
+          "mood": "cross"
+        },
+        {
+          "who": "pada",
+          "text": "He thinks that is keeping it safe. A game nobody plays is just furniture.",
+          "cam": "pada",
+          "act": "shake"
+        },
+        {
+          "who": "pada",
+          "text": "Walk with me. Every age hid a piece of the answer. We begin at the beginning.",
+          "cam": "two",
+          "act": "point"
+        }
+      ]
+    },
+    {
+      "id": "first-board-02",
+      "when": "before",
+      "opponent": "mahout",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "India, about the year 625. This is the oldest place I can remember.",
+          "cam": "crane"
+        },
+        {
+          "who": "mahout",
+          "text": "Welcome! Four limbs of the army: elephant, horse, chariot, foot. I am the big one.",
+          "cam": "medium",
+          "act": "bow"
+        },
+        {
+          "who": "pada",
+          "text": "And I am the foot. One step forward. Never back. I still do it.",
+          "cam": "boardlow",
+          "demo": "foot"
+        },
+        {
+          "who": "player",
+          "text": "Your board has no dark squares.",
+          "cam": "top"
+        },
+        {
+          "who": "mahout",
+          "text": "Dark squares? It is a cloth with lines on. The elephant does not mind.",
+          "cam": "close",
+          "act": "laugh"
+        },
+        {
+          "who": "pada",
+          "text": "Nobody is sure how his elephant moved. The books give three answers. Mind your toes.",
+          "cam": "pada",
+          "demo": "elephant"
+        }
+      ]
+    },
+    {
+      "id": "first-board-03",
+      "when": "before",
+      "opponent": "kavi",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "The king's poets wrote that the land was so peaceful, armies met only on game boards.",
+          "cam": "orbit"
+        },
+        {
+          "who": "kavi",
+          "text": "You may know the story of my fee. One grain on the first square. Two on the next.",
+          "cam": "close",
+          "act": "raise"
+        },
+        {
+          "who": "kavi",
+          "text": "Then four. Then eight. The king laughed.",
+          "cam": "board",
+          "demo": "grains"
+        },
+        {
+          "who": "player",
+          "text": "And by the last square?",
+          "cam": "reverse"
+        },
+        {
+          "who": "kavi",
+          "text": "Eighteen quintillion grains. The king stopped laughing.",
+          "cam": "medium",
+          "act": "laugh"
+        },
+        {
+          "who": "pada",
+          "text": "It is a legend. Arab writers told it two centuries later. But the sum is right. I checked.",
+          "cam": "pada",
+          "act": "nod"
+        }
+      ]
+    },
+    {
+      "id": "first-board-04",
+      "when": "outro",
+      "opponent": null,
+      "at": "mahout",
+      "lines": [
+        {
+          "who": "pada",
+          "text": "That is where I started. Eight of us in a row, and four kinds of army behind us.",
+          "cam": "boardlow",
+          "demo": "both"
+        },
+        {
+          "who": "player",
+          "text": "What did the Curator take from here?",
+          "cam": "reverse"
+        },
+        {
+          "who": "pada",
+          "text": "The four limbs. Look. The little clay elephant is moving again.",
+          "cam": "board",
+          "act": "cheer",
+          "sfx": "powerup"
+        },
+        {
+          "who": "pada",
+          "text": "Traders carried the game west. Come on. Bring a hat.",
+          "cam": "pull",
+          "act": "point"
+        }
+      ]
+    }
+  ]
+}
