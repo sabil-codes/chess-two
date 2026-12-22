@@ -138,7 +138,7 @@
       float a = pow(1.0 - vUv.y, 2.2) * 0.2 * s * uAlpha;
       gl_FragColor = vec4(uCol, a);
     }`;
-  // the slab's top: guide lines, intersection dots, a turning brass border, a slow sweep, and the page's markings
+  // the slab's top: guide lines, intersection dots, a brass border and the page's markings. Nothing on it moves by itself.
   const BOARD_V = `varying vec2 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }`;
   const BOARD_F = `
     uniform float uTime; uniform sampler2D uTex; uniform vec4 uW[4]; uniform vec3 uEm; uniform vec3 uBr; uniform vec3 uSlab; varying vec2 vP;
@@ -153,10 +153,7 @@
       vec2 f = abs(fract(p + 0.5) - 0.5);
       float dots = (1.0 - smoothstep(0.018, 0.04, length(f))) * inside;
       float bd = abs(m - 4.0);
-      float border = (1.0 - smoothstep(0.0, 0.03, bd)) * (0.88 + 0.12 * sin(atan(p.y, p.x) * 24.0 - uTime * 0.4)) + 0.4 * exp(-bd * 9.0);
-      float sr = fract(uTime * 0.07) * 7.0;
-      float sweep = exp(-pow((r - sr) * 2.5, 2.0)) * (1.0 - sr / 7.0) * inside;
-      float scan = 0.97 + 0.03 * sin(p.y * 46.0 - uTime * 1.0);
+      float border = (1.0 - smoothstep(0.0, 0.03, bd)) + 0.12 * exp(-bd * 9.0);
       float w = 0.0;
       for (int i = 0; i < 4; i++){
         float age = uTime - uW[i].z;
@@ -167,28 +164,24 @@
       }
       vec3 em = uEm, br = uBr;
       vec3 slab = uSlab + em * 0.05 * exp(-r * r * 0.04);
-      vec3 col = slab * inside + em * (g * 0.5 + dots * 0.55 + sweep * 0.05 + exp(-r * r * 0.05) * 0.1) * scan + br * border * 0.55 + vec3(1.0, 0.86, 0.6) * w * 0.7;
+      vec3 col = slab * inside + em * (g * 0.32 + dots * 0.4 + exp(-r * r * 0.05) * 0.1) + br * border * 0.55 + vec3(1.0, 0.86, 0.6) * w * 0.35;
       vec4 t = texture2D(uTex, vec2((p.x + 4.0) / 8.0, 1.0 - (p.y + 4.0) / 8.0)) * inside;
       col = mix(col, t.rgb * 1.15, t.a * 0.92) + t.rgb * t.a * 0.12;
       gl_FragColor = vec4(col, 1.0);
     }`;
-  // the slab's glassy sides, and a faint grid floor that fades into the dark below it
+  // the slab's glassy sides, and a soft pool of light on the floor below it
   const SIDE_V = `varying vec3 vL; void main(){ vL = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
   const SIDE_F = `uniform float uTime; varying vec3 vL;
     void main(){
       float k = clamp((vL.y + 0.42) / 0.42, 0.0, 1.0);
-      float lines = 0.85 + 0.15 * sin((vL.x + vL.z) * 30.0 + uTime * 0.6);
-      vec3 col = vec3(0.16, 0.62, 0.52) * (0.12 + 0.55 * pow(k, 5.0)) * lines + vec3(0.95, 0.76, 0.36) * 0.4 * smoothstep(0.93, 1.0, k);
+      vec3 col = vec3(0.16, 0.62, 0.52) * (0.12 + 0.3 * pow(k, 5.0)) + vec3(0.95, 0.76, 0.36) * 0.4 * smoothstep(0.93, 1.0, k);
       gl_FragColor = vec4(col, 0.85);
     }`;
   const FLOOR_F = `uniform float uTime; varying vec2 vP;
     void main(){
-      vec2 f = abs(fract(vP + 0.5) - 0.5);
-      float g = (1.0 - smoothstep(0.0, 0.025, min(f.x, f.y)));
       float r = length(vP);
-      float fade = exp(-r * r * 0.012) * (1.0 - smoothstep(4.2, 4.6, max(abs(vP.x), abs(vP.y))) * 0.0);
       float pool = exp(-r * r * 0.03);
-      vec3 col = vec3(0.16, 0.62, 0.52) * (g * 0.16 * fade + pool * 0.08);
+      vec3 col = vec3(0.16, 0.62, 0.52) * (pool * 0.06);
       gl_FragColor = vec4(col, 1.0);
     }`;
   const RIB_V = `attribute float aU; attribute float aV; varying float vU; varying float vV; void main(){ vU = aU; vV = aV; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
@@ -331,7 +324,7 @@
       new T.ShaderMaterial({ uniforms: { uTime }, vertexShader: BOARD_V, fragmentShader: FLOOR_F }));
     floor.renderOrder = -5;
     const under = new T.Mesh(new T.PlaneGeometry(20, 20).rotateX(-Math.PI / 2).translate(0, -1.15, 0),
-      new T.MeshBasicMaterial(Object.assign({ map: GLOW, color: col('#2fd3b4'), opacity: 0.32 }, add)));
+      new T.MeshBasicMaterial(Object.assign({ map: GLOW, color: col('#2fd3b4'), opacity: 0.1 }, add)));
     under.renderOrder = -4;
     scene.add(floor, under, sides, board);
 
@@ -370,7 +363,7 @@
       if (key !== avKey) { avKey = key; fit(); }
     }
 
-    // ---- particles: rising dust and sparks ----
+    // ---- particles: the sparks of a hit ----
     const uPx = { value: 1 }, uWide = { value: 0.004 }; // uWide: the figures' outline, as a share of the screen
     function points(n, k) {
       const g = new T.BufferGeometry();
@@ -382,15 +375,6 @@
       m.frustumCulled = false; m.renderOrder = 4;
       scene.add(m);
       return g;
-    }
-    const DUST = 130, dust = points(DUST, 14), dseed = [];
-    const dustCols = [col('#2fd3b4'), col('#f1c96a')];
-    for (let i = 0; i < DUST; i++) {
-      const c = dustCols[Math.random() < 0.7 ? 0 : 1];
-      dust.attributes.position.setXYZ(i, rnd(-7, 7), rnd(-1, 4), rnd(-7, 6));
-      dust.attributes.aCol.setXYZ(i, c.r, c.g, c.b);
-      dust.attributes.aSize.setX(i, rnd(0.8, 2.2));
-      dseed.push(rnd(0, TAU));
     }
     const SP = 360, sparks = points(SP, 30), sv = new Float32Array(SP * 3);
     let spi = 0;
@@ -412,7 +396,7 @@
     });
     let fi = 0, shakeK = 0;
     function impact(x, y, z, c, s) {
-      emit(x, y, z, c, Math.round(16 + 40 * s), 2.5 + 4 * s, 1.4);
+      emit(x, y, z, c, Math.round(8 + 14 * s), 2 + 3 * s, 1.2);
       const f = flashes[fi = (fi + 1) % flashes.length];
       f.position.set(x, y, z); f.userData.t = 0; f.userData.s = 1.6 + 3.5 * s;
       const w = waves[wi = (wi + 1) % 4]; w.set(x, z, uTime.value, Math.min(1, 0.35 + s));
@@ -668,8 +652,8 @@
         const mv = !!(p.alive && p.mv);
         if (p.alive && !e.alive) { e.dis = 1; e.rise = 1; e.reviving = true; }
         if (e.alive && !p.alive) { e.dying = 0; e.flash = 1; impact(X, 0.5, Z, e.mat.uniforms.uA.value, p.type === 'k' ? 1 : 0.55); }
-        if (p.alive && mv && !e.mv) { e.flash = 1; emit(X, 0.1, Z, e.mat.uniforms.uA.value, 10, 1.4, 1.2); }
-        if (p.alive && !mv && e.mv) { e.flash = Math.max(e.flash, 0.5); emit(X, 0.1, Z, e.mat.uniforms.uA.value, 8, 1.2, 1); w8(X, Z, 0.3); }
+        if (p.alive && mv && !e.mv) { e.flash = 1; emit(X, 0.1, Z, e.mat.uniforms.uA.value, 3, 1.2, 1); }
+        if (p.alive && !mv && e.mv) { e.flash = Math.max(e.flash, 0.5); emit(X, 0.1, Z, e.mat.uniforms.uA.value, 3, 1, .8); w8(X, Z, 0.3); }
         e.alive = p.alive; e.mv = mv;
         if (e.reviving) { e.dis = Math.max(0, e.dis - dt * 1.6); if (e.dis <= 0) e.reviving = false; }
         if (!p.alive) { e.dying = (e.dying || 0) + dt; e.dis = Math.min(1, e.dying / 0.8); }
@@ -751,15 +735,7 @@
         camBase.set(c.pos[0], c.pos[1], c.pos[2]); cam.position.copy(camBase); cam.lookAt(c.look[0], c.look[1], c.look[2]);
       }
 
-      // dust, sparks, flashes
-      const dp = dust.attributes.position, dl = dust.attributes.aLife;
-      for (let i = 0; i < DUST; i++) {
-        let y = dp.getY(i) + dt * 0.12;
-        if (y > 4) y = -1;
-        dp.setY(i, y);
-        dl.setX(i, (0.22 + 0.22 * Math.sin(t * 1.7 + dseed[i] * 5)) * clamp(y + 1, 0, 1) * clamp(4 - y, 0, 1));
-      }
-      dp.needsUpdate = dl.needsUpdate = true;
+      // sparks, flashes
       const spos = sparks.attributes.position, sl = sparks.attributes.aLife;
       for (let i = 0; i < SP; i++) {
         const l = sl.getX(i);

@@ -291,10 +291,8 @@
           float inside = 1.0 - step(4.0, m);
           float g = (guide(p.x, p.y) + guide(p.y, p.x)) * inside;
           float bd = abs(m - 4.0);
-          float border = (1.0 - smoothstep(0.0, 0.035, bd)) * (0.6 + 0.4 * sin(atan(p.y, p.x) * 24.0 - uTime * 1.5)) + 0.45 * exp(-bd * 7.0);
+          float border = (1.0 - smoothstep(0.0, 0.035, bd)) * 0.85 + 0.15 * exp(-bd * 7.0);
           float pool = exp(-r * r * 0.06);
-          float sr = fract(uTime * 0.07) * 7.0;
-          float sweep = exp(-pow((r - sr) * 2.5, 2.0)) * (1.0 - sr / 7.0) * inside;
           float w = 0.0;
           for (int i = 0; i < 4; i++){
             float age = uTime - uW[i].z;
@@ -307,8 +305,8 @@
           float ad = length(p - a - ab * h);
           float aim = (1.0 - smoothstep(0.02, 0.06, ad)) * step(0.5, fract(h * length(ab) * 3.0 - uTime * 3.0)) + exp(-ad * 9.0) * 0.25;
           vec3 em = vec3(0.16, 0.62, 0.42), br = vec3(0.95, 0.76, 0.36);
-          vec3 col = em * (g * 0.55 + pool * 0.16 + sweep * 0.22 + inside * 0.025) + br * border * 0.55
-                   + vec3(1.0, 0.86, 0.6) * w * 0.9 + br * aim * uAimA * 0.9;
+          vec3 col = em * (g * 0.55 + pool * 0.12 + inside * 0.025) + br * border * 0.55
+                   + vec3(1.0, 0.86, 0.6) * w * 0.45 + br * aim * uAimA * 0.9;
           gl_FragColor = vec4(col * (1.0 - smoothstep(5.5, 12.0, r)), 1.0);
         }`
     }, add));
@@ -368,7 +366,7 @@
     let queue = [];
     const hits = vis.map(v => v.hit);
 
-    // ---- particles: ambient dust and impact sparks ----
+    // ---- particles: the sparks of a hit ----
     const PV = `attribute float aLife; attribute float aSize; attribute vec3 aCol; uniform float uPx; uniform float uK; varying vec3 vC; varying float vA;
       void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vC = aCol; vA = aLife;
         gl_PointSize = aSize * uPx * (uK / max(-mv.z, 0.1)) * step(0.001, aLife); gl_Position = projectionMatrix * mv; }`;
@@ -386,14 +384,6 @@
       m.frustumCulled = false;
       scene.add(m);
       return g;
-    }
-    const DUST = 220, dust = points(DUST, 14), dseed = [];
-    for (let i = 0; i < DUST; i++) {
-      const c = Math.random() < 0.6 ? PAL.b.a : PAL.w.a;
-      dust.attributes.position.setXYZ(i, rnd(-7, 7), rnd(0, 5), rnd(-7, 5));
-      dust.attributes.aCol.setXYZ(i, c.r, c.g, c.b);
-      dust.attributes.aSize.setX(i, rnd(0.8, 2.4));
-      dseed.push(rnd(0, TAU));
     }
     const SP = 420, sparks = points(SP, 34), sv = new Float32Array(SP * 3);
     let spi = 0;
@@ -415,8 +405,8 @@
     let fi = 0;
     sim.fx.impact = (x, z, by, hit, s) => {
       const y = by.y + 0.6;
-      emit(x, y, z, PAL[by.side].a, Math.round(20 + 60 * s), 3 + 6 * s, 1.5);
-      if (hit) emit(x, y, z, PAL[hit.side].a, Math.round(30 * s), 4 * s, 2);
+      emit(x, y, z, PAL[by.side].a, Math.round(8 + 18 * s), 2.5 + 4 * s, 1.3);
+      if (hit) emit(x, y, z, PAL[hit.side].a, Math.round(12 * s), 3 * s, 1.6);
       const f = flashes[fi = (fi + 1) % flashes.length];
       f.position.set(x, y, z); f.userData.t = 0; f.userData.s = 2 + 5 * s;
       shake = Math.max(shake, s);
@@ -476,14 +466,6 @@
         }
         pos.needsUpdate = col.needsUpdate = true;
       }
-      const dp = dust.attributes.position, dl = dust.attributes.aLife;
-      for (let i = 0; i < DUST; i++) {
-        let y = dp.getY(i) + dt * 0.12;
-        if (y > 5) y = 0;
-        dp.setY(i, y);
-        dl.setX(i, (0.25 + 0.25 * Math.sin(t * 1.7 + dseed[i] * 5)) * Math.min(1, y * 2) * Math.min(1, 5 - y));
-      }
-      dp.needsUpdate = dl.needsUpdate = true;
       const spos = sparks.attributes.position, sl = sparks.attributes.aLife;
       for (let i = 0; i < SP; i++) {
         const l = sl.getX(i);
