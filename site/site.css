@@ -92,12 +92,12 @@ main{flex:1;padding:40px 0 80px}
 @media (max-width:1400px){.topbar .who-name,.topbar .who .flag{display:none}}
 @media (max-width:1240px){.nav a,.nav-more{padding-left:9px}.nav a{padding-right:9px}}
 @media (max-width:1080px){.nav .w2{display:none}.nav .w2-dot:not([hidden]){display:inline-block}}
-@media (max-width:900px){.nav .w1,.topbar #replay-intro{display:none}.topbar .container{gap:14px}}
+@media (max-width:900px){.nav .w1{display:none}.topbar .container{gap:14px}}
 @media (max-width:800px){.nav a[href="/story"],.nav a[href="/chess"]{display:none}}
 @media (max-width:640px){
   .topbar{overflow-x:clip}
   .topbar .container{width:calc(100% - 24px);gap:10px;height:56px}
-  .topbar .nav,.topbar #logout,.topbar #replay-intro,.topbar .wide-only,.account [data-guest]{display:none}
+  .topbar .nav,.topbar #logout,.topbar .wide-only,.account [data-guest]{display:none}
   .topbar .brand{font-size:16px;gap:8px} .brand img{width:24px;height:24px}
   .topbar .account{margin-left:auto;gap:8px} .topbar .account .btn{padding-inline:10px}
   /* the music button is only its note there, dimmed when off */
@@ -305,3 +305,9 @@ select.input option{background:var(--panel-solid);color:var(--ink)}
 @keyframes coingain{30%{transform:translateY(-3px) scale(1.12);box-shadow:0 0 0 3px rgba(241,201,106,.35)}}
 @keyframes coinspend{40%{transform:translateY(2px) scale(.96)}}
 @keyframes coinspin{50%{transform:scaleX(.15)}}
+
+/* a row of links to the parts of a long page; it stays under the top bar and scrolls sideways on phones */
+.jump{position:sticky;top:64px;z-index:6;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-top:24px;padding:8px 0;background:var(--bg);border-bottom:1px solid var(--line)}
+.jump::-webkit-scrollbar{display:none}
+.jump a{flex:none;display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:10px;color:var(--muted);font-size:15px;font-weight:600;text-decoration:none}
+.jump a:hover{color:var(--ink);background:var(--raise)}

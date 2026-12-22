@@ -1,5 +1,5 @@
 // Teaching the throw. Three things, all of them only for someone who has never played:
-//   SquarelessCoach.tryBoard(host, {hit, win})  a tiny board with two throws on it (the home page's welcome, How to play)
+//   SquarelessCoach.tryBoard(host, {hit, win})  a tiny board with two throws on it (How to play)
 //   SquarelessCoach.game(o)                     tips beside the board in a player's first game (chess-two/index.html)
 //   SquarelessCoach.hand(ctx, x, y, s, down)    the 8-bit hand that shows a drag
 // It teaches by showing: a hand drags, the player copies it. The rules are engine/engine.js; nothing here changes them.
