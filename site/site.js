@@ -171,6 +171,11 @@
     clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2600);
   };
 
+  // This script is deferred, so the page has been read by the time it runs, but the scripts after it may still be on their way
+  // (Three.js is big). The top bar doesn't wait for them; allIn says when they have all run, as DOMContentLoaded does.
+  const whenRead = f => { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', f); else f(); };
+  const allIn = new Promise(ok => { if (document.readyState === 'complete') return ok(); document.addEventListener('DOMContentLoaded', () => ok()); addEventListener('load', () => ok()); });
+
   const here = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
   const link = (href, text, keep) => `<a href="${href}"${keep ? ' class="keep"' : ''}${here === href.replace(/\.html$/, '') ? ' aria-current="page"' : ''}>${text}</a>`;
 
@@ -206,12 +211,13 @@
       const A = window.SquarelessArt || {}, k = 'backdrops/' + id; if (!A[k]) return;
       // The site is always dark, whatever the device prefers. A layer of its own (not background-attachment: fixed) scrolls smoothly on phones.
       const d = document.createElement('div'); d.className = 'backdrop'; d.setAttribute('aria-hidden', 'true');
-      d.style.backgroundImage = `url(/art/${k}.${A[k]})`; document.body.classList.add('has-backdrop'); document.body.prepend(d);
+      d.style.backgroundImage = `url(/art/${k}.${A[k]})`; document.body.classList.add('has-backdrop');
+      const bar = document.querySelector('.topbar'); if (bar) bar.after(d); else document.body.prepend(d);
     };
     if (window.SquarelessArt) return apply();
     const sc = document.createElement('script'); sc.src = V('/art/index.js'); sc.onload = apply; document.head.append(sc);
   }
-  document.addEventListener('DOMContentLoaded', backdrop);
+  allIn.then(backdrop);
 
   function topbar(user){
     const bar = document.createElement('header');
@@ -235,7 +241,7 @@
       <div class="account">${whoHTML}</div>
     </div>`;
     document.body.prepend(bar);
-    pageMusic(bar);
+    allIn.then(() => pageMusic(bar));
     // (v4.5) phones: the top menu only has room for Play, so every page gets a tab bar along the bottom
     const tabs = document.createElement('nav');
     tabs.className = 'tabbar'; tabs.setAttribute('aria-label', 'Sections');
@@ -337,11 +343,12 @@
   let resolveUser;
   C2.user = new Promise(r => { resolveUser = r; });
   C2.ready = fn => C2.user.then(fn);
-  document.addEventListener('DOMContentLoaded', async () => {
+  whenRead(async () => {
     let user = null;
     try { user = (await C2.api('/api/session')).user; } catch (e) {}
     topbar(user);
     footer();
+    await allIn; // what follows, and every page waiting on C2.ready, uses the other scripts
     // (v4.6) a joke from the factory under a page's heading: <p data-bit="shop|story|battlepass"> (site/content-pack.js bits)
     const B = window.SquarelessContent && window.SquarelessContent.bits;
     for (const e of document.querySelectorAll('[data-bit]')){ const a = B && B[e.dataset.bit]; if (a && a.length) e.textContent = a[Math.floor(Math.random() * a.length)]; else e.hidden = true; }
@@ -350,9 +357,11 @@
     if (user){ const s = document.createElement('script'); s.src = V('/tournament-alert.js'); document.head.append(s); } // a card when a tournament you joined is about to start
     // a promotion earned since the last visit is shown on the next page opened (site/rankup.js)
     if (user && !/welcome=1/.test(location.search)) C2.api('/api/me/rank').then(k => { if (!k.promo) return; const sc = document.createElement('script'); sc.src = V('/rankup.js'); sc.onload = () => window.SquarelessRankUp && window.SquarelessRankUp.check(); if (window.SquarelessRankUp) sc.onload(); else document.head.append(sc); }).catch(() => {});
+    // only the map and the Play page show who is online; everywhere else the number is enough
+    const everyone = here === '/play' || !!document.querySelector('[data-worldmap]');
     const pollPresence = async () => {
       try {
-        const res = await fetch('/api/presence', { credentials: 'same-origin' });
+        const res = await fetch(everyone ? '/api/presence' : '/api/presence?brief=1', { credentials: 'same-origin' });
         if (!res.ok) return;
         const data = await res.json();
         const numEl = document.getElementById('online-num');

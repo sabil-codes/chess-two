@@ -746,9 +746,16 @@ window.addEventListener('keydown', e => {
 // from your pieces that can take it. Thin dashed lines: the piece's own protectors. Each piece involved gets a ring.
 // a (optional, while aiming): the launch being aimed, to also show enemy attacks it would open on your other pieces.
 const INF = {atk:'#e0533d', thr:'#f2a33a', opt:'#5cc28f', grd:'rgba(240,236,220,.75)', cov:'#6fb3ff'};
+// The same lines are drawn for many frames in a row, so what a piece attacks is worked out again only when the board changed.
+const infMemo = new Map();
+function influenceNow(p, x, y){
+  let m = infMemo.get(p);
+  if (!m || m.n !== STAMP.n || m.x !== x || m.y !== y){ if (infMemo.size > 64) infMemo.clear(); infMemo.set(p, m = {n:STAMP.n, x, y, v:influence(p, x, y)}); }
+  return m.v;
+}
 function viewer(p){ return NET ? (NET.side || 'w') : st.mode === 'pvp' ? (turns() ? st.turn : p.side) : 'w'; }
 function drawInfluence(p, x, y, alpha, a){
-  const {attacks, guards, threats, covers: cv} = influence(p, x, y, a);
+  const {attacks, guards, threats, covers: cv} = a ? influence(p, x, y, a) : influenceNow(p, x, y);
   const mine = p.side === viewer(p), opened = a ? G.exposes(p, a) : [], covers = mine ? cv || [] : [];
   if (!attacks.length && !guards.length && !threats.length && !opened.length && !covers.length) return;
   // a segment between two discs, stopping at their edges (board units); off shifts it sideways, so two lines between
@@ -807,8 +814,21 @@ function boardBg(dots){
     ctx.beginPath(); ctx.arc(i*U,j*U,Math.max(1,U*.022),0,Math.PI*2); ctx.fill();
   }
 }
+// the empty board, painted once and then copied each frame: painted again only when its size, colours or theme change
+let boardPic = null, boardPicKey = '';
+function boardLayer(){
+  const deco = typeof boardDecorLayer === 'function' ? boardDecorLayer() : null, key = [canvas.width,U,dpr,C.felt,C.felt2,C.chalk,FLIP()].join();
+  if (!boardPic || boardPicKey !== key || boardPic.deco !== deco){
+    const keep = ctx;
+    if (!boardPic) boardPic = document.createElement('canvas');
+    boardPic.width = canvas.width; boardPic.height = canvas.height; boardPic.deco = deco; boardPicKey = key;
+    ctx = boardPic.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+    try { boardBg(1); } finally { ctx = keep; }
+  }
+  return boardPic;
+}
 function drawBoard(){
-  boardBg(1);
+  if (!FLAT) ctx.drawImage(boardLayer(),0,0,U*N,U*N);
   ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle = C.chalk+'.28)';
   ctx.font = `500 ${Math.max(9,U*.15)}px "Chakra Petch",sans-serif`;
@@ -1602,6 +1622,8 @@ function fmt(t){
 function ui(){
   const sl = el('slash'), on = !!(!turns() && st.cq && !st.over && st.running);
   if (sl.classList.contains('on') !== on) sl.classList.toggle('on',on);
+  // text and styles are written only when they change: writing the same clock again still made the browser lay the page out
+  const text = (n, v) => { if (n.textContent !== v) n.textContent = v; }, css = (n, k, v) => { const o = n._css || (n._css = {}); if (o[k] !== v){ o[k] = v; n.style[k] = v; } };
   sl.classList.toggle('urgent',on && st.cq.t < 2);
   const T = turns();
   let mw = 0, mb = 0;
@@ -1611,25 +1633,26 @@ function ui(){
   }
   const diff = mw-mb;
   for (const s of ['w','b']){
-    el('bar-'+s).className = 'bar '+(T ? 'turns' : 'realtime');
+    const bar = el('bar-'+s), cls = 'bar '+(T ? 'turns' : 'realtime');
+    if (bar.className !== cls) bar.className = cls;
     if (T){
       const c = el('clock-'+s);
-      c.textContent = fmt(clock[s]);
+      text(c,fmt(clock[s]));
       c.classList.toggle('on',st.running && !st.over && st.turn === s);
       c.classList.toggle('low',clock[s] < 20);
     } else {
-      el('fill-'+s).style.width = (energy[s]/P.energyMax*100)+'%';
-      el('fill-'+s).style.background = st.sd ? 'var(--hit)' : '';
-      el('num-'+s).textContent = energy[s].toFixed(1);
+      css(el('fill-'+s),'width',(energy[s]/P.energyMax*100)+'%');
+      css(el('fill-'+s),'background',st.sd ? 'var(--hit)' : '');
+      text(el('num-'+s),energy[s].toFixed(1));
       const cost = el('cost-'+s);
       if (st.sel && st.aim && st.sel.side === s){
         const c = st.aim.cost, e = energy[s];
-        cost.style.display = 'block';
+        css(cost,'display','block');
         if (c > e){ cost.classList.add('short'); cost.style.left = (e/P.energyMax*100)+'%'; cost.style.width = (Math.min(c-e,P.energyMax-e)/P.energyMax*100)+'%'; }
         else { cost.classList.remove('short'); cost.style.left = ((e-c)/P.energyMax*100)+'%'; cost.style.width = (c/P.energyMax*100)+'%'; }
-      } else cost.style.display = 'none';
+      } else css(cost,'display','none');
       const step = 100/P.energyMax;
-      el('ticks-'+s).style.background = `repeating-linear-gradient(90deg,transparent 0 calc(${step}% - 2px),var(--bg) calc(${step}% - 2px) ${step}%)`;
+      css(el('ticks-'+s),'background',`repeating-linear-gradient(90deg,transparent 0 calc(${step}% - 2px),var(--bg) calc(${step}% - 2px) ${step}%)`);
     }
     const caps = captured[s].slice().sort((a,b) => VAL[b]-VAL[a]).map(t => GL[t]+'\uFE0E').join('');
     if (el('caps-'+s).textContent !== caps) el('caps-'+s).textContent = caps;
@@ -2508,6 +2531,9 @@ let RIVAL = 'magnum'; try { const v = localStorage.getItem('chess-two-rival'); i
   if (!STORY_ID && ['easy','normal','hard','master','pvp'].includes(v)){ st.mode = v; el('mode').value = v; }
   if (!STORY_ID && r !== null && [...el('rival').options].some(o => o.value === r)){ RIVAL = r; try { localStorage.setItem('chess-two-rival',RIVAL); } catch (e) {} } }
 const BATTLE_FPS30 = (() => { try { return matchMedia('(max-width: 860px)').matches || (navigator.deviceMemory && navigator.deviceMemory <= 4); } catch (e) { return true; } })();
+// the ring is the heaviest thing on the page: it isn't drawn while it is scrolled out of sight
+let battleSeen = true;
+if ('IntersectionObserver' in window) new IntersectionObserver(es => { battleSeen = es[es.length-1].isIntersecting; }).observe(el('battle'));
 let battleAcc = 1, budTime = 0, emoteAt = 0, rival = null, MY_AV = null, AVSTAGE = null, AVLOAD = null;
 const AVR = {w:null, b:null}; // built 3D avatars: {key, av}
 const CHS = () => window.ChessTwoCharacters, PLS = () => window.ChessTwoParodyLines, AVS = () => window.ChessTwoAvatars;
@@ -2659,7 +2685,7 @@ function buddyTick(dt){
   // the battle column: you in front seen from behind, your opponent further back facing you
   const bc = el('battle');
   battleAcc += dt; // (v4.6) every frame on a computer for smooth motion; 30 a second on phones, where it costs the board time
-  if (bc.offsetParent !== null && AVSTAGE.drawBattle && battleAcc >= (AVSTAGE.halfRate || (BATTLE_FPS30 && !AVSTAGE.fight) ? 1/31 : 0)){
+  if (battleSeen && bc.offsetParent !== null && AVSTAGE.drawBattle && battleAcc >= (AVSTAGE.halfRate || (BATTLE_FPS30 && !AVSTAGE.fight) ? 1/31 : 0)){
     battleAcc = 0;
     const w = bc.clientWidth, h = bc.clientHeight;
     if (w > 0 && h > 0){
@@ -3133,15 +3159,21 @@ const FX = (() => {
     ctx.translate(U*4+ox,U*4+oy); ctx.scale(s,s); ctx.translate(-U*4,-U*4);
   }
   const ly = (y, h) => y-(h || 0)*.6*LIFT();
+  let pools = null, poolsAt = -1; // the lamp light, painted small a few times a second and stretched over the board: it is soft and drifts slowly
   function ambient(){
     const t = RM ? 0 : T;
     // drifting pools of lamp light over the felt
-    for (let i = 0; i < 3; i++){
-      const x = 4+2.6*Math.sin(t*.07+i*2.1), y = 4+2.4*Math.cos(t*.055+i*1.3), r = 3.2+.6*Math.sin(t*.1+i);
-      const g = ctx.createRadialGradient(x*U,y*U,0,x*U,y*U,r*U);
-      g.addColorStop(0,'rgba(255,240,205,.055)'); g.addColorStop(1,'rgba(255,240,205,0)');
-      ctx.fillStyle = g; ctx.fillRect(0,0,U*N,U*N);
+    if (!pools || Math.abs(t-poolsAt) > .06){
+      if (!pools){ pools = document.createElement('canvas'); pools.width = pools.height = 128; }
+      const c = pools.getContext('2d'), u = 128/N; c.clearRect(0,0,128,128); poolsAt = t;
+      for (let i = 0; i < 3; i++){
+        const x = 4+2.6*Math.sin(t*.07+i*2.1), y = 4+2.4*Math.cos(t*.055+i*1.3), r = 3.2+.6*Math.sin(t*.1+i);
+        const g = c.createRadialGradient(x*u,y*u,0,x*u,y*u,r*u);
+        g.addColorStop(0,'rgba(255,240,205,.055)'); g.addColorStop(1,'rgba(255,240,205,0)');
+        c.fillStyle = g; c.fillRect(0,0,128,128);
+      }
     }
+    ctx.drawImage(pools,0,0,U*N,U*N);
     // faint currents flowing across the board: chess without squares
     ctx.save();
     ctx.lineWidth = Math.max(1,U*.014); ctx.lineCap = 'round';
@@ -3331,7 +3363,14 @@ const FX = (() => {
   // for the checks: how many 8-bit bits and callouts are live, and a demo burst (a capture streak and a checkmate)
   const stats = () => ({pix: pix.length, calls: calls.length, texts: calls.map(c => c.text)});
   function demo(){ const n = N/2; bits(n,n,46,6,PAL8,1.1,.13,0); callout(n,n-.6,'DOUBLE!','255,214,94',false); bits(n,n,110,7,PAL8,2.2,.12,4.5); callout(n,n-.4,'CHECKMATE!','255,214,94',true); shakeA = Math.max(shakeA,.22); }
-  return {step,shake,under,over,pieceIn,pieceOut,stats,demo,get shakeAmt(){ return on && !RM ? shakeA : 0; }};
+  // nothing of this layer is playing (old stains only fade, slowly)
+  function quiet(){
+    if (!on) return true;
+    if (sweep || shakeA > 0 || inks.length || rings.length || shards.length || sparks.length || flashes.length || pix.length || calls.length) return false;
+    for (const m of mem.values()) if (m.hov > .01 || T-m.wob < .8) return false;
+    return true;
+  }
+  return {step,shake,under,over,pieceIn,pieceOut,stats,demo,quiet,get shakeAmt(){ return on && !RM ? shakeA : 0; }};
 })();
 // ================= FX LAYER END =================
 
@@ -3354,13 +3393,34 @@ loadScript(ASSET('clip.js')).then(() => loadScript(ASSET('clip-ui.js'))).then(()
 }).catch(() => {}); // no clips is never a reason to stop a game
 
 // ================= loop =================
-let last = performance.now();
+let last = performance.now(), idlePairs = null;
 const attackKey = (e, m) => pieces.indexOf(e)+'>'+pieces.indexOf(m);
-function allAttackPairs(){ return attacksOn('w').concat(attacksOn('b')); }
+// STAMP.n goes up whenever something that decides an attack changes (and twice a second, to be safe). Working out every
+// attack is the most expensive thing the page did on a waiting board, sixty times a second for the same answer.
+const STAMP = {n:0, v:[], P:null, at:-1e9};
+function boardStamp(){
+  const v = STAMP.v, now = performance.now(); let same = STAMP.P === P && now-STAMP.at < 500, i = 0;
+  const put = x => { if (v[i] !== x){ v[i] = x; same = false; } i++; };
+  for (const p of pieces){ put(p); put(p.x); put(p.y); put(p.type); put(p.alive); put(!!p.mv); put(!!p.air); put(!!p.moved); put(p.rest > 0); }
+  if (v.length !== i){ v.length = i; same = false; }
+  if (!same){ STAMP.n++; STAMP.P = P; STAMP.at = now; }
+  return STAMP.n;
+}
+let pairsAt = -1, pairsNow = [];
+function allAttackPairs(){
+  if (pairsAt !== STAMP.n){ pairsAt = STAMP.n; pairsNow = attacksOn('w').concat(attacksOn('b')); }
+  return pairsNow;
+}
+// Nothing on the board is happening: a turn game waiting for a move, no effect playing, nothing picked up or pointed at.
+// Only the faint currents in the felt still drift, so every other frame is enough, and slow computers get a rest.
+const boardAtRest = () => !B3 && boot >= 1 && !GSI && !COACH && turns() && !anyMoving() && !st.sel && !st.hover && !st.msg && !st.qte && !st.cq && !(st.count > 0) && !parts.length
+  && !(st.check && (st.check.w || st.check.b)) && !recentThreats.length && recentLanded.every(e => e.t > 1) && pieces.every(p => p.trail.length < 2) && FX.quiet();
+let restSkip = false;
 function frame(t){
   const dt = Math.min(.05,(t-last)/1000); last = t;
   if (boot < 1){ boot = Math.min(1,boot+dt/BOOT_T); if (boot >= 1) introDone(); }
   if (!(NET && NET.role !== 'host') && st.running && !st.paused && !st.over) update(dt);
+  boardStamp();
   const movingNow = anyMoving();
   if (movingNow && !wasMovingFrame && turns()) recentThreats.length = 0;
   for (const p of pieces){
@@ -3379,9 +3439,10 @@ function frame(t){
         for (const [e, m] of fresh) if (!keys.has(attackKey(e,m))) recentThreats.push({e, m, t:3.5});
       }
     }
-    idleAttackKeys = new Set(pairs.map(([e, m]) => attackKey(e,m)));
+    if (pairs !== idlePairs) idleAttackKeys = new Set(pairs.map(([e, m]) => attackKey(e,m)));
+    idlePairs = pairs;
   } else if (!movingNow && !st.running){
-    idleAttackKeys = new Set();
+    idleAttackKeys = new Set(); idlePairs = null;
   }
   wasMovingFrame = movingNow;
   for (let i = recentLanded.length-1; i >= 0; i--){
@@ -3402,7 +3463,9 @@ function frame(t){
   buddyTick(dt);
   if (CLIPS) try { CLIPS.tick(dt); } catch (e) { CLIPS = null; }
   if (st.msg){ st.msg.t -= dt; if (st.msg.t <= 0) st.msg = null; }
-  draw(); ui();
+  restSkip = !restSkip && boardAtRest();
+  if (!restSkip) draw();
+  ui();
   if (COACH){ COACH.tick(dt); if (!B3){ ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0); COACH.draw(ctx,U); ctx.restore(); } }
   requestAnimationFrame(frame);
 }

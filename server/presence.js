@@ -75,6 +75,7 @@ function presenceRouter(db, getLive, nowFn = Date.now, getWatch = () => null){
     const liveRef = typeof getLive === 'function' ? getLive() : getLive;
     const t = nowFn();
     res.set('Cache-Control', 'no-store');
+    if (req.query.brief) return res.json({ online: onlineCount(liveRef, () => t) }); // the number in the top bar
     res.json({ online: onlineCount(liveRef, () => t), players: onlineNow(db, liveRef, t), games: liveGames(liveRef, t, getWatch()) });
   });
   return r;
