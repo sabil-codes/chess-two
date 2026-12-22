@@ -598,21 +598,21 @@ async function siteCheck(chrome) {
     await shot('battlepass.png');
     // (v4.9) the site's pictures (site/art): each page must show its own, really decoded by Chrome, not an empty box.
     // Some load only as they come near the screen and some are backgrounds, so each address is loaded and waited for here.
-    const pics = async (path, sel, least, what) => {
+    const pics = async (path, sel, least, what, near) => { // near: a part that fills in only once it is close to the screen
       await c.send('Page.navigate', { url: base + path });
       const urls = `[...document.querySelectorAll(${JSON.stringify(sel)})].map(e => e.currentSrc || e.src || (getComputedStyle(e).backgroundImage.match(/url\\("([^"]*\\/art\\/[^"]*)"\\)/) || [])[1]).filter(Boolean)`;
+      if (near) await until(`(e => e && (e.scrollIntoView(), true))(document.querySelector(${JSON.stringify(near)}))`, 15000);
       if (!await until(`${urls}.length >= ${least}`, 15000)) { errors.push(`${what}: ${path} shows ${await ev(urls + '.length')} pictures, not ${least}`); return; }
       const bad = await ev(`Promise.all([...new Set(${urls})].map(u => new Promise(ok => { const i = new Image(); i.onload = () => ok(i.naturalWidth > 1 ? '' : u); i.onerror = () => ok(u); setTimeout(() => ok(u), 10000); i.src = u; }))).then(a => a.filter(Boolean))`);
       if (bad.length) errors.push(`${what}: ${bad.length} pictures on ${path} did not load: ` + bad.slice(0, 3).join(', '));
       await shot('pics-' + (path.slice(1) || 'home') + '.png');
     };
-    const ART = vm.runInNewContext(readFileSync(join(ROOT, 'site', 'art', 'index.js'), 'utf8') + ';window.SquarelessArt', { window: {} });
-    const nCh = PACK.story.chapters.filter(ch => ART['chapters/' + ch.id]).length;
     await pics('/battlepass', '#tiers img.rw-art', 15, 'Battle Pass rewards');
-    await pics('/story', '.chapter-head.has-art', nCh, 'story chapters');
+    await pics('/story', '#chapters img.face', nOpp, 'story opponents');
     await pics('/shop', '#perks-groups img[src*="/art/items/"]', 9, 'Shop items');
     await pics('/', '.brand img', 1, 'the logo');
     await pics('/', 'img.f-pic', 3, 'home page pictures');
+    await pics('/', '#l-chs .bg', 5, 'chapter pictures on the home page', '.l-story');
     await pics('/no-such-page', '.arena img', 1, 'the page for a wrong address');
     // (overnight) players must not look lit up: on the character page (the same stage as the Shop showcase and you in
     // the corner of the game), few of the avatar's pixels may be blown out to near white. The old light gave ~2.2x.
