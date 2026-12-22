@@ -15,7 +15,7 @@
 //      and opens the 3D board (?view=3d): a WebGL canvas, no console errors, a real-time game in 3D, and a launch
 //      made through the 3D input (mouse and touch) sends the same request as the same launch made in 2D
 //      and (v4) Board Buddies with emotes and a parody rival, every game-start intro, and every piece kit in 3D
-//      and (v4.2) on the website itself: the first-visit welcome, a puzzle's solution, and the Shop's board previews
+//      and (v4.2) on the website itself: the home page, a puzzle's solution, and the Shop's board previews
 //      and (v4.9) the pictures in site/art load on the Battle Pass, story, Shop, home and wrong-address pages
 //      and (v4.4) every 3D player model loads in Chrome, the sounds build, and the Sound button mutes sounds and voices
 //      and the weekly boss (bossCheck) and offline play (offlineCheck), which only warn
@@ -454,41 +454,15 @@ async function siteCheck(chrome) {
   const inked = sel => `(() => { const cv = document.querySelector(${JSON.stringify(sel)}); if (!cv || !cv.width) return 0;
     const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > 40) n++; return n; })()`;
   try {
-    // the welcome: Magnum Carlton, your avatar, then your avatar docks at the side of the home page
-    await c.send('Page.navigate', { url: base + '/?welcome=1' });
-    if (!await until(`!!document.querySelector('.wl-text') && document.querySelector('.wl-text').textContent.includes('Magnum Carlton')`, 15000)) errors.push('the welcome did not open with Magnum Carlton');
-    else {
-      if (!await until(inked('.wl-mag canvas') + ' > 50', 20000)) errors.push('Magnum Carlton did not draw in the welcome');
-      if (!await ev(`!!(window.SquarelessSfx && window.SquarelessVoices)`)) errors.push('the home page did not load its sounds and voices');
-      for (const m of ['magnum', 'chud_m']) {
-        const r = await fetch(base + '/avatars3d/' + m + '.glb');
-        if (r.status !== 200 || (await r.arrayBuffer()).byteLength < 100000) errors.push('the server does not serve the ' + m + ' model');
-      }
-      if (!await until(inked('.wl-try canvas') + ' > 50', 5000)) errors.push('the welcome has no board to try');
-      if (!/not affiliated/i.test(await ev(`document.querySelector('.wl-note').textContent`))) errors.push('the welcome has no parody note');
-      await shot('welcome-1.png');
-      // the two practice throws, with real mouse presses: the pawn, then the king, then a way straight into a game
-      const box = await ev(`(() => { const r = document.querySelector('.wl-try canvas').getBoundingClientRect(); return [r.left, r.top, r.width]; })()`);
-      const flick = async (a, b) => { const at = p => ({ x: box[0] + (p[0] - 1.4) / 5.4 * box[2], y: box[1] + (p[1] - 1.5) / 5.4 * box[2] }), m = (type, p, buttons) => c.send('Input.dispatchMouseEvent', { type, ...p, button: 'left', buttons, clickCount: 1 });
-        const s = at(a), t = at(b); await m('mousePressed', s, 1); for (let i = 1; i <= 6; i++){ await m('mouseMoved', { x: s.x + (t.x - s.x) * i / 6, y: s.y + (t.y - s.y) * i / 6 }, 1); await sleep(20); } await m('mouseReleased', t, 0); };
-      await flick([2.2, 6], [2.2, 2.5]);
-      if (!await until(`document.querySelector('.try-tip').textContent.startsWith('Taken')`, 8000)) errors.push('the welcome: the first practice throw did not take the pawn');
-      await flick([2.2, 2.4], [5.9, 2.5]);
-      if (!await until(`!document.querySelector('[data-wl=play]').hidden`, 8000)) errors.push('the welcome: the second practice throw did not win');
-      await shot('welcome-won.png');
-      // (v4.6) Checkcaru butts in after Energy mode: his canvas takes Magnum's place for his lines
-      let sawChk = false;
-      for (let i = 0; i < 10 && !await ev(`document.querySelector('.wl-you').classList.contains('on')`); i++) {
-        await ev(`document.querySelector('[data-wl=next]').click()`); await sleep(250);
-        if (await ev(`document.querySelector('.wl-who').textContent.includes('Checkcaru')`)) sawChk = true;
-      }
-      if (!sawChk) errors.push('the welcome did not show Checkcaru');
-      if (!await ev(`document.querySelector('.wl-you').classList.contains('on')`)) errors.push('the welcome did not show your avatar');
-      await sleep(600); await shot('welcome-you.png');
-      for (let i = 0; i < 4; i++) { await ev(`document.querySelector('[data-wl=next]') && document.querySelector('[data-wl=next]').click()`); await sleep(200); }
-      if (!await until(`!document.querySelector('.wl') && !!document.querySelector('.wl-dock canvas')`, 5000)) errors.push('after the welcome your avatar is not at the side of the home page');
-      await sleep(500); await shot('welcome-docked.png');
+    // the home page opens as itself, with no introduction in front, and your avatar stands at its side
+    await c.send('Page.navigate', { url: base + '/' });
+    for (const m of ['magnum', 'chud_m']) {
+      const r = await fetch(base + '/avatars3d/' + m + '.glb');
+      if (r.status !== 200 || (await r.arrayBuffer()).byteLength < 100000) errors.push('the server does not serve the ' + m + ' model');
     }
+    if (!await until(`!!document.querySelector('.wl-dock canvas')`, 20000)) errors.push('your avatar is not at the side of the home page');
+    if (await ev(`!!document.querySelector('.wl')`)) errors.push('an introduction still covers the home page');
+    await sleep(500); await shot('home.png');
     // a puzzle's solution plays out on the board
     await c.send('Page.navigate', { url: base + '/puzzles' });
     if (!await until(`!!window.C2Puzzles && !!document.getElementById('btn-solve')`, 15000)) errors.push('the puzzles page did not load its Show solution button');
@@ -497,24 +471,11 @@ async function siteCheck(chrome) {
       if (!await until(`document.getElementById('pz-status').textContent.includes('That is the solution')`, 20000)) errors.push('Show solution did not play the solution: ' + await ev(`document.getElementById('pz-status').textContent`));
       await shot('puzzle-solution.png');
     }
-    // (v4.5) phones: a 390x844 phone at 3x. Next must stay on screen and take the tap at every step of the welcome,
-    // the game's board must fill the width, and every section is one tap away in the tab bar
+    // (v4.5) phones: a 390x844 phone at 3x. The game's board must fill the width, and every section is one tap away in the tab bar
     await c.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true });
-    await c.send('Page.navigate', { url: base + '/?welcome=1' });
-    if (!await until(`!!document.querySelector('.wl [data-wl=next]')`, 15000)) errors.push('phone: the welcome did not open');
-    else {
-      // 10 lines; after the last one the welcome fades out (pointer-events off), so a closing welcome counts as done
-      for (let i = 0; i < 12; i++){
-        const r = await ev(`(() => { const w = document.querySelector('.wl'), b = w && w.querySelector('[data-wl=next]'); if (!b || w.classList.contains('out')) return 'gone'; const q = b.getBoundingClientRect();
-          const x = q.left + q.width / 2, y = q.top + q.height / 2, hit = document.elementFromPoint(x, y);
-          return q.bottom <= innerHeight && q.top >= 0 && q.height >= 40 && (hit === b || b.contains(hit)) ? 'ok' : 'Next at ' + Math.round(q.top) + '-' + Math.round(q.bottom) + ' of ' + innerHeight + ', tap lands on ' + (hit && (hit.className || hit.tagName)); })()`);
-        if (r === 'gone') break;
-        if (r !== 'ok'){ errors.push('phone welcome, step ' + (i + 1) + ': ' + r); break; }
-        await shot('phone-welcome-' + (i + 1) + '.png');
-        await ev(`document.querySelector('.wl [data-wl=next]').click()`); await sleep(350);
-      }
-      if (!await until(`!document.querySelector('.wl')`, 4000)) errors.push('phone: the welcome did not close after the last step');
-    }
+    await c.send('Page.navigate', { url: base + '/' });
+    if (!await until(`!!document.querySelector('.tabbar')`, 15000)) errors.push('phone: the home page did not open');
+    await shot('phone-home.png');
     // every section is one tap away: each link is on the screen and big enough to hit
     const tabs = await ev(`(() => { const b = document.querySelector('.tabbar'); if (!b || getComputedStyle(b).display === 'none') return 'no tab bar';
       const want = ['/play', '/daily', '/chess', '/story', '/puzzles', '/shop', '/character', '/leaderboard'], a = [...b.querySelectorAll('a')], have = a.map(x => x.getAttribute('href'));
@@ -678,7 +639,7 @@ async function siteCheck(chrome) {
   } catch (e) { errors.push(e.message); }
   c.close(); srv.close(); srv.closeAllConnections?.();
   errors.forEach(e => fail('chess-two', 'site: ' + e));
-  if (!errors.length) console.log('ok   chess-two site: welcome, puzzle solution, phone layout, Shop board previews, factory kits, story mode, Battle Pass, the site\u2019s pictures, avatar light, watching and the broadcast view');
+  if (!errors.length) console.log('ok   chess-two site: home page, puzzle solution, phone layout, Shop board previews, factory kits, story mode, Battle Pass, the site\u2019s pictures, avatar light, watching and the broadcast view');
 }
 
 // the weekly boss, in a real browser: its page on a desktop and a phone, the strip on Play, and a boss game that starts and

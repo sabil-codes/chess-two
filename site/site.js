@@ -216,7 +216,6 @@
       if (user.country) whoHTML += ' ' + C2.flag(user.country);
       whoHTML += '</a>';
       if (user.is_guest) whoHTML += ' <a class="btn sm" href="/account">Save<span class="wide-only"> account</span></a>';
-      if (user.is_admin) whoHTML += ' <a class="btn ghost sm" id="replay-intro" href="/?welcome=1" title="Admin: play the opening welcome again">Replay intro</a>';
       whoHTML += ' <button class="btn ghost sm" id="logout">Log out</button>';
     } else {
       whoHTML = `<button class="btn ghost sm" data-guest>Play as guest</button><a class="btn ghost sm" href="/login">Log in</a><a class="btn primary sm" href="/signup">Sign up</a>`;
@@ -342,7 +341,7 @@
     if (user) watchInvites(user);
     if (user){ const s = document.createElement('script'); s.src = V('/tournament-alert.js'); document.head.append(s); } // a card when a tournament you joined is about to start
     // a promotion earned since the last visit is shown on the next page opened (site/rankup.js)
-    if (user && !/welcome=1/.test(location.search)) C2.api('/api/me/rank').then(k => { if (!k.promo) return; const sc = document.createElement('script'); sc.src = V('/rankup.js'); sc.onload = () => window.SquarelessRankUp && window.SquarelessRankUp.check(); if (window.SquarelessRankUp) sc.onload(); else document.head.append(sc); }).catch(() => {});
+    if (user) C2.api('/api/me/rank').then(k => { if (!k.promo) return; const sc = document.createElement('script'); sc.src = V('/rankup.js'); sc.onload = () => window.SquarelessRankUp && window.SquarelessRankUp.check(); if (window.SquarelessRankUp) sc.onload(); else document.head.append(sc); }).catch(() => {});
     const pollPresence = async () => {
       try {
         const res = await fetch('/api/presence', { credentials: 'same-origin' });

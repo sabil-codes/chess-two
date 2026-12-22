@@ -281,6 +281,6 @@ main{flex:1;padding:40px 0 80px}
   .topbar .container{width:calc(100% - 24px);gap:10px}
   .topbar .brand{font-size:15px;gap:7px}
   .topbar:has(.who) .brand{font-size:0;gap:0}
-  .topbar #replay-intro,.topbar .wide-only{display:none}
+  .topbar .wide-only{display:none}
 }
 @media (max-width:380px){.topbar .brand{font-size:0;gap:0}}
