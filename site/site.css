@@ -88,6 +88,8 @@ main{flex:1;padding:40px 0 80px}
 .menu a,.menu button{display:block;width:100%;padding:9px 10px;border:0;border-radius:8px;background:none;color:var(--ink);font:500 15px/1.3 var(--font);text-align:left;text-decoration:none;cursor:pointer;transition:background .15s}
 .menu a:hover,.menu button:hover{background:var(--raise)} .menu a[aria-current="page"]{color:var(--brass-2)}
 @keyframes menuin{from{opacity:0}}
+/* a long name is cut short, so it can't push the links over each other */
+.topbar .who-name{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:1480px){#online-pill{display:none!important}}
 /* the music button is only its note, dimmed when off, and "Play as guest" is left to the pages, which all offer it */
 @media (max-width:1400px){.topbar .who-name,.topbar .who .flag,.topbar .account [data-guest]{display:none}
@@ -97,6 +99,7 @@ main{flex:1;padding:40px 0 80px}
 @media (max-width:1040px){.nav .w1{display:none}.topbar .container{gap:14px}}
 @media (max-width:980px){.nav a[href="/story"],.nav a[href="/chess"]{display:none}}
 @media (max-width:800px){.topbar #logout{display:none}}
+@media (max-width:760px){.nav a[href="/daily"],.nav a[href="/puzzles"]{display:none}}
 @media (max-width:640px){
   .topbar{overflow-x:clip}
   .topbar .container{width:calc(100% - 24px);gap:10px;height:56px}
@@ -109,6 +112,7 @@ main{flex:1;padding:40px 0 80px}
   .menu a,.menu button{padding:12px 10px}
 }
 @media (max-width:400px){.topbar:has(.who) .brand{font-size:0;gap:0}}
+@media (max-width:380px){.topbar .brand{font-size:0;gap:0}} /* the logo alone, so Sign up stays on a 360 px phone */
 
 /* ---------- buttons ---------- */
 .btn{--b:var(--raise);display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 15px/1 var(--font);

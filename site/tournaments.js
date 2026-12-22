@@ -58,6 +58,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
 
   // ---------- one tournament ----------
   const id = new URLSearchParams(location.search).get('id') || '', main = $('tn-page');
+  if (!id){ location.replace('/tournaments'); return; } // no tournament named: show the list
   let d = null, going = false;
   const url = () => location.origin + page(id);
   function top(){

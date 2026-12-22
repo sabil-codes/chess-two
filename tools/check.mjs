@@ -469,6 +469,7 @@ async function siteCheck(chrome) {
       if (r.status !== 200 || (await r.arrayBuffer()).byteLength < 100000) errors.push('the server does not serve the ' + m + ' model');
     }
     if (!await until(`!!document.querySelector('.wl-dock canvas')`, 20000)) errors.push('your avatar is not at the side of the home page');
+    if (await ev(`window.C2LITE === true`)) errors.push('low graphics is on by itself, so these checks are not looking at the full site');
     if (await ev(`!!document.querySelector('.wl')`)) errors.push('an introduction still covers the home page');
     await sleep(500); await shot('home.png');
     // a puzzle's solution plays out on the board
@@ -807,6 +808,7 @@ async function liteCheck(chrome) {
         return { ms, seen: box.width > 60 && box.top >= 0 && box.bottom < 200 && box.right <= innerWidth, flat: ChessTwo.view === '2d' && !document.querySelector('canvas.b3d') && document.getElementById('battle').hidden, same: was === G.pieces.map(p => [p.x, p.y]).join() && G.st.running }; })()`);
       if (!r) bad.push('mid-game: the switch did not answer'); else { if (!r.seen) bad.push('mid-game: the switch is not in sight'); if (!r.flat) bad.push('mid-game: the 3D board or the fighters stayed'); if (!r.same) bad.push('mid-game: the game was disturbed'); if (r.ms > 200) bad.push('mid-game: the change took ' + Math.round(r.ms) + ' ms'); }
       await ev(`document.querySelector('[data-lite-switch]').click()`); await new Promise(r => setTimeout(r, 1500)); if (!await ev('window.sameHere === 1 && ChessTwo.G.st.running && !window.C2LITE')) bad.push('mid-game: turning it off again disturbed the game');
+      if (!await until(`ChessTwo.view === '3d' && !!document.querySelector('canvas.b3d') && !document.getElementById('battle').hidden && !!(ChessTwo.avatarsBuilt.w && ChessTwo.avatarsBuilt.b)`, 60000)) bad.push('mid-game: the 3D board and the fighters did not come back after it');
       await ev('C2Lite.choose(true)');
     } else bad.push('mid-game: the 3D board did not start');
     here = 'switching off'; await c.send('Page.navigate', { url: base + '/about' }); await until(`!!document.getElementById('lite-switch')`, 8000);
@@ -814,7 +816,7 @@ async function liteCheck(chrome) {
     if (!await until(`!!document.getElementById('lite-switch') && !document.documentElement.classList.contains('lite')`, 12000)) bad.push('the switch in the footer did not turn it off');
   } catch (e) { bad.push(e.message); }
   finally { if (c) try { await c.send('Page.close'); } catch (e) {} if (srv) { srv.close(); srv.closeAllConnections(); } }
-  if (bad.length) bad.forEach(b => console.log('WARN low graphics: ' + b)); else console.log('ok   low graphics: six pages on a phone and a desktop, no 3D downloaded, no fighters, turned on and off in the middle of a 3D game, and the switch turns it off');
+  if (bad.length) bad.forEach(b => console.log('WARN low graphics: ' + b)); else console.log('ok   low graphics: six pages on a phone and a desktop, no 3D downloaded, no fighters, turned on and off in the middle of a 3D game (the 3D board and the fighters come back), and the switch turns it off');
 }
 
 async function runtimeCheck(game, chrome) {

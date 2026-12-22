@@ -792,8 +792,16 @@
       GEO.dispose(); for (const k in figs) figs[k].body.dispose(); for (const k in skins) if (skins[k]) skins[k].dispose(); padGeo.dispose(); coneGeo.dispose();
       GLOW.dispose(); surfTex.dispose();
       renderer.dispose();
-      try { renderer.forceContextLoss(); } catch (e) { /* already gone */ }
       canvas.remove();
+      // Giving the context back waits until every frame already handed over is drawn, which froze the page for seconds where
+      // the processor draws the 3D. The board is off the page by now, so wait for those frames without holding anything up.
+      const free = () => { try { renderer.forceContextLoss(); } catch (e) { /* already gone */ } };
+      let mark = null, tries = 0; try { mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); } catch (e) { /* WebGL 1 */ }
+      const look = () => {
+        let busy = !mark && tries < 6; try { busy = busy || !!mark && gl.clientWaitSync(mark, 0, 0) === gl.TIMEOUT_EXPIRED; } catch (e) { /* lost */ }
+        if (busy && ++tries < 240) setTimeout(look, 500); else free();
+      };
+      setTimeout(look, 500);
     }
     return { canvas, gl, surface, surfaceCtx, render, toView, project, dispose, get style() { return style.id; } };
   }
