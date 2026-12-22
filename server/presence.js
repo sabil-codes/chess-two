@@ -53,14 +53,15 @@ function onlineNow(db, liveRef, t){
 }
 
 // games in progress around the world, for the map
-function liveGames(liveRef, t){
+// `watch` (server/watch.js, optional) adds watch: <id> to the games anyone may watch
+function liveGames(liveRef, t, watch){
   const games = community.liveGames(t);
   if (liveRef && liveRef.games){
     for (const g of liveRef.games.values()){
       if (g.done) continue;
       const pa = placeOf(g.white.country, g.white.username), pb = placeOf(g.black.country, g.black.username);
       if (!pa || !pb) continue;
-      games.push({ id: String(g.id).slice(0, 8), mode: g.mode, started: g.startedAt,
+      games.push({ id: String(g.id).slice(0, 8), mode: g.mode, started: g.startedAt, watch: watch && watch.listed(g.id) ? g.id : undefined,
         a: { username: g.white.username, country: g.white.country, elo: g.white.elo, lat: pa.lat, lon: pa.lon },
         b: { username: g.black.username, country: g.black.country, elo: g.black.elo, lat: pb.lat, lon: pb.lon } });
     }
@@ -68,13 +69,13 @@ function liveGames(liveRef, t){
   return games;
 }
 
-function presenceRouter(db, getLive, nowFn = Date.now){
+function presenceRouter(db, getLive, nowFn = Date.now, getWatch = () => null){
   const r = express.Router();
   r.get('/presence', (req, res) => {
     const liveRef = typeof getLive === 'function' ? getLive() : getLive;
     const t = nowFn();
     res.set('Cache-Control', 'no-store');
-    res.json({ online: onlineCount(liveRef, () => t), players: onlineNow(db, liveRef, t), games: liveGames(liveRef, t) });
+    res.json({ online: onlineCount(liveRef, () => t), players: onlineNow(db, liveRef, t), games: liveGames(liveRef, t, getWatch()) });
   });
   return r;
 }
