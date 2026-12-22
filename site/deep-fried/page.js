@@ -1,7 +1,7 @@
 // site/deep-fried/page.js: the page around Deep Fried Chess: the menu, the loop, the input, the sound cues and everything
 // written over the picture. The rules are rules.js, the pictures are the other files (README.md). Nothing here is rated,
 // saved on the server or sent anywhere. Low graphics (C2LITE) or no WebGL: flat.js draws the board, and the rest stays.
-// window.DFPage is for tests and for filming: { D, start(opts), step(dt), at(x, y, z): where a spot is on the stage, film: true stops the clock and the speakers, log }
+// window.DFPage is for tests and for filming: { D, start(opts), step(dt), at(x, y, z): where a spot is on the stage, film: true stops the clock and the speakers, log, big: true shows the fighters large }
 ;(function () {
   'use strict';
   const $ = s => document.querySelector(s), R = window.DFRules, L = window.DFLore, E = window.ChessTwoEngine, AI = window.ChessTwoAI, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -37,7 +37,7 @@
 
   // ---------- where things go ----------
   function layout() {
-    const w = stage.clientWidth, h = stage.clientHeight, tall = w / h < 1.05, big = !!(G3 && G3.side && G3.side.big), low = !G3; if (!w || !h) return; box.w = w; box.h = h; box.tall = tall;
+    const w = stage.clientWidth, h = stage.clientHeight, tall = w / h < 1.05, big = !!(G3 && G3.side && (G3.side.big || A.big)), low = !G3; if (!w || !h) return; box.w = w; box.h = h; box.tall = tall;
     if (tall) { const s = low ? 0 : Math.round(h * .2), foot = 118; box.sideR = { x: 0, y: 0, w, h: s }; box.board = { x: 0, y: s, w, h: h - s - foot }; box.dom = { x: 0, y: h - foot, w, h: foot - 24 }; }
     else { const s = Math.round(Math.max(270, Math.min(w * .27, 460))); box.board = { x: 0, y: 0, w: w - s, h: h - 24 }; box.sideR = { x: w - s, y: 0, w: s, h: low ? 0 : Math.round((h - 24) * .52) }; box.dom = { x: w - s, y: box.sideR.h, w: s, h: h - 24 - box.sideR.h }; }
     box.show = big ? { side: tall ? { x: 0, y: 0, w, h: Math.round((h - 118) * .62) } : { x: 0, y: 0, w: Math.round(w * .68), h: h - 24 }, board: tall ? { x: 0, y: Math.round((h - 118) * .62), w, h: Math.round((h - 118) * .38) } : { x: Math.round(w * .68), y: 0, w: w - Math.round(w * .68), h: Math.round((h - 24) * .52) } } : { side: box.sideR, board: box.board };
@@ -183,11 +183,11 @@
     for (let r = dt; r > 1e-6; r -= 1 / 30) D.update(Math.min(r, 1 / 30)); if (SC) SC.update(dt); sceneUi(); const cut = SC && SC.active;
     if (G3) { const g = G3; if (!cut) { g.world.update(dt); g.hands.update(dt); } if (!D.scene) g.side.update(dt); g.fry.update(dt); if (g.want && g.want.length) { const k = g.want.shift(); try { DFMobs.warm(g.ctx.T, [k]); } catch (e) {} }
       const d = g.duck; d.root.visible = !!D.duckOut; if (D.duckOut) { const f = D.side === 'b' ? -1 : 1; d.root.position.set(-4.75 * f, -.1, 2.1 * f); d.root.rotation.y = .9 * f; d.update(dt, { state: 'walk', st: 0, hit: 0 }, D); }
-      if (g.side.big !== box.big) layout(); const t = g.side.title + '|' + (g.side.info || []).join('|'); if (t !== sideT) { sideT = t; $('#s-title').textContent = g.side.title || ''; $('#s-info').innerHTML = (g.side.info || []).slice(0, box.tall ? 3 : 6).map(x => `<li>${esc(x)}</li>`).join(''); } }
+      if ((g.side.big || !!A.big) !== box.big) layout(); const t = g.side.title + '|' + (g.side.info || []).join('|'); if (t !== sideT) { sideT = t; $('#s-title').textContent = g.side.title || ''; $('#s-info').innerHTML = (g.side.info || []).slice(0, box.tall ? 3 : 6).map(x => `<li>${esc(x)}</li>`).join(''); } }
     if (flat) flat.update(dt); contestUi(); words(dt); if (snd) snd.run();
   }
   function draw() { if (flat) { flat.draw(); return; } if (!G3) return; const g = G3, v = (s, b) => ({ scene: s.scene, camera: s.camera, x: b.x / box.w, y: 1 - (b.y + b.h) / box.h, w: b.w / box.w, h: b.h / box.h }); g.r.info.reset(); if (SC && SC.active && SC.scene) g.fry.render([{ scene: SC.scene, camera: SC.camera, x: 0, y: 0, w: 1, h: 1 }]); else { const l = [v(g.world, box.show.board)]; if (box.show.side.h) l.push(v(g.side, box.show.side)); g.fry.render(l); } hud.classList.toggle('cut', !!(SC && SC.active)); }
-  A.step = (dt, nodraw) => { step(dt); if (!nodraw) draw(); }; A.draw = draw; A.box = box; A.at = (x, y, z) => { const b = box.show.board; if (flat) { const a = flat.at(x, y); return [b.x + a[0], b.y + a[1]]; } const a = G3.world.project(x, y, z || 0); return [b.x + (a.x + 1) / 2 * b.w, b.y + (1 - a.y) / 2 * b.h]; };
+  A.step = (dt, nodraw) => { step(dt); if (!nodraw) draw(); }; A.draw = draw; A.box = box; A.g3 = () => G3; A.sc = () => SC; A.at = (x, y, z) => { const b = box.show.board; if (flat) { const a = flat.at(x, y); return [b.x + a[0], b.y + a[1]]; } const a = G3.world.project(x, y, z || 0); return [b.x + (a.x + 1) / 2 * b.w, b.y + (1 - a.y) / 2 * b.h]; };
   function frame(t) { requestAnimationFrame(frame); if (!D || A.film || going || hud.hidden || document.hidden) { last = 0; return; } const dt = last ? Math.min(.05, (t - last) / 1000) : 1 / 60; const late = last ? t - last : 0; last = t;
     try { step(dt); draw(); } catch (e) { if (A.errors.length < 5) { A.errors.push(e.message); console.error(e); } }
     if (G3) { const g = G3; g.n++; if (g.n > 40 && late > 0 && late < 400) { g.slow = g.slow * .95 + late * .05; if (g.slow > 30 && g.n > 90 && g.scale > .45) { g.scale *= .8; g.n = 20; g.slow = 16; layout(); } } } } // late frames: fewer dots
