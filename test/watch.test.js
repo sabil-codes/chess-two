@@ -164,10 +164,10 @@ test('the count is people: one per browser, without broadcast views or the playe
 test('the crowd\u2019s reactions reach watchers, not players, and one person can\u2019t flood them', async () => {
   const t = await start(), k = await ranked(t), W = await t.watch({ g: k.id }), X = await t.watch({ g: k.id });
   for (let i = 0; i < 60; i++) send(X, { t: 'react', r: 'clap' });
-  for (const junk of ['', 'null', '[]', '{"t":"react","r":"__proto__"}', '{"t":"react","r":{}}', '{"t":"chat","text":"rook to e4"}']) X.send(junk);
+  for (const junk of ['', 'null', '[]', '{"t":"react","r":"__proto__"}', '{"t":"react","r":{}}', '{"t":"chat","text":"rook to the queen"}']) X.send(junk);
   await wait(900); const sum = W.inbox.filter(is('crowd')).reduce((n, m) => n + (m.r.clap || 0), 0);
   assert.ok(sum >= 3 && sum <= 6, 'claps shown: ' + sum); assert.ok(W.inbox.filter(is('crowd')).every(m => Object.keys(m.r).join() === 'clap'));
-  assert.ok(!k.A.ws.inbox.some(is('crowd'))); assert.ok(!W.inbox.some(m => /e4/.test(JSON.stringify(m))));
+  assert.ok(!k.A.ws.inbox.some(is('crowd'))); assert.ok(!W.inbox.some(m => /to the queen/.test(JSON.stringify(m))));
   send(k.A.ws, { t: 'chat', text: 'secret plan' }); await next(k.B.ws, is('chat')); await push(k, 'w', 0); await push(k, 'b', 0); await wait(700);
   assert.ok(!W.inbox.some(m => /secret/.test(JSON.stringify(m))), 'the players\u2019 chat stays between them');
   X.on('error', () => {}); X.send('x'.repeat(5000)); assert.equal(await X.ended, 1009);
