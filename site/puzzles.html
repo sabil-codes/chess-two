@@ -217,7 +217,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     token++; steps = list.slice(); played = steps.filter(s => s.side === 'w').map(s => s.move);
     mode = pz.id === daily ? 'daily' : 'solve'; over = false; undo = []; look('');
     B.show(gameAfter(steps), { quiet }); renderHead(); buttons(); describe();
-    if (mode === 'daily'){ say(''); $('pz-status').innerHTML = 'This one is today\u2019s daily puzzle. <a href="/daily" style="color:var(--brass-2)">Play it on the Daily page</a> first; it opens here afterwards.'; return; }
+    if (mode === 'daily'){ say(''); $('pz-status').innerHTML = 'This one is today\u2019s daily puzzle. <a href="/daily" style="color:var(--brass-2)">Play it on the Daily page</a>'+(user ? ' first; it opens here afterwards.' : '; it opens here tomorrow.'); return; }
     say(played.length ? 'Your launch.' : pz.goalType === 'hold' ? 'White to launch. Black is about to mate you.' : 'White to launch. Drag a piece to aim, then launch it.');
   }
   function load(p){

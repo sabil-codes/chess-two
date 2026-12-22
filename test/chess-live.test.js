@@ -87,6 +87,9 @@ test('ranked: two players are paired, checkmate ends it, and only the regular ch
   assert.deepEqual([o.elo.w.after, o.elo.b.after], [1184, 1216]);
   const black = ga.side === 'b' ? a : b, me = (await black.get('/api/chess/me')).json;
   assert.deepEqual([me.elo, me.games, me.recent.length], [1216, 1, 1]);
+  // a real game on a day keeps the streak, and pays nothing: no quest counts regular chess
+  const day = (await black.get('/api/today')).json;
+  assert.equal(day.streak.days, 1); assert.ok(day.quests.every(q => !q.have && !q.done));
   const old = (await black.get('/api/me')).json;
   assert.deepEqual([old.elo_turns, old.elo_realtime, old.games_turns, old.coins], [1200, 1200, 0, old.coins]);
   const g = (await a.get('/api/chess/games/' + ga.id)).json;

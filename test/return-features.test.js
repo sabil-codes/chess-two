@@ -86,6 +86,7 @@ test('daily puzzle: five tries, marks, the board, and no peeking on the Puzzles 
   assert.equal(s.puzzle.id, pz.id); assert.equal(s.puzzle.solution, undefined); assert.equal(s.hint, '');
   assert.equal((await ann.post(`/api/puzzles/${pz.id}/solution`)).status, 409, 'the answer is closed');
   assert.equal((await ann.post(`/api/puzzles/${pz.id}/try`, { moves })).status, 409, 'no rehearsal');
+  assert.equal((await ann.get('/api/puzzles')).json.daily, pz.id, 'the Puzzles page knows which one is closed');
   assert.equal((await ann.post('/api/daily/solution')).status, 403);
   t.clock.t += 60000;
   let r = (await ann.post('/api/daily/try', { moves: wrong })).json;
