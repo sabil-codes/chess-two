@@ -4,8 +4,8 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter as G
 import cv2
 SRC,OUT=sys.argv[1:3]; WD=int(sys.argv[3]) if len(sys.argv)>3 else 2048
-CFG={'wide':dict(e=1.25,sat=.80,con=1.08),'behind':dict(e=1.05,sat=.8,con=1.06),'over':dict(e=.80,sat=.68,con=1.10),'side':dict(e=.80,sat=.72,con=1.10),'heads':dict(e=.66,sat=.62,con=1.08)}
-BOX={'side_g':(.34,.58,.20,.58),'side_h':(.39,.68,.08,.48),'heads_g':(.10,.37,.35,.78),'heads_h':(.60,.90,.18,.60)}
+CFG={'wide':dict(e=1.25,sat=.80,con=1.08),'behind':dict(e=1.05,sat=.8,con=1.06),'pano':dict(e=1.0,sat=.80,con=1.06),'side':dict(e=.80,sat=.72,con=1.10),'near':dict(e=1.0,sat=.72,con=1.10)}
+BOX={'side_g':(.34,.58,.20,.58),'side_h':(.39,.68,.08,.48),'near_g':(.38,.645,.0,.34),'near_h':(.61,.82,.05,.34)}
 def rd(n):
     p=f'{SRC}/{n}.png'
     if not os.path.exists(p): return None
@@ -16,6 +16,12 @@ def grade(a,shot):
     pm=rgb*al; b=np.dstack([G(pm[...,k],WD/170) for k in range(3)]); rgb=rgb*.90+b*.30*np.array([.9,1,1.15])
     rgb=np.clip(rgb,0,None); rgb=rgb/(1+.22*rgb); g=rgb**(1/2.0); g=np.clip(.42+(g-.42)*c['con'],0,1)
     g=np.maximum(g,0)+np.array([.010,.016,.030])*(1-g); return np.dstack([g,a[...,3]])
+TIE={'near':((1308,1057,30,20),(1332,1030,15,11))}   # satin that caught the moon like a steel button: x, y, half width, half height at 2048 wide
+def tie(g,shot):
+    if shot not in TIE: return g
+    h,w=g.shape[:2]; k=2048/w; yy,xx=np.mgrid[0:h,0:w]*k; m=np.zeros((h,w),np.float32)
+    for x,y,a,b in TIE[shot]: m=np.maximum(m,np.clip((1.06-np.hypot((xx-x)/a,(yy-y)/b))/.12,0,1))
+    g[...,:3]*=(1-.62*m)[...,None]; return g
 def sv(n,a,q=80):
     g=np.random.default_rng(3).normal(0,.006,a.shape[:2]+(1,)); im=np.dstack([np.clip(a[...,:3]+g,0,1),a[...,3]]); im=(im*255).round().astype('uint8')
     if im[...,3].min()==255: im=im[...,:3]
@@ -23,17 +29,15 @@ def sv(n,a,q=80):
 for s in CFG:
     a=rd(s)
     if a is None: continue
-    if s in('over','heads'): a[...,3]=1
-    sv(s,grade(a,s),78 if s in('over','heads') else 80)
-for n,names in(('side_g',['side_g1','side_g2']),('side_h',['side_h1','side_h2']),('heads_g',['heads_g1','heads_g2']),('heads_h',['heads_h1','heads_h2']),('heads_t',[f'heads_t{k}' for k in(3,8,15,22,29,34,37)]+['heads_tg1','heads_tg2'])):
-    b=BOX.get(n,BOX['heads_g']); s=n.split('_')[0]; base=rd(s); fr=[]
+    sv(s,tie(grade(a,s),s),80)
+for n,names in(('side_g',['side_g1','side_g2']),('side_h',['side_h1','side_h2']),('near_g',['near_g1','near_g2']),('near_h',['near_h1','near_h2']),('near_t',[f'near_t{k}' for k in(2,5,10,15,19,22,24)]+['near_tg1','near_tg2'])):
+    b=BOX.get(n,BOX['near_g']); s=n.split('_')[0]; base=rd(s); fr=[]
     for m in names:
         o=rd(m)
         if o is None or base is None: break
         h,w=base.shape[:2]; x0,x1,y0,y1=round(b[0]*w),round(b[1]*w),round((1-b[3])*h),round((1-b[2])*h)
-        full=base.copy(); full[y0+2:y1-2,x0+2:x1-2]=o[y0+2:y1-2,x0+2:x1-2]
-        if s=='heads': full[...,3]=1
-        g=grade(full,s)[y0:y1,x0:x1]; hh,ww=g.shape[:2]; yy,xx=np.mgrid[0:hh,0:ww]; d=np.minimum(np.minimum(xx,ww-1-xx),np.minimum(yy,hh-1-yy))/34; f=np.clip(d-.1,0,1); f=f*f*(3-2*f)
+        full=base.copy(); yb=y1 if b[2]<=0 else y1-2; full[y0+2:yb,x0+2:x1-2]=o[y0+2:yb,x0+2:x1-2]
+        g=tie(grade(full,s),s)[y0:y1,x0:x1]; hh,ww=g.shape[:2]; yy,xx=np.mgrid[0:hh,0:ww]; big=1e6; d=np.minimum(np.minimum(xx,ww-1-xx),np.minimum(yy,(big if b[2]<=0 else hh-1)-yy))/34; f=np.clip(d-.1,0,1); f=f*f*(3-2*f)
         diff=np.abs(full[...,:3]-base[...,:3]).max(-1)*np.maximum(full[...,3],base[...,3])+np.abs(full[...,3]-base[...,3]); m_=np.clip(G((diff>.035).astype(np.float32),9)*5,0,1)[y0:y1,x0:x1]   # only where the face really changed
         g[...,3]=g[...,3]*f*m_; fr.append(g)
     if len(fr)==len(names): sv(n,np.hstack(fr),78)
