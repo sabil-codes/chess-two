@@ -1,4 +1,6 @@
-// Landing page hero: holographic chess pieces drifting over Squareless Chess's continuous board.
+// Landing page hero: the game's own chess pieces drifting over Squareless Chess's continuous board. The figures come
+// from site/kits.js and site/pieces3d.js (as on the 3D game board), so a change there shows here too; this file loads
+// both when the page did not. The faint ring under a piece is its hitbox, and there is no other disc or light.
 // Every few seconds a piece launches along one of its chess lines at an enemy; the first thing
 // it hits is taken (spark burst, shockwave, the struck piece dissolves and later re-materialises),
 // which mirrors the game's one rule. Click or tap a piece to flick it.
@@ -14,7 +16,7 @@
 
   // ================= simulation (shared by both renderers) =================
   // Board units match the game: the board spans -4..4 on x and z, white near the camera (z > 0).
-  const B = 3.6, R = 0.4, TAU = Math.PI * 2;
+  const B = 3.6, R = 0.5, TAU = Math.PI * 2;
   const rnd = (a, b) => a + Math.random() * (b - a);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const ang = (x, z) => Math.atan2(z, x);
@@ -36,8 +38,8 @@
   }
   function addPiece(type, side) {
     const [x, z] = freeSpot(side);
-    const p = { type, side, x, z, vx: 0, vz: 0, y: 0.2, vy: 0, rot: rnd(0, TAU), spin: rnd(0.15, 0.35) * (Math.random() < 0.5 ? -1 : 1),
-      state: 'idle', t: 0, dis: 0, flash: 0, flk: 0, phase: rnd(0, TAU), wx: x, wz: z, wt: rnd(0, 4), tgt: null, launch: 0 };
+    const p = { type, side, x, z, vx: 0, vz: 0, y: 0.2, vy: 0, rot: 0, spin: 0, // rot 0: facing the viewer
+      state: 'idle', t: 0, dis: 0, flash: 0, phase: rnd(0, TAU), wx: x, wz: z, wt: rnd(0, 4), tgt: null, launch: 0 };
     sim.pieces.push(p);
     return p;
   }
@@ -49,7 +51,7 @@
   function respawn(p) {
     p.state = 'dead';
     const [x, z] = freeSpot(p.side);
-    Object.assign(p, { x, z, wx: x, wz: z, vx: 0, vz: 0, vy: 0, y: 0.2, state: 'spawn', t: 0, dis: 1, flash: 0.6, tgt: null });
+    Object.assign(p, { x, z, wx: x, wz: z, vx: 0, vz: 0, vy: 0, y: 0.2, rot: 0, spin: 0, state: 'spawn', t: 0, dis: 1, flash: 0.6, tgt: null });
     sim.fx.spawn(p);
   }
   function wave(x, z, s) {
@@ -107,8 +109,6 @@
     for (const p of P) {
       p.t += dt;
       p.flash = Math.max(0, p.flash - dt * 2.2);
-      p.flk = Math.max(0, p.flk - dt * 4);
-      if (Math.random() < dt * 0.25) p.flk = rnd(0.4, 1); // the odd hologram glitch
       if (p.state === 'dead') { if (p.t > 2.4) respawn(p); continue; }
       if (p.state === 'dying') { p.dis = Math.min(1, p.t / 1.1); if (p.t > 1.15) { p.state = 'dead'; p.t = 0; } }
       if (p.state === 'spawn') { p.dis = 1 - Math.min(1, p.t / 1.1); if (p.t > 1.1) { p.state = 'idle'; p.dis = 0; } }
@@ -137,13 +137,16 @@
           }
         }
       }
-      const hover = 0.16 + Math.sin(sim.t * 1.3 + p.phase) * 0.07;
+      const hover = 0.07 + Math.sin(sim.t * 1.3 + p.phase) * 0.04;
       if (p.vy > 0 || p.y > hover + 0.005) {
         p.vy -= 13 * dt; p.y += p.vy * dt;
         if (p.y <= hover) { p.y = hover; p.vy = 0; }
       } else p.y = hover;
       p.rot += p.spin * dt;
-      p.spin += (Math.sign(p.spin || 1) * 0.25 - p.spin) * Math.min(1, dt * 1.5);
+      if (p.state !== 'dying') { // a turned piece swings back to face you
+        p.rot = Math.atan2(Math.sin(p.rot), Math.cos(p.rot));
+        p.spin += (-p.rot * 9 - p.spin * 3) * dt;
+      }
       if (p.state === 'fly' && p.t > 0.2 && speed(p) < 1.2) { p.state = 'idle'; p.wx = p.x; p.wz = p.z; }
     }
     for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
@@ -200,6 +203,20 @@
       off: narrow ? [0, -H * 0.19] : [-W * clamp((W / H - 0.7) * 0.26, 0, 0.2), 0]
     };
   }
+
+  // ================= the pieces' drawings (shared) =================
+  const KIT = 'classic', SIDES = ['w', 'b'], TYPES = ['p', 'n', 'b', 'r', 'q', 'k'];
+  function need(file, ready) { // a script of ours: there already, on its way, or fetched now
+    return new Promise((ok, no) => {
+      if (ready()) return ok();
+      let s = document.querySelector(`script[src*="/${file}"]`);
+      if (!s) { s = document.createElement('script'); s.src = window.C2V ? window.C2V('/' + file) : '/' + file; document.head.appendChild(s); }
+      const end = () => ready() ? ok() : no(new Error('no ' + file));
+      s.addEventListener('load', end); s.addEventListener('error', end); setTimeout(end, 15000);
+    });
+  }
+  const kits = () => need('kits.js', () => !!(window.ChessTwoKits && window.ChessTwoKits.solidParts));
+  const solids = () => Promise.all([kits(), need('pieces3d.js', () => !!window.ChessTwoPieces3D)]);
 
   // ================= run loop (shared) =================
   function runner(tick, renderStill) {
@@ -299,114 +316,29 @@
     board.renderOrder = -2;
     scene.add(board);
 
-    // ---- hologram material: fresnel edges, iridescence, scanlines, a moving band, glitches, noise dissolve ----
-    const HV = `
-      uniform float uTime; uniform float uGlitch; varying vec3 vN; varying vec3 vW; varying vec3 vL;
-      void main(){
-        vec3 p = position;
-        float row = floor(p.y * 16.0 + floor(uTime * 9.0));
-        p.x += (fract(sin(row * 12.9898) * 43758.5453) - 0.5) * 0.14 * uGlitch;
-        vec4 w = modelMatrix * vec4(p, 1.0);
-        vW = w.xyz; vL = p; vN = normalize(mat3(modelMatrix) * normal);
-        gl_Position = projectionMatrix * viewMatrix * w;
-      }`;
-    const HF = `
-      uniform float uTime; uniform float uAlpha; uniform float uDis; uniform float uFlash; uniform float uSeed;
-      uniform vec3 uA; uniform vec3 uB; uniform vec3 uC; varying vec3 vN; varying vec3 vW; varying vec3 vL;
-      float hash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-      float noise(vec3 x){
-        vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
-                   mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
-      }
-      void main(){
-        float n = noise(vL * 11.0 + uSeed) * 0.7 + noise(vL * 27.0 - uSeed) * 0.3;
-        if (n < uDis * 1.05) discard;
-        vec3 V = normalize(cameraPosition - vW); vec3 N = normalize(vN);
-        float fr = pow(1.0 - abs(dot(N, V)), 1.8);
-        float scan = 0.62 + 0.38 * sin(vW.y * 70.0 - uTime * 5.0);
-        float bp = fract(vL.y * 0.55 - uTime * 0.32);
-        float band = smoothstep(0.0, 0.05, bp) * (1.0 - smoothstep(0.05, 0.12, bp));
-        float ir = 0.5 + 0.5 * sin(fr * 7.0 + vW.y * 2.2 + uTime * 0.9 + uSeed);
-        vec3 col = mix(uA, mix(uB, uC, ir), clamp(fr * 1.2, 0.0, 1.0));
-        float a = (0.07 + fr * 1.05) * scan + band * 0.55;
-        float edge = (1.0 - smoothstep(0.0, 0.07, n - uDis * 1.05)) * step(0.001, uDis);
-        col = col * (0.5 + fr * 1.4) + band * uB * 0.6 + edge * vec3(1.0, 0.85, 0.5) * 2.5 + uFlash * vec3(1.0, 0.92, 0.75) * 0.8;
-        a += edge + uFlash * 0.35;
-        gl_FragColor = vec4(col, clamp(a, 0.0, 1.0) * uAlpha);
-      }`;
-    function holoMat(side, seed) {
-      const pal = PAL[side];
-      return new T.ShaderMaterial(Object.assign({
-        uniforms: { uTime: U.uTime, uGlitch: { value: 0 }, uAlpha: { value: 1 }, uDis: { value: 0 }, uFlash: { value: 0 }, uSeed: { value: seed },
-          uA: { value: pal.a }, uB: { value: pal.b }, uC: { value: pal.c } },
-        vertexShader: HV, fragmentShader: HF, side: T.DoubleSide
-      }, add));
-    }
-    const coneMat = side => new T.ShaderMaterial(Object.assign({
-      uniforms: { uTime: U.uTime, uCol: { value: PAL[side].a }, uAlpha: { value: 1 } },
-      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-      fragmentShader: `uniform float uTime; uniform float uAlpha; uniform vec3 uCol; varying vec2 vUv;
-        void main(){
-          float s = 0.55 + 0.45 * sin(vUv.x * 150.0 + uTime * 1.5) * sin(vUv.x * 37.0 - uTime);
-          float a = pow(1.0 - vUv.y, 2.2) * 0.2 * s * uAlpha;
-          gl_FragColor = vec4(uCol, a);
-        }`,
-      side: T.DoubleSide
-    }, add));
-
-    // ---- piece geometry: lathe profiles plus a few primitives ----
-    const BASE = [[0, 0], [0.4, 0], [0.41, 0.05], [0.37, 0.09], [0.33, 0.12], [0.36, 0.155], [0.36, 0.18], [0.28, 0.22]];
-    const arc = (cy, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [Math.cos(a) * r, cy + Math.sin(a) * r]; });
-    const lathe = pts => new T.LatheGeometry(pts.map(([r, y]) => new T.Vector2(Math.max(r, 0), y)), 40);
-    const box = (w, h, d, x, y, z, ry, rz) => { const g = new T.BoxGeometry(w, h, d); if (rz) g.rotateZ(rz); if (ry) g.rotateY(ry); return g.translate(x, y, z); };
-    function knightHead() {
-      const s = new T.Shape(), pts = [[-0.22, 0.28], [-0.25, 0.62], [-0.19, 0.92], [-0.07, 1.12], [0.0, 1.27], [0.07, 1.13], [0.17, 1.03],
-        [0.3, 0.86], [0.37, 0.72], [0.31, 0.63], [0.17, 0.66], [0.06, 0.6], [0.14, 0.45], [0.22, 0.28]];
-      s.moveTo(pts[0][0], pts[0][1]);
-      s.splineThru(pts.slice(1).map(([x, y]) => new T.Vector2(x, y)));
-      s.lineTo(pts[0][0], pts[0][1]);
-      const g = new T.ExtrudeGeometry(s, { depth: 0.18, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.035, bevelSegments: 2, curveSegments: 6, steps: 1 });
-      return g.translate(0, 0, -0.09);
-    }
-    const GEO = {
-      p: () => [lathe(BASE.concat([[0.24, 0.26], [0.17, 0.42], [0.14, 0.52], [0.23, 0.56], [0.23, 0.6], [0.12, 0.63]], arc(0.77, 0.17, -1.0, Math.PI / 2, 14)))],
-      r: () => [lathe(BASE.concat([[0.27, 0.25], [0.24, 0.5], [0.24, 0.72], [0.31, 0.77], [0.31, 0.98], [0.21, 0.98], [0.21, 0.9], [0, 0.9]]))]
-        .concat([0, 1, 2, 3, 4, 5].map(i => box(0.12, 0.11, 0.09, Math.cos(i * TAU / 6) * 0.26, 1.035, Math.sin(i * TAU / 6) * 0.26, -i * TAU / 6 + Math.PI / 2))),
-      b: () => [lathe(BASE.concat([[0.24, 0.25], [0.16, 0.55], [0.13, 0.74], [0.24, 0.78], [0.24, 0.81], [0.14, 0.84], [0.18, 0.9], [0.2, 0.97],
-        [0.18, 1.05], [0.13, 1.12], [0.05, 1.18]], arc(1.25, 0.065, -1.2, Math.PI / 2, 8))),
-        box(0.4, 0.025, 0.42, 0, 1.0, 0, 0, 0.55)], // the mitre's slanted slit
-      n: () => [lathe(BASE.concat([[0.3, 0.25], [0.3, 0.3], [0, 0.3]])), knightHead()],
-      q: () => [lathe(BASE.concat([[0.26, 0.25], [0.17, 0.6], [0.14, 0.92], [0.26, 0.97], [0.26, 1.0], [0.16, 1.04], [0.18, 1.16], [0.28, 1.32],
-        [0.25, 1.34], [0.14, 1.3], [0.05, 1.32]], arc(1.4, 0.08, -1.2, Math.PI / 2, 10)))]
-        .concat([0, 1, 2, 3, 4, 5, 6, 7].map(i => new T.SphereGeometry(0.045, 10, 8).translate(Math.cos(i * TAU / 8) * 0.27, 1.36, Math.sin(i * TAU / 8) * 0.27))),
-      k: () => [lathe(BASE.concat([[0.27, 0.25], [0.18, 0.64], [0.15, 0.98], [0.28, 1.03], [0.28, 1.06], [0.17, 1.1], [0.2, 1.22], [0.27, 1.36],
-        [0.27, 1.4], [0.14, 1.44], [0.1, 1.5], [0, 1.5]])), box(0.075, 0.36, 0.075, 0, 1.66, 0), box(0.26, 0.075, 0.075, 0, 1.7, 0)]
-    };
-    const geoCache = {};
-    const edgeMat = side => new T.LineBasicMaterial(Object.assign({ color: PAL[side].b, opacity: 0.16 }, add));
-
-    // ---- piece visuals ----
+    // ---- piece visuals: the solid figures of site/pieces3d.js, outlined, over a faint ring at the hitbox ----
+    // SIZE: how big the figures stand, and RING the hitbox at that size (0.6 is one hitbox radius in their models)
+    const SIZE = 1.05, RING = 0.6 * SIZE, LEAN = 0.2, uWide = { value: 0.004 }, uAsp = { value: 1 }, skins = [];
+    // the outline is even on a wide picture too: uWide is a share of its height
+    const INK_V = `uniform float uWide; uniform float uAsp; varying vec3 vL;
+      void main(){ vL = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); vec2 n = (projectionMatrix * vec4(normalize(normalMatrix * normal), 0.0)).xy;
+        n.x *= uAsp; n *= uWide / max(length(n), 0.0001); n.x /= uAsp; p.xy += n * p.w; p.z += 0.00003 * p.w; gl_Position = p; }`;
+    const ringGeo = new T.RingGeometry(RING - 0.014, RING + 0.014, 72).rotateX(-Math.PI / 2), fillGeo = new T.CircleGeometry(RING, 48).rotateX(-Math.PI / 2);
     const vis = sim.pieces.map((p, i) => {
-      const geos = geoCache[p.type] || (geoCache[p.type] = GEO[p.type]());
-      const mat = holoMat(p.side, i * 1.7), em = edgeMat(p.side);
       const outer = new T.Group(), inner = new T.Group();
-      for (const g of geos) {
-        inner.add(new T.Mesh(g, mat));
-        inner.add(new T.LineSegments(new T.EdgesGeometry(g, 28), em));
-      }
-      const hit = new T.Mesh(new T.CylinderGeometry(0.45, 0.45, 1.8, 10).translate(0, 0.8, 0), new T.MeshBasicMaterial({ visible: false }));
+      inner.rotation.order = 'YXZ'; inner.scale.setScalar(SIZE);
+      const hit = new T.Mesh(new T.CylinderGeometry(0.5, 0.55, 1.5, 10).translate(0, 0.7, 0), new T.MeshBasicMaterial({ visible: false }));
       hit.userData.p = p;
-      const halo = new T.Sprite(new T.SpriteMaterial(Object.assign({ map: GLOW, color: PAL[p.side].a, opacity: 0.22 }, add)));
-      halo.scale.set(2.6, 2.6, 1); halo.position.y = 0.75;
+      const halo = new T.Sprite(new T.SpriteMaterial(Object.assign({ map: GLOW, color: PAL[p.side].a, opacity: 0 }, add))); // only in a flash
+      halo.scale.set(2.6, 2.6, 1); halo.position.y = 0.65;
       outer.add(inner, hit, halo);
-      const pad = new T.Group();
-      const disc = new T.Mesh(new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new T.MeshBasicMaterial(Object.assign({ map: GLOW, color: PAL[p.side].a, opacity: 0.5 }, add)));
-      const ring = new T.Mesh(new T.RingGeometry(0.43, 0.47, 64).rotateX(-Math.PI / 2), new T.MeshBasicMaterial(Object.assign({ color: PAL[p.side].a, opacity: 0.8 }, add)));
-      const cone = new T.Mesh(new T.CylinderGeometry(0.33, 0.47, 2, 40, 1, true).translate(0, 1, 0), coneMat(p.side));
-      disc.position.y = 0.01; ring.position.y = 0.015;
-      pad.add(disc, ring, cone);
+      const pad = new T.Group(), faint = () => new T.MeshBasicMaterial(Object.assign({ color: C('#cfe0ea'), opacity: 0 }, add));
+      const ring = new T.Mesh(ringGeo, faint()), fill = new T.Mesh(fillGeo, faint());
+      ring.position.y = 0.015; fill.position.y = 0.01;
+      pad.add(ring, fill); pad.renderOrder = -1;
       scene.add(outer, pad);
+      const uni = { uTime: U.uTime, uAlpha: { value: 1 }, uDis: { value: 1 }, uFlash: { value: 0 }, uSeed: { value: i * 1.7 % 10 }, uHit: { value: 0 }, uRise: { value: 9 },
+        uGlow: { value: 0 }, uPulse: { value: 0 }, uB: { value: PAL[p.side].b }, uMap: { value: null } };
       // trail ribbon: two vertices per history sample, flat on the board plane
       const N = 22, tg = new T.BufferGeometry(), idx = [];
       for (let k = 0; k < N - 1; k++) { const a = k * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
@@ -416,8 +348,24 @@
       const trail = new T.Mesh(tg, new T.MeshBasicMaterial(Object.assign({ vertexColors: true, side: T.DoubleSide }, add)));
       trail.frustumCulled = false;
       scene.add(trail);
-      return { p, outer, inner, hit, halo, mat, em, pad, disc, ring, cone, trail, hist: [], N };
+      return { p, outer, inner, hit, halo, uni, pad, ring, fill, trail, hist: [], N, on: 0 }; // on: 0 to 1 as the figure appears
     });
+    // the figures join one kind a frame, so building them never holds up the page
+    function dress(type) {
+      const F = window.ChessTwoPieces3D, geo = F.model(T, KIT, type).geo;
+      for (const side of SIDES) {
+        const map = F.skin(T, KIT, type, side), ink = C(F.ink(KIT, type, side)); skins.push(map);
+        for (const v of vis) if (v.p.type === type && v.p.side === side) {
+          const u = v.uni; u.uMap.value = map; u.uGlow.value = F.GLOW[KIT] || 0;
+          const body = new T.Mesh(geo, new T.ShaderMaterial({ uniforms: u, vertexShader: F.VERT, fragmentShader: F.FRAG, transparent: true }));
+          const line = new T.Mesh(geo, new T.ShaderMaterial({ uniforms: { uAlpha: u.uAlpha, uDis: u.uDis, uSeed: u.uSeed, uRise: u.uRise, uInk: { value: ink }, uWide, uAsp },
+            vertexShader: INK_V, fragmentShader: F.INK_FRAG, side: T.BackSide, transparent: true }));
+          body.renderOrder = line.renderOrder = 2;
+          v.inner.add(body, line); v.dressed = true;
+        }
+      }
+    }
+    let queue = [];
     const hits = vis.map(v => v.hit);
 
     // ---- particles: ambient dust and impact sparks ----
@@ -480,7 +428,7 @@
     function resize() {
       W = Math.max(1, host.clientWidth); H = Math.max(1, host.clientHeight);
       renderer.setSize(W, H, false);
-      cam.aspect = W / H;
+      cam.aspect = W / H; uAsp.value = W / H; uWide.value = Math.max(0.003, 2.4 / Math.max(300, H));
       uPx.value = renderer.getPixelRatio() * Math.min(1.4, Math.max(0.7, H / 800));
       if (still) render(0);
     }
@@ -489,7 +437,8 @@
     function render(dt) {
       const t = sim.t;
       U.uTime.value = t;
-      const pose = cameraPose(W, H, t);
+      if (queue.length) dress(queue.shift());
+      const pose = cameraPose(W, H, t), face = Math.atan2(pose.pos[0], pose.pos[2]);
       shake = Math.max(0, shake - dt * 2.5);
       cam.position.set(...pose.pos); cam.lookAt(...pose.look);
       cam.setViewOffset(W, H, pose.off[0], pose.off[1], W, H);
@@ -498,25 +447,22 @@
       boardMat.uniforms.uAimA.value = A ? Math.max(0, A.al) : 0;
       if (A) boardMat.uniforms.uAim.value.set(A.a.x, A.a.z, A.b.x, A.b.z);
       for (const v of vis) {
-        const p = v.p, on = p.state !== 'dead', life = 1 - p.dis;
+        const p = v.p, on = v.dressed && p.state !== 'dead';
+        if (v.dressed) v.on = still ? 1 : Math.min(1, v.on + dt * 1.4);
+        const dis = Math.max(p.dis, 1 - v.on), life = 1 - dis;
         v.outer.visible = on;
         if (on) {
           v.outer.position.set(p.x, p.y, p.z);
           v.outer.rotation.set(clamp(p.vz * 0.045, -0.4, 0.4), 0, clamp(-p.vx * 0.045, -0.4, 0.4));
-          v.inner.rotation.y = p.rot;
+          v.inner.rotation.set(-LEAN, face + p.rot + Math.sin(t * 0.6 + p.phase) * 0.3, 0); // towards you, swaying a little
           const crouch = p.state === 'charge' ? 1 - 0.1 * Math.min(1, p.t / p.launch) : 1;
-          v.inner.scale.set(1 + (1 - crouch) * 0.5, crouch, 1 + (1 - crouch) * 0.5);
-          const u = v.mat.uniforms;
-          u.uDis.value = p.dis; u.uFlash.value = p.flash; u.uGlitch.value = p.flk;
-          u.uAlpha.value = (0.85 + 0.15 * Math.sin(t * 23 + p.phase * 7)) * (1 - p.flk * 0.35);
-          v.em.opacity = 0.16 * life * (1 - p.flk * 0.5);
-          v.halo.material.opacity = (0.16 + p.flash * 0.35) * life;
+          v.inner.scale.set(SIZE * (1 + (1 - crouch) * 0.5), SIZE * crouch, SIZE * (1 + (1 - crouch) * 0.5));
+          v.uni.uDis.value = dis; v.uni.uFlash.value = p.flash;
+          v.halo.material.opacity = p.flash * 0.3 * life;
         }
         const lift = on ? clamp(1 - (p.y - 0.2) / 2, 0, 1) * life : 0;
         v.pad.position.set(p.x, 0, p.z);
-        v.disc.material.opacity = (0.45 + p.flash * 0.3) * lift;
-        v.ring.material.opacity = 0.55 * lift;
-        v.cone.material.uniforms.uAlpha.value = lift * (1 + p.flash);
+        v.ring.material.opacity = (0.3 + p.flash * 0.35) * lift; v.fill.material.opacity = 0.045 * lift;
         // trail
         v.hist.unshift([p.x, p.z, on ? clamp((speed(p) - 2) / 6, 0, 1) * life : 0, p.vx, p.vz]);
         if (v.hist.length > v.N) v.hist.pop();
@@ -594,17 +540,20 @@
     resize();
     if ('ResizeObserver' in window) new ResizeObserver(resize).observe(host); else addEventListener('resize', resize);
     const run = runner(dt => { step(dt); render(dt); }, () => render(0));
+    let gone = false;
+    solids().then(() => { queue = TYPES.slice(); if (still) while (queue.length && !gone) render(0); })
+      .catch(() => { if (gone) return; dispose(); canvas.remove(); start2d(); }); // no figures to be had: the flat version
 
     function dispose() {
-      run.stop();
+      gone = true; run.stop();
       scene.traverse(o => {
         if (o.geometry) o.geometry.dispose();
         if (o.material) o.material.dispose();
       });
-      GLOW.dispose();
+      GLOW.dispose(); for (const m of skins) if (m) m.dispose();
       renderer.dispose();
     }
-    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); run.stop(); });
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); gone = true; run.stop(); });
     addEventListener('pagehide', e => { if (e.persisted) run.stop(); else dispose(); });
     addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
     return true;
@@ -617,8 +566,18 @@
     host.appendChild(cv);
     const COL = { w: ['#f1c96a', '#fff3d6'], b: ['#2fd393', '#b6ffe2'] };
     const GLYPH = { k: '\u265A', q: '\u265B', r: '\u265C', b: '\u265D', n: '\u265E', p: '\u265F' };
-    let W = 1, H = 1, dpr = 1, cam = null;
+    let W = 1, H = 1, dpr = 1, cam = null, figs = null;
     const sparks = [];
+    // the flat pictures of the same figures, drawn once and scaled with distance; chess symbols until they are here
+    const FR = 100;
+    kits().then(() => {
+      const f = {};
+      for (const side of SIDES) for (const type of TYPES) {
+        const c = f[side + type] = document.createElement('canvas'); c.width = c.height = FR * 3;
+        window.ChessTwoKits.drawKitPiece(c.getContext('2d'), { type, side }, FR * 1.5, FR * 1.5, FR, KIT, { hit: 0 });
+      }
+      figs = f; if (still) draw(0);
+    }).catch(() => {});
     function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       W = Math.max(1, host.clientWidth); H = Math.max(1, host.clientHeight);
@@ -681,17 +640,24 @@
         ctx.strokeStyle = `rgba(241,201,106,${0.8 * A.al})`; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
         ctx.setLineDash([]);
       }
-      const order = sim.pieces.filter(p => p.state !== 'dead').map(p => [p, pr(p.x, p.y + 0.6, p.z)]).sort((a, b) => a[1][2] - b[1][2]);
+      const order = sim.pieces.filter(p => p.state !== 'dead').map(p => [p, pr(p.x, p.y + 0.5, p.z)]).sort((a, b) => a[1][2] - b[1][2]);
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       for (const [p, q] of order) {
         const life = 1 - p.dis, [c1, c2] = COL[p.side];
-        ctx.globalAlpha = 0.6 * life; ctx.strokeStyle = c1; ctx.lineWidth = 1.5;
-        ring(p.x, p.z, 0.45, 28); ctx.stroke();
-        ctx.globalAlpha = life * (0.85 + 0.15 * Math.sin(t * 23 + p.phase * 7)) * (1 - p.flk * 0.4);
-        ctx.font = `${Math.round(q[2] * 1.15)}px "Segoe UI Symbol","Apple Symbols",serif`;
-        ctx.shadowColor = c1; ctx.shadowBlur = 18 + p.flash * 30;
-        ctx.fillStyle = p.flash > 0.3 ? c2 : c1;
-        ctx.fillText(GLYPH[p.type], q[0] + (p.flk > 0.5 ? rnd(-3, 3) : 0), q[1]);
+        ctx.globalAlpha = (0.35 + p.flash * 0.35) * life; ctx.strokeStyle = '#cfe0ea'; ctx.lineWidth = 1.2;
+        ring(p.x, p.z, 0.6, 32); ctx.stroke();
+        ctx.globalAlpha = life;
+        ctx.shadowColor = c1; ctx.shadowBlur = p.flash * 30;
+        if (figs) {
+          const w = q[2] * 0.6 * 3; // 0.6: one hitbox radius, as in 3D
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.save(); ctx.translate(q[0], q[1]); ctx.rotate(p.rot); ctx.drawImage(figs[p.side + p.type], -w / 2, -w / 2, w, w); ctx.restore();
+          ctx.globalCompositeOperation = 'lighter';
+        } else {
+          ctx.font = `${Math.round(q[2] * 1.15)}px "Segoe UI Symbol","Apple Symbols",serif`;
+          ctx.fillStyle = p.flash > 0.3 ? c2 : c1;
+          ctx.fillText(GLYPH[p.type], q[0], q[1]);
+        }
         ctx.shadowBlur = 0;
       }
       for (const s of sparks) {
