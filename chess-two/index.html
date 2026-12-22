@@ -418,6 +418,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
           <button class="primary" id="new">New game</button>
           <button id="pause">Pause</button>
         </div>
+        <div class="row"><button id="undo" hidden disabled>Take back</button></div>
         <div class="row"><button id="sound" aria-pressed="true">Sound on</button><button id="fx-toggle" aria-pressed="true">Effects on</button></div>
         <div class="row"><button id="music-btn" aria-pressed="true">Music on</button></div>
       </div>
@@ -567,7 +568,7 @@ const G = E.createGame({params:P, hooks:{
   burst: (x, y, col, n) => burst(x,y,FXCOL[col] || col,n),
   over: () => setTimeout(showOver,700),
   turn: more => { st.aiT = more ? .5 : (DIFF[st.mode] ? DIFF[st.mode].think : 0); },
-  isCpu: side => ai() && side === 'b',
+  isCpu: side => ai() && side === CPU(),
   qte: Q => { if (!Q.cpu) return; const D = DIFF[st.mode] || DIFF.normal; Q.aiAt = Q.t*(1-(.25+.6*Math.random())); Q.aiGo = Math.random() < (D.qte || .6); },
 }});
 let R = P.radius;
@@ -586,8 +587,9 @@ const {add, lanes, wallDist, reflect, castRay, trace, strikeOk, costOf, resolveL
   anyMoving, canMove, beginTurn, afterLaunch, attackedBy, attacksOn, candidates, influence} = G;
 let recentLanded = [], recentThreats = [], wasMovingFrame = false, idleAttackKeys = new Set(), aiState = {recent:[], idle:0};
 const pieceMovingHistory = new WeakMap();
+const GSET = () => window.SquarelessGameSetup; // clock, side, start and take-back for games against the computer (site/game-setup.js)
 const GREC = () => window.SquarelessGameRecord; // keeps local games for the review page, and starts from ?pos= (site/game-record.js)
-function setup(){ G.setup(); storyPieces(); if (!NET && !STORY_ID && GREC()) GREC().place(G); R = G.R; parts = []; recentLanded = []; recentThreats = []; wasMovingFrame = false; idleAttackKeys = new Set(); aiState = {recent:[], idle:0}; }
+function setup(){ G.setup(); storyPieces(); if (!NET && !STORY_ID){ if (GSET()) GSET().place(G); if (GREC()) GREC().place(G); } R = G.R; parts = []; recentLanded = []; recentThreats = []; wasMovingFrame = false; idleAttackKeys = new Set(); aiState = {recent:[], idle:0}; }
 
 // ================= simulation =================
 // ---------- fast flicks: release a drag quickly and the piece flies faster, for a little more energy ----------
@@ -605,7 +607,7 @@ function update(dt){
   if (counting || st.over) return;
   if (turns()){
     if (st.qte && st.qte.cpu && st.turn === st.qte.side) {} // computer waits out its reaction
-    else if (ai() && st.turn === 'b' && st.phase === 'aim') aiTurn(dt);
+    else if (ai() && st.turn === CPU() && st.phase === 'aim') aiTurn(dt);
   } else if (ai()) aiTick(dt);
   if (st.sel && (!st.sel.alive || st.sel.mv || !controllable(st.sel))){ st.sel = null; st.aim = null; }
   if (st.sel && st.mouse) st.aim = boosted(aimAt(st.sel,st.mouse.x,st.mouse.y));
@@ -624,7 +626,7 @@ function updParts(dt){
 // ================= computer opponent =================
 function aiTurn(dt){
   st.aiT -= dt; if (st.aiT > 0) return;
-  const {best} = AI.chooseBestTurnMove(E, G, 'b', st.mode, aiState);
+  const {best} = AI.chooseBestTurnMove(E, G, CPU(), st.mode, aiState);
   if (best) launch(best.p,best);
   else afterLaunch();
 }
@@ -632,15 +634,17 @@ function aiTick(dt){
   st.aiT -= dt; if (st.aiT > 0) return;
   const D = DIFF[st.mode] || DIFF.normal;
   st.aiT = D.interval*(.6+Math.random()*.8);
-  const a = AI.decideRealtime(E, G, 'b', st.mode, aiState);
+  const a = AI.decideRealtime(E, G, CPU(), st.mode, aiState);
   if (a) launch(a.p,a);
 }
 
 // ================= input =================
 let NET = null; // online game: {role:'host'|'guest'|'watch', side, code, r, ...}
 const ai = () => !NET && st.mode !== 'pvp';
+let ME = 'w'; // your side against the computer (the Play page's options, site/game-setup.js)
+const CPU = () => ME === 'w' ? 'b' : 'w';
 let flipView = false; // tests only (window.ChessTwo.flipView): show the board from Black's side in a local game
-const FLIP = () => flipView || !!(NET && NET.side === 'b');
+const FLIP = () => flipView || (NET ? NET.side === 'b' : ME === 'b' && ai());
 let FLAT = false; // drawing the 3D view's board surface: no pieces, and no fake 2D heights (the 3D view lifts pieces itself)
 const LIFT = () => FLAT ? 0 : FLIP() ? -1 : 1;
 // snap (3D view only): a press on a piece's body counts as a press on its spot; except: a piece to see through
@@ -653,7 +657,7 @@ function toBoard(e, snap, except){
 function controllable(p){
   if (turns() && (st.phase !== 'aim' || p.side !== st.turn)) return false;
   if (NET) return p.side === NET.side;
-  return st.mode === 'pvp' || p.side === 'w';
+  return st.mode === 'pvp' || p.side === ME;
 }
 function qteMine(){ return st.qte && !st.qte.cpu && (!NET || st.qte.side === NET.side); }
 function qteTry(q){
@@ -1049,7 +1053,7 @@ function drawCheckQte(){
   drawCheckBar(Q);
 }
 function drawCheckBar(Q){
-  const mine = NET ? Q.side === NET.side : (st.mode === 'pvp' || Q.side === 'w');
+  const mine = NET ? Q.side === NET.side : (st.mode === 'pvp' || Q.side === ME);
   const k = clamp(Q.t/Q.max,0,1), pulse = .5+.5*Math.sin(performance.now()/120);
   ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0);
   const W = U*N, g = ctx.createRadialGradient(W/2,W/2,W*.3,W/2,W/2,W*.75);
@@ -1660,8 +1664,8 @@ function setNames(){
     el('name-w').textContent = me === 'w' ? 'You' : me === 'b' ? friend : 'White';
     el('name-b').textContent = me === 'b' ? 'You' : me === 'w' ? friend : 'Black';
   } else {
-    el('name-w').textContent = pvp ? 'White' : 'You';
-    el('name-b').textContent = pvp ? 'Black' : 'Computer';
+    el('name-w').textContent = pvp ? 'White' : ME === 'w' ? 'You' : 'Computer';
+    el('name-b').textContent = pvp ? 'Black' : ME === 'b' ? 'You' : 'Computer';
   }
   setPeople();
   el('bar-w').style.order = FLIP() ? -1 : '';
@@ -1691,14 +1695,14 @@ function showOver(){
   if (st.over === 'draw') title = 'Draw';
   else if (NET && NET.side) title = st.over === NET.side ? 'You win' : (NET.ranked ? (NET.side === 'w' ? NET.ranked.black : NET.ranked.white).username+' wins' : 'Your friend wins');
   else if (pvp || NET) title = (st.over === 'w' ? 'White' : 'Black')+' wins';
-  else title = st.over === 'w' ? 'You win' : 'Computer wins';
+  else title = st.over === ME ? 'You win' : 'Computer wins';
   if (matedSide()) title = 'Checkmate. '+title;
   el('ov-title').textContent = title;
   el('ov-text').textContent = st.reason+(NET && NET.ranked && NET.ranked.note ? ' '+NET.ranked.note : '');
   el('ov-btn').textContent = NET && NET.ranked ? (NET.ranked.boss ? 'See what it did' : NET.ranked.challenge ? 'Back to friends' : 'Play another') : NET && NET.role === 'guest' ? 'Ask for a rematch' : 'Play again';
   if (NET && NET.ranked && NET.ranked.arena) el('ov-btn').textContent = 'Next game';
   el('ov-btn').hidden = !!(NET && NET.role === 'watch');
-  const me = NET ? NET.side : (pvp ? null : 'w');
+  const me = NET ? NET.side : (pvp ? null : ME);
   if (me && st.over && st.over !== 'draw') quip(st.over === me ? 'victory' : 'defeat'); else el('ov-quip').hidden = true;
   storyOver();
   el('ov-next').hidden = !(COACHED && ON_SITE); COACHED = false;
@@ -1716,6 +1720,7 @@ function afterGame(me){
 function startGame(){
   if (window.SquarelessAfterGame) window.SquarelessAfterGame.clear();
   audioInit(); if (AC && AC.state === 'suspended') AC.resume().catch(() => {});
+  ME = !NET && !STORY_ID && GSET() && turns() && !POS_ASKED ? GSET().side(st.mode !== 'pvp') : 'w';
   setup(); setNames(); syncRulesText(); legendGame();
   st.running = true; st.paused = false; st.count = START_T;
   const gd = gsiStart(false); if (gd && !NET) st.count = Math.max(START_T,gd+.5);
@@ -1740,9 +1745,9 @@ const oppId = () => STORY ? STORY.o.id : (!NET && st.mode !== 'pvp' && RIVAL) ? 
 const artURL = id => { const A = window.SquarelessArt, e = A && A[id]; return e ? (ON_SITE ? '/art/' : '../site/art/') + id + '.' + e : ''; };
 function vsSplash(){
   const wrap = document.querySelector('.boardwrap'); if (!wrap || NET || coachable()) return; // a first game opens on a clear board
-  const o = oppId(), them = el('name-b').textContent || 'Computer', pic = o ? (artURL('poses/' + o + '-intro') || artURL('portraits/' + o) || (STORY && STORY.o.place ? (ON_SITE ? '/' : '../site/') + 'story/faces/' + o + '.webp' : '')) : '';
+  const o = oppId(), them = el('name-'+(mySide() === 'w' ? 'b' : 'w')).textContent || 'Computer', pic = o ? (artURL('poses/' + o + '-intro') || artURL('portraits/' + o) || (STORY && STORY.o.place ? (ON_SITE ? '/' : '../site/') + 'story/faces/' + o + '.webp' : '')) : '';
   const d = document.createElement('div'); d.className = 'vs';
-  d.innerHTML = '<div class="band"></div>' + (pic ? '<img alt="" onerror="this.remove()" src="' + pic + '">' : '') + '<div class="txt"><b>' + C2esc(el('name-w').textContent || 'You') + '</b><i>VS</i><b>' + C2esc(them) + '</b></div>';
+  d.innerHTML = '<div class="band"></div>' + (pic ? '<img alt="" onerror="this.remove()" src="' + pic + '">' : '') + '<div class="txt"><b>' + C2esc(el('name-'+mySide()).textContent || 'You') + '</b><i>VS</i><b>' + C2esc(them) + '</b></div>';
   wrap.appendChild(d); setTimeout(() => d.remove(), 2100);
 }
 function overPose(result){
@@ -1807,6 +1812,7 @@ el('ov-btn').addEventListener('click', () => {
 });
 el('new').addEventListener('click', () => { if (NET && NET.role !== 'host') return; if (NET && !NET.guest) return; startGame(); });
 el('pause').addEventListener('click',togglePause);
+el('undo').addEventListener('click',() => takeBack());
 el('sound').addEventListener('click', () => {
   soundOn = !soundOn;
   try { localStorage.setItem('chess-two-sound',soundOn ? 'on' : 'off'); } catch (e) {}
@@ -2428,7 +2434,15 @@ const STORY_ID = (() => { try { return new URLSearchParams(location.search).get(
 let STORY = null, STORY_TICKET = null, STORY_SENT = false;
 // /chess-two/?pos=<position>: play on from a position of the analysis board, turn-based
 const POS_ASKED = (() => { try { return new URLSearchParams(location.search).has('pos') && !STORY_ID; } catch (e) { return false; } })();
-let posDone = false;
+let posDone = false, setupDone = false;
+// the choices made on the Play page (?clock= &side= &start=); never in story or online games
+function setupRules(){ if (!NET && !STORY_ID && GSET() && turns()) setP(Object.assign({},P,GSET().rules())); }
+function setupInit(){
+  if (setupDone || STORY_ID || NET || !GSET()) return;
+  setupDone = true; el('undo').hidden = false; if (!GSET().any) return;
+  setP(Object.assign({},P,{timing:'turns'})); setupRules(); syncParams(); if (!st.running){ ME = GSET().side(true); setup(); setNames(); el('ov-text').textContent = GSET().words(ME); }
+}
+function takeBack(){ const S = GSET(); if (!S || NET || STORY || st.over || !st.running || !S.back(G,st.mode === 'pvp' ? null : ME)) return; st.sel = null; st.aim = null; if (GREC()) GREC().rewind(st.mode === 'pvp' ? 1 : 2); }
 function posInit(){
   if (!POS_ASKED || posDone || st.running || !GREC() || !window.SquarelessRecord) return;
   posDone = true; setP(Object.assign({},P,{timing:'turns'})); syncParams();
@@ -2522,9 +2536,9 @@ const BATTLE_FPS30 = (() => { try { return matchMedia('(max-width: 860px)').matc
 let battleAcc = 1, budTime = 0, emoteAt = 0, rival = null, MY_AV = null, AVSTAGE = null, AVLOAD = null;
 const AVR = {w:null, b:null}; // built 3D avatars: {key, av}
 const CHS = () => window.ChessTwoCharacters, PLS = () => window.ChessTwoParodyLines, AVS = () => window.ChessTwoAvatars;
-['avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','fight-sfx.js','voices.js','story.js','music.js','art/index.js','after-game.js','watch-share.js','game-record.js'].concat(POS_ASKED ? ['record.js'] : []).forEach(f => {
+['avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','fight-sfx.js','voices.js','story.js','music.js','art/index.js','after-game.js','watch-share.js','game-setup.js','game-record.js'].concat(POS_ASKED ? ['record.js'] : []).forEach(f => {
   const sc = document.createElement('script');
-  sc.src = ASSET(f); sc.onload = () => { storyInit(); posInit(); buddyRefresh(); applyBoard(); }; sc.onerror = () => {};
+  sc.src = ASSET(f); sc.onload = () => { storyInit(); setupInit(); posInit(); buddyRefresh(); applyBoard(); }; sc.onerror = () => {};
   document.head.appendChild(sc);
 });
 // Three.js for the avatars, loaded after the page is up (the 3D board view shares it)
@@ -2534,7 +2548,7 @@ function avatarsReady(){
   return AVLOAD;
 }
 const myPerks = () => SITE_USER && Array.isArray(SITE_USER.perks) ? SITE_USER.perks : [];
-const mySide = () => NET && NET.side ? NET.side : 'w';
+const mySide = () => NET && NET.side ? NET.side : ai() ? ME : 'w';
 // your own avatar: the one you saved (checked by the server), else a Chud of your own
 function myLook(){
   const A = AVS(); if (!A) return null;
@@ -2549,7 +2563,7 @@ function buddyRefresh(){
   if (!A){ BUD.w = BUD.b = null; }
   else if (NET && NET.ranked){ const B = NET.ranked.buddies || {}; BUD.w = B.w ? A.sanitize(B.w) : null; BUD.b = NET.ranked.boss ? bossLook(B.b) : B.b ? A.sanitize(B.b) : null; }
   else if (NET){ BUD.w = BUD.b = null; BUD[NET.side] = myLook(); }
-  else { BUD.w = myLook(); BUD.b = st.mode === 'pvp' ? A.specFor('Player two') : STORY ? window.SquarelessStory.look(STORY.o) : RIVAL ? A.rival(RIVAL) : A.sanitize({body:'m', hair:'buzz', hairColor:'#3f6fd6', eyes:'sharp', tier:3, gear:{face:'shades'}}); }
+  else { const foe = mySide() === 'w' ? 'b' : 'w'; BUD[mySide()] = myLook(); BUD[foe] = st.mode === 'pvp' ? A.specFor('Player two') : STORY ? window.SquarelessStory.look(STORY.o) : RIVAL ? A.rival(RIVAL) : A.sanitize({body:'m', hair:'buzz', hairColor:'#3f6fd6', eyes:'sharp', tier:3, gear:{face:'shades'}}); }
   if (TEST_LOOK.b !== undefined && !NET) BUD.b = TEST_LOOK.b;
   for (const n of ['w','b']){ el('buddy-'+n).hidden = el('bmini-'+n).hidden = !BUD[n]; if (!BUD[n]) BEM[n] = null; }
   // the tier and title under each name, in games against other players
@@ -2561,7 +2575,7 @@ function buddyRefresh(){
   const note = el('parody-note');
   note.hidden = !rivalOn() && !Object.values(BUD).some(b => b && C && C.costumeMap[b.skin]);
   if (C) note.textContent = STORY ? STORY.o.parody_note : C.PARODY_NOTE;
-  if (rivalOn() && !(NET && NET.ranked)) el('name-b').textContent = STORY ? STORY.o.name : C && C.costumeMap[RIVAL] ? C.costumeMap[RIVAL].name : 'Rival';
+  if (rivalOn() && !(NET && NET.ranked)) el('name-'+(mySide() === 'w' ? 'b' : 'w')).textContent = STORY ? STORY.o.name : C && C.costumeMap[RIVAL] ? C.costumeMap[RIVAL].name : 'Rival';
   if (A && (BUD.w || BUD.b)) avatarsReady().catch(() => {});
   emoteBar();
 }
@@ -2607,8 +2621,8 @@ function rivalSay(moment, pose, force){
   if (!force && rival && t-rival.said < 3500) return;
   rival.said = t; rival.idle = 0;
   const line = STORY ? window.SquarelessStory.line(STORY.o, moment) : PLS().line(RIVAL, moment);
-  BEM.b = pose ? {pose, t:0} : BEM.b;
-  if (line){ bubble('b', line); try { if (STORY) window.SquarelessStory.say(STORY.o, line); else if (window.SquarelessVoices) window.SquarelessVoices.say(RIVAL, line); } catch (e) {} }
+  BEM[CPU()] = pose ? {pose, t:0} : BEM[CPU()];
+  if (line){ bubble(CPU(), line); try { if (STORY) window.SquarelessStory.say(STORY.o, line); else if (window.SquarelessVoices) window.SquarelessVoices.say(RIVAL, line); } catch (e) {} }
 }
 const LOSE_POSE = {magnum:'think', checkcaru:'facepalm', danny:'shrug', ray:'shrug'};
 // a built 3D avatar for this side, rebuilt when the look changes
@@ -2648,16 +2662,17 @@ function buddyTick(dt){
   if (st.running && st.startedAt !== ENTER.game) ENTER = {game:st.startedAt, t:0};
   ENTER.t += dt;
   for (const n of ['w','b']) if (BEM[n] && (BEM[n].t += dt) > (CHS() ? CHS().POSE_SECONDS : 2.4)) BEM[n] = null;
-  if (!NET && BUD.b && st.running){ // the computer side reacts: a rival with words, the plain computer with a wave and a nod
-    const alive = s => pieces.filter(p => p.alive && p.side === s).length, now = {w:alive('w'), b:alive('b'), over:st.over || null, chk:!!(st.check && st.check.w), run:st.count > 0};
+  if (!NET && BUD.w && BUD.b && st.running){ // the computer side reacts: a rival with words, the plain computer with a wave and a nod
+    const alive = s => pieces.filter(p => p.alive && p.side === s).length, you = mySide(), them = you === 'w' ? 'b' : 'w', // in rival and now, w is you and b is the computer
+      now = {w:alive(you), b:alive(them), over:!st.over ? null : st.over === 'draw' ? 'draw' : st.over === you ? 'w' : 'b', chk:!!(st.check && st.check[you]), run:st.count > 0};
     if (!rival || rival.game !== st.startedAt) rival = {game:st.startedAt, w:now.w, b:now.b, over:null, chk:false, said:0, idle:0, started:false};
-    if (!rival.started && now.run){ rival.started = true; if (rivalOn()) rivalSay('start','wave',true); else BEM.b = {pose:'wave', t:0}; }
+    if (!rival.started && now.run){ rival.started = true; if (rivalOn()) rivalSay('start','wave',true); else BEM[them] = {pose:'wave', t:0}; }
     if (now.w < rival.w && rivalOn()) rivalSay('capture','cheer');
     if (now.b < rival.b && rivalOn()) rivalSay('captured',LOSE_POSE[RIVAL] || 'think');
     if (now.chk && !rival.chk) rivalSay('check','point');
     if (now.over && !rival.over){
       if (rivalOn()) rivalSay(now.over === 'b' ? 'win' : 'lose', now.over === 'b' ? 'cheer' : 'stomp', true);
-      else BEM.b = {pose:'thumbs', t:0};
+      else BEM[them] = {pose:'thumbs', t:0};
     }
     if (rivalOn() && !st.over && (rival.idle += dt) > 26) rivalSay('idle','think');
     Object.assign(rival, {w:now.w, b:now.b, over:now.over, chk:now.chk});
@@ -2938,7 +2953,7 @@ if (FIRST.tips) loadScript(ASSET('coach.js')).then(coachStart).catch(() => {}); 
 async function useOfficial(timing){
   const o = await OFFICIAL;
   if (!o || !o[timing]) return;
-  setP(Object.assign({},DEFAULTS,o[timing].params,{timing})); syncParams(); storyRules();
+  setP(Object.assign({},DEFAULTS,o[timing].params,{timing})); setupRules(); syncParams(); storyRules();
 }
 // incoming challenges show in the Ranked box, with Play and Decline
 async function chPoll(){
@@ -3068,7 +3083,7 @@ const FX = (() => {
     bits(p.x,p.y,24,3,['255,214,94','255,255,255','196,120,255'],1,.09,0); callout(p.x,p.y-.7,'PROMOTED!','196,120,255',false);
   }
   function onOver(){
-    const won = NET ? st.over === mySide() : st.over === 'w';
+    const won = st.over === mySide();
     SFX('checkmate'); SFX(won ? 'win' : 'lose');
     endMusic(won ? 'won' : 'lost');
     const k = pieces.find(q => q.alive && q.type === 'k' && q.side === st.over);
@@ -3354,7 +3369,7 @@ let CLIPS = null;
 function clipInfo(){
   const R0 = NET && NET.ranked, me = SITE_USER ? SITE_USER.username : 'You', A = AVS(), C0 = CHS(), pvp = st.mode === 'pvp', B = window.ChessTwoBoards;
   const names = R0 ? {w:R0.white.username, b:R0.black.username} : NET ? {w:NET.side === 'w' ? me : NET.side ? 'Friend' : 'White', b:NET.side === 'b' ? me : NET.side ? 'Friend' : 'Black'}
-    : {w:pvp ? 'White' : me, b:pvp ? 'Black' : STORY ? STORY.o.name : el('name-b').textContent || 'Computer'};
+    : {w:pvp ? 'White' : ME === 'w' ? me : el('name-w').textContent || 'Computer', b:pvp ? 'Black' : ME === 'b' ? me : STORY ? STORY.o.name : el('name-b').textContent || 'Computer'};
   const parody = rivalOn() || Object.values(BUD).some(b => b && C0 && C0.costumeMap[b.skin]);
   return {names, person:!!R0, looks:A ? {w:BUD.w || A.specFor(names.w), b:BUD.b || A.specFor(names.b)} : null, kit:kit() ? KIT : '', kitDef:kit() ? window.ChessTwoKits.kitMap[KIT] : null,
     theme:B && B.map[BOARD] || null, rad:drawRad, small:!parody ? '' : STORY ? STORY.o.parody_note : C0 ? C0.PARODY_NOTE : '', music:!MUSIC() || MUSIC().on() ? 'music/'+(battleTrack() || 'battle-normal')+'.mp3' : null};
@@ -3420,7 +3435,7 @@ function frame(t){
 buildParams(); setup(); setNames(); resize(); netUi();
 // a handle for tests and the browser console: the engine instance and a way to start a game
 // (setBuddy checks a look like the server checks a saved avatar: an old {costume} carries over as a skin)
-window.ChessTwo = {G, startGame, get mode(){ return st.mode; }, get online(){ return !!NET; }, overPose, get P(){ return P; }, setP, set mode(m){ st.mode = m; }, pickIntroStyle, INTRO_STYLES, get introStyle(){ return intro && intro.style; },
+window.ChessTwo = {G, startGame, get mode(){ return st.mode; }, get online(){ return !!NET; }, get side(){ return mySide(); }, overPose, get P(){ return P; }, setP, set mode(m){ st.mode = m; }, pickIntroStyle, INTRO_STYLES, get introStyle(){ return intro && intro.style; },
   setView, get coach(){ return COACH; }, get view(){ return B3 ? '3d' : '2d'; },
   setBuddy(side, spec){ TEST_LOOK[side] = spec && AVS() ? AVS().sanitize(spec) : spec; buddyRefresh(); }, get buddies(){ return {w:BUD.w, b:BUD.b, emote:{w:BEM.w, b:BEM.b}}; },
   get board(){ return BOARD; }, get avatarsBuilt(){ return {w:!!(AVR.w && AVR.w.av), b:!!(AVR.b && AVR.b.av)}; },

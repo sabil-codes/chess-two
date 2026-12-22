@@ -10,6 +10,7 @@ const { sameOrigin, apiLimits } = require('./limits.js');
 const fairplay = require('./fairplay.js');
 const { rulesRouter, seedRules, getOfficial } = require('./rules.js');
 const { statsRouter, recordGame } = require('./ratings.js');
+const { statsPageRouter } = require('./stats.js');
 const { createLive } = require('./live.js');
 const { createChallenges, socialRouter } = require('./social.js');
 const { ladderRouter } = require('./ladder.js');
@@ -62,6 +63,7 @@ function createApp(opts = {}){
   app.use('/api', authRouter(db, opts));
   app.use('/api/rules', rulesRouter(db));
   app.use('/api', statsRouter(db));
+  app.use('/api', statsPageRouter(db)); // a player's numbers (server/stats.js)
   const challenges = createChallenges(opts.now);
   app.use('/api', socialRouter(db, challenges));
   app.use('/api', shopRouter(db));

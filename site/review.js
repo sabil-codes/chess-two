@@ -16,8 +16,8 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
     title.textContent = 'Review a game';
     const mine = localGames();
     root.innerHTML = `${note ? `<p class="error" style="margin-bottom:16px">${esc(note)}</p>` : ''}<div class="grid-2">
-      <div class="card stack"><h3>Games against the computer</h3>${mine.length ? `<div class="people">${mine.map((g, i) => `<div class="person"><span class="pill ${g.pvp ? '' : g.winner === 'w' ? 'win' : g.winner === 'b' ? 'loss' : ''}">${g.winner === 'draw' ? 'Draw' : g.pvp ? (g.winner === 'w' ? 'White won' : 'Black won') : g.winner === 'w' ? 'Won' : 'Lost'}</span>
-        <span class="who">${g.pvp ? 'Two players here' : esc(g.black && g.black.name)}</span><span class="elo">${g.plies.length} launches, ${C2.ago(g.date)}</span><a class="btn sm" href="/review?local=${i}">Review</a></div>`).join('')}</div>`
+      <div class="card stack"><h3>Games against the computer</h3>${mine.length ? `<div class="people">${mine.map((g, i) => `<div class="person"><span class="pill ${g.pvp || g.winner === 'draw' ? '' : g.winner === (g.me || 'w') ? 'win' : 'loss'}">${g.winner === 'draw' ? 'Draw' : g.pvp ? (g.winner === 'w' ? 'White won' : 'Black won') : g.winner === (g.me || 'w') ? 'Won' : 'Lost'}</span>
+        <span class="who">${g.pvp ? 'Two players here' : esc(g.me === 'b' ? g.white.name : g.black.name)}</span><span class="elo">${g.plies.length} launches, ${C2.ago(g.date)}</span><a class="btn sm" href="/review?local=${i}">Review</a></div>`).join('')}</div>`
         : '<p class="muted">Your turn-based games against the computer show up here, saved on this device.</p><p><a class="btn" href="/play">Play</a></p>'}</div>
       <div class="card stack"><h3>Open a game file</h3><p class="muted">Every review can be saved as a file with the moves written out. Open one here to play it back.</p>
         <div><label class="btn" for="file">Choose a file</label><input id="file" type="file" accept=".sgn,.txt,text/plain" class="sr-only"></div>
@@ -39,7 +39,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
 
   function open(rec, raw){
     const turns = rec.mode === 'turns', n = rec.plies.length, last = turns ? n : rec.tape.frames.length - 1;
-    const me = user && user.username === rec.white.name ? 'w' : user && user.username === rec.black.name ? 'b' : rec.local ? 'w' : null;
+    const me = user && user.username === rec.white.name ? 'w' : user && user.username === rec.black.name ? 'b' : rec.local && !rec.localData.pvp ? (rec.localData.me === 'b' ? 'b' : 'w') : null;
     title.textContent = `${rec.white.name} vs ${rec.black.name}`; document.title = title.textContent + ' \u00b7 Squareless Chess';
     let flip = me === 'b', cur = 0, timer = 0, raf = 0, fly = null, moment = null, study = null, tab = 'moves';
     const person = s => { const p = s === 'w' ? rec.white : rec.black, a = raw && (s === 'w' ? raw.white : raw.black), d = a ? Math.round(a.elo_after - a.elo_before) : 0;

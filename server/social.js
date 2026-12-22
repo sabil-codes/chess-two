@@ -13,6 +13,8 @@ const community = require('./community.js');
 const { tcOf } = require('./chess.js');
 
 const MODES = ['turns', 'realtime', 'chess']; // 'chess' is regular chess (server/chess.js), with a time control c.tc
+// clocks for unrated turn-based challenges: minutes and seconds a launch (the engine's own clock settings)
+const CLOCKS = { '1+1': [1, 1], '3+2': [3, 2], '10+5': [10, 5], '30+30': [30, 30] };
 const TTL = 10 * 60 * 1000;
 const MAX_OPEN = 5; // challenges one player can have waiting at once
 
@@ -138,7 +140,10 @@ function socialRouter(db, challenges){
     const u = byName(to);
     if (!u || u.pass_hash === '!') return bad(res, 404, 'No such player.');
     if (u.id === req.user.id) return bad(res, 400, 'You can’t challenge yourself.');
-    const out = challenges.create(req.user, u, mode, rated !== false, mode === 'chess' ? tc : null);
+    // an unrated turn-based game may have a clock of its own; rated ones always have the official one
+    const own = mode === 'turns' && rated === false && tc && tc !== 'official' ? tc : null;
+    if (own && !Object.hasOwn(CLOCKS, own)) return bad(res, 400, 'Pick one of the clocks.');
+    const out = challenges.create(req.user, u, mode, rated !== false, mode === 'chess' ? tc : own);
     if (out.error) return bad(res, 429, out.error);
     res.status(201).json(challenges.view(out.challenge));
   });
@@ -158,4 +163,4 @@ function socialRouter(db, challenges){
   return r;
 }
 
-module.exports = { createChallenges, socialRouter };
+module.exports = { createChallenges, socialRouter, CLOCKS };

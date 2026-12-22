@@ -71,6 +71,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
       { const res = (data.games || []).slice(0, 10).map(g => { const w = g.white.username === data.username; return g.winner === 'draw' ? 'd' : (w && g.winner === 'w') || (!w && g.winner === 'b') ? 'w' : 'l'; }).reverse();
         if (res.length){ const n = k => res.filter(r => r === k).length;
           html += `<div class="card rise form8"><h3 style="margin:0;font-size:16px">Recent form</h3><span class="bl" aria-label="Last ${res.length} games, oldest first">${res.map((r, i) => `<i class="${r}" style="--i:${i}">${r.toUpperCase()}</i>`).join('')}</span><span class="sum">${n('w')} won, ${n('l')} lost${n('d') ? `, ${n('d')} drawn` : ''}</span></div>`; } }
+      html += `<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm" href="/stats?name=${encodeURIComponent(data.username)}">Statistics</a>${isMe ? '<a class="btn sm" href="/train">Train on your own games</a>' : ''}</div>`;
       html += `<div class="grid-2">`;
       html += `<div class="card rise"><h3>Turn-based</h3>`;
       html += `<div class="stat"><b class="num">${data.turns?.elo ?? 0}</b><span>${data.turns?.games ?? 0} games</span></div></div>`;

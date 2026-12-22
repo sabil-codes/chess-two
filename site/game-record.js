@@ -35,18 +35,21 @@
     if (st.phase === 'aim' && !G.anyMoving()){ if (rest < 12){ rest++; settled = copy(G); } } else rest = 0;
     if (st.over && !game.done && (!G.anyMoving() || /^Checkmate/.test(st.reason))){ close(copy(G)); game.done = true; save(G); }
   };
+  // launches were taken back: forget them (the board already shows the older position)
+  A.rewind = n => { const G = window.ChessTwo && window.ChessTwo.G; if (!game || !G) return; if (open){ open = null; n--; } game.plies.length = Math.max(0, game.plies.length - n); // the last launch may not be written down yet
+    last = G.st.last; settled = copy(G); rest = 0; };
   const text = id => (el(id) ? el(id).textContent : '').trim().slice(0, 40);
   function save(G){
     if (!game.plies.length) return;
     const pvp = window.ChessTwo && window.ChessTwo.mode === 'pvp', r = v => Math.round(v * 1e5) / 1e5, tidy = p => p.map(v => typeof v === 'number' ? r(v) : v);
-    const g = { v: 1, mode: 'turns', pvp, white: { name: text('name-w') || (pvp ? 'White' : 'You') }, black: { name: text('name-b') || (pvp ? 'Black' : 'Computer') }, winner: G.st.over, reason: G.st.reason, date: Date.now(), params: game.params,
+    const g = { v: 1, mode: 'turns', pvp, me: pvp ? null : window.ChessTwo.side || 'w', white: { name: text('name-w') || (pvp ? 'White' : 'You') }, black: { name: text('name-b') || (pvp ? 'Black' : 'Computer') }, winner: G.st.over, reason: G.st.reason, date: Date.now(), params: game.params,
       start: { turn: game.start.turn, pieces: game.start.pieces.map(tidy) }, plies: game.plies.map(q => ({ i: q.i, pts: q.pts.map(tidy), after: q.after.map(tidy), clock: q.clock.map(v => Math.round(v * 100) / 100) })) };
     let list = []; try { list = JSON.parse(localStorage.getItem(KEY) || '[]'); if (!Array.isArray(list)) list = []; } catch (e) { list = []; }
     list.unshift(g); list = list.slice(0, KEEP);
     // a full device: drop the oldest games until the new one fits
     while (list.length) try { localStorage.setItem(KEY, JSON.stringify(list)); game.saved = true; return; } catch (e) { list.pop(); }
   }
-  const frame = () => { try { const C = window.ChessTwo; if (C && C.G) A.look(C.G, !!C.online); } catch (e) { game = null; } requestAnimationFrame(frame); };
+  const frame = () => { try { const C = window.ChessTwo; if (C && C.G){ if (window.SquarelessGameSetup) window.SquarelessGameSetup.look(C.G, C); A.look(C.G, !!C.online); } } catch (e) { game = null; } requestAnimationFrame(frame); };
   requestAnimationFrame(frame);
 
   // ---------- the result card ----------

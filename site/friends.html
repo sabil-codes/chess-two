@@ -53,12 +53,12 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
   const drawn = {}, put = (id, html) => { if (drawn[id] !== html) $(id).innerHTML = drawn[id] = html; };
   async function load(){
     try { [state, chal] = await Promise.all([C2.api('/api/friends'), C2.api('/api/challenges')]); } catch (e) { return; }
-    const w = chal.incoming.map(c => `<div class="person" data-cid="${esc(c.id)}">${who(c.from, ` <span class="muted" style="font-weight:400">\u00B7 ${c.rated ? 'rated' : 'unrated'} ${C2.MODE[c.mode]} game</span>`)}<div class="acts">${B('accept-c', 'Play', 'primary')}${B('decline-c', 'Decline')}</div></div>`)
+    const w = chal.incoming.map(c => `<div class="person" data-cid="${esc(c.id)}">${who(c.from, ` <span class="muted" style="font-weight:400">\u00B7 ${c.rated ? 'rated' : 'unrated'} ${C2.MODE[c.mode]} game${C2.tcText(c)}</span>`)}<div class="acts">${B('accept-c', 'Play', 'primary')}${B('decline-c', 'Decline')}</div></div>`)
       .concat(state.incoming.map(u => row(u, B('add', 'Accept', 'primary') + B('remove', 'Decline'), ' <span class="muted" style="font-weight:400">\u00B7 wants to be friends</span>')));
     put('waiting', w.join('')); $('waiting-card').hidden = !w.length;
     put('friends', state.friends.length ? state.friends.map(u => row(u, B('challenge', 'Challenge', 'primary') + B('remove', 'Remove', 'ghost'))).join('')
       : '<p class="muted">No friends yet. Find a player above, or open someone\u2019s profile from the leaderboard.</p>');
-    const s = chal.outgoing.map(c => `<div class="person" data-cid="${esc(c.id)}">${who(c.to, ` <span class="muted" style="font-weight:400">\u00B7 ${c.status === 'accepted' ? 'accepted your' : 'your'} ${c.rated ? 'rated' : 'unrated'} ${C2.MODE[c.mode]} challenge</span>`)}<div class="acts"><a class="btn sm primary" href="${C2.gameUrl(c)}">Go to game</a>${B('cancel-c', 'Cancel', 'ghost')}</div></div>`)
+    const s = chal.outgoing.map(c => `<div class="person" data-cid="${esc(c.id)}">${who(c.to, ` <span class="muted" style="font-weight:400">\u00B7 ${c.status === 'accepted' ? 'accepted your' : 'your'} ${c.rated ? 'rated' : 'unrated'} ${C2.MODE[c.mode]} challenge${C2.tcText(c)}</span>`)}<div class="acts"><a class="btn sm primary" href="${C2.gameUrl(c)}">Go to game</a>${B('cancel-c', 'Cancel', 'ghost')}</div></div>`)
       .concat(state.outgoing.map(u => row(u, B('remove', 'Cancel request', 'ghost'), ' <span class="muted" style="font-weight:400">\u00B7 friend request sent</span>')));
     put('sent', s.join('')); $('sent-card').hidden = !s.length;
     search();

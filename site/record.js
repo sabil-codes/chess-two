@@ -190,7 +190,7 @@ function finish(E, P, rec){
 
 // ---------- the game file (.sgn): readable by people, exact for the site ----------
 const RESULT = { w: '1-0', b: '0-1', draw: '1/2-1/2' };
-const clockText = s => { s = Math.max(0, s); const t = Math.floor(s * 10) / 10; return Math.floor(t / 60) + ':' + (t % 60 < 10 ? '0' : '') + (t % 60).toFixed(t < 20 ? 1 : 0); };
+const clockText = s => { s = Math.max(0, s); const t = Math.floor(s * 10) / 10; return Math.floor(t / 60) + ':' + (t % 60 < 10 ? '0' : '') + (t < 20 ? (t % 60).toFixed(1) : Math.floor(t % 60)); };
 function movesText(rec, o = {}){
   const out = []; let last = null, n = 0;
   rec.plies.forEach(ply => {
