@@ -415,7 +415,7 @@
         }
       ],
       "match": {
-        "fen": "rnbrkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBRKBNR",
+        "fen": "rnbrkbnr/ppp2ppp/3pp3/8/8/3PP3/PPP2PPP/RNBRKBNR",
         "params": {
           "pawnFirstPush": 1.05
         },
@@ -1613,7 +1613,7 @@
         }
       ],
       "match": {
-        "fen": "4k3/pppppppp/8/8/8/8/8/R3K2R",
+        "fen": "8/3k4/8/pppppppp/8/8/8/R3K2R",
         "params": {},
         "mode": "normal",
         "note": "The real machine only ever played the winning side: a king and one rook. Today you hold the king and rooks, and it gets eight pawns to be polite."

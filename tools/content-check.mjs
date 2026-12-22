@@ -536,6 +536,8 @@ function checkSpec(file){
 function checkerFor(rel){
   const r = rel.split(path.sep).join('/');
   if (r === 'content/story/chapters.json') return checkChapters;
+  if (r === 'content/story/places.json') return checkPlaces;
+  if (r === 'content/story/figures.json') return checkFigures;
   if (/^content\/story\/opponents\/[^/]+\.json$/.test(r)) return checkOpponent;
   if (/^content\/story\/scenes\/[^/]+\.json$/.test(r)) return checkScenes;
   if (/^content\/flavor\/[^/]+\.json$/.test(r)) return checkFlavor;

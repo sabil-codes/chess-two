@@ -35,6 +35,11 @@ export function build(){
   const chapters = readJSON(path.join(C, 'story', 'chapters.json'));
   const opp = {};
   for (const f of files(path.join(C, 'story', 'opponents'))) if (f.endsWith('.json') && keep(f)) { const o = readJSON(f); opp[o.id] = o; }
+  // where each opponent stands on the map, their room, match and facts (o.place), and how every figure is carved
+  const PL_FILE = path.join(C, 'story', 'places.json'), FIG_FILE = path.join(C, 'story', 'figures.json');
+  const places = fs.existsSync(PL_FILE) && keep(PL_FILE) ? readJSON(PL_FILE).places : {};
+  data.figures = fs.existsSync(FIG_FILE) && keep(FIG_FILE) ? readJSON(FIG_FILE).figures : {};
+  for (const id of Object.keys(opp)) if (places[id]) opp[id].place = places[id];
   data.story = { about: chapters.about, chapters: chapters.chapters.map(ch => Object.assign({}, ch, {
     opponents: ch.opponents.filter(s => opp[s.id]).map(s => opp[s.id]) })) };
   for (const f of files(path.join(C, 'story', 'scenes'))) if (keep(f)) data.scenes[path.basename(f, '.json')] = readJSON(f).scenes;
@@ -44,7 +49,7 @@ export function build(){
     const PL = require('../site/parody-lines.js').LINES, CH = require('../site/characters.js');
     const opps = R.opponents.filter(o => PL[o.id] && CH.costumeMap[o.id]).map(o => ({ id: o.id, chapter: 0, rating: o.rating,
       name: CH.costumeMap[o.id].name, title: o.title, voice: o.id, parody: true, parody_note: CH.PARODY_NOTE,
-      quirks: o.quirks, lines: PL[o.id], look: { body: 'm' } }));
+      quirks: o.quirks, lines: PL[o.id], look: { body: 'm' }, place: places[o.id] }));
     data.story.chapters.unshift(Object.assign({}, R.chapter, { opponents: opps }));
     data.scenes[R.chapter.id] = R.scenes;
   }

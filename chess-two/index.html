@@ -570,7 +570,7 @@ const {add, lanes, wallDist, reflect, castRay, trace, strikeOk, costOf, resolveL
   anyMoving, canMove, beginTurn, afterLaunch, attackedBy, attacksOn, candidates, influence} = G;
 let recentLanded = [], recentThreats = [], wasMovingFrame = false, idleAttackKeys = new Set(), aiState = {recent:[], idle:0};
 const pieceMovingHistory = new WeakMap();
-function setup(){ G.setup(); R = G.R; parts = []; recentLanded = []; recentThreats = []; wasMovingFrame = false; idleAttackKeys = new Set(); aiState = {recent:[], idle:0}; }
+function setup(){ G.setup(); storyPieces(); R = G.R; parts = []; recentLanded = []; recentThreats = []; wasMovingFrame = false; idleAttackKeys = new Set(); aiState = {recent:[], idle:0}; }
 
 // ================= simulation =================
 // ---------- fast flicks: release a drag quickly and the piece flies faster, for a little more energy ----------
@@ -1672,7 +1672,7 @@ function startGame(){
 const MUSIC = () => window.SquarelessMusic;
 function battleTrack(){
   const M = MUSIC(); if (!M) return null;
-  if (STORY) return M.pickFor({opponent: STORY.o.id, chapter: STORY.ch.n});
+  if (STORY) return M.pickFor({opponent: STORY.o.id, chapter: window.SquarelessStory.track(STORY.ch)});
   return M.pickFor({mode: st.mode, online: !!NET});
 }
 // the opponent this game is against, for its pictures (site/art, made overnight): a story opponent, or the parody rival
@@ -2291,10 +2291,31 @@ let STORY = null, STORY_TICKET = null, STORY_SENT = false;
 function storyInit(){
   const S = window.SquarelessStory; if (!STORY_ID || STORY || !S || !S.pack()) return;
   STORY = S.find(STORY_ID); if (!STORY) return;
-  st.mode = S.mode(STORY.o.rating); el('mode').value = st.mode; el('mode').disabled = true;
+  const M = S.match(STORY.o), pm = STORY.o.place && STORY.o.place.match || {};
+  st.mode = M.mode; el('mode').value = st.mode; el('mode').disabled = true;
+  if (STORY.o.place && STORY.o.place.match) el('timing').disabled = true; // its settings are this match's own
+  storyRules(); if (ON_SITE && !IS_ADMIN && pm.timing) useOfficial(pm.timing).then(() => { if (!st.running) setup(); });
+  if (!st.running) setup();
   const b = el('story-banner'); b.hidden = false;
-  b.innerHTML = '<b>Story mode</b> \u00b7 '+(STORY.ch.label ? C2esc(STORY.ch.label) : 'Chapter '+STORY.ch.n)+': '+C2esc(STORY.ch.title)+'<br>'+C2esc(STORY.o.name)+', '+C2esc(STORY.o.title)+' (rating '+STORY.o.rating+') <a href="/story">Back to the story</a>';
+  b.innerHTML = '<b>Story mode</b> \u00b7 '+(STORY.ch.label ? C2esc(STORY.ch.label) : 'Chapter '+STORY.ch.n)+': '+C2esc(STORY.ch.title)+'<br>'+C2esc(STORY.o.name)+', '+C2esc(STORY.o.title)+' (rating '+STORY.o.rating+')'+(STORY.o.place ? '<br>'+C2esc(STORY.o.place.city)+', '+C2esc(STORY.o.place.year) : '')+(M.note ? '<br><i>'+C2esc(M.note)+'</i>' : '')+' <a href="/story">Back to the story</a>';
+  if (M.note && !st.running && !NET) el('ov-text').textContent = M.note;
   setNames(); buddyRefresh();
+}
+// a story match can start from its own position and settings (content/story/places.json): only settings the engine
+// already has, laid over the official rules, and never saved as the player's own
+function storyRules(){
+  const m = STORY && !NET && STORY.o.place && STORY.o.place.match; if (!m) return;
+  setP(E.cleanParams(Object.assign({}, P, m.params || {}, m.timing ? {timing:m.timing} : {}))); syncParams();
+}
+function storyPieces(){
+  const m = STORY && !NET && window.SquarelessStory ? window.SquarelessStory.match(STORY.o) : null; if (!m || !m.pieces) return;
+  pieces.length = 0;
+  for (const [type, side, x, y] of m.pieces){
+    G.add(type, side, x, y);
+    const home = side === 'w' ? 7.5 : .5; // a pawn past its first row, or a king or rook away from its corner, has moved
+    pieces[pieces.length-1].moved = type === 'p' ? y !== (side === 'w' ? 6.5 : 1.5) : y !== home || (type === 'k' && x !== 4.5) || (type === 'r' && x !== .5 && x !== 7.5);
+  }
+  st.turn = m.turn;
 }
 function storyOver(){
   if (!STORY || !st.over || STORY_SENT) return;
@@ -2688,7 +2709,7 @@ const OFFICIAL = ON_SITE ? fetch('/api/rules/official').then(r => r.json()).catc
 async function useOfficial(timing){
   const o = await OFFICIAL;
   if (!o || !o[timing]) return;
-  setP(Object.assign({},DEFAULTS,o[timing].params,{timing})); syncParams();
+  setP(Object.assign({},DEFAULTS,o[timing].params,{timing})); syncParams(); storyRules();
 }
 // incoming challenges show in the Ranked box, with Play and Decline
 async function chPoll(){
