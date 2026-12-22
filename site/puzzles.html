@@ -213,12 +213,13 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     for (const s of list){ P.play(E, g, s.side, s.move); P.runToRest(E, g); }
     return g;
   }
+  const inCheck = () => !!B.game && !!B.game.st.check.w;
   function restart(list, quiet){
     token++; steps = list.slice(); played = steps.filter(s => s.side === 'w').map(s => s.move);
     mode = pz.id === daily ? 'daily' : 'solve'; over = false; undo = []; look('');
     B.show(gameAfter(steps), { quiet }); renderHead(); buttons(); describe();
     if (mode === 'daily'){ say(''); $('pz-status').innerHTML = 'This one is today\u2019s daily puzzle. <a href="/daily" style="color:var(--brass-2)">Play it on the Daily page</a>'+(user ? ' first; it opens here afterwards.' : '; it opens here tomorrow.'); return; }
-    say(played.length ? 'Your launch.' : pz.goalType === 'hold' ? 'White to launch. Black is about to mate you.' : 'White to launch. Drag a piece to aim, then launch it.');
+    say(inCheck() ? 'You are in check. White to launch.' : played.length ? 'Your launch.' : pz.goalType === 'hold' ? 'White to launch. Black is about to mate you.' : 'White to launch. Drag a piece to aim, then launch it.');
   }
   function load(p){
     pz = p; hint = 0; lesson = null;
@@ -247,7 +248,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     if (!await playOut(res.steps.slice(before.length + 1), my, 260)) return;
     describe();
     if (res.status === 'solved') return won(res);
-    if (res.status === 'continue'){ mode = 'solve'; buttons(); return say(`${res.reason} Your launch.`); }
+    if (res.status === 'continue'){ mode = 'solve'; buttons(); return say(`${res.reason} ${inCheck() ? 'You are in check. ' : ''}Your launch.`); }
     mode = 'done'; over = false; look('lost'); buttons(); sfx('boing');
     B.back = before;
     say(`${res.reason || res.error || 'Not quite.'} ${res.note || (res.close ? 'Right piece, right line, wrong place to stop.' : '')}`.trim(), 'bad');
