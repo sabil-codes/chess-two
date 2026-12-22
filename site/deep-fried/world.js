@@ -258,7 +258,7 @@
     let aspect = 1.6, shakeK = 0, fov = 50, foc = null, baseP = V(), baseL = V(), intro = 0; const C1 = new T.PerspectiveCamera();
     W.margin = { top: 0, bottom: 0 }; // shares of the picture that the page covers
     W.resize = function (a, h) {
-      aspect = a || aspect; if (h) hpx.value = h / 2; const tall = aspect < 1, el = tall ? .74 : .53; fov = tall ? 52 : 47; C1.fov = fov; C1.aspect = aspect; C1.near = .3; C1.far = 200; C1.updateProjectionMatrix();
+      aspect = a || aspect; if (h) hpx.value = h / 2; const tall = aspect < 1, el = tall ? .74 : .62; fov = tall ? 52 : 47; C1.fov = fov; C1.aspect = aspect; C1.near = .3; C1.far = 200; C1.updateProjectionMatrix();
       const near = -far, yb = -1 + .07 + W.margin.bottom * 2, yt = 1 - W.margin.top * 2 - (tall ? .5 : .34), half = fov * Math.PI / 360; let d = 7;
       for (; d < 34; d += .2) { const cz = near * Math.cos(el) * d, cy = Math.sin(el) * d, dn = Math.atan2(cy, Math.abs(cz) - 4.35), pitch = dn - Math.atan(-yb * Math.tan(half)); C1.position.set(0, cy, cz); C1.lookAt(0, cy - Math.sin(pitch), cz - near * Math.cos(pitch)); C1.updateMatrixWorld(); C1.matrixWorldInverse.copy(C1.matrixWorld).invert();
         let ok = true; for (const x of [-4.35, 4.35]) for (const [y, z] of [[0, 4.35], [1.2, 3.6], [1.75, -3.6]]) { v1.set(x, y, z * near).project(C1); if (Math.abs(v1.x) > (tall ? .985 : .95) || v1.y > yt) ok = false; } if (ok) break; }
