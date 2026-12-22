@@ -39,3 +39,8 @@ test('the flag sheet has a place for every country, and pages only name pictures
   for (const f of fs.readdirSync(path.join(ROOT, 'site')).filter(f => f.endsWith('.html')))
     for (const [, id, ext] of fs.readFileSync(path.join(ROOT, 'site', f), 'utf8').matchAll(/"\/art\/([\w/-]+)\.(webp|jpg|png)"/g)) assert.strictEqual(list[id], ext, f + ' asks for ' + id);
 });
+
+test('the logo inside site.js is the one in site/icons/mark.svg', () => {
+  const js = fs.readFileSync(path.join(ROOT, 'site', 'site.js'), 'utf8');
+  assert.ok(js.includes(fs.readFileSync(path.join(ROOT, 'site', 'icons', 'mark.svg'), 'utf8').trim()));
+});

@@ -267,6 +267,18 @@ body.onsite .panel{top:76px;max-height:calc(100dvh - 96px)}
   .who{min-width:0}.who span[id^=name-]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .emotes button{min-height:40px}
 }
+/* a first game has a tip above the board (site/coach.js): the board gives up that much height, so nothing is pushed off */
+@media (min-width:861px){
+  body.coaching.onsite .arena{width:min(calc(100vw - 410px),calc(100dvh - 258px),700px)}
+  body.coaching.onsite.avs .arena{width:min(calc(100vw - 410px - var(--bw)),calc(100dvh - 258px),700px)}
+}
+@media (max-width:860px){ body.coaching .battle{height:92px} }
+/* the opponent's speech bubble opens upward while a tip sits under their name */
+@media (max-width:860px){ body.coaching .bar.top .bubble{top:auto;bottom:calc(100% + 4px)}
+  body.coaching .bar.top .bubble::after{top:auto;bottom:-6px;border-bottom:0;border-top:6px solid #f6f1e4} }
+body.coaching:not(.avs) .bar.top .bubble{top:auto;bottom:calc(100% + 4px)}
+body.coaching:not(.avs) .bar.top .bubble::after{top:auto;bottom:-6px;border-bottom:0;border-top:6px solid #f6f1e4}
+.ov-next{display:inline-block;margin:12px 0 0 10px;color:var(--brass);font-weight:600;font-size:15px}
 
 .grp{font-size:16px;font-weight:700;margin:20px 0 4px;padding-top:12px;border-top:1px solid var(--line)}
 .grp:first-of-type{border-top:0;padding-top:0}
@@ -327,6 +339,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
           <img class="ov-pose" id="ov-pose" alt="" hidden>
           <p class="quip" id="ov-quip" hidden></p>
           <button class="primary" id="ov-btn">Start game</button>
+          <a class="ov-next" id="ov-next" href="/play" hidden>Play someone online</a>
         </div>
       </div>
     </div>
@@ -1498,6 +1511,7 @@ function drawCountdown(){
   ctx.restore();
 }
 function introDone(){
+  if (firstGo()) return;
   if (!st.running && !(NET && NET.role !== 'host')) el('overlay').hidden = false;
 }
 
@@ -1545,6 +1559,33 @@ function morphSfx(s){
 function syncSound(){
   el('sound').textContent = soundOn ? 'Sound on' : 'Sound off';
   el('sound').setAttribute('aria-pressed',String(soundOn));
+}
+
+// ================= first game =================
+// ?first=1 (the home page's and Play page's "Play now" for someone new) goes straight into an easy turn game with tips
+// beside the board (site/coach.js). Anyone whose first game starts another way gets the tips too, at the level they picked.
+let COACH = null, FIRST_AUTO = false, COACHED = false;
+const FIRST = (() => {
+  const q = new URLSearchParams(location.search), other = ['story','ranked','challenge'].some(k => q.get(k)) || /^#play-/.test(location.hash);
+  let n = 0, seen = null; try { n = +localStorage.getItem('chess-two-games-started') || 0; seen = localStorage.getItem('squareless-coach'); } catch (e) {}
+  if (other) return {tips:false, fresh:false};
+  FIRST_AUTO = q.get('first') === '1';
+  return {tips:!seen && (FIRST_AUTO || n === 0), fresh:FIRST_AUTO || (n === 0 && !q.get('vs'))};
+})();
+function firstGo(){ // no start card and no countdown: the board opens and it's your move
+  if (!FIRST_AUTO || st.running || NET) return false;
+  FIRST_AUTO = false;
+  Promise.race([Promise.resolve(OFFICIAL), new Promise(ok => setTimeout(ok,2500))]).then(() => { if (!st.running && !NET){ startGame(); st.count = 0; } });
+  return true;
+}
+const coachable = () => FIRST.tips && !NET && !STORY && ai() && turns();
+function coachStart(){
+  if (COACH){ const keep = FIRST.tips; COACH.stop(); COACH = null; FIRST.tips = keep; } // a restart keeps the tips
+  if (!window.SquarelessCoach || !st.running || st.over || !coachable()) return;
+  if (st.last) return; // the script came late and the game is already under way
+  COACHED = true;
+  COACH = window.SquarelessCoach.game({G, st, bar:document.querySelector('.boardwrap'), tell:on => { document.body.classList.toggle('coaching',on); if (!on) FIRST.tips = false; },
+    best:() => AI.chooseBestTurnMove(E,G,'w','normal',{recent:[],idle:0}).best});
 }
 
 // ================= UI =================
@@ -1651,17 +1692,20 @@ function showOver(){
   el('ov-title').textContent = title;
   el('ov-text').textContent = st.reason+(NET && NET.ranked && NET.ranked.note ? ' '+NET.ranked.note : '');
   el('ov-btn').textContent = NET && NET.ranked ? (NET.ranked.challenge ? 'Back to friends' : 'Play another') : NET && NET.role === 'guest' ? 'Ask for a rematch' : 'Play again';
+  if (NET && NET.ranked && NET.ranked.arena) el('ov-btn').textContent = 'Next game';
   el('ov-btn').hidden = !!(NET && NET.role === 'watch');
   const me = NET ? NET.side : (pvp ? null : 'w');
   if (me && st.over && st.over !== 'draw') quip(st.over === me ? 'victory' : 'defeat'); else el('ov-quip').hidden = true;
   storyOver();
+  el('ov-next').hidden = !(COACHED && ON_SITE); COACHED = false;
   el('overlay').hidden = false;
   afterGame(me);
 }
 // the card's ladder, quests, near-miss and rematch lines (site/after-game.js); a page without it just shows the result
 function afterGame(me){
   const A = window.SquarelessAfterGame, R0 = NET && NET.ranked; if (!A || !st.over || (NET && !R0)) return;
-  try { A.over({G, side: me, story: !!STORY, online: R0 ? {id: R0.id, mode: R0.mode, rated: R0.rated, opponent: (NET.side === 'w' ? R0.black : R0.white).username} : null,
+  if (R0 && R0.arena && TP()) TP().over(R0,NET.side);
+  try { A.over({G, side: me, story: !!STORY, online: R0 ? {id: R0.id, arena: R0.arena, mode: R0.mode, rated: R0.rated, opponent: (NET.side === 'w' ? R0.black : R0.white).username} : null,
     rematch: (id, mode) => { rkLeave(true); try { history.replaceState(null,'','?challenge='+encodeURIComponent(id)); } catch (e) {} boot = 1; rkStart(mode,id); }}); } catch (e) {}
 }
 function startGame(){
@@ -1678,6 +1722,7 @@ function startGame(){
   el('pause').textContent = 'Pause';
   el('ov-quip').hidden = true;
   el('overlay').hidden = true;
+  coachStart();
 }
 // 8-bit music (site/music.js): a battle theme for each game, a boss theme for the rivals, a jingle at the end
 const MUSIC = () => window.SquarelessMusic;
@@ -1690,7 +1735,7 @@ function battleTrack(){
 const oppId = () => STORY ? STORY.o.id : (!NET && st.mode !== 'pvp' && RIVAL) ? RIVAL : '';
 const artURL = id => { const A = window.SquarelessArt, e = A && A[id]; return e ? (ON_SITE ? '/art/' : '../site/art/') + id + '.' + e : ''; };
 function vsSplash(){
-  const wrap = document.querySelector('.boardwrap'); if (!wrap || NET) return;
+  const wrap = document.querySelector('.boardwrap'); if (!wrap || NET || coachable()) return; // a first game opens on a clear board
   const o = oppId(), them = el('name-b').textContent || 'Computer', pic = o ? (artURL('poses/' + o + '-intro') || artURL('portraits/' + o)) : '';
   const d = document.createElement('div'); d.className = 'vs';
   d.innerHTML = '<div class="band"></div>' + (pic ? '<img alt="" onerror="this.remove()" src="' + pic + '">' : '') + '<div class="txt"><b>' + C2esc(el('name-w').textContent || 'You') + '</b><i>VS</i><b>' + C2esc(them) + '</b></div>';
@@ -1745,6 +1790,7 @@ function syncRulesText(){
 el('ov-btn').addEventListener('click', () => {
   if (el('ov-btn').dataset.story){ location.href = el('ov-btn').dataset.story; return; }
   if (el('ov-btn').dataset.close){ delete el('ov-btn').dataset.close; el('overlay').hidden = true; return; }
+  if (TP() && TP().press(NET && NET.ranked)) return;
   if (RK && RK.state === 'queued'){ rkLeave(); return; }
   if (NET && NET.ranked && NET.ranked.challenge){ location.href = '/friends'; return; }
   if (NET && NET.ranked){ const m = NET.ranked.mode; rkLeave(); rkStart(m); return; }
@@ -2123,6 +2169,8 @@ function netSmooth(dt){
 
 // ---------- ranked play: the website's server runs the game; this page sends launches and draws its snapshots ----------
 const ON_SITE = /^https?:$/.test(location.protocol);
+let ARENA = null, ARENA_BACK = false; // the tournament this page plays in (?arena=<id>); its screens are in site/tournament-play.js
+const TP = () => ARENA && window.SquarelessTournament;
 let RK = null; // {ws, mode, state:'connecting'|'queued'|'playing'|'over', t0}
 function rkStatus(html){ el('rk-status').innerHTML = html; }
 function rkUi(){
@@ -2141,20 +2189,21 @@ function rkStart(mode, challenge){
   if (NET) netLeave(true);
   audioInit();
   const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://')+location.host+'/ws');
-  RK = {ws, mode, challenge, state:'connecting', opened:false};
+  RK = {ws, mode, challenge, arena:challenge ? null : ARENA, state:'connecting', opened:false};
   rkUi(); rkStatus('Connecting\u2026');
   ws.onopen = () => { RK.opened = true; };
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (RK && RK.ws === ws) rkMsg(m); };
   ws.onclose = () => {
     if (!RK || RK.ws !== ws) return;
-    if (!RK.opened){ rkLeave(true); rkNeedPlayer(mode, challenge); return; }
+    if (!RK.opened && !(RK.arena && SITE_USER)){ rkLeave(true); rkNeedPlayer(mode, challenge); return; }
     if (RK.state === 'playing'){ rkStatus('Connection lost. Reconnecting\u2026'); setTimeout(() => { if (RK && RK.ws === ws) rkReconnect(); },1500); return; }
+    if (RK.arena && RK.state !== 'over'){ rkStatus('Connection lost. Reconnecting\u2026'); setTimeout(() => { if (RK && RK.ws === ws) rkStart(mode); },2000); return; }
     if (RK.state !== 'over'){ rkLeave(true); rkStatus('Disconnected. Try again in a moment.'); }
   };
 }
 // not logged in: offer to play as a guest right here (a generated name with a real rating), or log in
 function rkNeedPlayer(mode, challenge){
-  const next = encodeURIComponent('/chess-two/'+(challenge ? '?challenge='+challenge : '?ranked='+mode));
+  const next = encodeURIComponent('/chess-two/'+(challenge ? '?challenge='+challenge : ARENA ? '?arena='+ARENA : '?ranked='+mode));
   rkStatus('Online games need a player. <a href="#" id="rk-guest">Play as guest</a>, or <a href="/login?next='+next+'">log in</a> or <a href="/signup?next='+next+'">sign up</a>.');
   el('rk-guest').addEventListener('click', async e => {
     e.preventDefault();
@@ -2173,10 +2222,19 @@ function chWaitText(c){
     : 'Waiting for '+them+' to join the '+what+'…';
 }
 function rkMsg(m){
+  if (m.t === 'watch' || m.t === 'over'){ const to = RK.ws, a = window.SquarelessWatchLast = [m, x => { if (to.readyState === 1) to.send(JSON.stringify(x)); }]; if (window.SquarelessWatchShare) window.SquarelessWatchShare.msg(...a); } // who can watch (site/watch-share.js)
   if (m.t === 'hello'){
     if (m.game) return rkBegin(m.game);
     if (RK.challenge) RK.ws.send(JSON.stringify({t:'join',challenge:RK.challenge}));
+    else if (RK.arena){ RK.ws.send(JSON.stringify({t:'arena',id:RK.arena,back:ARENA_BACK})); ARENA_BACK = false; }
     else RK.ws.send(JSON.stringify({t:'queue',mode:RK.mode}));
+  } else if (m.t === 'arena' || (m.t === 'error' && RK.arena && RK.state !== 'playing')){
+    const wait = m.state === 'waiting' || m.state === 'early';
+    RK.state = wait ? 'queued' : 'over'; if (m.mode) RK.mode = m.mode; rkUi();
+    if (!wait){ RK.ws.onclose = null; try { RK.ws.close(); } catch (e) {} }
+    if (window.SquarelessAfterGame) window.SquarelessAfterGame.clear();
+    el('rk-title').textContent = 'Tournament'; el('rk-cancel').textContent = 'Leave'; el('ov-quip').hidden = true;
+    rkStatus(C2esc(m.name || m.error || '')); if (TP()) TP().show(m);
   } else if (m.t === 'waiting'){
     RK.state = 'queued'; RK.c = m.c; RK.mode = m.c.mode; rkUi();
     el('rk-cancel').textContent = 'Cancel challenge'; el('rk-title').textContent = 'Challenge';
@@ -2225,7 +2283,8 @@ function rkMsg(m){
     }).catch(() => {});
     try { RK.ws.close(); } catch (e) {}
     el('ov-btn').textContent = NET && NET.ranked && NET.ranked.challenge ? 'Back to friends' : 'Play another';
-    if (mine) setTimeout(rankUp, 3200);
+    if (NET && NET.ranked && NET.ranked.arena) el('ov-btn').textContent = 'Next game';
+    if (mine && !(NET && NET.ranked && NET.ranked.arena)) setTimeout(rankUp, 3200); // in a tournament the next game comes first; the next page shows it
   }
 }
 // a win can be a promotion: once the result has had its moment, site/rankup.js shows it (and says nothing when there is none)
@@ -2336,7 +2395,7 @@ const BATTLE_FPS30 = (() => { try { return matchMedia('(max-width: 860px)').matc
 let battleAcc = 1, budTime = 0, emoteAt = 0, rival = null, MY_AV = null, AVSTAGE = null, AVLOAD = null;
 const AVR = {w:null, b:null}; // built 3D avatars: {key, av}
 const CHS = () => window.ChessTwoCharacters, PLS = () => window.ChessTwoParodyLines, AVS = () => window.ChessTwoAvatars;
-['avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','fight-sfx.js','voices.js','story.js','music.js','art/index.js','after-game.js'].forEach(f => {
+['avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','fight-sfx.js','voices.js','story.js','music.js','art/index.js','after-game.js','watch-share.js'].forEach(f => {
   const sc = document.createElement('script');
   sc.src = ASSET(f); sc.onload = () => { storyInit(); buddyRefresh(); applyBoard(); }; sc.onerror = () => {};
   document.head.appendChild(sc);
@@ -2686,14 +2745,15 @@ function draw3d(){
 const C2esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function rkBegin(game){
   if (window.SquarelessAfterGame) window.SquarelessAfterGame.clear();
-  RK.state = 'playing'; rkUi();
-  el('rk-title').textContent = game.rated ? 'Ranked' : 'Unrated';
+  RK.state = 'playing'; rkUi(); if (TP()) TP().begin(game);
+  el('rk-title').textContent = game.arena ? 'Tournament' : game.rated ? 'Ranked' : 'Unrated';
   NET = {role:'guest',side:game.side,ranked:Object.assign({me:(game.side === 'w' ? game.white : game.black).id, challenge:!!RK.challenge},game),code:null,r:null,seq:0,q:[],got:true,wait:false};
   st.mode = 'online';
   setP(Object.assign({},DEFAULTS,game.rules.params)); syncParams(); // official rules for this game; your own House rules stay saved
   setup(); st.running = true; setNames(); netUi(); syncRulesText(); legendGame();
   el('overlay').hidden = true;
   rkStatus(rkPlaying());
+  if (game.arena && !RK.re) rkStatus(rkPlaying()+' Make your first move within '+Math.round(game.arena.firstMoveMs/1000)+' seconds, or the game goes to your opponent.');
   if (!RK.re) el('chat-log').textContent = '';
   if (!RK.re && !INTRO_STILL){ if (gsiStart(true)) boot = 1; else { boot = 0; introStart(); } } // an equipped intro, else the opening, under the server's 3 s countdown; not on a reconnect
   buddyRefresh();
@@ -2709,8 +2769,8 @@ function rkLeave(quiet){
   else if (!quiet){ el('ov-title').textContent = 'Squareless Chess'; el('ov-text').textContent = introText(); el('ov-btn').textContent = 'Start game'; }
   rkUi(); rkStatus(RK_IDLE);
 }
-for (const b of document.querySelectorAll('[data-rk]')) b.addEventListener('click', () => rkStart(b.dataset.rk));
-el('rk-cancel').addEventListener('click', () => rkLeave());
+for (const b of document.querySelectorAll('[data-rk]')) b.addEventListener('click', () => { if (TP()) TP().quit(); ARENA = null; rkStart(b.dataset.rk); });
+el('rk-cancel').addEventListener('click', () => { if (TP() && TP().press(null)) return; rkLeave(); });
 // resigning takes two presses, so a stray click can't lose the game
 el('rk-resign').addEventListener('click', () => {
   const b = el('rk-resign');
@@ -2741,6 +2801,9 @@ el('save-official').addEventListener('click', async () => {
 let IS_ADMIN = false, SITE_USER = null;
 const SITE_FRIEND_CODE = /^#play-[a-z0-9]{5}$/.test(location.hash); // an old game-code invite link still works
 const OFFICIAL = ON_SITE ? fetch('/api/rules/official').then(r => r.json()).catch(() => null) : null;
+// a first game: easy, taking turns, with tips (see FIRST above)
+if (FIRST.fresh){ st.mode = 'easy'; el('mode').value = 'easy'; P.timing = 'turns'; }
+if (FIRST.tips) loadScript(ASSET('coach.js')).then(coachStart).catch(() => {}); // no tips is never a reason to stop a game
 async function useOfficial(timing){
   const o = await OFFICIAL;
   if (!o || !o[timing]) return;
@@ -3142,6 +3205,7 @@ const FX = (() => {
 
 // ================= clips: share a capture or a finished game as a short video (site/clip-ui.js, clip.js, clip-video.js) =================
 // Visual only. The tape keeps where the pieces were, as numbers; a video is drawn from it only when one is asked for.
+if (ON_SITE) loadScript(ASSET('offline.js')).catch(() => {}); // playing with no connection
 let CLIPS = null;
 // what a clip shows besides the pieces: the names, the players' looks, the kit and the board, as they are right now
 function clipInfo(){
@@ -3207,13 +3271,14 @@ function frame(t){
   if (CLIPS) try { CLIPS.tick(dt); } catch (e) { CLIPS = null; }
   if (st.msg){ st.msg.t -= dt; if (st.msg.t <= 0) st.msg = null; }
   draw(); ui();
+  if (COACH){ COACH.tick(dt); if (!B3){ ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0); COACH.draw(ctx,U); ctx.restore(); } }
   requestAnimationFrame(frame);
 }
 buildParams(); setup(); setNames(); resize(); netUi();
 // a handle for tests and the browser console: the engine instance and a way to start a game
 // (setBuddy checks a look like the server checks a saved avatar: an old {costume} carries over as a skin)
 window.ChessTwo = {G, startGame, overPose, get P(){ return P; }, setP, set mode(m){ st.mode = m; }, pickIntroStyle, INTRO_STYLES, get introStyle(){ return intro && intro.style; },
-  setView, get view(){ return B3 ? '3d' : '2d'; },
+  setView, get coach(){ return COACH; }, get view(){ return B3 ? '3d' : '2d'; },
   setBuddy(side, spec){ TEST_LOOK[side] = spec && AVS() ? AVS().sanitize(spec) : spec; buddyRefresh(); }, get buddies(){ return {w:BUD.w, b:BUD.b, emote:{w:BEM.w, b:BEM.b}}; },
   get board(){ return BOARD; }, get avatarsBuilt(){ return {w:!!(AVR.w && AVR.w.av), b:!!(AVR.b && AVR.b.av)}; },
   get avatarModels(){ const f = n => { const av = AVR[n] && AVR[n].av; return av ? {name: av.name, ready: !!av.ready, loaded: !!av.model, failed: av.failed || ''} : null; }; return {w: f('w'), b: f('b')}; },
@@ -3237,7 +3302,15 @@ if (hashCode){
 }
 if (matchMedia('(prefers-reduced-motion: reduce)').matches){ boot = 1; introDone(); }
 const rkParam = new URLSearchParams(location.search).get('ranked'), chParam = new URLSearchParams(location.search).get('challenge');
-if (ON_SITE && chParam){ boot = 1; rkStart('turns',chParam); }
+const arParam = new URLSearchParams(location.search).get('arena');
+if (ON_SITE && arParam && /^[\w-]{1,40}$/.test(arParam)){
+  boot = 1; ARENA = arParam;
+  const sc = document.createElement('script'); sc.src = ASSET('tournament-play.js');
+  sc.onload = () => { window.SquarelessTournament.init({id:ARENA, start(back){ ARENA_BACK = !!back; rkStart(RK ? RK.mode : 'turns'); }}); rkStart('turns'); };
+  sc.onerror = () => { ARENA = null; rkStatus('The tournament didn\u2019t load. Reload the page to try again.'); };
+  document.head.appendChild(sc);
+}
+else if (ON_SITE && chParam){ boot = 1; rkStart('turns',chParam); }
 else if (ON_SITE && (rkParam === 'turns' || rkParam === 'realtime')){ boot = 1; rkStart(rkParam); }
 legendInit();
 requestAnimationFrame(frame);

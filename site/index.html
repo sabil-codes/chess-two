@@ -21,18 +21,21 @@
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js" defer></script>
 <script src="/art/index.js" defer onerror="this.remove()"></script>
+<!-- the welcome's try-it board first, so it never waits for the 3D scripts below (site/welcome.js) -->
 <script src="/engine/engine.js" defer></script>
+<script src="/kits.js" defer></script>
 <script src="/board.js" defer></script>
-<script src="/demo.js" defer></script>
-<script src="/vendor/three.min.js" defer></script>
-<script src="/landing3d.js" defer></script>
-<script src="/worldmap.js" defer></script>
+<script src="/coach.js" defer></script>
 <script src="/avatars.js" defer></script>
-<script src="/avatar3d.js" defer></script>
 <script src="/sfx.js" defer></script>
 <script src="/voices.js" defer></script>
 <script src="/characters.js" defer></script>
 <script src="/welcome.js" defer></script>
+<script src="/demo.js" defer></script>
+<script src="/vendor/three.min.js" defer></script>
+<script src="/landing3d.js" defer></script>
+<script src="/worldmap.js" defer></script>
+<script src="/avatar3d.js" defer></script>
 <title>Squareless Chess · Chess without squares</title>
 <meta name="description" content="Squareless Chess is chess without squares. Launch your pieces along their chess lines; the first thing they hit is taken. Play turn-based with a clock, or in real time where both sides move at once.">
 <style>
@@ -117,9 +120,9 @@
     <div class="l-copy">
       <span class="eyebrow rise">Chess without squares</span>
       <h1 class="rise d1">Every move<br><em>is a throw.</em></h1>
-      <p class="lede rise d2">Pieces are pucks on a continuous board. Launch them along their chess lines and the first thing they hit is taken. Play with a clock, or in real time where both sides move at once.</p>
+      <p class="lede rise d2">Drag a piece along its chess line and let go. The first thing it hits is taken. Take the king and you win.</p>
       <div class="cta rise d3">
-        <a class="btn primary lg" href="/play">Play now</a>
+        <a class="btn primary lg" id="play-now" href="/play">Play now</a>
         <a class="btn lg" href="/rules">How it works</a>
         <a class="btn" href="/story">Story</a>
         <a class="btn" href="/puzzles">Puzzles</a>
@@ -130,6 +133,15 @@
       </div>
     </div>
   </div>
+  <script>
+  // someone new goes straight into an easy first game with tips; everyone else picks a game on /play
+  (function(){
+    var a = document.getElementById('play-now'), n = 0; try { n = +localStorage.getItem('chess-two-games-started') || 0; } catch (e) {}
+    if (n) return;
+    a.href = '/chess-two/?first=1';
+    addEventListener('DOMContentLoaded', function(){ C2.ready(function(user){ if (user && !user.is_guest) a.href = '/play'; }); });
+  })();
+  </script>
   <a class="l-down" href="#watch" aria-label="Watch a live game">Watch a live game <span aria-hidden="true">&darr;</span></a>
 </section>
 <main class="container">

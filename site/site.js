@@ -7,6 +7,8 @@
   C2.esc = esc;
   // the address of a script with its version, so browsers can keep it (window.C2V comes with the page: server/assets.js)
   const V = u => window.C2V ? window.C2V(u) : u;
+  // the logo (site/icons/mark.svg), kept in here so it shows at once, and with no connection too
+  const MARK = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><defs><radialGradient id="a" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#fffaf0"/><stop offset=".55" stop-color="#efe6cf"/><stop offset="1" stop-color="#c4b792"/></radialGradient><linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe3a0"/><stop offset=".5" stop-color="#d9a441"/><stop offset="1" stop-color="#8a6418"/></linearGradient></defs><circle cx="24" cy="24" r="23" fill="url(#b)"/><circle cx="24" cy="24" r="20.4" fill="url(#a)"/><circle cx="24" cy="24" r="17.2" fill="none" stroke="#c9963a" stroke-width="1"/><path transform="translate(8.6 7.6) scale(1.28)" d="M9.2 2.3l1.75 1.95c4.9.35 8.05 3.75 8.05 9.1 0 1.8-.25 3.45-.7 4.95H7.1c-.1-2.6 1.1-4.3 3-5.75 1.05-.8 1.5-1.5 1.45-2.45-1.1 1.05-2.3 1.45-3.75 1.4l-1.5 1.35c-.4.35-.95.35-1.3 0l-1-1c-.35-.35-.4-.9-.1-1.3l3-4.35c.1-1.55.85-2.75 2.05-3.4zM5.4 19.2h13.2a.9.9 0 0 1 .9.9v1.5h-15v-1.5a.9.9 0 0 1 .9-.9z" fill="#1c1712"/></svg>');
 
   C2.COUNTRIES = [
     ['AF','Afghanistan'],['AL','Albania'],['DZ','Algeria'],['AD','Andorra'],['AO','Angola'],
@@ -124,14 +126,24 @@
     return C2.art('rewards/' + id, 'items/' + id, 'items/gear-' + id) || (/^skin-[a-z]+$/.test(id) ? '/avatars3d/pics/' + id.replace('-', '_') + '-front.webp' : '');
   };
 
+  // playing with no connection, and "Install the app" (site/offline.js)
+  const offline = new Promise(ok => { const s = document.createElement('script'); s.src = V('/offline.js'); s.onload = s.onerror = ok; document.head.append(s); });
+
   C2.api = async (url, body, method) => {
-    const res = await fetch(url, {
-      method: method || (body ? 'POST' : 'GET'),
-      headers: body ? { 'content-type': 'application/json' } : {},
-      body: body ? JSON.stringify(body) : undefined,
-      credentials: 'same-origin',
-    });
-    let data = null; try { data = await res.json(); } catch (e) {}
+    let res = null, data = null;
+    try {
+      res = await fetch(url, {
+        method: method || (body ? 'POST' : 'GET'),
+        headers: body ? { 'content-type': 'application/json' } : {},
+        body: body ? JSON.stringify(body) : undefined,
+        credentials: 'same-origin',
+        // on a page saved for offline play, don't wait long for an answer that may never come
+        signal: window.C2SAVED && window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined,
+      });
+      try { data = await res.json(); } catch (e) {}
+    } catch (e) {}
+    // no answer, or the tunnel's own "nobody home" page: puzzles can go on without the server (site/offline.js)
+    if (!res || (!data && res.status >= 502)) { await offline; if (window.SquarelessOffline) return window.SquarelessOffline.answer(url, body); throw new Error('The site can\u2019t be reached. Check your connection and try again.'); }
     if (!res.ok) { const err = new Error((data && data.error) || 'Something went wrong. Try again.'); err.status = res.status; throw err; }
     return data;
   };
@@ -217,7 +229,7 @@
       whoHTML = `<button class="btn ghost sm" data-guest>Play as guest</button><a class="btn ghost sm" href="/login">Log in</a><a class="btn primary sm" href="/signup">Sign up</a>`;
     }
     bar.innerHTML = `<div class="container">
-      <a class="brand" href="/"><img src="/icons/mark.svg" width="28" height="28" alt="">Squareless Chess</a>
+      <a class="brand" href="/"><img src="${MARK}" width="28" height="28" alt="">Squareless Chess</a>
       <nav class="nav">${link('/play', 'Play', true)}${link('/daily', 'Daily')}${link('/chess', 'Regular chess')}${link('/story', 'Story')}${link('/battlepass', 'Pass')}${link('/puzzles', 'Puzzles')}${link('/shop', 'Shop')}${user ? link('/friends', 'Friends<span class="dot" id="friends-dot" hidden></span>', true) : ''}${link('/leaderboard', 'Leaderboard')}${link('/rules', 'How to play')}</nav>
       <span class="pts-badge" id="online-pill" title="Players online" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="width:7px;height:7px;border-radius:50%;background:#5cc28f;display:inline-block" aria-hidden="true"></span><span id="online-num">2,400+</span> online</span>
       <div class="account">${whoHTML}</div>
@@ -237,7 +249,7 @@
   function footer(){
     let f = document.querySelector('footer.footer');
     if (!f){ f = document.createElement('footer'); f.className = 'footer'; document.body.append(f); }
-    f.innerHTML = `<div class="container foot"><span>Squareless Chess</span><nav>${link('/about', 'About')}${link('/rules', 'How to play')}${link('/leaderboard', 'Leaderboard')}${link('/ladder', 'Ladder')}${link('/privacy', 'Privacy')}</nav></div>`
+    f.innerHTML = `<div class="container foot"><span>Squareless Chess</span><nav>${link('/about', 'About')}${link('/rules', 'How to play')}${link('/leaderboard', 'Leaderboard')}${link('/ladder', 'Ladder')}${link('/tournaments', 'Tournaments')}${link('/watch', 'Watch live')}${link('/privacy', 'Privacy')}</nav></div>`
       + `<div class="container" style="font-size:12px;opacity:.6;margin-top:6px">* This site contains simulated players as a proof of concept.</div>`;
   }
 
@@ -290,7 +302,7 @@
       const dot = document.getElementById('friends-dot');
       if (dot) dot.hidden = !(ch.incoming.length || fr.incoming.length);
       const open = new Set(ch.incoming.map(c => c.id));
-      for (const card of [...box.children]) if (!open.has(card.dataset.id)) card.remove();
+      for (const card of [...box.children]) if (card.dataset.id !== 'tournament' && !open.has(card.dataset.id)) card.remove();
       for (const c of ch.incoming){
         if (shown.has(c.id)) continue;
         shown.add(c.id);
@@ -335,6 +347,7 @@
     for (const e of document.querySelectorAll('[data-bit]')){ const a = B && B[e.dataset.bit]; if (a && a.length) e.textContent = a[Math.floor(Math.random() * a.length)]; else e.hidden = true; }
     resolveUser(user);
     if (user) watchInvites(user);
+    if (user){ const s = document.createElement('script'); s.src = V('/tournament-alert.js'); document.head.append(s); } // a card when a tournament you joined is about to start
     // a promotion earned since the last visit is shown on the next page opened (site/rankup.js)
     if (user && !/welcome=1/.test(location.search)) C2.api('/api/me/rank').then(k => { if (!k.promo) return; const sc = document.createElement('script'); sc.src = V('/rankup.js'); sc.onload = () => window.SquarelessRankUp && window.SquarelessRankUp.check(); if (window.SquarelessRankUp) sc.onload(); else document.head.append(sc); }).catch(() => {});
     const pollPresence = async () => {
