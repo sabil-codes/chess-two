@@ -1,6 +1,8 @@
 // Trophies: lasting marks for things a player has really done, worked out from the rows the site already keeps (games,
 // puzzles, the daily, story wins, the ladder, tournaments, the weekly boss, friends). Nothing here is ever invented, sold
 // or claimed: a trophy is earned the first time check() sees the record for it, and kept after that.
+// The 12 titles (site/avatars.js TITLES) are trophies too, judged by server/tiers.js titlesOf exactly as before: one system,
+// and a title trophy is the one that lets you wear that title. Ideas came from content/ideas/achievements.json.
 //   GET  /api/trophies              {signedIn, total, earned, groups, trophies: [{id, group, name, text, tier, goal, have, earned, fresh, pinned, owners}]}
 //   POST /api/trophies/seen         marks every new trophy as seen and returns them: {seen: [{id, name, tier}]} (the card after a game)
 //   POST /api/trophies/pin {ids}    up to three earned trophies to show first on your profile, in that order
@@ -15,8 +17,11 @@ const community = require('./community.js');
 const LADDER = require('./ladder.js');
 const { streakOf, daysPlayed, siteDay } = require('./quests.js');
 const { kindOf, endingOf } = require('./stats.js');
+const AV = require('../site/avatars.js');
+const { titlesOf } = require('./tiers.js');
 
-const LEVELS = new Set(['upset', 'ladder', 'longest']);
+const LEVELS = new Set(['ladder', 'longest']);
+const TITLE_METAL = { 'first-blood': 'bronze', 'puzzler': 'bronze', 'storyteller': 'bronze', 'regular': 'bronze', 'unstoppable': 'gold', 'veteran': 'gold', 'well-travelled': 'gold' };
 const GROUPS = [
   { id: 'play', name: 'Playing', glyph: '\u265F' },
   { id: 'win', name: 'Winning', glyph: '\u265A' },
@@ -24,6 +29,7 @@ const GROUPS = [
   { id: 'days', name: 'Every day', glyph: '\u265D' },
   { id: 'story', name: 'Story', glyph: '\u265C' },
   { id: 'compete', name: 'Competing', glyph: '\u265B' },
+  { id: 'titles', name: 'Titles you can wear', glyph: '\u2654' },
 ];
 // key: the number in metrics() it is measured by; goal: how much of it earns the trophy. A level (a rating gap, a ladder
 // tier, a game's length) is a best-so-far, not a count, so the page shows no "3 of 200" for it.
@@ -31,22 +37,17 @@ const T = (id, group, tier, name, text, key, goal = 1) => ({ id, group, tier, na
 const TROPHIES = [
   T('first-game', 'play', 'bronze', 'First Puck', 'Finish an online Squareless game, win or lose.', 'games'),
   T('games-10', 'play', 'bronze', 'Regular', 'Finish 10 online games.', 'games', 10),
-  T('games-100', 'play', 'silver', 'Rink Rat', 'Finish 100 online games.', 'games', 100),
   T('games-500', 'play', 'gold', 'Lives Here', 'Finish 500 online games.', 'games', 500),
   T('draw', 'play', 'bronze', 'Handshake', 'Draw an online game.', 'draws'),
   T('long', 'play', 'silver', 'Long Haul', 'Finish an online game of 120 launches or more.', 'longest', 120),
   T('friend', 'play', 'bronze', 'Company', 'Make a friend on the site.', 'friends'),
   T('friend-games', 'play', 'silver', 'Game Night', 'Play 10 games with friends.', 'friendGames', 10),
 
-  T('first-win', 'win', 'bronze', 'Off the Mark', 'Win an online game.', 'wins'),
   T('wins-10', 'win', 'bronze', 'Ten Down', 'Win 10 online games.', 'wins', 10),
   T('wins-50', 'win', 'silver', 'Half a Hundred', 'Win 50 online games.', 'wins', 50),
   T('wins-200', 'win', 'gold', 'Puck Royalty', 'Win 200 online games.', 'wins', 200),
   T('both-ways', 'win', 'silver', 'Both Ways', 'Win a turn-based game and a real-time game.', 'modesWon', 2),
   T('run-3', 'win', 'bronze', 'Hat Trick', 'Win 3 online games in a row.', 'run', 3),
-  T('run-5', 'win', 'silver', 'On Fire', 'Win 5 online games in a row.', 'run', 5),
-  T('run-10', 'win', 'gold', 'Runaway Train', 'Win 10 online games in a row.', 'run', 10),
-  T('upset', 'win', 'silver', 'Giant Slayer', 'Win a rated game against someone rated 200 or more above you.', 'upset', 200),
 
   T('mate', 'style', 'bronze', 'Nowhere to Go', 'Win by checkmate.', 'mates'),
   T('king', 'style', 'bronze', 'Crown Grab', 'Win by capturing the king.', 'kings'),
@@ -79,6 +80,8 @@ const TROPHIES = [
   T('arena-win', 'compete', 'gold', 'Champion', 'Win a tournament.', 'arenaWins'),
   T('boss-hit', 'compete', 'bronze', 'First Strike', 'Hurt the weekly boss.', 'bossHits'),
   T('boss-down', 'compete', 'silver', 'Giant Felled', 'Hurt a weekly boss in a week it was beaten.', 'bossDowns'),
+  // one per title, in the order of site/avatars.js; titlesOf says whether it is won and how far along you are
+  ...AV.TITLES.map(x => Object.assign(T('title-' + x.id, 'titles', TITLE_METAL[x.id] || 'silver', x.name, x.how.replace(/\.?$/, '.') + ' Then you can wear the title.', 'title:' + x.id), { title: x.id })),
 ];
 const BY_ID = Object.fromEntries(TROPHIES.map(t => [t.id, t]));
 const MIN_MOVES = 4; // a game counts once both sides have launched about twice (server/quests.js wasPlayed), not join and resign
@@ -102,7 +105,7 @@ const parse = s => { try { const v = s && JSON.parse(s); return Array.isArray(v)
 
 // Everything the trophies are measured by, for one account. Each part reads one table, and a missing table reads as 0.
 function metrics(db, uid, now = Date.now()){
-  const m = { games: 0, wins: 0, draws: 0, longest: 0, modesWon: 0, run: 0, upset: 0, mates: 0, kings: 0, flags: 0, quick: 0, noQueen: 0, comebacks: 0, saves: 0 };
+  const m = { games: 0, wins: 0, draws: 0, longest: 0, modesWon: 0, run: 0, mates: 0, kings: 0, flags: 0, quick: 0, noQueen: 0, comebacks: 0, saves: 0 };
   const rows = db.prepare(`SELECT * FROM (SELECT * FROM games WHERE (white_id = ? OR black_id = ?) AND move_count >= ? ORDER BY ended_at DESC LIMIT ${MAX_GAMES}) ORDER BY ended_at`).all(uid, uid, MIN_MOVES);
   const modes = new Set(); let run = 0;
   for (const g of rows){ // oldest first, so the run of wins is in order
@@ -116,7 +119,6 @@ function metrics(db, uid, now = Date.now()){
     if (how === 'king') m.kings++;
     if (how === 'time') m.flags++;
     if ((how === 'mate' || how === 'king') && g.move_count <= 16) m.quick++;
-    if (g.rated){ const gap = side === 'w' ? g.black_elo_before - g.white_elo_before : g.white_elo_before - g.black_elo_before; m.upset = Math.max(m.upset, Math.round(gap)); }
     const moves = g.mode === 'turns' ? parse(g.moves) : null; // only turn games keep their launches
     if (moves){
       const mine = moves.filter(x => x.s === side && x.r && x.r.k === 'l');
@@ -147,6 +149,10 @@ function metrics(db, uid, now = Date.now()){
   m.podiums = one(db, 'SELECT COUNT(*) FROM tournament_players WHERE user_id = ? AND place BETWEEN 1 AND 3 AND games > 0', uid);
   m.arenaWins = one(db, 'SELECT COUNT(*) FROM tournament_players WHERE user_id = ? AND place = 1 AND games > 0', uid);
   m.bossHits = one(db, 'SELECT COUNT(*) FROM boss_fighters WHERE user_id = ? AND damage > 0', uid);
+  m.titleGoal = {};
+  try {
+    for (const [id, x] of Object.entries(titlesOf(db, { id: uid }))){ m['title:' + id] = x.won ? 1 : 0; m['titleHave:' + id] = x.n; m.titleGoal[id] = x.need; }
+  } catch (e) { console.warn('trophies: titles', e); }
   m.bossDowns = one(db, 'SELECT COUNT(*) FROM boss_fighters f JOIN boss_weeks w ON w.week = f.week WHERE f.user_id = ? AND f.damage > 0 AND w.beaten_at IS NOT NULL', uid);
   return m;
 }
@@ -169,14 +175,13 @@ const owned = (db, uid) => uid ? db.prepare('SELECT trophy_id, earned_at, seen_a
 // how many accounts hold each trophy (simulated players are never counted)
 const ownersOf = db => Object.fromEntries(db.prepare('SELECT t.trophy_id AS id, COUNT(*) AS n FROM trophies t JOIN users u ON u.id = t.user_id WHERE u.is_bot = 0 GROUP BY t.trophy_id').all().map(r => [r.id, r.n]));
 const pinnedOf = rows => rows.filter(r => r.pinned > 0).sort((a, b) => a.pinned - b.pinned).map(r => r.trophy_id);
-const brief = t => ({ id: t.id, group: t.group, name: t.name, text: t.text, tier: t.tier });
-
+const brief = t => Object.assign({ id: t.id, group: t.group, name: t.name, text: t.text, tier: t.tier }, t.title ? { title: t.title } : {});
 
 function view(db, uid, now){
   const m = uid ? metrics(db, uid, now) : null, mine = Object.fromEntries(owned(db, uid).map(r => [r.trophy_id, r])), owners = ownersOf(db);
   const list = TROPHIES.map(t => {
-    const r = mine[t.id], goal = goalOf(t);
-    return Object.assign(brief(t), { goal, level: t.level, have: r ? goal : Math.min(goal, Math.max(0, m ? m[t.key] || 0 : 0)), earned: r ? r.earned_at : null,
+    const r = mine[t.id], goal = t.title ? (m && m.titleGoal[t.title]) || 1 : goalOf(t), now = t.title ? m && m['titleHave:' + t.title] : m && m[t.key];
+    return Object.assign(brief(t), { goal, level: t.level, have: r ? goal : Math.min(goal, Math.max(0, now || 0)), earned: r ? r.earned_at : null,
       fresh: !!r && !r.seen_at, pinned: r ? r.pinned : 0, owners: owners[t.id] || 0 });
   });
   return { signedIn: !!uid, total: TROPHIES.length, earned: list.filter(t => t.earned).length, groups: GROUPS, trophies: list };

@@ -50,13 +50,24 @@ test('the catalog: unique ids, a known group and metal, a goal, and plain senten
     assert.ok(!ids.has(t.id), 'unique ' + t.id); ids.add(t.id);
     assert.ok(groups.has(t.group), t.id + ' group');
     assert.ok(['bronze', 'silver', 'gold'].includes(t.tier), t.id + ' tier');
-    assert.ok(keys.includes(t.key), t.id + ' is measured by ' + t.key);
+    assert.ok(t.title || keys.includes(t.key), t.id + ' is measured by ' + t.key);
     assert.ok(TR.goalOf(t) >= 1, t.id + ' goal');
     assert.match(t.text, /^[A-Z].*\.$/, t.id + ' text is a sentence');
     assert.doesNotMatch(t.name + t.text, /\bbots?\b|simulated/i, 'never mentions simulated players');
   }
   assert.ok(TR.goalOf(TR.BY_ID['story-all']) > 10, 'The End needs every story opponent');
-  assert.ok(TR.BY_ID.upset.level && TR.BY_ID['ladder-king'].level && !TR.BY_ID['wins-10'].level, 'levels are best-so-far, not counts');
+  assert.ok(TR.BY_ID.long.level && TR.BY_ID['ladder-king'].level && !TR.BY_ID['wins-10'].level, 'levels are best-so-far, not counts');
+});
+
+test('titles are trophies: one per title, judged by server/tiers.js, and no second trophy for the same feat', async () => {
+  const AV = require('../site/avatars.js');
+  for (const x of AV.TITLES) assert.equal(TR.BY_ID['title-' + x.id].title, x.id, x.id);
+  const t = await start(), a = await t.player('alice'), b = await t.player('bob');
+  game(t, a, b, 'w');
+  const d = (await a.get('/api/trophies')).json, v = id => d.trophies.find(x => x.id === id);
+  assert.ok(v('title-first-blood').earned);
+  assert.equal(v('title-veteran').have, 1); assert.equal(v('title-veteran').goal, 100, 'progress and goal come from the title check');
+  for (const gone of ['first-win', 'run-5', 'run-10', 'upset', 'games-100']) assert.equal(TR.BY_ID[gone], undefined, gone + ' is a title now');
 });
 
 test('a guest sees the whole cabinet with nothing earned, and cannot pin or mark seen', async () => {
@@ -77,17 +88,17 @@ test('games earn trophies once; they are new until seen, then kept even if the r
 
   // a join-and-resign game counts for nothing
   game(t, a, b, 'w', { launches: { w: [0], b: [] }, reason: 'Black resigned.' });
-  assert.equal((await a.get('/api/trophies')).json.earned, 0);
+  assert.deepEqual([...earned((await a.get('/api/trophies')).json)], ['title-first-blood'], 'only the title, by its own rule (server/tiers.js)');
 
   game(t, a, b, 'w'); game(t, a, b, 'w'); game(t, a, b, 'w');
   d = (await a.get('/api/trophies')).json;
-  for (const id of ['first-game', 'first-win', 'run-3', 'mate']) assert.ok(earned(d).has(id), 'earned ' + id);
+  for (const id of ['first-game', 'title-first-blood', 'run-3', 'mate']) assert.ok(earned(d).has(id), 'earned ' + id);
   assert.ok(!earned(d).has('king') && !earned(d).has('wins-10'));
   assert.equal(d.trophies.find(x => x.id === 'wins-10').have, 3, 'progress is counted');
   assert.ok(d.trophies.filter(x => x.earned).every(x => x.fresh), 'new ones are marked new');
   // bob lost all three: he still finished games
   const bd = (await b.get('/api/trophies')).json;
-  assert.ok(earned(bd).has('first-game') && !earned(bd).has('first-win'));
+  assert.ok(earned(bd).has('first-game') && !earned(bd).has('title-first-blood'));
 
   const seen = (await a.post('/api/trophies/seen')).json.seen.map(x => x.id).sort();
   assert.deepEqual(seen, [...earned(d)].sort());
@@ -95,7 +106,7 @@ test('games earn trophies once; they are new until seen, then kept even if the r
   assert.ok((await a.get('/api/trophies')).json.trophies.every(x => !x.fresh));
 
   t.db.prepare('DELETE FROM games').run();
-  assert.ok(earned((await a.get('/api/trophies')).json).has('first-win'), 'kept once earned');
+  assert.ok(earned((await a.get('/api/trophies')).json).has('title-first-blood'), 'kept once earned');
 });
 
 test('how a game was won: king, time, quick, no queen, upset, both modes, draws and long games', async () => {
@@ -106,18 +117,24 @@ test('how a game was won: king, time, quick, no queen, upset, both modes, draws 
   game(t, a, b, 'w', { mode: 'realtime', reason: 'The king has been captured.' });
   game(t, a, b, 'draw', { reason: 'Neither side has a legal launch.', launches: { w: Array(61).fill(1), b: Array(61).fill(2) } });
   const d = earned((await a.get('/api/trophies')).json);
-  for (const id of ['king', 'quick', 'no-queen', 'upset', 'both-ways', 'draw', 'long']) assert.ok(d.has(id), 'earned ' + id);
+  for (const id of ['king', 'quick', 'no-queen', 'title-giant-slayer', 'both-ways', 'draw', 'long']) assert.ok(d.has(id), 'earned ' + id);
   assert.ok(!d.has('flag') && !d.has('mate'));
   const bd = earned((await b.get('/api/trophies')).json);
-  assert.ok(bd.has('flag'), 'won on time'); assert.ok(!bd.has('no-queen'), 'launched the queen'); assert.ok(!bd.has('upset'));
+  assert.ok(bd.has('flag'), 'won on time'); assert.ok(!bd.has('no-queen'), 'launched the queen'); assert.ok(!bd.has('title-giant-slayer'));
 });
 
 test('every trophy can be earned from the records the site keeps', async () => {
   const t = await start(), a = await t.player('alice'), b = await t.player('bob'), db = t.db, now = t.clock.t;
   db.prepare('UPDATE users SET elo_turns = 1500 WHERE id = ?').run(b.id);
   const g = { launches: { w: [0, 1], b: [0, 1] } };
-  for (let i = 0; i < 200; i++) game(t, a, b, 'w', g);
+  const ids = [];
+  for (let i = 0; i < 20; i++) ids.push({ id: Number(db.prepare("INSERT INTO users (username, pass_hash, created_at) VALUES (?, '', ?)").run('opp' + i, now).lastInsertRowid) });
+  for (let i = 0; i < 200; i++) game(t, a, ids[i % 20], 'w', g);
   for (let i = 0; i < 300; i++) game(t, a, b, i % 2 ? 'draw' : 'w', g);
+  for (let i = 0; i < 25; i++) game(t, a, b, 'b', g);
+  for (let i = 0; i < 25; i++) game(t, a, b, 'w', { mode: 'realtime' });
+  for (let i = 0; i < 7; i++){ t.clock.t += 864e5; game(t, a, b, 'w', g); }
+  db.prepare('UPDATE users SET elo_turns = 2000 WHERE id = ?').run(b.id); game(t, a, b, 'w', g);
   game(t, a, b, 'w', { reason: 'The king has been captured.' });
   game(t, a, b, 'w', { reason: 'Black ran out of time.' });
   game(t, a, b, 'w', { mode: 'realtime' });
@@ -140,6 +157,7 @@ test('every trophy can be earned from the records the site keeps', async () => {
   db.prepare("INSERT INTO boss_fighters (week, user_id, damage, hits, first_at) VALUES ('2027-01-04', ?, 20, 1, ?)").run(a.id, now);
   const d = (await a.get('/api/trophies')).json, missing = d.trophies.filter(x => !x.earned).map(x => x.id);
   assert.deepEqual(missing, [], 'not earned: ' + missing.join(', '));
+  assert.ok(Object.values(require('../server/tiers.js').titlesOf(db, { id: a.id })).every(x => x.won), 'and every title with it');
   assert.equal(d.earned, d.total);
 });
 
@@ -147,13 +165,13 @@ test('three pinned trophies, earned ones only, and the profile shows them first 
   const t = await start(), a = await t.player('alice'), b = await t.player('bob');
   for (let i = 0; i < 3; i++) game(t, a, b, 'w');
   assert.equal((await a.post('/api/trophies/pin', { ids: ['games-500'] })).status, 400, 'not earned');
-  assert.equal((await a.post('/api/trophies/pin', { ids: ['first-game', 'first-win', 'run-3', 'mate'] })).status, 400, 'four is too many');
+  assert.equal((await a.post('/api/trophies/pin', { ids: ['first-game', 'title-first-blood', 'run-3', 'mate'] })).status, 400, 'four is too many');
   assert.equal((await a.post('/api/trophies/pin', { ids: 'mate' })).status, 400);
   assert.deepEqual((await a.post('/api/trophies/pin', { ids: ['run-3', 'mate'] })).json.pinned, ['run-3', 'mate']);
   const p = await t.anon.get('/api/trophies/of/alice');
   assert.equal(p.status, 200); assert.equal(p.json.username, 'alice');
   assert.deepEqual(p.json.pinned, ['run-3', 'mate']);
-  assert.ok(p.json.earned.some(x => x.id === 'first-win'));
+  assert.ok(p.json.earned.some(x => x.id === 'title-first-blood'));
   assert.ok(p.json.earned.every(x => !('fresh' in x) && !('have' in x)), 'a profile shows earned trophies only');
   assert.deepEqual((await a.post('/api/trophies/pin', { ids: [] })).json.pinned, []);
   assert.deepEqual((await b.get('/api/trophies/of/alice')).json.pinned, []);
@@ -165,10 +183,10 @@ test('simulated players: the same trophies from the same records, never counted 
   t.db.prepare('UPDATE users SET is_bot = 1 WHERE id = ?').run(s.id);
   game(t, s, a, 'w');
   const p = (await t.anon.get('/api/trophies/of/simon')).json;
-  assert.ok(p.earned.some(x => x.id === 'first-win'), 'earned like anyone');
+  assert.ok(p.earned.some(x => x.id === 'title-first-blood'), 'earned like anyone');
   assert.doesNotMatch(JSON.stringify(p), /\bbots?\b|is_bot|simulated/i);
   const d = (await a.get('/api/trophies')).json;
-  assert.equal(d.trophies.find(x => x.id === 'first-win').owners, 0, 'only accounts are counted');
+  assert.equal(d.trophies.find(x => x.id === 'title-first-blood').owners, 0, 'only accounts are counted');
   assert.equal(d.trophies.find(x => x.id === 'first-game').owners, 1);
 });
 
@@ -176,6 +194,7 @@ test('the pages: /trophies is served with the design system, and the profile and
   const t = await start();
   const html = await (await fetch(t.base + '/trophies')).text();
   assert.match(html, /\/site\.css/); assert.match(html, /\/site\.js/); assert.match(html, /\/trophies\.js/);
+  assert.match(html, /\/trophies\.css/); assert.match(await (await fetch(t.base + '/trophies.css')).text(), /\.tr-card/);
   assert.match(await (await fetch(t.base + '/u')).text(), /\/trophies\.js/);
   const fs = require('node:fs'), path = require('node:path');
   assert.match(fs.readFileSync(path.join(__dirname, '../site/after-game.js'), 'utf8'), /\/api\/trophies\/seen/);
