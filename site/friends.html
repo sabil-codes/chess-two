@@ -49,32 +49,34 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
   const B = (a, label, cls) => `<button class="btn sm ${cls || ''}" data-a="${a}">${label}</button>`;
   let state = { friends: [], incoming: [], outgoing: [] }, chal = { incoming: [], outgoing: [] };
 
+  // The lists refresh every few seconds: only a real change redraws one, so a press or the keyboard's place isn't lost under it.
+  const drawn = {}, put = (id, html) => { if (drawn[id] !== html) $(id).innerHTML = drawn[id] = html; };
   async function load(){
     try { [state, chal] = await Promise.all([C2.api('/api/friends'), C2.api('/api/challenges')]); } catch (e) { return; }
     const w = chal.incoming.map(c => `<div class="person" data-cid="${esc(c.id)}">${who(c.from, ` <span class="muted" style="font-weight:400">\u00B7 ${c.rated ? 'rated' : 'unrated'} ${C2.MODE[c.mode]} game</span>`)}<div class="acts">${B('accept-c', 'Play', 'primary')}${B('decline-c', 'Decline')}</div></div>`)
       .concat(state.incoming.map(u => row(u, B('add', 'Accept', 'primary') + B('remove', 'Decline'), ' <span class="muted" style="font-weight:400">\u00B7 wants to be friends</span>')));
-    $('waiting').innerHTML = w.join(''); $('waiting-card').hidden = !w.length;
-    $('friends').innerHTML = state.friends.length ? state.friends.map(u => row(u, B('challenge', 'Challenge', 'primary') + B('remove', 'Remove', 'ghost'))).join('')
-      : '<p class="muted">No friends yet. Find a player above, or open someone\u2019s profile from the leaderboard.</p>';
+    put('waiting', w.join('')); $('waiting-card').hidden = !w.length;
+    put('friends', state.friends.length ? state.friends.map(u => row(u, B('challenge', 'Challenge', 'primary') + B('remove', 'Remove', 'ghost'))).join('')
+      : '<p class="muted">No friends yet. Find a player above, or open someone\u2019s profile from the leaderboard.</p>');
     const s = chal.outgoing.map(c => `<div class="person" data-cid="${esc(c.id)}">${who(c.to, ` <span class="muted" style="font-weight:400">\u00B7 ${c.status === 'accepted' ? 'accepted your' : 'your'} ${c.rated ? 'rated' : 'unrated'} ${C2.MODE[c.mode]} challenge</span>`)}<div class="acts"><a class="btn sm primary" href="${C2.gameUrl(c)}">Go to game</a>${B('cancel-c', 'Cancel', 'ghost')}</div></div>`)
       .concat(state.outgoing.map(u => row(u, B('remove', 'Cancel request', 'ghost'), ' <span class="muted" style="font-weight:400">\u00B7 friend request sent</span>')));
-    $('sent').innerHTML = s.join(''); $('sent-card').hidden = !s.length;
+    put('sent', s.join('')); $('sent-card').hidden = !s.length;
     search();
   }
 
   let qT = 0;
   async function search(){
     const q = $('q').value.trim();
-    if (!q){ $('found').innerHTML = ''; return; }
+    if (!q){ put('found', ''); return; }
     let list = [];
     try { list = await C2.api('/api/users?q=' + encodeURIComponent(q)); } catch (e) {}
     if (q !== $('q').value.trim()) return;
     const rel = n => state.friends.some(u => u.username === n) ? 'friends' : state.outgoing.some(u => u.username === n) ? 'sent' : state.incoming.some(u => u.username === n) ? 'received' : 'none';
-    $('found').innerHTML = list.length ? list.filter(u => u.username !== me.username).map(u => {
+    put('found', list.length ? list.filter(u => u.username !== me.username).map(u => {
       const r = rel(u.username);
       const add = r === 'friends' ? '<span class="muted">Friends</span>' : r === 'sent' ? '<span class="muted">Request sent</span>' : B('add', r === 'received' ? 'Accept' : 'Add friend');
       return row(u, B('challenge', 'Challenge', 'primary') + add);
-    }).join('') : '<p class="muted">No players start with that.</p>';
+    }).join('') : '<p class="muted">No players start with that.</p>');
   }
   $('q').addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(search, 200); });
 
@@ -90,7 +92,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
       if (a === 'decline-c') await C2.api('/api/challenges/' + encodeURIComponent(cid) + '/decline', {});
       if (a === 'cancel-c') await C2.api('/api/challenges/' + encodeURIComponent(cid) + '/cancel', {});
     } catch (x) { C2.toast(x.message); }
-    load();
+    await load(); b.disabled = false;
   });
   load(); setInterval(() => { if (!document.hidden) load(); }, 10000);
 }));

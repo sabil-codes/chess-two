@@ -195,6 +195,9 @@ async function view3dCheck(chrome) {
       await ev(`ChessTwo.setView(${JSON.stringify(view)}); ChessTwo.flipView = ${!!flip};`);
       if (!await until(`ChessTwo.view === ${JSON.stringify(view)}`, 4000)) throw new Error('could not switch to ' + view);
       await ev(`(() => { const C2 = ChessTwo; C2.setP(Object.assign({}, C2.P, {timing:'turns'})); C2.mode = 'normal'; C2.startGame(); })()`);
+      // the countdown runs on drawn frames, so on a busy computer it can take far longer than the speed measured above
+      // promised: wait for as long as it keeps counting, and give up only when it stands still
+      for (let last = null, still = 0; still < 40;){ const n = await ev(`ChessTwo.G.st.running ? ChessTwo.G.st.count : 99`); if (n <= 0) break; still = n === last ? still + 1 : 0; last = n; await sleep(200); }
       if (!await until(`(() => { const st = ChessTwo.G.st; return st.running && st.count <= 0 && st.turn === 'w' && st.phase === 'aim'; })()`, slow(8000))) throw new Error(`${view} ${kind}: game did not start (` + await ev(`(() => { const st = ChessTwo.G.st; return [st.running, st.count, st.turn, st.phase, st.over].join(','); })()`) + ')');
       const pl = await ev(`(() => { const G = ChessTwo.G, b = ChessTwo.view3d, cv = document.getElementById('board').getBoundingClientRect();
         const p = G.pieces.find(q => q.alive && q.side === 'w' && q.type === 'p' && Math.abs(q.x-3.5) < .2), tx = p.x+.18, ty = p.y-2.1;
@@ -392,6 +395,42 @@ async function v4Check(chrome) {
 }
 
 // v4.2: the website in a real browser, served by the real server with an in-memory database
+// The Puzzles page on a phone, worked by dragging: a mate, a defence, a two-launch mate and one wrong try. It only warns,
+// so it never holds up a deploy. Runs with the phone size already set.
+export async function puzzlePhoneCheck({ c, ev, until, shot, base, getPuzzle }) {
+  const bad = [], $ = id => `document.getElementById('${id}')`, mode = m => `C2Puzzles.mode === '${m}'`;
+  const mouse = (type, [x, y], buttons) => c.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons, clickCount: 1 });
+  await c.send('Page.navigate', { url: base + '/puzzles' });
+  if (!await until(`!!window.C2Puzzles && !!C2Puzzles.game`, 15000)) return ['the page did not open'];
+  // where a board spot is on the screen
+  const spot = (x, y) => ev(`(() => { const r = ${$('pz-canvas')}.getBoundingClientRect(); return [r.left + ${x} / 8 * r.width, r.top + ${y} / 8 * r.height]; })()`);
+  const launch = async m => {
+    await ev(`${$('pz-canvas')}.scrollIntoView({ block: 'center' })`);
+    const from = await ev(`(p => [p.x, p.y])(C2Puzzles.game.pieces[${m.i}])`), a = await spot(...from), b = await spot(m.x, m.y);
+    await mouse('mousePressed', a, 1); await mouse('mouseMoved', [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 1); await mouse('mouseMoved', b, 1); await mouse('mouseReleased', b, 0);
+    if (await ev(`${$('btn-launch')}.disabled`)) return false;
+    await ev(`${$('btn-launch')}.click()`);
+    return until(`${mode('solve')} || ${mode('done')}`, 15000);
+  };
+  const fit = await ev(`(() => { const r = ${$('pz-canvas')}.getBoundingClientRect(), b = ${$('btn-launch')}.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.left), Math.round(b.height), innerWidth, document.documentElement.scrollWidth]; })()`);
+  if (fit[0] < 390 * .85 || fit[1] < 0) bad.push('the board is ' + fit[0] + 'px wide on a 390px phone');
+  if (fit[2] < 40) bad.push('the Launch button is only ' + fit[2] + 'px high');
+  if (fit[4] > 391) bad.push('the page is ' + fit[4] + 'px wide on a 390px phone');
+  for (const id of ['return-fire', 'pin-the-queen', 'make-way']) {
+    const pz = getPuzzle(id); if (!pz) { bad.push('no puzzle called ' + id); continue; }
+    await ev(`C2Puzzles.load(C2Puzzles.puzzles.find(p => p.id === '${id}'))`); await until('!C2Puzzles.board.busy', 3000);
+    if (id === 'make-way') { // a wrong try is refuted, and the position comes back
+      if (!await launch(pz.wrong[0].line[0]) || !await ev(`${$('pz-status')}.className.includes('bad')`)) bad.push(id + ': the wrong try was not turned down: ' + await ev(`${$('pz-status')}.textContent`));
+      await ev(`${$('btn-reset')}.click()`);
+    }
+    await shot('phone-puzzle-' + id + '.png');
+    for (const m of pz.solution) if (!await launch(m)) { bad.push(id + ': the answer could not be launched by dragging'); break; }
+    if (!await ev(`${$('pz-status')}.className.includes('ok') && !${$('pz-why')}.hidden`)) bad.push(id + ' was not solved by its answer: ' + await ev(`${$('pz-status')}.textContent`));
+    await shot('phone-puzzle-' + id + '-solved.png');
+  }
+  return bad;
+}
+
 async function siteCheck(chrome) {
   const { createRequire } = await import('node:module');
   const req = createRequire(import.meta.url), http = req('node:http');
@@ -483,7 +522,9 @@ async function siteCheck(chrome) {
       const bad = a.filter(x => { const q = x.getBoundingClientRect(); return q.left < -1 || q.right > innerWidth + 1 || q.width < 40 || q.height < 44; }); return bad.length ? 'cut off or too small: ' + bad.map(x => x.textContent).join(', ') : ''; })()`);
     if (tabs) errors.push('phone: the tab bar: ' + tabs);
     const wide = await ev(`[innerWidth, document.documentElement.scrollWidth].join('/')`);
-    if (wide !== '390/390') console.log('WARN: chess-two: site: phone: the home page is wider than the screen: ' + wide);
+    if (wide !== '390/390') console.log('WARN: chess-two: site: phone: the home page is wider than the screen: ' + wide + ' because of ' + await ev(`[...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > 391; }).slice(0, 8).map(e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + '.' + String(e.className).split(' ')[0] + ' ' + Math.round(e.getBoundingClientRect().right)).join(', ')`));
+    // the puzzles, by dragging
+    for (const m of await puzzlePhoneCheck({ c, ev, until, shot, base, getPuzzle: req(join(ROOT, 'server', 'puzzle-catalog.js')).getPuzzle }).catch(e => ['the check broke: ' + e.message])) console.log('WARN: chess-two: site: phone puzzles: ' + m);
     // a first game: runs by itself, with a tip that sits on screen above the board
     await c.send('Page.navigate', { url: base + '/chess-two/?first=1' });
     if (!await until(`!!(window.ChessTwo && ChessTwo.G.st.running && document.getElementById('coach'))`, 15000)) errors.push('phone: the first game did not start by itself with tips');
@@ -537,6 +578,7 @@ async function siteCheck(chrome) {
       // measured once the sheet has stopped moving
       await until(`document.querySelector('.pv-box').getAnimations().every(a => a.playState === 'finished')`, 3000);
       const bar = await ev(`document.querySelector('.pv-buy').getBoundingClientRect().bottom`);
+      if (bar > H + 1) errors.push(name + ': the shop is too wide because of: ' + await ev(`[...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > ${W} + 1; }).slice(0, 8).map(e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + '.' + String(e.className).split(' ')[0] + ' ' + Math.round(e.getBoundingClientRect().right)).join(', ')`));
       if (bar > H + 1) errors.push(name + ': the preview\u2019s buy bar is below the screen: ends at ' + Math.round(bar) + ' of ' + H + ', window ' + await ev(`innerWidth + 'x' + innerHeight + ', page ' + document.documentElement.scrollWidth + ' wide'`));
       await sleep(300); await shot(`shop-preview-${name}-2d.png`);
       await ev(`document.querySelector('.pv [data-dim="3d"]').click()`);

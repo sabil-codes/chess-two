@@ -48,6 +48,11 @@ function locked(db, uid, puzzleId, now = Date.now()){
   const r = resultOf(db, uid, day);
   return !(r && r.status !== 'open');
 }
+// the puzzle that is closed on the Puzzles page for this visitor today, or null
+function closedToday(db, uid, now = Date.now()){
+  const row = db.prepare('SELECT puzzle_id FROM daily_puzzles WHERE day = ?').get(Q.siteDay(now));
+  return row && locked(db, uid, row.puzzle_id, now) ? row.puzzle_id : null;
+}
 // for the Today list
 function brief(db, uid, now){
   const day = Q.siteDay(now), r = view(resultOf(db, uid, day));
@@ -190,4 +195,4 @@ function dailyRouter(db, now = Date.now){
   return r;
 }
 
-module.exports = { dailyRouter, pick, judge, playLine, hintsOf, locked, brief, numberOf, MAX_TRIES, WEEK };
+module.exports = { dailyRouter, pick, judge, playLine, hintsOf, locked, closedToday, brief, numberOf, MAX_TRIES, WEEK };

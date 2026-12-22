@@ -33,6 +33,7 @@ const community = require('./community.js');
 const { tx } = require('./db.js');
 const { eloUpdate, START } = require('./ratings.js');
 const { sameOrigin } = require('./limits.js');
+const { trackSafe } = require('./quests.js');
 
 // time controls: minutes + seconds added per move
 const TCS = Object.fromEntries(['1+0', '3+2', '5+0', '10+0', '15+10', '30+0'].map(k => {
@@ -451,6 +452,8 @@ function createChess(opts){
     if (winner){
       try { elo = recordGame(db, { id: g.id, white: g.white, black: g.black, winner, reason, rated: g.rated, tc: g.tc, moves: g.moves, startedAt: g.startedAt, endedAt: now() }); }
       catch (e) { console.error('regular chess game not saved', e); }
+      // a day with a real game on it keeps the streak going; no quest counts this kind, so it pays nothing
+      if (elo && g.moves.length >= 4) for (const s of ['w', 'b']) if (!g.sims[s]) trackSafe(db, player(g, s).id, [['chess', g.id]], now());
     }
     both(g, { t: 'over', id: g.id, result: { winner, code, reason }, elo: g.rated ? elo : null, clock: g.clock, saved: !!elo });
     for (const u of [g.white, g.black]) for (const [k, f] of finished) if (f.white.id === u.id || f.black.id === u.id) finished.delete(k);

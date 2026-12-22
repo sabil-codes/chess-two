@@ -668,7 +668,7 @@ function pickPiece(m){
   }
   return best;
 }
-let lastReq = null;
+let lastReq = null, dragPtr = null; // the finger (or mouse) that holds a piece: another one touching the board changes nothing
 function say(text, p){ st.msg = {text,x:p.x,y:p.y,t:1.1}; }
 function tryLaunch(){
   const p = st.sel, a = st.aim;
@@ -693,7 +693,7 @@ function tryLaunch(){
 const live = () => st.running && !st.paused && !st.over && st.count <= 0;
 canvas.addEventListener('pointerdown', e => {
   if (boot < 1){ boot = 1; introDone(); return; }
-  if (!live() || e.button === 2) return;
+  if (!live() || e.button === 2 || (st.drag && st.sel && e.pointerId !== dragPtr)) return;
   const m = toBoard(e,true); st.mouse = m;
   if (qteMine()){
     const q = st.qte.takers.find(z => z.alive && Math.hypot(z.x-m.x,z.y-m.y) < R*1.6);
@@ -702,7 +702,7 @@ canvas.addEventListener('pointerdown', e => {
   const p = pickPiece(m);
   const tight = p && Math.hypot(p.x-m.x,p.y-m.y) <= G.rad(p);
   if (p && (!st.sel || (tight && p.side === st.sel.side))){
-    st.sel = p; st.aim = null; st.drag = true; st.boost = 1; drag = [[performance.now(),m.x,m.y]];
+    st.sel = p; st.aim = null; st.drag = true; dragPtr = e.pointerId; st.boost = 1; drag = [[performance.now(),m.x,m.y]];
     canvas.setPointerCapture(e.pointerId);
   } else if (st.sel){
     st.aim = boosted(aimAt(st.sel,m.x,m.y));
@@ -710,14 +710,16 @@ canvas.addEventListener('pointerdown', e => {
   }
 });
 canvas.addEventListener('pointermove', e => {
+  if (st.drag && e.pointerId !== dragPtr) return;
   const m = toBoard(e,true,st.sel); st.mouse = m;
   if (st.drag){ drag.push([performance.now(),m.x,m.y]); if (drag.length > 20) drag.shift(); st.boost = boostOf(dragSpeed()); }
   st.hover = live() ? pickPiece(m) : null;
   if (st.sel) st.aim = boosted(aimAt(st.sel,m.x,m.y));
   canvas.style.cursor = st.hover ? 'grab' : 'crosshair';
 });
+canvas.addEventListener('pointercancel', e => { if (st.drag && e.pointerId === dragPtr){ st.drag = false; st.sel = st.aim = st.mouse = null; st.boost = 1; drag = []; } }); // the system took the touch: no launch
 canvas.addEventListener('pointerup', e => {
-  if (!st.drag) return;
+  if (!st.drag || e.pointerId !== dragPtr) return;
   const m = toBoard(e,true,st.sel);
   drag.push([performance.now(),m.x,m.y]); st.boost = boostOf(dragSpeed());
   if (st.sel){ st.mouse = m; st.aim = boosted(aimAt(st.sel,m.x,m.y)); }
@@ -726,11 +728,12 @@ canvas.addEventListener('pointerup', e => {
 });
 canvas.addEventListener('pointerleave', () => { if (!st.drag) st.mouse = null; st.hover = null; });
 canvas.addEventListener('contextmenu', e => { e.preventDefault(); st.sel = null; st.aim = null; });
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b) b.blur(); });
+document.addEventListener('click', e => { const b = e.detail && e.target.closest && e.target.closest('button'); if (b) b.blur(); }); // a pointer's click only: Space goes back to the game, and keyboard players keep their place
 window.addEventListener('keydown', e => {
   const tag = e.target.tagName;
   if (tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'INPUT') return;
-  if (tag === 'BUTTON' && e.key === ' '){ e.preventDefault(); togglePause(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return; // the browser's own shortcuts, and a key held down
+  if (e.key === ' ' && (tag === 'BUTTON' || tag === 'SUMMARY' || tag === 'A')) return; // Space presses the button that has the focus
   if (e.key === 'Escape'){ st.sel = null; st.aim = null; }
   else if (e.key === ' '){ e.preventDefault(); togglePause(); }
   else if ((e.key === 'n' || e.key === 'N') && !(NET && NET.role !== 'host')) startGame();
@@ -1706,7 +1709,7 @@ function afterGame(me){
   const A = window.SquarelessAfterGame, R0 = NET && NET.ranked; if (!A || !st.over || (NET && !R0) || (R0 && R0.boss)) return;
   if (R0 && R0.arena && TP()) TP().over(R0,NET.side);
   try { A.over({G, side: me, story: !!STORY, online: R0 ? {id: R0.id, arena: R0.arena, mode: R0.mode, rated: R0.rated, opponent: (NET.side === 'w' ? R0.black : R0.white).username} : null,
-    rematch: (id, mode) => { rkLeave(true); try { history.replaceState(null,'','?challenge='+encodeURIComponent(id)); } catch (e) {} boot = 1; rkStart(mode,id); }}); } catch (e) {}
+    rematch: (id, mode) => { boot = 1; rkStart(mode,id); try { history.replaceState(null,'','?challenge='+encodeURIComponent(id)); } catch (e) {} }}); } catch (e) {}
 }
 function startGame(){
   if (window.SquarelessAfterGame) window.SquarelessAfterGame.clear();
@@ -1716,9 +1719,7 @@ function startGame(){
   const gd = gsiStart(false); if (gd && !NET) st.count = Math.max(START_T,gd+.5);
   st.startedAt = performance.now(); buddyRefresh();
   battleMusic();
-  STORY_SENT = false; delete el('ov-btn').dataset.story;
-  if (STORY && SITE_USER) fetch('/api/story/'+encodeURIComponent(STORY.o.id)+'/start',{method:'POST',headers:{'content-type':'application/json'},body:'{}'})
-    .then(r => r.json()).then(d => { STORY_TICKET = d && d.ticket || null; }).catch(() => { STORY_TICKET = null; });
+  STORY_SENT = false; delete el('ov-btn').dataset.story; storyTicket();
   el('pause').textContent = 'Pause';
   el('ov-quip').hidden = true;
   el('overlay').hidden = true;
@@ -2076,7 +2077,12 @@ async function netJoin(code){
 }
 function netSend(it){
   if (!NET || NET.role !== 'guest') return;
-  if (NET.ranked){ if ((it.k === 'l' || it.k === 'e') && RK && RK.ws.readyState === 1) RK.ws.send(JSON.stringify(Object.assign({t:'req'},it))); return; }
+  if (NET.ranked){
+    if (it.k !== 'l' && it.k !== 'e') return;
+    if (RK && RK.ws.readyState === 1) RK.ws.send(JSON.stringify(Object.assign({t:'req'},it)));
+    else if (st.running && !st.over) st.msg = {text:'Not connected right now',x:4,y:4,t:1.4};
+    return;
+  }
   it.s = ++NET.seq; NET.q.push(it); if (NET.q.length > 6) NET.q.shift();
   NET.r.presence({c2:'guest',code:NET.code,q:NET.q}).catch(() => {});
 }
@@ -2190,18 +2196,62 @@ function rkStart(mode, challenge){
   if (RK) rkLeave(true);
   if (NET) netLeave(true);
   audioInit();
-  const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://')+location.host+'/ws');
-  RK = {ws, mode, challenge, arena:challenge ? null : ARENA, state:'connecting', opened:false};
+  RK = {ws:null, mode, challenge, arena:challenge ? null : ARENA, state:'connecting', opened:false, tries:0};
   rkUi(); rkStatus('Connecting\u2026');
-  ws.onopen = () => { RK.opened = true; };
+  rkConnect();
+}
+function rkConnect(){
+  const ws = RK.ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://')+location.host+'/ws');
+  RK.opened = false;
+  ws.onopen = () => { if (RK && RK.ws === ws) RK.opened = true; };
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (RK && RK.ws === ws) rkMsg(m); };
-  ws.onclose = () => {
+  ws.onclose = e => {
     if (!RK || RK.ws !== ws) return;
-    if (!RK.opened && !(RK.arena && SITE_USER)){ rkLeave(true); rkNeedPlayer(mode, challenge); return; }
-    if (RK.state === 'playing'){ rkStatus('Connection lost. Reconnecting\u2026'); setTimeout(() => { if (RK && RK.ws === ws) rkReconnect(); },1500); return; }
-    if (RK.arena && RK.state !== 'over'){ rkStatus('Connection lost. Reconnecting\u2026'); setTimeout(() => { if (RK && RK.ws === ws) rkStart(mode); },2000); return; }
-    if (RK.state !== 'over'){ rkLeave(true); rkStatus('Disconnected. Try again in a moment.'); }
+    const {mode, challenge} = RK;
+    // in a game: keep the board and keep trying. The server holds the game for a minute (server/live.js disconnectMs).
+    // Waiting for one: a few tries, then the search or the challenge starts again by itself.
+    // A tournament goes on without you, so its page keeps trying as well.
+    const tries = RK.state === 'playing' || (RK.arena && RK.state !== 'over') ? 40 : RK.state === 'queued' ? 6 : 0;
+    if (tries && e.code !== 4001 && ++RK.tries <= tries){
+      RK.re = true; rkStatus('Connection lost. Reconnecting\u2026');
+      setTimeout(() => { if (RK && RK.ws === ws) rkConnect(); },Math.min(5000,700*RK.tries)); return;
+    }
+    if (RK.state === 'playing' && e.code !== 4001){ rkStatus('The connection keeps dropping. Reload the page to try again.'); return; }
+    if (!RK.opened || e.code === 4001){ rkRefused(mode, challenge); return; }
+    if (RK.state !== 'over'){ rkLeave(true); rkClosed('Disconnected. Try again in a moment.'); }
   };
+}
+// the server didn't take the connection: signed out since the page opened, or no way through just now
+async function rkRefused(mode, challenge){
+  const me = RK; let d = null;
+  try { d = await (await fetch('/api/session')).json(); } catch (e) {}
+  if (RK !== me) return;
+  RK.state = 'over'; rkLeave(true); // 'over': a challenge that is still open stays open
+  if (d && !d.user){ SITE_USER = null; rkNeedPlayer(mode, challenge); } else rkClosed('Couldn\u2019t connect. Try again in a moment.');
+}
+// a search or a connection that ended by itself: say so, and give the card its Start button back
+function rkClosed(text){
+  rkStatus(C2esc(text)); if (el('overlay').hidden) return;
+  cardReset(); el('ov-title').textContent = 'Squareless Chess'; el('ov-text').textContent = text; el('ov-btn').textContent = 'Start game'; el('ov-btn').hidden = false;
+}
+// the game finished while this page was cut off: show how it went, and don't look for another by itself
+function rkMissed(){
+  const id = NET.ranked.id, me = RK; RK.state = 'over'; RK.re = false; rkUi(); st.running = false; st.sel = st.aim = null;
+  try { RK.ws.close(); } catch (e) {}
+  rkStatus('The game ended while you were away.');
+  cardReset(); el('ov-title').textContent = 'Game over'; el('ov-text').textContent = 'The game ended while you were away.';
+  el('ov-btn').textContent = NET.ranked.arena ? 'Next game' : NET.ranked.challenge ? 'Back to friends' : 'Play another'; el('ov-btn').hidden = false; el('overlay').hidden = false;
+  if (NET.ranked.arena && TP()) TP().over(NET.ranked,NET.side); // its points, your place and the next game
+  fetch('/api/after-game?id='+encodeURIComponent(id)).then(r => r.ok ? r.json() : null).then(n => {
+    if (n && RK === me) el('ov-title').textContent = n.result === 1 ? 'You win' : n.result === 0 ? n.opponent+' wins' : 'Draw';
+  }).catch(() => {});
+}
+// the result card's leftovers (the big word, falling pixels, what its button did) go before it says something new
+function cardReset(){
+  const o = el('overlay'), b = el('ov-btn');
+  resultClear(); delete o.dataset.result; el('ov-pose').hidden = true; el('ov-quip').hidden = true;
+  delete b.dataset.close; delete b.dataset.story;
+  if (window.SquarelessAfterGame) window.SquarelessAfterGame.clear();
 }
 // not logged in: offer to play as a guest right here (a generated name with a real rating), or log in
 function rkNeedPlayer(mode, challenge){
@@ -2211,11 +2261,9 @@ function rkNeedPlayer(mode, challenge){
     e.preventDefault();
     const r = await fetch('/api/guest',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}).catch(() => null);
     if (!r || !r.ok){ const d = r ? await r.json().catch(() => ({})) : {}; rkStatus(C2esc(d.error || 'Couldn\u2019t start a guest player. Try again.')); return; }
-    const d = await r.json(); SITE_USER = d; el('sitebar-me').textContent = d.username; el('sitebar-me').href = '/u?name='+encodeURIComponent(d.username);
-    chPoll(); rkStart(mode, challenge);
+    signedIn(await r.json()); rkStart(mode, challenge);
   });
 }
-function rkReconnect(){ const m = RK.mode, s = RK.state, c = RK.challenge; rkStart(m,c); RK.state = s === 'playing' ? 'connecting' : s; RK.re = s === 'playing'; }
 const RK_IDLE = 'A rated game against someone near your level. The server referees, and your Elo changes.';
 function chWaitText(c){
   const me = SITE_USER && SITE_USER.username.toLowerCase(), them = c.from.username.toLowerCase() === me ? c.to.username : c.from.username;
@@ -2226,8 +2274,10 @@ function chWaitText(c){
 function rkMsg(m){
   if (m.t === 'watch' || m.t === 'over'){ const to = RK.ws, a = window.SquarelessWatchLast = [m, x => { if (to.readyState === 1) to.send(JSON.stringify(x)); }]; if (window.SquarelessWatchShare) window.SquarelessWatchShare.msg(...a); } // who can watch (site/watch-share.js)
   if (m.t === 'hello'){
+    RK.tries = 0;
     if (m.game) return rkBegin(m.game);
     if (RK.mode === 'boss' && RK.re){ location.href = '/boss?after='; return; } // the game ended while we were away: don't start another
+    if (RK.re && NET && NET.ranked) return rkMissed();
     if (RK.mode === 'boss') RK.ws.send(JSON.stringify({t:'boss'}));
     else if (RK.challenge) RK.ws.send(JSON.stringify({t:'join',challenge:RK.challenge}));
     else if (RK.arena){ RK.ws.send(JSON.stringify({t:'arena',id:RK.arena,back:ARENA_BACK})); ARENA_BACK = false; }
@@ -2236,14 +2286,14 @@ function rkMsg(m){
     const wait = m.state === 'waiting' || m.state === 'early';
     RK.state = wait ? 'queued' : 'over'; if (m.mode) RK.mode = m.mode; rkUi();
     if (!wait){ RK.ws.onclose = null; try { RK.ws.close(); } catch (e) {} }
-    if (window.SquarelessAfterGame) window.SquarelessAfterGame.clear();
-    el('rk-title').textContent = 'Tournament'; el('rk-cancel').textContent = 'Leave'; el('ov-quip').hidden = true;
+    cardReset();
+    el('rk-title').textContent = 'Tournament'; el('rk-cancel').textContent = 'Leave';
     rkStatus(C2esc(m.name || m.error || '')); if (TP()) TP().show(m);
   } else if (m.t === 'waiting'){
     RK.state = 'queued'; RK.c = m.c; RK.mode = m.c.mode; rkUi();
     el('rk-cancel').textContent = 'Cancel challenge'; el('rk-title').textContent = 'Challenge';
     rkStatus(C2esc(chWaitText(m.c)));
-    if (window.SquarelessAfterGame) window.SquarelessAfterGame.clear();
+    cardReset();
     el('ov-title').textContent = 'Challenge';
     el('ov-text').textContent = chWaitText(m.c);
     el('ov-btn').textContent = 'Cancel'; el('ov-btn').hidden = false; el('overlay').hidden = false;
@@ -2254,16 +2304,16 @@ function rkMsg(m){
         const them = m.c.from.username.toLowerCase() === (SITE_USER && SITE_USER.username.toLowerCase()) ? m.c.to.username : m.c.from.username;
         const why = m.c.status === 'declined' ? them+' declined the challenge.' : m.c.status === 'expired' ? 'The challenge expired.' : 'The challenge was cancelled.';
         RK.state = 'over'; rkLeave(true); rkStatus(C2esc(why)+' <a href="/friends">Challenge someone</a>');
-        el('ov-title').textContent = 'Challenge'; el('ov-text').textContent = why; el('ov-btn').textContent = 'OK'; el('ov-btn').dataset.close = '1'; el('overlay').hidden = false;
+        cardReset(); el('ov-title').textContent = 'Challenge'; el('ov-text').textContent = why; el('ov-btn').textContent = 'OK'; el('ov-btn').dataset.close = '1'; el('overlay').hidden = false;
       }
     } else if (m.c.status === 'pending' && SITE_USER && m.c.to.username.toLowerCase() === SITE_USER.username.toLowerCase()) chPoll();
   } else if (m.t === 'error' && (RK.challenge || RK.mode === 'boss') && RK.state !== 'playing'){
     const err = m.error, bs = RK.mode === 'boss'; RK.state = 'over'; rkLeave(true); rkStatus(C2esc(err)+(bs ? ' <a href="/boss">Back to the boss</a>' : ' <a href="/friends">Challenge someone</a>'));
-    el('ov-title').textContent = bs ? 'Weekly boss' : 'Challenge'; el('ov-text').textContent = err; el('ov-btn').textContent = 'OK'; el('ov-btn').dataset.close = '1'; el('overlay').hidden = false;
+    cardReset(); el('ov-title').textContent = bs ? 'Weekly boss' : 'Challenge'; el('ov-text').textContent = err; el('ov-btn').textContent = 'OK'; el('ov-btn').dataset.close = '1'; el('overlay').hidden = false;
   } else if (m.t === 'queued'){
     RK.state = 'queued'; RK.t0 = performance.now(); rkUi();
     rkStatus('Finding a '+MODE_NAME[RK.mode]+' opponent near your rating\u2026');
-    if (window.SquarelessAfterGame) window.SquarelessAfterGame.clear();
+    cardReset();
     el('ov-title').textContent = 'Finding a match';
     el('ov-text').textContent = 'Looking for a '+MODE_NAME[RK.mode]+' opponent near your rating. This usually takes a moment.';
     quip('waiting');
@@ -2281,7 +2331,7 @@ function rkMsg(m){
     const mine = NET && NET.ranked ? NET.side : null, before = NET && NET.ranked && NET.ranked.rated ? (mine === 'w' ? NET.ranked.white.elo : NET.ranked.black.elo) : null;
     if (NET && NET.ranked && !NET.ranked.rated){ rkStatus('Game over. It was unrated, so ratings didn\u2019t change. <a href="/friends">Challenge someone</a>'); NET.ranked.note = 'Unrated game.'; }
     fetch('/api/session').then(r => r.json()).then(d => {
-      if (!d.user || before === null) return;
+      if (!d.user || before === null || !NET || !NET.ranked) return;
       const now = RK && RK.mode === 'turns' ? d.user.elo_turns : d.user.elo_realtime, diff = now-before;
       rkStatus('Game over. Your '+MODE_NAME[NET.ranked.mode]+' rating: <b>'+now+'</b> ('+(diff >= 0 ? '+' : '')+diff+').');
       if (NET && NET.ranked){ NET.ranked.note = 'Your rating: '+now+' ('+(diff >= 0 ? '+' : '')+diff+').'; if (!el('overlay').hidden) el('ov-text').textContent = st.reason+' '+NET.ranked.note; }
@@ -2295,7 +2345,7 @@ function rkMsg(m){
 // a win can be a promotion: once the result has had its moment, site/rankup.js shows it (and says nothing when there is none)
 function rankUp(){
   if (!ON_SITE || !SITE_USER || !st.over) return; // a rematch already started: the next page or game shows it
-  const go = () => window.SquarelessRankUp && window.SquarelessRankUp.check().then(shown => { if (shown) fetch('/api/me/buddy').then(r => r.json()).then(d => { if (d && d.buddy && AVS()){ MY_AV = AVS().sanitize(d.buddy); buddyRefresh(); } }).catch(() => {}); });
+  const go = () => window.SquarelessRankUp && window.SquarelessRankUp.check(() => st.over).then(shown => { if (shown) fetch('/api/me/buddy').then(r => r.json()).then(d => { if (d && d.buddy && AVS()){ MY_AV = AVS().sanitize(d.buddy); buddyRefresh(); } }).catch(() => {}); });
   if (window.SquarelessRankUp) return go();
   const sc = document.createElement('script'); sc.src = ASSET('rankup.js'); sc.onload = go; document.head.appendChild(sc);
 }
@@ -2386,6 +2436,15 @@ function storyInit(){
   b.innerHTML = '<b>Story mode</b> \u00b7 '+(STORY.ch.label ? C2esc(STORY.ch.label) : 'Chapter '+STORY.ch.n)+': '+C2esc(STORY.ch.title)+'<br>'+C2esc(STORY.o.name)+', '+C2esc(STORY.o.title)+' (rating '+STORY.o.rating+')'+(STORY.o.place ? '<br>'+C2esc(STORY.o.place.city)+', '+C2esc(STORY.o.place.year) : '')+(M.note ? '<br><i>'+C2esc(M.note)+'</i>' : '')+' <a href="/story">Back to the story</a>';
   if (M.note && !st.running && !NET) el('ov-text').textContent = M.note;
   setNames(); buddyRefresh();
+  if (st.running && !st.over && !STORY_TICKET) storyTicket();
+}
+// a win counts with a ticket from the start of its game. The game can start before the page knows who is playing or has
+// the story's file, so this waits for the first and runs again after the second.
+function storyTicket(){
+  STORY_TICKET = null; if (!STORY || !ON_SITE || NET) return;
+  const game = st.startedAt;
+  SESSION.then(() => SITE_USER && fetch('/api/story/'+encodeURIComponent(STORY.o.id)+'/start',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}))
+    .then(r => r && r.json()).then(d => { if (st.startedAt === game) STORY_TICKET = d && d.ticket || null; }).catch(() => {});
 }
 // a story match can start from its own position and settings (content/story/places.json): only settings the engine
 // already has, laid over the official rules, and never saved as the player's own
@@ -2432,12 +2491,14 @@ function bossOver(){
   }).catch(() => {});
 }
 function storyOver(){
-  if (!STORY || !st.over || STORY_SENT) return;
+  if (!STORY || !st.over || STORY_SENT || NET) return;
   STORY_SENT = true;
   const won = st.over === 'w', back = '/story?after='+encodeURIComponent(STORY.o.id)+'&won='+(won ? 1 : 0);
   el('ov-btn').textContent = 'Back to the story'; el('ov-btn').dataset.story = back;
+  if (won && SITE_USER && !STORY_TICKET) el('ov-text').textContent += ' This win couldn\u2019t be saved: the site didn\u2019t answer when the game started.';
   if (won && SITE_USER && STORY_TICKET) fetch('/api/story/'+encodeURIComponent(STORY.o.id)+'/win',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ticket:STORY_TICKET})})
     .then(r => r.json()).then(d => { try { sessionStorage.setItem('squareless-story-result', JSON.stringify(d)); } catch (e) {}
+      if (d && d.error) el('ov-text').textContent += ' This win isn\u2019t saved. '+d.error;
       if (d && d.first) el('ov-text').textContent += ' First win: +'+d.coins+' Coins'+(d.xp ? ', +'+d.xp+' Battle Pass XP' : '')+(d.kit ? ', the '+d.kit.name+' kit' : '')+(d.intro ? ', the '+d.intro.name+' intro' : '')+'.';
       if (d && d.balance !== undefined && window.C2 && C2.setCoins) C2.setCoins(d.balance); }).catch(() => {});
 }
@@ -2799,7 +2860,8 @@ function draw3d(){
 }
 const C2esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function rkBegin(game){
-  if (window.SquarelessAfterGame) window.SquarelessAfterGame.clear();
+  if (RK.re && NET && NET.ranked && NET.ranked.id === game.id){ RK.re = false; rkStatus(rkPlaying()); return; } // back after a dropped connection: the board is still here
+  RK.re = false; cardReset();
   RK.state = 'playing'; rkUi(); if (TP()) TP().begin(game);
   el('rk-title').textContent = game.boss ? 'Weekly boss' : game.arena ? 'Tournament' : game.rated ? 'Ranked' : 'Unrated';
   NET = {role:'guest',side:game.side,ranked:Object.assign({me:(game.side === 'w' ? game.white : game.black).id, challenge:!!RK.challenge},game),code:null,r:null,seq:0,q:[],got:true,wait:false};
@@ -2808,11 +2870,11 @@ function rkBegin(game){
   setup(); st.running = true; setNames(); netUi(); syncRulesText(); legendGame();
   el('overlay').hidden = true;
   rkStatus(rkPlaying());
-  if (game.arena && !RK.re) rkStatus(rkPlaying()+' Make your first move within '+Math.round(game.arena.firstMoveMs/1000)+' seconds, or the game goes to your opponent.');
-  if (!RK.re) el('chat-log').textContent = '';
-  if (!RK.re && !INTRO_STILL){ if (gsiStart(true)) boot = 1; else { boot = 0; introStart(); } } // an equipped intro, else the opening, under the server's 3 s countdown; not on a reconnect
+  if (game.arena) rkStatus(rkPlaying()+' Make your first move within '+Math.round(game.arena.firstMoveMs/1000)+' seconds, or the game goes to your opponent.');
+  el('chat-log').textContent = '';
+  if (!INTRO_STILL){ if (gsiStart(true)) boot = 1; else { boot = 0; introStart(); } } // an equipped intro, else the opening, under the server's 3 s countdown
   if (game.boss) bossBegin();
-  buddyRefresh();
+  buddyRefresh(); battleMusic();
 }
 function rkLeave(quiet){
   const r = RK; RK = null;
@@ -2855,7 +2917,7 @@ el('save-official').addEventListener('click', async () => {
 });
 // On the website every game starts from the official rules, and only the admin sees House rules (to change them and
 // save them as official). Away from the site (a saved copy, Claude) House rules stay open to everyone.
-let IS_ADMIN = false, SITE_USER = null;
+let IS_ADMIN = false, SITE_USER = null, SESSION = Promise.resolve();
 const BOSS_GAME = new URLSearchParams(location.search).get('boss') === '1';
 const SITE_FRIEND_CODE = /^#play-[a-z0-9]{5}$/.test(location.hash); // an old game-code invite link still works
 const OFFICIAL = ON_SITE ? fetch('/api/rules/official').then(r => r.json()).catch(() => null) : null;
@@ -2872,14 +2934,20 @@ async function chPoll(){
   if (!SITE_USER || document.hidden) return;
   let d; try { const r = await fetch('/api/challenges'); if (!r.ok) return; d = await r.json(); } catch (e) { return; }
   const box = el('rk-invites');
-  box.innerHTML = RK ? '' : d.incoming.map(c => '<p class="note"><b>'+C2esc(c.from.username)+'</b> challenges you to '+(c.rated ? 'a rated' : 'an unrated')+' '+MODE_NAME[c.mode]+' game.</p>'
+  const free = !RK || RK.state === 'over'; // between games; the last game's card is still up
+  if (RK && RK.state === 'over' && NET && NET.ranked && window.SquarelessAfterGame && SquarelessAfterGame.asked){
+    const o = NET.side === 'w' ? NET.ranked.black : NET.ranked.white; // did the player you just played ask for a rematch?
+    SquarelessAfterGame.asked(d.incoming.find(c => c.from.username === o.username && c.mode === NET.ranked.mode && c.rated === NET.ranked.rated) || null);
+  }
+  const html = !free ? '' : d.incoming.map(c => '<p class="note"><b>'+C2esc(c.from.username)+'</b> challenges you to '+(c.rated ? 'a rated' : 'an unrated')+' '+MODE_NAME[c.mode]+' game.</p>'
     +'<div class="row"><button class="primary" data-ch="accept" data-mode="'+C2esc(c.mode)+'" data-id="'+C2esc(c.id)+'">Play</button><button data-ch="decline" data-id="'+C2esc(c.id)+'">Decline</button></div>').join('');
+  if (box.dataset.html !== html){ box.dataset.html = html; box.innerHTML = html; } // only when it changed, so a button keeps the focus
 }
 el('rk-invites').addEventListener('click', async e => {
   const b = e.target.closest('button[data-ch]'); if (!b) return;
   const id = b.dataset.id, r = await fetch('/api/challenges/'+encodeURIComponent(id)+'/'+b.dataset.ch,{method:'POST',headers:{'content-type':'application/json'},body:'{}'}).catch(() => null);
   if (b.dataset.ch === 'accept' && r && r.ok && b.dataset.mode === 'chess'){ location.href = '/chess?challenge='+encodeURIComponent(id); return; } // regular chess has its own page
-  if (b.dataset.ch === 'accept' && r && r.ok){ el('rk-invites').innerHTML = ''; try { history.replaceState(null,'','?challenge='+encodeURIComponent(id)); } catch (x) {} boot = 1; rkStart('turns',id); }
+  if (b.dataset.ch === 'accept' && r && r.ok){ el('rk-invites').innerHTML = el('rk-invites').dataset.html = ''; boot = 1; if (TP()) TP().quit(); ARENA = null; /* or the tournament's next game would push this one out */ rkStart('turns',id); try { history.replaceState(null,'','?challenge='+encodeURIComponent(id)); } catch (x) {} }
   else chPoll();
 });
 if (ON_SITE){
@@ -2887,16 +2955,22 @@ if (ON_SITE){
   el('tab-tune').hidden = true; el('house-note').hidden = true; el('piece-size-wrap').hidden = true;
   if (!SITE_FRIEND_CODE) el('online').hidden = true; // friends play through challenges on the site (see /friends)
   if (!new URLSearchParams(location.search).get('challenge') && !new URLSearchParams(location.search).get('ranked') && !BOSS_GAME) useOfficial(P.timing).then(() => { if (!st.running){ setup(); st.timing = P.timing; } });
-  fetch('/api/session').then(r => r.json()).then(d => {
+  SESSION = fetch('/api/session').then(r => r.json()).then(d => {
     if (!d.user) return;
-    SITE_USER = d.user;
-    if (d.user.equipped_kit && !KIT_FORCE){ KIT = d.user.equipped_kit; try { localStorage.setItem('chess-two-kit',KIT); } catch (e) {} }
-    kitOptions(); applyBoard(); buddyRefresh();
-    fetch('/api/me/buddy').then(r => r.ok ? r.json() : null).then(b => { if (b && b.buddy){ MY_AV = b.buddy; buddyRefresh(); } }).catch(() => {});
+    signedIn(d.user);
     if (d.user.is_admin){ IS_ADMIN = true; el('save-official').hidden = false; el('tab-tune').hidden = false; el('house-note').hidden = false; el('piece-size-wrap').hidden = false; }
-    el('sitebar-me').textContent = d.user.username; el('sitebar-me').href = '/u?name='+encodeURIComponent(d.user.username);
-    chPoll(); setInterval(chPoll,8000);
   }).catch(() => {});
+}
+// who is playing, from the session or as a guest made on this page: their kit, board, avatar and challenges
+let chTimer = 0;
+function signedIn(u){
+  SITE_USER = u;
+  if (u.equipped_kit && !KIT_FORCE){ KIT = u.equipped_kit; try { localStorage.setItem('chess-two-kit',KIT); } catch (e) {} }
+  kitOptions(); applyBoard(); buddyRefresh();
+  fetch('/api/me/buddy').then(r => r.ok ? r.json() : null).then(b => { if (b && b.buddy){ MY_AV = b.buddy; buddyRefresh(); } }).catch(() => {});
+  el('sitebar-me').textContent = u.username; el('sitebar-me').href = '/u?name='+encodeURIComponent(u.username);
+  chPoll(); clearInterval(chTimer); let n = 0;
+  chTimer = setInterval(() => { if (++n % 3 === 0 || (RK && RK.state === 'over')) chPoll(); },2700); // every 8 s, and quicker right after a game, for a rematch
 }
 
 el('net-host').addEventListener('click', () => { audioInit(); netHost(); });

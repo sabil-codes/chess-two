@@ -150,7 +150,7 @@ main{flex:1;padding:40px 0 80px}
 .features .f-pic{display:block;width:calc(100% + 48px);height:190px;margin:-24px -24px 18px;object-fit:cover;object-position:50% 46%;border-bottom:1px solid var(--line)}
 .features .card p{color:var(--muted);margin-top:8px;font-size:15px}
 .footer{border-top:1px solid var(--line);padding:28px 0;color:var(--faint);font-size:14px}
-.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap} .foot nav{display:flex;flex-wrap:wrap;gap:8px 18px} .foot a{color:var(--muted);text-decoration:none} .foot a:hover{color:var(--ink)}
+.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap} .foot nav{display:flex;flex-wrap:wrap;gap:6px 18px;min-width:0} .foot a{color:var(--muted);text-decoration:none} .foot a:hover{color:var(--ink)}
 
 /* entrance */
 .rise{animation:rise .7s var(--ease) both} .rise.d1{animation-delay:.08s} .rise.d2{animation-delay:.16s} .rise.d3{animation-delay:.24s}
@@ -269,7 +269,18 @@ main{flex:1;padding:40px 0 80px}
 /* with Daily in the menu too, the online count and then the name give way a little sooner; phones have Play in the tab bar */
 @media (max-width:1480px){#online-pill{display:none!important}}
 @media (max-width:1360px){.topbar .who-name,.topbar .who .flag{display:none}}
-@media (max-width:420px){.topbar .brand{font-size:16px}} /* the narrowest phones: Sign up stays on the screen */
 @media (max-width:640px){.topbar .nav{display:none}.topbar .account{margin-left:auto;gap:5px}.topbar .account .btn{padding-inline:9px}
   /* the music button is only its note there, dimmed when off, so Log out stays on the screen */
   #music-toggle{font-size:0;padding-inline:8px}#music-toggle::before{content:"\266B";font-size:17px}#music-toggle[aria-pressed="false"]{opacity:.45}}
+
+/* phones: the brand, the music note, Log in and Sign up have to share 390px. The bar once came out 9px too wide, and a phone then
+   lays the whole page out wider than its screen. Smaller words here, only the mark once you are signed in, and the bar can never
+   widen the page again (clip, not hidden, so nothing that hangs below it is cut) */
+@media (max-width:640px){
+  .topbar{overflow-x:clip}
+  .topbar .container{width:calc(100% - 24px);gap:10px}
+  .topbar .brand{font-size:15px;gap:7px}
+  .topbar:has(.who) .brand{font-size:0;gap:0}
+  .topbar #replay-intro,.topbar .wide-only{display:none}
+}
+@media (max-width:380px){.topbar .brand{font-size:0;gap:0}}

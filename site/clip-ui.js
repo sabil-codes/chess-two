@@ -176,7 +176,7 @@
     }
     return { tape, tick(dt){
       const ps = o.pieces(), over = o.over(); tape.tick(ps, o.live() || over ? dt : 0, over);
-      if (tape.first !== first){ first = tape.first; seen = 0; want = null; early = wasDone = false; overAt = 0; b.hidden = big.hidden = true; if (!open) M.stop(); }
+      if (tape.first !== first){ first = tape.first; seen = 0; want = null; early = wasDone = false; overAt = 0; b.hidden = big.hidden = true; if (open && o.online()) open.close(); /* a rematch began under the sheet, and its clock runs */ if (!open) M.stop(); }
       if (tape.events.length !== seen){ const n = tape.events.filter(e => e.kind === 'capture').length; seen = tape.events.length; if (n){ b.hidden = false; b.classList.remove('new'); void b.offsetWidth; b.classList.add('new'); } }
       const done = !!tape.over && !!over; if (done !== wasDone){ wasDone = done; big.hidden = !done || !K().moments(tape).length; b.hidden = b.hidden || !big.hidden; } // over: one button is enough
       if (done && !early && (overAt += dt) > 2.2){ early = true; ahead(); }

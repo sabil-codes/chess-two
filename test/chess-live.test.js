@@ -87,6 +87,9 @@ test('ranked: two players are paired, checkmate ends it, and only the regular ch
   assert.deepEqual([o.elo.w.after, o.elo.b.after], [1184, 1216]);
   const black = ga.side === 'b' ? a : b, me = (await black.get('/api/chess/me')).json;
   assert.deepEqual([me.elo, me.games, me.recent.length], [1216, 1, 1]);
+  // a real game on a day keeps the streak, and pays nothing: no quest counts regular chess
+  const day = (await black.get('/api/today')).json;
+  assert.equal(day.streak.days, 1); assert.ok(day.quests.every(q => !q.have && !q.done));
   const old = (await black.get('/api/me')).json;
   assert.deepEqual([old.elo_turns, old.elo_realtime, old.games_turns, old.coins], [1200, 1200, 0, old.coins]);
   const g = (await a.get('/api/chess/games/' + ga.id)).json;
@@ -205,7 +208,8 @@ test('a simulated player sits down when nobody is waiting, plays legal moves, an
   A.say({ t: 'queue', tc: '3+2' });
   const g = (await A.next('game')).game, me = g.side, opp = me === 'w' ? g.black : g.white;
   assert.ok(community.find(opp.username)); assert.ok(Math.abs(opp.elo - 1200) <= 150);
-  assert.ok(!/is_bot|sim/i.test(JSON.stringify(g)));
+  // names are left out: julesimorel is one of the simulated players, and has "sim" in it
+  assert.ok(!/is_bot|sim/i.test(JSON.stringify(g).replaceAll(opp.username, '')), JSON.stringify(g));
   const C = require('../engine/chess.js'), game = C.create();
   while (game.list.length < 12 && !game.status().over){
     const ply = game.list.length;
