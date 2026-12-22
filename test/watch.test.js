@@ -193,7 +193,8 @@ test('a fault in watching never touches the game', async t0 => {
 
 test('400 people on one game: all see the same, a stuck one is caught up, and players keep their pace', async () => {
   const t = await start({ live: { speed: 1, countdown: 0.1, disconnectMs: 60000 }, watch: { delay: 200, maxAddress: 1000, opens: 5000 } }), k = await ranked(t, 'realtime'), N = 400;
-  const all = await Promise.all(Array.from({ length: N }, (_, i) => t.watch({ g: k.id, v: 'p' + i })));
+  // they arrive 40 at a time: macOS queues at most 128 new connections and resets the rest of a bigger burst
+  const all = []; while (all.length < N) all.push(...await Promise.all(Array.from({ length: 40 }, (_, i) => t.watch({ g: k.id, v: 'p' + (all.length + i) }))));
   await Promise.all(all.map(W => until(() => W.state))); await until(() => all[0].n === N);
   const room = t.watchers.rooms.get(k.id), stuck = [...room.ws][7]; Object.defineProperty(stuck, 'bufferedAmount', { configurable: true, get: () => 100 * 1024 });
   const g = k.g(), t0 = Date.now(), tick0 = g.game.st.tick, snaps0 = k.A.ws.inbox.filter(is('snap')).length, bytes0 = all[0].bytes, cpu0 = process.cpuUsage(); let n = 0;
