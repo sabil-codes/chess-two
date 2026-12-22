@@ -52,15 +52,15 @@
     function fresh(step){
       g = E.createGame({ params: Object.assign({}, E.DEFAULTS, { timing: 'realtime', energyStart: 10, energyMax: 10, cooldown: 0, checkTime: 0, qteTime: 0 }), hooks: { burst: (x, y, c) => { if (c === 'hit') rings.push({ x, y, t: 0 }); } } });
       g.setup();
-      for (const p of g.pieces) p.alive = false; // only the three pieces of the lesson stay
+      for (const p of g.pieces) p.alive = false; // only the pieces of the lesson stay
       const put = (type, side, x, y) => { const p = g.pieces.find(q => !q.alive && q.type === type && q.side === side); Object.assign(p, { alive: true, x, y, moved: true, trail: [] }); return p; };
-      rook = put('r', 'w', 2.2, step ? 2.4 : 6); king = put('k', 'b', 6, 2.4);
+      rook = put('r', 'w', 2.2, step ? 2.4 : 6); king = put('k', 'b', 6, 2.4); put('k', 'w', 7.6, 7.6); // White needs a king too: it waits out of view
       pawn = step ? null : put('p', 'b', 2.2, 2.4);
       goal = step ? king : pawn; aim = drag = null; idle = 0; g.st.running = true;
     }
     const at = e => { const r = cv.getBoundingClientRect(); return { x: V.x + (e.clientX - r.left) / r.width * V.n, y: V.y + (e.clientY - r.top) / r.height * V.n }; };
     const free = () => !won && !rook.mv;
-    function shoot(a){ if (a && !g.launchError(rook, a)){ first = false; g.launch(rook, a); if (window.SquarelessSfx) window.SquarelessSfx.play('whoosh'); } aim = null; }
+    function shoot(a){ g.energy.w = 10; /* practice throws are free */ if (a && !g.launchError(rook, a)){ first = false; g.launch(rook, a); if (window.SquarelessSfx) window.SquarelessSfx.play('whoosh'); } aim = null; }
     cv.addEventListener('pointerdown', e => {
       if (won){ again(); return; }
       if (!free()) return;

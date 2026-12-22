@@ -419,6 +419,7 @@ async function siteCheck(chrome) {
         const r = await fetch(base + '/avatars3d/' + m + '.glb');
         if (r.status !== 200 || (await r.arrayBuffer()).byteLength < 100000) errors.push('the server does not serve the ' + m + ' model');
       }
+      if (!await until(inked('.wl-try canvas') + ' > 50', 5000)) errors.push('the welcome has no board to try');
       if (!/not affiliated/i.test(await ev(`document.querySelector('.wl-note').textContent`))) errors.push('the welcome has no parody note');
       await shot('welcome-1.png');
       // (v4.6) Checkcaru butts in after Energy mode: his canvas takes Magnum's place for his lines
@@ -461,6 +462,13 @@ async function siteCheck(chrome) {
       if (!await until(`!document.querySelector('.wl')`, 4000)) errors.push('phone: the welcome did not close after the last step');
     }
     if (!await ev(`document.querySelectorAll('.tabbar a').length === 7 && getComputedStyle(document.querySelector('.tabbar')).display !== 'none'`)) errors.push('phone: no tab bar with the seven sections');
+    // a first game: runs by itself, with a tip that sits on screen above the board
+    await c.send('Page.navigate', { url: base + '/chess-two/?first=1' });
+    if (!await until(`!!(window.ChessTwo && ChessTwo.G.st.running && document.getElementById('coach'))`, 15000)) errors.push('phone: the first game did not start by itself with tips');
+    else {
+      if (!await ev(`(() => { const t = document.getElementById('coach').getBoundingClientRect(), b = document.getElementById('board').getBoundingClientRect(); return t.top >= 0 && t.bottom <= b.top + 1 && b.bottom <= innerHeight && document.documentElement.scrollWidth <= innerWidth; })()`)) errors.push('phone: the first game does not fit the screen');
+      await sleep(600); await shot('phone-first-game.png'); await ev(`document.querySelector('#coach button').click()`);
+    }
     await c.send('Page.navigate', { url: base + '/chess-two/' });
     if (!await until(`!!(window.ChessTwo && ChessTwo.booted)`, 15000)) errors.push('phone: the game did not boot');
     else {

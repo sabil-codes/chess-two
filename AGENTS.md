@@ -302,3 +302,10 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - A player who never saved an avatar, or saved with "wear my newest outfit" on (`follow`), wears each new outfit as it is earned. Saves from
   before keep the hair they showed.
 - Tests: test/tiers.test.js, test/avatars3d.test.js.
+## First visit (Dec 22): site/coach.js
+- Someone new (no `chess-two-games-started`, no `squareless-coach` in localStorage) learns by throwing, not reading. The welcome opens with
+  `tryBoard()`: two throws by the real engine, then "Play your first game". Magnum's other lines follow for anyone who presses Next.
+- `/chess-two/?first=1` goes straight into an easy turn game: no start card, countdown or VS splash. `FIRST` in the game page decides who gets
+  tips; `SquarelessCoach.game()` only reads the game and draws the hand. It is never on online, in story mode, or in real-time games.
+- Welcome lines need recordings (test/voices.test.js), so the board's own short texts are shown, never spoken.
+- Keep welcome.js and what it needs ahead of three.min.js on the home page: the try board must not wait for 3D.
