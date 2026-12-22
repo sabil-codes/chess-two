@@ -74,7 +74,11 @@ function offlineRouter(root, assets, db, opts = {}){
     }
     add(named(fs.readFileSync(path.join(root, 'site', 'site.js'), 'utf8'), v));
     add(['/sounds/index.js', '/music/index.js', '/voices/index.js'].filter(u => v[u]));
-    const out = { pages, files: [...files].sort().map(u => `${u}?v=${v[u]}`), heavy: Object.keys(v).filter(u => HEAVY.test(u)).map(u => `${u}?v=${v[u]}`),
+    // what the scripts load by themselves (avatar3d.js its clothes, say) is kept once used, like the big ones
+    const more = new Set(Object.keys(v).filter(u => HEAVY.test(u)));
+    for (const set of [files, more]) for (const u of set) if (/\.js$/.test(u)) for (const n of named(fs.readFileSync(assets.fileOf(u), 'utf8'), v)) if (!files.has(n)) more.add(n);
+    const later = [...more].sort();
+    const out = { pages, files: [...files].sort().map(u => `${u}?v=${v[u]}`), heavy: later.map(u => `${u}?v=${v[u]}`),
       data: { '/offline/rules.json': sha(rules()), '/offline/puzzles.json': sha(puzzles()) } };
     out.files.push('/offline/judge.js?v=' + judgeScript().hash);
     made = Date.now();
