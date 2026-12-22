@@ -537,6 +537,7 @@ async function siteCheck(chrome) {
       // measured once the sheet has stopped moving
       await until(`document.querySelector('.pv-box').getAnimations().every(a => a.playState === 'finished')`, 3000);
       const bar = await ev(`document.querySelector('.pv-buy').getBoundingClientRect().bottom`);
+      if (bar > H + 1) errors.push(name + ': the shop is too wide because of: ' + await ev(`[...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > ${W} + 1; }).slice(0, 8).map(e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + '.' + String(e.className).split(' ')[0] + ' ' + Math.round(e.getBoundingClientRect().right)).join(', ')`));
       if (bar > H + 1) errors.push(name + ': the preview\u2019s buy bar is below the screen: ends at ' + Math.round(bar) + ' of ' + H + ', window ' + await ev(`innerWidth + 'x' + innerHeight + ', page ' + document.documentElement.scrollWidth + ' wide'`));
       await sleep(300); await shot(`shop-preview-${name}-2d.png`);
       await ev(`document.querySelector('.pv [data-dim="3d"]').click()`);
