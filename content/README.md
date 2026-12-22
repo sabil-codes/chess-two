@@ -18,7 +18,8 @@ See it all on one page: `node tools/content-gallery.mjs gallery.html`, then open
 
 - Comic and kind. Jokes are about a character's chess style, famous harmless quirks and their own vanity, never about
   politics, war, religion, ethnicity, illness, death, crimes, addiction or anyone's private life.
-- Story-mode opponents are parodies of chess players from history who have died. Each has a made-up parody name (the
+- Story-mode opponents are parodies of chess players from history who have died, or imagined characters, legends and
+  machines (`based_on` then ends in "(imagined)", "(legend)" or "(machine, year)"). Each has a made-up parody name (the
   real surname must not appear in the name or any line), and a parody_note saying it is a parody and not the real person.
 - No piercings or earrings. No links. No names, logos or designs from other games, films or brands.
 - A line never claims to be a human being.
@@ -28,6 +29,9 @@ See it all on one page: `node tools/content-gallery.mjs gallery.html`, then open
 | Folder | One file is | Format |
 |---|---|---|
 | `story/chapters.json` | the ladder: chapters and opponent slots (id, based_on, rating) | written by hand |
+| `story/places.json` | where and when each opponent stands on the map: `city`, `country`, `lat`, `lon`, `year`, the room (`set` and `opts`, site/story/sets.js), the chessman on the stop (`piece`, `style`), `facts` ({text, url, tag: fact, legend or debated}) and `match` ({fen, params, timing, mode, turn, note}; only settings engine.js already has) | written by hand |
+| `story/figures.json` | how each character is carved (site/story/figures.js) | written by hand |
+| `story/SOURCES.md` | every claim the story makes, with its source | written by hand |
 | `story/opponents/<id>.json` | one opponent, `<id>` a slot in chapters.json | see `nimzowitsch.json` |
 | `story/scenes/<chapter id>.json` | a chapter's short scripted scenes | see below |
 | `flavor/shop.json` | one line of flavour text per shop item | `{about, items: {"<id from site/perks.js>": "text"}}` |

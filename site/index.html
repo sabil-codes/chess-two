@@ -133,7 +133,7 @@
 <main class="container">
   <section class="l-story" aria-labelledby="story-h" hidden>
     <div class="l-story-head">
-      <div><span class="eyebrow">Story mode</span><h2 id="story-h">Beat history's strangest players.</h2></div>
+      <div><span class="eyebrow">Story mode</span><h2 id="story-h">The whole history of chess, as a journey.</h2></div>
       <a class="btn primary" href="/story" id="story-go">Play story mode</a>
     </div>
     <div class="l-chs" id="l-chs"></div>
@@ -175,7 +175,9 @@
     let st = { beaten: [] }; try { st = await (await fetch('/api/story', { credentials: 'same-origin' })).json() || st; } catch (e) {}
     const beaten = new Set(st.beaten || []), looks = (P.site && P.site.story && P.site.story.looks) || {}, A = window.SquarelessArt || {};
     const hue = [42, 160, 205, 0, 280, 120];
-    box.innerHTML = P.story.chapters.map((ch, k) => {
+    // the road is long, so the strip shows the part around where you are, and the Boss round
+    const road = P.story.chapters.filter(c => !c.always), at = Math.max(0, road.findIndex(c => c.opponents.some(o => !beaten.has(o.id)))), from = Math.max(0, Math.min(at - 1, road.length - 5));
+    box.innerHTML = road.slice(from, from + 5).concat(P.story.chapters.filter(c => c.always)).map((ch, k) => {
       const won = ch.opponents.filter(o => beaten.has(o.id)).length, all = ch.opponents.length;
       const art = A['chapters/' + ch.id] ? `<span class="bg" style="background-image:url('/art/chapters/${ch.id}.${A['chapters/' + ch.id]}')"></span>` : '';
       const pk = ch.opponents.map(o => `<i class="${beaten.has(o.id) ? 'won' : ''}" style="--c:${esc((looks[o.id] || {}).dye || '#3b4a63')}" title="${esc(o.name)}">${esc(ini(o.name))}</i>`).join('');
