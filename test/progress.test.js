@@ -43,7 +43,7 @@ test('the factory content reaches the kits, intros, perks and story', () => {
   for (const id of ['squint-off', 'time-machine', 'chalkboard', 'spotlight-duel', 'ink-splash', 'domino-run']){
     assert.ok(I.map[id], 'intro ' + id); assert.ok(PK.perkMap['intro-' + id], 'perk intro-' + id);
   }
-  assert.equal(S.ladder().length, 32); // 30 opponents from history and the Boss round's two parody rivals (v4.6)
+  assert.equal(S.ladder().length, 58); // 56 stops in the history of chess and the Boss round's two parody rivals
   const boss = S.ladder().filter(x => x.ch.always).map(x => x.o.id);
   assert.deepEqual(boss, ['checkcaru', 'magnum']);
   for (const id of boss){ const o = S.find(id).o; assert.equal(S.register(o), id, id + ' keeps his own voice'); assert.equal(S.look(o).skin, id); assert.ok(o.lines.start.length); }
@@ -54,35 +54,76 @@ test('the factory content reaches the kits, intros, perks and story', () => {
   }
 });
 
-test('story mode: the ladder opens in order, a win pays once, a chapter gives its kit and intro', async () => {
+// marks opponents as beaten before the test starts, the way an older save has them
+const beatenBefore = (t, name, ids) => { const u = t.db.prepare('SELECT id FROM users WHERE username = ?').get(name).id;
+  for (const id of ids) t.db.prepare('INSERT INTO story_wins (user_id, opponent_id, won_at, coins) VALUES (?, ?, ?, 0)').run(u, id, 1); };
+const upTo = chId => { const S = require('../site/story.js'), out = []; for (const x of S.ladder()){ if (x.ch.id === chId) return out; if (!x.ch.always) out.push(x.o.id); } return out; };
+
+test('story mode: the road opens in order, a win pays once, a chapter gives its kit and intro', async () => {
   const t = await start(), c = t.client();
   const g = await c.get('/api/story');
-  assert.deepEqual(g.json.beaten, []); assert.deepEqual(g.json.open, ['checkcaru', 'magnum', 'staunton']); // the Boss round is open from the start
-  assert.equal((await c.post('/api/story/staunton/start')).status, 401); // sign in first
+  assert.deepEqual(g.json.beaten, []); assert.deepEqual(g.json.open, ['checkcaru', 'magnum', 'mahout']); // the Boss round is open from the start
+  assert.equal((await c.post('/api/story/mahout/start')).status, 401); // sign in first
   await c.post('/api/signup', { username: 'storyfan', password: 'longenough' });
-  assert.equal((await c.post('/api/story/anderssen/start')).json.code, 'locked');
-  assert.equal((await c.post('/api/story/staunton/win', { ticket: 'made-up' })).json.code, 'no_ticket');
-  const s = await c.post('/api/story/staunton/start');
-  const w = await c.post('/api/story/staunton/win', { ticket: s.json.ticket });
-  assert.equal(w.status, 200); assert.equal(w.json.first, true); assert.equal(w.json.coins, 75); assert.equal(w.json.xp, 100);
-  assert.equal(w.json.balance, 75);
-  assert.equal((await c.post('/api/story/staunton/win', { ticket: s.json.ticket })).json.code, 'no_ticket'); // a ticket works once
-  const again = await win(c, 'staunton');
-  assert.equal(again.json.first, false); assert.equal(again.json.balance, 75); // a rematch pays nothing more
-  for (const id of ['anderssen', 'blackburne', 'zukertort', 'morphy']) assert.equal((await win(c, id)).json.first, true);
+  assert.equal((await c.post('/api/story/kavi/start')).json.code, 'locked');
+  assert.equal((await c.post('/api/story/mahout/win', { ticket: 'made-up' })).json.code, 'no_ticket');
+  const s = await c.post('/api/story/mahout/start');
+  const w = await c.post('/api/story/mahout/win', { ticket: s.json.ticket });
+  assert.equal(w.status, 200); assert.equal(w.json.first, true); assert.equal(w.json.coins, 60); assert.equal(w.json.xp, 100);
+  assert.equal(w.json.balance, 60);
+  assert.equal((await c.post('/api/story/mahout/win', { ticket: s.json.ticket })).json.code, 'no_ticket'); // a ticket works once
+  const again = await win(c, 'mahout');
+  assert.equal(again.json.first, false); assert.equal(again.json.balance, 60); // a rematch pays nothing more
+  const done = await win(c, 'kavi'); assert.equal(done.json.chapterDone, true); assert.ok(done.json.open.includes('envoy'), 'the next chapter opens');
+  beatenBefore(t, 'storyfan', upTo('romantic-cafe').filter(id => !['mahout', 'kavi'].includes(id)));
+  for (const id of ['staunton', 'anderssen', 'blackburne', 'zukertort', 'morphy']) assert.equal((await win(c, id)).json.first, true);
   const boss = await win(c, 'steinitz');
   assert.equal(boss.json.chapterDone, true); assert.equal(boss.json.kit.id, 'cafe'); assert.equal(boss.json.intro.id, 'squint-off');
-  assert.ok(boss.json.open.includes('lasker'));
+  assert.ok(boss.json.open.includes('lasker')); assert.ok(boss.json.open.includes('tarrasch'), 'the road forks here');
   const kits = await c.get('/api/shop/kits'); assert.ok(kits.json.user.owned.includes('cafe'));
   const perks = await c.get('/api/shop/perks'); assert.ok(perks.json.user.owned.includes('intro-squint-off'));
   await t.stop();
 });
 
+test('story mode: nobody who played before the road grew loses their place', () => {
+  const S = require('../site/story.js'), ORDER = ['romantic-cafe', 'hypermodern-salon', 'cold-war-clock', 'swindlers-hall', 'grand-tour'];
+  const ids = ORDER.flatMap(c => S.pack().story.chapters.find(x => x.id === c).opponents.map(o => o.id));
+  assert.equal(ids.length, 30);
+  for (let n = 1; n <= ids.length; n++){ // whatever point of the old ladder they had reached, the next one is still open
+    const beaten = ids.slice(0, n), open = S.openOf(beaten);
+    for (const id of beaten) assert.ok(open.includes(id), id + ' can be played again');
+    if (n < ids.length) assert.ok(open.includes(ids[n]), `after ${ids[n - 1]}, ${ids[n]} is open`);
+  }
+  assert.ok(S.openOf(['staunton']).includes('mahout'), 'and the new beginning is open too');
+});
+
+test('story mode: every stop can be reached, one win at a time, and the last one is the Vault', () => {
+  const S = require('../site/story.js'), beaten = [], total = S.ladder().filter(x => !x.ch.always).length;
+  for (let i = 0; i < total; i++){ const n = S.nextOf(beaten, beaten[beaten.length - 1]); assert.ok(n, 'stuck after ' + beaten.length); assert.ok(!beaten.includes(n.o.id)); beaten.push(n.o.id); }
+  assert.equal(new Set(beaten).size, total); assert.equal(S.nextOf(beaten), null);
+  const road = S.pack().story.chapters.filter(c => !c.always && !c.side); assert.equal(road[road.length - 1].id, 'the-vault');
+});
+
+test('story matches use only settings the engine already has, and start from a legal, quiet position', () => {
+  const S = require('../site/story.js'), E = require('../engine/engine.js'); let special = 0;
+  for (const x of S.ladder()){
+    const m = S.match(x.o); assert.ok(x.o.place, x.o.id + ' is on the map');
+    for (const k of Object.keys(m.params)) assert.ok(k in E.DEFAULTS, k);
+    if (!m.pieces) continue; special++;
+    const g = E.createGame({ params: E.cleanParams(m.params), seed: 1 }); g.setup(); g.pieces.length = 0;
+    for (const [t, side, px, py] of m.pieces) g.add(t, side, px, py);
+    for (const s of 'wb') assert.equal(g.pieces.filter(p => p.type === 'k' && p.side === s).length, 1, x.o.id);
+    assert.ok(!g.kingThreat('w') && !g.kingThreat('b'), x.o.id + ' starts with no check');
+    assert.ok(m.note, x.o.id + ' says what is different');
+  }
+  assert.ok(special >= 20);
+});
+
 test('story mode: a game shorter than the minimum does not count', async () => {
   const t = await start({ storyMinMs: 60000 }), c = t.client();
   await c.post('/api/signup', { username: 'speedy', password: 'longenough' });
-  const s = await c.post('/api/story/staunton/start');
-  assert.equal((await c.post('/api/story/staunton/win', { ticket: s.json.ticket })).json.code, 'too_short');
+  const s = await c.post('/api/story/mahout/start');
+  assert.equal((await c.post('/api/story/mahout/win', { ticket: s.json.ticket })).json.code, 'too_short');
   await t.stop();
 });
 
@@ -92,15 +133,16 @@ test('battle pass: XP from story wins, claims, the premium track and rewards sti
   let bp = await c.get('/api/battlepass');
   assert.equal(bp.json.season.id, 's1'); assert.equal(bp.json.xp, 0); assert.equal(bp.json.tiers.length, 30);
   assert.equal((await c.post('/api/battlepass/claim', { tier: 1, track: 'free' })).status, 400); // not reached
+  beatenBefore(t, 'passfan', upTo('romantic-cafe'));
   for (const id of ['staunton', 'anderssen', 'blackburne', 'zukertort', 'morphy', 'steinitz']) await win(c, id);
   bp = await c.get('/api/battlepass');
   assert.equal(bp.json.xp, 600); assert.equal(bp.json.tier, 6);
   const free = await c.post('/api/battlepass/claim', { tier: 1, track: 'free' });
-  assert.equal(free.json.status, 'claimed'); assert.equal(free.json.coins, 525 + 50);
+  assert.equal(free.json.status, 'claimed'); assert.equal(free.json.coins, 669 + 50);
   assert.equal((await c.post('/api/battlepass/claim', { tier: 1, track: 'free' })).json.status, 'claimed already');
   assert.equal((await c.post('/api/battlepass/claim', { tier: 1, track: 'premium' })).status, 400); // premium not bought
   const prem = await c.post('/api/battlepass/premium');
-  assert.equal(prem.json.status, 'purchased'); assert.equal(prem.json.coins, 75);
+  assert.equal(prem.json.status, 'purchased'); assert.equal(prem.json.coins, 219);
   assert.equal((await c.post('/api/battlepass/claim', { tier: 1, track: 'premium' })).json.status, 'claimed');
   assert.equal((await c.post('/api/battlepass/claim', { tier: 3, track: 'premium' })).json.status, 'claimed'); // the top hat, made for the pass
   const notMade = await c.post('/api/battlepass/claim', { tier: 5, track: 'premium' });

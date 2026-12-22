@@ -96,9 +96,9 @@ test('story scenes: known speakers, real ids, no real surnames', () => {
   const scene = (i, extra) => ({ id: `hypermodern-salon-0${i}`, when: 'before', opponent: 'nimzowitsch',
     lines: [{ who: 'narrator', text: 'A man guards an empty chair.' }, { who: 'nimzowitsch', text: 'Sit. Slowly.' }], ...extra });
   try {
-    fs.writeFileSync(f, JSON.stringify({ chapter: 2, target: 2, scenes: [scene(1, { when: 'intro', opponent: null }), scene(2)] }));
+    fs.writeFileSync(f, JSON.stringify({ chapter: 10, target: 2, scenes: [scene(1, { when: 'intro', opponent: null }), scene(2)] }));
     assert.deepEqual(checkFile(f), []);
-    fs.writeFileSync(f, JSON.stringify({ chapter: 2, target: 3, scenes: [scene(1, { opponent: 'morphy' }),
+    fs.writeFileSync(f, JSON.stringify({ chapter: 10, target: 3, scenes: [scene(1, { opponent: 'morphy' }),
       scene(2, { lines: [{ who: 'morphy', text: 'Hi.' }, { who: 'narrator', text: 'Nimzowitsch sits down.' }] })] }));
     const p = checkFile(f).join('\n');
     assert.match(p, /2 of 3 written/);

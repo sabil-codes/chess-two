@@ -249,9 +249,9 @@ test('challenges, story tickets and the chat model can\u2019t be piled up', asyn
   const codes = []; for (let i = 0; i < 12; i++) codes.push((await a.post('/api/challenges', { to: 'ben', mode: 'turns' })).status);
   assert.deepEqual([codes.filter(s => s === 201).length, codes.at(-1)], [10, 429]);
 
-  const first = (await a.post('/api/story/staunton/start')).json.ticket;
-  for (let i = 0; i < 5; i++) await a.post('/api/story/staunton/start');
-  assert.equal((await a.post('/api/story/staunton/win', { ticket: first })).json.code, 'no_ticket', 'only the newest 5 stay');
+  const first = (await a.post('/api/story/mahout/start')).json.ticket;
+  for (let i = 0; i < 5; i++) await a.post('/api/story/mahout/start');
+  assert.equal((await a.post('/api/story/mahout/win', { ticket: first })).json.code, 'no_ticket', 'only the newest 5 stay');
 
   const { querySmallChatModel } = require('../server/botChat.js');
   let running = 0, most = 0;

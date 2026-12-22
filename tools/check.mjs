@@ -518,16 +518,25 @@ async function siteCheck(chrome) {
     const nOpp = PACK.story.chapters.reduce((n, ch) => n + ch.opponents.length, 0);
     if (!await until(`document.querySelectorAll('.opp').length === ${nOpp}`, 15000)) errors.push(`the story page does not show ${nOpp} opponents: ` + await ev(`document.querySelectorAll('.opp').length`));
     else {
-      if (!await until(inked('canvas[data-portrait="staunton"]') + ' > 50', 20000)) errors.push('the first story opponent did not draw');
-      await shot('story-map.png');
-      await ev(`document.querySelector('.opp[data-id="staunton"]').click()`); // the history ladder's first opponent (the Boss round is open too, and comes first)
-      for (let i = 0; i < 12; i++){ if (!await ev(`!!document.querySelector('[data-act=next]')`)) break; await ev(`document.querySelector('[data-act=next]').click()`); await sleep(120); }
-      if (!await until(`!!document.querySelector('[data-act=play][data-id=staunton]')`, 4000)) errors.push('the story scene did not end on a Play button');
-      await sleep(800); await shot('story-scene.png');
+      // the map draws (or its drawn stand-in shows), the first stop opens a panel, its film plays and can be skipped,
+      // and the panel ends on a Play button
+      if (!await until(`!!(window.SqStoryPage && SqStoryPage.live) && document.getElementById('atlas').classList.contains('ready')`, 20000)) errors.push('the story map did not start');
+      if (await ev(`!!SqStoryPage.live.W`) && !await until(inked('#st-canvas') + ' > 50', 20000)) console.log('WARN chess-two site: the 3D story map did not draw here');
+      await sleep(1500); await shot('story-map.png');
+      await ev(`document.querySelector('.opp[data-id="mahout"]').click()`); // the road's first opponent
+      if (!await until(`!!document.querySelector('#panel [data-act=play][data-id=mahout]')`, 4000)) errors.push('the first stop did not open its panel');
+      await sleep(900); await shot('story-stop.png');
+      await ev(`document.querySelector('#panel [data-act=play]').click()`); await sleep(2500); await shot('story-film.png');
+      if (await ev(`!!SqStoryPage.live.film`)){ if (!await ev(`SqStoryPage.live.film.playing()`)) errors.push('the story film did not play'); await ev(`document.getElementById('film-skip').click()`); }
+      else await ev(`SquarelessCutscene.stop && SquarelessCutscene.stop()`);
+      if (!await until(`!!document.querySelector('#panel [data-act=play][data-id=mahout]')`, 6000)) errors.push('the story film did not end on a Play button');
     }
-    await c.send('Page.navigate', { url: base + '/chess-two/?story=staunton' });
-    if (!await until(`!!(window.ChessTwo && ChessTwo.booted) && document.getElementById('name-b').textContent === 'Lord Matchington'`, 20000)) errors.push('a story game did not set up its opponent: ' + await ev(`document.getElementById('name-b').textContent`));
-    else if (await ev(`document.getElementById('mode').value`) !== 'easy') errors.push('the first story opponent is not on the easy computer');
+    await c.send('Page.navigate', { url: base + '/chess-two/?story=mahout' });
+    if (!await until(`!!(window.ChessTwo && ChessTwo.booted) && document.getElementById('name-b').textContent === 'Gaja Bigstep'`, 20000)) errors.push('a story game did not set up its opponent: ' + await ev(`document.getElementById('name-b').textContent`));
+    else {
+      if (await ev(`document.getElementById('mode').value`) !== 'easy') errors.push('the first story opponent is not on the easy computer');
+      if (await ev(`ChessTwo.G.pieces.length`) !== 30) errors.push('the first story match did not start without its queens');
+    }
     await shot('story-game.png');
     // (overnight) the 8-bit layer draws: a demo burst puts pixel bits and two callouts on the board (a warning for now)
     try { const fx = await ev(`(ChessTwo.fxDemo(), ChessTwo.fx)`); await sleep(400); await shot('fx-demo.png');

@@ -1680,7 +1680,7 @@ const oppId = () => STORY ? STORY.o.id : (!NET && st.mode !== 'pvp' && RIVAL) ? 
 const artURL = id => { const A = window.SquarelessArt, e = A && A[id]; return e ? (ON_SITE ? '/art/' : '../site/art/') + id + '.' + e : ''; };
 function vsSplash(){
   const wrap = document.querySelector('.boardwrap'); if (!wrap || NET) return;
-  const o = oppId(), them = el('name-b').textContent || 'Computer', pic = o ? (artURL('poses/' + o + '-intro') || artURL('portraits/' + o)) : '';
+  const o = oppId(), them = el('name-b').textContent || 'Computer', pic = o ? (artURL('poses/' + o + '-intro') || artURL('portraits/' + o) || (STORY && STORY.o.place ? (ON_SITE ? '/' : '../site/') + 'story/faces/' + o + '.webp' : '')) : '';
   const d = document.createElement('div'); d.className = 'vs';
   d.innerHTML = '<div class="band"></div>' + (pic ? '<img alt="" onerror="this.remove()" src="' + pic + '">' : '') + '<div class="txt"><b>' + C2esc(el('name-w').textContent || 'You') + '</b><i>VS</i><b>' + C2esc(them) + '</b></div>';
   wrap.appendChild(d); setTimeout(() => d.remove(), 2100);

@@ -1,5 +1,5 @@
-// The story cutscenes (site/cutscene.js) and their use on the story page: every chapter has scenes to play, each
-// scene has a picture on the overnight art list, and the story page offers "Watch the story" and plays the intro once.
+// The story films (site/story/) and the comic-strip cutscenes that stand in for them without WebGL: every chapter has
+// scenes, every one of them can be staged (a room, a cast, a place and a year), and the page offers them.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -7,23 +7,41 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const P = require(path.join(ROOT, 'site', 'content-pack.js'));
 
-test('every chapter has scenes, and every scene has a picture on the art list', () => {
-  const art = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'art', 'studio-art.json'), 'utf8')).assets.map(a => a.id));
+const read = f => fs.readFileSync(path.join(ROOT, ...f.split('/')), 'utf8');
+
+test('every chapter has an intro, a scene before each match and an ending, and each can be staged', () => {
+  const sets = read('site/story/sets.js'), film = read('site/story/film.js'), pieces = read('site/story/pieces.js');
   for (const ch of P.story.chapters){
-    const list = P.scenes[ch.id] || [];
-    assert.ok(list.length >= 1, ch.id + ' has scenes');
-    for (const sc of list){ assert.ok(art.has('scenes/' + sc.id), sc.id + ' is on the art list'); assert.ok(sc.lines.length, sc.id + ' has lines'); }
-    for (const o of ch.opponents) assert.ok(art.has('poses/' + o.id + '-intro') && art.has('portraits/' + o.id), o.id + ' has a portrait and an entrance pose');
+    const list = P.scenes[ch.id] || []; assert.ok(list.some(s => s.when === 'intro'), ch.id + ' has an intro');
+    if (!ch.always) assert.ok(list.some(s => s.when === 'outro'), ch.id + ' has an ending');
+    for (const o of ch.opponents){
+      assert.ok(list.some(s => s.when === 'before' && s.opponent === o.id), o.id + ' has a scene');
+      assert.ok(P.figures[o.id], o.id + ' is carved'); assert.ok(o.place && o.place.city && o.place.year, o.id + ' has a place and a year');
+      assert.match(sets, new RegExp('D\\.' + o.place.set + ' = '), o.id + ': the room ' + o.place.set + ' exists');
+      assert.ok(pieces.includes(o.place.style), o.id + ': the chess set ' + o.place.style + ' exists');
+      const face = path.join(ROOT, 'site', 'story', 'faces', o.id + '.webp'); assert.ok(fs.existsSync(face) && fs.statSync(face).size > 1000, o.id + ' has a portrait');
+    }
+    for (const sc of list) for (const l of sc.lines) if (l.cam) assert.ok(film.includes(`case '${l.cam}'`), sc.id + ': camera ' + l.cam);
   }
+  for (const id of ['pada', 'player', 'curator']) assert.ok(P.figures[id], id);
 });
 
-test('the story page plays cutscenes: a Watch button per chapter, the intro once, quiet scene below while one plays', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'site', 'story.html'), 'utf8');
-  assert.match(html, /<script src="\/cutscene.js" defer><\/script>/);
-  assert.match(html, /data-watch=/);
-  assert.match(html, /if \(intro && !seen\(x\.ch\.id\)\)\{ markSeen\(x\.ch\.id\); cinematic\(x\.ch, \[intro\]\); \}/);
-  assert.match(html, /const quiet = window\.SquarelessCutscene && SquarelessCutscene\.playing\(\);/);
-  const cs = fs.readFileSync(path.join(ROOT, 'site', 'cutscene.js'), 'utf8');
-  assert.match(cs, /prefers-reduced-motion/, 'motion can be turned down');
-  assert.doesNotMatch(cs, /data-act=/, 'its buttons never look like the scene dialog\'s (the browser check clicks those)');
+test('every fact on the map has a source and says when it is a legend or still debated', () => {
+  let n = 0; const src = read('content/story/SOURCES.md');
+  for (const ch of P.story.chapters) if (!ch.always) for (const o of ch.opponents){ assert.ok(o.place.facts.length >= 3, o.id); for (const f of o.place.facts){ n++; assert.match(f.url, /^https:\/\//); assert.ok(['fact', 'legend', 'debated'].includes(f.tag)); assert.ok(src.includes(f.text), 'in SOURCES.md: ' + f.text); } }
+  assert.ok(n > 150);
+});
+
+test('the story page: the map, a list of everyone, films that can be skipped, and a way through without 3D', () => {
+  const html = read('site/story.html'), js = read('site/story/page.js'), film = read('site/story/film.js');
+  for (const f of ['land', 'kit', 'stage', 'pieces', 'figures', 'sets', 'map', 'film', 'page']) assert.ok(html.includes(`<script src="/story/${f}.js" defer></script>`), f);
+  assert.match(html, /<script src="\/cutscene.js" defer><\/script>/); assert.match(js, /SquarelessCutscene/, 'the comic strip stands in without WebGL');
+  assert.match(html, /id="film-skip"/); assert.match(js, /data-watch=/); assert.match(js, /flatMap\(\)/);
+  assert.match(film, /prefers-reduced-motion/, 'motion can be turned down');
+  assert.match(html, /prefers-reduced-motion/);
+});
+
+test('without 3D the cutscenes still honour reduced motion', () => {
+  const cs = read('site/cutscene.js'); assert.match(cs, /prefers-reduced-motion/);
+  assert.doesNotMatch(cs, /data-act=/, 'its buttons never look like the story panel\'s (the browser check clicks those)');
 });

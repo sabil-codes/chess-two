@@ -28,7 +28,7 @@ for (const x of S.ladder()){
 }
 for (const [ch, list] of Object.entries(PACK.scenes || {})) for (const sc of list) for (const l of sc.lines || []){
   const x = S.find(l.who); if (x) add(S.register(x.o), l.text);
-  else if (l.who === 'narrator') add('narrator', l.text); // (v4.6) the story's narrator speaks too
+  else if (l.who === 'narrator' || l.who === 'pada') add(l.who, l.text); // (v4.6) the story's narrator speaks too, and Pada the pawn
 }
 // (v4.6) the factory's jokes the game page reads out under its overlay (victory, defeat, waiting)
 for (const set of ['victory', 'defeat', 'waiting']) for (const t of (PACK.bits && PACK.bits[set]) || []) add('narrator', t);
