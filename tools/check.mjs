@@ -551,10 +551,25 @@ async function siteCheck(chrome) {
       else console.log(`ok   chess-two site: avatar light, ${(blown * 100).toFixed(1)}% blown out`);
       await shot('character-light.png');
     }
+    // watching live games: the list, and each broadcast layout with a game put in by hand fits a 1920 x 1080 source
+    app.attach(srv);
+    await c.send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
+    await c.send('Page.navigate', { url: base + '/watch' });
+    if (!await until(`!!document.querySelector('#list .card') && !document.getElementById('home').hidden`, 10000)) errors.push('the watch page does not show its list');
+    for (const layout of ['full', 'board', 'bar']) {
+      await c.send('Page.navigate', { url: base + '/stream?player=nobody&layout=' + layout });
+      if (!await until(`/Waiting for nobody/.test(document.getElementById('idle').textContent)`, 10000)) { errors.push('stream ' + layout + ': no waiting line'); continue; }
+      const bad = await ev(`(() => { document.getElementById('show').hidden = false; for (const id of ['bar-far', 'bar-near']) document.getElementById(id).innerHTML = '<span class="name">Somebody_With_20_Chars</span><span class="clock">4:59</span>';
+        document.getElementById('late').textContent = 'Shown one move late, for fair play'; const out = [];
+        for (const e of document.querySelectorAll('#show > *')) { const r = e.getBoundingClientRect(); if (getComputedStyle(e).display !== 'none' && (r.width < 100 || r.height < 20 || r.left < -1 || r.top < -1 || r.right > 1921 || r.bottom > 1081)) out.push((e.id || e.className) + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round)); }
+        if (getComputedStyle(document.body).backgroundColor !== 'rgba(0, 0, 0, 0)') out.push('the background is not see-through'); return out.join('; '); })()`);
+      if (bad) errors.push('stream ' + layout + ': ' + bad);
+      await shot('stream-' + layout + '.png');
+    }
   } catch (e) { errors.push(e.message); }
   c.close(); srv.close(); srv.closeAllConnections?.();
   errors.forEach(e => fail('chess-two', 'site: ' + e));
-  if (!errors.length) console.log('ok   chess-two site: welcome, puzzle solution, phone layout, Shop board previews, factory kits, story mode, Battle Pass, avatar light');
+  if (!errors.length) console.log('ok   chess-two site: welcome, puzzle solution, phone layout, Shop board previews, factory kits, story mode, Battle Pass, avatar light, watching and the broadcast view');
 }
 
 async function runtimeCheck(game, chrome) {

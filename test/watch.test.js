@@ -212,3 +212,24 @@ test('400 people on one game: all see the same, a stuck one is caught up, and pl
   assert.equal(all.filter(W => W.inbox.filter(is('full')).length === 2).length, 1, 'only the stuck one needed the whole position again');
   t0 && console.log(`  watch load: ${N} people, ${((all[0].bytes - bytes0) / secs / 125).toFixed(0)} kbit/s each, ${(100 * (cpu.user + cpu.system) / 1e6 / secs).toFixed(0)}% of a core with all the test's clients in it`);
 });
+
+test('the pages: their scripts parse, are served, and keep the counted number the only one', async () => {
+  const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), site = f => fs.readFileSync(path.join(__dirname, '..', 'site', f), 'utf8'), t = await start();
+  for (const f of ['watch-view.js', 'watch-share.js', 'worldmap.js']) new vm.Script(site(f), { filename: f });
+  for (const f of ['watch.html', 'stream.html']){ for (const m of site(f).matchAll(/<script>([\s\S]*?)<\/script>/g)) new vm.Script(m[1], { filename: f }); assert.match(site(f), /src="\/watch-view\.js"/); assert.equal((await fetch(t.base + '/' + f.replace('.html', ''))).status, 200); }
+  assert.match(site('watch.html'), /#online-pill\{display:none/); assert.match(site('stream.html'), /simulated players/); assert.doesNotMatch(site('stream.html'), /src="\/site\.js"/);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'chess-two', 'index.html'), 'utf8'), /'watch-share\.js'/);
+});
+
+test('the box on the game page says who can watch, shares the link and stops it', () => {
+  const el = () => ({ style: {}, hidden: false, textContent: '', q: {}, append(){}, querySelector(s){ return this.q[s] || (this.q[s] = el()); }, set innerHTML(v){} });
+  const live = el(); let box = null; live.append = b => { box = b; }; const sent = [], copied = [];
+  const ctx = { document: { getElementById: () => live, createElement: el }, location: { origin: 'https://x.test' }, navigator: { clipboard: { writeText: async u => { copied.push(u); } } } }; ctx.window = ctx;
+  require('node:vm').runInNewContext(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'site', 'watch-share.js'), 'utf8'), ctx);
+  const say = m => ctx.SquarelessWatchShare.msg(m, x => sent.push(x)), q = s => box.querySelector(s), share = '[data-w=share]', stop = '[data-w=stop]';
+  say({ t: 'watch', id: 'g1', state: 'private', n: 0, canShare: true }); assert.match(q('p').textContent, /Nobody can watch/); assert.equal(q(share).textContent, 'Let people watch'); assert.equal(q(stop).hidden, true);
+  q(share).onclick(); assert.equal(sent[0].on, true); assert.deepEqual(copied, ['https://x.test/watch?g=g1']);
+  say({ t: 'watch', id: 'g1', state: 'link', n: 1, canShare: true }); assert.match(q('p').textContent, /^1 person is watching/); q(stop).onclick(); assert.equal(sent[1].on, false);
+  say({ t: 'watch', id: 'g1', state: 'off', n: 0, mine: false, canShare: true }); assert.equal(q(share).hidden, true, 'the other player stopped it');
+  say({ t: 'over' }); assert.equal(box.hidden, true);
+});
