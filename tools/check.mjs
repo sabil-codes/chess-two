@@ -283,7 +283,10 @@ async function v4Check(chrome) {
     // a 3D avatar beside each side of the board, emotes with words, and a parody rival who talks
     await c.send('Page.navigate', { url: url('?intro=aether') });
     if (!await until(`!!(window.ChessTwo && ChessTwo.booted && window.ChessTwoCharacters && window.ChessTwoAvatars && window.ChessTwoIntros)`, 12000)) throw new Error('the page or its avatar scripts did not load');
-    await ev(`(() => { ChessTwo.setBuddy('w', {skin:'magnum'}); const r = document.getElementById('rival'); r.value = 'danny'; r.dispatchEvent(new Event('change')); ChessTwo.startGame(); })()`);
+    await ev(`(() => { ChessTwo.setBuddy('w', {skin:'magnum'}); const r = document.getElementById('rival'); r.value = 'danny'; r.dispatchEvent(new Event('change'));
+      // a bubble is gone after three seconds, sooner than the models can take to load: note what the rival says from the start
+      const b = document.getElementById('bub-b'); window.__said = ''; new MutationObserver(() => { if (!b.hidden && b.textContent.length > 3) window.__said = b.textContent; }).observe(b, { attributes: true, childList: true, characterData: true, subtree: true });
+      ChessTwo.startGame(); })()`);
     // the avatars are 3D: Three.js loads after the page, then each side's avatar draws into its canvas
     // (v4.5) both players stand together in the battle column beside the board
     if (!await until(inked('battle') + ' > 50', 20000)) errors.push('the battle column with both players did not draw beside the board');
@@ -297,7 +300,7 @@ async function v4Check(chrome) {
     if (!am.b || am.b.name !== 'danny' || !am.b.loaded) errors.push('black should be the Danny Hammer model: ' + JSON.stringify(am.b));
     if (await ev(`document.getElementById('name-b').textContent`) !== 'Danny Hammer') errors.push('the rival\u2019s name is not on the black bar');
     if (await ev(`document.getElementById('parody-note').hidden`)) errors.push('the parody note is hidden while a parody rival plays');
-    if (!await until(`!document.getElementById('bub-b').hidden && document.getElementById('bub-b').textContent.length > 3`, 4000)) errors.push('the rival said nothing at the start');
+    if (!await until(`!!window.__said`, 4000)) errors.push('the rival said nothing at the start');
     const emotes = await ev(`[...document.querySelectorAll('#emotes button')].map(b => b.dataset.emote)`);
     if (!emotes || !emotes.includes('wave') || !emotes.includes('catchphrase')) errors.push('emote bar: ' + JSON.stringify(emotes));
     if (emotes && emotes.includes('catchphrase')) await ev(`document.querySelector('#emotes button[data-emote=catchphrase]').click()`);
