@@ -102,7 +102,8 @@ function playTest(timing, ms){
     const iv = setInterval(() => {
       try {
         if (st.last && st.last !== last){ last = st.last; n[st.last.side]++; }
-        if (st.over || performance.now()-t0 > ms){
+        const t = performance.now()-t0; // a computer drawing slowly plays slowly (see slowK in view3dCheck): give it up to ten times as long to get three launches each
+        if (st.over || t > ms && (n.w >= 3 && n.b >= 3 || t > ms*10)){
           clearInterval(iv);
           return done({w: n.w, b: n.b, caps: G.captured.w.length+G.captured.b.length, over: st.over ? st.over+' ('+st.reason+')' : null,
             error: (!st.over && (n.w < 3 || n.b < 3)) ? 'too few launches (white '+n.w+', black '+n.b+')' : null});
@@ -135,8 +136,8 @@ async function introCheck(chrome) {
   const styles = ['aether', 'vortex', 'prism', 'magnetic', 'eclipse'];
   for (const s of styles) {
     await c.send('Page.navigate', { url: pathToFileURL(join(ROOT, 'chess-two', 'index.html')).href + '?intro=' + s });
-    await new Promise(r => setTimeout(r, 1300));
-    const got = await ev('window.ChessTwo && window.ChessTwo.introStyle');
+    // the page sets its intro as it loads, and drops it once it has played: look often, for up to 15 s on a busy computer
+    let got = null; for (const t0 = Date.now(); got !== s && Date.now() - t0 < 15000;){ await new Promise(r => setTimeout(r, 100)); got = await ev('window.ChessTwo && window.ChessTwo.introStyle') || got; }
     if (got !== s) errors.push(`?intro=${s} played ${got}`);
     await new Promise(r => setTimeout(r, 1700));
   }
@@ -146,7 +147,8 @@ async function introCheck(chrome) {
   else if (odds.bad || odds.low > .03 || odds.high < .18 || odds.high > .26 || !(odds.mid > odds.low && odds.mid < odds.high)) errors.push('pickIntroStyle eclipse odds off: ' + JSON.stringify(odds));
   // every piece kit draws a running game without errors, and the chat panel stays hidden offline
   await c.send('Page.navigate', { url: pathToFileURL(join(ROOT, 'chess-two', 'index.html')).href + '?intro=aether' });
-  await new Promise(r => setTimeout(r, 3000));
+  for (const t0 = Date.now(); Date.now() - t0 < 20000 && !await ev(`!!window.ChessTwo && document.getElementById('kit').options.length > 1`);) await new Promise(r => setTimeout(r, 200));
+  await new Promise(r => setTimeout(r, 1000));
   const kits = await ev(`(() => { const s = document.getElementById('kit'); window.ChessTwo.startGame(); return [...s.options].map(o => o.value); })()`);
   if (!kits || kits.length < 2) errors.push('piece kits did not load from ../site/kits.js (options: ' + JSON.stringify(kits) + ')');
   for (const k of kits || []) {
@@ -360,8 +362,9 @@ async function v4Check(chrome) {
       await sleep(dur * 450);
       if (await ev(`ChessTwo.gsi`) !== id) errors.push(`intro ${id} is not playing after Start`);
       await shot(`intro-${id}.png`);
+      // the intro runs on drawn frames, a twentieth of a second at most for each, so a computer drawing slowly plays it slowly
       await sleep(dur * 550 + 900);
-      if (await ev(`ChessTwo.gsi`)) errors.push(`intro ${id} did not end`);
+      if (!await until(`!ChessTwo.gsi`, 90000)) errors.push(`intro ${id} did not end`);
     }
     summary.push(intros.length + ' intros');
     // every kit in the 3D view: its own 3D style, drawn without errors
