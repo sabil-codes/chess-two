@@ -142,7 +142,8 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
 
   let tiers = P.TIERS, puzzles = [], solved = new Set();
   let pz = null, played = [], steps = []; // launches White has made so far, and every move on the board so far
-  let mode = 'solve', undo = [], hint = 0, token = 0, over = false, lesson = null; // mode: solve | explore | done | replay
+  let mode = 'solve', undo = [], hint = 0, token = 0, over = false, lesson = null; // mode: solve | explore | done | replay | daily (closed here today)
+  let daily = null; // today's daily puzzle, until this player has played it on its own page
 
   const say = (text, cls) => { const s = $('pz-status'); s.textContent = text; s.className = 'pz-status ' + (cls || 'wait'); };
   const look = cls => { $('pz-board').className = 'pz-board' + (cls ? ' ' + cls : ''); $('pz-flag').hidden = cls !== 'free'; };
@@ -155,7 +156,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
 
   try {
     const res = await C2.api('/api/puzzles');
-    tiers = res.tiers || tiers; puzzles = res.puzzles || []; solved = new Set(res.solved || []);
+    tiers = res.tiers || tiers; puzzles = res.puzzles || []; solved = new Set(res.solved || []); daily = res.daily || null;
     $('pts-bal').textContent = String(res.points || 0);
     if (res.retired) $('pz-count-of').title = `You also solved ${res.retired} of the earlier puzzles. Those points are still yours.`;
   } catch (e){ say('Could not load the puzzles. Refresh to try again.', 'bad'); return; }
@@ -168,7 +169,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     b.disabled = !can || !s || !!s.error;
     const line = s && s.a && s.a.mode !== 'jump' && p.type !== 'k' && !s.a.caps.length;
     $('btn-less').disabled = $('btn-more').disabled = !can || !line;
-    b.textContent = !can ? (mode === 'done' ? (over ? 'Solved' : 'Not this time') : 'Watch') : !s ? (B.picked >= 0 && B.game.pieces[B.picked].side === B.game.st.turn ? 'Now drag to aim' : mode === 'explore' ? `Aim a ${B.game.st.turn === 'w' ? 'white' : 'black'} piece` : 'Aim a white piece')
+    b.textContent = !can ? (mode === 'daily' ? 'Today\u2019s daily puzzle' : mode === 'done' ? (over ? 'Solved' : 'Not this time') : 'Watch') : !s ? (B.picked >= 0 && B.game.pieces[B.picked].side === B.game.st.turn ? 'Now drag to aim' : mode === 'explore' ? `Aim a ${B.game.st.turn === 'w' ? 'white' : 'black'} piece` : 'Aim a white piece')
       : s.error || (s.a.caps.length ? `Take the ${NAMES[s.a.caps[0].type]}` : `Launch the ${NAMES[p.type]}`);
   }
   function renderSet(){
@@ -176,7 +177,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     $('pz-set').innerHTML = tiers.map(t => {
       const list = puzzles.filter(p => p.tier === t.id); if (!list.length) return '';
       return `<div class="pz-tier"><b>${esc(t.name)}</b><div class="pz-dots">` + list.map(p => { n++; const ok = solved.has(p.id);
-        return `<button type="button" class="pz-dot${ok ? ' done' : ''}${pz && p.id === pz.id ? ' on' : ''}" data-id="${esc(p.id)}" title="${esc(p.title)}" aria-label="${n}. ${esc(p.title)}${ok ? ', solved' : ''}"${pz && p.id === pz.id ? ' aria-current="true"' : ''}>${n}</button>`; }).join('') + '</div></div>';
+        return `<button type="button" class="pz-dot${ok ? ' done' : ''}${pz && p.id === pz.id ? ' on' : ''}" data-id="${esc(p.id)}" title="${esc(p.title)}" aria-label="${n}. ${esc(p.title)}${ok ? ', solved' : p.id === daily ? ', today\u2019s daily puzzle' : ''}"${pz && p.id === pz.id ? ' aria-current="true"' : ''}>${n}</button>`; }).join('') + '</div></div>';
     }).join('');
     $('pz-count').textContent = String(puzzles.filter(p => solved.has(p.id)).length);
     $('pz-count-of').textContent = `of ${puzzles.length} solved`;
@@ -194,6 +195,8 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     $('btn-reset').textContent = mode === 'explore' ? 'Take back' : mode === 'done' && !over ? 'Take it back' : 'Start again';
     $('btn-hint').hidden = mode === 'done' && over || hint >= pz.hints; $('btn-hint').textContent = hint ? 'Another hint' : 'Give me a hint';
     $('btn-next').className = 'btn sm' + (over ? ' primary' : ''); $('btn-solve').hidden = !!lesson;
+    if (mode === 'daily') $('btn-hint').hidden = $('btn-solve').hidden = true;
+    ex.hidden = mode === 'daily';
     B.sides = mode === 'solve' ? 'w' : mode === 'explore' ? 'both' : '';
     onShot(B.shot);
   }
@@ -212,8 +215,9 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   }
   function restart(list, quiet){
     token++; steps = list.slice(); played = steps.filter(s => s.side === 'w').map(s => s.move);
-    mode = 'solve'; over = false; undo = []; look('');
+    mode = pz.id === daily ? 'daily' : 'solve'; over = false; undo = []; look('');
     B.show(gameAfter(steps), { quiet }); renderHead(); buttons(); describe();
+    if (mode === 'daily'){ say(''); $('pz-status').innerHTML = 'This one is today\u2019s daily puzzle. <a href="/daily" style="color:var(--brass-2)">Play it on the Daily page</a> first; it opens here afterwards.'; return; }
     say(played.length ? 'Your launch.' : pz.goalType === 'hold' ? 'White to launch. Black is about to mate you.' : 'White to launch. Drag a piece to aim, then launch it.');
   }
   function load(p){
@@ -238,7 +242,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     if (!here.ok){ mode = 'solve'; buttons(); return say(here.error || 'That launch is not allowed.', 'bad'); }
     const { r: res, e } = await ask;
     if (token !== my) return;
-    if (e){ B.show(gameAfter(before), { quiet: true }); mode = 'solve'; buttons(); return say(e.message + ' Try that launch again.', 'bad'); }
+    if (e){ B.show(gameAfter(before), { quiet: true }); mode = 'solve'; buttons(); return say(e.message + (e.status === 409 ? '' : ' Try that launch again.'), 'bad'); }
     played.push(mine); steps = res.steps; renderHead();
     if (!await playOut(res.steps.slice(before.length + 1), my, 260)) return;
     describe();
@@ -299,7 +303,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   });
   $('btn-next').addEventListener('click', () => {
     const i = puzzles.indexOf(pz), rest = puzzles.slice(i + 1).concat(puzzles.slice(0, i));
-    load(rest.find(p => !solved.has(p.id)) || puzzles[(i + 1) % puzzles.length]);
+    load(rest.find(p => !solved.has(p.id) && p.id !== daily) || puzzles[(i + 1) % puzzles.length]);
     if (innerWidth <= 900) scrollTo({ top: 0, behavior: 'smooth' });
   });
   $('btn-hint').addEventListener('click', async () => {
@@ -330,7 +334,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   });
 
   const want = new URLSearchParams(location.search).get('id'), first = puzzles.find(p => p.id === want);
-  load(first || puzzles.find(p => !solved.has(p.id)) || puzzles[0]);
+  load(first || puzzles.find(p => !solved.has(p.id) && p.id !== daily) || puzzles[0]);
   if (want && !first) C2.toast('That puzzle has been replaced by a new set.');
   // for tests and the console
   window.C2Puzzles = { get game(){ return B.game; }, get puzzle(){ return pz; }, get mode(){ return mode; }, board: B, launch, load, puzzles };
