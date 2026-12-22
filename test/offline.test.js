@@ -33,7 +33,7 @@ function storage(){
   };
 }
 async function browser(handler){
-  const server = http.createServer(handler.app || ((q, s) => handler.now(q, s))); await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const server = http.createServer(handler.app || ((q, s) => handler.now(q, s))); await new Promise(r => server.listen(0, '127.0.0.1', r)); server.unref(); // a failed test must end, not hang
   const base = `http://127.0.0.1:${server.address().port}`, caches = storage()(base);
   const net = { mode: 'on', log: [], base, caches, gone: false }; let hold = [];
   const doFetch = async (u, o = {}) => {
@@ -221,7 +221,7 @@ test('offline solves wait on the device and count once the server has judged the
   vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'site/offline.js'), 'utf8'), { window: w, setTimeout: () => 0, clearTimeout(){}, console, JSON, Promise, Date, Math });
   const O = w.SquarelessOffline, one = PUZZLES.find(p => p.id === 'between-the-rows'), m = P.cleanMove(one.solution[0]), t = '/api/puzzles/between-the-rows/try';
   b.mode = 'off'; assert.equal((await O.answer('/api/puzzles')).puzzles.length, PUZZLES.length);
-  assert.equal((await O.answer(t, { moves: [{ i: m.i, x: m.x + 1, y: m.y }] })).status, 'failed'); assert.equal(Object.keys(store).length, 0);
+  assert.equal((await O.answer(t, { moves: one.wrong[0].line.map(P.cleanMove) })).status, 'failed'); assert.equal(Object.keys(store).length, 0);
   const r = await O.answer(t, { moves: [m] }); assert.equal(r.status, 'solved'); assert.equal(r.points, 0); assert.equal(JSON.parse(store['squareless-offline-solves']).length, 1);
   await assert.rejects(O.answer('/api/puzzles/between-the-rows/solution', {}), /needs a connection/); await assert.rejects(O.answer('/api/shop/perks'), /offline/);
   // a solve that isn't one, slipped in by hand, earns nothing
