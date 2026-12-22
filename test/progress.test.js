@@ -127,7 +127,9 @@ test('story mode: a game shorter than the minimum does not count', async () => {
   await t.stop();
 });
 
-test('battle pass: XP from story wins, claims, the premium track and rewards still being made', async () => {
+test('battle pass: XP from story wins, claims, the premium track and rewards still being made', async x => {
+  // on some days a daily quest counts story wins too and adds its own XP and Coins (tested in return-features.test.js): off here
+  const Q = require('../server/quests.js'), quests = Q.trackSafe; Q.trackSafe = () => []; x.after(() => { Q.trackSafe = quests; });
   const t = await start(), c = t.client();
   await c.post('/api/signup', { username: 'passfan', password: 'longenough' });
   let bp = await c.get('/api/battlepass');
@@ -136,8 +138,7 @@ test('battle pass: XP from story wins, claims, the premium track and rewards sti
   beatenBefore(t, 'passfan', upTo('romantic-cafe'));
   for (const id of ['staunton', 'anderssen', 'blackburne', 'zukertort', 'morphy', 'steinitz']) await win(c, id);
   bp = await c.get('/api/battlepass');
-  const extra = t.db.prepare("SELECT COALESCE(SUM(amount), 0) AS n FROM bp_xp_log WHERE source = 'quest'").get().n; // on some days beating a story opponent is also a quest
-  assert.equal(bp.json.xp - extra, 600); assert.equal(bp.json.tier, 6);
+  assert.equal(bp.json.xp, 600); assert.equal(bp.json.tier, 6);
   const free = await c.post('/api/battlepass/claim', { tier: 1, track: 'free' });
   assert.equal(free.json.status, 'claimed'); assert.equal(free.json.coins, 669 + 50);
   assert.equal((await c.post('/api/battlepass/claim', { tier: 1, track: 'free' })).json.status, 'claimed already');
