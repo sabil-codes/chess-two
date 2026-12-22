@@ -260,6 +260,7 @@ main{flex:1;padding:40px 0 80px}
 /* with Daily in the menu too, the online count and then the name give way a little sooner; phones have Play in the tab bar */
 @media (max-width:1480px){#online-pill{display:none!important}}
 @media (max-width:1360px){.topbar .who-name,.topbar .who .flag{display:none}}
+@media (max-width:420px){.topbar .brand{font-size:16px}} /* the narrowest phones: Sign up stays on the screen */
 @media (max-width:640px){.topbar .nav{display:none}.topbar .account{margin-left:auto;gap:5px}.topbar .account .btn{padding-inline:9px}
   /* the music button is only its note there, dimmed when off, so Log out stays on the screen */
   #music-toggle{font-size:0;padding-inline:8px}#music-toggle::before{content:"\266B";font-size:17px}#music-toggle[aria-pressed="false"]{opacity:.45}}
