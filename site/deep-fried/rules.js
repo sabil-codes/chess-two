@@ -1,4 +1,4 @@
-// site/deepfried/rules.js: everything Deep Fried Chess adds on top of Squareless Chess, with no DOM and no drawing.
+// site/deep-fried/rules.js: everything Deep Fried Chess adds on top of Squareless Chess, with no DOM and no drawing.
 // The board itself is a normal turn-based game of engine/engine.js, which is used as it is and never changed. This file
 // watches it, runs the eras, mobs, weapons, bounties, flags, grapples and events around it, and touches the pieces only
 // through safe(): a change that would put a king in check, or leave the side to move with no launch, is taken back.
@@ -247,7 +247,7 @@
         const c = contest('grapple', { p, a, q, att: p.side }), g = D.kits[p.side].grap - D.kits[q.side].grap + (VAL[p.type] - VAL[q.type]) * .02; c.bar = clamp(g, -.45, .45); return; }
       go(p, a);
     }
-    // a player's hand has to reach the piece first (site/deepfried/hands.js): 'reach' now, the launch itself REACH later
+    // a player's hand has to reach the piece first (site/deep-fried/hands.js): 'reach' now, the launch itself REACH later
     const REACH = o.reach === undefined ? .55 : o.reach;
     function go(p, a) {
       const q = a.caps[0]; D.pending = { p, a, t: REACH }; emit('reach', { p, q, ranged: !!q && hyp(q.x - p.x, q.y - p.y) > 2.4, x: a.ex, y: a.ey, t: REACH, jump: a.mode === 'jump' });
