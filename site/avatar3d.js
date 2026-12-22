@@ -230,7 +230,9 @@
     return g;
   }
 
-  function build(T, spec, A){
+  // o.picture: this avatar is only ever shown as its picture (pictureStage), so its model isn't fetched
+  var NO3D = false; // this browser has no WebGL at all: no models then either
+  function build(T, spec, A, o){
     // story opponents (site/story.js) dye the Normie's clothes any colour; players' own looks only use the tier dyes
     var dye0 = spec && typeof spec.dye === 'string' && /^#[0-9a-f]{6}$/i.test(spec.dye) ? spec.dye : '';
     var voiceKey = spec && (typeof spec.voice === 'string' ? spec.voice : typeof spec.skin === 'string' ? spec.skin : '') || ''; // whose voice moves this mouth
@@ -247,7 +249,7 @@
     var disposed = false;
     av.dispose = function(){ disposed = true; geos.forEach(function(x){ x.dispose(); }); kit.dispose(); if (av.looks) GLOBAL.ChessTwoLooks.dispose(av); if (av.model) root.remove(av.model); };
     var name = modelFor(spec); av.name = name;
-    if (typeof document === 'undefined' || !T.WebGLRenderer){ done(av); return av; } // no browser: a placeholder that still poses
+    if (typeof document === 'undefined' || !T || !T.WebGLRenderer || NO3D || (o && o.picture)){ done(av); return av; } // no browser: a placeholder that still poses
     var hair = loader(T).then(function(){ var K = GLOBAL.ChessTwoLooks; return K && K.preload ? K.preload(T, spec, name, fileUrl) : null; }).catch(function(){}); // beside the model, not after it
     loadModel(T, name).then(function(gltf){ return hair.then(function(){ return gltf; }); }).then(function(gltf){
       if (disposed) return;
@@ -623,7 +625,8 @@
   function createStage(T, opts){
     opts = opts || {};
     var canvas = document.createElement('canvas'), renderer;
-    try { renderer = new T.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true, preserveDrawingBuffer: true }); } catch (e) { return null; }
+    try { renderer = new T.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true, preserveDrawingBuffer: true }); }
+    catch (e) { try { NO3D = !document.createElement('canvas').getContext('webgl2'); } catch (e2) { NO3D = true; } return null; }
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = T.SRGBColorSpace;
     renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = LIGHT.exposure; // film-like light, not overexposed (see LIGHT)

@@ -42,7 +42,7 @@ test('the tips follow a real game, never touch it, and stop', () => {
 
 test('the pages lead a newcomer into that game', () => {
   const home = read('site/index.html'), play = read('site/play.html'), game = read('chess-two/index.html');
-  for (const [n, h] of [['home', home], ['play', play], ['rules', read('site/rules.html')], ['welcome', read('site/welcome.js')]]) assert.ok(h.includes('/chess-two/?first=1'), n);
-  assert.ok(home.indexOf('/welcome.js') < home.indexOf('/vendor/three.min.js'), 'the welcome never waits for the 3D scripts');
+  for (const [n, h] of [['home', home], ['play', play], ['rules', read('site/rules.html')]]) assert.ok(h.includes('/chess-two/?first=1'), n);
+  assert.ok(!/welcome\.js/.test(home), 'no introduction stands between a newcomer and the page');
   assert.match(play, /id="first-card"[^>]* hidden/); assert.match(game, /q\.get\('first'\) === '1'/);
 });

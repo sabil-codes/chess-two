@@ -17,10 +17,6 @@ const out = new Map();
 const add = (who, text) => { if (!text) return; const key = V.clipKey(who, text); if (!out.has(key)) out.set(key, { who, text: V.clean(text), key }); };
 // the parody rivals: every moment (game page, shop spotlight, story Boss round)
 for (const who of Object.keys(PL)) for (const m of Object.keys(PL[who])) PL[who][m].forEach(t => add(who, t));
-// the opening welcome
-const W = fs.readFileSync(path.join(ROOT, 'site', 'welcome.js'), 'utf8'), arr = W.slice(W.indexOf('var LINES = ['), W.indexOf('];', W.indexOf('var LINES = [')) + 2);
-const LINES = vm.runInNewContext(arr + '; LINES');
-LINES.forEach(L => add(L.who || 'magnum', L.say));
 // story mode: each opponent's lines, and what they say in their chapter's scenes
 for (const x of S.ladder()){
   const who = S.register(x.o);
