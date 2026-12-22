@@ -127,7 +127,9 @@ test('story mode: a game shorter than the minimum does not count', async () => {
   await t.stop();
 });
 
-test('battle pass: XP from story wins, claims, the premium track and rewards still being made', async () => {
+test('battle pass: XP from story wins, claims, the premium track and rewards still being made', async x => {
+  // on some days a daily quest counts story wins too and adds its own XP and Coins (tested in return-features.test.js): off here
+  const Q = require('../server/quests.js'), quests = Q.trackSafe; Q.trackSafe = () => []; x.after(() => { Q.trackSafe = quests; });
   const t = await start(), c = t.client();
   await c.post('/api/signup', { username: 'passfan', password: 'longenough' });
   let bp = await c.get('/api/battlepass');
