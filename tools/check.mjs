@@ -578,6 +578,15 @@ async function siteCheck(chrome) {
       else await ev(`SquarelessCutscene.stop && SquarelessCutscene.stop()`);
       if (!await until(`!!document.querySelector('#panel [data-act=play][data-id=mahout]')`, 6000)) errors.push('the story film did not end on a Play button');
     }
+    // the homecoming scene (site/homecoming): opens, draws and closes. Only warns
+    try {
+      await c.send('Page.navigate', { url: base + '/story' });
+      if (await until(`!!(window.SqStoryPage && SqStoryPage.live)`, 20000)){
+        await ev(`document.querySelector('[data-homecoming=play]').click()`);
+        if (!await until(`!!window.SqHomecoming && SqHomecoming.second > 1`, 40000)) console.log('WARN chess-two site: the homecoming scene did not start');
+        else { await shot('homecoming.png'); await ev(`SqHomecoming.stop()`); if (await ev(`!!document.querySelector('.hc')`)) console.log('WARN chess-two site: the homecoming scene did not close'); }
+      }
+    } catch (e) { console.log('WARN chess-two site: the homecoming scene could not be checked: ' + e.message); }
     await c.send('Page.navigate', { url: base + '/chess-two/?story=mahout' });
     if (!await until(`!!(window.ChessTwo && ChessTwo.booted) && document.getElementById('name-b').textContent === 'Gaja Bigstep'`, 20000)) errors.push('a story game did not set up its opponent: ' + await ev(`document.getElementById('name-b').textContent`));
     else {

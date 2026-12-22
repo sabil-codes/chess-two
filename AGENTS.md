@@ -409,3 +409,13 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - Keep every page within 360 px. The world map is only on the home page.
 - `site/story/page.js` lists chapters as `<details>`; all opponents stay in the page, and only the current chapter starts open.
 - The game page's callouts use the site font. The rules in its side panel fold away.
+
+## The homecoming scene (site/homecoming): the prologue of story mode
+- Two high school classmates on a hill after homecoming, about two and a quarter minutes. Yasseen's own words are the script: change no line without asking.
+  Quiet on purpose: long shots, silences, one soft piano. No interface but Subtitles, Sound and Skip, which hide themselves.
+- `film.js` draws any second of it on a 2D canvas and knows nothing about the page, so `tools/homecoming/video.mjs` can film it without a browser. All
+  times are in `LINES`, `CUT` and `blink()`; the music (`tools/homecoming/music.py`) is written to those seconds, so move them together.
+- `player.js` is the overlay. The pictures lead and the two sound files follow. The Sound button silences both; music and voices also follow their own switches.
+- `wantsStill()` in player.js is the one place that picks held pictures (`STILLS`) over the film: low graphics, reduced motion. A film that runs too slowly becomes still by itself.
+- The story page loads it only on a press of `[data-homecoming=play]`, or at `/story#homecoming`. It never starts by itself for anyone.
+- The smothered mate is real (Qg8+ Rxg8 Nf7#) and `test/homecoming.test.js` plays it. How the pictures were made: tools/homecoming/README.md.
