@@ -263,3 +263,15 @@ main{flex:1;padding:40px 0 80px}
 @media (max-width:640px){.topbar .nav{display:none}.topbar .account{margin-left:auto;gap:5px}.topbar .account .btn{padding-inline:9px}
   /* the music button is only its note there, dimmed when off, so Log out stays on the screen */
   #music-toggle{font-size:0;padding-inline:8px}#music-toggle::before{content:"\266B";font-size:17px}#music-toggle[aria-pressed="false"]{opacity:.45}}
+
+/* phones: the brand, the music note, Log in and Sign up have to share 390px. The bar once came out 9px too wide, and a phone then
+   lays the whole page out wider than its screen. Smaller words here, only the mark once you are signed in, and the bar can never
+   widen the page again (clip, not hidden, so nothing that hangs below it is cut) */
+@media (max-width:640px){
+  .topbar{overflow-x:clip}
+  .topbar .container{width:calc(100% - 24px);gap:10px}
+  .topbar .brand{font-size:15px;gap:7px}
+  .topbar:has(.who) .brand{font-size:0;gap:0}
+  .topbar #replay-intro{display:none}
+}
+@media (max-width:374px){.topbar .brand{font-size:0;gap:0}}
