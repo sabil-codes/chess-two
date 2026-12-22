@@ -165,7 +165,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   // ---- what is only being tried on: locked pieces show on the avatar, and stay off the saved one ----
   const LOCKS = s => {
     const off = [];
-    if (s.tier > maxTier) off.push([A.TIERS[s.tier].name + ' outfit', `${A.TIERS[s.tier].wins} online wins`, w => { w.tier = maxTier; w.color = 0; }]);
+    if (s.tier > maxTier) off.push([A.TIERS[s.tier].name + ' outfit', `${A.TIERS[s.tier].wins} online wins`, w => { w.tier = maxTier; w.color = 0; w.follow = true; }]); // back in your own newest outfit, still following the next promotion
     else if (s.color >= Math.max(1, A.colorsOpen(s.tier, wins))) off.push([A.COLORS[s.tier][s.color].name, `${A.TIERS[s.tier].name} ${['III', 'II', 'I'][s.color]}`, w => { w.color = 0; }]);
     for (const p of A.PARTS) if (typeof s.mix[p] === 'number' && s.mix[p] > maxTier) off.push([`${A.TIERS[s.mix[p]].name} ${PART[p].toLowerCase()}`, `${A.TIERS[s.mix[p]].wins} online wins`, w => { delete w.mix[p]; }]);
     const idle = A.IDLES.find(i => i.id === s.idle); if (idle && idle.tier > maxTier) off.push([idle.name, `${A.TIERS[idle.tier].wins} online wins`, w => { w.idle = ''; }]);
