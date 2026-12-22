@@ -96,7 +96,7 @@
       if (!drag && free() && idle > (first ? .3 : 1.2)) A.demo(ctx, px(rook), px(goal), t, U);
       if (won){
         for (const b of bits){ b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 9 * dt; ctx.fillStyle = b.c; ctx.fillRect(b.x * U, b.y * U, U * .14, U * .14); }
-        const mx = (V.x + V.n / 2) * U, my = (V.y + V.n * .62) * U; ctx.font = `900 ${U * .95}px "Courier New",ui-monospace,monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const mx = (V.x + V.n / 2) * U, my = (V.y + V.n * .62) * U; ctx.font = `900 ${U * .95}px "Chakra Petch",system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillStyle = '#7a5a12'; ctx.fillText('YOU WIN', mx, my + U * .08); ctx.fillStyle = '#f1c96a'; ctx.fillText('YOU WIN', mx, my);
       }
       requestAnimationFrame(frame);
@@ -111,13 +111,13 @@
   const NAME = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
   const HOW = { p: 'Pawns go forward and take sideways.', n: 'Knights jump over everything, in an L.', b: 'Bishops fly along the diagonals.', r: 'Rooks fly straight.', q: 'The queen flies straight or diagonally.', k: 'Your king takes one small step.' };
   const CSS = '.coach{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 8px 8px 12px;border-radius:12px;background:#f6f1e4;color:#1d1a17;font-size:15px;font-weight:600;line-height:1.3}' +
-    '.coach b.tag{font:900 13px/1 "Courier New",ui-monospace,monospace;color:#fff4d2;background:#1d1a17;padding:7px 8px;border-radius:5px;box-shadow:inset 0 -3px 0 rgba(255,255,255,.18);flex:none}' +
+    '.coach b.tag{font-size:13px;font-weight:700;line-height:1;color:#f6f1e4;background:#1d1a17;padding:7px 9px;border-radius:6px;flex:none}' +
     '.coach span{flex:1;min-width:0}.coach button{flex:none;min-height:40px;padding:6px 12px;font-size:13px;background:transparent;color:#5b5241;border-color:rgba(29,26,23,.2);box-shadow:none}' +
     '@media (max-width:860px){.coach{font-size:14px;gap:9px;padding:6px 6px 6px 10px}}';
   A.game = o => {
     const { G, st } = o, box = document.createElement('div'); box.className = 'coach'; box.id = 'coach';
     if (!document.getElementById('coach-css')){ const s = document.createElement('style'); s.id = 'coach-css'; s.textContent = CSS; document.head.append(s); }
-    box.innerHTML = '<b class="tag" aria-hidden="true">TIP</b><span role="status" aria-live="polite"></span><button type="button">Skip tips</button>';
+    box.innerHTML = '<b class="tag" aria-hidden="true">Tip</b><span role="status" aria-live="polite"></span><button type="button">Skip tips</button>';
     o.bar.before(box); o.tell(true);
     const text = box.querySelector('span'), say = s => { if (text.textContent !== s) text.textContent = s; };
     let turn = 0, throws = 0, idle = 0, t = 0, move = null, planned = false, was = false, ate = 0, on = true, lines = false;

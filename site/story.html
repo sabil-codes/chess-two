@@ -50,6 +50,8 @@
 .tag{position:absolute;left:0;top:0;opacity:0;visibility:hidden;pointer-events:none;border:0;background:none;color:#f6ead0;font:inherit;text-align:center;line-height:1.1;padding:2px 4px;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 10px #000;transition:opacity .25s;cursor:pointer}
 .tag.on{opacity:1;visibility:visible;pointer-events:auto}.tag b{display:block;font-family:var(--serif);font-size:15px;font-weight:600}.tag i{font-style:normal;font-size:11.5px;color:#d8c39a}
 .tag[data-st=locked]{color:#b8a98c}.tag[data-st=locked] i{color:#94876e}.tag[data-st=next] b,.tag.sel b{color:#ffd98a}
+.atlas::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(7,9,13,.86),rgba(7,9,13,.5) 26%,transparent 46%)}.atlas.has-panel::after,.filming .atlas::after{display:none}
+.at-top,.zoom,.rail,.panel,.film{z-index:2}
 .at-top{position:absolute;left:clamp(16px,3vw,40px);top:clamp(14px,2.4vw,30px);max-width:min(420px,calc(100% - 32px));pointer-events:none}
 .at-top>*{pointer-events:auto}.at-top .eyebrow{color:var(--gold)}.at-top h1{font-family:var(--serif);font-weight:600;font-size:clamp(28px,3.6vw,46px);letter-spacing:-.01em;margin:6px 0 10px;text-shadow:0 2px 18px rgba(0,0,0,.7)}
 .at-top p{margin:0 0 14px;color:#d9d2c0;font-size:15px;line-height:1.45;max-width:36ch;text-shadow:0 1px 8px #000}
@@ -96,19 +98,20 @@ img.face{object-fit:cover;border-radius:10px;background:radial-gradient(70% 60% 
 .film-bar{position:absolute;z-index:3;right:clamp(10px,2vw,26px);top:0;height:clamp(44px,8.5vh,84px);display:flex;align-items:center;gap:8px;color:#a99e88;font-size:13px}.film-bar button{font:600 14px/1 var(--font);color:#f3e6c8;background:rgba(255,255,255,.08);border:1px solid rgba(233,196,119,.35);border-radius:8px;min-height:36px;padding:0 14px;cursor:pointer}
 #film-next{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
 .atlas :focus-visible{outline:2px solid #ffd98a;outline-offset:2px}
-/* ---- everyone, in a list ---- */
-.chapter{margin-top:34px}.chapter h3{font-size:24px;margin-top:4px}.chapter .muted{margin:4px 0 0;max-width:70ch}
-.chapter-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}.chapter-head .reward{font-size:14px;color:var(--brass-2)}
-.chapter-head.has-art{padding:18px;border-radius:14px;background-size:cover;background-position:50% 12%;min-height:120px}
+/* ---- everyone, in a list, one chapter open at a time to begin with ---- */
+.chapter{border-top:1px solid var(--line-2)}#chapters{margin-top:24px;border-bottom:1px solid var(--line-2)}
+.chapter summary{display:flex;align-items:center;gap:14px;min-height:68px;padding:12px 4px;cursor:pointer;list-style:none}.chapter summary::-webkit-details-marker{display:none}
+.chapter summary::after{content:"";flex:none;width:8px;height:8px;margin:0 6px 4px 0;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}.chapter[open] summary::after{transform:rotate(-135deg);margin-bottom:-4px}
+.chapter summary:hover .c-n{color:var(--brass-2)}
+.c-t{flex:1;min-width:0;display:grid;gap:3px}.c-n{font-size:20px;font-weight:600;line-height:1.2}.c-w{flex:none;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}.c-w.all{color:var(--ok)}
+.c-about{display:grid;gap:10px;justify-items:start;padding:0 4px 18px;max-width:70ch}.c-about p{margin:0}
+.chapter .ladder{padding-bottom:26px}
 .ladder{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .opp{display:flex;flex-direction:column;gap:6px;padding:10px;cursor:pointer;text-align:left;font:inherit;color:inherit;position:relative}.opp .face{width:100%;height:auto;aspect-ratio:4/5}
 .opp h4{margin:2px 0 0;font-size:16px;line-height:1.15}.opp .t{font-size:13px;color:var(--muted);line-height:1.3}.opp .row{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-top:auto}
 .opp.locked .face{filter:grayscale(1) brightness(.55)}.opp.locked h4,.opp.locked .t{color:var(--muted)}.opp.beaten{border-color:rgba(92,194,143,.35)}.opp.next{border-color:rgba(241,201,106,.6);box-shadow:0 0 0 1px rgba(241,201,106,.3),var(--shadow)}.opp:hover{border-color:rgba(233,196,119,.5)}
-.opp .lv{position:absolute;z-index:2;top:16px;left:16px;font:900 11px/1 "Courier New",ui-monospace,monospace;letter-spacing:.08em;padding:4px 6px 3px;border-radius:4px;background:rgba(0,0,0,.6);color:var(--c);box-shadow:0 0 0 2px var(--c)}
+.opp .lv{position:absolute;z-index:2;top:16px;left:16px;font-size:12px;font-weight:600;line-height:1;padding:5px 8px;border-radius:6px;background:rgba(8,14,12,.82);color:var(--c)}
 .lv-easy{--c:#5cc28f}.lv-normal{--c:#5aa9ff}.lv-hard{--c:#f1a24a}.lv-master{--c:#ff6a70}
-.opp .ok8{position:absolute;z-index:2;top:14px;right:14px;width:26px;height:26px;display:grid;place-items:center;border-radius:6px;font-size:15px;font-weight:900;color:#06140d;background:#5ef0c8}
-.stamp{display:inline-block;margin-left:12px;vertical-align:middle;font:900 12px/1 "Courier New",ui-monospace,monospace;letter-spacing:.18em;color:#5ef0c8;border:2px solid #5ef0c8;padding:4px 7px 3px;transform:rotate(-6deg)}
-.watch{margin-top:10px}
 @media (max-width:860px){
   .atlas{height:calc(100dvh - 64px - 58px);min-height:440px}.at-top p{display:none}.at-top h1{font-size:27px;margin:2px 0 8px}.at-row .btn.primary{font-size:16px;padding:11px 16px}.has-panel .at-top,.has-panel .zoom{display:none}
   .panel{left:10px;right:10px;width:auto;top:auto;bottom:10px;max-height:62%;animation-name:slideup}@keyframes slideup{from{opacity:0;transform:translateY(30px)}}.has-panel .rail{display:none}
@@ -145,11 +148,10 @@ img.face{object-fit:cover;border-radius:10px;background:radial-gradient(70% 60% 
   <div class="stack" style="--gap:10px;margin-top:34px">
     <h2>Everyone on the road</h2>
     <p class="muted" id="intro">Fifteen chapters, one opponent at a time, and a Boss round you can play whenever you like. Your first win against each one pays Coins and Battle Pass XP. Some chapters also give a piece kit or an intro.</p>
-    <p class="parody">Every opponent in the chapters is a comic parody with a made-up name: players from history who have died, imagined characters, legends and machines. Not the real person, and nothing they say here is a real quote. The Boss round's rivals are the site's own parody characters. The facts on each stop are checked, with a source, and marked when they are a legend or still debated.</p>
-    <p class="muted bit" data-bit="story"></p>
     <p class="muted" id="who-note" hidden></p>
   </div>
   <div id="chapters"><p class="muted loading8" style="margin-top:30px">Loading the story…</p></div>
+  <p class="parody" style="margin-top:22px;max-width:90ch">Every opponent in the chapters is a comic parody with a made-up name: players from history who have died, imagined characters, legends and machines. Not the real person, and nothing they say here is a real quote. The Boss round's rivals are the site's own parody characters. The facts on each stop are checked, with a source, and marked when they are a legend or still debated.</p>
 </main>
 <script>addEventListener('DOMContentLoaded', () => C2.ready(user => SqStoryPage.start(user)));</script>
 </body>
