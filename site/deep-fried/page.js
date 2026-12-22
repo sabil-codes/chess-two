@@ -42,7 +42,7 @@
     else { const s = Math.round(Math.max(270, Math.min(w * .27, 460))); box.board = { x: 0, y: 0, w: w - s, h: h - 24 }; box.sideR = { x: w - s, y: 0, w: s, h: low ? 0 : Math.round((h - 24) * .52) }; box.dom = { x: w - s, y: box.sideR.h, w: s, h: h - 24 - box.sideR.h }; }
     box.show = big ? { side: tall ? { x: 0, y: 0, w, h: Math.round((h - 118) * .62) } : { x: 0, y: 0, w: Math.round(w * .68), h: h - 24 }, board: tall ? { x: 0, y: Math.round((h - 118) * .62), w, h: Math.round((h - 118) * .38) } : { x: Math.round(w * .68), y: 0, w: w - Math.round(w * .68), h: Math.round((h - 24) * .52) } } : { side: box.sideR, board: box.board };
     const at = (e, o) => { for (const k in o) e.style[k] = o[k] === null ? '' : o[k] + 'px'; }, sd = box.show.side, b = box.show.board, dm = big && !tall ? { x: b.x, y: b.h, w: b.w, h: h - 24 - b.h } : box.dom;
-    at($('#side-head'), { left: sd.x, top: sd.y, width: sd.w }); $('#side-head').hidden = low; at($('#era'), { top: tall ? (low ? 0 : box.sideR.h) + 6 : 10 }); $('#era').hidden = big;
+    at($('#side-head'), { left: sd.x, top: sd.y, width: sd.w }); $('#side-head').hidden = low || tall && !!D.contest; at($('#era'), { top: tall ? (low ? 0 : box.sideR.h) + 6 : 10 }); $('#era').hidden = big || !!D.contest;
     if (tall) { at($('#score'), { left: 0, top: null, bottom: 28, width: Math.min(230, w * .56) }); at($('#guns'), { left: null, right: 8, top: null, bottom: 32 }); at($('#feed'), { left: 8, top: box.board.y + 44, width: w * .5, height: 60, bottom: null }); }
     else { at($('#score'), { left: dm.x, top: dm.y + 6, bottom: null, width: dm.w }); at($('#guns'), { left: 14, right: null, top: null, bottom: 36 }); at($('#feed'), { left: dm.x + 8, top: dm.y + 96, width: dm.w - 16, height: Math.max(0, dm.h - 104), bottom: null }); }
     $('#feed').style.display = tall ? 'none' : ''; at($('#call'), { top: box.board.y + box.board.h * (tall ? .3 : .24), right: tall ? 0 : w - box.board.w }); at($('#toast'), { top: box.board.y + 74 });
@@ -82,8 +82,8 @@
     const flip = O.side === 'b' && O.mode === 'cpu', kits = flip ? { w: O.kitb, b: O.kitw } : { w: O.kitw, b: O.kitb };
     D = A.D = R.create({ E, AI, seed: O.seed || Math.floor(Math.random() * 1e9), mode: O.mode, side: O.mode === 'cpu' ? O.side : 'w', level: O.level, kits, auto: O.auto });
     let g = null; if (!window.C2LITE) try { await load3d(note); g = await build3d(note); } catch (e) { if (!/low graphics|WebGL/.test(e.message)) { A.errors.push(e.message); console.error(e); } }
-    if (window.C2LITE) g = null; $('#menu').hidden = true; $('#over').hidden = true; hud.hidden = false; $('#start').disabled = false; $('#load').textContent = ''; document.body.classList.add('on');
-    D.on(event); if (g) { G3 = g; $('#gl').hidden = false; flatCv.hidden = true; SC = DFScenes.create(g.ctx); } else useFlat(); bind(); layout(); guns(); score(); if (O.era) D.goEra(O.era); feed('Kits: ' + D.kits.w.name + ' (White) against ' + D.kits.b.name + ' (Black).'); going = false; last = 0;
+    if (window.C2LITE) g = null; if (O.era) D.goEra(O.era); $('#menu').hidden = true; $('#over').hidden = true; hud.hidden = false; $('#start').disabled = false; $('#load').textContent = ''; document.body.classList.add('on');
+    D.on(event); if (g) { G3 = g; $('#gl').hidden = false; flatCv.hidden = true; SC = DFScenes.create(g.ctx); } else useFlat(); bind(); layout(); guns(); score(); feed('Kits: ' + D.kits.w.name + ' (White) against ' + D.kits.b.name + ' (Black).'); going = false; last = 0;
   };
 
   // ---------- what happens, and what it looks and sounds like ----------
@@ -96,6 +96,7 @@
       case 'era': { const r = L.ERA[e.id]; $('#era b').textContent = r.card; $('#era span').textContent = r.sub; call(r.card, r.sub, 3.2); feed(r.card + ', ' + e.year, 'big'); song(e.id); fry(.7); sfx('wub', { k: .6 }); if (G3) G3.want = { ice: ['saber', 'mammoth', 'grey'], medieval: ['witch', 'knight', 'peasant'], modern: ['drone', 'scooter', 'car', 'ufo'] }[e.id]; break; }
       case 'asteroid': if (e.phase === 'warn') { call('Asteroid', '10 km wide. 20 km/s. 0 chill.', 2.6); sfx('siren'); sfx('rumble'); feed('Kinetic energy: 4.2 × 10²³ joules. Insurance: no.', 'lore'); } else { sfx('explosion', { k: 1 }); fry(1); feed('The dinosaurs have left the lobby.', 'big'); } break;
       case 'spawn': if (Math.random() < .7) sfx(MOBSAY[e.m.kind], { k: .55, pan }); break;
+      case 'extralife': call('Extra life', `${who(e.side)}: the king respawned. That was the only one.`, 2.4); sfx('revive'); sfx('airhorn', { k: .5 }); fry(.6); pop(); score(); break;
       case 'invasion': call(e.scouts ? 'Visitors' : 'Alien invasion', e.scouts ? 'They are early. By about 20,000 years.' : 'They come in peace. They leave with your bishop.', 2.4); sfx('siren', { k: .7 }); fry(.5); break;
       case 'mobhit': if (e.m.hp > 0) { sfx('hitmarker', { k: .7, pan }); mark(e.m.x, e.m.y); } break;
       case 'mobdie': sfx('hitmarker', { pan }); sfx(e.how === 'an asteroid' ? 'thud' : 'poof', { k: .7, pan }); if (e.side) { mark(e.m.x, e.m.y); feed(`${e.m.K.name}: deleted by ${who(e.side).toLowerCase() === 'you' ? 'you' : who(e.side)} (${e.how})`); if (e.m.K.hp > 6) call('Unalived', e.m.K.name, 1.4); } break;
@@ -129,8 +130,8 @@
     const rows = [['Launches', D.plies], ['Aura, White', D.aura.w.toLocaleString('en-US')], ['Aura, Black', D.aura.b.toLocaleString('en-US')], ['Era reached', R.ERAS[Math.max(0, D.era)].name], ['Mobs removed', s.mobs], ['Shots fired', s.shots], ['Grapples', s.grapples], ['Flags', s.flags.w + ' to ' + s.flags.b], ['The motorcade', s.jfk || 'never came'], ['The trial', s.trial || 'the duck went unnoticed']]; $('#over dl').innerHTML = rows.map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join(''); if (!A.film) $('#o-again').focus(); }
 
   // ---------- the panels ----------
-  const human = s => !D.isCpu(s), pips = n => '●'.repeat(n) + '○'.repeat(Math.max(0, 6 - n));
-  function score() { for (const s of ['w', 'b']) { const n = $(`#score [data-s=${s}]`); n.className = D.G.st.turn === s ? 'on' : ''; n.children[0].textContent = who(s); n.children[1].textContent = D.aura[s].toLocaleString('en-US'); n.children[2].textContent = pips(D.ammo[s]); } $('#turn').textContent = D.over ? '' : (who(D.G.st.turn) === 'You' ? 'Your turn' : who(D.G.st.turn) + ' to launch'); }
+  const human = s => !D.isCpu(s), pips = n => '●'.repeat(n) + '○'.repeat(Math.max(0, 6 - n)), kingly = s => D.lives[s] ? ' ♥' : '';
+  function score() { for (const s of ['w', 'b']) { const n = $(`#score [data-s=${s}]`); n.className = D.G.st.turn === s ? 'on' : ''; n.children[0].textContent = who(s) + kingly(s); n.children[1].textContent = D.aura[s].toLocaleString('en-US'); n.children[2].textContent = pips(D.ammo[s]); } $('#turn').textContent = D.over ? '' : (who(D.G.st.turn) === 'You' ? 'Your turn' : who(D.G.st.turn) + ' to launch'); }
   function guns() { const g = $('#guns'), ss = ['w', 'b'].filter(human); if (g.children.length !== ss.length || g.dataset.k !== ss.join()) { g.dataset.k = ss.join(); g.innerHTML = ss.map(s => `<button type="button" data-gun="${s}"><b></b><span></span></button>`).join(''); }
     for (const b of g.children) { const s = b.dataset.gun; b.children[0].textContent = (ss.length > 1 ? (s === 'w' ? 'White: ' : 'Black: ') : '') + D.kits[s].weapon + (box.tall ? '' : ss.length > 1 ? '' : ' (F)'); b.children[1].textContent = pips(D.ammo[s]); b.className = gun === s ? 'on' : ''; b.setAttribute('aria-pressed', gun === s); } score(); }
   $('#guns').addEventListener('click', e => { const b = e.target.closest('[data-gun]'); if (b) { gun = gun === b.dataset.gun ? false : b.dataset.gun; sel = null; if (gun) toast('Pick a target'); guns(); } });

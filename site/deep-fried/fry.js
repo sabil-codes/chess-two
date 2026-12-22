@@ -36,7 +36,7 @@
       // each scene has its own picture: sharing a smoothed one between two views loses the first on phones
       const tm = renderer.toneMapping; renderer.toneMapping = T.NoToneMapping; renderer.autoClear = true;
       views.forEach((s, i) => { const w = Math.max(4, Math.round(s.w * F.w)), h = Math.max(4, Math.round(s.h * F.h)), r = two[i]; if (r.width !== w || r.height !== h) r.setSize(w, h); renderer.setRenderTarget(r); renderer.render(s.scene, s.camera); });
-      main.viewport.set(0, 0, F.w, F.h); main.scissor.set(0, 0, F.w, F.h); renderer.setRenderTarget(main); renderer.clear(); renderer.autoClear = false;
+      main.viewport.set(0, 0, F.w, F.h); main.scissor.set(0, 0, F.w, F.h); renderer.setClearColor(0x050201, 1); renderer.setRenderTarget(main); renderer.clear(); renderer.autoClear = false;
       views.forEach((s, i) => { main.viewport.set(Math.round(s.x * F.w), Math.round(s.y * F.h), two[i].width, two[i].height); copy.uniforms.t.value = two[i].texture; pass(copy, main); });
       main.viewport.set(0, 0, F.w, F.h); renderer.autoClear = true;
       if (q) { bright.uniforms.t.value = main.texture; bright.uniforms.p.value.set(1 / F.w, 1 / F.h); pass(bright, a); for (let i = 1; i < 3; i++) { blur.uniforms.t.value = a.texture; blur.uniforms.d.value.set(4 * i / F.w, 0); pass(blur, b); blur.uniforms.t.value = b.texture; blur.uniforms.d.value.set(0, 4 * i / F.h); pass(blur, a); } }

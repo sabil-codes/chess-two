@@ -21,7 +21,7 @@
   const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 40 }, HP = { p: 1, n: 2, b: 2, r: 3, q: 4, k: 99 }, POWER = { p: 1, n: 2, b: 2, r: 3, q: 4, k: 4 };
   const NAME = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
   const EVENTS = ['era', 'asteroid', 'spawn', 'mobhit', 'mobdie', 'mobact', 'shove', 'eaten', 'beam', 'abduct', 'return', 'spell', 'turn', 'reach', 'launch', 'land', 'capture', 'check',
-    'shot', 'impact', 'hurt', 'noammo', 'bounty', 'claimed', 'ctf', 'flagtake', 'flagdrop', 'flagscore', 'flagtouch', 'contest', 'beat', 'press', 'contestend', 'jfk', 'jfkend', 'scene', 'aura', 'ammo', 'revive', 'over', 'invasion'];
+    'shot', 'impact', 'hurt', 'noammo', 'bounty', 'claimed', 'ctf', 'flagtake', 'flagdrop', 'flagscore', 'flagtouch', 'contest', 'beat', 'press', 'contestend', 'jfk', 'jfkend', 'scene', 'aura', 'ammo', 'revive', 'over', 'extralife', 'invasion'];
 
   // The eras, in order. at: the progress they begin at. Progress is one per launch plus one for every 9 seconds, so a
   // slow thinker meets the dinosaurs too.
@@ -67,10 +67,10 @@
     const subs = []; let bursts = 0;
     const emit = (type, d) => { const ev = Object.assign({ type, t: D.t }, d); for (const f of subs) f(ev); return ev; };
     const P = E.cleanParams({ timing: 'turns', clockMin: 30, increment: 10 });
-    const G = E.createGame({ params: P, seed: o.seed || 420, hooks: { over: (winner, reason) => { D.over = { winner, reason }; emit('over', { winner, reason }); } } });
-    const st = G.st;
+    const G = E.createGame({ params: P, seed: o.seed || 420, hooks: { over: (winner, reason) => { if (/^Checkmate/.test(reason) && D.lives[other(winner)] > 0 && !D.last) { D.last = { side: other(winner), winner, reason }; return; } D.over = { winner, reason }; emit('over', { winner, reason }); } } });
+    const st = G.st; 
     const D = { G, t: 0, plies: 0, era: -1, eraT: 0, pending: null, mobs: [], shots: [], away: [], bounty: { w: null, b: null }, ctf: null, contest: null, scene: null, over: null, asteroid: 0,
-      ammo: { w: 3, b: 3 }, cool: { w: 0, b: 0 }, aura: { w: 0, b: 0 }, streak: { w: 0, b: 0 }, kits: { w: kitOf(o.kits && o.kits.w), b: kitOf(o.kits && o.kits.b) }, mode: o.mode || 'cpu', side: o.side || 'w',
+      ammo: { w: 3, b: 3 }, cool: { w: 0, b: 0 }, lives: { w: 1, b: 1 }, last: null, skip: 0, aura: { w: 0, b: 0 }, streak: { w: 0, b: 0 }, kits: { w: kitOf(o.kits && o.kits.w), b: kitOf(o.kits && o.kits.b) }, mode: o.mode || 'cpu', side: o.side || 'w',
       level: o.level || 'normal', auto: !!o.auto, stats: { mobs: 0, shots: 0, grapples: 0, jfk: '', trial: '', flags: { w: 0, b: 0 } }, seen: {}, flying: null, duckOut: false };
     D.on = f => { subs.push(f); return D; };
     D.isCpu = s => D.mode === 'watch' || D.mode === 'cpu' && s !== D.side;
@@ -124,6 +124,12 @@
       const list = G.captured[other(side)], i = Math.max(list.lastIndexOf('n'), list.lastIndexOf('b'), list.lastIndexOf('p'), list.lastIndexOf('r')); if (i < 0) return null;
       const p = G.pieces.find(q => !q.alive && q.side === side && q.type === list[i] && !D.away.some(a => a.p === q)); if (!p) return null;
       return place(p, side) ? (list.splice(i, 1), p.df.hp = p.df.max, p.df.grappled = false, emit('revive', { p, why }), p) : null;
+    }
+    // Each king has one extra life: the first checkmate moves it somewhere it can't be taken. If there is no such place, it is over.
+    function extraLife() {
+      const { side, winner, reason } = D.last, k = G.pieces.find(p => p.type === 'k' && p.side === side); D.last = null; D.lives[side] = 0; const x0 = k.x, y0 = k.y; st.over = null; st.reason = '';
+      for (let i = 0; i < 160; i++) { const x = rnd(.6, 7.4), y = rnd(.6, 7.4); if (!free(x, y, .95, k)) continue; k.x = x; k.y = y; if (!G.kingThreat(side) && G.canMove(side)) { k.moved = true; st.check[side] = null; wasCheck[side] = false; G.beginTurn(side); emit('extralife', { p: k, side }); turned(); return; } }
+      k.x = x0; k.y = y0; G.endGame(winner, reason);
     }
     function place(p, side) {
       for (let k = 0; k < 40; k++) { const x = rnd(.6, 7.4), y = side === 'w' ? rnd(4.6, 7.3) : rnd(.7, 3.4); if (free(x, y, .95) && safe(() => { p.alive = true; p.x = x; p.y = y; p.mv = null; p.rest = 0; })) return true; }
@@ -271,7 +277,9 @@
       for (const p of alive(s)) { if (p.df.frog) p.df.frog--; if (p.df.tiny) p.df.tiny--; if (p.df.sleep) p.df.sleep--; }
       if (D.plies % 4 < 2) load(s, 1);
       emit('turn', { side: s }); const c = !!st.check[s]; if (c && !wasCheck[s]) emit('check', { side: s }); wasCheck[s] = c; wasCheck[other(s)] = false;
-      if (D.plies >= 240) { const m = z => alive(z).reduce((a, p) => a + (p.type === 'k' ? 0 : VAL[p.type]), 0), w = m('w'), b = m('b'); G.endGame(w === b ? 'draw' : w > b ? 'w' : 'b', 'The server closed. The side with more material keeps the lobby.'); }
+const m = z => alive(z).reduce((a, p) => a + (p.type === 'k' ? 0 : VAL[p.type]), 0), w = m('w'), b = m('b');
+      if (!w && !b) G.endGame('draw', 'Two kings, no pieces. They went for brunch.');
+      else if (D.plies >= 200) G.endGame(w === b ? 'draw' : w > b ? 'w' : 'b', 'The server closed. The side with more material keeps the lobby.');
     }
 
     // ---------- capture the flag and bounties ----------
@@ -288,7 +296,7 @@
     function bounty() { for (const s of ['w', 'b']) { const l = alive(s).filter(p => p.type !== 'k' && p.type !== 'p'); if (!l.length || D.bounty[s] && D.bounty[s].alive) continue; const p = pick(l); D.bounty[s] = p; p.df.bounty = pick([420, 690, 1337, 6700, 4100]); emit('bounty', { p, n: p.df.bounty }); } }
 
     // ---------- the show, in order ----------
-    const once = (k, at, f) => { if (!D.seen[k] && D.progress() >= at) { D.seen[k] = 1; f(); return true; } return false; };
+    const once = (k, at, f) => { if (!D.seen[k] && D.progress() >= at) { D.seen[k] = 1; if (at < D.skip) return false; f(); return true; } return false; };
     const wave = l => { for (const [k, n] of l) for (let i = 0; i < n; i++) spawn(k); };
     function setEra(i) { const from = D.era; D.era = i; D.eraT = 0; emit('era', { i, id: ERAS[i].id, name: ERAS[i].name, year: ERAS[i].year, from }); D.duckOut = ERAS[i].id === 'medieval'; }
     function scene(id, d) { D.scene = Object.assign({ id, t: 0 }, d); emit('scene', D.scene); }
@@ -299,7 +307,7 @@
       if (r === 'guilty') { if (safe(() => { p.rest = Math.max(p.rest, 2); })) { p.df.frog = 3; emit('spell', { p, kind: 'newt' }); } } else { p.df.hp = p.df.max += 1; gain(p.side, 1692, 'not a witch'); } }
     function timeline() {
       const g = D.progress();
-      if (D.era < 0) { setEra(0); return; }
+      if (D.era < 0 || D.skip && ERAS[D.era].at < D.skip) { setEra(Math.max(0, ERAS.findIndex(e => e.at === D.skip))); return; }
       once('d1', 1, () => wave([['raptor', 3]])); once('b1', 3, bounty); once('d2', 4, () => wave([['trex', 1], ['ptero', 1]])); once('d3', 7, () => wave([['raptor', 2], ['ptero', 1]]));
       if (D.era === 0 && !D.asteroid && g >= 9.4) { D.asteroid = 7; emit('asteroid', { phase: 'warn', eta: 7 }); }
       once('i1', 12, () => wave([['saber', 2]])); once('i2', 14, () => wave([['mammoth', 1]])); once('c0', 15, () => { emit('invasion', { n: 2, scouts: true }); wave([['grey', 2]]); }); once('i3', 17, () => { wave([['mammoth', 1], ['saber', 1]]); bounty(); });
@@ -314,7 +322,8 @@
       if (D.era === 3 && g >= ERAS[4].at) setEra(4);
       if (D.era === 4 && D.mobs.length < 5 && D.eraT > (D.next || 3)) { D.next = D.eraT + 14; wave([[pick(Object.keys(MOBS)), 1], [pick(Object.keys(MOBS)), 1], [pick(['grey', 'raptor', 'witch']), 1]]); bounty(); }
     }
-    D.setEra = setEra; D.goEra = i => { D.t = Math.max(D.t, (ERAS[i].at - D.plies) * 9); };
+    D.setEra = setEra; // straight to an era: what belongs before it is left out
+    D.goEra = i => { D.t = Math.max(D.t, (ERAS[i].at - D.plies) * 9); D.skip = ERAS[i].at; };
 
     // ---------- the computer ----------
     function flagMove(side) { // it plays for the flag too, when a launch gets there and the piece is not simply lost
@@ -333,13 +342,14 @@
 
     // ---------- one step ----------
     D.update = function (dt) {
+      if (D.last) extraLife();
       if (D.over) { D.mobs = D.mobs.filter(m => mobTick(m, dt)); return; }
       if (D.scene) { D.scene.t += dt; return; }
       if (D.contest) { contestTick(dt); return; }
       D.t += dt; D.eraT += dt; for (const s of ['w', 'b']) D.cool[s] = Math.max(0, D.cool[s] - dt);
       for (const p of G.pieces) if (p.alive) p.df.live = true;
       if (D.pending && (D.pending.t -= dt) <= 0) start();
-      G.update(dt); flight(); if (D.over) return;
+      G.update(dt); flight(); if (D.over || D.last) return;
       D.shots = D.shots.filter(s => calm() || s.t + dt < s.eta ? shotTick(s, dt) : true);
       D.mobs = D.mobs.filter(m => mobTick(m, dt));
       if (D.asteroid > 0) { D.asteroid -= dt; if (D.asteroid <= 0) { D.asteroid = -1; emit('asteroid', { phase: 'impact' }); wipe(m => DINO[m.kind], 'an asteroid'); setEra(1); } }

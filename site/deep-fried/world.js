@@ -428,7 +428,8 @@
         case 'press': if (D.contest && D.contest.kind === 'jfk') carPress(ev); break;
         case 'beat': if (D.contest && D.contest.kind === 'grapple') { for (const z of [ev.c.p, ev.c.q]) { const w = viewOf(z); if (w) w.wob = .6; } } break;
         case 'contestend': if (ev.c.kind === 'jfk') carEnd(ev.c); else if (foc) foc.t = foc.l - .8; break;
-        case 'invasion': W.text(ev.scouts ? 'SCOUTS' : 'INVASION', 4, 4, { c: '#80ff90', size: 2.4, h: 2.6, l: 2.4 }); W.shake(.6); break;
+        case 'extralife': ringAt(ev.p.x - 4, ev.p.y - 4, 2.4, '#ffe060', .8); burst(hot, 40, ev.p.x - 4, .4, ev.p.y - 4, 4, { c: ['#ffe060', '#fff'], s: .3, l: .8 }); W.focus(ev.p.x, ev.p.y, .5, 1.4); W.text('1 UP', ev.p.x, ev.p.y, { c: '#80ff90', h: 2.2 }); break;
+        case 'invasion': W.shake(.6); break;
         case 'over': if (ev.winner === 'w' || ev.winner === 'b') { const k = viewOf(D.G.pieces.find(x => x.type === 'k' && x.side !== ev.winner)); if (k) { k.fell = 1; W.focus(k.x + 4, k.z + 4, .45, 3); } } break;
       }
     };
