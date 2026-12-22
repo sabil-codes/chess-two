@@ -195,6 +195,9 @@ async function view3dCheck(chrome) {
       await ev(`ChessTwo.setView(${JSON.stringify(view)}); ChessTwo.flipView = ${!!flip};`);
       if (!await until(`ChessTwo.view === ${JSON.stringify(view)}`, 4000)) throw new Error('could not switch to ' + view);
       await ev(`(() => { const C2 = ChessTwo; C2.setP(Object.assign({}, C2.P, {timing:'turns'})); C2.mode = 'normal'; C2.startGame(); })()`);
+      // the countdown runs on drawn frames, so on a busy computer it can take far longer than the speed measured above
+      // promised: wait for as long as it keeps counting, and give up only when it stands still
+      for (let last = null, still = 0; still < 40;){ const n = await ev(`ChessTwo.G.st.running ? ChessTwo.G.st.count : 99`); if (n <= 0) break; still = n === last ? still + 1 : 0; last = n; await sleep(200); }
       if (!await until(`(() => { const st = ChessTwo.G.st; return st.running && st.count <= 0 && st.turn === 'w' && st.phase === 'aim'; })()`, slow(8000))) throw new Error(`${view} ${kind}: game did not start (` + await ev(`(() => { const st = ChessTwo.G.st; return [st.running, st.count, st.turn, st.phase, st.over].join(','); })()`) + ')');
       const pl = await ev(`(() => { const G = ChessTwo.G, b = ChessTwo.view3d, cv = document.getElementById('board').getBoundingClientRect();
         const p = G.pieces.find(q => q.alive && q.side === 'w' && q.type === 'p' && Math.abs(q.x-3.5) < .2), tx = p.x+.18, ty = p.y-2.1;
@@ -483,7 +486,7 @@ async function siteCheck(chrome) {
       const bad = a.filter(x => { const q = x.getBoundingClientRect(); return q.left < -1 || q.right > innerWidth + 1 || q.width < 40 || q.height < 44; }); return bad.length ? 'cut off or too small: ' + bad.map(x => x.textContent).join(', ') : ''; })()`);
     if (tabs) errors.push('phone: the tab bar: ' + tabs);
     const wide = await ev(`[innerWidth, document.documentElement.scrollWidth].join('/')`);
-    if (wide !== '390/390') console.log('WARN: chess-two: site: phone: the home page is wider than the screen: ' + wide);
+    if (wide !== '390/390') console.log('WARN: chess-two: site: phone: the home page is wider than the screen: ' + wide + ' because of ' + await ev(`[...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.right > 391; }).slice(0, 8).map(e => e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + '.' + String(e.className).split(' ')[0] + ' ' + Math.round(e.getBoundingClientRect().right)).join(', ')`));
     // a first game: runs by itself, with a tip that sits on screen above the board
     await c.send('Page.navigate', { url: base + '/chess-two/?first=1' });
     if (!await until(`!!(window.ChessTwo && ChessTwo.G.st.running && document.getElementById('coach'))`, 15000)) errors.push('phone: the first game did not start by itself with tips');

@@ -205,7 +205,8 @@ test('a simulated player sits down when nobody is waiting, plays legal moves, an
   A.say({ t: 'queue', tc: '3+2' });
   const g = (await A.next('game')).game, me = g.side, opp = me === 'w' ? g.black : g.white;
   assert.ok(community.find(opp.username)); assert.ok(Math.abs(opp.elo - 1200) <= 150);
-  assert.ok(!/is_bot|sim/i.test(JSON.stringify(g)));
+  // names are left out: julesimorel is one of the simulated players, and has "sim" in it
+  assert.ok(!/is_bot|sim/i.test(JSON.stringify(g).replaceAll(opp.username, '')), JSON.stringify(g));
   const C = require('../engine/chess.js'), game = C.create();
   while (game.list.length < 12 && !game.status().over){
     const ply = game.list.length;
