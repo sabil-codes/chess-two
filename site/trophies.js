@@ -60,11 +60,11 @@ button.tr-card{cursor:pointer}
 
   function card(t, mine){
     const got = !!t.earned, tag = mine && got ? 'button' : 'div';
-    const foot = got ? `Earned ${date(t.earned)}` : t.goal > 1 ? `${t.have} of ${t.goal}` : 'Not yet';
+    const counts = t.goal > 1 && !t.level, foot = got ? `Earned ${date(t.earned)}` : counts ? `${t.have} of ${t.goal}` : 'Not yet';
     const who = t.owners ? ` \u00b7 ${t.owners} ${t.owners === 1 ? 'player has' : 'players have'} it` : '';
     return `<${tag} class="tr-card${got ? ' got' : ''}${t.pinned ? ' pin' : ''}${t.fresh ? ' fresh' : ''}"${tag === 'button' ? ` type="button" data-pin="${esc(t.id)}" aria-pressed="${t.pinned ? 'true' : 'false'}"` : ''}>${S.cup(t, 48)}
       <b>${esc(t.name)}${t.fresh ? '<span class="tr-new">New</span>' : ''}</b><p>${esc(t.text)}</p><small>${esc(foot + who)}${t.pinned ? ' \u00b7 on your profile' : ''}</small>
-      ${!got && t.goal > 1 && t.have > 0 ? `<span class="tr-p" aria-hidden="true"><i style="width:${Math.round(100 * t.have / t.goal)}%"></i></span>` : ''}</${tag}>`;
+      ${!got && counts && t.have > 0 ? `<span class="tr-p" aria-hidden="true"><i style="width:${Math.round(100 * t.have / t.goal)}%"></i></span>` : ''}</${tag}>`;
   }
 
   S.page = async (main, me) => {

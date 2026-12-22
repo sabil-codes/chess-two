@@ -16,6 +16,7 @@ const LADDER = require('./ladder.js');
 const { streakOf, daysPlayed, siteDay } = require('./quests.js');
 const { kindOf, endingOf } = require('./stats.js');
 
+const LEVELS = new Set(['upset', 'ladder', 'longest']);
 const GROUPS = [
   { id: 'play', name: 'Playing', glyph: '\u265F' },
   { id: 'win', name: 'Winning', glyph: '\u265A' },
@@ -24,8 +25,9 @@ const GROUPS = [
   { id: 'story', name: 'Story', glyph: '\u265C' },
   { id: 'compete', name: 'Competing', glyph: '\u265B' },
 ];
-// key: the number in metrics() it is measured by; goal: how much of it earns the trophy
-const T = (id, group, tier, name, text, key, goal = 1) => ({ id, group, tier, name, text, key, goal });
+// key: the number in metrics() it is measured by; goal: how much of it earns the trophy. A level (a rating gap, a ladder
+// tier, a game's length) is a best-so-far, not a count, so the page shows no "3 of 200" for it.
+const T = (id, group, tier, name, text, key, goal = 1) => ({ id, group, tier, name, text, key, goal, level: LEVELS.has(key) });
 const TROPHIES = [
   T('first-game', 'play', 'bronze', 'First Puck', 'Finish an online Squareless game, win or lose.', 'games'),
   T('games-10', 'play', 'bronze', 'Regular', 'Finish 10 online games.', 'games', 10),
@@ -169,11 +171,12 @@ const ownersOf = db => Object.fromEntries(db.prepare('SELECT t.trophy_id AS id, 
 const pinnedOf = rows => rows.filter(r => r.pinned > 0).sort((a, b) => a.pinned - b.pinned).map(r => r.trophy_id);
 const brief = t => ({ id: t.id, group: t.group, name: t.name, text: t.text, tier: t.tier });
 
+
 function view(db, uid, now){
   const m = uid ? metrics(db, uid, now) : null, mine = Object.fromEntries(owned(db, uid).map(r => [r.trophy_id, r])), owners = ownersOf(db);
   const list = TROPHIES.map(t => {
     const r = mine[t.id], goal = goalOf(t);
-    return Object.assign(brief(t), { goal, have: r ? goal : Math.min(goal, Math.max(0, m ? m[t.key] || 0 : 0)), earned: r ? r.earned_at : null,
+    return Object.assign(brief(t), { goal, level: t.level, have: r ? goal : Math.min(goal, Math.max(0, m ? m[t.key] || 0 : 0)), earned: r ? r.earned_at : null,
       fresh: !!r && !r.seen_at, pinned: r ? r.pinned : 0, owners: owners[t.id] || 0 });
   });
   return { signedIn: !!uid, total: TROPHIES.length, earned: list.filter(t => t.earned).length, groups: GROUPS, trophies: list };

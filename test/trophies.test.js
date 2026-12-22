@@ -56,6 +56,7 @@ test('the catalog: unique ids, a known group and metal, a goal, and plain senten
     assert.doesNotMatch(t.name + t.text, /\bbots?\b|simulated/i, 'never mentions simulated players');
   }
   assert.ok(TR.goalOf(TR.BY_ID['story-all']) > 10, 'The End needs every story opponent');
+  assert.ok(TR.BY_ID.upset.level && TR.BY_ID['ladder-king'].level && !TR.BY_ID['wins-10'].level, 'levels are best-so-far, not counts');
 });
 
 test('a guest sees the whole cabinet with nothing earned, and cannot pin or mark seen', async () => {
