@@ -32,7 +32,8 @@ for (const pz of C.PUZZLES){
   test(`${pz.id}: one answer, tempting tries fail`, () => {
     const g = P.setupPuzzleGame(E, pz), p = S.fromList(pz.pieces), key = C.proofOf(pz).key, n = pz.moves;
     assert.equal(P.overlapError(g), null);
-    assert.ok(!g.st.check.b && (pz.goal.type === 'hold' || !g.st.check.w), 'nobody starts in check');
+    assert.ok(!g.st.check.b, 'Black never starts in check');
+    if (g.st.check.w) assert.match(pz.prompt, /in check/, 'a puzzle that starts with White in check says so');
     const sol = C.playLine(pz, pz.solution);
     assert.equal(sol.status, 'solved', sol.reason);
 
