@@ -142,7 +142,7 @@ main{flex:1;padding:40px 0 80px}
 .features{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:24px}
 .features .card p{color:var(--muted);margin-top:8px;font-size:15px}
 .footer{border-top:1px solid var(--line);padding:28px 0;color:var(--faint);font-size:14px}
-.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap} .foot nav{display:flex;gap:18px} .foot a{color:var(--muted);text-decoration:none} .foot a:hover{color:var(--ink)}
+.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap} .foot nav{display:flex;flex-wrap:wrap;gap:6px 18px;min-width:0} .foot a{color:var(--muted);text-decoration:none} .foot a:hover{color:var(--ink)}
 
 /* entrance */
 .rise{animation:rise .7s var(--ease) both} .rise.d1{animation-delay:.08s} .rise.d2{animation-delay:.16s} .rise.d3{animation-delay:.24s}
@@ -272,6 +272,6 @@ main{flex:1;padding:40px 0 80px}
   .topbar .container{width:calc(100% - 24px);gap:10px}
   .topbar .brand{font-size:15px;gap:7px}
   .topbar:has(.who) .brand{font-size:0;gap:0}
-  .topbar #replay-intro{display:none}
+  .topbar #replay-intro,.topbar .wide-only{display:none}
 }
-@media (max-width:374px){.topbar .brand{font-size:0;gap:0}}
+@media (max-width:380px){.topbar .brand{font-size:0;gap:0}}

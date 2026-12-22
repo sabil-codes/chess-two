@@ -188,7 +188,7 @@
       whoHTML += `<a class="who" href="/account" title="${esc(user.username)}">${C2.avatar(user)}<span class="who-name">${esc(user.username)}</span>`;
       if (user.country) whoHTML += ' ' + C2.flag(user.country);
       whoHTML += '</a>';
-      if (user.is_guest) whoHTML += ' <a class="btn sm" href="/account">Save account</a>';
+      if (user.is_guest) whoHTML += ' <a class="btn sm" href="/account">Save<span class="wide-only"> account</span></a>';
       if (user.is_admin) whoHTML += ' <a class="btn ghost sm" id="replay-intro" href="/?welcome=1" title="Admin: play the opening welcome again">Replay intro</a>';
       whoHTML += ' <button class="btn ghost sm" id="logout">Log out</button>';
     } else {
