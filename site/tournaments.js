@@ -79,7 +79,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
       ${s === 'upcoming' || on ? `<div><div class="tn-clock" data-until="${on ? d.ends : d.starts}"></div><span class="muted">${on ? 'left to play' : 'until it starts. ' + when(d.starts)}</span></div>` : ''}
       ${s === 'finished' ? pod() : ''}<p class="muted">${line}</p>${b.length ? `<div class="tn-act">${b.join('')}</div>` : ''}${share}</div>`;
   }
-  const pod = () => d.standings.length < 2 ? '' : `<div class="tn-pod">${d.standings.slice(0, 3).map((x, i) => `<div class="p${i + 1}"><i>${d.medals ? ['Gold', 'Silver', 'Bronze'][i] : ['1st', '2nd', '3rd'][i]}</i>${C2.avatar(x)}<b title="${esc(x.username)}">${esc(x.username)}</b><span class="n">${x.score} ${x.score === 1 ? 'point' : 'points'}</span></div>`).join('')}</div>`;
+  const pod = () => d.standings.length < 2 ? '' : `<div class="tn-pod">${d.standings.slice(0, 3).map((x, i) => `<div class="p${i + 1}"><i>${d.medals ? ['Gold', 'Silver', 'Bronze'][i] : ['1st', '2nd', '3rd'][i]}</i><div class="av">${C2.avatar(x)}</div><b title="${esc(x.username)}">${esc(x.username)}</b><span class="n">${x.score} ${x.score === 1 ? 'point' : 'points'}</span></div>`).join('')}</div>`;
   const HERE = { playing: 'Playing', waiting: 'Waiting for a game', away: 'Not here right now' };
   function table(){
     if (!d.standings.length) return d.state === 'finished' || d.state === 'cancelled' ? '' : '<div class="card"><h3>Players</h3><p class="muted" style="margin-top:8px">Nobody has joined yet.</p></div>';
