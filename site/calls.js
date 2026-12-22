@@ -26,7 +26,7 @@
   const wins = (s, who) => mine(s, who) ? 'You win' : nameOf(s, who) + ' wins';
   // side: whose king is in check
   const check = (side, who) => ({ kind: 'check', side, text: 'Check', sub: poss(side, who) + ' king is in check' });
-  const promote = (side, who) => ({ kind: 'promote', side, text: 'Promoted', sub: poss(side, who) + ' pawn is a queen now' });
+  const promote = (side, who, piece) => ({ kind: 'promote', side, text: 'Promoted', sub: poss(side, who) + ' pawn is a ' + (piece || 'queen') + ' now' });
   // side: who is taking, n: how many in a row. One capture needs no words: the board shows it.
   const streak = (side, n, who) => n < 2 ? null : { kind: 'streak', side, text: ['Double', 'Triple', 'Rampage'][Math.min(3, n - 1) - 1],
     sub: (mine(side, who) ? 'You' : nameOf(side, who)) + ' took ' + n + ' in a row' };

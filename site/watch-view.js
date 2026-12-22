@@ -25,7 +25,10 @@
   function open(o){
     const on = (t, d) => { try { o.on && o.on(t, d); } catch (e) { console.error(e); } };
     const E = window.ChessTwoEngine, board = window.C2Board(o.board);
-    let ws = null, tries = 0, closed = false, game = null, near = 'w', s = null, view = null, units = [], rings = [], dirty = true, raf = 0, last = 0;
+    let ws = null, tries = 0, closed = false, game = null, near = 'w', s = null, view = null, units = [], rings = [], dirty = true, raf = 0, last = 0, calls = null;
+    // the words on the board (site/calls.js): each in the half of the player it is about, with their name
+    const L = () => window.SquarelessCalls, who = () => ({ me: null, names: { w: game.white.username, b: game.black.username } });
+    function call(kind, ...a){ if (!L() || !game) return; calls = calls || L().create(); calls.add(L()[kind](...a, who())); dirty = true; }
 
     // ================= the connection =================
     function connect(){
@@ -43,11 +46,11 @@
       else if (m.t === 'emote') emote(m);
       else if (m.t === 'crowd') on('crowd', m.r);
       else if (m.t === 'n') on('count', m.n);
-      else if (m.t === 'over'){ fight.over = m.result.winner; on('over', m.result); }
+      else if (m.t === 'over'){ fight.over = m.result.winner; call('end', m.result.winner, m.result.reason); on('over', m.result); }
       else if (m.t === 'idle'){ clear(); on('idle', m.player); }
       else if (m.t === 'gone'){ closed = true; clear(); on('gone'); }
     }
-    function clear(){ game = null; s = null; units = []; rings = []; dirty = true; }
+    function clear(){ game = null; s = null; units = []; rings = []; if (calls) calls.clear(); dirty = true; }
     function begin(m){
       if (game && game.id === m.game.id) { s = null; return; } // the same game after a lost connection
       clear(); game = m.game;
@@ -65,6 +68,7 @@
         const x = X(p[2]), y = X(p[3]), alive = !!(p[4] & 1), mv = !!(p[4] & 2), u = units[i];
         if (!u || all){ units[i] = { type: p[0], side: p[1], x, y, h: p[5], alive, mv: mv ? {} : null, trail: [], a: null }; return; }
         if (was && was[i] & 1 && !alive) rings.push({ x, y, at: t });
+        if (was && alive && u.type === 'p' && p[0] === 'q') call('promote', p[1]);
         if (u.alive && alive && (u.x !== x || u.y !== y || u.h !== p[5])){
           u.a = Math.hypot(x - u.x, y - u.y) > 3 && !mv ? null : { x: u.x, y: u.y, h: u.h, tx: x, ty: y, th: p[5], at: t };
           if (!u.a) Object.assign(u, { x, y, h: p[5] });
@@ -91,7 +95,10 @@
         rings: rings.map(r => ({ x: r.x, y: r.y, t: (t - r.at) / 600 })), highlight: s && s.l ? { pts: s.l.p.map(q => [X(q[0]), X(q[1])]) } : null });
       const U = o.board.width / 8;
       for (const u of units) if (u.alive && u.type === 'k' && inCheck.includes(u.side)){ g.strokeStyle = '#e0533d'; g.lineWidth = U * .06; g.beginPath(); g.arc(u.x * U, u.y * U, U * .58, 0, 7); g.stroke(); }
+      if (calls && calls.list.length) calls.draw(g, { U, bottom: near, kings: units.filter(u => u.alive && u.type === 'k'), still });
     }
+
+    const still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
     // ================= the boxing match: it hears about the game like the one on the game page =================
     const freshFight = () => ({ t0: 0, over: null, em: { w: null, b: null }, n: { w: 0, b: 0 }, at: { w: -9, b: -9 }, chk: { w: false, b: false }, av: { w: null, b: null } });
@@ -113,7 +120,7 @@
       if (lived && !alive){ fight.n[by] = time - fight.at[by] < 3 ? fight.n[by] + 1 : 1; fight.at[by] = time; if (p[0] !== 'k') tell('capture', { by: slot(by), power: BLOW[p[0]] || 1, streak: fight.n[by] }); }
       else if (alive && mv && !moved) tell('launch', { by: slot(p[1]), power: 1 });
     }
-    function checks(){ ['w', 'b'].forEach((n, k) => { const c = s.ck[k] >= 0 && !s.ov; if (c && !fight.chk[n]) tell('check', { by: slot(foe(n)) }); fight.chk[n] = c; }); }
+    function checks(){ ['w', 'b'].forEach((n, k) => { const c = s.ck[k] >= 0 && !s.ov; if (c && !fight.chk[n]){ tell('check', { by: slot(foe(n)) }); call('check', n); } if (!c && calls) calls.drop(n, 'check'); fight.chk[n] = c; }); }
     function emote(m){
       const C = window.ChessTwoCharacters, e = C && C.EMOTE[m.id]; if (m.side !== 'w' && m.side !== 'b') return;
       if (e) fight.em[m.side] = { pose: e.pose, t: 0 };
@@ -136,10 +143,12 @@
       raf = requestAnimationFrame(frame);
       const dt = Math.min(.1, (t - last) / 1000 || 0); last = t; time += dt;
       for (const n of ['w', 'b']){ const e = fight.em[n]; if (e && (e.t += dt) > POSE) fight.em[n] = null; }
-      const busy = step(performance.now()); if (busy || dirty){ dirty = busy; draw(performance.now()); }
+      const said = !!(calls && calls.list.length); if (said) calls.step(dt);
+      const busy = step(performance.now()) || said; if (busy || dirty){ dirty = busy; draw(performance.now()); }
       ring(dt);
     }
     addEventListener('resize', () => { dirty = true; });
+    script('/calls.js').catch(() => {}); // without it the board just stays quiet
     if (!window.ChessTwoKits) script('/kits.js').then(() => { dirty = true; }, () => {});
     if (!o.quiet) raf = requestAnimationFrame(frame);
     connect();

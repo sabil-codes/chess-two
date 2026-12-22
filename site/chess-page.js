@@ -87,6 +87,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
     let diff = 0; const took = { w: [], b: [] };
     for (const p of g.pieces()) if (p.type !== 'k') diff += (p.color === 'w' ? 1 : -1) * WORTH[p.type];
     for (const m of g.list) if (m.captured) took[m.color].push(m.captured);
+    const inCheck = g.inCheck() ? g.turn : null, mate = inCheck && !g.moves().length;
     const bar = s => {
       const n = S.names[s], o = other(s);
       const cap = took[s].sort((x, y) => WORTH[x] - WORTH[y]).map(t => P.svg(t, o, 'cap')).join('');
@@ -94,7 +95,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
       const who = n.link ? `<a href="/u?name=${encodeURIComponent(n.name)}">${esc(n.name)}</a>` : esc(n.name);
       return `${n.user ? C2.avatar(n.user) : `<span class="avatar" aria-hidden="true">${P.svg('k', s)}</span>`}<span class="nm"><b>${who}${n.elo ? ` <span class="muted num">${esc(n.elo)}</span>` : ''}</b>`
         + `<small>${cap}${up > 0 ? `<span class="up" title="Ahead in pieces">+${up}</span>` : ''}${S.away && S.away[s] ? '<span class="up">Away</span>' : ''}</small></span>`
-        + (S.clk ? `<span class="rc-clock" data-side="${s}" role="timer" aria-label="${SIDE[s]}\u2019s clock"></span>` : '');
+        + (s === inCheck ? `<span class="pill loss">${mate ? 'Checkmate' : 'Check'}</span>` : '') + (S.clk ? `<span class="rc-clock" data-side="${s}" role="timer" aria-label="${SIDE[s]}\u2019s clock"></span>` : '');
     };
     $('bar-top').innerHTML = bar(flip ? 'w' : 'b'); $('bar-low').innerHTML = bar(flip ? 'b' : 'w');
   }
@@ -127,7 +128,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
     else {
       const mine = S.kind === 'two' ? true : g.turn === S.side;
       t = S.kind === 'two' ? SIDE[g.turn] + ' to move.' : mine ? 'Your move.' : S.kind === 'cpu' ? 'The computer is thinking\u2026' : S.names[g.turn].name + ' to move.';
-      if (g.inCheck()) t = 'Check! ' + t;
+      if (g.inCheck()) t = S.kind === 'two' ? SIDE[g.turn] + ' is in check. ' + t : mine ? 'You\u2019re in check. ' + t : S.kind === 'cpu' ? 'The computer is in check, and thinking\u2026' : S.names[g.turn].name + ' is in check, and it\u2019s their move.';
       if (board.pre) sub = 'Your next move is set: ' + board.pre.slice(0, 2) + ' to ' + board.pre.slice(2, 4) + '. Press Escape or tap the board to cancel it.';
       else if (S.kind === 'online' && g.list.length < 2) sub = 'The clocks start once both sides have moved. Make your first move within 30 seconds.';
       else if (S.kind === 'online' && S.away && S.away[other(S.side)]) sub = S.names[other(S.side)].name + ' has left. They lose if they aren\u2019t back in a minute.';
@@ -161,10 +162,30 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
     const m = window.SquarelessSfx && SquarelessSfx.muted(); $('t-sound').textContent = m ? 'Sound off' : 'Sound on'; $('t-sound').setAttribute('aria-pressed', String(!m));
   }
 
+  // ---------- calls: check, checkmate and how it ended, on the board, in the half of the player it is about (site/calls.js) ----------
+  const L = window.SquarelessCalls, FILES = 'abcdefgh';
+  const nameOf = s => S.kind === 'cpu' && s !== S.side ? 'The computer' : S.names[s].name;
+  const callWho = () => ({ me: S.kind === 'two' ? null : S.side, names: { w: nameOf('w'), b: nameOf('b') } });
+  const hush = key => { for (const o of $('board').querySelectorAll('.rc-call')) if (!key || o.dataset.side === key) o.remove(); };
+  // king: the square of the king it is about, to be left clear
+  function call(c, king) {
+    if (!L || !c) return;
+    const x = king ? FILES.indexOf(king[0]) : 0, y = king ? +king[1] : 0, clear = king ? [{ x: (flip ? 7 - x : x) + .5, y: (flip ? y - 1 : 8 - y) + .5 }] : [];
+    const e = document.createElement('div'), life = c.kind === 'end' ? 2600 : 1600;
+    e.dataset.side = c.side || 'all'; hush(c.kind === 'end' ? null : e.dataset.side);
+    e.className = 'rc-call is-' + c.kind; e.setAttribute('aria-hidden', 'true'); // screen readers hear it from #say
+    e.style.top = L.row(c.side, flip ? 'b' : 'w', clear) * 12.5 + '%'; e.style.setProperty('--life', life + 'ms');
+    e.innerHTML = `<b>${c.side ? `<i class="${c.side}"></i>` : ''}${esc(c.text)}</b>${c.sub ? esc(c.sub) : ''}`;
+    $('board').append(e); setTimeout(() => e.remove(), life);
+  }
+
   // ---------- playing ----------
   function made(rec) {
     view = null;
     const st = S.game.status();
+    hush();
+    if (L && rec.promo) call(L.promote(rec.color, callWho(), P.NAMES[rec.promo]));
+    if (L && rec.check && st.code !== 'checkmate') call(L.check(S.game.turn, callWho()), S.game.kingSquare(S.game.turn));
     sound(st.code === 'checkmate' ? 'checkmate' : rec.check ? 'check' : rec.captured ? 'capture' : 'move');
     say(SIDE[rec.color] + ' played ' + spoken(rec) + (st.code === 'checkmate' ? ', checkmate' : rec.check ? ', check' : '') + '.');
   }
@@ -212,6 +233,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
       }
     }
     view = null; draw(); say($('g-status').textContent);
+    if (L && r) call(L.end(r, o.reason, callWho()), r !== 'draw' ? S.game.kingSquare(other(r)) : null);
   }
 
   // ---------- the computer ----------
