@@ -166,7 +166,7 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - Pieces differ at a glance by their own shapes: see "Pieces (v4.7)" at the end.
 - Avatars have ink outlines (inverted hull in avatar3d.js `toonKit().ink`); tiers start at Chud (shivering) and the first online win makes a Normie. The game page keeps an avatar column left of the board (`body.avs`).
 - Puzzles: `POST /api/puzzles/:id/solution` plays the catalog line; solving after looking earns no points (migration 011, `puzzle_reveals`).
-- site/welcome.js: Magnum Carlton's first-visit welcome on the home page (`?welcome=1` to see it again); your avatar then stays at the side of the home page.
+- site/avatar-dock.js: your avatar at the side of the home page. Magnum's first-visit welcome was taken out on Dec 22 at the owner's request; don't bring an introduction back.
 
 ## v4.3 (Dec 20): better 3D players
 - site/avatar3d.js: faces drawn at 512 px (irises, lids, lashes, brows in the hair colour, nose, mouths, stubble, a sweat bead when scared), a small 3D nose and cheeks, hair built from locks (styles messy, short, swept, spiky, long, ponytail, buzz, curly, bob), hands with thumbs, cuffs, shoes on soles. Outfit fields `expr`, `stubble`, `thickBrow`, `iris`, `hood`. No caps on the tier outfits.
@@ -374,12 +374,10 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - `test/tournaments.test.js` plays two whole tournaments of 24 people with failing connections.
 
 ## First visit (Dec 22): site/coach.js
-- Someone new (no `chess-two-games-started`, no `squareless-coach` in localStorage) learns by throwing, not reading. The welcome opens with
-  `tryBoard()`: two throws by the real engine, then "Play your first game". Magnum's other lines follow for anyone who presses Next.
+- Someone new (no `chess-two-games-started`, no `squareless-coach` in localStorage) learns by throwing, not reading. "Play now" goes straight
+  into an easy first game. `tryBoard()`, two throws by the real engine, is on How to play.
 - `/chess-two/?first=1` goes straight into an easy turn game: no start card, countdown or VS splash. `FIRST` in the game page decides who gets
   tips; `SquarelessCoach.game()` only reads the game and draws the hand. It is never on online, in story mode, or in real-time games.
-- Welcome lines need recordings (test/voices.test.js), so the board's own short texts are shown, never spoken.
-- Keep welcome.js and what it needs ahead of three.min.js on the home page: the try board must not wait for 3D.
 
 ## Weekly boss: one opponent against the whole site (Dec 22)
 - One boss a week, Monday 05:00 UTC to Monday, `/boss`. Six take turns: Granny Thicket, Old Portcullis, Merrigold, Lady Leadlight, Madame Encore, Dame Ding. All invented here; keep it so (no real people, no characters from elsewhere).
