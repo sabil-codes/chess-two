@@ -2862,14 +2862,20 @@ function look3d(p){
   }
   return {dim, ready, cd};
 }
+// the markings on the 3D board are a picture sent to the graphics card: every frame while something happens, every third at rest
+let markOn = null, markN = 0;
 function draw3d(){
   const keep = [ctx, U, dpr], S = B3.surface;
-  ctx = B3.surfaceCtx; U = S.width/N; dpr = 1; FLAT = true;
-  try {
-    ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,S.width,S.height);
-    if (FLIP()){ ctx.translate(U*N,U*N); ctx.rotate(Math.PI); }
-    drawField();
-  } finally { FLAT = false; [ctx, U, dpr] = keep; }
+  if (markOn !== S){ markOn = S; markN = 0; }
+  const same = markN++ % 3 > 0 && boardAtRest();
+  if (!same){
+    ctx = B3.surfaceCtx; U = S.width/N; dpr = 1; FLAT = true;
+    try {
+      ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,S.width,S.height);
+      if (FLIP()){ ctx.translate(U*N,U*N); ctx.rotate(Math.PI); }
+      drawField();
+    } finally { FLAT = false; [ctx, U, dpr] = keep; }
+  }
   ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,canvas.width,canvas.height);
   ctx.setTransform(dpr,0,0,dpr,0,0);
   drawScreen();
@@ -2882,7 +2888,7 @@ function draw3d(){
     aim:a || null, aimOk:!!(a && a.valid && (turns() ? p.rest === 0 : (p.cd <= 0 && energy[p.side] >= a.cost))), caps:a && a.valid ? a.caps : null,
     kit:kit() ? KIT : '', kitDef:kit() ? window.ChessTwoKits.kitMap[KIT] : null, shake:FX.shakeAmt,
     board3d:window.ChessTwoBoards && window.ChessTwoBoards.map[BOARD] ? window.ChessTwoBoards.map[BOARD].b3 : null,
-    avatars:avatars3d(),
+    avatars:avatars3d(), sameSurface:same,
   });
 }
 const C2esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -3414,7 +3420,7 @@ function allAttackPairs(){
 }
 // Nothing on the board is happening: a turn game waiting for a move, no effect playing, nothing picked up or pointed at.
 // Only the faint currents in the felt still drift, so every other frame is enough, and slow computers get a rest.
-const boardAtRest = () => !B3 && boot >= 1 && !GSI && !COACH && turns() && !anyMoving() && !st.sel && !st.hover && !st.msg && !st.qte && !st.cq && !(st.count > 0) && !parts.length
+const boardAtRest = () => boot >= 1 && !GSI && !COACH && turns() && !anyMoving() && !st.sel && !st.hover && !st.msg && !st.qte && !st.cq && !(st.count > 0) && !parts.length
   && !(st.check && (st.check.w || st.check.b)) && !recentThreats.length && recentLanded.every(e => e.t > 1) && pieces.every(p => p.trail.length < 2) && FX.quiet();
 let restSkip = false;
 function frame(t){
@@ -3464,7 +3470,7 @@ function frame(t){
   buddyTick(dt);
   if (CLIPS) try { CLIPS.tick(dt); } catch (e) { CLIPS = null; }
   if (st.msg){ st.msg.t -= dt; if (st.msg.t <= 0) st.msg = null; }
-  restSkip = !restSkip && boardAtRest();
+  restSkip = !restSkip && !B3 && boardAtRest();
   if (!restSkip) draw();
   ui();
   if (COACH){ COACH.tick(dt); if (!B3){ ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0); COACH.draw(ctx,U); ctx.restore(); } }
