@@ -78,8 +78,10 @@ function cdp(wsUrl) {
     if (m.id && pending.has(m.id)) { const [ok, bad] = pending.get(m.id); pending.delete(m.id); m.error ? bad(new Error(m.error.message)) : ok(m.result); }
     else handlers.forEach(h => h(m));
   };
+  // a tab that closes or crashes never answers what it was asked: end those waits, or the whole check (and a deploy) hangs
+  ws.onclose = () => { for (const [, bad] of pending.values()) bad(new Error('the tab closed')); pending.clear(); };
   return new Promise(ok => ws.onopen = () => ok({
-    send: (method, params = {}) => new Promise((a, b) => { pending.set(++id, [a, b]); ws.send(JSON.stringify({ id, method, params })); }),
+    send: (method, params = {}) => { const p = new Promise((a, b) => { if (ws.readyState > 1) return b(new Error('the tab closed')); pending.set(++id, [a, b]); ws.send(JSON.stringify({ id, method, params })); }); p.catch(() => {}); return p; },
     on: h => handlers.push(h),
     close: () => ws.close(),
   }));
@@ -837,6 +839,9 @@ if (!failed) {
   if (!CHROME) { console.log('WARN: no Chrome found, skipped the runtime check (set CHROME_PATH)'); }
   else {
     const chrome = await startChrome();
+    // a last guard: a stuck browser must stop a deploy with a reason, not leave it running for ever
+    const MAX = Number(process.env.CHECK_MAX_MIN || 40);
+    setTimeout(() => { fail('chess-two', `the browser checks were still running after ${MAX} minutes, so they were stopped`); chrome.proc.kill(); process.exit(1); }, MAX * 60000).unref();
     try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); await bossCheck(chrome); await offlineCheck(chrome); await liteCheck(chrome); await studyCheck(chrome); } }
     finally { chrome.proc.kill(); setTimeout(() => rmSync(chrome.prof, { recursive: true, force: true }), 500); }
   }
