@@ -16,8 +16,8 @@ const { publicList } = require('./puzzles.js');
 const SWITCH = path.join(__dirname, '..', 'data', 'offline-off');
 // address -> file. /offline is what every other page turns into without a connection.
 const PAGES = { '/chess-two/': 'chess-two/index.html', '/chess': 'site/chess.html', '/puzzles': 'site/puzzles.html', '/offline': 'site/offline.html' };
-// big, and needed only for 3D and clips: saved once the player's own visits have loaded them, never up front
-const HEAVY = /^\/(?:vendor\/|board3d|pieces3d|arena3d|fight3d|motion3d|landing3d|clip-video|mp4)/;
+// big, and needed only for 3D and clips (or, for the weekly boss, of no use without a connection): saved once the player's own visits have loaded them, never up front
+const HEAVY = /^\/(?:vendor\/|board3d|pieces3d|arena3d|fight3d|motion3d|landing3d|clip-video|mp4|boss)/;
 const NEVER = 'no-store, no-cache, max-age=0'; // the worker and the list must reach a browser fresh, through any proxy
 
 const sha = s => crypto.createHash('sha1').update(s).digest('hex').slice(0, 10);

@@ -433,9 +433,9 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     const items = p.kind === 'bundle' ? `<ul class="bundle-items">${p.items.map(it => `<li${ownsItem(it) ? ' class="have"' : ''}>${esc(itemName(it))}${ownsItem(it) ? ' <span class="muted">(yours)</span>' : ''}</li>`).join('')}</ul>` : '';
     const hint = p.parody ? '<span class="pill parody">Parody character</span>' : p.kind === 'gear' ? esc(p.slot === 'pet' ? 'Pet' : p.slot.replace(/^\w/, c => c.toUpperCase())) : '';
     // (overnight) rarity by price, game-shop style: a coloured edge and a small 8-bit tag
-    const rar = p.pass ? 'pass' : price >= 800 ? 'legendary' : price >= 600 ? 'epic' : price >= 400 ? 'rare' : 'common';
+    const rar = p.pass ? 'pass' : p.boss ? 'epic' : price >= 800 ? 'legendary' : price >= 600 ? 'epic' : price >= 400 ? 'rare' : 'common';
     return `<div class="card hover kit-card perk-card rar-${rar}" data-pid="${esc(p.id)}" data-item="${p.kind}:${esc(p.id)}">
-      <span class="rar-tag">${rar === 'pass' ? 'PASS' : rar.toUpperCase()}</span>
+      <span class="rar-tag">${rar === 'pass' ? 'PASS' : p.boss ? 'BOSS' : rar.toUpperCase()}</span>
       <div class="kit-meta"><h3>${esc(p.name)}</h3>${badge}</div>
       ${window.SquarelessArt && window.SquarelessArt['items/' + p.id] ? `<img class="kit-art item-art" src="/art/items/${esc(p.id)}.${window.SquarelessArt['items/' + p.id]}" alt="" loading="lazy" onerror="this.remove()">` : ''}<canvas class="kit-preview" width="380" height="180" aria-label="${esc(p.name)} preview"></canvas>
       <p class="muted" style="font-size:14px">${esc(p.blurb)}</p>${FLAVOR[p.id] ? `<p class="flavor">${esc(FLAVOR[p.id])}</p>` : ''}${items}
@@ -452,7 +452,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     const box = document.getElementById('perks-groups');
     if (!PK){ box.innerHTML = '<p class="muted">Perks could not load. Reload the page to try again.</p>'; return; }
     box.innerHTML = GROUPS.map(([kind, title, blurb]) => `<div class="perk-group"><h3>${esc(title)}</h3><p class="muted" style="font-size:14px">${esc(blurb)}</p>
-      <div class="kits-grid perks-grid">${PK.PERKS.filter(p => p.kind === kind && !p.pass).map(perkCard).join('')}</div></div>`).join('');
+      <div class="kits-grid perks-grid">${PK.PERKS.filter(p => p.kind === kind && !p.pass && (!p.boss || ps.owned.includes(p.id))).map(perkCard).join('')}</div></div>`).join('');
     for (const c of box.querySelectorAll('.perk-card')){ c.dataset.drawn = ''; seen(c); }
     // the 3D previews are about half a megabyte each: load one only when its card is about to come into view
     if (perkNear) perkNear.disconnect();
@@ -588,6 +588,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     const owned = kit ? kit.price === 0 || state.owned.includes(id) : kind === 'bundle' ? !!(q && q.owned) : ps.owned.includes(id);
     const on = kit ? state.equipped === id : kind === 'board' ? ps.board === p.board : kind === 'intro' ? ps.intro === PK.introId(id) : owned;
     const o = { name: kit ? kit.name : p.name, blurb: kit ? DESC[id] || kitDesc(id) : p.blurb, price: owned ? 0 : price, badge: owned ? (on ? (kind === 'bundle' ? 'Yours' : 'Equipped') : 'Yours') : fmt(price) + ' Coins', act: '', label: '' };
+    if (!owned && p && p.boss) return Object.assign(o, { badge: 'A weekly boss leaves this behind', reward: true });
     if (!owned){ o.act = user ? 'buy' : 'guest'; o.label = user ? 'Buy' : 'Sign in to buy'; if (user && state.coins < price) o.short = fmt(price - state.coins); }
     else if (!on && user){ o.act = 'equip'; o.label = 'Equip'; }
     return o;

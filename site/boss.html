@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta property="og:site_name" content="Squareless Chess">
+<meta property="og:title" content="Squareless Chess">
+<meta property="og:description" content="Chess without squares. Launch your pieces along their chess lines; the first thing they hit is taken.">
+<meta property="og:image" content="https://squarelesschess.com/icons/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1210">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+<link rel="stylesheet" href="/boss.css">
+<script src="/engine/engine.js" defer></script>
+<script src="/content-pack.js" defer></script>
+<script src="/kits.js" defer></script>
+<script src="/board.js" defer></script>
+<script src="/boards.js" defer></script>
+<script src="/sfx.js" defer></script>
+<script src="/voices.js" defer></script>
+<script src="/cutscene.js" defer></script>
+<script src="/bosses.js" defer></script>
+<script src="/boss-art.js" defer></script>
+<script src="/boss-strip.js" defer></script>
+<title>Weekly boss · Squareless Chess</title>
+</head>
+<body>
+<main class="container">
+  <div id="bo-note"></div>
+  <div class="bo-top rise" id="bo-top"><p class="muted loading8">Loading…</p></div>
+  <div class="bo-grid" id="bo-grid"></div>
+  <section id="bo-past" style="margin-top:36px" hidden></section>
+</main>
+<script>
+addEventListener('DOMContentLoaded', () => C2.ready(async user => {
+  const $ = id => document.getElementById(id), esc = C2.esc, BS = window.SquarelessBosses, ART = window.SquarelessBossArt, S = window.C2Boss, q = new URLSearchParams(location.search);
+  const pic = (id, phase, key, flat) => ART.svg(id, { phase, key, flat: flat || S.still(), label: BS.map[id].name });
+  const who = x => `<a href="/u?name=${encodeURIComponent(x.username)}">${C2.flag(x.country)} ${esc(x.username)}</a>`;
+  const boardName = id => { const b = window.ChessTwoBoards && ChessTwoBoards.map[id]; return b ? b.name : 'its board'; };
+  let d = null, shown = '';
+
+  // the fight button; a visitor plays as a guest, whose wins count like anyone's
+  const go = (text, cls) => user ? `<a class="btn primary ${cls || ''}" href="/chess-two/?boss=1">${text}</a>` : `<button class="btn primary ${cls || ''}" data-guest="/chess-two/?boss=1">${text}</button>`;
+  function you(){
+    const m = d.me, r = d.rules;
+    if (!m) return 'Play as a guest and your wins count. No form, no email.';
+    if (d.beatenAt) return m.fighter ? `You took ${m.damage} health off it. Play on as much as you like.` : 'You haven\u2019t beaten it yet. One win this week still earns the reward.';
+    const left = r.winsADay - m.today;
+    return (m.damage ? `You have taken ${m.damage} health so far${m.place && m.place <= 10 ? `, number ${m.place} on the site` : ''}. ` : '') + (left > 0 ? `Your next ${left === 1 ? 'win' : left + ' wins'} today will count.` : 'Your three wins for today are in. More of them count tomorrow.');
+  }
+  function top(){
+    const B = BS.map[d.boss], down = !!d.beatenAt, left = d.ends - d.now, wins = Math.ceil(d.hp.left / d.rules.hit);
+    $('bo-top').style.setProperty('--c', B.color);
+    $('bo-top').innerHTML = `<div class="bo-pic">${pic(B.id, down ? 3 : d.phase, 'h')}</div>
+      <div class="stack" style="--gap:18px"><div class="stack" style="--gap:6px"><span class="eyebrow">Weekly boss \u00B7 week ${d.number}</span><h2>${esc(B.name)}</h2><p class="muted" style="font-size:18px">${esc(B.title)}</p></div>
+      <p class="bo-say">${esc(down ? B.lines.beaten : B.lines.arrive[d.phase])}</p>
+      <div class="bo-hp">${S.bar(d.hp)}<div class="l">${down ? `<b>Beaten by ${S.plural(d.fighters, 'player')}</b><span>${d.lastHit ? `Last hit: ${esc(d.lastHit)}` : ''}</span>`
+        : `<b class="num">${d.hp.left} of ${d.hp.max} health left</b><span>About ${S.plural(wins, 'win')} to go</span>`}</div>
+        <div class="l"><span>${down ? `The next boss comes in ${S.left(left)}` : `It leaves in ${S.left(left)}`}</span><span>${d.fighters ? `${S.plural(d.fighters, 'player has', 'players have')} hurt it` : 'Nobody has hurt it yet'}</span></div></div>
+      <div class="bo-acts">${go(down ? `Play ${esc(B.name)} anyway` : `Fight ${esc(B.name)}`, 'lg')}<button class="btn lg" type="button" id="bo-scene">${down ? 'Watch it fall' : 'Watch the entrance'}</button></div>
+      <p class="bo-you">${you()}</p></div>`;
+    $('bo-scene').addEventListener('click', scene);
+  }
+  // its entrance or its fall, with the story's cutscene player
+  function scene(){
+    const B = BS.map[d.boss], C = window.SquarelessCutscene, V = window.SquarelessVoices, down = !!d.beatenAt; if (!C) return;
+    if (V && V.PROFILES) V.PROFILES['boss-' + B.id] = B.voice;
+    const lines = down ? [{ who: 'narrator', text: `${S.plural(d.wins, 'win')} from ${S.plural(d.fighters, 'player')}, and the last bit of health was gone.` }, { who: B.id, text: B.lines.beaten }]
+      : [{ who: 'narrator', text: B.blurb }, { who: B.id, text: B.lines.arrive[0] }].concat(d.phase ? [{ who: B.id, text: B.lines.arrive[d.phase] }] : [{ who: B.id, text: B.lines.opening[0] }]);
+    C.play({ title: B.name, era: B.title, label: `Weekly boss \u00B7 week ${d.number}`, scenes: [{ id: 'boss-' + B.id, lines }], art: () => '', nameOf: () => B.name,
+      portrait: () => { const e = document.createElement('div'); e.style.height = '100%'; e.innerHTML = pic(B.id, down ? 3 : d.phase, 'c'); const s = e.firstChild; s.style.height = '100%'; s.style.width = 'auto'; s.style.maxWidth = '46vw'; return e; },
+      speak: (w, t) => V ? V.say(w === 'narrator' ? 'narrator' : 'boss-' + B.id, t) : false });
+  }
+  // the line-up you will face this round, drawn like every other small board on the site
+  function lineup(){
+    const E = window.ChessTwoEngine, B = BS.map[d.boss], cv = $('bo-lineup'); if (!E || !window.C2Board || !cv) return;
+    const g = E.createGame({ params: E.cleanParams({ timing: B.mode }), seed: 1 }); BS.place(g, B, d.phase); C2Board(cv).draw(g, {});
+  }
+  function theme(cv, id){
+    const T = window.ChessTwoBoards && ChessTwoBoards.map[id]; if (!cv || !T) return;
+    const s = cv.width, x = cv.getContext('2d'), g = x.createRadialGradient(s / 2, s / 2, s * .1, s / 2, s / 2, s * .75); g.addColorStop(0, T.felt); g.addColorStop(1, T.felt2); x.fillStyle = g; x.fillRect(0, 0, s, s); T.decor(x, s / 8, 8);
+  }
+  function grid(){
+    const B = BS.map[d.boss], r = d.rules, down = !!d.beatenAt, me = user && user.username;
+    $('bo-grid').style.setProperty('--c', B.color);
+    $('bo-grid').innerHTML = `<div class="card"><h3>Round ${d.phase + 1}: ${esc(B.phases[d.phase].name)}</h3><canvas class="bo-board" id="bo-lineup" aria-label="The starting position: ${esc(B.name)} at the top, your normal army at the bottom"></canvas>
+        <ol class="bo-rounds">${B.phases.map((p, i) => `<li class="${i === d.phase && !down ? 'on' : i < d.phase || down ? 'past' : ''}"><span>${i < d.phase || down ? '\u2713 ' : ''}${esc(p.name)}</span><span>${i === 0 ? 'full health' : i === 1 ? 'two thirds left' : 'one third left'}</span></li>`).join('')}</ol>
+        <p class="hint" style="margin-top:10px">${B.mode === 'realtime' ? 'Real time: both sides launch at once.' : 'Turn-based, and you move first.'} You are White, with the normal army and the official rules.</p></div>
+      <div class="stack" style="--gap:20px"><div class="card"><h3>Who has done the most</h3>${d.top.length ? `<ol class="bo-list">${d.top.map((x, i) => `<li class="${x.username === me ? 'me' : ''}"><span class="p">${i + 1}</span>${who(x)}<span class="t">${x.damage} health</span></li>`).join('')}</ol>` : '<p class="muted">Nobody yet. The first win starts the list.</p>'}</div>
+        <div class="card"><h3>Latest hits</h3>${d.feed.length ? `<ul class="bo-list bo-feed">${d.feed.map(x => `<li><span>${who(x)} <span class="muted">${x.kind === 'scratch' ? 'scratched it' : 'beat it'}</span></span><span class="t">\u2212${x.damage} \u00B7 ${C2.ago(x.at)}</span></li>`).join('')}</ul>` : '<p class="muted">No hits yet this week.</p>'}</div></div>
+      <div class="stack" style="--gap:20px"><div class="card"><h3>What it leaves behind</h3><div class="bo-prize"><canvas class="bo-board" id="bo-prize" width="240" height="240" aria-hidden="true"></canvas><div class="stack" style="--gap:6px"><b>The ${esc(boardName(B.board))} board</b><p class="muted" style="font-size:15px">For everyone who hurts it, with ${r.coins.beaten} Coins and ${r.coins.perHit} more for each win up to ${r.coins.hitsPaid}. You can\u2019t buy this board.</p></div></div></div>
+        <div class="card"><h3>How it works</h3><ul class="bo-how"><li><b>One health bar.</b> A win takes ${r.hit} health from it. Your first ${r.winsADay} wins each day count.</li>
+          <li><b>Losing helps too.</b> Take ${r.scratchTook} points of its pieces and even a loss scratches off ${r.scratch}, once a day.</li>
+          <li><b>It fits the crowd.</b> Its health grows a little with each player who hurts it, up to the last day.</li>
+          <li><b>One week.</b> Beat it by Monday and everyone who helped is paid. If it gets away, helpers still get ${r.coins.escaped} Coins, and it comes back another week.</li>
+          <li><b>It is the computer,</b> and your rating never changes.</li></ul></div></div>`;
+    lineup(); theme($('bo-prize'), B.board);
+  }
+  function past(){
+    const el = $('bo-past'); el.hidden = !d.past.length; if (!d.past.length) return;
+    el.innerHTML = `<h3>Earlier weeks</h3><div class="bo-past">${d.past.map(w => { const B = BS.map[w.boss]; return B ? `<div class="card"><span class="mini">${pic(w.boss, w.beaten ? 3 : 0, 'p' + w.number, true)}</span><b>${esc(B.name)}</b><span class="pill ${w.beaten ? 'win' : ''}">${w.beaten ? 'Beaten' : 'Got away'}</span><small>${w.fighters ? `${S.plural(w.fighters, 'player')}, ${S.plural(w.wins, 'win')}` : 'Nobody fought'}</small></div>` : ''; }).join('')}</div>`;
+  }
+  // the card on top: a reward that just arrived, or what your last game did
+  const note = (B, phase, title, text, btn) => { $('bo-note').innerHTML = `<div class="card bo-note rise" role="status" style="--c:${B.color}"><span class="mini" aria-hidden="true">${pic(B.id, phase, 'n', true)}</span><div><b class="big">${title}</b><p class="muted">${text}</p></div>${btn}</div>`; };
+  function reward(){
+    const r = d.reward, B = r && BS.map[r.boss]; if (!B) return false;
+    note(B, r.beaten ? 3 : 0, r.beaten ? `You all beat ${esc(B.name)}!` : `${esc(B.name)} got away`, r.beaten ? `${r.board ? `The ${esc(boardName(r.board))} board and ` : ''}${r.coins} Coins are yours.` : `Here are ${r.coins} Coins for helping. It will be back.`,
+      r.board ? `<button class="btn primary" id="bo-equip">Use the board</button>` : '');
+    const b = $('bo-equip'); if (b) b.addEventListener('click', async () => { try { await C2.api('/api/shop/board', { boardId: r.board }); b.textContent = 'On your board'; b.disabled = true; } catch (e) { C2.toast(e.message); } });
+    if (r.beaten && window.SquarelessSfx) SquarelessSfx.play('levelup');
+    C2.api('/api/boss/seen', { week: r.week }).catch(() => {});
+    C2.api('/api/session').then(s => s.user && C2.setCoins(s.user.coins)).catch(() => {});
+    return true;
+  }
+  async function after(){
+    if (!user || !q.has('after')) return;
+    let a; try { a = await C2.api('/api/boss/after?id=' + encodeURIComponent(q.get('after'))); } catch (e) { return; }
+    history.replaceState(null, '', '/boss');
+    const B = BS.map[a.boss], say = B.lines[a.result === 'win' ? 'lose' : 'win'][0], r = d.rules;
+    const title = a.kind === 'hit' ? (a.finisher ? 'You landed the last hit!' : `You won and took ${a.damage} health`) : a.kind === 'scratch' ? `You lost, and still took ${a.damage} health` : a.kind === 'late' ? 'You beat it, and the reward is yours' : a.result === 'win' ? 'You won' : a.result === 'draw' ? 'A draw' : `${esc(B.name)} won this one`;
+    const text = { limit: `Your ${r.winsADay} wins for today were already in, so the health bar didn\u2019t move. Tomorrow they count again.`, fallen: 'The boss has already fallen this week, so this one was for glory.', scratched: 'You already scratched it once today. A win still counts.',
+      light: `Take ${r.scratchTook} points of its pieces and even a loss counts. You took ${a.took}.`, short: 'That game was too short to count.', over: 'That week was already over, so this one was for glory.' }[a.why] || `\u201C${esc(say)}\u201D`;
+    note(B, a.beaten ? 3 : a.phase, title, text, go(a.result === 'win' ? 'Fight again' : 'Try again'));
+  }
+  async function load(first){
+    let n; try { n = await C2.api('/api/boss'); } catch (e) { if (first) $('bo-top').innerHTML = `<p class="error">${esc(e.message)}</p>`; return; }
+    const key = JSON.stringify([n.boss, n.phase, n.hp, n.beatenAt, n.me, n.feed.length, n.feed[0] && n.feed[0].at]), was = d; d = n;
+    if (key === shown) return;
+    shown = key; top(); grid(); past();
+    if (was && was.hp.left > d.hp.left){ // somebody hit it while you were looking: let the bar fall
+      const bars = document.querySelectorAll('#bo-top .bo-bar i'), to = d.hp.left / d.hp.max * 100; for (const b of bars) b.style.width = was.hp.left / was.hp.max * 100 + '%'; void bars[0].offsetWidth; requestAnimationFrame(() => { for (const b of bars) b.style.width = to + '%'; });
+    }
+  }
+  await load(true); if (!d) return;
+  if (!reward()) await after();
+  setInterval(() => { if (!document.hidden) load(); }, 20000);
+  addEventListener('resize', lineup);
+  window.C2BossPage = { get data(){ return d; }, load, scene };
+}));
+</script>
+</body>
+</html>

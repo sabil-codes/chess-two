@@ -1648,7 +1648,7 @@ function legendInit(){
 function setNames(){
   const pvp = st.mode === 'pvp';
   if (NET && NET.ranked){
-    const R0 = NET.ranked, tag = u => u.username+' \u00B7 '+u.elo;
+    const R0 = NET.ranked, tag = u => u.elo === null ? u.username : u.username+' \u00B7 '+u.elo; // a weekly boss has no rating
     el('name-w').textContent = R0.white.id === R0.me ? 'You \u00B7 '+R0.white.elo : tag(R0.white);
     el('name-b').textContent = R0.black.id === R0.me ? 'You \u00B7 '+R0.black.elo : tag(R0.black);
   } else if (NET){
@@ -1691,7 +1691,7 @@ function showOver(){
   if (matedSide()) title = 'Checkmate. '+title;
   el('ov-title').textContent = title;
   el('ov-text').textContent = st.reason+(NET && NET.ranked && NET.ranked.note ? ' '+NET.ranked.note : '');
-  el('ov-btn').textContent = NET && NET.ranked ? (NET.ranked.challenge ? 'Back to friends' : 'Play another') : NET && NET.role === 'guest' ? 'Ask for a rematch' : 'Play again';
+  el('ov-btn').textContent = NET && NET.ranked ? (NET.ranked.boss ? 'See what it did' : NET.ranked.challenge ? 'Back to friends' : 'Play another') : NET && NET.role === 'guest' ? 'Ask for a rematch' : 'Play again';
   if (NET && NET.ranked && NET.ranked.arena) el('ov-btn').textContent = 'Next game';
   el('ov-btn').hidden = !!(NET && NET.role === 'watch');
   const me = NET ? NET.side : (pvp ? null : 'w');
@@ -1703,7 +1703,7 @@ function showOver(){
 }
 // the card's ladder, quests, near-miss and rematch lines (site/after-game.js); a page without it just shows the result
 function afterGame(me){
-  const A = window.SquarelessAfterGame, R0 = NET && NET.ranked; if (!A || !st.over || (NET && !R0)) return;
+  const A = window.SquarelessAfterGame, R0 = NET && NET.ranked; if (!A || !st.over || (NET && !R0) || (R0 && R0.boss)) return;
   if (R0 && R0.arena && TP()) TP().over(R0,NET.side);
   try { A.over({G, side: me, story: !!STORY, online: R0 ? {id: R0.id, arena: R0.arena, mode: R0.mode, rated: R0.rated, opponent: (NET.side === 'w' ? R0.black : R0.white).username} : null,
     rematch: (id, mode) => { rkLeave(true); try { history.replaceState(null,'','?challenge='+encodeURIComponent(id)); } catch (e) {} boot = 1; rkStart(mode,id); }}); } catch (e) {}
@@ -1729,6 +1729,7 @@ const MUSIC = () => window.SquarelessMusic;
 function battleTrack(){
   const M = MUSIC(); if (!M) return null;
   if (STORY) return M.pickFor({opponent: STORY.o.id, chapter: STORY.ch.n});
+  if (NET && NET.ranked && NET.ranked.boss) return M.pickFor({mode: 'master'});
   return M.pickFor({mode: st.mode, online: !!NET});
 }
 // the opponent this game is against, for its pictures (site/art, made overnight): a story opponent, or the parody rival
@@ -1792,6 +1793,7 @@ el('ov-btn').addEventListener('click', () => {
   if (el('ov-btn').dataset.close){ delete el('ov-btn').dataset.close; el('overlay').hidden = true; return; }
   if (TP() && TP().press(NET && NET.ranked)) return;
   if (RK && RK.state === 'queued'){ rkLeave(); return; }
+  if (NET && NET.ranked && NET.ranked.boss){ location.href = '/boss?after='+encodeURIComponent(NET.ranked.id); return; }
   if (NET && NET.ranked && NET.ranked.challenge){ location.href = '/friends'; return; }
   if (NET && NET.ranked){ const m = NET.ranked.mode; rkLeave(); rkStart(m); return; }
   const inv = el('ov-btn').dataset.join;
@@ -2203,7 +2205,7 @@ function rkStart(mode, challenge){
 }
 // not logged in: offer to play as a guest right here (a generated name with a real rating), or log in
 function rkNeedPlayer(mode, challenge){
-  const next = encodeURIComponent('/chess-two/'+(challenge ? '?challenge='+challenge : ARENA ? '?arena='+ARENA : '?ranked='+mode));
+  const next = encodeURIComponent('/chess-two/'+(mode === 'boss' ? '?boss=1' : challenge ? '?challenge='+challenge : ARENA ? '?arena='+ARENA : '?ranked='+mode));
   rkStatus('Online games need a player. <a href="#" id="rk-guest">Play as guest</a>, or <a href="/login?next='+next+'">log in</a> or <a href="/signup?next='+next+'">sign up</a>.');
   el('rk-guest').addEventListener('click', async e => {
     e.preventDefault();
@@ -2225,7 +2227,9 @@ function rkMsg(m){
   if (m.t === 'watch' || m.t === 'over'){ const to = RK.ws, a = window.SquarelessWatchLast = [m, x => { if (to.readyState === 1) to.send(JSON.stringify(x)); }]; if (window.SquarelessWatchShare) window.SquarelessWatchShare.msg(...a); } // who can watch (site/watch-share.js)
   if (m.t === 'hello'){
     if (m.game) return rkBegin(m.game);
-    if (RK.challenge) RK.ws.send(JSON.stringify({t:'join',challenge:RK.challenge}));
+    if (RK.mode === 'boss' && RK.re){ location.href = '/boss?after='; return; } // the game ended while we were away: don't start another
+    if (RK.mode === 'boss') RK.ws.send(JSON.stringify({t:'boss'}));
+    else if (RK.challenge) RK.ws.send(JSON.stringify({t:'join',challenge:RK.challenge}));
     else if (RK.arena){ RK.ws.send(JSON.stringify({t:'arena',id:RK.arena,back:ARENA_BACK})); ARENA_BACK = false; }
     else RK.ws.send(JSON.stringify({t:'queue',mode:RK.mode}));
   } else if (m.t === 'arena' || (m.t === 'error' && RK.arena && RK.state !== 'playing')){
@@ -2253,9 +2257,9 @@ function rkMsg(m){
         el('ov-title').textContent = 'Challenge'; el('ov-text').textContent = why; el('ov-btn').textContent = 'OK'; el('ov-btn').dataset.close = '1'; el('overlay').hidden = false;
       }
     } else if (m.c.status === 'pending' && SITE_USER && m.c.to.username.toLowerCase() === SITE_USER.username.toLowerCase()) chPoll();
-  } else if (m.t === 'error' && RK.challenge && RK.state !== 'playing'){
-    const err = m.error; RK.state = 'over'; rkLeave(true); rkStatus(C2esc(err)+' <a href="/friends">Challenge someone</a>');
-    el('ov-title').textContent = 'Challenge'; el('ov-text').textContent = err; el('ov-btn').textContent = 'OK'; el('ov-btn').dataset.close = '1'; el('overlay').hidden = false;
+  } else if (m.t === 'error' && (RK.challenge || RK.mode === 'boss') && RK.state !== 'playing'){
+    const err = m.error, bs = RK.mode === 'boss'; RK.state = 'over'; rkLeave(true); rkStatus(C2esc(err)+(bs ? ' <a href="/boss">Back to the boss</a>' : ' <a href="/friends">Challenge someone</a>'));
+    el('ov-title').textContent = bs ? 'Weekly boss' : 'Challenge'; el('ov-text').textContent = err; el('ov-btn').textContent = 'OK'; el('ov-btn').dataset.close = '1'; el('overlay').hidden = false;
   } else if (m.t === 'queued'){
     RK.state = 'queued'; RK.t0 = performance.now(); rkUi();
     rkStatus('Finding a '+MODE_NAME[RK.mode]+' opponent near your rating\u2026');
@@ -2273,6 +2277,7 @@ function rkMsg(m){
   else if (m.t === 'back') rkStatus(rkPlaying());
   else if (m.t === 'over'){
     RK.state = 'over'; rkUi();
+    if (NET && NET.ranked && NET.ranked.boss){ bossOver(); try { RK.ws.close(); } catch (e) {} return; }
     const mine = NET && NET.ranked ? NET.side : null, before = NET && NET.ranked && NET.ranked.rated ? (mine === 'w' ? NET.ranked.white.elo : NET.ranked.black.elo) : null;
     if (NET && NET.ranked && !NET.ranked.rated){ rkStatus('Game over. It was unrated, so ratings didn\u2019t change. <a href="/friends">Challenge someone</a>'); NET.ranked.note = 'Unrated game.'; }
     fetch('/api/session').then(r => r.json()).then(d => {
@@ -2294,7 +2299,7 @@ function rankUp(){
   if (window.SquarelessRankUp) return go();
   const sc = document.createElement('script'); sc.src = ASSET('rankup.js'); sc.onload = go; document.head.appendChild(sc);
 }
-function rkPlaying(){ const o = NET.side === 'w' ? NET.ranked.black : NET.ranked.white; return (NET.ranked.rated ? 'Rated ' : 'Unrated ')+MODE_NAME[NET.ranked.mode]+' game against <b>'+C2esc(o.username)+'</b> ('+o.elo+'). You are '+(NET.side === 'w' ? 'White' : 'Black')+'.'; }
+function rkPlaying(){ if (NET.ranked.boss) return 'The whole site against <b>'+C2esc(NET.ranked.black.username)+'</b>. You are White. <a href="/boss">About the weekly boss</a>'; const o = NET.side === 'w' ? NET.ranked.black : NET.ranked.white; return (NET.ranked.rated ? 'Rated ' : 'Unrated ')+MODE_NAME[NET.ranked.mode]+' game against <b>'+C2esc(o.username)+'</b> ('+o.elo+'). You are '+(NET.side === 'w' ? 'White' : 'Black')+'.'; }
 // ---------- players' flags and avatars, the in-game chat, and piece kits ----------
 // a country code becomes its flag emoji (two regional-indicator letters); anything else shows nothing
 const flagOf = cc => typeof cc === 'string' && /^[A-Za-z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc.toUpperCase()].map(c => 0x1F1A5+c.charCodeAt(0))) : '';
@@ -2320,6 +2325,7 @@ function chatAdd(m){
   const log = el('chat-log'), end = log.scrollTop+log.clientHeight >= log.scrollHeight-4;
   log.append(line); while (log.children.length > 80) log.firstChild.remove();
   if (end) log.scrollTop = log.scrollHeight;
+  if (R0 && R0.boss && m.side === 'b' && soundOn && window.SquarelessVoices) try { window.SquarelessVoices.say('boss-'+R0.boss.id, String(m.text || '')); } catch (e) {}
 }
 el('chat-form').addEventListener('submit', e => {
   e.preventDefault();
@@ -2376,6 +2382,34 @@ function storyInit(){
   b.innerHTML = '<b>Story mode</b> \u00b7 '+(STORY.ch.label ? C2esc(STORY.ch.label) : 'Chapter '+STORY.ch.n)+': '+C2esc(STORY.ch.title)+'<br>'+C2esc(STORY.o.name)+', '+C2esc(STORY.o.title)+' (rating '+STORY.o.rating+') <a href="/story">Back to the story</a>';
   setNames(); buddyRefresh();
 }
+// the weekly boss (?boss=1): the server plays it and keeps its health (server/boss.js); this page only shows it
+// (site/bosses.js its lines, site/boss3d.js its head in the ring)
+const bossLook = b => window.ChessTwoBoss3D && b ? Object.assign(AVS().sanitize(b), {dye:b.dye, boss:b.boss, voice:'boss-'+b.boss}) : null;
+function bossHp(d){ const p = Math.ceil(d.hp.left/d.hp.max*100); return 'Everyone\u2019s health bar: <b>'+p+'%</b> left ('+d.hp.left+' of '+d.hp.max+')'; }
+function bossBegin(){
+  const g = NET.ranked, id = g.boss.id, bar = el('story-banner');
+  bar.hidden = false; bar.innerHTML = '<b>Weekly boss</b> \u00b7 '+C2esc(g.black.username);
+  loadScript(ASSET('boss3d.js')).then(buddyRefresh).catch(() => {});
+  loadScript(ASSET('bosses.js')).then(() => {
+    const B = window.SquarelessBosses.map[id], V = window.SquarelessVoices; if (!B) return;
+    if (V && V.PROFILES) V.PROFILES['boss-'+id] = B.voice;
+    bar.innerHTML = '<b>Weekly boss</b> \u00b7 '+C2esc(B.name)+', '+C2esc(B.title)+'<br>Round '+(g.boss.phase+1)+' of 3: '+C2esc(B.phases[g.boss.phase].name)+'<br><span id="boss-hp"></span>';
+    fetch('/api/boss').then(r => r.json()).then(d => { if (el('boss-hp')) el('boss-hp').innerHTML = bossHp(d); }).catch(() => {});
+  }).catch(() => {});
+}
+// after a boss game: what it did to the health bar, in the result card
+function bossOver(){
+  const g = NET.ranked; g.note = '';
+  rkStatus('Game over. <a href="/boss">Back to the boss</a>');
+  const ask = n => fetch('/api/boss/after?id='+encodeURIComponent(g.id)).then(r => { if (!r.ok) throw 0; return r.json(); }).catch(e => n ? new Promise(k => setTimeout(k,400)).then(() => ask(n-1)) : Promise.reject(e));
+  ask(5).then(d => {
+    if (!NET || NET.ranked !== g) return;
+    g.note = d.beaten && d.finisher ? 'That was the last hit. The whole site just beat '+g.black.username+'!' : d.damage ? (d.kind === 'hit' ? 'You took ' : 'You still scratched off ')+d.damage+' health.'
+      : d.why === 'limit' ? 'Your three wins for today are already in, so this one was for glory.' : d.why === 'fallen' || d.kind === 'late' ? 'The boss has already fallen this week.' : '';
+    if (el('boss-hp')) el('boss-hp').innerHTML = bossHp(d);
+    if (!el('overlay').hidden) el('ov-text').textContent = st.reason+' '+g.note;
+  }).catch(() => {});
+}
 function storyOver(){
   if (!STORY || !st.over || STORY_SENT) return;
   STORY_SENT = true;
@@ -2420,7 +2454,7 @@ const rivalOn = () => !NET && st.mode !== 'pvp' && (!!RIVAL || !!STORY);
 function buddyRefresh(){
   const A = AVS(), C = CHS();
   if (!A){ BUD.w = BUD.b = null; }
-  else if (NET && NET.ranked){ const B = NET.ranked.buddies || {}; BUD.w = B.w ? A.sanitize(B.w) : null; BUD.b = B.b ? A.sanitize(B.b) : null; }
+  else if (NET && NET.ranked){ const B = NET.ranked.buddies || {}; BUD.w = B.w ? A.sanitize(B.w) : null; BUD.b = NET.ranked.boss ? bossLook(B.b) : B.b ? A.sanitize(B.b) : null; }
   else if (NET){ BUD.w = BUD.b = null; BUD[NET.side] = myLook(); }
   else { BUD.w = myLook(); BUD.b = st.mode === 'pvp' ? A.specFor('Player two') : STORY ? window.SquarelessStory.look(STORY.o) : RIVAL ? A.rival(RIVAL) : A.sanitize({body:'m', hair:'buzz', hairColor:'#3f6fd6', eyes:'sharp', tier:3, gear:{face:'shades'}}); }
   if (TEST_LOOK.b !== undefined && !NET) BUD.b = TEST_LOOK.b;
@@ -2746,7 +2780,7 @@ const C2esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','
 function rkBegin(game){
   if (window.SquarelessAfterGame) window.SquarelessAfterGame.clear();
   RK.state = 'playing'; rkUi(); if (TP()) TP().begin(game);
-  el('rk-title').textContent = game.arena ? 'Tournament' : game.rated ? 'Ranked' : 'Unrated';
+  el('rk-title').textContent = game.boss ? 'Weekly boss' : game.arena ? 'Tournament' : game.rated ? 'Ranked' : 'Unrated';
   NET = {role:'guest',side:game.side,ranked:Object.assign({me:(game.side === 'w' ? game.white : game.black).id, challenge:!!RK.challenge},game),code:null,r:null,seq:0,q:[],got:true,wait:false};
   st.mode = 'online';
   setP(Object.assign({},DEFAULTS,game.rules.params)); syncParams(); // official rules for this game; your own House rules stay saved
@@ -2756,6 +2790,7 @@ function rkBegin(game){
   if (game.arena && !RK.re) rkStatus(rkPlaying()+' Make your first move within '+Math.round(game.arena.firstMoveMs/1000)+' seconds, or the game goes to your opponent.');
   if (!RK.re) el('chat-log').textContent = '';
   if (!RK.re && !INTRO_STILL){ if (gsiStart(true)) boot = 1; else { boot = 0; introStart(); } } // an equipped intro, else the opening, under the server's 3 s countdown; not on a reconnect
+  if (game.boss) bossBegin();
   buddyRefresh();
 }
 function rkLeave(quiet){
@@ -2765,6 +2800,7 @@ function rkLeave(quiet){
   if (r && r.challenge && r.state !== 'playing' && r.state !== 'over') fetch('/api/challenges/'+encodeURIComponent(r.challenge)+'/cancel',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}).catch(() => {});
   el('rk-cancel').textContent = 'Cancel search'; el('rk-title').textContent = 'Ranked';
   if (r && r.challenge) try { history.replaceState(null,'',location.pathname+location.hash); } catch (e) {}
+  if (NET && NET.ranked && NET.ranked.boss) el('story-banner').hidden = true;
   if (NET && NET.ranked) netLeave(quiet);
   else if (!quiet){ el('ov-title').textContent = 'Squareless Chess'; el('ov-text').textContent = introText(); el('ov-btn').textContent = 'Start game'; }
   rkUi(); rkStatus(RK_IDLE);
@@ -2799,6 +2835,7 @@ el('save-official').addEventListener('click', async () => {
 // On the website every game starts from the official rules, and only the admin sees House rules (to change them and
 // save them as official). Away from the site (a saved copy, Claude) House rules stay open to everyone.
 let IS_ADMIN = false, SITE_USER = null;
+const BOSS_GAME = new URLSearchParams(location.search).get('boss') === '1';
 const SITE_FRIEND_CODE = /^#play-[a-z0-9]{5}$/.test(location.hash); // an old game-code invite link still works
 const OFFICIAL = ON_SITE ? fetch('/api/rules/official').then(r => r.json()).catch(() => null) : null;
 // a first game: easy, taking turns, with tips (see FIRST above)
@@ -2828,7 +2865,7 @@ if (ON_SITE){
   el('ranked').hidden = false; el('official-row').hidden = false; el('sitebar').hidden = false; el('sim-note').hidden = false; document.body.classList.add('onsite');
   el('tab-tune').hidden = true; el('house-note').hidden = true; el('piece-size-wrap').hidden = true;
   if (!SITE_FRIEND_CODE) el('online').hidden = true; // friends play through challenges on the site (see /friends)
-  if (!new URLSearchParams(location.search).get('challenge') && !new URLSearchParams(location.search).get('ranked')) useOfficial(P.timing).then(() => { if (!st.running){ setup(); st.timing = P.timing; } });
+  if (!new URLSearchParams(location.search).get('challenge') && !new URLSearchParams(location.search).get('ranked') && !BOSS_GAME) useOfficial(P.timing).then(() => { if (!st.running){ setup(); st.timing = P.timing; } });
   fetch('/api/session').then(r => r.json()).then(d => {
     if (!d.user) return;
     SITE_USER = d.user;
@@ -3302,6 +3339,7 @@ if (hashCode){
 }
 if (matchMedia('(prefers-reduced-motion: reduce)').matches){ boot = 1; introDone(); }
 const rkParam = new URLSearchParams(location.search).get('ranked'), chParam = new URLSearchParams(location.search).get('challenge');
+if (ON_SITE && BOSS_GAME){ boot = 1; rkStart('boss'); }
 const arParam = new URLSearchParams(location.search).get('arena');
 if (ON_SITE && arParam && /^[\w-]{1,40}$/.test(arParam)){
   boot = 1; ARENA = arParam;
