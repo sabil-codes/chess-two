@@ -83,7 +83,8 @@ function cdp(wsUrl) {
   return new Promise(ok => ws.onopen = () => ok({
     send: (method, params = {}) => { const p = new Promise((a, b) => { if (ws.readyState > 1) return b(new Error('the tab closed')); pending.set(++id, [a, b]); ws.send(JSON.stringify({ id, method, params })); }); p.catch(() => {}); return p; },
     on: h => handlers.push(h),
-    close: () => ws.close(),
+    // close the tab too, not only the line to it: a game left open behind keeps drawing and slows every check after it
+    close: () => { try { ws.send(JSON.stringify({ id: ++id, method: 'Page.close' })); } catch (e) {} setTimeout(() => ws.close(), 1000).unref(); },
   }));
 }
 
