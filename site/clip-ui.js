@@ -170,7 +170,7 @@
     // the game is over and nothing is moving: get the likeliest clip ready, so that one tap goes straight to sharing.
     // Not on small devices or metered connections, and only where the browser can encode without playing the clip through.
     async function ahead(){
-      try { const nc = navigator.connection; if (document.hidden || (nc && nc.saveData) || (navigator.deviceMemory && navigator.deviceMemory <= 4)) return;
+      try { const nc = navigator.connection; if (root.C2LITE || document.hidden || (nc && nc.saveData) || (navigator.deviceMemory && navigator.deviceMemory <= 4)) return;
         const V = await video(), c = await V.capabilities(720, 1280), set = { names: store.get('names', true), sound: store.get('sound', true) }; if (V.ways(c, set.sound)[0] !== 'mp4' || !tape.over || open || M.run) return;
         const cs = choicesOf(tape, want); if (cs.length) M.make(cs[wantIndex(cs)], set).catch(() => {}); } catch (e) {}
     }

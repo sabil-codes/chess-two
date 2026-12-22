@@ -77,7 +77,7 @@
     var open = q === '1' || (!seen && q !== '0') ? show() : null;
     window.C2.ready(function(user){
       A3 = window.ChessTwoAvatar3D; T = window.THREE; C = window.ChessTwoCharacters; still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      stage = A3 && T ? (A3.createStage(T) || A3.pictureStage()) : null;
+      stage = A3 && (T || A3.lite) ? (A3.createStage(T) || A3.pictureStage()) : null;
       var mine = A.specFor(user ? user.username : guestSeed(), 0);
       var go = function(){ if (open) open.people(mine); else dock(mine); };
       if (user && window.C2.api) window.C2.api('/api/me/buddy').then(function(r){ if (r && r.buddy) mine = A.sanitize(r.buddy); go(); }, go);

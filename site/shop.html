@@ -406,7 +406,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     perkRender();
   }
   // a shared 3D stage draws the avatar previews (skins, gear, emote packs): each card once, the one under the pointer moving
-  const avStage = AVD && A3 && window.THREE ? (A3.createStage(window.THREE) || A3.pictureStage()) : null, avCache = {};
+  const avStage = AVD && A3 && (window.THREE || A3.lite) ? (A3.createStage(window.THREE) || A3.pictureStage()) : null, avCache = {};
   function avFor(p){
     if (!avStage) return null;
     let spec = ps.look ? JSON.parse(JSON.stringify(ps.look)) : AVD.specFor('shop', 1);

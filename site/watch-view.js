@@ -98,7 +98,7 @@
     let fight = freshFight(), stage = null, time = 0, slow = 0;
     const slot = side => side === near ? 'near' : 'far', tell = (type, d) => { if (stage && stage.fightEvent) try { stage.fightEvent(type, d); } catch (e) {} };
     async function loadFighters(){
-      if (!o.battle) return;
+      if (!o.battle || window.C2LITE) return; // low graphics: the board alone (site/lite-head.js)
       const mine = game;
       try {
         await Promise.all([script('/vendor/three.min.js'), script('/avatars.js'), script('/characters.js')]); await script('/avatar3d.js');

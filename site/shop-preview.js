@@ -396,7 +396,7 @@
       el.hidden = false; modal(el, true);
       if (!again && root.history && root.history.pushState) try { root.history.pushState({ pv: 1 }, ''); pushed = true; } catch (e) { pushed = false; }
       const dim = o.dim || store.get('squareless-shop-view') || store.get('chess-two-view');
-      if (dim === '3d' && S.view !== 'intro' && open3d()) S.dim = '3d';
+      if (dim === '3d' && !root.C2LITE && S.view !== 'intro' && open3d()) S.dim = '3d';
       if (o.dim && S.dim === o.dim) store.set('squareless-shop-view', o.dim);
       buildRows(); setView(S.view);
       for (const r of [$.kits, $.boards]) { const b = r.querySelector('[aria-checked="true"]'); if (b) r.scrollLeft = b.offsetLeft - r.clientWidth / 2 + b.offsetWidth / 2; }
