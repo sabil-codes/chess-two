@@ -23,6 +23,7 @@ const { createChess, chessRouter } = require('./chess.js');
 const { createTournaments } = require('./tournaments.js');
 const { createWatch, watchRouter } = require('./watch.js');
 const { progressRouter, addXp } = require('./progress.js');
+const { createBoss } = require('./boss.js');
 const { createAssets, smallJson } = require('./assets.js');
 const { offlineRouter } = require('./offline.js');
 const { tiersRouter } = require('./tiers.js');
@@ -70,6 +71,8 @@ function createApp(opts = {}){
   app.use('/api', tiersRouter(db));
   app.use('/api', ladderRouter(db, opts.now));
   app.use('/api', questsRouter(db, challenges, opts.now));
+  const boss = createBoss(db, { now: opts.now }); // the weekly boss everyone fights together (server/boss.js)
+  app.use('/api', boss.router);
   const tournaments = createTournaments(db, { now: opts.now });
   app.use('/api', tournaments.router());
   app.use('/api', presenceRouter(db, () => live, undefined, () => watch));
@@ -128,7 +131,9 @@ function createApp(opts = {}){
       authenticate: req => userFromToken(db, tokenFromCookieHeader(req.headers.cookie)),
       getRules: mode => getOfficial(db, mode),
       mayRate: (a, b) => fairplay.mayRate(db, a, b),
+      boss,
       onGameEnd: rec => {
+        if (rec.boss) return boss.finish(rec); // no rating, no ladder: only the boss's health
         const out = recordGame(db, rec);
         // battle pass XP for each player: a finished online game, more for a win (simulated players earn none)
         try { if (fairplay.earnsXp(db, rec)) for (const [side, u] of [['w', rec.white], ['b', rec.black]]){
@@ -155,10 +160,10 @@ function createApp(opts = {}){
     }, opts.chess || {}));
     const quit = live.shutdown; // a clean stop, where the server has one, ends regular chess games politely too
     if (quit) live.shutdown = () => { chess.shutdown(); quit(); watch.shutdown(); };
-    server.on('close', () => { live.close(); chess.close(); watch.close(); });
+    server.on('close', () => { live.close(); chess.close(); watch.close(); boss.close(); });
     return live;
   }
-  return { app, db, attach, challenges, tournaments, get live(){ return live; }, get chess(){ return chess; }, get watch(){ return watch; } };
+  return { app, db, attach, challenges, boss, tournaments, get live(){ return live; }, get chess(){ return chess; }, get watch(){ return watch; } };
 }
 
 module.exports = { createApp };

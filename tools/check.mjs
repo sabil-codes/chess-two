@@ -18,6 +18,7 @@
 //      and (v4.2) on the website itself: the first-visit welcome, a puzzle's solution, and the Shop's board previews
 //      and (v4.9) the pictures in site/art load on the Battle Pass, story, Shop, home and wrong-address pages
 //      and (v4.4) every 3D player model loads in Chrome, the sounds build, and the Sound button mutes sounds and voices
+//      and the weekly boss (bossCheck) and offline play (offlineCheck), which only warn
 //   4. any test files in engine/ (engine/*.test.js) pass under node --test
 // Exit code 0 = all good, 1 = something failed (details printed).
 
@@ -631,6 +632,44 @@ async function siteCheck(chrome) {
   if (!errors.length) console.log('ok   chess-two site: welcome, puzzle solution, phone layout, Shop board previews, factory kits, story mode, Battle Pass, the site\u2019s pictures, avatar light, watching and the broadcast view');
 }
 
+// the weekly boss, in a real browser: its page on a desktop and a phone, the strip on Play, and a boss game that starts and
+// answers. Only warns: it was written without a browser at hand. Make these errors once they have passed on the Mac.
+async function bossCheck(chrome) {
+  const { createRequire } = await import('node:module'), { writeFileSync, mkdirSync } = await import('node:fs');
+  const req = createRequire(import.meta.url), http = req('node:http'), bad = [], shots = process.env.CHECK_SHOTS || '';
+  let srv = null, c = null;
+  try {
+    const app = req(join(ROOT, 'server', 'app.js')).createApp({ dbPath: ':memory:', community: false, live: { countdown: 0.2 } });
+    srv = http.createServer(app.app); app.attach(srv); await new Promise(r => srv.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${srv.address().port}`;
+    const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' }); c = await cdp((await res.json()).webSocketDebuggerUrl);
+    c.on(m => { if (m.method === 'Runtime.exceptionThrown') bad.push('uncaught: ' + (m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text)); });
+    await c.send('Runtime.enable'); await c.send('Page.enable'); await c.send('Network.enable'); await c.send('Network.setBypassServiceWorker', { bypass: true });
+    const ev = async x => (await c.send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: x })).result.value;
+    const until = async (x, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await ev(x)) return true; } catch (e) {} await new Promise(r => setTimeout(r, 150)); } return false; };
+    const shot = async n => { if (!shots) return; mkdirSync(shots, { recursive: true }); writeFileSync(join(shots, n), Buffer.from((await c.send('Page.captureScreenshot', { format: 'png' })).data, 'base64')); };
+    for (const [name, W, H, dpr] of [['phone', 390, 844, 3], ['desktop', 1400, 900, 1]]) {
+      await c.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: dpr, mobile: dpr > 1 });
+      await c.send('Page.navigate', { url: base + '/boss' });
+      if (!await until(`!!document.querySelector('#bo-top .boss-art') && !!document.querySelector('#bo-top .bo-bar') && !!document.querySelector('#bo-top .btn.primary')`, 15000)) { bad.push(name + ': the page did not show the boss, its health bar and the Fight button'); continue; }
+      if (await ev(`document.documentElement.scrollWidth > innerWidth + 1`)) bad.push(name + ': the page is wider than the screen');
+      await new Promise(r => setTimeout(r, 900)); await shot(`boss-${name}.png`);
+    }
+    await c.send('Page.navigate', { url: base + '/play' });
+    if (!await until(`!!document.querySelector('[data-boss] .bo-strip')`, 10000)) bad.push('the Play page has no weekly boss strip');
+    await ev(`fetch('/api/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).then(r => r.ok)`);
+    await c.send('Page.navigate', { url: base + '/chess-two/?boss=1' });
+    if (!await until(`!!(window.ChessTwo && ChessTwo.booted) && /health bar/.test(document.getElementById('story-banner').textContent)`, 25000)) bad.push('a boss game did not start');
+    else {
+      const names = req(join(ROOT, 'site', 'bosses.js')).BOSSES.map(b => b.name), who = await ev(`document.getElementById('name-b').textContent`);
+      if (!names.includes(who)) bad.push('the opponent is called ' + who);
+      await new Promise(r => setTimeout(r, 5000)); await shot('boss-game.png');
+      if (app.live.games.size !== 1) bad.push('the server is not running the boss game');
+    }
+  } catch (e) { bad.push(e.message); }
+  finally { if (c) try { await c.send('Page.close'); } catch (e) {} if (srv) { srv.close(); srv.closeAllConnections(); } }
+  if (bad.length) bad.forEach(b => console.log('WARN weekly boss: ' + b)); else console.log('ok   weekly boss: the page on a desktop and a phone, the strip on Play, and a boss game that starts');
+}
+
 // playing with no connection, in a real browser: save, stop the server, play, start it again, switch it off. Only warns: a
 // problem here is a reason to run `node tools/offline.js off`, not to hold back a build.
 async function offlineCheck(chrome) {
@@ -706,7 +745,7 @@ if (!failed) {
   if (!CHROME) { console.log('WARN: no Chrome found, skipped the runtime check (set CHROME_PATH)'); }
   else {
     const chrome = await startChrome();
-    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); await offlineCheck(chrome); } }
+    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); await bossCheck(chrome); await offlineCheck(chrome); } }
     finally { chrome.proc.kill(); setTimeout(() => rmSync(chrome.prof, { recursive: true, force: true }), 500); }
   }
 }
