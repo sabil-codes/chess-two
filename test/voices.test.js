@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), { execFileSync } = require('node:child_process');
 const V = require('../site/voices.js');
 
-test('every line in the welcome, the parody rivals and story mode has a recording that site/voices.js can find', () => {
+test('every line of the parody rivals and story mode has a recording that site/voices.js can find', () => {
   const out = path.join(require('node:os').tmpdir(), 'voice-lines-test.json');
   execFileSync(process.execPath, [path.join(__dirname, '../tools/voices/collect.mjs'), out]);
   const lines = JSON.parse(fs.readFileSync(out, 'utf8'));
