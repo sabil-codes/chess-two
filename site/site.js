@@ -196,7 +196,7 @@
     }
     bar.innerHTML = `<div class="container">
       <a class="brand" href="/"><i aria-hidden="true"></i>Squareless Chess</a>
-      <nav class="nav">${link('/play', 'Play', true)}${link('/daily', 'Daily')}${link('/tournaments', 'Tournaments')}${link('/chess', 'Regular chess')}${link('/story', 'Story')}${link('/battlepass', 'Pass')}${link('/puzzles', 'Puzzles')}${link('/shop', 'Shop')}${user ? link('/friends', 'Friends<span class="dot" id="friends-dot" hidden></span>', true) : ''}${link('/leaderboard', 'Leaderboard')}${link('/rules', 'How to play')}</nav>
+      <nav class="nav">${link('/play', 'Play', true)}${link('/daily', 'Daily')}${link('/chess', 'Regular chess')}${link('/story', 'Story')}${link('/battlepass', 'Pass')}${link('/puzzles', 'Puzzles')}${link('/shop', 'Shop')}${user ? link('/friends', 'Friends<span class="dot" id="friends-dot" hidden></span>', true) : ''}${link('/leaderboard', 'Leaderboard')}${link('/rules', 'How to play')}</nav>
       <span class="pts-badge" id="online-pill" title="Players online" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="width:7px;height:7px;border-radius:50%;background:#5cc28f;display:inline-block" aria-hidden="true"></span><span id="online-num">2,400+</span> online</span>
       <div class="account">${whoHTML}</div>
     </div>`;
@@ -215,7 +215,7 @@
   function footer(){
     let f = document.querySelector('footer.footer');
     if (!f){ f = document.createElement('footer'); f.className = 'footer'; document.body.append(f); }
-    f.innerHTML = `<div class="container foot"><span>Squareless Chess</span><nav>${link('/about', 'About')}${link('/rules', 'How to play')}${link('/leaderboard', 'Leaderboard')}${link('/ladder', 'Ladder')}${link('/privacy', 'Privacy')}</nav></div>`
+    f.innerHTML = `<div class="container foot"><span>Squareless Chess</span><nav>${link('/about', 'About')}${link('/rules', 'How to play')}${link('/leaderboard', 'Leaderboard')}${link('/ladder', 'Ladder')}${link('/tournaments', 'Tournaments')}${link('/privacy', 'Privacy')}</nav></div>`
       + `<div class="container" style="font-size:12px;opacity:.6;margin-top:6px">* This site contains simulated players as a proof of concept.</div>`;
   }
 
@@ -314,6 +314,8 @@
     resolveUser(user);
     if (user) watchInvites(user);
     if (user){ const s = document.createElement('script'); s.src = V('/tournament-alert.js'); document.head.append(s); } // a card when a tournament you joined is about to start
+    // a promotion earned since the last visit is shown on the next page opened (site/rankup.js)
+    if (user && !/welcome=1/.test(location.search)) C2.api('/api/me/rank').then(k => { if (!k.promo) return; const sc = document.createElement('script'); sc.src = V('/rankup.js'); sc.onload = () => window.SquarelessRankUp && window.SquarelessRankUp.check(); if (window.SquarelessRankUp) sc.onload(); else document.head.append(sc); }).catch(() => {});
     const pollPresence = async () => {
       try {
         const res = await fetch('/api/presence', { credentials: 'same-origin' });

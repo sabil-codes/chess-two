@@ -460,7 +460,14 @@ async function siteCheck(chrome) {
       }
       if (!await until(`!document.querySelector('.wl')`, 4000)) errors.push('phone: the welcome did not close after the last step');
     }
-    if (!await ev(`document.querySelectorAll('.tabbar a').length === 7 && getComputedStyle(document.querySelector('.tabbar')).display !== 'none'`)) errors.push('phone: no tab bar with the seven sections');
+    // every section is one tap away: each link is on the screen and big enough to hit
+    const tabs = await ev(`(() => { const b = document.querySelector('.tabbar'); if (!b || getComputedStyle(b).display === 'none') return 'no tab bar';
+      const want = ['/play', '/daily', '/chess', '/story', '/puzzles', '/shop', '/character', '/leaderboard'], a = [...b.querySelectorAll('a')], have = a.map(x => x.getAttribute('href'));
+      const miss = want.filter(w => !have.includes(w)); if (miss.length) return 'missing ' + miss.join(', ');
+      const bad = a.filter(x => { const q = x.getBoundingClientRect(); return q.left < -1 || q.right > innerWidth + 1 || q.width < 40 || q.height < 44; }); return bad.length ? 'cut off or too small: ' + bad.map(x => x.textContent).join(', ') : ''; })()`);
+    if (tabs) errors.push('phone: the tab bar: ' + tabs);
+    const wide = await ev(`[innerWidth, document.documentElement.scrollWidth].join('/')`);
+    if (wide !== '390/390') console.log('WARN: chess-two: site: phone: the home page is wider than the screen: ' + wide);
     await c.send('Page.navigate', { url: base + '/chess-two/' });
     if (!await until(`!!(window.ChessTwo && ChessTwo.booted)`, 15000)) errors.push('phone: the game did not boot');
     else {
@@ -480,6 +487,14 @@ async function siteCheck(chrome) {
       if (await ev(`document.documentElement.scrollWidth > innerWidth + 1`)) errors.push('phone: the regular chess game is wider than the screen');
       await shot('phone-regular-game.png');
     }
+    // tournaments on a phone: the list, and one made for friends. Warnings only: these pages are new and unmeasured in Chrome.
+    for (const [name, go, ready] of [['tournaments', `location.href = '/tournaments'`, `!!document.querySelector('.tn-clock')`],
+      ['tournament', `C2.api('/api/guest', {}).then(() => C2.api('/api/tournaments', { mode: 'turns', minutes: 15, startsIn: 2 })).then(t => { location.href = '/tournament?id=' + t.id; })`, `!!document.getElementById('tn-url')`]]) {
+      await ev(go + '; 0');
+      if (!await until(ready, 10000)) console.log('WARN: chess-two: site: phone: the ' + name + ' page did not fill in');
+      else if (await ev(`document.documentElement.scrollWidth > innerWidth + 1`)) console.log('WARN: chess-two: site: phone: the ' + name + ' page is wider than the screen');
+      await shot('phone-' + name + '.png');
+    }
     await c.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
     // the Shop: every set, board and bundle can be seen in 2D and 3D, right there (site/shop-preview.js)
     await c.send('Page.navigate', { url: base + '/shop' });
@@ -496,8 +511,10 @@ async function siteCheck(chrome) {
       if (!/knight: Velociraptor/.test(await ev(`document.querySelector('.pv-cap b').textContent`))) errors.push(name + ': Next piece did not show the knight');
       const cut = await ev(`[...document.querySelectorAll('.pv button, .pv-stage')].filter(b => b.offsetParent && !b.closest('.pv-row')).filter(b => { const r = b.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth + 1; }).map(b => b.textContent || b.className)`);
       if (cut.length) errors.push(name + ': the preview runs off the side of the screen: ' + cut.join(', '));
+      // measured once the sheet has stopped moving
+      await until(`document.querySelector('.pv-box').getAnimations().every(a => a.playState === 'finished')`, 3000);
       const bar = await ev(`document.querySelector('.pv-buy').getBoundingClientRect().bottom`);
-      if (bar > H + 1) errors.push(name + ': the preview\u2019s buy bar is below the screen');
+      if (bar > H + 1) errors.push(name + ': the preview\u2019s buy bar is below the screen: ends at ' + Math.round(bar) + ' of ' + H + ', window ' + await ev(`innerWidth + 'x' + innerHeight + ', page ' + document.documentElement.scrollWidth + ' wide'`));
       await sleep(300); await shot(`shop-preview-${name}-2d.png`);
       await ev(`document.querySelector('.pv [data-dim="3d"]').click()`);
       if (!await until(`!!document.querySelector('.pv.is3d .pv-3d canvas')`, 8000)) errors.push(name + ': the preview did not switch to 3D');
@@ -518,7 +535,9 @@ async function siteCheck(chrome) {
     const nOpp = PACK.story.chapters.reduce((n, ch) => n + ch.opponents.length, 0);
     if (!await until(`document.querySelectorAll('.opp').length === ${nOpp}`, 15000)) errors.push(`the story page does not show ${nOpp} opponents: ` + await ev(`document.querySelectorAll('.opp').length`));
     else {
-      if (!await until(inked('canvas[data-portrait="staunton"]') + ' > 50', 20000)) errors.push('the first story opponent did not draw');
+      // portraits draw as their card comes near the screen, and the Boss round is above this one
+      await ev(`document.querySelector('canvas[data-portrait="staunton"]').scrollIntoView({ block: 'center' })`);
+      if (!await until(inked('canvas[data-portrait="staunton"]') + ' > 50', 20000)) errors.push('the first story opponent did not draw: ' + await ev(`(() => { const c = document.querySelector('canvas[data-portrait="staunton"]'), q = c.getBoundingClientRect(); return 'canvas ' + c.width + 'x' + c.height + ' at ' + Math.round(q.top) + ' of ' + innerHeight; })()`));
       await shot('story-map.png');
       await ev(`document.querySelector('.opp[data-id="staunton"]').click()`); // the history ladder's first opponent (the Boss round is open too, and comes first)
       for (let i = 0; i < 12; i++){ if (!await ev(`!!document.querySelector('[data-act=next]')`)) break; await ev(`document.querySelector('[data-act=next]').click()`); await sleep(120); }

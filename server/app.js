@@ -23,6 +23,7 @@ const { createChess, chessRouter } = require('./chess.js');
 const { createTournaments } = require('./tournaments.js');
 const { progressRouter, addXp } = require('./progress.js');
 const { createAssets, smallJson } = require('./assets.js');
+const { tiersRouter } = require('./tiers.js');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -64,6 +65,7 @@ function createApp(opts = {}){
   app.use('/api', dailyRouter(db, opts.now)); // before the puzzles: it closes today's one there until it is played
   app.use('/api', puzzlesRouter(db));
   app.use('/api', progressRouter(db, { storyMinMs: opts.storyMinMs }));
+  app.use('/api', tiersRouter(db));
   app.use('/api', ladderRouter(db, opts.now));
   app.use('/api', questsRouter(db, challenges, opts.now));
   const tournaments = createTournaments(db, { now: opts.now });
