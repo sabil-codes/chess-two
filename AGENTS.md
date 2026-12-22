@@ -387,3 +387,21 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - Rewards: Coins and the boss's board theme (`boss:` in `site/boards.js`, price 0). Never sell one: the Shop refuses (`boss_reward`) and shows it only to owners.
 - Drawing: `site/boss-art.js` (pictures, rounds 0 to 2, 3 is beaten), `site/boss3d.js` (heads in the 3D ring), `site/boss-strip.js` (the card on Play).
 - To add a boss: an entry in `bosses.js`, a picture, a head, a board theme. `test/boss.test.js` checks all of it and plays whole simulated weeks with 1 to 400 people; run it after changing any number in `server/boss.js`.
+
+## Calls on the board (site/calls.js, Dec 22): check, checkmate, promoted, streaks, how it ended
+- One rule: a call sits in the half of the player it is ABOUT, as the viewer sees the board, upright, and says who. Check and checkmate: the side whose
+  king it is, with "You win" or the winner's name. Promotion: the pawn's owner, though it happens at the other end. Streaks: the side that takes.
+- Never write words inside `drawField()` or `FX.over()`: that canvas is turned round for Black (and lies flat in 3D). Use `call(kind, side, ...)` in the
+  game page; it draws in `drawScreen()`, in 2D and 3D, with effects off too. `txt()` is only for small marks tied to a spot on the board.
+- `seat()` is the side of the person looking: null with two players on one screen or when watching. Nobody's own win or loss is assumed then.
+- The engine's notices (`st.msg`) go to the edge of the player they are about: `SquarelessCalls.notice()`. A new engine text about a side needs a line there.
+- The same file serves /watch, /stream (site/watch-view.js) and regular chess (`call()` in site/chess-page.js, `.rc-call`).
+- Tests: test/calls.test.js, and "every call is upright" in test/game-page.test.js, which reads the canvas as White and as Black.
+
+## Challenge cards (site/challenge.js, Dec 22)
+- One file draws them everywhere: site.js feeds it on every page, `chPoll()` on the game page. `C2.inGame()` and `C2.waitingFor()` let a page with a board say so.
+- In a game against someone there is no Accept, only "After this game" (`later`); in a game on this device Accept asks twice. A card never covers or moves the
+  board: over the side panel when it is wide, else a 56 px strip on top of the page's bar. Keep both.
+- One soft low note (196 Hz) per challenge over all tabs, through the site's sound switch, and not twice a minute for one player. No other sounds here.
+- server/social.js: `elo`, `expires_at`, `seen`, `later`, `busy` on a challenge; GET /api/challenges also has `answered` (yours that ended in the last minute),
+  `now` and `busy`. Nothing is stored in the database. Tests: test/challenge.test.js.

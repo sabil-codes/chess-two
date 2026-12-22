@@ -124,6 +124,7 @@
       live = document.createElement('div'); live.className = 'sqc-say'; live.setAttribute('role', 'status'); live.setAttribute('aria-live', 'polite'); document.body.append(host, live);
     }
     const say = t => { live.textContent = t; };
+    const onScreen = k => !document.hidden && (!k.el.getClientRects || k.el.getClientRects().length > 0);
     async function post(id, what){
       const r = await root.fetch('/api/challenges/' + encodeURIComponent(id) + '/' + what, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: '{}' });
       const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'That didn\u2019t work. Try again.'); return d;
@@ -135,7 +136,7 @@
       + `<span class="sqc-w"><b>${esc(gameText(c))}</b>${c.expires_at ? ' \u00B7 <time></time>' : ''}</span></div></div>`;
     function card(id, kind, key, c, html){
       mount(); let k = cards.get(id); if (k && k.key === key) { k.c = c; return k; }
-      const fresh = !k; if (!k){ k = { el: document.createElement('div'), at: Date.now() }; k.el.className = 'sqc-c'; k.el.dataset.id = id; k.el.addEventListener('click', e => press(id, e)); host.append(k.el); cards.set(id, k); }
+      const fresh = !k; if (!k){ k = { el: document.createElement('div'), at: Date.now() }; k.el.className = 'sqc-c'; k.el.dataset.id = id; k.el.addEventListener('click', e => press(id, e)); if (kind === 'in') host.prepend(k.el); else host.append(k.el); cards.set(id, k); } // a challenge to answer goes first: a phone's strip shows only one
       Object.assign(k, { kind, key, c, fresh }); k.el.innerHTML = html; times(); if (!tick) tick = setInterval(times, 1000); return k;
     }
     function times(){ for (const k of cards.values()){ const t = k.el.querySelector('time'); if (t && k.c && k.c.expires_at) t.textContent = leftText(k.c, now()); } }
@@ -162,7 +163,7 @@
       const k = card(c.id, 'in', 'in' + busy + inGame, c, face(c.from, c) + `<p class="sqc-e">${esc(note)}</p><div class="sqc-b">${acts.map((a, i) => `<button type="button" data-a="${a}"${i ? '' : ' class="go"'} title="${LABEL[a]}">${word(a)}</button>`).join('')}</div>`);
       k.busy = busy;
       if (k.fresh){ k.fresh = false; const text = c.from.username + ' challenges you to ' + (c.rated ? 'a rated ' : 'an unrated ') + MODE[c.mode] + ' game'; say(text + '.'); ring(c.id + (c.later ? '+' : ''), c.later ? '' : c.from.username, text, !!busy); }
-      if (!document.hidden && !c.seen){ c.seen = true; post(c.id, 'seen').catch(() => {}); }
+      if (onScreen(k) && !c.seen){ c.seen = true; post(c.id, 'seen').catch(() => {}); }
     }
     function accepted(c, busy){
       const online = busy === 'online', k = card(c.id, 'yes', 'yes' + busy, c, `<div class="sqc-t">${opts.avatar(c.to) || ''}<div><span class="sqc-n">${esc(c.to.username)} accepted</span><span class="sqc-w"><b>${esc(gameText(c))}</b></span></div></div>`
@@ -172,7 +173,7 @@
     function ended(c){
       const text = endText(c, c.from.username), k = card(c.id, 'end', 'end', c, `<div class="sqc-t"><div><span class="sqc-n">${esc(text)}</span><span class="sqc-w">${esc(gameText(c))}</span></div></div><div class="sqc-b"><button type="button" data-a="ok">OK</button></div>`);
       if (k.fresh){ k.fresh = false; say(text); attention(text); }
-      if (!document.hidden && !k.going){ k.going = true; setTimeout(() => { told.add(c.id); remove(c.id); }, 12000); } // it was on the screen: that is enough
+      if (onScreen(k) && !k.going){ k.going = true; setTimeout(() => { told.add(c.id); remove(c.id); }, 12000); } // it was on the screen: that is enough
     }
     function feed(d){
       if (!d) return; if (d.now) skew = d.now - Date.now();

@@ -21,7 +21,7 @@ function browser(t, shared = new Map()){
       this.time = /<time>/.test(h) ? { textContent: '' } : null; this.note = /sqc-e/.test(h) ? { textContent: '', classList: { add(){} } } : null; }
     get innerHTML(){ return this.html; }
     querySelector(q){ return q === 'time' ? this.time : q === '.sqc-e' ? this.note : null; } querySelectorAll(){ return this.btn || []; }
-    append(...e){ for (const x of e){ x.up = this; this.kids.push(x); } } remove(){ if (this.up) this.up.kids = this.up.kids.filter(x => x !== this); } setAttribute(){} addEventListener(k, f){ this.on[k] = f; }
+    append(...e){ for (const x of e){ x.up = this; this.kids.push(x); } } prepend(x){ x.up = this; this.kids.unshift(x); } remove(){ if (this.up) this.up.kids = this.up.kids.filter(x => x !== this); } setAttribute(){} addEventListener(k, f){ this.on[k] = f; }
   }
   const document = { hidden: false, title: 'Squareless Chess', on: {}, head: new El('head'), body: new El('body'), createElement: x => new El(x), addEventListener(k, f){ this.on[k] = f; } };
   const w = { document, console, encodeURIComponent, setTimeout: (f, ms) => { const k = setTimeout(f, ms); timers.push(k); return k; }, setInterval: (f, ms) => { const k = setInterval(f, ms); timers.push(k); return k; }, clearInterval, clearTimeout,

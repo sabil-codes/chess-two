@@ -585,6 +585,10 @@ async function siteCheck(chrome) {
     try { const fx = await ev(`(ChessTwo.fxDemo(), ChessTwo.fx)`); await sleep(400); await shot('fx-demo.png');
       if (!(fx && fx.pix > 50 && fx.calls === 2)) console.log('WARN chess-two site: the 8-bit effects did not start: ' + JSON.stringify(fx)); else console.log('ok   chess-two site: 8-bit effects draw');
     } catch (e) { console.log('WARN chess-two site: the 8-bit effects check failed: ' + e.message); }
+    // the words on the board (site/calls.js): the demo's two calls are about one side each, and the cards for challenges are there (warnings only)
+    try { const w = await ev(`({ calls: ChessTwo.fx.list.map(c => c.side + ' ' + c.kind).sort().join(), row: SquarelessCalls.row('b', 'w', []) < 4 && SquarelessCalls.row('b', 'b', []) > 4, cards: !!window.SquarelessChallenges })`);
+      if (!(w && w.calls === 'b check,w streak' && w.row && w.cards)) console.log('WARN chess-two site: calls or challenge cards are not right: ' + JSON.stringify(w)); else console.log('ok   chess-two site: calls sit on the side they are about');
+    } catch (e) { console.log('WARN chess-two site: the calls check failed: ' + e.message); }
     await c.send('Page.navigate', { url: base + '/battlepass' });
     if (!await until(`document.querySelectorAll('.tier').length === 30`, 15000)) errors.push('the Battle Pass page does not show 30 tiers');
     await shot('battlepass.png');
