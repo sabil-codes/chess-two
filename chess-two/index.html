@@ -270,6 +270,11 @@ body.onsite .panel{top:76px;max-height:calc(100dvh - 96px)}
   body.coaching.onsite.avs .arena{width:min(calc(100vw - 410px - var(--bw)),calc(100dvh - 258px),700px)}
 }
 @media (max-width:860px){ body.coaching .battle{height:92px} }
+/* the opponent's speech bubble opens upward while a tip sits under their name */
+@media (max-width:860px){ body.coaching .bar.top .bubble{top:auto;bottom:calc(100% + 4px)}
+  body.coaching .bar.top .bubble::after{top:auto;bottom:-6px;border-bottom:0;border-top:6px solid #f6f1e4} }
+body.coaching:not(.avs) .bar.top .bubble{top:auto;bottom:calc(100% + 4px)}
+body.coaching:not(.avs) .bar.top .bubble::after{top:auto;bottom:-6px;border-bottom:0;border-top:6px solid #f6f1e4}
 .ov-next{display:inline-block;margin:12px 0 0 10px;color:var(--brass);font-weight:600;font-size:15px}
 
 .grp{font-size:16px;font-weight:700;margin:20px 0 4px;padding-top:12px;border-top:1px solid var(--line)}
@@ -1567,7 +1572,7 @@ const FIRST = (() => {
 function firstGo(){ // no start card and no countdown: the board opens and it's your move
   if (!FIRST_AUTO || st.running || NET) return false;
   FIRST_AUTO = false;
-  Promise.race([Promise.resolve(OFFICIAL), new Promise(ok => setTimeout(ok,2500))]).then(() => { if (!st.running && !NET){ startGame(); st.count = Math.min(st.count,.3); } });
+  Promise.race([Promise.resolve(OFFICIAL), new Promise(ok => setTimeout(ok,2500))]).then(() => { if (!st.running && !NET){ startGame(); st.count = 0; } });
   return true;
 }
 const coachable = () => FIRST.tips && !NET && !STORY && ai() && turns();

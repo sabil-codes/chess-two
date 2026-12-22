@@ -42,20 +42,23 @@
     cv.style.cssText = 'display:block;width:100%;aspect-ratio:1;border-radius:12px;touch-action:none;cursor:grab';
     const tip = document.createElement('p'); tip.className = 'try-tip'; tip.setAttribute('aria-live', 'polite');
     host.append(cv, tip);
-    const board = window.C2Board(cv), ctx = cv.getContext('2d');
+    // the board is drawn whole on a hidden canvas and the part with the pieces shown large: small screens, big thumbs
+    const V = { x: 1.4, y: 1.5, n: 5.4 }, sheet = document.createElement('canvas'), ctx = cv.getContext('2d');
+    sheet.getBoundingClientRect = () => { const r = cv.getBoundingClientRect(); return { width: r.width * 8 / V.n, height: r.width * 8 / V.n }; };
+    const board = window.C2Board(sheet), fit = () => { const w = Math.max(1, Math.round(sheet.width * V.n / 8)); if (cv.width !== w) cv.width = cv.height = w; };
     let g, rook, pawn, king, goal, aim = null, drag = null, rings = [], bits = [], t = 0, idle = 0, won = 0, alive = true, last = performance.now(), first = true;
     const TIP = ['Press the rook, drag it up, and let go.', 'Taken. Now throw the rook at the king.', 'You took the king. That\u2019s how you win.', 'Missed. Try that one again.', 'Too short. Drag all the way onto it.'];
     const say = s => { if (tip.textContent !== s) tip.textContent = s; };
     function fresh(step){
       g = E.createGame({ params: Object.assign({}, E.DEFAULTS, { timing: 'realtime', energyStart: 10, energyMax: 10, cooldown: 0, checkTime: 0, qteTime: 0 }), hooks: { burst: (x, y, c) => { if (c === 'hit') rings.push({ x, y, t: 0 }); } } });
       g.setup();
-      for (const p of g.pieces) p.alive = false; // only four pieces stay; the white king sits in its corner, out of the way
+      for (const p of g.pieces) p.alive = false; // only the three pieces of the lesson stay
       const put = (type, side, x, y) => { const p = g.pieces.find(q => !q.alive && q.type === type && q.side === side); Object.assign(p, { alive: true, x, y, moved: true, trail: [] }); return p; };
-      rook = put('r', 'w', 2, step ? 2.2 : 6.2); king = put('k', 'b', 6.2, 2.2); put('k', 'w', 6.5, 7.2);
-      pawn = step ? null : put('p', 'b', 2, 2.2);
+      rook = put('r', 'w', 2.2, step ? 2.4 : 6); king = put('k', 'b', 6, 2.4);
+      pawn = step ? null : put('p', 'b', 2.2, 2.4);
       goal = step ? king : pawn; aim = drag = null; idle = 0; g.st.running = true;
     }
-    const at = e => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * 8, y: (e.clientY - r.top) / r.height * 8 }; };
+    const at = e => { const r = cv.getBoundingClientRect(); return { x: V.x + (e.clientX - r.left) / r.width * V.n, y: V.y + (e.clientY - r.top) / r.height * V.n }; };
     const free = () => !won && !rook.mv;
     function shoot(a){ if (a && !g.launchError(rook, a)){ first = false; g.launch(rook, a); if (window.SquarelessSfx) window.SquarelessSfx.play('whoosh'); } aim = null; }
     cv.addEventListener('pointerdown', e => {
@@ -87,16 +90,18 @@
       const mv = !!rook.mv; if (!won && (!king.alive || (was && !mv))) settle(); was = mv; // the engine stops everything the moment a king is taken
       for (const r of rings) r.t += dt * 1.6; rings = rings.filter(r => r.t < 1);
       board.draw(g, { rings, highlight: aim ? { pts: aim.pts } : null });
-      const U = cv.width / 8, px = p => [p.x * U, p.y * U];
+      fit(); const U = sheet.width / 8; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(sheet, -V.x * U, -V.y * U); ctx.setTransform(1, 0, 0, 1, -V.x * U, -V.y * U);
+      const px = p => [p.x * U, p.y * U];
       if (aim){ ctx.strokeStyle = aim.caps && aim.caps.length ? '#e0533d' : '#f1c96a'; ctx.lineWidth = U * .07; ctx.beginPath(); ctx.arc(aim.ex * U, aim.ey * U, U * .45, 0, 7); ctx.stroke(); }
       if (!drag && free() && idle > (first ? .3 : 1.2)) A.demo(ctx, px(rook), px(goal), t, U);
       if (won){
         for (const b of bits){ b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 9 * dt; ctx.fillStyle = b.c; ctx.fillRect(b.x * U, b.y * U, U * .14, U * .14); }
-        ctx.font = `900 ${U * 1.15}px "Courier New",ui-monospace,monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#7a5a12'; ctx.fillText('YOU WIN', U * 4, U * 4.7 + U * .09); ctx.fillStyle = '#f1c96a'; ctx.fillText('YOU WIN', U * 4, U * 4.7);
+        const mx = (V.x + V.n / 2) * U, my = (V.y + V.n * .62) * U; ctx.font = `900 ${U * .95}px "Courier New",ui-monospace,monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#7a5a12'; ctx.fillText('YOU WIN', mx, my + U * .08); ctx.fillStyle = '#f1c96a'; ctx.fillText('YOU WIN', mx, my);
       }
       requestAnimationFrame(frame);
     }
+    addEventListener('resize', () => { if (alive) board.resize(); });
     fresh(0); say(TIP[0]); board.resize(); requestAnimationFrame(frame);
     return { el: cv, get won(){ return !!won; }, get game(){ return g; }, stop(){ alive = false; } };
   };

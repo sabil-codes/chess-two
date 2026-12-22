@@ -43,7 +43,7 @@
     '.wl-foot{grid-column:1 / -1;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:6px}' +
     '.wl-foot .btn{min-height:44px;min-width:88px;touch-action:manipulation}' +
     '.wl-note{color:#8fa59c;font-size:12px}' +
-    '.wl-mag,.wl-you{grid-row:1 / span 2}.wl-mag{grid-column:1}.wl-you{grid-column:3}.wl-say{grid-column:2;grid-row:1}' +
+    '.wl-mag,.wl-you{grid-row:1 / span 2}.wl-mag{grid-column:1}.wl-you{grid-column:3}.wl-say{grid-column:2;grid-row:1}.wl-foot{grid-row:3}' +
     '.wl-try{grid-column:2;grid-row:2;width:min(330px,100%,calc(100dvh - 330px));min-width:200px;justify-self:center}.wl-try[hidden]{display:none}' +
     '.wl-try canvas{pointer-events:auto;box-shadow:0 0 0 6px #4a3626,0 20px 40px -16px #000}' +
     '.try-tip{margin:14px 0 0;text-align:center;color:#fff4d2;font:700 16px/1.3 "Courier New",ui-monospace,monospace}' +
@@ -53,7 +53,7 @@
       '.wl-box{grid-template-columns:104px 1fr;gap:10px;align-items:center}' +
       '.wl-mag canvas{width:104px;height:139px}' +
       '.wl-say{font-size:16px;padding:13px 14px;min-height:0}.wl-say::before{bottom:auto;top:50%;margin-top:-10px}' +
-      '.wl-mag,.wl-you,.wl-say,.wl-try{grid-row:auto}.wl-try{grid-column:1 / -1;width:min(320px,100%,calc(100dvh - 370px))}.wl-try~.wl-you{grid-column:1 / -1}.try-tip{font-size:15px}' +
+      '.wl-mag,.wl-you,.wl-say,.wl-try,.wl-foot{grid-row:auto}.wl-try{grid-column:1 / -1;width:min(320px,100%,calc(100dvh - 370px))}.wl-try~.wl-you{grid-column:1 / -1}.try-tip{font-size:15px}' +
       '.wl-you{grid-column:1 / -1;justify-self:center;display:none}.wl-you.on{display:block}.wl-you canvas{width:120px;height:160px}' +
       '.wl-foot{position:sticky;bottom:0;flex-direction:column-reverse;align-items:stretch;gap:8px;padding:10px 0 2px;background:linear-gradient(transparent,rgba(5,10,8,.95) 30%)}' +
       '.wl-btns{display:grid;grid-template-columns:1fr 2fr}.wl-btns.won{grid-template-columns:1fr 1fr}.wl-btns.won [data-wl=play]{grid-column:1 / -1;grid-row:1}.wl-foot .btn{min-height:50px;font-size:17px}' +
