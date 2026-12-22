@@ -71,12 +71,15 @@ function liveGames(liveRef, t, watch){
 
 function presenceRouter(db, getLive, nowFn = Date.now, getWatch = () => null){
   const r = express.Router();
+  // the list of who is online costs two dozen lookups and is the same for everyone, so one answer serves a few seconds of visitors
+  let list = null, at = 0;
+  const players = (liveRef, t) => { if (!list || t < at || t - at > 3000){ list = onlineNow(db, liveRef, t); at = t; } return list; };
   r.get('/presence', (req, res) => {
     const liveRef = typeof getLive === 'function' ? getLive() : getLive;
     const t = nowFn();
     res.set('Cache-Control', 'no-store');
     if (req.query.brief) return res.json({ online: onlineCount(liveRef, () => t) }); // the number in the top bar
-    res.json({ online: onlineCount(liveRef, () => t), players: onlineNow(db, liveRef, t), games: liveGames(liveRef, t, getWatch()) });
+    res.json({ online: onlineCount(liveRef, () => t), players: players(liveRef, t), games: liveGames(liveRef, t, getWatch()) });
   });
   return r;
 }
