@@ -596,6 +596,15 @@ async function siteCheck(chrome) {
         else { await shot('homecoming.png'); await ev(`SqHomecoming.stop()`); if (await ev(`!!document.querySelector('.hc')`)) console.log('WARN chess-two site: the homecoming scene did not close'); }
       }
     } catch (e) { console.log('WARN chess-two site: the homecoming scene could not be checked: ' + e.message); }
+    // the origins film (site/origins): opens, draws and closes. Only warns
+    try {
+      await c.send('Page.navigate', { url: base + '/story' });
+      if (await until(`!!(window.SqStoryPage && SqStoryPage.live)`, 20000)){
+        await ev(`document.querySelector('[data-origins=play]').click()`);
+        if (!await until(`!!window.SqOrigins && SqOrigins.second > 1`, 40000)) console.log('WARN chess-two site: the origins film did not start');
+        else { await shot('origins.png'); await ev(`SqOrigins.stop()`); if (await ev(`!!document.querySelector('.og')`)) console.log('WARN chess-two site: the origins film did not close'); }
+      }
+    } catch (e) { console.log('WARN chess-two site: the origins film could not be checked: ' + e.message); }
     await c.send('Page.navigate', { url: base + '/chess-two/?story=mahout' });
     if (!await until(`!!(window.ChessTwo && ChessTwo.booted) && document.getElementById('name-b').textContent === 'Gaja Bigstep'`, BOOT)) errors.push('a story game did not set up its opponent: ' + await ev(`document.getElementById('name-b').textContent`));
     else {

@@ -61,6 +61,7 @@ function createAssets(root){
     add('/vendor/', 'site/vendor', /\.js$/);
     add('/story/', 'site/story', /\.js$/);
     add('/homecoming/', 'site/homecoming', /\.js$/);
+    add('/origins/', 'site/origins', /\.js$/);
     add('/fonts/', 'site/fonts', /\.woff2$/);
     for (const d of ['art', 'music', 'sounds', 'voices']) add(`/${d}/`, 'site/' + d, /^index\.js$/);
     listed = Date.now();
