@@ -64,15 +64,28 @@ There is no build step and no bundler. Vanilla JS, Canvas 2D, no frameworks. No 
 - `server/rules.js`: official rule sets per mode (`GET /api/rules/official`, admin `POST /api/rules/official/:mode`).
 - `server/ratings.js`: Elo per mode, game records, `GET /api/leaderboard?mode=turns|realtime`, `GET /api/users/:name`, `GET /api/games/:id` (turn games include `params, seed, countdown, ticks, moves` for replay).
 - `server/live.js`: matchmaking and server-run games. The server is the referee; `replay(record)` rebuilds a finished game exactly.
-- Puzzles: positions and solutions live in `server/puzzle-data.js` (server only, never served); `engine/puzzles.js` is the runtime both sides share (setup, the defender, `evaluateLine`). `POST /api/puzzles/:id/try {moves}` judges a try. To add puzzles: `node tools/puzzle-search.js material|mate <seconds>` finds two-move drafts, `node tools/puzzle-lab.js [--sound] <id>` checks one, `tools/puzzle-place.js` tunes a piece's spot. `test/puzzle-catalog.test.js` checks every entry.
+- Puzzles: see "Puzzles, rebuilt" at the end. Positions and answers live in `server/puzzle-data.js` (server only, never served); `engine/puzzles.js` is the runtime both sides share.
 - API errors are JSON `{"error": "A sentence the player can read."}`.
 - **Site pages** (`site/*.html`) are served without the `.html` (`/play`, `/login`). Every page: the same `<head>` as `site/play.html` (font, `/site.css`, `/site.js` deferred), content inside `<main class="container">`. Page scripts run in `addEventListener('DOMContentLoaded', () => C2.ready(user => { ... }))`. Use `C2.api(url, body?)`, `C2.esc(text)` (always escape user names), `C2.ago(ms)`, `C2.toast(text)`.
 - **Design system**: only use the classes and CSS variables in `site/site.css` (`card`, `btn primary|ghost|sm|lg`, `table`, `seg`, `pill win|loss`, `stat`, `eyebrow`, `muted`, `rise d1..d3`, `grid-2`, `stack` with `--gap`). Add to `site.css` rather than inline styles when something is reusable. Dark theme, brass accent, Chakra Petch. Calm, spacious, no clutter.
 
+## Daily puzzle, ladder, quests (Dec 21): reasons to come back
+- One **site day** for everyone, starting 05:00 UTC: `siteDay()` in server/quests.js. Use it for anything daily; never `Date` days.
+- server/daily.js: the day's puzzle (saved in `daily_puzzles` on first use), five tries, marks r/y/g, the board, `/api/daily...`.
+  While a puzzle is the daily, `/api/puzzles/:id/try` and `/solution` answer 409 until the player has finished it.
+- server/ladder.js: six tiers named after pieces, seasons of two months, points per rated game (`change()` is pure and tested).
+  Elo does the matchmaking and is never reset. A new mode needs its `elo_<mode>` column and an entry in `MODES`.
+- server/quests.js: `track(db, uid, [[kind, ref]])` records what a player did and pays finished quests; call it (or
+  `trackSafe` outside a transaction) from any new feature that should count for quests and streaks. `onGame()` runs once per live game.
+- Pages: site/daily.html (site/daily-board.js), site/ladder.html, site/today.js (`<div data-today="full|strip">`), site/after-game.js.
+- Boards, standings and rivals list accounts only, never simulated players. Keep it that way.
+- House rules for these features: losing counts, nothing has to be claimed, freezes are earned and never sold, no countdowns on
+  offers, no random paid rewards, no guilt for a missed day, no made-up activity, and a break suggestion after 75 minutes.
+
 ## Perks, Board Buddies, intros and parody characters (v4)
 
 - `site/perks.js`: perks sold for Coins: emote packs, game-start intros, boards (`board-<id>`), avatar skins (`skin-<id>`), gear (`gear-<id>`) and bundles (`items`: perk ids or `kit:<id>`; the price shrinks by what you own). Server: `server/shop.js` (`/api/shop/perks`, `/api/shop/perks/buy`, `/api/shop/intro`, `/api/shop/board`, `/api/me/buddy`), migrations 009 (`owned_perks`, `users.buddy`, `users.equipped_intro`) and 010 (`users.equipped_board`).
-- `site/avatars.js`: the avatar data (bodies, tones, hair, tiers, skins, gear) and `sanitize()`; everyone starts as a Chud and tiers unlock by online wins (`tierFor(wins)`). Only `OPEN_TONES` skin tones can be picked for now. `site/avatar3d.js` builds the 3D avatar (`build(THREE, spec, avatars)`, `pose(name, t, time)`) and `createStage()` draws one into a 2D canvas. `site/boards.js`: board themes (2D felt and decor, 3D `b3` colours).
+- `site/avatars.js`: the avatar data (bodies, tones, hair, tiers, skins, gear) and `sanitize()`; everyone starts as a Chud and tiers unlock by online wins (`tierFor(wins)`). Every skin tone is open. See "Avatar tiers and the character creator" at the end. `site/avatar3d.js` builds the 3D avatar (`build(THREE, spec, avatars)`, `pose(name, t, time)`) and `createStage()` draws one into a 2D canvas. `site/boards.js`: board themes (2D felt and decor, 3D `b3` colours).
 - `site/characters.js`: the emotes (`EMOTES`, `allowedEmotes`), the parody characters (`COSTUMES`, `PARODY_NOTE`) and the older 2D character drawing. Simulated players get an avatar from `avatars.js specFor(username, tier)` and the basic emotes, never a parody skin. No piercings or earrings anywhere (Yasseen's rule).
 - `site/parody-lines.js`: what Magnum Carlton, Checkcaru Nikimura and Danny Hammer say. They are comic parody: invented names, cartoon looks drawn in code, jokes about public personas only, nothing stated as real misconduct, never a claim to be human. `test/parody-lines.test.js` checks every line; the in-game note is `PARODY_NOTE`.
 - `site/intros.js`: game-start intros; each ends (k = 1) on the board with every piece in place. `node tools/v4-smoke.js` checks every intro and the 2D character drawing without a browser; `test/avatars3d.test.js` builds every 3D avatar and pose.
@@ -156,7 +169,7 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
   normie_m/f/nb, magnum, checkcaru, danny, ray, skin_paleo/labcoat/astro/knight/racer. site/avatar3d.js keeps
   the same API (build, createStage, POSES) but loads the model (vendor/GLTFLoader.js, SkeletonUtils.js) and turns
   the skeleton's bones; av.ready / av.whenReady say when it has loaded, and stage.draw redraws once it has.
-  Tiers 2-5 dye the Normie's clothes (TIER_DYE). Hair/eyes/hair colour no longer change the model.
+  The tiers' own clothes, faces and hair come from site/avatar-looks.js (see the end); TIER_DYE is only the fallback when that file does not load.
 - New parody: Ray Bans-Niemann (skin 'ray', rival 'ray'): huge glasses he swears are totally normal; never admits
   anything (Yasseen's rule).
 - site/sfx.js: Web Audio sound effects; the game page's Sound setting (and localStorage 'squareless-sound') mutes
@@ -252,3 +265,59 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - A scene line may name a camera (`cam`), a gesture (`act`), a mood and a `demo` on the board; content-check knows the names.
 - New lines: `node tools/voices/collect.mjs /tmp/lines.json`, then tools/voices/add.py records only the missing ones.
 - To look at it without waiting for frames: `/story?hold=1`, then `SqStoryPage.draw(.5)`; `/story?flat=1` is the no-3D page.
+## Puzzles, rebuilt (Dec 21)
+- 32 puzzles in server/puzzle-data.js, each with exactly ONE answer. That is proven by `node tools/puzzle-prove.js` (half a minute; rewrites
+  server/puzzle-proof.js, never edit that by hand). The top of tools/puzzle-prove.js says what "one answer" means, how it is shown and what the
+  sweep could miss. Change a position, or any default rule, and it has to be proven again: the tests fail until it is.
+- server/puzzle-solver.js is a second, fast copy of the DEFAULT rules, only for proving and judging. engine/engine.js stays the one source of
+  the rules; test/puzzle-solver.test.js plays both side by side (SOLVER_ROUNDS=5000 SOLVER_SEED=n for a long run).
+- server/puzzle-judge.js judges a try: first launch against the proof, launches in between with the solver, the last one by the engine's own
+  checkmate. A wrong try comes back with the Black reply that refutes it. Goals: `mate` (in 1 to 3) and `hold` (stop Black's mate).
+- New puzzles: `node tools/puzzle-search.js 2 60` prints drafts with tags for what is special about them; write the texts by hand
+  (prompt, two hints, why, two or three tempting tries), add the entry, prove it. No two puzzles should share a trick.
+- The page is site/puzzles.html on top of site/puzzle-board.js (drawing, aiming, playing out). Aim, then press Launch; the arrows or -/+
+  move the landing spot by a hair. "Try things out" moves both sides without judging.
+- Solves of the 37 older puzzles stay in puzzle_solves with their points; GET /api/puzzles counts them as `retired`.
+- Known engine quirk: about once in 7,000 random mates the engine calls checkmate although a capture past another piece would save the king
+  (hasContinuousLegalMove only aims along lines). The proof refuses any puzzle where that happens.
+## v5 fighters: the boxing match (branch fighters)
+- Three.js is r188 now (was r147). `site/vendor/three.min.js`, `GLTFLoader.js`, `SkeletonUtils.js`, `RoomEnvironment.js` are
+  GENERATED by `node tools/vendor3d/build.mjs <folder with three@0.188.0 and esbuild>`; they still set `window.THREE` and
+  still work from file://. Light numbers are the old ones times PI. Colours: textures and `new T.Color('#hex')` are
+  converted now; board3d.js, landing3d.js and the shirt dyes pass colours through as written (`raw`, `RAW`, `C`).
+  `material.envMapIntensity` only works through `ownShine()` in avatar3d.js.
+- `site/motion3d.js` (ChessTwoMotion3D): plays the recorded moves on a model: blending, planted feet, reaching fists,
+  knock-backs. `site/avatars3d/motion.bin`: see tools/motion/README.md (sources, licences, the credit CMU asks for).
+- `site/fight3d.js` (ChessTwoFight3D): the match as logic, no graphics. `createFight(motion)` then `event(type, data)`:
+  `start`; `launch {by, eta?, power?}`; `capture {by, power 1-5, streak}`; `check {by}`; `emote {by, name, dur}`;
+  `over {winner}`. `by` is 'near' (you) or 'far'. It has its own dice and its own clock (hit-stop and slow motion slow
+  the fighters only).
+- `site/arena3d.js` (ChessTwoArena3D): the ring, gloves, effects, camera, picture finish. `setQuality(0-3)`.
+- `site/avatar3d.js`: the old calls are unchanged (`build`, `createStage`, `stage.draw`, `stage.drawBattle`, `POSES`). New:
+  `loadMotion()`; `roomEnv(T, renderer, scene)` (the room's reflected light, a promise); `stage.fightEvent(type, data)`; `stage.fight`, `stage.arena`, `stage.quality`, `stage.halfRate`. `drawBattle`
+  draws the ring once the moves and both models are in, and the old stage before that or if anything fails
+  (`createStage(T, {ring: false})` always gives the old stage). Frames that come late make it drop shadows, sharpness and
+  effects step by step, then draw every other frame.
+- Sounds: `window` gets a `squareless-fight` event for each `hit`, `block`, `whiff`, `swing`, `step` and `fall`
+  (`detail: {type, by, power, kind, x, y, z}`). Nothing plays on it yet.
+- chess-two/index.html: `fightTick()` watches the pieces and tells the match; `fightGuess()` guesses what a flying piece will
+  take so that the punch lands with the capture. They only read the game: never let the match change or delay a move.
+- Tests: `test/fight3d.test.js`. Phones start one quality step lower.
+
+## Avatar tiers and the character creator (Dec 22)
+- Seven tiers by online wins, kept forever: Chud 0, Normie 1, Challenger 5, Master 15, Grandmaster 40, Legend 100, Immortal 250, each with
+  divisions III, II, I (`STEPS`, `rankOf(wins)` in site/avatars.js). Each division opens a colour set. Never sold and never lost. It is a
+  different thing from the seasonal ladder (server/ladder.js, tiers named after pieces): do not mix the names.
+- server/tiers.js: `winsOf` (at most 3 counted wins a day against the same opponent, from the day migration 030 ran), the 12 titles and
+  their feats, `/api/me/rank`, `/api/me/rank/seen`, `/api/titles`, `/api/users/:name/look`. The server checks every saved look again (server/shop.js).
+- site/avatar-looks.js (ChessTwoLooks; avatar3d.js loads it by itself): the clothes are made on the real body. It measures the model at rest,
+  builds shells, sleeves, skirts and capes on the same skeleton, and draws the cloth in shaders (`LOOKS`). So every garment fits every body and
+  build and follows any motion, the ring included. Skirts give way to the legs (`KNEES`), capes fall flat on the floor. Also: stances (`IDLES`),
+  face shapes, builds, skin tones, irises, beards, hair. A new garment is a branch in `dress()` plus its cloth in `LOOKS`; no model files.
+- Hair files site/avatars3d/hair/*.bin and .webp come from the CC0 models: `node tools/avatars/hair.js`.
+- site/avatars3d/pics holds a still of every tier, hairstyle, face, beard and build (lists, and browsers without 3D). Draw them again after a
+  change to the clothes.
+- site/rankup.js: the promotion screen (`SquarelessRankUp.check()`), shown once per step: 3 seconds after a ranked game, or on the next page.
+- A player who never saved an avatar, or saved with "wear my newest outfit" on (`follow`), wears each new outfit as it is earned. Saves from
+  before keep the hair they showed.
+- Tests: test/tiers.test.js, test/avatars3d.test.js.

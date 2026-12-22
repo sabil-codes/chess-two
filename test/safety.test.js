@@ -214,7 +214,7 @@ test('two accounts can\u2019t trade wins for rating, points and XP: only a few g
     await next(A, is('over')); await next(B, is('over')); await wait(20);
     return g.rated;
   }
-  const xp = async () => (await a.get('/api/battlepass')).json.xp;
+  const xp = async () => t.db.prepare("SELECT COALESCE(SUM(amount), 0) AS n FROM bp_xp_log WHERE user_id = (SELECT id FROM users WHERE username = 'ann') AND source IN ('onlineWin', 'onlineGame')").get().n; // the game's own XP; quests pay theirs on top
   assert.equal(await game(false), true);
   assert.equal(await xp(), 0, 'quitting before playing earns no XP');
   assert.equal(await game(true), true);

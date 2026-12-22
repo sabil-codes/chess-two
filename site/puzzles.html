@@ -24,28 +24,59 @@
 <script src="/engine/puzzles.js" defer></script>
 <script src="/content-pack.js" defer></script>
 <script src="/kits.js" defer></script>
+<script src="/sfx.js" defer></script>
+<script src="/puzzle-board.js" defer></script>
 <title>Puzzles · Squareless Chess</title>
 <style>
-.pz-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:22px}
-.pz-head .muted{max-width:62ch}
-.pz-grid{display:grid;grid-template-columns:minmax(0,560px) minmax(290px,1fr);gap:24px;align-items:start}
-@media (max-width:860px){.pz-grid{grid-template-columns:1fr}}
-.pz-board{position:relative;aspect-ratio:1;border-radius:18px;overflow:hidden;border:1px solid var(--line-2);background:#1d2b40;box-shadow:var(--shadow);touch-action:none}
+.pz-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:24px}
+.pz-head .muted{max-width:60ch}
+.pz-score{display:flex;gap:28px}
+.pz-grid{display:grid;grid-template-columns:minmax(0,600px) minmax(300px,1fr);gap:28px;align-items:start}
+.pz-left{display:grid;gap:12px;min-width:0}
+.pz-name{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.pz-name h3{font-size:22px} .pz-name .pill{flex:none}
+.pz-goal{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--brass-2);margin:4px 0 0}
+.pz-steps{display:inline-flex;gap:5px}
+.pz-steps i{width:9px;height:9px;border-radius:50%;border:1px solid var(--brass);display:inline-block}
+.pz-steps i.done{background:var(--brass)}
+.pz-board{position:relative;aspect-ratio:1;border-radius:18px;overflow:hidden;border:1px solid var(--line-2);background:#1d2b40;box-shadow:var(--shadow);touch-action:none;transition:border-color .3s,box-shadow .3s}
+.pz-board.won{border-color:rgba(92,194,143,.6);box-shadow:0 0 0 4px rgba(92,194,143,.12),var(--shadow)}
+.pz-board.lost{border-color:rgba(224,83,61,.55)}
+.pz-board.free{border-color:rgba(90,169,255,.6)}
 .pz-board canvas{width:100%;height:100%;display:block;cursor:crosshair}
-.pz-tiers{display:flex;flex-wrap:wrap}
-.pz-tiers button small{margin-left:6px;color:var(--faint);font-weight:500}
-.pz-goal{font-size:20px;font-weight:700;color:var(--brass-2);margin:0}
-.pz-status{min-height:48px;font-weight:600;line-height:1.4;margin:0}
+.pz-flag{position:absolute;left:12px;top:12px;padding:5px 11px;border-radius:99px;font-size:13px;font-weight:700;background:rgba(11,18,16,.78);border:1px solid rgba(90,169,255,.5);color:#a9d0ff;pointer-events:none}
+.pz-shot{display:grid;grid-template-columns:auto 1fr auto;gap:8px}
+.pz-shot .btn{min-height:48px} .pz-shot .nud{min-width:56px;font-size:20px;padding:0}
+.pz-tools{display:flex;flex-wrap:wrap;gap:8px}
+.pz-status{min-height:46px;font-weight:600;line-height:1.4;margin:0}
 .pz-status.ok{color:var(--ok)} .pz-status.bad{color:#ff9d8c} .pz-status.wait{color:var(--muted)}
-.pz-steps{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--faint)}
-.pz-steps:empty{display:none}
-.pz-steps i{width:9px;height:9px;border-radius:50%;border:1px solid var(--line-2);display:inline-block}
-.pz-steps i.done{background:var(--brass);border-color:var(--brass)}
-.pz-list{display:grid;gap:8px}
-.pz-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--raise);cursor:pointer;text-align:left;color:var(--ink);font:inherit;transition:border-color .15s,background .15s}
-.pz-item:hover{border-color:var(--line-2)}
-.pz-item.on{border-color:var(--brass);background:rgba(212,166,64,.12)}
-.pz-actions{display:flex;flex-wrap:wrap;gap:10px}
+.pz-note{padding:12px 14px;border-radius:12px;background:rgba(212,166,64,.08);border:1px solid rgba(212,166,64,.25);margin:0;line-height:1.5}
+.pz-note b{display:block;font-size:13px;color:var(--brass-2);margin-bottom:2px}
+.pz-why{display:grid;gap:10px}
+.pz-tries{display:grid;gap:8px}
+.pz-try{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--raise);text-align:left;color:var(--ink);font:inherit;cursor:pointer;transition:border-color .15s}
+.pz-try:hover,.pz-try.on{border-color:var(--brass)}
+.pz-try::before{content:"\25B6";color:var(--brass);font-size:12px}
+.pz-try span{grid-column:2;color:var(--muted);font-size:14px;line-height:1.4}
+.pz-set{display:grid;gap:16px}
+.pz-tier{display:grid;grid-template-columns:74px 1fr;gap:12px;align-items:start}
+.pz-tier b{line-height:36px;font-size:14px;color:var(--muted)}
+.pz-dots{display:flex;flex-wrap:wrap;gap:7px}
+.pz-dot{width:36px;height:36px;border-radius:50%;border:1px solid var(--line-2);background:var(--raise);color:var(--muted);font:600 13px var(--font);cursor:pointer;font-variant-numeric:tabular-nums;transition:border-color .15s,transform .15s var(--ease);padding:0}
+.pz-dot:hover{border-color:var(--brass);transform:translateY(-1px)}
+.pz-dot.done{background:linear-gradient(180deg,var(--brass-2),var(--brass));color:var(--brass-ink);border-color:transparent}
+.pz-dot.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.pz-opts{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:14px}
+.pz-opts label{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:32px} .pz-opts input{accent-color:var(--brass);width:18px;height:18px}
+@media (max-width:900px){.pz-grid{grid-template-columns:1fr;gap:18px}.pz-left{max-width:640px;width:100%;margin-inline:auto}.pz-grid>.stack{max-width:640px;width:100%;margin-inline:auto}}
+@media (max-width:640px){
+  main.container{padding-top:16px;width:calc(100% - 24px)}
+  .pz-head{margin-bottom:14px} .pz-head h2,.pz-head p,.pz-head .eyebrow{display:none} .pz-head{order:2}
+  .pz-score{width:100%;justify-content:space-between} .pz-score .stat{display:flex;align-items:baseline;gap:8px} .pz-score .stat b{font-size:18px}
+  .pz-board{border-radius:14px}
+  .pz-tier{grid-template-columns:1fr;gap:4px} .pz-tier b{line-height:1.4}
+  .pz-dots{display:grid;grid-template-columns:repeat(8,1fr);gap:5px} .pz-dot{width:100%;height:auto;aspect-ratio:1}
+}
 </style>
 </head>
 <body>
@@ -53,261 +84,256 @@
   <div class="pz-head rise">
     <div class="stack" style="--gap:6px">
       <span class="eyebrow">Puzzles</span>
-      <h2>Find the shot</h2>
-      <p class="muted">Real positions, real rules, the default <code>0.45</code> puck size. Drag a white piece to aim and let go to launch. Black answers with its best reply, so your move has to hold up against it. Each puzzle earns puzzle points once.</p>
+      <h2>One answer. Prove it.</h2>
+      <p class="muted">Every position here has exactly one launch that works, and we checked all the others. Pieces are <code>0.45</code> of a square wide each way and can stop anywhere, so where you stop matters as much as which way you go.</p>
     </div>
-    <div class="card" style="padding:12px 18px"><div class="stat"><b id="pts-bal" class="num">0</b><span>Puzzle points</span></div></div>
+    <div class="pz-score">
+      <div class="stat"><b id="pz-count" class="num">0</b><span id="pz-count-of">solved</span></div>
+      <div class="stat"><b id="pts-bal" class="num">0</b><span>Puzzle points</span></div>
+    </div>
   </div>
 
-  <div class="seg pz-tiers rise d1" id="pz-tiers" aria-label="Difficulty"></div>
-
-  <div class="pz-grid" style="margin-top:20px">
-    <div class="stack" style="--gap:12px">
-      <div class="pz-board rise d1"><canvas id="pz-canvas" aria-label="Puzzle board"></canvas></div>
-      <div class="pz-actions">
+  <div class="pz-grid">
+    <div class="pz-left rise d1">
+      <div>
+        <div class="pz-name"><h3 id="pz-title">Loading…</h3><span class="pill" id="pz-reward"></span></div>
+        <p class="pz-goal"><span id="pz-goal"></span><span class="pz-steps" id="pz-steps"></span></p>
+      </div>
+      <div class="pz-board" id="pz-board"><canvas id="pz-canvas" tabindex="0" role="img" aria-label="Puzzle board"></canvas><span class="pz-flag" id="pz-flag" hidden>Trying things out</span></div>
+      <div class="pz-shot" id="pz-shot">
+        <button class="btn nud" id="btn-less" aria-label="A little shorter" title="A little shorter (left arrow)" disabled>−</button>
+        <button class="btn primary" id="btn-launch" disabled>Aim a white piece</button>
+        <button class="btn nud" id="btn-more" aria-label="A little farther" title="A little farther (right arrow)" disabled>+</button>
+      </div>
+      <p class="pz-status wait" id="pz-status" role="status" aria-live="polite"></p>
+      <div class="pz-tools">
         <button class="btn sm" id="btn-reset">Start again</button>
-        <button class="btn sm ghost" id="btn-hint">Show hint</button>
-        <button class="btn sm ghost" id="btn-solve">Show solution</button>
+        <button class="btn sm" id="btn-explore" aria-pressed="false">Try things out</button>
         <button class="btn sm primary" id="btn-next" style="margin-left:auto">Next puzzle</button>
       </div>
     </div>
 
-    <div class="stack" style="--gap:18px">
-      <div class="card stack rise d2" style="--gap:12px">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-          <h3 id="pz-title" style="margin:0">Loading…</h3>
-          <span class="pill" id="pz-reward"></span>
+    <div class="stack rise d2" style="--gap:18px">
+      <div class="card stack" style="--gap:14px">
+        <p id="pz-prompt" style="font-size:17px;line-height:1.55"></p>
+        <div id="pz-hints" class="stack" style="--gap:10px"></div>
+        <div id="pz-why" class="pz-why" hidden></div>
+        <div class="pz-tools">
+          <button class="btn sm ghost" id="btn-hint">Give me a hint</button>
+          <button class="btn sm ghost" id="btn-solve">Show solution</button>
         </div>
-        <p class="pz-goal" id="pz-goal"></p>
-        <div class="pz-steps" id="pz-steps"></div>
-        <p id="pz-prompt" class="muted" style="font-size:15px;margin:0"></p>
-        <p id="pz-hint-box" class="hint" hidden style="padding:10px 12px;border-radius:10px;background:rgba(212,166,64,.08);border:1px solid rgba(212,166,64,.25);color:var(--ink);margin:0"></p>
-        <p class="pz-status wait" id="pz-status" role="status" aria-live="polite"></p>
       </div>
-      <div class="card rise d3">
-        <h3 style="margin-top:0" id="pz-list-h">Puzzles</h3>
-        <div class="pz-list" id="pz-list"></div>
+      <div class="card pz-set" id="pz-set"></div>
+      <div class="pz-opts">
+        <label><input type="checkbox" id="opt-reach"> Shade what a piece can hit</label>
+        <label><input type="checkbox" id="opt-quick"> Launch as soon as I let go</label>
       </div>
+      <p class="hint">Tap any piece, yours or Black’s, to see every spot where it could hit a king.</p>
     </div>
   </div>
 </main>
 <script>
 addEventListener('DOMContentLoaded', () => C2.ready(async user => {
-  const E = window.ChessTwoEngine, P = window.ChessTwoPuzzles, K = window.ChessTwoKits;
-  const esc = C2.esc, $ = id => document.getElementById(id);
-  const cv = $('pz-canvas'), ctx = cv.getContext('2d');
-  const GL = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+  const E = window.ChessTwoEngine, P = window.ChessTwoPuzzles, esc = C2.esc, $ = id => document.getElementById(id);
+  const sfx = n => { if (window.SquarelessSfx) SquarelessSfx.play(n); };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const pref = (k, v) => { try { if (v === undefined) return localStorage.getItem('puzzles-' + k); localStorage.setItem('puzzles-' + k, v); } catch (e) { return null; } };
   const kitId = (user && user.equipped_kit) || localStorage.getItem('chess-two-kit') || 'classic';
-  const r3 = v => Math.round(v * 1000) / 1000;
 
-  let tiers = P.TIERS, puzzles = [], solved = new Set(), tier = 1;
-  let pz = null, g = null, played = [], sel = null, aim = null, at = null, busy = false, done = false, last = null;
+  let tiers = P.TIERS, puzzles = [], solved = new Set();
+  let pz = null, played = [], steps = []; // launches White has made so far, and every move on the board so far
+  let mode = 'solve', undo = [], hint = 0, token = 0, over = false, lesson = null; // mode: solve | explore | done | replay
 
   const say = (text, cls) => { const s = $('pz-status'); s.textContent = text; s.className = 'pz-status ' + (cls || 'wait'); };
+  const look = cls => { $('pz-board').className = 'pz-board' + (cls ? ' ' + cls : ''); $('pz-flag').hidden = cls !== 'free'; };
+
+  const B = PuzzleBoard($('pz-canvas'), { E, P, kits: window.ChessTwoKits, kitId, sfx, onShot, onRelease: () => { if ($('opt-quick').checked) fire(); } });
+  $('opt-reach').checked = B.reach = pref('reach') !== 'off';
+  $('opt-quick').checked = pref('quick') === 'on';
+  $('opt-reach').onchange = e => { B.reach = e.target.checked; pref('reach', B.reach ? 'on' : 'off'); B.wake(); };
+  $('opt-quick').onchange = e => pref('quick', e.target.checked ? 'on' : 'off');
 
   try {
     const res = await C2.api('/api/puzzles');
     tiers = res.tiers || tiers; puzzles = res.puzzles || []; solved = new Set(res.solved || []);
     $('pts-bal').textContent = String(res.points || 0);
+    if (res.retired) $('pz-count-of').title = `You also solved ${res.retired} of the earlier puzzles. Those points are still yours.`;
   } catch (e){ say('Could not load the puzzles. Refresh to try again.', 'bad'); return; }
   if (!puzzles.length){ say('No puzzles yet.'); return; }
 
-  const inTier = t => puzzles.filter(p => p.tier === t);
-  function renderTiers(){
-    $('pz-tiers').innerHTML = tiers.map(t => {
-      const list = inTier(t.id), n = list.filter(p => solved.has(p.id)).length;
-      return list.length ? `<button type="button" data-t="${t.id}" aria-pressed="${t.id === tier}">${esc(t.name)}<small>${n}/${list.length}</small></button>` : '';
+  // ---------- the panel ----------
+  const NAMES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+  function onShot(s){
+    const b = $('btn-launch'), can = mode === 'solve' || mode === 'explore', p = s && B.game.pieces[s.i];
+    b.disabled = !can || !s || !!s.error;
+    const line = s && s.a && s.a.mode !== 'jump' && p.type !== 'k' && !s.a.caps.length;
+    $('btn-less').disabled = $('btn-more').disabled = !can || !line;
+    b.textContent = !can ? (mode === 'done' ? (over ? 'Solved' : 'Not this time') : 'Watch') : !s ? (B.picked >= 0 && B.game.pieces[B.picked].side === B.game.st.turn ? 'Now drag to aim' : mode === 'explore' ? `Aim a ${B.game.st.turn === 'w' ? 'white' : 'black'} piece` : 'Aim a white piece')
+      : s.error || (s.a.caps.length ? `Take the ${NAMES[s.a.caps[0].type]}` : `Launch the ${NAMES[p.type]}`);
+  }
+  function renderSet(){
+    let n = 0;
+    $('pz-set').innerHTML = tiers.map(t => {
+      const list = puzzles.filter(p => p.tier === t.id); if (!list.length) return '';
+      return `<div class="pz-tier"><b>${esc(t.name)}</b><div class="pz-dots">` + list.map(p => { n++; const ok = solved.has(p.id);
+        return `<button type="button" class="pz-dot${ok ? ' done' : ''}${pz && p.id === pz.id ? ' on' : ''}" data-id="${esc(p.id)}" title="${esc(p.title)}" aria-label="${n}. ${esc(p.title)}${ok ? ', solved' : ''}"${pz && p.id === pz.id ? ' aria-current="true"' : ''}>${n}</button>`; }).join('') + '</div></div>';
     }).join('');
+    $('pz-count').textContent = String(puzzles.filter(p => solved.has(p.id)).length);
+    $('pz-count-of').textContent = `of ${puzzles.length} solved`;
   }
-  function renderList(){
-    const t = tiers.find(x => x.id === tier);
-    $('pz-list-h').textContent = `${t ? t.name : ''} puzzles`;
-    $('pz-list').innerHTML = inTier(tier).map(p => `<button type="button" class="pz-item${pz && p.id === pz.id ? ' on' : ''}" data-id="${esc(p.id)}">
-      <div><strong>${esc(p.title)}</strong><div class="hint">${esc(p.goal)}${p.theme ? ' · ' + esc(p.theme) : ''}</div></div>
-      <span class="pill${solved.has(p.id) ? ' win' : ''}">${solved.has(p.id) ? '✓ Solved' : '+' + p.points}</span></button>`).join('');
-  }
-  function renderSteps(){
-    const n = pz.moves || 1, k = played.length;
-    $('pz-steps').innerHTML = n > 1 ? Array.from({ length: n }, (_, i) => `<i class="${i < k ? 'done' : ''}"></i>`).join('') + `<span>Move ${Math.min(k + 1, n)} of ${n}</span>` : '';
-  }
-  function reward(){
-    $('pz-reward').textContent = solved.has(pz.id) ? '✓ Solved' : `+${pz.points} points`;
-    $('pz-reward').className = 'pill' + (solved.has(pz.id) ? ' win' : '');
-  }
-
-  function load(p){
-    pz = p; tier = p.tier;
-    g = P.setupPuzzleGame(E, pz);
-    played = []; sel = null; aim = null; busy = false; done = false; last = null;
-    $('pz-title').textContent = pz.title;
+  function renderHead(){
+    $('pz-title').textContent = `${puzzles.indexOf(pz) + 1}. ${pz.title}`;
     $('pz-goal').textContent = pz.goal;
-    $('pz-prompt').textContent = pz.prompt;
-    $('pz-hint-box').textContent = pz.hint; $('pz-hint-box').hidden = true;
-    $('btn-hint').hidden = !pz.hint;
-    reward(); renderSteps(); renderTiers(); renderList();
-    say('White to move. Drag a white piece to aim, let go to launch.');
+    $('pz-reward').textContent = solved.has(pz.id) ? '✓ Solved' : `+${pz.points}`;
+    $('pz-reward').className = 'pill' + (solved.has(pz.id) ? ' win' : '');
+    $('pz-steps').innerHTML = pz.moves > 1 ? Array.from({ length: pz.moves }, (_, i) => `<i class="${i < played.length ? 'done' : ''}"></i>`).join('') : '';
+  }
+  function buttons(){
+    const ex = $('btn-explore'); ex.setAttribute('aria-pressed', String(mode === 'explore'));
+    ex.textContent = mode === 'explore' ? 'Back to the puzzle' : 'Try things out';
+    $('btn-reset').textContent = mode === 'explore' ? 'Take back' : mode === 'done' && !over ? 'Take it back' : 'Start again';
+    $('btn-hint').hidden = mode === 'done' && over || hint >= pz.hints; $('btn-hint').textContent = hint ? 'Another hint' : 'Give me a hint';
+    $('btn-next').className = 'btn sm' + (over ? ' primary' : ''); $('btn-solve').hidden = !!lesson;
+    B.sides = mode === 'solve' ? 'w' : mode === 'explore' ? 'both' : '';
+    onShot(B.shot);
+  }
+  // the board, spoken: for screen readers
+  function describe(){
+    const at = q => `${q.side === 'w' ? 'white' : 'black'} ${NAMES[q.type]} at ${q.x.toFixed(1)}, ${q.y.toFixed(1)}`;
+    $('pz-canvas').setAttribute('aria-label', 'Puzzle board. Across, then down, from the top left: ' + B.game.pieces.filter(q => q.alive).map(at).join('; '));
+  }
+
+  // ---------- positions ----------
+  // a game with the given moves already played
+  function gameAfter(list){
+    const g = P.setupPuzzleGame(E, pz);
+    for (const s of list){ P.play(E, g, s.side, s.move); P.runToRest(E, g); }
+    return g;
+  }
+  function restart(list, quiet){
+    token++; steps = list.slice(); played = steps.filter(s => s.side === 'w').map(s => s.move);
+    mode = 'solve'; over = false; undo = []; look('');
+    B.show(gameAfter(steps), { quiet }); renderHead(); buttons(); describe();
+    say(played.length ? 'Your launch.' : pz.goalType === 'hold' ? 'White to launch. Black is about to mate you.' : 'White to launch. Drag a piece to aim, then launch it.');
+  }
+  function load(p){
+    pz = p; hint = 0; lesson = null;
+    $('pz-prompt').textContent = pz.prompt; $('pz-hints').innerHTML = ''; $('pz-why').hidden = true; $('pz-why').innerHTML = '';
     history.replaceState(null, '', '?id=' + encodeURIComponent(pz.id));
-    draw();
+    restart([]); renderSet();
+  }
+  // plays a list of moves out on the board; false if something else happened meanwhile
+  async function playOut(list, my, gap = 380){
+    for (const s of list){ await wait(gap); if (token !== my) return false; const r = await B.play(s.side, s.move); if (token !== my) return false; if (!r.ok) return true; }
+    return true;
   }
 
-  function resize(){
-    const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
-    cv.width = Math.max(1, r.width * d); cv.height = Math.max(1, r.height * d);
-    draw();
+  // ---------- a launch ----------
+  async function launch(m){ // also for tests and the console
+    const my = token, before = steps.slice(), mine = P.cleanMove(m);
+    mode = 'replay'; buttons(); say('');
+    const ask = C2.api('/api/puzzles/' + encodeURIComponent(pz.id) + '/try', { moves: played.concat([mine]) }).then(r => ({ r }), e => ({ e }));
+    const here = await B.play('w', mine);
+    if (token !== my) return;
+    if (!here.ok){ mode = 'solve'; buttons(); return say(here.error || 'That launch is not allowed.', 'bad'); }
+    const { r: res, e } = await ask;
+    if (token !== my) return;
+    if (e){ B.show(gameAfter(before), { quiet: true }); mode = 'solve'; buttons(); return say(e.message + ' Try that launch again.', 'bad'); }
+    played.push(mine); steps = res.steps; renderHead();
+    if (!await playOut(res.steps.slice(before.length + 1), my, 260)) return;
+    describe();
+    if (res.status === 'solved') return won(res);
+    if (res.status === 'continue'){ mode = 'solve'; buttons(); return say(`${res.reason} Your launch.`); }
+    mode = 'done'; over = false; look('lost'); buttons(); sfx('boing');
+    B.back = before;
+    say(`${res.reason || res.error || 'Not quite.'} ${res.note || (res.close ? 'Right piece, right line, wrong place to stop.' : '')}`.trim(), 'bad');
   }
-  addEventListener('resize', resize);
+  const fire = () => { const s = B.shot; if (!s || s.error || B.busy) return; const m = { i: s.i, x: s.x, y: s.y }; if (mode === 'solve') return launch(m); if (mode === 'explore') return tryOut(m); };
 
-  const path = (pts, U) => { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0] * U, q[1] * U) : ctx.moveTo(q[0] * U, q[1] * U)); ctx.stroke(); };
-  function draw(){
-    if (!g) return;
-    const W = cv.width, U = W / 8;
-    const bg = ctx.createRadialGradient(W * .45, W * .4, W * .1, W / 2, W / 2, W * .75);
-    bg.addColorStop(0, '#3a5675'); bg.addColorStop(1, '#1d2b40');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, W);
-    ctx.fillStyle = 'rgba(240,236,220,.14)';
-    for (let i = 1; i < 8; i++) for (let j = 1; j < 8; j++){ ctx.beginPath(); ctx.arc(i * U, j * U, U * .035, 0, 7); ctx.fill(); }
-    ctx.lineCap = 'round';
-    if (last){ // the last move's path
-      ctx.strokeStyle = 'rgba(241,201,106,.4)'; ctx.lineWidth = U * .05; ctx.setLineDash([U * .1, U * .12]); path(last, U); ctx.setLineDash([]);
-    }
-    if (sel && aim && aim.pts && aim.pts.length > 1){
-      const err = g.launchError(sel, aim);
-      ctx.strokeStyle = err ? 'rgba(224,83,61,.8)' : 'rgba(241,201,106,.9)'; ctx.lineWidth = Math.max(2, U * .055);
-      ctx.setLineDash([U * .14, U * .1]); path(aim.pts, U); ctx.setLineDash([]);
-      ctx.beginPath(); ctx.arc(aim.ex * U, aim.ey * U, g.rad(sel) * (E.PUCK_DRAW || 1) * U, 0, 7); ctx.stroke();
-      ctx.strokeStyle = 'rgba(224,83,61,.9)';
-      for (const q of aim.caps || []){ ctx.beginPath(); ctx.arc(q.x * U, q.y * U, g.rad(q) * (E.PUCK_DRAW || 1) * U * 1.25, 0, 7); ctx.stroke(); }
-    }
-    for (const p of g.pieces){
-      if (!p.alive) continue;
-      const r = g.rad(p) * (E.PUCK_DRAW || 1) * U * (1 + (p.h || 0) * .25), px = p.x * U, py = p.y * U;
-      if (K && K.drawKitPiece) K.drawKitPiece(ctx, p, px, py, r, kitId, { highlight: p === sel });
-      else {
-        ctx.fillStyle = p.side === 'w' ? '#f2eee2' : '#2a2521'; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill();
-        ctx.strokeStyle = p === sel ? '#f1c96a' : 'rgba(212,166,64,.6)'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = p.side === 'w' ? '#2a2521' : '#f2eee2'; ctx.font = `${r * 1.25}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(GL[p.type], px, py + 1);
-      }
-    }
+  function won(res){
+    mode = 'done'; over = true; solved.add(pz.id); look('won'); sfx(pz.goalType === 'hold' ? 'win' : 'checkmate');
+    if (B.game.st.over === 'w') B.showNet('b');
+    if (user) $('pts-bal').textContent = String(res.points);
+    say(user && res.revealed ? `${res.reason} You saw the solution first, so this one earns no points.`
+      : !user ? `${res.reason} Play as a guest or sign up to keep the points.` : res.awarded ? `${res.reason} +${res.awarded} points.` : `${res.reason} You had solved this one before.`, 'ok');
+    teach(res); renderHead(); renderSet(); buttons();
   }
-
-  // play one move on the page's game and run it to rest with the same stepping as the server, drawing as it goes
-  function animate(side, m){
-    const p = g.pieces[m.i], from = p ? [p.x, p.y] : null;
-    const r = P.play(E, g, side, m);
-    if (!r.ok) return Promise.resolve(r);
-    return new Promise(fin => {
-      const step = () => {
-        let n = 0;
-        while (n++ < 2 && !g.st.over && (g.st.phase === 'moving' || g.anyMoving())){ g.update(E.TICK); g.fadeMsg(E.TICK); }
-        draw();
-        if (!g.st.over && (g.st.phase === 'moving' || g.anyMoving())) requestAnimationFrame(step);
-        else { if (from) last = [from, [p.x, p.y]]; draw(); fin(r); }
-      };
-      requestAnimationFrame(step);
-    });
+  // why it works, and the tempting tries, each one a tap away from being played out
+  function teach(res){
+    lesson = res; const w = $('pz-why'); w.hidden = false;
+    w.innerHTML = `<p class="pz-note"><b>Why it works</b>${esc(res.why || '')}</p>` + ((res.tries || []).length ? `<h3 style="font-size:16px">Why not something else?</h3><div class="pz-tries">${res.tries.map((t, i) => `<button type="button" class="pz-try" data-i="${i}"><strong>${esc(t.title)}</strong><span>${esc(t.note)}</span></button>`).join('')}</div>` : '');
   }
-
-  async function launch(m){
-    busy = true;
-    const mine = P.cleanMove(m), me = pz.turn || 'w', them = me === 'w' ? 'b' : 'w';
-    const local = await animate(me, mine);
-    if (!local.ok){ busy = false; say(local.error || 'That launch is not allowed.', 'bad'); return; }
-    played.push(mine); renderSteps();
-    say('Black is thinking…');
-    let res;
-    try { res = await C2.api('/api/puzzles/' + encodeURIComponent(pz.id) + '/try', { moves: played }); }
-    catch (e){ busy = false; done = true; say(e.message + ' Start again to retry.', 'bad'); return; }
-    // Black's answer to this move, if it made one
-    const reply = res.steps[played.length * 2 - 1];
-    if (reply && reply.side === them){ await new Promise(r => setTimeout(r, 300)); await animate(them, reply.move); }
-    if (res.status === 'solved'){
-      done = true; solved.add(pz.id);
-      if (user && res.revealed) say(`${res.reason} You saw the solution first, so this one earns no points.`, 'ok');
-      else if (user){ $('pts-bal').textContent = String(res.points); say(res.alreadySolved ? `${res.reason} (Already solved before.)` : `${res.reason} +${res.awarded} points.`, 'ok'); }
-      else say(`${res.reason} Play as a guest or sign up to keep the points.`, 'ok');
-      reward(); renderTiers(); renderList();
-    } else if (res.status === 'continue'){
-      say('Black replies. Your move.');
-    } else {
-      done = true;
-      say(`${res.reason || res.error || 'Not quite.'} Start again to try another idea.`, 'bad');
-    }
-    busy = false;
-  }
-
-  const boardXY = ev => { const r = cv.getBoundingClientRect(); return [r3((ev.clientX - r.left) / r.width * 8), r3((ev.clientY - r.top) / r.height * 8)]; };
-  cv.addEventListener('pointerdown', ev => {
-    if (!g || busy || done) return;
-    const [x, y] = boardXY(ev);
-    let best = null, bd = Infinity;
-    for (const p of g.pieces){
-      if (!p.alive || p.side !== (pz.turn || 'w')) continue;
-      const d = Math.hypot(p.x - x, p.y - y);
-      if (d <= g.rad(p) + .2 && d < bd){ bd = d; best = p; }
-    }
-    if (!best) return;
-    sel = best; aim = null; at = null; cv.setPointerCapture?.(ev.pointerId); draw();
+  $('pz-why').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-i]'); if (!b || !lesson) return;
+    const t = lesson.tries[+b.dataset.i], my = ++token, was = over;
+    document.querySelectorAll('.pz-try').forEach(x => x.classList.toggle('on', x === b));
+    mode = 'replay'; look(''); B.show(gameAfter([]), { quiet: true }); buttons(); say(t.title + '…');
+    if (innerWidth <= 900) $('pz-board').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (!await playOut(t.steps, my)) return;
+    mode = 'done'; over = was; buttons(); say(t.note, 'bad');
   });
-  cv.addEventListener('pointermove', ev => {
-    if (!sel) return;
-    const [x, y] = boardXY(ev);
-    // aim with the exact numbers the server will use
-    if (Math.hypot(x - sel.x, y - sel.y) > g.rad(sel) * .6){ at = [x, y]; aim = g.aimAt(sel, x, y); } else { at = null; aim = null; }
-    draw();
-  });
-  const release = ev => {
-    if (!sel) return;
-    const p = sel, a = aim, xy = at;
-    sel = null; aim = null; at = null; draw();
-    if (!a || !xy || ev.type === 'pointercancel') return;
-    const err = g.launchError(p, a);
-    if (err) return say(err.text, 'bad');
-    launch({ i: g.pieces.indexOf(p), x: xy[0], y: xy[1] });
-  };
-  cv.addEventListener('pointerup', release);
-  cv.addEventListener('pointercancel', release);
 
-  $('btn-reset').addEventListener('click', () => { if (!busy) load(pz); });
+  // ---------- trying things out: both sides, no judging ----------
+  async function tryOut(m){
+    const my = token, side = B.game.st.turn; undo.push(P.cloneGame(E, B.game));
+    mode = 'replay'; onShot(null); const r = await B.play(side, m); if (token !== my) return;
+    mode = 'explore'; if (!r.ok) undo.pop(); buttons(); describe();
+    const g = B.game, who = s => s === 'w' ? 'White' : 'Black';
+    if (g.st.over){ if (g.st.over === 'w') B.showNet('b'); else if (g.st.over === 'b') B.showNet('w'); say(/Checkmate/.test(g.st.reason) ? `Checkmate: ${who(g.st.over)} wins.` : g.st.reason, g.st.over === 'w' ? 'ok' : 'bad'); }
+    else say(`${who(g.st.turn)} to launch${g.st.check[g.st.turn] ? ', in check' : ''}.`);
+  }
+  $('btn-explore').addEventListener('click', () => {
+    if (mode === 'explore') return restart(B.back || []);
+    if (B.busy || mode === 'replay') return;
+    const from = mode === 'done' ? (over ? [] : B.back || []) : steps; token++;
+    B.back = from.slice(); mode = 'explore'; undo = []; B.show(gameAfter(from), { quiet: true }); look('free'); buttons();
+    say('Move both sides as you like. Nothing here counts.');
+  });
+
+  // ---------- buttons ----------
+  $('btn-launch').addEventListener('click', fire);
+  $('btn-less').addEventListener('click', () => B.nudge(-1)); $('btn-more').addEventListener('click', () => B.nudge(1));
+  $('btn-reset').addEventListener('click', () => {
+    if (mode === 'explore'){ if (undo.length && !B.busy){ B.show(undo.pop(), { quiet: true }); buttons(); say(`${B.game.st.turn === 'w' ? 'White' : 'Black'} to launch.`); } return; }
+    restart(mode === 'done' && !over ? B.back || [] : [], mode === 'done' && !over);
+  });
   $('btn-next').addEventListener('click', () => {
-    if (busy) return;
     const i = puzzles.indexOf(pz), rest = puzzles.slice(i + 1).concat(puzzles.slice(0, i));
     load(rest.find(p => !solved.has(p.id)) || puzzles[(i + 1) % puzzles.length]);
+    if (innerWidth <= 900) scrollTo({ top: 0, behavior: 'smooth' });
   });
-  $('btn-hint').addEventListener('click', () => { $('pz-hint-box').hidden = !$('pz-hint-box').hidden; });
-  // the answer, played out on the board from the start: your moves and Black's replies
+  $('btn-hint').addEventListener('click', async () => {
+    const n = hint + 1, id = pz.id; let h;
+    try { h = await C2.api('/api/puzzles/' + encodeURIComponent(id) + '/hint', { n }); } catch (e){ return say(e.message, 'bad'); }
+    if (pz.id !== id || hint !== n - 1) return;
+    hint = n; const p = document.createElement('p'); p.className = 'pz-note'; p.innerHTML = `<b>Hint ${n}</b>${esc(h.text)}`; $('pz-hints').append(p);
+    if (h.piece !== null){ if (mode !== 'explore' && !B.busy && steps.length) restart([], true); B.light = h.piece; B.wake(); }
+    buttons();
+  });
   $('btn-solve').addEventListener('click', async () => {
-    if (busy) return;
+    if (B.busy) return;
     if (!solved.has(pz.id) && !confirm('Show the solution? If you then solve this puzzle, it earns no points.')) return;
-    busy = true;
-    let res;
-    try { res = await C2.api('/api/puzzles/' + encodeURIComponent(pz.id) + '/solution', {}); }
-    catch (e){ busy = false; say(e.message, 'bad'); return; }
-    const keep = pz; load(pz); busy = true;
-    say('Here is the solution.');
-    for (const st of res.steps){
-      if (pz !== keep) break;
-      await new Promise(r => setTimeout(r, 450));
-      await animate(st.side, st.move);
-    }
-    done = true; busy = false;
-    say(`${res.reason || 'Solved.'} That is the solution. Start again to play it yourself.`, 'ok');
+    const my = ++token; let res;
+    try { res = await C2.api('/api/puzzles/' + encodeURIComponent(pz.id) + '/solution', {}); } catch (e){ return say(e.message, 'bad'); }
+    if (token !== my) return;
+    restart([]); const now = token; mode = 'replay'; buttons(); say('Watch closely.');
+    if (!await playOut(res.steps, now, 700)) return;
+    mode = 'done'; over = true; if (B.game.st.over === 'w') B.showNet('b');
+    teach(res); buttons(); say('That is the solution. Start again to play it yourself.', 'ok');
   });
-  $('pz-tiers').addEventListener('click', e => {
-    const b = e.target.closest('button[data-t]'); if (!b || busy) return;
-    const list = inTier(+b.dataset.t);
-    load(list.find(p => !solved.has(p.id)) || list[0]);
-  });
-  $('pz-list').addEventListener('click', e => {
-    const b = e.target.closest('button[data-id]'); if (!b || busy) return;
-    load(puzzles.find(p => p.id === b.dataset.id));
+  $('pz-set').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b){ load(puzzles.find(p => p.id === b.dataset.id)); if (innerWidth <= 900) scrollTo({ top: 0, behavior: 'smooth' }); } });
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && B.shot){ B.nudge(e.key === 'ArrowLeft' ? -1 : 1, e.shiftKey ? .1 : .03); e.preventDefault(); }
+    else if (e.key === 'Enter' && B.shot && e.target.tagName !== 'BUTTON'){ fire(); e.preventDefault(); }
+    else if (e.key === 'Escape') B.clear();
   });
 
-  const want = new URLSearchParams(location.search).get('id');
-  load(puzzles.find(p => p.id === want) || puzzles.find(p => !solved.has(p.id)) || puzzles[0]);
-  resize();
+  const want = new URLSearchParams(location.search).get('id'), first = puzzles.find(p => p.id === want);
+  load(first || puzzles.find(p => !solved.has(p.id)) || puzzles[0]);
+  if (want && !first) C2.toast('That puzzle has been replaced by a new set.');
   // for tests and the console
-  window.C2Puzzles = { get game(){ return g; }, get puzzle(){ return pz; }, launch, load, puzzles };
+  window.C2Puzzles = { get game(){ return B.game; }, get puzzle(){ return pz; }, get mode(){ return mode; }, board: B, launch, load, puzzles };
 }));
 </script>
 </body>

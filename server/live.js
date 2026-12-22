@@ -256,7 +256,15 @@ function createLive(opts){
     const tick = g.game.st.tick;
     const r = g.game.request(side, req);
     if (r.ok) g.moves.push({ t: tick, s: side, r: req });
+    noteLead(g);
     return r;
+  }
+  // White's best and worst lead in material so far, looked at once per launch: the comeback and near-miss lines after a
+  // game come from it (server/quests.js)
+  const POINTS = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+  function noteLead(g){
+    let v = 0; for (const p of g.game.pieces) if (p.alive) v += p.side === 'w' ? POINTS[p.type] : -POINTS[p.type];
+    const s = g.swing || (g.swing = { low: 0, high: 0 }); s.low = Math.min(s.low, v); s.high = Math.max(s.high, v);
   }
 
   // an avatar emote to both players; a parody skin's catchphrase carries one of its lines
@@ -343,6 +351,7 @@ function createLive(opts){
 
   function finish(g){
     g.done = true;
+    noteLead(g);
     const st = g.game.st;
     const result = { winner: st.over, reason: st.reason };
     for (const u of [g.white, g.black]){ toUser(u.id, { t: 'snap', s: g.game.snapshot() }); toUser(u.id, { t: 'over', result }); byUser.delete(u.id); }
@@ -351,7 +360,7 @@ function createLive(opts){
     const record = {
       id: g.id, mode: g.mode, rated: g.rated, white: g.white, black: g.black, winner: st.over, reason: st.reason,
       rulesVersion: g.rules.version, params: g.rules.params, seed: g.seed, countdown, moves: g.moves, ticks: st.tick,
-      startedAt: g.startedAt, endedAt: now(),
+      startedAt: g.startedAt, endedAt: now(), swing: g.swing,
     };
     if (opts.onGameEnd) Promise.resolve().then(() => opts.onGameEnd(record)).catch(e => console.error('onGameEnd failed', e));
   }

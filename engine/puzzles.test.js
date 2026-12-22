@@ -1,5 +1,5 @@
-// The puzzle runtime (engine/puzzles.js): position setup, move cleaning, the defender, and line judging.
-// The catalog itself is tested on the server side (test/puzzle-catalog.test.js).
+// The puzzle runtime (engine/puzzles.js): position setup, move cleaning, playing, and the mating net the page draws.
+// The catalog and the judging are tested on the server side (test/puzzle-catalog.test.js).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const E = require('./engine.js');
@@ -29,22 +29,25 @@ test('cleanMove and play refuse junk and the wrong side', () => {
   assert.equal(P.play(E, g, 'w', { i: 42, x: 1, y: 1 }).ok, false);
 });
 
-test('evaluateLine: a back-rank mate solves, a quiet move fails, too many moves are illegal', () => {
-  const r = P.evaluateLine(E, mateIn1, [{ i: 1, x: 0.5, y: 0.5 }]);
-  assert.equal(r.status, 'solved', r.reason);
-  assert.match(r.reason, /Checkmate/);
-  assert.equal(P.evaluateLine(E, mateIn1, [{ i: 0, x: 4.5, y: 6.5 }]).status, 'failed');
-  assert.equal(P.evaluateLine(E, mateIn1, [{ i: 1, x: 0.5, y: 0.5 }, { i: 1, x: 0.5, y: 0.5 }]).status, 'illegal');
-  assert.equal(P.evaluateLine(E, mateIn1, []).status, 'illegal');
+test('goal texts', () => {
+  assert.equal(P.goalText({ type: 'mate' }, 1), 'Checkmate in one');
+  assert.equal(P.goalText({ type: 'mate' }, 3), 'Checkmate in 3');
+  assert.equal(P.goalText({ type: 'hold' }, 1), 'Stop the mate');
 });
 
-test('the defender takes a free piece and is deterministic', () => {
-  const pz = { turn: 'w', moves: 1, goal: { type: 'material', min: 3 }, pieces: [
-    ['k', 'w', 0.5, 7.5], ['n', 'w', 3.5, 4.5], ['k', 'b', 7.5, 0.5], ['r', 'b', 3.5, 0.5] ] };
-  const g = P.setupPuzzleGame(E, pz);
-  assert.ok(P.play(E, g, 'w', { i: 0, x: 0.5, y: 6.5 }).ok); P.runToRest(E, g);
-  const a = P.defenderReply(E, g, 'b'), b = P.defenderReply(E, g, 'b');
-  assert.deepEqual(a, b);
-  P.play(E, g, 'b', a); P.runToRest(E, g);
-  assert.equal(g.pieces[1].alive, false, 'the rook took the knight');
+test('netAround: after a mate, every step the king has is covered or blocked', () => {
+  const g = P.setupPuzzleGame(E, mateIn1);
+  assert.ok(P.netAround(g, 'b').some(s => !s.full && !s.by.length), 'before the mate there is a way out');
+  assert.ok(P.play(E, g, 'w', { i: 1, x: 0.5, y: 0.5 }).ok); P.runToRest(E, g);
+  assert.match(g.st.reason, /Checkmate/);
+  const net = P.netAround(g, 'b');
+  assert.equal(net.filter(s => s.here).length, 1);
+  assert.ok(net.length >= 6 && net.every(s => s.full || s.by.length), JSON.stringify(net));
+  assert.ok(net.filter(s => s.full).length >= 3, 'its own pawns are in the way');
+});
+
+test('a clone is independent and keeps piece numbers', () => {
+  const g = P.setupPuzzleGame(E, mateIn1), c = P.cloneGame(E, g);
+  P.play(E, c, 'w', { i: 0, x: 4.5, y: 6.5 }); P.runToRest(E, c);
+  assert.equal(g.pieces[0].y, 7.5); assert.ok(c.pieces[0].y < 7); assert.equal(c.st.turn, 'b'); assert.equal(g.st.turn, 'w');
 });

@@ -3,10 +3,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const { createApp } = require('../server/app.js');
-const E = require('../engine/engine.js');
 const C = require('../server/puzzle-catalog.js');
 // the moves a player sends for a catalog puzzle's solution
-const solve = pz => ({ moves: C.playLine(E, pz, pz.solution).steps.filter(s => s.side === 'w').map(s => s.move) });
+const solve = pz => ({ moves: C.playLine(pz, pz.solution).steps.filter(s => s.side === 'w').map(s => s.move) });
 const { addCoins } = require('../server/shop.js');
 
 async function start(){
@@ -48,6 +47,7 @@ test('GET /shop and GET /puzzles serve complete HTML wired to kits and continuou
   assert.match(puzzles.text, /\/engine\/engine\.js/);
   assert.match(puzzles.text, /\/engine\/puzzles\.js/);
   assert.match(puzzles.text, /\/kits\.js/);
+  assert.match(puzzles.text, /\/puzzle-board\.js\?v=/);
   assert.match(puzzles.text, /0\.45/);
   await t.stop();
 });
