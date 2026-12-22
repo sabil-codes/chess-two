@@ -1793,7 +1793,7 @@
       ]
     },
     "checkcaru": {
-      "city": "The Rivals' stage",
+      "city": "The challenger's corner",
       "country": "Open any time",
       "lat": 25,
       "lon": -42,
@@ -1809,10 +1809,10 @@
       "facts": []
     },
     "magnum": {
-      "city": "The Rivals' stage",
+      "city": "The champion's stage",
       "country": "Open any time",
-      "lat": 19,
-      "lon": -38,
+      "lat": 17,
+      "lon": -36,
       "year": "Any time",
       "set": "arena",
       "opts": {
