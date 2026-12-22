@@ -59,12 +59,12 @@ const ALICE = { username: 'alice', elo_turns: 1200, elo_realtime: 1200 }, BOB = 
 const params = Object.assign({}, E.DEFAULTS, { timing: 'turns' });
 const GAME = { id: 'g1', mode: 'turns', rated: true, side: 'w', white: { username: 'alice', elo: 1200, id: 1 }, black: BOB, rules: { version: 1, params } };
 const snap = () => { const G = E.createGame({ params: E.cleanParams(params), seed: 1 }); G.setup(); G.st.running = true; return G.snapshot(); };
-async function playing(t, api = {}){
+async function playing(t, api = {}, side = 'w'){
   const p = await page(t, '?ranked=turns', { '/api/session': { user: ALICE }, ...api });
   await until(() => p.sockets.length === 1, 'the page connects'); const ws = p.sockets[0]; ws.onopen();
   ws.get({ t: 'hello', game: null }); assert.deepEqual(ws.sent, [{ t: 'queue', mode: 'turns' }]);
-  ws.get({ t: 'queued' }); ws.get({ t: 'start', game: GAME }); ws.get({ t: 'snap', s: snap() });
-  assert.match(p.text('rk-status'), /game against bobby/); return p;
+  ws.get({ t: 'queued' }); ws.get({ t: 'start', game: side === 'w' ? GAME : { ...GAME, side, white: { ...ALICE, elo: 1200, id: 1 } } }); ws.get({ t: 'snap', s: snap() });
+  assert.match(p.text('rk-status'), side === 'w' ? /game against bobby/ : /game against alice/); return p;
 }
 
 test('a dropped connection gets the same game back, also when the first tries fail', async t => {
@@ -129,4 +129,54 @@ test('a second finger on the board does not launch the piece the first one is ai
 test('the Shop sends a visitor who wants to buy to the log-in page, and makes no guest of them', () => {
   for (const f of ['site/shop.html', 'site/shop-preview.js']) assert.doesNotMatch(file(f), /Sign in to buy|data-guest="\/shop#perks"/, f);
   assert.match(file('site/shop.html'), /href="\/login\?next=\/shop">Log in to buy/);
+});
+
+// ---------- the words on the board (site/calls.js), read off the real page: what is written, where on the screen, and which way up ----------
+function writing(p){ // follows the canvas's transform, so every text comes with its place on the screen in squares and its angle
+  const c = p.el('board').c2d, out = []; let m = [1, 0, 0, 1, 0, 0]; const keep = [];
+  const mul = (a, b) => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
+  Object.assign(c, { save(){ keep.push(m); }, restore(){ m = keep.pop() || m; }, setTransform(...a){ m = a; }, translate(x, y){ m = mul(m, [1, 0, 0, 1, x, y]); }, scale(x, y){ m = mul(m, [x, 0, 0, y, 0, 0]); },
+    rotate(a){ m = mul(m, [Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a), 0, 0]); }, measureText: t => ({ width: String(t).length * 14 }),
+    fillText(t, x, y){ out.push({ t: String(t), x: (m[0] * x + m[2] * y + m[4]) / 75, y: (m[1] * x + m[3] * y + m[5]) / 75, up: m[3] > 0 && Math.abs(m[1]) < .2 }); } });
+  return { out, async find(re, what){ await until(() => { const i = out.findLastIndex(o => re.test(o.t)); return i >= 0; }, what || String(re)); return out[out.findLastIndex(o => re.test(o.t))]; } };
+}
+const CALLS = require('../site/calls.js');
+for (const side of ['w', 'b']) test(`online as ${side === 'w' ? 'White' : 'Black'}: every call is upright and in the half of the player it is about`, async t => {
+  const p = await playing(t, {}, side); p.g.SquarelessCalls = CALLS;
+  const w = writing(p), G = E.createGame({ params: E.cleanParams(params), seed: 1 }); G.setup(); G.st.running = true;
+  const show = f => { w.out.length = 0; const s = G.snapshot(); if (f) f(s); p.sockets[0].get({ t: 'snap', s }); };
+  const at = (o, about) => { assert.equal(o.up, true, o.t + ' is the right way up'); assert.ok(about === side ? o.y > 4 : o.y < 4, `${o.t}: about ${about}, seen at ${o.y.toFixed(1)} of 8`); };
+  await until(() => p.g.ChessTwo.booted, 'the opening');
+  const them = side === 'w' ? 'bobby' : 'alice', king = s => G.pieces.findIndex(q => q.type === 'k' && q.side === s), queen = s => G.pieces.findIndex(q => q.type === 'q' && q.side === s);
+  for (const about of ['w', 'b']){
+    show(s => { s.ck = about === 'w' ? [queen('b'), -1] : [-1, queen('w')]; });
+    at(await w.find(/^CHECK$/), about); assert.equal((await w.find(/king is in check/)).t, about === side ? 'Your king is in check' : them + '\u2019s king is in check');
+    await until(() => !p.el('ck-' + about).hidden && p.el('ck-' + (about === 'w' ? 'b' : 'w')).hidden, 'the mark by the name'); assert.equal(p.text('ck-' + about), 'Check');
+  } // the second check answers the first one, and still gets its call
+  show(); await until(() => p.el('ck-w').hidden && p.el('ck-b').hidden, 'the marks go');
+  // a pawn becomes a queen at the far end; the call stays with its owner
+  for (const about of ['w', 'b']){ const i = G.pieces.findIndex(q => q.type === 'p' && q.side === about); show(); await sleep(70); G.pieces[i].type = 'q'; show(); at(await w.find(/^PROMOTED$/), about); }
+  // checkmate, in the loser's half, with the winner's name
+  show(s => { s.ov = 'w'; s.rs = 'Checkmate: Black has no launch that saves the king.'; s.ck = [-1, queen('w')]; });
+  at(await w.find(/^CHECKMATE$/), 'b'); assert.equal((await w.find(/ win/)).t, side === 'w' ? 'You win' : 'alice wins');
+  await until(() => p.text('ck-b') === 'Checkmate' && !p.el('ck-b').hidden, 'checkmate by the name'); assert.equal(king('w') >= 0, true);
+});
+
+test('in real time the countdown to save a king is in that player\u2019s half, and only their page turns red', async t => {
+  for (const side of ['w', 'b']){
+    const p = await playing(t, {}, side); p.g.SquarelessCalls = CALLS; const w = writing(p); await until(() => p.g.ChessTwo.booted, 'the opening');
+    const G = E.createGame({ params: Object.assign(E.cleanParams(params), { timing: 'realtime' }), seed: 1 }); G.setup(); G.st.running = true;
+    for (const about of ['w', 'b']){
+      w.out.length = 0; const s = G.snapshot(); s.cq = { s: about, t: 3.4, m: 5 }; s.ck = about === 'w' ? [20, -1] : [-1, 4]; p.sockets[0].get({ t: 'snap', s });
+      const o = await w.find(about === side ? /^Save your king/ : / must escape/); assert.equal(o.up, true); assert.ok(about === side ? o.y > 4 : o.y < 4, `${o.t} at ${o.y}`);
+      await sleep(60); assert.equal(p.el('slash').cls.has('on'), about === side);
+    }
+  }
+});
+
+test('two players on one screen: Black winning is a win, and names both sides by colour', async t => {
+  const p = await page(t, '?vs=pvp', { '/api/session': { user: null } }); p.g.SquarelessCalls = CALLS; const w = writing(p), heard = []; p.g.SquarelessMusic = { jingle: x => heard.push(x), play(){}, duck(){}, on: () => true, pickFor: () => null };
+  p.g.ChessTwo.startGame(); await until(() => p.st.running && p.g.ChessTwo.booted, 'the game'); await sleep(100); p.g.ChessTwo.G.resign('w');
+  const o = await w.find(/^RESIGNED$/); assert.ok(o.y > 4, 'White resigned, at the bottom'); assert.equal((await w.find(/wins/)).t, 'Black wins');
+  await until(() => heard.length, 'the jingle'); assert.deepEqual(heard, ['victory']); assert.match(p.text('ov-word'), /BLACK.*WINS/);
 });
