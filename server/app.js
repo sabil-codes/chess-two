@@ -19,7 +19,7 @@ const { shopRouter, buddyLook, emotesOf } = require('./shop.js');
 const { puzzlesRouter } = require('./puzzles.js');
 const { presenceRouter } = require('./presence.js');
 const community = require('./community.js');
-const { createChess, chessRouter } = require('./chess.js');
+const { createChess, chessRouter, ratingOf: chessRating } = require('./chess.js');
 const { createTournaments } = require('./tournaments.js');
 const { createWatch, watchRouter } = require('./watch.js');
 const { progressRouter, addXp } = require('./progress.js');
@@ -62,7 +62,9 @@ function createApp(opts = {}){
   app.use('/api', authRouter(db, opts));
   app.use('/api/rules', rulesRouter(db));
   app.use('/api', statsRouter(db));
-  const challenges = createChallenges(opts.now);
+  // on a challenge's card: both ratings for that game, and whether the other player is in one right now
+  const inGame = id => (!!live && [...live.games.values()].some(g => !g.done && (g.white.id === id || g.black.id === id))) || (!!chess && chess.busy(id));
+  const challenges = createChallenges(opts.now, { busy: inGame, elo: (u, mode) => mode === 'chess' ? chessRating(db, u.id).elo : u[mode === 'turns' ? 'elo_turns' : 'elo_realtime'] ?? 1200 });
   app.use('/api', socialRouter(db, challenges));
   app.use('/api', shopRouter(db));
   app.use('/api', dailyRouter(db, opts.now)); // before the puzzles: it closes today's one there until it is played

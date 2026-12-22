@@ -180,3 +180,15 @@ test('two players on one screen: Black winning is a win, and names both sides by
   const o = await w.find(/^RESIGNED$/); assert.ok(o.y > 4, 'White resigned, at the bottom'); assert.equal((await w.find(/wins/)).t, 'Black wins');
   await until(() => heard.length, 'the jingle'); assert.deepEqual(heard, ['victory']); assert.match(p.text('ov-word'), /BLACK.*WINS/);
 });
+
+test('a challenge on the game page: the card hears about the game, and an accepted one opens its board here', async t => {
+  let list = []; const p = await playing(t, { '/api/challenges': () => ({ incoming: list, outgoing: [], answered: [] }) }), feeds = []; let o = null;
+  p.g.SquarelessChallenges = { create: x => { o = x; return { feed: d => feeds.push(d), told(){} }; }, words: { waitText: () => 'waiting', endText: () => 'ended' }, attention(){} };
+  const c = { id: 'c7', mode: 'realtime', rated: false, status: 'pending', from: { username: 'carol' }, to: ALICE }; list = [c];
+  p.sockets[0].get({ t: 'challenge', c }); await until(() => feeds.length, 'the news in the middle of a game');
+  assert.equal(o.busy(), 'online'); assert.equal(o.place(), 'game'); assert.equal(o.waiting(), null); assert.equal(p.el('overlay').hidden, true, 'nothing comes over the board'); assert.equal(p.text('rk-invites'), '');
+  p.sockets[0].get({ t: 'over', result: { winner: 'w', reason: 'Black resigned.' } }); assert.equal(o.busy(), 'local', 'until the last position is in'); p.g.SquarelessAfterGame = { asked(){}, clear(){}, over(){} };
+  assert.equal(o.skip({ ...c, from: BOB, mode: 'turns', rated: true }), true, 'a rematch is on the result card'); assert.equal(o.skip(c), false);
+  o.go(c); await until(() => p.sockets.length === 2, 'the challenge\u2019s own connection'); p.sockets[1].onopen(); p.sockets[1].get({ t: 'hello', game: null }); assert.deepEqual(p.sockets[1].sent, [{ t: 'join', challenge: 'c7' }]); assert.equal(o.waiting(), 'c7');
+  p.sockets[1].get({ t: 'waiting', c: { ...c, status: 'accepted' } }); assert.equal(p.text('ov-text'), 'waiting');
+});

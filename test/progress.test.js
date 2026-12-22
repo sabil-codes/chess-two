@@ -138,9 +138,7 @@ test('battle pass: XP from story wins, claims, the premium track and rewards sti
   beatenBefore(t, 'passfan', upTo('romantic-cafe'));
   for (const id of ['staunton', 'anderssen', 'blackburne', 'zukertort', 'morphy', 'steinitz']) await win(c, id);
   bp = await c.get('/api/battlepass');
-  // on some days one of the day's quests is about story wins, and pays XP of its own on top
-  const quests = t.db.prepare('SELECT COALESCE(SUM(xp), 0) AS n FROM quest_done').get().n;
-  assert.equal(bp.json.xp, 600 + quests); assert.equal(bp.json.tier, 6);
+  assert.equal(bp.json.xp, 600); assert.equal(bp.json.tier, 6);
   const free = await c.post('/api/battlepass/claim', { tier: 1, track: 'free' });
   assert.equal(free.json.status, 'claimed'); assert.equal(free.json.coins, 669 + 50);
   assert.equal((await c.post('/api/battlepass/claim', { tier: 1, track: 'free' })).json.status, 'claimed already');

@@ -2290,11 +2290,13 @@ const RK_IDLE = 'A rated game against someone near your level. The server refere
 function chWaitText(c){
   const me = SITE_USER && SITE_USER.username.toLowerCase(), them = c.from.username.toLowerCase() === me ? c.to.username : c.from.username;
   const what = (c.rated ? 'rated ' : 'unrated ')+MODE_NAME[c.mode]+' game';
+  if (window.SquarelessChallenges) return window.SquarelessChallenges.words.waitText(c,me,Date.now()+(c.now ? c.now-c.heard : 0)); // seen or not, busy or not, and the time left
   return c.status === 'pending' && c.from.username.toLowerCase() === me ? 'Challenge sent. Waiting for '+them+' to accept your '+what+'…'
     : 'Waiting for '+them+' to join the '+what+'…';
 }
 function rkMsg(m){
   if (m.t === 'watch' || m.t === 'over'){ const to = RK.ws, a = window.SquarelessWatchLast = [m, x => { if (to.readyState === 1) to.send(JSON.stringify(x)); }]; if (window.SquarelessWatchShare) window.SquarelessWatchShare.msg(...a); } // who can watch (site/watch-share.js)
+  if (m.c) m.c.heard = Date.now();
   if (m.t === 'hello'){
     RK.tries = 0;
     if (m.game) return rkBegin(m.game);
@@ -2321,14 +2323,15 @@ function rkMsg(m){
     el('ov-btn').textContent = 'Cancel'; el('ov-btn').hidden = false; el('overlay').hidden = false;
   } else if (m.t === 'challenge'){
     if (RK.challenge && m.c.id === RK.challenge && RK.state !== 'playing' && RK.state !== 'over'){
-      if (m.c.status === 'accepted'){ RK.c = m.c; rkStatus(C2esc(chWaitText(m.c))); el('ov-text').textContent = chWaitText(m.c); }
+      if (m.c.status === 'accepted' || m.c.status === 'pending'){ RK.c = m.c; rkStatus(C2esc(chWaitText(m.c))); el('ov-text').textContent = chWaitText(m.c); }
       else if (m.c.status !== 'pending' && m.c.status !== 'started'){
         const them = m.c.from.username.toLowerCase() === (SITE_USER && SITE_USER.username.toLowerCase()) ? m.c.to.username : m.c.from.username;
-        const why = m.c.status === 'declined' ? them+' declined the challenge.' : m.c.status === 'expired' ? 'The challenge expired.' : 'The challenge was cancelled.';
+        const W = window.SquarelessChallenges, why = W ? W.words.endText(m.c,SITE_USER && SITE_USER.username) : m.c.status === 'declined' ? them+' declined the challenge.' : m.c.status === 'expired' ? 'The challenge expired.' : 'The challenge was cancelled.';
+        if (W){ W.attention(why); const L = chCards(); if (L) L.told(m.c.id); }
         RK.state = 'over'; rkLeave(true); rkStatus(C2esc(why)+' <a href="/friends">Challenge someone</a>');
         cardReset(); el('ov-title').textContent = 'Challenge'; el('ov-text').textContent = why; el('ov-btn').textContent = 'OK'; el('ov-btn').dataset.close = '1'; el('overlay').hidden = false;
       }
-    } else if (m.c.status === 'pending' && SITE_USER && m.c.to.username.toLowerCase() === SITE_USER.username.toLowerCase()) chPoll();
+    } else chPoll(); // to or from this player: the card beside the board shows it
   } else if (m.t === 'error' && (RK.challenge || RK.mode === 'boss') && RK.state !== 'playing'){
     const err = m.error, bs = RK.mode === 'boss'; RK.state = 'over'; rkLeave(true); rkStatus(C2esc(err)+(bs ? ' <a href="/boss">Back to the boss</a>' : ' <a href="/friends">Challenge someone</a>'));
     cardReset(); el('ov-title').textContent = bs ? 'Weekly boss' : 'Challenge'; el('ov-text').textContent = err; el('ov-btn').textContent = 'OK'; el('ov-btn').dataset.close = '1'; el('overlay').hidden = false;
@@ -2533,7 +2536,7 @@ const BATTLE_FPS30 = (() => { try { return matchMedia('(max-width: 860px)').matc
 let battleAcc = 1, budTime = 0, emoteAt = 0, rival = null, MY_AV = null, AVSTAGE = null, AVLOAD = null;
 const AVR = {w:null, b:null}; // built 3D avatars: {key, av}
 const CHS = () => window.ChessTwoCharacters, PLS = () => window.ChessTwoParodyLines, AVS = () => window.ChessTwoAvatars;
-['calls.js','avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','fight-sfx.js','voices.js','story.js','music.js','art/index.js','after-game.js','watch-share.js'].forEach(f => {
+['calls.js','challenge.js','avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','fight-sfx.js','voices.js','story.js','music.js','art/index.js','after-game.js','watch-share.js'].forEach(f => {
   const sc = document.createElement('script');
   sc.src = ASSET(f); sc.onload = () => { storyInit(); buddyRefresh(); applyBoard(); }; sc.onerror = () => {};
   document.head.appendChild(sc);
@@ -2891,6 +2894,7 @@ function rkBegin(game){
   setP(Object.assign({},DEFAULTS,game.rules.params)); syncParams(); // official rules for this game; your own House rules stay saved
   setup(); st.running = true; setNames(); netUi(); syncRulesText(); legendGame();
   el('overlay').hidden = true;
+  if (window.SquarelessChallenges) window.SquarelessChallenges.attention('Your game is starting');
   rkStatus(rkPlaying());
   if (game.arena) rkStatus(rkPlaying()+' Make your first move within '+Math.round(game.arena.firstMoveMs/1000)+' seconds, or the game goes to your opponent.');
   el('chat-log').textContent = '';
@@ -2951,27 +2955,40 @@ async function useOfficial(timing){
   if (!o || !o[timing]) return;
   setP(Object.assign({},DEFAULTS,o[timing].params,{timing})); syncParams(); storyRules();
 }
-// incoming challenges show in the Ranked box, with Play and Decline
+// Challenges: a card beside the board, never on it (site/challenge.js). In a game against someone it only offers "after this
+// game", so nobody leaves one by a slip. If that file did not load, they show in the Ranked box as plain buttons.
+let CH_CARDS = null, chAway = 0;
+const chBusy = () => RK && RK.state === 'playing' ? 'online' : st.running && !st.over ? 'local' : null;
+// the player you just played asks for a rematch: the result card has that one
+const chRematch = c => { if (!(RK && RK.state === 'over' && NET && NET.ranked && window.SquarelessAfterGame && SquarelessAfterGame.asked)) return false;
+  const o = NET.side === 'w' ? NET.ranked.black : NET.ranked.white; return c.from.username === o.username && c.mode === NET.ranked.mode && c.rated === NET.ranked.rated; };
+function chGo(c){ // an accepted challenge: its board opens here, regular chess has its own page
+  if (c.mode === 'chess'){ location.href = '/chess?challenge='+encodeURIComponent(c.id); return; }
+  el('rk-invites').innerHTML = el('rk-invites').dataset.html = ''; boot = 1;
+  if (TP()) TP().quit(); ARENA = null; // or the tournament's next game would push this one out
+  rkStart(c.mode === 'realtime' ? 'realtime' : 'turns',c.id); try { history.replaceState(null,'','?challenge='+encodeURIComponent(c.id)); } catch (x) {}
+}
+function chCards(){
+  const W = window.SquarelessChallenges; if (!W) return null;
+  return CH_CARDS = CH_CARDS || W.create({me:() => SITE_USER ? SITE_USER.username : '', go:chGo, busy:chBusy, place:() => 'game', waiting:() => RK && RK.challenge || null, skip:chRematch, refresh:chPoll});
+}
 async function chPoll(){
-  if (!SITE_USER || document.hidden) return;
+  if (!SITE_USER) return;
+  if (document.hidden && ++chAway % 2) return; // in the background half as often, for the tab's title
   let d; try { const r = await fetch('/api/challenges'); if (!r.ok) return; d = await r.json(); } catch (e) { return; }
-  const box = el('rk-invites');
-  const free = !RK || RK.state === 'over'; // between games; the last game's card is still up
-  if (RK && RK.state === 'over' && NET && NET.ranked && window.SquarelessAfterGame && SquarelessAfterGame.asked){
-    const o = NET.side === 'w' ? NET.ranked.black : NET.ranked.white; // did the player you just played ask for a rematch?
-    SquarelessAfterGame.asked(d.incoming.find(c => c.from.username === o.username && c.mode === NET.ranked.mode && c.rated === NET.ranked.rated) || null);
-  }
-  const html = !free ? '' : d.incoming.map(c => '<p class="note"><b>'+C2esc(c.from.username)+'</b> challenges you to '+(c.rated ? 'a rated' : 'an unrated')+' '+MODE_NAME[c.mode]+' game.</p>'
+  if (RK && RK.state === 'over' && NET && NET.ranked && window.SquarelessAfterGame && SquarelessAfterGame.asked) SquarelessAfterGame.asked(d.incoming.find(chRematch) || null);
+  const L = chCards(), box = el('rk-invites'); if (L) L.feed(d);
+  const html = L || (RK && RK.state !== 'over') ? '' : d.incoming.map(c => '<p class="note"><b>'+C2esc(c.from.username)+'</b> challenges you to '+(c.rated ? 'a rated' : 'an unrated')+' '+MODE_NAME[c.mode]+' game.</p>'
     +'<div class="row"><button class="primary" data-ch="accept" data-mode="'+C2esc(c.mode)+'" data-id="'+C2esc(c.id)+'">Play</button><button data-ch="decline" data-id="'+C2esc(c.id)+'">Decline</button></div>').join('');
   if (box.dataset.html !== html){ box.dataset.html = html; box.innerHTML = html; } // only when it changed, so a button keeps the focus
 }
 el('rk-invites').addEventListener('click', async e => {
   const b = e.target.closest('button[data-ch]'); if (!b) return;
   const id = b.dataset.id, r = await fetch('/api/challenges/'+encodeURIComponent(id)+'/'+b.dataset.ch,{method:'POST',headers:{'content-type':'application/json'},body:'{}'}).catch(() => null);
-  if (b.dataset.ch === 'accept' && r && r.ok && b.dataset.mode === 'chess'){ location.href = '/chess?challenge='+encodeURIComponent(id); return; } // regular chess has its own page
-  if (b.dataset.ch === 'accept' && r && r.ok){ el('rk-invites').innerHTML = el('rk-invites').dataset.html = ''; boot = 1; if (TP()) TP().quit(); ARENA = null; /* or the tournament's next game would push this one out */ rkStart('turns',id); try { history.replaceState(null,'','?challenge='+encodeURIComponent(id)); } catch (x) {} }
-  else chPoll();
+  if (b.dataset.ch === 'accept' && r && r.ok) chGo({id, mode:b.dataset.mode}); else chPoll();
 });
+// while this page waits on a challenge, the time it has left counts down in the card on the board
+setInterval(() => { if (RK && RK.challenge && RK.c && RK.state === 'queued' && !el('overlay').hidden && el('ov-title').textContent === 'Challenge') el('ov-text').textContent = chWaitText(RK.c); },1000);
 if (ON_SITE){
   el('ranked').hidden = false; el('official-row').hidden = false; el('sitebar').hidden = false; el('sim-note').hidden = false; document.body.classList.add('onsite');
   el('tab-tune').hidden = true; el('house-note').hidden = true; el('piece-size-wrap').hidden = true;

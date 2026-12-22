@@ -43,7 +43,7 @@
   }
   // how a challenge you sent ended
   const endText = (c, me) => { const them = String(c.from.username).toLowerCase() === String(me || '').toLowerCase() ? c.to.username : c.from.username;
-    return c.status === 'declined' ? them + ' declined your challenge.' : c.status === 'expired' ? (c.seen ? them + ' didn\u2019t answer in time.' : them + ' didn\u2019t see your challenge in time.') : c.status === 'cancelled' ? them + ' can\u2019t play after all.' : 'The challenge is no longer open.'; };
+    return c.status === 'declined' ? them + ' declined your challenge.' : c.status === 'expired' ? (c.agreed ? 'The game with ' + them + ' never started.' : c.seen ? them + ' didn\u2019t answer in time.' : them + ' didn\u2019t see your challenge in time.') : c.status === 'cancelled' ? them + ' can\u2019t play after all.' : 'The challenge is no longer open.'; };
 
   // ---------- small things kept over tabs and pages ----------
   const box = k => { const read = () => { try { const o = JSON.parse(root.localStorage.getItem(k) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
@@ -145,11 +145,14 @@
       const a = b.dataset.a, c = k.c, bad = k.el.querySelector('.sqc-e');
       if (a === 'ok'){ told.add(id); return remove(id); }
       if (a === 'go'){ told.add(id); remove(id); return opts.go(c); }
+      if (a === 'accept' && k.busy === 'local' && !k.sure){ // it ends a game: a second press says so
+        k.sure = true; const was = b.textContent; b.textContent = 'End this game?'; setTimeout(() => { k.sure = false; if (!b.disabled) b.textContent = was; }, 4000); return;
+      }
       for (const x of k.el.querySelectorAll('button')) x.disabled = true;
       try {
         await post(id, a);
         if (a === 'accept'){ told.add(id); remove(id); return opts.go(c); }
-        if (a === 'later') close(id, 'We told ' + c.from.username + '. It comes back after your game.'); else remove(id);
+        told.add(id); if (a === 'later') close(id, 'We told ' + c.from.username + '. It comes back after your game.'); else remove(id);
         opts.refresh();
       } catch (x) { if (bad){ bad.textContent = x.message; bad.classList.add('bad'); } setTimeout(() => remove(id), 4000); }
     }
@@ -157,6 +160,7 @@
       const acts = choices(busy), inGame = opts.place() === 'game', word = a => inGame && a === 'later' ? 'After' + (busy === 'online' ? ' game' : '') : LABEL[a];
       const note = busy === 'local' ? 'Accepting ends the game you\u2019re playing here.' : busy === 'online' ? 'You\u2019re in a game. ' + c.from.username + ' can wait until it\u2019s over.' : '';
       const k = card(c.id, 'in', 'in' + busy + inGame, c, face(c.from, c) + `<p class="sqc-e">${esc(note)}</p><div class="sqc-b">${acts.map((a, i) => `<button type="button" data-a="${a}"${i ? '' : ' class="go"'} title="${LABEL[a]}">${word(a)}</button>`).join('')}</div>`);
+      k.busy = busy;
       if (k.fresh){ k.fresh = false; const text = c.from.username + ' challenges you to ' + (c.rated ? 'a rated ' : 'an unrated ') + MODE[c.mode] + ' game'; say(text + '.'); ring(c.id + (c.later ? '+' : ''), c.later ? '' : c.from.username, text, !!busy); }
       if (!document.hidden && !c.seen){ c.seen = true; post(c.id, 'seen').catch(() => {}); }
     }

@@ -23,6 +23,11 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
   let S = null, view = null, flip = false, hints = store.get('hints', true), sureT = 0;
   const board = new RegularChessBoard($('board'), { onMove: playMine, onPremove: m => { if (m) say('Premove set: ' + m.slice(0, 2) + ' to ' + m.slice(2, 4)); drawStatus(); } });
 
+  // for the challenge cards (site/site.js): is there a game on this page, and which challenge does it wait on itself
+  C2.inGame = () => S && !S.over && S.kind !== 'review' && !$('play').hidden ? S.kind === 'online' ? 'online' : 'local' : null;
+  C2.waitingFor = () => NET.cid || q0.get('challenge');
+  const q0 = new URLSearchParams(location.search);
+
   // ---------- views ----------
   function show(which) {
     for (const id of ['lobby', 'wait', 'play']) $(id).hidden = id !== which;
@@ -313,10 +318,18 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
     $('wait-link').hidden = !link; if (link) $('link-url').value = link;
     $('wait-btns').innerHTML = btns || '<button class="btn" type="button" data-w="cancel">Cancel</button>';
   }
+  // the challenge this page waits on: whether they have seen it, and how long it stays open
+  let waitT = 0;
+  function waitOn(c) {
+    const me = user ? user.username : '', them = c.from.username === me ? c.to.username : c.from.username, W = window.SquarelessChallenges, skew = c.now ? c.now - Date.now() : 0;
+    const text = () => W ? W.words.waitText(c, me, Date.now() + skew) : 'Regular chess, ' + tcText(c.tc) + ', ' + (c.rated ? 'rated' : 'unrated') + '. The game starts when you\u2019re both here.';
+    wait('Waiting for ' + them, text()); clearInterval(waitT);
+    waitT = setInterval(() => { if ($('wait').hidden || NET.cid !== c.id) return clearInterval(waitT); $('wait-text').textContent = text(); }, 1000);
+  }
   function sync(g) {
     const fresh = !S || S.kind !== 'online' || S.id !== g.id, name = u => ({ name: u.username, elo: u.elo, user: u, link: true });
     const game = C.create(); for (const m of g.moves) game.move(m);
-    if (fresh) { S = { kind: 'online', id: g.id }; flip = g.side === 'b'; job++; view = null; board.pre = null; board.sel = null; $('check-card').hidden = true; sound('intro'); }
+    if (fresh) { S = { kind: 'online', id: g.id }; flip = g.side === 'b'; job++; view = null; board.pre = null; board.sel = null; $('check-card').hidden = true; NET.cid = null; sound('intro'); if (window.SquarelessChallenges) SquarelessChallenges.attention('Your game is starting'); }
     Object.assign(S, { game, side: g.side, tc: g.tc, rated: g.rated, names: { w: name(g.white), b: name(g.black) }, offer: g.offer, away: g.away, over: null, lost: false, again: null, saved: false });
     setClock(g.clock, g.running);
     NET.want = null; clean(); show('play'); draw();
@@ -335,9 +348,11 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
     else if (m.t === 'invited') {
       NET.want = { t: 'join', code: m.code }; NET.code = m.code;
       wait('Send this link to your friend', `${m.rated ? 'Rated' : 'Friendly'} game, ${tcText(m.tc)}. ${m.color === 'random' ? 'Colours are picked at random.' : 'You play ' + SIDE[m.color] + '.'} Keep this page open: the game starts when they open the link. It works for an hour.`, null, location.origin + '/chess?join=' + m.code);
-    } else if (m.t === 'waiting') { NET.cid = m.c.id; const them = user && m.c.from.username === user.username ? m.c.to.username : m.c.from.username; wait('Waiting for ' + them, 'Regular chess, ' + tcText(m.c.tc) + ', ' + (m.c.rated ? 'rated' : 'unrated') + '. The game starts when you\u2019re both here.'); }
+    } else if (m.t === 'waiting') { NET.cid = m.c.id; waitOn(m.c); }
     else if (m.t === 'challenge') {
-      if (NET.cid === m.c.id && ['declined', 'cancelled', 'expired'].includes(m.c.status)) { NET.want = null; NET.cid = null; wait('No game this time', m.c.status === 'declined' ? m.c.to.username + ' turned the challenge down.' : 'The challenge is no longer open.', '<button class="btn primary" type="button" data-w="cancel">Back</button>'); }
+      if (NET.cid !== m.c.id) { if (C2.pollInvites) C2.pollInvites(); } // one for the cards
+      else if (m.c.status === 'pending' || m.c.status === 'accepted') waitOn(m.c);
+      else if (['declined', 'cancelled', 'expired'].includes(m.c.status)) { const W = window.SquarelessChallenges, why = W ? W.words.endText(m.c, user && user.username) : 'The challenge is no longer open.'; NET.want = null; NET.cid = null; clearInterval(waitT); if (W) W.attention(why); wait('No game this time', why, '<button class="btn primary" type="button" data-w="cancel">Back</button>'); }
     } else if (m.t === 'move' && on) {
       const n = S.game.list.length;
       if (m.ply === n + 1) { board.closePick(); const r = S.game.move(m.m); if (!r) return NET.ws.close(); made(r); setClock(m.clock, m.running); if (S.offer === other(S.side) && r.color === S.side) S.offer = null; if (S.offer === S.side && r.color !== S.side) S.offer = null; theirs(); }
