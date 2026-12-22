@@ -69,6 +69,19 @@ There is no build step and no bundler. Vanilla JS, Canvas 2D, no frameworks. No 
 - **Site pages** (`site/*.html`) are served without the `.html` (`/play`, `/login`). Every page: the same `<head>` as `site/play.html` (font, `/site.css`, `/site.js` deferred), content inside `<main class="container">`. Page scripts run in `addEventListener('DOMContentLoaded', () => C2.ready(user => { ... }))`. Use `C2.api(url, body?)`, `C2.esc(text)` (always escape user names), `C2.ago(ms)`, `C2.toast(text)`.
 - **Design system**: only use the classes and CSS variables in `site/site.css` (`card`, `btn primary|ghost|sm|lg`, `table`, `seg`, `pill win|loss`, `stat`, `eyebrow`, `muted`, `rise d1..d3`, `grid-2`, `stack` with `--gap`). Add to `site.css` rather than inline styles when something is reusable. Dark theme, brass accent, Chakra Petch. Calm, spacious, no clutter.
 
+## Daily puzzle, ladder, quests (Dec 21): reasons to come back
+- One **site day** for everyone, starting 05:00 UTC: `siteDay()` in server/quests.js. Use it for anything daily; never `Date` days.
+- server/daily.js: the day's puzzle (saved in `daily_puzzles` on first use), five tries, marks r/y/g, the board, `/api/daily...`.
+  While a puzzle is the daily, `/api/puzzles/:id/try` and `/solution` answer 409 until the player has finished it.
+- server/ladder.js: six tiers named after pieces, seasons of two months, points per rated game (`change()` is pure and tested).
+  Elo does the matchmaking and is never reset. A new mode needs its `elo_<mode>` column and an entry in `MODES`.
+- server/quests.js: `track(db, uid, [[kind, ref]])` records what a player did and pays finished quests; call it (or
+  `trackSafe` outside a transaction) from any new feature that should count for quests and streaks. `onGame()` runs once per live game.
+- Pages: site/daily.html (site/daily-board.js), site/ladder.html, site/today.js (`<div data-today="full|strip">`), site/after-game.js.
+- Boards, standings and rivals list accounts only, never simulated players. Keep it that way.
+- House rules for these features: losing counts, nothing has to be claimed, freezes are earned and never sold, no countdowns on
+  offers, no random paid rewards, no guilt for a missed day, no made-up activity, and a break suggestion after 75 minutes.
+
 ## Perks, Board Buddies, intros and parody characters (v4)
 
 - `site/perks.js`: perks sold for Coins: emote packs, game-start intros, boards (`board-<id>`), avatar skins (`skin-<id>`), gear (`gear-<id>`) and bundles (`items`: perk ids or `kit:<id>`; the price shrinks by what you own). Server: `server/shop.js` (`/api/shop/perks`, `/api/shop/perks/buy`, `/api/shop/intro`, `/api/shop/board`, `/api/me/buddy`), migrations 009 (`owned_perks`, `users.buddy`, `users.equipped_intro`) and 010 (`users.equipped_board`).

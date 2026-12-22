@@ -1653,8 +1653,16 @@ function showOver(){
   if (me && st.over && st.over !== 'draw') quip(st.over === me ? 'victory' : 'defeat'); else el('ov-quip').hidden = true;
   storyOver();
   el('overlay').hidden = false;
+  afterGame(me);
+}
+// the card's ladder, quests, near-miss and rematch lines (site/after-game.js); a page without it just shows the result
+function afterGame(me){
+  const A = window.SquarelessAfterGame, R0 = NET && NET.ranked; if (!A || !st.over || (NET && !R0)) return;
+  try { A.over({G, side: me, story: !!STORY, online: R0 ? {id: R0.id, mode: R0.mode, rated: R0.rated, opponent: (NET.side === 'w' ? R0.black : R0.white).username} : null,
+    rematch: (id, mode) => { rkLeave(true); try { history.replaceState(null,'','?challenge='+encodeURIComponent(id)); } catch (e) {} boot = 1; rkStart(mode,id); }}); } catch (e) {}
 }
 function startGame(){
+  if (window.SquarelessAfterGame) window.SquarelessAfterGame.clear();
   audioInit(); if (AC && AC.state === 'suspended') AC.resume().catch(() => {});
   setup(); setNames(); syncRulesText(); legendGame();
   st.running = true; st.paused = false; st.count = START_T;
@@ -2170,6 +2178,7 @@ function rkMsg(m){
     RK.state = 'queued'; RK.c = m.c; RK.mode = m.c.mode; rkUi();
     el('rk-cancel').textContent = 'Cancel challenge'; el('rk-title').textContent = 'Challenge';
     rkStatus(C2esc(chWaitText(m.c)));
+    if (window.SquarelessAfterGame) window.SquarelessAfterGame.clear();
     el('ov-title').textContent = 'Challenge';
     el('ov-text').textContent = chWaitText(m.c);
     el('ov-btn').textContent = 'Cancel'; el('ov-btn').hidden = false; el('overlay').hidden = false;
@@ -2189,6 +2198,7 @@ function rkMsg(m){
   } else if (m.t === 'queued'){
     RK.state = 'queued'; RK.t0 = performance.now(); rkUi();
     rkStatus('Finding a '+MODE_NAME[RK.mode]+' opponent near your rating\u2026');
+    if (window.SquarelessAfterGame) window.SquarelessAfterGame.clear();
     el('ov-title').textContent = 'Finding a match';
     el('ov-text').textContent = 'Looking for a '+MODE_NAME[RK.mode]+' opponent near your rating. This usually takes a moment.';
     quip('waiting');
@@ -2315,7 +2325,7 @@ const BATTLE_FPS30 = (() => { try { return matchMedia('(max-width: 860px)').matc
 let battleAcc = 1, budTime = 0, emoteAt = 0, rival = null, MY_AV = null, AVSTAGE = null, AVLOAD = null;
 const AVR = {w:null, b:null}; // built 3D avatars: {key, av}
 const CHS = () => window.ChessTwoCharacters, PLS = () => window.ChessTwoParodyLines, AVS = () => window.ChessTwoAvatars;
-['avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','voices.js','story.js','music.js','art/index.js'].forEach(f => {
+['avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','voices.js','story.js','music.js','art/index.js','after-game.js'].forEach(f => {
   const sc = document.createElement('script');
   sc.src = ASSET(f); sc.onload = () => { storyInit(); buddyRefresh(); applyBoard(); }; sc.onerror = () => {};
   document.head.appendChild(sc);
@@ -2660,6 +2670,7 @@ function draw3d(){
 }
 const C2esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function rkBegin(game){
+  if (window.SquarelessAfterGame) window.SquarelessAfterGame.clear();
   RK.state = 'playing'; rkUi();
   el('rk-title').textContent = game.rated ? 'Ranked' : 'Unrated';
   NET = {role:'guest',side:game.side,ranked:Object.assign({me:(game.side === 'w' ? game.white : game.black).id, challenge:!!RK.challenge},game),code:null,r:null,seq:0,q:[],got:true,wait:false};

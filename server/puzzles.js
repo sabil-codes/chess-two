@@ -17,6 +17,7 @@ const express = require('express');
 const P = require('../engine/puzzles.js');
 const { PUZZLES, getPuzzle, judge, playLine } = require('./puzzle-catalog.js');
 const { tx } = require('./db.js');
+const { trackSafe } = require('./quests.js');
 
 const publicPuzzle = p => ({
   id: p.id, tier: p.tier, title: p.title, theme: p.theme || '', prompt: p.prompt, hints: p.hints.length + 1,
@@ -86,6 +87,7 @@ function puzzlesRouter(db){
           points: db.prepare('SELECT points FROM users WHERE id = ?').get(req.user.id).points };
       }));
     }
+    if (r0.status === 'solved' && req.user) out.quests = trackSafe(db, req.user.id, [['puzzle', pz.id]]);
     res.json(out);
   });
 

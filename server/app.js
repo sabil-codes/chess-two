@@ -12,6 +12,9 @@ const { rulesRouter, seedRules, getOfficial } = require('./rules.js');
 const { statsRouter, recordGame } = require('./ratings.js');
 const { createLive } = require('./live.js');
 const { createChallenges, socialRouter } = require('./social.js');
+const { ladderRouter } = require('./ladder.js');
+const { questsRouter, onGame } = require('./quests.js');
+const { dailyRouter } = require('./daily.js');
 const { shopRouter, buddyLook, emotesOf } = require('./shop.js');
 const { puzzlesRouter } = require('./puzzles.js');
 const { presenceRouter } = require('./presence.js');
@@ -57,8 +60,11 @@ function createApp(opts = {}){
   const challenges = createChallenges(opts.now);
   app.use('/api', socialRouter(db, challenges));
   app.use('/api', shopRouter(db));
+  app.use('/api', dailyRouter(db, opts.now)); // before the puzzles: it closes today's one there until it is played
   app.use('/api', puzzlesRouter(db));
   app.use('/api', progressRouter(db, { storyMinMs: opts.storyMinMs }));
+  app.use('/api', ladderRouter(db, opts.now));
+  app.use('/api', questsRouter(db, challenges, opts.now));
   app.use('/api', presenceRouter(db, () => live));
   app.use('/api/chess', chessRouter(db, () => chess)); // regular chess (server/chess.js)
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
@@ -119,6 +125,7 @@ function createApp(opts = {}){
           const row = u && getRow(u.id); if (!row || row.is_bot) continue;
           addXp(db, row.id, rec.winner === side ? 'onlineWin' : 'onlineGame', rec.id);
         } } catch (e) { console.warn('battle pass XP', e); }
+        try { onGame(db, rec, opts.now ? opts.now() : Date.now()); } catch (e) { console.warn('ladder and quests', e); }
         return out;
       },
       challenges,
