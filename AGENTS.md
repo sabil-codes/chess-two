@@ -351,3 +351,12 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
   tips; `SquarelessCoach.game()` only reads the game and draws the hand. It is never on online, in story mode, or in real-time games.
 - Welcome lines need recordings (test/voices.test.js), so the board's own short texts are shown, never spoken.
 - Keep welcome.js and what it needs ahead of three.min.js on the home page: the try board must not wait for 3D.
+
+## Weekly boss: one opponent against the whole site (Dec 22)
+- One boss a week, Monday 05:00 UTC to Monday, `/boss`. Six take turns: Granny Thicket, Old Portcullis, Merrigold, Lady Leadlight, Madame Encore, Dame Ding. All invented here; keep it so (no real people, no characters from elsewhere).
+- `site/bosses.js` is the data for server and pages: three rounds each (line-up, one of the computer's existing levels), look, voice, lines, board. A boss changes nothing else: no rules, no engine code. White always has the normal army.
+- `server/boss.js` has the week, the health bar and the rewards (the rules are written at its top; tables in migration 070). Health is worked out from the rows of real finished games, never from a stored or invented number. It grows with the people who have hurt the boss (`winsFor`), about one and a half wins each, so a small site can win.
+- Games: `{t:'boss'}` over /ws; `server/live.js` runs the board and plays the boss, and hands the finished record to `boss.finish`. No page can report a result. Unrated, not on the ladder, not in `games`. At most `MAX_GAMES` at once.
+- Rewards: Coins and the boss's board theme (`boss:` in `site/boards.js`, price 0). Never sell one: the Shop refuses (`boss_reward`) and shows it only to owners.
+- Drawing: `site/boss-art.js` (pictures, rounds 0 to 2, 3 is beaten), `site/boss3d.js` (heads in the 3D ring), `site/boss-strip.js` (the card on Play).
+- To add a boss: an entry in `bosses.js`, a picture, a head, a board theme. `test/boss.test.js` checks all of it and plays whole simulated weeks with 1 to 400 people; run it after changing any number in `server/boss.js`.

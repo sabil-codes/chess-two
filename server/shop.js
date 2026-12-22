@@ -203,6 +203,7 @@ function shopRouter(db){
     if (!perkId || typeof perkId !== 'string' || !perkMap[perkId]) return bad(res, 400, 'Unknown or invalid perk.');
     const perk = perkMap[perkId];
     if (perk.pass) return bad(res, 400, `${perk.name} is a Battle Pass reward. Earn it on the Battle Pass page.`, { code: 'battle_pass' });
+    if (perk.boss) return bad(res, 400, `${perk.name} can't be bought. Help beat its owner on the Boss page.`, { code: 'boss_reward' });
     let price = perk.price;
     const out = tx(db, () => {
       const u = full(req.user.id), owned = perksOf(db, u);

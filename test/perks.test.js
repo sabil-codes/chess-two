@@ -63,7 +63,7 @@ test('the perk, avatar and parody-line catalogs fit together', () => {
   const ids = PERKS.PERKS.map(p => p.id);
   assert.equal(new Set(ids).size, ids.length, 'perk ids are unique');
   for (const p of PERKS.PERKS){
-    assert.ok(p.pass ? p.price === 0 : p.price > 0 && Number.isInteger(p.price), p.id + ' has a whole Coin price (battle pass gear is never sold)');
+    assert.ok(p.pass || p.boss ? p.price === 0 : p.price > 0 && Number.isInteger(p.price), p.id + ' has a whole Coin price (battle pass gear and boss boards are never sold)');
     assert.ok(['emotes', 'intro', 'board', 'skin', 'gear', 'bundle'].includes(p.kind), p.id + ' kind');
     if (p.kind === 'skin') assert.ok(AV.skinMap[p.skin], p.id + ' is a real skin');
     if (p.kind === 'gear') assert.ok(AV.gearMap[p.gear] && AV.gearMap[p.gear].slot === p.slot, p.id + ' is real gear');
