@@ -27,16 +27,18 @@
 <title>How to play · Squareless Chess</title>
 <style>
 .try-card{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:24px;align-items:center}.try-card[hidden]{display:none}
-.try-card .btn{margin-top:14px}.try-tip{margin:12px 0 0;text-align:center;font:700 15px/1.3 "Courier New",ui-monospace,monospace;color:var(--brass-2)}
+.try-card .btn{margin-top:14px}.try-tip{margin:12px 0 0;text-align:center;font-weight:600;font-size:15px;line-height:1.4;color:var(--brass-2)}
 @media (max-width:640px){.try-card{grid-template-columns:minmax(0,1fr)}#try-host{width:min(280px,100%);margin:0 auto}}
+.prose .card h3+p,.prose .card h2+p{margin-top:6px}.prose td b{white-space:nowrap}
+@media (max-width:640px){.pt thead{display:none}.pt tr{display:grid;gap:2px;padding:12px 0;border-top:1px solid var(--line)}.pt .table td,.pt td{padding:0;border:0}.pt td:last-child{color:var(--muted);font-size:14px}}
 </style>
 </head>
 <body>
 <main class="container prose">
   <div class="card rise d1">
     <span class="eyebrow">How to play</span>
-    <h2>Squareless Chess — Rules</h2>
-    <p class="muted" style="margin-top:12px">Chess with no squares. Pieces are round pucks at continuous positions on an 8×8 board. You drag a piece and launch it along a direction its chess move allows; it travels at finite speed, stops at the first thing it touches, and captures it if it is an enemy. Capture the king to win.</p>
+    <h1 class="title">How to play</h1>
+    <p class="muted" style="margin-top:12px">Chess with no squares. Pieces stand anywhere on an 8×8 board, with a faint ring that shows their size. You drag a piece and launch it along a direction its chess move allows; it travels at finite speed, stops at the first thing it touches, and captures it if it is an enemy. Capture the king to win.</p>
   </div>
 
   <div class="card rise d1 try-card" id="try-card" hidden>
@@ -48,70 +50,70 @@
   <div class="card rise d2">
     <h3>How each piece moves</h3>
     <p>Aim snaps to the chess lane closest to your drag direction. Distance is how far you drag, clamped to range and walls. Pawns push forward and strike diagonally. Knights fly over everything. Sliders (bishop, rook, queen) travel along straight lines across the whole board. The king steps one square, like a chess king.</p>
-    <table class="table">
+    <table class="table pt">
       <thead><tr><th>Piece</th><th>Moves</th><th>Range</th></tr></thead>
       <tbody>
-        <tr><td>♙ Pawn</td><td>Pushes straight forward. Strikes diagonally forward, but only hits enemies well off to the side — the closer the target, the further to the side it must be.</td><td>First push: ~2 squares &middot; later: ~1 &middot; strike: ~1.5</td></tr>
-        <tr><td>♘ Knight</td><td>L-shaped leap (eight fixed offsets). Flies over everything airborne — ignored by collisions — and captures any enemy overlapping the landing spot. Landing on a friendly piece is invalid.</td><td>√5 squares (fixed)</td></tr>
-        <tr><td>♗ Bishop</td><td>Four diagonal directions. Travels in a straight line along the chosen diagonal.</td><td>Full board</td></tr>
-        <tr><td>♖ Rook</td><td>Four orthogonal directions (up, down, left, right). Travels in a straight line along the chosen direction.</td><td>Full board</td></tr>
-        <tr><td>♕ Queen</td><td>Combines rook and bishop: eight directions (four orthogonal, four diagonal).</td><td>Full board</td></tr>
-        <tr><td>♔ King</td><td>Steps exactly one square in any of the eight chess directions (a step may end a little early at the edge or beside a piece). Takes any enemy within reach, at any angle.</td><td>1 square &middot; takes within ~1.5</td></tr>
+        <tr><td><b>Pawn</b></td><td>Pushes straight forward. Strikes diagonally forward, but only hits enemies well off to the side. The closer the target, the further to the side it must be.</td><td>First push: ~2 squares &middot; later: ~1 &middot; strike: ~1.5</td></tr>
+        <tr><td><b>Knight</b></td><td>L-shaped leap (eight fixed offsets). Flies over everything and captures any enemy overlapping the landing spot. Landing on a friendly piece is invalid.</td><td>√5 squares (fixed)</td></tr>
+        <tr><td><b>Bishop</b></td><td>Four diagonal directions. Travels in a straight line along the chosen diagonal.</td><td>Full board</td></tr>
+        <tr><td><b>Rook</b></td><td>Four orthogonal directions (up, down, left, right). Travels in a straight line along the chosen direction.</td><td>Full board</td></tr>
+        <tr><td><b>Queen</b></td><td>Combines rook and bishop: eight directions (four orthogonal, four diagonal).</td><td>Full board</td></tr>
+        <tr><td><b>King</b></td><td>Steps exactly one square in any of the eight chess directions (a step may end a little early at the edge or beside a piece). Takes any enemy within reach, at any angle.</td><td>1 square &middot; takes within ~1.5</td></tr>
       </tbody>
     </table>
   </div>
 
   <div class="card rise d3">
     <h3>Turn-based: alternate turns, chess clock</h3>
-    <p>Players alternate. On your turn, launch a piece along its chess line. Your clock runs while you decide and pauses while pieces are moving — turn-based games have no check countdown QTE, slowdown, or en-passant QTE. When the motion settles, you gain the increment and the turn passes.</p>
+    <p>Players alternate. On your turn, launch a piece along its chess line. Your clock runs while you decide and pauses while pieces are moving. Turn-based games have no check countdown, no slow motion and no en passant. When the motion settles, you gain the increment and the turn passes.</p>
     <p>Defaults: 5 minutes per side, +3 seconds increment. You can run your opponent's clock out, or capture their king, to win. If a side has no legal move it passes; if both sides are stuck, it is a draw.</p>
-    <h2>Check and checkmate</h2>
+    <h3 style="margin-top:20px">Check and checkmate</h3>
     <p>Squareless Chess is built so that the mates you know from chess are mates here too: scholar's mate, back-rank mates, smothered mates, the queen-and-king box and the rest.</p>
-    <p><b>Check</b> — a king is in check when an enemy piece has a clear shot at it. An attack line hits a king whose centre is within about half a square of it, so a king can't hide in the thin gap between two lines. A king on the square next to a line is safe, as in chess.</p>
-    <p><b>Reach</b> — a capture lands on the victim's spot, so short-range pieces take only what their range reaches: the king takes within about a square and a half, a pawn strike within about a square and a half to its side. No more taking from two squares away.</p>
-    <p><b>Checkmate ends the game at once</b> — if a king is in check and no launch at all could save it (no step, block or capture), the game is over straight away, in both modes. You never have to chase a trapped king around.</p>
+    <p><b>Check:</b> a king is in check when an enemy piece has a clear shot at it. An attack line hits a king whose centre is within about half a square of it, so a king can't hide in the thin gap between two lines. A king on the square next to a line is safe, as in chess.</p>
+    <p><b>Reach:</b> a capture lands on the victim's spot, so short-range pieces take only what their range reaches: the king takes within about a square and a half, a pawn strike within about a square and a half to its side. No more taking from two squares away.</p>
+    <p><b>Checkmate ends the game at once:</b> if a king is in check and no launch at all could save it (no step, block or capture), the game is over straight away, in both modes. You never have to chase a trapped king around.</p>
   </div>
 
   <div class="card">
     <h3>Equal piece sizes</h3>
-    <p>All pieces share the same default hitbox size: <code>slimHitbox: 1</code>. Every piece, regardless of type, uses an identical collision radius so cover and captures are perfectly symmetric. Bishops and queens no longer get a smaller hitbox; this makes defensive reads uniform across the board.</p>
+    <p>Every piece is the same size for hits and blocks, whatever it looks like, so cover and captures are even for both sides.</p>
   </div>
 
   <div class="card">
-    <h3>Visual features</h3>
-    <p><b>Clipped guide rays and blocker rings</b> — your aim ray stops at the first piece, which is highlighted with a ring so you always see where you'll land.</p>
-    <p><b>Cyan defend lines</b> — after you pick a landing spot, friendly pieces that would defend that spot are connected by cyan lines so you can spot reinforcements before launching.</p>
-    <p><b>Post-move new-threat rings</b> — after a piece settles, any enemy piece that can now take it is briefly outlined so you immediately see the consequences.</p>
-    <p><b>Knight target picking</b> — knights show eight possible landing targets as rings; tap one to confirm where you want to land, then the piece flies.</p>
-    <p><b>Live material advantage</b> — a running <code>+N</code> counter at the top of the screen shows the current material difference between sides, updating after every capture.</p>
+    <h3>What the board shows you</h3>
+    <p><b>Clipped guide rays and blocker rings:</b> your aim ray stops at the first piece, which is highlighted with a ring so you always see where you'll land.</p>
+    <p><b>Cyan defend lines:</b> after you pick a landing spot, friendly pieces that would defend that spot are connected by cyan lines so you can spot reinforcements before launching.</p>
+    <p><b>Post-move new-threat rings:</b> after a piece settles, any enemy piece that can now take it is briefly outlined so you immediately see the consequences.</p>
+    <p><b>Knight target picking:</b> knights show eight possible landing targets as rings; tap one to confirm where you want to land, then the piece flies.</p>
+    <p><b>Live material advantage:</b> a running <code>+N</code> counter at the top of the screen shows the current material difference between sides, updating after every capture.</p>
   </div>
 
   <div class="card">
     <h3>Real-time: both sides move at once</h3>
-    <p>Both sides launch at once. Moves cost energy, which refills continuously over time. After landing, a piece has a short recovery period before it can launch again — this prevents one queen from dominating the board.</p>
+    <p>Both sides launch at once. Moves cost energy, which refills continuously over time. After landing, a piece has a short recovery period before it can launch again, so one queen can't dominate the board.</p>
     <p>If two enemy pieces collide while both are moving, the one launched second is lost and the first stops where it is. Losing a piece refunds some energy, so you can strike back right away.</p>
     <p>After two minutes, sudden death starts: energy refills faster and faster until someone breaks through. Capture the king to win.</p>
   </div>
 
   <div class="card">
     <h3>Special moves</h3>
-    <p><b>Fast flicks</b> — drag quickly and let go to throw a piece faster, up to twice the normal speed. Great for escaping an attack or landing a surprise strike.</p>
-    <p><b>En passant</b> — when an enemy pawn double-pushes past one of your pawns, your pawn lights up. Click it (or press E) before the countdown ring runs out to take the pawn en passant. This happens in real-time games only.</p>
-    <p><b>Check is a countdown race</b> — when your king is under attack, time slows and a countdown starts. Get your king out of danger before it runs out, or the attacker takes it automatically. If no launch at all could save the king, it's checkmate on the spot, with no countdown. This happens in real-time games only. In turn-based games, as in ordinary chess, you simply may not make a move that leaves your king attacked.</p>
-    <p><b>Brushing past</b> — a moving piece slides on past a piece that only brushes its side, and captures fly straight from piece to piece. So if one piece can take another, that piece can take it back the same way.</p>
-    <p><b>Castling</b> — if your king and a rook have not moved, nothing stands between them and the king is not under attack, drag the king two squares toward the rook. The rook hops over to the king's other side.</p>
-    <p><b>Promotion</b> — a pawn that stops within a close distance of the far edge becomes a queen automatically.</p>
+    <p><b>Fast flicks:</b> drag quickly and let go to throw a piece faster, up to twice the normal speed. Great for escaping an attack or landing a surprise strike.</p>
+    <p><b>En passant:</b> when an enemy pawn double-pushes past one of your pawns, your pawn lights up. Click it (or press E) before the countdown ring runs out to take the pawn en passant. This happens in real-time games only.</p>
+    <p><b>Check is a countdown race:</b> when your king is under attack, time slows and a countdown starts. Get your king out of danger before it runs out, or the attacker takes it automatically. If no launch at all could save the king, it's checkmate on the spot, with no countdown. This happens in real-time games only. In turn-based games, as in ordinary chess, you simply may not make a move that leaves your king attacked.</p>
+    <p><b>Brushing past:</b> a moving piece slides on past a piece that only brushes its side, and captures fly straight from piece to piece. So if one piece can take another, that piece can take it back the same way.</p>
+    <p><b>Castling:</b> if your king and a rook have not moved, nothing stands between them and the king is not under attack, drag the king two squares toward the rook. The rook hops over to the king's other side.</p>
+    <p><b>Promotion:</b> a pawn that stops within a close distance of the far edge becomes a queen automatically.</p>
   </div>
 
   <div class="card">
     <h3>Ranked play</h3>
-    <p>Squareless Chess maintains separate Elo ratings for turn-based and real-time modes. Everyone starts at 1200. The server referees ranked games and enforces the official rule set, so every match is fair and consistent. Turn-based ranked games are saved in full — params, seed, clocks, all moves — and can be reviewed afterwards.</p>
+    <p>Squareless Chess maintains separate Elo ratings for turn-based and real-time modes. Everyone starts at 1200. The server referees ranked games and enforces the official rule set, so every match is fair and consistent. Turn-based ranked games are saved in full, and you can review them afterwards.</p>
   </div>
 
   <div class="card">
-    <div class="stack" style="--gap:12px">
-      <a class="btn primary lg" href="/chess-two/">Play the computer</a>
-      <a class="btn ghost lg" href="/play">Play ranked</a>
+    <div style="display:flex;flex-wrap:wrap;gap:12px">
+      <a class="btn primary" href="/chess-two/">Play the computer</a>
+      <a class="btn" href="/play">Play ranked</a>
     </div>
   </div>
 </main>
