@@ -75,7 +75,7 @@
     var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     var open = q === '1' || (!seen && q !== '0') ? show() : null;
-    window.C2.ready(function(user){
+    window.C2.later.then(function(){ return window.C2.user; }).then(function(user){ // the 3D scripts come after the page
       A3 = window.ChessTwoAvatar3D; T = window.THREE; C = window.ChessTwoCharacters; still = matchMedia('(prefers-reduced-motion: reduce)').matches;
       stage = A3 && T ? (A3.createStage(T) || A3.pictureStage()) : null;
       var mine = A.specFor(user ? user.username : guestSeed(), 0);
