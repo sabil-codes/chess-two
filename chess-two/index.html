@@ -3147,7 +3147,7 @@ const FX = (() => {
     // each king on its own: a check answered with a check is news too. In real time the race to save the king says it (drawCheckBar).
     for (const sd of ['w','b']){
       const ck = !!(st.running && st.check && st.check[sd]), kk = ck && pieces.find(q => q.alive && q.type === 'k' && q.side === sd);
-      if (ck && !lastCk[sd] && !st.over){ SFX('check'); if (turns()) call('check',sd); if (kk) bits(kk.x,kk.y,14,2.4,['232,64,64','255,255,255'],.6,.08,0); }
+      if (ck && !lastCk[sd] && !st.over){ SFX('check'); if (turns()) call('check',sd); else if (CALLS()) el('call-say').textContent = 'Check. '+CALLS().check(sd,callWho()).sub+'.'; if (kk) bits(kk.x,kk.y,14,2.4,['232,64,64','255,255,255'],.6,.08,0); }
       if (!ck && lastCk[sd] && callOn) callOn.drop(sd,'check');
       lastCk[sd] = ck;
     }
