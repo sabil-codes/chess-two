@@ -20,6 +20,7 @@ const { puzzlesRouter } = require('./puzzles.js');
 const { presenceRouter } = require('./presence.js');
 const community = require('./community.js');
 const { createChess, chessRouter } = require('./chess.js');
+const { createTournaments } = require('./tournaments.js');
 const { progressRouter, addXp } = require('./progress.js');
 const { createAssets, smallJson } = require('./assets.js');
 
@@ -65,6 +66,8 @@ function createApp(opts = {}){
   app.use('/api', progressRouter(db, { storyMinMs: opts.storyMinMs }));
   app.use('/api', ladderRouter(db, opts.now));
   app.use('/api', questsRouter(db, challenges, opts.now));
+  const tournaments = createTournaments(db, { now: opts.now });
+  app.use('/api', tournaments.router());
   app.use('/api', presenceRouter(db, () => live));
   app.use('/api/chess', chessRouter(db, () => chess)); // regular chess (server/chess.js)
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
@@ -125,10 +128,12 @@ function createApp(opts = {}){
           const row = u && getRow(u.id); if (!row || row.is_bot) continue;
           addXp(db, row.id, rec.winner === side ? 'onlineWin' : 'onlineGame', rec.id);
         } } catch (e) { console.warn('battle pass XP', e); }
+        try { tournaments.onGame(rec); } catch (e) { console.warn('tournament', e); }
         try { onGame(db, rec, opts.now ? opts.now() : Date.now()); } catch (e) { console.warn('ladder and quests', e); }
         return out;
       },
       challenges,
+      arena: tournaments.live,
       getUser: getRow,
       buddy: u => buddyLook(db, getRow(u.id) || u),
       emotes: u => emotesOf(db, getRow(u.id) || u),
@@ -146,7 +151,7 @@ function createApp(opts = {}){
     server.on('close', () => { live.close(); chess.close(); });
     return live;
   }
-  return { app, db, attach, challenges, get live(){ return live; }, get chess(){ return chess; } };
+  return { app, db, attach, challenges, tournaments, get live(){ return live; }, get chess(){ return chess; } };
 }
 
 module.exports = { createApp };

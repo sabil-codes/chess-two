@@ -13,6 +13,7 @@
 //   {t:'req', k:'e', i}                     take en passant with pawn i
 //   {t:'chat', text}                        send in-game chat message (<= 240 chars)
 //   {t:'emote', id}                         make your avatar do an emote you own (site/characters.js EMOTES)
+//   {t:'arena', id, back}                 wait for opponents in a tournament; see tournaments.js
 //   {t:'resign'}
 // Server -> client:
 //   {t:'hello', user:{id, username}, game}  on connect; game is set when you have a game in progress
@@ -26,6 +27,7 @@
 //   {t:'chat', side, from, country, avatar, text, ts}  in-game chat relay to both players
 //   {t:'emote', side, id, say?}             an avatar emote, to both players (say: a parody skin's catchphrase)
 //   game.buddies = {w, b}                   each side's avatar (site/avatars.js spec) or null
+//   {t:'arena', state, ...}                 where you stand in the tournament you wait in (tournaments.js status())
 //   {t:'over', result}                      result = {winner:'w'|'b'|'draw', reason}
 //   {t:'error', error}
 'use strict';
@@ -60,12 +62,15 @@ const SLOW_SNAP = 128 * 1024, SLOW_MAX = 1024 * 1024; // bytes waiting for a slo
 //                       pick(mode, elo, busy(id)) -> user row or null   prepare(id, mode)   persona(user) -> chat persona or null
 //   communityWait     [min, max] seconds in the queue before a community player is found (default [4, 9])
 //   communityAccept   [min, max] seconds before a community player accepts a challenge (default [2, 6])
+//   arena             optional: tournaments (tournaments.js .live): attach, message, left, noShow, tick
+//   noShowMs          tournament games: how long a player may take over their first move before losing (default 40000)
 //   chat              chat module for community players (default ./botChat.js)
 function createLive(opts){
   const speed = opts.speed || 1;
   const disconnectMs = opts.disconnectMs ?? 60000;
   const countdown = opts.countdown ?? 3;
   const now = opts.now || Date.now;
+  const arena = opts.arena || null, noShowMs = opts.noShowMs ?? 40000;
   const community = opts.community || null;
   const cWait = opts.communityWait || [4, 9], cAccept = opts.communityAccept || [2, 6];
   const chatLib = opts.chat || require('./botChat.js');
@@ -136,7 +141,8 @@ function createLive(opts){
   const elo = (user, mode) => Math.round(mode === 'turns' ? user.elo_turns ?? 1200 : user.elo_realtime ?? 1200);
   const sideOf = (g, uid) => g.white.id === uid ? 'w' : g.black.id === uid ? 'b' : null;
   function gameInfo(g, uid){
-    return { id: g.id, mode: g.mode, rated: g.rated, side: sideOf(g, uid), white: g.white, black: g.black, rules: g.rules, seed: g.seed, buddies: g.buddies };
+    return { id: g.id, mode: g.mode, rated: g.rated, side: sideOf(g, uid), white: g.white, black: g.black, rules: g.rules, seed: g.seed, buddies: g.buddies,
+      arena: g.arena ? { id: g.arena.id, name: g.arena.name, ends: g.arena.ends, firstMoveMs: noShowMs } : undefined };
   }
   function leaveRooms(uid){ for (const set of rooms.values()) set.delete(uid); }
   // an accepted challenge starts once both players are on the game page
@@ -175,6 +181,7 @@ function createLive(opts){
       try { handle(ws, user, m); } catch (e) { send(ws, { t: 'error', error: 'server error' }); }
     });
     ws.on('close', () => {
+      if (arena) arena.left(ws, user.id);
       const set = sockets.get(user.id); set.delete(ws);
       if (set.size) return;
       sockets.delete(user.id);
@@ -205,6 +212,10 @@ function createLive(opts){
       queues[m.mode].push({ user, since: now(), communityAt: now() + between(cWait) });
       send(ws, { t: 'queued', mode: m.mode });
       match(m.mode);
+    } else if (m.t === 'arena' && arena){
+      if (byUser.has(user.id)) return send(ws, { t: 'error', error: 'you already have a game in progress' });
+      leaveQueues(user.id); leaveRooms(user.id);
+      arena.message(ws, user, m);
     } else if (m.t === 'cancel'){
       leaveQueues(user.id); send(ws, { t: 'cancelled' });
     } else if (m.t === 'join'){
@@ -283,6 +294,7 @@ function createLive(opts){
   }
 
   function leaveQueues(uid){
+    if (arena) arena.left(null, uid);
     for (const mode of MODES) queues[mode] = queues[mode].filter(q => q.user.id !== uid);
   }
 
@@ -324,9 +336,10 @@ function createLive(opts){
   }
   const fresh = u => (opts.getUser && opts.getUser(u.id)) || u;
 
-  function start(mode, u1, u2, rated){
+  // inArena: {id, name, ends, white} for a tournament game; white is the user id who plays White
+  function start(mode, u1, u2, rated, inArena){
     u1 = fresh(u1); u2 = fresh(u2);
-    const flip = crypto.randomInt(2) === 1;
+    const flip = inArena ? inArena.white === u2.id : crypto.randomInt(2) === 1;
     const [w, b] = flip ? [u2, u1] : [u1, u2];
     const rules = opts.getRules(mode);
     const params = E.cleanParams(Object.assign({}, rules.params, { timing: mode }));
@@ -340,6 +353,7 @@ function createLive(opts){
       black: { id: b.id, username: b.username, elo: elo(b, mode), country: b.country || 'US', avatar: b.avatar || '' },
       moves: [], away: { w: null, b: null }, startedAt: now(), done: false, snapT: 0, drivers: [], chat: [],
       buddies: { w: lookOf(w), b: lookOf(b) }, emoteAt: { w: 0, b: 0 }, chatAt: { w: 0, b: 0 },
+      arena: inArena || null, due: { w: null, b: null },
     };
     for (const [side, u] of [['w', w], ['b', b]]){
       const persona = personaOf(u);
@@ -360,7 +374,7 @@ function createLive(opts){
     const record = {
       id: g.id, mode: g.mode, rated: g.rated, white: g.white, black: g.black, winner: st.over, reason: st.reason,
       rulesVersion: g.rules.version, params: g.rules.params, seed: g.seed, countdown, moves: g.moves, ticks: st.tick,
-      startedAt: g.startedAt, endedAt: now(), swing: g.swing,
+      startedAt: g.startedAt, endedAt: now(), swing: g.swing, arena: g.arena,
     };
     if (opts.onGameEnd) Promise.resolve().then(() => opts.onGameEnd(record)).catch(e => console.error('onGameEnd failed', e));
   }
@@ -473,6 +487,25 @@ function createLive(opts){
     };
   }
 
+  // Tournament games: nobody should lose their time to someone who isn't there. A side that lets noShowMs go by before its
+  // first move loses, unrated; when neither side moves, the game doesn't count at all.
+  function noShows(g){
+    const st = g.game.st, late = [];
+    if (st.over || st.count > 0) return;
+    for (const s of ['w', 'b']){
+      if (g.moves.some(m => m.s === s)){ g.due[s] = Infinity; continue; }
+      if (g.game.turns() && (st.turn !== s || st.phase !== 'aim')) continue;
+      if (g.due[s] === null) g.due[s] = now() + noShowMs;
+      if (now() >= g.due[s]) late.push(s);
+    }
+    if (!late.length) return;
+    for (const s of late) arena.noShow(g.arena.id, (s === 'w' ? g.white : g.black).id);
+    g.rated = false;
+    if (late.length === 2) return drop(g, 'Nobody made a first move, so this game doesn\u2019t count.');
+    resign(g, late[0], (late[0] === 'w' ? 'White' : 'Black') + ' didn\u2019t make a first move in time.');
+  }
+  if (arena) arena.attach({ games, send, start, busy: uid => byUser.has(uid) });
+
   // One loop for every game: fixed engine ticks, snapshots at 20 Hz, disconnect forfeits, matchmaking.
   let matchT = 0;
   function step(){
@@ -480,6 +513,7 @@ function createLive(opts){
     if (++matchT >= 30){
       matchT = 0;
       for (const mode of MODES) try { if (queues[mode].length > 1) match(mode); matchCommunity(mode); } catch (e) { console.error('matchmaking failed', e); }
+      if (arena) try { arena.tick(); } catch (e) { console.error('tournament pairing failed', e); }
     }
   }
   // a fault in one game ends that game, unrated and unrecorded, and leaves the others alone
@@ -499,6 +533,7 @@ function createLive(opts){
       if (g.away[side] && now() - g.away[side] >= disconnectMs && !g.game.st.over)
         resign(g, side, (side === 'w' ? 'White' : 'Black') + ' left the game.');
     }
+    if (g.arena && arena && !(g.due.w === Infinity && g.due.b === Infinity)){ noShows(g); if (g.done) return; }
     for (const d of g.drivers) d.tick();
     for (let k = 0; k < speed && !g.game.st.over; k++){ g.game.update(E.TICK); g.game.fadeMsg(E.TICK); }
     if (g.game.st.over) return finish(g);

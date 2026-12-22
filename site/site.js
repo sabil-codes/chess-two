@@ -196,7 +196,7 @@
     }
     bar.innerHTML = `<div class="container">
       <a class="brand" href="/"><i aria-hidden="true"></i>Squareless Chess</a>
-      <nav class="nav">${link('/play', 'Play', true)}${link('/daily', 'Daily')}${link('/chess', 'Regular chess')}${link('/story', 'Story')}${link('/battlepass', 'Pass')}${link('/puzzles', 'Puzzles')}${link('/shop', 'Shop')}${user ? link('/friends', 'Friends<span class="dot" id="friends-dot" hidden></span>', true) : ''}${link('/leaderboard', 'Leaderboard')}${link('/rules', 'How to play')}</nav>
+      <nav class="nav">${link('/play', 'Play', true)}${link('/daily', 'Daily')}${link('/tournaments', 'Tournaments')}${link('/chess', 'Regular chess')}${link('/story', 'Story')}${link('/battlepass', 'Pass')}${link('/puzzles', 'Puzzles')}${link('/shop', 'Shop')}${user ? link('/friends', 'Friends<span class="dot" id="friends-dot" hidden></span>', true) : ''}${link('/leaderboard', 'Leaderboard')}${link('/rules', 'How to play')}</nav>
       <span class="pts-badge" id="online-pill" title="Players online" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="width:7px;height:7px;border-radius:50%;background:#5cc28f;display:inline-block" aria-hidden="true"></span><span id="online-num">2,400+</span> online</span>
       <div class="account">${whoHTML}</div>
     </div>`;
@@ -268,7 +268,7 @@
       const dot = document.getElementById('friends-dot');
       if (dot) dot.hidden = !(ch.incoming.length || fr.incoming.length);
       const open = new Set(ch.incoming.map(c => c.id));
-      for (const card of [...box.children]) if (!open.has(card.dataset.id)) card.remove();
+      for (const card of [...box.children]) if (card.dataset.id !== 'tournament' && !open.has(card.dataset.id)) card.remove();
       for (const c of ch.incoming){
         if (shown.has(c.id)) continue;
         shown.add(c.id);
@@ -313,6 +313,7 @@
     for (const e of document.querySelectorAll('[data-bit]')){ const a = B && B[e.dataset.bit]; if (a && a.length) e.textContent = a[Math.floor(Math.random() * a.length)]; else e.hidden = true; }
     resolveUser(user);
     if (user) watchInvites(user);
+    if (user){ const s = document.createElement('script'); s.src = V('/tournament-alert.js'); document.head.append(s); } // a card when a tournament you joined is about to start
     const pollPresence = async () => {
       try {
         const res = await fetch('/api/presence', { credentials: 'same-origin' });
