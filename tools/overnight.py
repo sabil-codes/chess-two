@@ -8,9 +8,8 @@ Stages, in order, unattended and resumable (run the same command again and finis
              going in another window, then finishes and deploys it
   2. art     every site graphic through the Studio (tools/art/studio-art.py all): portraits, poses, faces, story scenes,
              shop items, battle pass rewards, chapter and kit banners, page backdrops
-  3. music   8-bit battle themes and jingles (tools/music/studio-music.py all)
-  4. art     once more, for anything added to the list while the night ran
-  5. deploy  the newest branch, so the last code pushed from the cloud goes live too
+  3. art     once more, for anything added to the list while the night ran
+  4. deploy  the newest branch, so the last code pushed from the cloud goes live too
 Each stage fetches the newest branch first and runs that stage's own script from it, so work pushed during the night is
 picked up. Each stage commits, pushes and deploys on its own, so a later failure never loses an earlier stage. A stage that
 fails is written to the log in full and the night goes on. It never bypasses the Studio's memory and heat checks (the
@@ -27,7 +26,6 @@ WAIT_FOR_SCRIPT_S = int(os.environ.get('OVERNIGHT_SCRIPT_WAIT', str(4 * 3600)))
 STAGES = [  # (name, script in the repo, the temp file it runs as, args)
     ('voices', 'tools/voices/studio.py', '/tmp/sq-voices.py', ['all']),
     ('art', 'tools/art/studio-art.py', '/tmp/sq-art.py', ['all']),
-    ('music', 'tools/music/studio-music.py', '/tmp/sq-music.py', ['all']),
     ('art (anything added tonight)', 'tools/art/studio-art.py', '/tmp/sq-art.py', ['all']),
 ]
 _log = None
@@ -56,10 +54,8 @@ def preflight():
         return
     kinds = lambda rx: [j for j in jobs if __import__('re').search(rx, str(j.get('kind', '')) + ' ' + str(j.get('module', '')), 2)]
     img = [j for j in kinds(r'still|image|img|picture|comfy|art|photo') if not __import__('re').search(r'voice|music|song|video', str(j.get('kind', '')), 2)]
-    mus = kinds(r'music|song')
-    log(f'Studio is up. It has {len(img)} image job(s) and {len(mus)} music job(s) to copy settings from.')
+    log(f'Studio is up. It has {len(img)} image job(s) to copy settings from.')
     if not img: log('WARNING: no image job in the Studio yet, so the art stages will stop. Make one picture in the Studio\'s image tab and run this again.')
-    if not mus: log('No music job in the Studio: the music stage uses the 8-bit synthesizer for every track (it needs no Studio).')
 
 def run_stage(name, path, tmp, args):
     t0 = time.time()

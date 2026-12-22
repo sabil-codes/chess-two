@@ -175,29 +175,23 @@
   const here = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
   const link = (href, text, cls) => `<a href="${href}"${cls ? ` class="${cls}"` : ''}${here === href.replace(/\.html$/, '') ? ' aria-current="page"' : ''}>${text}</a>`;
 
-  // 8-bit page music (site/music.js): a theme on the home page, the story, the shop and the pass, after the first click,
-  // with a small button in the top bar to turn it off (remembered). The game page plays its own battle themes.
-  const PAGE_MUSIC = { '/': 'menu', '/story': 'story', '/shop': 'menu', '/battlepass': 'menu', '/play': 'menu' };
+  // quiet music on every page but these (site/music.js), after the first click, and a Sound button in the top bar with a switch
+  // and a level each for music, sounds and voices (site/sound-panel.js). The game page has its own buttons for the same.
+  const NO_MUSIC = ['/login', '/signup', '/privacy', '/stream', '/finish', '/review', '/offline', '/404'], CALM = ['/puzzles', '/daily', '/chess', '/tournament', '/watch', '/boss', '/rules'];
   function pageMusic(bar){
-    const theme = PAGE_MUSIC[here]; if (!theme) return;
-    const go = () => {
-      const M = window.SquarelessMusic; if (!M) return;
-      const acc = bar.querySelector('.account');
-      if (acc && !bar.querySelector('#music-toggle')){
-        const b = document.createElement('button'); b.className = 'btn ghost sm'; b.id = 'music-toggle';
-        const sync = () => { b.textContent = M.on() ? '\u266B Music on' : '\u266B Music off'; b.setAttribute('aria-pressed', String(M.on())); };
-        b.addEventListener('click', () => { M.toggle(); if (M.on()) M.play(theme); sync(); });
-        sync(); acc.prepend(b);
+    if (NO_MUSIC.includes(here)) return;
+    const theme = here === '/story' ? 'story' : CALM.includes(here) ? 'battle-easy' : 'menu', acc = bar.querySelector('.account');
+    const load = (f, have) => have() ? Promise.resolve() : new Promise(ok => { const old = document.querySelector(`script[src^="/${f}"]`), sc = old || document.createElement('script'); sc.addEventListener('load', ok); sc.addEventListener('error', ok); if (!old){ sc.src = V('/' + f); document.head.append(sc); } });
+    Promise.all([load('sfx.js', () => window.SquarelessSfx), load('music.js', () => window.SquarelessMusic), load('sound-panel.js', () => window.SquarelessSoundPanel)]).then(() => {
+      const M = window.SquarelessMusic, P = window.SquarelessSoundPanel;
+      if (P && acc && !bar.querySelector('#music-toggle')){
+        const b = document.createElement('button'); b.className = 'btn ghost sm'; b.id = 'music-toggle'; b.type = 'button'; b.textContent = '\u266B Sound'; b.setAttribute('aria-label', 'Sound');
+        P.button(b); acc.prepend(b); const dim = () => b.classList.toggle('silent', !(M && M.on() && M.volume() > 0)); dim(); addEventListener('squareless-audio', dim);
       }
-      M.play(theme);
-    };
-    if (window.SquarelessMusic) return go();
-    if (!window.SquarelessSfx){ const f = document.createElement('script'); f.src = V('/sfx.js'); f.defer = true; document.head.append(f); }
-    const sc = document.createElement('script'); sc.src = V('/music.js'); sc.onload = go; document.head.append(sc);
+      if (M) M.play(theme);
+    });
   }
 
-  // a small click under the main buttons, on the pages that load the sound effects (site/sfx.js); off with Sound
-  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.btn'); if (b && !b.disabled && window.SquarelessSfx) window.SquarelessSfx.play('click', .6); });
 
   function topbar(user){
     const bar = document.createElement('header');
