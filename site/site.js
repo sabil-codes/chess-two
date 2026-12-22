@@ -100,14 +100,24 @@
     el._t = requestAnimationFrame(tick);
   };
 
+  // playing with no connection, and "Install the app" (site/offline.js)
+  const offline = new Promise(ok => { const s = document.createElement('script'); s.src = V('/offline.js'); s.onload = s.onerror = ok; document.head.append(s); });
+
   C2.api = async (url, body, method) => {
-    const res = await fetch(url, {
-      method: method || (body ? 'POST' : 'GET'),
-      headers: body ? { 'content-type': 'application/json' } : {},
-      body: body ? JSON.stringify(body) : undefined,
-      credentials: 'same-origin',
-    });
-    let data = null; try { data = await res.json(); } catch (e) {}
+    let res = null, data = null;
+    try {
+      res = await fetch(url, {
+        method: method || (body ? 'POST' : 'GET'),
+        headers: body ? { 'content-type': 'application/json' } : {},
+        body: body ? JSON.stringify(body) : undefined,
+        credentials: 'same-origin',
+        // on a page saved for offline play, don't wait long for an answer that may never come
+        signal: window.C2SAVED && window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined,
+      });
+      try { data = await res.json(); } catch (e) {}
+    } catch (e) {}
+    // no answer, or the tunnel's own "nobody home" page: puzzles can go on without the server (site/offline.js)
+    if (!res || (!data && res.status >= 502)) { await offline; if (window.SquarelessOffline) return window.SquarelessOffline.answer(url, body); throw new Error('The site can\u2019t be reached. Check your connection and try again.'); }
     if (!res.ok) { const err = new Error((data && data.error) || 'Something went wrong. Try again.'); err.status = res.status; throw err; }
     return data;
   };

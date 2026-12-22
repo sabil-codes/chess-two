@@ -115,4 +115,4 @@ function puzzlesRouter(db){
   return r;
 }
 
-module.exports = { puzzlesRouter, publicPuzzle };
+module.exports = { puzzlesRouter, publicPuzzle, publicList };
