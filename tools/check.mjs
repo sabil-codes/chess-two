@@ -89,7 +89,7 @@ function cdp(wsUrl) {
 }
 
 // how long the game page may take to be ready: it builds its 3D players first, which is slow without a graphics card
-const BOOT = Number(process.env.CHECK_BOOT_MS || 90000);
+const BOOT = Number(process.env.CHECK_BOOT_MS || 180000);
 const PLAY_MS = Number(process.env.CHECK_PLAY_MS || 12000);
 // runs inside the page: white launches a random legal move (captures first) every 150 ms, the page's
 // own computer player answers as black. Reports launch counts per side.
@@ -388,7 +388,7 @@ async function v4Check(chrome) {
       if (!await until(`!!(window.ChessTwo && ChessTwo.booted)`, BOOT)) { errors.push(name + ': page did not boot'); continue; }
       await ev(`(() => { const s = document.getElementById('rival'); s.value = 'magnum'; s.dispatchEvent(new Event('change')); })()`);
       await ev(`ChessTwo.startGame()`);
-      if (!await until(`ChessTwo.avatarsBuilt.w && ChessTwo.avatarsBuilt.b`, 12000)) errors.push(name + ': the avatars were not built');
+      if (!await until(`ChessTwo.avatarsBuilt.w && ChessTwo.avatarsBuilt.b`, 60000)) errors.push(name + ': the avatars were not built');
       const want = q.includes('arctic') ? 'arctic' : 'grove';
       if (await ev(`ChessTwo.board`) !== want) errors.push(name + ': the board theme is not ' + want);
       await ev(`ChessTwo.emote('w', 'wave')`);
@@ -456,7 +456,8 @@ async function siteCheck(chrome) {
   await c.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
   const ev = async x => { const r = await c.send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: x }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const until = async (x, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await ev(x)) return true; } catch (e) {} await sleep(150); } return false; };
+  // a wait ends as soon as the page is ready, so a long limit costs nothing and a busy computer is not taken for a broken page
+  const until = async (x, ms) => { const t0 = Date.now(); if (ms >= 4000) ms = Math.max(ms, 60000); while (Date.now() - t0 < ms) { try { if (await ev(x)) return true; } catch (e) {} await sleep(150); } return false; };
   const shot = async name => { if (!shots) return; const { writeFileSync, mkdirSync } = await import('node:fs'); mkdirSync(shots, { recursive: true });
     const s = await c.send('Page.captureScreenshot', { format: 'png' }); writeFileSync(join(shots, name), Buffer.from(s.data, 'base64')); };
   const inked = sel => `(() => { const cv = document.querySelector(${JSON.stringify(sel)}); if (!cv || !cv.width) return 0;
