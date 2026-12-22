@@ -409,3 +409,12 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - Keep every page within 360 px. The world map is only on the home page.
 - `site/story/page.js` lists chapters as `<details>`; all opponents stay in the page, and only the current chapter starts open.
 - The game page's callouts use the site font. The rules in its side panel fold away.
+## Study tools (Dec 22): record, review, analysis, strategy guide, training, statistics
+- `site/record.js` (`SquarelessRecord`, browser and Node) is the base: notation (a cell plus two digits for tenths across and up, `e4.73`; the plain cell within .06 of its middle), positions as text (`posText`), a game rebuilt from the server's launches or from this device, the `.sgn` file, and `study()`.
+- `study()` reports only what the engine can show: a checkmate in one, a capture that wins material, how near an attack line came. Never call a launch "best"; nothing here can prove that.
+- `/review` (`?id=`, `?local=n`, `&m=` launch), `/analysis` (`?pos=`), `/learn` (`site/lessons.js`), `/train` (`site/train.js`), `/stats?name=` (`server/stats.js`). They share `site/review.css`. `PuzzleBoard` has `B.flip` for Black's side.
+- `/train` keeps its positions on the device (`squareless-train:<name>`). A solved one returns after 1, 3, 7 and 21 days.
+- `site/game-record.js` keeps the last 20 finished turn-based games played on this device (`squareless-games`). Real-time games on the server keep their launches from Dec 22 on, so they can be reviewed; older ones can't.
+- `site/game-setup.js` is the options for unrated games on this device: `?clock=`, `?side=b`, `?start=`, take back. In `chess-two/index.html`, `ME` is the person's side and `CPU()` the computer's: never write 'w' for the person.
+- Clocks other than the official one exist only for unrated turn-based challenges (`CLOCKS` in `server/social.js`). Rated games always use the official clock.
+- Changing a lesson's position or the engine: run `test/lessons.test.js`, `test/record.test.js` and `test/study.test.js`.

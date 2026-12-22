@@ -253,12 +253,13 @@
   function footer(){
     let f = document.querySelector('footer.footer');
     if (!f){ f = document.createElement('footer'); f.className = 'footer'; document.body.append(f); }
-    f.innerHTML = `<div class="container foot"><a class="foot-brand" href="/">Squareless Chess</a><nav aria-label="More pages">${link('/rules', 'How to play')}${link('/leaderboard', 'Leaderboard')}${link('/ladder', 'Ladder')}${link('/tournaments', 'Tournaments')}${link('/watch', 'Watch live')}${link('/boss', 'Weekly boss')}${link('/about', 'About')}${link('/privacy', 'Privacy')}</nav>`
+    f.innerHTML = `<div class="container foot"><a class="foot-brand" href="/">Squareless Chess</a><nav aria-label="More pages">${link('/rules', 'How to play')}${link('/leaderboard', 'Leaderboard')}${link('/ladder', 'Ladder')}${link('/tournaments', 'Tournaments')}${link('/learn', 'Strategy')}${link('/train', 'Training')}${link('/analysis', 'Analysis')}${link('/watch', 'Watch live')}${link('/boss', 'Weekly boss')}${link('/about', 'About')}${link('/privacy', 'Privacy')}</nav>`
       + `<p>* This site contains simulated players as a proof of concept.</p></div>`;
   }
 
   const MODE = { turns: 'turn-based', realtime: 'real-time', chess: 'regular chess' };
   C2.MODE = MODE;
+  C2.tcText = c => c.tc ? `, ${c.tc.replace('+', ' min + ')} s` : ''; // the clock a challenge asks for
   // where a challenge is played: regular chess has its own page
   C2.gameUrl = c => (c.mode === 'chess' ? '/chess?challenge=' : '/chess-two/?challenge=') + encodeURIComponent(c.id);
 
@@ -269,9 +270,10 @@
     d.innerHTML = `<form method="dialog" class="stack" style="--gap:16px">
       <h3>Challenge ${esc(name)}</h3>
       <div class="field"><label>Game</label><div class="seg" data-k="mode"><button type="button" data-v="turns" aria-pressed="true">Turn-based</button><button type="button" data-v="realtime" aria-pressed="false">Real-time</button><button type="button" data-v="chess" aria-pressed="false">Regular chess</button></div></div>
+      <div class="field" data-tt hidden><label for="ch-tt">Clock</label><select class="input" id="ch-tt"><option value="1+1">1 min + 1 s a launch</option><option value="3+2">3 min + 2 s</option><option value="official" selected>5 min + 3 s, the official clock</option><option value="10+5">10 min + 5 s</option><option value="30+30">30 min + 30 s</option></select></div>
       <div class="field" data-tc hidden><label for="ch-tc">Clock</label><select class="input" id="ch-tc"><option value="3+2">3 min + 2 s a move</option><option value="5+0">5 min</option><option value="10+0" selected>10 min</option><option value="15+10">15 min + 10 s a move</option><option value="30+0">30 min</option></select></div>
       <div class="field"><label>Rating</label><div class="seg" data-k="rated"><button type="button" data-v="1" aria-pressed="true">Rated</button><button type="button" data-v="0" aria-pressed="false">Unrated</button></div>
-        <span class="hint">Rated games change both players’ ratings. Official rules are used either way.</span></div>
+        <span class="hint">Rated games change both players’ ratings. The official rules are used either way; an unrated turn-based game can have its own clock.</span></div>
       <p class="error" role="alert" hidden></p>
       <div class="row" style="display:flex;gap:10px;justify-content:flex-end"><button class="btn ghost" value="cancel">Cancel</button><button class="btn primary" type="button" id="send">Send challenge</button></div>
     </form>`;
@@ -281,12 +283,12 @@
       const b = e.target.closest('button'); if (!b || b.disabled) return;
       for (const x of seg.children) x.setAttribute('aria-pressed', String(x === b));
       val[seg.dataset.k] = b.dataset.v;
-      d.querySelector('[data-tc]').hidden = val.mode !== 'chess';
+      d.querySelector('[data-tc]').hidden = val.mode !== 'chess'; d.querySelector('[data-tt]').hidden = val.mode !== 'turns' || val.rated === '1';
     });
     d.querySelector('#send').addEventListener('click', async () => {
       const err = d.querySelector('.error'); err.hidden = true;
       try {
-        const c = await C2.api('/api/challenges', { to: name, mode: val.mode, rated: val.rated === '1', tc: d.querySelector('#ch-tc').value });
+        const c = await C2.api('/api/challenges', { to: name, mode: val.mode, rated: val.rated === '1', tc: d.querySelector(val.mode === 'chess' ? '#ch-tc' : '#ch-tt').value });
         location.href = C2.gameUrl(c);
       } catch (x) { err.textContent = x.message; err.hidden = false; }
     });
@@ -310,7 +312,7 @@
         if (shown.has(c.id)) continue;
         shown.add(c.id);
         const card = document.createElement('div'); card.className = 'invite card'; card.dataset.id = c.id;
-        card.innerHTML = `<b>${esc(c.from.username)}</b> challenges you to ${c.rated ? 'a rated' : 'an unrated'} ${MODE[c.mode]} game.
+        card.innerHTML = `<b>${esc(c.from.username)}</b> challenges you to ${c.rated ? 'a rated' : 'an unrated'} ${MODE[c.mode]} game${C2.tcText(c)}.
           <div style="display:flex;gap:8px;margin-top:12px"><button class="btn primary sm" data-a="accept">Accept</button><button class="btn sm" data-a="decline">Decline</button></div>`;
         card.addEventListener('click', async e => {
           const b = e.target.closest('button'); if (!b) return;
