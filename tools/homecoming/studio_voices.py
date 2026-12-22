@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.pat
 sys.dont_write_bytecode = True; sys.path.insert(0, os.path.join(ROOT, 'tools', 'voices'))
 import studio
 from studio import die, say
-TAKES = os.path.expanduser(os.environ.get('HOMECOMING_TAKES', '~/ImaginationStudio-exports/homecoming-voices')); COUNT = int(os.environ.get('HOMECOMING_COUNT', '4'))
+TAKES = os.path.expanduser(os.environ.get('HOMECOMING_TAKES', '~/ImaginationStudio-exports/homecoming-voices')); COUNT = int(os.environ.get('HOMECOMING_COUNT', '4')); TITLE = 'Homecoming'
 FF = shutil.which('ffmpeg'); WHO = {'g': 'him', 'h': 'her'}
 who_of = lambda i: WHO[i[0]]; DEAD = ('silent', 'no words in it')
 def jload(f, d=None):
@@ -78,9 +78,9 @@ def record():
             jsave(os.path.join(TAKES, 'takes.json'), book); return bad
         finally: shutil.rmtree(tmp, ignore_errors=True)
     for k in range(0, len(todo), studio.BATCH):
-        part = todo[k:k + studio.BATCH]; bad = batch(part, 'Homecoming')
+        part = todo[k:k + studio.BATCH]; bad = batch(part, TITLE)
         if bad and len(bad) == len(part) and k == 0: die('none of the first takes came out as speech: ' + '; '.join(f'"{c[i]["text"]}" {p}' for i, n, p in bad) + '. Listen to them in ' + TAKES)
-        if bad: batch([(i, n) for i, n, _ in bad], 'Homecoming, once more')   # the same words once more; what is still wrong is marked on the page
+        if bad: batch([(i, n) for i, n, _ in bad], TITLE + ', once more')   # the same words once more; what is still wrong is marked on the page
         say(f'  {min(k + len(part), len(todo))} of {len(todo)} recorded')
 
 # ---- choosing

@@ -64,6 +64,7 @@
 .zoom button:hover,.stopch:hover{border-color:var(--gold)}
 .at-pro{display:inline-block;margin-top:12px;padding:10px 2px;min-height:40px;font:500 15px/1.2 var(--font);color:#cfd9ee;background:none;border:0;cursor:pointer;text-shadow:0 1px 8px #000}.at-pro:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}.has-panel .at-pro{display:none}
 /* ---- the row of chapters ---- */
+.stopch.legend{background:linear-gradient(170deg,rgba(74,40,18,.94),rgba(24,12,8,.94))!important;border-color:rgba(232,176,104,.34)!important}.stopch.legend i{color:#e6bd85!important}.stopch.legend span{color:#bd9d78!important}.at-pro+.at-pro{margin-left:18px}@media(max-width:560px){.at-pro+.at-pro{margin:0;display:block}}
 .stopch.prologue{background:linear-gradient(170deg,rgba(26,36,72,.94),rgba(9,13,28,.94));border-color:rgba(160,184,236,.32)}.stopch.prologue i{color:#a9bbe2}.stopch.prologue span{display:block;margin-top:4px;font-size:12px;color:#8f9dbd}
 .rail{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;overflow-x:auto;padding:14px clamp(16px,3vw,40px) 16px;background:linear-gradient(transparent,rgba(5,6,9,.86) 40%);scrollbar-width:none}
 .stopch{flex:0 0 auto;min-width:148px;max-width:200px;text-align:left;font:inherit;color:#efe6d2;background:rgba(14,16,21,.84);border:1px solid rgba(233,196,119,.2);border-radius:10px;padding:9px 12px 10px;cursor:pointer;display:grid;gap:2px}
@@ -139,6 +140,7 @@ img.face{object-fit:cover;border-radius:10px;background:radial-gradient(70% 60% 
     <p>Walk the whole road with Pada, a pawn who has been on it since India. Every stop is a real place, a year and somebody to beat.</p>
     <div class="at-row"><button type="button" class="btn primary" id="at-go" hidden>Begin the journey</button><div class="meter"><span id="at-count"></span><i><u id="at-bar"></u></i></div></div>
     <button type="button" class="at-pro" data-homecoming="play">▶ Prologue: Homecoming</button>
+    <button type="button" class="at-pro" data-origins="play">▶ A legend: Without End</button>
   </div>
   <div class="zoom"><button type="button" id="at-in" aria-label="Zoom in">+</button><button type="button" id="at-out" aria-label="Zoom out">−</button><button type="button" id="at-all">Whole map</button></div>
   <nav class="rail" id="rail" aria-label="Chapters"></nav>

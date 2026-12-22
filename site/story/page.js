@@ -41,7 +41,7 @@
     // ---------------------------------------------------------------- the row of chapters under the map
     let sel = { ch: null, id: null };
     function rail(){
-      $('rail').innerHTML = '<button type="button" class="stopch prologue" data-homecoming="play"><i>Prologue</i><b>Homecoming</b><span>A quiet scene, two minutes</span></button>' + CH.slice().sort((a, b) => (a.always ? 99 : a.n) - (b.always ? 99 : b.n)).map(c => { const done = finished(c), open = chOpen(c), k = c.opponents.filter(o => isBeaten(o.id)).length;
+      $('rail').innerHTML = '<button type="button" class="stopch prologue" data-homecoming="play"><i>Prologue</i><b>Homecoming</b><span>A quiet scene, two minutes</span></button><button type="button" class="stopch prologue legend" data-origins="play"><i>A legend</i><b>Without End</b><span>Two brothers, two games, under four minutes</span></button>' + CH.slice().sort((a, b) => (a.always ? 99 : a.n) - (b.always ? 99 : b.n)).map(c => { const done = finished(c), open = chOpen(c), k = c.opponents.filter(o => isBeaten(o.id)).length;
         return `<button type="button" class="stopch ${done ? 'done' : open ? 'open' : 'shut'}${sel.ch === c.id ? ' sel' : ''}" data-ch="${esc(c.id)}"><i>${esc(c.always ? 'Boss round' : c.era)}</i><b>${esc(c.title)}</b><span>${c.opponents.map((o, i) => `<u class="${isBeaten(o.id) ? 'y' : isOpen(o.id) ? 'o' : ''}"></u>`).join('')}</span></button>`; }).join('');
       const s = $('rail').querySelector('.sel') || $('rail').querySelector('.open'); if (s) $('rail').scrollTo({ left: s.offsetLeft - $('rail').clientWidth / 2 + s.offsetWidth / 2, behavior: STILL.matches ? 'auto' : 'smooth' });
     }
@@ -165,6 +165,11 @@
     async function homecoming(){ try { await hcLoad(); } catch (e) { C2.toast('The scene could not load. Try again in a moment.'); return; } if (!root.SqHomecoming.playing()) root.SqHomecoming.play(); }
     document.querySelector('.atlas').addEventListener('click', e => { if (e.target.closest('[data-homecoming=play]')) homecoming(); });
     document.querySelector('.atlas').addEventListener('pointerdown', e => { if (e.target.closest('[data-homecoming=play]')) hcLoad().catch(() => {}); }); // a head start, so the tap may still start the sound
+    // and the legend of the two brothers (site/origins), the same way
+    let ogFiles = null; const ogLoad = () => ogFiles || (ogFiles = script('/origins/places.js').then(() => script('/origins/film.js')).then(() => script('/origins/player.js')).catch(e => { ogFiles = null; throw e; }));
+    async function origins(){ try { await ogLoad(); } catch (e) { C2.toast('The film could not load. Try again in a moment.'); return; } if (!root.SqOrigins.playing()) root.SqOrigins.play(); }
+    document.querySelector('.atlas').addEventListener('click', e => { if (e.target.closest('[data-origins=play]')) origins(); });
+    document.querySelector('.atlas').addEventListener('pointerdown', e => { if (e.target.closest('[data-origins=play]')) ogLoad().catch(() => {}); });
     $('at-go').addEventListener('click', () => { const n = nextUp(); if (!n) return; if (wins()) pick(n.o.id); else go(n.o.id); });
     $('at-in').addEventListener('click', () => map.zoom(.7)); $('at-out').addEventListener('click', () => map.zoom(1.4)); $('at-all').addEventListener('click', () => { hide(); });
     // ---------------------------------------------------------------- the picture, frame by frame
@@ -187,7 +192,7 @@
       if (won && !user){ const b = localBeaten(); if (!b.includes(ax.o.id)){ b.push(ax.o.id); put(LOCAL, JSON.stringify(b)); } await load(); render(); }
       if (ax.o.place && map.stand) map.stand(ax.o.id); result(ax, won, got);
     } else {
-      const n = nextUp(), lastWon = roadIds.filter(isBeaten).pop(); if (n && map.stand) map.stand(lastWon || n.o.id); if (hash === 'homecoming') homecoming(); if (hash && chOf(hash)) chapter(hash); else if (hash && S.find(hash)) pick(hash, { nofocus: true, quiet: true }); else if (map.flat) map.focus(null); else if (n && !wins() && innerWidth < 861 && map.C){ map.focus(n.o.id, { d: 17, up: .1 }); map.jump(); } else if (n && wins()) { map.focus(null); map.jump(); map.focus([lastWon, n.o.id].filter(Boolean), { speed: .7 }); }
+      const n = nextUp(), lastWon = roadIds.filter(isBeaten).pop(); if (n && map.stand) map.stand(lastWon || n.o.id); if (hash === 'homecoming') homecoming(); if (hash === 'origins') origins(); if (hash && chOf(hash)) chapter(hash); else if (hash && S.find(hash)) pick(hash, { nofocus: true, quiet: true }); else if (map.flat) map.focus(null); else if (n && !wins() && innerWidth < 861 && map.C){ map.focus(n.o.id, { d: 17, up: .1 }); map.jump(); } else if (n && wins()) { map.focus(null); map.jump(); map.focus([lastWon, n.o.id].filter(Boolean), { speed: .7 }); }
     }
     function result(x, won, got){
       const o = x.o, n = won ? nextUp(o.id) : null, line = S.line(o, won ? 'lose' : 'win'), pills = got && got.first ? [got.coins ? `+${got.coins} Coins` : '', got.xp ? `+${got.xp} Battle Pass XP` : '', got.kit ? `${got.kit.name} kit` : '', got.intro ? `${got.intro.name} intro` : ''].filter(Boolean).map(t => `<span class="pill win">${esc(t)}</span>`).join('') : '';

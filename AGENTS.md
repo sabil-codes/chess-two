@@ -459,3 +459,13 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - Voices: `python3 tools/homecoming/studio_voices.py` on the Mac records them with Imagination Studio and commits; it rewrites `LINES` times, `TURN`, `VOICES` and
   `MOUTH` in film.js, so keep those on one line each in the same form. Its seconds come from tools/homecoming/lines.json.
 - The smothered mate is real (Qg8+ Rxg8 Nf7#) and `test/homecoming.test.js` plays it. How the pictures were made: tools/homecoming/README.md.
+
+## The origins film (site/origins): "Without End", a legend
+- Yasseen's story, Dec 22: a king, two rival brothers, two kinds of chess, fifty years in hiding, the secret societies, the digital realm, peace. It is fiction, beside a story mode that
+  tells the real history with sources, so the title card, the last card and the button all say legend. Keep that.
+- Vidhan ("rule"): indigo, turban, square feet on his chessmen. Anant ("without end"): saffron, hair in a knot, round ones. The film never says who left the cell door open; it shows
+  Vidhan walking away, his square pawn on the threshold, and plays his four notes. That pawn stands by the lamp for fifty years and is dug up with the board.
+- `film.js` draws any second on a 2D canvas (`SHOTS`: one entry per shot, with no gaps). `player.js` is homecoming's player with other names: change both. `places.js` is written by tools/origins/grade.py.
+- The two games are shown truthfully: on the squares men land on whole squares, without them they go the same ways but stop anywhere. test/origins.test.js reads the moves from tools/origins/shots.py.
+- It loads only on a press of `[data-origins=play]`, or at `/story#origins`. It never starts by itself.
+- Voices on the Mac: `python3 tools/origins/studio_voices.py`; it rewrites `LINES` times and `VOICES` in film.js, so keep those on one line each in the same form. The rest: tools/origins/README.md.

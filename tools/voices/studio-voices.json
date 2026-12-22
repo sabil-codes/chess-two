@@ -211,6 +211,54 @@
    "seed": 8765,
    "tags": "Dutch man in his 40s speaking English with a Dutch accent, bright clear voice, measured pace, dry and theatrical"
   },
+  "origins-n": {
+   "name": "Origins, the storyteller",
+   "description": "Warm old storyteller, man in his sixties, light South Asian accent, low unhurried voice close to the microphone, dry humor, like telling a tale by a lamp to one listener, never theatrical",
+   "seed": 5201,
+   "tags": "Warm old storyteller, man in his sixties, light South Asian accent, low unhurried voice close to the microphone, dry humor, like telling a tale by a lamp to one listener, never theatrical"
+  },
+  "origins-k": {
+   "name": "Origins, the king",
+   "description": "Middle-aged king, deep quiet voice, light Persian accent, courteous and slow, used to being obeyed, never raises his voice, in a large stone hall",
+   "seed": 5209,
+   "tags": "Middle-aged king, deep quiet voice, light Persian accent, courteous and slow, used to being obeyed, never raises his voice, in a large stone hall"
+  },
+  "origins-a": {
+   "name": "Origins, Anant",
+   "description": "Indian man, about thirty, light South Asian accent, gentle clear voice, unhurried, unafraid, a smile somewhere behind it",
+   "seed": 5213,
+   "tags": "Indian man, about thirty, light South Asian accent, gentle clear voice, unhurried, unafraid, a smile somewhere behind it"
+  },
+  "origins-v": {
+   "name": "Origins, Vidhan, old",
+   "description": "Very old Indian man, light South Asian accent, worn soft voice, warm, a little out of breath, smiling, outdoors at dawn",
+   "seed": 5227,
+   "tags": "Very old Indian man, light South Asian accent, worn soft voice, warm, a little out of breath, smiling, outdoors at dawn"
+  },
+  "origins-p": {
+   "name": "Origins, first noble",
+   "description": "Indian nobleman, forties, light South Asian accent, proud, quick, offended, speaking across a small room",
+   "seed": 5231,
+   "tags": "Indian nobleman, forties, light South Asian accent, proud, quick, offended, speaking across a small room"
+  },
+  "origins-q": {
+   "name": "Origins, second noble",
+   "description": "Indian nobleman, fifties, light South Asian accent, smooth, smug, amused, speaking across a small room",
+   "seed": 5237,
+   "tags": "Indian nobleman, fifties, light South Asian accent, smooth, smug, amused, speaking across a small room"
+  },
+  "origins-d": {
+   "name": "Origins, digger",
+   "description": "Woman archaeologist, thirties, light British accent, curious and practical, speaking half to herself in a stone chamber",
+   "seed": 5261,
+   "tags": "Woman archaeologist, thirties, light British accent, curious and practical, speaking half to herself in a stone chamber"
+  },
+  "origins-e": {
+   "name": "Origins, digger with the lantern",
+   "description": "Man archaeologist, fifties, dry British voice, low, amused, letting a secret slip, in a stone chamber",
+   "seed": 5273,
+   "tags": "Man archaeologist, fifties, dry British voice, low, amused, letting a secret slip, in a stone chamber"
+  },
   "homecoming-him": {
    "name": "Homecoming, him",
    "description": "American teenage boy, 17, soft low voice close to the microphone, quiet and natural, unhurried, a little distracted, like talking to a friend at night, not acting",
