@@ -92,6 +92,8 @@ main{flex:1;padding:40px 0 80px}
 .topbar .who-name{max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:1480px){#online-pill{display:none!important}}
 /* the music button is only its note, dimmed when off, and "Play as guest" is left to the pages, which all offer it */
+/* Signed in, the name, the Coins and Log out need the room beside the online count: w2 waits in More, with its dot */
+@media (min-width:1401px){.topbar:has(.who) .nav .w2{display:none}.topbar:has(.who) .nav .w2-dot:not([hidden]){display:inline-block}}
 @media (max-width:1400px){.topbar .who-name,.topbar .who .flag,.topbar .account [data-guest]{display:none}
   #music-toggle{font-size:0;padding-inline:8px}#music-toggle::before{content:"\266B";font-size:17px}#music-toggle.silent{opacity:.45}}
 @media (max-width:1300px){.nav a,.nav-more{padding-left:9px}.nav a{padding-right:9px}}
