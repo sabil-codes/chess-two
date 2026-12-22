@@ -247,7 +247,7 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
   board3d.js loads it by itself if the page did not. Figures face the viewer and lean back by `LEAN`; picking leans too.
 - A new factory kit (content/kits) works at once with a plain look; give it a drawing in kits.js `FACTORY` for a real one.
 ## Puzzles, rebuilt (Dec 21)
-- 32 puzzles in server/puzzle-data.js, each with exactly ONE answer. That is proven by `node tools/puzzle-prove.js` (half a minute; rewrites
+- 57 puzzles in server/puzzle-data.js (32 from Dec 21, 25 from Dec 22), each with exactly ONE answer. That is proven by `node tools/puzzle-prove.js` (a minute; rewrites
   server/puzzle-proof.js, never edit that by hand). The top of tools/puzzle-prove.js says what "one answer" means, how it is shown and what the
   sweep could miss. Change a position, or any default rule, and it has to be proven again: the tests fail until it is.
 - server/puzzle-solver.js is a second, fast copy of the DEFAULT rules, only for proving and judging. engine/engine.js stays the one source of
