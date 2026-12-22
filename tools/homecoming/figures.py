@@ -1,5 +1,5 @@
 # Builds the two people for the homecoming scene, lying on their backs on a slope: tuxedo, dress, sneakers.
-# From the repo's own CC0 MakeHuman models (site/avatars3d at commit 5005bae-era, uncompressed). Saves couple.blend.
+# From the repo's own CC0 MakeHuman models (site/avatars3d at commit 5005bae-era, uncompressed). figures.py couple.blend, and figures.py couple2.blend rest for the later shot.
 import bpy, sys, math, os
 import numpy as np
 from mathutils import Vector, Matrix, Euler
@@ -58,11 +58,12 @@ def mat(o,name,base,rough=.6,sheen=0,tex=None,spec=.5):
 from PIL import Image
 src=np.asarray(Image.open(WORK+'tex_2189_Human_male_elegantsuit01_148515903.png').convert('RGB')).astype(float)/255
 H,W=src.shape[:2]; bright=src[...,2]
-yy,xx=np.mgrid[0:H,0:W]; tie=(xx>.33*W)&(xx<.5*W)&(yy<.19*H); shirt=(bright>.36)|(tie&(bright>.26)&(xx<.42*W))
+yy,xx=np.mgrid[0:H,0:W]; tie=(xx>.33*W)&(xx<.5*W)&(yy<.19*H); poly=Image.new('L',(W,H)); __import__('PIL.ImageDraw',fromlist=['x']).Draw(poly).polygon([(300+x/3,y/3) for x,y in((165,45),(255,45),(350,165),(570,150),(612,190),(598,240),(385,385),(310,470),(222,565),(196,560),(214,400))],fill=255); poly=np.asarray(poly)>0
+shirt=(bright>.36)|poly
 lum=src.mean(-1,keepdims=True); tux=np.repeat(.012+lum*.16,3,-1)*np.array([.95,.98,1.12]); white=np.array([.86,.87,.9])
-out=np.where(shirt[...,None],white*(0.75+.25*np.clip(bright/.6,0,1))[...,None],tux)
-Image.fromarray((np.clip(out,0,1)**(1/1.6)*255).astype('uint8')).save(WORK+'tux.png')
-mat(him['male_elegantsuit01'],'tux',(0,0,0),.62,.25,bpy.data.images.load(WORK+'tux.png'),.35)
+out=np.where(shirt[...,None],white*np.where(poly,.96,.75+.25*np.clip(bright/.6,0,1))[...,None],tux)
+Image.fromarray((np.clip(out,0,1)**(1/1.6)*255).astype('uint8')).save(os.path.abspath(WORK+'tux.png'))
+mat(him['male_elegantsuit01'],'tux',(0,0,0),.62,.25,bpy.data.images.load(os.path.abspath(WORK+'tux.png')),.35)
 for o in(him['shoes04'],): mat(o,'shoe',(.012,.012,.014),.22)
 # ---- the dress: the bodice is the top she already wears, the skirt is new cloth from the waist
 def split(o,test,name):
@@ -81,7 +82,7 @@ mat(suit,'legs',(.42,.29,.24),.55)
 bm=bmesh.new(); bm.from_mesh(top.data); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=.0012); bmesh.ops.holes_fill(bm,edges=[e for e in bm.edges if e.is_boundary],sides=9); bm.to_mesh(top.data); bm.free()
 her['bodice']=top; her['legs']=suit
 sm=top.modifiers.new('sub','SUBSURF'); sm.render_levels=1; sm.levels=0
-mat(her['shoes05'],'sneaker',(.8,.8,.82),.6)
+mat(her['shoes05'],'sneaker',(.42,.43,.47),.6)
 # ---- poses. everything lies in a frame where +y is up the slope (heads), z is away from the ground
 def lay(rig,x,y,z=.0):
     e=bpy.data.objects.new('lay_'+rig.name,None); sc.collection.objects.link(e)
@@ -96,6 +97,8 @@ HX,FX=-.37,.37
 lay(R,HX,-1.70,.095); lay(F,FX,-1.56,.085)
 # him: one hand behind his head, the other on his stomach, one knee up
 ik(R,'r',(HX-.1,.17,.03),(HX-.9,.25,.02)); ik(R,'l',(HX+.02,-.55,.33),(HX+.55,-.35,.12))
+if 'rest' in sys.argv:   # later in the evening his arm has come down
+    R.pose.bones['lowerarm_r'].constraints[0].target.location=(HX-.235,-.72,.075); R.pose.bones['lowerarm_r'].constraints[0].pole_target.location=(HX-.8,-.35,-.05)
 rot(R,'thigh_r',x=-46,z=3); rot(R,'calf_r',x=82); rot(R,'thigh_l',x=-3,z=6); rot(R,'foot_l',x=18,z=0); rot(R,'foot_r',x=-24); rot(R,'calf_l',x=8)
 rot(R,'neck_01',x=2,y=0); rot(R,'head',x=-1,y=0,z=0)
 for s in'lr':
@@ -132,22 +135,27 @@ blob((BX,BY,BZ+.004),(.026,.03,.03))
 pt=her['ponytail01']; hd=F.matrix_world@F.pose.bones['head'].head
 bm=bmesh.new(); bm.from_mesh(pt.data); MM=pt.matrix_world; RI=(F.matrix_world.inverted()); vs=[v for v in bm.verts if (RI@(MM@v.co)).y>.088 or (RI@(MM@v.co)).z<1.44]
 print('CAP',len(bm.verts),len(vs)); bmesh.ops.delete(bm,geom=vs,context='VERTS'); bm.to_mesh(pt.data); bm.free()
-rng=np.random.default_rng(5); cu=bpy.data.curves.new('strands','CURVE'); cu.dimensions='3D'; cu.bevel_depth=.00055; cu.bevel_resolution=0; cu.resolution_u=5
-turnx=.05 if TURN else 0
-locks=[(a0,rng.uniform(.22,.40)*(1-.10*abs(a0)),rng.uniform(-1,1),rng.uniform(0,6.28),rng.uniform(.6,1.3)) for a0 in np.linspace(-1.9,1.8,23)]
-for i in range(6400):
-    a0,L0,cv,ph,am=locks[rng.integers(len(locks))]; u=rng.normal(0,1); v=rng.normal(0,1)
-    a=a0+u*.055; L=L0*rng.uniform(.35,1.0)**.6; sx=hd.x+np.sin(a)*.070; sy=hd.y+.060+np.cos(a)*.050; sz=hd.z-.035+.045*np.cos(a)+v*.018
-    pts=[]; x,y=sx,sy; d0=a*.62-.16; d=d0
-    for j in range(9):
-        t=j/8; w=1-.55*np.sin(np.pi*min(1,t*1.15))
-        z=max(.018+.006*v*t, sz*(1-t)**4+.034*(1-(1-t)**4)+(.012*np.sin(ph*1.7+t*8)-.016*t)*t)
-        off=u*.015*w; pts.append((x+np.cos(d)*off,y-np.sin(d)*off,z+v*.007*w))
-        d=d0+cv*.5*t+.75*am*np.sin(ph+t*6.8)*(.25+t); x+=np.sin(d)*L/8; y+=np.cos(d)*L/8
-    sp=cu.splines.new('BEZIER'); sp.bezier_points.add(8)
-    for q,p_ in zip(sp.bezier_points,pts): q.co=p_; q.handle_left_type=q.handle_right_type='AUTO'
-    for k_,q in enumerate(sp.bezier_points): q.radius=1-.7*k_/8
-so=bpy.data.objects.new('strands',cu); sc.collection.objects.link(so); hmat=mat(so,'strand',(.055,.028,.016),.38,.0); nt=hmat.node_tree; hb=nt.nodes.new('ShaderNodeBsdfHairPrincipled'); hb.parametrization='COLOR'; hb.inputs['Color'].default_value=(.030,.015,.009,1); hb.inputs['Roughness'].default_value=.38; nt.links.new(hb.outputs[0],nt.nodes['Material Output'].inputs[0])
+rng=np.random.default_rng(5); cu=bpy.data.curves.new('strands','CURVE'); cu.dimensions='3D'; cu.bevel_depth=.0006; cu.bevel_resolution=0; cu.resolution_u=4
+# her hair is up, the way you would wear it that night: a loose knot at the crown, a few strands that got away
+B=Vector((hd.x+.004,hd.y+.146,hd.z+.012)); RB=.043
+def strand(P,r0=1,r1=.5):
+    sp=cu.splines.new('BEZIER'); sp.bezier_points.add(len(P)-1)
+    for k,(q,p_) in enumerate(zip(sp.bezier_points,P)): q.co=p_; q.handle_left_type=q.handle_right_type='AUTO'; q.radius=r0+(r1-r0)*k/(len(P)-1)
+for i in range(1500):      # wound round and round
+    ax=Vector((rng.normal(.1,.33),1,rng.normal(.25,.33))).normalized(); u=ax.orthogonal().normalized(); v=ax.cross(u); a0=rng.uniform(0,6.28); off=rng.normal(0,.42); rr=RB*(1+rng.normal(0,.05))*math.sqrt(max(.12,1-min(.9,off*off))); P=[]
+    for j in range(8):
+        a=a0+j*.52; k=rr*(1+.06*math.sin(a*2+i)); P.append(B+ax*(off*RB*.78)+u*(k*math.cos(a))+v*(k*math.sin(a)))
+    strand(P,1,.7)
+for i in range(420):       # from the head into the knot
+    a=rng.uniform(0,6.28); r=.062+rng.normal(0,.004); s0=Vector((hd.x+math.cos(a)*r,hd.y+.090,hd.z+.018+math.sin(a)*r*.95)); e=B+Vector((math.cos(a+.9)*.030,-.012,math.sin(a+.9)*.030)); m_=(s0+e)/2+Vector((math.cos(a),.2,math.sin(a)))*.010; strand([s0,m_,e],1,.8)
+for i in range(12):        # and the ones that got away, falling to the grass
+    g=i%4; a=(-1.45,1.4,-1.3,1.55)[g]+rng.normal(0,.05); s0=Vector((hd.x+math.sin(a)*.070,hd.y+.045+.012*(g>1)+rng.normal(0,.004),hd.z-.005+rng.normal(0,.004))); L=rng.uniform(.05,.12); P=[s0]
+    for j in range(1,6):
+        t=j/5; P.append(Vector((s0.x+math.sin(a)*(.022*t+.010*math.sin(t*5+g))+rng.normal(0,.0008),s0.y+(.02+.03*g/5)*t+.008*math.sin(t*6+g*2),max(.03,s0.z-L*t**1.4))))
+    strand(P,.9,.25)
+so=bpy.data.objects.new('strands',cu); sc.collection.objects.link(so); mat(so,'strand',(.04,.02,.012),.4)
+nt=so.data.materials[0].node_tree; hb=nt.nodes.new('ShaderNodeBsdfHairPrincipled'); hb.parametrization='COLOR'; hb.inputs['Color'].default_value=(.045,.023,.014,1); hb.inputs['Roughness'].default_value=.36; nt.links.new(hb.outputs[0],nt.nodes['Material Output'].inputs[0])
+bpy.ops.mesh.primitive_uv_sphere_add(radius=RB*.93,location=B,segments=32,ring_count=16); kn=bpy.context.object; kn.name='knot'; mat(kn,'knot',(.018,.010,.007),.6)
 # ---- the skirt: real cloth dropped over her legs, then frozen
 coll=[]
 for o in(her['legs'],her['shoes05'],top): 

@@ -103,20 +103,20 @@ far,_=grid('far',np.concatenate([np.arange(-30,-3,.5),np.arange(-3,3,.25),np.ara
 S={ # cam from, at, lens fov (deg, horizontal), res, focus distance / f-stop, moon direction, moon, sky light
  'wide':dict(p=(19,-3.4,-1.15),t=(0,-.25,1.35),fov=23,res=(2560,1440)),
  'behind':dict(p=(.35,4.9,1.5),t=(.1,-5.1,1.12),fov=68,res=(2880,1440)),
- 'over':dict(p=(.02,-1.0,6.2),t=(.02,-.78,0),fov=42,res=(2560,1600),roll=-7),
+ 'pano':dict(p=(-12,3.2,.35),t=(0,-1.75,1.28),fov=33,res=(2560,1440)),
  'side':dict(p=(2.35,-.42,.36),t=(0,-.03,.27),fov=30,res=(2560,1440),focus=2.05,f=4.0),
- 'heads':dict(p=(.03,-.42,2.3),t=(.03,.0,.05),fov=36,res=(2560,1600),roll=9),
+ 'near':dict(p=(-2.45,-.98,.50),t=(0,.17,.43),fov=31,res=(2560,1440),focus=2.32,f=2.2),
 }[SHOT]
-dens=dict(wide=(420,60),behind=(700,120),over=(700,10),side=(900,10),heads=(1100,5))[SHOT]
+dens=dict(wide=(420,60),behind=(700,120),side=(900,10),near=(900,10),pano=(600,80))[SHOT]
 scatter(near,coll('n',9,.035,.085,.0016,.03,.9),dens[0],.8,1.35,1,'w')
 scatter(near,coll('m',5,.09,.17,.0014,.03,.8),dens[0]*.10,.8,1.3,7,'w')
-if SHOT in('wide','behind'): scatter(far,coll('f',12,.05,.15,.003,.07,.9),dens[1],.9,1.6,3)
+if SHOT in('wide','behind','pano'): scatter(far,coll('f',12,.05,.15,.003,.07,.9),dens[1],.9,1.6,3)
 sc.render.engine='CYCLES'; sc.cycles.samples=SPP; sc.cycles.use_denoising=True; sc.cycles.max_bounces=5; sc.cycles.transparent_max_bounces=12; sc.render.film_transparent=True; sc.cycles.use_adaptive_sampling=True; sc.cycles.adaptive_threshold=.02
 sc.view_settings.view_transform='AgX'; sc.view_settings.look='None'; sc.view_settings.exposure=0
 w_=bpy.data.worlds.new('w'); sc.world=w_; w_.use_nodes=True; bg=w_.node_tree.nodes['Background']; bg.inputs[0].default_value=(.16,.27,.55,1)
 sun=bpy.data.lights.new('moon','SUN'); sun.angle=math.radians(1.6); so=bpy.data.objects.new('moon',sun); sc.collection.objects.link(so)
 sun.color=(.72,.84,1)
-L=dict(wide=((-14,3,5),4.5,.26),behind=((-7,-9,6),4.2,.34),over=((-5,3.0,6),3.6,.42),side=((-5,1.2,3.6),4.2,.30),heads=((-4,2.6,5.5),3.6,.42))[SHOT]
+L=dict(wide=((-14,3,5),4.5,.26),behind=((-7,-9,6),4.2,.34),pano=((12,-3,5),4.8,.24),side=((-5,1.2,3.6),4.2,.30),near=((5,1.6,3.0),4.6,.20))[SHOT]
 so.rotation_euler=(Vector((0,0,0))-Vector(L[0])).to_track_quat('-Z','Y').to_euler(); sun.energy=L[1]; bg.inputs[1].default_value=L[2]
 cd=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cd); sc.collection.objects.link(co); sc.camera=co; co.location=S['p']; d=Vector(S['t'])-Vector(S['p'])
 co.rotation_euler=d.to_track_quat('-Z','Y').to_euler()

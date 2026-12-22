@@ -1,12 +1,13 @@
 # How the homecoming scene is made
 The scene is `site/homecoming/film.js` (every second of it, drawn on a 2D canvas) with pictures in `site/homecoming/art` and two sound files.
-Nothing here runs on the site. Set `HC_WORK` to an empty working folder first; it takes about an hour on 4 processors.
+Nothing here runs on the site. Set `HC_WORK` to an empty working folder first; it takes about half an hour on 4 processors.
 1. `pip install bpy==5.2.6 numpy scipy pillow opencv-python-headless` (Python 3.13). Put the uncompressed player models in `$HC_WORK/glb`:
    `for n in danny normie_m normie_f; do git show 23c3ff8:site/avatars3d/$n.glb > $HC_WORK/glb/$n.glb; done` (MakeHuman, CC0). Only the body, the suit and
    the plain faces are used, with new hair, dress, bow tie and colours; no parody face is in it.
-2. `textures.py`, then `figures.py couple.blend` (run in `$HC_WORK`): the two of them lying in the grass; the skirt is a cloth simulation, her hair is strands.
+2. `textures.py`, then `figures.py couple.blend` and `figures.py couple2.blend rest` (run in `$HC_WORK`): the two of them lying in the grass; the skirt is a cloth
+   simulation, her knotted hair is strands. The second has his arm down, for the later shot.
+   Keep the faces in profile, in shadow, turned away or far off: these models look like mannequins from the front.
 3. `render.sh`: the hill, the grass and the moon (`scene.py`), five shots and the small pictures of faces that move. `POSE` turns heads and opens mouths.
-   Then `retouch.py out`: it paints out a bit of neck hair that looked like an earring (no piercings on this site).
 4. `sky.py <dir>` paints the night, the clouds, the clouds that become pieces, the town. `grade.py out <dir>` colours the Blender pictures.
    Copy `<dir>/*.webp` and `grain.png` to `site/homecoming/art`.
 5. `voices.py <folder with kokoro-v1.0.onnx and voices-v1.0.bin>` speaks the lines (Kokoro, Apache-2.0, blends of stock voices, nobody's own voice).
