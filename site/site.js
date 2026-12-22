@@ -72,6 +72,7 @@
   };
   const ICON = {
     play: C2.GLYPH.n, regular: C2.GLYPH.k,
+    daily: 'M12 7.2a4.8 4.8 0 1 1 0 9.6 4.8 4.8 0 0 1 0-9.6zM19.0 11.05L22.6 11.05L22.6 12.95L19.0 12.95zM17.62 16.28L20.17 18.82L18.82 20.17L16.28 17.62zM12.95 19.0L12.95 22.6L11.05 22.6L11.05 19.0zM7.72 17.62L5.18 20.17L3.83 18.82L6.38 16.28zM5.0 12.95L1.4 12.95L1.4 11.05L5.0 11.05zM6.38 7.72L3.83 5.18L5.18 3.83L7.72 6.38zM11.05 5.0L11.05 1.4L12.95 1.4L12.95 5.0zM16.28 6.38L18.82 3.83L20.17 5.18L17.62 7.72z',
     story: 'M11.2 6.1C9.2 4.6 6.5 4 3.6 4.3c-.6.1-1.1.6-1.1 1.2v12.4c0 .7.6 1.2 1.3 1.2 2.7-.2 5.1.3 7.4 1.5zM12.8 6.1c2-1.5 4.7-2.1 7.6-1.8.6.1 1.1.6 1.1 1.2v12.4c0 .7-.6 1.2-1.3 1.2-2.7-.2-5.1.3-7.4 1.5z',
     puzzles: 'M10.6 6.3a2.5 2.5 0 1 1 3.8 0h3.1c.8 0 1.5.7 1.5 1.5v3.3a2.5 2.5 0 1 0 0 3.8v4.1c0 .8-.7 1.5-1.5 1.5h-3.2a2.5 2.5 0 1 0-3.8 0H5c-.8 0-1.5-.7-1.5-1.5V7.8c0-.8.7-1.5 1.5-1.5z',
     shop: 'M8 8V7a4 4 0 0 1 8 0v1h2.3c.7 0 1.3.5 1.4 1.2l1.2 10.2c.1.9-.6 1.6-1.4 1.6H4.5c-.8 0-1.5-.7-1.4-1.6L4.3 9.2C4.4 8.5 5 8 5.7 8zm1.8 0h4.4V7a2.2 2.2 0 0 0-4.4 0z',
@@ -216,7 +217,7 @@
     }
     bar.innerHTML = `<div class="container">
       <a class="brand" href="/"><img src="/icons/mark.svg" width="28" height="28" alt="">Squareless Chess</a>
-      <nav class="nav">${link('/play', 'Play', true)}${link('/chess', 'Regular chess')}${link('/story', 'Story')}${link('/battlepass', 'Pass')}${link('/puzzles', 'Puzzles')}${link('/shop', 'Shop')}${user ? link('/friends', 'Friends<span class="dot" id="friends-dot" hidden></span>', true) : ''}${link('/leaderboard', 'Leaderboard')}${link('/rules', 'How to play')}${link('/about', 'About')}</nav>
+      <nav class="nav">${link('/play', 'Play', true)}${link('/daily', 'Daily')}${link('/chess', 'Regular chess')}${link('/story', 'Story')}${link('/battlepass', 'Pass')}${link('/puzzles', 'Puzzles')}${link('/shop', 'Shop')}${user ? link('/friends', 'Friends<span class="dot" id="friends-dot" hidden></span>', true) : ''}${link('/leaderboard', 'Leaderboard')}${link('/rules', 'How to play')}</nav>
       <span class="pts-badge" id="online-pill" title="Players online" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="width:7px;height:7px;border-radius:50%;background:#5cc28f;display:inline-block" aria-hidden="true"></span><span id="online-num">2,400+</span> online</span>
       <div class="account">${whoHTML}</div>
     </div>`;
@@ -226,7 +227,7 @@
     const tabs = document.createElement('nav');
     tabs.className = 'tabbar'; tabs.setAttribute('aria-label', 'Sections');
     const tab = (href, icon, text) => `<a href="${href}"${here === href ? ' aria-current="page"' : ''}>${C2.icon(icon)}${text}</a>`;
-    tabs.innerHTML = tab('/play', 'play', 'Play') + tab('/chess', 'regular', 'Regular') + tab('/story', 'story', 'Story') + tab('/puzzles', 'puzzles', 'Puzzles') + tab('/shop', 'shop', 'Shop') + tab('/character', 'avatar', 'Avatar') + tab('/leaderboard', 'ranks', 'Ranks');
+    tabs.innerHTML = tab('/play', 'play', 'Play') + tab('/daily', 'daily', 'Daily') + tab('/chess', 'regular', 'Regular') + tab('/story', 'story', 'Story') + tab('/puzzles', 'puzzles', 'Puzzles') + tab('/shop', 'shop', 'Shop') + tab('/character', 'avatar', 'Avatar') + tab('/leaderboard', 'ranks', 'Ranks');
     document.body.append(tabs);
     const out = bar.querySelector('#logout');
     if (out) out.addEventListener('click', async () => { await C2.api('/api/logout', {}); location.href = '/'; });
@@ -235,7 +236,7 @@
   function footer(){
     let f = document.querySelector('footer.footer');
     if (!f){ f = document.createElement('footer'); f.className = 'footer'; document.body.append(f); }
-    f.innerHTML = `<div class="container foot"><span>Squareless Chess</span><nav>${link('/about', 'About')}${link('/rules', 'How to play')}${link('/leaderboard', 'Leaderboard')}${link('/privacy', 'Privacy')}</nav></div>`
+    f.innerHTML = `<div class="container foot"><span>Squareless Chess</span><nav>${link('/about', 'About')}${link('/rules', 'How to play')}${link('/leaderboard', 'Leaderboard')}${link('/ladder', 'Ladder')}${link('/privacy', 'Privacy')}</nav></div>`
       + `<div class="container" style="font-size:12px;opacity:.6;margin-top:6px">* This site contains simulated players as a proof of concept.</div>`;
   }
 
@@ -333,6 +334,8 @@
     for (const e of document.querySelectorAll('[data-bit]')){ const a = B && B[e.dataset.bit]; if (a && a.length) e.textContent = a[Math.floor(Math.random() * a.length)]; else e.hidden = true; }
     resolveUser(user);
     if (user) watchInvites(user);
+    // a promotion earned since the last visit is shown on the next page opened (site/rankup.js)
+    if (user && !/welcome=1/.test(location.search)) C2.api('/api/me/rank').then(k => { if (!k.promo) return; const sc = document.createElement('script'); sc.src = V('/rankup.js'); sc.onload = () => window.SquarelessRankUp && window.SquarelessRankUp.check(); if (window.SquarelessRankUp) sc.onload(); else document.head.append(sc); }).catch(() => {});
     const pollPresence = async () => {
       try {
         const res = await fetch('/api/presence', { credentials: 'same-origin' });

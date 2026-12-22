@@ -58,6 +58,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .chip.w{background:#f2eee2}.chip.b{background:#2a2521}
 .flag{font-size:15px;line-height:1}.flag:empty,.av[hidden]{display:none}
 .av{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:700;color:#141210;flex:none}
+/* the tier and title beside a player's name */
+.rankline{font-size:11px;font-weight:600;color:#f1c96a;opacity:.9;margin-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+@media (max-width:480px){.rankline{max-width:34vw}}
 /* Avatars (site/avatar3d.js): in a column left of the board, yours by your bar seen from behind, your opponent's by
    theirs facing you; on phones a smaller one in the name row */
 .bar{position:relative}
@@ -68,7 +71,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 body.avs .wrap{max-width:calc(1060px + var(--bw))}
 body.avs .arena{margin-left:calc(var(--bw) + 16px);width:min(calc(100vw - 410px - var(--bw)),calc(100dvh - 140px),700px)}
 @media (min-width:1700px){ .arena{--bw:380px} }
-.b3on .buddy,.b3on .bmini,.b3on .battle{visibility:hidden} /* the 3D board stands the avatars beside the board itself */
+.b3on .buddy,.b3on .bmini{visibility:hidden} /* (v5) the boxing ring stays beside the board in the 3D view too */
 .bar.top .buddy{top:34px}.bar.bottom .buddy{bottom:-6px}
 .bmini{width:52px;height:68px;flex:none;display:none;margin:-18px 0 -16px}
 .bubble{position:absolute;right:calc(100% + 60px);max-width:230px;padding:7px 11px;border-radius:12px;background:#f6f1e4;color:#1d1a17;font-size:13px;font-weight:600;line-height:1.3;box-shadow:0 6px 18px -6px rgba(0,0,0,.45);z-index:4;pointer-events:none;animation:bub .25s ease-out}
@@ -305,7 +308,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
     <canvas class="battle" id="battle" aria-hidden="true" hidden></canvas>
     <div class="bar" id="bar-b">
       <canvas class="buddy" id="buddy-b" aria-hidden="true" hidden></canvas><div class="bubble" id="bub-b" role="status" hidden></div>
-      <div class="who"><span class="chip b"></span><canvas class="bmini" id="bmini-b" aria-hidden="true" hidden></canvas><span class="av" id="av-b" hidden></span><span class="flag" id="flag-b"></span><span id="name-b">Computer</span></div>
+      <div class="who"><span class="chip b"></span><canvas class="bmini" id="bmini-b" aria-hidden="true" hidden></canvas><span class="av" id="av-b" hidden></span><span class="flag" id="flag-b"></span><span id="name-b">Computer</span><small class="rankline" id="rank-b" hidden></small></div>
       <div>
         <div class="track" id="track-b"><div class="fill" id="fill-b"></div><div class="cost" id="cost-b"></div><div class="ticks" id="ticks-b"></div></div>
         <div class="clock" id="clock-b">5:00</div>
@@ -329,7 +332,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
     </div>
     <div class="bar" id="bar-w">
       <canvas class="buddy" id="buddy-w" aria-hidden="true" hidden></canvas><div class="bubble" id="bub-w" role="status" hidden></div>
-      <div class="who"><span class="chip w"></span><canvas class="bmini" id="bmini-w" aria-hidden="true" hidden></canvas><span class="av" id="av-w" hidden></span><span class="flag" id="flag-w"></span><span id="name-w">You</span></div>
+      <div class="who"><span class="chip w"></span><canvas class="bmini" id="bmini-w" aria-hidden="true" hidden></canvas><span class="av" id="av-w" hidden></span><span class="flag" id="flag-w"></span><span id="name-w">You</span><small class="rankline" id="rank-w" hidden></small></div>
       <div>
         <div class="track" id="track-w"><div class="fill" id="fill-w"></div><div class="cost" id="cost-w"></div><div class="ticks" id="ticks-w"></div></div>
         <div class="clock" id="clock-w">5:00</div>
@@ -1653,8 +1656,16 @@ function showOver(){
   if (me && st.over && st.over !== 'draw') quip(st.over === me ? 'victory' : 'defeat'); else el('ov-quip').hidden = true;
   storyOver();
   el('overlay').hidden = false;
+  afterGame(me);
+}
+// the card's ladder, quests, near-miss and rematch lines (site/after-game.js); a page without it just shows the result
+function afterGame(me){
+  const A = window.SquarelessAfterGame, R0 = NET && NET.ranked; if (!A || !st.over || (NET && !R0)) return;
+  try { A.over({G, side: me, story: !!STORY, online: R0 ? {id: R0.id, mode: R0.mode, rated: R0.rated, opponent: (NET.side === 'w' ? R0.black : R0.white).username} : null,
+    rematch: (id, mode) => { rkLeave(true); try { history.replaceState(null,'','?challenge='+encodeURIComponent(id)); } catch (e) {} boot = 1; rkStart(mode,id); }}); } catch (e) {}
 }
 function startGame(){
+  if (window.SquarelessAfterGame) window.SquarelessAfterGame.clear();
   audioInit(); if (AC && AC.state === 'suspended') AC.resume().catch(() => {});
   setup(); setNames(); syncRulesText(); legendGame();
   st.running = true; st.paused = false; st.count = START_T;
@@ -2170,6 +2181,7 @@ function rkMsg(m){
     RK.state = 'queued'; RK.c = m.c; RK.mode = m.c.mode; rkUi();
     el('rk-cancel').textContent = 'Cancel challenge'; el('rk-title').textContent = 'Challenge';
     rkStatus(C2esc(chWaitText(m.c)));
+    if (window.SquarelessAfterGame) window.SquarelessAfterGame.clear();
     el('ov-title').textContent = 'Challenge';
     el('ov-text').textContent = chWaitText(m.c);
     el('ov-btn').textContent = 'Cancel'; el('ov-btn').hidden = false; el('overlay').hidden = false;
@@ -2189,6 +2201,7 @@ function rkMsg(m){
   } else if (m.t === 'queued'){
     RK.state = 'queued'; RK.t0 = performance.now(); rkUi();
     rkStatus('Finding a '+MODE_NAME[RK.mode]+' opponent near your rating\u2026');
+    if (window.SquarelessAfterGame) window.SquarelessAfterGame.clear();
     el('ov-title').textContent = 'Finding a match';
     el('ov-text').textContent = 'Looking for a '+MODE_NAME[RK.mode]+' opponent near your rating. This usually takes a moment.';
     quip('waiting');
@@ -2212,7 +2225,15 @@ function rkMsg(m){
     }).catch(() => {});
     try { RK.ws.close(); } catch (e) {}
     el('ov-btn').textContent = NET && NET.ranked && NET.ranked.challenge ? 'Back to friends' : 'Play another';
+    if (mine) setTimeout(rankUp, 3200);
   }
+}
+// a win can be a promotion: once the result has had its moment, site/rankup.js shows it (and says nothing when there is none)
+function rankUp(){
+  if (!ON_SITE || !SITE_USER || !st.over) return; // a rematch already started: the next page or game shows it
+  const go = () => window.SquarelessRankUp && window.SquarelessRankUp.check().then(shown => { if (shown) fetch('/api/me/buddy').then(r => r.json()).then(d => { if (d && d.buddy && AVS()){ MY_AV = AVS().sanitize(d.buddy); buddyRefresh(); } }).catch(() => {}); });
+  if (window.SquarelessRankUp) return go();
+  const sc = document.createElement('script'); sc.src = ASSET('rankup.js'); sc.onload = go; document.head.appendChild(sc);
 }
 function rkPlaying(){ const o = NET.side === 'w' ? NET.ranked.black : NET.ranked.white; return (NET.ranked.rated ? 'Rated ' : 'Unrated ')+MODE_NAME[NET.ranked.mode]+' game against <b>'+C2esc(o.username)+'</b> ('+o.elo+'). You are '+(NET.side === 'w' ? 'White' : 'Black')+'.'; }
 // ---------- players' flags and avatars, the in-game chat, and piece kits ----------
@@ -2315,7 +2336,7 @@ const BATTLE_FPS30 = (() => { try { return matchMedia('(max-width: 860px)').matc
 let battleAcc = 1, budTime = 0, emoteAt = 0, rival = null, MY_AV = null, AVSTAGE = null, AVLOAD = null;
 const AVR = {w:null, b:null}; // built 3D avatars: {key, av}
 const CHS = () => window.ChessTwoCharacters, PLS = () => window.ChessTwoParodyLines, AVS = () => window.ChessTwoAvatars;
-['avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','voices.js','story.js','music.js','art/index.js'].forEach(f => {
+['avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','fight-sfx.js','voices.js','story.js','music.js','art/index.js','after-game.js'].forEach(f => {
   const sc = document.createElement('script');
   sc.src = ASSET(f); sc.onload = () => { storyInit(); buddyRefresh(); applyBoard(); }; sc.onerror = () => {};
   document.head.appendChild(sc);
@@ -2323,7 +2344,7 @@ const CHS = () => window.ChessTwoCharacters, PLS = () => window.ChessTwoParodyLi
 // Three.js for the avatars, loaded after the page is up (the 3D board view shares it)
 function avatarsReady(){
   if (window.THREE) return Promise.resolve();
-  if (!AVLOAD) AVLOAD = new Promise((ok, bad) => { const s = document.createElement('script'); s.src = ASSET('vendor/three.min.js'); s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+  if (!AVLOAD) AVLOAD = new Promise((ok, bad) => { const s = document.createElement('script'); s.src = ASSET('vendor/three.min.js'); s.onload = ok; s.onerror = e => { AVLOAD = null; bad(e); }; document.head.appendChild(s); });
   return AVLOAD;
 }
 const myPerks = () => SITE_USER && Array.isArray(SITE_USER.perks) ? SITE_USER.perks : [];
@@ -2345,6 +2366,8 @@ function buddyRefresh(){
   else { BUD.w = myLook(); BUD.b = st.mode === 'pvp' ? A.specFor('Player two') : STORY ? window.SquarelessStory.look(STORY.o) : RIVAL ? A.rival(RIVAL) : A.sanitize({body:'m', hair:'buzz', hairColor:'#3f6fd6', eyes:'sharp', tier:3, gear:{face:'shades'}}); }
   if (TEST_LOOK.b !== undefined && !NET) BUD.b = TEST_LOOK.b;
   for (const n of ['w','b']){ el('buddy-'+n).hidden = el('bmini-'+n).hidden = !BUD[n]; if (!BUD[n]) BEM[n] = null; }
+  // the tier and title under each name, in games against other players
+  for (const n of ['w','b']){ const b = BUD[n], k = A && b && b.rank && (NET || n === mySide()) ? A.STEPS[b.rank] : null, t = k && b.title && A.titleMap[b.title]; el('rank-'+n).hidden = !k; if (k) el('rank-'+n).textContent = k.label+(t ? ' \u00b7 '+t.name : ''); }
   el('battle').hidden = !(BUD.w || BUD.b);
   document.body.classList.toggle('avs', !!(BUD.w || BUD.b) && AVSTAGE !== false); // room for the avatar column (none without WebGL)
   el('rival-wrap').hidden = st.mode === 'pvp' || !!NET || !!STORY;
@@ -2453,7 +2476,7 @@ function buddyTick(dt){
     if (rivalOn() && !st.over && (rival.idle += dt) > 26) rivalSay('idle','think');
     Object.assign(rival, {w:now.w, b:now.b, over:now.over, chk:now.chk});
   }
-  if (B3) return; // the 3D board stands the avatars on the board's corners itself (see draw3d)
+  fightTick();
   if (!window.THREE || !window.ChessTwoAvatar3D) return;
   if (AVSTAGE === null) AVSTAGE = window.ChessTwoAvatar3D.createStage(window.THREE) || window.ChessTwoAvatar3D.pictureStage(); // no WebGL here: pictures of the players instead
   if (!AVSTAGE) return;
@@ -2461,7 +2484,7 @@ function buddyTick(dt){
   // the battle column: you in front seen from behind, your opponent further back facing you
   const bc = el('battle');
   battleAcc += dt; // (v4.6) every frame on a computer for smooth motion; 30 a second on phones, where it costs the board time
-  if (bc.offsetParent !== null && AVSTAGE.drawBattle && battleAcc >= (BATTLE_FPS30 ? 1/31 : 0)){
+  if (bc.offsetParent !== null && AVSTAGE.drawBattle && battleAcc >= (AVSTAGE.halfRate || (BATTLE_FPS30 && !AVSTAGE.fight) ? 1/31 : 0)){
     battleAcc = 0;
     const w = bc.clientWidth, h = bc.clientHeight;
     if (w > 0 && h > 0){
@@ -2487,8 +2510,40 @@ function buddyTick(dt){
     }
   }
 }
-// the avatars for the 3D board: yours near you, the opponent's beyond the far side
+// (v5) the boxing match beside the board (site/fight3d.js) hears about the chess game here: launches (with a guess at the
+// capture they lead to, so the blow lands with it), captures and checks. It reads the game and never touches it.
+const BLOW = {p:1, n:2, b:2, r:3, q:4, k:5}, FT = {arr:null, mem:new Map(), n:{w:0,b:0}, at:{w:-9,b:-9}, chk:{w:false,b:false}};
+function fightTick(){
+  const F = AVSTAGE && AVSTAGE.fightEvent ? AVSTAGE.fightEvent : null; if (!F) return;
+  const slot = s => s === mySide() ? 'near' : 'far', foe = s => s === 'w' ? 'b' : 'w';
+  if (FT.arr !== pieces){ FT.arr = pieces; FT.mem = new Map(); FT.n = {w:0,b:0}; FT.at = {w:-9,b:-9}; }
+  for (const p of pieces){
+    const m = FT.mem.get(p), mv = !!(p.alive && p.mv);
+    if (m && st.running){
+      if (m.alive && !p.alive){ const by = foe(p.side); FT.n[by] = budTime-FT.at[by] < 3 ? FT.n[by]+1 : 1; FT.at[by] = budTime; if (p.type !== 'k') F('capture',{by:slot(by), power:BLOW[m.type] || 1, streak:FT.n[by]}); }
+      if (!m.mv && mv){ const g = fightGuess(p); F('launch',{by:slot(p.side), eta:g ? g.eta : undefined, power:g ? BLOW[g.type] || 1 : 1}); }
+    }
+    if (m){ m.alive = p.alive; m.mv = mv; m.type = p.type; } else FT.mem.set(p,{alive:p.alive, mv, type:p.type});
+  }
+  for (const s of ['w','b']){ const c = !!(st.running && st.check && st.check[s]); if (c && !FT.chk[s] && !st.over) F('check',{by:slot(foe(s))}); FT.chk[s] = c; }
+}
+// what a piece in flight will probably take, and when (only for the show: a wrong guess is a blocked punch)
+function fightGuess(p){
+  const m = p.mv; if (!m) return null; let best = null;
+  for (const q of pieces){
+    if (!q.alive || q.side === p.side) continue; let d;
+    if (m.mode === 'jump'){ d = Math.hypot(q.x-m.tx,q.y-m.ty); if (d < G.rad(p)+G.rad(q)) { const T = Math.max(.02,(1-m.t)*.6/(m.rate || 1)); if (!best || T < best.eta) best = {eta:T, type:q.type}; } continue; }
+    if (m.mode === 'push' || !m.d) continue;
+    const dx = q.x-p.x, dy = q.y-p.y, along = dx*m.d[0]+dy*m.d[1], off = Math.abs(dx*m.d[1]-dy*m.d[0]);
+    if (along > 0 && along < m.rem+G.rad(p)+G.rad(q) && off < (G.rad(p)+G.rad(q))*(P.captureLine || .6)){ const eta = Math.max(.02,(along-G.rad(p)-G.rad(q))/(m.spd || P.speed || 8)); if (!best || eta < best.eta) best = {eta, type:q.type}; }
+  }
+  return best;
+}
+// the match is heard (site/fight-sfx.js) only while a game is on; with two players on one screen the crowd takes no side
+window.SquarelessFightOpts = {live:() => !st.paused && !!(st.running || st.over), home:() => !!NET || st.mode !== 'pvp'};
+// the avatars for the 3D board: the boxing ring beside it shows them now, in both views, so the board keeps the room
 function avatars3d(){
+  if (AVSTAGE && AVSTAGE.drawBattle) return null;
   const me = mySide(), them = me === 'w' ? 'b' : 'w', out = {};
   for (const [slot, n] of [['near', me], ['far', them]]){
     const av = avatarFor(n);
@@ -2561,7 +2616,7 @@ function loadScript(src){
   return new Promise((ok, bad) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = () => bad(new Error('could not load '+src)); document.head.appendChild(sc); });
 }
 function load3d(){
-  if (!b3Load) b3Load = (window.THREE ? Promise.resolve() : loadScript(ASSET('vendor/three.min.js')))
+  if (!b3Load) b3Load = avatarsReady() // Three.js once, shared with the players
     .then(() => window.ChessTwoPieces3D ? null : loadScript(ASSET('pieces3d.js')).catch(() => {})) // without it the board falls back to plain pieces
     .then(() => window.ChessTwoBoard3D ? null : loadScript(ASSET('board3d.js')));
   return b3Load;
@@ -2630,6 +2685,7 @@ function draw3d(){
 }
 const C2esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function rkBegin(game){
+  if (window.SquarelessAfterGame) window.SquarelessAfterGame.clear();
   RK.state = 'playing'; rkUi();
   el('rk-title').textContent = game.rated ? 'Ranked' : 'Unrated';
   NET = {role:'guest',side:game.side,ranked:Object.assign({me:(game.side === 'w' ? game.white : game.black).id, challenge:!!RK.challenge},game),code:null,r:null,seq:0,q:[],got:true,wait:false};

@@ -30,7 +30,7 @@ async function start(){
 }
 // the moves a player would send for a catalog line (each aimed at the position the previous moves left)
 function movesFor(pz, line){
-  const r = C.playLine(E, pz, line);
+  const r = C.playLine(pz, line);
   return r.steps.filter(s => s.side === (pz.turn || 'w')).map(s => s.move);
 }
 
@@ -43,11 +43,12 @@ test('GET /api/puzzles lists every tier with positions and goals, and no answers
   assert.deepEqual(r.json.tiers.map(x => x.name), ['Novice', 'Club', 'Expert', 'Master']);
   for (const p of r.json.puzzles){
     assert.ok(p.title && p.prompt && p.goal && p.pieces.length && p.points > 0, p.id);
-    for (const k of ['solution', 'replies', 'wrong']) assert.ok(!(k in p), `${p.id} leaks ${k}`);
+    for (const k of ['solution', 'replies', 'wrong', 'why']) assert.ok(!(k in p), `${p.id} leaks ${k}`);
   }
   assert.doesNotMatch(r.text, /solution|replies/);
+  for (const p of C.PUZZLES) for (const h of p.hints) assert.ok(!r.text.includes(h.slice(0, 40)), 'hints are asked for, not sent along');
   // the catalog itself is not a public file
-  for (const u of ['/server/puzzle-data.js', '/server/puzzle-catalog.js', '/puzzle-data.js']) assert.notEqual((await c.get(u)).status, 200, u);
+  for (const u of ['/server/puzzle-data.js', '/server/puzzle-catalog.js', '/server/puzzle-proof.js', '/puzzle-data.js', '/puzzle-proof.js']) assert.notEqual((await c.get(u)).status, 200, u);
   const asset = await c.get('/engine/puzzles.js');
   assert.equal(asset.status, 200);
   assert.match(asset.text, /ChessTwoPuzzles/);
@@ -56,7 +57,7 @@ test('GET /api/puzzles lists every tier with positions and goals, and no answers
 
 test('a try is judged on the server: wrong moves fail, the solution solves, points come once', async () => {
   const t = await start(), anon = t.client(), user = t.client();
-  const pz = C.PUZZLES.find(p => p.tier === 1 && p.wrong.length);
+  const pz = C.PUZZLES.find(p => p.tier === 1 && p.moves === 1 && p.wrong.length);
   const good = movesFor(pz, pz.solution), bad = movesFor(pz, pz.wrong[0].line);
   // anyone can try; only an account keeps points
   const a = await anon.post(`/api/puzzles/${pz.id}/try`, { moves: good });
@@ -69,9 +70,13 @@ test('a try is judged on the server: wrong moves fail, the solution solves, poin
   const w = await user.post(`/api/puzzles/${pz.id}/try`, { moves: bad });
   assert.equal(w.status, 200); assert.notEqual(w.json.status, 'solved'); assert.equal(w.json.awarded, 0);
   assert.ok(w.json.reason);
+  assert.equal(w.json.note, pz.wrong[0].note, 'a tempting try gets the note written for it');
+  assert.ok(!('why' in w.json), 'no lesson before it is solved');
   const s1 = await user.post(`/api/puzzles/${pz.id}/try`, { moves: good });
   assert.equal(s1.json.status, 'solved'); assert.equal(s1.json.awarded, pz.points); assert.equal(s1.json.points, start0 + pz.points);
   assert.ok(s1.json.steps.length >= 1 && s1.json.steps[0].side === 'w');
+  assert.equal(s1.json.why, pz.why); assert.equal(s1.json.tries.length, pz.wrong.length);
+  assert.ok(s1.json.tries.every(x => x.title && x.note && x.steps.length === 2 && x.steps[1].side === 'b'), 'each tempting try comes with the reply that refutes it');
   const s2 = await user.post(`/api/puzzles/${pz.id}/try`, { moves: good });
   assert.equal(s2.json.alreadySolved, true); assert.equal(s2.json.awarded, 0); assert.equal(s2.json.points, start0 + pz.points);
   assert.deepEqual((await user.get('/api/puzzles')).json.solved, [pz.id]);
@@ -123,5 +128,27 @@ test('the solution can be shown, played out; solving after looking earns no poin
   // the page has the button
   const page = await c.get('/puzzles');
   assert.match(page.text, /id="btn-solve"/);
+  await t.stop();
+});
+
+test('hints come one at a time, and only the last one names the piece', async () => {
+  const t = await start(), c = t.client(), pz = C.PUZZLES[0], ask = n => c.post(`/api/puzzles/${pz.id}/hint`, { n });
+  const total = (await c.get('/api/puzzles')).json.puzzles[0].hints;
+  assert.equal(total, pz.hints.length + 1);
+  for (let n = 1; n < total; n++){ const h = (await ask(n)).json; assert.equal(h.text, pz.hints[n - 1]); assert.equal(h.piece, null); }
+  const h = (await ask(total)).json;
+  assert.equal(h.piece, pz.solution[0].i); assert.match(h.text, /Start with the/);
+  for (const n of [0, total + 1, 1.5, 'x']) assert.equal((await ask(n)).status, 400);
+  assert.equal((await c.post('/api/puzzles/missing/hint', { n: 1 })).status, 404);
+  await t.stop();
+});
+
+test('solves of the earlier, replaced puzzles keep their points and are counted apart', async () => {
+  const t = await start(), c = t.client();
+  const up = await c.post('/api/signup', { username: 'old_timer', password: 'longenough' });
+  t.db.prepare('INSERT INTO puzzle_solves (user_id, puzzle_id, solved_at, points_awarded) VALUES (?, ?, ?, ?)').run(up.json.id, 'poisoned-queen', 1, 20);
+  t.db.prepare('UPDATE users SET points = points + 20 WHERE id = ?').run(up.json.id);
+  const r = (await c.get('/api/puzzles')).json;
+  assert.deepEqual(r.solved, []); assert.equal(r.retired, 1); assert.equal(r.points, up.json.points + 20);
   await t.stop();
 });

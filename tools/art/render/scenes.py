@@ -136,7 +136,7 @@ def b_shop():
     for j, z in enumerate((.9, 3.0, 5.1)):
         box(17, 1.3, .14, W, .04, y=3.6, z=z)
         for i, x in enumerate((-6.6, -4.3, 4.3, 6.6)): place(items[(i + j * 4) % 12], x, 3.5, z + .15, 0, .62); point((x, 2.7, z + 1.7), 16, '#ffd59a', .15)
-        for x in (-2.0, 0, 2.0): man(random.choice('nbrqk'), random.choice('wb'), x, 3.6, z + .55, .42, rx=78)
+        for x in (-2.0, 0, 2.0): man(random.choice("nbrqk"), random.choice("wb"), x, 3.6, z + .15, .5)
     for x in (-8.3, -3.1, 3.1, 8.3): box(.16, 1.3, 7.4, W, .04, x=x, y=3.6)
     area((0, -7, 7), (0, 3, 2.5), 5, 420, '#ffe6c2'); camera((0, -9, 3.3), (0, 3, 3.1), 36, .9, (0, 3.4, 3))
 def b_pass():

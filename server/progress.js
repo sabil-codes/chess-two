@@ -43,11 +43,12 @@ function bpRow(db, uid){
   db.prepare('INSERT OR IGNORE INTO bp_progress (user_id, season, xp, premium) VALUES (?, ?, 0, 0)').run(uid, SEASON.season.id);
   return db.prepare('SELECT xp, premium FROM bp_progress WHERE user_id = ? AND season = ?').get(uid, SEASON.season.id);
 }
-// adds XP for one event (source: onlineWin, onlineGame, puzzle, storyWin, boost). Puzzles count PUZZLE_PER_DAY a day.
+// adds XP for one event (source: onlineWin, onlineGame, puzzle, storyWin; boost, quest and daily carry their own amount). Puzzles count PUZZLE_PER_DAY a day.
 // Returns the XP added (0 when capped or there is no season). Call inside a transaction or on its own.
+const OWN_AMOUNT = new Set(['boost', 'quest', 'daily']);
 function addXp(db, uid, source, ref){
   if (!SEASON || !uid) return 0;
-  const X = BPS.xp || {}, amount = source === 'boost' ? Math.max(0, Math.trunc(ref)) : Math.trunc(X[source] || 0);
+  const X = BPS.xp || {}, amount = OWN_AMOUNT.has(source) ? Math.max(0, Math.trunc(ref)) : Math.trunc(X[source] || 0);
   if (!amount) return 0;
   if (source === 'puzzle'){
     const day = Date.now() - 24 * 3600 * 1000;
@@ -131,6 +132,7 @@ function progressRouter(db, opts = {}){
       }
       return got;
     });
+    out.quests = require('./quests.js').trackSafe(db, req.user.id, [['story', x.o.id]]);
     const beaten = beatenOf(db, req.user.id);
     res.json(Object.assign({ status: 'won', opponent: x.o.id, beaten, open: openOf(beaten),
       balance: db.prepare('SELECT coins FROM users WHERE id = ?').get(req.user.id).coins }, out));

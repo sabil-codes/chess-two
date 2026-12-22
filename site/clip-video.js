@@ -185,13 +185,13 @@
   }
   // the boxing ring (site/arena3d.js, fight3d.js, motion3d.js), when this version of the site has it
   async function arena(T, av, W, H, job){
-    if (!root.ChessTwoArena3D || !root.ChessTwoFight3D || !root.ChessTwoMotion3D) return null;
-    const r = await fetch(url('avatars3d/motion.bin')); if (!r.ok) return null;
-    const pack = root.ChessTwoMotion3D.parse(await r.arrayBuffer()), canvas = canvasOf(W, H), renderer = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+    const A3 = root.ChessTwoAvatar3D, pack = A3.loadMotion ? await within(A3.loadMotion(), 9000) : null; // brings the ring's files too
+    if (!pack || !root.ChessTwoArena3D || !root.ChessTwoFight3D || !root.ChessTwoMotion3D) return null;
+    const canvas = canvasOf(W, H), renderer = new T.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
     const stop = () => { try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) {} };
     try {
-      renderer.setPixelRatio(1); renderer.setSize(W, H, false);
-      const a = root.ChessTwoArena3D.createArena(T, renderer, { fight: root.ChessTwoFight3D, motion: root.ChessTwoMotion3D, pack, quality: job.phone ? 1 : 3 });
+      let lit = null; renderer.setPixelRatio(1); renderer.setSize(W, H, false);
+      const a = root.ChessTwoArena3D.createArena(T, renderer, { fight: root.ChessTwoFight3D, motion: root.ChessTwoMotion3D, pack, quality: job.phone ? 1 : 3, env: sc => { lit = A3.roomEnv(T, renderer, sc); } }); await within(lit, 3000);
       if (!a.setSide('near', av.near) || !a.setSide('far', av.far)){ a.dispose(); stop(); return null; }
       a.fight.event('start', {}); for (let i = 0; i < 70; i++) a.step(1 / 30); // they are already squared up when we cut to them
       return { arena: a, fight: a.fight, canvas, dispose(){ try { a.dispose(); } catch (e) {} stop(); } };

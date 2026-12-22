@@ -240,7 +240,7 @@ main{flex:1;padding:40px 0 80px}
 /* (v4.5) phones: a tab bar along the bottom with every section */
 .tabbar{display:none}
 @media (max-width:640px){
-  .tabbar{display:grid;grid-template-columns:repeat(7,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;
+  .tabbar{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:40;
     background:rgba(9,14,13,.94);backdrop-filter:blur(8px);border-top:1px solid rgba(255,255,255,.08);padding:4px 4px max(6px,env(safe-area-inset-bottom))}
   .tabbar a{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:50px;justify-content:center;text-decoration:none;color:var(--muted);font-size:11px;font-weight:600;border-radius:10px;touch-action:manipulation}
   .tabbar a .ico{width:22px;height:22px;margin-bottom:1px}
@@ -264,3 +264,10 @@ main{flex:1;padding:40px 0 80px}
 @keyframes coingain{30%{transform:translateY(-3px) scale(1.12);box-shadow:0 0 0 3px rgba(241,201,106,.35)}}
 @keyframes coinspend{40%{transform:translateY(2px) scale(.96)}}
 @keyframes coinspin{50%{transform:scaleX(.15)}}
+
+/* with Daily in the menu too, the online count and then the name give way a little sooner; phones have Play in the tab bar */
+@media (max-width:1480px){#online-pill{display:none!important}}
+@media (max-width:1360px){.topbar .who-name,.topbar .who .flag{display:none}}
+@media (max-width:640px){.topbar .nav{display:none}.topbar .account{margin-left:auto;gap:5px}.topbar .account .btn{padding-inline:9px}
+  /* the music button is only its note there, dimmed when off, so Log out stays on the screen */
+  #music-toggle{font-size:0;padding-inline:8px}#music-toggle::before{content:"\266B";font-size:17px}#music-toggle[aria-pressed="false"]{opacity:.45}}

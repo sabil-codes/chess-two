@@ -51,9 +51,11 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
       let html = `<div class="stack rise" style="--gap:16px">`;
       html += `<div class="card rise">`;
       html += `<div style="display:flex;align-items:center;gap:16px">`;
-      html += C2.avatar(data, 'lg');
+      const L = await C2.api('/api/users/' + encodeURIComponent(data.username) + '/look').catch(() => null);
+      const pic = L && (L.look.skin ? (/^(magnum|checkcaru|danny|ray)$/.test(L.look.skin) ? '' : 'skin_') + L.look.skin : (L.look.tier === 0 ? 'chud_' : L.look.tier === 1 ? 'normie_' : 't' + L.look.tier + '_') + L.look.body);
+      html += L ? `<img src="/avatars3d/pics/${C2.esc(pic)}-front.webp" alt="" width="86" height="120" style="flex:none;margin:-8px 0">` : C2.avatar(data, 'lg');
       html += `<div style="flex:1"><h2 style="margin:0">${C2.esc(data.username)}${data.country ? ' ' + C2.flag(data.country) : ''}${isMe ? ' <span class="pill">You</span>' : ''}</h2>`;
-      html += `<span class="muted">Joined ${joined}</span></div>`;
+      html += `${L ? `<div style="color:var(--brass-2);font-weight:600">${C2.esc(L.label)}${L.title ? ' \u00b7 ' + C2.esc(L.title) : ''}</div>` : ''}<span class="muted">Joined ${joined}</span></div>`;
       if (me && !isMe){
         const f = data.friend;
         const fb = f === 'friends' ? '<button class="btn ghost sm" data-a="unfriend">Remove friend</button>'
