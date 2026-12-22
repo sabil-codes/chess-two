@@ -12,10 +12,17 @@
     var A = window.ChessTwoAvatars, A3 = window.ChessTwoAvatar3D, T = window.THREE;
     if (!A || !window.C2) return;
     var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-    var small = innerWidth <= 700, stage = null, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var small = innerWidth <= 700, stage = null, RM = matchMedia('(prefers-reduced-motion: reduce)'), still = RM.matches, seen = null, c = null;
+    // low graphics turned on or off: the same avatar, as a picture or in 3D again
+    window.addEventListener('c2lite', function(){
+      if (!seen) return; var old = document.querySelector('.wl-dock'); still = RM.matches;
+      (window.C2LITE ? Promise.resolve() : window.C2.more()).then(function(){ return window.C2Lite.a3(); }).then(function(){
+        if (c) c.stop(); if (stage) try { stage.dispose(); } catch (e) {} if (old) old.remove(); A3 = window.ChessTwoAvatar3D; T = window.THREE; look(); dock(seen); }).catch(function(){});
+    });
+    // on a phone it is as big as a thumbnail: its picture (8 KB) does, not the 3D model and its moves (most of a megabyte)
+    function look(){ stage = A3 && (T || A3.lite) ? (!small && A3.createStage(T) || A3.pictureStage()) : null; }
     window.C2.ready(function(user){
-      // on a phone it is as big as a thumbnail: its picture (8 KB) does, not the 3D model and its moves (most of a megabyte)
-      stage = A3 && (T || A3.lite) ? (!small && A3.createStage(T) || A3.pictureStage()) : null;
+      look();
       var mine = A.specFor(user ? user.username : guestSeed(), 0), go = function(){ dock(mine); };
       if (user && window.C2.api) window.C2.api('/api/me/buddy').then(function(r){ if (r && r.buddy) mine = A.sanitize(r.buddy); go(); }, go);
       else go();
@@ -44,9 +51,10 @@
 
     // your avatar, standing at the side of the home page: a link to the avatar creator
     function dock(mine){
+      seen = mine;
       if (!stage || document.querySelector('.wl-dock')) return;
       var a = document.createElement('a'); a.className = 'wl-dock'; a.href = '/character'; a.title = 'Your avatar';
-      var c = avatarCanvas(mine, 'front', small ? 60 : 84, small ? 80 : 112); a.appendChild(c.el); a.appendChild(document.createTextNode('Your avatar'));
+      c = avatarCanvas(mine, 'front', small ? 60 : 84, small ? 80 : 112); a.appendChild(c.el); a.appendChild(document.createTextNode('Your avatar'));
       document.body.appendChild(a);
     }
   });

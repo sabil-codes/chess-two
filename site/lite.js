@@ -1,23 +1,13 @@
 // Low graphics, part 2 of 2: the switch, the offer on a slow device, and the home page's still picture. Part 1 is
 // lite-head.js, which runs before each page; the server's part is server/lite.js. Loaded by site.js and by the game page.
 //   SquarelessLite.on            whether this page is running with low graphics
-//   SquarelessLite.set(true)     remembers the choice on this device (a cookie for a year) and opens the page again
+//   SquarelessLite.set(true)     turns it on now and remembers it on this device (C2Lite.choose in lite-head.js)
 (() => {
   'use strict';
   if (window.SquarelessLite) return;
-  const on = !!window.C2LITE, KEY = 'squareless-lite', $ = id => document.getElementById(id);
+  const L = window.C2Lite; if (!L) return; // not the website
+  const KEY = 'squareless-lite', $ = id => document.getElementById(id);
   const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-  const once = (k, v) => { try { const had = sessionStorage.getItem(k); if (v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); return had; } catch (e) { return v ? '1' : null; } };
-
-  async function remember(want){
-    put(KEY, want ? '1' : '0');
-    try {
-      const r = await fetch('/api/lite', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ on: want }), credentials: 'same-origin' });
-      if (!r.ok) throw 0;
-    } catch (e) { document.cookie = 'c2_lite=' + (want ? 1 : 0) + ';path=/;max-age=31536000;samesite=lax'; } // no connection: the page can do it too
-  }
-  function again(){ const u = new URL(location.href); u.searchParams.delete('lite'); if (u.href === location.href) location.reload(); else location.replace(u.href); }
-  async function set(want){ await remember(want); once('squareless-lite-said', want ? 'on' : 'off'); again(); }
 
   // a link with ?lite=1 or ?lite=0: the server has set it already, so only note it and tidy the address
   const asked = new URLSearchParams(location.search).get('lite');
@@ -25,7 +15,6 @@
     put(KEY, asked);
     try { const u = new URL(location.href); u.searchParams.delete('lite'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) {}
   }
-  else if (get(KEY) === '1' && !on && !once('squareless-lite-again', '1')) set(true); // the cookie was cleared, the choice was not
 
   const css = document.createElement('style');
   css.textContent = `.lite-link{font:inherit;color:var(--muted,#91a29b);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.lite-link:hover{color:var(--ink,#e9efeb)}
@@ -41,43 +30,36 @@ html.lite :is([data-item^="gear:"],[data-item^="emotes:"]) .kit-preview,html.lit
 html.lite .wt-ring{height:auto;border:0;background:none;display:grid;gap:8px}html.lite .wt-ring:not(:has(.wt-say:not([hidden]))){display:none}html.lite .wt-say{position:static;margin:0}`;
   document.head.append(css);
 
-  // ---------- the switch ----------
-  const word = () => 'Low graphics: ' + (on ? 'on' : 'off');
-  function link(text){ const b = document.createElement('button'); b.type = 'button'; b.className = 'lite-link'; b.textContent = text; b.addEventListener('click', () => { b.disabled = true; set(!on); }); return b; }
+  // ---------- the other places of the switch: the footer, Play, the account page, the board's panel. The one at the top of
+  // the page is sent with it (server/lite.js). All of them are answered by lite-head.js; here they only get their words. ----------
+  const words = [];
+  function button(cls, off, onText){ const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.dataset.liteSwitch = ''; b.setAttribute('role', 'switch'); words.push(() => { b.textContent = L.on ? onText : off; }); return b; }
   function site(){
     const nav = document.querySelector('.foot nav');
-    if (nav && !nav.querySelector('.lite-link')){ const b = link(word()); b.id = 'lite-switch'; b.setAttribute('aria-pressed', String(on)); b.title = on ? 'Turn the 3D and the effects back on' : 'For slow computers: no 3D fighters, scenery or effects'; nav.append(b); }
+    if (nav && !nav.querySelector('.lite-link')){ const b = button('lite-link', 'Low graphics: off', 'Low graphics: on'); b.id = 'lite-switch'; b.title = 'For slow computers: no 3D, no fighters, no effects'; nav.append(b); }
     if (/^\/play(\.html)?\/?$/.test(location.pathname) && $('intro')){
-      const p = document.createElement('p'); p.className = 'muted'; p.style.fontSize = '14px';
-      p.append(on ? 'Low graphics is on: the full game, without the 3D and the effects. ' : 'Slow computer? ', link(on ? 'Turn it off' : 'Turn on low graphics')); $('intro').after(p);
+      const p = document.createElement('p'), t = document.createElement('span'); p.className = 'muted'; p.style.fontSize = '14px';
+      words.push(() => { t.textContent = L.on ? 'Low graphics is on: the full game, without the 3D and the effects. ' : 'Slow computer? '; }); p.append(t, button('lite-link', 'Turn on low graphics', 'Turn it off')); $('intro').after(p);
     }
     if (/^\/account(\.html)?\/?$/.test(location.pathname) && $('pwform')){
       const c = document.createElement('section'); c.className = 'card auth stack'; c.style.cssText = '--gap:12px;max-width:440px;margin:6vh auto 0';
       c.innerHTML = '<div class="stack" style="--gap:6px"><span class="eyebrow">This device</span><h3>Low graphics</h3><p class="muted">For slow computers. The whole game, without the 3D fighters, the scenery and the effects.</p></div>';
-      const b = link(on ? 'Turn it off' : 'Turn it on'); b.className = 'btn' + (on ? '' : ' primary'); c.append(b); $('pwform').after(c);
+      c.append(button('btn', 'Turn it on', 'Turn it off')); $('pwform').after(c);
     }
-    if (on) home();
-    const said = once('squareless-lite-said'); if (said && window.C2 && C2.toast) C2.toast(said === 'on' ? 'Low graphics is on. The switch is at the bottom of every page.' : 'Low graphics is off.');
+    const b = $('lite-btn'); if (b){ b.hidden = false; b.dataset.liteSwitch = ''; b.setAttribute('role', 'switch'); b.removeAttribute('aria-pressed'); words.push(() => { b.textContent = 'Low graphics ' + (L.on ? 'on' : 'off'); }); }
   }
-  // the board's own button, beside Sound and Music. A game that is going on is never cut off.
-  function board(){
-    const b = $('lite-btn'), G = window.ChessTwo && window.ChessTwo.G; if (!b || !G) return;
-    let next = on;
-    const live = () => G.st.running && !G.st.over, online = () => !$('rk-live').hidden;
-    const show = () => {
-      b.textContent = next === on ? 'Low graphics ' + (on ? 'on' : 'off') : live() ? 'Low graphics ' + (next ? 'on' : 'off') + ' after this game' : 'Reload to turn low graphics ' + (next ? 'on' : 'off');
-      b.setAttribute('aria-pressed', String(next)); };
-    b.hidden = false; show();
-    b.addEventListener('click', async () => {
-      if (next !== on && !live()) return again();
-      next = !next; await remember(next); if (next !== on && !live() && !online()) return again(); show();
-    });
-    setInterval(() => { if (next !== on) show(); }, 1000);
+  function turned(){
+    for (const w of words) w();
+    L.paint(); home(L.on); if (!L.on && window.C2 && C2.more && location.pathname !== '/story') C2.more(); // what was left out comes now
+    for (const o of document.querySelectorAll('.lite-offer')) o.remove();
   }
 
   // ---------- the home page: a still throw where the 3D board was ----------
-  function home(){
-    const box = $('hero-3d'), K = window.ChessTwoKits; if (!box || !K || box.querySelector('.lite-hero')) return;
+  let homeWords = null;
+  function home(on){
+    const box = $('hero-3d'), K = window.ChessTwoKits, had = box && box.querySelector('.lite-hero'); if (!box) return;
+    if (!on){ if (had) had.remove(); if (homeWords){ for (const [e, t] of homeWords) e.textContent = t; homeWords = null; } return; }
+    if (!K || had) return;
     const cv = document.createElement('canvas'), S = 1120; cv.className = 'lite-hero'; cv.width = S; cv.height = S * .86; box.append(cv);
     const x = cv.getContext('2d'), put = (type, side, X, Y, r) => {
       x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(X, Y + r * .82, r * .8, r * .2, 0, 0, 7); x.fill();
@@ -93,16 +75,14 @@ html.lite .wt-ring{height:auto;border:0;background:none;display:grid;gap:8px}htm
     box.setAttribute('aria-label', 'A white bishop about to be thrown at a black knight');
     // the demo below the fold stands still too, so its words say what is there
     const demo = document.querySelector('.l-watch'), h = demo && demo.querySelector('h2'), p = demo && demo.querySelector('.lede'), e = demo && demo.querySelector('.eyebrow');
+    homeWords = [e, h, p].filter(Boolean).map(x => [x, x.textContent]);
     if (e) e.textContent = 'The board'; if (h) h.textContent = 'One continuous board, no squares.';
     if (p) p.textContent = 'Every piece flies along its chess line at real speed and stops at the first thing it touches.';
   }
 
   // ---------- the offer: only on a device that looks slow, once, and never over a game ----------
-  function weak(){ // what the device says about itself
-    const n = navigator, c = n.connection || {};
-    if (n.deviceMemory && n.deviceMemory <= 2) return true;
-    if (n.hardwareConcurrency && n.hardwareConcurrency <= 2) return true;
-    if (c.saveData || /2g/.test(c.effectiveType || '')) return true;
+  function weak(){ // what the device says about itself (lite-head.js turns it on for those by itself), and how it draws
+    if (L.weak()) return true;
     try { // a graphics card that is only pretended by the processor
       const gl = document.createElement('canvas').getContext('webgl'); if (!gl) return true;
       const i = gl.getExtension('WEBGL_debug_renderer_info'), name = String(gl.getParameter(i ? i.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), l = gl.getExtension('WEBGL_lose_context'); if (l) l.loseContext();
@@ -118,23 +98,29 @@ html.lite .wt-ring{height:auto;border:0;background:none;display:grid;gap:8px}htm
   });
   const middle = () => { const g = window.ChessTwo && window.ChessTwo.G; return !!(g && g.st.running && !g.st.over) || !!document.querySelector('.wl,dialog[open],.pv:not([hidden]),.rku,.clip-sheet') || document.body.classList.contains('filming'); };
   async function look(){
-    if (on || get(KEY) !== null || navigator.webdriver || /Headless/.test(navigator.userAgent)) return; // chosen before, or a test
+    if (L.weakly) return note();
+    if (L.on || get(KEY) !== null || navigator.webdriver || /Headless/.test(navigator.userAgent)) return; // chosen before, or a test
     await wait(2500); let slow = weak();
     for (let i = 0, bad = 0; !slow && i < 6; i++){ bad = await pace() > 40 ? bad + 1 : 0; slow = bad > 1; if (!slow) await wait(bad ? 1000 : 12000); }
     if (!slow) return;
     while (middle() || document.hidden) await wait(1500);
     if (get(KEY) === null) offer();
   }
-  function offer(){
+  // low graphics came on by itself: say so once, with the way back
+  async function note(){
+    while (middle() || document.hidden) await wait(1500);
+    if (get(KEY) === 'auto') card('Low graphics is on', 'This looks like a slower device, so the 3D, the fighters and the effects are off. The game is the same.', 'Keep it', '1', 'Full graphics', '0');
+  }
+  const offer = () => card('Is this running slowly?', 'Low graphics keeps the whole game and drops the 3D fighters, the scenery and the effects. You can switch back any time.', 'Turn it on', '1', 'No thanks', '0');
+  function card(head, text, a, av, b, bv){
     const d = document.createElement('section'); d.className = 'lite-offer'; d.setAttribute('role', 'region'); d.setAttribute('aria-label', 'Low graphics');
-    d.innerHTML = '<b>Is this running slowly?</b><p>Low graphics keeps the whole game and drops the 3D fighters, the scenery and the effects. You can switch back any time.</p><div><button type="button" class="go">Turn it on</button><button type="button">No thanks</button></div>';
-    const [yes, no] = d.querySelectorAll('button');
-    yes.addEventListener('click', () => { yes.disabled = true; set(true); }); no.addEventListener('click', () => { put(KEY, '0'); d.remove(); });
+    d.innerHTML = `<b>${head}</b><p>${text}</p><div><button type="button" class="go">${a}</button><button type="button">${b}</button></div>`;
+    [av, bv].forEach((v, i) => d.querySelectorAll('button')[i].addEventListener('click', () => { d.remove(); L.choose(v === '1'); }));
     document.body.append(d);
     const t = setInterval(() => { if (!d.isConnected) clearInterval(t); else d.hidden = middle(); }, 500); // a game that starts gets the screen
   }
 
-  window.SquarelessLite = { on, set, weak, offer, look };
-  const go = () => { site(); board(); look(); };
+  window.SquarelessLite = { get on(){ return L.on; }, set: L.choose, weak, offer, look };
+  const go = () => { site(); turned(); addEventListener('c2lite', turned); look(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();

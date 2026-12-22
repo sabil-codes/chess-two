@@ -229,7 +229,7 @@ select:focus,input[type=text]:focus,textarea:focus{outline:none;border-color:var
 #sitebar-me{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .sitebar .sp{flex:1}
 @media (max-width:860px){.sitebar a.opt{display:none}.sitebar{gap:16px;padding:0 14px}}
-@media (max-width:480px){.sitebar a.home{font-size:0;gap:0}}
+@media (max-width:480px){.sitebar a.home{font-size:0;gap:0;margin-right:0}.sitebar{gap:10px;padding:0 10px}}
 body.onsite .arena{width:min(calc(100vw - 410px),calc(100dvh - 196px),700px)}
 body.onsite.avs .arena{width:min(calc(100vw - 410px - var(--bw)),calc(100dvh - 196px),700px)}
 body.onsite .panel{top:76px;max-height:calc(100dvh - 96px)}
@@ -284,7 +284,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
 <body>
 <nav class="sitebar" id="sitebar" hidden>
   <a class="home" href="/"><img src="/icons/mark.svg" width="26" height="26" alt="" loading="lazy">Squareless Chess</a><a href="/play">Play</a><a class="opt" href="/daily">Daily</a><a class="opt" href="/puzzles">Puzzles</a><a class="opt" href="/story">Story</a><a class="opt" href="/leaderboard">Leaderboard</a><a href="/friends">Friends</a><a class="opt" href="/rules">How to play</a>
-  <span class="sp"></span><a id="sitebar-me" href="/login">Log in</a>
+  <span class="sp"></span><!--lite-switch--><a id="sitebar-me" href="/login">Log in</a>
 </nav>
 <div id="slash" aria-hidden="true"></div>
 <div class="sr" id="call-say" role="status" aria-live="assertive"></div>
@@ -532,7 +532,8 @@ const GFONT = '"Segoe UI Symbol","Apple Symbols","DejaVu Sans","Noto Sans Symbol
 const AI = window.ChessTwoAI;
 const DIFF = AI.LEVELS;
 // low graphics (site/lite-head.js): flat board, no scenery, no boxing beside it, and only as many frames as the game needs
-const LITE = !!window.C2LITE;
+// It can be turned on and off in the middle of a game: see liteTurn() by the loop. The rules, the clocks and the connection never notice.
+let LITE = !!window.C2LITE;
 let liteAt = -1e9, liteTouch = 0, liteGap = 16, liteSlow = false, liteSkip = false; // see liteDue()
 const C = {felt:'#3a5675',felt2:'#1d2b40',ivory:'#f2eee2',ebony:'#2a2521',brass:'#c4952b',hit:'#e0533d',chalk:'rgba(240,236,220,'};
 
@@ -1053,7 +1054,7 @@ function callWho(){
 }
 function callView(){
   const f = FLIP(), box = B3 && canvas.getBoundingClientRect();
-  return {U, bottom:bottomSide(), still:INTRO_STILL, kings:pieces.filter(p => p.alive && p.type === 'k').map(p => ({side:p.side, x:f ? N-p.x : p.x, y:f ? N-p.y : p.y})),
+  return {U, bottom:bottomSide(), still:introStill(), kings:pieces.filter(p => p.alive && p.type === 'k').map(p => ({side:p.side, x:f ? N-p.x : p.x, y:f ? N-p.y : p.y})),
     spot:B3 ? y => { const a = B3.project(4,y,0), l = B3.project(3.5,y,0), r = B3.project(4.5,y,0); return {y:a.y-box.top, k:clamp((r.x-l.x)/U,.7,1.15)}; } : null};
 }
 let callOn = null; // made once site/calls.js is here; without it the board just stays quiet
@@ -1207,8 +1208,8 @@ function drawScreen(){
 
 // ================= intro: the squared board melts into the continuous one =================
 const START_T = 2.4, BOOT_T = 2.6;
-const INTRO_STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let boot = INTRO_STILL ? 1 : 0;
+const STILL_ASK = matchMedia('(prefers-reduced-motion: reduce)'), introStill = () => STILL_ASK.matches;
+let boot = introStill() ? 1 : 0;
 const ease = t => t < .5 ? 4*t*t*t : 1-((-2*t+2)**3)/2; // ease-in-out cubic
 const seg = (k, a, b) => clamp((k-a)/(b-a),0,1);
 // Five ways a classic lined chessboard turns into Squareless Chess's open field. 'eclipse' is the rare one; it gets
@@ -2463,12 +2464,13 @@ function storyPieces(){
 }
 // the weekly boss (?boss=1): the server plays it and keeps its health (server/boss.js); this page only shows it
 // (site/bosses.js its lines, site/boss3d.js its head in the ring)
+const boss3dLoad = () => heavyScript(ASSET('boss3d.js')).then(buddyRefresh).catch(() => {});
 const bossLook = b => window.ChessTwoBoss3D && b ? Object.assign(AVS().sanitize(b), {dye:b.dye, boss:b.boss, voice:'boss-'+b.boss}) : null;
 function bossHp(d){ const p = Math.ceil(d.hp.left/d.hp.max*100); return 'Everyone\u2019s health bar: <b>'+p+'%</b> left ('+d.hp.left+' of '+d.hp.max+')'; }
 function bossBegin(){
   const g = NET.ranked, id = g.boss.id, bar = el('story-banner');
   bar.hidden = false; bar.innerHTML = '<b>Weekly boss</b> \u00b7 '+C2esc(g.black.username);
-  if (!LITE) loadScript(ASSET('boss3d.js')).then(buddyRefresh).catch(() => {});
+  if (!LITE) boss3dLoad();
   loadScript(ASSET('bosses.js')).then(() => {
     const B = window.SquarelessBosses.map[id], V = window.SquarelessVoices; if (!B) return;
     if (V && V.PROFILES) V.PROFILES['boss-'+id] = B.voice;
@@ -2513,16 +2515,23 @@ if ('IntersectionObserver' in window) new IntersectionObserver(es => { battleSee
 let battleAcc = 1, budTime = 0, emoteAt = 0, rival = null, MY_AV = null, AVSTAGE = LITE ? false : null, AVLOAD = null;
 const AVR = {w:null, b:null}; // built 3D avatars: {key, av}
 const CHS = () => window.ChessTwoCharacters, PLS = () => window.ChessTwoParodyLines, AVS = () => window.ChessTwoAvatars;
-['calls.js','challenge.js','avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','fight-sfx.js','voices.js','story.js','music.js','sound-panel.js','art/index.js','after-game.js','watch-share.js','game-setup.js','game-record.js'].concat(POS_ASKED ? ['record.js'] : []).forEach(f => {
-  if (LITE && /^(?:intros|avatar3d|fight-sfx|art\/index)\.js$/.test(f)) return; // the show, not the game
+const SHOW = ['intros.js','avatar3d.js','fight-sfx.js','art/index.js'], partsIn = new Set(); // what low graphics leaves out until it is turned off
+function partScript(f){
+  if (partsIn.has(f)) return; partsIn.add(f);
   const sc = document.createElement('script');
   sc.src = ASSET(f); sc.onload = () => { storyInit(); setupInit(); posInit(); buddyRefresh(); applyBoard(); }; sc.onerror = () => {};
   document.head.appendChild(sc);
+}
+['calls.js','challenge.js','avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','fight-sfx.js','voices.js','story.js','music.js','sound-panel.js','art/index.js','after-game.js','watch-share.js','game-setup.js','game-record.js'].concat(POS_ASKED ? ['record.js'] : []).forEach(f => {
+  if (LITE && SHOW.includes(f)) return; // the show, not the game
+  partScript(f);
 });
 // Three.js for the avatars, loaded after the page is up (the 3D board view shares it)
-function avatarsReady(){
+// Low graphics ends a heavy download that is under way (C2Lite.get in site/lite-head.js); asked: the player pressed 3D, so it comes anyway
+const heavyScript = (src, asked) => (window.C2Lite ? window.C2Lite.get(src, !!asked) : Promise.resolve()).then(() => loadScript(src));
+function avatarsReady(asked){
   if (window.THREE) return Promise.resolve();
-  if (!AVLOAD) AVLOAD = new Promise((ok, bad) => { const s = document.createElement('script'); s.src = ASSET('vendor/three.min.js'); s.onload = ok; s.onerror = e => { AVLOAD = null; bad(e); }; document.head.appendChild(s); });
+  if (!AVLOAD) AVLOAD = heavyScript(ASSET('vendor/three.min.js'), asked).catch(e => { AVLOAD = null; throw e; });
   return AVLOAD;
 }
 const myPerks = () => SITE_USER && Array.isArray(SITE_USER.perks) ? SITE_USER.perks : [];
@@ -2546,7 +2555,7 @@ function buddyRefresh(){
   for (const n of ['w','b']){ el('buddy-'+n).hidden = el('bmini-'+n).hidden = !BUD[n]; if (!BUD[n]) BEM[n] = null; }
   // the tier and title under each name, in games against other players
   for (const n of ['w','b']){ const b = BUD[n], k = A && b && b.rank && (NET || n === mySide()) ? A.STEPS[b.rank] : null, t = k && b.title && A.titleMap[b.title]; el('rank-'+n).hidden = !k; if (k) el('rank-'+n).textContent = k.label+(t ? ' \u00b7 '+t.name : ''); }
-  el('battle').hidden = LITE || !(BUD.w || BUD.b);
+  el('battle').hidden = LITE || AVSTAGE === false || !(BUD.w || BUD.b);
   document.body.classList.toggle('avs', !!(BUD.w || BUD.b) && AVSTAGE !== false); // room for the avatar column (none without WebGL)
   el('rival-wrap').hidden = st.mode === 'pvp' || !!NET || !!STORY;
   el('rival').value = RIVAL;
@@ -2554,7 +2563,7 @@ function buddyRefresh(){
   note.hidden = !rivalOn() && !Object.values(BUD).some(b => b && C && C.costumeMap[b.skin]);
   if (C) note.textContent = STORY ? STORY.o.parody_note : C.PARODY_NOTE;
   if (rivalOn() && !(NET && NET.ranked)) el('name-'+(mySide() === 'w' ? 'b' : 'w')).textContent = STORY ? STORY.o.name : C && C.costumeMap[RIVAL] ? C.costumeMap[RIVAL].name : 'Rival';
-  if (A && (BUD.w || BUD.b) && !LITE) avatarsReady().catch(() => {});
+  if (A && (BUD.w || BUD.b) && !LITE && AVSTAGE !== false) avatarsReady().catch(() => {});
   emoteBar();
 }
 // the emotes you can use: the four basic ones, your packs, and a parody skin's catchphrase
@@ -2723,7 +2732,7 @@ function fightGuess(p){
 window.SquarelessFightOpts = {live:() => !st.paused && !!(st.running || st.over)};
 // the avatars for the 3D board: the boxing ring beside it shows them now, in both views, so the board keeps the room
 function avatars3d(){
-  if (AVSTAGE && AVSTAGE.drawBattle) return null;
+  if (LITE || AVSTAGE && AVSTAGE.drawBattle) return null;
   const me = mySide(), them = me === 'w' ? 'b' : 'w', out = {};
   for (const [slot, n] of [['near', me], ['far', them]]){
     const av = avatarFor(n);
@@ -2764,7 +2773,7 @@ let GSI = null;
 function gsiStart(online){
   const L = window.ChessTwoIntros, q = new URLSearchParams(location.search).get('gsi');
   const id = q || (SITE_USER && SITE_USER.equipped_intro) || '';
-  GSI = L && L.map[id] && !INTRO_STILL ? {I:L.map[id], t:0, k:online ? Math.max(1,L.map[id].dur/2.8) : 1} : null;
+  GSI = L && L.map[id] && !introStill() ? {I:L.map[id], t:0, k:online ? Math.max(1,L.map[id].dur/2.8) : 1} : null;
   return GSI ? GSI.I.dur/GSI.k : 0;
 }
 function gsiEnv(three){
@@ -2791,14 +2800,15 @@ function drawGsi(three){
 // Pointers still land on the 2D canvas; toBoard asks the 3D view where they meet the board, so aim, launch, rules,
 // energy and online requests are exactly the 2D ones. Without WebGL the page stays 2D.
 const VIEW_KEY = 'chess-two-view';
-let VIEW = '2d', B3 = null, b3Load = null, b3Fail = false;
+let VIEW = '2d', B3 = null, b3Load = null, b3Fail = false, lite3d = false; // lite3d: low graphics closed the 3D board, so it opens again after it
 function loadScript(src){
   return new Promise((ok, bad) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = () => bad(new Error('could not load '+src)); document.head.appendChild(sc); });
 }
 function load3d(){
-  if (!b3Load) b3Load = avatarsReady() // Three.js once, shared with the players
-    .then(() => window.ChessTwoPieces3D ? null : loadScript(ASSET('pieces3d.js')).catch(() => {})) // without it the board falls back to plain pieces
-    .then(() => window.ChessTwoBoard3D ? null : loadScript(ASSET('board3d.js')));
+  if (!b3Load) b3Load = avatarsReady(LITE) // Three.js once, shared with the players; in low graphics only a press on 3D gets here
+    .then(() => window.ChessTwoPieces3D ? null : heavyScript(ASSET('pieces3d.js'),LITE).catch(() => {})) // without it the board falls back to plain pieces
+    .then(() => window.ChessTwoBoard3D ? null : heavyScript(ASSET('board3d.js'),LITE))
+    .catch(e => { b3Load = null; throw e; });
   return b3Load;
 }
 function syncViewUi(){
@@ -2826,9 +2836,9 @@ function setView(v, save){
     try { b = window.ChessTwoBoard3D.create(canvas.parentNode,{N, surface:LITE ? 512 : 1024, low:LITE, onLost:() => view3dFailed('3D view stopped (graphics reset). Back to 2D.')}); } catch (e) { b = null; }
     if (!b) return view3dFailed('3D needs WebGL, which this browser has off. Showing 2D.');
     B3 = b; syncViewUi();
-  }).catch(() => view3dFailed('Couldn\u2019t load the 3D view. Showing 2D.'));
+  }).catch(() => { if (VIEW === '3d') view3dFailed('Couldn\u2019t load the 3D view. Showing 2D.'); });
 }
-for (const b of document.querySelectorAll('#viewsw button')) b.addEventListener('click', () => setView(b.dataset.view,!LITE));
+for (const b of document.querySelectorAll('#viewsw button')) b.addEventListener('click', () => { lite3d = false; setView(b.dataset.view,!LITE); });
 // how a piece looks right now: dimmed while resting, ready to launch, or its cooldown (0..1, -1 for none)
 function look3d(p){
   let ready = 0, cd = -1;
@@ -2884,7 +2894,7 @@ function rkBegin(game){
   rkStatus(rkPlaying());
   if (game.arena) rkStatus(rkPlaying()+' Make your first move within '+Math.round(game.arena.firstMoveMs/1000)+' seconds, or the game goes to your opponent.');
   el('chat-log').textContent = '';
-  if (!INTRO_STILL){ if (gsiStart(true)) boot = 1; else { boot = 0; introStart(); } } // an equipped intro, else the opening, under the server's 3 s countdown
+  if (!introStill()){ if (gsiStart(true)) boot = 1; else { boot = 0; introStart(); } } // an equipped intro, else the opening, under the server's 3 s countdown
   if (game.boss) bossBegin();
   buddyRefresh(); battleMusic();
 }
@@ -3015,8 +3025,9 @@ const hashCode = (location.hash.match(/^#play-([a-z0-9]{5})$/) || [])[1];
 // sound effects (site/sfx.js) and voices (site/voices.js), when they have loaded
 const SFX = (n, k) => { if (!soundOn) return; try { window.SquarelessSfx && window.SquarelessSfx.play(n, k); } catch (e) {} };
 const FX = (() => {
-  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let on = !LITE; if (!LITE) try { on = localStorage.getItem('chess-two-fx') !== 'off'; } catch (e) {}
+  const RM = matchMedia('(prefers-reduced-motion: reduce)'); // asked each time: low graphics counts as reduced motion
+  const wanted = () => { try { return localStorage.getItem('chess-two-fx') !== 'off'; } catch (e) { return true; } };
+  let on = !LITE && wanted();
   const INK_T = 2.6, TAU = Math.PI*2;
   const SIDE = {w:{core:'242,238,226',halo:'255,236,190'}, b:{core:'16,12,10',halo:'196,149,43'}};
   let T = 0, arr = null, shakeA = 0, lastOver = null, lastCk = {w:false,b:false};
@@ -3148,7 +3159,7 @@ const FX = (() => {
   }
   // ---------- drawing ----------
   function shake(){
-    if (!on || RM || shakeA <= 0) return;
+    if (!on || RM.matches || shakeA <= 0) return;
     const a = shakeA*U, ox = rnd(-a,a), oy = rnd(-a,a), s = 1+2.4*a/(U*N);
     ctx.translate(U*4+ox,U*4+oy); ctx.scale(s,s); ctx.translate(-U*4,-U*4);
   }
@@ -3256,7 +3267,8 @@ const FX = (() => {
     const b = el('fx-toggle'); if (b){ b.textContent = on ? 'Effects on' : 'Effects off'; b.setAttribute('aria-pressed',String(on)); }
   }
   const b = el('fx-toggle'); if (b) b.addEventListener('click',() => set(!on));
-  set(on); if (LITE && b) b.hidden = true; // Low graphics has its own button (site/lite.js)
+  function lite(){ set(!LITE && wanted()); if (b) b.hidden = LITE; } // Low graphics has its own switch
+  lite();
   // for the checks: how many 8-bit bits and callouts are live, and a demo burst (a streak and a check)
   const stats = () => ({pix: pix.length, calls: callOn ? callOn.list.length : 0, texts: callOn ? callOn.list.map(c => c.text) : [], list: callOn ? callOn.list : []});
   function demo(){ const n = N/2; bits(n,n,46,6,PAL8,1.1,.13,0); bits(n,n,110,7,PAL8,2.2,.12,4.5); call('check','b'); call('streak','w',2); shakeA = Math.max(shakeA,.22); }
@@ -3267,7 +3279,7 @@ const FX = (() => {
     for (const m of mem.values()) if (m.hov > .01 || T-m.wob < .8) return false;
     return true;
   }
-  return {step,shake,under,over,pieceIn,pieceOut,stats,demo,quiet,get shakeAmt(){ return on && !RM ? shakeA : 0; }};
+  return {lite,step,shake,under,over,pieceIn,pieceOut,stats,demo,quiet,get shakeAmt(){ return on && !RM.matches ? shakeA : 0; }};
 })();
 // ================= FX LAYER END =================
 
@@ -3295,7 +3307,7 @@ let last = performance.now(), idlePairs = null;
 // low graphics: the game itself runs on every frame, but the picture is drawn again only when it can have changed: at full
 // speed while something moves or is being aimed, 12 times a second in a quiet real-time game, 4 times in a quiet turn game
 // (the clocks). On a device that can't keep up, every other picture of a moving board is left out too.
-if (LITE) for (const n of ['pointermove','pointerdown','pointerup','keydown','resize','click']) addEventListener(n,() => { liteTouch = performance.now(); },{capture:true, passive:true});
+for (const n of ['pointermove','pointerdown','pointerup','keydown','resize','click']) addEventListener(n,() => { liteTouch = performance.now(); },{capture:true, passive:true});
 function liteDue(t, gap){
   const now = performance.now();
   if (boot < 1 || st.aim || st.qte || st.cq || st.msg || st.count > 0 || parts.length || COACH || (callOn && callOn.list.length) || anyMoving()) liteTouch = now;
@@ -3304,6 +3316,35 @@ function liteDue(t, gap){
   if (busy ? liteSlow && (liteSkip = !liteSkip) : t-liteAt < (st.running && !st.over && !st.paused && !turns() ? 80 : 240)) return false;
   liteAt = t; return true;
 }
+// Low graphics turned on or off while the page is open. On: the effects, the fighters and the 3D board are gone at once; only
+// what changes the size of the board waits, and only while a piece is being aimed. Off: the sharp picture and the effects are
+// back at once; the fighters and the 3D view are heavy to build and move the board, so they come back at a quiet moment: in a
+// turn game when nothing is picked up or moving, in a real-time game after it.
+let liteNext = null;
+const liteLoose = () => !(st.drag || st.sel && st.aim);
+function liteTurn(){
+  const was = LITE; LITE = !!window.C2LITE; if (LITE === was) return;
+  liteTouch = performance.now(); liteAt = -1e9; liteField = null; liteSlow = liteSkip = false; liteGap = 16;
+  FX.lite();
+  if (LITE){
+    GSI = null; for (const n of document.querySelectorAll('.vs')) n.remove(); el('ov-rain').innerHTML = '';
+    if (boot < 1){ boot = 1; introDone(); }
+    if (VIEW === '3d') lite3d = true; if (!B3) VIEW = '2d'; // a 3D board on its way is called off
+    if (AVSTAGE) try { AVSTAGE.dispose(); } catch (e) {}
+    AVSTAGE = false; el('battle').hidden = true;
+    for (const n of ['w','b']) if (AVR[n]){ try { AVR[n].av.dispose(); } catch (e) {} AVR[n] = null; }
+    liteNext = () => { if (!liteLoose()) return false; if (B3) setView('2d'); else syncViewUi(); buddyRefresh(); resize(); return true; };
+  } else {
+    for (const f of SHOW) partScript(f);
+    liteNext = () => {
+      if (st.running && !st.over && (!turns() || !liteLoose() || st.sel || anyMoving() || st.count > 0)) return false;
+      AVSTAGE = null; if (NET && NET.ranked && NET.ranked.boss) boss3dLoad(); buddyRefresh(); if (lite3d && VIEW === '2d') setView('3d'); return true; };
+    if (st.running && !st.over && !turns()) st.msg = {text:'The fighters are back after this game',x:4,y:4,t:2.2};
+  }
+  resize(); if (liteNext()) liteNext = null;
+  try { draw(); } catch (e) {} // the new size starts empty, so it is filled before it is shown
+}
+addEventListener('c2lite',liteTurn);
 const attackKey = (e, m) => pieces.indexOf(e)+'>'+pieces.indexOf(m);
 // STAMP.n goes up whenever something that decides an attack changes (and twice a second, to be safe). Working out every
 // attack is the most expensive thing the page did on a waiting board, sixty times a second for the same answer.
@@ -3372,6 +3413,7 @@ function frame(t){
   if (GSI && (GSI.t += dt)*GSI.k >= GSI.I.dur) GSI = null;
   buddyTick(dt);
   if (CLIPS) try { CLIPS.tick(dt); } catch (e) { CLIPS = null; }
+  if (liteNext && liteNext()) liteNext = null;
   if (st.msg){ st.msg.t -= dt; if (st.msg.t <= 0) st.msg = null; }
   restSkip = !LITE && !restSkip && !B3 && boardAtRest();
   const show = LITE ? liteDue(t,gap) : !restSkip;

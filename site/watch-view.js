@@ -95,10 +95,10 @@
         rings: rings.map(r => ({ x: r.x, y: r.y, t: (t - r.at) / 600 })), highlight: s && s.l ? { pts: s.l.p.map(q => [X(q[0]), X(q[1])]) } : null });
       const U = o.board.width / 8;
       for (const u of units) if (u.alive && u.type === 'k' && inCheck.includes(u.side)){ g.strokeStyle = '#e0533d'; g.lineWidth = U * .06; g.beginPath(); g.arc(u.x * U, u.y * U, U * .58, 0, 7); g.stroke(); }
-      if (calls && calls.list.length) calls.draw(g, { U, bottom: near, kings: units.filter(u => u.alive && u.type === 'k'), still });
+      if (calls && calls.list.length) calls.draw(g, { U, bottom: near, kings: units.filter(u => u.alive && u.type === 'k'), still: still() });
     }
 
-    const still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const still = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
     // ================= the boxing match: it hears about the game like the one on the game page =================
     const freshFight = () => ({ t0: 0, over: null, em: { w: null, b: null }, n: { w: 0, b: 0 }, at: { w: -9, b: -9 }, chk: { w: false, b: false }, av: { w: null, b: null } });
@@ -109,12 +109,19 @@
       const mine = game;
       try {
         await Promise.all([script('/vendor/three.min.js'), script('/avatars.js'), script('/characters.js')]); await script('/avatar3d.js');
+        if (window.C2LITE) return; if (window.C2Lite) await window.C2Lite.a3();
         const A3 = window.ChessTwoAvatar3D; if (!stage) stage = A3.createStage(window.THREE) || A3.pictureStage();
         if (game !== mine) return;
         for (const n of ['w', 'b']){ const spec = game.buddies && game.buddies[n] || window.ChessTwoAvatars.specFor((n === 'w' ? game.white : game.black).username, 0); fight.av[n] = A3.build(window.THREE, spec, window.ChessTwoAvatars); }
         fight.t0 = time;
       } catch (e) { console.warn('fighters', e); }
     }
+    // low graphics turned on or off while watching: the match goes on, with or without its fighters
+    const turned = () => {
+      if (!window.C2LITE){ if (game) loadFighters(); return; }
+      for (const n of ['w', 'b']){ if (fight.av[n]) try { fight.av[n].dispose(); } catch (e) {} fight.av[n] = null; } if (stage) try { stage.dispose(); } catch (e) {} stage = null; dirty = true;
+    };
+    addEventListener('c2lite', turned);
     function blows(i, lived, moved, alive, mv, p){
       const by = foe(p[1]);
       if (lived && !alive){ fight.n[by] = time - fight.at[by] < 3 ? fight.n[by] + 1 : 1; fight.at[by] = time; if (p[0] !== 'k') tell('capture', { by: slot(by), power: BLOW[p[0]] || 1, streak: fight.n[by] }); }
@@ -154,7 +161,7 @@
     connect();
     return {
       react(r){ if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: 'react', r })); },
-      close(){ closed = true; cancelAnimationFrame(raf); try { ws.close(); } catch (e) {} },
+      close(){ closed = true; removeEventListener('c2lite', turned); cancelAnimationFrame(raf); try { ws.close(); } catch (e) {} },
       get stage(){ return stage; },
     };
   }

@@ -3,7 +3,7 @@
   'use strict';
   const cv = document.getElementById('demo'), E = window.ChessTwoEngine;
   if (!cv || !E || !window.C2Board) return;
-  const board = C2Board(cv), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const board = C2Board(cv), RM = matchMedia('(prefers-reduced-motion: reduce)');
   let g, rings = [], next = { w: 1, b: 1.6 }, endT = 0;
   function fresh(){
     g = E.createGame({ params: Object.assign({}, E.DEFAULTS, { timing: 'realtime', energyStart: 6, checkTime: 0, qteTime: 0 }),
@@ -30,8 +30,10 @@
     for (const r of rings) r.t += dt * 1.6;
     rings = rings.filter(r => r.t < 1);
     board.draw(g, { rings });
-    if (!still) requestAnimationFrame(frame);
+    if (!RM.matches) requestAnimationFrame(frame); else on = false;
   }
   fresh();
-  if (still) board.draw(g); else requestAnimationFrame(frame);
+  // low graphics can turn motion off and on while the page is open
+  let on = !RM.matches; if (on) requestAnimationFrame(frame); else board.draw(g);
+  addEventListener('c2lite', () => { if (!on && !RM.matches){ on = true; last = performance.now(); requestAnimationFrame(frame); } });
 })();

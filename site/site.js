@@ -218,7 +218,7 @@
       <span class="pts-badge" id="online-pill" title="Players online"><i aria-hidden="true"></i><span id="online-num">2,400+</span> online</span>
       <div class="account">${whoHTML}</div>
     </div>`;
-    document.body.prepend(bar);
+    const strip = document.querySelector('.lite-bar'); if (strip) strip.after(bar); else document.body.prepend(bar); // under the Low graphics line
     allIn.then(() => pageMusic(bar));
     // phones: the four places people go most, and Menu for everything else
     const tabs = document.createElement('nav');
@@ -344,9 +344,25 @@
   C2.ready = fn => C2.user.then(fn);
   // Scripts a page is usable without (the 3D ones), marked <script type="c2/later" src="...">: the browser skips them, and
   // they load here, in their order, once the page has filled itself in. C2.later resolves when each has loaded or failed.
-  C2.later = C2.user.then(() => new Promise(ok => setTimeout(ok, 0))).then(() => Promise.all([...document.querySelectorAll('script[type="c2/later"]')].map(tag => new Promise(ok => {
-    const s = document.createElement('script'); s.async = false; s.onload = s.onerror = ok; s.src = tag.getAttribute('src'); document.head.append(s);
-  }))));
+  // Low graphics (site/lite-head.js) leaves the heavy ones out, also when it is turned on while they are on their way; C2.more()
+  // fetches what was left out once it is turned off again.
+  const laterIn = new Set();
+  let moreIn = Promise.resolve();
+  C2.more = () => moreIn = moreIn.then(loadMore, loadMore); // one round at a time
+  async function loadMore(){
+    const L = window.C2Lite, low = () => !!(L && L.on);
+    const jobs = [...document.querySelectorAll('script[type="c2/later"]')].filter(t => !laterIn.has(t)).map(tag => {
+      const src = tag.getAttribute('src'), avatars = /^\/avatar3d\.js/.test(src), heavy = !!L && (avatars || L.heavy(src));
+      return { tag, src, avatars, heavy, got: heavy ? L.get(src).catch(() => {}) : null }; // all at once; they run in their order below
+    });
+    for (const j of jobs){
+      await j.got; if (j.heavy && low() && !j.avatars) continue;
+      laterIn.add(j.tag);
+      if (j.avatars && low()) await L.a3().catch(() => {});
+      else await new Promise(ok => { const s = document.createElement('script'); s.onload = s.onerror = ok; s.src = j.src; document.head.append(s); });
+    }
+  }
+  C2.later = C2.user.then(() => new Promise(ok => setTimeout(ok, 0))).then(C2.more);
   whenRead(async () => {
     let user = null;
     try { user = (await C2.api('/api/session')).user; } catch (e) {}

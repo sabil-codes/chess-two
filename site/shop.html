@@ -327,7 +327,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     }
   }
 
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const RM = matchMedia('(prefers-reduced-motion: reduce)'); let ticking = !RM.matches; // low graphics can change it while the page is open
   let lastTs = performance.now();
   // only the cards on screen are drawn, and none while a preview covers them
   const eyes = 'IntersectionObserver' in window ? new IntersectionObserver(es => { for (const e of es) e.target._off = !e.isIntersecting; }, { rootMargin: '120px' }) : null;
@@ -336,7 +336,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   // the two ways into a card's preview (site/shop-preview.js); a click on the card itself opens it too
   const seeBtns = () => '<button class="btn sm" type="button" data-see="2d">See in 2D</button><button class="btn sm" type="button" data-see="3d">See in 3D</button>';
   function tick(ts){ if (covered()){ lastTs = ts; return requestAnimationFrame(tick); } drawAll(ts); try { perkDraw(Math.min(.05, (ts - lastTs) / 1000)); } catch (e) {} lastTs = ts; if (!reduced) requestAnimationFrame(tick); }
-  if (!reduced) requestAnimationFrame(tick); else setTimeout(() => perkDraw(1.2), 300);
+  if (ticking) requestAnimationFrame(tick); else setTimeout(() => perkDraw(1.2), 300);
 
   // what a buy or an equip does, for the cards and for the preview's bar alike. True when it went through.
   async function kitDo(act, kitId){
@@ -400,11 +400,19 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   // a shared 3D stage draws the avatar previews (skins, gear, emote packs): each card once, the one under the pointer moving
   // the 3D scripts come after the shop has filled in (C2.later in site.js); until then those cards wait
   let A3 = null, avStage = null, wait3d = true; const avCache = {};
-  C2.later.then(() => {
+  // low graphics turned on or off: the cards and the preview are drawn again with what there is now
+  addEventListener('c2lite', async () => {
+    if (window.C2LITE && preview) preview.flat();
+    spotClose(true); wait3d = true; later3d = (window.C2LITE ? Promise.resolve() : C2.more()).then(() => C2Lite.a3()).catch(() => {}); await later3d;
+    for (const k in avCache){ try { avCache[k].av.dispose(); } catch (e) {} delete avCache[k]; } if (avStage) try { avStage.dispose(); } catch (e) {}
+    ready3d(); redrawPerks(); if (!RM.matches && !ticking){ ticking = true; lastTs = performance.now(); requestAnimationFrame(tick); }
+  });
+  let later3d = C2.later; C2.later.then(ready3d);
+  function ready3d(){
     A3 = window.ChessTwoAvatar3D; wait3d = false;
     avStage = AVD && A3 && (window.THREE || A3.lite) ? (A3.createStage(window.THREE) || A3.pictureStage()) : null;
     try { perkDraw(0); } catch (e) { console.error('shop preview', e); }
-  });
+  }
   function avFor(p){
     if (!avStage) return null;
     let spec = ps.look ? JSON.parse(JSON.stringify(ps.look)) : AVD.specFor('shop', 1);
@@ -470,7 +478,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     x.restore();
   }
   // your own pieces changed: the boards' pictures stand them on each board
-  function redrawPerks(){ for (const c of document.querySelectorAll('#perks-groups .perk-card')) c.dataset.drawn = ''; if (reduced) perkDraw(0); }
+  function redrawPerks(){ for (const c of document.querySelectorAll('#perks-groups .perk-card')) c.dataset.drawn = ''; if (RM.matches) perkDraw(0); }
   function perkDraw(dt){
     ps.t += dt;
     const box = document.getElementById('perks-groups'); if (!box) return;
@@ -522,7 +530,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     if (window.SquarelessVoices) window.SquarelessVoices.say(who, text);
   }
   function spotOpen(p){
-    if (wait3d) return void C2.later.then(() => spotOpen(p));
+    if (wait3d) return void later3d.then(() => spotOpen(p));
     if (!avStage) return C2.toast('Seeing it up close needs 3D in your browser.');
     spotClose(true);
     sp.p = p; sp.t = 0; sp.mi = 0; sp.last = performance.now(); sp.lineAt = 0; sp.yaw = null; sp.drag = null; sp.n = -1;
@@ -556,15 +564,14 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
       sp.n = n;
       x.clearRect(0, 0, W, H);
       // (overnight) a slow turntable so gear on the back shows too; dragging turns it by hand
-      const yaw = sp.yaw !== null ? sp.yaw : -.35 + (STILL ? 0 : Math.sin(sp.t * .55) * .75);
+      const yaw = sp.yaw !== null ? sp.yaw : -.35 + (RM.matches ? 0 : Math.sin(sp.t * .55) * .75);
       avStage.draw(x, W, H, sp.av, { view: 'front', name: pose, t: sp.t % 3, time: sp.t, yaw });
       if (p.parody && sp.t >= sp.lineAt){ spotLine(); sp.lineAt = sp.t + 4.5; }
       sp.raf = requestAnimationFrame(frame);
     };
     sp.raf = requestAnimationFrame(frame);
   }
-  const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  spotCv.addEventListener('pointerdown', e => { if (!sp.p) return; sp.drag = { x: e.clientX, y0: sp.yaw !== null ? sp.yaw : -.35 + (STILL ? 0 : Math.sin(sp.t * .55) * .75) }; spotCv.classList.add('drag'); try { spotCv.setPointerCapture(e.pointerId); } catch (x) {} });
+  spotCv.addEventListener('pointerdown', e => { if (!sp.p) return; sp.drag = { x: e.clientX, y0: sp.yaw !== null ? sp.yaw : -.35 + (RM.matches ? 0 : Math.sin(sp.t * .55) * .75) }; spotCv.classList.add('drag'); try { spotCv.setPointerCapture(e.pointerId); } catch (x) {} });
   spotCv.addEventListener('pointermove', e => { if (sp.drag) sp.yaw = sp.drag.y0 + (e.clientX - sp.drag.x) * .014; });
   for (const t of ['pointerup', 'pointercancel']) spotCv.addEventListener(t, () => { sp.drag = null; spotCv.classList.remove('drag'); });
   function spotClose(quiet){
@@ -594,10 +601,10 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     else if (!on && user){ o.act = 'equip'; o.label = 'Equip'; }
     return o;
   }
-  const preview = SP && PK && BD && IN && K.kitMap ? SP.create({ kits: K, boards: BD, intros: IN, get board3d(){ return window.ChessTwoBoard3D; }, later: () => wait3d ? C2.later : null, offer,
+  const preview = SP && PK && BD && IN && K.kitMap ? SP.create({ kits: K, boards: BD, intros: IN, get board3d(){ return window.ChessTwoBoard3D; }, later: () => wait3d ? later3d : null, offer,
     perk: id => PK.perkMap[id], mine: () => ({ kit: state.equipped, board: ps.board, intro: ps.intro }),
     act: (kind, id, act) => kind === 'kit' ? kitDo(act, id) : perkDo(act, id),
-    coins: () => user ? `You have ${fmt(state.coins)} Coins` : '', getCoins: () => document.getElementById('get-coins').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }),
+    coins: () => user ? `You have ${fmt(state.coins)} Coins` : '', getCoins: () => document.getElementById('get-coins').scrollIntoView({ behavior: RM.matches ? 'auto' : 'smooth' }),
     drawOutfit, toast: C2.toast, focusBack: it => focusCard(it.kind, it.id) }) : null;
   // your avatar in a bundle's skin, by way of a spare canvas: the 3D stage may redraw late, when its model has loaded
   const outfitCv = document.createElement('canvas');
@@ -606,7 +613,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     if (!avStage){ x.fillStyle = '#9fb7ae'; x.font = `${w / 24}px sans-serif`; x.textAlign = 'center'; x.fillText('Your avatar needs 3D in your browser', w / 2, h / 2); return; }
     if (outfitCv.width !== w){ outfitCv.width = w; outfitCv.height = h; }
     const poses = ['idle', 'wave', 'point'], n = Math.floor(t / 3) % 3;
-    avStage.draw(outfitCv.getContext('2d'), w, h, avFor(PK.perkMap[id]), { view: 'front', name: poses[n], t: t % 3, time: t, yaw: yaw !== null ? yaw : -.35 + (STILL ? 0 : Math.sin(t * .55) * .75) });
+    avStage.draw(outfitCv.getContext('2d'), w, h, avFor(PK.perkMap[id]), { view: 'front', name: poses[n], t: t % 3, time: t, yaw: yaw !== null ? yaw : -.35 + (RM.matches ? 0 : Math.sin(t * .55) * .75) });
     x.drawImage(outfitCv, 0, 0);
   }
   // any part of a card that isn't a button opens its preview; its buttons say which way

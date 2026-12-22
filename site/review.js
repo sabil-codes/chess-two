@@ -128,13 +128,13 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
       if (p.castle) return `castles: ${p.san}`;
       return `${p.san}: ${R.NAME[p.type]} from ${R.spot(p.from[0], p.from[1])} to ${where}${took.length ? ', takes the ' + took.join(' and the ') : ''}${p.promo ? ', becomes a queen' : ''}${p.mate ? ', checkmate' : p.check ? ', check' : ''}${p.lost ? ', and is lost on the way' : ''}.`;
     }
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const RM = matchMedia('(prefers-reduced-motion: reduce)');
     function forward(done){ // one launch, flown
       if (cur >= last) return stop();
       moment = null;
       const ply = rec.plies[cur], a = rec.pos[cur], b = rec.pos[cur + 1], d = Math.hypot(ply.to[0] - ply.from[0], ply.to[1] - ply.from[1]);
       const next = () => { show(cur + 1); if (done) done(); };
-      if (still) return next();
+      if (RM.matches) return next();
       const t0 = performance.now(), ms = Math.max(160, ply.jump ? 420 : d / rec.params.speed * 1000);
       cancelAnimationFrame(raf);
       const step = now => { const k = Math.min(1, (now - t0) / ms); fly = { ply, a, b, k }; if (k >= 1) return next(); paint(); raf = requestAnimationFrame(step); };

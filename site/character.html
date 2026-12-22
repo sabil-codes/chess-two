@@ -308,9 +308,16 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   if (!stage){ $('say').textContent = 'Your browser can\'t show 3D here, so the preview is off. Your choices still save.'; return; }
   if (stage.picture) $('say').textContent = A3.lite ? 'Low graphics is on, so this is a still picture of your outfit.' : 'Your browser can\'t show 3D here, so this is a still picture of your outfit.';
   rebuild();
+  // low graphics turned on or off: the same outfit, unsaved changes and all, as a picture or in 3D again
+  addEventListener('c2lite', async () => {
+    try { if (!window.C2LITE) await C2.more(); await C2Lite.a3(); } catch (e) { return; }
+    if (av) av.dispose(); if (coming) coming.dispose(); av = coming = null; if (stage) stage.dispose();
+    A3 = window.ChessTwoAvatar3D; stage = A3.lite || window.THREE ? A3.createStage(window.THREE) || A3.pictureStage() : A3.pictureStage(); $('say').textContent = A3.lite ? 'Low graphics is on, so this is a still picture of your outfit.' : ''; rebuild();
+  });
   let last = performance.now(), W = 0, H = 0;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const RM = matchMedia('(prefers-reduced-motion: reduce)');
   function frame(t){
+    const still = RM.matches;
     const dt = Math.min(.05, (t - last) / 1000); last = t; time += dt;
     const w = cv.clientWidth, h = cv.clientHeight; if (w && (w !== W || h !== H)){ W = w; H = h; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     if (anim && (anim.t += dt) > C.POSE_SECONDS){ anim = null; $('say').textContent = ''; }

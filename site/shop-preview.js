@@ -133,7 +133,7 @@
   //       toast(text), focusBack(item)
   function create(opts) {
     const K = opts.kits, BD = opts.boards, IN = opts.intros;
-    const STILL = !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const RM = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
     const VIEW_NAMES = { piece: 'Pieces', board: 'Board', intro: 'Opening', outfit: 'Outfit' };
     const store = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private window */ } } };
 
@@ -234,7 +234,7 @@
     }
     function setType(t) { S.type = t; sync(); }
     function step(d) { setType(TYPES[(TYPES.indexOf(S.type) + d + TYPES.length) % TYPES.length]); }
-    function setView(v) { S.view = v; resetCam(); if (v === 'intro') replay(!STILL); sync(); }
+    function setView(v) { S.view = v; resetCam(); if (v === 'intro') replay(!RM.matches); sync(); }
     function setDim(d) {
       S.soon = false;
       if (d === '3d' && !open3d()) return;
@@ -334,13 +334,13 @@
     }
 
     // ---- the loop: runs only while something on the stage moves ----
-    function moving() { return S.view === 'intro' ? !show.done : S.view === 'outfit' || in3d() ? !STILL || performance.now() < awake : false; }
+    function moving() { return S.view === 'intro' ? !show.done : S.view === 'outfit' || in3d() ? !RM.matches || performance.now() < awake : false; }
     function wake() { awake = performance.now() + 1600; if (!raf && S) { last = performance.now(); raf = root.requestAnimationFrame(frame); } }
     function frame(now) {
       raf = 0; if (!S) return;
       const dt = clamp((now - last) / 1000, 0, 0.05); last = now;
       if (in3d()) {
-        if (S.view === 'piece' && !cam.held && !STILL) cam.yaw += dt * 0.55; // a slow turntable until you take hold of it
+        if (S.view === 'piece' && !cam.held && !RM.matches) cam.yaw += dt * 0.55; // a slow turntable until you take hold of it
         try { draw3d(); } catch (e) { console.error('shop preview, 3D', e); drop3d(); no3d = true; S.dim = '2d'; sync(); return; }
       } else draw2d(dt);
       if (moving() && !raf) raf = root.requestAnimationFrame(frame);
@@ -420,7 +420,9 @@
       else if (then) then();
       if (!then && opts.focusBack) opts.focusBack(item);
     }
-    return { el, open, close, sync: () => { if (S) { buildRows(); sync(); } }, get isOpen() { return !!S; }, get scene() { return S && Object.assign({}, S); }, get view3d() { return b3; } };
+    // low graphics came on: the 3D board goes, the preview stays open in 2D
+    function flat() { if (!S) return; S.soon = false; S.dim = '2d'; drop3d(); sync(); wake(); }
+    return { el, open, close, flat, sync: () => { if (S) { buildRows(); sync(); } }, get isOpen() { return !!S; }, get scene() { return S && Object.assign({}, S); }, get view3d() { return b3; } };
   }
 
   // a sheet over the page: everything behind it stops taking clicks, focus and scrolling

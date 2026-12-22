@@ -41,7 +41,7 @@
 <title>Story mode · Squareless Chess</title>
 <style>
 /* ---- the world map, full width under the top bar ---- */
-.atlas{position:relative;width:100%;height:calc(100dvh - 64px);min-height:520px;background:#07090d;overflow:hidden;isolation:isolate;--gold:#e9c477;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
+.atlas{position:relative;width:100%;height:calc(100dvh - 96px);min-height:520px;background:#07090d;overflow:hidden;isolation:isolate;--gold:#e9c477;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
 .atlas>canvas,.atlas .touch,.labels,.flatmap{position:absolute;inset:0;width:100%;height:100%}
 .atlas>canvas{opacity:0;transition:opacity 1.2s}.atlas.ready>canvas{opacity:1}
 .unroll{position:absolute;inset:0;display:grid;place-items:center;margin:0;font-family:var(--serif);font-size:20px;color:#8d836e}.atlas.ready .unroll{display:none}
@@ -117,7 +117,7 @@ img.face{object-fit:cover;border-radius:10px;background:radial-gradient(70% 60% 
 .opp .lv{position:absolute;z-index:2;top:16px;left:16px;font-size:12px;font-weight:600;line-height:1;padding:5px 8px;border-radius:6px;background:rgba(8,14,12,.82);color:var(--c)}
 .lv-easy{--c:#5cc28f}.lv-normal{--c:#5aa9ff}.lv-hard{--c:#f1a24a}.lv-master{--c:#ff6a70}
 @media (max-width:860px){
-  .atlas{height:calc(100dvh - 64px - 58px);min-height:440px}.at-top p{display:none}.at-top h1{font-size:27px;margin:2px 0 8px}.at-row .btn.primary{font-size:16px;padding:11px 16px}.has-panel .at-top,.has-panel .zoom{display:none}
+  .atlas{height:calc(100dvh - 96px - 58px);min-height:440px}.at-top p{display:none}.at-top h1{font-size:27px;margin:2px 0 8px}.at-row .btn.primary{font-size:16px;padding:11px 16px}.has-panel .at-top,.has-panel .zoom{display:none}
   .panel{left:10px;right:10px;width:auto;top:auto;bottom:10px;max-height:62%;animation-name:slideup}@keyframes slideup{from{opacity:0;transform:translateY(30px)}}.has-panel .rail{display:none}
   #panel-body{padding:16px 16px 18px;gap:10px}.panel h3{font-size:23px}.who{grid-template-columns:76px 1fr}.who .face{width:76px;height:95px}.zoom{bottom:118px}.stopch{min-width:134px}
   .film-cap{padding:12px 10px}.tag b{font-size:13.5px}

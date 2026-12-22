@@ -101,6 +101,8 @@ function createAssets(root){
     if (hit && hit.stamp === stamp) return hit;
     let html = fs.readFileSync(file, 'utf8');
     if (low) html = lite.lighten(html);
+    html = lite.addSwitch(html, low);
+    html = html.replace('<nav class="sitebar" id="sitebar" hidden>', '<nav class="sitebar" id="sitebar">'); // the board page's top bar: there from the start on the website
     html = html.replace(/(src|href)="((?:\.\.)?(\/[^"?]+\.(?:js|css)))"/g, (m, attr, url, abs) => v[abs] ? `${attr}="${url}?v=${v[abs]}"` : m);
     const font = GOOGLE_FONT.test(html) && fontCss(v);
     if (font){
@@ -108,7 +110,7 @@ function createAssets(root){
       if (!/fonts\.googleapis\.com\/css/.test(html)) html = html.replace(PRECONNECT, '');
     }
     const own = Object.fromEntries(Object.entries(v).filter(([url]) => url.endsWith('.js')));
-    html = html.replace(/<script/, () => `<script>window.C2V=((v,m)=>u=>v[u]?u+'?v='+v[u]:m&&/^\\/avatars3d\\//.test(u)?u+'?v='+m:u)(${JSON.stringify(own)},'${mv}')</script>\n<script>${low ? 'window.C2LITE=true;' : ''}${liteHead()}</script>\n<script`);
+    html = html.replace(/<script/, () => `<script>window.C2V=((v,m)=>u=>v[u]?u+'?v='+v[u]:m&&/^\\/avatars3d\\//.test(u)?u+'?v='+m:u)(${JSON.stringify(own)},'${mv}');window.C2HEAVY=${JSON.stringify(lite.HEAVY)}</script>\n<script>${low ? 'window.C2LITE=true;' : ''}${liteHead()}</script>\n<script`);
     const out = { stamp, html, hash: sha(html) };
     pageCache.set(key, out);
     return out;

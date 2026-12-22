@@ -59,11 +59,14 @@
     return new Promise(function(ok, bad){ var s = document.createElement('script'); s.async = false; s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); } // not async: downloaded together, still run in order
   // the address of a file in site/avatars3d, with the models' version on the website so that browsers keep it
   function fileUrl(f){ return GLOBAL.C2V ? BASE + GLOBAL.C2V('/avatars3d/' + f).slice(1) : BASE + 'avatars3d/' + f; }
+  // Low graphics (site/lite-head.js) starts none of these, and ends the ones under way
   function bytes(url, what){ return new Promise(function(ok, bad){
+    if (GLOBAL.C2LITE) return bad(new Error(what + ': low graphics is on'));
     // XMLHttpRequest, not fetch: fetch can't read file:// pages (the offline game and its checks)
     var x = new XMLHttpRequest(); x.open('GET', url); x.responseType = 'arraybuffer';
     x.onload = function(){ if (x.status && x.status !== 200 && x.status !== 304) return bad(new Error(what + ': HTTP ' + x.status)); ok(x.response); };
-    x.onerror = function(){ bad(new Error(what + ' did not load')); };
+    x.onerror = x.onabort = function(){ bad(new Error(what + ' did not load')); };
+    if (GLOBAL.C2Lite){ var end = function(){ if (GLOBAL.C2LITE) x.abort(); }; GLOBAL.addEventListener('c2lite', end); x.onloadend = function(){ GLOBAL.removeEventListener('c2lite', end); }; }
     x.send();
   }); }
   function loader(T){
@@ -78,6 +81,7 @@
   function loadModel(T, name){
     if (!cache[name]) cache[name] = Promise.all([loader(T), bytes(fileUrl(MODEL_DIR.replace('avatars3d/', '') + name + '.glb'), 'avatar model ' + name)])
       .then(function(r){ return new Promise(function(ok, bad){ try { r[0].parse(r[1], BASE + MODEL_DIR, ok, bad); } catch (e) { bad(e); } }); });
+    if (GLOBAL.C2Lite) cache[name].catch(function(){ delete cache[name]; }); // fetched again once low graphics is off
     return cache[name];
   }
 
@@ -88,7 +92,7 @@
     if (motionOff || typeof document === 'undefined') return Promise.resolve(null);
     var need = [['ChessTwoMotion3D', 'motion3d.js'], ['ChessTwoFight3D', 'fight3d.js'], ['ChessTwoArena3D', 'arena3d.js']];
     motionP = Promise.all([bytes(fileUrl('motion.bin'), 'motion.bin')].concat(need.map(function(n){ return GLOBAL[n[0]] ? null : script(BASE + n[1]); })))
-      .then(function(r){ return GLOBAL.ChessTwoMotion3D.parse(r[0]); }).then(function(pack){ MOTION = pack; return pack; }).catch(function(e){ motionOff = true; if (typeof console !== 'undefined') console.warn('player motion', e); return null; });
+      .then(function(r){ return GLOBAL.ChessTwoMotion3D.parse(r[0]); }).then(function(pack){ MOTION = pack; return pack; }).catch(function(e){ if (GLOBAL.C2LITE){ motionP = null; return null; } motionOff = true; if (typeof console !== 'undefined') console.warn('player motion', e); return null; });
     return motionP;
   }
 

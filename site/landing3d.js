@@ -12,6 +12,7 @@
   if (!host) return;
   const hero = host.closest('.l-hero') || host;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let end = null; // stops the picture and takes it away
   const force2d = /[?&]no3d\b/.test(location.search);
 
   // ================= simulation (shared by both renderers) =================
@@ -185,7 +186,7 @@
       if (!down) return;
       const ok = Math.hypot(e.clientX - down.x, e.clientY - down.y) < 12 && performance.now() - down.t < 500;
       down = null;
-      if (ok) { const r = host.getBoundingClientRect(); fn(e.clientX - r.left, e.clientY - r.top); }
+      if (ok && end) { const r = host.getBoundingClientRect(); fn(e.clientX - r.left, e.clientY - r.top); }
     }, { passive: true });
   }
   // Camera pose shared by both renderers: slow drift, pointer parallax and impact shake.
@@ -512,7 +513,7 @@
       });
       let hoverT = 0;
       hero.addEventListener('pointermove', e => {
-        if (e.pointerType !== 'mouse' || performance.now() - hoverT < 60) return;
+        if (gone || e.pointerType !== 'mouse' || performance.now() - hoverT < 60) return;
         hoverT = performance.now();
         const r = host.getBoundingClientRect();
         hero.style.cursor = !e.target.closest('a,button') && pick(e.clientX - r.left, e.clientY - r.top) ? 'pointer' : '';
@@ -535,6 +536,7 @@
       GLOW.dispose(); for (const m of skins) if (m) m.dispose();
       renderer.dispose();
     }
+    end = () => { if (!gone) dispose(); canvas.remove(); };
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); gone = true; run.stop(); });
     addEventListener('pagehide', e => { if (e.persisted) run.stop(); else dispose(); });
     addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
@@ -661,12 +663,18 @@
     if ('ResizeObserver' in window) new ResizeObserver(resize).observe(host); else addEventListener('resize', resize);
     const run = runner(dt => { step(dt); draw(dt); }, () => draw(0));
     addEventListener('pagehide', () => run.stop());
+    end = () => { run.stop(); cv.remove(); };
   }
 
+  function begin() {
+  if (window.C2LITE) return; // low graphics: site/lite.js draws a still picture here
   let ok = false;
   try { ok = start3d(); } catch (e) {
     console.warn('landing3d: 3D unavailable, using 2D', e);
     host.textContent = '';
   }
   if (!ok) try { start2d(); } catch (e) { console.warn('landing3d: 2D fallback failed', e); }
+  }
+  addEventListener('c2lite', () => { if (end) { const f = end; end = null; f(); hero.style.cursor = ''; } begin(); });
+  begin();
 })();

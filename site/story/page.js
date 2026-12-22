@@ -170,9 +170,14 @@
     // ---------------------------------------------------------------- the picture, frame by frame
     if (W){ let last = performance.now(), seenT = 0, vis = true; if ('IntersectionObserver' in root) new IntersectionObserver(es => { vis = es[0].isIntersecting; }, { threshold: .02 }).observe($('atlas'));
       const draw = dt => { seenT += dt; W.S.size(); const a = glCanvas.clientWidth / Math.max(1, glCanvas.clientHeight); if (Math.abs(map.cam.aspect - a) > .001){ map.cam.aspect = film.cam.aspect = a; map.cam.updateProjectionMatrix(); } if (film.cam.aspect !== a) film.cam.aspect = a; if (!film.draw(seenT, dt)){ W.S.look.fade = 0; map.draw(seenT, dt); } };
-      const frame = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; requestAnimationFrame(frame); if (document.hidden || (!film.playing() && !vis)) return; draw(dt); };
+      const frame = now => { if (root.C2LITE && !film.playing()) return flatten(); const dt = Math.min(.05, (now - last) / 1000); last = now; requestAnimationFrame(frame); if (document.hidden || (!film.playing() && !vis)) return; draw(dt); };
       root.SqStoryPage.draw = draw; if (!qs.has('hold')) requestAnimationFrame(frame); } // ?hold=1: a test draws the frames itself
-    else { addEventListener('resize', () => labels(true)); addEventListener('scroll', () => labels(true), { passive: true }); }
+    else follow();
+    function follow(){ addEventListener('resize', () => labels(true)); addEventListener('scroll', () => labels(true), { passive: true }); }
+    // low graphics came on: the drawn map takes the 3D one's place, with the same stop open (a film plays to its end first)
+    function flatten(){ if (!W) return; const id = sel.id || sel.ch && chOf(sel.ch).opponents.map(o => o.id); try { W.S.dispose(); } catch (e) {} W = film = null; root.SqStoryPage.draw = null; $('atlas').classList.add('flat'); map = flatMap(); follow(); render(); map.focus(id || null); }
+    // and off again: the 3D world has eight files and a start of its own, so the page opens again at the same place
+    addEventListener('c2lite', () => { if (!root.C2LITE && map.flat){ if (sel.id || sel.ch) try { history.replaceState(null, '', '#' + (sel.id || sel.ch)); } catch (e) {} location.reload(); } else if (root.C2LITE && W && !film.playing()) flatten(); });
     // ---------------------------------------------------------------- where to begin
     const rr = render; render = () => { keep(); rr(); }; // eslint-disable-line no-func-assign
     render(); $('atlas').classList.add('ready');

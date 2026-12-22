@@ -81,8 +81,8 @@ main{flex:1;padding:40px 0 80px}
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--brass-2);margin-left:6px;vertical-align:2px}
 .w2-dot{display:none}
 #online-pill{display:inline-flex;align-items:center;gap:6px;white-space:nowrap} #online-pill i{width:7px;height:7px;border-radius:50%;background:var(--ok)}
-.menu{position:fixed;inset:0;z-index:35;padding-top:72px;background:rgba(5,10,8,.5);animation:menuin .16s ease}
-.menu-in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 28px;width:min(840px,100% - 40px);max-height:calc(100dvh - 96px);overflow-y:auto;overscroll-behavior:contain;margin:0 auto;padding:22px 24px;
+.menu{position:fixed;inset:0;z-index:35;padding-top:104px;background:rgba(5,10,8,.5);animation:menuin .16s ease}
+.menu-in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 28px;width:min(840px,100% - 40px);max-height:calc(100dvh - 128px);overflow-y:auto;overscroll-behavior:contain;margin:0 auto;padding:22px 24px;
   background:var(--panel-solid);border:1px solid var(--line-2);border-radius:var(--r);box-shadow:0 30px 70px -20px #000}
 .menu h2{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:0 0 6px 10px}
 .menu a,.menu button{display:block;width:100%;padding:9px 10px;border:0;border-radius:8px;background:none;color:var(--ink);font:500 15px/1.3 var(--font);text-align:left;text-decoration:none;cursor:pointer;transition:background .15s}

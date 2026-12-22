@@ -11,7 +11,8 @@ const keep = (req, res, on) => res.cookie(COOKIE, on ? '1' : '0', { maxAge: YEAR
 function wanted(req, res){
   const q = req.query && req.query.lite;
   if (q === '1' || q === '0'){ keep(req, res, q === '1'); return q === '1'; }
-  return !!(req.cookies && req.cookies[COOKIE] === '1');
+  const c = req.cookies && req.cookies[COOKIE];
+  return c === '1' || c !== '0' && req.get('save-data') === 'on'; // a browser that asks for less gets less, until somebody chooses
 }
 function set(req, res){ const on = !!(req.body && req.body.on); keep(req, res, on); res.json({ on }); }
 
@@ -22,6 +23,13 @@ const NAMES = HEAVY.map(n => n.replace('.', '\\.')).join('|');
 const SCRIPT = new RegExp(`<script\\b[^>]*\\bsrc="(?:\\.\\.)?/(?:${NAMES})\\.js[^"]*"[^>]*></script>\\n?`, 'g');
 const PRELOAD = new RegExp(`<link\\b[^>]*\\bhref="(?:\\.\\.)?/(?:(?:${NAMES})\\.js|avatars3d/[^"]*\\.(?:glb|bin)|art/)[^"]*"[^>]*>\\n?`, 'g');
 const PICTURE = /<img\b[^>]*\bsrc="\/art\/[^>]*>/g;
-const lighten = html => html.replace(SCRIPT, '').replace(PRELOAD, '').replace(PICTURE, '').replace(/(src=")\/avatar3d\.js"/g, '$1/lite-avatars.js"');
+// a script marked c2/later is skipped by the browser and loaded by site.js, which knows about low graphics, so it may stay
+const lighten = html => html.replace(SCRIPT, m => /type="c2\/later"/.test(m) ? m : '').replace(PRELOAD, '').replace(PICTURE, '').replace(/(<script (?!type="c2\/later")[^>]*src=")\/avatar3d\.js"/g, '$1/lite-avatars.js"');
 
-module.exports = { COOKIE, wanted, set, lighten, HEAVY };
+// the switch every page is sent with, so it works before anything else has loaded (site/lite-head.js answers it)
+const button = low => `<button type="button" class="lite-top" data-lite-switch role="switch" aria-checked="${low}" title="For slow computers: the whole game, without the 3D, the fighters and the effects">Low graphics<i aria-hidden="true"></i></button>`;
+// at its mark on the page (<!--lite-switch-->), else in a thin line above everything. A page without site.css (the stream overlay) has none.
+const addSwitch = (html, low) => html.includes('<!--lite-switch-->') ? html.replace('<!--lite-switch-->', button(low))
+  : /"\/site\.css/.test(html) ? html.replace(/<body[^>]*>/, m => `${m}\n<div class="lite-bar">${button(low)}</div>`) : html;
+
+module.exports = { COOKIE, wanted, set, lighten, addSwitch, HEAVY };
