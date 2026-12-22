@@ -1691,7 +1691,7 @@ function startGame(){
   el('overlay').hidden = true;
   coachStart();
 }
-// 8-bit music (site/music.js): a battle theme for each game, a boss theme for the rivals, a jingle at the end
+// quiet piano (site/music.js): a theme for each game, a darker one for the rivals, a short ending
 const MUSIC = () => window.SquarelessMusic;
 function battleTrack(){
   const M = MUSIC(); if (!M) return null;
@@ -2681,8 +2681,8 @@ function fightGuess(p){
   }
   return best;
 }
-// the match is heard (site/fight-sfx.js) only while a game is on; with two players on one screen the crowd takes no side
-window.SquarelessFightOpts = {live:() => !st.paused && !!(st.running || st.over), home:() => !!NET || st.mode !== 'pvp'};
+// the match is heard (site/fight-sfx.js) only while a game is on
+window.SquarelessFightOpts = {live:() => !st.paused && !!(st.running || st.over)};
 // the avatars for the 3D board: the boxing ring beside it shows them now, in both views, so the board keeps the room
 function avatars3d(){
   if (AVSTAGE && AVSTAGE.drawBattle) return null;

@@ -240,12 +240,19 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - Scripts, styles, pages, models and big API answers go out as brotli or gzip, made in memory on first use.
 - The site font is served from site/fonts (SIL OFL); the server swaps Google's link for it, so pages keep the standard `<head>`.
 - Load 3D models only when they are about to be seen (site/shop.html `perkNear`): each is about half a megabyte.
-## Music and sound (Dec 21)
-- site/music.js: the Studio song opens a theme and trades places with the 8-bit version. Where each song loops and how
-  loud it plays come from `python3 tools/music/loops.py` (needs numpy, ffmpeg); run it after new Studio tracks arrive.
+## Music and sound (Dec 22): quiet
+- Yasseen asked for relaxed, mature music and no annoying or high-pitched noise. Keep it: no square, saw or triangle waves, no sweeps up, no hiss, nothing strong above 1 kHz.
+- Music: seven slow piano pieces and three endings, written as notes in `tools/music/calm.py` (its docstring says how to run it and where the piano recordings
+  come from; the credit on the About page has to stay). `THEMES` there says which pieces each part of the site draws from. site/music.js plays one to its end, then
+  16 to 30 s of nothing, then the next, and carries on across pages. A new piece goes into calm.py, never straight into site/music/.
+- Board and menu sounds: `tools/music/soft-sounds.py` makes them all and refuses a sharp one. A page never makes its own tones: it calls `SquarelessSfx.play(name)`.
+  `notify` (somebody challenges you) and `turn` (your move) are there to use.
+- Music, sounds and voices each have a switch and a level (site/sound-panel.js: the Sound button in the top bar, and the game page's side panel). They say
+  `squareless-audio` when changed. A film's one Sound button silences all three for that film (`.hush()`), without touching the settings.
 - Phones allow sound only from the end of a touch: keep the pointerup/touchend/click listeners in music.js and sfx.js.
 - Speaking (`squareless-say`) lowers the music; `d.last === false` marks the end of a line that a newer one replaced.
 - Pictures listed in site/art/index.js that fail to load must fall back (icon, 3D portrait or the lit stage), never a broken image.
+
 ## Shop preview (site/shop-preview.js)
 - Nothing in the Shop starts a game to try something. A card (`data-item="<kind>:<id>"`) opens a sheet: each piece, the
   whole board, an opening or a bundle's outfit, 2D or 3D, any set on any board, and a bar that buys or equips it.
@@ -325,13 +332,13 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
   take so that the punch lands with the capture. They only read the game: never let the match change or delay a move.
 - Tests: `test/fight3d.test.js`. Phones start one quality step lower.
 ## Fight sounds (site/fight-sfx.js)
-- Plays on the `squareless-fight` events and only listens. `window.SquarelessFightOpts` on the game page says when a game is on (`live`)
-  and whether the crowd has a side (`home`). Levels are in `LEVEL`: keep every one under a capture on the board.
-- All 31 sounds are slices of site/sounds/fight.mp3, made in code by `node tools/music/fight-sounds.mjs` (needs ffmpeg; `--wav <dir>`
+- Plays on the `squareless-fight` events and only listens. `window.SquarelessFightOpts` on the game page says when a game is on (`live`).
+  Levels are in `LEVEL`: keep every one under a capture on the board.
+- All sounds (gloves, swings, steps, falls; no crowd, no bell, no squeaks, on purpose) are slices of site/sounds/fight.mp3, made in code by `node tools/music/fight-sounds.mjs` (needs ffmpeg; `--wav <dir>`
   to hear them one by one). The tool also rewrites the `SHEET` line in fight-sfx.js, never edit that by hand. No recordings, nothing to credit.
 - It uses the sound context of site/sfx.js through `SquarelessSfx.audio()`, which is null while muted or before the first tap. So the
   Sound button and the phone unlock work by themselves: do not give it a context or a switch of its own.
-- The file loads when the ring first moves with sound on, never before. Speaking (`squareless-say`) lowers the crowd.
+- The file loads when the ring first moves with sound on, never before. Speaking (`squareless-say`) lowers them.
 - Tests: `test/fight-sfx.test.js`.
 ## Offline: the installed app and playing with no connection
 - `server/offline-worker.js` is the service worker (served as /sw.js), `server/offline.js` lists what it saves, `site/offline.js` is the page's part.
