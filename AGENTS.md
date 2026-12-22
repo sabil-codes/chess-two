@@ -181,6 +181,16 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - The boxing match comes from arena3d.js, fight3d.js and motion3d.js when the page has loaded them, else from `createStage().drawBattle` with poses.
 - What each browser makes: see `ways()` in clip-video.js. `test/clip.test.js` covers the tape, the plan, the MP4 file and that choice.
 
+## Site pictures (site/art/)
+- `site/art/<folder>/<id>.webp`, listed in `site/art/index.js` (generated). Pages ask with `C2.art('chapters/rivals', ...)` and
+  `C2.rewardArt(reward)`; both return '' when there is no picture, so a page still works without one.
+- Drawn by `tools/art/render/render.py` from models written in code (Blender's Python module, Cycles): `kit.py` materials, lights and
+  shapes, `gear.py` shop gear, `season1.py` and `later.py` battle pass rewards, `basics.py` coins, emotes, intros and boards, `scenes.py`
+  chapter banners and page backdrops. `--draft --out /tmp/x <id>` for a quick look. No outside models or textures.
+- `tools/art/studio-art.py` (Imagination Studio) can still replace any id; it leaves pictures it did not make alone.
+- Menu icons, chess silhouettes (`C2.GLYPH`), player emblems (`C2.avatar`) and flags (`site/icons/flags.webp`, order of `C2.COUNTRIES`: add a
+  country and the sheet must be made again) are in site.js. Licences: `site/art/LICENSES.md`.
+
 ## content/ (Dec 20): creative content jobs
 - `content/` holds story-mode opponents, bits (short jokes), idea lists, piece kits, intros and the battle pass as one file per job, in the formats in `content/README.md`. Nothing there is wired into the site yet, and the server does not serve it.
 - Every content task changes only its own file and passes `node tools/content-check.mjs <file>` (Node built-ins only, no browser). Copy the shape of the examples: `content/story/opponents/nimzowitsch.json`, `content/kits/_example.js`, `content/intros/_example.js`.

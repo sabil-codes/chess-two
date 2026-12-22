@@ -89,7 +89,8 @@
 @keyframes shine{0%,60%{transform:translateX(-60%)}100%{transform:translateX(60%)}}
 .perk-card:hover{transform:translateY(-3px) rotate(-.4deg)}
 @media (prefers-reduced-motion:reduce){.perk-card.rar-legendary::after{animation:none;display:none}.perk-card:hover{transform:none}}
-.item-art{aspect-ratio:1/1;max-height:220px;object-fit:contain;background:var(--panel)}
+.perk-tx{display:flex;gap:12px;align-items:flex-start}.perk-tx .flavor{margin:0}
+.item-art{flex:none;width:84px;height:84px;border-radius:12px;object-fit:cover;box-shadow:0 0 0 1px var(--line-2),0 8px 18px -8px #000}
 .kit-card[data-item]{cursor:pointer}
 /* the in-shop preview (site/shop-preview.js): a sheet with a stage, what to put on it, and a bar that buys it */
 .pv{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:rgba(5,10,8,.84);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
@@ -433,11 +434,12 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     const hint = p.parody ? '<span class="pill parody">Parody character</span>' : p.kind === 'gear' ? esc(p.slot === 'pet' ? 'Pet' : p.slot.replace(/^\w/, c => c.toUpperCase())) : '';
     // (overnight) rarity by price, game-shop style: a coloured edge and a small 8-bit tag
     const rar = p.pass ? 'pass' : price >= 800 ? 'legendary' : price >= 600 ? 'epic' : price >= 400 ? 'rare' : 'common';
+    const pic = C2.art('items/' + p.id);   // the item on its own (site/art/items); the preview above shows it in use
     return `<div class="card hover kit-card perk-card rar-${rar}" data-pid="${esc(p.id)}" data-item="${p.kind}:${esc(p.id)}">
       <span class="rar-tag">${rar === 'pass' ? 'PASS' : rar.toUpperCase()}</span>
       <div class="kit-meta"><h3>${esc(p.name)}</h3>${badge}</div>
-      ${window.SquarelessArt && window.SquarelessArt['items/' + p.id] ? `<img class="kit-art item-art" src="/art/items/${esc(p.id)}.${window.SquarelessArt['items/' + p.id]}" alt="" loading="lazy" onerror="this.remove()">` : ''}<canvas class="kit-preview" width="380" height="180" aria-label="${esc(p.name)} preview"></canvas>
-      <p class="muted" style="font-size:14px">${esc(p.blurb)}</p>${FLAVOR[p.id] ? `<p class="flavor">${esc(FLAVOR[p.id])}</p>` : ''}${items}
+      <canvas class="kit-preview" width="380" height="180" aria-label="${esc(p.name)} preview"></canvas>
+      <div class="perk-tx">${pic ? `<img class="item-art" src="${pic}" width="84" height="84" alt="" loading="lazy" onerror="this.remove()">` : ''}<div class="stack" style="--gap:8px"><p class="muted" style="font-size:14px">${esc(p.blurb)}</p>${FLAVOR[p.id] ? `<p class="flavor">${esc(FLAVOR[p.id])}</p>` : ''}</div></div>${items}
       <div class="kit-try">${see}</div>
       <div class="kit-foot"><span class="hint">${hint}</span>${action}</div>
     </div>`;
