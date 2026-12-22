@@ -264,6 +264,13 @@ body.onsite .panel{top:76px;max-height:calc(100dvh - 96px)}
   .who{min-width:0}.who span[id^=name-]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .emotes button{min-height:40px}
 }
+/* a first game has a tip above the board (site/coach.js): the board gives up that much height, so nothing is pushed off */
+@media (min-width:861px){
+  body.coaching.onsite .arena{width:min(calc(100vw - 410px),calc(100dvh - 258px),700px)}
+  body.coaching.onsite.avs .arena{width:min(calc(100vw - 410px - var(--bw)),calc(100dvh - 258px),700px)}
+}
+@media (max-width:860px){ body.coaching .battle{height:92px} }
+.ov-next{display:inline-block;margin:12px 0 0 10px;color:var(--brass);font-weight:600;font-size:15px}
 
 .grp{font-size:16px;font-weight:700;margin:20px 0 4px;padding-top:12px;border-top:1px solid var(--line)}
 .grp:first-of-type{border-top:0;padding-top:0}
@@ -324,6 +331,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
           <img class="ov-pose" id="ov-pose" alt="" hidden>
           <p class="quip" id="ov-quip" hidden></p>
           <button class="primary" id="ov-btn">Start game</button>
+          <a class="ov-next" id="ov-next" href="/play" hidden>Play someone online</a>
         </div>
       </div>
     </div>
@@ -1495,6 +1503,7 @@ function drawCountdown(){
   ctx.restore();
 }
 function introDone(){
+  if (firstGo()) return;
   if (!st.running && !(NET && NET.role !== 'host')) el('overlay').hidden = false;
 }
 
@@ -1542,6 +1551,33 @@ function morphSfx(s){
 function syncSound(){
   el('sound').textContent = soundOn ? 'Sound on' : 'Sound off';
   el('sound').setAttribute('aria-pressed',String(soundOn));
+}
+
+// ================= first game =================
+// ?first=1 (the home page's and Play page's "Play now" for someone new) goes straight into an easy turn game with tips
+// beside the board (site/coach.js). Anyone whose first game starts another way gets the tips too, at the level they picked.
+let COACH = null, FIRST_AUTO = false, COACHED = false;
+const FIRST = (() => {
+  const q = new URLSearchParams(location.search), other = ['story','ranked','challenge'].some(k => q.get(k)) || /^#play-/.test(location.hash);
+  let n = 0, seen = null; try { n = +localStorage.getItem('chess-two-games-started') || 0; seen = localStorage.getItem('squareless-coach'); } catch (e) {}
+  if (other) return {tips:false, fresh:false};
+  FIRST_AUTO = q.get('first') === '1';
+  return {tips:!seen && (FIRST_AUTO || n === 0), fresh:FIRST_AUTO || (n === 0 && !q.get('vs'))};
+})();
+function firstGo(){ // no start card and no countdown: the board opens and it's your move
+  if (!FIRST_AUTO || st.running || NET) return false;
+  FIRST_AUTO = false;
+  Promise.race([Promise.resolve(OFFICIAL), new Promise(ok => setTimeout(ok,2500))]).then(() => { if (!st.running && !NET){ startGame(); st.count = Math.min(st.count,.3); } });
+  return true;
+}
+const coachable = () => FIRST.tips && !NET && !STORY && ai() && turns();
+function coachStart(){
+  if (COACH){ const keep = FIRST.tips; COACH.stop(); COACH = null; FIRST.tips = keep; } // a restart keeps the tips
+  if (!window.SquarelessCoach || !st.running || st.over || !coachable()) return;
+  if (st.last) return; // the script came late and the game is already under way
+  COACHED = true;
+  COACH = window.SquarelessCoach.game({G, st, bar:document.querySelector('.boardwrap'), tell:on => { document.body.classList.toggle('coaching',on); if (!on) FIRST.tips = false; },
+    best:() => AI.chooseBestTurnMove(E,G,'w','normal',{recent:[],idle:0}).best});
 }
 
 // ================= UI =================
@@ -1652,6 +1688,7 @@ function showOver(){
   const me = NET ? NET.side : (pvp ? null : 'w');
   if (me && st.over && st.over !== 'draw') quip(st.over === me ? 'victory' : 'defeat'); else el('ov-quip').hidden = true;
   storyOver();
+  el('ov-next').hidden = !(COACHED && ON_SITE); COACHED = false;
   el('overlay').hidden = false;
   afterGame(me);
 }
@@ -1675,6 +1712,7 @@ function startGame(){
   el('pause').textContent = 'Pause';
   el('ov-quip').hidden = true;
   el('overlay').hidden = true;
+  coachStart();
 }
 // 8-bit music (site/music.js): a battle theme for each game, a boss theme for the rivals, a jingle at the end
 const MUSIC = () => window.SquarelessMusic;
@@ -1687,7 +1725,7 @@ function battleTrack(){
 const oppId = () => STORY ? STORY.o.id : (!NET && st.mode !== 'pvp' && RIVAL) ? RIVAL : '';
 const artURL = id => { const A = window.SquarelessArt, e = A && A[id]; return e ? (ON_SITE ? '/art/' : '../site/art/') + id + '.' + e : ''; };
 function vsSplash(){
-  const wrap = document.querySelector('.boardwrap'); if (!wrap || NET) return;
+  const wrap = document.querySelector('.boardwrap'); if (!wrap || NET || coachable()) return; // a first game opens on a clear board
   const o = oppId(), them = el('name-b').textContent || 'Computer', pic = o ? (artURL('poses/' + o + '-intro') || artURL('portraits/' + o)) : '';
   const d = document.createElement('div'); d.className = 'vs';
   d.innerHTML = '<div class="band"></div>' + (pic ? '<img alt="" onerror="this.remove()" src="' + pic + '">' : '') + '<div class="txt"><b>' + C2esc(el('name-w').textContent || 'You') + '</b><i>VS</i><b>' + C2esc(them) + '</b></div>';
@@ -2726,6 +2764,9 @@ el('save-official').addEventListener('click', async () => {
 let IS_ADMIN = false, SITE_USER = null;
 const SITE_FRIEND_CODE = /^#play-[a-z0-9]{5}$/.test(location.hash); // an old game-code invite link still works
 const OFFICIAL = ON_SITE ? fetch('/api/rules/official').then(r => r.json()).catch(() => null) : null;
+// a first game: easy, taking turns, with tips (see FIRST above)
+if (FIRST.fresh){ st.mode = 'easy'; el('mode').value = 'easy'; P.timing = 'turns'; }
+if (FIRST.tips) loadScript(ASSET('coach.js')).then(coachStart).catch(() => {}); // no tips is never a reason to stop a game
 async function useOfficial(timing){
   const o = await OFFICIAL;
   if (!o || !o[timing]) return;
@@ -3192,13 +3233,14 @@ function frame(t){
   if (CLIPS) try { CLIPS.tick(dt); } catch (e) { CLIPS = null; }
   if (st.msg){ st.msg.t -= dt; if (st.msg.t <= 0) st.msg = null; }
   draw(); ui();
+  if (COACH){ COACH.tick(dt); if (!B3){ ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0); COACH.draw(ctx,U); ctx.restore(); } }
   requestAnimationFrame(frame);
 }
 buildParams(); setup(); setNames(); resize(); netUi();
 // a handle for tests and the browser console: the engine instance and a way to start a game
 // (setBuddy checks a look like the server checks a saved avatar: an old {costume} carries over as a skin)
 window.ChessTwo = {G, startGame, overPose, get P(){ return P; }, setP, set mode(m){ st.mode = m; }, pickIntroStyle, INTRO_STYLES, get introStyle(){ return intro && intro.style; },
-  setView, get view(){ return B3 ? '3d' : '2d'; },
+  setView, get coach(){ return COACH; }, get view(){ return B3 ? '3d' : '2d'; },
   setBuddy(side, spec){ TEST_LOOK[side] = spec && AVS() ? AVS().sanitize(spec) : spec; buddyRefresh(); }, get buddies(){ return {w:BUD.w, b:BUD.b, emote:{w:BEM.w, b:BEM.b}}; },
   get board(){ return BOARD; }, get avatarsBuilt(){ return {w:!!(AVR.w && AVR.w.av), b:!!(AVR.b && AVR.b.av)}; },
   get avatarModels(){ const f = n => { const av = AVR[n] && AVR[n].av; return av ? {name: av.name, ready: !!av.ready, loaded: !!av.model, failed: av.failed || ''} : null; }; return {w: f('w'), b: f('b')}; },
