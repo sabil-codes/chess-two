@@ -2323,7 +2323,7 @@ const CHS = () => window.ChessTwoCharacters, PLS = () => window.ChessTwoParodyLi
 // Three.js for the avatars, loaded after the page is up (the 3D board view shares it)
 function avatarsReady(){
   if (window.THREE) return Promise.resolve();
-  if (!AVLOAD) AVLOAD = new Promise((ok, bad) => { const s = document.createElement('script'); s.src = ASSET('vendor/three.min.js'); s.onload = ok; s.onerror = bad; document.head.appendChild(s); });
+  if (!AVLOAD) AVLOAD = new Promise((ok, bad) => { const s = document.createElement('script'); s.src = ASSET('vendor/three.min.js'); s.onload = ok; s.onerror = e => { AVLOAD = null; bad(e); }; document.head.appendChild(s); });
   return AVLOAD;
 }
 const myPerks = () => SITE_USER && Array.isArray(SITE_USER.perks) ? SITE_USER.perks : [];
@@ -2591,7 +2591,7 @@ function loadScript(src){
   return new Promise((ok, bad) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = () => bad(new Error('could not load '+src)); document.head.appendChild(sc); });
 }
 function load3d(){
-  if (!b3Load) b3Load = (window.THREE ? Promise.resolve() : loadScript(ASSET('vendor/three.min.js')))
+  if (!b3Load) b3Load = avatarsReady() // Three.js once, shared with the players
     .then(() => window.ChessTwoPieces3D ? null : loadScript(ASSET('pieces3d.js')).catch(() => {})) // without it the board falls back to plain pieces
     .then(() => window.ChessTwoBoard3D ? null : loadScript(ASSET('board3d.js')));
   return b3Load;
