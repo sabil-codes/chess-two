@@ -175,7 +175,8 @@
     // ---------------------------------------------------------------- the picture, frame by frame
     if (W){ let last = performance.now(), seenT = 0, vis = true; if ('IntersectionObserver' in root) new IntersectionObserver(es => { vis = es[0].isIntersecting; }, { threshold: .02 }).observe($('atlas'));
       const draw = dt => { seenT += dt; W.S.size(); const a = glCanvas.clientWidth / Math.max(1, glCanvas.clientHeight); if (Math.abs(map.cam.aspect - a) > .001){ map.cam.aspect = film.cam.aspect = a; map.cam.updateProjectionMatrix(); } if (film.cam.aspect !== a) film.cam.aspect = a; if (!film.draw(seenT, dt)){ W.S.look.fade = 0; map.draw(seenT, dt); } };
-      const frame = now => { if (!W) return; if (root.C2LITE && !film.playing()) return flatten(); const dt = Math.min(.05, (now - last) / 1000); last = now; requestAnimationFrame(frame); if (document.hidden || (!film.playing() && !vis)) return; draw(dt); };
+      const covered = () => !!(root.SqHomecoming && root.SqHomecoming.playing() || root.SqOrigins && root.SqOrigins.playing()); // the prologue or the legend fills the screen: the map behind it rests
+      const frame = now => { if (!W) return; if (root.C2LITE && !film.playing()) return flatten(); const dt = Math.min(.05, (now - last) / 1000); last = now; requestAnimationFrame(frame); if (document.hidden || (!film.playing() && !vis) || covered()) return; draw(dt); };
       root.SqStoryPage.draw = draw; if (!qs.has('hold')) requestAnimationFrame(frame); } // ?hold=1: a test draws the frames itself
     else follow();
     function follow(){ addEventListener('resize', () => labels(true)); addEventListener('scroll', () => labels(true), { passive: true }); }

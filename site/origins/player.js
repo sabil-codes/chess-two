@@ -15,7 +15,7 @@
     + '.og p{position:absolute;left:50%;bottom:max(7vh,calc(env(safe-area-inset-bottom) + 34px));transform:translateX(-50%);width:min(760px,calc(100% - 44px));margin:0;text-align:center;font:400 clamp(18px,2vw,27px)/1.4 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;color:#f4f1ea;text-shadow:0 1px 2px #000,0 0 14px rgba(0,0,0,.95),0 0 34px rgba(0,0,0,.8);pointer-events:none}.og p.off{font-style:italic}.og.nowords p{visibility:hidden}'
     + '.og div{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;gap:6px;opacity:0;transition:opacity .7s}.og.ui div,.og div:focus-within{opacity:1}'
     + '.og button{font:500 14px/1 inherit;font-family:inherit;color:#dfe4ee;background:rgba(6,10,20,.42);border:0;border-radius:999px;min-height:40px;padding:0 16px;cursor:pointer}.og button:hover{background:rgba(40,54,86,.6)}.og button:focus-visible{outline:2px solid #cfe0ff;outline-offset:2px}'
-    + '.og .wait{position:absolute;inset:0;margin:auto;width:9px;height:9px;border-radius:50%;background:#cfe0ff;opacity:0;animation:ogw 2.6s ease-in-out infinite .8s}@keyframes ogw{50%{opacity:.55}}@media (prefers-reduced-motion:reduce){.hc .wait{animation:none;opacity:.4}}'
+    + '.og .wait{position:absolute;inset:0;margin:auto;width:9px;height:9px;border-radius:50%;background:#cfe0ff;opacity:0;animation:ogw 2.6s ease-in-out infinite .8s}@keyframes ogw{50%{opacity:.55}}@media (prefers-reduced-motion:reduce){.og .wait{animation:none;opacity:.4}}'
     + 'body.og-on{overflow:hidden}';
   var el = function(t, a){ var e = D.createElement(t); for (var k in a) e[k] = a[k]; return e; };
   // how loud each part may be right now: the Sound button silences the film, music and voices keep their own switches and levels
@@ -39,10 +39,17 @@
   }
   var now = function(){ return root.performance.now() / 1000; };
   function time(c){ return !c.started ? 0 : c.paused ? c.at : c.at + now() - c.from; }
-  function hold(c, p){ if (c.paused === p || !c.started) return; if (p){ c.at = time(c); c.paused = true; c.music.pause(); c.voices.pause(); } else { c.paused = false; c.from = now(); sync(c, true); } }
+  function hold(c, p){ if (c.paused === p || !c.started) return; if (p){ c.at = time(c); c.paused = true; c.music.pause(); c.voices.pause(); } else { c.paused = false; c.w0 = 0; c.from = now(); sync(c, true); } }
   // the pictures lead and the sound follows; a browser that would not start the sound yet is asked again after the next tap
   function sync(c, hard){ if (!c.started || c.paused) return; var t = time(c); [c.music, c.voices].forEach(function(a){ if (a.ended || t > F.DUR - .2) return; if (a.paused){ var p = a.play(); if (p && p.catch) p.catch(function(){}); } if (hard || Math.abs(a.currentTime - t) > .22) try { a.currentTime = t; } catch (e) {} }); }
   function words(c, t){ var w = F.caption(t), s = w ? w.text : ''; if (s !== c.said){ c.said = s; c.cap.textContent = s; c.cap.className = w && w.who !== 'n' ? '' : 'off'; } c.cap.style.opacity = w ? w.a.toFixed(2) : 0; }
+  function held(c){ c.still = true; c.shown = -1; c.box.classList.add('still'); }
+  // before the first picture: three moments drawn on the spare canvas and read back, so the time is the real one. A computer that needs
+  // too long for them gets fewer pixels or the held pictures from the start, instead of a film that freezes
+  function measure(c){
+    var v = c.cv[1], x = v.getContext('2d'), at = [.07, .3, .6], run = function(){ at.forEach(function(k){ c.film.draw(x, v.width, v.height, F.DUR * k); }); x.getImageData(0, 0, 1, 1); };
+    try { size(c); run(); var t = now(); run(); var each = (now() - t) / at.length; x.clearRect(0, 0, v.width, v.height); if (each > .1) held(c); else if (each > .05) c.scale = .6; } catch (e) {}
+  }
   function frame(c){
     if (c !== cur) return; root.requestAnimationFrame(function(){ frame(c); }); if (!c.started || D.hidden) return;
     var t = time(c); if (t >= F.DUR){ stop(false); return; }
@@ -51,16 +58,18 @@
       var i = 0; while (i + 1 < F.STILLS.length && t >= F.STILLS[i + 1][0]) i++; if (i === c.shown) return; c.shown = i;
       var a = c.cv[c.front ^= 1], b = c.cv[c.front ^ 1]; c.film.draw(a.getContext('2d'), a.width, a.height, F.STILLS[i][1]); a.className = 'on'; b.className = ''; return;
     }
-    if (c.paused && c.shown === t) return; c.shown = t;
+    if (c.paused && c.shown === t){ c.w0 = 0; return; } c.shown = t;
     var t0 = now(); c.film.draw(c.cv[0].getContext('2d'), c.cv[0].width, c.cv[0].height, t); c.cv[0].className = 'on';
-    // too slow: first fewer pixels, then held pictures. Judged on steady stretches, not on the first moments.
-    var gap = t0 - c.last; c.last = t0; if (gap > 0 && gap < 1 && t > 2){ c.slow = c.slow * .95 + gap * .05; if (c.slow > .06 && ++c.late > 30){ c.late = 0; c.slow = .02; if (c.scale > .55) c.scale *= .7; else { c.still = true; c.shown = -1; c.box.classList.add('still'); } } else if (c.slow <= .06) c.late = 0; }
+    // too slow: first fewer pixels, then held pictures. Counted in pictures a second over three seconds, since a computer without a
+    // graphics card draws a few quickly and then stands still. The first moments do not count
+    if (t < 2 || !c.w0){ c.w0 = t0; c.n = 0; return; } c.n++; if (t0 - c.w0 < 3) return;
+    var fps = c.n / (t0 - c.w0); c.w0 = 0; if (fps < 7 || fps < 16 && c.scale <= .55) held(c); else if (fps < 16) c.scale *= .7;
   }
   function show(c){ c.box.classList.add('ui'); clearTimeout(c.hide); c.hide = setTimeout(function(){ c.box.classList.remove('ui'); }, 2600); }
   function play(o){
     o = o || {}; if (cur) stop(true);
     if (!D.getElementById('og-css')) D.head.appendChild(el('style', { id: 'og-css', textContent: CSS }));
-    var c = cur = { o: o, images: {}, still: o.still === undefined ? wantsStill() : !!o.still, scale: 1, front: 1, shown: -1, at: 0, from: 0, started: false, paused: false, synced: 0, last: 0, slow: .016, late: 0, said: '', back: D.activeElement };
+    var c = cur = { o: o, images: {}, still: o.still === undefined ? wantsStill() : !!o.still, scale: 1, front: 1, shown: -1, at: 0, from: 0, started: false, paused: false, synced: 0, w0: 0, n: 0, said: '', back: D.activeElement };
     var b = c.box = el('section', { className: 'og ui' + (c.still ? ' still' : '') + (get(WORDS) === 'off' ? ' nowords' : ''), tabIndex: -1 }); b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.setAttribute('aria-label', 'Without End, a legend of two brothers');
     c.cv = [el('canvas', {}), el('canvas', {})]; c.cv.forEach(function(v){ v.setAttribute('aria-hidden', 'true'); b.appendChild(v); });
     c.cap = el('p', {}); c.cap.setAttribute('aria-live', 'polite'); b.appendChild(c.cap); c.wait = el('span', { className: 'wait' }); b.appendChild(c.wait);
@@ -81,7 +90,7 @@
     D.body.classList.add('og-on'); D.body.appendChild(b); levels(c); show(c); b.focus({ preventScroll: true });
     load(c).then(function(bad){
       if (c !== cur) return; if (bad > F.ART.length / 2){ stop(true); return; }
-      c.film = F.create({ images: c.images, places: root.SqOriginsPlaces, canvas: function(w, h){ return el('canvas', { width: w, height: h }); } }); c.wait.remove(); c.started = true; c.at = 0; c.from = c.last = now(); levels(c); sync(c, true); frame(c);
+      c.film = F.create({ images: c.images, places: root.SqOriginsPlaces, canvas: function(w, h){ return el('canvas', { width: w, height: h }); } }); c.wait.remove(); c.started = true; c.at = 0; if (!c.still) measure(c); c.from = now(); levels(c); sync(c, true); frame(c);
     });
   }
   function stop(skipped){
