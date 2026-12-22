@@ -44,7 +44,7 @@ test('voices: Magnum asks for a Swedish voice, and nobody talks with sound off',
   P.ctx.SquarelessSfx.setMuted(true);
   assert.equal(await V.say('magnum', 'Hello'), false);
   assert.equal(P.spoken.length, 1, 'muted: nothing spoken');
-  // (overnight) sfx.js plays the site's own 8-bit recordings (site/sounds/, made by tools/music/chiptune.py) and nothing else
+  // sfx.js plays the site's own sounds (site/sounds/, made by tools/music/soft-sounds.py) and nothing else
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'site', 'sfx.js'), 'utf8'), /BASE = '\/sounds\/'/);
   // (v4.6) voices.js plays the site's own recorded lines (site/voices/, made by tools/voices/render.py) and nothing else
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'site', 'voices.js'), 'utf8'), /var BASE = '\/voices\/'/);
@@ -76,4 +76,20 @@ test('voices: a recording longer than its text suggests is never cut short', asy
   audio.duration = 20; audio.onloadedmetadata();
   const live = timers.filter(t => t.f); assert.equal(live.length, 1); assert.ok(live[0].ms > 20000);
   audio.onended(); assert.equal(await said, true);
+});
+
+test('sounds and voices have a level each, remembered, and voices follow the Sound button until they are set by hand', async () => {
+  const store = {}, P = page(store), S = P.ctx.SquarelessSfx, V = P.ctx.SquarelessVoices;
+  S.setVolume(.3); V.setVolume(.4); const Q = page(store); assert.equal(Q.ctx.SquarelessSfx.volume(), .3); assert.equal(Q.ctx.SquarelessVoices.volume(), .4);
+  await V.say('ray', 'Hello'); assert.equal(P.spoken[0].volume, .4);
+  S.setMuted(true); assert.equal(V.on(), false); V.setOn(true); assert.equal(V.on(), true); await V.say('ray', 'Hello again'); assert.equal(P.spoken.length, 2, 'voices alone');
+  V.hush(true); assert.equal(await V.say('ray', 'In a muted film'), false); V.hush(false); assert.equal(V.on(), true); V.setVolume(0); assert.equal(await V.say('ray', 'At nothing'), false);
+});
+
+test('the same sound over and over gets quieter, and two at the same instant are one', () => {
+  const levels = [], param = () => ({ value: 0, setValueAtTime(){}, linearRampToValueAtTime(v){ levels.push(v); }, exponentialRampToValueAtTime(){} }); let clock = 5;
+  class AudioContext { constructor(){ this.state = 'running'; this.destination = {}; } get currentTime(){ return clock; } createGain(){ return { gain: param(), connect(){} }; } createOscillator(){ return { frequency: param(), connect(){}, start(){}, stop(){} }; } }
+  const ctx = { AudioContext, Promise, localStorage: { getItem: () => null }, addEventListener(){} }; ctx.window = ctx; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'site', 'sfx.js'), 'utf8'), ctx);
+  const S = ctx.SquarelessSfx; S.play('move'); S.play('move'); assert.equal(levels.length, 1); clock += .5; S.play('move'); clock += .5; S.play('move'); clock += 9; S.play('move');
+  S.play('land'); clock += 3; assert.ok(levels.length === 4 + 1); const L = levels.slice(); assert.equal(L.length, 5); assert.ok(L[2] < L[0] && L[3] === L[0], String(L));
 });

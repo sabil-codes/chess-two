@@ -91,7 +91,7 @@ main{flex:1;padding:40px 0 80px}
 @media (max-width:1480px){#online-pill{display:none!important}}
 /* the music button is only its note, dimmed when off, and "Play as guest" is left to the pages, which all offer it */
 @media (max-width:1400px){.topbar .who-name,.topbar .who .flag,.topbar .account [data-guest]{display:none}
-  #music-toggle{font-size:0;padding-inline:8px}#music-toggle::before{content:"\266B";font-size:17px}#music-toggle[aria-pressed="false"]{opacity:.45}}
+  #music-toggle{font-size:0;padding-inline:8px}#music-toggle::before{content:"\266B";font-size:17px}#music-toggle.silent{opacity:.45}}
 @media (max-width:1300px){.nav a,.nav-more{padding-left:9px}.nav a{padding-right:9px}}
 @media (max-width:1200px){.nav .w2{display:none}.nav .w2-dot:not([hidden]){display:inline-block}}
 @media (max-width:1040px){.nav .w1{display:none}.topbar .container{gap:14px}}

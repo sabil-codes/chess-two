@@ -378,6 +378,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
         </div>
         <div class="row"><button id="sound" aria-pressed="true">Sound on</button><button id="fx-toggle" aria-pressed="true">Effects on</button></div>
         <div class="row"><button id="music-btn" aria-pressed="true">Music on</button><button id="lite-btn" aria-pressed="false" hidden>Low graphics off</button></div>
+        <div id="levels"></div>
       </div>
       <div class="ranked" id="ranked" hidden>
         <h2 id="rk-title">Ranked</h2>
@@ -1503,46 +1504,12 @@ function introDone(){
 }
 
 // ================= sound =================
-let AC = null, soundOn = true;
-try { soundOn = localStorage.getItem('chess-two-sound') !== 'off'; } catch (e) {}
-function audioInit(){
-  if (AC || !soundOn) return;
-  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; }
-}
-function tone(f0, f1, dur, type, vol, delay){
-  const t = AC.currentTime+(delay || 0);
-  const o = AC.createOscillator(), g = AC.createGain();
-  o.type = type; o.frequency.setValueAtTime(f0,t); o.frequency.exponentialRampToValueAtTime(f1,t+dur);
-  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.008); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-  o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+dur+.02);
-}
-function sfx(kind){
-  if (!soundOn || !AC || AC.state !== 'running') return;
-  try {
-    if (kind === 'launch') tone(520,180,.12,'triangle',.12);
-    else if (kind === 'jump') tone(300,700,.2,'sine',.1);
-    else if (kind === 'capture'){ tone(160,60,.18,'square',.08); tone(900,300,.08,'triangle',.08); }
-    else if (kind === 'king'){ tone(220,55,.6,'sawtooth',.1); tone(440,110,.5,'square',.05,.05); }
-    else if (kind === 'qte'){ tone(700,1400,.15,'square',.06); tone(1400,1400,.1,'square',.05,.16); }
-    else if (kind === 'checkhit'){ tone(1800,200,.25,'sawtooth',.07); tone(90,40,.4,'sine',.25); tone(2400,600,.15,'square',.04,.05); }
-    else if (kind === 'beat'){ tone(70,45,.18,'sine',.3); tone(70,45,.14,'sine',.22,.18); }
-    else if (kind === 'beat2'){ tone(80,50,.12,'sine',.32); tone(80,50,.1,'sine',.25,.12); tone(1200,1200,.05,'square',.03); }
-    else if (kind === 'check'){ tone(880,880,.09,'square',.05); tone(660,660,.12,'square',.05,.11); }
-    else if (kind === 'promote'){ tone(523,523,.1,'triangle',.09); tone(659,659,.1,'triangle',.09,.09); tone(784,784,.18,'triangle',.09,.18); }
-    else if (kind.startsWith('morph_')) morphSfx(kind.slice(6));
-  } catch (e) {}
-}
-// the opening morphs: soft synthesized shimmers and chimes (sine partials with long decays)
-function shimmer(f, n, step, vol, delay){ for (let i = 0; i < n; i++) tone(f*(1+i*.125),f*(1+i*.125)*1.002,.5,'sine',vol,(delay || 0)+i*step); }
-function chime(f, dur, vol, delay){ tone(f,f,dur,'sine',vol,delay); tone(f*2.76,f*2.76,dur*.5,'sine',vol*.25,delay); tone(f*5.4,f*5.4,dur*.25,'sine',vol*.1,delay); }
-function morphSfx(s){
-  if (s === 'aether'){ shimmer(880,6,.07,.025); chime(1318,1.2,.05,.45); }
-  else if (s === 'vortex'){ tone(220,880,.9,'sine',.04); shimmer(660,5,.06,.02,.3); chime(988,1,.05,.7); }
-  else if (s === 'prism'){ for (let i = 0; i < 4; i++) tone(2600-i*200,1700,.06,'triangle',.03,.05+i*.09); chime(1568,1.1,.05,.5); }
-  else if (s === 'magnetic'){ tone(110,110,1.2,'sine',.06); tone(220,220,.3,'sine',.03,.3); tone(220,220,.3,'sine',.03,.7); chime(1046,1,.05,.6); }
-  else if (s === 'eclipse'){ for (const [f, d] of [[392,0],[494,.12],[587,.24],[784,.36]]) chime(f,2.2,.05,d); shimmer(1568,8,.09,.012,.5); }
-  else if (s === 'settle') { chime(1046,.9,.04); chime(1568,.9,.025,.08); }
-}
+// Every sound comes from site/sfx.js (short, low, soft) and the ring's from site/fight-sfx.js; this page only says when.
+let soundOn = true;
+try { soundOn = (localStorage.getItem('squareless-sound') || localStorage.getItem('chess-two-sound')) !== 'off'; } catch (e) {}
+// what the rules engine calls out. Moves, captures and checks are heard through the FX layer below, so they are not played twice
+const RULE_SOUND = {qte:['turn',1], checkhit:['capture',.6], beat:['hit',.6], beat2:['hit',.9], morph_settle:['land',.6]};
+function sfx(kind){ const s = RULE_SOUND[kind] || (kind.startsWith('morph_') ? ['whoosh',.8] : null); if (s) SFX(s[0],s[1]); }
 function syncSound(){
   el('sound').textContent = soundOn ? 'Sound on' : 'Sound off';
   el('sound').setAttribute('aria-pressed',String(soundOn));
@@ -1700,7 +1667,6 @@ function afterGame(me){
 }
 function startGame(){
   if (window.SquarelessAfterGame) window.SquarelessAfterGame.clear();
-  audioInit(); if (AC && AC.state === 'suspended') AC.resume().catch(() => {});
   setup(); setNames(); syncRulesText(); legendGame();
   st.running = true; st.paused = false; st.count = START_T;
   const gd = gsiStart(false); if (gd && !NET) st.count = Math.max(START_T,gd+.5);
@@ -1712,7 +1678,7 @@ function startGame(){
   el('overlay').hidden = true;
   coachStart();
 }
-// 8-bit music (site/music.js): a battle theme for each game, a boss theme for the rivals, a jingle at the end
+// quiet piano (site/music.js): a theme for each game, a darker one for the rivals, a short ending
 const MUSIC = () => window.SquarelessMusic;
 function battleTrack(){
   const M = MUSIC(); if (!M) return null;
@@ -1748,19 +1714,21 @@ function resultFX(result){
   w.className = 'ov-word ' + cls; w.hidden = false;
   w.textContent = word;
   r.className = 'ov-rain ' + cls;
-  r.innerHTML = LITE || cls !== 'won' ? '' : Array.from({length:18}, (_, i) => `<i style="--x:${(i * 37 + 11) % 100}%;--c:${i % 2 ? '#f1c96a' : '#f2eee2'};--t:${2.4 + (i % 5) * .3}s;--d:${(i % 6) * .12}s"></i>`).join('');
+  r.innerHTML = cls !== 'won' || LITE ? '' : Array.from({length:18}, (_, i) => `<i style="--x:${(i * 37 + 11) % 100}%;--c:${i % 2 ? '#f1c96a' : '#f2eee2'};--t:${2.4 + (i % 5) * .3}s;--d:${(i % 6) * .12}s"></i>`).join('');
 }
 function resultClear(){ const w = el('ov-word'), r = el('ov-rain'); if (w){ w.hidden = true; w.innerHTML = ''; } if (r){ r.innerHTML = ''; r.className = 'ov-rain'; } }
 function battleMusic(){
   try { vsSplash(); el("ov-pose").hidden = true; delete el('overlay').dataset.result; resultClear(); } catch (e) {}
-  if (!soundOn) return;
   if (MUSIC()) MUSIC().duck(false);   // a new game started from a pause plays at full level
   SFX(/^boss-/.test(battleTrack() || '') ? 'drum' : 'intro');
   setTimeout(() => { const M = MUSIC(), t = battleTrack(); if (M && t && st.running && !st.over) M.play(t); }, 950);
 }
+// the piano's ending says how the game went; without music a single soft chord does
+const heardEnd = () => !!MUSIC() && MUSIC().on() && MUSIC().volume() > 0;
 function endMusic(result){ try { overPose(result); } catch (e) {} const M = MUSIC(); if (!M) return; setTimeout(() => M.jingle(result === 'draw' ? 'draw' : result === 'won' ? 'victory' : 'defeat'), 450); }
 function syncMusicBtn(){ const b = el('music-btn'), M = MUSIC(); if (!b) return; const on = !M || M.on(); b.textContent = on ? 'Music on' : 'Music off'; b.setAttribute('aria-pressed',String(on)); }
 el('music-btn').addEventListener('click', () => { const M = MUSIC(); if (!M) return; M.toggle(); if (M.on() && st.running && !st.over){ const t = battleTrack(); if (t) M.play(t); } syncMusicBtn(); });
+setTimeout(function levels(){ if (window.SquarelessSoundPanel && MUSIC() && window.SquarelessSfx && window.SquarelessVoices) window.SquarelessSoundPanel.mount(el('levels')); else if (ON_SITE) setTimeout(levels, 500); }, 500);
 setTimeout(function syncMusicLoad(){ if (MUSIC()) syncMusicBtn(); else setTimeout(syncMusicLoad, 400); }, 400);
 function togglePause(){
   if (!st.running || st.over) return;
@@ -1783,7 +1751,7 @@ el('ov-btn').addEventListener('click', () => {
   if (NET && NET.ranked && NET.ranked.challenge){ location.href = '/friends'; return; }
   if (NET && NET.ranked){ const m = NET.ranked.mode; rkLeave(); rkStart(m); return; }
   const inv = el('ov-btn').dataset.join;
-  if (inv){ delete el('ov-btn').dataset.join; audioInit(); netJoin(inv); return; }
+  if (inv){ delete el('ov-btn').dataset.join; netJoin(inv); return; }
   if (NET && NET.role === 'guest'){ if (st.over){ netSend({k:'r'}); el('ov-text').textContent = 'Rematch asked. Waiting for your friend.'; } else netJoin(NET.code); return; }
   if (NET && NET.role === 'host' && !NET.guest) return;
   startGame();
@@ -1792,13 +1760,13 @@ el('new').addEventListener('click', () => { if (NET && NET.role !== 'host') retu
 el('pause').addEventListener('click',togglePause);
 el('sound').addEventListener('click', () => {
   soundOn = !soundOn;
-  try { localStorage.setItem('chess-two-sound',soundOn ? 'on' : 'off'); } catch (e) {}
-  if (soundOn){ audioInit(); if (AC && AC.state === 'suspended') AC.resume().catch(() => {}); }
+  try { for (const k of ['chess-two-sound','squareless-sound']) localStorage.setItem(k,soundOn ? 'on' : 'off'); } catch (e) {}
   if (window.SquarelessSfx) window.SquarelessSfx.setMuted(!soundOn);
   if (!soundOn && window.speechSynthesis) speechSynthesis.cancel();
-  if (MUSIC()){ MUSIC().sync(); if (soundOn && st.running && !st.over){ const t = battleTrack(); if (t) MUSIC().play(t); } }
   syncSound();
 });
+// the levels under the buttons, and a change made there or in another part of the site, keep these buttons true
+addEventListener('squareless-audio', () => { if (window.SquarelessSfx) soundOn = !window.SquarelessSfx.muted(); syncSound(); syncMusicBtn(); });
 syncSound();
 el('mode').addEventListener('change', e => {
   if (NET) netLeave();
@@ -2180,7 +2148,6 @@ function rkStart(mode, challenge){
   }
   if (RK) rkLeave(true);
   if (NET) netLeave(true);
-  audioInit();
   RK = {ws:null, mode, challenge, arena:challenge ? null : ARENA, state:'connecting', opened:false, tries:0};
   rkUi(); rkStatus('Connecting\u2026');
   rkConnect();
@@ -2500,7 +2467,7 @@ if ('IntersectionObserver' in window) new IntersectionObserver(es => { battleSee
 let battleAcc = 1, budTime = 0, emoteAt = 0, rival = null, MY_AV = null, AVSTAGE = LITE ? false : null, AVLOAD = null;
 const AVR = {w:null, b:null}; // built 3D avatars: {key, av}
 const CHS = () => window.ChessTwoCharacters, PLS = () => window.ChessTwoParodyLines, AVS = () => window.ChessTwoAvatars;
-['avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','fight-sfx.js','voices.js','story.js','music.js','art/index.js','after-game.js','watch-share.js'].forEach(f => {
+['avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','fight-sfx.js','voices.js','story.js','music.js','sound-panel.js','art/index.js','after-game.js','watch-share.js'].forEach(f => {
   if (LITE && /^(?:intros|avatar3d|fight-sfx|art\/index)\.js$/.test(f)) return; // the show, not the game
   const sc = document.createElement('script');
   sc.src = ASSET(f); sc.onload = () => { storyInit(); buddyRefresh(); applyBoard(); }; sc.onerror = () => {};
@@ -2705,8 +2672,8 @@ function fightGuess(p){
   }
   return best;
 }
-// the match is heard (site/fight-sfx.js) only while a game is on; with two players on one screen the crowd takes no side
-window.SquarelessFightOpts = {live:() => !st.paused && !!(st.running || st.over), home:() => !!NET || st.mode !== 'pvp'};
+// the match is heard (site/fight-sfx.js) only while a game is on
+window.SquarelessFightOpts = {live:() => !st.paused && !!(st.running || st.over)};
 // the avatars for the 3D board: the boxing ring beside it shows them now, in both views, so the board keeps the room
 function avatars3d(){
   if (AVSTAGE && AVSTAGE.drawBattle) return null;
@@ -2970,9 +2937,9 @@ function signedIn(u){
   chTimer = setInterval(() => { if (++n % 3 === 0 || (RK && RK.state === 'over')) chPoll(); },2700); // every 8 s, and quicker right after a game, for a rematch
 }
 
-el('net-host').addEventListener('click', () => { audioInit(); netHost(); });
-el('net-join').addEventListener('click', () => { audioInit(); netJoin(el('net-code').value); });
-el('net-code').addEventListener('keydown', e => { if (e.key === 'Enter'){ audioInit(); netJoin(el('net-code').value); } });
+el('net-host').addEventListener('click', () => netHost());
+el('net-join').addEventListener('click', () => netJoin(el('net-code').value));
+el('net-code').addEventListener('keydown', e => { if (e.key === 'Enter') netJoin(el('net-code').value); });
 el('net-leave').addEventListener('click', () => netLeave());
 el('net-copy').addEventListener('click', () => {
   if (!NET) return;
@@ -3046,7 +3013,7 @@ const FX = (() => {
   }
   function onOver(){
     const won = NET ? st.over === mySide() : st.over === 'w';
-    SFX('checkmate'); SFX(won ? 'win' : 'lose');
+    SFX('checkmate'); if (!heardEnd()) SFX(won ? 'win' : 'lose');
     endMusic(won ? 'won' : 'lost');
     const k = pieces.find(q => q.alive && q.type === 'k' && q.side === st.over);
     const x = k ? k.x : 4, y = k ? k.y : 4;
@@ -3089,7 +3056,7 @@ const FX = (() => {
       m.alive = p.alive; m.mv = mv; m.type = p.type; m.x = p.x; m.y = p.y;
     });
     if (st.over && !lastOver && st.over !== 'draw') onOver();
-    if (st.over === 'draw' && lastOver !== 'draw'){ SFX('draw'); endMusic('draw'); }
+    if (st.over === 'draw' && lastOver !== 'draw'){ if (!heardEnd()) SFX('draw'); endMusic('draw'); }
     const ck = !!(st.check && (st.check.w || st.check.b));
     if (ck && !lastCk && !st.over){ SFX('check'); const sd = st.check.w ? 'w' : 'b', kk = pieces.find(q => q.alive && q.type === 'k' && q.side === sd);
       if (kk){ callout(kk.x,kk.y-.7,'CHECK!','232,64,64',false); } }
@@ -3258,7 +3225,7 @@ function clipInfo(){
     : {w:pvp ? 'White' : me, b:pvp ? 'Black' : STORY ? STORY.o.name : el('name-b').textContent || 'Computer'};
   const parody = rivalOn() || Object.values(BUD).some(b => b && C0 && C0.costumeMap[b.skin]);
   return {names, person:!!R0, looks:A ? {w:BUD.w || A.specFor(names.w), b:BUD.b || A.specFor(names.b)} : null, kit:kit() ? KIT : '', kitDef:kit() ? window.ChessTwoKits.kitMap[KIT] : null,
-    theme:B && B.map[BOARD] || null, rad:drawRad, small:!parody ? '' : STORY ? STORY.o.parody_note : C0 ? C0.PARODY_NOTE : '', music:!MUSIC() || MUSIC().on() ? 'music/'+(battleTrack() || 'battle-normal')+'.mp3' : null};
+    theme:B && B.map[BOARD] || null, rad:drawRad, small:!parody ? '' : STORY ? STORY.o.parody_note : C0 ? C0.PARODY_NOTE : '', music:MUSIC() && heardEnd() ? MUSIC().file(battleTrack() || 'battle-normal') : null};
 }
 loadScript(ASSET('clip.js')).then(() => loadScript(ASSET('clip-ui.js'))).then(() => {
   CLIPS = window.SquarelessClipUI.game({pieces:() => pieces, over:() => st.over ? {winner:st.over, reason:st.reason} : null, live:() => st.running && !st.paused, me:mySide, info:clipInfo,

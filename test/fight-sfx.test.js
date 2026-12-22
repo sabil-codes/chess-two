@@ -1,4 +1,4 @@
-// The sound of the boxing match (site/fight-sfx.js): every move is heard, the crowd takes the right side, the Sound button
+// The sound of the boxing match (site/fight-sfx.js): every blow is heard, softly and with no crowd, the Sound button
 // and a pause silence it, phones wait for a tap, voices come first, and the file is the one the tool made.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -39,41 +39,33 @@ test('the sound file is the one the tool made, and every sound is inside it', as
   assert.ok(f.length < 320e3, 'a small download: ' + f.length);
 });
 
-test('every move in the ring is heard', async () => {
-  const P = await page(), one = (e, want) => { P.later(3); P.ev(e); const n = P.names(); assert.ok(n.some(x => want.test(x)), JSON.stringify(e) + ' played ' + n); return n; };
+test('every blow in the ring is heard, softly, and nothing else makes a sound', async () => {
+  const P = await page(), one = (e, want) => { P.later(3); P.ev(e); const n = P.names(); assert.equal(n.length, 1, JSON.stringify(e) + ' played ' + n); assert.match(n[0], want); };
   one({ type: 'swing', by: 'near', power: .4, x: 0, y: .8 }, /^swish/); one({ type: 'block', by: 'far', power: .4, x: 0, y: .8 }, /^block/);
-  one({ type: 'step', by: 'far', power: .3, x: 0, y: 0 }, /^step/); one(hit('near', 1), /^light/); one(hit('near', 2.1), /^heavy/); one(hit('near', 1, .5), /^body/);
-  one({ type: 'fall', by: 'far', power: 1.5, x: 0, y: 0 }, /^fall/); one({ type: 'start' }, /^bell$/); one({ type: 'check', by: 'near' }, /^ooh/);
-  one({ type: 'over', by: 'near' }, /^roar$/); P.later(3); P.ev({ type: 'start' }); P.names(); one({ type: 'over', by: 'far' }, /^aww$/); one({ type: 'over', by: null }, /^applause$/);
-  P.ev({ type: 'something new' }); P.ev(null);
+  one({ type: 'step', by: 'far', power: .3, x: 0, y: 0 }, /^step/); one(hit('near', 1), /^light/); one(hit('near', 2.1), /^heavy/); one(hit('near', 1, .5), /^body/); one({ type: 'fall', by: 'far', power: 1.5, x: 0, y: 0 }, /^fall/);
+  for (const type of ['start', 'check', 'over', 'something new']){ P.later(3); P.ev({ type, by: 'near' }); assert.deepEqual(P.names(), [], type + ': no bell and no crowd'); } P.ev(null);
+  assert.ok(!Object.keys(P.S.SHEET.at).some(n => /cheer|roar|ooh|aww|murmur|applause|bell|squeak/.test(n)));
   const seen = new Set(); let last = ''; for (let i = 0; i < 40; i++){ P.later(3); P.ev({ type: 'block', by: 'near', power: .4, x: 0 }); const n = P.names()[0]; assert.notEqual(n, last, 'never the same take twice running'); seen.add(last = n); } assert.equal(seen.size, 3);
-});
-
-test('the crowd is on your side, and takes none with two players on one screen', async () => {
-  let P = await page(); P.ev(hit('near', 1)); assert.ok(P.names().some(n => /^cheer/.test(n))); P.later(4); P.ev(hit('far', 1)); assert.ok(P.names().some(n => /^ooh/.test(n)));
-  P.later(4); P.ev(hit('near', 2.2)); assert.ok(P.names().includes('roar')); P.later(4); P.ev({ type: 'fall', by: 'near', power: 1, x: 0 }); assert.ok(P.names().some(n => /^ooh/.test(n)), 'you went down');
-  P = await page({ opts: { home: () => false } }); P.ev(hit('far', 1)); assert.ok(P.names().some(n => /^cheer/.test(n)));
-  P.later(.5); P.ev(hit('far', 1)); assert.ok(!P.names().some(n => /^cheer|^ooh/.test(n)), 'one reaction at a time');
-  P.ev(hit('far', 2.2)); assert.ok(P.names().includes('roar'), 'but a big blow takes over');
+  P.later(3); P.played.length = 0; P.ev(hit('near', 1)); P.later(.1); P.ev(hit('near', 1)); assert.ok(P.played[1].vol.value < P.played[0].vol.value, 'a flurry gets quieter');
 });
 
 test('Sound off means silence, nothing fetched, and what was playing stops', async () => {
   const off = await page({ raw: true, store: { 'squareless-sound': 'off' } }); off.tap(); off.ev(hit('near', 1)); await off.rest(); assert.equal(off.fetched.length, 0); assert.equal(off.played.length, 0);
-  const P = await page(); P.ev(hit('near', 2)); const going = P.played.slice(); assert.ok(going.length > 1);
+  const P = await page(); P.ev(hit('near', 2)); const going = P.played.slice(); assert.ok(going.length > 0);
   P.w.SquarelessSfx.setMuted(true); assert.equal(P.made[0].gain.value, 0, 'the shared level is down at once'); P.played.length = 0; P.ev(hit('near', 2)); assert.equal(P.played.length, 0); assert.ok(going.every(p => p.s.stopped !== undefined));
-  P.w.SquarelessSfx.setMuted(false); assert.equal(P.made[0].gain.value, .5); P.ev(hit('near', 2)); assert.ok(P.played.length > 1);
+  P.w.SquarelessSfx.setMuted(false); assert.ok(Math.abs(P.made[0].gain.value - .5) < .01); P.ev(hit('near', 2)); assert.ok(P.played.length > 0);
 });
 
 test('silent while paused or before a game', async () => {
-  let live = true; const P = await page({ opts: { live: () => live } }); P.ev(hit('near', 1)); const going = P.played.splice(0); assert.ok(going.some(p => p.name === 'murmur'));
-  live = false; P.ev(hit('near', 1)); assert.equal(P.played.length, 0); assert.ok(going.every(p => p.s.stopped < P.ctx.currentTime + .5), 'and the crowd fades');
+  let live = true; const P = await page({ opts: { live: () => live } }); P.ev(hit('near', 1)); const going = P.played.splice(0); assert.equal(going.length, 1);
+  live = false; P.ev(hit('near', 1)); assert.equal(P.played.length, 0); assert.ok(going.every(p => p.s.stopped < P.ctx.currentTime + .5), 'and what is playing fades');
   const html = fs.readFileSync(path.join(__dirname, '..', 'chess-two', 'index.html'), 'utf8'); assert.match(html, /'sfx\.js','fight-sfx\.js'/); assert.match(html, /SquarelessFightOpts = \{live:\(\) => !st\.paused/);
 });
 
 test('on a phone nothing plays until a tap, then it does, and the file is fetched once', async () => {
   const P = await page({ raw: true, locked: true }), S = P.w.SquarelessSfx;
   assert.equal(S.audio(), null); P.ev(hit('near', 1)); await P.rest(); assert.equal(P.played.length, 0); assert.ok(!P.S.ready());
-  P.tap(); await P.rest(); P.ev({ type: 'start' }); await P.rest(); P.later(.1); P.ev({ type: 'step', by: 'near', x: 0 }); assert.ok(P.S.ready()); assert.ok(P.played.some(p => p.name === 'bell'), 'the bell of a match that began while the file was opening');
+  P.tap(); await P.rest(); P.ev({ type: 'step', by: 'near', x: 0 }); await P.rest(); assert.ok(P.S.ready());
   P.ev(hit('near', 1)); assert.ok(P.played.some(p => /^light/.test(p.name))); assert.equal(P.fetched.length, 1); assert.match(P.fetched[0], /^\/sounds\/fight\.mp3\?v=[0-9a-f]{8}$/);
 });
 
@@ -82,8 +74,8 @@ test('a missing file is tried three times and never throws', async () => {
 });
 
 test('the match stays under the pieces, never piles up, and drops under a voice', async () => {
-  const P = await page(), L = P.S.LEVEL; for (const k of ['light', 'heavy', 'body', 'block', 'swish', 'step', 'bell']) assert.ok(L[k] * 1.15 < .9, k + ' is quieter than a capture on the board');
+  const P = await page(), L = P.S.LEVEL; for (const k of Object.keys(L)) assert.ok(L[k] <= .35, k + ' stays under the pieces on the board');
   for (let i = 0; i < 60; i++){ P.ev({ type: 'step', by: 'near', x: 0 }); P.ev({ type: 'swing', by: 'near', power: 1, x: 0 }); P.ev(hit('near', .5)); } assert.ok(P.played.filter(p => /^step|^swish/.test(p.name)).length < 20, 'a storm of moves is thinned out');
-  const crowd = P.made.filter(g => g.to === P.made[0]); assert.equal(crowd.length, 2); // the ring's level and the crowd's, both into the site's effects level
-  P.fire('squareless-say', { who: 'magnum', ms: 900 }); assert.ok(crowd[1].gain.goal <= .3 && crowd[0].gain.goal < 1); P.fire('squareless-say', { end: true, last: false }); assert.ok(crowd[1].gain.goal <= .3, 'a newer line is still being said'); P.fire('squareless-say', { end: true, last: true }); assert.equal(crowd[1].gain.goal, 1);
+  const ring = P.made.filter(g => g.to === P.made[0]); assert.equal(ring.length, 1); // the ring's level, into the site's effects level
+  P.fire('squareless-say', { who: 'magnum', ms: 900 }); assert.ok(ring[0].gain.goal < 1); P.fire('squareless-say', { end: true, last: false }); assert.ok(ring[0].gain.goal < 1, 'a newer line is still being said'); P.fire('squareless-say', { end: true, last: true }); assert.equal(ring[0].gain.goal, 1);
 });
