@@ -194,9 +194,10 @@
       const r = stage.getBoundingClientRect();
       const h = pickAt(e.clientX - r.left, e.clientY - r.top);
       hover = h;
-      if (!h){ tip.hidden = true; if (reduce.matches) frame(performance.now() + 5000); return; }
+      if (!h){ tip.hidden = true; stage.style.cursor = ''; if (reduce.matches) frame(performance.now() + 5000); return; }
       const g = h.g, who = p => `<span class="wm-p">${flag(p.country)} <b>${esc(p.username)}</b> <span class="wm-elo">${esc(p.elo)}</span></span>`;
-      tip.innerHTML = `${who(g.a)}<span class="wm-vs">vs</span>${who(g.b)}<span class="wm-mode">${MODE[g.mode] || ''}</span>`;
+      tip.innerHTML = `${who(g.a)}<span class="wm-vs">vs</span>${who(g.b)}<span class="wm-mode">${MODE[g.mode] || ''}${g.watch ? ' \u00B7 press to watch' : ''}</span>`;
+      stage.style.cursor = g.watch ? 'pointer' : '';
       tip.hidden = false;
       const tw = tip.offsetWidth, th = tip.offsetHeight;
       tip.style.left = Math.max(4, Math.min(W - tw - 4, h.x - tw / 2)) + 'px';
@@ -205,6 +206,8 @@
     }
     stage.addEventListener('pointermove', showTip);
     stage.addEventListener('pointerdown', showTip);
+    // only games that can really be watched carry `watch` (server/presence.js)
+    stage.addEventListener('click', () => { if (hover && hover.g.watch) location.href = '/watch?g=' + encodeURIComponent(hover.g.watch); });
     stage.addEventListener('pointerleave', () => { hover = null; tip.hidden = true; });
 
     drawLand();

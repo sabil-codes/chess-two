@@ -17,6 +17,7 @@
 //      and (v4) Board Buddies with emotes and a parody rival, every game-start intro, and every piece kit in 3D
 //      and (v4.2) on the website itself: the first-visit welcome, a puzzle's solution, and the Shop's board previews
 //      and (v4.4) every 3D player model loads in Chrome, the sounds build, and the Sound button mutes sounds and voices
+//      and the weekly boss (bossCheck) and offline play (offlineCheck), which only warn
 //   4. any test files in engine/ (engine/*.test.js) pass under node --test
 // Exit code 0 = all good, 1 = something failed (details printed).
 
@@ -283,7 +284,10 @@ async function v4Check(chrome) {
     // a 3D avatar beside each side of the board, emotes with words, and a parody rival who talks
     await c.send('Page.navigate', { url: url('?intro=aether') });
     if (!await until(`!!(window.ChessTwo && ChessTwo.booted && window.ChessTwoCharacters && window.ChessTwoAvatars && window.ChessTwoIntros)`, 12000)) throw new Error('the page or its avatar scripts did not load');
-    await ev(`(() => { ChessTwo.setBuddy('w', {skin:'magnum'}); const r = document.getElementById('rival'); r.value = 'danny'; r.dispatchEvent(new Event('change')); ChessTwo.startGame(); })()`);
+    await ev(`(() => { ChessTwo.setBuddy('w', {skin:'magnum'}); const r = document.getElementById('rival'); r.value = 'danny'; r.dispatchEvent(new Event('change'));
+      // a bubble is gone after three seconds, sooner than the models can take to load: note what the rival says from the start
+      const b = document.getElementById('bub-b'); window.__said = ''; new MutationObserver(() => { if (!b.hidden && b.textContent.length > 3) window.__said = b.textContent; }).observe(b, { attributes: true, childList: true, characterData: true, subtree: true });
+      ChessTwo.startGame(); })()`);
     // the avatars are 3D: Three.js loads after the page, then each side's avatar draws into its canvas
     // (v4.5) both players stand together in the battle column beside the board
     if (!await until(inked('battle') + ' > 50', 20000)) errors.push('the battle column with both players did not draw beside the board');
@@ -297,7 +301,7 @@ async function v4Check(chrome) {
     if (!am.b || am.b.name !== 'danny' || !am.b.loaded) errors.push('black should be the Danny Hammer model: ' + JSON.stringify(am.b));
     if (await ev(`document.getElementById('name-b').textContent`) !== 'Danny Hammer') errors.push('the rival\u2019s name is not on the black bar');
     if (await ev(`document.getElementById('parody-note').hidden`)) errors.push('the parody note is hidden while a parody rival plays');
-    if (!await until(`!document.getElementById('bub-b').hidden && document.getElementById('bub-b').textContent.length > 3`, 4000)) errors.push('the rival said nothing at the start');
+    if (!await until(`!!window.__said`, 4000)) errors.push('the rival said nothing at the start');
     const emotes = await ev(`[...document.querySelectorAll('#emotes button')].map(b => b.dataset.emote)`);
     if (!emotes || !emotes.includes('wave') || !emotes.includes('catchphrase')) errors.push('emote bar: ' + JSON.stringify(emotes));
     if (emotes && emotes.includes('catchphrase')) await ev(`document.querySelector('#emotes button[data-emote=catchphrase]').click()`);
@@ -400,6 +404,7 @@ async function siteCheck(chrome) {
   const errors = [], shots = process.env.CHECK_SHOTS || '';
   c.on(m => { if (m.method === 'Runtime.exceptionThrown') errors.push(`uncaught: ${m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text}`); });
   await c.send('Runtime.enable'); await c.send('Page.enable');
+  await c.send('Network.enable'); await c.send('Network.setBypassServiceWorker', { bypass: true }); // offlineCheck looks at the worker
   await c.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
   const ev = async x => { const r = await c.send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: x }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -419,8 +424,18 @@ async function siteCheck(chrome) {
         const r = await fetch(base + '/avatars3d/' + m + '.glb');
         if (r.status !== 200 || (await r.arrayBuffer()).byteLength < 100000) errors.push('the server does not serve the ' + m + ' model');
       }
+      if (!await until(inked('.wl-try canvas') + ' > 50', 5000)) errors.push('the welcome has no board to try');
       if (!/not affiliated/i.test(await ev(`document.querySelector('.wl-note').textContent`))) errors.push('the welcome has no parody note');
       await shot('welcome-1.png');
+      // the two practice throws, with real mouse presses: the pawn, then the king, then a way straight into a game
+      const box = await ev(`(() => { const r = document.querySelector('.wl-try canvas').getBoundingClientRect(); return [r.left, r.top, r.width]; })()`);
+      const flick = async (a, b) => { const at = p => ({ x: box[0] + (p[0] - 1.4) / 5.4 * box[2], y: box[1] + (p[1] - 1.5) / 5.4 * box[2] }), m = (type, p, buttons) => c.send('Input.dispatchMouseEvent', { type, ...p, button: 'left', buttons, clickCount: 1 });
+        const s = at(a), t = at(b); await m('mousePressed', s, 1); for (let i = 1; i <= 6; i++){ await m('mouseMoved', { x: s.x + (t.x - s.x) * i / 6, y: s.y + (t.y - s.y) * i / 6 }, 1); await sleep(20); } await m('mouseReleased', t, 0); };
+      await flick([2.2, 6], [2.2, 2.5]);
+      if (!await until(`document.querySelector('.try-tip').textContent.startsWith('Taken')`, 8000)) errors.push('the welcome: the first practice throw did not take the pawn');
+      await flick([2.2, 2.4], [5.9, 2.5]);
+      if (!await until(`!document.querySelector('[data-wl=play]').hidden`, 8000)) errors.push('the welcome: the second practice throw did not win');
+      await shot('welcome-won.png');
       // (v4.6) Checkcaru butts in after Energy mode: his canvas takes Magnum's place for his lines
       let sawChk = false;
       for (let i = 0; i < 10 && !await ev(`document.querySelector('.wl-you').classList.contains('on')`); i++) {
@@ -468,6 +483,13 @@ async function siteCheck(chrome) {
     if (tabs) errors.push('phone: the tab bar: ' + tabs);
     const wide = await ev(`[innerWidth, document.documentElement.scrollWidth].join('/')`);
     if (wide !== '390/390') console.log('WARN: chess-two: site: phone: the home page is wider than the screen: ' + wide);
+    // a first game: runs by itself, with a tip that sits on screen above the board
+    await c.send('Page.navigate', { url: base + '/chess-two/?first=1' });
+    if (!await until(`!!(window.ChessTwo && ChessTwo.G.st.running && document.getElementById('coach'))`, 15000)) errors.push('phone: the first game did not start by itself with tips');
+    else {
+      if (!await ev(`(() => { const t = document.getElementById('coach').getBoundingClientRect(), b = document.getElementById('board').getBoundingClientRect(); return t.top >= 0 && t.bottom <= b.top + 1 && b.bottom <= innerHeight; })()`)) errors.push('phone: the first game does not fit the screen: ' + await ev(`['coach', 'board'].map(i => { const r = document.getElementById(i).getBoundingClientRect(); return i + ' ' + Math.round(r.top) + '-' + Math.round(r.bottom); }).join(', ')`));
+      await sleep(600); await shot('phone-first-game.png'); await ev(`document.querySelector('#coach button').click()`);
+    }
     await c.send('Page.navigate', { url: base + '/chess-two/' });
     if (!await until(`!!(window.ChessTwo && ChessTwo.booted)`, 15000)) errors.push('phone: the game did not boot');
     else {
@@ -486,6 +508,14 @@ async function siteCheck(chrome) {
       if (await ev(`document.querySelector('.rc-board').getBoundingClientRect().width`) < 390 * .95) errors.push('phone: the regular chess board does not fill the screen');
       if (await ev(`document.documentElement.scrollWidth > innerWidth + 1`)) errors.push('phone: the regular chess game is wider than the screen');
       await shot('phone-regular-game.png');
+    }
+    // tournaments on a phone: the list, and one made for friends. Warnings only: these pages are new and unmeasured in Chrome.
+    for (const [name, go, ready] of [['tournaments', `location.href = '/tournaments'`, `!!document.querySelector('.tn-clock')`],
+      ['tournament', `C2.api('/api/guest', {}).then(() => C2.api('/api/tournaments', { mode: 'turns', minutes: 15, startsIn: 2 })).then(t => { location.href = '/tournament?id=' + t.id; })`, `!!document.getElementById('tn-url')`]]) {
+      await ev(go + '; 0');
+      if (!await until(ready, 10000)) console.log('WARN: chess-two: site: phone: the ' + name + ' page did not fill in');
+      else if (await ev(`document.documentElement.scrollWidth > innerWidth + 1`)) console.log('WARN: chess-two: site: phone: the ' + name + ' page is wider than the screen');
+      await shot('phone-' + name + '.png');
     }
     await c.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
     // the Shop: every set, board and bundle can be seen in 2D and 3D, right there (site/shop-preview.js)
@@ -569,10 +599,91 @@ async function siteCheck(chrome) {
       else console.log(`ok   chess-two site: avatar light, ${(blown * 100).toFixed(1)}% blown out`);
       await shot('character-light.png');
     }
+    // watching live games: the list, and each broadcast layout with a game put in by hand fits a 1920 x 1080 source
+    app.attach(srv);
+    await c.send('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
+    await c.send('Page.navigate', { url: base + '/watch' });
+    if (!await until(`!!document.querySelector('#list .card') && !document.getElementById('home').hidden`, 10000)) errors.push('the watch page does not show its list');
+    for (const layout of ['full', 'board', 'bar']) {
+      await c.send('Page.navigate', { url: base + '/stream?player=nobody&layout=' + layout });
+      if (!await until(`/Waiting for nobody/.test(document.getElementById('idle').textContent)`, 10000)) { errors.push('stream ' + layout + ': no waiting line'); continue; }
+      const bad = await ev(`(() => { document.getElementById('show').hidden = false; for (const id of ['bar-far', 'bar-near']) document.getElementById(id).innerHTML = '<span class="name">Somebody_With_20_Chars</span><span class="clock">4:59</span>';
+        document.getElementById('late').textContent = 'Shown one move late, for fair play'; const out = [];
+        for (const e of document.querySelectorAll('#show > *')) { const r = e.getBoundingClientRect(); if (getComputedStyle(e).display !== 'none' && (r.width < 100 || r.height < 20 || r.left < -1 || r.top < -1 || r.right > 1921 || r.bottom > 1081)) out.push((e.id || e.className) + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round)); }
+        if (getComputedStyle(document.body).backgroundColor !== 'rgba(0, 0, 0, 0)') out.push('the background is not see-through'); return out.join('; '); })()`);
+      if (bad) errors.push('stream ' + layout + ': ' + bad);
+      await shot('stream-' + layout + '.png');
+    }
   } catch (e) { errors.push(e.message); }
   c.close(); srv.close(); srv.closeAllConnections?.();
   errors.forEach(e => fail('chess-two', 'site: ' + e));
-  if (!errors.length) console.log('ok   chess-two site: welcome, puzzle solution, phone layout, Shop board previews, factory kits, story mode, Battle Pass, avatar light');
+  if (!errors.length) console.log('ok   chess-two site: welcome, puzzle solution, phone layout, Shop board previews, factory kits, story mode, Battle Pass, avatar light, watching and the broadcast view');
+}
+
+// the weekly boss, in a real browser: its page on a desktop and a phone, the strip on Play, and a boss game that starts and
+// answers. Only warns: it was written without a browser at hand. Make these errors once they have passed on the Mac.
+async function bossCheck(chrome) {
+  const { createRequire } = await import('node:module'), { writeFileSync, mkdirSync } = await import('node:fs');
+  const req = createRequire(import.meta.url), http = req('node:http'), bad = [], shots = process.env.CHECK_SHOTS || '';
+  let srv = null, c = null;
+  try {
+    const app = req(join(ROOT, 'server', 'app.js')).createApp({ dbPath: ':memory:', community: false, live: { countdown: 0.2 } });
+    srv = http.createServer(app.app); app.attach(srv); await new Promise(r => srv.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${srv.address().port}`;
+    const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' }); c = await cdp((await res.json()).webSocketDebuggerUrl);
+    c.on(m => { if (m.method === 'Runtime.exceptionThrown') bad.push('uncaught: ' + (m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text)); });
+    await c.send('Runtime.enable'); await c.send('Page.enable'); await c.send('Network.enable'); await c.send('Network.setBypassServiceWorker', { bypass: true });
+    const ev = async x => (await c.send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: x })).result.value;
+    const until = async (x, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await ev(x)) return true; } catch (e) {} await new Promise(r => setTimeout(r, 150)); } return false; };
+    const shot = async n => { if (!shots) return; mkdirSync(shots, { recursive: true }); writeFileSync(join(shots, n), Buffer.from((await c.send('Page.captureScreenshot', { format: 'png' })).data, 'base64')); };
+    for (const [name, W, H, dpr] of [['phone', 390, 844, 3], ['desktop', 1400, 900, 1]]) {
+      await c.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: dpr, mobile: dpr > 1 });
+      await c.send('Page.navigate', { url: base + '/boss' });
+      if (!await until(`!!document.querySelector('#bo-top .boss-art') && !!document.querySelector('#bo-top .bo-bar') && !!document.querySelector('#bo-top .btn.primary')`, 15000)) { bad.push(name + ': the page did not show the boss, its health bar and the Fight button'); continue; }
+      if (await ev(`document.documentElement.scrollWidth > innerWidth + 1`)) bad.push(name + ': the page is wider than the screen');
+      await new Promise(r => setTimeout(r, 900)); await shot(`boss-${name}.png`);
+    }
+    await c.send('Page.navigate', { url: base + '/play' });
+    if (!await until(`!!document.querySelector('[data-boss] .bo-strip')`, 10000)) bad.push('the Play page has no weekly boss strip');
+    await ev(`fetch('/api/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).then(r => r.ok)`);
+    await c.send('Page.navigate', { url: base + '/chess-two/?boss=1' });
+    if (!await until(`!!(window.ChessTwo && ChessTwo.booted) && /health bar/.test(document.getElementById('story-banner').textContent)`, 25000)) bad.push('a boss game did not start');
+    else {
+      const names = req(join(ROOT, 'site', 'bosses.js')).BOSSES.map(b => b.name), who = await ev(`document.getElementById('name-b').textContent`);
+      if (!names.includes(who)) bad.push('the opponent is called ' + who);
+      await new Promise(r => setTimeout(r, 5000)); await shot('boss-game.png');
+      if (app.live.games.size !== 1) bad.push('the server is not running the boss game');
+    }
+  } catch (e) { bad.push(e.message); }
+  finally { if (c) try { await c.send('Page.close'); } catch (e) {} if (srv) { srv.close(); srv.closeAllConnections(); } }
+  if (bad.length) bad.forEach(b => console.log('WARN weekly boss: ' + b)); else console.log('ok   weekly boss: the page on a desktop and a phone, the strip on Play, and a boss game that starts');
+}
+
+// playing with no connection, in a real browser: save, stop the server, play, start it again, switch it off. Only warns: a
+// problem here is a reason to run `node tools/offline.js off`, not to hold back a build.
+async function offlineCheck(chrome) {
+  const { createRequire } = await import('node:module'), { writeFileSync, rmSync: rm } = await import('node:fs');
+  const req = createRequire(import.meta.url), http = req('node:http'), flag = join(chrome.prof, 'offline-off');
+  let srv = null, c = null;
+  try {
+    const app = req(join(ROOT, 'server', 'app.js')).createApp({ dbPath: ':memory:', community: false, offlineSwitch: flag });
+    const up = port => new Promise((ok, no) => { srv = http.createServer(app.app); srv.on('error', no); srv.listen(port, '127.0.0.1', ok); });
+    const stop = () => new Promise(ok => { srv.close(ok); srv.closeAllConnections(); });
+    await up(0); const port = srv.address().port, base = `http://127.0.0.1:${port}`;
+    const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' }); c = await cdp((await res.json()).webSocketDebuggerUrl);
+    await c.send('Runtime.enable'); await c.send('Page.enable');
+    const ev = async x => (await c.send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: x })).result.value;
+    const until = async (x, ms, what) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await ev(x)) return; } catch (e) {} await new Promise(r => setTimeout(r, 150)); } throw new Error(what); };
+    const go = u => c.send('Page.navigate', { url: base + u });
+    await go('/rules'); await until('window.SquarelessOffline && SquarelessOffline.saved && SquarelessOffline.saved.ready', 40000, 'the pages were not saved');
+    await stop();
+    await go('/chess-two/?vs=easy'); await until('window.C2SAVED && window.ChessTwo && ChessTwo.G.pieces.length === 32', 15000, 'the board did not open with the server stopped');
+    await go('/puzzles'); await until('window.C2SAVED && window.C2Puzzles', 15000, 'the puzzles did not open with the server stopped');
+    await go('/shop'); await until('!!document.querySelector("[data-offline-home]")', 15000, 'the offline page did not show');
+    await up(port); await go('/chess-two/'); await until('window.ChessTwo && !window.C2SAVED', 15000, 'the saved copy was used although the site was back');
+    writeFileSync(flag, ''); await go('/rules'); await until('Promise.all([navigator.serviceWorker.getRegistrations(), caches.keys()]).then(([a, b]) => location.pathname === "/rules" && !a.length && !b.length)', 40000, 'the off switch left something behind');
+    console.log('ok   offline: saves, plays with the server stopped, comes back to the live site, and switches off clean');
+  } catch (e) { console.log('WARN offline play: ' + e.message + ' (node tools/offline.js off turns it off for everybody)'); }
+  finally { rm(flag, { force: true }); if (c) try { await c.send('Page.close'); } catch (e) {} if (srv) { srv.close(); srv.closeAllConnections(); } }
 }
 
 async function runtimeCheck(game, chrome) {
@@ -622,7 +733,7 @@ if (!failed) {
   if (!CHROME) { console.log('WARN: no Chrome found, skipped the runtime check (set CHROME_PATH)'); }
   else {
     const chrome = await startChrome();
-    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); } }
+    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); await bossCheck(chrome); await offlineCheck(chrome); } }
     finally { chrome.proc.kill(); setTimeout(() => rmSync(chrome.prof, { recursive: true, force: true }), 500); }
   }
 }

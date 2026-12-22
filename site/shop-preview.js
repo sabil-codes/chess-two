@@ -213,7 +213,7 @@
     }
     function buildRows() {
       radios($.strip, TYPES.map(t => ({ id: t, label: NAMES[t], text: NAMES[t], draw: (x, s) => K.drawKitPiece(x, { type: t, side: S.side }, s / 2, s * 0.54, s * 0.31, S.kit, {}) })), setType);
-      const tag = (kind, id, name) => { const o = opts.offer(kind, id); return name + ', ' + (o.price ? `${o.price} Coins` : 'yours'); };
+      const tag = (kind, id, name) => { const o = opts.offer(kind, id); return name + ', ' + (o.price ? `${o.price} Coins` : o.reward ? 'a boss reward' : 'yours'); };
       radios($.kits, K.kits.map(k => ({ id: k.id, label: tag('kit', k.id, k.name), draw: (x, s) => K.drawKitPiece(x, { type: 'n', side: 'w' }, s / 2, s * 0.54, s * 0.33, k.id, {}) })), id => swap('kit', id));
       radios($.boards, BD.BOARDS.map(b => ({ id: b.id, label: tag('board', 'board-' + b.id, b.name), draw: (x, s) => x.drawImage(field(24, b, true), 0, 0, s, s) })), id => swap('board', id));
       drawRow($.kits); drawRow($.boards);

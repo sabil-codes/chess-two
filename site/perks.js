@@ -23,7 +23,7 @@
     { id: 'intro-bloom', kind: 'intro', name: 'Bloom', price: 350, icon: '\u{1F331}', blurb: 'Vines creep across the board, leaves unfurl, and your pieces sprout up where they land.' },
     { id: 'intro-blizzard', kind: 'intro', name: 'Blizzard', price: 350, icon: '\u2744\uFE0F', blurb: 'A snowstorm sweeps over the board and clears to show your pieces frozen in place.' }
   ];
-  (B ? B.BOARDS : []).forEach(function(b){ if (b.price > 0) PERKS.push({ id: 'board-' + b.id, kind: 'board', name: b.name, price: b.price, icon: '\u{1F7EB}', blurb: b.blurb, board: b.id }); });
+  (B ? B.BOARDS : []).forEach(function(b){ if (b.price > 0 || b.boss) PERKS.push({ id: 'board-' + b.id, kind: 'board', name: b.name, price: b.price, icon: '\u{1F7EB}', blurb: b.blurb, board: b.id, boss: b.boss || '' }); });
   (A ? A.SKINS : []).forEach(function(s){ PERKS.push({ id: 'skin-' + s.id, kind: 'skin', name: s.name, price: s.price, icon: s.parody ? '\u{1F3AD}' : '\u{1F455}', blurb: s.blurb, skin: s.id, parody: !!s.parody }); });
   (A ? A.GEAR : []).forEach(function(g){ PERKS.push({ id: 'gear-' + g.id, kind: 'gear', name: g.name, price: g.price, icon: '\u{1F392}', blurb: g.blurb, gear: g.id, slot: g.slot, pass: g.pass || '' }); });
   PERKS.push(

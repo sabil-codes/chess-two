@@ -165,6 +165,8 @@
     if (g.hand === 'trophy') armR.hand.add(mesh(new T.LatheGeometry([[0, 0], [.03, 0], [.012, .03], [.012, .06], [.05, .08], [.055, .14], [0, .12]].map(function(p){ return new T.Vector2(p[0], p[1]); }), 12), '#f1c96a', 0, -.02, .03));
     if (g.pet === 'raptor' || g.pet === 'ankylo' || g.pet === 's1-cafe-chair' || g.pet === 's1-castle-tower') { pet = petMesh(T, g.pet, M, G); pet.position.set(.26, 0, .06); root.add(pet); }
 
+    if (spec.boss && GLOBAL.ChessTwoBoss3D) GLOBAL.ChessTwoBoss3D.add(T, spec.boss, groups, M, G); // a weekly boss's own head (site/boss3d.js)
+
     av.j = { pet: pet, cape: cape, flame: flame };
   }
 
@@ -234,8 +236,10 @@
     // story opponents (site/story.js) dye the Normie's clothes any colour; players' own looks only use the tier dyes
     var dye0 = spec && typeof spec.dye === 'string' && /^#[0-9a-f]{6}$/i.test(spec.dye) ? spec.dye : '';
     var voiceKey = spec && (typeof spec.voice === 'string' ? spec.voice : typeof spec.skin === 'string' ? spec.skin : '') || ''; // whose voice moves this mouth
+    var boss0 = spec && typeof spec.boss === 'string' ? spec.boss : ''; // a weekly boss (site/bosses.js)
     spec = A ? A.sanitize(spec) : spec;
     if (dye0) spec.dye = dye0;
+    if (boss0) spec.boss = boss0;
     var root = new T.Group(), kit = toonKit(T), geos = [], G = function(g){ geos.push(g); return g; };
     var av = { T: T, root: root, spec: spec, tier: spec.tier, expr: '', ready: false, bones: null, rest: null, model: null, j: {},
       idle: (spec.idle || (A && A.idleOf && !spec.skin && !spec.dye ? A.idleOf(spec.tier) : '')), posture: spec.skin ? .8 : (A ? A.TIERS[spec.tier].posture : .5), baseYaw: 0, voiceKey: voiceKey, morphs: [], face: {} };
@@ -370,7 +374,7 @@
     if (GLOBAL.ChessTwoLooks) try { GLOBAL.ChessTwoLooks.dress(T, av, model, spec, A); } catch (e) { if (typeof console !== 'undefined') console.error('avatar look', e); }
     if (av.looks) av.root.traverse(function(o){ if (o.isMesh && o.material) [].concat(o.material).forEach(function(m){ ownShine(T, m); }); });
     var g = spec.gear || {};
-    if (Object.keys(g).some(function(s){ return g[s]; }) && bones.head){
+    if ((spec.boss || Object.keys(g).some(function(s){ return g[s]; })) && bones.head){
       var c = new T.Vector3(), ew = .06 * HEIGHT / 1.8 * 1.0;
       if (eyes){ var eb = skinnedBox(T, eyes); eb.getCenter(c); ew = eb.max.x - eb.min.x; }
       else c.setFromMatrixPosition(bones.head.matrixWorld).add(new T.Vector3(0, .05, .05));

@@ -13,7 +13,10 @@
 //   {t:'req', k:'e', i}                     take en passant with pawn i
 //   {t:'chat', text}                        send in-game chat message (<= 240 chars)
 //   {t:'emote', id}                         make your avatar do an emote you own (site/characters.js EMOTES)
+//   {t:'boss'}                              fight this week's boss (server/boss.js): you are White, the server plays the boss
+//   {t:'arena', id, back}                 wait for opponents in a tournament; see tournaments.js
 //   {t:'resign'}
+//   {t:'watch', on}                         share this game's watch link, or stop people watching it (server/watch.js)
 // Server -> client:
 //   {t:'hello', user:{id, username}, game}  on connect; game is set when you have a game in progress
 //   {t:'queued', mode} / {t:'cancelled'}
@@ -26,6 +29,9 @@
 //   {t:'chat', side, from, country, avatar, text, ts}  in-game chat relay to both players
 //   {t:'emote', side, id, say?}             an avatar emote, to both players (say: a parody skin's catchphrase)
 //   game.buddies = {w, b}                   each side's avatar (site/avatars.js spec) or null
+//   game.boss = {id, phase, week}           set in a boss game, which is never rated
+//   {t:'arena', state, ...}                 where you stand in the tournament you wait in (tournaments.js status())
+//   {t:'watch', id, state, n, ...}          whether this game can be watched, and by how many people (server/watch.js)
 //   {t:'over', result}                      result = {winner:'w'|'b'|'draw', reason}
 //   {t:'error', error}
 'use strict';
@@ -60,15 +66,22 @@ const SLOW_SNAP = 128 * 1024, SLOW_MAX = 1024 * 1024; // bytes waiting for a slo
 //                       pick(mode, elo, busy(id)) -> user row or null   prepare(id, mode)   persona(user) -> chat persona or null
 //   communityWait     [min, max] seconds in the queue before a community player is found (default [4, 9])
 //   communityAccept   [min, max] seconds before a community player accepts a challenge (default [2, 6])
+//   boss              optional: the weekly boss, begin(user, running) -> {boss, phase, week, level, mode, place(game)} or {error}
+//   arena             optional: tournaments (tournaments.js .live): attach, message, left, noShow, tick
+//   noShowMs          tournament games: how long a player may take over their first move before losing (default 40000)
+//   watch             optional: server/watch.js, told about every game so that people can watch it late
 //   chat              chat module for community players (default ./botChat.js)
 function createLive(opts){
   const speed = opts.speed || 1;
   const disconnectMs = opts.disconnectMs ?? 60000;
   const countdown = opts.countdown ?? 3;
   const now = opts.now || Date.now;
+  const arena = opts.arena || null, noShowMs = opts.noShowMs ?? 40000;
   const community = opts.community || null;
   const cWait = opts.communityWait || [4, 9], cAccept = opts.communityAccept || [2, 6];
   const chatLib = opts.chat || require('./botChat.js');
+  // watching is an extra: a fault in it never touches a game
+  const watched = (what, ...a) => { if (opts.watch) try { opts.watch[what](...a); } catch (e) { console.error('watch ' + what + ' failed', e); } };
   const CH = require('../site/characters.js'), PL = require('../site/parody-lines.js');
   const lookOf = u => { try { return opts.buddy ? opts.buddy(u) || null : null; } catch (e) { return null; } };
   const emotesOf = u => { try { return opts.emotes ? opts.emotes(u) || [] : []; } catch (e) { return []; } };
@@ -77,6 +90,7 @@ function createLive(opts){
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
   const queues = { turns: [], realtime: [] };   // [{user, ws, since}]
   const games = new Map();                       // id -> game
+  const saving = new Set();                      // finished games whose result is being stored
   const byUser = new Map();                      // user id -> game id
   const sockets = new Map();                     // user id -> Set of ws
   const rooms = new Map();                       // challenge id -> Set of user ids waiting there
@@ -136,7 +150,9 @@ function createLive(opts){
   const elo = (user, mode) => Math.round(mode === 'turns' ? user.elo_turns ?? 1200 : user.elo_realtime ?? 1200);
   const sideOf = (g, uid) => g.white.id === uid ? 'w' : g.black.id === uid ? 'b' : null;
   function gameInfo(g, uid){
-    return { id: g.id, mode: g.mode, rated: g.rated, side: sideOf(g, uid), white: g.white, black: g.black, rules: g.rules, seed: g.seed, buddies: g.buddies };
+    return { id: g.id, mode: g.mode, rated: g.rated, side: sideOf(g, uid), white: g.white, black: g.black, rules: g.rules, seed: g.seed, buddies: g.buddies,
+      arena: g.arena ? { id: g.arena.id, name: g.arena.name, ends: g.arena.ends, firstMoveMs: noShowMs } : undefined,
+      boss: g.boss ? { id: g.boss.id, phase: g.boss.phase, week: g.boss.week } : undefined };
   }
   function leaveRooms(uid){ for (const set of rooms.values()) set.delete(uid); }
   // an accepted challenge starts once both players are on the game page
@@ -149,7 +165,7 @@ function createLive(opts){
     const get = u => (opts.getUser && opts.getUser(u.id)) || u;
     leaveQueues(c.from.id); leaveQueues(c.to.id);
     ch.set(c, 'started');
-    start(c.mode, get(c.from), get(c.to), c.rated);
+    start(c.mode, get(c.from), get(c.to), c.rated, true);
   }
 
   function connected(ws, user){
@@ -164,6 +180,7 @@ function createLive(opts){
     const gid = byUser.get(user.id), g = gid && games.get(gid);
     send(ws, { t: 'hello', user: { id: user.id, username: user.username }, game: g ? gameInfo(g, user.id) : null });
     if (g){
+      watched('hello', g, user.id);
       const side = sideOf(g, user.id);
       if (g.away[side]){ g.away[side] = null; toUser(other(g, side).id, { t: 'back', side }); }
       send(ws, { t: 'snap', s: g.game.snapshot() });
@@ -175,6 +192,7 @@ function createLive(opts){
       try { handle(ws, user, m); } catch (e) { send(ws, { t: 'error', error: 'server error' }); }
     });
     ws.on('close', () => {
+      if (arena) arena.left(ws, user.id);
       const set = sockets.get(user.id); set.delete(ws);
       if (set.size) return;
       sockets.delete(user.id);
@@ -205,6 +223,13 @@ function createLive(opts){
       queues[m.mode].push({ user, since: now(), communityAt: now() + between(cWait) });
       send(ws, { t: 'queued', mode: m.mode });
       match(m.mode);
+    } else if (m.t === 'boss'){
+      if (byUser.has(user.id)) return send(ws, { t: 'error', error: 'you already have a game in progress' });
+      startBoss(ws, user);
+    } else if (m.t === 'arena' && arena){
+      if (byUser.has(user.id)) return send(ws, { t: 'error', error: 'you already have a game in progress' });
+      leaveQueues(user.id); leaveRooms(user.id);
+      arena.message(ws, user, m);
     } else if (m.t === 'cancel'){
       leaveQueues(user.id); send(ws, { t: 'cancelled' });
     } else if (m.t === 'join'){
@@ -245,6 +270,9 @@ function createLive(opts){
       if (g.emoteAt[side] && ts - g.emoteAt[side] < EMOTE_GAP) return send(ws, { t: 'rej', error: 'slow down emotes' });
       g.emoteAt[side] = ts;
       emote(g, side, id);
+    } else if (m.t === 'watch'){
+      const g = games.get(byUser.get(user.id));
+      if (g && !g.done) watched('set', g, user.id, m.on === true);
     } else if (m.t === 'resign'){
       const g = games.get(byUser.get(user.id));
       if (g && !g.done) resign(g, sideOf(g, user.id));
@@ -274,6 +302,7 @@ function createLive(opts){
     if (id === 'catchphrase' && parody) msg.say = PL.line(parody, 'catchphrase');
     else if (CH.EMOTE[id] && CH.EMOTE[id].say) msg.say = CH.EMOTE[id].say;
     toUser(g.white.id, msg); toUser(g.black.id, msg);
+    watched('emote', g, msg);
   }
 
   // resignations are recorded like moves, so a replay ends the same way
@@ -283,6 +312,7 @@ function createLive(opts){
   }
 
   function leaveQueues(uid){
+    if (arena) arena.left(null, uid);
     for (const mode of MODES) queues[mode] = queues[mode].filter(q => q.user.id !== uid);
   }
 
@@ -324,9 +354,10 @@ function createLive(opts){
   }
   const fresh = u => (opts.getUser && opts.getUser(u.id)) || u;
 
-  function start(mode, u1, u2, rated){
+  // friend: not listed for watching. inArena: {id, name, ends, white} for a tournament game; white is the user id who plays White
+  function start(mode, u1, u2, rated, friend, inArena){
     u1 = fresh(u1); u2 = fresh(u2);
-    const flip = crypto.randomInt(2) === 1;
+    const flip = inArena ? inArena.white === u2.id : crypto.randomInt(2) === 1;
     const [w, b] = flip ? [u2, u1] : [u1, u2];
     const rules = opts.getRules(mode);
     const params = E.cleanParams(Object.assign({}, rules.params, { timing: mode }));
@@ -340,6 +371,7 @@ function createLive(opts){
       black: { id: b.id, username: b.username, elo: elo(b, mode), country: b.country || 'US', avatar: b.avatar || '' },
       moves: [], away: { w: null, b: null }, startedAt: now(), done: false, snapT: 0, drivers: [], chat: [],
       buddies: { w: lookOf(w), b: lookOf(b) }, emoteAt: { w: 0, b: 0 }, chatAt: { w: 0, b: 0 },
+      arena: inArena || null, due: { w: null, b: null },
     };
     for (const [side, u] of [['w', w], ['b', b]]){
       const persona = personaOf(u);
@@ -347,6 +379,33 @@ function createLive(opts){
     }
     games.set(g.id, g); byUser.set(w.id, g.id); byUser.set(b.id, g.id);
     for (const u of [w, b]){ toUser(u.id, { t: 'start', game: gameInfo(g, u.id) }); toUser(u.id, { t: 'snap', s: game.snapshot() }); }
+    watched('start', g, { friend: !!friend, toUser });
+  }
+
+  // A game against the weekly boss: the player is White with the normal army, the boss has its own line-up and one of the
+  // computer's levels. It has no account, so its id is made up for this one game.
+  const material = (g, side) => g.game.pieces.reduce((n, p) => n + (p.alive && p.side === side ? POINTS[p.type] : 0), 0);
+  function startBoss(ws, u){
+    const running = [...games.values()].filter(g => g.boss).length, b = opts.boss ? opts.boss.begin(u, running) : { error: 'There is no boss this week.' };
+    if (b.error) return send(ws, { t: 'error', error: b.error });
+    leaveQueues(u.id); leaveRooms(u.id);
+    u = fresh(u);
+    const rules = opts.getRules(b.mode), params = E.cleanParams(Object.assign({}, rules.params, { timing: b.mode })), seed = crypto.randomInt(2 ** 31);
+    const game = E.createGame({ params, seed });
+    b.place(game); game.st.running = true; game.st.count = countdown;
+    const id = crypto.randomUUID();
+    const g = {
+      id, mode: b.mode, game, seed, rules: { version: rules.version, params }, rated: false,
+      white: { id: u.id, username: u.username, elo: elo(u, b.mode), country: u.country || 'US', avatar: u.avatar || '' },
+      black: { id: 'boss:' + id, username: b.boss.name, elo: null, country: '', avatar: '' },
+      moves: [], away: { w: null, b: null }, startedAt: now(), done: false, snapT: 0, drivers: [], chat: [],
+      buddies: { w: lookOf(u), b: Object.assign({}, b.boss.look, { boss: b.boss.id }) }, emoteAt: { w: 0, b: 0 }, chatAt: { w: 0, b: 0 },
+      boss: { id: b.boss.id, phase: b.phase, week: b.week },
+    };
+    g.boss.material = material(g, 'b');
+    g.drivers.push(driver(g, 'b', g.black, { username: b.boss.name, level: b.level, lines: b.boss.lines }));
+    games.set(id, g); byUser.set(u.id, id);
+    toUser(u.id, { t: 'start', game: gameInfo(g, u.id) }); toUser(u.id, { t: 'snap', s: game.snapshot() });
   }
 
   function finish(g){
@@ -355,21 +414,26 @@ function createLive(opts){
     const st = g.game.st;
     const result = { winner: st.over, reason: st.reason };
     for (const u of [g.white, g.black]){ toUser(u.id, { t: 'snap', s: g.game.snapshot() }); toUser(u.id, { t: 'over', result }); byUser.delete(u.id); }
+    watched('over', g, result);
     for (const d of g.drivers) if (g.buddies[d.side] && Math.random() < 0.6) try { emote(g, d.side, 'gg'); } catch (e) {}
     games.delete(g.id);
     const record = {
       id: g.id, mode: g.mode, rated: g.rated, white: g.white, black: g.black, winner: st.over, reason: st.reason,
       rulesVersion: g.rules.version, params: g.rules.params, seed: g.seed, countdown, moves: g.moves, ticks: st.tick,
-      startedAt: g.startedAt, endedAt: now(), swing: g.swing,
+      startedAt: g.startedAt, endedAt: now(), swing: g.swing, arena: g.arena,
+      // took: the points of its pieces the player captured (a pawn it promoted can make this small, never negative)
+      boss: g.boss ? { id: g.boss.id, phase: g.boss.phase, week: g.boss.week, took: Math.max(0, g.boss.material - material(g, 'b')) } : undefined,
     };
-    if (opts.onGameEnd) Promise.resolve().then(() => opts.onGameEnd(record)).catch(e => console.error('onGameEnd failed', e));
+    if (!opts.onGameEnd) return;
+    saving.add(g); // over, but its points aren't in yet: a tournament must not close its books in between
+    Promise.resolve().then(() => opts.onGameEnd(record)).catch(e => console.error('onGameEnd failed', e)).finally(() => saving.delete(g));
   }
 
   // The server plays a community player's side: the engine AI at a level that fits their rating, with human-like
   // thinking time, and chat through botChat.js. Every AI call is guarded: a failure skips that move and nothing else.
   function driver(g, side, user, persona){
     // the AI level follows the player's rating in this mode
-    const r = elo(user, g.mode), level = r < 1050 ? 'easy' : r < 1400 ? 'normal' : r < 1750 ? 'hard' : 'master';
+    const r = elo(user, g.mode), level = persona.level ? persona.level : r < 1050 ? 'easy' : r < 1400 ? 'normal' : r < 1750 ? 'hard' : 'master';
     const cfg = AI.levelConfig(level);
     const state = { recent: [], idle: 0 };
     const speedK = { easy: 1.25, normal: 1, hard: 0.9, master: 0.8 }[level] || 1;
@@ -387,7 +451,7 @@ function createLive(opts){
     const remember = (from, text) => { g.chat.push({ from, text }); if (g.chat.length > 40) g.chat.splice(0, g.chat.length - 40); };
     function say(text){
       if (!text || g.done) return;
-      const msg = { t: 'chat', side, from: user.username, country: user.country || 'US', avatar: user.avatar || '', text, ts: now() };
+      const msg = { t: 'chat', side, from: user.username, country: persona.lines ? '' : user.country || 'US', avatar: user.avatar || '', text, ts: now() };
       remember(user.username, text);
       toUser(g.white.id, msg); toUser(g.black.id, msg);
     }
@@ -406,8 +470,18 @@ function createLive(opts){
       const t = setTimeout(() => { try { if (!g.done && g.buddies[side]){ g.emoteAt[side] = now(); emote(g, side, id); } } catch (e) {} }, 600 + Math.random() * 1800);
       t.unref?.();
     };
+    // the weekly boss says its own written lines: a few a game, never two in a row
+    const own = persona.lines, said = {};
+    let ownAt = 0, lastMine = null;
+    const ownLine = event => {
+      const list = own[event] || [], t = now();
+      if (!list.length || (event !== 'opening' && t - ownAt < 12000)) return;
+      ownAt = t; said[event] = (said[event] ?? Math.floor(Math.random() * list.length)) + 1;
+      later({ text: list[said[event] % list.length], delayMs: 500 });
+    };
     const remark = event => {
       emoteSoon({ opening: 'wave', queen_loss: 'think', multi_capture: 'cheer' }[event] || 'think', event === 'opening' ? 0.45 : 0.35);
+      if (own) return ownLine(event);
       try { Promise.resolve(chatLib.maybeSporadicRemark({ bot: persona, event, gameSummary: summary(), chatHistory: g.chat })).then(later, () => {}); } catch (e) {}
     };
     function attempt(){
@@ -433,6 +507,7 @@ function createLive(opts){
       side,
       heard(from, text){
         remember(from, text);
+        if (own) return chatLib.asksIfBot && chatLib.asksIfBot(text) ? later({ text: own.honest[0], delayMs: 700 }) : ownLine('chat');
         try { Promise.resolve(chatLib.maybeBotReply({ bot: persona, opponentText: text, gameSummary: summary(), chatHistory: g.chat })).then(later, () => {}); } catch (e) {}
       },
       tick(){
@@ -446,6 +521,11 @@ function createLive(opts){
             if (hadQueen && !q){ hadQueen = false; remark('queen_loss'); }
             const enemy = G.pieces.filter(p => p.alive && p.side !== side).length;
             if (lastEnemy - enemy >= 2) remark('multi_capture');
+            if (own){
+              const mine = G.pieces.filter(p => p.alive && p.side === side).length;
+              if (lastMine !== null && mine < lastMine) ownLine('hurt'); else if (enemy < lastEnemy) ownLine('capture');
+              lastMine = mine;
+            }
             lastEnemy = enemy;
           }
           // en passant: take it after a human reaction time, if this player notices
@@ -473,6 +553,25 @@ function createLive(opts){
     };
   }
 
+  // Tournament games: nobody should lose their time to someone who isn't there. A side that lets noShowMs go by before its
+  // first move loses, unrated; when neither side moves, the game doesn't count at all.
+  function noShows(g){
+    const st = g.game.st, late = [];
+    if (st.over || st.count > 0) return;
+    for (const s of ['w', 'b']){
+      if (g.moves.some(m => m.s === s)){ g.due[s] = Infinity; continue; }
+      if (g.game.turns() && (st.turn !== s || st.phase !== 'aim')) continue;
+      if (g.due[s] === null) g.due[s] = now() + noShowMs;
+      if (now() >= g.due[s]) late.push(s);
+    }
+    if (!late.length) return;
+    for (const s of late) arena.noShow(g.arena.id, (s === 'w' ? g.white : g.black).id);
+    g.rated = false;
+    if (late.length === 2) return drop(g, 'Nobody made a first move, so this game doesn\u2019t count.');
+    resign(g, late[0], (late[0] === 'w' ? 'White' : 'Black') + ' didn\u2019t make a first move in time.');
+  }
+  if (arena) arena.attach({ games, saving, send, start, busy: uid => byUser.has(uid) });
+
   // One loop for every game: fixed engine ticks, snapshots at 20 Hz, disconnect forfeits, matchmaking.
   let matchT = 0;
   function step(){
@@ -480,6 +579,7 @@ function createLive(opts){
     if (++matchT >= 30){
       matchT = 0;
       for (const mode of MODES) try { if (queues[mode].length > 1) match(mode); matchCommunity(mode); } catch (e) { console.error('matchmaking failed', e); }
+      if (arena) try { arena.tick(); } catch (e) { console.error('tournament pairing failed', e); }
     }
   }
   // a fault in one game ends that game, unrated and unrecorded, and leaves the others alone
@@ -489,6 +589,7 @@ function createLive(opts){
   }
   function drop(g, reason){
     g.done = true; games.delete(g.id);
+    watched('over', g, { winner: 'draw', reason });
     for (const u of [g.white, g.black]){
       if (byUser.get(u.id) === g.id) byUser.delete(u.id);
       toUser(u.id, { t: 'over', result: { winner: 'draw', reason } });
@@ -499,13 +600,15 @@ function createLive(opts){
       if (g.away[side] && now() - g.away[side] >= disconnectMs && !g.game.st.over)
         resign(g, side, (side === 'w' ? 'White' : 'Black') + ' left the game.');
     }
+    if (g.arena && arena && !(g.due.w === Infinity && g.due.b === Infinity)){ noShows(g); if (g.done) return; }
     for (const d of g.drivers) d.tick();
     for (let k = 0; k < speed && !g.game.st.over; k++){ g.game.update(E.TICK); g.game.fadeMsg(E.TICK); }
     if (g.game.st.over) return finish(g);
     if (++g.snapT >= 3){
       g.snapT = 0;
-      const text = JSON.stringify({ t: 'snap', s: g.game.snapshot() }); // written out once for everyone watching
+      const s = g.game.snapshot(), text = JSON.stringify({ t: 'snap', s }); // written out once for everyone watching
       for (const u of [g.white, g.black]) for (const ws of sockets.get(u.id) || []) sendText(ws, text, true);
+      watched('frame', g, s);
     }
   }
   // setInterval drifts; keep an accumulator so 60 steps happen per real second on average
