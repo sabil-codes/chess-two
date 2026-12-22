@@ -271,7 +271,8 @@
       $.buy.innerHTML = (bal ? `<span class="pv-bal muted">${esc(bal)}</span>` : '') + rows.map(r => {
         const o = opts.offer(r.kind, r.id);
         const btn = o.short ? '<button class="btn sm" type="button" data-coins="1">Get Coins</button>'
-          : o.act ? `<button class="btn sm primary" type="button" data-act="${o.act}" data-kind="${r.kind}" data-id="${esc(r.id)}"${o.act === 'guest' ? ' data-guest="/shop"' : ''}>${esc(o.label)}</button>` : '';
+          : o.act === 'login' ? `<a class="btn sm primary" href="/login?next=/shop">${esc(o.label)}</a>`
+          : o.act ? `<button class="btn sm primary" type="button" data-act="${o.act}" data-kind="${r.kind}" data-id="${esc(r.id)}">${esc(o.label)}</button>` : '';
         return `<div class="pv-item"><span><b>${esc(o.name)}</b> <span class="muted">${esc(o.short ? `${o.badge}, ${o.short} more needed` : o.badge)}</span></span>${btn}</div>`;
       }).join('');
     }
@@ -373,11 +374,11 @@
       if (b.dataset.side) { S.side = b.dataset.side; return sync(); }
       if (b === $.again) return replay(true);
       if (b.dataset.coins) return close(opts.getCoins);
-      if (b.dataset.act && b.dataset.act !== 'guest' && !busy) { // 'guest' is the site's own data-guest button
+      if (b.dataset.act && !busy) {
         busy = true; b.disabled = true;
         try { await opts.act(b.dataset.kind, b.dataset.id, b.dataset.act); } finally {
           busy = false;
-          if (S) { buildRows(); sync(); if (!el.contains(document.activeElement)) ($.buy.querySelector('button') || $.stage).focus({ preventScroll: true }); } // the pressed button is gone: keep the keyboard in the sheet
+          if (S) { buildRows(); sync(); if (!el.contains(document.activeElement)) ($.buy.querySelector('button, a') || $.stage).focus({ preventScroll: true }); } // the pressed button is gone: keep the keyboard in the sheet
         }
       }
     });

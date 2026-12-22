@@ -66,7 +66,7 @@ function createApp(opts = {}){
   app.use('/api', socialRouter(db, challenges));
   app.use('/api', shopRouter(db));
   app.use('/api', dailyRouter(db, opts.now)); // before the puzzles: it closes today's one there until it is played
-  app.use('/api', puzzlesRouter(db));
+  app.use('/api', puzzlesRouter(db, opts.now));
   app.use('/api', progressRouter(db, { storyMinMs: opts.storyMinMs }));
   app.use('/api', tiersRouter(db));
   app.use('/api', ladderRouter(db, opts.now));

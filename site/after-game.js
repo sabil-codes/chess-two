@@ -2,6 +2,7 @@
 // score between you, and a one-tap rematch. Loaded by the game page (chess-two/index.html), which calls:
 //   SquarelessAfterGame.over({G, side, online: {id, mode, rated, opponent, arena} | null, story, rematch(challengeId, mode), again()})
 //   SquarelessAfterGame.clear()   when a new game starts
+//   SquarelessAfterGame.asked(c)  the player you just played has an open challenge to you (null: not any more)
 // Everything it says comes from the server's record of the game (server/quests.js), or for games against the computer
 // from the board itself. It only draws; it never changes a game.
 (() => {
@@ -33,7 +34,7 @@
     el('ov-btn').before(d);
     const a = document.createElement('div'); a.className = 'ag-act'; a.id = 'ag-act'; el('ov-btn').after(a);
   }
-  A.clear = () => { token++; low = high = 0; const o = el('overlay'); if (o) o.classList.remove('has-ag'); if (el('ag')){ el('ag').innerHTML = ''; el('ag-act').innerHTML = ''; } };
+  A.clear = () => { token++; low = high = 0; if (el('ag-asked')) el('ag-asked').remove(); const o = el('overlay'); if (o) o.classList.remove('has-ag'); if (el('ag')){ el('ag').innerHTML = ''; el('ag-act').innerHTML = ''; } };
   // White's best and worst material balance, watched twice a second for games against the computer
   A.watch = G => { let v = 0; for (const p of G.pieces) if (p.alive) v += p.side === 'w' ? POINTS[p.type] : -POINTS[p.type]; low = Math.min(low, v); high = Math.max(high, v); };
   setInterval(() => { const C = window.ChessTwo; if (C && C.G && C.G.st.running && !C.G.st.over) A.watch(C.G); }, 500);
@@ -74,8 +75,18 @@
       } catch (e) { b.textContent = e.message; }
     });
   }
+  // the player you just played asked for a rematch first (c: their open challenge, or null when it is gone)
+  let askedBy = '';
+  A.asked = c => {
+    const b = el('ag-rematch'); if (!b || b.disabled) return;
+    const who = c ? c.from.username : ''; if (who === askedBy) return;
+    askedBy = who; b.textContent = who ? 'Accept rematch' : 'Rematch';
+    let p = el('ag-asked'); if (!p){ p = document.createElement('div'); p.id = 'ag-asked'; p.className = 'ag-m good'; p.setAttribute('role', 'status'); el('ov-btn').before(p); }
+    p.textContent = who ? who + ' wants a rematch.' : ''; p.hidden = !who;
+    if (who && window.SquarelessSfx) try { SquarelessSfx.play('select'); } catch (e) {}
+  };
   A.over = async o => {
-    boxes(); const mine = ++token;
+    boxes(); const mine = ++token; askedBy = '';
     el('ag').innerHTML = ''; el('ag-act').innerHTML = '';
     if (!o.online){ // against the computer: only what the board showed
       if (!o.side) return;

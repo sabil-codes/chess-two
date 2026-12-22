@@ -257,7 +257,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   function showShort(kit, have){
     const need = Math.max(0, kit.price - have);
     document.getElementById('short-title').textContent = `You need ${fmt(need)} more Coins for ${kit.name}`;
-    document.getElementById('short-text').textContent = `${kit.name} costs ${fmt(kit.price)} Coins and you have ${fmt(have)}. Coin packs and the Battle Pass are on the way.`;
+    document.getElementById('short-text').textContent = `${kit.name} costs ${fmt(kit.price)} Coins and you have ${fmt(have)}. Story wins and the Battle Pass pay Coins.`;
     shortNote.hidden = false;
     shortNote.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
@@ -295,7 +295,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
       let action;
       if (eq) action = '<button class="btn sm" disabled>Equipped</button>';
       else if (owned) action = `<button class="btn sm primary" data-act="equip" data-id="${esc(k.id)}">Equip</button>`;
-      else if (!user) action = `<button class="btn sm primary" data-guest="/shop">Sign in to buy</button>`;
+      else if (!user) action = `<a class="btn sm primary" href="/login?next=/shop">Log in to buy</a>`;
       else action = `<button class="btn sm${affordable ? ' primary' : ''}" data-act="buy" data-id="${esc(k.id)}">Buy · ${fmt(k.price)} Coins</button>`;
 
       card.innerHTML = `
@@ -428,7 +428,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     if (owned && (intro || board)) action = on ? `<button class="btn sm" data-perk="unequip" data-id="${esc(p.id)}">Turn off</button>` : `<button class="btn sm primary" data-perk="equip" data-id="${esc(p.id)}">Equip</button>`;
     else if (owned && (p.kind === 'skin' || p.kind === 'gear')) action = '<a class="btn sm" href="/character">Wear it</a>';
     else if (owned) action = '<button class="btn sm" disabled>Yours</button>';
-    else if (!user) action = '<button class="btn sm primary" data-guest="/shop#perks">Sign in to buy</button>';
+    else if (!user) action = '<a class="btn sm primary" href="/login?next=%2Fshop%23perks">Log in to buy</a>';
     else action = `<button class="btn sm${afford ? ' primary' : ''}" data-perk="buy" data-id="${esc(p.id)}">Buy · ${fmt(price)} Coins</button>`;
     const see = board || p.kind === 'bundle' ? seeBtns() : intro ? '<button class="btn sm" type="button" data-see="intro">Watch it</button>' : '<button class="btn sm" type="button" data-see="spot">See it up close</button>';
     const items = p.kind === 'bundle' ? `<ul class="bundle-items">${p.items.map(it => `<li${ownsItem(it) ? ' class="have"' : ''}>${esc(itemName(it))}${ownsItem(it) ? ' <span class="muted">(yours)</span>' : ''}</li>`).join('')}</ul>` : '';
@@ -591,7 +591,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     const on = kit ? state.equipped === id : kind === 'board' ? ps.board === p.board : kind === 'intro' ? ps.intro === PK.introId(id) : owned;
     const o = { name: kit ? kit.name : p.name, blurb: kit ? DESC[id] || kitDesc(id) : p.blurb, price: owned ? 0 : price, badge: owned ? (on ? (kind === 'bundle' ? 'Yours' : 'Equipped') : 'Yours') : fmt(price) + ' Coins', act: '', label: '' };
     if (!owned && p && p.boss) return Object.assign(o, { badge: 'A weekly boss leaves this behind', reward: true });
-    if (!owned){ o.act = user ? 'buy' : 'guest'; o.label = user ? 'Buy' : 'Sign in to buy'; if (user && state.coins < price) o.short = fmt(price - state.coins); }
+    if (!owned){ o.act = user ? 'buy' : 'login'; o.label = user ? 'Buy' : 'Log in to buy'; if (user && state.coins < price) o.short = fmt(price - state.coins); }
     else if (!on && user){ o.act = 'equip'; o.label = 'Equip'; }
     return o;
   }

@@ -4,7 +4,7 @@
 // launches it played; the server judges them (puzzle-judge.js) and answers with every move played, so the page can show
 // Black's reply.
 //
-//   GET  /api/puzzles                 -> {tiers, puzzles: [public puzzle], solved: [id], points, retired: how many solves of older puzzles}
+//   GET  /api/puzzles                 -> {tiers, puzzles: [public puzzle], daily: today's daily while it is closed here, solved: [id], points, retired: how many solves of older puzzles}
 //   POST /api/puzzles/:id/try {moves} -> {status: solved|failed|continue|illegal, reason, note, steps, awarded, points}
 //        once solved, also {why, tries: [{title, note, steps}]}: what the answer teaches, and the tempting tries played out
 //   POST /api/puzzles/:id/hint {n}    -> {text, piece}: nudge 1 or 2 in words, 3 names the piece to launch first
@@ -42,7 +42,7 @@ function noteFor(pz, m){
   return t ? t.note : '';
 }
 
-function puzzlesRouter(db){
+function puzzlesRouter(db, now = Date.now){
   const r = express.Router();
   // judging a try runs the engine and the solver, so keep each visitor to a sane pace
   const recent = new Map(); // key -> [timestamps]
@@ -58,7 +58,9 @@ function puzzlesRouter(db){
   r.get('/puzzles', (req, res) => {
     const all = req.user ? db.prepare('SELECT puzzle_id FROM puzzle_solves WHERE user_id = ?').all(req.user.id).map(s => s.puzzle_id) : [];
     const solved = all.filter(id => getPuzzle(id));
-    res.json({ tiers: P.TIERS, puzzles: publicList(), solved, retired: all.length - solved.length, points: req.user ? req.user.points : 0 });
+    // today's daily puzzle waits on the Daily page (server/daily.js answers 409 for it here until it is played)
+    const daily = require('./daily.js').closedToday(db, req.user && req.user.id, now());
+    res.json({ tiers: P.TIERS, puzzles: publicList(), daily, solved, retired: all.length - solved.length, points: req.user ? req.user.points : 0 });
   });
 
   r.post('/puzzles/:id/try', (req, res) => {

@@ -64,16 +64,16 @@ const SLOTS = [
     { id: 'puzzle1', text: 'Solve any puzzle', kind: 'puzzle', n: 1, href: '/puzzles' },
     { id: 'puzzle2', text: 'Solve 2 puzzles', kind: 'puzzle', n: 2, href: '/puzzles' } ] },
   { name: 'Play', xp: 25, pool: [
-    { id: 'game1', text: 'Finish an online game, win or lose', kind: 'game', n: 1, href: '/play' },
+    { id: 'game1', text: 'Finish an online Squareless game, win or lose', kind: 'game', n: 1, href: '/play' },
     { id: 'turns1', text: 'Finish a turn-based game, win or lose', kind: 'turns', n: 1, href: '/chess-two/?ranked=turns' },
     { id: 'realtime1', text: 'Finish a real-time game, win or lose', kind: 'realtime', n: 1, href: '/chess-two/?ranked=realtime' },
-    { id: 'game2', text: 'Finish 2 online games, win or lose', kind: 'game', n: 2, href: '/play' } ] },
+    { id: 'game2', text: 'Finish 2 online Squareless games, win or lose', kind: 'game', n: 2, href: '/play' } ] },
   { name: 'Stretch', xp: 40, pool: [
-    { id: 'win1', text: 'Win an online game', kind: 'win', n: 1, href: '/play' },
+    { id: 'win1', text: 'Win an online Squareless game', kind: 'win', n: 1, href: '/play' },
     { id: 'puzzle4', text: 'Solve 4 puzzles', kind: 'puzzle', n: 4, href: '/puzzles' },
     { id: 'story1', text: 'Beat a story opponent (rematches count)', kind: 'story', n: 1, href: '/story' },
     { id: 'fast1', text: 'Solve the daily puzzle in 3 tries or fewer', kind: 'dailyFast', n: 1, href: '/daily' },
-    { id: 'friend1', text: 'Play a game with a friend', kind: 'friend', n: 1, href: '/friends', friends: true } ] },
+    { id: 'friend1', text: 'Play a Squareless game with a friend', kind: 'friend', n: 1, href: '/friends', friends: true } ] },
 ];
 const BONUS_COINS = 20, WELCOME_DAYS = 4;
 const QUEST = Object.fromEntries(SLOTS.flatMap((s, slot) => s.pool.map(q => [q.id, Object.assign({ slot, xp: s.xp }, q)])));

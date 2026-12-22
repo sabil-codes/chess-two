@@ -1,7 +1,8 @@
 // site/rankup.js: the promotion moment. When a player has climbed since they were last shown (GET /api/me/rank, promo),
 // their avatar walks on in the old clothes, the light goes up, and it stands there in the new ones. A new division is a
 // smaller card with what it brought. Shown once per climb on any device (POST /api/me/rank/seen).
-//   SquarelessRankUp.check()         ask the server, and show it if there is something to show (resolves true if shown)
+//   SquarelessRankUp.check(still)    ask the server, and show it if there is something to show (resolves true if shown).
+//                                    still(), when given, is asked last: false means the page has moved on
 //   SquarelessRankUp.show(from, to, spec, wins, name)   show it for two steps of the ladder (A.STEPS)
 // Loads what it needs itself (avatars.js, three.js, avatar3d.js), so any page can call it.
 ;(function(root){
@@ -66,11 +67,12 @@
     return over;
   }
   function get(u, body){ return root.fetch(u, { method: body ? 'POST' : 'GET', headers: body ? { 'content-type': 'application/json' } : {}, body: body ? '{}' : undefined, credentials: 'same-origin' }).then(function(r){ return r.ok ? r.json() : null; }); }
-  function check(){
+  function check(still){
     if (open) return Promise.resolve(false);
     return get('/api/me/rank').then(function(k){
       if (!k || !k.promo) return false;
-      return Promise.all([get('/api/me/buddy'), need()]).then(function(r){ if (open) return false; get('/api/me/rank/seen', 1).catch(function(){}); return show(k.promo.from, k.promo.to, (r[0] && r[0].buddy) || {}, k.wins); });
+      return Promise.all([get('/api/me/buddy'), need()]).then(function(r){ if (open || (still && !still())) return false; // the page has moved on: not shown, so not marked as seen
+        get('/api/me/rank/seen', 1).catch(function(){}); return show(k.promo.from, k.promo.to, (r[0] && r[0].buddy) || {}, k.wins); });
     }).catch(function(){ return false; });
   }
   root.SquarelessRankUp = { check: check, show: show };
