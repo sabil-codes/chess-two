@@ -15,7 +15,7 @@
 //                           'emote' {by, name, dur, fn?}  see EMOTES, or fn(motor) fills the pose itself
 //   F.update(dt)            advance; F.view = camera wish {az, el, tight, ko}, F.fx = things to draw this frame
 //                           [{type: 'hit'|'block'|'whiff'|'step'|'fall'|'swing', x, y, z, power, kind, by}]
-//   F.on(fn)                the same things as they happen, for sounds: fn(fx)
+//   F.on(fn)                the same things as they happen, for sounds: fn(fx), and 'start', 'check' {by} and 'over' {by: winner|null}
 ;(function (root, factory) {
   if (typeof module === 'object' && typeof module.exports === 'object') module.exports = factory();
   else root.ChessTwoFight3D = factory();
@@ -110,8 +110,8 @@
     // ---------- the match ----------
     F.event = function (type, e) {
       e = e || {}; const f = e.by && F[e.by], d = f && other(f);
-      if (type === 'start') { F.phase = 'spar'; F.axis = F.axisTo = 0; F.cx = F.cz = 0; for (const k of ['near', 'far']) { const p = F[k]; if (!p) continue; p.em = null; p.def = p.plan = null; p.dizzy = p.down = 0; p.kx = p.kz = p.vx = p.vz = 0; enter(p); } nextAct = 1.9; return; }
-      if (type === 'over') { over(e.winner && F[e.winner] ? e.winner : null); return; }
+      if (type === 'start') { F.phase = 'spar'; F.axis = F.axisTo = 0; F.cx = F.cz = 0; for (const k of ['near', 'far']) { const p = F[k]; if (!p) continue; p.em = null; p.def = p.plan = null; p.dizzy = p.down = 0; p.kx = p.kz = p.vx = p.vz = 0; enter(p); } nextAct = 1.9; emit({ type: 'start' }); return; }
+      if (type === 'over') { over(e.winner && F[e.winner] ? e.winner : null); emit({ type: 'over', by: F.winner }); return; }
       if (type === 'emote') { if (f && (EMOTES[e.name] || e.fn)) f.em = { name: e.name, t: F.time, until: F.time + (e.dur || 2.4), fn: e.fn, from: e.from }; return; }
       if (F.phase !== 'spar' || !f || !d || f.state === 'enter' || d.state === 'enter') return;
       if (type === 'launch') {
@@ -125,7 +125,7 @@
         return;
       }
       if (type === 'capture') { blow(f, d, clamp(Math.round(e.power || 1), 1, 5), e.streak || 1); return; }
-      if (type === 'check') { if (free(f)) taunt(f, 'point', 1.5); return; }
+      if (type === 'check') { emit({ type: 'check', by: f.k }); if (free(f)) taunt(f, 'point', 1.5); return; }
     };
     function beginWind(f) { // the punches before the last are part of the wind-up; the last is held back until the capture is real
       const w = f.wind, c = f.M.pack.clips[w.name], late = Math.max(0, F.time - (w.eta - c.hits[c.hits.length - 1][0]));
