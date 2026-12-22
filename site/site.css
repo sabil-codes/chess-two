@@ -72,6 +72,8 @@ main{flex:1;padding:40px 0 80px}
 @media (max-width:1180px){#online-pill{display:none!important}}
 @media (max-width:1100px){.topbar .container{gap:14px}.nav a{padding:8px 8px}.topbar .who-name,.topbar .who .flag{display:none}}
 @media (max-width:640px){.nav a:not(.keep){display:none}.topbar .container{gap:12px}}
+/* signed out on a phone: the mark alone, so Log in and Sign up fit and the page never scrolls sideways */
+@media (max-width:520px){.topbar:has(a[href="/signup"]) .brand{font-size:0;gap:0}.topbar:has(a[href="/signup"]) .account{margin-left:auto}}
 
 /* ---------- buttons ---------- */
 .btn{--b:var(--raise);display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 15px/1 var(--font);

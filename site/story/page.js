@@ -64,7 +64,7 @@
     function labels(now){
       const t = performance.now(); if (!now && t - lastL < 30 || !map || !map.project) return; lastL = t; const w = $('labels').clientWidth, h = $('labels').clientHeight, boxes = [], nx = nextUp(), d = map.V ? map.V.d : 30, ph = $('panel').hidden ? null : $('panel').getBoundingClientRect(), base = $('labels').getBoundingClientRect();
       const rank = s => s.id === sel.id ? 0 : s.id === over ? 1 : nx && nx.o.id === s.id ? 2 : s.ch === sel.ch ? 3 : isBeaten(s.id) ? 5 : isOpen(s.id) ? 4 : 6;
-      stops.map(s => [rank(s), s]).sort((a, b) => a[0] - b[0]).forEach(([r, s]) => { const b = tags[s.id], p = map.project(s.id, .1); let on = p && p.on && (r < 4 || d < 17 || (r < 6 && d < 34)); if (on){ const x = p.x * w, y = p.y * h, bw = b._w || (b._w = b.offsetWidth || 90), box = [x - bw / 2 - 3, y + 4, x + bw / 2 + 3, y + 40]; on = box[0] > 2 && box[2] < w - 2 && box[1] > 60 && box[3] < h - 4 && !boxes.some(q => q[0] < box[2] && q[2] > box[0] && q[1] < box[3] && q[3] > box[1]) && !(ph && innerWidth > 860 && x + bw / 2 > ph.left - base.left - 6); if (on){ boxes.push(box); b.style.transform = `translate(${(x - bw / 2).toFixed(1)}px,${(y + 6).toFixed(1)}px)`; } } b.classList.toggle('on', !!on); b.dataset.st = standing2[s.id] || 'locked'; b.classList.toggle('sel', s.id === sel.id); });
+      stops.map(s => [rank(s), s]).sort((a, b) => a[0] - b[0]).forEach(([r, s]) => { const b = tags[s.id], p = map.project(s.id); let on = p && p.on && (r < 4 || d < 17 || (r < 6 && d < 34)); if (on){ const x = p.x * w, y = p.y * h, bw = b._w || (b._w = b.offsetWidth || 90), box = [x - bw / 2 - 3, y - 2, x + bw / 2 + 3, y + 34]; on = box[0] > 2 && box[2] < w - 2 && box[1] > 60 && box[3] < h - 4 && !boxes.some(q => q[0] < box[2] && q[2] > box[0] && q[1] < box[3] && q[3] > box[1]) && !(ph && innerWidth > 860 && x + bw / 2 > ph.left - base.left - 6); if (on){ boxes.push(box); b.style.transform = `translate(${(x - bw / 2).toFixed(1)}px,${y.toFixed(1)}px)`; } } b.classList.toggle('on', !!on); b.dataset.st = standing2[s.id] || 'locked'; b.classList.toggle('sel', s.id === sel.id); });
     }
     const standing2 = {}, keep = () => stops.forEach(s => { standing2[s.id] = standing(s.id); });
     // a flat map drawn from the same coastlines, for browsers with no 3D
@@ -123,7 +123,7 @@
     function filmFor(x, onDone){ const list = []; if (x.i === 0 && !seen('ch-' + x.ch.id)){ list.push(...scenesOf(x.ch, 'intro')); put(seenKey('ch-' + x.ch.id), '1'); } list.push(...scenesOf(x.ch, 'before', x.o.id)); put(seenKey(x.o.id), '1'); play(x.ch, list, { travel: trip(x.o.id), onDone }); }
     function watch(ch){ const all = (P.scenes || {})[ch.id] || []; play(ch, all.filter(s => s.when === 'intro' || (s.when === 'before' && (isOpen(s.opponent) || isBeaten(s.opponent))) || (s.when === 'outro' && finished(ch))), { travel: trip(ch.opponents[0].id), onDone: () => chapter(ch.id) }); put(seenKey('ch-' + ch.id), '1'); }
     const toMatch = id => { location.href = '/chess-two/?story=' + encodeURIComponent(id); };
-    function go(id){ const x = S.find(id); if (!x || !isOpen(id)) return; if (!seen(id) && !isBeaten(id) && S.scene(x.ch.id, 'before', id)) filmFor(x, () => pick(id, { quiet: true, extra: `<div class="ready">Ready when you are.</div>` })); else toMatch(id); }
+    function go(id){ const x = S.find(id); if (!x || !isOpen(id)) return; if (!seen(id) && !isBeaten(id) && S.scene(x.ch.id, 'before', id)) filmFor(x, () => pick(id, { quiet: true, extra: `<div class="ready-line">Ready when you are.</div>` })); else toMatch(id); }
     // the frame of the film: bars, title card, captions, the journey counter
     function filmUI(){
       const F = $('film'), cap = $('film-text'), who = $('film-who'), box = $('film-cap'), card = $('film-card'), jr = $('film-trip'); let timer = 0, full = '', cb = null, trip = null;
@@ -154,8 +154,9 @@
     $('at-in').addEventListener('click', () => map.zoom(.7)); $('at-out').addEventListener('click', () => map.zoom(1.4)); $('at-all').addEventListener('click', () => { hide(); });
     // ---------------------------------------------------------------- the picture, frame by frame
     if (W){ let last = performance.now(), seenT = 0, vis = true; if ('IntersectionObserver' in root) new IntersectionObserver(es => { vis = es[0].isIntersecting; }, { threshold: .02 }).observe($('atlas'));
-      const frame = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; requestAnimationFrame(frame); if (document.hidden) return; const playing = film.playing(); if (!playing && !vis) return; seenT += dt; W.S.size(); const a = glCanvas.clientWidth / Math.max(1, glCanvas.clientHeight); if (Math.abs(map.cam.aspect - a) > .001){ map.cam.aspect = film.cam.aspect = a; map.cam.updateProjectionMatrix(); } if (film.cam.aspect !== a) film.cam.aspect = a; if (!film.draw(seenT, dt)){ W.S.look.fade = 0; map.draw(seenT, dt); } };
-      requestAnimationFrame(frame); }
+      const draw = dt => { seenT += dt; W.S.size(); const a = glCanvas.clientWidth / Math.max(1, glCanvas.clientHeight); if (Math.abs(map.cam.aspect - a) > .001){ map.cam.aspect = film.cam.aspect = a; map.cam.updateProjectionMatrix(); } if (film.cam.aspect !== a) film.cam.aspect = a; if (!film.draw(seenT, dt)){ W.S.look.fade = 0; map.draw(seenT, dt); } };
+      const frame = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; requestAnimationFrame(frame); if (document.hidden || (!film.playing() && !vis)) return; draw(dt); };
+      root.SqStoryPage.draw = draw; if (!qs.has('hold')) requestAnimationFrame(frame); } // ?hold=1: a test draws the frames itself
     else { addEventListener('resize', () => labels(true)); addEventListener('scroll', () => labels(true), { passive: true }); }
     // ---------------------------------------------------------------- where to begin
     const rr = render; render = () => { keep(); rr(); }; // eslint-disable-line no-func-assign
@@ -166,7 +167,7 @@
       if (won && !user){ const b = localBeaten(); if (!b.includes(ax.o.id)){ b.push(ax.o.id); put(LOCAL, JSON.stringify(b)); } await load(); render(); }
       if (ax.o.place && map.stand) map.stand(ax.o.id); result(ax, won, got);
     } else {
-      const n = nextUp(), lastWon = roadIds.filter(isBeaten).pop(); if (n && map.stand) map.stand(lastWon || n.o.id); if (hash && chOf(hash)) chapter(hash); else if (hash && S.find(hash)) pick(hash, { nofocus: true, quiet: true }); else if (n && wins()) { map.focus(null); map.jump(); map.focus([lastWon, n.o.id].filter(Boolean), { speed: .7 }); }
+      const n = nextUp(), lastWon = roadIds.filter(isBeaten).pop(); if (n && map.stand) map.stand(lastWon || n.o.id); if (hash && chOf(hash)) chapter(hash); else if (hash && S.find(hash)) pick(hash, { nofocus: true, quiet: true }); else if (n && !wins() && innerWidth < 861 && map.C){ map.focus(n.o.id, { d: 17, up: .1 }); map.jump(); } else if (n && wins()) { map.focus(null); map.jump(); map.focus([lastWon, n.o.id].filter(Boolean), { speed: .7 }); }
     }
     function result(x, won, got){
       const o = x.o, n = won ? nextUp(o.id) : null, line = S.line(o, won ? 'lose' : 'win'), pills = got && got.first ? [got.coins ? `+${got.coins} Coins` : '', got.xp ? `+${got.xp} Battle Pass XP` : '', got.kit ? `${got.kit.name} kit` : '', got.intro ? `${got.intro.name} intro` : ''].filter(Boolean).map(t => `<span class="pill win">${esc(t)}</span>`).join('') : '';

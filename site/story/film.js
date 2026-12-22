@@ -67,13 +67,14 @@
       if (d === 'both') for (i = 0; i < 6; i++) g.moves.push({ at: g.t + .2 + (i >> 1) * .5 + (i % 2) * .08, dur: .4, m: i % 2 ? [6 - i, 6, 6 - i, 5] : [i + 1, 1, i + 1, 2] });
       if (d === 'grains'){ var gm = K.mat('#e6c06a', { rough: .7 }), geo = new T.SphereGeometry(.0042, 6, 5), pl = [], r = K.rnd(3); for (i = 0; i < 14; i++){ var n = Math.min(70, Math.pow(2, i)), p = U.xyz(i % 8, 7 - (i >> 3)); for (var k = 0; k < n; k++){ var q = Math.sqrt(k / n) * .02 * Math.min(1, .3 + i * .08), a = k * 2.4; pl.push([p.x + Math.cos(a) * q, p.y + .004 + (1 - k / n) * Math.min(.045, i * .0036) * r(), p.z + Math.sin(a) * q, 0, 1]); } } var im = K.many(geo, gm, pl); im.count = 0; g.bd.children.forEach(function(ch){ if (ch.userData && ch.userData.t) ch.visible = false; }); g.bd.add(im); g.grain = { im: im, n: pl.length, t0: g.t }; } }
     // ---------------- playing ----------------
-    function look(g, who){ var A = g.A, tgt = who && A[who] ? A[who].eye() : v3(0, g.th + .1, 0); for (var id in A){ if (id === who){ var to = who === 'player' || who === 'pada' ? A[Object.keys(A).filter(function(k){ return k !== 'player' && k !== 'pada'; })[0]] || A.player : A.player || A.pada; A[id].lookAt(to && to !== A[id] ? to.eye() : null); if (who === 'pada') A[id].lookAt(cam.position); } else A[id].lookAt(tgt); } }
+    function look(g, who, from){ var A = g.A, tgt = who && A[who] ? A[who].eye() : v3(0, g.th + .1, 0); for (var id in A){ if (id === who){ var to = who === 'player' || who === 'pada' ? A[Object.keys(A).filter(function(k){ return k !== 'player' && k !== 'pada'; })[0]] || A.player : A.player || A.pada; A[id].lookAt(to && to !== A[id] ? to.eye() : null); var ey = to && to !== A[id] ? to.eye() : v3(0, g.th, 0); if (who === 'pada') A[id].lookAt(from || cam.position); else if (from) A[id].lookAt(ey.lerp(from, .62)); /* cheat towards the camera, the way actors do */ } else A[id].lookAt(tgt); } }
     function next(c){
       if (c.dead) return; clearTimeout(c.timer); c.li++; var sc = c.o.scenes[c.si];
       if (!sc || c.li >= sc.lines.length){ c.si++; c.li = -1; if (c.si >= c.o.scenes.length){ finish(c, false); return; } open(c); return; }
       var l = sc.lines[c.li], g = c.g, name = l.cam || autoCam(l, c.n, c.li, sc, c.last); c.last = name; c.n++;
-      var words = String(l.text).length, est = Math.max(2.2, 1.1 + words * .058), who = l.who; look(g, who);
+      var words = String(l.text).length, est = Math.max(2.2, 1.1 + words * .058), who = l.who;
       c.shot = { s: shot(name, g, who === 'narrator' || who === 'player' && name !== 'reverse' ? l.on || Object.keys(g.A)[1] || 'pada' : who, c.n), t: 0, dur: est + 1.6, cut: c.li > 0 || c.n > 1 }; if (name === 'crane') c.shot.dur = Math.max(6.5, est + 2);
+      look(g, who, /^(close|medium|low|two|pada|padalow|reverse)$/.test(name) ? c.shot.s[2] : null);
       if (rm()){ var q = c.shot.s; q[0] = q[2]; q[1] = q[3]; }
       var f = g.A[who]; if (f){ f.mood(l.mood || ''); if (l.act) f.act(l.act); f.talk(est * 1000); } if (l.all) for (var id in g.A) g.A[id].act(l.all); if (l.demo) demo(g, l.demo); if (l.sfx) sfx(l.sfx);
       W.ui.line(who, c.o.nameOf ? c.o.nameOf(who) : who, l.text, { n: c.done + c.li + 1, of: c.total });

@@ -1795,8 +1795,8 @@
     "checkcaru": {
       "city": "The Rivals' stage",
       "country": "Open any time",
-      "lat": 6,
-      "lon": -52,
+      "lat": 25,
+      "lon": -42,
       "year": "Any time",
       "set": "arena",
       "opts": {
@@ -1811,8 +1811,8 @@
     "magnum": {
       "city": "The Rivals' stage",
       "country": "Open any time",
-      "lat": -2,
-      "lon": -47,
+      "lat": 19,
+      "lon": -38,
       "year": "Any time",
       "set": "arena",
       "opts": {
