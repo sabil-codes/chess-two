@@ -59,7 +59,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .flag{font-size:15px;line-height:1}.flag:empty,.av[hidden]{display:none}
 .av{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:700;color:#141210;flex:none}
 /* the tier and title beside a player's name */
-.rankline{font-size:11px;font-weight:600;color:#f1c96a;opacity:.9;margin-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.rankline{font-size:12px;font-weight:600;color:#f1c96a;opacity:.9;margin-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 @media (max-width:480px){.rankline{max-width:34vw}}
 /* Avatars (site/avatar3d.js): in a column left of the board, yours by your bar seen from behind, your opponent's by
    theirs facing you; on phones a smaller one in the name row */
@@ -103,7 +103,7 @@ body:not(.avs) .bar.top .bubble::after{bottom:auto;top:-6px;border-top-color:tra
 .chat-log p{margin:0;overflow-wrap:anywhere}.chat-log b{color:var(--brass);font-weight:600}.chat-log .me b{color:var(--ink)}
 .chat-log .sys{color:var(--muted);font-style:italic}
 .chat form{display:flex;gap:6px}.chat input{flex:1;min-width:0;padding:6px 10px;font-size:13px}.chat button{padding:6px 10px;font-size:13px}
-.sim-note{font-size:11px;color:var(--muted);opacity:.75;margin:14px 0 0}
+.sim-note{font-size:12px;color:var(--muted);margin:14px 0 0}
 .track{position:relative;height:16px;background:var(--track);border-radius:3px;overflow:hidden}
 .fill{position:absolute;top:0;bottom:0;left:0;background:var(--brass)}
 .cost{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,rgba(0,0,0,.45) 0 4px,rgba(0,0,0,.15) 4px 8px);display:none}
@@ -118,7 +118,8 @@ body:not(.avs) .bar.top .bubble::after{bottom:auto;top:-6px;border-top-color:tra
 .bar.turns .num{display:none}
 .adv{font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted);font-size:15px}
 .adv:empty{display:none}
-.legend{margin:0 0 14px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13.5px}
+.legend{margin:18px 0 0;border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px}
+.rules{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}.rules details{margin:0}.rules summary{padding:2px 0}.rules summary+p{margin-top:10px}
 .legend summary{cursor:pointer;font-weight:600;padding:2px 0}
 .legend ul{list-style:none;margin:8px 0 4px;padding:0;display:grid;gap:7px}
 .legend li{display:grid;grid-template-columns:34px 1fr;align-items:center;gap:10px;color:var(--muted)}
@@ -154,7 +155,7 @@ body:not(.avs) .bar.top .bubble::after{bottom:auto;top:-6px;border-top-color:tra
 @keyframes vsfade{0%{opacity:0}15%,82%{opacity:1}to{opacity:0}}
 @keyframes vsin{0%{transform:translateX(60%);opacity:0}18%,82%{transform:none;opacity:1}to{transform:translateX(-10%);opacity:0}}
 @media (prefers-reduced-motion:reduce){.vs{display:none}}
-.quip{font-style:italic;color:#e7c873;font-size:14px;margin:6px 0 10px}
+.quip{color:#e7c873;font-size:14px;margin:6px 0 10px}
 .quip[hidden]{display:none}
 .story-banner{border:1px solid rgba(241,201,106,.45);border-radius:10px;padding:8px 10px;background:rgba(241,201,106,.07)}
 .story-banner[hidden]{display:none}
@@ -163,7 +164,7 @@ body:not(.avs) .bar.top .bubble::after{bottom:auto;top:-6px;border-top-color:tra
 .card p{margin:0 0 16px;line-height:1.45;color:var(--muted)}
 
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 18px 14px;position:sticky;top:20px;max-height:calc(100dvh - 40px);overflow:auto}
-h1{font-size:40px;line-height:1.05;margin:0 0 12px;font-weight:700;letter-spacing:-.01em}
+h1{font-size:24px;line-height:1.15;margin:0 0 8px;font-weight:700;letter-spacing:-.01em}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 -18px 14px;padding:0 18px}
 .tab{border:0;background:none;border-bottom:3px solid transparent;border-radius:0;padding:8px 10px;color:var(--muted);font-size:16px}
 .tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--brass)}
@@ -191,6 +192,8 @@ button.danger{background:var(--hit);color:#fff;border-color:transparent}
 #fx-toggle,#music-btn{width:100%}
 /* one still, soft light behind the page */
 body{background:radial-gradient(1000px 520px at 40% -120px,rgba(44,69,96,.22),transparent 70%) no-repeat var(--bg)}
+/* on the website the bar above already names the game, and players have one tab */
+body.onsite .panel>h1,body.onsite .panel>.tag,body.onsite .tabs:has(#tab-tune[hidden]){display:none}
 .note{font-size:13px;color:var(--muted);margin:6px 0 0;line-height:1.4}
 
 /* ---------- polish: the same calm, modern controls as the website (site/site.css) ---------- */
@@ -209,7 +212,7 @@ select:focus,input[type=text]:focus,textarea:focus{outline:none;border-color:var
 .clock{border-radius:9px;transition:background .25s,color .25s}
 .clock.on{box-shadow:0 6px 18px -8px rgba(0,0,0,.6)}
 .track{height:12px;border-radius:99px}
-.fill{border-radius:99px;background:linear-gradient(90deg,var(--brass),#f1c96a);transition:width .12s linear}
+.fill{border-radius:99px;background:var(--brass);transition:width .12s linear}
 .card{border-radius:16px;padding:26px 28px;animation:cardIn .35s var(--ease)}
 @keyframes cardIn{from{opacity:0;transform:translateY(8px) scale(.98)}}
 .overlay{background:rgba(8,14,12,.66)}
@@ -217,12 +220,14 @@ select:focus,input[type=text]:focus,textarea:focus{outline:none;border-color:var
 .ranked h2{margin-top:0}
 /* the website's top bar, shown only when the game runs on the website */
 .sitebar{display:flex;align-items:center;gap:22px;height:56px;padding:0 24px;border-bottom:1px solid var(--line);
-  background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);position:sticky;top:0;z-index:30}
+  background:var(--bg);position:sticky;top:0;z-index:30}
 .sitebar a{color:var(--muted);text-decoration:none;font-weight:500;font-size:15px;transition:color .2s}
 .sitebar a:hover,.sitebar a.home{color:var(--ink)}
-.sitebar a.home{font-weight:700;font-size:17px;margin-right:6px}
+.sitebar a.home{display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;margin-right:6px;white-space:nowrap}
+#sitebar-me{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .sitebar .sp{flex:1}
-@media (max-width:640px){.sitebar a.opt{display:none}}
+@media (max-width:860px){.sitebar a.opt{display:none}.sitebar{gap:16px;padding:0 14px}}
+@media (max-width:480px){.sitebar a.home{font-size:0;gap:0}}
 body.onsite .arena{width:min(calc(100vw - 410px),calc(100dvh - 196px),700px)}
 body.onsite.avs .arena{width:min(calc(100vw - 410px - var(--bw)),calc(100dvh - 196px),700px)}
 body.onsite .panel{top:76px;max-height:calc(100dvh - 96px)}
@@ -276,7 +281,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
 </head>
 <body>
 <nav class="sitebar" id="sitebar" hidden>
-  <a class="home" href="/">Squareless Chess</a><a href="/play">Play</a><a href="/friends">Friends</a><a class="opt" href="/leaderboard">Leaderboard</a><a class="opt" href="/rules">How to play</a>
+  <a class="home" href="/"><img src="/icons/mark.svg" width="26" height="26" alt="" loading="lazy">Squareless Chess</a><a href="/play">Play</a><a class="opt" href="/daily">Daily</a><a class="opt" href="/puzzles">Puzzles</a><a class="opt" href="/story">Story</a><a class="opt" href="/leaderboard">Leaderboard</a><a href="/friends">Friends</a><a class="opt" href="/rules">How to play</a>
   <span class="sp"></span><a id="sitebar-me" href="/login">Log in</a>
 </nav>
 <div id="slash" aria-hidden="true"></div>
@@ -291,7 +296,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
         <div class="clock" id="clock-b">5:00</div>
       </div>
       <div class="meta"><span class="num" id="num-b">0</span><span class="caps" id="caps-b"></span><span class="adv" id="adv-b"></span>
-        <span class="viewsw" id="viewsw" role="group" aria-label="Board view"><button type="button" data-view="2d" aria-pressed="true" title="Flat board">2D</button><button type="button" data-view="3d" aria-pressed="false" title="Holographic 3D board (V)">3D</button></span></div>
+        <span class="viewsw" id="viewsw" role="group" aria-label="Board view"><button type="button" data-view="2d" aria-pressed="true" title="Flat board">2D</button><button type="button" data-view="3d" aria-pressed="false" title="3D board (V)">3D</button></span></div>
     </div>
     <div class="boardwrap">
       <canvas id="board" aria-label="Squareless Chess board"></canvas>
@@ -328,18 +333,6 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
       <button class="tab" role="tab" id="tab-tune" aria-selected="false" aria-controls="pane-tune">House rules</button>
     </div>
 
-    <details class="legend" id="legend">
-      <summary>What the lines mean</summary>
-      <ul>
-        <li><i style="border-color:#e0533d"></i><span><b>Red:</b> enemy pieces your piece could take from there</span></li>
-        <li><i style="border-color:#f2a33a"></i><span><b>Amber:</b> enemy pieces that could take it there</span></li>
-        <li><i style="border-color:#5cc28f"></i><span><b>Green:</b> your pieces that can take an enemy piece (shown when it lands, and when you point at it)</span></li>
-        <li><i class="thin" style="border-color:#6fb3ff"></i><span><b>Blue:</b> your pieces it would defend from there</span></li>
-        <li><i class="thin dash" style="border-color:#b9b6aa"></i><span><b>Dashed white:</b> your pieces that defend the spot it lands on</span></li>
-        <li><i class="thin dash" style="border-color:#f2a33a"></i><span><b>Dashed amber:</b> one of your other pieces this move would leave open to attack</span></li>
-      </ul>
-      <button class="ghost" id="legend-ok" type="button">Got it</button>
-    </details>
     <div id="pane-play" role="tabpanel" aria-labelledby="tab-play">
       <p class="note story-banner" id="story-banner" hidden></p>
       <div class="controls" id="casual-controls">
@@ -428,29 +421,39 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
           <button id="net-leave">Leave</button>
         </div>
       </div>
-      <div class="rules" id="rules-turns">
-        <h2>Turns with a clock</h2>
-        <p>Players alternate. On your turn, launch a piece along its chess line. Your clock runs only while you decide — it pauses cleanly during every move animation so animations never cost you time. When the motion settles, the turn passes.</p>
-        <p>A moving piece stops at the first thing it touches. If that's an enemy, it's captured. Positions are continuous, so a line that misses by a hair misses. Dotted hint lines stop at obstacles so you can see every blocker along a ray.</p>
-        <p><b>Pawn strikes</b> only take pieces well off to the side, not ones almost straight ahead. The closer the target, the further to the side it has to be.</p>
-        <p>Every capture puts your piece on the exact spot the captured piece was standing, and every piece shares the same size so cover and captures stay symmetric.</p>
-        <p><b>Lines:</b> hover or aim a piece to see, from where it lands, <span style="color:#e0533d">red</span> lines to what it attacks, <span style="color:#6cc6d9">cyan</span> lines to friendly pieces it will defend, <span style="color:#f2a33a">amber</span> lines from enemies that could take it, and thin dashed lines from pieces that protect it. While aiming, a thin amber dashed line warns of a discovered attack your move would open. After a move settles, new threats created by that move are highlighted with warning rings until the next move.</p>
+    <details class="legend" id="legend">
+      <summary>What the lines mean</summary>
+      <ul>
+        <li><i style="border-color:#e0533d"></i><span><b>Red:</b> enemy pieces your piece could take from there</span></li>
+        <li><i style="border-color:#f2a33a"></i><span><b>Amber:</b> enemy pieces that could take it there</span></li>
+        <li><i style="border-color:#5cc28f"></i><span><b>Green:</b> your pieces that can take an enemy piece (shown when it lands, and when you point at it)</span></li>
+        <li><i class="thin" style="border-color:#6fb3ff"></i><span><b>Blue:</b> your pieces it would defend from there</span></li>
+        <li><i class="thin dash" style="border-color:#b9b6aa"></i><span><b>Dashed white:</b> your pieces that defend the spot it lands on</span></li>
+        <li><i class="thin dash" style="border-color:#f2a33a"></i><span><b>Dashed amber:</b> one of your other pieces this move would leave open to attack</span></li>
+      </ul>
+      <button class="ghost" id="legend-ok" type="button">Got it</button>
+    </details>
+      <div class="rules" id="rules-turns"><details>
+        <summary>Rules: turns with a clock</summary>
+        <p>Players take turns. On yours, launch one piece along its chess line. Your clock runs only while you decide, never while pieces are moving.</p>
+        <p>A moving piece stops at the first thing it touches. If that's an enemy, it's captured and your piece takes its exact spot. The dotted hint lines stop at whatever is in the way.</p>
         <p><b>Glancing hits:</b> a piece only captures what is roughly in its path. If it just brushes an enemy from the side, it stops there instead.</p>
+        <p><b>Pawn strikes</b> only take pieces well off to the side, not ones almost straight ahead. The closer the target, the further to the side it has to be.</p>
+        <p><b>The king</b> steps one square in any of the eight chess directions, never less. It takes any enemy within about a square and a half, at any angle.</p>
         <p><b>Castling:</b> if your king and a rook haven't moved, nothing stands between them and the king isn't under attack, drag the king two squares toward the rook. The rook hops over to the king's other side.</p>
-        <p><b>The king</b> steps one square in any of the eight chess directions, never a sliver. It takes any enemy within about a square and a half, at any angle. Short-range pieces (the king and a pawn's strike) take only what their range reaches: the taker lands on the victim's spot.</p>
-        <p><b>Check and mate:</b> when a piece has a clear shot at the king, it glows red for check. Kings can't hide in the thin gap between two attack lines: an attack that passes within about half a square of a king's centre hits it, while a king on the square next to a line is safe, as in chess. If no launch saves the king, it's checkmate and the game ends at once. Capturing the king or running your opponent's clock out also wins.</p>
-      </div>
-      <div class="rules" id="rules-realtime" hidden>
-        <h2>Real-time with energy</h2>
+        <p><b>Check and mate:</b> when a piece has a clear shot at the king, it glows red for check. An attack that passes within about half a square of the king's centre hits it, so a king can't hide in the thin gap between two attack lines. If no launch saves the king, it's checkmate. Capturing the king or running your opponent's clock out also wins.</p>
+      </details></div>
+      <div class="rules" id="rules-realtime" hidden><details>
+        <summary>Rules: real-time with energy</summary>
         <p>Both sides play at once. Launches cost energy, which refills over time. After landing, a piece recovers before it can launch again.</p>
-        <p>If two enemy pieces collide while both are moving, the one launched second is lost and the first stops where it is. Losing a piece refunds you some energy, so you can strike back right away.</p>
-        <p>En passant works here too, and it's free: click your glowing pawn (or press E) before the ring runs out. Every capture lands on the captured piece's exact spot.</p>
-        <p>Drag quickly and let go for a fast flick: up to twice the speed for a bit more energy. It's how you outrun an incoming piece or land a hit before they can dodge.</p>
-        <p>When a king is in check, everything slows down and its side gets 5 seconds to escape, or the king is taken. If no launch at all could save it, that's checkmate and the game ends straight away.</p>
+        <p>If two enemy pieces collide while both are moving, the one launched second is lost and the first stops where it is. Losing a piece gives you some energy back, so you can strike right away.</p>
+        <p>En passant works here too, and it's free: click your glowing pawn (or press E) before the ring runs out.</p>
+        <p>Drag quickly and let go for a fast flick: up to twice the speed for a bit more energy.</p>
+        <p>When a king is in check, everything slows down and its side gets 5 seconds to escape, or the king is taken. If no launch at all could save it, that's checkmate.</p>
         <p>Kings step one square at a time in any of the eight chess directions, and take anything within about a square and a half.</p>
         <p>After two minutes, sudden death starts: energy refills faster and faster until someone breaks through.</p>
         <p>Capture the king to win.</p>
-      </div>
+      </details></div>
       <p class="note">Space pauses. E takes en passant. Esc drops the selected piece. N starts a new game.<span id="house-note"> Every rule can be changed under House rules.</span></p>
     </div>
 
