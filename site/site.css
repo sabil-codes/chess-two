@@ -271,7 +271,7 @@ main{flex:1;padding:40px 0 80px}
 @media (max-width:1360px){.topbar .who-name,.topbar .who .flag{display:none}}
 @media (max-width:640px){.topbar .nav{display:none}.topbar .account{margin-left:auto;gap:5px}.topbar .account .btn{padding-inline:9px}
   /* the music button is only its note there, dimmed when off, so Log out stays on the screen */
-  #music-toggle{font-size:0;padding-inline:8px}#music-toggle::before{content:"\266B";font-size:17px}#music-toggle[aria-pressed="false"]{opacity:.45}}
+  #music-toggle{font-size:0;padding-inline:8px}#music-toggle::before{content:"\266B";font-size:17px}#music-toggle.silent{opacity:.45}}
 
 /* phones: the brand, the music note, Log in and Sign up have to share 390px. The bar once came out 9px too wide, and a phone then
    lays the whole page out wider than its screen. Smaller words here, only the mark once you are signed in, and the bar can never

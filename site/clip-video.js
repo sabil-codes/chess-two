@@ -205,7 +205,7 @@
     end.gain.setValueAtTime(1, Math.max(0, P.dur - .35)); end.gain.linearRampToValueAtTime(0, P.dur);
     const load = async f => { try { const r = await fetch(url(f)); if (!r.ok) return null; const ab = await r.arrayBuffer(); return await new Promise((ok, bad) => { const p = c.decodeAudioData(ab, ok, bad); if (p && p.then) p.then(ok, bad); }); } catch (e) { return null; } };
     const names = [...new Set(P.cues.map(q => q.name))], buf = {}; const music = job.music ? load(job.music) : null;
-    await Promise.all(names.map(async n => { buf[n] = await load('sounds/' + n + '.mp3'); }));
+    await Promise.all(names.map(async n => { buf[n] = await load('sounds/' + n + '.' + ((root.SquarelessSounds || {})[n] || 'mp3')); }));
     for (const q of P.cues){ const t = Math.max(0, q.t);
       if (buf[q.name]){ const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf[q.name]; g.gain.value = clamp(q.k, .1, 1.4); s.connect(g); g.connect(out); s.start(t); } else beep(c, out, q, t); }
     const b = music && await music;
@@ -215,9 +215,9 @@
       s.connect(lp); lp.connect(g); g.connect(out); s.start(0); }
     return c.startRendering ? await new Promise((ok, bad) => { c.oncomplete = e => ok(e.renderedBuffer); const p = c.startRendering(); if (p && p.then) p.then(ok, bad); }) : null;
   }
-  function beep(c, out, q, t){ // the recordings are missing: a thump, a rush of air or a chime
+  function beep(c, out, q, t){ // the recordings are missing: a soft low tone or two
     const tone = (a, b, d, type, v, at) => { const o = c.createOscillator(), g = c.createGain(), T = t + (at || 0); o.type = type; o.frequency.setValueAtTime(a, T); o.frequency.exponentialRampToValueAtTime(b, T + d); g.gain.setValueAtTime(v * q.k, T); g.gain.exponentialRampToValueAtTime(.001, T + d); o.connect(g); g.connect(out); o.start(T); o.stop(T + d + .02); };
-    if (q.name === 'whoosh' || q.name === 'dash') tone(200, 1200, .22, 'sine', .15); else if (q.name === 'capture' || q.name === 'hit' || q.name === 'checkmate'){ tone(150, 45, .3, 'sine', .7); tone(900, 200, .08, 'square', .12); } else [523, 659, 784].forEach((f, i) => tone(f, f, .3, 'triangle', .2, i * .1));
+    if (q.name === 'whoosh' || q.name === 'dash') tone(150, 130, .22, 'sine', .06); else if (q.name === 'capture' || q.name === 'hit' || q.name === 'checkmate'){ tone(120, 50, .3, 'sine', .35); } else [147, 220, 294].forEach((f, i) => tone(f, f, .5, 'sine', .1, i * .1));
   }
 
   // ================= the file =================

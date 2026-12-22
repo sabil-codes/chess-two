@@ -52,6 +52,8 @@
   function h(tag, cls, html){ var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var reduce = function(){ try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  // the scene's one Sound button is for everything in it: the music and the voices keep their own settings outside
+  function still(h){ [root.SquarelessMusic, root.SquarelessVoices].forEach(function(x){ if (x && x.hush) x.hush(h); }); }
   function sfx(n){ try { root.SquarelessSfx && root.SquarelessSfx.play(n); } catch (e) {} }
   function build(){
     if (el) return el;
@@ -67,7 +69,7 @@
     el.addEventListener('click', function(e){
       var b = e.target.closest && e.target.closest('[data-cs]');
       if (b && b.dataset.cs === 'skip'){ stop(true); return; }
-      if (b && b.dataset.cs === 'mute'){ var S = root.SquarelessSfx; if (S){ S.toggle(); b.textContent = S.muted() ? 'Sound off' : 'Sound'; if (S.muted() && root.SquarelessVoices) root.SquarelessVoices.stop(); if (root.SquarelessMusic) root.SquarelessMusic.sync(); } return; }
+      if (b && b.dataset.cs === 'mute'){ var S = root.SquarelessSfx; if (S){ S.toggle(); b.textContent = S.muted() ? 'Sound off' : 'Sound'; still(S.muted()); } return; }
       if (cur) cur.advance();
     });
     root.addEventListener('keydown', function(e){
@@ -94,6 +96,7 @@
     if (root.SquarelessVoices) root.SquarelessVoices.stop();
     el.classList.remove('on');
     setTimeout(function(){ el.hidden = true; }, 350);
+    still(false);
     if (c.o.musicAfter && root.SquarelessMusic) root.SquarelessMusic.play(c.o.musicAfter);
     if (c.o.onDone) c.o.onDone(!!skipped);
   }
@@ -106,6 +109,7 @@
     var L = el.querySelector('.who.l'), R = el.querySelector('.who.r'), art = o.art || function(){ return ''; };
     var c = { o: o, i: -1, typing: null, timer: 0, dead: false };
     cur = c; el.hidden = false; void el.offsetWidth; el.classList.add('on');
+    { var S0 = root.SquarelessSfx, off = !!(S0 && S0.muted()); el.querySelector('[data-cs="mute"]').textContent = off ? 'Sound off' : 'Sound'; still(off); }
     if (o.music && root.SquarelessMusic) root.SquarelessMusic.play(o.music);
     var title = h('div', 'title', '<span class="k">' + esc(o.label || '') + '</span><h2>' + esc(o.title || '') + '</h2><span class="e">' + esc(o.era || '') + '</span>');
     el.appendChild(title); sfx('whoosh');

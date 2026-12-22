@@ -133,7 +133,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
       if (side) fetch('/api/me/buddy').then(r => r.ok ? r.json() : null).then(d => { if (d && d.buddy) looks[side] = d.buddy; }).catch(() => {});
       const lookOf = s => looks[s] || { username: g[s === 'w' ? 'white' : 'black'].username };
       const clips = CU.review({ tape: window.SquarelessClip.tapeFromRecord(E, g), me: () => side, info: () => ({ names: { w: g.white.username, b: g.black.username }, person: true, looks: { w: lookOf('w'), b: lookOf('b') },
-        kit: '', kitDef: null, theme: null, small: '', rad: p => view.rad(p) * (E.PUCK_DRAW || 1), music: 'music/battle-hard.mp3' }) });
+        kit: '', kitDef: null, theme: null, small: '', rad: p => view.rad(p) * (E.PUCK_DRAW || 1), music: 'music/second-thought.mp3' }) });
       if (clips.any){ const b = CU.button('Share clip'); b.hidden = false; b.onclick = () => clips.open(cur && cur < frames.length - 1 ? moves[cur - 1].t * E.TICK + .5 : undefined); document.querySelector('.rv-controls').after(b); }
     } catch (e) { console.warn('clips', e); }
   }).catch(e => fail(e.status === 404 ? 'There is no game with that number.' : e.message));

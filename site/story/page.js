@@ -111,8 +111,8 @@
       return { set: s.set || q && q.set || 'club', opts: s.opts || q && q.opts || {}, place: s.place || q && q.city, year: s.year || q && q.year, sub: q && !s.place ? q.country : '', opponent: at || s.cast || null, lines: sc.lines, id: sc.id };
     }
     function play(ch, scenes, o2){
-      o2 = o2 || {}; const done = sk => { music('story'); document.body.classList.remove('filming'); if (o2.onDone) o2.onDone(sk); };
-      if (!scenes.length){ done(); return; } document.body.classList.add('filming'); music('story');
+      o2 = o2 || {}; const done = sk => { still(false); music('story'); document.body.classList.remove('filming'); if (o2.onDone) o2.onDone(sk); };
+      if (!scenes.length){ done(); return; } document.body.classList.add('filming'); still(silent()); music('story');
       if (film){ film.play({ label: ch.label || 'Chapter ' + ch.n, title: ch.title, scenes: scenes.map(sc => staged(ch, sc)), cast: id => S.figure(id), nameOf: name, speak, travel: o2.travel, onDone: done }); $('film-next').focus({ preventScroll: true }); return; }
       const CS = root.SquarelessCutscene; if (!CS){ done(); return; }
       CS.play({ label: ch.label || 'Chapter ' + ch.n, title: ch.title, era: ch.era, scenes, banner: artURL('chapters/' + ch.id), art: artURL, nameOf: name, speak, portrait: who => { if (who === 'narrator' || who === 'player') return null; const im = new Image(); im.src = face(who); im.alt = ''; return im; }, music: 'story', musicAfter: 'story', onDone: done });
@@ -139,8 +139,11 @@
       };
     }
     $('film').addEventListener('click', e => { if (!film) return; const b = e.target.closest('button'); if (b && b.id === 'film-skip') film.skip(); else if (b && b.id === 'film-mute') mute(); else film.advance(); });
-    function mute(){ const X = root.SquarelessSfx; if (!X) return; X.toggle(); muteUI(); if (X.muted() && root.SquarelessVoices) root.SquarelessVoices.stop(); if (root.SquarelessMusic && root.SquarelessMusic.refresh) root.SquarelessMusic.refresh(); }
-    function muteUI(){ const X = root.SquarelessSfx, m = !!(X && X.muted()); $('film-mute').textContent = m ? 'Sound off' : 'Sound on'; } muteUI();
+    // the film's one Sound button is for everything in it; outside a film the music, the sounds and the voices each keep their own setting
+    function silent(){ const X = root.SquarelessSfx; return !!(X && X.muted()); }
+    function still(h){ for (const x of [root.SquarelessMusic, root.SquarelessVoices]) if (x && x.hush) x.hush(h); }
+    function mute(){ const X = root.SquarelessSfx; if (!X) return; X.toggle(); muteUI(); still(silent()); }
+    function muteUI(){ const m = silent(); $('film-mute').textContent = m ? 'Sound off' : 'Sound on'; } muteUI();
     // ---------------------------------------------------------------- hands
     addEventListener('keydown', e => {
       if (film && film.playing()){ if (e.key === 'Escape'){ e.preventDefault(); film.skip(); } else if ((e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') && !(e.target.closest && e.target.closest('#film-skip,#film-mute'))){ e.preventDefault(); film.advance(); } return; }
