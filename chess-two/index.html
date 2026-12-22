@@ -1659,7 +1659,7 @@ function showOver(){
 function afterGame(me){
   const A = window.SquarelessAfterGame, R0 = NET && NET.ranked; if (!A || !st.over || (NET && !R0)) return;
   try { A.over({G, side: me, story: !!STORY, online: R0 ? {id: R0.id, mode: R0.mode, rated: R0.rated, opponent: (NET.side === 'w' ? R0.black : R0.white).username} : null,
-    rematch: (id, mode) => { rkLeave(true); try { history.replaceState(null,'','?challenge='+encodeURIComponent(id)); } catch (e) {} boot = 1; rkStart(mode,id); }}); } catch (e) {}
+    rematch: (id, mode) => { boot = 1; rkStart(mode,id); try { history.replaceState(null,'','?challenge='+encodeURIComponent(id)); } catch (e) {} }}); } catch (e) {}
 }
 function startGame(){
   if (window.SquarelessAfterGame) window.SquarelessAfterGame.clear();
@@ -2205,8 +2205,7 @@ function rkNeedPlayer(mode, challenge){
     e.preventDefault();
     const r = await fetch('/api/guest',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}).catch(() => null);
     if (!r || !r.ok){ const d = r ? await r.json().catch(() => ({})) : {}; rkStatus(C2esc(d.error || 'Couldn\u2019t start a guest player. Try again.')); return; }
-    const d = await r.json(); SITE_USER = d; el('sitebar-me').textContent = d.username; el('sitebar-me').href = '/u?name='+encodeURIComponent(d.username);
-    chPoll(); rkStart(mode, challenge);
+    signedIn(await r.json()); rkStart(mode, challenge);
   });
 }
 const RK_IDLE = 'A rated game against someone near your level. The server referees, and your Elo changes.';
@@ -2264,7 +2263,7 @@ function rkMsg(m){
     const mine = NET && NET.ranked ? NET.side : null, before = NET && NET.ranked && NET.ranked.rated ? (mine === 'w' ? NET.ranked.white.elo : NET.ranked.black.elo) : null;
     if (NET && NET.ranked && !NET.ranked.rated){ rkStatus('Game over. It was unrated, so ratings didn\u2019t change. <a href="/friends">Challenge someone</a>'); NET.ranked.note = 'Unrated game.'; }
     fetch('/api/session').then(r => r.json()).then(d => {
-      if (!d.user || before === null) return;
+      if (!d.user || before === null || !NET || !NET.ranked) return;
       const now = RK && RK.mode === 'turns' ? d.user.elo_turns : d.user.elo_realtime, diff = now-before;
       rkStatus('Game over. Your '+MODE_NAME[NET.ranked.mode]+' rating: <b>'+now+'</b> ('+(diff >= 0 ? '+' : '')+diff+').');
       if (NET && NET.ranked){ NET.ranked.note = 'Your rating: '+now+' ('+(diff >= 0 ? '+' : '')+diff+').'; if (!el('overlay').hidden) el('ov-text').textContent = st.reason+' '+NET.ranked.note; }
@@ -2786,14 +2785,20 @@ async function chPoll(){
   if (!SITE_USER || document.hidden) return;
   let d; try { const r = await fetch('/api/challenges'); if (!r.ok) return; d = await r.json(); } catch (e) { return; }
   const box = el('rk-invites');
-  box.innerHTML = RK ? '' : d.incoming.map(c => '<p class="note"><b>'+C2esc(c.from.username)+'</b> challenges you to '+(c.rated ? 'a rated' : 'an unrated')+' '+MODE_NAME[c.mode]+' game.</p>'
+  const free = !RK || RK.state === 'over'; // between games; the last game's card is still up
+  if (RK && RK.state === 'over' && NET && NET.ranked && window.SquarelessAfterGame && SquarelessAfterGame.asked){
+    const o = NET.side === 'w' ? NET.ranked.black : NET.ranked.white; // did the player you just played ask for a rematch?
+    SquarelessAfterGame.asked(d.incoming.find(c => c.from.username === o.username && c.mode === NET.ranked.mode && c.rated === NET.ranked.rated) || null);
+  }
+  const html = !free ? '' : d.incoming.map(c => '<p class="note"><b>'+C2esc(c.from.username)+'</b> challenges you to '+(c.rated ? 'a rated' : 'an unrated')+' '+MODE_NAME[c.mode]+' game.</p>'
     +'<div class="row"><button class="primary" data-ch="accept" data-mode="'+C2esc(c.mode)+'" data-id="'+C2esc(c.id)+'">Play</button><button data-ch="decline" data-id="'+C2esc(c.id)+'">Decline</button></div>').join('');
+  if (box.dataset.html !== html){ box.dataset.html = html; box.innerHTML = html; } // only when it changed, so a button keeps the focus
 }
 el('rk-invites').addEventListener('click', async e => {
   const b = e.target.closest('button[data-ch]'); if (!b) return;
   const id = b.dataset.id, r = await fetch('/api/challenges/'+encodeURIComponent(id)+'/'+b.dataset.ch,{method:'POST',headers:{'content-type':'application/json'},body:'{}'}).catch(() => null);
   if (b.dataset.ch === 'accept' && r && r.ok && b.dataset.mode === 'chess'){ location.href = '/chess?challenge='+encodeURIComponent(id); return; } // regular chess has its own page
-  if (b.dataset.ch === 'accept' && r && r.ok){ el('rk-invites').innerHTML = ''; try { history.replaceState(null,'','?challenge='+encodeURIComponent(id)); } catch (x) {} boot = 1; rkStart('turns',id); }
+  if (b.dataset.ch === 'accept' && r && r.ok){ el('rk-invites').innerHTML = el('rk-invites').dataset.html = ''; boot = 1; rkStart('turns',id); try { history.replaceState(null,'','?challenge='+encodeURIComponent(id)); } catch (x) {} }
   else chPoll();
 });
 if (ON_SITE){
@@ -2803,14 +2808,20 @@ if (ON_SITE){
   if (!new URLSearchParams(location.search).get('challenge') && !new URLSearchParams(location.search).get('ranked')) useOfficial(P.timing).then(() => { if (!st.running){ setup(); st.timing = P.timing; } });
   fetch('/api/session').then(r => r.json()).then(d => {
     if (!d.user) return;
-    SITE_USER = d.user;
-    if (d.user.equipped_kit && !KIT_FORCE){ KIT = d.user.equipped_kit; try { localStorage.setItem('chess-two-kit',KIT); } catch (e) {} }
-    kitOptions(); applyBoard(); buddyRefresh();
-    fetch('/api/me/buddy').then(r => r.ok ? r.json() : null).then(b => { if (b && b.buddy){ MY_AV = b.buddy; buddyRefresh(); } }).catch(() => {});
+    signedIn(d.user);
     if (d.user.is_admin){ IS_ADMIN = true; el('save-official').hidden = false; el('tab-tune').hidden = false; el('house-note').hidden = false; el('piece-size-wrap').hidden = false; }
-    el('sitebar-me').textContent = d.user.username; el('sitebar-me').href = '/u?name='+encodeURIComponent(d.user.username);
-    chPoll(); setInterval(chPoll,8000);
   }).catch(() => {});
+}
+// who is playing, from the session or as a guest made on this page: their kit, board, avatar and challenges
+let chTimer = 0;
+function signedIn(u){
+  SITE_USER = u;
+  if (u.equipped_kit && !KIT_FORCE){ KIT = u.equipped_kit; try { localStorage.setItem('chess-two-kit',KIT); } catch (e) {} }
+  kitOptions(); applyBoard(); buddyRefresh();
+  fetch('/api/me/buddy').then(r => r.ok ? r.json() : null).then(b => { if (b && b.buddy){ MY_AV = b.buddy; buddyRefresh(); } }).catch(() => {});
+  el('sitebar-me').textContent = u.username; el('sitebar-me').href = '/u?name='+encodeURIComponent(u.username);
+  chPoll(); clearInterval(chTimer); let n = 0;
+  chTimer = setInterval(() => { if (++n % 3 === 0 || (RK && RK.state === 'over')) chPoll(); },2700); // every 8 s, and quicker right after a game, for a rematch
 }
 
 el('net-host').addEventListener('click', () => { audioInit(); netHost(); });
