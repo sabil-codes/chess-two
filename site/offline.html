@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta property="og:site_name" content="Squareless Chess">
+<meta property="og:title" content="Squareless Chess">
+<meta property="og:description" content="Chess without squares. Launch your pieces along their chess lines; the first thing they hit is taken.">
+<meta property="og:image" content="https://squarelesschess.com/icons/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1210">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+<title>Offline · Squareless Chess</title>
+<meta name="robots" content="noindex">
+<style>
+.of{display:grid;gap:22px;max-width:760px;margin-inline:auto}
+.of-lv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.of-lv .btn{justify-content:center}
+.of-two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.of-two .card{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.of-two .btn{margin-top:auto}
+@media (max-width:640px){.of-lv{grid-template-columns:1fr 1fr}.of-two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main class="container" data-offline-home>
+  <div class="of">
+    <div class="stack rise" style="--gap:10px"><span class="eyebrow">No connection needed</span><h2 id="of-h">Play without a connection</h2>
+      <p class="muted" id="of-why">These are saved on this device. Games against the computer never change your rating or your Coins.</p></div>
+    <section class="card stack rise d1" aria-labelledby="of-c" style="--gap:14px"><h3 id="of-c">Squareless Chess against the computer</h3>
+      <div class="of-lv"><a class="btn" href="/chess-two/?vs=easy">Easy</a><a class="btn primary" href="/chess-two/?vs=normal">Normal</a><a class="btn" href="/chess-two/?vs=hard">Hard</a><a class="btn" href="/chess-two/?vs=master">Master</a><a class="btn" href="/chess-two/?vs=pvp">Two players</a></div></section>
+    <div class="of-two">
+      <section class="card rise d2"><h3>Puzzles</h3><p class="muted">Solve them now. They count once you’re back online.</p><a class="btn" href="/puzzles">Open the puzzles</a></section>
+      <section class="card rise d2"><h3>Regular chess</h3><p class="muted">Eight computer levels, or two players on one screen.</p><a class="btn" href="/chess">Open the board</a></section>
+    </div>
+    <p class="muted"><button class="btn sm" id="of-again" hidden>Try this page again</button> <button class="btn sm" data-install hidden>Install the app</button></p>
+  </div>
+</main>
+<script>
+// shown in place of any page that needs the site when the site can't be reached (server/offline-worker.js)
+if (!/^\/offline(\.html)?$/.test(location.pathname)){
+  document.getElementById('of-h').textContent = C2SAVED_WHY() + ', but you can still play';
+  if (location.pathname !== '/' && location.pathname !== '/play') document.getElementById('of-why').textContent = 'The page you asked for needs a connection, and opens by itself once there is one. These are saved on this device.';
+  const b = document.getElementById('of-again'); b.hidden = false; b.addEventListener('click', () => location.reload());
+}
+function C2SAVED_WHY(){ return window.C2SAVED && C2SAVED.why === 'down' ? 'The site can’t be reached' : 'You’re offline'; }
+</script>
+</body>
+</html>
