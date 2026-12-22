@@ -710,11 +710,12 @@ canvas.addEventListener('pointerup', e => {
 });
 canvas.addEventListener('pointerleave', () => { if (!st.drag) st.mouse = null; st.hover = null; });
 canvas.addEventListener('contextmenu', e => { e.preventDefault(); st.sel = null; st.aim = null; });
-document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button'); if (b) b.blur(); });
+document.addEventListener('click', e => { const b = e.detail && e.target.closest && e.target.closest('button'); if (b) b.blur(); }); // a pointer's click only: Space goes back to the game, and keyboard players keep their place
 window.addEventListener('keydown', e => {
   const tag = e.target.tagName;
   if (tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'INPUT') return;
-  if (tag === 'BUTTON' && e.key === ' '){ e.preventDefault(); togglePause(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return; // the browser's own shortcuts, and a key held down
+  if (e.key === ' ' && (tag === 'BUTTON' || tag === 'SUMMARY' || tag === 'A')) return; // Space presses the button that has the focus
   if (e.key === 'Escape'){ st.sel = null; st.aim = null; }
   else if (e.key === ' '){ e.preventDefault(); togglePause(); }
   else if ((e.key === 'n' || e.key === 'N') && !(NET && NET.role !== 'host')) startGame();
@@ -1669,9 +1670,7 @@ function startGame(){
   const gd = gsiStart(false); if (gd && !NET) st.count = Math.max(START_T,gd+.5);
   st.startedAt = performance.now(); buddyRefresh();
   battleMusic();
-  STORY_SENT = false; delete el('ov-btn').dataset.story;
-  if (STORY && SITE_USER) fetch('/api/story/'+encodeURIComponent(STORY.o.id)+'/start',{method:'POST',headers:{'content-type':'application/json'},body:'{}'})
-    .then(r => r.json()).then(d => { STORY_TICKET = d && d.ticket || null; }).catch(() => { STORY_TICKET = null; });
+  STORY_SENT = false; delete el('ov-btn').dataset.story; storyTicket();
   el('pause').textContent = 'Pause';
   el('ov-quip').hidden = true;
   el('overlay').hidden = true;
@@ -2353,14 +2352,25 @@ function storyInit(){
   const b = el('story-banner'); b.hidden = false;
   b.innerHTML = '<b>Story mode</b> \u00b7 '+(STORY.ch.label ? C2esc(STORY.ch.label) : 'Chapter '+STORY.ch.n)+': '+C2esc(STORY.ch.title)+'<br>'+C2esc(STORY.o.name)+', '+C2esc(STORY.o.title)+' (rating '+STORY.o.rating+') <a href="/story">Back to the story</a>';
   setNames(); buddyRefresh();
+  if (st.running && !st.over && !STORY_TICKET) storyTicket();
+}
+// a win counts with a ticket from the start of its game. The game can start before the page knows who is playing or has
+// the story's file, so this waits for the first and runs again after the second.
+function storyTicket(){
+  STORY_TICKET = null; if (!STORY || !ON_SITE || NET) return;
+  const game = st.startedAt;
+  SESSION.then(() => SITE_USER && fetch('/api/story/'+encodeURIComponent(STORY.o.id)+'/start',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}))
+    .then(r => r && r.json()).then(d => { if (st.startedAt === game) STORY_TICKET = d && d.ticket || null; }).catch(() => {});
 }
 function storyOver(){
-  if (!STORY || !st.over || STORY_SENT) return;
+  if (!STORY || !st.over || STORY_SENT || NET) return;
   STORY_SENT = true;
   const won = st.over === 'w', back = '/story?after='+encodeURIComponent(STORY.o.id)+'&won='+(won ? 1 : 0);
   el('ov-btn').textContent = 'Back to the story'; el('ov-btn').dataset.story = back;
+  if (won && SITE_USER && !STORY_TICKET) el('ov-text').textContent += ' This win couldn\u2019t be saved: the site didn\u2019t answer when the game started.';
   if (won && SITE_USER && STORY_TICKET) fetch('/api/story/'+encodeURIComponent(STORY.o.id)+'/win',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ticket:STORY_TICKET})})
     .then(r => r.json()).then(d => { try { sessionStorage.setItem('squareless-story-result', JSON.stringify(d)); } catch (e) {}
+      if (d && d.error) el('ov-text').textContent += ' This win isn\u2019t saved. '+d.error;
       if (d && d.first) el('ov-text').textContent += ' First win: +'+d.coins+' Coins'+(d.xp ? ', +'+d.xp+' Battle Pass XP' : '')+(d.kit ? ', the '+d.kit.name+' kit' : '')+(d.intro ? ', the '+d.intro.name+' intro' : '')+'.';
       if (d && d.balance !== undefined && window.C2 && C2.setCoins) C2.setCoins(d.balance); }).catch(() => {});
 }
@@ -2772,7 +2782,7 @@ el('save-official').addEventListener('click', async () => {
 });
 // On the website every game starts from the official rules, and only the admin sees House rules (to change them and
 // save them as official). Away from the site (a saved copy, Claude) House rules stay open to everyone.
-let IS_ADMIN = false, SITE_USER = null;
+let IS_ADMIN = false, SITE_USER = null, SESSION = Promise.resolve();
 const SITE_FRIEND_CODE = /^#play-[a-z0-9]{5}$/.test(location.hash); // an old game-code invite link still works
 const OFFICIAL = ON_SITE ? fetch('/api/rules/official').then(r => r.json()).catch(() => null) : null;
 async function useOfficial(timing){
@@ -2806,7 +2816,7 @@ if (ON_SITE){
   el('tab-tune').hidden = true; el('house-note').hidden = true; el('piece-size-wrap').hidden = true;
   if (!SITE_FRIEND_CODE) el('online').hidden = true; // friends play through challenges on the site (see /friends)
   if (!new URLSearchParams(location.search).get('challenge') && !new URLSearchParams(location.search).get('ranked')) useOfficial(P.timing).then(() => { if (!st.running){ setup(); st.timing = P.timing; } });
-  fetch('/api/session').then(r => r.json()).then(d => {
+  SESSION = fetch('/api/session').then(r => r.json()).then(d => {
     if (!d.user) return;
     signedIn(d.user);
     if (d.user.is_admin){ IS_ADMIN = true; el('save-official').hidden = false; el('tab-tune').hidden = false; el('house-note').hidden = false; el('piece-size-wrap').hidden = false; }
