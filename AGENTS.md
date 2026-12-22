@@ -223,7 +223,7 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - New batches go in `factory/queue/`; the factory queues each new file there by itself (Foreman `intake:`).
 
 ## v4.6 catch-up (branch claude/v4.6-catchup)
-- site/content-pack.js is GENERATED from content/ by `node tools/content-pack.mjs` (only files that pass
+- site/content-pack.js (and content-items.js, the same without the story) is GENERATED from content/ by `node tools/content-pack.mjs` (only files that pass
   content-check go in; test/progress.test.js fails if it is stale). content/site.json is the hand-written wiring:
   kit names and prices, intro prices, chapter rewards, story looks (Normie dyed + gear, or a skin) and voices.
 - kits.js, intros.js and perks.js adopt the pack (Node: require; browser: window.SquarelessContent or
@@ -236,10 +236,17 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 
 ## Speed: how files are sent (server/assets.js)
 - Pages name every script and style as `?v=<hash of the file>` and browsers keep those for a year; a changed file gets a new address by itself. Nothing to bump by hand, no build step.
-- A page script that loads another script itself must ask for `window.C2V('/file.js')` (site.js `V`, the game page's `ASSET`), or browsers check it with the server on every visit. `C2V` knows every .js and .css in site/ and engine/, vendor/ and the index.js lists; models (.glb) are always checked, sounds and pictures are kept for a day.
+- A page script that loads another script itself must ask for `window.C2V('/file.js')` (site.js `V`, the game page's `ASSET`), or browsers check it with the server on every visit. `C2V` knows every .js and .css in site/ and engine/, vendor/ and the index.js lists; everything in site/avatars3d/ shares one version for the folder (ask with `C2V('/avatars3d/...')`, avatar3d.js `fileUrl`), sounds and pictures are kept for a day.
 - Scripts, styles, pages, models and big API answers go out as brotli or gzip, made in memory on first use.
 - The site font is served from site/fonts (SIL OFL); the server swaps Google's link for it, so pages keep the standard `<head>`.
 - Load 3D models only when they are about to be seen (site/shop.html `perkNear`): each is about half a megabyte.
+- **A page shows before its 3D.** Scripts a page is usable without are written `<script type="c2/later" src="...">`: the browser skips them, and site.js loads them in order once the page has filled in. Code that needs them waits for `C2.later` and reads `window.THREE` and friends after it, not at the top. Buttons must work or wait while they load (shop.html `wait3d`, story/page.js `tapped`).
+- Pages without the story load `content-items.js`, a quarter the size of `content-pack.js`; `node tools/content-pack.mjs` writes both. The game takes the big one only for `?story=`.
+- site.js builds the top bar as soon as it runs; `C2.ready` still waits for the page's other scripts. `/api/presence?brief=1` is the online number alone, for pages that show no map or player list.
+- The game's drawing (chess-two/index.html): `boardStamp()` counts changes to the pieces, and `allAttackPairs()` works attacks out again only when it moves. **A new thing that changes who attacks whom goes into the stamp.** `boardLayer()` keeps the empty board as a picture. `boardAtRest()` says nothing is happening, and then the board is drawn every other frame (3D: its markings every third); a new effect that moves on a waiting board must make it false. `ui()` writes to the page through `text()` and `css()`, which skip values that are already there.
+- Questions about one player's games go to the `games_white` and `games_black` indexes one side at a time, then UNION; `white_id = ? OR black_id = ?` with a sort reads every game they ever played.
+- After exporting chud_* or normie_* models again, run `python3 tools/avatars/slim_hair.py`.
+- test/speed.test.js checks these.
 ## Music and sound (Dec 21)
 - site/music.js: the Studio song opens a theme and trades places with the 8-bit version. Where each song loops and how
   loud it plays come from `python3 tools/music/loops.py` (needs numpy, ffmpeg); run it after new Studio tracks arrive.
