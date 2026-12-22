@@ -228,6 +228,9 @@ select:focus,input[type=text]:focus,textarea:focus{outline:none;border-color:var
 .sitebar a.home{display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;margin-right:6px;white-space:nowrap}
 #sitebar-me{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .sitebar .sp{flex:1}
+/* the Low graphics switch sits in this bar (server/lite.js): links give way before anything wraps */
+@media (max-width:1200px){.sitebar a[href="/rules"],.sitebar a[href="/leaderboard"]{display:none}}
+@media (max-width:980px){.sitebar a[href="/story"],.sitebar a[href="/puzzles"]{display:none}}
 @media (max-width:860px){.sitebar a.opt{display:none}.sitebar{gap:16px;padding:0 14px}}
 @media (max-width:480px){.sitebar a.home{font-size:0;gap:0;margin-right:0}.sitebar{gap:10px;padding:0 10px}}
 body.onsite .arena{width:min(calc(100vw - 410px),calc(100dvh - 196px),700px)}

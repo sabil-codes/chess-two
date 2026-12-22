@@ -335,7 +335,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   const covered = () => (preview && preview.isOpen) || !!sp.p;
   // the two ways into a card's preview (site/shop-preview.js); a click on the card itself opens it too
   const seeBtns = () => '<button class="btn sm" type="button" data-see="2d">See in 2D</button><button class="btn sm" type="button" data-see="3d">See in 3D</button>';
-  function tick(ts){ if (covered()){ lastTs = ts; return requestAnimationFrame(tick); } drawAll(ts); try { perkDraw(Math.min(.05, (ts - lastTs) / 1000)); } catch (e) {} lastTs = ts; if (!reduced) requestAnimationFrame(tick); }
+  function tick(ts){ if (covered()){ lastTs = ts; return requestAnimationFrame(tick); } drawAll(ts); try { perkDraw(Math.min(.05, (ts - lastTs) / 1000)); } catch (e) {} lastTs = ts; if (!RM.matches) requestAnimationFrame(tick); else ticking = false; }
   if (ticking) requestAnimationFrame(tick); else setTimeout(() => perkDraw(1.2), 300);
 
   // what a buy or an equip does, for the cards and for the preview's bar alike. True when it went through.

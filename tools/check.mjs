@@ -799,12 +799,22 @@ async function liteCheck(chrome) {
     }
     const heavy = [...new Set(got.filter(u => /^\/(?:vendor\/three|(?:landing|board|pieces|arena|fight|motion|avatar|boss)3d\.js|avatars3d\/[^?]*\.(?:glb|bin)|story\/(?:kit|stage|sets|film)\.js)/.test(u)))];
     if (heavy.length) bad.push('downloaded all the same: ' + heavy.slice(0, 6).join(', '));
+    // pressed in the middle of a 3D game: the same page and game, at once, and back again
+    here = 'mid-game'; await c.send('Page.navigate', { url: base + '/chess-two/?vs=easy&view=3d&lite=0' });
+    if (await until(`!!(window.ChessTwo && ChessTwo.booted && ChessTwo.view === '3d')`, 60000)) {
+      await ev('window.sameHere = 1; ChessTwo.startGame()'); await until('ChessTwo.G.st.running && ChessTwo.G.st.count <= 0', 20000);
+      const r = await ev(`(() => { const G = ChessTwo.G, b = document.querySelector('[data-lite-switch]'), box = b.getBoundingClientRect(), was = G.pieces.map(p => [p.x, p.y]).join(), t = performance.now(); b.click(); const ms = performance.now() - t;
+        return { ms, seen: box.width > 60 && box.top >= 0 && box.bottom < 200 && box.right <= innerWidth, flat: ChessTwo.view === '2d' && !document.querySelector('canvas.b3d') && document.getElementById('battle').hidden, same: was === G.pieces.map(p => [p.x, p.y]).join() && G.st.running }; })()`);
+      if (!r) bad.push('mid-game: the switch did not answer'); else { if (!r.seen) bad.push('mid-game: the switch is not in sight'); if (!r.flat) bad.push('mid-game: the 3D board or the fighters stayed'); if (!r.same) bad.push('mid-game: the game was disturbed'); if (r.ms > 200) bad.push('mid-game: the change took ' + Math.round(r.ms) + ' ms'); }
+      await ev(`document.querySelector('[data-lite-switch]').click()`); await new Promise(r => setTimeout(r, 1500)); if (!await ev('window.sameHere === 1 && ChessTwo.G.st.running && !window.C2LITE')) bad.push('mid-game: turning it off again disturbed the game');
+      await ev('C2Lite.choose(true)');
+    } else bad.push('mid-game: the 3D board did not start');
     here = 'switching off'; await c.send('Page.navigate', { url: base + '/about' }); await until(`!!document.getElementById('lite-switch')`, 8000);
     await ev(`document.getElementById('lite-switch').click()`);
     if (!await until(`!!document.getElementById('lite-switch') && !document.documentElement.classList.contains('lite')`, 12000)) bad.push('the switch in the footer did not turn it off');
   } catch (e) { bad.push(e.message); }
   finally { if (c) try { await c.send('Page.close'); } catch (e) {} if (srv) { srv.close(); srv.closeAllConnections(); } }
-  if (bad.length) bad.forEach(b => console.log('WARN low graphics: ' + b)); else console.log('ok   low graphics: six pages on a phone and a desktop, no 3D downloaded, no fighters, and the switch turns it off');
+  if (bad.length) bad.forEach(b => console.log('WARN low graphics: ' + b)); else console.log('ok   low graphics: six pages on a phone and a desktop, no 3D downloaded, no fighters, turned on and off in the middle of a 3D game, and the switch turns it off');
 }
 
 async function runtimeCheck(game, chrome) {
