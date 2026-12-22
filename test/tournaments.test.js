@@ -10,13 +10,13 @@ const { createApp } = require('../server/app.js');
 const T = require('../server/tournaments.js');
 
 const open = new Set();
-test.after(() => { for (const s of open){ s.close(); s.closeAllConnections(); } });
+test.after(() => { for (const s of open){ for (const ws of s.live.wss.clients) ws.terminate(); s.close(); s.closeAllConnections(); } });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function until(f, what, ms = 15000){ const t0 = Date.now(); for (;;){ const v = await f(); if (v) return v; if (Date.now() - t0 > ms) throw new Error('timed out: ' + what); await sleep(15); } }
 
 async function start(live = {}, opts = {}){
   const a = createApp(Object.assign({ dbPath: ':memory:', limits: { perPlayer: 1e6, perAddress: 1e6 }, live: Object.assign({ speed: 4, countdown: 0.05, disconnectMs: 250, noShowMs: 1500 }, live) }, opts));
-  const server = http.createServer(a.app); a.attach(server);
+  const server = http.createServer(a.app); server.live = a.attach(server);
   await new Promise(r => server.listen(0, r)); open.add(server);
   const base = `http://127.0.0.1:${server.address().port}`;
   let n = 0;
@@ -192,6 +192,20 @@ test('a restart in the middle keeps the points, and people go on', async () => {
   t.db.prepare('UPDATE tournaments SET ends_at = ? WHERE id = ?').run(Date.now() - 1, id);
   assert.equal((await (await fetch(t.base + '/api/tournaments/' + id)).json()).winner, 'vic');
   await t.stop(); t.db.close();
+});
+
+test('the last game counts even when its result is slow to be saved', async () => {
+  let t = null;
+  t = await start({ onGameEnd: async rec => { await sleep(1500); require('../server/ratings.js').recordGame(t.db, rec); t.tournaments.onGame(rec); } });
+  const a = t.player('ida'), b = t.player('jan'), id = await t.make(a), A = await a.enter(id), B = await b.enter(id);
+  await a.saw(m => m.t === 'start', 'a game');
+  t.db.prepare('UPDATE tournaments SET ends_at = ? WHERE id = ?').run(Date.now() - 1, id);
+  assert.equal((await a.get('/api/tournaments/' + id)).json.state, 'finishing');
+  A.send(JSON.stringify({ t: 'resign' })); await a.saw(m => m.t === 'over', 'the end');
+  await sleep(1200); assert.equal((await a.get('/api/tournaments/' + id)).json.state, 'finishing', 'it waits for the result');
+  const d = await until(async () => { const d = (await a.get('/api/tournaments/' + id)).json; return d.state === 'finished' && d; }, 'finished');
+  assert.deepEqual([d.winner, d.total, d.standings[0].score], ['jan', 1, 2]);
+  A.close(); B.close(); await t.stop();
 });
 
 // 24 players for a few seconds. Everyone plays, resigns, drops, comes back or leaves by their own dice.

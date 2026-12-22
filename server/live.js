@@ -82,6 +82,7 @@ function createLive(opts){
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
   const queues = { turns: [], realtime: [] };   // [{user, ws, since}]
   const games = new Map();                       // id -> game
+  const saving = new Set();                      // finished games whose result is being stored
   const byUser = new Map();                      // user id -> game id
   const sockets = new Map();                     // user id -> Set of ws
   const rooms = new Map();                       // challenge id -> Set of user ids waiting there
@@ -376,7 +377,9 @@ function createLive(opts){
       rulesVersion: g.rules.version, params: g.rules.params, seed: g.seed, countdown, moves: g.moves, ticks: st.tick,
       startedAt: g.startedAt, endedAt: now(), swing: g.swing, arena: g.arena,
     };
-    if (opts.onGameEnd) Promise.resolve().then(() => opts.onGameEnd(record)).catch(e => console.error('onGameEnd failed', e));
+    if (!opts.onGameEnd) return;
+    saving.add(g); // over, but its points aren't in yet: a tournament must not close its books in between
+    Promise.resolve().then(() => opts.onGameEnd(record)).catch(e => console.error('onGameEnd failed', e)).finally(() => saving.delete(g));
   }
 
   // The server plays a community player's side: the engine AI at a level that fits their rating, with human-like
@@ -504,7 +507,7 @@ function createLive(opts){
     if (late.length === 2) return drop(g, 'Nobody made a first move, so this game doesn\u2019t count.');
     resign(g, late[0], (late[0] === 'w' ? 'White' : 'Black') + ' didn\u2019t make a first move in time.');
   }
-  if (arena) arena.attach({ games, send, start, busy: uid => byUser.has(uid) });
+  if (arena) arena.attach({ games, saving, send, start, busy: uid => byUser.has(uid) });
 
   // One loop for every game: fixed engine ticks, snapshots at 20 Hz, disconnect forfeits, matchmaking.
   let matchT = 0;

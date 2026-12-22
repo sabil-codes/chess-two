@@ -84,8 +84,9 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
   function table(){
     if (!d.standings.length) return d.state === 'finished' || d.state === 'cancelled' ? '' : '<div class="card"><h3>Players</h3><p class="muted" style="margin-top:8px">Nobody has joined yet.</p></div>';
     const row = x => `<tr class="${user && x.username === user.username ? 'me' : ''}"><td class="rank${x.place <= 3 && x.score ? ' top' : ''}">${x.place}</td><td><div class="tn-name">${x.here ? `<i class="tn-dot ${x.here}" title="${HERE[x.here]}"></i>` : ''}${C2.flag(x.country)}<a href="/u?name=${encodeURIComponent(x.username)}">${esc(x.username)}</a>${x.streak >= 2 ? `<span class="tn-x2" title="${x.streak} wins in a row: the next win pays 4">${x.streak} in a row</span>` : ''}</div></td><td class="r"><b>${x.score}</b></td><td class="r tn-hide">${x.wins} of ${x.games}</td></tr>`;
+    if (d.state === 'upcoming') return `<div class="card" id="tn-table"><h3>Players (${d.players})</h3>${d.standings.map(x => `<div class="tn-res"><div class="tn-name">${C2.flag(x.country)}<a href="/u?name=${encodeURIComponent(x.username)}">${esc(x.username)}</a></div></div>`).join('')}</div>`;
     const extra = d.me && !d.standings.some(x => x.username === d.me.username) ? '<tr><td colspan="4" class="muted" style="text-align:center">\u2026</td></tr>' + row(d.me) : '';
-    return `<div class="card" id="tn-table"><h3 style="margin-bottom:14px">${d.state === 'upcoming' ? `Players (${d.players})` : 'Standings'}</h3><table class="table"><thead><tr><th>#</th><th>Player</th><th class="r">Points</th><th class="r tn-hide">Won</th></tr></thead><tbody>${d.standings.map(row).join('')}${extra}</tbody></table></div>`;
+    return `<div class="card" id="tn-table"><h3 style="margin-bottom:14px">Standings</h3><table class="table"><thead><tr><th>#</th><th>Player</th><th class="r">Points</th><th class="r tn-hide">Won</th></tr></thead><tbody>${d.standings.map(row).join('')}${extra}</tbody></table></div>`;
   }
   function side(){
     const out = [];

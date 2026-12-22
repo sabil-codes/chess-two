@@ -147,10 +147,11 @@ function createTournaments(db, opts = {}){
     });
     boards.delete(t.id); memory.delete(t.id); paused.delete(t.id);
   }
+  const unsaved = tid => !!ctl && [...ctl.saving].some(g => g.arena && g.arena.id === tid);
   function sweep(){
     const t = now();
     for (const x of db.prepare("SELECT * FROM tournaments WHERE status = 'open' AND ends_at <= ?").all(t))
-      if (t >= x.ends_at + LAST_GAMES_MS || !gamesOf(x.id).length) finish(x);
+      if (t >= x.ends_at + LAST_GAMES_MS || !(gamesOf(x.id).length || unsaved(x.id))) finish(x);
   }
   // reading also moves things on, so pages are right even before the live server's next look
   function refresh(){ schedule(); sweep(); }
