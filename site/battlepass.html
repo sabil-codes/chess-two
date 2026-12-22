@@ -47,37 +47,27 @@
 .rw .tx{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;min-height:84px}
 .rw .tx .pill,.rw .tx .btn{margin-top:auto}
 .rw.has-art .p{grid-column:1/3}
-.rw-art{width:84px;height:84px;border-radius:12px;object-fit:cover;box-shadow:0 0 0 1px var(--line-2),0 8px 18px -8px #000}
+.rw-art{width:84px;height:84px;border-radius:12px;object-fit:cover;box-shadow:0 0 0 1px var(--line-2)}
 .rw-art[src*="avatars3d"]{object-fit:contain;background:var(--bg)}
-.rw.premium .rw-art{box-shadow:0 0 0 1px rgba(241,201,106,.5),0 8px 18px -8px #000}
-.tier.reached .rw-art{box-shadow:0 0 0 2px rgba(241,201,106,.75),0 0 18px -4px rgba(241,201,106,.5)}
-.rw button[data-claim]{animation:claimpulse 1.2s ease-in-out infinite}
-@keyframes claimpulse{50%{box-shadow:0 0 0 6px rgba(241,201,106,.25)}}
-/* (overnight) an 8-bit progress bar: the fill shows tier notches like a game's level meter */
-#bp-fill{background-image:repeating-linear-gradient(90deg,transparent 0 10px,rgba(0,0,0,.3) 10px 12px)!important;background-color:#f1c96a!important;image-rendering:pixelated;transition:width 1.2s steps(30)}
-.tier.reached .n b::after{content:" \2605";color:#f1c96a}
+.rw.premium .rw-art{box-shadow:0 0 0 1px rgba(241,201,106,.45)}
+#bp-fill{transition:width .8s var(--ease)}
 /* (overnight) phones: the tiers become a row you swipe through, opening on the tier you're on */
 @media (max-width:640px){
   .tiers{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:80%;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;padding-bottom:10px;margin-inline:-4px;padding-inline:4px}
   .tier{scroll-snap-align:center}
   .tier.now{border-color:var(--brass-2);box-shadow:0 0 0 1px var(--brass-2)}
 }
-@media (prefers-reduced-motion:reduce){.rw button[data-claim]{animation:none}#bp-fill{transition:none}}
-.rv{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(5,8,12,.72);backdrop-filter:blur(3px);cursor:pointer;animation:rvfade .25s ease}
+.rv{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(5,8,12,.72);cursor:pointer;animation:rvfade .25s ease}
 .rv.out{opacity:0;transition:opacity .35s}
 @keyframes rvfade{from{opacity:0}}
 .rv-card{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:220px;padding:22px 26px;border-radius:18px;text-align:center;
-  background:linear-gradient(160deg,#1b2436,#0e1422);border:2px solid #f1c96a;box-shadow:0 0 0 4px rgba(241,201,106,.15),0 30px 80px -20px #000;
-  animation:rvspin .7s cubic-bezier(.25,1.5,.5,1)}
-@keyframes rvspin{from{transform:rotateY(180deg) scale(.4);opacity:0}}
+  background:var(--panel-solid);border:1px solid rgba(241,201,106,.5);box-shadow:0 30px 80px -20px #000;animation:rvspin .35s var(--ease)}
+@keyframes rvspin{from{transform:translateY(12px);opacity:0}}
 .rv-card img{width:220px;height:220px;object-fit:cover;border-radius:12px;image-rendering:auto}
 .rv-card b{font-size:22px;color:#fff}
-.rv-ico{font-size:72px;line-height:1;color:#f1c96a;text-shadow:0 0 24px rgba(241,201,106,.5)}
-.rv-k{font:900 11px/1 "Courier New",ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:#9fb4d8}
-.rv-bits{position:absolute;left:50%;top:50%;width:0;height:0}
-.rv-bits i{position:absolute;width:9px;height:9px;background:var(--c);transform:rotate(var(--a)) translateX(0);animation:rvbit .9s cubic-bezier(.1,.8,.3,1) var(--d) forwards;opacity:0}
-@keyframes rvbit{10%{opacity:1}100%{transform:rotate(var(--a)) translateX(46vmin);opacity:0}}
-@media (prefers-reduced-motion:reduce){.rv-card{animation:none}.rv-bits{display:none}}
+.rv-ico{font-size:72px;line-height:1;color:#f1c96a}
+.rv-k{font-weight:600;font-size:12px;line-height:1;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.rv-card{animation:none}}
 </style>
 </head>
 <body>
@@ -85,9 +75,8 @@
   <div class="bp-head rise">
     <div class="stack" style="--gap:8px">
       <span class="eyebrow">Battle Pass</span>
-      <h2 id="bp-name">Season 1</h2>
+      <h1 class="title" id="bp-name">Season 1</h1>
       <p class="muted" id="bp-theme"></p>
-      <p class="muted bit" data-bit="battlepass"></p>
       <div><div style="display:flex;justify-content:space-between;font-size:14px"><span id="bp-tier">Tier 0</span><span id="bp-xp" class="muted"></span></div>
         <div class="xpbar"><i id="bp-fill" style="width:0%"></i></div></div>
       <div class="earn" id="bp-earn"></div>
@@ -130,18 +119,20 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     const nowN = (bp.tiers.find(t => (t.free && t.free.ready && !t.free.claimed) || (t.premium && t.premium.ready && !t.premium.claimed)) || next || top).n;
     $('tiers').innerHTML = bp.tiers.map(t => `<div class="card tier${bp.xp >= t.xp ? ' reached' : ''}${t.n === nowN ? ' now' : ''}"><div class="n"><b>Tier ${t.n}</b><span>${fmt(t.xp)} XP</span></div>${reward(t, 'free')}${reward(t, 'premium')}</div>`).join('');
     { const box = $('tiers'), cur = box.querySelector('.tier.now'); if (cur && box.scrollWidth > box.clientWidth + 4) box.scrollLeft = cur.offsetLeft - box.offsetLeft - (box.clientWidth - cur.offsetWidth) / 2; }
-    $('features').innerHTML = (bp.features || []).map(f => `<div class="card"><h4 style="margin:0 0 6px">${esc(f.title)}</h4><p class="muted" style="margin:0;font-size:14px">${esc(f.how_it_works)}</p></div>`).join('');
+// what the server really does (server/progress.js): the pack's own notes describe screens and limits that don't exist
+    $('features').innerHTML = [['Earning XP', 'Finish and win online games, beat story opponents and solve puzzles. The amounts are at the top of this page.'],
+      ['Free and Premium', `Every tier has a Premium reward, and most have a free one too. Premium costs ${fmt(bp.premiumPrice)} Coins once and also covers the tiers you have already reached.`],
+      ['Claiming', 'When you reach a tier, press Claim on its card. There is no daily limit, and a reward stays ready while the season runs.']]
+      .map(([t, d]) => `<div class="card"><h4 style="margin:0 0 6px">${esc(t)}</h4><p class="muted" style="margin:0;font-size:14px">${esc(d)}</p></div>`).join('');
   }
-  // (overnight) the reward reveal: a card spins in over a burst of pixel confetti, with the reward's picture when the
-  // overnight art run made one, and goes away on a tap or after a few seconds
+  // the reward reveal: a card with the reward's picture, which goes away on a tap or after a few seconds
   function reveal(r){
     if (!r) return;
     const src = C2.rewardArt(r);
     const name = r.type === 'coins' ? `${fmt(r.amount)} Coins` : r.type === 'xp-boost' ? `+${r.amount} XP` : r.name;
     const ico = `<span class="rv-ico">${r.type === 'coins' ? '\u25C9' : r.type === 'emote' ? '\u263A' : r.type === 'board' ? '\u25A6' : '\u2605'}</span>`, icon = src ? `<img src="${src}" alt="">` : ico;   // a picture that will not load becomes the icon
     const d = document.createElement('div'); d.className = 'rv'; d.setAttribute('role', 'status');
-    const bits = Array.from({ length: 28 }, (_, i) => `<i style="--a:${(i * 360 / 28).toFixed(0)}deg;--c:${['#f1c96a', '#5aa9ff', '#e8404a', '#5ef0c8', '#b37cff'][i % 5]};--d:${(i % 7) * .03}s"></i>`).join('');
-    d.innerHTML = `<div class="rv-bits">${bits}</div><div class="rv-card"><span class="rv-k">${esc(KIND[r.type] || r.type)}</span>${icon}<b>${esc(name)}</b><span class="rv-k">Yours now</span></div>`;
+    d.innerHTML = `<div class="rv-card"><span class="rv-k">${esc(KIND[r.type] || r.type)}</span>${icon}<b>${esc(name)}</b><span class="rv-k">Yours now</span></div>`;
     const im = d.querySelector('.rv-card img'); if (im) im.onerror = () => { im.outerHTML = ico; };
     document.body.append(d); const bye = () => { d.classList.add('out'); setTimeout(() => d.remove(), 400); };
     d.addEventListener('click', bye); setTimeout(bye, 3600);

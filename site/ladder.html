@@ -26,7 +26,7 @@
 .ld-me{display:grid;gap:18px;border-color:color-mix(in srgb,var(--c) 40%,transparent)}
 .ld-badge{display:flex;align-items:center;gap:18px}
 .ld-badge .gl{flex:none;width:92px;height:92px;border-radius:24px;display:grid;place-items:center;font-size:56px;line-height:1;color:var(--c);
-  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 24%,transparent),color-mix(in srgb,var(--c) 6%,transparent));border:2px solid color-mix(in srgb,var(--c) 55%,transparent)}
+  background:color-mix(in srgb,var(--c) 14%,transparent);border:1px solid color-mix(in srgb,var(--c) 45%,transparent)}
 .ld-badge b{font-size:clamp(28px,5vw,40px);line-height:1.05;display:block}
 .ld-bar{height:14px;border-radius:99px;background:rgba(0,0,0,.32);border:1px solid var(--line);overflow:hidden}
 .ld-bar i{display:block;height:100%;background:var(--c);border-radius:99px;transition:width .8s var(--ease)}
@@ -51,9 +51,9 @@
 </head>
 <body>
 <main class="container">
-  <div class="stack rise" style="--gap:10px"><span class="eyebrow" id="ld-season">Ladder</span><h2>Climb from Pawn to King</h2>
+  <div class="stack rise" style="--gap:10px"><span class="eyebrow" id="ld-season">Ladder</span><h1 class="title">Climb from Pawn to King</h1>
     <p class="muted" id="ld-sub">Every rated game moves you. Loading the season…</p></div>
-  <div class="seg" id="ld-seg" style="margin-top:22px"><button type="button" data-mode="turns" aria-pressed="true">Turn‑based</button><button type="button" data-mode="realtime" aria-pressed="false">Real‑time</button></div>
+  <div class="seg" id="ld-seg" style="margin-top:22px"><button type="button" data-mode="turns" aria-pressed="true">Turn-based</button><button type="button" data-mode="realtime" aria-pressed="false">Real-time</button></div>
   <div class="ld-top" id="ld-top"><div class="card"><p class="muted loading8">Loading…</p></div></div>
   <div class="card" id="ld-table" style="margin-top:20px" hidden></div>
   <div class="card" id="ld-rivals" style="margin-top:20px" hidden></div>

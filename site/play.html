@@ -20,7 +20,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js" defer></script>
-<script src="/worldmap.js" defer></script>
 <script src="/today.js" defer></script>
 <script src="/coach.js" defer></script>
 <title>Play · Squareless Chess</title>
@@ -29,35 +28,43 @@
 <script src="/boss-art.js" defer></script>
 <script src="/boss-strip.js" defer></script>
 <style>
-.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px;margin-top:28px}
-.mode{display:flex;flex-direction:column;gap:14px;min-height:250px}
-.mode .stat{margin-top:auto}
-.mode .btn{align-self:flex-start}
-.badge{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--brass-2)}
-.online-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:6px 28px}
-@media (max-width:520px){.online-grid{grid-template-columns:1fr}.online-grid .elo{display:none}}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.mode{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 20px;align-items:start}
+.mode h3{font-size:24px} .mode p{grid-column:1} .mode .stat{grid-area:1/2/3/3;justify-items:end;text-align:right}
+.mode .btn{grid-column:1/-1;margin-top:14px;justify-self:start}
+.badge{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--brass)}
+/* every other way to play: one line each */
+.ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px}
+.way{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}
+.way:nth-child(-n+2){border-top:0} .way .ico{color:var(--muted);transition:color .2s} .way:hover .ico,.way:hover b{color:var(--brass-2)}
+.way span{display:grid;gap:2px;min-width:0} .way small{color:var(--muted);font-size:14px;line-height:1.4}
+.way::after{content:"";flex:none;width:7px;height:7px;margin-left:auto;border:solid var(--faint);border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+@media (max-width:760px){.ways{grid-template-columns:minmax(0,1fr)}.way:nth-child(2){border-top:1px solid var(--line)}}
+@media (max-width:640px){.modes{grid-template-columns:minmax(0,1fr);gap:12px}.mode .btn{justify-self:stretch}}
+.online-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px}
+.online-grid .person:nth-child(-n+2){border-top:0}
+@media (max-width:760px){.online-grid{grid-template-columns:minmax(0,1fr)}.online-grid .person:nth-child(2){border-top:1px solid var(--line)}}
+@media (max-width:520px){.online-grid .elo{display:none}}
 .online-grid .person{min-width:0}
 .online-grid .who{min-width:0;overflow:hidden}
 .online-grid .who span.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.st-dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok);flex:none}
-.st-dot.busy{background:var(--brass-2);box-shadow:0 0 6px var(--brass-2)}
+.st-dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+.st-dot.busy{background:var(--brass-2)}
 .sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .sec-head h3{margin:0}
 /* someone who has never played: one clear way in, above the rest */
-.first{display:grid;grid-template-columns:96px minmax(0,1fr) auto;align-items:center;gap:22px;margin-top:24px;border-color:rgba(241,201,106,.5);
-  background:linear-gradient(120deg,rgba(241,201,106,.13),rgba(241,201,106,.02) 60%),var(--panel)}
+.first{display:grid;grid-template-columns:96px minmax(0,1fr) auto;align-items:center;gap:22px;border-color:rgba(241,201,106,.5);}
 .first[hidden]{display:none}.first canvas{width:96px;height:96px;border-radius:12px}.first h3{margin:6px 0;font-size:24px}.first p{margin:0;max-width:52ch}
 @media (max-width:720px){.first{grid-template-columns:64px minmax(0,1fr);gap:14px}.first canvas{width:64px;height:64px;align-self:start}.first .btn{grid-column:1/3;justify-content:center;min-height:50px}}
-/* (overnight) opponent picker */
+/* opponent picker */
 .vs-pick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
 .lvl{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;border-radius:14px;cursor:pointer;text-align:left;color:var(--ink);font:inherit;
-  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 14%,transparent),rgba(255,255,255,.02));border:1px solid var(--line-2);transition:transform .15s,border-color .15s,box-shadow .15s}
-.lvl b{font:900 18px/1 "Courier New",ui-monospace,monospace;color:var(--c);min-width:34px;padding:6px 7px;border-radius:6px;background:rgba(0,0,0,.35);
-  box-shadow:inset 0 -3px 0 rgba(0,0,0,.35),0 0 0 2px color-mix(in srgb,var(--c) 45%,transparent);text-align:center}
-.lvl span{font-weight:700;font-size:16px;margin-top:4px}
-.lvl i{font-style:normal;font-size:12px;color:var(--muted)}
-.lvl:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--c) 60%,transparent)}
-.lvl.on{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 10px 30px -14px var(--c)}
+  background:var(--raise);border:1px solid var(--line);transition:border-color .15s,background .15s}
+.lvl b{font-size:13px;line-height:1;color:var(--muted)}
+.lvl span{font-weight:700;font-size:16px}
+.lvl i{font-style:normal;font-size:13px;line-height:1.35;color:var(--muted)}
+.lvl:hover{border-color:var(--line-2)}
+.lvl.on{border-color:var(--brass);background:rgba(212,166,64,.1)} .lvl.on b{color:var(--brass-2)}
 .vs-riv{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
 .rv-p{font-family:inherit;font-weight:600;font-size:13px;line-height:1;padding:8px 12px;border-radius:99px;border:1px solid var(--line-2);background:var(--raise);color:var(--ink);cursor:pointer}
 .rv-p[aria-pressed="true"]{border-color:var(--brass-2);color:var(--brass-2);background:rgba(241,201,106,.08)}
@@ -68,8 +75,8 @@
 </style>
 </head>
 <body>
-<main class="container">
-  <div class="stack rise" style="--gap:10px"><span class="eyebrow">Play</span><h2>Choose your game</h2>
+<main class="container stack" style="--gap:16px">
+  <div class="stack rise" style="--gap:10px;margin-bottom:8px"><span class="eyebrow">Play</span><h1 class="title">Choose your game</h1>
     <p class="muted" id="intro">Ranked games change your rating. Games against the computer never do. Every online game uses the official rules.</p></div>
   <section class="card first rise" id="first-card" aria-labelledby="first-h" hidden>
     <canvas id="first-hand" width="192" height="192" aria-hidden="true"></canvas>
@@ -78,104 +85,79 @@
     <a class="btn primary lg" href="/chess-two/?first=1">Play now</a>
   </section>
   <div class="modes">
-    <div class="card hover mode rise d1">
-      <span class="badge">Ranked</span><h3>Turn-based</h3>
-      <p class="muted">Take turns against a real player with a chess clock. Every move is saved for review.</p>
-      <div class="stat"><b class="num" id="elo-turns">1200</b><span>Your turn-based rating</span></div>
+    <div class="card mode rise d1">
+      <h3>Turn-based</h3>
+      <p class="muted">Take turns with a chess clock. Every move is saved for review.</p>
+      <div class="stat"><b class="num" id="elo-turns">1200</b><span>Your rating</span></div>
       <a class="btn primary" data-ranked="turns" href="/chess-two/?ranked=turns">Find a match</a>
     </div>
-    <div class="card hover mode rise d2">
-      <span class="badge">Ranked</span><h3>Real-time</h3>
+    <div class="card mode rise d1">
+      <h3>Real-time</h3>
       <p class="muted">Both sides launch at once. Moves cost energy, so timing is everything.</p>
-      <div class="stat"><b class="num" id="elo-realtime">1200</b><span>Your real-time rating</span></div>
+      <div class="stat"><b class="num" id="elo-realtime">1200</b><span>Your rating</span></div>
       <a class="btn primary" data-ranked="realtime" href="/chess-two/?ranked=realtime">Find a match</a>
     </div>
-    <div class="card hover mode rise d3">
-      <span class="badge">Rated or unrated</span><h3>Challenge a player</h3>
-      <p class="muted">Pick a friend or any player, choose turn-based or real-time, and whether it counts for rating.</p>
-      <a class="btn primary" id="challenge-link" href="/friends" style="margin-top:auto">Challenge someone</a>
-    </div>
-    <div class="card hover mode rise d3">
-      <span class="badge">New</span><h3>Tournaments</h3>
-      <p class="muted">Play for a set time, get a new opponent after every game, and climb the live standings. Or start one for your friends.</p>
-      <a class="btn primary" href="/tournaments" style="margin-top:auto">See tournaments</a>
-    </div>
-    <div class="card hover mode rise d3">
-      <span class="badge">New</span><h3>Regular chess</h3>
-      <p class="muted">Normal chess on 64 squares, with the standard rules and a separate rating. Play the computer, a friend by link, or a ranked game.</p>
-      <a class="btn primary" href="/chess" style="margin-top:auto">Play regular chess</a>
-    </div>
-    <div class="card hover mode rise d3">
-      <span class="badge">New</span><h3>Story mode</h3>
-      <p class="muted">Beat satirical opponents from chess history, chapter by chapter. Wins pay Coins and Battle Pass XP, and each chapter gives a piece kit and an intro.</p>
-      <a class="btn primary" href="/story" style="margin-top:auto">Start the story</a>
-    </div>
-    <div class="card hover mode rise d3">
-      <span class="badge" style="color:var(--muted)">Casual</span><h3>Computer</h3>
-      <p class="muted">Practise against the computer at four levels (Easy, Normal, Hard, Master), or two players on one screen.</p>
-      <a class="btn" href="/chess-two/" style="margin-top:auto">Open the board</a>
-    </div>
   </div>
-  <section class="rise" aria-label="Weekly boss" style="margin:20px 0"><div data-boss hidden></div></section>
-  <section class="rise" aria-label="Today" style="margin:20px 0"><div data-today="strip" hidden></div></section>
   <section class="card rise" id="vs-card" aria-labelledby="vs-h">
-    <div class="sec-head"><h3 id="vs-h">Pick your opponent</h3><span class="muted" style="font-size:13px">Casual, never rated</span></div>
+    <div class="sec-head"><h3 id="vs-h">Play the computer</h3><span class="muted" style="font-size:14px">Pick one of four levels. Never rated.</span></div>
     <div class="vs-pick" role="group" aria-label="Computer level">
-      <button type="button" class="lvl" data-vs="easy" style="--c:#5cc28f"><b>1</b><span>Easy</span><i>Learning the throws</i></button>
-      <button type="button" class="lvl on" data-vs="normal" style="--c:#5aa9ff" aria-pressed="true"><b>2</b><span>Normal</span><i>Plays the obvious shot</i></button>
-      <button type="button" class="lvl" data-vs="hard" style="--c:#f1a24a"><b>3</b><span>Hard</span><i>Reads two moves ahead</i></button>
-      <button type="button" class="lvl" data-vs="master" style="--c:#e8404a"><b>4</b><span>Master</span><i>Punishes every miss</i></button>
-      <button type="button" class="lvl" data-vs="pvp" style="--c:#b37cff"><b>2P</b><span>Same screen</span><i>Two players, one device</i></button>
+      <button type="button" class="lvl" data-vs="easy"><b>Level 1</b><span>Easy</span><i>Learning the throws</i></button>
+      <button type="button" class="lvl on" data-vs="normal" aria-pressed="true"><b>Level 2</b><span>Normal</span><i>Plays the obvious shot</i></button>
+      <button type="button" class="lvl" data-vs="hard"><b>Level 3</b><span>Hard</span><i>Reads two moves ahead</i></button>
+      <button type="button" class="lvl" data-vs="master"><b>Level 4</b><span>Master</span><i>Punishes every miss</i></button>
+      <button type="button" class="lvl" data-vs="pvp"><b>2 players</b><span>Same screen</span><i>Two players, one device</i></button>
     </div>
     <div class="vs-riv" role="group" aria-label="Who the computer plays as">
-      <span class="muted" style="font-size:13px">The computer plays as</span>
+      <span class="muted" style="font-size:14px">It plays as</span>
       <button type="button" class="rv-p" data-rival="magnum" aria-pressed="false">Magnum Carlton</button>
       <button type="button" class="rv-p" data-rival="checkcaru" aria-pressed="false">Checkcaru Nikimura</button>
       <button type="button" class="rv-p" data-rival="danny" aria-pressed="false">Danny Hammer</button>
       <button type="button" class="rv-p" data-rival="ray" aria-pressed="false">Ray Bans-Niemann</button>
       <button type="button" class="rv-p" data-rival="" aria-pressed="false">Plain computer</button>
     </div>
-    <div class="vs-go"><span class="muted" style="font-size:12px">The rivals are parodies, played by the computer.</span><a class="btn primary" id="vs-go" href="/chess-two/?vs=normal">Play</a></div>
+    <div class="vs-go"><span class="hint">The rivals are parodies, played by the computer.</span><a class="btn primary" id="vs-go" href="/chess-two/?vs=normal">Play</a></div>
   </section>
-  <div class="card rise" id="presence-banner" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
-    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-      <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#5cc28f;box-shadow:0 0 10px rgba(92,194,143,.75)" aria-hidden="true"></span>
-      <strong><span id="live-online-count">2,400+</span> players online now</strong>
-      <span class="muted" id="live-online-sub">Ranked queues are busy around the clock</span>
+  <section class="card rise" aria-labelledby="ways-h">
+    <div class="sec-head"><h3 id="ways-h">More ways to play</h3></div>
+    <div class="ways">
+      <a class="way" id="challenge-link" href="/friends" data-ico="avatar"><span><b>Challenge a player</b><small>Pick a friend or anyone online, rated or not</small></span></a>
+      <a class="way" href="/tournaments" data-ico="ranks"><span><b>Tournaments</b><small>A new opponent after every game, with live standings</small></span></a>
+      <a class="way" href="/chess" data-ico="regular"><span><b>Regular chess</b><small>64 squares and the standard rules, with its own rating</small></span></a>
+      <a class="way" href="/story" data-ico="story"><span><b>Story mode</b><small>Meet opponents from chess history, chapter by chapter</small></span></a>
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <a class="btn sm" href="/puzzles">Continuous Puzzles</a>
-      <a class="btn sm" href="/shop">Piece Kits Shop</a>
-    </div>
-  </div>
-  <div class="card rise" id="map-card">
-    <div class="sec-head"><h3>Live around the world</h3><span class="muted" style="font-size:13px">Hover or tap a dot to see who is playing</span></div>
-    <div data-worldmap></div>
-  </div>
+  </section>
+  <section class="rise" aria-label="Weekly boss"><div data-boss hidden></div></section>
+  <section class="rise" aria-label="Today"><div data-today="strip" hidden></div></section>
   <div class="card rise" id="online-card">
-    <div class="sec-head"><h3>Online now</h3><span class="muted" style="font-size:13px">Challenge anyone to a rated or casual game</span></div>
+    <div class="sec-head"><h3>Online now</h3><span class="muted" style="font-size:14px"><b class="num" id="live-online-count">2,400+</b> players<span id="live-online-sub"></span></span></div>
     <div class="people online-grid" id="online-list"><p class="muted loading8">Loading players…</p></div>
+    <button type="button" class="btn sm ghost" id="online-more" style="margin-top:10px" hidden>Show more players</button>
   </div>
 </main>
 <script>
 addEventListener('DOMContentLoaded', () => {
   const countEl = document.getElementById('live-online-count');
   const subEl = document.getElementById('live-online-sub');
-  const listEl = document.getElementById('online-list');
+  const listEl = document.getElementById('online-list'), moreEl = document.getElementById('online-more');
+  let all = false, last = null; // the list starts short; the button shows everyone
+  moreEl.addEventListener('click', () => { all = true; render(last); });
+  for (const a of document.querySelectorAll('.way')) a.insertAdjacentHTML('afterbegin', C2.icon(a.dataset.ico));
   const esc = s => C2.esc(s);
   function render(data){
     if (!data) return;
+    last = data;
     if (countEl && data.online != null) countEl.textContent = Number(data.online).toLocaleString();
-    if (subEl && Array.isArray(data.games)) subEl.textContent = `${data.games.length.toLocaleString()} games in progress right now`;
+    if (subEl && Array.isArray(data.games)) subEl.textContent = `, ${data.games.length.toLocaleString()} games`;
     if (!listEl || !Array.isArray(data.players)) return;
-    listEl.innerHTML = data.players.map(p => {
+    moreEl.hidden = all || data.players.length <= 8;
+    listEl.innerHTML = (all ? data.players : data.players.slice(0, 8)).map(p => {
       const busy = p.status === 'in_game';
       return `<div class="person" data-name="${esc(p.username)}">`
         + `<a class="who" href="/u?name=${encodeURIComponent(p.username)}"><span class="st-dot${busy ? ' busy' : ''}" title="${busy ? 'In a game' : 'Online'}"></span>${C2.avatar(p)}${C2.flag(p.country)} <span class="nm">${esc(p.username)}</span></a>`
         + `<span class="elo" title="Turn-based · real-time">${esc(p.elo_turns)} \u00B7 ${esc(p.elo_realtime)}</span>`
         + `<div class="acts"><button class="btn sm ghost" data-chal="${esc(p.username)}"${busy ? ' disabled title="In a game"' : ''}>Challenge</button></div>`
         + `</div>`;
-    }).join('') || '<p class="muted">Nobody is free right now. Try a ranked game.</p>';
+    }).join('') || '<div class="empty"><b>Nobody is free right now</b><p>A ranked game finds you an opponent.</p></div>';
   }
   listEl.addEventListener('click', async e => {
     const btn = e.target.closest('button[data-chal]');
@@ -202,13 +184,13 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
     document.getElementById('elo-realtime').textContent = user.elo_realtime;
   } else {
     document.getElementById('intro').innerHTML = 'Play ranked as a guest right away, or <a href="/signup?next=/play" style="color:var(--brass-2)">sign up</a> to keep your name. Guests get a rating too, and can save their account later.';
-    const cl = document.getElementById('challenge-link'); cl.textContent = 'Challenge as a guest'; cl.dataset.guest = '/friends';
+    const cl = document.getElementById('challenge-link'); cl.dataset.guest = '/friends';
     for (const a of document.querySelectorAll('[data-ranked]')){ a.textContent = 'Play as guest'; a.dataset.guest = a.getAttribute('href'); }
   }
 }));
 </script>
 <script>
-// (overnight) opponent picker: level and rival, remembered with the game page's own rival setting
+// opponent picker: level and rival, remembered with the game page's own rival setting
 addEventListener('DOMContentLoaded', () => {
   const card = document.getElementById('vs-card'), go = document.getElementById('vs-go'), riv = card.querySelector('.vs-riv');
   const fresh = window.SquarelessCoach && SquarelessCoach.isNew();

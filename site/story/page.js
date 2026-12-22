@@ -24,16 +24,17 @@
     $('who-note').hidden = !!user;
     if (!user) $('who-note').innerHTML = 'You can play the story without an account, and your progress stays on this device. <a href="/signup">Sign up</a> or <button class="btn ghost sm" data-guest="/story">play as a guest</button> to earn Coins and Battle Pass XP for each win.';
     // ---------------------------------------------------------------- the list of everyone
-    const LV = { easy: 'LV1', normal: 'LV2', hard: 'LV3', master: 'LV4' };
+    const LV = { easy: 'Easy', normal: 'Normal', hard: 'Hard', master: 'Master' };
     function gifts(ch){ const rw = rewardsOf[ch.id] || {}, kit = rw.kit && K2 && K2.kitMap[rw.kit], intro = rw.intro && PK && PK.perkMap['intro-' + rw.intro]; return [kit ? `the ${esc(kit.name)} kit` : '', intro ? `the ${esc(intro.name)} intro` : ''].filter(Boolean).join(' and '); }
     function chapterHTML(ch){
-      const got = gifts(ch), banner = artURL('chapters/' + ch.id);
-      return `<section class="chapter" id="ch-${esc(ch.id)}"><div class="chapter-head${banner ? ' has-art' : ''}"${banner ? ` style="background-image:linear-gradient(90deg,rgba(8,14,12,.92),rgba(8,14,12,.55)),url('${banner}')"` : ''}><div><span class="eyebrow">${esc(ch.label || 'Chapter ' + ch.n)} · ${esc(ch.era)}</span><h3>${esc(ch.title)}${finished(ch) ? '<span class="stamp">CLEARED</span>' : ''}</h3>
-        <p class="muted">${esc(ch.blurb)}</p>${(P.scenes || {})[ch.id] ? `<button type="button" class="btn sm watch" data-watch="${esc(ch.id)}">\u25B6 Watch the story</button>` : ''}</div>${got ? `<span class="reward">Finish it for ${got}</span>` : ''}</div>
+      const got = gifts(ch), won = ch.opponents.filter(o => isBeaten(o.id)).length, was = document.getElementById('ch-' + ch.id), nx = nextUp();
+      const open = was ? was.open : nx ? nx.ch.id === ch.id : false; // one chapter open to start with: the one you are on
+      return `<details class="chapter" id="ch-${esc(ch.id)}"${open ? ' open' : ''}><summary><span class="c-t"><span class="eyebrow">${esc(ch.label || 'Chapter ' + ch.n)} \u00B7 ${esc(ch.era)}</span><span class="c-n">${esc(ch.title)}</span></span><span class="c-w${finished(ch) ? ' all' : ''}">${finished(ch) ? 'Finished' : `${won} of ${ch.opponents.length} won`}</span></summary>
+        <div class="c-about"><p class="muted">${esc(ch.blurb)}</p>${got ? `<p class="reward">Finish it for ${got}.</p>` : ''}${(P.scenes || {})[ch.id] ? `<button type="button" class="btn sm" data-watch="${esc(ch.id)}">Watch the story</button>` : ''}</div>
         <div class="ladder">${ch.opponents.map(o => { const st = standing(o.id), md = S.match(o).mode, open = st !== 'locked';
-          return `<button type="button" class="card opp ${st}" data-id="${esc(o.id)}" ${open ? '' : 'aria-disabled="true"'}><span class="lv lv-${md}" aria-hidden="true">${LV[md]}</span>${st === 'beaten' ? '<span class="ok8" aria-hidden="true">\u2714</span>' : ''}
+          return `<button type="button" class="card opp ${st}" data-id="${esc(o.id)}" ${open ? '' : 'aria-disabled="true"'}><span class="lv lv-${md}">${LV[md]}</span>
             <img class="face" data-portrait="${esc(o.id)}" src="${face(o.id)}" alt="" loading="lazy" width="240" height="300"><h4>${esc(o.name)}</h4><span class="t">${esc(o.title)}${o.place ? '<br>' + esc(o.place.city) + ', ' + esc(o.place.year) : ''}</span>
-            <span class="row"><span class="muted">Rating ${o.rating}</span>${st === 'beaten' ? '<span class="pill win">Beaten</span>' : st === 'next' ? '<span class="pill gold">Next</span>' : open ? '' : '<span class="pill">Locked</span>'}</span></button>`; }).join('')}</div></section>`;
+            <span class="row"><span class="muted">Rating ${o.rating}</span>${st === 'beaten' ? '<span class="pill win">Beaten</span>' : st === 'next' ? '<span class="pill gold">Next</span>' : open ? '' : '<span class="pill">Locked</span>'}</span></button>`; }).join('')}</div></details>`;
     }
     function render(){ $('chapters').innerHTML = ROAD.concat(CH.filter(c => c.always)).map(chapterHTML).join(''); rail(); if (map) map.setState(standing); progress(); }
     function progress(){ const n = wins(), nx = nextUp(); $('at-count').textContent = `${n} of ${roadIds.length} won`; $('at-bar').style.width = n / roadIds.length * 100 + '%'; const b = $('at-go'); b.hidden = !nx; if (nx) b.textContent = n ? `Continue: ${nx.o.place ? nx.o.place.city : nx.o.name}` : 'Begin the journey'; }

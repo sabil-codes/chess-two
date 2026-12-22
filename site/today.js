@@ -12,7 +12,7 @@
 .td-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:14px 0 12px;padding:0;list-style:none}
 .td-week li{display:grid;justify-items:center;gap:5px;font-size:11px;color:var(--muted)}
 .td-week i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;font-weight:700;border:1px solid var(--line-2);color:var(--faint)}
-.td-week .played i{background:linear-gradient(180deg,var(--brass-2),var(--brass));border-color:transparent;color:var(--brass-ink)}
+.td-week .played i{background:var(--brass);border-color:transparent;color:var(--brass-ink)}
 .td-week .frozen i{border-color:#5aa9ff;color:#8cc4ff;background:rgba(90,169,255,.12)}
 .td-week .today i{border:1px dashed var(--brass-2);color:var(--brass-2)}
 .td-q{display:grid;gap:8px}
