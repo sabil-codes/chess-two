@@ -459,7 +459,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   function perkRender(){
     const box = document.getElementById('perks-groups');
     if (!PK){ box.innerHTML = '<p class="muted">Perks could not load. Reload the page to try again.</p>'; return; }
-    box.innerHTML = GROUPS.map(([kind, title, blurb]) => `<div class="perk-group" id="p-${kind}" style="scroll-margin-top:130px"><h3>${esc(title)}</h3><p class="muted" style="font-size:14px">${esc(blurb)}</p>
+    box.innerHTML = GROUPS.map(([kind, title, blurb]) => `<div class="perk-group" id="p-${kind}" style="scroll-margin-top:130px"><h3>${esc(title)}</h3><p class="muted" style="font-size:14px">${esc(blurb)}${kind === 'board' ? ' <a href="/board-designer" style="color:var(--brass-2)">Design your own, free.</a>' : ''}</p>
       <div class="kits-grid perks-grid">${PK.PERKS.filter(p => p.kind === kind && !p.pass && (!p.boss || ps.owned.includes(p.id))).map(perkCard).join('')}</div></div>`).join('');
     for (const c of box.querySelectorAll('.perk-card')){ c.dataset.drawn = ''; seen(c); }
     // the 3D previews are about half a megabyte each: load one only when its card is about to come into view
