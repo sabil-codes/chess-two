@@ -137,6 +137,13 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
       html += `</div>`;
 
       main.innerHTML = html;
+      C2.api('/api/tournaments/player/' + encodeURIComponent(data.username)).then(t => { // medals (server/tournaments.js)
+        const n = t.gold + t.silver + t.bronze; if (!n) return;
+        const c = document.createElement('div'); c.className = 'card'; const M = ['Gold', 'Silver', 'Bronze'];
+        c.innerHTML = `<h3 style="margin-top:0">Tournament medals</h3><p class="muted" style="margin:6px 0 12px">${[t.gold, t.silver, t.bronze].map((k, i) => k ? `${k} ${M[i].toLowerCase()}` : '').filter(Boolean).join(', ')}</p><div style="display:flex;flex-wrap:wrap;gap:8px">`
+          + t.latest.map(x => `<a class="pill" style="text-decoration:none" href="/tournament?id=${encodeURIComponent(x.id)}">${M[x.place - 1]}: ${C2.esc(x.name)}, ${new Date(x.starts).toLocaleDateString()}</a>`).join('') + '</div>';
+        main.querySelector('.grid-2').after(c);
+      }).catch(() => {});
       main.onclick = async e => {
         const b = e.target.closest('button[data-a]'); if (!b) return;
         if (b.dataset.a === 'challenge') return C2.challenge(data.username);

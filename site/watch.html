@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta property="og:site_name" content="Squareless Chess">
+<meta property="og:title" content="Squareless Chess">
+<meta property="og:description" content="Chess without squares. Launch your pieces along their chess lines; the first thing they hit is taken.">
+<meta property="og:image" content="https://squarelesschess.com/icons/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1210">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+<script src="/engine/engine.js" defer></script>
+<script src="/board.js" defer></script>
+<script src="/watch-view.js" defer></script>
+<title>Watch live · Squareless Chess</title>
+<style>
+#online-pill{display:none!important} /* the only number of people on this page is the counted one */
+.wt-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
+.wt-board{position:relative} .wt-side{display:grid;gap:14px;min-width:0}
+.wt-ring{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line-2);height:min(52vh,460px);background:#0b101b}
+.wt-ring canvas{width:100%;height:100%;display:block}
+.wt-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--line);border-left:5px solid var(--side);border-radius:12px;background:var(--panel);min-width:0}
+.wt-bar.w{--side:var(--ivory)} .wt-bar.b{--side:#6a5646} .wt-bar.turn{border-color:var(--brass)}
+.wt-bar b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0} .wt-bar .sp{flex:1} .wt-clock{font-weight:700;font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wt-ahead{color:var(--brass-2);font-weight:700}
+.wt-over{position:absolute;inset:0;border-radius:22px;display:grid;place-content:center;gap:10px;text-align:center;background:rgba(8,14,12,.66);padding:20px;justify-items:center}
+.wt-react{display:grid;grid-template-columns:repeat(5,1fr);gap:8px} .wt-react button{font-size:22px;padding:10px 0;min-height:48px;justify-content:center}
+.wt-say{position:absolute;left:10px;right:10px;top:10px;width:fit-content;max-width:calc(100% - 20px);margin:auto;background:#f3f6f4;color:#17211d;border-radius:12px;padding:5px 12px;font-weight:600;font-size:15px} .wt-say.near{top:auto;bottom:10px}
+#floats{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:22px}
+.float{position:absolute;bottom:0;font-size:34px;animation:wtup 2.4s ease-out both}
+@keyframes wtup{0%{transform:translateY(20%) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-300px) scale(1.1);opacity:0}}
+.wt-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px} .wt-list a{text-decoration:none;display:grid;gap:8px}
+.wt-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.wt-link{width:100%;font-size:14px}
+@media (max-width:860px){.wt-grid{grid-template-columns:minmax(0,1fr)}.wt-ring{height:190px}}
+</style>
+</head>
+<body>
+<main class="container">
+  <section id="live" hidden>
+    <div class="stack" style="--gap:6px;margin-bottom:18px"><span class="eyebrow" id="kind">Live game</span><h2 id="title" style="overflow-wrap:anywhere"></h2><p class="muted" id="line" role="status"></p></div>
+    <div class="wt-grid" id="stage" hidden>
+      <div class="wt-board"><div class="demo" style="max-width:none"><canvas id="board" aria-label="Board"></canvas></div><div id="floats" aria-hidden="true"></div><div class="wt-over" id="over" role="status" hidden></div></div>
+      <div class="wt-side">
+        <div class="wt-bar" id="bar-far"></div>
+        <div class="wt-ring"><canvas id="ring" aria-hidden="true"></canvas><div class="wt-say" id="say-far" hidden></div><div class="wt-say near" id="say-near" hidden></div></div>
+        <div class="wt-bar" id="bar-near"></div>
+        <div class="wt-react" id="react" aria-label="React"></div>
+        <div class="wt-row"><button class="btn sm" id="copy" type="button">Copy watch link</button><a class="btn sm" href="/watch">All live games</a></div>
+        <p class="faint" style="font-size:13px" id="fair"></p>
+      </div>
+    </div>
+    <p id="back" hidden><a class="btn" href="/watch">See live games</a></p>
+  </section>
+  <section id="home" class="stack" style="--gap:28px" hidden>
+    <div class="stack" style="--gap:8px"><span class="eyebrow">Watch live</span><h1 style="font-size:clamp(32px,5vw,48px)">Games being played now</h1>
+      <p class="muted">Everyone watches a little late, so nobody can help a player. You don’t need an account.</p></div>
+    <div class="wt-list" id="list"></div>
+    <div class="card stack" id="mine" style="--gap:12px" hidden><h3>Your games</h3>
+      <label class="wt-row"><input type="checkbox" id="allow"> <span>Let people watch my games</span></label>
+      <p class="muted" style="font-size:14px">This covers games against players the site finds for you. A game with a friend stays private unless one of you shares it. When this is off, nobody can watch any of your games.</p></div>
+    <form class="card stack" id="stream" style="--gap:14px" onsubmit="return false"><h3>Show a game on your stream</h3>
+      <p class="muted">This link follows a player from game to game, so you set it up once.</p>
+      <div class="grid-2">
+        <div class="field"><label for="s-name">Player to follow</label><input class="input" id="s-name" maxlength="20" autocomplete="off" spellcheck="false"></div>
+        <div class="field"><label for="s-layout">What to show</label><select class="input" id="s-layout"><option value="full">Board, fighters, names and clocks</option><option value="board">Board, names and clocks</option><option value="bar">Names and the crowd only</option></select></div>
+        <div class="field"><label for="s-bg">Background</label><select class="input" id="s-bg"><option value="clear">See-through</option><option value="dark">Dark</option><option value="green">Green screen</option></select></div>
+      </div>
+      <label class="wt-row"><input type="checkbox" id="s-crowd" checked> <span>Show how many are watching, and their reactions</span></label>
+      <div class="wt-row" style="flex-wrap:nowrap"><input class="input wt-link" id="s-link" readonly aria-label="Your stream link"><button class="btn primary" id="s-copy" type="button">Copy</button></div>
+      <ol class="muted" style="margin:0;padding-left:20px;display:grid;gap:4px"><li>In OBS, press + under Sources and choose Browser.</li><li>Paste the link as the URL. Set the width to 1920 and the height to 1080.</li><li>Press OK. The game appears by itself when the player starts one.</li></ol>
+      <p class="faint" style="font-size:14px" id="s-note"></p></form>
+  </section>
+</main>
+<script>
+addEventListener('DOMContentLoaded', () => C2.ready(user => {
+  const $ = id => document.getElementById(id), q = new URLSearchParams(location.search), W = window.SquarelessWatch;
+  const copy = async (text, done) => { try { await navigator.clipboard.writeText(text); C2.toast(done); } catch (e) { prompt('Copy this link', text); } };
+  if (q.get('g') || q.get('player')) return live(); else return home();
+
+  function live(){
+    $('live').hidden = false;
+    const player = q.get('player'), timers = {}, bars = {}; let game = null, near = 'w', n = 0, waiting = false, over = false, lost = false, starts = 0;
+    const line = () => { if (!game) return; const what = C2.MODE[game.mode];
+      $('line').textContent = lost ? 'Connection lost. Reconnecting\u2026' : over ? 'This game has ended.' : starts > Date.now() ? 'Starts here in ' + Math.ceil((starts - Date.now()) / 1000) + ' seconds.'
+        : (game.rated ? 'Rated ' : 'Unrated ') + what + ' game' + (n ? ' \u00B7 ' + n.toLocaleString() + ' watching' : '') + (waiting ? ' \u00B7 waiting for the next move' : ''); };
+    setInterval(line, 1000);
+    const bar = (place, side) => { const u = side === 'w' ? game.white : game.black, e = $('bar-' + place); e.className = 'wt-bar ' + side;
+      e.innerHTML = `${C2.flag(u.country)} <b>${C2.esc(u.username)}</b> <span class="muted">${C2.esc(u.elo)}</span><span class="wt-ahead"></span><span class="sp"></span><span class="pill loss" hidden>Check</span><span class="wt-clock"></span>`;
+      bars[side] = { e, ahead: e.querySelector('.wt-ahead'), check: e.querySelector('.pill'), clock: e.querySelector('.wt-clock') }; };
+    const empty = (title, text) => { game = null; $('stage').hidden = true; $('back').hidden = false; $('title').textContent = title; $('line').textContent = text; };
+    const on = {
+      game(d){ game = d.game; near = d.near; over = waiting = lost = false; starts = Date.now() + d.startsIn; $('stage').hidden = false; $('back').hidden = true; $('over').hidden = true;
+        $('title').textContent = game.white.username + ' vs ' + game.black.username; document.title = $('title').textContent + ' \u00B7 live \u00B7 Squareless Chess';
+        bar('near', near); bar('far', near === 'w' ? 'b' : 'w'); line(); dispatchEvent(new Event('resize'));
+        $('fair').textContent = game.mode === 'turns' ? 'You see each move only after the other player has answered it, and at least 20 seconds late, so nobody can help a player.' : 'You\u2019re watching 20 seconds late, so nobody can help a player.'; },
+      state(d){ waiting = lost = false; for (const s of ['w', 'b']){ const i = W.sideInfo(game.mode, d.s, s), b = bars[s]; b.clock.textContent = i.value; b.ahead.textContent = i.ahead; b.check.hidden = !i.check; b.e.classList.toggle('turn', i.turn); } },
+      wait(){ waiting = true; line(); }, lost(){ lost = true; line(); }, count(k){ n = k; line(); }, crowd(r){ W.floats($('floats'), r); },
+      emote(m){ if (!m.say) return; const b = $('say-' + (m.side === near ? 'near' : 'far')); b.textContent = m.say; b.hidden = false; clearTimeout(timers[b.id]); timers[b.id] = setTimeout(() => { b.hidden = true; }, 2600 + m.say.length * 25); },
+      over(r){ over = true; const u = r.winner === 'w' ? game.white : r.winner === 'b' ? game.black : null;
+        $('over').innerHTML = `<h2 style="overflow-wrap:anywhere">${u ? C2.esc(u.username) + ' wins' : 'Draw'}</h2><p>${C2.esc(r.reason || '')}</p><div class="wt-row" style="justify-content:center"><a class="btn primary" href="/play">Play a game</a><a class="btn" href="/review?id=${encodeURIComponent(game.id)}">Look back at it</a></div>`; $('over').hidden = false; line(); },
+      idle(name){ empty(name, 'No game to watch right now. The next one appears here by itself.'); },
+      gone(){ if (over){ line(); return; } empty('This game can\u2019t be watched', 'It has ended, or its players keep it private.'); },
+    };
+    const w = W.open({ game: q.get('g'), player, board: $('board'), battle: $('ring'), on: (t, d) => on[t] && on[t](d) });
+    window.watching = w;
+    for (const [id, icon, name] of W.REACT){ const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = icon; b.title = name; b.setAttribute('aria-label', name); b.onclick = () => w.react(id); $('react').append(b); }
+    $('copy').onclick = () => copy(location.origin + '/watch?' + (player ? 'player=' + encodeURIComponent(player) : 'g=' + encodeURIComponent(q.get('g'))), 'Watch link copied.');
+  }
+
+  function home(){
+    $('home').hidden = false;
+    const who = u => `<span>${C2.flag(u.country)} <b>${C2.esc(u.username)}</b> <span class="muted">${C2.esc(u.elo)}</span></span>`;
+    const list = async () => { let d; try { d = await C2.api('/api/watch'); } catch (e) { return; }
+      $('list').innerHTML = d.games.length ? d.games.map(g => `<a class="card" href="/watch?g=${encodeURIComponent(g.id)}">${who(g.white)}${who(g.black)}<span class="muted" style="font-size:14px">${g.mode === 'turns' ? 'Turn-based' : 'Real-time'} \u00B7 started ${C2.ago(g.started)}${g.watching ? ' \u00B7 ' + g.watching.toLocaleString() + ' watching' : ''}</span></a>`).join('')
+        : '<div class="card stack" style="--gap:12px"><p>Nobody is playing a public game right now.</p><div><a class="btn primary" href="/play">Start one</a></div></div>'; };
+    list(); setInterval(() => { if (!document.hidden) list(); }, 10000);
+    if (user) C2.api('/api/watch/settings').then(s => { $('allow').checked = s.allow; $('mine').hidden = false; }).catch(() => {});
+    $('allow').onchange = async () => { const allow = $('allow').checked; try { await C2.api('/api/watch/settings', { allow }); C2.toast(allow ? 'People can watch your games.' : 'Nobody can watch your games.'); } catch (e) { $('allow').checked = !allow; C2.toast(e.message); } };
+    $('s-name').value = user ? user.username : '';
+    const link = () => { const name = $('s-name').value.trim(), p = new URLSearchParams({ player: name, layout: $('s-layout').value, bg: $('s-bg').value }); if (!$('s-crowd').checked) p.set('crowd', '0');
+      $('s-link').value = name ? location.origin + '/stream?' + p : ''; $('s-link').placeholder = 'Type a player\u2019s name first'; $('s-copy').disabled = !name;
+      $('s-note').textContent = $('s-layout').value === 'bar' ? 'Put this over a capture of your own game window. It has no clocks or moves, because those would be late.' : 'The board runs at least 20 seconds behind the real game, for fair play. To stream your own games live, capture your game window and choose \u201CNames and the crowd only\u201D.'; };
+    for (const id of ['s-name', 's-layout', 's-bg', 's-crowd']) $(id).addEventListener('input', link); link();
+    $('s-copy').onclick = () => copy($('s-link').value, 'Stream link copied.');
+    if (location.hash === '#stream') $('stream').scrollIntoView();
+  }
+}));
+</script>
+</body>
+</html>

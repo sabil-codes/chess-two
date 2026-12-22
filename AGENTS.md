@@ -106,6 +106,17 @@ There is no build step and no bundler. Vanilla JS, Canvas 2D, no frameworks. No 
 - Licences: the rules, computer, opening lines and piece drawings were all written for this repo. No outside chess library, engine, or piece set is used, so there
   is nothing to credit or pay. Keep it that way: Stockfish and most well-known piece sets carry conditions.
 
+## Watching live games (/watch, /stream)
+- `server/watch.js`: `/watch-ws` (protocol at the top of the file), `/api/watch`, `/api/watch/settings`; migration 060 `watch_prefs`. `server/live.js`
+  only reports to it through `watched(...)`; a fault in watching must never touch a game.
+- Fair play: everything is 20 s late, and in turn games what follows a launch is held until the next launch. Never send watchers anything newer,
+  the players' chat, or a result before they have seen the end; never send players the crowd's reactions.
+- Games from the queue between two people are listed when both allow it. Friend games, and games against simulated players, are private until a
+  player shares them, and are never listed. The invented games on the world map have no `watch` id. Every count shown is counted: keep it so.
+- Watchers get changes, not snapshots (`view`, `diff`, `patch`): about 5 kbit/s each. A new thing they should see goes into `view()`.
+- `site/watch-view.js` is the connection, board and ring for both pages; `site/watch.html` (list, one game, the stream link builder),
+  `site/stream.html` (broadcast view, no top bar, sizes from the window), `site/watch-share.js` (the box on the game page).
+
 ## The engine (engine/engine.js)
 
 - Module exports: `SCHEMA` (every rule: key, label, range, "next game" or live), `PRESETS`, `DEFAULTS`, `cleanParams(obj)` (sanitise params from anywhere), constants (`N`, `TICK` = 1/60, `VAL`, lane vectors), `mulberry32(seed)`, and `createGame({params, seed, hooks})`.
@@ -293,6 +304,18 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
   Sound button and the phone unlock work by themselves: do not give it a context or a switch of its own.
 - The file loads when the ring first moves with sound on, never before. Speaking (`squareless-say`) lowers the crowd.
 - Tests: `test/fight-sfx.test.js`.
+## Offline: the installed app and playing with no connection
+- `server/offline-worker.js` is the service worker (served as /sw.js), `server/offline.js` lists what it saves, `site/offline.js` is the page's part.
+  The five rules at the top of the worker are what keeps players off old versions. Keep them: pages come from the site first, scripts are used
+  only by their exact `?v=` hash, a saved set is whole or not used, nothing under /api or from an account is saved, and /sw.js is never cached.
+- Saved pages: `/chess-two/`, `/chess`, `/puzzles` and `/offline` (`PAGES` in server/offline.js). Their scripts are found by reading the pages, so a new
+  `<script src>` or a quoted file name in the game page or site.js is saved by itself. Big 3D or video scripts go in `HEAVY`: those, models, music and
+  sounds are saved only after a visit has used them. Nothing to bump after a change.
+- A saved page has `window.C2SAVED`, and `html.c2away` is set while the site can't be reached: hide what needs the server with it.
+  `C2.api` asks `SquarelessOffline.answer` when there is no answer; anything it doesn't know gets a sentence for the player.
+- Offline computer games earn nothing. Offline puzzle solves wait in localStorage and count only once the server has judged the same launches.
+  The judge in /offline/judge.js is puzzle-solver.js and puzzle-judge.js as they are; never put an answer in either file.
+- `node tools/offline.js off | on | status` switches it for everybody at once, without a restart. Off makes browsers delete the worker and everything saved.
 
 ## Avatar tiers and the character creator (Dec 22)
 - Seven tiers by online wins, kept forever: Chud 0, Normie 1, Challenger 5, Master 15, Grandmaster 40, Legend 100, Immortal 250, each with
@@ -311,3 +334,20 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - A player who never saved an avatar, or saved with "wear my newest outfit" on (`follow`), wears each new outfit as it is earned. Saves from
   before keep the hair they showed.
 - Tests: test/tiers.test.js, test/avatars3d.test.js.
+
+## Tournaments (server/tournaments.js, migration 050)
+- Timed arenas: a win 2, a draw 1, a win after two in a row 4. The rules, limits and API are in the comment at the top of the file; `pointsFor`, `pairUp`
+  and `scheduleFrom` are pure and tested. Public ones come from a fixed schedule; private ones from a player, by link only.
+- Being there means having the game page open on `/chess-two/?arena=<id>`: it sends `{t:'arena', id}` on /ws, `live.js` calls `arena.tick()` twice a second, and
+  games start with `arena` on them. In those games a first move not made in 40 s loses, unrated. The engine knows nothing about any of this.
+- Entrants are accounts only, never simulated players; an empty tournament says it is empty. No entry fees, no Coins or money to win, only a medal on the profile.
+- Pages: site/tournaments.js (both pages), site/tournament-play.js (waiting and result screens on the board), site/tournament-alert.js (the card when yours starts).
+- `test/tournaments.test.js` plays two whole tournaments of 24 people with failing connections.
+
+## First visit (Dec 22): site/coach.js
+- Someone new (no `chess-two-games-started`, no `squareless-coach` in localStorage) learns by throwing, not reading. The welcome opens with
+  `tryBoard()`: two throws by the real engine, then "Play your first game". Magnum's other lines follow for anyone who presses Next.
+- `/chess-two/?first=1` goes straight into an easy turn game: no start card, countdown or VS splash. `FIRST` in the game page decides who gets
+  tips; `SquarelessCoach.game()` only reads the game and draws the hand. It is never on online, in story mode, or in real-time games.
+- Welcome lines need recordings (test/voices.test.js), so the board's own short texts are shown, never spoken.
+- Keep welcome.js and what it needs ahead of three.min.js on the home page: the try board must not wait for 3D.

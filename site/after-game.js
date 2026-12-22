@@ -1,6 +1,6 @@
 // The card after a game: what it changed on the ladder, one true thing worth remembering, quests it finished, the
 // score between you, and a one-tap rematch. Loaded by the game page (chess-two/index.html), which calls:
-//   SquarelessAfterGame.over({G, side, online: {id, mode, rated, opponent} | null, story, rematch(challengeId, mode), again()})
+//   SquarelessAfterGame.over({G, side, online: {id, mode, rated, opponent, arena} | null, story, rematch(challengeId, mode), again()})
 //   SquarelessAfterGame.clear()   when a new game starts
 //   SquarelessAfterGame.asked(c)  the player you just played has an open challenge to you (null: not any more)
 // Everything it says comes from the server's record of the game (server/quests.js), or for games against the computer
@@ -95,7 +95,7 @@
       if (text){ el('ag').innerHTML = `<div class="ag-m${res ? ' good' : ''}" style="text-align:center">${text}</div>`; el('overlay').classList.add('has-ag'); }
       return;
     }
-    rematch(o);
+    if (!o.online.arena) rematch(o); // a tournament picks the next opponent (site/tournament-play.js)
     // the server saves the game just after it says the game is over, so ask again if it isn't there yet
     for (const wait of [150, 500, 1200, 2500]){
       await new Promise(r => setTimeout(r, wait)); if (mine !== token) return;

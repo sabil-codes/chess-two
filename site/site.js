@@ -100,14 +100,24 @@
     el._t = requestAnimationFrame(tick);
   };
 
+  // playing with no connection, and "Install the app" (site/offline.js)
+  const offline = new Promise(ok => { const s = document.createElement('script'); s.src = V('/offline.js'); s.onload = s.onerror = ok; document.head.append(s); });
+
   C2.api = async (url, body, method) => {
-    const res = await fetch(url, {
-      method: method || (body ? 'POST' : 'GET'),
-      headers: body ? { 'content-type': 'application/json' } : {},
-      body: body ? JSON.stringify(body) : undefined,
-      credentials: 'same-origin',
-    });
-    let data = null; try { data = await res.json(); } catch (e) {}
+    let res = null, data = null;
+    try {
+      res = await fetch(url, {
+        method: method || (body ? 'POST' : 'GET'),
+        headers: body ? { 'content-type': 'application/json' } : {},
+        body: body ? JSON.stringify(body) : undefined,
+        credentials: 'same-origin',
+        // on a page saved for offline play, don't wait long for an answer that may never come
+        signal: window.C2SAVED && window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined,
+      });
+      try { data = await res.json(); } catch (e) {}
+    } catch (e) {}
+    // no answer, or the tunnel's own "nobody home" page: puzzles can go on without the server (site/offline.js)
+    if (!res || (!data && res.status >= 502)) { await offline; if (window.SquarelessOffline) return window.SquarelessOffline.answer(url, body); throw new Error('The site can\u2019t be reached. Check your connection and try again.'); }
     if (!res.ok) { const err = new Error((data && data.error) || 'Something went wrong. Try again.'); err.status = res.status; throw err; }
     return data;
   };
@@ -215,7 +225,7 @@
   function footer(){
     let f = document.querySelector('footer.footer');
     if (!f){ f = document.createElement('footer'); f.className = 'footer'; document.body.append(f); }
-    f.innerHTML = `<div class="container foot"><span>Squareless Chess</span><nav>${link('/about', 'About')}${link('/rules', 'How to play')}${link('/leaderboard', 'Leaderboard')}${link('/ladder', 'Ladder')}${link('/privacy', 'Privacy')}</nav></div>`
+    f.innerHTML = `<div class="container foot"><span>Squareless Chess</span><nav>${link('/about', 'About')}${link('/rules', 'How to play')}${link('/leaderboard', 'Leaderboard')}${link('/ladder', 'Ladder')}${link('/tournaments', 'Tournaments')}${link('/watch', 'Watch live')}${link('/privacy', 'Privacy')}</nav></div>`
       + `<div class="container" style="font-size:12px;opacity:.6;margin-top:6px">* This site contains simulated players as a proof of concept.</div>`;
   }
 
@@ -268,7 +278,7 @@
       const dot = document.getElementById('friends-dot');
       if (dot) dot.hidden = !(ch.incoming.length || fr.incoming.length);
       const open = new Set(ch.incoming.map(c => c.id));
-      for (const card of [...box.children]) if (!open.has(card.dataset.id)) card.remove();
+      for (const card of [...box.children]) if (card.dataset.id !== 'tournament' && !open.has(card.dataset.id)) card.remove();
       for (const c of ch.incoming){
         if (shown.has(c.id)) continue;
         shown.add(c.id);
@@ -313,6 +323,7 @@
     for (const e of document.querySelectorAll('[data-bit]')){ const a = B && B[e.dataset.bit]; if (a && a.length) e.textContent = a[Math.floor(Math.random() * a.length)]; else e.hidden = true; }
     resolveUser(user);
     if (user) watchInvites(user);
+    if (user){ const s = document.createElement('script'); s.src = V('/tournament-alert.js'); document.head.append(s); } // a card when a tournament you joined is about to start
     // a promotion earned since the last visit is shown on the next page opened (site/rankup.js)
     if (user && !/welcome=1/.test(location.search)) C2.api('/api/me/rank').then(k => { if (!k.promo) return; const sc = document.createElement('script'); sc.src = V('/rankup.js'); sc.onload = () => window.SquarelessRankUp && window.SquarelessRankUp.check(); if (window.SquarelessRankUp) sc.onload(); else document.head.append(sc); }).catch(() => {});
     const pollPresence = async () => {

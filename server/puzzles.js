@@ -117,4 +117,4 @@ function puzzlesRouter(db, now = Date.now){
   return r;
 }
 
-module.exports = { puzzlesRouter, publicPuzzle };
+module.exports = { puzzlesRouter, publicPuzzle, publicList };

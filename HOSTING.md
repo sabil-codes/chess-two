@@ -146,6 +146,16 @@ This is built and switched off, because every text costs money. It uses Twilio V
    TWILIO_VERIFY_SERVICE=paste-the-service-SID
    ```
 
+## Playing offline, and its off switch
+
+The board, regular chess and the puzzles are saved on a player's device, so they open with no connection or while this machine is off. Online, every page still comes from the site first. If offline play ever misbehaves, switch it off for everybody, with no restart; each browser removes its saved copy on its next visit:
+
+```bash
+node tools/offline.js off
+```
+
+`node tools/offline.js on` turns it back on, and `status` says which it is.
+
 ## Running the site
 
 On the machine that hosts it, in the `chess-two` folder (on the Google server add `DB_PATH=/var/lib/chess-two/chess-two.db ` in front):
