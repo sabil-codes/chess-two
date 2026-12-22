@@ -45,17 +45,22 @@
     spec = spec || {};
     if (spec.skin) return PARODY[spec.skin] ? spec.skin : 'skin_' + spec.skin;
     var body = spec.body === 'f' || spec.body === 'nb' ? spec.body : 'm';
-    return (spec.tier ? 'normie_' : 'chud_') + body;
+    var x = spec.mix || {}, rags = !spec.tier && ['top', 'legs', 'feet'].every(function(k){ return !x[k]; }); // the Chud's own model, unless a better piece is worn
+    return (rags ? 'chud_' : 'normie_') + body;
   }
+  // the still picture that stands in for a look (site/avatars3d/pics): the higher tiers have one each
+  function pictureFor(av){ var s = av.spec || {}, n = av.name || modelFor(s); return /^normie_/.test(n) && s.tier > 1 && !s.dye ? 't' + s.tier + n.slice(6) : n; }
   // tiers above the Normie wear the Normie's clothes dyed in the tier's colour (gear and skins come on top)
   var TIER_DYE = { 2: '#7fe0d0', 3: '#ffb070', 4: '#c9a0ff', 5: '#ffd76a' };
 
   // ---- loading: one parse per model file, then a cheap skeleton-aware copy for each avatar ----
   var loaderP = null, cache = {};
-  function script(src){ return new Promise(function(ok, bad){ var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); }
+  function script(src){ if (GLOBAL.C2V && src.indexOf(BASE) === 0) src = BASE + GLOBAL.C2V('/' + src.slice(BASE.length)).slice(1); // the file's version, so browsers can keep it (server/assets.js)
+    return new Promise(function(ok, bad){ var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); }
   function loader(T){
     if (!loaderP) loaderP = (T.GLTFLoader ? Promise.resolve() : script(BASE + 'vendor/GLTFLoader.js'))
       .then(function(){ return T.SkeletonUtils ? null : script(BASE + 'vendor/SkeletonUtils.js'); })
+      .then(function(){ return GLOBAL.ChessTwoLooks ? null : script(BASE + 'avatar-looks.js').catch(function(){}); }) // the tiers' clothes, faces and hair
       .then(function(){ return GLOBAL.MeshoptDecoder ? null : script(BASE + 'vendor/meshopt_decoder.js'); }) // the models' meshes are meshopt-compressed
       .then(function(){ var L = new T.GLTFLoader(); if (GLOBAL.MeshoptDecoder) L.setMeshoptDecoder(GLOBAL.MeshoptDecoder); return L; });
     return loaderP;
@@ -233,15 +238,15 @@
     if (dye0) spec.dye = dye0;
     var root = new T.Group(), kit = toonKit(T), geos = [], G = function(g){ geos.push(g); return g; };
     var av = { T: T, root: root, spec: spec, tier: spec.tier, expr: '', ready: false, bones: null, rest: null, model: null, j: {},
-      posture: spec.skin ? .8 : (A ? A.TIERS[spec.tier].posture : .5), baseYaw: 0, voiceKey: voiceKey, morphs: [], face: {} };
+      idle: (spec.idle || (A && A.idleOf && !spec.skin && !spec.dye ? A.idleOf(spec.tier) : '')), posture: spec.skin ? .8 : (A ? A.TIERS[spec.tier].posture : .5), baseYaw: 0, voiceKey: voiceKey, morphs: [], face: {} };
     var done; av.whenReady = new Promise(function(ok){ done = ok; });
     av.pose = function(name, t, time){ animate(av, name, t || 0, time || 0); };
     av.setExpression = function(){}; // faces carry each character's own expression
     var disposed = false;
-    av.dispose = function(){ disposed = true; geos.forEach(function(x){ x.dispose(); }); kit.dispose(); if (av.model) root.remove(av.model); };
+    av.dispose = function(){ disposed = true; geos.forEach(function(x){ x.dispose(); }); kit.dispose(); if (av.looks) GLOBAL.ChessTwoLooks.dispose(av); if (av.model) root.remove(av.model); };
     var name = modelFor(spec); av.name = name;
     if (typeof document === 'undefined' || !T.WebGLRenderer){ done(av); return av; } // no browser: a placeholder that still poses
-    loadModel(T, name).then(function(gltf){
+    loadModel(T, name).then(function(gltf){ var K = GLOBAL.ChessTwoLooks; return K && K.preload ? K.preload(T, spec, name, BASE).then(function(){ return gltf; }, function(){ return gltf; }) : gltf; }).then(function(gltf){
       if (disposed) return;
       attach(T, av, gltf, spec, A, kit, G);
       loadMotion(); done(av);
@@ -272,7 +277,7 @@
   function ownShine(T, m){
     var C = T.ShaderChunk, k = 'envmap_physical_pars_fragment'; if (!m || !m.isMeshStandardMaterial || !C || !C[k]) return;
     if (C[k].indexOf('ENV_OWN') < 0) C[k] = '#ifndef ENV_OWN\n#define ENV_OWN 1.0\n#endif\n' + C[k].replace(/\* envMapIntensity/g, '* envMapIntensity * ENV_OWN');
-    m.defines = m.defines || {}; m.defines.ENV_OWN = m.envMapIntensity.toFixed(3); m.needsUpdate = true;
+    m.defines = m.defines || {}; m.defines.ENV_OWN = m.userData.ownEnv || m.envMapIntensity.toFixed(3); m.needsUpdate = true;
   }
   // ---- how skin, cloth, hair and eyes take the light ----
   // Skin lets light bleed a little past the shadow's edge, reddest furthest (a cheap stand-in for light scattering under
@@ -319,8 +324,8 @@
     if (bones.head) bones.head.scale.setScalar(PROPORTION.head);
     ['hand_l', 'hand_r'].forEach(function(n){ if (bones[n]) bones[n].scale.setScalar(PROPORTION.hand); });
     model.updateMatrixWorld(true);
-    // the tier's dye on the Normie's clothes
-    var dye = !spec.skin && (spec.dye || TIER_DYE[spec.tier]);
+    // story opponents dye the Normie's clothes; the tiers' own clothes come from site/avatar-looks.js
+    var dye = !spec.skin && (spec.dye || (!GLOBAL.ChessTwoLooks && TIER_DYE[spec.tier]));
     if (dye) model.traverse(function(o){
       if (!o.isMesh || !o.material) return;
       var n = (o.material.name || '') + ' ' + o.name;
@@ -361,6 +366,9 @@
     // (overnight) the face's shape keys (smile, frown, open, browsUp: tools/avatars/faces.mjs), on the body, lashes and brows
     av.morphs = []; model.traverse(function(o){ if (o.morphTargetDictionary && o.morphTargetInfluences) av.morphs.push(o); });
     holder.updateMatrixWorld(true);
+    av.lag = lag; av.lagK = k; // the looks' own hair and capes trail the same way
+    if (GLOBAL.ChessTwoLooks) try { GLOBAL.ChessTwoLooks.dress(T, av, model, spec, A); } catch (e) { if (typeof console !== 'undefined') console.error('avatar look', e); }
+    if (av.looks) av.root.traverse(function(o){ if (o.isMesh && o.material) [].concat(o.material).forEach(function(m){ ownShine(T, m); }); });
     var g = spec.gear || {};
     if (Object.keys(g).some(function(s){ return g[s]; }) && bones.head){
       var c = new T.Vector3(), ew = .06 * HEIGHT / 1.8 * 1.0;
@@ -396,7 +404,7 @@
       }
     }
     if (av.j && av.j.cape){ holder.updateMatrixWorld(true); capeFit(T, av.j.cape, bones, model); var cloth = capeCloth(T, av.j.cape, bones), hang = av.sway; av.sway = function(dt, root){ if (hang) hang(dt, root); cloth(dt); }; }
-    if (!av.tick) av.tick = function(d, M, state){ fightFace(av, state, d); }; // its face in the ring (site/arena3d.js calls this)
+    if (!av.tick) av.tick = function(d, M, state){ fightFace(av, state, d); looksTick(av, nowMs() / 1000, true); }; // its face in the ring (site/arena3d.js calls this)
     av.ready = true;
   }
   var HR_OLD = .175;
@@ -432,7 +440,7 @@
     rot(av, 'spine_03', (pose.sx || 0) * .5, (pose.sy || 0) * .5, -(pose.sz || 0) * .5);
     rot(av, 'neck_01', (pose.nx || 0) * .5, (pose.ny || 0) * .5, -(pose.nz || 0) * .5);
     rot(av, 'head', (pose.nx || 0) * .5, (pose.ny || 0) * .5, -(pose.nz || 0) * .5);
-    var arm = function(sfx, v, sgn){ v = v || [0, .15, .2]; rot(av, 'upperarm_' + sfx, v[0], 0, sgn * ((v[1] || 0) - REST_OUT), 'ZXY'); rot(av, 'lowerarm_' + sfx, (v[2] || 0) * ELBOW, 0, 0); };
+    var arm = function(sfx, v, sgn){ v = v || [0, .15, .2]; rot(av, 'upperarm_' + sfx, v[0], sgn * (v[3] || 0), sgn * ((v[1] || 0) - REST_OUT), 'ZXY'); rot(av, 'lowerarm_' + sfx, (v[2] || 0) * ELBOW, 0, 0); };
     arm('r', pose.L, -1); arm('l', pose.R, 1);
     // fingers: open hands, or curled into fists (pose.fist 0..1)
     var f = pose.fist || 0, fingers = ['index', 'middle', 'ring', 'pinky'];
@@ -440,7 +448,7 @@
       fingers.forEach(function(fn, i){ for (var j = 1; j <= 3; j++) rot(av, fn + '_0' + j + '_' + sfx, (RELAX + i * .05) * (1 - f) + f * (j === 1 ? 1.35 : 1.45), 0, 0); }); // a relaxed, gently curled hand, not a splayed claw
       rot(av, 'thumb_02_' + sfx, f * .5, 0, 0); rot(av, 'thumb_03_' + sfx, f * .6, 0, 0);
     });
-    var leg = function(sfx, v){ v = v || [0, 0]; rot(av, 'thigh_' + sfx, v[0] || 0, 0, -(v[2] || 0)); rot(av, 'calf_' + sfx, v[1] || 0, 0, 0); rot(av, 'foot_' + sfx, -((v[0] || 0) + (v[1] || 0)) * .5, 0, 0); };
+    var leg = function(sfx, v){ v = v || [0, 0]; rot(av, 'thigh_' + sfx, v[0] || 0, 0, -(v[2] || 0)); rot(av, 'calf_' + sfx, v[1] || 0, 0, 0); rot(av, 'foot_' + sfx, -((v[0] || 0) + (v[1] || 0)) * .5 + (pose.toes || 0), 0, 0); };
     leg('r', pose.lL); leg('l', pose.lR);
   }
   // ---- faces: an expression for each pose, a friendly half smile at rest, and a moving mouth while the voice talks ----
@@ -466,7 +474,7 @@
   }
   // which recorded move plays for a pose; the others stay drawn (above) but go through the same blending
   var CLIPS = { cheer: 'fistpump', dance: 'dance', clap: 'clap', point: 'point', shuffle: 'shuffle', groove: 'groove', win: 'winjump', lose: 'hurt', walk: 'walk', run: 'run', stance: 'guard', stomp: 'tantrum' };
-  function clipFor(av, name){ if (name === 'idle') return av.posture >= .3 && av.posture < .85 && !(av.spec && av.spec.skin) ? 'stand' : ''; return CLIPS[name] || ''; }
+  function clipFor(av, name){ if (name === 'idle') return !av.idle && av.posture >= .3 && av.posture < .85 && !(av.spec && av.spec.skin) ? 'stand' : ''; return CLIPS[name] || ''; }
   // a drawn pose as a source for the motion layer
   function drawnPose(av, get){
     return function(M){ var o = get(); for (var i = 0; i < M.L.length; i++) M.L[i] = i % 4 === 3 ? 1 : 0; av.sink = M.setTurn; av._ease = 1; animatePose(av, o.name, o.t, o.time, true); av.sink = null; M.R[1] = av.sinkBob || 0; };
@@ -474,7 +482,7 @@
   function animate(av, name, t, time){
     name = name || 'idle';
     var M = MOTION && av.ready && GLOBAL.ChessTwoMotion3D ? av.motor || (av.motor = GLOBAL.ChessTwoMotion3D.createMotor(av.T, av, MOTION)) : null;
-    if (!M){ animatePose(av, name, t, time); face(av, name, time || 0); return; }
+    if (!M){ animatePose(av, name, t, time); face(av, name, time || 0); looksTick(av, time); return; }
     if (av.baseYaw === undefined) av.baseYaw = 0;
     var dt = av._mt === undefined ? -1 : time - av._mt, jump = !(dt >= 0 && dt < .25), clip = clipFor(av, name); av._mt = time;
     if (av.model) av.model.position.y = 0;
@@ -489,8 +497,9 @@
     av.root.rotation.y = av.baseYaw;
     if (clip) fingers(av, name === 'stance' || name === 'run' || name === 'win' || name === 'cheer' ? 1 : name === 'point' ? .12 : .25, name === 'point');
     M.step(jump ? 0 : dt); if (av.sway) av.sway(jump ? 0 : dt); if (jump){ M.pos.x = M.pos.z = 0; }
-    petIdle(av, time); face(av, name, time || 0);
+    petIdle(av, time); face(av, name, time || 0); looksTick(av, time);
   }
+  function looksTick(av, time, ring){ if (av.looks) GLOBAL.ChessTwoLooks.tick(av, time || 0, ring); }
   // hands for recorded moves: open, curled, or one finger out for a point (the pointing hand is the right one, *_r)
   function fingers(av, f, point){
     if (!_e){ _e = new av.T.Euler(); _q = new av.T.Quaternion(); _q2 = new av.T.Quaternion(); }
@@ -524,6 +533,7 @@
       lL: [0, 0, .04 * (1 - P) - .03 * P], lR: [0, 0, -.04 * (1 - P) + .03 * P] };
     if (P >= .85){ base.L = [.2, .7, 1.9]; base.R = [.2, .7, 1.9]; } // hands on hips
     if (P < .1){ base.L = [.75, .05, 2.2 + tremble * 4]; base.R = [.75, .05, 2.2 - tremble * 4]; } // arms wrapped round itself, shivering
+    if (av.looks) GLOBAL.ChessTwoLooks.base(av, base, time);
     var w = LOOP[name] ? clamp(t / .2, 0, 1) : clamp(Math.min(t / .25, (DUR - t) / .35), 0, 1);
     if (name === 'idle' || !name){ set(av, 1, base); petIdle(av, time); return; }
     var e = w, p = {}, k;
@@ -696,7 +706,8 @@
         animate(av, o.name || 'idle', o.t || 0, o.time || 0);
         av.root.position.set(o.x || 0, 0, 0); shadow.position.x = o.x || 0; shadow.visible = true; floorGroup.visible = false;
         hemi.intensity = LIGHT.single.sky * PI; key.intensity = LIGHT.single.key * PI; fill.intensity = LIGHT.single.fill * PI; spots.forEach(function(L){ L.visible = false; });
-        cam.fov = 26; cam.aspect = w / h; cam.position.set(0, .6, 2.45); cam.lookAt(0, .5, 0); cam.updateProjectionMatrix();
+        var zm = o.zoom ? clamp(o.zoom, 0, 1) : 0; // 1: the head and shoulders, for picking a face
+        cam.fov = 26 - 15 * zm; cam.aspect = w / h; cam.position.set(0, .6 + .30 * zm, 2.45 - .35 * zm); cam.lookAt(0, .5 + .365 * zm, 0); cam.updateProjectionMatrix();
         var parent = av.root.parent; scene.add(av.root); renderer.render(scene, cam); scene.remove(av.root); if (parent) parent.add(av.root);
         av.root.position.set(0, 0, 0); shadow.position.x = 0;
         ctx.clearRect(0, 0, w, h); ctx.drawImage(canvas, 0, 0, w, h);
@@ -751,7 +762,7 @@
   function picSide(ctx, w, h, k, s, pool){
     var place = w / h > 1.2 ? { far: { cx: .66, feet: .86, ht: .62, view: 'front' }, near: { cx: .3, feet: 1.12, ht: 1.0, view: 'back' } }
       : { far: { cx: .57, feet: .51, ht: .4, view: 'front' }, near: { cx: .42, feet: 1.06, ht: .78, view: 'back' } };
-    var P = place[k], im = pic(s.av.name || modelFor(s.av.spec), P.view);
+    var P = place[k], im = pic(pictureFor(s.av), P.view);
     var cx = (P.cx + (s.x || 0) * .35) * w, feet = P.feet * h, ht = P.ht * h;
     if (pool){
       var g = ctx.createRadialGradient(cx, feet - ht * .02, 0, cx, feet - ht * .02, ht * .3); g.addColorStop(0, 'rgba(255,214,140,.28)'); g.addColorStop(1, 'rgba(255,190,110,0)');
@@ -765,7 +776,7 @@
       picture: true, BATTLE: BATTLE,
       draw: function(ctx, w, h, av, o){
         o = o || {};
-        var im = pic(av.name || modelFor(av.spec), o.view, function(){ stage.draw(ctx, w, h, av, o); });
+        var im = pic(pictureFor(av), o.view, function(){ stage.draw(ctx, w, h, av, o); });
         ctx.clearRect(0, 0, w, h); if (!im) return;
         var bob = Math.sin((o.time || 0) * 2.1) * h * .004;
         ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(w / 2 + (o.x || 0) * h * .5, h * .93, w * .2, h * .025, 0, 0, 7); ctx.fill(); ctx.restore();
@@ -783,5 +794,5 @@
     return stage;
   }
 
-  return { build: build, roomEnv: roomEnv, loadMotion: loadMotion, get motion(){ return MOTION; }, MODEL_DIR: MODEL_DIR, skinnedBox: skinnedBox, createStage: createStage, pictureStage: pictureStage, BATTLE: BATTLE, BATTLE_WIDE: BATTLE_WIDE, BACK_YAW: BACK_YAW, animate: animate, POSES: POSES, DUR: DUR, modelFor: modelFor, MODELS: MODELS, attach: attach, TIER_DYE: TIER_DYE };
+  return { pictureFor: pictureFor, build: build, roomEnv: roomEnv, loadMotion: loadMotion, get motion(){ return MOTION; }, MODEL_DIR: MODEL_DIR, skinnedBox: skinnedBox, createStage: createStage, pictureStage: pictureStage, BATTLE: BATTLE, BATTLE_WIDE: BATTLE_WIDE, BACK_YAW: BACK_YAW, animate: animate, POSES: POSES, DUR: DUR, modelFor: modelFor, MODELS: MODELS, attach: attach, TIER_DYE: TIER_DYE };
 });

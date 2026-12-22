@@ -86,11 +86,11 @@ test('the perk, avatar and parody-line catalogs fit together', () => {
 test('avatar specs are cleaned, tiers come from wins, and starting looks are Chuds', () => {
   const s = AV.sanitize({ body: 'f', hair: 'long', tone: 'deep', skin: 'paleo', gear: { head: 'crown', face: 'explorer', pet: 'raptor' }, tier: 9, junk: 1 }, ['gear-raptor'], 2);
   assert.equal(s.body, 'f'); assert.equal(s.hair, 'long');
-  assert.equal(s.tone, AV.TONES[0].id, 'only the open skin tones for now');
+  assert.equal(s.tone, 'deep', 'every skin tone is open');
   assert.equal(s.skin, '', 'a skin you do not own is dropped');
   assert.deepEqual(s.gear, { head: '', face: '', back: '', hand: '', pet: 'raptor' }, 'gear you own, in its own slot only');
   assert.equal(s.tier, 2, 'never above the earned tier'); assert.equal(s.junk, undefined);
-  assert.deepEqual([0, 1, 4, 5, 14, 15, 99, 100, 5000].map(AV.tierFor), [0, 1, 1, 2, 2, 3, 4, 5, 5]);
+  assert.deepEqual([0, 1, 4, 5, 14, 15, 99, 100, 249, 250, 5000].map(AV.tierFor), [0, 1, 1, 2, 2, 3, 4, 5, 5, 6, 6]);
   assert.equal(AV.TIERS[0].name, 'Chud'); assert.equal(AV.TIERS[1].wins, 1, 'one online win unlocks the next tier');
   assert.deepEqual(AV.BODIES.map(b => b.id), ['m', 'f', 'nb']);
   assert.equal(AV.specFor('anyone').tier, 0); assert.deepEqual(AV.specFor('anyone'), AV.specFor('anyone'));
