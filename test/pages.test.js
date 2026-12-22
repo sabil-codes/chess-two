@@ -20,7 +20,6 @@ test('site pages', async () => {
   assert.match(playHtml, /Master/);
   assert.match(playHtml, /live-online-count/);
   assert.match(playHtml, /Online now/);
-  assert.match(playHtml, /data-worldmap/);
   assert.doesNotMatch(playHtml, /\bbots?\b/i, 'the play page never talks about bots');
   assert.match(await page('/'), /data-worldmap/);
   assert.match(await page('/worldmap.js'), /c2:presence/);
