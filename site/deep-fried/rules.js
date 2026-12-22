@@ -277,7 +277,7 @@
       for (const p of alive(s)) { if (p.df.frog) p.df.frog--; if (p.df.tiny) p.df.tiny--; if (p.df.sleep) p.df.sleep--; }
       if (D.plies % 4 < 2) load(s, 1);
       emit('turn', { side: s }); const c = !!st.check[s]; if (c && !wasCheck[s]) emit('check', { side: s }); wasCheck[s] = c; wasCheck[other(s)] = false;
-const m = z => alive(z).reduce((a, p) => a + (p.type === 'k' ? 0 : VAL[p.type]), 0), w = m('w'), b = m('b');
+      const m = z => alive(z).reduce((a, p) => a + (p.type === 'k' ? 0 : VAL[p.type]), 0), w = m('w'), b = m('b');
       if (!w && !b) G.endGame('draw', 'Two kings, no pieces. They went for brunch.');
       else if (D.plies >= 200) G.endGame(w === b ? 'draw' : w > b ? 'w' : 'b', 'The server closed. The side with more material keeps the lobby.');
     }

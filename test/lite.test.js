@@ -8,7 +8,7 @@ const vm = require('node:vm');
 const { createApp } = require('../server/app.js');
 const lite = require('../server/lite.js');
 const ROOT = path.join(__dirname, '..');
-const PAGES = ['/', '/play', '/shop', '/story', '/character', '/puzzles', '/battlepass', '/boss', '/daily', '/watch', '/tournaments', '/chess', '/chess-two/'];
+const PAGES = ['/', '/play', '/shop', '/story', '/character', '/puzzles', '/battlepass', '/boss', '/daily', '/watch', '/tournaments', '/chess', '/deep-fried', '/chess-two/'];
 const serve = async () => { const s = createApp({ dbPath: ':memory:' }).app.listen(0); await new Promise(r => s.once('listening', r)); return { s, base: 'http://127.0.0.1:' + s.address().port, stop(){ s.close(); s.closeAllConnections(); } }; };
 const get = async (u, cookie) => { const r = await fetch(u, { headers: cookie ? { cookie } : {} }); return { status: r.status, html: await r.text(), set: r.headers.get('set-cookie') || '' }; };
 const scripts = html => [...html.matchAll(/<script\b[^>]*\bsrc="(?:\.\.)?(\/[^"?]+)/g)].map(m => m[1]);

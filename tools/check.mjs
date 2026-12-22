@@ -18,7 +18,7 @@
 //      and (v4.2) on the website itself: the home page, a puzzle's solution, and the Shop's board previews
 //      and (v4.9) the pictures in site/art load on the Battle Pass, story, Shop, home and wrong-address pages
 //      and (v4.4) every 3D player model loads in Chrome, the sounds build, and the Sound button mutes sounds and voices
-//      and the weekly boss (bossCheck), offline play (offlineCheck), low graphics (liteCheck) and the study pages (studyCheck), which only warn
+//      and the weekly boss (bossCheck), offline play (offlineCheck), low graphics (liteCheck), Deep Fried Chess (deepFriedCheck) and the study pages (studyCheck), which only warn
 //   4. any test files in engine/ (engine/*.test.js) pass under node --test
 // Exit code 0 = all good, 1 = something failed (details printed).
 
@@ -829,6 +829,36 @@ async function liteCheck(chrome) {
   if (bad.length) bad.forEach(b => console.log('WARN low graphics: ' + b)); else console.log('ok   low graphics: six pages on a phone and a desktop, no 3D downloaded, no fighters, turned on and off in the middle of a 3D game (the 3D board and the fighters come back), and the switch turns it off');
 }
 
+// Deep Fried Chess (/deep-fried): it opens, a game starts from the menu, the clock of the page is taken over (DFPage.film) and
+// every era, the motorcade, a scene and the switch to low graphics run without an error. Only warns: it is one unrated mode.
+async function deepFriedCheck(chrome) {
+  const { createRequire } = await import('node:module'), req = createRequire(import.meta.url), bad = []; let srv = null, c = null;
+  try {
+    const app = req(join(ROOT, 'server', 'app.js')).createApp({ dbPath: ':memory:', community: false }); srv = app.app.listen(0, '127.0.0.1');
+    await new Promise(r => srv.once('listening', r)); const base = `http://127.0.0.1:${srv.address().port}`;
+    const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' }); c = await cdp((await res.json()).webSocketDebuggerUrl);
+    c.on(m => { if (m.method === 'Runtime.exceptionThrown') bad.push((m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text).slice(0, 200)); });
+    await c.send('Runtime.enable'); await c.send('Page.enable'); await c.send('Network.enable'); await c.send('Network.setBypassServiceWorker', { bypass: true });
+    const ev = async x => { const r = await c.send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: x }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description?.slice(0, 200) || r.exceptionDetails.text); return r.result.value; };
+    const until = async (x, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await ev(x)) return true; } catch (e) {} await new Promise(r => setTimeout(r, 150)); } return false; };
+    for (const [W, H, dpr, low] of [[1280, 800, 1, 0], [390, 844, 2, 1]]) {
+      await c.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: dpr, mobile: dpr > 1 });
+      await c.send('Page.navigate', { url: `${base}/deep-fried?lite=${low}` }); if (!await until('!!window.DFPage && !!document.querySelector("#start") && !!document.querySelector("[data-lite-switch]")', 15000)) { bad.push(`the page did not open at ${W}`); continue; }
+      if (await ev('document.documentElement.scrollWidth > innerWidth + 1')) bad.push(`the menu is wider than the screen at ${W}`);
+      await ev(`DFPage.film = true; document.querySelector('[data-k=mode] [data-v=watch]').click(); document.querySelector('#start').click()`);
+      if (!await until(`!!DFPage.D && !document.querySelector('#hud').hidden`, 90000)) { bad.push(`a game did not start at ${W}`); continue; }
+      if (await ev(`document.querySelector('#gl').hidden`) !== !!low) bad.push(low ? 'low graphics shows the 3D board' : 'the 3D board did not start');
+      const r = await ev(`(() => { const D = DFPage.D, go = (n, f) => { for (let i = 0; i < n * 10; i++) { DFPage.step(.1, true); if (f && f()) return true; } DFPage.draw(); return !f; }; const out = [];
+        for (let e = 0; e < 5; e++) { if (D.over) break; D.goEra(e); go(1.5); if (e === 2) { if (!D.contest && !D.pending) { D.duck(); go(2); if (D.scene) D.sceneDone('acquitted'); } } if (e === 3 && !D.over) { go(12, () => !D.contest && !D.pending && !D.scene); if (D.jfk()) { go(3); if (!go(20, () => !D.contest)) out.push('the motorcade never ended'); } } }
+        out.push(...DFPage.errors); return { out, era: D.era, over: !!D.over }; })()`);
+      bad.push(...r.out); if (!r.over && r.era < 4) bad.push(`the eras stopped at ${r.era}`);
+      if (!low) { await ev(`document.querySelector('[data-lite-switch]').click()`); if (!await until(`!document.querySelector('#flat').hidden && document.querySelector('#gl').hidden`, 3000)) bad.push('low graphics did not come on in the middle of a game'); else await ev('DFPage.step(.1)'); await ev('C2Lite.choose(false)'); }
+    }
+  } catch (e) { bad.push(e.message); }
+  finally { if (c) try { await c.send('Page.close'); } catch (e) {} if (srv) { srv.close(); srv.closeAllConnections(); } }
+  if (bad.length) bad.forEach(b => console.log('WARN deep fried chess: ' + b)); else console.log('ok   deep fried chess: starts on a desktop and a phone, all five eras, the trial, the motorcade and low graphics in the middle of a game run without errors');
+}
+
 async function runtimeCheck(game, chrome) {
   const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' });
   const target = await res.json();
@@ -879,7 +909,7 @@ if (!failed) {
     // a last guard: a stuck browser must stop a deploy with a reason, not leave it running for ever
     const MAX = Number(process.env.CHECK_MAX_MIN || 40);
     setTimeout(() => { fail('chess-two', `the browser checks were still running after ${MAX} minutes, so they were stopped`); chrome.proc.kill(); process.exit(1); }, MAX * 60000).unref();
-    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); await bossCheck(chrome); await offlineCheck(chrome); await liteCheck(chrome); await studyCheck(chrome); } }
+    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); await bossCheck(chrome); await offlineCheck(chrome); await liteCheck(chrome); await deepFriedCheck(chrome); await studyCheck(chrome); } }
     finally { chrome.proc.kill(); setTimeout(() => rmSync(chrome.prof, { recursive: true, force: true }), 500); }
   }
 }
