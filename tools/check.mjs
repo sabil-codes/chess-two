@@ -18,7 +18,7 @@
 //      and (v4.2) on the website itself: the home page, a puzzle's solution, and the Shop's board previews
 //      and (v4.9) the pictures in site/art load on the Battle Pass, story, Shop, home and wrong-address pages
 //      and (v4.4) every 3D player model loads in Chrome, the sounds build, and the Sound button mutes sounds and voices
-//      and the weekly boss (bossCheck) and offline play (offlineCheck), which only warn
+//      and the weekly boss (bossCheck) and offline play (offlineCheck) and low graphics (liteCheck), which only warn
 //   4. any test files in engine/ (engine/*.test.js) pass under node --test
 // Exit code 0 = all good, 1 = something failed (details printed).
 
@@ -712,6 +712,49 @@ async function offlineCheck(chrome) {
   finally { rm(flag, { force: true }); if (c) try { await c.send('Page.close'); } catch (e) {} if (srv) { srv.close(); srv.closeAllConnections(); } }
 }
 
+// low graphics in a real browser: nothing heavy is downloaded, pages fit a phone, no fighters beside the board, a game starts,
+// and the switch turns it off again. Only warns.
+async function liteCheck(chrome) {
+  const { createRequire } = await import('node:module'), req = createRequire(import.meta.url), bad = [], got = [];
+  let srv = null, c = null, here = '';
+  try {
+    const app = req(join(ROOT, 'server', 'app.js')).createApp({ dbPath: ':memory:', community: false }); srv = app.app.listen(0, '127.0.0.1');
+    await new Promise(r => srv.once('listening', r)); const base = `http://127.0.0.1:${srv.address().port}`;
+    const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' }); c = await cdp((await res.json()).webSocketDebuggerUrl);
+    c.on(m => {
+      if (m.method === 'Network.requestWillBeSent') got.push(m.params.request.url.replace(base, ''));
+      else if (m.method === 'Runtime.exceptionThrown') bad.push(here + ': ' + (m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text).slice(0, 200));
+    });
+    await c.send('Runtime.enable'); await c.send('Page.enable'); await c.send('Network.enable'); await c.send('Network.setBypassServiceWorker', { bypass: true });
+    const ev = async x => (await c.send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: x })).result.value;
+    const until = async (x, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await ev(x)) return true; } catch (e) {} await new Promise(r => setTimeout(r, 150)); } return false; };
+    for (const [W, H, dpr] of [[390, 844, 2], [1280, 800, 1]]) {
+      await c.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: dpr, mobile: dpr > 1 });
+      for (const u of ['/', '/play', '/story', '/shop', '/character']) {
+        here = u + ' at ' + W; await c.send('Page.navigate', { url: base + u + '?lite=1' });
+        if (!await until(`document.documentElement.classList.contains('lite') && !!document.getElementById('lite-switch')`, 12000)) { bad.push(here + ': low graphics did not come on'); continue; }
+        await new Promise(r => setTimeout(r, 500));
+        if (await ev('document.documentElement.scrollWidth > innerWidth + 1')) bad.push(here + ': wider than the screen');
+      }
+      here = 'the board at ' + W; await c.send('Page.navigate', { url: base + '/chess-two/?vs=easy&lite=1' });
+      if (!await until('!!(window.ChessTwo && ChessTwo.booted)', 15000)) bad.push(here + ': did not load');
+      else {
+        await ev('ChessTwo.startGame()'); await new Promise(r => setTimeout(r, 2000));
+        if (await ev(`document.body.classList.contains('avs')`)) bad.push(here + ': there is room kept for the fighters');
+        if (!await until('ChessTwo.G.pieces.length === 32', 5000)) bad.push(here + ': the game did not start');
+        if (await ev('document.documentElement.scrollWidth > innerWidth + 1')) bad.push(here + ': wider than the screen');
+      }
+    }
+    const heavy = [...new Set(got.filter(u => /^\/(?:vendor\/three|(?:landing|board|pieces|arena|fight|motion|avatar|boss)3d\.js|avatars3d\/[^?]*\.(?:glb|bin)|story\/(?:kit|stage|sets|film)\.js)/.test(u)))];
+    if (heavy.length) bad.push('downloaded all the same: ' + heavy.slice(0, 6).join(', '));
+    here = 'switching off'; await c.send('Page.navigate', { url: base + '/about' }); await until(`!!document.getElementById('lite-switch')`, 8000);
+    await ev(`document.getElementById('lite-switch').click()`);
+    if (!await until(`!!document.getElementById('lite-switch') && !document.documentElement.classList.contains('lite')`, 12000)) bad.push('the switch in the footer did not turn it off');
+  } catch (e) { bad.push(e.message); }
+  finally { if (c) try { await c.send('Page.close'); } catch (e) {} if (srv) { srv.close(); srv.closeAllConnections(); } }
+  if (bad.length) bad.forEach(b => console.log('WARN low graphics: ' + b)); else console.log('ok   low graphics: six pages on a phone and a desktop, no 3D downloaded, no fighters, and the switch turns it off');
+}
+
 async function runtimeCheck(game, chrome) {
   const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' });
   const target = await res.json();
@@ -759,7 +802,7 @@ if (!failed) {
   if (!CHROME) { console.log('WARN: no Chrome found, skipped the runtime check (set CHROME_PATH)'); }
   else {
     const chrome = await startChrome();
-    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); await bossCheck(chrome); await offlineCheck(chrome); } }
+    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); await bossCheck(chrome); await offlineCheck(chrome); await liteCheck(chrome); } }
     finally { chrome.proc.kill(); setTimeout(() => rmSync(chrome.prof, { recursive: true, force: true }), 500); }
   }
 }

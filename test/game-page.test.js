@@ -30,7 +30,7 @@ class El {
 for (const k of ['append', 'prepend', 'before', 'after', 'insertBefore', 'insertAdjacentElement', 'replaceChildren', 'animate']) El.prototype[k] = function(){};
 
 // api: what the site answers, by path
-async function page(t, search, api){
+async function page(t, search, api, first){
   const ids = {}, sockets = [], calls = [], el = id => ids[id] = ids[id] || new El('div', id), timers = new Set();
   for (const m of HTML.matchAll(/<(\w+)([^>]*?)\sid="([^"]+)"([^>]*)>/g)){ const e = ids[m[3]] = new El(m[1], m[3]); e.hidden = /\shidden\b/.test(m[2] + m[4]); }
   const document = Object.assign(new El('document'), { getElementById: el, createElement: x => new El(x), createElementNS: (n, x) => new El(x), createTextNode: () => new El('text'), documentElement: new El('html'), body: new El('body'), head: new El('head'), hidden: false, activeElement: null, fonts: { ready: Promise.resolve(), load: async () => [] }, readyState: 'complete', cookie: '' });
@@ -49,6 +49,7 @@ async function page(t, search, api){
     addEventListener: win.addEventListener.bind(win), removeEventListener(){}, dispatchEvent(){}, scrollTo(){} };
   g.sessionStorage = g.localStorage; g.window = g.self = g.globalThis = g;
   t.after(() => { for (const k of timers) clearTimeout(k); g.requestAnimationFrame = g.setTimeout = () => 0; });
+  if (first) first(g);
   vm.createContext(g);
   vm.runInContext(file('engine/engine.js'), g); vm.runInContext(file('engine/ai.js'), g);
   vm.runInContext([...HTML.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).sort((a, b) => b.length - a.length)[0], g, { filename: 'chess-two/index.html' });
@@ -191,4 +192,10 @@ test('a challenge on the game page: the card hears about the game, and an accept
   assert.equal(o.skip({ ...c, from: BOB, mode: 'turns', rated: true }), true, 'a rematch is on the result card'); assert.equal(o.skip(c), false);
   o.go(c); await until(() => p.sockets.length === 2, 'the challenge\u2019s own connection'); p.sockets[1].onopen(); p.sockets[1].get({ t: 'hello', game: null }); assert.deepEqual(p.sockets[1].sent, [{ t: 'join', challenge: 'c7' }]); assert.equal(o.waiting(), 'c7');
   p.sockets[1].get({ t: 'waiting', c: { ...c, status: 'accepted' } }); assert.equal(p.text('ov-text'), 'waiting');
+});
+
+test('low graphics and effects off keep the words: who is in check is never only decoration', async t => {
+  const p = await page(t, '?vs=pvp', { '/api/session': { user: null } }, g => { g.C2LITE = true; }); p.g.SquarelessCalls = CALLS; const w = writing(p);
+  p.g.ChessTwo.startGame(); await until(() => p.st.running && p.g.ChessTwo.booted, 'the game'); await sleep(100); p.g.ChessTwo.G.resign('b');
+  assert.ok((await w.find(/^RESIGNED$/)).y < 4); assert.equal((await w.find(/wins/)).t, 'White wins');
 });

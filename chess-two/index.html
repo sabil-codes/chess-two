@@ -219,7 +219,7 @@ button.danger{background:var(--hit);color:#fff;border-color:transparent}
 .netcode{font-weight:700;color:var(--ink);letter-spacing:.08em}
 .tag{margin:0 0 14px;color:var(--muted);font-size:15px;line-height:1.4}
 
-#fx-toggle,#music-btn{width:100%}
+#fx-toggle,#music-btn,#lite-btn{width:100%}
 /* FX: slow ambient light drifting behind the page (decorative, never takes clicks) */
 body::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;
   background:radial-gradient(38% 34% at 28% 30%,rgba(37,85,74,.2),transparent 70%),radial-gradient(34% 40% at 76% 68%,rgba(181,134,31,.13),transparent 70%),radial-gradient(28% 30% at 62% 18%,rgba(37,85,74,.13),transparent 70%);
@@ -422,7 +422,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
           <button id="pause">Pause</button>
         </div>
         <div class="row"><button id="sound" aria-pressed="true">Sound on</button><button id="fx-toggle" aria-pressed="true">Effects on</button></div>
-        <div class="row"><button id="music-btn" aria-pressed="true">Music on</button></div>
+        <div class="row"><button id="music-btn" aria-pressed="true">Music on</button><button id="lite-btn" aria-pressed="false" hidden>Low graphics off</button></div>
       </div>
       <div class="ranked" id="ranked" hidden>
         <h2 id="rk-title">Ranked</h2>
@@ -561,6 +561,9 @@ const GL = {k:'\u265A',q:'\u265B',r:'\u265C',b:'\u265D',n:'\u265E',p:'\u265F'};
 const GFONT = '"Segoe UI Symbol","Apple Symbols","DejaVu Sans","Noto Sans Symbols 2",serif';
 const AI = window.ChessTwoAI;
 const DIFF = AI.LEVELS;
+// low graphics (site/lite-head.js): flat board, no scenery, no boxing beside it, and only as many frames as the game needs
+const LITE = !!window.C2LITE;
+let liteAt = -1e9, liteTouch = 0, liteGap = 16, liteSlow = false, liteSkip = false; // see liteDue()
 const C = {felt:'#3a5675',felt2:'#1d2b40',ivory:'#f2eee2',ebony:'#2a2521',brass:'#c4952b',hit:'#e0533d',chalk:'rgba(240,236,220,'};
 
 // the engine reports sounds and bursts by name; the page picks the colours
@@ -740,7 +743,7 @@ window.addEventListener('keydown', e => {
   if (e.key === 'Escape'){ st.sel = null; st.aim = null; }
   else if (e.key === ' '){ e.preventDefault(); togglePause(); }
   else if ((e.key === 'n' || e.key === 'N') && !(NET && NET.role !== 'host')) startGame();
-  else if (e.key === 'v' || e.key === 'V') setView(VIEW === '3d' ? '2d' : '3d',true);
+  else if (e.key === 'v' || e.key === 'V') setView(VIEW === '3d' ? '2d' : '3d',!LITE);
   else if ((e.key === 'e' || e.key === 'E') && live() && qteMine()){ const q = st.qte.takers.find(z => z.alive && !z.mv); if (q) qteTry(q); }
 });
 
@@ -785,15 +788,29 @@ function drawInfluence(p, x, y, alpha, a){
 function resize(){
   const r = canvas.getBoundingClientRect();
   if (!r.width) return;
-  dpr = window.devicePixelRatio || 1;
+  dpr = Math.min(window.devicePixelRatio || 1, LITE ? 1.5 : 9);
   canvas.width = Math.round(r.width*dpr); canvas.height = Math.round(r.width*dpr);
-  U = r.width/N;
+  U = r.width/N; liteAt = -1e9; // a new size is an empty canvas: draw at once
 }
 new ResizeObserver(resize).observe(canvas);
 
 // the board: an open field of deep blue, no squares; only faint dots where the old grid crossed
+let liteField = null; // low graphics: the empty board, painted once and copied after that
 function boardBg(dots){
   if (FLAT) return; // the 3D slab draws its own field
+  if (LITE && dots === 1){
+    const px = Math.round(U*N*dpr), key = [px,BOARD,C.felt,C.felt2,C.chalk].join();
+    if (!liteField || liteField.key !== key){
+      const c = document.createElement('canvas'), keep = ctx; c.width = c.height = px; c.key = key;
+      ctx = c.getContext('2d'); ctx.scale(px/(U*N),px/(U*N));
+      try { paintBg(1); } finally { ctx = keep; }
+      liteField = c;
+    }
+    ctx.drawImage(liteField,0,0,U*N,U*N); return;
+  }
+  paintBg(dots);
+}
+function paintBg(dots){
   const g = ctx.createRadialGradient(U*4,U*4,U*.4,U*4,U*4,U*6.3);
   g.addColorStop(0,C.felt); g.addColorStop(1,C.felt2);
   ctx.fillStyle = g; ctx.fillRect(0,0,U*N,U*N);
@@ -1759,7 +1776,7 @@ function battleTrack(){
 const oppId = () => STORY ? STORY.o.id : (!NET && st.mode !== 'pvp' && RIVAL) ? RIVAL : '';
 const artURL = id => { const A = window.SquarelessArt, e = A && A[id]; return e ? (ON_SITE ? '/art/' : '../site/art/') + id + '.' + e : ''; };
 function vsSplash(){
-  const wrap = document.querySelector('.boardwrap'); if (!wrap || NET || coachable()) return; // a first game opens on a clear board
+  const wrap = document.querySelector('.boardwrap'); if (!wrap || NET || LITE || coachable()) return; // a first game opens on a clear board
   const o = oppId(), them = el('name-b').textContent || 'Computer', pic = o ? (artURL('poses/' + o + '-intro') || artURL('portraits/' + o) || (STORY && STORY.o.place ? (ON_SITE ? '/' : '../site/') + 'story/faces/' + o + '.webp' : '')) : '';
   const d = document.createElement('div'); d.className = 'vs';
   d.innerHTML = '<div class="band"></div>' + (pic ? '<img alt="" onerror="this.remove()" src="' + pic + '">' : '') + '<div class="txt"><b>' + C2esc(el('name-w').textContent || 'You') + '</b><i>VS</i><b>' + C2esc(them) + '</b></div>';
@@ -1782,7 +1799,7 @@ function resultFX(result){
   if (cls !== result) el('overlay').dataset.result = cls;   // two players on one screen: somebody won, so it reads as a win
   w.className = 'ov-word ' + cls; w.hidden = false;
   w.innerHTML = [...word].map((c, i) => `<span style="--i:${i}">${c === ' ' ? '&nbsp;' : c}</span>`).join('');
-  const n = cls === 'won' ? 34 : cls === 'lost' ? 22 : 0, cols = ['#f1c96a','#5aa9ff','#e8404a','#5ef0c8','#b37cff','#ffffff'];
+  const n = LITE ? 0 : cls === 'won' ? 34 : cls === 'lost' ? 22 : 0, cols = ['#f1c96a','#5aa9ff','#e8404a','#5ef0c8','#b37cff','#ffffff'];
   r.className = 'ov-rain ' + cls;
   r.innerHTML = Array.from({length:n}, (_, i) => { const coin = cls === 'won' && i % 3 === 0, sz = coin ? 12 : 5 + (i * 7) % 6;
     return `<i class="${coin ? 'coin' : ''}" style="--x:${(i * 37 + 11) % 100}%;--s:${sz}px;--c:${cls === 'lost' ? '#8796ad' : cols[i % cols.length]};--t:${(cls === 'lost' ? 4.5 : 2.2) + (i % 5) * .35}s;--d:${-((i * 0.61) % 3).toFixed(2)}s"></i>`; }).join('');
@@ -2494,7 +2511,7 @@ function bossHp(d){ const p = Math.ceil(d.hp.left/d.hp.max*100); return 'Everyon
 function bossBegin(){
   const g = NET.ranked, id = g.boss.id, bar = el('story-banner');
   bar.hidden = false; bar.innerHTML = '<b>Weekly boss</b> \u00b7 '+C2esc(g.black.username);
-  loadScript(ASSET('boss3d.js')).then(buddyRefresh).catch(() => {});
+  if (!LITE) loadScript(ASSET('boss3d.js')).then(buddyRefresh).catch(() => {});
   loadScript(ASSET('bosses.js')).then(() => {
     const B = window.SquarelessBosses.map[id], V = window.SquarelessVoices; if (!B) return;
     if (V && V.PROFILES) V.PROFILES['boss-'+id] = B.voice;
@@ -2533,10 +2550,11 @@ let RIVAL = 'magnum'; try { const v = localStorage.getItem('chess-two-rival'); i
   if (!STORY_ID && ['easy','normal','hard','master','pvp'].includes(v)){ st.mode = v; el('mode').value = v; }
   if (!STORY_ID && r !== null && [...el('rival').options].some(o => o.value === r)){ RIVAL = r; try { localStorage.setItem('chess-two-rival',RIVAL); } catch (e) {} } }
 const BATTLE_FPS30 = (() => { try { return matchMedia('(max-width: 860px)').matches || (navigator.deviceMemory && navigator.deviceMemory <= 4); } catch (e) { return true; } })();
-let battleAcc = 1, budTime = 0, emoteAt = 0, rival = null, MY_AV = null, AVSTAGE = null, AVLOAD = null;
+let battleAcc = 1, budTime = 0, emoteAt = 0, rival = null, MY_AV = null, AVSTAGE = LITE ? false : null, AVLOAD = null;
 const AVR = {w:null, b:null}; // built 3D avatars: {key, av}
 const CHS = () => window.ChessTwoCharacters, PLS = () => window.ChessTwoParodyLines, AVS = () => window.ChessTwoAvatars;
 ['calls.js','challenge.js','avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','fight-sfx.js','voices.js','story.js','music.js','art/index.js','after-game.js','watch-share.js'].forEach(f => {
+  if (LITE && /^(?:intros|avatar3d|fight-sfx|art\/index)\.js$/.test(f)) return; // the show, not the game
   const sc = document.createElement('script');
   sc.src = ASSET(f); sc.onload = () => { storyInit(); buddyRefresh(); applyBoard(); }; sc.onerror = () => {};
   document.head.appendChild(sc);
@@ -2568,7 +2586,7 @@ function buddyRefresh(){
   for (const n of ['w','b']){ el('buddy-'+n).hidden = el('bmini-'+n).hidden = !BUD[n]; if (!BUD[n]) BEM[n] = null; }
   // the tier and title under each name, in games against other players
   for (const n of ['w','b']){ const b = BUD[n], k = A && b && b.rank && (NET || n === mySide()) ? A.STEPS[b.rank] : null, t = k && b.title && A.titleMap[b.title]; el('rank-'+n).hidden = !k; if (k) el('rank-'+n).textContent = k.label+(t ? ' \u00b7 '+t.name : ''); }
-  el('battle').hidden = !(BUD.w || BUD.b);
+  el('battle').hidden = LITE || !(BUD.w || BUD.b);
   document.body.classList.toggle('avs', !!(BUD.w || BUD.b) && AVSTAGE !== false); // room for the avatar column (none without WebGL)
   el('rival-wrap').hidden = st.mode === 'pvp' || !!NET || !!STORY;
   el('rival').value = RIVAL;
@@ -2576,7 +2594,7 @@ function buddyRefresh(){
   note.hidden = !rivalOn() && !Object.values(BUD).some(b => b && C && C.costumeMap[b.skin]);
   if (C) note.textContent = STORY ? STORY.o.parody_note : C.PARODY_NOTE;
   if (rivalOn() && !(NET && NET.ranked)) el('name-b').textContent = STORY ? STORY.o.name : C && C.costumeMap[RIVAL] ? C.costumeMap[RIVAL].name : 'Rival';
-  if (A && (BUD.w || BUD.b)) avatarsReady().catch(() => {});
+  if (A && (BUD.w || BUD.b) && !LITE) avatarsReady().catch(() => {});
   emoteBar();
 }
 // the emotes you can use: the four basic ones, your packs, and a parody skin's catchphrase
@@ -2607,6 +2625,7 @@ function playEmote(side, id, say){
   if (!E0 || !BUD[side]) return;
   BEM[side] = {pose:E0.pose, t:0};
   SFX('emote');
+  if (LITE && !say) say = E0.icon+' '+E0.label; // nobody stands there to act it out
   if (say) bubble(side, say);
 }
 const bubT = {w:0, b:0};
@@ -2843,12 +2862,12 @@ function setView(v, save){
   load3d().then(() => {
     if (VIEW !== '3d' || B3) return;
     let b = null;
-    try { b = window.ChessTwoBoard3D.create(canvas.parentNode,{N, surface:1024, onLost:() => view3dFailed('3D view stopped (graphics reset). Back to 2D.')}); } catch (e) { b = null; }
+    try { b = window.ChessTwoBoard3D.create(canvas.parentNode,{N, surface:LITE ? 512 : 1024, low:LITE, onLost:() => view3dFailed('3D view stopped (graphics reset). Back to 2D.')}); } catch (e) { b = null; }
     if (!b) return view3dFailed('3D needs WebGL, which this browser has off. Showing 2D.');
     B3 = b; syncViewUi();
   }).catch(() => view3dFailed('Couldn\u2019t load the 3D view. Showing 2D.'));
 }
-for (const b of document.querySelectorAll('#viewsw button')) b.addEventListener('click', () => setView(b.dataset.view,true));
+for (const b of document.querySelectorAll('#viewsw button')) b.addEventListener('click', () => setView(b.dataset.view,!LITE));
 // how a piece looks right now: dimmed while resting, ready to launch, or its cooldown (0..1, -1 for none)
 function look3d(p){
   let ready = 0, cd = -1;
@@ -3030,7 +3049,7 @@ const hashCode = (location.hash.match(/^#play-([a-z0-9]{5})$/) || [])[1];
 const SFX = (n, k) => { if (!soundOn) return; try { window.SquarelessSfx && window.SquarelessSfx.play(n, k); } catch (e) {} };
 const FX = (() => {
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let on = true; try { on = localStorage.getItem('chess-two-fx') !== 'off'; } catch (e) {}
+  let on = !LITE; if (!LITE) try { on = localStorage.getItem('chess-two-fx') !== 'off'; } catch (e) {}
   const INK_T = 2.6, TAU = Math.PI*2;
   const SIDE = {w:{core:'242,238,226',halo:'255,236,190'}, b:{core:'16,12,10',halo:'196,149,43'}};
   let T = 0, arr = null, shakeA = 0, sweep = null, lastTurn = null, lastOver = null, lastCk = {w:false,b:false};
@@ -3153,6 +3172,7 @@ const FX = (() => {
     }
     if (callOn) callOn.step(dt);
     lastOver = st.over;
+    if (LITE){ rings.length = flashes.length = stains.length = shards.length = sparks.length = pix.length = inks.length = shakeA = 0; sweep = null; return; } // the sounds and the words (callOn) stay, the show goes
     if (sweep && (sweep.t += dt) > 1.1) sweep = null;
     shakeA = Math.max(0,shakeA-dt*.45);
     const dec = q => (q.life -= dt) > 0;
@@ -3355,12 +3375,12 @@ const FX = (() => {
   }
   function pieceOut(){ ctx.restore(); }
   function set(v){
-    on = v; try { localStorage.setItem('chess-two-fx',on ? 'on' : 'off'); } catch (e) {}
+    on = v; if (!LITE) try { localStorage.setItem('chess-two-fx',on ? 'on' : 'off'); } catch (e) {}
     document.documentElement.classList.toggle('fx-off',!on);
     const b = el('fx-toggle'); if (b){ b.textContent = on ? 'Effects on' : 'Effects off'; b.setAttribute('aria-pressed',String(on)); }
   }
   const b = el('fx-toggle'); if (b) b.addEventListener('click',() => set(!on));
-  set(on);
+  set(on); if (LITE && b) b.hidden = true; // Low graphics has its own button (site/lite.js)
   // for the checks: how many 8-bit bits and callouts are live, and a demo burst (a streak and a check)
   const stats = () => ({pix: pix.length, calls: callOn ? callOn.list.length : 0, texts: callOn ? callOn.list.map(c => c.text) : [], list: callOn ? callOn.list : []});
   function demo(){ const n = N/2; bits(n,n,46,6,PAL8,1.1,.13,0); bits(n,n,110,7,PAL8,2.2,.12,4.5); call('check','b'); call('streak','w',2); shakeA = Math.max(shakeA,.22); }
@@ -3370,6 +3390,7 @@ const FX = (() => {
 
 // ================= clips: share a capture or a finished game as a short video (site/clip-ui.js, clip.js, clip-video.js) =================
 // Visual only. The tape keeps where the pieces were, as numbers; a video is drawn from it only when one is asked for.
+if (ON_SITE) loadScript(ASSET('lite.js')).catch(() => {}); // the Low graphics button, and the offer on a slow device
 if (ON_SITE) loadScript(ASSET('offline.js')).catch(() => {}); // playing with no connection
 let CLIPS = null;
 // what a clip shows besides the pieces: the names, the players' looks, the kit and the board, as they are right now
@@ -3388,10 +3409,22 @@ loadScript(ASSET('clip.js')).then(() => loadScript(ASSET('clip-ui.js'))).then(()
 
 // ================= loop =================
 let last = performance.now();
+// low graphics: the game itself runs on every frame, but the picture is drawn again only when it can have changed: at full
+// speed while something moves or is being aimed, 12 times a second in a quiet real-time game, 4 times in a quiet turn game
+// (the clocks). On a device that can't keep up, every other picture of a moving board is left out too.
+if (LITE) for (const n of ['pointermove','pointerdown','pointerup','keydown','resize','click']) addEventListener(n,() => { liteTouch = performance.now(); },{capture:true, passive:true});
+function liteDue(t, gap){
+  const now = performance.now();
+  if (boot < 1 || st.aim || st.qte || st.cq || st.msg || st.count > 0 || parts.length || COACH || (callOn && callOn.list.length) || anyMoving()) liteTouch = now;
+  const busy = now-liteTouch < 400;
+  if (busy && st.running && !document.hidden && (liteGap += (Math.min(100,gap)-liteGap)*.04) > 26) liteSlow = true;
+  if (busy ? liteSlow && (liteSkip = !liteSkip) : t-liteAt < (st.running && !st.over && !st.paused && !turns() ? 80 : 240)) return false;
+  liteAt = t; return true;
+}
 const attackKey = (e, m) => pieces.indexOf(e)+'>'+pieces.indexOf(m);
 function allAttackPairs(){ return attacksOn('w').concat(attacksOn('b')); }
 function frame(t){
-  const dt = Math.min(.05,(t-last)/1000); last = t;
+  const gap = t-last, dt = Math.min(.05,gap/1000); last = t;
   if (boot < 1){ boot = Math.min(1,boot+dt/BOOT_T); if (boot >= 1) introDone(); }
   if (!(NET && NET.role !== 'host') && st.running && !st.paused && !st.over) update(dt);
   const movingNow = anyMoving();
@@ -3435,8 +3468,9 @@ function frame(t){
   buddyTick(dt);
   if (CLIPS) try { CLIPS.tick(dt); } catch (e) { CLIPS = null; }
   if (st.msg){ st.msg.t -= dt; if (st.msg.t <= 0) st.msg = null; }
-  draw(); ui();
-  if (COACH){ COACH.tick(dt); if (!B3){ ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0); COACH.draw(ctx,U); ctx.restore(); } }
+  const show = !LITE || liteDue(t,gap);
+  if (show){ draw(); ui(); }
+  if (COACH){ COACH.tick(dt); if (show && !B3){ ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0); COACH.draw(ctx,U); ctx.restore(); } }
   requestAnimationFrame(frame);
 }
 buildParams(); setup(); setNames(); resize(); netUi();
@@ -3452,7 +3486,7 @@ window.ChessTwo = {G, startGame, overPose, get P(){ return P; }, setP, set mode(
 {
   const q = new URLSearchParams(location.search).get('view');
   let v = q === '3d' || q === '2d' ? q : '2d';
-  if (!q) try { v = localStorage.getItem(VIEW_KEY) === '3d' ? '3d' : '2d'; } catch (e) {}
+  if (!q && !LITE) try { v = localStorage.getItem(VIEW_KEY) === '3d' ? '3d' : '2d'; } catch (e) {}
   if (v === '3d') setView('3d');
 }
 if (!(window.claude && window.claude.use)) document.querySelectorAll('.in-claude').forEach(n => n.hidden = true);

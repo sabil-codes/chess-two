@@ -13,7 +13,7 @@
   var open = false;
   function script(f){ return new Promise(function(ok, bad){ var s = doc.createElement('script'); s.src = url(f); s.onload = ok; s.onerror = bad; doc.head.appendChild(s); }); }
   function need(){
-    return Promise.resolve().then(function(){ return root.ChessTwoAvatars ? 0 : script('avatars.js'); }).then(function(){ return root.THREE ? 0 : script('vendor/three.min.js'); }).then(function(){ return root.ChessTwoAvatar3D ? 0 : script('avatar3d.js'); });
+    return Promise.resolve().then(function(){ return root.ChessTwoAvatars ? 0 : script('avatars.js'); }).then(function(){ return root.THREE || root.C2LITE ? 0 : script('vendor/three.min.js'); }).then(function(){ return root.ChessTwoAvatar3D ? 0 : script('avatar3d.js'); });
   }
   var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var sfx = function(n, k){ try { root.SquarelessSfx.play(n, k); } catch (e) {} };
@@ -46,7 +46,7 @@
       '<div class="rku-b rku-late"><button type="button" class="go">Nice</button><a href="/character">Open the avatar creator</a></div></div><div class="rku-flash"></div>';
     doc.body.appendChild(box);
     var cv = box.querySelector('canvas'), x = cv.getContext('2d'), go = box.querySelector('.go'), before = doc.activeElement, done, over = new Promise(function(ok){ done = ok; }), alive = true;
-    var stage = null; try { stage = A3 && root.THREE ? (A3.createStage(root.THREE) || A3.pictureStage()) : null; } catch (e) {}
+    var stage = null; try { stage = A3 && (root.THREE || A3.lite) ? (A3.createStage(root.THREE) || A3.pictureStage()) : null; } catch (e) {}
     var plain = function(tier, color){ return A.sanitize(Object.assign({}, spec, { tier: tier, color: color, skin: '', mix: {}, idle: '' })); };
     var oldAv = stage ? A3.build(root.THREE, plain(a.tier, 0), A) : null, newAv = stage ? A3.build(root.THREE, plain(b.tier, newTier ? 0 : Math.max(0, have - 1)), A) : null;
     var close = function(){ if (!alive) return; alive = false; open = false; doc.removeEventListener('keydown', key, true); box.remove(); [oldAv, newAv].forEach(function(v){ if (v) v.dispose(); }); if (stage && stage.dispose) stage.dispose(); if (before && before.focus) before.focus(); done(true); };

@@ -27,6 +27,7 @@ const { createBoss } = require('./boss.js');
 const { createAssets, smallJson } = require('./assets.js');
 const { offlineRouter } = require('./offline.js');
 const { tiersRouter } = require('./tiers.js');
+const lite = require('./lite.js');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -59,6 +60,7 @@ function createApp(opts = {}){
 
   app.use('/api', smallJson);
   app.get('/api/health', (req, res) => res.json({ ok: true }));
+  app.post('/api/lite', lite.set); // low graphics on this device
   app.use('/api', authRouter(db, opts));
   app.use('/api/rules', rulesRouter(db));
   app.use('/api', statsRouter(db));

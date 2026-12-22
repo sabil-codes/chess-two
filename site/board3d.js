@@ -277,17 +277,17 @@
     opts = opts || {};
     const T = root.THREE;
     if (!T || !T.WebGLRenderer || !host) return null;
-    const N = opts.N || 8, H0 = N / 2;
+    const N = opts.N || 8, H0 = N / 2, LOW = !!opts.low; // low graphics: no smoothing, no floor, no dust or sparks, one pixel for one pixel
     const canvas = document.createElement('canvas');
     canvas.className = 'b3d';
     canvas.setAttribute('aria-hidden', 'true');
-    const attrs = { alpha: false, antialias: true, depth: true, stencil: false, powerPreference: 'high-performance' };
+    const attrs = { alpha: false, antialias: !LOW, depth: true, stencil: false, powerPreference: LOW ? 'default' : 'high-performance' };
     let gl = null;
     try { gl = canvas.getContext('webgl2', attrs); } catch (e) { gl = null; }
     if (!gl) return null;
     let renderer;
-    try { renderer = new T.WebGLRenderer({ canvas, context: gl, antialias: true }); } catch (e) { return null; }
-    renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, 2));
+    try { renderer = new T.WebGLRenderer({ canvas, context: gl, antialias: !LOW }); } catch (e) { return null; }
+    renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, LOW ? 1 : 2));
     renderer.outputColorSpace = T.LinearSRGBColorSpace; renderer.setClearColor(new T.Color().setHex(0x050b0a, T.LinearSRGBColorSpace), 1);
     host.insertBefore(canvas, host.firstChild);
 
@@ -314,7 +314,7 @@
     surface.width = surface.height = SURF;
     const surfaceCtx = surface.getContext('2d');
     const surfTex = new T.CanvasTexture(surface);
-    surfTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    surfTex.anisotropy = LOW ? 1 : Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
     // ---- the slab ----
     const waves = [0, 1, 2, 3].map(() => new T.Vector4(0, 0, -99, 0));
@@ -333,7 +333,7 @@
     const under = new T.Mesh(new T.PlaneGeometry(20, 20).rotateX(-Math.PI / 2).translate(0, -1.15, 0),
       new T.MeshBasicMaterial(Object.assign({ map: GLOW, color: col('#2fd3b4'), opacity: 0.32 }, add)));
     under.renderOrder = -4;
-    scene.add(floor, under, sides, board);
+    scene.add(floor, under, sides, board); floor.visible = under.visible = !LOW;
 
     // ---- the two avatars (site/avatar3d.js), battle style: yours near the left corner seen from behind, your
     // opponent beyond the far right corner facing you. The page owns them; we only stand them here and light them.
@@ -383,7 +383,7 @@
       scene.add(m);
       return g;
     }
-    const DUST = 130, dust = points(DUST, 14), dseed = [];
+    const DUST = LOW ? 0 : 130, dust = points(DUST, 14), dseed = [];
     const dustCols = [col('#2fd3b4'), col('#f1c96a')];
     for (let i = 0; i < DUST; i++) {
       const c = dustCols[Math.random() < 0.7 ? 0 : 1];
@@ -395,6 +395,7 @@
     const SP = 360, sparks = points(SP, 30), sv = new Float32Array(SP * 3);
     let spi = 0;
     function emit(x, y, z, c, n, sp, up) {
+      if (LOW) return;
       const pos = sparks.attributes.position, cc = sparks.attributes.aCol, life = sparks.attributes.aLife, size = sparks.attributes.aSize;
       for (let k = 0; k < n; k++) {
         const i = spi = (spi + 1) % SP, th = rnd(0, TAU), ph = rnd(-0.3, 1.2), v = sp * rnd(0.3, 1);
@@ -412,6 +413,7 @@
     });
     let fi = 0, shakeK = 0;
     function impact(x, y, z, c, s) {
+      if (LOW) return;
       emit(x, y, z, c, Math.round(16 + 40 * s), 2.5 + 4 * s, 1.4);
       const f = flashes[fi = (fi + 1) % flashes.length];
       f.position.set(x, y, z); f.userData.t = 0; f.userData.s = 1.6 + 3.5 * s;
@@ -430,8 +432,8 @@
         uniforms: { uTime, uGlitch: { value: 0 }, uAlpha: { value: 1 }, uDis: { value: 0 }, uFlash: { value: 0 }, uSeed: { value: seed }, uHit: { value: 0 },
           uRise: { value: 9 }, uSolid: { value: style.solid }, uScan: { value: style.scan }, uFr: { value: style.fr }, uPulse: { value: style.pulse },
           uA: { value: col(a) }, uB: { value: col(pal[1]) }, uC: { value: col(c) } },
-        vertexShader: HOLO_V, fragmentShader: style.solidMat ? SOLID_F : HOLO_F, side: T.DoubleSide
-      }, style.solidMat ? { transparent: true, depthWrite: true } : add));
+        vertexShader: HOLO_V, fragmentShader: style.solidMat || LOW ? SOLID_F : HOLO_F, side: T.DoubleSide
+      }, style.solidMat || LOW ? { transparent: true, depthWrite: true } : add));
     }
     const padGeo = new T.PlaneGeometry(1.7, 1.7).rotateX(-Math.PI / 2);
     const coneGeo = new T.CylinderGeometry(0.3, 0.44, 1.8, 32, 1, true).translate(0, 0.9, 0);

@@ -14,7 +14,7 @@
     var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     var stage = null, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.C2.ready(function(user){
-      stage = A3 && T ? (A3.createStage(T) || A3.pictureStage()) : null;
+      stage = A3 && (T || A3.lite) ? (A3.createStage(T) || A3.pictureStage()) : null;
       var mine = A.specFor(user ? user.username : guestSeed(), 0), go = function(){ dock(mine); };
       if (user && window.C2.api) window.C2.api('/api/me/buddy').then(function(r){ if (r && r.buddy) mine = A.sanitize(r.buddy); go(); }, go);
       else go();

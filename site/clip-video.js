@@ -63,7 +63,7 @@
     const K = C(), P = K.plan(job.tape, job.list, { me: job.me, game: job.game, fight: 1.8 }), out = canvasOf(W, H), x = out.getContext('2d', { alpha: false }), S = W / 720;
     const them = job.me === 'w' ? 'b' : 'w';
     try { await within(document.fonts.load('700 40px "Chakra Petch"'), 1500); } catch (e) {}
-    try { await need('THREE', 'vendor/three.min.js'); await need('ChessTwoBoard3D', 'board3d.js'); } catch (e) {}
+    if (!root.C2LITE) try { await need('THREE', 'vendor/three.min.js'); await need('ChessTwoBoard3D', 'board3d.js'); } catch (e) {}
     let view = null; const T = root.THREE;
     if (T && root.ChessTwoBoard3D && root.ChessTwoBoard3D.clips) try { view = root.ChessTwoBoard3D.create(document.createElement('div'), { size: { width: W, height: H }, surface: 1024 }); } catch (e) { view = null; }
     let ring = null; try { ring = await fighters(job, P, W, H); } catch (e) { ring = null; }
@@ -161,7 +161,7 @@
 
   // ================= the two players =================
   async function fighters(job, P, W, H){
-    const shot = P.shots.find(s => s.kind === 'fight'); if (!shot || !job.looks || !job.looks.w || !job.looks.b) return null;
+    const shot = P.shots.find(s => s.kind === 'fight'); if (root.C2LITE || !shot || !job.looks || !job.looks.w || !job.looks.b) return null;
     await need('ChessTwoAvatars', 'avatars.js'); await need('ChessTwoAvatar3D', 'avatar3d.js');
     const T = root.THREE, A = root.ChessTwoAvatars, A3 = root.ChessTwoAvatar3D, them = job.me === 'w' ? 'b' : 'w'; if (!T) return null;
     const look = s => { const l = job.looks[s]; return l.username ? A.specFor(l.username) : l; }; // only a name: that player's own generated look

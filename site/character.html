@@ -295,7 +295,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   const end = () => { drag = null; cv.classList.remove('drag'); };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   $('turn').addEventListener('click', () => { view = view === 'back' ? 'front' : 'back'; yaw = null; });
-  const stage = A3 && window.THREE ? (A3.createStage(window.THREE) || A3.pictureStage()) : null;
+  const stage = A3 && (window.THREE || A3.lite) ? (A3.createStage(window.THREE) || A3.pictureStage()) : null;
   let av = null, coming = null, timer = 0;
   // the old avatar stays up until the new one is ready, so nothing blinks while you slide
   function rebuild(){
@@ -304,7 +304,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   }
   render();
   if (!stage){ $('say').textContent = 'Your browser can\'t show 3D here, so the preview is off. Your choices still save.'; return; }
-  if (stage.picture) $('say').textContent = 'Your browser can\'t show 3D here, so this is a still picture of your outfit.';
+  if (stage.picture) $('say').textContent = A3.lite ? 'Low graphics is on, so this is a still picture of your outfit.' : 'Your browser can\'t show 3D here, so this is a still picture of your outfit.';
   rebuild();
   let last = performance.now(), W = 0, H = 0;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
