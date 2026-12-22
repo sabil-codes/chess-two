@@ -18,12 +18,13 @@ test('pictures stay small: 60 KB for an item, 150 KB for a banner or backdrop', 
   }
 });
 
-test('every reward of the running season, every story chapter and every piece of Shop gear has a picture', () => {
-  const pack = require('../site/content-pack.js'), A = require('../site/avatars.js'), season = pack.battlepass[pack.site.battlepass.season];
+test('every reward of every season, every story chapter and every piece of Shop gear has a picture', () => {
+  const pack = require('../site/content-pack.js'), A = require('../site/avatars.js');
   const has = (...ids) => ids.some(id => list[id]), missing = [];
-  for (const t of season.tiers) for (const r of [t.free, t.premium]){
+  for (const s of Object.values(pack.battlepass)) for (const t of s.tiers) for (const r of [t.free, t.premium]){
     if (!r) continue;
     const id = r.type === 'coins' ? 'coins' : r.type === 'xp-boost' ? 'xp-boost' : r.id;
+    if (/^skin-/.test(id) && fs.existsSync(path.join(ROOT, 'site/avatars3d/pics', id.replace('-', '_') + '-front.webp'))) continue; // its 3D model's own picture (C2.rewardArt)
     if (!has('rewards/' + id, 'items/' + id, 'items/gear-' + id)) missing.push(id);
   }
   for (const c of pack.story.chapters) if (!has('chapters/' + c.id)) missing.push(c.id);

@@ -120,7 +120,8 @@
     if (!r) return '';
     if (r.type === 'coins') return C2.art('rewards/coins'); if (r.type === 'xp-boost') return C2.art('rewards/xp-boost');
     const id = r.id || String(r.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    return C2.art('rewards/' + id, 'items/' + id, 'items/gear-' + id);
+    // a player look has its own picture already, taken from its 3D model
+    return C2.art('rewards/' + id, 'items/' + id, 'items/gear-' + id) || (/^skin-[a-z]+$/.test(id) ? '/avatars3d/pics/' + id.replace('-', '_') + '-front.webp' : '');
   };
 
   C2.api = async (url, body, method) => {
