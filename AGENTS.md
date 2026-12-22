@@ -85,7 +85,7 @@ There is no build step and no bundler. Vanilla JS, Canvas 2D, no frameworks. No 
 ## Perks, Board Buddies, intros and parody characters (v4)
 
 - `site/perks.js`: perks sold for Coins: emote packs, game-start intros, boards (`board-<id>`), avatar skins (`skin-<id>`), gear (`gear-<id>`) and bundles (`items`: perk ids or `kit:<id>`; the price shrinks by what you own). Server: `server/shop.js` (`/api/shop/perks`, `/api/shop/perks/buy`, `/api/shop/intro`, `/api/shop/board`, `/api/me/buddy`), migrations 009 (`owned_perks`, `users.buddy`, `users.equipped_intro`) and 010 (`users.equipped_board`).
-- `site/avatars.js`: the avatar data (bodies, tones, hair, tiers, skins, gear) and `sanitize()`; everyone starts as a Chud and tiers unlock by online wins (`tierFor(wins)`). Only `OPEN_TONES` skin tones can be picked for now. `site/avatar3d.js` builds the 3D avatar (`build(THREE, spec, avatars)`, `pose(name, t, time)`) and `createStage()` draws one into a 2D canvas. `site/boards.js`: board themes (2D felt and decor, 3D `b3` colours).
+- `site/avatars.js`: the avatar data (bodies, tones, hair, tiers, skins, gear) and `sanitize()`; everyone starts as a Chud and tiers unlock by online wins (`tierFor(wins)`). Every skin tone is open. See "Avatar tiers and the character creator" at the end. `site/avatar3d.js` builds the 3D avatar (`build(THREE, spec, avatars)`, `pose(name, t, time)`) and `createStage()` draws one into a 2D canvas. `site/boards.js`: board themes (2D felt and decor, 3D `b3` colours).
 - `site/characters.js`: the emotes (`EMOTES`, `allowedEmotes`), the parody characters (`COSTUMES`, `PARODY_NOTE`) and the older 2D character drawing. Simulated players get an avatar from `avatars.js specFor(username, tier)` and the basic emotes, never a parody skin. No piercings or earrings anywhere (Yasseen's rule).
 - `site/parody-lines.js`: what Magnum Carlton, Checkcaru Nikimura and Danny Hammer say. They are comic parody: invented names, cartoon looks drawn in code, jokes about public personas only, nothing stated as real misconduct, never a claim to be human. `test/parody-lines.test.js` checks every line; the in-game note is `PARODY_NOTE`.
 - `site/intros.js`: game-start intros; each ends (k = 1) on the board with every piece in place. `node tools/v4-smoke.js` checks every intro and the 2D character drawing without a browser; `test/avatars3d.test.js` builds every 3D avatar and pose.
@@ -169,7 +169,7 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
   normie_m/f/nb, magnum, checkcaru, danny, ray, skin_paleo/labcoat/astro/knight/racer. site/avatar3d.js keeps
   the same API (build, createStage, POSES) but loads the model (vendor/GLTFLoader.js, SkeletonUtils.js) and turns
   the skeleton's bones; av.ready / av.whenReady say when it has loaded, and stage.draw redraws once it has.
-  Tiers 2-5 dye the Normie's clothes (TIER_DYE). Hair/eyes/hair colour no longer change the model.
+  The tiers' own clothes, faces and hair come from site/avatar-looks.js (see the end); TIER_DYE is only the fallback when that file does not load.
 - New parody: Ray Bans-Niemann (skin 'ray', rival 'ray'): huge glasses he swears are totally normal; never admits
   anything (Yasseen's rule).
 - site/sfx.js: Web Audio sound effects; the game page's Sound setting (and localStorage 'squareless-sound') mutes
@@ -284,3 +284,21 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - chess-two/index.html: `fightTick()` watches the pieces and tells the match; `fightGuess()` guesses what a flying piece will
   take so that the punch lands with the capture. They only read the game: never let the match change or delay a move.
 - Tests: `test/fight3d.test.js`. Phones start one quality step lower.
+
+## Avatar tiers and the character creator (Dec 22)
+- Seven tiers by online wins, kept forever: Chud 0, Normie 1, Challenger 5, Master 15, Grandmaster 40, Legend 100, Immortal 250, each with
+  divisions III, II, I (`STEPS`, `rankOf(wins)` in site/avatars.js). Each division opens a colour set. Never sold and never lost. It is a
+  different thing from the seasonal ladder (server/ladder.js, tiers named after pieces): do not mix the names.
+- server/tiers.js: `winsOf` (at most 3 counted wins a day against the same opponent, from the day migration 030 ran), the 12 titles and
+  their feats, `/api/me/rank`, `/api/me/rank/seen`, `/api/titles`, `/api/users/:name/look`. The server checks every saved look again (server/shop.js).
+- site/avatar-looks.js (ChessTwoLooks; avatar3d.js loads it by itself): the clothes are made on the real body. It measures the model at rest,
+  builds shells, sleeves, skirts and capes on the same skeleton, and draws the cloth in shaders (`LOOKS`). So every garment fits every body and
+  build and follows any motion, the ring included. Skirts give way to the legs (`KNEES`), capes fall flat on the floor. Also: stances (`IDLES`),
+  face shapes, builds, skin tones, irises, beards, hair. A new garment is a branch in `dress()` plus its cloth in `LOOKS`; no model files.
+- Hair files site/avatars3d/hair/*.bin and .webp come from the CC0 models: `node tools/avatars/hair.js`.
+- site/avatars3d/pics holds a still of every tier, hairstyle, face, beard and build (lists, and browsers without 3D). Draw them again after a
+  change to the clothes.
+- site/rankup.js: the promotion screen (`SquarelessRankUp.check()`), shown once per step: 3 seconds after a ranked game, or on the next page.
+- A player who never saved an avatar, or saved with "wear my newest outfit" on (`follow`), wears each new outfit as it is earned. Saves from
+  before keep the hair they showed.
+- Tests: test/tiers.test.js, test/avatars3d.test.js.

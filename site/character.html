@@ -23,47 +23,92 @@
 <script src="/vendor/three.min.js" defer></script>
 <script src="/avatars.js" defer></script>
 <script src="/avatar3d.js" defer></script>
+<script src="/rankup.js" defer></script>
 <script src="/sfx.js" defer></script>
 <script src="/voices.js" defer></script>
 <script src="/characters.js" defer></script>
 <script src="/parody-lines.js" defer></script>
 <title>Avatar creator · Squareless Chess</title>
 <style>
-.cc{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;align-items:start;margin-top:22px}
-@media (max-width:820px){.cc{grid-template-columns:minmax(0,1fr)}}
-.cc-stage{position:sticky;top:84px;display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px}
-@media (max-width:820px){.cc-stage{position:static}}
-.cc-stage canvas{width:260px;height:320px;border-radius:14px;cursor:grab;touch-action:pan-y;
-  background:radial-gradient(48% 9% at 50% 88%,rgba(241,201,106,.22),rgba(241,201,106,0) 100%),
-             radial-gradient(circle at 50% 75%,#2c4a42,#101a18 70%)}
-.cc-stage canvas.drag{cursor:grabbing}
-.cc-hint{font-size:12px;color:var(--muted);margin-top:-6px}
+.cc{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:24px;align-items:start;margin-top:18px}
+.cc-stage{position:sticky;top:80px;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px}
+.cc-view{position:relative;width:100%}
+.cc-view canvas{display:block;width:100%;height:min(58vh,540px);border-radius:14px;cursor:grab;touch-action:pan-y;
+  background:radial-gradient(48% 9% at 50% 90%,rgba(241,201,106,.22),rgba(241,201,106,0) 100%),radial-gradient(circle at 50% 75%,#2c4a42,#101a18 70%)}
+.cc-view canvas.drag{cursor:grabbing}
+.cc-tools{position:absolute;right:8px;top:8px;display:grid;gap:6px}
+.cc-tools button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line-2);background:rgba(11,18,16,.66);color:var(--ink);font:600 18px/1 var(--font);cursor:pointer}
+.cc-tools button[disabled]{opacity:.35;cursor:default}
+.cc-plate{position:absolute;left:0;right:0;bottom:10px;text-align:center;pointer-events:none;text-shadow:0 1px 6px #000}
+.cc-plate b{display:block;font-size:17px}.cc-plate span{font-size:13px;color:var(--brass-2)}.cc-plate i{font-style:normal;font-size:13px;color:var(--ink);opacity:.85}
+.cc-try{position:absolute;left:8px;top:8px;max-width:calc(100% - 70px);font-size:12px;padding:6px 10px;border-radius:9px;background:rgba(11,18,16,.8);border:1px solid rgba(212,166,64,.5);color:var(--brass-2)}
+.cc-bar{display:flex;gap:8px;width:100%}.cc-bar .btn{flex:1}
 #save.dirty::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--brass-ink);margin-left:2px}
-.cc-say{min-height:1.5em;color:var(--brass-2);font-weight:600;text-align:center}
-.cc-emotes,.cc-row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
-.cc-field{display:grid;gap:8px;padding:14px 0;border-top:1px solid var(--line)}
-.cc-field:first-child{border-top:0;padding-top:0}
-.cc-field h4{font-size:14px;margin:0;color:var(--muted);font-weight:600}
-.cc-field p{margin:0;font-size:13px}
-.cc-opts{display:flex;flex-wrap:wrap;gap:6px}
-.cc-opts button{min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid var(--line-2);background:var(--raise);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
-.cc-opts button[aria-pressed="true"]{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass) inset}
-.cc-opts button.sw{width:34px;height:34px;min-height:0;padding:0}
-.cc-opts button.locked{opacity:.6}
-.cc-tier{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.cc-note{font-size:13px}
+.cc-say{min-height:1.4em;color:var(--brass-2);font-weight:600;text-align:center;font-size:14px}
+/* the climb: one stop for each tier */
+.climb{padding:16px 18px;margin-top:18px}
+.climb-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.climb-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}
+.climb-row div{position:relative;font-size:12px;color:var(--faint);text-align:center;padding-top:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.climb-row div::before{content:"";position:absolute;left:0;right:0;top:0;height:7px;border-radius:4px;background:linear-gradient(90deg,var(--brass),var(--brass-2)) no-repeat 0/var(--p,0%) 100%,rgba(255,255,255,.09)}
+.climb-row div.on{color:var(--ink)}.climb-row div.now{color:var(--brass-2);font-weight:700}
+/* tabs and choices */
+.cc-tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:4px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
+.cc-tabs::-webkit-scrollbar{display:none}
+.cc-tabs button{flex:1 0 auto;min-height:44px;padding:6px 14px;border:0;border-radius:10px;background:none;color:var(--muted);font:600 14px var(--font);cursor:pointer}
+.cc-tabs button[aria-selected="true"]{background:var(--raise);color:var(--ink);box-shadow:0 0 0 1px var(--line-2) inset}
+.cc-panel{padding:18px}
+.cc-field{display:grid;gap:10px;padding:16px 0;border-top:1px solid var(--line)}
+.cc-field:first-child{border-top:0;padding-top:0}.cc-field:last-child{padding-bottom:0}
+.cc-field h4{font-size:14px;margin:0;color:var(--muted);font-weight:600}.cc-field p{font-size:13px}
+.cc-opts{display:flex;flex-wrap:wrap;gap:8px}
+.cc-opts button,.cc-pics button{border:1px solid var(--line-2);background:var(--raise);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.cc-opts button{min-height:44px;padding:6px 14px;border-radius:12px}
+.cc-opts button[aria-pressed="true"],.cc-pics button[aria-pressed="true"]{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass) inset}
+.cc-opts button.sw{width:44px;padding:0;border-radius:50%}
+.cc-opts button.sw[aria-pressed="true"]{box-shadow:0 0 0 3px var(--bg-2),0 0 0 5px var(--brass)}
+.cc-opts button.nat{font-size:11px;font-weight:600}
+.cc-opts .locked{opacity:.62}.cc-opts .locked::after,.cc-pics .locked::after{content:"\1F512";margin-left:6px;font-size:.85em}
+.cc-pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.cc-pics button{display:grid;justify-items:center;gap:2px;padding:6px 4px 8px;border-radius:14px;font-size:12px;position:relative}
+.cc-pics img{width:72px;height:72px;object-fit:contain;border-radius:10px;background:radial-gradient(circle at 50% 70%,#2c4a42,#13201d 75%)}
+.cc-pics.tiers{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+.cc-pics.tiers img{width:100%;height:150px}
+.cc-pics.tiers b{font-size:14px}.cc-pics.tiers small{color:var(--muted)}
+.cc-pics .locked img{filter:grayscale(.75) brightness(.6)}.cc-pics .locked::after{position:absolute;right:8px;top:8px}
+.cc-set{display:inline-flex;align-items:center;gap:8px}.cc-set i{width:16px;height:16px;border-radius:50%;margin-left:-6px;border:1px solid rgba(0,0,0,.5)}.cc-set i:first-child{margin-left:0}
+.cc-slide{display:grid;grid-template-columns:64px 1fr;gap:4px 12px;align-items:center;font-size:14px}
+.cc-slide input{width:100%;height:32px;accent-color:var(--brass)}
+.cc-slide small{grid-column:2;display:flex;justify-content:space-between;color:var(--faint);font-size:11px;margin-top:-8px}
+.cc-check{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}.cc-check input{width:22px;height:22px;accent-color:var(--brass);flex:none}
+.cc-titles{display:grid;gap:8px}
+.cc-titles button{display:grid;grid-template-columns:1fr auto;gap:2px 12px;text-align:left;padding:10px 14px;min-height:56px;border-radius:12px;border:1px solid var(--line-2);background:var(--raise);color:var(--ink);font:inherit;cursor:pointer}
+.cc-titles button[aria-pressed="true"]{border-color:var(--brass);box-shadow:0 0 0 1px var(--brass) inset}
+.cc-titles small{color:var(--muted);grid-column:1}.cc-titles span{color:var(--brass-2);font-size:13px;grid-row:1/3;grid-column:2;align-self:center;font-variant-numeric:tabular-nums}
+.cc-titles .no{opacity:.66}.cc-titles .no span{color:var(--muted)}
 .cc-banner{margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-color:rgba(212,166,64,.45)}
-.cc-banner[hidden]{display:none}
+@media (max-width:860px){
+  main{padding-top:18px}
+  .cc-intro p{display:none}
+  .cc{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}
+  /* the avatar stays in view while you scroll through the choices */
+  .cc-stage{position:sticky;top:64px;z-index:5;padding:8px;background:var(--panel-solid)}
+  .cc-view canvas{height:38vh;min-height:230px}
+  .cc-say{display:none}
+  .cc-panel{padding:14px}
+  .climb-row div{font-size:0;padding-top:10px}.climb-row div.now{font-size:11px;overflow:visible}
+}
 </style>
 </head>
 <body>
 <main class="container">
-  <div class="stack rise" style="--gap:8px">
+  <div class="stack rise cc-intro" style="--gap:8px">
     <span class="eyebrow">Your avatar</span>
     <h2>Avatar creator</h2>
-    <p class="muted">Your avatar stands beside your board in every game. You see it from behind, your opponent sees it from the front, and it does your emotes.</p>
+    <p class="muted">Your avatar stands beside your board in every game. Win online and its clothes get better, from a shivering Chud all the way up.</p>
   </div>
 
+  <div class="card climb" id="climb" aria-live="polite"></div>
   <div class="card cc-banner" id="need-login" hidden>
     <div><strong>Design away.</strong> <span class="muted">Sign up or play as a guest to save your avatar.</span></div>
     <div style="display:flex;gap:10px"><button class="btn sm primary" data-guest="/character">Play as guest</button><a class="btn sm" href="/signup?next=/character">Sign up</a></div>
@@ -71,139 +116,207 @@
 
   <div class="cc">
     <div class="card cc-stage">
-      <canvas id="stage" aria-label="Your avatar"></canvas>
-      <span class="cc-hint" id="hint">Drag to turn</span>
-      <div class="cc-row" role="group" aria-label="View">
-        <button class="btn sm" data-view="front" aria-pressed="true">How others see you</button>
-        <button class="btn sm" data-view="back" aria-pressed="false">From behind</button>
+      <div class="cc-view">
+        <canvas id="stage" aria-label="Your avatar. Drag to turn it."></canvas>
+        <div class="cc-tools" role="group" aria-label="View and changes">
+          <button id="turn" title="Turn round" aria-label="Turn round">&#x21BB;</button>
+          <button id="undo" title="Undo" aria-label="Undo" disabled>&#x21B6;</button>
+          <button id="redo" title="Redo" aria-label="Redo" disabled>&#x21B7;</button>
+        </div>
+        <div class="cc-try" id="trying" hidden></div>
+        <div class="cc-plate" id="plate"></div>
       </div>
       <div class="cc-say" id="say" role="status"></div>
-      <div class="cc-emotes" id="emotes"></div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
-        <button class="btn sm" id="random">Surprise me</button>
-        <button class="btn sm primary" id="save">Save avatar</button>
-      </div>
+      <div class="cc-bar"><button class="btn sm" id="random">Surprise me</button><button class="btn sm primary" id="save">Save avatar</button></div>
     </div>
-    <div class="stack" style="--gap:18px">
-      <div class="card stack" style="--gap:10px">
-        <div class="cc-tier"><h3 id="tier-name">Chud</h3><span class="muted" id="tier-wins"></span></div>
-        <p class="muted cc-note" id="tier-blurb"></p>
-      </div>
-      <div class="card" id="fields"></div>
-      <div class="card" id="style"></div>
-      <p class="muted cc-note" id="parody-note"></p>
+    <div class="stack" style="--gap:12px">
+      <div class="cc-tabs" role="tablist" aria-label="What to change" id="tabs"></div>
+      <div class="card cc-panel" id="panel" role="tabpanel"></div>
+      <p class="muted" style="font-size:13px" id="parody-note" hidden></p>
     </div>
   </div>
 </main>
 <script>
 addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   const A = window.ChessTwoAvatars, A3 = window.ChessTwoAvatar3D, C = window.ChessTwoCharacters, PL = window.ChessTwoParodyLines, $ = id => document.getElementById(id), esc = C2.esc;
-  if (!A || !C){ $('fields').textContent = 'The avatar creator could not load. Reload the page to try again.'; return; }
-  let perks = user && Array.isArray(user.perks) ? user.perks : [], wins = 0, maxTier = 0;
-  let spec = A.sanitize(A.specFor(user ? user.username : 'guest' + Math.random())), saved = '', anim = null, time = 0, view = 'front';
+  if (!A || !C){ $('panel').textContent = 'The avatar creator could not load. Reload the page to try again.'; return; }
+  const copy = o => JSON.parse(JSON.stringify(o)), SFX = (n, k) => { try { window.SquarelessSfx.play(n, k); } catch (e) {} };
+  let perks = user && Array.isArray(user.perks) ? user.perks : [], wins = 0, titles = {}, maxTier = 0;
+  let spec = A.sanitize(Object.assign(A.specFor(user ? user.username : 'guest' + Math.random()), { hair: 'natural', hairColor: '' })), saved = '', anim = null, time = 0, view = 'front', tab = 'outfit';
   if (user){
-    try { const r = await C2.api('/api/me/buddy'); spec = A.sanitize(r.buddy); perks = r.perks || perks; wins = r.wins || 0; maxTier = r.tier || 0; } catch (e) {}
-    saved = JSON.stringify(spec);
+    const [b, k] = await Promise.all([C2.api('/api/me/buddy').catch(() => null), C2.api('/api/me/rank').catch(() => null)]);
+    if (b){ spec = A.sanitize(b.buddy); perks = b.perks || perks; wins = b.wins || 0; }
+    if (k){ wins = k.wins; titles = k.titles || {}; }
+    maxTier = A.rankOf(wins).tier; saved = JSON.stringify(spec);
   }
+  const rank = A.rankOf(wins);
   $('need-login').hidden = !!user;
   $('parody-note').textContent = C.PARODY_NOTE;
-  const own = id => perks.includes(id);
-  const NAMES = { messy:'Messy', short:'Short', swept:'Swept back', spiky:'Spiky', long:'Long', ponytail:'Ponytail', buzz:'Buzz cut', curly:'Curly', bob:'Bob', round:'Round', sharp:'Sharp', sleepy:'Sleepy' };
+  const own = id => perks.includes(id), PIC = '/avatars3d/pics/';
+  const NAMES = { messy: 'Messy', short: 'Short', crop: 'Crop', swept: 'Swept', spiky: 'Spiky', curly: 'Curly', buzz: 'Buzz cut', mohawk: 'Mohawk', ponytail: 'Ponytail', bun: 'Bun', bob: 'Bob', long: 'Long', natural: 'Natural', none: 'None' };
   const label = v => NAMES[v] || v.replace(/^\w/, c => c.toUpperCase());
-  const opt = (k, v, text, extra) => `<button data-k="${esc(k)}" data-v="${esc(v)}" aria-pressed="${String(spec[k] === v || (k.startsWith('gear.') && spec.gear[k.slice(5)] === v))}"${extra || ''}>${text}</button>`;
-  function tier(){
-    const T = A.TIERS[spec.tier], next = A.TIERS[maxTier + 1];
-    $('tier-name').textContent = 'Tier: ' + T.name;
-    $('tier-wins').textContent = user ? `${wins} online ${wins === 1 ? 'win' : 'wins'}` + (next ? `, ${next.name} at ${next.wins}` : '') : 'Win online games to move up';
-    $('tier-blurb').textContent = T.blurb;
+  const PART = { top: 'Top', legs: 'Legs', feet: 'Shoes', hat: 'Hat', back: 'Back' };
+  const colorName = { '#3b2a1e': 'Dark brown', '#1d1a17': 'Black', '#6b4326': 'Brown', '#8a5a2b': 'Chestnut', '#d8b46a': 'Blond', '#b23a2a': 'Red', '#8f9196': 'Grey', '#e8e2d4': 'White', '#3f6fd6': 'Blue', '#2fb3a0': 'Teal', '#7d4fd6': 'Purple', '#d65ab0': 'Pink' };
+
+  // ---- the climb ----
+  $('climb').innerHTML = `<div class="climb-top"><h3>${esc(rank.label)}</h3><span class="muted">${user ? `${wins} online ${wins === 1 ? 'win' : 'wins'}` + (rank.next ? `, ${rank.next.wins - wins} more for ${esc(rank.next.label)}` : ', the top of the ladder') : 'Win online games to climb'}</span></div>
+    <div class="climb-row">${A.TIERS.map((t, i) => { const hi = A.TIERS[i + 1] ? A.TIERS[i + 1].wins : 1000, p = Math.max(0, Math.min(1, (wins - t.wins) / (hi - t.wins))); return `<div class="${i <= maxTier && user ? 'on' : ''}${i === maxTier ? ' now' : ''}" style="--p:${user && i <= maxTier ? Math.max(6, Math.round(p * 100)) : 0}%" title="${esc(t.name)}: ${t.wins} wins">${esc(t.name)}</div>`; }).join('')}</div>`;
+
+  // ---- what is only being tried on: locked pieces show on the avatar, and stay off the saved one ----
+  const LOCKS = s => {
+    const off = [];
+    if (s.tier > maxTier) off.push([A.TIERS[s.tier].name + ' outfit', `${A.TIERS[s.tier].wins} online wins`, w => { w.tier = maxTier; w.color = 0; }]);
+    else if (s.color >= Math.max(1, A.colorsOpen(s.tier, wins))) off.push([A.COLORS[s.tier][s.color].name, `${A.TIERS[s.tier].name} ${['III', 'II', 'I'][s.color]}`, w => { w.color = 0; }]);
+    for (const p of A.PARTS) if (typeof s.mix[p] === 'number' && s.mix[p] > maxTier) off.push([`${A.TIERS[s.mix[p]].name} ${PART[p].toLowerCase()}`, `${A.TIERS[s.mix[p]].wins} online wins`, w => { delete w.mix[p]; }]);
+    const idle = A.IDLES.find(i => i.id === s.idle); if (idle && idle.tier > maxTier) off.push([idle.name, `${A.TIERS[idle.tier].wins} online wins`, w => { w.idle = ''; }]);
+    if (s.title && !(titles[s.title] && titles[s.title].won)) off.push([A.titleMap[s.title].name, 'its feat', w => { w.title = ''; }]);
+    if (s.skin && !own('skin-' + s.skin)) off.push([A.skinMap[s.skin].name, 'the Shop', w => { w.skin = ''; }]);
+    for (const slot of A.SLOTS) if (s.gear[slot] && !own('gear-' + s.gear[slot])) off.push([A.gearMap[s.gear[slot]].name, A.gearMap[s.gear[slot]].pass ? 'the Battle Pass' : 'the Shop', w => { w.gear[slot] = ''; }]);
+    return off;
+  };
+
+  // ---- the choices ----
+  const at = path => path.split('.').reduce((o, k) => o == null ? o : o[k], spec);
+  const btn = (k, v, text, o = {}) => `<button type="button" data-k="${esc(k)}" data-v="${esc(v)}" aria-pressed="${String(o.on !== undefined ? o.on : String(at(k) ?? '') === String(v))}" class="${o.cls || ''}${o.lock ? ' locked' : ''}"${o.lock ? ` title="${esc(o.lock)}"` : ''}${o.style ? ` style="${esc(o.style)}"` : ''}${o.aria ? ` aria-label="${esc(o.aria)}"` : ''}>${text}</button>`;
+  const field = (h, inner, note) => `<div class="cc-field"><h4>${h}</h4>${inner}${note ? `<p class="muted">${note}</p>` : ''}</div>`;
+  const pics = (list, cls) => `<div class="cc-pics${cls ? ' ' + cls : ''}">${list.join('')}</div>`, opts = list => `<div class="cc-opts">${list.join('')}</div>`;
+  const img = f => `<img src="${PIC}${esc(f)}.webp" alt="" loading="lazy" width="72" height="72">`;
+  const swatches = (k, list) => opts(list.map(([v, hex, name]) => btn(k, v, hex ? '' : 'Own', { cls: hex ? 'sw' : 'sw nat', style: hex ? 'background:' + hex : '', aria: name })));
+  const lockTier = t => t > maxTier ? `${A.TIERS[t].name} unlocks at ${A.TIERS[t].wins} online ${A.TIERS[t].wins === 1 ? 'win' : 'wins'}` : '';
+  const picOf = t => (t === 0 ? 'chud_' : t === 1 ? 'normie_' : 't' + t + '_') + spec.body + '-front';
+  const faceKey = f => JSON.stringify(A.FACE_AXES.map(a => (f && f[a.id]) || 0));
+  const TABS = {
+    outfit: ['Outfit', () => {
+      const sets = A.COLORS[spec.tier] || [], open = Math.max(1, A.colorsOpen(spec.tier, wins)), w = A.wearOf(spec);
+      return field('Outfit', pics(A.TIERS.map(t => btn('tier', t.id, `${img(picOf(t.id))}<b>${esc(t.name)}</b><small>${t.wins ? t.wins + (t.wins === 1 ? ' win' : ' wins') : 'Start'}</small>`, { lock: lockTier(t.id) })), 'tiers'), esc(A.TIERS[spec.tier].blurb))
+        + `<div class="cc-field"><label class="cc-check"><input type="checkbox" id="follow"${spec.follow ? ' checked' : ''}><span>Always wear my newest outfit<br><small class="muted">Each promotion changes your clothes by itself.</small></span></label></div>`
+        + (sets.length > 1 ? field('Colours', opts(sets.map((s, i) => btn('color', i, `<span class="cc-set">${[s.top[0], s.top[1], s.top[2]].map(c => `<i style="background:${esc(c)}"></i>`).join('')}${esc(s.name)}</span>`, { lock: i >= open ? `Reach ${A.TIERS[spec.tier].name} ${['III', 'II', 'I'][i]}` : '' }))), 'The second and third sets come with divisions II and I.') : '')
+        + field('Mix pieces', A.PARTS.map(p => `<div class="cc-slide" style="align-items:start"><span style="padding-top:11px">${PART[p]}</span>${opts([btn('mix.' + p, '', 'Outfit', { on: spec.mix[p] === undefined })].concat(A.HAS[p] ? [btn('mix.' + p, -1, 'None')] : [], A.TIERS.filter(t => !A.HAS[p] || A.HAS[p].includes(t.id)).map(t => btn('mix.' + p, t.id, esc(t.name), { lock: lockTier(t.id) }))))}</div>`).join(''), 'Swap single pieces in from any outfit you\u2019ve earned.');
+    }],
+    face: ['Face', () => field('Face', pics(A.FACES.map(f => btn('preset', f.id, img('face-' + f.id) + esc(f.name), { on: faceKey(f.face) === faceKey(spec.face) }))))
+        + field('Fine tuning', A.FACE_AXES.map(a => `<label class="cc-slide"><span>${esc(a.name)}</span><input type="range" min="-2" max="2" step="1" value="${spec.face[a.id] || 0}" data-face="${a.id}" aria-label="${esc(a.name)}: ${esc(a.lo)} to ${esc(a.hi)}"><small><span>${esc(a.lo)}</span><span>${esc(a.hi)}</span></small></label>`).join(''))
+        + field('Skin tone', swatches('tone', A.TONES.slice(0, A.OPEN_TONES).map(t => [t.id, t.hex, 'Skin tone: ' + label(t.id)])))
+        + field('Eyes', swatches('iris', A.IRISES.map(i => [i.id, i.hex, 'Eyes: ' + i.name])))],
+    hair: ['Hair', () => field('Hairstyle', pics(A.HAIR.map(h => btn('hair', h, img('hair-' + h) + esc(label(h))))))
+        + field('Colour', swatches('hairColor', A.HAIR_COLORS.map(c => [c, c, c ? 'Hair: ' + colorName[c] : 'Natural hair colour'])))
+        + field('Beard', pics(A.BEARDS.map(b => btn('beard', b, img('beard-' + b) + esc(label(b))))))],
+    body: ['Body', () => field('Body', opts(A.BODIES.map(b => btn('body', b.id, esc(b.name))))) + field('Build', pics(A.BUILDS.map(b => btn('build', b.id, img('build-' + (b.id || 'average')) + esc(b.name)))))],
+    moves: ['Moves', () => { const can = C.allowedEmotes(perks, spec.skin);
+      return field('How you stand', opts([btn('idle', '', 'With the outfit')].concat(A.IDLES.map(i => btn('idle', i.id, esc(i.name), { lock: lockTier(i.tier) })))))
+        + field('Emotes', opts(C.EMOTES.filter(e => e.perk !== 'costume' || C.costumeMap[spec.skin]).map(e => `<button type="button" data-e="${esc(e.id)}" class="${can.includes(e.id) ? '' : 'locked'}"${can.includes(e.id) ? '' : ' title="In the Shop"'}>${e.icon} ${esc(e.label)}</button>`)), 'Tap one to see it. You send them from beside the board.'); }],
+    gear: ['Gear', () => field('Skins', opts([btn('skin', '', 'None')].concat(A.SKINS.map(k => btn('skin', k.id, esc(k.name), { lock: own('skin-' + k.id) ? '' : `In the Shop for ${k.price} Coins` })))), 'A skin replaces the whole outfit, face and hair included.')
+        + A.SLOTS.map(slot => field(slot === 'pet' ? 'Pet' : label(slot), opts([btn('gear.' + slot, '', 'None')].concat(A.GEAR.filter(g => g.slot === slot).map(g => btn('gear.' + slot, g.id, esc(g.name), { lock: own('gear-' + g.id) ? '' : g.pass ? 'A Battle Pass reward' : `In the Shop for ${g.price} Coins` })))))).join('')
+        + '<p class="muted" style="font-size:13px;margin-top:14px">Try anything on here. Get it in the <a href="/shop#perks">Shop</a> to wear it in games.</p>'],
+    title: ['Title', () => `<div class="cc-titles"><button type="button" data-k="title" data-v="" aria-pressed="${String(!spec.title)}"><b>No title</b><small>Just your name and tier.</small></button>${A.TITLES.map(t => { const k = titles[t.id] || { n: 0, need: 0, won: false }; return `<button type="button" data-k="title" data-v="${esc(t.id)}" class="${k.won ? '' : 'no'}" aria-pressed="${String(spec.title === t.id)}"><b>${esc(t.name)}</b><small>${esc(t.how)}</small><span>${k.won ? 'Won' : k.need > 1 ? `${k.n} / ${k.need}` : 'Not yet'}</span></button>`; }).join('')}</div>`]
+  };
+  for (const k of ['face', 'hair', 'gear', 'body', 'title']) if (typeof TABS[k][1] !== 'function') throw new Error(k);
+
+  function render(){
+    $('tabs').innerHTML = Object.keys(TABS).map(k => `<button type="button" role="tab" data-tab="${k}" aria-selected="${String(k === tab)}">${TABS[k][0]}</button>`).join('');
+    $('panel').innerHTML = TABS[tab][1]();
+    note();
   }
-  function fields(){
-    const f = [];
-    f.push(`<div class="cc-field"><h4>Body</h4><div class="cc-opts">${A.BODIES.map(b => opt('body', b.id, esc(b.name))).join('')}</div></div>`);
-    f.push(`<div class="cc-field"><h4>Skin tone</h4><div class="cc-opts">${A.TONES.slice(0, A.OPEN_TONES).map(t => opt('tone', t.id, '', ` class="sw" aria-label="Skin tone ${esc(t.id)}" style="background:${esc(t.hex)}"`)).join('')}</div><p class="muted">More skin tones are on the way.</p></div>`);
-    // faces and hair come with each body for now (lifelike MakeHuman people); more faces and hairstyles are on the way
-    f.push(`<p class="muted">Each body comes with its own face and hair for now. More faces and hairstyles are on the way.</p>`);
-    f.push(`<div class="cc-field"><h4>Outfit tier</h4><div class="cc-opts">${A.TIERS.map(t => opt('tier', String(t.id), esc(t.name) + (t.id > maxTier ? ' 🔒' : ''), t.id > maxTier ? ` class="locked" title="${esc(t.name)} unlocks at ${t.wins} online ${t.wins === 1 ? 'win' : 'wins'}"` : '')).join('')}</div><p class="muted">Win games in the online arena to unlock the next outfit. Everyone starts as a shivering Chud; your first win makes you a Normie.</p></div>`);
-    $('fields').innerHTML = f.join('');
-    const s = [];
-    s.push(`<div class="cc-field"><h4>Skins</h4><div class="cc-opts">${opt('skin', '', 'None')}${A.SKINS.map(k => opt('skin', k.id, esc(k.name) + (own('skin-' + k.id) ? '' : ' 🔒'), own('skin-' + k.id) ? '' : ` class="locked" title="In the Shop for ${k.price} Coins"`)).join('')}</div></div>`);
-    for (const slot of A.SLOTS){
-      const items = A.GEAR.filter(g => g.slot === slot);
-      s.push(`<div class="cc-field"><h4>${esc(slot === 'pet' ? 'Pet' : slot.replace(/^\w/, c => c.toUpperCase()))}</h4><div class="cc-opts">${opt('gear.' + slot, '', 'None')}${items.map(g => opt('gear.' + slot, g.id, esc(g.name) + (own('gear-' + g.id) ? '' : ' 🔒'), own('gear-' + g.id) ? '' : ` class="locked" title="${g.pass ? 'A Battle Pass reward' : 'In the Shop for ' + g.price + ' Coins'}"`)).join('')}</div></div>`);
-    }
-    s.push('<p class="muted cc-note">Locked skins and gear show on your avatar here so you can try them. Get them in the <a href="/shop#perks">Shop</a> to wear them in games.</p>');
-    $('style').innerHTML = s.join('');
-    tier(); emotes();
+  function note(){
+    const off = LOCKS(spec), t = spec.title && A.titleMap[spec.title];
+    $('trying').hidden = !off.length;
+    if (off.length) $('trying').textContent = off.length === 1 ? `Trying on: ${off[0][0]}. Comes with ${off[0][1]}.` : `Trying on ${off.length} things you don\u2019t have yet.`;
+    $('plate').innerHTML = `<b>${esc(user ? user.username : 'You')}</b><span>${esc(rank.label)}</span>${t ? `<i> \u00B7 ${esc(t.name)}</i>` : ''}`;
+    $('parody-note').hidden = !(spec.skin && C.costumeMap[spec.skin]);
+    $('undo').disabled = !past.length; $('redo').disabled = !next.length;
+    $('save').classList.toggle('dirty', !!user && JSON.stringify(spec) !== saved);
   }
-  function pick(e){
+  // ---- changes, with undo ----
+  const past = [], next = [];
+  let lastKey = '', lastAt = 0;
+  function change(fn, key){
+    const before = JSON.stringify(spec); fn(spec); spec = A.sanitize(spec);
+    if (JSON.stringify(spec) === before) return false;
+    const now = Date.now(); if (!(key && key === lastKey && now - lastAt < 900)){ past.push(before); if (past.length > 60) past.shift(); } // a slider's drag is one step
+    lastKey = key || ''; lastAt = now; next.length = 0;
+    rebuild(); return true;
+  }
+  const step = (from, to) => { if (!from.length) return; to.push(JSON.stringify(spec)); spec = JSON.parse(from.pop()); lastKey = ''; rebuild(); render(); };
+  $('undo').addEventListener('click', () => step(past, next)); $('redo').addEventListener('click', () => step(next, past));
+  addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)){ e.preventDefault(); e.shiftKey ? step(next, past) : step(past, next); } });
+
+  $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab; render(); const on = $('tabs').querySelector('[aria-selected="true"]'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' }); });
+  $('tabs').addEventListener('keydown', e => { const ks = Object.keys(TABS), d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; tab = ks[(ks.indexOf(tab) + d + ks.length) % ks.length]; render(); $('tabs').querySelector('[aria-selected="true"]').focus(); });
+  $('panel').addEventListener('click', e => {
+    const em = e.target.closest('button[data-e]');
+    if (em){ const E0 = C.EMOTE[em.dataset.e]; anim = { pose: E0.pose, t: 0 }; $('say').textContent = em.dataset.e === 'catchphrase' && C.costumeMap[spec.skin] && PL ? PL.line(spec.skin, 'catchphrase') : E0.say || ''; SFX('emote'); return; }
     const b = e.target.closest('button[data-k]'); if (!b) return;
     const k = b.dataset.k, v = b.dataset.v;
-    if (k === 'tier'){ if (+v > maxTier){ C2.toast(b.title); return; } spec.tier = +v; }
-    else if (k.startsWith('gear.')) spec.gear[k.slice(5)] = v;
-    else spec[k] = v;
-    rebuild(); fields(); anim = { pose: k === 'skin' && C.costumeMap[v] ? 'point' : 'cheer', t: 0 };
+    change(s => {
+      if (k === 'preset') s.face = copy(A.FACES.find(f => f.id === v).face);
+      else if (k === 'tier'){ s.tier = +v; s.color = 0; s.mix = {}; s.skin = ''; s.idle = ''; s.follow = user ? +v === maxTier : s.follow; }
+      else if (k === 'color') s.color = +v;
+      else if (k.startsWith('mix.')){ if (v === '') delete s.mix[k.slice(4)]; else s.mix[k.slice(4)] = +v; s.skin = ''; }
+      else if (k.startsWith('gear.')) s.gear[k.slice(5)] = v;
+      else { s[k] = v; if (/^(hair|hairColor|beard|tone|iris|build|body)$/.test(k)) s.skin = ''; }
+    });
+    if (k === 'tier') anim = { pose: +v === 0 ? 'sweat' : +v > 3 ? 'win' : 'cheer', t: 0 };
+    else if (k === 'skin') anim = { pose: C.costumeMap[v] ? 'point' : 'cheer', t: 0 };
     if (k === 'skin' && C.costumeMap[v] && PL) $('say').textContent = PL.line(v, 'catchphrase');
-  }
-  $('fields').addEventListener('click', pick); $('style').addEventListener('click', pick);
-  // emotes to try: all of them; the ones you don't own are marked
-  function emotes(){
-    const can = C.allowedEmotes(perks, spec.skin);
-    $('emotes').innerHTML = C.EMOTES.filter(e => e.perk !== 'costume' || C.costumeMap[spec.skin]).map(e =>
-      `<button class="btn sm" data-e="${esc(e.id)}" title="${can.includes(e.id) ? esc(e.label) : esc(e.label) + ': in the Shop'}">${e.icon} ${esc(e.label)}${can.includes(e.id) ? '' : ' 🔒'}</button>`).join('');
-  }
-  $('emotes').addEventListener('click', e => {
-    const b = e.target.closest('button[data-e]'); if (!b) return;
-    const E0 = C.EMOTE[b.dataset.e]; anim = { pose: E0.pose, t: 0 };
-    $('say').textContent = b.dataset.e === 'catchphrase' && C.costumeMap[spec.skin] && PL ? PL.line(spec.skin, 'catchphrase') : E0.say || '';
+    const y = $('panel').scrollTop, focus = `[data-k="${k}"][data-v="${v}"]`; render(); $('panel').scrollTop = y; const f = $('panel').querySelector(focus); if (f) f.focus({ preventScroll: true });
   });
-  document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
-    view = b.dataset.view; yaw = null; document.querySelectorAll('[data-view]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-  }));
-  // (overnight) drag the avatar round to see it from any side; the view buttons snap it back
-  let yaw = null, drag = null;
-  const baseYaw = () => view === 'back' ? (A3 && A3.BACK_YAW !== undefined ? A3.BACK_YAW : Math.PI) : -.35;
-  $('stage').addEventListener('pointerdown', e => { drag = { x: e.clientX, y0: yaw === null ? baseYaw() : yaw }; $('stage').classList.add('drag'); try { $('stage').setPointerCapture(e.pointerId); } catch (x) {} });
-  $('stage').addEventListener('pointermove', e => { if (drag) yaw = drag.y0 + (e.clientX - drag.x) * .014; });
-  const end = () => { drag = null; $('stage').classList.remove('drag'); };
-  $('stage').addEventListener('pointerup', end); $('stage').addEventListener('pointercancel', end);
+  $('panel').addEventListener('input', e => {
+    if (e.target.id === 'follow'){ change(s => { s.follow = e.target.checked; if (s.follow){ s.tier = maxTier; s.color = 0; s.mix = {}; } }); render(); return; }
+    const a = e.target.dataset.face; if (a){ change(s => { s.face[a] = +e.target.value; s.skin = ''; }, 'face.' + a); note(); }
+  });
   $('random').addEventListener('click', () => {
-    const r = A.specFor(String(Math.random()), maxTier);
-    spec = Object.assign(spec, { body: r.body, hair: r.hair, hairColor: r.hairColor, eyes: r.eyes });
-    rebuild(); fields(); anim = { pose: 'dance', t: 0 };
+    const r = list => list[Math.floor(Math.random() * list.length)], some = p => Math.random() < p;
+    change(s => {
+      s.body = r(A.BODIES).id; s.tone = r(A.TONES.slice(0, A.OPEN_TONES)).id; s.hair = r(A.HAIR); s.hairColor = some(.75) ? r(A.HAIR_COLORS.slice(1, 9)) : r(A.HAIR_COLORS); s.iris = r(A.IRISES).id;
+      s.beard = s.body === 'm' && some(.5) ? r(A.BEARDS) : 'none'; s.build = r(A.BUILDS).id; s.face = {}; A.FACE_AXES.forEach(a => { if (some(.6)) s.face[a.id] = r([-1, -1, 0, 1, 1, 2]); }); s.skin = '';
+      s.color = Math.floor(Math.random() * Math.max(1, A.colorsOpen(s.tier, wins)));
+    });
+    render(); anim = { pose: 'dance', t: 0 }; SFX('emote');
   });
   $('save').addEventListener('click', async () => {
     if (!user){ C2.toast('Sign up or play as a guest to save your avatar.'); return; }
-    // what you can't wear yet stays off the saved avatar; the server checks this too
-    const want = JSON.parse(JSON.stringify(spec)), off = [];
-    if (want.skin && !own('skin-' + want.skin)){ off.push(A.skinMap[want.skin].name); want.skin = ''; }
-    for (const slot of A.SLOTS) if (want.gear[slot] && !own('gear-' + want.gear[slot])){ off.push(A.gearMap[want.gear[slot]].name); want.gear[slot] = ''; }
+    // what you haven't earned yet stays off the saved avatar; the server checks this too
+    const want = copy(spec), off = LOCKS(spec); off.forEach(o => o[2](want));
+    $('save').disabled = true;
     try {
       const r = await C2.api('/api/me/buddy', { buddy: want });
-      spec = A.sanitize(r.buddy); saved = JSON.stringify(spec); rebuild(); fields();
-      C2.toast(off.length ? `Saved without ${off.join(', ')}. Get ${off.length === 1 ? 'it' : 'them'} in the Shop to wear ${off.length === 1 ? 'it' : 'them'}.` : 'Saved. Your avatar is beside your board in every game.');
+      spec = A.sanitize(r.buddy); saved = JSON.stringify(spec); past.length = next.length = 0; rebuild(); render();
+      C2.toast(off.length ? `Saved without ${off.map(o => o[0]).join(', ')}.` : 'Saved. Your avatar is beside your board in every game.');
       anim = { pose: 'thumbs', t: 0 }; if (window.SquarelessSfx) SquarelessSfx.play('powerup');
     } catch (err){ C2.toast(err.message); }
+    $('save').disabled = false;
   });
-  fields();
-  // the stage: the avatar idles, or plays the emote you pressed (3D: needs WebGL)
+
+  // ---- the stage: the avatar stands its own way, or plays the emote you pressed (3D: needs WebGL) ----
+  let yaw = null, drag = null, zoom = 0;
+  const baseYaw = () => view === 'back' ? (A3 && A3.BACK_YAW !== undefined ? A3.BACK_YAW : Math.PI) : -.35;
   const cv = $('stage'), x = cv.getContext('2d'), dpr = Math.min(2, devicePixelRatio || 1);
-  cv.width = 260 * dpr; cv.height = 320 * dpr;
+  cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y0: yaw === null ? baseYaw() : yaw }; cv.classList.add('drag'); try { cv.setPointerCapture(e.pointerId); } catch (q) {} });
+  cv.addEventListener('pointermove', e => { if (drag) yaw = drag.y0 + (e.clientX - drag.x) * .014; });
+  const end = () => { drag = null; cv.classList.remove('drag'); };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  $('turn').addEventListener('click', () => { view = view === 'back' ? 'front' : 'back'; yaw = null; });
   const stage = A3 && window.THREE ? (A3.createStage(window.THREE) || A3.pictureStage()) : null;
-  let av = null;
-  function rebuild(){ if (!stage) return; if (av) av.dispose(); av = A3.build(window.THREE, spec, A); }
-  if (!stage){ $('hint').hidden = true; $('say').textContent = 'Your browser can\'t show 3D here, so the preview is off. Your choices still save.'; return; }
-  if (stage.picture) $('hint').hidden = true;
-  if (stage.picture) $('say').textContent = 'Your browser can\'t show 3D here, so this is a still picture of your look.';
+  let av = null, coming = null, timer = 0;
+  // the old avatar stays up until the new one is ready, so nothing blinks while you slide
+  function rebuild(){
+    if (!stage) return; clearTimeout(timer);
+    timer = setTimeout(() => { const a = A3.build(window.THREE, spec, A); if (coming) coming.dispose(); coming = a; const show = () => { if (coming !== a) return; if (av) av.dispose(); av = a; coming = null; }; if (!av || stage.picture) show(); else a.whenReady.then(show); }, av ? 60 : 0);
+  }
+  render();
+  if (!stage){ $('say').textContent = 'Your browser can\'t show 3D here, so the preview is off. Your choices still save.'; return; }
+  if (stage.picture) $('say').textContent = 'Your browser can\'t show 3D here, so this is a still picture of your outfit.';
   rebuild();
-  let last = performance.now(), dirtyAt = 0;
+  let last = performance.now(), W = 0, H = 0;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function frame(t){
     const dt = Math.min(.05, (t - last) / 1000); last = t; time += dt;
+    const w = cv.clientWidth, h = cv.clientHeight; if (w && (w !== W || h !== H)){ W = w; H = h; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     if (anim && (anim.t += dt) > C.POSE_SECONDS){ anim = null; $('say').textContent = ''; }
-    x.setTransform(dpr,0,0,dpr,0,0);
-    const o = { view, name: anim ? anim.pose : 'idle', t: anim ? anim.t : 0, time: still ? 0 : time }; if (yaw !== null) o.yaw = yaw;
-    stage.draw(x, 260, 320, av, o);
-    if ((dirtyAt += dt) > .5){ dirtyAt = 0; $('save').classList.toggle('dirty', !!user && JSON.stringify(spec) !== saved); }
+    // faces and hair are picked close up, unless an emote is playing
+    const want = (tab === 'face' || tab === 'hair') && !anim ? 1 : 0; zoom += (want - zoom) * (still ? 1 : Math.min(1, dt * 7)); if (Math.abs(want - zoom) < .004) zoom = want;
+    if (av && W){ x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const o = { view, zoom, name: anim ? anim.pose : 'idle', t: anim ? anim.t : 0, time: still ? 0 : time }; if (yaw !== null) o.yaw = yaw;
+      stage.draw(x, W, H, av, o); }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

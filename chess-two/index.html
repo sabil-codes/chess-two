@@ -58,6 +58,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .chip.w{background:#f2eee2}.chip.b{background:#2a2521}
 .flag{font-size:15px;line-height:1}.flag:empty,.av[hidden]{display:none}
 .av{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:700;color:#141210;flex:none}
+/* the tier and title beside a player's name */
+.rankline{font-size:11px;font-weight:600;color:#f1c96a;opacity:.9;margin-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+@media (max-width:480px){.rankline{max-width:34vw}}
 /* Avatars (site/avatar3d.js): in a column left of the board, yours by your bar seen from behind, your opponent's by
    theirs facing you; on phones a smaller one in the name row */
 .bar{position:relative}
@@ -317,7 +320,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
     <canvas class="battle" id="battle" aria-hidden="true" hidden></canvas>
     <div class="bar" id="bar-b">
       <canvas class="buddy" id="buddy-b" aria-hidden="true" hidden></canvas><div class="bubble" id="bub-b" role="status" hidden></div>
-      <div class="who"><span class="chip b"></span><canvas class="bmini" id="bmini-b" aria-hidden="true" hidden></canvas><span class="av" id="av-b" hidden></span><span class="flag" id="flag-b"></span><span id="name-b">Computer</span></div>
+      <div class="who"><span class="chip b"></span><canvas class="bmini" id="bmini-b" aria-hidden="true" hidden></canvas><span class="av" id="av-b" hidden></span><span class="flag" id="flag-b"></span><span id="name-b">Computer</span><small class="rankline" id="rank-b" hidden></small></div>
       <div>
         <div class="track" id="track-b"><div class="fill" id="fill-b"></div><div class="cost" id="cost-b"></div><div class="ticks" id="ticks-b"></div></div>
         <div class="clock" id="clock-b">5:00</div>
@@ -342,7 +345,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
     </div>
     <div class="bar" id="bar-w">
       <canvas class="buddy" id="buddy-w" aria-hidden="true" hidden></canvas><div class="bubble" id="bub-w" role="status" hidden></div>
-      <div class="who"><span class="chip w"></span><canvas class="bmini" id="bmini-w" aria-hidden="true" hidden></canvas><span class="av" id="av-w" hidden></span><span class="flag" id="flag-w"></span><span id="name-w">You</span></div>
+      <div class="who"><span class="chip w"></span><canvas class="bmini" id="bmini-w" aria-hidden="true" hidden></canvas><span class="av" id="av-w" hidden></span><span class="flag" id="flag-w"></span><span id="name-w">You</span><small class="rankline" id="rank-w" hidden></small></div>
       <div>
         <div class="track" id="track-w"><div class="fill" id="fill-w"></div><div class="cost" id="cost-w"></div><div class="ticks" id="ticks-w"></div></div>
         <div class="clock" id="clock-w">5:00</div>
@@ -2265,7 +2268,15 @@ function rkMsg(m){
     }).catch(() => {});
     try { RK.ws.close(); } catch (e) {}
     el('ov-btn').textContent = NET && NET.ranked && NET.ranked.challenge ? 'Back to friends' : 'Play another';
+    if (mine) setTimeout(rankUp, 3200);
   }
+}
+// a win can be a promotion: once the result has had its moment, site/rankup.js shows it (and says nothing when there is none)
+function rankUp(){
+  if (!ON_SITE || !SITE_USER || !st.over) return; // a rematch already started: the next page or game shows it
+  const go = () => window.SquarelessRankUp && window.SquarelessRankUp.check().then(shown => { if (shown) fetch('/api/me/buddy').then(r => r.json()).then(d => { if (d && d.buddy && AVS()){ MY_AV = AVS().sanitize(d.buddy); buddyRefresh(); } }).catch(() => {}); });
+  if (window.SquarelessRankUp) return go();
+  const sc = document.createElement('script'); sc.src = ASSET('rankup.js'); sc.onload = go; document.head.appendChild(sc);
 }
 function rkPlaying(){ const o = NET.side === 'w' ? NET.ranked.black : NET.ranked.white; return (NET.ranked.rated ? 'Rated ' : 'Unrated ')+MODE_NAME[NET.ranked.mode]+' game against <b>'+C2esc(o.username)+'</b> ('+o.elo+'). You are '+(NET.side === 'w' ? 'White' : 'Black')+'.'; }
 // ---------- players' flags and avatars, the in-game chat, and piece kits ----------
@@ -2398,6 +2409,8 @@ function buddyRefresh(){
   else { BUD.w = myLook(); BUD.b = st.mode === 'pvp' ? A.specFor('Player two') : STORY ? window.SquarelessStory.look(STORY.o) : RIVAL ? A.rival(RIVAL) : A.sanitize({body:'m', hair:'buzz', hairColor:'#3f6fd6', eyes:'sharp', tier:3, gear:{face:'shades'}}); }
   if (TEST_LOOK.b !== undefined && !NET) BUD.b = TEST_LOOK.b;
   for (const n of ['w','b']){ el('buddy-'+n).hidden = el('bmini-'+n).hidden = !BUD[n]; if (!BUD[n]) BEM[n] = null; }
+  // the tier and title under each name, in games against other players
+  for (const n of ['w','b']){ const b = BUD[n], k = A && b && b.rank && (NET || n === mySide()) ? A.STEPS[b.rank] : null, t = k && b.title && A.titleMap[b.title]; el('rank-'+n).hidden = !k; if (k) el('rank-'+n).textContent = k.label+(t ? ' \u00b7 '+t.name : ''); }
   el('battle').hidden = !(BUD.w || BUD.b);
   document.body.classList.toggle('avs', !!(BUD.w || BUD.b) && AVSTAGE !== false); // room for the avatar column (none without WebGL)
   el('rival-wrap').hidden = st.mode === 'pvp' || !!NET || !!STORY;

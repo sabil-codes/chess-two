@@ -15,7 +15,7 @@ const express = require('express');
 const brotli = promisify(zlib.brotliCompress), gzip = promisify(zlib.gzip);
 const YEAR = 'public, max-age=31536000, immutable', CHECK = 'no-cache';
 const DAY = 'public, max-age=86400, stale-while-revalidate=604800'; // sounds, music, pictures: an old copy does no harm
-const TYPES = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml',
+const TYPES = { '.bin': 'application/octet-stream', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml',
   '.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json', '.glb': 'model/gltf-binary' };
 const MEDIA = /\.(?:mp3|ogg|wav|m4a|mp4|webm|webp|png|jpe?g|gif|avif|ico)$/i;
 
