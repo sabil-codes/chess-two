@@ -280,10 +280,19 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
   (`createStage(T, {ring: false})` always gives the old stage). Frames that come late make it drop shadows, sharpness and
   effects step by step, then draw every other frame.
 - Sounds: `window` gets a `squareless-fight` event for each `hit`, `block`, `whiff`, `swing`, `step` and `fall`
-  (`detail: {type, by, power, kind, x, y, z}`). Nothing plays on it yet.
+  (`detail: {type, by, power, kind, x, y, z}`), and for `start`, `check` and `over`. See "Fight sounds" below.
 - chess-two/index.html: `fightTick()` watches the pieces and tells the match; `fightGuess()` guesses what a flying piece will
   take so that the punch lands with the capture. They only read the game: never let the match change or delay a move.
 - Tests: `test/fight3d.test.js`. Phones start one quality step lower.
+## Fight sounds (site/fight-sfx.js)
+- Plays on the `squareless-fight` events and only listens. `window.SquarelessFightOpts` on the game page says when a game is on (`live`)
+  and whether the crowd has a side (`home`). Levels are in `LEVEL`: keep every one under a capture on the board.
+- All 31 sounds are slices of site/sounds/fight.mp3, made in code by `node tools/music/fight-sounds.mjs` (needs ffmpeg; `--wav <dir>`
+  to hear them one by one). The tool also rewrites the `SHEET` line in fight-sfx.js, never edit that by hand. No recordings, nothing to credit.
+- It uses the sound context of site/sfx.js through `SquarelessSfx.audio()`, which is null while muted or before the first tap. So the
+  Sound button and the phone unlock work by themselves: do not give it a context or a switch of its own.
+- The file loads when the ring first moves with sound on, never before. Speaking (`squareless-say`) lowers the crowd.
+- Tests: `test/fight-sfx.test.js`.
 
 ## Avatar tiers and the character creator (Dec 22)
 - Seven tiers by online wins, kept forever: Chud 0, Normie 1, Challenger 5, Master 15, Grandmaster 40, Legend 100, Immortal 250, each with
