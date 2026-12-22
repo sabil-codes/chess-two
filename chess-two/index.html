@@ -2280,7 +2280,7 @@ function rkMsg(m){
 // a win can be a promotion: once the result has had its moment, site/rankup.js shows it (and says nothing when there is none)
 function rankUp(){
   if (!ON_SITE || !SITE_USER || !st.over) return; // a rematch already started: the next page or game shows it
-  const go = () => window.SquarelessRankUp && window.SquarelessRankUp.check().then(shown => { if (shown) fetch('/api/me/buddy').then(r => r.json()).then(d => { if (d && d.buddy && AVS()){ MY_AV = AVS().sanitize(d.buddy); buddyRefresh(); } }).catch(() => {}); });
+  const go = () => window.SquarelessRankUp && window.SquarelessRankUp.check(() => st.over).then(shown => { if (shown) fetch('/api/me/buddy').then(r => r.json()).then(d => { if (d && d.buddy && AVS()){ MY_AV = AVS().sanitize(d.buddy); buddyRefresh(); } }).catch(() => {}); });
   if (window.SquarelessRankUp) return go();
   const sc = document.createElement('script'); sc.src = ASSET('rankup.js'); sc.onload = go; document.head.appendChild(sc);
 }
