@@ -7,7 +7,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(() => {
       <h3>${esc(l.title)}</h3>${l.text.map(t => `<p>${esc(t)}</p>`).join('')}${l.pieces ? `<p class="task">${esc(l.task)}</p><p class="out" aria-live="polite">Drag a white piece, then let go to launch.</p>
       <div class="rx-acts"><button class="btn sm" data-a="again">Start again</button><button class="btn ghost sm" data-a="show">Show me</button><a class="btn ghost sm" href="/analysis?pos=${R.posText(L.position(l))}">Open on the analysis board</a></div>` : ''}</div>
       ${l.pieces ? '<div class="rx-board"><canvas aria-label="Board"></canvas></div>' : ''}</section>`).join('')}
-      <section class="gd-l" style="grid-template-columns:minmax(0,1fr)"><div><h3>Keep going</h3><p>Puzzles use everything here, and a review shows you where it came up in your own games.</p><div class="rx-acts"><a class="btn primary" href="/puzzles">Puzzles</a><a class="btn" href="/review">Review a game</a><a class="btn" href="/analysis">Analysis board</a></div></div></section></div></div>`;
+      <section class="gd-l" style="grid-template-columns:minmax(0,1fr)"><div><h3>Keep going</h3><p>Puzzles use everything here, and a review shows you where it came up in your own games.</p><div class="rx-acts"><a class="btn primary" href="/puzzles">Puzzles</a><a class="btn" href="/train">Train on your own games</a><a class="btn" href="/review">Review a game</a><a class="btn" href="/analysis">Analysis board</a></div></div></section></div></div>`;
   const mark = () => { for (const a of document.querySelectorAll('[data-nav]')) a.classList.toggle('done', done.includes(a.dataset.nav)); };
   mark();
 

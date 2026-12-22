@@ -23,7 +23,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(() => {
           <div class="seg" id="turn"><button type="button" data-t="w">White to move</button><button type="button" data-t="b">Black to move</button></div>
           <div class="rx-acts"><button class="btn sm" id="s-start">Starting position</button><button class="btn sm" id="s-clear">Kings only</button></div>
           <p class="error" id="set-err" hidden></p></div></div>
-      <div class="card"><div class="rx-acts"><a class="btn sm" id="a-play">Play on against the computer</a><button class="btn sm" id="a-link">Copy link to this position</button></div></div>
+      <div class="card"><div class="rx-acts"><a class="btn sm" id="a-play">Play on against the computer</a><button class="btn sm" id="a-flip">Turn the board</button><button class="btn sm" id="a-link">Copy link to this position</button></div></div>
     </div></div>`;
   const cv = $('board'), B = window.PuzzleBoard(cv, { E, P, kits: K, kitId: 'classic', onShot: shot });
   B.sides = 'both';
@@ -33,7 +33,9 @@ addEventListener('DOMContentLoaded', () => C2.ready(() => {
       for (let v = 0; v < n; v++) for (let u = 0; u < n; u++){ const d = map.w[v * n + u] - map.b[v * n + u]; if (!d) continue; const a = Math.min(.5, .14 + Math.abs(d) * .11); ctx.fillStyle = d > 0 ? `rgba(239,227,189,${a})` : `rgba(8,14,30,${a + .12})`; ctx.fillRect(u * s, v * s, s + .6, s + .6); }
     }
     ctx.fillStyle = 'rgba(240,236,220,.5)'; ctx.font = `600 ${Math.max(9, U * .17)}px "Chakra Petch",sans-serif`;
-    for (let i = 0; i < 8; i++){ ctx.textAlign = 'right'; ctx.fillText('abcdefgh'[i], (i + .98) * U, 7.95 * U); ctx.textAlign = 'left'; ctx.fillText(String(8 - i), .04 * U, (i + .2) * U); }
+    if (B.flip){ ctx.save(); ctx.translate(8 * U, 8 * U); ctx.rotate(Math.PI); } // the letters stay upright
+    for (let i = 0; i < 8; i++){ const n = B.flip ? 7 - i : i; ctx.textAlign = 'right'; ctx.fillText('abcdefgh'[n], (i + .98) * U, 7.95 * U); ctx.textAlign = 'left'; ctx.fillText(String(8 - n), .04 * U, (i + .2) * U); }
+    if (B.flip) ctx.restore();
   };
   const pos = () => at ? line[at - 1].pos : root, over = () => at ? line[at - 1].over : '';
   const say = t => { $('say').textContent = t || ''; };
@@ -100,6 +102,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(() => {
   };
   $('a-take').onclick = () => { if (B.busy) return; const t = R.winningTake(E, P, pos(), params); if (!t) return say('No capture wins material right away.');
     B.set({ i: t.i, x: t.x, y: t.y }); say(`${t.san} takes the ${R.NAME[t.taken]}, ${t.back ? `and it costs a ${R.NAME[t.type]} at most` : 'and nothing can take back'}. That is material only, not a promise that it is the best launch.`); };
+  $('a-flip').onclick = () => { B.flip = !B.flip; B.wake(); };
   $('c-map').onchange = e => { showControl = e.target.checked; control(); B.wake(); };
   $('a-link').onclick = async () => { try { await navigator.clipboard.writeText(location.origin + '/analysis?pos=' + R.posText(pos())); C2.toast('Link copied'); } catch (e) { C2.toast('Your browser didn\u2019t allow copying.'); } };
 
@@ -135,7 +138,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(() => {
     const h = homes[p[0]]; p[5] = h && y === h[p[1]] && (p[0] === 'p' || (p[0] === 'k' && x === 4.5) || (p[0] === 'r' && (x === .5 || x === 7.5))) ? 0 : 1;
     return true;
   }
-  const S = $('set'), xy = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 8, (e.clientY - r.top) / r.height * 8]; };
+  const S = $('set'), xy = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 8, (e.clientY - r.top) / r.height * 8].map(v => B.flip ? 8 - v : v); };
   S.addEventListener('pointerdown', e => {
     const [x, y] = xy(e), hit = root.pieces.find(p => Math.hypot(p[2] - x, p[3] - y) < .5); setErr('');
     if (hit){ held = { p: hit, x0: hit[2], y0: hit[3] }; S.classList.add('held'); try { S.setPointerCapture(e.pointerId); } catch (z) {} return; }

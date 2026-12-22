@@ -314,6 +314,13 @@ function winningTake(E, P, pos, params, deep = true){
   }
   return null;
 }
+// What a launch that was just played wins, counted the same way. before: the game as it was, c: after it came to rest.
+function wonBy(E, P, before, c, i, params){
+  const side = before.pieces[i].side, p = c.pieces[i], took = before.pieces.reduce((v, q, k) => v + (q.alive && q.side !== side && !c.pieces[k].alive ? VAL[q.type] || 0 : 0), 0);
+  if (!took || c.st.over) return took;
+  const back = p.alive && c.influence(p).threats.length > 0, reply = winningTake(E, P, grab(c.pieces, c.st.turn), params, false);
+  return took - (back ? VAL[p.type] || 0 : 0) - (reply && !back ? reply.gain : reply ? Math.max(0, reply.gain - (VAL[p.type] || 0)) : 0);
+}
 // How close a slider came to a king it did not have in check: the gap in squares between the king and its attack line.
 function nearLine(g, side){
   const k = g.pieces.find(p => p.alive && p.type === 'k' && p.side === side); if (!k || g.kingThreat(side)) return null;
@@ -351,7 +358,7 @@ function* study(E, P, rec){
     const mate = ply && ply.mate ? null : yield* mateSearch(E, P, here, params);
     if (mate){
       if (prev && !(chance && chance.kind === 'mate' && chance.side === side && chance.k === k - 2)) out.push({ k: k - 1, side: prev.side, kind: 'allowed', text: `After ${prev.san}, ${name(side)} had checkmate in one: ${mate.san}.`, show: k, launch: mate });
-      if (ply) out.push({ k, side, kind: 'missed', text: `${name(side)} played ${ply.san}, but ${mate.san} was checkmate.`, show: k, launch: mate });
+      if (ply) out.push({ k, side, kind: 'missed', played: ply.san, text: `${name(side)} played ${ply.san}, but ${mate.san} was checkmate.`, show: k, launch: mate });
       chance = { kind: 'mate', side, k };
     } else if (ply){
       const t = winningTake(E, P, here, params), got = ply.caps.reduce((v, i) => v + VAL[pos.pieces[i][0]], 0);
@@ -361,7 +368,7 @@ function* study(E, P, rec){
         // the launch before took as much itself: a trade, not a slip
         const traded = prev ? prev.caps.reduce((v, i) => v + VAL[rec.pos[k - 1].pieces[i][0]], 0) : 0;
         if (ply.caps.includes(t.target)){ if (prev && !again && !(traded >= t.gain - 1)) out.push({ k: k - 1, side: prev.side, kind: 'lost', size: t.gain, text: `${prev.san} left the ${what} on ${where} to be taken${t.back ? ` by a ${NAME[t.type]}` : ' for nothing'}. ${name(side)} took it.`, show: k, launch: t }); }
-        else if (!ply.mate && got < t.gain && !again) out.push({ k, side, kind: 'chance', size: t.gain, text: `The ${what} on ${where} could be taken with ${t.san}${t.back ? `, a ${NAME[t.type]} for a ${what}` : ', and nothing could take back'}. ${name(side)} played ${ply.san}.`, show: k, launch: t });
+        else if (!ply.mate && got < t.gain && !again) out.push({ k, side, kind: 'chance', size: t.gain, played: ply.san, text: `The ${what} on ${where} could be taken with ${t.san}${t.back ? `, a ${NAME[t.type]} for a ${what}` : ', and nothing could take back'}. ${name(side)} played ${ply.san}.`, show: k, launch: t });
         chance = { kind: 'take', target: t.target, k };
       }
     }
@@ -395,5 +402,5 @@ function numbers(rec){
 }
 
 return { spot, parseSpot, startPos, grab, gameAt, posText, parsePos, posError, sanOf, fromServer, fromLocal, movesText, toText, parseText, clockText, material, control, share, mateSearch, winningTake, nearLine, launches,
-  study, thinking, numbers, VAL, NAME, SIDE, other };
+  wonBy, study, thinking, numbers, VAL, NAME, SIDE, other };
 });

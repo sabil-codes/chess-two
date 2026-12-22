@@ -22,6 +22,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
       <div class="card stack"><h3>Open a game file</h3><p class="muted">Every review can be saved as a file with the moves written out. Open one here to play it back.</p>
         <div><label class="btn" for="file">Choose a file</label><input id="file" type="file" accept=".sgn,.txt,text/plain" class="sr-only"></div>
         ${user ? `<p class="muted">Your online games are on <a href="/u?name=${encodeURIComponent(user.username)}">your profile</a>.</p>` : ''}</div></div>`;
+    root.insertAdjacentHTML('beforeend', '<div class="rx-acts" style="margin-top:20px"><a class="btn sm" href="/train">Train on what you passed by</a><a class="btn sm" href="/analysis">Analysis board</a><a class="btn sm" href="/learn">Strategy guide</a></div>');
     $('file').onchange = async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 3e6) return hub('That file is too big to be a game.'); try { open(R.parseText(E, P, await f.text())); } catch (x) { hub(x.message); } };
   }
   const fail = text => { title.textContent = 'No game found'; root.innerHTML = `<div class="card stack"><p>${esc(text)}</p><p><a class="btn" href="/review">Open another game</a></p></div>`; };

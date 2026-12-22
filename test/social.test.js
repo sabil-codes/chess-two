@@ -168,3 +168,16 @@ test('two guests play a rated game: real ratings', async () => {
   assert.equal((await (await fetch(t.base + '/api/leaderboard?mode=turns')).json()).length, 100);
   await t.stop();
 });
+
+test('an unrated turn-based challenge can pick a clock; a rated one always has the official clock', async () => {
+  const t = await start(); const a = await t.user('ann'), b = await t.user('ben');
+  for (const tc of ['7+7', 'constructor', 5]) assert.equal((await a.post('/api/challenges', { to: 'ben', mode: 'turns', rated: false, tc })).status, 400, String(tc));
+  const r = (await a.post('/api/challenges', { to: 'ben', mode: 'turns', rated: true, tc: '1+1' })).json; assert.ok(!r.tc, 'rated: no clock of its own'); await a.post('/api/challenges/' + r.id + '/cancel');
+  const c = (await a.post('/api/challenges', { to: 'ben', mode: 'turns', rated: false, tc: '10+5' })).json; assert.equal(c.tc, '10+5');
+  assert.equal((await b.get('/api/challenges')).json.incoming[0].tc, '10+5', 'ben sees it before saying yes');
+  const A = await a.ws(), B = await b.ws(); await next(A, is('hello')); await next(B, is('hello'));
+  await b.post('/api/challenges/' + c.id + '/accept'); send(A, { t: 'join', challenge: c.id }); send(B, { t: 'join', challenge: c.id });
+  const [s] = await Promise.all([next(A, is('start')), next(B, is('start'))]), g = [...t.live.games.values()][0].game;
+  assert.equal(g.P.clockMin, 10); assert.equal(g.P.increment, 5); assert.equal(s.game.rated, false);
+  A.close(); B.close(); await t.stop();
+});

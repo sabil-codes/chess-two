@@ -42,7 +42,7 @@ function build(rows, uid, mode){
     let moves = null; try { moves = g.moves && JSON.parse(g.moves); } catch (e) { moves = null; }
     if (!Array.isArray(moves)) continue;
     let first = null;
-    for (const m of moves) if (m.s === mine && m.r && m.r.k !== 'resign'){ const k = kindOf(m.r.i); if (k) out.pieces[k] = (out.pieces[k] || 0) + 1; first = first || m.r; }
+    for (const m of moves) if (m.s === mine && m.r && m.r.k === 'l'){ const k = kindOf(m.r.i); if (k) out.pieces[k] = (out.pieces[k] || 0) + 1; first = first || m.r; }
     const f = firstName(first); if (f){ const key = mine + f, z = firsts.get(key) || Object.assign({ side: mine, name: f, n: 0 }, tally()); z.n++; z[res]++; firsts.set(key, z); }
   }
   // the usual performance estimate: the average opponent, plus or minus up to 400 for the results

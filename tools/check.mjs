@@ -18,7 +18,7 @@
 //      and (v4.2) on the website itself: the first-visit welcome, a puzzle's solution, and the Shop's board previews
 //      and (v4.9) the pictures in site/art load on the Battle Pass, story, Shop, home and wrong-address pages
 //      and (v4.4) every 3D player model loads in Chrome, the sounds build, and the Sound button mutes sounds and voices
-//      and the weekly boss (bossCheck) and offline play (offlineCheck), which only warn
+//      and the weekly boss (bossCheck) and offline play (offlineCheck), and the study pages (studyCheck), which only warn
 //   4. any test files in engine/ (engine/*.test.js) pass under node --test
 // Exit code 0 = all good, 1 = something failed (details printed).
 
@@ -719,6 +719,37 @@ async function bossCheck(chrome) {
   if (bad.length) bad.forEach(b => console.log('WARN weekly boss: ' + b)); else console.log('ok   weekly boss: the page on a desktop and a phone, the strip on Play, and a boss game that starts');
 }
 
+// the review, analysis, strategy, training and statistics pages on a desktop and a phone: each shows its main part, fits the
+// screen and throws nothing. Only warns: written without a browser at hand.
+async function studyCheck(chrome) {
+  const { createRequire } = await import('node:module'), { writeFileSync, mkdirSync } = await import('node:fs');
+  const req = createRequire(import.meta.url), http = req('node:http'), bad = [], shots = process.env.CHECK_SHOTS || '';
+  let srv = null, c = null, at = '';
+  try {
+    const app = req(join(ROOT, 'server', 'app.js')).createApp({ dbPath: ':memory:', community: false });
+    srv = http.createServer(app.app); app.attach(srv); await new Promise(r => srv.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${srv.address().port}`;
+    const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' }); c = await cdp((await res.json()).webSocketDebuggerUrl);
+    c.on(m => { if (m.method === 'Runtime.exceptionThrown') bad.push(at + ': uncaught: ' + (m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text)); });
+    await c.send('Runtime.enable'); await c.send('Page.enable'); await c.send('Network.enable'); await c.send('Network.setBypassServiceWorker', { bypass: true });
+    const ev = async x => (await c.send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: x })).result.value;
+    const until = async (x, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await ev(x)) return true; } catch (e) {} await new Promise(r => setTimeout(r, 150)); } return false; };
+    const PAGES = [['review', `!!document.querySelector('#file')`], ['analysis', `!!document.querySelector('#board') && document.querySelector('#board').width > 200`], ['learn', `document.querySelectorAll('.gd-l canvas').length >= 10`],
+      ['train', `/Play a game first|to launch/.test(document.querySelector('#ask').textContent)`], ['stats', `!!document.querySelector('#root .card')`]];
+    for (const [name, W, H, dpr] of [['phone', 390, 844, 3], ['desktop', 1400, 900, 1]]) {
+      await c.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: dpr, mobile: dpr > 1 });
+      for (const [p, ready] of PAGES) {
+        at = `${p} on a ${name}`; await c.send('Page.navigate', { url: `${base}/${p}` });
+        if (!await until(`location.pathname === '/${p}' && ${ready}`, 12000)) { bad.push(at + ': its main part did not show'); continue; }
+        await new Promise(r => setTimeout(r, 500));
+        const w = await ev(`document.documentElement.scrollWidth - innerWidth`); if (w > 1) bad.push(at + `: ${w}px wider than the screen`);
+        if (shots) { mkdirSync(shots, { recursive: true }); writeFileSync(join(shots, `${p}-${name}.png`), Buffer.from((await c.send('Page.captureScreenshot', { format: 'png' })).data, 'base64')); }
+      }
+    }
+  } catch (e) { bad.push(e.message); }
+  finally { if (c) try { await c.send('Page.close'); } catch (e) {} if (srv) { srv.close(); srv.closeAllConnections(); } }
+  if (bad.length) bad.forEach(b => console.log('WARN study pages: ' + b)); else console.log('ok   study pages: review, analysis, strategy, training and statistics on a desktop and a phone');
+}
+
 // playing with no connection, in a real browser: save, stop the server, play, start it again, switch it off. Only warns: a
 // problem here is a reason to run `node tools/offline.js off`, not to hold back a build.
 async function offlineCheck(chrome) {
@@ -794,7 +825,7 @@ if (!failed) {
   if (!CHROME) { console.log('WARN: no Chrome found, skipped the runtime check (set CHROME_PATH)'); }
   else {
     const chrome = await startChrome();
-    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); await bossCheck(chrome); await offlineCheck(chrome); } }
+    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); await bossCheck(chrome); await offlineCheck(chrome); await studyCheck(chrome); } }
     finally { chrome.proc.kill(); setTimeout(() => rmSync(chrome.prof, { recursive: true, force: true }), 500); }
   }
 }

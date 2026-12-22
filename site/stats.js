@@ -5,7 +5,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
   let mode = q.get('mode') === 'realtime' ? 'realtime' : 'turns';
   const sum = t => t.w + t.d + t.l, pct = t => sum(t) ? Math.round((t.w + t.d / 2) / sum(t) * 100) : 0;
   const bar = t => { const n = sum(t) || 1; return `<span class="st-bar" aria-hidden="true">${['w', 'd', 'l'].map(k => `<span class="${k}" style="width:${t[k] / n * 100}%"></span>`).join('')}</span>`; };
-  const row = (label, t) => `<div class="st-row"><span>${label}</span>${bar(t)}<span class="v">${sum(t) ? `${pct(t)}% of ${sum(t)}` : 'none yet'}</span></div>`;
+  const row = (label, t) => `<div class="st-row"><span>${label}</span>${bar(t)}<span class="v">${sum(t) ? `${pct(t)}%, ${sum(t)} ${sum(t) === 1 ? 'game' : 'games'}` : 'none yet'}</span></div>`;
   const END = { mate: 'Checkmate', king: 'King taken', time: 'On time', resign: 'Resignation', left: 'Left the game', other: 'Another way' }, KIND = { p: 'Pawns', n: 'Knights', b: 'Bishops', r: 'Rooks', q: 'Queen', k: 'King' };
   const counts = (o, names) => { const all = Object.entries(o).sort((a, b) => b[1] - a[1]), n = all.reduce((v, e) => v + e[1], 0); return all.map(([k, v]) => `<div class="st-row"><span>${names[k]}</span><span class="st-bar" aria-hidden="true"><span class="n" style="width:${v / n * 100}%"></span></span><span class="v">${Math.round(v / n * 100)}%</span></div>`).join('') || '<p class="muted">Nothing here yet.</p>'; };
   if (!name){ $('title').textContent = 'Player statistics'; $('root').innerHTML = '<div class="card stack"><p>Log in, or play as a guest, to see your own statistics. Every player\u2019s profile links to theirs.</p><p><a class="btn" href="/play">Play</a></p></div>'; return; }
