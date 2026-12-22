@@ -23,6 +23,11 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
   let S = null, view = null, flip = false, hints = store.get('hints', true), sureT = 0;
   const board = new RegularChessBoard($('board'), { onMove: playMine, onPremove: m => { if (m) say('Premove set: ' + m.slice(0, 2) + ' to ' + m.slice(2, 4)); drawStatus(); } });
 
+  // for the challenge cards (site/site.js): is there a game on this page, and which challenge does it wait on itself
+  C2.inGame = () => S && !S.over && S.kind !== 'review' && !$('play').hidden ? S.kind === 'online' ? 'online' : 'local' : null;
+  C2.waitingFor = () => NET.cid || q0.get('challenge');
+  const q0 = new URLSearchParams(location.search);
+
   // ---------- views ----------
   function show(which) {
     for (const id of ['lobby', 'wait', 'play']) $(id).hidden = id !== which;
@@ -87,6 +92,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
     let diff = 0; const took = { w: [], b: [] };
     for (const p of g.pieces()) if (p.type !== 'k') diff += (p.color === 'w' ? 1 : -1) * WORTH[p.type];
     for (const m of g.list) if (m.captured) took[m.color].push(m.captured);
+    const inCheck = g.inCheck() ? g.turn : null, mate = inCheck && !g.moves().length;
     const bar = s => {
       const n = S.names[s], o = other(s);
       const cap = took[s].sort((x, y) => WORTH[x] - WORTH[y]).map(t => P.svg(t, o, 'cap')).join('');
@@ -94,7 +100,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
       const who = n.link ? `<a href="/u?name=${encodeURIComponent(n.name)}">${esc(n.name)}</a>` : esc(n.name);
       return `${n.user ? C2.avatar(n.user) : `<span class="avatar" aria-hidden="true">${P.svg('k', s)}</span>`}<span class="nm"><b>${who}${n.elo ? ` <span class="muted num">${esc(n.elo)}</span>` : ''}</b>`
         + `<small>${cap}${up > 0 ? `<span class="up" title="Ahead in pieces">+${up}</span>` : ''}${S.away && S.away[s] ? '<span class="up">Away</span>' : ''}</small></span>`
-        + (S.clk ? `<span class="rc-clock" data-side="${s}" role="timer" aria-label="${SIDE[s]}\u2019s clock"></span>` : '');
+        + (s === inCheck ? `<span class="pill loss">${mate ? 'Checkmate' : 'Check'}</span>` : '') + (S.clk ? `<span class="rc-clock" data-side="${s}" role="timer" aria-label="${SIDE[s]}\u2019s clock"></span>` : '');
     };
     $('bar-top').innerHTML = bar(flip ? 'w' : 'b'); $('bar-low').innerHTML = bar(flip ? 'b' : 'w');
   }
@@ -127,7 +133,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
     else {
       const mine = S.kind === 'two' ? true : g.turn === S.side;
       t = S.kind === 'two' ? SIDE[g.turn] + ' to move.' : mine ? 'Your move.' : S.kind === 'cpu' ? 'The computer is thinking\u2026' : S.names[g.turn].name + ' to move.';
-      if (g.inCheck()) t = 'Check! ' + t;
+      if (g.inCheck()) t = S.kind === 'two' ? SIDE[g.turn] + ' is in check. ' + t : mine ? 'You\u2019re in check. ' + t : S.kind === 'cpu' ? 'The computer is in check, and thinking\u2026' : S.names[g.turn].name + ' is in check, and it\u2019s their move.';
       if (board.pre) sub = 'Your next move is set: ' + board.pre.slice(0, 2) + ' to ' + board.pre.slice(2, 4) + '. Press Escape or tap the board to cancel it.';
       else if (S.kind === 'online' && g.list.length < 2) sub = 'The clocks start once both sides have moved. Make your first move within 30 seconds.';
       else if (S.kind === 'online' && S.away && S.away[other(S.side)]) sub = S.names[other(S.side)].name + ' has left. They lose if they aren\u2019t back in a minute.';
@@ -161,10 +167,30 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
     const m = window.SquarelessSfx && SquarelessSfx.muted(); $('t-sound').textContent = m ? 'Sound off' : 'Sound on'; $('t-sound').setAttribute('aria-pressed', String(!m));
   }
 
+  // ---------- calls: check, checkmate and how it ended, on the board, in the half of the player it is about (site/calls.js) ----------
+  const L = window.SquarelessCalls, FILES = 'abcdefgh';
+  const nameOf = s => S.kind === 'cpu' && s !== S.side ? 'The computer' : S.names[s].name;
+  const callWho = () => ({ me: S.kind === 'two' ? null : S.side, names: { w: nameOf('w'), b: nameOf('b') } });
+  const hush = key => { for (const o of $('board').querySelectorAll('.rc-call')) if (!key || o.dataset.side === key) o.remove(); };
+  // king: the square of the king it is about, to be left clear
+  function call(c, king) {
+    if (!L || !c) return;
+    const x = king ? FILES.indexOf(king[0]) : 0, y = king ? +king[1] : 0, clear = king ? [{ x: (flip ? 7 - x : x) + .5, y: (flip ? y - 1 : 8 - y) + .5 }] : [];
+    const e = document.createElement('div'), life = c.kind === 'end' ? 2600 : 1600;
+    e.dataset.side = c.side || 'all'; hush(c.kind === 'end' ? null : e.dataset.side);
+    e.className = 'rc-call is-' + c.kind; e.setAttribute('aria-hidden', 'true'); // screen readers hear it from #say
+    e.style.top = L.row(c.side, flip ? 'b' : 'w', clear) * 12.5 + '%'; e.style.setProperty('--life', life + 'ms');
+    e.innerHTML = `<b>${c.side ? `<i class="${c.side}"></i>` : ''}${esc(c.text)}</b>${c.sub ? esc(c.sub) : ''}`;
+    $('board').append(e); setTimeout(() => e.remove(), life);
+  }
+
   // ---------- playing ----------
   function made(rec) {
     view = null;
     const st = S.game.status();
+    hush();
+    if (L && rec.promo) call(L.promote(rec.color, callWho(), P.NAMES[rec.promo]));
+    if (L && rec.check && st.code !== 'checkmate') call(L.check(S.game.turn, callWho()), S.game.kingSquare(S.game.turn));
     sound(st.code === 'checkmate' ? 'checkmate' : rec.check ? 'check' : rec.captured ? 'capture' : 'move');
     say(SIDE[rec.color] + ' played ' + spoken(rec) + (st.code === 'checkmate' ? ', checkmate' : rec.check ? ', check' : '') + '.');
   }
@@ -212,6 +238,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
       }
     }
     view = null; draw(); say($('g-status').textContent);
+    if (L && r) call(L.end(r, o.reason, callWho()), r !== 'draw' ? S.game.kingSquare(other(r)) : null);
   }
 
   // ---------- the computer ----------
@@ -291,10 +318,18 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
     $('wait-link').hidden = !link; if (link) $('link-url').value = link;
     $('wait-btns').innerHTML = btns || '<button class="btn" type="button" data-w="cancel">Cancel</button>';
   }
+  // the challenge this page waits on: whether they have seen it, and how long it stays open
+  let waitT = 0;
+  function waitOn(c) {
+    const me = user ? user.username : '', them = c.from.username === me ? c.to.username : c.from.username, W = window.SquarelessChallenges, skew = c.now ? c.now - Date.now() : 0;
+    const text = () => W ? W.words.waitText(c, me, Date.now() + skew) : 'Regular chess, ' + tcText(c.tc) + ', ' + (c.rated ? 'rated' : 'unrated') + '. The game starts when you\u2019re both here.';
+    wait('Waiting for ' + them, text()); clearInterval(waitT);
+    waitT = setInterval(() => { if ($('wait').hidden || NET.cid !== c.id) return clearInterval(waitT); $('wait-text').textContent = text(); }, 1000);
+  }
   function sync(g) {
     const fresh = !S || S.kind !== 'online' || S.id !== g.id, name = u => ({ name: u.username, elo: u.elo, user: u, link: true });
     const game = C.create(); for (const m of g.moves) game.move(m);
-    if (fresh) { S = { kind: 'online', id: g.id }; flip = g.side === 'b'; job++; view = null; board.pre = null; board.sel = null; $('check-card').hidden = true; sound('intro'); }
+    if (fresh) { S = { kind: 'online', id: g.id }; flip = g.side === 'b'; job++; view = null; board.pre = null; board.sel = null; $('check-card').hidden = true; NET.cid = null; sound('intro'); if (window.SquarelessChallenges) SquarelessChallenges.attention('Your game is starting'); }
     Object.assign(S, { game, side: g.side, tc: g.tc, rated: g.rated, names: { w: name(g.white), b: name(g.black) }, offer: g.offer, away: g.away, over: null, lost: false, again: null, saved: false });
     setClock(g.clock, g.running);
     NET.want = null; clean(); show('play'); draw();
@@ -313,9 +348,11 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
     else if (m.t === 'invited') {
       NET.want = { t: 'join', code: m.code }; NET.code = m.code;
       wait('Send this link to your friend', `${m.rated ? 'Rated' : 'Friendly'} game, ${tcText(m.tc)}. ${m.color === 'random' ? 'Colours are picked at random.' : 'You play ' + SIDE[m.color] + '.'} Keep this page open: the game starts when they open the link. It works for an hour.`, null, location.origin + '/chess?join=' + m.code);
-    } else if (m.t === 'waiting') { NET.cid = m.c.id; const them = user && m.c.from.username === user.username ? m.c.to.username : m.c.from.username; wait('Waiting for ' + them, 'Regular chess, ' + tcText(m.c.tc) + ', ' + (m.c.rated ? 'rated' : 'unrated') + '. The game starts when you\u2019re both here.'); }
+    } else if (m.t === 'waiting') { NET.cid = m.c.id; waitOn(m.c); }
     else if (m.t === 'challenge') {
-      if (NET.cid === m.c.id && ['declined', 'cancelled', 'expired'].includes(m.c.status)) { NET.want = null; NET.cid = null; wait('No game this time', m.c.status === 'declined' ? m.c.to.username + ' turned the challenge down.' : 'The challenge is no longer open.', '<button class="btn primary" type="button" data-w="cancel">Back</button>'); }
+      if (NET.cid !== m.c.id) { if (C2.pollInvites) C2.pollInvites(); } // one for the cards
+      else if (m.c.status === 'pending' || m.c.status === 'accepted') waitOn(m.c);
+      else if (['declined', 'cancelled', 'expired'].includes(m.c.status)) { const W = window.SquarelessChallenges, why = W ? W.words.endText(m.c, user && user.username) : 'The challenge is no longer open.'; NET.want = null; NET.cid = null; clearInterval(waitT); if (W) W.attention(why); wait('No game this time', why, '<button class="btn primary" type="button" data-w="cancel">Back</button>'); }
     } else if (m.t === 'move' && on) {
       const n = S.game.list.length;
       if (m.ply === n + 1) { board.closePick(); const r = S.game.move(m.m); if (!r) return NET.ws.close(); made(r); setClock(m.clock, m.running); if (S.offer === other(S.side) && r.color === S.side) S.offer = null; if (S.offer === S.side && r.color !== S.side) S.offer = null; theirs(); }

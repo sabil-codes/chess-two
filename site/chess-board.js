@@ -161,7 +161,8 @@
       const d = this.picker = document.createElement('div'), x = FILES.indexOf(to[0]), col = this.s.flip ? 7 - x : x, top = (to[1] === '8') !== !!this.s.flip;
       d.className = 'rc-pick' + (top ? '' : ' low'); d.style.left = col * 12.5 + '%';
       d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Promote to');
-      d.innerHTML = ['q', 'n', 'r', 'b'].map(t => `<button type="button" data-t="${t}" aria-label="${NAMES[t]}">${pieceSvg(t, color)}</button>`).join('');
+      const order = ['q', 'n', 'r', 'b']; if (!top) order.reverse(); // the queen is on the promotion square itself, at either end
+      d.innerHTML = order.map(t => `<button type="button" data-t="${t}" aria-label="${NAMES[t]}">${pieceSvg(t, color)}</button>`).join('');
       d.addEventListener('pointerdown', e => e.stopPropagation());
       d.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; this.closePick(); this.opts.onMove(from + to + b.dataset.t); });
       d.addEventListener('keydown', e => {
@@ -169,7 +170,7 @@
         if (e.key === 'Escape') { this.closePick(); this.focus(from); } else if (/^Arrow/.test(e.key)) all[(i + (/Up|Left/.test(e.key) ? 3 : 1)) % 4].focus(); else return;
         e.preventDefault(); e.stopPropagation();
       });
-      this.el.append(d); d.firstChild.focus();
+      this.el.append(d); d.querySelector('[data-t="q"]').focus();
     }
     at(e) {
       const r = this.squares.getBoundingClientRect(), c = Math.floor((e.clientX - r.left) / r.width * 8), w = Math.floor((e.clientY - r.top) / r.height * 8);

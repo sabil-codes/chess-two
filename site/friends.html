@@ -25,7 +25,8 @@
 <body>
 <main class="container stack" style="--gap:20px">
   <div class="stack rise" style="--gap:10px"><span class="eyebrow">Friends</span><h1 class="title">Friends and challenges</h1>
-    <p class="muted">Add players as friends and challenge them to rated or unrated games. Every game uses the official rules.</p></div>
+    <p class="muted">Add players as friends and challenge them to rated or unrated games. Every game uses the official rules.</p>
+    <div><button class="btn sm" id="bell" type="button" hidden>Notify me of challenges in other tabs</button></div></div>
   <div class="card rise">
     <div class="field"><label for="q">Find a player</label><input class="input" id="q" placeholder="Start typing a username" autocomplete="off" spellcheck="false"></div>
     <div class="people" id="found" style="margin-top:8px"></div>
@@ -47,18 +48,20 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
   const elo = u => `<span class="elo">${u.elo_turns} \u00B7 ${u.elo_realtime}</span>`;
   const row = (u, acts, extra) => `<div class="person" data-name="${esc(u.username)}">${who(u, extra)}${u.elo_turns != null ? elo(u) : ''}<div class="acts">${acts}</div></div>`;
   const B = (a, label, cls) => `<button class="btn sm ${cls || ''}" data-a="${a}">${label}</button>`;
+  // the minutes a challenge stays open, by the server's clock
+  const mins = c => { const m = Math.max(1, Math.ceil((c.expires_at - (chal.now || Date.now())) / 60000)); return m + ' min left'; };
   let state = { friends: [], incoming: [], outgoing: [] }, chal = { incoming: [], outgoing: [] };
 
   // The lists refresh every few seconds: only a real change redraws one, so a press or the keyboard's place isn't lost under it.
   const drawn = {}, put = (id, html) => { if (drawn[id] !== html) $(id).innerHTML = drawn[id] = html; };
   async function load(){
     try { [state, chal] = await Promise.all([C2.api('/api/friends'), C2.api('/api/challenges')]); } catch (e) { return; }
-    const w = chal.incoming.map(c => `<div class="person" data-cid="${esc(c.id)}">${who(c.from, ` <span class="muted" style="font-weight:400">\u00B7 ${c.rated ? 'rated' : 'unrated'} ${C2.MODE[c.mode]} game${C2.tcText(c)}</span>`)}<div class="acts">${B('accept-c', 'Play', 'primary')}${B('decline-c', 'Decline')}</div></div>`)
+    const w = chal.incoming.map(c => `<div class="person" data-cid="${esc(c.id)}">${who(c.from, ` <span class="muted" style="font-weight:400">\u00B7 ${c.from.elo != null ? `<span class="num">${esc(c.from.elo)}</span> \u00B7 ` : ''}${c.rated ? 'rated' : 'unrated'} ${C2.MODE[c.mode]} game${C2.tcText(c)} \u00B7 ${mins(c)}</span>`)}<div class="acts">${B('accept-c', 'Play', 'primary')}${B('decline-c', 'Decline')}</div></div>`)
       .concat(state.incoming.map(u => row(u, B('add', 'Accept', 'primary') + B('remove', 'Decline'), ' <span class="muted" style="font-weight:400">\u00B7 wants to be friends</span>')));
     put('waiting', w.join('')); $('waiting-card').hidden = !w.length;
     put('friends', state.friends.length ? state.friends.map(u => row(u, B('challenge', 'Challenge', 'primary') + B('remove', 'Remove', 'ghost'))).join('')
       : '<p class="muted">No friends yet. Find a player above, or open someone\u2019s profile from the leaderboard.</p>');
-    const s = chal.outgoing.map(c => `<div class="person" data-cid="${esc(c.id)}">${who(c.to, ` <span class="muted" style="font-weight:400">\u00B7 ${c.status === 'accepted' ? 'accepted your' : 'your'} ${c.rated ? 'rated' : 'unrated'} ${C2.MODE[c.mode]} challenge${C2.tcText(c)}</span>`)}<div class="acts"><a class="btn sm primary" href="${C2.gameUrl(c)}">Go to game</a>${B('cancel-c', 'Cancel', 'ghost')}</div></div>`)
+    const s = chal.outgoing.map(c => `<div class="person" data-cid="${esc(c.id)}">${who(c.to, ` <span class="muted" style="font-weight:400">\u00B7 ${c.status === 'accepted' ? 'accepted your' : 'your'} ${c.rated ? 'rated' : 'unrated'} ${C2.MODE[c.mode]} challenge${C2.tcText(c)}${c.status === 'accepted' ? '' : ' \u00B7 ' + (c.later ? 'they\u2019ll answer after their game' : c.seen ? 'seen' : c.busy ? 'they\u2019re in a game' : 'not seen yet') + ' \u00B7 ' + mins(c)}</span>`)}<div class="acts"><a class="btn sm primary" href="${C2.gameUrl(c)}">Go to game</a>${B('cancel-c', 'Cancel', 'ghost')}</div></div>`)
       .concat(state.outgoing.map(u => row(u, B('remove', 'Cancel request', 'ghost'), ' <span class="muted" style="font-weight:400">\u00B7 friend request sent</span>')));
     put('sent', s.join('')); $('sent-card').hidden = !s.length;
     search();
@@ -95,6 +98,10 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
     await load(); b.disabled = false;
   });
   load(); setInterval(() => { if (!document.hidden) load(); }, 10000);
+  // the browser's own notifications are off until the player asks for them here
+  const bell = $('bell'), showBell = () => { bell.hidden = !(window.SquarelessChallenges && SquarelessChallenges.canAsk()); };
+  setTimeout(showBell, 1500);
+  bell.addEventListener('click', async () => { const a = await SquarelessChallenges.askNotify(); showBell(); C2.toast(a === 'granted' ? 'Done. You\u2019ll hear about challenges while the site is open in another tab.' : 'Your browser said no, so nothing changed.'); });
 }));
 </script>
 </body>

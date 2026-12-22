@@ -296,37 +296,32 @@
     d.showModal();
   };
 
-  // Incoming challenges pop up on every page; the Friends link gets a dot for anything waiting on you.
+  // Challenges to you, and what became of yours, on every page (site/challenge.js draws the cards); the Friends link gets a
+  // dot for anything waiting on you. A page with a board tells the cards about it: C2.inGame() -> 'online' | 'local' | null,
+  // C2.waitingFor() -> the id of the challenge it waits on itself. C2.pollInvites() asks the server at once.
   function watchInvites(user){
-    const shown = new Set();
-    const box = document.createElement('div'); box.className = 'invites'; box.setAttribute('aria-live', 'polite');
+    const box = document.createElement('div'); box.className = 'invites'; box.setAttribute('aria-live', 'polite'); // the tournament card (site/tournament-alert.js)
     document.body.append(box);
-    async function poll(){
-      if (document.hidden) return;
-      let ch, fr;
-      try { [ch, fr] = await Promise.all([C2.api('/api/challenges'), C2.api('/api/friends')]); } catch (e) { return; }
-      for (const dot of document.querySelectorAll('[data-friends-dot]')) dot.hidden = !(ch.incoming.length || fr.incoming.length);
-      const open = new Set(ch.incoming.map(c => c.id));
-      for (const card of [...box.children]) if (card.dataset.id !== 'tournament' && !open.has(card.dataset.id)) card.remove();
-      for (const c of ch.incoming){
-        if (shown.has(c.id)) continue;
-        shown.add(c.id);
-        const card = document.createElement('div'); card.className = 'invite card'; card.dataset.id = c.id;
-        card.innerHTML = `<b>${esc(c.from.username)}</b> challenges you to ${c.rated ? 'a rated' : 'an unrated'} ${MODE[c.mode]} game${C2.tcText(c)}.
-          <div style="display:flex;gap:8px;margin-top:12px"><button class="btn primary sm" data-a="accept">Accept</button><button class="btn sm" data-a="decline">Decline</button></div>`;
-        card.addEventListener('click', async e => {
-          const b = e.target.closest('button'); if (!b) return;
-          try {
-            await C2.api('/api/challenges/' + encodeURIComponent(c.id) + '/' + b.dataset.a, {});
-            if (b.dataset.a === 'accept') location.href = C2.gameUrl(c);
-            else card.remove();
-          } catch (x) { C2.toast(x.message); card.remove(); }
-        });
-        box.append(card);
-      }
+    let cards = null, n = 0, friends = 0, asks = 0;
+    const inGame = () => C2.inGame ? C2.inGame() : null;
+    async function poll(every){
+      if (document.hidden && every === true && n++ % 4) return; // in the background: every 16 seconds, for the tab's title
+      let ch; try { ch = await C2.api('/api/challenges'); } catch (e) { return; }
+      if (cards) cards.feed(ch);
+      const dots = [...document.querySelectorAll('[data-friends-dot]')];
+      if (!document.hidden && dots.length && friends++ % 5 === 0) try { asks = (await C2.api('/api/friends')).incoming.length; } catch (e) {}
+      for (const dot of dots) dot.hidden = !(ch.incoming.length || asks);
     }
-    poll(); setInterval(poll, 8000);
-    document.addEventListener('visibilitychange', poll);
+    C2.pollInvites = () => poll();
+    const sc = document.createElement('script'); sc.src = V('/challenge.js');
+    sc.onload = () => {
+      cards = window.SquarelessChallenges.create({ me: () => user.username, go: c => { location.href = C2.gameUrl(c); }, busy: inGame, place: () => inGame() ? 'game' : 'site',
+        waiting: () => C2.waitingFor ? C2.waitingFor() : null, refresh: () => poll(), avatar: u => C2.avatar(u) });
+      poll();
+    };
+    document.head.append(sc);
+    setInterval(() => poll(true), 4000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
   }
 
   // Play as a guest: no form, a generated name and real ratings; the account can be saved later on /account.
