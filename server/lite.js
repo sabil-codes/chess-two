@@ -18,7 +18,8 @@ function set(req, res){ const on = !!(req.body && req.body.on); keep(req, res, o
 
 // scripts that only draw 3D scenes or moving scenery. Every page runs without them: it is what browsers without WebGL get.
 const HEAVY = ['vendor/three.min', 'landing3d', 'board3d', 'pieces3d', 'arena3d', 'fight3d', 'motion3d', 'boss3d', 'avatar-looks',
-  'story/kit', 'story/stage', 'story/pieces', 'story/figures', 'story/sets', 'story/map', 'story/film'];
+  'story/kit', 'story/stage', 'story/pieces', 'story/figures', 'story/sets', 'story/map', 'story/film',
+  'deep-fried/fry', 'deep-fried/mobs', 'deep-fried/world', 'deep-fried/hands', 'deep-fried/moves', 'deep-fried/side'];
 const NAMES = HEAVY.map(n => n.replace('.', '\\.')).join('|');
 const SCRIPT = new RegExp(`<script\\b[^>]*\\bsrc="(?:\\.\\.)?/(?:${NAMES})\\.js[^"]*"[^>]*></script>\\n?`, 'g');
 const PRELOAD = new RegExp(`<link\\b[^>]*\\bhref="(?:\\.\\.)?/(?:(?:${NAMES})\\.js|avatars3d/[^"]*\\.(?:glb|bin)|art/)[^"]*"[^>]*>\\n?`, 'g');

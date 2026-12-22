@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta property="og:site_name" content="Squareless Chess">
+<meta property="og:title" content="Deep Fried Chess">
+<meta property="og:description" content="Squareless chess with dinosaurs, grappling, a mortar and a duck. Not rated. Not well.">
+<meta property="og:image" content="https://squarelesschess.com/icons/share.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120a06">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/deep-fried.css">
+<script src="/engine/engine.js" defer></script>
+<script src="/engine/ai.js" defer></script>
+<script src="/kits.js" defer></script>
+<script src="/deep-fried/rules.js" defer></script>
+<script src="/deep-fried/lore.js" defer></script>
+<script src="/deep-fried/sound.js" defer></script>
+<script src="/deep-fried/scenes.js" defer></script>
+<script src="/deep-fried/flat.js" defer></script>
+<script src="/deep-fried/page.js" defer></script>
+<title>Deep Fried Chess · Squareless Chess</title>
+<meta name="description" content="An ironic way to play Squareless Chess: five eras, hostile mobs, weapon kits, grappling, capture the flag and a motorcade.">
+</head>
+<body>
+<header id="bar"><a href="/play" id="out">Leave</a><b id="title">Deep Fried Chess</b><span id="turn" role="status"></span><span class="gap"></span><!--lite-switch--><button type="button" id="b-set" aria-expanded="false" aria-controls="settings">Settings</button></header>
+<main id="stage">
+  <canvas id="gl" hidden></canvas><canvas id="flat" hidden></canvas>
+  <div id="hud" hidden>
+    <div id="side-head"><b id="s-title"></b><ul id="s-info"></ul></div>
+    <div id="era"><b></b><span></span></div>
+    <div id="score"><div data-s="b"><i></i><b></b><span></span></div><div data-s="w"><i></i><b></b><span></span></div></div>
+    <ol id="feed" aria-live="off"></ol>
+    <div id="guns"></div>
+    <div id="call" aria-live="polite"></div><div id="pops" aria-hidden="true"></div><div id="hitx" aria-hidden="true"></div>
+    <div id="contest" hidden><div id="c-top"><b></b><div id="c-bar"><i></i></div><span></span></div><div class="lane" data-s="b"></div><div class="lane" data-s="w"></div></div>
+    <div id="line" hidden><b></b><p></p><div id="opts"></div><button type="button" id="skip">Skip</button></div>
+    <div id="tick" aria-hidden="true"><span></span></div>
+    <div id="toast" role="status"></div>
+  </div>
+  <form id="menu">
+    <div id="fries" aria-hidden="true"></div>
+    <div class="box">
+      <p class="over">Not rated. Not well.</p>
+      <h1>Deep Fried Chess</h1>
+      <p>Squareless chess across five eras. Pieces launch as usual. Everything else is new, and some of it bites.</p>
+      <fieldset><legend>Who plays</legend><div class="seg" data-k="mode"><button type="button" data-v="cpu">You vs computer</button><button type="button" data-v="two">Two on this screen</button><button type="button" data-v="watch">Just watch</button></div></fieldset>
+      <fieldset><legend id="k1">Your kit</legend><div class="kits" data-k="kitw"></div></fieldset>
+      <fieldset id="k2box"><legend id="k2">Their kit</legend><div class="kits" data-k="kitb"></div></fieldset>
+      <div class="row">
+        <fieldset id="sidebox"><legend>You play</legend><div class="seg" data-k="side"><button type="button" data-v="w">White</button><button type="button" data-v="b">Black</button></div></fieldset>
+        <fieldset id="lvlbox"><legend>Computer</legend><div class="seg" data-k="level"><button type="button" data-v="easy">Easy</button><button type="button" data-v="normal">Normal</button><button type="button" data-v="hard">Hard</button></div></fieldset>
+        <fieldset><legend>Start in</legend><select id="era0"><option value="0">The Cretaceous</option><option value="1">The Ice Age</option><option value="2">The Middle Ages</option><option value="3">The present day</option><option value="4">The end</option></select></fieldset>
+      </div>
+      <p class="warn"><b>Before you start:</b> this mode shakes, glitches and is noisy on purpose. If moving or flickering pictures bother you, turn on <label><input type="checkbox" id="calm0"> Reduced effects</label>.</p>
+      <div class="go"><button type="submit" id="start">Start</button><span id="load" role="status"></span></div>
+    </div>
+  </form>
+  <div id="settings" hidden>
+    <label>Volume <input type="range" id="vol" min="0" max="100"></label>
+    <label><input type="checkbox" id="calm"> Reduced effects: no shaking, glitches or lens warps</label>
+    <label><input type="checkbox" id="auto"> Skip the grappling: whoever attacks wins</label>
+    <label><input type="checkbox" id="speak"> Announcer voice</label>
+    <details><summary>How it works</summary><ul><li>Drag a piece and let go, or tap it and tap where it goes. A launched piece runs over mobs.</li><li>Your weapon is a free action: press <b>F</b> or the weapon button, then click. A right click fires at once. Kings can’t be shot.</li><li>In a grapple, press the arrow when the ring closes on it. If you attack and do better, you take the piece. If they do, your launch is spent.</li><li>Taking a piece with a price on its head pays three shots.</li><li>During a flag round, land on their flag and carry it into your own three rows.</li><li>In the motorcade event, White saves the car and Black attacks it.</li></ul></details>
+    <button type="button" id="again">New game</button>
+  </div>
+  <div id="over" hidden><div class="box"><p class="over">Match report</p><h2></h2><p id="o-why"></p><dl></dl><div class="go"><button type="button" id="o-again">Run it back</button><a href="/play">Touch grass</a></div></div></div>
+</main>
+<noscript>Deep Fried Chess needs JavaScript.</noscript>
+</body>
+</html>

@@ -159,7 +159,7 @@
       K.add(new T.BoxGeometry(.3, .012, .02), '#1a3808', {}, at(0, .36, -.41)); return GEO.frog = K.done(); }
     const NR = [['#ffd27a', '#8a5cff']], pieces = D.G.pieces.map(p => {
       const g = new T.Group(), mat = pbr({ rim: p.side === 'w' ? '#5a3c08' : '#8b3dff', hit: p.side === 'w' ? '#ff5030' : '#ff5030' }), m = mesh(pieceGeo(p.type, p.side), mat, 3); if (p.side === 'b') m.rotation.y = Math.PI; g.add(m); scene.add(g);
-      return { p, g, m, mat, U: mat.userData.u, x: p.x - 4, z: p.y - 4, y: 0, hop: 0, hopV: 0, tilt: 0, ta: 0, lean: V(), hit: 0, st: '', t: 0, geo: '', seed: rnd() * 9, wob: 0, base: p.side === 'b' ? Math.PI : 0, spin: 0, s: 1 }; });
+      return { p, g, m, mat, U: mat.userData.u, x: p.x - 4, z: p.y - 4, y: 0, hop: 0, hopV: 0, tilt: 0, ta: 0, lean: V(), hit: 0, st: '', t: 0, drop: 0, geo: '', seed: rnd() * 9, wob: 0, base: p.side === 'b' ? Math.PI : 0, spin: 0, s: 1 }; });
     const viewOf = p => pieces.find(v => v.p === p);
 
     // ---------- small things thrown about: two clouds of points, one that glows and one that doesn't ----------
@@ -258,7 +258,7 @@
     let aspect = 1.6, shakeK = 0, fov = 50, foc = null, baseP = V(), baseL = V(), intro = 0; const C1 = new T.PerspectiveCamera();
     W.margin = { top: 0, bottom: 0 }; // shares of the picture that the page covers
     W.resize = function (a, h) {
-      aspect = a || aspect; if (h) hpx.value = h / 2; const tall = aspect < 1, el = tall ? .74 : .62; fov = tall ? 52 : 47; C1.fov = fov; C1.aspect = aspect; C1.near = .3; C1.far = 200; C1.updateProjectionMatrix();
+      aspect = a || aspect; if (h) hpx.value = h / 2; const tall = aspect < 1, el = tall ? .74 : .53; fov = tall ? 52 : 47; C1.fov = fov; C1.aspect = aspect; C1.near = .3; C1.far = 200; C1.updateProjectionMatrix();
       const near = -far, yb = -1 + .07 + W.margin.bottom * 2, yt = 1 - W.margin.top * 2 - (tall ? .5 : .34), half = fov * Math.PI / 360; let d = 7;
       for (; d < 34; d += .2) { const cz = near * Math.cos(el) * d, cy = Math.sin(el) * d, dn = Math.atan2(cy, Math.abs(cz) - 4.35), pitch = dn - Math.atan(-yb * Math.tan(half)); C1.position.set(0, cy, cz); C1.lookAt(0, cy - Math.sin(pitch), cz - near * Math.cos(pitch)); C1.updateMatrixWorld(); C1.matrixWorldInverse.copy(C1.matrixWorld).invert();
         let ok = true; for (const x of [-4.35, 4.35]) for (const [y, z] of [[0, 4.35], [1.2, 3.6], [1.75, -3.6]]) { v1.set(x, y, z * near).project(C1); if (Math.abs(v1.x) > (tall ? .985 : .95) || v1.y > yt) ok = false; } if (ok) break; }
@@ -469,7 +469,7 @@
     const E = { float: 0, i: -1 }, col = new T.Color(), GY = -.74, FAR = D.side === 'b' ? 1 : -1;
     const PAL = [
       { top: '#3a2a4a', mid: '#e0702a', low: '#ffc05a', sun: '#ffb060', dir: [.45, .16, -1], uA: [.15, 0, 1, 0], uB: [0, 0, 0, .07], key: ['#ffd9a0', 3.6, [5, 9, 5]], hemi: ['#ffb070', '#4a2a18', 1.1], fog: ['#c8682c', .012], a: ['#ff4a10', 90, [-7.5, .6, -6]], b: ['#ff7020', 60, [8, .6, -3]], env: ['#8a5a4a', '#ffb060', '#4a2410', [[.1, .5, .3, '#fff0d0', 6], [.6, .2, .35, '#ff7030', 3], [.35, .7, .2, '#ffe0c0', 4]]] },
-      { top: '#07122e', mid: '#1f4a78', low: '#8fc4d8', sun: '#bfe4ff', dir: [-.5, .12, -1], uA: [1, 1.1, .1, 0], uB: [0, 0, 0, .03], key: ['#d4ecff', 2.7, [-5, 9, 4]], hemi: ['#a8d8ff', '#587890', 1.35], fog: ['#6f9fb8', .014], a: ['#30ff9a', 40, [-6, 4, -7]], b: ['#7a50ff', 50, [7, 4, -6]], env: ['#1a3a70', '#9ad0f0', '#e8f6ff', [[.15, .55, .3, '#ffffff', 6], [.7, .5, .3, '#60ffb0', 2.5], [.45, .4, .3, '#a080ff', 2]]] },
+      { top: '#07122e', mid: '#1f4a78', low: '#8fc4d8', sun: '#bfe4ff', dir: [-.5, .12, -1], uA: [1, 1.1, .1, 0], uB: [0, 0, 0, .03], key: ['#d4ecff', 1.7, [-5, 9, 4]], hemi: ['#a8d8ff', '#486880', .8], fog: ['#6f9fb8', .014], a: ['#30ff9a', 40, [-6, 4, -7]], b: ['#7a50ff', 50, [7, 4, -6]], env: ['#1a3a70', '#9ad0f0', '#e8f6ff', [[.15, .55, .3, '#ffffff', 6], [.7, .5, .3, '#60ffb0', 2.5], [.45, .4, .3, '#a080ff', 2]]] },
       { top: '#04060f', mid: '#141a3a', low: '#3a2c48', sun: '#0a0a10', dir: [0, -1, 0], uA: [.9, 0, .35, 0], uB: [1, 0, 0, .01], key: ['#a8b8ff', 1.7, [-6, 9, -2]], hemi: ['#5a68a8', '#3a2414', .9], fog: ['#1a1830', .017], a: ['#ff8a30', 85, [-5.4, 2.1, 1.5]], b: ['#ff7a20', 85, [5.4, 2.1, -1.5]], env: ['#0a1030', '#3a3050', '#201008', [[.1, .4, .22, '#ffb060', 7], [.6, .35, .22, '#ff9040', 7], [.35, .8, .2, '#c0d0ff', 3]]] },
       { top: '#090414', mid: '#2c0f4e', low: '#c0287a', sun: '#000000', dir: [0, -1, 0], uA: [.12, 0, .3, 0], uB: [0, 0, 0, .01], key: ['#cfd8ff', 1.9, [4, 10, 5]], hemi: ['#a070ff', '#103a50', 1.15], fog: ['#3a1456', .016], a: ['#ff2aa0', 90, [-6.5, 2, -3]], b: ['#20d8ff', 90, [6.5, 2, -2]], env: ['#1a0830', '#c03090', '#083040', [[.05, .3, .2, '#ff40b0', 7], [.55, .3, .2, '#30e0ff', 7], [.3, .75, .25, '#ffffff', 5], [.8, .5, .15, '#a060ff', 5]]] },
       { top: '#030208', mid: '#12061f', low: '#2a0a3a', sun: '#000000', dir: [0, -1, 0], uA: [1, 0, 0, 1], uB: [0, 0, 1, .01], key: ['#e0c8ff', 2.2, [4, 9, 4]], hemi: ['#8a50ff', '#402060', 1.25], fog: ['#0c0416', .012], a: ['#ff30e0', 70, [-6, 3, -4]], b: ['#40ffe0', 60, [6, -2, 2]], env: ['#200840', '#8030c0', '#103040', [[.1, .5, .25, '#ff60ff', 6], [.6, .2, .25, '#50fff0', 5], [.35, .8, .2, '#ffffff', 5]]] },
@@ -481,7 +481,7 @@
       for (let r = 0; r < R; r++) for (let a = 0; a < A; a++) { const i = r * (A + 1) + a; I.push(i, i + A + 1, i + 1, i + 1, i + A + 1, i + A + 2); }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setAttribute('aP', new T.Float32BufferAttribute(F, 3)); g.setIndex(I); return mesh(g, plain, 2);
     }
-    const ringSpot = (r0, r1, back) => { for (;;) { const a = rr(0, TAU), r = rr(r0, r1), x = Math.sin(a) * r, z = Math.cos(a) * r; if ((Math.abs(x) > 5 || Math.abs(z) > 5) && (!back || z < back)) return [x, z, r]; } };
+    const ringSpot = (r0, r1, back) => { for (;;) { const a = rr(0, TAU), r = rr(r0, r1), x = Math.sin(a) * r, z = Math.cos(a) * r; if ((r1 < 5 || Math.abs(x) > 5 || Math.abs(z) > 5) && (!back || z < back)) return [x, z, r]; } };
     const rock = (K, x, y, z, s, c, o) => { const g = new T.IcosahedronGeometry(1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = .72 + .5 * hash(Math.round(p.getX(i) * 9) + x, Math.round(p.getY(i) * 9 + p.getZ(i) * 31) + z); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * .8, p.getZ(i) * k); } K.add(g, c, Object.assign({ flat: true, r: .9 }, o), at(x, y, z, rr(0, 3), rr(0, 3), 0, s, s, s)); };
     const rim = (K, n, f) => { for (let s = 0; s < 4; s++) for (let i = 0; i < n; i++) { const u = (i + .5) / n * 8.9 - 4.45, a = s * Math.PI / 2, x = Math.cos(a) * u + Math.sin(a) * 4.42, z = -Math.sin(a) * u + Math.cos(a) * 4.42; f(x, z, a, i); } };
     const lavaMat = (a, b) => new T.ShaderMaterial({ uniforms: { uT, a: { value: new T.Color(a) }, b: { value: new T.Color(b) } }, vertexShader: 'varying vec3 w; void main(){ vec4 p = modelMatrix * vec4(position, 1.0); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }', fragmentShader: `varying vec3 w; uniform float uT; uniform vec3 a, b; float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
@@ -509,7 +509,7 @@
         rim(K, 11, (x, z, a, i) => rock(K, x, -.24, z, rr(.36, .52), i % 3 ? '#54402f' : '#3c2f2a'));
         g.add(mesh(K.done(), plain, 3)); let next = 2;
         return { g, tick(dt, k) { for (const [x, z, H] of vol) { const X0 = x * (FAR < 0 ? 1 : -1), Z0 = z * (FAR < 0 ? 1 : -1); if (rnd() < dt * 5 * k) dust.put(X0 + rr(-1, 1), GY + H, Z0, rr(-.3, .9), rr(1.2, 2.2), 0, rr(5, 8), 2.5, 9, rnd() < .5 ? '#4a3a40' : '#6a4a44', .5, 2); }
-            next -= dt; if (next < 0 && k > .5) { next = rr(4, 9); const v = vol[Math.floor(rnd() * 3)], s = FAR < 0 ? 1 : -1; for (let i = 0; i < 40 * few; i++) hot.put(v[0] * s, GY + v[2], v[1] * s, rr(-5, 5), rr(7, 14), rr(-3, 3), rr(1.5, 3), .9, .3, rnd() < .5 ? '#ff7a20' : '#ffb040', 1, 0, 7); W.shake(.18); } }, weather: ['#ff9040', .05, .7, .5, .9, 1] };
+            next -= dt; if (next < 0 && k > .5) { next = rr(4, 9); const v = vol[Math.floor(rnd() * 3)], s = FAR < 0 ? 1 : -1; for (let i = 0; i < 40 * few; i++) hot.put(v[0] * s, GY + v[2], v[1] * s, rr(-5, 5), rr(7, 14), rr(-3, 3), rr(1.5, 3), .9, .3, rnd() < .5 ? '#ff7a20' : '#ffb040', 1, 0, 7); W.shake(.18); } }, weather: ['#ff9040', .05, .7, .13, .8, 1] };
       },
       function () { // the ice age
         const g = new T.Group(), h = (x, z, d) => GY - .02 + smooth((d - 6) / 22) * (fbm(x * .13 + 9, z * .13, 4) * 6.5 - 1.6) + .16 * fbm(x * .7, z * .7, 2) * smooth((d - 5) / 3);
@@ -595,6 +595,7 @@
     const read = i => { const p = PAL[i]; return { c: [p.top, p.mid, p.low, p.sun, p.key[0], p.hemi[0], p.hemi[1], p.fog[0], p.a[0], p.b[0]].map(x => new T.Color(x)), n: [...p.dir, ...p.uA, ...p.uB, p.key[1], ...p.key[2], p.hemi[2], p.fog[1], p.a[1], ...p.a[2], p.b[1], ...p.b[2]] }; }, RD = PAL.map((_, i) => read(i));
     X.scene.fog = new T.FogExp2('#000', .01); let from = null;
     const now = { c: RD[0].c.map(c => c.clone()), n: RD[0].n.slice() };
+    E.warm = ready; // built ahead of time, while the loading screen is up
     E.go = function (i, instant) {
       if (i === cur) return; ready(i); E.i = i; if (prev >= 0 && envs[prev] && prev !== i) envs[prev].g.visible = false; prev = cur; cur = i; from = { c: now.c.map(c => c.clone()), n: now.n.slice() };
       const after = i === 1 && boomT >= 0; wait = after ? 1.5 : 0; dur = after ? 3.4 : 2.6; k = instant || prev < 0 ? 1 : 0; swapped = false;

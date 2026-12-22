@@ -379,7 +379,8 @@
       const A = h.off, cam = world.camera, K = h.K; h.aimT -= dt; if (h.aimT < 0) { h.aimTo.x += (Math.sin(time * .7 + h.sg) * 2.4 - h.aimTo.x) * damp(1.2, dt); h.aimTo.z += (-1 + Math.sin(time * .43) * 1.5 - h.aimTo.z) * damp(1.2, dt); }
       h.aim.lerp(h.aimTo, h.snap ? 1 : damp(11, dt)); h.snap = false;
       h.recV += (-h.rec * 260 - h.recV * 21) * dt; h.rec += h.recV * dt; h.rec = clamp(h.rec, -.2, .6); h.gone = Math.max(0, h.gone - dt); h.spin = Math.min(1, h.spin + dt / .42); h.fl = Math.max(0, h.fl - dt * 11);
-      const busy = !!(D.contest || D.scene || D.over); h.show += ((busy ? 0 : 1) - h.show) * damp(6, dt); const vis = h.show > .02; A.g.visible = h.gun.visible = vis; if (!vis) { h.flash.visible = false; return; }
+      // the near player's weapon covers part of the board, so it comes up only to aim and to fire
+      const busy = !!(D.contest || D.scene || D.over) || h.s === D.side && h.aimT < -.5; if (h.s === D.side && h.aimT > 1.2) h.show = Math.max(h.show, .85); h.show += ((busy ? 0 : 1) - h.show) * damp(6, dt); const vis = h.show > .02; A.g.visible = h.gun.visible = vis; if (!vis) { h.flash.visible = false; return; }
       h.g.updateMatrixWorld(true); gi.copy(h.g.quaternion).invert(); let size = 1, near = false;
       if (cam) { cam.updateMatrixWorld(); tmp.setFromMatrixPosition(cam.matrixWorld); near = tmp.z * h.sg > 1; }
       if (near) { // the weapon of whoever sits at this side is held up to the camera's corner
