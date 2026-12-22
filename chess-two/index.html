@@ -3127,6 +3127,7 @@ const FX = (() => {
 
 // ================= clips: share a capture or a finished game as a short video (site/clip-ui.js, clip.js, clip-video.js) =================
 // Visual only. The tape keeps where the pieces were, as numbers; a video is drawn from it only when one is asked for.
+if (ON_SITE) loadScript(ASSET('offline.js')).catch(() => {}); // playing with no connection
 let CLIPS = null;
 // what a clip shows besides the pieces: the names, the players' looks, the kit and the board, as they are right now
 function clipInfo(){

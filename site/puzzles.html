@@ -254,7 +254,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     mode = 'done'; over = true; solved.add(pz.id); look('won'); sfx(pz.goalType === 'hold' ? 'win' : 'checkmate');
     if (B.game.st.over === 'w') B.showNet('b');
     if (user) $('pts-bal').textContent = String(res.points);
-    say(user && res.revealed ? `${res.reason} You saw the solution first, so this one earns no points.`
+    say(res.away ? `${res.reason} Solved offline. It counts once you\u2019re back online.` : user && res.revealed ? `${res.reason} You saw the solution first, so this one earns no points.`
       : !user ? `${res.reason} Play as a guest or sign up to keep the points.` : res.awarded ? `${res.reason} +${res.awarded} points.` : `${res.reason} You had solved this one before.`, 'ok');
     teach(res); renderHead(); renderSet(); buttons();
   }

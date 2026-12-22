@@ -22,6 +22,7 @@ const community = require('./community.js');
 const { createChess, chessRouter } = require('./chess.js');
 const { progressRouter, addXp } = require('./progress.js');
 const { createAssets, smallJson } = require('./assets.js');
+const { offlineRouter } = require('./offline.js');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -71,6 +72,7 @@ function createApp(opts = {}){
 
   // pages, scripts, models and media: compressed, and kept by the browser until the file changes (server/assets.js)
   const assets = createAssets(ROOT), stat = assets.serve;
+  app.use(offlineRouter(ROOT, assets, db, opts)); // playing with no connection: /sw.js and what it saves
   app.use('/chess-two', stat('chess-two'));
   app.use('/engine', stat('engine'));
   app.use('/jellybrawl', stat('jellybrawl'));
