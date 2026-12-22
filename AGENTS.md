@@ -293,6 +293,18 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
   Sound button and the phone unlock work by themselves: do not give it a context or a switch of its own.
 - The file loads when the ring first moves with sound on, never before. Speaking (`squareless-say`) lowers the crowd.
 - Tests: `test/fight-sfx.test.js`.
+## Offline: the installed app and playing with no connection
+- `server/offline-worker.js` is the service worker (served as /sw.js), `server/offline.js` lists what it saves, `site/offline.js` is the page's part.
+  The five rules at the top of the worker are what keeps players off old versions. Keep them: pages come from the site first, scripts are used
+  only by their exact `?v=` hash, a saved set is whole or not used, nothing under /api or from an account is saved, and /sw.js is never cached.
+- Saved pages: `/chess-two/`, `/chess`, `/puzzles` and `/offline` (`PAGES` in server/offline.js). Their scripts are found by reading the pages, so a new
+  `<script src>` or a quoted file name in the game page or site.js is saved by itself. Big 3D or video scripts go in `HEAVY`: those, models, music and
+  sounds are saved only after a visit has used them. Nothing to bump after a change.
+- A saved page has `window.C2SAVED`, and `html.c2away` is set while the site can't be reached: hide what needs the server with it.
+  `C2.api` asks `SquarelessOffline.answer` when there is no answer; anything it doesn't know gets a sentence for the player.
+- Offline computer games earn nothing. Offline puzzle solves wait in localStorage and count only once the server has judged the same launches.
+  The judge in /offline/judge.js is puzzle-solver.js and puzzle-judge.js as they are; never put an answer in either file.
+- `node tools/offline.js off | on | status` switches it for everybody at once, without a restart. Off makes browsers delete the worker and everything saved.
 
 ## Avatar tiers and the character creator (Dec 22)
 - Seven tiers by online wins, kept forever: Chud 0, Normie 1, Challenger 5, Master 15, Grandmaster 40, Legend 100, Immortal 250, each with
@@ -320,3 +332,11 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - Entrants are accounts only, never simulated players; an empty tournament says it is empty. No entry fees, no Coins or money to win, only a medal on the profile.
 - Pages: site/tournaments.js (both pages), site/tournament-play.js (waiting and result screens on the board), site/tournament-alert.js (the card when yours starts).
 - `test/tournaments.test.js` plays two whole tournaments of 24 people with failing connections.
+
+## First visit (Dec 22): site/coach.js
+- Someone new (no `chess-two-games-started`, no `squareless-coach` in localStorage) learns by throwing, not reading. The welcome opens with
+  `tryBoard()`: two throws by the real engine, then "Play your first game". Magnum's other lines follow for anyone who presses Next.
+- `/chess-two/?first=1` goes straight into an easy turn game: no start card, countdown or VS splash. `FIRST` in the game page decides who gets
+  tips; `SquarelessCoach.game()` only reads the game and draws the hand. It is never on online, in story mode, or in real-time games.
+- Welcome lines need recordings (test/voices.test.js), so the board's own short texts are shown, never spoken.
+- Keep welcome.js and what it needs ahead of three.min.js on the home page: the try board must not wait for 3D.
