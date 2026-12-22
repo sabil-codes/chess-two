@@ -284,3 +284,15 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - chess-two/index.html: `fightTick()` watches the pieces and tells the match; `fightGuess()` guesses what a flying piece will
   take so that the punch lands with the capture. They only read the game: never let the match change or delay a move.
 - Tests: `test/fight3d.test.js`. Phones start one quality step lower.
+## Offline: the installed app and playing with no connection
+- `server/offline-worker.js` is the service worker (served as /sw.js), `server/offline.js` lists what it saves, `site/offline.js` is the page's part.
+  The five rules at the top of the worker are what keeps players off old versions. Keep them: pages come from the site first, scripts are used
+  only by their exact `?v=` hash, a saved set is whole or not used, nothing under /api or from an account is saved, and /sw.js is never cached.
+- Saved pages: `/chess-two/`, `/chess`, `/puzzles` and `/offline` (`PAGES` in server/offline.js). Their scripts are found by reading the pages, so a new
+  `<script src>` or a quoted file name in the game page or site.js is saved by itself. Big 3D or video scripts go in `HEAVY`: those, models, music and
+  sounds are saved only after a visit has used them. Nothing to bump after a change.
+- A saved page has `window.C2SAVED`, and `html.c2away` is set while the site can't be reached: hide what needs the server with it.
+  `C2.api` asks `SquarelessOffline.answer` when there is no answer; anything it doesn't know gets a sentence for the player.
+- Offline computer games earn nothing. Offline puzzle solves wait in localStorage and count only once the server has judged the same launches.
+  The judge in /offline/judge.js is puzzle-solver.js and puzzle-judge.js as they are; never put an answer in either file.
+- `node tools/offline.js off | on | status` switches it for everybody at once, without a restart. Off makes browsers delete the worker and everything saved.

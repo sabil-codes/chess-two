@@ -209,6 +209,28 @@ test('puzzles on the device: the same verdicts as the server, with no answers se
   }
 });
 
+test('offline solves wait on the device and count once the server has judged them', async () => {
+  const b = await site(); await b.start(); await b.save();
+  const guest = await fetch(b.base + '/api/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }), cookie = guest.headers.getSetCookie()[0].split(';')[0];
+  const store = {}, el = () => ({ style: {}, setAttribute(){}, appendChild(){}, addEventListener(){}, remove(){} }), toasts = [], on = {};
+  const w = { navigator: { onLine: true }, location: { origin: b.base, reload(){} }, ChessTwoEngine: E, ChessTwoPuzzles: P, caches: b.caches, C2: { toast: t => toasts.push(t) }, Event: class {}, addEventListener: (t, f) => { on[t] = f; }, dispatchEvent(){},
+    localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } },
+    fetch: (u, o = {}) => b.mode === 'off' && !u.startsWith('/offline/') ? Promise.reject(new TypeError('Failed to fetch')) : u.startsWith('/offline/') ? b.load(u) : fetch(b.base + u, { ...o, headers: { ...o.headers, cookie, origin: b.base } }) };
+  const run = s => vm.runInNewContext(s, { window: w, performance });
+  w.document = { documentElement: { classList: { toggle(){} } }, head: { appendChild: s => { if (s.textContent && s.textContent.startsWith('(() =>')) run(s.textContent); } }, body: { insertBefore(){}, firstChild: null, appendChild(){} }, readyState: 'loading', createElement: el, createTextNode: el, addEventListener(){}, querySelector: () => null, querySelectorAll: () => [] };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'site/offline.js'), 'utf8'), { window: w, setTimeout: () => 0, clearTimeout(){}, console, JSON, Promise, Date, Math });
+  const O = w.SquarelessOffline, one = PUZZLES.find(p => p.id === 'between-the-rows'), m = P.cleanMove(one.solution[0]), t = '/api/puzzles/between-the-rows/try';
+  b.mode = 'off'; assert.equal((await O.answer('/api/puzzles')).puzzles.length, PUZZLES.length);
+  assert.equal((await O.answer(t, { moves: [{ i: m.i, x: m.x + 1, y: m.y }] })).status, 'failed'); assert.equal(Object.keys(store).length, 0);
+  const r = await O.answer(t, { moves: [m] }); assert.equal(r.status, 'solved'); assert.equal(r.points, 0); assert.equal(JSON.parse(store['squareless-offline-solves']).length, 1);
+  await assert.rejects(O.answer('/api/puzzles/between-the-rows/solution', {}), /needs a connection/); await assert.rejects(O.answer('/api/shop/perks'), /offline/);
+  // a solve that isn't one, slipped in by hand, earns nothing
+  const q = JSON.parse(store['squareless-offline-solves']); q.push({ id: 'take-its-place', moves: [{ i: 1, x: 1, y: 1 }], at: 1 }); store['squareless-offline-solves'] = JSON.stringify(q);
+  b.mode = 'on'; const out = await O.sync(); assert.equal(out.counted, 1); assert.equal(out.points, one.points); assert.match(toasts[0], /1 puzzle you solved offline now counts: \+10 points/);
+  const s = await (await fetch(b.base + '/api/puzzles', { headers: { cookie } })).json(); assert.deepEqual(s.solved, ['between-the-rows']); assert.equal(Object.keys(store).length, 0);
+  b.stop();
+});
+
 test('the app can be installed: a complete manifest whose pictures and shortcuts exist', async () => {
   const b = await site(), m = await (await fetch(b.base + '/manifest.webmanifest')).json();
   assert.equal(m.id, '/'); assert.equal(m.scope, '/'); assert.equal(m.display, 'standalone');
