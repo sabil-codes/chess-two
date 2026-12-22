@@ -14,7 +14,7 @@ function sandbox(){
   const img = () => { const L = {}; return { width: 1, height: 1, style: {}, getContext: fakeCtx, addEventListener(t, f){ L[t] = f; }, removeEventListener(){}, set src(v){ setTimeout(() => L.error && L.error({}), 0); } }; };
   const document = { createElement: img, createElementNS: img };
   class Image { set src(v){ setTimeout(() => { this.height = 1; this.onload && this.onload(); }, 0); } }
-  const ctx = { console: { log(){}, warn(){}, error(){} }, Math, Float32Array, Uint16Array, Uint32Array, Int32Array, Uint8Array, Int8Array, Int16Array, Uint8ClampedArray, ArrayBuffer, DataView, TextDecoder, WebAssembly, Array, Object, JSON, Map, Set, WeakMap, Promise, setTimeout, document, Image, Blob: class {}, URL: { createObjectURL(){ return ''; }, revokeObjectURL(){} } };
+  const ctx = { console: { log(){}, warn(){}, error(){} }, Math, Float32Array, Uint16Array, Uint32Array, Int32Array, Uint8Array, Int8Array, Int16Array, Uint8ClampedArray, ArrayBuffer, DataView, TextDecoder, WebAssembly, Array, Object, JSON, Map, Set, WeakMap, Promise, AbortController, setTimeout, document, Image, Blob: class {}, URL: { createObjectURL(){ return ''; }, revokeObjectURL(){} } };
   ctx.self = ctx.window = ctx.globalThis = ctx;
   vm.createContext(ctx);
   for (const f of ['vendor/three.min.js', 'vendor/GLTFLoader.js', 'vendor/SkeletonUtils.js', 'vendor/meshopt_decoder.js', 'avatars.js', 'avatar3d.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'site', f), 'utf8'), ctx);

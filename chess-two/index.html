@@ -68,7 +68,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 body.avs .wrap{max-width:calc(1060px + var(--bw))}
 body.avs .arena{margin-left:calc(var(--bw) + 16px);width:min(calc(100vw - 410px - var(--bw)),calc(100dvh - 140px),700px)}
 @media (min-width:1700px){ .arena{--bw:380px} }
-.b3on .buddy,.b3on .bmini,.b3on .battle{visibility:hidden} /* the 3D board stands the avatars beside the board itself */
+.b3on .buddy,.b3on .bmini{visibility:hidden} /* (v5) the boxing ring stays beside the board in the 3D view too */
 .bar.top .buddy{top:34px}.bar.bottom .buddy{bottom:-6px}
 .bmini{width:52px;height:68px;flex:none;display:none;margin:-18px 0 -16px}
 .bubble{position:absolute;right:calc(100% + 60px);max-width:230px;padding:7px 11px;border-radius:12px;background:#f6f1e4;color:#1d1a17;font-size:13px;font-weight:600;line-height:1.3;box-shadow:0 6px 18px -6px rgba(0,0,0,.45);z-index:4;pointer-events:none;animation:bub .25s ease-out}
@@ -2453,7 +2453,7 @@ function buddyTick(dt){
     if (rivalOn() && !st.over && (rival.idle += dt) > 26) rivalSay('idle','think');
     Object.assign(rival, {w:now.w, b:now.b, over:now.over, chk:now.chk});
   }
-  if (B3) return; // the 3D board stands the avatars on the board's corners itself (see draw3d)
+  fightTick();
   if (!window.THREE || !window.ChessTwoAvatar3D) return;
   if (AVSTAGE === null) AVSTAGE = window.ChessTwoAvatar3D.createStage(window.THREE) || window.ChessTwoAvatar3D.pictureStage(); // no WebGL here: pictures of the players instead
   if (!AVSTAGE) return;
@@ -2461,7 +2461,7 @@ function buddyTick(dt){
   // the battle column: you in front seen from behind, your opponent further back facing you
   const bc = el('battle');
   battleAcc += dt; // (v4.6) every frame on a computer for smooth motion; 30 a second on phones, where it costs the board time
-  if (bc.offsetParent !== null && AVSTAGE.drawBattle && battleAcc >= (BATTLE_FPS30 ? 1/31 : 0)){
+  if (bc.offsetParent !== null && AVSTAGE.drawBattle && battleAcc >= (AVSTAGE.halfRate || (BATTLE_FPS30 && !AVSTAGE.fight) ? 1/31 : 0)){
     battleAcc = 0;
     const w = bc.clientWidth, h = bc.clientHeight;
     if (w > 0 && h > 0){
@@ -2487,8 +2487,38 @@ function buddyTick(dt){
     }
   }
 }
-// the avatars for the 3D board: yours near you, the opponent's beyond the far side
+// (v5) the boxing match beside the board (site/fight3d.js) hears about the chess game here: launches (with a guess at the
+// capture they lead to, so the blow lands with it), captures and checks. It reads the game and never touches it.
+const BLOW = {p:1, n:2, b:2, r:3, q:4, k:5}, FT = {arr:null, mem:new Map(), n:{w:0,b:0}, at:{w:-9,b:-9}, chk:{w:false,b:false}};
+function fightTick(){
+  const F = AVSTAGE && AVSTAGE.fightEvent ? AVSTAGE.fightEvent : null; if (!F) return;
+  const slot = s => s === mySide() ? 'near' : 'far', foe = s => s === 'w' ? 'b' : 'w';
+  if (FT.arr !== pieces){ FT.arr = pieces; FT.mem = new Map(); FT.n = {w:0,b:0}; FT.at = {w:-9,b:-9}; }
+  for (const p of pieces){
+    const m = FT.mem.get(p), mv = !!(p.alive && p.mv);
+    if (m && st.running){
+      if (m.alive && !p.alive){ const by = foe(p.side); FT.n[by] = budTime-FT.at[by] < 3 ? FT.n[by]+1 : 1; FT.at[by] = budTime; if (p.type !== 'k') F('capture',{by:slot(by), power:BLOW[m.type] || 1, streak:FT.n[by]}); }
+      if (!m.mv && mv){ const g = fightGuess(p); F('launch',{by:slot(p.side), eta:g ? g.eta : undefined, power:g ? BLOW[g.type] || 1 : 1}); }
+    }
+    if (m){ m.alive = p.alive; m.mv = mv; m.type = p.type; } else FT.mem.set(p,{alive:p.alive, mv, type:p.type});
+  }
+  for (const s of ['w','b']){ const c = !!(st.running && st.check && st.check[s]); if (c && !FT.chk[s] && !st.over) F('check',{by:slot(foe(s))}); FT.chk[s] = c; }
+}
+// what a piece in flight will probably take, and when (only for the show: a wrong guess is a blocked punch)
+function fightGuess(p){
+  const m = p.mv; if (!m) return null; let best = null;
+  for (const q of pieces){
+    if (!q.alive || q.side === p.side) continue; let d;
+    if (m.mode === 'jump'){ d = Math.hypot(q.x-m.tx,q.y-m.ty); if (d < G.rad(p)+G.rad(q)) { const T = Math.max(.02,(1-m.t)*.6/(m.rate || 1)); if (!best || T < best.eta) best = {eta:T, type:q.type}; } continue; }
+    if (m.mode === 'push' || !m.d) continue;
+    const dx = q.x-p.x, dy = q.y-p.y, along = dx*m.d[0]+dy*m.d[1], off = Math.abs(dx*m.d[1]-dy*m.d[0]);
+    if (along > 0 && along < m.rem+G.rad(p)+G.rad(q) && off < (G.rad(p)+G.rad(q))*(P.captureLine || .6)){ const eta = Math.max(.02,(along-G.rad(p)-G.rad(q))/(m.spd || P.speed || 8)); if (!best || eta < best.eta) best = {eta, type:q.type}; }
+  }
+  return best;
+}
+// the avatars for the 3D board: the boxing ring beside it shows them now, in both views, so the board keeps the room
 function avatars3d(){
+  if (AVSTAGE && AVSTAGE.drawBattle) return null;
   const me = mySide(), them = me === 'w' ? 'b' : 'w', out = {};
   for (const [slot, n] of [['near', me], ['far', them]]){
     const av = avatarFor(n);

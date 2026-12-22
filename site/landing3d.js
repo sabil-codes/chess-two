@@ -2,7 +2,7 @@
 // Every few seconds a piece launches along one of its chess lines at an enemy; the first thing
 // it hits is taken (spark burst, shockwave, the struck piece dissolves and later re-materialises),
 // which mirrors the game's one rule. Click or tap a piece to flick it.
-// Three.js r147 (site/vendor/three.min.js) when WebGL works, a 2D canvas version otherwise.
+// Three.js r188 (site/vendor/three.min.js) when WebGL works, a 2D canvas version otherwise.
 // It must never throw or log console errors: the page tests fail on them.
 (() => {
   'use strict';
@@ -230,18 +230,18 @@
     const canvas = document.createElement('canvas');
     const attrs = { alpha: false, antialias: true, depth: true, stencil: false, powerPreference: 'high-performance' };
     let gl = null;
-    try { gl = canvas.getContext('webgl2', attrs) || canvas.getContext('webgl', attrs); } catch (e) { gl = null; }
+    try { gl = canvas.getContext('webgl2', attrs); } catch (e) { gl = null; }
     if (!gl) return false;
     // Colours are passed straight through (no sRGB output encoding) so they match the CSS hex values.
     const renderer = new T.WebGLRenderer({ canvas, context: gl, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setClearColor(0x070d0b, 1);
+    renderer.outputColorSpace = T.LinearSRGBColorSpace; renderer.setClearColor(new T.Color().setHex(0x070d0b, T.LinearSRGBColorSpace), 1);
     host.appendChild(canvas);
 
     const scene = new T.Scene();
     const cam = new T.PerspectiveCamera(38, 1, 0.1, 80);
     const U = { uTime: { value: 0 } };
-    const C = hex => new T.Color(hex);
+    const C = hex => typeof hex === 'number' ? new T.Color().setHex(hex, T.LinearSRGBColorSpace) : new T.Color().setStyle(hex, T.LinearSRGBColorSpace); // colours pass straight through (see above)
     const PAL = {
       w: { a: C(0xf1c96a), b: C(0xfff3d6), c: C(0x8fbfe8) },
       b: { a: C(0x2fd393), b: C(0xb6ffe2), c: C(0x8fbfe8) }
@@ -461,7 +461,7 @@
       c.needsUpdate = size.needsUpdate = true;
     }
     const flashes = [0, 1, 2, 3].map(() => {
-      const s = new T.Sprite(new T.SpriteMaterial(Object.assign({ map: GLOW, color: 0xfff0c8, opacity: 0 }, add)));
+      const s = new T.Sprite(new T.SpriteMaterial(Object.assign({ map: GLOW, color: C('#fff0c8'), opacity: 0 }, add)));
       s.userData.t = 9; scene.add(s); return s;
     });
     let fi = 0;
