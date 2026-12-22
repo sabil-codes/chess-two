@@ -181,6 +181,7 @@ root.PuzzleBoard = function(cv, o){
   }
 
   // ---------- aiming ----------
+  let finger = null; // the pointer that is aiming
   const r3 = v => Math.round(v * 1000) / 1000;
   const xy = ev => { const r = cv.getBoundingClientRect(); return [r3((ev.clientX - r.left) / r.width * 8), r3((ev.clientY - r.top) / r.height * 8)]; };
   const mine = p => B.sides === 'both' ? p.side === g.st.turn : p.side === B.sides && p.side === g.st.turn;
@@ -206,7 +207,8 @@ root.PuzzleBoard = function(cv, o){
     for (let k = 1; k <= 20; k++){ const d = L + dir * by * k; if (d < .1) return; const b = g.aimAt(p, p.x + ux * d, p.y + uy * d); if (b && Math.hypot(b.ex - a.ex, b.ey - a.ey) > .012) return set({ i: shot.i, x: p.x + ux * d, y: p.y + uy * d }); }
   }
   cv.addEventListener('pointerdown', ev => {
-    if (!g || run) return;
+    if (!g || run || (drag && ev.pointerId !== finger)) return; // a second finger changes nothing
+    finger = ev.pointerId;
     const [x, y] = xy(ev), hit = pieceAt(x, y); touch = ev.pointerType === 'touch';
     if (hit >= 0 && mine(g.pieces[hit]) && !(shot && shot.i === sel && hit !== sel && shot.a.caps.includes(g.pieces[hit]))){
       if (hit !== sel){ sel = hit; shot = null; if (o.onShot) o.onShot(null); sfx('select'); }
@@ -218,14 +220,14 @@ root.PuzzleBoard = function(cv, o){
     wake();
   });
   cv.addEventListener('pointermove', ev => {
-    if (!drag || run || sel < 0) return;
+    if (!drag || run || sel < 0 || ev.pointerId !== finger) return;
     const [x, y] = xy(ev), p = g.pieces[sel]; drag.x = x; drag.y = y;
     if (drag.from && Math.hypot(x - drag.from[0], y - drag.from[1]) < .12) return; // a tap, not a drag
     drag.from = null;
     if (Math.hypot(x - p.x, y - p.y) < g.rad(p) * .55){ if (shot) set(null); return; } // back on the piece: take the aim off
     set({ i: sel, x, y });
   });
-  const up = ev => { if (!drag) return; const aimed = !drag.from; drag = null; wake(); if (aimed && shot && ev.type === 'pointerup' && o.onRelease) o.onRelease(shot); };
+  const up = ev => { if (!drag || ev.pointerId !== finger) return; const aimed = !drag.from; drag = null; wake(); if (aimed && shot && ev.type === 'pointerup' && o.onRelease) o.onRelease(shot); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   root.addEventListener('resize', resize);
   if (root.ResizeObserver) new ResizeObserver(resize).observe(cv);

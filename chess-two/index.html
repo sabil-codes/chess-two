@@ -652,7 +652,7 @@ function pickPiece(m){
   }
   return best;
 }
-let lastReq = null;
+let lastReq = null, dragPtr = null; // the finger (or mouse) that holds a piece: another one touching the board changes nothing
 function say(text, p){ st.msg = {text,x:p.x,y:p.y,t:1.1}; }
 function tryLaunch(){
   const p = st.sel, a = st.aim;
@@ -677,7 +677,7 @@ function tryLaunch(){
 const live = () => st.running && !st.paused && !st.over && st.count <= 0;
 canvas.addEventListener('pointerdown', e => {
   if (boot < 1){ boot = 1; introDone(); return; }
-  if (!live() || e.button === 2) return;
+  if (!live() || e.button === 2 || (st.drag && st.sel && e.pointerId !== dragPtr)) return;
   const m = toBoard(e,true); st.mouse = m;
   if (qteMine()){
     const q = st.qte.takers.find(z => z.alive && Math.hypot(z.x-m.x,z.y-m.y) < R*1.6);
@@ -686,7 +686,7 @@ canvas.addEventListener('pointerdown', e => {
   const p = pickPiece(m);
   const tight = p && Math.hypot(p.x-m.x,p.y-m.y) <= G.rad(p);
   if (p && (!st.sel || (tight && p.side === st.sel.side))){
-    st.sel = p; st.aim = null; st.drag = true; st.boost = 1; drag = [[performance.now(),m.x,m.y]];
+    st.sel = p; st.aim = null; st.drag = true; dragPtr = e.pointerId; st.boost = 1; drag = [[performance.now(),m.x,m.y]];
     canvas.setPointerCapture(e.pointerId);
   } else if (st.sel){
     st.aim = boosted(aimAt(st.sel,m.x,m.y));
@@ -694,14 +694,16 @@ canvas.addEventListener('pointerdown', e => {
   }
 });
 canvas.addEventListener('pointermove', e => {
+  if (st.drag && e.pointerId !== dragPtr) return;
   const m = toBoard(e,true,st.sel); st.mouse = m;
   if (st.drag){ drag.push([performance.now(),m.x,m.y]); if (drag.length > 20) drag.shift(); st.boost = boostOf(dragSpeed()); }
   st.hover = live() ? pickPiece(m) : null;
   if (st.sel) st.aim = boosted(aimAt(st.sel,m.x,m.y));
   canvas.style.cursor = st.hover ? 'grab' : 'crosshair';
 });
+canvas.addEventListener('pointercancel', e => { if (st.drag && e.pointerId === dragPtr){ st.drag = false; st.sel = st.aim = st.mouse = null; st.boost = 1; drag = []; } }); // the system took the touch: no launch
 canvas.addEventListener('pointerup', e => {
-  if (!st.drag) return;
+  if (!st.drag || e.pointerId !== dragPtr) return;
   const m = toBoard(e,true,st.sel);
   drag.push([performance.now(),m.x,m.y]); st.boost = boostOf(dragSpeed());
   if (st.sel){ st.mouse = m; st.aim = boosted(aimAt(st.sel,m.x,m.y)); }

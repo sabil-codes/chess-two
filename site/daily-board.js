@@ -6,7 +6,7 @@
   window.C2Board = (cv, opts) => {
     const E = window.ChessTwoEngine, P = window.ChessTwoPuzzles, ctx = cv.getContext('2d');
     const GL = { k: '\u265A', q: '\u265B', r: '\u265C', b: '\u265D', n: '\u265E', p: '\u265F' }, r3 = v => Math.round(v * 1000) / 1000;
-    let pz = null, g = null, sel = null, aim = null, at = null, last = null, open = false;
+    let pz = null, g = null, sel = null, aim = null, at = null, last = null, open = false, finger = null; // finger: the pointer that holds the piece; a second one changes nothing
     const K = () => window.ChessTwoKits;
     const path = (pts, U) => { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0] * U, q[1] * U) : ctx.moveTo(q[0] * U, q[1] * U)); ctx.stroke(); };
     function draw(){
@@ -58,20 +58,20 @@
     }
     const xy = ev => { const r = cv.getBoundingClientRect(); return [r3((ev.clientX - r.left) / r.width * 8), r3((ev.clientY - r.top) / r.height * 8)]; };
     cv.addEventListener('pointerdown', ev => {
-      if (!g || !open) return;
+      if (!g || !open || (sel && ev.pointerId !== finger)) return;
       const [x, y] = xy(ev); let best = null, bd = Infinity;
       for (const p of g.pieces){ if (!p.alive || p.side !== (pz.turn || 'w')) continue; const d = Math.hypot(p.x - x, p.y - y); if (d <= g.rad(p) + .2 && d < bd){ bd = d; best = p; } }
       if (!best) return;
-      sel = best; aim = null; at = null; cv.setPointerCapture?.(ev.pointerId); draw();
+      sel = best; finger = ev.pointerId; aim = null; at = null; cv.setPointerCapture?.(ev.pointerId); draw();
     });
     cv.addEventListener('pointermove', ev => {
-      if (!sel) return;
+      if (!sel || ev.pointerId !== finger) return;
       const [x, y] = xy(ev);
       if (Math.hypot(x - sel.x, y - sel.y) > g.rad(sel) * .6){ at = [x, y]; aim = g.aimAt(sel, x, y); } else { at = null; aim = null; }
       draw();
     });
     const release = ev => {
-      if (!sel) return;
+      if (!sel || ev.pointerId !== finger) return;
       const p = sel, a = aim, q = at; sel = null; aim = null; at = null; draw();
       if (!a || !q || ev.type === 'pointercancel') return;
       const err = g.launchError(p, a); if (err) return opts.onRefused && opts.onRefused(err.text);
