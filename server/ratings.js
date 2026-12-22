@@ -104,7 +104,9 @@ function statsRouter(db){
   r.get('/users/:name', (req, res) => {
     const u = community.lookupUser(db, req.params.name);
     if (!u) return res.status(404).json({ error: 'No such player.' });
-    const games = db.prepare(`${GAME_SELECT} WHERE g.white_id = ? OR g.black_id = ? ORDER BY g.ended_at DESC LIMIT 50`).all(u.id, u.id);
+    // the newest 50 on each side come straight from the indexes, however many games the player has
+    const side = c => `SELECT id FROM (SELECT id FROM games WHERE ${c}_id = ? ORDER BY ended_at DESC LIMIT 50)`;
+    const games = db.prepare(`${GAME_SELECT} WHERE g.id IN (${side('white')} UNION ${side('black')}) ORDER BY g.ended_at DESC LIMIT 50`).all(u.id, u.id);
     const me = req.user;
     let friend = 'none';
     if (me && me.id === u.id) friend = 'self';

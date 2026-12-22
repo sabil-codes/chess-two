@@ -12,9 +12,10 @@
     var A = window.ChessTwoAvatars, A3 = window.ChessTwoAvatar3D, T = window.THREE;
     if (!A || !window.C2) return;
     var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-    var stage = null, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var small = innerWidth <= 700, stage = null, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.C2.ready(function(user){
-      stage = A3 && (T || A3.lite) ? (A3.createStage(T) || A3.pictureStage()) : null;
+      // on a phone it is as big as a thumbnail: its picture (8 KB) does, not the 3D model and its moves (most of a megabyte)
+      stage = A3 && (T || A3.lite) ? (!small && A3.createStage(T) || A3.pictureStage()) : null;
       var mine = A.specFor(user ? user.username : guestSeed(), 0), go = function(){ dock(mine); };
       if (user && window.C2.api) window.C2.api('/api/me/buddy').then(function(r){ if (r && r.buddy) mine = A.sanitize(r.buddy); go(); }, go);
       else go();
@@ -27,7 +28,7 @@
 
     // a canvas that draws an avatar every frame (or once, with reduced motion)
     function avatarCanvas(spec, view, w, h){
-      var cv = document.createElement('canvas'), av = stage ? A3.build(T, spec, A) : null, anim = { name: 'idle', t: 0 }, time = Math.random() * 3;
+      var cv = document.createElement('canvas'), av = stage ? A3.build(T, spec, A, { picture: small }) : null, anim = { name: 'idle', t: 0 }, time = Math.random() * 3;
       var dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = w * dpr; cv.height = h * dpr;
       var x = cv.getContext('2d'), last = performance.now(), alive = true;
       function frame(t){
@@ -45,7 +46,7 @@
     function dock(mine){
       if (!stage || document.querySelector('.wl-dock')) return;
       var a = document.createElement('a'); a.className = 'wl-dock'; a.href = '/character'; a.title = 'Your avatar';
-      var small = innerWidth <= 700, c = avatarCanvas(mine, 'front', small ? 60 : 84, small ? 80 : 112); a.appendChild(c.el); a.appendChild(document.createTextNode('Your avatar'));
+      var c = avatarCanvas(mine, 'front', small ? 60 : 84, small ? 80 : 112); a.appendChild(c.el); a.appendChild(document.createTextNode('Your avatar'));
       document.body.appendChild(a);
     }
   });

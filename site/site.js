@@ -172,6 +172,11 @@
     clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 2600);
   };
 
+  // This script is deferred, so the page has been read by the time it runs, but the scripts after it may still be on their way
+  // (Three.js is big). The top bar doesn't wait for them; allIn says when they have all run, as DOMContentLoaded does.
+  const whenRead = f => { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', f); else f(); };
+  const allIn = new Promise(ok => { if (document.readyState === 'complete') return ok(); document.addEventListener('DOMContentLoaded', () => ok()); addEventListener('load', () => ok()); });
+
   const here = location.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
   const link = (href, text, cls) => `<a href="${href}"${cls ? ` class="${cls}"` : ''}${here === href.replace(/\.html$/, '') ? ' aria-current="page"' : ''}>${text}</a>`;
 
@@ -214,7 +219,7 @@
       <div class="account">${whoHTML}</div>
     </div>`;
     document.body.prepend(bar);
-    pageMusic(bar);
+    allIn.then(() => pageMusic(bar));
     // phones: the four places people go most, and Menu for everything else
     const tabs = document.createElement('nav');
     tabs.className = 'tabbar'; tabs.setAttribute('aria-label', 'Sections');
@@ -337,12 +342,18 @@
   let resolveUser;
   C2.user = new Promise(r => { resolveUser = r; });
   C2.ready = fn => C2.user.then(fn);
-  document.addEventListener('DOMContentLoaded', async () => {
+  // Scripts a page is usable without (the 3D ones), marked <script type="c2/later" src="...">: the browser skips them, and
+  // they load here, in their order, once the page has filled itself in. C2.later resolves when each has loaded or failed.
+  C2.later = C2.user.then(() => new Promise(ok => setTimeout(ok, 0))).then(() => Promise.all([...document.querySelectorAll('script[type="c2/later"]')].map(tag => new Promise(ok => {
+    const s = document.createElement('script'); s.async = false; s.onload = s.onerror = ok; s.src = tag.getAttribute('src'); document.head.append(s);
+  }))));
+  whenRead(async () => {
     let user = null;
     try { user = (await C2.api('/api/session')).user; } catch (e) {}
     topbar(user);
     footer();
     { const s = document.createElement('script'); s.src = V('/lite.js'); document.head.append(s); } // the Low graphics switch in the footer, and the offer on a slow device
+    await allIn; // what follows, and every page waiting on C2.ready, uses the other scripts
     // (v4.6) a joke from the factory under a page's heading: <p data-bit="shop|story|battlepass"> (site/content-pack.js bits)
     const B = window.SquarelessContent && window.SquarelessContent.bits;
     for (const e of document.querySelectorAll('[data-bit]')){ const a = B && B[e.dataset.bit]; if (a && a.length) e.textContent = a[Math.floor(Math.random() * a.length)]; else e.hidden = true; }
@@ -351,9 +362,11 @@
     if (user){ const s = document.createElement('script'); s.src = V('/tournament-alert.js'); document.head.append(s); } // a card when a tournament you joined is about to start
     // a promotion earned since the last visit is shown on the next page opened (site/rankup.js)
     if (user) C2.api('/api/me/rank').then(k => { if (!k.promo) return; const sc = document.createElement('script'); sc.src = V('/rankup.js'); sc.onload = () => window.SquarelessRankUp && window.SquarelessRankUp.check(); if (window.SquarelessRankUp) sc.onload(); else document.head.append(sc); }).catch(() => {});
+    // only the map and the Play page show who is online; everywhere else the number is enough
+    const everyone = here === '/play' || !!document.querySelector('[data-worldmap]');
     const pollPresence = async () => {
       try {
-        const res = await fetch('/api/presence', { credentials: 'same-origin' });
+        const res = await fetch(everyone ? '/api/presence' : '/api/presence?brief=1', { credentials: 'same-origin' });
         if (!res.ok) return;
         const data = await res.json();
         const numEl = document.getElementById('online-num');

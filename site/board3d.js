@@ -610,7 +610,7 @@
       const now = performance.now(), dt = S.dt !== undefined ? S.dt : Math.min(0.05, (now - last) / 1000); last = now; t += dt; // S.dt: a clip keeps its own time
       uTime.value = t;
       flip = !!S.flip;
-      surfTex.needsUpdate = true;
+      if (!S.sameSurface) surfTex.needsUpdate = true; // the page says when it left the markings as they were
       placeAvatars(S.avatars);
       const bt = S.board3d || null, bk = bt ? JSON.stringify(bt) : '';
       if (bk !== boardKey) { // a board theme: {em, br, slab} colours for the slab's lines, border and body
