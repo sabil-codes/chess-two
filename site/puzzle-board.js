@@ -8,6 +8,7 @@
 //   B.nudge(+1 | -1)                   move the shot a hair along its line
 //   B.play(side, move, {speed})        play a launch out; resolves when everything has come to rest
 //   B.reach (bool)                     shade the spots the picked piece could hit a king on
+//   B.under = (ctx, U) => {}           draws below the pieces (the analysis board's control map)
 //   B.net, B.light, B.trail            overlays: the mating net, a lit-up piece, the last launch
 'use strict';
 (function(root){
@@ -114,6 +115,7 @@ root.PuzzleBoard = function(cv, o){
     ctx.globalAlpha = 1; ctx.fillStyle = bg; ctx.fillRect(0, 0, W, W);
     ctx.fillStyle = 'rgba(240,236,220,.13)';
     for (let i = 1; i < 8; i++) for (let j = 1; j < 8; j++){ ctx.beginPath(); ctx.arc(i * U, j * U, U * .032, 0, TAU); ctx.fill(); }
+    if (B.under) B.under(ctx, U);
     ctx.lineCap = ctx.lineJoin = 'round';
 
     if (B.trail && !run){

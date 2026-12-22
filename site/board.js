@@ -1,5 +1,6 @@
 // Draws a Squareless Chess position on a canvas, in the site's style. Used by the home page demo and the review page.
 //   const b = C2Board(canvas);  b.draw(game, {rings, highlight});  (game = an engine instance)
+// under(ctx, U) and over(ctx, U) draw below and above the pieces; U is one square in pixels.
 // rings: [{x, y, t}] capture flashes, t from 0 to 1. highlight: {pts: [[x, y], ...]} a path to draw (the last move).
 window.C2Board = canvas => {
   'use strict';
@@ -24,6 +25,7 @@ window.C2Board = canvas => {
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, W);
     ctx.fillStyle = 'rgba(240,236,220,.12)';
     for (let i = 1; i < 8; i++) for (let j = 1; j < 8; j++){ ctx.beginPath(); ctx.arc(i * U, j * U, U * .03, 0, 7); ctx.fill(); }
+    if (o.under) o.under(ctx, U);
     if (o.highlight && o.highlight.pts){
       ctx.strokeStyle = 'rgba(241,201,106,.55)'; ctx.lineWidth = U * .06; ctx.lineCap = 'round'; ctx.setLineDash([U * .12, U * .12]);
       ctx.beginPath(); o.highlight.pts.forEach((p, i) => i ? ctx.lineTo(p[0] * U, p[1] * U) : ctx.moveTo(p[0] * U, p[1] * U)); ctx.stroke();
@@ -49,6 +51,7 @@ window.C2Board = canvas => {
       ctx.fillStyle = w ? '#2a2521' : '#f2eee2'; ctx.font = `${r * 1.25}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(GL[p.type] + '︎', x, y + r * .06);
     }
+    if (o.over) o.over(ctx, U);
   }
   return { draw, resize: size };
 };
