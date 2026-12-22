@@ -62,7 +62,9 @@
 .meter{font-size:13px;color:#d9d2c0;min-width:120px}.meter i{display:block;height:4px;border-radius:4px;background:rgba(255,255,255,.16);margin-top:5px;overflow:hidden}.meter u{display:block;height:100%;background:var(--gold);width:0;transition:width .8s}
 .zoom{position:absolute;left:clamp(16px,3vw,40px);bottom:128px;display:flex;gap:6px}.zoom button{width:44px;height:44px;border-radius:10px;border:1px solid rgba(233,196,119,.3);background:rgba(8,10,14,.66);color:#f3e6c8;font:600 20px/1 var(--font);cursor:pointer}.zoom #at-all{width:auto;padding:0 14px;font-size:14px}
 .zoom button:hover,.stopch:hover{border-color:var(--gold)}
+.at-pro{display:inline-block;margin-top:12px;padding:10px 2px;min-height:40px;font:500 15px/1.2 var(--font);color:#cfd9ee;background:none;border:0;cursor:pointer;text-shadow:0 1px 8px #000}.at-pro:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}.has-panel .at-pro{display:none}
 /* ---- the row of chapters ---- */
+.stopch.prologue{background:linear-gradient(170deg,rgba(26,36,72,.94),rgba(9,13,28,.94));border-color:rgba(160,184,236,.32)}.stopch.prologue i{color:#a9bbe2}.stopch.prologue span{display:block;margin-top:4px;font-size:12px;color:#8f9dbd}
 .rail{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;overflow-x:auto;padding:14px clamp(16px,3vw,40px) 16px;background:linear-gradient(transparent,rgba(5,6,9,.86) 40%);scrollbar-width:none}
 .stopch{flex:0 0 auto;min-width:148px;max-width:200px;text-align:left;font:inherit;color:#efe6d2;background:rgba(14,16,21,.84);border:1px solid rgba(233,196,119,.2);border-radius:10px;padding:9px 12px 10px;cursor:pointer;display:grid;gap:2px}
 .stopch i{font-style:normal;font-size:12px;color:#c9b58c}.stopch b{font-family:var(--serif);font-weight:600;font-size:15.5px;line-height:1.15}.stopch span{display:flex;gap:4px;margin-top:5px}
@@ -136,6 +138,7 @@ img.face{object-fit:cover;border-radius:10px;background:radial-gradient(70% 60% 
     <h1>The history of chess</h1>
     <p>Walk the whole road with Pada, a pawn who has been on it since India. Every stop is a real place, a year and somebody to beat.</p>
     <div class="at-row"><button type="button" class="btn primary" id="at-go" hidden>Begin the journey</button><div class="meter"><span id="at-count"></span><i><u id="at-bar"></u></i></div></div>
+    <button type="button" class="at-pro" data-homecoming="play">▶ Prologue: Homecoming</button>
   </div>
   <div class="zoom"><button type="button" id="at-in" aria-label="Zoom in">+</button><button type="button" id="at-out" aria-label="Zoom out">−</button><button type="button" id="at-all">Whole map</button></div>
   <nav class="rail" id="rail" aria-label="Chapters"></nav>

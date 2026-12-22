@@ -41,7 +41,7 @@
     // ---------------------------------------------------------------- the row of chapters under the map
     let sel = { ch: null, id: null };
     function rail(){
-      $('rail').innerHTML = CH.slice().sort((a, b) => (a.always ? 99 : a.n) - (b.always ? 99 : b.n)).map(c => { const done = finished(c), open = chOpen(c), k = c.opponents.filter(o => isBeaten(o.id)).length;
+      $('rail').innerHTML = '<button type="button" class="stopch prologue" data-homecoming="play"><i>Prologue</i><b>Homecoming</b><span>A quiet scene, two minutes</span></button>' + CH.slice().sort((a, b) => (a.always ? 99 : a.n) - (b.always ? 99 : b.n)).map(c => { const done = finished(c), open = chOpen(c), k = c.opponents.filter(o => isBeaten(o.id)).length;
         return `<button type="button" class="stopch ${done ? 'done' : open ? 'open' : 'shut'}${sel.ch === c.id ? ' sel' : ''}" data-ch="${esc(c.id)}"><i>${esc(c.always ? 'Boss round' : c.era)}</i><b>${esc(c.title)}</b><span>${c.opponents.map((o, i) => `<u class="${isBeaten(o.id) ? 'y' : isOpen(o.id) ? 'o' : ''}"></u>`).join('')}</span></button>`; }).join('');
       const s = $('rail').querySelector('.sel') || $('rail').querySelector('.open'); if (s) $('rail').scrollTo({ left: s.offsetLeft - $('rail').clientWidth / 2 + s.offsetWidth / 2, behavior: STILL.matches ? 'auto' : 'smooth' });
     }
@@ -159,6 +159,12 @@
     panel.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; const a = b.dataset.act, id = b.dataset.id; if (a === 'play') go(id); else if (a === 'film') filmFor(S.find(id), () => pick(id, { quiet: true })); else if (a === 'stop') pick(id); else if (a === 'watch') watch(chOf(b.dataset.ch)); else if (a === 'close') hide(); });
     $('rail').addEventListener('click', e => { const b = e.target.closest('[data-ch]'); if (b) chapter(b.dataset.ch); });
     $('chapters').addEventListener('click', e => { const w = e.target.closest('[data-watch]'); if (w){ const c = chOf(w.dataset.watch); if (!chOpen(c)){ C2.toast('This chapter is still locked.'); return; } root.scrollTo(0, 0); watch(c); return; } const b = e.target.closest('.opp'); if (b) pick(b.dataset.id); });
+    // the prologue: a filmed scene with its own files (site/homecoming), fetched only when somebody asks for it
+    const script = u => new Promise((ok, no) => { const e = document.createElement('script'); e.src = root.C2V ? root.C2V(u) : u; e.onload = ok; e.onerror = no; document.head.append(e); });
+    let hcFiles = null; const hcLoad = () => hcFiles || (hcFiles = script('/homecoming/film.js').then(() => script('/homecoming/player.js')).catch(e => { hcFiles = null; throw e; }));
+    async function homecoming(){ try { await hcLoad(); } catch (e) { C2.toast('The scene could not load. Try again in a moment.'); return; } if (!root.SqHomecoming.playing()) root.SqHomecoming.play(); }
+    document.querySelector('.atlas').addEventListener('click', e => { if (e.target.closest('[data-homecoming=play]')) homecoming(); });
+    document.querySelector('.atlas').addEventListener('pointerdown', e => { if (e.target.closest('[data-homecoming=play]')) hcLoad().catch(() => {}); }); // a head start, so the tap may still start the sound
     $('at-go').addEventListener('click', () => { const n = nextUp(); if (!n) return; if (wins()) pick(n.o.id); else go(n.o.id); });
     $('at-in').addEventListener('click', () => map.zoom(.7)); $('at-out').addEventListener('click', () => map.zoom(1.4)); $('at-all').addEventListener('click', () => { hide(); });
     // ---------------------------------------------------------------- the picture, frame by frame
@@ -176,7 +182,7 @@
       if (won && !user){ const b = localBeaten(); if (!b.includes(ax.o.id)){ b.push(ax.o.id); put(LOCAL, JSON.stringify(b)); } await load(); render(); }
       if (ax.o.place && map.stand) map.stand(ax.o.id); result(ax, won, got);
     } else {
-      const n = nextUp(), lastWon = roadIds.filter(isBeaten).pop(); if (n && map.stand) map.stand(lastWon || n.o.id); if (hash && chOf(hash)) chapter(hash); else if (hash && S.find(hash)) pick(hash, { nofocus: true, quiet: true }); else if (map.flat) map.focus(null); else if (n && !wins() && innerWidth < 861 && map.C){ map.focus(n.o.id, { d: 17, up: .1 }); map.jump(); } else if (n && wins()) { map.focus(null); map.jump(); map.focus([lastWon, n.o.id].filter(Boolean), { speed: .7 }); }
+      const n = nextUp(), lastWon = roadIds.filter(isBeaten).pop(); if (n && map.stand) map.stand(lastWon || n.o.id); if (hash === 'homecoming') homecoming(); if (hash && chOf(hash)) chapter(hash); else if (hash && S.find(hash)) pick(hash, { nofocus: true, quiet: true }); else if (map.flat) map.focus(null); else if (n && !wins() && innerWidth < 861 && map.C){ map.focus(n.o.id, { d: 17, up: .1 }); map.jump(); } else if (n && wins()) { map.focus(null); map.jump(); map.focus([lastWon, n.o.id].filter(Boolean), { speed: .7 }); }
     }
     function result(x, won, got){
       const o = x.o, n = won ? nextUp(o.id) : null, line = S.line(o, won ? 'lose' : 'win'), pills = got && got.first ? [got.coins ? `+${got.coins} Coins` : '', got.xp ? `+${got.xp} Battle Pass XP` : '', got.kit ? `${got.kit.name} kit` : '', got.intro ? `${got.intro.name} intro` : ''].filter(Boolean).map(t => `<span class="pill win">${esc(t)}</span>`).join('') : '';
