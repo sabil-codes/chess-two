@@ -63,6 +63,16 @@ test('every board in the Shop passes the readability checks, and unreadable line
   assert.ok(!D.checks(D.DEFAULT).length, 'the default design has nothing to warn about');
 });
 
+test('pieces stay readable on any field: each side\'s body or outline stands clear of it', () => {
+  // site/kits.js: White is light with a dark outline, Black dark with a bright outline (the plain set's colours here)
+  const W = ['#f6f0df', '#2a2018'], B = ['#3a312a', '#f3d795'];
+  const best = (side, f) => Math.max(D.contrast(side[0], f), D.contrast(side[1], f));
+  for (let r = 0; r < 256; r += 15) for (let g = 0; g < 256; g += 15) for (let b = 0; b < 256; b += 15){
+    const f = '#' + [r, g, b].map(v => ('0' + v.toString(16)).slice(-2)).join('');
+    assert.ok(best(W, f) >= 3 && best(B, f) >= 3, f);
+  }
+});
+
 test('theme() is a board theme in the shape of site/boards.js, and every decor draws', () => {
   const T = D.theme(D.DEFAULT, 'design-7');
   assert.equal(T.id, 'design-7'); assert.equal(T.felt, D.DEFAULT.felt);
@@ -151,7 +161,8 @@ test('the designer page, the Shop link and the game page hook', async () => {
   try {
     const r = await fetch(s.base + '/board-designer'); assert.equal(r.status, 200);
     const html = await r.text();
-    assert.match(html, /\/site\.css/); assert.match(html, /\/site\.js/); assert.match(html, /\/board-design\.js/);
+    assert.match(html, /\/site\.css/); assert.match(html, /\/site\.js/); assert.match(html, /\/board-design\.js/); assert.match(html, /\/board-designer\.css/);
+    assert.equal((await fetch(s.base + '/board-designer.css')).status, 200);
     assert.match(html, /<main class="container">/);
     const js = await fetch(s.base + '/board-design.js'); assert.equal(js.status, 200);
   } finally { await s.stop(); }
