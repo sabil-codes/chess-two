@@ -500,7 +500,7 @@ async function siteCheck(chrome) {
     for (const m of await puzzlePhoneCheck({ c, ev, until, shot, base, getPuzzle: req(join(ROOT, 'server', 'puzzle-catalog.js')).getPuzzle }).catch(e => ['the check broke: ' + e.message])) console.log('WARN: chess-two: site: phone puzzles: ' + m);
     // a first game: runs by itself, with a tip that sits on screen above the board
     await c.send('Page.navigate', { url: base + '/chess-two/?first=1' });
-    if (!await until(`!!(window.ChessTwo && ChessTwo.G.st.running && document.getElementById('coach'))`, 15000)) errors.push('phone: the first game did not start by itself with tips');
+    if (!await until(`!!(window.ChessTwo && ChessTwo.G.st.running && document.getElementById('coach'))`, BOOT)) errors.push('phone: the first game did not start by itself with tips');
     else {
       if (!await ev(`(() => { const t = document.getElementById('coach').getBoundingClientRect(), b = document.getElementById('board').getBoundingClientRect(); return t.top >= 0 && t.bottom <= b.top + 1 && b.bottom <= innerHeight; })()`)) errors.push('phone: the first game does not fit the screen: ' + await ev(`['coach', 'board'].map(i => { const r = document.getElementById(i).getBoundingClientRect(); return i + ' ' + Math.round(r.top) + '-' + Math.round(r.bottom); }).join(', ')`));
       await sleep(600); await shot('phone-first-game.png'); await ev(`document.querySelector('#coach button').click()`);
