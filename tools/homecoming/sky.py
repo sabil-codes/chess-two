@@ -74,8 +74,8 @@ if want('night'):
     f=fbm(H,W,520,r,7,.55); f2=fbm(H,W,260,r,7,.6); f3=fbm(H,W,700,r,5,.5)
     v2=v+.045*f; band=np.exp(-(v2/.155)**2)*(.75+.35*np.clip(.5+.4*f3,0,2)); core=np.exp(-(v2/.06)**2)*np.exp(-((u-.08)/.42)**2)
     dust=.72*ss(.05,1.15,.42*f2+.22*fbm(H,W,120,np.random.default_rng(77),6,.6)+.95*np.exp(-((v2+.012)/.030)**2)-.22)
-    base=np.array([.036,.060,.124])*(1+.10*f3)[...,None]; mw=band*(1-.62*dust)
-    col=base+mw[...,None]*np.array([.085,.112,.180])+ (core*(1-.75*dust))[...,None]*np.array([.085,.070,.080])+np.clip(f,0,3)[...,None]*band[...,None]*np.array([.010,.004,.020])
+    base=np.array([.042,.070,.144])*(1+.10*f3)[...,None]; mw=band*(1-.62*dust)
+    col=base+mw[...,None]*np.array([.098,.130,.208])+ (core*(1-.75*dust))[...,None]*np.array([.085,.070,.080])+np.clip(f,0,3)[...,None]*band[...,None]*np.array([.010,.004,.020])
     st=np.zeros((H,W,3)); n=9000; p=r.uniform(0,1,(n*3,2)); den=.25+1.5*np.exp(-((-(p[:,0]-.5)*np.sin(.62)+(p[:,1]-.5)*np.cos(.62))/.16)**2); p=p[r.uniform(0,1.75,len(p))<den][:n]
     b=.03+.20*r.pareto(1.7,len(p)).clip(0,3); tint=np.array([[.78,.88,1],[1,.94,.86],[.92,.95,1]])[r.integers(0,3,len(p))]
     for (px,py),bb,tt in zip(p,b,tint):
@@ -86,7 +86,7 @@ if want('night'):
 def cloudlit(D,r,k=1.0):   # light from the upper left, thin edges glow, thick parts go dark
     L=.35*G(D,7)+.65*G(D,20); sh=np.clip(.5+((L-np.roll(np.roll(L,-26,0),-20,1))*-1.25),0,1.2); thick=ss(.2,1.3,G(D,18))
     return np.clip(.50+.50*sh*(1-.35*thick)+.20*(1-thick),0,1.3)*k
-CC=np.array([.36,.43,.58])
+CC=np.array([.44,.52,.69])
 def cloud(n,h,w,seed,shape,th=.0,flat=1.0):
     r=np.random.default_rng(seed); y,x=np.mgrid[0:h,0:w]; f=fbm(h,w,w*.22,r,7,.54); wx=fbm(h,w,w*.16,r,4)*w*.02; wy=fbm(h,w,w*.16,r,4)*w*.02; f=warp(f,wx,wy)
     D=np.clip(shape*1.25+.55*f-.72-th,0,2.2); ed=ss(0,.10,np.minimum(np.minimum(x,w-1-x)/w,np.minimum(y,h-1-y)/h)); D*=ed
