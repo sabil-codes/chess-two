@@ -387,3 +387,11 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - Rewards: Coins and the boss's board theme (`boss:` in `site/boards.js`, price 0). Never sell one: the Shop refuses (`boss_reward`) and shows it only to owners.
 - Drawing: `site/boss-art.js` (pictures, rounds 0 to 2, 3 is beaten), `site/boss3d.js` (heads in the 3D ring), `site/boss-strip.js` (the card on Play).
 - To add a boss: an entry in `bosses.js`, a picture, a head, a board theme. `test/boss.test.js` checks all of it and plays whole simulated weeks with 1 to 400 people; run it after changing any number in `server/boss.js`.
+
+## Shared page pieces (Dec 22)
+- One look, few effects: nothing moves or glows behind words, one typeface (Chakra Petch; the story map alone keeps its serif), solid panels. When unsure, take away.
+- `site/site.js`: `SECTIONS` is the one list behind the More menu, the phone Menu sheet and the footer. The phone bar has Play, Daily, Puzzles, Story and Menu; `tools/check.mjs` opens the Menu and checks its links.
+- `site/site.css`: `.title` for a page's one h1, `.empty` for "nothing here yet", `.hs` hides a table cell on phones and `.ss` shows it only there, `.jump` for links inside a long page.
+- Keep every page within 360 px. The world map is only on the home page.
+- `site/story/page.js` lists chapters as `<details>`; all opponents stay in the page, and only the current chapter starts open.
+- The game page's callouts use the site font. The rules in its side panel fold away.
