@@ -47,14 +47,13 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
       document.title = data.username + ' · Squareless Chess';
       const isMe = !!me && me.username.toLowerCase() === data.username.toLowerCase();
       const joined = new Date(data.joined).toLocaleDateString();
-      const avatarLetter = C2.esc(data.username[0].toUpperCase());
 
       let html = `<div class="stack rise" style="--gap:16px">`;
       html += `<div class="card rise">`;
       html += `<div style="display:flex;align-items:center;gap:16px">`;
       const L = await C2.api('/api/users/' + encodeURIComponent(data.username) + '/look').catch(() => null);
       const pic = L && (L.look.skin ? (/^(magnum|checkcaru|danny|ray)$/.test(L.look.skin) ? '' : 'skin_') + L.look.skin : (L.look.tier === 0 ? 'chud_' : L.look.tier === 1 ? 'normie_' : 't' + L.look.tier + '_') + L.look.body);
-      html += L ? `<img src="/avatars3d/pics/${C2.esc(pic)}-front.webp" alt="" width="86" height="120" style="flex:none;margin:-8px 0">` : `<div class="avatar lg">${avatarLetter}</div>`;
+      html += L ? `<img src="/avatars3d/pics/${C2.esc(pic)}-front.webp" alt="" width="86" height="120" style="flex:none;margin:-8px 0">` : C2.avatar(data, 'lg');
       html += `<div style="flex:1"><h2 style="margin:0">${C2.esc(data.username)}${data.country ? ' ' + C2.flag(data.country) : ''}${isMe ? ' <span class="pill">You</span>' : ''}</h2>`;
       html += `${L ? `<div style="color:var(--brass-2);font-weight:600">${C2.esc(L.label)}${L.title ? ' \u00b7 ' + C2.esc(L.title) : ''}</div>` : ''}<span class="muted">Joined ${joined}</span></div>`;
       if (me && !isMe){

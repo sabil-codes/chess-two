@@ -20,6 +20,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js" defer></script>
+<script src="/art/index.js" defer onerror="this.remove()"></script>
 <!-- the welcome's try-it board first, so it never waits for the 3D scripts below (site/welcome.js) -->
 <script src="/engine/engine.js" defer></script>
 <script src="/kits.js" defer></script>
@@ -71,18 +72,19 @@
 .l-story-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-bottom:18px}
 .l-story-head h2{margin-top:10px}
 .l-chs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px;scrollbar-width:thin}
-.l-ch{--h:150;position:relative;isolation:isolate;overflow:hidden;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;min-height:230px;padding:16px;
+.l-ch{--h:150;position:relative;isolation:isolate;overflow:hidden;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-height:370px;padding:16px;
   border-radius:16px;border:1px solid var(--line-2);color:var(--ink);text-decoration:none;
   background:linear-gradient(160deg,hsl(var(--h) 45% 18%),hsl(var(--h) 40% 8%));transition:transform .2s,border-color .2s}
 .l-ch:hover,.l-ch:focus-visible{transform:translateY(-3px);border-color:rgba(241,201,106,.55)}
-.l-ch .bg{position:absolute;inset:0;z-index:-1;background-size:cover;background-position:center;opacity:.42;transition:opacity .3s,transform 6s}
-.l-ch:hover .bg{opacity:.55;transform:scale(1.06)}
-.l-ch::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,rgba(7,13,11,.92) 10%,rgba(7,13,11,.2) 75%)}
+.l-ch .bg{position:absolute;inset:0;z-index:-1;background-size:cover;background-position:center;opacity:.95;transition:opacity .3s,transform 6s}
+.l-ch:hover .bg{opacity:1;transform:scale(1.06)}
+.l-ch::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,rgba(7,13,11,.97) 43%,rgba(7,13,11,.8) 56%,rgba(7,13,11,0) 76%)}
 .l-ch .n{font:800 11px/1 "Courier New",ui-monospace,monospace;letter-spacing:.18em;color:var(--brass-2)}
 .l-ch h3{font-size:20px;margin:0}
 .l-ch .era{font-size:12px;color:var(--muted);margin:-4px 0 0}
 .l-ch p{font-size:14px;color:#b9c6c0;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.l-ch .pk{display:flex;margin-top:auto;padding-top:6px}
+.l-ch .pk{display:flex;padding-top:6px}
+.l-ch .bg{background-size:auto 210px;background-position:50% 0;background-repeat:no-repeat}
 .l-ch .pk i{width:30px;height:30px;margin-right:-7px;border-radius:50%;display:grid;place-items:center;font:700 11px/1 var(--font);font-style:normal;color:#fff;
   background:var(--c);border:2px solid rgba(7,13,11,.85);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
 .l-ch .pk i.won{outline:2px solid var(--ok);outline-offset:-2px}
@@ -167,9 +169,9 @@
     <div class="demo"><canvas id="demo" aria-label="Two computer players in a live game of Squareless Chess"></canvas></div>
   </section>
   <section class="features">
-    <div class="card hover"><h3>Two ways to play</h3><p>Turn-based with a chess clock, or real-time where launches cost energy and both sides fire at once.</p></div>
-    <div class="card hover"><h3>Ranked, with Elo</h3><p>Separate ratings for each mode. The server referees every ranked game, so results are fair.</p></div>
-    <div class="card hover"><h3>Review your games</h3><p>Step through any turn-based game move by move and see where it turned.</p></div>
+    <div class="card hover"><img class="f-pic" src="/art/pages/two-ways.webp" width="768" height="416" alt="" loading="lazy"><h3>Two ways to play</h3><p>Turn-based with a chess clock, or real-time where launches cost energy and both sides fire at once.</p></div>
+    <div class="card hover"><img class="f-pic" src="/art/pages/ranked.webp" width="768" height="416" alt="" loading="lazy"><h3>Ranked, with Elo</h3><p>Separate ratings for each mode. The server referees every ranked game, so results are fair.</p></div>
+    <div class="card hover"><img class="f-pic" src="/art/pages/review.webp" width="768" height="416" alt="" loading="lazy"><h3>Review your games</h3><p>Step through any turn-based game move by move and see where it turned.</p></div>
   </section>
 </main>
 <footer class="footer"><div class="container">Squareless Chess</div></footer>

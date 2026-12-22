@@ -29,7 +29,7 @@
 .xpbar{height:14px;border-radius:99px;background:var(--raise);border:1px solid var(--line);overflow:hidden;margin-top:10px}
 .xpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--brass),var(--brass-2));border-radius:99px}
 .earn{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.tiers{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:24px}
+.tiers{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:24px}
 .tier{padding:14px;display:flex;flex-direction:column;gap:10px}
 .tier.reached{border-color:rgba(241,201,106,.45)}
 .tier .n{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
@@ -43,7 +43,14 @@
 .rw.none{opacity:.45}
 .features{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:14px}
 .features .card{padding:16px}
-.rw-art{width:64px;height:64px;border-radius:10px;object-fit:cover;float:right;margin:0 0 6px 10px;background:var(--panel)}
+.rw.has-art{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px 12px;align-items:start;align-content:start}
+.rw .tx{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;min-height:84px}
+.rw .tx .pill,.rw .tx .btn{margin-top:auto}
+.rw.has-art .p{grid-column:1/3}
+.rw-art{width:84px;height:84px;border-radius:12px;object-fit:cover;box-shadow:0 0 0 1px var(--line-2),0 8px 18px -8px #000}
+.rw-art[src*="avatars3d"]{object-fit:contain;background:var(--bg)}
+.rw.premium .rw-art{box-shadow:0 0 0 1px rgba(241,201,106,.5),0 8px 18px -8px #000}
+.tier.reached .rw-art{box-shadow:0 0 0 2px rgba(241,201,106,.75),0 0 18px -4px rgba(241,201,106,.5)}
 .rw button[data-claim]{animation:claimpulse 1.2s ease-in-out infinite}
 @keyframes claimpulse{50%{box-shadow:0 0 0 6px rgba(241,201,106,.25)}}
 /* (overnight) an 8-bit progress bar: the fill shows tier notches like a game's level meter */
@@ -63,7 +70,7 @@
   background:linear-gradient(160deg,#1b2436,#0e1422);border:2px solid #f1c96a;box-shadow:0 0 0 4px rgba(241,201,106,.15),0 30px 80px -20px #000;
   animation:rvspin .7s cubic-bezier(.25,1.5,.5,1)}
 @keyframes rvspin{from{transform:rotateY(180deg) scale(.4);opacity:0}}
-.rv-card img{width:150px;height:150px;object-fit:cover;border-radius:12px;image-rendering:auto}
+.rv-card img{width:220px;height:220px;object-fit:cover;border-radius:12px;image-rendering:auto}
 .rv-card b{font-size:22px;color:#fff}
 .rv-ico{font-size:72px;line-height:1;color:#f1c96a;text-shadow:0 0 24px rgba(241,201,106,.5)}
 .rv-k{font:900 11px/1 "Courier New",ui-monospace,monospace;letter-spacing:.16em;text-transform:uppercase;color:#9fb4d8}
@@ -105,10 +112,8 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     else if (!r.made) act = '<span class="pill" title="The factory designed this one; it is still being made">Being made</span>';
     else if (r.ready) act = `<button class="btn sm primary" data-claim="${t.n}" data-track="${track}">Claim</button>`;
     else if (track === 'premium' && !bp.premium && bp.xp >= t.xp) act = '<span class="pill">Premium</span>';
-    const A = window.SquarelessArt || {}, rid = r.id || String(r.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    const aid = A['rewards/' + rid] ? 'rewards/' + rid : A['items/' + rid] ? 'items/' + rid : null;   // pictures from the overnight art run
-    const pic = aid ? `<img class="rw-art" src="/art/${aid}.${A[aid]}" alt="" loading="lazy" onerror="this.parentNode.classList.remove('has-art');this.remove()">` : '';
-    return `<div class="rw ${track}${pic ? ' has-art' : ''}">${pic}<span class="k">${track === 'free' ? 'Free' : 'Premium'} · ${esc(KIND[r.type] || r.type)}</span><span class="nm">${esc(name)}</span>${r.pitch ? `<span class="p">${esc(r.pitch)}</span>` : ''}${act}</div>`;
+    const src = C2.rewardArt(r), pic = src ? `<img class="rw-art" src="${src}" width="84" height="84" alt="" loading="lazy" onerror="this.parentNode.classList.remove('has-art');this.remove()">` : '';
+    return `<div class="rw ${track}${pic ? ' has-art' : ''}">${pic}<span class="tx"><span class="k">${track === 'free' ? 'Free' : 'Premium'} · ${esc(KIND[r.type] || r.type)}</span><span class="nm">${esc(name)}</span>${act}</span>${r.pitch ? `<span class="p">${esc(r.pitch)}</span>` : ''}</div>`;
   }
   function render(){
     if (!bp.season){ $('tiers').innerHTML = '<p class="muted">No season is running right now.</p>'; return; }
@@ -131,10 +136,9 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   // overnight art run made one, and goes away on a tap or after a few seconds
   function reveal(r){
     if (!r) return;
-    const A = window.SquarelessArt || {}, rid = r.id || String(r.name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    const aid = A['rewards/' + rid] ? 'rewards/' + rid : A['items/' + rid] ? 'items/' + rid : null;
+    const src = C2.rewardArt(r);
     const name = r.type === 'coins' ? `${fmt(r.amount)} Coins` : r.type === 'xp-boost' ? `+${r.amount} XP` : r.name;
-    const ico = `<span class="rv-ico">${r.type === 'coins' ? '\u25C9' : r.type === 'emote' ? '\u263A' : r.type === 'board' ? '\u25A6' : '\u2605'}</span>`, icon = aid ? `<img src="/art/${aid}.${A[aid]}" alt="">` : ico;   // a picture that will not load becomes the icon
+    const ico = `<span class="rv-ico">${r.type === 'coins' ? '\u25C9' : r.type === 'emote' ? '\u263A' : r.type === 'board' ? '\u25A6' : '\u2605'}</span>`, icon = src ? `<img src="${src}" alt="">` : ico;   // a picture that will not load becomes the icon
     const d = document.createElement('div'); d.className = 'rv'; d.setAttribute('role', 'status');
     const bits = Array.from({ length: 28 }, (_, i) => `<i style="--a:${(i * 360 / 28).toFixed(0)}deg;--c:${['#f1c96a', '#5aa9ff', '#e8404a', '#5ef0c8', '#b37cff'][i % 5]};--d:${(i % 7) * .03}s"></i>`).join('');
     d.innerHTML = `<div class="rv-bits">${bits}</div><div class="rv-card"><span class="rv-k">${esc(KIND[r.type] || r.type)}</span>${icon}<b>${esc(name)}</b><span class="rv-k">Yours now</span></div>`;

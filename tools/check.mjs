@@ -16,6 +16,7 @@
 //      made through the 3D input (mouse and touch) sends the same request as the same launch made in 2D
 //      and (v4) Board Buddies with emotes and a parody rival, every game-start intro, and every piece kit in 3D
 //      and (v4.2) on the website itself: the first-visit welcome, a puzzle's solution, and the Shop's board previews
+//      and (v4.9) the pictures in site/art load on the Battle Pass, story, Shop, home and wrong-address pages
 //      and (v4.4) every 3D player model loads in Chrome, the sounds build, and the Sound button mutes sounds and voices
 //      and the weekly boss (bossCheck) and offline play (offlineCheck), which only warn
 //   4. any test files in engine/ (engine/*.test.js) pass under node --test
@@ -584,6 +585,24 @@ async function siteCheck(chrome) {
     await c.send('Page.navigate', { url: base + '/battlepass' });
     if (!await until(`document.querySelectorAll('.tier').length === 30`, 15000)) errors.push('the Battle Pass page does not show 30 tiers');
     await shot('battlepass.png');
+    // (v4.9) the site's pictures (site/art): each page must show its own, really decoded by Chrome, not an empty box.
+    // Some load only as they come near the screen and some are backgrounds, so each address is loaded and waited for here.
+    const pics = async (path, sel, least, what) => {
+      await c.send('Page.navigate', { url: base + path });
+      const urls = `[...document.querySelectorAll(${JSON.stringify(sel)})].map(e => e.currentSrc || e.src || (getComputedStyle(e).backgroundImage.match(/url\\("([^"]*\\/art\\/[^"]*)"\\)/) || [])[1]).filter(Boolean)`;
+      if (!await until(`${urls}.length >= ${least}`, 15000)) { errors.push(`${what}: ${path} shows ${await ev(urls + '.length')} pictures, not ${least}`); return; }
+      const bad = await ev(`Promise.all([...new Set(${urls})].map(u => new Promise(ok => { const i = new Image(); i.onload = () => ok(i.naturalWidth > 1 ? '' : u); i.onerror = () => ok(u); setTimeout(() => ok(u), 10000); i.src = u; }))).then(a => a.filter(Boolean))`);
+      if (bad.length) errors.push(`${what}: ${bad.length} pictures on ${path} did not load: ` + bad.slice(0, 3).join(', '));
+      await shot('pics-' + (path.slice(1) || 'home') + '.png');
+    };
+    const ART = vm.runInNewContext(readFileSync(join(ROOT, 'site', 'art', 'index.js'), 'utf8') + ';window.SquarelessArt', { window: {} });
+    const nCh = PACK.story.chapters.filter(ch => ART['chapters/' + ch.id]).length;
+    await pics('/battlepass', '#tiers img.rw-art', 15, 'Battle Pass rewards');
+    await pics('/story', '.chapter-head.has-art', nCh, 'story chapters');
+    await pics('/shop', '#perks-groups img[src*="/art/items/"]', 9, 'Shop items');
+    await pics('/', '.brand img', 1, 'the logo');
+    await pics('/', 'img.f-pic', 3, 'home page pictures');
+    await pics('/no-such-page', '.arena img', 1, 'the page for a wrong address');
     // (overnight) players must not look lit up: on the character page (the same stage as the Shop showcase and you in
     // the corner of the game), few of the avatar's pixels may be blown out to near white. The old light gave ~2.2x.
     await c.send('Page.navigate', { url: base + '/character' });
@@ -617,7 +636,7 @@ async function siteCheck(chrome) {
   } catch (e) { errors.push(e.message); }
   c.close(); srv.close(); srv.closeAllConnections?.();
   errors.forEach(e => fail('chess-two', 'site: ' + e));
-  if (!errors.length) console.log('ok   chess-two site: welcome, puzzle solution, phone layout, Shop board previews, factory kits, story mode, Battle Pass, avatar light, watching and the broadcast view');
+  if (!errors.length) console.log('ok   chess-two site: welcome, puzzle solution, phone layout, Shop board previews, factory kits, story mode, Battle Pass, the site\u2019s pictures, avatar light, watching and the broadcast view');
 }
 
 // the weekly boss, in a real browser: its page on a desktop and a phone, the strip on Play, and a boss game that starts and
