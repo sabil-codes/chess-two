@@ -586,7 +586,8 @@ const {add, lanes, wallDist, reflect, castRay, trace, strikeOk, costOf, resolveL
   anyMoving, canMove, beginTurn, afterLaunch, attackedBy, attacksOn, candidates, influence} = G;
 let recentLanded = [], recentThreats = [], wasMovingFrame = false, idleAttackKeys = new Set(), aiState = {recent:[], idle:0};
 const pieceMovingHistory = new WeakMap();
-function setup(){ G.setup(); storyPieces(); R = G.R; parts = []; recentLanded = []; recentThreats = []; wasMovingFrame = false; idleAttackKeys = new Set(); aiState = {recent:[], idle:0}; }
+const GREC = () => window.SquarelessGameRecord; // keeps local games for the review page, and starts from ?pos= (site/game-record.js)
+function setup(){ G.setup(); storyPieces(); if (!NET && !STORY_ID && GREC()) GREC().place(G); R = G.R; parts = []; recentLanded = []; recentThreats = []; wasMovingFrame = false; idleAttackKeys = new Set(); aiState = {recent:[], idle:0}; }
 
 // ================= simulation =================
 // ---------- fast flicks: release a drag quickly and the piece flies faster, for a little more energy ----------
@@ -1569,7 +1570,7 @@ function syncSound(){
 // beside the board (site/coach.js). Anyone whose first game starts another way gets the tips too, at the level they picked.
 let COACH = null, FIRST_AUTO = false, COACHED = false;
 const FIRST = (() => {
-  const q = new URLSearchParams(location.search), other = ['story','ranked','challenge'].some(k => q.get(k)) || /^#play-/.test(location.hash);
+  const q = new URLSearchParams(location.search), other = ['story','ranked','challenge','pos'].some(k => q.get(k)) || /^#play-/.test(location.hash);
   let n = 0, seen = null; try { n = +localStorage.getItem('chess-two-games-started') || 0; seen = localStorage.getItem('squareless-coach'); } catch (e) {}
   if (other) return {tips:false, fresh:false};
   FIRST_AUTO = q.get('first') === '1';
@@ -1703,6 +1704,7 @@ function showOver(){
   el('ov-next').hidden = !(COACHED && ON_SITE); COACHED = false;
   el('overlay').hidden = false;
   afterGame(me);
+  if (GREC()) GREC().over({id: NET && NET.ranked && !NET.ranked.boss && NET.role !== 'watch' ? NET.ranked.id : null, local: !NET});
 }
 // the card's ladder, quests, near-miss and rematch lines (site/after-game.js); a page without it just shows the result
 function afterGame(me){
@@ -2424,6 +2426,15 @@ const BUD = {w:null, b:null}, BEM = {w:null, b:null}, TEST_LOOK = {w:undefined, 
 // (site/story.js, site/content-pack.js), at a level that fits their rating, with their lines and their voice
 const STORY_ID = (() => { try { return new URLSearchParams(location.search).get('story') || ''; } catch (e) { return ''; } })();
 let STORY = null, STORY_TICKET = null, STORY_SENT = false;
+// /chess-two/?pos=<position>: play on from a position of the analysis board, turn-based
+const POS_ASKED = (() => { try { return new URLSearchParams(location.search).has('pos') && !STORY_ID; } catch (e) { return false; } })();
+let posDone = false;
+function posInit(){
+  if (!POS_ASKED || posDone || st.running || !GREC() || !window.SquarelessRecord) return;
+  posDone = true; setP(Object.assign({},P,{timing:'turns'})); syncParams();
+  const go = () => { if (st.running) return; setup(); if (GREC().place(G)) el('ov-text').textContent = 'You play White from your position'+(st.turn === 'b' ? ', and Black moves first.' : '.'); };
+  go(); if (ON_SITE && !IS_ADMIN) useOfficial('turns').then(go);
+}
 function storyInit(){
   const S = window.SquarelessStory; if (!STORY_ID || STORY || !S || !S.pack()) return;
   STORY = S.find(STORY_ID); if (!STORY) return;
@@ -2511,9 +2522,9 @@ const BATTLE_FPS30 = (() => { try { return matchMedia('(max-width: 860px)').matc
 let battleAcc = 1, budTime = 0, emoteAt = 0, rival = null, MY_AV = null, AVSTAGE = null, AVLOAD = null;
 const AVR = {w:null, b:null}; // built 3D avatars: {key, av}
 const CHS = () => window.ChessTwoCharacters, PLS = () => window.ChessTwoParodyLines, AVS = () => window.ChessTwoAvatars;
-['avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','fight-sfx.js','voices.js','story.js','music.js','art/index.js','after-game.js','watch-share.js'].forEach(f => {
+['avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','fight-sfx.js','voices.js','story.js','music.js','art/index.js','after-game.js','watch-share.js','game-record.js'].concat(POS_ASKED ? ['record.js'] : []).forEach(f => {
   const sc = document.createElement('script');
-  sc.src = ASSET(f); sc.onload = () => { storyInit(); buddyRefresh(); applyBoard(); }; sc.onerror = () => {};
+  sc.src = ASSET(f); sc.onload = () => { storyInit(); posInit(); buddyRefresh(); applyBoard(); }; sc.onerror = () => {};
   document.head.appendChild(sc);
 });
 // Three.js for the avatars, loaded after the page is up (the 3D board view shares it)
@@ -3409,7 +3420,7 @@ function frame(t){
 buildParams(); setup(); setNames(); resize(); netUi();
 // a handle for tests and the browser console: the engine instance and a way to start a game
 // (setBuddy checks a look like the server checks a saved avatar: an old {costume} carries over as a skin)
-window.ChessTwo = {G, startGame, overPose, get P(){ return P; }, setP, set mode(m){ st.mode = m; }, pickIntroStyle, INTRO_STYLES, get introStyle(){ return intro && intro.style; },
+window.ChessTwo = {G, startGame, get mode(){ return st.mode; }, get online(){ return !!NET; }, overPose, get P(){ return P; }, setP, set mode(m){ st.mode = m; }, pickIntroStyle, INTRO_STYLES, get introStyle(){ return intro && intro.style; },
   setView, get coach(){ return COACH; }, get view(){ return B3 ? '3d' : '2d'; },
   setBuddy(side, spec){ TEST_LOOK[side] = spec && AVS() ? AVS().sanitize(spec) : spec; buddyRefresh(); }, get buddies(){ return {w:BUD.w, b:BUD.b, emote:{w:BEM.w, b:BEM.b}}; },
   get board(){ return BOARD; }, get avatarsBuilt(){ return {w:!!(AVR.w && AVR.w.av), b:!!(AVR.b && AVR.b.av)}; },
