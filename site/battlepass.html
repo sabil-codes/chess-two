@@ -119,7 +119,11 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     const nowN = (bp.tiers.find(t => (t.free && t.free.ready && !t.free.claimed) || (t.premium && t.premium.ready && !t.premium.claimed)) || next || top).n;
     $('tiers').innerHTML = bp.tiers.map(t => `<div class="card tier${bp.xp >= t.xp ? ' reached' : ''}${t.n === nowN ? ' now' : ''}"><div class="n"><b>Tier ${t.n}</b><span>${fmt(t.xp)} XP</span></div>${reward(t, 'free')}${reward(t, 'premium')}</div>`).join('');
     { const box = $('tiers'), cur = box.querySelector('.tier.now'); if (cur && box.scrollWidth > box.clientWidth + 4) box.scrollLeft = cur.offsetLeft - box.offsetLeft - (box.clientWidth - cur.offsetWidth) / 2; }
-    $('features').innerHTML = (bp.features || []).map(f => `<div class="card"><h4 style="margin:0 0 6px">${esc(f.title)}</h4><p class="muted" style="margin:0;font-size:14px">${esc(f.how_it_works)}</p></div>`).join('');
+// what the server really does (server/progress.js): the pack's own notes describe screens and limits that don't exist
+    $('features').innerHTML = [['Earning XP', 'Finish and win online games, beat story opponents and solve puzzles. The amounts are at the top of this page.'],
+      ['Free and Premium', `Every tier has a Premium reward, and most have a free one too. Premium costs ${fmt(bp.premiumPrice)} Coins once and also covers the tiers you have already reached.`],
+      ['Claiming', 'When you reach a tier, press Claim on its card. There is no daily limit, and a reward stays ready while the season runs.']]
+      .map(([t, d]) => `<div class="card"><h4 style="margin:0 0 6px">${esc(t)}</h4><p class="muted" style="margin:0;font-size:14px">${esc(d)}</p></div>`).join('');
   }
   // the reward reveal: a card with the reward's picture, which goes away on a tap or after a few seconds
   function reveal(r){

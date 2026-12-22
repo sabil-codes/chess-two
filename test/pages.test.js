@@ -38,8 +38,8 @@ test('site pages', async () => {
   assert.match(rulesHtml, /♖/, '/rules has rook glyph');
   assert.match(rulesHtml, /♕/, '/rules has queen glyph');
   assert.match(rulesHtml, /♔/, '/rules has king glyph');
-  assert.match(rulesHtml, /slimHitbox/, '/rules mentions slimHitbox');
-  assert.match(rulesHtml, /equal.*piece.*size|same.*default.*hitbox/, '/rules mentions equal piece sizes');
+  assert.match(rulesHtml, /Brushing past/, '/rules explains glancing hits');
+  assert.match(rulesHtml, /equal.*piece.*size|same.*default.*hitbox/i, '/rules mentions equal piece sizes');
   assert.match(rulesHtml, /pause.*move|clock.*pause|\bpause\b.*animation|pause\s+while\s+pieces/, '/rules mentions turn-based pause during animations');
   assert.match(rulesHtml, /material advantage|\+[1-9]|material advantage \+\d/, '/rules mentions material advantage display');
   assert.doesNotMatch(rulesHtml, /data-auth="\/api\/login"/, '/rules has no auth form');
