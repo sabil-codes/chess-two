@@ -2,7 +2,7 @@
 // and a way to stop it (server/watch.js). The game page passes on the server's {t:'watch'} and {t:'over'} messages.
 ;(function(){
   'use strict';
-  let box = null,
+  let box = null;
   const LATE = 'People see it late, so nobody can help either of you.';
   function make(){
     const live = document.getElementById('rk-live'); if (!live) return null;
