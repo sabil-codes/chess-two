@@ -1668,7 +1668,6 @@ function afterGame(me){
 }
 function startGame(){
   if (window.SquarelessAfterGame) window.SquarelessAfterGame.clear();
-  audioInit(); if (AC && AC.state === 'suspended') AC.resume().catch(() => {});
   ME = !NET && !STORY_ID && GSET() && turns() && !POS_ASKED ? GSET().side(st.mode !== 'pvp') : 'w';
   setup(); setNames(); syncRulesText(); legendGame();
   st.running = true; st.paused = false; st.count = START_T;

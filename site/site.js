@@ -229,7 +229,7 @@
   // the busiest ones belong in the bar itself. A 1 marks a page only for someone signed in.
   const SECTIONS = [
     ['Play', [['/play', 'Find a game'], ['/chess', 'Regular chess'], ['/tournaments', 'Tournaments'], ['/boss', 'Weekly boss'], ['/story', 'Story mode']]],
-    ['Train', [['/daily', 'Daily puzzle'], ['/puzzles', 'Puzzles'], ['/rules', 'How to play']]],
+    ['Train', [['/daily', 'Daily puzzle'], ['/puzzles', 'Puzzles'], ['/train', 'Your own games'], ['/learn', 'Strategy guide'], ['/analysis', 'Analysis board'], ['/rules', 'How to play']]],
     ['Compete', [['/leaderboard', 'Leaderboard'], ['/ladder', 'Season ladder'], ['/watch', 'Watch live'], ['/friends', 'Friends', 1]]],
     ['You', [['/account', 'Account', 1], ['/character', 'Avatar'], ['/shop', 'Shop'], ['/battlepass', 'Battle Pass']]],
   ];

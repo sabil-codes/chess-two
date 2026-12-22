@@ -176,7 +176,7 @@ test('in real time the countdown to save a king is in that player\u2019s half, a
 });
 
 test('two players on one screen: Black winning is a win, and names both sides by colour', async t => {
-  const p = await page(t, '?vs=pvp', { '/api/session': { user: null } }); p.g.SquarelessCalls = CALLS; const w = writing(p), heard = []; p.g.SquarelessMusic = { jingle: x => heard.push(x), play(){}, duck(){}, on: () => true, pickFor: () => null };
+  const p = await page(t, '?vs=pvp', { '/api/session': { user: null } }); p.g.SquarelessCalls = CALLS; const w = writing(p), heard = []; p.g.SquarelessMusic = { jingle: x => heard.push(x), play(){}, duck(){}, on: () => true, volume: () => 1, pickFor: () => null };
   p.g.ChessTwo.startGame(); await until(() => p.st.running && p.g.ChessTwo.booted, 'the game'); await sleep(100); p.g.ChessTwo.G.resign('w');
   const o = await w.find(/^RESIGNED$/); assert.ok(o.y > 4, 'White resigned, at the bottom'); assert.equal((await w.find(/wins/)).t, 'Black wins');
   await until(() => heard.length, 'the jingle'); assert.deepEqual(heard, ['victory']); assert.match(p.text('ov-word'), /BLACK.*WINS/);
