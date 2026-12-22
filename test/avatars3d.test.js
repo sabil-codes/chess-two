@@ -112,8 +112,10 @@ test('the Chud starts everyone off in three body types; tiers unlock by online w
   for (let i = 1; i < AV.TIERS.length; i++) assert.ok(AV.TIERS[i].wins > AV.TIERS[i - 1].wins);
   assert.equal(AV.sanitize({ tier: 4 }, [], 1).tier, 1, 'no tier above what you have earned');
   assert.ok(AV.TONES.length >= 6 && AV.OPEN_TONES >= 1, 'skin tone is a setting, ready for more');
-  // only the open tones can be picked for now; opening more is one number (OPEN_TONES in site/avatars.js)
-  assert.equal(AV.sanitize({ tone: AV.TONES[AV.TONES.length - 1].id }).tone, AV.TONES[0].id);
+  // every tone is open to everyone, free; an unknown one falls back to the first
+  assert.equal(AV.OPEN_TONES, AV.TONES.length);
+  assert.equal(AV.sanitize({ tone: AV.TONES[AV.TONES.length - 1].id }).tone, AV.TONES[AV.TONES.length - 1].id);
+  assert.equal(AV.sanitize({ tone: 'plaid' }).tone, AV.TONES[0].id);
 });
 
 test('every board theme draws its decor and has 3D colours', () => {
