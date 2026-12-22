@@ -141,6 +141,7 @@ function fromServer(E, P, g){
     if (rec.tape && x.st.tick % STEP === 0) tapeFrame(rec.tape, x);
   });
   for (const ply of [...open.values()]) close(ply, end);
+  rec.unseen = g.moves.slice(jSeen).filter(m => m.r.k !== 'resign').length; // asked for in the instant the game ended: never left the ground
   rec.pos.push(grab(end.pieces, end.st.turn));
   if (rec.tape) tapeFrame(rec.tape, end);
   for (const ply of rec.plies) if (ply.free){ ply.path = [ply.from, ply.to]; delete ply.free; }
@@ -223,7 +224,7 @@ function parseText(E, P, text){
   g.params = Object.assign({}, g.params, { timing: g.mode });
   // a launch the engine refuses means the file was changed: then it isn't a game anybody played
   const rec = fromServer(E, P, Object.assign({}, g, { id: null, rated: false }));
-  if (rec.plies.some(q => !q.to) || rec.plies.length !== g.moves.filter(q => q.r.k !== 'resign').length) throw bad();
+  if (rec.plies.some(q => !q.to) || rec.plies.length + rec.unseen !== g.moves.filter(q => q.r.k !== 'resign').length) throw bad();
   rec.file = true;
   return rec;
 }

@@ -31,7 +31,7 @@ test('spots and positions as text, both ways', () => {
 
 for (const [mode, seed, most] of [['turns', 1, 24], ['realtime', 4, 24]]) test(`a ${mode} game is rebuilt launch for launch, and so is its file`, () => {
   const g = played(mode, seed, most), rec = R.fromServer(E, P, g), n = g.moves.filter(m => m.r.k === 'l').length;
-  assert.ok(n >= 12); assert.equal(rec.plies.length, n); assert.ok(rec.plies.every(q => q.san && q.to));
+  assert.ok(n >= 12); assert.equal(rec.plies.length + rec.unseen, n); assert.ok(rec.unseen <= 1, 'only a launch in the very last instant is left out'); assert.ok(rec.plies.every(q => q.san && q.to));
   const end = replay(g); // the server's own replay
   const last = rec.pos[rec.pos.length - 1].pieces, was = (end.game || end).pieces || g.game.pieces;
   was.forEach((p, i) => { assert.equal(!!last[i][4], p.alive, 'piece ' + i); if (p.alive && mode === 'turns') assert.ok(Math.hypot(last[i][2] - p.x, last[i][3] - p.y) < .01, 'piece ' + i); });
