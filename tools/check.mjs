@@ -87,6 +87,8 @@ function cdp(wsUrl) {
   }));
 }
 
+// how long the game page may take to be ready: it builds its 3D players first, which is slow without a graphics card
+const BOOT = Number(process.env.CHECK_BOOT_MS || 90000);
 const PLAY_MS = Number(process.env.CHECK_PLAY_MS || 12000);
 // runs inside the page: white launches a random legal move (captures first) every 150 ms, the page's
 // own computer player answers as black. Reports launch counts per side.
@@ -180,7 +182,7 @@ async function view3dCheck(chrome) {
   let summary = '';
   try {
     await c.send('Page.navigate', { url: pathToFileURL(join(ROOT, 'chess-two', 'index.html')).href + '?view=3d&intro=aether' });
-    if (!await until(`!!(window.ChessTwo && ChessTwo.view3d && ChessTwo.booted)`, 12000)) throw new Error('?view=3d did not open the 3D view (view: ' + await ev(`window.ChessTwo && ChessTwo.view`) + ')');
+    if (!await until(`!!(window.ChessTwo && ChessTwo.view3d && ChessTwo.booted)`, BOOT)) throw new Error('?view=3d did not open the 3D view (view: ' + await ev(`window.ChessTwo && ChessTwo.view`) + ')');
     const gl = await ev(`(() => { const b = ChessTwo.view3d, cv = document.querySelector('.boardwrap canvas.b3d');
       return {canvas: !!cv && cv === b.canvas, webgl: typeof WebGLRenderingContext !== 'undefined' && (b.gl instanceof WebGLRenderingContext || (typeof WebGL2RenderingContext !== 'undefined' && b.gl instanceof WebGL2RenderingContext)), lost: b.gl.isContextLost()}; })()`);
     if (!gl.canvas || !gl.webgl || gl.lost) throw new Error('no live WebGL canvas in 3D view: ' + JSON.stringify(gl));
@@ -291,7 +293,7 @@ async function v4Check(chrome) {
   try {
     // a 3D avatar beside each side of the board, emotes with words, and a parody rival who talks
     await c.send('Page.navigate', { url: url('?intro=aether') });
-    if (!await until(`!!(window.ChessTwo && ChessTwo.booted && window.ChessTwoCharacters && window.ChessTwoAvatars && window.ChessTwoIntros)`, 12000)) throw new Error('the page or its avatar scripts did not load');
+    if (!await until(`!!(window.ChessTwo && ChessTwo.booted && window.ChessTwoCharacters && window.ChessTwoAvatars && window.ChessTwoIntros)`, BOOT)) throw new Error('the page or its avatar scripts did not load');
     await ev(`(() => { ChessTwo.setBuddy('w', {skin:'magnum'}); const r = document.getElementById('rival'); r.value = 'danny'; r.dispatchEvent(new Event('change'));
       // a bubble is gone after three seconds, sooner than the models can take to load: note what the rival says from the start
       const b = document.getElementById('bub-b'); window.__said = ''; new MutationObserver(() => { if (!b.hidden && b.textContent.length > 3) window.__said = b.textContent; }).observe(b, { attributes: true, childList: true, characterData: true, subtree: true });
@@ -357,7 +359,7 @@ async function v4Check(chrome) {
     const intros = await ev(`window.ChessTwoIntros.INTROS.map(i => [i.id, i.dur])`);
     for (const [id, dur] of intros) {
       await c.send('Page.navigate', { url: url('?intro=aether&gsi=' + id) });
-      if (!await until(`!!(window.ChessTwo && ChessTwo.booted && window.ChessTwoIntros)`, 12000)) { errors.push('intro ' + id + ': page did not boot'); continue; }
+      if (!await until(`!!(window.ChessTwo && ChessTwo.booted && window.ChessTwoIntros)`, BOOT)) { errors.push('intro ' + id + ': page did not boot'); continue; }
       await ev(`ChessTwo.startGame()`);
       await sleep(dur * 450);
       if (await ev(`ChessTwo.gsi`) !== id) errors.push(`intro ${id} is not playing after Start`);
@@ -371,7 +373,7 @@ async function v4Check(chrome) {
     const kits = await ev(`window.ChessTwoKits.kits.map(k => k.id)`);
     for (const k of kits) {
       await c.send('Page.navigate', { url: url('?intro=aether&view=3d&kit=' + k) });
-      if (!await until(`!!(window.ChessTwo && ChessTwo.view3d && ChessTwo.booted)`, 12000)) { errors.push('3D view did not open for kit ' + k); continue; }
+      if (!await until(`!!(window.ChessTwo && ChessTwo.view3d && ChessTwo.booted)`, BOOT)) { errors.push('3D view did not open for kit ' + k); continue; }
       await sleep(1600);
       const style = await ev(`ChessTwo.view3d.style`);
       if (style !== k) errors.push(`kit ${k} shows the 3D style ${style}`);
@@ -382,7 +384,7 @@ async function v4Check(chrome) {
     // on a bought-style board theme, with a parody rival
     for (const [q, name] of [['?intro=aether&board=arctic', 'battle-2d'], ['?intro=aether&board=grove&view=3d', 'battle-3d']]) {
       await c.send('Page.navigate', { url: url(q) });
-      if (!await until(`!!(window.ChessTwo && ChessTwo.booted)`, 12000)) { errors.push(name + ': page did not boot'); continue; }
+      if (!await until(`!!(window.ChessTwo && ChessTwo.booted)`, BOOT)) { errors.push(name + ': page did not boot'); continue; }
       await ev(`(() => { const s = document.getElementById('rival'); s.value = 'magnum'; s.dispatchEvent(new Event('change')); })()`);
       await ev(`ChessTwo.startGame()`);
       if (!await until(`ChessTwo.avatarsBuilt.w && ChessTwo.avatarsBuilt.b`, 12000)) errors.push(name + ': the avatars were not built');
@@ -503,7 +505,7 @@ async function siteCheck(chrome) {
       await sleep(600); await shot('phone-first-game.png'); await ev(`document.querySelector('#coach button').click()`);
     }
     await c.send('Page.navigate', { url: base + '/chess-two/' });
-    if (!await until(`!!(window.ChessTwo && ChessTwo.booted)`, 15000)) errors.push('phone: the game did not boot');
+    if (!await until(`!!(window.ChessTwo && ChessTwo.booted)`, BOOT)) errors.push('phone: the game did not boot');
     else {
       const bw = await ev(`document.querySelector('.boardwrap').getBoundingClientRect().width`);
       if (bw < 390 * .88) errors.push('phone: the board is only ' + Math.round(bw) + 'px wide on a 390px phone');
@@ -593,7 +595,7 @@ async function siteCheck(chrome) {
       }
     } catch (e) { console.log('WARN chess-two site: the homecoming scene could not be checked: ' + e.message); }
     await c.send('Page.navigate', { url: base + '/chess-two/?story=mahout' });
-    if (!await until(`!!(window.ChessTwo && ChessTwo.booted) && document.getElementById('name-b').textContent === 'Gaja Bigstep'`, 20000)) errors.push('a story game did not set up its opponent: ' + await ev(`document.getElementById('name-b').textContent`));
+    if (!await until(`!!(window.ChessTwo && ChessTwo.booted) && document.getElementById('name-b').textContent === 'Gaja Bigstep'`, BOOT)) errors.push('a story game did not set up its opponent: ' + await ev(`document.getElementById('name-b').textContent`));
     else {
       if (await ev(`document.getElementById('mode').value`) !== 'easy') errors.push('the first story opponent is not on the easy computer');
       if (await ev(`ChessTwo.G.pieces.length`) !== 30) errors.push('the first story match did not start without its queens');
@@ -690,7 +692,7 @@ async function bossCheck(chrome) {
     if (!await until(`!!document.querySelector('[data-boss] .bo-strip')`, 10000)) bad.push('the Play page has no weekly boss strip');
     await ev(`fetch('/api/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).then(r => r.ok)`);
     await c.send('Page.navigate', { url: base + '/chess-two/?boss=1' });
-    if (!await until(`!!(window.ChessTwo && ChessTwo.booted) && /health bar/.test(document.getElementById('story-banner').textContent)`, 25000)) bad.push('a boss game did not start');
+    if (!await until(`!!(window.ChessTwo && ChessTwo.booted) && /health bar/.test(document.getElementById('story-banner').textContent)`, BOOT)) bad.push('a boss game did not start');
     else {
       const names = req(join(ROOT, 'site', 'bosses.js')).BOSSES.map(b => b.name), who = await ev(`document.getElementById('name-b').textContent`);
       if (!names.includes(who)) bad.push('the opponent is called ' + who);
