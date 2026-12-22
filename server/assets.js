@@ -12,6 +12,7 @@ const crypto = require('node:crypto');
 const zlib = require('node:zlib');
 const { promisify } = require('node:util');
 const express = require('express');
+const lite = require('./lite.js');
 
 const brotli = promisify(zlib.brotliCompress), gzip = promisify(zlib.gzip);
 const YEAR = 'public, max-age=31536000, immutable', CHECK = 'no-cache';
@@ -93,10 +94,12 @@ function createAssets(root){
     return faces.join('\n');
   }
 
-  function page(file){
-    const v = versions(), mv = modelsVersion(), stamp = stampOf(fs.statSync(file)) + mv + JSON.stringify(v), hit = pageCache.get(file);
+  // low: the page for low graphics (server/lite.js), without the 3D scripts and the big pictures
+  function page(file, low = false){
+    const key = (low ? 'low ' : '') + file, v = versions(), mv = modelsVersion(), stamp = stampOf(fs.statSync(file)) + mv + JSON.stringify(v), hit = pageCache.get(key);
     if (hit && hit.stamp === stamp) return hit;
     let html = fs.readFileSync(file, 'utf8');
+    if (low) html = lite.lighten(html);
     html = html.replace(/(src|href)="((?:\.\.)?(\/[^"?]+\.(?:js|css)))"/g, (m, attr, url, abs) => v[abs] ? `${attr}="${url}?v=${v[abs]}"` : m);
     const font = GOOGLE_FONT.test(html) && fontCss(v);
     if (font){
@@ -104,10 +107,16 @@ function createAssets(root){
       if (!/fonts\.googleapis\.com\/css/.test(html)) html = html.replace(PRECONNECT, '');
     }
     const own = Object.fromEntries(Object.entries(v).filter(([url]) => url.endsWith('.js')));
-    html = html.replace(/<script/, () => `<script>window.C2V=((v,m)=>u=>v[u]?u+'?v='+v[u]:m&&/^\\/avatars3d\\//.test(u)?u+'?v='+m:u)(${JSON.stringify(own)},'${mv}')</script>\n<script`);
+    html = html.replace(/<script/, () => `<script>window.C2V=((v,m)=>u=>v[u]?u+'?v='+v[u]:m&&/^\\/avatars3d\\//.test(u)?u+'?v='+m:u)(${JSON.stringify(own)},'${mv}')</script>\n<script>${low ? 'window.C2LITE=true;' : ''}${liteHead()}</script>\n<script`);
     const out = { stamp, html, hash: sha(html) };
-    pageCache.set(file, out);
+    pageCache.set(key, out);
     return out;
+  }
+
+  // site/lite-head.js without its comments and indents: it goes into every page
+  function liteHead(){
+    const file = path.join(root, 'site', 'lite-head.js');
+    try { return fs.readFileSync(file, 'utf8').replace(/^\s*\/\/.*\n/gm, '').replace(/^\s+/gm, '').trim(); } catch (e) { return ''; }
   }
 
   // one tight pass at a time in the background, so a visitor never waits for it
@@ -138,9 +147,9 @@ function createAssets(root){
     res.set('Content-Encoding', enc).send(body);
   }
   function sendPage(req, res, file){
-    const p = page(file);
+    const low = lite.wanted(req, res), p = page(file, low);
     res.set('Cache-Control', CHECK);
-    return send(req, res, { key: file, hash: p.hash, type: 'text/html; charset=utf-8', read: () => Buffer.from(p.html) });
+    return send(req, res, { key: (low ? 'low ' : '') + file, hash: p.hash, type: 'text/html; charset=utf-8', read: () => Buffer.from(p.html) });
   }
 
   // the file a request names inside dir, or null

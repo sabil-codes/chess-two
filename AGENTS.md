@@ -387,3 +387,11 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - Rewards: Coins and the boss's board theme (`boss:` in `site/boards.js`, price 0). Never sell one: the Shop refuses (`boss_reward`) and shows it only to owners.
 - Drawing: `site/boss-art.js` (pictures, rounds 0 to 2, 3 is beaten), `site/boss3d.js` (heads in the 3D ring), `site/boss-strip.js` (the card on Play).
 - To add a boss: an entry in `bosses.js`, a picture, a head, a board theme. `test/boss.test.js` checks all of it and plays whole simulated weeks with 1 to 400 people; run it after changing any number in `server/boss.js`.
+
+## Low graphics (Dec 22, Yasseen's ask): the whole site on a weak computer
+- One choice for every page and every kind of game, kept in the cookie `c2_lite` on the device, not in the account. Guests have it too. Switch: the footer, Play, the account page, a button beside Music on the board, or `?lite=1` / `?lite=0` on any page.
+- `server/lite.js` takes heavy scripts, early loads and big pictures out of a page before it is sent. **A new script that only draws 3D or scenery goes in its `HEAVY` list**, and the page must work without it (as it must in a browser with no WebGL).
+- `site/lite-head.js` is put inside every page before its scripts and does nothing unless the choice is on. It sets `window.C2LITE` and `html.lite`, answers yes to "reduce motion" (scripts and styles), hides `SquarelessArt` scenery and swaps `avatar3d.js` for `site/lite-avatars.js` (still pictures, same calls). No single-quoted script addresses in that file: the offline list would read them.
+- `site/lite.js` draws the switches, the still home picture and the one-time offer on slow devices (few cores or little memory, data saver, no real WebGL, or slow drawing). "No thanks" is remembered. It never interrupts a game.
+- The board (`LITE` in chess-two/index.html): 2D first, no fighters, splash, confetti or effects, a background drawn once and fewer redraws while nothing moves. 3D still opens on request with `low: true` (site/board3d.js). Rules, timing and input are the same: only drawing is skipped.
+- `test/lite.test.js` checks the pages and pictures; `liteCheck` in tools/check.mjs looks in a real browser and only warns.

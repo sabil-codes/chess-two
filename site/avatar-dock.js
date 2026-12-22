@@ -15,7 +15,7 @@
     var small = innerWidth <= 700, stage = null, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.C2.ready(function(user){
       // on a phone it is as big as a thumbnail: its picture (8 KB) does, not the 3D model and its moves (most of a megabyte)
-      stage = A3 && T ? (!small && A3.createStage(T) || A3.pictureStage()) : null;
+      stage = A3 && (T || A3.lite) ? (!small && A3.createStage(T) || A3.pictureStage()) : null;
       var mine = A.specFor(user ? user.username : guestSeed(), 0), go = function(){ dock(mine); };
       if (user && window.C2.api) window.C2.api('/api/me/buddy').then(function(r){ if (r && r.buddy) mine = A.sanitize(r.buddy); go(); }, go);
       else go();

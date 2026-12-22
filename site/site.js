@@ -352,6 +352,7 @@
     try { user = (await C2.api('/api/session')).user; } catch (e) {}
     topbar(user);
     footer();
+    { const s = document.createElement('script'); s.src = V('/lite.js'); document.head.append(s); } // the Low graphics switch in the footer, and the offer on a slow device
     await allIn; // what follows, and every page waiting on C2.ready, uses the other scripts
     // (v4.6) a joke from the factory under a page's heading: <p data-bit="shop|story|battlepass"> (site/content-pack.js bits)
     const B = window.SquarelessContent && window.SquarelessContent.bits;

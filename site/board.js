@@ -12,7 +12,7 @@ window.C2Board = canvas => {
     const sc = document.createElement('script'); sc.src = window.C2V ? window.C2V('/kits.js') : '/kits.js'; sc.onload = () => { if (again) again(); }; document.head.appendChild(sc);
   }
   function size(){
-    const r = canvas.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
+    const r = canvas.getBoundingClientRect(), d = Math.min(window.C2LITE ? 1.5 : 2, devicePixelRatio || 1);
     canvas.width = Math.max(1, r.width * d); canvas.height = Math.max(1, r.height * d); U = canvas.width / 8;
   }
   size(); addEventListener('resize', size);

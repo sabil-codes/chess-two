@@ -410,7 +410,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   let A3 = null, avStage = null, wait3d = true; const avCache = {};
   C2.later.then(() => {
     A3 = window.ChessTwoAvatar3D; wait3d = false;
-    avStage = AVD && A3 && window.THREE ? (A3.createStage(window.THREE) || A3.pictureStage()) : null;
+    avStage = AVD && A3 && (window.THREE || A3.lite) ? (A3.createStage(window.THREE) || A3.pictureStage()) : null;
     try { perkDraw(0); } catch (e) { console.error('shop preview', e); }
   });
   function avFor(p){

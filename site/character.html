@@ -304,9 +304,9 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   }
   render();
   await C2.later; A3 = window.ChessTwoAvatar3D;
-  stage = A3 && window.THREE ? (A3.createStage(window.THREE) || A3.pictureStage()) : null;
+  stage = A3 && (window.THREE || A3.lite) ? (A3.createStage(window.THREE) || A3.pictureStage()) : null;
   if (!stage){ $('say').textContent = 'Your browser can\'t show 3D here, so the preview is off. Your choices still save.'; return; }
-  if (stage.picture) $('say').textContent = 'Your browser can\'t show 3D here, so this is a still picture of your outfit.';
+  if (stage.picture) $('say').textContent = A3.lite ? 'Low graphics is on, so this is a still picture of your outfit.' : 'Your browser can\'t show 3D here, so this is a still picture of your outfit.';
   rebuild();
   let last = performance.now(), W = 0, H = 0;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
