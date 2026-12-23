@@ -328,7 +328,6 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
   `over {winner}`. `by` is 'near' (you) or 'far'. It has its own dice and its own clock (hit-stop and slow motion slow
   the fighters only).
 - `site/arena3d.js` (ChessTwoArena3D): the ring, gloves, effects, camera, picture finish. `setQuality(0-3)`.
-  The look (Dec 23): a chessboard printed on cloth with a sewn dark border (colour, roughness and, at quality 2-3, bump all drawn once in code), soft dark spots under feet, hips and a fallen head at every level (they replace shadows at 0), a faint fog for depth, a calm hall, a light sharpening in the finish. `test/arena3d-look.test.js` checks the calls, the levels and that `step()` makes no objects. Pictures: `node tools/avatars/shots.mjs <dir> battle-phone-q0 ...` (`&q=` in tools/avatars/lab.html holds one level; the title gives ms per frame, only a rough guide in software WebGL).
 - `site/avatar3d.js`: the old calls are unchanged (`build`, `createStage`, `stage.draw`, `stage.drawBattle`, `POSES`). New:
   `loadMotion()`; `roomEnv(T, renderer, scene)` (the room's reflected light, a promise); `stage.fightEvent(type, data)`; `stage.fight`, `stage.arena`, `stage.quality`, `stage.halfRate`. `drawBattle`
   draws the ring once the moves and both models are in, and the old stage before that or if anything fails
