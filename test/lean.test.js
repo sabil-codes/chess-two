@@ -51,7 +51,8 @@ test('a page asks early for what its scripts need, and names only public answers
       const html = await (await fetch(base + p)).text(), early = [...html.matchAll(/<link rel="preload" href="([^"]+)" as="fetch" crossorigin>/g)].map(m => m[1]);
       assert.equal(early[0], '/api/session', p); assert.ok(early.length > 1, p);
       for (const u of early){ const r = await fetch(base + u); assert.equal(r.status, 200, `${p}: ${u}`); await r.arrayBuffer(); }
-      assert.equal((html.match(/chakra-petch-latin-\d00\.woff2\?v=\w+" as="font"/g) || []).length, 2, p);
+      const fonts = [...html.matchAll(/<link rel="preload" href="(\/fonts\/[^"]+)" as="font"/g)].map(m => m[1]); assert.ok(fonts.length >= 1 && fonts.length <= 2, p);
+      for (const u of fonts){ const r = await fetch(base + u); assert.equal(r.status, 200, u); assert.match(r.headers.get('cache-control'), /immutable/, u); await r.arrayBuffer(); }
       const rules = JSON.parse(/<script type="speculationrules">(.*)<\/script>/.exec(html)[1]); assert.equal(rules.prefetch[0].eagerness, 'moderate');
       assert.ok(JSON.stringify(rules).includes('/api/*'), 'links into the API are never fetched ahead');
     }
