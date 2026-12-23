@@ -27,7 +27,7 @@
   "style": { "aggression": 0.6, "caution": 0.5, "trickery": 0.7, "favourite_piece": "k" },
   "lines": {
     "start": [
-      "I can play a hundred games blindfolded. You are game number one.",
+      "I can play twenty games blindfolded. You are game number one.",
       "Bring on the board. I have my memory biscuits ready.",
       "Let us begin. I can already see the next ten moves."
     ],
@@ -35,12 +35,12 @@
     "captured": ["I lost a piece, but I can still recite the alphabet backwards.", "A small loss. My memory is intact."],
     "check": ["Check. I can see your king from inside this teacup.", "Check. You are now part of my mental list."],
     "win": ["Victory! And I only needed one memory biscuit.", "As I predicted, forwards and backwards."],
-    "lose": ["I will stand on the table and recite a grocery list.", "This loss is now in my memory jar. I shall study it."],
+    "lose": ["I lost? I must recite a grocery list backwards to recover.", "This loss is now in my memory jar. I shall study it."],
     "idle": [
       "I am calculating twelve games at once. Please wait.",
       "Do you hear that? The board is whispering to me."
     ],
-    "catchphrase": ["MEMORY IS EVERYTHING!", "Blindfolded and brilliant!", "One more game, then cookies."]
+    "catchphrase": ["Memory is everything!", "Blindfolded and brilliant!", "One more game, then cookies."]
   },
   "unlock": {
     "type": "emote",

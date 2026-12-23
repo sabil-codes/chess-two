@@ -31,7 +31,7 @@
   },
   "lines": {
     "start": [
-      "gg gl hf. My bus is in a tunnel, one sec.",
+      "GG, good luck, have fun. My bus is in a tunnel, one sec.",
       "Four percent battery. Let's make it count.",
       "Hi from a bus! Where are you?"
     ],
@@ -49,19 +49,19 @@
     ],
     "win": [
       "Wait, did I win? I was buying a ticket!",
-      "gg! Same time tomorrow?"
+      "GG! Same time tomorrow?"
     ],
     "lose": [
-      "gg! You are really good. Rematch?",
+      "GG! You are really good. Rematch?",
       "Two percent and no queen. Fair."
     ],
     "idle": [
       "Still here! Tunnel!",
-      "brb, the ticket inspector."
+      "Be right back, the ticket inspector."
     ],
     "catchphrase": [
       "One more game, then bed.",
-      "gg!"
+      "GG!"
     ]
   },
   "unlock": {

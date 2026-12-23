@@ -33,7 +33,7 @@
       "I play from afar. My pieces are everywhere. My keys are nowhere."
     ],
     "capture": [
-      "I captured from a distance. Also, I forgot where I put my capture.",
+      "Captured from a distance. Now, where did I put it?",
       "Taken. I shall remember this. Or perhaps not."
     ],
     "captured": [
@@ -41,7 +41,7 @@
       "Captured. I was going to give it to you anyway."
     ],
     "check": [
-      "Check. My king is also checking your memory.",
+      "Check. I remembered that one, at least.",
       "Check. I see your king from here. I also see my lost wallet."
     ],
     "win": [
@@ -53,13 +53,13 @@
       "Defeat. I shall write an endgame study about this loss."
     ],
     "idle": [
-      "I am thinking from a distance. My brain is in the center. My body is here.",
+      "I am thinking from a distance. My mind is in the center. I am over here.",
       "You are moving pieces. I am moving ideas."
     ],
     "catchphrase": [
-      "CONTROL FROM AFAR!",
-      "THE KING CAN REACH ANY PAWN!",
-      "HYPERMODERN FOREVER!"
+      "Control from afar!",
+      "The king can reach any pawn!",
+      "Hypermodern forever!"
     ]
   },
   "unlock": {

@@ -31,7 +31,7 @@
       "I once beat a grandmaster blindfolded. No, on one foot. Actually, two grandmasters.",
       "Prepare yourself. I fought in three wars before breakfast."
     ],
-    "capture": ["Another piece falls! I told you I was a war hero!", "That was nothing. I once captured a fortress."],
+    "capture": ["Another piece falls! I once did that on horseback.", "That was nothing. I once captured a fortress."],
     "captured": ["I have been in worse situations. I once held a bridge alone.", "A tactical retreat! I do that all the time."],
     "check": ["Check! Like a bayonet charge!", "Check! You are now in my territory."],
     "win": ["I told you I was a war hero. And a linguist. And a poet.", "Victory! I shall write a memoir about this."],
@@ -40,7 +40,7 @@
       "You know, I once spoke to a king in twelve languages.",
       "The cavalry is coming. I can feel it. Or maybe that is just the clock."
     ],
-    "catchphrase": ["I HAVE FIGHT IN THREE WARS!", "A TACTICAL RETREAT!", "DO YOU SPEAK CHESS?"]
+    "catchphrase": ["Ask me about my wars! All of them!", "Retreat? Tactical. Always tactical.", "Do you speak chess?"]
   },
   "unlock": {
     "type": "gear",

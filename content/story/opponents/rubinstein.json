@@ -32,7 +32,7 @@
       "Hello. Please do not expect me to talk. I am shy.",
       "Let us play. I have prepared a rook endgame."
     ],
-    "capture": ["The rook is pleased.", "A capture. The rooks thank you."],
+    "capture": ["The rook is pleased.", "A capture. The rooks approve, quietly."],
     "captured": ["Oh. The rooks are upset.", "I must... find a rook endgame. Any rook endgame."],
     "check": ["Check. The rook says hello.", "Check. Please do not mind the rook. He is shy too."],
     "win": ["The rooks won. I did not do much.", "A quiet victory. The rook endgame was perfect."],
@@ -41,7 +41,7 @@
       "I am thinking of a rook endgame. There is always a rook endgame.",
       "Do not worry. The rooks are watching. They know what to do."
     ],
-    "catchphrase": ["THE ROOKS SPEAK.", "Quietly winning.", "Rook endgame. Every endgame."]
+    "catchphrase": ["The rooks speak.", "Quietly winning.", "Rook endgame. Every endgame."]
   },
   "unlock": {
     "type": "gear",

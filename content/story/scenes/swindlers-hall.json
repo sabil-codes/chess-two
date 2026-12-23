@@ -51,7 +51,7 @@
         },
         {
           "who": "marshall",
-          "text": "Right. Then I take your queen. Then I take your will to live."
+          "text": "Right. Then I take your queen. Then I take your afternoon."
         }
       ]
     },
@@ -85,11 +85,11 @@
       "lines": [
         {
           "who": "narrator",
-          "text": "A poised woman sits perfectly still, like a cat who already won."
+          "text": "A poised woman sits calmly, like a cat who has already won."
         },
         {
           "who": "menchik",
-          "text": "I have never lost a rated game. I intend to start today."
+          "text": "There is a club for the men who lose to me. You look like a future member."
         },
         {
           "who": "player",
@@ -135,7 +135,7 @@
         },
         {
           "who": "keres",
-          "text": "I lose every final. It keeps me humble and very good at everything else."
+          "text": "I always come second. It keeps me humble, and very good at everything else."
         },
         {
           "who": "player",
@@ -143,7 +143,7 @@
         },
         {
           "who": "keres",
-          "text": "Play so well that even the finals forget to end."
+          "text": "Play beautifully. Let the trophy worry about itself."
         }
       ]
     },
@@ -178,7 +178,7 @@
       "lines": [
         {
           "who": "narrator",
-          "text": "The Swindlers' Hall has been scammed, surprised, and thoroughly outplayed.",
+          "text": "The swindlers have been swindled, surprised, and thoroughly outplayed.",
           "cam": "orbit"
         },
         {

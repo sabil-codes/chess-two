@@ -31,14 +31,14 @@
       "I used to play eight games at once. This will be a nice break.",
       "Let us make something beautiful. The audience is listening."
     ],
-    "capture": ["A sacrifice! Like in the Opera Game!", "Beautiful. Simply beautiful. Now, where was I?"],
+    "capture": ["Taken! A little encore from the Opera Game.", "Beautiful. Simply beautiful. Now, where was I?"],
     "captured": ["Oh dear. That was rather dull of me.", "I suppose this is what retirement feels like."],
     "check": ["Check! Do you hear the orchestra?", "Check! A little intermezzo for your king."],
     "win": ["What a lovely game. I shall compose an aria about it.", "Victory! Now, if you will excuse me, the curtain is rising."],
     "lose": ["I must have fallen asleep. Please call me when the next act begins.", "A defeat? How utterly... unoperatic."],
     "idle": [
-      "I used to play eight games at once. Blindfolded. With one hand. And a glass of champagne.",
-      "You know, I once retired after one season. Best decision I ever made."
+      "Eight games blindfold, once. Tonight just one, with champagne.",
+      "You know, I retired very young. Best decision I ever made."
     ],
     "catchphrase": ["A BEAUTIFUL GAME!", "THE CURTAIN RISES!", "ENOUGH CHESS, LET US DANCE!"]
   },

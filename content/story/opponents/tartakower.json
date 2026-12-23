@@ -28,12 +28,12 @@
   "lines": {
     "start": [
       "Remember: every blunder is on the board, waiting to be made. You are up to the task.",
-      "I have prepared a new quip for this position. Shall I deliver it before or after move one?",
+      "I have a new quip for this position. Shall I deliver it before move one, or after?",
       "Let us play. I promise my jokes are better than your opening preparation."
     ],
     "capture": [
-      "I captured your pawn. But did you capture my wit?",
-      "Taken. That is what I said about your strategy too."
+      "I captured your piece. But did you capture my wit?",
+      "Taken. Your strategy left first. The piece simply followed."
     ],
     "captured": [
       "You took my piece. I shall take your dignity next.",
@@ -41,7 +41,7 @@
     ],
     "check": [
       "Check. I have also checked your ego, and it is lacking.",
-      "Check. Your king is in check. Your sense of humor is in question."
+      "Check. Your king is in danger. So is your sense of humor."
     ],
     "win": [
       "I won. I also won the wit contest. You lost both.",
@@ -56,9 +56,9 @@
       "You are thinking. I am thinking of what to call your style."
     ],
     "catchphrase": [
-      "ALL BLUNDERS ARE ON THE BOARD!",
-      "WIT OVER WINNING!",
-      "EVERY MOVE IS A JOKE."
+      "Every blunder is a philosophical statement!",
+      "Wit over winning!",
+      "Every move is a joke."
     ]
   },
   "unlock": {

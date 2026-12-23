@@ -1,0 +1,1031 @@
+{
+ "about": "Dialogue fixes made on duet-b/scene-audio (Dec 23): each old line, its new text and why. Applied to content/ and site/parody-lines.js; site/content-pack.js rebuilt. Film lines are proposals only (owner's approval needed).",
+ "edits": [
+  {
+   "file": "content/story/opponents/alekhine.json",
+   "moment": "start",
+   "old": "Prepare for tactics. Or prepare for a cat nap.",
+   "new": "Prepare for tactics. Chess will be keeping score.",
+   "why": "near-duplicate of the nap joke in start line 2"
+  },
+  {
+   "file": "content/story/opponents/alfonso.json",
+   "moment": "lose",
+   "old": "You win! I shall add a giraffe to be sure next time.",
+   "new": "You win! Next time, I am adding a giraffe.",
+   "why": "awkward word order, joke lands at the end"
+  },
+  {
+   "file": "content/story/opponents/anderssen.json",
+   "moment": "capture",
+   "old": "A small sacrifice for a large proof.",
+   "new": "Taken. A small subtraction for a large proof.",
+   "why": "he is capturing, so not a sacrifice"
+  },
+  {
+   "file": "content/story/opponents/anderssen.json",
+   "moment": "captured",
+   "old": "This is not defeat. It is a negative result.",
+   "new": "Fine, take it. Subtraction is also mathematics.",
+   "why": "near-duplicate of negative-result lines"
+  },
+  {
+   "file": "content/story/opponents/blackburne.json",
+   "moment": "captured",
+   "old": "I am not dead. I am plotting from the shadows.",
+   "new": "I am not finished. I am plotting from the shadows.",
+   "why": "avoid death joke, same meaning"
+  },
+  {
+   "file": "content/story/opponents/blackburne.json",
+   "moment": "win",
+   "old": "The Black Death strikes again! I mean, I win.",
+   "new": "The night attack strikes again! I mean, I win.",
+   "why": "avoid plague and death joke; uses his title"
+  },
+  {
+   "file": "content/story/opponents/botvinnik.json",
+   "moment": "captured",
+   "old": "A unexpected data point. Fascinating.",
+   "new": "An unexpected data point. Fascinating.",
+   "why": "grammar: a unexpected"
+  },
+  {
+   "file": "content/story/opponents/bronstein.json",
+   "moment": "capture",
+   "old": "A sacrifice, but a beautiful one! You are welcome.",
+   "new": "Was that a sacrifice? If so, a beautiful one. Thank you!",
+   "why": "he is capturing; you are welcome did not fit"
+  },
+  {
+   "file": "content/story/opponents/fischer.json",
+   "moment": "captured",
+   "old": "You captured one pawn. I captured your confidence.",
+   "new": "Take the pawn. Now look at what it cost you.",
+   "why": "near-copy of another character's confidence line"
+  },
+  {
+   "file": "content/story/opponents/guest.json",
+   "moment": "start",
+   "old": "gg gl hf. My bus is in a tunnel, one sec.",
+   "new": "GG, good luck, have fun. My bus is in a tunnel, one sec.",
+   "why": "gg gl hf would be mangled aloud"
+  },
+  {
+   "file": "content/story/opponents/guest.json",
+   "moment": "win",
+   "old": "gg! Same time tomorrow?",
+   "new": "GG! Same time tomorrow?",
+   "why": "lowercase gg reads badly aloud"
+  },
+  {
+   "file": "content/story/opponents/guest.json",
+   "moment": "lose",
+   "old": "gg! You are really good. Rematch?",
+   "new": "GG! You are really good. Rematch?",
+   "why": "lowercase gg reads badly aloud"
+  },
+  {
+   "file": "content/story/opponents/guest.json",
+   "moment": "idle",
+   "old": "brb, the ticket inspector.",
+   "new": "Be right back, the ticket inspector.",
+   "why": "brb would be mangled aloud"
+  },
+  {
+   "file": "content/story/opponents/guest.json",
+   "moment": "catchphrase",
+   "old": "gg!",
+   "new": "GG!",
+   "why": "lowercase gg reads badly aloud"
+  },
+  {
+   "file": "content/story/opponents/keres.json",
+   "moment": "capture",
+   "old": "Another piece down, but my silver lining remains intact!",
+   "new": "Taken! For once the silver lining is on my side.",
+   "why": "he is capturing, not a piece down"
+  },
+  {
+   "file": "content/story/opponents/keres.json",
+   "moment": "captured",
+   "old": "I have been seconded again! In this game!",
+   "new": "Runner-up again! And the game is not even over!",
+   "why": "seconded is confusing aloud"
+  },
+  {
+   "file": "content/story/opponents/marshall.json",
+   "moment": "capture",
+   "old": "You took my piece. I was letting you.",
+   "new": "Taken! And you were so sure I was losing.",
+   "why": "line was about being captured, wrong moment"
+  },
+  {
+   "file": "content/story/opponents/miles.json",
+   "moment": "start",
+   "old": "I open with a6. Yes, really. No, I will not explain. Watch this.",
+   "new": "I open with a-six. Yes, really. No, I will not explain. Watch this.",
+   "why": "spell a6 for the voice"
+  },
+  {
+   "file": "content/story/opponents/miles.json",
+   "moment": "start",
+   "old": "I have a plan. It involves a6 and possibly laughter.",
+   "new": "I have a plan. It involves a-six and possibly laughter.",
+   "why": "spell a6 for the voice"
+  },
+  {
+   "file": "content/story/opponents/miles.json",
+   "moment": "capture",
+   "old": "Got you! And I did it with a6 energy!",
+   "new": "Got you! And I did it with a-six energy!",
+   "why": "spell a6 for the voice"
+  },
+  {
+   "file": "content/story/opponents/miles.json",
+   "moment": "captured",
+   "old": "Ouch. That was not a6. That was... not good.",
+   "new": "Ouch. That was not a-six. That was... not good.",
+   "why": "spell a6 for the voice"
+  },
+  {
+   "file": "content/story/opponents/miles.json",
+   "moment": "win",
+   "old": "I won! With a6! I know, I know, you are still processing it.",
+   "new": "I won! With a-six! I know, I know, you are still processing it.",
+   "why": "spell a6 for the voice"
+  },
+  {
+   "file": "content/story/opponents/miles.json",
+   "moment": "idle",
+   "old": "I am wondering if I should say a6 again. No. Yes. Maybe. ...a6.",
+   "new": "Should I say a-six again? No. Yes. Maybe. ...A-six.",
+   "why": "spell a6 for the voice, tighter"
+  },
+  {
+   "file": "content/story/opponents/miles.json",
+   "moment": "catchphrase",
+   "old": "A6!",
+   "new": "A-six!",
+   "why": "spell a6 for the voice"
+  },
+  {
+   "file": "content/story/opponents/morphy.json",
+   "moment": "capture",
+   "old": "A sacrifice! Like in the Opera Game!",
+   "new": "Taken! A little encore from the Opera Game.",
+   "why": "he is capturing, not sacrificing"
+  },
+  {
+   "file": "content/story/opponents/morphy.json",
+   "moment": "idle",
+   "old": "I used to play eight games at once. Blindfolded. With one hand. And a glass of champagne.",
+   "new": "Eight games blindfold, once. Tonight just one, with champagne.",
+   "why": "near-duplicate of start line 2"
+  },
+  {
+   "file": "content/story/opponents/morphy.json",
+   "moment": "idle",
+   "old": "You know, I once retired after one season. Best decision I ever made.",
+   "new": "You know, I retired very young. Best decision I ever made.",
+   "why": "after one season is not accurate"
+  },
+  {
+   "file": "content/story/opponents/nimzowitsch.json",
+   "moment": "captured",
+   "old": "Why must I lose a piece to this... person?",
+   "new": "My piece! And I protected it only once. Fatal.",
+   "why": "near-duplicate of lose line 1"
+  },
+  {
+   "file": "content/story/opponents/petrosian.json",
+   "moment": "captured",
+   "old": "I gave up a rook willingly. You should be impressed.",
+   "new": "Take it. The fortress has plenty of spare bricks.",
+   "why": "near-duplicate of the other rook-for-knight line"
+  },
+  {
+   "file": "content/story/opponents/petrosian.json",
+   "moment": "catchphrase",
+   "old": "NOTHING GETS PAST!",
+   "new": "Nothing gets past!",
+   "why": "all caps can be shouted or spelled out by TTS"
+  },
+  {
+   "file": "content/story/opponents/philidor.json",
+   "moment": "lose",
+   "old": "Your pawns sang better. I shall write to Diderot.",
+   "new": "Your pawns sang better. I shall write an opera about them.",
+   "why": "removes a real person's name"
+  },
+  {
+   "file": "content/story/opponents/pillsbury.json",
+   "moment": "start",
+   "old": "I can play a hundred games blindfolded. You are game number one.",
+   "new": "I can play twenty games blindfolded. You are game number one.",
+   "why": "a hundred overstates his real blindfold record; twenty is true"
+  },
+  {
+   "file": "content/story/opponents/pillsbury.json",
+   "moment": "lose",
+   "old": "I will stand on the table and recite a grocery list.",
+   "new": "I lost? I must recite a grocery list backwards to recover.",
+   "why": "joke did not land; ties to his backwards-list quirk"
+  },
+  {
+   "file": "content/story/opponents/pillsbury.json",
+   "moment": "catchphrase",
+   "old": "MEMORY IS EVERYTHING!",
+   "new": "Memory is everything!",
+   "why": "all caps reads badly aloud"
+  },
+  {
+   "file": "content/story/opponents/ras.json",
+   "moment": "captured",
+   "old": "Somebody told you to do that. Who told him?",
+   "new": "Somebody told you to do that. Who was it?",
+   "why": "pronoun shift from you to him confused the joke"
+  },
+  {
+   "file": "content/story/opponents/reti.json",
+   "moment": "capture",
+   "old": "I captured from a distance. Also, I forgot where I put my capture.",
+   "new": "Captured from a distance. Now, where did I put it?",
+   "why": "awkward wording"
+  },
+  {
+   "file": "content/story/opponents/reti.json",
+   "moment": "check",
+   "old": "Check. My king is also checking your memory.",
+   "new": "Check. I remembered that one, at least.",
+   "why": "confusing; keeps the forgetful joke"
+  },
+  {
+   "file": "content/story/opponents/reti.json",
+   "moment": "idle",
+   "old": "I am thinking from a distance. My brain is in the center. My body is here.",
+   "new": "I am thinking from a distance. My mind is in the center. I am over here.",
+   "why": "smoother aloud"
+  },
+  {
+   "file": "content/story/opponents/reti.json",
+   "moment": "catchphrase",
+   "old": "CONTROL FROM AFAR!",
+   "new": "Control from afar!",
+   "why": "all caps reads badly aloud"
+  },
+  {
+   "file": "content/story/opponents/reti.json",
+   "moment": "catchphrase",
+   "old": "THE KING CAN REACH ANY PAWN!",
+   "new": "The king can reach any pawn!",
+   "why": "all caps reads badly aloud"
+  },
+  {
+   "file": "content/story/opponents/reti.json",
+   "moment": "catchphrase",
+   "old": "HYPERMODERN FOREVER!",
+   "new": "Hypermodern forever!",
+   "why": "all caps reads badly aloud"
+  },
+  {
+   "file": "content/story/opponents/rubinstein.json",
+   "moment": "capture",
+   "old": "A capture. The rooks thank you.",
+   "new": "A capture. The rooks approve, quietly.",
+   "why": "he is the one capturing; thanking the opponent confused it"
+  },
+  {
+   "file": "content/story/opponents/rubinstein.json",
+   "moment": "catchphrase",
+   "old": "THE ROOKS SPEAK.",
+   "new": "The rooks speak.",
+   "why": "all caps reads badly aloud"
+  },
+  {
+   "file": "content/story/opponents/ruylopez.json",
+   "moment": "start",
+   "old": "I pencilled in this position earlier. Then ink.",
+   "new": "I pencilled in this position earlier. Then I inked it.",
+   "why": "fragment read oddly"
+  },
+  {
+   "file": "content/story/opponents/schlechter.json",
+   "moment": "captured",
+   "old": "Oh dear. How very unfortunate. Perhaps a draw would be nicer?",
+   "new": "Oh dear. Perhaps a draw would be kinder to us both?",
+   "why": "repeated 'how unfortunate' from his capture line"
+  },
+  {
+   "file": "content/story/opponents/schlechter.json",
+   "moment": "win",
+   "old": "A victory! How unusual. I shall now offer you a draw.",
+   "new": "A victory! How unusual. I do hope you are not upset.",
+   "why": "near-duplicate of the other win line"
+  },
+  {
+   "file": "content/story/opponents/schlechter.json",
+   "moment": "catchphrase",
+   "old": "SHALL WE DRAW?",
+   "new": "Shall we draw?",
+   "why": "all caps reads badly aloud"
+  },
+  {
+   "file": "content/story/opponents/smyslov.json",
+   "moment": "lose",
+   "old": "The critics will not hear the end of this.",
+   "new": "The critics will never let me hear the end of this.",
+   "why": "idiom was reversed"
+  },
+  {
+   "file": "content/story/opponents/smyslov.json",
+   "moment": "catchphrase",
+   "old": "EVERY MOVE IS MUSIC!",
+   "new": "Every move is music!",
+   "why": "all caps reads badly aloud"
+  },
+  {
+   "file": "content/story/opponents/spassky.json",
+   "moment": "capture",
+   "old": "A fine capture. Well played, even against me.",
+   "new": "Taken. Good game so far, by the way.",
+   "why": "praised himself as if the opponent captured; keeps his good-game quirk"
+  },
+  {
+   "file": "content/story/opponents/spassky.json",
+   "moment": "captured",
+   "old": "You take my knight. I take your patience.",
+   "new": "You take my knight. Good game. I am still relaxed.",
+   "why": "needling line did not fit the relaxed character"
+  },
+  {
+   "file": "content/story/opponents/spassky.json",
+   "moment": "win",
+   "old": "I enjoy chess. Today it went your way.",
+   "new": "I enjoy chess. Today it went my way. Good game.",
+   "why": "win line said the opponent won"
+  },
+  {
+   "file": "content/story/opponents/spielmann.json",
+   "moment": "capture",
+   "old": "You take my piece? How predictable. How delicious.",
+   "new": "A capture? Taking is easy. Giving is the real art.",
+   "why": "capture line described being captured"
+  },
+  {
+   "file": "content/story/opponents/spielmann.json",
+   "moment": "lose",
+   "old": "Loss is just a sacrifice that did not pay off yet.",
+   "new": "A loss is just a sacrifice that has not paid off yet.",
+   "why": "grammar"
+  },
+  {
+   "file": "content/story/opponents/spielmann.json",
+   "moment": "catchphrase",
+   "old": "SACRIFICE!",
+   "new": "Sacrifice!",
+   "why": "all caps reads badly aloud"
+  },
+  {
+   "file": "content/story/opponents/steinitz.json",
+   "moment": "lose",
+   "old": "This game was not played according to the theory. I demand a recount.",
+   "new": "This game was not played according to the theory. It does not count.",
+   "why": "'recount' made little sense here"
+  },
+  {
+   "file": "content/story/opponents/steinitz.json",
+   "moment": "catchphrase",
+   "old": "POSITIONAL PLAY!",
+   "new": "Positional play!",
+   "why": "all caps reads badly aloud"
+  },
+  {
+   "file": "content/story/opponents/steinitz.json",
+   "moment": "catchphrase",
+   "old": "THE THEORY DEMANDS IT!",
+   "new": "The theory demands it!",
+   "why": "all caps reads badly aloud"
+  },
+  {
+   "file": "content/story/opponents/steinitz.json",
+   "moment": "catchphrase",
+   "old": "GIVE GOD A PAWN!",
+   "new": "Give God a pawn!",
+   "why": "all caps reads badly aloud"
+  },
+  {
+   "file": "content/story/opponents/sumi.json",
+   "moment": "capture",
+   "old": "I will write his name on something else.",
+   "new": "Taken. He works for me now. Same name, new side.",
+   "why": "confusing; captured shogi pieces return for the captor"
+  },
+  {
+   "file": "content/story/opponents/tal.json",
+   "moment": "capture",
+   "old": "You take my piece! I take your hope.",
+   "new": "I take your piece. Next, I take your hope.",
+   "why": "capture line described being captured"
+  },
+  {
+   "file": "content/story/opponents/tarrasch.json",
+   "moment": "capture",
+   "old": "Removed. As it should have been according to principle.",
+   "new": "Removed, as principle demands.",
+   "why": "awkward wording"
+  },
+  {
+   "file": "content/story/opponents/tarrasch.json",
+   "moment": "win",
+   "old": "As I always say: chess, like love and music, makes people happy. Especially when I win.",
+   "new": "A proper win, played by the rules. Now I am very happy.",
+   "why": "near-duplicate of his love-and-music start line"
+  },
+  {
+   "file": "content/story/opponents/tarrasch.json",
+   "moment": "catchphrase",
+   "old": "FOLLOW THE RULES!",
+   "new": "Follow the rules!",
+   "why": "all caps reads badly aloud"
+  },
+  {
+   "file": "content/story/opponents/tartakower.json",
+   "moment": "start",
+   "old": "I have prepared a new quip for this position. Shall I deliver it before or after move one?",
+   "new": "I have a new quip for this position. Shall I deliver it before move one, or after?",
+   "why": "90 characters; shorter and smoother aloud"
+  },
+  {
+   "file": "content/story/opponents/tartakower.json",
+   "moment": "capture",
+   "old": "I captured your pawn. But did you capture my wit?",
+   "new": "I captured your piece. But did you capture my wit?",
+   "why": "the capture is not always a pawn"
+  },
+  {
+   "file": "content/story/opponents/tartakower.json",
+   "moment": "capture",
+   "old": "Taken. That is what I said about your strategy too.",
+   "new": "Taken. Your strategy left first. The piece simply followed.",
+   "why": "joke did not land"
+  },
+  {
+   "file": "content/story/opponents/tartakower.json",
+   "moment": "check",
+   "old": "Check. Your king is in check. Your sense of humor is in question.",
+   "new": "Check. Your king is in danger. So is your sense of humor.",
+   "why": "repeated 'check'; tighter punchline"
+  },
+  {
+   "file": "content/story/opponents/tartakower.json",
+   "moment": "catchphrase",
+   "old": "ALL BLUNDERS ARE ON THE BOARD!",
+   "new": "Every blunder is a philosophical statement!",
+   "why": "all caps, and near-duplicate of his first start line"
+  },
+  {
+   "file": "content/story/opponents/tartakower.json",
+   "moment": "catchphrase",
+   "old": "WIT OVER WINNING!",
+   "new": "Wit over winning!",
+   "why": "all caps reads badly aloud"
+  },
+  {
+   "file": "content/story/opponents/tartakower.json",
+   "moment": "catchphrase",
+   "old": "EVERY MOVE IS A JOKE.",
+   "new": "Every move is a joke.",
+   "why": "all caps reads badly aloud"
+  },
+  {
+   "file": "content/story/opponents/teahouse.json",
+   "moment": "check",
+   "old": "General, the window is open!",
+   "new": "General! Your palace window is open!",
+   "why": "clearer: the general lives in the palace"
+  },
+  {
+   "file": "content/story/opponents/warder.json",
+   "moment": "start",
+   "old": "GRRNF. Sorry. Shield in mouth. Hello.",
+   "new": "Grrrnf. Sorry. Shield in mouth. Hello.",
+   "why": "all-caps sound would be spelled out as letters"
+  },
+  {
+   "file": "content/story/opponents/warder.json",
+   "moment": "capture",
+   "old": "CHOMP. I mean, captured.",
+   "new": "Chomp! I mean, captured.",
+   "why": "all caps reads badly aloud"
+  },
+  {
+   "file": "content/story/opponents/zukertort.json",
+   "moment": "capture",
+   "old": "Another piece falls! I told you I was a war hero!",
+   "new": "Another piece falls! I once did that on horseback.",
+   "why": "near-duplicate of his first win line"
+  },
+  {
+   "file": "content/story/opponents/zukertort.json",
+   "moment": "catchphrase",
+   "old": "I HAVE FIGHT IN THREE WARS!",
+   "new": "Ask me about my wars! All of them!",
+   "why": "broken English and all caps; near-duplicate of a start line"
+  },
+  {
+   "file": "content/story/opponents/zukertort.json",
+   "moment": "catchphrase",
+   "old": "A TACTICAL RETREAT!",
+   "new": "Retreat? Tactical. Always tactical.",
+   "why": "all caps, and duplicate of a captured line"
+  },
+  {
+   "file": "content/story/opponents/zukertort.json",
+   "moment": "catchphrase",
+   "old": "DO YOU SPEAK CHESS?",
+   "new": "Do you speak chess?",
+   "why": "all caps reads badly aloud"
+  },
+  {
+   "file": "content/story/scenes/caliphs-court.json",
+   "scene": "caliphs-court-03",
+   "index": 3,
+   "old": "He did meet somebody new. Be gentle. He has not read ahead.",
+   "new": "Somebody new is coming, and he will not trip. Be gentle. He has not read ahead.",
+   "why": "'He did meet somebody new' is past tense before it has happened; this sets up the newcomer and keeps the joke."
+  },
+  {
+   "file": "content/story/scenes/caliphs-court.json",
+   "scene": "caliphs-court-04",
+   "index": 0,
+   "old": "That is the newcomer. For hundreds of years, to play like him was the best thing you could say.",
+   "new": "That is the newcomer. For hundreds of years, saying someone played like him was the highest praise there was.",
+   "why": "Awkward infinitive subject; same fact (places.json: to play like as-Suli became the highest praise)."
+  },
+  {
+   "file": "content/story/scenes/cold-war-clock.json",
+   "scene": "cold-war-clock-02",
+   "index": 2,
+   "old": "Are you warm-up-singing?",
+   "new": "Are you warming up your voice?",
+   "why": "'warm-up-singing' is not a word; a voice stumbles on it."
+  },
+  {
+   "file": "content/story/scenes/cold-war-clock.json",
+   "scene": "cold-war-clock-08",
+   "index": 3,
+   "old": "You did. The board is yours to defend now.",
+   "new": "And you survived it. The board is yours to defend now.",
+   "why": "'You did' answers the player's line two lines earlier; Pada speaks in between, so it no longer follows."
+  },
+  {
+   "file": "content/story/scenes/everybodys-game.json",
+   "scene": "everybodys-game-03",
+   "index": 1,
+   "old": "gg gl hf! Sorry, tunnel.",
+   "new": "Good luck, have fun! Sorry, tunnel.",
+   "why": "A voice reads 'gg gl hf' as letters; 'gg' (good game) also belongs at the end, not before a game."
+  },
+  {
+   "file": "content/story/scenes/grand-tour.json",
+   "scene": "grand-tour-01",
+   "index": 2,
+   "old": "Time to learn the endgame. I have a feeling this chapter will be different.",
+   "new": "Rule books and polite draws. I have a feeling this chapter will be different.",
+   "why": "The chapter is not about the endgame; this answers the narrator's line instead."
+  },
+  {
+   "file": "content/story/scenes/grand-tour.json",
+   "scene": "grand-tour-06",
+   "index": 0,
+   "old": "A dramatic man in a cape is gesturing with a knight piece like a conductor's baton.",
+   "new": "A dramatic man in a cape is waving a knight like a conductor's baton.",
+   "why": "'a knight piece' is clumsy aloud."
+  },
+  {
+   "file": "content/story/scenes/grand-tour.json",
+   "scene": "grand-tour-08",
+   "index": 0,
+   "old": "The Grand Tour ends. Six opponents defeated, one lesson learned: chess is mathematics.",
+   "new": "The Grand Tour ends. Six opponents, six schools of thought, and one very tired brass ruler.",
+   "why": "The lesson 'chess is mathematics' does not fit a chapter of rule books, draws and poetry; the near-identical 'Six opponents defeated, one lesson learned' also closes the Romantic Cafe. Calls back the brass ruler."
+  },
+  {
+   "file": "content/story/scenes/hypermodern-salon.json",
+   "scene": "hypermodern-salon-04",
+   "index": 3,
+   "old": "I forgot my opening. But my pieces are everywhere. My keys are nowhere.",
+   "new": "My pieces are everywhere. My keys are nowhere. I have checked the suitcase twice.",
+   "why": "'I forgot my opening' muddles the joke (his opening is the famous part); the new end ties to the half-open suitcase."
+  },
+  {
+   "file": "content/story/scenes/hypermodern-salon.json",
+   "scene": "hypermodern-salon-05",
+   "index": 2,
+   "old": "Is that a book about you?",
+   "new": "And the book under your arm? Is it about you?",
+   "why": "Nothing has mentioned a book yet, so 'that book' comes from nowhere."
+  },
+  {
+   "file": "content/story/scenes/hypermodern-salon.json",
+   "scene": "hypermodern-salon-06",
+   "index": 0,
+   "old": "A sharply dressed man in a diplomatic suit is signing papers while staring at the board.",
+   "new": "A sharply dressed diplomat is signing papers without once looking away from the board.",
+   "why": "'a diplomatic suit' is not a thing; says the same picture plainly."
+  },
+  {
+   "file": "content/story/scenes/hypermodern-salon.json",
+   "scene": "hypermodern-salon-07",
+   "index": 1,
+   "old": "Chess says we are going to have fun. I agree.",
+   "new": "My cat says we are going to have fun. I agree.",
+   "why": "'Chess says' makes no sense; the cat was just introduced."
+  },
+  {
+   "file": "content/story/scenes/hypermodern-salon.json",
+   "scene": "hypermodern-salon-07",
+   "index": 3,
+   "old": "Chess is always calm. I am the one calculating fifteen moves ahead.",
+   "new": "The cat is always calm. I am the one calculating fifteen moves ahead.",
+   "why": "The player asked about the cat; the answer was about chess."
+  },
+  {
+   "file": "content/story/scenes/mad-queen.json",
+   "scene": "mad-queen-01",
+   "index": 3,
+   "old": "I had walked beside her for eight hundred years. She never said a word. Then she RAN.",
+   "new": "I had walked beside her for eight hundred years. She never said a word. Then, she ran!",
+   "why": "A voice can spell out an all-capitals word; the comma and exclamation keep the emphasis."
+  },
+  {
+   "file": "content/story/scenes/mad-queen.json",
+   "scene": "mad-queen-02",
+   "index": 4,
+   "old": "Some say it was for Queen Isabella. There is no proof. She would like you to know she did it herself.",
+   "new": "Some say it was for Queen Isabella. There is no proof. Our queen would like you to know she did it herself.",
+   "why": "'She' could mean Isabella; the joke is that the mad queen (Rabiosa) did it herself."
+  },
+  {
+   "file": "content/story/scenes/romantic-cafe.json",
+   "scene": "romantic-cafe-01",
+   "index": 1,
+   "old": "A smoky café in the 1840s. Gentlemen sip tea and sacrifice queens for breakfast.",
+   "new": "A smoky café in the eighteen-forties. Gentlemen sip tea and sacrifice queens for breakfast.",
+   "why": "Voices often misread '1840s'; same decade written out."
+  },
+  {
+   "file": "content/story/scenes/romantic-cafe.json",
+   "scene": "romantic-cafe-02",
+   "index": 2,
+   "old": "You are Lord Matchington? I recognise you from the chess pieces.",
+   "new": "Lord Matchington? I know your name from the box my chess set came in.",
+   "why": "His face is not on the pieces; his name and signature were on the boxes (places.json: he promoted the set and signed the boxes)."
+  },
+  {
+   "file": "content/story/scenes/romantic-cafe.json",
+   "scene": "romantic-cafe-02",
+   "index": 3,
+   "old": "Of course you do. My face is on every set in the world. Now, shall we begin?",
+   "new": "Of course you do. I signed the boxes myself. Every one. Now, shall we begin?",
+   "why": "Same vanity joke, now true to the source instead of claiming his face is on every set."
+  },
+  {
+   "file": "content/story/scenes/romantic-cafe.json",
+   "scene": "romantic-cafe-03",
+   "index": 1,
+   "old": "Let us solve this game like a beautiful equation.",
+   "new": "Let us turn this board into a beautiful equation.",
+   "why": "Near-duplicate of the Grand Tour professor's 'Let us solve this game like a theorem'."
+  },
+  {
+   "file": "content/story/scenes/romantic-cafe.json",
+   "scene": "romantic-cafe-03",
+   "index": 2,
+   "old": "Is that a wooden abacus?",
+   "new": "Is that algebra on your napkin?",
+   "why": "No abacus was mentioned; the narrator just said napkin algebra, and the reply ('count the sacrifices... a variable') fits algebra."
+  },
+  {
+   "file": "content/story/scenes/romantic-cafe.json",
+   "scene": "romantic-cafe-05",
+   "index": 3,
+   "old": "I told you the cavalry is coming. Or maybe that is just the clock. Either way, check!",
+   "new": "The cavalry is coming. Or maybe that is just the clock. Either way, check!",
+   "why": "He never told anyone; 'I told you' does not follow the player's question."
+  },
+  {
+   "file": "content/story/scenes/romantic-cafe.json",
+   "scene": "romantic-cafe-07",
+   "index": 5,
+   "old": "You will follow the correct way. Every move must be justified. Starting with this pawn.",
+   "new": "Try? Every move must be justified. Starting with this pawn.",
+   "why": "Repeats 'follow' from the line before; answering 'try' lands his certainty in one word."
+  },
+  {
+   "file": "content/story/scenes/romantic-cafe.json",
+   "scene": "romantic-cafe-08",
+   "index": 0,
+   "old": "The smoke clears from the Romantic Cafe. Six opponents defeated, one lesson learned.",
+   "new": "The smoke clears from the Romantic Cafe. Six opponents, and every one of them attacked.",
+   "why": "'One lesson learned' never says which lesson; near-duplicate of the Grand Tour outro."
+  },
+  {
+   "file": "content/story/scenes/silk-road-cousins.json",
+   "scene": "silk-road-cousins-02",
+   "index": 0,
+   "old": "Nara, Japan, 1058. We know the year because it was written on a label down the same well.",
+   "new": "Nara, Japan, 1058. These pieces were found down a well, beside a wooden label with the year on it.",
+   "why": "'the same well' refers to a well never mentioned; same fact as places.json (found in a well beside a label dated 1058)."
+  },
+  {
+   "file": "content/story/scenes/soul-of-chess.json",
+   "scene": "soul-of-chess-02",
+   "index": 0,
+   "old": "London, 1623. He sells little handwritten books of traps. By hand. To people he has just beaten.",
+   "new": "London, 1623. He sells little books of his traps, copied out by hand. To people he has just beaten.",
+   "why": "'handwritten ... By hand' says the same thing twice."
+  },
+  {
+   "file": "content/story/scenes/swindlers-hall.json",
+   "scene": "swindlers-hall-02",
+   "index": 3,
+   "old": "Right. Then I take your queen. Then I take your will to live.",
+   "new": "Right. Then I take your queen. Then I take your afternoon.",
+   "why": "content/README.md keeps jokes off death; same rhythm, kinder."
+  },
+  {
+   "file": "content/story/scenes/swindlers-hall.json",
+   "scene": "swindlers-hall-04",
+   "index": 0,
+   "old": "A poised woman sits perfectly still, like a cat who already won.",
+   "new": "A poised woman sits calmly, like a cat who has already won.",
+   "why": "'who already won' is ungrammatical; 'perfectly still' is also used for two other players."
+  },
+  {
+   "file": "content/story/scenes/swindlers-hall.json",
+   "scene": "swindlers-hall-04",
+   "index": 1,
+   "old": "I have never lost a rated game. I intend to start today.",
+   "new": "There is a club for the men who lose to me. You look like a future member.",
+   "why": "'I intend to start today' reads as if she means to lose; uses her real, harmless club story (places.json, Carlsbad 1929), which is her title too."
+  },
+  {
+   "file": "content/story/scenes/swindlers-hall.json",
+   "scene": "swindlers-hall-06",
+   "index": 1,
+   "old": "I lose every final. It keeps me humble and very good at everything else.",
+   "new": "I always come second. It keeps me humble, and very good at everything else.",
+   "why": "There were no finals in his events; 'always second' is the well-known story and his title (The Silver Medalist)."
+  },
+  {
+   "file": "content/story/scenes/swindlers-hall.json",
+   "scene": "swindlers-hall-06",
+   "index": 3,
+   "old": "Play so well that even the finals forget to end.",
+   "new": "Play beautifully. Let the trophy worry about itself.",
+   "why": "'the finals forget to end' does not mean anything."
+  },
+  {
+   "file": "content/story/scenes/swindlers-hall.json",
+   "scene": "swindlers-hall-08",
+   "index": 0,
+   "old": "The Swindlers' Hall has been scammed, surprised, and thoroughly outplayed.",
+   "new": "The swindlers have been swindled, surprised, and thoroughly outplayed.",
+   "why": "A hall cannot be scammed; the swindlers being swindled is the joke."
+  },
+  {
+   "file": "content/story/scenes/thinking-machines.json",
+   "scene": "thinking-machines-03",
+   "index": 1,
+   "old": "So somebody does the sums by hand. Half an hour a move. Pass the rubber.",
+   "new": "So somebody does the sums by hand. Half an hour a move. Pass me a sharper pencil.",
+   "why": "'rubber' means eraser only in British English; an American listener hears something else."
+  },
+  {
+   "file": "site/parody-lines.js",
+   "who": "magnum",
+   "moment": "check",
+   "old": "Check. Your king is trapped. Like a fish in shorts.",
+   "new": "Check. Your king is trapped. My shorts saw it coming.",
+   "why": "'Like a fish in shorts' has no picture behind it; keeps the shorts gag."
+  },
+  {
+   "file": "site/parody-lines.js",
+   "who": "magnum",
+   "moment": "idle",
+   "old": "Keyboard shortcuts on this one? Or just good?",
+   "new": "Was that a keyboard shortcut? Or are you just that good?",
+   "why": "Clipped fragment; a voice reads it as a statement."
+  },
+  {
+   "file": "site/parody-lines.js",
+   "who": "magnum",
+   "moment": "lose",
+   "old": "Nice trick. Not cheating. Not yet.",
+   "new": "Nice trick. I am not calling it cheating. Not yet.",
+   "why": "Fragment reads as if he denies cheating himself; keeps the paranoia aimed at this game."
+  },
+  {
+   "file": "site/parody-lines.js",
+   "who": "magnum",
+   "moment": "catchphrase",
+   "old": "Those shorts are my tactical advantage. I can feel it.",
+   "new": "These shorts are my tactical advantage. I can feel it.",
+   "why": "They are his own shorts: 'these'."
+  },
+  {
+   "file": "site/parody-lines.js",
+   "who": "checkcaru",
+   "moment": "capture",
+   "old": "Chat, clip that capture. That is chess for you.",
+   "new": "Chat, clip that. Textbook capture.",
+   "why": "'That is chess for you' is a shrug, the wrong mood for a boast."
+  },
+  {
+   "file": "site/parody-lines.js",
+   "who": "checkcaru",
+   "moment": "check",
+   "old": "Check. This is what bullet greatness looks like.",
+   "new": "Check. In bullet this would already be mate.",
+   "why": "Near-duplicate of 'Check. This is why I am better in bullet.' in the same moment."
+  },
+  {
+   "file": "site/parody-lines.js",
+   "who": "checkcaru",
+   "moment": "win",
+   "old": "Another rivalry win. Chat is carrying my legacy now.",
+   "new": "Another rivalry win. Chat, add it to the legacy.",
+   "why": "'Chat is carrying my legacy' sounds like chat did the winning."
+  },
+  {
+   "file": "site/parody-lines.js",
+   "who": "checkcaru",
+   "moment": "idle",
+   "old": "Chat, if I play this fast in bullet, this game ends now.",
+   "new": "Chat, if this were bullet, this game would be over already.",
+   "why": "Garbled conditional."
+  },
+  {
+   "file": "site/parody-lines.js",
+   "who": "danny",
+   "moment": "capture",
+   "old": "I take it. Because I will own it anyway soon.",
+   "new": "I take it. I was going to own it soon anyway.",
+   "why": "Word order stumbles."
+  },
+  {
+   "file": "site/parody-lines.js",
+   "who": "danny",
+   "moment": "check",
+   "old": "Check. Your king is under my control now. And I buy everything.",
+   "new": "Check. Your king is cornered. Like a stock I am about to buy.",
+   "why": "'And I buy everything' does not follow; near the 'brand value' line in tone, new picture."
+  },
+  {
+   "file": "site/parody-lines.js",
+   "who": "danny",
+   "moment": "win",
+   "old": "I win. Time to increase the toll on all chess games.",
+   "new": "I win. From now on, every chess game pays me a small toll.",
+   "why": "'increase the toll' assumes a toll nobody mentioned."
+  },
+  {
+   "file": "site/parody-lines.js",
+   "who": "danny",
+   "moment": "idle",
+   "old": "This mustache is the real deal. Can I touch yours?",
+   "new": "Nice mustache. Is it for sale?",
+   "why": "Near-duplicate of 'This mustache is completely real' in the same moment; 'Can I touch yours?' is odd from a stranger. Now his buying gag."
+  },
+  {
+   "file": "content/bits/victory.json",
+   "old": "The board remembers my name. It will tell future games about this glorious afternoon.",
+   "new": "The board remembers my name. It will tell future games about this glorious win.",
+   "why": "It is not always afternoon."
+  },
+  {
+   "file": "content/bits/victory.json",
+   "old": "My opening was so perfect I may have invented chess. Maybe later today.",
+   "new": "My opening was so perfect I may have just invented it. I will name it after myself.",
+   "why": "'Maybe later today' does not follow; the joke lands on vanity."
+  },
+  {
+   "file": "content/bits/victory.json",
+   "old": "I won so gracefully I deserve a medal made entirely of praise for myself.",
+   "new": "I won so gracefully I deserve a medal. I will present it to myself, humbly.",
+   "why": "'a medal made entirely of praise for myself' is a tangle aloud."
+  },
+  {
+   "file": "content/bits/victory.json",
+   "old": "My bishop just winked at me. I think it is jealous of my victory.",
+   "new": "My bishop just winked at me. I think it wants some of the credit.",
+   "why": "A piece on the winning side being jealous of the win does not land."
+  },
+  {
+   "file": "content/bits/victory.json",
+   "old": "The king and I exchanged a look that said: we are legends, you are not.",
+   "new": "The king and I exchanged a look that said: we are legends now.",
+   "why": "'you are not' gloats at the opponent, which the file's own rule forbids."
+  },
+  {
+   "file": "content/bits/victory.json",
+   "old": "My knight made that move and I knew: today is my year to shine.",
+   "new": "My knight made that move and I knew: this is my year to shine.",
+   "why": "'today is my year' mixes day and year."
+  },
+  {
+   "file": "content/bits/victory.json",
+   "old": "Victory! I shall pose for the history books. Page one: everything.",
+   "new": "Victory! I shall pose for the history books. Left side, please. It is my good side.",
+   "why": "Near-duplicate of victory-010 ('Chapter one: I was brilliant')."
+  },
+  {
+   "file": "content/bits/victory.json",
+   "old": "My queen is taking a victory lap around the board. Follow me, everyone!",
+   "new": "My queen is taking a victory lap around the board. The pawns are trying to keep up.",
+   "why": "'Follow me, everyone!' changes speaker without saying so."
+  },
+  {
+   "file": "content/bits/defeat.json",
+   "old": "Even grandmasters once thought the knight moved like a taxi.",
+   "new": "Even grandmasters once had to ask how the knight moves.",
+   "why": "'like a taxi' has no clear picture; same comfort, plainer."
+  },
+  {
+   "file": "content/bits/defeat.json",
+   "old": "The bishop went en passant and never came back. Happens to the best.",
+   "new": "Your pawn tried en passant on a pawn that was never there. Happens to the best.",
+   "why": "Only pawns can take en passant; the old line reads as a rules mistake."
+  },
+  {
+   "file": "content/bits/waiting.json",
+   "old": "Your opponent is probably Googling how to win. Again.",
+   "new": "Your opponent is probably looking up how to win. Again.",
+   "why": "content/README.md: no brand names."
+  },
+  {
+   "file": "content/bits/waiting.json",
+   "old": "While you wait: a pawn can become anything. Your opponent can become anywhere. Preferably here.",
+   "new": "While you wait: a pawn can become anything. Your opponent can be anywhere. Preferably here.",
+   "why": "'become anywhere' is ungrammatical and a voice stumbles on it."
+  },
+  {
+   "file": "content/bits/waiting.json",
+   "old": "While waiting: the king is the most important piece. Your opponent is currently the least available.",
+   "new": "While waiting: the king moves one step at a time. So, it seems, does your opponent.",
+   "why": "Near-duplicate of waiting-008 (most powerful piece, least responsive opponent)."
+  },
+  {
+   "file": "content/bits/waiting.json",
+   "old": "They're probably making a very important phone call about chess. About other sports.",
+   "new": "They're probably on a very important phone call about chess. Or about lunch.",
+   "why": "'About other sports' contradicts 'about chess' without a joke."
+  },
+  {
+   "file": "content/bits/waiting.json",
+   "old": "While you wait: a chessboard has 64 squares. Your opponent has one exit: the keyboard.",
+   "new": "While you wait: a chessboard has 64 squares. Your opponent is checking every one of them.",
+   "why": "'one exit: the keyboard' does not mean anything."
+  }
+ ],
+ "film_proposals": [
+  {
+   "film": "origins",
+   "id": "n2",
+   "old": "The town's best craftsman would have to make it.|Something wonderful, to amuse him.",
+   "new": "The town's best craftsmen would have to make it.|Something wonderful, to amuse him.",
+   "why": "Singular 'craftsman' is followed three lines later by 'This town had two master craftsmen'; plural sets them up. Same change in tools/origins/lines.json say."
+  },
+  {
+   "film": "origins",
+   "id": "n23",
+   "old": "It had never been lost. The most secret societies in the world|had been playing it all along, out of sight of every throne.",
+   "new": "It had never been lost. The world's most secret societies|had been playing it all along, out of sight of every throne.",
+   "why": "'The most secret societies in the world' delays the subject in an 8-second line; shorter to say, same meaning. Same change in lines.json say."
+  }
+ ],
+ "homecoming_pronunciation": [
+  {
+   "id": "g1",
+   "word": "Why'd",
+   "note": "Some voices read the contraction as 'whyed' (one syllable, rhymes with 'side'); it should be 'why would', said 'whyd'. If it misreads, put 'Why would' in lines.json say only, subtitles unchanged."
+  },
+  {
+   "id": "h9",
+   "word": "Why'd",
+   "note": "Same contraction as g1."
+  },
+  {
+   "id": "h1",
+   "word": "Well…",
+   "note": "film.js uses the single ellipsis character; lines.json say already has three dots, which is what the voice should get. Fine as is, just keep say with plain dots."
+  },
+  {
+   "id": "g2",
+   "word": "Huh?",
+   "note": "Low risk: a few voices spell it or say 'hoo'. If so, try 'Hm?' in say only."
+  }
+ ]
+}

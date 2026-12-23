@@ -33,9 +33,9 @@
       "Your pieces look delicious. I mean... vulnerable."
     ],
     "capture": ["Taken! And that was just the appetiser.", "Another piece falls. The feast continues."],
-    "captured": ["I am not dead. I am plotting from the shadows.", "You think you have won? I have ten more games blindfold."],
+    "captured": ["I am not finished. I am plotting from the shadows.", "You think you have won? I have ten more games blindfold."],
     "check": ["Check. Feel the dread.", "Check. Your king is now on the menu."],
-    "win": ["The Black Death strikes again! I mean, I win.", "Victory! And I only took a sip of your whisky."],
+    "win": ["The night attack strikes again! I mean, I win.", "Victory! And I only took a sip of your whisky."],
     "lose": ["This is not over. I will come back blindfolded.", "I lost. But my cape is still magnificent."],
     "idle": [
       "I am already playing nine other games. You are number ten.",

@@ -22,7 +22,7 @@
         },
         {
           "who": "player",
-          "text": "Time to learn the endgame. I have a feeling this chapter will be different.",
+          "text": "Rule books and polite draws. I have a feeling this chapter will be different.",
           "cam": "reverse"
         },
         {
@@ -131,7 +131,7 @@
       "lines": [
         {
           "who": "narrator",
-          "text": "A dramatic man in a cape is gesturing with a knight piece like a conductor's baton."
+          "text": "A dramatic man in a cape is waving a knight like a conductor's baton."
         },
         {
           "who": "chigorin",
@@ -178,7 +178,7 @@
       "lines": [
         {
           "who": "narrator",
-          "text": "The Grand Tour ends. Six opponents defeated, one lesson learned: chess is mathematics.",
+          "text": "The Grand Tour ends. Six opponents, six schools of thought, and one very tired brass ruler.",
           "cam": "orbit"
         },
         {

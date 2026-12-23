@@ -47,7 +47,7 @@
         },
         {
           "who": "player",
-          "text": "Are you warm-up-singing?"
+          "text": "Are you warming up your voice?"
         },
         {
           "who": "smyslov",
@@ -199,7 +199,7 @@
         },
         {
           "who": "narrator",
-          "text": "You did. The board is yours to defend now.",
+          "text": "And you survived it. The board is yours to defend now.",
           "cam": "pull"
         }
       ]

@@ -34,7 +34,7 @@
       "I will give you a piece. You will not survive it."
     ],
     "capture": [
-      "You take my piece? How predictable. How delicious.",
+      "A capture? Taking is easy. Giving is the real art.",
       "That capture was a sacrifice. Yes, exactly that."
     ],
     "captured": [
@@ -51,14 +51,14 @@
     ],
     "lose": [
       "I was one move away from a brilliant sacrifice. One!",
-      "Loss is just a sacrifice that did not pay off yet."
+      "A loss is just a sacrifice that has not paid off yet."
     ],
     "idle": [
       "What quiet move could I make? None. None at all.",
       "The combination is brewing. I can smell it."
     ],
     "catchphrase": [
-      "SACRIFICE!",
+      "Sacrifice!",
       "The King's Gambit!",
       "Combine! Combine!"
     ]

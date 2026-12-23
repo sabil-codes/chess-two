@@ -33,12 +33,12 @@
       "Tennis warm-up done. Now for chess."
     ],
     "capture": [
-      "A fine capture. Well played, even against me.",
+      "Taken. Good game so far, by the way.",
       "That piece was in the way. Thank you for removing it."
     ],
     "captured": [
       "A fair exchange. I still have my smile.",
-      "You take my knight. I take your patience."
+      "You take my knight. Good game. I am still relaxed."
     ],
     "check": [
       "Check. Your king is uncomfortable. I understand.",
@@ -46,7 +46,7 @@
     ],
     "win": [
       "A lovely game. You earned this.",
-      "I enjoy chess. Today it went your way."
+      "I enjoy chess. Today it went my way. Good game."
     ],
     "lose": [
       "A brilliant game from you. I applaud.",
