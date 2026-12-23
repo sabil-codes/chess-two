@@ -479,3 +479,17 @@ Squareless chess with eras, mobs, kits, grapples and cutscenes on top. Not rated
 - Limits, keep them: everything drawn and synthesized here, no real people, brands, known memes or sampled sound. The motorcade is cartoon slapstick: a made-up car on a chessboard, nobody is hurt, no guns pointed at it, no real place. The pundit (Dexter Fianchetto) is invented, he is the joke, and he only ever talks about chess pieces. No blood. No more than three full-screen flashes a second, the warning on the menu stays, and Reduced effects follows the device's setting. Sound can't pass `DFSound.CEILING`.
 - To look at it: `/deep-fried?era=2` starts there from the menu. In the console `DFPage.film = true` stops the clock and the speakers; then `DFPage.step(1/30)` moves it one frame, `DFPage.D` is the game, and `DFPage.log` lists the sounds with their times, which is how the video was made.
 - Checks: `test/deep-fried.test.js`, and `deepFriedCheck` in `tools/check.mjs` (warns only).
+
+## Security rules (Dec 22): what every new feature has to keep
+- **Scripts:** a page runs only the site's own files and the inline scripts it was sent with. `csp()` in server/assets.js lists their hashes by itself,
+  so a new inline `<script>` in a page just works. What doesn't: a script from another site (put it in site/vendor), `eval`, a `<script>` with text made at
+  run time, and `onclick=`-style handlers written by a .js file (use addEventListener). A fixed handler in a page, such as `onerror="this.remove()"`, is fine.
+- **Limits:** apiLimits and pageLimits (server/limits.js) count by player or address. Work that takes more than about 5 ms on the server needs its own
+  limit or a kept answer (see server/stats.js), because every live game shares that thread. Anything that pops up on another player's screen needs one too.
+- **Requests:** check the type of everything from a body, query or socket message. Post routes that change an account use `sameOrigin` from signin.js.
+  Names in `BUILT_IN` (server/app.js) are taken out of every body.
+- **Answers:** nothing under /api may be kept by anything in between. Never send `pass_hash`, a session, an identity or `is_bot`.
+- **Rewards:** pay inside `tx()`, with a row that can exist only once per reward. A page can be made to say anything, so the server decides who won.
+- **Files:** server/index.js writes files only the owner can read. server/backup.js makes the nightly copy.
+- Don't write how to abuse something that isn't fixed yet in a commit, a comment or an issue: the repo is public.
+- Tests: test/security.test.js and test/safety.test.js.
