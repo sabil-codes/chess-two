@@ -537,15 +537,23 @@ async function siteCheck(chrome) {
     }
     await c.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
     // the Shop: every set, board and bundle can be seen in 2D and 3D, right there (site/shop-preview.js)
-    await c.send('Page.navigate', { url: base + '/shop' });
-    if (!await until(`document.querySelectorAll('#perks-groups [data-see="3d"]').length >= 9`, 15000)) errors.push('the Shop has no See in 3D button on each board and bundle');
-    if (!await until(inked('#perks-groups .perk-card[data-pid="board-grove"] canvas') + ' > 50', 8000)) errors.push('the Grove board preview did not draw in the Shop');
+    await c.send('Page.navigate', { url: base + '/shop#boards' });
+    if (!await until(`document.querySelectorAll('.it[data-item^="board:"]').length >= 6`, 15000)) errors.push('the Shop has no Boards tab with a card for each board');
+    if (!await until(inked('.it[data-key="board-grove"] canvas') + ' > 50', 8000)) errors.push('the Grove board did not draw on its card in the Shop');
     await shot('shop-boards.png');
+    // every tab has something in it, search finds an item by name, and the ways to earn Coins come from the server
+    for (const t of ['all', 'bundles', 'skins', 'gear', 'emotes', 'intros']) { await ev(`location.hash = '#${t}'`); await sleep(120); if (!await until(`document.querySelectorAll('#list .it').length >= 3`, 5000)) errors.push('the Shop\u2019s ' + t + ' tab is empty'); }
+    await ev(`(() => { const f = document.getElementById('find'); f.value = 'jetpack'; f.dispatchEvent(new Event('input')); location.hash = '#all'; })()`);
+    if (!await until(`(document.querySelector('#list .it') || {dataset: {}}).dataset.key === 'gear-jetpack'`, 5000)) errors.push('searching the Shop for the jetpack did not find it');
+    await ev(`document.getElementById('find').value = ''; document.getElementById('find').dispatchEvent(new Event('input')); location.hash = '#coins'`);
+    if (!await until(`document.querySelectorAll('#get-coins .earn').length >= 5`, 8000)) errors.push('the Shop does not say how Coins are earned');
+    await ev(`location.hash = '#pieces'`);
     // the preview: a set's pieces in 2D and 3D, the set on another board, nothing cut off, on a desktop and on a phone
-    if (!await until(`!!document.querySelector('[data-item="kit:dinosaurs"] [data-see="2d"]')`, 8000)) errors.push('the Shop has no See in 2D button on the Dinosaurs set');
+    await ev(`localStorage.setItem('squareless-shop-view', '2d')`);
+    if (!await until(`!!document.querySelector('[data-item="kit:dinosaurs"] .it-open')`, 8000)) errors.push('the Shop has no card for the Dinosaurs set');
     else for (const [name, W, H, dpr] of [['desktop', 1400, 900, 1], ['phone', 390, 844, 3]]) {
       await c.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: dpr, mobile: dpr > 1 });
-      await ev(`document.querySelector('[data-item="kit:dinosaurs"] [data-see="2d"]').click()`);
+      await ev(`localStorage.setItem('squareless-shop-view', '2d'); document.querySelector('[data-item="kit:dinosaurs"] .it-open').click()`);
       if (!await until(inked('.pv-cv') + ' > 500', 5000)) errors.push(name + ': the preview did not draw a piece in 2D');
       await ev(`document.querySelector('.pv-step.next').click()`);
       if (!/knight: Velociraptor/.test(await ev(`document.querySelector('.pv-cap b').textContent`))) errors.push(name + ': Next piece did not show the knight');
@@ -569,7 +577,7 @@ async function siteCheck(chrome) {
     }
     await c.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
     // (v4.6) the factory's kits in the Shop, story mode (map, scene, a story game) and the Battle Pass
-    if (!await until(inked('#kits .kit-card:nth-child(10) canvas') + ' > 50', 8000)) errors.push('the first factory kit (Paris Cafe) did not draw in the Shop');
+    if (!await until(`document.querySelector('.it[data-key="kit:cafe"]').scrollIntoView() || ` + inked('.it[data-key="kit:cafe"] canvas') + ' > 50', 8000)) errors.push('the first factory kit (Paris Cafe) did not draw in the Shop');
     await c.send('Page.navigate', { url: base + '/story' });
     // every opponent in the content pack (the history chapters; the Rivals round only shows once turned on at /extras), counted from the data, not a constant
     const PACK = createRequire(import.meta.url)(join(ROOT, 'site', 'content-pack.js'));
@@ -638,7 +646,7 @@ async function siteCheck(chrome) {
     };
     await pics('/battlepass', '#tiers img.rw-art', 15, 'Battle Pass rewards');
     await pics('/story', '#chapters img.face', nOpp, 'story opponents');
-    await pics('/shop', '#perks-groups img[src*="/art/items/"]', 9, 'Shop items');
+    await pics('/shop#gear', '#list img[src*="/art/items/"]', 12, 'Shop items');
     await pics('/', '.brand img', 1, 'the logo');
     await pics('/', 'img.f-pic', 3, 'home page pictures');
     await pics('/', '#l-chs .bg', 5, 'chapter pictures on the home page', '.l-story');

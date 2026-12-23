@@ -24,38 +24,30 @@
 <script src="/content-items.js" defer></script>
 <title>Battle Pass · Squareless Chess</title>
 <style>
-.bp-head{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:end}
-@media (max-width:700px){.bp-head{grid-template-columns:1fr}}
-.xpbar{height:14px;border-radius:99px;background:var(--raise);border:1px solid var(--line);overflow:hidden;margin-top:10px}
-.xpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--brass),var(--brass-2));border-radius:99px}
-.earn{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.tiers{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:24px}
-.tier{padding:14px;display:flex;flex-direction:column;gap:10px}
-.tier.reached{border-color:rgba(241,201,106,.45)}
-.tier .n{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
-.tier .n b{font-size:18px;color:var(--ink)}
-.rw{border-radius:10px;padding:10px;background:var(--raise);border:1px solid var(--line);display:flex;flex-direction:column;gap:6px;min-height:92px}
-.rw .k{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-.rw.premium .k{color:var(--brass-2)}
-.rw .nm{font-weight:600;line-height:1.2}
-.rw .p{font-size:12px;color:var(--muted);line-height:1.3}
-.rw .btn{align-self:flex-start;margin-top:auto}
-.rw.none{opacity:.45}
-.features{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:14px}
-.features .card{padding:16px}
-.rw.has-art{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px 12px;align-items:start;align-content:start}
-.rw .tx{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;min-height:84px}
-.rw .tx .pill,.rw .tx .btn{margin-top:auto}
-.rw.has-art .p{grid-column:1/3}
-.rw-art{width:84px;height:84px;border-radius:12px;object-fit:cover;box-shadow:0 0 0 1px var(--line-2)}
-.rw-art[src*="avatars3d"]{object-fit:contain;background:var(--bg)}
-.rw.premium .rw-art{box-shadow:0 0 0 1px rgba(241,201,106,.45)}
-#bp-fill{transition:width .8s var(--ease)}
-/* (overnight) phones: the tiers become a row you swipe through, opening on the tier you're on */
+/* a season on one page: how far you are, then every tier as a row, free on the left, Premium on the right */
+.bp-head{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px 40px;align-items:start}
+.bp-now{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:10px} .bp-now b{font-size:22px} .bp-now span{font-size:14px;text-align:right}
+.xpbar{height:10px;border-radius:99px;background:rgba(226,234,229,.1);overflow:hidden}
+.xpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--brass),var(--brass-2));border-radius:99px} #bp-fill{transition:width .8s var(--ease)}
+.bp-xp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:8px} .bp-xp div{display:grid;gap:3px;padding:11px 14px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-size:14px;color:var(--muted)} .bp-xp b{font-size:17px;color:var(--ink)}
+.bp-prem{display:grid;gap:10px;padding:20px;border-color:rgba(212,166,64,.32)} .bp-prem p{font-size:14px} .bp-prem .btn{width:100%} .bp-prem .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bp-claim{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:24px;padding:14px 20px;border-color:rgba(92,194,143,.45)}
+.tiers{margin-top:32px} .bp-cols{position:sticky;top:64px;z-index:5;padding:10px 0;background:var(--bg);font-size:14px;font-weight:600;color:var(--muted)} .bp-cols span:last-child{color:var(--brass-2)}
+.bp-cols,.tier{display:grid;grid-template-columns:92px minmax(0,1fr) minmax(0,1fr);gap:12px}
+.tier{position:relative;padding-bottom:12px;scroll-margin-top:120px} .tier::before{content:"";position:absolute;left:21px;top:22px;bottom:-22px;width:2px;background:var(--line-2)} .tier:last-child::before{display:none} .tier.reached::before{background:var(--brass)}
+.tier .n{position:relative;display:grid;gap:5px;justify-items:start;align-content:start;padding-top:22px;font-size:13px;color:var(--faint)} .tier .n b{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;font-size:17px;color:var(--muted);background:var(--panel-solid);border:2px solid var(--line-2)}
+.tier .n>span{padding:1px 0;background:var(--bg)}
+.tier.reached .n b{color:var(--brass-ink);background:var(--brass);border-color:var(--brass)} .tier.now .n b{color:var(--ink);border-color:var(--brass-2)}
+.rw{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;align-items:center;min-height:92px;padding:9px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
+.rw.ready{border-color:rgba(92,194,143,.55)} .rw.none{background:none;border-style:dashed;grid-template-columns:1fr;place-items:center;font-size:13px;color:var(--faint)} .rw.off .rw-art{opacity:.55}
+.rw .k{display:block;font-size:13px;color:var(--muted)} .rw .nm{display:block;font-weight:600;line-height:1.25;overflow-wrap:anywhere} .rw .st{display:block;margin-top:4px;font-size:13px;color:var(--faint)} .rw .st.ok{color:var(--ok)} .rw .btn{margin-top:7px}
+.rw-art{width:72px;height:72px;border-radius:10px;object-fit:cover;display:block} .rw-art[src*="avatars3d"]{object-fit:contain;background:var(--bg)} .rw .noart{width:72px;height:72px;border-radius:10px;background:var(--raise)}
+.features{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:14px} .features .card{padding:16px}
+@media (max-width:860px){.bp-head{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:640px){
-  .tiers{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:80%;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;padding-bottom:10px;margin-inline:-4px;padding-inline:4px}
-  .tier{scroll-snap-align:center}
-  .tier.now{border-color:var(--brass-2);box-shadow:0 0 0 1px var(--brass-2)}
+  .bp-xp{grid-template-columns:repeat(2,minmax(0,1fr))} .bp-cols{top:56px}
+  .bp-cols,.tier{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);gap:8px} .tier::before{left:17px} .tier .n b{width:36px;height:36px;font-size:15px} .tier .n>span{font-size:12px} .tier .n .u{display:none}
+  .rw{grid-template-columns:minmax(0,1fr);gap:8px;align-content:start;font-size:14px} .rw-art,.rw .noart{width:56px;height:56px} .rw .btn{width:100%}
 }
 .rv{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(5,8,12,.72);cursor:pointer;animation:rvfade .25s ease}
 .rv.out{opacity:0;transition:opacity .35s}
@@ -76,15 +68,16 @@
     <div class="stack" style="--gap:8px">
       <span class="eyebrow">Battle Pass</span>
       <h1 class="title" id="bp-name">Season 1</h1>
-      <p class="muted" id="bp-theme"></p>
-      <div><div style="display:flex;justify-content:space-between;font-size:14px"><span id="bp-tier">Tier 0</span><span id="bp-xp" class="muted"></span></div>
-        <div class="xpbar"><i id="bp-fill" style="width:0%"></i></div></div>
-      <div class="earn" id="bp-earn"></div>
+      <p class="muted">Online games, puzzles, Story wins and daily quests earn XP. Every tier you reach has rewards to claim here, and the free ones cost nothing.</p>
+      <div class="bp-now"><b id="bp-tier">Tier 0</b><span id="bp-xp" class="muted"></span></div>
+      <div class="xpbar"><i id="bp-fill" style="width:0%"></i></div>
+      <div class="bp-xp" id="bp-earn"></div>
     </div>
-    <div class="card" style="padding:16px;max-width:320px" id="bp-premium"></div>
+    <div class="card bp-prem" id="bp-premium"></div>
   </div>
+  <div class="card bp-claim" id="bp-claim" hidden></div>
   <div class="tiers" id="tiers"><p class="muted loading8">Loading the pass…</p></div>
-  <section style="margin-top:36px"><h3>How this season works</h3><div class="features" id="features"></div></section>
+  <section style="margin-top:36px"><h2 style="font-size:22px">Good to know</h2><div class="features" id="features"></div></section>
 </main>
 <script>
 addEventListener('DOMContentLoaded', () => C2.ready(async user => {
@@ -92,38 +85,49 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   const KIND = { coins: 'Coins', 'xp-boost': 'XP boost', gear: 'Gear', emote: 'Emotes', intro: 'Intro', board: 'Board', skin: 'Skin', kit: 'Piece kit', title: 'Title' };
   let bp = null;
   async function load(){ bp = await C2.api('/api/battlepass'); render(); }
+  const mine = new Set(user && Array.isArray(user.perks) ? user.perks : []), shopId = r => r.existing ? r.id : r.type === 'gear' ? 'gear-' + r.id : r.type === 'intro' ? 'intro-' + r.id : r.type === 'board' ? 'board-' + r.id : r.id;
+  const nameOf = r => r.type === 'coins' ? `${fmt(r.amount)} Coins` : r.type === 'xp-boost' ? `${r.amount} extra XP` : r.name;
+  const each = f => bp.tiers.flatMap(t => ['free', 'premium'].map(k => [t, k, t[k]])).filter(x => x[2] && f(x[2], x[0], x[1]));
   function reward(t, track){
     const r = t[track];
-    if (!r) return `<div class="rw none ${track}"><span class="k">${track === 'free' ? 'Free' : 'Premium'}</span><span class="p">Nothing on this tier</span></div>`;
-    const name = r.type === 'coins' ? `${fmt(r.amount)} Coins` : r.type === 'xp-boost' ? `+${r.amount} XP` : r.name;
+    if (!r) return '<div class="rw none">Nothing free here</div>';
+    const had = !r.claimed && mine.has(shopId(r)), src = C2.rewardArt(r);
     let act = '';
-    if (r.claimed) act = '<span class="pill win">Claimed</span>';
-    else if (!r.made) act = '<span class="pill" title="The factory designed this one; it is still being made">Being made</span>';
-    else if (r.ready) act = `<button class="btn sm primary" data-claim="${t.n}" data-track="${track}">Claim</button>`;
-    else if (track === 'premium' && !bp.premium && bp.xp >= t.xp) act = '<span class="pill">Premium</span>';
-    const src = C2.rewardArt(r), pic = src ? `<img class="rw-art" src="${src}" width="84" height="84" alt="" loading="lazy" onerror="this.parentNode.classList.remove('has-art');this.remove()">` : '';
-    return `<div class="rw ${track}${pic ? ' has-art' : ''}">${pic}<span class="tx"><span class="k">${track === 'free' ? 'Free' : 'Premium'} · ${esc(KIND[r.type] || r.type)}</span><span class="nm">${esc(name)}</span>${act}</span>${r.pitch ? `<span class="p">${esc(r.pitch)}</span>` : ''}</div>`;
+    if (r.claimed) act = '<span class="st ok">Claimed</span>';
+    else if (!r.made) act = '<span class="st">Not ready yet</span>';
+    else if (r.ready) act = `<button class="btn sm primary" data-claim="${t.n}" data-track="${track}">Claim<span class="sr-only"> ${esc(nameOf(r))}</span></button>`;
+    else if (track === 'premium' && !bp.premium && bp.xp >= t.xp) act = '<span class="st">Needs Premium</span>';
+    else if (had) act = '<span class="st">You already have this</span>';
+    return `<div class="rw${r.ready && !r.claimed ? ' ready' : ''}${r.made ? '' : ' off'}">${src ? `<img class="rw-art" src="${src}" width="72" height="72" alt="" loading="lazy" onerror="this.outerHTML='<span class=noart></span>'">` : '<span class="noart"></span>'}<span><span class="k">${esc(KIND[r.type] || r.type)}</span><span class="nm">${esc(nameOf(r))}</span>${act}</span></div>`;
+  }
+  let sure = false; // Premium asks once more before it takes the Coins
+  function premium(){
+    const have = user ? user.coins || 0 : 0, p = bp.premiumPrice, made = each((r, t, k) => k === 'premium' && r.made).length, not = each((r, t, k) => k === 'premium' && !r.made).length, had = each((r, t, k) => k === 'premium' && r.made && mine.has(shopId(r))).length;
+    const what = `${made} more rewards, counting tiers you have already reached.${not ? ` ${not} others are still being made.` : ''}${had && !bp.premium ? ` You already have ${had} of them from the Shop.` : ''}`;
+    $('bp-premium').innerHTML = !user ? '<b>Start earning</b><p class="muted">XP and rewards are kept with your account. Playing as a guest works too.</p><div class="two"><button class="btn sm primary" data-guest="/battlepass">Play as guest</button><a class="btn sm" href="/signup?next=/battlepass">Sign up</a></div>'
+      : bp.premium ? '<b>Premium is on</b><p class="muted">Every Premium reward you reach is yours to claim.</p>'
+      : sure ? `<b>Get Premium for ${fmt(p)} Coins?</b><p class="muted">You have ${fmt(have)}, so ${fmt(have - p)} would be left. You pay once for the season.</p><div class="two"><button class="btn sm primary" id="buy-premium">Yes, get it</button><button class="btn sm" id="no-premium">Not now</button></div>`
+      : `<b>Premium</b><p class="muted">${what}</p>` + (have >= p ? `<button class="btn primary" id="ask-premium">Get it for ${fmt(p)} Coins</button>` : `<p>${fmt(p)} Coins. You have ${fmt(have)}, so ${fmt(p - have)} to go.</p><a class="btn" href="/shop#coins">How to earn Coins</a>`);
   }
   function render(){
     if (!bp.season){ $('tiers').innerHTML = '<p class="muted">No season is running right now.</p>'; return; }
-    $('bp-name').textContent = bp.season.name; $('bp-theme').textContent = bp.season.theme;
+    $('bp-name').textContent = bp.season.name;
     const next = bp.tiers.find(t => t.xp > bp.xp), top = bp.tiers[bp.tiers.length - 1];
     $('bp-tier').textContent = `Tier ${bp.tier} of ${bp.tiers.length}`;
-    $('bp-xp').textContent = next ? `${fmt(bp.xp)} XP · ${fmt(next.xp - bp.xp)} to tier ${next.n}` : `${fmt(bp.xp)} XP · every tier reached`;
+    $('bp-xp').textContent = next ? `${fmt(bp.xp)} XP, ${fmt(next.xp - bp.xp)} more to tier ${next.n}` : `${fmt(bp.xp)} XP, every tier reached`;
     $('bp-fill').style.width = Math.min(100, bp.xp / top.xp * 100) + '%';
     const e = bp.earn;
-    $('bp-earn').innerHTML = [`Online win +${e.onlineWin}`, `Online game +${e.onlineGame}`, `Story win +${e.storyWin}`, `Puzzle +${e.puzzle} (${e.puzzlePerDay} a day)`].map(t => `<span class="pill">${esc(t)}</span>`).join('');
-    $('bp-premium').innerHTML = !user ? '<p class="muted" style="margin:0 0 10px">Sign in to earn XP and claim rewards.</p><a class="btn sm primary" href="/signup">Sign up</a>'
-      : bp.premium ? '<span class="pill win">Premium unlocked</span><p class="muted" style="margin:8px 0 0;font-size:14px">Every premium reward you reach is yours to claim.</p>'
-      : `<b>Premium track</b><p class="muted" style="margin:6px 0 10px;font-size:14px">Unlock the second reward on every tier, including the ones you've already reached.</p><button class="btn sm primary" id="buy-premium">Unlock · ${fmt(bp.premiumPrice)} Coins</button>`;
-    const nowN = (bp.tiers.find(t => (t.free && t.free.ready && !t.free.claimed) || (t.premium && t.premium.ready && !t.premium.claimed)) || next || top).n;
-    $('tiers').innerHTML = bp.tiers.map(t => `<div class="card tier${bp.xp >= t.xp ? ' reached' : ''}${t.n === nowN ? ' now' : ''}"><div class="n"><b>Tier ${t.n}</b><span>${fmt(t.xp)} XP</span></div>${reward(t, 'free')}${reward(t, 'premium')}</div>`).join('');
-    { const box = $('tiers'), cur = box.querySelector('.tier.now'); if (cur && box.scrollWidth > box.clientWidth + 4) box.scrollLeft = cur.offsetLeft - box.offsetLeft - (box.clientWidth - cur.offsetWidth) / 2; }
-// what the server really does (server/progress.js): the pack's own notes describe screens and limits that don't exist
-    $('features').innerHTML = [['Earning XP', 'Finish and win online games, beat story opponents and solve puzzles. The amounts are at the top of this page.'],
-      ['Free and Premium', `Every tier has a Premium reward, and most have a free one too. Premium costs ${fmt(bp.premiumPrice)} Coins once and also covers the tiers you have already reached.`],
-      ['Claiming', 'When you reach a tier, press Claim on its card. There is no daily limit, and a reward stays ready while the season runs.']]
-      .map(([t, d]) => `<div class="card"><h4 style="margin:0 0 6px">${esc(t)}</h4><p class="muted" style="margin:0;font-size:14px">${esc(d)}</p></div>`).join('');
+    $('bp-earn').innerHTML = [['Win online', e.onlineWin], ['Finish online', e.onlineGame], ['New Story win', e.storyWin], [`Puzzle, ${e.puzzlePerDay} a day`, e.puzzle]].map(([t, n]) => `<div><b>+${fmt(n)} XP</b>${esc(t)}</div>`).join('');
+    premium();
+    const ready = each(r => r.ready && !r.claimed), box = $('bp-claim'); box.hidden = !ready.length;
+    if (ready.length) box.innerHTML = `<b>${ready.length === 1 ? 'A reward is' : ready.length + ' rewards are'} ready for you</b><button class="btn sm primary" id="claim-all">${ready.length === 1 ? 'Claim it' : 'Claim them all'}</button>`;
+    const nowN = (next || top).n;
+    $('tiers').innerHTML = '<div class="bp-cols" aria-hidden="true"><span></span><span>Free</span><span>Premium</span></div>' + bp.tiers.map(t => `<div class="tier${bp.xp >= t.xp ? ' reached' : ''}${t.n === nowN ? ' now' : ''}"><div class="n"><b><span class="sr-only">Tier </span>${t.n}</b><span>${fmt(t.xp)}<span class="u"> XP</span></span></div>${reward(t, 'free')}${reward(t, 'premium')}</div>`).join('');
+    // what the server really does (server/progress.js): the pack's own notes describe screens and limits that don't exist
+    $('features').innerHTML = [['Daily quests help too', 'Each finished quest adds XP, and all three together pay Coins. They are on the <a href="/daily">Daily page</a>.'],
+      ['Nothing runs out overnight', 'A reward you reached stays ready while the season runs, and there is no daily limit on claiming.'],
+      ['Only looks', 'No reward makes your pieces or your avatar stronger. Everything here is for show.']]
+      .map(([t, d]) => `<div class="card"><h3 style="font-size:16px;margin:0 0 6px">${t}</h3><p class="muted" style="font-size:14px">${d}</p></div>`).join('');
   }
   // the reward reveal: a card with the reward's picture, which goes away on a tap or after a few seconds
   function reveal(r){
@@ -137,12 +141,18 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     document.body.append(d); const bye = () => { d.classList.add('out'); setTimeout(() => d.remove(), 400); };
     d.addEventListener('click', bye); setTimeout(bye, 3600);
   }
+  const play = n => { if (window.SquarelessSfx) SquarelessSfx.play(n); };
+  const claim = async (tier, track) => { const d = await C2.api('/api/battlepass/claim', { tier, track }); user.coins = d.coins; C2.setCoins(d.coins); if (!/coins|xp-boost/.test(d.reward.type)) mine.add(shopId(d.reward)); return d.reward; };
   document.addEventListener('click', async e => {
-    const c = e.target.closest('[data-claim]'), p = e.target.closest('#buy-premium');
+    const b = e.target.closest('[data-claim],#claim-all,#buy-premium,#ask-premium,#no-premium'); if (!b) return;
+    if (b.id === 'ask-premium' || b.id === 'no-premium'){ sure = b.id === 'ask-premium'; premium(); const f = $(sure ? 'buy-premium' : 'ask-premium'); if (f) f.focus(); return; }
+    b.disabled = true;
     try {
-      if (c){ c.disabled = true; const d = await C2.api('/api/battlepass/claim', { tier: +c.dataset.claim, track: c.dataset.track }); C2.setCoins(d.coins); C2.toast(`Claimed: ${d.reward.type === 'coins' ? d.reward.amount + ' Coins' : d.reward.name}`); if (window.SquarelessSfx) SquarelessSfx.play(d.reward.type === 'coins' ? 'coin' : 'levelup'); reveal(d.reward); await load(); }
-      if (p){ p.disabled = true; const d = await C2.api('/api/battlepass/premium', {}); C2.setCoins(d.coins); if (window.SquarelessSfx) SquarelessSfx.play('powerup'); C2.toast('Premium track unlocked'); await load(); }
-    } catch (x){ C2.toast(x.message); if (c) c.disabled = false; if (p) p.disabled = false; }
+      if (b.dataset.claim){ const r = await claim(+b.dataset.claim, b.dataset.track); play(r.type === 'coins' ? 'coin' : 'levelup'); reveal(r); }
+      else if (b.id === 'claim-all'){ const got = []; try { for (const [t, k] of each(r => r.ready && !r.claimed)) got.push(await claim(t.n, k)); } finally { if (got.length){ play('levelup'); if (got.length === 1) reveal(got[0]); else C2.toast(`Claimed ${got.length} rewards.`); } } }
+      else { const d = await C2.api('/api/battlepass/premium', {}); user.coins = d.coins; C2.setCoins(d.coins); sure = false; play('powerup'); C2.toast('Premium is on.'); }
+    } catch (x){ C2.toast(x.message); }
+    try { await load(); } catch (x){ b.disabled = false; }
   });
   try { await load(); } catch (x){ $('tiers').innerHTML = `<p class="muted">${esc(x.message)}</p>`; }
 }));

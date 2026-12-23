@@ -10,6 +10,9 @@
 //   POST /api/shop/perks/buy      { perkId } spend Coins on a perk or a bundle (a new intro, board or bundle kit is equipped)
 //   POST /api/shop/intro          { introId } equip an intro you own ('' for none)
 //   POST /api/shop/board          { boardId } equip a board you own ('' or 'classic' for the free one)
+//   POST /api/shop/wear           { perkId, on } put a skin or a piece of gear you own on your avatar, or take it off
+//   GET  /api/shop/earn           every way to earn Coins with its real amounts, and how far you are when signed in
+//   GET  /api/shop/history        signed in: your last 30 Coin changes, in words
 //   GET  /api/me/buddy            signed in: { buddy, perks, emotes, wins, tier }   POST /api/me/buddy { buddy } save your avatar
 // Coins come from story mode wins and the Battle Pass (server/progress.js); Coin packs (real money) are not set up, and
 // the owner can grant test Coins with `node tools/admin.js grant-coins <user> <n>`. Puzzle/game points are a separate score.
@@ -22,6 +25,7 @@ const PERKS = require('../site/perks.js');
 const CH = require('../site/characters.js');
 const AV = require('../site/avatars.js');
 const BOARDS = require('../site/boards.js');
+const PACK = require('../site/content-pack.js');
 const { winsOf, hasTitle } = require('./tiers.js'); // online wins, tiers and titles
 
 const CURRENCY = { id: 'coins', name: 'Coins', singular: 'Coin' };
@@ -39,10 +43,26 @@ const BATTLE_PASS = {
   blurb: 'Win online games, beat story opponents and solve puzzles to climb 30 tiers of Coins, gear, emotes, boards and intros.',
 };
 
-const kitView = k => ({ id: k.id, name: k.name, price: k.price, currency: CURRENCY.id });
+// Things sold here that playing also gives for nothing, so nobody spends Coins on one they are about to be handed:
+// 'kit:<id>' or a perk id -> { free, text, href }; free is false for the pass's Premium track. Worked out from the same data that pays them (progress.js).
+const FREE_WAYS = (() => {
+  const out = {}, SITE = PACK.site || {}, put = (id, free, text, href) => { if (!out[id]) out[id] = { free, text, href }; };
+  for (const ch of PACK.story.chapters){
+    const w = (SITE.chapterRewards || {})[ch.id]; if (!w) continue;
+    const text = `Free when you finish \u201C${ch.title}\u201D in Story mode`;
+    if (w.kit) put('kit:' + w.kit, true, text, '/story'); if (w.intro) put('intro-' + w.intro, true, text, '/story');
+  }
+  const season = PACK.battlepass[(SITE.battlepass || {}).season];
+  for (const track of ['free', 'premium']) for (const t of season ? season.tiers : []){
+    const r = t[track]; if (!r || !r.existing || r.type === 'coins' || r.type === 'xp-boost') continue;
+    put(r.type === 'kit' ? 'kit:' + r.id : r.id, track === 'free', track === 'free' ? `Free at tier ${t.n} of the Battle Pass` : `Comes with the Premium Battle Pass, tier ${t.n}`, '/battlepass');
+  }
+  return out;
+})();
+const kitView = k => ({ id: k.id, name: k.name, price: k.price, currency: CURRENCY.id, also: FREE_WAYS['kit:' + k.id] || null });
 const perkView = p => ({ id: p.id, kind: p.kind, name: p.name, price: p.price, icon: p.icon, blurb: p.blurb, needs: p.needs || null,
   skin: p.skin || null, gear: p.gear || null, slot: p.slot || null, board: p.board || null, items: p.items || null,
-  parody: !!p.parody, currency: CURRENCY.id });
+  parody: !!p.parody, currency: CURRENCY.id, also: FREE_WAYS[p.id] || null });
 
 function parseOwned(v){
   if (Array.isArray(v)) return v;
@@ -176,7 +196,7 @@ function shopRouter(db){
   const kitsOwned = u => ownedFor(u);
   const perkState = u => {
     const owned = perksOf(db, u), look = buddyLook(db, u), wins = winsOf(db, u);
-    return { coins: u.coins, balance: u.coins, owned, kits: kitsOwned(u), equippedIntro: u.equipped_intro || '', equippedBoard: u.equipped_board || '',
+    return { coins: u.coins, balance: u.coins, owned, kits: kitsOwned(u), equippedKit: u.equipped_kit || 'classic', equippedIntro: u.equipped_intro || '', equippedBoard: u.equipped_board || '',
       buddy: look, emotes: emotesOf(db, u), wins, tier: AV.tierFor(wins) };
   };
   // a bundle costs its price scaled by the share (by value) of its items you don't own yet
@@ -194,7 +214,7 @@ function shopRouter(db){
       const v = Object.assign(perkView(p), { owned: st.owned.includes(p.id) });
       if (p.kind === 'bundle'){ const q = bundleQuote(p, st.owned, st.kits); v.owned = !q.left.length; v.price = q.price; v.fullPrice = p.price; }
       return v;
-    }), user: st });
+    }), pieces: KITS.kits.map(kitView), user: st });
   });
 
   r.post('/shop/perks/buy', requireUser, (req, res) => {
@@ -258,6 +278,61 @@ function shopRouter(db){
     if (!perksOf(db, full(req.user.id)).includes('board-' + boardId)) return bad(res, 400, 'You do not own this board.');
     db.prepare('UPDATE users SET equipped_board = ? WHERE id = ?').run(boardId, req.user.id);
     res.json({ status: 'equipped', boardId });
+  });
+
+  // skins and gear go on the avatar from the Shop too. Everything else about the avatar stays as it is.
+  r.post('/shop/wear', requireUser, (req, res) => {
+    const body = req.body || {}, p = typeof body.perkId === 'string' ? perkMap[body.perkId] : null, on = body.on !== false;
+    if (!p || (p.kind !== 'skin' && p.kind !== 'gear')) return bad(res, 400, 'That is not something an avatar can wear.');
+    const u = full(req.user.id), owned = perksOf(db, u), wins = winsOf(db, u);
+    if (!owned.includes(p.id)) return bad(res, 400, `You do not own the ${p.name} yet.`, { code: 'needs_perk', needs: p.id });
+    const look = buddyLook(db, u);
+    if (p.kind === 'skin') look.skin = on ? p.skin : look.skin === p.skin ? '' : look.skin;
+    else look.gear = Object.assign({}, look.gear, { [p.slot]: on ? p.gear : look.gear[p.slot] === p.gear ? '' : look.gear[p.slot] });
+    const spec = Object.assign(AV.sanitize(look, owned, AV.tierFor(wins), wins), { v: 2 });
+    db.prepare('UPDATE users SET buddy = ? WHERE id = ?').run(JSON.stringify(spec), u.id);
+    res.json({ status: on ? 'on' : 'off', perkId: p.id, user: perkState(full(u.id)) });
+  });
+
+  // ---- how Coins are earned: the amounts come from the code that pays them, so this list can't drift from the truth ----
+  r.get('/shop/earn', (req, res) => {
+    const PR = require('./progress.js'), Q = require('./quests.js'), L = require('./ladder.js'), B = require('./boss.js'); // they load this file too
+    const uid = req.user ? req.user.id : 0, pay = PR.LADDER.map(x => ({ id: x.o.id, name: x.o.name, coins: PR.coinsFor(x.o), side: !!x.ch.always }));
+    const range = a => ({ from: Math.min(...a), to: Math.max(...a) });
+    const beaten = new Set(uid ? db.prepare('SELECT opponent_id FROM story_wins WHERE user_id = ?').all(uid).map(x => x.opponent_id) : []);
+    const open = new Set(PR.openOf([...beaten])), nexts = pay.filter(x => open.has(x.id) && !beaten.has(x.id)), n = nexts.find(x => !x.side) || nexts[0], left = pay.filter(x => !beaten.has(x.id));
+    const season = PACK.battlepass[((PACK.site || {}).battlepass || {}).season], tiers = season ? season.tiers.filter(t => t.free && t.free.type === 'coins') : [];
+    const day = Q.siteDay(Date.now());
+    const done = uid ? db.prepare("SELECT quest_id FROM quest_done WHERE user_id = ? AND day = ?").all(uid, day).map(x => x.quest_id) : [];
+    const claimed = uid && season ? new Set(db.prepare("SELECT tier FROM bp_claims WHERE user_id = ? AND season = ? AND track = 'free'").all(uid, season.season.id).map(x => x.tier)) : new Set();
+    const xp = uid && season ? (db.prepare('SELECT xp FROM bp_progress WHERE user_id = ? AND season = ?').get(uid, season.season.id) || { xp: 0 }).xp : 0;
+    const total = tiers.reduce((s, t) => s + t.free.amount, 0), boss = B.COINS;
+    res.json({ currency: CURRENCY, signedIn: !!uid, ways: [
+      { id: 'story', href: '/story', per: 'each opponent', ...range(pay.map(x => x.coins)), total: pay.reduce((s, x) => s + x.coins, 0), count: pay.length,
+        done: pay.length - left.length, left: left.reduce((s, x) => s + x.coins, 0), next: n ? { name: n.name, coins: n.coins } : null },
+      { id: 'quests', href: '/daily', per: 'day', from: Q.BONUS_COINS, to: Q.BONUS_COINS, done: done.filter(x => x !== 'all').length, count: 3, paid: done.includes('all') },
+      { id: 'battlepass', href: '/battlepass', per: 'season', ...range(tiers.map(t => t.free.amount)), total, count: tiers.length, done: claimed.size,
+        ready: tiers.filter(t => xp >= t.xp && !claimed.has(t.n)).reduce((s, t) => s + t.free.amount, 0) },
+      { id: 'boss', href: '/boss', per: 'week', from: boss.escaped, to: boss.beaten + boss.perHit * boss.hitsPaid },
+      { id: 'ladder', href: '/ladder', per: 'season', ...range(L.TIERS.map(t => t.coins)), least: L.REWARD_GAMES },
+    ] });
+  });
+
+  // a ledger line in a player's words. A reason this list doesn't know still shows, as plain "Coins".
+  const itemName = id => (kitMap[id] ? kitMap[id].name + ' pieces' : perkMap[id] ? perkMap[id].name : 'An item');
+  function reasonText(reason, delta){
+    const [k, ...rest] = String(reason).split(':'), id = rest.join(':');
+    if (k === 'kit' || k === 'perk') return itemName(id);
+    if (k === 'story'){ const x = require('./progress.js').LADDER.find(y => y.o.id === id); return x ? `Beat ${x.o.name} in Story mode` : 'A Story win'; }
+    if (k === 'quests') return 'All three daily quests';
+    if (k === 'ladder') return 'Ladder season reward';
+    if (k === 'battlepass') return 'Premium Battle Pass';
+    if (k === 'reward') return 'A reward you claimed';
+    return delta > 0 ? 'Coins added' : 'Coins spent';
+  }
+  r.get('/shop/history', requireUser, (req, res) => {
+    const rows = db.prepare('SELECT delta, reason, balance_after, created_at FROM coin_ledger WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 30').all(req.user.id);
+    res.json({ items: rows.map(x => ({ coins: x.delta, text: reasonText(x.reason, x.delta), balance: x.balance_after, at: x.created_at })) });
   });
 
   r.get('/me/buddy', requireUser, (req, res) => {
