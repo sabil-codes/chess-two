@@ -1,0 +1,10 @@
+<!doctype html>
+<!-- tools/avatars/print.html: Checkcaru's shirt print alone, tiled 2 x 2 so the seams show if there are any. -->
+<meta charset="utf-8"><title>print</title><style>body{margin:0;background:#222}</style>
+<canvas id="c" width="1024" height="1024"></canvas>
+<script src="/site/avatar-looks.js"></script>
+<script>
+const T = { CanvasTexture: function(c){ this.image = c; }, RepeatWrapping: 1 }, img = ChessTwoLooks.alohaPrint(T).image, x = document.getElementById('c').getContext('2d');
+for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) x.drawImage(img, i * 512, j * 512, 512, 512);
+document.title = 'DONE';
+</script>
