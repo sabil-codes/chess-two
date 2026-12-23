@@ -22,9 +22,24 @@ function ruleStart(db){
   }
   return since.get(db);
 }
+// What a player's games add up to is asked for on every page they open, and reading thousands of games takes a while. It only
+// changes when a game is added, so it is kept until the number of their games does, or for ten minutes, since
+// "tools/admin.js recompute-ratings" may write new ratings into old games from outside.
+const kept = new WeakMap(), PLAYERS = 2000, KEEP_MS = 10 * 60000; // db -> Map(user id -> {n, ...answers})
+function memory(db, id){
+  if (!kept.has(db)) kept.set(db, new Map());
+  const all = kept.get(db), n = db.prepare('SELECT (SELECT COUNT(*) FROM games WHERE white_id = @id) + (SELECT COUNT(*) FROM games WHERE black_id = @id) AS n').get({ id }).n;
+  let m = all.get(id);
+  if (!m || m.n !== n || Date.now() - m.at > KEEP_MS){ all.delete(id); if (all.size >= PLAYERS) all.delete(all.keys().next().value); all.set(id, m = { n, at: Date.now() }); }
+  return m;
+}
 // Online arena wins that count toward the next tier.
 function winsOf(db, u){
   if (!u || !u.id) return 0;
+  const m = memory(db, u.id);
+  return m.wins ?? (m.wins = countWins(db, u));
+}
+function countWins(db, u){
   const start = ruleStart(db);
   return db.prepare(`SELECT COALESCE(SUM(MIN(n, cap)), 0) AS n FROM (
       SELECT COUNT(*) AS n, CASE WHEN ended_at < @start THEN 1e9 ELSE ${FARM_CAP} END AS cap FROM (
@@ -35,6 +50,12 @@ function winsOf(db, u){
 
 // ---- titles: each is one feat, checked against the player's own record ----
 function record(db, u){
+  const m = memory(db, u.id), r = Object.assign({}, m.games || (m.games = gamesOf(db, u)));
+  r.puzzles = db.prepare('SELECT COUNT(*) AS n FROM puzzle_solves WHERE user_id = ?').get(u.id).n;
+  r.story = db.prepare('SELECT COUNT(*) AS n FROM story_wins WHERE user_id = ?').get(u.id).n;
+  return r;
+}
+function gamesOf(db, u){
   const games = db.prepare(`SELECT mode, winner, rated, ended_at, white_id, black_id, white_elo_before AS we, black_elo_before AS be
     FROM games WHERE white_id = ? OR black_id = ? ORDER BY ended_at, started_at`).all(u.id, u.id);
   const r = { games: games.length, wins: 0, losses: 0, best: 0, turns: 0, realtime: 0, giant: false, days: new Set(), beaten: new Set() };
@@ -47,8 +68,6 @@ function record(db, u){
       if (g.rated && (w ? g.be - g.we : g.we - g.be) >= 200) r.giant = true;
     } else if (g.winner !== 'draw'){ r.losses++; run = 0; } else run = 0;
   }
-  r.puzzles = db.prepare('SELECT COUNT(*) AS n FROM puzzle_solves WHERE user_id = ?').get(u.id).n;
-  r.story = db.prepare('SELECT COUNT(*) AS n FROM story_wins WHERE user_id = ?').get(u.id).n;
   return r;
 }
 // each title's count so far and the count it needs

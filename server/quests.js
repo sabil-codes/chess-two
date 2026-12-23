@@ -148,7 +148,8 @@ function questView(db, uid, day){
 const BREAK_MS = 75 * 60000, GAP_MS = 20 * 60000;
 // minutes played without a 20-minute gap, ending with the newest game
 function sittingMs(db, uid, now){
-  const rows = db.prepare('SELECT started_at, ended_at FROM games WHERE white_id = ? OR black_id = ? ORDER BY ended_at DESC LIMIT 60').all(uid, uid);
+  const rows = db.prepare(`SELECT * FROM (SELECT started_at, ended_at FROM games WHERE white_id = ? ORDER BY ended_at DESC LIMIT 60)
+    UNION ALL SELECT * FROM (SELECT started_at, ended_at FROM games WHERE black_id = ? ORDER BY ended_at DESC LIMIT 60) ORDER BY ended_at DESC LIMIT 60`).all(uid, uid);
   if (!rows.length || now - rows[0].ended_at > GAP_MS) return 0;
   let from = rows[0].started_at;
   for (const g of rows.slice(1)){ if (from - g.ended_at > GAP_MS) break; from = Math.min(from, g.started_at); }
