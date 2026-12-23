@@ -453,6 +453,8 @@
     av.lag = lag; av.lagK = k; av.light = MODEL_DIR === 'avatars3d/m/'; // the looks' own hair and capes trail the same way
     if (GLOBAL.ChessTwoLooks) try { GLOBAL.ChessTwoLooks.dress(T, av, model, spec, A); } catch (e) { if (typeof console !== 'undefined') console.error('avatar look', e); }
     if (av.looks) av.root.traverse(function(o){ if (o.isMesh && o.material) [].concat(o.material).forEach(function(m){ ownShine(T, m); }); });
+    // drawn from the outside in, so that what a coat covers is never coloured in
+    av.root.traverse(function(o){ if (o.isMesh && !(o.material && o.material.transparent)) o.renderOrder = /look_(under|shirt|tee|crew|plain|legs|mail)$/.test(o.name) ? -1 : /^look_/.test(o.name) ? -2 : 0; });
     var g = spec.gear || {};
     if ((spec.boss || Object.keys(g).some(function(s){ return g[s]; })) && bones.head){
       var c = new T.Vector3(), ew = .06 * HEIGHT / 1.8 * 1.0;
@@ -825,7 +827,9 @@
         hemi.intensity = LIGHT.single.sky * PI; key.intensity = LIGHT.single.key * PI; fill.intensity = LIGHT.single.fill * PI; rim.intensity = LIGHT.single.rim * PI; key.castShadow = catcher.visible = true; shadowed(av, true); spots.forEach(function(L){ L.visible = false; });
         var zm = o.zoom ? clamp(o.zoom, 0, 1) : 0; // 1: the head and shoulders, for picking a face
         cam.fov = 26 - 15 * zm; cam.aspect = w / h; cam.position.set(0, .6 + .30 * zm, 2.45 - .35 * zm); cam.lookAt(0, .5 + .365 * zm, 0); cam.updateProjectionMatrix();
-        var parent = av.root.parent; scene.add(av.root); renderer.render(scene, cam); scene.remove(av.root); if (parent) parent.add(av.root);
+        // the shadow is drawn every other frame while the same player is shown: it can't be seen, and it saves a tenth of the work
+        var key2 = av.baseYaw + '|' + w, again = stage._sh === av && stage._sk === key2 && (stage._sn = !stage._sn); stage._sh = av; stage._sk = key2; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = !again;
+        var parent = av.root.parent; scene.add(av.root); renderer.render(scene, cam); renderer.shadowMap.autoUpdate = true; scene.remove(av.root); if (parent) parent.add(av.root);
         av.root.position.set(0, 0, 0); shadow.position.x = 0;
         ctx.clearRect(0, 0, w, h); ctx.drawImage(canvas, 0, 0, w, h);
       },
