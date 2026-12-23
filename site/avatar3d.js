@@ -837,7 +837,7 @@
           if (fresh.length){ fresh.forEach(function(av){ ringHot.set(av, 1); }); Promise.resolve(room).then(function(){ var k = dpr * ctl.scale; return prepare(T, renderer, arena.toBuild(ctl.q, Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)))); }).catch(function(){}).then(function(){ fresh.forEach(function(av){ ringHot.set(av, 2); }); }); }
           ringLast = 0; return ringOn || stills(ctx, w, h, sides); }
         ringOn = true;
-        var now = nowMs(), real = ringLast ? (now - ringLast) / 1000 : 1 / 60; ringLast = now; govern(real);
+        var now = nowMs(), real = ringLast ? (now - ringLast) / 1000 : 1 / 60; ringLast = now; govern(real, w, h); if (ctl.busy) return true;
         var dpr0 = dpr; dpr = dpr0 * ctl.scale; size(w, h); dpr = dpr0;
         arena.render(canvas.width, canvas.height, opts.step || Math.min(real, .05));
         ctx.clearRect(0, 0, w, h); ctx.drawImage(canvas, 0, 0, w, h);
@@ -858,14 +858,15 @@
     // while the ring gets ready: both players' pictures on the dark floor
     function stills(ctx, w, h, sides){ (PICS || (PICS = pictureStage())).drawBattle(ctx, w, h, sides); return true; }
     function startQuality(){ try { if ((GLOBAL.matchMedia && GLOBAL.matchMedia('(max-width: 860px)').matches) || (GLOBAL.navigator && GLOBAL.navigator.deviceMemory && GLOBAL.navigator.deviceMemory <= 4)) return 2; } catch (e) {} return 3; }
-    function govern(real){
+    function govern(real, w, h){
       if (real > .25) return; // a hidden tab or a pause, not a slow device
       slow = slow * .96 + (real > 1 / 45 ? 1 : 0) * .04; ctl.n = (ctl.n || 0) + 1;
       if (ctl.n < 90 || slow < .55 || ctl.busy) return; ctl.n = 0; slow = 0;
       if (ctl.q === 3) ctl.q = 2; else if (ctl.scale > .75) ctl.scale = .7; else if (ctl.q > 0) ctl.q--; else { stage.halfRate = true; return; }
-      if (ctl.q > 1 || stage.now){ arena.setQuality(ctl.q); return; }
-      // below 2 every shader changes: the match goes on as it is until the new ones are built
-      ctl.busy = true; prepare(T, renderer, arena.toBuild(ctl.q)).catch(function(){}).then(function(){ ctl.busy = false; if (arena) arena.setQuality(ctl.q); });
+      if (stage.now){ arena.setQuality(ctl.q); return; }
+      // other sizes and other shaders are made ready first; the ring keeps its last picture for that moment and the page goes on
+      var k = dpr * ctl.scale, W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k)); if (canvas.width !== W || canvas.height !== H) renderer.setSize(W, H, false);
+      ctl.busy = true; prepare(T, renderer, arena.toBuild(ctl.q, W, H)).catch(function(){}).then(function(){ ctl.busy = false; ringLast = 0; if (arena) arena.setQuality(ctl.q); });
     }
     // the same for one player on its own: a page that keeps drawing it late gets fewer shadow frames, then fewer pixels, then no shadow
     var one = { level: 0, slow: 0, n: 0, last: 0 };
