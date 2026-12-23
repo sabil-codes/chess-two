@@ -54,7 +54,7 @@
     // ---------- materials: cached by colour and options ----------
     // o: rough, metal, clear (lacquer), bump ('wood'|'cloth'|'stone'|'plaster'), bs (bump strength), map, rep [u, v], glow, gi, side2, op
     K.mat = function(col, o){
-      o = o || {}; var key = col + JSON.stringify(o, function(k, v){ return v && v.isTexture ? v.uuid : v; });
+      o = o || {}; var key = col + Object.keys(o).map(function(k){ var v = o[k]; return k + ':' + (v && v.isTexture ? v.uuid : JSON.stringify(v)); }).join(); // a texture by its id: JSON would turn every picture into text first
       if (mats[key]) return mats[key];
       var phys = !low && (o.clear || o.trans), p = { color: o.map && !col ? 0xffffff : col, roughness: o.rough === undefined ? .72 : o.rough, metalness: o.metal || 0 };
       if (phys){ p.clearcoat = o.clear || 0; p.clearcoatRoughness = .28; }
