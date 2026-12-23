@@ -50,7 +50,7 @@
         if (s.crown) for (i = 0; i < 8; i++){ var a8 = i / 8 * TAU; head.add(K.cone(.03, .1, gold, Math.cos(a8) * .13, .2, Math.sin(a8) * .13, 6)); }
         var st = K.grp(K.cyl(.011, .013, .72, K.wood('#5a3a22'), 0, .36, 0, 8), K.sph(.026, gold, 0, .74, 0, 10)); st.position.set(.26, 0, .08); st.rotation.z = -.06; torso.add(st); F.parts.staff = st;
       } else if (kind === 'queen'){
-        robe = K.mat(s.robe || '#b3202c', LAC); headR = .12; neckY = .74; F.h = 1.12;
+        robe = K.mat('', Object.assign({}, LAC, { map: robeTex(s.robe || '#b3202c', '#d9a441'), detail: null })); headR = .12; neckY = .74; F.h = 1.12; // a woven gown with gold bands
         torso.add(K.turn([[.33, 0], [.32, .06], [.2, .26], [.11, .46], [.13, .56], [.17, .64], [.06, .7], [.05, .76]], robe, 0, 0, 0, 40)); for (i = 0; i < 10; i++){ var aq = i / 10 * TAU, fl = K.box(.012, .36, .012, gold, Math.cos(aq) * .245, .17, Math.sin(aq) * .245); fl.rotation.set(Math.sin(aq) * -.42, 0, Math.cos(aq) * .42); torso.add(fl); }
         head.position.y = .1; head.add(K.sph(headR, skin, 0, 0, 0, 24)); s.browColor = '#3a1712'; face(headR); var hr = K.sph(headR * 1.12, hair, 0, .02, -.03, 20); head.add(hr); [-1, 1].forEach(function(d){ head.add(K.turn([[.01, 0], [.03, .05], [.026, .16], [.035, .24], [.01, .3]], hair, d * .115, -.24, -.02, 10)); });
         var cr = K.grp(K.cyl(.1, .085, .05, gold, 0, 0, 0, 24)); for (i = 0; i < 9; i++){ var ac = i / 9 * TAU; cr.add(K.cone(.018, .09, gold, Math.cos(ac) * .092, .06, Math.sin(ac) * .092, 5), K.sph(.012, K.mat(i % 2 ? '#d0344a' : '#2fae7a', { rough: .1, clear: 1 }), Math.cos(ac) * .094, .115, Math.sin(ac) * .094, 8)); } cr.position.y = .13; head.add(cr); F.parts.crown = cr;
