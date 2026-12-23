@@ -208,7 +208,17 @@ def court1():
     return movers({'':{},'ev':.1},[(m['Re1'],(5,1),(5,4)),(m['nc6'],(3,6),(2,4)),(m['Bc4'],(3,4),(6,7))],boardmesh())
 @shot
 def court2():
-    courttable(); board('sm'); m=loose(); person('kingreach',(.98,.0,-.42),-90,robe='#a8842e',trim='#f0d890',sash='#6a1520',turban='#e8dcc0'); m['bg4'].location=(0,0,-9); table(); return {'':{},'ev':.1}   # one man less, so the king's side of the board has air
+    courttable(); board('sm'); m=loose(); person('kingreach',(.98,.0,-.42),-90,robe='#a8842e',trim='#f0d890',sash='#6a1520',turban='#e8dcc0'); m['bg4'].location=(0,0,-9); table()   # one man less, so the king's side of the board has air
+    return {'':{},'empty':dict(hide=[o for e in m.values() for o in kids(e)]),'ev':.1}   # empty: the board without its men, for the game you play as the king
+# the men of that game, one at a time in the middle of the same board, with their shadows: the film draws them wherever the game puts them
+@shot
+def courtmen():
+    courttable(); board('sm'); table(); loc=at(4.5,4.5); x,y,dz=see(loc); cr=[max(0,x-.05),max(0,y-.115),min(1,x+.05),min(1,y+.03)]; L={}; every=[]
+    for side,mat in (('w','cream'),('b','teak')):
+        for t in 'kqrbnp':
+            e=man(t,'rd',MATS[mat](),loc,0 if side=='w' else math.pi,1.0,MATS['brass']()); k=kids(e); every+=k; L[t+side]=dict(only=k,catch=boardmesh(),crop=cr)
+    for n_,l in L.items(): l['hide']=[o for o in every if o not in l['only']]
+    return L|{'ev':.1,'at':{'men':{'at':[x,y,dz],'box':[round(v,5) for v in cr]}}}
 # ================= 11. the cell: the window lays its squares over him
 @shot
 def cell():
@@ -433,12 +443,12 @@ def brothers(near=False):
 def peace(): return brothers(True)   # the same evening, from the place the camera has come back to all through the film
 # ---------------- depth for the film: the near things of a shot as a layer of their own, so a slow push brings them closer faster than the far wall
 # DEEP: shot -> how far from the camera (metres, along its axis) the near layer ends. Things wholly nearer than that are the near layer
-DEEP=dict(throne=6.1,workshop=3.2,cell=2.6,door=1.6,kingclose=1.2,before=6.0,verdict=6.0,dig=2.3,library=2.2,crypt=2.4,ghat=3.0,grove=2.2,lodge=2.4)
+DEEP=dict(throne=6.1,workshop=3.9,kingclose=1.3,door=2.1)   # only near things whose foot is out of the picture or barely in it: a foot on the floor would slide
 # HAZE: shot -> (density per metre, colour, how much the dust throws light forward). DIRT: (how far corners reach, how dark they get)
 HAZE=dict(throne=(.015,'#fff2e0',.5),before=(.015,'#fff2e0',.5),verdict=(.015,'#fff2e0',.5),kingclose=(.015,'#fff2e0',.5),court1=(.02,'#ffe8d0',.4),court2=(.02,'#ffe8d0',.4),
-  quarrel=(.03,'#ffe6d0',.4),workshop=(.03,'#ffffff',.4),cell=(.045,'#ffffff',.3),door=(.045,'#ffffff',.3),dig=(.04,'#fff0dc',.4),library=(.025,'#fff0dc',.4),crypt=(.03,'#ffe6d0',.4),
-  oddround=(.02,'#ffe8d0',.4),oddlong=(.02,'#ffe8d0',.4),oddcross=(.02,'#ffe8d0',.4),years=(.02,'#ffe8d0',.4),squaring=(.02,'#e8eeff',.4),last=(.02,'#ffe8d0',.4),
-  under=(.03,'#ffe6d0',.4),monks=(.03,'#ffe6d0',.4),lodge=(.02,'#fff0dc',.4),grove=(.012,'#ffe6d0',.4),venice=(.02,'#ffe6d0',.4),palace=(.01,'#fff2e0',.5),dawn=(.0012,'#ffe8d8',.5))
+  quarrel=(.03,'#ffe6d0',.4),workshop=(.03,'#ffffff',.4),cell=(.045,'#ffffff',.3),door=None,dig=(.015,'#fff0dc',.4),library=(.025,'#fff0dc',.4),crypt=(.03,'#ffe6d0',.4),
+  oddround=(.02,'#ffe8d0',.4),oddlong=(.02,'#ffe8d0',.4),oddcross=(.02,'#ffe8d0',.4),years=(.02,'#ffe8d0',.4),years1=None,years2=None,years3=None,squaring=(.02,'#e8eeff',.4),last=(.02,'#ffe8d0',.4),
+  under=None,monks=(.03,'#ffe6d0',.4),lodge=(.02,'#fff0dc',.4),grove=(.012,'#ffe6d0',.4),venice=(.02,'#ffe6d0',.4),palace=None,dawn=(.0012,'#ffe8d8',.5))
 DIRT=dict(dawn=(3.0,.5),roofs=(1.2,.5),palace=(1.0,.55),ghat=(.8,.55))
 def depths():   # (nearest, farthest) of every object along the camera's axis
     cam=bpy.context.scene.camera; iv=cam.matrix_world.inverted(); out=[]
@@ -452,6 +462,7 @@ def white():
     m=bpy.data.materials.new('_white'); m.use_nodes=True; t=m.node_tree; t.nodes.clear(); e=t.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value=(1,1,1,1); e.inputs[1].default_value=1; o=t.nodes.new('ShaderNodeOutputMaterial'); t.links.new(e.outputs[0],o.inputs['Surface']); return m
 def deep(layers,cut):
     bpy.context.view_layer.update(); near=[o for a,b,o in depths() if b<cut and a>.05]; base=layers.get('',{})
+    if not near: raise SystemExit(f'nothing is nearer than {cut} m: choose another cut (shots.py <shot> .3 12 --depths)')
     return {**layers,'bg':{**base,'nocam':near},'near':dict(only=near,clear=True,mask=1)}
 if __name__=='__main__':
     n=sys.argv[1]; k=float(sys.argv[2]) if len(sys.argv)>2 else .3; spp=int(sys.argv[3]) if len(sys.argv)>3 else 16; want=sys.argv[4:]
@@ -468,7 +479,9 @@ if __name__=='__main__':
         fl_=[o for o in s.objects if o.name.startswith('flame')]; fl_={'lamp':see(sum((fl_[0].matrix_world@V(c) for c in fl_[0].bound_box),V())/8)[:2]} if fl_ and (bpy.context.view_layer.update() or 1) else {}
         json.dump({'board':corners()['board'],**fl_,**MOVES,**layers.pop('at',{})},open(WORK+f'out/{n}.json','w'))
     r.engine='CYCLES'; c=s.cycles; c.samples=spp; c.use_denoising=True; c.max_bounces=4; c.diffuse_bounces=2; c.glossy_bounces=3; c.transparent_max_bounces=8; c.use_adaptive_sampling=True; c.adaptive_threshold=.045; c.sample_clamp_indirect=6; c.caustics_reflective=c.caustics_refractive=False
-    s.view_settings.view_transform='AgX'; s.view_settings.look='AgX - Medium High Contrast'; s.view_settings.exposure=layers.pop('ev',0); res=layers.pop('res',(2304,1296)); r.resolution_x,r.resolution_y=res; r.resolution_percentage=int(k*100); r.image_settings.file_format='PNG'; r.image_settings.color_mode='RGBA'; r.image_settings.color_depth='16'; r.threads_mode='AUTO'
+    s.view_settings.view_transform='AgX'; s.view_settings.look='AgX - Medium High Contrast'; s.view_settings.exposure=layers.pop('ev',0); res=layers.pop('res',(2304,1296)); r.resolution_x,r.resolution_y=res; r.resolution_percentage=int(k*100)
+    if os.environ.get('OR_RES'): r.resolution_x,r.resolution_y=map(int,os.environ['OR_RES'].split('x')); r.resolution_percentage=int(round(k*100))   # e.g. OR_RES=2560x1440 with scale 1
+    r.image_settings.file_format='PNG'; r.image_settings.color_mode='RGBA'; r.image_settings.color_depth='16'; r.threads_mode='AUTO'
     if os.environ.get('THREADS'): r.threads_mode='FIXED'; r.threads=int(os.environ['THREADS'])
     allo=[o for o in s.objects if o.type not in('CAMERA','EMPTY')]; base={o:(o.visible_camera,o.hide_render) for o in allo}
     for name,L in layers.items():
@@ -488,7 +501,7 @@ if __name__=='__main__':
         if cr: r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=cr[0],cr[2],1-cr[3],1-cr[1]
         if L.get('do'): L['do']()
         vl=bpy.context.view_layer; keep=(c.samples,c.use_denoising,r.filter_size,s.view_settings.view_transform,s.view_settings.look,s.view_settings.exposure)
-        air=unhaze() if L.get('mask') else []
+        air=unhaze() if L.get('mask') or L.get('only') else []   # a cut-out picture (a man on his way, a mask) must not carry the air of the room as a grey box
         if L.get('mask'): vl.material_override=white(); c.samples=8; c.use_denoising=False; s.view_settings.view_transform='Standard'; s.view_settings.look='None'; s.view_settings.exposure=0
         r.filepath=WORK+f'out/{n}'+(f'.{name}' if name else '')+'.png'; bpy.ops.render.render(write_still=True)
         rehaze(air); vl.material_override=None; c.samples,c.use_denoising,r.filter_size,s.view_settings.view_transform,s.view_settings.look,s.view_settings.exposure=keep
