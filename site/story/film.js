@@ -24,7 +24,7 @@
         if (!f.float){ var bb = new T.Box3().setFromObject(f.root), r0 = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / (s || 1); f.root.add(K.blob(Math.min(.9, r0 * 1.15), Math.min(.9, r0 * 1.15), .62)); } return f; }; // standing on something: a soft contact shadow
       tb.add(K.blob(st.table === 'marble' ? 1.05 : 1.35, 1.1, .5)); // under the table
       // a soft light from just beside the lens, as a camera crew carries: it lifts faces out of shadow and puts a light in the eyes
-      var eyeL = new T.PointLight('#fff1de', .55 * K.LI, 3.2, 2); scene.add(eyeL); 
+      var eyeL = new T.PointLight('#fff1de', .42 * K.LI, 3.2, K.LI > 1 ? 0 : 1); // fades out within a few steps of the lens, in either Three.js's units scene.add(eyeL); 
       put('pada', c.o.cast('pada'), -.36, .27, .5, .3, th);
       if (sc.opponent !== null){ var big = sc.opponent && c.o.cast(sc.opponent); if (big) put(sc.opponent, big, .86, -.04, -1.12); } (sc.extras || []).forEach(function(e, i){ put(e, c.o.cast(e), .86 + i * .1, i ? -.7 : -.04, -1.1); });
       if (sc.player !== false) put('player', c.o.cast('player'), -.92, -.1, 1.15);

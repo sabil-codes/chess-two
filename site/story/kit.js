@@ -38,7 +38,7 @@
         if (kind === 'mottle') g = .9 + .2 * (n(u, v) - .5) + .07 * (f(u, v) - .5) - .16 * Math.max(0, (v - .78) / .22) * (.7 + .6 * n(u * 3 % 1, .5));
         else if (kind === 'stone') g = .88 + .26 * (n(u, v) - .5) + .12 * (f(u, v) - .5);
         else if (kind === 'grain' || kind === 'paint'){ var t = v * 22 + n(u, v) * 7 + Math.sin(u * TAU * 2) * .4, ring = Math.abs(t % 1 - .5) * 2; ring = ring * ring * (3 - 2 * ring); g = kind === 'grain' ? .76 + .2 * ring + .1 * (n(u * 3 % 1, v) - .5) + .05 * (f(u, v) - .5) : .95 + .025 * ring + .05 * (n(u, v) - .5) + .02 * (f(u, v) - .5); }
-        else { var tw = ((i >> 1) + (j >> 1)) % 2 ? 1 : 0; g = .9 + .06 * tw + .12 * (n(u, v) - .5) + .05 * (f(u, v) - .5); }
+        else { var tw = ((i >> 2) + (j >> 2)) % 2 ? 1 : 0; g = .9 + .025 * tw + .14 * (n(u, v) - .5) + .05 * (f(u, v) - .5); }
         g = Math.max(0, Math.min(1, g)) * 255; var k = (j * w + i) * 4; a[k] = a[k + 1] = a[k + 2] = g; a[k + 3] = 255; }
       x.putImageData(d, 0, 0); }); };
     function speckle(x, w, h, r, n, a){ for (var i = 0; i < n; i++){ x.fillStyle = 'rgba(' + (r() < .5 ? '0,0,0,' : '255,255,255,') + (r() * a).toFixed(3) + ')'; var s = 1 + r() * 2.5; x.fillRect(r() * w, r() * h, s, s); } }
@@ -92,7 +92,8 @@
       else if (dk){ var dt = K.detail(dk), dr = o.drep || o.brep; if (dr){ dt = dt.clone(); dt.repeat.set(dr[0], dr[1]); dt.needsUpdate = true; } m.map = dt; } // the colour, laid over a grey picture of the material
       if (o.bump && !low){ var b = K.bump[o.bump](); if (o.brep){ b = b.clone(); b.repeat.set(o.brep[0], o.brep[1]); b.needsUpdate = true; } m.bumpMap = b; m.bumpScale = o.bs === undefined ? .0035 : o.bs;
         // the same grain varies the sheen a little, as on handled wood and worn lacquer (the map scales roughness, so lift it to keep the average)
-        if (!o.metal){ m.roughnessMap = b; m.roughness = Math.min(1, m.roughness * 1.45); } }
+        if (o.detail === 'paint' || o.bump === 'cloth') m.bumpScale *= .45; // fine lacquer and small weaves: a hint, never stripes
+        else if (!o.metal){ m.roughnessMap = b; m.roughness = Math.min(1, m.roughness * 1.45); } }
       if (o.glow){ m.emissive = new T.Color(o.glow); m.emissiveIntensity = o.gi === undefined ? 1 : o.gi; if (o.map && o.gmap) m.emissiveMap = m.map; }
       if (o.side2) m.side = T.DoubleSide;
       if (o.op !== undefined){ m.transparent = true; m.opacity = o.op; m.depthWrite = o.op > .6; }

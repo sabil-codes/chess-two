@@ -56,7 +56,7 @@
       return true;
     }
     var mk = function(fs, u){ return new T.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false }); };
-    var bright = mk('uniform sampler2D m;varying vec2 v;void main(){vec3 c=min(texture2D(m,v).rgb,vec3(9.));float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(1.4,3.4,l),1.);}', { m: { value: null } });
+    var bright = mk('uniform sampler2D m;varying vec2 v;void main(){vec3 c=min(texture2D(m,v).rgb,vec3(9.));float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(1.9,4.4,l),1.);}', { m: { value: null } });
     var copy = mk('uniform sampler2D m;varying vec2 v;void main(){gl_FragColor=vec4(min(texture2D(m,v).rgb,vec3(4.)),1.);}', { m: { value: null } });
     var blur = mk('uniform sampler2D m;uniform vec2 d;varying vec2 v;void main(){vec4 c=texture2D(m,v)*.227;c+=(texture2D(m,v+d*1.385)+texture2D(m,v-d*1.385))*.316;c+=(texture2D(m,v+d*3.23)+texture2D(m,v-d*3.23))*.0703;gl_FragColor=c;}', { m: { value: null }, d: { value: new T.Vector2() } });
     var keep = mk('uniform sampler2D m;varying vec2 v;void main(){gl_FragColor=texture2D(m,v);}', { m: { value: null } });
