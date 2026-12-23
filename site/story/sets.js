@@ -10,14 +10,19 @@
     function build(id, o){
       o = o || {}; var root = new T.Group(), S = { root: root, K: K, look: {}, cam: {}, table: 'wood', th: .42, chess: 'staunton', sound: 'room', fog: null, bg: '#05070b' };
       S.add = function(){ for (var i = 0; i < arguments.length; i++) if (arguments[i]) root.add(arguments[i]); return arguments[0]; };
-      S.floor = function(m, w, d){ var f = K.pln(w || 18, d || 14, m, 0, 0, 0, true); f.receiveShadow = true; return S.add(f); };
-      S.key = function(c, i, x, y, z, a){ var l = new T.SpotLight(c, i * .66 * K.LI, 0, a || .62, .75, 0); l.position.set(x, y, z); l.target.position.set(0, .4, 0); l.castShadow = true; var n = K.low ? 1024 : 2048; l.shadow.mapSize.set(n, n); l.shadow.bias = -.0005; l.shadow.normalBias = .012; l.shadow.camera.near = 1; l.shadow.camera.far = 22; l.shadow.radius = 5; S.add(l, l.target); S.keyLight = l; return l; };
-      S.sky2 = function(a, b, i){ S.add(new T.HemisphereLight(a, b, i * .78 * K.LI)); };
-      S.rim = function(c, i, x, y, z){ var l = new T.DirectionalLight(c, i * .8 * K.LI); l.position.set(x, y, z); S.add(l); };
-      S.pt = function(c, i, x, y, z, d, flick){ i *= K.LI > 1 ? K.LI * .6 : 1; var l = new T.PointLight(c, i * .85, d || 5, K.LI > 1 ? 1 : 2); l.position.set(x, y, z); S.add(l); if (flick) K.anim.push(function(t){ l.intensity = i * .85 * (.88 + .12 * Math.sin(t * 9 + x * 5) * Math.sin(t * 5.7 + z)); }); return l; };
+      S.floor = function(m, w, d){ var f = K.pln(w || 18, d || 14, m, 0, 0, 0, true); f.receiveShadow = true; m.envMapIntensity = Math.min(m.envMapIntensity, .18); return S.add(f); };
+      S.key = function(c, i, x, y, z, a){ var l = new T.SpotLight(c, i * 1.0 * K.LI, 0, (a || .62) * .8, 1, 0); l.position.set(x, y, z); l.target.position.set(0, .4, 0); l.castShadow = true; var n = K.low ? 1024 : 2048; l.shadow.mapSize.set(n, n); l.shadow.bias = -.0005; l.shadow.normalBias = .012; l.shadow.camera.near = 1; l.shadow.camera.far = 22; l.shadow.radius = 5; S.add(l, l.target); S.keyLight = l; return l; };
+      S.sky2 = function(a, b, i){ S.add(S.fill = new T.HemisphereLight(a, b, i * .34 * K.LI)); }; // a low fill, so the key and the lamps model the faces
+      S.rim = function(c, i, x, y, z){ var l = new T.SpotLight(c, i * 1.3 * K.LI, 0, .34, 1, 0); l.position.set(x, y, z); l.target.position.set(0, .8, 0); S.add(l, l.target); S.rimLight = l; }; // from behind, aimed at the players, so it edges them without washing the floor
+      S.pt = function(c, i, x, y, z, d, flick){ i *= K.LI > 1 ? K.LI * .6 : 1; var l = new T.PointLight(c, i * 1.1, d || 5, K.LI > 1 ? 1 : 2); l.position.set(x, y, z); S.add(l); if (flick) K.anim.push(function(t){ l.intensity = i * 1.1 * (.9 + .12 * Math.sin(t * 9 + x * 5) * Math.sin(t * 5.7 + z)); }); return l; };
       S.wall = function(m, w, h, x, y, z, ry){ var p = K.pln(w, h, m, x, y === undefined ? h / 2 : y, z); if (ry) p.rotation.y = ry; else if (S.sides !== false) [-1, 1].forEach(function(d){ var q = K.pln(10, h, m, d * w / 2, p.position.y, z + 5); q.rotation.y = -d * Math.PI / 2; S.add(q); }); return S.add(p); }; // a back wall brings its two side walls
       S.fogc = function(c, a, b){ S.fog = new T.Fog(new T.Color(c), a, b); S.bg = c; };
-      (D[id] || D.club)(S, o); S.id = id; return S;
+      (D[id] || D.club)(S, o); S.id = id;
+      // a pool of warm light on the table from above, as from a lamp just out of the picture: it lights the board and the
+      // faces leaning over it, and throws the soft shadows of pieces and hands (a set may turn it off with S.pool = false)
+      if (S.pool !== false){ var kc = S.keyLight ? S.keyLight.color.clone() : new T.Color('#ffd9a8'), pc = kc.lerp(new T.Color(S.poolColor || '#ffc98e'), .55), pl = new T.SpotLight(pc, (S.poolI || .55) * K.LI, 0, .62, 1, 0);
+        pl.position.set(.35, S.th + 1.7, .55); pl.target.position.set(.05, S.th, 0); if (!K.low){ pl.castShadow = true; pl.shadow.mapSize.set(1024, 1024); pl.shadow.bias = -.0004; pl.shadow.normalBias = .006; pl.shadow.camera.near = .6; pl.shadow.camera.far = 4; pl.shadow.radius = 3; } S.add(pl, pl.target); S.poolLight = pl; }
+      return S;
     }
     var P = function(o, x, y, z, ry, s){ return K.at(o, x, y, z, ry, s); };
     var glassy = function(c, gi){ return K.mat('#000000', { glow: c, gi: gi || 1, side2: 1 }); };
