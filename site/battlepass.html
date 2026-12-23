@@ -98,7 +98,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     else if (r.ready) act = `<button class="btn sm primary" data-claim="${t.n}" data-track="${track}">Claim<span class="sr-only"> ${esc(nameOf(r))}</span></button>`;
     else if (track === 'premium' && !bp.premium && bp.xp >= t.xp) act = '<span class="st">Needs Premium</span>';
     else if (had) act = '<span class="st">You already have this</span>';
-    return `<div class="rw${r.ready && !r.claimed ? ' ready' : ''}${r.made ? '' : ' off'}">${src ? `<img class="rw-art" src="${src}" width="72" height="72" alt="" loading="lazy" onerror="this.outerHTML='<span class=noart></span>'">` : '<span class="noart"></span>'}<span><span class="k">${esc(KIND[r.type] || r.type)}</span><span class="nm">${esc(nameOf(r))}</span>${act}</span></div>`;
+    return `<div class="rw${r.ready && !r.claimed ? ' ready' : ''}${r.made ? '' : ' off'}">${src ? `<img class="rw-art" src="${src}" width="72" height="72" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'noart'}))">` : '<span class="noart"></span>'}<span><span class="k">${esc(KIND[r.type] || r.type)}</span><span class="nm">${esc(nameOf(r))}</span>${act}</span></div>`;
   }
   let sure = false; // Premium asks once more before it takes the Coins
   function premium(){
