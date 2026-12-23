@@ -244,9 +244,9 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     story: w => ({ name: 'Beat an opponent in Story mode', text: 'You are paid the first time you beat each one.', bar: w.done / w.count,
       state: !w.done ? `${w.count} opponents, ${fmt(w.total)} Coins in all.` + (w.next ? ` ${w.next.name} is first and pays ${w.next.coins}.` : '') : w.next ? `${w.done} of ${w.count} beaten. Next is ${w.next.name}, for ${w.next.coins} Coins.` : `All ${w.count} beaten.`, go: 'Play Story' }),
     quests: w => ({ name: 'Finish the three daily quests', text: 'Small things like a puzzle and a game. New ones every day.', bar: w.done / w.count, state: w.paid ? 'Done for today.' : w.done ? `${w.done} of 3 done today.` : '', go: 'See today' }),
-    battlepass: w => ({ name: 'Climb the Battle Pass', text: `${s(w.count, 'free Coin reward')}, ${fmt(w.total)} Coins in all. Playing anything moves you up.`, bar: w.done / w.count, state: w.ready ? `${fmt(w.ready)} Coins are ready to claim.` : w.done ? `${w.done} of ${w.count} claimed.` : '', go: w.ready ? 'Claim' : 'Open the pass' }),
-    boss: () => ({ name: 'Help fight the weekly boss', text: 'Everyone who lands a hit is paid when the week ends, and more if the boss falls.', go: 'Meet the boss' }),
-    ladder: () => ({ name: 'Play rated games on the ladder', text: 'Paid when the two-month season ends, for the best tier you reached.', go: 'See the ladder' }),
+    battlepass: w => ({ name: 'Climb the Battle Pass', text: `${s(w.count, 'free Coin reward')}, ${fmt(w.total)} Coins in all. Online games, puzzles and Story wins move you up.`, bar: w.done / w.count, state: w.ready ? `${fmt(w.ready)} Coins are ready to claim.` : w.done ? `${w.done} of ${w.count} claimed.` : '', go: w.ready ? 'Claim' : 'Open the pass' }),
+    boss: () => ({ name: 'Help fight the weekly boss', text: 'Everyone who hurt it is paid when it falls or when the week ends, and more if it falls.', go: 'Meet the boss' }),
+    ladder: w => ({ name: 'Play rated games on the ladder', text: `Paid when the two-month season ends, for the best tier you reached, once you have played ${w.least} games.`, go: 'See the ladder' }),
   };
   function wayHTML(w, signed){
     const t = WAYS[w.id] ? WAYS[w.id](w) : null; if (!t) return '';

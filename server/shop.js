@@ -315,7 +315,7 @@ function shopRouter(db){
       { id: 'battlepass', href: '/battlepass', per: 'season', ...range(tiers.map(t => t.free.amount)), total, count: tiers.length, done: claimed.size,
         ready: tiers.filter(t => xp >= t.xp && !claimed.has(t.n)).reduce((s, t) => s + t.free.amount, 0) },
       { id: 'boss', href: '/boss', per: 'week', from: boss.escaped, to: boss.beaten + boss.perHit * boss.hitsPaid },
-      { id: 'ladder', href: '/ladder', per: 'season', ...range(L.TIERS.map(t => t.coins)) },
+      { id: 'ladder', href: '/ladder', per: 'season', ...range(L.TIERS.map(t => t.coins)), least: L.REWARD_GAMES },
     ] });
   });
 

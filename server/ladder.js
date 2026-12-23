@@ -147,4 +147,4 @@ function ladderRouter(db, now = Date.now){
   return r;
 }
 
-module.exports = { ladderRouter, applyGame, standing, payEnded, rankOf, seasonAt, change, startLp, TIERS, TIER_LP, TOP_LP, MODES, REPEAT_LIMIT, RESET_MS };
+module.exports = { ladderRouter, applyGame, standing, payEnded, rankOf, seasonAt, change, startLp, TIERS, TIER_LP, TOP_LP, MODES, REPEAT_LIMIT, RESET_MS, REWARD_GAMES };

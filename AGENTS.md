@@ -239,8 +239,8 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - A page script that loads another script itself must ask for `window.C2V('/file.js')` (site.js `V`, the game page's `ASSET`), or browsers check it with the server on every visit. `C2V` knows every .js and .css in site/ and engine/, vendor/ and the index.js lists; everything in site/avatars3d/ shares one version for the folder (ask with `C2V('/avatars3d/...')`, avatar3d.js `fileUrl`), sounds and pictures are kept for a day.
 - Scripts, styles, pages, models and big API answers go out as brotli or gzip, made in memory on first use.
 - The site font is served from site/fonts (SIL OFL); the server swaps Google's link for it, so pages keep the standard `<head>`.
-- Load 3D models only when they are about to be seen (site/shop.html `perkNear`): each is about half a megabyte.
-- **A page shows before its 3D.** Scripts a page is usable without are written `<script type="c2/later" src="...">`: the browser skips them, and site.js loads them in order once the page has filled in. Code that needs them waits for `C2.later` and reads `window.THREE` and friends after it, not at the top. Buttons must work or wait while they load (shop.html `wait3d`, story/page.js `tapped`).
+- Load 3D models only when they are about to be seen (the Shop's cards are still pictures; only its sheet is 3D): each is about half a megabyte.
+- **A page shows before its 3D.** Scripts a page is usable without are written `<script type="c2/later" src="...">`: the browser skips them, and site.js loads them in order once the page has filled in. Code that needs them waits for `C2.later` and reads `window.THREE` and friends after it, not at the top. Buttons must work or wait while they load (shop.js `later`, story/page.js `tapped`).
 - Pages without the story load `content-items.js`, a quarter the size of `content-pack.js`; `node tools/content-pack.mjs` writes both. The game takes the big one only for `?story=`.
 - site.js builds the top bar as soon as it runs; `C2.ready` still waits for the page's other scripts. `/api/presence?brief=1` is the online number alone, for pages that show no map or player list.
 - The game's drawing (chess-two/index.html): `boardStamp()` counts changes to the pieces, and `allAttackPairs()` works attacks out again only when it moves. **A new thing that changes who attacks whom goes into the stamp.** `boardLayer()` keeps the empty board as a picture. `boardAtRest()` says nothing is happening, and then the board is drawn every other frame (3D: its markings every third); a new effect that moves on a waiting board must make it false. `ui()` writes to the page through `text()` and `css()`, which skip values that are already there.
@@ -262,11 +262,11 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 
 ## Shop preview (site/shop-preview.js)
 - Nothing in the Shop starts a game to try something. A card (`data-item="<kind>:<id>"`) opens a sheet: each piece, the
-  whole board, an opening or a bundle's outfit, 2D or 3D, any set on any board, and a bar that buys or equips it.
+  whole board, an intro or your avatar with the item on, 2D or 3D, any set on any board, and a bar that buys or equips it.
 - It draws nothing itself: kits.js, boards.js, intros.js and board3d.js do, so new kits and boards appear by themselves.
-  Skins, gear and emotes keep their own close-up in shop.html (`spotOpen`).
-- shop.html keeps the Coins and the buying: `offer(kind, id)` says what an item costs and what can be done with it, and
-  `kitDo` / `perkDo` do it, for the cards and the sheet alike.
+  The avatar is drawn by shop.js `drawOutfit`.
+- shop.js keeps the Coins and the buying: `offer(kind, id)` says what an item costs and what can be done with it, and `act()`
+  does it, for the cards and the sheet alike.
 - board3d.js `render({orbit})` is the preview's free camera; the game never passes it. The 3D view is made on first use
   and disposed when the sheet closes, so there is never more than one.
 ## Pieces (v4.7): figures, not pucks (Yasseen's ask)
@@ -479,3 +479,17 @@ Squareless chess with eras, mobs, kits, grapples and cutscenes on top. Not rated
 - Limits, keep them: everything drawn and synthesized here, no real people, brands, known memes or sampled sound. The motorcade is cartoon slapstick: a made-up car on a chessboard, nobody is hurt, no guns pointed at it, no real place. The pundit (Dexter Fianchetto) is invented, he is the joke, and he only ever talks about chess pieces. No blood. No more than three full-screen flashes a second, the warning on the menu stays, and Reduced effects follows the device's setting. Sound can't pass `DFSound.CEILING`.
 - To look at it: `/deep-fried?era=2` starts there from the menu. In the console `DFPage.film = true` stops the clock and the speakers; then `DFPage.step(1/30)` moves it one frame, `DFPage.D` is the game, and `DFPage.log` lists the sounds with their times, which is how the video was made.
 - Checks: `test/deep-fried.test.js`, and `deepFriedCheck` in `tools/check.mjs` (warns only).
+
+## The Shop and the Battle Pass (Dec 23): site/shop.js, site/shop.css, site/battlepass.html
+- shop.html is markup only. shop.js has the one list (`ITEMS`, from kits.js and perks.js), so a new kit, board, skin, gear, pack, intro or bundle shows
+  up by itself: a new *kind* needs a line in `KINDS`. The tab is the part after # (`#boards`, `#yours`, `#coins`, `#item=<key>`); old addresses are in `OLD`.
+- **A card never buys.** It opens the sheet, whose bar says the price, what you have and what is left, with one Buy button. After buying, the same bar offers Equip.
+  Things you own can be equipped from the card. A visitor is asked to log in, never turned into a guest by pressing Buy.
+- Cards are still pictures: sets, boards and intros drawn once with your own pieces and board, gear and emotes from site/art/items, skins from site/avatars3d/pics.
+  Draw those again when the skins change. No animation runs unless the pointer is on an intro.
+- No rarity names, scarcity, countdowns or "popular" tags: a price is a price. test/shop-page.test.js refuses them. Parody skins (`parody: true`) sit in a closed
+  group at the end of Skins; search and Yours still show them. The factory's joke lines (`flavor`) are not shown.
+- Every amount under Earn Coins comes from `GET /api/shop/earn`, which reads the code that pays. A new way to earn Coins goes there and in `WAYS` in shop.js, and
+  its ledger reason in `reasonText` (server/shop.js), which words the Coin history. `also` on an item says when playing gives it for nothing (`FREE_WAYS`).
+- `POST /api/shop/wear {perkId, on}` puts a skin or gear on the avatar and leaves everything else about it alone.
+- Battle Pass: one row per tier, Free left, Premium right. It counts honestly (rewards not made yet, ones you already own) and asks once before it takes Coins.
