@@ -66,6 +66,7 @@
   <section id="home" class="stack" style="--gap:28px" hidden>
     <div class="stack" style="--gap:8px"><span class="eyebrow">Watch live</span><h1 class="title">Games being played now</h1>
       <p class="muted">Everyone watches a little late, so nobody can help a player. You don’t need an account.</p></div>
+    <div class="stack" id="wf" style="--gap:12px" hidden><h2 style="font-size:20px">Your friends</h2><div class="wt-list" id="wf-list"></div><h2 style="font-size:20px;margin-top:12px">All games</h2></div>
     <div class="wt-list" id="list"></div>
     <div class="card stack" id="mine" style="--gap:12px" hidden><h3>Your games</h3>
       <label class="wt-row"><input type="checkbox" id="allow"> <span>Let people watch my games</span></label>
@@ -125,7 +126,11 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
     const list = async () => { let d; try { d = await C2.api('/api/watch'); } catch (e) { return; }
       $('list').innerHTML = d.games.length ? d.games.map(g => `<a class="card" href="/watch?g=${encodeURIComponent(g.id)}">${who(g.white)}${who(g.black)}<span class="muted" style="font-size:14px">${g.mode === 'turns' ? 'Turn-based' : 'Real-time'} \u00B7 started ${C2.ago(g.started)}${g.watching ? ' \u00B7 ' + g.watching.toLocaleString() + ' watching' : ''}</span></a>`).join('')
         : '<div class="card stack" style="--gap:12px"><p>Nobody is playing a public game right now.</p><div><a class="btn primary" href="/play">Start one</a></div></div>'; };
-    list(); setInterval(() => { if (!document.hidden) list(); }, 10000);
+    // friends in a game you may watch come first; following them carries on into their next game (server/people.js statusFor)
+    const friends = async () => { if (!user) return; let d; try { d = await C2.api('/api/friends'); } catch (e) { return; }
+      const on = d.friends.filter(f => f.status && f.status.watch); $('wf').hidden = !on.length;
+      $('wf-list').innerHTML = on.map(f => `<a class="card" href="/watch?player=${encodeURIComponent(f.username)}"><span>${C2.flag(f.country)} <b>${C2.esc(f.username)}</b></span><span class="muted" style="font-size:14px">${f.status.mode === 'turns' ? 'Turn-based' : 'Real-time'}${f.status.opponent ? ' against ' + C2.esc(f.status.opponent) : ''}</span></a>`).join(''); };
+    friends(); list(); setInterval(() => { if (!document.hidden){ list(); friends(); } }, 10000);
     if (user) C2.api('/api/watch/settings').then(s => { $('allow').checked = s.allow; $('mine').hidden = false; }).catch(() => {});
     $('allow').onchange = async () => { const allow = $('allow').checked; try { await C2.api('/api/watch/settings', { allow }); C2.toast(allow ? 'People can watch your games.' : 'Nobody can watch your games.'); } catch (e) { $('allow').checked = !allow; C2.toast(e.message); } };
     $('s-name').value = user ? user.username : '';

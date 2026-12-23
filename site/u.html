@@ -20,154 +20,101 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js" defer></script>
+<script src="/avatars.js" defer></script>
+<script src="/social.js" defer></script>
 <title>Player · Squareless Chess</title>
 <style>
-/* recent form: one block a game, newest on the right */
-.form8{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap} .form8 h3{white-space:nowrap}
-.form8 .bl{display:flex;gap:4px}
-.form8 .bl i{width:22px;height:22px;border-radius:5px;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:12px;line-height:1}
-.form8 .bl i.w{background:rgba(92,194,143,.18);color:var(--ok)}.form8 .bl i.l{background:rgba(239,106,84,.16);color:var(--hit)}.form8 .bl i.d{background:var(--raise);color:var(--muted)}
-.u-head{display:flex;align-items:center;gap:16px 20px;flex-wrap:wrap}
-.u-id{flex:1 1 180px;min-width:0;display:grid;gap:4px} .u-id h2{overflow-wrap:anywhere}
-.u-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px} .u-nums h3{font-size:15px;color:var(--muted);margin-bottom:8px}
-@media (max-width:640px){.u-nums{gap:8px}.u-nums .card{padding:14px 12px}.u-nums .stat b{font-size:26px}}
-.card>h3{margin-bottom:14px} .form8>h3{margin-bottom:0}
-.form8 .sum{font-size:14px;color:var(--muted)}
+.pf{display:grid;gap:20px}
+.pf-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 26px;align-items:center;padding:22px 26px}
+.pf-pic{grid-row:1/3;width:118px;height:165px;margin:-8px 0;object-fit:contain}.pf-top>.avatar{grid-row:1/3}
+.pf-id{display:grid;gap:5px;min-width:0;align-self:end}.pf-id h1{font-size:clamp(26px,4vw,36px);overflow-wrap:anywhere}.pf-id .flag{font-size:17px;vertical-align:.12em}
+.pf-tier{color:var(--brass-2);font-weight:600}.pf-meta{color:var(--muted);font-size:15px}.pf-meta .on{color:var(--ok)}.pf-meta .play{color:var(--brass-2)}
+.pf-do{grid-column:3;grid-row:1/3;display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.pf-us{grid-column:2;display:flex;gap:6px 18px;flex-wrap:wrap;color:var(--muted);font-size:15px;align-self:start}.pf-us b{color:var(--ink);font-variant-numeric:tabular-nums}
+.pf-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.pf-nums .card{padding:18px 22px;display:grid;gap:4px;align-content:start}
+.pf .pf-nums h2{font-size:15px;font-weight:500;color:var(--muted);letter-spacing:0}.pf-nums b{font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums}.pf-nums span{font-size:14px;color:var(--muted)}.pf-nums .ld{color:var(--c);font-weight:600}
+.pf-cols{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}.pf-cols>div{display:grid;gap:20px;min-width:0}
+.pf h2{font-size:18px}.pf-h{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin-bottom:14px}
+.form8{display:flex;gap:4px}.form8 i{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:12px;line-height:1}
+.form8 i.w{background:rgba(92,194,143,.18);color:var(--ok)}.form8 i.l{background:rgba(239,106,84,.16);color:var(--hit)}.form8 i.d{background:var(--raise);color:var(--muted)}
+.pf-won{display:grid;gap:0;margin:8px 0 0;padding:0;list-style:none}.pf-won li{display:grid;gap:1px;padding:10px 0;border-top:1px solid var(--line)}.pf-won li:first-child{border-top:0}.pf-won small{color:var(--muted);font-size:14px;line-height:1.4}.pf-won a{color:inherit;text-decoration:none}.pf-won a:hover b{color:var(--brass-2)}.pf-won b{font-weight:600}
+.pf-fr{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.pf-fr a{display:flex;align-items:center;gap:8px;max-width:100%;padding:5px 12px 5px 5px;border-radius:99px;background:var(--raise);color:var(--ink);text-decoration:none;font-size:15px}.pf-fr a:hover{color:var(--brass-2)}.pf-fr .avatar{width:26px;height:26px}.pf-fr span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-off{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media (max-width:900px){.pf-cols{grid-template-columns:minmax(0,1fr)}.pf-do{grid-column:1/-1;grid-row:auto;justify-content:flex-start;margin-top:8px}.pf-pic,.pf-top>.avatar{grid-row:1/3}}
+@media (max-width:640px){.pf{gap:14px}.pf-top{padding:18px 16px;gap:6px 14px}.pf-pic{width:86px;height:120px}.pf-do{gap:8px}.pf-do .btn.primary{flex:1}.pf-nums{gap:8px}.pf-nums .card{padding:14px 12px}.pf-nums b{font-size:25px}.pf .pf-nums h2{font-size:14px;white-space:nowrap}.pf-nums .wide{display:none}.pf .card:not(.pf-top){padding-inline:16px}.pf-cols>div{gap:14px}.pf-cols{gap:14px}.pf-nums .card.card{padding-inline:12px}}
 </style>
 </head>
 <body>
-<main class="container"></main>
+<main class="container"><p class="muted loading8">Loading…</p></main>
 <script>
 addEventListener('DOMContentLoaded', () => C2.ready(me => {
-  const params = new URLSearchParams(location.search);
-  const name = params.get('name') || '';
-  const main = document.querySelector('main');
+  const name = new URLSearchParams(location.search).get('name') || '', main = document.querySelector('main'), esc = C2.esc, S = window.C2Social, enc = encodeURIComponent, prof = n => '/u?name=' + enc(n);
+  const TIER = l => window.ChessTwoAvatars && ChessTwoAvatars.tierLabel ? ChessTwoAvatars.tierLabel(l) : l;
 
-  async function loadProfile() {
-    try {
-      const data = await C2.api('/api/users/' + encodeURIComponent(name));
-      const chess = await C2.api('/api/chess/users/' + encodeURIComponent(name)).catch(() => null); // regular chess, kept apart (server/chess.js)
-      document.title = data.username + ' · Squareless Chess';
-      const isMe = !!me && me.username.toLowerCase() === data.username.toLowerCase();
-      const joined = new Date(data.joined).toLocaleDateString();
-
-      let html = `<div class="stack rise" style="--gap:16px">`;
-      html += `<div class="card rise">`;
-      html += `<div class="u-head">`;
-      const L = await C2.api('/api/users/' + encodeURIComponent(data.username) + '/look').catch(() => null);
-      const pic = L && (L.look.skin ? (/^(magnum|checkcaru|danny|ray)$/.test(L.look.skin) ? '' : 'skin_') + L.look.skin : (L.look.tier === 0 ? 'chud_' : L.look.tier === 1 ? 'normie_' : 't' + L.look.tier + '_') + L.look.body);
-      html += L ? `<img src="/avatars3d/pics/${C2.esc(pic)}-front.webp" alt="" width="86" height="120" style="flex:none;margin:-8px 0">` : C2.avatar(data, 'lg');
-      html += `<div class="u-id"><h2>${C2.esc(data.username)}${data.country ? ' ' + C2.flag(data.country) : ''}${isMe ? ' <span class="pill">You</span>' : ''}</h2>`;
-      html += `${L ? `<div style="color:var(--brass-2);font-weight:600">${C2.esc(L.label)}${L.title ? ' \u00b7 ' + C2.esc(L.title) : ''}</div>` : ''}<span class="muted">Joined ${joined}</span></div>`;
-      if (me && !isMe){
-        const f = data.friend;
-        const fb = f === 'friends' ? '<button class="btn ghost sm" data-a="unfriend">Remove friend</button>'
-          : f === 'sent' ? '<button class="btn ghost sm" data-a="unfriend">Cancel friend request</button>'
-          : f === 'received' ? '<button class="btn sm" data-a="friend">Accept friend request</button>'
-          : '<button class="btn sm" data-a="friend">Add friend</button>';
-        html += `<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn primary sm" data-a="challenge">Challenge</button>${fb}</div>`;
-      } else if (!me){
-        html += `<a class="btn sm" href="/login?next=${encodeURIComponent(location.pathname + location.search)}">Log in to challenge</a>`;
-      }
-      html += `</div></div>`;
-
-      { const res = (data.games || []).slice(0, 10).map(g => { const w = g.white.username === data.username; return g.winner === 'draw' ? 'd' : (w && g.winner === 'w') || (!w && g.winner === 'b') ? 'w' : 'l'; }).reverse();
-        if (res.length){ const n = k => res.filter(r => r === k).length;
-          html += `<div class="card rise form8"><h3 style="font-size:16px">Recent form</h3><span class="bl" aria-label="Last ${res.length} games, oldest first">${res.map((r, i) => `<i class="${r}" style="--i:${i}">${r.toUpperCase()}</i>`).join('')}</span><span class="sum">${n('w')} won, ${n('l')} lost${n('d') ? `, ${n('d')} drawn` : ''}</span></div>`; } }
-      html += `<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm" href="/stats?name=${encodeURIComponent(data.username)}">Statistics</a>${isMe ? '<a class="btn sm" href="/train">Train on your own games</a>' : ''}</div>`;
-      html += `<div class="u-nums">`;
-      html += `<div class="card rise"><h3>Turn-based</h3>`;
-      html += `<div class="stat"><b class="num">${data.turns?.elo ?? 0}</b><span>${data.turns?.games ?? 0} games</span></div></div>`;
-      html += `<div class="card rise"><h3>Real-time</h3>`;
-      html += `<div class="stat"><b class="num">${data.realtime?.elo ?? 0}</b><span>${data.realtime?.games ?? 0} games</span></div></div>`;
-      if (chess) html += `<div class="card rise"><h3>Regular chess</h3><div class="stat"><b class="num">${chess.elo}</b><span>${chess.games} games</span></div></div>`;
-      html += `</div>`;
-
-      html += `<div class="card rise">`;
-      html += `<h3>Recent games</h3>`;
-
-      if (!data.games || data.games.length === 0) {
-        html += `<div class="empty"><b>No games yet</b><a class="btn" href="/play">Find a game</a></div>`;
-      } else {
-        html += `<table class="table"><thead><tr><th>Result</th><th>Opponent</th><th class="hs">Mode</th><th>Rating</th><th class="hs">When</th><th></th></tr></thead><tbody>`;
-        for (const g of data.games) {
-          const opponent = g.white.username === data.username ? g.black.username : g.white.username;
-          const isWhite = g.white.username === data.username;
-          let result;
-          if (g.winner === 'draw') {
-            result = '<span class="pill">Draw</span>';
-          } else if ((isWhite && g.winner === 'w') || (!isWhite && g.winner === 'b')) {
-            result = '<span class="pill win">Win</span>';
-          } else {
-            result = '<span class="pill loss">Loss</span>';
-          }
-
-          const mine = isWhite ? g.white : g.black;
-          const change = Math.round((mine.elo_after ?? mine.elo_before) - mine.elo_before);
-          const changeText = !g.rated ? 'Unrated' : change === 0 ? '0' : (change > 0 ? '+' + Math.round(change) : Math.round(change));
-          const changeColor = change > 0 ? 'var(--ok)' : change < 0 ? 'var(--hit)' : 'var(--muted)';
-
-          const mode = g.mode === 'turns' ? 'Turn-based' : 'Real-time';
-          const when = C2.ago(g.ended_at);
-          const reviewBtn = g.reviewable ? `<a class="btn sm" href="/review?id=${encodeURIComponent(g.id)}">Review</a>` : '';
-
-          html += `<tr>`;
-          html += `<td>${result}</td>`;
-          html += `<td><a href="/u?name=${encodeURIComponent(opponent)}">${C2.esc(opponent)}</a><span class="ss">${mode}</span></td>`;
-          html += `<td class="hs">${mode}</td>`;
-          html += `<td style="color:${changeColor}">${C2.esc(changeText)}</td>`;
-          html += `<td class="hs">${when}</td>`;
-          html += `<td>${reviewBtn}</td>`;
-          html += `</tr>`;
-        }
-        html += `</tbody></table>`;
-      }
-      html += `</div>`;
-      if (chess && chess.recent.length){
-        html += `<div class="card rise"><h3>Regular chess games</h3><table class="table"><thead><tr><th>Result</th><th>Opponent</th><th>Rating</th><th class="hs">When</th><th></th></tr></thead><tbody>`;
-        for (const g of chess.recent){
-          const w = g.white.username === data.username, m = w ? g.white : g.black, o = w ? g.black : g.white, d = m.elo_after - m.elo_before;
-          const r = g.winner === 'draw' ? ['', 'Draw'] : (g.winner === 'w') === w ? ['win', 'Win'] : ['loss', 'Loss'];
-          html += `<tr><td><span class="pill ${r[0]}">${r[1]}</span></td><td><a href="/u?name=${encodeURIComponent(o.username)}">${C2.esc(o.username)}</a></td><td>${g.rated ? (d > 0 ? '+' : '') + d : 'Unrated'}</td><td class="hs">${C2.ago(g.ended_at)}</td><td><a class="btn sm" href="/chess?game=${encodeURIComponent(g.id)}">Review</a></td></tr>`;
-        }
-        html += `</tbody></table></div>`;
-      }
-      if (data.friends && data.friends.length){
-        html += `<div class="card rise"><h3>Friends</h3><div style="display:flex;flex-wrap:wrap;gap:8px">`;
-        for (const n of data.friends) html += `<a class="pill" href="/u?name=${encodeURIComponent(n)}" style="text-decoration:none">${C2.esc(n)}</a>`;
-        html += `</div></div>`;
-      }
-      html += `</div>`;
-
-      main.innerHTML = html;
-      C2.api('/api/tournaments/player/' + encodeURIComponent(data.username)).then(t => { // medals (server/tournaments.js)
-        const n = t.gold + t.silver + t.bronze; if (!n) return;
-        const c = document.createElement('div'); c.className = 'card'; const M = ['Gold', 'Silver', 'Bronze'];
-        c.innerHTML = `<h3>Tournament medals</h3><p class="muted" style="margin:0 0 12px">${[t.gold, t.silver, t.bronze].map((k, i) => k ? `${k} ${M[i].toLowerCase()}` : '').filter(Boolean).join(', ')}</p><div style="display:flex;flex-wrap:wrap;gap:8px">`
-          + t.latest.map(x => `<a class="pill" style="text-decoration:none" href="/tournament?id=${encodeURIComponent(x.id)}">${M[x.place - 1]}: ${C2.esc(x.name)}, ${new Date(x.starts).toLocaleDateString()}</a>`).join('') + '</div>';
-        main.querySelector('.u-nums').after(c);
-      }).catch(() => {});
-      main.onclick = async e => {
-        const b = e.target.closest('button[data-a]'); if (!b) return;
-        if (b.dataset.a === 'challenge') return C2.challenge(data.username);
-        b.disabled = true;
-        try {
-          if (b.dataset.a === 'friend') await C2.api('/api/friends/' + encodeURIComponent(data.username), {});
-          else await C2.api('/api/friends/' + encodeURIComponent(data.username), null, 'DELETE');
-        } catch (x) { C2.toast(x.message); }
-        loadProfile();
-      };
-    } catch (e) {
-      if (e.status === 404) {
-        document.title = 'Player not found · Squareless Chess';
-        main.innerHTML = `<div class="card rise empty"><b>${name ? `No player called ${C2.esc(name)}` : 'No player picked'}</b><p>Check the spelling, or pick someone from the leaderboard.</p><a class="btn" href="/leaderboard">Leaderboard</a></div>`;
-      } else {
-        main.innerHTML = `<div class="card rise empty"><b>This profile didn\u2019t load</b><p>${C2.esc(e.message)}</p><a class="btn" href="">Try again</a></div>`;
-      }
-    }
+  // the buttons follow what is between the two of you (GET /api/users/:name/with-me)
+  function actions(d, w){
+    const n = d.username;
+    if (!me) return `<button class="btn primary" type="button" data-guest="${esc(location.pathname + location.search)}">Play as guest</button><a class="btn" href="/login?next=${enc(location.pathname + location.search)}">Log in to challenge</a>`;
+    if (w.self) return `<a class="btn primary" href="/character">Change your avatar</a><button class="btn" type="button" data-copy>Share profile</button><button class="btn" type="button" data-so="privacy">Privacy</button>`;
+    const more = S.more(n, { friend: w.friend, muted: w.muted, blocked: w.blocked }); if (w.blocked) return more;
+    const F = { friends: '', sent: S.button('drop', n, 'Cancel request'), received: S.button('accept', n, 'Accept request'), none: w.canAdd ? S.button('add', n, 'Add friend') : '' }[w.friend].replace('btn sm', 'btn');
+    return (w.status && w.status.watch ? `<a class="btn primary" href="/watch?player=${enc(n)}">Watch live</a>` : w.canChallenge ? S.button('other', n, 'Challenge', 'primary').replace('btn sm', 'btn') : '') + (w.canWrite ? S.button('chat', n, 'Message').replace('btn sm', 'btn') : '') + F + more;
+  }
+  function between(d, w){
+    if (!me || w.self || w.blocked) return '';
+    const s = w.score, out = [];
+    if (s) out.push(`<span>You and ${esc(d.username)}: <b>${s.w} \u2013 ${s.l}</b>${s.d ? `, ${s.d} drawn` : ''}</span>`);
+    if (w.common && w.common.length) out.push(`<span>${w.common.length === 1 ? '1 friend' : w.common.length + ' friends'} in common</span>`);
+    if (!w.canChallenge) out.push('<span>Not taking challenges right now</span>');
+    return out.join('');
+  }
+  const result = (g, n) => g.winner === 'draw' ? 'd' : (g.winner === 'w') === (g.white.username === n) ? 'w' : 'l';
+  const RES = { w: ['win', 'Win'], l: ['loss', 'Loss'], d: ['', 'Draw'] };
+  function table(games, n, chess){
+    return `<table class="table"><thead><tr><th>Result</th><th>Opponent</th>${chess ? '' : '<th class="hs">Mode</th>'}<th>Rating</th><th class="hs">When</th><th></th></tr></thead><tbody>${games.map(g => {
+      const w = g.white.username === n, m = w ? g.white : g.black, o = w ? g.black : g.white, r = RES[result(g, n)], d = Math.round((m.elo_after ?? m.elo_before) - m.elo_before), mode = g.mode === 'turns' ? 'Turn-based' : 'Real-time';
+      return `<tr><td><span class="pill ${r[0]}">${r[1]}</span></td><td><a href="${prof(o.username)}">${esc(o.username)}</a>${chess ? '' : `<span class="ss">${mode}</span>`}</td>${chess ? '' : `<td class="hs">${mode}</td>`}<td style="color:var(--${g.rated && d > 0 ? 'ok' : g.rated && d < 0 ? 'hit' : 'muted'})">${g.rated ? (d > 0 ? '+' : '') + String(d).replace('-', '\u2212') : 'Unrated'}</td><td class="hs">${C2.ago(g.ended_at)}</td><td class="r">${chess ? `<a class="btn sm" href="/chess?game=${enc(g.id)}">Review</a>` : g.reviewable ? `<a class="btn sm" href="/review?id=${enc(g.id)}">Review</a>` : ''}</td></tr>`; }).join('')}</tbody></table>`;
   }
 
-  loadProfile();
+  let all = false;
+  async function load(){
+    let d; try { d = await C2.api('/api/users/' + enc(name)); }
+    catch (e) {
+      if (e.status === 404){ document.title = 'Player not found · Squareless Chess'; main.innerHTML = `<div class="card rise empty"><b>${name ? `No player called ${esc(name)}` : 'No player picked'}</b><p>Check the spelling, or pick someone from the leaderboard.</p><a class="btn" href="/leaderboard">Leaderboard</a></div>`; }
+      else main.innerHTML = `<div class="card rise empty"><b>This profile didn\u2019t load</b><p>${esc(e.message)}</p><a class="btn" href="">Try again</a></div>`;
+      return;
+    }
+    const n = d.username, q = enc(n), quiet = p => p.catch(() => null);
+    const [chess, L, card, w, medals] = await Promise.all([quiet(C2.api('/api/chess/users/' + q)), quiet(C2.api(`/api/users/${q}/look`)), quiet(C2.api(`/api/users/${q}/card`)), me ? quiet(C2.api(`/api/users/${q}/with-me`)) : null, quiet(C2.api('/api/tournaments/player/' + q))]);
+    document.title = n + ' · Squareless Chess'; const W = w || { friend: 'none' }, st = S.status(W.status), C = card || { titles: [], ladder: {}, friends: [], friendCount: 0 }, self = !!W.self;
+    const pic = L && (L.look.skin ? (/^(magnum|checkcaru|danny|ray)$/.test(L.look.skin) ? '' : 'skin_') + L.look.skin : (L.look.tier === 0 ? 'chud_' : L.look.tier === 1 ? 'normie_' : 't' + L.look.tier + '_') + L.look.body);
+    const num = (title, elo, games, l) => `<div class="card"><h2>${title}</h2><b>${esc(elo)}</b><span>${games === 1 ? '1 game' : games.toLocaleString() + ' games'}</span>${l ? `<span class="ld" style="--c:${esc(l.color)}" title="This season\u2019s ladder, number ${esc(l.place)}">${l.glyph} ${esc(l.label)}</span>` : ''}</div>`;
+    const games = d.games || [], form = games.slice(0, 10).map(g => result(g, n)).reverse(), count = k => form.filter(r => r === k).length;
+    const won = (medals && medals.latest || []).map(m => `<li><a href="/tournament?id=${enc(m.id)}"><b>${['Gold', 'Silver', 'Bronze'][m.place - 1]} medal</b><br><small>${esc(m.name)}, ${new Date(m.starts).toLocaleDateString()}</small></a></li>`)
+      .concat(C.titles.map(t => `<li><b>${esc(t.name)}</b><small>${esc(t.how)}</small></li>`)).concat(C.boss ? [`<li><b>Boss fighter</b><small>Hurt the weekly boss in ${C.boss === 1 ? '1 week' : C.boss + ' different weeks'}.</small></li>`] : []).concat(C.daily ? [`<li><b>Daily puzzle</b><small>${C.daily === 1 ? '1 day' : C.daily + ' days'} solved.</small></li>`] : []);
+    const html = `<div class="pf">
+      <section class="card pf-top rise">${pic ? `<img class="pf-pic" src="/avatars3d/pics/${esc(pic)}-front.webp" alt="" width="118" height="165">` : C2.avatar(d, 'lg')}
+        <div class="pf-id"><h1>${esc(n)} ${d.country ? C2.flag(d.country) : ''}</h1>${L ? `<span class="pf-tier">${esc(TIER(L.label))}${L.title ? ', ' + esc(L.title) : ''}</span>` : ''}
+          <span class="pf-meta">${st.text ? `<span class="${{ online: 'on', playing: 'play' }[st.dot] || ''}">${esc(st.text)}</span> \u00b7 ` : ''}Joined ${new Date(d.joined).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</span></div>
+        <div class="pf-us">${between(d, W)}</div><div class="pf-do">${actions(d, W)}</div></section>
+      ${W.blocked ? `<section class="card pf-off"><p>You blocked ${esc(n)}. Neither of you can challenge or write to the other.</p>${S.button('unblock', n, 'Unblock')}</section>` : ''}
+      <section class="pf-nums rise d1" aria-label="Ratings">${num('Turn-based', d.turns.elo, d.turns.games, C.ladder.turns)}${num('Real-time', d.realtime.elo, d.realtime.games, C.ladder.realtime)}${chess ? num('Regular<span class="wide"> chess</span>', chess.elo, chess.games) : ''}</section>
+      <div class="pf-cols rise d2"><div>
+        <section class="card"><div class="pf-h"><h2>Recent games</h2>${form.length ? `<span class="form8" role="img" aria-label="Last ${form.length}: ${count('w')} won, ${count('l')} lost, ${count('d')} drawn">${form.map(r => `<i class="${r}">${r.toUpperCase()}</i>`).join('')}</span>` : ''}</div>
+          ${games.length ? table(all ? games : games.slice(0, 8), n) : `<div class="empty"><b>No games yet</b><a class="btn" href="/play">Find a game</a></div>`}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">${games.length > 8 && !all ? '<button class="btn sm" type="button" data-all>Show all</button>' : ''}<a class="btn sm" href="/stats?name=${q}">Statistics</a>${self ? '<a class="btn sm" href="/train">Train on your own games</a>' : ''}</div></section>
+        ${chess && chess.recent.length ? `<section class="card"><h2 style="margin-bottom:14px">Regular chess games</h2>${table(all ? chess.recent : chess.recent.slice(0, 5), n, true)}</section>` : ''}
+      </div><div>
+        ${won.length ? `<section class="card"><h2>Won so far</h2><ul class="pf-won">${won.slice(0, all ? 99 : 6).join('')}</ul>${won.length > 6 && !all ? `<button class="btn sm" type="button" data-all style="margin-top:8px">Show all ${won.length}</button>` : ''}</section>` : ''}
+        ${C.friendCount ? `<section class="card"><h2>${C.friendCount === 1 ? '1 friend' : C.friendCount + ' friends'}</h2><div class="pf-fr">${C.friends.map(f => `<a href="${prof(f.username)}">${C2.avatar(f)}<span>${esc(f.username)}</span></a>`).join('')}</div></section>` : self ? `<section class="card"><h2>Friends</h2><p class="muted" style="margin:8px 0 14px">Send someone your link and they become your friend here.</p><button class="btn sm" type="button" data-so="share">Invite a friend</button></section>` : ''}
+      </div></div></div>`;
+    if (main._h !== html){ const first = !main._h; main._h = html; main.innerHTML = first ? html : html.replaceAll(' rise', ''); } // no entrance twice
+  }
+  main.addEventListener('click', async e => {
+    if (e.target.closest('[data-all]')){ all = true; load(); }
+    if (e.target.closest('[data-copy]')){ const url = location.origin + prof(me.username); try { await navigator.clipboard.writeText(url); C2.toast('Link to your profile copied.'); } catch (x) { prompt('Copy this link', url); } }
+  });
+  addEventListener('c2social', load); load();
 }));
 </script>
 </body>

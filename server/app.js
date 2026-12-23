@@ -13,6 +13,7 @@ const { statsRouter, recordGame } = require('./ratings.js');
 const { statsPageRouter } = require('./stats.js');
 const { createLive } = require('./live.js');
 const { createChallenges, socialRouter } = require('./social.js');
+const { createPeople } = require('./people.js');
 const { ladderRouter } = require('./ladder.js');
 const { questsRouter, onGame } = require('./quests.js');
 const { dailyRouter } = require('./daily.js');
@@ -73,12 +74,14 @@ function createApp(opts = {}){
   app.post('/api/lite', lite.set); // low graphics on this device
   app.use('/api', authRouter(db, opts));
   app.use('/api/rules', rulesRouter(db));
-  app.use('/api', statsRouter(db));
+  app.use('/api', statsRouter(db, () => people));
   app.use('/api', statsPageRouter(db)); // a player's numbers (server/stats.js)
   // on a challenge's card: both ratings for that game, and whether the other player is in one right now
   const inGame = id => (!!live && [...live.games.values()].some(g => !g.done && (g.white.id === id || g.black.id === id))) || (!!chess && chess.busy(id));
-  const challenges = createChallenges(opts.now, { busy: inGame, elo: (u, mode) => mode === 'chess' ? chessRating(db, u.id).elo : u[mode === 'turns' ? 'elo_turns' : 'elo_realtime'] ?? 1200 });
-  app.use('/api', socialRouter(db, challenges));
+  const challenges = createChallenges(opts.now, { problem: (a, b) => people.challengeProblem(a, b), busy: inGame, elo: (u, mode) => mode === 'chess' ? chessRating(db, u.id).elo : u[mode === 'turns' ? 'elo_turns' : 'elo_realtime'] ?? 1200 });
+  const people = createPeople(db, { now: opts.now, challenges, live: () => live, chess: () => chess, watch: () => watch }); // blocking, privacy, messages, who is here (server/people.js)
+  app.use('/api', socialRouter(db, challenges, people));
+  app.use('/api', people.router);
   app.use('/api', shopRouter(db));
   app.use('/api', dailyRouter(db, opts.now)); // before the puzzles: it closes today's one there until it is played
   app.use('/api', puzzlesRouter(db, opts.now));
@@ -90,7 +93,7 @@ function createApp(opts = {}){
   app.use('/api', boss.router);
   const tournaments = createTournaments(db, { now: opts.now });
   app.use('/api', tournaments.router());
-  app.use('/api', presenceRouter(db, () => live, undefined, () => watch));
+  app.use('/api', presenceRouter(db, () => live, undefined, () => watch, id => people.settingsOf(id).seen !== 'nobody'));
   app.use('/api/watch', watchRouter(() => watch)); // watching live games (server/watch.js)
   app.use('/api/chess', chessRouter(db, () => chess)); // regular chess (server/chess.js)
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
@@ -142,7 +145,7 @@ function createApp(opts = {}){
   function attach(server){
     watch = createWatch(Object.assign({ server, db, authenticate: req => userFromToken(db, tokenFromCookieHeader(req.headers.cookie)) }, opts.watch || {}));
     live = createLive(Object.assign({
-      server, watch,
+      server, watch, people,
       authenticate: req => userFromToken(db, tokenFromCookieHeader(req.headers.cookie)),
       getRules: mode => getOfficial(db, mode),
       mayRate: (a, b) => fairplay.mayRate(db, a, b),
@@ -168,7 +171,7 @@ function createApp(opts = {}){
     }, opts.live || {}));
     // regular chess has its own socket (/chess-ws), rating and games
     chess = createChess(Object.assign({
-      server, db, challenges, getUser: getRow,
+      server, db, challenges, people, getUser: getRow,
       authenticate: req => userFromToken(db, tokenFromCookieHeader(req.headers.cookie)),
       persona: opts.community === false ? null : communityHooks.persona,
       busyElsewhere: id => [...live.games.values()].some(g => !g.done && (g.white.id === id || g.black.id === id)),
@@ -178,7 +181,7 @@ function createApp(opts = {}){
     server.on('close', () => { live.close(); chess.close(); watch.close(); boss.close(); });
     return live;
   }
-  return { app, db, attach, challenges, boss, tournaments, get live(){ return live; }, get chess(){ return chess; }, get watch(){ return watch; } };
+  return { app, db, attach, challenges, people, boss, tournaments, get live(){ return live; }, get chess(){ return chess; }, get watch(){ return watch; } };
 }
 
 module.exports = { createApp };

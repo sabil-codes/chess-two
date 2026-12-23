@@ -500,3 +500,16 @@ Squareless chess with eras, mobs, kits, grapples and cutscenes on top. Not rated
 - **Files:** server/index.js writes files only the owner can read. server/backup.js makes the nightly copy.
 - Don't write how to abuse something that isn't fixed yet in a commit, a comment or an issue: the repo is public.
 - Tests: test/security.test.js and test/safety.test.js.
+## Friends and people (server/people.js, site/social.js, Dec 22)
+- `server/people.js` is the one place for who may do what to whom: blocks, mutes, reports, privacy choices, invite links, messages between friends, who is here. Anything that
+  lets one player reach another asks it: `challengeProblem`, `requestProblem`, `messageProblem`, `apart` (pairing), `hushed` (chat and emotes), `showsFriends`, `playing`. Don't check blocks anywhere else.
+- `site/social.js` (window.C2Social) draws every row, ⋯ menu, dialog, message window and notice about people, on every page. New pages use its `data-so` buttons; no `onclick=` in HTML written by a script (the security headers stop it).
+- A block is silent. The blocked player sees "not taking challenges right now", the same words as for a privacy choice. Never tell anyone that they were blocked, muted, declined or reported.
+- Someone who chose to be hidden looks exactly like someone who is away, and like a simulated player: no dot, no "last here". Simulated players get no status, no activity, no message
+  box, no suggestion and no place in a table of friends. Never send `is_bot`; leave the field out for them and for hidden people alike.
+- Nothing about a friend is made up or padded: "What friends did this week" is counted from games, medals and dailies that happened, and is left out when there is nothing.
+- "Here" means that a page of theirs asked GET /api/challenges in the last 75 seconds. Low graphics changes only pictures and motion here.
+- What players write is shown as text only (`C2.esc` or textContent), never turned into links. Limits: 500 characters, 20 messages a minute, 240 an hour, 10 reports a day, 500 friends. Messages last 180 days, 300 a pair.
+- A report keeps what the reported player wrote to the reporter lately, and nothing else happens by itself. An admin reads them at /reports or with `node tools/admin.js reports`.
+- One tap on Challenge sends what the player last picked on the Friends page, and until they pick, unrated turn-based. It is kept in the browser (`squareless-quick`).
+- New columns or tables about people: also remove them in `delete-account` (tools/admin.js) and say so in site/privacy.html. Tests: test/people.test.js.

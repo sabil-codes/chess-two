@@ -25,7 +25,8 @@ test('site pages', async () => {
   assert.match(await page('/worldmap.js'), /c2:presence/);
   const friendsHtml = await page('/friends');
   assert.match(friendsHtml, /C2\.avatar/);
-  assert.match(friendsHtml, /C2\.flag/);
+  assert.match(friendsHtml, /\/social\.js/);
+  assert.match(await page('/social.js'), /C2\.flag/);
   const siteJs = await page('/site.js');
   assert.match(siteJs, /\/api\/presence/);
   assert.match(siteJs, /C2\.avatar/);

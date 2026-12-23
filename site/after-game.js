@@ -60,6 +60,7 @@
     else if (n.ladder && n.ladder.run <= -3) small.push('A tough run. The next loss costs half, or the <a href="/daily">daily puzzle</a> is a nice change.');
     else if (n.today && !n.quests.length && left) small.push(`${left} ${left === 1 ? 'quest' : 'quests'} left today, if you like.`);
     if (small.length) bits.push(`<div class="ag-s">${small.join(' ')}</div>`);
+    addFriend(n);
     el('ag').innerHTML = bits.join(''); el('overlay').classList.add('has-ag');
     requestAnimationFrame(() => requestAnimationFrame(() => { for (const i of document.querySelectorAll('#ag [data-w]')) i.style.width = i.dataset.w + '%'; }));
     if (n.ladder && n.ladder.tierUp && window.SquarelessSfx) try { SquarelessSfx.play('levelup'); } catch (e) {}
@@ -74,6 +75,14 @@
         o.rematch(d.id, o.online.mode);
       } catch (e) { b.textContent = e.message; }
     });
+  }
+  // someone you played and don't know yet (n.stranger, server/quests.js): one press sends them a friend request
+  function addFriend(n){
+    if (!n.stranger || el('ag-add')) return;
+    const b = document.createElement('button'); b.id = 'ag-add'; b.textContent = 'Add friend'; b.title = 'Send ' + n.opponent + ' a friend request'; el('ag-act').append(b);
+    b.addEventListener('click', async () => { b.disabled = true;
+      try { const r = await fetch('/api/friends/' + encodeURIComponent(n.opponent), { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }), d = await r.json(); b.textContent = !r.ok ? 'Not possible' : d.status === 'friends' ? 'Friends now' : 'Request sent'; if (!r.ok) b.title = d.error || ''; }
+      catch (e) { b.disabled = false; } });
   }
   // the player you just played asked for a rematch first (c: their open challenge, or null when it is gone)
   let askedBy = '';

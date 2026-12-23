@@ -104,6 +104,7 @@ body:not(.avs) .bar.top .bubble::after{bottom:auto;top:-6px;border-top-color:tra
 .chat-log{max-height:170px;overflow:auto;margin:8px 0;display:grid;gap:4px;font-size:13px;line-height:1.35}
 .chat-log p{margin:0;overflow-wrap:anywhere}.chat-log b{color:var(--brass);font-weight:600}.chat-log .me b{color:var(--ink)}
 .chat-log .sys{color:var(--muted);font-style:italic}
+.chat-who{display:flex;gap:6px;margin-top:6px}.chat-who[hidden]{display:none}.chat .chat-who button{padding:5px 9px;font-size:12px;background:none;border-color:transparent;color:var(--muted)}.chat .chat-who button:hover{color:var(--ink)}
 .chat form{display:flex;gap:6px}.chat input{flex:1;min-width:0;padding:6px 10px;font-size:13px}.chat button{padding:6px 10px;font-size:13px}
 .sim-note{font-size:12px;color:var(--muted);margin:14px 0 0}
 .track{position:relative;height:16px;background:var(--track);border-radius:3px;overflow:hidden}
@@ -419,6 +420,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
         <summary>Chat</summary>
         <div class="chat-log" id="chat-log" aria-live="polite"></div>
         <form id="chat-form" autocomplete="off"><input type="text" id="chat-input" maxlength="240" placeholder="Say something" aria-label="Chat message"><button type="submit">Send</button></form>
+        <div class="chat-who" id="chat-who"><button type="button" data-who="mute">Mute</button><button type="button" data-who="report">Report</button></div>
       </details>
       <div class="online" id="online">
         <h2>Play online with a friend</h2>
@@ -1941,7 +1943,7 @@ function netUi(){
   el('mode').disabled = on; el('timing').disabled = on && NET.role !== 'host';
   el('online').hidden = !!(NET && NET.ranked) || (ON_SITE && !NET && !SITE_FRIEND_CODE);
   el('casual-controls').hidden = !!(NET && NET.ranked); // a ranked game's rules and opponent are set by the server
-  el('chat-box').hidden = !(NET && NET.ranked); // chat runs over the server's game socket, so only in online games
+  chatWho(); el('chat-box').hidden = !(NET && NET.ranked); // chat runs over the server's game socket, so only in online games
 }
 async function getRoom(){
   if (window.claude && window.claude.use){
@@ -2385,6 +2387,24 @@ function chatAdd(m){
   if (end) log.scrollTop = log.scrollHeight;
   if (R0 && R0.boss && m.side === 'b' && soundOn && window.SquarelessVoices) try { window.SquarelessVoices.say('boss-'+R0.boss.id, String(m.text || '')); } catch (e) {}
 }
+// Mute and Report beside the chat (server/people.js): a muted player's chat and emotes stop at the server, now and in later games
+let CHAT_WITH = '';
+function chatWho(){
+  const R0 = NET && NET.ranked, u = R0 && !R0.boss ? (NET.side === 'w' ? R0.black : R0.white) : null, n = u ? u.username : '';
+  if (n === CHAT_WITH) return; CHAT_WITH = n; el('chat-who').hidden = !n; if (!n) return;
+  const b = el('chat-who').querySelector('[data-who=mute]'); b.textContent = 'Mute'; b.dataset.on = '';
+  fetch('/api/users/'+encodeURIComponent(n)+'/with-me').then(r => r.json()).then(d => { if (d.muted && CHAT_WITH === n){ b.textContent = 'Unmute'; b.dataset.on = '1'; } }).catch(() => {});
+}
+el('chat-who').addEventListener('click', async e => {
+  const b = e.target.closest('[data-who]'), n = CHAT_WITH; if (!b || !n) return;
+  if (b.dataset.who === 'mute'){
+    const on = !b.dataset.on; b.disabled = true;
+    try { const r = await fetch('/api/people/'+encodeURIComponent(n)+'/'+(on ? 'mute' : 'unmute'),{method:'POST',headers:{'content-type':'application/json'},body:'{}'}); if (r.ok){ b.dataset.on = on ? '1' : ''; b.textContent = on ? 'Unmute' : 'Mute'; } } catch (x) {}
+    b.disabled = false; return;
+  }
+  if (!window.C2Social) await new Promise(ok => { const s = document.createElement('script'); s.src = ASSET('social.js'); s.onload = s.onerror = ok; document.head.append(s); });
+  if (window.C2Social) C2Social.report(n);
+});
 el('chat-form').addEventListener('submit', e => {
   e.preventDefault();
   const t = el('chat-input').value.trim().slice(0,240);

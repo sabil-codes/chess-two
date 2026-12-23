@@ -331,7 +331,7 @@ function createChess(opts){
       const wait = (now() - a.since) / 1000, win = 100 + 50 * Math.floor(wait / 5), ea = eloOf(a.user);
       let best = null, bd = Infinity;
       for (const b of queue){
-        if (b === a || b.tc !== a.tc) continue;
+        if (b === a || b.tc !== a.tc || (opts.people && opts.people.apart(a.user.id, b.user.id))) continue;
         const d = Math.abs(ea - eloOf(b.user));
         if (d <= win && d < bd){ bd = d; best = b; }
       }

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta property="og:site_name" content="Squareless Chess">
+<meta property="og:title" content="Squareless Chess">
+<meta property="og:description" content="Chess without squares. Launch your pieces along their chess lines; the first thing they hit is taken.">
+<meta property="og:image" content="https://squarelesschess.com/icons/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e13">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+<title>Player reports · Squareless Chess</title>
+<style>
+.rp{display:grid;gap:14px;margin-top:24px}.rp .card{display:grid;gap:12px}.rp .top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:start}.rp h2{font-size:18px}.rp h2 a{text-decoration:none}.rp h2 a:hover{color:var(--brass-2)}
+.rp .done{opacity:.6}.rp blockquote{margin:0;padding:10px 14px;border-radius:12px;background:var(--raise);white-space:pre-wrap;overflow-wrap:anywhere}
+.rp ul{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:15px}.rp li{overflow-wrap:anywhere}.rp li small{color:var(--faint)}
+</style>
+</head>
+<body>
+<main class="container"><div class="stack rise" style="--gap:8px"><h1 class="title">Player reports</h1><p class="muted" id="sum">Loading…</p></div><div class="rp" id="list"></div></main>
+<script>
+addEventListener('DOMContentLoaded', () => C2.ready(me => {
+  const $ = id => document.getElementById(id), esc = C2.esc, link = n => n ? `<a href="/u?name=${encodeURIComponent(n)}">${esc(n)}</a>` : 'a removed player';
+  async function load(){
+    let d; try { d = await C2.api('/api/admin/reports'); } catch (e) { $('sum').textContent = e.status === 401 || e.status === 403 ? 'Only the site\u2019s admin can see this page.' : e.message; return; }
+    $('sum').textContent = d.reports.length ? `${d.open} open. What a player wrote is shown exactly as they wrote it.` : 'Nobody has reported anyone.';
+    $('list').innerHTML = d.reports.map(r => `<section class="card${r.done_at ? ' done' : ''}"><div class="top"><div><h2>${link(r.about)}: ${esc(r.reason)}</h2><p class="muted">Reported by ${link(r.by)} ${C2.ago(r.created_at)}${r.people > 1 ? `. ${r.people} people have reported this player` : ''}</p></div><button class="btn sm" type="button" data-id="${r.id}" data-done="${r.done_at ? '' : 1}">${r.done_at ? 'Open again' : 'Mark as done'}</button></div>
+      ${r.note ? `<blockquote>${esc(r.note)}</blockquote>` : ''}${r.context.length ? `<div><p class="muted" style="margin-bottom:6px">What they wrote to the person who reported them</p><ul>${r.context.map(c => `<li>${esc(c.text)} <small>${c.where === 'game' ? 'in a game' : 'message'}, ${esc(new Date(c.at).toLocaleString())}</small></li>`).join('')}</ul></div>` : ''}</section>`).join('');
+  }
+  $('list').addEventListener('click', async e => { const b = e.target.closest('[data-id]'); if (!b) return; b.disabled = true; try { await C2.api('/api/admin/reports/' + b.dataset.id, { done: !!b.dataset.done }); } catch (x) { C2.toast(x.message); } load(); });
+  load();
+}));
+</script>
+</body>
+</html>

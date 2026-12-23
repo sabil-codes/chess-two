@@ -75,6 +75,7 @@ const SLOW_SNAP = 128 * 1024, SLOW_MAX = 1024 * 1024; // bytes waiting for a slo
 //   boss              optional: the weekly boss, begin(user, running) -> {boss, phase, week, level, mode, place(game)} or {error}
 //   arena             optional: tournaments (tournaments.js .live): attach, message, left, noShow, tick
 //   noShowMs          tournament games: how long a player may take over their first move before losing (default 40000)
+//   people            optional: server/people.js: apart(id, id) are never paired, hushed(listener, speaker) isn't heard in chat, heard(from, to, text)
 //   watch             optional: server/watch.js, told about every game so that people can watch it late
 //   chat              chat module for community players (default ./botChat.js)
 function createLive(opts){
@@ -83,7 +84,8 @@ function createLive(opts){
   const countdown = opts.countdown ?? 3, idleMs = opts.idleMs ?? IDLE_MS;
   const now = opts.now || Date.now;
   const arena = opts.arena || null, noShowMs = opts.noShowMs ?? 40000;
-  const community = opts.community || null;
+  const community = opts.community || null, people = opts.people || null;
+  const hears = (uid, from) => !people || uid === from || !people.hushed(uid, from); // a muted player's chat and emotes stay with them
   const cWait = opts.communityWait || [4, 9], cAccept = opts.communityAccept || [2, 6];
   const chatLib = opts.chat || require('./botChat.js');
   // watching is an extra: a fault in it never touches a game
@@ -264,8 +266,8 @@ function createLive(opts){
       if (g.chatAt[side] && ts - g.chatAt[side] < 1200) return send(ws, { t: 'rej', error: 'slow down chat' });
       g.chatAt[side] = ts;
       const msg = { t: 'chat', side, from: user.username, country: user.country || 'US', avatar: user.avatar || '', text, ts };
-      toUser(g.white.id, msg);
-      toUser(g.black.id, msg);
+      for (const u of [g.white, g.black]) if (hears(u.id, user.id)) toUser(u.id, msg);
+      if (people && !g.boss) people.heard(user.id, other(g, side).id, text);
       for (const d of g.drivers) if (d.side !== side) d.heard(user.username, text);
     } else if (m.t === 'emote'){
       const g = games.get(byUser.get(user.id));
@@ -307,7 +309,8 @@ function createLive(opts){
     const parody = look && (look.skin || look.costume);
     if (id === 'catchphrase' && parody) msg.say = PL.line(parody, 'catchphrase');
     else if (CH.EMOTE[id] && CH.EMOTE[id].say) msg.say = CH.EMOTE[id].say;
-    toUser(g.white.id, msg); toUser(g.black.id, msg);
+    const by = (side === 'w' ? g.white : g.black).id;
+    for (const u of [g.white, g.black]) if (hears(u.id, by)) toUser(u.id, msg);
     watched('emote', g, msg);
   }
 
@@ -333,7 +336,7 @@ function createLive(opts){
       for (let j = 0; j < q.length; j++){
         if (j === i || q[j].user.id === a.user.id) continue;
         const d = Math.abs(elo(a.user, mode) - elo(q[j].user, mode));
-        if (d <= win && d < bd){ bd = d; best = j; }
+        if (d <= win && d < bd && !(people && people.apart(a.user.id, q[j].user.id))){ bd = d; best = j; } // a blocked player is never your opponent
       }
       if (best < 0) continue;
       const b = q[best];
@@ -378,7 +381,7 @@ function createLive(opts){
       black: { id: b.id, username: b.username, elo: elo(b, mode), country: b.country || 'US', avatar: b.avatar || '' },
       moves: [], away: { w: null, b: null }, startedAt: now(), done: false, snapT: 0, checkT: 0, seenMoves: 0, drivers: [], chat: [],
       buddies: { w: lookOf(w), b: lookOf(b) }, emoteAt: { w: 0, b: 0 }, chatAt: { w: 0, b: 0 },
-      arena: inArena || null, due: { w: null, b: null },
+      arena: inArena || null, due: { w: null, b: null }, friend: !!friend, // between two players who chose each other
     };
     for (const [side, u] of [['w', w], ['b', b]]){
       const persona = personaOf(u);

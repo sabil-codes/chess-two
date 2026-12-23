@@ -246,7 +246,8 @@ function questsRouter(db, challenges, now = Date.now){
     if (!row) return bad(res, 404, 'No such game.');
     const note = JSON.parse(row.data), opp = db.prepare('SELECT id FROM users WHERE username = ?').get(note.opponent), day = siteDay(t);
     const sat = sittingMs(db, uid, t);
-    res.json(Object.assign(note, { score: opp ? score(db, uid, opp.id) : null, streak: streakOf(daysPlayed(db, uid), day),
+    const tie = opp && db.prepare('SELECT 1 FROM friends WHERE (requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)').get(uid, opp.id, opp.id, uid);
+    res.json(Object.assign(note, { stranger: !!opp && !tie, score: opp ? score(db, uid, opp.id) : null, streak: streakOf(daysPlayed(db, uid), day),
       today: questView(db, uid, day), breakMin: sat >= BREAK_MS ? Math.round(sat / 60000) : 0 }));
   });
 
@@ -261,7 +262,7 @@ function questsRouter(db, challenges, now = Date.now){
     const open = challenges.forUser(me.id).incoming.find(c => c.from.username === u.username && c.mode === mode && c.rated === (rated !== false));
     if (open){ const c = challenges.get(open.id); if (c && c.status === 'pending'){ challenges.set(c, 'accepted'); return res.json({ id: c.id, accepted: true }); } }
     const out = challenges.create(me, u, mode, rated !== false);
-    if (out.error) return bad(res, 429, out.error);
+    if (out.error) return bad(res, out.code || 429, out.error);
     res.status(201).json({ id: out.challenge.id, accepted: false });
   });
   return r;
