@@ -262,7 +262,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   });
   $('panel').addEventListener('input', e => {
     if (e.target.id === 'follow'){ change(s => { s.follow = e.target.checked; if (s.follow){ s.tier = maxTier; s.color = 0; s.mix = {}; } }); render(); return; }
-    const a = e.target.dataset.face; if (a){ change(s => { s.face[a] = +e.target.value; s.skin = ''; }, 'face.' + a); note(); }
+    const a = e.target.dataset.face; if (a){ change(s => { s.face[a] = +e.target.value; if ((A.skinMap[s.skin] || {}).parody) s.skin = ''; }, 'face.' + a); note(); }
   });
   $('random').addEventListener('click', () => {
     const r = list => list[Math.floor(Math.random() * list.length)], some = p => Math.random() < p;
