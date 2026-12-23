@@ -195,7 +195,7 @@ button.danger{background:var(--hit);color:#fff;border-color:transparent}
 /* one still, soft light behind the page */
 body{background:radial-gradient(1000px 520px at 40% -120px,rgba(44,69,96,.22),transparent 70%) no-repeat var(--bg)}
 /* on the website the bar above already names the game, and players have one tab */
-body.onsite .panel>h1,body.onsite .panel>.tag,body.onsite .tabs:has(#tab-tune[hidden]){display:none}
+.onsite .panel>h1,.onsite .panel>.tag,body.onsite .tabs:has(#tab-tune[hidden]),html.onsite body:not(.onsite) .tabs{display:none}
 .note{font-size:13px;color:var(--muted);margin:6px 0 0;line-height:1.4}
 
 /* the short fade from page to page, as on the website; see FADE in server/assets.js */
@@ -315,7 +315,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
   <section class="arena" aria-label="Game">
     <canvas class="battle" id="battle" aria-hidden="true" hidden></canvas>
     <script>if (document.documentElement.classList.contains('onsite') && !window.C2LITE){ document.body.classList.add('avs'); document.getElementById('battle').hidden = false; } // on the site the players always stand here: keep their place, so the board does not jump</script>
-    <div class="bar" id="bar-b">
+    <div class="bar turns" id="bar-b">
       <canvas class="buddy" id="buddy-b" aria-hidden="true" hidden></canvas><div class="bubble" id="bub-b" role="status" hidden></div>
       <div class="who"><span class="chip b"></span><canvas class="bmini" id="bmini-b" aria-hidden="true" hidden></canvas><span class="av" id="av-b" hidden></span><span class="flag" id="flag-b"></span><span id="name-b">Computer</span><span class="ckp" id="ck-b" hidden>Check</span><small class="rankline" id="rank-b" hidden></small></div>
       <div class="time">
@@ -340,7 +340,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
         </div>
       </div>
     </div>
-    <div class="bar" id="bar-w">
+    <div class="bar turns" id="bar-w">
       <canvas class="buddy" id="buddy-w" aria-hidden="true" hidden></canvas><div class="bubble" id="bub-w" role="status" hidden></div>
       <div class="who"><span class="chip w"></span><canvas class="bmini" id="bmini-w" aria-hidden="true" hidden></canvas><span class="av" id="av-w" hidden></span><span class="flag" id="flag-w"></span><span id="name-w">You</span><span class="ckp" id="ck-w" hidden>Check</span><small class="rankline" id="rank-w" hidden></small></div>
       <div class="time">
