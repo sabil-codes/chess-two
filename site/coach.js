@@ -113,14 +113,14 @@
   // o: {G, st, best(): the move to suggest, bar: where the tips go (before this element), tell(on): the page's own layout}
   const NAME = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
   const HOW = { p: 'Pawns go forward and take sideways.', n: 'Knights jump over everything, in an L.', b: 'Bishops fly along the diagonals.', r: 'Rooks fly straight.', q: 'The queen flies straight or diagonally.', k: 'Your king takes one small step.' };
-  const CSS = '.coach{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 8px 8px 12px;border-radius:12px;background:#f6f1e4;color:#1d1a17;font-size:15px;font-weight:600;line-height:1.3}' +
-    '.coach b.tag{font-size:13px;font-weight:700;line-height:1;color:#f6f1e4;background:#1d1a17;padding:7px 9px;border-radius:6px;flex:none}' +
-    '.coach span{flex:1;min-width:0}.coach button{flex:none;min-height:40px;padding:6px 12px;font-size:13px;background:transparent;color:#5b5241;border-color:rgba(29,26,23,.2);box-shadow:none}' +
+  const CSS = '.coach{display:flex;align-items:center;gap:12px;min-height:52px;padding:8px 8px 8px 12px;border:1px solid rgba(241,201,106,.38);border-radius:12px;background:#171c26;color:#e8ecf1;font-size:15px;font-weight:550;line-height:1.3}' +
+    '.coach b.tag{font-size:13px;font-weight:700;line-height:1;color:#1b1408;background:#f1c96a;padding:7px 9px;border-radius:7px;flex:none}' +
+    '.coach span{flex:1;min-width:0}.coach button{flex:none;min-height:40px;padding:6px 12px;font-size:13px;background:transparent;color:#9ba6b4;border-color:rgba(224,230,236,.16);box-shadow:none}' +
     '@media (max-width:860px){.coach{font-size:14px;gap:9px;padding:6px 6px 6px 10px}}';
   A.game = o => {
     const { G, st } = o, box = document.createElement('div'); box.className = 'coach'; box.id = 'coach';
     if (!document.getElementById('coach-css')){ const s = document.createElement('style'); s.id = 'coach-css'; s.textContent = CSS; document.head.append(s); }
-    box.innerHTML = '<b class="tag" aria-hidden="true">Tip</b><span role="status" aria-live="polite"></span><button type="button">Skip tips</button>';
+    box.innerHTML = '<b class="tag" aria-hidden="true">Tip</b><span role="status" aria-live="polite">Your pieces are at the bottom. You move first.</span><button type="button">Skip tips</button>';
     o.bar.before(box); o.tell(true);
     const text = box.querySelector('span'), say = s => { if (text.textContent !== s) text.textContent = s; };
     let turn = 0, throws = 0, idle = 0, t = 0, move = null, planned = false, was = false, ate = 0, on = true, lines = false;
