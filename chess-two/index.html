@@ -2208,7 +2208,7 @@ function rkStart(mode, challenge){
   rkConnect();
 }
 function rkConnect(){
-  const ws = RK.ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://')+location.host+'/ws');
+  const ws = RK.ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://')+location.host+'/ws?d=1');
   RK.opened = false;
   ws.onopen = () => { if (RK && RK.ws === ws) RK.opened = true; };
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (RK && RK.ws === ws) rkMsg(m); };
@@ -2329,7 +2329,11 @@ function rkMsg(m){
     quip('waiting');
     el('ov-btn').textContent = 'Cancel'; el('ov-btn').hidden = false; el('overlay').hidden = false;
   } else if (m.t === 'start') rkBegin(m.game);
-  else if (m.t === 'snap'){ if (NET && NET.ranked) applySnap(m.s); }
+  else if (m.t === 'snap'){ RK.snap = m.s; if (NET && NET.ranked) applySnap(m.s); }
+  else if (m.t === 'd' && RK.snap){ // only what changed since the last one (server/snapdiff.js)
+    Object.assign(RK.snap,m.s); if (m.p) for (let i = 0; i < m.p.length; i += 2) RK.snap.pc[m.p[i]] = m.p[i+1];
+    if (NET && NET.ranked) applySnap(RK.snap);
+  }
   else if (m.t === 'chat'){ if (NET && NET.ranked) chatAdd(m); }
   else if (m.t === 'emote'){ if (NET && NET.ranked && (m.side === 'w' || m.side === 'b')) playEmote(m.side,String(m.id || ''),typeof m.say === 'string' ? m.say.slice(0,120) : ''); }
   else if (m.t === 'rej'){ const p = st.sel || {x:4,y:4}; st.msg = {text:m.error,x:p.x,y:p.y,t:1.1,side:NET && NET.side || undefined}; }

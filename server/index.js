@@ -9,13 +9,13 @@ const { nightly } = require('./backup.js');
 
 const port = Number(process.env.PORT || 3000);
 const dbPath = process.env.DB_PATH || path.join(__dirname, '..', 'data', 'chess-two.db');
-const { app, attach, db } = createApp({ dbPath, secureCookies: process.env.SECURE_COOKIES === '1' });
+const { app, attach, db, warm } = createApp({ dbPath, secureCookies: process.env.SECURE_COOKIES === '1' });
 // files from before that rule, too. A folder or file that isn't ours to change is left as it is.
 for (const f of [dbPath, dbPath + '-wal', dbPath + '-shm']) try { fs.chmodSync(f, 0o600); } catch (e) {}
 const stopBackups = nightly(db, path.join(path.dirname(path.resolve(dbPath)), 'backups'));
 const server = http.createServer(app);
 const live = attach(server);
-server.listen(port, () => console.log(`Squareless Chess is running on http://localhost:${port}`));
+server.listen(port, () => { console.log(`Squareless Chess is running on http://localhost:${port}`); setTimeout(() => warm().catch(e => console.error('packing pages', e)), 1000); });
 
 // A restart (tools/deploy.sh, launchd, Ctrl-C) ends games politely, finishes saving and closes the database.
 let stopping = false;

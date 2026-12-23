@@ -13,7 +13,22 @@ function openDb(dbPath){
   db.exec('PRAGMA foreign_keys = ON');
   db.exec('PRAGMA busy_timeout = 5000');
   migrate(db);
+  keepStatements(db);
   return db;
+}
+
+// Every request prepares the same few statements again, which is often more work than running them. The server asks for
+// about 300 different ones; each is kept after its first use. (A statement here is always run to its end by get, all or
+// run, never left half way through by iterate, so sharing one is safe.)
+const KEEP = 1000;
+function keepStatements(db){
+  const made = new Map(), prepare = db.prepare.bind(db), close = db.close.bind(db);
+  db.prepare = sql => {
+    let s = made.get(sql);
+    if (!s){ if (made.size >= KEEP) made.clear(); made.set(sql, s = prepare(sql)); } // clear: only if somebody builds SQL with values in it
+    return s;
+  };
+  db.close = () => { made.clear(); close(); };
 }
 
 // Runs server/migrations/NNN-name.sql files in name order, each once, each in a transaction.

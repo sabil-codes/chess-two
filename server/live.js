@@ -24,6 +24,7 @@
 //   {t:'waiting', c}                        you joined a challenge; the game starts when the other player is there too
 //   {t:'start', game}                       game = {id, mode, rated, side, white:{id, username, elo}, black:{...}, rules:{version, params}, seed}
 //   {t:'snap', s}                           engine snapshot, 20 times a second
+//   {t:'d', s, p}                           on /ws?d=1, instead of most of those: only what changed (server/snapdiff.js)
 //   {t:'rej', error}                        a request was refused (illegal, unaffordable, not your turn...)
 //   {t:'away', side, ms} / {t:'back', side} the opponent dropped / came back
 //   {t:'chat', side, from, country, avatar, text, ts}  in-game chat relay to both players
@@ -41,6 +42,7 @@ const E = require('../engine/engine.js');
 const AI = require('../engine/ai.js');
 const { sameOrigin } = require('./limits.js');
 const { CLOCKS } = require('./social.js');
+const { createDiff } = require('./snapdiff.js');
 
 const MODES = ['turns', 'realtime'];
 // characters that show nothing, or turn the words around them backwards (joiners inside emoji stay)
@@ -134,8 +136,8 @@ function createLive(opts){
   opts.server.on('upgrade', async (req, socket, head) => {
     socket.on('error', () => socket.destroy()); // Node takes its own handler off before this event
     const refuse = status => socket.end(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
-    let path = '';
-    try { path = new URL(req.url, 'http://x').pathname; } catch (e) { return refuse('400 Bad Request'); }
+    let path = '', small = false;
+    try { const u = new URL(req.url, 'http://x'); path = u.pathname; small = u.searchParams.get('d') === '1'; } catch (e) { return refuse('400 Bad Request'); }
     if (path !== '/ws'){ // another part of the site may answer it; if none has in half a second, nobody will
       setTimeout(() => { if (!socket.destroyed && !socket.bytesWritten) refuse('404 Not Found'); }, opts.server.listenerCount('upgrade') < 2 ? 0 : 500);
       return;
@@ -144,16 +146,22 @@ function createLive(opts){
     let user = null;
     try { user = await opts.authenticate(req); } catch (e) { user = null; }
     if (!user) return refuse('401 Unauthorized');
-    wss.handleUpgrade(req, socket, head, ws => { ws.cookie = req.headers.cookie; connected(ws, user); });
+    wss.handleUpgrade(req, socket, head, ws => { ws.cookie = req.headers.cookie; ws.small = small; connected(ws, user); });
   });
 
   function sendText(ws, text, skippable){
-    if (ws.readyState !== 1) return;
-    if (ws.bufferedAmount > SLOW_MAX) return ws.terminate(); // it stopped reading; its player can reconnect
-    if (skippable && ws.bufferedAmount > SLOW_SNAP) return;  // the next snapshot replaces this one anyway
-    ws.send(text);
+    if (ws.readyState !== 1) return false;
+    if (ws.bufferedAmount > SLOW_MAX) return ws.terminate(), false; // it stopped reading; its player can reconnect
+    if (skippable && ws.bufferedAmount > SLOW_SNAP) return false;  // the next snapshot replaces this one anyway
+    ws.send(text); return true;
   }
-  const send = (ws, msg) => sendText(ws, JSON.stringify(msg));
+  // a whole position sent on its own isn't the one the next change builds on, so the next one goes out whole too
+  const send = (ws, msg) => { if (msg.t === 'snap') ws.has = null; sendText(ws, JSON.stringify(msg)); };
+  // the position 20 times a second: only what changed, for a page that asked for that and has the message before this one
+  function sendSnap(ws, g, out){
+    const all = !ws.small || !out.delta || ws.has !== g.id || ws.hasN !== g.snapN - 1;
+    if (sendText(ws, all ? out.full : out.delta, true)){ ws.has = g.id; ws.hasN = g.snapN; } else ws.has = null;
+  }
   const toUser = (uid, msg) => { for (const ws of sockets.get(uid) || []) send(ws, msg); };
   const elo = (user, mode) => Math.round(mode === 'turns' ? user.elo_turns ?? 1200 : user.elo_realtime ?? 1200);
   const sideOf = (g, uid) => g.white.id === uid ? 'w' : g.black.id === uid ? 'b' : null;
@@ -623,8 +631,9 @@ function createLive(opts){
     if (g.game.st.over) return finish(g);
     if (++g.snapT >= 3){
       g.snapT = 0;
-      const s = g.game.snapshot(), text = JSON.stringify({ t: 'snap', s }); // written out once for everyone watching
-      for (const u of [g.white, g.black]) for (const ws of sockets.get(u.id) || []) sendText(ws, text, true);
+      const s = g.game.snapshot(), out = (g.diff || (g.diff = createDiff()))(s); // written out once for everyone watching
+      g.snapN = (g.snapN || 0) + 1;
+      for (const u of [g.white, g.black]) for (const ws of sockets.get(u.id) || []) sendSnap(ws, g, out);
       watched('frame', g, s);
     }
   }
