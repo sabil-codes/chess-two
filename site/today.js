@@ -67,7 +67,7 @@ a.td-row:hover{border-color:var(--line-2)}
     const done = d.quests.filter(q => q.done).length;
     el.innerHTML = `<div class="td-grid">
       <section class="card" aria-label="Streak"><div class="td-head"><h3>Your streak</h3></div>${d.signedIn ? T.streakHTML(d.streak)
-        : '<p class="muted">Play as a guest and your days, quests and ladder place are kept. No form, no email.</p><button class="btn sm primary" data-guest="' + esc(location.pathname) + '" style="margin-top:14px">Play as guest</button>'}</section>
+        : '<p class="muted">Play as a guest and your days, quests and ladder place are kept. No form, no email.</p><button class="btn sm" data-guest="' + esc(location.pathname) + '" style="margin-top:14px">Play as guest</button>'}</section>
       <section class="card" aria-label="Quests"><div class="td-head"><h3>Today\u2019s quests</h3><span class="muted" style="font-size:13px">${done} of ${d.quests.length}</span></div>
         ${d.welcome ? '<p class="pill win" style="margin-bottom:10px">Welcome back: double XP today</p>' : ''}<div class="td-q">${T.questsHTML(d)}</div>
         <div class="td-foot"><span>${d.bonus.done ? `All three done: +${d.bonus.coins} Coins` : `All three: +${d.bonus.coins} Coins`}</span>${d.canSwap ? '<button class="td-swap" data-swap>Swap one</button>' : ''}</div></section>

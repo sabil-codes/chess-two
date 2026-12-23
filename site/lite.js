@@ -28,17 +28,13 @@ html.lite :is([data-item^="gear:"],[data-item^="emotes:"]) .kit-preview,html.lit
 html.lite .wt-ring{height:auto;border:0;background:none;display:grid;gap:8px}html.lite .wt-ring:not(:has(.wt-say:not([hidden]))){display:none}html.lite .wt-say{position:static;margin:0}`;
   document.head.append(css);
 
-  // ---------- the other places of the switch: the footer, Play, the account page, the board's panel. The one at the top of
+  // ---------- the other places of the switch: the footer, the account page, the board's panel. The one at the top of
   // the page is sent with it (server/lite.js). All of them are answered by lite-head.js; here they only get their words. ----------
   const words = [];
   function button(cls, off, onText){ const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.dataset.liteSwitch = ''; b.setAttribute('role', 'switch'); words.push(() => { b.textContent = L.on ? onText : off; }); return b; }
   function site(){
     const nav = document.querySelector('.foot nav');
     if (nav && !nav.querySelector('.lite-link')){ const b = button('lite-link', 'Low graphics: off', 'Low graphics: on'); b.id = 'lite-switch'; b.title = 'For slow computers: no 3D, no fighters, no effects'; nav.append(b); }
-    if (/^\/play(\.html)?\/?$/.test(location.pathname) && $('intro')){
-      const p = document.createElement('p'), t = document.createElement('span'); p.className = 'muted'; p.style.fontSize = '14px';
-      words.push(() => { t.textContent = L.on ? 'Low graphics is on: the full game, without the 3D and the effects. ' : 'Slow computer? '; }); p.append(t, button('lite-link', 'Turn on low graphics', 'Turn it off')); $('intro').after(p);
-    }
     if (/^\/account(\.html)?\/?$/.test(location.pathname) && $('pwform')){
       const c = document.createElement('section'); c.className = 'card auth stack'; c.style.cssText = '--gap:12px;max-width:440px;margin:6vh auto 0';
       c.innerHTML = '<div class="stack" style="--gap:6px"><span class="eyebrow">This device</span><h3>Low graphics</h3><p class="muted">For slow computers. The whole game, without the 3D fighters, the scenery and the effects.</p></div>';

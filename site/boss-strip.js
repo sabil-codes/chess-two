@@ -16,7 +16,7 @@
       : d.fighters ? `${S.plural(d.fighters, 'player has', 'players have')} hurt it so far. Everyone shares this one health bar.` : 'Nobody has hurt it yet this week. Everyone shares this one health bar.';
     box.innerHTML = `<div class="card bo-strip" style="--c:${B.color}"><span class="mini" aria-hidden="true">${SquarelessBossArt.svg(B.id, { phase: down ? 3 : d.phase, flat: true, key: 's' })}</span>
       <div class="mid"><div><span class="eyebrow">Weekly boss</span><h3>${C2.esc(B.name)}</h3></div>${S.bar(d.hp, true)}<p class="muted" style="font-size:14px">${text}</p></div>
-      <a class="btn primary" href="/boss">${down ? 'See the boss' : 'Fight it together'}</a></div>`;
+      <a class="btn" href="/boss">${down ? 'See the boss' : 'Fight it together'}</a></div>`;
     box.hidden = false;
   };
   addEventListener('DOMContentLoaded', () => C2.ready(draw));
