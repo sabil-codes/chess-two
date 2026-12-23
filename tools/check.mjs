@@ -463,13 +463,14 @@ async function siteCheck(chrome) {
   const inked = sel => `(() => { const cv = document.querySelector(${JSON.stringify(sel)}); if (!cv || !cv.width) return 0;
     const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > 40) n++; return n; })()`;
   try {
-    // the home page opens as itself, with no introduction in front, and your avatar stands at its side
+    // the home page opens as itself, with no introduction in front, and its picture comes to life as a film
     await c.send('Page.navigate', { url: base + '/' });
     for (const m of ['magnum', 'chud_m']) {
       const r = await fetch(base + '/avatars3d/' + m + '.glb');
       if (r.status !== 200 || (await r.arrayBuffer()).byteLength < 100000) errors.push('the server does not serve the ' + m + ' model');
     }
-    if (!await until(`!!document.querySelector('.wl-dock canvas')`, 20000)) errors.push('your avatar is not at the side of the home page');
+    if (!await until(`(i => !!i && i.complete && i.naturalWidth > 0)(document.querySelector('#hero-3d img'))`, 20000)) errors.push('the picture at the top of the home page did not load');
+    if (!await until(`(v => !!v && !v.error && v.readyState > 1)(document.querySelector('#hero-3d video'))`, 20000)) console.log('WARN: chess-two: site: the home page film did not start');
     if (await ev(`window.C2LITE === true`)) errors.push('low graphics is on by itself, so these checks are not looking at the full site');
     if (await ev(`!!document.querySelector('.wl')`)) errors.push('an introduction still covers the home page');
     await sleep(500); await shot('home.png');

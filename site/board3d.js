@@ -1,5 +1,5 @@
 // site/board3d.js: the game page's 3D board view (chess-two/index.html, the "2D / 3D" switch).
-// A holographic slab in perspective, in the same family as the landing hero (site/landing3d.js), with solid figures
+// A holographic slab in perspective, in the same family as the home page's picture, with solid figures
 // rising out of it: site/pieces3d.js models the drawings of site/kits.js, and a faint ring shows each hitbox.
 //
 // The page stays in charge of the game. Every frame it draws the board's markings (hints, lines, aim, effects)

@@ -24,97 +24,78 @@
 <script src="/engine/engine.js" defer></script>
 <script src="/kits.js" defer></script>
 <script src="/board.js" defer></script>
-<script src="/avatars.js" defer></script>
 <script src="/demo.js" defer></script>
-<script type="c2/later" src="/vendor/three.min.js"></script>
-<script type="c2/later" src="/landing3d.js"></script>
 <script src="/worldmap.js" defer></script>
-<script type="c2/later" src="/avatar3d.js"></script>
-<script type="c2/later" src="/avatar-dock.js"></script>
 <title>Squareless Chess · Chess without squares</title>
 <meta name="description" content="Squareless Chess is chess without squares. Launch your pieces along their chess lines; the first thing they hit is taken. Play turn-based with a clock, or in real time where both sides move at once.">
 <style>
-/* Landing-only: full-bleed holographic 3D hero (site/landing3d.js draws into #hero-3d). */
-.l-hero{position:relative;isolation:isolate;overflow:hidden;min-height:calc(100svh - 96px);display:flex;align-items:center;
-  background:radial-gradient(60% 70% at 66% 58%,#121822 0%,#0a0e14 55%,#07090d 100%)}
+/* The home page. The hero is one picture of the game (site/art/pages/hero.webp, drawn by tools/art/render/scenes.py) that comes
+   to life as a four-second film (site/media/hero.mp4) once the page has loaded; nothing 3D runs here. */
+.l-hero{position:relative;isolation:isolate;overflow:hidden;min-height:min(calc(100svh - var(--bar)),860px);display:flex;align-items:center;background:var(--bg)}
 #hero-3d{position:absolute;inset:0;z-index:0}
-#hero-3d canvas{display:block;width:100%;height:100%}
+#hero-3d img,#hero-3d video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:72% 50%}
+#hero-3d video{opacity:0;transition:opacity .6s} #hero-3d video.on{opacity:1}
 .l-scrim{position:absolute;inset:0;z-index:1;pointer-events:none;
-  background:linear-gradient(90deg,rgba(7,9,13,.9) 0%,rgba(7,9,13,.72) 28%,rgba(7,9,13,.2) 52%,rgba(7,9,13,0) 64%),
-             linear-gradient(0deg,var(--bg) 0%,rgba(11,14,18,0) 22%),
-             linear-gradient(180deg,rgba(7,9,13,.55) 0%,rgba(7,9,13,0) 16%)}
-.l-hero-in{position:relative;z-index:2;width:min(1120px,100% - 40px);margin-inline:auto;padding:6vh 0 12vh;pointer-events:none}
-.l-copy{max-width:540px;pointer-events:auto}
-.l-copy h1{font-size:clamp(44px,7vw,84px);margin-top:14px}
+  background:linear-gradient(90deg,rgba(11,14,19,.94) 0%,rgba(11,14,19,.86) 28%,rgba(11,14,19,.4) 44%,rgba(11,14,19,0) 60%),
+             linear-gradient(0deg,var(--bg) 0%,rgba(11,14,19,0) 26%),
+             linear-gradient(180deg,var(--bg) 0%,rgba(11,14,19,.55) 10%,rgba(11,14,19,0) 26%)}
+.l-hero-in{position:relative;z-index:2;width:min(1120px,100% - 40px);margin-inline:auto;padding:56px 0 72px}
+.l-copy{max-width:520px}
+.l-copy h1{font-size:clamp(44px,6.6vw,80px);letter-spacing:-.045em;line-height:1}
 .l-copy h1 em{font-style:normal;color:var(--brass-2)}
-.l-copy .lede{font-size:19px;color:#afbac6;max-width:36ch;margin-top:20px}
+.l-copy .lede{font-size:19px;line-height:1.5;color:#c3ccd7;max-width:34ch;margin-top:22px}
 .l-copy .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
-.l-copy .cta .btn:not(.primary){background:rgba(11,14,18,.7)}
-.l-live{margin-top:20px}
-.l-live .pill{font-size:14px;padding:6px 14px 6px 12px;color:var(--ink);background:rgba(11,14,18,.7)}
-.l-live .pill .num{color:var(--ok);font-weight:700}
-.l-live .pill .dot{margin:0;background:var(--ok)}
-.l-down{position:absolute;z-index:2;left:50%;bottom:22px;transform:translateX(-50%);font-size:13px;letter-spacing:.12em;text-transform:uppercase;
-  color:var(--muted);text-decoration:none;padding:8px 12px;border-radius:99px;transition:color .2s}
-.l-down:hover{color:var(--ink)} 
-.l-watch{padding-top:24px}
-/* (overnight) story mode strip on the home screen: one card per chapter with its rivals as pucks */
-.l-story{padding:40px 0 4px}
-.l-story-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-bottom:18px}
-.l-story-head h2{margin-top:10px}
-.l-chs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px;scrollbar-width:thin}
-.l-ch{--h:150;position:relative;isolation:isolate;overflow:hidden;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-height:370px;padding:16px;
-  border-radius:16px;border:1px solid var(--line-2);color:var(--ink);text-decoration:none;
-  background:linear-gradient(160deg,hsl(var(--h) 45% 18%),hsl(var(--h) 40% 8%));transition:border-color .2s}
-.l-ch:hover,.l-ch:focus-visible{border-color:rgba(241,201,106,.55)}
-.l-ch .bg{position:absolute;inset:0;z-index:-1;background-size:cover;background-position:center;opacity:.95;}
-.l-ch::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,rgba(7,9,13,.97) 43%,rgba(7,9,13,.8) 56%,rgba(7,9,13,0) 76%)}
-.l-ch .n{font-weight:600;font-size:12px;line-height:1;letter-spacing:.12em;color:var(--brass-2)}
-.l-ch h3{font-size:20px;margin:0}
-.l-ch .era{font-size:12px;color:var(--muted);margin:-4px 0 0}
-.l-ch p{font-size:14px;color:#b6bfc9;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.l-ch .pk{display:flex;padding-top:6px}
-.l-ch .bg{background-size:auto 210px;background-position:50% 0;background-repeat:no-repeat}
-.l-ch .pk i{width:30px;height:30px;margin-right:-7px;border-radius:50%;display:grid;place-items:center;font:700 11px/1 var(--font);font-style:normal;color:#fff;
-  background:var(--c);border:2px solid rgba(7,9,13,.85);box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
-.l-ch .pk i.won{outline:2px solid var(--ok);outline-offset:-2px}
-.l-ch .st{position:absolute;top:14px;right:14px;font-weight:600;font-size:12px;line-height:1;padding:5px 8px;border-radius:6px;background:rgba(0,0,0,.45);color:#d4dce5}
-.l-ch .st.done{background:var(--ok);color:#06140d}
-.l-ch .bar{height:4px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
-.l-ch .bar b{display:block;height:100%;width:var(--p);background:linear-gradient(90deg,var(--brass),var(--brass-2))}
-/* live games world map, under the hero */
-.l-world{position:relative;padding:56px 0 8px}
-.l-world-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 28px;flex-wrap:wrap;margin-bottom:22px}
-.l-world-head h2{margin-top:10px}
-.l-world-head .lede{max-width:44ch;margin:0}
-@media (max-width:760px){.l-world{padding-top:28px}}
+.l-copy .cta .btn:not(.primary){background:rgba(20,26,35,.72)}
+.l-live{margin-top:24px;font-size:15px;color:#c3ccd7;display:flex;align-items:center;gap:8px}
+.l-live .dot{margin:0;background:var(--ok)} .l-live .num{font-weight:600;color:var(--ink)}
+.l-sec{padding-top:88px} .l-sec h2{max-width:22ch}
+.l-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 28px;flex-wrap:wrap;margin-bottom:24px}
+.l-head p{color:var(--muted);max-width:52ch;margin-top:10px}
+/* where to go first: four doors, one line each */
+.l-doors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.l-door{display:grid;gap:4px;align-content:start;padding:18px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);text-decoration:none;transition:background .15s,border-color .15s}
+.l-door:hover{background:var(--panel-solid);border-color:var(--line-2)}
+.l-door .ico{color:var(--brass-2);margin-bottom:10px} .l-door b{font-weight:600;letter-spacing:-.015em} .l-door span{font-size:14px;line-height:1.45;color:var(--muted)}
+.l-watch{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);gap:64px;align-items:center}
+.l-watch .lede{font-size:17px;color:var(--muted);max-width:40ch;margin-top:16px}.l-watch .cta{display:flex;gap:12px;margin-top:28px}
+/* story mode: one card per chapter */
+.l-chs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(260px,1fr);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:-20px;padding-inline:20px;scroll-padding-inline:20px}
+.l-chs::-webkit-scrollbar{display:none}
+.l-ch{--h:150;scroll-snap-align:start;display:flex;flex-direction:column;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-decoration:none;transition:border-color .15s,background .15s}
+.l-ch:hover{background:var(--panel-solid);border-color:var(--line-2)}
+.l-ch .bg{display:block;height:150px;background:linear-gradient(160deg,hsl(var(--h) 32% 26%),hsl(var(--h) 34% 14%)) center/cover}
+.l-ch .tx{display:grid;gap:6px;align-content:start;padding:16px 18px 18px;flex:1}
+.l-ch .n{font-size:13px;color:var(--muted)} .l-ch h3{font-size:18px} .l-ch p{font-size:14px;line-height:1.5;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.l-ch .bar{height:3px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:8px} .l-ch .bar b{display:block;height:100%;width:var(--p);background:var(--brass-2)}
+.features{grid-template-columns:repeat(3,minmax(0,1fr))}
+.features a.card{display:block;text-decoration:none;color:inherit}
+@media (max-width:900px){.l-doors{grid-template-columns:repeat(2,minmax(0,1fr))}.l-watch{grid-template-columns:minmax(0,1fr);gap:32px}.l-watch .demo{width:100%;max-width:520px}}
 @media (max-width:760px){
-  .l-hero{align-items:flex-start;min-height:calc(100svh - 96px)}
-  .l-hero-in{padding:28px 0 46vh}
-  .l-scrim{background:linear-gradient(180deg,rgba(7,9,13,.86) 0%,rgba(7,9,13,.62) 42%,rgba(7,9,13,0) 64%),
-                     linear-gradient(0deg,var(--bg) 0%,rgba(11,14,18,0) 14%)}
-  .l-copy .lede{font-size:17px}
-  .l-copy .cta{margin-top:24px;gap:10px}
-  .l-down{display:none}
+  .l-hero{align-items:flex-start;min-height:0}
+  #hero-3d{top:auto;height:min(92vw,54svh)} #hero-3d img,#hero-3d video{object-position:50% 40%}
+  .l-hero-in{padding:32px 0 min(84vw,50svh)}
+  .l-scrim{background:linear-gradient(180deg,var(--bg) 0%,var(--bg) calc(100% - min(92vw,54svh)),rgba(11,14,19,0) calc(100% - min(56vw,34svh))),linear-gradient(0deg,var(--bg) 0%,rgba(11,14,19,0) 12%)}
+  .l-copy .lede{font-size:17px;margin-top:16px} .l-copy .cta{margin-top:24px;gap:10px} .l-copy .cta .btn{flex:1}
+  .features{grid-template-columns:minmax(0,1fr)}
+  .l-sec{padding-top:64px} .l-doors{gap:10px} .l-door{padding:16px} .l-watch .cta .btn{flex:1}
 }
 </style>
 </head>
 <body>
 <section class="l-hero" aria-label="Squareless Chess">
-  <div id="hero-3d" role="img" aria-label="Holographic chess pieces drifting over a glowing board, now and then launching at each other"></div>
+  <div id="hero-3d" role="img" aria-label="A white bishop flies along its diagonal at a black knight, over a smooth blue board with no squares">
+    <picture><source media="(max-width:760px)" srcset="/art/pages/hero-tall.webp"><img src="/art/pages/hero.webp" width="2000" height="1125" alt="" fetchpriority="high" data-keep></picture>
+  </div>
   <div class="l-scrim" aria-hidden="true"></div>
   <div class="l-hero-in">
     <div class="l-copy">
-      <span class="eyebrow rise">Chess without squares</span>
-      <h1 class="rise d1">Every move<br><em>is a throw.</em></h1>
-      <p class="lede rise d2">Drag a piece along its chess line and let go. The first thing it hits is taken. Take the king and you win.</p>
-      <div class="cta rise d3">
+      <h1>Every move<br><em>is a throw.</em></h1>
+      <p class="lede">Chess without squares. Drag a piece along its line and let go: the first thing it hits is taken. Take the king and you win.</p>
+      <div class="cta">
         <a class="btn primary lg" id="play-now" href="/play">Play now</a>
         <a class="btn lg" href="/rules">How it works</a>
       </div>
-      <div class="l-live rise d3">
-        <span class="pill" id="live-online"><span class="dot"></span> <span class="num" id="live-count">0</span> playing online</span>
-      </div>
+      <p class="l-live" id="live-online"><span class="dot"></span><span><span class="num" id="live-count">0</span> playing online</span></p>
     </div>
   </div>
   <script>
@@ -126,36 +107,41 @@
     addEventListener('DOMContentLoaded', function(){ C2.ready(function(user){ if (user && !user.is_guest) a.href = '/play'; }); });
   })();
   </script>
-  <a class="l-down" href="#watch" aria-label="Watch a live game">Watch a live game <span aria-hidden="true">&darr;</span></a>
 </section>
-<main class="container">
-  <section class="l-story" aria-labelledby="story-h" hidden>
-    <div class="l-story-head">
-      <div><span class="eyebrow">Story mode</span><h2 id="story-h">The whole history of chess, as a journey.</h2></div>
-      <a class="btn primary" href="/story" id="story-go">Play story mode</a>
-    </div>
-    <div class="l-chs" id="l-chs"></div>
-  </section>
-  <section class="l-world" aria-labelledby="world-h">
-    <div class="l-world-head">
-      <div><span class="eyebrow">Live now</span><h2 id="world-h">Games happening around the world.</h2></div>
-      <p class="lede muted">Every dot is a game in progress. Lines join players in different countries. Hover a dot to see who is playing.</p>
-    </div>
-    <div data-worldmap></div>
-  </section>
-  <section class="hero l-watch" id="watch">
+<main class="container" style="padding-top:0">
+  <nav class="l-doors" aria-label="Where to start">
+    <a class="l-door" href="/play" data-ico="play"><b>Play a match</b><span>Someone near your level, with a rating</span></a>
+    <a class="l-door" href="/play#vs-card" data-ico="regular"><b>Play the computer</b><span>Four levels, never rated</span></a>
+    <a class="l-door" href="/daily" data-ico="daily"><b>Solve today’s puzzle</b><span>One position, five tries, the same for everyone</span></a>
+    <a class="l-door" href="/friends" data-ico="avatar"><b>Challenge someone</b><span>Friends, or anyone online now</span></a>
+  </nav>
+  <section class="l-sec l-watch" id="watch">
     <div>
       <span class="eyebrow">Live demo</span>
-      <h2 style="margin-top:10px">Two computer players, one continuous board.</h2>
-      <p class="lede">No squares, no grid. Every piece flies along its chess line at real speed and stops at the first thing it touches. This is a real game running right now in your browser.</p>
-      <div class="cta"><a class="btn primary" href="/play">Play a game</a><a class="btn ghost" href="/rules">Read the rules</a></div>
+      <h2 style="margin-top:10px">See a game being played.</h2>
+      <p class="lede">Two computer players on one smooth board. Pieces fly along their chess lines at real speed and stop at the first thing they touch.</p>
+      <div class="cta"><a class="btn" href="/play">Choose a game</a><a class="btn ghost" href="/rules">Read the rules</a></div>
     </div>
     <div class="demo"><canvas id="demo" aria-label="Two computer players in a live game of Squareless Chess"></canvas></div>
   </section>
-  <section class="features">
-    <div class="card hover"><img class="f-pic" src="/art/pages/two-ways.webp" width="768" height="416" alt="" loading="lazy"><h3>Two ways to play</h3><p>Turn-based with a chess clock, or real-time where launches cost energy and both sides fire at once.</p></div>
-    <div class="card hover"><img class="f-pic" src="/art/pages/ranked.webp" width="768" height="416" alt="" loading="lazy"><h3>Ranked, with Elo</h3><p>Separate ratings for each mode. The server referees every ranked game, so results are fair.</p></div>
-    <div class="card hover"><img class="f-pic" src="/art/pages/review.webp" width="768" height="416" alt="" loading="lazy"><h3>Review your games</h3><p>Step through any turn-based game move by move and see where it turned.</p></div>
+  <section class="l-sec l-story" aria-labelledby="story-h" hidden>
+    <div class="l-head">
+      <div><span class="eyebrow">Story mode</span><h2 id="story-h" style="margin-top:10px">The history of chess, one opponent at a time.</h2></div>
+      <a class="btn" href="/story" id="story-go">Start the story</a>
+    </div>
+    <div class="l-chs" id="l-chs"></div>
+  </section>
+  <section class="l-sec" aria-labelledby="more-h">
+    <div class="l-head"><h2 id="more-h" style="max-width:none">Play your way, then get better.</h2></div>
+    <div class="features" style="margin-top:0">
+      <a class="card hover" href="/play"><img class="f-pic" src="/art/pages/two-ways.webp" width="768" height="416" alt="" loading="lazy"><h3>Two ways to play</h3><p>Turn-based with a chess clock, or real-time where both sides launch at once.</p></a>
+      <a class="card hover" href="/leaderboard"><img class="f-pic" src="/art/pages/ranked.webp" width="768" height="416" alt="" loading="lazy"><h3>Ranked, with Elo</h3><p>A separate rating for each mode. The server referees every ranked game.</p></a>
+      <a class="card hover" href="/learn"><img class="f-pic" src="/art/pages/review.webp" width="768" height="416" alt="" loading="lazy"><h3>Learn from every game</h3><p>Replay your games launch by launch, and read the strategy guide.</p></a>
+    </div>
+  </section>
+  <section class="l-sec" aria-labelledby="world-h">
+    <div class="l-head"><div><span class="eyebrow">Live now</span><h2 id="world-h" style="margin-top:10px">Games around the world.</h2><p>Every dot is a game in progress. Point at one to see who is playing.</p></div></div>
+    <div data-worldmap></div>
   </section>
 </main>
 <footer class="footer"><div class="container">Squareless Chess</div></footer>
@@ -171,22 +157,41 @@
     if (!window.SquarelessContent) await new Promise(ok => { const sc = document.createElement('script'); sc.src = window.C2V ? C2V('/content-pack.js') : '/content-pack.js'; sc.onload = sc.onerror = ok; document.head.append(sc); });
     const P = window.SquarelessContent; if (!P || !P.story) return;
     let st = { beaten: [] }; try { st = await (await fetch('/api/story', { credentials: 'same-origin' })).json() || st; } catch (e) {}
-    const beaten = new Set(st.beaten || []), looks = (P.site && P.site.story && P.site.story.looks) || {}, A = window.SquarelessArt || {};
+    const beaten = new Set(st.beaten || []), A = window.SquarelessArt || {};
     const hue = [42, 160, 205, 0, 280, 120];
     // the road is long, so the strip shows the part around where you are, and the Boss round
     const road = P.story.chapters.filter(c => !c.always), at = Math.max(0, road.findIndex(c => c.opponents.some(o => !beaten.has(o.id)))), from = Math.max(0, Math.min(at - 1, road.length - 5));
     box.innerHTML = road.slice(from, from + 5).concat(P.story.chapters.filter(c => c.always)).map((ch, k) => {
       const won = ch.opponents.filter(o => beaten.has(o.id)).length, all = ch.opponents.length;
       const art = A['chapters/' + ch.id] ? `<span class="bg" style="background-image:url('/art/chapters/${ch.id}.${A['chapters/' + ch.id]}')"></span>` : '';
-      const pk = ch.opponents.map(o => `<i class="${beaten.has(o.id) ? 'won' : ''}" style="--c:${esc((looks[o.id] || {}).dye || '#3b4a63')}" title="${esc(o.name)}">${esc(ini(o.name))}</i>`).join('');
-      const tag = won === all ? '<span class="st done">CLEARED</span>' : won ? `<span class="st">${won}/${all}</span>` : '';
-      return `<a class="l-ch" href="/story#${esc(ch.id)}" style="--h:${hue[k % hue.length]}">${art}${tag}<span class="n">${esc(ch.label || 'CHAPTER ' + ch.n).toUpperCase()}</span><h3>${esc(ch.title)}</h3>${ch.era ? `<span class="era">${esc(ch.era)}</span>` : ''}<p>${esc(ch.blurb)}</p><span class="bar"><b style="--p:${Math.round(100 * won / all)}%"></b></span><span class="pk">${pk}</span></a>`;
+      return `<a class="l-ch" href="/story#${esc(ch.id)}" style="--h:${hue[k % hue.length]}">${art || '<span class="bg"></span>'}<span class="tx"><span class="n">${esc([ch.label || 'Chapter ' + ch.n, ch.era].filter(Boolean).join(' \u00b7 '))}</span><h3>${esc(ch.title)}</h3><p>${esc(ch.blurb)}</p>${won ? `<span class="bar" title="${won} of ${all} won"><b style="--p:${Math.round(100 * won / all)}%"></b></span>` : ''}</span></a>`;
     }).join('');
     if (beaten.size) document.getElementById('story-go').textContent = 'Continue story';
     sec.hidden = false;
   }
   if ('IntersectionObserver' in window){ const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)){ io.disconnect(); fill(); } }, { rootMargin: '600px' }); sec.hidden = false; io.observe(sec); }
   else fill();
+})();
+</script>
+<script>
+// the hero's film: fetched once the page is done, and only where it is wanted (not with low graphics, less motion or a data saver)
+(function(){
+  for (const a of document.querySelectorAll('.l-door')) addEventListener('DOMContentLoaded', () => a.insertAdjacentHTML('afterbegin', C2.icon(a.dataset.ico)));
+  const box = document.getElementById('hero-3d'), calm = matchMedia('(prefers-reduced-motion: reduce)'); let v = null;
+  function film(){
+    const net = navigator.connection || {};
+    if (window.C2LITE || calm.matches || net.saveData || /2g|3g/.test(net.effectiveType || '')){ if (v){ v.remove(); v = null; } return; }
+    if (v) return; v = document.createElement('video'); v.muted = v.loop = v.playsInline = true; v.setAttribute('aria-hidden', 'true');
+    v.src = innerWidth <= 760 ? '/media/hero-tall.mp4' : '/media/hero.mp4'; const el = v; v.addEventListener('playing', () => el.classList.add('on'), { once: true }); box.append(v);
+    const go = v.play(); if (go && go.catch) go.catch(() => {}); // a browser that won't start it by itself keeps the picture
+    if ('IntersectionObserver' in window) new IntersectionObserver(e => { if (!v) return; if (e[e.length - 1].isIntersecting){ const p = v.play(); if (p && p.catch) p.catch(() => {}); } else v.pause(); }).observe(box);
+  }
+  addEventListener('load', () => setTimeout(film, 300)); addEventListener('c2lite', film);
+  // your own avatar stands at the side once you have an account to dress it with; its scripts are fetched only then
+  addEventListener('DOMContentLoaded', () => C2.ready(user => {
+    if (!user || user.is_guest) return;
+    for (const src of ['/avatars.js', '/vendor/three.min.js', '/avatar3d.js', '/avatar-dock.js']){ const t = document.createElement('script'); t.type = 'c2/later'; t.setAttribute('src', window.C2V ? C2V(src) : src); document.head.append(t); }
+  }));
 })();
 </script>
 </body>

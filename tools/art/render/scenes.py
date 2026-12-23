@@ -163,6 +163,37 @@ def b_game():
         for k in range(64): a = TAU * k / 64 + i * .05; math.sin(a) > -.35 and random.random() < .8 and ball(.26, mat('crowd%d' % (k % 5), ['#24343c', '#2c3e4a', '#1c2a30', '#34454a', '#26323e'][k % 5], .9), r * math.cos(a), r * math.sin(a), 1.35 + i * 1.0, seg=12)
     spot((0, 0, 14), (0, 0, 0), 5200, '#fff4dc', 44, .5); spot((-12, 8, 10), (0, 0, 1), 3600, '#5ef0c8', 50); spot((12, 8, 10), (0, 0, 1), 3600, '#ffb050', 50); camera((0, -15, 7.6), (0, 1.5, 1.2), 36, 1.4, (0, 0, .8))
 
+def _heroset(at=None):
+    """One throw on the smooth board: a bishop on its way to a knight, along a thin brass line. Everything else rests.
+    at: seconds into the short film of it (tools/art/render/hero_film.py); without it, the moment in the picture."""
+    world('#5f7fa8', '#05070b', .16); random.seed(21); plane(60, mat('herofelt', '#27405c', .92, sheen=.5, bump=.3, scale=110))
+    dot = mat('herodot', '#7f9cbd', .8)
+    for i in range(-9, 12):
+        for j in range(-5, 12): cyl(.028, .006, dot, x=i * 1.5, y=j * 1.5, z=0, bev=0, seg=16)
+    A, Z = (-1.9, -2.0), (3.0, 2.9); ease = lambda v: max(0, min(1, v)) ** 2 * (3 - 2 * max(0, min(1, v)))   # a diagonal: a bishop's line
+    k, drawn, lift, lean, hit = .47, 1, .34, 1, 0
+    if at is not None:
+        drawn = ease(at / .55); fly = max(0, min(1, (at - .65) / .62)); k = fly ** 1.5; up = math.sin(math.pi * fly); lift = .36 * up; lean = up * .95 - (.25 * math.sin((at - 1.27) * 11) * math.exp(-(at - 1.27) * 6) if at > 1.27 else 0)
+        hit = max(0, min(1, (at - 1.2) / .55))
+    if hit < 1:
+        e = 1 - (1 - hit) ** 2; man('n', 'b', Z[0] + 1.5 * e, Z[1] + 1.5 * e, 1.5 * math.sin(math.pi * .62 * e), .82, rz=275, ry=70 * e, s=1 - ease((hit - .35) / .65) * .98)
+    X = lambda u: (A[0] + (Z[0] - A[0]) * u, A[1] + (Z[1] - A[1]) * u)
+    group([piece('b', 'w', s=1.23)], *X(k), lift, 10 * lean, 14 * lean, 0)
+    L = mat('heroline', '#ffcf73', .4, emit=1.6)
+    for i in range(17):
+        u = .02 + i * .052
+        if u < .87 * drawn and (abs(u - k) > .07 if at is None else u > k + .07): box(.2, .034, .012, L, .004, x=X(u)[0], y=X(u)[1], z=.012, rz=45)
+    if drawn > .9: torus(.98, .022, L, Z[0], Z[1], .02)
+    man('k', 'b', 5.6, 5.0, 0, .82, rz=10); man('r', 'w', 4.5, -1.6, 0, .82); man('p', 'w', 2.2, -2.7, 0, .74); man('p', 'b', .55, 4.4, 0, .74); man('q', 'w', 7.1, 1.9, 0, .82); man('p', 'b', 8.4, 6.0, 0, .74); man('r', 'b', 2.6, 8.2, 0, .82); man('p', 'w', -1.4, 2.6, 0, .74)
+    area((-3.5, -5.5, 7.5), (2.5, 1, .6), 3.2, 900, '#ffe9cb'); area((9.5, 8.5, 5.5), (3, 2, .8), 3.4, 1500, '#9cc4ff'); area((-4, 9.5, 5), (2, 2, .8), 2.6, 900, '#ffd59a'); spot((3.4, 1.6, 12), (3.2, 1.6, 0), 1500, '#dfeaff', 52, 1.0, 1.2)
+
+def hero(at=None):
+    """The home page on a wide window. The words stand over its left side, which stays dark."""
+    _heroset(at); camera((-1.6, -12.6, 6.4), (-.15, 1.9, .55), 37, 2.6, (.7, .6, 1.2))
+def herotall(at=None):
+    """The same throw for a phone, under the words."""
+    _heroset(at); camera((.6, -12.6, 7.6), (2.4, 1.6, .6), 50, 2.8, (.7, .6, 1.2))
+
 def lost():
     """404: a puck that flew off the edge of the board."""
     world('#4f8a7c', '#04080a', .3); random.seed(13); board(12, felt(), y=5.2, x=-3.4, th=.55); pucks([('k', 'b', -5, 2.2), ('p', 'b', -2.8, 1.4), ('n', 'w', -4.2, .6), ('p', 'w', -6.2, 1.0), ('r', 'b', -1.0, 3.2)], 0, .55)
@@ -184,4 +215,5 @@ def app_icon():
 B = ('scene', 1600, 900, .4)
 ART = {'chapters/' + k: (('scene', 1344, 448, .75), f) for k, f in (('rivals', rivals), ('romantic-cafe', cafe), ('hypermodern-salon', salon), ('cold-war-clock', coldwar), ('swindlers-hall', swindlers), ('grand-tour', tour))}
 ART.update({'backdrops/' + k: (B, f) for k, f in (('home', b_home), ('story', b_story), ('shop', b_shop), ('battlepass', b_pass), ('about', b_about), ('game', b_game))})
+ART.update({'pages/hero': (('scene', 2000, 1125, .3), hero), 'pages/hero-tall': (('scene', 900, 900, .3), herotall)})
 ART.update({'pages/lost-puck': (('scene', 1200, 600, .4), lost), 'icons/share': (('scene', 1200, 630, .3), share), 'icons/app-icon': (('scene', 512, 512, .2), app_icon)})

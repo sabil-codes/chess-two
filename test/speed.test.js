@@ -16,14 +16,15 @@ async function start(){
 
 test('no page but the game waits for Three.js: it comes once the page has filled in', async t => {
   const s = await start(); t.after(s.stop);
-  for (const p of ['/', '/shop', '/character', '/story']){
+  const home = await (await fetch(s.base + '/')).text(); assert.ok(!/<script\b[^>]*(?:three\.min|avatar3d|board3d)/.test(home), 'the home page has no 3D at all');
+  for (const p of ['/shop', '/character', '/story']){
     const html = await (await fetch(s.base + p)).text(), tags = html.match(/<script\b[^>]*\bsrc="[^"]*"[^>]*>/g);
     const three = tags.find(x => x.includes('/vendor/three.min.js'));
     assert.match(three, /type="c2\/later"/, p); assert.match(three, /\?v=[0-9a-f]{10}"/, p + ' still asks for today\'s version');
     for (const x of tags) if (/c2\/later/.test(x)) assert.ok(!/defer|async/.test(x), x);
     // the order counts: whatever draws with Three.js is listed after it
     const later = tags.filter(x => /c2\/later/.test(x)); assert.equal(later[0], three, p);
-    assert.ok(!tags.some(x => !/c2\/later/.test(x) && /(?:board3d|pieces3d|avatar3d|landing3d|story\/(?:kit|stage|map|film))\.js/.test(x)), p);
+    assert.ok(!tags.some(x => !/c2\/later/.test(x) && /(?:board3d|pieces3d|avatar3d|story\/(?:kit|stage|map|film))\.js/.test(x)), p);
   }
   assert.match(read('site/site.js'), /script\[type="c2\/later"\]/);
 });

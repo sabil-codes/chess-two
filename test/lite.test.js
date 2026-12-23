@@ -28,7 +28,8 @@ test('with low graphics no page has the browser fetch the 3D scripts, the models
       assert.ok(!b.some(heavy), p + ': ' + b.filter(heavy)); assert.ok(!b.includes('/avatar3d.js'), p);
       assert.deepEqual(b, a.filter(s => !heavy(s)).map(s => s === '/avatar3d.js' ? '/lite-avatars.js' : s), p + ': the other scripts stay, in their order');
       assert.ok(!/<link\b[^>]*(?:three\.min|avatars3d\/|"\/art\/)/.test(low.html), p + ': nothing heavy is fetched early');
-      assert.ok(!/<img\b[^>]*\bsrc="\/art\//.test(low.html), p + ': no big pictures');
+      const pics = (low.html.match(/<img\b[^>]*\bsrc="\/art\/[^>]*>/g) || []); // only a picture marked data-keep may stay, and only a small file
+      for (const i of pics){ assert.match(i, /data-keep/, p + ': no big pictures'); assert.ok(require('node:fs').statSync(require('node:path').join(__dirname, '../site', /src="([^"]+)"/.exec(i)[1])).size < 90000, i); }
       assert.match(low.html, /<script>window\.C2LITE=true;/, p);
       assert.ok(!/<script>window\.C2LITE=true;/.test(full.html), p + ': a normal page stays normal');
       const body = h => h.replace(/<script\b[\s\S]*?<\/script>|<link\b[^>]*>|<img\b[^>]*>/g, '').replace(/aria-checked="(?:true|false)"/g, '').replace(/\s+/g, ' ');
@@ -111,7 +112,7 @@ test('a press turns everything over at once, both ways, and is remembered', () =
 });
 test('a press ends the heavy downloads under way, and none starts after it', async () => {
   const h = head('c2_lite=0'), L = h.w.C2Lite, one = L.get('/vendor/three.min.js'), forced = L.get('/board3d.js', true); let out = false; forced.then(() => { out = true; }, () => { out = true; });
-  h.press(); await assert.rejects(one, /low graphics/); await assert.rejects(L.get('/landing3d.js'), /low graphics/); await new Promise(r => setTimeout(r, 5)); assert.equal(out, false, 'what the player asked for goes on');
+  h.press(); await assert.rejects(one, /low graphics/); await assert.rejects(L.get('/board3d.js'), /low graphics/); await new Promise(r => setTimeout(r, 5)); assert.equal(out, false, 'what the player asked for goes on');
   assert.equal(L.heavy('/vendor/three.min.js?v=1'), true); assert.equal(L.heavy('/story/film.js'), true); assert.equal(L.heavy('/site.js'), false);
 });
 

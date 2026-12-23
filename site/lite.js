@@ -23,9 +23,7 @@
 .lite-offer p{margin:4px 0 12px;color:#afbac6;font-size:14px}.lite-offer div{display:flex;gap:8px;flex-wrap:wrap}
 .lite-offer button{font:600 14px/1 inherit;font-family:inherit;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid rgba(224,230,236,.2);background:none;color:#e8ecf1;cursor:pointer}.lite-offer .go{background:#e2b850;color:#1b1408;border-color:transparent}
 @media (max-width:640px){.lite-offer{bottom:calc(76px + env(safe-area-inset-bottom))}}
-html.lite #hero-3d .lite-hero{position:absolute;right:max(20px,calc(50% - 600px));top:50%;width:min(46vw,560px);height:auto;transform:translateY(-50%)}
-@media (max-width:760px){html.lite #hero-3d .lite-hero{right:50%;top:auto;bottom:30px;width:min(88vw,42vh);transform:translateX(50%)}}
-html.lite .l-down,html.lite [data-see="3d"],html.lite .pv [data-pv="dims"],html.lite #battle,html.lite #ring{display:none!important}
+html.lite [data-see="3d"],html.lite .pv [data-pv="dims"],html.lite #battle,html.lite #ring{display:none!important}
 html.lite :is([data-item^="gear:"],[data-item^="emotes:"]) .kit-preview,html.lite :is([data-item^="gear:"],[data-item^="emotes:"]) [data-see="spot"]{display:none}
 html.lite .wt-ring{height:auto;border:0;background:none;display:grid;gap:8px}html.lite .wt-ring:not(:has(.wt-say:not([hidden]))){display:none}html.lite .wt-say{position:static;margin:0}`;
   document.head.append(css);
@@ -54,25 +52,12 @@ html.lite .wt-ring{height:auto;border:0;background:none;display:grid;gap:8px}htm
     for (const o of document.querySelectorAll('.lite-offer')) o.remove();
   }
 
-  // ---------- the home page: a still throw where the 3D board was ----------
+  // ---------- the home page: its picture stays, the film over it goes ----------
   let homeWords = null;
   function home(on){
-    const box = $('hero-3d'), K = window.ChessTwoKits, had = box && box.querySelector('.lite-hero'); if (!box) return;
-    if (!on){ if (had) had.remove(); if (homeWords){ for (const [e, t] of homeWords) e.textContent = t; homeWords = null; } return; }
-    if (!K || had) return;
-    const cv = document.createElement('canvas'), S = 1120; cv.className = 'lite-hero'; cv.width = S; cv.height = S * .86; box.append(cv);
-    const x = cv.getContext('2d'), put = (type, side, X, Y, r) => {
-      x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(X, Y + r * .82, r * .8, r * .2, 0, 0, 7); x.fill();
-      K.drawKitPiece(x, { type, side }, X, Y, r, 'classic', {}); };
-    // the felt, lit from above
-    const g = x.createRadialGradient(S * .5, S * .5, 40, S * .5, S * .5, S * .5); g.addColorStop(0, '#3a5675'); g.addColorStop(.62, '#22344b'); g.addColorStop(1, 'rgba(29,43,64,0)');
-    x.save(); x.scale(1, .62); x.fillStyle = g; x.beginPath(); x.arc(S * .5, S * .8, S * .5, 0, 7); x.fill(); x.restore();
-    // one throw: the bishop's line to the first piece it meets
-    x.strokeStyle = '#f1c96a'; x.lineWidth = 7; x.lineCap = 'round'; x.setLineDash([4, 24]); x.beginPath(); x.moveTo(S * .33, S * .56); x.lineTo(S * .66, S * .35); x.stroke();
-    x.setLineDash([]); x.strokeStyle = '#e0533d'; x.lineWidth = 6; x.beginPath(); x.arc(S * .73, S * .3, S * .085, 0, 7); x.stroke();
-    put('k', 'b', S * .47, S * .235, S * .088); put('n', 'b', S * .73, S * .3, S * .075);
-    put('p', 'b', S * .87, S * .47, S * .064); put('r', 'w', S * .55, S * .6, S * .105); put('b', 'w', S * .25, S * .61, S * .115); put('p', 'w', S * .78, S * .66, S * .09);
-    box.setAttribute('aria-label', 'A white bishop about to be thrown at a black knight');
+    if (!$('hero-3d')) return;
+    if (!on){ if (homeWords){ for (const [e, t] of homeWords) e.textContent = t; homeWords = null; } return; }
+    if (homeWords) return;
     // the demo below the fold stands still too, so its words say what is there
     const demo = document.querySelector('.l-watch'), h = demo && demo.querySelector('h2'), p = demo && demo.querySelector('.lede'), e = demo && demo.querySelector('.eyebrow');
     homeWords = [e, h, p].filter(Boolean).map(x => [x, x.textContent]);

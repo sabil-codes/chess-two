@@ -48,7 +48,7 @@ test('site pages', async () => {
   assert.match(await page('/'), /id="demo"/);
   assert.match(await page('/'), /id="hero-3d"/);
   assert.equal((await fetch(base + '/vendor/three.min.js')).status, 200, '/vendor/three.min.js');
-  assert.equal((await fetch(base + '/landing3d.js')).status, 200, '/landing3d.js');
+  assert.equal((await fetch(base + '/art/pages/hero.webp')).status, 200, 'the picture on the home page');
   assert.match(await page('/site.css'), /--brass/);
   assert.match(await page('/leaderboard'), /class="seg"/);
   assert.match(await page('/leaderboard'), /data-mode="turns"/);

@@ -17,13 +17,13 @@ function wanted(req, res){
 function set(req, res){ const on = !!(req.body && req.body.on); keep(req, res, on); res.json({ on }); }
 
 // scripts that only draw 3D scenes or moving scenery. Every page runs without them: it is what browsers without WebGL get.
-const HEAVY = ['vendor/three.min', 'landing3d', 'board3d', 'pieces3d', 'arena3d', 'fight3d', 'motion3d', 'boss3d', 'avatar-looks',
+const HEAVY = ['vendor/three.min', 'board3d', 'pieces3d', 'arena3d', 'fight3d', 'motion3d', 'boss3d', 'avatar-looks',
   'story/kit', 'story/stage', 'story/pieces', 'story/figures', 'story/sets', 'story/map', 'story/film',
   'deep-fried/fry', 'deep-fried/mobs', 'deep-fried/world', 'deep-fried/hands', 'deep-fried/moves', 'deep-fried/side'];
 const NAMES = HEAVY.map(n => n.replace('.', '\\.')).join('|');
 const SCRIPT = new RegExp(`<script\\b[^>]*\\bsrc="(?:\\.\\.)?/(?:${NAMES})\\.js[^"]*"[^>]*></script>\\n?`, 'g');
 const PRELOAD = new RegExp(`<link\\b[^>]*\\bhref="(?:\\.\\.)?/(?:(?:${NAMES})\\.js|avatars3d/[^"]*\\.(?:glb|bin)|art/)[^"]*"[^>]*>\\n?`, 'g');
-const PICTURE = /<img\b[^>]*\bsrc="\/art\/[^>]*>/g;
+const PICTURE = /<img\b(?![^>]*\bdata-keep\b)[^>]*\bsrc="\/art\/[^>]*>/g; // data-keep: the one picture a page is about (the top of the home page)
 // a script marked c2/later is skipped by the browser and loaded by site.js, which knows about low graphics, so it may stay
 const lighten = html => html.replace(SCRIPT, m => /type="c2\/later"/.test(m) ? m : '').replace(PRELOAD, '').replace(PICTURE, '').replace(/(<script (?!type="c2\/later")[^>]*src=")\/avatar3d\.js"/g, '$1/lite-avatars.js"');
 
