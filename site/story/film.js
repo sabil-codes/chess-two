@@ -74,7 +74,7 @@
         else S.dissolve(rm() ? .6 : BIG.test(old.name) !== BIG.test(name) || BIG.test(name) && old.name !== name ? .55 : .2);
       }
       sh.ap = /^(close|pada|padalow|low)$/.test(name) ? 1.15 : /^(board|boardlow|top)$/.test(name) ? .6 : /^(medium|two|ots|reverse)$/.test(name) ? .95 : .7;
-      sh.fo = FACE.test(name) && g.A[who] ? who : null; sh.e0 = g.A[subj] ? g.A[subj].eye() : null;
+      sh.fo = FACE.test(name) && g.A[who] ? who : null; if (sh.fo){ var hb = new T.Box3().setFromObject(g.A[who].head); sh.fr = Math.min(hb.max.x - hb.min.x, hb.max.z - hb.min.z) * .4; } // focus on the face, not the middle of the head sh.e0 = g.A[subj] ? g.A[subj].eye() : null;
       return sh;
     }
     function turnOf(p0, t0, p1, t1){ var a = t0.clone().sub(p0).normalize(), b = t1.clone().sub(p1).normalize(); return Math.acos(Math.max(-1, Math.min(1, a.dot(b)))); }
@@ -135,7 +135,7 @@
           else if (s.mode === 'glide'){ var w = 2.2 + 3 * k; spring(cam.position, c.cv, P, w, dt); spring(c.aim, c.av, tg, w, dt); }
           else { cam.position.copy(P); c.aim.copy(tg); }
           var tall = S.renderer.domElement.clientWidth < S.renderer.domElement.clientHeight; cam.fov = q[4] * (tall ? 1.5 : 1); cam.position.x += hx; cam.position.y += hy; cam.lookAt(c.aim); cam.updateProjectionMatrix();
-          var fp = c.aim; if (s.fo && g.A[s.fo]){ var ep = g.A[s.fo].eye(), pp = ep.clone().project(cam); if (Math.abs(pp.x) < .92 && Math.abs(pp.y) < .92 && pp.z < 1) fp = ep; } var fd = cam.position.distanceTo(fp) * (s.name === 'boardlow' ? .8 : 1); /* the speaker, when in the picture */ if (c.snapF){ c.fd.x = fd; c.fd.v = 0; c.snapF = false; } else spring1(c.fd, fd, rm() ? 30 : 4.5, dt); // rack focus
+          var fp = c.aim; if (s.fo && g.A[s.fo]){ var ep = g.A[s.fo].eye(), pp = ep.clone().project(cam); if (Math.abs(pp.x) < .92 && Math.abs(pp.y) < .92 && pp.z < 1) fp = ep.addScaledVector(cam.position.clone().sub(ep).normalize(), s.fr || 0); } var fd = cam.position.distanceTo(fp) * (s.name === 'boardlow' ? .8 : 1); /* the speaker, when in the picture */ if (c.snapF){ c.fd.x = fd; c.fd.v = 0; c.snapF = false; } else spring1(c.fd, fd, rm() ? 30 : 4.5, dt); // rack focus
           var p = fp.clone().project(cam); Object.assign(S.look, base, g.st.look, { focus: Math.max(.3, Math.min(.7, (p.y + 1) / 2)), focusD: c.fd.x, aperture: s.ap * (g.st.look.aperture || 1), fade: Math.max(0, c.fade) }); }
         S.render(g.scene, cam, t); return true; }
     };
