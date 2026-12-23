@@ -122,7 +122,7 @@
     var F = {
       play: function(o){ if (cur) finish(cur, true); if (!o.scenes || !o.scenes.length){ if (o.onDone) o.onDone(false); return; } cur = { o: o, si: 0, li: -1, n: 0, g: null, fade: 1, fadeTo: 0, t: 0, aim: v3(0, .7, 0), cv: v3(0, 0, 0), av: v3(0, 0, 0), fd: { x: 1, v: 0 }, total: o.scenes.reduce(function(a, s){ return a + s.lines.length; }, 0), mode: 'set' }; W.ui.open(o); sfx('whoosh', .5); open(cur); },
       advance: function(){ var c = cur; if (!c) return; if (c.mode === 'map'){ W.map.stopTravel(); return; } if (c.titling){ c.titling = false; clearTimeout(c.timer); W.ui.title(null); next(c); return; } if (c.finishLine && c.finishLine()) return; try { root.SquarelessVoices.stop(); } catch (e) {} next(c); },
-      skip: function(){ if (cur) finish(cur, true); }, playing: function(){ return !!cur; }, get cur(){ return cur; }, stage: stage, shot: shot, cam: cam,
+      skip: function(){ if (cur) finish(cur, true); }, playing: function(){ return !!cur; }, get cur(){ return cur; }, stage: stage, shot: shot, plan: plan, autoCam: autoCam, cam: cam,
       draw: function(t, dt){
         var c = cur; if (!c) return false; c.fade += Math.max(-dt * 2.2, Math.min(dt * 2.6, c.fadeTo - c.fade)); if (c.mode === 'map'){ W.map.draw(t, dt); S.look.fade = c.fade; return true; } var g = c.g; if (!g){ S.look.fade = 1; return true; } g.t += dt;
         g.anim.forEach(function(f){ f(t, dt); }); for (var id in g.A) g.A[id].update(g.t, dt);

@@ -1,8 +1,9 @@
 // site/cutscene.js: the story's animated cutscenes. A chapter's scenes play full screen like a short animated comic:
 // each scene's still (made overnight with Imagination Studio, site/art/scenes/<scene id>) slowly pans and zooms over a
-// blurred far layer that drifts the other way (parallax), the speaker pops in from the side (their pose picture, or their
+// blurred far layer that drifts the other way (parallax), the speaker slides in softly from the side (their pose picture, or their
 // portrait), each line types out in a caption box and is spoken in its character's voice, with a music cue under it.
-// Without a scene's picture it falls back to the chapter banner, then to a lit stage with floating pucks, so it always plays.
+// Without a scene's picture it falls back to the chapter banner, then to a lit stage with pucks resting out of focus, so it always plays.
+// Calm on purpose: nothing bounces, flashes or rises behind the words; scenes change with a soft dip to dark.
 // window.SquarelessCutscene.play({ title, era, label, scenes: [{ id, lines: [{who, text}] }], music, art(id) -> url | '',
 //   nameOf(who) -> name, speak(who, text) -> Promise, onDone }) ; .playing() ; .stop()
 ;(function(root){
@@ -15,18 +16,17 @@
 .cs .near{inset:0;transition:opacity .7s ease}\
 .cs .near.fallback{background:radial-gradient(60% 50% at 50% 45%,#2b3d5c,#0b1220 70%,#05070b)}\
 .cs .pucks{position:absolute;inset:0;pointer-events:none}\
-.cs .pucks i{position:absolute;bottom:-60px;width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8,#0000 55%),var(--c);\
-  box-shadow:0 6px 14px #0007;animation:csrise var(--d) linear infinite;animation-delay:var(--w);opacity:.75}\
-@keyframes csrise{to{transform:translateY(-120vh) rotate(260deg)}}\
+.cs .pucks i{position:absolute;width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8,#0000 55%),var(--c);\
+  filter:blur(5px);opacity:.3}\
 .cs .vig{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,#000c);pointer-events:none}\
 .cs .bar{position:absolute;left:0;right:0;height:9vh;background:#000;z-index:3;transition:transform .8s cubic-bezier(.2,.8,.2,1)}\
 .cs .bar.t{top:0;transform:translateY(-100%)} .cs .bar.b{bottom:0;transform:translateY(100%)}\
 .cs.on .bar{transform:none}\
-.cs .who{position:absolute;bottom:9vh;height:68vh;max-width:46vw;z-index:2;opacity:0;transform:translateX(30vw) scale(.92);\
-  transition:transform .55s cubic-bezier(.3,1.45,.5,1),opacity .35s ease;filter:drop-shadow(0 18px 30px #000a)}\
-.cs .who.l{left:2vw;transform:translateX(-30vw) scale(.92)} .cs .who.r{right:2vw}\
-.cs .who.in{opacity:1;transform:none;animation:csbob 3.2s ease-in-out .6s infinite}\
-@keyframes csbob{50%{transform:translateY(-1.2vh)}}\
+.cs .who{position:absolute;bottom:9vh;height:68vh;max-width:46vw;z-index:2;opacity:0;transform:translateX(6vw);\
+  transition:transform .9s cubic-bezier(.22,.7,.2,1),opacity .6s ease;filter:drop-shadow(0 18px 30px #000a)}\
+.cs .who.l{left:2vw;transform:translateX(-6vw)} .cs .who.r{right:2vw}\
+.cs .who.in{opacity:1;transform:none;animation:csbreathe 5.5s ease-in-out 1s infinite;transform-origin:50% 100%}\
+@keyframes csbreathe{50%{transform:scale(1.008)}}\
 .cs .who img,.cs .who canvas{height:100%;width:auto;display:block;border-radius:18px}\
 .cs .cap{position:absolute;left:50%;bottom:calc(9vh + 18px);transform:translateX(-50%);width:min(880px,92vw);z-index:4;\
   background:linear-gradient(180deg,#141b29ee,#0b1019f2);border:1px solid #ffffff22;border-radius:16px;padding:14px 20px 16px;box-shadow:0 20px 50px #000a;min-height:86px}\
@@ -43,10 +43,9 @@
 .cs .ctl{position:absolute;top:calc(9vh + 12px);right:14px;z-index:6;display:flex;gap:8px}\
 .cs .ctl button{background:#0009;color:#fff;border:1px solid #fff4;border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}\
 .cs .prog{position:absolute;left:0;bottom:0;height:3px;background:#f1c96a;z-index:6;transition:width .4s ease}\
-.cs .wipe{position:absolute;inset:0;z-index:3;display:grid;grid-template-columns:repeat(12,1fr);pointer-events:none}\
-.cs .wipe i{background:#05070b;transform:scaleY(0);animation:cswipe .75s steps(7) var(--d) both}\
-@keyframes cswipe{45%,55%{transform:scaleY(1);transform-origin:top}100%{transform:scaleY(0);transform-origin:bottom}}\
-@media (prefers-reduced-motion:reduce){.cs .wipe{display:none}.cs .near,.cs .far{transition:none!important;animation:none!important}.cs .who.in{animation:none}.cs .pucks{display:none}}\
+.cs .dip{position:absolute;inset:0;z-index:3;background:#05070b;pointer-events:none;opacity:0;animation:csdip 1s ease-in-out both}\
+@keyframes csdip{45%,55%{opacity:1}}\
+@media (prefers-reduced-motion:reduce){.cs .near,.cs .far{transition:none!important;animation:none!important}.cs .who.in{animation:none}.cs .pucks{display:none}}\
 @media (max-width:700px){.cs .who{height:44vh;max-width:70vw;bottom:calc(9vh + 120px)}}';
   var el = null, cur = null;
   function h(tag, cls, html){ var e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
@@ -64,7 +63,7 @@
       + '<div class="cap" aria-live="polite"><b></b><p></p><span class="more">tap to go on</span></div>'
       + '<div class="ctl"><button type="button" data-cs="mute">Sound</button><button type="button" data-cs="skip">Skip</button></div><div class="prog"></div>';
     var pk = el.querySelector('.pucks'), cols = ['#e9d7a7', '#3b2f2a', '#c0563f', '#4f7cac', '#7fb069', '#f1c96a'];
-    for (var i = 0; i < 14; i++){ var p = h('i'); p.style.cssText = '--s:' + (18 + (i * 37) % 40) + 'px;--c:' + cols[i % cols.length] + ';--d:' + (11 + (i * 7) % 12) + 's;--w:-' + ((i * 3.1) % 11).toFixed(1) + 's;left:' + ((i * 61) % 100) + '%'; pk.appendChild(p); }
+    for (var i = 0; i < 14; i++){ var p = h('i'); p.style.cssText = '--s:' + (18 + (i * 37) % 40) + 'px;--c:' + cols[i % cols.length] + ';left:' + ((i * 61) % 100) + '%;top:' + (12 + (i * 29) % 70) + '%'; pk.appendChild(p); }
     document.body.appendChild(el);
     el.addEventListener('click', function(e){
       var b = e.target.closest && e.target.closest('[data-cs]');
@@ -82,10 +81,10 @@
   // a slow push-in with a pan, different for each scene; the far layer drifts the other way
   function kenBurns(near, far, n, secs){
     if (reduce()) return;
-    var dirs = [[-3, -2], [3, -1], [-2, 2], [2, 2]], d = dirs[n % dirs.length];
+    var dirs = [[-2.4, -1.4], [2.4, -.8], [-1.6, 1.4], [1.6, 1.4]], d = dirs[n % dirs.length];
     [near, far].forEach(function(e, i){ e.style.transition = 'none'; e.style.transform = i ? 'scale(1.18)' : 'scale(1.04)'; });
     void near.offsetWidth;
-    near.style.transition = far.style.transition = 'transform ' + secs + 's linear, opacity .7s ease';
+    near.style.transition = far.style.transition = 'transform ' + secs + 's cubic-bezier(.4,.1,.5,.95), opacity .7s ease'; // eased, as a camera on a slider
     near.style.transform = 'scale(1.14) translate(' + d[0] + '%,' + d[1] + '%)';
     far.style.transform = 'scale(1.24) translate(' + (-d[0] * 1.6) + '%,' + (-d[1] * 1.6) + '%)';
   }
@@ -113,11 +112,9 @@
     if (o.music && root.SquarelessMusic) root.SquarelessMusic.play(o.music);
     var title = h('div', 'title', '<span class="k">' + esc(o.label || '') + '</span><h2>' + esc(o.title || '') + '</h2><span class="e">' + esc(o.era || '') + '</span>');
     el.appendChild(title); sfx('whoosh');
-    // an 8-bit wipe between scenes: columns of black shutter down and up in steps, staggered left to right
+    // between scenes the picture dips softly to dark and comes up on the next place (a plain fade with reduced motion too)
     function wipe(){
-      if (reduce()) return;
-      var w = h('div', 'wipe'); for (var i = 0; i < 12; i++){ var b = h('i'); b.style.setProperty('--d', (i * .025) + 's'); w.appendChild(b); }
-      el.appendChild(w); sfx('whoosh'); setTimeout(function(){ w.remove(); }, 1100);
+      var w = h('div', 'dip'); el.appendChild(w); setTimeout(function(){ w.remove(); }, 1100);
     }
     function background(sc, n){
       var u = art('scenes/' + sc.id) || o.banner || '';
@@ -147,7 +144,7 @@
           if (cv._tick){ var t0 = performance.now(), mine = side.dataset.who; (function live(){ if (c.dead || side.dataset.who !== mine || !cv.isConnected) return;
             try { cv._tick((performance.now() - t0) / 1000); } catch (e) { return; } requestAnimationFrame(live); })(); } } }
         if (!side.firstChild){ side.dataset.who = ''; return; }
-        void side.offsetWidth; sfx('select');
+        void side.offsetWidth;
       }
       side.classList.add('in');
     }
@@ -172,7 +169,7 @@
       if (c.i >= beats.length){ stop(false); return; }
       var b = beats[c.i];
       prog.style.width = Math.round((c.i + 1) / beats.length * 100) + '%';
-      if (b.first){ if (b.si > 0){ wipe(); var bb = b; setTimeout(function(){ if (!c.dead) background(bb.sc, bb.si); }, 330); } else background(b.sc, b.si); }
+      if (b.first){ if (b.si > 0){ wipe(); var bb = b; setTimeout(function(){ if (!c.dead) background(bb.sc, bb.si); }, 480); } else background(b.sc, b.si); }
       speaker(b.who, b.text);
       cap.className = 'cap' + (b.who === 'narrator' ? ' narrator' : '');
       cap.querySelector('b').textContent = b.who === 'narrator' ? '' : (o.nameOf ? o.nameOf(b.who) : b.who);
