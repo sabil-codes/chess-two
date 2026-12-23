@@ -276,3 +276,30 @@ def camera(p,t,fov,roll=0,focus=None,f=2.8,sx=0,sy=0):
     return o
 def see(p):
     from bpy_extras.object_utils import world_to_camera_view as w; bpy.context.view_layer.update(); q=w(sc,sc.camera,V(p)); return [round(q.x,5),round(1-q.y,5),round(q.z,4)]
+# ---------------- Dec 23: air and age. haze fills the room with a little dust, so light from a screen or a door falls in shafts you can see.
+# dirt darkens every corner where two things meet (where hands and brooms do not reach), so stone and wood stop looking new
+def haze(density,color='#ffffff',aniso=.5):
+    w=sc.world or bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; nt=w.node_tree; pv=nt.nodes.new('ShaderNodeVolumePrincipled'); pv.inputs['Density'].default_value=density; pv.inputs['Anisotropy'].default_value=aniso; pv.inputs['Color'].default_value=(*hexc(color),1)
+    out=[x for x in nt.nodes if x.type=='OUTPUT_WORLD'][0]; nt.links.new(pv.outputs[0],out.inputs['Volume']); return pv
+def unhaze():   # for the cut-out mask: no air
+    w=sc.world
+    if not w or not w.use_nodes: return []
+    out=[x for x in w.node_tree.nodes if x.type=='OUTPUT_WORLD'][0]; ls=[l for l in w.node_tree.links if l.to_socket==out.inputs['Volume']]; kept=[(l.from_socket,l.to_socket) for l in ls]
+    for l in ls: w.node_tree.links.remove(l)
+    return kept
+def rehaze(kept):
+    for a,b in kept: sc.world.node_tree.links.new(a,b)
+def dirt(dist=.3,amount=.62):
+    for m in bpy.data.materials:
+        if not m.use_nodes or not m.name.startswith(('stone','wood','cloth','sand','rug','plain')): continue
+        t=m.node_tree; b=t.nodes.get('Principled BSDF')
+        if not b: continue
+        inp=b.inputs['Base Color']; src=inp.links[0].from_socket if inp.links else None
+        ao=t.nodes.new('ShaderNodeAmbientOcclusion'); ao.samples=8; ao.inputs['Distance'].default_value=dist
+        if src: t.links.new(src,ao.inputs['Color'])
+        else: ao.inputs['Color'].default_value=inp.default_value[:]
+        mx=t.nodes.new('ShaderNodeMix'); mx.data_type='RGBA'; mx.blend_type='MULTIPLY'; mx.inputs['Factor'].default_value=amount
+        if src: t.links.new(src,mx.inputs[6])
+        else: mx.inputs[6].default_value=inp.default_value[:]
+        sh=t.nodes.new('ShaderNodeMath'); sh.operation='POWER'; t.links.new(ao.outputs['AO'],sh.inputs[0]); sh.inputs[1].default_value=1.6   # deeper in the corners than out of them
+        cr=t.nodes.new('ShaderNodeCombineColor'); [t.links.new(sh.outputs[0],cr.inputs[i]) for i in range(3)]; t.links.new(cr.outputs[0],mx.inputs[7]); t.links.new(mx.outputs[2],inp)

@@ -26,7 +26,9 @@ def soft(n,a):   # a moving piece brings its reflection along: let that fade bef
     y=np.linspace(y0,y1,h); b=.30 if y1<.999 else .62; f=1-st((y-(e['at'][1]+b*(y1-e['at'][1])))/((.96-b)*(y1-e['at'][1])+1e-6)); x=np.linspace(0,1,w); g=st(x/.10)*st((1-x)/.10); a=a.copy(); a[...,3]*=(f[:,None]*g[None,:]).astype(np.float32); return a
 for p in sorted(glob.glob(SRC+'/*.png')):
     n=os.path.basename(p)[:-4]; s=n.split('.')[0]
-    if n.startswith(('sp_','light_')) or (ONLY and s not in ONLY): continue
+    if n.startswith(('sp_','light_')) or (ONLY and s not in ONLY) or n.endswith('.near'): continue
+    if n==s and os.path.exists(f'{SRC}/{s}.near.png') and os.path.exists(f'{SRC}/{s}.bg.png'):   # a shot in two layers: the near things, cut out of the whole picture, and what is behind them
+        c=conf(n); g=grade(rd(p),c); m=rd(f'{SRC}/{s}.near.png')[...,3]; m=np.clip(G(m,.8)*1.25,0,1); g[...,3]=m; save(s+'_near',g,c['q']); continue
     if ONLY==[] and not os.path.exists(f'{SRC}/{s}.ok'): continue
     c=conf(n); a=rd(p); a=grains(a) if n=='sandtop' else a
     if n=='dug' and os.path.exists(SRC+'/sandtop.png'): t=rd(SRC+'/sandtop.png'); m=G(np.clip(1.6-np.abs(a[...,:3]-t[...,:3]).sum(-1)*7,0,1),2)[...,None]; a=a*(1-m)+grains(a)*m   # the same grains, but not on the wood

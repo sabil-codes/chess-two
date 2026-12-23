@@ -77,3 +77,15 @@ test('new recordings of any length find their place, and one that cannot fit is 
     r = run(id => id === 'k1' ? 2.4 : 1); assert.equal(r.status, 2); assert.match(r.stderr, /better one.*too long.*\[k1\]/s);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('a shot in two layers: the near things outrun the far wall while the camera moves, and line up with it halfway', () => {
+  const deep = Object.keys(Object.fromEntries([...read('tools/origins/shots.py').matchAll(/DEEP=dict\(([^)]*)\)/g)][0][1].split(',').map(e => e.split('='))));
+  assert.ok(deep.length >= 6, 'shots in two layers: ' + deep);
+  for (const n of deep){ assert.ok(F.ART.includes(n + '_bg') && F.ART.includes(n + '_near'), n + ' has both layers'); assert.ok(!F.ART.includes(n), n + ' is not also there whole'); }
+  // record where each layer is drawn, at the start, the middle and the end of a shot
+  const rec = (images, s, k) => { const calls = [], ctx = new Proxy({ globalAlpha: 1 }, { get: (o, key) => key in o ? o[key] : /Gradient$/.test(String(key)) ? () => ({ addColorStop(){} }) : key === 'createImageData' ? (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : (...a) => { if (key === 'drawImage') calls.push(a); }, set: (o, key, v) => { o[key] = v; return true; } }), mk = () => ({ getContext: () => ctx }), film = F.create({ images, canvas: mk, places: AT }); film.draw(ctx, 1280, 720, s.a + (s.b - s.a) * k); return calls; };
+  const shots = F.create({ images: {}, canvas: () => fakeCanvas(1, 1, { n: 0 }), places: AT }).shots;
+  for (const id of ['throne', 'workshop']){ const s = shots.find(x => x.id === id), bg = { width: 1920, height: 1080, id: 'bg' }, near = { width: 1920, height: 1080, id: 'near' }, images = { [id + '_bg']: bg, [id + '_near']: near };
+    const size = k => { const c = rec(images, s, k), b = c.find(a => a[0] === bg), n = c.find(a => a[0] === near); assert.ok(b && n, id + ' draws both layers'); return n[3] / b[3]; };
+    const a = size(.02), m = size(.5), z = size(.98), out = s.par === undefined || s.par > 0; assert.ok(Math.abs(m - 1) < .02, id + ' lines up halfway: ' + m); assert.ok(out ? z > m && m > a : z < m && m < a, id + ' near layer ' + [a, m, z]); }
+});

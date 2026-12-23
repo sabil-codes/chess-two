@@ -5,8 +5,8 @@ import bpy, kit; from kit import *
 SHOTS={}
 def shot(f): SHOTS[f.__name__]=f; return f
 INDIGO='#22397a'; SAFF='#c4691c'
-def vidhan(n,loc,rot,**k): return person(n,loc,rot,robe='#1d3070',trim='#c9a24a',sash='#b9a06a',turban='#d9cfb8',**{'motif':0,**k})
-def anant(n,loc,rot,**k): return person(n,loc,rot,robe='#c2621a',trim='#8a2f14',sash='#7a2414',**{'motif':0,**k})
+def vidhan(n,loc,rot,**k): return person(n,loc,rot,robe='#1d3070',trim='#c9a24a',sash='#b9a06a',turban='#d9cfb8',**{'motif':.5,**k})
+def anant(n,loc,rot,**k): return person(n,loc,rot,robe='#c2621a',trim='#8a2f14',sash='#7a2414',**{'motif':.5,**k})
 def table(fov=43,roll=0): return camera((0,-1.62,1.46),(0,.02,.315),fov,roll,focus=(0,-.05,.31),f=3.4)   # the one place the camera comes back to, all through the film
 def corners(w=.2): return {'board':[see((-w,w,TOP)),see((w,w,TOP)),see((w,-w,TOP)),see((-w,-w,TOP))]}
 def two(l,r,x=.80): return l((-x,0,0),90),r((x,0,0),-90)
@@ -55,7 +55,7 @@ def hall(day=1.3):
         for y in(6.75,7.95): lathe([(.07,0),(.05,.2),(.04,2.1),(.08,2.2)],au,14,(x,y,.48))
     lathe([(1.5,2.72),(1.42,2.80),(1.0,2.95),(.5,3.15),(.1,3.35),(.05,3.5),(.08,3.58),(.01,3.8)],au,8,(0,7.35,0),phase=math.pi/8,smooth=False); mesh('runner',[(-.75,-6,.006),(.75,-6,.006),(.75,6.3,.006),(-.75,6.3,.006)],[(0,1,2,3)],rug('#5a1418','#20304a',w=1.5,h=12.3))
     return ma
-def king(n='king',rot=0,loc=(0,7.38,.42),**k): return person(n,loc,rot,robe='#a8842e',trim='#f0d890',sash='#6a1520',turban='#e8dcc0',motif=.0,beard='#0d0a08',**k)
+def king(n='king',rot=0,loc=(0,7.38,.42),**k): return person(n,loc,rot,robe='#a8842e',trim='#f0d890',sash='#6a1520',turban='#e8dcc0',motif=.55,beard='#0d0a08',**k)
 @shot
 def throne():
     hall(); king(); 
@@ -64,7 +64,7 @@ def throne():
     camera((0,-5.6,1.25),(0,6,1.98),50); return {'':{},'ev':.6}
 # ================= 3. three boards that do not agree, all under one lamp
 def nobles(l='reach',r='think'):
-    return person(l,(-.80,0,0),90,robe='#7a1f2a',trim='#d8b050',turban='#d8c8a0',motif=.0),person(r,(.80,0,0),-90,robe='#1f5a48',trim='#d8b050',turban='#c8907a',motif=.0,skin='#6a4026')
+    return person(l,(-.80,0,0),90,robe='#7a1f2a',trim='#d8b050',turban='#d8c8a0',motif=.45),person(r,(.80,0,0),-90,robe='#1f5a48',trim='#d8b050',turban='#c8907a',motif=.45,skin='#6a4026')
 def lamproom(rugc=('#5a1a1c','#1c2c48','#b98a44'),p=16,fl='#4a3426'):
     ground(wood(fl,'#20120a',.6,'x',.5)); mesh('rug',[(-1.3,-.95,.004),(1.3,-.95,.004),(1.3,.95,.004),(-1.3,.95,.004)],[(0,1,2,3)],rug(*rugc,w=2.6,h=1.9)); diya((-.02,.36,TOP-.05),1.2,power=p,size=.022); box((.16,.16,TOP-.05),(-.02,.36,(TOP-.05)/2),wood('#3a1c0e','#160a05',.5,'z')); world('#2a3a66',.10)
 def odd(kind):
@@ -94,7 +94,7 @@ def oddcross(): return odd('cross')
 # ================= 4. two nobles quarrel, seen from the side against a screen of moonlight. a: 0-3 how far the left one is up, b: the right one
 def quarrel(a,b):
     ma=stone('#8a6a54','#5a4234',.8,1.4,.3); fl=ground(stone('#4a3a34','#2e2422',.3,.8,.05,.4)); mesh('rug',[(-1.7,-.9,.004),(1.7,-.9,.004),(1.7,.9,.004),(-1.7,.9,.004)],[(0,1,2,3)],rug('#5a1a1c','#1c2c48','#b98a44',w=3.4,h=1.8))
-    person(f'arga{a}',(-.80,0,0),90,robe='#7a1f2a',trim='#d8b050',turban='#d8c8a0'); person(f'argb{b}',(.80,0,0),-90,robe='#1f5a48',trim='#d8b050',turban='#c8907a',skin='#6a4026')
+    person(f'arga{a}',(-.80,0,0),90,robe='#7a1f2a',trim='#d8b050',turban='#d8c8a0',motif=.45); person(f'argb{b}',(.80,0,0),-90,robe='#1f5a48',trim='#d8b050',turban='#c8907a',skin='#6a4026',motif=.45)
     for s in(-1,1): lathe([(.0,.0),(.11,.01),(.125,.09),(.11,.17),(0,.18)],cloth('#7a5a2c',hem=0),24,(s*1.35,.38,.12),(math.pi/2,0,0),scale=(1,1,3.4)).location.y=.65
     board('sq'); lay('Kg1 Qd1 Ra1 Bc4 Nf3 Pe4 Pf2 Pg2 kg8 qd8 rf8 bc5 nc6 pe5 pf7 pg7 ph7','sq'); fire((0,.42,.62),1.3,15,.03); lathe([(.09,0),(.05,.03),(.02,.08),(.018,.55),(.05,.60)],MATS['brass'](),20,(0,.42,0))
     arcade(3,2.5,ma,(0,2.6,0),h=3.2,spring=1.8,trim=ma); screen(8,3.8,ma,(0,3.5,0),cell=.27,depth=.07,frame=.2); area((1.5,9,4),(0,2,1),500,5,'#7f9cff'); world('#2a3a66',.07); camera((0,-3.55,.84),(0,0,.74),40,focus=(0,-.1,.6),f=3.5); return {'':dict(crop=[0,0,.5,1] if a else [.5,0,1,1] if b else None),'ev':1.2}
@@ -431,10 +431,39 @@ def brothers(near=False):
     return movers({'':{'clear':True},'ev':.35},[(k,(3.0,5.0),(5.55,5.0))],boardmesh(),(.03,.06,.03,.03))|{'at':{'hz':see((0,20000,0))[1],'sun':see((-14*200,90*200,0))[0]}}
 @shot
 def peace(): return brothers(True)   # the same evening, from the place the camera has come back to all through the film
+# ---------------- depth for the film: the near things of a shot as a layer of their own, so a slow push brings them closer faster than the far wall
+# DEEP: shot -> how far from the camera (metres, along its axis) the near layer ends. Things wholly nearer than that are the near layer
+DEEP=dict(throne=6.1,workshop=3.2,cell=2.6,door=1.6,kingclose=1.2,before=6.0,verdict=6.0,dig=2.3,library=2.2,crypt=2.4,ghat=3.0,grove=2.2,lodge=2.4)
+# HAZE: shot -> (density per metre, colour, how much the dust throws light forward). DIRT: (how far corners reach, how dark they get)
+HAZE=dict(throne=(.015,'#fff2e0',.5),before=(.015,'#fff2e0',.5),verdict=(.015,'#fff2e0',.5),kingclose=(.015,'#fff2e0',.5),court1=(.02,'#ffe8d0',.4),court2=(.02,'#ffe8d0',.4),
+  quarrel=(.03,'#ffe6d0',.4),workshop=(.03,'#ffffff',.4),cell=(.045,'#ffffff',.3),door=(.045,'#ffffff',.3),dig=(.04,'#fff0dc',.4),library=(.025,'#fff0dc',.4),crypt=(.03,'#ffe6d0',.4),
+  oddround=(.02,'#ffe8d0',.4),oddlong=(.02,'#ffe8d0',.4),oddcross=(.02,'#ffe8d0',.4),years=(.02,'#ffe8d0',.4),squaring=(.02,'#e8eeff',.4),last=(.02,'#ffe8d0',.4),
+  under=(.03,'#ffe6d0',.4),monks=(.03,'#ffe6d0',.4),lodge=(.02,'#fff0dc',.4),grove=(.012,'#ffe6d0',.4),venice=(.02,'#ffe6d0',.4),palace=(.01,'#fff2e0',.5),dawn=(.0012,'#ffe8d8',.5))
+DIRT=dict(dawn=(3.0,.5),roofs=(1.2,.5),palace=(1.0,.55),ghat=(.8,.55))
+def depths():   # (nearest, farthest) of every object along the camera's axis
+    cam=bpy.context.scene.camera; iv=cam.matrix_world.inverted(); out=[]
+    for o in bpy.context.scene.objects:
+        if o.type not in('MESH','CURVE','CURVES','SURFACE','META','FONT') or o.hide_render: continue
+        zs=[-(iv@(o.matrix_world@V(c))).z for c in o.bound_box]; out.append((min(zs),max(zs),o))
+    return out
+def white():
+    m=bpy.data.materials.get('_white')
+    if m: return m
+    m=bpy.data.materials.new('_white'); m.use_nodes=True; t=m.node_tree; t.nodes.clear(); e=t.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value=(1,1,1,1); e.inputs[1].default_value=1; o=t.nodes.new('ShaderNodeOutputMaterial'); t.links.new(e.outputs[0],o.inputs['Surface']); return m
+def deep(layers,cut):
+    bpy.context.view_layer.update(); near=[o for a,b,o in depths() if b<cut and a>.05]; base=layers.get('',{})
+    return {**layers,'bg':{**base,'nocam':near},'near':dict(only=near,clear=True,mask=1)}
 if __name__=='__main__':
     n=sys.argv[1]; k=float(sys.argv[2]) if len(sys.argv)>2 else .3; spp=int(sys.argv[3]) if len(sys.argv)>3 else 16; want=sys.argv[4:]
     if n=='list': print(' '.join(SHOTS)); sys.exit()
     s=begin(); layers=SHOTS[n](); os.makedirs(WORK+'out',exist_ok=True); r=s.render
+    if '--depths' in want: bpy.context.view_layer.update(); [print(f'{d:7.2f} {e:7.2f} {o.name}') for d,e,o in sorted(depths(),key=lambda x:x[:2])]; sys.exit()
+    if n in DEEP and isinstance(layers,dict): layers=deep(layers,DEEP[n])
+    if os.environ.get('OR_PLAIN')!='1':   # Dec 23: dust in the air, and dirt in the corners (OR_PLAIN=1 renders the way it was before)
+        dirt(*DIRT.get(n.rstrip('0123456789'),(.3,.62)))
+        hz=HAZE.get(n,HAZE.get(n.rstrip('0123456789')))
+        if os.environ.get('OR_HAZE'): hz=tuple(float(x) if i!=1 else x for i,x in enumerate(os.environ['OR_HAZE'].split(',')))
+        if hz: haze(*hz)
     if layers:
         fl_=[o for o in s.objects if o.name.startswith('flame')]; fl_={'lamp':see(sum((fl_[0].matrix_world@V(c) for c in fl_[0].bound_box),V())/8)[:2]} if fl_ and (bpy.context.view_layer.update() or 1) else {}
         json.dump({'board':corners()['board'],**fl_,**MOVES,**layers.pop('at',{})},open(WORK+f'out/{n}.json','w'))
@@ -449,6 +478,7 @@ if __name__=='__main__':
         for o in allo:
             if only and o.type!='LIGHT' and o not in only: o.visible_camera=False
             if o in hide: o.hide_render=True
+            if o in L.get('nocam',()): o.visible_camera=False   # 'bg': what stands behind the near things; they still cast their shadows and light
             if L.get('catch') and o.type!='LIGHT' and o not in only and o not in L['catch']: o.hide_render=True   # their shadows are on the plate already
             if 'lights' in L and o.type=='LIGHT' and o.name.split('.')[0] not in L['lights']: o.hide_render=True
         for o in allo:
@@ -457,5 +487,9 @@ if __name__=='__main__':
         cr=L.get('crop'); r.use_border=bool(cr); r.use_crop_to_border=bool(cr)
         if cr: r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=cr[0],cr[2],1-cr[3],1-cr[1]
         if L.get('do'): L['do']()
+        vl=bpy.context.view_layer; keep=(c.samples,c.use_denoising,r.filter_size,s.view_settings.view_transform,s.view_settings.look,s.view_settings.exposure)
+        air=unhaze() if L.get('mask') else []
+        if L.get('mask'): vl.material_override=white(); c.samples=8; c.use_denoising=False; s.view_settings.view_transform='Standard'; s.view_settings.look='None'; s.view_settings.exposure=0
         r.filepath=WORK+f'out/{n}'+(f'.{name}' if name else '')+'.png'; bpy.ops.render.render(write_still=True)
+        rehaze(air); vl.material_override=None; c.samples,c.use_denoising,r.filter_size,s.view_settings.view_transform,s.view_settings.look,s.view_settings.exposure=keep
     print('RENDERED',n)
