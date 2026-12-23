@@ -288,6 +288,8 @@ function createWatch(opts){
     .map(r => ({ id: r.id, mode: r.mode, rated: r.info.rated, white: r.info.white, black: r.info.black, watching: r.n, started: r.startedAt }));
   return {
     wss, rooms, start, hello: (g, uid) => { const r = rooms.get(g.id); if (r) r.toPlayers(uid, status(r, r.ids.w === uid ? 'w' : 'b')); }, frame, emote, over, set, setAllowed, allows, list, delay,
+    // a player's game that anyone following them may watch now
+    canFollow: uid => { const r = playing.get(uid); return !!r && !r.over && !r.ended && forFollowers(r, uid); },
     listed: id => { const r = rooms.get(id); return !!r && r.state === 'listed'; },
     shutdown(){ clearInterval(timer); clearInterval(beat); for (const ws of wss.clients) ws.close(1012, 'restarting'); },
     close(){ clearInterval(timer); clearInterval(beat); for (const ws of wss.clients) ws.terminate(); wss.close(); },

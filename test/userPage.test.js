@@ -40,7 +40,8 @@ test('player profile page', async () => {
   const frRes = await fetch(base + '/friends');
   assert.equal(frRes.status, 200);
   const frHtml = await frRes.text();
-  assert.match(frHtml, /C2\.flag/);
+  assert.match(frHtml, /\/social\.js/);
+  assert.match(await (await fetch(base + '/social.js')).text(), /C2\.flag/);
   // account page has country display and profile form
   const accRes = await fetch(base + '/account');
   assert.equal(accRes.status, 200);

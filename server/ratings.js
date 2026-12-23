@@ -81,7 +81,8 @@ const gameRow = g => ({
 const GAME_SELECT = `SELECT g.*, w.username AS white_name, b.username AS black_name FROM games g
   JOIN users w ON w.id = g.white_id JOIN users b ON b.id = g.black_id`;
 
-function statsRouter(db){
+// people(): server/people.js, for whose friends may be seen
+function statsRouter(db, people = () => null){
   const r = express.Router();
   const mode = q => q === 'realtime' ? 'realtime' : 'turns';
   // everyone with games in this mode: accounts in the database, and the rest of the player community
@@ -114,7 +115,7 @@ function statsRouter(db){
       const f = db.prepare(`SELECT requester_id, accepted_at FROM friends WHERE (requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)`).get(me.id, u.id, u.id, me.id);
       if (f) friend = f.accepted_at ? 'friends' : f.requester_id === me.id ? 'sent' : 'received';
     }
-    const friends = db.prepare(`SELECT u.username FROM friends f JOIN users u ON u.id = CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END
+    const P = people(), friends = P && !P.showsFriends(me, u) ? [] : db.prepare(`SELECT u.username FROM friends f JOIN users u ON u.id = CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END
       WHERE (f.requester_id = ? OR f.addressee_id = ?) AND f.accepted_at IS NOT NULL ORDER BY u.username COLLATE NOCASE`).all(u.id, u.id, u.id).map(r => r.username);
     res.json({
       username: u.username, country: u.country, avatar: u.avatar, equipped_kit: u.equipped_kit, points: u.points,

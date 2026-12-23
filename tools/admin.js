@@ -5,6 +5,7 @@
 //   node tools/admin.js mark-bot <username>         games against this account are never rated
 //   node tools/admin.js grant-coins <username> <n>  add n Coins (negative takes them away) for testing the kit shop
 //   node tools/admin.js recompute-ratings           rebuild every rating from saved games (bot games don't count)
+//   node tools/admin.js reports                      what players reported, open ones first (the page /reports shows the same to an admin)
 //   node tools/admin.js list                         list accounts
 // Uses DB_PATH (default data/chess-two.db), the same as the site.
 'use strict';
@@ -34,6 +35,9 @@ if (cmd === 'make-admin'){
   db.prepare('UPDATE users SET username = ?, pass_hash = ?, is_admin = 0 WHERE id = ?').run(anon, '!', u.id);
   db.prepare('DELETE FROM sessions WHERE user_id = ?').run(u.id);
   db.prepare('DELETE FROM identities WHERE user_id = ?').run(u.id); // or Google would still open it
+  db.prepare('DELETE FROM people_messages WHERE from_id = ? OR to_id = ?').run(u.id, u.id); // what they wrote goes too
+  db.prepare('DELETE FROM friends WHERE requester_id = ? OR addressee_id = ?').run(u.id, u.id);
+  db.prepare('DELETE FROM people_invites WHERE user_id = ?').run(u.id);
   console.log(`${u.username} is removed; their games now show ${anon}.`);
 } else if (cmd === 'mark-bot'){
   const u = find();
@@ -49,10 +53,15 @@ if (cmd === 'make-admin'){
 } else if (cmd === 'recompute-ratings'){
   const r = require('../server/ratings.js').recomputeRatings(db);
   console.log(`Rebuilt ratings from ${r.games} games (${r.rated} rated).`);
+} else if (cmd === 'reports'){
+  for (const r of require('../server/people.js').listReports(db)){
+    console.log(`${r.done_at ? '(done) ' : ''}#${r.id}  ${r.about}: ${r.reason}, reported by ${r.by} on ${new Date(r.created_at).toLocaleString()}${r.people > 1 ? ` (${r.people} people have reported them)` : ''}${r.note ? '\n    ' + r.note.replace(/\n/g, '\n    ') : ''}`);
+    for (const c of r.context.slice(-8)) console.log(`      ${c.where === 'game' ? 'in a game' : 'message'}: ${c.text.replace(/\s+/g, ' ')}`);
+  }
 } else if (cmd === 'list'){
   for (const u of db.prepare('SELECT username, is_admin, is_bot, coins, games_turns + games_realtime AS games, created_at FROM users ORDER BY created_at').all())
     console.log(`${u.username}${u.is_admin ? ' (admin)' : ''}${u.is_bot ? ' (bot)' : ''}  ${u.games} games  ${u.coins} Coins  joined ${new Date(u.created_at).toLocaleDateString()}`);
 } else {
-  console.log('Usage: node tools/admin.js make-admin | reset-password | delete-account | mark-bot <username>, grant-coins <username> <n>, or recompute-ratings | list');
+  console.log('Usage: node tools/admin.js make-admin | reset-password | delete-account | mark-bot <username>, grant-coins <username> <n>, or recompute-ratings | reports | list');
   process.exit(cmd ? 1 : 0);
 }

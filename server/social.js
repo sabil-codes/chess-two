@@ -21,7 +21,8 @@ const LATER = 20 * 60 * 1000; // an answer of "after this game" keeps a challeng
 const ENDED = 60000;          // how long a finished challenge is still told to its sender
 const MAX_OPEN = 5; // challenges one player can have waiting at once
 
-// opts: elo(user, mode) -> their rating there, busy(user id) -> true while they are in an online game (both optional)
+// opts: elo(user, mode) -> their rating there, busy(user id) -> true while they are in an online game, problem(from, to) -> why
+// one can't challenge the other (server/people.js), or null. All optional.
 function createChallenges(now = Date.now, opts = {}){
   const all = new Map(); // id -> challenge
   const listeners = new Set();
@@ -45,6 +46,8 @@ function createChallenges(now = Date.now, opts = {}){
   function look(c){ clearTimeout(c.timer); c.timer = setTimeout(sweep, Math.max(0, c.expires - now()) + 50); c.timer.unref?.(); }
   return {
     view,
+    // what is open between two players, whoever sent it
+    between: (a, b) => { sweep(); return [...all.values()].filter(c => (c.status === 'pending' || c.status === 'accepted') && ((c.from.id === a && c.to.id === b) || (c.from.id === b && c.to.id === a))); },
     get: id => { sweep(); const c = all.get(id); return c && c.status !== 'expired' ? c : null; },
     forUser(uid){
       sweep();
@@ -59,6 +62,7 @@ function createChallenges(now = Date.now, opts = {}){
     },
     create(from, to, mode, rated, tc){
       sweep();
+      const no = opts.problem && opts.problem(from, to); if (no) return { code: 403, error: no };
       const open = [...all.values()].filter(c => c.from.id === from.id && c.status === 'pending');
       if (open.length >= MAX_OPEN) return { error: 'You already have ' + MAX_OPEN + ' challenges waiting. Cancel one first.' };
       const dup = open.find(c => c.to.id === to.id);
@@ -80,7 +84,8 @@ function createChallenges(now = Date.now, opts = {}){
   };
 }
 
-function socialRouter(db, challenges){
+// people: server/people.js, for who may reach whom and who is here
+function socialRouter(db, challenges, people){
   const r = express.Router();
   const byName = name => community.lookupUser(db, name);
   const bad = (res, code, error) => res.status(code).json({ error });
@@ -103,7 +108,7 @@ function socialRouter(db, challenges){
       rows.push({ username: p.username, elo_turns: p.elo_turns, elo_realtime: p.elo_realtime, country: p.country, avatar: p.avatar });
     }
     rows.sort((a, b) => a.username.toLowerCase().localeCompare(b.username.toLowerCase()));
-    res.json(rows);
+    res.json(req.user && people ? rows.filter(u => { const x = db.prepare('SELECT id FROM users WHERE username = ?').get(u.username); return !x || !people.blocks(x.id, req.user.id); }) : rows);
   });
 
   // ---- friends ----
@@ -112,12 +117,15 @@ function socialRouter(db, challenges){
     // community players answer friend requests after a little while
     db.prepare(`UPDATE friends SET accepted_at = ? WHERE requester_id = ? AND accepted_at IS NULL AND created_at < ?
       AND addressee_id IN (SELECT id FROM users WHERE is_bot = 1)`).run(Date.now(), me, Date.now() - 45000);
-    const rows = db.prepare(`SELECT f.requester_id, f.accepted_at, u.username, ROUND(u.elo_turns) AS elo_turns, ROUND(u.elo_realtime) AS elo_realtime, u.country, u.avatar
+    const rows = db.prepare(`SELECT f.requester_id, f.accepted_at, u.id, u.is_bot, u.username, ROUND(u.elo_turns) AS elo_turns, ROUND(u.elo_realtime) AS elo_realtime, u.country, u.avatar
       FROM friends f JOIN users u ON u.id = CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END
       WHERE f.requester_id = ? OR f.addressee_id = ? ORDER BY u.username COLLATE NOCASE`).all(me, me, me);
     const pick = x => ({ username: x.username, elo_turns: x.elo_turns, elo_realtime: x.elo_realtime, country: x.country || 'US', avatar: x.avatar || '' });
+    // status: see server/people.js statusFor; canWrite: they take messages; unread: messages from them you haven't opened
+    const games = people && people.playing(), un = people ? new Map(people.unread(me).map(r => [r.id, r.n])) : null;
+    const full = x => people ? Object.assign(pick(x), { status: people.statusFor(req.user, x, games), canWrite: !people.messageProblem(req.user, x), unread: un.get(x.id) || 0, muted: people.hushed(me, x.id) }) : pick(x);
     res.json({
-      friends: rows.filter(x => x.accepted_at).map(pick),
+      friends: rows.filter(x => x.accepted_at).map(full),
       incoming: rows.filter(x => !x.accepted_at && x.requester_id !== me).map(pick),
       outgoing: rows.filter(x => !x.accepted_at && x.requester_id === me).map(pick),
     });
@@ -129,11 +137,12 @@ function socialRouter(db, challenges){
     if (u.id === req.user.id) return bad(res, 400, 'That’s you.');
     const theirs = db.prepare('SELECT * FROM friends WHERE requester_id = ? AND addressee_id = ?').get(u.id, req.user.id);
     if (theirs){
-      if (!theirs.accepted_at) db.prepare('UPDATE friends SET accepted_at = ? WHERE requester_id = ? AND addressee_id = ?').run(Date.now(), u.id, req.user.id);
+      if (!theirs.accepted_at) db.prepare('UPDATE friends SET accepted_at = ?, told = 0 WHERE requester_id = ? AND addressee_id = ?').run(Date.now(), u.id, req.user.id);
       return res.json({ status: 'friends' });
     }
     const mine = db.prepare('SELECT * FROM friends WHERE requester_id = ? AND addressee_id = ?').get(req.user.id, u.id);
     if (mine) return res.json({ status: mine.accepted_at ? 'friends' : 'sent' });
+    const no = people && people.requestProblem(req.user, u); if (no) return bad(res, 403, no);
     const pending = db.prepare('SELECT COUNT(*) AS n FROM friends WHERE requester_id = ? AND accepted_at IS NULL').get(req.user.id).n;
     if (pending >= 50) return bad(res, 429, 'You have 50 friend requests waiting. Wait for some answers first.');
     db.prepare('INSERT INTO friends (requester_id, addressee_id, created_at) VALUES (?, ?, ?)').run(req.user.id, u.id, Date.now());
@@ -143,12 +152,15 @@ function socialRouter(db, challenges){
   r.delete('/friends/:name', requireUser, (req, res) => {
     const u = byName(req.params.name);
     if (!u) return bad(res, 404, 'No such player.');
+    const asked = db.prepare('SELECT 1 FROM friends WHERE requester_id = ? AND addressee_id = ? AND accepted_at IS NULL').get(u.id, req.user.id);
+    if (asked && people) people.declined(req.user.id, u.id); // so they can't ask again and again
     db.prepare('DELETE FROM friends WHERE (requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)').run(req.user.id, u.id, u.id, req.user.id);
     res.json({ status: 'none' });
   });
 
   // ---- challenges ----
-  r.get('/challenges', requireUser, (req, res) => res.json(challenges.forUser(req.user.id)));
+  // every open page asks this every few seconds, which is also how the site knows who is here; `social` is what else waits on you
+  r.get('/challenges', requireUser, (req, res) => { if (people) people.touch(req.user); res.json(Object.assign(challenges.forUser(req.user.id), people ? { social: people.brief(req.user) } : {})); });
   r.post('/challenges', requireUser, (req, res) => {
     const { to, mode, rated, tc } = req.body || {};
     if (!MODES.includes(mode)) return bad(res, 400, 'Pick turn-based, real-time or regular chess.');
@@ -160,7 +172,7 @@ function socialRouter(db, challenges){
     const own = mode === 'turns' && rated === false && tc && tc !== 'official' ? tc : null;
     if (own && !Object.hasOwn(CLOCKS, own)) return bad(res, 400, 'Pick one of the clocks.');
     const out = challenges.create(req.user, u, mode, rated !== false, mode === 'chess' ? tc : own);
-    if (out.error) return bad(res, 429, out.error);
+    if (out.error) return bad(res, out.code || 429, out.error);
     res.status(201).json(challenges.view(out.challenge));
   });
   r.post('/challenges/:id/:action', requireUser, (req, res) => {

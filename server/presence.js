@@ -53,12 +53,14 @@ function onlineNow(db, liveRef, t){
 }
 
 // games in progress around the world, for the map
+// A game between friends is theirs, and so is one of a player who doesn't want to be seen (shown(user id) is false): those
+// are not on the map.
 // `watch` (server/watch.js, optional) adds watch: <id> to the games anyone may watch
-function liveGames(liveRef, t, watch){
+function liveGames(liveRef, t, watch, shown = () => true){
   const games = community.liveGames(t);
   if (liveRef && liveRef.games){
     for (const g of liveRef.games.values()){
-      if (g.done) continue;
+      if (g.done || g.friend || g.boss || !shown(g.white.id) || !shown(g.black.id)) continue;
       const pa = placeOf(g.white.country, g.white.username), pb = placeOf(g.black.country, g.black.username);
       if (!pa || !pb) continue;
       games.push({ id: String(g.id).slice(0, 8), mode: g.mode, started: g.startedAt, watch: watch && watch.listed(g.id) ? g.id : undefined,
@@ -69,7 +71,7 @@ function liveGames(liveRef, t, watch){
   return games;
 }
 
-function presenceRouter(db, getLive, nowFn = Date.now, getWatch = () => null){
+function presenceRouter(db, getLive, nowFn = Date.now, getWatch = () => null, shown){
   const r = express.Router();
   // the list of who is online costs two dozen lookups and is the same for everyone, so one answer serves a few seconds of visitors
   let list = null, at = 0;
@@ -79,7 +81,7 @@ function presenceRouter(db, getLive, nowFn = Date.now, getWatch = () => null){
     const t = nowFn();
     res.set('Cache-Control', 'no-store');
     if (req.query.brief) return res.json({ online: onlineCount(liveRef, () => t) }); // the number in the top bar
-    res.json({ online: onlineCount(liveRef, () => t), players: players(liveRef, t), games: liveGames(liveRef, t, getWatch()) });
+    res.json({ online: onlineCount(liveRef, () => t), players: players(liveRef, t), games: liveGames(liveRef, t, getWatch(), shown) });
   });
   return r;
 }
