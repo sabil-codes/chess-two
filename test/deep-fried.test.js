@@ -76,6 +76,7 @@ test('kits, words and scenes: whole, within the limits, and nobody real', () => 
   assert.equal(R.KITS.length, 6); for (const k of R.KITS) for (const f of ['name', 'weapon', 'about']) assert.ok(k[f], k.id + ' has no ' + f);
   const all = L.all().concat(SC.SCRIPT.lines.map(l => l.x || l.text || ''), R.KITS.map(k => k.name + ' ' + k.about)).join('\n'); assert.ok(all.length > 5000);
   assert.ok(!/shapiro|kennedy|oswald|dallas|depot|grassy|skibidi toilet|tralalero|doritos|mountain dew|\bjew|muslim|immigra|\bgay\b|\btrans\b|\brace\b(?! car)|kill yourself|suicid|\bkys\b/i.test(all), 'a real person, brand, borrowed character or group');
+  assert.ok(!/\b(rizz|aura|skibidi|gyatt|mogged|no.?scope|mlg|420|unalived?|glazing|npc|so back|cooked|lock in|chopped|skill issue|crash.?out|bro)\b/i.test(all + fs.readFileSync(path.join(DIR, 'page.js'), 'utf8').replace(/'aura'|D\.aura/g, '')), 'internet slang: Yasseen had it taken out');
   assert.ok(!/—|–/.test(all), 'no dashes'); for (const e of R.ERAS) assert.ok(L.ERA[e.id].lines.length >= 5, e.id);
 });
 
@@ -85,6 +86,12 @@ test('every sound asked for exists, and none can pass the ceiling', () => {
   for (const f of ['page.js', 'world.js', 'hands.js', 'side.js', 'moves.js', 'scenes.js']) for (const m of fs.readFileSync(path.join(DIR, f), 'utf8').matchAll(/\bsfx\('(\w+)'/g)) assert.ok(has.has(m[1]), f + ' asks for ' + m[1]);
 });
 
+test('it stays calm: no pictures popping up, no colour splitting, few words over the board', () => {
+  const page = fs.readFileSync(path.join(DIR, 'page.js'), 'utf8'), fry = fs.readFileSync(path.join(DIR, 'fry.js'), 'utf8'), html = fs.readFileSync(path.join(ROOT, 'site/deep-fried.html'), 'utf8');
+  assert.ok(!/id="pops"|id="fries"/.test(html)); assert.ok(!/airhorn|vinethud|hitmarker|'wub'|'siren'/.test(page)); assert.match(fry, /vec3 c = at\(u\);/);
+  assert.ok((page.match(/\bcall\(/g) || []).length <= 12, 'a call over the board is for what changes the game; the rest goes in the list');
+});
+
 test('the page is served, its files exist, and low graphics asks for none of the 3D', async () => {
   const s = createApp({ dbPath: ':memory:' }).app.listen(0); await new Promise(r => s.once('listening', r)); const base = 'http://127.0.0.1:' + s.address().port;
   try {
@@ -92,6 +99,6 @@ test('the page is served, its files exist, and low graphics asks for none of the
     const page = fs.readFileSync(path.join(DIR, 'page.js'), 'utf8'), parts = JSON.parse(/PARTS = (\[[^\]]+\])/.exec(page)[1].replace(/'/g, '"'));
     for (const u of src.concat(parts, '/deep-fried.css')) { const r = await fetch(base + u); assert.equal(r.status, 200, u); await r.arrayBuffer(); }
     assert.ok(!src.some(u => /three|world|mobs|hands|side\.|moves|fry/.test(u)), 'the 3D is loaded only when a game starts');
-    assert.match(html, /flicker/); assert.match(html, /id="calm0"/); assert.match(html, /id="vol"/); assert.match(page, /prefers-reduced-motion/);
+    assert.match(html, /flickering/); assert.match(html, /id="calm0"/); assert.match(html, /id="vol"/); assert.match(page, /prefers-reduced-motion/);
   } finally { s.close(); s.closeAllConnections(); }
 });

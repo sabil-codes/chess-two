@@ -27,12 +27,12 @@
     { ask: 'The court admits a dream as evidence.', c: 'accused', def: 2, opts: [
       { o: 'Object: the ghost was not sworn in', g: -1, then: [
         { s: 'Judge', x: 'Sustained. The ghost may testify in person, in a manner of speaking.', c: 'judge', a: { judge: 'slam' }, f: 'gavel' },
-        { s: 'Prosecutor', x: 'The ghost declines. It has a canon event at three.', c: 'pros', a: { pros: 'shrug' } }] },
+        { s: 'Prosecutor', x: 'The ghost declines. It has a haunting at three.', c: 'pros', a: { pros: 'shrug' } }] },
       { o: 'Object: the pawn was asleep', g: 1, then: [
         { s: 'Judge', x: 'Overruled. Asleep is when a witness is most relaxed.', c: 'judge', a: { judge: 'slam' }, f: 'gavel' },
         { s: 'Accused', x: 'I was asleep too.', c: 'accused', a: { accused: 'shrug' } },
         { s: 'Judge', x: 'Then who was moving?', c: 'judgeClose', f: 'sting' }] },
-      { o: 'Say nothing. Let him cook', g: 1, then: [
+      { o: 'Say nothing', g: 1, then: [
         { s: 'Prosecutor', x: 'Let the record show that the accused said nothing. That is exactly what a witch would not say.', c: 'pros', a: { pros: 'count' }, f: 'sting' }] }] },
     { s: 'Prosecutor', x: 'Exhibit B: the touch test. If the victim recovers when touched, the toucher did it.', c: 'touch', a: { pros: 'count', accused: 'reach' }, do: 'touch' },
     { s: 'Juror', x: 'I wasn’t sick.', c: 'juror', a: { j1: 'shrug' }, f: 'boop' },
@@ -44,9 +44,9 @@
     { s: 'Clerk', x: 'Our expert in buoyancy says that density decides, and that it bills hourly.', c: 'duckWide', a: { clerk: 'read' } },
     { ask: 'How should the court measure the {P}?', c: 'table', do: 'bench', def: 1, opts: [
       { o: 'Weigh it against the duck', g: 0, then: [
-        { s: 'Clerk', x: 'The duck weighs 1.1 kilograms. The {P} weighs 6.7.', c: 'scale', do: 'scale', f: 'creak' },
-        { s: 'Prosecutor', x: 'Six. Seven. No scholar has ever found out what it means.', c: 'pros', a: { pros: 'sixseven' }, do: 'unscale' },
-        { s: 'Judge', x: 'The jury will stop doing the hands.', c: 'jurySix', a: { j0: 'sixseven', j1: 'sixseven', j2: 'sixseven' }, f: 'gavel' }] },
+        { s: 'Clerk', x: 'The duck weighs 1.1 kilograms. The {P} weighs 1.1 kilograms.', c: 'scale', do: 'scale', f: 'creak' },
+        { s: 'Prosecutor', x: 'The same as a duck. No further questions.', c: 'pros', a: { pros: 'slam' }, do: 'unscale' },
+        { s: 'Judge', x: 'The court notes that the scale is also a duck scale.', c: 'judge', a: { judge: 'shrug' }, f: 'gavel' }] },
       { o: 'Float test, with working', g: 1, then: [
         { s: 'Clerk', x: 'Displaced: 0.42 litres. Mass: 0.39 kilograms. Density: 929. Water: 1,000.', c: 'tank', do: 'tank', f: 'splash' },
         { s: 'Prosecutor', x: 'It floats. Explain that.', c: 'pros', a: { pros: 'point' } },
@@ -54,9 +54,9 @@
         { s: 'Judge', x: 'So is the jury. Careful.', c: 'judge', a: { judge: 'point' }, do: 'untank', f: 'murmur' }] },
       { o: 'Just ask the duck', g: -1, then: [
         { s: 'Duck', x: 'Quack.', c: 'duck', f: 'quack', d: 1.4 },
-        { s: 'Clerk', x: 'It says the method is chopped, the sample size is one, and nobody ran a control pond.', c: 'duckWide', a: { clerk: 'read' }, do: 'untank' },
-        { s: 'Prosecutor', x: 'Stop glazing the duck.', c: 'pros', a: { pros: 'slam' }, f: 'gavel' }] }] },
-    { s: 'Accused', x: 'I have stood in one spot for nine moves. My aura is zero. What spell is that?', c: 'accusedPush', a: { accused: 'plead' } },
+        { s: 'Clerk', x: 'It says the method is unsound, the sample size is one, and nobody ran a control pond.', c: 'duckWide', a: { clerk: 'read' }, do: 'untank' },
+        { s: 'Prosecutor', x: 'The duck is not a member of this court.', c: 'pros', a: { pros: 'slam' }, f: 'gavel' }] }] },
+    { s: 'Accused', x: 'I have stood in one spot for nine moves. I have not been thanked. What spell is that?', c: 'accusedPush', a: { accused: 'plead' } },
     { s: 'Juror', x: 'Development.', c: 'juror', d: 1.7 },
     { ask: 'Closing argument.', c: 'accused', def: 0, opts: [
       { o: 'Demand to face the ghost', g: -1, then: [
@@ -64,10 +64,10 @@
       { o: 'Blame the duck', g: 1, then: [
         { s: 'Duck', x: '…', c: 'duckPush', f: 'sting', d: 2.2 },
         { s: 'Clerk', x: 'The duck has retained counsel.', c: 'duckWide', a: { clerk: 'read' } },
-        { s: 'Accused', x: 'I’m cooked.', c: 'accused', a: { accused: 'hide' } }] },
-      { o: 'Lock in and confess to chess', g: -1, then: [
+        { s: 'Accused', x: 'I’m finished.', c: 'accused', a: { accused: 'hide' } }] },
+      { o: 'Confess to chess', g: -1, then: [
         { s: 'Accused', x: 'I confess. Every move I made was legal.', c: 'accusedPush', a: { accused: 'raise' }, f: 'gasp' },
-        { s: 'Prosecutor', x: 'You checked? That is crash-out behaviour.', c: 'pros', a: { pros: 'hide' } }] }] },
+        { s: 'Prosecutor', x: 'You checked? Nobody checks.', c: 'pros', a: { pros: 'hide' } }] }] },
   ];
   const GUILTY = [
     { s: 'Judge', x: 'Guilty, by eleven votes to one duck. The sentence is newt.', c: 'judgePush', a: { judge: 'slam' }, f: 'gavel' },
@@ -76,14 +76,14 @@
   ];
   const ACQUITTED = [
     { s: 'Judge', x: 'Not a witch. The court apologises in the amount of one health point.', c: 'judgePush', a: { judge: 'slam' }, f: 'gavel' },
-    { s: 'Accused', x: 'We are so back.', c: 'accused', a: { accused: 'cheer', j0: 'cheer', j1: 'cheer', j2: 'cheer' }, do: 'cheer', f: 'cheer' },
+    { s: 'Accused', x: 'I would like my nine moves back.', c: 'accused', a: { accused: 'cheer', j0: 'cheer', j1: 'cheer', j2: 'cheer' }, do: 'cheer', f: 'cheer' },
     { s: 'Clerk', x: 'Next case: the duck.', c: 'duckPush', a: { clerk: 'read' }, f: 'sting', d: 2.6 },
   ];
   const PUNDIT = [
     { s: 'Moderator', x: 'You’re watching Diagonally Speaking. Dexter Fianchetto will debate anyone who can reach this desk.', c: 'wide', a: { mod: 'raise' }, f: 'newsjingle' },
     { s: 'Dexter', x: 'Let’s say, hypothetically, for the sake of argument, that a knight wants to go forward. So why does it go two up and one over? I’m just asking questions.', c: 'dex', a: { dex: 'count' } },
     { s: 'Moderator', x: 'That’s how they move.', c: 'mod' },
-    { s: 'Dexter', x: 'Is it? Sixty-seven percent of knights have never completed a straight line. The other thirty-three didn’t answer my survey.', c: 'dexScreen', a: { dex: 'point' }, do: 'chart', f: 'whoosh' },
+    { s: 'Dexter', x: 'Is it? Seventy-two percent of knights have never completed a straight line. The other twenty-eight didn’t answer my survey.', c: 'dexScreen', a: { dex: 'point' }, do: 'chart', f: 'whoosh' },
     { s: 'Dexter', x: 'Rooks! Fifteen moves in a corner, zero output, then they castle and suddenly it’s “teamwork”.', c: 'dexClose', a: { dex: 'chop' } },
     { s: 'Moderator', x: 'I’m right here, Dexter.', c: 'modClose', a: { mod: 'slowturn' }, f: 'vinethud' },
     { s: 'Dexter', x: 'And pawns. A pawn reaches the last rank and puts “queen” on its CV. No interview. No references.', c: 'dex', a: { dex: 'count' } },
@@ -100,10 +100,10 @@
     { s: 'Dexter', x: 'Let’s say, hypothetically, that I’m not forked.', c: 'dexPush', a: { dex: 'chop' }, do: 'sweat' },
     { s: 'Knight', x: 'So which one are you keeping?', c: 'two', d: 2.2 },
     { s: 'Dexter', x: 'The mattress.', c: 'dexClose', d: 2.3, a: { dex: 'hide' }, f: 'sadhorn' },
-    { s: 'Moderator', x: 'That’s minus four thousand aura, live. Same desk tomorrow, same squares. He has no choice.', c: 'wideEnd', a: { mod: 'raise', kni: 'cheer' }, do: 'taken', f: 'newsjingle' },
+    { s: 'Moderator', x: 'That’s one bishop down, live. Same desk tomorrow, same squares. He has no choice.', c: 'wideEnd', a: { mod: 'raise', kni: 'cheer' }, do: 'taken', f: 'newsjingle' },
   ];
-  const CHAT = ['chat is this real', 'he’s so cooked', 'W knight', 'skill issue (geometry)', 'source?? his own survey', 'bro only sees 32 squares', 'mod rook aura +900', 'crash out incoming', 'nah he’d draw', 'toaster opening tbh',
-    'lock in dexter', 'the mattress is mid', 'this is a canon event', 'bishop lore goes hard', '67', 'L-shaped W', 'forked on his own stream', 'someone castle him'];
+  const CHAT = ['is this live?', 'he walked into that', 'good knight', 'that is just geometry', 'source: his own survey', 'he can only see 32 squares', 'the rook is very patient', 'here it comes', 'I had him winning this', 'strong opening, no middlegame',
+    'stay calm Dexter', 'the mattress looks firm', 'forked on his own show', 'my uncle is a bishop', 'can someone castle him', 'what is a CV', 'first time watching, is he ok', 'the mug is new'];
   const HEAD = { Clerk: 'clerk', Judge: 'judge', Accused: 'accused', Prosecutor: 'pros', Juror: 'j1', Moderator: 'mod', Dexter: 'dex', Knight: 'kni', 'Caller, a pawn': 'cp', 'Caller, a queen': 'cq', Duck: 'duck', Frog: 'frog', Newt: 'newt' };
   const PNAME = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
   const SCRIPT = { trial: { steps: TRIAL, guilty: GUILTY, acquitted: ACQUITTED, excuses: EXCUSE }, pundit: { steps: PUNDIT, chat: CHAT } };
@@ -321,11 +321,11 @@
     function screens(t) {
       let { g } = wall.userData; const W = 1024, H = 512, title = (s, y, sz, c) => { g.fillStyle = c || '#fff'; g.font = `800 ${sz}px "Chakra Petch",sans-serif`; g.fillText(s, W / 2, y); }; const k = g.createLinearGradient(0, 0, W, H); k.addColorStop(0, '#1a1040'); k.addColorStop(1, '#0c3a5a'); g.fillStyle = k; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 26; for (let i = -6; i < 14; i++) { g.beginPath(); g.moveTo(i * 110 + t * 20 % 110, 0); g.lineTo(i * 110 + 420 + t * 20 % 110, H); g.stroke(); } g.textAlign = 'center';
       if (set.view === 'title') { title('DIAGONALLY', 190, 132); title('SPEAKING', 310, 132, '#7ff0ff'); title('with Dexter Fianchetto', 392, 48, '#ff9ad8'); title('“One colour of square. Every opinion.”', 458, 34, '#c9d2ff'); }
-      else if (set.view === 'chart') { title('CAN KNIGHTS GO STRAIGHT?', 74, 54); const u = ease((set.vt || 0) / .8); for (const [x, v, c, s] of [[260, .67, '#ff5fae', '67% never'], [700, .33, '#5fe3ff', '33% no reply']]) { g.fillStyle = c; g.fillRect(x - 90, 420 - 300 * v * u, 260, 300 * v * u); g.fillStyle = '#fff'; g.font = '800 46px "Chakra Petch",sans-serif'; g.fillText(s, x + 40, 405 - 300 * v * u); } g.font = '500 28px "Chakra Petch",sans-serif'; g.fillStyle = '#c9d2ff'; g.fillText('Source: a survey by Dexter Fianchetto. n = 3. Margin of error: Dexter Fianchetto.', W / 2, 474); }
+      else if (set.view === 'chart') { title('CAN KNIGHTS GO STRAIGHT?', 74, 54); const u = ease((set.vt || 0) / .8); for (const [x, v, c, s] of [[260, .67, '#ff5fae', '72% never'], [700, .33, '#5fe3ff', '28% no reply']]) { g.fillStyle = c; g.fillRect(x - 90, 420 - 300 * v * u, 260, 300 * v * u); g.fillStyle = '#fff'; g.font = '800 46px "Chakra Petch",sans-serif'; g.fillText(s, x + 40, 405 - 300 * v * u); } g.font = '500 28px "Chakra Petch",sans-serif'; g.fillStyle = '#c9d2ff'; g.fillText('Source: a survey by Dexter Fianchetto. n = 3. Margin of error: Dexter Fianchetto.', W / 2, 474); }
       else if (set.view === 'sponsor') { title('CASTLE FIRM', 170, 120, '#e8f0c0'); title('Memory foam. No memory of losing.', 262, 46); title('CODE: BISHOPPAIR', 372, 70, '#ff9ad8'); title('Half a bishop off. Not a floatation device. Not a legal castling partner.', 456, 28, '#c9d2ff'); }
       else if (set.view === 'chat') { title('SQUARES VISITED', 84, 58); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const on = (i + j) % 2; g.fillStyle = on ? '#5fe3ff' : '#2a2140'; g.fillRect(180 + i * 42, 120 + j * 42, 40, 40); } g.textAlign = 'left'; g.fillStyle = '#5fe3ff'; g.font = '800 64px "Chakra Petch",sans-serif'; g.fillText('32: yes', 590, 240); g.fillStyle = '#b9a8e0'; g.fillText('32: never', 590, 330); g.fillStyle = '#fff'; g.font = '500 30px "Chakra Petch",sans-serif'; g.fillText('Career total, 1475 to now', 590, 392); }
-      else { title('FORKED', 230, 190, Math.sin(t * 5) > 0 ? '#ff5f6e' : '#ff9aa4'); title('Dexter  +  1 mattress', 330, 60); title('Engine evaluation: lol', 412, 42, '#c9d2ff'); }
-      wall.needsUpdate = true; g = chat.userData.g; g.fillStyle = '#0d0f1a'; g.fillRect(0, 0, 384, 640); g.fillStyle = '#20253a'; g.fillRect(0, 0, 384, 58); g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = '700 28px "Chakra Petch",sans-serif'; g.fillText('CHAT  ·  4,100 live', 18, 38); for (let i = 0; i < 10; i++) { const n = set.chatN - i; if (n < 0) continue; const y = 612 - i * 56; g.fillStyle = ['#ff8ad0', '#7ff0ff', '#ffd479', '#a6f08a', '#c0a6ff'][n % 5]; g.font = '700 21px "Chakra Petch",sans-serif'; g.fillText(['pawn_enjoyer', 'h_file_andy', 'en_passant67', 'rookmaxxer', 'zugzwang.irl'][n * 3 % 5], 18, y - 22); g.fillStyle = '#e6e9f5'; g.font = '500 23px "Chakra Petch",sans-serif'; g.fillText(CHAT[n * 7 % CHAT.length], 18, y + 2); } chat.needsUpdate = true;
+      else { title('FORKED', 230, 190, Math.sin(t * 5) > 0 ? '#ff5f6e' : '#ff9aa4'); title('Dexter  +  1 mattress', 330, 60); title('Engine evaluation: no', 412, 42, '#c9d2ff'); }
+      wall.needsUpdate = true; g = chat.userData.g; g.fillStyle = '#0d0f1a'; g.fillRect(0, 0, 384, 640); g.fillStyle = '#20253a'; g.fillRect(0, 0, 384, 58); g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = '700 28px "Chakra Petch",sans-serif'; g.fillText('CHAT  ·  4,100 live', 18, 38); for (let i = 0; i < 10; i++) { const n = set.chatN - i; if (n < 0) continue; const y = 612 - i * 56; g.fillStyle = ['#ff8ad0', '#7ff0ff', '#ffd479', '#a6f08a', '#c0a6ff'][n % 5]; g.font = '700 21px "Chakra Petch",sans-serif'; g.fillText(['pawn_enjoyer', 'h_file_harriet', 'en_passant', 'rook_on_a1', 'zugzwang'][n * 3 % 5], 18, y - 22); g.fillStyle = '#e6e9f5'; g.font = '500 23px "Chakra Petch",sans-serif'; g.fillText(CHAT[n * 7 % CHAT.length], 18, y + 2); } chat.needsUpdate = true;
     }
     set.tick = (dt, t) => {
       set.vt = (set.vt || 0) + dt; set.clock += dt; if (set.clock > (set.fast ? .28 : .6)) { set.clock = 0; set.chatN++; screens(t); }

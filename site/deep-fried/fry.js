@@ -1,5 +1,5 @@
 // site/deep-fried/fry.js: the last thing that happens to a frame. Draws one or two scenes into a high-range picture, adds
-// glow, turns it into screen colours, then deep fries it: sharpening, saturation, block noise, colour split and lens bulges.
+// glow, turns it into screen colours, then grades it: a little softer than life, a little grain. It used to be fried much harder; Yasseen asked for calm (Dec 22).
 // window.DFFry.create(T, renderer, {q, calm}) -> { render([{scene, camera, x, y, w, h}]), size(w, h), hit(k), bulge(u, v, k), update(dt), base }
 //   x, y, w, h are shares of the picture from the lower left corner. No full-screen flashes are ever made here.
 ;(function (root) {
@@ -16,21 +16,21 @@
       float h(vec2 q){ return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
       vec3 film(vec3 x){ x *= 0.92 / 0.6; x = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777) * x; vec3 a = x * (x + 0.0245786) - 0.000090537, b = x * (0.983729 * x + 0.4329510) + 0.238081; x = a / b; return pow(clamp(mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602) * x, 0.0, 1.0), vec3(1.0 / 2.2)); }
       vec2 bulge(vec2 u, vec3 b){ vec2 d = (u - b.xy) * vec2(asp, 1.0); float r = length(d), R = 0.22; if (r > R || b.z < 0.01) return u; float s = r / R; return b.xy + (u - b.xy) * mix(1.0, s * s, b.z * 0.7); }
-      vec3 at(vec2 u){ return film(texture2D(t, u).rgb + texture2D(g, u).rgb * 0.55); }
+      vec3 at(vec2 u){ return film(texture2D(t, u).rgb + texture2D(g, u).rgb * 0.26); }
       void main(){
         vec2 u = bulge(bulge(v, b0), b1); float f = clamp(k, 0.0, 1.0);
-        vec2 cell = floor(u / (p * 12.0)); float tick = floor(uT * 8.0); if (h(cell + tick) < f * f * 0.10) u = (cell + 0.5) * p * 12.0; // a lost block
-        vec2 e = (u - 0.5) * f * 0.012; vec3 c = vec3(at(u + e).r, at(u).g, at(u - e).b);
-        vec3 s = (at(u + vec2(p.x, 0.0) * 1.5) + at(u - vec2(p.x, 0.0) * 1.5) + at(u + vec2(0.0, p.y) * 1.5) + at(u - vec2(0.0, p.y) * 1.5)) * 0.25; c += (c - s) * (0.35 + f * 2.6); // crisp
-        float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(l), c, 1.08 + f * 1.1); c = (c - 0.5) * (1.03 + f * 0.55) + 0.5 + f * vec3(0.05, 0.012, -0.05);
-        c += (h(floor(v / p / 2.0) + tick) - 0.5) * f * 0.16; float n = mix(64.0, 7.0, f * f); c = mix(c, floor(c * n + 0.5) / n, f * 0.75);
-        vec2 w = v - 0.5; c *= 1.0 - 0.45 * smoothstep(0.35, 0.95, length(w * vec2(min(asp, 1.2), 1.0)) * 1.2); gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }`, U);
+        vec2 cell = floor(u / (p * 12.0)); float tick = floor(uT * 8.0);
+        vec3 c = at(u);
+        vec3 s = (at(u + vec2(p.x, 0.0) * 1.5) + at(u - vec2(p.x, 0.0) * 1.5) + at(u + vec2(0.0, p.y) * 1.5) + at(u - vec2(0.0, p.y) * 1.5)) * 0.25; c += (c - s) * 0.18; // crisp
+        float l = dot(c, vec3(0.3, 0.59, 0.11)); c = mix(vec3(l), c, 0.84); c = (c - 0.5) * 0.97 + 0.5 + f * 0.03;
+        c += (h(floor(v / p) + tick) - 0.5) * 0.012;
+        vec2 w = v - 0.5; c *= 1.0 - 0.28 * smoothstep(0.4, 1.0, length(w * vec2(min(asp, 1.2), 1.0)) * 1.2); gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }`, U);
     const copy = mat('varying vec2 v; uniform sampler2D t; void main(){ gl_FragColor = vec4(texture2D(t, v).rgb, 1.0); }', { t: { value: null } });
-    const F = { base: .15, k: 0, w: 4, h: 4 }; let turn = 0;
+    const F = { base: 0, k: 0, w: 4, h: 4 }; 
     const pass = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(sc, cam); };
     F.size = (w, h) => { F.w = w; F.h = h; main.setSize(w, h); a.setSize(Math.max(4, w >> 2), Math.max(4, h >> 2)); b.setSize(Math.max(4, w >> 2), Math.max(4, h >> 2)); U.p.value.set(1 / w, 1 / h); U.asp.value = w / h; };
-    F.hit = k => { F.k = Math.max(F.k, calm() ? k * .3 : k); };
-    F.bulge = (u, v, k) => { if (calm()) return; const b = turn++ % 2 ? U.b1 : U.b0; b.value.set(u, v, k); };
+    F.hit = k => { F.k = Math.max(F.k, calm() ? 0 : k * .4); };
+    F.bulge = () => {}; // the lens bulges are gone (Dec 22: too much)
     F.update = dt => { F.k *= Math.exp(-2.4 * dt); U.uT.value += dt; U.k.value = Math.min(1, (calm() ? F.base * .4 : F.base) + F.k); for (const x of [U.b0, U.b1]) x.value.z *= Math.exp(-3 * dt); };
     F.render = views => {
       // each scene has its own picture: sharing a smoothed one between two views loses the first on phones

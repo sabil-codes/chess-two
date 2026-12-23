@@ -1,5 +1,6 @@
-// site/deep-fried/sound.js: every noise in Deep Fried Chess, made in code. The one place on the site that is loud on purpose,
-// so it has its own sound context, its own volume, and stops with the page. "Blown out" is distortion, not level: all of
+// site/deep-fried/sound.js: every noise in Deep Fried Chess, made in code. It has its own sound
+// context, its own volume, and stops with the page. It used to be blown out; Yasseen asked for fewer and softer noises
+// (Dec 22), so the cues are few (page.js), at most three start within a third of a second, and one kind can't repeat at once. All of
 // it goes through a soft clipper, a low-pass at 7 kHz and a hard ceiling of CEILING, so no sample can ever be louder.
 // window.DFSound.create(audioContext, destination) -> { play(name, o, when), music(era|null, when), run(until), volume(v), CEILING }
 //   o: { k: strength 0-1, pan: -1..1, who }. when: seconds on the context's clock (default now), so a film can be rendered offline.
@@ -9,8 +10,8 @@
   const curve = (f, n) => { const a = new Float32Array(n || 2049); for (let i = 0; i < a.length; i++) a[i] = f(i / (a.length - 1) * 2 - 1); return a; };
   function create(ac, dest) {
     const out = ac.createGain(), clip = ac.createWaveShaper(), low = ac.createBiquadFilter(), top = ac.createWaveShaper(), mix = ac.createGain(), mus = ac.createGain(), hp = ac.createBiquadFilter();
-    clip.curve = curve(x => Math.tanh(x * 3.2) * .8); clip.oversample = '2x'; low.type = 'lowpass'; low.frequency.value = 7000; low.Q.value = .3; hp.type = 'highpass'; hp.frequency.value = 28;
-    top.curve = curve(x => Math.max(-CEILING, Math.min(CEILING, x * .62))); mix.gain.value = .9; mus.gain.value = .34; out.gain.value = .6;
+    clip.curve = curve(x => Math.tanh(x * 1.25) * .8); clip.oversample = '2x'; low.type = 'lowpass'; low.frequency.value = 4200; low.Q.value = .3; hp.type = 'highpass'; hp.frequency.value = 28;
+    top.curve = curve(x => Math.max(-CEILING, Math.min(CEILING, x * .62))); mix.gain.value = .9; mus.gain.value = .2; out.gain.value = .6;
     mus.connect(mix); mix.connect(clip); clip.connect(low); low.connect(hp); hp.connect(top); top.connect(out); out.connect(dest || ac.destination);
     const nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); { const d = nb.getChannelData(0); let s = 1; for (let i = 0; i < d.length; i++) { s = (s * 16807) % 2147483647; d[i] = s / 1073741823.5 - 1; } }
     let to = mix;
@@ -43,25 +44,25 @@
       siren: (t, v) => { for (let i = 0; i < 3; i++) { tone(t + i * .9, 220, 415, .5, 'sawtooth', v * .4, .05); tone(t + i * .9 + .5, 415, 220, .4, 'sawtooth', v * .4, .02); } }, rumble: (t, v) => { noise(t, 6.5, 60, 190, .5, v * 1.4, 4.5, 'lowpass'); tone(t, 34, 52, 6.5, 'sawtooth', v * .5, 4); }, select: (t, v) => tone(t, 180, 240, .07, 'triangle', v * .7), drop: (t, v) => { tone(t, 140, 70, .12, 'sine', v); noise(t, .05, 700, 300, 1.5, v * .8); }, capture: (t, v) => { bang(t, v * 1.2, .8); noise(t + .03, .2, 1700, 400, 1, v * .6); }, check: (t, v) => { horn(t, 311, .16, v * .8); horn(t + .2, 233, .5, v * .9); }, mate: (t, v) => { bang(t, v * 1.5, 2.5); [196, 233, 294, 392].forEach((f, i) => horn(t + .3 + i * .17, f, i === 3 ? 1.8 : .15, v)); }, flag: (t, v) => { [294, 392, 494].forEach((f, i) => horn(t + i * .1, f, i === 2 ? .5 : .09, v * .8)); }, coin: (t, v) => { tone(t, 494, 494, .08, 'square', v * .4); tone(t + .08, 659, 659, .3, 'square', v * .4); }, good: (t, v) => { tone(t, 392, 523, .09, 'square', v * .5); bang(t, v * .4, .2); }, bad: (t, v) => tone(t, 150, 90, .2, 'sawtooth', v * .6), engine: (t, v) => { for (let i = 0; i < 8; i++) tone(t + i * .5, 58 + i % 3 * 9, 84 + i % 3 * 9, .5, 'sawtooth', v * .4, .05); }, wub: (t, v) => { const o = ac.createOscillator(), f = ac.createBiquadFilter(), l = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = 55; f.type = 'lowpass'; f.Q.value = 9; f.frequency.value = 500; l.frequency.value = 7; g.gain.value = 420; l.connect(g); g.connect(f.frequency); o.connect(f); f.connect(env(t, .02, 1.6, v)); o.start(t); l.start(t); o.stop(t + 1.8); l.stop(t + 1.8); },
       revive: (t, v) => { [196, 247, 294, 392].forEach((f, i) => tone(t + i * .09, f, f, .5, 'triangle', v * .6)); }, noammo: (t, v) => noise(t, .04, 900, 500, 3, v),
     };
-    const last = {};
-    function play(name, o, when) { const f = S[name]; if (!f) return false; o = o || {}; const t = when === undefined ? ac.currentTime + .005 : when; if (t - (last[name] === undefined ? -9 : last[name]) < .03) return true; last[name] = t; const p = ac.createStereoPanner ? ac.createStereoPanner() : null; if (p) { p.pan.value = Math.max(-.7, Math.min(.7, o.pan || 0)); p.connect(mix); to = p; } try { f(t, (o.k === undefined ? .8 : o.k) * .8, o); } finally { to = mix; } return true; }
+    const last = {}, GAP = { roar: 6, trumpet: 6, growl: 6, theremin: 8, drop: .12, talk: .03, whoosh: .4, thud: .5, punch: .25, prompt: .1, good: .1, bad: .1, select: .1 }; let recent = [];
+    function play(name, o, when) { const f = S[name]; if (!f) return false; o = o || {}; const t = when === undefined ? ac.currentTime + .005 : when; if (t - (last[name] === undefined ? -9 : last[name]) < (GAP[name] === undefined ? .8 : GAP[name])) return true; if (name !== 'talk') { recent = recent.filter(x => t - x < .33 && x <= t); if (recent.length >= 3 && !o.must) return true; recent.push(t); } last[name] = t; const p = ac.createStereoPanner ? ac.createStereoPanner() : null; if (p) { p.pan.value = Math.max(-.7, Math.min(.7, o.pan || 0)); p.connect(mix); to = p; } try { f(t, (o.k === undefined ? .8 : o.k) * .62, o); } finally { to = mix; } return true; }
 
     // ---------- the music: one bar at a time. Written here; nothing is sampled or borrowed. ----------
     const M = { // bpm, root note, scale steps of the tune (null: rest), bass per beat, drums
-      dino: { bpm: 104, root: 41, tune: [0, null, null, 3, null, 0, null, null, 5, null, 3, null, 0, null, -2, null], bass: [0, 0, -2, 3], k: [0, 3, 8, 11, 14], s: [4, 12], tom: [6, 7, 10, 15], wave: 'sawtooth', oct: 12 },
-      ice: { bpm: 92, root: 45, tune: [0, null, 7, null, 12, null, 7, null, 3, null, 10, null, 7, null, null, null], bass: [0, 0, -4, -2], k: [0, 10], s: [8], tom: [], wave: 'triangle', oct: 12 },
-      medieval: { bpm: 118, root: 38, tune: [0, null, 2, 3, null, 2, 0, null, 7, null, 5, 3, null, 2, -2, null], bass: [0, 5, 3, -2], k: [0, 6, 8, 14], s: [4, 12], tom: [2, 10], wave: 'square', oct: 24 },
-      modern: { bpm: 140, root: 37, tune: [0, null, 0, 3, null, 0, 7, null, 0, null, 6, 5, null, 3, 0, null], bass: [0, 0, 3, -2], k: [0, 3, 6, 8, 11, 14], s: [4, 12], tom: [], wave: 'cow', oct: 24 },
-      heat: { bpm: 160, root: 36, tune: [0, 6, null, 1, 0, null, 6, 13, null, 1, 0, null, 6, null, 8, 7], bass: [0, 1, 6, 1], k: [0, 2, 4, 6, 8, 10, 12, 14], s: [4, 12, 15], tom: [3, 7, 11], wave: 'cow', oct: 24 },
+      dino: { bpm: 84, root: 41, tune: [0, null, null, 3, null, 0, null, null, 5, null, 3, null, 0, null, -2, null], bass: [0, 0, -2, 3], k: [0, 8], s: [], tom: [6, 14], wave: 'triangle', oct: 12 },
+      ice: { bpm: 72, root: 45, tune: [0, null, 7, null, 12, null, 7, null, 3, null, 10, null, 7, null, null, null], bass: [0, 0, -4, -2], k: [0], s: [], tom: [], wave: 'triangle', oct: 12 },
+      medieval: { bpm: 88, root: 38, tune: [0, null, 2, 3, null, 2, 0, null, 7, null, 5, 3, null, 2, -2, null], bass: [0, 5, 3, -2], k: [0, 8], s: [], tom: [10], wave: 'triangle', oct: 24 },
+      modern: { bpm: 92, root: 37, tune: [0, null, 0, 3, null, 0, 7, null, 0, null, 6, 5, null, 3, 0, null], bass: [0, 0, 3, -2], k: [0, 8], s: [12], tom: [], wave: 'triangle', oct: 24 },
+      heat: { bpm: 76, root: 36, tune: [0, 6, null, 1, 0, null, 6, 13, null, 1, 0, null, 6, null, 8, 7], bass: [0, 1, 6, 1], k: [0], s: [], tom: [8], wave: 'triangle', oct: 24 },
     };
     let song = null, step = 0, next = 0; const hz = n => 440 * Math.pow(2, (n - 69) / 12);
     function bar16(t) { const m = M[song], s = step % 16, b = Math.floor(step / 4) % 4, d = 60 / m.bpm / 4, big = Math.floor(step / 64) % 4; to = mus;
-      if (m.k.includes(s)) kick(t, 1.3); if (m.s.includes(s)) { noise(t, .16, 1300, 500, .7, .9); tone(t, 190, 120, .1, 'triangle', .6); } if (s % 2) noise(t, .03, 3200, 2600, 3, .22); if (m.tom.includes(s)) tone(t, 130 - s * 3, 62, .2, 'sine', .9);
-      const f = hz(m.root + m.bass[b]); if (s % 4 !== 1) { tone(t, f * 1.02, f, d * 1.5, 'sawtooth', .34); tone(t, f / 2, f / 2, d * 1.6, 'sine', .6); }
-      const n = m.tune[s]; if (n !== null && big !== 3) { const h = hz(m.root + m.oct + n + (big === 2 ? 5 : 0)); if (m.wave === 'cow') { tone(t, h * 2, h * 2, .16, 'square', .2); tone(t, h * 2.96, h * 2.96, .12, 'square', .12); } else { tone(t, h, h, d * 2.2, m.wave, .26, .01); tone(t, h * 1.5, h * 1.5, d * 2, 'sine', .1, .01); } }
+      if (m.k.includes(s)) kick(t, .7); if (m.s.includes(s)) { noise(t, .12, 900, 400, .7, .35); tone(t, 190, 120, .1, 'triangle', .6); } if (m.tom.includes(s)) tone(t, 130 - s * 3, 62, .2, 'sine', .9);
+      const f = hz(m.root + m.bass[b]); if (s % 4 !== 1) { tone(t, f, f, d * 1.8, 'triangle', .3); tone(t, f / 2, f / 2, d * 1.6, 'sine', .6); }
+      const n = m.tune[s]; if (n !== null && big !== 3) { const h = hz(m.root + m.oct + n + (big === 2 ? 5 : 0)); { tone(t, h, h, d * 2.2, m.wave, .26, .01); tone(t, h * 1.5, h * 1.5, d * 2, 'sine', .1, .01); } }
       to = mix; step++; next += d; }
     const A = { CEILING, play, names: Object.keys(S), music(id, when) { song = M[id] ? id : null; step = 0; next = when === undefined ? ac.currentTime + .1 : when; }, run(until) { const u = until === undefined ? ac.currentTime + .25 : until; if (song && next < u - 4 && until === undefined) next = u; let g = 0; while (song && next < u && g++ < 4000) bar16(next); },
-      duck(k) { mus.gain.setTargetAtTime(.34 * k, ac.currentTime, .2); }, volume(v) { out.gain.setTargetAtTime ? out.gain.setTargetAtTime(v * v * 1.6, ac.currentTime, .02) : out.gain.value = v * v * 1.6; }, out };
+      duck(k) { mus.gain.setTargetAtTime(.2 * k, ac.currentTime, .2); }, volume(v) { out.gain.setTargetAtTime ? out.gain.setTargetAtTime(v * v * 1.6, ac.currentTime, .02) : out.gain.value = v * v * 1.6; }, out };
     return A;
   }
   return { create, CEILING };

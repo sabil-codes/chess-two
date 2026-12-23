@@ -35,7 +35,7 @@
   // Mobs. r: size in squares. act: seconds between attacks.
   const MOBS = {
     raptor: { hp: 2, speed: 1.1, r: .3, act: 5, name: 'Velociraptor' },
-    trex: { hp: 7, speed: .5, r: .62, act: 9, name: 'Tyrannosaurus Rekt' },
+    trex: { hp: 7, speed: .5, r: .62, act: 9, name: 'Tyrannosaurus' },
     ptero: { hp: 1, speed: 1.6, r: .4, act: 7, fly: 1, name: 'Pteranodon' },
     saber: { hp: 3, speed: 1.4, r: .4, act: 6, name: 'Saber-toothed cat' },
     mammoth: { hp: 9, speed: .55, r: .7, act: 9, name: 'Woolly mammoth' },
@@ -45,16 +45,16 @@
     grey: { hp: 2, speed: .9, r: .28, act: 7, name: 'Grey alien' },
     ufo: { hp: 10, speed: .9, r: .75, act: 5, fly: 1, name: 'Mothership' },
     drone: { hp: 1, speed: 1.7, r: .3, act: 6, fly: 1, name: 'Delivery drone' },
-    scooter: { hp: 2, speed: 2.4, r: .34, act: 4, name: 'Rental scooter guy' },
+    scooter: { hp: 2, speed: 2.4, r: .34, act: 4, name: 'Rental scooter rider' },
   };
   const DINO = { raptor: 1, trex: 1, ptero: 1 };
 
   const KITS = [
-    { id: 'montage', name: 'The Montage', weapon: 'No-Scope .420', kind: 'snipe', dmg: 2, blast: .34, shots: 1, spread: .1, eta: .12, grap: 0, about: 'One bullet. Three sixties. Zero scopes. Two damage.' },
-    { id: 'basement', name: 'Basement Dweller', weapon: 'Lag Hose', kind: 'spray', dmg: .5, blast: .3, shots: 7, spread: .55, eta: .3, grap: -.12, about: 'Seven small bullets with 400 ms of ping. Bruises easily.' },
-    { id: 'boomer', name: 'Weekend Dad', weapon: 'Boomer Stick', kind: 'boom', dmg: 1, blast: .95, shots: 1, spread: .25, eta: .2, grap: .06, about: 'Hits everything within a square. Asks who touched the thermostat.' },
+    { id: 'montage', name: 'The Marksman', weapon: 'Long Rifle', kind: 'snipe', dmg: 2, blast: .34, shots: 1, spread: .1, eta: .12, grap: 0, about: 'One bullet. A very long walk to collect it. Two damage.' },
+    { id: 'basement', name: 'The Night Shift', weapon: 'Nail Gun', kind: 'spray', dmg: .5, blast: .3, shots: 7, spread: .55, eta: .3, grap: -.12, about: 'Seven nails, one of them on target. Bruises easily.' },
+    { id: 'boomer', name: 'Weekend Dad', weapon: 'Garage Shotgun', kind: 'boom', dmg: 1, blast: .95, shots: 1, spread: .25, eta: .2, grap: .06, about: 'Hits everything within a square. Asks who touched the thermostat.' },
     { id: 'gym', name: 'Leg Day Skipper', weapon: 'Thrown Kettlebell', kind: 'bell', dmg: 1, blast: .5, shots: 1, spread: .15, eta: .8, grap: .3, about: 'Best grappler in the game. Shoves what it hits.' },
-    { id: 'vape', name: 'Cloud Wizard 420', weapon: 'Fog Machine', kind: 'cloud', dmg: 0, blast: 1.25, shots: 1, spread: .2, eta: .9, grap: 0, about: 'Everyone in the cloud forgets what they were doing. Sleeps a turn.' },
+    { id: 'vape', name: 'The Stagehand', weapon: 'Fog Machine', kind: 'cloud', dmg: 0, blast: 1.25, shots: 1, spread: .2, eta: .9, grap: 0, about: 'Everyone in the cloud forgets what they were doing. Sleeps a turn.' },
     { id: 'quant', name: 'The Quant', weapon: 'Closed-Form Mortar', kind: 'mortar', dmg: 2, blast: 1.05, shots: 1, spread: .3, eta: 2.1, grap: -.05, about: 'Solves the trajectory analytically. Forgets the wind.' },
   ];
   const kitOf = id => KITS.find(k => k.id === id) || KITS[0];
@@ -279,7 +279,7 @@
       emit('turn', { side: s }); const c = !!st.check[s]; if (c && !wasCheck[s]) emit('check', { side: s }); wasCheck[s] = c; wasCheck[other(s)] = false;
       const m = z => alive(z).reduce((a, p) => a + (p.type === 'k' ? 0 : VAL[p.type]), 0), w = m('w'), b = m('b');
       if (!w && !b) G.endGame('draw', 'Two kings, no pieces. They went for brunch.');
-      else if (D.plies >= 200) G.endGame(w === b ? 'draw' : w > b ? 'w' : 'b', 'The server closed. The side with more material keeps the lobby.');
+      else if (D.plies >= 200) G.endGame(w === b ? 'draw' : w > b ? 'w' : 'b', 'The server closed. The side with more material keeps the board.');
     }
 
     // ---------- capture the flag and bounties ----------
@@ -293,7 +293,7 @@
     }
     function dropFlag(p) { p.df.flag = false; if (!D.ctf) return; const f = D.ctf[other(p.side)]; f.by = null; f.x = clamp(p.x, .6, 7.4); f.y = clamp(p.y, .6, 7.4); emit('flagdrop', { p, x: f.x, y: f.y }); }
     function endCtf(winner) { for (const p of G.pieces) p.df.flag = false; D.ctf = null; emit('ctf', { on: false, winner: winner || null }); }
-    function bounty() { for (const s of ['w', 'b']) { const l = alive(s).filter(p => p.type !== 'k' && p.type !== 'p'); if (!l.length || D.bounty[s] && D.bounty[s].alive) continue; const p = pick(l); D.bounty[s] = p; p.df.bounty = pick([420, 690, 1337, 6700, 4100]); emit('bounty', { p, n: p.df.bounty }); } }
+    function bounty() { for (const s of ['w', 'b']) { const l = alive(s).filter(p => p.type !== 'k' && p.type !== 'p'); if (!l.length || D.bounty[s] && D.bounty[s].alive) continue; const p = pick(l); D.bounty[s] = p; p.df.bounty = pick([400, 700, 1000, 2500, 4100]); emit('bounty', { p, n: p.df.bounty }); } }
 
     // ---------- the show, in order ----------
     const once = (k, at, f) => { if (!D.seen[k] && D.progress() >= at) { D.seen[k] = 1; if (at < D.skip) return false; f(); return true; } return false; };

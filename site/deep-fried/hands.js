@@ -204,9 +204,9 @@
   const LOOKS = {
     // a gamer hoodie, ribbed cuff, two loud stripes
     w: { id: 'hoodie', tint: [1.0, .97, .94], age: .75, shape: d => [d < .5 ? .335 + .02 * Math.sin(Math.min(d, .5) * 6.28) : Math.min(.5, .345 + (d - .5) * .12 + .05 * (1 - Math.exp(-(d - .5) * 9))), .8 + Math.min(.15, d * .06)],
-      cloth: `float cuff = 1. - smoothstep(.030, .034, along); vec3 c = vec3(.055, .058, .072); float st = smoothstep(.02, .0, abs(abs(vS.x - .5) - .055) - .022); vec3 lime = vec3(.35, .95, .04);
+      cloth: `float cuff = 1. - smoothstep(.030, .034, along); vec3 c = vec3(.055, .058, .072); float st = smoothstep(.02, .0, abs(abs(vS.x - .5) - .055) - .022); vec3 lime = vec3(.34, .36, .30);
         float rib = .5 + .5 * sin(across * 46.), kn = sin(across * 190.) * sin(along * 1500.); float far = clamp(1.2 - w1 * 1700., 0., 1.);
-        c = mix(c * (1. + .25 * kn * far), lime * (.8 + .1 * kn * far), st * (1. - cuff)); c = mix(c, vec3(.35, .95, .04) * (.35 + .55 * rib), cuff); ht = cuff * rib * .022 + (1. - cuff) * kn * .0009 * far; diffuseColor.rgb = c;` },
+        c = mix(c * (1. + .25 * kn * far), lime * (.8 + .1 * kn * far), st * (1. - cuff)); c = mix(c, vec3(.34, .36, .30) * (.35 + .55 * rib), cuff); ht = cuff * rib * .022 + (1. - cuff) * kn * .0009 * far; diffuseColor.rgb = c;` },
     // a suit nobody asked for: white shirt cuff, navy pinstripes
     b: { id: 'suit', tint: [.80, .70, .64], age: 1, shape: d => [d < .3 ? .33 : Math.min(.52, .39 + (d - .3) * .1), .82 + Math.min(.14, d * .06)],
       cloth: `float sh = 1. - smoothstep(.0185, .0195, along); vec3 c = vec3(.016, .022, .062); float pin = smoothstep(.10, .04, abs(fract(vS.x * 15.) - .5)), tw = sin(across * 150. + along * 1700.), far = clamp(1.3 - w1 * 1000., 0., 1.);
@@ -219,13 +219,13 @@
     let map = null; // a sheet of stickers and a watch face; the corner at 0,0 is plain white
     if (typeof document !== 'undefined') { const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 512, 512);
       const box = (i, bg, f) => { const X = (i % 4) * 128, Y = Math.floor(i / 4) * 128; x.save(); x.translate(X, Y); x.beginPath(); x.rect(2, 2, 124, 124); x.clip(); x.fillStyle = bg; x.fillRect(0, 0, 128, 128); x.textAlign = 'center'; x.textBaseline = 'middle'; f(); x.restore(); }, t = (s, y, px, col, line) => { x.font = `900 ${px}px Impact, "Arial Black", sans-serif`; if (line) { x.lineWidth = 7; x.strokeStyle = line; x.strokeText(s, 64, y); } x.fillStyle = col; x.fillText(s, 64, y); };
-      box(1, '#08130c', () => { x.font = '700 58px monospace'; x.fillStyle = '#4dff7a'; x.fillText('4:20', 64, 58); x.font = '700 17px monospace'; x.fillText('DAY 69  BPM 210', 64, 100); });
-      box(2, '#e8ff1a', () => { t('420', 48, 58, '#111'); t('NO SCOPE', 96, 25, '#d0021b'); });
-      box(3, '#ff2e88', () => { t('W', 66, 110, '#fff', '#111'); });
-      box(4, '#1ad1ff', () => { t('SKILL', 42, 40, '#fff', '#111'); t('ISSUE', 90, 40, '#ffe600', '#111'); });
+      box(1, '#08130c', () => { x.font = '700 58px monospace'; x.fillStyle = '#b8d8c0'; x.fillText('4:21', 64, 58); x.font = '700 17px monospace'; x.fillText('BPM 71', 64, 100); });
+      box(2, '#d8d0b0', () => { t('No. 4', 64, 40, '#111'); });
+      box(3, '#8a4a58', () => { t('W', 66, 110, '#fff', '#111'); });
+      box(4, '#a8b8c0', () => { t('THIS', 42, 40, '#111'); t('END', 90, 40, '#111'); });
       box(5, '#111', () => { x.strokeStyle = '#ff2020'; x.lineWidth = 6; x.beginPath(); x.arc(64, 64, 40, 0, 7); x.moveTo(64, 8); x.lineTo(64, 120); x.moveTo(8, 64); x.lineTo(120, 64); x.stroke(); });
-      box(6, '#fff4d6', () => { t('OK', 40, 40, '#7a3b00'); t('BOOMER', 88, 30, '#c00'); });
-      box(7, '#7a1cff', () => { t('+100', 48, 46, '#fff', '#111'); t('AURA', 96, 40, '#7dff3a', '#111'); });
+      box(6, '#fff4d6', () => { t('OK', 40, 40, '#7a3b00'); t('GARAGE', 88, 30, '#7a3b00'); });
+      box(7, '#4a4660', () => { t('FRAGILE', 64, 28, '#fff'); });
       box(8, '#f4f7ff', () => { x.fillStyle = '#123a8c'; x.font = 'italic 600 21px serif'; x.fillText('y = x tan\u03b8', 64, 34); x.fillText('\u2212 gx\u00b2/2v\u00b2cos\u00b2\u03b8', 64, 66); x.fillText('wind: ignored', 64, 100); });
       box(9, '#241a30', () => { t('45', 46, 58, '#fff'); t('KILOS OF EGO', 98, 18, '#ffcf40'); });
       box(10, '#0b2b22', () => { t('MYSTIC', 38, 32, '#8cffd8'); t('MANGO', 74, 32, '#ffb03a'); t('FOG JUICE', 106, 20, '#fff'); });

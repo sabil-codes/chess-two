@@ -38,14 +38,13 @@
     <div id="score"><div data-s="b"><i></i><b></b><span></span></div><div data-s="w"><i></i><b></b><span></span></div></div>
     <ol id="feed" aria-live="off"></ol>
     <div id="guns"></div>
-    <div id="call" aria-live="polite"></div><div id="pops" aria-hidden="true"></div><div id="hitx" aria-hidden="true"></div>
+    <div id="call" aria-live="polite"></div><div id="hitx" aria-hidden="true"></div>
     <div id="contest" hidden><div id="c-top"><b></b><div id="c-bar"><i></i></div><span></span></div><div class="lane" data-s="b"></div><div class="lane" data-s="w"></div></div>
     <div id="line" hidden><b></b><p></p><div id="opts"></div><button type="button" id="skip">Skip</button></div>
     <div id="tick" aria-hidden="true"><span></span></div>
     <div id="toast" role="status"></div>
   </div>
   <form id="menu">
-    <div id="fries" aria-hidden="true"></div>
     <div class="box">
       <p class="over">Not rated. Not well.</p>
       <h1>Deep Fried Chess</h1>
@@ -58,13 +57,13 @@
         <fieldset id="lvlbox"><legend>Computer</legend><div class="seg" data-k="level"><button type="button" data-v="easy">Easy</button><button type="button" data-v="normal">Normal</button><button type="button" data-v="hard">Hard</button></div></fieldset>
         <fieldset><legend>Start in</legend><select id="era0"><option value="0">The Cretaceous</option><option value="1">The Ice Age</option><option value="2">The Middle Ages</option><option value="3">The present day</option><option value="4">The end</option></select></fieldset>
       </div>
-      <p class="warn"><b>Before you start:</b> this mode shakes, glitches and is noisy on purpose. If moving or flickering pictures bother you, turn on <label><input type="checkbox" id="calm0"> Reduced effects</label>.</p>
+      <p class="warn"><b>Before you start:</b> a lot moves at once here, with some explosions. If moving or flickering pictures bother you, turn on <label><input type="checkbox" id="calm0"> Reduced effects</label>.</p>
       <div class="go"><button type="submit" id="start">Start</button><span id="load" role="status"></span></div>
     </div>
   </form>
   <div id="settings" hidden>
     <label>Volume <input type="range" id="vol" min="0" max="100"></label>
-    <label><input type="checkbox" id="calm"> Reduced effects: no shaking, glitches or lens warps</label>
+    <label><input type="checkbox" id="calm"> Reduced effects: no shaking or camera moves</label>
     <label><input type="checkbox" id="auto"> Skip the grappling: whoever attacks wins</label>
     <label><input type="checkbox" id="speak"> Announcer voice</label>
     <details><summary>How it works</summary><ul><li>Drag a piece and let go, or tap it and tap where it goes. A launched piece runs over mobs.</li><li>Your weapon is a free action: press <b>F</b> or the weapon button, then click. A right click fires at once. Kings can’t be shot.</li><li>In a grapple, press the arrow when the ring closes on it. If you attack and do better, you take the piece. If they do, your launch is spent.</li><li>Taking a piece with a price on its head pays three shots.</li><li>During a flag round, land on their flag and carry it into your own three rows.</li><li>In the motorcade event, White saves the car and Black attacks it.</li></ul></details>
