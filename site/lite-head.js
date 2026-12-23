@@ -95,7 +95,7 @@
     '.lite-bar{display:flex;justify-content:flex-end;height:30px;padding:0 max(12px,calc(50% - 680px));background:#090b0f}' +
     // wider than a phone it lies over the right end of the top bar (site.css .topbar), and keeps the bar's place until site.js has built it
     '@media (min-width:641px){.lite-bar{position:sticky;top:0;z-index:21;height:60px;align-items:center;padding:0 max(20px,calc(50% - 680px));background:#0b0e13;border-bottom:1px solid rgba(224,230,236,.09)}.lite-bar:has(+ .topbar){margin-bottom:-60px;background:none;border-color:transparent;pointer-events:none}.lite-bar .lite-top{pointer-events:auto}}' +
-    '.lite-top{display:inline-flex;align-items:center;gap:8px;flex:none;height:32px;padding:0 6px;border:0;border-radius:8px;background:none;box-shadow:none;color:#9ba6b4;font:500 13px/1 "Geist",system-ui,sans-serif;white-space:nowrap;cursor:pointer}' +
+    '.lite-top{view-transition-name:lite-top;display:inline-flex;align-items:center;gap:8px;flex:none;height:32px;padding:0 6px;border:0;border-radius:8px;background:none;box-shadow:none;color:#9ba6b4;font:500 13px/1 "Geist",system-ui,sans-serif;white-space:nowrap;cursor:pointer}' +
     '.lite-top:hover{color:#e8ecf1}.lite-top:focus-visible{outline:2px solid #e2b850;outline-offset:-2px}' +
     '.lite-top i{position:relative;width:26px;height:14px;border-radius:9px;background:rgba(224,230,236,.2)}.lite-top i::after{content:"";position:absolute;left:2px;top:2px;width:10px;height:10px;border-radius:50%;background:#c6ced7}' +
     'html.lite .lite-top i{background:#e2b850}html.lite .lite-top i::after{left:14px;background:#1b1408}' +

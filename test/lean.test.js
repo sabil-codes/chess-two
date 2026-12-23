@@ -49,7 +49,7 @@ test('a page asks early for what its scripts need, and names only public answers
   try {
     for (const p of ['/', '/play', '/story', '/shop', '/puzzles', '/daily', '/leaderboard', '/ladder', '/battlepass', '/boss', '/tournaments', '/watch', '/login', '/chess-two/']){
       const html = await (await fetch(base + p)).text(), early = [...html.matchAll(/<link rel="preload" href="([^"]+)" as="fetch" crossorigin>/g)].map(m => m[1]);
-      assert.equal(early[0], '/api/session', p); assert.ok(early.length > 1, p);
+      assert.equal(early[0], '/api/session', p); assert.equal(early.length > 1, p !== '/shop', p); // the Shop asks for one list or another, depending on who is looking
       for (const u of early){ const r = await fetch(base + u); assert.equal(r.status, 200, `${p}: ${u}`); await r.arrayBuffer(); }
       const fonts = [...html.matchAll(/<link rel="preload" href="(\/fonts\/[^"]+)" as="font"/g)].map(m => m[1]); assert.ok(fonts.length >= 1 && fonts.length <= 2, p);
       for (const u of fonts){ const r = await fetch(base + u); assert.equal(r.status, 200, u); assert.match(r.headers.get('cache-control'), /immutable/, u); await r.arrayBuffer(); }

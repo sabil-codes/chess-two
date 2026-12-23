@@ -138,6 +138,8 @@
       float a = pow(1.0 - vUv.y, 2.2) * 0.2 * s * uAlpha;
       gl_FragColor = vec4(uCol, a);
     }`;
+  // the free board in 3D: the same blue felt, quiet lines and brass edge as in 2D
+  const CLASSIC = { em: '#8fb4d8', br: '#d9ae58', slab: '#2f4c6b' };
   // the slab's top: guide lines, intersection dots, a brass border and the page's markings. Nothing on it moves by itself.
   const BOARD_V = `varying vec2 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }`;
   const BOARD_F = `
@@ -163,25 +165,25 @@
         }
       }
       vec3 em = uEm, br = uBr;
-      vec3 slab = uSlab + em * 0.05 * exp(-r * r * 0.04);
-      vec3 col = slab * inside + em * (g * 0.32 + dots * 0.4 + exp(-r * r * 0.05) * 0.1) + br * border * 0.55 + vec3(1.0, 0.86, 0.6) * w * 0.35;
+      vec3 slab = uSlab * (1.08 - r * r * 0.012) + em * 0.04 * exp(-r * r * 0.04);
+      vec3 col = slab * (0.3 + 0.7 * inside) + em * (g * 0.16 + dots * 0.4 + exp(-r * r * 0.05) * 0.06) + br * border * 0.55 + vec3(1.0, 0.86, 0.6) * w * 0.35;
       vec4 t = texture2D(uTex, vec2((p.x + 4.0) / 8.0, 1.0 - (p.y + 4.0) / 8.0)) * inside;
       col = mix(col, t.rgb * 1.15, t.a * 0.92) + t.rgb * t.a * 0.12;
       gl_FragColor = vec4(col, 1.0);
     }`;
   // the slab's glassy sides, and a soft pool of light on the floor below it
   const SIDE_V = `varying vec3 vL; void main(){ vL = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
-  const SIDE_F = `uniform float uTime; varying vec3 vL;
+  const SIDE_F = `uniform float uTime; uniform vec3 uEm; uniform vec3 uBr; varying vec3 vL;
     void main(){
       float k = clamp((vL.y + 0.42) / 0.42, 0.0, 1.0);
-      vec3 col = vec3(0.16, 0.62, 0.52) * (0.12 + 0.3 * pow(k, 5.0)) + vec3(0.95, 0.76, 0.36) * 0.4 * smoothstep(0.93, 1.0, k);
+      vec3 col = uEm * (0.12 + 0.24 * pow(k, 5.0)) + uBr * 0.4 * smoothstep(0.93, 1.0, k);
       gl_FragColor = vec4(col, 0.85);
     }`;
-  const FLOOR_F = `uniform float uTime; varying vec2 vP;
+  const FLOOR_F = `uniform float uTime; uniform vec3 uEm; varying vec2 vP;
     void main(){
       float r = length(vP);
       float pool = exp(-r * r * 0.03);
-      vec3 col = vec3(0.16, 0.62, 0.52) * (pool * 0.06);
+      vec3 col = vec3(0.05, 0.065, 0.09) * pool + uEm * (pool * 0.05);
       gl_FragColor = vec4(col, 1.0);
     }`;
   const RIB_V = `attribute float aU; attribute float aV; varying float vU; varying float vV; void main(){ vU = aU; vV = aV; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
@@ -281,7 +283,7 @@
     let renderer;
     try { renderer = new T.WebGLRenderer({ canvas, context: gl, antialias: !LOW }); } catch (e) { return null; }
     renderer.setPixelRatio(Math.min(root.devicePixelRatio || 1, LOW ? 1 : 2));
-    renderer.outputColorSpace = T.LinearSRGBColorSpace; renderer.setClearColor(new T.Color().setHex(0x050b0a, T.LinearSRGBColorSpace), 1);
+    renderer.outputColorSpace = T.LinearSRGBColorSpace; renderer.setClearColor(new T.Color().setHex(0x0a0e14, T.LinearSRGBColorSpace), 1);
     host.insertBefore(canvas, host.firstChild);
 
     const scene = new T.Scene();
@@ -312,19 +314,19 @@
     // ---- the slab ----
     const waves = [0, 1, 2, 3].map(() => new T.Vector4(0, 0, -99, 0));
     let wi = 0;
-    const boardCols = { uEm: { value: col('#29a085') }, uBr: { value: col('#f2c25c') }, uSlab: { value: new T.Color(0.012, 0.045, 0.045) } };
+    const boardCols = { uEm: { value: col(CLASSIC.em) }, uBr: { value: col(CLASSIC.br) }, uSlab: { value: col(CLASSIC.slab) } };
     const boardMat = new T.ShaderMaterial({ uniforms: Object.assign({ uTime, uTex: { value: surfTex }, uW: { value: waves } }, boardCols), vertexShader: BOARD_V, fragmentShader: BOARD_F });
     let boardKey = '';
     const board = new T.Mesh(new T.PlaneGeometry(N + 0.7, N + 0.7).rotateX(-Math.PI / 2), boardMat);
     board.renderOrder = -3;
     const sides = new T.Mesh(new T.BoxGeometry(N + 0.7, 0.42, N + 0.7).translate(0, -0.215, 0),
-      new T.ShaderMaterial(Object.assign({ uniforms: { uTime }, vertexShader: SIDE_V, fragmentShader: SIDE_F }, add)));
+      new T.ShaderMaterial(Object.assign({ uniforms: { uTime, uEm: boardCols.uEm, uBr: boardCols.uBr }, vertexShader: SIDE_V, fragmentShader: SIDE_F }, add)));
     sides.renderOrder = -2;
     const floor = new T.Mesh(new T.PlaneGeometry(70, 70).rotateX(-Math.PI / 2).translate(0, -1.2, 0),
-      new T.ShaderMaterial({ uniforms: { uTime }, vertexShader: BOARD_V, fragmentShader: FLOOR_F }));
+      new T.ShaderMaterial({ uniforms: { uTime, uEm: boardCols.uEm }, vertexShader: BOARD_V, fragmentShader: FLOOR_F }));
     floor.renderOrder = -5;
     const under = new T.Mesh(new T.PlaneGeometry(20, 20).rotateX(-Math.PI / 2).translate(0, -1.15, 0),
-      new T.MeshBasicMaterial(Object.assign({ map: GLOW, color: col('#2fd3b4'), opacity: 0.1 }, add)));
+      new T.MeshBasicMaterial(Object.assign({ map: GLOW, color: col('#5f8fbf'), opacity: 0.08 }, add)));
     under.renderOrder = -4;
     scene.add(floor, under, sides, board); floor.visible = under.visible = !LOW;
 
@@ -615,8 +617,7 @@
       const bt = S.board3d || null, bk = bt ? JSON.stringify(bt) : '';
       if (bk !== boardKey) { // a board theme: {em, br, slab} colours for the slab's lines, border and body
         boardKey = bk;
-        put(boardCols.uEm.value, bt && bt.em || '#29a085'); put(boardCols.uBr.value, bt && bt.br || '#f2c25c');
-        if (bt && bt.slab) put(boardCols.uSlab.value, bt.slab); else boardCols.uSlab.value.setRGB(0.012, 0.045, 0.045);
+        for (const [u, k] of [['uEm', 'em'], ['uBr', 'br'], ['uSlab', 'slab']]) put(boardCols[u].value, bt && bt[k] || CLASSIC[k]);
       }
       const key = (S.kit || '') + '|' + haveFigs() + '|' + (S.kitDef && S.kitDef.palette3d ? JSON.stringify(S.kitDef.palette3d) : '');
       if (key !== styleKey) {
@@ -762,7 +763,16 @@
       const sh = Math.max(shakeK * shakeK * 0.35, (S.shake || 0) * 1.4);
       cam.position.set(camBase.x + rnd(-sh, sh), camBase.y + rnd(-sh, sh), camBase.z);
       if (S.orbit) orbit(S.orbit); else if (orbiting) { orbiting = false; fit(); }
+      if (!warm(now)) return;
       renderer.render(scene, cam);
+    }
+    // The first picture waits until the browser has built the shaders, which it does beside the page: drawing at once would
+    // stop the whole page until they are done. Three seconds at most, and a clip, which counts its frames, never waits.
+    let warmed = !!opts.size || !renderer.compileAsync, warming = 0;
+    function warm(now) {
+      if (warmed) return true;
+      if (!warming) { warming = now; const go = () => { warmed = true; }; try { renderer.compileAsync(scene, cam).then(go, go); } catch (e) { go(); } }
+      return warmed = warmed || now - warming > 3000;
     }
     // the Shop's preview (site/shop-preview.js) looks at board point (x, y), h above it, from any side: S.orbit is
     // {x, y, h, yaw, pitch, dist, fov}. The game never sets it, so its camera and pointer maths stay as they are.

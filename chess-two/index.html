@@ -129,7 +129,7 @@ body:not(.avs) .bar.top .bubble::after{bottom:auto;top:-6px;border-top-color:tra
 .legend i{display:block;height:0;border-top:4px solid;border-radius:2px}
 .legend i.thin{border-top-width:2px}
 .legend i.dash{border-top-style:dashed}
-.legend button{margin-top:6px}
+.legend button{margin:6px 0 14px}
 .caps{font-family:"Segoe UI Symbol","Apple Symbols","DejaVu Sans","Noto Sans Symbols 2",serif;font-size:18px;line-height:1;color:var(--muted);white-space:nowrap;overflow:hidden;max-width:150px}
 .track.flash{animation:flash .45s}
 @keyframes flash{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 3px var(--hit)}}
@@ -198,6 +198,10 @@ body{background:radial-gradient(1000px 520px at 40% -120px,rgba(44,69,96,.22),tr
 body.onsite .panel>h1,body.onsite .panel>.tag,body.onsite .tabs:has(#tab-tune[hidden]){display:none}
 .note{font-size:13px;color:var(--muted);margin:6px 0 0;line-height:1.4}
 
+/* the short fade from page to page, as on the website; see FADE in server/assets.js */
+@view-transition{navigation:auto}
+::view-transition-group(*){animation-duration:.16s}
+@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}
 /* ---------- polish: the same calm, modern controls as the website (site/site.css) ---------- */
 :root{--ease:cubic-bezier(.2,.8,.2,1)}
 body{-webkit-font-smoothing:antialiased}
@@ -219,7 +223,7 @@ select:focus,input[type=text]:focus,textarea:focus{outline:none;border-color:var
 @keyframes cardIn{from{opacity:0;transform:translateY(8px) scale(.98)}}
 .overlay{background:rgba(8,10,14,.66)}
 .ranked{margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:14px}
-.ranked h2{margin-top:0}
+.ranked h2{margin-top:0}.ranked #rk-status{margin-bottom:10px}
 /* what is not needed while you play folds away: one line each, opened when wanted */
 .fold{margin:0;border-top:1px solid var(--line);font-size:14px}
 .fold summary{display:flex;align-items:center;gap:10px;padding:14px 0;font-weight:600;font-size:15px;list-style:none;border-radius:8px}
@@ -310,6 +314,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
 <main class="wrap">
   <section class="arena" aria-label="Game">
     <canvas class="battle" id="battle" aria-hidden="true" hidden></canvas>
+    <script>if (document.documentElement.classList.contains('onsite') && !window.C2LITE){ document.body.classList.add('avs'); document.getElementById('battle').hidden = false; } // on the site the players always stand here: keep their place, so the board does not jump</script>
     <div class="bar" id="bar-b">
       <canvas class="buddy" id="buddy-b" aria-hidden="true" hidden></canvas><div class="bubble" id="bub-b" role="status" hidden></div>
       <div class="who"><span class="chip b"></span><canvas class="bmini" id="bmini-b" aria-hidden="true" hidden></canvas><span class="av" id="av-b" hidden></span><span class="flag" id="flag-b"></span><span id="name-b">Computer</span><span class="ckp" id="ck-b" hidden>Check</span><small class="rankline" id="rank-b" hidden></small></div>

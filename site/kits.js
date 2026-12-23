@@ -420,7 +420,7 @@
   }
   // ================= one way to draw them all =================
   // The picture of a piece is drawn once per size and kept, so gradients, glass and glow cost nothing while you play.
-  var sprites = {}, spriteN = 0, SPAN = 1.36; // SPAN: how far a picture reaches from its centre, in hitbox radii
+  var sprites = {}, spriteN = 0, SPAN = 1.36, TALL = { p: .78, n: .93, b: 1.11, r: 1.08, q: 1.21, k: 1.24 }; // TALL: how high each stands above its centre; SPAN: how far a picture reaches from its centre, in hitbox radii
   // a hair smaller than drawn, so a king's cross on the back row stays on the board
   function stand(kit, ctx, type, side, x, y, u){ kit.art(ctx, type, side, x, y + .06 * u, u * .94); }
   // The Classic figures are rendered pictures (tools/art/render/pieces.py): two rows, White then Black, of p n b r q k. The drawn
@@ -462,6 +462,8 @@
     var hit = opts.hit === undefined ? (typeof p.alive === 'boolean' ? u : 0) : opts.hit;
     if (hit > 0) ring(ctx, x, y, hit, opts);
     var m = typeof document !== 'undefined' && ctx.getTransform ? ctx.getTransform() : null, k = m ? Math.hypot(m.a, m.b) : 0;
+    // a figure stands taller than its hitbox: on the far row a crown would be cut off by the edge of the picture, so there it stands a little lower
+    if (m && !m.b && m.d > 0){ var over = 1 - (y - TALL[type] * u) * m.d - m.f; if (over > 0 && y * m.d + m.f > 0) y += Math.min(over / m.d, .24 * u); }
     var px = Math.ceil(u * k / 4) * 4, c = m && px > 2 && px < 400 ? sprite(kit, type, side, px) : null;
     if (c) ctx.drawImage(c, x - u * SPAN, y - u * SPAN, u * SPAN * 2, u * SPAN * 2);
     else { ctx.save(); stand(kit, ctx, type, side, x, y, u); ctx.restore(); }
