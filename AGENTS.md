@@ -544,3 +544,7 @@ Squareless chess with eras, mobs, kits, grapples and cutscenes on top. Not rated
 - `db.prepare` keeps every statement (server/db.js), so preparing inside a request costs nothing. Don't build SQL with values in it, and don't use `iterate()`.
 - `server/tiers.js` keeps what a player's games add up to until they play another one.
 - After a start, `warm()` packs every page and script tightly in the background (about 7 s of one core).
+- **Nothing on a page moves while it loads.** The phone's top bar has its place before site.js draws it, a page that waits for a list keeps its footer below the screen (`main:has(.loading8,...)` in site.css), and what stands under or beside a list stays hidden until the list is there (shop.css, ladder, watch, the avatar page). Something new that comes in late needs its room kept the same way.
+- **The fade between pages** (`@view-transition`): every page that people go to from the site has the rule, since going to one without it logs an error. `FADE` in server/assets.js, sent with every page, keeps a fade that is cut short out of the error log; low graphics and "less motion" go without it.
+- Never put a Three.js texture or material through `JSON.stringify`, not even with a replacer: its `toJSON` runs first and turns the picture into text (over a second on the Story map).
+- A view that draws in 3D calls `renderer.compileAsync` before its first picture (`warm` in site/board3d.js), so the page doesn't stop while the shaders are built.
