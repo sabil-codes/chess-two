@@ -24,7 +24,7 @@
     + 'float l=dot(c,vec3(.3,.59,.11));c=mix(c,c*mix(vec3(.88,.95,1.1),vec3(1.08,1.,.88),smoothstep(.1,.75,l)),wa);'
     + 'vec2 q=(v-.5)*vec2(min(asp,1.6)/1.3,1.);c*=1.-vi*smoothstep(.3,.98,length(q)*1.25);c=pow(max(c,0.),vec3(1./2.2));'
     // a print's curve: deeper shadows, a gentle shoulder, and colours that never shout (the most saturated are held back most)
-    + 'c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),ct);l=dot(c,vec3(.2126,.7152,.0722));float sat=length(c-vec3(l));c=vec3(l)+(c-vec3(l))*sa*(1.-.32*smoothstep(.16,.5,sat));'
+    + 'c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),ct);l=dot(c,vec3(.2126,.7152,.0722));float sat=length(c-vec3(l));c=vec3(l)+(c-vec3(l))*sa*(1.-.18*smoothstep(.2,.55,sat));'
     + 'c+=(h(v*vec2(917.,613.)+fract(t))-.5)*gr*(1.2-l);c*=1.-fa;gl_FragColor=vec4(c,1.);}';
   // the out-of-focus picture keeps only pixels that are out of focus, weighted by how much (in alpha)
   var PRE = 'uniform sampler2D m,dp;uniform float fd,ap,cf;varying vec2 v;float dz(vec2 q){vec4 d=texture2D(dp,q);return (d.r+d.g/255.)*cf;}'
@@ -72,7 +72,7 @@
       var bg = scene.background, ov = scene.overrideMaterial, au = R.shadowMap.autoUpdate; scene.background = null; scene.overrideMaterial = dmat; R.shadowMap.autoUpdate = false; dmat.uniforms.cf.value = cam.far;
       R.setRenderTarget(dep); R.setClearColor(0xffffff, 1); R.clear(); R.render(scene, cam);
       scene.background = bg; scene.overrideMaterial = ov; R.shadowMap.autoUpdate = au; hid.forEach(function(o){ o.visible = true; }); }
-    var S = { renderer: R, low: low, deep: deep, look: { exposure: 1, bloom: .5, tilt: .7, focus: .5, focusD: 0, aperture: 1, vig: .75, grain: .014, tint: [1, 1, 1], fade: 0, warm: .6, contrast: .3, sat: .94 }, size: size, frames: 0, cap: 1 };
+    var S = { renderer: R, low: low, deep: deep, look: { exposure: 1, bloom: .5, tilt: .7, focus: .5, focusD: 0, aperture: 1, vig: .75, grain: .014, tint: [1, 1, 1], fade: 0, warm: .6, contrast: .3, sat: 1 }, size: size, frames: 0, cap: 1 };
     // slow devices: after a while of slow frames, draw fewer pixels; still slow at the smallest size: drop the depth picture too
     var slow = 0, last = 0, xf = 0, xfr = 0, xt = 0;
     S.dissolve = function(sec){ if (!out || !(sec > 0)) return; var t = out; out = prev; prev = t; xf = 1; xfr = 1 / sec; xt = performance.now(); };
@@ -88,7 +88,7 @@
       if (dof){ var pu = pre.uniforms; pu.m.value = main.texture; pu.dp.value = dep.texture; pu.fd.value = L.focusD; pu.ap.value = L.aperture === undefined ? 1 : L.aperture; pu.cf.value = cam.far; pass(pre, b); blurs(b, a, 1); keep.uniforms.m.value = b.texture; pass(keep, c4); blurs(c4, d4, 2); } // the out-of-focus pictures, near and far
       else { copy.uniforms.m.value = main.texture; pass(copy, b); blurs(b, a, 1); }      // the out-of-focus picture
       U.m.value = main.texture; U.g.value = a2.texture; U.s.value = b.texture; U.f.value = dof ? c4.texture : b.texture; U.dp.value = dof ? dep.texture : null; U.dof.value = dof ? 1 : 0;
-      U.fd.value = L.focusD || 1; U.ap.value = L.aperture === undefined ? 1 : L.aperture; U.cf.value = cam.far; U.p11.value = cam.projectionMatrix.elements[5]; U.ao.value = L.ao === undefined ? .45 : L.ao; U.ex.value = L.exposure; U.bl.value = L.bloom * .42; /* only real lights glow, and softly: no haze over the picture */ U.ti.value = L.tilt; U.fo.value = L.focus; U.vi.value = L.vig; U.gr.value = L.grain; U.fa.value = L.fade; U.t.value = time % 7; U.wa.value = L.warm; U.asp.value = W / H; U.tn.value.fromArray(L.tint); U.ct.value = L.contrast === undefined ? .3 : L.contrast; U.sa.value = L.sat === undefined ? .94 : L.sat;
+      U.fd.value = L.focusD || 1; U.ap.value = L.aperture === undefined ? 1 : L.aperture; U.cf.value = cam.far; U.p11.value = cam.projectionMatrix.elements[5]; U.ao.value = L.ao === undefined ? .45 : L.ao; U.ex.value = L.exposure; U.bl.value = L.bloom * .42; /* only real lights glow, and softly: no haze over the picture */ U.ti.value = L.tilt; U.fo.value = L.focus; U.vi.value = L.vig; U.gr.value = L.grain; U.fa.value = L.fade; U.t.value = time % 7; U.wa.value = L.warm; U.asp.value = W / H; U.tn.value.fromArray(L.tint); U.ct.value = L.contrast === undefined ? .3 : L.contrast; U.sa.value = L.sat === undefined ? 1 : L.sat;
       if (!out){ pass(fin, null); return; }
       pass(fin, out); var e = Math.max(0, 1 - (now - xt) / 1000 * xfr); e = xf > 0 ? e * e * (3 - 2 * e) : 0; if (e <= 0) xf = 0; // by the clock, so a slow frame never stretches it
       mix.uniforms.a.value = out.texture; mix.uniforms.b.value = prev.texture; mix.uniforms.k.value = e; pass(mix, null);

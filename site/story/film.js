@@ -12,7 +12,7 @@
 ;(function(root){
   'use strict';
   function create(W){
-    var T = W.T, S = W.S, K = W.K, cam = new T.PerspectiveCamera(34, 1.6, .03, 130), cur = null, base = { exposure: 1, bloom: .5, tilt: .62, focus: .5, focusD: 0, aperture: 1, vig: .85, grain: .014, tint: [1, 1, 1], fade: 0, warm: .6, contrast: .3, sat: .94 };
+    var T = W.T, S = W.S, K = W.K, cam = new T.PerspectiveCamera(34, 1.6, .03, 130), cur = null, base = { exposure: 1, bloom: .5, tilt: .62, focus: .5, focusD: 0, aperture: 1, vig: .85, grain: .014, tint: [1, 1, 1], fade: 0, warm: .6, contrast: .3, sat: 1 };
     var rm = function(){ try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
     var v3 = function(x, y, z){ return new T.Vector3(x, y, z); }, sfx = function(n, k){ try { root.SquarelessSfx.play(n, k); } catch (e) {} };
     var ease = function(k){ return k * k * k * (k * (k * 6 - 15) + 10); };
