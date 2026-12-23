@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta property="og:site_name" content="Squareless Chess">
+<meta property="og:title" content="A friend wants to play you">
+<meta name="robots" content="noindex">
+<meta property="og:description" content="Open the link to play them at Squareless Chess, right away and with no sign-up. Launch your pieces along their chess lines; the first thing they hit is taken.">
+<meta property="og:image" content="https://squarelesschess.com/icons/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1210">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+<script src="/social.js" defer></script>
+<title>An invitation · Squareless Chess</title>
+<style>
+.iv{width:min(520px,100%);margin:3vh auto 0;text-align:center;display:grid;gap:22px;justify-items:center;padding:36px 28px}
+.iv .avatar.lg{width:92px;height:92px}.iv-pic{width:130px;height:182px;object-fit:contain;margin:-8px 0}
+.iv h1{font-size:clamp(26px,5vw,34px);overflow-wrap:anywhere}.iv p{color:var(--muted);max-width:40ch}.iv .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:100%}.iv .row .btn.lg{min-width:240px}
+.iv small{color:var(--faint);font-size:14px}.iv small a{color:var(--muted)}
+</style>
+</head>
+<body>
+<main class="container"><section class="card iv rise" id="iv"><p class="muted loading8">Loading…</p></section></main>
+<script>
+addEventListener('DOMContentLoaded', () => C2.ready(async me => {
+  const el = document.getElementById('iv'), esc = C2.esc, code = new URLSearchParams(location.search).get('c') || '', S = window.C2Social, next = encodeURIComponent('/invite?c=' + encodeURIComponent(code));
+  const show = html => { el.innerHTML = html; };
+  let u; try { u = await C2.api('/api/invites/' + encodeURIComponent(code)); }
+  catch (e) { return show(`<h1>This link doesn\u2019t work</h1><p>${esc(e.message)}</p><div class="row"><a class="btn primary lg" href="/play">Play anyway</a></div>`); }
+  const L = await C2.api(`/api/users/${encodeURIComponent(u.username)}/look`).catch(() => null), l = L && L.look;
+  const pic = l ? (l.skin ? (/^(magnum|checkcaru|danny|ray)$/.test(l.skin) ? '' : 'skin_') + l.skin : (l.tier === 0 ? 'chud_' : l.tier === 1 ? 'normie_' : 't' + l.tier + '_') + l.body) : '';
+  const face = pic ? `<img class="iv-pic" src="/avatars3d/pics/${esc(pic)}-front.webp" alt="" width="130" height="182">` : C2.avatar(u, 'lg'), n = esc(u.username);
+  const done = () => show(`${face}<div class="stack" style="--gap:8px;justify-items:center"><h1>You and ${n} are friends</h1><p>Send the first challenge. You\u2019ll see a card here when they answer.</p></div>
+    <div class="row">${S.button('challenge', u.username, 'Challenge ' + n, 'primary').replace('btn sm', 'btn lg')}<a class="btn lg" href="/friends">Your friends</a></div><small>New to this? <a href="/chess-two/?first=1">Try one easy game first</a>.</small>`);
+  const join = async () => { try { await C2.api('/api/invites/' + encodeURIComponent(code), {}); done(); } catch (e) { C2.toast(e.message); } };
+  if (u.mine) return show(`${face}<h1>This is your own link</h1><p>Send it to a friend. Whoever opens it can become your friend with one press.</p><div class="row"><button class="btn primary lg" type="button" data-so="share">Send it</button></div>`);
+  if (u.friends) return done();
+  show(`${face}<div class="stack" style="--gap:8px;justify-items:center"><h1>${n} wants to play you</h1><p>Squareless Chess is chess without squares: aim a piece along its line, let go, and take the king.</p></div>
+    <div class="row"><button class="btn primary lg" type="button" id="go">${me ? 'Become friends' : 'Play as a guest'}</button></div>${me ? '' : `<small>No sign-up needed, and you become friends with ${n}. Been here before? <a href="/login?next=${next}">Log in</a> or <a href="/signup?next=${next}">sign up</a>.</small>`}`);
+  document.getElementById('go').onclick = async e => { e.target.disabled = true;
+    if (!me) try { await C2.api('/api/guest', {}); await C2.api('/api/invites/' + encodeURIComponent(code), {}); location.reload(); return; } catch (x) { C2.toast(x.message); e.target.disabled = false; return; }
+    await join(); e.target.disabled = false; };
+}));
+</script>
+</body>
+</html>

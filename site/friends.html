@@ -20,88 +20,138 @@
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js" defer></script>
+<script src="/social.js" defer></script>
 <title>Friends · Squareless Chess</title>
+<style>
+.fr-head{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.fr-head .btns{display:flex;gap:10px;align-items:center}
+.fr{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start;margin-top:28px}
+.fr>div{display:grid;gap:20px;min-width:0}
+.fr .card>h2,.fr-t{font-size:18px;margin:0}
+.fr-t{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.fr-t .muted{font-size:14px;font-weight:400}
+.fr-g{margin:18px 0 0;color:var(--faint);font-size:14px;font-weight:500}.fr-g:first-child{margin-top:4px}
+#friends-top{display:grid;gap:14px;margin-bottom:18px}#friends-top:empty{display:none}
+#waiting-card{border-color:rgba(240,200,104,.45)}
+.fr-act{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.4;align-items:start}
+.fr-act:first-child{border-top:0}.fr-act .avatar{width:28px;height:28px;margin-top:1px}.fr-act p{overflow-wrap:anywhere}.fr-act small{color:var(--faint);font-size:14px}
+.fr-act a{color:var(--ink);text-decoration:none;font-weight:600}.fr-act a:hover{color:var(--brass-2)}.fr-act a.go{color:var(--muted);font-weight:400;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line-2)}
+.fr>div:first-child .so-acts .btn{min-width:102px}#sug .flag{display:none}
+.fr-start{display:grid;gap:22px;padding:6px 0}
+.fr-step{display:grid;gap:12px}.fr-step h3{margin:0}.fr-step p{color:var(--muted);max-width:52ch}
+.fr-link{display:flex;gap:8px}.fr-link .input{min-width:0;color:var(--muted);font-size:15px;text-overflow:ellipsis}.fr-link .btn{flex:none}
+#found:not(:empty){margin-top:10px}
+@media (max-width:900px){.fr{grid-template-columns:minmax(0,1fr);margin-top:20px}.fr>div{display:contents}#waiting-card{order:-3}#friends-card{order:-2}#add-card{order:-1}body.alone #add-card{order:-3}}
+@media (max-width:640px){.fr>div:first-child .so-acts .btn{min-width:0}#friends .flag,#friends .so-i[data-so=menu]{display:none}.fr-head .btns{width:100%}.fr-head .btns .btn{flex:1}.fr .card{padding:18px 16px}}
+</style>
 </head>
 <body>
-<main class="container stack" style="--gap:20px">
-  <div class="stack rise" style="--gap:10px"><span class="eyebrow">Friends</span><h1 class="title">Friends and challenges</h1>
-    <p class="muted">Add players as friends and challenge them to rated or unrated games. Every game uses the official rules.</p>
-    <div><button class="btn sm" id="bell" type="button" hidden>Notify me of challenges in other tabs</button></div></div>
-  <div class="card rise">
-    <div class="field"><label for="q">Find a player</label><input class="input" id="q" placeholder="Start typing a username" autocomplete="off" spellcheck="false"></div>
-    <div class="people" id="found" style="margin-top:8px"></div>
+<main class="container">
+  <div class="fr-head rise"><div class="stack" style="--gap:6px"><h1 class="title">Friends</h1><p class="muted" id="sum">Loading your friends…</p></div>
+    <div class="btns"><button class="btn" type="button" data-so="privacy">Privacy</button><button class="btn primary" type="button" data-so="share">Invite a friend</button></div></div>
+  <div class="fr rise d1">
+    <div>
+      <section class="card" id="waiting-card" aria-labelledby="h-wait" hidden><h2 id="h-wait">Waiting on you</h2><div id="waiting"></div></section>
+      <section class="card" id="friends-card" aria-label="Your friends"><div id="friends-top"></div><div id="friends"><p class="muted loading8">Loading…</p></div></section>
+      <section class="card" id="sent-card" aria-labelledby="h-sent" hidden><h2 id="h-sent">Waiting on them</h2><div id="sent"></div></section>
+    </div>
+    <div>
+      <section class="card" id="add-card" aria-labelledby="h-add"><h2 id="h-add" style="margin-bottom:12px">Find a player</h2>
+        <input class="input" id="q" placeholder="Type a username" aria-label="Find a player by username" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20"><div id="found" aria-live="polite"></div></section>
+      <section class="card" id="sug-card" aria-labelledby="h-sug" hidden><h2 id="h-sug">People you may want to add</h2><div id="sug"></div></section>
+      <section class="card" id="act-card" aria-labelledby="h-act" hidden><h2 id="h-act" style="margin-bottom:4px">What friends did this week</h2><div id="act"></div></section>
+      <p class="muted" id="bell-line" style="font-size:14px" hidden>Playing in another tab? <button class="btn sm ghost" id="bell" type="button">Tell me about challenges there</button></p>
+      <p id="admin" hidden><a class="btn sm" href="/reports">Player reports</a></p>
+    </div>
   </div>
-  <div class="card rise" id="waiting-card" hidden><h3 style="margin-top:0">Waiting on you</h3><div class="people" id="waiting"></div></div>
-  <div class="card rise"><h3 style="margin-top:0">Your friends</h3><div class="people" id="friends"></div></div>
-  <div class="card rise" id="sent-card" hidden><h3 style="margin-top:0">Sent</h3><div class="people" id="sent"></div></div>
 </main>
 <script>
 addEventListener('DOMContentLoaded', () => C2.ready(me => {
-  if (!me){ location.href = '/login?next=/friends'; return; }
-  const $ = id => document.getElementById(id), esc = C2.esc;
-  const prof = n => '/u?name=' + encodeURIComponent(n);
-  const who = (u, extra) => {
-    const flag = u.country ? C2.flag(u.country) : '';
-    const av = C2.avatar ? C2.avatar(u) : `<span class="avatar">${esc(u.username[0].toUpperCase())}</span>`;
-    return `<a class="who" href="${prof(u.username)}">${av}${flag ? flag + ' ' : ''}${esc(u.username)}${extra || ''}</a>`;
-  };
-  const elo = u => `<span class="elo">${u.elo_turns} \u00B7 ${u.elo_realtime}</span>`;
-  const row = (u, acts, extra) => `<div class="person" data-name="${esc(u.username)}">${who(u, extra)}${u.elo_turns != null ? elo(u) : ''}<div class="acts">${acts}</div></div>`;
-  const B = (a, label, cls) => `<button class="btn sm ${cls || ''}" data-a="${a}">${label}</button>`;
-  // the minutes a challenge stays open, by the server's clock
-  const mins = c => { const m = Math.max(1, Math.ceil((c.expires_at - (chal.now || Date.now())) / 60000)); return m + ' min left'; };
-  let state = { friends: [], incoming: [], outgoing: [] }, chal = { incoming: [], outgoing: [] };
+  if (!me){ location.href = '/login?next=' + encodeURIComponent('/friends' + location.search); return; }
+  const $ = id => document.getElementById(id), esc = C2.esc, S = window.C2Social, prof = n => '/u?name=' + encodeURIComponent(n);
+  const mins = c => Math.max(1, Math.ceil((c.expires_at - (chal.now || Date.now())) / 60000)) + ' min left'; // by the server's clock
+  const game = c => `${c.rated ? 'Rated' : 'Unrated'} ${C2.MODE[c.mode]} game${C2.tcText(c)}`;
+  let state = null, chal = { incoming: [], outgoing: [] }, more = { activity: [], suggestions: [] }, filter = '';
+  let hidden = []; try { hidden = JSON.parse(localStorage.getItem('squareless-not-now') || '[]'); } catch (e) {} // suggestions waved away on this device
 
   // The lists refresh every few seconds: only a real change redraws one, so a press or the keyboard's place isn't lost under it.
-  const drawn = {}, put = (id, html) => { if (drawn[id] !== html) $(id).innerHTML = drawn[id] = html; };
-  async function load(){
-    try { [state, chal] = await Promise.all([C2.api('/api/friends'), C2.api('/api/challenges')]); } catch (e) { return; }
-    const w = chal.incoming.map(c => `<div class="person" data-cid="${esc(c.id)}">${who(c.from, ` <span class="muted" style="font-weight:400">\u00B7 ${c.from.elo != null ? `<span class="num">${esc(c.from.elo)}</span> \u00B7 ` : ''}${c.rated ? 'rated' : 'unrated'} ${C2.MODE[c.mode]} game${C2.tcText(c)} \u00B7 ${mins(c)}</span>`)}<div class="acts">${B('accept-c', 'Play', 'primary')}${B('decline-c', 'Decline')}</div></div>`)
-      .concat(state.incoming.map(u => row(u, B('add', 'Accept', 'primary') + B('remove', 'Decline'), ' <span class="muted" style="font-weight:400">\u00B7 wants to be friends</span>')));
+  const drawn = {}, put = (id, html) => { if (drawn[id] === html) return; const f = document.activeElement, k = f && $(id).contains(f) && f.dataset.so ? [f.dataset.so, f.dataset.name] : null;
+    $(id).innerHTML = drawn[id] = html; if (k) for (const b of $(id).querySelectorAll('[data-so]')) if (b.dataset.so === k[0] && b.dataset.name === k[1]){ b.focus(); break; } };
+  const cbtn = (a, id, text, cls = '') => `<button type="button" class="btn sm ${cls}" data-c="${a}" data-id="${esc(id)}">${text}</button>`;
+
+  function draw(){
+    if (!state) return;
+    const F = state.friends, on = f => f.status && f.status.state !== 'away', here = F.filter(on).length, unread = F.reduce((n, f) => n + f.unread, 0);
+    document.body.classList.toggle('alone', !F.length);
+    $('sum').textContent = !F.length ? 'Play people you know: one tap to challenge them, watch them or write to them.' : `${F.length === 1 ? '1 friend' : F.length + ' friends'}, ${here || 'none'} here now${unread ? `, ${unread} new ${unread === 1 ? 'message' : 'messages'}` : ''}`;
+    // what needs an answer
+    // (a challenge has its card at the top of every page, site/challenge.js, so it isn't here a second time)
+    const w = state.incoming.map(u => S.row(u, { three: true, line: 'Wants to be friends', acts: S.button('accept', u.username, 'Accept', 'primary') + S.button('drop', u.username, 'Decline', 'ghost') + S.more(u.username, {}) }));
     put('waiting', w.join('')); $('waiting-card').hidden = !w.length;
-    put('friends', state.friends.length ? state.friends.map(u => row(u, B('challenge', 'Challenge', 'primary') + B('remove', 'Remove', 'ghost'))).join('')
-      : '<p class="muted">No friends yet. Find a player above, or open someone\u2019s profile from the leaderboard.</p>');
-    const s = chal.outgoing.map(c => `<div class="person" data-cid="${esc(c.id)}">${who(c.to, ` <span class="muted" style="font-weight:400">\u00B7 ${c.status === 'accepted' ? 'accepted your' : 'your'} ${c.rated ? 'rated' : 'unrated'} ${C2.MODE[c.mode]} challenge${C2.tcText(c)}${c.status === 'accepted' ? '' : ' \u00B7 ' + (c.later ? 'they\u2019ll answer after their game' : c.seen ? 'seen' : c.busy ? 'they\u2019re in a game' : 'not seen yet') + ' \u00B7 ' + mins(c)}</span>`)}<div class="acts"><a class="btn sm primary" href="${C2.gameUrl(c)}">Go to game</a>${B('cancel-c', 'Cancel', 'ghost')}</div></div>`)
-      .concat(state.outgoing.map(u => row(u, B('remove', 'Cancel request', 'ghost'), ' <span class="muted" style="font-weight:400">\u00B7 friend request sent</span>')));
+    // friends: playing and online first
+    if (!F.length){
+      put('friends-top', '');
+      put('friends', `<div class="fr-start"><div class="fr-step"><h3>Send a friend your link</h3><p>Whoever opens it becomes your friend here. They can play right away as a guest, with no sign-up.</p><div class="fr-link"><input class="input" id="mylink" readonly aria-label="Your invite link" value="${esc(link)}"><button type="button" class="btn primary" data-so="share">Send</button></div></div>
+        <div class="fr-step"><h3>Or meet someone in a game</h3><p>After an online game, press Add friend on the result card, or on their profile.</p><div><a class="btn" href="/play">Find a game</a></div></div></div>`);
+      if (!link) S.link().then(x => { link = x; draw(); }).catch(() => {});
+    } else {
+      if (!$('quick')){ $('friends-top').innerHTML = `<div id="quick"></div>${F.length > 8 ? '<input class="input" id="fil" placeholder="Find among your friends" aria-label="Find among your friends" autocomplete="off" spellcheck="false">' : ''}`; S.quickBar($('quick')); if ($('fil')) $('fil').oninput = () => { filter = $('fil').value.trim().toLowerCase(); draw(); }; drawn['friends-top'] = null; }
+      const L = F.filter(f => !filter || f.username.toLowerCase().includes(filter)), last = f => f.status && f.status.at || 0, group = (name, list) => list.length ? `<p class="fr-g">${name}</p>` + list.map(f => S.row(f, { acts: S.friendActs(f) })).join('') : '';
+      const play = L.filter(f => f.status && f.status.state === 'playing'), online = L.filter(f => f.status && f.status.state === 'online'), rest = L.filter(f => !on(f)).sort((a, b) => b.unread - a.unread || last(b) - last(a));
+      put('friends', (group('In a game', play) + group('Online', online) + (play.length || online.length ? group('Not here now', rest) : rest.map(f => S.row(f, { acts: S.friendActs(f) })).join(''))) || '<p class="muted" style="padding:12px 0">No friend by that name.</p>');
+    }
+    const s = chal.outgoing.map(c => S.row(c.to, { three: true, line: c.status === 'accepted' ? 'Accepted. The game starts when you\u2019re both there' : `${game(c)}: ${c.later ? 'they\u2019ll answer after their game' : c.seen ? 'seen' : c.busy ? 'they\u2019re in a game' : 'not seen yet'}, ${mins(c)}`, acts: `<a class="btn sm${c.status === 'accepted' ? ' primary' : ''}" href="${C2.gameUrl(c)}">${c.status === 'accepted' ? 'Go to the game' : 'Open board'}</a>` + cbtn('cancel', c.id, 'Cancel', 'ghost') }))
+      .concat(state.outgoing.map(u => S.row(u, { three: true, line: 'Friend request sent', acts: S.button('drop', u.username, 'Cancel', 'ghost') })));
     put('sent', s.join('')); $('sent-card').hidden = !s.length;
-    search();
+  }
+  let link = '';
+
+  const res = a => a.n === 1 ? (a.w ? 'won' : a.l ? 'lost' : 'drew') : null, PLACE = ['', 'first', 'second', 'third'];
+  function sentence(a){
+    const who = `<a href="${prof(a.who.username)}">${esc(a.who.username)}</a>`, op = a.withYou ? 'you' : a.opponent ? `<a href="${prof(a.opponent)}">${esc(a.opponent)}</a>` : '';
+    if (a.kind === 'daily') return `${who} solved the daily puzzle in ${a.tries} ${a.tries === 1 ? 'try' : 'tries'}`;
+    if (a.kind === 'medal') return `${who} came ${PLACE[a.place]} in <a class="go" href="/tournament?id=${encodeURIComponent(a.id)}">${esc(a.name)}</a>`;
+    if (a.kind === 'boss') return `${who} beat the weekly boss ${a.n === 1 ? 'once' : a.n + ' times'}`;
+    if (a.n === 1) return `${who} ${res(a)} a ${C2.MODE[a.mode]} game${op ? ' against ' + op : ''}`;
+    const bits = [a.w && a.w + ' won', a.l && a.l + ' lost', a.d && a.d + ' drawn'].filter(Boolean).join(', ');
+    return `${who} played ${a.n} ${C2.MODE[a.mode]} games${op ? ' with ' + op : ''}: ${bits}`;
+  }
+  function drawMore(){
+    const sug = more.suggestions.filter(u => !hidden.includes(u.username));
+    put('sug', sug.map(u => S.row(u, { line: u.why === 'played' ? `Played ${C2.ago(u.at)}` : u.n === 1 ? '1 friend in common' : u.n + ' friends in common', acts: S.button('add', u.username, 'Add') + `<button type="button" class="so-i" data-not="${esc(u.username)}" aria-label="Not now" title="Not now">${S.icon.close}</button>` })).join('')); $('sug-card').hidden = !sug.length;
+    put('act', more.activity.map(a => `<div class="fr-act">${C2.avatar(a.who)}<p>${sentence(a)} <small>${C2.ago(a.at)}</small>${a.kind === 'games' && a.id ? ` <a class="go" href="${a.mode === 'chess' ? '/chess?game=' : '/review?id='}${encodeURIComponent(a.id)}">Look at it</a>` : ''}</p></div>`).join('')); $('act-card').hidden = !more.activity.length;
   }
 
   let qT = 0;
   async function search(){
-    const q = $('q').value.trim();
-    if (!q){ put('found', ''); return; }
-    let list = [];
-    try { list = await C2.api('/api/users?q=' + encodeURIComponent(q)); } catch (e) {}
+    const q = $('q').value.trim(); if (!q){ put('found', ''); return; }
+    let list = []; try { list = await C2.api('/api/users?q=' + encodeURIComponent(q)); } catch (e) { put('found', `<p class="error">${esc(e.message)}</p>`); return; }
     if (q !== $('q').value.trim()) return;
-    const rel = n => state.friends.some(u => u.username === n) ? 'friends' : state.outgoing.some(u => u.username === n) ? 'sent' : state.incoming.some(u => u.username === n) ? 'received' : 'none';
-    put('found', list.length ? list.filter(u => u.username !== me.username).map(u => {
-      const r = rel(u.username);
-      const add = r === 'friends' ? '<span class="muted">Friends</span>' : r === 'sent' ? '<span class="muted">Request sent</span>' : B('add', r === 'received' ? 'Accept' : 'Add friend');
-      return row(u, B('challenge', 'Challenge', 'primary') + add);
-    }).join('') : '<p class="muted">No players start with that.</p>');
+    const has = (l, n) => state && state[l].some(u => u.username === n);
+    put('found', list.filter(u => u.username !== me.username).slice(0, 6).map(u => { const n = u.username;
+      return S.row(u, { acts: has('friends', n) ? '<span class="muted">Friends</span>' : has('outgoing', n) ? '<span class="muted">Asked</span>' : S.button(has('incoming', n) ? 'accept' : 'add', n, has('incoming', n) ? 'Accept' : 'Add') }); }).join('') || '<p class="muted">Nobody\u2019s name starts with that.</p>');
   }
   $('q').addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(search, 200); });
 
+  async function load(all){
+    try { [state, chal] = await Promise.all([C2.api('/api/friends'), C2.api('/api/challenges')]); } catch (e) { if (!state) put('friends', `<p class="error">${esc(e.message)}</p>`); return; }
+    draw(); if ($('q').value.trim()) search();
+    if (all) try { more = await C2.api('/api/friends/more'); drawMore(); } catch (e) {}
+  }
   document.querySelector('main').addEventListener('click', async e => {
-    const b = e.target.closest('button[data-a]'); if (!b) return;
-    const p = b.closest('.person'), name = p.dataset.name, cid = p.dataset.cid, a = b.dataset.a;
-    try {
-      if (a === 'challenge') return C2.challenge(name);
-      b.disabled = true;
-      if (a === 'add') await C2.api('/api/friends/' + encodeURIComponent(name), {});
-      if (a === 'remove') await C2.api('/api/friends/' + encodeURIComponent(name), null, 'DELETE');
-      if (a === 'accept-c'){ await C2.api('/api/challenges/' + encodeURIComponent(cid) + '/accept', {}); location.href = C2.gameUrl(chal.incoming.find(c => c.id === cid) || { id: cid }); return; }
-      if (a === 'decline-c') await C2.api('/api/challenges/' + encodeURIComponent(cid) + '/decline', {});
-      if (a === 'cancel-c') await C2.api('/api/challenges/' + encodeURIComponent(cid) + '/cancel', {});
-    } catch (x) { C2.toast(x.message); }
-    await load(); b.disabled = false;
+    const n = e.target.closest('[data-not]'); if (n){ hidden.push(n.dataset.not); try { localStorage.setItem('squareless-not-now', JSON.stringify(hidden.slice(-100))); } catch (x) {} return drawMore(); }
+    const b = e.target.closest('[data-c]'); if (!b) return; const a = b.dataset.c, id = b.dataset.id; b.disabled = true;
+    try { await C2.api(`/api/challenges/${encodeURIComponent(id)}/${a}`, {}); } catch (x) { C2.toast(x.message); }
+    b.disabled = false; load();
   });
-  load(); setInterval(() => { if (!document.hidden) load(); }, 10000);
+  addEventListener('c2social', () => load(true));
+  load(true).then(() => { const c = new URLSearchParams(location.search).get('chat'); if (c && state && state.friends.some(f => f.username.toLowerCase() === c.toLowerCase())) S.chat(state.friends.find(f => f.username.toLowerCase() === c.toLowerCase()).username); });
+  let n = 0; setInterval(() => { if (!document.hidden) load(++n % 6 === 0); }, 8000);
+  if (location.hash === '#privacy') S.privacy(); addEventListener('hashchange', () => { if (location.hash === '#privacy') S.privacy(); });
+  if (me.is_admin) $('admin').hidden = false;
   // the browser's own notifications are off until the player asks for them here
-  const bell = $('bell'), showBell = () => { bell.hidden = !(window.SquarelessChallenges && SquarelessChallenges.canAsk()); };
-  setTimeout(showBell, 1500);
-  bell.addEventListener('click', async () => { const a = await SquarelessChallenges.askNotify(); showBell(); C2.toast(a === 'granted' ? 'Done. You\u2019ll hear about challenges while the site is open in another tab.' : 'Your browser said no, so nothing changed.'); });
+  const showBell = () => { $('bell-line').hidden = !(window.SquarelessChallenges && SquarelessChallenges.canAsk()); }; setTimeout(showBell, 1500);
+  $('bell').addEventListener('click', async () => { const a = await SquarelessChallenges.askNotify(); showBell(); C2.toast(a === 'granted' ? 'Done. You\u2019ll hear about challenges while the site is open in another tab.' : 'Your browser said no, so nothing changed.'); });
 }));
 </script>
 </body>

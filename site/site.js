@@ -307,15 +307,15 @@
   function watchInvites(user){
     const box = document.createElement('div'); box.className = 'invites'; box.setAttribute('aria-live', 'polite'); // the tournament card (site/tournament-alert.js)
     document.body.append(box);
-    let cards = null, n = 0, friends = 0, asks = 0;
+    let cards = null, n = 0;
     const inGame = () => C2.inGame ? C2.inGame() : null;
     async function poll(every){
       if (document.hidden && every === true && n++ % 4) return; // in the background: every 16 seconds, for the tab's title
       let ch; try { ch = await C2.api('/api/challenges'); } catch (e) { return; }
       if (cards) cards.feed(ch);
       const dots = [...document.querySelectorAll('[data-friends-dot]')];
-      if (!document.hidden && dots.length && friends++ % 5 === 0) try { asks = (await C2.api('/api/friends')).incoming.length; } catch (e) {}
-      for (const dot of dots) dot.hidden = !(ch.incoming.length || asks);
+      const s = ch.social || {}; for (const dot of dots) dot.hidden = !(ch.incoming.length || s.asks || s.unread); // friend requests and messages
+      if (window.C2Social) C2Social.feed(ch); // site/social.js
     }
     C2.pollInvites = () => poll();
     const sc = document.createElement('script'); sc.src = V('/challenge.js');
@@ -325,6 +325,7 @@
       poll();
     };
     document.head.append(sc);
+    if (!window.C2Social){ const so = document.createElement('script'); so.src = V('/social.js'); document.head.append(so); } // messages, block, report, one-tap challenges
     setInterval(() => poll(true), 4000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
   }
