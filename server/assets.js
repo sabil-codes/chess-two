@@ -151,7 +151,7 @@ function createAssets(root){
     }
     // what the page needs right after its scripts, named before them
     const at = path.relative(root, file).replace(/\\/g, '/').replace(/^site/, '').replace(/^chess-two/, '/chess-two').replace(/index\.html$/, '').replace(/\.html$/, '');
-    const early = (font ? [600, 400] : []).map(w => `/fonts/chakra-petch-latin-${w}.woff2`).filter(u => v[u] && !html.includes(`"${u}?`)).map(u => `<link rel="preload" href="${u}?v=${v[u]}" as="font" type="font/woff2" fetchpriority="low" crossorigin>`);
+    const early = [];
     if (/\/site\.js["?]/.test(html) || FIRST[at]) for (const u of NO_API.includes(at) ? [] : ['/api/session', ...FIRST[at] || []]) early.push(`<link rel="preload" href="${u}" as="fetch" crossorigin>`);
     // after the style sheet, which the first picture of the page waits for, and site.js, which fills in its top bar
     const spot = [/<script\b[^>]*\bsrc="\/site\.js[^>]*><\/script>\n?/, /<link\b[^>]*rel="stylesheet"[^>]*>\n?/, /(?=<script\b)/].find(x => x.test(html));

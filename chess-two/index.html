@@ -195,7 +195,7 @@ button.danger{background:var(--hit);color:#fff;border-color:transparent}
 /* one still, soft light behind the page */
 body{background:radial-gradient(1000px 520px at 40% -120px,rgba(44,69,96,.22),transparent 70%) no-repeat var(--bg)}
 /* on the website the bar above already names the game, and players have one tab */
-body.onsite .panel>h1,body.onsite .panel>.tag,body.onsite .tabs:has(#tab-tune[hidden]){display:none}
+.onsite .panel>h1,.onsite .panel>.tag,body.onsite .tabs:has(#tab-tune[hidden]),html.onsite body:not(.onsite) .tabs{display:none}
 .note{font-size:13px;color:var(--muted);margin:6px 0 0;line-height:1.4}
 
 /* the short fade from page to page, as on the website; see FADE in server/assets.js */
@@ -315,7 +315,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
   <section class="arena" aria-label="Game">
     <canvas class="battle" id="battle" aria-hidden="true" hidden></canvas>
     <script>if (document.documentElement.classList.contains('onsite') && !window.C2LITE){ document.body.classList.add('avs'); document.getElementById('battle').hidden = false; } // on the site the players always stand here: keep their place, so the board does not jump</script>
-    <div class="bar" id="bar-b">
+    <div class="bar turns" id="bar-b">
       <canvas class="buddy" id="buddy-b" aria-hidden="true" hidden></canvas><div class="bubble" id="bub-b" role="status" hidden></div>
       <div class="who"><span class="chip b"></span><canvas class="bmini" id="bmini-b" aria-hidden="true" hidden></canvas><span class="av" id="av-b" hidden></span><span class="flag" id="flag-b"></span><span id="name-b">Computer</span><span class="ckp" id="ck-b" hidden>Check</span><small class="rankline" id="rank-b" hidden></small></div>
       <div class="time">
@@ -340,7 +340,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
         </div>
       </div>
     </div>
-    <div class="bar" id="bar-w">
+    <div class="bar turns" id="bar-w">
       <canvas class="buddy" id="buddy-w" aria-hidden="true" hidden></canvas><div class="bubble" id="bub-w" role="status" hidden></div>
       <div class="who"><span class="chip w"></span><canvas class="bmini" id="bmini-w" aria-hidden="true" hidden></canvas><span class="av" id="av-w" hidden></span><span class="flag" id="flag-w"></span><span id="name-w">You</span><span class="ckp" id="ck-w" hidden>Check</span><small class="rankline" id="rank-w" hidden></small></div>
       <div class="time">
@@ -2572,11 +2572,12 @@ if ('IntersectionObserver' in window) new IntersectionObserver(es => { battleSee
 let battleAcc = 1, budTime = 0, emoteAt = 0, rival = null, MY_AV = null, AVSTAGE = LITE ? false : null, AVLOAD = null;
 const AVR = {w:null, b:null}; // built 3D avatars: {key, av}
 const CHS = () => window.ChessTwoCharacters, PLS = () => window.ChessTwoParodyLines, AVS = () => window.ChessTwoAvatars;
-const SHOW = ['intros.js','avatar3d.js','fight-sfx.js','art/index.js'], partsIn = new Set(); // what low graphics leaves out until it is turned off
+const SHOW = ['intros.js','avatar3d.js','fight-sfx.js','art/index.js'], partsIn = new Set(); let AVWAIT = true; // AVWAIT: avatars.js isn't here yet; SHOW is what low graphics leaves out until it is turned off
 function partScript(f){
   if (partsIn.has(f)) return; partsIn.add(f);
   const sc = document.createElement('script');
-  sc.src = ASSET(f); sc.onload = () => { storyInit(); setupInit(); posInit(); buddyRefresh(); applyBoard(); }; sc.onerror = () => {};
+  sc.src = ASSET(f); if (f === 'avatars.js') sc.addEventListener('error', () => { AVWAIT = false; buddyRefresh(); });
+  sc.onload = () => { if (f === 'avatars.js') AVWAIT = false; storyInit(); setupInit(); posInit(); buddyRefresh(); applyBoard(); }; sc.onerror = () => {};
   document.head.appendChild(sc);
 }
 ['calls.js','challenge.js','avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','fight-sfx.js','voices.js','story.js','music.js','sound-panel.js','art/index.js','after-game.js','watch-share.js','game-setup.js','game-record.js'].concat(POS_ASKED ? ['record.js'] : []).forEach(f => {
@@ -2612,8 +2613,9 @@ function buddyRefresh(){
   for (const n of ['w','b']){ el('buddy-'+n).hidden = el('bmini-'+n).hidden = !BUD[n]; if (!BUD[n]) BEM[n] = null; }
   // the tier and title under each name, in games against other players
   for (const n of ['w','b']){ const b = BUD[n], k = A && b && b.rank && (NET || n === mySide()) ? A.STEPS[b.rank] : null, t = k && b.title && A.titleMap[b.title]; el('rank-'+n).hidden = !k; if (k) el('rank-'+n).textContent = k.label+(t ? ' \u00b7 '+t.name : ''); }
-  el('battle').hidden = LITE || AVSTAGE === false || !(BUD.w || BUD.b);
-  document.body.classList.toggle('avs', !!(BUD.w || BUD.b) && AVSTAGE !== false); // room for the avatar column (none without WebGL)
+  // room for the avatar column (none without WebGL). The website keeps it from the start, so until avatars.js is here it stays as it was
+  const room = !A && AVWAIT ? document.body.classList.contains('avs') && !LITE : !LITE && AVSTAGE !== false && !!(BUD.w || BUD.b);
+  el('battle').hidden = !room; document.body.classList.toggle('avs', room);
   el('rival-wrap').hidden = st.mode === 'pvp' || !!NET || !!STORY || !(RIVAL || extra('rivals'));
   el('rival').value = RIVAL;
   const note = el('parody-note');

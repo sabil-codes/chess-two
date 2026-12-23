@@ -88,6 +88,7 @@
       <p class="muted">Drag a piece, let go, and take the king. One easy game against the computer, with tips as you play. No sign-up.</p></div>
     <a class="btn primary lg" href="/chess-two/?first=1">Play now</a>
   </section>
+  <script>try { if (!(+localStorage.getItem('chess-two-games-started') > 0) && !localStorage.getItem('squareless-coach')) document.getElementById('first-card').hidden = false; } catch (e) {} // as SquarelessCoach.isNew (site/coach.js), but before the page is drawn, so nothing moves down</script>
   <section class="card rise" aria-label="Friends" data-friends-now hidden></section>
   <div class="two">
   <section class="card rise" aria-labelledby="on-h">

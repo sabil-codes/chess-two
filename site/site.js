@@ -270,6 +270,9 @@
   function footer(){
     let f = document.querySelector('footer.footer');
     if (!f){ f = document.createElement('footer'); f.className = 'footer'; document.body.append(f); }
+    // it shows once the page has filled in: until then it would stand high up and be pushed down in view
+    const show = () => { f.style.visibility = ''; }, soon = () => setTimeout(show, 400);
+    f.style.visibility = 'hidden'; setTimeout(show, 4000); if (document.readyState === 'complete') soon(); else addEventListener('load', soon, { once: true });
     f.innerHTML = `<div class="container foot"><a class="foot-brand" href="/">Squareless Chess</a><nav aria-label="More pages">${link('/rules', 'How to play')}${link('/leaderboard', 'Leaderboard')}${link('/ladder', 'Ladder')}${link('/tournaments', 'Tournaments')}${link('/learn', 'Strategy')}${link('/train', 'Training')}${link('/analysis', 'Analysis')}${link('/watch', 'Watch live')}${link('/boss', 'Weekly boss')}${link('/about', 'About')}${link('/privacy', 'Privacy')}${link('/extras', 'Extras')}</nav>`
       + `<p>* This site contains simulated players as a proof of concept.</p></div>`;
   }
