@@ -307,7 +307,8 @@ function signInRouter(db, opts, a){
   const others = req => db.prepare('DELETE FROM sessions WHERE user_id = ? AND token != ?').run(req.user.id, a.sessionRow(req).token);
 
   r.get('/account/sign-in', member, (req, res) => {
-    const out = { password: a.hasPassword(req.user), google: null, phone: null, confirmed: proven(req) };
+    const out = { password: a.hasPassword(req.user), google: null, phone: null, confirmed: proven(req),
+      others: db.prepare('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ? AND token != ? AND expires_at > ?').get(req.user.id, a.sessionRow(req).token, Date.now()).n };
     for (const i of identitiesOf(req.user.id)) out[i.provider] = { since: i.created_at, ends: i.label };
     res.set('Cache-Control', 'no-store').json(out);
   });
@@ -317,6 +318,8 @@ function signInRouter(db, opts, a){
     db.prepare('UPDATE sessions SET auth_at = ? WHERE token = ?').run(now(), a.sessionRow(req).token);
     res.json({ ok: true });
   });
+  // a lost phone, or a computer at school: logs out every browser but this one. It only ever takes access away, so it asks for no proof
+  r.post('/account/logout-others', sameOrigin, member, (req, res) => { others(req); res.json({ ok: true }); });
   // both of these log the account out everywhere else, and never take away the last way in
   r.post('/account/disconnect', sameOrigin, member, fresh, (req, res) => {
     const { provider } = req.body || {}, mine = identitiesOf(req.user.id);

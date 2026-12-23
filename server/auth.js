@@ -14,6 +14,14 @@ const GUEST_LIMIT = 10; // guest players per network address per hour
 const USERNAME = /^[A-Za-z0-9_-]{3,20}$/;
 const COUNTRY = /^[A-Z]{2}$/;
 const FAIL_LIMIT = 10, FAIL_WINDOW = 15 * 60 * 1000;
+const FAIL_ADDRESS = 100, HOUR = 36e5; // wrong passwords an hour from one address, over all usernames
+// the passwords people try first. New ones only: nobody who has one is locked out.
+const COMMON = new Set(('password password1 password12 password123 passw0rd p@ssw0rd 12345678 123456789 1234567890 87654321 11111111 00000000 88888888 12341234 ' +
+  'qwertyui qwertyuiop qwerty123 qwerty12 1q2w3e4r 1qaz2wsx asdfghjkl zxcvbnm1 iloveyou iloveyou1 sunshine princess football baseball basketball superman ' +
+  'starwars whatever trustno1 letmein1 welcome1 abc12345 abcd1234 a1b2c3d4 monkey123 dragon123 computer internet michelle jennifer jordan23 changeme ' +
+  'chesschess chess123 checkmate squareless grandmaster').split(' '));
+const weak = (password, username) => COMMON.has(password.toLowerCase()) || /^(.)\1+$/.test(password) || password.toLowerCase() === String(username).toLowerCase();
+const WEAK = 'That password is one of the first that people guess. Pick another one.';
 const COUNTRIES = ['US','GB','DE','FR','JP','CN','IN','BR','AU','CA','KR','MX','ES','IT','NL','SE','NO','DK','FI','PL','RU','UA','ZA','NG','EG','KE','AR','CL','CO','PE','TH','VN','PH','ID','MY','SG','NZ','IE','PT','GR','TR','SA','AE','IL','PK','BD','LK','UA'];
 const AVATARS = ['classic','rook','bishop','knight','queen','pawn','castle','gem','star','diamond','crystal','shadow','ember','frost','thunder','storm','leaf','blade','axe','sword','shield','wings','halo','skull','dragon','phoenix','raven','wolf','lion','eagle','shark','cobra','fox','bear','owl','hare','crane','raptor'];
 
@@ -92,16 +100,16 @@ function authRouter(db, opts = {}){
   const hasPassword = u => String(u.pass_hash).startsWith('$2');
   // the right password for a username -> {user}; otherwise {code, error}. Ten wrong ones from one address stop that
   // address for a while; the name itself stops only after many more, so a stranger can't easily keep a player out.
-  const failsHere = throttle(FAIL_LIMIT, FAIL_WINDOW), failsName = throttle(FAIL_LIMIT * 10, FAIL_WINDOW);
+  const failsHere = throttle(FAIL_LIMIT, FAIL_WINDOW), failsName = throttle(FAIL_LIMIT * 10, FAIL_WINDOW), failsAddress = throttle(FAIL_ADDRESS, HOUR);
   async function checkPassword(req, username, password){
     if (typeof username !== 'string' || typeof password !== 'string' || password.length > 200) return { code: 400, error: 'Enter your username and password.' };
-    const name = username.toLowerCase().slice(0, 40), here = name + ' ' + ipKey(req.ip);
-    if (failsHere.full(here) || failsName.full(name)) return { code: 429, error: 'Too many tries. Wait a few minutes and try again.' };
+    const name = username.toLowerCase().slice(0, 40), ip = ipKey(req.ip), here = name + ' ' + ip;
+    if (failsHere.full(here) || failsName.full(name) || failsAddress.full(ip)) return { code: 429, error: 'Too many tries. Wait a few minutes and try again.' };
     // counted as wrong until it proves right, so many tries at once can't slip past
-    failsHere.hit(here); failsName.hit(name);
+    failsHere.hit(here); failsName.hit(name); failsAddress.hit(ip);
     const u = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
     if (!u || !hasPassword(u) || !await passwords.matches(password, u.pass_hash)) return { code: 401, error: 'Wrong username or password.' };
-    failsHere.clear(here); failsName.undo(name);
+    failsHere.clear(here); failsName.undo(name); failsAddress.undo(ip);
     const now = db.prepare('SELECT * FROM users WHERE id = ?').get(u.id);
     return now && now.pass_hash === u.pass_hash ? { user: now } : { code: 401, error: 'Wrong username or password.' };
   }
@@ -126,6 +134,7 @@ function authRouter(db, opts = {}){
     if (/^guest-/i.test(username)) return bad(res, 400, 'Usernames can\u2019t start with guest-.');
     if (typeof password !== 'string' || password.length < 8 || password.length > 200)
       return bad(res, 400, 'Passwords need at least 8 characters.');
+    if (weak(password, username)) return bad(res, 400, WEAK);
     if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(username))
       return bad(res, 409, 'That username is taken.');
     if (!signups.hit(ipKey(req.ip))) return bad(res, 429, 'Too many new accounts from here. Try again in an hour.');
@@ -158,6 +167,7 @@ function authRouter(db, opts = {}){
       return bad(res, 400, 'Usernames are 3 to 20 letters, numbers, _ or -, and can\u2019t start with guest-.');
     if (typeof password !== 'string' || password.length < 8 || password.length > 200)
       return bad(res, 400, 'Passwords need at least 8 characters.');
+    if (weak(password, username)) return bad(res, 400, WEAK);
     const taken = db.prepare('SELECT id FROM users WHERE username = ?').get(username);
     if (taken && taken.id !== req.user.id) return bad(res, 409, 'That username is taken.');
     if (bots.has(username.toLowerCase())) return bad(res, 409, 'That username is taken.');
@@ -206,6 +216,7 @@ function authRouter(db, opts = {}){
       return bad(res, 400, 'Enter your current and new passwords.');
     if (next.length < 8 || next.length > 200)
       return bad(res, 400, 'Passwords need at least 8 characters.');
+    if (weak(next, req.user.username)) return bad(res, 400, WEAK);
     const c = await checkPassword(req, req.user.username, current), u = c.user;
     if (!u) return c.code === 401 ? bad(res, 403, 'Your current password is wrong.') : bad(res, c.code, c.error);
     const hash = await passwords.hash(next), s = sessionRow(db, req.cookies[COOKIE]);

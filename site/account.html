@@ -144,10 +144,10 @@ async function waysIn(){
     if (w.google && o.google) box.append(C2.signIn.googleButton(o, 'Confirm with Google', 'confirm', err));
     if (w.phone && o.phone) box.append(C2.signIn.phoneBox(o, 'Confirm with your phone number', 'confirm', err));
   }
-  function row(name, detail, action, run){
+  function row(name, detail, action, run, atOnce){
     const d = document.createElement('div'); d.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px';
     d.innerHTML = `<div><b>${C2.esc(name)}</b><div class="hint">${C2.esc(detail)}</div></div>`;
-    if (action){ const b = document.createElement('button'); b.className = 'btn sm'; b.type = 'button'; b.textContent = action; b.addEventListener('click', () => confirmFirst(() => run(b, d))); d.append(b); }
+    if (action){ const b = document.createElement('button'); b.className = 'btn sm'; b.type = 'button'; b.textContent = action; b.addEventListener('click', () => atOnce ? run(b, d) : confirmFirst(() => run(b, d))); d.append(b); }
     list.append(d);
   }
   const drop = (url, body, done) => b => C2.signIn.busy(b, err, async () => { await C2.api(url, body); C2.toast(done); await waysIn(); });
@@ -157,6 +157,7 @@ async function waysIn(){
   if (w.phone) row('Phone number', 'Ends in ' + w.phone.ends + '. ' + since(w.phone), 'Disconnect', drop('/api/account/disconnect', { provider: 'phone' }, 'Phone number disconnected.'));
   else if (o.phone) row('Phone number', 'Not connected', 'Connect', (b, d) => { const f = C2.signIn.phoneBox(o, 'Connect a phone number', 'link', err); d.replaceWith(f); f.querySelector('button').click(); });
   if (w.password) row('Password', working ? 'No longer needed' : 'How you sign in now', working ? 'Remove' : '', drop('/api/account/remove-password', {}, 'Password removed.'));
+  if (w.others) row('Other devices', w.others === 1 ? 'You\u2019re also logged in on one other device or browser' : `You\u2019re also logged in on ${w.others} other devices or browsers`, 'Log them out', drop('/api/account/logout-others', {}, 'Logged out everywhere else.'), true);
 
   const p = C2.signIn.problem(); if (p){ err.textContent = p; err.hidden = false; }
   else if (q.get('connected')) C2.toast(q.get('connected') === 'phone' ? 'Phone number connected.' : 'Google connected.');
