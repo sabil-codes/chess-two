@@ -30,12 +30,16 @@
     return '/';
   })();
 
-  // phones and small devices load the lighter copies (textures at 512 instead of 1024): site/avatars3d/m/
+  // (v4.13) the full models (1024 px pictures), the ring at full quality and the players' own shadows go to every device
+  // that can carry them, phones included; only a device that says it is weak (4 GB or less, 4 cores or fewer, data saver)
+  // gets the lighter copies (512 px: site/avatars3d/m/) and starts the ring a step lower. A slow device still steps down by
+  // itself while it plays (govern() below), so nobody is stuck with frames that come late.
   var GLOBAL = typeof globalThis !== 'undefined' ? globalThis : this;
-  var MODEL_DIR = (function(){
-    try { if ((GLOBAL.matchMedia && GLOBAL.matchMedia('(max-width: 860px)').matches) || (GLOBAL.navigator && GLOBAL.navigator.deviceMemory && GLOBAL.navigator.deviceMemory <= 4)) return 'avatars3d/m/'; } catch (e) {}
-    return 'avatars3d/';
+  var WEAK = (function(){
+    try { var n = GLOBAL.navigator || {}, c = n.connection || {}; return !!(c.saveData || (n.deviceMemory && n.deviceMemory <= 4) || (n.hardwareConcurrency && n.hardwareConcurrency <= 4)); } catch (e) {}
+    return false;
   })();
+  var MODEL_DIR = WEAK ? 'avatars3d/m/' : 'avatars3d/';
 
   // ---- which model each look uses ----
   var PARODY = { magnum: 1, checkcaru: 1, danny: 1, ray: 1 };
@@ -400,6 +404,7 @@
         var yaw = root ? root.rotation.y : av.root.rotation.y, c = Math.cos(yaw), s = Math.sin(yaw); lag.value.set((x.x * c - x.z * s) / k, x.y * .6 / k, (x.x * s + x.z * c) / k); }; }
     // (overnight) the face's shape keys (smile, frown, open, browsUp: tools/avatars/faces.mjs), on the body, lashes and brows
     av.morphs = []; model.traverse(function(o){ if (o.morphTargetDictionary && o.morphTargetInfluences) av.morphs.push(o); });
+    try { eyeRig(T, av, model, bones, eyes); } catch (e) { av.eyes = null; }
     holder.updateMatrixWorld(true);
     av.lag = lag; av.lagK = k; // the looks' own hair and capes trail the same way
     if (GLOBAL.ChessTwoLooks) try { GLOBAL.ChessTwoLooks.dress(T, av, model, spec, A); } catch (e) { if (typeof console !== 'undefined') console.error('avatar look', e); }
@@ -441,6 +446,64 @@
     if (av.j && av.j.cape){ holder.updateMatrixWorld(true); capeFit(T, av.j.cape, bones, model); var cloth = capeCloth(T, av.j.cape, bones), hang = av.sway; av.sway = function(dt, root){ if (hang) hang(dt, root); cloth(dt); }; }
     if (!av.tick) av.tick = function(d, M, state){ fightFace(av, state, d); looksTick(av, nowMs() / 1000, true); }; // its face in the ring (site/arena3d.js calls this)
     av.ready = true;
+  }
+
+  // ---- living eyes (v4.13 look): blinks, and eyes that move on their own ----
+  // The rig has no eye or lid bones, so this is done in the vertex shader after skinning, where the body, the lashes and the
+  // eyeballs share one space. Each eyeball turns about its own centre; the upper lid (skin and lashes) rolls down over the
+  // eye about the same centre, so it slides over the eyeball instead of cutting through it (a straight push tore the lid).
+  // The centres and axes are measured once at rest in the head bone's own space, then carried along with the head.
+  var EYEV = 'uniform vec3 uEC0; uniform vec3 uEC1; uniform vec3 uEX; uniform vec3 uEY; uniform vec3 uEZ; uniform vec4 uEye;\n';
+  var EYECODE = { eye: '{ vec3 c = distance(transformed, uEC0) < distance(transformed, uEC1) ? uEC0 : uEC1, d = transformed - c; vec3 q = vec3(dot(d, uEX), dot(d, uEY), dot(d, uEZ));' +
+      ' float cy = cos(uEye.z), sy = sin(uEye.z), cp = cos(uEye.w), sp = sin(uEye.w); q = vec3(cy * q.x + sy * q.z, q.y, -sy * q.x + cy * q.z); q = vec3(q.x, cp * q.y + sp * q.z, -sp * q.y + cp * q.z);' +
+      ' transformed = c + uEX * q.x + uEY * q.y + uEZ * q.z; }',
+    lid: '{ vec3 c = distance(transformed, uEC0) < distance(transformed, uEC1) ? uEC0 : uEC1, d = transformed - c; vec3 q = vec3(dot(d, uEX), dot(d, uEY), dot(d, uEZ)) / uEye.x; float r = length(q);' +
+      ' if (r < 2.0 && uEye.y > 0.001){ float w = smoothstep(.88, 1.04, r) * (1.0 - smoothstep(1.12, 1.42, r)) * (1.0 - smoothstep(.95, 1.35, abs(q.x))) * smoothstep(-.6, -.1, q.z);' +
+      ' float up = smoothstep(-.3, .2, q.y) * (1.0 - smoothstep(.55, .9, q.y)), lo = smoothstep(-.1, -.45, q.y) * (1.0 - smoothstep(-1.2, -.85, q.y)); float a = uEye.y * w * (up * 1.0 - lo * .18);' +
+      ' float ca = cos(a), sa = sin(a); q = vec3(q.x, ca * q.y - sa * q.z, sa * q.y + ca * q.z) * uEye.x; transformed = c + uEX * q.x + uEY * q.y + uEZ * q.z; } }' };
+  function eyeRig(T, av, model, bones, eyes){
+    var head = bones.head; if (!eyes || !head || !eyes.isSkinnedMesh) return;
+    model.updateMatrixWorld(true); eyes.skeleton.update();
+    var pos = eyes.geometry.attributes.position, v = new T.Vector3(), all = [], mid = 0;
+    for (var i = 0; i < pos.count; i++){ v.fromBufferAttribute(pos, i); eyes.applyBoneTransform(i, v); v.applyMatrix4(eyes.matrixWorld); all.push(v.clone()); mid += v.x; }
+    mid /= all.length || 1;
+    var box = [new T.Box3(), new T.Box3()]; all.forEach(function(p){ box[p.x < mid ? 0 : 1].expandByPoint(p); });
+    if (box[0].isEmpty() || box[1].isEmpty()) return;
+    var hs = new T.Vector3(); head.getWorldScale(hs);
+    var c = box.map(function(b){ return head.worldToLocal(b.getCenter(new T.Vector3())); }), R = box[0].getSize(new T.Vector3()).x / 2 / hs.x;
+    var hq = new T.Quaternion(); head.getWorldQuaternion(hq); hq.invert(); // world axes at rest (the model faces +z) in the head's own space
+    var ax = [new T.Vector3(1, 0, 0), new T.Vector3(0, 1, 0), new T.Vector3(0, 0, 1)].map(function(a){ return a.applyQuaternion(hq); });
+    var E = av.eyes = { blink: 0, yaw: 0, pitch: 0, force: null, next: 1 + Math.random() * 2, shut: -1, look: 0, sx: 0, sy: 0 };
+    var m4 = new T.Matrix4(), m3 = new T.Matrix3(), hm = new T.Vector3();
+    function rigMesh(o, kind){
+      var U = { uEC0: { value: new T.Vector3() }, uEC1: { value: new T.Vector3() }, uEX: { value: new T.Vector3() }, uEY: { value: new T.Vector3() }, uEZ: { value: new T.Vector3() }, uEye: { value: new T.Vector4(R, 0, 0, 0) } };
+      [].concat(o.material).forEach(function(m){ var before = m.onBeforeCompile, key = m.customProgramCacheKey;
+        m.onBeforeCompile = function(sh, r){ if (before) before.call(m, sh, r); for (var k in U) sh.uniforms[k] = U[k];
+          sh.vertexShader = EYEV + sh.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n' + EYECODE[kind]); };
+        m.customProgramCacheKey = function(){ return (key ? key.call(m) : '') + '-eye-' + kind; }; m.needsUpdate = true; });
+      o.onBeforeRender = function(){ // the head's place this frame, in the mesh's own space after skinning
+        m4.copy(o.matrixWorld).invert().multiply(head.matrixWorld); m3.setFromMatrix4(m4);
+        U.uEC0.value.copy(c[0]).applyMatrix4(m4); U.uEC1.value.copy(c[1]).applyMatrix4(m4);
+        hm.setFromMatrixScale(m4); U.uEye.value.x = R * hm.x;
+        U.uEX.value.copy(ax[0]).applyMatrix3(m3).normalize(); U.uEY.value.copy(ax[1]).applyMatrix3(m3).normalize(); U.uEZ.value.copy(ax[2]).applyMatrix3(m3).normalize();
+        U.uEye.value.y = E.blink * 1.15; U.uEye.value.z = E.yaw; U.uEye.value.w = E.pitch;
+      };
+    }
+    rigMesh(eyes, 'eye');
+    model.traverse(function(o){ if (!o.isSkinnedMesh || o === eyes || !o.material) return; var n = [].concat(o.material).map(function(m){ return m.name || ''; }).join(' ') + ' ' + o.name;
+      if (/Human\.body|eyelash/i.test(n)) rigMesh(o, 'lid'); });
+  }
+  // blinks every few seconds (sometimes twice), and small jumps of the gaze with steady looks between them (saccades);
+  // a look that turns the eyes far also turns them back, and the lids follow the eyes down a little
+  function eyeTick(av, time, dt, mood){
+    var E = av.eyes; if (!E) return;
+    if (!(dt > 0) || dt > .25) dt = 1 / 60;
+    if (E.force){ E.blink = E.force.blink || 0; E.yaw = E.force.yaw || 0; E.pitch = E.force.pitch || 0; return; }
+    E.next -= dt; if (E.next <= 0){ E.shut = 0; E.next = 2.2 + Math.random() * 3.8; if (Math.random() < .18) E.twice = true; }
+    if (E.shut >= 0){ E.shut += dt; var t = E.shut / .16; E.blink = t < .45 ? t / .45 : t < 1 ? 1 - (t - .45) / .55 : 0; if (t >= 1){ E.shut = -1; if (E.twice){ E.twice = false; E.next = .12; } } } else E.blink = 0;
+    E.look -= dt; if (E.look <= 0){ E.look = .5 + Math.random() * 2.2; var far = Math.random() < .25; E.sx = (Math.random() - .5) * (far ? .5 : .18); E.sy = (Math.random() - .5) * (far ? .22 : .1) + (mood === 'down' ? -.18 : mood === 'up' ? .2 : 0); }
+    var k = 1 - Math.exp(-dt * 38); E.yaw += (E.sx - E.yaw) * k; E.pitch += (-E.sy - E.pitch) * k;
+    E.blink = Math.max(E.blink, clamp(-E.pitch * .6, 0, .25)); // looking down lowers the lids
   }
   var HR_OLD = .175;
   var PROPORTION = { head: 1.12, hand: 1.06 };
@@ -496,6 +559,7 @@
   var nowMs = function(){ return typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now(); };
   if (typeof addEventListener === 'function') addEventListener('squareless-say', function(e){ var d = e && e.detail; if (d && d.who) TALK[d.who] = d.end ? 0 : nowMs() + (d.ms || 2000); });
   function face(av, name, time){
+    if (av.eyes){ eyeTick(av, time, time - (av._et === undefined ? time : av._et), name === 'think' ? 'up' : name === 'lose' || name === 'facepalm' ? 'down' : ''); av._et = time; }
     if (!av.morphs || !av.morphs.length) return;
     var want = FACE[name] || FACE.idle, f = av.face, k = av._ease < 1 ? Math.min(1, av._ease * 1.6) : 1;
     ['smile', 'frown', 'browsUp'].forEach(function(n){ var w = want[n] || 0; f[n] = f[n] === undefined ? w : f[n] + (w - f[n]) * k; });
@@ -547,6 +611,7 @@
   var FIGHT_FACE = { guard: { frown: .25, browsUp: 0 }, strike: { frown: .7, open: .18 }, cover: { frown: .6 }, stun: { frown: .7, open: .4, browsUp: .6 }, fall: { frown: .5, open: .7, browsUp: .9 }, floor: { frown: .4, open: .3, browsUp: .4 },
     getup: { frown: .8 }, taunt: { smile: .75, browsUp: .5, open: .12 }, party: { smile: 1, open: .4, browsUp: .4 }, enter: { smile: .15, open: .15 }, emote: { smile: .8, browsUp: .3 } };
   function fightFace(av, state, dt){
+    if (av.eyes) eyeTick(av, nowMs() / 1000, dt, state === 'floor' || state === 'fall' ? 'down' : '');
     if (!av.morphs || !av.morphs.length) return; var want = FIGHT_FACE[state] || FIGHT_FACE.guard, f = av.face, k = 1 - Math.exp(-(dt || .016) * 16), time = nowMs() / 1000, talking = av.voiceKey && TALK[av.voiceKey] > nowMs();
     ['smile', 'frown', 'browsUp', 'open'].forEach(function(n){ var w = want[n] || 0; if (n === 'open' && talking) w = Math.max(w, .12 + .5 * Math.abs(Math.sin(time * 14.3)) * (.65 + .35 * Math.sin(time * 3.7))); f[n] = (f[n] || 0) + (w - (f[n] || 0)) * (n === 'open' && talking ? 1 : k); });
     av.morphs.forEach(function(o){ var d = o.morphTargetDictionary, I = o.morphTargetInfluences; for (var n in d) I[d[n]] = f[n] || 0; });
@@ -669,7 +734,7 @@
     // (v4.13 look) real soft shadows from the key light (under the chin, the arms on the body, the feet on the floor) and a
     // faint cool light from behind that draws the edge of the hair and shoulders off the background
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
-    key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 3; key.shadow.bias = -.0004; key.shadow.normalBias = .01;
+    key.castShadow = !WEAK; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 3; key.shadow.bias = -.0004; key.shadow.normalBias = .01;
     var sc = key.shadow.camera; sc.left = sc.bottom = -.75; sc.right = sc.top = .75; sc.near = .5; sc.far = 7; key.target.position.set(0, .5, 0); scene.add(key.target);
     var rim = new T.DirectionalLight(0xcfdcff, LIGHT.single.rim * PI); rim.position.set(-1.4, 1.9, -2.4); scene.add(rim);
     var ground = new T.Mesh(new T.PlaneGeometry(3, 3).rotateX(-Math.PI / 2), new T.ShadowMaterial({ opacity: .32 })); ground.receiveShadow = true; ground.position.y = .001; scene.add(ground);
@@ -726,7 +791,7 @@
       else if (n !== 'idle' && n !== 'walk'){ var av = s.av, o = { name: n, t: 0, time: 0 }, t0 = F.time; F.event('emote', { by: k, name: n, dur: DUR, fn: CLIPS[n] ? null : drawnPose(av, function(){ o.t = F.time - t0; o.time = F.time; return o; }), from: function(){ t0 = F.time; } }); }
     }
     // keep it smooth: when frames come late for a while, give up the costliest extra first
-    function startQuality(){ try { if ((GLOBAL.matchMedia && GLOBAL.matchMedia('(max-width: 860px)').matches) || (GLOBAL.navigator && GLOBAL.navigator.deviceMemory && GLOBAL.navigator.deviceMemory <= 4)) return 2; } catch (e) {} return 3; }
+    function startQuality(){ return WEAK ? 2 : 3; }
     function govern(real){
       if (real > .25) return; // a hidden tab or a pause, not a slow device
       slow = slow * .96 + (real > 1 / 45 ? 1 : 0) * .04; ctl.n = (ctl.n || 0) + 1;
@@ -748,7 +813,7 @@
         // 'back': you, turned toward the board on your right; 'front': your opponent, facing you a little turned
         av.baseYaw = o.yaw !== undefined ? o.yaw : o.view === 'back' ? BACK_YAW : -.35;
         animate(av, o.name || 'idle', o.t || 0, o.time || 0);
-        shadowsOn(av); av.root.position.set(o.x || 0, 0, 0); shadow.position.x = o.x || 0; shadow.visible = true; shadow.material.opacity = .55; ground.visible = true; rim.visible = true; key.castShadow = true; floorGroup.visible = false;
+        shadowsOn(av); av.root.position.set(o.x || 0, 0, 0); shadow.position.x = o.x || 0; shadow.visible = true; shadow.material.opacity = .55; ground.visible = !WEAK; rim.visible = true; key.castShadow = !WEAK; floorGroup.visible = false;
         hemi.intensity = LIGHT.single.sky * PI; key.intensity = LIGHT.single.key * PI; fill.intensity = LIGHT.single.fill * PI; spots.forEach(function(L){ L.visible = false; });
         var zm = o.zoom ? clamp(o.zoom, 0, 1) : 0; // 1: the head and shoulders, for picking a face
         cam.fov = 26 - 15 * zm; cam.aspect = w / h; cam.position.set(0, .6 + .30 * zm, 2.45 - .35 * zm); cam.lookAt(0, .5 + .365 * zm, 0); cam.updateProjectionMatrix();
@@ -838,5 +903,5 @@
     return stage;
   }
 
-  return { pictureFor: pictureFor, build: build, roomEnv: roomEnv, loadMotion: loadMotion, get motion(){ return MOTION; }, MODEL_DIR: MODEL_DIR, skinnedBox: skinnedBox, createStage: createStage, pictureStage: pictureStage, BATTLE: BATTLE, BATTLE_WIDE: BATTLE_WIDE, BACK_YAW: BACK_YAW, animate: animate, POSES: POSES, DUR: DUR, modelFor: modelFor, MODELS: MODELS, attach: attach, TIER_DYE: TIER_DYE };
+  return { WEAK: WEAK, eyeTick: eyeTick, pictureFor: pictureFor, build: build, roomEnv: roomEnv, loadMotion: loadMotion, get motion(){ return MOTION; }, MODEL_DIR: MODEL_DIR, skinnedBox: skinnedBox, createStage: createStage, pictureStage: pictureStage, BATTLE: BATTLE, BATTLE_WIDE: BATTLE_WIDE, BACK_YAW: BACK_YAW, animate: animate, POSES: POSES, DUR: DUR, modelFor: modelFor, MODELS: MODELS, attach: attach, TIER_DYE: TIER_DYE };
 });

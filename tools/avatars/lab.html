@@ -1,7 +1,7 @@
 <!doctype html>
 <!-- tools/avatars/lab.html: draws the 3D players exactly as the site does, for before/after pictures (tools/avatars/shots.mjs).
      Serve the repository root (node tools/avatars/shots.mjs does) and open
-       ?mode=single&who=<look>&zoom=0..1&view=front|back&pose=idle&t=2
+       ?mode=single&who=<look>&zoom=0..1&view=front|back&pose=idle&t=2&blink=0..1&yaw=&pitch= (eyes held, radians)
        ?mode=battle&near=<look>&far=<look>&secs=4          (the boxing ring, after secs seconds of a fight)
        &q=0..3 holds the ring at one quality level (otherwise the slow software drawing may step it down by itself)
      <look> is a skin (magnum, checkcaru, danny, ray, paleo, labcoat, astro, knight, racer) or tN-<body> (t0-m, t1-f, t3-nb ...). -->
@@ -23,6 +23,7 @@
   try {
     if ((q.get('mode') || 'single') === 'single'){
       const av = A3.build(T, spec(q.get('who') || 'magnum'), A); await av.whenReady; await A3.loadMotion();
+      if (q.has('blink') || q.has('yaw')) { if (!av.eyes) throw new Error('no eye rig'); av.eyes.force = { blink: +q.get('blink') || 0, yaw: +q.get('yaw') || 0, pitch: +q.get('pitch') || 0 }; }
       const o = { view: q.get('view') || 'front', zoom: +q.get('zoom') || 0, name: q.get('pose') || 'idle' }, secs = +q.get('t') || 2;
       for (let f = 0; f <= secs * 30; f++) stage.draw(ctx, W, H, av, Object.assign({}, o, { t: f / 30, time: f / 30 }));
       done(av.failed);
