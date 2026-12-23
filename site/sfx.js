@@ -77,8 +77,11 @@
     var s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; g.gain.value = Math.max(.15, Math.min(1.4, k || 1)) * .9 * wear;
     s.connect(g); g.connect(master); s.start(); return true;
   }
+  // (Dec 23, Yasseen: remove the sounds that are bad, keep it clean and elegant) these play nothing: game-show jingles and swooshes.
+  // The names stay so that pages calling them need no change.
+  var OFF = { boing: 1, sus: 1, drum: 1, coin: 1, powerup: 1, intro: 1, whoosh: 1 };
   function play(name, k){
-    if (muted || vol <= 0 || !SOUNDS[name]) return;
+    if (muted || vol <= 0 || !SOUNDS[name] || OFF[name]) return;
     var c = ac(); if (!c) return;
     if (c.state !== 'running'){   // the first tap wakes the sound a moment after it asks for one: play it then, unless it is late
       var t0 = Date.now(), r = wake(); if (r && r.then) r.then(function(){ if (c.state === 'running' && Date.now() - t0 < 400) play(name, k); }, function(){}); return;
@@ -88,7 +91,7 @@
   }
   function setMuted(m){ var was = muted; muted = !!m; if (!muted && vol <= 0) setVolume(.6); if (master) master.gain.value = gain(); try { localStorage.setItem(KEY, muted ? 'off' : 'on'); } catch (e) {} if (was !== muted) tell(); }
   function setVolume(v){ vol = Math.max(0, Math.min(1, +v || 0)); if (master) master.gain.value = gain(); try { localStorage.setItem(VOLKEY, String(vol)); } catch (e) {} tell(); }
-  root.SquarelessSfx = { play: play, recorded: function(){ return Object.keys(BUF).filter(function(n){ return BUF[n] && BUF[n] !== 'loading'; }); }, muted: function(){ return muted; }, setMuted: setMuted, volume: function(){ return vol; }, setVolume: setVolume, toggle: function(){ setMuted(!muted); return muted; }, SOUNDS: Object.keys(SOUNDS),
+  root.SquarelessSfx = { play: play, recorded: function(){ return Object.keys(BUF).filter(function(n){ return BUF[n] && BUF[n] !== 'loading'; }); }, muted: function(){ return muted; }, setMuted: setMuted, volume: function(){ return vol; }, setVolume: setVolume, toggle: function(){ setMuted(!muted); return muted; }, SOUNDS: Object.keys(SOUNDS), OFF: Object.keys(OFF),
     // for longer sounds made elsewhere (site/fight-sfx.js): the running sound context and where to connect, or null while muted or not yet allowed
     audio: function(){ return !muted && vol > 0 && ctx && ctx.state === 'running' ? { ctx: ctx, out: master } : null; },
     // for the browser checks: build every sound once, muted or not, and list any that throw

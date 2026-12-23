@@ -102,7 +102,6 @@ FOLEY = {
     'capture': (lambda r: knock(r), EVENT + 1),
     'hit':     (lambda r: punch(r), OFTEN),
     'dash':    (lambda r: thrown(r, .24, 600), OFTEN - 1),
-    'whoosh':  (lambda r: thrown(r, .55, 520), OFTEN),
     'emote':   (lambda r: tap(r, ms=2.6, secs=.2, f1=250), OFTEN),
 }
 

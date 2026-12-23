@@ -60,7 +60,7 @@ test('the dialogue fixes are in, and the parody and story rules still hold for t
 
 test('the wood and felt sounds have four takes each, all on disk', () => {
   const c = {}; c.window = c; vm.createContext(c); vm.runInContext(read('site/sounds/index.js'), c);
-  for (const n of ['move', 'land', 'select', 'click', 'capture', 'hit', 'dash', 'whoosh', 'emote']){
+  for (const n of ['move', 'land', 'select', 'click', 'capture', 'hit', 'dash', 'emote']){
     for (const k of [n, n + '-2', n + '-3', n + '-4']){
       assert.ok(c.SquarelessSounds[k], k + ' is listed');
       assert.ok(fs.existsSync(path.join(ROOT, 'site', 'sounds', k + '.mp3')), k + '.mp3 exists');
@@ -87,6 +87,9 @@ test('a sound played again picks another take, never the same one twice in a row
   assert.equal(used.length, 60, 'every one played');
   for (let i = 1; i < used.length; i++) assert.notEqual(used[i], used[i - 1], 'two in a row: ' + used[i]);
   assert.ok(new Set(used).size >= 3, 'uses the takes: ' + [...new Set(used)]);
+  const before = used.length; for (const n of c.SquarelessSfx.OFF) c.SquarelessSfx.play(n);
+  assert.equal(used.length, before, 'the sounds taken off play nothing');
+  assert.deepEqual([...c.SquarelessSfx.OFF].sort(), ['boing', 'coin', 'drum', 'intro', 'powerup', 'sus', 'whoosh']);
 });
 
 test('the Mac batch can read its stage list, and every stage script is there', () => {
