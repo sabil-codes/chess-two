@@ -183,4 +183,4 @@ function progressRouter(db, opts = {}){
   return r;
 }
 
-module.exports = { progressRouter, addXp, grant, openOf, LADDER, MIN_GAME_MS, rewardPerk };
+module.exports = { progressRouter, addXp, grant, openOf, coinsFor, LADDER, MIN_GAME_MS, rewardPerk };

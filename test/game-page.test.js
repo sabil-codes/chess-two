@@ -128,8 +128,9 @@ test('a second finger on the board does not launch the piece the first one is ai
 });
 
 test('the Shop sends a visitor who wants to buy to the log-in page, and makes no guest of them', () => {
-  for (const f of ['site/shop.html', 'site/shop-preview.js']) assert.doesNotMatch(file(f), /Sign in to buy|data-guest="\/shop#perks"/, f);
-  assert.match(file('site/shop.html'), /href="\/login\?next=\/shop">Log in to buy/);
+  for (const f of ['site/shop.html', 'site/shop.js', 'site/shop-preview.js']) assert.doesNotMatch(file(f), /Sign in to buy|data-guest="\/shop#/, f);
+  assert.match(file('site/shop.js'), /if \(!mine && !user\) return Object\.assign\(o, \{ act: 'login', label: 'Log in to buy' \}\)/);
+  assert.match(file('site/shop.js'), /login: .*'\/login\?next='/);
 });
 
 // ---------- the words on the board (site/calls.js), read off the real page: what is written, where on the screen, and which way up ----------

@@ -1,0 +1,128 @@
+/* The Shop's own styles (site/shop.html, site/shop.js) and those of its preview sheet (site/shop-preview.js).
+   Shared pieces (card, btn, pill, seg, jump, input) come from site.css. */
+.sh-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 32px}
+.sh-head .stack{min-width:0;max-width:620px}
+.sh-bal{flex:none;display:flex;align-items:center;gap:14px;padding:12px 14px 12px 18px;border-color:rgba(212,166,64,.32)}
+.sh-bal .coin{font-size:30px} .sh-bal div{display:grid;gap:3px} .sh-bal b{font-size:26px;line-height:1;color:var(--brass-2)} .sh-bal span{font-size:13px;line-height:1;color:var(--muted)}
+.sh-bal .btn{margin-left:8px}
+.sh-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.sh-note{margin-top:20px;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap}
+.sh-foot{margin-top:48px}
+
+/* what kind of thing: one row of links, the one you are on lit */
+.sh-tabs a{gap:7px;padding:0 13px;min-height:44px;transition:color .2s,background .2s}
+.sh-tabs a small{font-size:12px;font-weight:600;color:var(--faint);font-variant-numeric:tabular-nums}
+.sh-tabs a[aria-current]{color:var(--ink);background:var(--raise);box-shadow:0 0 0 1px var(--line-2) inset}
+.sh-tabs .gap{flex:none;width:1px;margin:10px 6px;background:var(--line-2)}
+.sh-tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px} .sh-tools[hidden]{display:none}
+.sh-tools .input{font-size:15px;padding:10px 14px;min-height:44px} #find{flex:1 1 240px;width:auto} #sort{flex:0 1 210px;width:auto;padding-right:40px}
+.sh-chip{font:600 14px/1 var(--font);min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line-2);background:none;color:var(--muted);cursor:pointer;transition:color .2s,border-color .2s,background .2s}
+.sh-chip:hover{color:var(--ink)} .sh-chip[aria-pressed="true"]{color:var(--brass-2);border-color:rgba(212,166,64,.6);background:rgba(212,166,64,.1)}
+
+/* a shelf: what it is, in one line, and its items */
+.sh-shelf{margin-top:36px;scroll-margin-top:130px} .sh-shelf:first-child{margin-top:26px}
+.sh-shelf>header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:14px}
+.sh-shelf h2{font-size:22px} .sh-shelf header p{font-size:15px;margin-top:4px}
+.sh-all{flex:none;color:var(--brass-2);font-size:15px;font-weight:600;text-decoration:none;padding:8px 0;white-space:nowrap} .sh-all:hover{text-decoration:underline;text-underline-offset:4px}
+.sh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:16px}
+.sh-grid.wide{grid-template-columns:repeat(auto-fill,minmax(min(440px,100%),1fr))}
+
+/* one item. The whole card opens it; the only other button on it puts on something you own */
+.it{position:relative;display:flex;flex-direction:column;min-width:0;border-radius:var(--r);overflow:hidden;background:var(--panel);border:1px solid var(--line);transition:border-color .25s,transform .25s var(--ease)}
+.it:hover{border-color:var(--line-2);transform:translateY(-2px)} .it.on{border-color:rgba(92,194,143,.45)}
+.it-open{display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.it-open::after{content:"";position:absolute;inset:0;border-radius:var(--r)} .it-open:focus-visible{outline:0} .it-open:focus-visible::after{outline:2px solid var(--brass);outline-offset:-2px}
+.it-pic{display:block;position:relative;aspect-ratio:1;background:#101b18;overflow:hidden}
+.it-pic canvas,.it-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s var(--ease)}
+.it:hover .it-pic :is(canvas,img){transform:scale(1.03)}
+.it-tag{position:absolute;z-index:1;top:10px;left:10px;font:600 12px/1 var(--font);padding:6px 9px;border-radius:8px;color:var(--ink);background:rgba(9,15,13,.82)}
+.it-tag.on{color:#0b1a13;background:var(--ok)} .it-tag.free{color:var(--brass-2)}
+.it-play{position:absolute;right:10px;bottom:10px;width:34px;height:34px;border-radius:50%;background:rgba(9,15,13,.78);display:grid;place-items:center}
+.it-play::after{content:"";margin-left:3px;border-left:11px solid var(--ink);border-block:7px solid transparent}
+.it-name{display:block;padding:14px 16px 0;font-size:16px;font-weight:600;line-height:1.25;overflow-wrap:anywhere} .it-kind{display:block;padding:3px 16px 0;font-size:13px;color:var(--muted)}
+.it-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;min-height:44px;margin-top:auto;padding:8px 16px 14px;font-size:14px}
+.it-foot .btn{position:relative;z-index:1}
+.price{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:16px;color:var(--brass-2);font-variant-numeric:tabular-nums}
+.price.short{color:var(--ink)} .price.short .coin{filter:saturate(.35)} .price s{font-weight:500;font-size:13px;color:var(--faint)}
+.it-more{font-size:13px;color:var(--faint)} .it-save{font-size:13px;font-weight:600;color:var(--ok)}
+/* a bundle lies down: its board and pieces on the left, what is in it on the right */
+.it.b .it-open{display:grid;grid-template-columns:minmax(0,44%) minmax(0,1fr);height:100%} .it.b{display:block} .it.b .it-tx{display:flex;flex-direction:column;min-width:0}
+.it.b .it-name{font-size:18px;padding-top:16px} .it.b .it-foot{width:100%}
+.it-parts{display:grid;gap:5px;padding:10px 16px 0;font-size:14px;color:var(--muted)} .it-parts span{display:flex;gap:8px;line-height:1.3} .it-parts span::before{content:"";flex:none;width:5px;height:5px;margin-top:7px;border-radius:50%;background:var(--brass)}
+.it-parts .have::before{background:var(--ok)}
+.sh-fold{margin-top:28px;border-top:1px solid var(--line);padding-top:14px} .sh-fold summary{cursor:pointer;padding:8px 0;font-weight:600;color:var(--muted)} .sh-fold summary:hover{color:var(--ink)} .sh-fold p{font-size:14px;margin:4px 0 14px}
+
+/* what you have on */
+.sh-now{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.sh-now a{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;padding:10px;text-decoration:none;border-radius:14px;background:var(--panel);border:1px solid var(--line);transition:border-color .2s} .sh-now a:hover{border-color:var(--line-2)}
+.sh-now .it-pic{border-radius:9px} .sh-now .none::after{content:"";position:absolute;inset:0;margin:auto;width:18px;height:2px;background:var(--faint)} .sh-now small{display:block;font-size:13px;color:var(--muted)} .sh-now b{display:block;font-size:15px;line-height:1.25;font-weight:600}
+
+/* how Coins are earned */
+.earn-list{display:grid;gap:10px}
+.earn{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px 24px;padding:16px 20px}
+.earn h3{font-size:17px} .earn p{font-size:14px;margin-top:3px} .earn .btn{min-width:112px}
+.earn .amt{text-align:right;min-width:104px} .earn .amt b{display:block;font-size:20px;line-height:1.15;color:var(--brass-2);font-variant-numeric:tabular-nums} .earn .amt span{font-size:13px;color:var(--muted)}
+.bar{display:block;height:6px;border-radius:9px;background:rgba(226,234,229,.1);overflow:hidden} .bar i{display:block;height:100%;border-radius:9px;background:var(--brass)}
+.earn .bar{margin-top:9px;max-width:320px}
+.ledger{padding:6px 20px} .ledger div{display:grid;grid-template-columns:minmax(0,1fr) auto 76px;gap:16px;padding:11px 0;border-top:1px solid var(--line);font-size:15px} .ledger div:first-child{border-top:0}
+.ledger b{font-variant-numeric:tabular-nums;text-align:right} .ledger b.up{color:var(--ok)} .ledger span:last-child{text-align:right;color:var(--faint);font-size:13px;line-height:23px}
+
+@media (max-width:760px){
+  .sh-head{display:grid;grid-template-columns:minmax(0,1fr);align-items:start} .sh-bal{width:100%} .sh-bal .btn{margin-left:auto}
+  .sh-now{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .earn{grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:16px} .earn>div:first-child{grid-column:1/-1} .earn .amt{text-align:left}
+}
+@media (max-width:640px){
+  .sh-tabs{top:56px;margin-inline:-20px;padding-inline:20px}
+  .sh-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} .sh-grid.wide{grid-template-columns:minmax(0,1fr)}
+  .it-name{padding:11px 12px 0;font-size:15px} .it-kind{padding:2px 12px 0} .it-foot{padding:6px 12px 12px} .it-foot .btn{flex:1}
+  .it.b .it-name{padding:13px 14px 0;font-size:16px} .it.b .it-parts{padding:8px 14px 0;font-size:13px}
+  .it-tag{top:8px;left:8px}
+  .sh-tools{gap:8px} #find{flex:1 1 100%} #sort{flex:1 1 112px;min-width:0;font-size:14px;padding-left:12px} .sh-chip{flex:0 1 auto;padding:0 12px;font-size:13px}
+  .sh-shelf{margin-top:30px;scroll-margin-top:118px} .sh-shelf header p{font-size:14px} .sh-now{gap:10px} .sh-now a{grid-template-columns:48px minmax(0,1fr);gap:10px;padding:8px}
+}
+@media (prefers-reduced-motion:reduce){.it:hover,.it:hover .it-pic :is(canvas,img){transform:none}}
+html.lite .it:hover,html.lite .it:hover .it-pic :is(canvas,img){transform:none} html.lite .it-play{display:none}
+
+/* the in-shop preview (site/shop-preview.js): a sheet with a stage, what to put on it, and a bar that buys it */
+.pv{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:rgba(5,10,8,.84);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.pv-box{display:flex;flex-direction:column;width:min(920px,100%);max-height:calc(100dvh - 40px);overflow:hidden;background:linear-gradient(160deg,#152420,#0b1411);border:1px solid var(--line-2);border-radius:18px;animation:rise .3s var(--ease) both}
+.pv-head{display:flex;align-items:flex-start;justify-content:space-between;flex:none;gap:12px;padding:16px 18px 12px}
+.pv-head h3{font-size:24px;margin-top:4px}
+.pv-body{display:grid;flex:1 1 auto;align-content:start;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:22px;padding:0 18px 16px;overflow-y:auto;overscroll-behavior:contain;min-height:0}
+.pv-show{position:relative}
+.pv-stage{position:relative;width:100%;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#050b0a;border:1px solid var(--line-2);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.pv.is3d .pv-stage{cursor:grab} .pv.is3d .pv-stage:active{cursor:grabbing}
+.pv-cv,.pv-3d,.pv-3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pv-3d{visibility:hidden} .pv.is3d .pv-3d{visibility:visible} .pv.is3d .pv-cv{visibility:hidden}
+.pv-step{position:absolute;top:calc(50% - 40px);width:44px;height:52px;border:1px solid var(--line-2);border-radius:12px;background:rgba(11,20,17,.72);color:var(--ink);font:600 26px/1 var(--font);cursor:pointer}
+.pv-step.prev{left:8px} .pv-step.next{right:8px} .pv-step:hover{border-color:var(--brass)}
+.pv-cap{display:flex;justify-content:space-between;gap:12px;font-size:14px;margin-top:8px;min-height:1.6em}
+.pv-side{display:grid;gap:16px;align-content:start;min-width:0}
+.pv-modes{display:flex;flex-wrap:wrap;gap:10px} .pv .seg{max-width:100%;overflow-x:auto} .pv .seg button{min-height:36px;white-space:nowrap}
+.pv-pieces{display:grid;gap:10px;justify-items:start}
+.pv-strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;width:100%}
+.pv-opt{display:grid;justify-items:center;gap:2px;padding:4px;min-width:0;border:1px solid var(--line);border-radius:12px;background:rgba(0,0,0,.25);color:var(--muted);font:600 11px/1.2 var(--font);cursor:pointer}
+.pv-opt canvas{width:100%;max-width:48px;aspect-ratio:1;display:block;border-radius:8px}
+.pv-opt:hover{border-color:var(--line-2)} .pv-opt[aria-checked="true"]{border-color:var(--brass);background:rgba(212,166,64,.14);color:var(--ink)}
+.pv-pick{display:grid;gap:6px;min-width:0} .pv-lab{font-size:14px;color:var(--muted)} .pv-lab b{color:var(--ink)}
+.pv-row{display:flex;gap:6px;overflow-x:auto;padding:3px 3px 6px;margin:-3px;scrollbar-width:thin;position:relative} .pv-row .pv-opt{flex:0 0 50px}
+.pv-blurb{font-size:16px} .pv [data-pv="again"]{justify-self:start}
+.pv-parts{list-style:none;margin:0;padding:0;font-size:15px} .pv-parts li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)} .pv-parts li:first-child{border-top:0;padding-top:0}
+.pv-parts small{font-size:13px;color:var(--muted)} .pv-parts b{font-weight:600;font-variant-numeric:tabular-nums} .pv-parts .have b{color:var(--ok)} .pv-parts .sum{color:var(--muted)} .pv-parts .now{border-top:0;padding-top:0;color:var(--ok);font-weight:600} .pv-parts .now b{color:var(--brass-2);font-weight:700}
+.pv-stage:focus-visible{outline-offset:-3px;border-radius:14px}
+.pv-thing{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:center;font-size:14px;color:var(--muted)} .pv-thing img{width:120px;height:120px;border-radius:12px;display:block}
+.pv-facts:empty{display:none} .pv-facts{display:grid;gap:8px} .pv-fact{font-size:14px;color:var(--muted)} .pv-fact.earn{color:var(--ink);padding:10px 12px;border-radius:10px;background:rgba(212,166,64,.09)} .pv-fact a,.pv-fact .lite-link{color:var(--brass-2);text-underline-offset:3px;font-size:inherit}
+.pv-poses{display:flex;flex-wrap:wrap;gap:8px} .pv-poses .btn[aria-pressed="true"]{border-color:var(--brass);background:rgba(212,166,64,.14)}
+.pv-buy{display:grid;flex:none;gap:10px;padding:14px 18px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line-2);background:rgba(0,0,0,.28)}
+.pv-item{display:flex;align-items:center;justify-content:space-between;gap:10px 18px} .pv-item .btn{flex:none;min-width:180px;min-height:46px}
+.pv-what{display:flex;align-items:center;flex-wrap:wrap;gap:4px 14px;min-width:0;font-size:15px} .pv-what .price{font-size:20px} .pv-ok{color:var(--ok);font-weight:600}
+.pv-need{display:grid;gap:6px;color:var(--muted)} .pv-item.got{animation:rise .35s var(--ease) both}
+.toast{z-index:90}
+@media (max-width:760px){.pv{padding:0;backdrop-filter:none;-webkit-backdrop-filter:none}.pv-box{width:100%;height:100dvh;max-height:none;border-radius:0;border-width:0;animation-name:pvin}
+  .pv-head{padding:calc(10px + env(safe-area-inset-top)) 16px 8px}.pv-head h3{font-size:20px}
+  .pv-body{grid-template-columns:minmax(0,1fr);gap:14px;padding:0 16px 14px}
+  .pv-stage{width:min(100%,42dvh);margin:0 auto}.pv-buy{padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+  .pv-item{display:grid;grid-template-columns:minmax(0,1fr)}.pv-item .btn{width:100%}.pv-blurb{font-size:15px}}
+@keyframes pvin{from{opacity:0}} /* a full-screen sheet fades in where it is, so its buy bar never starts below the screen */
+@media (prefers-reduced-motion:reduce){.pv-box,.pv-item.got{animation:none}}

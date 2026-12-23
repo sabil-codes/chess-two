@@ -1,10 +1,10 @@
 // site/shop-preview.js: try anything in the Shop without leaving it.
 // A sheet over the Shop with one stage: a single piece (pawn to king, white or black), the full board, or an opening
-// show, in 2D and, for the first two, in 3D that turns under your finger. Any piece set can be put on any board, and
-// the bar at the bottom buys or equips what you are looking at.
+// show, in 2D and, for the first two, in 3D that turns under your finger, or your own avatar with the outfit, the gear or the
+// moves. Any piece set can be put on any board, and the bar at the bottom buys or equips what you are looking at.
 //
 // Nothing is drawn here by hand: pieces come from kits.js, boards from boards.js, the 3D view from board3d.js and
-// openings from intros.js, so a new or redrawn piece or board shows up by itself. The page (shop.html) keeps the
+// openings from intros.js, so a new or redrawn piece or board shows up by itself. The page (shop.js) keeps the
 // Coins, what you own, and the buying; this file asks it through opts (see create).
 //
 // window.SquarelessShopPreview (module.exports in Node, for the tests).
@@ -101,12 +101,13 @@
   function pieceCam(type, yaw, pitch) { const h = TALL[type] || 1; return { x: 4, y: 4, h: h * 0.62, yaw, pitch, dist: 2.4 + h * 1.5, fov: 30 }; }
 
   // ================= what an item puts on the stage =================
-  // item: {kind: 'kit' | 'board' | 'intro' | 'bundle', id} (a kit's id, or a perk's id from perks.js)
+  // item: {kind: 'kit' | 'board' | 'intro' | 'bundle' | 'skin' | 'gear' | 'emotes', id} (a kit's id, or a perk's id from perks.js)
   function sceneFor(item, perk, mine) {
     const s = { kit: mine.kit || 'classic', board: mine.board || 'classic', intro: '', skin: '', views: ['piece', 'board'], view: 'piece' };
     if (item.kind === 'kit') s.kit = item.id;
     else if (item.kind === 'board') { s.board = item.id.replace(/^board-/, ''); s.view = 'board'; }
     else if (item.kind === 'intro') { s.intro = item.id.replace(/^intro-/, ''); s.views = ['intro']; s.view = 'intro'; }
+    else if (item.kind === 'skin' || item.kind === 'gear' || item.kind === 'emotes') { s.views = ['outfit']; s.view = 'outfit'; }
     else if (item.kind === 'bundle') {
       for (const it of perk.items) {
         if (it.startsWith('kit:')) s.kit = it.slice(4);
@@ -121,20 +122,25 @@
 
   // ================= the sheet =================
   // opts: kits, boards, intros, board3d   the modules (kits.js, boards.js, intros.js, board3d.js)
+  //       kinds                           what to call each kind of item: {kit: 'Piece set', ...}
   //       later()                         a promise while board3d is still loading, else null
   //       perk(id)                        an entry of perks.js
   //       mine()                          {kit, board, intro}: what the player has on
-  //       offer(kind, id)                 {name, blurb, badge, price, short, act, label}: what the bar shows for an item;
-  //                                       act is '' when there is nothing to press
-  //       act(kind, id, act)              does it (buy, equip...); resolves when the page's state is up to date
-  //       coins()                         the balance line, or ''
-  //       getCoins()                      take the player to the Coins section
-  //       drawOutfit(ctx, w, h, perkId, t, yaw)   the player's avatar in a bundle's skin
+  //       offer(kind, id)                 {name, blurb, badge, price, mine, on, short, left, act, label}: what the bar shows for an
+  //                                       item; act is '' when there is nothing to press
+  //       act(kind, id, act)              does it (buy, on, off); resolves when the page's state is up to date
+  //       login(kind, id)                 where a visitor logs in to buy it (act 'login')
+  //       said(kind, id)                  what just happened to it ("It's yours..."), or ''
+  //       facts(kind, id)                 ready HTML under the description: a bundle's parts, another way to get it
+  //       coins(), fmt(n)                 {have, text}: the balance (null for a visitor), and a number as the site writes it
+  //       getCoins()                      take the player to how Coins are earned
+  //       poses(item)                     [{id, label}]: what the avatar can do on the stage
+  //       drawOutfit(ctx, w, h, perkId, t, yaw, pose)   the player's avatar with that item on
   //       toast(text), focusBack(item)
   function create(opts) {
     const K = opts.kits, BD = opts.boards, IN = opts.intros;
     const RM = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
-    const VIEW_NAMES = { piece: 'Pieces', board: 'Board', intro: 'Opening', outfit: 'Outfit' };
+    const VIEW_NAMES = { piece: 'Pieces', board: 'Board', intro: 'Intro', outfit: 'Avatar' };
     const store = { get: k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private window */ } } };
 
     const el = document.createElement('div');
@@ -154,7 +160,9 @@
           <div class="pv-cap"><b data-pv="cap" aria-live="polite"></b><span class="muted" data-pv="tip"></span></div>
         </div>
         <div class="pv-side">
-          <div class="pv-modes">
+          <p class="pv-blurb" data-pv="blurb"></p>
+          <div class="pv-facts" data-pv="facts"></div>
+          <div class="pv-modes" data-pv="modes">
             <div class="seg" data-pv="views" role="group" aria-label="What to show"></div>
             <div class="seg" data-pv="dims" role="group" aria-label="2D or 3D"><button type="button" data-dim="2d">2D</button><button type="button" data-dim="3d">3D</button></div>
           </div>
@@ -162,13 +170,13 @@
             <div class="pv-strip" data-pv="strip" role="radiogroup" aria-label="Piece"></div>
             <div class="seg" data-pv="sides" role="group" aria-label="Colour"><button type="button" data-side="w">White</button><button type="button" data-side="b">Black</button></div>
           </div>
+          <div class="pv-pick" data-pv="poserow"><span class="pv-lab" data-pv="posename"></span><div class="pv-poses" data-pv="poses" role="group" aria-label="What your avatar does"></div></div>
           <button class="btn sm" type="button" data-pv="again">Play it again</button>
           <div class="pv-pick" data-pv="kitrow"><span class="pv-lab">Pieces: <b data-pv="kitname"></b></span><div class="pv-row" data-pv="kits" role="radiogroup" aria-label="Piece set to try"></div></div>
           <div class="pv-pick" data-pv="boardrow"><span class="pv-lab">Board: <b data-pv="boardname"></b></span><div class="pv-row" data-pv="boards" role="radiogroup" aria-label="Board to try"></div></div>
-          <p class="muted pv-blurb" data-pv="blurb"></p>
         </div>
       </div>
-      <div class="pv-buy" data-pv="buy"></div>
+      <div class="pv-buy" data-pv="buy" aria-live="polite"></div>
     </div>`;
     document.body.append(el);
     const $ = {}; for (const n of el.querySelectorAll('[data-pv]')) $[n.dataset.pv] = n;
@@ -215,6 +223,8 @@
     function buildRows() {
       radios($.strip, TYPES.map(t => ({ id: t, label: NAMES[t], text: NAMES[t], draw: (x, s) => K.drawKitPiece(x, { type: t, side: S.side }, s / 2, s * 0.54, s * 0.31, S.kit, {}) })), setType);
       const tag = (kind, id, name) => { const o = opts.offer(kind, id); return name + ', ' + (o.price ? `${o.price} Coins` : o.reward ? 'a boss reward' : 'yours'); };
+      const pose = opts.poses ? opts.poses(S.item) : []; if (!pose.some(p => p.id === S.pose)) S.pose = pose.length ? pose[0].id : '';
+      $.poses.innerHTML = ''; for (const p of pose) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.dataset.pose = p.id; b.textContent = p.label; $.poses.append(b); }
       radios($.kits, K.kits.map(k => ({ id: k.id, label: tag('kit', k.id, k.name), draw: (x, s) => K.drawKitPiece(x, { type: 'n', side: 'w' }, s / 2, s * 0.54, s * 0.33, k.id, {}) })), id => swap('kit', id));
       radios($.boards, BD.BOARDS.map(b => ({ id: b.id, label: tag('board', 'board-' + b.id, b.name), draw: (x, s) => x.drawImage(field(24, b, true), 0, 0, s, s) })), id => swap('board', id));
       drawRow($.kits); drawRow($.boards);
@@ -247,11 +257,12 @@
     function press(host, key, val) { for (const b of host.children) b.setAttribute('aria-pressed', String(b.dataset[key] === val)); }
     function sync() {
       const o = opts.offer(S.item.kind, S.item.id), k = def(), pieces = S.view === 'piece', field2 = S.view === 'piece' || S.view === 'board';
-      $.kind.textContent = { kit: 'Piece set', board: 'Board', intro: 'Opening show', bundle: 'Bundle' }[S.item.kind];
-      $.name.textContent = o.name; $.blurb.textContent = o.blurb || '';
+      $.kind.textContent = (opts.kinds || {})[S.item.kind] || '';
+      $.name.textContent = o.name; $.blurb.textContent = o.blurb || ''; $.facts.innerHTML = opts.facts ? opts.facts(S.item.kind, S.item.id) : '';
       $.views.innerHTML = S.views.map(v => `<button type="button" data-view="${v}">${VIEW_NAMES[v]}</button>`).join('');
       $.views.hidden = S.views.length < 2; press($.views, 'view', S.view);
-      $.dims.hidden = !field2; press($.dims, 'dim', S.dim);
+      $.dims.hidden = !field2; press($.dims, 'dim', S.dim); $.modes.hidden = S.views.length < 2 && !field2;
+      const out = S.view === 'outfit'; $.poserow.hidden = !out || !!(root.C2LITE); press($.poses, 'pose', S.pose); $.posename.textContent = S.item.kind === 'emotes' ? 'The moves in this pack' : 'See it while';
       $.pieces.hidden = !pieces; press($.sides, 'side', S.side);
       for (const b of el.querySelectorAll('.pv-step')) b.hidden = !pieces;
       $.kitrow.hidden = $.boardrow.hidden = S.view === 'outfit';
@@ -261,21 +272,25 @@
       $.kitname.textContent = k.name; $.boardname.textContent = theme().name;
       const own = pieceName(k, S.type), side = S.side === 'w' ? 'White' : 'Black';
       $.cap.textContent = pieces ? `${side} ${NAMES[S.type].toLowerCase()}${own ? ': ' + own : ''}` : S.view === 'board' ? `${k.name} on ${theme().name}` : '';
-      $.tip.textContent = in3d() ? 'Drag to turn' : pieces ? 'Swipe for the next piece' : '';
-      $.stage.setAttribute('aria-label', in3d() ? '3D preview. Left and right arrows turn it.' : pieces ? 'Preview. Left and right arrows change the piece.' : 'Preview');
+      $.tip.textContent = in3d() ? 'Drag to turn' : pieces ? (root.matchMedia && root.matchMedia('(pointer: coarse)').matches ? 'Swipe for the next piece' : 'Arrows for the next piece') : out && !root.C2LITE ? 'Drag to turn' : '';
+      $.stage.setAttribute('aria-label', in3d() ? '3D preview. Left and right arrows turn it.' : pieces ? 'Preview. Left and right arrows change the piece.' : out ? 'Your avatar. Left and right arrows turn it.' : 'Preview');
       el.classList.toggle('is3d', in3d());
       buyBar(); wake();
     }
     function buyBar() {
       const mine = opts.mine(), rows = [S.item], add = (kind, id, have) => { if (S.item.kind !== 'bundle' && S.item.kind !== kind && id !== have) rows.push({ kind, id: kind === 'board' ? 'board-' + id : id }); };
       add('kit', S.kit, mine.kit || 'classic'); add('board', S.board, mine.board || 'classic');
-      const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), bal = opts.coins();
-      $.buy.innerHTML = (bal ? `<span class="pv-bal muted">${esc(bal)}</span>` : '') + rows.map(r => {
-        const o = opts.offer(r.kind, r.id);
-        const btn = o.short ? '<button class="btn sm" type="button" data-coins="1">Get Coins</button>'
-          : o.act === 'login' ? `<a class="btn sm primary" href="/login?next=/shop">${esc(o.label)}</a>`
-          : o.act ? `<button class="btn sm primary" type="button" data-act="${o.act}" data-kind="${r.kind}" data-id="${esc(r.id)}">${esc(o.label)}</button>` : '';
-        return `<div class="pv-item"><span><b>${esc(o.name)}</b> <span class="muted">${esc(o.short ? `${o.badge}, ${o.short} more needed` : o.badge)}</span></span>${btn}</div>`;
+      const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), bal = opts.coins(), coin = '<i class="coin" aria-hidden="true"></i>';
+      $.buy.innerHTML = rows.map(r => {
+        const o = opts.offer(r.kind, r.id), what = opts.said ? opts.said(r.kind, r.id) : '', data = `data-kind="${r.kind}" data-id="${esc(r.id)}"`;
+        let line, btn = '';
+        if (o.mine) line = `<span class="pv-ok">${esc(what || (o.on ? 'Yours, and equipped' : 'Yours'))}</span>`;
+        else if (o.reward) line = `<span class="muted">${esc(o.badge)}</span>`;
+        else line = `<span class="price">${coin}${esc(opts.fmt(o.price))}<span class="sr-only"> Coins</span></span>` + (!bal ? '<span class="muted">Coins come from playing.</span>' : o.short ? `<span class="pv-need">You have ${esc(bal.text)}, so ${esc(opts.fmt(o.short))} to go<span class="bar" aria-hidden="true"><i style="width:${Math.round(bal.have / o.price * 100)}%"></i></span></span>` : `<span class="muted">You have ${esc(bal.text)}. ${o.left ? esc(opts.fmt(o.left)) : 'None'} left after.</span>`);
+        if (o.short) btn = '<button class="btn" type="button" data-coins="1">How to earn Coins</button>';
+        else if (o.act === 'login') btn = `<a class="btn primary" href="${esc(opts.login(r.kind, r.id))}">${esc(o.label)}</a>`;
+        else if (o.act) btn = `<button class="btn${o.act === 'off' ? '' : ' primary'}" type="button" data-act="${o.act}" ${data}>${esc(o.label)}</button>`;
+        return `<div class="pv-item${what ? ' got' : ''}"><span class="pv-what">${rows.length > 1 ? `<b>${esc(o.name)}</b>` : ''}${line}</span>${btn}</div>`;
       }).join('');
     }
 
@@ -330,7 +345,7 @@
         try { paintIntro(ctx, s / N, I, k, B, K, S.kit); } catch (e) { paintBoard(ctx, s / N, B, K, S.kit); }
         ctx.restore();
         if (k >= 1 && !show.done) { show.done = true; $.again.hidden = false; }
-      } else if (S.view === 'outfit') { show.t += dt; opts.drawOutfit(ctx, s, s, S.item.id, show.t, cam.held ? cam.yaw : null); }
+      } else if (S.view === 'outfit') { show.t += dt; opts.drawOutfit(ctx, s, s, S.item.id, show.t, cam.held ? cam.yaw : null, S.pose); }
     }
 
     // ---- the loop: runs only while something on the stage moves ----
@@ -371,6 +386,7 @@
       const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
       if (in3d() && (d || e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); turn(d ? d * 16 : 0, e.key === 'ArrowUp' ? 16 : e.key === 'ArrowDown' ? -16 : 0); }
       else if (d && S.view === 'piece') { e.preventDefault(); step(d); }
+      else if (d && S.view === 'outfit') { e.preventDefault(); if (!cam.held) cam.yaw = 0; turn(-d * 24, 0); }
     });
 
     el.addEventListener('click', async e => {
@@ -378,6 +394,7 @@
       const b = e.target.closest('button'); if (!b || !S) return;
       if (b.dataset.step) return step(+b.dataset.step);
       if (b.dataset.view) return setView(b.dataset.view);
+      if (b.dataset.pose) { S.pose = b.dataset.pose; show.t = 0; return sync(); }
       if (b.dataset.dim) return setDim(b.dataset.dim);
       if (b.dataset.side) { S.side = b.dataset.side; return sync(); }
       if (b === $.again) return replay(true);
