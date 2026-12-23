@@ -6,6 +6,7 @@ import cv2
 SRC,OUT=sys.argv[1:3]; WD=int(sys.argv[3]) if len(sys.argv)>3 else 2048
 CFG={'wide':dict(e=1.25,sat=.80,con=1.08),'behind':dict(e=1.05,sat=.8,con=1.06),'pano':dict(e=1.0,sat=.80,con=1.06),'side':dict(e=.80,sat=.72,con=1.10),'near':dict(e=1.0,sat=.72,con=1.10)}
 BOX={'side_g':(.34,.58,.20,.58),'side_h':(.39,.68,.08,.48),'near_g':(.38,.645,.0,.34),'near_h':(.61,.82,.05,.34)}
+for k,v in(('side_gb','side_g'),('side_hb','side_h'),('near_gb','near_g'),('near_hb','near_h')): BOX[k]=BOX[v]   # blinks: the same boxes as the mouths
 def rd(n):
     p=f'{SRC}/{n}.png'
     if not os.path.exists(p): return None
@@ -27,10 +28,11 @@ def sv(n,a,q=80):
     if im[...,3].min()==255: im=im[...,:3]
     Image.fromarray(im).save(f'{OUT}/{n}.webp',quality=q,alpha_quality=90,method=6)
 for s in CFG:
-    a=rd(s)
-    if a is None: continue
-    sv(s,tie(grade(a,s),s),80)
-for n,names in(('side_g',['side_g1','side_g2']),('side_h',['side_h1','side_h2']),('near_g',['near_g1','near_g2']),('near_h',['near_h1','near_h2']),('near_t',[f'near_t{k}' for k in(2,5,10,15,19,22,24)]+['near_tg1','near_tg2'])):
+    for n in(s,s+'_grass'):   # the people layer and, since Dec 23, the grass layer under it
+        a=rd(n)
+        if a is None: continue
+        sv(n,tie(grade(a,s),s) if n==s else grade(a,s),80)
+for n,names in(('side_g',['side_g1','side_g2']),('side_h',['side_h1','side_h2']),('near_g',['near_g1','near_g2']),('near_h',['near_h1','near_h2']),('near_t',[f'near_t{k}' for k in(2,5,10,15,19,22,24)]+['near_tg1','near_tg2']),('side_gb',['side_gb']),('side_hb',['side_hb']),('near_gb',['near_gb']),('near_hb',['near_hb'])):
     b=BOX.get(n,BOX['near_g']); s=n.split('_')[0]; base=rd(s); fr=[]
     for m in names:
         o=rd(m)
@@ -41,4 +43,4 @@ for n,names in(('side_g',['side_g1','side_g2']),('side_h',['side_h1','side_h2'])
         diff=np.abs(full[...,:3]-base[...,:3]).max(-1)*np.maximum(full[...,3],base[...,3])+np.abs(full[...,3]-base[...,3]); m_=np.clip(G((diff>.035).astype(np.float32),9)*5,0,1)[y0:y1,x0:x1]   # only where the face really changed
         g[...,3]=g[...,3]*f*m_; fr.append(g)
     if len(fr)==len(names): sv(n,np.hstack(fr),78)
-json.dump({'BOX':{**{k:[b[0],round(1-b[3],4),round(b[1]-b[0],4),round(b[3]-b[2],4)] for k,b in BOX.items()}}},open(OUT+'/box.json','w'))
+json.dump({'BOX':{**{k:[b[0],round(1-b[3],4),round(b[1]-b[0],4),round(b[3]-b[2],4)] for k,b in BOX.items() if k in('side_g','side_h','near_g','near_h')}}},open(OUT+'/box.json','w'))

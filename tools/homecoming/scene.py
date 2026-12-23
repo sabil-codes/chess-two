@@ -31,6 +31,8 @@ if P['hy']:
         for k,q in enumerate(sp.bezier_points):
             w=max(0,1-k/3)**1.5; 
             if w: x,z=q.co.x-hd.x,q.co.z-.17; A=a*w; q.co.x=hd.x+x*math.cos(A)+z*math.sin(A); q.co.z=max(.03,.17-x*math.sin(A)+z*math.cos(A))
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import look
+look.skin(); P.setdefault('gl',0); P.setdefault('hl',0); look.lids(sc,rigs,(P['gl'],P['hl']))   # gl, hl: his and her eyelids, 0 open, 1 shut
 bpy.context.view_layer.update()
 root=bpy.data.objects.new('hill',None); sc.collection.objects.link(root)
 people=[o for o in sc.objects if o.parent is None and o is not root]
@@ -111,6 +113,7 @@ dens=dict(wide=(420,60),behind=(700,120),side=(900,10),near=(900,10),pano=(600,8
 scatter(near,coll('n',9,.035,.085,.0016,.03,.9),dens[0],.8,1.35,1,'w')
 scatter(near,coll('m',5,.09,.17,.0014,.03,.8),dens[0]*.10,.8,1.3,7,'w')
 if SHOT in('wide','behind','pano'): scatter(far,coll('f',12,.05,.15,.003,.07,.9),dens[1],.9,1.6,3)
+look.layer(os.environ.get('LAYER',''),list(root.children_recursive),[near,far])   # LAYER: grass, people, or both together
 sc.render.engine='CYCLES'; sc.cycles.samples=SPP; sc.cycles.use_denoising=True; sc.cycles.max_bounces=5; sc.cycles.transparent_max_bounces=12; sc.render.film_transparent=True; sc.cycles.use_adaptive_sampling=True; sc.cycles.adaptive_threshold=.02
 sc.view_settings.view_transform='AgX'; sc.view_settings.look='None'; sc.view_settings.exposure=0
 w_=bpy.data.worlds.new('w'); sc.world=w_; w_.use_nodes=True; bg=w_.node_tree.nodes['Background']; bg.inputs[0].default_value=(.16,.27,.55,1)

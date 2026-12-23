@@ -7,9 +7,12 @@ Nothing here runs on the site. Set `HC_WORK` to an empty working folder first; i
 2. `textures.py`, then `figures.py couple.blend` and `figures.py couple2.blend rest` (run in `$HC_WORK`): the two of them lying in the grass; the skirt is a cloth
    simulation, her knotted hair is strands. The second has his arm down, for the later shot.
    Keep the faces in profile, in shadow, turned away or far off: these models look like mannequins from the front.
-3. `render.sh`: the hill, the grass and the moon (`scene.py`), five shots and the small pictures of faces that move. `POSE` turns heads and opens mouths.
+3. `render.sh`: the hill, the grass and the moon (`scene.py`), five shots and the small pictures of faces that move. `POSE` turns heads, opens mouths
+   and shuts eyes (`gl`, `hl`). Since Dec 23 every shot is two layers (`LAYER`): `<shot>_grass`, the hill with the two of them unseen (their shadows
+   and the flattened grass stay), and `<shot>`, the two of them alone, cut by any grass in front of them. The film moves the grass in the wind and
+   lays them, breathing, over it. `look.py` gives the skin subsurface light, closes the upper eyelids and makes the layers. About forty minutes.
 4. `night.py <dir>` paints the Milky Way, `sky.py <dir>` the town, the grass and the film grain, `grade.py out <dir>` colours the Blender pictures.
-   Copy `<dir>/*.webp` and `grain.png` to `site/homecoming/art`. `men.py site/homecoming/men.js` carves the six chessmen and sprinkles 3,000 stars on each.
+   Copy `<dir>/*.webp` and `grain.png` to `site/homecoming/art`. `town.py site/homecoming/film.js` writes the town's lights (the same ones `sky.py` paints) into `TOWN`. `men.py site/homecoming/men.js` carves the six chessmen and sprinkles 3,000 stars on each.
    Rules of the sky (asked for): no drawn clouds, no lines between stars. The pieces are only ever stars. The position hangs there, askew, from the first
    wide shot (`omen` in film.js); the stars turn into pieces where they are, and move only after he has seen the pattern.
 5. The voices. **On the Mac, with Imagination Studio open:** `python3 tools/homecoming/studio_voices.py`. It records four takes of every line through
