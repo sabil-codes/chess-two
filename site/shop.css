@@ -26,6 +26,7 @@
 .sh-all{flex:none;color:var(--brass-2);font-size:15px;font-weight:600;text-decoration:none;padding:8px 0;white-space:nowrap} .sh-all:hover{text-decoration:underline;text-underline-offset:4px}
 .sh-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:16px}
 .sh-grid.wide{grid-template-columns:repeat(auto-fill,minmax(min(440px,100%),1fr))}
+@media (min-width:768px) and (max-width:1015px){.sh-grid.peek .it:nth-child(4){display:none}} /* three to a row there: a shelf stays one row */
 
 /* one item. The whole card opens it; the only other button on it puts on something you own */
 .it{position:relative;display:flex;flex-direction:column;min-width:0;border-radius:var(--r);overflow:hidden;background:var(--panel);border:1px solid var(--line);transition:border-color .25s,transform .25s var(--ease)}

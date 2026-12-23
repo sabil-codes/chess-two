@@ -166,7 +166,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
       <span class="it-parts">${i.items.map(x => `<span${owns(byKey[x]) ? ' class="have"' : ''}>${esc(byKey[x].name)} ${KINDS[byKey[x].kind].one.toLowerCase()}${owns(byKey[x]) ? ' (yours)' : ''}</span>`).join('')}</span><span class="it-foot">${foot}</span></span>${sr}</button></article>`;
     return `<article class="it${o.on ? ' on' : ''}" data-key="${esc(i.key)}" data-item="${i.kind}:${esc(i.id)}"><button class="it-open" type="button">${photo}<b class="it-name">${esc(i.name)}</b><span class="it-kind">${esc(kind)}</span>${sr}</button><div class="it-foot">${foot}</div></article>`;
   }
-  const grid = (items, wide) => `<div class="sh-grid${wide ? ' wide' : ''}">${items.map(card).join('')}</div>`;
+  const grid = (items, wide, peek) => `<div class="sh-grid${wide ? ' wide' : peek ? ' peek' : ''}">${items.map(card).join('')}</div>`;
   const shelf = (id, name, line, body, more) => `<section class="sh-shelf" id="s-${id}"><header><div><h2>${esc(name)}</h2>${line ? `<p class="muted">${esc(line)}</p>` : ''}</div>${more || ''}</header>${body}</section>`;
 
   // ================= tabs =================
@@ -203,11 +203,11 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     }
     let h = '';
     const can = user ? ITEMS.filter(i => forSale(i) && !owns(i) && !i.parody && i.kind !== 'bundle' && costs(i) <= me.coins).sort((a, b) => PRICE(b, a)) : [];
-    if (can.length) h += shelf('can', 'Within your budget', `You have ${fmt(me.coins)} Coins, enough for any one of ${can.length === 1 ? 'these' : can.length}.`, grid(spread(can, 4)), can.length > 4 ? `<button class="sh-all btn ghost" type="button" data-can>See all ${can.length}</button>` : '');
+    if (can.length) h += shelf('can', 'Within your budget', `You have ${fmt(me.coins)} Coins, enough for any one of ${can.length === 1 ? 'these' : can.length}.`, grid(spread(can, 4), false, true), can.length > 4 ? `<button class="sh-all btn ghost" type="button" data-can>See all ${can.length}</button>` : '');
     else if (user && ITEMS.some(i => !owns(i) && forSale(i))) h += `<section class="sh-shelf" id="s-start"><header><div><h2>${me.coins ? 'A little more and you can shop' : 'Your first Coins'}</h2><p class="muted">Three quick ways to earn. <a href="#coins" style="color:var(--brass-2)">See them all</a></p></div></header><div class="earn-list" data-earn="3"></div></section>`;
     for (const k of Object.keys(KINDS)){
       const items = fresh(ITEMS.filter(i => i.kind === k && forSale(i) && !i.parody)), n = k === 'bundle' ? 2 : 4, total = ITEMS.filter(i => i.kind === k && forSale(i)).length;
-      h += shelf(KINDS[k].tab, KINDS[k].name, KINDS[k].line, grid(items.slice(0, n), k === 'bundle'), total > n ? `<a class="sh-all" href="#${KINDS[k].tab}">See all ${total}</a>` : '');
+      h += shelf(KINDS[k].tab, KINDS[k].name, KINDS[k].line, grid(items.slice(0, n), k === 'bundle', true), total > n ? `<a class="sh-all" href="#${KINDS[k].tab}">See all ${total}</a>` : '');
     }
     return h;
   }
