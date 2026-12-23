@@ -35,7 +35,7 @@ test('the ladder: Novice, Club Player, Challenger, Master, then further titles, 
 
 test('every tier has its own clothes, colours and stance', () => {
   for (const t of AV.TIERS){
-    const sets = AV.COLORS[t.id]; assert.ok(sets.length === (t.id ? 3 : 1), t.name + ' has a set for each division');
+    const sets = AV.COLORS[t.id]; assert.ok(sets.length === (t.id ? 3 : 2), t.name + ' has a set for each division');
     for (const s of sets) for (const k in s) if (k !== 'name') for (const c of [].concat(s[k])) assert.match(c, /^#[0-9a-f]{6}$/, `${t.name} ${s.name} ${k}`);
     assert.ok(AV.IDLES.some(i => i.tier === t.id), t.name + ' stands in its own way');
     const w = AV.wearOf({ tier: t.id }); assert.equal(w.top, t.id); assert.equal(w.legs, t.id); assert.equal(w.feet, t.id);

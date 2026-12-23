@@ -9,11 +9,12 @@
   var PARODY = { magnum: 1, checkcaru: 1, danny: 1, ray: 1 }, BACK_YAW = Math.PI - .55, pics = {};
   function modelFor(s){
     s = s || {};
-    if (s.skin) return PARODY[s.skin] ? s.skin : 'skin_' + s.skin;
-    var x = s.mix || {}, rags = !s.tier && ['top', 'legs', 'feet'].every(function(k){ return !x[k]; });
+    if (PARODY[s.skin]) return s.skin;
+    if (s.skin) return 'normie_' + (s.body === 'f' || s.body === 'nb' ? s.body : 'm');
+    var x = s.mix || {}, rags = !s.tier && s.color === 1 && ['top', 'legs', 'feet'].every(function(k){ return !x[k]; });
     return (rags ? 'chud_' : 'normie_') + (s.body === 'f' || s.body === 'nb' ? s.body : 'm');
   }
-  function pictureFor(av){ var s = av.spec || {}, n = modelFor(s); return /^normie_/.test(n) && s.tier > 1 && !s.dye ? 't' + s.tier + n.slice(6) : n; }
+  function pictureFor(av){ var s = av.spec || {}, n = modelFor(s); if (s.skin) return PARODY[s.skin] ? s.skin : 'skin_' + s.skin; if (/^chud_/.test(n)) return 'rags' + n.slice(4); return !s.dye && s.tier !== 1 && /^normie_/.test(n) ? (s.tier ? 't' + s.tier : 'chud') + n.slice(6) : n; }
   // the picture, or null while it is on its way: `again` runs once it is here
   function pic(name, again){
     var im = pics[name];

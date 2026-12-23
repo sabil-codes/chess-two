@@ -205,7 +205,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     moves: ['Moves', () => { const can = C.allowedEmotes(perks, spec.skin);
       return field('How you stand', opts([btn('idle', '', 'With the outfit')].concat(A.IDLES.map(i => btn('idle', i.id, esc(i.name), { lock: lockTier(i.tier) })))))
         + field('Emotes', opts(C.EMOTES.filter(e => e.perk !== 'costume' || C.costumeMap[spec.skin]).map(e => `<button type="button" data-e="${esc(e.id)}" class="${can.includes(e.id) ? '' : 'locked'}"${can.includes(e.id) ? '' : ' title="In the Shop"'}>${e.icon} ${esc(e.label)}</button>`)), 'Tap one to see it. You send them from beside the board.'); }],
-    gear: ['Gear', () => field('Skins', opts([btn('skin', '', 'None')].concat(A.SKINS.filter(k => !k.parody || C2.extra('rivals') || own('skin-' + k.id)).map(k => btn('skin', k.id, esc(k.name), { lock: own('skin-' + k.id) ? '' : `In the Shop for ${k.price} Coins` })))), 'A skin replaces the whole outfit, face and hair included.')
+    gear: ['Gear', () => field('Skins', opts([btn('skin', '', 'None')]) + pics(A.SKINS.filter(k => !k.parody || C2.extra('rivals') || own('skin-' + k.id)).map(k => btn('skin', k.id, img((k.parody ? '' : 'skin_') + k.id + '-front') + `<b>${esc(k.name)}</b>`, { lock: own('skin-' + k.id) ? '' : `In the Shop for ${k.price} Coins` })), 'tiers'), 'An outfit from the Shop goes on over your own face, hair and build. A character replaces everything.')
         + A.SLOTS.map(slot => field(slot === 'pet' ? 'Pet' : label(slot), opts([btn('gear.' + slot, '', 'None')].concat(A.GEAR.filter(g => g.slot === slot).map(g => btn('gear.' + slot, g.id, esc(g.name), { lock: own('gear-' + g.id) ? '' : g.pass ? 'A Battle Pass reward' : `In the Shop for ${g.price} Coins` })))))).join('')
         + '<p class="muted" style="font-size:13px;margin-top:14px">Try anything on here. Get it in the <a href="/shop#perks">Shop</a> to wear it in games.</p>'],
     title: ['Title', () => `<div class="cc-titles"><button type="button" data-k="title" data-v="" aria-pressed="${String(!spec.title)}"><b>No title</b><small>Just your name and tier.</small></button>${A.TITLES.map(t => { const k = titles[t.id] || { n: 0, need: 0, won: false }; return `<button type="button" data-k="title" data-v="${esc(t.id)}" class="${k.won ? '' : 'no'}" aria-pressed="${String(spec.title === t.id)}"><b>${esc(t.name)}</b><small>${esc(t.how)}</small><span>${k.won ? 'Won' : k.need > 1 ? `${k.n} / ${k.need}` : 'Not yet'}</span></button>`; }).join('')}</div>`]
@@ -253,7 +253,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
       else if (k === 'color') s.color = +v;
       else if (k.startsWith('mix.')){ if (v === '') delete s.mix[k.slice(4)]; else s.mix[k.slice(4)] = +v; s.skin = ''; }
       else if (k.startsWith('gear.')) s.gear[k.slice(5)] = v;
-      else { s[k] = v; if (/^(hair|hairColor|beard|tone|iris|build|body)$/.test(k)) s.skin = ''; }
+      else { s[k] = v; if (/^(hair|hairColor|beard|tone|iris|build|body)$/.test(k) && (A.skinMap[s.skin] || {}).parody) s.skin = ''; }
     });
     if (k === 'tier') anim = { pose: +v === 0 ? 'sweat' : +v > 3 ? 'win' : 'cheer', t: 0 };
     else if (k === 'skin') anim = { pose: C.costumeMap[v] ? 'point' : 'cheer', t: 0 };
@@ -262,7 +262,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   });
   $('panel').addEventListener('input', e => {
     if (e.target.id === 'follow'){ change(s => { s.follow = e.target.checked; if (s.follow){ s.tier = maxTier; s.color = 0; s.mix = {}; } }); render(); return; }
-    const a = e.target.dataset.face; if (a){ change(s => { s.face[a] = +e.target.value; s.skin = ''; }, 'face.' + a); note(); }
+    const a = e.target.dataset.face; if (a){ change(s => { s.face[a] = +e.target.value; if ((A.skinMap[s.skin] || {}).parody) s.skin = ''; }, 'face.' + a); note(); }
   });
   $('random').addEventListener('click', () => {
     const r = list => list[Math.floor(Math.random() * list.length)], some = p => Math.random() < p;

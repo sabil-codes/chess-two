@@ -57,7 +57,7 @@
       vec3 a = x * (x + 0.0245786) - 0.000090537, b = x * (0.983729 * x + 0.4329510) + 0.238081; x = a / b;
       return clamp(mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602) * x, 0.0, 1.0); }
     void main(){
-      vec2 d = vUv - uAt; float r = length(d * vec2(uAsp, 1.0)); vec2 k = d * uHit * 0.035 * smoothstep(0.08, 0.6, r);
+      vec2 d = vUv - uAt; float r = length(d * vec2(uAsp, 1.0)); vec2 k = d * uHit * 0.012 * smoothstep(0.08, 0.6, r);
       vec3 c; if (uHit > 0.01){ c = vec3(texture2D(tex, vUv - k * 1.3).r, texture2D(tex, vUv - k).g, texture2D(tex, vUv - k * 0.7).b) * 0.5; c += texture2D(tex, vUv - k * 2.0).rgb * 0.3; c += texture2D(tex, vUv - k * 3.0).rgb * 0.2; } else c = texture2D(tex, vUv).rgb;
       c += texture2D(glow, vUv).rgb * uGlow; c = film(c);
       c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.08); c = pow(c, vec3(1.0 / 2.2));
@@ -73,7 +73,7 @@
     const RING = 1.5, ring = new T.Group(); scene.add(ring);
     // the canvas: a chessboard, worn in the middle, made once in code
     const tex = (() => { const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d'), n = 8, s = 1024 / n; let seed = 5; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { x.fillStyle = (i + j) % 2 ? '#4b3a2c' : '#9c8562'; x.fillRect(i * s, j * s, s, s); }
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { x.fillStyle = (i + j) % 2 ? '#38393d' : '#8b8474'; x.fillRect(i * s, j * s, s, s); }
       x.globalAlpha = .05; for (let i = 0; i < 1400; i++) { x.fillStyle = r() < .5 ? '#000' : '#fff'; const w = 20 + r() * 160; x.fillRect(r() * 1024, r() * 1024, w, 1 + r() * 1.5); } x.globalAlpha = 1;
       const g = x.createRadialGradient(512, 512, 60, 512, 512, 720); g.addColorStop(0, 'rgba(255,240,214,.16)'); g.addColorStop(.55, 'rgba(30,18,10,.05)'); g.addColorStop(1, 'rgba(20,10,6,.6)'); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024);
       const t = own(new T.CanvasTexture(c)); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; })();
@@ -98,19 +98,19 @@
         float h1(float n){ return fract(sin(n * 127.1) * 43758.5453); }
         void main(){ vec3 d = normalize(vD); float y = d.y; vec3 c = mix(vec3(0.006, 0.010, 0.022), vec3(0.0012, 0.002, 0.005), smoothstep(-0.05, 0.7, y)); c += vec3(0.020, 0.013, 0.012) * exp(-pow((y - 0.02) * 6.0, 2.0));
           float a = atan(d.x, d.z) / 6.2831853 + 0.5;
-          for (int L = 0; L < 3; L++){ float n = 26.0 + float(L) * 14.0, row = 0.05 + float(L) * 0.10, f = a * n, id = floor(f), r = h1(id + float(L) * 57.0); vec2 q = vec2((fract(f) - 0.5 + (r - 0.5) * 0.5) * 6.2831853 / n, y - row - (h1(id * 3.7 + float(L)) - 0.5) * 0.09); float R = 0.022 + 0.03 * h1(id * 1.9 + 4.0); float m = 1.0 - smoothstep(R * 0.86, R, length(q)); float e = 0.75 + 0.25 * smoothstep(R * 0.5, R * 0.95, length(q));
-            vec3 k = mix(vec3(1.0, 0.72, 0.42), vec3(0.45, 0.62, 1.0), step(0.62, h1(id * 7.3))); float on = step(0.35, r) * (0.07 + 0.05 * sin(uT * (0.3 + r) + id)); float fl = step(0.93, h1(id + floor(uT * 9.0))) * uPop * 1.6; c += (k * on + vec3(fl)) * m * e; }
+          for (int L = 0; L < 3; L++){ float n = 26.0 + float(L) * 14.0, row = 0.05 + float(L) * 0.10, f = a * n, id = floor(f), r = h1(id + float(L) * 57.0); vec2 q = vec2((fract(f) - 0.5 + (r - 0.5) * 0.5) * 6.2831853 / n, y - row - (h1(id * 3.7 + float(L)) - 0.5) * 0.09); float R = 0.022 + 0.03 * h1(id * 1.9 + 4.0); float m = exp(-dot(q, q) / (R * R) * 2.6), e = 1.0;
+            vec3 k = mix(vec3(1.0, 0.78, 0.52), vec3(0.50, 0.66, 1.0), step(0.62, h1(id * 7.3))); float on = step(0.35, r) * (0.022 + 0.010 * sin(uT * (0.3 + r) + id)); float fl = step(0.93, h1(id + floor(uT * 9.0))) * uPop * 1.6; c += (k * on + vec3(fl) * 0.5) * m * e; }
           gl_FragColor = vec4(c, 1.0);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
         }` }))); hall.renderOrder = -10; hall.frustumCulled = false; scene.add(hall);
 
     // ---------- light: one warm key from above the camera's shoulder, sky and bounce, a soft lamp behind for shape ----------
-    const hemi = new T.HemisphereLight(0xcfdcff, 0x3a2a1e, .42), key = new T.SpotLight(0xffe9cf, 27, 12, .46, .6, 1.6), back = new T.DirectionalLight(0xc4d4ff, .5), fill = new T.DirectionalLight(0xffe6d0, .3);
+    const hemi = new T.HemisphereLight(0xd6e0ff, 0x4a3c32, .62), key = new T.SpotLight(0xffe9cf, 27, 12, .46, .6, 1.6), back = new T.DirectionalLight(0xc4d4ff, .8), fill = new T.DirectionalLight(0xffe9d8, .62);
     key.position.set(1.7, 3.6, 2.2); key.target.position.set(0, .35, 0); key.castShadow = true; key.shadow.bias = -.0006; key.shadow.normalBias = .012; key.shadow.camera.near = 1.5; key.shadow.camera.far = 7; key.shadow.radius = 3; key.shadow.mapSize.set(2048, 2048);
     back.position.set(-1.6, 2.6, -2.8); fill.position.set(-2.2, 1.2, 2.4); scene.add(hemi, key, key.target, back, fill);
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
-    if (o.env) o.env(scene); scene.environmentIntensity = 1.45; // times each surface's own small share (ENV_OWN): light from everywhere flattens faces
+    if (o.env) o.env(scene); scene.environmentIntensity = 1.75; // times each surface's own small share (ENV_OWN): light from everywhere flattens faces
 
     // ---------- gloves ----------
     const gloveMat = own(new T.MeshStandardMaterial({ vertexColors: true, roughness: .36, metalness: 0, envMapIntensity: .8 }));
@@ -140,23 +140,19 @@
 #include <colorspace_fragment>
       }` }))); pts.frustumCulled = false; pts.renderOrder = 6; scene.add(pts);
     function puff(x, y, z, vx, vy, vz, r, g, b, a, size, life, grav) { const i = pi = (pi + 1) % NP, j = i * 3; pPos[j] = x; pPos[j + 1] = y; pPos[j + 2] = z; pV[j] = vx; pV[j + 1] = vy; pV[j + 2] = vz; pB[j] = r; pB[j + 1] = g; pB[j + 2] = b; pCol[i * 4 + 3] = a; pSize[i] = size; pL[i] = pM[i] = life; pG[i] = grav; }
-    // the comic burst where a blow lands: a spiky star that pops and is gone in a sixth of a second
-    const starMat = () => own(new T.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, uniforms: { k: { value: 1 }, rot: { value: 0 }, pw: { value: 1 }, tint: { value: col(0xffd36a) } }, vertexShader: `varying vec2 vP; void main(){ vP = position.xy * 2.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-      fragmentShader: `uniform float k; uniform float rot; uniform float pw; uniform vec3 tint; varying vec2 vP; void main(){ float r = length(vP), a = atan(vP.y, vP.x) + rot; float sp = 0.42 + 0.30 * pow(abs(cos(a * 4.0)), 5.0) + 0.16 * pow(abs(cos(a * 6.5 + 1.3)), 8.0); float R = sp * mix(0.35, 1.18, 1.0 - (1.0 - k) * (1.0 - k)); float body = smoothstep(R, R - 0.10, r) * smoothstep(k * 1.02 - 0.16, k * 1.02 + 0.1, r / max(R, 0.01) * 1.0 + 0.12); float ringw = exp(-pow((r - k * 0.96) * 16.0, 2.0)) * (1.0 - k) * 0.55; float hot = exp(-r * r * 22.0) * (1.0 - k) * (1.0 - k); vec3 c = tint * body * (1.0 - k) * 2.2 + vec3(1.0, 0.95, 0.82) * (hot * 2.6 + ringw); gl_FragColor = vec4(c * pw, 1.0);
+    // where a blow lands: a small soft flash and one thin ring that opens and is gone in a fifth of a second
+    const starMat = () => own(new T.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending, uniforms: { k: { value: 1 }, rot: { value: 0 }, pw: { value: 1 }, tint: { value: col(0xffe2b8) } }, vertexShader: `varying vec2 vP; void main(){ vP = position.xy * 2.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform float k; uniform float rot; uniform float pw; uniform vec3 tint; varying vec2 vP; void main(){ float r = length(vP), o = 1.0 - (1.0 - k) * (1.0 - k), f = 1.0 - k; float hot = exp(-r * r * 26.0) * f * f; float ringw = exp(-pow((r - 0.16 - o * 0.40) * mix(26.0, 54.0, k), 2.0)) * f * f * 0.30; gl_FragColor = vec4((mix(tint, vec3(1.0), 0.4) * hot * 0.9 + tint * ringw) * pw, 1.0);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>
       }` }));
     const stars = [0, 1, 2, 3].map(() => { const m = new T.Mesh(own(new T.PlaneGeometry(1, 1)), starMat()); m.visible = false; m.renderOrder = 8; m.frustumCulled = false; scene.add(m); return { m, t: 9 }; }); let si = 0;
-    // little gold stars circling a ringing head
-    const orbit = {}; { const s = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + Math.PI / 2, r = i % 2 ? .011 : .025; if (i) s.lineTo(Math.cos(a) * r, Math.sin(a) * r); else s.moveTo(Math.cos(a) * r, Math.sin(a) * r); } s.closePath(); const g = own(new T.ExtrudeGeometry(s, { depth: .007, bevelEnabled: false })), m = own(new T.MeshStandardMaterial({ color: 0xffc83d, roughness: .3, metalness: .2, emissive: 0x7a4b00, emissiveIntensity: 1.1 }));
-      for (const k of ['near', 'far']) { const G = new T.Group(); for (let i = 0; i < 4; i++) G.add(new T.Mesh(g, m)); G.visible = false; G.userData.k = 0; scene.add(G); orbit[k] = G; } }
-
     const kick = { v: 0, x: 0, y: 0, hit: 0, at: new T.Vector3(), pop: 0 };
     F.on(e => {
       if (e.type === 'hit') {
-        const p = e.power, s = stars[si = (si + 1) % stars.length]; s.t = 0; s.dur = .15 + .05 * Math.min(p, 2); s.m.position.set(e.x, e.y, e.z); s.m.scale.setScalar(.26 + .2 * Math.min(p, 2.2)); s.m.material.uniforms.rot.value = rnd(0, 6); s.m.material.uniforms.pw.value = .8 + .25 * p; s.m.material.uniforms.tint.value.set(p > 1.3 ? 0xff9a3c : 0xffd36a);
-        for (let i = 0, n = Math.round(7 + 9 * p); i < n; i++) puff(e.x, e.y, e.z, e.dx * rnd(.3, 1.6) + rnd(-.7, .7), rnd(.1, 1.3) + (e.dy || 0), e.dz * rnd(.3, 1.6) + rnd(-.7, .7), 1.3, 1.25, 1.15, .75, rnd(.010, .021), rnd(.25, .5), 3.6); // sweat, and only sweat
-        for (let i = 0, n = Math.round(5 * p); i < n; i++) puff(e.x, e.y, e.z, e.dx * rnd(.4, 2) + rnd(-1.4, 1.4), rnd(-.4, 1.8), e.dz * rnd(.4, 2) + rnd(-1.4, 1.4), 4, 2.4, .7, 1, rnd(.012, .026), rnd(.12, .28), 1);
+        const p = e.power, s = stars[si = (si + 1) % stars.length]; s.t = 0; s.dur = .15 + .05 * Math.min(p, 2); s.m.position.set(e.x, e.y, e.z); s.m.scale.setScalar(.26 + .2 * Math.min(p, 2.2)); s.m.material.uniforms.rot.value = rnd(0, 6); s.m.material.uniforms.pw.value = .8 + .25 * p; s.m.material.uniforms.tint.value.set(p > 1.3 ? 0xffc890 : 0xffe2b8);
+        for (let i = 0, n = Math.round(4 + 5 * p); i < n; i++) puff(e.x, e.y, e.z, e.dx * rnd(.3, 1.6) + rnd(-.7, .7), rnd(.1, 1.3) + (e.dy || 0), e.dz * rnd(.3, 1.6) + rnd(-.7, .7), 1.3, 1.25, 1.15, .5, rnd(.006, .012), rnd(.25, .5), 3.6); // sweat, and only sweat
+        for (let i = 0, n = p > 1.3 ? 4 : 0; i < n; i++) puff(e.x, e.y, e.z, e.dx * rnd(.4, 2) + rnd(-1.4, 1.4), rnd(-.4, 1.8), e.dz * rnd(.4, 2) + rnd(-1.4, 1.4), 2, 1.7, 1.2, .6, rnd(.006, .012), rnd(.12, .28), 1);
         kick.v += .5 + p * .6; kick.hit = Math.min(1, kick.hit + .3 + .3 * p); kick.at.set(e.x, e.y, e.z); if (p > 1.4) kick.pop = 1;
       } else if (e.type === 'block') { for (let i = 0; i < 6; i++) puff(e.x, e.y, e.z, rnd(-.5, .5), rnd(-.1, .6), rnd(-.5, .5), .9, .86, .8, .3, rnd(.03, .06), rnd(.14, .26), 0); kick.v += .22; }
       else if (e.type === 'fall') { for (let i = 0; i < 26; i++) { const a = rnd(0, TAU), v = rnd(.3, 1.1); puff(e.x + Math.cos(a) * .1, .02, e.z + Math.sin(a) * .1, Math.cos(a) * v, rnd(.05, .4), Math.sin(a) * v, .55, .47, .37, .32, rnd(.05, .12), rnd(.4, .8), .2); } kick.v += 1.1 * e.power; kick.pop = 1; ropeU.uShake.value.w = 1; }
@@ -185,7 +181,7 @@
       }
       const k = C.init ? 1 - Math.exp(-dt * 3.4) : 1; C.az += (az - C.az) * k; C.el += (el - C.el) * k; F.camYaw = C.az;
       vD.set(Math.sin(C.az) * Math.cos(C.el), Math.sin(C.el), Math.cos(C.az) * Math.cos(C.el)); vR.set(Math.cos(C.az), 0, -Math.sin(C.az)); vU.crossVectors(vD, vR);
-      const fov = wide ? 26 : 30, tv = Math.tan(fov * Math.PI / 360), th = tv * asp, mx = wide ? .8 : .9 + .03 * g, top = wide ? .84 : .74, bot = wide ? -.9 : -.86;
+      const fov = wide ? 26 : 30, tv = Math.tan(fov * Math.PI / 360), th = tv * asp, mx = (wide ? .8 : .9 + .03 * g) - .08 * ko, top = wide ? .84 : .74, bot = wide ? -.9 : -.86;
       let look = w3.copy(C.wLook || C.look), dist = C.wDist || C.dist;
       for (let it = 0; it < 3; it++) { // measure both players on the picture, then centre them and step back or in to fit
         let x0 = 9, x1 = -9, y0 = 9, y1 = -9, any = false;
@@ -198,7 +194,7 @@
       }
       if (!C.wLook) C.wLook = new T.Vector3(); C.wLook.copy(look); C.wDist = dist;
       const kl = C.init ? 1 - Math.exp(-dt * 10) : 1, kd = C.init ? 1 - Math.exp(-dt * (dist > C.dist ? 16 : 2.4)) : 1; C.look.lerp(look, kl); C.dist += (dist - C.dist) * kd; C.init = true;
-      kick.x += kick.v * dt * 6; kick.v *= Math.exp(-dt * 9); kick.x *= Math.exp(-dt * 11); const sh = kick.x * .05, t = F.time * 1 + performance.now() / 1000;
+      kick.x += kick.v * dt * 6; kick.v *= Math.exp(-dt * 9); kick.x *= Math.exp(-dt * 11); const sh = kick.x * .022, t = F.time * 1 + performance.now() / 1000;
       cam.fov = fov * (1 - .05 * Math.min(1, kick.x)); cam.aspect = asp; cam.position.copy(C.look).addScaledVector(vD, C.dist).addScaledVector(vR, Math.sin(t * 71) * sh).addScaledVector(vU, Math.sin(t * 57 + 1) * sh); w3.copy(C.look).addScaledVector(vR, Math.sin(t * 63 + 2) * sh * .6); cam.lookAt(w3); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
       for (const s of sides) s.m.visible = (s.x * vD.x + s.z * vD.z) / RING < s.at;
       key.position.set(C.look.x + vD.x * 1.6 + vR.x * 1.5, 3.7, C.look.z + vD.z * 1.6 + vR.z * 1.5); key.target.position.set(F.cx, .4, F.cz);
@@ -222,8 +218,7 @@
 
     A.step = function (dt) { // move everything on without drawing (also what the tests use)
       F.update(dt); const d = dt * F.slow;
-      for (const k of ['near', 'far']) { const s = S[k]; if (!s) continue; const M = s.M, r = s.av.root; r.position.set(M.pos.x, 0, M.pos.z); r.rotation.set(0, M.yaw, 0); if (s.av.tick) s.av.tick(d, M, F[k] && F[k].state); if (s.av.sway) s.av.sway(d, r); M.point('pelvis', tmp); blob[k].position.x = tmp.x; blob[k].position.z = tmp.z;
-        const G = orbit[k], f = F[k], on = f && f.dizzy > .05 && f.state !== 'fall' ? 1 : 0; G.userData.k += (on - G.userData.k) * (1 - Math.exp(-dt * 8)); G.visible = G.userData.k > .03; if (G.visible) { M.point('head', tmp, 0, .15, 0); G.position.set(tmp.x, tmp.y, tmp.z); G.children.forEach((c, i) => { const a = F.time * 4.2 + i * TAU / 4; c.position.set(Math.cos(a) * .115, Math.sin(a * 2) * .012, Math.sin(a) * .115); c.rotation.y = F.time * 6 + i; c.scale.setScalar(G.userData.k); }); } }
+      for (const k of ['near', 'far']) { const s = S[k]; if (!s) continue; const M = s.M, r = s.av.root; r.position.set(M.pos.x, 0, M.pos.z); r.rotation.set(0, M.yaw, 0); if (s.av.tick) s.av.tick(d, M, F[k] && F[k].state); if (s.av.sway) s.av.sway(d, r); M.point('pelvis', tmp); blob[k].position.x = tmp.x; blob[k].position.z = tmp.z; }
       for (let i = 0; i < NP; i++) { if (pL[i] <= 0) { pCol[i * 4 + 3] = 0; continue; } pL[i] -= d; const j = i * 3, k = Math.max(0, pL[i] / pM[i]); pV[j + 1] -= pG[i] * d; const dr = Math.exp(-d * 2.4); pV[j] *= dr; pV[j + 2] *= dr; pPos[j] += pV[j] * d; pPos[j + 1] = Math.max(.006, pPos[j + 1] + pV[j + 1] * d); pPos[j + 2] += pV[j + 2] * d; for (let q = 0; q < 3; q++) pCol[i * 4 + q] = pB[j + q]; if (pCol[i * 4 + 3] > k) pCol[i * 4 + 3] = k; else pCol[i * 4 + 3] *= Math.exp(-d * 2); }
       pGeo.attributes.position.needsUpdate = pGeo.attributes.aCol.needsUpdate = pGeo.attributes.aSize.needsUpdate = true;
       for (const s of stars) { if (s.t > 1) { s.m.visible = false; continue; } s.t += dt / s.dur; s.m.visible = s.t <= 1; s.m.material.uniforms.k.value = Math.min(1, s.t); s.m.quaternion.copy(cam.quaternion); }

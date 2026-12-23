@@ -327,7 +327,7 @@ async function v4Check(chrome) {
       const PAR = {magnum:1, checkcaru:1, danny:1, ray:1};
       for (const name of A3.MODELS) {
         const [kind, body] = name.split('_');
-        const spec = kind === 'chud' ? {body, tier: 0} : kind === 'normie' ? {body, tier: 1} : PAR[name] ? {skin: name} : {skin: name.slice(5)};
+        const spec = kind === 'chud' ? {body, tier: 0, color: 1} : kind === 'normie' ? {body, tier: 1} : PAR[name] ? {skin: name} : {skin: name.slice(5)};
         const want = A3.modelFor(A ? A.sanitize(spec) : spec);
         if (want !== name) { out.push(name + ': its look loads ' + want); continue; }
         const av = A3.build(T, spec, A);

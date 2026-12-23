@@ -39,17 +39,17 @@
 
   // ---- which model each look uses ----
   var PARODY = { magnum: 1, checkcaru: 1, danny: 1, ray: 1 };
-  var MODELS = ['chud_m', 'chud_f', 'chud_nb', 'normie_m', 'normie_f', 'normie_nb', 'magnum', 'checkcaru', 'danny', 'ray',
-    'skin_paleo', 'skin_labcoat', 'skin_astro', 'skin_knight', 'skin_racer'];
+  var MODELS = ['chud_m', 'chud_f', 'chud_nb', 'normie_m', 'normie_f', 'normie_nb', 'magnum', 'checkcaru', 'danny', 'ray'];
   function modelFor(spec){
     spec = spec || {};
-    if (spec.skin) return PARODY[spec.skin] ? spec.skin : 'skin_' + spec.skin;
+    if (PARODY[spec.skin]) return spec.skin;
     var body = spec.body === 'f' || spec.body === 'nb' ? spec.body : 'm';
-    var x = spec.mix || {}, rags = !spec.tier && ['top', 'legs', 'feet'].every(function(k){ return !x[k]; }); // the Chud's own model, unless a better piece is worn
+    if (spec.skin) return 'normie_' + body; // the Shop's outfits are made on the player's own body (site/avatar-looks.js)
+    var x = spec.mix || {}, rags = !spec.tier && spec.color === 1 && ['top', 'legs', 'feet'].every(function(k){ return !x[k]; }); // the Chud's own model, unless a better piece is worn
     return (rags ? 'chud_' : 'normie_') + body;
   }
   // the still picture that stands in for a look (site/avatars3d/pics): the higher tiers have one each
-  function pictureFor(av){ var s = av.spec || {}, n = av.name || modelFor(s); return /^normie_/.test(n) && s.tier > 1 && !s.dye ? 't' + s.tier + n.slice(6) : n; }
+  function pictureFor(av){ var s = av.spec || {}, n = av.name || modelFor(s); if (s.skin) return PARODY[s.skin] ? s.skin : 'skin_' + s.skin; if (/^chud_/.test(n)) return 'rags' + n.slice(4); return !s.dye && s.tier !== 1 && /^normie_/.test(n) ? (s.tier ? 't' + s.tier : 'chud') + n.slice(6) : n; }
   // tiers above the Normie wear the Normie's clothes dyed in the tier's colour (gear and skins come on top)
   var TIER_DYE = { 2: '#7fe0d0', 3: '#ffb070', 4: '#c9a0ff', 5: '#ffd76a' };
 
@@ -110,75 +110,148 @@
       dispose: function(){ for (var k in cache) cache[k].dispose(); ramp.dispose(); ink.dispose(); } };
   }
 
-  function petMesh(T, kind, M, G){
-    var g = new T.Group(), col = kind === 'raptor' ? '#5aa060' : '#8a7a55', add = function(geo, hex, x, y, z){ var m = new T.Mesh(G(geo), M(hex)); m.position.set(x, y, z); g.add(m); return m; };
-    if (kind === 's1-cafe-chair'){ // a little bistro chair: round seat, four legs, a curved back
-      add(new T.CylinderGeometry(.06, .06, .012, 14), '#7a4e2c', 0, .09, 0);
-      for (var l = 0; l < 4; l++){ var la = l / 4 * Math.PI * 2 + .78; add(new T.CylinderGeometry(.005, .005, .09, 5), '#2a2420', Math.cos(la) * .045, .045, Math.sin(la) * .045); }
-      add(new T.TorusGeometry(.05, .006, 5, 12, Math.PI), '#2a2420', 0, .15, -.05).rotation.y = 0;
-      add(new T.CylinderGeometry(.005, .005, .07, 5), '#2a2420', -.05, .125, -.05); add(new T.CylinderGeometry(.005, .005, .07, 5), '#2a2420', .05, .125, -.05);
-      g.rotation.y = -Math.PI / 2.6; return g;
+  // ---- gear ----
+  // Everything sold for the head, face, back and hands, and the pets, is built here from a few smooth shapes: profiles
+  // turned on a lathe, tubes along curves, and slabs with soft edges. Drawn for a head .175 across the ears with the
+  // eyes at height .1; fitGear scales it onto the real one.
+  function gearKit(T, G){
+    var cache = {}, V = function(p){ return new T.Vector3(p[0], p[1], p[2]); }, V2 = function(p){ return new T.Vector2(p[0], p[1]); };
+    var K = { mats: cache,
+      mat: function(hex, rough, metal, more){ var id = [hex, rough, metal, more ? JSON.stringify(more) : ''].join(); if (!cache[id]){ var m = cache[id] = new T.MeshStandardMaterial({ color: hex, roughness: rough === undefined ? .8 : rough, metalness: metal || 0 }); m.envMapIntensity = metal ? .95 : .4; for (var k in more || {}) m[k] = more[k]; ownShine(T, m); } return cache[id]; },
+      add: function(to, geo, m, x, y, z, rx, ry, rz){ var o = new T.Mesh(G(geo), m); o.position.set(x || 0, y || 0, z || 0); o.rotation.set(rx || 0, ry || 0, rz || 0); to.add(o); return o; },
+      // a profile [[radius, height] ...] with its corners rounded, turned; ex/ez squash it to an oval
+      lathe: function(pts, seg, ex, ez){ var area = 0; pts.forEach(function(p, i){ var q = pts[(i + 1) % pts.length]; area += p[0] * q[1] - q[0] * p[1]; }); if (area < 0) pts = pts.slice().reverse(); // drawn the way that faces out
+        var c = new T.CatmullRomCurve3(pts.map(function(p){ return new T.Vector3(p[0], p[1], 0); }), false, 'catmullrom', .12), n = pts.length * 3, out = []; for (var i = 0; i <= n; i++){ var p = c.getPoint(i / n); out.push(new T.Vector2(Math.max(0, p.x), p.y)); } var g = new T.LatheGeometry(out, Math.round((seg || 28) * .8)); if (ex || ez) g.scale(ex || 1, 1, ez || 1); return g; },
+      tube: function(pts, r, seg, closed, sides){ return new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(V), !!closed), Math.round((seg || 24) * .75), r, sides || 6, !!closed); },
+      // a box with rounded edges, w x h x d about its middle
+      slab: function(w, h, d, r, round){ r = Math.min(r, w / 2 - 1e-4, h / 2 - 1e-4); var b = Math.min(round || .006, d / 2.05, r), s = new T.Shape(), x = w / 2 - b, y = h / 2 - b, q = Math.max(.0005, r - b); s.moveTo(-x + q, -y); s.lineTo(x - q, -y); s.quadraticCurveTo(x, -y, x, -y + q); s.lineTo(x, y - q); s.quadraticCurveTo(x, y, x - q, y); s.lineTo(-x + q, y); s.quadraticCurveTo(-x, y, -x, y - q); s.lineTo(-x, -y + q); s.quadraticCurveTo(-x, -y, -x + q, -y);
+        var g = new T.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 4 }); g.translate(0, 0, -(d - 2 * b) / 2); return g; },
+      // a body drawn along a line: rings [x, y, z, across, up], smooth between them; paint(t, side, top) colours it
+      loft: function(rings, paint, sides){ var n = 4 * (rings.length - 1), S = sides || 16, P = new T.CatmullRomCurve3(rings.map(V)), W = new T.CatmullRomCurve3(rings.map(function(r){ return new T.Vector3(r[3], r[4], 0); })), pos = [], col = [], ix = [], t = new T.Vector3(), a = new T.Vector3(), u = new T.Vector3(), c = new T.Color();
+        for (var i = 0; i <= n; i++){ var k = i / n, p = P.getPoint(k), w = W.getPoint(k); P.getTangent(k, t); a.set(-t.z, 0, t.x); if (a.lengthSq() < 1e-6) a.set(0, 0, 1); a.normalize(); u.crossVectors(a, t).normalize(); if (u.y < 0) u.negate();
+          for (var j = 0; j <= S; j++){ var q = j / S * TAU, ca = Math.cos(q), sa = Math.sin(q); pos.push(p.x + a.x * ca * w.x + u.x * sa * w.y, p.y + u.y * sa * w.y, p.z + a.z * ca * w.x + u.z * sa * w.y); c.set(paint ? paint(k, ca, sa) : '#ffffff'); col.push(c.r, c.g, c.b); } }
+        for (i = 0; i < n; i++) for (j = 0; j < S; j++){ var o = i * (S + 1) + j, o1 = o + S + 1; ix.push(o, o1, o + 1, o + 1, o1, o1 + 1); }
+        var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; },
+      // everything in a group that is made of one material becomes one mesh, so a backpack costs six draws and not thirty
+      join: function(to){ var by = new Map(); to.updateMatrixWorld(true); var inv = to.matrixWorld.clone().invert(), M = new T.Matrix4(), N = new T.Matrix3(), v = new T.Vector3();
+        to.traverse(function(o){ if (o.isMesh && o.material.isMeshStandardMaterial && o !== K.keep){ if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(o); } });
+        by.forEach(function(list, m){ if (list.length < 2) return; var pos = [], nor = [], col = m.vertexColors ? [] : null, ix = [];
+          list.forEach(function(o){ var g = o.geometry, p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color, b = pos.length / 3, i; M.multiplyMatrices(inv, o.matrixWorld); N.getNormalMatrix(M);
+            for (i = 0; i < p.count; i++){ v.fromBufferAttribute(p, i).applyMatrix4(M); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(N).normalize(); nor.push(v.x, v.y, v.z); if (col) col.push(c.getX(i), c.getY(i), c.getZ(i)); }
+            if (g.index) for (i = 0; i < g.index.count; i++) ix.push(b + g.index.getX(i)); else for (i = 0; i < p.count; i++) ix.push(b + i); o.parent.remove(o); });
+          var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); if (col) g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(ix); to.add(new T.Mesh(G(g), m)); }); } };
+    return K;
+  }
+
+  function petMesh(T, kind, K){
+    var g = new T.Group(), add = K.add, skin = K.mat('#ffffff', .72, 0, { vertexColors: true, side: 2 }), i, s, eye = K.mat('#14110f', .15), wood = K.mat('#7a5030', .55), iron = K.mat('#26282b', .45, .7);
+    if (kind === 's1-cafe-chair'){ // a bentwood cafe chair: round cane seat, splayed legs, a hooped back
+      add(g, K.lathe([[0, .094], [.05, .094], [.058, .098], [.061, .104], [.056, .108], [0, .106]]), wood); add(g, K.lathe([[0, .1075], [.044, .1085], [.046, .107]]), K.mat('#c9a773', .8));
+      for (i = 0; i < 4; i++){ var a = i / 4 * TAU + .785, c = Math.cos(a), q = Math.sin(a); add(g, K.tube([[c * .046, .098, q * .046], [c * .052, .05, q * .052], [c * .066, 0, q * .066]], .0052, 10), wood); }
+      add(g, K.tube([[.047, .05, .02], [.034, .05, .034], [0, .05, .048], [-.034, .05, .034], [-.048, .05, 0], [-.034, .05, -.034], [0, .05, -.048], [.034, .05, -.034]], .0032, 32, true), wood);
+      add(g, K.tube([[-.048, .1, -.03], [-.056, .16, -.056], [-.046, .22, -.068], [0, .243, -.073], [.046, .22, -.068], [.056, .16, -.056], [.048, .1, -.03]], .0055, 32), wood); add(g, K.tube([[-.028, .104, -.045], [-.032, .16, -.06], [0, .2, -.068], [.032, .16, -.06], [.028, .104, -.045]], .0038, 24), wood);
+    } else if (kind === 's1-castle-tower'){ // a stone tower: a battered foot, a string course, battlements and a barred door
+      var stone = K.mat('#a39c90', .95), dark = K.mat('#2a2622', .9);
+      add(g, K.lathe([[0, 0], [.078, 0], [.076, .012], [.062, .03], [.057, .13], [.058, .15], [.07, .162], [.072, .176], [.06, .178], [.058, .168], [0, .168]], 32), stone);
+      for (i = 0; i < 8; i++){ s = i / 8 * TAU; add(g, K.slab(.03, .026, .014, .004, .003), stone, Math.sin(s) * .0645, .188, Math.cos(s) * .0645, 0, s, 0); }
+      for (i = 0; i < 3; i++){ s = i / 3 * TAU + .9; add(g, K.slab(.008, .032, .01, .004, .002), dark, Math.sin(s) * .054, .11, Math.cos(s) * .054, 0, s, 0); }
+      add(g, K.slab(.032, .05, .012, .015, .003), K.mat('#5b3f28', .8), 0, .03, .06, -.1); add(g, K.slab(.034, .005, .014, .002, .001), iron, 0, .024, .0605, -.1); add(g, K.slab(.034, .005, .014, .002, .001), iron, 0, .04, .0595, -.1);
+      add(g, K.tube([[0, .17, 0], [0, .26, 0]], .0022, 4), iron); add(g, K.slab(.046, .026, .002, .003, .0008), K.mat('#7d2430', .8, 0), .024, .244, 0);
+    } else if (kind === 'raptor'){ // a young raptor: one smooth line from nose to tail, banded along the back
+      var band = function(k, side, top){ var stripe = Math.sin(k * 62) > .25 && top > .05 && k > .1 && k < .92; return top < -.45 ? '#cdbf97' : stripe ? '#4d4a33' : k < .1 ? '#8a8558' : '#7f8052'; };
+      add(g, K.loft([[.150, .197, 0, .003, .003], [.142, .199, 0, .010, .009], [.118, .204, 0, .015, .014], [.092, .211, 0, .021, .022], [.070, .208, 0, .019, .021], [.056, .188, 0, .016, .017], [.046, .160, 0, .019, .022], [.026, .137, 0, .030, .034], [-.010, .130, 0, .033, .036], [-.045, .132, 0, .026, .028], [-.085, .138, 0, .015, .016], [-.140, .148, 0, .008, .008], [-.205, .160, 0, .002, .002]], band), skin);
+      [-1, 1].forEach(function(o){ var leg = function(){ return '#7a7a4e'; }, foot = function(){ return '#5d5a3e'; };
+        add(g, K.loft([[-.012, .128, o * .020, .015, .020], [.004, .095, o * .030, .013, .016], [.010, .070, o * .031, .008, .010], [-.014, .044, o * .031, .0062, .0068], [-.020, .030, o * .031, .0055, .006], [-.002, .010, o * .031, .006, .006]], leg, 12), skin);
+        [-.35, 0, .35].forEach(function(t){ add(g, K.loft([[-.006, .009, o * .031, .0055, .005], [.016, .006, o * .031 + t * .03, .0042, .004], [.034, .003, o * .031 + t * .05, .001, .001]], foot, 8), skin); });
+        add(g, K.loft([[.036, .140, o * .022, .007, .008], [.040, .118, o * .030, .005, .0055], [.058, .108, o * .028, .0036, .004], [.066, .100, o * .026, .001, .001]], leg, 10), skin);
+        add(g, new T.SphereGeometry(.0062, 14, 10), K.mat('#d9a33a', .25), .101, .218, o * .0175); add(g, new T.SphereGeometry(.0036, 10, 8), eye, .1035, .2185, o * .0215); });
+      for (i = 0; i < 5; i++) add(g, K.loft([[.078 - i * .009, .226 - i * .004, 0, .002, .004], [.070 - i * .009, .240 - i * .005, 0, .001, .002]], function(){ return '#a5552f'; }, 8), skin);
+    } else { // a small armoured ankylosaur: a wide low back, two rows of plates and a tail club
+      var hide = function(k, side, top){ return top < -.3 ? '#b9a580' : top > .5 ? '#77684b' : '#8d7b59'; }, plate = K.mat('#d2c39f', .6), horn = K.mat('#cbbb95', .5);
+      add(g, K.loft([[.168, .058, 0, .006, .006], [.158, .060, 0, .020, .016], [.132, .066, 0, .028, .024], [.108, .070, 0, .026, .022], [.085, .074, 0, .042, .032], [.035, .084, 0, .070, .045], [-.025, .084, 0, .068, .045], [-.070, .074, 0, .040, .030], [-.110, .064, 0, .017, .015], [-.160, .056, 0, .010, .009], [-.190, .056, 0, .009, .008]], hide, 22), skin);
+      add(g, K.lathe([[0, -.012], [.018, -.010], [.026, 0], [.018, .010], [0, .012]], 18, 1.05, 1), plate, -.205, .056, 0);
+      [-1, 1].forEach(function(o){ [[.062, .036], [-.052, .034]].forEach(function(f){ add(g, K.loft([[f[0], .078, o * f[1], .020, .022], [f[0] + .004, .044, o * (f[1] + .012), .016, .017], [f[0], .018, o * (f[1] + .013), .014, .014], [f[0] + .004, .002, o * (f[1] + .013), .016, .013]], hide, 12), skin); });
+        for (i = 0; i < 6; i++){ var x = .078 - i * .029, y = .075 + .046 * Math.cos((x - .005) * 9), z = i > 4 ? .02 : i ? .034 : .026; add(g, new T.ConeGeometry(.0105, .02, 10), plate, x, y + .005, o * z, o * .5); if (i < 5) add(g, new T.ConeGeometry(.0085, .026, 10), horn, x - .004, .082, o * (.066 - Math.abs(i - 2) * .008), o * 1.45); }
+        add(g, new T.ConeGeometry(.007, .022, 10), horn, .116, .084, o * .026, o * .9, 0, .5); add(g, new T.SphereGeometry(.0048, 12, 9), eye, .146, .070, o * .0215); });
     }
-    if (kind === 's1-castle-tower'){ // a stone rook-tower with battlements and two little eyes
-      add(new T.CylinderGeometry(.055, .065, .16, 12), '#8a8a90', 0, .08, 0);
-      for (var b = 0; b < 6; b++){ var ba = b / 6 * Math.PI * 2; add(new T.BoxGeometry(.025, .03, .025), '#8a8a90', Math.cos(ba) * .05, .175, Math.sin(ba) * .05); }
-      add(new T.SphereGeometry(.008, 5, 4), '#111', -.018, .12, .056); add(new T.SphereGeometry(.008, 5, 4), '#111', .018, .12, .056);
-      add(new T.BoxGeometry(.03, .045, .01), '#4a3a2a', 0, .025, .06);
-      return g;
-    }
-    if (kind === 'raptor'){
-      add(new T.SphereGeometry(.05, 8, 6).scale(1.5, 1, 1), col, 0, .1, 0); add(new T.ConeGeometry(.03, .14, 6).rotateZ(Math.PI / 2), col, -.12, .11, 0);
-      add(new T.SphereGeometry(.035, 8, 6).scale(1.4, 1, 1), col, .08, .17, 0); add(new T.SphereGeometry(.008, 5, 4), '#111', .11, .18, .025);
-      add(new T.CylinderGeometry(.012, .01, .08, 5), col, .01, .04, .025); add(new T.CylinderGeometry(.012, .01, .08, 5), col, .01, .04, -.025);
-    } else {
-      add(new T.SphereGeometry(.07, 9, 6).scale(1.4, .7, 1.1), col, 0, .07, 0); add(new T.SphereGeometry(.035, 7, 5), col, .1, .06, 0); add(new T.SphereGeometry(.03, 7, 5), '#6a5a3a', -.15, .06, 0);
-      add(new T.CylinderGeometry(.02, .025, .06, 6).translate(-.075, .03, 0), col, 0, 0, 0);
-      for (var i = 0; i < 4; i++) add(new T.ConeGeometry(.015, .035, 4), '#d8c9a3', -.06 + i * .04, .12, 0);
-      add(new T.SphereGeometry(.007, 5, 4), '#111', .125, .075, .02);
-    }
-    g.rotation.y = -Math.PI / 2.6;
+    K.join(g); g.traverse(function(o){ o.frustumCulled = false; }); g.rotation.y = -Math.PI / 2.6;
     return g;
   }
 
+  function addGear(T, av, spec, M, G, groups, K){
+    var head = groups.head, torso = groups.torso, hand = groups.hand, root = av.root, g = spec.gear || {}, pet = null, cape = null, flame = null, i, s, a, add = K.add;
+    var gold = K.mat('#d8a94a', .24, 1), brass = K.mat('#b98f45', .32, 1), steel = K.mat('#a9b0b6', .3, 1), black = K.mat('#17181b', .42), rubber = K.mat('#232529', .8), leather = K.mat('#5c3a24', .55), wood = K.mat('#7b5230', .5);
+    var EX = .97, EZ = 1.14, HZ = -.022, hat = new T.Group(); hat.position.set(0, .2, HZ); hat.rotation.x = -.1; head.add(hat); // the hat line: an oval round the head, a little higher in front
+    if (g.head === 'explorer'){ // a felt field hat: pinched crown, a brim that dips in front and lifts at the sides
+      var felt = K.mat('#a08a5e', .95), bend = function(geo, crown){ var p = geo.attributes.position; for (var n = 0; n < p.count; n++){ var x = p.getX(n), y = p.getY(n), z = p.getZ(n), r = Math.hypot(x, z); if (r > .205) y += (r - .205) * (.55 * (x * x) / (r * r) - .30 * (z * z) / (r * r)); if (crown && y > .07){ var k = clamp((y - .07) / .07, 0, 1); x *= 1 - .16 * k * clamp(z / .12 + .4, 0, 1); y -= .030 * k * Math.exp(-x * x / .0016) * clamp(1 - r / .2, 0, 1); } p.setXYZ(n, x, y, z); } geo.computeVertexNormals(); return geo; };
+      add(hat, bend(K.lathe([[0, .150], [.090, .152], [.135, .140], [.158, .100], [.176, .030], [.186, .004], [.200, -.002], [.250, -.002], [.312, .002], [.316, -.003], [.310, -.007], [.250, -.009], [.190, -.010], [.180, -.004]], 48, EX, EZ), true), felt); add(hat, K.lathe([[.1775, .034], [.1835, .032], [.1875, .008], [.183, .003]], 40, EX, EZ), leather);
+    }
+    if (g.head === 'crown'){ // a gold circlet with eight points and small stones
+      var w = 128, prof = function(q){ var k = q * 8 % 1; return .045 + .062 * Math.pow(Math.max(0, 1 - Math.abs(k - .5) * 2), 1.5); }, pos = [], ix = [];
+      for (i = 0; i <= w; i++){ a = i / w * TAU; var top = prof(i / w); [[.183, 0], [.187, 0], [.191 + top * .13, top], [.187 + top * .13, top]].forEach(function(r){ pos.push(Math.sin(a) * r[0] * EX, r[1], Math.cos(a) * r[0] * EZ); }); }
+      for (i = 0; i < w; i++) for (s = 0; s < 4; s++){ var b0 = i * 4 + s, b1 = i * 4 + (s + 1) % 4; ix.push(b0, b0 + 4, b1, b1, b0 + 4, b1 + 4); }
+      var cg = new T.BufferGeometry(); cg.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); cg.setIndex(ix); cg = cg.toNonIndexed(); cg.computeVertexNormals(); add(hat, cg, K.mat('#d8a94a', .24, 1, { side: 2 }));
+      [.004, .034].forEach(function(y){ add(hat, K.lathe([[.187, y - .004], [.193, y], [.187, y + .004]], 48, EX, EZ), gold); });
+      for (i = 0; i < 8; i++){ a = (i + .5) / 8 * TAU; add(hat, new T.SphereGeometry(.0095, 14, 10), gold, Math.sin(a) * .204 * EX, .113, Math.cos(a) * .204 * EZ); add(hat, new T.SphereGeometry(.0085, 12, 8).scale(1, 1, .5), K.mat(i % 2 ? '#8f1f2f' : '#1f4a86', .12, .1), Math.sin(a) * .193 * EX, .019, Math.cos(a) * .193 * EZ, 0, a, 0); }
+    }
+    if (g.head === 's1-victorian-top-hat'){ // silk plush: a waisted crown and a brim curled up at the sides
+      var silk = K.mat('#141417', .34), curl = K.lathe([[0, .262], [.150, .262], [.172, .256], [.174, .246], [.166, .180], [.166, .100], [.176, .020], [.184, .004], [.215, .000], [.262, .006], [.270, .012], [.272, .006], [.262, -.002], [.210, -.008], [.182, -.006]], 48, EX, EZ), cp = curl.attributes.position; for (i = 0; i < cp.count; i++){ var cx = cp.getX(i), cz = cp.getZ(i), cr = Math.hypot(cx, cz); if (cr > .2) cp.setY(i, cp.getY(i) + (cr - .2) * .6 * cx * cx / (cr * cr)); } curl.computeVertexNormals();
+      add(hat, curl, silk); add(hat, K.lathe([[.1665, .062], [.1735, .060], [.1800, .010], [.176, .006]], 44, EX, EZ), K.mat('#a98336', .5));
+    }
+    if (g.head === 'headphones'){ var hp = K.mat('#2b2f33', .5), teal = K.mat('#1f7f74', .35, .1), arc = function(r, y0){ var o = []; for (var n = 0; n <= 14; n++){ var q = -1.42 + n / 14 * 2.84; o.push([Math.sin(q) * r, y0 + Math.cos(q) * (r * 1.12), 0]); } return o; };
+      var bandG = K.tube(arc(.178, .118), .0105, 40); bandG.scale(1, 1, 2.1); add(head, bandG, hp, 0, 0, HZ - .026); var pad = K.tube(arc(.166, .118).slice(3, 12), .009, 24); pad.scale(1, 1, 1.9); add(head, pad, rubber, 0, 0, HZ - .026);
+      [-1, 1].forEach(function(o){ var c = new T.Group(); c.position.set(o * .158, .082, HZ - .030); c.rotation.set(0, 0, -o * Math.PI / 2 + o * .06); head.add(c);
+        add(c, K.lathe([[0, .040], [.040, .039], [.053, .032], [.057, .018], [.054, .008], [0, .008]], 32, 1.12, .94), hp); add(c, K.lathe([[0, .0415], [.030, .0410], [.034, .038]], 28, 1.12, .94), teal); add(c, K.lathe([[.050, .010], [.058, .002], [.054, -.010], [.040, -.012], [.030, -.004]], 30, 1.12, .94), rubber); });
+    }
+    // glasses: a frame that wraps the face a little, lenses, and arms back to the ears
+    var FZ = .196, lensAt = function(o, geo, m, x, y, z, turn){ return add(head, geo, m, o * x, y, z, 0, o * (turn || .16), 0); }, arms = function(m, r, y, x0){ [-1, 1].forEach(function(o){ add(head, K.tube([[o * x0, y, FZ - .030], [o * .146, y + .004, .110], [o * .158, y + .006, .02], [o * .161, y - .004, -.036], [o * .156, y - .034, -.058]], r, 24), m); }); };
+    if (g.face === 'shades'){ var lens = function(d, grow){ var sh = new T.Shape(), x = .0475 + grow, y = .032 + grow; sh.moveTo(-x, y * .82); sh.quadraticCurveTo(-x, y, -x * .8, y); sh.lineTo(x * .86, y); sh.quadraticCurveTo(x * 1.04, y, x, y * .5); sh.quadraticCurveTo(x * .86, -y * 1.02, x * .1, -y); sh.quadraticCurveTo(-x * .92, -y * .98, -x, y * .3); return new T.ExtrudeGeometry(sh, { depth: d, bevelEnabled: true, bevelThickness: .002, bevelSize: .002, bevelSegments: 2, curveSegments: 10 }); };
+      [-1, 1].forEach(function(o){ var f = lens(.006, .005), l = lens(.004, -.002); if (o < 0){ f.scale(-1, 1, 1); l.scale(-1, 1, 1); [f, l].forEach(function(q){ var n = q.attributes.position, v; for (var t = 0; t < n.count; t += 3) for (var d = 0; d < 3; d++) ['position', 'normal', 'uv'].forEach(function(nm){ var at = q.attributes[nm]; if (d < at.itemSize){ v = at.array[(t + 1) * at.itemSize + d]; at.array[(t + 1) * at.itemSize + d] = at.array[(t + 2) * at.itemSize + d]; at.array[(t + 2) * at.itemSize + d] = v; } }); q.computeVertexNormals(); }); }
+        lensAt(o, f, black, .062, .098, FZ - .010, .2); lensAt(o, l, K.mat('#0b0d10', .14), .062, .098, FZ - .006, .2); }); add(head, K.tube([[-.018, .112, FZ], [0, .116, FZ + .004], [.018, .112, FZ]], .0055, 10), black); arms(black, .0052, .116, .112); }
+    if (g.face === 's1-vintage-glasses'){ [-1, 1].forEach(function(o){ lensAt(o, new T.TorusGeometry(.036, .0042, 10, 40), brass, .054, .086, FZ, .12); lensAt(o, new T.CircleGeometry(.0355, 32), K.mat('#e8f0f2', .04, 0, { transparent: true, opacity: .16, depthWrite: false }), .054, .086, FZ, .12); }); add(head, K.tube([[-.020, .092, FZ + .003], [-.010, .102, FZ + .006], [.010, .102, FZ + .006], [.020, .092, FZ + .003]], .003, 14), brass); arms(brass, .0026, .092, .089); }
+    if (g.face === 'monocle'){ lensAt(1, new T.TorusGeometry(.037, .0055, 10, 40), gold, .055, .079, FZ - .002, .14); lensAt(1, new T.CircleGeometry(.036, 32), K.mat('#e8f0f2', .04, 0, { transparent: true, opacity: .18, depthWrite: false }), .055, .079, FZ - .002, .14);
+      var ch = K.tube([[.091, .070, FZ - .008], [.112, .030, .165], [.122, -.045, .130], [.112, -.120, .098], [.085, -.185, .100]], .0020, 40, false, 6); add(head, ch, gold); }
+    if (g.back === 'backpack'){ var canvas = K.mat('#6d6a4a', .95), flap = K.mat('#5b583c', .95), roll = K.mat('#8a5a3c', .95);
+      add(torso, K.slab(.170, .200, .076, .036, .026), canvas, 0, .115, -.125); add(torso, K.slab(.178, .096, .088, .034, .026), flap, 0, .172, -.127, .05); add(torso, K.slab(.112, .074, .034, .018, .013), canvas, 0, .064, -.172); add(torso, K.slab(.116, .026, .038, .012, .009), flap, 0, .095, -.1725);
+      [-1, 1].forEach(function(o){ add(torso, K.slab(.034, .088, .052, .015, .013), canvas, o * .096, .066, -.124); add(torso, K.tube([[o * .044, .222, -.120], [o * .044, .222, -.166], [o * .044, .180, -.177], [o * .044, .108, -.175]], .0042, 20), leather); add(torso, K.slab(.015, .018, .006, .004, .002), brass, o * .044, .118, -.194);
+        add(torso, K.tube([[o * .046, .205, -.090], [o * .058, .238, -.050], [o * .066, .235, -.005]], .0075, 14), leather); });
+      var bed = K.lathe([[0, -.104], [.030, -.104], [.036, -.098], [.036, .098], [.030, .104], [0, .104]], 24); bed.rotateZ(Math.PI / 2); add(torso, bed, roll, 0, .250, -.128); [-1, 1].forEach(function(o){ add(torso, new T.TorusGeometry(.0372, .0042, 8, 28), leather, o * .056, .250, -.128, 0, Math.PI / 2, 0); add(torso, new T.TorusGeometry(.021, .0026, 6, 24), flap, o * .1045, .250, -.128, 0, Math.PI / 2, 0); });
+    }
+    if (g.back === 'cape'){ cape = new T.Mesh(G(capeShape(T)), new T.MeshStandardMaterial({ color: '#a8202e', vertexColors: true, roughness: .82, side: T.DoubleSide, envMapIntensity: .35 })); K.mats.cape = cape.material; ownShine(T, cape.material); cape.position.set(0, .27, -.1); cape.frustumCulled = false; torso.add(cape); }
+    if (g.back === 'jetpack'){ var shell = K.mat('#d9dcdd', .3, .25), trim = K.mat('#c0562a', .4), burnt = K.mat('#3a3d41', .35, .9);
+      add(torso, K.slab(.060, .150, .050, .014, .010), K.mat('#33373c', .5, .3), 0, .125, -.112); add(torso, K.slab(.034, .040, .012, .006, .004), steel, 0, .160, -.140); add(torso, K.slab(.022, .008, .004, .003, .001), K.mat('#7fd6e0', .3, 0, { emissive: new T.Color('#2f8f9c') }), 0, .165, -.1475);
+      [-1, 1].forEach(function(o){ var c = new T.Group(); c.position.set(o * .058, .035, -.130); torso.add(c);
+        add(c, K.lathe([[0, .198], [.016, .194], [.032, .176], [.0385, .150], [.040, .110], [.040, .030], [.036, .012], [.026, .004], [0, .004]], 32), shell); add(c, K.lathe([[.0385, .148], [.0412, .142], [.0415, .128], [.0400, .122]], 32), trim); add(c, K.lathe([[.018, .010], [.017, -.004], [.026, -.026], [.030, -.040], [.027, -.040], [.014, -.006]], 28), burnt);
+        add(c, K.tube([[-o * .020, .185, .012], [-o * .046, .192, .010], [-o * .056, .160, -.004]], .0042, 14), burnt); add(c, K.slab(.026, .070, .0035, .010, .0012), trim, o * .050, .040, 0); });
+      flame = new T.Group(); [-1, 1].forEach(function(o){ [['#ffb765', .016, .055, .55], ['#fff0cf', .008, .034, .9]].forEach(function(f){ var fg = new T.ConeGeometry(f[1], f[2], 16, 1, true); fg.rotateX(Math.PI); fg.translate(0, -f[2] / 2, 0); var m = new T.Mesh(G(fg), K.mats['f' + f[0]] || (K.mats['f' + f[0]] = new T.MeshBasicMaterial({ color: f[0], transparent: true, opacity: f[3], depthWrite: false }))); m.position.set(o * .058, -.004, -.130); flame.add(m); }); }); torso.add(flame);
+    }
+    // things held in the fist stand along the thumb's side of it (hold); a book or a clock lies in the palm
+    var hold = new T.Group(); hand.add(hold); av.grip = av.carry = 0;
+    if (g.hand === 'hammer'){ av.grip = 1; add(hold, K.lathe([[0, -.062], [.0085, -.061], [.0105, -.050], [.0088, -.010], [.0072, .040], [.0068, .100], [0, .101]], 16, 1, 1.25), wood); add(hold, K.lathe([[.0106, -.052], [.0112, -.020], [.0098, -.006]], 16, 1, 1.25), rubber);
+      add(hold, K.slab(.020, .020, .020, .004, .003), steel, 0, .100, 0); add(hold, K.lathe([[0, 0], [.0085, 0], [.0085, .018], [.0105, .021], [.0105, .032], [0, .033]], 18), steel, 0, .100, .008, Math.PI / 2); add(hold, K.loft([[0, .101, -.006, .0085, .009], [0, .101, -.028, .0078, .0075], [0, .095, -.052, .0055, .005], [0, .082, -.074, .0012, .0012]], null, 12), steel); }
+    if (g.hand === 'trophy'){ av.grip = av.carry = 1; add(hold, K.lathe([[0, -.034], [.026, -.034], [.027, -.026], [.022, -.022], [0, -.022]], 32), K.mat('#2a211c', .4)); add(hold, K.lathe([[0, -.022], [.020, -.022], [.016, -.016], [.0068, -.008], [.0058, .010], [.0088, .016], [.0062, .022], [.012, .030], [.030, .046], [.037, .070], [.0385, .098], [.041, .101], [.038, .102], [.034, .072], [0, .040]], 40), gold);
+      [-1, 1].forEach(function(o){ add(hold, K.tube([[o * .0375, .090, 0], [o * .055, .094, 0], [o * .060, .076, 0], [o * .050, .056, 0], [o * .032, .050, 0]], .0030, 24), gold); }); }
+    if (g.hand === 's1-golden-pawn'){ av.grip = av.carry = 1; add(hold, K.lathe([[0, -.036], [.026, -.036], [.027, -.028], [.024, -.024], [0, -.024]], 32), K.mat('#e6e1d6', .3)); add(hold, K.lathe([[0, -.024], [.021, -.024], [.021, -.018], [.015, -.013], [.0095, .004], [.0075, .030], [.0150, .035], [.0150, .039], [.0085, .042], [.0140, .050], [.0160, .061], [.0120, .072], [0, .077]], 36), gold); }
+    if (g.hand === 's1-hypermodern-book'){ av.carry = 1; var bk = new T.Group(); bk.position.set(0, -.012, .022); hand.add(bk); add(bk, K.slab(.074, .100, .003, .003, .0012), leather, 0, 0, .0115); add(bk, K.slab(.074, .100, .003, .003, .0012), leather, 0, 0, -.0115); add(bk, K.slab(.069, .094, .020, .002, .001), K.mat('#e9dfc8', .9), .001, 0, 0); add(bk, K.lathe([[.0130, -.050], [.0135, 0], [.0130, .050]], 16), leather, -.0345, 0, 0); add(bk, K.slab(.044, .0022, .0006, .001, .0002), gold, 0, .030, .0133); add(bk, K.slab(.044, .0022, .0006, .001, .0002), gold, 0, -.030, .0133); add(bk, K.slab(.006, .030, .0012, .001, .0004), K.mat('#8e1c28', .8), .012, -.058, 0); }
+    if (g.hand === 's1-cold-war-clock'){ av.carry = 1; var ck = new T.Group(); ck.position.set(0, -.006, .030); hand.add(ck); add(ck, K.slab(.108, .056, .034, .008, .005), wood); add(ck, K.slab(.114, .007, .040, .003, .002), wood, 0, -.030, 0);
+      [-1, 1].forEach(function(o){ add(ck, new T.TorusGeometry(.0195, .0018, 8, 32), brass, o * .026, .001, .0175); add(ck, new T.CircleGeometry(.0192, 28), K.mat('#efe9da', .6), o * .026, .001, .0176); add(ck, K.slab(.0014, .015, .0008, .0005, .0002), black, o * .026 - .003, .006, .0184, 0, 0, .5); add(ck, K.slab(.0014, .011, .0008, .0005, .0002), black, o * .026 + .004, .003, .0184, 0, 0, -1.1); add(ck, K.lathe([[0, .010], [.0055, .009], [.0055, 0]], 14), brass, o * .030, .028, 0); }); }
+    if (/^(raptor|ankylo|s1-cafe-chair|s1-castle-tower)$/.test(g.pet || '')){ pet = petMesh(T, g.pet, K); pet.position.set(.26, 0, .06); root.add(pet); }
 
-  // ---- gear: the shapes are drawn for a head about .175 across (see HR); fitGear scales them onto the real head ----
-  function addGear(T, av, spec, M, G, groups){
-    var head = groups.head, torso = groups.torso, armR = { hand: groups.hand }, root = av.root, HR = .175;
-    var mesh = function(g, hex, x, y, z){ var m = new T.Mesh(G(g), M(hex)); m.position.set(x || 0, y || 0, z || 0); return m; };
-    var sph = function(r, sx, sy, sz){ return new T.SphereGeometry(r, 14, 11).scale(sx || 1, sy || 1, sz || 1); };
-    // gear
-    var g = spec.gear || {}, pet = null, cape = null, flame = null, O = {};
-    if (g.head === 'explorer') head.add(mesh(new T.CylinderGeometry(.26, .26, .012, 18), '#b8a57a', 0, .2, 0), mesh(new T.CylinderGeometry(.13, .15, .1, 14).translate(0, .25, 0), '#c9b48a'), mesh(new T.CylinderGeometry(.151, .151, .022, 14), '#6b4a2a', 0, .21, 0));
-    if (g.head === 'crown'){ head.add(mesh(new T.CylinderGeometry(.13, .12, .06, 10, 1, true), '#f1c96a', 0, .27, 0)); for (var c = 0; c < 6; c++){ var ca = c / 6 * TAU; head.add(mesh(new T.ConeGeometry(.025, .07, 4), '#f1c96a', Math.cos(ca) * .125, .33, Math.sin(ca) * .125)); } }
-    if (g.head === 'headphones') head.add(mesh(new T.TorusGeometry(HR * 1.08, .016, 6, 16, Math.PI), '#2fb3a0', 0, .11, 0), mesh(new T.CylinderGeometry(.055, .055, .04, 12).rotateZ(Math.PI / 2), '#2fb3a0', -HR * 1.05, .09, 0), mesh(new T.CylinderGeometry(.055, .055, .04, 12).rotateZ(Math.PI / 2), '#2fb3a0', HR * 1.05, .09, 0));
-    if (g.face === 'shades') head.add(mesh(new T.BoxGeometry(.24, .05, .02), '#111', 0, .1, HR * .96));
-    if (g.face === 'monocle') head.add(mesh(new T.TorusGeometry(.036, .01, 8, 16), '#f1c96a', .055, .1, HR * 1.02), mesh(new T.CylinderGeometry(.002, .002, .12, 4), '#f1c96a', .08, .03, HR * .9));
-    if (g.back === 'backpack') torso.add(mesh(new T.BoxGeometry(.18, .2, .08), '#6b5a3a', 0, .13, -.12), mesh(new T.CylinderGeometry(.04, .04, .19, 8).rotateZ(Math.PI / 2), '#7a8a5a', 0, .25, -.12));
-    if (g.back === 'cape'){ cape = mesh(capeShape(T), '#a8323c', 0, .27, -.1); cape.material = new T.MeshStandardMaterial({ color: '#b3202c', roughness: .72, side: T.DoubleSide, envMapIntensity: .35 }); ownShine(T, cape.material); cape.frustumCulled = false; torso.add(cape); }
-    if (g.back === 'jetpack'){ for (var j = -1; j <= 1; j += 2) torso.add(mesh(new T.CylinderGeometry(.04, .04, .18, 10), '#9aa4ae', j * .05, .12, -.13), mesh(new T.ConeGeometry(.04, .05, 10).rotateX(Math.PI), '#5a626a', j * .05, .005, -.13));
-      flame = mesh(new T.ConeGeometry(.03, .09, 8).rotateX(Math.PI), '#f08a24', 0, -.06, -.13); flame.material = new T.MeshBasicMaterial({ color: new T.Color('#ffb040'), transparent: true, opacity: .85 }); torso.add(flame); }
-    if (g.hand === 'hammer') armR.hand.add(mesh(new T.CylinderGeometry(.008, .008, .16, 6), '#6b4a2a', 0, -.04, .02), mesh(new T.BoxGeometry(.07, .03, .03), '#8a929a', 0, -.12, .02));
-    // battle pass season 1 gear
-    if (g.head === 's1-victorian-top-hat') head.add(mesh(new T.CylinderGeometry(.23, .23, .012, 20), '#1a1a1e', 0, .205, 0), mesh(new T.CylinderGeometry(.135, .14, .22, 18), '#1a1a1e', 0, .32, 0), mesh(new T.CylinderGeometry(.142, .142, .035, 18), '#c9a24a', 0, .235, 0));
-    if (g.face === 's1-vintage-glasses') head.add(mesh(new T.TorusGeometry(.036, .009, 8, 18), '#c9a24a', -.052, .1, HR * 1.02), mesh(new T.TorusGeometry(.036, .009, 8, 18), '#c9a24a', .052, .1, HR * 1.02), mesh(new T.CylinderGeometry(.006, .006, .036, 6).rotateZ(Math.PI / 2), '#c9a24a', 0, .108, HR * 1.04));
-    if (g.hand === 's1-golden-pawn') armR.hand.add(mesh(new T.CylinderGeometry(.035, .04, .025, 12), '#e8e4dc', 0, -.03, .03), mesh(new T.LatheGeometry([[0, 0], [.028, 0], [.02, .02], [.01, .05], [.018, .065], [0, .095]].map(function(p){ return new T.Vector2(p[0], p[1]); }), 12), '#f1c96a', 0, -.02, .03));
-    if (g.hand === 's1-hypermodern-book') armR.hand.add(mesh(new T.BoxGeometry(.1, .13, .03), '#6b2f22', 0, -.07, .03), mesh(new T.BoxGeometry(.09, .12, .032), '#f2ead8', .006, -.07, .03), mesh(new T.BoxGeometry(.012, .04, .002), '#c9a24a', .02, -.005, .047));
-    if (g.hand === 's1-cold-war-clock') armR.hand.add(mesh(new T.BoxGeometry(.13, .065, .045), '#6b4a2a', 0, -.07, .03), mesh(new T.CylinderGeometry(.022, .022, .006, 14).rotateX(Math.PI / 2), '#f2ead8', -.032, -.07, .055), mesh(new T.CylinderGeometry(.022, .022, .006, 14).rotateX(Math.PI / 2), '#f2ead8', .032, -.07, .055), mesh(new T.CylinderGeometry(.008, .008, .02, 8), '#c43c2c', -.04, -.03, .03), mesh(new T.CylinderGeometry(.008, .008, .02, 8), '#c43c2c', .04, -.03, .03));
-    if (g.hand === 'trophy') armR.hand.add(mesh(new T.LatheGeometry([[0, 0], [.03, 0], [.012, .03], [.012, .06], [.05, .08], [.055, .14], [0, .12]].map(function(p){ return new T.Vector2(p[0], p[1]); }), 12), '#f1c96a', 0, -.02, .03));
-    if (g.pet === 'raptor' || g.pet === 'ankylo' || g.pet === 's1-cafe-chair' || g.pet === 's1-castle-tower') { pet = petMesh(T, g.pet, M, G); pet.position.set(.26, 0, .06); root.add(pet); }
-
+    K.keep = cape; K.join(head); K.join(torso); K.join(hold);
     if (spec.boss && GLOBAL.ChessTwoBoss3D) GLOBAL.ChessTwoBoss3D.add(T, spec.boss, groups, M, G); // a weekly boss's own head (site/boss3d.js)
 
-    av.j = { pet: pet, cape: cape, flame: flame };
+    av.j = { pet: pet, cape: cape, flame: flame, hold: hold };
   }
 
   // the cape: a small sheet of cloth, pinned along the shoulders, that hangs, swings and drapes over the body
-  var CW = 7, CH = 9;
+  var CW = 9, CH = 9;
   function capeShape(T){
     var g = new T.PlaneGeometry(1, 1, CW - 1, CH - 1), p = g.attributes.position;
     for (var i = 0; i < p.count; i++){ var u = (i % CW) / (CW - 1) * 2 - 1, v = Math.floor(i / CW) / (CH - 1); p.setXYZ(i, u * (.105 + .075 * v), -.47 * v, -.012 + .012 * Math.cos(u * 1.4) - .02 * v * (1 + .5 * Math.cos(u * 7))); }
+    var col = []; for (i = 0; i < p.count; i++){ var cu = (i % CW) / (CW - 1) * 2 - 1, cv = Math.floor(i / CW) / (CH - 1), sh = 1 - .38 * smooth01(cv * 2.2) * (.5 + .5 * Math.cos(cu * 9)); col.push(sh, sh, sh); } g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); // the folds hold a little shade
     g.computeVertexNormals(); return g;
   }
+  var smooth01 = function(k){ k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
   // pin the cape's top edge along the real shoulders of this body, just off the skin or shirt (called in the rest pose, facing +z)
   function capeFit(T, mesh, bones, model){
     var at = function(n){ return new T.Vector3().setFromMatrixPosition(bones[n].matrixWorld); }, v = new T.Vector3(), pos = mesh.geometry.attributes.position, pts = [];
@@ -187,11 +260,11 @@
     model.traverse(function(o){ if (!o.isSkinnedMesh || !o.geometry.attributes.position || /hair|short0|ponytail|bob|braid|afro/i.test((o.material && o.material.name || '') + o.name)) return; var p = o.geometry.attributes.position; o.skeleton.update();
       for (var i = 0; i < p.count; i++){ v.fromBufferAttribute(p, i); o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld); if (v.y > sy - .08 && v.y < neck.y + .05 && Math.abs(v.x - mid) < half + .03) pts.push(v.x, v.y, v.z); } });
     mesh.updateWorldMatrix(true, false); var inv = new T.Matrix4().copy(mesh.matrixWorld).invert(), top = [];
-    for (var c = 0; c < CW; c++){ var u = c / (CW - 1) * 2 - 1, x = mid + u * half * .92, y = neck.y - .012 - (neck.y - sy) * .55 * Math.abs(u), z = Infinity;
+    for (var c = 0; c < CW; c++){ var u = c / (CW - 1) * 2 - 1, x = mid + u * half * .92, y = neck.y - .016 - (neck.y - sy) * .6 * u * u, z = Infinity;
       for (var k = 0; k < pts.length; k += 3) if (Math.abs(pts[k] - x) < .018 && Math.abs(pts[k + 1] - y) < .016 && pts[k + 2] < z) z = pts[k + 2];
       top.push([x, y, z]); }
     var known = top.filter(function(t){ return isFinite(t[2]); }), avg = known.length ? known.reduce(function(a, t){ return a + t[2]; }, 0) / known.length : neck.z - .05;
-    for (var i = 0; i < pos.count; i++){ var t = top[i % CW], w = Math.floor(i / CW) / (CH - 1), u2 = (i % CW) / (CW - 1) * 2 - 1; v.set(t[0] + u2 * .05 * w, t[1] - .47 * w, (isFinite(t[2]) ? t[2] : avg) - .008 - .035 * w - .012 * w * Math.cos(u2 * 7)).applyMatrix4(inv); pos.setXYZ(i, v.x, v.y, v.z); }
+    for (var i = 0; i < pos.count; i++){ var t = top[i % CW], w = Math.floor(i / CW) / (CH - 1), u2 = (i % CW) / (CW - 1) * 2 - 1; v.set(t[0] + u2 * .07 * w, t[1] - .47 * w, (isFinite(t[2]) ? t[2] : avg) - .008 - .035 * w - .026 * w * Math.cos(u2 * 9)).applyMatrix4(inv); pos.setXYZ(i, v.x, v.y, v.z); }
     pos.needsUpdate = true; mesh.geometry.computeVertexNormals();
   }
   function capeCloth(T, mesh, bones){
@@ -251,11 +324,10 @@
     av.pose = function(name, t, time){ animate(av, name, t || 0, time || 0); };
     av.setExpression = function(){}; // faces carry each character's own expression
     var disposed = false;
-    av.dispose = function(){ disposed = true; geos.forEach(function(x){ x.dispose(); }); kit.dispose(); if (av.looks) GLOBAL.ChessTwoLooks.dispose(av); if (av.model) root.remove(av.model); };
+    av.dispose = function(){ disposed = true; geos.forEach(function(x){ x.dispose(); }); kit.dispose(); if (av.gearKit) for (var k in av.gearKit.mats) av.gearKit.mats[k].dispose(); if (av.looks) GLOBAL.ChessTwoLooks.dispose(av); if (av.model) root.remove(av.model); };
     var name = modelFor(spec); av.name = name;
     if (typeof document === 'undefined' || !T || !T.WebGLRenderer || NO3D || (o && o.picture)){ done(av); return av; } // no browser: a placeholder that still poses
-    var hair = loader(T).then(function(){ var K = GLOBAL.ChessTwoLooks; return K && K.preload ? K.preload(T, spec, name, fileUrl) : null; }).catch(function(){}); // beside the model, not after it
-    loadModel(T, name).then(function(gltf){ return hair.then(function(){ return gltf; }); }).then(function(gltf){
+    loadModel(T, name).then(function(gltf){
       if (disposed) return;
       attach(T, av, gltf, spec, A, kit, G);
       loadMotion(); done(av);
@@ -332,6 +404,8 @@
     // fitted, so hats, glasses and held items fit the new size.
     if (bones.head) bones.head.scale.setScalar(PROPORTION.head);
     ['hand_l', 'hand_r'].forEach(function(n){ if (bones[n]) bones[n].scale.setScalar(PROPORTION.hand); });
+    // the bodies were built with their arms held out; with the arms down the shoulders come out too wide and square
+    ['upperarm_l', 'upperarm_r'].forEach(function(n){ if (bones[n]) bones[n].position.multiplyScalar(/_f$/.test(av.name || '') ? PROPORTION.shoulderF : PROPORTION.shoulder); });
     model.updateMatrixWorld(true);
     // story opponents dye the Normie's clothes; the tiers' own clothes come from site/avatar-looks.js
     var dye = !spec.skin && (spec.dye || (!GLOBAL.ChessTwoLooks && TIER_DYE[spec.tier]));
@@ -355,7 +429,8 @@
       var hairy = /hair|short0|ponytail|bob|braid|afro|bun|eyebrow|eyelash|beard|stache/i.test(m.name || '');
       m.transparent = false; m.depthWrite = true;
       m.alphaTest = hairy ? (/eyelash/i.test(m.name) ? .2 : .35) : .5; m.alphaToCoverage = hairy;
-      if (/high.?poly/i.test(m.name || '')){ m.roughness = .12; m.envMapIntensity = 1.1; } // wet eyes catch the light
+      if (/eyebrow|eyelash/i.test(m.name || '')){ m.transparent = true; m.depthWrite = false; m.alphaToCoverage = false; m.alphaTest = .02; m.normalMap = null; m.roughness = .9; m.opacity = /eyelash/i.test(m.name) ? .62 : .9; } // drawn over the skin with soft edges: cut out hard, they were black dashes
+      if (/high.?poly/i.test(m.name || '')){ m.roughness = .16; m.envMapIntensity = .6; } // wet eyes catch the light
       m.needsUpdate = true; }); });
     var lag = { value: new T.Vector3() }, swings = false;
     model.updateMatrixWorld(true);
@@ -375,9 +450,11 @@
     // (overnight) the face's shape keys (smile, frown, open, browsUp: tools/avatars/faces.mjs), on the body, lashes and brows
     av.morphs = []; model.traverse(function(o){ if (o.morphTargetDictionary && o.morphTargetInfluences) av.morphs.push(o); });
     holder.updateMatrixWorld(true);
-    av.lag = lag; av.lagK = k; // the looks' own hair and capes trail the same way
+    av.lag = lag; av.lagK = k; av.light = MODEL_DIR === 'avatars3d/m/'; // the looks' own hair and capes trail the same way
     if (GLOBAL.ChessTwoLooks) try { GLOBAL.ChessTwoLooks.dress(T, av, model, spec, A); } catch (e) { if (typeof console !== 'undefined') console.error('avatar look', e); }
     if (av.looks) av.root.traverse(function(o){ if (o.isMesh && o.material) [].concat(o.material).forEach(function(m){ ownShine(T, m); }); });
+    // drawn from the outside in, so that what a coat covers is never coloured in
+    av.root.traverse(function(o){ if (o.isMesh && !(o.material && o.material.transparent)) o.renderOrder = /look_(under|shirt|tee|crew|plain|legs|mail)$/.test(o.name) ? -1 : /^look_/.test(o.name) ? -2 : 0; });
     var g = spec.gear || {};
     if ((spec.boss || Object.keys(g).some(function(s){ return g[s]; })) && bones.head){
       var c = new T.Vector3(), ew = .06 * HEIGHT / 1.8 * 1.0;
@@ -389,7 +466,7 @@
         torso: fitGear(T, av, bones.spine_03 || bones.head, new T.Vector3().setFromMatrixPosition((bones.spine_03 || bones.head).matrixWorld), hw * 1.9, .14, .13, false),
         hand: fitGear(T, av, bones.hand_l || bones.head, new T.Vector3().setFromMatrixPosition((bones.hand_l || bones.head).matrixWorld), hw, 0, HR_OLD, true)
       };
-      addGear(T, av, spec, kit.mat, G, groups); av.handGear = groups.hand;
+      av.gearKit = gearKit(T, G); addGear(T, av, spec, kit.mat, G, groups, av.gearKit); av.handGear = groups.hand;
       // (v4.6) held items were drawn for the old cartoon hands: about twice as big in a real hand reads as held
       groups.hand.scale.multiplyScalar(1.8);
       // ... in the palm, not at the wrist, pointing the way the fingers point (upright when the arm is raised)
@@ -398,6 +475,12 @@
         var palm = new T.Vector3().setFromMatrixPosition(hb.matrixWorld).lerp(new T.Vector3().setFromMatrixPosition(mid.matrixWorld), 1.45); // just past the knuckles, so the hand grips its base
         groups.hand.position.copy(hb.worldToLocal(palm));
         groups.hand.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), hb.worldToLocal(new T.Vector3().setFromMatrixPosition(mid.matrixWorld)).normalize()); // up = toward the fingers: held high when the arm is up
+        if (av.grip && bones.index_01_l && bones.pinky_01_l){ // gripped: through the middle of the closed fist, up on the thumb's side
+          var ii = new T.Vector3().setFromMatrixPosition(bones.index_01_l.matrixWorld), pp = new T.Vector3().setFromMatrixPosition(bones.pinky_01_l.matrixWorld), hc = new T.Vector3().setFromMatrixPosition(hb.matrixWorld), mm = new T.Vector3().setFromMatrixPosition(mid.matrixWorld), across = ii.clone().sub(pp).normalize(), along = mm.clone().sub(hc).normalize(), out = new T.Vector3().crossVectors(across, along).normalize();
+          var th = bones.thumb_02_l ? new T.Vector3().setFromMatrixPosition(bones.thumb_02_l.matrixWorld).sub(mm) : out; if (out.dot(th) < 0) out.negate(); // toward the palm
+          groups.hand.updateWorldMatrix(true, false); var iq = groups.hand.getWorldQuaternion(new T.Quaternion()).invert(), up = across.clone().applyQuaternion(iq), fw = along.clone().applyQuaternion(iq), sd = new T.Vector3().crossVectors(up, fw).normalize(); fw.crossVectors(sd, up);
+          av.j.hold.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(sd, up, fw)); av.j.hold.position.copy(groups.hand.worldToLocal(mm.clone().addScaledVector(out, hw * .19).addScaledVector(along, -hw * .02)));
+        }
       }
       // back items (backpack, cape, jetpack) sit flat against the real back instead of floating behind it
       var tg = groups.torso; holder.updateMatrixWorld(true);
@@ -417,7 +500,7 @@
     av.ready = true;
   }
   var HR_OLD = .175;
-  var PROPORTION = { head: 1.12, hand: 1.06 };
+  var PROPORTION = { head: 1.12, hand: 1.06, shoulder: .88, shoulderF: .84 };
 
   // ---- animation: every pose is a function of time; the idle depends on the tier's posture ----
   var POSES = ['idle', 'wave', 'thumbs', 'think', 'cheer', 'dance', 'flex', 'clap', 'point', 'facepalm', 'shrug', 'stomp', 'sweat',
@@ -429,7 +512,7 @@
   // Every bone turns relative to its rest pose, with the same local axes as in Blender: upperarm X swings forward,
   // Z raises (left) or lowers (right) from the A-pose; lowerarm and calf X bend; thigh X swings back; spine/neck X lean forward.
   var REST_OUT = .84;
-  var RELAX = .32; // (overnight) resting finger curl
+  var CURL = [.18, .3, .22], CURL2 = [.06, .05, .03]; // a resting hand: each joint bends a little, the little finger most
   var ELBOW = .55; // the pose numbers were written for a drawn figure; the real forearm needs about half the bend (checked by hand position) // the A-pose: arms rest about 48 degrees out from the body
   var _e, _q, _q2;
   function rot(av, name, x, y, z, order){
@@ -452,12 +535,11 @@
     var arm = function(sfx, v, sgn){ v = v || [0, .15, .2]; rot(av, 'upperarm_' + sfx, v[0], sgn * (v[3] || 0), sgn * ((v[1] || 0) - REST_OUT), 'ZXY'); rot(av, 'lowerarm_' + sfx, (v[2] || 0) * ELBOW, 0, 0); };
     arm('r', pose.L, -1); arm('l', pose.R, 1);
     // fingers: open hands, or curled into fists (pose.fist 0..1)
-    var f = pose.fist || 0, fingers = ['index', 'middle', 'ring', 'pinky'];
-    ['l', 'r'].forEach(function(sfx){
-      fingers.forEach(function(fn, i){ for (var j = 1; j <= 3; j++) rot(av, fn + '_0' + j + '_' + sfx, (RELAX + i * .05) * (1 - f) + f * (j === 1 ? 1.35 : 1.45), 0, 0); }); // a relaxed, gently curled hand, not a splayed claw
-      rot(av, 'thumb_02_' + sfx, f * .5, 0, 0); rot(av, 'thumb_03_' + sfx, f * .6, 0, 0);
-    });
-    var leg = function(sfx, v){ v = v || [0, 0]; rot(av, 'thigh_' + sfx, v[0] || 0, 0, -(v[2] || 0)); rot(av, 'calf_' + sfx, v[1] || 0, 0, 0); rot(av, 'foot_' + sfx, -((v[0] || 0) + (v[1] || 0)) * .5 + (pose.toes || 0), 0, 0); };
+    fingers(av, pose.fist || 0, false);
+    if (pose.thumb){ ['index', 'middle', 'ring', 'pinky'].forEach(function(n){ for (var j = 1; j <= 3; j++) rot(av, n + '_0' + j + '_l', pose.thumb * (j === 1 ? 1.35 : 1.45), 0, 0); }); rot(av, 'thumb_01_l', -.15, 0, .25); rot(av, 'thumb_02_l', -.1, 0, 0); rot(av, 'thumb_03_l', -.15, 0, 0); }
+    // a hanging hand turns its palm to the thigh and falls straight; a raised one keeps the line of the forearm
+    [['r', pose.L, -1], ['l', pose.R, 1]].forEach(function(q){ var v = q[1] || [0, .15, 0], k = clamp(1.3 - Math.abs(v[0]) * 1.6 - Math.max(0, v[1] - .15) * 1.6 - Math.max(0, v[2]) * 1.2 - Math.abs(v[3] || 0) * .8, 0, 1) * (1 - (pose.fist || 0)); rot(av, 'hand_' + q[0], -.34 * k, q[2] * .22 * k, q[2] * .12 * k); });
+    var leg = function(sfx, v){ v = v || [0, 0]; rot(av, 'thigh_' + sfx, v[0] || 0, 0, -(v[2] || 0)); rot(av, 'calf_' + sfx, v[1] || 0, 0, 0); rot(av, 'foot_' + sfx, v[4] === undefined ? -((v[0] || 0) + (v[1] || 0)) * .5 + (pose.toes || 0) : v[4] - (v[0] || 0) - (v[1] || 0), v[3] || 0, (v[2] || 0) * .8); };
     leg('r', pose.lL); leg('l', pose.lR);
   }
   // ---- faces: an expression for each pose, a friendly half smile at rest, and a moving mouth while the voice talks ----
@@ -482,8 +564,8 @@
       for (var n in d) I[d[n]] = n === 'open' ? f.open : (f[n] || 0); });
   }
   // which recorded move plays for a pose; the others stay drawn (above) but go through the same blending
-  var CLIPS = { cheer: 'fistpump', dance: 'dance', clap: 'clap', point: 'point', shuffle: 'shuffle', groove: 'groove', win: 'winjump', lose: 'hurt', walk: 'walk', run: 'run', stance: 'guard', stomp: 'tantrum' };
-  function clipFor(av, name){ if (name === 'idle') return !av.idle && av.posture >= .3 && av.posture < .85 && !(av.spec && av.spec.skin) ? 'stand' : ''; return CLIPS[name] || ''; }
+  var CLIPS = { cheer: 'fistpump', dance: 'dance', clap: 'clap', point: 'point', shuffle: 'shuffle', groove: 'groove', win: 'winjump', lose: 'hurt', run: 'run', stance: 'guard', stomp: 'tantrum' };
+  function clipFor(av, name){ if (name === 'idle') return !av.idle && !av.carry && av.posture >= .3 && av.posture < .85 && !(av.spec && av.spec.skin) ? 'stand' : ''; return CLIPS[name] || ''; }
   // a drawn pose as a source for the motion layer
   function drawnPose(av, get){
     return function(M){ var o = get(); for (var i = 0; i < M.L.length; i++) M.L[i] = i % 4 === 3 ? 1 : 0; av.sink = M.setTurn; av._ease = 1; animatePose(av, o.name, o.t, o.time, true); av.sink = null; M.R[1] = av.sinkBob || 0; };
@@ -512,9 +594,9 @@
   // hands for recorded moves: open, curled, or one finger out for a point (the pointing hand is the right one, *_r)
   function fingers(av, f, point){
     if (!_e){ _e = new av.T.Euler(); _q = new av.T.Quaternion(); _q2 = new av.T.Quaternion(); }
-    ['l', 'r'].forEach(function(sfx){
-      ['index', 'middle', 'ring', 'pinky'].forEach(function(fn, i){ var c = point && sfx === 'r' ? (i ? 1 : 0) : f; for (var j = 1; j <= 3; j++) rot(av, fn + '_0' + j + '_' + sfx, (RELAX + i * .05) * (1 - c) * (point && sfx === 'r' && !i ? .15 : 1) + c * (j === 1 ? 1.35 : 1.45), 0, 0); });
-      rot(av, 'thumb_02_' + sfx, f * .5, 0, 0); rot(av, 'thumb_03_' + sfx, f * .6, 0, 0);
+    ['l', 'r'].forEach(function(sfx){ var sgn = sfx === 'l' ? 1 : -1;
+      ['index', 'middle', 'ring', 'pinky'].forEach(function(fn, i){ var c = point && sfx === 'r' ? (i ? 1 : 0) : av.grip && sfx === 'l' ? Math.max(f, .78) : f, open = (point && sfx === 'r' && !i ? .15 : 1) * (1 - c); for (var j = 1; j <= 3; j++) rot(av, fn + '_0' + j + '_' + sfx, open * (CURL[j - 1] + i * CURL2[j - 1]) + c * (j === 1 ? 1.35 : 1.45), 0, 0); });
+      var tf = point && sfx === 'r' ? 1 : av.grip && sfx === 'l' ? Math.max(f, .7) : f; rot(av, 'thumb_01_' + sfx, .2, 0, -sgn * (.42 + .1 * tf)); rot(av, 'thumb_02_' + sfx, .1 + tf * .45, 0, 0); rot(av, 'thumb_03_' + sfx, .12 + tf * .5, 0, 0); // the thumb lies along the palm; left where the model has it, it stuck out like a claw
     });
   }
   // faces in the ring: set jaws, winces, dazed looks
@@ -538,39 +620,49 @@
     var base = { bob: s(time * 2.1) * .004, sx: .2 * (1 - P) + tremble + .012 * s(time * 1.7), sz: tremble * .5, nx: -.18 * (1 - P) + .05 * s(time * 1.3),
       ny: (1 - P) * .45 * s(time * .9) * (s(time * .37) > .3 ? 1 : .2) + P * .07 * s(time * .45), hy: .03 * s(time * .6),
       // arms hang at the sides with a soft bend (the rig's rest pose holds the forearms out in front: "zombie arms")
-      L: [.04 * (1 - P) + .02 * s(time * .8), .2 - .1 * P, -.95 + .3 * (1 - P)], R: [.04 * (1 - P) - .02 * s(time * .8), .2 - .1 * P, -.95 + .3 * (1 - P)],
-      lL: [0, 0, .04 * (1 - P) - .03 * P], lR: [0, 0, -.04 * (1 - P) + .03 * P] };
+      L: [-.06 + .02 * s(time * .8), .13, -.72 + .03 * s(time * 1.7)], R: [-.05 - .02 * s(time * .8), .13, -.72 + .03 * s(time * 1.7)],
+      lL: [-.01, .02, .075], lR: [-.05, .1, -.06, .12] };
     if (P >= .85){ base.L = [.2, .7, 1.9]; base.R = [.2, .7, 1.9]; } // hands on hips
     if (P < .1){ base.L = [.75, .05, 2.2 + tremble * 4]; base.R = [.75, .05, 2.2 - tremble * 4]; } // arms wrapped round itself, shivering
     if (av.looks) GLOBAL.ChessTwoLooks.base(av, base, time);
+    // something worth showing is held up in front, and the other arm hangs free
+    if (av.carry){ base.R = [.34 + .015 * s(time * 1.1), .10, .62 + .02 * s(time * 1.7), .02]; if (Math.abs(base.L[3] || 0) > .3 || base.L[2] > .6) base.L = [-.06, .13, -.72]; }
     var w = LOOP[name] ? clamp(t / .2, 0, 1) : clamp(Math.min(t / .25, (DUR - t) / .35), 0, 1);
     if (name === 'idle' || !name){ set(av, 1, base); petIdle(av, time); return; }
     var e = w, p = {}, k;
     for (k in base) p[k] = base[k];
-    var mix = function(a, b){ return a.map(function(v, i){ return v + ((b[i] === undefined ? v : b[i]) - v) * e; }); };
+    var mix = function(a, b){ return [0, 1, 2, 3].map(function(i){ var v = a[i] || 0; return v + ((b[i] || 0) - v) * e; }); };
     var num = function(a, b){ return a + (b - a) * e; };
     switch (name){
       case 'wave': p.R = mix(base.R, [0, 2.6, .6 + s(t * 13) * .5]); p.sz = num(p.sz, -.06); break;
-      case 'thumbs': p.R = mix(base.R, [1.2, .3, 1.5]); p.bob += Math.abs(s(t * 6)) * .01 * e; break;
-      case 'think': p.R = mix(base.R, [1.1, .2, 2.3]); p.L = mix(base.L, [.6, .3, 1.6]); p.nz = num(0, .15); p.nx = num(p.nx, .1); break;
+      case 'thumbs': p.thumb = e; p.R = mix(base.R, [.52 + .05 * s(Math.min(1, t * 2.5) * Math.PI), .11, .88, .03]); p.nx = num(p.nx, .07 * s(Math.min(1, t * 1.6) * Math.PI * 2)); p.sz = num(p.sz, -.03); break;
+      case 'think': p.L = mix(base.L, [.40, .12, .76, 1.32]); p.R = mix(base.R, [.35, 0, 2.73, .56]); p.fist = num(0, .55); p.nx = num(p.nx, .1); p.nz = num(0, .08 + .03 * s(t * 1.4)); p.ny = num(p.ny, .12 * s(t * .9)); break;
       case 'cheer': p.L = mix(base.L, [0, 2.8, .2]); p.R = mix(base.R, [0, 2.8, .2]); p.bob += Math.abs(s(t * 9)) * .05 * e; p.sx = num(p.sx, -.1); break;
       case 'dance': p.L = mix(base.L, [.5 + s(t * 8) * .6, 1.2, 1.4]); p.R = mix(base.R, [.5 - s(t * 8) * .6, 1.2, 1.4]); p.hz = s(t * 8) * .12 * e; p.bob += Math.abs(s(t * 8)) * .025 * e; break;
-      case 'flex': p.fist = 1; p.L = mix(base.L, [0, 1.6, 2.3]); p.R = mix(base.R, [0, 1.6, 2.3]); p.sx = num(p.sx, -.08); p.bob += s(t * 5) * .004; break;
+      case 'flex': { var fx = .08 * s(t * 3.2); p.fist = e; p.L = mix(base.L, [.56, 1.57, 1.74 + fx, -1.12]); p.R = mix(base.R, [.56, 1.57, 1.74 + fx, -1.12]); p.sx = num(p.sx, -.08); p.ny = num(0, .3 * s(t * 1.6)); break; }
       case 'clap': { var c = Math.abs(s(t * 11)); p.L = mix(base.L, [1.3, .25 - c * .2, 1.2]); p.R = mix(base.R, [1.3, .25 - c * .2, 1.2]); break; }
       case 'point': p.R = mix(base.R, [1.5, .1, .05]); p.sx = num(p.sx, .05); p.sy = num(0, -.2); break;
-      case 'facepalm': p.R = mix(base.R, [1.6, .1, 2.5]); p.nx = num(p.nx, .35); p.sx = num(p.sx, .15); break;
-      case 'shrug': p.L = mix(base.L, [.2, .6, -1.4]); p.R = mix(base.R, [.2, .6, -1.4]); p.nz = num(0, .2 * s(t * 2)); p.bob += s(Math.min(1, t * 3) * Math.PI) * .02 * e; break;
+      case 'facepalm': p.fist = num(0, .2); p.R = mix(base.R, [1.27, .46, 2.19, -.03]); p.nx = num(p.nx, .3); p.sx = num(p.sx, .08); p.ny = .1 * s(t * 2.6) * e; break;
+      case 'shrug': { var up = s(clamp(t / 1.1, 0, 1) * Math.PI) * .06; p.fist = num(0, .05); p.L = mix(base.L, [.36, .08 + up, 1.23, -.76]); p.R = mix(base.R, [.36, .08 + up, 1.23, -.76]); p.nz = num(0, .14); p.ny = num(p.ny, .1 * s(t * 2.2)); p.bob += up * .1 * e; break; }
       case 'stomp': { var st = s(t * 13) > 0; p.lL = [st ? .5 * e : 0, st ? .6 * e : 0]; p.lR = [!st ? .5 * e : 0, !st ? .6 * e : 0]; p.L = mix(base.L, [.3, .4, 1.8]); p.R = mix(base.R, [.3, .4, 1.8]); p.sx = num(p.sx, .12); break; }
-      case 'sweat': p.R = mix(base.R, [1.4, .2, 2.4]); p.sz = s(t * 20) * .03 * e; p.nx = num(p.nx, .15); break;
+      case 'sweat': { var wipe = s(clamp((t - .35) / .8, 0, 1) * Math.PI); p.fist = num(0, .25); p.R = mix(base.R, [1.42, 1.56 + .2 * wipe, 2.19 - .1 * wipe, -.91]); p.nx = num(p.nx, .05); p.ny = num(0, -.1 * wipe); break; }
       // dance emotes: big, rhythmic, full-body moves
       case 'shuffle': { var b = s(t * 10); p.lL = [b > 0 ? .35 * e : -.1 * e, .2 * e]; p.lR = [b < 0 ? .35 * e : -.1 * e, .2 * e]; p.hz = b * .1 * e; p.L = mix(base.L, [.9 + b * .5, .4, 1.6]); p.R = mix(base.R, [.9 - b * .5, .4, 1.6]); p.bob += Math.abs(b) * .02 * e; break; }
-      case 'robot': { var q = Math.floor(t * 4) % 4, steps = [[0, 1.5, 1.57], [1.5, .2, 1.57], [0, 1.5, 0], [1.5, .2, 0]]; p.L = mix(base.L, steps[q]); p.R = mix(base.R, steps[(q + 2) % 4]); p.ny = num(0, (q - 1.5) * .3); p.sx = num(p.sx, 0); break; }
+      case 'robot': { var q = Math.floor(t * 3), kq = clamp((t * 3 - q) * 3, 0, 1), up2 = [.5, 1.57, 1.3, -1.12], dn2 = [.88, 1.5, 1.07, 1.72], ra = q % 2 ? up2 : dn2, rb = q % 2 ? dn2 : up2, lp = function(a, b){ return a.map(function(v, i){ return v + (b[i] - v) * kq; }); };
+        p.fist = num(0, .3); p.R = mix(base.R, lp(ra, rb)); p.L = mix(base.L, lp(rb, ra)); p.ny = num(0, (q % 2 ? 1 : -1) * .3 * (kq * 2 - 1)); p.sx = num(p.sx, 0); break; }
       case 'knighthop': { var ph = (t * 1.6) % 1, hop = Math.max(0, s(ph * Math.PI)); p.bob += hop * .12 * e; p.spin = (Math.floor(t * 1.6) % 2 ? 1 : -1) * Math.PI / 2 * e * (ph > .5 ? 1 : ph * 2); p.lL = [-.5 * hop * e, 1.0 * hop * e]; p.lR = [-.5 * hop * e, 1.0 * hop * e]; p.L = mix(base.L, [.4, 1.2, .6]); p.R = mix(base.R, [.4, 1.2, .6]); break; }
       case 'groove': { var g = s(t * 7); p.hy = g * .3 * e; p.sz = g * .15 * e; p.L = mix(base.L, [0, 2.4 + g * .3, .8]); p.R = mix(base.R, [1.4, .4 - g * .3, 1.8]); p.bob += Math.abs(s(t * 7)) * .03 * e; p.lL = [g * .2 * e, .3 * e]; p.lR = [-g * .2 * e, .3 * e]; break; }
       case 'win': p.L = mix(base.L, [0, 2.9, .1]); p.R = mix(base.R, [0, 2.9, .1]); p.bob += Math.abs(s(t * 7)) * .07 * e; p.spin = s(t * 3) * .3 * e; break;
       // walking and running on to the stage, then the fighting stance for the battle
-      case 'walk': { var wk = s(time * 7); p.lL = [wk * .45, Math.max(0, -wk) * .5]; p.lR = [-wk * .45, Math.max(0, wk) * .5]; p.L = [-wk * .45, .12, .3]; p.R = [wk * .45, .12, .3];
-        p.bob = Math.abs(wk) * .012; p.sx = .05 + .2 * (1 - P); p.nx = -.05; p.ny = 0; p.sz = 0; break; }
+      case 'walk': { // an ordinary walk: hips, knees and feet follow the curves of a measured human stride, and the hips ride on the standing foot
+        var ph = time * .92, gait = function(f){ f = ((f % 1) + 1) % 1; var g = function(c, w){ var d = Math.abs(f - c); d = Math.min(d, 1 - d) / w; return Math.exp(-d * d); };
+          return { hip: -(.11 + .33 * Math.cos((f + .07) * 6.2832)), knee: .07 + .2 * g(.14, .09) + 1.0 * g(.73, .125), foot: -.26 * g(0, .06) + .7 * g(.62, .1) - .14 * g(.9, .08) }; };
+        var gL = gait(ph), gR = gait(ph + .5), f0 = ((ph % 1) + 1) % 1, low = function(g){ var y = .235 * Math.cos(g.hip) + .215 * Math.cos(g.hip + g.knee), fs = Math.sin(g.foot), fc = Math.cos(g.foot); return y + Math.max(.045 * fc - .035 * fs, .045 * fc + .085 * fs); };
+        var stand = f0 < .5 ? gL : gR, H = low(stand) + (low(gait(0)) - low(gait(.5))) * (f0 % .5) * 2; // the height of the hips, the same as one foot hands over to the other
+        [gL, gR].forEach(function(g){ for (var i = 0; i < 40 && low(g) > H; i++) if (g.hip + g.knee < .04) g.hip -= .012; else g.knee += .02; }); // a leg that would go through the floor bends instead
+        p.lL = [gL.hip, gL.knee, .03, 0, gL.foot]; p.lR = [gR.hip, gR.knee, -.02, .04, gR.foot]; p.bob = H - .495;
+        var sw = Math.cos((ph + .02) * 6.2832); p.L = [-.06 - .3 * sw, .1, -.62 + .16 * Math.max(0, -sw) + .1]; p.R = [-.06 + .3 * sw, .1, -.62 + .16 * Math.max(0, sw) + .1];
+        p.hy = .09 * sw; p.sy = -.16 * sw; p.ny = .06 * sw; p.sx = .035 + .12 * (1 - P); p.nx = -.03 - .08 * (1 - P); p.sz = .02 * s(ph * 6.2832); p.fist = .3; break; }
       case 'run': { var rn = s(time * 13); p.fist = .7; p.lL = [rn * .8, .3 + Math.max(0, -rn) * 1.1]; p.lR = [-rn * .8, .3 + Math.max(0, rn) * 1.1]; p.L = [-rn * .9, .15, 1.5]; p.R = [rn * .9, .15, 1.5];
         p.bob = Math.abs(rn) * .035; p.sx = .28; p.nx = -.15; p.ny = 0; p.sz = 0; break; }
       case 'stance': { // fists up, feet apart, weight forward; the chud's fists shake and its knees knock
@@ -597,8 +689,14 @@
   // (r188) lights are in physical units now: the same picture needs the old numbers times pi, done where they are set.
   var PI = Math.PI;
   var LIGHT = { exposure: 1.0, envSkin: .22, envCloth: .3, envMetal: .85,
-    single: { sky: .38, key: .95, fill: .22 }, battle: { sky: .3, key: .55, fill: .15, spot: .7 } };
+    single: { sky: .2, key: 1.12, fill: .16, rim: .42 }, battle: { sky: .3, key: .55, fill: .15, spot: .7 } };
   // ---- a stage: one WebGL renderer drawing avatars into ordinary 2D canvases ----
+  var SHADOW = 1024;
+  // which parts of a player throw and take shadows (thin lashes, brows and lights don't); the ring sets and clears its own
+  function shadowed(av, on){
+    if (av._shadowed === on || !av.root) return; av._shadowed = on;
+    av.root.traverse(function(q){ if (!q.isMesh) return; var m = q.material || {}, no = m.transparent || /lash|brow|high.?poly/i.test(m.name || ''); q.castShadow = on && !no; q.receiveShadow = on; });
+  }
   // soft round textures: a contact shadow, a floor glow, a spotlight pool
   function radial(T, stops){
     var c = document.createElement('canvas'); c.width = c.height = 128; var x = c.getContext('2d');
@@ -637,12 +735,23 @@
     var scene = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, .05, 30);
     roomEnv(T, renderer, scene);
     var hemi = new T.HemisphereLight(0xfff4e8, 0x2a2e3a, .55 * PI); scene.add(hemi);
-    var key = new T.DirectionalLight(0xfff1e0, 1.6 * PI); key.position.set(1.5, 2.5, 2.5); scene.add(key);
+    var key = new T.DirectionalLight(0xfff1e0, 1.6 * PI); key.position.set(1.75, 2.75, 2.0); scene.add(key);
+    // the key light throws real, soft shadows: under the chin and the hair, from the arms, onto the floor. One figure in a small
+    // box of light, so a small map is enough.
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; key.target.position.set(0, .5, 0); scene.add(key.target);
+    var sm = MODEL_DIR === 'avatars3d/m/' ? SHADOW / 2 : SHADOW; key.shadow.mapSize.set(sm, sm); // phones: a quarter of the shadow's pixels
+    key.shadow.radius = 3.2; key.shadow.bias = -.0011; key.shadow.normalBias = .013;
+    { var sc = key.shadow.camera; sc.left = -.62; sc.right = .62; sc.top = .68; sc.bottom = -.68; sc.near = 1.8; sc.far = 5.6; }
+    // a cool light from behind draws the edge of the shoulders and hair off the dark page; low enough never to read as a glow
+    var rim = new T.DirectionalLight(0xbfd2ff, 0); rim.position.set(-1.5, 2.1, -2.2); scene.add(rim);
+    var catcher = new T.Mesh(new T.PlaneGeometry(3, 3).rotateX(-Math.PI / 2), new T.ShadowMaterial({ opacity: .42 }));
+    catcher.material.onBeforeCompile = function(sh){ // the shadow on the floor fades out a step away from the feet
+      sh.vertexShader = 'varying vec2 vF;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vF = position.xz;'); sh.fragmentShader = 'varying vec2 vF;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', 'gl_FragColor.a *= 1.0 - smoothstep(.10, .52, length(vF * vec2(.8, 1.0)));\n#include <tonemapping_fragment>'); }; catcher.receiveShadow = true; catcher.position.y = .001; catcher.renderOrder = 1; scene.add(catcher);
     // a soft fill from the camera's side, so the shadow side of a face is never muddy (no rim light: it read as a glow)
     var fill = new T.DirectionalLight(0xe8eeff, LIGHT.single.fill * PI); fill.position.set(-1.8, 1.2, 2.2); scene.add(fill);
     var shadowTex = radial(T, [[0, 'rgba(0,0,0,.62)'], [.45, 'rgba(0,0,0,.35)'], [1, 'rgba(0,0,0,0)']]);
     var blob = function(r){ var m = new T.Mesh(new T.PlaneGeometry(r * 2, r * 2).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, toneMapped: false })); m.position.y = .002; m.renderOrder = 1; return m; };
-    var shadow = blob(.3); scene.add(shadow);
+    var shadow = blob(.24); shadow.material.opacity = .7; scene.add(shadow);
     // the battle floor: a dark round stage that fades into the background, with a warm pool of light under each player
     var floorGroup = new T.Group();
     floorGroup.add(new T.Mesh(new T.PlaneGeometry(7, 7).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: radial(T, [[0, '#2c3a52'], [.5, '#162034'], [1, 'rgba(10,14,24,0)']]), transparent: true, depthWrite: false })));
@@ -715,10 +824,12 @@
         av.baseYaw = o.yaw !== undefined ? o.yaw : o.view === 'back' ? BACK_YAW : -.35;
         animate(av, o.name || 'idle', o.t || 0, o.time || 0);
         av.root.position.set(o.x || 0, 0, 0); shadow.position.x = o.x || 0; shadow.visible = true; floorGroup.visible = false;
-        hemi.intensity = LIGHT.single.sky * PI; key.intensity = LIGHT.single.key * PI; fill.intensity = LIGHT.single.fill * PI; spots.forEach(function(L){ L.visible = false; });
+        hemi.intensity = LIGHT.single.sky * PI; key.intensity = LIGHT.single.key * PI; fill.intensity = LIGHT.single.fill * PI; rim.intensity = LIGHT.single.rim * PI; key.castShadow = catcher.visible = true; shadowed(av, true); spots.forEach(function(L){ L.visible = false; });
         var zm = o.zoom ? clamp(o.zoom, 0, 1) : 0; // 1: the head and shoulders, for picking a face
         cam.fov = 26 - 15 * zm; cam.aspect = w / h; cam.position.set(0, .6 + .30 * zm, 2.45 - .35 * zm); cam.lookAt(0, .5 + .365 * zm, 0); cam.updateProjectionMatrix();
-        var parent = av.root.parent; scene.add(av.root); renderer.render(scene, cam); scene.remove(av.root); if (parent) parent.add(av.root);
+        // the shadow is drawn every other frame while the same player is shown: it can't be seen, and it saves a tenth of the work
+        var key2 = av.baseYaw + '|' + w, again = stage._sh === av && stage._sk === key2 && (stage._sn = !stage._sn); stage._sh = av; stage._sk = key2; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = !again;
+        var parent = av.root.parent; scene.add(av.root); renderer.render(scene, cam); renderer.shadowMap.autoUpdate = true; scene.remove(av.root); if (parent) parent.add(av.root);
         av.root.position.set(0, 0, 0); shadow.position.x = 0;
         ctx.clearRect(0, 0, w, h); ctx.drawImage(canvas, 0, 0, w, h);
       },
@@ -729,7 +840,7 @@
         var L = w / h > 1.2 ? BATTLE_WIDE : BATTLE;
         ['near', 'far'].forEach(function(k, i){ pools[k].position.set(L[k].x, .001, L[k].z); shadows[k].position.z = L[k].z;
           spots[i].position.set(L[k].x + .6, 3.2, L[k].z + 1.2); spots[i].target.position.set(L[k].x, .45, L[k].z); spots[i].target.updateMatrixWorld(); });
-        shadow.visible = false; floorGroup.visible = true; hemi.intensity = LIGHT.battle.sky * PI; key.intensity = LIGHT.battle.key * PI; fill.intensity = LIGHT.battle.fill * PI;
+        shadow.visible = catcher.visible = key.castShadow = false; rim.intensity = 0; floorGroup.visible = true; hemi.intensity = LIGHT.battle.sky * PI; key.intensity = LIGHT.battle.key * PI; fill.intensity = LIGHT.battle.fill * PI;
         var added = [];
         ['near', 'far'].forEach(function(k, i){
           var s = sides[k]; spots[i].visible = !!s; pools[k].visible = shadows[k].visible = !!(s && s.av.ready);

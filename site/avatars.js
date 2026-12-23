@@ -37,7 +37,7 @@
   // The tier ladder: online arena wins unlock a better outfit and a braver stance.
   // posture: 0 = hunched and trembling (a nervous beginner) .. 1 = upright and confident.
   var TIERS = [
-    { id: 0, name: 'Novice', wins: 0, posture: 0, piece: 'pawn', blurb: 'Where everyone starts: worn clothes, a borrowed blanket and everything still to win.' },
+    { id: 0, name: 'Novice', wins: 0, posture: .4, piece: 'pawn', blurb: 'Where everyone starts: a plain sweatshirt, dark trousers and everything still to win.' },
     { id: 1, name: 'Club Player', wins: 1, posture: .3, piece: 'pawn', blurb: 'Your first online win. A clean tee, jeans and new sneakers.' },
     { id: 2, name: 'Challenger', wins: 5, posture: .5, piece: 'knight', blurb: 'Five wins. A varsity bomber with a knight on the back, a cap, and a bounce in your step.' },
     { id: 3, name: 'Master', wins: 15, posture: .75, piece: 'bishop', blurb: 'Fifteen wins. A pinstripe suit cut for you, a silk tie and a gold watch chain.' },
@@ -48,7 +48,7 @@
   // Each tier's colours. Every tier has three sets: the first comes with the tier, the others with its divisions II and I.
   // top [main, second, badge, lapel or shirt, metal, -], legs [main, stripe, edge], feet [main, sole or trim, cuff]
   var COLORS = {
-    0: [{ name: 'Worn', top: ['#8d8168', '#5f553f', '#6d4a3a'], legs: ['#6f6654', '#4b4336'], feet: ['#4a4036', '#2e2822'], back: ['#6a5f55', '#4c423b', '#8c3b32'], hat: ['#4b4a50', '#3b3a40'] }],
+    0: [{ name: 'Slate', top: ['#5d6b7a', '#4c5866', '#c9d2da'], legs: ['#2b3038', '#3a414b'], feet: ['#e6e4de', '#cfccc3', '#5d6b7a'], back: ['#5d6b7a', '#4c5866', '#c9d2da'], hat: ['#4c5866', '#5d6b7a'] }, { name: 'Worn', top: ['#8d8168', '#5f553f', '#6d4a3a'], legs: ['#6f6654', '#4b4336'], feet: ['#4a4036', '#2e2822'], back: ['#6a5f55', '#4c423b', '#8c3b32'], hat: ['#4b4a50', '#3b3a40'] }],
     1: [{ name: 'Plain white', top: ['#eceae4', '#d9d6cc', '#8b9390'] }, { name: 'Sky', top: ['#7fb2d9', '#e9eef2', '#f4f6f7'] }, { name: 'Charcoal', top: ['#3a3f45', '#c9cdd0', '#e4b84f'] }],
     2: [{ name: 'Emerald', top: ['#0f6b57', '#efe6d2', '#f1c96a'], legs: ['#20262e', '#efe6d2', '#0f6b57'], feet: ['#f3f1ea', '#d7d2c4', '#0f6b57'], hat: ['#0f6b57', '#efe6d2'] },
       { name: 'Crimson', top: ['#9c2030', '#f0ece2', '#f0ece2'], legs: ['#1c1d22', '#9c2030', '#f0ece2'], feet: ['#1d1d20', '#f0ece2', '#9c2030'], hat: ['#1d1d20', '#9c2030'] },
@@ -68,7 +68,7 @@
   };
   // How a player stands, each earned with a tier. The first one of a tier is what it wears unless the player picks another.
   var IDLES = [
-    { id: 'shiver', name: 'Huddled', tier: 0 }, { id: 'slouch', name: 'Slouch', tier: 1 }, { id: 'bounce', name: 'Warm up', tier: 2 }, { id: 'crossed', name: 'Arms crossed', tier: 3 },
+    { id: 'easy', name: 'Relaxed', tier: 0 }, { id: 'shiver', name: 'Huddled', tier: 0 }, { id: 'slouch', name: 'Slouch', tier: 1 }, { id: 'bounce', name: 'Warm up', tier: 2 }, { id: 'crossed', name: 'Arms crossed', tier: 3 },
     { id: 'think', name: 'Calculating', tier: 3 }, { id: 'parade', name: 'At ease', tier: 4 }, { id: 'hips', name: 'Heroic', tier: 5 }, { id: 'float', name: 'Levitate', tier: 6 }
   ];
   var idleOf = function(tier){ for (var i = 0; i < IDLES.length; i++) if (IDLES[i].tier === tier) return IDLES[i].id; return 'slouch'; };
@@ -78,7 +78,9 @@
   var HAS = { hat: [0, 2, 4, 5, 6], back: [0, 5, 6] }; // the tiers that have a hat, and something on the back
   function wearOf(spec){
     var m = (spec && spec.mix) || {}, t = (spec && spec.tier) || 0, w = {};
-    PARTS.forEach(function(p){ var v = typeof m[p] === 'number' ? m[p] : t; if (v === -1){ w[p] = -1; return; } w[p] = HAS[p] ? (HAS[p].indexOf(v) >= 0 ? v : -1) : v; });
+    PARTS.forEach(function(p){ var v = typeof m[p] === 'number' ? m[p] : t;
+      if (!t && typeof m[p] !== 'number' && (p === 'hat' || p === 'back') && spec.color !== 1) v = -1; // the starter's plain clothes: the ragged set (colour 1) keeps its hat and blanket
+      if (v === -1){ w[p] = -1; return; } w[p] = HAS[p] ? (HAS[p].indexOf(v) >= 0 ? v : -1) : v; });
     return w;
   }
   // The first two tiers were once called Chud and Normie. A player who misses that turns it on at /extras: it changes the
