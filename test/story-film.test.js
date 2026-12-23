@@ -111,7 +111,7 @@ test('strong computers draw up to twice the CSS pixels; others 1.75, low graphic
 });
 
 test('the finishing pass grades like a print: a contrast curve and calmer saturation, faint grain, glow only from real lights', () => {
-  const St = sandbox.SqStage; assert.match(St.FIN, /c\*c\*\(3\.-2\.\*c\),ct\)/, 'contrast curve'); assert.match(St.FIN, /\*sa\*\(1\.-\.32\*smoothstep/, 'the loudest colours are held back most');
+  const St = sandbox.SqStage; assert.match(St.FIN, /c\*c\*\(3\.-2\.\*c\),ct\)/, 'contrast curve'); assert.match(St.FIN, /\*sa\*\(1\.-\.18\*smoothstep/, 'the loudest colours are held back most');
   const src = read('site/story/stage.js'); assert.match(src, /smoothstep\(1\.9,4\.4,l\)/, 'only very bright things glow'); assert.match(src, /U\.bl\.value = L\.bloom \* \.42/);
   assert.match(read('site/story/film.js'), /grain: \.014,/, 'grain is faint');
 });
