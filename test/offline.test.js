@@ -25,7 +25,7 @@ function storage(){
   return base => {
     const cache = m => ({
       async put(u, r){ if (r.status === 206) throw new TypeError('partial'); const body = Buffer.from(await r.arrayBuffer()), h = [...r.headers]; m.delete(abs(u, base)); m.set(abs(u, base), { body, h, status: r.status }); },
-      async match(u, o = {}){ const k = abs(u, base); let v = m.get(k); if (!v && o.ignoreSearch) for (const [x, y] of m) if (x.split('?')[0] === k.split('?')[0]) v = y; return v && new Response(v.body, { status: v.status, headers: v.h }); },
+      async match(u, o = {}){ let k = abs(u, base); let v = m.get(k); if (!v && o.ignoreSearch) for (const [x, y] of m) if (x.split('?')[0] === k.split('?')[0]){ v = y; k = x; } return v && Object.defineProperty(new Response(v.body, { status: v.status, headers: v.h }), 'url', { value: k }); },
       async delete(u){ return m.delete(abs(u, base)); }, async keys(){ return [...m.keys()].map(url => ({ url })); },
     });
     return { async open(n){ if (!all.has(n)) all.set(n, new Map()); return cache(all.get(n)); }, async delete(n){ return all.delete(n); }, async keys(){ return [...all.keys()]; },
@@ -48,7 +48,7 @@ async function browser(handler){
   // timers run fast, so "nothing for 8 seconds" takes 0.4
   net.boot = code => {
     const on = {}, self = { location: new URL(base), addEventListener: (t, f) => { on[t] = f; }, skipWaiting: async () => {}, clients: { claim: async () => {} }, registration: { unregister: async () => { net.gone = true; } } };
-    vm.runInNewContext(code, { self, caches, fetch: doFetch, URL, Response, crypto: globalThis.crypto, console, Uint8Array, setTimeout: (f, ms) => setTimeout(f, ms / 20), Promise, JSON, Object, String, Number, Map, Set, Error, Date });
+    vm.runInNewContext(code, { self, caches, fetch: doFetch, URL, Response, crypto: globalThis.crypto, console, Uint8Array, TextEncoder, btoa, setTimeout: (f, ms) => setTimeout(f, ms / 20), Promise, JSON, Object, String, Number, Map, Set, Error, Date });
     net.on = on; const wait = []; on.activate && on.activate({ waitUntil: p => wait.push(p) }); return Promise.all(wait);
   };
   net.start = async () => net.boot(await (await fetch(base + '/sw.js')).text());
@@ -183,6 +183,14 @@ test('models, music and sounds are kept once used, newest first, and the site\'s
   b.stop(); s.end();
 });
 
+test('a saved page keeps the rules about which scripts may run, and its own note is one of them', async () => {
+  const s = smallSite(), b = await browser(s.h); await b.start(); await b.save(); b.mode = 'off';
+  const r = await b.open('/chess'), html = await r.text(), note = /<head><script>([^<]*)<\/script>/.exec(html)[1], rules = r.headers.get('content-security-policy');
+  assert.match(rules, /script-src 'sha256-/); assert.doesNotMatch(rules, /'unsafe-inline'/);
+  for (const [, body] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) if (body) assert.ok(rules.includes(require('node:crypto').createHash('sha256').update(body).digest('base64')), body.slice(0, 40));
+  assert.match(note, /C2SAVED/); b.stop(); s.end();
+});
+
 test('the off switch: no restart, everything saved goes, and back on works', async () => {
   const s = smallSite(), b = await browser(s.h); await b.start(); await b.save(); assert.ok((await b.caches.keys()).length);
   fs.writeFileSync(s.flag, ''); assert.deepEqual(await (await fetch(b.base + '/offline.json')).json(), { off: true });
@@ -217,7 +225,7 @@ test('offline solves wait on the device and count once the server has judged the
     localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } },
     fetch: (u, o = {}) => b.mode === 'off' && !u.startsWith('/offline/') ? Promise.reject(new TypeError('Failed to fetch')) : u.startsWith('/offline/') ? b.load(u) : fetch(b.base + u, { ...o, headers: { ...o.headers, cookie, origin: b.base } }) };
   const run = s => vm.runInNewContext(s, { window: w, performance });
-  w.document = { documentElement: { classList: { toggle(){} } }, head: { appendChild: s => { if (s.textContent && s.textContent.startsWith('(() =>')) run(s.textContent); } }, body: { insertBefore(){}, firstChild: null, appendChild(){} }, readyState: 'loading', createElement: el, createTextNode: el, addEventListener(){}, querySelector: () => null, querySelectorAll: () => [] };
+  w.document = { documentElement: { classList: { toggle(){} } }, head: { appendChild: async s => { if (!/judge\.js\?v=/.test(s.src || '')) return; run(await (await b.open(new URL(s.src).pathname + new URL(s.src).search, { mode: 'no-cors' })).text()); s.onload(); } }, body: { insertBefore(){}, firstChild: null, appendChild(){} }, readyState: 'loading', createElement: el, createTextNode: el, addEventListener(){}, querySelector: () => null, querySelectorAll: () => [] };
   vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'site/offline.js'), 'utf8'), { window: w, setTimeout: () => 0, clearTimeout(){}, console, JSON, Promise, Date, Math });
   const O = w.SquarelessOffline, one = PUZZLES.find(p => p.id === 'between-the-rows'), m = P.cleanMove(one.solution[0]), t = '/api/puzzles/between-the-rows/try';
   b.mode = 'off'; assert.equal((await O.answer('/api/puzzles')).puzzles.length, PUZZLES.length);

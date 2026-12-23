@@ -93,8 +93,8 @@
   function puzzles() { return data || (data = root.fetch('/offline/puzzles.json').then(function (r) { if (!r.ok) throw new Error(LATER); return r.json(); }).catch(function (e) { data = null; throw new Error(LATER); })); }
   function judging() {
     if (root.SquarelessPuzzleJudge) return Promise.resolve(root.SquarelessPuzzleJudge);
-    return judge || (judge = root.caches.match('/offline/judge.js', { ignoreSearch: true, ignoreVary: true }).then(function (r) { if (!r) throw new Error(LATER); return r.text(); }).then(function (code) {
-      return new Promise(function (ok, no) { var s = d.createElement('script'); s.textContent = code; d.head.appendChild(s); root.SquarelessPuzzleJudge ? ok(root.SquarelessPuzzleJudge) : no(new Error(LATER)); });
+    return judge || (judge = root.caches.match('/offline/judge.js', { ignoreSearch: true, ignoreVary: true }).then(function (r) { if (!r) throw new Error(LATER); return r.url || '/offline/judge.js'; }).then(function (url) { // its exact saved address: the worker answers it
+      return new Promise(function (ok, no) { var s = d.createElement('script'); s.src = url; s.onerror = function () { no(new Error(LATER)); }; s.onload = function () { root.SquarelessPuzzleJudge ? ok(root.SquarelessPuzzleJudge) : s.onerror(); }; d.head.appendChild(s); });
     }).catch(function (e) { judge = null; throw e; }));
   }
   function answer(url, body) {
