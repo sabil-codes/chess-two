@@ -356,9 +356,10 @@
     var g2 = new T.BufferGeometry(); for (var name in geo.attributes){ var A = geo.attributes[name], z = A.itemSize, arr = new A.array.constructor((P.count + list.length) * z), s = name === 'normal' ? -1 : 1; arr.set(A.array.subarray(0, P.count * z)); list.forEach(function(v, q){ for (var c = 0; c < z; c++) arr[(P.count + q) * z + c] = A.array[v * z + c] * s; }); g2.setAttribute(name, new T.BufferAttribute(arr, z, A.normalized)); }
     g2.setIndex(Array.from(ix).concat(tri)); return g2;
   }
+  // (A garment with nothing under it keeps both: material.userData.both.)
   function frontOnly(T, L){
     var by = new Map(); L.group.traverse(function(o){ if (!o.isMesh || !o.material || o.material.side !== T.DoubleSide) return; var u = by.get(o.material); if (!u) by.set(o.material, u = []); u.push(o); });
-    by.forEach(function(u, m){ if (m.transparent || !u.every(function(o){ return o.userData.shell; })) return; m.side = m.shadowSide = T.FrontSide;
+    by.forEach(function(u, m){ if (m.transparent || m.userData.both || !u.every(function(o){ return o.userData.shell; })) return; m.side = m.shadowSide = T.FrontSide;
       u.forEach(function(o){ var g = lining(T, o.geometry); if (g !== o.geometry){ o.geometry = g; L.geos.push(g); } }); });
   }
   // a tube round a limb: rings from t0 to t1 along the joints J, as wide as the body there plus thick(t, angle)
@@ -525,7 +526,7 @@ crew(T, L, cloth, fabric(T, L, 'plain', [shade(cols[0], .93)]), d); };
     if (tier > 3) shell(T, L, cloth, onTop, function(){ return .0012; }, fabric(T, L, 'plain', [C.top[0]]), 'under', body4); // seen where an arm opens the seam
     if (tier === 2) tee(['#f1efe8', '#dcd8cc', '#f1efe8'], .0008);
     if (tier === 0 && !S.chud){ // the starter: a plain sweatshirt that fits
-      m = fabric(T, L, 'sweat', C.top); shell(T, L, cloth, onTop, function(i){ var v = (cloth.p[i * 3 + 1] - y.hip) / H; return .0058 + .0045 * smooth(-.02, .12, v) * (1 - smooth(.5, .9, v)); }, m, 'sweat', body4);
+      m = fabric(T, L, 'sweat', C.top); m.userData.both = true; /* nothing under it: its inside shows where a raised arm opens the seam */ shell(T, L, cloth, onTop, function(i){ var v = (cloth.p[i * 3 + 1] - y.hip) / H; return .0058 + .0045 * smooth(-.02, .12, v) * (1 - smooth(.5, .9, v)); }, m, 'sweat', body4);
       sleeves(m, -.06, 1.95, function(t){ return .0062 + .0032 * smooth(.3, .8, t) * (1 - smooth(1.60, 1.74, t)) + .0014 * Math.sin(t * 17) * smooth(.4, .8, t) * (1 - smooth(1.5, 1.7, t)); }); crew(T, L, cloth, fabric(T, L, 'plain', [C.top[1]]), .0058); return;
     }
     if (tier === 0){
@@ -871,7 +872,7 @@ shirtCollar(T, L, S, C.top[1]);
     var clear = function(p, way){ // push a point off the shoulders; long hair slides to the front or the back of them, never down the arm
       if (!rings.length || p[1] > ringY(0)) return; if (way && p[1] < yN + .03){ p[0] *= .94; p[2] += way * .0045; } var q = clamp((ringY(0) - p[1]) / .022, 0, 7.99), a = Math.floor(q), f = q - a, A = rings[a], B = rings[a + 1], z0 = lerp(A.z, B.z, f), dx = p[0], dz = p[2] - z0, an = Math.atan2(dx, dz), r = lerp(A.g(an) + A.o, B.g(an) + B.o, f), l = Math.hypot(dx, dz) || 1e-4; if (l < r){ p[0] = dx / l * r; p[2] = z0 + dz / l * r; } };
     var g = { p: [], n: [], part: [], w: [], tri: [], tan: [] }, o3 = [0, 0, 0], R = C.r;
-    var wOf = function(y){ var dn = smooth(yN + .035, yN - .07, y) * .72; return dn > .01 ? [['head', 1 - dn], ['spine_03', dn]] : [['head', 1]]; };
+    var wOf = function(y){ var dn = smooth(yN + .035, yN - .05, y); return dn > .01 ? [['head', 1 - dn], ['spine_03', dn]] : [['head', 1]]; };
     // one lock along points P (each with its outward direction): a shallow curved strip, wide in the middle, thin at the end
     var TA = st.hang ? .78 : .45, strip = function(P, N, w0, tone, flat){
       if (cut && P.every(function(q){ return q[0] * cut.x + q[1] * cut.y + q[2] * cut.z > cut.w + w0; })) return; // all under the hat
