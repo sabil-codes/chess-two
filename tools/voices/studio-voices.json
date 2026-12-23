@@ -32,133 +32,133 @@
    "tags": "British man in his 50s, warm rich voice, calm steady pace, wry storyteller"
   },
   "story-staunton": {
-   "name": "Lord Matchington",
+   "name": "Howard Pemberton",
    "description": "British man in his 30s, thin reedy voice, measured pace, dry and theatrical",
    "seed": 7793,
    "tags": "British man in his 30s, thin reedy voice, measured pace, dry and theatrical"
   },
   "story-anderssen": {
-   "name": "Dolph Sacrifico",
+   "name": "Anton Lindner",
    "description": "German man in his 60s speaking English with a German accent, deep gravelly voice, quick fussy pace, nervous and fussy",
    "seed": 7766,
    "tags": "German man in his 60s speaking English with a German accent, deep gravelly voice, quick fussy pace, nervous and fussy"
   },
   "story-blackburne": {
-   "name": "Blackthorne",
+   "name": "Joseph Blackthorne",
    "description": "British man in his 50s, raspy voice, steady pace, calm and smooth",
    "seed": 8662,
    "tags": "British man in his 50s, raspy voice, steady pace, calm and smooth"
   },
   "story-zukertort": {
-   "name": "Johannes Talltort",
+   "name": "Johannes Falkenried",
    "description": "Polish man in his 40s speaking English with a Polish accent, rich baritone voice, grand slow pace, booming and grand",
    "seed": 6435,
    "tags": "Polish man in his 40s speaking English with a Polish accent, rich baritone voice, grand slow pace, booming and grand"
   },
   "story-morphy": {
-   "name": "Paul OperaPhy",
+   "name": "Paul Beaumont",
    "description": "American man in his 60s, husky voice, steady pace, calm and smooth",
    "seed": 4616,
    "tags": "American man in his 60s, husky voice, steady pace, calm and smooth"
   },
   "story-steinitz": {
-   "name": "Wilhelm Position",
+   "name": "Wilhelm Brandt",
    "description": "Austrian man in his 60s speaking English with an Austrian accent, bright clear voice, unhurried pace, warm and pompous",
    "seed": 6741,
    "tags": "Austrian man in his 60s speaking English with an Austrian accent, bright clear voice, unhurried pace, warm and pompous"
   },
   "story-lasker": {
-   "name": "Emanuel Lurkman",
+   "name": "Emanuel Weiss",
    "description": "German man in his 50s speaking English with a German accent, thin reedy voice, measured pace, dry and theatrical",
    "seed": 2057,
    "tags": "German man in his 50s speaking English with a German accent, thin reedy voice, measured pace, dry and theatrical"
   },
   "story-tartakower": {
-   "name": "Savielly Witmore",
+   "name": "Savielly Zaremba",
    "description": "French man in his 40s speaking English with a French accent, husky voice, measured pace, dry and theatrical",
    "seed": 6765,
    "tags": "French man in his 40s speaking English with a French accent, husky voice, measured pace, dry and theatrical"
   },
   "story-reti": {
-   "name": "Rex Hyperion",
+   "name": "Rikard Havel",
    "description": "Czech man in his 30s speaking English with a Czech accent, bright clear voice, grand slow pace, booming and grand",
    "seed": 2583,
    "tags": "Czech man in his 30s speaking English with a Czech accent, bright clear voice, grand slow pace, booming and grand"
   },
   "story-nimzowitsch": {
-   "name": "Aron Grumpowitsch",
+   "name": "Aron Kessler",
    "description": "Danish man in his 70s speaking English with a Danish accent, raspy voice, fast pace, quick and excitable",
    "seed": 5734,
    "tags": "Danish man in his 70s speaking English with a Danish accent, raspy voice, fast pace, quick and excitable"
   },
   "story-capablanca": {
-   "name": "Capa-blanco",
+   "name": "Rafael Montalvo",
    "description": "Cuban man in his 40s speaking English with a Cuban Spanish accent, deep gravelly voice, measured pace, dry and theatrical",
    "seed": 4795,
    "tags": "Cuban man in his 40s speaking English with a Cuban Spanish accent, deep gravelly voice, measured pace, dry and theatrical"
   },
   "story-alekhine": {
-   "name": "Chess-kitten",
+   "name": "Alexander Voronin",
    "description": "Russian man in his 60s speaking English with a Russian accent, rich baritone voice, fast pace, quick and excitable",
    "seed": 6016,
    "tags": "Russian man in his 60s speaking English with a Russian accent, rich baritone voice, fast pace, quick and excitable"
   },
   "story-smyslov": {
-   "name": "Arioso Smooth",
+   "name": "Valery Melnikov",
    "description": "Russian man in his 40s speaking English with a Russian accent, raspy voice, steady pace, calm and smooth",
    "seed": 7480,
    "tags": "Russian man in his 40s speaking English with a Russian accent, raspy voice, steady pace, calm and smooth"
   },
   "story-botvinnik": {
-   "name": "Mikhael Ohm",
+   "name": "Mikhail Sergeyev",
    "description": "Russian man in his 70s speaking English with a Russian accent, raspy voice, quick fussy pace, nervous and fussy",
    "seed": 4589,
    "tags": "Russian man in his 70s speaking English with a Russian accent, raspy voice, quick fussy pace, nervous and fussy"
   },
   "story-petrosian": {
-   "name": "Petros Ironclad",
+   "name": "Petros Avanian",
    "description": "Armenian man in his 70s speaking English with an Armenian accent, raspy voice, steady pace, calm and smooth",
    "seed": 6144,
    "tags": "Armenian man in his 70s speaking English with an Armenian accent, raspy voice, steady pace, calm and smooth"
   },
   "story-spassky": {
-   "name": "Boris Spaaswell",
+   "name": "Boris Andreyev",
    "description": "Russian man in his 40s speaking English with a Russian accent, thin reedy voice, unhurried pace, warm and pompous",
    "seed": 2035,
    "tags": "Russian man in his 40s speaking English with a Russian accent, thin reedy voice, unhurried pace, warm and pompous"
   },
   "story-tal": {
-   "name": "Mikhail Gambitov",
+   "name": "Mikhail Ozolins",
    "description": "Latvian man in his 30s speaking English with a Latvian accent, husky voice, steady pace, calm and smooth",
    "seed": 3128,
    "tags": "Latvian man in his 30s speaking English with a Latvian accent, husky voice, steady pace, calm and smooth"
   },
   "story-fischer": {
-   "name": "Bobby Fisheridge",
+   "name": "Bobby Hale",
    "description": "American man in his 60s, raspy voice, unhurried pace, warm and pompous",
    "seed": 2971,
    "tags": "American man in his 60s, raspy voice, unhurried pace, warm and pompous"
   },
   "story-marshall": {
-   "name": "Frank Swindleworth",
+   "name": "Frank Whitlock",
    "description": "American man in his 40s, husky voice, fast pace, quick and excitable",
    "seed": 4045,
    "tags": "American man in his 40s, husky voice, fast pace, quick and excitable"
   },
   "story-spielmann": {
-   "name": "Rudolf Sacrifico",
+   "name": "Rudolf Hartmann",
    "description": "Austrian man in his 60s speaking English with an Austrian accent, deep gravelly voice, measured pace, dry and theatrical",
    "seed": 2096,
    "tags": "Austrian man in his 60s speaking English with an Austrian accent, deep gravelly voice, measured pace, dry and theatrical"
   },
   "story-menchik": {
-   "name": "Vera Checknik",
+   "name": "Vera Kralova",
    "description": "Czech woman in her 30s speaking English with a Czech accent, husky voice, quick fussy pace, nervous and fussy",
    "seed": 3054,
    "tags": "Czech woman in her 30s speaking English with a Czech accent, husky voice, quick fussy pace, nervous and fussy"
   },
   "story-bronstein": {
-   "name": "Dmitri Bronzstein",
+   "name": "Dmitri Belov",
    "description": "Ukrainian man in his 60s speaking English with a Ukrainian accent, rich baritone voice, fast pace, quick and excitable",
    "seed": 5291,
    "tags": "Ukrainian man in his 60s speaking English with a Ukrainian accent, rich baritone voice, fast pace, quick and excitable"
@@ -170,43 +170,43 @@
    "tags": "Estonian man in his 40s speaking English with an Estonian accent, husky voice, slow pace, slow and deliberate"
   },
   "story-miles": {
-   "name": "Tony Meilous",
+   "name": "Tony Ashdown",
    "description": "British man in his 40s, raspy voice, fast pace, quick and excitable",
    "seed": 7935,
    "tags": "British man in his 40s, raspy voice, fast pace, quick and excitable"
   },
   "story-tarrasch": {
-   "name": "Dr. Siegfried Lehrmeister",
+   "name": "Dr. Siegfried Lehmann",
    "description": "German man in his 40s speaking English with a German accent, thin reedy voice, fast pace, quick and excitable",
    "seed": 7755,
    "tags": "German man in his 40s speaking English with a German accent, thin reedy voice, fast pace, quick and excitable"
   },
   "story-schlechter": {
-   "name": "Karl Einigkeit",
+   "name": "Karl Sommer",
    "description": "Austrian man in his 30s speaking English with an Austrian accent, husky voice, quick fussy pace, nervous and fussy",
    "seed": 8338,
    "tags": "Austrian man in his 30s speaking English with an Austrian accent, husky voice, quick fussy pace, nervous and fussy"
   },
   "story-rubinstein": {
-   "name": "Akiva Rookenstein",
+   "name": "Akiva Lindenbaum",
    "description": "Polish man in his 70s speaking English with a Polish accent, deep gravelly voice, easy pace, smug and playful",
    "seed": 3604,
    "tags": "Polish man in his 70s speaking English with a Polish accent, deep gravelly voice, easy pace, smug and playful"
   },
   "story-pillsbury": {
-   "name": "Harry N. Biscuitry",
+   "name": "Harry Whitcombe",
    "description": "American man in his 50s, thin reedy voice, unhurried pace, warm and pompous",
    "seed": 2837,
    "tags": "American man in his 50s, thin reedy voice, unhurried pace, warm and pompous"
   },
   "story-chigorin": {
-   "name": "Mikhail N. Gait",
+   "name": "Mikhail Orlov",
    "description": "Russian man in his 50s speaking English with a Russian accent, raspy voice, fast pace, quick and excitable",
    "seed": 3522,
    "tags": "Russian man in his 50s speaking English with a Russian accent, raspy voice, fast pace, quick and excitable"
   },
   "story-euwe": {
-   "name": "Maxwell Numera",
+   "name": "Maarten Visser",
    "description": "Dutch man in his 40s speaking English with a Dutch accent, bright clear voice, measured pace, dry and theatrical",
    "seed": 8765,
    "tags": "Dutch man in his 40s speaking English with a Dutch accent, bright clear voice, measured pace, dry and theatrical"

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta property="og:site_name" content="Squareless Chess">
+<meta property="og:title" content="Extras · Squareless Chess">
+<meta property="og:description" content="Chess without squares. Launch your pieces along their chess lines; the first thing they hit is taken.">
+<meta property="og:image" content="https://squarelesschess.com/icons/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1210">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+<meta name="robots" content="noindex">
+<title>Extras · Squareless Chess</title>
+<style>
+.x-row{display:flex;gap:14px;align-items:flex-start;padding:16px 0;border-top:1px solid var(--line);cursor:pointer}
+.x-row input{width:20px;height:20px;flex:none;margin:3px 0 0}
+.x-row small{display:block;color:var(--muted);font-size:14px;margin-top:3px}
+.x-riv{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 16px 34px}.x-riv[hidden]{display:none}
+.x-ad{width:100%;max-width:640px;aspect-ratio:16/9;border-radius:14px;background:#050b0a;border:1px solid var(--line);display:block}
+</style>
+</head>
+<body>
+<main class="container">
+  <div class="stack" style="--gap:18px;max-width:760px">
+    <div class="rise">
+      <span class="eyebrow">Extras</span>
+      <h1 class="title">Side projects and leftovers</h1>
+      <p class="muted">None of this is part of the main game. Your choices stay on this device.</p>
+    </div>
+    <section class="card rise" aria-labelledby="x-modes">
+      <h2 id="x-modes">Another mode</h2>
+      <p>Deep Fried Chess is an unrated comedy version, with dinosaurs, mortars and grappling. Play the computer, or a friend on the same screen.</p>
+      <p style="margin-top:12px"><a class="btn" href="/deep-fried">Open Deep Fried Chess</a></p>
+    </section>
+    <section class="card rise" aria-labelledby="x-opts">
+      <h2 id="x-opts" style="margin-bottom:12px">Turn on</h2>
+      <label class="x-row"><input type="checkbox" data-extra="rivals"><span>Parody rivals<small>Four joke characters to play against on the Play page, their outfits in the Shop, and a round of their own in story mode.</small></span></label>
+      <div class="x-riv" id="x-riv" hidden>
+        <a class="btn sm" href="/chess-two/?vs=normal&amp;rival=magnum">Play Magnum Carlton</a>
+        <a class="btn sm" href="/chess-two/?vs=normal&amp;rival=checkcaru">Play Checkcaru Nikimura</a>
+        <a class="btn sm" href="/chess-two/?vs=normal&amp;rival=danny">Play Danny Hammer</a>
+        <a class="btn sm" href="/chess-two/?vs=normal&amp;rival=ray">Play Ray Bans-Niemann</a>
+        <a class="btn sm ghost" href="/story#rivals">Their story round</a>
+      </div>
+      <label class="x-row"><input type="checkbox" data-extra="jokes"><span>Joke lines<small>Short jokes after a game, while you wait for an opponent, and in the Shop.</small></span></label>
+      <label class="x-row"><input type="checkbox" data-extra="tiers"><span>Original tier names<small>Shows the first two avatar tiers as Chud and Normie. Only you see it.</small></span></label>
+      <p class="muted" style="font-size:13px;margin-top:12px">The rivals are parody characters with made-up names. They are not real people, and nothing they say is a claim about anyone.</p>
+    </section>
+    <section class="card rise" aria-labelledby="x-ad">
+      <h2 id="x-ad" style="margin-bottom:12px">The first ad</h2>
+      <video class="x-ad" src="/media/squareless-ad.mp4" poster="/media/squareless-ad-poster.jpg" controls playsinline preload="none" aria-label="Squareless Chess ad"></video>
+    </section>
+  </div>
+</main>
+<script>
+addEventListener('DOMContentLoaded', () => {
+  const riv = document.getElementById('x-riv');
+  for (const b of document.querySelectorAll('[data-extra]')){
+    b.checked = C2.extra(b.dataset.extra);
+    b.addEventListener('change', () => { C2.setExtra(b.dataset.extra, b.checked); riv.hidden = !C2.extra('rivals'); });
+  }
+  riv.hidden = !C2.extra('rivals');
+});
+</script>
+</body>
+</html>

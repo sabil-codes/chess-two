@@ -83,7 +83,7 @@ test('the perk, avatar and parody-line catalogs fit together', () => {
   }
 });
 
-test('avatar specs are cleaned, tiers come from wins, and starting looks are Chuds', () => {
+test('avatar specs are cleaned, tiers come from wins, and starting looks are Novices', () => {
   const s = AV.sanitize({ body: 'f', hair: 'long', tone: 'deep', skin: 'paleo', gear: { head: 'crown', face: 'explorer', pet: 'raptor' }, tier: 9, junk: 1 }, ['gear-raptor'], 2);
   assert.equal(s.body, 'f'); assert.equal(s.hair, 'long');
   assert.equal(s.tone, 'deep', 'every skin tone is open');
@@ -91,7 +91,7 @@ test('avatar specs are cleaned, tiers come from wins, and starting looks are Chu
   assert.deepEqual(s.gear, { head: '', face: '', back: '', hand: '', pet: 'raptor' }, 'gear you own, in its own slot only');
   assert.equal(s.tier, 2, 'never above the earned tier'); assert.equal(s.junk, undefined);
   assert.deepEqual([0, 1, 4, 5, 14, 15, 99, 100, 249, 250, 5000].map(AV.tierFor), [0, 1, 1, 2, 2, 3, 4, 5, 5, 6, 6]);
-  assert.equal(AV.TIERS[0].name, 'Chud'); assert.equal(AV.TIERS[1].wins, 1, 'one online win unlocks the next tier');
+  assert.equal(AV.TIERS[0].name, 'Novice'); assert.equal(AV.TIERS[1].wins, 1, 'one online win unlocks the next tier');
   assert.deepEqual(AV.BODIES.map(b => b.id), ['m', 'f', 'nb']);
   assert.equal(AV.specFor('anyone').tier, 0); assert.deepEqual(AV.specFor('anyone'), AV.specFor('anyone'));
   assert.equal(AV.sanitize({ costume: 'magnum' }, ['costume-magnum']).skin, 'magnum', 'old costumes carry over as skins');
@@ -138,17 +138,17 @@ test('buying perks and bundles: Coins, equips, bundle discounts for items you ow
 test('saving an avatar: skins and gear need their perk, tiers need their wins', async () => {
   const t = await start(), c = await user(t, 'avatarmaker', 3000);
   let r = await c.get('/api/me/buddy');
-  assert.equal(r.json.saved, false); assert.equal(r.json.tier, 0); assert.equal(r.json.buddy.tier, 0, 'everyone starts as a Chud');
+  assert.equal(r.json.saved, false); assert.equal(r.json.tier, 0); assert.equal(r.json.buddy.tier, 0, 'everyone starts as a Novice');
   r = await c.post('/api/me/buddy', { buddy: { body: 'f', hair: 'ponytail', eyes: 'sharp' } });
   assert.equal(r.status, 200); assert.equal(r.json.buddy.body, 'f');
   assert.equal((await c.post('/api/me/buddy', { buddy: { skin: 'danny' } })).json.needs, 'skin-danny');
   assert.equal((await c.post('/api/me/buddy', { buddy: { gear: { pet: 'raptor' } } })).json.needs, 'gear-raptor');
-  assert.equal((await c.post('/api/me/buddy', { buddy: { tier: 1 } })).json.code, 'tier_locked', 'Normie needs an online win');
+  assert.equal((await c.post('/api/me/buddy', { buddy: { tier: 1 } })).json.code, 'tier_locked', 'Club Player needs an online win');
   await c.post('/api/shop/perks/buy', { perkId: 'skin-danny' });
   await c.post('/api/shop/perks/buy', { perkId: 'gear-raptor' });
   r = await c.post('/api/me/buddy', { buddy: { skin: 'danny', gear: { pet: 'raptor' } } });
   assert.equal(r.status, 200); assert.equal(r.json.buddy.skin, 'danny'); assert.equal(r.json.buddy.gear.pet, 'raptor');
-  // one online win unlocks Normie
+  // one online win unlocks Club Player
   const id = t.db.prepare('SELECT id FROM users WHERE username = ?').get('avatarmaker').id;
   const other = await user(t, 'sparring', 0), oid = t.db.prepare('SELECT id FROM users WHERE username = ?').get('sparring').id;
   t.db.prepare(`INSERT INTO games (id, mode, white_id, black_id, winner, reason, rules_version, params, seed, countdown, ticks, moves, move_count,
@@ -171,7 +171,7 @@ test('live games: avatars are sent at the start, emotes reach both players', asy
   const [sa, sb] = await Promise.all([next(A, is('start')), next(B, is('start'))]);
   const sideA = sa.game.side, sideB = sb.game.side;
   assert.equal(sa.game.buddies[sideA].skin, 'magnum');
-  assert.equal(sb.game.buddies[sideB].tier, 0, 'a new player is a Chud');
+  assert.equal(sb.game.buddies[sideB].tier, 0, 'a new player is a Novice');
   A.send(JSON.stringify({ t: 'emote', id: 'wave' }));
   const [ea, eb] = await Promise.all([next(A, is('emote')), next(B, is('emote'))]);
   assert.deepEqual([ea.side, ea.id, eb.side, eb.id], [sideA, 'wave', sideA, 'wave']);

@@ -22,21 +22,21 @@ const HONEST = [
 
 const FALLBACKS = {
   reply: [
-    'haha yeah good spot',
-    'oof nice angle honestly',
-    'wait i almost missed that',
-    'glhf!',
+    'good spot',
+    'nice angle',
+    'i almost missed that',
+    'good luck!',
     'hmm interesting line',
-    'lol fair enough',
-    'yeah that radius feels huge here',
+    'fair enough',
+    'that reach is bigger than it looks',
     'nice try, watch the pin',
     'clean shot',
-    'gg either way',
+    'good game either way',
   ],
-  opening: ['glhf', 'hey gl', 'hf!', 'glhf :)', 'morning, good luck'],
-  queen_loss: ['rip my queen lmao', 'oof didnt see that angle', 'well there goes my queen', 'ah brutal lol'],
-  multi_capture: ['whoa double hit', 'ouch ok nice shot', 'yikes missed that line'],
-  idle: ['thinking on this angle hmm', 'tricky position tbh', 'so many weird angles here'],
+  opening: ['good luck', 'hey, good luck', 'have fun!', 'good luck, have fun', 'hello, good luck'],
+  queen_loss: ['there goes my queen', 'i didn\'t see that angle', 'well, that was my queen', 'ouch, good shot'],
+  multi_capture: ['two at once, nice', 'ouch, nice shot', 'i missed that line'],
+  idle: ['thinking about this angle', 'tricky position', 'so many angles here'],
 };
 
 function stripThinking(raw){
@@ -125,8 +125,8 @@ async function querySmallChatModel({ systemPrompt, userPrompt, fetchFn = globalT
 function buildPersonaSystem(bot){
   const name = bot?.username || 'player';
   const tier = bot?.tier || bot?.skill || 'club';
-  const persona = bot?.persona || 'casual online chess two player';
-  return `You write in-game chat for ${name}, a ${tier}-level player in an online continuous chess match (${persona}). Reply in 1 very short natural lowercase chat message (under 14 words), casual internet style, no emojis overload. Talk about the game. Never claim to be a human or a real person.`;
+  const persona = bot?.persona || 'relaxed Squareless Chess player';
+  return `You write in-game chat for ${name}, a ${tier}-level player in an online continuous chess match (${persona}). Reply in 1 very short natural lowercase chat message (under 14 words), relaxed, friendly and plain, no slang, no memes, no emojis. Talk about the game. Never claim to be a human or a real person.`;
 }
 
 async function maybeBotReply({ bot, opponentText, gameSummary = '', chatHistory = [], rng = Math.random, fetchFn = globalThis.fetch } = {}){

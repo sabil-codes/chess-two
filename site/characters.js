@@ -39,7 +39,7 @@
   // Emotes. perk '' is everyone's; the rest come with an emote pack. Parody characters add their own lines (see parody-lines.js).
   var EMOTES = [
     { id: 'wave', label: 'Wave', pose: 'wave', perk: '', icon: '\u{1F44B}' },
-    { id: 'gg', label: 'Good game', pose: 'thumbs', perk: '', icon: '\u{1F44D}', say: 'GG!' },
+    { id: 'gg', label: 'Good game', pose: 'thumbs', perk: '', icon: '\u{1F44D}', say: 'Good game!' },
     { id: 'think', label: 'Hmm', pose: 'think', perk: '', icon: '\u{1F914}' },
     { id: 'cheer', label: 'Cheer', pose: 'cheer', perk: '', icon: '\u{1F389}' },
     { id: 'dance', label: 'Dance', pose: 'dance', perk: 'emotes-hype', icon: '\u{1F57A}' },

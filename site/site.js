@@ -165,6 +165,10 @@
     return new Date(t).toLocaleDateString();
   };
 
+  // optional extras a player turns on at /extras, kept on this device: 'rivals' (the parody characters), 'jokes', 'tiers' (the first names of two tiers)
+  const EXTRAS = 'squareless-extras', extras = () => { try { return JSON.parse(localStorage.getItem(EXTRAS) || '{}') || {}; } catch (e) { return {}; } };
+  C2.extra = k => !!extras()[k];
+  C2.setExtra = (k, on) => { try { localStorage.setItem(EXTRAS, JSON.stringify({ ...extras(), [k]: !!on })); } catch (e) {} };
   C2.toast = text => {
     let el = document.querySelector('.toast');
     if (!el){ el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); document.body.append(el); }
@@ -233,7 +237,7 @@
   // Every section of the site in one place: More in the top bar and Menu on phones open it. A new page goes in here, and only
   // the busiest ones belong in the bar itself. A 1 marks a page only for someone signed in.
   const SECTIONS = [
-    ['Play', [['/play', 'Find a game'], ['/chess', 'Regular chess'], ['/tournaments', 'Tournaments'], ['/boss', 'Weekly boss'], ['/deep-fried', 'Deep Fried Chess'], ['/story', 'Story mode']]],
+    ['Play', [['/play', 'Find a game'], ['/chess', 'Regular chess'], ['/tournaments', 'Tournaments'], ['/boss', 'Weekly boss'], ['/story', 'Story mode']]],
     ['Train', [['/daily', 'Daily puzzle'], ['/puzzles', 'Puzzles'], ['/train', 'Your own games'], ['/learn', 'Strategy guide'], ['/analysis', 'Analysis board'], ['/rules', 'How to play']]],
     ['Compete', [['/leaderboard', 'Leaderboard'], ['/ladder', 'Season ladder'], ['/watch', 'Watch live'], ['/friends', 'Friends', 1]]],
     ['You', [['/account', 'Account', 1], ['/character', 'Avatar'], ['/shop', 'Shop'], ['/battlepass', 'Battle Pass']]],
@@ -258,7 +262,7 @@
   function footer(){
     let f = document.querySelector('footer.footer');
     if (!f){ f = document.createElement('footer'); f.className = 'footer'; document.body.append(f); }
-    f.innerHTML = `<div class="container foot"><a class="foot-brand" href="/">Squareless Chess</a><nav aria-label="More pages">${link('/rules', 'How to play')}${link('/leaderboard', 'Leaderboard')}${link('/ladder', 'Ladder')}${link('/tournaments', 'Tournaments')}${link('/learn', 'Strategy')}${link('/train', 'Training')}${link('/analysis', 'Analysis')}${link('/watch', 'Watch live')}${link('/boss', 'Weekly boss')}${link('/about', 'About')}${link('/privacy', 'Privacy')}</nav>`
+    f.innerHTML = `<div class="container foot"><a class="foot-brand" href="/">Squareless Chess</a><nav aria-label="More pages">${link('/rules', 'How to play')}${link('/leaderboard', 'Leaderboard')}${link('/ladder', 'Ladder')}${link('/tournaments', 'Tournaments')}${link('/learn', 'Strategy')}${link('/train', 'Training')}${link('/analysis', 'Analysis')}${link('/watch', 'Watch live')}${link('/boss', 'Weekly boss')}${link('/about', 'About')}${link('/privacy', 'Privacy')}${link('/extras', 'Extras')}</nav>`
       + `<p>* This site contains simulated players as a proof of concept.</p></div>`;
   }
 
@@ -370,8 +374,8 @@
     footer();
     { const s = document.createElement('script'); s.src = V('/lite.js'); document.head.append(s); } // the Low graphics switch in the footer, and the offer on a slow device
     await allIn; // what follows, and every page waiting on C2.ready, uses the other scripts
-    // (v4.6) a joke from the factory under a page's heading: <p data-bit="shop|story|battlepass"> (site/content-pack.js bits)
-    const B = window.SquarelessContent && window.SquarelessContent.bits;
+    // a joke under a page's heading: <p data-bit="shop|story|battlepass"> (site/content-pack.js bits), only when Extras has joke lines on
+    const B = C2.extra('jokes') && window.SquarelessContent && window.SquarelessContent.bits;
     for (const e of document.querySelectorAll('[data-bit]')){ const a = B && B[e.dataset.bit]; if (a && a.length) e.textContent = a[Math.floor(Math.random() * a.length)]; else e.hidden = true; }
     resolveUser(user);
     if (user) watchInvites(user);

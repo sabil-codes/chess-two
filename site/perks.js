@@ -6,15 +6,15 @@
 //   kind 'skin'     an avatar outfit skin (avatars.js SKINS); parody characters are skins
 //   kind 'gear'     an item for one avatar slot (avatars.js GEAR)
 //   kind 'bundle'   a board + piece kit + intro (+ skin) at a lower price; items: perk ids, or 'kit:<id>' for a kit
-// Everyone starts with an avatar (the Chud set), the four basic emotes, the Midnight Felt board and the Classic kit.
+// Everyone starts with an avatar (the Novice set), the four basic emotes, the Midnight Felt board and the Classic kit.
 ;(function(root, factory){
   if (typeof module === 'object' && typeof module.exports === 'object') module.exports = factory(require('./avatars.js'), require('./boards.js'));
   else root.ChessTwoPerks = factory(root.ChessTwoAvatars, root.ChessTwoBoards);
 })(typeof globalThis !== 'undefined' ? globalThis : this, function(A, B){
   'use strict';
   var PERKS = [
-    { id: 'emotes-hype', kind: 'emotes', name: 'Hype Emotes', price: 250, icon: '\u{1F57A}', blurb: 'Dance, Flex, Clap and Your move. For when the knight fork lands.' },
-    { id: 'emotes-salty', kind: 'emotes', name: 'Salty Emotes', price: 250, icon: '\u{1F926}', blurb: 'Facepalm, Shrug, Stomp and Nervous. For everything else.' },
+    { id: 'emotes-hype', kind: 'emotes', name: 'Celebration Emotes', price: 250, icon: '\u{1F57A}', blurb: 'Dance, Flex, Clap and Your move.' },
+    { id: 'emotes-salty', kind: 'emotes', name: 'Reaction Emotes', price: 250, icon: '\u{1F926}', blurb: 'Facepalm, Shrug, Stomp and Nervous.' },
     { id: 'emotes-dance', kind: 'emotes', name: 'Dance Floor', price: 350, icon: '\u{1F483}', blurb: 'Pawn Shuffle, Rook Robot, Knight Hop and Checkmate Groove: big full-body dances.' },
     { id: 'intro-curtain', kind: 'intro', name: 'Grand Curtain', price: 300, icon: '\u{1F3AD}', blurb: 'Velvet curtains part, a spotlight sweeps the stage, and your pieces take a bow on your board.' },
     { id: 'intro-meteor', kind: 'intro', name: 'Meteor Drop', price: 350, icon: '\u2604\uFE0F', blurb: 'Your pieces streak down from the sky and slam onto your board in a ring of sparks.' },

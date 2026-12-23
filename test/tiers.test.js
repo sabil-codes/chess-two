@@ -25,12 +25,12 @@ async function start(){
   return { ...a, base, client, user, game, ids, stop: () => new Promise(r => { server.close(r); server.closeAllConnections(); }) };
 }
 
-test('the ladder: Chud, Normie, Challenger, Master, then further titles, three divisions each, always climbing', () => {
-  assert.deepEqual(AV.TIERS.map(t => t.name), ['Chud', 'Normie', 'Challenger', 'Master', 'Grandmaster', 'Legend', 'Immortal']);
+test('the ladder: Novice, Club Player, Challenger, Master, then further titles, three divisions each, always climbing', () => {
+  assert.deepEqual(AV.TIERS.map(t => t.name), ['Novice', 'Club Player', 'Challenger', 'Master', 'Grandmaster', 'Legend', 'Immortal']);
   assert.equal(AV.STEPS.length, 1 + 6 * 3);
   for (let i = 1; i < AV.STEPS.length; i++) assert.ok(AV.STEPS[i].wins > AV.STEPS[i - 1].wins, AV.STEPS[i].label);
   let last = -1; for (let w = 0; w < 1200; w++){ const k = AV.rankOf(w); assert.ok(k.step >= last); last = k.step; assert.equal(k.tier, AV.tierFor(w)); if (k.next) assert.ok(k.next.wins > w); }
-  assert.equal(AV.rankOf(0).label, 'Chud'); assert.equal(AV.rankOf(1).label, 'Normie III'); assert.equal(AV.rankOf(5000).next, null);
+  assert.equal(AV.rankOf(0).label, 'Novice'); assert.equal(AV.rankOf(1).label, 'Club Player III'); assert.equal(AV.rankOf(5000).next, null);
 });
 
 test('every tier has its own clothes, colours and stance', () => {
@@ -55,7 +55,7 @@ test('a look is cleaned: pieces, colours and stances stop at the tier earned', (
 
 test('wins move you up, losses never down; trading wins with a friend stops counting', async () => {
   const t = await start(), c = await t.user('climber'); await t.user('buddy1'); await t.user('buddy2');
-  assert.equal((await c.get('/api/me/rank')).json.label, 'Chud');
+  assert.equal((await c.get('/api/me/rank')).json.label, 'Novice');
   const now = Date.now() + 1000;
   for (let i = 0; i < 10; i++) t.game('climber', 'buddy1', 'w', { at: now + i });
   assert.equal(winsOf(t.db, { id: t.ids.climber }), FARM_CAP, 'only so many a day against one player');

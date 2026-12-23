@@ -491,11 +491,11 @@
       "chapter": {
         "n": 0,
         "id": "rivals",
-        "label": "Boss round",
+        "label": "An extra",
         "title": "The Rivals",
         "era": "Open any time",
         "always": true,
-        "blurb": "Two rivals who say they are not rivals. Beat Checkcaru, then take on Magnum Carlton himself. Open from the start."
+        "blurb": "Two rivals who say they are not rivals. Beat Checkcaru, then take on Magnum Carlton himself. Turned on from the Extras page."
       },
       "opponents": [
         {

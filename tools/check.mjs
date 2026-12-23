@@ -607,7 +607,7 @@ async function siteCheck(chrome) {
       }
     } catch (e) { console.log('WARN chess-two site: the origins film could not be checked: ' + e.message); }
     await c.send('Page.navigate', { url: base + '/chess-two/?story=mahout' });
-    if (!await until(`!!(window.ChessTwo && ChessTwo.booted) && document.getElementById('name-b').textContent === 'Gaja Bigstep'`, BOOT)) errors.push('a story game did not set up its opponent: ' + await ev(`document.getElementById('name-b').textContent`));
+    if (!await until(`!!(window.ChessTwo && ChessTwo.booted) && document.getElementById('name-b').textContent === 'Gajan of Kannauj'`, BOOT)) errors.push('a story game did not set up its opponent: ' + await ev(`document.getElementById('name-b').textContent`));
     else {
       if (await ev(`document.getElementById('mode').value`) !== 'easy') errors.push('the first story opponent is not on the easy computer');
       if (await ev(`ChessTwo.G.pieces.length`) !== 30) errors.push('the first story match did not start without its queens');

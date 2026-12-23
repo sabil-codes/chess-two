@@ -8,7 +8,7 @@
     const C2 = root.C2, esc = C2.esc, S = root.SquarelessStory, $ = id => document.getElementById(id), qs = new URLSearchParams(location.search);
     const P = S && S.pack(), L = S ? S.ladder() : [];
     if (!L.length){ $('chapters').innerHTML = '<p class="muted">The story could not load. Reload the page to try again.</p>'; $('atlas').hidden = true; return; }
-    const K2 = root.ChessTwoKits, PK = root.ChessTwoPerks, rewardsOf = P.site.chapterRewards || {}, CH = P.story.chapters, ROAD = CH.filter(c => !c.always);
+    const K2 = root.ChessTwoKits, PK = root.ChessTwoPerks, rewardsOf = P.site.chapterRewards || {}, CH = P.story.chapters.filter(c => !c.always || (root.C2 && root.C2.extra('rivals')) || root.location.hash === '#' + c.id), ROAD = CH.filter(c => !c.always);
     const STILL = matchMedia('(prefers-reduced-motion: reduce)'), put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
     const artURL = id => { const A = root.SquarelessArt, e = A && A[id]; return e ? '/art/' + id + '.' + e : ''; };
     const face = id => artURL('portraits/' + id) || '/story/faces/' + id + '.webp', name = who => who === 'pada' ? 'Pada' : who === 'curator' ? S.find('curator').o.name : who === 'narrator' ? '' : who === 'player' ? (user ? user.username : 'You') : S.find(who) ? S.find(who).o.name : who;
@@ -42,7 +42,7 @@
     let sel = { ch: null, id: null };
     function rail(){
       $('rail').innerHTML = '<button type="button" class="stopch prologue" data-homecoming="play"><i>Prologue</i><b>Homecoming</b><span>A quiet scene, two minutes</span></button><button type="button" class="stopch prologue legend" data-origins="play"><i>A legend</i><b>Without End</b><span>Two brothers, two games, under four minutes</span></button>' + CH.slice().sort((a, b) => (a.always ? 99 : a.n) - (b.always ? 99 : b.n)).map(c => { const done = finished(c), open = chOpen(c), k = c.opponents.filter(o => isBeaten(o.id)).length;
-        return `<button type="button" class="stopch ${done ? 'done' : open ? 'open' : 'shut'}${sel.ch === c.id ? ' sel' : ''}" data-ch="${esc(c.id)}"><i>${esc(c.always ? 'Boss round' : c.era)}</i><b>${esc(c.title)}</b><span>${c.opponents.map((o, i) => `<u class="${isBeaten(o.id) ? 'y' : isOpen(o.id) ? 'o' : ''}"></u>`).join('')}</span></button>`; }).join('');
+        return `<button type="button" class="stopch ${done ? 'done' : open ? 'open' : 'shut'}${sel.ch === c.id ? ' sel' : ''}" data-ch="${esc(c.id)}"><i>${esc(c.always ? 'An extra' : c.era)}</i><b>${esc(c.title)}</b><span>${c.opponents.map((o, i) => `<u class="${isBeaten(o.id) ? 'y' : isOpen(o.id) ? 'o' : ''}"></u>`).join('')}</span></button>`; }).join('');
       const s = $('rail').querySelector('.sel') || $('rail').querySelector('.open'); if (s) $('rail').scrollTo({ left: s.offsetLeft - $('rail').clientWidth / 2 + s.offsetWidth / 2, behavior: STILL.matches ? 'auto' : 'smooth' });
     }
     // ---------------------------------------------------------------- the 3D world, or a drawn one

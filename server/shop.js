@@ -72,16 +72,15 @@ function perksOf(db, u){
 // Simulated players' tier comes from their own game history, so their outfits look earned.
 const botWins = u => Math.floor(((u.games_turns || 0) + (u.games_realtime || 0)) * 0.5);
 const botTier = u => AV.tierFor(botWins(u));
-// What everyone sees for this player: an avatar spec (site/avatars.js). Everyone has one: the Chud set to start,
+// What everyone sees for this player: an avatar spec (site/avatars.js). Everyone has one: the Novice set to start,
 // the tier their online wins earned, and only skins and gear they own.
 function buddyLook(db, u){
   if (!u) return null;
-  if (u.is_bot){ // simulated players: a look from their name, mostly in the Chud's tattered clothes;
-    // about one in four wears a parody character's skin, a few show off the outfit their rating has earned
+  if (u.is_bot){ // simulated players: a look from their name, mostly in the starting clothes; a few show off the outfit
+    // their rating has earned. Never a parody character: those are only for players who chose one
     const h = [...String(u.username)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
     const spec = AV.specFor(u.username, h % 5 === 1 ? botTier(u) : 0);
     spec.rank = AV.rankOf(botWins(u)).step;
-    if (h % 4 === 0) spec.skin = ['magnum', 'checkcaru', 'danny', 'ray'][(h >>> 3) % 4];
     return spec;
   }
   const owned = perksOf(db, u), wins = winsOf(db, u), max = AV.tierFor(wins);
