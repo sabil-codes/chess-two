@@ -128,7 +128,8 @@
       });
       // a held item waits on the hip while the gloves are on
       let item = null; const hg = av.handGear; if (hg && hg.children.length && B.pelvis) { item = { p: hg.parent, pos: hg.position.clone(), q: hg.quaternion.clone(), s: hg.scale.clone() }; const ws = new T.Vector3(); hg.getWorldScale(ws); B.pelvis.add(hg); const ps = new T.Vector3(); B.pelvis.getWorldScale(ps); hg.scale.copy(ws).divide(ps).multiplyScalar(.72); const wp = new T.Vector3().setFromMatrixPosition(B.thigh_l.matrixWorld); av.root.localToWorld(av.root.worldToLocal(wp).add(new T.Vector3(.075, .05, -.02))); hg.position.copy(B.pelvis.worldToLocal(wp)); const q = new T.Quaternion(); B.pelvis.getWorldQuaternion(q); hg.quaternion.copy(q.invert().multiply(new T.Quaternion().setFromEuler(new T.Euler(0, .4, Math.PI)))); }
-      return () => { made.forEach(([h, m, s]) => { h.remove(m); h.scale.setScalar(s); }); if (item) { item.p.add(hg); hg.position.copy(item.pos); hg.quaternion.copy(item.q); hg.scale.copy(item.s); } };
+      const hands = made.length === 2 && av.hands || []; hands.forEach(([m, n]) => m.geometry.setDrawRange(0, n)); // the fists inside the gloves aren't drawn
+      return () => { hands.forEach(([m]) => m.geometry.setDrawRange(0, Infinity)); made.forEach(([h, m, s]) => { h.remove(m); h.scale.setScalar(s); }); if (item) { item.p.add(hg); hg.position.copy(item.pos); hg.quaternion.copy(item.q); hg.scale.copy(item.s); } };
     }
 
     // ---------- effects ----------

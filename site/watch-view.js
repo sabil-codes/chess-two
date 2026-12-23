@@ -112,7 +112,7 @@
         if (window.C2LITE) return; if (window.C2Lite) await window.C2Lite.a3();
         const A3 = window.ChessTwoAvatar3D; if (!stage) stage = A3.createStage(window.THREE) || A3.pictureStage();
         if (game !== mine) return;
-        for (const n of ['w', 'b']){ const spec = game.buddies && game.buddies[n] || window.ChessTwoAvatars.specFor((n === 'w' ? game.white : game.black).username, 0); fight.av[n] = A3.build(window.THREE, spec, window.ChessTwoAvatars); }
+        for (const n of ['w', 'b']){ const spec = game.buddies && game.buddies[n] || window.ChessTwoAvatars.specFor((n === 'w' ? game.white : game.black).username, 0); fight.av[n] = A3.build(window.THREE, spec, window.ChessTwoAvatars, { light: true }); }
         fight.t0 = time;
       } catch (e) { console.warn('fighters', e); }
     }

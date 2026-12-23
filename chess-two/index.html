@@ -2680,7 +2680,7 @@ function avatarFor(n){
   const key = JSON.stringify(BUD[n]);
   if (!AVR[n] || AVR[n].key !== key){
     if (AVR[n]) try { AVR[n].av.dispose(); } catch (e) {}
-    try { AVR[n] = {key, av:A3.build(window.THREE, BUD[n], A)}; } catch (e) { AVR[n] = null; }
+    try { AVR[n] = {key, av:A3.build(window.THREE, BUD[n], A, {light:true})}; } catch (e) { AVR[n] = null; }
   }
   return AVR[n] && AVR[n].av;
 }

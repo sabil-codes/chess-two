@@ -319,7 +319,7 @@
     if (boss0) spec.boss = boss0;
     var root = new T.Group(), kit = toonKit(T), geos = [], G = function(g){ geos.push(g); return g; };
     var av = { T: T, root: root, spec: spec, tier: spec.tier, expr: '', ready: false, bones: null, rest: null, model: null, j: {},
-      idle: (spec.idle || (A && A.idleOf && !spec.skin && !spec.dye ? A.idleOf(spec.tier) : '')), posture: spec.skin ? .8 : (A ? A.TIERS[spec.tier].posture : .5), baseYaw: 0, voiceKey: voiceKey, morphs: [], face: {} };
+      idle: (spec.idle || (A && A.idleOf && !spec.skin && !spec.dye ? A.idleOf(spec.tier) : '')), posture: spec.skin ? .8 : (A ? A.TIERS[spec.tier].posture : .5), baseYaw: 0, voiceKey: voiceKey, morphs: [], face: {}, light: !!(o && o.light) }; // light: it is shown small (beside the board), so its hair has fewer, wider locks
     var done; av.whenReady = new Promise(function(ok){ done = ok; });
     av.pose = function(name, t, time){ animate(av, name, t || 0, time || 0); };
     av.setExpression = function(){}; // faces carry each character's own expression
@@ -383,6 +383,19 @@
     for (var i = 0; i < pos.count; i++){ v.fromBufferAttribute(pos, i); o.applyBoneTransform(i, v); v.applyMatrix4(o.matrixWorld);
       var k = hair ? clamp((v.distanceTo(c) - .092) / .1, 0, 1) : clamp((top - v.y) / Math.max(.02, top - hip + .02), 0, 1) * .3; w[i] = hair ? Math.pow(k, 1.3) : k * k; if (w[i] > .05) any = true; }
     geo.setAttribute('aSway', new T.BufferAttribute(w, 1)); return any || true;
+  }
+
+  // The hands are a third of the skin's triangles and can't be seen inside gloves. They go to the end of each mesh, so whoever
+  // puts gloves on (a full pair of the outfit's own here, boxing gloves in arena3d.js) draws only what comes before: av.hands is [[mesh, how much], ...]
+  function handsLast(T, av, G){
+    av.hands = []; var own = null, full = false; av.root.traverse(function(o){ if (o.name === 'look_glove') own = o; else if (o.isMesh && /fingernail/i.test((o.material && o.material.name) || '') && !o.visible) full = true; });
+    av.root.traverse(function(o){ if (!o.isSkinnedMesh || !o.visible || !o.geometry.index || !(o === own || /^Human\.(body|fingernails)/i.test(o.material.name))) return;
+      var g = o.geometry, ix = g.index, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, isHand = o.skeleton.bones.map(function(b){ return /^(hand|index|middle|ring|pinky|thumb)_/.test(b.name); }), n = si.count, H = new Uint8Array(n), i, k, a = [], b = [];
+      for (i = 0; i < n; i++){ var w = 0, all = 0; for (k = 0; k < 4; k++){ var q = sw.getComponent(i, k); all += q; if (isHand[si.getComponent(i, k)]) w += q; } H[i] = w > .97 * all ? 1 : 0; }
+      for (i = 0; i < ix.count; i += 3){ var x = ix.getX(i), y = ix.getX(i + 1), z = ix.getX(i + 2); (H[x] && H[y] && H[z] ? b : a).push(x, y, z); }
+      if (!b.length) return; var g2 = new T.BufferGeometry(); for (var name in g.attributes) g2.setAttribute(name, g.attributes[name]); g2.morphAttributes = g.morphAttributes; g2.morphTargetsRelative = g.morphTargetsRelative;
+      if (own && full && o !== own){ g2.setIndex(a); o.geometry = G(g2); if (!a.length) o.visible = false; return; }
+      g2.setIndex(a.concat(b)); o.geometry = G(g2); av.hands.push([o, a.length]); });
   }
 
   // put a loaded glTF into an avatar: copy it, scale it, find its bones, dye it for the tier, add gear
@@ -450,9 +463,12 @@
     // (overnight) the face's shape keys (smile, frown, open, browsUp: tools/avatars/faces.mjs), on the body, lashes and brows
     av.morphs = []; model.traverse(function(o){ if (o.morphTargetDictionary && o.morphTargetInfluences) av.morphs.push(o); });
     holder.updateMatrixWorld(true);
-    av.lag = lag; av.lagK = k; av.light = MODEL_DIR === 'avatars3d/m/'; // the looks' own hair and capes trail the same way
+    av.lag = lag; av.lagK = k; av.light = av.light || MODEL_DIR === 'avatars3d/m/'; // the looks' own hair and capes trail the same way
     if (GLOBAL.ChessTwoLooks) try { GLOBAL.ChessTwoLooks.dress(T, av, model, spec, A); } catch (e) { if (typeof console !== 'undefined') console.error('avatar look', e); }
     if (av.looks) av.root.traverse(function(o){ if (o.isMesh && o.material) [].concat(o.material).forEach(function(m){ ownShine(T, m); }); });
+    handsLast(T, av, G);
+    // skin, eyes, shoes and whole garments are closed: nobody sees their inner side, so it isn't drawn (avatar-looks.js does the same for what it makes)
+    model.traverse(function(o){ var m = o.isMesh && o.material; if (m && !m.transparent && m.side === T.DoubleSide && /^Human\.(body|lips|ears|fingernails|high.?poly|shoes|\w*suit|\w*pants|\w*shirt)/i.test(m.name)) m.side = m.shadowSide = T.FrontSide; });
     // drawn from the outside in, so that what a coat covers is never coloured in
     av.root.traverse(function(o){ if (o.isMesh && !(o.material && o.material.transparent)) o.renderOrder = /look_(under|shirt|tee|crew|plain|legs|mail)$/.test(o.name) ? -1 : /^look_/.test(o.name) ? -2 : 0; });
     var g = spec.gear || {};
@@ -809,6 +825,10 @@
       if (ctl.q === 3) ctl.q = 2; else if (ctl.scale > .75) ctl.scale = .7; else if (ctl.q > 0) ctl.q--; else { stage.halfRate = true; return; }
       arena.setQuality(ctl.q);
     }
+    // the same for one player on its own: a page that keeps drawing it late gets fewer shadow frames, then fewer pixels, then no shadow
+    var one = { level: 0, slow: 0, n: 0, last: 0 };
+    function paceOne(){ var now = nowMs(), d = now - one.last; one.last = now; if (d > 250 || d < 4) return; // a still picture, or two players in turn
+      one.slow = one.slow * .96 + (d > 28 ? .04 : 0); if (++one.n < 75 || one.slow < .6 || one.level > 2) return; one.n = 0; one.slow = 0; one.level++; }
     var waiting = [];
     var stage = {
       renderer: renderer, scene: scene, BATTLE: BATTLE, fight: null, arena: null, halfRate: false, quality: ctl,
@@ -819,16 +839,16 @@
         o = o || {};
         waitFor(av, function(){ stage.draw(ctx, w, h, av, o); }); // pages that draw only once still get a picture
         if (!av.ready){ (PICS || (PICS = pictureStage())).draw(ctx, w, h, av, o); return; } // its picture until the 3D model is in (or if it can't load)
-        size(w, h);
+        paceOne(); var dpr0 = dpr; dpr = dpr0 * (one.level > 1 ? .75 : 1); size(w, h); dpr = dpr0;
         // 'back': you, turned toward the board on your right; 'front': your opponent, facing you a little turned
         av.baseYaw = o.yaw !== undefined ? o.yaw : o.view === 'back' ? BACK_YAW : -.35;
         animate(av, o.name || 'idle', o.t || 0, o.time || 0);
         av.root.position.set(o.x || 0, 0, 0); shadow.position.x = o.x || 0; shadow.visible = true; floorGroup.visible = false;
-        hemi.intensity = LIGHT.single.sky * PI; key.intensity = LIGHT.single.key * PI; fill.intensity = LIGHT.single.fill * PI; rim.intensity = LIGHT.single.rim * PI; key.castShadow = catcher.visible = true; shadowed(av, true); spots.forEach(function(L){ L.visible = false; });
+        hemi.intensity = LIGHT.single.sky * PI; key.intensity = LIGHT.single.key * PI; fill.intensity = LIGHT.single.fill * PI; rim.intensity = LIGHT.single.rim * PI; key.castShadow = catcher.visible = one.level < 3; shadow.material.opacity = one.level < 3 ? .7 : 1; shadowed(av, true); spots.forEach(function(L){ L.visible = false; });
         var zm = o.zoom ? clamp(o.zoom, 0, 1) : 0; // 1: the head and shoulders, for picking a face
         cam.fov = 26 - 15 * zm; cam.aspect = w / h; cam.position.set(0, .6 + .30 * zm, 2.45 - .35 * zm); cam.lookAt(0, .5 + .365 * zm, 0); cam.updateProjectionMatrix();
-        // the shadow is drawn every other frame while the same player is shown: it can't be seen, and it saves a tenth of the work
-        var key2 = av.baseYaw + '|' + w, again = stage._sh === av && stage._sk === key2 && (stage._sn = !stage._sn); stage._sh = av; stage._sk = key2; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = !again;
+        // the shadow is drawn every third frame while the same player is shown: it can't be seen, and it saves a tenth of the work
+        var key2 = av.baseYaw + '|' + w, again = stage._sh === av && stage._sk === key2 && (stage._sn = ((stage._sn || 0) + 1) % (one.level > 0 ? 6 : 3)) > 0; stage._sh = av; stage._sk = key2; if (!again) stage._sn = 0; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = !again && one.level < 3;
         var parent = av.root.parent; scene.add(av.root); renderer.render(scene, cam); renderer.shadowMap.autoUpdate = true; scene.remove(av.root); if (parent) parent.add(av.root);
         av.root.position.set(0, 0, 0); shadow.position.x = 0;
         ctx.clearRect(0, 0, w, h); ctx.drawImage(canvas, 0, 0, w, h);

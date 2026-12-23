@@ -340,7 +340,26 @@
     var add = function(i){ if (map[i] !== undefined) return map[i]; var d = thick(i, src), q = i * 3, k = g.p.length / 3; g.p.push(src.p[q] + src.n[q] * d, src.p[q + 1] + src.n[q + 1] * d, src.p[q + 2] + src.n[q + 2] * d);
       g.n.push(src.n[q], src.n[q + 1], src.n[q + 2]); g.part.push(setPart ? setPart(src.part[i], i) : src.part[i]); g.w.push(src.w[i]); return map[i] = k; };
     for (var t = 0; t < src.tri.length; t += 3){ var a = src.tri[t], b = src.tri[t + 1], c = src.tri[t + 2]; if (keep(a) && keep(b) && keep(c)) g.tri.push(add(a), add(b), add(c)); }
-    return g.tri.length ? skinned(T, L, g, mat, name) : null;
+    var m = g.tri.length ? skinned(T, L, g, mat, name) : null; if (m) m.userData.shell = 1; return m;
+  }
+  // Drawing the inside of clothes, skin and shoes took a third of a player's drawing time, and it shows only at a cuff or a collar.
+  // So closed parts draw their front sides alone, and get a short lining: the triangles next to an open edge once more, turned round.
+  function lining(T, geo){
+    var P = geo.attributes.position, ix = geo.index.array, id = new Int32Array(P.count), at = new Map(), i, j, e = new Map(), n = 0;
+    for (i = 0; i < P.count; i++){ var key = Math.round(P.getX(i) * 8e3) + ',' + Math.round(P.getY(i) * 8e3) + ',' + Math.round(P.getZ(i) * 8e3); j = at.get(key); if (j === undefined) at.set(key, j = n++); id[i] = j; } // points doubled along a seam are one
+    var edge = function(a, b){ return a < b ? a * n + b : b * n + a; };
+    for (i = 0; i < ix.length; i += 3) for (j = 0; j < 3; j++){ var k = edge(id[ix[i + j]], id[ix[i + (j + 1) % 3]]); e.set(k, (e.get(k) || 0) + 1); }
+    var near = new Uint8Array(n), open = false; e.forEach(function(c, q){ if (c === 1){ near[Math.floor(q / n)] = near[q % n] = 1; open = true; } }); if (!open) return geo;
+    for (var ring = 0; ring < 3; ring++){ var more = []; for (i = 0; i < ix.length; i += 3) if (near[id[ix[i]]] || near[id[ix[i + 1]]] || near[id[ix[i + 2]]]) more.push(id[ix[i]], id[ix[i + 1]], id[ix[i + 2]]); if (ring < 2) more.forEach(function(q){ near[q] = 1; }); }
+    var tri = [], map = new Map(), list = [], turn = function(v){ var q = map.get(v); if (q === undefined){ map.set(v, q = P.count + list.length); list.push(v); } return q; };
+    for (i = 0; i < ix.length; i += 3) if (near[id[ix[i]]] && near[id[ix[i + 1]]] && near[id[ix[i + 2]]]) tri.push(turn(ix[i]), turn(ix[i + 2]), turn(ix[i + 1]));
+    var g2 = new T.BufferGeometry(); for (var name in geo.attributes){ var A = geo.attributes[name], z = A.itemSize, arr = new A.array.constructor((P.count + list.length) * z), s = name === 'normal' ? -1 : 1; arr.set(A.array.subarray(0, P.count * z)); list.forEach(function(v, q){ for (var c = 0; c < z; c++) arr[(P.count + q) * z + c] = A.array[v * z + c] * s; }); g2.setAttribute(name, new T.BufferAttribute(arr, z, A.normalized)); }
+    g2.setIndex(Array.from(ix).concat(tri)); return g2;
+  }
+  function frontOnly(T, L){
+    var by = new Map(); L.group.traverse(function(o){ if (!o.isMesh || !o.material || o.material.side !== T.DoubleSide) return; var u = by.get(o.material); if (!u) by.set(o.material, u = []); u.push(o); });
+    by.forEach(function(u, m){ if (m.transparent || !u.every(function(o){ return o.userData.shell; })) return; m.side = m.shadowSide = T.FrontSide;
+      u.forEach(function(o){ var g = lining(T, o.geometry); if (g !== o.geometry){ o.geometry = g; L.geos.push(g); } }); });
   }
   // a tube round a limb: rings from t0 to t1 along the joints J, as wide as the body there plus thick(t, angle)
   function tube(T, L, src, J, t0, t1, rings, seg, pick, thick, weights, mat, name, partFn){
@@ -365,7 +384,7 @@
     for (i = 0; i < rings; i++) for (j = 0; j < seg; j++){ var q0 = i * (seg + 1) + j, q1 = q0 + seg + 1; g.tri.push(q0, q1, q0 + 1, q0 + 1, q1, q1 + 1); }
     // faces look outward, or the tube would throw its own shadow on itself
     { var qa = g.tri[0] * 3, qb = g.tri[1] * 3, qc = g.tri[2] * 3, e1 = [0, 1, 2].map(function(k){ return g.p[qb + k] - g.p[qa + k]; }), e2 = [0, 1, 2].map(function(k){ return g.p[qc + k] - g.p[qa + k]; }), nn = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]], oo = [0, 1, 2].map(function(k){ return g.p[qa + k] - F[0].c[k]; }); if (nn[0] * oo[0] + nn[1] * oo[1] + nn[2] * oo[2] < 0) for (i = 0; i < g.tri.length; i += 3){ var sw = g.tri[i]; g.tri[i] = g.tri[i + 1]; g.tri[i + 1] = sw; } }
-    var m = skinned(T, L, g, mat, name); fixSeam(m.geometry, rings, seg); return m;
+    var m = skinned(T, L, g, mat, name); fixSeam(m.geometry, rings, seg); m.userData.shell = 1; return m;
   }
   function fixSeam(geo, rings, seg){ var n = geo.attributes.normal; for (var i = 0; i <= rings; i++){ var a = i * (seg + 1), b = a + seg, x = n.getX(a) + n.getX(b), y = n.getY(a) + n.getY(b), z = n.getZ(a) + n.getZ(b), l = Math.hypot(x, y, z) || 1; n.setXYZ(a, x / l, y / l, z / l); n.setXYZ(b, x / l, y / l, z / l); } }
   var armWeights = function(s){ return function(t){ var u = 1 - smooth(.8, 1.2, t), h = smooth(1.8, 2.15, t), l = 1 - u - h, c = t < .12 ? (.12 - t) * 2.2 : 0; return [['upperarm_' + s, u * (1 - c)], ['lowerarm_' + s, Math.max(0, l)], ['hand_' + s, h], ['clavicle_' + s, u * c]]; }; };
@@ -888,13 +907,14 @@ shirtCollar(T, L, S, C.top[1]);
         strip(PP, NN, .0072 * (.8 + .4 * rnd()), rnd()); }
       else { var br = R * .40, bc = [tp[0] + out[0] * br * .72, tp[1] + out[1] * br * .72, tp[2] + out[2] * br * .72], e1 = [1, 0, 0], e2 = [0, out[2], -out[1]]; for (i = 0; i < 26; i++){ var lat = lerp(-1.25, 1.3, (i + .5) / 26), aa = i * 2.4, PB = [], NB = []; for (j = 0; j <= 8; j++){ var ang = aa + j * .34, la = lat + .16 * Math.sin(j * .5 + i), cl = Math.cos(la), sl2 = Math.sin(la), nv = [0, 1, 2].map(function(c){ return (e1[c] * Math.cos(ang) + e2[c] * Math.sin(ang)) * cl + out[c] * sl2; }); NB.push(nv); PB.push([bc[0] + nv[0] * br, bc[1] + nv[1] * br, bc[2] + nv[2] * br]); } strip(PB, NB, .0078, rnd(), true); } }
       var bandG = new T.TorusGeometry(H.style === 'bun' ? R * .27 : .0098, .0034, 8, 18); var bq = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(out[0], out[1], out[2])); bandG.applyQuaternion(bq); if (!cut || H.style === 'ponytail') rigid(T, L, 'head', bandG, fabric(T, L, 'plain', ['#1b1b1f']), tp[0] + out[0] * .004, tp[1] + out[1] * .004, tp[2] + out[2] * .004); }
-    var mesh = skinned(T, L, g, locks(T, L, H.hex, cut), 'hair'); mesh.geometry.setAttribute('aTan', new T.BufferAttribute(new Float32Array(g.tan), 3)); mesh.name = 'look_hair';
+    var mesh = skinned(T, L, g, locks(T, L, H.hex, cut, !!st.hang), 'hair'); mesh.geometry.setAttribute('aTan', new T.BufferAttribute(new Float32Array(g.tan), 3)); mesh.name = 'look_hair';
     S.hairP = g.p; M.hair.forEach(function(o){ o.visible = false; });
   }
   // the hair's own shine: each lock takes the light along its length (two bands, one tinted), is darker at the roots and
   // inside, and is made of fine strands that differ a little
-  function locks(T, L, hex, cut){
-    var m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .62, metalness: 0, side: T.DoubleSide }); m.envMapIntensity = .3; m.name = 'Look.hair'; m.userData.ownEnv = '0.40';
+  // Hair that hangs shows its inner side round the face; hair that lies on the skull doesn't, so there only its outside is drawn.
+  function locks(T, L, hex, cut, hang){
+    var m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .62, metalness: 0, side: hang ? T.DoubleSide : T.FrontSide, shadowSide: T.DoubleSide }); m.envMapIntensity = .3; m.name = 'Look.hair'; m.userData.ownEnv = '0.40';
     var U = { uHairC: { value: hex3(T, hex) }, uCut: { value: cut || new T.Vector4(0, 1, 0, 99) }, uLag: L.lag, uLagK: L.lagK, uHeadC: L.headC };
     m.onBeforeCompile = function(sh){ for (var k in U) sh.uniforms[k] = U[k];
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPart; attribute vec3 aTan; varying vec4 vPart; varying vec3 vRest, vTan; uniform vec3 uLag, uHeadC; uniform float uLagK;')
@@ -918,7 +938,22 @@ shirtCollar(T, L, S, C.top[1]);
   }
 
   // ---------------------------------------------------------------- putting a look on
-  function dress(T, av, model, spec, A){
+  function dress(T, av, model, spec, A){ clothe(T, av, model, spec, A); if (av.looks && av.looks.group){ onePart(T, av.looks, av.lk); frontOnly(T, av.looks); } }
+  // buttons, plates, buckles and stars: those that look the same become one mesh, each point tied to the bone its part sat on, so
+  // a Legend's armour costs a few draws and not thirty
+  function onePart(T, L, lk){
+    var by = new Map(), own = lk && lk.crown && lk.crown.m, boneOf = new Map(), v = new T.Vector3(), N = new T.Matrix3(), M = new T.Matrix4(); for (var b in L.bones) boneOf.set(L.bones[b], b);
+    L.parts.forEach(function(o){ var m = o.material; if (o === own || lk && lk.orbit && lk.orbit.indexOf(o) >= 0 || m.name !== 'Look.plain' || m.transparent || !boneOf.has(o.parent) || o.children.length) return;
+      var U = m.lookU, c = U.uC.value[0], id = [c.x, c.y, c.z, U.uVar.value, U.uSway.value, m.userData.ownEnv, m.side].join(); if (!by.has(id)) by.set(id, []); by.get(id).push(o); });
+    by.forEach(function(list){ if (list.length < 2) return; var g = { p: [], n: [], part: [], w: [], tri: [] };
+      list.forEach(function(o){ var bone = boneOf.get(o.parent), geo = o.geometry, p = geo.attributes.position, n = geo.attributes.normal, a = geo.attributes.aPart, at = g.p.length / 3, i, w = [[bone, 1]];
+        o.updateMatrix(); M.copy(L.boneInv[bone]).invert().multiply(o.matrix); N.getNormalMatrix(M);
+        for (i = 0; i < p.count; i++){ v.fromBufferAttribute(p, i).applyMatrix4(M); g.p.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(N).normalize(); g.n.push(v.x, v.y, v.z); g.part.push(a ? [a.getX(i), a.getY(i), a.getZ(i), a.getW(i)] : [0, 0, 0, 0]); g.w.push(w); }
+        if (geo.index) for (i = 0; i < geo.index.count; i++) g.tri.push(at + geo.index.getX(i)); else for (i = 0; i < p.count; i++) g.tri.push(at + i);
+        o.parent.remove(o); L.parts.splice(L.parts.indexOf(o), 1); });
+      skinned(T, L, g, list[0].material, 'parts'); });
+  }
+  function clothe(T, av, model, spec, A){
     var bones = av.bones, need = ['pelvis', 'spine_02', 'spine_03', 'neck_01', 'head', 'upperarm_l', 'lowerarm_l', 'hand_l', 'thigh_l', 'calf_l', 'foot_l', 'upperarm_r', 'lowerarm_r', 'hand_r', 'thigh_r', 'calf_r', 'foot_r'];
     if (typeof document === 'undefined' || !need.every(function(n){ return bones[n]; })) return;
     var L = av.looks = { av: av, mats: [], geos: [], texs: [], parts: [], loose: [], bones: bones, rest: {}, time: { value: 0 }, lag: av.lag || { value: new T.Vector3() }, lagK: { value: av.lagK || 0 }, headC: { value: new T.Vector3() }, legPts: { value: [0, 0, 0, 0, 0, 0].map(function(){ return new T.Vector3(); }) }, hipM: { value: new T.Matrix3() }, identity: new T.Matrix4() };
