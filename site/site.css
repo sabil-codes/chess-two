@@ -313,8 +313,6 @@ select.input option{background:var(--panel-solid);color:var(--ink)}
 @keyframes skel{from{background-position:100% 0}to{background-position:0 0}}
 @media (prefers-reduced-motion:reduce){.skel{animation:none}}
 /* a loading line: three quiet dots before the words */
-/* while a page waits for what it lists, its footer stays below the screen, so nothing visible jumps when the list comes */
-main:has(.loading8,#card:empty,#list:empty,#climb:empty){min-height:100dvh}
 main:has(#climb:empty) .cc{visibility:hidden} /* the avatar page: what comes in above it would push it down */
 .loading8{display:flex;align-items:center;gap:12px}
 .loading8::before{content:"";width:6px;height:6px;margin-right:22px;border-radius:50%;background:var(--brass);flex:none;

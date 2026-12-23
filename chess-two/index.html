@@ -2572,11 +2572,12 @@ if ('IntersectionObserver' in window) new IntersectionObserver(es => { battleSee
 let battleAcc = 1, budTime = 0, emoteAt = 0, rival = null, MY_AV = null, AVSTAGE = LITE ? false : null, AVLOAD = null;
 const AVR = {w:null, b:null}; // built 3D avatars: {key, av}
 const CHS = () => window.ChessTwoCharacters, PLS = () => window.ChessTwoParodyLines, AVS = () => window.ChessTwoAvatars;
-const SHOW = ['intros.js','avatar3d.js','fight-sfx.js','art/index.js'], partsIn = new Set(); // what low graphics leaves out until it is turned off
+const SHOW = ['intros.js','avatar3d.js','fight-sfx.js','art/index.js'], partsIn = new Set(); let AVWAIT = true; // AVWAIT: avatars.js isn't here yet; SHOW is what low graphics leaves out until it is turned off
 function partScript(f){
   if (partsIn.has(f)) return; partsIn.add(f);
   const sc = document.createElement('script');
-  sc.src = ASSET(f); sc.onload = () => { storyInit(); setupInit(); posInit(); buddyRefresh(); applyBoard(); }; sc.onerror = () => {};
+  sc.src = ASSET(f); if (f === 'avatars.js') sc.addEventListener('error', () => { AVWAIT = false; buddyRefresh(); });
+  sc.onload = () => { if (f === 'avatars.js') AVWAIT = false; storyInit(); setupInit(); posInit(); buddyRefresh(); applyBoard(); }; sc.onerror = () => {};
   document.head.appendChild(sc);
 }
 ['calls.js','challenge.js','avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','fight-sfx.js','voices.js','story.js','music.js','sound-panel.js','art/index.js','after-game.js','watch-share.js','game-setup.js','game-record.js'].concat(POS_ASKED ? ['record.js'] : []).forEach(f => {
@@ -2612,8 +2613,9 @@ function buddyRefresh(){
   for (const n of ['w','b']){ el('buddy-'+n).hidden = el('bmini-'+n).hidden = !BUD[n]; if (!BUD[n]) BEM[n] = null; }
   // the tier and title under each name, in games against other players
   for (const n of ['w','b']){ const b = BUD[n], k = A && b && b.rank && (NET || n === mySide()) ? A.STEPS[b.rank] : null, t = k && b.title && A.titleMap[b.title]; el('rank-'+n).hidden = !k; if (k) el('rank-'+n).textContent = k.label+(t ? ' \u00b7 '+t.name : ''); }
-  el('battle').hidden = LITE || AVSTAGE === false || !(BUD.w || BUD.b);
-  document.body.classList.toggle('avs', !!(BUD.w || BUD.b) && AVSTAGE !== false); // room for the avatar column (none without WebGL)
+  // room for the avatar column (none without WebGL). The website keeps it from the start, so until avatars.js is here it stays as it was
+  const room = !A && AVWAIT ? document.body.classList.contains('avs') && !LITE : !LITE && AVSTAGE !== false && !!(BUD.w || BUD.b);
+  el('battle').hidden = !room; document.body.classList.toggle('avs', room);
   el('rival-wrap').hidden = st.mode === 'pvp' || !!NET || !!STORY || !(RIVAL || extra('rivals'));
   el('rival').value = RIVAL;
   const note = el('parody-note');
