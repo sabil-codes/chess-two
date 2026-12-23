@@ -20,6 +20,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js" defer></script>
+<script src="/social.js" defer></script>
 <title>Ladder · Squareless Chess</title>
 <style>
 .ld-top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:20px;margin-top:20px;align-items:stretch}
@@ -56,6 +57,7 @@
   <div class="seg" id="ld-seg" style="margin-top:22px"><button type="button" data-mode="turns" aria-pressed="true">Turn-based</button><button type="button" data-mode="realtime" aria-pressed="false">Real-time</button></div>
   <div class="ld-top" id="ld-top"><div class="card"><p class="muted loading8">Loading…</p></div></div>
   <div class="card" id="ld-table" style="margin-top:20px" hidden></div>
+  <div class="card" id="ld-friends" style="margin-top:20px" hidden></div>
   <div class="card" id="ld-rivals" style="margin-top:20px" hidden></div>
   <section style="margin-top:36px"><h3>How the ladder works</h3><div class="ld-how">
     <div class="card"><b>Wins move you up faster</b><p>A win pays 17 to 40 points and a loss costs 6 to 26, depending on your rating. 100 points is one division, and three divisions make a tier.</p></div>
@@ -90,9 +92,14 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
     if (!user) return;
     let r; try { r = (await C2.api('/api/rivals')).rivals; } catch (e) { return; }
     const el = $('ld-rivals'); el.hidden = !r.length; if (!r.length) return;
-    el.innerHTML = `<h3>Your rivals</h3><p class="muted" style="margin:6px 0 10px">The people you have played most.</p><div class="people">${r.map(x => { const s = x.score, lead = s.w - s.l;
-      return `<div class="person"><a class="who" href="/u?name=${encodeURIComponent(x.username)}">${C2.avatar(x)}${C2.flag(x.country)} <span>${esc(x.username)}</span></a><span class="elo" title="Your wins and theirs${s.d ? `, ${s.d} drawn` : ''}">${s.w} \u2013 ${s.l}</span><span class="pill ld-hide${lead > 0 ? ' win' : ''}">${lead > 0 ? 'You lead' : lead < 0 ? 'They lead' : 'All square'}</span><div class="acts"><button class="btn sm" data-chal="${esc(x.username)}">Challenge</button></div></div>`; }).join('')}</div>`;
-    el.addEventListener('click', e => { const b = e.target.closest('[data-chal]'); if (b) C2.challenge(b.dataset.chal); });
+    el.innerHTML = `<h3>Your rivals</h3><p class="muted" style="margin:6px 0 10px">The people you have played most. Challenge sends ${esc(C2Social.quickText())}.</p><div>${r.map(x => { const s = x.score, lead = s.w - s.l;
+      return C2Social.row(x, { line: `<b style="color:var(--ink)">${s.w} \u2013 ${s.l}</b>${s.d ? `, ${s.d} drawn` : ''}. ${lead > 0 ? 'You lead' : lead < 0 ? 'They lead' : 'All square'}`, acts: C2Social.button('challenge', x.username, 'Challenge') }); }).join('')}</div>`;
+  }
+  // where your friends stand this season, whoever has played a rated game in it (server/people.js)
+  async function friends(){
+    const el = $('ld-friends'); if (!user) return; const m = mode; let d; try { d = await C2.api('/api/friends/board?mode=' + m); } catch (e) { return; } if (m !== mode) return;
+    const rows = d.rows.filter(x => x.rank).sort((a, b) => b.rank.lp - a.rank.lp), others = rows.some(x => !x.me); el.hidden = !others; if (!others) return;
+    el.innerHTML = `<h3 style="margin-bottom:14px">You and your friends</h3><table class="table"><thead><tr><th>#</th><th>Player</th><th>Division</th><th class="r">Points</th><th></th></tr></thead><tbody>${rows.map((x, i) => `<tr class="${x.me ? 'me' : ''}"><td class="rank${i < 3 ? ' top' : ''}">${i + 1}</td><td><a class="nm" href="/u?name=${encodeURIComponent(x.username)}">${esc(x.username)}</a></td><td>${chip(x.rank)}</td><td class="r">${x.rank.need ? x.rank.into : x.rank.into + ' LP'}</td><td class="r ld-hide">${x.me ? '' : C2Social.button('challenge', x.username, 'Challenge')}</td></tr>`).join('')}</tbody></table>`;
   }
   async function load(){
     for (const b of $('ld-seg').children) b.setAttribute('aria-pressed', String(b.dataset.mode === mode));
@@ -103,8 +110,8 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
     $('ld-top').innerHTML = me(d); table(d);
     if (d.paid.length){ C2.setCoins(d.coins); C2.toast(d.paid.map(p => `Season ${p.season}: you reached ${p.label}. +${p.coins} Coins`).join(' \u00B7 ')); }
   }
-  $('ld-seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; mode = b.dataset.mode; history.replaceState(null, '', '?mode=' + mode); load(); });
-  load(); rivals();
+  $('ld-seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; mode = b.dataset.mode; history.replaceState(null, '', '?mode=' + mode); load(); friends(); });
+  load(); friends(); rivals();
 }));
 </script>
 </body>

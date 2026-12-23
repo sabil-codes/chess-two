@@ -20,6 +20,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js" defer></script>
+<script src="/social.js" defer></script>
 <title>Leaderboard · Squareless Chess</title>
 <style>
 /* the top three */
@@ -37,6 +38,7 @@
 .pod.p2{--m:#c9d3dc}.pod.p2 .step{height:76px}
 .pod.p3{--m:#d4925a}.pod.p3 .step{height:56px}
 .lb-who{display:inline-flex;align-items:center;gap:10px;vertical-align:middle}
+.lb-pick{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
 @media (max-width:640px){.lb-who{gap:7px}.lb-who .avatar{display:none}}
 </style>
 </head>
@@ -47,29 +49,34 @@
     <h1 class="title">Top players</h1>
     <p class="muted">Ratings update after every ranked game. For this season’s climb, see <a href="/ladder" style="color:var(--brass-2)">the ladder</a>.</p>
   </div>
-  <div class="seg" style="margin-top:24px">
+  <div class="lb-pick"><div class="seg" id="lb-who" role="group" aria-label="Who is on the list" hidden><button type="button" data-who="all" aria-pressed="true">Everyone</button><button type="button" data-who="friends" aria-pressed="false">Friends</button></div>
+  <div class="seg" id="lb-mode">
     <button data-mode="turns" aria-pressed="true">Turn-based</button>
     <button data-mode="realtime" aria-pressed="false">Real-time</button>
     <button data-mode="chess" aria-pressed="false">Regular chess</button>
-  </div>
+  </div></div>
   <div class="card" style="margin-top:20px" id="card"></div>
 </main>
 <script>
 addEventListener('DOMContentLoaded', () => C2.ready(user => {
   const card = document.getElementById('card');
-  const seg = document.querySelector('.seg');
+  const seg = document.getElementById('lb-mode'), who = document.getElementById('lb-who');
   const btns = seg.querySelectorAll('button');
   const params = new URLSearchParams(location.search);
-  let mode = ['realtime', 'chess'].includes(params.get('mode')) ? params.get('mode') : 'turns';
+  let mode = ['realtime', 'chess'].includes(params.get('mode')) ? params.get('mode') : 'turns', friends = !!user && params.get('who') === 'friends';
+  who.hidden = !user;
 
   function updateButtons() {
+    for (const b of who.children) b.setAttribute('aria-pressed', String((b.dataset.who === 'friends') === friends));
     btns.forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode ? 'true' : 'false'));
   }
 
   function fetchLeaderboard() {
     updateButtons();
     card.innerHTML = '<p class="muted loading8">Loading…</p>';
-    C2.api(mode === 'chess' ? '/api/chess/leaderboard' : '/api/leaderboard?mode=' + mode).then(render).catch(showError);
+    const asked = mode + friends, now = f => x => { if (asked === mode + friends) f(x); }; // a quick second press wins
+    if (friends) return C2.api('/api/friends/board?mode=' + mode).then(now(renderFriends)).catch(now(showError));
+    C2.api(mode === 'chess' ? '/api/chess/leaderboard' : '/api/leaderboard?mode=' + mode).then(now(render)).catch(now(showError));
   }
 
   function render(rows) {
@@ -100,6 +107,13 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
     });
   }
 
+  // you and your friends: the same rating, a table small enough to climb
+  function renderFriends(d) {
+    if (d.rows.length < 2){ card.innerHTML = '<div class="empty"><b>Your own table starts with one friend</b><p>Send someone your link and see who is ahead.</p><button class="btn primary" type="button" data-so="share">Invite a friend</button></div>'; return; }
+    let n = 0;
+    card.innerHTML = '<table class="table"><thead><tr><th>Rank</th><th>Player</th><th class="r">Rating</th><th class="r hs">' + (mode === 'chess' ? 'Games' : 'This season') + '</th><th></th></tr></thead><tbody>' + d.rows.map(r => '<tr class="' + (r.me ? 'me' : '') + '"><td class="rank' + (r.games && n < 3 ? ' top' : '') + '">' + (r.games ? ++n : '\u2013') + '</td><td><span class="lb-who">' + C2.avatar(r) + C2.flag(r.country) + '<a href="/u?name=' + encodeURIComponent(r.username) + '">' + C2.esc(r.username) + '</a></span></td><td class="r">' + (r.games ? C2.esc(r.elo) : '<span class="muted">No games yet</span>') + '</td><td class="r hs">' + (mode === 'chess' ? C2.esc(r.games) : r.rank ? C2.esc(r.rank.label) : '\u2013') + '</td><td class="r">' + (r.me ? '' : C2Social.button('challenge', r.username, 'Challenge')) + '</td></tr>').join('') + '</tbody></table><p class="hint" style="margin-top:12px">Challenge sends ' + C2.esc(C2Social.quickText()) + '. Change it on the <a href="/friends">Friends page</a>.</p>';
+  }
+
   function showError(err) {
     card.innerHTML = '<p class="error">' + C2.esc(err.message) + '</p>';
   }
@@ -108,10 +122,11 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
     const b = e.target.closest('button[data-mode]');
     if (!b) return;
     mode = b.dataset.mode;
-    history.pushState(null, '', '?mode=' + mode);
+    history.replaceState(null, '', '?mode=' + mode + (friends ? '&who=friends' : ''));
     fetchLeaderboard();
   });
 
+  who.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; friends = b.dataset.who === 'friends'; history.replaceState(null, '', '?mode=' + mode + (friends ? '&who=friends' : '')); fetchLeaderboard(); });
   fetchLeaderboard();
 }));
 </script>
