@@ -123,7 +123,7 @@ function createPeople(db, opts = {}){
   // made right after a game shows what it is about.
   const said = new Map(); // 'from>to' -> [{text, at}]
   function heard(from, to, text){
-    const k = from + '>' + to, list = said.get(k) || []; list.push({ text, at: now() }); if (list.length > 30) list.shift();
+    const k = from + '>' + to, list = said.get(k) || []; list.push({ text: clean(text, MAX_TEXT), at: now() }); if (list.length > 30) list.shift();
     said.delete(k); said.set(k, list);
     for (const [x, l] of said){ if (said.size <= 5000 && now() - l[l.length - 1].at < HOUR) break; said.delete(x); }
   }
