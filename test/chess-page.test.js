@@ -21,7 +21,7 @@ test('the page, its files, and the ways to it', async () => {
   assert.match(html, /<title>Regular chess/); assert.match(html, /href="\/play">Play Squareless Chess/);
   assert.doesNotMatch(html, /\bbots?\b/i);
   const site = await get('/site.js');
-  assert.match(site, /link\('\/chess', 'Regular chess'\)/); assert.match(site, /simulated players/, 'the footer discloses simulated players');
+  assert.ok(site.includes("['/chess', 'Regular chess']")); assert.match(site, /simulated players/, 'the footer discloses simulated players');
   assert.match(await get('/leaderboard'), /data-mode="chess"/); assert.match(await get('/play'), /href="\/chess"/);
   // every element the script looks up by id is on the page
   const js = await get('/chess-page.js'), ids = new Set([...html.matchAll(/id="([^"]+)"/g)].map(m => m[1]).concat(['join-now']));

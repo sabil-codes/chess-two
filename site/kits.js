@@ -428,7 +428,7 @@
   // Asked for at the first Classic piece, and not in Low graphics, where the drawn ones do.
   var sheet = null, asked = false;
   function getSheet(){
-    if (asked || window.C2LITE || typeof Image !== 'function') return; asked = true;
+    if (asked || window.C2LITE || typeof Image !== 'function' || !/^http/.test(location.protocol)) return; asked = true;
     var im = new Image();
     im.onload = function(){ sheet = im; sprites = {}; spriteN = 0; if (typeof Event === 'function') window.dispatchEvent(new Event('c2-pieces')); };
     im.src = (window.C2V || String)('/art/pieces/classic.webp');
