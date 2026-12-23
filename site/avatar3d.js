@@ -291,17 +291,41 @@
   // ---- how skin, cloth, hair and eyes take the light ----
   // Skin lets light bleed a little past the shadow's edge, reddest furthest (a cheap stand-in for light scattering under
   // the skin). Cloth is soft with a faint fuzz at its edges. Hair softens the same way and swings behind the head.
-  var SOFT = { skin: ['vec3(0.40, 0.17, 0.11)', '1.35', '0.05'], cloth: ['vec3(0.12)', '1.0', '0.30'], hair: ['vec3(0.30, 0.26, 0.22)', '1.2', '0.12'] };
+  // (v4.13 look) The models' own pictures are small (the skin is a 1024 px painting, the hair a flat colour), so up close
+  // they read as plastic and clay. Detail too fine for those pictures is drawn here instead, in the shader, so it costs no
+  // download: pores, fine creases and an uneven shine on the skin; strands and a sheen that runs along them on the hair;
+  // a wet clear coat and a shadowed rim on the eyes. It fades with distance, so small figures stay clean.
+  var SOFT = { skin: ['vec3(0.26, 0.10, 0.06)', '1.25', '0.04'], cloth: ['vec3(0.12)', '1.0', '0.30'], hair: ['vec3(0.30, 0.26, 0.22)', '1.2', '0.12'], eye: ['vec3(0.0)', '1.0', '0.0'] };
+  var SQNOISE = '\nfloat sqH(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }\nfloat sqN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(sqH(i), sqH(i + vec2(1, 0)), f.x), mix(sqH(i + vec2(0, 1)), sqH(i + vec2(1, 1)), f.x), f.y); }\n' +
+    // a height h turned into a tilt of the normal, from screen-space slopes (three.js perturbNormalArb, without its uniform)
+    'vec3 sqBump(vec3 n, float h, float k, float face){ vec3 p = -vViewPosition, dx = dFdx(p), dy = dFdy(p); vec2 dh = vec2(dFdx(h), dFdy(h)) * k; vec3 r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1) * face; return normalize(abs(det) * n - sign(det) * (dh.x * r1 + dh.y * r2)); }\nfloat sqShift = 0.0; vec3 sqTint = vec3(0.0);\n';
+  var DETAIL = {
+    // skin: blotchy colour, pores and fine lines, a shine that varies (oilier down the middle of the face)
+    skin: { map: '{ diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.06, 1.12, 1.18)) * 1.03; vec2 su = vMapUv; float m = sqN(su * 70.0) * .6 + sqN(su * 180.0) * .4; diffuseColor.rgb *= .93 + .12 * m; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.06, .94, .92), smoothstep(.55, .9, sqN(su * 26.0)) * .5); }',
+      rough: 'roughnessFactor = clamp(roughnessFactor * (.82 + .36 * sqN(vMapUv * 48.0)), .32, .9);',
+      normal: '{ vec2 su = vMapUv * 1500.0; float far = 1.0 - smoothstep(.2, .7, length(fwidth(su))); if (far > 0.0){ float h = sqN(su) * .65 + sqN(su * 2.7) * .35; h = 1.0 - h * h; h += sqN(vMapUv * vec2(90.0, 900.0)) * .35; normal = sqBump(normal, h * far, .0013, faceDirection); } }' },
+    // hair: strands that run down from the crown, each with its own shade, and the sheen of a strand (Kajiya-Kay)
+    hair: { color: '{ float a = atan(vSqP.x, vSqP.z) * 140.0; float s = sqN(vec2(a, vSqP.y * 6.0)) * .55 + sqN(vec2(a * 3.1, vSqP.y * 14.0)) * .45; diffuseColor.rgb *= .7 + .5 * s; sqShift = (s - .5) * .35; sqTint = diffuseColor.rgb; }',
+      direct: '{ vec3 up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); vec3 th = normalize(up - geometryNormal * dot(up, geometryNormal) + 1e-4); vec3 hv = normalize(directLight.direction + geometryViewDir); float t1 = dot(th, hv) + sqShift - .08, t2 = dot(th, hv) + sqShift + .12; float nl = saturate(dot(geometryNormal, directLight.direction) * .6 + .4); reflectedLight.directSpecular += directLight.color * nl * (pow(sqrt(max(0.0, 1.0 - t1 * t1)), 160.0) * .045 + pow(sqrt(max(0.0, 1.0 - t2 * t2)), 40.0) * .35 * sqTint); }' },
+    // eyes: the white is never grey, and the edge of the eyeball sits in the lid's shadow
+    eye: { map: 'diffuseColor.rgb *= 1.12;', end: '{ vec3 cl = normalize(vec3(-.18, .22, 1.0)); reflectedLight.directSpecular += vec3(1.0, .97, .92) * (pow(saturate(dot(reflect(-geometryViewDir, normalize(geometryNormal)), cl)), 260.0) * 2.2 + pow(saturate(dot(reflect(-geometryViewDir, normalize(geometryNormal)), cl)), 90.0) * .12); float rim = 1.0 - saturate(dot(normalize(geometryNormal), geometryViewDir)); reflectedLight.directDiffuse *= 1.0 - .55 * rim * rim; reflectedLight.indirectDiffuse *= 1.0 - .5 * rim; }' }
+  };
   function soften(T, m, kind, lag){
     if (!T.ShaderChunk || !T.ShaderChunk.lights_physical_pars_fragment) return;
-    var K = SOFT[kind];
+    var K = SOFT[kind], D = DETAIL[kind] || {}, uv = !!m.map;
     m.onBeforeCompile = function(sh){
-      sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', T.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;',
-        'reflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;\n vec3 softW = ' + K[0] + '; irradiance = pow(saturate((vec3(dot(geometryNormal, directLight.direction)) + softW) / (1.0 + softW)), vec3(' + K[1] + ')) * directLight.color;'))
-        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n  { float fuzz = 1.0 - saturate(dot(normalize(geometryNormal), geometryViewDir)); reflectedLight.indirectDiffuse += material.diffuseColor * (fuzz * fuzz * fuzz * ' + K[2] + ') * (0.35 + reflectedLight.directDiffuse); }');
+      var f = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', SQNOISE + (D.direct ? 'varying vec3 vSqP;\n' : '') + T.ShaderChunk.lights_physical_pars_fragment.replace('reflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;',
+        'reflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;\n' + (D.direct || '') + ' vec3 softW = ' + K[0] + '; irradiance = pow(saturate((vec3(dot(geometryNormal, directLight.direction)) + softW) / (1.0 + softW)), vec3(' + K[1] + ')) * directLight.color;'))
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n  { float fuzz = 1.0 - saturate(dot(normalize(geometryNormal), geometryViewDir)); reflectedLight.indirectDiffuse += material.diffuseColor * (fuzz * fuzz * fuzz * ' + K[2] + ') * (0.35 + reflectedLight.directDiffuse); }\n' + (D.end || ''));
+      if (uv && D.map) f = f.replace('#include <map_fragment>', '#include <map_fragment>\n' + D.map);
+      if (D.color) f = f.replace('#include <color_fragment>', '#include <color_fragment>\n' + D.color);
+      if (uv && D.rough) f = f.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + D.rough);
+      if (uv && D.normal) f = f.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + D.normal);
+      sh.fragmentShader = f;
+      if (D.direct) sh.vertexShader = 'varying vec3 vSqP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSqP = position;');
       if (lag){ sh.uniforms.uLag = lag; sh.vertexShader = 'uniform vec3 uLag; attribute float aSway;\n' + sh.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  transformed += uLag * aSway;'); }
     };
-    m.customProgramCacheKey = function(){ return 'sq-' + kind + (lag ? '-sway' : ''); };
+    m.customProgramCacheKey = function(){ return 'sq2-' + kind + (lag ? '-sway' : '') + (uv ? '-uv' : ''); };
   }
   // how freely each point of a hair or shirt mesh swings: hair by its distance from the skull, a shirt by its hem
   function swayWeights(T, o, bones, hair){
@@ -347,7 +371,7 @@
       // the most. Cloth used to take .9 of it, which with the key light pushed light shirts to white: the "glow".
       m.envMapIntensity = /^Human\./.test(m.name || '') ? LIGHT.envSkin : (m.metalness || 0) > .3 ? LIGHT.envMetal : LIGHT.envCloth;
       if (!/^Human\./.test(m.name || '') && (m.metalness || 0) <= .3 && !/eye|lens|glass|cornea|gold|crown|chain|trophy|jet/i.test((m.name || '') + ' ' + o.name)){ m.metalness = 0; m.roughness = Math.max(.7, m.roughness || 0); } // cloth is matte, never shiny plastic
-      if (/^Human\./.test(m.name || '')){ m.metalness = 0; m.roughness = Math.max(.6, m.roughness || 0); } // props (crown, glasses, moustache) keep their shine
+      if (/^Human\./.test(m.name || '')){ m.metalness = 0; m.roughness = /Human\.(body|ears|lips)/.test(m.name) ? .5 : Math.max(.6, m.roughness || 0); } // props (crown, glasses, moustache) keep their shine
       if (m.map) m.map.anisotropy = 4;
       // the exporter marks every MakeHuman material as see-through (glTF BLEND). Drawn that way, three.js sorts whole
       // meshes and skin, clothes and hair show through each other. Make them solid, with cut-out edges for hair,
@@ -361,9 +385,11 @@
     model.updateMatrixWorld(true);
     model.traverse(function(o){ if (!o.isMesh || !o.material || Array.isArray(o.material) || !o.material.isMeshStandardMaterial) return;
       var n = (o.material.name || '') + ' ' + o.name, skin = /Human\.(body|lips|ears|fingernails|nipple)/i.test(o.material.name || ''), hair = /hair|short0|ponytail|bob|braid|afro|bun|beard/i.test(n) && !/eyebrow|eyelash/i.test(n), top = /shirt|polo|coat|jacket/i.test(n);
-      if (/high.?poly|eyelash|eyebrow|gold|ruby|glass|lens/i.test(n) || (o.material.metalness || 0) > .3) return;
+      if (/high.?poly/i.test(n)){ o.material = o.material.clone(); if ('clearcoat' in o.material){ o.material.clearcoat = 1; o.material.clearcoatRoughness = .04; } soften(T, o.material, 'eye'); return; } // wet eyes with a sharp catchlight
+      if (/eyebrow|eyelash/i.test(n)){ o.material = o.material.clone(); o.material.color.multiply(raw(T, '#c9b2a0')); o.material.envMapIntensity = .12; o.material.normalMap = null; o.material.roughness = .8; if ('clearcoat' in o.material) o.material.clearcoat = 0; return; } // brows and lashes are hair, not blue-grey in the sky light
+      if (/eyelash|eyebrow|gold|ruby|glass|lens/i.test(n) || (o.material.metalness || 0) > .3) return;
       o.material = o.material.clone(); var sway = (hair || top) && swayWeights(T, o, bones, hair); if (sway) swings = true;
-      if (hair){ o.material.roughness = .58; o.material.envMapIntensity = .35; }
+      if (hair){ o.material.roughness = .58; o.material.envMapIntensity = .35; if (!o.material.map && o.material.color.r < .06) o.material.color.multiplyScalar(1.8); } // a black beard still shows its strands
       soften(T, o.material, skin ? 'skin' : hair ? 'hair' : 'cloth', sway ? lag : null); });
     model.traverse(function(o){ if (o.isMesh && o.material) [].concat(o.material).forEach(function(m){ ownShine(T, m); }); });
   av.root.add(holder); av.model = holder; av.bones = bones; av.rest = rest;
@@ -596,8 +622,8 @@
   // about 1.5 and its shadow side to about .65, the same on every stage. tools/check.mjs measures it in Chrome.
   // (r188) lights are in physical units now: the same picture needs the old numbers times pi, done where they are set.
   var PI = Math.PI;
-  var LIGHT = { exposure: 1.0, envSkin: .22, envCloth: .3, envMetal: .85,
-    single: { sky: .38, key: .95, fill: .22 }, battle: { sky: .3, key: .55, fill: .15, spot: .7 } };
+  var LIGHT = { exposure: 1.0, envSkin: .16, envCloth: .3, envMetal: .85,
+    single: { sky: .2, key: 1.2, fill: .1, rim: .8 }, battle: { sky: .3, key: .55, fill: .15, spot: .7 } };
   // ---- a stage: one WebGL renderer drawing avatars into ordinary 2D canvases ----
   // soft round textures: a contact shadow, a floor glow, a spotlight pool
   function radial(T, stops){
@@ -637,9 +663,17 @@
     var scene = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, .05, 30);
     roomEnv(T, renderer, scene);
     var hemi = new T.HemisphereLight(0xfff4e8, 0x2a2e3a, .55 * PI); scene.add(hemi);
-    var key = new T.DirectionalLight(0xfff1e0, 1.6 * PI); key.position.set(1.5, 2.5, 2.5); scene.add(key);
+    var key = new T.DirectionalLight(0xffecd6, 1.6 * PI); key.position.set(2.1, 2.3, 1.5); scene.add(key);
     // a soft fill from the camera's side, so the shadow side of a face is never muddy (no rim light: it read as a glow)
     var fill = new T.DirectionalLight(0xe8eeff, LIGHT.single.fill * PI); fill.position.set(-1.8, 1.2, 2.2); scene.add(fill);
+    // (v4.13 look) real soft shadows from the key light (under the chin, the arms on the body, the feet on the floor) and a
+    // faint cool light from behind that draws the edge of the hair and shoulders off the background
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
+    key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 3; key.shadow.bias = -.0004; key.shadow.normalBias = .01;
+    var sc = key.shadow.camera; sc.left = sc.bottom = -.75; sc.right = sc.top = .75; sc.near = .5; sc.far = 7; key.target.position.set(0, .5, 0); scene.add(key.target);
+    var rim = new T.DirectionalLight(0xcfdcff, LIGHT.single.rim * PI); rim.position.set(-1.4, 1.9, -2.4); scene.add(rim);
+    var ground = new T.Mesh(new T.PlaneGeometry(3, 3).rotateX(-Math.PI / 2), new T.ShadowMaterial({ opacity: .32 })); ground.receiveShadow = true; ground.position.y = .001; scene.add(ground);
+    function shadowsOn(av){ av.root.traverse(function(q){ if (!q.isMesh) return; var n = (q.material && q.material.name) || ''; q.castShadow = !/lash|brow|high.?poly|cornea/i.test(n) && !(q.material && q.material.transparent); q.receiveShadow = !/high.?poly/i.test(n); }); }
     var shadowTex = radial(T, [[0, 'rgba(0,0,0,.62)'], [.45, 'rgba(0,0,0,.35)'], [1, 'rgba(0,0,0,0)']]);
     var blob = function(r){ var m = new T.Mesh(new T.PlaneGeometry(r * 2, r * 2).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, toneMapped: false })); m.position.y = .002; m.renderOrder = 1; return m; };
     var shadow = blob(.3); scene.add(shadow);
@@ -714,7 +748,7 @@
         // 'back': you, turned toward the board on your right; 'front': your opponent, facing you a little turned
         av.baseYaw = o.yaw !== undefined ? o.yaw : o.view === 'back' ? BACK_YAW : -.35;
         animate(av, o.name || 'idle', o.t || 0, o.time || 0);
-        av.root.position.set(o.x || 0, 0, 0); shadow.position.x = o.x || 0; shadow.visible = true; floorGroup.visible = false;
+        shadowsOn(av); av.root.position.set(o.x || 0, 0, 0); shadow.position.x = o.x || 0; shadow.visible = true; shadow.material.opacity = .55; ground.visible = true; rim.visible = true; key.castShadow = true; floorGroup.visible = false;
         hemi.intensity = LIGHT.single.sky * PI; key.intensity = LIGHT.single.key * PI; fill.intensity = LIGHT.single.fill * PI; spots.forEach(function(L){ L.visible = false; });
         var zm = o.zoom ? clamp(o.zoom, 0, 1) : 0; // 1: the head and shoulders, for picking a face
         cam.fov = 26 - 15 * zm; cam.aspect = w / h; cam.position.set(0, .6 + .30 * zm, 2.45 - .35 * zm); cam.lookAt(0, .5 + .365 * zm, 0); cam.updateProjectionMatrix();
@@ -729,7 +763,7 @@
         var L = w / h > 1.2 ? BATTLE_WIDE : BATTLE;
         ['near', 'far'].forEach(function(k, i){ pools[k].position.set(L[k].x, .001, L[k].z); shadows[k].position.z = L[k].z;
           spots[i].position.set(L[k].x + .6, 3.2, L[k].z + 1.2); spots[i].target.position.set(L[k].x, .45, L[k].z); spots[i].target.updateMatrixWorld(); });
-        shadow.visible = false; floorGroup.visible = true; hemi.intensity = LIGHT.battle.sky * PI; key.intensity = LIGHT.battle.key * PI; fill.intensity = LIGHT.battle.fill * PI;
+        shadow.visible = false; ground.visible = false; rim.visible = false; key.castShadow = false; floorGroup.visible = true; hemi.intensity = LIGHT.battle.sky * PI; key.intensity = LIGHT.battle.key * PI; fill.intensity = LIGHT.battle.fill * PI;
         var added = [];
         ['near', 'far'].forEach(function(k, i){
           var s = sides[k]; spots[i].visible = !!s; pools[k].visible = shadows[k].visible = !!(s && s.av.ready);

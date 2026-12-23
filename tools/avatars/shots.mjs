@@ -14,7 +14,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.glb': 'model/g
 const srv = createServer(async (rq, rs) => { try { const p = join(ROOT, decodeURIComponent(new URL(rq.url, 'http://x').pathname)); if (!p.startsWith(ROOT)) throw 0; const b = await readFile(p); rs.writeHead(200, { 'content-type': TYPES[extname(p)] || 'application/octet-stream' }); rs.end(b); } catch { rs.writeHead(404); rs.end(); } });
 await new Promise(r => srv.listen(0, r)); const port = srv.address().port;
 export const SHOTS = [
-  ['magnum-face', 'mode=single&who=magnum&zoom=1&w=500&h=500'], ['checkcaru-face', 'mode=single&who=checkcaru&zoom=1&w=500&h=500'],
+  ['magnum-face', 'mode=single&who=magnum&zoom=1&w=500&h=500'], ['checkcaru-closeup', 'mode=single&who=checkcaru&zoom=1&w=1100&h=1100'], ['checkcaru-face', 'mode=single&who=checkcaru&zoom=1&w=500&h=500'],
   ['normie-f-face', 'mode=single&who=t1-f&zoom=1&w=500&h=500&hair=long'], ['chud-m-face', 'mode=single&who=t0-m&zoom=1&w=500&h=500'],
   ['magnum-body', 'mode=single&who=magnum&w=420&h=640'], ['checkcaru-body', 'mode=single&who=checkcaru&w=420&h=640'],
   ['master-nb-body', 'mode=single&who=t3-nb&w=420&h=640'], ['danny-body', 'mode=single&who=danny&w=420&h=640'], ['ray-body', 'mode=single&who=ray&w=420&h=640'],
