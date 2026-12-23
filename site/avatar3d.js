@@ -39,17 +39,17 @@
 
   // ---- which model each look uses ----
   var PARODY = { magnum: 1, checkcaru: 1, danny: 1, ray: 1 };
-  var MODELS = ['chud_m', 'chud_f', 'chud_nb', 'normie_m', 'normie_f', 'normie_nb', 'magnum', 'checkcaru', 'danny', 'ray',
-    'skin_paleo', 'skin_labcoat', 'skin_astro', 'skin_knight', 'skin_racer'];
+  var MODELS = ['chud_m', 'chud_f', 'chud_nb', 'normie_m', 'normie_f', 'normie_nb', 'magnum', 'checkcaru', 'danny', 'ray'];
   function modelFor(spec){
     spec = spec || {};
-    if (spec.skin) return PARODY[spec.skin] ? spec.skin : 'skin_' + spec.skin;
+    if (PARODY[spec.skin]) return spec.skin;
     var body = spec.body === 'f' || spec.body === 'nb' ? spec.body : 'm';
-    var x = spec.mix || {}, rags = !spec.tier && ['top', 'legs', 'feet'].every(function(k){ return !x[k]; }); // the Chud's own model, unless a better piece is worn
+    if (spec.skin) return 'normie_' + body; // the Shop's outfits are made on the player's own body (site/avatar-looks.js)
+    var x = spec.mix || {}, rags = !spec.tier && spec.color === 1 && ['top', 'legs', 'feet'].every(function(k){ return !x[k]; }); // the Chud's own model, unless a better piece is worn
     return (rags ? 'chud_' : 'normie_') + body;
   }
   // the still picture that stands in for a look (site/avatars3d/pics): the higher tiers have one each
-  function pictureFor(av){ var s = av.spec || {}, n = av.name || modelFor(s); return /^normie_/.test(n) && s.tier > 1 && !s.dye ? 't' + s.tier + n.slice(6) : n; }
+  function pictureFor(av){ var s = av.spec || {}, n = av.name || modelFor(s); if (s.skin) return PARODY[s.skin] ? s.skin : 'skin_' + s.skin; if (/^chud_/.test(n)) return 'rags' + n.slice(4); return !s.dye && s.tier !== 1 && /^normie_/.test(n) ? (s.tier ? 't' + s.tier : 'chud') + n.slice(6) : n; }
   // tiers above the Normie wear the Normie's clothes dyed in the tier's colour (gear and skins come on top)
   var TIER_DYE = { 2: '#7fe0d0', 3: '#ffb070', 4: '#c9a0ff', 5: '#ffd76a' };
 
