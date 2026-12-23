@@ -23,15 +23,16 @@
 <meta name="robots" content="noindex">
 <title>Extras · Squareless Chess</title>
 <style>
-.x-row{display:flex;gap:14px;align-items:flex-start;padding:16px 0;border-top:1px solid var(--line);cursor:pointer}
-.x-row input{width:20px;height:20px;flex:none;margin:3px 0 0}
+.x-main h1{margin:6px 0 8px}.x-main .card h2{font-size:20px;letter-spacing:-.02em;margin:0 0 8px}.x-main .card p{color:var(--muted);font-size:15px}
+.x-row{display:flex;gap:14px;align-items:flex-start;padding:16px 0;border-top:1px solid var(--line);cursor:pointer}.x-row input+span{font-weight:550}.x-row small{font-weight:400}
+.x-row input{appearance:none;width:22px;height:22px;flex:none;margin:1px 0 0;border:1px solid var(--line-2);border-radius:7px;background:rgba(0,0,0,.25);cursor:pointer}.x-row input:checked{border-color:var(--brass);background:var(--brass) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2314110a' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 10.5l3.4 3.4L15 6.8'/%3E%3C/svg%3E") center/16px no-repeat}
 .x-row small{display:block;color:var(--muted);font-size:14px;margin-top:3px}
 .x-riv{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 16px 34px}.x-riv[hidden]{display:none}
 .x-ad{width:100%;max-width:640px;aspect-ratio:16/9;border-radius:14px;background:#06070a;border:1px solid var(--line);display:block}
 </style>
 </head>
 <body>
-<main class="container">
+<main class="container x-main">
   <div class="stack" style="--gap:18px;max-width:760px">
     <div class="rise">
       <span class="eyebrow">Extras</span>
@@ -41,10 +42,10 @@
     <section class="card rise" aria-labelledby="x-modes">
       <h2 id="x-modes">Another mode</h2>
       <p>Deep Fried Chess is an unrated comedy version, with dinosaurs, mortars and grappling. Play the computer, or a friend on the same screen.</p>
-      <p style="margin-top:12px"><a class="btn" href="/deep-fried">Open Deep Fried Chess</a></p>
+      <p style="margin-top:16px"><a class="btn" href="/deep-fried">Open Deep Fried Chess</a></p>
     </section>
     <section class="card rise" aria-labelledby="x-opts">
-      <h2 id="x-opts" style="margin-bottom:12px">Turn on</h2>
+      <h2 id="x-opts" style="margin-bottom:14px">Turn on</h2>
       <label class="x-row"><input type="checkbox" data-extra="rivals"><span>Parody rivals<small>Four joke characters to play against on the Play page, their outfits in the Shop, and a round of their own in story mode.</small></span></label>
       <div class="x-riv" id="x-riv" hidden>
         <a class="btn sm" href="/chess-two/?vs=normal&amp;rival=magnum">Play Magnum Carlton</a>
@@ -58,7 +59,7 @@
       <p class="muted" style="font-size:13px;margin-top:12px">The rivals are parody characters with made-up names. They are not real people, and nothing they say is a claim about anyone.</p>
     </section>
     <section class="card rise" aria-labelledby="x-ad">
-      <h2 id="x-ad" style="margin-bottom:12px">The first ad</h2>
+      <h2 id="x-ad" style="margin-bottom:14px">The first ad</h2>
       <video class="x-ad" src="/media/squareless-ad.mp4" poster="/media/squareless-ad-poster.jpg" controls playsinline preload="none" aria-label="Squareless Chess ad"></video>
     </section>
   </div>
