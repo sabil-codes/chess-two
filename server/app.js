@@ -6,7 +6,7 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 const { openDb } = require('./db.js');
 const { authRouter, loadUser, userFromToken, tokenFromCookieHeader, COOKIE } = require('./auth.js');
-const { sameOrigin, apiLimits } = require('./limits.js');
+const { sameOrigin, apiLimits, pageLimits } = require('./limits.js');
 const fairplay = require('./fairplay.js');
 const { rulesRouter, seedRules, getOfficial } = require('./rules.js');
 const { statsRouter, recordGame } = require('./ratings.js');
@@ -25,12 +25,15 @@ const { createTournaments } = require('./tournaments.js');
 const { createWatch, watchRouter } = require('./watch.js');
 const { progressRouter, addXp } = require('./progress.js');
 const { createBoss } = require('./boss.js');
-const { createAssets, smallJson } = require('./assets.js');
+const { createAssets, smallJson, csp } = require('./assets.js');
 const { offlineRouter } = require('./offline.js');
 const { tiersRouter } = require('./tiers.js');
 const lite = require('./lite.js');
 
 const ROOT = path.join(__dirname, '..');
+// names every object already has: no request needs them, and they only confuse the code that reads it
+const BUILT_IN = new Set(['__proto__', 'constructor', 'prototype', 'toString', 'valueOf', 'hasOwnProperty']);
+const plain = (key, value) => BUILT_IN.has(key) ? undefined : value;
 
 // opts: {dbPath, adminUsername, secureCookies, live: {speed, countdown, disconnectMs, ...}, community: false to turn off
 // community opponents in the live server}
@@ -43,15 +46,21 @@ function createApp(opts = {}){
   app.set('trust proxy', 'loopback');
   // through the tunnel, plain http becomes https
   app.use((req, res, next) => req.headers['x-forwarded-proto'] === 'http' && req.protocol === 'http'
-    ? res.redirect(301, 'https://' + req.hostname + req.originalUrl) : next());
+    ? /^[a-z0-9.-]+(?::\d+)?$/i.test(req.headers.host || '') ? res.redirect(301, 'https://' + req.headers.host + req.originalUrl) : res.status(400).end()
+    : next());
   app.use((req, res, next) => {
     res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'SAMEORIGIN',
-      // inline scripts are how these pages are built, so this only closes what they never use
-      'Content-Security-Policy': "object-src 'none'; base-uri 'self'; frame-ancestors 'self'" });
+      'Cross-Origin-Opener-Policy': 'same-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+      'Content-Security-Policy': csp() }); // a page adds its own inline scripts to this (server/assets.js)
+    // whoever has been here over https stays on https
+    if (req.secure) res.set('Strict-Transport-Security', 'max-age=15552000');
+    // an answer may be about the player who asked, so nothing between the site and them may keep it
+    if (/^\/api\//i.test(req.path)) res.set({ 'Cache-Control': 'private, no-cache', 'Cross-Origin-Resource-Policy': 'same-origin' });
     next();
   });
-  app.use(['/api/login', '/api/signup', '/api/claim', '/api/password'], express.json({ limit: '4kb' }));
-  app.use(express.json({ limit: '64kb' }));
+  app.use(pageLimits(opts.limits));
+  app.use(['/api/login', '/api/signup', '/api/claim', '/api/password'], express.json({ limit: '4kb', reviver: plain }));
+  app.use(express.json({ limit: '64kb', reviver: plain }));
   app.use(cookieParser());
   // nothing another site's page sends may act as the player who is signed in here
   app.use('/api', (req, res, next) => !/^(GET|HEAD|OPTIONS)$/.test(req.method) && req.cookies[COOKIE] && !sameOrigin(req)

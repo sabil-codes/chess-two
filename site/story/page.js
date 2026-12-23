@@ -187,7 +187,7 @@
     // ---------------------------------------------------------------- where to begin
     const rr = render; render = () => { keep(); rr(); }; // eslint-disable-line no-func-assign
     render(); $('atlas').classList.add('ready');
-    const after = qs.get('after'), won = qs.get('won') === '1', ax = after && S.find(after), hash = decodeURIComponent(location.hash.slice(1));
+    const after = qs.get('after'), won = qs.get('won') === '1', ax = after && S.find(after), hash = (() => { try { return decodeURIComponent(location.hash.slice(1)); } catch (e) { return ''; } })();
     if (ax){
       try { history.replaceState(null, '', '/story'); } catch (e) {} let got = null; try { got = JSON.parse(sessionStorage.getItem('squareless-story-result') || 'null'); sessionStorage.removeItem('squareless-story-result'); } catch (e) {}
       if (won && !user){ const b = localBeaten(); if (!b.includes(ax.o.id)){ b.push(ax.o.id); put(LOCAL, JSON.stringify(b)); } await load(); render(); }

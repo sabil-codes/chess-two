@@ -1957,7 +1957,7 @@ let peerLib = null;
 function loadPeer(){
   if (window.Peer) return Promise.resolve(window.Peer);
   if (!peerLib) peerLib = new Promise((ok, no) => {
-    const sc = document.createElement('script'); sc.src = PEER_URL; sc.async = true;
+    const sc = document.createElement('script'); sc.src = ON_SITE ? ASSET('vendor/peerjs.min.js') : PEER_URL; sc.async = true;
     sc.onload = () => window.Peer ? ok(window.Peer) : no(new Error('peer'));
     sc.onerror = () => { peerLib = null; no(new Error('peer')); };
     document.head.appendChild(sc);
@@ -2097,7 +2097,7 @@ function netGuestPeers(ch){
   const me = ch.peers.find(p => p.isMe && p.sameTab); if (me) NET.me = me.peer;
   const h = ch.peers.find(p => !p.isMe && p.presence && p.presence.c2 === 'host' && p.presence.code === NET.code);
   if (!h){ if (NET.got) netStatus('Your friend\u2019s page closed or lost connection. The game is on hold.'); return; }
-  if (h.presence.P && typeof h.presence.P === 'object') for (const k in DEFAULTS) if (k in h.presence.P && typeof h.presence.P[k] === typeof DEFAULTS[k]) P[k] = h.presence.P[k];
+  if (h.presence.P && typeof h.presence.P === 'object'){ const p = E.cleanParams(h.presence.P); for (const k in DEFAULTS) if (k in h.presence.P && k in p) P[k] = p[k]; } // the friend's page could send anything
   setP(P);
   const sn = h.presence.snap;
   if (!sn || typeof sn !== 'object') return;
@@ -2118,7 +2118,7 @@ function applySnap(sn){
   NET.wait = !!sn.w8;
   if (Array.isArray(sn.e)){ energy.w = +sn.e[0] || 0; energy.b = +sn.e[1] || 0; }
   if (Array.isArray(sn.c)){ clock.w = +sn.c[0] || 0; clock.b = +sn.c[1] || 0; }
-  const pc = Array.isArray(sn.pc) ? sn.pc : [];
+  const pc = Array.isArray(sn.pc) ? sn.pc.slice(0,64) : [];
   if (pc.length !== pieces.length){ pieces.length = 0; for (const a of pc) add('p','w',0,0); }
   pc.forEach((a, i) => {
     const p = pieces[i]; if (!Array.isArray(a)) return;
@@ -2397,7 +2397,7 @@ function ASSET(f){ return !ON_SITE ? '../site/'+f : window.C2V ? window.C2V('/'+
 let KIT = ''; try { KIT = localStorage.getItem('chess-two-kit') || ''; } catch (e) {}
 const KIT_FORCE = new URLSearchParams(location.search).get('kit') || ''; // ?kit=<id> previews a kit (the Shop's Try it)
 if (KIT_FORCE) KIT = KIT_FORCE;
-const kit = () => KIT && KIT !== 'classic' && window.ChessTwoKits && window.ChessTwoKits.kitMap[KIT] ? window.ChessTwoKits : null;
+const kit = () => KIT && KIT !== 'classic' && window.ChessTwoKits && Object.hasOwn(window.ChessTwoKits.kitMap,KIT) ? window.ChessTwoKits : null;
 function kitOptions(){
   const K = window.ChessTwoKits; if (!K) return;
   const own = SITE_USER && Array.isArray(SITE_USER.owned_kits) ? SITE_USER.owned_kits.concat(SITE_USER.equipped_kit || []) : null;
@@ -2780,7 +2780,7 @@ let BOARD = '', boardDecor = null;
 function applyBoard(){
   const L = window.ChessTwoBoards; if (!L) return;
   const id = BOARD_FORCE || (SITE_USER && SITE_USER.equipped_board) || '';
-  const B = L.map[id] || L.map.classic;
+  const B = Object.hasOwn(L.map,id) ? L.map[id] : L.map.classic;
   if (B.id === BOARD) return;
   BOARD = B.id; C.felt = B.felt; C.felt2 = B.felt2; C.chalk = B.chalk; boardDecor = null;
 }
@@ -2800,7 +2800,7 @@ let GSI = null;
 function gsiStart(online){
   const L = window.ChessTwoIntros, q = new URLSearchParams(location.search).get('gsi');
   const id = q || (SITE_USER && SITE_USER.equipped_intro) || '';
-  GSI = L && L.map[id] && !introStill() ? {I:L.map[id], t:0, k:online ? Math.max(1,L.map[id].dur/2.8) : 1} : null;
+  GSI = L && Object.hasOwn(L.map,id) && !introStill() ? {I:L.map[id], t:0, k:online ? Math.max(1,L.map[id].dur/2.8) : 1} : null;
   return GSI ? GSI.I.dur/GSI.k : 0;
 }
 function gsiEnv(three){

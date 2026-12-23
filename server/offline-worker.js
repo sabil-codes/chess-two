@@ -117,8 +117,11 @@ const tidyPath = p => p === '/chess-two' || p === '/chess-two/index.html' ? '/ch
 // a saved page, told that it is one (site/offline.js reads C2SAVED)
 async function copy(url, why, status){
   const r = await saved(url); if (!r) return null;
-  const note = `<script>window.C2SAVED=${JSON.stringify({ why, at: (await current()).list.at })}</script>`;
-  return new Response((await r.text()).replace(/<head>/, () => '<head>' + note), { status: status || 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+  const note = `window.C2SAVED=${JSON.stringify({ why, at: (await current()).list.at })}`, headers = { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' };
+  // the page keeps the rules it came with (which scripts may run), plus this one script
+  const rules = r.headers.get('content-security-policy');
+  if (rules){ const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(note)); headers['Content-Security-Policy'] = rules.replace(/script-src /, `$&'sha256-${btoa(String.fromCharCode(...new Uint8Array(d)))}' `); }
+  return new Response((await r.text()).replace(/<head>/, () => `<head><script>${note}</script>`), { status: status || 200, headers });
 }
 async function page(e, u){
   const p = await current().catch(() => null), path = tidyPath(u.pathname);

@@ -32,6 +32,19 @@ const RANGES = {
   latin: 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD',
 };
 
+// Which scripts a page may run: the site's own files, and the inline ones that are in the page as it was sent (by their hash).
+// A script that somebody manages to slip in through a name or a message is not on that list, so browsers refuse it.
+// 'wasm-unsafe-eval' lets vendor/meshopt_decoder.js unpack 3D models. It doesn't allow eval().
+const sha256 = s => `'sha256-${crypto.createHash('sha256').update(s).digest('base64')}'`;
+function csp(html = ''){
+  const ok = new Set(), attrs = new Set();
+  for (const [, tag, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) if (body && !/\ssrc=/.test(tag)) ok.add(sha256(body));
+  // the few fixed handlers, such as onerror="this.remove()", also where a page's script writes them into its HTML
+  for (const [, body] of html.matchAll(/\son[a-z]+="([^"$&<>]+)"/g)) attrs.add(sha256(body));
+  if (attrs.size) ok.add("'unsafe-hashes'");
+  return `script-src 'self' 'wasm-unsafe-eval' ${[...ok, ...attrs].join(' ')}`.trim() + "; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
+}
+
 function createAssets(root){
   const models = path.join(root, 'site', 'avatars3d') + path.sep;
   const hashes = new Map(); // file -> {stamp, hash}
@@ -114,7 +127,7 @@ function createAssets(root){
     }
     const own = Object.fromEntries(Object.entries(v).filter(([url]) => url.endsWith('.js')));
     html = html.replace(/<script/, () => `<script>window.C2V=((v,m)=>u=>v[u]?u+'?v='+v[u]:m&&/^\\/avatars3d\\//.test(u)?u+'?v='+m:u)(${JSON.stringify(own)},'${mv}');window.C2HEAVY=${JSON.stringify(lite.HEAVY)}</script>\n<script>${low ? 'window.C2LITE=true;' : ''}${liteHead()}</script>\n<script`);
-    const out = { stamp, html, hash: sha(html) };
+    const out = { stamp, html, hash: sha(html), csp: csp(html) };
     pageCache.set(key, out);
     return out;
   }
@@ -154,7 +167,7 @@ function createAssets(root){
   }
   function sendPage(req, res, file){
     const low = lite.wanted(req, res), p = page(file, low);
-    res.set('Cache-Control', CHECK);
+    res.set({ 'Cache-Control': CHECK, 'Content-Security-Policy': p.csp });
     return send(req, res, { key: (low ? 'low ' : '') + file, hash: p.hash, type: 'text/html; charset=utf-8', read: () => Buffer.from(p.html) });
   }
 
@@ -207,4 +220,4 @@ function smallJson(req, res, next){
   next();
 }
 
-module.exports = { createAssets, smallJson };
+module.exports = { createAssets, smallJson, csp };

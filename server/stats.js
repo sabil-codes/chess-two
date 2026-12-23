@@ -56,12 +56,21 @@ function build(rows, uid, mode){
 
 function statsPageRouter(db){
   const r = express.Router();
+  // Reading 500 games takes a while, and games share the thread: a player's page is worked out once and kept until they
+  // finish another game (or five minutes, for a changed name).
+  const kept = new Map(), last = c => db.prepare(`SELECT MAX(ended_at) AS t FROM games WHERE ${c}_id = ?`);
+  const lastW = last('white'), lastB = last('black');
   r.get('/stats/:name', (req, res) => {
     const mode = req.query.mode === 'realtime' ? 'realtime' : 'turns', u = community.lookupUser(db, req.params.name);
     if (!u) return res.status(404).json({ error: 'No such player.' });
+    const key = u.id + mode, stamp = [u.username, u['elo_' + mode], lastW.get(u.id).t, lastB.get(u.id).t].join(), hit = kept.get(key);
+    if (hit && hit.stamp === stamp && Date.now() - hit.at < 300000) return res.json(hit.out);
     const rows = db.prepare(`SELECT g.*, w.username AS white_name, b.username AS black_name FROM games g JOIN users w ON w.id = g.white_id JOIN users b ON b.id = g.black_id
       WHERE (g.white_id = ? OR g.black_id = ?) AND g.mode = ? ORDER BY g.ended_at DESC LIMIT ${MAX}`).all(u.id, u.id, mode).reverse();
-    res.json(Object.assign({ username: u.username, elo: Math.round(u['elo_' + mode]), max: MAX }, build(rows, u.id, mode)));
+    const out = Object.assign({ username: u.username, elo: Math.round(u['elo_' + mode]), max: MAX }, build(rows, u.id, mode));
+    kept.delete(key); kept.set(key, { stamp, at: Date.now(), out });
+    if (kept.size > 500) kept.delete(kept.keys().next().value);
+    res.json(out);
   });
   return r;
 }

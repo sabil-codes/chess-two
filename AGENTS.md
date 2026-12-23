@@ -487,3 +487,16 @@ Squareless chess with eras, mobs, kits, grapples and cutscenes on top. Not rated
 - **The Classic pieces are pictures**: `tools/art/render/pieces.py` renders `site/art/pieces/classic.webp` (two rows, White and Black, of p n b r q k). `sprite()` in site/kits.js uses it; the drawn figures stay for Low graphics, saved copies, the shape tests and pieces3d.js. When the sheet arrives `c2-pieces` fires on window: a page with a still board draws again then.
 - **Home**: `pages/hero` and `pages/hero-tall` are rendered by tools/art/render/scenes.py; `hero_film.py` makes the four-second film (`site/media/hero.mp4`), which comes after the page and never on phones, with Low graphics, less motion or a data saver. No 3D is downloaded on the home page.
 - **The top bar** is built at once by `shell()` in site/site.js and the account fills in later, so nothing jumps.
+## Security rules (Dec 22): what every new feature has to keep
+- **Scripts:** a page runs only the site's own files and the inline scripts it was sent with. `csp()` in server/assets.js lists their hashes by itself,
+  so a new inline `<script>` in a page just works. What doesn't: a script from another site (put it in site/vendor), `eval`, a `<script>` with text made at
+  run time, and `onclick=`-style handlers written by a .js file (use addEventListener). A fixed handler in a page, such as `onerror="this.remove()"`, is fine.
+- **Limits:** apiLimits and pageLimits (server/limits.js) count by player or address. Work that takes more than about 5 ms on the server needs its own
+  limit or a kept answer (see server/stats.js), because every live game shares that thread. Anything that pops up on another player's screen needs one too.
+- **Requests:** check the type of everything from a body, query or socket message. Post routes that change an account use `sameOrigin` from signin.js.
+  Names in `BUILT_IN` (server/app.js) are taken out of every body.
+- **Answers:** nothing under /api may be kept by anything in between. Never send `pass_hash`, a session, an identity or `is_bot`.
+- **Rewards:** pay inside `tx()`, with a row that can exist only once per reward. A page can be made to say anything, so the server decides who won.
+- **Files:** server/index.js writes files only the owner can read. server/backup.js makes the nightly copy.
+- Don't write how to abuse something that isn't fixed yet in a commit, a comment or an issue: the repo is public.
+- Tests: test/security.test.js and test/safety.test.js.

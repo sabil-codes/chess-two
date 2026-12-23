@@ -43,9 +43,13 @@ const { sameOrigin } = require('./limits.js');
 const { CLOCKS } = require('./social.js');
 
 const MODES = ['turns', 'realtime'];
+// characters that show nothing, or turn the words around them backwards (joiners inside emoji stay)
+const UNSEEN = /[\p{Cc}\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff\u{e0000}-\u{e007f}]+/gu;
 // One player's share of the server. The page uses one connection and a handful of messages a second.
 const MAX_SOCKETS = 8;                        // connections per player (tabs); a ninth closes the oldest
 const MSG_RATE = 30, MSG_BURST = 90;          // messages a second, over all of a player's connections
+// a real-time game has no clock: one that both players walked away from, or that never ends, must not run for ever
+const IDLE_MS = 20 * 60000, LONGEST_MS = 3 * 3600000;
 const SLOW_SNAP = 128 * 1024, SLOW_MAX = 1024 * 1024; // bytes waiting for a slow connection: skip snapshots, then drop it
 
 // opts:
@@ -59,6 +63,7 @@ const SLOW_SNAP = 128 * 1024, SLOW_MAX = 1024 * 1024; // bytes waiting for a slo
 //   speed             engine ticks per 60th of a second; tests use more to play fast (default 1)
 //   disconnectMs      how long a player may be gone before losing (default 60000)
 //   heartbeatMs       how often connections are checked (default 25000)
+//   idleMs            how long a real-time game may go without a launch before it is called off (default 20 minutes)
 //   countdown         seconds before the first move (default 3)
 //   now               clock function (default Date.now), for tests
 //   community         optional: the player community (see app.js). When set, someone who waits in a ranked queue for
@@ -75,7 +80,7 @@ const SLOW_SNAP = 128 * 1024, SLOW_MAX = 1024 * 1024; // bytes waiting for a slo
 function createLive(opts){
   const speed = opts.speed || 1;
   const disconnectMs = opts.disconnectMs ?? 60000;
-  const countdown = opts.countdown ?? 3;
+  const countdown = opts.countdown ?? 3, idleMs = opts.idleMs ?? IDLE_MS;
   const now = opts.now || Date.now;
   const arena = opts.arena || null, noShowMs = opts.noShowMs ?? 40000;
   const community = opts.community || null;
@@ -253,7 +258,7 @@ function createLive(opts){
     } else if (m.t === 'chat'){
       const g = games.get(byUser.get(user.id));
       if (!g || g.done) return send(ws, { t: 'rej', error: 'no game in progress' });
-      const text = String(m.text ?? '').replace(/[\r\n\t]+/g, ' ').trim().slice(0, 240);
+      const text = String(m.text ?? '').replace(UNSEEN, ' ').replace(/\s+/g, ' ').trim().slice(0, 240);
       if (!text) return send(ws, { t: 'rej', error: 'empty chat message' });
       const ts = now(), side = sideOf(g, user.id);
       if (g.chatAt[side] && ts - g.chatAt[side] < 1200) return send(ws, { t: 'rej', error: 'slow down chat' });
@@ -371,7 +376,7 @@ function createLive(opts){
       rated: rated !== false && (!opts.mayRate || opts.mayRate(w.id, b.id)),
       white: { id: w.id, username: w.username, elo: elo(w, mode), country: w.country || 'US', avatar: w.avatar || '' },
       black: { id: b.id, username: b.username, elo: elo(b, mode), country: b.country || 'US', avatar: b.avatar || '' },
-      moves: [], away: { w: null, b: null }, startedAt: now(), done: false, snapT: 0, drivers: [], chat: [],
+      moves: [], away: { w: null, b: null }, startedAt: now(), done: false, snapT: 0, checkT: 0, seenMoves: 0, drivers: [], chat: [],
       buddies: { w: lookOf(w), b: lookOf(b) }, emoteAt: { w: 0, b: 0 }, chatAt: { w: 0, b: 0 },
       arena: inArena || null, due: { w: null, b: null },
     };
@@ -400,7 +405,7 @@ function createLive(opts){
       id, mode: b.mode, game, seed, rules: { version: rules.version, params }, rated: false,
       white: { id: u.id, username: u.username, elo: elo(u, b.mode), country: u.country || 'US', avatar: u.avatar || '' },
       black: { id: 'boss:' + id, username: b.boss.name, elo: null, country: '', avatar: '' },
-      moves: [], away: { w: null, b: null }, startedAt: now(), done: false, snapT: 0, drivers: [], chat: [],
+      moves: [], away: { w: null, b: null }, startedAt: now(), done: false, snapT: 0, checkT: 0, seenMoves: 0, drivers: [], chat: [],
       buddies: { w: lookOf(u), b: Object.assign({}, b.boss.look, { boss: b.boss.id }) }, emoteAt: { w: 0, b: 0 }, chatAt: { w: 0, b: 0 },
       boss: { id: b.boss.id, phase: b.phase, week: b.week },
     };
@@ -601,6 +606,13 @@ function createLive(opts){
     for (const side of ['w', 'b']){
       if (g.away[side] && now() - g.away[side] >= disconnectMs && !g.game.st.over)
         resign(g, side, (side === 'w' ? 'White' : 'Black') + ' left the game.');
+    }
+    if (!g.game.turns() && ++g.checkT >= 600){
+      g.checkT = 0;
+      const t = now(), quiet = g.moves.length === g.seenMoves;
+      if (!quiet){ g.seenMoves = g.moves.length; g.movedAt = t; }
+      if (t - (g.movedAt || g.startedAt) >= idleMs) return drop(g, 'Nobody has moved for a long time, so this game doesn\u2019t count.');
+      if (t - g.startedAt >= LONGEST_MS) return drop(g, 'This game went on for three hours, so it was stopped and doesn\u2019t count.');
     }
     if (g.arena && arena && !(g.due.w === Infinity && g.due.b === Infinity)){ noShows(g); if (g.done) return; }
     for (const d of g.drivers) d.tick();

@@ -42,7 +42,7 @@ A tunnel connects the Mac out to Cloudflare, and Cloudflare serves your address 
    ```
 5. **(Claude)** Write `~/.cloudflared/config.yml` so the tunnel serves `http://localhost:3000` at your address, install the tunnel as a service (`cloudflared service install`) so it starts with the Mac, and reinstall the site service with `sh tools/mac-service.sh install https` (log-in cookies then only travel over HTTPS).
 6. **(you)** In System Settings, Energy: turn on "Prevent automatic sleeping when the display is off" and "Start up automatically after a power failure".
-7. **(Claude)** Nightly backup: copy the database with `sqlite3 data/chess-two.db ".backup 'backup-DATE.db'"` into a backups folder in iCloud Drive, keeping the last 14.
+7. **Backups:** the site copies its database to `data/backups` every night (`nightly-DATE.db`, the last 14, checked after copying), and every deploy makes a copy too. Those are on the same disk as the site. **(you)** Keep one somewhere else as well: turn on Time Machine with an encrypted disk, or copy the newest file to an encrypted folder now and then. A copy holds everybody's account, so never share one or put it in a public folder. To go back to a copy, stop the site, put the copy in place of `data/chess-two.db`, delete `chess-two.db-wal` and `chess-two.db-shm` beside it, and start the site.
 8. **(you)** Free uptime alert: at uptimerobot.com add an HTTPS monitor for `https://play.yourdomain.com/api/health`, so you get an email if the site goes down.
 9. Your existing `yasseen` account on the Mac is already the admin (it can save the official rules for each mode). Nobody else can become admin by signing up. To make another account admin, or to help a player who forgot their password, see "Running the site" below.
 
@@ -177,7 +177,9 @@ Also `node tools/admin.js mark-bot SOMEONE` (games against that account are neve
 
 `reset-password` prints a new password to give to the player privately; they can change it under their name, top right. `delete-account` removes the account and puts an anonymous name on its past games.
 
-Already in place for a public site: at most 5 new accounts per network address per hour, 10 wrong passwords in 15 minutes stop that network address from trying that username for a while (100 stop everyone), secure log-in cookies over HTTPS, sign-in requests only from the site's own pages, basic security headers, and a privacy page (`/privacy`).
+Already in place for a public site: at most 5 new accounts per network address per hour, 10 wrong passwords in 15 minutes stop that network address from trying that username for a while (100 stop everyone), 100 wrong passwords an hour from one address stop it for every name, the most guessed passwords are refused for new accounts, secure log-in cookies over HTTPS, sign-in requests only from the site's own pages, pages that run only the site's own scripts, limits on how much one address can ask for, a button on the account page that logs out other devices, and a privacy page (`/privacy`).
+
+One computer can't stop a flood that comes from thousands of addresses at once; Cloudflare can. **(you)** In the Cloudflare dashboard, for your domain: turn on Bot Fight Mode (Security), check that SSL/TLS, Edge Certificates has "Always Use HTTPS" on, and know where "Under Attack Mode" is (Overview). It shows visitors a short check while it's on, so use it only when the site is being flooded. If Bot Fight Mode ever keeps real players or the uptime alert out, turn it off again.
 
 The practice bots (`practice-bot`, `practice-bot-rt`) are for testing. On a public site, either stop them (they only run when started with `npm run bot`) or keep them as an always-available opponent: they play random moves, so they also give away rating points.
 

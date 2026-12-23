@@ -11,6 +11,7 @@ cd "$(dirname "$0")/.." || exit 1
 DIR="$(pwd)"
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 mkdir -p data/backups
+chmod 700 data data/backups 2>/dev/null   # accounts live in here: nobody else on this Mac may read it
 LOG="$DIR/data/deploy.log"
 TS=$(date +%Y%m%d-%H%M%S)
 echo "==== deploy $TS ${1:-(current branch)}" >> "$LOG"
@@ -31,6 +32,7 @@ if [ -f "$DB" ]; then
   B="data/backups/chess-two-$TS.db"
   sqlite3 "$DB" ".backup '$B'" >> "$LOG" 2>&1 || die "database backup failed"
   [ -s "$B" ] || die "database backup is empty"
+  chmod 600 "$B"
   say "Backup: $B ($(du -h "$B" | cut -f1 | tr -d ' '))"
 else
   say "Backup: no database yet, nothing to back up"

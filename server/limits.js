@@ -57,7 +57,7 @@ function apiLimits(opts = {}){
     if (req.path === '/health') return next(); // the uptime check
     const ip = ipKey(req.ip);
     if (!(req.user ? player.hit(req.user.id) : address.hit(ip))) return slow(res, 60, 'Slow down a little and try again in a minute.');
-    if (req.method === 'POST' && /^\/(login|signup|claim|password)\/?$/i.test(req.path) && !signIns.hit(ip))
+    if (req.method === 'POST' && /^\/(login|signup|claim|password|account\/confirm|auth\/finish\/existing)\/?$/i.test(req.path) && !signIns.hit(ip))
       return slow(res, 60, 'Too many tries. Wait a minute and try again.');
     if (req.method === 'POST' && /^\/(signup|guest)\/?$/i.test(req.path) && !(req.user && /guest/i.test(req.path))){
       if (accounts.full(ip)) return slow(res, 3600, 'Too many new players from here. Try again in an hour.');
@@ -66,4 +66,14 @@ function apiLimits(opts = {}){
     next();
   };
 }
-module.exports = { ipKey, createLimiter, sameOrigin, apiLimits };
+// Pages and files cost work too. One address may be a whole school, so these stop a program and not a busy classroom.
+//   pages   pages (and addresses that lead nowhere) a minute, per address      files   scripts, pictures and the rest
+function pageLimits(opts = {}){
+  const o = Object.assign({ pages: 1200, files: 12000 }, opts), pages = createLimiter({ max: o.pages }), files = createLimiter({ max: o.files });
+  return (req, res, next) => {
+    if (/^\/api(?:\/|$)/i.test(req.path)) return next(); // apiLimits counts those
+    if ((/\.(?!html$)\w+$/i.test(req.path) ? files : pages).hit(ipKey(req.ip))) return next();
+    res.status(429).set({ 'Retry-After': '60', 'Cache-Control': 'no-store' }).type('text').send('Too many requests from here. Wait a minute and try again.');
+  };
+}
+module.exports = { ipKey, createLimiter, sameOrigin, apiLimits, pageLimits };

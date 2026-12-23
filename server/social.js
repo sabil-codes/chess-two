@@ -25,6 +25,7 @@ const MAX_OPEN = 5; // challenges one player can have waiting at once
 function createChallenges(now = Date.now, opts = {}){
   const all = new Map(); // id -> challenge
   const listeners = new Set();
+  const sent = createLimiter({ max: 10, now }); // each one pops up on the other player's screen, so only so many a minute
   const busy = id => { try { return !!(opts.busy && opts.busy(id)); } catch (e) { return false; } };
   const elo = (u, mode) => { try { return opts.elo ? Math.round(opts.elo(u, mode)) : undefined; } catch (e) { return undefined; } };
   const face = u => ({ username: u.username, country: u.country || 'US', avatar: u.avatar || '', elo: u.elo });
@@ -59,6 +60,7 @@ function createChallenges(now = Date.now, opts = {}){
     },
     create(from, to, mode, rated, tc){
       sweep();
+      if (!sent.hit(from.id)) return { error: 'That’s a lot of challenges. Wait a minute and try again.' };
       const open = [...all.values()].filter(c => c.from.id === from.id && c.status === 'pending');
       if (open.length >= MAX_OPEN) return { error: 'You already have ' + MAX_OPEN + ' challenges waiting. Cancel one first.' };
       const dup = open.find(c => c.to.id === to.id);
@@ -84,10 +86,6 @@ function socialRouter(db, challenges){
   const r = express.Router();
   const byName = name => community.lookupUser(db, name);
   const bad = (res, code, error) => res.status(code).json({ error });
-  // each challenge pops up on the other player's screen, so only so many a minute
-  const sent = createLimiter({ max: 10 });
-  r.post('/challenges', requireUser, (req, res, next) => sent.hit(req.user.id) ? next() : bad(res, 429, 'That’s a lot of challenges. Wait a minute and try again.'));
-
   // find players by the start of their name
   r.get('/users', (req, res) => {
     const q = String(req.query.q || '').trim();
