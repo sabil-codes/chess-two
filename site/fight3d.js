@@ -131,7 +131,7 @@
       const w = f.wind, c = f.M.pack.clips[w.name], late = Math.max(0, F.time - (w.eta - c.hits[c.hits.length - 1][0]));
       const pl = strike(f, w.name, 'block', { power: .5 + w.power * .3, lead: Math.max(.08, c.hits[0][0] - late) }); f.wind = null; if (pl) { pl.await = w; }
     }
-    const FINISH = { 3: ['sitdown', 'tumble'], 4: ['flung', 'tumble'], 5: ['flung'] };
+    const FINISH = { 3: ['sitdown', 'tumble'], 4: ['tumble', 'sitdown'], 5: ['flung', 'tumble'] }; // only the heaviest blow lifts anyone off the floor
     function blow(f, d, p, streak) {
       const heavy = p >= 3 || streak >= 3, w = 1 + (p - 1) * .38, finish = p >= 3 ? FINISH[Math.min(5, p)][rnd(0, 1) < .6 ? 0 : 1] : streak >= 3 ? 'sitdown' : null;
       nextAct = Math.max(nextAct, finish ? 3.2 : 1.5); f.wind = null; d.wind = null; f.em = f.em && F.time - f.em.t > .3 ? null : f.em;
