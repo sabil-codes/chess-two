@@ -8,7 +8,7 @@
 .tn-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--line);color:inherit;text-decoration:none}
 .tn-row:first-of-type{margin-top:10px}.tn-row b{font-weight:600}.tn-row small{color:var(--muted);font-size:14px;grid-column:1}.tn-row .btn,.tn-row .pill{grid-area:1/2/3/3}
 a.tn-row:hover b{color:var(--brass-2)}
-.tn-how{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:14px}
+.tn-how{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:14px}
 .tn-how .card{padding:18px}.tn-how p{color:var(--muted);font-size:15px;margin-top:6px}
 .tn-top{display:grid;gap:18px;margin-top:4px}
 .tn-link{display:flex;gap:8px}.tn-link .input{flex:1;min-width:0;font-size:14px}

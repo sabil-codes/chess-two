@@ -32,13 +32,13 @@
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     --bg:#0e1218; --ink:#e1e6ec; --muted:#8a96a3; --panel:#151a22; --line:rgba(225,230,236,.13);
-    --track:#25322e; --rim:#2e2219; --brass:#d1a23a; --field:#0e1218; color-scheme:dark;
+    --track:#25322e; --rim:#1d2632; --brass:#d1a23a; --field:#0e1218; color-scheme:dark;
   }
 }
 /* (v4.5) on the website the game page is dark like every other page, whatever the system setting */
 :root[data-theme="dark"],html.onsite:not([data-theme="light"]){
   --bg:#0e1218; --ink:#e1e6ec; --muted:#8a96a3; --panel:#151a22; --line:rgba(225,230,236,.13);
-  --track:#25322e; --rim:#2e2219; --brass:#d1a23a; --field:#0e1218; color-scheme:dark;
+  --track:#25322e; --rim:#1d2632; --brass:#d1a23a; --field:#0e1218; color-scheme:dark;
 }
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *,*::before,*::after{box-sizing:border-box}
@@ -115,14 +115,13 @@ body:not(.avs) .bar.top .bubble::after{bottom:auto;top:-6px;border-top-color:tra
 .clock.on{background:var(--ink);color:var(--bg)}
 .clock.low.on{background:var(--hit);color:#fff}
 .bar.turns .track,.bar.realtime .clock{display:none}
+/* turns: name left, clock at the right end, over the edge of the board */
+.bar.turns{grid-template-columns:minmax(0,1fr) auto auto}.bar.turns>.meta{order:2}.bar.turns>.time{order:3}
 .meta{display:flex;align-items:center;gap:10px;min-width:0}
 .num{font-variant-numeric:tabular-nums;font-weight:600;min-width:3.2ch;text-align:right}
 .bar.turns .num{display:none}
 .adv{font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted);font-size:15px}
 .adv:empty{display:none}
-.legend{margin:18px 0 0;border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px}
-.rules{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}.rules details{margin:0}.rules summary{padding:2px 0}.rules summary+p{margin-top:10px}
-.legend summary{cursor:pointer;font-weight:600;padding:2px 0}
 .legend ul{list-style:none;margin:8px 0 4px;padding:0;display:grid;gap:7px}
 .legend li{display:grid;grid-template-columns:34px 1fr;align-items:center;gap:10px;color:var(--muted)}
 .legend li b{color:var(--ink);font-weight:600}
@@ -201,14 +200,14 @@ body.onsite .panel>h1,body.onsite .panel>.tag,body.onsite .tabs:has(#tab-tune[hi
 /* ---------- polish: the same calm, modern controls as the website (site/site.css) ---------- */
 :root{--ease:cubic-bezier(.2,.8,.2,1)}
 body{-webkit-font-smoothing:antialiased}
-.boardwrap{border:0;border-radius:14px;box-shadow:0 0 0 5px var(--rim),0 24px 50px -30px rgba(0,0,0,.7)}
+.boardwrap{border:0;border-radius:14px;box-shadow:0 0 0 2px var(--rim),0 24px 50px -30px rgba(0,0,0,.7)}
 .panel{border-radius:16px;padding:22px 22px 16px}
 .tabs{margin:0 -22px 16px;padding:0 22px}
 .tab{transition:color .2s,border-color .25s var(--ease)}
 select,button,textarea,input[type=text]{border-radius:11px;padding:10px 14px;transition:border-color .2s,background .2s,transform .15s var(--ease),box-shadow .2s}
 button:hover{border-color:rgba(127,127,127,.45)}
 button:active{transform:translateY(1px) scale(.99)}
-button.primary{background:linear-gradient(180deg,#f1c96a,var(--brass));color:#1b1408;box-shadow:0 1px 0 rgba(255,255,255,.3) inset}
+button.primary{background:#f0c868;color:#1b1408}
 button.primary:hover{filter:brightness(1.06)}
 select:focus,input[type=text]:focus,textarea:focus{outline:none;border-color:var(--brass);box-shadow:0 0 0 4px rgba(212,166,64,.15)}
 .clock{border-radius:9px;transition:background .25s,color .25s}
@@ -218,21 +217,37 @@ select:focus,input[type=text]:focus,textarea:focus{outline:none;border-color:var
 .card{border-radius:16px;padding:26px 28px;animation:cardIn .35s var(--ease)}
 @keyframes cardIn{from{opacity:0;transform:translateY(8px) scale(.98)}}
 .overlay{background:rgba(8,10,14,.66)}
-.ranked{margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:14px;background:rgba(212,166,64,.05)}
+.ranked{margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:14px}
 .ranked h2{margin-top:0}
+/* what is not needed while you play folds away: one line each, opened when wanted */
+.fold{margin:0;border-top:1px solid var(--line);font-size:14px}
+.fold summary{display:flex;align-items:center;gap:10px;padding:14px 0;font-weight:600;font-size:15px;list-style:none;border-radius:8px}
+.fold summary::-webkit-details-marker{display:none}
+.fold summary::after{content:"";width:7px;height:7px;margin:0 4px 0 auto;flex:none;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);transition:transform .2s var(--ease)}
+.fold[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+.fold summary:hover::after{border-color:var(--ink)}
+.fold summary small{font-weight:400;font-size:13px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fold[open]>summary small{display:none}
+.fold>:last-child:not(summary){padding-bottom:16px}
+#casual-controls{gap:0}#casual-controls>.acts{margin-bottom:18px}.acts button{padding-left:6px;padding-right:6px;white-space:nowrap}
+.panel #pane-play>.ranked,.panel #pane-play>.online,.panel #pane-play>.chat{margin:0 0 18px}
+#pane-play>.keys{border-top:1px solid var(--line);padding-top:14px;margin:0;line-height:2}
+kbd{font:inherit;font-size:12px;font-weight:600;color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:1px 6px;margin-left:6px}kbd:first-child{margin-left:0}
+@media (hover:none){#pane-play>.keys{display:none}}
+body.onsite .levels-on #sound,body.onsite .levels-on #music-btn{display:none}
 /* the website's top bar, shown only when the game runs on the website */
-.sitebar{display:flex;align-items:center;gap:22px;height:56px;padding:0 24px;border-bottom:1px solid var(--line);
+.sitebar{display:flex;align-items:center;gap:2px;height:56px;padding:0 20px;border-bottom:1px solid var(--line);
   background:var(--bg);position:sticky;top:0;z-index:30}
-.sitebar a{color:var(--muted);text-decoration:none;font-weight:500;font-size:15px;transition:color .2s}
-.sitebar a:hover,.sitebar a.home{color:var(--ink)}
-.sitebar a.home{display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;margin-right:6px;white-space:nowrap}
+.sitebar a{color:var(--muted);text-decoration:none;font-weight:500;font-size:14.5px;padding:8px 11px;border-radius:9px;transition:color .15s,background .15s}
+.sitebar a:hover,.sitebar a.home,.sitebar a[aria-current]{color:var(--ink)}.sitebar a:not(.home):hover,.sitebar a[aria-current]{background:rgba(255,255,255,.055)}
+.sitebar a.home{display:flex;align-items:center;gap:9px;font-weight:600;font-size:16px;padding-left:0;margin-right:10px;white-space:nowrap}
 #sitebar-me{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .sitebar .sp{flex:1}
 /* the Low graphics switch sits in this bar (server/lite.js): links give way before anything wraps */
 @media (max-width:1200px){.sitebar a[href="/rules"],.sitebar a[href="/leaderboard"]{display:none}}
 @media (max-width:980px){.sitebar a[href="/story"],.sitebar a[href="/puzzles"]{display:none}}
-@media (max-width:860px){.sitebar a.opt{display:none}.sitebar{gap:16px;padding:0 14px}}
-@media (max-width:480px){.sitebar a.home{font-size:0;gap:0;margin-right:0}.sitebar{gap:10px;padding:0 10px}}
+@media (max-width:860px){.sitebar a.opt{display:none}.sitebar{padding:0 12px}}
+@media (max-width:480px){.sitebar a.home{font-size:0;gap:0;margin-right:0}.sitebar a{padding:8px 9px}}
 body.onsite .arena{width:min(calc(100vw - 410px),calc(100dvh - 196px),700px)}
 body.onsite.avs .arena{width:min(calc(100vw - 410px - var(--bw)),calc(100dvh - 196px),700px)}
 body.onsite .panel{top:76px;max-height:calc(100dvh - 96px)}
@@ -276,7 +291,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
 /* 3D board view (site/board3d.js): the WebGL canvas sits under the 2D canvas, which then only carries the HUD and takes input */
 #board{position:relative}
 .boardwrap canvas.b3d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.boardwrap.v3d{background:#06070a;box-shadow:0 0 0 5px #0c1016,0 24px 50px -30px rgba(0,0,0,.7)}
+.boardwrap.v3d{background:#06070a;box-shadow:0 0 0 2px #141b25,0 24px 50px -30px rgba(0,0,0,.7)}
 .viewsw{display:inline-flex;flex:none;border:1px solid var(--line);border-radius:99px;overflow:hidden;background:var(--field)}
 .viewsw button{padding:3px 9px;font-size:12px;line-height:1.3;font-weight:700;letter-spacing:.05em;border:0;border-radius:0;background:transparent;color:var(--muted);box-shadow:none}
 .viewsw button:active{transform:none}
@@ -286,7 +301,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
 </head>
 <body>
 <nav class="sitebar" id="sitebar" hidden>
-  <a class="home" href="/"><img src="/icons/mark.svg" width="26" height="26" alt="" loading="lazy">Squareless Chess</a><a href="/play">Play</a><a class="opt" href="/daily">Daily</a><a class="opt" href="/puzzles">Puzzles</a><a class="opt" href="/story">Story</a><a class="opt" href="/leaderboard">Leaderboard</a><a href="/friends">Friends</a><a class="opt" href="/rules">How to play</a>
+  <a class="home" href="/"><img src="/icons/mark.svg" width="26" height="26" alt="" loading="lazy">Squareless Chess</a><a href="/play" aria-current="page">Play</a><a class="opt" href="/daily">Daily</a><a class="opt" href="/puzzles">Puzzles</a><a class="opt" href="/story">Story</a><a class="opt" href="/leaderboard">Leaderboard</a><a class="opt" href="/shop">Shop</a><a href="/friends">Friends</a><a class="opt" href="/rules">Rules</a>
   <span class="sp"></span><!--lite-switch--><a id="sitebar-me" href="/login">Log in</a>
 </nav>
 <div id="slash" aria-hidden="true"></div>
@@ -297,7 +312,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
     <div class="bar" id="bar-b">
       <canvas class="buddy" id="buddy-b" aria-hidden="true" hidden></canvas><div class="bubble" id="bub-b" role="status" hidden></div>
       <div class="who"><span class="chip b"></span><canvas class="bmini" id="bmini-b" aria-hidden="true" hidden></canvas><span class="av" id="av-b" hidden></span><span class="flag" id="flag-b"></span><span id="name-b">Computer</span><span class="ckp" id="ck-b" hidden>Check</span><small class="rankline" id="rank-b" hidden></small></div>
-      <div>
+      <div class="time">
         <div class="track" id="track-b"><div class="fill" id="fill-b"></div><div class="cost" id="cost-b"></div><div class="ticks" id="ticks-b"></div></div>
         <div class="clock" id="clock-b">5:00</div>
       </div>
@@ -322,7 +337,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
     <div class="bar" id="bar-w">
       <canvas class="buddy" id="buddy-w" aria-hidden="true" hidden></canvas><div class="bubble" id="bub-w" role="status" hidden></div>
       <div class="who"><span class="chip w"></span><canvas class="bmini" id="bmini-w" aria-hidden="true" hidden></canvas><span class="av" id="av-w" hidden></span><span class="flag" id="flag-w"></span><span id="name-w">You</span><span class="ckp" id="ck-w" hidden>Check</span><small class="rankline" id="rank-w" hidden></small></div>
-      <div>
+      <div class="time">
         <div class="track" id="track-w"><div class="fill" id="fill-w"></div><div class="cost" id="cost-w"></div><div class="ticks" id="ticks-w"></div></div>
         <div class="clock" id="clock-w">5:00</div>
       </div>
@@ -342,6 +357,12 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
     <div id="pane-play" role="tabpanel" aria-labelledby="tab-play">
       <p class="note story-banner" id="story-banner" hidden></p>
       <div class="controls" id="casual-controls">
+        <div class="row acts">
+          <button id="pause">Pause</button><button id="undo" hidden disabled>Take back</button><button id="new">New game</button>
+        </div>
+        <details class="fold" id="setup-box">
+          <summary>Change the game<small id="setup-now"></small></summary>
+          <div class="controls">
         <label>Rules
           <select id="timing">
             <option value="turns">Turns with a chess clock</option>
@@ -378,22 +399,16 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
         <label id="kit-wrap" hidden>Piece kit
           <select id="kit"><option value="classic">Classic (default)</option></select>
         </label>
-        <div class="row">
-          <button class="primary" id="new">New game</button>
-          <button id="pause">Pause</button>
-        </div>
-        <div class="row"><button id="undo" hidden disabled>Take back</button></div>
-        <div class="row"><button id="sound" aria-pressed="true">Sound on</button><button id="fx-toggle" aria-pressed="true">Effects on</button></div>
-        <div class="row"><button id="music-btn" aria-pressed="true">Music on</button><button id="lite-btn" aria-pressed="false" hidden>Low graphics off</button></div>
-        <div id="levels"></div>
+          </div>
+        </details>
       </div>
       <div class="ranked" id="ranked" hidden>
         <h2 id="rk-title">Ranked</h2>
         <p class="note" id="rk-status">A rated game against someone near your level. The server referees, and your Elo changes.</p>
         <div id="rk-invites"></div>
         <div class="row" id="rk-start">
-          <button class="primary" data-rk="turns">Turn-based</button>
-          <button class="primary" data-rk="realtime">Real-time</button>
+          <button data-rk="turns">Turn-based</button>
+          <button data-rk="realtime">Real-time</button>
         </div>
         <div class="row" id="rk-live" hidden>
           <button id="rk-cancel">Cancel search</button>
@@ -429,7 +444,15 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
           <button id="net-leave">Leave</button>
         </div>
       </div>
-    <details class="legend" id="legend">
+      <details class="fold" id="sound-box">
+        <summary>Sound and effects</summary>
+        <div class="controls">
+          <div id="levels"></div>
+          <div class="row"><button id="sound" aria-pressed="true">Sound on</button><button id="music-btn" aria-pressed="true">Music on</button></div>
+          <div class="row"><button id="fx-toggle" aria-pressed="true">Effects on</button><button id="lite-btn" aria-pressed="false" hidden>Low graphics off</button></div>
+        </div>
+      </details>
+      <details class="fold legend" id="legend">
       <summary>What the lines mean</summary>
       <ul>
         <li><i style="border-color:#e0533d"></i><span><b>Red:</b> enemy pieces your piece could take from there</span></li>
@@ -441,8 +464,8 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
       </ul>
       <button class="ghost" id="legend-ok" type="button">Got it</button>
     </details>
-      <div class="rules" id="rules-turns"><details>
-        <summary>Rules: turns with a clock</summary>
+      <div class="rules" id="rules-turns"><details class="fold">
+        <summary>Rules</summary>
         <p>Players take turns. On yours, launch one piece along its chess line. Your clock runs only while you decide, never while pieces are moving.</p>
         <p>A moving piece stops at the first thing it touches. If that's an enemy, it's captured and your piece takes its exact spot. The dotted hint lines stop at whatever is in the way.</p>
         <p><b>Glancing hits:</b> a piece only captures what is roughly in its path. If it just brushes an enemy from the side, it stops there instead.</p>
@@ -451,8 +474,8 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
         <p><b>Castling:</b> if your king and a rook haven't moved, nothing stands between them and the king isn't under attack, drag the king two squares toward the rook. The rook hops over to the king's other side.</p>
         <p><b>Check and mate:</b> when a piece has a clear shot at the king, it glows red for check. An attack that passes within about half a square of the king's centre hits it, so a king can't hide in the thin gap between two attack lines. If no launch saves the king, it's checkmate. Capturing the king or running your opponent's clock out also wins.</p>
       </details></div>
-      <div class="rules" id="rules-realtime" hidden><details>
-        <summary>Rules: real-time with energy</summary>
+      <div class="rules" id="rules-realtime" hidden><details class="fold">
+        <summary>Rules</summary>
         <p>Both sides play at once. Launches cost energy, which refills over time. After landing, a piece recovers before it can launch again.</p>
         <p>If two enemy pieces collide while both are moving, the one launched second is lost and the first stops where it is. Losing a piece gives you some energy back, so you can strike right away.</p>
         <p>En passant works here too, and it's free: click your glowing pawn (or press E) before the ring runs out.</p>
@@ -462,7 +485,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
         <p>After two minutes, sudden death starts: energy refills faster and faster until someone breaks through.</p>
         <p>Capture the king to win.</p>
       </details></div>
-      <p class="note">Space pauses. E takes en passant. Esc drops the selected piece. N starts a new game.<span id="house-note"> Every rule can be changed under House rules.</span></p>
+      <p class="note keys"><kbd>Space</kbd> pause <kbd>E</kbd> en passant <kbd>Esc</kbd> let go of a piece <kbd>N</kbd> new game.<span id="house-note"> Every rule can be changed under House rules.</span></p>
     </div>
 
     <div id="pane-tune" role="tabpanel" aria-labelledby="tab-tune" hidden>
@@ -1757,7 +1780,7 @@ const heardEnd = () => !!MUSIC() && MUSIC().on() && MUSIC().volume() > 0;
 function endMusic(result){ try { overPose(result); } catch (e) {} const M = MUSIC(); if (!M) return; setTimeout(() => M.jingle(result === 'draw' ? 'draw' : result === 'won' ? 'victory' : 'defeat'), 450); }
 function syncMusicBtn(){ const b = el('music-btn'), M = MUSIC(); if (!b) return; const on = !M || M.on(); b.textContent = on ? 'Music on' : 'Music off'; b.setAttribute('aria-pressed',String(on)); }
 el('music-btn').addEventListener('click', () => { const M = MUSIC(); if (!M) return; M.toggle(); if (M.on() && st.running && !st.over){ const t = battleTrack(); if (t) M.play(t); } syncMusicBtn(); });
-setTimeout(function levels(){ if (window.SquarelessSoundPanel && MUSIC() && window.SquarelessSfx && window.SquarelessVoices) window.SquarelessSoundPanel.mount(el('levels')); else if (ON_SITE) setTimeout(levels, 500); }, 500);
+setTimeout(function levels(){ if (window.SquarelessSoundPanel && MUSIC() && window.SquarelessSfx && window.SquarelessVoices) { window.SquarelessSoundPanel.mount(el('levels')); el('sound-box').classList.add('levels-on'); } else if (ON_SITE) setTimeout(levels, 500); }, 500);
 setTimeout(function syncMusicLoad(){ if (MUSIC()) syncMusicBtn(); else setTimeout(syncMusicLoad, 400); }, 400);
 function togglePause(){
   if (!st.running || st.over) return;
@@ -2561,6 +2584,7 @@ function buddyRefresh(){
   el('battle').hidden = LITE || AVSTAGE === false || !(BUD.w || BUD.b);
   document.body.classList.toggle('avs', !!(BUD.w || BUD.b) && AVSTAGE !== false); // room for the avatar column (none without WebGL)
   el('rival-wrap').hidden = st.mode === 'pvp' || !!NET || !!STORY;
+  el('setup-now').textContent = (st.timing === 'realtime' ? 'Real-time' : 'Turns') + (NET || STORY ? '' : ', ' + (el('mode').selectedOptions[0] || {textContent:''}).textContent.toLowerCase());
   el('rival').value = RIVAL;
   const note = el('parody-note');
   note.hidden = !rivalOn() && !Object.values(BUD).some(b => b && C && C.costumeMap[b.skin]);

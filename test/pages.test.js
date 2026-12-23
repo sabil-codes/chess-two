@@ -16,7 +16,7 @@ test('site pages', async () => {
     assert.match(html, /\/site\.js/, p + ' uses site.js');
   }
   const playHtml = await page('/play');
-  assert.match(playHtml, /four levels/);
+  for (const l of ['Easy', 'Normal', 'Hard']) assert.ok(playHtml.includes(l), l);
   assert.match(playHtml, /Master/);
   assert.match(playHtml, /live-online-count/);
   assert.match(playHtml, /Online now/);
@@ -31,7 +31,7 @@ test('site pages', async () => {
   assert.match(siteJs, /C2\.avatar/);
   const rulesHtml = await page('/rules');
   assert.match(rulesHtml, /Elo/, '/rules mentions Elo');
-  assert.match(rulesHtml, /<table[^>]+class="[^"]*table[^"]*"/, '/rules has a table');
+  assert.equal((rulesHtml.match(/class="pc-card"/g) || []).length, 6, '/rules shows the six pieces');
   assert.match(rulesHtml, /♙/, '/rules has pawn glyph');
   assert.match(rulesHtml, /♘/, '/rules has knight glyph');
   assert.match(rulesHtml, /♗/, '/rules has bishop glyph');

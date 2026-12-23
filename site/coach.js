@@ -1,7 +1,7 @@
 // Teaching the throw. Three things, all of them only for someone who has never played:
 //   SquarelessCoach.tryBoard(host, {hit, win})  a tiny board with two throws on it (How to play)
 //   SquarelessCoach.game(o)                     tips beside the board in a player's first game (chess-two/index.html)
-//   SquarelessCoach.hand(ctx, x, y, s, down)    the 8-bit hand that shows a drag
+//   SquarelessCoach.hand(ctx, x, y, s, down)    the hand that shows a drag
 // It teaches by showing: a hand drags, the player copies it. The rules are engine/engine.js; nothing here changes them.
 // "New" means this browser has no game started ('chess-two-games-started') and never skipped the tips ('squareless-coach').
 (() => {
@@ -12,13 +12,16 @@
   A.isNew = () => !(+read('chess-two-games-started') > 0) && !read('squareless-coach');
   A.done = () => { try { localStorage.setItem('squareless-coach', 'done'); } catch (e) {} };
 
-  // ---------- the hand: # outline, o glove, - shade ----------
-  const HAND = ['..##........', '.#oo#.......', '.#oo#.......', '.#oo#.......', '.#oo###.....', '.#oo#oo###..', '##oo#oo#oo#.', '#o#oooooooo#', '#oo#ooooooo#', '#oooooooooo#', '.#ooooooooo#', '.#oooooooo#.', '..#ooooooo#.', '..#-------#.', '..#########.'];
-  const INK = { '#': '#1a1410', o: '#fff4d2', '-': '#f1c96a' };
-  // (x, y) is the fingertip; s is the size of one pixel; down: pressed, so the hand sits a little lower and smaller
+  // ---------- the hand: a pointing finger, three folded ones, a thumb and the palm, as rounded boxes [x, y, w, h, r] from the fingertip ----------
+  const HAND = [[-1.5, 0, 3, 10, 1.5], [1.3, 5.2, 2.7, 6, 1.3], [3.8, 5.8, 2.6, 6, 1.3], [6.2, 6.6, 2.3, 5, 1.1], [-3.6, 7.6, 3, 4.6, 1.5], [-2.6, 8.2, 11.1, 6.6, 3.2]];
+  // (x, y) is the fingertip; s sets the size; down: pressed, so the hand sits a little lower and smaller
   A.hand = (ctx, x, y, s, down) => {
-    const k = down ? s * .92 : s, ox = Math.round(x - 3 * k), oy = Math.round(y + (down ? 0 : s * 1.5));
-    HAND.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (INK[row[i]]){ ctx.fillStyle = INK[row[i]]; ctx.fillRect(ox + i * k, oy + j * k, k + .6, k + .6); } });
+    const k = down ? s * .92 : s, box = grow => { ctx.beginPath(); for (const [a, b, w, h, r] of HAND){
+      const X = x + (a - grow) * k, Y = y + (down ? 0 : s * 1.2) + (b - grow) * k, W = (w + grow * 2) * k, H = (h + grow * 2) * k, R = (r + grow) * k;
+      ctx.moveTo(X + R, Y); ctx.arcTo(X + W, Y, X + W, Y + H, R); ctx.arcTo(X + W, Y + H, X, Y + H, R); ctx.arcTo(X, Y + H, X, Y, R); ctx.arcTo(X, Y, X + W, Y, R); ctx.closePath(); } ctx.fill(); };
+    ctx.fillStyle = 'rgba(8,12,18,.85)'; box(.55); ctx.fillStyle = '#ffffff'; box(0);
+    ctx.strokeStyle = 'rgba(8,12,18,.28)'; ctx.lineWidth = k * .35; ctx.lineCap = 'round';
+    for (const q of [1.4, 3.9, 6.3]){ ctx.beginPath(); ctx.moveTo(x + q * k, y + (down ? 0 : s * 1.2) + 7.4 * k); ctx.lineTo(x + q * k, y + (down ? 0 : s * 1.2) + 10 * k); ctx.stroke(); }
   };
   // one loop of the demonstration, from a to b in pixels; t in seconds. Returns nothing; draws a dashed line and the hand
   const LOOP = 2.4;
