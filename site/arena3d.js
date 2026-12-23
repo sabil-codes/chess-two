@@ -214,6 +214,15 @@
     function pass(m, to) { quad.material = m; renderer.setRenderTarget(to); renderer.render(qs, qc); }
 
     A.setQuality = function (q) { Q = A.quality = clamp(q | 0, 0, 3); const s = Q >= 3 ? 2048 : 1024; key.castShadow = Q > 0; if (key.shadow.mapSize.x !== s) { key.shadow.mapSize.set(s, s); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } } for (const k in blob) blob[k].visible = Q === 0; };
+    // what a picture at quality q draws and how (for ChessTwoAvatar3D.prepare, which builds its shaders before the first one)
+    let rt0 = null;
+    A.toBuild = function (q, w, h) {
+      if (w) { camera(w, h, 0); if (q >= 2) targets(w, h); }
+      const as = (to, tone) => run => { const t = renderer.getRenderTarget(), m = renderer.toneMapping, c = key.castShadow; key.castShadow = q > 0; renderer.setRenderTarget(to ? rt || rt0 || (rt0 = own(new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 }))) : null); renderer.toneMapping = tone; try { run(); } finally { key.castShadow = c; renderer.setRenderTarget(t); renderer.toneMapping = m; } };
+      const l = [{ o: scene, scene, cam, draw: true, as: q >= 2 ? as(true, T.NoToneMapping) : as(false, T.ACESFilmicToneMapping) }];
+      if (q >= 2) for (const m of [mB, mG, mF]) l.push({ o: new T.Mesh(quad.geometry, m), scene: qs, cam: qc, as: as(m !== mF, T.NoToneMapping) });
+      return l;
+    };
     // without real shadows, a soft dark spot still ties the players to the floor
     const blob = {}; { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = own(new T.CanvasTexture(c)); for (const k of ['near', 'far']) { const m = blob[k] = new T.Mesh(own(new T.PlaneGeometry(.62, .62).rotateX(-Math.PI / 2)), own(new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }))); m.position.y = .004; m.visible = false; m.renderOrder = 1; scene.add(m); } }
 

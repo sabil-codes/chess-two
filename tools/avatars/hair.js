@@ -9,7 +9,7 @@ const SITE = path.join(__dirname, '..', '..', 'site'), OUT = path.join(SITE, 'av
 const FROM = { messy: { skin: 'magnum' }, short: { body: 'm', tier: 1 }, crop: { skin: 'ray' }, swept: { skin: 'labcoat' }, spiky: { body: 'm', tier: 0 }, curly: { skin: 'checkcaru' }, ponytail: { body: 'f', tier: 1 } };
 (async () => {
   const w = make(SITE), T = w.THREE, A3 = w.ChessTwoAvatar3D, keep = setInterval(() => {}, 1000), r5 = v => Math.round(v * 1e5) / 1e5;
-  A3.createStage(T); fs.mkdirSync(OUT, { recursive: true });
+  A3.createStage(T, { now: true }); fs.mkdirSync(OUT, { recursive: true });
   for (const [id, spec] of Object.entries(FROM)){
     const av = A3.build(T, spec, w.ChessTwoAvatars); await av.whenReady; await new Promise(r => setTimeout(r, 150));
     let mesh = null, eyes = null; av.root.updateMatrixWorld(true);

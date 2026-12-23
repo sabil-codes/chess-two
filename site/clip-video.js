@@ -173,7 +173,7 @@
       if (this.sent < 1){ this.sent = 1; box.fight.event('launch', { by: s.by, eta: s.hit, power: s.power }); }
       if (this.sent < 2 && k >= s.hit - .15){ this.sent = 2; /* their fist needs about this long to arrive */ if (s.ko) box.fight.event('over', { winner: s.by }); else box.fight.event('capture', { by: s.by, power: s.power, streak: 1 }); }
       box.arena.render(W, H, Math.min(.05, dt)); x.drawImage(box.canvas, 0, 0, W, H); } };
-    const stage = A3.createStage(T) || A3.pictureStage(); if (!stage || !stage.drawBattle){ free(); return null; }
+    const stage = A3.createStage(T, { now: true }) || A3.pictureStage(); if (!stage || !stage.drawBattle){ free(); return null; }
     if (stage.picture){ stage.drawBattle(canvasOf(90, 160).getContext('2d'), 90, 160, { near: { av: av.near }, far: { av: av.far } }); await wait(900); } // its pictures load when first drawn
     const has = (n, or) => A3.POSES.indexOf(n) >= 0 ? n : or, dpr = stage.renderer ? stage.renderer.domElement && Math.min(2, root.devicePixelRatio || 1) : 1, sc = Math.max(1, dpr), t0 = 3;
     const win = has(shot.ko ? 'win' : 'flex', 'cheer'), sad = has(shot.ko ? 'lose' : 'facepalm', 'think');

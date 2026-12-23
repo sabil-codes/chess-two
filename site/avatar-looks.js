@@ -803,7 +803,7 @@ shirtCollar(T, L, S, C.top[1]);
   }
   // the average skin colour of a model's picture (linear light), so a tone can replace it and keep pores, lips and shadows
   function meanSkin(map){
-    try { var c = document.createElement('canvas'); c.width = c.height = 32; var x = c.getContext('2d'); x.drawImage(map.image, 0, 0, 32, 32); var d = x.getImageData(0, 0, 32, 32).data, s = [0, 0, 0], n = 0;
+    try { var c = document.createElement('canvas'); c.width = c.height = 32; var x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(map.image, 0, 0, 32, 32); var d = x.getImageData(0, 0, 32, 32).data, s = [0, 0, 0], n = 0;
       for (var i = 0; i < d.length; i += 4){ if (d[i] < 120 || d[i] - d[i + 2] < 12) continue; for (var k = 0; k < 3; k++) s[k] += Math.pow(d[i + k] / 255, 2.2); n++; }
       if (n > 40) return s.map(function(v){ return v / n; }); } catch (e) {}
     return [.80, .52, .38];

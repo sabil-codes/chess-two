@@ -721,11 +721,12 @@
   }
   var envP = null;
   // studio-style reflected light (three.js RoomEnvironment, MIT), loaded the first time a stage is made
+  var ROOMS = new WeakMap(); // one room per renderer: the single player's stage and the ring share it
   function roomEnv(T, renderer, scene){
     if (!envP) envP = (T.RoomEnvironment ? Promise.resolve() : script(BASE + 'vendor/RoomEnvironment.js')).then(function(){ return true; }, function(){ return false; });
     return envP.then(function(ok){
       if (!ok || !T.RoomEnvironment) return;
-      try { var pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(new T.RoomEnvironment(), .04).texture; pm.dispose(); } catch (e) {}
+      try { var tex = ROOMS.get(renderer); if (!tex){ var pm = new T.PMREMGenerator(renderer); tex = pm.fromScene(new T.RoomEnvironment(), .04).texture; pm.dispose(); ROOMS.set(renderer, tex); } scene.environment = tex; } catch (e) {}
     });
   }
   // the battle column: you in front, seen from behind, your opponent further back facing you (numbers checked in tools/avatars/battle.py)
@@ -740,6 +741,33 @@
   // you on your own (a single canvas beside the board): from behind, turned right toward the board
   var BACK_YAW = Math.PI - .55;
 
+  // The first drawing of a scene stops the page while shaders are built and pictures go to the graphics card. This does all of
+  // it before that drawing: in pieces of a few milliseconds (one new shader at most), each sent only when the card is done with the one before, and at
+  // the end one drawing that nobody sees. The page goes on meanwhile.
+  // list: [{ o: object, scene: whose lights and room count, cam, as: function(run) that sets the renderer up as the drawing will,
+  // draw: true to draw it once unseen }]. Resolves when all is built, after 12 seconds at the latest (then the drawing does the rest).
+  function prepare(T, renderer, list){
+    return new Promise(function(done){
+      var gl = renderer.getContext(), had = new Set(renderer.info.programs), work = [], seen = new Set(), end = nowMs() + 12000;
+      var fresh = function(){ return renderer.info.programs.filter(function(p){ return !had.has(p); }); };
+      function pictures(m){ for (var k in m){ var t = m[k]; if (t && t.isTexture && t.image && !t.isRenderTargetTexture && !seen.has(t)){ seen.add(t); if (t.version > 0) renderer.initTexture(t); return true; } } return false; }
+      // the card has done all it was given
+      function idle(then){ var s = null; try { s = gl.fenceSync && !gl.isContextLost() ? gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) : null; gl.flush(); } catch (e) {}
+        (function look(){ if (!s || nowMs() > end || gl.getSyncParameter(s, gl.SYNC_STATUS) === gl.SIGNALED){ if (s) gl.deleteSync(s); then(); } else setTimeout(look, 4); })(); }
+      list.forEach(function(e){ e.o.traverse(function(q){ if (!(q.isMesh || q.isPoints || q.isLine || q.isSprite)) return; var ms = Array.isArray(q.material) ? q.material : [q.material];
+        work.push(function(){ if (ms.some(function(m){ return m && pictures(m); })) return false; // one picture at a time
+          var kids = q.children; q.children = []; try { e.as(function(){ renderer.compile(q, e.cam, e.scene); }); } finally { q.children = kids; } return true; }); }); });
+      // run the pieces in turn, then the next step
+      function pieces(l, then){ try { for (var t0 = nowMs(), n = renderer.info.programs.length; l.length && nowMs() - t0 < 8 && renderer.info.programs.length === n;) if (l[0]() !== false) l.shift(); } catch (e) { l.length = 0; }
+        if (nowMs() > end) return done(); idle(function(){ if (l.length) setTimeout(function(){ pieces(l, then); }, 0); else then(); }); }
+      function built(then){ if (nowMs() > end) done(); else if (fresh().every(function(p){ return p.isReady(); })) then(); else setTimeout(function(){ built(then); }, 16); }
+      pieces(work, function(){ built(function(){
+        pieces(fresh().map(function(p){ return function(){ p.getUniforms(); p.getAttributes(); }; }), function(){
+          pieces(list.filter(function(e){ return e.draw; }).map(function(e){ return function(){ e.as(function(){ renderer.render(e.scene, e.cam); }); }; }), done); }); }); });
+    });
+  }
+  // f, run later with the canvas set up as it is now
+  function later(ctx, f){ var m = ctx.getTransform ? ctx.getTransform() : null; return function(){ ctx.save(); if (m) ctx.setTransform(m); try { f(); } finally { ctx.restore(); } }; }
   function createStage(T, opts){
     opts = opts || {};
     var canvas = document.createElement('canvas'), renderer;
@@ -749,7 +777,7 @@
     renderer.outputColorSpace = T.SRGBColorSpace;
     renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = LIGHT.exposure; // film-like light, not overexposed (see LIGHT)
     var scene = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, .05, 30);
-    roomEnv(T, renderer, scene);
+    var lit = Promise.race([roomEnv(T, renderer, scene), new Promise(function(r){ setTimeout(r, 1500); })]);
     var hemi = new T.HemisphereLight(0xfff4e8, 0x2a2e3a, .55 * PI); scene.add(hemi);
     var key = new T.DirectionalLight(0xfff1e0, 1.6 * PI); key.position.set(1.75, 2.75, 2.0); scene.add(key);
     // the key light throws real, soft shadows: under the chin and the hair, from the arms, onto the floor. One figure in a small
@@ -788,17 +816,27 @@
     function waitFor(av, again){ if (!av.ready && !av._waiting){ av._waiting = true; av.whenReady.then(function(){ av._waiting = false; if (av.ready) again(); }); } }
     // ---- the boxing ring (site/arena3d.js), used as soon as both models and the recorded motion are in ----
     var arena = null, ringLast = 0, slow = 0, seen = { near: {}, far: {} }, ctl = { q: startQuality(), scale: 1 };
+    var asked = 0, ringHot = new WeakMap(), ringOn = false, room = null;
     function ringBattle(ctx, w, h, sides){
-      if (!MOTION || !GLOBAL.ChessTwoArena3D || ringBattle.off || opts.ring === false) return false;
+      if (!GLOBAL.ChessTwoArena3D || ringBattle.off || opts.ring === false) return false;
       var on = ['near', 'far'].filter(function(k){ return sides[k]; });
-      if (!on.length || !on.every(function(k){ return sides[k].av.ready; })) return false;
+      if (!on.length) return false;
+      if (!MOTION || !on.every(function(k){ return sides[k].av.ready; })){ // the players' pictures meanwhile: drawing one of them on the plain stage would build that stage's shaders for nothing
+        asked = asked || nowMs(); if (stage.now || arena || nowMs() - asked > 5000) return false;
+        on.forEach(function(k){ waitFor(sides[k].av, function(){}); }); return stills(ctx, w, h, sides); }
       try {
         if (!arena){
-          arena = GLOBAL.ChessTwoArena3D.createArena(T, renderer, { fight: GLOBAL.ChessTwoFight3D, motion: GLOBAL.ChessTwoMotion3D, pack: MOTION, quality: ctl.q, env: function(sc){ roomEnv(T, renderer, sc); } });
+          arena = GLOBAL.ChessTwoArena3D.createArena(T, renderer, { fight: GLOBAL.ChessTwoFight3D, motion: GLOBAL.ChessTwoMotion3D, pack: MOTION, quality: ctl.q, env: function(sc){ room = roomEnv(T, renderer, sc); } });
           stage.fight = arena.fight; stage.arena = arena; waiting.splice(0).forEach(function(e){ arena.fight.event(e[0], e[1]); });
           arena.fight.on(function(e){ try { if (typeof CustomEvent === 'function' && GLOBAL.dispatchEvent) GLOBAL.dispatchEvent(new CustomEvent('squareless-fight', { detail: e })); } catch (x) {} });
         }
         ['near', 'far'].forEach(function(k){ arena.setSide(k, sides[k] ? sides[k].av : null); if (sides[k]) follow(k, sides[k]); });
+        // the first picture waits for its shaders, and so does a new player's: the last picture stays, or their stills
+        if (!stage.now && !on.every(function(k){ return ringHot.get(sides[k].av) === 2; })){
+          var fresh = on.map(function(k){ return sides[k].av; }).filter(function(av){ return !ringHot.get(av); });
+          if (fresh.length){ fresh.forEach(function(av){ ringHot.set(av, 1); }); Promise.resolve(room).then(function(){ var k = dpr * ctl.scale; return prepare(T, renderer, arena.toBuild(ctl.q, Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k)))); }).catch(function(){}).then(function(){ fresh.forEach(function(av){ ringHot.set(av, 2); }); }); }
+          ringLast = 0; return ringOn || stills(ctx, w, h, sides); }
+        ringOn = true;
         var now = nowMs(), real = ringLast ? (now - ringLast) / 1000 : 1 / 60; ringLast = now; govern(real);
         var dpr0 = dpr; dpr = dpr0 * ctl.scale; size(w, h); dpr = dpr0;
         arena.render(canvas.width, canvas.height, opts.step || Math.min(real, .05));
@@ -817,21 +855,42 @@
       else if (n !== 'idle' && n !== 'walk'){ var av = s.av, o = { name: n, t: 0, time: 0 }, t0 = F.time; F.event('emote', { by: k, name: n, dur: DUR, fn: CLIPS[n] ? null : drawnPose(av, function(){ o.t = F.time - t0; o.time = F.time; return o; }), from: function(){ t0 = F.time; } }); }
     }
     // keep it smooth: when frames come late for a while, give up the costliest extra first
+    // while the ring gets ready: both players' pictures on the dark floor
+    function stills(ctx, w, h, sides){ (PICS || (PICS = pictureStage())).drawBattle(ctx, w, h, sides); return true; }
     function startQuality(){ try { if ((GLOBAL.matchMedia && GLOBAL.matchMedia('(max-width: 860px)').matches) || (GLOBAL.navigator && GLOBAL.navigator.deviceMemory && GLOBAL.navigator.deviceMemory <= 4)) return 2; } catch (e) {} return 3; }
     function govern(real){
       if (real > .25) return; // a hidden tab or a pause, not a slow device
       slow = slow * .96 + (real > 1 / 45 ? 1 : 0) * .04; ctl.n = (ctl.n || 0) + 1;
-      if (ctl.n < 90 || slow < .55) return; ctl.n = 0; slow = 0;
+      if (ctl.n < 90 || slow < .55 || ctl.busy) return; ctl.n = 0; slow = 0;
       if (ctl.q === 3) ctl.q = 2; else if (ctl.scale > .75) ctl.scale = .7; else if (ctl.q > 0) ctl.q--; else { stage.halfRate = true; return; }
-      arena.setQuality(ctl.q);
+      if (ctl.q > 1 || stage.now){ arena.setQuality(ctl.q); return; }
+      // below 2 every shader changes: the match goes on as it is until the new ones are built
+      ctl.busy = true; prepare(T, renderer, arena.toBuild(ctl.q)).catch(function(){}).then(function(){ ctl.busy = false; if (arena) arena.setQuality(ctl.q); });
     }
     // the same for one player on its own: a page that keeps drawing it late gets fewer shadow frames, then fewer pixels, then no shadow
     var one = { level: 0, slow: 0, n: 0, last: 0 };
     function paceOne(){ var now = nowMs(), d = now - one.last; one.last = now; if (d > 250 || d < 4) return; // a still picture, or two players in turn
       one.slow = one.slow * .96 + (d > 28 ? .04 : 0); if (++one.n < 75 || one.slow < .6 || one.level > 2) return; one.n = 0; one.slow = 0; one.level++; }
+    // the light one player stands in (the battle's spots are off, the key light throws a shadow)
+    function alone(){ key.castShadow = true; spots.forEach(function(L){ L.visible = false; }); }
+    // a player's first picture here waits until its shaders are built; meanwhile the canvas keeps what it shows, or gets the player's still
+    var hot = new WeakMap(), shown = new WeakMap(), want = new WeakMap();
+    function warm(ctx, w, h, av, o){
+      if (stage.now) return true;
+      want.set(ctx, av); var H = hot.get(av), first = !H; if (H && H.done) return true;
+      if (first) hot.set(av, H = { done: false, again: new Map() });
+      H.again.set(ctx, later(ctx, function(){ if (want.get(ctx) === av) stage.draw(ctx, w, h, av, o); })); // a page that draws only once gets its picture too
+      if (first) lit.then(function(){ shadowed(av, true); return prepare(T, renderer, [av.root, catcher, shadow].map(function(q){ return { o: q, scene: scene, cam: cam, draw: q === av.root, as: function(run){
+        var c = key.castShadow, v = spots.map(function(L){ return L.visible; }), up = av.root.parent; alone(); if (up !== scene) scene.add(av.root); catcher.visible = shadow.visible = true;
+        try { run(); } finally { if (up !== scene){ scene.remove(av.root); if (up) up.add(av.root); } key.castShadow = c; spots.forEach(function(L, i){ L.visible = v[i]; }); } } }; })); })
+        .catch(function(){}).then(function(){ H.done = true; var fs = Array.from(H.again.values()); H.again.clear(); fs.forEach(function(f){ try { f(); } catch (e) {} }); });
+      if (!shown.get(ctx)) (PICS || (PICS = pictureStage())).draw(ctx, w, h, av, Object.assign({}, o, { late: function(){ return !shown.get(ctx); } }));
+      return false;
+    }
     var waiting = [];
     var stage = {
       renderer: renderer, scene: scene, BATTLE: BATTLE, fight: null, arena: null, halfRate: false, quality: ctl,
+      now: !!opts.now, // true: every call draws at once, however long that takes (clips and tools count their pictures)
       // tell the match what happened on the board; kept until the ring is up
       fightEvent: function(type, data){ if (arena) arena.fight.event(type, data); else if (type === 'start' || type === 'over'){ waiting.length = 0; waiting.push([type, data]); } },
       // one avatar, full body. view 'front': it faces you (your opponent); 'back': seen from behind, a little to the side (you)
@@ -839,19 +898,20 @@
         o = o || {};
         waitFor(av, function(){ stage.draw(ctx, w, h, av, o); }); // pages that draw only once still get a picture
         if (!av.ready){ (PICS || (PICS = pictureStage())).draw(ctx, w, h, av, o); return; } // its picture until the 3D model is in (or if it can't load)
+        if (!warm(ctx, w, h, av, o)) return;
         paceOne(); var dpr0 = dpr; dpr = dpr0 * (one.level > 1 ? .75 : 1); size(w, h); dpr = dpr0;
         // 'back': you, turned toward the board on your right; 'front': your opponent, facing you a little turned
         av.baseYaw = o.yaw !== undefined ? o.yaw : o.view === 'back' ? BACK_YAW : -.35;
         animate(av, o.name || 'idle', o.t || 0, o.time || 0);
         av.root.position.set(o.x || 0, 0, 0); shadow.position.x = o.x || 0; shadow.visible = true; floorGroup.visible = false;
-        hemi.intensity = LIGHT.single.sky * PI; key.intensity = LIGHT.single.key * PI; fill.intensity = LIGHT.single.fill * PI; rim.intensity = LIGHT.single.rim * PI; key.castShadow = catcher.visible = one.level < 3; shadow.material.opacity = one.level < 3 ? .7 : 1; shadowed(av, true); spots.forEach(function(L){ L.visible = false; });
+        hemi.intensity = LIGHT.single.sky * PI; key.intensity = LIGHT.single.key * PI; fill.intensity = LIGHT.single.fill * PI; rim.intensity = LIGHT.single.rim * PI; catcher.visible = one.level < 3; key.shadow.intensity = one.level < 3 ? 1 : 0; shadow.material.opacity = one.level < 3 ? .7 : 1; shadowed(av, true); alone();
         var zm = o.zoom ? clamp(o.zoom, 0, 1) : 0; // 1: the head and shoulders, for picking a face
         cam.fov = 26 - 15 * zm; cam.aspect = w / h; cam.position.set(0, .6 + .30 * zm, 2.45 - .35 * zm); cam.lookAt(0, .5 + .365 * zm, 0); cam.updateProjectionMatrix();
         // the shadow is drawn every third frame while the same player is shown: it can't be seen, and it saves a tenth of the work
-        var key2 = av.baseYaw + '|' + w, again = stage._sh === av && stage._sk === key2 && (stage._sn = ((stage._sn || 0) + 1) % (one.level > 0 ? 6 : 3)) > 0; stage._sh = av; stage._sk = key2; if (!again) stage._sn = 0; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = !again && one.level < 3;
+        var key2 = av.baseYaw + '|' + w + (o.name || ''), again = stage._sh === av && stage._sk === key2 && (stage._sn = ((stage._sn || 0) + 1) % (one.level > 0 ? 6 : 3)) > 0; stage._sh = av; stage._sk = key2; if (!again) stage._sn = 0; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = !again && one.level < 3;
         var parent = av.root.parent; scene.add(av.root); renderer.render(scene, cam); renderer.shadowMap.autoUpdate = true; scene.remove(av.root); if (parent) parent.add(av.root);
         av.root.position.set(0, 0, 0); shadow.position.x = 0;
-        ctx.clearRect(0, 0, w, h); ctx.drawImage(canvas, 0, 0, w, h);
+        ctx.clearRect(0, 0, w, h); ctx.drawImage(canvas, 0, 0, w, h); shown.set(ctx, av);
       },
       // both players on one stage (the game's battle column). sides: { near: {av, name, t, time, x, yaw}, far: {...} }
       drawBattle: function(ctx, w, h, sides){
@@ -917,7 +977,7 @@
       picture: true, BATTLE: BATTLE,
       draw: function(ctx, w, h, av, o){
         o = o || {};
-        var im = pic(pictureFor(av), o.view, function(){ stage.draw(ctx, w, h, av, o); });
+        var im = pic(pictureFor(av), o.view, later(ctx, function(){ if (!o.late || o.late()) stage.draw(ctx, w, h, av, o); }));
         ctx.clearRect(0, 0, w, h); if (!im) return;
         var bob = Math.sin((o.time || 0) * 2.1) * h * .004;
         ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(w / 2 + (o.x || 0) * h * .5, h * .93, w * .2, h * .025, 0, 0, 7); ctx.fill(); ctx.restore();
@@ -935,5 +995,5 @@
     return stage;
   }
 
-  return { pictureFor: pictureFor, build: build, roomEnv: roomEnv, loadMotion: loadMotion, get motion(){ return MOTION; }, MODEL_DIR: MODEL_DIR, skinnedBox: skinnedBox, createStage: createStage, pictureStage: pictureStage, BATTLE: BATTLE, BATTLE_WIDE: BATTLE_WIDE, BACK_YAW: BACK_YAW, animate: animate, POSES: POSES, DUR: DUR, modelFor: modelFor, MODELS: MODELS, attach: attach, TIER_DYE: TIER_DYE };
+  return { pictureFor: pictureFor, prepare: prepare, build: build, roomEnv: roomEnv, loadMotion: loadMotion, get motion(){ return MOTION; }, MODEL_DIR: MODEL_DIR, skinnedBox: skinnedBox, createStage: createStage, pictureStage: pictureStage, BATTLE: BATTLE, BATTLE_WIDE: BATTLE_WIDE, BACK_YAW: BACK_YAW, animate: animate, POSES: POSES, DUR: DUR, modelFor: modelFor, MODELS: MODELS, attach: attach, TIER_DYE: TIER_DYE };
 });
