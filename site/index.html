@@ -174,15 +174,15 @@
 })();
 </script>
 <script>
-// the hero's film: fetched once the page is done, and only where it is wanted (not with low graphics, less motion or a data saver)
+// the hero's film: fetched once the page is done, and only where it is wanted (not on phones, with low graphics, less motion or a data saver)
 (function(){
   for (const a of document.querySelectorAll('.l-door')) addEventListener('DOMContentLoaded', () => a.insertAdjacentHTML('afterbegin', C2.icon(a.dataset.ico)));
   const box = document.getElementById('hero-3d'), calm = matchMedia('(prefers-reduced-motion: reduce)'); let v = null;
   function film(){
     const net = navigator.connection || {};
-    if (window.C2LITE || calm.matches || net.saveData || /2g|3g/.test(net.effectiveType || '')){ if (v){ v.remove(); v = null; } return; }
+    if (window.C2LITE || calm.matches || innerWidth <= 760 || net.saveData || /2g|3g/.test(net.effectiveType || '')){ if (v){ v.remove(); v = null; } return; }
     if (v) return; v = document.createElement('video'); v.muted = v.loop = v.playsInline = true; v.setAttribute('aria-hidden', 'true');
-    v.src = innerWidth <= 760 ? '/media/hero-tall.mp4' : '/media/hero.mp4'; const el = v; v.addEventListener('playing', () => el.classList.add('on'), { once: true }); box.append(v);
+    v.src = '/media/hero.mp4'; const el = v; v.addEventListener('playing', () => el.classList.add('on'), { once: true }); box.append(v);
     const go = v.play(); if (go && go.catch) go.catch(() => {}); // a browser that won't start it by itself keeps the picture
     if ('IntersectionObserver' in window) new IntersectionObserver(e => { if (!v) return; if (e[e.length - 1].isIntersecting){ const p = v.play(); if (p && p.catch) p.catch(() => {}); } else v.pause(); }).observe(box);
   }

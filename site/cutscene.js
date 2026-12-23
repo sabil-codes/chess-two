@@ -30,13 +30,13 @@
 .cs .who img,.cs .who canvas{height:100%;width:auto;display:block;border-radius:18px}\
 .cs .cap{position:absolute;left:50%;bottom:calc(9vh + 18px);transform:translateX(-50%);width:min(880px,92vw);z-index:4;\
   background:linear-gradient(180deg,#141b29ee,#0b1019f2);border:1px solid #ffffff22;border-radius:16px;padding:14px 20px 16px;box-shadow:0 20px 50px #000a;min-height:86px}\
-.cs .cap b{display:block;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#f1c96a;margin-bottom:4px}\
+.cs .cap b{display:block;font-size:13px;font-weight:600;color:#f1c96a;margin-bottom:4px}\
 .cs .cap.narrator{font-style:italic} .cs .cap.narrator b{color:#9fb4d8}\
 .cs .cap p{margin:0;font-size:clamp(16px,2.1vw,22px);line-height:1.45}\
 .cs .cap .more{position:absolute;right:16px;bottom:10px;font-size:12px;opacity:.6;animation:csblink 1s steps(2) infinite}\
 @keyframes csblink{50%{opacity:0}}\
 .cs .title{position:absolute;inset:0;display:grid;place-content:center;text-align:center;z-index:5;background:#05070bdd;transition:opacity .9s ease}\
-.cs .title .k{font-size:14px;letter-spacing:.3em;text-transform:uppercase;color:#f1c96a;animation:csup .9s ease both}\
+.cs .title .k{font-size:14px;font-weight:600;color:#f1c96a;animation:csup .9s ease both}\
 .cs .title h2{font-size:clamp(34px,7vw,78px);margin:10px 0 6px;line-height:1;animation:csup .9s ease .15s both;text-shadow:0 6px 30px #000}\
 .cs .title .e{opacity:.75;animation:csup .9s ease .3s both}\
 @keyframes csup{from{opacity:0;transform:translateY(18px)}}\
