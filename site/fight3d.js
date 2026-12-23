@@ -22,7 +22,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, smooth = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
-  const HEAD_R = .078, BODY_R = .088, GLOVE = .092, GUARD = .76, TALK = .85; // sizes and distances, players being about .95 tall
+  const HEAD_R = .078, BODY_R = .088, GLOVE = .092, GUARD = .735, TALK = .85; // sizes and distances, players being about .95 tall
   // blows by weight: [clip, weight in the draw]
   const BLOWS = {
     1: [['jab', 3], ['cross', 3], ['jab2', 2], ['leadupper', 1]],

@@ -121,17 +121,25 @@
       add: function(to, geo, m, x, y, z, rx, ry, rz){ var o = new T.Mesh(G(geo), m); o.position.set(x || 0, y || 0, z || 0); o.rotation.set(rx || 0, ry || 0, rz || 0); to.add(o); return o; },
       // a profile [[radius, height] ...] with its corners rounded, turned; ex/ez squash it to an oval
       lathe: function(pts, seg, ex, ez){ var area = 0; pts.forEach(function(p, i){ var q = pts[(i + 1) % pts.length]; area += p[0] * q[1] - q[0] * p[1]; }); if (area < 0) pts = pts.slice().reverse(); // drawn the way that faces out
-        var c = new T.CatmullRomCurve3(pts.map(function(p){ return new T.Vector3(p[0], p[1], 0); }), false, 'catmullrom', .12), n = pts.length * 4, out = []; for (var i = 0; i <= n; i++){ var p = c.getPoint(i / n); out.push(new T.Vector2(Math.max(0, p.x), p.y)); } var g = new T.LatheGeometry(out, seg || 28); if (ex || ez) g.scale(ex || 1, 1, ez || 1); return g; },
-      tube: function(pts, r, seg, closed, sides){ return new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(V), !!closed), seg || 24, r, sides || 8, !!closed); },
+        var c = new T.CatmullRomCurve3(pts.map(function(p){ return new T.Vector3(p[0], p[1], 0); }), false, 'catmullrom', .12), n = pts.length * 3, out = []; for (var i = 0; i <= n; i++){ var p = c.getPoint(i / n); out.push(new T.Vector2(Math.max(0, p.x), p.y)); } var g = new T.LatheGeometry(out, Math.round((seg || 28) * .8)); if (ex || ez) g.scale(ex || 1, 1, ez || 1); return g; },
+      tube: function(pts, r, seg, closed, sides){ return new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(V), !!closed), Math.round((seg || 24) * .75), r, sides || 6, !!closed); },
       // a box with rounded edges, w x h x d about its middle
       slab: function(w, h, d, r, round){ r = Math.min(r, w / 2 - 1e-4, h / 2 - 1e-4); var b = Math.min(round || .006, d / 2.05, r), s = new T.Shape(), x = w / 2 - b, y = h / 2 - b, q = Math.max(.0005, r - b); s.moveTo(-x + q, -y); s.lineTo(x - q, -y); s.quadraticCurveTo(x, -y, x, -y + q); s.lineTo(x, y - q); s.quadraticCurveTo(x, y, x - q, y); s.lineTo(-x + q, y); s.quadraticCurveTo(-x, y, -x, y - q); s.lineTo(-x, -y + q); s.quadraticCurveTo(-x, -y, -x + q, -y);
-        var g = new T.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 6 }); g.translate(0, 0, -(d - 2 * b) / 2); return g; },
+        var g = new T.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 4 }); g.translate(0, 0, -(d - 2 * b) / 2); return g; },
       // a body drawn along a line: rings [x, y, z, across, up], smooth between them; paint(t, side, top) colours it
-      loft: function(rings, paint, sides){ var n = 6 * (rings.length - 1), S = sides || 18, P = new T.CatmullRomCurve3(rings.map(V)), W = new T.CatmullRomCurve3(rings.map(function(r){ return new T.Vector3(r[3], r[4], 0); })), pos = [], col = [], ix = [], t = new T.Vector3(), a = new T.Vector3(), u = new T.Vector3(), c = new T.Color();
+      loft: function(rings, paint, sides){ var n = 4 * (rings.length - 1), S = sides || 16, P = new T.CatmullRomCurve3(rings.map(V)), W = new T.CatmullRomCurve3(rings.map(function(r){ return new T.Vector3(r[3], r[4], 0); })), pos = [], col = [], ix = [], t = new T.Vector3(), a = new T.Vector3(), u = new T.Vector3(), c = new T.Color();
         for (var i = 0; i <= n; i++){ var k = i / n, p = P.getPoint(k), w = W.getPoint(k); P.getTangent(k, t); a.set(-t.z, 0, t.x); if (a.lengthSq() < 1e-6) a.set(0, 0, 1); a.normalize(); u.crossVectors(a, t).normalize(); if (u.y < 0) u.negate();
           for (var j = 0; j <= S; j++){ var q = j / S * TAU, ca = Math.cos(q), sa = Math.sin(q); pos.push(p.x + a.x * ca * w.x + u.x * sa * w.y, p.y + u.y * sa * w.y, p.z + a.z * ca * w.x + u.z * sa * w.y); c.set(paint ? paint(k, ca, sa) : '#ffffff'); col.push(c.r, c.g, c.b); } }
         for (i = 0; i < n; i++) for (j = 0; j < S; j++){ var o = i * (S + 1) + j, o1 = o + S + 1; ix.push(o, o1, o + 1, o + 1, o1, o1 + 1); }
-        var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; } };
+        var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; },
+      // everything in a group that is made of one material becomes one mesh, so a backpack costs six draws and not thirty
+      join: function(to){ var by = new Map(); to.updateMatrixWorld(true); var inv = to.matrixWorld.clone().invert(), M = new T.Matrix4(), N = new T.Matrix3(), v = new T.Vector3();
+        to.traverse(function(o){ if (o.isMesh && o.material.isMeshStandardMaterial && o !== K.keep){ if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(o); } });
+        by.forEach(function(list, m){ if (list.length < 2) return; var pos = [], nor = [], col = m.vertexColors ? [] : null, ix = [];
+          list.forEach(function(o){ var g = o.geometry, p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color, b = pos.length / 3, i; M.multiplyMatrices(inv, o.matrixWorld); N.getNormalMatrix(M);
+            for (i = 0; i < p.count; i++){ v.fromBufferAttribute(p, i).applyMatrix4(M); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(n, i).applyMatrix3(N).normalize(); nor.push(v.x, v.y, v.z); if (col) col.push(c.getX(i), c.getY(i), c.getZ(i)); }
+            if (g.index) for (i = 0; i < g.index.count; i++) ix.push(b + g.index.getX(i)); else for (i = 0; i < p.count; i++) ix.push(b + i); o.parent.remove(o); });
+          var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); if (col) g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.setIndex(ix); to.add(new T.Mesh(G(g), m)); }); } };
     return K;
   }
 
@@ -166,7 +174,7 @@
         for (i = 0; i < 6; i++){ var x = .078 - i * .029, y = .075 + .046 * Math.cos((x - .005) * 9), z = i > 4 ? .02 : i ? .034 : .026; add(g, new T.ConeGeometry(.0105, .02, 10), plate, x, y + .005, o * z, o * .5); if (i < 5) add(g, new T.ConeGeometry(.0085, .026, 10), horn, x - .004, .082, o * (.066 - Math.abs(i - 2) * .008), o * 1.45); }
         add(g, new T.ConeGeometry(.007, .022, 10), horn, .116, .084, o * .026, o * .9, 0, .5); add(g, new T.SphereGeometry(.0048, 12, 9), eye, .146, .070, o * .0215); });
     }
-    g.traverse(function(o){ o.frustumCulled = false; }); g.rotation.y = -Math.PI / 2.6;
+    K.join(g); g.traverse(function(o){ o.frustumCulled = false; }); g.rotation.y = -Math.PI / 2.6;
     return g;
   }
 
@@ -229,6 +237,7 @@
       [-1, 1].forEach(function(o){ add(ck, new T.TorusGeometry(.0195, .0018, 8, 32), brass, o * .026, .001, .0175); add(ck, new T.CircleGeometry(.0192, 28), K.mat('#efe9da', .6), o * .026, .001, .0176); add(ck, K.slab(.0014, .015, .0008, .0005, .0002), black, o * .026 - .003, .006, .0184, 0, 0, .5); add(ck, K.slab(.0014, .011, .0008, .0005, .0002), black, o * .026 + .004, .003, .0184, 0, 0, -1.1); add(ck, K.lathe([[0, .010], [.0055, .009], [.0055, 0]], 14), brass, o * .030, .028, 0); }); }
     if (/^(raptor|ankylo|s1-cafe-chair|s1-castle-tower)$/.test(g.pet || '')){ pet = petMesh(T, g.pet, K); pet.position.set(.26, 0, .06); root.add(pet); }
 
+    K.keep = cape; K.join(head); K.join(torso); K.join(hold);
     if (spec.boss && GLOBAL.ChessTwoBoss3D) GLOBAL.ChessTwoBoss3D.add(T, spec.boss, groups, M, G); // a weekly boss's own head (site/boss3d.js)
 
     av.j = { pet: pet, cape: cape, flame: flame, hold: hold };
@@ -318,8 +327,7 @@
     av.dispose = function(){ disposed = true; geos.forEach(function(x){ x.dispose(); }); kit.dispose(); if (av.gearKit) for (var k in av.gearKit.mats) av.gearKit.mats[k].dispose(); if (av.looks) GLOBAL.ChessTwoLooks.dispose(av); if (av.model) root.remove(av.model); };
     var name = modelFor(spec); av.name = name;
     if (typeof document === 'undefined' || !T || !T.WebGLRenderer || NO3D || (o && o.picture)){ done(av); return av; } // no browser: a placeholder that still poses
-    var hair = loader(T).then(function(){ var K = GLOBAL.ChessTwoLooks; return K && K.preload ? K.preload(T, spec, name, fileUrl) : null; }).catch(function(){}); // beside the model, not after it
-    loadModel(T, name).then(function(gltf){ return hair.then(function(){ return gltf; }); }).then(function(gltf){
+    loadModel(T, name).then(function(gltf){
       if (disposed) return;
       attach(T, av, gltf, spec, A, kit, G);
       loadMotion(); done(av);
@@ -442,7 +450,7 @@
     // (overnight) the face's shape keys (smile, frown, open, browsUp: tools/avatars/faces.mjs), on the body, lashes and brows
     av.morphs = []; model.traverse(function(o){ if (o.morphTargetDictionary && o.morphTargetInfluences) av.morphs.push(o); });
     holder.updateMatrixWorld(true);
-    av.lag = lag; av.lagK = k; // the looks' own hair and capes trail the same way
+    av.lag = lag; av.lagK = k; av.light = MODEL_DIR === 'avatars3d/m/'; // the looks' own hair and capes trail the same way
     if (GLOBAL.ChessTwoLooks) try { GLOBAL.ChessTwoLooks.dress(T, av, model, spec, A); } catch (e) { if (typeof console !== 'undefined') console.error('avatar look', e); }
     if (av.looks) av.root.traverse(function(o){ if (o.isMesh && o.material) [].concat(o.material).forEach(function(m){ ownShine(T, m); }); });
     var g = spec.gear || {};
@@ -729,7 +737,8 @@
     // the key light throws real, soft shadows: under the chin and the hair, from the arms, onto the floor. One figure in a small
     // box of light, so a small map is enough.
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; key.target.position.set(0, .5, 0); scene.add(key.target);
-    key.shadow.mapSize.set(SHADOW, SHADOW); key.shadow.radius = 3.2; key.shadow.bias = -.0011; key.shadow.normalBias = .013;
+    var sm = MODEL_DIR === 'avatars3d/m/' ? SHADOW / 2 : SHADOW; key.shadow.mapSize.set(sm, sm); // phones: a quarter of the shadow's pixels
+    key.shadow.radius = 3.2; key.shadow.bias = -.0011; key.shadow.normalBias = .013;
     { var sc = key.shadow.camera; sc.left = -.62; sc.right = .62; sc.top = .68; sc.bottom = -.68; sc.near = 1.8; sc.far = 5.6; }
     // a cool light from behind draws the edge of the shoulders and hair off the dark page; low enough never to read as a glow
     var rim = new T.DirectionalLight(0xbfd2ff, 0); rim.position.set(-1.5, 2.1, -2.2); scene.add(rim);

@@ -148,7 +148,7 @@ test('the page loads each model itself (XMLHttpRequest, so file:// pages work to
   const PAR = { magnum: 1, checkcaru: 1, danny: 1, ray: 1 };
   for (const name of A3.MODELS){
     const [kind, body] = name.split('_');
-    const spec = kind === 'chud' ? { body, tier: 0 } : kind === 'normie' ? { body, tier: 1 } : PAR[name] ? { skin: name } : { skin: name.slice(5) };
+    const spec = kind === 'chud' ? { body, tier: 0, color: 1 } : kind === 'normie' ? { body, tier: 1 } : PAR[name] ? { skin: name } : { skin: name.slice(5) };
     assert.equal(A3.modelFor(A.sanitize(spec)), name, name + ' is the model for its look');
     const av = A3.build(T, spec, A);
     await av.whenReady;
@@ -158,7 +158,9 @@ test('the page loads each model itself (XMLHttpRequest, so file:// pages work to
   }
   assert.ok(asked.every(u => /^\/avatars3d\/([a-z_]+\.glb|motion\.bin)$/.test(u)), 'models (and the recorded motion, fetched beside its reader) come from /avatars3d/');
   // a model file that is missing leaves an empty placeholder that still poses, and says why
-  const missing = A3.build(T, { skin: 'nosuchskin' }, null);
+  const old = A3.build(T, { skin: 'nosuchskin' }, null); await old.whenReady; assert.ok(old.ready, 'a skin this copy of the site does not know is still a whole player');
+  const c2 = sandbox(); c2.XMLHttpRequest = class { open(){} send(){ setTimeout(() => { this.status = 404; this.onload(); }, 0); } };
+  const missing = c2.ChessTwoAvatar3D.build(c2.THREE, { body: 'm', tier: 1 }, null);
   await missing.whenReady;
   assert.ok(!missing.ready && !missing.model && /404/.test(missing.failed), 'a missing model is reported: ' + missing.failed);
   missing.pose('cheer', .5, 1);

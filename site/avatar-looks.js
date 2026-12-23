@@ -812,33 +812,9 @@ shirtCollar(T, L, S, C.top[1]);
   }
   var NOISE = '\nvec3 lin(vec3 c){ return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }\nfloat h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }\nfloat vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }\n';
 
-  // hair: small files taken from the CC0 models (tools/avatars/hair.js), worn by anyone. Loaded before the avatar shows.
+  // the hair each body has until its player picks another
   var NATURAL = { chud_m: ['spiky', '#1c1815'], chud_nb: ['spiky', '#1c1815'], chud_f: ['ponytail', '#5a3a26'], normie_m: ['short', '#4a3626'], normie_nb: ['short', '#4a3626'], normie_f: ['ponytail', '#7a4a2c'] };
-  var FILES = { messy: ['messy'], short: ['short'], crop: ['crop'], swept: ['swept'], spiky: ['spiky'], curly: ['curly'], ponytail: ['ponytail'], bun: ['crop'], bob: ['swept'], long: ['swept'] }, hairCache = {};
   function hairOf(spec, name){ var nat = NATURAL[name] || NATURAL.normie_m; return { style: spec.hair && spec.hair !== 'natural' ? spec.hair : nat[0], hex: spec.hairColor || nat[1] }; }
-  // fileUrl(f) gives the address of a file in site/avatars3d/ (avatar3d.js: with its version, so browsers keep it)
-  function preload(T, spec, name, fileUrl){
-    if (typeof document === 'undefined' || spec.skin || !/^(chud|normie)_/.test(name)) return Promise.resolve();
-    var want = (FILES[hairOf(spec, name).style] || []).slice();
-    return Promise.all(want.map(function(id){ return hairCache[id] || (hairCache[id] = new Promise(function(ok){
-      var pic = new Promise(function(yes){ var im = new Image(); im.onload = function(){ yes(im); }; im.onerror = function(){ yes(null); }; im.src = fileUrl('hair/' + id + '.webp'); }); // beside the shape, not after it
-      var x = new XMLHttpRequest(); x.open('GET', fileUrl('hair/' + id + '.bin')); x.responseType = 'arraybuffer';
-      x.onerror = function(){ ok(null); };
-      x.onload = function(){ if (x.status && x.status !== 200 && x.status !== 304) return ok(null);
-        try { var b = x.response, n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), o = 4 + n, q = new Int16Array(b, o, h.v * 3), uv = new Uint16Array(b, o + h.v * 6, h.v * 2), ix = new Uint16Array(b, o + h.v * 10, h.i);
-          pic.then(function(im){ if (!im) return ok(null); var t = new T.Texture(im); t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; ok({ q: q, uv: uv, ix: ix, s: h.s, tex: t }); }); } catch (e) { ok(null); } };
-      x.send(); })); })).then(function(l){ L0[name + JSON.stringify([spec.hair, spec.hairColor])] = l; });
-  }
-  var L0 = {};
-  function strands(T, L, tex, hex, cut){ // hair drawn with its strand picture, in the player's colour, cut off under a hat
-    var m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .55, metalness: 0, side: T.DoubleSide }); m.envMapIntensity = .35; m.alphaToCoverage = true; m.name = 'Look.strands';
-    var U = { uTex: { value: tex }, uHairC: { value: hex3(T, hex) }, uCut: { value: cut || new T.Vector4(0, 1, 0, 99) }, uLag: L.lag, uLagK: L.lagK, uHeadC: L.headC };
-    m.onBeforeCompile = function(sh){ for (var k in U) sh.uniforms[k] = U[k];
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aUv; varying vec2 vHuv; varying vec3 vRest; uniform vec3 uLag, uHeadC; uniform float uLagK;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vHuv = aUv; vRest = position; transformed += uLag * uLagK * pow(clamp((distance(position, uHeadC) - .092) / .1, 0., 1.), 1.3);');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vHuv; varying vec3 vRest; uniform sampler2D uTex; uniform vec3 uHairC; uniform vec4 uCut;\n' + NOISE)
-        .replace('#include <color_fragment>', '#include <color_fragment>\n vec4 hx = texture2D(uTex, vHuv); if (hx.a < .4 || dot(vRest, uCut.xyz) > uCut.w) discard; float hl = hx.r / .46; vec3 hb = lin(uHairC); diffuseColor.rgb = hb * (.35 + .75 * hl * hl) + hl * hl * .012;'); };
-    m.customProgramCacheKey = function(){ return 'strands'; }; L.mats.push(m); return m;
-  }
   // ---- hair: grown here, lock by lock, on the player's own skull. A lock starts at a root on the scalp, runs the way its
   // style is combed, bends under its weight, lies on the head or the shoulders, and thins out to a point. No files.
   // Directions and roots are in skull units: x to the side (the player's left is +), y up, z to the front, 1 at the scalp.
@@ -879,6 +855,7 @@ shirtCollar(T, L, S, C.top[1]);
     var wOf = function(y){ var dn = smooth(yN + .035, yN - .07, y) * .72; return dn > .01 ? [['head', 1 - dn], ['spine_03', dn]] : [['head', 1]]; };
     // one lock along points P (each with its outward direction): a shallow curved strip, wide in the middle, thin at the end
     var TA = st.hang ? .78 : .45, strip = function(P, N, w0, tone, flat){
+      if (cut && P.every(function(q){ return q[0] * cut.x + q[1] * cut.y + q[2] * cut.z > cut.w + w0; })) return; // all under the hat
       var n = P.length, b0 = g.p.length / 3, a, c; for (a = 0; a < n; a++){ var t = a / (n - 1), p = P[a], q = P[Math.min(n - 1, a + 1)], r = P[Math.max(0, a - 1)], tx = q[0] - r[0], ty = q[1] - r[1], tz = q[2] - r[2], tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
         var m = N[a], sx = ty * m[2] - tz * m[1], sy = tz * m[0] - tx * m[2], sz = tx * m[1] - ty * m[0], sl = Math.hypot(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl; var ux = sy * tz - sz * ty, uy = sz * tx - sx * tz, uz = sx * ty - sy * tx; if (ux * m[0] + uy * m[1] + uz * m[2] < 0){ ux = -ux; uy = -uy; uz = -uz; }
         var w = w0 * (flat ? Math.min(1, .15 + t * 7) : Math.min(1, .7 + t * 1.6)) * (t > TA ? Math.pow(Math.max(.04, 1 - (t - TA) / (1 - TA)), .62) : 1), wt = wOf(p[1]);
@@ -887,12 +864,12 @@ shirtCollar(T, L, S, C.top[1]);
     var tie = st.tie, tp = tie && (function(){ var l = Math.hypot(tie[0], tie[1], tie[2]), u = [tie[0] / l, tie[1] / l, tie[2] / l], r = skull(u[0], u[1], u[2]) + .004; return [u[0] * r, u[1] * r + cy, u[2] * r + cz]; })();
     var made = 0, tries = 0, total = 2600, GA = PI * (3 - Math.sqrt(5)), pick = [];
     for (i = 0; i < total; i++){ var yy = 1 - 2 * (i + .5) / total, rr = Math.sqrt(1 - yy * yy), th = i * GA, X = Math.cos(th) * rr, Z = Math.sin(th) * rr, hl = hairline(X, yy, Z); if (hl < 0) continue; if (st.band && Math.abs(X) > st.band) continue; pick.push([X, yy, Z, hl]); }
-    var step = Math.max(1, pick.length / st.n);
+    var few = L.light ? .68 : 1, fat = L.light ? 1.24 : 1, step = Math.max(1, pick.length / (st.n * few)); // phones: fewer, wider locks
     for (var q = 0; q < pick.length; q += step){ var u0 = pick[Math.floor(q)], x = u0[0] + (rnd() - .5) * .06, y = u0[1] + (rnd() - .5) * .06, z = u0[2] + (rnd() - .5) * .06, edge = smooth(0, .16, u0[3]), l0 = Math.hypot(x, y, z); x /= l0; y /= l0; z /= l0;
       var P = [], N = [], SG = st.S, layer = rnd(), len, s0 = skull(x, y, z), p = [x * (s0 - .001), y * (s0 - .001) + cy, z * (s0 - .001) + cz], d = [0, 0, 0], tone = rnd();
       if (tie){ // combed back to the tie: straight over the skull
         for (j = 0; j <= SG; j++){ var t0 = j / SG, qx = lerp(p[0], tp[0], t0), qy = lerp(p[1], tp[1], t0) - cy, qz = lerp(p[2], tp[2], t0) - cz, ql = Math.hypot(qx, qy, qz) || 1, qr = skull(qx, qy, qz) + .0012 + .0035 * layer * Math.sin(Math.min(1, t0 * 1.3) * PI) + .002 * edge; P.push([qx / ql * qr, qy / ql * qr + cy, qz / ql * qr + cz]); N.push([qx / ql, qy / ql, qz / ql]); }
-        strip(P, N, st.w * (.8 + .4 * rnd()), tone, true); continue; }
+        strip(P, N, st.w * fat * (.8 + .4 * rnd()), tone, true); continue; }
       st.dir(x + (rnd() - .5) * (st.hang ? .16 : .34), y, z, o3); var dn = o3[0] * x + o3[1] * y + o3[2] * z; d = [o3[0] - x * dn, o3[1] - y * dn, o3[2] - z * dn]; var dl = Math.hypot(d[0], d[1], d[2]) || 1, rise = st.rise * (.75 + .5 * layer) * lerp(.55, 1, edge);
       if (st.hang) rise *= 1 + .9 * smooth(.30, .02, Math.abs(x - st.part)) * smooth(.1, .5, y) * smooth(-.4, .1, z);
       var wa = (rnd() - .5) * st.wob * 1.6, wb = (rnd() - .5) * st.wob; d = [d[0] / dl + x * rise + (-z) * wa * .5 + wb * .3, d[1] / dl + y * rise + wb, d[2] / dl + z * rise + x * wa * .5]; dl = Math.hypot(d[0], d[1], d[2]); d = [d[0] / dl, d[1] / dl, d[2] / dl];
@@ -903,7 +880,7 @@ shirtCollar(T, L, S, C.top[1]);
         dl = Math.hypot(d[0], d[1], d[2]) || 1; d[0] /= dl; d[1] /= dl; d[2] /= dl; p = [p[0] + d[0] * h, p[1] + d[1] * h, p[2] + d[2] * h];
         vx = p[0]; vy = p[1] - cy; vz = p[2] - cz; vl = Math.hypot(vx, vy, vz) || 1; if (vy > -C.yr * .9){ var mn = skull(vx, vy, vz) + .0016 + .0052 * layer * Math.min(1, t * 3); if (vy < 0) mn = Math.min(mn, Math.max(R * 1.04, skull(vx, vy, vz))) + (st.hang ? .004 : 0); var to = vl < mn ? mn : lerp(vl, mn, vy > 0 || !st.hang ? st.hug * (1 - .4 * t) : 0); p = [vx / vl * to, vy / vl * to + cy, vz / vl * to + cz]; }
         clear(p, st.hang ? (z > -.1 ? 1 : -1) : 0); }
-      if (P.length > 2) strip(P, N, st.w * (.78 + .44 * rnd()) * lerp(.62, 1, edge), tone); }
+      if (P.length > 2) strip(P, N, st.w * fat * (.78 + .44 * rnd()) * lerp(.62, 1, edge), tone); }
     if (tie){ // what is tied: a tail that hangs, or a wound bun, and the band round it
       var out = [0, 0, 0], ol; out = [tp[0], tp[1] - cy, tp[2] - cz]; ol = Math.hypot(out[0], out[1], out[2]); out = out.map(function(v){ return v / ol; });
       if (H.style === 'ponytail') for (i = 0; i < 46; i++){ var a0 = i / 46 * TAU * 5.3, r0 = .0085 * Math.sqrt((i + .5) / 46), pp = [tp[0] + Math.cos(a0) * r0, tp[1] + Math.sin(a0) * r0, tp[2] + .002], dd = [Math.cos(a0) * .22, .30 + Math.sin(a0) * .2, -1], PP = [], NN = [], LN = R * (2.7 + .7 * rnd()) / 11, ph = rnd() * 6;
@@ -965,7 +942,7 @@ shirtCollar(T, L, S, C.top[1]);
     // the middle of the trunk, front to back
     L.mid = L.arm.l[0].z;
     var plain = !!A && /^(chud|normie)_/.test(av.name || ''), F = plain ? landmarks(T, L, M) : null;
-    L.hair = plain ? hairOf(spec, av.name) : null; L.hairHex = L.hair ? L.hair.hex : '#3b2a1e';
+    L.light = av.light; L.hair = plain ? hairOf(spec, av.name) : null; L.hairHex = L.hair ? L.hair.hex : '#3b2a1e';
     if (plain) sculpt(T, L, M, F, spec);
     if (plain) M.eyes.forEach(function(o){ o.material = o.material.clone(); o.material.userData.ownEnv = '0.450'; L.mats.push(o.material); }); // the room's light must not wash the iris out
     var S = { body: harvest(T, L, M.nails ? M.body.concat(M.nails) : M.body), suit: M.suit.length ? harvest(T, L, M.suit) : null, shoes: M.shoes.length ? harvest(T, L, M.shoes) : null, shoeMesh: M.shoes };
@@ -1064,5 +1041,5 @@ shirtCollar(T, L, S, C.top[1]);
   }
   function dispose(av){ var L = av.looks; if (!L) return; L.mats.concat(L.geos, L.texs).forEach(function(x){ x.dispose(); }); L.parts.concat(L.loose).forEach(function(m){ if (m.parent) m.parent.remove(m); }); if (L.group.parent) L.group.parent.remove(L.group); av.looks = null; av.lk = null; }
 
-  return { preload: preload, hairOf: hairOf, IDLES: IDLES, base: base, dress: dress, tick: tick, dispose: dispose, LOOKS: LOOKS, pieceGeo: pieceGeo };
+  return { hairOf: hairOf, IDLES: IDLES, base: base, dress: dress, tick: tick, dispose: dispose, LOOKS: LOOKS, pieceGeo: pieceGeo };
 });
