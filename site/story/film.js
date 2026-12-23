@@ -74,7 +74,7 @@
         else S.dissolve(rm() ? .6 : BIG.test(old.name) !== BIG.test(name) || BIG.test(name) && old.name !== name ? .55 : .2);
       }
       sh.ap = /^(close|pada|padalow|low)$/.test(name) ? 1.15 : /^(board|boardlow|top)$/.test(name) ? .6 : /^(medium|two|ots|reverse)$/.test(name) ? .95 : .7;
-      sh.fo = FACE.test(name) && g.A[who] ? who : null; if (sh.fo){ var hb = new T.Box3().setFromObject(g.A[who].head); sh.fr = Math.min(hb.max.x - hb.min.x, hb.max.z - hb.min.z) * .4; } // focus on the face, not the middle of the head sh.e0 = g.A[subj] ? g.A[subj].eye() : null;
+      sh.fo = FACE.test(name) && g.A[who] ? who : null; if (sh.fo){ var hb = new T.Box3(); g.A[who].head.traverse(function(o){ if (o.isMesh && !o.material.transparent && !o.children.length) hb.expandByObject(o); }); if (hb.isEmpty()) hb.setFromObject(g.A[who].head); sh.fr = Math.min(hb.max.x - hb.min.x, hb.max.z - hb.min.z) * .4; } // focus on the face, not the middle of the head sh.e0 = g.A[subj] ? g.A[subj].eye() : null;
       return sh;
     }
     function turnOf(p0, t0, p1, t1){ var a = t0.clone().sub(p0).normalize(), b = t1.clone().sub(p1).normalize(); return Math.acos(Math.max(-1, Math.min(1, a.dot(b)))); }
