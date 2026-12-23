@@ -2584,13 +2584,13 @@ function buddyRefresh(){
   el('battle').hidden = LITE || AVSTAGE === false || !(BUD.w || BUD.b);
   document.body.classList.toggle('avs', !!(BUD.w || BUD.b) && AVSTAGE !== false); // room for the avatar column (none without WebGL)
   el('rival-wrap').hidden = st.mode === 'pvp' || !!NET || !!STORY;
-  el('setup-now').textContent = (st.timing === 'realtime' ? 'Real-time' : 'Turns') + (NET || STORY ? '' : ', ' + ((el('mode').selectedOptions || [])[0] || {textContent:''}).textContent.toLowerCase());
   el('rival').value = RIVAL;
   const note = el('parody-note');
   note.hidden = !rivalOn() && !Object.values(BUD).some(b => b && C && C.costumeMap[b.skin]);
   if (C) note.textContent = STORY ? STORY.o.parody_note : C.PARODY_NOTE;
   if (rivalOn() && !(NET && NET.ranked)) el('name-'+(mySide() === 'w' ? 'b' : 'w')).textContent = STORY ? STORY.o.name : C && C.costumeMap[RIVAL] ? C.costumeMap[RIVAL].name : 'Rival';
   if (A && (BUD.w || BUD.b) && !LITE && AVSTAGE !== false) avatarsReady().catch(() => {});
+  el('setup-now').textContent = (st.timing === 'realtime' ? 'Real-time' : 'Turns') + (NET || STORY ? '' : ', ' + ((el('mode').selectedOptions || [])[0] || {textContent:''}).textContent.toLowerCase());
   emoteBar();
 }
 // the emotes you can use: the four basic ones, your packs, and a parody skin's catchphrase
