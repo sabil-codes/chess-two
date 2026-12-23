@@ -68,6 +68,6 @@
     "type": "gear",
     "id": "rookmachine-lamp",
     "name": "Wrong Move Lamp",
-    "pitch": "A small brass lamp that lights up when somebody is being silly."
+    "pitch": "A small brass lamp that lights up at a move the machine does not know."
   }
 }

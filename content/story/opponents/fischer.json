@@ -3,15 +3,15 @@
   "chapter": 11,
   "based_on": "Bobby Fischer (1943-2008)",
   "rating": 2450,
-  "name": "Bobby Fisheridge",
+  "name": "Bobby Hale",
   "title": "The Particular American",
   "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
   "quirks": [
-    "Demands the exact lighting level, complaining when it is off by one degree",
-    "Insists the room must be silent, even during his own thinking",
-    "Demands no cameras, claiming they steal the soul of the position",
+    "Checks the lighting before he checks the opening",
+    "Asks for silence, and plays as if it had been granted",
+    "Would like the cameras moved further back, and then a little further",
     "Invented a clock increment and a chess variant with shuffled back ranks",
-    "Treats the board like a sacred space that must be perfectly arranged"
+    "Straightens every piece until the board is exactly right"
   ],
   "lore": [
     "Famous for strict demands about lighting, noise and cameras during the 1972 match.",
@@ -38,7 +38,7 @@
     ],
     "captured": [
       "An acceptable loss. The position remains sound.",
-      "You captured one pawn. I captured your confidence."
+      "One piece. The position does not mind."
     ],
     "check": [
       "Check. Your king has no good squares.",
@@ -66,6 +66,6 @@
     "type": "board",
     "id": "fischer-perfect-light",
     "name": "Perfect Light",
-    "pitch": "A board with adjustable lighting that glows at exactly the right brightness, no more, no less."
+    "pitch": "A plain, evenly lit board. Nothing on it that does not need to be there."
   }
 }

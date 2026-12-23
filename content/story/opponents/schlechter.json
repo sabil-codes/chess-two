@@ -3,8 +3,8 @@
   "chapter": 9,
   "based_on": "Carl Schlechter (1874-1918)",
   "rating": 1650,
-  "name": "Karl Einigkeit",
-  "title": "The Eternal Draw",
+  "name": "Karl Sommer",
+  "title": "The Peaceful Master",
   "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
   "quirks": [
     "Greets every game with a formal bow and a handshake that lasts too long",
@@ -14,7 +14,7 @@
   ],
   "lore": [
     "The real player was famously peaceful and polite, known for drawing a great many games in his career.",
-    "He drew a world championship match 5-5 in 1910, which was remarkable for its lack of drama.",
+    "He drew a world championship match 5-5 in 1910.",
     "His calm demeanor and solid style made him one of the most agreeable players of his era.",
     "Contemporary players noted his exceptional ability to hold positions that others would lose."
   ],
@@ -41,12 +41,12 @@
       "I am thinking. Or perhaps I am just admiring the symmetry.",
       "You play so well. Shall we discuss a draw?"
     ],
-    "catchphrase": ["SHALL WE DRAW?", "Peace through equality!", "A gentleman's game."]
+    "catchphrase": ["Peace through equality!", "A gentleman's game."]
   },
   "unlock": {
     "type": "emote",
     "id": "schlechter-draw-offer",
-    "name": "Draw Offer Bow",
-    "pitch": "Your avatar bows deeply and presents a golden draw-offer card to the opponent."
+    "name": "A Courteous Offer",
+    "pitch": "Your avatar bows and presents a golden draw-offer card."
   }
 }

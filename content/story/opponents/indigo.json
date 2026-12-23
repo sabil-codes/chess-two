@@ -7,9 +7,9 @@
   "title": "Two Tall Cupboards",
   "parody_note": "A comic parody inspired by a famous chess machine. Made-up name, made-up lines: not the real machine, its makers or their words.",
   "quirks": [
-    "Considers two hundred million things a second, one of them lunch",
+    "Considers two hundred million positions a second and mentions it once",
     "Does not gloat, because nobody installed gloating",
-    "Has a person to move the pieces and a second person to move the first person's chair"
+    "Has a person to move the pieces, and is grateful"
   ],
   "lore": [
     "In May 1997 in New York, IBM's Deep Blue beat the world champion by three and a half points to two and a half.",
@@ -52,7 +52,7 @@
       "I do not know what I have done. It says win."
     ],
     "lose": [
-      "Result: zero. Requesting a firmware hug.",
+      "Result: zero. Checking it again. Still zero.",
       "You did something I counted but did not believe."
     ],
     "idle": [

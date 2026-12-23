@@ -3,21 +3,19 @@
   "chapter": 10,
   "based_on": "Jose Raul Capablanca (1888-1942)",
   "rating": 2100,
-  "name": "Capa-blanco",
+  "name": "Rafael Montalvo",
   "title": "The Chess Machine",
   "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
   "quirks": [
-    "Plays so fast the clock gets confused about whose turn it is",
-    "Claims to have never studied a single book, then wins with effortless ease",
-    "Smiles and charms everyone while quietly crushing their position",
-    "Treats complex positions like a grocery list: simple and done",
-    "Once won a game while signing diplomatic papers with his other hand"
+    "Plays so fast that the clock hardly gets a turn",
+    "Says he has never studied a book, and it may be true",
+    "Charms the whole room while winning quietly",
+    "Makes complicated positions look simple, then leaves for dinner"
   ],
   "lore": [
     "Known as a chess machine who almost never lost and claimed to hardly study at all.",
-    "Played fast and effortlessly, with a natural talent that seemed almost supernatural.",
-    "Worked as a diplomat and was a famous charmer at tournaments around the world.",
-    "Won six of his first seven games against top players without any preparation."
+    "Played fast and effortlessly, with a rare natural talent.",
+    "Worked as a diplomat and was a famous charmer at tournaments around the world."
   ],
   "look": {
     "body": "m",
@@ -30,24 +28,24 @@
   "lines": {
     "start": [
       "Shall we begin? I have a dinner reservation at eight.",
-      "No need to study. I play with my eyes closed. Just kidding.",
-      "I do not study chess. I simply am."
+      "No need to study. The pieces tell you where they belong.",
+      "A simple position, please. They are the difficult ones."
     ],
-    "capture": ["Taken. That was expected, was it not?", "Another piece gone. How tedious."],
+    "capture": ["Taken. That was expected, was it not?", "And another. The position is getting simpler."],
     "captured": ["Ah, a mistake. Happens to the best of us.", "I suppose even machines glitch occasionally."],
-    "check": ["Check. Try to keep up.", "Check. Your king is quite lost."],
-    "win": ["As effortless as breathing. Shall we play again?", "Victory. I did not even break a sweat."],
+    "check": ["Check. A small one.", "Check. Your king is quite lost."],
+    "win": ["As effortless as breathing. Shall we play again?", "A pleasure. You made me work for one of those moves."],
     "lose": ["A rare error. I will blame the diplomatic papers.", "I lost? That is... not in the script."],
     "idle": [
-      "You are thinking. I am already done.",
+      "Take all the time you like. I am admiring the position.",
       "Shall I sign a treaty or continue this game?"
     ],
-    "catchphrase": ["ELEGANCE OVER EFFORT!", "The chess machine never tires.", "Effortless victory."]
+    "catchphrase": ["The chess machine never tires.", "Effortless victory."]
   },
   "unlock": {
     "type": "emote",
     "id": "capablanca-diplomat-bow",
     "name": "Diplomat Bow",
-    "pitch": "Your avatar bows gracefully like a distinguished ambassador after every game."
+    "pitch": "Your avatar bows with the ease of an ambassador after every game."
   }
 }

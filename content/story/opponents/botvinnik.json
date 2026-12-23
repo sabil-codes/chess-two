@@ -3,19 +3,19 @@
   "chapter": 11,
   "based_on": "Mikhail Botvinnik (1911-1995)",
   "rating": 2250,
-  "name": "Mikhael Ohm",
-  "title": "The Scientific Grinder",
+  "name": "Mikhail Sergeyev",
+  "title": "The Engineer",
   "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
   "quirks": [
-    "Prepares every opening like a physics thesis, with footnotes and appendices",
-    "Trains with a radio blasting and someone blowing smoke, to build focus",
-    "Refers to his opponents as 'variables in my equation'",
-    "Carries a calculator to every match, just in case the board needs recalculating"
+    "Prepares every opening like a physics thesis, footnotes included",
+    "Trains with a radio playing and smoke in the room, to practise concentrating",
+    "Calls his opponents variables, and is polite to all of them",
+    "Keeps notes on every game, including the ones he won"
   ],
   "lore": [
     "The real player was an electrical engineer who approached chess with scientific precision and deep preparation.",
     "He trained with a radio blaring and a sparring partner blowing smoke at him, to learn to concentrate through distractions.",
-    "His preparation was so thorough that he would analyze positions hours before a game, treating chess like a laboratory experiment."
+    "His preparation for each game was famously thorough."
   ],
   "look": {
     "body": "m",
@@ -34,7 +34,7 @@
     "start": [
       "I have computed 47 variations. Yours is number 48.",
       "Let us begin the experiment. Hypothesis: I win.",
-      "I brought my calculator. And my smoke machine."
+      "I have prepared this opening. And the one you will try instead."
     ],
     "capture": [
       "Variable eliminated from the equation.",
@@ -42,7 +42,7 @@
     ],
     "captured": [
       "My model needs adjustment. Recalibrating...",
-      "A unexpected data point. Fascinating."
+      "An unexpected data point. Fascinating."
     ],
     "check": [
       "Check. Your king is now outside the safe zone.",
@@ -54,14 +54,13 @@
     ],
     "lose": [
       "My model was flawed. I shall revise and resubmit.",
-      "I need more data. And a better smoke machine."
+      "I need more data. We should analyse this together."
     ],
     "idle": [
       "I am running a simulation in my head. Please hold.",
       "The radio is too quiet. This is a problem."
     ],
     "catchphrase": [
-      "SCIENCE ALWAYS WINS!",
       "Let the evidence speak!",
       "Calculated. Precise. Inevitable."
     ]
@@ -70,6 +69,6 @@
     "type": "gear",
     "id": "botvinnik-lab-coat",
     "name": "Lab Coat",
-    "pitch": "Your avatar wears a white lab coat with a chessboard pattern on the pocket square."
+    "pitch": "A white lab coat with a small chessboard stitched on the pocket."
   }
 }

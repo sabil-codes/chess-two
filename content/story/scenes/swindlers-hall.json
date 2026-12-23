@@ -51,7 +51,7 @@
         },
         {
           "who": "marshall",
-          "text": "Right. Then I take your queen. Then I take your will to live."
+          "text": "Right. And while you are counting it, I take the king."
         }
       ]
     },
@@ -85,19 +85,19 @@
       "lines": [
         {
           "who": "narrator",
-          "text": "A poised woman sits perfectly still, like a cat who already won."
+          "text": "A poised woman sits perfectly still, a small stack of membership cards beside her."
         },
         {
           "who": "menchik",
-          "text": "I have never lost a rated game. I intend to start today."
+          "text": "They say the masters I beat should form a club. I am still taking members."
         },
         {
           "who": "player",
-          "text": "That sounds... ambitious."
+          "text": "What does it cost to join?"
         },
         {
           "who": "menchik",
-          "text": "Ambition is just confidence with better posture."
+          "text": "One game."
         }
       ]
     },
@@ -120,7 +120,7 @@
         },
         {
           "who": "bronstein",
-          "text": "After you lose. That is when beauty hits hardest."
+          "text": "After the game. We can look for it together."
         }
       ]
     },
@@ -135,7 +135,7 @@
         },
         {
           "who": "keres",
-          "text": "I lose every final. It keeps me humble and very good at everything else."
+          "text": "I have been second more often than I can count. It is good practice for being first."
         },
         {
           "who": "player",
@@ -143,7 +143,7 @@
         },
         {
           "who": "keres",
-          "text": "Play so well that even the finals forget to end."
+          "text": "Play every game as if this is the year."
         }
       ]
     },
@@ -178,7 +178,7 @@
       "lines": [
         {
           "who": "narrator",
-          "text": "The Swindlers' Hall has been scammed, surprised, and thoroughly outplayed.",
+          "text": "The Swindlers' Hall falls quiet. You have seen every trick it had.",
           "cam": "orbit"
         },
         {

@@ -9,7 +9,7 @@
   "quirks": [
     "Is playing from a bus and the bus is going through a tunnel",
     "Has eleven tabs open and one of them is this",
-    "Says \"gg\" before the game starts"
+    "Says good game before the game starts"
   ],
   "lore": [
     "One big chess site grew from about 35 million members in 2020 to 100 million by the end of 2022.",
@@ -31,7 +31,7 @@
   },
   "lines": {
     "start": [
-      "gg gl hf. My bus is in a tunnel, one sec.",
+      "Hello! My bus is in a tunnel, one moment.",
       "Four percent battery. Let's make it count.",
       "Hi from a bus! Where are you?"
     ],
@@ -49,19 +49,19 @@
     ],
     "win": [
       "Wait, did I win? I was buying a ticket!",
-      "gg! Same time tomorrow?"
+      "Good game! Same time tomorrow?"
     ],
     "lose": [
-      "gg! You are really good. Rematch?",
+      "Good game! You are really good. Rematch?",
       "Two percent and no queen. Fair."
     ],
     "idle": [
       "Still here! Tunnel!",
-      "brb, the ticket inspector."
+      "Back in a moment, the ticket inspector."
     ],
     "catchphrase": [
       "One more game, then bed.",
-      "gg!"
+      "Good game!"
     ]
   },
   "unlock": {

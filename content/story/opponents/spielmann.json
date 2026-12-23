@@ -3,15 +3,14 @@
   "chapter": 12,
   "based_on": "Rudolf Spielmann (1883-1942)",
   "rating": 2550,
-  "name": "Rudolf Sacrifico",
+  "name": "Rudolf Hartmann",
   "title": "The Knight of the Gambit",
   "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
   "quirks": [
-    "Will sacrifice a piece just to see what happens next",
-    "Writes sacrifice notes in the margins of every grocery list",
-    "Once sacrificed his queen to a bishop and said it was a positional decision",
+    "Would rather give a piece away than defend one",
+    "Writes sacrifices in the margins of everything, including menus",
     "Carries a worn book called The Art of Giving Things Away",
-    "Claims he can find combinations but struggles with quiet moves"
+    "Finds the combination at once and the quiet move eventually"
   ],
   "lore": [
     "The real player was called the last knight of the King's Gambit and loved sacrificial play.",
@@ -34,7 +33,7 @@
       "I will give you a piece. You will not survive it."
     ],
     "capture": [
-      "You take my piece? How predictable. How delicious.",
+      "Taken. I had hoped to be giving pieces, not collecting them.",
       "That capture was a sacrifice. Yes, exactly that."
     ],
     "captured": [
@@ -46,7 +45,7 @@
       "Check. The sacrifice is coming. I can feel it."
     ],
     "win": [
-      "The sacrifice worked! I am a genius! A madman, but a genius!",
+      "The sacrifice worked! I was almost sure it would.",
       "Another victory through bold play! The King's Gambit triumphs!"
     ],
     "lose": [
@@ -58,7 +57,6 @@
       "The combination is brewing. I can smell it."
     ],
     "catchphrase": [
-      "SACRIFICE!",
       "The King's Gambit!",
       "Combine! Combine!"
     ]
@@ -66,7 +64,7 @@
   "unlock": {
     "type": "intro",
     "id": "spielmann-knight-gambit",
-    "name": "Knight's Gambit Intro",
-    "pitch": "Your avatar charges forward with a knight and a dramatic cape flourish."
+    "name": "King's Gambit",
+    "pitch": "A knight charges across the board as the pieces take their places."
   }
 }

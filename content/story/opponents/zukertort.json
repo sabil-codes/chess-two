@@ -3,14 +3,13 @@
   "chapter": 8,
   "based_on": "Johannes Zukertort (1842-1888)",
   "rating": 1450,
-  "name": "Johannes Talltort",
-  "title": "The Baron of Tall Tales",
+  "name": "Johannes Falkenried",
+  "title": "The Storyteller",
   "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
   "quirks": [
-    "Claims to have spoken a dozen languages, then introduces himself in the wrong one",
+    "Says he speaks a dozen languages, then introduces himself in the wrong one",
     "Tells a different battle story every game, each more heroic than the last",
-    "Insists he invented the Sicilian Defence in 1863 while riding a horse",
-    "Carries a medal from a war nobody else remembers"
+    "Wears a row of medals and changes the story behind each one"
   ],
   "lore": [
     "The real player was famous for tall tales, claiming to speak many languages and to have fought in battles.",
@@ -40,12 +39,12 @@
       "You know, I once spoke to a king in twelve languages.",
       "The cavalry is coming. I can feel it. Or maybe that is just the clock."
     ],
-    "catchphrase": ["I HAVE FIGHT IN THREE WARS!", "A TACTICAL RETREAT!", "DO YOU SPEAK CHESS?"]
+    "catchphrase": ["A tactical retreat!", "Do you speak chess?"]
   },
   "unlock": {
     "type": "gear",
     "id": "zukertort-medal-coat",
     "name": "Medal Coat",
-    "pitch": "A dashing military coat covered in medals for battles that may or may not have happened."
+    "pitch": "A dark military-style coat with a row of polished medals."
   }
 }

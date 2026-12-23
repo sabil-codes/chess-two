@@ -67,7 +67,7 @@
   "unlock": {
     "type": "skin",
     "id": "turk-cabinet",
-    "name": "Do Not Open",
-    "pitch": "A cabinet costume with real doors and a small smoky window."
+    "name": "The Cabinet",
+    "pitch": "A cabinet costume with working doors and a small smoky window."
   }
 }

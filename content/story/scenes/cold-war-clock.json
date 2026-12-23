@@ -47,7 +47,7 @@
         },
         {
           "who": "player",
-          "text": "Are you warm-up-singing?"
+          "text": "Are you warming up to sing?"
         },
         {
           "who": "smyslov",
@@ -158,15 +158,15 @@
       "lines": [
         {
           "who": "narrator",
-          "text": "A man in a plain t-shirt refuses to sit at a table near any mirrors."
+          "text": "A man in a plain grey sweater is measuring the light above the board."
         },
         {
           "who": "fischer",
-          "text": "No cameras. No mirrors. Just the board and the truth."
+          "text": "No cameras. No noise. Just the board."
         },
         {
           "who": "player",
-          "text": "Are you afraid of being seen?"
+          "text": "Do the cameras worry you?"
         },
         {
           "who": "fischer",

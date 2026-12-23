@@ -3,17 +3,17 @@
   "chapter": 9,
   "based_on": "Max Euwe (1901-1981)",
   "rating": 1850,
-  "name": "Maxwell Numera",
+  "name": "Maarten Visser",
   "title": "The Gentle Mathematician",
   "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
   "quirks": [
-    "Calculates the probability of every move out loud before playing it",
+    "Works out the probability of each move before playing it",
     "Brings a blackboard to tournaments and writes equations between games",
-    "Apologises to his opponent after winning, saying he was only doing the math",
+    "Apologises after winning, and means it",
     "Has a habit of grading his own games with a red pen and a smile"
   ],
   "lore": [
-    "The real player was a mathematics teacher who won the world title in 1935 while still studying, before becoming a professor.",
+    "The real player was a mathematics teacher who won the world title in 1935.",
     "He was famous for his excellent manners, fairness and sportsmanship on and off the board.",
     "He later led the world chess federation, guiding the game with patience and careful planning."
   ],
@@ -40,12 +40,12 @@
       "I am calculating the probability of every possible response. One moment, please.",
       "How courteous of you. I appreciate good manners at the board."
     ],
-    "catchphrase": ["LET US BE MATHEMATICAL!", "GOOD MOVES, GOOD MANNERS!", "THE NUMBERS DO NOT LIE."]
+    "catchphrase": ["Let us be exact.", "Good moves, good manners."]
   },
   "unlock": {
     "type": "board",
     "id": "euwe-blackboard-board",
-    "name": "Blackboard Board",
-    "pitch": "A chess board made of slate with chalk-drawn squares and equations floating in the margins."
+    "name": "Slate Board",
+    "pitch": "A slate board with chalk-drawn squares and faint equations in the margins."
   }
 }

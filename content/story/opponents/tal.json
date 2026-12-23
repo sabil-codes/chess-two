@@ -3,15 +3,14 @@
   "chapter": 11,
   "based_on": "Mikhail Tal (1936-1992)",
   "rating": 2400,
-  "name": "Mikhail Gambitov",
-  "title": "The Magician of Chaos",
+  "name": "Mikhail Ozolins",
+  "title": "The Magician",
   "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
   "quirks": [
-    "Sacrifices pieces for no obvious reason, claiming it adds drama",
-    "Stares so intensely that opponents once wore dark glasses to the board",
+    "Gives up a piece first and works out the reason afterwards",
+    "Has a stare so intense that an opponent once wore dark glasses to the board",
     "Plays moves that look like mistakes until they are not",
-    "Carries a deck of cards and shuffles them during analysis",
-    "Claims his intuition is guided by a magical chess spirit"
+    "Trusts his intuition, and sometimes checks it"
   ],
   "lore": [
     "Known as the Magician from Riga, famous for wild sacrifices that were hard to refute at the board.",
@@ -33,12 +32,12 @@
       "Do not think too hard. Thinking ruins the fun."
     ],
     "capture": [
-      "You take my piece! I take your hope.",
+      "Taken. I would rather have given you one.",
       "A capture? How predictable. Now watch the magic."
     ],
     "captured": [
       "Yes, take me! I was overrated anyway.",
-      "You eat my piece. I eat your strategy."
+      "Please, take it. I have plans for the square."
     ],
     "check": [
       "Check. Feel the magic spreading.",
@@ -50,7 +49,7 @@
     ],
     "lose": [
       "The magic failed. It will return. It always returns.",
-      "You got lucky. The cards will shuffle again."
+      "You refuted it! Do you know how few people do?"
     ],
     "idle": [
       "I am thinking. Or I am not. Hard to tell.",
@@ -65,7 +64,7 @@
   "unlock": {
     "type": "board",
     "id": "tal-glowing-squares",
-    "name": "Glowing Squares",
-    "pitch": "A board where every square pulses with a faint golden light, like a magician's stage."
+    "name": "Lamplight Board",
+    "pitch": "A dark board with a soft golden light under the pieces, like a small stage."
   }
 }

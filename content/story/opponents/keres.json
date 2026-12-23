@@ -7,11 +7,9 @@
   "title": "The Silver Medalist",
   "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
   "quirks": [
-    "Has a silver medal collection that is larger than his gold medal collection",
-    "Greets every tournament with the optimistic declaration that this is definitely the one",
-    "Practices his runner-up speech so fluently he can deliver it in his sleep",
-    "Once said this tournament is his year four dozen times in one career",
-    "Has a secret room full of near-misses and almost-were champions"
+    "Owns more silver medals than he has shelves for",
+    "Begins every tournament certain that this is the one",
+    "Congratulates the winner first, and means it"
   ],
   "lore": [
     "Finished second in the world championship cycle multiple times, earning the nickname the eternal second.",
@@ -34,7 +32,7 @@
       "Another tournament, another chance. I am very good at chances."
     ],
     "capture": ["Another piece down, but my silver lining remains intact!", "Taken! But I still have the best runner-up speech."],
-    "captured": ["I have been seconded again! In this game!", "A loss, but my posture remains championship-calibre."],
+    "captured": ["A fair capture. I have come back from worse.", "A loss, but my posture remains championship-calibre."],
     "check": ["Check! This time I am sure about it!", "Check! Almost a win, almost a win..."],
     "win": ["I won! This is it! The one! ...Let me check my calendar.", "Victory! I shall keep this one. The silver ones can wait."],
     "lose": ["Second again! But what a second place! Magnificent!", "I lose, but I lose with such style the judges take notes."],
@@ -42,12 +40,12 @@
       "I am practising my acceptance speech. It is getting very good.",
       "Do not worry about this game. It is one of many. I have many of these."
     ],
-    "catchphrase": ["THIS IS THE YEAR!", "Almost champion!", "Silver is a colour too!"]
+    "catchphrase": ["Almost champion!", "Silver is a colour too!"]
   },
   "unlock": {
     "type": "emote",
     "id": "keres-silver-bow",
     "name": "Silver Bow",
-    "pitch": "Your avatar takes a dramatic bow while holding a silver trophy, then whispers to it that next time is the one."
+    "pitch": "Your avatar bows with a silver cup and an eye on the gold one."
   }
 }

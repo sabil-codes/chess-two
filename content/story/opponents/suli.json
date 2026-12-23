@@ -3,7 +3,7 @@
   "chapter": 3,
   "based_on": "Abu Bakr as-Suli (c. 880-946)",
   "rating": 700,
-  "name": "As-Subtle",
+  "name": "Idris al-Layli",
   "title": "Keeper of the Diamond",
   "parody_note": "A comic parody inspired by someone from chess history. Made-up name, made-up lines: not the real person, and nothing here is a claim about them.",
   "quirks": [
@@ -68,6 +68,6 @@
     "type": "board",
     "id": "suli-diamond-board",
     "name": "Diamond Board",
-    "pitch": "Dark blue stone with a single diamond set in the corner. Do not touch the diamond."
+    "pitch": "Dark blue stone with a single diamond set in the corner."
   }
 }

@@ -3,14 +3,14 @@
   "chapter": 9,
   "based_on": "Mikhail Chigorin (1850-1908)",
   "rating": 1800,
-  "name": "Mikhail N. Gait",
+  "name": "Mikhail Orlov",
   "title": "The Knight Champion",
   "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
   "quirks": [
-    "Refuses to play a game without at least three knights on the board",
-    "Has a small wooden knight on his desk that he consults before every move",
+    "Would play with three knights if the rules allowed it",
+    "Keeps a small wooden knight on his desk and consults it before every move",
     "Believes bishops are just knights that went to finishing school",
-    "Practices knight jumps on his dining table during dinner"
+    "Practises knight jumps across the dining table"
   ],
   "lore": [
     "The real player was famous for preferring knights over bishops, often building entire strategies around them.",
@@ -27,7 +27,7 @@
   "style": { "aggression": 0.7, "caution": 0.4, "trickery": 0.5, "favourite_piece": "n" },
   "lines": {
     "start": [
-      "I have brought three knights. You have brought... whatever those are.",
+      "I have brought my knights. I hope you have brought yours.",
       "Let us play. The board needs more horses.",
       "Knights first, bishops later, or not at all."
     ],
@@ -40,12 +40,12 @@
       "I see three knight forks coming. And a fourth one hiding.",
       "The board is full of horses. I can hear them galloping."
     ],
-    "catchphrase": ["KNIGHTS TO THE FRONT!", "Every board needs more horses!", "Bishops are optional."]
+    "catchphrase": ["Every board needs more horses!", "Bishops are optional."]
   },
   "unlock": {
     "type": "emote",
     "id": "chigorin-knight-bow",
     "name": "Knight's Bow",
-    "pitch": "Your avatar kneels and kisses a wooden knight before placing it proudly on the board."
+    "pitch": "Your avatar bows and sets a carved wooden knight on the board."
   }
 }

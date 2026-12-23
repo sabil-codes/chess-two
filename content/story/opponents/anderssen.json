@@ -3,19 +3,19 @@
   "chapter": 8,
   "based_on": "Adolf Anderssen (1818-1879)",
   "rating": 1350,
-  "name": "Dolph Sacrifico",
-  "title": "The Immortal Mathematician",
+  "name": "Anton Lindner",
+  "title": "The Immortal Attacker",
   "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
   "quirks": [
-    "Gives away pieces for no reason and calls it a lesson",
+    "Gives pieces away generously, and can usually prove why",
     "Solves algebra problems on the back of score sheets during games",
-    "Refers to his own sacrifices as 'excellent homework'",
-    "Believes a queen is just a variable and can be swapped freely"
+    "Refers to his own sacrifices as excellent homework",
+    "Treats the queen as one more variable to exchange"
   ],
   "lore": [
     "Won the famous Immortal Game in 1851 after sacrificing both rooks and his queen to deliver checkmate.",
     "Also won the Evergreen Game, another famous victory built on spectacular sacrifices.",
-    "Worked as a mathematics teacher and applied his love of numbers to chess strategy.",
+    "Worked as a mathematics teacher.",
     "His games are still studied today as examples of bold, attacking chess."
   ],
   "look": {
@@ -41,12 +41,12 @@
       "I am calculating. Do not interrupt the proof.",
       "Give me ten moves and I will show you the beauty of sacrifice."
     ],
-    "catchphrase": ["SACRIFICE IS BEAUTY!", "Every queen is just a number.", "Solve the game. Win the proof."]
+    "catchphrase": ["Every queen is just a number.", "Solve the game. Win the proof."]
   },
   "unlock": {
     "type": "emote",
     "id": "anderssen-sacrifice-dance",
-    "name": "Sacrifice Dance",
-    "pitch": "Your avatar throws a piece into the air, spins around, and catches it triumphantly."
+    "name": "A Fine Sacrifice",
+    "pitch": "Your avatar tosses a piece into the air and catches it without looking."
   }
 }

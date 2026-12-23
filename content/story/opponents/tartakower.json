@@ -3,13 +3,13 @@
   "chapter": 10,
   "based_on": "Savielly Tartakower (1887-1956)",
   "rating": 1950,
-  "name": "Savielly Witmore",
+  "name": "Savielly Zaremba",
   "title": "The Master of Quips",
   "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
   "quirks": [
-    "Delivers one-liners after every move like a stand-up comedian with a chess board",
-    "Once named an opening after a zoo visit and refused to change it",
-    "Claims every blunder was actually a philosophical statement",
+    "Has a remark ready for every move, including yours",
+    "Named an opening after a visit to the zoo, and stands by it",
+    "Describes his blunders as philosophical statements",
     "Carries a pocket dictionary to find the perfect word for each position"
   ],
   "lore": [
@@ -32,19 +32,19 @@
       "Let us play. I promise my jokes are better than your opening preparation."
     ],
     "capture": [
-      "I captured your pawn. But did you capture my wit?",
-      "Taken. That is what I said about your strategy too."
+      "Taken. I had a better remark ready, but the move spoke first.",
+      "One piece fewer. Small, but well expressed."
     ],
     "captured": [
-      "You took my piece. I shall take your dignity next.",
+      "You took my piece. I shall have to settle for the last word.",
       "Captured. A blunder? No, a philosophical gesture."
     ],
     "check": [
-      "Check. I have also checked your ego, and it is lacking.",
-      "Check. Your king is in check. Your sense of humor is in question."
+      "Check. I would have written, but this is quicker.",
+      "Check. A king should get out more."
     ],
     "win": [
-      "I won. I also won the wit contest. You lost both.",
+      "I won. Half of it was skill. The other half was your generosity.",
       "Victory. As I always say: the game is won by the better quip."
     ],
     "lose": [
@@ -56,15 +56,14 @@
       "You are thinking. I am thinking of what to call your style."
     ],
     "catchphrase": [
-      "ALL BLUNDERS ARE ON THE BOARD!",
-      "WIT OVER WINNING!",
-      "EVERY MOVE IS A JOKE."
+      "There is always one more good remark.",
+      "A bad plan is still a plan."
     ]
   },
   "unlock": {
     "type": "emote",
     "id": "tartakower-quip-gesture",
-    "name": "Quip Gesture",
-    "pitch": "Your avatar tips an imaginary hat and delivers a dramatic one-liner to the board."
+    "name": "Tip of the Hat",
+    "pitch": "Your avatar tips a hat to the board, as if it had said something clever."
   }
 }
