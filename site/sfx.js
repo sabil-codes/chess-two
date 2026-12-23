@@ -63,8 +63,17 @@
   // the same sound again and again wears thin: each repeat within a moment is quieter, down to a third
   var lastAt = {}, tired = {};
   function fresh(name){ var t = ctx.currentTime, gap = t - (lastAt[name] === undefined ? -9 : lastAt[name]); lastAt[name] = t; tired[name] = gap < .05 ? 9 : gap < 1.2 ? Math.min(3, (tired[name] || 0) + 1) : 0; return tired[name] > 3 ? 0 : 1 - tired[name] * .22; }
+  // (Dec 23) a frequent sound has takes (move, move-2, move-3 ...: tools/scene-audio/foley.py): play a different one each time
+  var lastTake = {};
+  function take(name){
+    var got = [], i, n;
+    for (i = 1; i <= 8; i++){ n = i === 1 ? name : name + '-' + i; if (BUF[n] && BUF[n] !== 'loading') got.push(n); else if (i > 1 && !FILES[n]) break; }
+    if (got.length < 2) return name;
+    n = got[Math.floor(Math.random() * (got.length - 1))]; if (n === lastTake[name]) n = got[got.length - 1];
+    lastTake[name] = n; return n;
+  }
   function playFile(name, k, wear){
-    var b = BUF[name]; if (!b || b === 'loading') return false;
+    var b = BUF[take(name)]; if (!b || b === 'loading') return false;
     var s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; g.gain.value = Math.max(.15, Math.min(1.4, k || 1)) * .9 * wear;
     s.connect(g); g.connect(master); s.start(); return true;
   }
