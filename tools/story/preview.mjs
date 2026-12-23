@@ -16,6 +16,7 @@
 // The film runs on its own clock: timers, voices and the typing of captions all wait for it, so two runs give the same pictures.
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
 import { spawnSync } from 'node:child_process';
@@ -95,7 +96,7 @@ async function scenePictures(chId, si, sc, want){
 }
 async function sceneFilm(chId, si, sc, secs){
   const file = path.join(OUT, `${chId}-${si}.mp4`), ff = spawnSync('ffmpeg', ['-version']); if (ff.status !== 0) return null;
-  const frames = path.join(OUT, `.frames-${chId}-${si}.rgb`); const fd = fs.openSync(frames, 'w');
+  const frames = path.join(os.tmpdir(), `story-frames-${process.pid}-${chId}-${si}.rgb`); // raw frames are big: keep them off shared folders const fd = fs.openSync(frames, 'w');
   film.play({ label: 'Chapter', title: chId, scenes: [staged(sc)], cast: id => Story.figure(id), nameOf: w => w, speak: () => new Promise(r => fakeSet(() => r(false), 10)), onDone(){} });
   // skip the title card: the page lets anyone tap through it, and the picture under it is the crane shot anyway
   for (let i = 0; i < Math.round(secs * FPS); i++){ await step(1 / FPS, true); fs.writeSync(fd, raw()); if (!film.cur) break; }
