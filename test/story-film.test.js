@@ -99,3 +99,51 @@ test('figurines blink at uneven times, look with their eyes first and shut their
   other.lookAt(new T.Vector3(.86, 1, -.04)); range(false); const quiet = range(false), heard = range(true);
   assert.ok(heard > quiet + .03, `listeners nod: ${heard.toFixed(3)} against ${quiet.toFixed(3)}`);
 });
+
+test('strong computers draw up to twice the CSS pixels; others 1.75, low graphics 1.25, never more than the screen has', () => {
+  const cap = sandbox.SqStage.cap;
+  assert.equal(cap(3, false, true), 2); assert.equal(cap(2, false, true), 2); assert.equal(cap(3, false, false), 1.75); assert.equal(cap(3, true, true), 1.25);
+  assert.equal(cap(1, false, true), 1); assert.equal(cap(undefined, false, false), 1);
+  const src = read('site/story/stage.js');
+  assert.match(src, /strong = !weak && \(navigator\.hardwareConcurrency \|\| 4\) >= 6 && \(!navigator\.deviceMemory \|\| navigator\.deviceMemory >= 8\)/, 'strong means many cores and plenty of memory');
+  assert.match(src, /cap\(root\.devicePixelRatio \|\| 1, low, strong && !root\.C2LITE\) \* scale/, 'slow devices still drop below the cap; low graphics never take the sharp path');
+  assert.match(read('site/story/page.js'), /requestAnimationFrame\(frame\); if \(document\.hidden/, 'the film draws on every frame the display offers');
+});
+
+test('the finishing pass grades like a print: a contrast curve and calmer saturation, faint grain, glow only from real lights', () => {
+  const St = sandbox.SqStage; assert.match(St.FIN, /c\*c\*\(3\.-2\.\*c\),ct\)/, 'contrast curve'); assert.match(St.FIN, /\*sa\*\(1\.-\.18\*smoothstep/, 'the loudest colours are held back most');
+  const src = read('site/story/stage.js'); assert.match(src, /smoothstep\(1\.9,4\.4,l\)/, 'only very bright things glow'); assert.match(src, /U\.bl\.value = L\.bloom \* \.42/);
+  assert.match(read('site/story/film.js'), /grain: \.014,/, 'grain is faint');
+});
+
+test('materials carry a picture of what they are made of; lacquer shows its grain without stripes', () => {
+  const plaster = K.mat('#c9ab7a', { bump: 'plaster' }), wood = K.wood('#5b3520'), lac = K.mat('#4a5a7a', { rough: .42, clear: .5, bump: 'wood', bs: .0009, detail: 'paint' }), own = K.mat('', { map: K.tex.planks('#5a3a26', '#4c301f') });
+  assert.ok(plaster.map && plaster.map.image, 'plaster has a mottle'); assert.ok(wood.map, 'wood has grain'); assert.ok(lac.map, 'lacquer has faint grain');
+  assert.equal(lac.roughnessMap, null, 'no striped sheen on lacquer'); assert.notEqual(plaster.map, wood.map);
+  assert.ok(own.map.image, 'a given picture is kept'); assert.ok(K.mat('#888', { rough: .9 }).envMapIntensity < .3, 'matt surfaces barely reflect the room');
+  const w = K.window(1, 2, 'pointed', K.mat('#333'), K.mat('#000', { glow: '#fff' })), uv = w.children[0].geometry.attributes.uv; let lo = 9, hi = -9; for (let i = 0; i < uv.count; i++){ lo = Math.min(lo, uv.getX(i), uv.getY(i)); hi = Math.max(hi, uv.getX(i), uv.getY(i)); }
+  assert.ok(lo > -.01 && hi < 1.01, 'the glass picture spans the window once');
+});
+
+test('figurines have painted upper lids that close with the blink; a sheet of paper does not', () => {
+  const lidsOf = f => { let n = 0; f.head.traverse(o => { if (o.isMesh && o.geometry.type === 'SphereGeometry' && o.geometry.parameters.thetaStart === 0 && o.geometry.parameters.thetaLength < 1) n++; }); return n; };
+  for (const id of ['mawardi', 'player', 'pada', 'checkcaru']) assert.equal(lidsOf(figs.build(P.figures[id])), 2, id);
+  assert.equal(lidsOf(figs.build({ kind: 'papers' })), 0, 'papers');
+  const f = figs.build(P.figures.mawardi), eye = f.head.children.find(c => c.userData.pupil); assert.ok(eye.children.some(c => c.geometry && c.geometry.type === 'SphereGeometry' && c.geometry.parameters.thetaLength < 1), 'the lid rides in the eye, so a blink closes it');
+  const body = f.root.children[0].children[0].children.find(c => c.geometry && c.geometry.type === 'LatheGeometry'); assert.equal(body.geometry.type, 'LatheGeometry'); assert.ok(body.material.map && body.material.color.getHex() === 0xffffff, 'a robe is woven cloth: its colour comes from its picture');
+});
+
+for (const f of ['site/story/pieces.js', 'site/story/sets.js']) vm.runInContext(read(f), sandbox, { filename: f });
+test('every set is lit like a film set, and a stage puts a soft shadow under each figure, the table and every piece', () => {
+  const pcs = sandbox.SqPieces.make(K); K.figs = figs; K.pcs = pcs; const sets = sandbox.SqSets.make(K);
+  const W = sandbox.SqFilm.create({ T, S, K, figs, pcs, sets, ui: {} });
+  for (const id of ['baghdad', 'cafe', 'vault', 'einsiedeln', 'valencia', 'machine1914', 'arena', 'alpine', 'kannauj']){
+    const st = sets.build(id, {}); assert.ok(st.poolLight && st.poolLight.isSpotLight && st.poolLight.castShadow, id + ': a lamp over the table throws shadows');
+    assert.ok(st.keyLight && st.keyLight.penumbra === 1, id + ': a soft-edged key'); if (st.rimLight) assert.ok(st.rimLight.isSpotLight, id + ': the back light is aimed, not a wash');
+    if (st.fill) assert.ok(st.fill.intensity < st.keyLight.intensity, id + ': the fill stays below the key'); }
+  const g = W.stage({ set: 'baghdad', opponent: 'mawardi' }, { o: { cast: id => P.figures[id] } });
+  for (const id in g.A) assert.ok(g.A[id].root.children.some(c => c.userData.blob), id + ' stands in a soft shadow');
+  let pieces = 0, shaded = 0; g.bd.children.forEach(c => { if (c.userData && c.userData.t){ pieces++; if (c.children.some(k => k.userData.blob)) shaded++; } }); assert.equal(pieces, 32); assert.equal(shaded, 32, 'every piece');
+  assert.ok(g.eyeL && g.eyeL.isPointLight && g.eyeL.distance > 0, 'a light beside the lens that fades within a few steps');
+  const blob = g.A.pada.root.children.find(c => c.userData.blob); assert.ok(blob.material.transparent && !blob.material.depthWrite, 'kept out of the depth picture and the depth buffer');
+});

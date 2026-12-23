@@ -12,7 +12,7 @@
 ;(function(root){
   'use strict';
   function create(W){
-    var T = W.T, S = W.S, K = W.K, cam = new T.PerspectiveCamera(34, 1.6, .03, 130), cur = null, base = { exposure: 1, bloom: .5, tilt: .62, focus: .5, focusD: 0, aperture: 1, vig: .8, grain: .03, tint: [1, 1, 1], fade: 0, warm: .6 };
+    var T = W.T, S = W.S, K = W.K, cam = new T.PerspectiveCamera(34, 1.6, .03, 130), cur = null, base = { exposure: 1, bloom: .5, tilt: .62, focus: .5, focusD: 0, aperture: 1, vig: .85, grain: .014, tint: [1, 1, 1], fade: 0, warm: .6, contrast: .3, sat: 1 };
     var rm = function(){ try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
     var v3 = function(x, y, z){ return new T.Vector3(x, y, z); }, sfx = function(n, k){ try { root.SquarelessSfx.play(n, k); } catch (e) {} };
     var ease = function(k){ return k * k * k * (k * (k * 6 - 15) + 10); };
@@ -20,11 +20,15 @@
     function stage(sc, c){
       var prev = K.anim; K.anim = []; var st = W.sets.build(sc.set || 'club', sc.opts), scene = new T.Scene(), A = {}; scene.environment = S.env; scene.background = new T.Color(st.bg); scene.fog = st.fog; scene.add(st.root);
       var th = st.th, tb = K.table(st.table, st.table === 'marble' ? .82 : 1, .8, th); scene.add(tb); var bd = W.pcs.set((sc.opts && sc.opts.chess) || st.chess, { noQueen: false, moves: sc.moves }); bd.position.y = th; bd.rotation.y = -Math.PI / 2; scene.add(bd);
-      var put = function(id, spec, x, z, ry, s, y){ var f = W.figs.build(spec || {}); f.root.position.set(x, y || 0, z); f.root.rotation.y = ry; if (s) f.root.scale.setScalar(s); scene.add(f.root); A[id] = f; f.home = { x: x, z: z, ry: ry }; return f; };
+      var put = function(id, spec, x, z, ry, s, y){ var f = W.figs.build(spec || {}); f.root.position.set(x, y || 0, z); f.root.rotation.y = ry; if (s) f.root.scale.setScalar(s); scene.add(f.root); A[id] = f; f.home = { x: x, z: z, ry: ry };
+        if (!f.float){ var bb = new T.Box3().setFromObject(f.root), r0 = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / (s || 1); f.root.add(K.blob(Math.min(.9, r0 * 1.15), Math.min(.9, r0 * 1.15), .62)); } return f; }; // standing on something: a soft contact shadow
+      tb.add(K.blob(st.table === 'marble' ? 1.05 : 1.35, 1.1, .5)); // under the table
+      // a soft light from just beside the lens, as a camera crew carries: it lifts faces out of shadow and puts a light in the eyes
+      var eyeL = new T.PointLight('#fff1de', .24 * K.LI, 2.3, K.LI > 1 ? 0 : 1); /* fades out within a few steps of the lens, in either Three.js's units */ scene.add(eyeL); 
       put('pada', c.o.cast('pada'), -.36, .27, .5, .3, th);
       if (sc.opponent !== null){ var big = sc.opponent && c.o.cast(sc.opponent); if (big) put(sc.opponent, big, .86, -.04, -1.12); } (sc.extras || []).forEach(function(e, i){ put(e, c.o.cast(e), .86 + i * .1, i ? -.7 : -.04, -1.1); });
       if (sc.player !== false) put('player', c.o.cast('player'), -.92, -.1, 1.15);
-      var an = K.anim; K.anim = prev; return { st: st, scene: scene, A: A, bd: bd, th: th, anim: an, rays: [], moves: [], t: 0 };
+      var an = K.anim; K.anim = prev; return { st: st, scene: scene, A: A, bd: bd, th: th, anim: an, rays: [], moves: [], t: 0, eyeL: eyeL };
     }
     function drop(g){ if (!g) return; g.scene.traverse(function(o){ if (o.isMesh && o.geometry && o.geometry.userData.own) o.geometry.dispose(); }); g.scene.clear(); g.st.root.clear(); }
     // ---------------- camera angles ----------------
@@ -134,9 +138,10 @@
           if (!c.camOn || s.fresh){ cam.position.copy(P); c.aim.copy(tg); c.cv.set(0, 0, 0); c.av.set(0, 0, 0); s.fresh = false; c.camOn = true; c.snapF = true; }
           else if (s.mode === 'glide'){ var w = 2.2 + 3 * k; spring(cam.position, c.cv, P, w, dt); spring(c.aim, c.av, tg, w, dt); }
           else { cam.position.copy(P); c.aim.copy(tg); }
+          if (g.eyeL){ g.eyeL.position.copy(cam.position); g.eyeL.position.y += .12; }
           var tall = S.renderer.domElement.clientWidth < S.renderer.domElement.clientHeight; cam.fov = q[4] * (tall ? 1.5 : 1); cam.position.x += hx; cam.position.y += hy; cam.lookAt(c.aim); cam.updateProjectionMatrix();
           var fp = c.aim; if (s.fo && g.A[s.fo]){ var ep = g.A[s.fo].eye(), pp = ep.clone().project(cam); if (Math.abs(pp.x) < .92 && Math.abs(pp.y) < .92 && pp.z < 1) fp = ep.addScaledVector(cam.position.clone().sub(ep).normalize(), s.fr || 0); } var fd = cam.position.distanceTo(fp) * (s.name === 'boardlow' ? .8 : 1); /* the speaker, when in the picture */ if (c.snapF){ c.fd.x = fd; c.fd.v = 0; c.snapF = false; } else spring1(c.fd, fd, rm() ? 30 : 4.5, dt); // rack focus
-          var p = fp.clone().project(cam); Object.assign(S.look, base, g.st.look, { focus: Math.max(.3, Math.min(.7, (p.y + 1) / 2)), focusD: c.fd.x, aperture: s.ap * (g.st.look.aperture || 1), fade: Math.max(0, c.fade) }); }
+          var p = fp.clone().project(cam); Object.assign(S.look, base, g.st.look, { focus: Math.max(.3, Math.min(.7, (p.y + 1) / 2)), focusD: c.fd.x, aperture: s.ap * .6 * (g.st.look.aperture || 1), fade: Math.max(0, c.fade) }); }
         S.render(g.scene, cam, t); return true; }
     };
     return F;

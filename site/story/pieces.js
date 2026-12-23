@@ -53,7 +53,7 @@
       return g;
     }
     // ---- boards ----
-    function boardTex(kind){ return K.canvasTex('board-' + kind, 512, 512, function(x, w, h, r){
+    function boardTex(kind){ return K.canvasTex('board-' + kind, K.low ? 512 : 1024, K.low ? 512 : 1024, function(x, w, h, r){
       var s = w / 8, i, j, sq = function(a, b){ for (i = 0; i < 8; i++) for (j = 0; j < 8; j++){ x.fillStyle = (i + j) % 2 ? b : a; x.fillRect(i * s, j * s, s, s); } }, grid = function(n, c, lw){ x.strokeStyle = c; x.lineWidth = lw; for (var k = 0; k <= n; k++){ x.beginPath(); x.moveTo(k * w / n, 0); x.lineTo(k * w / n, h); x.moveTo(0, k * h / n); x.lineTo(w, k * h / n); x.stroke(); } };
       if (kind === 'ashtapada'){ x.fillStyle = '#d6b07a'; x.fillRect(0, 0, w, h); grid(8, '#5a2f1c', 4); x.lineWidth = 3; [[0, 0], [7, 0], [0, 7], [7, 7], [3, 0], [4, 0], [3, 7], [4, 7], [0, 3], [0, 4], [7, 3], [7, 4], [3, 3], [4, 3], [3, 4], [4, 4]].forEach(function(p){ x.beginPath(); x.moveTo(p[0] * s + 12, p[1] * s + 12); x.lineTo(p[0] * s + s - 12, p[1] * s + s - 12); x.moveTo(p[0] * s + s - 12, p[1] * s + 12); x.lineTo(p[0] * s + 12, p[1] * s + s - 12); x.stroke(); }); }
       else if (kind === 'cloth-lines'){ x.fillStyle = '#e4cfa0'; x.fillRect(0, 0, w, h); grid(8, '#7c2a1e', 5); }
@@ -65,14 +65,19 @@
       else if (kind === 'light'){ x.fillStyle = '#071021'; x.fillRect(0, 0, w, h); grid(8, '#3fd0ff', 3); }
       else if (kind === 'felt'){ var g = x.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, w * .75); g.addColorStop(0, '#3a5675'); g.addColorStop(1, '#1d2b40'); x.fillStyle = g; x.fillRect(0, 0, w, h); }
       else sq('#e7cf9c', '#6e4227');
-      for (i = 0; i < 1500; i++){ x.fillStyle = 'rgba(' + (r() < .5 ? '0,0,0' : '255,255,255') + ',' + r() * .05 + ')'; x.fillRect(r() * w, r() * h, 1 + r() * 3, 1); } }, { clamp: 1 }); }
+      for (i = 0; i < 1500; i++){ x.fillStyle = 'rgba(' + (r() < .5 ? '0,0,0' : '255,255,255') + ',' + r() * .05 + ')'; x.fillRect(r() * w, r() * h, 1 + r() * 3, 1); }
+      // inlaid wood: each square cut with its own grain, a fine dark line between squares; cloth and light boards keep their own look
+      if (!/cloth|light|felt/.test(kind)){ var d = x.getImageData(0, 0, w, h), q = d.data, n = K.fbm(31, 2, 4), f = K.fbm(37, 32, 2), sn = kind === 'six' ? 6 : 8, cs = w / sn;
+        for (j = 0; j < h; j++) for (i = 0; i < w; i++){ var cx = i / cs | 0, cy = j / cs | 0, alt = (cx + cy) % 2, u = i / w, v = j / h, t = (alt ? u : v) * 70 + n(alt ? v : u, (alt ? u : v) * .5 + cx * .13) * 5 + cx * 1.7 + cy * 2.3, ring = Math.abs(t % 1 - .5) * 2, ex = Math.min(i % cs, cs - i % cs, j % cs, cs - j % cs), m = (.88 + .14 * ring * ring + .06 * (f(u, v) - .5)) * (ex < 1.2 ? .62 : 1), o = (j * w + i) * 4; q[o] *= m; q[o + 1] *= m; q[o + 2] *= m; }
+        x.putImageData(d, 0, 0); } K.age(x, w, h, .08, 41); }, { clamp: 1 }); }
     var BACK = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
     // a set laid out on its board. o.moves: a few moves already played. userData.at(file 0-7, rank 0-7 from White) -> piece
     function set(st, o){
       o = o || {}; var S = STYLES[st] || STYLES.staunton, g = K.grp(), B = .44, s = B / 8, glow = S.glow, by = .022;
       g.add(K.box(B + .05, .02, B + .05, S.board === 'red-cloth' || S.board === 'cloth-lines' ? K.mat('#7c2a1e', { rough: .95, bump: 'cloth' }) : S.board === 'felt' ? K.gold('#b98a35') : K.wood(S.board === 'light' ? '#0b1424' : '#3a2114'), 0, .01, 0));
-      var tm = K.mat('', { map: boardTex(S.board), rough: /cloth/.test(S.board) ? .95 : .4, clear: /cloth|felt/.test(S.board) ? 0 : .35, glow: glow ? '#ffffff' : null, gmap: glow, gi: .9 }), top = K.pln(B, B, tm, 0, by, 0, true); g.add(top);
-      var map = {}, put = function(t, side, f, rk){ var p = piece(st, t, side); p.position.set((f - 3.5) * s, by, (3.5 - rk) * s); p.userData = { t: t, side: side, f: f, r: rk }; if (S.fam !== 'wedge') p.rotation.y = (side === 'w' ? Math.PI / 2 : -Math.PI / 2); g.add(p); map[f + ',' + rk] = p; return p; };
+      var tm = K.mat('', { map: boardTex(S.board), rough: /cloth/.test(S.board) ? .95 : .5, clear: /cloth|felt/.test(S.board) ? 0 : .22, glow: glow ? '#ffffff' : null, gmap: glow, gi: .9 }), top = K.pln(B, B, tm, 0, by, 0, true); g.add(top);
+      if (!/cloth|felt|light/.test(S.board)){ var il = K.wood('#d9b98a', { clear: .5 }); [[0, B / 2 + .006, B + .02, .006], [0, -B / 2 - .006, B + .02, .006], [B / 2 + .006, 0, .006, B + .02], [-B / 2 - .006, 0, .006, B + .02]].forEach(function(q){ g.add(K.box(q[2], .002, q[3], il, q[0], by + .0005, q[1])); }); } // a light inlaid line round the squares
+      var map = {}, put = function(t, side, f, rk){ var p = piece(st, t, side); p.position.set((f - 3.5) * s, by, (3.5 - rk) * s); p.userData = { t: t, side: side, f: f, r: rk }; if (S.fam !== 'wedge') p.rotation.y = (side === 'w' ? Math.PI / 2 : -Math.PI / 2); p.add(K.blob(s * .95, s * .95, .5, .0012)); g.add(p); map[f + ',' + rk] = p; return p; };
       var lay = o.lay || (S.fam === 'wedge' ? { r: 1 } : null);
       for (var i = 0; i < 8; i++){ var bt = BACK[i]; if (o.noQueen && bt === 'q') bt = 'b'; put(bt, 'w', i, 0); put('p', 'w', i, S.fam === 'disc' ? 2 : 1); put(bt, 'b', i, 7); put('p', 'b', i, S.fam === 'disc' ? 5 : 6); }
       g.userData = { by: by, s: s, at: function(f, r){ return map[f + ',' + r]; }, xyz: function(f, r){ return new T.Vector3((f - 3.5) * s, by, (3.5 - r) * s); },
