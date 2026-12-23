@@ -221,7 +221,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   // the factory's Shop lines and kits (site/content-pack.js): a funny line under each item, piece names for each new kit
   const CP = window.SquarelessContent || {}, FLAVOR = C2.extra('jokes') && CP.flavor || {} /* the joke line under an item is an extra (/extras) */;
   const kitDesc = id => { const K = window.ChessTwoKits, k = K && K.kitMap[id], n = k && k.pieceNames;
-    return n ? `${n.p} pawns, ${n.n} knights, ${n.b} bishops, ${n.r} rooks, ${n.q} queen and ${n.k} king. ` : 'Handcrafted continuous Squareless Chess kit.'; };
+    return n ? `${n.p} pawns, ${n.n} knights, ${n.b} bishops, ${n.r} rooks, ${n.q} queen and ${n.k} king. ` : 'A piece kit made for Squareless Chess.'; };
   const grid = document.getElementById('kits');
   const balEl = document.getElementById('coin-bal');
   const guestNote = document.getElementById('guest-note');
@@ -230,7 +230,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   const coin = '<i class="coin" aria-hidden="true"></i>';
 
   const DESC = {
-    classic: 'Alabaster and obsidian pucks ringed in brushed brass.',
+    classic: 'Alabaster and obsidian figures with brushed brass edges.',
     neon_grid: 'Cyberpunk obsidian cores with dual magenta and cyan circuits.',
     stained_glass: 'Cathedral mosaic shards framed in leaded filigree.',
     clockwork: 'Riveted bronze and copper gears with automaton notches.',
