@@ -763,7 +763,16 @@
       const sh = Math.max(shakeK * shakeK * 0.35, (S.shake || 0) * 1.4);
       cam.position.set(camBase.x + rnd(-sh, sh), camBase.y + rnd(-sh, sh), camBase.z);
       if (S.orbit) orbit(S.orbit); else if (orbiting) { orbiting = false; fit(); }
+      if (!warm(now)) return;
       renderer.render(scene, cam);
+    }
+    // The first picture waits until the browser has built the shaders, which it does beside the page: drawing at once would
+    // stop the whole page until they are done. Three seconds at most, and a clip, which counts its frames, never waits.
+    let warmed = !!opts.size || !renderer.compileAsync, warming = 0;
+    function warm(now) {
+      if (warmed) return true;
+      if (!warming) { warming = now; const go = () => { warmed = true; }; try { renderer.compileAsync(scene, cam).then(go, go); } catch (e) { go(); } }
+      return warmed = warmed || now - warming > 3000;
     }
     // the Shop's preview (site/shop-preview.js) looks at board point (x, y), h above it, from any side: S.orbit is
     // {x, y, h, yaw, pitch, dist, fov}. The game never sets it, so its camera and pointer maths stay as they are.
