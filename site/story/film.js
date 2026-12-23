@@ -34,7 +34,7 @@
       // lead room: aim a little toward the table, so a face sits off centre with space on the side it looks to
       var ld = v3(-e.x, 0, -e.z); if (ld.lengthSq() > 1e-6) ld.normalize();
       // a stout figure or a tall hat needs the camera further back and the aim higher
-      var hr = f && name === 'close' ? new T.Box3().setFromObject(f.head).max.y - e.y : .2, big = f ? Math.max(1, Math.sqrt((f.spec.girth || 1) * (f.spec.size || 1))) * (1 + Math.max(0, hr - .2) * 1.3) : 1, up = Math.max(0, hr - .2) * .45;
+      var hr = f && name === 'close' ? new T.Box3().setFromObject(f.head).max.y - e.y : .12, big = f ? Math.max(1, Math.sqrt((f.spec.girth || 1) * (f.spec.size || 1))) * (1 + Math.max(0, hr - .12) * 1.2) : 1, up = Math.max(0, hr - .12) * .7;
       if (!f && (name === 'close' || name === 'medium' || name === 'ots')) name = 'wide';
       if (who === 'pada' && (name === 'close' || name === 'medium')) name = 'pada';
       switch (name){
@@ -42,7 +42,7 @@
         case 'reveal': return [v3(.5, th + .1, .75), v3(0, th + .05, 0), v3(1.1, 1.7, 4.6), v3(0, .9, -1), 36];
         case 'wide': return [v3(1.5 * s, 1.2, 3.9), v3(.05, .72, -.4), v3(.9 * s, 1.1, 3.3), v3(.05, .7, -.4), 34];
         case 'two': return [v3(-.22 * s, .92, 2.75), v3(.04, .62, -.1), v3(.16 * s, .88, 2.35), v3(.04, .63, -.1), 30];
-        case 'close': L = v3(Math.sin(f.home.ry), 0, Math.cos(f.home.ry)); return [e.clone().addScaledVector(L, 1.36 * big).add(v3(.24 * s, .02, .4)), e.clone().add(v3(0, up - .085, 0)).addScaledVector(ld, .07), e.clone().addScaledVector(L, 1.2 * big).add(v3(.17 * s, .015, .36)), e.clone().add(v3(0, up - .08, 0)).addScaledVector(ld, .075), 26];
+        case 'close': L = v3(Math.sin(f.home.ry), 0, Math.cos(f.home.ry)); return [e.clone().addScaledVector(L, 1.36 * big).add(v3(.24 * s, .02, .4)), e.clone().add(v3(0, up - .06, 0)).addScaledVector(ld, .07), e.clone().addScaledVector(L, 1.2 * big).add(v3(.17 * s, .015, .36)), e.clone().add(v3(0, up - .055, 0)).addScaledVector(ld, .075), 26];
         case 'medium': L = v3(Math.sin(f.home.ry), 0, Math.cos(f.home.ry)); return [e.clone().addScaledVector(L, 1.75).add(v3(.1, -.04, .95)), e.clone().add(v3(0, -.19, 0)).addScaledVector(ld, .1), e.clone().addScaledVector(L, 1.58).add(v3(.22 * s, -.02, .74)), e.clone().add(v3(0, -.18, 0)).addScaledVector(ld, .11), 30];
         case 'ots': return [v3(-1.62, 1.12, .82), v3(.86, .74, -.1), v3(-1.5, 1.06, .62), v3(.86, .76, -.1), 30];
         case 'reverse': return [v3(1.6, 1.12, .92), v3(-.8, .7, 0), v3(1.45, 1.06, .75), v3(-.8, .72, 0), 30];
