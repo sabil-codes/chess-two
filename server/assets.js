@@ -53,7 +53,7 @@ const FADE = `;['pageswap','pagereveal'].forEach(n=>addEventListener(n,e=>{const
 // What each page's own script asks the API for first, whoever is looking. Named at the top of the page, the answer is on its
 // way while the scripts still load, instead of after them. Only public GETs that the page always makes, with the very same
 // address: one that isn't used is a request for nothing, and one that needs a sign-in would be refused.
-const FIRST = { '/': ['/api/presence'], '/play': ['/api/presence', '/api/today', '/api/boss'], '/story': ['/api/story'], '/shop': ['/api/shop/catalog'], '/puzzles': ['/api/puzzles'],
+const FIRST = { '/': ['/api/presence'], '/play': ['/api/presence', '/api/today', '/api/boss'], '/story': ['/api/story'], '/puzzles': ['/api/puzzles'],
   '/daily': ['/api/daily', '/api/today'], '/leaderboard': ['/api/leaderboard?mode=turns'], '/ladder': ['/api/ladder?mode=turns'], '/battlepass': ['/api/battlepass'], '/boss': ['/api/boss'],
   '/tournaments': ['/api/tournaments'], '/watch': ['/api/watch'], '/login': ['/api/auth/options'], '/chess-two/': ['/api/rules/official'] };
 const NO_API = ['/deep-fried', '/stream', '/offline', '/404']; // these don't even ask who is signed in
