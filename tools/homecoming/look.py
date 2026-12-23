@@ -65,3 +65,64 @@ def layer(mode, people, ground):
             if o.type in ('MESH', 'CURVE'): o.visible_camera = False; o.visible_glossy = False; o.visible_transmission = False
     elif mode == 'people':
         for o in ground: o.is_holdout = True
+
+# ---------------- second pass (Dec 23): faces you can believe in moonlight
+def faces():
+    # pores and fine unevenness on the skin (bump), a little colour that is not the same everywhere, wet eyes, lips with a sheen
+    for m in bpy.data.materials:
+        if not m.use_nodes: continue
+        nt = m.node_tree; b = nt.nodes.get('Principled BSDF')
+        if not b: continue
+        if 'Human.body' in m.name or 'Human.ears' in m.name or 'Human.lips' in m.name:
+            tc = nt.nodes.new('ShaderNodeTexCoord')
+            n1 = nt.nodes.new('ShaderNodeTexNoise'); n1.inputs['Scale'].default_value = 900; n1.inputs['Detail'].default_value = 3; nt.links.new(tc.outputs['Object'], n1.inputs['Vector'])
+            n2 = nt.nodes.new('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value = 60; n2.inputs['Detail'].default_value = 4; nt.links.new(tc.outputs['Object'], n2.inputs['Vector'])
+            bm = nt.nodes.new('ShaderNodeBump'); bm.inputs['Strength'].default_value = .18; bm.inputs['Distance'].default_value = .0004; nt.links.new(n1.outputs['Fac'], bm.inputs['Height']); nt.links.new(bm.outputs['Normal'], b.inputs['Normal'])
+            src = b.inputs['Base Color'].links[0].from_socket if b.inputs['Base Color'].links else None
+            if src:
+                mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = .22
+                ramp = nt.nodes.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].color = (1, .80, .78, 1); ramp.color_ramp.elements[1].color = (.98, .96, .93, 1)
+                nt.links.new(n2.outputs['Fac'], ramp.inputs[0]); nt.links.new(src, mx.inputs['A']); nt.links.new(ramp.outputs[0], mx.inputs['B']); nt.links.new(mx.outputs['Result'], b.inputs['Base Color'])
+            rv = nt.nodes.new('ShaderNodeMath'); rv.operation = 'MULTIPLY_ADD'; rv.inputs[1].default_value = .18; rv.inputs[2].default_value = .40; nt.links.new(n2.outputs['Fac'], rv.inputs[0]); nt.links.new(rv.outputs[0], b.inputs['Roughness'])
+            b.inputs['Specular IOR Level'].default_value = .5
+            if 'Human.lips' in m.name: b.inputs['Coat Weight'].default_value = .35; b.inputs['Coat Roughness'].default_value = .18
+        if 'high-poly' in m.name:   # the eye: a clear wet cornea over the iris
+            b.inputs['Roughness'].default_value = .25; b.inputs['Coat Weight'].default_value = 1.0; b.inputs['Coat Roughness'].default_value = .02; b.inputs['Coat IOR'].default_value = 1.376
+
+def hair(sc, rig, color=(.035, .022, .014), key='short02', toward=None, count=9000, length=(.028, .02)):
+    # his short hair: strands that grow out of the moulded cap, combed back and a little to the side, instead of the cap itself
+    import numpy as np
+    cap = [o for o in sc.objects if o.parent == rig and o.type == 'MESH' and key in o.name]
+    if not cap: return
+    cap = cap[0]; dg = bpy.context.evaluated_depsgraph_get(); e = cap.evaluated_get(dg); me = e.to_mesh(); M = cap.matrix_world
+    hb = rig.pose.bones['head']; Mh = rig.matrix_world @ hb.matrix; up = (Mh.to_3x3() @ Vector((0, 1, 0))).normalized(); fwd = (Mh.to_3x3() @ Vector((0, 0, 1))).normalized(); side = up.cross(fwd).normalized()
+    ctr = rig.matrix_world @ ((hb.head + hb.tail) / 2)
+    tris = []
+    for p in me.polygons:
+        vs = [M @ me.vertices[i].co for i in p.vertices]; n = (M.to_3x3() @ p.normal).normalized()
+        for k in range(1, len(vs) - 1): tris.append((vs[0], vs[k], vs[k + 1], n))
+    e.to_mesh_clear()
+    area = np.array([((b - a).cross(c - a)).length / 2 for a, b, c, n in tris]); cum = np.cumsum(area) / area.sum(); rng = np.random.default_rng(11)
+    cu = bpy.data.curves.new('hair_' + key, 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = .00045; cu.bevel_resolution = 0; cu.resolution_u = 3
+    for _ in range(count):
+        i = int(np.searchsorted(cum, rng.uniform())); a, b, c, n = tris[min(i, len(tris) - 1)]; u, v = rng.uniform(), rng.uniform()
+        if u + v > 1: u, v = 1 - u, 1 - v
+        s = a + (b - a) * u + (c - a) * v; rel = s - ctr; front = rel.dot(fwd)
+        comb = (-fwd * .8 + side * .35 - up * .15).normalized() if toward is None else (toward - s).normalized()   # his: back over the crown, a part on one side; hers: up into the knot
+        L = length[0] + length[1] * rng.uniform() + (.012 * max(0, front / .1) if toward is None else 0); P = [s - n * .0015]; d = (n * .55 + comb * .45).normalized()
+        for j in range(1, 5):
+            d = (d + comb * .35 - n * .08 * j + Vector(rng.normal(0, .06, 3))).normalized(); P.append(P[-1] + d * L / 4)
+        sp = cu.splines.new('BEZIER'); sp.bezier_points.add(len(P) - 1)
+        for k, (q, p_) in enumerate(zip(sp.bezier_points, P)): q.co = p_; q.handle_left_type = q.handle_right_type = 'AUTO'; q.radius = 1 - .7 * k / (len(P) - 1)
+    ob = bpy.data.objects.new('hair_' + key, cu); sc.collection.objects.link(ob)
+    m = bpy.data.materials.new('hair_' + key); m.use_nodes = True; nt = m.node_tree; hb2 = nt.nodes.new('ShaderNodeBsdfHairPrincipled'); hb2.parametrization = 'COLOR'; hb2.inputs['Color'].default_value = (*color, 1); hb2.inputs['Roughness'].default_value = .32
+    nt.links.new(hb2.outputs[0], nt.nodes['Material Output'].inputs[0]); cu.materials.append(m)
+    for mm in cap.data.materials: 
+        if mm and mm.node_tree: bb = mm.node_tree.nodes.get('Principled BSDF'); bb and setattr(bb.inputs['Base Color'], 'default_value', (*color, 1))
+    return ob
+
+def rim(sc, shot):
+    # moonlight from behind them as well: a cool edge on faces, hair and grass tips, the way night is filmed
+    L = dict(wide=(-4, 8, 4), behind=(3, -12, 4), pano=(6, 2, 3), side=(-2.5, 3, 1.2), near=(2.5, 3, 1.4))[shot]
+    d = bpy.data.lights.new('rim', 'SUN'); d.angle = math.radians(2); d.color = (.62, .76, 1); d.energy = dict(side=3.2, near=3.2).get(shot, 1.6)
+    o = bpy.data.objects.new('rim', d); sc.collection.objects.link(o); o.rotation_euler = (Vector((0, 0, 0)) - Vector(L)).to_track_quat('-Z', 'Y').to_euler()

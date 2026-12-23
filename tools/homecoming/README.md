@@ -10,7 +10,8 @@ Nothing here runs on the site. Set `HC_WORK` to an empty working folder first; i
 3. `render.sh`: the hill, the grass and the moon (`scene.py`), five shots and the small pictures of faces that move. `POSE` turns heads, opens mouths
    and shuts eyes (`gl`, `hl`). Since Dec 23 every shot is two layers (`LAYER`): `<shot>_grass`, the hill with the two of them unseen (their shadows
    and the flattened grass stay), and `<shot>`, the two of them alone, cut by any grass in front of them. The film moves the grass in the wind and
-   lays them, breathing, over it. `look.py` gives the skin subsurface light, closes the upper eyelids and makes the layers. About forty minutes.
+   lays them, breathing, over it. `look.py` gives the skin subsurface light, pores and wet eyes, grows strand hair on both of them, adds a moonlight rim, closes the upper eyelids
+   and makes the layers. About forty minutes.
 4. `night.py <dir>` paints the Milky Way, `sky.py <dir>` the town, the grass and the film grain, `grade.py out <dir>` colours the Blender pictures.
    Copy `<dir>/*.webp` and `grain.png` to `site/homecoming/art`. `town.py site/homecoming/film.js` writes the town's lights (the same ones `sky.py` paints) into `TOWN`. `men.py site/homecoming/men.js` carves the six chessmen and sprinkles 3,000 stars on each.
    Rules of the sky (asked for): no drawn clouds, no lines between stars. The pieces are only ever stars. The position hangs there, askew, from the first

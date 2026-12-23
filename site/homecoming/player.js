@@ -5,13 +5,14 @@
 // window.SqHomecoming = { play({ still?, onDone(skipped) }), playing(), stop(), get mode() }
 ;(function(root){
   'use strict';
+  var PIX = [2.3e6, 3.7e6]; // how many pixels the film may draw: about 1080p for everyone, 1440p for screens and computers that keep up. Not 4K: each chessman has only 3,000 stars, and spread over 4K they look thin
   var F = root.SqHomecomingFilm, D = root.document, BASE = '/homecoming/art/', cur = null, WORDS = 'squareless-homecoming-words';
   function wantsStill(){ try { return root.C2LITE === true || !!(root.SquarelessLite && root.SquarelessLite.on) || root.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
   function get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
   function put(k, v){ try { localStorage.setItem(k, v); } catch (e) {} }
   var CSS = '.hc{position:fixed;inset:0;z-index:90;background:#000;cursor:none;overflow:hidden;outline:0;-webkit-user-select:none;user-select:none}.hc.ui{cursor:default}'
     + '.hc canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .4s}.hc canvas.on{opacity:1}.hc.still canvas{transition:opacity 1.6s linear}'
-    + '.hc p{position:absolute;left:50%;bottom:max(7vh,calc(env(safe-area-inset-bottom) + 34px));transform:translateX(-50%);width:min(760px,calc(100% - 44px));margin:0;text-align:center;font:400 clamp(18px,2vw,27px)/1.4 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;color:#f4f1ea;text-shadow:0 1px 2px #000,0 0 14px rgba(0,0,0,.95),0 0 34px rgba(0,0,0,.8);pointer-events:none}.hc p.off{font-style:italic}.hc.nowords p{visibility:hidden}'
+    + '.hc p{position:absolute;left:50%;bottom:max(7vh,calc(env(safe-area-inset-bottom) + 34px));transform:translateX(-50%);width:min(760px,calc(100% - 44px));margin:0;text-align:center;font:400 clamp(18px,2vw,27px)/1.4 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;color:#f4f1ea;text-shadow:0 1px 2px #000,0 0 14px rgba(0,0,0,.95),0 0 34px rgba(0,0,0,.8);pointer-events:none}.hc p.off,.hc p.hint{font-style:italic}.hc p.hint{font-size:clamp(15px,1.5vw,20px);color:#cfd8ea}.hc button[hidden]{display:none}.hc.nowords p{visibility:hidden}'
     + '.hc div{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));display:flex;gap:6px;opacity:0;transition:opacity .7s}.hc.ui div,.hc div:focus-within{opacity:1}'
     + '.hc button{font:500 14px/1 inherit;font-family:inherit;color:#dfe4ee;background:rgba(6,10,20,.42);border:0;border-radius:999px;min-height:40px;padding:0 16px;cursor:pointer}.hc button:hover{background:rgba(40,54,86,.6)}.hc button:focus-visible{outline:2px solid #cfe0ff;outline-offset:2px}'
     + '.hc .wait{position:absolute;inset:0;margin:auto;width:9px;height:9px;border-radius:50%;background:#cfe0ff;opacity:0;animation:hcw 2.6s ease-in-out infinite .8s}@keyframes hcw{50%{opacity:.55}}@media (prefers-reduced-motion:reduce){.hc .wait{animation:none;opacity:.4}}'
@@ -33,25 +34,30 @@
     });
   }
   function size(c){
-    var w = Math.max(2, c.box.clientWidth), h = Math.max(2, c.box.clientHeight), d = Math.min(root.devicePixelRatio || 1, 2) * c.scale, k = Math.min(d, Math.sqrt(2.3e6 / (w * h))); w = Math.round(w * k); h = Math.round(h * k);
+    var w = Math.max(2, c.box.clientWidth), h = Math.max(2, c.box.clientHeight), d = Math.min(root.devicePixelRatio || 1, 3) * c.scale, k = Math.min(d, Math.sqrt(PIX[c.tier] / (w * h))); w = Math.round(w * k); h = Math.round(h * k);
     c.cv.forEach(function(v){ if (v.width !== w || v.height !== h){ v.width = w; v.height = h; c.shown = -1; } });
   }
   var now = function(){ return root.performance.now() / 1000; };
-  function time(c){ return !c.started ? 0 : c.paused ? c.at : c.at + now() - c.from; }
+  function time(c){ return !c.started ? 0 : c.g && c.g.on ? F.PLAY.at : c.paused ? c.at : c.at + now() - c.from; }
   function hold(c, p){ if (c.paused === p || !c.started) return; if (p){ c.at = time(c); c.paused = true; c.music.pause(); c.voices.pause(); } else { c.paused = false; c.w0 = 0; c.from = now(); sync(c, true); } }
   // the pictures lead and the sound follows; a browser that would not start the sound yet is asked again after the next tap
-  function sync(c, hard){ if (!c.started || c.paused) return; var t = time(c); [c.music, c.voices].forEach(function(a){ if (a.ended || t > F.DUR - .2) return; if (a.paused){ var p = a.play(); if (p && p.catch) p.catch(function(){}); } if (hard || Math.abs(a.currentTime - t) > .22) try { a.currentTime = t; } catch (e) {} }); }
-  function words(c, t){ var w = F.caption(t), s = w ? w.text : ''; if (s !== c.said){ c.said = s; c.cap.textContent = s; c.cap.className = w && w.who === 'her' && t > F.POV && t < 90 ? 'off' : ''; } c.cap.style.opacity = w ? w.a.toFixed(2) : 0; }
+  function sync(c, hard){ if (!c.started || c.paused || c.g && c.g.on) return; var t = time(c); [c.music, c.voices].forEach(function(a){ if (a.ended || t > F.DUR - .2) return; if (a.paused){ var p = a.play(); if (p && p.catch) p.catch(function(){}); } if (hard || Math.abs(a.currentTime - t) > .22) try { a.currentTime = t; } catch (e) {} }); }
+  function words(c, t){ if (c.g && c.g.on) return; var w = F.caption(t), s = w ? w.text : ''; if (s !== c.said){ c.said = s; c.cap.textContent = s; c.cap.className = w && w.who === 'her' && t > F.POV && t < 90 ? 'off' : ''; } c.cap.style.opacity = w ? w.a.toFixed(2) : 0; }
   function held(c){ c.still = true; c.shown = -1; c.box.classList.add('still'); }
   // before the first picture: three moments drawn on the spare canvas and read back, so the time is the real one. A computer that needs
   // too long for them gets fewer pixels or the held pictures from the start, instead of a film that freezes
   function measure(c){
     var v = c.cv[1], x = v.getContext('2d'), at = [.07, .3, .6], run = function(){ at.forEach(function(k){ c.film.draw(x, v.width, v.height, F.DUR * k); }); x.getImageData(0, 0, 1, 1); };
-    try { size(c); run(); var t = now(); run(); var each = (now() - t) / at.length; x.clearRect(0, 0, v.width, v.height); if (each > .1) held(c); else if (each > .05) c.scale = .6; } catch (e) {}
+    // a computer quick enough for sixty pictures a second at one size gets the next size up, as far as its screen has pixels for
+    try { size(c); run(); var t = now(); run(); var each = (now() - t) / at.length; if (each > .1) held(c); else if (each > .05) c.scale = .6;
+      else while (each < .012 && c.tier < PIX.length - 1 && c.box.clientWidth * c.box.clientHeight * Math.pow(Math.min(root.devicePixelRatio || 1, 3), 2) > PIX[c.tier] * 1.15){ c.tier++; size(c); run(); t = now(); run(); each = (now() - t) / at.length; if (each > .016){ c.tier--; size(c); break; } }
+      x.clearRect(0, 0, v.width, v.height); } catch (e) {}
   }
   function frame(c){
     if (c !== cur) return; root.requestAnimationFrame(function(){ frame(c); }); if (!c.started || D.hidden) return;
     var t = time(c); if (t >= F.DUR){ stop(false); return; }
+    if (c.g && c.g.on){ gameStep(c); if (c.g.on){ var key = c.still && JSON.stringify([c.g.sel, c.g.cur, c.g.kb, c.g.phase, c.g.pieces.map(function(m){ return [m.f, m.r, m.type]; })]); if (!c.still || key !== c.g.key){ c.g.key = key; drawGame(c); } return; } t = time(c); }   // held pictures: the board is drawn again only when something on it changes
+    if (!c.g && !c.o.noGame && t >= F.PLAY.at && t < F.PLAY.at + .5 && c.film.game && root.RegularChess && root.RegularChessAI){ startGame(c); drawGame(c); return; }
     if (now() - c.synced > 1){ c.synced = now(); sync(c); } words(c, t); size(c);
     if (c.still){
       var i = 0; while (i + 1 < F.STILLS.length && t >= F.STILLS[i + 1][0]) i++; if (i === c.shown) return; c.shown = i;
@@ -62,29 +68,74 @@
     // too slow: first fewer pixels, then held pictures. Counted in pictures a second over three seconds, since a computer without a
     // graphics card draws a few quickly and then stands still. The first moments do not count
     if (t < 2 || !c.w0){ c.w0 = t0; c.n = 0; return; } c.n++; if (t0 - c.w0 < 3) return;
-    var fps = c.n / (t0 - c.w0); c.w0 = 0; if (fps < 7 || fps < 16 && c.scale <= .55) held(c); else if (fps < 16) c.scale *= .7;
+    var fps = c.n / (t0 - c.w0); c.w0 = 0; if (c.tier > 0 && fps < 45){ c.tier--; return; } /* fewer pixels before fewer pictures a second */ if (fps < 7 || fps < 16 && c.scale <= .55) held(c); else if (fps < 16) c.scale *= .7;
   }
+  // ---------------- the game in the sky (Dec 23). The film stops before the queen moves (F.PLAY.at) and the board is yours, as White, against Maya.
+  // Tap a white piece, then where it goes (or arrows and Enter). The film goes on when the game ends, after F.PLAY.moves moves, at "Back to her",
+  // or by itself if nobody touches the board for F.PLAY.idle seconds; then the position you left stays in the sky while she asks her question.
+  var FILES = 'abcdefgh', sq = function(n){ return { f: FILES.indexOf(n[0]) + 1, r: +n[1] }; }, nm = function(p){ return FILES[p.f - 1] + p.r; };
+  function engine(){ if (root.RegularChess && root.RegularChessAI) return; [['/engine/chess.js', 'RegularChess'], ['/engine/chess-ai.js', 'RegularChessAI']].reduce(function(p, s){ return p.then(function(){ return new Promise(function(ok){ if (root[s[1]]) return ok(); var e = el('script', { src: s[0], async: false }); e.onload = e.onerror = function(){ ok(); }; D.head.appendChild(e); }); }); }, Promise.resolve()); }
+  function pieces(fen){ var out = []; fen.split(' ')[0].split('/').forEach(function(row, i){ var f = 1; row.split('').forEach(function(ch){ if (/\d/.test(ch)){ f += +ch; return; } out.push({ type: ch.toLowerCase(), white: ch === ch.toUpperCase() ? 1 : 0, f: f, r: 8 - i, seed: out.length }); f++; }); }); return out; }
+  function at(g, p){ return g.pieces.filter(function(m){ return !m.gone && m.f === p.f && m.r === p.r; })[0]; }
+  function startGame(c){
+    var G = root.RegularChess.create(F.PLAY.fen), list = pieces(F.PLAY.fen);
+    list.forEach(function(m){ if (m.white && m.type !== 'q' && m.type !== 'n') m.fadeIn = 1; });   // the film never shows White's king and pawns: they come with the rest of the board
+    c.g = { on: true, game: G, pieces: list, sel: null, targets: [], cur: { f: 3, r: 4 }, last: [], t0: now(), touched: 0, moved: 0, phase: 'into', end: 0 };
+    [c.music, c.voices].forEach(function(a){ a.pause(); }); c.back.hidden = false; c.said = ''; c.cap.className = 'hint'; c.cap.textContent = 'Your move. You are White: tap a piece, then where it goes.'; c.cap.style.opacity = 1;
+  }
+  function endGame(c){
+    var g = c.g, st = g.game.status(); g.on = false; c.back.hidden = true; c.cap.className = ''; c.said = '';
+    if (g.moved) c.film.hold({ pieces: g.pieces.filter(function(m){ return !m.gone; }).map(function(m){ return { type: m.type, white: m.white, f: m.f, r: m.r, seed: m.seed }; }), mated: st.code === 'checkmate' ? (st.winner === 'w' ? 'b' : 'w') : null });
+    c.at = g.moved ? F.PLAY.back : F.PLAY.at; c.from = now(); c.paused = false; c.shown = -1; sync(c, true);
+  }
+  function play1(c, rec){ var g = c.g, t = now(), a = sq(rec.from), b = sq(rec.to), m = at(g, a), cap = rec.ep ? at(g, { f: b.f, r: a.r }) : at(g, b);
+    if (cap){ cap.gone = .001; cap.goneAt = t; }
+    if (m){ m.from = { f: a.f, r: a.r }; m.f = b.f; m.r = b.r; m.k = 0; m.at = t; m.hop = m.type === 'n'; if (rec.promo) m.type = rec.promo; }
+    if (rec.castle){ var right = b.f > a.f, rk = at(g, { f: right ? 8 : 1, r: a.r }); if (rk){ rk.from = { f: rk.f, r: rk.r }; rk.f = right ? 6 : 4; rk.k = 0; rk.at = t; } }
+    g.last = [a, b]; g.sel = null; g.targets = []; g.busy = t + (c.still ? 0 : .65); }
+  function tap(c, p){ var g = c.g; if (!g || !g.on || g.phase !== 'you' || !p) return; g.touched = now(); c.cap.style.opacity = 0;
+    var hit = function(q){ return q && g.targets.some(function(x){ return x.f === q.f && x.r === q.r; }) ? q : null; }, to = hit(p) || hit(p.ground);
+    if (g.sel && to){ var mv = g.game.moves(nm(g.sel)).filter(function(m){ return m.to === nm(to) && (!m.promo || m.promo === 'q'); }), rec = mv.length && g.game.move(mv[0].uci); if (rec){ g.moved++; play1(c, rec); g.phase = 'maya'; g.think = now() + (c.still ? .4 : 1.1 + Math.random() * .7); } return; }
+    var own = at(g, p); if (own && own.white && g.game.moves(nm(p)).length){ g.sel = { f: p.f, r: p.r }; g.targets = g.game.moves(nm(p)).map(function(m){ return sq(m.to); }); g.cur = { f: p.f, r: p.r }; }
+    else { g.sel = null; g.targets = []; } }
+  function gameStep(c){ var g = c.g, t = now(), st;
+    g.pieces.forEach(function(m){ if (m.from){ m.k = c.still ? 1 : Math.min(1, (t - m.at) / .6); if (m.k >= 1) m.from = null; } if (m.goneAt) m.gone = c.still ? 1 : Math.min(1, (t - m.goneAt) / .9); });
+    g.pieces = g.pieces.filter(function(m){ return !(m.gone >= 1); });
+    if (g.phase === 'into' && t - g.t0 > (c.still ? 0 : 1.6)){ g.phase = 'you'; g.touched = t; }
+    if (g.busy && t < g.busy) return; g.busy = 0; st = g.game.status();
+    if (g.phase !== 'end' && (st.over || g.moved >= F.PLAY.moves && g.phase === 'you')){ g.phase = 'end'; g.end = t + (c.still ? 1.2 : 2.4); if (st.code === 'checkmate'){ c.cap.className = 'hint'; c.cap.textContent = st.winner === 'w' ? 'Checkmate.' : 'Maya wins.'; c.cap.style.opacity = 1; } }
+    if (g.phase === 'maya' && t >= g.think){ var r = root.RegularChessAI.think(g.game.pos.fen(), [], { level: 1, book: false }), rec = r && r.move && g.game.move(r.move); if (rec) play1(c, rec); g.phase = 'you'; g.touched = t; }
+    if (g.phase === 'you' && t - g.touched > F.PLAY.idle){ g.phase = 'end'; g.end = t; }
+    if (g.phase === 'end' && t >= g.end) endGame(c); }
+  function lit(g){ return function(u, v){ var k = 0, is = function(x){ return x.f === u && x.r === v; }; if (g.sel && is(g.sel)) k = 1; if (g.targets.some(is)) k = Math.max(k, .7); if (g.kb && is(g.cur)) k = Math.max(k, .5); if (g.last.some(is)) k = Math.max(k, .22); return k; }; }
+  function drawGame(c){ var g = c.g, v = c.cv[0], into = c.still ? 1.5 : Math.min(1.5, (now() - g.t0) / 2.2 * 1.5), fi = Math.min(1, into / 1.2);
+    size(c); c.film.game(v.getContext('2d'), v.width, v.height, F.PLAY.at + now() - g.t0, { into: into, lit: lit(g), maya: g.phase === 'maya' ? 1.25 : undefined, pieces: g.pieces.map(function(m){ return { type: m.type, white: m.white, f: m.f, r: m.r, from: m.from, k: m.k, hop: m.hop, gone: m.gone, seed: m.seed, sel: !!(g.sel && g.sel.f === m.f && g.sel.r === m.r && !m.from), a: m.fadeIn ? fi : 1 }; }) });
+    v.className = 'on'; c.cv[1].className = ''; }
+  function point(c, e){ var v = c.cv[0], R = v.getBoundingClientRect ? v.getBoundingClientRect() : { left: 0, top: 0, width: c.box.clientWidth, height: c.box.clientHeight }; return c.film.pick(v.width, v.height, (e.clientX - R.left) * v.width / R.width, (e.clientY - R.top) * v.height / R.height, c.g.pieces); }
   function show(c){ c.box.classList.add('ui'); clearTimeout(c.hide); c.hide = setTimeout(function(){ c.box.classList.remove('ui'); }, 2600); }
   function play(o){
     o = o || {}; if (cur) stop(true);
     if (!D.getElementById('hc-css')) D.head.appendChild(el('style', { id: 'hc-css', textContent: CSS }));
-    var c = cur = { o: o, images: {}, still: o.still === undefined ? wantsStill() : !!o.still, scale: 1, front: 1, shown: -1, at: 0, from: 0, started: false, paused: false, synced: 0, w0: 0, n: 0, said: '', back: D.activeElement };
+    var c = cur = { o: o, images: {}, still: o.still === undefined ? wantsStill() : !!o.still, scale: 1, tier: 0, front: 1, shown: -1, at: 0, from: 0, started: false, paused: false, synced: 0, w0: 0, n: 0, said: '', back: D.activeElement };
     var b = c.box = el('section', { className: 'hc ui' + (c.still ? ' still' : '') + (get(WORDS) === 'off' ? ' nowords' : ''), tabIndex: -1 }); b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); b.setAttribute('aria-label', 'Homecoming, a short scene');
     c.cv = [el('canvas', {}), el('canvas', {})]; c.cv.forEach(function(v){ v.setAttribute('aria-hidden', 'true'); b.appendChild(v); });
     c.cap = el('p', {}); c.cap.setAttribute('aria-live', 'polite'); b.appendChild(c.cap); c.wait = el('span', { className: 'wait' }); b.appendChild(c.wait);
     var bar = el('div', {}), W = el('button', { type: 'button', textContent: 'Subtitles' }); c.sound = el('button', { type: 'button' }); c.skip = el('button', { type: 'button', textContent: 'Skip' }); c.skip.setAttribute('data-homecoming', 'skip');
-    [W, c.sound, c.skip].forEach(function(x){ bar.appendChild(x); }); b.appendChild(bar);
+    c.back = el('button', { type: 'button', textContent: 'Back to her' }); c.back.hidden = true; c.back.setAttribute('data-homecoming', 'back'); c.back.onclick = function(){ if (c.g && c.g.on){ c.g.phase = 'end'; c.g.end = 0; c.g.busy = 0; } };
+    [c.back, W, c.sound, c.skip].forEach(function(x){ bar.appendChild(x); }); b.appendChild(bar);
     var wordsUI = function(){ var on = !b.classList.contains('nowords'); W.setAttribute('aria-pressed', String(on)); W.textContent = on ? 'Subtitles on' : 'Subtitles off'; }; wordsUI();
     W.onclick = function(){ b.classList.toggle('nowords'); put(WORDS, b.classList.contains('nowords') ? 'off' : 'on'); wordsUI(); show(c); };
     c.sound.onclick = function(){ if (root.SquarelessSfx && root.SquarelessSfx.toggle) root.SquarelessSfx.toggle(); levels(c); sync(c); show(c); };
     c.skip.onclick = function(){ stop(true); };
-    b.addEventListener('pointermove', function(){ show(c); }); b.addEventListener('pointerup', function(){ show(c); sync(c); });
-    c.key = function(e){ if (c !== cur) return; var k = e.key, onButton = e.target && e.target.tagName === 'BUTTON' && b.contains(e.target); e.stopPropagation(); if (k === 'Escape'){ e.preventDefault(); stop(true); } else if (k === ' ' && !onButton){ e.preventDefault(); hold(c, !c.paused); show(c); } else if (k === 'Tab'){ show(c); var B = [W, c.sound, c.skip], i = B.indexOf(D.activeElement); e.preventDefault(); B[(i + (e.shiftKey ? B.length - 1 : 1) + (i < 0 && e.shiftKey ? 1 : 0)) % B.length].focus(); } };
+    b.addEventListener('pointermove', function(){ show(c); }); b.addEventListener('pointerup', function(e){ show(c); if (c.g && c.g.on){ if (!(e.target && e.target.tagName === 'BUTTON')) tap(c, point(c, e)); return; } sync(c); });
+    c.key = function(e){ if (c !== cur) return; var k = e.key, onButton = e.target && e.target.tagName === 'BUTTON' && b.contains(e.target); e.stopPropagation();
+      if (c.g && c.g.on && !onButton){ var g = c.g, d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[k]; if (d){ e.preventDefault(); g.kb = true; g.cur = { f: Math.max(1, Math.min(8, g.cur.f + d[0])), r: Math.max(1, Math.min(8, g.cur.r + d[1])) }; return; } if (k === 'Enter' || k === ' '){ e.preventDefault(); g.kb = true; tap(c, { f: g.cur.f, r: g.cur.r, ground: { f: g.cur.f, r: g.cur.r } }); return; } } if (k === 'Escape'){ e.preventDefault(); stop(true); } else if (k === ' ' && !onButton){ e.preventDefault(); hold(c, !c.paused); show(c); } else if (k === 'Tab'){ show(c); var B = (c.back.hidden ? [] : [c.back]).concat([W, c.sound, c.skip]), i = B.indexOf(D.activeElement); e.preventDefault(); B[(i + (e.shiftKey ? B.length - 1 : 1) + (i < 0 && e.shiftKey ? 1 : 0)) % B.length].focus(); } };
     root.addEventListener('keydown', c.key, true);
     c.vis = function(){ if (D.hidden){ c.was = c.paused; hold(c, true); } else if (!c.was) hold(c, false); }; D.addEventListener('visibilitychange', c.vis);
     c.lev = function(){ if (c === cur) levels(c); }; root.addEventListener('squareless-audio', c.lev);
     // the sound has to be started by the same tap that opened the film, so it starts silent here and is rewound at the first picture
     c.music = new root.Audio('/homecoming/music.mp3'); c.voices = new root.Audio('/homecoming/' + F.VOICES); [c.music, c.voices].forEach(function(a){ a.preload = 'auto'; a.muted = true; var p = a.play(); if (p && p.catch) p.catch(function(){}); });
+    if (!o.noGame) engine(c);
     try { root.SquarelessMusic.hush(true); } catch (e) {} try { root.SquarelessVoices.stop(); } catch (e) {}
     D.body.classList.add('hc-on'); D.body.appendChild(b); levels(c); show(c); b.focus({ preventScroll: true });
     load(c).then(function(bad){

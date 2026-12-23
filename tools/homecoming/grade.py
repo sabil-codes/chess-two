@@ -4,7 +4,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter as G
 import cv2
 SRC,OUT=sys.argv[1:3]; WD=int(sys.argv[3]) if len(sys.argv)>3 else 2048
-CFG={'wide':dict(e=1.25,sat=.80,con=1.08),'behind':dict(e=1.05,sat=.8,con=1.06),'pano':dict(e=1.0,sat=.80,con=1.06),'side':dict(e=.80,sat=.72,con=1.10),'near':dict(e=1.0,sat=.72,con=1.10)}
+CFG={'wide':dict(e=1.25,sat=.80,con=1.08),'behind':dict(e=1.05,sat=.8,con=1.06),'pano':dict(e=1.0,sat=.80,con=1.06),'side':dict(e=.80,sat=.84,con=1.12),'near':dict(e=1.0,sat=.84,con=1.12)}
 BOX={'side_g':(.34,.58,.20,.58),'side_h':(.39,.68,.08,.48),'near_g':(.38,.645,.0,.34),'near_h':(.61,.82,.05,.34)}
 for k,v in(('side_gb','side_g'),('side_hb','side_h'),('near_gb','near_g'),('near_hb','near_h')): BOX[k]=BOX[v]   # blinks: the same boxes as the mouths
 def rd(n):

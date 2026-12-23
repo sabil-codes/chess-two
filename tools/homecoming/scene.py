@@ -32,7 +32,7 @@ if P['hy']:
             w=max(0,1-k/3)**1.5; 
             if w: x,z=q.co.x-hd.x,q.co.z-.17; A=a*w; q.co.x=hd.x+x*math.cos(A)+z*math.sin(A); q.co.z=max(.03,.17-x*math.sin(A)+z*math.cos(A))
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import look
-look.skin(); P.setdefault('gl',0); P.setdefault('hl',0); look.lids(sc,rigs,(P['gl'],P['hl']))   # gl, hl: his and her eyelids, 0 open, 1 shut
+look.skin(); look.faces(); look.hair(sc,rigs[0]); look.hair(sc,rigs[1],(.045,.023,.014),'ponytail01',sc.objects['knot'].matrix_world.translation.copy(),7000,(.03,.015)); P.setdefault('gl',0); P.setdefault('hl',0); look.lids(sc,rigs,(P['gl'],P['hl']))   # gl, hl: his and her eyelids, 0 open, 1 shut
 bpy.context.view_layer.update()
 root=bpy.data.objects.new('hill',None); sc.collection.objects.link(root)
 people=[o for o in sc.objects if o.parent is None and o is not root]
@@ -121,6 +121,7 @@ sun=bpy.data.lights.new('moon','SUN'); sun.angle=math.radians(1.6); so=bpy.data.
 sun.color=(.72,.84,1)
 L=dict(wide=((-14,3,5),4.5,.26),behind=((-7,-9,6),4.2,.34),pano=((12,-3,5),4.8,.24),side=((-5,1.2,3.6),4.2,.30),near=((5,1.6,3.0),4.6,.20))[SHOT]
 so.rotation_euler=(Vector((0,0,0))-Vector(L[0])).to_track_quat('-Z','Y').to_euler(); sun.energy=L[1]; bg.inputs[1].default_value=L[2]
+look.rim(sc,SHOT)
 cd=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cd); sc.collection.objects.link(co); sc.camera=co; co.location=S['p']; d=Vector(S['t'])-Vector(S['p'])
 co.rotation_euler=d.to_track_quat('-Z','Y').to_euler()
 if S.get('roll'): co.rotation_mode='QUATERNION'; from mathutils import Quaternion as Qt; co.rotation_quaternion=d.to_track_quat('-Z','Y')@Qt((0,0,1),math.radians(S['roll']))
