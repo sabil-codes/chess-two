@@ -456,9 +456,10 @@
     arm('r', pose.L, -1); arm('l', pose.R, 1);
     // fingers: open hands, or curled into fists (pose.fist 0..1)
     fingers(av, pose.fist || 0, false);
+    if (pose.thumb){ ['index', 'middle', 'ring', 'pinky'].forEach(function(n){ for (var j = 1; j <= 3; j++) rot(av, n + '_0' + j + '_l', pose.thumb * (j === 1 ? 1.35 : 1.45), 0, 0); }); rot(av, 'thumb_01_l', -.15, 0, .25); rot(av, 'thumb_02_l', -.1, 0, 0); rot(av, 'thumb_03_l', -.15, 0, 0); }
     // a hanging hand turns its palm to the thigh and falls straight; a raised one keeps the line of the forearm
     [['r', pose.L, -1], ['l', pose.R, 1]].forEach(function(q){ var v = q[1] || [0, .15, 0], k = clamp(1.3 - Math.abs(v[0]) * 1.6 - Math.max(0, v[1] - .15) * 1.6 - Math.max(0, v[2]) * 1.2 - Math.abs(v[3] || 0) * .8, 0, 1) * (1 - (pose.fist || 0)); rot(av, 'hand_' + q[0], -.34 * k, q[2] * .22 * k, q[2] * .12 * k); });
-    var leg = function(sfx, v){ v = v || [0, 0]; rot(av, 'thigh_' + sfx, v[0] || 0, 0, -(v[2] || 0)); rot(av, 'calf_' + sfx, v[1] || 0, 0, 0); rot(av, 'foot_' + sfx, -((v[0] || 0) + (v[1] || 0)) * .5 + (pose.toes || 0), v[3] || 0, (v[2] || 0) * .8); };
+    var leg = function(sfx, v){ v = v || [0, 0]; rot(av, 'thigh_' + sfx, v[0] || 0, 0, -(v[2] || 0)); rot(av, 'calf_' + sfx, v[1] || 0, 0, 0); rot(av, 'foot_' + sfx, v[4] === undefined ? -((v[0] || 0) + (v[1] || 0)) * .5 + (pose.toes || 0) : v[4] - (v[0] || 0) - (v[1] || 0), v[3] || 0, (v[2] || 0) * .8); };
     leg('r', pose.lL); leg('l', pose.lR);
   }
   // ---- faces: an expression for each pose, a friendly half smile at rest, and a moving mouth while the voice talks ----
@@ -483,7 +484,7 @@
       for (var n in d) I[d[n]] = n === 'open' ? f.open : (f[n] || 0); });
   }
   // which recorded move plays for a pose; the others stay drawn (above) but go through the same blending
-  var CLIPS = { cheer: 'fistpump', dance: 'dance', clap: 'clap', point: 'point', shuffle: 'shuffle', groove: 'groove', win: 'winjump', lose: 'hurt', walk: 'walk', run: 'run', stance: 'guard', stomp: 'tantrum' };
+  var CLIPS = { cheer: 'fistpump', dance: 'dance', clap: 'clap', point: 'point', shuffle: 'shuffle', groove: 'groove', win: 'winjump', lose: 'hurt', run: 'run', stance: 'guard', stomp: 'tantrum' };
   function clipFor(av, name){ if (name === 'idle') return !av.idle && av.posture >= .3 && av.posture < .85 && !(av.spec && av.spec.skin) ? 'stand' : ''; return CLIPS[name] || ''; }
   // a drawn pose as a source for the motion layer
   function drawnPose(av, get){
@@ -548,30 +549,38 @@
     if (name === 'idle' || !name){ set(av, 1, base); petIdle(av, time); return; }
     var e = w, p = {}, k;
     for (k in base) p[k] = base[k];
-    var mix = function(a, b){ return a.map(function(v, i){ return v + ((b[i] === undefined ? v : b[i]) - v) * e; }); };
+    var mix = function(a, b){ return [0, 1, 2, 3].map(function(i){ var v = a[i] || 0; return v + ((b[i] || 0) - v) * e; }); };
     var num = function(a, b){ return a + (b - a) * e; };
     switch (name){
       case 'wave': p.R = mix(base.R, [0, 2.6, .6 + s(t * 13) * .5]); p.sz = num(p.sz, -.06); break;
-      case 'thumbs': p.R = mix(base.R, [1.2, .3, 1.5]); p.bob += Math.abs(s(t * 6)) * .01 * e; break;
-      case 'think': p.R = mix(base.R, [1.1, .2, 2.3]); p.L = mix(base.L, [.6, .3, 1.6]); p.nz = num(0, .15); p.nx = num(p.nx, .1); break;
+      case 'thumbs': p.thumb = e; p.R = mix(base.R, [.52 + .05 * s(Math.min(1, t * 2.5) * Math.PI), .11, .88, .03]); p.nx = num(p.nx, .07 * s(Math.min(1, t * 1.6) * Math.PI * 2)); p.sz = num(p.sz, -.03); break;
+      case 'think': p.L = mix(base.L, [.40, .12, .76, 1.32]); p.R = mix(base.R, [.35, 0, 2.73, .56]); p.fist = num(0, .55); p.nx = num(p.nx, .1); p.nz = num(0, .08 + .03 * s(t * 1.4)); p.ny = num(p.ny, .12 * s(t * .9)); break;
       case 'cheer': p.L = mix(base.L, [0, 2.8, .2]); p.R = mix(base.R, [0, 2.8, .2]); p.bob += Math.abs(s(t * 9)) * .05 * e; p.sx = num(p.sx, -.1); break;
       case 'dance': p.L = mix(base.L, [.5 + s(t * 8) * .6, 1.2, 1.4]); p.R = mix(base.R, [.5 - s(t * 8) * .6, 1.2, 1.4]); p.hz = s(t * 8) * .12 * e; p.bob += Math.abs(s(t * 8)) * .025 * e; break;
-      case 'flex': p.fist = 1; p.L = mix(base.L, [0, 1.6, 2.3]); p.R = mix(base.R, [0, 1.6, 2.3]); p.sx = num(p.sx, -.08); p.bob += s(t * 5) * .004; break;
+      case 'flex': { var fx = .08 * s(t * 3.2); p.fist = e; p.L = mix(base.L, [.56, 1.57, 1.74 + fx, -1.12]); p.R = mix(base.R, [.56, 1.57, 1.74 + fx, -1.12]); p.sx = num(p.sx, -.08); p.ny = num(0, .3 * s(t * 1.6)); break; }
       case 'clap': { var c = Math.abs(s(t * 11)); p.L = mix(base.L, [1.3, .25 - c * .2, 1.2]); p.R = mix(base.R, [1.3, .25 - c * .2, 1.2]); break; }
       case 'point': p.R = mix(base.R, [1.5, .1, .05]); p.sx = num(p.sx, .05); p.sy = num(0, -.2); break;
-      case 'facepalm': p.R = mix(base.R, [1.6, .1, 2.5]); p.nx = num(p.nx, .35); p.sx = num(p.sx, .15); break;
-      case 'shrug': p.L = mix(base.L, [.2, .6, -1.4]); p.R = mix(base.R, [.2, .6, -1.4]); p.nz = num(0, .2 * s(t * 2)); p.bob += s(Math.min(1, t * 3) * Math.PI) * .02 * e; break;
+      case 'facepalm': p.fist = num(0, .2); p.R = mix(base.R, [1.27, .46, 2.19, -.03]); p.nx = num(p.nx, .3); p.sx = num(p.sx, .08); p.ny = .1 * s(t * 2.6) * e; break;
+      case 'shrug': { var up = s(clamp(t / 1.1, 0, 1) * Math.PI) * .06; p.fist = num(0, .05); p.L = mix(base.L, [.36, .08 + up, 1.23, -.76]); p.R = mix(base.R, [.36, .08 + up, 1.23, -.76]); p.nz = num(0, .14); p.ny = num(p.ny, .1 * s(t * 2.2)); p.bob += up * .1 * e; break; }
       case 'stomp': { var st = s(t * 13) > 0; p.lL = [st ? .5 * e : 0, st ? .6 * e : 0]; p.lR = [!st ? .5 * e : 0, !st ? .6 * e : 0]; p.L = mix(base.L, [.3, .4, 1.8]); p.R = mix(base.R, [.3, .4, 1.8]); p.sx = num(p.sx, .12); break; }
-      case 'sweat': p.R = mix(base.R, [1.4, .2, 2.4]); p.sz = s(t * 20) * .03 * e; p.nx = num(p.nx, .15); break;
+      case 'sweat': { var wipe = s(clamp((t - .35) / .8, 0, 1) * Math.PI); p.fist = num(0, .25); p.R = mix(base.R, [1.42, 1.56 + .2 * wipe, 2.19 - .1 * wipe, -.91]); p.nx = num(p.nx, .05); p.ny = num(0, -.1 * wipe); break; }
       // dance emotes: big, rhythmic, full-body moves
       case 'shuffle': { var b = s(t * 10); p.lL = [b > 0 ? .35 * e : -.1 * e, .2 * e]; p.lR = [b < 0 ? .35 * e : -.1 * e, .2 * e]; p.hz = b * .1 * e; p.L = mix(base.L, [.9 + b * .5, .4, 1.6]); p.R = mix(base.R, [.9 - b * .5, .4, 1.6]); p.bob += Math.abs(b) * .02 * e; break; }
-      case 'robot': { var q = Math.floor(t * 4) % 4, steps = [[0, 1.5, 1.57], [1.5, .2, 1.57], [0, 1.5, 0], [1.5, .2, 0]]; p.L = mix(base.L, steps[q]); p.R = mix(base.R, steps[(q + 2) % 4]); p.ny = num(0, (q - 1.5) * .3); p.sx = num(p.sx, 0); break; }
+      case 'robot': { var q = Math.floor(t * 3), kq = clamp((t * 3 - q) * 3, 0, 1), up2 = [.5, 1.57, 1.3, -1.12], dn2 = [.88, 1.5, 1.07, 1.72], ra = q % 2 ? up2 : dn2, rb = q % 2 ? dn2 : up2, lp = function(a, b){ return a.map(function(v, i){ return v + (b[i] - v) * kq; }); };
+        p.fist = num(0, .3); p.R = mix(base.R, lp(ra, rb)); p.L = mix(base.L, lp(rb, ra)); p.ny = num(0, (q % 2 ? 1 : -1) * .3 * (kq * 2 - 1)); p.sx = num(p.sx, 0); break; }
       case 'knighthop': { var ph = (t * 1.6) % 1, hop = Math.max(0, s(ph * Math.PI)); p.bob += hop * .12 * e; p.spin = (Math.floor(t * 1.6) % 2 ? 1 : -1) * Math.PI / 2 * e * (ph > .5 ? 1 : ph * 2); p.lL = [-.5 * hop * e, 1.0 * hop * e]; p.lR = [-.5 * hop * e, 1.0 * hop * e]; p.L = mix(base.L, [.4, 1.2, .6]); p.R = mix(base.R, [.4, 1.2, .6]); break; }
       case 'groove': { var g = s(t * 7); p.hy = g * .3 * e; p.sz = g * .15 * e; p.L = mix(base.L, [0, 2.4 + g * .3, .8]); p.R = mix(base.R, [1.4, .4 - g * .3, 1.8]); p.bob += Math.abs(s(t * 7)) * .03 * e; p.lL = [g * .2 * e, .3 * e]; p.lR = [-g * .2 * e, .3 * e]; break; }
       case 'win': p.L = mix(base.L, [0, 2.9, .1]); p.R = mix(base.R, [0, 2.9, .1]); p.bob += Math.abs(s(t * 7)) * .07 * e; p.spin = s(t * 3) * .3 * e; break;
       // walking and running on to the stage, then the fighting stance for the battle
-      case 'walk': { var wk = s(time * 7); p.lL = [wk * .45, Math.max(0, -wk) * .5]; p.lR = [-wk * .45, Math.max(0, wk) * .5]; p.L = [-wk * .45, .12, .3]; p.R = [wk * .45, .12, .3];
-        p.bob = Math.abs(wk) * .012; p.sx = .05 + .2 * (1 - P); p.nx = -.05; p.ny = 0; p.sz = 0; break; }
+      case 'walk': { // an ordinary walk: hips, knees and feet follow the curves of a measured human stride, and the hips ride on the standing foot
+        var ph = time * .92, gait = function(f){ f = ((f % 1) + 1) % 1; var g = function(c, w){ var d = Math.abs(f - c); d = Math.min(d, 1 - d) / w; return Math.exp(-d * d); };
+          return { hip: -(.11 + .33 * Math.cos((f + .07) * 6.2832)), knee: .07 + .2 * g(.14, .09) + 1.0 * g(.73, .125), foot: -.26 * g(0, .06) + .7 * g(.62, .1) - .14 * g(.9, .08) }; };
+        var gL = gait(ph), gR = gait(ph + .5), f0 = ((ph % 1) + 1) % 1, low = function(g){ var y = .235 * Math.cos(g.hip) + .215 * Math.cos(g.hip + g.knee), fs = Math.sin(g.foot), fc = Math.cos(g.foot); return y + Math.max(.045 * fc - .035 * fs, .045 * fc + .085 * fs); };
+        var stand = f0 < .5 ? gL : gR, H = low(stand) + (low(gait(0)) - low(gait(.5))) * (f0 % .5) * 2; // the height of the hips, the same as one foot hands over to the other
+        [gL, gR].forEach(function(g){ for (var i = 0; i < 40 && low(g) > H; i++) if (g.hip + g.knee < .04) g.hip -= .012; else g.knee += .02; }); // a leg that would go through the floor bends instead
+        p.lL = [gL.hip, gL.knee, .03, 0, gL.foot]; p.lR = [gR.hip, gR.knee, -.02, .04, gR.foot]; p.bob = H - .495;
+        var sw = Math.cos((ph + .02) * 6.2832); p.L = [-.06 - .3 * sw, .1, -.62 + .16 * Math.max(0, -sw) + .1]; p.R = [-.06 + .3 * sw, .1, -.62 + .16 * Math.max(0, sw) + .1];
+        p.hy = .09 * sw; p.sy = -.16 * sw; p.ny = .06 * sw; p.sx = .035 + .12 * (1 - P); p.nx = -.03 - .08 * (1 - P); p.sz = .02 * s(ph * 6.2832); p.fist = .3; break; }
       case 'run': { var rn = s(time * 13); p.fist = .7; p.lL = [rn * .8, .3 + Math.max(0, -rn) * 1.1]; p.lR = [-rn * .8, .3 + Math.max(0, rn) * 1.1]; p.L = [-rn * .9, .15, 1.5]; p.R = [rn * .9, .15, 1.5];
         p.bob = Math.abs(rn) * .035; p.sx = .28; p.nx = -.15; p.ny = 0; p.sz = 0; break; }
       case 'stance': { // fists up, feet apart, weight forward; the chud's fists shake and its knees knock
@@ -648,7 +657,7 @@
     // the key light throws real, soft shadows: under the chin and the hair, from the arms, onto the floor. One figure in a small
     // box of light, so a small map is enough.
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; key.target.position.set(0, .5, 0); scene.add(key.target);
-    key.shadow.mapSize.set(SHADOW, SHADOW); key.shadow.radius = 3.2; key.shadow.bias = -.0004; key.shadow.normalBias = .006;
+    key.shadow.mapSize.set(SHADOW, SHADOW); key.shadow.radius = 3.2; key.shadow.bias = -.0011; key.shadow.normalBias = .013;
     { var sc = key.shadow.camera; sc.left = -.62; sc.right = .62; sc.top = .68; sc.bottom = -.68; sc.near = 1.8; sc.far = 5.6; }
     // a cool light from behind draws the edge of the shoulders and hair off the dark page; low enough never to read as a glow
     var rim = new T.DirectionalLight(0xbfd2ff, 0); rim.position.set(-1.5, 2.1, -2.2); scene.add(rim);

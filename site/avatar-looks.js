@@ -30,7 +30,7 @@
     'float band(float v, float c, float w){ float a = fwidth(v) + 1e-5; return 1. - smoothstep(w - a, w + a, abs(v - c)); }',   // a crisp stripe
     'float over(float v, float c){ float a = fwidth(v) + 1e-5; return smoothstep(c - a, c + a, v); }',                             // a crisp edge
     'float emblem(vec2 q, float i){ if (abs(q.x) > .5 || abs(q.y) > .5) return 0.; return texture2D(uEmblem, vec2((q.x + .5 + i) / 6., q.y + .5)).a; }',
-    'float weave(vec2 p, float s){ vec2 q = p * s; float fade = clamp(1.2 - max(fwidth(q.x), fwidth(q.y)) * 9., 0., 1.); return mix(.5, .5 + .5 * sin(q.x * 6.283) * sin(q.y * 6.283), fade); }'
+    'float weave(vec2 p, float s){ vec2 q = p * s; float fade = clamp(1.2 - max(fwidth(q.x), fwidth(q.y)) * 14., 0., 1.); return mix(.5, .5 + .5 * sin(q.x * 6.283) * sin(q.y * 6.283), fade); }'
   ].join('\n');
 
   // each look: body of  void look(vec3 p, vec4 part, vec3 nrm, inout vec3 c, inout float r, inout float m, inout vec3 e, inout float h, inout float keep)
@@ -124,7 +124,7 @@
       'float ring = band(length(vec2(p.x, p.y - mix(uBody.x, uBody.y, .5))), .083, .004) * bk; c = mix(c, uC[1], ring);'].join('\n'),
 
     // ---- Master: a fitted suit in fine wool with a gold pinstripe; its waistcoat, shirt and tie show in the opening
-    shirt: ['c = uC[1]; r = .75; h = weave(p.xy, 260.) * .1; float tie = band(p.x, 0., .0085 + (1. - v) * .009) * front; vec3 tc = mix(uC[2], uC[2] * 1.22, step(.62, fract((p.x + p.y) * 62.))); float vest = step(v, .7 + fr * 1.6);',
+    shirt: ['c = mix(uC[1], uC[0], step(uArm.x - .035, abs(p.x))); r = .75; h = weave(p.xy, 260.) * .1; float tie = band(p.x, 0., .0085 + (1. - v) * .009) * front; vec3 tc = mix(uC[2], uC[2] * 1.22, step(.62, fract((p.x + p.y) * 62.))); float vest = step(v, .7 + fr * 1.6);',
       'c = mix(c, uC[3] * (.9 + .15 * weave(p.xy, 230.)), vest * step(part.z, .5)); c = mix(c, tc, tie * step(.7 , v + .02)); r = mix(r, .4, tie);',
       'float b = 1. - smoothstep(.0028, .0036, length(vec2(p.x, fract(p.y * 30.) / 30. - .0166))); b *= front * vest; c = mix(c, uC[4], b); m = b; r = mix(r, .3, b);'].join('\n'),
     suit: ['float w = weave(vec2(p.x + p.z, p.y), 250.); float slv = step(.5, part.w); c = uC[0] * (.88 + .2 * w); r = .74; h = w * .2;',
@@ -221,7 +221,7 @@
   // the way it faced at rest. Capes fall flat when their wearer is on the floor, and no cloth goes through the floor.
   var KNEES = ['float kneeOut(vec3 p, vec3 n, vec3 a, vec3 b, float R0, float R1){ vec3 ax = b - a; float len = length(ax); ax /= max(len, 1e-4); vec3 q = p - a; float s = dot(q, ax) / max(len, 1e-4);',
     ' float in01 = smoothstep(-.25, .05, s) * smoothstep(1.3, 1.02, s); if (in01 <= 0.) return 0.; float R = mix(R0, R1, clamp(s, 0., 1.)); vec3 qp = q - ax * dot(q, ax), np = n - ax * dot(n, ax); float A = max(dot(np, np), .15), B = dot(qp, np), D = B * B - A * (dot(qp, qp) - R * R); if (D <= 0.) return 0.;',
-    ' return clamp((-B + sqrt(D)) / A, 0., .22) * in01 * smoothstep(0., .35, D / (A * R * R)); }',
+    ' return clamp((-B + sqrt(D)) / A, 0., uLegs.w) * in01 * smoothstep(0., .35, D / (A * R * R)); }',
     'float legsOut(vec3 p, vec3 n, vec3 L[6]){ return max(max(kneeOut(p, n, L[0], L[1], uLegs.x, uLegs.y), kneeOut(p, n, L[3], L[4], uLegs.x, uLegs.y)), max(kneeOut(p, n, L[1], L[2], uLegs.y, uLegs.z), kneeOut(p, n, L[4], L[5], uLegs.y, uLegs.z))); }\n'].join('\n');
   var DRAPE = ['if (uLegs.x > 0.){ vec3 n0 = uHip * normalize(vec3(position.x * .6, 0., position.z - uBody.z) + vec3(0., 0., 1e-4)); float k = smoothstep(.04, .22, aPart.y);',
     ' float t = legsOut(transformed, n0, uLeg) - legsOut(position, normalize(vec3(position.x * .6, 0., position.z - uBody.z) + vec3(0., 0., 1e-4)), uLeg0); if (t > 0.) '+
@@ -389,9 +389,9 @@
       for (j = 0; j <= C; j++){ var x = j / C, a = lerp(o.a0, o.a1, x), r = lerp(G0(a), hip(a), smooth(0, .3, d)) + o.off + d * o.flare + (o.fold || 0) * d * Math.sin(x * PI * 2 * (o.folds || 7)) * (.6 + .4 * Math.sin(x * 19));
         var back = (1 - Math.cos(a)) / 2; r += d * (o.back || 0) * back;
         g.p.push(Math.sin(a) * r, y + (o.dip ? o.dip(x, d) : 0), L.mid + Math.cos(a) * r); g.part.push([x, d, 0, 0]);
-        var sx = Math.sin(a), k = smooth(.10, .7, d) * (.62 + .2 * (1 - back)), l = smooth(-.55, .55, sx); g.w.push([['pelvis', 1 - k], ['thigh_l', k * l], ['thigh_r', k * (1 - l)]]); } }
+        var sx = Math.sin(a), k = smooth(.10, .7, d) * (.62 + .2 * (1 - back)) * (o.follow || 1), l = smooth(-.55, .55, sx); g.w.push([['pelvis', 1 - k], ['thigh_l', k * l], ['thigh_r', k * (1 - l)]]); } }
     for (i = 0; i < R; i++) for (j = 0; j < C; j++){ var q = i * (C + 1) + j, q1 = q + C + 1; g.tri.push(q, q1, q + 1, q + 1, q1, q1 + 1); }
-    mat.lookU.uLegs.value.copy(legSize(T, L, src)).addScalar(o.over || 0); L.skirts = true;
+    mat.lookU.uLegs.value.copy(legSize(T, L, src)).addScalar(o.over || 0); mat.lookU.uLegs.value.w = o.give || .22; L.skirts = true;
     return skinned(T, L, g, mat, name);
   }
   // how far the trousers reach out from the bones: at the top of the thigh, at the knee, at the ankle
@@ -399,7 +399,7 @@
     for (var i = 0; i < n; i++){ var x = src.p[i * 3], y = src.p[i * 3 + 1], z = src.p[i * 3 + 2]; if (x < .012 || y > L.y.hip - .015) continue;
       [[J[0], J[1], .25, 0], [J[0], J[1], .92, 1], [J[1], J[2], .8, 2]].forEach(function(q){ var s = (q[0].y - y) / (q[0].y - q[1].y); if (Math.abs(s - q[2]) > .12) return; out[q[3]].push(Math.hypot(x - lerp(q[0].x, q[1].x, s), z - lerp(q[0].z, q[1].z, s))); }); }
     var r = out.map(function(a, k){ a.sort(function(u, v){ return u - v; }); return a.length ? a[Math.floor(a.length * .97)] + .015 : [.085, .065, .055][k]; });
-    return L.legR = new T.Vector4(r[0], r[1], r[2], 0); }
+    return L.legR = new T.Vector4(r[0], r[1], r[2], .22); }
   // a cape from the shoulders: hugs the back at the top, hangs free below
   function capeMesh(T, L, src, o, mat, name){
     var g = { p: [], part: [], w: [], tri: [] }, R = o.rows || 18, C = o.cols || 28, i, j, top = L.y.neck - .012, GS = [];
@@ -480,7 +480,7 @@
       var rc = ['#17191d', '#2a2e34', '#2fd3bf']; m = fabric(T, L, 'race', rc); shell(T, L, cloth, onTop, function(){ return .0042; }, m, 'suit', body4); sleeves(m, -.06, 1.94, function(t){ return .0046 + .0008 * Math.sin(t * 40) * smooth(.55, .95, 1 - Math.abs(t - 1)); });
       trousers('race', rc, 1, function(){ return .0030; }); belt(T, L, S, ['#0f1012', '#3a3f46'], vy(.035), .013, .0065); collar([rc[1]], .95, 1.055, .0038, .002, .10); gloveOf(T, L, S, 1.80, .0018, ['#17191d', '#2fd3bf'], 1);
     }
-    if (K.legs) trousers('legs', K.legs[1], K.legs[0], function(i){ return .002; });
+    if (K.legs) trousers('legs', K.legs[1], K.legs[0], function(i){ return .002 + .0055 * smooth(1.55, 1.85, suit.part[i][1]); });
     var cols = K.feet[1], v = K.feet[0]; S.shoeMesh.forEach(function(o){ o.visible = false; });
     shell(T, L, S.shoes, function(){ return true; }, function(){ return id === 'astro' ? .004 : .0012; }, fabric(T, L, 'shoe', cols, v, { env: v === 3 ? 1 : .7 }), 'shoe');
     if (K.boots) ['l', 'r'].forEach(function(s){ tube(T, L, S.both, L.leg[s], id === 'paleo' ? 1.30 : 1.04, 1.98, 14, 22, function(i){ return S.both.part[i][2] < .2 && (s === 'l') === (S.both.p[i * 3] > 0) && S.both.part[i][1] > .7; },
@@ -520,7 +520,7 @@ crew(T, L, cloth, fabric(T, L, 'plain', [shade(cols[0], .93)]), d); };
       m = fabric(T, L, 'suit', C.top); shell(T, L, cloth, onTop, function(i){ return .0022; }, fabric(T, L, 'shirt', C.top), 'shirt', body4);
       shell(T, L, cloth, onTop, function(i){ var v = (cloth.p[i * 3 + 1] - y.hip) / H; return .0085 + .004 * smooth(.75, .95, v) * smooth(.1, .5, Math.abs(cloth.p[i * 3]) * 9); }, m, 'suit', body4);
       sleeves(m, -.06, 1.90, function(t){ return .0068 + .0012 * Math.sin(t * 19) * smooth(.4, .8, t); }); sleeves(fabric(T, L, 'plain', [C.top[1]]), 1.82, 1.965, function(){ return .0042; });
-      skirt(T, L, suit, { y0: vy(.05), y1: vy(-.20), a0: .12, a1: TAU - .12, off: .0078, flare: .003, back: .004, fold: .0012, folds: 4, dip: function(x, d){ return d * .02 * (1 - Math.pow(Math.abs(x * 2 - 1), 6)) * -1; } }, fabric(T, L, 'tail', [C.top[0], C.top[4], C.top[3]], 0), 'jacket');
+      skirt(T, L, suit, { y0: vy(.05), y1: vy(-.17), follow: .4, give: .035, a0: .12, a1: TAU - .12, off: .0078, flare: .003, back: .004, fold: .0012, folds: 4, dip: function(x, d){ return d * .02 * (1 - Math.pow(Math.abs(x * 2 - 1), 6)) * -1; } }, fabric(T, L, 'tail', [C.top[0], C.top[4], C.top[3]], 0), 'jacket');
 shirtCollar(T, L, S, C.top[1]);
       // a fine watch chain and a bishop on the lapel
       chain(T, L, fabric(T, L, 'plain', [C.top[4]], 2, { env: 1 }), [[-.012, vy(.42)], [.045, vy(.36)], [.07, vy(.44)]], S);
@@ -622,7 +622,7 @@ shirtCollar(T, L, S, C.top[1]);
   function legs(T, L, S, tier, C, boots){
     var suit = S.suit, isLeg = function(i){ return suit.p[i * 3 + 1] < L.y.hip + .035 && suit.part[i][2] < .3 && (!boots || suit.part[i][1] < 1.3); };
     if (tier === 0 && S.chud) shell(T, L, suit, isLeg, function(i){ return .003 + .003 * Math.sin(suit.p[i * 3 + 1] * 60); }, fabric(T, L, 'rags', C.legs), 'rags');
-    else if (tier !== 1) shell(T, L, suit, isLeg, function(i){ var t = suit.part[i][1]; return tier === 0 ? .002 : tier === 2 ? .003 + .009 * smooth(.2, .8, t) * (1 - smooth(1.6, 1.95, t)) : tier === 4 ? .002 + .008 * smooth(.05, .4, t) * (1 - smooth(.6, .95, t)) : .002; }, fabric(T, L, 'legs', C.legs, tier ? tier - 2 : 1), 'legs');
+    else if (tier !== 1) shell(T, L, suit, isLeg, function(i){ var t = suit.part[i][1]; return tier === 0 ? .002 : tier === 2 ? .003 + .009 * smooth(.2, .8, t) * (1 - smooth(1.6, 1.95, t)) : tier === 4 ? .002 + .008 * smooth(.05, .4, t) * (1 - smooth(.6, .95, t)) : .002 + .0055 * smooth(1.55, 1.85, t); }, fabric(T, L, 'legs', C.legs, tier ? tier - 2 : 1), 'legs');
   }
   function feet(T, L, S, tier, C){
     if (!S.shoes || tier === 1) return;
