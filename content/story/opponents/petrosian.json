@@ -3,14 +3,13 @@
   "chapter": 11,
   "based_on": "Tigran Petrosian (1929-1984)",
   "rating": 2300,
-  "name": "Petros Ironclad",
+  "name": "Petros Avanian",
   "title": "The Fortress Builder",
   "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
   "quirks": [
-    "Sacrifices a rook for a knight just to make a point about defense",
-    "Stops threats before they exist, then apologizes for predicting them",
-    "Calls his opponent's attacks 'mere suggestions' and ignores them politely",
-    "Builds fortresses so strong the opponent starts apologizing"
+    "Will give a rook for a knight if it lets him sleep better",
+    "Stops threats before they exist",
+    "Treats your attack as a suggestion, and declines it politely"
   ],
   "lore": [
     "The real player was nicknamed 'Iron Tigran' for his impenetrable defensive style.",
@@ -61,7 +60,6 @@
       "Your threats are noted. And neutralized."
     ],
     "catchphrase": [
-      "NOTHING GETS PAST!",
       "Iron walls, iron will!",
       "I stop threats before they begin."
     ]

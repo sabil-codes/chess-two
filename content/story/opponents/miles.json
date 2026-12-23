@@ -3,15 +3,13 @@
   "chapter": 12,
   "based_on": "Tony Miles (1955-2001)",
   "rating": 2750,
-  "name": "Tony Meilous",
-  "title": "The A6 Anarchist",
+  "name": "Tony Ashdown",
+  "title": "The Unexpected Reply",
   "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
   "quirks": [
-    "Opens every serious game with a6, then winks at the board as if telling a secret",
-    "Laughs at his own jokes mid-game, even when he is losing",
-    "Once told an opponent his move was cute, then beat him with it",
-    "Carries a rubber chicken to tournaments and says it is his second coach",
-    "Has a prankster's smile that makes you wonder if he is about to do something brilliant or ridiculous"
+    "Answers the king's pawn with a6 and a perfectly straight face",
+    "Laughs at his own jokes during the game, even when he is losing",
+    "Would rather be interesting than correct, and is often both"
   ],
   "lore": [
     "Became the first British player to beat a reigning world champion, doing so with the cheeky reply 1...a6.",
@@ -23,8 +21,8 @@
     "body": "m",
     "hair": "spiky",
     "hair_color": "#1a1a1a",
-    "outfit": "A casual denim jacket covered in enamel pins of chess pieces doing ridiculous things",
-    "prop": "A small rubber chicken wearing a tiny knight's helmet"
+    "outfit": "A casual denim jacket with a few enamel chess pins",
+    "prop": "A well-worn pocket chess set"
   },
   "style": { "aggression": 0.6, "caution": 0.3, "trickery": 0.8, "favourite_piece": "n" },
   "lines": {
@@ -33,21 +31,21 @@
       "You brought your theory? I brought a joke. Let us see which wins.",
       "I have a plan. It involves a6 and possibly laughter."
     ],
-    "capture": ["Got you! And I did it with a6 energy!", "Taken! Was that clever or cheeky? Both!"],
-    "captured": ["Ouch. That was not a6. That was... not good.", "I have been pranked. By a chess piece."],
-    "check": ["Check! And I am not even trying to be serious!", "Check! Your king looks confused. Good."],
-    "win": ["I won! With a6! I know, I know, you are still processing it.", "Victory! The rubber chicken approves."],
+    "capture": ["Got you! One small step at a time.", "Taken! Was that clever or cheeky? Both!"],
+    "captured": ["Ouch. That was not a6. That was... not good.", "Well spotted. That was going to be such a good joke."],
+    "check": ["Check! Even an odd move has a point.", "Check! Your king looks confused. Good."],
+    "win": ["I won, with a6! Odd is not the same as bad.", "A good game. Nobody will believe how it started."],
     "lose": ["I lost. But did you see how funny my opening was? That counts for something.", "Defeat! But what a joke it was. I am proud."],
     "idle": [
-      "I am wondering if I should say a6 again. No. Yes. Maybe. ...a6.",
+      "The book says nothing about this position. I like that.",
       "The board is quiet. I am going to tell it a joke. It will not laugh."
     ],
-    "catchphrase": ["A6!", "Cheeky move!", "Prank activated!"]
+    "catchphrase": ["A6!", "Cheeky move!"]
   },
   "unlock": {
     "type": "emote",
     "id": "miles-a6-wink",
-    "name": "A6 Wink",
-    "pitch": "Your avatar makes the move a6, then turns to the camera and gives a cheeky wink."
+    "name": "Small Surprise",
+    "pitch": "Your avatar slides a single pawn forward one square and smiles."
   }
 }

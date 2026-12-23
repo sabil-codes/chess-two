@@ -7,8 +7,8 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, [
   {
     id: 'squint-off',
-    name: 'Squint-Off',
-    pitch: 'The two kings slide to the centre and stare each other down with cartoon eyes that narrow into a squint, a bead of sweat drops, then everyone snaps into place.',
+    name: 'The Stare-Down',
+    pitch: 'The two kings slide to the centre and hold each other\'s eye. One blinks, and every piece snaps into place.',
     dur: 3,
     draw: function(ctx, k, env){
       var clamp = function(v){ return Math.max(0, Math.min(1, v)); };

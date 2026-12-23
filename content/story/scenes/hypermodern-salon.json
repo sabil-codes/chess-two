@@ -43,7 +43,7 @@
         },
         {
           "who": "lasker",
-          "text": "I have already decided on the move that will ruin your day. Shall we begin?"
+          "text": "I have found the move you will like least. It is also the best one."
         },
         {
           "who": "player",
@@ -143,7 +143,7 @@
         },
         {
           "who": "capablanca",
-          "text": "I do not think. I simply am. But please, take your time."
+          "text": "I do think. It simply does not take very long. But please, take your time."
         }
       ]
     },
@@ -158,7 +158,7 @@
         },
         {
           "who": "alekhine",
-          "text": "Chess says we are going to have fun. I agree."
+          "text": "Good evening. The cat is called Chess. The combination is mine."
         },
         {
           "who": "player",

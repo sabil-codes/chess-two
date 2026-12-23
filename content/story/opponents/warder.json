@@ -3,8 +3,8 @@
   "chapter": 5,
   "based_on": "The shield-biting warders of the Lewis chessmen (imagined)",
   "rating": 920,
-  "name": "Bitey the Warder",
-  "title": "Rook, Second Class",
+  "name": "The Lewis Warder",
+  "title": "Guardian of the Corner",
   "parody_note": "An imagined character in a comic parody of chess history. Made-up name, made-up lines: not the real words of anyone who lived.",
   "quirks": [
     "Bites his shield when he is nervous, happy, hungry or awake",
@@ -36,7 +36,7 @@
       "Do I look worried? I always look worried. It is the carving."
     ],
     "capture": [
-      "CHOMP. I mean, captured.",
+      "Captured. The corner holds.",
       "Mine! Into the sandbank!"
     ],
     "captured": [
@@ -57,7 +57,7 @@
     ],
     "idle": [
       "I once waited hundreds of years in sand. This is fine.",
-      "Is that shield yours? Is it... crunchy?"
+      "That is a good shield you have. Look after it."
     ],
     "catchphrase": [
       "Hold the corner! Bite the shield!",
@@ -67,7 +67,7 @@
   "unlock": {
     "type": "gear",
     "id": "warder-shield",
-    "name": "Chewed Shield",
-    "pitch": "A kite shield with a row of honest teeth marks along the top."
+    "name": "Warder's Shield",
+    "pitch": "A carved kite shield with a row of honest teeth marks along the top."
   }
 }

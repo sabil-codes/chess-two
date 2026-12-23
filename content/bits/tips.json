@@ -1,37 +1,75 @@
 {
   "where": "tips",
-  "about": "Tips of the day: one true, useful thing about playing Squareless Chess (round pucks launched along chess moves, they stop at the first piece they touch and take it if it is an enemy), said with a light joke. 140 characters at most.",
-  "target": 30,
+  "about": "Plain, true tips shown before a game. No jokes. Check each against engine/engine.js. 140 characters at most.",
+  "target": 17,
   "bits": [
-    { "id": "tips-001", "text": "Pucks stop at the first piece they hit. Aim past pawns to reach the bigger targets hiding behind them." },
-    { "id": "tips-002", "text": "Only enemy pieces get captured. Friendly pucks bounce off your own team like polite house guests." },
-    { "id": "tips-003", "text": "Capture the king to win. No checkmate needed—just send a puck straight to the crown." },
-    { "id": "tips-004", "text": "Drag to aim, flick to launch. A steady hand beats a wild wrist when you want precision." },
-    { "id": "tips-005", "text": "Knights launch in L-shapes. Their quirky path means they can sneak around walls that block sliders." },
-    { "id": "tips-006", "text": "Rooks, bishops, and queens slide forever until they hit something. Position them to control open lanes." },
-    { "id": "tips-007", "text": "Kings move one square in any direction. Keep yours behind a wall of pucks—safety first, vanity second." },
-    { "id": "tips-008", "text": "Pawns move forward one square. They are slow but can start a chain reaction if you line them up." },
-    { "id": "tips-009", "text": "A puck that captures keeps going if the target was the last piece. Use that to reach deep into enemy lines." },
-    { "id": "tips-010", "text": "Place pucks between your pieces to block enemy sliders. A good shield is worth a thousand flashy attacks." },
-    { "id": "tips-011", "text": "Queens combine rook and bishop movement. They are powerful but easy to spot—hide them behind pawns." },
-    { "id": "tips-012", "text": "Bishops stay on their diagonal colour forever. Two bishops cover both colours like a matching pair of shoes." },
-    { "id": "tips-013", "text": "Rooks move in straight lines only. They hate curves. Put them on open files and watch them terrorise." },
-    { "id": "tips-014", "text": "Your first move should develop pieces, not just push pawns. A knight on the rim is a knight at the rim." },
-    { "id": "tips-015", "text": "Control the centre with your pucks. Pieces in the middle reach everywhere and look very important." },
-    { "id": "tips-016", "text": "Don't move the same piece twice in the opening. Let your army grow instead of playing musical chairs." },
-    { "id": "tips-017", "text": "Castling isn't a thing here, so protect your king from the start. A well-placed pawn wall works wonders." },
-    { "id": "tips-018", "text": "Promotion happens when a pawn reaches the back rank. A humble pawn becomes a queen—always a crowd pleaser." },
-    { "id": "tips-019", "text": "Beware of pins. A puck pinned to your king cannot move without exposing it to capture. Very awkward." },
-    { "id": "tips-020", "text": "Forks hit two pieces at once. A knight fork is classic—two targets, one puck, maximum embarrassment." },
-    { "id": "tips-021", "text": "Trade pieces when you are ahead in material. Simplifying is like counting your money before leaving." },
-    { "id": "tips-022", "text": "Don't bring your queen out too early. She is strong but gets chased around while her friends catch up." },
-    { "id": "tips-023", "text": "Use your pucks to restrict your opponent's moves. A cramped army is a sad army with nowhere to go." },
-    { "id": "tips-024", "text": "Watch for discovered attacks. Moving one puck can unleash another that was hiding behind it. Surprise!" },
-    { "id": "tips-025", "text": "Endgames are about king activity. Your king becomes a warrior—send him forward with your remaining pucks." },
-    { "id": "tips-026", "text": "Passed pawns are valuable. They have no enemies in front and can march to promotion with confidence." },
-    { "id": "tips-027", "text": "Double rooks on the same file create pressure. Two sliders stacked make a very persuasive argument." },
-    { "id": "tips-028", "text": "Beware of the fianchetto. A bishop on the long diagonal controls the board like a lighthouse on a cliff." },
-    { "id": "tips-029", "text": "Practice spotting tactical patterns. Knights fork, pins, and skewers repeat—recognise them and score." },
-    { "id": "tips-030", "text": "Have fun with every launch. Chess is a game of ideas, and every puck tells a story—even the bad ones." }
+    {
+      "id": "tips-001",
+      "text": "Drag further to go further. A piece stops where you let go, or at the first piece it meets."
+    },
+    {
+      "id": "tips-002",
+      "text": "Red lines show what you could take. Amber lines show what could take you."
+    },
+    {
+      "id": "tips-003",
+      "text": "Before you launch, look at where the piece will stand and who can reach that spot."
+    },
+    {
+      "id": "tips-004",
+      "text": "A piece that stops between two columns can cover both."
+    },
+    {
+      "id": "tips-005",
+      "text": "Knights jump over everything. Only the landing spot matters."
+    },
+    {
+      "id": "tips-006",
+      "text": "A pawn that reaches the far edge becomes a queen."
+    },
+    {
+      "id": "tips-007",
+      "text": "You can castle: with a clear path and neither piece moved, drag the king two squares toward the rook."
+    },
+    {
+      "id": "tips-008",
+      "text": "A capture ends on the exact spot of the piece you took."
+    },
+    {
+      "id": "tips-009",
+      "text": "Bring your knights and bishops out early. They do little from the back row."
+    },
+    {
+      "id": "tips-010",
+      "text": "Pieces near the middle reach more of the board."
+    },
+    {
+      "id": "tips-011",
+      "text": "Don’t bring the queen out too early. She can be chased while the other side develops."
+    },
+    {
+      "id": "tips-012",
+      "text": "A pinned piece can’t leave without exposing the king behind it."
+    },
+    {
+      "id": "tips-013",
+      "text": "When you are ahead, trading pieces makes the win simpler."
+    },
+    {
+      "id": "tips-014",
+      "text": "In an endgame the king is a strong piece. Bring him forward."
+    },
+    {
+      "id": "tips-015",
+      "text": "A slider’s line hits what stands within about half a square of it. A little further off, the attacker slides past."
+    },
+    {
+      "id": "tips-016",
+      "text": "In real-time games, energy refills all the time. Spend it before it is full."
+    },
+    {
+      "id": "tips-017",
+      "text": "You can review a finished turn-based game launch by launch."
+    }
   ]
 }

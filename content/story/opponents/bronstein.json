@@ -3,18 +3,18 @@
   "chapter": 12,
   "based_on": "David Bronstein (1924-2006)",
   "rating": 2650,
-  "name": "Dmitri Bronzstein",
+  "name": "Dmitri Belov",
   "title": "The Eternal Thinker",
   "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
   "quirks": [
     "Spends forty minutes on the first move, then plays the next nine in two seconds flat",
-    "Carries a pocket watch that is always set to 'artistic time'",
+    "Carries a pocket watch that he never quite sets",
     "Believes every position has exactly one beautiful move and it is never the obvious one",
-    "Apologizes to pieces he sacrifices and thanks them later",
+    "Apologizes to the pieces he sacrifices and thanks them later",
     "Refuses to play a game that does not feel like a poem"
   ],
   "lore": [
-    "Drew a world championship match 12-12, the only player to ever do so under modern match conditions.",
+    "Drew a world championship match 12-12.",
     "Once spent nearly an entire hour contemplating his very first move of a game.",
     "Was celebrated for creative, imaginative play and a willingness to try unusual ideas.",
     "Known for a generous sportsmanship that endeared him to fans and rivals alike."
@@ -23,7 +23,7 @@
     "body": "m",
     "hair": "wavy",
     "hair_color": "#2b1810",
-    "outfit": "A rumpled velvet smoking jacket with paint stains on the cuffs",
+    "outfit": "A rumpled velvet smoking jacket",
     "prop": "A brass pocket watch, open but not ticking"
   },
   "style": { "aggression": 0.5, "caution": 0.4, "trickery": 0.6, "favourite_piece": "b" },
@@ -42,12 +42,12 @@
       "I am listening to the board. It is whispering something about a knight fork.",
       "Do not rush me. Beauty requires... at least another twenty minutes."
     ],
-    "catchphrase": ["ONE BEAUTIFUL MOVE!", "Think deeper!", "Art first, results second!"]
+    "catchphrase": ["Think deeper!", "Art first, results second!"]
   },
   "unlock": {
     "type": "emote",
     "id": "bronstein-watch-gaze",
-    "name": "Watch Gaze",
-    "pitch": "Your avatar pulls out a pocket watch, stares at it thoughtfully, then puts it away without checking the time."
+    "name": "Pocket Watch",
+    "pitch": "Your avatar takes out a pocket watch, thinks about it, and puts it away again."
   }
 }

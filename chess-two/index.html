@@ -1685,9 +1685,9 @@ function introText(){
     ? 'Both players share one screen and play at once. Press on a piece, drag toward a target, and let go.'
     : 'You play white against the computer, both at once. Press on a piece, drag toward a target, and let go.';
 }
-// a short joke from the factory (site/content-pack.js bits: victory, defeat, waiting, tips, loading) under the overlay text
+// a line under the overlay text (site/content-pack.js bits): a tip before a game, and jokes (victory, defeat, waiting) only when /extras has them on
 function quip(where){
-  const q = el('ov-quip'), B = window.SquarelessContent && window.SquarelessContent.bits, a = B && B[where];
+  const q = el('ov-quip'), B = window.SquarelessContent && window.SquarelessContent.bits, a = B && (where === 'tips' || extra('jokes')) && B[where];
   q.hidden = !(a && a.length); if (!q.hidden){ q.textContent = a[Math.floor(Math.random()*a.length)]; if (where !== 'tips' && window.SquarelessVoices) try { window.SquarelessVoices.say('narrator', q.textContent); } catch (e) {} } // read out (v4.6), except the tip on first load
 }
 function showOver(){
@@ -2549,11 +2549,13 @@ function storyOver(){
       if (d && d.first) el('ov-text').textContent += ' First win: +'+d.coins+' Coins'+(d.xp ? ', +'+d.xp+' Battle Pass XP' : '')+(d.kit ? ', the '+d.kit.name+' kit' : '')+(d.intro ? ', the '+d.intro.name+' intro' : '')+'.';
       if (d && d.balance !== undefined && window.C2 && C2.setCoins) C2.setCoins(d.balance); }).catch(() => {});
 }
-let RIVAL = 'magnum'; try { const v = localStorage.getItem('chess-two-rival'); if (v !== null) RIVAL = v; } catch (e) {} // the computer plays as a parody rival unless you pick plain
+// the parody rivals are an extra (/extras): the computer plays as itself unless they are on, or a link asks for one (?rival=)
+const extra = k => { try { return !!JSON.parse(localStorage.getItem('squareless-extras') || '{}')[k]; } catch (e) { return false; } };
+let RIVAL = ''; try { if (extra('rivals')) RIVAL = localStorage.getItem('chess-two-rival') || ''; } catch (e) {}
 // (overnight) the Play page's opponent picker opens the board with ?vs=<level>&rival=<id>
 { const q = new URLSearchParams(location.search), v = q.get('vs'), r = q.get('rival');
   if (!STORY_ID && ['easy','normal','hard','master','pvp'].includes(v)){ st.mode = v; el('mode').value = v; }
-  if (!STORY_ID && r !== null && [...el('rival').options].some(o => o.value === r)){ RIVAL = r; try { localStorage.setItem('chess-two-rival',RIVAL); } catch (e) {} } }
+  if (!STORY_ID && r !== null && [...el('rival').options].some(o => o.value === r)){ RIVAL = r; if (extra('rivals')) try { localStorage.setItem('chess-two-rival',RIVAL); } catch (e) {} } }
 const BATTLE_FPS30 = (() => { try { return matchMedia('(max-width: 860px)').matches || (navigator.deviceMemory && navigator.deviceMemory <= 4); } catch (e) { return true; } })();
 // the ring is the heaviest thing on the page: it isn't drawn while it is scrolled out of sight
 let battleSeen = true;
@@ -2603,7 +2605,7 @@ function buddyRefresh(){
   for (const n of ['w','b']){ const b = BUD[n], k = A && b && b.rank && (NET || n === mySide()) ? A.STEPS[b.rank] : null, t = k && b.title && A.titleMap[b.title]; el('rank-'+n).hidden = !k; if (k) el('rank-'+n).textContent = k.label+(t ? ' \u00b7 '+t.name : ''); }
   el('battle').hidden = LITE || AVSTAGE === false || !(BUD.w || BUD.b);
   document.body.classList.toggle('avs', !!(BUD.w || BUD.b) && AVSTAGE !== false); // room for the avatar column (none without WebGL)
-  el('rival-wrap').hidden = st.mode === 'pvp' || !!NET || !!STORY;
+  el('rival-wrap').hidden = st.mode === 'pvp' || !!NET || !!STORY || !(RIVAL || extra('rivals'));
   el('rival').value = RIVAL;
   const note = el('parody-note');
   note.hidden = !rivalOn() && !Object.values(BUD).some(b => b && C && C.costumeMap[b.skin]);

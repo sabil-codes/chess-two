@@ -571,9 +571,9 @@ async function siteCheck(chrome) {
     // (v4.6) the factory's kits in the Shop, story mode (map, scene, a story game) and the Battle Pass
     if (!await until(inked('#kits .kit-card:nth-child(10) canvas') + ' > 50', 8000)) errors.push('the first factory kit (Paris Cafe) did not draw in the Shop');
     await c.send('Page.navigate', { url: base + '/story' });
-    // every opponent in the content pack (the history chapters and the Boss round), counted from the data, not a constant
+    // every opponent in the content pack (the history chapters; the Rivals round only shows once turned on at /extras), counted from the data, not a constant
     const PACK = createRequire(import.meta.url)(join(ROOT, 'site', 'content-pack.js'));
-    const nOpp = PACK.story.chapters.reduce((n, ch) => n + ch.opponents.length, 0);
+    const nOpp = PACK.story.chapters.filter(ch => !ch.always).reduce((n, ch) => n + ch.opponents.length, 0);
     if (!await until(`document.querySelectorAll('.opp').length === ${nOpp}`, 15000)) errors.push(`the story page does not show ${nOpp} opponents: ` + await ev(`document.querySelectorAll('.opp').length`));
     else {
       // the map draws (or its drawn stand-in shows), the first stop opens a panel, its film plays and can be skipped,
@@ -608,7 +608,7 @@ async function siteCheck(chrome) {
       }
     } catch (e) { console.log('WARN chess-two site: the origins film could not be checked: ' + e.message); }
     await c.send('Page.navigate', { url: base + '/chess-two/?story=mahout' });
-    if (!await until(`!!(window.ChessTwo && ChessTwo.booted) && document.getElementById('name-b').textContent === 'Gaja Bigstep'`, BOOT)) errors.push('a story game did not set up its opponent: ' + await ev(`document.getElementById('name-b').textContent`));
+    if (!await until(`!!(window.ChessTwo && ChessTwo.booted) && document.getElementById('name-b').textContent === 'Gajan of Kannauj'`, BOOT)) errors.push('a story game did not set up its opponent: ' + await ev(`document.getElementById('name-b').textContent`));
     else {
       if (await ev(`document.getElementById('mode').value`) !== 'easy') errors.push('the first story opponent is not on the easy computer');
       if (await ev(`ChessTwo.G.pieces.length`) !== 30) errors.push('the first story match did not start without its queens');

@@ -114,7 +114,7 @@
       <button type="button" class="lvl" data-vs="master"><b>Level 4</b><span>Master</span><i>Punishes every miss</i></button>
       <button type="button" class="lvl" data-vs="pvp"><b>2 players</b><span>Same screen</span><i>Two players, one device</i></button>
     </div>
-    <div class="vs-riv" role="group" aria-label="Who the computer plays as">
+    <div class="vs-riv" role="group" aria-label="Who the computer plays as" hidden>
       <span class="muted" style="font-size:14px">It plays as</span>
       <button type="button" class="rv-p" data-rival="magnum" aria-pressed="false">Magnum Carlton</button>
       <button type="button" class="rv-p" data-rival="checkcaru" aria-pressed="false">Checkcaru Nikimura</button>
@@ -130,7 +130,7 @@
       </div>
       <p class="hint" style="margin-top:10px">For turn-based games. Mistakes can be taken back while you play, and you can review the game afterwards. To start from any position, use the <a href="/analysis">analysis board</a>.</p>
     </details>
-    <div class="vs-go"><span class="hint">The rivals are parodies, played by the computer.</span><a class="btn primary" id="vs-go" href="/chess-two/?vs=normal">Start game</a></div>
+    <div class="vs-go"><span class="hint" id="vs-hint">Never rated, no sign-up needed.</span><a class="btn primary" id="vs-go" href="/chess-two/?vs=normal">Start game</a></div>
   </section>
   </div>
   <section class="card rise" aria-labelledby="ways-h">
@@ -139,7 +139,6 @@
       <a class="way" id="challenge-link" href="/friends" data-ico="avatar"><span><b>Challenge a player</b><small>Pick a friend or anyone online, rated or not</small></span></a>
       <a class="way" href="/tournaments" data-ico="ranks"><span><b>Tournaments</b><small>A new opponent after every game, with live standings</small></span></a>
       <a class="way" href="/chess" data-ico="regular"><span><b>Regular chess</b><small>64 squares and the standard rules, with its own rating</small></span></a>
-      <a class="way" href="/deep-fried" data-ico="reward"><span><b>Deep Fried Chess</b><small>Loud and unrated: dinosaurs, mortars, grappling and a duck</small></span></a>
       <a class="way" href="/story" data-ico="story"><span><b>Story mode</b><small>Meet opponents from chess history, chapter by chapter</small></span></a>
     </div>
   </section>
@@ -218,8 +217,9 @@ addEventListener('DOMContentLoaded', () => {
     x.strokeStyle = '#f1c96a'; x.lineWidth = 6; x.setLineDash([12, 10]); x.beginPath(); x.moveTo(40, 160); x.lineTo(104, 62); x.stroke(); x.setLineDash([]);
     x.beginPath(); x.arc(40, 160, 18, 0, 7); x.stroke(); SquarelessCoach.hand(x, 108, 40, 7.5, false);
   }
-  let vs = fresh ? 'easy' : 'normal', rival = 'magnum';
-  try { const v = localStorage.getItem('chess-two-rival'); if (v !== null) rival = v; } catch (e) {}
+  let vs = fresh ? 'easy' : 'normal', rival = '';
+  // the parody rivals are an extra (/extras); without it the computer plays as itself
+  if (C2.extra('rivals')){ riv.hidden = false; document.getElementById('vs-hint').textContent = 'The rivals are parodies, played by the computer.'; try { rival = localStorage.getItem('chess-two-rival') || ''; } catch (e) {} }
   const clock = document.getElementById('o-clock'), side = document.getElementById('o-side'), start = document.getElementById('o-start'), GS = window.SquarelessGameSetup, KEY = 'squareless-setup';
   for (const [el, of] of [[clock, GS.CLOCKS], [side, GS.SIDES], [start, GS.STARTS]]) el.innerHTML = Object.entries(of).map(([v, t]) => `<option value="${v}">${C2.esc(t)}</option>`).join('');
   clock.value = '5+3';

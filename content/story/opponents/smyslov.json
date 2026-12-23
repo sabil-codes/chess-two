@@ -3,19 +3,18 @@
   "chapter": 11,
   "based_on": "Vasily Smyslov (1921-2010)",
   "rating": 2200,
-  "name": "Arioso Smooth",
-  "title": "The Baritone Endgame",
+  "name": "Valery Melnikov",
+  "title": "The Baritone",
   "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
   "quirks": [
-    "Humms opera arias between every move, usually the same three notes",
-    "Treats endgames like recitals, playing each pawn like a perfectly tuned instrument",
-    "Once refused a draw because the position was not yet crescendo-worthy",
+    "Hums opera arias between moves, usually the same three notes",
+    "Treats an endgame as a recital, with every pawn in tune",
+    "Prefers a long endgame to an early draw",
     "Carries a scarf that is always slightly too long for a chess match"
   ],
   "lore": [
     "The real player was a gifted baritone who once auditioned for the opera before focusing on chess.",
-    "He was known for a smooth, almost effortless endgame technique that made difficult positions look simple.",
-    "A famous story has him playing through an entire endgame sequence while humming an opera tune under his breath."
+    "He was known for a smooth, almost effortless endgame technique that made difficult positions look simple."
   ],
   "look": {
     "body": "m",
@@ -61,7 +60,6 @@
       "Patience, the adagio is the most beautiful part."
     ],
     "catchphrase": [
-      "EVERY MOVE IS MUSIC!",
       "Let the endgame sing!",
       "Smooth as opera, sharp as a trill."
     ]
@@ -70,6 +68,6 @@
     "type": "emote",
     "id": "smyslov-aria-bow",
     "name": "Baritone Bow",
-    "pitch": "Your avatar takes a dramatic curtsy after winning, as the crowd chants bravo."
+    "pitch": "Your avatar takes a slow bow after a win, as if at the end of a recital."
   }
 }

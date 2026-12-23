@@ -163,7 +163,7 @@
       "id": "soul-of-chess",
       "title": "The Soul of Chess",
       "era": "1623 to 1770",
-      "blurb": "A trapsmith in London, an opera composer in Paris and a machine in Vienna that smells of sandwich.",
+      "blurb": "A trapsmith in London, an opera composer in Paris and a machine in Vienna with a secret.",
       "after": [
         "mad-queen"
       ],
@@ -191,7 +191,7 @@
       "id": "romantic-cafe",
       "title": "The Romantic Cafe",
       "era": "1843 to 1886",
-      "blurb": "Smoky cafes, gambits for breakfast and gentlemen who sacrifice their queen to look dashing. Learn to attack.",
+      "blurb": "Smoky cafes, daring gambits and queens given away for a beautiful finish. Learn to attack.",
       "after": [
         "soul-of-chess"
       ],
@@ -277,7 +277,7 @@
       "id": "hypermodern-salon",
       "title": "The Hypermodern Salon",
       "era": "1894 to 1929",
-      "blurb": "Theory books, strong opinions and a man who will stand on the table if you beat him. Learn to plan.",
+      "blurb": "Theory books, strong opinions and a new idea: hold the centre without standing in it. Learn to plan.",
       "after": [
         "grand-tour",
         "romantic-cafe"
@@ -364,11 +364,11 @@
       "id": "swindlers-hall",
       "title": "The Swindlers' Hall",
       "era": "1912 to 1980",
-      "blurb": "Tricksters, eternal runners-up and one man who answered a world champion with the cheekiest opening move there is. Learn to survive surprises.",
+      "blurb": "Escape artists, attackers and one man who answered a world champion with a move nobody expected. Learn to survive surprises.",
       "after": [
         "cold-war-clock"
       ],
-      "relic": "The silly first move",
+      "relic": "The odd first move",
       "opponents": [
         {
           "id": "marshall",

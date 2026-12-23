@@ -219,9 +219,9 @@
 addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   const esc = C2.esc, fmt = C2.fmtCoins;
   // the factory's Shop lines and kits (site/content-pack.js): a funny line under each item, piece names for each new kit
-  const CP = window.SquarelessContent || {}, FLAVOR = CP.flavor || {};
+  const CP = window.SquarelessContent || {}, FLAVOR = C2.extra('jokes') && CP.flavor || {} /* the joke line under an item is an extra (/extras) */;
   const kitDesc = id => { const K = window.ChessTwoKits, k = K && K.kitMap[id], n = k && k.pieceNames;
-    return n ? `${n.p} pawns, ${n.n} knights, ${n.b} bishops, ${n.r} rooks, ${n.q} queen and ${n.k} king. Made by the factory.` : 'Handcrafted continuous Squareless Chess kit.'; };
+    return n ? `${n.p} pawns, ${n.n} knights, ${n.b} bishops, ${n.r} rooks, ${n.q} queen and ${n.k} king. ` : 'A piece kit made for Squareless Chess.'; };
   const grid = document.getElementById('kits');
   const balEl = document.getElementById('coin-bal');
   const guestNote = document.getElementById('guest-note');
@@ -230,7 +230,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   const coin = '<i class="coin" aria-hidden="true"></i>';
 
   const DESC = {
-    classic: 'Alabaster and obsidian pucks ringed in brushed brass.',
+    classic: 'Alabaster and obsidian figures with brushed brass edges.',
     neon_grid: 'Cyberpunk obsidian cores with dual magenta and cyan circuits.',
     stained_glass: 'Cathedral mosaic shards framed in leaded filigree.',
     clockwork: 'Riveted bronze and copper gears with automaton notches.',
@@ -379,12 +379,12 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   const PK = window.ChessTwoPerks, CH = window.ChessTwoCharacters, PL = window.ChessTwoParodyLines, IN = window.ChessTwoIntros;
   const AVD = window.ChessTwoAvatars, BD = window.ChessTwoBoards;
   const ps = { owned: user && Array.isArray(user.perks) ? user.perks.slice() : [], kits: [], intro: (user && user.equipped_intro) || '', board: (user && user.equipped_board) || '', look: null, t: 0, say: {}, quote: {}, hover: null };
-  if (CH) document.getElementById('parody-note').textContent = CH.PARODY_NOTE;
+  if (CH && C2.extra('rivals')) document.getElementById('parody-note').textContent = CH.PARODY_NOTE;
   if (AVD) ps.look = AVD.sanitize((user && user.buddy) || AVD.specFor(user ? user.username : 'shop', 1));
   const GROUPS = [['bundle', 'Bundles', 'A board, a piece kit and a matching intro together, for less. You only pay for what you don\'t have yet.'],
     ['board', 'Boards', 'Change the board itself, in 2D and 3D.'], ['skin', 'Avatar skins', 'A whole new outfit for your avatar.'],
     ['gear', 'Gear', 'Hats, shades, backpacks, things to hold and pets, to show off in your matches.'],
-    ['emotes', 'Emote packs', 'More moves for your avatar to bust out mid-game.'], ['intro', 'Game-start intros', 'An opening show that ends on your own board.']];
+    ['emotes', 'Emote packs', 'More moves for your avatar, to use during a game.'], ['intro', 'Game-start intros', 'An opening show that ends on your own board.']];
   const PACK_POSES = { 'emotes-hype': ['dance', 'flex', 'clap', 'point'], 'emotes-salty': ['facepalm', 'shrug', 'stomp', 'sweat'], 'emotes-dance': ['shuffle', 'robot', 'knighthop', 'groove'] };
   const itemName = it => it.startsWith('kit:') ? (K.kitMap[it.slice(4)] ? K.kitMap[it.slice(4)].name + ' kit' : it) : (PK.perkMap[it] ? PK.perkMap[it].name : it);
   const ownsItem = it => it.startsWith('kit:') ? ps.kits.includes(it.slice(4)) : ps.owned.includes(it);
@@ -460,7 +460,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     const box = document.getElementById('perks-groups');
     if (!PK){ box.innerHTML = '<p class="muted">Perks could not load. Reload the page to try again.</p>'; return; }
     box.innerHTML = GROUPS.map(([kind, title, blurb]) => `<div class="perk-group" id="p-${kind}" style="scroll-margin-top:130px"><h3>${esc(title)}</h3><p class="muted" style="font-size:14px">${esc(blurb)}</p>
-      <div class="kits-grid perks-grid">${PK.PERKS.filter(p => p.kind === kind && !p.pass && (!p.boss || ps.owned.includes(p.id))).map(perkCard).join('')}</div></div>`).join('');
+      <div class="kits-grid perks-grid">${PK.PERKS.filter(p => p.kind === kind && !p.pass && (!p.parody || C2.extra('rivals') || ps.owned.includes(p.id)) && (!p.boss || ps.owned.includes(p.id))).map(perkCard).join('')}</div></div>`).join('');
     for (const c of box.querySelectorAll('.perk-card')){ c.dataset.drawn = ''; seen(c); }
     // the 3D previews are about half a megabyte each: load one only when its card is about to come into view
     if (perkNear) perkNear.disconnect();

@@ -46,7 +46,7 @@
         },
         {
           "who": "player",
-          "text": "You are Lord Matchington? I recognise you from the chess pieces."
+          "text": "You are Howard Pemberton? I recognise you from the chess pieces."
         },
         {
           "who": "staunton",
@@ -100,27 +100,19 @@
       "lines": [
         {
           "who": "narrator",
-          "text": "A man in a black cape is winking at an empty chair. And the table. And the clock."
+          "text": "A man in a black cape sits with his back to the board. He is playing from memory."
         },
         {
           "who": "blackburne",
-          "text": "Shall we begin the nightmare? I mean the game."
+          "text": "Shall we begin? I have nine other boards waiting."
         },
         {
           "who": "player",
-          "text": "You are playing blindfolded later, aren't you?"
+          "text": "You play without looking?"
         },
         {
           "who": "blackburne",
-          "text": "Ten games at once. This is just practice. Now, are you ready to tremble?"
-        },
-        {
-          "who": "player",
-          "text": "I am ready. Let us play."
-        },
-        {
-          "who": "blackburne",
-          "text": "Excellent. Your pieces look delicious. I mean... vulnerable."
+          "text": "I play blindfolded for fun. This is just practice."
         }
       ]
     },
@@ -139,14 +131,6 @@
         },
         {
           "who": "player",
-          "text": "You really fought in three wars before breakfast?"
-        },
-        {
-          "who": "zukertort",
-          "text": "I told you the cavalry is coming. Or maybe that is just the clock. Either way, check!"
-        },
-        {
-          "who": "player",
           "text": "I think I should ask about those medals first."
         },
         {
@@ -162,7 +146,7 @@
       "lines": [
         {
           "who": "narrator",
-          "text": "A man in a velvet smoking jacket is doing magic tricks with a rook and a bishop."
+          "text": "A man in a velvet jacket sets out the pieces while the orchestra tunes."
         },
         {
           "who": "morphy",

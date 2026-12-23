@@ -3,19 +3,18 @@
   "chapter": 12,
   "based_on": "Frank Marshall (1877-1944)",
   "rating": 2500,
-  "name": "Frank Swindleworth",
-  "title": "The Swindler Supreme",
+  "name": "Frank Whitlock",
+  "title": "The Great Escape Artist",
   "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
   "quirks": [
-    "Can turn a losing position into a draw while looking for his car keys",
-    "Once won a game by convincing the opponent he had already resigned",
-    "Keeps a swindle kit in his bag that contains a fake score sheet and a lucky coin",
-    "Treats every lost position as a creative opportunity",
-    "Claims he was winning even when down a queen and a rook"
+    "Has rescued more lost games than most people have played",
+    "Has never met a position he considered lost",
+    "Carries a lucky coin for difficult evenings",
+    "Treats every lost position as a creative opportunity"
   ],
   "lore": [
     "The real player was famous for finding incredible swindles to rescue completely lost positions.",
-    "One legendary game ended with spectators showering the board with gold coins after his brilliant queen sacrifice.",
+    "The story goes that spectators showered the board with gold coins after his brilliant queen sacrifice.",
     "He founded a famous chess club in New York that became a gathering place for players."
   ],
   "look": {
@@ -23,7 +22,7 @@
     "hair": "swept",
     "hair_color": "#3b2f2f",
     "outfit": "A rumpled suit with one sleeve slightly rolled up, as if he just ran to the board",
-    "prop": "A battered leather bag labeled Swindle Kit"
+    "prop": "A battered leather bag"
   },
   "style": { "aggression": 0.5, "caution": 0.3, "trickery": 0.9, "favourite_piece": "q" },
   "lines": {
@@ -57,7 +56,6 @@
       "Every master was once a swindler in training."
     ],
     "catchphrase": [
-      "I WAS WINNING!",
       "Trust the swindle!",
       "Creative opportunity!"
     ]
@@ -66,6 +64,6 @@
     "type": "board",
     "id": "marshall-gold-shower",
     "name": "Gold Coin Shower",
-    "pitch": "A board that sparkles with gold coin confetti after a brilliant sacrifice."
+    "pitch": "A dark board that glints with gold coins after a brilliant sacrifice."
   }
 }

@@ -3,7 +3,7 @@
 // Shared by the server (what a player may wear) and every page. UMD: window.ChessTwoAvatars / module.exports.
 //
 // A spec: { body: 'm'|'f'|'nb', tone, hair, hairColor, eyes, tier, skin, gear: {head, face, back, hand, pet} }
-//   tier    the outfit tier shown (0 Chud .. 5); the server never lets it pass the tier the player has earned
+//   tier    the outfit tier shown (0 Novice .. 6); the server never lets it pass the tier the player has earned
 //   skin    an outfit skin they own ('' = the tier's outfit); parody costumes are skins too
 //   gear    one item per slot, each one they own ('' = none)
 ;(function(root, factory){
@@ -35,20 +35,20 @@
   var SLOTS = ['head', 'face', 'back', 'hand', 'pet'];
 
   // The tier ladder: online arena wins unlock a better outfit and a braver stance.
-  // posture: 0 = hunched and trembling (a frail, scared chud) .. 1 = upright and confident.
+  // posture: 0 = hunched and trembling (a nervous beginner) .. 1 = upright and confident.
   var TIERS = [
-    { id: 0, name: 'Chud', wins: 0, posture: 0, piece: 'pawn', blurb: 'Where everyone starts: a shivering, scared little loser in a ragged tee, torn trousers and somebody else\u2019s blanket.' },
-    { id: 1, name: 'Normie', wins: 1, posture: .3, piece: 'pawn', blurb: 'Your first online win. A clean tee, jeans and sneakers that hold together. You have stopped shaking.' },
+    { id: 0, name: 'Novice', wins: 0, posture: 0, piece: 'pawn', blurb: 'Where everyone starts: worn clothes, a borrowed blanket and everything still to win.' },
+    { id: 1, name: 'Club Player', wins: 1, posture: .3, piece: 'pawn', blurb: 'Your first online win. A clean tee, jeans and new sneakers.' },
     { id: 2, name: 'Challenger', wins: 5, posture: .5, piece: 'knight', blurb: 'Five wins. A varsity bomber with a knight on the back, a cap, and a bounce in your step.' },
     { id: 3, name: 'Master', wins: 15, posture: .75, piece: 'bishop', blurb: 'Fifteen wins. A pinstripe suit cut for you, a silk tie and a gold watch chain.' },
-    { id: 4, name: 'Grandmaster', wins: 40, posture: .88, piece: 'rook', blurb: 'Forty wins. A greatcoat frogged in gold, epaulettes, medals and tall boots. People stand up when you walk in.' },
+    { id: 4, name: 'Grandmaster', wins: 40, posture: .88, piece: 'rook', blurb: 'Forty wins. A greatcoat frogged in gold, epaulettes, medals and tall boots.' },
     { id: 5, name: 'Legend', wins: 100, posture: 1, piece: 'queen', blurb: 'A hundred wins. Plate armour, rook-tower shoulders and a chequered cape to the ankles.' },
     { id: 6, name: 'Immortal', wins: 250, posture: 1, piece: 'king', blurb: 'Two hundred and fifty wins. A robe with a living chessboard in it, a crown that floats, and feet that no longer touch the floor.' }
   ];
   // Each tier's colours. Every tier has three sets: the first comes with the tier, the others with its divisions II and I.
   // top [main, second, badge, lapel or shirt, metal, -], legs [main, stripe, edge], feet [main, sole or trim, cuff]
   var COLORS = {
-    0: [{ name: 'Gutter', top: ['#8d8168', '#5f553f', '#6d4a3a'], legs: ['#6f6654', '#4b4336'], feet: ['#4a4036', '#2e2822'], back: ['#6a5f55', '#4c423b', '#8c3b32'], hat: ['#4b4a50', '#3b3a40'] }],
+    0: [{ name: 'Worn', top: ['#8d8168', '#5f553f', '#6d4a3a'], legs: ['#6f6654', '#4b4336'], feet: ['#4a4036', '#2e2822'], back: ['#6a5f55', '#4c423b', '#8c3b32'], hat: ['#4b4a50', '#3b3a40'] }],
     1: [{ name: 'Plain white', top: ['#eceae4', '#d9d6cc', '#8b9390'] }, { name: 'Sky', top: ['#7fb2d9', '#e9eef2', '#f4f6f7'] }, { name: 'Charcoal', top: ['#3a3f45', '#c9cdd0', '#e4b84f'] }],
     2: [{ name: 'Emerald', top: ['#0f6b57', '#efe6d2', '#f1c96a'], legs: ['#20262e', '#efe6d2', '#0f6b57'], feet: ['#f3f1ea', '#d7d2c4', '#0f6b57'], hat: ['#0f6b57', '#efe6d2'] },
       { name: 'Crimson', top: ['#9c2030', '#f0ece2', '#f0ece2'], legs: ['#1c1d22', '#9c2030', '#f0ece2'], feet: ['#1d1d20', '#f0ece2', '#9c2030'], hat: ['#1d1d20', '#9c2030'] },
@@ -68,7 +68,7 @@
   };
   // How a player stands, each earned with a tier. The first one of a tier is what it wears unless the player picks another.
   var IDLES = [
-    { id: 'shiver', name: 'Shiver', tier: 0 }, { id: 'slouch', name: 'Slouch', tier: 1 }, { id: 'bounce', name: 'Warm up', tier: 2 }, { id: 'crossed', name: 'Unimpressed', tier: 3 },
+    { id: 'shiver', name: 'Huddled', tier: 0 }, { id: 'slouch', name: 'Slouch', tier: 1 }, { id: 'bounce', name: 'Warm up', tier: 2 }, { id: 'crossed', name: 'Arms crossed', tier: 3 },
     { id: 'think', name: 'Calculating', tier: 3 }, { id: 'parade', name: 'At ease', tier: 4 }, { id: 'hips', name: 'Heroic', tier: 5 }, { id: 'float', name: 'Levitate', tier: 6 }
   ];
   var idleOf = function(tier){ for (var i = 0; i < IDLES.length; i++) if (IDLES[i].tier === tier) return IDLES[i].id; return 'slouch'; };
@@ -81,26 +81,33 @@
     PARTS.forEach(function(p){ var v = typeof m[p] === 'number' ? m[p] : t; if (v === -1){ w[p] = -1; return; } w[p] = HAS[p] ? (HAS[p].indexOf(v) >= 0 ? v : -1) : v; });
     return w;
   }
+  // The first two tiers were once called Chud and Normie. A player who misses that turns it on at /extras: it changes the
+  // words on their own device and nothing else. The server and everyone else keep the names above.
+  var OLD_NAMES = { Novice: 'Chud', 'Club Player': 'Normie' }, oldNames = false;
+  try { oldNames = typeof document !== 'undefined' && !!JSON.parse(localStorage.getItem('squareless-extras') || '{}').tiers; } catch (e) {}
+  // a tier or division as this player wants to read it, also for one the server sent ('Club Player II')
+  function tierLabel(text){ if (oldNames) for (var k in OLD_NAMES) if (String(text).indexOf(k) === 0) return OLD_NAMES[k] + String(text).slice(k.length); return text; }
+  TIERS.forEach(function(t){ t.name = tierLabel(t.name); });
   // Titles: a line under the name, each won by one feat (server/tiers.js checks them). They change nothing in the game.
   var TITLES = [
     { id: 'first-blood', name: 'First Blood', how: 'Win an online game.' },
-    { id: 'hot-streak', name: 'On a Heater', how: 'Win 5 online games in a row.' },
-    { id: 'unstoppable', name: 'The Unstoppable', how: 'Win 10 online games in a row.' },
+    { id: 'hot-streak', name: 'Hot Streak', how: 'Win 5 online games in a row.' },
+    { id: 'unstoppable', name: 'Unstoppable', how: 'Win 10 online games in a row.' },
     { id: 'giant-slayer', name: 'Giant Slayer', how: 'Beat someone rated 200 above you in a rated game.' },
     { id: 'speed-demon', name: 'Speed Demon', how: 'Win 25 real-time games.' },
     { id: 'deep-thinker', name: 'Deep Thinker', how: 'Win 25 turn-based games.' },
     { id: 'puzzler', name: 'The Puzzler', how: 'Solve 10 puzzles.' },
-    { id: 'storyteller', name: 'Main Character', how: 'Beat 5 story opponents.' },
+    { id: 'storyteller', name: 'The Storyteller', how: 'Beat 5 story opponents.' },
     { id: 'veteran', name: 'The Veteran', how: 'Finish 100 online games.' },
     { id: 'regular', name: 'The Regular', how: 'Play online on 7 different days.' },
-    { id: 'never-gives-up', name: 'Never Gives Up', how: 'Lose 25 online games and come back for more.' },
+    { id: 'never-gives-up', name: 'Never Gives Up', how: 'Lose 25 online games and keep playing.' },
     { id: 'well-travelled', name: 'Well Travelled', how: 'Beat 20 different players.' }
   ], titleMap = {};
   TITLES.forEach(function(t){ titleMap[t.id] = t; });
-  // Inside a tier there are three divisions, III, II and I (the Chud has none, one win and you're out). Steps count every
-  // division from the bottom: 0 Chud, 1 Normie III, 2 Normie II ... A step up is a promotion; nothing ever moves you down.
+  // Inside a tier there are three divisions, III, II and I (the first tier has none: one win and you are past it). Steps count every
+  // division from the bottom: 0 Novice, 1 Club Player III, 2 Club Player II ... A step up is a promotion; nothing ever moves you down.
   var STEPS = (function(){
-    var out = [{ step: 0, tier: 0, division: 0, wins: 0, label: 'Chud' }];
+    var out = [{ step: 0, tier: 0, division: 0, wins: 0, label: TIERS[0].name }];
     for (var t = 1; t < TIERS.length; t++){
       var a = TIERS[t].wins, b = t + 1 < TIERS.length ? TIERS[t + 1].wins : 1000;
       for (var d = 0; d < 3; d++) out.push({ step: out.length, tier: t, division: 3 - d, wins: Math.round(a + (b - a) * d / 3), label: TIERS[t].name + ' ' + ['III', 'II', 'I'][d] });
@@ -121,7 +128,7 @@
     { id: 'paleo', name: 'Paleontologist', price: 500, blurb: 'Khaki field vest, rolled sleeves and dusty boots, ready for a dig.' },
     { id: 'labcoat', name: 'Lab Coat', price: 450, blurb: 'A crisp lab coat with a pocket full of pens.' },
     { id: 'astro', name: 'Astronaut', price: 700, blurb: 'A white flight suit with an orange stripe and a mission patch.' },
-    { id: 'knight', name: 'Knight', price: 650, blurb: 'Steel plates, a blue tabard and a very serious face.' },
+    { id: 'knight', name: 'Knight', price: 650, blurb: 'Steel plates and a blue tabard.' },
     { id: 'racer', name: 'Neon Racer', price: 550, blurb: 'A black racing suit with glowing teal stripes.' },
     { id: 'magnum', name: 'Magnum Carlton', price: 600, parody: true, blurb: 'Polo shirt and shorts: it is his right. Parody character.' },
     { id: 'checkcaru', name: 'Checkcaru Nikimura', price: 600, parody: true, blurb: 'A Hawaiian shirt full of flowers and pineapples, and a streaming headset. A real rivalry. Parody character.' },
@@ -131,10 +138,10 @@
   // Gear sold in the Shop (perk id 'gear-<id>'), one per slot.
   var GEAR = [
     { id: 'explorer', slot: 'head', name: 'Explorer Hat', price: 200, blurb: 'A wide-brimmed field hat.' },
-    { id: 'crown', slot: 'head', name: 'Gold Crown', price: 900, blurb: 'For when you want everyone to know.' },
+    { id: 'crown', slot: 'head', name: 'Gold Crown', price: 900, blurb: 'A plain gold band with five points.' },
     { id: 'headphones', slot: 'head', name: 'Headphones', price: 250, blurb: 'Big over-ear cans in teal.' },
-    { id: 'shades', slot: 'face', name: 'Shades', price: 150, blurb: 'Dark glasses. Unreadable.' },
-    { id: 'monocle', slot: 'face', name: 'Monocle', price: 300, blurb: 'One lens, one chain, all class.' },
+    { id: 'shades', slot: 'face', name: 'Shades', price: 150, blurb: 'Dark glasses.' },
+    { id: 'monocle', slot: 'face', name: 'Monocle', price: 300, blurb: 'One round lens on a fine chain.' },
     { id: 'backpack', slot: 'back', name: 'Field Backpack', price: 250, blurb: 'A canvas pack with a bedroll.' },
     { id: 'cape', slot: 'back', name: 'Royal Cape', price: 600, blurb: 'A red cape that sways as you move.' },
     { id: 'jetpack', slot: 'back', name: 'Jetpack', price: 800, blurb: 'Twin thrusters with a little flame.' },
@@ -144,10 +151,10 @@
     { id: 'ankylo', slot: 'pet', name: 'Mini Ankylo', price: 800, blurb: 'A pocket-sized armoured friend.' },
     // battle pass season 1 rewards (content/battlepass/season-1.json): earned in the pass, never sold
     { id: 's1-victorian-top-hat', slot: 'head', name: 'Victorian Top Hat', price: 0, pass: 's1', blurb: 'A tall black top hat with a gold band, straight out of an 1850s chess cafe.' },
-    { id: 's1-vintage-glasses', slot: 'face', name: 'Vintage Pince-Nez', price: 0, pass: 's1', blurb: 'Tiny round glasses for looking scholarly while blundering your queen.' },
-    { id: 's1-golden-pawn', slot: 'hand', name: 'Golden Pawn Trophy', price: 0, pass: 's1', blurb: 'A solid-gold pawn on a marble base. The ultimate flex.' },
+    { id: 's1-vintage-glasses', slot: 'face', name: 'Vintage Pince-Nez', price: 0, pass: 's1', blurb: 'Small round glasses that clip to the nose, with a fine gold frame.' },
+    { id: 's1-golden-pawn', slot: 'hand', name: 'Golden Pawn Trophy', price: 0, pass: 's1', blurb: 'A solid-gold pawn on a marble base.' },
     { id: 's1-hypermodern-book', slot: 'hand', name: 'Hypermodern Theory Book', price: 0, pass: 's1', blurb: 'A leather-bound theory book with a bookmark in the Nimzo-Indian.' },
-    { id: 's1-cold-war-clock', slot: 'hand', name: 'Antique Tournament Clock', price: 0, pass: 's1', blurb: 'A wooden two-faced chess clock. Tick tock, move already.' },
+    { id: 's1-cold-war-clock', slot: 'hand', name: 'Antique Tournament Clock', price: 0, pass: 's1', blurb: 'A wooden chess clock with two faces.' },
     { id: 's1-cafe-chair', slot: 'pet', name: 'Cafe Chair Pet', price: 0, pass: 's1', blurb: 'A tiny wooden cafe chair that hops along behind you.' },
     { id: 's1-castle-tower', slot: 'pet', name: 'Castle Tower Pet', price: 0, pass: 's1', blurb: 'A miniature stone tower that waddles behind you.' }
   ];
@@ -193,7 +200,7 @@
     return s;
   }
   function hash(str){ var h = 2166136261 >>> 0; str = String(str); for (var i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
-  // a stable starting look from a name: everyone starts as a Chud; body, hair and eyes vary
+  // a stable starting look from a name: everyone starts in the first tier; body, hair and eyes vary
   function specFor(seed, tier){
     var h = hash(seed), r = function(n){ h = (Math.imul(h ^ (h >>> 13), 2246822507) + 0x9e3779b9) >>> 0; return h % n; };
     return sanitize({ body: BODIES[r(3)].id, tone: TONES[0].id, hair: HAIR[r(HAIR.length)], hairColor: HAIR_COLORS[r(8)], eyes: EYES[r(EYES.length)], iris: IRISES[r(IRISES.length)].id, face: FACES[r(FACES.length)].face, tier: tier || 0 });
@@ -202,6 +209,6 @@
   // the parody characters' own looks: Magnum swept-back blond, Checkcaru black spikes, Danny under his top hat
   function rival(id){ return sanitize({ body: 'm', hair: id === 'danny' ? 'buzz' : id === 'magnum' ? 'swept' : 'spiky', hairColor: id === 'magnum' ? '#d8b46a' : '#1d1a17', eyes: id === 'checkcaru' ? 'round' : 'sharp', tier: 3, skin: id }); }
   return { BODIES: BODIES, TONES: TONES, OPEN_TONES: OPEN_TONES, IRISES: IRISES, BEARDS: BEARDS, BUILDS: BUILDS, FACE_AXES: FACE_AXES, FACES: FACES, TITLES: TITLES, titleMap: titleMap, HAIR: HAIR, HAIR_COLORS: HAIR_COLORS, EYES: EYES, SLOTS: SLOTS,
-    TIERS: TIERS, COLORS: COLORS, PARTS: PARTS, HAS: HAS, lookColors: lookColors, wearOf: wearOf, IDLES: IDLES, idleOf: idleOf, SKINS: SKINS, GEAR: GEAR, skinMap: skinMap, gearMap: gearMap, DEFAULT: DEFAULT,
+    tierLabel: tierLabel, TIERS: TIERS, COLORS: COLORS, PARTS: PARTS, HAS: HAS, lookColors: lookColors, wearOf: wearOf, IDLES: IDLES, idleOf: idleOf, SKINS: SKINS, GEAR: GEAR, skinMap: skinMap, gearMap: gearMap, DEFAULT: DEFAULT,
     tierFor: tierFor, STEPS: STEPS, rankOf: rankOf, colorsOpen: colorsOpen, sanitize: sanitize, specFor: specFor, rival: rival, toneHex: function(id){ for (var i = 0; i < TONES.length; i++) if (TONES[i].id === id) return TONES[i].hex; return TONES[0].hex; } };
 });

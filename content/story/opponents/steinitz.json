@@ -3,14 +3,14 @@
   "chapter": 8,
   "based_on": "Wilhelm Steinitz (1836-1900)",
   "rating": 1550,
-  "name": "Wilhelm Position",
-  "title": "The God Pawn",
+  "name": "Wilhelm Brandt",
+  "title": "The First Theorist",
   "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
   "quirks": [
-    "Insists his weird openings are 'the correct way' and nobody else understands positional play",
+    "Believes his unusual openings are correct, and can explain why at length",
     "Refuses to play anything that has not been properly prepared in his theory book",
-    "Claims he could give God a pawn and the move, and still win",
-    "Treats every pawn move like a doctoral thesis defense"
+    "Is said to have offered God a pawn and the move",
+    "Treats every pawn move like a doctoral thesis"
   ],
   "lore": [
     "The real player was the first official world champion and turned positional play into a formal theory.",
@@ -40,12 +40,12 @@
       "Every move must be justified. I am justifying this one. And this one. And this one.",
       "You are playing too fast. Positional play requires thought. And a book."
     ],
-    "catchphrase": ["POSITIONAL PLAY!", "THE THEORY DEMANDS IT!", "GIVE GOD A PAWN!"]
+    "catchphrase": ["Every move must have a reason.", "The theory demands it."]
   },
   "unlock": {
     "type": "gear",
     "id": "steinitz-position-theory",
-    "name": "Position Theory Book",
-    "pitch": "A thick theory book filled with positional principles, dog-eared and annotated in every margin."
+    "name": "The Theory Book",
+    "pitch": "A thick book of positional principles, annotated in every margin."
   }
 }

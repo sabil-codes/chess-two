@@ -3,19 +3,19 @@
   "chapter": 8,
   "based_on": "Paul Morphy (1837-1884)",
   "rating": 1500,
-  "name": "Paul OperaPhy",
-  "title": "The Opera Ghost",
+  "name": "Paul Beaumont",
+  "title": "The Opera Box",
   "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
   "quirks": [
     "Retired at the peak of his career and now treats every game like a brief social call",
-    "Plays the Opera Game from memory, complete with sound effects",
-    "Claims he once beat eight opponents blindfolded while reading a novel",
-    "Gets bored mid-game and starts doing magic tricks with the pieces"
+    "Knows the Opera Game by heart and hums the overture that goes with it",
+    "Once played eight opponents blindfold, and found it restful",
+    "Checks the time between moves, in case the second act has started"
   ],
   "lore": [
     "The real player swept through Europe's best players in 1858 and then retired from competitive chess while still very young.",
     "His famous Opera Game was played in a box at the Paris Opera during a live performance.",
-    "He played blindfold against eight opponents simultaneously, winning every game."
+    "He played blindfold against eight opponents simultaneously."
   ],
   "look": {
     "body": "m",
@@ -40,12 +40,12 @@
       "I used to play eight games at once. Blindfolded. With one hand. And a glass of champagne.",
       "You know, I once retired after one season. Best decision I ever made."
     ],
-    "catchphrase": ["A BEAUTIFUL GAME!", "THE CURTAIN RISES!", "ENOUGH CHESS, LET US DANCE!"]
+    "catchphrase": ["A beautiful game.", "The curtain rises."]
   },
   "unlock": {
     "type": "emote",
     "id": "morphy-opera-bow",
     "name": "Opera Bow",
-    "pitch": "Your avatar bows dramatically as if at the Paris Opera, with imaginary curtain calls."
+    "pitch": "A deep, unhurried bow, as if from a box at the Paris Opera."
   }
 }

@@ -191,7 +191,7 @@
       "premium": {
         "type": "emote",
         "id": "emotes-salty",
-        "name": "Salty Emotes",
+        "name": "Reaction Emotes",
         "existing": true
       }
     },

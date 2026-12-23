@@ -3,13 +3,13 @@
   "chapter": 7,
   "based_on": "Francois-Andre Danican Philidor (1726-1795)",
   "rating": 1200,
-  "name": "Andre Pawnidor",
+  "name": "Andre Delacour",
   "title": "Composer of Pawns",
   "parody_note": "A comic parody inspired by someone from chess history. Made-up name, made-up lines: not the real person, and nothing here is a claim about them.",
   "quirks": [
     "Conducts his pawns with a baton",
     "Writes an opera between games and occasionally during",
-    "Cries if a pawn is lost without good reason"
+    "Grieves for every pawn lost without good reason"
   ],
   "lore": [
     "In 1749 he wrote of the pawns: \"ils sont l'ame des Echecs\", they are the soul of chess.",
@@ -68,6 +68,6 @@
     "type": "kit",
     "id": "philidor-choir",
     "name": "Pawn Choir",
-    "pitch": "Eight pawns with tiny open mouths. They hum when you win."
+    "pitch": "Eight carved pawns in the pose of a choir. They hum quietly when you win."
   }
 }

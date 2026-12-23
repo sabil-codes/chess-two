@@ -3,14 +3,14 @@
   "chapter": 10,
   "based_on": "Aron Nimzowitsch (1886-1935)",
   "rating": 2050,
-  "name": "Aron Grumpowitsch",
+  "name": "Aron Kessler",
   "title": "The Overprotector",
   "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
   "quirks": [
     "Protects every piece at least twice, including pieces nobody is attacking",
-    "Treats a blockade as a personality, a hobby and a dinner plan",
+    "Believes a good blockade can solve almost anything",
     "Takes great offence at moves you have not made yet",
-    "Carries his own theory book and quotes it at you mid-game"
+    "Carries his own theory book and quotes it during the game"
   ],
   "lore": [
     "The real player wrote a famous theory book and championed blockading pawns and overprotecting key squares.",
@@ -40,12 +40,12 @@
       "You are threatening to move. The threat is worse than the move.",
       "I am overprotecting this square. And that one. And that one."
     ],
-    "catchphrase": ["OVERPROTECT EVERYTHING!", "Blockade! Blockade!", "Prophylaxis is a lifestyle."]
+    "catchphrase": ["Blockade! Blockade!", "Prophylaxis is a lifestyle."]
   },
   "unlock": {
     "type": "emote",
     "id": "nimzowitsch-table-stand",
-    "name": "Table Stand",
-    "pitch": "Your avatar climbs onto the table and shakes a fist at the sky after a loss."
+    "name": "An Appeal to the Heavens",
+    "pitch": "Your avatar looks up and asks the ceiling for an explanation after a loss."
   }
 }

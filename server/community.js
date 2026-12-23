@@ -139,7 +139,7 @@ const HANDLE_A = ['quiet','rapid','silent','lucky','clever','sneaky','frosty','c
 const HANDLE_N = ['knight','rook','pawn','queen','fox','otter','gambit','castle','falcon','tiger','comet','mango','panda','raven','wolf','owl','orbit','puck','lynx','badger','koala','penguin','shark','fork','pin','tempo','zugzwang','endgame','storm','spark'];
 const PERSONA_A = ['laid-back','competitive','chatty','focused','friendly','late-night','weekend','methodical','aggressive','patient','cheerful','dry-humoured','curious','stubborn','easygoing'];
 const PERSONA_R = ['student','software developer','nurse','teacher','retired engineer','barista','grad student','designer','accountant','high schooler','club chess player','shift worker','musician','parent of two','lawyer'];
-const PERSONA_L = ['loves knight forks','plays fast and loose','hates losing the queen','likes long diagonal shots','grinds endgames','experiments with boosts','studies openings','talks a little trash, nicely','is learning the angles','trusts rooks above all','plays between classes','likes quiet positional games','goes for early attacks','is on a winning streak lately','always says glhf'];
+const PERSONA_L = ['loves knight forks','plays fast and loose','hates losing the queen','likes long diagonal shots','grinds endgames','experiments with boosts','studies openings','enjoys a friendly rivalry','is learning the angles','trusts rooks above all','plays between classes','likes quiet positional games','goes for early attacks','is on a winning streak lately','always says glhf'];
 
 const AVATAR_COUNT = 38; // matches the avatar list in server/auth.js
 const GEO_COL = ['amber','teal','emerald','sky','crimson','violet','gold','cyan','steel','indigo','bronze','rose','obsidian','solar','jade','coral'];

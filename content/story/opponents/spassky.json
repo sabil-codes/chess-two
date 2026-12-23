@@ -3,15 +3,14 @@
   "chapter": 11,
   "based_on": "Boris Spassky (1937-2025)",
   "rating": 2350,
-  "name": "Boris Spaaswell",
-  "title": "The Relaxed Universal",
+  "name": "Boris Andreyev",
+  "title": "The Universal Player",
   "parody_note": "A comic parody inspired by a chess player from history. Made-up name, made-up lines: not the real person, and nothing here is a claim about him.",
   "quirks": [
-    "Plays tennis between moves, claiming it warms up the knight",
-    "Stands and applauds brilliant opponent moves even when losing badly",
+    "Comes straight from the tennis court, racket and all",
+    "Stands and applauds a brilliant move, even when it beats him",
     "Treats every game like a friendly match, never raising his voice",
-    "Wears a crisp white shirt to every game, even in the rain",
-    "Says good game after every exchange, including checks"
+    "Says good game and means it"
   ],
   "lore": [
     "Known as a relaxed, universal player who was also a keen tennis fan.",
@@ -66,6 +65,6 @@
     "type": "emote",
     "id": "spassky-stand-applaud",
     "name": "Gentleman's Applause",
-    "pitch": "Your avatar stands up from the chair and applauds the board after a loss."
+    "pitch": "Your avatar stands up and applauds the board after a loss."
   }
 }

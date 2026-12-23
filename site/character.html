@@ -105,7 +105,7 @@
   <div class="stack rise cc-intro" style="--gap:8px">
     <span class="eyebrow">Your avatar</span>
     <h1 class="title">Avatar creator</h1>
-    <p class="muted">Your avatar stands beside your board in every game. Win online and its clothes get better, from a shivering Chud all the way up.</p>
+    <p class="muted">Your avatar stands beside your board in every game. Win online and it earns better clothes, from Novice all the way to Immortal.</p>
   </div>
 
   <div class="card climb" id="climb" aria-live="polite"></div>
@@ -205,7 +205,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
     moves: ['Moves', () => { const can = C.allowedEmotes(perks, spec.skin);
       return field('How you stand', opts([btn('idle', '', 'With the outfit')].concat(A.IDLES.map(i => btn('idle', i.id, esc(i.name), { lock: lockTier(i.tier) })))))
         + field('Emotes', opts(C.EMOTES.filter(e => e.perk !== 'costume' || C.costumeMap[spec.skin]).map(e => `<button type="button" data-e="${esc(e.id)}" class="${can.includes(e.id) ? '' : 'locked'}"${can.includes(e.id) ? '' : ' title="In the Shop"'}>${e.icon} ${esc(e.label)}</button>`)), 'Tap one to see it. You send them from beside the board.'); }],
-    gear: ['Gear', () => field('Skins', opts([btn('skin', '', 'None')].concat(A.SKINS.map(k => btn('skin', k.id, esc(k.name), { lock: own('skin-' + k.id) ? '' : `In the Shop for ${k.price} Coins` })))), 'A skin replaces the whole outfit, face and hair included.')
+    gear: ['Gear', () => field('Skins', opts([btn('skin', '', 'None')].concat(A.SKINS.filter(k => !k.parody || C2.extra('rivals') || own('skin-' + k.id)).map(k => btn('skin', k.id, esc(k.name), { lock: own('skin-' + k.id) ? '' : `In the Shop for ${k.price} Coins` })))), 'A skin replaces the whole outfit, face and hair included.')
         + A.SLOTS.map(slot => field(slot === 'pet' ? 'Pet' : label(slot), opts([btn('gear.' + slot, '', 'None')].concat(A.GEAR.filter(g => g.slot === slot).map(g => btn('gear.' + slot, g.id, esc(g.name), { lock: own('gear-' + g.id) ? '' : g.pass ? 'A Battle Pass reward' : `In the Shop for ${g.price} Coins` })))))).join('')
         + '<p class="muted" style="font-size:13px;margin-top:14px">Try anything on here. Get it in the <a href="/shop#perks">Shop</a> to wear it in games.</p>'],
     title: ['Title', () => `<div class="cc-titles"><button type="button" data-k="title" data-v="" aria-pressed="${String(!spec.title)}"><b>No title</b><small>Just your name and tier.</small></button>${A.TITLES.map(t => { const k = titles[t.id] || { n: 0, need: 0, won: false }; return `<button type="button" data-k="title" data-v="${esc(t.id)}" class="${k.won ? '' : 'no'}" aria-pressed="${String(spec.title === t.id)}"><b>${esc(t.name)}</b><small>${esc(t.how)}</small><span>${k.won ? 'Won' : k.need > 1 ? `${k.n} / ${k.need}` : 'Not yet'}</span></button>`; }).join('')}</div>`]

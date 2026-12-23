@@ -85,7 +85,7 @@ There is no build step and no bundler. Vanilla JS, Canvas 2D, no frameworks. No 
 ## Perks, Board Buddies, intros and parody characters (v4)
 
 - `site/perks.js`: perks sold for Coins: emote packs, game-start intros, boards (`board-<id>`), avatar skins (`skin-<id>`), gear (`gear-<id>`) and bundles (`items`: perk ids or `kit:<id>`; the price shrinks by what you own). Server: `server/shop.js` (`/api/shop/perks`, `/api/shop/perks/buy`, `/api/shop/intro`, `/api/shop/board`, `/api/me/buddy`), migrations 009 (`owned_perks`, `users.buddy`, `users.equipped_intro`) and 010 (`users.equipped_board`).
-- `site/avatars.js`: the avatar data (bodies, tones, hair, tiers, skins, gear) and `sanitize()`; everyone starts as a Chud and tiers unlock by online wins (`tierFor(wins)`). Every skin tone is open. See "Avatar tiers and the character creator" at the end. `site/avatar3d.js` builds the 3D avatar (`build(THREE, spec, avatars)`, `pose(name, t, time)`) and `createStage()` draws one into a 2D canvas. `site/boards.js`: board themes (2D felt and decor, 3D `b3` colours).
+- `site/avatars.js`: the avatar data (bodies, tones, hair, tiers, skins, gear) and `sanitize()`; everyone starts as a Novice and tiers unlock by online wins (`tierFor(wins)`). Every skin tone is open. See "Avatar tiers and the character creator" at the end. `site/avatar3d.js` builds the 3D avatar (`build(THREE, spec, avatars)`, `pose(name, t, time)`) and `createStage()` draws one into a 2D canvas. `site/boards.js`: board themes (2D felt and decor, 3D `b3` colours).
 - `site/characters.js`: the emotes (`EMOTES`, `allowedEmotes`), the parody characters (`COSTUMES`, `PARODY_NOTE`) and the older 2D character drawing. Simulated players get an avatar from `avatars.js specFor(username, tier)` and the basic emotes, never a parody skin. No piercings or earrings anywhere (Yasseen's rule).
 - `site/parody-lines.js`: what Magnum Carlton, Checkcaru Nikimura and Danny Hammer say. They are comic parody: invented names, cartoon looks drawn in code, jokes about public personas only, nothing stated as real misconduct, never a claim to be human. `test/parody-lines.test.js` checks every line; the in-game note is `PARODY_NOTE`.
 - `site/intros.js`: game-start intros; each ends (k = 1) on the board with every piece in place. `node tools/v4-smoke.js` checks every intro and the 2D character drawing without a browser; `test/avatars3d.test.js` builds every 3D avatar and pose.
@@ -361,7 +361,7 @@ Board units are squares: 0..8 on both axes, white at the bottom (y 6.5 / 7.5).
 - `node tools/offline.js off | on | status` switches it for everybody at once, without a restart. Off makes browsers delete the worker and everything saved.
 
 ## Avatar tiers and the character creator (Dec 22)
-- Seven tiers by online wins, kept forever: Chud 0, Normie 1, Challenger 5, Master 15, Grandmaster 40, Legend 100, Immortal 250, each with
+- Seven tiers by online wins, kept forever: Novice 0, Club Player 1 (Chud and Normie until Dec 22; model and picture files keep those names), Challenger 5, Master 15, Grandmaster 40, Legend 100, Immortal 250, each with
   divisions III, II, I (`STEPS`, `rankOf(wins)` in site/avatars.js). Each division opens a colour set. Never sold and never lost. It is a
   different thing from the seasonal ladder (server/ladder.js, tiers named after pieces): do not mix the names.
 - server/tiers.js: `winsOf` (at most 3 counted wins a day against the same opponent, from the day migration 030 ran), the 12 titles and
@@ -513,3 +513,13 @@ Squareless chess with eras, mobs, kits, grapples and cutscenes on top. Not rated
 - A report keeps what the reported player wrote to the reporter lately, and nothing else happens by itself. An admin reads them at /reports or with `node tools/admin.js reports`.
 - One tap on Challenge sends what the player last picked on the Friends page, and until they pick, unrated turn-based. It is kept in the browser (`squareless-quick`).
 - New columns or tables about people: also remove them in `delete-account` (tools/admin.js) and say so in site/privacy.html. Tests: test/people.test.js.
+## Tone and Extras (Dec 22, Yasseen's ask): plain words in plain view, jokes behind one door
+- Anything ironic, satirical or slangy is either rewritten, removed, or an extra. `/extras` (site/extras.html) is the only page that offers it, linked once,
+  in the footer. Never mention an extra on the home, Play or Shop front pages or in the menus (test/extras.test.js). Direct links keep working.
+- Three choices, kept on the device in localStorage `squareless-extras`: `rivals` (the parody characters on Play, in the Shop, and their story round), `jokes`
+  (joke lines after a game, while waiting, under Shop items) and `tiers` (Chud and Normie as names). Ask with `C2.extra(k)`; the game page has its own `extra(k)`.
+- A parody skin that a player already owns always shows for them. `?rival=<id>` works without the choice, and is then not remembered.
+- Tier names: site/avatars.js TIERS. A label from the server goes through `ChessTwoAvatars.tierLabel()` before it is shown.
+- `bits/tips.json` holds plain, true tips and shows for everyone; the other `bits` are jokes. The inside of Deep Fried Chess keeps its own tone.
+- New words: say the plain thing, no slang, no shouting, no joke at the player's expense. A character may be dry or warm, never sneering.
+- Simulated players never wear a parody skin, and their canned chat has no slang. The honest answer to "are you a bot?" stays exactly as it is.

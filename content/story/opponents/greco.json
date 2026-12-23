@@ -3,7 +3,7 @@
   "chapter": 7,
   "based_on": "Gioachino Greco (c. 1600-1634)",
   "rating": 1150,
-  "name": "Gioachino Gotcha",
+  "name": "Gioachino Marino",
   "title": "The Travelling Trapsmith",
   "parody_note": "A comic parody inspired by someone from chess history. Made-up name, made-up lines: not the real person, and nothing here is a claim about them.",
   "quirks": [
@@ -67,7 +67,7 @@
   "unlock": {
     "type": "emote",
     "id": "greco-gotcha",
-    "name": "Gotcha",
-    "pitch": "A little bow, a big grin, and your pawn is gone."
+    "name": "The Trapsmith's Bow",
+    "pitch": "A small, courteous bow after a trap has worked."
   }
 }
