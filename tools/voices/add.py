@@ -23,6 +23,16 @@ V = {
  'story-zero': ('af_nicole', 'bf_emma', .5, .92, 1.06), 'story-coach': ('hf_alpha', 'bf_emma', .55, 1.02, 1), 'story-guest': ('af_sky', 'am_liam', .55, 1.1, 1.03)}
 _k = None
 
+def voice(who):
+    # the first cast has no entry above: the blend render.py picks for them
+    if who in V: return V[who]
+    old = sys.argv; sys.argv = ['render.py'] + [''] * 5; sys.path.insert(0, HERE)
+    try: import render
+    finally: sys.argv = old
+    site = json.load(open(os.path.join(HERE, '..', '..', 'content', 'site.json')))
+    (a, wa), (b, _), _, speed = render.voice_for(who, site['story'].get('voices', {}).get(who.replace('story-', ''), 'en-GB'))
+    return a, b, wa, speed, 1
+
 def job(a):
     global _k
     line, model, voices = a
@@ -32,7 +42,7 @@ def job(a):
         from kokoro_onnx import Kokoro
         so = ort.SessionOptions(); so.intra_op_num_threads = 1
         _k = Kokoro.from_session(ort.InferenceSession(model, so, providers=['CPUExecutionProvider']), voices)
-    v1, v2, w, speed, pitch = V[line['who']]
+    v1, v2, w, speed, pitch = voice(line['who'])
     style = w * _k.get_voice_style(v1) + (1 - w) * _k.get_voice_style(v2)
     audio, sr = _k.create(line['text'], voice=style, speed=speed / pitch, lang='en-us' if v1[0] == 'a' else 'en-gb')
     audio = np.asarray(audio, dtype=np.float32); dur = len(audio) / sr; words = max(1, len(line['text'].split()))
@@ -50,7 +60,6 @@ def save(add): # read again just before writing, so nothing already there is los
 
 if __name__ == '__main__':
     lines, model, voices = sys.argv[1:4]; todo = [l for l in json.load(open(lines)) if l['key'] not in index()[1]]
-    unknown = sorted({l['who'] for l in todo} - set(V)); assert not unknown, f'no voice chosen for {unknown}'
     done, bad = {}, []
     with ProcessPoolExecutor(int(sys.argv[4]) if len(sys.argv) > 4 else 3) as ex:
         for i, f in enumerate(as_completed([ex.submit(job, (l, model, voices)) for l in todo]), 1):
