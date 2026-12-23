@@ -742,8 +742,8 @@
   var BACK_YAW = Math.PI - .55;
 
   // The first drawing of a scene stops the page while shaders are built and pictures go to the graphics card. This does all of
-  // it before that drawing: in pieces of a few milliseconds (one new shader at most), each sent only when the card is done with the one before, and at
-  // the end one drawing that nobody sees. The page goes on meanwhile.
+  // it before that drawing: in pieces of a few milliseconds (one new shader at most), each sent only when the card is done with the one
+  // before, and at the end one drawing that nobody sees. The page goes on meanwhile.
   // list: [{ o: object, scene: whose lights and room count, cam, as: function(run) that sets the renderer up as the drawing will,
   // draw: true to draw it once unseen }]. Resolves when all is built, after 12 seconds at the latest (then the drawing does the rest).
   function prepare(T, renderer, list){
@@ -881,7 +881,7 @@
       if (first) hot.set(av, H = { done: false, again: new Map() });
       H.again.set(ctx, later(ctx, function(){ if (want.get(ctx) === av) stage.draw(ctx, w, h, av, o); })); // a page that draws only once gets its picture too
       if (first) lit.then(function(){ shadowed(av, true); return prepare(T, renderer, [av.root, catcher, shadow].map(function(q){ return { o: q, scene: scene, cam: cam, draw: q === av.root, as: function(run){
-        var c = key.castShadow, v = spots.map(function(L){ return L.visible; }), up = av.root.parent; alone(); if (up !== scene) scene.add(av.root); catcher.visible = shadow.visible = true;
+        var c = key.castShadow, v = spots.map(function(L){ return L.visible; }), up = av.root.parent; alone(); if (up !== scene) scene.add(av.root); catcher.visible = shadow.visible = true; cam.position.set(0, .6, 2.45); cam.lookAt(0, .5, 0);
         try { run(); } finally { if (up !== scene){ scene.remove(av.root); if (up) up.add(av.root); } key.castShadow = c; spots.forEach(function(L, i){ L.visible = v[i]; }); } } }; })); })
         .catch(function(){}).then(function(){ H.done = true; var fs = Array.from(H.again.values()); H.again.clear(); fs.forEach(function(f){ try { f(); } catch (e) {} }); });
       if (!shown.get(ctx)) (PICS || (PICS = pictureStage())).draw(ctx, w, h, av, Object.assign({}, o, { late: function(){ return !shown.get(ctx); } }));
