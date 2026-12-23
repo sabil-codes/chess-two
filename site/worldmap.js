@@ -108,7 +108,7 @@
         for (let x = step / 2; x < W; x += step){
           const lon = x / W * 360 - 180;
           if (!isLand(lon, lat)) continue;
-          g.fillStyle = 'rgba(145,162,155,.24)';
+          g.fillStyle = 'rgba(141,153,166,.24)';
           g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
         }
       }

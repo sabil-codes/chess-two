@@ -5,7 +5,7 @@
 - `site/art/chapters/` first-board, shah-of-shahs, caliphs-court, silk-road-cousins, castles-and-monks, mad-queen, soul-of-chess,
   thinking-machines, everybodys-game and the-vault: frames of the story's own 3D scenes (`site/story/sets.js`), made in code.
 - `site/icons/mark.svg`, `site/icons/favicon.svg`, the menu icons, chess silhouettes and emblems in `site/site.js`: drawn by hand for this site.
-- `site/icons/share.png`: lettering in Chakra Petch (SIL Open Font License 1.1), the site's own font.
+- `site/icons/share.png`: lettering in Geist (SIL Open Font License 1.1), the site's own font.
 - `site/icons/flags.webp`: made from flag-icons 7 (https://github.com/lipis/flag-icons), under this licence:
 
   The MIT License (MIT). Copyright (c) 2013 Panayiotis Lipiridis

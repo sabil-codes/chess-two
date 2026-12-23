@@ -32,7 +32,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(() => {
       const n = map.n, s = 8 / n * U;
       for (let v = 0; v < n; v++) for (let u = 0; u < n; u++){ const d = map.w[v * n + u] - map.b[v * n + u]; if (!d) continue; const a = Math.min(.5, .14 + Math.abs(d) * .11); ctx.fillStyle = d > 0 ? `rgba(239,227,189,${a})` : `rgba(8,14,30,${a + .12})`; ctx.fillRect(u * s, v * s, s + .6, s + .6); }
     }
-    ctx.fillStyle = 'rgba(240,236,220,.5)'; ctx.font = `600 ${Math.max(9, U * .17)}px "Chakra Petch",sans-serif`;
+    ctx.fillStyle = 'rgba(240,236,220,.5)'; ctx.font = `600 ${Math.max(9, U * .17)}px "Geist",sans-serif`;
     if (B.flip){ ctx.save(); ctx.translate(8 * U, 8 * U); ctx.rotate(Math.PI); } // the letters stay upright
     for (let i = 0; i < 8; i++){ const n = B.flip ? 7 - i : i; ctx.textAlign = 'right'; ctx.fillText('abcdefgh'[n], (i + .98) * U, 7.95 * U); ctx.textAlign = 'left'; ctx.fillText(String(8 - n), .04 * U, (i + .2) * U); }
     if (B.flip) ctx.restore();

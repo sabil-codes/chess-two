@@ -93,16 +93,16 @@
   }
 
   // ---------- the cards ----------
-  const CSS = `.sqc{position:fixed;z-index:60;right:20px;top:76px;width:min(340px,calc(100vw - 24px));display:grid;gap:10px;pointer-events:none;font:500 15px/1.4 "Chakra Petch",system-ui,sans-serif;color:#e3eae6}
-.sqc-c{pointer-events:auto;background:#16211e;border:1px solid rgba(212,166,64,.6);border-radius:16px;padding:14px 16px;box-shadow:0 20px 50px -16px rgba(0,0,0,.8);display:grid;gap:10px;animation:sqc-in .28s ease-out both}
+  const CSS = `.sqc{position:fixed;z-index:60;right:20px;top:76px;width:min(340px,calc(100vw - 24px));display:grid;gap:10px;pointer-events:none;font:500 15px/1.4 "Geist",system-ui,sans-serif;color:#e1e6ec}
+.sqc-c{pointer-events:auto;background:#151a22;border:1px solid rgba(212,166,64,.6);border-radius:16px;padding:14px 16px;box-shadow:0 20px 50px -16px rgba(0,0,0,.8);display:grid;gap:10px;animation:sqc-in .28s ease-out both}
 @keyframes sqc-in{from{opacity:0;transform:translateY(-8px)}}
 .sqc-t{display:flex;gap:11px;align-items:center;min-width:0}.sqc-t>div{min-width:0;flex:1}
 .sqc-n{display:block;font-weight:700;font-size:17px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sqc-n i{font-style:normal;font-weight:600;color:#f1c96a;font-variant-numeric:tabular-nums}
-.sqc-w{display:block;color:#a9b8b1;font-size:14px}.sqc-w b{color:#e3eae6;font-weight:600}.sqc-w time{font-variant-numeric:tabular-nums;white-space:nowrap}
-.sqc-e{font-size:13.5px;color:#a9b8b1;margin:0}.sqc-e:empty{display:none}
+.sqc-w{display:block;color:#a5b0bc;font-size:14px}.sqc-w b{color:#e1e6ec;font-weight:600}.sqc-w time{font-variant-numeric:tabular-nums;white-space:nowrap}
+.sqc-e{font-size:13.5px;color:#a5b0bc;margin:0}.sqc-e:empty{display:none}
 .sqc-b{display:flex;gap:8px;flex-wrap:wrap}
-.sqc-b button,.sqc-b a{flex:1 1 auto;font:600 15px/1.1 "Chakra Petch",system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:11px;border:1px solid rgba(227,234,230,.2);background:rgba(227,234,230,.06);color:#e3eae6;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap}
-.sqc-b button:hover,.sqc-b a:hover{border-color:rgba(227,234,230,.45)}.sqc-b .go{background:linear-gradient(180deg,#f1c96a,#d1a23a);color:#1b1408;border-color:transparent}
+.sqc-b button,.sqc-b a{flex:1 1 auto;font:600 15px/1.1 "Geist",system-ui,sans-serif;min-height:44px;padding:0 14px;border-radius:11px;border:1px solid rgba(225,230,236,.2);background:rgba(225,230,236,.06);color:#e1e6ec;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap}
+.sqc-b button:hover,.sqc-b a:hover{border-color:rgba(225,230,236,.45)}.sqc-b .go{background:linear-gradient(180deg,#f1c96a,#d1a23a);color:#1b1408;border-color:transparent}
 .sqc-b button:disabled{opacity:.5;cursor:default}.sqc :focus-visible{outline:2px solid #f1c96a;outline-offset:2px}
 .sqc-say{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 @media (max-width:640px){.sqc{left:12px;right:12px;top:68px;width:auto}}

@@ -9,7 +9,7 @@
 //   ways(caps, sound)  the order in which to try the ways of making the file, from what the browser can do (see capabilities)
 ;(function(root){
   'use strict';
-  const FPS = 30, RATE = 48000, FONT = '"Chakra Petch",system-ui,-apple-system,"Segoe UI",sans-serif';
+  const FPS = 30, RATE = 48000, FONT = '"Geist",system-ui,-apple-system,"Segoe UI",sans-serif';
   const GL = { k: '\u265A', q: '\u265B', r: '\u265C', b: '\u265D', n: '\u265E', p: '\u265F' };
   const GFONT = '"Segoe UI Symbol","Apple Symbols","DejaVu Sans","Noto Sans Symbols 2",serif';
   const BASE = (function(){ try { const s = document.currentScript && document.currentScript.src; if (s) return s.replace(/clip-video\.js(\?.*)?$/, ''); } catch (e) {} return '/'; })();
@@ -62,7 +62,7 @@
   async function scene(job, W, H){
     const K = C(), P = K.plan(job.tape, job.list, { me: job.me, game: job.game, fight: 1.8 }), out = canvasOf(W, H), x = out.getContext('2d', { alpha: false }), S = W / 720;
     const them = job.me === 'w' ? 'b' : 'w';
-    try { await within(document.fonts.load('700 40px "Chakra Petch"'), 1500); } catch (e) {}
+    try { await within(document.fonts.load('700 40px "Geist"'), 1500); } catch (e) {}
     if (!root.C2LITE) try { await need('THREE', 'vendor/three.min.js'); await need('ChessTwoBoard3D', 'board3d.js'); } catch (e) {}
     let view = null; const T = root.THREE;
     if (T && root.ChessTwoBoard3D && root.ChessTwoBoard3D.clips) try { view = root.ChessTwoBoard3D.create(document.createElement('div'), { size: { width: W, height: H }, surface: 1024 }); } catch (e) { view = null; }

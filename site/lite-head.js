@@ -92,16 +92,18 @@
   var css = d.createElement('style');
   css.textContent =
     // the switch at the top of every page: part of the page the server sends, so it is there before any script
-    '.lite-bar{display:flex;justify-content:flex-end;height:32px;padding:0 max(12px,calc(50% - 680px));background:#090f0d;border-bottom:1px solid rgba(226,234,229,.07)}' +
-    '.lite-top{display:inline-flex;align-items:center;gap:8px;flex:none;height:32px;padding:0 6px;border:0;border-radius:8px;background:none;box-shadow:none;color:#a9b8b1;font:500 13px/1 "Chakra Petch",system-ui,sans-serif;white-space:nowrap;cursor:pointer}' +
-    '.lite-top:hover{color:#e9efeb}.lite-top:focus-visible{outline:2px solid #e2b850;outline-offset:-2px}' +
-    '.lite-top i{position:relative;width:26px;height:14px;border-radius:9px;background:rgba(226,234,229,.2)}.lite-top i::after{content:"";position:absolute;left:2px;top:2px;width:10px;height:10px;border-radius:50%;background:#c9d4ce}' +
+    '.lite-bar{display:flex;justify-content:flex-end;height:30px;padding:0 max(12px,calc(50% - 680px));background:#090b0f}' +
+    // wider than a phone it lies over the right end of the top bar (site.css .topbar), and keeps the bar's place until site.js has built it
+    '@media (min-width:641px){.lite-bar{position:sticky;top:0;z-index:21;height:60px;align-items:center;padding:0 max(20px,calc(50% - 680px));background:#0b0e13;border-bottom:1px solid rgba(224,230,236,.09)}.lite-bar:has(+ .topbar){margin-bottom:-60px;background:none;border-color:transparent;pointer-events:none}.lite-bar .lite-top{pointer-events:auto}}' +
+    '.lite-top{display:inline-flex;align-items:center;gap:8px;flex:none;height:32px;padding:0 6px;border:0;border-radius:8px;background:none;box-shadow:none;color:#9ba6b4;font:500 13px/1 "Geist",system-ui,sans-serif;white-space:nowrap;cursor:pointer}' +
+    '.lite-top:hover{color:#e8ecf1}.lite-top:focus-visible{outline:2px solid #e2b850;outline-offset:-2px}' +
+    '.lite-top i{position:relative;width:26px;height:14px;border-radius:9px;background:rgba(224,230,236,.2)}.lite-top i::after{content:"";position:absolute;left:2px;top:2px;width:10px;height:10px;border-radius:50%;background:#c6ced7}' +
     'html.lite .lite-top i{background:#e2b850}html.lite .lite-top i::after{left:14px;background:#1b1408}' +
     'html.lite *,html.lite *::before,html.lite *::after{animation:none!important;transition:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;scroll-behavior:auto!important;will-change:auto!important}' +
     'html.lite body::before,html.lite .backdrop,html.lite .ov-rain,html.lite .vs{display:none!important}' +
     // see-through panels were readable because of the blur behind them, so they are solid here
-    'html.lite .topbar,html.lite .tabbar,html.lite .sitebar{background:#0d1513!important}' +
-    'html.lite .card{background:#141f1c;box-shadow:none}html.lite .btn.primary,html.lite button.primary,html.lite .panel{box-shadow:none}' +
-    'html.lite h1,html.lite h1 em,html.lite h2{filter:none!important}';
+    'html.lite .topbar,html.lite .tabbar,html.lite .sitebar{background:#0b0e13!important}' +
+    'html.lite .card{background:#171d26;box-shadow:none}html.lite .btn.primary,html.lite button.primary,html.lite .panel{box-shadow:none}' +
+    'html.lite h1,html.lite h1 em,html.lite h2{filter:none!important}html.lite::view-transition-group(*),html.lite::view-transition-old(*),html.lite::view-transition-new(*){animation:none!important}';
   (d.head || root).appendChild(css);
 })(window, document);

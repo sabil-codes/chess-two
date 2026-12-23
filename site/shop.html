@@ -14,10 +14,10 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1210">
+<meta name="theme-color" content="#0b0e13">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
 <script src="/site.js" defer></script>
 <script src="/content-items.js" defer></script>
@@ -508,7 +508,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
         x.restore();
         if (speaks){ // the catchphrase, wrapped on the left
           const say = ps.say[p.id] || (ps.say[p.id] = PL.line(p.skin, 'catchphrase', p.id.length));
-          x.font = '600 16px "Chakra Petch",sans-serif'; x.textAlign = 'left'; x.fillStyle = '#f1c96a';
+          x.font = '600 16px "Geist",sans-serif'; x.textAlign = 'left'; x.fillStyle = '#f1c96a';
           let line = '', y = 40;
           for (const word of say.split(' ')){ if (x.measureText(line + word).width > W * .46 && line){ x.fillText(line.trim(), 16, y); line = ''; y += 22; } line += word + ' '; }
           x.fillText(line.trim(), 16, y);

@@ -6,7 +6,7 @@
   'use strict';
   var CSS = '.snd{display:grid;gap:12px;min-width:0}.snd-row{display:grid;grid-template-columns:64px 1fr 44px;gap:10px;align-items:center;font-size:14px}.snd-row input{width:100%;min-width:0;margin:0;accent-color:#c4952b;height:28px;background:transparent;box-shadow:none;border:0;padding:0}'
     + '.snd-row button{font:inherit;font-size:13px;padding:5px 0;width:44px;border-radius:8px;border:1px solid #ffffff2b;background:transparent;color:inherit;cursor:pointer}.snd-row button[aria-pressed="true"]{border-color:#c4952b;color:#e8c878}.snd-row.off input{opacity:.35}'
-    + '.snd-pop{position:absolute;z-index:70;width:min(300px,calc(100vw - 24px));box-sizing:border-box;padding:16px;border-radius:12px;background:#15201c;color:#f2eee2;border:1px solid #ffffff22;box-shadow:0 14px 40px #0009}';
+    + '.snd-pop{position:absolute;z-index:70;width:min(300px,calc(100vw - 24px));box-sizing:border-box;padding:16px;border-radius:12px;background:#141921;color:#f2eee2;border:1px solid #ffffff22;box-shadow:0 14px 40px #0009}';
   var ROWS = [['Music', function(){ return root.SquarelessMusic; }], ['Sounds', function(){ var S = root.SquarelessSfx; return S && { on: function(){ return !S.muted(); }, setOn: function(v){ S.setMuted(!v); }, volume: S.volume, setVolume: S.setVolume }; }], ['Voices', function(){ return root.SquarelessVoices; }]];
   function mount(el){
     var d = root.document; if (!el || el.querySelector('.snd')) return;

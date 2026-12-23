@@ -52,7 +52,7 @@ test('every script and style a page names is versioned, exists, and may be kept'
     assert.equal((await ask(s, w.C2V('/board3d.js'))).h['cache-control'], 'public, max-age=31536000, immutable');
     // our own font files, none of Google's servers
     assert.doesNotMatch(html, /fonts\.(googleapis|gstatic)/, p);
-    const font = /url\((\/fonts\/chakra-petch-latin-600\.woff2\?v=[0-9a-f]{10})\)/.exec(html);
+    const font = /url\((\/fonts\/geist-latin\.woff2\?v=[0-9a-f]{10})\)/.exec(html);
     const f = await ask(s, font[1]); assert.equal(f.status, 200); assert.match(f.h['cache-control'], /immutable/);
   }
   assert.match((await ask(s, '/jellybrawl/')).body.toString(), /googleapis\.com\/css2\?family=Fredoka/, 'other fonts keep their link');

@@ -18,12 +18,12 @@
 <meta name="claude:search" content="Squareless Chess is a continuous, physics-style chess game on a felt board: pieces are chess symbols you drag and launch along their chess lines, stopping at the first piece they touch and capturing enemies. Play turn-based with a chess clock or real-time with energy bars, against the computer or a friend on one screen. Every rule can be tuned. Play online with a friend by sharing a game code, and castle or take en passant with a quick reaction. Also known as kinetic chess, flick chess, or real-time chess.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap" rel="stylesheet">
 <script>if (/^https?:$/.test(location.protocol)) document.documentElement.classList.add('onsite'); // dark like the rest of the site</script>
 <style>
 :root{
-  --bg:#dce3de; --ink:#17201d; --muted:#53615b; --panel:#e9eee9; --line:rgba(23,32,29,.16);
-  --track:#c5cfc9; --felt:#2c4560; --brass:#b5861f; --hit:#d6452f; --rim:#4a3626; --field:#f6f8f6;
+  --bg:#dadfe5; --ink:#151a22; --muted:#53615b; --panel:#e8ebef; --line:rgba(21,26,34,.16);
+  --track:#c3cad2; --felt:#2c4560; --brass:#b5861f; --hit:#d6452f; --rim:#4a3626; --field:#f6f8f6;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
   padding-bottom:env(safe-area-inset-bottom,0px);
@@ -31,18 +31,18 @@
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --bg:#0f1715; --ink:#e3eae6; --muted:#8e9f98; --panel:#16211e; --line:rgba(227,234,230,.13);
-    --track:#25322e; --rim:#2e2219; --brass:#d1a23a; --field:#0f1715; color-scheme:dark;
+    --bg:#0e1218; --ink:#e1e6ec; --muted:#8a96a3; --panel:#151a22; --line:rgba(225,230,236,.13);
+    --track:#25322e; --rim:#2e2219; --brass:#d1a23a; --field:#0e1218; color-scheme:dark;
   }
 }
 /* (v4.5) on the website the game page is dark like every other page, whatever the system setting */
 :root[data-theme="dark"],html.onsite:not([data-theme="light"]){
-  --bg:#0f1715; --ink:#e3eae6; --muted:#8e9f98; --panel:#16211e; --line:rgba(227,234,230,.13);
-  --track:#25322e; --rim:#2e2219; --brass:#d1a23a; --field:#0f1715; color-scheme:dark;
+  --bg:#0e1218; --ink:#e1e6ec; --muted:#8a96a3; --panel:#151a22; --line:rgba(225,230,236,.13);
+  --track:#25322e; --rim:#2e2219; --brass:#d1a23a; --field:#0e1218; color-scheme:dark;
 }
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *,*::before,*::after{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Chakra Petch",system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif}
 .wrap{display:grid;grid-template-columns:auto 340px;gap:28px;justify-content:center;align-items:start;padding:20px;max-width:1160px;margin:0 auto}
 .arena{display:flex;flex-direction:column;gap:10px;width:min(calc(100vw - 410px),calc(100dvh - 140px),700px);min-width:280px}
 @media (max-width:860px){
@@ -133,7 +133,7 @@ body:not(.avs) .bar.top .bubble::after{bottom:auto;top:-6px;border-top-color:tra
 .caps{font-family:"Segoe UI Symbol","Apple Symbols","DejaVu Sans","Noto Sans Symbols 2",serif;font-size:18px;line-height:1;color:var(--muted);white-space:nowrap;overflow:hidden;max-width:150px}
 .track.flash{animation:flash .45s}
 @keyframes flash{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 3px var(--hit)}}
-.overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,20,17,.55);padding:16px}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,14,20,.55);padding:16px}
 .overlay[hidden]{display:none}
 .overlay[data-result=won] .card{border:1px solid rgba(241,201,106,.45)}
 .ov-pose{display:block;height:150px;width:auto;margin:-4px auto 8px;border-radius:12px}
@@ -150,7 +150,7 @@ body:not(.avs) .bar.top .bubble::after{bottom:auto;top:-6px;border-top-color:tra
 @media (prefers-reduced-motion:reduce){.ov-rain{display:none}}
 /* the battle start: VS splash with your opponent's entrance pose (overnight art), never in the way of a click */
 .vs{position:absolute;inset:0;z-index:8;pointer-events:none;display:grid;place-items:center;overflow:hidden}
-.vs .band{position:absolute;left:0;right:0;top:50%;height:120px;margin-top:-60px;background:rgba(11,18,16,.9);border:solid rgba(241,201,106,.35);border-width:1px 0;animation:vsfade 1.9s ease forwards}
+.vs .band{position:absolute;left:0;right:0;top:50%;height:120px;margin-top:-60px;background:rgba(11,14,18,.9);border:solid rgba(241,201,106,.35);border-width:1px 0;animation:vsfade 1.9s ease forwards}
 .vs .txt{position:relative;display:flex;align-items:center;gap:18px;font-weight:700;color:#fff;animation:vsfade 1.9s ease forwards}
 .vs .txt b{font-size:clamp(18px,3vw,28px)} .vs .txt i{font-style:normal;font-size:clamp(20px,3vw,28px);color:#f1c96a}
 .vs img{position:absolute;right:4%;bottom:0;height:78%;width:auto;animation:vsin 1.9s cubic-bezier(.2,.9,.2,1) forwards}
@@ -217,7 +217,7 @@ select:focus,input[type=text]:focus,textarea:focus{outline:none;border-color:var
 .fill{border-radius:99px;background:var(--brass);transition:width .12s linear}
 .card{border-radius:16px;padding:26px 28px;animation:cardIn .35s var(--ease)}
 @keyframes cardIn{from{opacity:0;transform:translateY(8px) scale(.98)}}
-.overlay{background:rgba(8,14,12,.66)}
+.overlay{background:rgba(8,10,14,.66)}
 .ranked{margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:14px;background:rgba(212,166,64,.05)}
 .ranked h2{margin-top:0}
 /* the website's top bar, shown only when the game runs on the website */
@@ -276,7 +276,7 @@ textarea{width:100%;height:120px;font-size:12px;font-family:ui-monospace,Menlo,C
 /* 3D board view (site/board3d.js): the WebGL canvas sits under the 2D canvas, which then only carries the HUD and takes input */
 #board{position:relative}
 .boardwrap canvas.b3d{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.boardwrap.v3d{background:#050b0a;box-shadow:0 0 0 5px #0b1716,0 24px 50px -30px rgba(0,0,0,.7)}
+.boardwrap.v3d{background:#06070a;box-shadow:0 0 0 5px #0c1016,0 24px 50px -30px rgba(0,0,0,.7)}
 .viewsw{display:inline-flex;flex:none;border:1px solid var(--line);border-radius:99px;overflow:hidden;background:var(--field)}
 .viewsw button{padding:3px 9px;font-size:12px;line-height:1.3;font-weight:700;letter-spacing:.05em;border:0;border-radius:0;background:transparent;color:var(--muted);box-shadow:none}
 .viewsw button:active{transform:none}
@@ -829,7 +829,7 @@ function drawBoard(){
   if (!FLAT) ctx.drawImage(boardLayer(),0,0,U*N,U*N);
   ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle = C.chalk+'.28)';
-  ctx.font = `500 ${Math.max(9,U*.15)}px "Chakra Petch",sans-serif`;
+  ctx.font = `500 ${Math.max(9,U*.15)}px "Geist",sans-serif`;
   ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
   const files = FLIP() ? 'hgfedcba' : 'abcdefgh';
   for (let i = 0; i < N; i++){
@@ -981,11 +981,11 @@ function drawAim(a){
   if (!turns() || a.boost > 1){
     const fast = a.boost > 1 ? '\u00D7'+a.boost.toFixed(1)+' speed' : '';
     const label = turns() ? fast : a.cost.toFixed(1)+(fast ? '  '+fast : '');
-    ctx.font = `600 ${Math.max(11,U*.22)}px "Chakra Petch",sans-serif`;
+    ctx.font = `600 ${Math.max(11,U*.22)}px "Geist",sans-serif`;
     const tw = ctx.measureText(label).width+U*.2, th = Math.max(16,U*.32);
     const f = FLIP(); // above and to the right of the landing spot, as the player sees it
     const lx = clamp(f ? a.ex*U-R*U-U*.1-tw : a.ex*U+R*U+U*.1,2,U*N-tw-2), ly = clamp(f ? a.ey*U+R*U : a.ey*U-R*U-th,2,U*N-th-2);
-    ctx.fillStyle = energy[p.side] >= a.cost ? 'rgba(20,28,25,.85)' : C.hit;
+    ctx.fillStyle = energy[p.side] >= a.cost ? 'rgba(18,23,30,.85)' : C.hit;
     ctx.fillRect(lx,ly,tw,th);
     ctx.fillStyle = '#f2eee2'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     txt(label,lx+tw/2,ly+th/2,1);
@@ -1110,10 +1110,10 @@ function txt(str, x, y, dy){
 }
 function banner(text, sub){
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.fillStyle = 'rgba(10,20,17,.45)'; ctx.fillRect(0,0,U*N,U*N);
+  ctx.fillStyle = 'rgba(10,14,20,.45)'; ctx.fillRect(0,0,U*N,U*N);
   ctx.fillStyle = '#f2eee2'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = `700 ${U*1.1}px "Chakra Petch",sans-serif`; ctx.fillText(text,U*4,U*3.85);
-  if (sub){ ctx.font = `500 ${U*.28}px "Chakra Petch",sans-serif`; ctx.fillText(sub,U*4,U*4.7); }
+  ctx.font = `700 ${U*1.1}px "Geist",sans-serif`; ctx.fillText(text,U*4,U*3.85);
+  if (sub){ ctx.font = `500 ${U*.28}px "Geist",sans-serif`; ctx.fillText(sub,U*4,U*4.7); }
 }
 function drawNewThreats(){
   if (!recentThreats.length || st.over || !st.running || (st.aim && st.aim.valid)) return;
@@ -1139,7 +1139,7 @@ function drawNewThreats(){
     ctx.globalAlpha = a*.92;
     ctx.fillStyle = isDanger ? INF.thr : INF.atk;
     ctx.beginPath(); ctx.arc(bx,by,br,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#121814'; ctx.font = `800 ${Math.max(9,U*.18)}px "Chakra Petch",sans-serif`;
+    ctx.fillStyle = '#10141a'; ctx.font = `800 ${Math.max(9,U*.18)}px "Geist",sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     txt('!',bx,by,.5);
   }
@@ -1194,11 +1194,11 @@ function drawScreen(){
   const note = notice();
   if (note){ // a slim toast on the edge of the player it is about (the top edge when it is about nobody): never in the way of a click
     ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0);
-    ctx.font = `600 ${Math.max(12,U*.2)}px "Chakra Petch",sans-serif`;
+    ctx.font = `600 ${Math.max(12,U*.2)}px "Geist",sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const w = ctx.measureText(note.text).width+U*.4, h = Math.max(22,U*.36), x = U*4, y = note.side === bottomSide() ? U*N-h/2-U*.08 : h/2+U*.08;
     ctx.globalAlpha = Math.min(1,st.msg.t*2)*.92;
-    ctx.fillStyle = 'rgba(10,15,13,.85)';
+    ctx.fillStyle = 'rgba(10,12,16,.85)';
     ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x-w/2,y-h/2,w,h,h/2) : ctx.rect(x-w/2,y-h/2,w,h); ctx.fill();
     ctx.fillStyle = '#f2eee2'; ctx.fillText(note.text,x,y+1);
     ctx.restore();
@@ -1275,7 +1275,7 @@ function drawIntro(k){
   if (intro.cue === 1 && k > .8){ intro.cue = 2; sfx('morph_settle'); }
   const S = intro.style, col = IN_COL[S], e = ease(k);
   ctx.save();
-  ctx.fillStyle = '#0d1512'; ctx.fillRect(0,0,U*N,U*N);
+  ctx.fillStyle = '#0d1015'; ctx.fillRect(0,0,U*N,U*N);
   ctx.globalAlpha = seg(k,0,.08); boardBg(0);
   ctx.globalAlpha = seg(k,.62,1); drawBoard(); // the finished field fades in underneath, so the hand-off is seamless
   ctx.globalAlpha = 1;
@@ -1516,10 +1516,10 @@ function introPieces(k, col){
 function drawCountdown(){
   const step = START_T/3, n = Math.ceil(st.count/step), f = (st.count-(n-1)*step)/step; // f runs 1 -> 0 for each number
   ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0);
-  ctx.fillStyle = `rgba(8,14,12,${.38*Math.min(1,st.count/.3)})`; ctx.fillRect(0,0,U*N,U*N);
+  ctx.fillStyle = `rgba(8,10,14,${.38*Math.min(1,st.count/.3)})`; ctx.fillRect(0,0,U*N,U*N);
   ctx.globalAlpha = Math.min(1,(1-f)*4)*Math.min(1,f*3+.15);
   ctx.translate(U*4,U*4); const sc = 1+.1*f; ctx.scale(sc,sc);
-  ctx.font = `600 ${U*1.4}px "Chakra Petch",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `600 ${U*1.4}px "Geist",sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = '#f2eee2'; ctx.fillText(String(Math.max(1,n)),0,U*.05);
   ctx.restore();
 }
@@ -2792,7 +2792,7 @@ function gsiEnv(three){
 }
 function drawGsi(three){
   ctx.save(); ctx.setTransform(dpr,0,0,dpr,0,0);
-  if (!three){ ctx.fillStyle = '#0d1512'; ctx.fillRect(0,0,U*N,U*N); }
+  if (!three){ ctx.fillStyle = '#0d1015'; ctx.fillRect(0,0,U*N,U*N); }
   try { GSI.I.draw(ctx,Math.min(1,GSI.t*GSI.k/GSI.I.dur),gsiEnv(three)); } catch (e) { GSI = null; }
   ctx.restore();
 }

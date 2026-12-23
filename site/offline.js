@@ -11,10 +11,10 @@
   // ---------- the bar at the top ----------
   var css = d.createElement('style');
   css.textContent = '.c2off{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:8px 14px;padding-top:max(8px,env(safe-area-inset-top));background:#2a2210;color:#f4e3b5;border-bottom:1px solid rgba(241,201,106,.35);'
-    + 'font:500 14px/1.4 "Chakra Petch",system-ui,sans-serif;text-align:center}.c2off button{font:inherit;font-weight:700;color:#1a1405;background:#f1c96a;border:0;border-radius:9px;min-height:34px;padding:4px 14px;cursor:pointer}'
+    + 'font:500 14px/1.4 "Geist",system-ui,sans-serif;text-align:center}.c2off button{font:inherit;font-weight:700;color:#1a1405;background:#f1c96a;border:0;border-radius:9px;min-height:34px;padding:4px 14px;cursor:pointer}'
     // what needs the server is put away while it can't be reached
     + 'html.c2away .topbar .account,html.c2away #online-pill,html.c2away [data-today],html.c2away #sitebar-me,html.c2away #ranked,html.c2away .rc-lobby>.stack{display:none!important}'
-    + '.c2ins{max-width:420px;border:1px solid rgba(255,255,255,.16);border-radius:16px;background:#14201d;color:#e3eae6;padding:22px;font:500 15px/1.5 "Chakra Petch",system-ui,sans-serif}.c2ins::backdrop{background:rgba(5,10,8,.7)}.c2ins ol{padding-left:20px}';
+    + '.c2ins{max-width:420px;border:1px solid rgba(255,255,255,.16);border-radius:16px;background:#141920;color:#e1e6ec;padding:22px;font:500 15px/1.5 "Geist",system-ui,sans-serif}.c2ins::backdrop{background:rgba(5,7,10,.7)}.c2ins ol{padding-left:20px}';
   d.head.appendChild(css);
   var GONE = 'You\u2019re offline. Anything online waits until you\u2019re connected again.';
   var WORDS = { away: 'You\u2019re offline. The computer, two-player games and puzzles still work.', down: 'The site can\u2019t be reached right now. The computer, two-player games and puzzles still work.',

@@ -17,17 +17,17 @@
   }
   var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var sfx = function(n, k){ try { root.SquarelessSfx.play(n, k); } catch (e) {} };
-  var CSS = '.rku{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px;background:rgba(5,9,8,.86);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-family:"Chakra Petch",system-ui,sans-serif;color:#e9efeb;animation:rkuin .3s both}' +
+  var CSS = '.rku{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px;background:rgba(5,7,9,.86);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-family:"Geist",system-ui,sans-serif;color:#e8ecf1;animation:rkuin .3s both}' +
     '.rku-box{position:relative;width:min(460px,100%);max-height:100%;overflow:auto;text-align:center;display:grid;justify-items:center;gap:8px}' +
     '.rku canvas{width:min(400px,100%);height:min(54vh,480px)}' +
     '.rku-ray{position:absolute;left:50%;top:26%;width:760px;height:760px;margin:-380px;border-radius:50%;pointer-events:none;opacity:0;background:repeating-conic-gradient(from 0deg,rgba(241,201,106,.20) 0 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(circle,#000 12%,transparent 62%);mask:radial-gradient(circle,#000 12%,transparent 62%)}' +
     '.rku.up .rku-ray{opacity:1;transition:opacity .5s;animation:rkuspin 40s linear infinite}' +
     '.rku-flash{position:absolute;inset:-20%;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 38%,#fff6da 0,rgba(241,201,106,.75) 22%,transparent 58%)}.rku.flash .rku-flash{animation:rkuflash .8s ease-out}' +
     '.rku h2{margin:0;font-size:clamp(34px,10vw,56px);line-height:1;letter-spacing:-.01em;color:#f1c96a;text-shadow:0 3px 0 #5a3d0c,0 0 34px rgba(241,201,106,.5)}' +
-    '.rku.up h2{animation:rkupop .55s cubic-bezier(.2,1.6,.4,1) both}.rku-was{font-size:15px;color:#91a29b;min-height:1.5em}.rku p{margin:0;font-size:15px;line-height:1.5;max-width:38ch}' +
+    '.rku.up h2{animation:rkupop .55s cubic-bezier(.2,1.6,.4,1) both}.rku-was{font-size:15px;color:#8d99a6;min-height:1.5em}.rku p{margin:0;font-size:15px;line-height:1.5;max-width:38ch}' +
     '.rku-new{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.rku-new span{font-size:13px;font-weight:600;padding:5px 10px;border-radius:99px;border:1px solid rgba(241,201,106,.4);background:rgba(241,201,106,.08)}' +
     '.rku-late{opacity:0;transform:translateY(8px)}.rku.up .rku-late{opacity:1;transform:none;transition:opacity .5s .35s,transform .5s .35s}' +
-    '.rku-b{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px}.rku-b a,.rku-b button{font:600 15px/1 inherit;font-family:inherit;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid rgba(226,234,229,.2);background:rgba(255,255,255,.05);color:#e9efeb;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}' +
+    '.rku-b{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px}.rku-b a,.rku-b button{font:600 15px/1 inherit;font-family:inherit;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid rgba(224,230,236,.2);background:rgba(255,255,255,.05);color:#e8ecf1;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}' +
     '.rku-b .go{background:linear-gradient(180deg,#f1c96a,#d4a640);color:#1b1408;border-color:transparent}.rku-b :focus-visible{outline:2px solid #f1c96a;outline-offset:3px}' +
     '@keyframes rkuin{from{opacity:0}}@keyframes rkuspin{to{transform:rotate(360deg)}}@keyframes rkuflash{0%{opacity:0}18%{opacity:1}100%{opacity:0}}@keyframes rkupop{from{transform:scale(.3);opacity:0}}' +
     '@media (prefers-reduced-motion:reduce){.rku,.rku *{animation:none !important;transition:none !important}}';
@@ -42,7 +42,7 @@
     var after = A.STEPS[to + 1], box = doc.createElement('div'); box.className = 'rku'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'rku-h');
     box.innerHTML = '<div class="rku-ray"></div><div class="rku-box"><canvas aria-hidden="true"></canvas><div class="rku-was">' + esc(name ? name + ', ' : '') + esc(a.label) + ' no more</div><h2 id="rku-h">' + esc(b.label) + '</h2>' +
       '<p class="rku-late">' + esc(newTier ? T.blurb : 'Another step up. Nothing you earn is ever taken back.') + '</p><div class="rku-new rku-late">' + got.map(function(g){ return '<span>' + esc(g) + '</span>'; }).join('') + '</div>' +
-      (after ? '<p class="rku-late" style="color:#91a29b;font-size:14px">' + esc(after.label) + ' at ' + after.wins + ' wins</p>' : '') +
+      (after ? '<p class="rku-late" style="color:#8d99a6;font-size:14px">' + esc(after.label) + ' at ' + after.wins + ' wins</p>' : '') +
       '<div class="rku-b rku-late"><button type="button" class="go">Nice</button><a href="/character">Open the avatar creator</a></div></div><div class="rku-flash"></div>';
     doc.body.appendChild(box);
     var cv = box.querySelector('canvas'), x = cv.getContext('2d'), go = box.querySelector('.go'), before = doc.activeElement, done, over = new Promise(function(ok){ done = ok; }), alive = true;

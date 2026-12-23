@@ -28,7 +28,7 @@
 .rx-moves small{color:var(--faint);margin-left:auto;font-size:12px}
 .rx-moves.rt{grid-template-columns:auto minmax(0,1fr)}
 .rx-dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;align-self:center;background:var(--c,var(--brass))}
-.rx-side-w,.rx-side-b{display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid var(--line-2);flex:none;background:#efe9d8}.rx-side-b{background:#2a2521;border-color:rgba(226,234,229,.4)}
+.rx-side-w,.rx-side-b{display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid var(--line-2);flex:none;background:#efe9d8}.rx-side-b{background:#2a2521;border-color:rgba(224,230,236,.4)}
 /* key moments */
 .rx-moments{display:grid;gap:6px;margin-top:12px;max-height:440px;overflow:auto}
 .rx-moments button{font:400 14.5px/1.45 var(--font);text-align:left;color:var(--ink);background:rgba(255,255,255,.025);border:1px solid var(--line);border-left:3px solid var(--c,var(--brass));border-radius:8px;padding:10px 12px;cursor:pointer;display:grid;gap:2px}
@@ -75,7 +75,7 @@
 .st-row{display:grid;grid-template-columns:minmax(92px,150px) minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 0;font-size:15px}
 .st-row+.st-row{border-top:1px solid var(--line)}
 .st-bar{height:10px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden;display:flex}
-.st-bar .w{background:var(--ok)}.st-bar .d{background:#8a978f}.st-bar .l{background:var(--hit)}.st-bar .n{background:var(--brass)}
+.st-bar .w{background:var(--ok)}.st-bar .d{background:#87909a}.st-bar .l{background:var(--hit)}.st-bar .n{background:var(--brass)}
 .st-row .v{font-variant-numeric:tabular-nums;color:var(--muted);text-align:right;min-width:86px}
 @media (max-width:900px){.rx,.gd,.gd-l{grid-template-columns:minmax(0,1fr)}.gd-nav{position:static;grid-template-columns:repeat(2,minmax(0,1fr))}.gd-nav b{grid-column:1/-1}.gd{gap:20px}.gd-l .rx-board{max-width:420px}}
 @media (max-width:640px){.rx{gap:16px}.rx-side .card{padding:14px}.rx-ctl{gap:6px}.rx-ctl .btn{min-width:42px;padding:8px}.rx-moves,.rx-moments{max-height:320px}}

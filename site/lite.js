@@ -17,11 +17,11 @@
   }
 
   const css = document.createElement('style');
-  css.textContent = `.lite-link{font:inherit;color:var(--muted,#91a29b);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.lite-link:hover{color:var(--ink,#e9efeb)}
+  css.textContent = `.lite-link{font:inherit;color:var(--muted,#8d99a6);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.lite-link:hover{color:var(--ink,#e8ecf1)}
 .foot .lite-link{text-decoration:none}
-.lite-offer{position:fixed;left:16px;bottom:16px;z-index:58;width:min(340px,calc(100vw - 32px));padding:16px 18px;border-radius:14px;background:#141f1c;color:#e9efeb;border:1px solid rgba(241,201,106,.45);box-shadow:0 12px 30px -12px #000;font:15px/1.45 "Chakra Petch",system-ui,sans-serif}
-.lite-offer p{margin:4px 0 12px;color:#b3c2bb;font-size:14px}.lite-offer div{display:flex;gap:8px;flex-wrap:wrap}
-.lite-offer button{font:600 14px/1 inherit;font-family:inherit;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid rgba(226,234,229,.2);background:none;color:#e9efeb;cursor:pointer}.lite-offer .go{background:#e2b850;color:#1b1408;border-color:transparent}
+.lite-offer{position:fixed;left:16px;bottom:16px;z-index:58;width:min(340px,calc(100vw - 32px));padding:16px 18px;border-radius:14px;background:#131820;color:#e8ecf1;border:1px solid rgba(241,201,106,.45);box-shadow:0 12px 30px -12px #000;font:15px/1.45 "Geist",system-ui,sans-serif}
+.lite-offer p{margin:4px 0 12px;color:#afbac6;font-size:14px}.lite-offer div{display:flex;gap:8px;flex-wrap:wrap}
+.lite-offer button{font:600 14px/1 inherit;font-family:inherit;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid rgba(224,230,236,.2);background:none;color:#e8ecf1;cursor:pointer}.lite-offer .go{background:#e2b850;color:#1b1408;border-color:transparent}
 @media (max-width:640px){.lite-offer{bottom:calc(76px + env(safe-area-inset-bottom))}}
 html.lite #hero-3d .lite-hero{position:absolute;right:max(20px,calc(50% - 600px));top:50%;width:min(46vw,560px);height:auto;transform:translateY(-50%)}
 @media (max-width:760px){html.lite #hero-3d .lite-hero{right:50%;top:auto;bottom:30px;width:min(88vw,42vh);transform:translateX(50%)}}

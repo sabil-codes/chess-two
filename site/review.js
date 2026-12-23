@@ -7,7 +7,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
   'use strict';
   const E = window.ChessTwoEngine, P = window.ChessTwoPuzzles, R = window.SquarelessRecord, $ = id => document.getElementById(id), esc = C2.esc;
   const root = $('root'), title = $('title'), q = new URLSearchParams(location.search);
-  const COL = { missed: '#e0533d', allowed: '#e0533d', lost: '#e58a5b', chance: '#d4a640', turn: '#6aa3d8', promo: '#5cc28f', mate: '#5cc28f', close: '#91a29b' };
+  const COL = { missed: '#e0533d', allowed: '#e0533d', lost: '#e58a5b', chance: '#d4a640', turn: '#6aa3d8', promo: '#5cc28f', mate: '#5cc28f', close: '#8d99a6' };
   const KIND = { missed: 'Missed checkmate', allowed: 'Allowed checkmate', lost: 'Left to be taken', chance: 'Passed up', turn: 'The lead changed', promo: 'Promotion', mate: 'Checkmate', close: 'Close call' };
   const fmt = s => R.clockText(s), sec = s => s >= 60 ? Math.floor(s / 60) + ' min ' + Math.round(s % 60) + ' s' : s.toFixed(s < 10 ? 1 : 0) + ' s';
   const localGames = () => { try { return JSON.parse(localStorage.getItem('squareless-games') || '[]'); } catch (e) { return []; } };
@@ -67,7 +67,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
     // ---------- drawing ----------
     const F = v => flip ? 8 - v : v;
     function coords(ctx, U){
-      ctx.fillStyle = 'rgba(240,236,220,.5)'; ctx.font = `600 ${Math.max(9, U * .17)}px "Chakra Petch",sans-serif`; ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = 'rgba(240,236,220,.5)'; ctx.font = `600 ${Math.max(9, U * .17)}px "Geist",sans-serif`; ctx.textBaseline = 'alphabetic';
       for (let i = 0; i < 8; i++){ ctx.textAlign = 'right'; ctx.fillText('abcdefgh'[flip ? 7 - i : i], (i + .98) * U, 7.95 * U); ctx.textAlign = 'left'; ctx.fillText(String(flip ? i + 1 : 8 - i), .04 * U, (i + .2) * U); }
     }
     function arrow(ctx, U, a, b, col, dash){
@@ -208,7 +208,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(user => {
     // ---------- charts ----------
     let chartNow = null;
     function charts(){
-      const xs = i => last ? i / last * 100 : 0, svg = (inner, zero) => `<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">${zero ? '<line x1="0" x2="100" y1="20" y2="20" stroke="rgba(226,234,229,.18)" vector-effect="non-scaling-stroke"/>' : ''}${inner}<line class="rx-cur" x1="0" x2="0" y1="0" y2="40" stroke="#f1c96a" vector-effect="non-scaling-stroke"/></svg>`;
+      const xs = i => last ? i / last * 100 : 0, svg = (inner, zero) => `<svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">${zero ? '<line x1="0" x2="100" y1="20" y2="20" stroke="rgba(224,230,236,.18)" vector-effect="non-scaling-stroke"/>' : ''}${inner}<line class="rx-cur" x1="0" x2="0" y1="0" y2="40" stroke="#f1c96a" vector-effect="non-scaling-stroke"/></svg>`;
       const line = (pts, col, w = 2) => `<polyline points="${pts.map(p => p[0].toFixed(2) + ',' + p[1].toFixed(2)).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
       const W = '#efe3bd', B = '#6aa3d8'; let h = '';
       const mats = turns ? rec.pos.map(p => R.material(p)) : rec.tape.frames.map(f => { let v = 0; rec.pos[0].pieces.forEach((p, i) => { const a = f[i * 4 + 3]; if (a) v += (p[1] === 'w' ? 1 : -1) * R.VAL[a === 2 ? 'q' : p[0]]; }); return v; });

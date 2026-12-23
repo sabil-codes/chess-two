@@ -186,7 +186,7 @@ root.PuzzleBoard = function(cv, o){
   function drawNet(t){
     const k = B.net.t0 === undefined ? (B.net.t0 = t, 0) : Math.min(1, (t - B.net.t0) / .9), done = calm() ? 1 : ease(k);
     for (const s of B.net.spots){
-      if (s.full){ ctx.strokeStyle = 'rgba(233,239,235,.35)'; ctx.lineWidth = U * .03; ring(s.x, s.y, .2); continue; }
+      if (s.full){ ctx.strokeStyle = 'rgba(232,236,241,.35)'; ctx.lineWidth = U * .03; ring(s.x, s.y, .2); continue; }
       ctx.lineWidth = U * .03; ctx.strokeStyle = 'rgba(224,83,61,.5)';
       for (const i of s.by.slice(0, 2)){ const q = g.pieces[i]; line([[q.x, q.y], [q.x + (s.x - q.x) * done, q.y + (s.y - q.y) * done]]); }
       ctx.fillStyle = s.here ? 'rgba(224,83,61,.45)' : 'rgba(224,83,61,.22)'; ctx.beginPath(); ctx.arc(s.x * U, s.y * U, U * (s.here ? .5 : .24) * done, 0, TAU); ctx.fill();

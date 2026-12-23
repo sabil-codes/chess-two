@@ -1,6 +1,6 @@
 /* Deep Fried Chess: its own look, kept off the rest of the site. */
 *{box-sizing:border-box}
-:root{--ink:#fff4e0;--dim:#cbb79a;--hot:#ffb020;--bad:#ff5a36;--pit:#120a06;--box:#21130b;--line:#4a2e18;--w:#ffd27a;--b:#b98cff;--f:"Chakra Petch",system-ui,sans-serif;--imp:var(--f)}
+:root{--ink:#fff4e0;--dim:#cbb79a;--hot:#ffb020;--bad:#ff5a36;--pit:#120a06;--box:#21130b;--line:#4a2e18;--w:#ffd27a;--b:#b98cff;--f:"Geist",system-ui,sans-serif;--imp:var(--f)}
 html,body{font-synthesis:none;margin:0;height:100%;overflow:hidden;background:var(--pit);color:var(--ink);font:500 15px/1.4 var(--f);-webkit-text-size-adjust:100%}
 [hidden]{display:none!important}
 button,input,select{font:inherit;color:inherit}

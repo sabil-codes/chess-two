@@ -65,15 +65,15 @@
 .clip-btn.new{animation:clipnew .7s cubic-bezier(.3,1.6,.5,1)}
 @keyframes clipnew{0%{transform:scale(.9)}50%{transform:scale(1.07)}}
 .card .clip-btn{margin-top:10px;width:100%}
-.clip-sheet{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom,0px));background:rgba(4,8,10,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#e9efec;font-family:"Chakra Petch",system-ui,-apple-system,"Segoe UI",sans-serif}
-.clip-card{width:min(420px,100%);max-height:100%;overflow:auto;background:#131c1a;border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:16px 18px 18px;display:grid;gap:12px;box-shadow:0 30px 80px -20px #000;box-sizing:border-box}
+.clip-sheet{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom,0px));background:rgba(4,8,10,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#e8ecf1;font-family:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif}
+.clip-card{width:min(420px,100%);max-height:100%;overflow:auto;background:#12161d;border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:16px 18px 18px;display:grid;gap:12px;box-shadow:0 30px 80px -20px #000;box-sizing:border-box}
 .clip-card *{box-sizing:border-box}
 .clip-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .clip-head h2{margin:0;font-size:20px;line-height:1.2;color:#fff}
-.clip-x{width:44px;height:44px;margin:-6px -8px -6px 0;border:0;border-radius:50%;background:transparent;color:#c7d2cd;font-size:26px;line-height:1;cursor:pointer;padding:0}
+.clip-x{width:44px;height:44px;margin:-6px -8px -6px 0;border:0;border-radius:50%;background:transparent;color:#c4ccd5;font-size:26px;line-height:1;cursor:pointer;padding:0}
 .clip-view{position:relative;justify-self:center;height:min(46dvh,430px);aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:#070c0e}
 .clip-view video,.clip-view img{width:100%;height:100%;object-fit:cover;display:block}
-.clip-wait{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;padding:14px;text-align:center;font-size:14px;color:#b9c6c0}
+.clip-wait{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;padding:14px;text-align:center;font-size:14px;color:#b6bfc9}
 .clip-wait[hidden]{display:none}.clip-bar{width:130px;height:6px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}.clip-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c4952b,#f1c96a);transition:width .2s linear}
 .clip-moments{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:thin}
 .clip-moments button{flex:none;min-height:40px;padding:7px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:transparent;color:#dfe8e4;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
@@ -81,7 +81,7 @@
 .clip-set{display:flex;flex-wrap:wrap;gap:4px 18px}.clip-set label{display:flex;align-items:center;gap:8px;min-height:40px;font-size:15px;cursor:pointer}.clip-set input{width:20px;height:20px;accent-color:#d4a640;margin:0}.clip-set label[hidden]{display:none}
 .clip-do{display:flex;gap:10px}.clip-do button{flex:1;min-height:48px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer;padding:8px 12px}
 .clip-do .go{background:linear-gradient(180deg,#f1c96a,#c4952b);border-color:transparent;color:#1b1408}.clip-do button:disabled{opacity:.45;cursor:default}.clip-do button[hidden]{display:none}
-.clip-note{margin:0;font-size:13.5px;line-height:1.45;color:#a9b8b1;min-height:1.45em}
+.clip-note{margin:0;font-size:13.5px;line-height:1.45;color:#a5b0bc;min-height:1.45em}
 .clip-sheet :focus-visible{outline:2px solid #f1c96a;outline-offset:2px}
 .clip-toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:190;max-width:min(360px,calc(100vw - 32px));padding:11px 16px;border-radius:12px;background:#f6f1e4;color:#1d1a17;font-weight:600;font-size:14px;text-align:center;box-shadow:0 10px 30px -8px rgba(0,0,0,.6);pointer-events:none}
 @media (prefers-reduced-motion:reduce){.clip-btn.new{animation:none}}`;

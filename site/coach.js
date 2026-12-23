@@ -96,7 +96,7 @@
       if (!drag && free() && idle > (first ? .3 : 1.2)) A.demo(ctx, px(rook), px(goal), t, U);
       if (won){
         for (const b of bits){ b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 9 * dt; ctx.fillStyle = b.c; ctx.fillRect(b.x * U, b.y * U, U * .14, U * .14); }
-        const mx = (V.x + V.n / 2) * U, my = (V.y + V.n * .62) * U; ctx.font = `900 ${U * .95}px "Chakra Petch",system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const mx = (V.x + V.n / 2) * U, my = (V.y + V.n * .62) * U; ctx.font = `900 ${U * .95}px "Geist",system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillStyle = '#7a5a12'; ctx.fillText('YOU WIN', mx, my + U * .08); ctx.fillStyle = '#f1c96a'; ctx.fillText('YOU WIN', mx, my);
       }
       requestAnimationFrame(frame);

@@ -79,6 +79,7 @@
     puzzles: 'M10.6 6.3a2.5 2.5 0 1 1 3.8 0h3.1c.8 0 1.5.7 1.5 1.5v3.3a2.5 2.5 0 1 0 0 3.8v4.1c0 .8-.7 1.5-1.5 1.5h-3.2a2.5 2.5 0 1 0-3.8 0H5c-.8 0-1.5-.7-1.5-1.5V7.8c0-.8.7-1.5 1.5-1.5z',
     shop: 'M8 8V7a4 4 0 0 1 8 0v1h2.3c.7 0 1.3.5 1.4 1.2l1.2 10.2c.1.9-.6 1.6-1.4 1.6H4.5c-.8 0-1.5-.7-1.4-1.6L4.3 9.2C4.4 8.5 5 8 5.7 8zm1.8 0h4.4V7a2.2 2.2 0 0 0-4.4 0z',
     avatar: 'M12 3a4.6 4.6 0 1 1 0 9.2A4.6 4.6 0 0 1 12 3zM12 13.6c4.9 0 8.6 2.5 8.6 6 0 .9-.7 1.5-1.5 1.5H4.9c-.8 0-1.5-.6-1.5-1.5 0-3.5 3.7-6 8.6-6z',
+    sound: 'M4.2 9.2h3.3l4.3-3.7c.5-.4 1.2-.1 1.2.6v11.8c0 .7-.7 1-1.2.6l-4.3-3.7H4.2c-.6 0-1-.4-1-1v-3.6c0-.6.4-1 1-1zM15.6 9.1l1.1-1.3a5.6 5.6 0 0 1 0 8.4l-1.1-1.3a3.9 3.9 0 0 0 0-5.8zM18.3 6l1.1-1.3a9.8 9.8 0 0 1 0 14.6L18.3 18a8.1 8.1 0 0 0 0-12z',
     menu: 'M4 6.2h16v2H4zM4 11h16v2H4zM4 15.8h16v2H4z',
     ranks: 'M7 3h10c.5 0 .9.4.9.9V5h2.2c.6 0 1 .4 1 1v1.2c0 2.5-1.7 4.4-4.1 4.7a5.4 5.4 0 0 1-3.8 2.9v2.4h2.1c.8 0 1.5.6 1.6 1.4l.2 1.6c0 .4-.3.8-.7.8H7.6c-.4 0-.7-.4-.7-.8l.2-1.6c.1-.8.8-1.4 1.6-1.4h2.1v-2.4A5.4 5.4 0 0 1 7 11.9C4.6 11.6 2.9 9.7 2.9 7.2V6c0-.6.4-1 1-1h2.2V3.9c0-.5.4-.9.9-.9zM6.1 6.8H4.7v.4c0 1.3.7 2.4 1.7 2.8-.2-.8-.3-1.7-.3-2.6zM17.9 6.8v.6c0 .9-.1 1.8-.3 2.6 1-.4 1.7-1.5 1.7-2.8v-.4z',
   };
@@ -190,7 +191,7 @@
     Promise.all([load('sfx.js', () => window.SquarelessSfx), load('music.js', () => window.SquarelessMusic), load('sound-panel.js', () => window.SquarelessSoundPanel)]).then(() => {
       const M = window.SquarelessMusic, P = window.SquarelessSoundPanel;
       if (P && acc && !bar.querySelector('#music-toggle')){
-        const b = document.createElement('button'); b.className = 'btn ghost sm'; b.id = 'music-toggle'; b.type = 'button'; b.textContent = '\u266B Sound'; b.setAttribute('aria-label', 'Sound');
+        const b = document.createElement('button'); b.className = 'btn ghost sm'; b.id = 'music-toggle'; b.type = 'button'; b.innerHTML = C2.icon('sound'); b.title = 'Sound'; b.setAttribute('aria-label', 'Sound');
         P.button(b); acc.prepend(b); const dim = () => b.classList.toggle('silent', !(M && M.on() && M.volume() > 0)); dim(); addEventListener('squareless-audio', dim);
       }
       if (M) M.play(theme);
@@ -198,9 +199,27 @@
   }
 
 
-  function topbar(user){
-    const bar = document.createElement('header');
-    bar.className = 'topbar';
+  // The bar and the phone's tabs stand from the first moment, before the server has said who is here; topbar(user) fills in the rest.
+  function shell(){
+    const bar = document.createElement('header'); bar.className = 'topbar';
+    bar.innerHTML = `<div class="container">
+      <a class="brand" href="/"><img src="${MARK}" width="28" height="28" alt="">Squareless Chess</a>
+      <nav class="nav" aria-label="Main">${link('/play', 'Play')}${link('/daily', 'Daily')}${link('/puzzles', 'Puzzles')}${link('/story', 'Story')}${link('/leaderboard', 'Leaderboard', 'w1')}${link('/shop', 'Shop', 'w1')}<button type="button" class="nav-more" data-menu aria-expanded="false" aria-controls="site-menu">More</button></nav>
+      <span class="pts-badge" id="online-pill" title="Players online"><i aria-hidden="true"></i><span id="online-num">2,400+</span> online</span>
+      <div class="account"></div>
+    </div>`;
+    const strip = document.querySelector('.lite-bar'); if (strip) strip.after(bar); else document.body.prepend(bar); // beside the Low graphics switch
+    // phones: the four places people go most, and Menu for everything else
+    const tabs = document.createElement('nav');
+    tabs.className = 'tabbar'; tabs.setAttribute('aria-label', 'Sections');
+    const tab = (href, icon, text) => `<a href="${href}"${here === href ? ' aria-current="page"' : ''}>${C2.icon(icon)}${text}</a>`;
+    tabs.innerHTML = tab('/play', 'play', 'Play') + tab('/daily', 'daily', 'Daily') + tab('/puzzles', 'puzzles', 'Puzzles') + tab('/story', 'story', 'Story')
+      + `<button type="button" data-menu aria-expanded="false" aria-controls="site-menu">${C2.icon('menu')}Menu<span class="dot" data-friends-dot hidden></span></button>`;
+    document.body.append(tabs);
+    return bar;
+  }
+
+  function topbar(user, bar){
     let whoHTML = '';
     if (user) {
       whoHTML = `<a class="coin-chip" href="/shop#get-coins" title="Your Coins: spend them on piece kits"><i class="coin" aria-hidden="true"></i><span id="nav-coins">${C2.fmtCoins(user.coins)}</span><span class="sr-only"> Coins</span></a>`;
@@ -212,21 +231,10 @@
     } else {
       whoHTML = `<button class="btn ghost sm" data-guest>Play as guest</button><a class="btn ghost sm" href="/login">Log in</a><a class="btn primary sm" href="/signup">Sign up</a>`;
     }
-    bar.innerHTML = `<div class="container">
-      <a class="brand" href="/"><img src="${MARK}" width="28" height="28" alt="">Squareless Chess</a>
-      <nav class="nav" aria-label="Main">${link('/play', 'Play')}${link('/daily', 'Daily')}${link('/puzzles', 'Puzzles')}${link('/chess', 'Regular chess')}${link('/story', 'Story')}${link('/shop', 'Shop', 'w1')}${link('/leaderboard', 'Leaderboard', 'w2')}${user ? link('/friends', 'Friends<span class="dot" data-friends-dot hidden></span>', 'w2') : ''}<button type="button" class="nav-more" data-menu aria-expanded="false" aria-controls="site-menu">More${user ? '<span class="dot w2-dot" data-friends-dot hidden></span>' : ''}</button></nav>
-      <span class="pts-badge" id="online-pill" title="Players online"><i aria-hidden="true"></i><span id="online-num">2,400+</span> online</span>
-      <div class="account">${whoHTML}</div>
-    </div>`;
-    const strip = document.querySelector('.lite-bar'); if (strip) strip.after(bar); else document.body.prepend(bar); // under the Low graphics line
+    bar.querySelector('.account').innerHTML = whoHTML;
+    if (user) bar.querySelector('.nav-more').insertAdjacentHTML('beforebegin', link('/friends', 'Friends<span class="dot" data-friends-dot hidden></span>', 'w2'));
+    if (user) bar.querySelector('.nav-more').insertAdjacentHTML('beforeend', '<span class="dot w2-dot" data-friends-dot hidden></span>');
     allIn.then(() => pageMusic(bar));
-    // phones: the four places people go most, and Menu for everything else
-    const tabs = document.createElement('nav');
-    tabs.className = 'tabbar'; tabs.setAttribute('aria-label', 'Sections');
-    const tab = (href, icon, text) => `<a href="${href}"${here === href ? ' aria-current="page"' : ''}>${C2.icon(icon)}${text}</a>`;
-    tabs.innerHTML = tab('/play', 'play', 'Play') + tab('/daily', 'daily', 'Daily') + tab('/puzzles', 'puzzles', 'Puzzles') + tab('/story', 'story', 'Story')
-      + `<button type="button" data-menu aria-expanded="false" aria-controls="site-menu">${C2.icon('menu')}Menu<span class="dot" data-friends-dot hidden></span></button>`;
-    document.body.append(tabs);
     siteMenu(user);
   }
 
@@ -364,9 +372,10 @@
   }
   C2.later = C2.user.then(() => new Promise(ok => setTimeout(ok, 0))).then(C2.more);
   whenRead(async () => {
+    const bar = shell();
     let user = null;
     try { user = (await C2.api('/api/session')).user; } catch (e) {}
-    topbar(user);
+    topbar(user, bar);
     footer();
     { const s = document.createElement('script'); s.src = V('/lite.js'); document.head.append(s); } // the Low graphics switch in the footer, and the offer on a slow device
     await allIn; // what follows, and every page waiting on C2.ready, uses the other scripts

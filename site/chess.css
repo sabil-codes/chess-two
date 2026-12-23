@@ -10,7 +10,7 @@
 .rc-levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .rc-lv{display:grid;gap:6px;justify-items:start;padding:12px;border-radius:12px;border:1px solid var(--line-2);background:var(--raise);color:var(--ink);font:600 15px/1.2 var(--font);cursor:pointer;text-align:left;transition:border-color .15s,background .15s}
 .rc-lv i{display:flex;gap:3px;font-style:normal} .rc-lv i b{width:6px;height:12px;border-radius:2px;background:var(--line-2)} .rc-lv i b.on{background:var(--brass-2)}
-.rc-lv:hover{border-color:rgba(226,234,229,.3)}
+.rc-lv:hover{border-color:rgba(224,230,236,.3)}
 .rc-lv[aria-pressed="true"]{border-color:var(--brass);background:rgba(212,166,64,.12)}
 #level-about{min-height:1.55em}
 .rc-opts{display:flex;gap:16px;flex-wrap:wrap} .rc-opts .field{flex:1 1 150px;min-width:0;align-content:start}
@@ -39,25 +39,25 @@
 .rc-clock.on{color:var(--brass-ink);background:var(--brass-2);border-color:transparent} .rc-clock.low{color:#ff9d8c} .rc-clock.on.low{color:#fff;background:#c23f2b}
 .rc-board{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 0 0 1px var(--line-2),0 30px 60px -30px rgba(0,0,0,.8)}
 .rc-squares{position:absolute;inset:0;display:grid;grid-template-rows:repeat(8,1fr)} .rc-row{display:grid;grid-template-columns:repeat(8,1fr)}
-.rc-sq{position:relative;outline:none;--sq:#4a6a8a} .rc-sq.light{--sq:#dbe2df;background:var(--sq)} .rc-sq.dark{background:var(--sq)}
+.rc-sq{position:relative;outline:none;--sq:#4a6a8a} .rc-sq.light{--sq:#d9dee4;background:var(--sq)} .rc-sq.dark{background:var(--sq)}
 .rc-sq[data-rank]::before,.rc-sq[data-file]::after{position:absolute;font:700 clamp(9px,1.5vw,12px)/1 var(--font);opacity:.85;pointer-events:none}
 .rc-sq[data-rank]::before{content:attr(data-rank);left:4px;top:4px} .rc-sq[data-file]::after{content:attr(data-file);right:4px;bottom:4px}
-.rc-sq.dark{color:#dbe2df} .rc-sq.light{color:#3d5a78}
+.rc-sq.dark{color:#d9dee4} .rc-sq.light{color:#3d5a78}
 .rc-sq.can{cursor:grab}
 .rc-sq.last{background:color-mix(in srgb,var(--sq) 55%,#e3b341)} .rc-sq.sel{background:color-mix(in srgb,var(--sq) 35%,#e8bd4c)}
 .rc-sq.pre{background:color-mix(in srgb,var(--sq) 45%,#8a5cc2)}
 .rc-sq.check{background:radial-gradient(circle,#f0563c 0%,#d9442d 38%,var(--sq) 100%)}
-.rc-sq.dot{cursor:pointer;background-image:radial-gradient(circle,rgba(20,31,28,.5) 0%,rgba(20,31,28,.5) 16%,rgba(20,31,28,0) 18%)}
+.rc-sq.dot{cursor:pointer;background-image:radial-gradient(circle,rgba(19,24,32,.5) 0%,rgba(19,24,32,.5) 16%,rgba(19,24,32,0) 18%)}
 .rc-sq.ring{cursor:pointer;box-shadow:inset 0 0 0 clamp(3px,.6vw,5px) rgba(192,60,38,.8)}
 .rc-sq.over{box-shadow:inset 0 0 0 3px #fff}
-.rc-sq:focus-visible{box-shadow:inset 0 0 0 3px var(--brass),inset 0 0 0 5px #14201c;outline:none;border-radius:0;z-index:1}
+.rc-sq:focus-visible{box-shadow:inset 0 0 0 3px var(--brass),inset 0 0 0 5px #141920;outline:none;border-radius:0;z-index:1}
 .rc-men{position:absolute;inset:0;pointer-events:none}
 .rc-man{position:absolute;left:0;top:0;width:12.5%;height:12.5%;transition:transform .16s var(--ease)} .rc-man svg{display:block;width:100%;height:100%;padding:5%}
 .rc-man.drag{transition:none;z-index:3;filter:drop-shadow(0 8px 8px rgba(0,0,0,.45))} .rc-man.drag svg{transform:scale(1.12)}
 .rc-pick{position:absolute;top:0;width:12.5%;z-index:5;display:grid;background:#f4f1e8;box-shadow:0 12px 40px rgba(0,0,0,.6),0 0 0 2px var(--brass)} .rc-pick.low{top:auto;bottom:0}
 .rc-pick button{border:0;padding:5%;background:none;cursor:pointer;aspect-ratio:1} .rc-pick button svg{display:block;width:100%;height:100%} .rc-pick button:hover,.rc-pick button:focus-visible{background:#e8c56a;outline:none}
 /* a call on the board (check, checkmate): in the half of the player it is about, never in the way of a click */
-.rc-call{position:absolute;left:50%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;display:grid;justify-items:center;gap:3px;max-width:94%;padding:.5em 1em;border-radius:12px;background:rgba(10,15,13,.84);border:1px solid rgba(240,236,220,.18);color:#f2eee2;font-size:clamp(12px,1.7vw,14px);font-weight:600;line-height:1.3;text-align:center;overflow-wrap:anywhere;animation:rc-call var(--life,1.6s) ease both}
+.rc-call{position:absolute;left:50%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;display:grid;justify-items:center;gap:3px;max-width:94%;padding:.5em 1em;border-radius:12px;background:rgba(10,12,16,.84);border:1px solid rgba(240,236,220,.18);color:#f2eee2;font-size:clamp(12px,1.7vw,14px);font-weight:600;line-height:1.3;text-align:center;overflow-wrap:anywhere;animation:rc-call var(--life,1.6s) ease both}
 .rc-call b{display:flex;align-items:center;gap:.4em;font-size:clamp(20px,3.4vw,30px);line-height:1.05;letter-spacing:.02em;text-transform:uppercase;color:#f1c96a} .rc-call.is-check b{color:#ff6a55}
 .rc-call i{width:.55em;height:.55em;border-radius:50%;border:2px solid var(--brass);background:#2a2521} .rc-call i.w{background:var(--ivory)}
 @keyframes rc-call{0%{opacity:0;scale:1.15}9%{opacity:1;scale:1}82%{opacity:1}100%{opacity:0}}

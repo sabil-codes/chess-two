@@ -46,7 +46,7 @@
     paintCoords(ctx, U, B);
   }
   function paintCoords(ctx, U, B) {
-    ctx.fillStyle = B.chalk + '.28)'; ctx.font = `500 ${Math.max(9, U * 0.15)}px "Chakra Petch",sans-serif`;
+    ctx.fillStyle = B.chalk + '.28)'; ctx.font = `500 ${Math.max(9, U * 0.15)}px "Geist",sans-serif`;
     ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
     for (let i = 0; i < N; i++) { ctx.fillText('abcdefgh'[i], i * U + U * 0.06, N * U - U * 0.06); ctx.fillText(String(8 - i), U * 0.06, i * U + U * 0.2); }
   }

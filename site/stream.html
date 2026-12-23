@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap" rel="stylesheet">
 <title>Broadcast view · Squareless Chess</title>
 <!-- A view for broadcast software (OBS and others): add it as a browser source. /watch#stream builds the link.
      ?player=<name> follows a player from game to game, ?g=<id> shows one game
@@ -12,10 +12,10 @@
      &bg=clear | dark | green     &crowd=0 hides the reactions and the count
      Sizes follow the source's own size, so any width and height work; 1920 x 1080 is what it was drawn for. -->
 <style>
-:root{--brass:#f1c96a;--ink:#f3f6f4;--panel:rgba(10,17,15,.88);--u:min(1vw,1.7778vh)}
+:root{--brass:#f1c96a;--ink:#f2f4f7;--panel:rgba(10,13,17,.88);--u:min(1vw,1.7778vh)}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:transparent;color:var(--ink);font-family:"Chakra Petch",system-ui,"Segoe UI",sans-serif}
-body[data-bg=dark]{background:#0b1210} body[data-bg=green]{background:#00b140}
+html,body{margin:0;height:100%;overflow:hidden;background:transparent;color:var(--ink);font-family:"Geist",system-ui,"Segoe UI",sans-serif}
+body[data-bg=dark]{background:#0b0e13} body[data-bg=green]{background:#00b140}
 [hidden]{display:none!important}
 #show{position:absolute;inset:0;display:grid;padding:calc(var(--u)*1.2);gap:calc(var(--u)*1)}
 .bar{display:flex;align-items:center;gap:calc(var(--u)*1);background:var(--panel);border-radius:calc(var(--u)*.7);padding:0 calc(var(--u)*1.2);height:calc(var(--u)*5.2);border-left:calc(var(--u)*.5) solid var(--side);min-width:0}
@@ -48,9 +48,9 @@ body[data-layout=bar] #floats{top:0;height:60vh}
 .float{position:absolute;bottom:0;font-size:calc(var(--u)*3.4);animation:up 2.4s ease-out both}
 @keyframes up{0%{transform:translateY(20%) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-34vh) scale(1.1);opacity:0}}
 @media (prefers-reduced-motion:reduce){.float{animation:fade 2.4s both}@keyframes fade{0%,100%{opacity:0}30%{opacity:1}}}
-.over{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:rgba(8,14,12,.62);font-weight:700;font-size:calc(var(--u)*4.2);padding:1em;overflow-wrap:anywhere}
+.over{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:rgba(8,10,14,.62);font-weight:700;font-size:calc(var(--u)*4.2);padding:1em;overflow-wrap:anywhere}
 .over small{display:block;font-weight:500;font-size:calc(var(--u)*1.7);opacity:.85;margin-top:.4em}
-.say{position:absolute;left:4%;right:4%;top:4%;margin:auto;width:fit-content;max-width:92%;background:#f3f6f4;color:#17211d;border-radius:.8em;padding:.35em .8em;font-weight:600;font-size:calc(var(--u)*1.5)}
+.say{position:absolute;left:4%;right:4%;top:4%;margin:auto;width:fit-content;max-width:92%;background:#f2f4f7;color:#151a23;border-radius:.8em;padding:.35em .8em;font-weight:600;font-size:calc(var(--u)*1.5)}
 .say.near{top:auto;bottom:4%}
 #idle{position:absolute;left:50%;bottom:calc(var(--u)*2);transform:translateX(-50%);background:var(--panel);border-radius:calc(var(--u)*.6);padding:.5em 1.1em;font-size:calc(var(--u)*1.6);white-space:nowrap}
 </style>

@@ -71,7 +71,7 @@
   // ---------- drawing: a quiet dark plate, a chip in the player's colour, a word, and a line that says who ----------
   function plate(ctx, c, v){
     const y0 = c.row === undefined ? row(c.side, v.bottom, v.kings) : c.row, p = v.spot ? v.spot(y0) : { y: y0 * v.U, k: 1 };
-    const U = v.U * p.k, big = Math.max(18, U * .52), small = Math.max(11.5, U * .235), font = '"Chakra Petch",system-ui,sans-serif';
+    const U = v.U * p.k, big = Math.max(18, U * .52), small = Math.max(11.5, U * .235), font = '"Geist",system-ui,sans-serif';
     const fade = c.life === undefined ? 1 : Math.min(1, c.life / .3), age = c.age || 0, grow = v.still ? 1 : 1 + .22 * Math.max(0, 1 - age / .16) ** 2;
     ctx.save(); ctx.globalAlpha = fade * (v.still ? 1 : Math.min(1, .25 + age / .12));
     ctx.translate(v.U * 4, p.y); ctx.scale(grow, grow);
@@ -81,7 +81,7 @@
     const chip = c.side ? big * .5 : 0, gap = chip ? big * .32 : 0, pad = big * .55, most = v.U * 7.7;
     const w = Math.min(most, Math.max(tw + chip + gap, sw) + pad * 2), h = c.sub ? big + small * 1.55 + pad * .75 : big + pad * .8;
     ctx.beginPath(); const r = Math.min(16, h * .24); if (ctx.roundRect) ctx.roundRect(-w / 2, -h / 2, w, h, r); else ctx.rect(-w / 2, -h / 2, w, h);
-    ctx.fillStyle = 'rgba(10,15,13,.82)'; ctx.fill();
+    ctx.fillStyle = 'rgba(10,12,16,.82)'; ctx.fill();
     ctx.lineWidth = Math.max(1, U * .02); ctx.strokeStyle = 'rgba(240,236,220,.18)'; ctx.stroke();
     const ty = c.sub ? -h / 2 + pad * .42 + big * .52 : 0, room = w - pad * 1.2; let x = -Math.min(room, tw + chip + gap) / 2;
     if (chip){

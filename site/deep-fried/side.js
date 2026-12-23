@@ -37,7 +37,7 @@
     const mesh = (g, m, par, sh) => { const x = new T.Mesh(g, m); x.castShadow = sh !== false; x.receiveShadow = true; if (par) par.add(x); return x; };
     const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); draw(x, w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; t.redraw = f => { f(x, w, h); t.needsUpdate = true; }; return t; };
     const sky = (a, b, c) => canvas(4, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, a); g.addColorStop(.6, b); g.addColorStop(1, c || b); x.fillStyle = g; x.fillRect(0, 0, w, h); });
-    const FONT = '"Chakra Petch", "Arial Black", Impact, sans-serif';
+    const FONT = '"Geist", "Arial Black", Impact, sans-serif';
     function label(w, h, size) { // a small sign whose words can change
       const t = canvas(w, h, () => {}), m = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false })); m.scale.set(size, size * h / w, 1); m.renderOrder = 9; let was = '';
       m.set = (lines, col) => { const k = lines.join('|') + col; if (k === was) return; was = k; t.redraw(x => { x.clearRect(0, 0, w, h); x.textAlign = 'center'; x.textBaseline = 'middle'; const fs = h / lines.length * .74; lines.forEach((l, i) => { x.font = `700 ${fs}px ${FONT}`; const k2 = Math.min(1, (w - 12) / x.measureText(l).width); x.save(); x.translate(w / 2, h * (i + .5) / lines.length); x.scale(k2, 1); x.lineWidth = fs * .22; x.lineJoin = 'round'; x.strokeStyle = '#0b0d12'; x.strokeText(l, 0, 0); x.fillStyle = col || '#fff'; x.fillText(l, 0, 0); x.restore(); }); }); }; return m;
