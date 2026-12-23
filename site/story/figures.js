@@ -15,6 +15,11 @@
         for (j = 0; j < 9; j++) for (i = 0; i < 16; i++){ var X = (i + (j % 2) * .5) * w / 16, Y = j * h * .1 + 18; x.fillStyle = lt; x.beginPath(); x.moveTo(X, Y - 7); x.lineTo(X + 5, Y); x.lineTo(X, Y + 7); x.lineTo(X - 5, Y); x.fill(); x.fillStyle = dk; x.fillRect(X - 1, Y - 1, 2, 2); }
         var tc = new T.Color(t).getStyle(); x.fillStyle = dk; x.fillRect(0, h * .86, w, h * .14); x.fillStyle = tc; x.fillRect(0, h * .885, w, 7); x.fillRect(0, h * .955, w, 4); for (i = 0; i < 32; i++){ x.beginPath(); x.arc((i + .5) * w / 32, h * .925, 4.5, 0, TAU); x.fill(); }
         K.age(x, w, h, .08, 51); }); }
+    // a painted iris: the sphere's pole faces out of the eye, so the picture's rows are rings: lighter flecks round the pupil,
+    // the colour, then a dark ring at its edge; fine strokes run outward like the fibres of a real iris
+    function irisTex(c){ return K.canvasTex('iris' + c, 64, 128, function(x, w, h){ var b = new T.Color(c), lt = b.clone().lerp(new T.Color('#f0d8a0'), .35).getStyle(), dk = b.clone().multiplyScalar(.35).getStyle(), g = x.createLinearGradient(0, 0, 0, h * .5);
+        g.addColorStop(0, lt); g.addColorStop(.3, b.getStyle()); g.addColorStop(.42, b.getStyle()); g.addColorStop(.52, dk); g.addColorStop(1, dk); x.fillStyle = g; x.fillRect(0, 0, w, h); x.fillStyle = dk; x.fillRect(0, h * .5, w, h * .5);
+        for (var i = 0; i < 24; i++){ x.strokeStyle = i % 2 ? 'rgba(0,0,0,.18)' : 'rgba(255,240,200,.14)'; x.lineWidth = 1; x.beginPath(); x.moveTo(i * w / 24, h * .04); x.lineTo(i * w / 24 + 1, h * .24); x.stroke(); } }); }
     function build(s){
       s = s || {}; var root = new T.Group(), body = new T.Group(), torso = new T.Group(), neck = new T.Group(), head = new T.Group(), arms = [], F = { root: root, spec: s, h: 1, head: head, parts: {} };
       root.add(body); body.add(torso); torso.add(neck); neck.add(head);
@@ -23,8 +28,8 @@
       var kind = s.kind || 'person', eyes = [], brows = [], mouth = null, spin = [], glowM = null;
       function lidGeo(R, line){ var k = 'lid' + R + line; return GEO[k] || (GEO[k] = line ? new T.SphereGeometry(R * .222, 20, 2, 0, TAU, .79, .065) : new T.SphereGeometry(R * .215, 20, 8, 0, TAU, 0, .84)); }
       function face(R, o){ // eyes, brows, nose, cheeks and mouth on a ball of radius R at the head's centre
-        o = o || {}; var ex = R * .36, ey = R * .1, white = K.mat('#fbf6ea', { rough: .25, clear: 1 }), iris = K.mat(s.eye || '#3a2a1c', { rough: .15, clear: 1 });
-        [-1, 1].forEach(function(d){ var e = K.grp(), w = K.sph(R * .2, white, 0, 0, 0, 14), p = K.sph(R * .115, iris, 0, 0, R * .115, 12), q = K.sph(R * .06, dark, 0, 0, R * .185, 8), hi = K.sph(R * .03, K.light('#ffffff', 1.4), R * .05, R * .06, R * .22, 6); w.scale.set(.92, 1.1, .7); [w, p, q, hi].forEach(function(m){ m.castShadow = false; }); var pu = K.grp(p, q, hi); e.add(w, pu);
+        o = o || {}; var ex = R * .36, ey = R * .1, white = K.mat('#fbf6ea', { rough: .25, clear: 1 }), iris = K.mat('', { map: irisTex(s.eye || '#3a2a1c'), rough: .15, clear: 1 });
+        [-1, 1].forEach(function(d){ var e = K.grp(), w = K.sph(R * .2, white, 0, 0, 0, 14), p = K.sph(R * .115, iris, 0, 0, R * .115, 16), q = K.sph(R * .06, dark, 0, 0, R * .185, 8), hi = K.sph(R * .03, K.light('#ffffff', 1.4), R * .05, R * .06, R * .22, 6); w.scale.set(.92, 1.1, .7); p.rotation.x = Math.PI / 2; [w, p, q, hi].forEach(function(m){ m.castShadow = false; }); var pu = K.grp(p, q, hi); e.add(w, pu);
           // a painted upper lid over the top of the iris and a fine dark line along its edge: a calm, friendly look instead of a stare
           if (!o.noLids){ var lid = K.put(new T.Mesh(lidGeo(R, 0), skin)), lash = K.put(new T.Mesh(lidGeo(R, 1), K.mat(s.lash || '#2a1a14', { rough: .6 }))); [lid, lash].forEach(function(m){ m.scale.set(1, 1.1, 1.18); m.rotation.x = .15; m.castShadow = false; e.add(m); }); } e.position.set(d * ex, ey, R * .86); e.rotation.y = d * .3; e.userData.pupil = pu; head.add(e); eyes.push(e);
           var b = K.box(R * .4, R * .085, R * .1, s.browColor ? K.mat(s.browColor, { rough: .8 }) : hair, d * ex, ey + R * .36, R * .9); b.rotation.set(-.2, d * .35, d * -.08); head.add(b); brows.push(b);
