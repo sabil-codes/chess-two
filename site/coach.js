@@ -48,7 +48,7 @@
     // the board is drawn whole on a hidden canvas and the part with the pieces shown large: small screens, big thumbs
     const V = { x: 1.4, y: 1.5, n: 5.4 }, sheet = document.createElement('canvas'), ctx = cv.getContext('2d');
     sheet.getBoundingClientRect = () => { const r = cv.getBoundingClientRect(); return { width: r.width * 8 / V.n, height: r.width * 8 / V.n }; };
-    const board = window.C2Board(sheet), fit = () => { const w = Math.max(1, Math.round(sheet.width * V.n / 8)); if (cv.width !== w) cv.width = cv.height = w; };
+    const board = window.C2Board(sheet), fit = () => { const w = Math.max(1, Math.round(sheet.width * V.n / 8)); if (cv.width !== w || cv.height !== w) cv.width = cv.height = w; };
     let g, rook, pawn, king, goal, aim = null, drag = null, rings = [], bits = [], t = 0, idle = 0, won = 0, alive = true, last = performance.now(), first = true;
     const TIP = ['Press the rook, drag it up, and let go.', 'Taken. Now throw the rook at the king.', 'You took the king. That\u2019s how you win.', 'Missed. Try that one again.', 'Too short. Drag all the way onto it.'];
     const say = s => { if (tip.textContent !== s) tip.textContent = s; };
