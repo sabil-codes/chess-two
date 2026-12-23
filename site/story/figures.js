@@ -20,6 +20,9 @@
     function irisTex(c){ return K.canvasTex('iris' + c, 64, 128, function(x, w, h){ var b = new T.Color(c), lt = b.clone().lerp(new T.Color('#f0d8a0'), .35).getStyle(), dk = b.clone().multiplyScalar(.35).getStyle(), g = x.createLinearGradient(0, 0, 0, h * .5);
         g.addColorStop(0, lt); g.addColorStop(.3, b.getStyle()); g.addColorStop(.42, b.getStyle()); g.addColorStop(.52, dk); g.addColorStop(1, dk); x.fillStyle = g; x.fillRect(0, 0, w, h); x.fillStyle = dk; x.fillRect(0, h * .5, w, h * .5);
         for (var i = 0; i < 24; i++){ x.strokeStyle = i % 2 ? 'rgba(0,0,0,.18)' : 'rgba(255,240,200,.14)'; x.lineWidth = 1; x.beginPath(); x.moveTo(i * w / 24, h * .04); x.lineTo(i * w / 24 + 1, h * .24); x.stroke(); } }); }
+    function coatTex(c, t){ return K.canvasTex('coat' + c + t, 512, 512, function(x, w, h){ x.fillStyle = c; x.fillRect(0, 0, w, h); var cl = new T.Color(c), lt = cl.clone().lerp(new T.Color('#ffffff'), .07).getStyle(), dk = cl.clone().multiplyScalar(.86).getStyle(), i;
+        x.lineWidth = 1.4; for (i = -h; i < w; i += 5){ x.strokeStyle = (i / 5) % 2 ? lt : dk; x.beginPath(); x.moveTo(i, h); x.lineTo(i + h, 0); x.stroke(); }
+        var g = x.createLinearGradient(0, h * .7, 0, h); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.18)'); x.fillStyle = g; x.fillRect(0, h * .7, w, h * .3); x.fillStyle = new T.Color(t).getStyle(); x.fillRect(0, h * .945, w, 5); K.age(x, w, h, .07, 53); }); }
     function build(s){
       s = s || {}; var root = new T.Group(), body = new T.Group(), torso = new T.Group(), neck = new T.Group(), head = new T.Group(), arms = [], F = { root: root, spec: s, h: 1, head: head, parts: {} };
       root.add(body); body.add(torso); torso.add(neck); neck.add(head);
@@ -79,7 +82,8 @@
         // ---- a person: a turned body whose profile is their clothing ----
         var P = { coat: [[.2, 0], [.2, .05], [.16, .12], [.15, .3], [.17, .46], [.15, .58], [.06, .64], [.05, .68]], robe: [[.29, 0], [.28, .05], [.23, .2], [.18, .38], [.18, .5], [.14, .6], [.06, .65], [.05, .69]], gown: [[.32, 0], [.31, .05], [.2, .24], [.12, .4], [.14, .52], [.14, .58], [.05, .64], [.045, .69]], monk: [[.27, 0], [.26, .04], [.22, .25], [.21, .45], [.15, .59], [.06, .65], [.05, .69]], suit: [[.17, 0], [.175, .04], [.15, .1], [.15, .28], [.18, .5], [.15, .59], [.055, .64], [.05, .69]] }[sh] || null;
         P = (P || [[.2, 0], [.2, .05], [.16, .12], [.15, .3], [.17, .46], [.15, .58], [.06, .64], [.05, .68]]).map(function(p, j){ return [p[0] * (j < 6 ? g : 1), p[1]]; });
-        if ((sh === 'robe' || sh === 'gown') && !s.plain) robe = K.mat('', Object.assign({}, LAC, { map: robeTex(s.robe || '#4a5a7a', s.trim || '#c9a24a'), detail: null })); // woven: a tone-on-tone figure and bands at the hem
+        if ((sh === 'robe' || sh === 'gown') && !s.plain) robe = K.mat('', Object.assign({}, LAC, { map: robeTex(s.robe || '#4a5a7a', s.trim || '#c9a24a'), detail: null }));
+        else if (sh === 'coat' && !s.plain) robe = K.mat('', Object.assign({}, LAC, { map: coatTex(s.robe || '#4a5a7a', s.trim || '#c9a24a'), detail: null })); // wool twill with piping at the hem // woven: a tone-on-tone figure and bands at the hem
         torso.add(K.turn(P, robe, 0, 0, 0, 36));
         torso.add(K.cyl(P[0][0] * 1.06, P[0][0] * 1.1, .03, K.wood('#2c1a10'), 0, .012, 0, 36)); // the chessman's base
         var inl = K.tor(P[0][0] * 1.075, .0045, trim, 0, .028, 0); inl.rotation.x = Math.PI / 2; inl.castShadow = false; torso.add(inl); // with a fine inlaid line round its top
