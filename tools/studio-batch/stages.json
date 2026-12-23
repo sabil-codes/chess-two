@@ -11,14 +11,14 @@
   },
   {
    "name": "Homecoming film voices",
-   "script": "tools/homecoming/studio_voices.py",
+   "script": "tools/scene-audio/film_voices_stage.py",
    "args": [
-    "record"
+    "homecoming"
    ],
    "env": {
-    "HOMECOMING_PAGE": "off"
+    "HOMECOMING_COUNT": "6"
    },
-   "minutes": 40,
+   "minutes": 60,
    "branch": [
     "duet-b/prologue",
     "duet-b/scene-audio"
@@ -32,13 +32,11 @@
   },
   {
    "name": "Origins film voices",
-   "script": "tools/origins/studio_voices.py",
+   "script": "tools/scene-audio/film_voices_stage.py",
    "args": [
-    "record"
+    "origins"
    ],
-   "env": {
-    "ORIGINS_PAGE": "off"
-   },
+   "env": {},
    "minutes": 60,
    "branch": [
     "duet-b/history-scenes",

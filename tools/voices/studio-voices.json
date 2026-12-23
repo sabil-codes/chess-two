@@ -262,15 +262,15 @@
   },
   "homecoming-him": {
    "name": "Homecoming, him",
-   "description": "American teenage boy, 17, soft low voice close to the microphone, quiet and natural, unhurried, a little distracted, like talking to a friend at night, not acting",
+   "description": "American teenage boy, 17, soft low natural voice, mumbled conversational delivery with small breaths and pauses, pitch rising and falling like real talk, not reading, not acting",
    "seed": 4101,
-   "tags": "American teenage boy, 17, soft low voice close to the microphone, quiet and natural, unhurried, a little distracted, like talking to a friend at night, not acting"
+   "tags": "American teenage boy, 17, soft low natural voice, mumbled conversational delivery with small breaths and pauses, pitch rising and falling like real talk, not reading, not acting"
   },
   "homecoming-her": {
    "name": "Homecoming, her",
-   "description": "American teenage girl, 17, warm soft voice close to the microphone, quiet and natural, unhurried, gently teasing, a smile in the voice, like talking to a friend at night, not acting",
+   "description": "American teenage girl, 17, warm soft natural voice, relaxed conversational delivery with small breaths and pauses, pitch rising and falling like real talk, a smile in it, not reading, not acting",
    "seed": 4201,
-   "tags": "American teenage girl, 17, warm soft voice close to the microphone, quiet and natural, unhurried, gently teasing, a smile in the voice, like talking to a friend at night, not acting"
+   "tags": "American teenage girl, 17, warm soft natural voice, relaxed conversational delivery with small breaths and pauses, pitch rising and falling like real talk, a smile in it, not reading, not acting"
   },
   "story-aladli": {
    "name": "Al-Adlib",

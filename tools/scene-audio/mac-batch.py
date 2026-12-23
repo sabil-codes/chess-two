@@ -132,6 +132,10 @@ def run_stage(s):
     wait_for_others()
     wt = worktree(s['branch']); before = git('rev-parse', 'HEAD', cwd=wt).stdout.strip()
     script = os.path.join(wt, s['script'])
+    if not os.path.exists(script) and s.get('listed_on') and s['listed_on'] != s['branch']:   # a stage another branch lists: its script comes from there
+        r = git('show', f'origin/{s["listed_on"]}:{s["script"]}', check=False)
+        if r.returncode == 0:
+            script = os.path.join(WTROOT, 'stage-' + slug(s['listed_on']) + '-' + os.path.basename(s['script'])); open(script, 'w').write(r.stdout)
     if not os.path.exists(script): raise RuntimeError(f'{s["script"]} is not on {s["branch"]}')
     log(f'=== {s.get("name", s["script"])}: {s["script"]} on {s["branch"]} at {before[:8]}' + (f', about {s["minutes"]} min' if s.get('minutes') else '') + ' ===')
     env = dict(os.environ, PYTHONUNBUFFERED='1', STUDIO_URL=URL, STUDIO_KEY_FILE=KEY_FILE, BATCH_BRANCH=s['branch'], BATCH_LOG=LOG, OVERNIGHT='1',
