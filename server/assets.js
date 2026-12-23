@@ -4,6 +4,9 @@
 // - Pages name every script and style with ?v=<hash of the file>, and those addresses may be kept for a year: a changed
 //   file gets a new address. window.C2V(url) gives page scripts the same address for files they load themselves. The 3D
 //   models share one ?v for the whole folder (site/avatars3d), so the page doesn't have to carry a list of them.
+// - Our own scripts are sent without their comments and indents (server/lean.js); a ?v is the hash of what is sent.
+// - A page names, at its top, what its scripts would ask for only later: the font, who is signed in, and the page's first
+//   answer from the API (FIRST below). It also lets the browser fetch the next page while a link is being pressed.
 // - Anything asked for without the right ?v is checked with the server each time, so nobody runs an old script.
 'use strict';
 const path = require('node:path');
@@ -13,6 +16,7 @@ const zlib = require('node:zlib');
 const { promisify } = require('node:util');
 const express = require('express');
 const lite = require('./lite.js');
+const { lean, leanPage } = require('./lean.js');
 
 const brotli = promisify(zlib.brotliCompress), gzip = promisify(zlib.gzip);
 const YEAR = 'public, max-age=31536000, immutable', CHECK = 'no-cache';
@@ -31,6 +35,20 @@ const RANGES = {
   latin: 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD',
 };
 
+// What each page's own script asks the API for first, whoever is looking. Named at the top of the page, the answer is on its
+// way while the scripts still load, instead of after them. Only public GETs that the page always makes, with the very same
+// address: one that isn't used is a request for nothing, and one that needs a sign-in would be refused.
+const FIRST = { '/': ['/api/presence', '/api/story'], '/play': ['/api/presence', '/api/today', '/api/boss'], '/story': ['/api/story'], '/shop': ['/api/shop/catalog'], '/puzzles': ['/api/puzzles'],
+  '/daily': ['/api/daily', '/api/today'], '/leaderboard': ['/api/leaderboard?mode=turns'], '/ladder': ['/api/ladder?mode=turns'], '/battlepass': ['/api/battlepass'], '/boss': ['/api/boss'],
+  '/tournaments': ['/api/tournaments'], '/watch': ['/api/watch'], '/login': ['/api/auth/options'], '/chess-two/': ['/api/rules/official'] };
+const NO_API = ['/deep-fried', '/stream', '/offline', '/404']; // these don't even ask who is signed in
+// Pointing at a link for a moment, or pressing it, fetches its page, so the click finds it here. Only pages: never /api, and
+// not ?lite=, which changes a setting. Browsers that don't know it, or that were asked to save data, leave it out.
+const AHEAD = JSON.stringify({ prefetch: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/api/*' } }, { not: { href_matches: '/*\\?*lite=*' } }, { not: { selector_matches: '[download],[target=_blank],[data-no-ahead]' } }] }, eagerness: 'moderate' }] });
+
+// file -> {stamp, body}: our own scripts as they are sent, shared by every server in this process (the tests make many)
+const leaned = new Map();
+
 function createAssets(root){
   const models = path.join(root, 'site', 'avatars3d') + path.sep;
   const hashes = new Map(); // file -> {stamp, hash}
@@ -39,10 +57,15 @@ function createAssets(root){
   const sha = data => crypto.createHash('sha1').update(data).digest('hex').slice(0, 10);
   const stampOf = st => st.mtimeMs + ':' + st.size;
 
+  const ours = file => file.endsWith('.js') && /^(?:site|engine|chess-two|jellybrawl)[\\/]/.test(path.relative(root, file)) && !/[\\/]vendor[\\/]/.test(file);
+  function leanFile(file, st){
+    const stamp = stampOf(st), hit = leaned.get(file); if (hit && hit.stamp === stamp) return hit.body;
+    const body = Buffer.from(lean(fs.readFileSync(file, 'utf8'), file)); leaned.set(file, { stamp, body }); return body;
+  }
   function hashOf(file, st = fs.statSync(file)){
     const stamp = stampOf(st), hit = hashes.get(file);
     if (hit && hit.stamp === stamp) return hit.hash;
-    const hash = sha(fs.readFileSync(file));
+    const hash = sha(ours(file) ? leanFile(file, st) : fs.readFileSync(file));
     hashes.set(file, { stamp, hash });
     return hash;
   }
@@ -101,7 +124,7 @@ function createAssets(root){
   function page(file, low = false){
     const key = (low ? 'low ' : '') + file, v = versions(), mv = modelsVersion(), stamp = stampOf(fs.statSync(file)) + mv + JSON.stringify(v), hit = pageCache.get(key);
     if (hit && hit.stamp === stamp) return hit;
-    let html = fs.readFileSync(file, 'utf8');
+    let html = leanPage(fs.readFileSync(file, 'utf8'));
     if (low) html = lite.lighten(html);
     html = lite.addSwitch(html, low);
     html = html.replace('<nav class="sitebar" id="sitebar" hidden>', '<nav class="sitebar" id="sitebar">'); // the board page's top bar: there from the start on the website
@@ -111,6 +134,14 @@ function createAssets(root){
       html = html.replace(GOOGLE_FONT, () => `<style>\n${font}\n</style>`);
       if (!/fonts\.googleapis\.com\/css/.test(html)) html = html.replace(PRECONNECT, '');
     }
+    // what the page needs right after its scripts, named before them
+    const at = path.relative(root, file).replace(/\\/g, '/').replace(/^site/, '').replace(/^chess-two/, '/chess-two').replace(/index\.html$/, '').replace(/\.html$/, '');
+    const early = font ? [600, 400].map(w => `<link rel="preload" href="/fonts/chakra-petch-latin-${w}.woff2?v=${v[`/fonts/chakra-petch-latin-${w}.woff2`]}" as="font" type="font/woff2" fetchpriority="low" crossorigin>`) : [];
+    if (/\/site\.js["?]/.test(html) || FIRST[at]) for (const u of NO_API.includes(at) ? [] : ['/api/session', ...FIRST[at] || []]) early.push(`<link rel="preload" href="${u}" as="fetch" crossorigin>`);
+    // after the style sheet, which the first picture of the page waits for, and site.js, which fills in its top bar
+    const spot = [/<script\b[^>]*\bsrc="\/site\.js[^>]*><\/script>\n?/, /<link\b[^>]*rel="stylesheet"[^>]*>\n?/, /(?=<script\b)/].find(x => x.test(html));
+    if (spot && early.length) html = html.replace(spot, m => m + early.join('\n') + '\n');
+    html = html.replace('</head>', () => `<script type="speculationrules">${AHEAD}</script>\n</head>`);
     const own = Object.fromEntries(Object.entries(v).filter(([url]) => url.endsWith('.js')));
     html = html.replace(/<script/, () => `<script>window.C2V=((v,m)=>u=>v[u]?u+'?v='+v[u]:m&&/^\\/avatars3d\\//.test(u)?u+'?v='+m:u)(${JSON.stringify(own)},'${mv}');window.C2HEAVY=${JSON.stringify(lite.HEAVY)}</script>\n<script>${low ? 'window.C2LITE=true;' : ''}${liteHead()}</script>\n<script`);
     const out = { stamp, html, hash: sha(html) };
@@ -177,7 +208,7 @@ function createAssets(root){
         const hash = hashOf(f.file, f.st);
         res.set('Cache-Control', req.query.v && (req.query.v === hash || (f.file.startsWith(models) && req.query.v === modelsVersion())) ? YEAR : CHECK);
         // models are already packed tight inside, so the quick pass is enough
-        return send(req, res, { key: f.file, hash, type: TYPES[ext], read: () => fs.promises.readFile(f.file), tighten: ext !== '.glb' });
+        return send(req, res, { key: f.file, hash, type: TYPES[ext], read: async () => ours(f.file) ? leanFile(f.file, f.st) : fs.promises.readFile(f.file), tighten: ext !== '.glb' });
       }
       const f = find(base, ext === '.html' ? rel : rel + '.html');
       return f ? sendPage(req, res, f.file) : next();
@@ -188,7 +219,16 @@ function createAssets(root){
     } });
     return [own, files];
   }
-  return { fileOf: url => assetList().get(url), serve, sendPage, versions, page };
+  // Right after a start: every page and script packed tight before anyone asks, one at a time, so the first visitors after a
+  // restart don't wait for it or get the bigger, quick version.
+  async function warm(){
+    const files = [...assetList().values()].filter(f => TYPES[path.extname(f)]), pages = [];
+    for (const d of ['site', 'chess-two']) for (const n of fs.readdirSync(path.join(root, d))) if (n.endsWith('.html')) pages.push(path.join(root, d, n));
+    for (const file of pages) for (const low of [false, true]) try { const p = page(file, low); await tight((low ? 'low ' : '') + file, p.hash, () => Buffer.from(p.html)); } catch (e) {}
+    for (const file of files) try { const st = fs.statSync(file); await tight(file, hashOf(file, st), () => ours(file) ? leanFile(file, st) : fs.promises.readFile(file)); } catch (e) {}
+  }
+  const tight = async (key, hash, read) => { await pack(key, hash, 'br', read, true); await queue; };
+  return { fileOf: url => assetList().get(url), serve, sendPage, versions, page, warm };
 }
 
 // API answers over about a kilobyte go out compressed too (the online list alone is 20 KB, asked for every 20 seconds)

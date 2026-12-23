@@ -169,7 +169,7 @@ function createApp(opts = {}){
     server.on('close', () => { live.close(); chess.close(); watch.close(); boss.close(); });
     return live;
   }
-  return { app, db, attach, challenges, boss, tournaments, get live(){ return live; }, get chess(){ return chess; }, get watch(){ return watch; } };
+  return { app, db, attach, challenges, boss, tournaments, warm: assets.warm, get live(){ return live; }, get chess(){ return chess; }, get watch(){ return watch; } };
 }
 
 module.exports = { createApp };

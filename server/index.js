@@ -6,10 +6,10 @@ const { createApp } = require('./app.js');
 
 const port = Number(process.env.PORT || 3000);
 const dbPath = process.env.DB_PATH || path.join(__dirname, '..', 'data', 'chess-two.db');
-const { app, attach, db } = createApp({ dbPath, secureCookies: process.env.SECURE_COOKIES === '1' });
+const { app, attach, db, warm } = createApp({ dbPath, secureCookies: process.env.SECURE_COOKIES === '1' });
 const server = http.createServer(app);
 const live = attach(server);
-server.listen(port, () => console.log(`Squareless Chess is running on http://localhost:${port}`));
+server.listen(port, () => { console.log(`Squareless Chess is running on http://localhost:${port}`); setTimeout(() => warm().catch(e => console.error('packing pages', e)), 1000); });
 
 // A restart (tools/deploy.sh, launchd, Ctrl-C) ends games politely, finishes saving and closes the database.
 let stopping = false;
