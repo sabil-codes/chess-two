@@ -332,6 +332,8 @@
     // fitted, so hats, glasses and held items fit the new size.
     if (bones.head) bones.head.scale.setScalar(PROPORTION.head);
     ['hand_l', 'hand_r'].forEach(function(n){ if (bones[n]) bones[n].scale.setScalar(PROPORTION.hand); });
+    // the bodies were built with their arms held out; with the arms down the shoulders come out too wide and square
+    ['upperarm_l', 'upperarm_r'].forEach(function(n){ if (bones[n]) bones[n].position.multiplyScalar(/_f$/.test(av.name || '') ? PROPORTION.shoulderF : PROPORTION.shoulder); });
     model.updateMatrixWorld(true);
     // story opponents dye the Normie's clothes; the tiers' own clothes come from site/avatar-looks.js
     var dye = !spec.skin && (spec.dye || (!GLOBAL.ChessTwoLooks && TIER_DYE[spec.tier]));
@@ -355,7 +357,8 @@
       var hairy = /hair|short0|ponytail|bob|braid|afro|bun|eyebrow|eyelash|beard|stache/i.test(m.name || '');
       m.transparent = false; m.depthWrite = true;
       m.alphaTest = hairy ? (/eyelash/i.test(m.name) ? .2 : .35) : .5; m.alphaToCoverage = hairy;
-      if (/high.?poly/i.test(m.name || '')){ m.roughness = .12; m.envMapIntensity = 1.1; } // wet eyes catch the light
+      if (/eyebrow|eyelash/i.test(m.name || '')){ m.transparent = true; m.depthWrite = false; m.alphaToCoverage = false; m.alphaTest = .02; m.normalMap = null; m.roughness = .9; m.opacity = /eyelash/i.test(m.name) ? .62 : .9; } // drawn over the skin with soft edges: cut out hard, they were black dashes
+      if (/high.?poly/i.test(m.name || '')){ m.roughness = .16; m.envMapIntensity = .6; } // wet eyes catch the light
       m.needsUpdate = true; }); });
     var lag = { value: new T.Vector3() }, swings = false;
     model.updateMatrixWorld(true);
@@ -417,7 +420,7 @@
     av.ready = true;
   }
   var HR_OLD = .175;
-  var PROPORTION = { head: 1.12, hand: 1.06 };
+  var PROPORTION = { head: 1.12, hand: 1.06, shoulder: .88, shoulderF: .84 };
 
   // ---- animation: every pose is a function of time; the idle depends on the tier's posture ----
   var POSES = ['idle', 'wave', 'thumbs', 'think', 'cheer', 'dance', 'flex', 'clap', 'point', 'facepalm', 'shrug', 'stomp', 'sweat',
@@ -429,7 +432,7 @@
   // Every bone turns relative to its rest pose, with the same local axes as in Blender: upperarm X swings forward,
   // Z raises (left) or lowers (right) from the A-pose; lowerarm and calf X bend; thigh X swings back; spine/neck X lean forward.
   var REST_OUT = .84;
-  var RELAX = .32; // (overnight) resting finger curl
+  var CURL = [.18, .3, .22], CURL2 = [.06, .05, .03]; // a resting hand: each joint bends a little, the little finger most
   var ELBOW = .55; // the pose numbers were written for a drawn figure; the real forearm needs about half the bend (checked by hand position) // the A-pose: arms rest about 48 degrees out from the body
   var _e, _q, _q2;
   function rot(av, name, x, y, z, order){
@@ -452,12 +455,10 @@
     var arm = function(sfx, v, sgn){ v = v || [0, .15, .2]; rot(av, 'upperarm_' + sfx, v[0], sgn * (v[3] || 0), sgn * ((v[1] || 0) - REST_OUT), 'ZXY'); rot(av, 'lowerarm_' + sfx, (v[2] || 0) * ELBOW, 0, 0); };
     arm('r', pose.L, -1); arm('l', pose.R, 1);
     // fingers: open hands, or curled into fists (pose.fist 0..1)
-    var f = pose.fist || 0, fingers = ['index', 'middle', 'ring', 'pinky'];
-    ['l', 'r'].forEach(function(sfx){
-      fingers.forEach(function(fn, i){ for (var j = 1; j <= 3; j++) rot(av, fn + '_0' + j + '_' + sfx, (RELAX + i * .05) * (1 - f) + f * (j === 1 ? 1.35 : 1.45), 0, 0); }); // a relaxed, gently curled hand, not a splayed claw
-      rot(av, 'thumb_02_' + sfx, f * .5, 0, 0); rot(av, 'thumb_03_' + sfx, f * .6, 0, 0);
-    });
-    var leg = function(sfx, v){ v = v || [0, 0]; rot(av, 'thigh_' + sfx, v[0] || 0, 0, -(v[2] || 0)); rot(av, 'calf_' + sfx, v[1] || 0, 0, 0); rot(av, 'foot_' + sfx, -((v[0] || 0) + (v[1] || 0)) * .5 + (pose.toes || 0), 0, 0); };
+    fingers(av, pose.fist || 0, false);
+    // a hanging hand turns its palm to the thigh and falls straight; a raised one keeps the line of the forearm
+    [['r', pose.L, -1], ['l', pose.R, 1]].forEach(function(q){ var v = q[1] || [0, .15, 0], k = clamp(1.3 - Math.abs(v[0]) * 1.6 - Math.max(0, v[1] - .15) * 1.6 - Math.max(0, v[2]) * 1.2 - Math.abs(v[3] || 0) * .8, 0, 1) * (1 - (pose.fist || 0)); rot(av, 'hand_' + q[0], -.34 * k, q[2] * .22 * k, q[2] * .12 * k); });
+    var leg = function(sfx, v){ v = v || [0, 0]; rot(av, 'thigh_' + sfx, v[0] || 0, 0, -(v[2] || 0)); rot(av, 'calf_' + sfx, v[1] || 0, 0, 0); rot(av, 'foot_' + sfx, -((v[0] || 0) + (v[1] || 0)) * .5 + (pose.toes || 0), v[3] || 0, (v[2] || 0) * .8); };
     leg('r', pose.lL); leg('l', pose.lR);
   }
   // ---- faces: an expression for each pose, a friendly half smile at rest, and a moving mouth while the voice talks ----
@@ -512,9 +513,9 @@
   // hands for recorded moves: open, curled, or one finger out for a point (the pointing hand is the right one, *_r)
   function fingers(av, f, point){
     if (!_e){ _e = new av.T.Euler(); _q = new av.T.Quaternion(); _q2 = new av.T.Quaternion(); }
-    ['l', 'r'].forEach(function(sfx){
-      ['index', 'middle', 'ring', 'pinky'].forEach(function(fn, i){ var c = point && sfx === 'r' ? (i ? 1 : 0) : f; for (var j = 1; j <= 3; j++) rot(av, fn + '_0' + j + '_' + sfx, (RELAX + i * .05) * (1 - c) * (point && sfx === 'r' && !i ? .15 : 1) + c * (j === 1 ? 1.35 : 1.45), 0, 0); });
-      rot(av, 'thumb_02_' + sfx, f * .5, 0, 0); rot(av, 'thumb_03_' + sfx, f * .6, 0, 0);
+    ['l', 'r'].forEach(function(sfx){ var sgn = sfx === 'l' ? 1 : -1;
+      ['index', 'middle', 'ring', 'pinky'].forEach(function(fn, i){ var c = point && sfx === 'r' ? (i ? 1 : 0) : f, open = (point && sfx === 'r' && !i ? .15 : 1) * (1 - c); for (var j = 1; j <= 3; j++) rot(av, fn + '_0' + j + '_' + sfx, open * (CURL[j - 1] + i * CURL2[j - 1]) + c * (j === 1 ? 1.35 : 1.45), 0, 0); });
+      var tf = point && sfx === 'r' ? 1 : f; rot(av, 'thumb_01_' + sfx, .2, 0, -sgn * (.42 + .1 * tf)); rot(av, 'thumb_02_' + sfx, .1 + tf * .45, 0, 0); rot(av, 'thumb_03_' + sfx, .12 + tf * .5, 0, 0); // the thumb lies along the palm; left where the model has it, it stuck out like a claw
     });
   }
   // faces in the ring: set jaws, winces, dazed looks
@@ -538,8 +539,8 @@
     var base = { bob: s(time * 2.1) * .004, sx: .2 * (1 - P) + tremble + .012 * s(time * 1.7), sz: tremble * .5, nx: -.18 * (1 - P) + .05 * s(time * 1.3),
       ny: (1 - P) * .45 * s(time * .9) * (s(time * .37) > .3 ? 1 : .2) + P * .07 * s(time * .45), hy: .03 * s(time * .6),
       // arms hang at the sides with a soft bend (the rig's rest pose holds the forearms out in front: "zombie arms")
-      L: [.04 * (1 - P) + .02 * s(time * .8), .2 - .1 * P, -.95 + .3 * (1 - P)], R: [.04 * (1 - P) - .02 * s(time * .8), .2 - .1 * P, -.95 + .3 * (1 - P)],
-      lL: [0, 0, .04 * (1 - P) - .03 * P], lR: [0, 0, -.04 * (1 - P) + .03 * P] };
+      L: [-.06 + .02 * s(time * .8), .13, -.72 + .03 * s(time * 1.7)], R: [-.05 - .02 * s(time * .8), .13, -.72 + .03 * s(time * 1.7)],
+      lL: [-.01, .02, .075], lR: [-.05, .1, -.06, .12] };
     if (P >= .85){ base.L = [.2, .7, 1.9]; base.R = [.2, .7, 1.9]; } // hands on hips
     if (P < .1){ base.L = [.75, .05, 2.2 + tremble * 4]; base.R = [.75, .05, 2.2 - tremble * 4]; } // arms wrapped round itself, shivering
     if (av.looks) GLOBAL.ChessTwoLooks.base(av, base, time);
@@ -597,8 +598,14 @@
   // (r188) lights are in physical units now: the same picture needs the old numbers times pi, done where they are set.
   var PI = Math.PI;
   var LIGHT = { exposure: 1.0, envSkin: .22, envCloth: .3, envMetal: .85,
-    single: { sky: .38, key: .95, fill: .22 }, battle: { sky: .3, key: .55, fill: .15, spot: .7 } };
+    single: { sky: .2, key: 1.12, fill: .16, rim: .42 }, battle: { sky: .3, key: .55, fill: .15, spot: .7 } };
   // ---- a stage: one WebGL renderer drawing avatars into ordinary 2D canvases ----
+  var SHADOW = 1024;
+  // which parts of a player throw and take shadows (thin lashes, brows and lights don't); the ring sets and clears its own
+  function shadowed(av, on){
+    if (av._shadowed === on || !av.root) return; av._shadowed = on;
+    av.root.traverse(function(q){ if (!q.isMesh) return; var m = q.material || {}, no = m.transparent || /lash|brow|high.?poly/i.test(m.name || ''); q.castShadow = on && !no; q.receiveShadow = on; });
+  }
   // soft round textures: a contact shadow, a floor glow, a spotlight pool
   function radial(T, stops){
     var c = document.createElement('canvas'); c.width = c.height = 128; var x = c.getContext('2d');
@@ -637,12 +644,22 @@
     var scene = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, .05, 30);
     roomEnv(T, renderer, scene);
     var hemi = new T.HemisphereLight(0xfff4e8, 0x2a2e3a, .55 * PI); scene.add(hemi);
-    var key = new T.DirectionalLight(0xfff1e0, 1.6 * PI); key.position.set(1.5, 2.5, 2.5); scene.add(key);
+    var key = new T.DirectionalLight(0xfff1e0, 1.6 * PI); key.position.set(1.75, 2.75, 2.0); scene.add(key);
+    // the key light throws real, soft shadows: under the chin and the hair, from the arms, onto the floor. One figure in a small
+    // box of light, so a small map is enough.
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap; key.target.position.set(0, .5, 0); scene.add(key.target);
+    key.shadow.mapSize.set(SHADOW, SHADOW); key.shadow.radius = 3.2; key.shadow.bias = -.0004; key.shadow.normalBias = .006;
+    { var sc = key.shadow.camera; sc.left = -.62; sc.right = .62; sc.top = .68; sc.bottom = -.68; sc.near = 1.8; sc.far = 5.6; }
+    // a cool light from behind draws the edge of the shoulders and hair off the dark page; low enough never to read as a glow
+    var rim = new T.DirectionalLight(0xbfd2ff, 0); rim.position.set(-1.5, 2.1, -2.2); scene.add(rim);
+    var catcher = new T.Mesh(new T.PlaneGeometry(3, 3).rotateX(-Math.PI / 2), new T.ShadowMaterial({ opacity: .42 }));
+    catcher.material.onBeforeCompile = function(sh){ // the shadow on the floor fades out a step away from the feet
+      sh.vertexShader = 'varying vec2 vF;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vF = position.xz;'); sh.fragmentShader = 'varying vec2 vF;\n' + sh.fragmentShader.replace('#include <tonemapping_fragment>', 'gl_FragColor.a *= 1.0 - smoothstep(.10, .52, length(vF * vec2(.8, 1.0)));\n#include <tonemapping_fragment>'); }; catcher.receiveShadow = true; catcher.position.y = .001; catcher.renderOrder = 1; scene.add(catcher);
     // a soft fill from the camera's side, so the shadow side of a face is never muddy (no rim light: it read as a glow)
     var fill = new T.DirectionalLight(0xe8eeff, LIGHT.single.fill * PI); fill.position.set(-1.8, 1.2, 2.2); scene.add(fill);
     var shadowTex = radial(T, [[0, 'rgba(0,0,0,.62)'], [.45, 'rgba(0,0,0,.35)'], [1, 'rgba(0,0,0,0)']]);
     var blob = function(r){ var m = new T.Mesh(new T.PlaneGeometry(r * 2, r * 2).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, toneMapped: false })); m.position.y = .002; m.renderOrder = 1; return m; };
-    var shadow = blob(.3); scene.add(shadow);
+    var shadow = blob(.24); shadow.material.opacity = .7; scene.add(shadow);
     // the battle floor: a dark round stage that fades into the background, with a warm pool of light under each player
     var floorGroup = new T.Group();
     floorGroup.add(new T.Mesh(new T.PlaneGeometry(7, 7).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: radial(T, [[0, '#2c3a52'], [.5, '#162034'], [1, 'rgba(10,14,24,0)']]), transparent: true, depthWrite: false })));
@@ -715,7 +732,7 @@
         av.baseYaw = o.yaw !== undefined ? o.yaw : o.view === 'back' ? BACK_YAW : -.35;
         animate(av, o.name || 'idle', o.t || 0, o.time || 0);
         av.root.position.set(o.x || 0, 0, 0); shadow.position.x = o.x || 0; shadow.visible = true; floorGroup.visible = false;
-        hemi.intensity = LIGHT.single.sky * PI; key.intensity = LIGHT.single.key * PI; fill.intensity = LIGHT.single.fill * PI; spots.forEach(function(L){ L.visible = false; });
+        hemi.intensity = LIGHT.single.sky * PI; key.intensity = LIGHT.single.key * PI; fill.intensity = LIGHT.single.fill * PI; rim.intensity = LIGHT.single.rim * PI; key.castShadow = catcher.visible = true; shadowed(av, true); spots.forEach(function(L){ L.visible = false; });
         var zm = o.zoom ? clamp(o.zoom, 0, 1) : 0; // 1: the head and shoulders, for picking a face
         cam.fov = 26 - 15 * zm; cam.aspect = w / h; cam.position.set(0, .6 + .30 * zm, 2.45 - .35 * zm); cam.lookAt(0, .5 + .365 * zm, 0); cam.updateProjectionMatrix();
         var parent = av.root.parent; scene.add(av.root); renderer.render(scene, cam); scene.remove(av.root); if (parent) parent.add(av.root);
@@ -729,7 +746,7 @@
         var L = w / h > 1.2 ? BATTLE_WIDE : BATTLE;
         ['near', 'far'].forEach(function(k, i){ pools[k].position.set(L[k].x, .001, L[k].z); shadows[k].position.z = L[k].z;
           spots[i].position.set(L[k].x + .6, 3.2, L[k].z + 1.2); spots[i].target.position.set(L[k].x, .45, L[k].z); spots[i].target.updateMatrixWorld(); });
-        shadow.visible = false; floorGroup.visible = true; hemi.intensity = LIGHT.battle.sky * PI; key.intensity = LIGHT.battle.key * PI; fill.intensity = LIGHT.battle.fill * PI;
+        shadow.visible = catcher.visible = key.castShadow = false; rim.intensity = 0; floorGroup.visible = true; hemi.intensity = LIGHT.battle.sky * PI; key.intensity = LIGHT.battle.key * PI; fill.intensity = LIGHT.battle.fill * PI;
         var added = [];
         ['near', 'far'].forEach(function(k, i){
           var s = sides[k]; spots[i].visible = !!s; pools[k].visible = shadows[k].visible = !!(s && s.av.ready);

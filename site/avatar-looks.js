@@ -29,7 +29,7 @@
     'float band(float v, float c, float w){ float a = fwidth(v) + 1e-5; return 1. - smoothstep(w - a, w + a, abs(v - c)); }',   // a crisp stripe
     'float over(float v, float c){ float a = fwidth(v) + 1e-5; return smoothstep(c - a, c + a, v); }',                             // a crisp edge
     'float emblem(vec2 q, float i){ if (abs(q.x) > .5 || abs(q.y) > .5) return 0.; return texture2D(uEmblem, vec2((q.x + .5 + i) / 6., q.y + .5)).a; }',
-    'float weave(vec2 p, float s){ vec2 q = p * s; float fade = clamp(1.2 - max(fwidth(q.x), fwidth(q.y)) * 5., 0., 1.); return mix(.5, .5 + .5 * sin(q.x * 6.283) * sin(q.y * 6.283), fade); }'
+    'float weave(vec2 p, float s){ vec2 q = p * s; float fade = clamp(1.2 - max(fwidth(q.x), fwidth(q.y)) * 9., 0., 1.); return mix(.5, .5 + .5 * sin(q.x * 6.283) * sin(q.y * 6.283), fade); }'
   ].join('\n');
 
   // each look: body of  void look(vec3 p, vec4 part, vec3 nrm, inout vec3 c, inout float r, inout float m, inout vec3 e, inout float h, inout float keep)
@@ -55,7 +55,7 @@
 
     // ---- Normie: a clean cotton tee with a small pawn on the chest
     tee: ['float w = weave(vec2(p.x + p.z, p.y), 230.); c = uC[0] * (.93 + .1 * w); r = .9; h = w * .15 + .9 * smoothstep(.35, 1., sin((p.y + abs(p.x) * .5) * 70. + fbm(p.xy * 22.) * 7.)) * smoothstep(.45, .05, v) + .5 * fbm(p.xy * 30.);',
-      'float t = max(over(v, .93) * step(part.z, .2), step(.42, part.x) * (1. - step(.47, part.x))); c = mix(c, uC[1], t); float em = emblem(vec2((p.x - .05) / .034, (p.y - mix(uBody.x, uBody.y, .72)) / .034), 0.) * front; c = mix(c, uC[2], em);',
+      'keep = v + .055; float t = max(band(part.x, .455, .003), band(v, -.028, .0025)); c *= 1. - .10 * t; float em = emblem(vec2((p.x - .05) / .034, (p.y - mix(uBody.x, uBody.y, .72)) / .034), 0.) * front; c = mix(c, uC[2], em);',
       'float eb = emblem(vec2(p.x / .10, (p.y - mix(uBody.x, uBody.y, .62)) / .10), 0.) * (1. - front); c = mix(c, uC[2], eb);'].join('\n'),
     knit: 'float s = part.x * 60., rib = abs(sin(s * 3.1416)); float row = fract(part.y * 26. + .5 * step(.5, fract(s * .5))); c = uC[0] * (.55 + .5 * rib) * (.8 + .3 * row); r = 1.; h = rib * 1.5 + row * .5; c = mix(c, uC[1], step(.80, part.y) * .85 * (.6 + .4 * rib)); float ho = vn(vec2(part.x * 17., part.y * 9.)); keep = .86 - ho; c *= .75 + .4 * fbm(vec2(part.x * 30., part.y * 20.));',
 
@@ -397,10 +397,11 @@
   function top(T, L, S, tier, C){
     var suit = S.suit, arms = S.arms, armless = function(i){ return suit.part[i][2] < .5 && suit.p[i * 3 + 1] > L.y.hip - .012; }, isTop = function(i){ return suit.p[i * 3 + 1] > L.y.hip - .012 && (suit.part[i][2] > .45 || suit.p[i * 3 + 1] > L.y.hip + .0); };
     var body4 = function(p){ return [p[0], p[1], p[2], 0]; };
-    var cloth = S.tops, onTop = function(i){ return cloth.p[i * 3 + 1] > L.y.hip - .02 && cloth.part[i][0] < 1.3; };
+    var cloth = S.tops, onTop = function(i){ return cloth.p[i * 3 + 1] > L.y.hip - .052 && cloth.part[i][0] < 1.3; }; // each cloth cuts its own straight hem a little higher
     var sleeves = function(mat, t0, t1, thick){ ['l', 'r'].forEach(function(s){ tube(T, L, S.both, L.arm[s], t0, t1, 20, 20, function(i){ return S.both.part[i][2] > .35 && (s === 'l') === (S.both.p[i * 3] > 0) && S.both.part[i][0] < 2.05; }, function(t, a){ return thick(t, a) + .004 * (1 - smooth(.2, .5, t)); }, armWeights(s), mat, 'sleeve', function(t, a){ return [t, 0, 1, 1]; }); }); };
     var m, y = L.y, H = y.neck - y.hip, vy = function(v){ return y.hip + v * H; };
-    var tee = function(cols, d){ shell(T, L, cloth, onTop, function(){ return d; }, fabric(T, L, 'tee', cols), 'tee', body4); };
+    var tee = function(cols, d){ shell(T, L, cloth, onTop, function(i){ return d + .0035 * smooth(y.hip + .03, y.hip - .03, cloth.p[i * 3 + 1]); }, fabric(T, L, 'tee', cols), 'tee', body4);
+crew(T, L, cloth, fabric(T, L, 'plain', [shade(cols[0], .93)]), d); };
     if (tier === 1){ tee(S.dye ? [S.dye, shade(S.dye, .72), shade(S.dye, 1.35)] : C.top, .0015); return; }
     if (tier === 2) tee(['#f1efe8', '#dcd8cc', '#f1efe8'], .0008);
     if (tier === 0){
@@ -446,6 +447,21 @@
       bandMesh(T, L, suit, { y0: vy(.95), y1: vy(1.05), tilt: .012, off: .012, G: neckGirth(L, S), z: L.neckZ, a0: .75, a1: TAU - .75, lean: .042, rise: function(a){ return .052 * Math.pow((1 - Math.cos(a)) / 2, 1.5); }, rows: 6, w: [['spine_03', .8], ['neck_01', .2]] }, fabric(T, L, 'belt', [C.top[0], C.top[1]], 4), 'fan');
       belt(T, L, S, [C.top[1], C.top[1]], vy(.09), .012, .014, true);
     }
+  }
+  // the ribbed edge of a neckline: a rounded band sewn along the open edge of the shirt's own cloth
+  function crew(T, L, src, mat, d){
+    var E = {}, i, j, k, N = 40, sum = [], yMin = lerp(L.y.hip, L.y.neck, .72);
+    for (i = 0; i < src.tri.length; i += 3) for (j = 0; j < 3; j++){ var a = src.tri[i + j], b = src.tri[i + (j + 1) % 3], key = a < b ? a + '_' + b : b + '_' + a; E[key] = (E[key] || 0) + 1; }
+    for (i = 0; i < N; i++) sum.push([0, 0, 0, 0]);
+    var pts = []; for (var e in E) if (E[e] === 1){ var q = e.split('_'), A = +q[0] * 3, B = +q[1] * 3; if (src.p[A + 1] < yMin || src.p[B + 1] < yMin || src.part[+q[0]][2] > .5) continue; for (k = 0; k <= 4; k++) pts.push([lerp(src.p[A], src.p[B], k / 4), lerp(src.p[A + 1], src.p[B + 1], k / 4), lerp(src.p[A + 2], src.p[B + 2], k / 4)]); }
+    if (pts.length < 30) return; var cx = 0, cz = 0; pts.forEach(function(v){ cx += v[0] / pts.length; cz += v[2] / pts.length; });
+    pts.forEach(function(v){ var s = sum[Math.round((Math.atan2(v[0] - cx, v[2] - cz) / TAU + 1) * N) % N]; s[0] += v[0]; s[1] += v[1]; s[2] += v[2]; s[3]++; });
+    var ring = sum.map(function(s){ return s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : null; }); for (i = 0; i < N; i++) if (!ring[i]){ var p0 = i, p1 = i; while (!sum[(p0 + N) % N][3]) p0--; while (!sum[p1 % N][3]) p1++; var f = (i - p0) / (p1 - p0), a0 = ring[(p0 + N) % N], b0 = [0, 1, 2].map(function(c){ return sum[p1 % N][c] / sum[p1 % N][3]; }); ring[i] = [0, 1, 2].map(function(c){ return lerp(a0[c], b0[c], f); }); }
+    for (k = 0; k < 4; k++) ring = ring.map(function(v, i){ var a = ring[(i + N - 1) % N], b = ring[(i + 1) % N]; return [0, 1, 2].map(function(c){ return v[c] * .5 + (a[c] + b[c]) * .25; }); });
+    var g = { p: [], part: [], w: [], tri: [] }, S = 8; for (i = 0; i <= N; i++){ var v = ring[i % N], ox = v[0] - cx, oz = v[2] - cz, ol = Math.hypot(ox, oz) || 1; ox /= ol; oz /= ol;
+      for (j = 0; j <= S; j++){ var an = j / S * TAU, up = Math.cos(an) * .0068, out = Math.sin(an) * .0034 + .0016 + d; g.p.push(v[0] + ox * (out - up * .5), v[1] + up * .8 - out * .2, v[2] + oz * (out - up * .5)); g.part.push([i / N, j / S, 0, 0]); g.w.push([['spine_03', .82], ['neck_01', .18]]); } }
+    for (i = 0; i < N; i++) for (j = 0; j < S; j++){ var q0 = i * (S + 1) + j, q1 = q0 + S + 1; g.tri.push(q0, q0 + 1, q1, q0 + 1, q1 + 1, q1); }
+    return skinned(T, L, g, mat, 'crew');
   }
   function shade(hex, k){ var n = parseInt(hex.slice(1), 16); return '#' + [n >> 16 & 255, n >> 8 & 255, n & 255].map(function(v){ return ('0' + Math.min(255, Math.round(v * k)).toString(16)).slice(-2); }).join(''); }
   function partFill(m, v){ if (!m) return; var a = m.geometry.attributes.aPart; for (var i = 0; i < a.count; i++) a.setXYZW(i, v[0], v[1], v[2], v[3]); }
@@ -653,7 +669,7 @@
   }
   // tint the skin, the scalp (short hair) and the shadow of a beard; colour the irises and the brows
   function person(T, L, M, F, spec, A){
-    var tone = spec.tone && A && A.TONES && spec.tone !== A.TONES[0].id ? A.toneHex(spec.tone) : '', hc = L.hairHex, scalp = /^(buzz|mohawk|bun)$/.test(spec.hair) ? 1 : 2, st = { stubble: .75, full: .5, goatee: .35, moustache: .15 }[spec.beard] || 0;
+    var tone = spec.tone && A && A.TONES && spec.tone !== A.TONES[0].id ? A.toneHex(spec.tone) : '', hc = L.hairHex, scalp = /^(buzz|mohawk)$/.test(spec.hair) ? 1 : 2, C = L.cap || { y: 0, z: 0, r: 1, yr: 1, zr: 1 }, st = { stubble: .75, full: .5, goatee: .35, moustache: .15 }[spec.beard] || 0;
     var patch = function(o, key, uniforms, head, code){
       var was = o.material, m = o.material = was.clone(), before = was.onBeforeCompile, k0 = was.customProgramCacheKey ? was.customProgramCacheKey() : ''; m.envMapIntensity = was.envMapIntensity; L.mats.push(m);
       var R = restOf(T, L, o); var g2 = new T.BufferGeometry(), g = o.geometry; for (var k in g.attributes) g2.setAttribute(k, g.attributes[k]); g2.setAttribute('aRest', new T.BufferAttribute(R.slice(), 3)); g2.setIndex(g.index); g2.morphAttributes = g.morphAttributes; g2.morphTargetsRelative = g.morphTargetsRelative; o.geometry = g2; L.geos.push(g2);
@@ -663,10 +679,10 @@
       m.customProgramCacheKey = function(){ return 'person:' + key + '|' + k0; };
     };
     if (F && (tone || scalp || st)){
-      var mean = meanSkin((M.body[0].material || {}).map), U = { uTone: { value: hex3(T, tone || '#ffffff') }, uMean: { value: new T.Vector3(mean[0], mean[1], mean[2]) }, uOn: { value: tone ? 1 : 0 }, uHairC: { value: hex3(T, hc) }, uScalp: { value: scalp }, uStub: { value: st }, uFace: { value: new T.Vector4(F.ey, F.ez, F.ew, F.ly) } };
-      M.skin.forEach(function(o){ patch(o, 'skin', U, 'uniform vec3 uTone, uMean, uHairC; uniform float uOn, uScalp, uStub; uniform vec4 uFace;',
+      var mean = meanSkin((M.body[0].material || {}).map), U = { uTone: { value: hex3(T, tone || '#ffffff') }, uMean: { value: new T.Vector3(mean[0], mean[1], mean[2]) }, uOn: { value: tone ? 1 : 0 }, uHairC: { value: hex3(T, hc) }, uScalp: { value: scalp }, uStub: { value: st }, uFace: { value: new T.Vector4(F.ey, F.ez, F.ew, F.ly) }, uCapO: { value: new T.Vector3(0, C.y, C.z) }, uCapR: { value: new T.Vector3(C.r, C.yr, C.zr) } };
+      M.skin.forEach(function(o){ patch(o, 'skin', U, 'uniform vec3 uTone, uMean, uHairC; uniform float uOn, uScalp, uStub; uniform vec4 uFace; uniform vec3 uCapO, uCapR;',
         ' { vec3 rel = diffuseColor.rgb / uMean; vec3 t = lin(uTone) * .84; float dk = 1. - smoothstep(.05, .45, dot(t, vec3(.33))); diffuseColor.rgb = mix(diffuseColor.rgb, t * pow(max(rel, vec3(.02)), vec3(mix(.8, .66, dk), mix(.8, .62, dk), mix(.8, .6, dk))), uOn); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), uOn * (.06 + .12 * dk));' +
-        ' vec3 q = vec3(vRest.x, vRest.y - uFace.x, vRest.z - uFace.y) / uFace.z; float up = q.y - (.86 + .88 * (q.z + .12)) + .10 * vn(vRest.xy * 500.); float sc = uScalp > 1.5 ? smoothstep(.10, .24, up) : smoothstep(-.03, .10, up); float dots = uScalp > 1.5 ? .95 : .55 + .45 * vn(vRest.xy * 2600. + vRest.z * 1700.); diffuseColor.rgb = mix(diffuseColor.rgb, lin(uHairC) * .8 + .004, sc * dots * .92);' +
+        ' vec3 q = normalize((vRest - uCapO) / uCapR); float lo = q.z > .1 ? mix(.12, .60, smoothstep(.1, .72, q.z)) - .10 * smoothstep(.45, .85, abs(q.x)) * (1. - smoothstep(.3, .9, q.z)) : q.z > -.25 ? mix(-.06, .12, smoothstep(-.25, .1, q.z)) : mix(-.52, -.06, smoothstep(-.55, -.25, q.z)); float up = q.y - lo + .05 * (vn(vRest.xy * 700. + vRest.z * 500.) - .5); float sc = uScalp > 1.5 ? smoothstep(.02, .12, up) : smoothstep(-.02, .10, up); float dots = uScalp > 1.5 ? 1.08 : .55 + .45 * vn(vRest.xy * 2600. + vRest.z * 1700.); diffuseColor.rgb = mix(diffuseColor.rgb, lin(uHairC) * (uScalp > 1.5 ? .5 : .8) + .003, min(1., sc * dots * .92));' +
         ' float d = uFace.x - uFace.w; vec2 u = vec2(abs(vRest.x), vRest.y - uFace.w) / d; float zone = smoothstep(-.02, -.16, u.y - 1.05 * smoothstep(.55, 1.25, u.x)) * smoothstep(-1.25, -.75, u.y); zone = max(zone, smoothstep(.10, .17, u.y) * smoothstep(.42, .30, u.y) * smoothstep(.62, .45, u.x)); zone *= smoothstep(-1.55, -.9, (vRest.z - uFace.y) / d); zone *= 1. - smoothstep(1., .8, length(vec2(u.x / .50, (u.y + .02) / .15))); diffuseColor.rgb = mix(diffuseColor.rgb, lin(uHairC) * .7, zone * uStub * (.25 + .6 * vn(vRest.xy * 2300. + vRest.z * 900.)) * .62); }'); });
     }
     if (spec.iris && A && A.IRISES){ var ir = A.IRISES.filter(function(i){ return i.id === spec.iris; })[0]; if (ir && ir.hex) M.eyes.forEach(function(o){ patch(o, 'iris', { uIris: { value: hex3(T, ir.hex) } }, 'uniform vec3 uIris;', ' { float l = dot(diffuseColor.rgb, vec3(.3, .59, .11)); float k = 1. - smoothstep(.10, .34, l); diffuseColor.rgb = mix(diffuseColor.rgb, lin(uIris) * clamp(l / .022, 0., 1.5), k); }'); }); }
@@ -701,32 +717,97 @@
         .replace('#include <color_fragment>', '#include <color_fragment>\n vec4 hx = texture2D(uTex, vHuv); if (hx.a < .4 || dot(vRest, uCut.xyz) > uCut.w) discard; float hl = hx.r / .46; vec3 hb = lin(uHairC); diffuseColor.rgb = hb * (.35 + .75 * hl * hl) + hl * hl * .012;'); };
     m.customProgramCacheKey = function(){ return 'strands'; }; L.mats.push(m); return m;
   }
+  // ---- hair: grown here, lock by lock, on the player's own skull. A lock starts at a root on the scalp, runs the way its
+  // style is combed, bends under its weight, lies on the head or the shoulders, and thins out to a point. No files.
+  // Directions and roots are in skull units: x to the side (the player's left is +), y up, z to the front, 1 at the scalp.
+  //   n locks, w half width, len(x, y, z) in head radii, dir(x, y, z, out) the way it is combed, rise how far it lifts off
+  //   the scalp, g how much it hangs, hug how closely it lies, line the hairline (lower = more scalp), wob loose ends
+  var side = function(x){ return x < 0 ? -1 : 1; };
+  // parted hair: over the side in front, straight down the back
+  var fall = function(k, x, y, z, o){ var b = smooth(.25, -.35, z); o[0] = lerp(k, x * .35, b); o[1] = -.25 - .5 * b; o[2] = lerp(-.45, -1, b); };
+  var STYLES = {
+    short: { n: 430, w: .0062, S: 5, rise: .20, g: .20, hug: .55, wob: .30, len: function(x, y, z){ return lerp(.42, .92, smooth(.1, .75, y)) * (z > .55 ? .8 : 1); }, dir: function(x, y, z, o){ o[0] = x * .35 + .42; o[1] = y < .35 ? -.9 : -.1 + (z > .45 ? .5 : 0); o[2] = y < .35 ? (z > 0 ? .3 : -.2) : .95 - .4 * Math.abs(x); } },
+    messy: { n: 420, w: .0070, S: 6, rise: .42, g: .30, hug: .22, wob: .75, len: function(x, y, z){ return lerp(.62, 1.15, smooth(0, .7, y)); }, dir: function(x, y, z, o){ o[0] = x * .7 + .30; o[1] = y < .3 ? -.7 : .05; o[2] = z * .4 + .45 - (y < .3 ? .6 : 0); } },
+    crop: { n: 460, w: .0052, S: 4, rise: .10, g: .10, hug: .8, wob: .14, len: function(x, y, z){ return lerp(.26, .62, smooth(.35, .8, y)); }, dir: function(x, y, z, o){ o[0] = x * .3; o[1] = y > .45 ? -.1 : -1; o[2] = y > .45 ? 1 : z * .2; } },
+    swept: { n: 420, w: .0070, S: 7, rise: .34, g: .16, hug: .62, wob: .12, part: -.46, len: function(x, y, z){ return y < .35 ? .66 : lerp(.8, 1.3, smooth(.3, .8, y)); }, dir: function(x, y, z, o){ var k = x > -.46 ? 1 : -.7; if (y < .35){ o[0] = x * .2; o[1] = -.7; o[2] = -.8; return; } o[0] = k; o[1] = z > .6 && k > 0 ? .45 : -.1; o[2] = -.95 + (z > .5 ? .35 : 0); } },
+    spiky: { n: 380, w: .0060, S: 5, rise: 1.15, g: -.03, hug: 0, wob: .24, len: function(x, y, z){ return y < .3 ? .34 : lerp(.36, .86, smooth(.3, .75, y)); }, dir: function(x, y, z, o){ if (y < .3){ o[0] = 0; o[1] = -1; o[2] = -.5; return; } o[0] = x * .3; o[1] = .35; o[2] = z > .3 ? .5 : -.25; }, flat: .3 },
+    curly: { n: 420, w: .0058, S: 9, rise: .75, g: .14, hug: .06, wob: .5, curl: .85, len: function(x, y, z){ return lerp(.62, 1.05, smooth(0, .7, y)); }, dir: function(x, y, z, o){ o[0] = x; o[1] = .1; o[2] = z; } },
+    mohawk: { n: 230, w: .0058, S: 6, rise: 2.0, g: -.02, hug: 0, wob: .16, band: .24, len: function(x, y, z){ return lerp(.4, .98, smooth(-.4, .6, y)) * (z > .7 ? .72 : 1); }, dir: function(x, y, z, o){ o[0] = 0; o[1] = .5; o[2] = -.85; } },
+    ponytail: { n: 330, w: .0066, S: 8, rise: .12, g: 0, hug: .92, wob: .06, tie: [0, .42, -1.06], len: function(){ return 1; }, dir: null },
+    bun: { n: 330, w: .0066, S: 8, rise: .12, g: 0, hug: .92, wob: .06, tie: [0, .86, -.62], len: function(){ return 1; }, dir: null },
+    bob: { n: 330, w: .0088, S: 9, rise: .16, g: .8, hug: .30, wob: .08, part: -.20, hang: 1, len: function(){ return 2.7; }, end: .038, tuck: 1, dir: function(x, y, z, o){ fall(x > -.20 ? 1 : -1, x, y, z, o); } },
+    long: { n: 360, w: .0090, S: 13, rise: .16, g: .8, hug: .30, wob: .10, part: -.10, hang: 1, len: function(){ return 4.7; }, end: -.11, dir: function(x, y, z, o){ fall(x > -.10 ? 1 : -1, x, y, z, o); } }
+  };
+  // where hair grows: from the forehead down past the temples, round the ears and to the nape
+  function hairline(x, y, z){ var ax = Math.abs(x), low = z > .1 ? lerp(.12, .60, smooth(.1, .72, z)) - .10 * smooth(.45, .85, ax) * smooth(.9, .3, z) : z > -.25 ? lerp(-.06, .12, smooth(-.25, .1, z)) : lerp(-.52, -.06, smooth(-.55, -.25, z)); return y - low; }
   function hair(T, L, S, M, F, spec, name, cut){
-    var H = L.hair, got = L0[name + JSON.stringify([spec.hair, spec.hairColor])], ok = false, w = F.ew, i;
-    var SK = null, C0 = L.cap, cell = function(x, y, z){ var l = Math.hypot(x, y, z) || 1; return [Math.round((Math.atan2(x, z) / TAU + 1) * 40) % 40, clamp(Math.round(Math.acos(clamp(y / l, -1, 1)) / PI * 24), 0, 24), l]; };
-    if (C0){ SK = new Float32Array(40 * 25); var bp = S.body; for (i = 0; i < bp.w.length; i++) if (bp.p[i * 3 + 1] > C0.y - C0.yr * .7 && Math.abs(bp.p[i * 3]) < C0.r * 1.02){ var q0 = cell(bp.p[i * 3], bp.p[i * 3 + 1] - C0.y, bp.p[i * 3 + 2] - C0.z); for (var du = -1; du <= 1; du++) for (var dv = -1; dv <= 1; dv++){ var kk = (q0[0] + du + 40) % 40 + 40 * clamp(q0[1] + dv, 0, 24); SK[kk] = Math.max(SK[kk], q0[2]); } } }
-    var off = function(p, i){ if (!SK) return; var x = p[i * 3], y = p[i * 3 + 1] - C0.y, z = p[i * 3 + 2] - C0.z, c = cell(x, y, z), s = SK[c[0] + 40 * c[1]] + .0022; if (c[1] < 15 && c[2] < s && s){ var f = s / c[2]; p[i * 3] = x * f; p[i * 3 + 1] = y * f + C0.y; p[i * 3 + 2] = z * f + C0.z; } };
-    var place = function(h, mat, k){ var n = h.q.length / 3, p = new Float32Array(n * 3), uv = new Float32Array(n * 2), q = h.s * w / 32767 * (k || 1); for (i = 0; i < n; i++){ p[i * 3] = h.q[i * 3] * q; p[i * 3 + 1] = h.q[i * 3 + 1] * q + F.ey; p[i * 3 + 2] = h.q[i * 3 + 2] * q + F.ez; off(p, i); uv[i * 2] = h.uv[i * 2] / 65535; uv[i * 2 + 1] = h.uv[i * 2 + 1] / 65535; }
-      var g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('aUv', new T.BufferAttribute(uv, 2)); g.setIndex(new T.BufferAttribute(new Uint16Array(h.ix), 1)); g.computeVertexNormals(); rigid(T, L, 'head', g, mat, 0, 0, 0); S.hairP = (S.hairP || []).concat(Array.prototype.slice.call(p)); ok = true; };
-    if (got && got[0]) place(got[0], strands(T, L, got[0].tex, H.hex, cut), H.style === 'bun' ? .985 : 1);
-    var C = L.cap, mat;
-    if (H.style === 'mohawk' && C){ ok = true; mat = fabric(T, L, 'hair', [H.hex]); crest(T, L, C, mat, w); }
-    if (H.style === 'bun' && C && ok){ mat = fabric(T, L, 'plain', [H.hex]); mat = fabric(T, L, 'hair', [H.hex]); var bg = new T.SphereGeometry(C.r * .42, 20, 14); var pa = new Float32Array(bg.attributes.position.count * 4); for (i = 0; i < pa.length / 4; i++){ pa[i * 4] = bg.attributes.uv.getX(i) * 1.4; pa[i * 4 + 1] = bg.attributes.uv.getY(i) * .5; } bg.setAttribute('aPart', new T.BufferAttribute(pa, 4)); if (!cut) rigid(T, L, 'head', bg, mat, 0, C.top + C.r * .02, C.z - C.r * .62); else rigid(T, L, 'head', bg, mat, 0, F.ey + C.r * .1, C.z0 - C.r * .12); }
-    if ((H.style === 'long' || H.style === 'bob') && C && ok) curtain(T, L, S, C, F, fabric(T, L, 'hair', [H.hex]), H.style === 'long' ? L.y.neck - .085 : L.y.neck + .022, cut);
-    if (H.style === 'buzz') ok = true;
-    if (ok) M.hair.forEach(function(o){ o.visible = false; });
+    var H = L.hair, C = L.cap, st = STYLES[H.style], i, j, k; if (H.style === 'buzz'){ M.hair.forEach(function(o){ o.visible = false; }); return; }
+    if (!C || !st) return;
+    // the skull as distances from its middle, by direction, so that no lock goes through it
+    var NU = 40, NV = 24, SK = new Float32Array(NU * (NV + 1)), bp = S.body, cy = C.y, cz = C.z, seed = 11;
+    var rnd = function(){ seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, at = function(u, v){ return SK[((u % NU) + NU) % NU + NU * clamp(v, 0, NV)]; };
+    for (i = 0; i < bp.w.length; i++){ var bx = bp.p[i * 3], by = bp.p[i * 3 + 1] - cy, bz = bp.p[i * 3 + 2] - cz; if (by < -C.yr * .95 || Math.abs(bx) > C.r * .99) continue; var bl = Math.hypot(bx, by, bz) || 1, bu = Math.round((Math.atan2(bx, bz) / TAU + 1) * NU) % NU, bv = Math.round(Math.acos(clamp(by / bl, -1, 1)) / PI * NV); for (j = -1; j <= 1; j++) for (k = -1; k <= 1; k++){ var kk = (bu + j + NU) % NU + NU * clamp(bv + k, 0, NV); if (bl > SK[kk]) SK[kk] = bl; } }
+    for (i = 0; i < SK.length; i++) if (!SK[i]) SK[i] = C.r;
+    var skull = function(x, y, z){ var l = Math.hypot(x, y, z) || 1, u = (Math.atan2(x, z) / TAU + 1) * NU, v = Math.acos(clamp(y / l, -1, 1)) / PI * NV, u0 = Math.floor(u), v0 = Math.floor(v), a = u - u0, b = v - v0; return lerp(lerp(at(u0, v0), at(u0 + 1, v0), a), lerp(at(u0, v0 + 1), at(u0 + 1, v0 + 1), a), b); };
+    // the neck and shoulders, for hair long enough to reach them
+    var yN = L.y.neck, rings = [], ringY = function(q){ return yN + .055 - q * .022; }; if (st.hang || st.tie){ var nk = neckGirth(L, S); for (i = 0; i < 9; i++) rings.push(ringY(i) > yN + .012 ? { g: nk, z: L.neckZ, o: .006 } : { g: girth(L, S.suit || S.body, ringY(i), .016), z: L.mid, o: .016 }); }
+    var clear = function(p, way){ // push a point off the shoulders; long hair slides to the front or the back of them, never down the arm
+      if (!rings.length || p[1] > ringY(0)) return; if (way && p[1] < yN + .03){ p[0] *= .94; p[2] += way * .0045; } var q = clamp((ringY(0) - p[1]) / .022, 0, 7.99), a = Math.floor(q), f = q - a, A = rings[a], B = rings[a + 1], z0 = lerp(A.z, B.z, f), dx = p[0], dz = p[2] - z0, an = Math.atan2(dx, dz), r = lerp(A.g(an) + A.o, B.g(an) + B.o, f), l = Math.hypot(dx, dz) || 1e-4; if (l < r){ p[0] = dx / l * r; p[2] = z0 + dz / l * r; } };
+    var g = { p: [], n: [], part: [], w: [], tri: [], tan: [] }, o3 = [0, 0, 0], R = C.r;
+    var wOf = function(y){ var dn = smooth(yN + .035, yN - .07, y) * .72; return dn > .01 ? [['head', 1 - dn], ['spine_03', dn]] : [['head', 1]]; };
+    // one lock along points P (each with its outward direction): a shallow curved strip, wide in the middle, thin at the end
+    var strip = function(P, N, w0, tone, flat){
+      var n = P.length, b0 = g.p.length / 3, a, c; for (a = 0; a < n; a++){ var t = a / (n - 1), p = P[a], q = P[Math.min(n - 1, a + 1)], r = P[Math.max(0, a - 1)], tx = q[0] - r[0], ty = q[1] - r[1], tz = q[2] - r[2], tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+        var m = N[a], sx = ty * m[2] - tz * m[1], sy = tz * m[0] - tx * m[2], sz = tx * m[1] - ty * m[0], sl = Math.hypot(sx, sy, sz) || 1; sx /= sl; sy /= sl; sz /= sl; var ux = sy * tz - sz * ty, uy = sz * tx - sx * tz, uz = sx * ty - sy * tx; if (ux * m[0] + uy * m[1] + uz * m[2] < 0){ ux = -ux; uy = -uy; uz = -uz; }
+        var w = w0 * (flat ? Math.min(1, .15 + t * 7) : Math.min(1, .7 + t * 1.6)) * (t > .45 ? Math.pow(Math.max(.04, 1 - (t - .45) / .55), .62) : 1), wt = wOf(p[1]);
+        for (c = -1; c <= 1; c++){ var lift = c ? -.34 * w : .10 * w; g.p.push(p[0] + sx * w * c + ux * lift, p[1] + sy * w * c + uy * lift, p[2] + sz * w * c + uz * lift); var nx = ux + sx * c * .5, ny = uy + sy * c * .5, nz = uz + sz * c * .5, nl = Math.hypot(nx, ny, nz); g.n.push(nx / nl, ny / nl, nz / nl); g.tan.push(tx, ty, tz); g.part.push([c * .5 + .5, t, tone, w0 * 60]); g.w.push(wt); }
+        if (a) for (c = 0; c < 2; c++){ var e = b0 + (a - 1) * 3 + c; g.tri.push(e, e + 1, e + 3, e + 1, e + 4, e + 3); } } };
+    var tie = st.tie, tp = tie && (function(){ var l = Math.hypot(tie[0], tie[1], tie[2]), u = [tie[0] / l, tie[1] / l, tie[2] / l], r = skull(u[0], u[1], u[2]) + .004; return [u[0] * r, u[1] * r + cy, u[2] * r + cz]; })();
+    var made = 0, tries = 0, total = 2600, GA = PI * (3 - Math.sqrt(5)), pick = [];
+    for (i = 0; i < total; i++){ var yy = 1 - 2 * (i + .5) / total, rr = Math.sqrt(1 - yy * yy), th = i * GA, X = Math.cos(th) * rr, Z = Math.sin(th) * rr, hl = hairline(X, yy, Z); if (hl < 0) continue; if (st.band && Math.abs(X) > st.band) continue; pick.push([X, yy, Z, hl]); }
+    var step = Math.max(1, pick.length / st.n);
+    for (var q = 0; q < pick.length; q += step){ var u0 = pick[Math.floor(q)], x = u0[0] + (rnd() - .5) * .06, y = u0[1] + (rnd() - .5) * .06, z = u0[2] + (rnd() - .5) * .06, edge = smooth(0, .16, u0[3]), l0 = Math.hypot(x, y, z); x /= l0; y /= l0; z /= l0;
+      var P = [], N = [], SG = st.S, layer = rnd(), len, s0 = skull(x, y, z), p = [x * (s0 - .001), y * (s0 - .001) + cy, z * (s0 - .001) + cz], d = [0, 0, 0], tone = rnd();
+      if (tie){ // combed back to the tie: straight over the skull
+        for (j = 0; j <= SG; j++){ var t0 = j / SG, qx = lerp(p[0], tp[0], t0), qy = lerp(p[1], tp[1], t0) - cy, qz = lerp(p[2], tp[2], t0) - cz, ql = Math.hypot(qx, qy, qz) || 1, qr = skull(qx, qy, qz) + .0012 + .0035 * layer * Math.sin(Math.min(1, t0 * 1.3) * PI) + .002 * edge; P.push([qx / ql * qr, qy / ql * qr + cy, qz / ql * qr + cz]); N.push([qx / ql, qy / ql, qz / ql]); }
+        strip(P, N, st.w * (.8 + .4 * rnd()), tone, true); continue; }
+      st.dir(x, y, z, o3); var dn = o3[0] * x + o3[1] * y + o3[2] * z; d = [o3[0] - x * dn, o3[1] - y * dn, o3[2] - z * dn]; var dl = Math.hypot(d[0], d[1], d[2]) || 1, rise = st.rise * (.75 + .5 * layer) * lerp(.55, 1, edge);
+      if (st.part !== undefined) rise *= 1 + .9 * smooth(.30, .02, Math.abs(x - st.part)) * smooth(.1, .5, y) * smooth(-.4, .1, z);
+      var wa = (rnd() - .5) * st.wob * 1.6, wb = (rnd() - .5) * st.wob; d = [d[0] / dl + x * rise + (-z) * wa * .5 + wb * .3, d[1] / dl + y * rise + wb, d[2] / dl + z * rise + x * wa * .5]; dl = Math.hypot(d[0], d[1], d[2]); d = [d[0] / dl, d[1] / dl, d[2] / dl];
+      len = st.len(x, y, z) * R * (.82 + .36 * rnd()) * lerp(.7, 1, edge); var h = len / SG, spin = rnd() * TAU, end = st.end === undefined ? -9 : yN + st.end + (rnd() - .5) * .022 + (st.tuck ? (z < -.2 ? -.004 : 0) : .02 * Math.abs(x));
+      for (j = 0; j <= SG; j++){ var t = j / SG, vx = p[0], vy = p[1] - cy, vz = p[2] - cz, vl = Math.hypot(vx, vy, vz) || 1; N.push([vx / vl, vy / vl * (p[1] < cy - C.yr * .4 ? .2 : 1), vz / vl]); P.push([p[0], p[1], p[2]]); if (p[1] < end || j === SG) break;
+        d[1] -= st.g * (st.hang ? .34 + .5 * t : .6 * t); if (st.hang && p[1] < cy + C.yr * .25){ var wide = smooth(1.02, 1.3, Math.hypot(vx / R, vz / C.zr)) * .22 + .05; d[0] = d[0] * .5 - vx / vl * wide; d[2] = d[2] * .5 - vz / vl * wide; } if (st.tuck && p[1] < end + .03){ d[0] -= vx / vl * .30; d[2] -= vz / vl * .30; }
+        if (st.curl){ spin += 1.15; var cu = st.curl; d[0] += Math.cos(spin) * cu * .8 - 0; d[1] += Math.sin(spin * 1.1) * cu * .7; d[2] += Math.sin(spin) * cu * .8; }
+        dl = Math.hypot(d[0], d[1], d[2]) || 1; d[0] /= dl; d[1] /= dl; d[2] /= dl; p = [p[0] + d[0] * h, p[1] + d[1] * h, p[2] + d[2] * h];
+        vx = p[0]; vy = p[1] - cy; vz = p[2] - cz; vl = Math.hypot(vx, vy, vz) || 1; if (vy > -C.yr * .9){ var mn = skull(vx, vy, vz) + .0016 + .0052 * layer * Math.min(1, t * 3); if (vy < 0) mn = Math.min(mn, Math.max(R * 1.04, skull(vx, vy, vz))) + (st.hang ? .004 : 0); var to = vl < mn ? mn : lerp(vl, mn, vy > 0 || !st.hang ? st.hug * (1 - .4 * t) : 0); p = [vx / vl * to, vy / vl * to + cy, vz / vl * to + cz]; }
+        clear(p, st.hang ? (z > -.1 ? 1 : -1) : 0); }
+      if (P.length > 2) strip(P, N, st.w * (.78 + .44 * rnd()) * lerp(.62, 1, edge), tone); }
+    if (tie){ // what is tied: a tail that hangs, or a wound bun, and the band round it
+      var out = [0, 0, 0], ol; out = [tp[0], tp[1] - cy, tp[2] - cz]; ol = Math.hypot(out[0], out[1], out[2]); out = out.map(function(v){ return v / ol; });
+      if (H.style === 'ponytail') for (i = 0; i < 46; i++){ var a0 = i / 46 * TAU * 5.3, r0 = .0085 * Math.sqrt((i + .5) / 46), pp = [tp[0] + Math.cos(a0) * r0, tp[1] + Math.sin(a0) * r0, tp[2] + .002], dd = [Math.cos(a0) * .22, .30 + Math.sin(a0) * .2, -1], PP = [], NN = [], LN = R * (2.7 + .7 * rnd()) / 11, ph = rnd() * 6;
+        for (j = 0; j <= 11; j++){ PP.push(pp.slice()); var mm = [Math.cos(a0), Math.max(.1, dd[1]) * .3 + .1, Math.sin(a0) - .55], ml = Math.hypot(mm[0], mm[1], mm[2]); NN.push(mm.map(function(v){ return v / ml; })); var tt = j / 11; dd[1] -= .42; dd[0] = dd[0] * .8 + Math.cos(a0) * (tt < .45 ? .05 : -.03) + .02 * Math.sin(ph + j); dd[2] = dd[2] * .8 + (tt > .5 ? .02 : 0); var q1 = Math.hypot(dd[0], dd[1], dd[2]); pp = [pp[0] + dd[0] / q1 * LN, pp[1] + dd[1] / q1 * LN, pp[2] + dd[2] / q1 * LN]; if (pp[1] < ringY(0)) clear(pp); }
+        strip(PP, NN, .0072 * (.8 + .4 * rnd()), rnd()); }
+      else { var br = R * .40, bc = [tp[0] + out[0] * br * .72, tp[1] + out[1] * br * .72, tp[2] + out[2] * br * .72], e1 = [1, 0, 0], e2 = [0, out[2], -out[1]]; for (i = 0; i < 26; i++){ var lat = lerp(-1.25, 1.3, (i + .5) / 26), aa = i * 2.4, PB = [], NB = []; for (j = 0; j <= 8; j++){ var ang = aa + j * .34, la = lat + .16 * Math.sin(j * .5 + i), cl = Math.cos(la), sl2 = Math.sin(la), nv = [0, 1, 2].map(function(c){ return (e1[c] * Math.cos(ang) + e2[c] * Math.sin(ang)) * cl + out[c] * sl2; }); NB.push(nv); PB.push([bc[0] + nv[0] * br, bc[1] + nv[1] * br, bc[2] + nv[2] * br]); } strip(PB, NB, .0078, rnd(), true); } }
+      var bandG = new T.TorusGeometry(H.style === 'bun' ? R * .27 : .0098, .0034, 8, 18); var bq = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), new T.Vector3(out[0], out[1], out[2])); bandG.applyQuaternion(bq); if (!cut || H.style === 'ponytail') rigid(T, L, 'head', bandG, fabric(T, L, 'plain', ['#1b1b1f']), tp[0] + out[0] * .004, tp[1] + out[1] * .004, tp[2] + out[2] * .004); }
+    var mesh = skinned(T, L, g, locks(T, L, H.hex, cut), 'hair'); mesh.geometry.setAttribute('aTan', new T.BufferAttribute(new Float32Array(g.tan), 3)); mesh.name = 'look_hair';
+    S.hairP = g.p; M.hair.forEach(function(o){ o.visible = false; });
   }
-  function crest(T, L, C, mat, w){ // a strip of spikes from the forehead over the top to the nape
-    var g = { p: [], a: [], i: [] }, R = 34, i, k; for (i = 0; i <= R; i++){ var t = i / R, a = lerp(-.62, 2.35, t), rr = C.r * (1.02 + .02 * Math.sin(t * 9)), zz = C.z + Math.cos(a + .25) * C.zr * -1 * -1, yy; yy = C.y + Math.sin(a + .25 + .0) * C.yr; zz = C.z + Math.cos(a + .25) * C.zr; if (a + .25 < 0) continue;
-      var up = [0, Math.sin(a + .25), Math.cos(a + .25)], h = C.r * (.30 + .42 * Math.sin(t * PI)) * (.86 + .14 * Math.sin(i * 2.4)); [[-1, 0], [-.35, 1], [.35, 1], [1, 0]].forEach(function(q){ g.p.push(q[0] * C.r * .17, yy + up[1] * (q[1] * h - .004), zz + up[2] * (q[1] * h - .004) - q[1] * h * .18); g.a.push(q[0] * .12 + t * 1.7, q[1] * .86, 0, 0); }); }
-    var n = g.p.length / 12; for (i = 0; i < n - 1; i++) for (k = 0; k < 3; k++){ var b = i * 4 + k; g.i.push(b, b + 1, b + 4, b + 1, b + 5, b + 4); }
-    var geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(new Float32Array(g.p), 3)); geo.setAttribute('aPart', new T.BufferAttribute(new Float32Array(g.a), 4)); geo.setIndex(g.i); geo.computeVertexNormals(); rigid(T, L, 'head', geo, mat, 0, 0, 0); }
-  function curtain(T, L, S, C, F, mat, y1, cut){ // long hair: falls from the crown round the sides and back of the head
-    var g = { p: [], part: [], w: [], tri: [] }, R = 16, N = 40, i, j, y0 = cut ? F.ey + C.r * .30 : C.top - C.r * .42;
-    for (i = 0; i <= R; i++){ var d = i / R, y = lerp(y0, y1, d); for (j = 0; j <= N; j++){ var x = j / N, a = lerp(1.18 + .16 * d, TAU - 1.18 - .16 * d, x), prof = Math.sqrt(Math.max(.18, 1 - Math.pow(clamp((y - C.y) / (C.yr * 1.02), 0, .92), 2))), r = C.r * 1.10 * prof, rz = C.zr * 1.05 * prof; if (y < C.y){ var k = smooth(C.y, L.y.neck, y); r = lerp(C.r * 1.10, C.r * 1.0, k); rz = lerp(C.zr * 1.05, C.zr * .92, k); }
-        var out = smooth(L.y.neck + .02, L.y.neck - .08, y) * .030, wave = .0022 * Math.sin(x * 60) * d + .003 * Math.sin(x * 23 + d * 4) * d; g.p.push(Math.sin(a) * (r + wave + out * .6), y, C.z + Math.cos(a) * (rz + wave) - out * (Math.cos(a) < 0 ? 1 : .2)); g.part.push([x * 1.6, d * .90, 0, 0]); var dn = smooth(L.y.neck + .03, L.y.neck - .07, y); g.w.push([['head', 1 - dn * .75], ['spine_03', dn * .75]]); } }
-    for (i = 0; i < R; i++) for (j = 0; j < N; j++){ var q = i * (N + 1) + j, q1 = q + N + 1; g.tri.push(q, q1, q + 1, q + 1, q1, q1 + 1); }
-    skinned(T, L, g, mat, 'hair'); }
+  // the hair's own shine: each lock takes the light along its length (two bands, one tinted), is darker at the roots and
+  // inside, and is made of fine strands that differ a little
+  function locks(T, L, hex, cut){
+    var m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: .62, metalness: 0, side: T.DoubleSide }); m.envMapIntensity = .3; m.name = 'Look.hair'; m.userData.ownEnv = '0.55';
+    var U = { uHairC: { value: hex3(T, hex) }, uCut: { value: cut || new T.Vector4(0, 1, 0, 99) }, uLag: L.lag, uLagK: L.lagK, uHeadC: L.headC };
+    m.onBeforeCompile = function(sh){ for (var k in U) sh.uniforms[k] = U[k];
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPart; attribute vec3 aTan; varying vec4 vPart; varying vec3 vRest, vTan; uniform vec3 uLag, uHeadC; uniform float uLagK;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n vPart = aPart; vRest = position; transformed += uLag * uLagK * pow(clamp((distance(position, uHeadC) - .092) / .1, 0., 1.), 1.3);')
+        .replace('#include <skinnormal_vertex>', '#include <skinnormal_vertex>\n vTan = aTan;\n#ifdef USE_SKINNING\n vTan = (skinMatrix * vec4(aTan, 0.)).xyz;\n#endif\n vTan = normalMatrix * vTan;');
+      var LP = T.ShaderChunk.lights_physical_pars_fragment;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vPart; varying vec3 vRest, vTan; uniform vec3 uHairC; uniform vec4 uCut; float hStrand, hDeep;\n' + NOISE)
+        .replace('#include <lights_physical_pars_fragment>', LP.replace('reflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;',
+          'vec3 hT = normalize(vTan), hH = normalize(directLight.direction + geometryViewDir); float th = dot(hT, hH) + (hStrand - .5) * .14; float s1 = pow(max(0., 1. - (th - .10) * (th - .10)), 90.), s2 = pow(max(0., 1. - (th + .16) * (th + .16)), 26.); float wrap = saturate((dot(geometryNormal, directLight.direction) + .35) / 1.35);\n reflectedLight.directSpecular += directLight.color * wrap * hDeep * (vec3(.055) * s1 + material.diffuseColor * .55 * s2);\n irradiance = directLight.color * wrap * wrap;'))
+        .replace('#include <color_fragment>', '#include <color_fragment>\n if (dot(vRest, uCut.xyz) > uCut.w) discard; float sx = vPart.x * vPart.w * 14. + vPart.z * 91.; hStrand = vn(vec2(sx, vPart.y * 2.6 + vPart.z * 7.)) * .6 + vn(vec2(sx * 2.7, vPart.y * 5.)) * .4; float ed = abs(vPart.x - .5) * 2.; hDeep = mix(.55, 1., smoothstep(.0, .45, vPart.y)) * mix(1., .74, ed * ed); vec3 hb = lin(uHairC); diffuseColor.rgb = hb * (.52 + .5 * hStrand) * (.90 + .2 * vPart.z) * hDeep;'); };
+    m.customProgramCacheKey = function(){ return 'locks'; }; L.mats.push(m); return m;
+  }
   function beard(T, L, S, F, spec){
     if (!spec.beard || !/^(moustache|goatee|full)$/.test(spec.beard)) return;
     var b = S.body, d = F.d, mask = new Float32Array(b.w.length), i, u, v, z, kind = spec.beard;
@@ -826,7 +907,9 @@
   // out of it. Arms: [swing forward, out from the side, elbow, twist]; L is the character's right.
   var IDLES = {
     shiver: function(b, t){ var s = Math.sin(t * 19) * .5 + Math.sin(t * 27) * .5, q = smooth(.55, .9, Math.sin(t * .55)), k = .022 * (.55 + q); b.L = [.81 + s * k, -.50, 1.75, 1.7]; b.R = [.71 - s * k, -.46, 1.35, 1.53]; b.fist = .5; b.sx = .30 + s * k; b.sz = Math.sin(t * 23) * k * .6; b.nx = -.10 + s * k; b.ny = .5 * Math.sin(t * .8) * smooth(-.2, .5, Math.sin(t * .43)); b.lL = [-.10, .26 + s * k * 1.6, .06]; b.lR = [-.06, .24 - s * k * 1.6, -.06]; b.bob = -.012 + s * .0012; b.hy = .04 * Math.sin(t * .7); },
-    slouch: function(b, t){ b.L = [-.12, .56, .02, .7]; b.R = [-.08, .56, .05, .7]; b.sx = .06 + .012 * Math.sin(t * 1.6); b.lL = [0, .02, .05]; b.lR = [-.12, .22, -.02]; b.sz = .03; b.nz = .05 * Math.sin(t * .5); },
+    // standing easy: the weight on one leg, a slow breath, now and then a look to the side
+    easy: function(b, t){ var q = Math.sin(t * 1.5), w = Math.sin(t * .33); b.L = [-.10 + .02 * w, .12, -.70 + .03 * q]; b.R = [-.04 - .02 * w, .15, -.55 + .03 * q]; b.sx = .012 * q - .01; b.sz = .02 + .012 * w; b.nz = -.02; b.ny = .16 * Math.sin(t * .41) * smooth(-.1, .5, Math.sin(t * .23)); b.nx = .012 * q; b.lL = [0, .02, .075]; b.lR = [-.10, .19, -.05, .18]; b.hy = .04 + .02 * w; b.bob = .0015 * q; },
+    slouch: function(b, t){ var q = Math.sin(t * 1.6), w = Math.sin(t * .4); b.L = [-.20, .20, -.10, .10]; b.R = [-.06, .14, -.55]; b.sx = .05 + .012 * q; b.lL = [.02, .03, .07]; b.lR = [-.17, .30, -.02, .28]; b.sz = .04 + .01 * w; b.nz = -.05 + .03 * w; b.nx = .02; b.ny = .1 * Math.sin(t * .45); b.hy = .07; b.bob = .0015 * q; },
     bounce: function(b, t){ var q = Math.abs(Math.sin(t * 3.1)); b.bob = q * .012 - .004; b.lL = [-.12 * (1 - q), .22 * (1 - q), -.01]; b.lR = [-.12 * (1 - q), .22 * (1 - q), .01]; b.L = [.38 + .1 * Math.sin(t * 3.1), .5, 1.5, .16]; b.R = [.36 - .1 * Math.sin(t * 3.1), .5, 1.5, .16]; b.fist = .9; b.sy = .07 * Math.sin(t * 1.55); b.nz = .07 * Math.sin(t * 1.55); b.nx = .02; },
     crossed: function(b, t){ var q = .012 * Math.sin(t * 1.7); b.L = [.62, -.23, .59, 1.64]; b.R = [.49, -.23, .31, 1.36]; b.fist = .35; b.sx = -.05 + q; b.nx = .05 + .02 * Math.sin(t * 1.1); b.nz = .06; b.lL = [0, .02, 0]; b.lR = [-.08, .12, .05]; b.sz = -.02; },
     parade: function(b, t){ b.L = [-.62, .34, .26, 1.6]; b.R = [-.60, .42, .5, 1.68]; b.sx = -.09 + .012 * Math.sin(t * 1.5); b.nx = .02; b.ny = .22 * Math.sin(t * .42); b.lL = [0, 0, 0]; b.lR = [0, 0, 0]; },

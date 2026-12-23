@@ -68,7 +68,7 @@
   };
   // How a player stands, each earned with a tier. The first one of a tier is what it wears unless the player picks another.
   var IDLES = [
-    { id: 'shiver', name: 'Shiver', tier: 0 }, { id: 'slouch', name: 'Slouch', tier: 1 }, { id: 'bounce', name: 'Warm up', tier: 2 }, { id: 'crossed', name: 'Unimpressed', tier: 3 },
+    { id: 'easy', name: 'Relaxed', tier: 0 }, { id: 'shiver', name: 'Shiver', tier: 0 }, { id: 'slouch', name: 'Slouch', tier: 1 }, { id: 'bounce', name: 'Warm up', tier: 2 }, { id: 'crossed', name: 'Unimpressed', tier: 3 },
     { id: 'think', name: 'Calculating', tier: 3 }, { id: 'parade', name: 'At ease', tier: 4 }, { id: 'hips', name: 'Heroic', tier: 5 }, { id: 'float', name: 'Levitate', tier: 6 }
   ];
   var idleOf = function(tier){ for (var i = 0; i < IDLES.length; i++) if (IDLES[i].tier === tier) return IDLES[i].id; return 'slouch'; };
