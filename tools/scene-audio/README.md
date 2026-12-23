@@ -3,6 +3,7 @@
 | File | What it does |
 |---|---|
 | `mac-batch.py` | The one Imagination Studio batch for the Mac. Runs every stage that the duet-b branches list in `tools/studio-batch/stages.json`, each in its own worktree, and pushes each result to its own duet-b/ branch. Never deploys. Its docstring has the one-paste command and the stage format. |
+| `studio_fix.py` | Before any long run, records one test take and, if the Studio fails it, tries other settings (its listening check off, the settings of an earlier job that worked); stops at once with the Studio's own reason if none works. Used by the voice and film stages. |
 | `voices_stage.py` | Records every line the characters say with the Studio, in the voice `tools/voices/studio-voices.json` describes. `tools/voices/studio.py` without its deploy and push; a refused line is skipped and keeps its old recording (exit 3). |
 | `foley.py` | The board's wood and felt sounds, modelled (touch, board modes, table, room), four takes each. Run after `tools/music/soft-sounds.py`. |
 | `ambience.py` | `site/scene-audio/homecoming-night.mp3`, from the prologue's cue sheet: wind that follows the grass's gust(t) and fades out in his point of view, a far town hum under the wide shots, two distant cars, breathing and the rustle of his turn in the close shots, nothing over the lines or in 91 to 98 s. No crickets: too high for the sound rule. About 16 dB under the music. |

@@ -15,6 +15,9 @@ import json, os, shutil, subprocess, sys, time
 ROOT = os.getcwd(); sys.dont_write_bytecode = True; sys.path.insert(0, os.path.join(ROOT, 'tools', 'voices'))
 import studio
 from studio import say
+sys.path.insert(0, os.path.join(ROOT, 'tools', 'scene-audio'))
+import studio_fix
+studio_fix.install(studio, say)   # one test take first, with other settings if the Studio fails it (Dec 22: every take failed)
 
 class Refused(Exception): pass
 DOWN = 'is not answering'
@@ -65,13 +68,18 @@ def main(mode):
     except (OSError, ValueError): done = {}
     todo = [l for l in L if done.get(l['key'], {}).get('sig') != sig(l) or not os.path.exists(done[l['key']]['file'])]
     say(f'{len(L)} lines, {len(L) - len(todo)} already recorded in this voice, {len(todo)} to record, {studio.BATCH} at a time')
-    skipped, t0 = [], time.time()
+    skipped, t0, recorded_any = [], time.time(), False
     for i in range(0, len(todo), studio.BATCH):
         part = todo[i:i + studio.BATCH]
         try: got = list(zip(studio.record(route, base, keys, vmap, [(l['who'], l['text'], os.path.join(raw, l['key'] + '.raw')) for l in part], 'Squareless voices'), part))
         except Refused as e:
-            say(f'  the Studio refused a batch ({str(e)[:160]}); trying its lines one by one')
+            say(f'  the Studio failed a take in this batch; trying its lines one by one. Its answer: {str(e)[:300]}')
             got, ref = one_by_one(route, base, keys, vmap, part, raw); skipped += [f'{l["who"]}: "{l["text"]}" (refused: {why})' for l, why in ref]
+            for l, why in ref: say(f'  SKIPPED {l["who"]}: "{l["text"][:60]}" ({why[:160]})')
+        ok_now = len(got)
+        recorded_any = recorded_any or ok_now > 0
+        if not recorded_any and len(skipped) >= 12:   # nothing works tonight: stop now instead of skipping every line until morning
+            print(f'\nSTOPPED: the Studio failed the first {len(skipped)} lines and recorded none, so the batch stops here. Last answer: {skipped[-1][:1500]}', file=sys.stderr); return 1
         for (dest, _), l in got:
             path, ext, secs, prob = studio.convert(dest, os.path.join(raw, l['key'])); os.remove(dest); prob = prob or studio.length_problem(secs, l['text'])
             if prob:

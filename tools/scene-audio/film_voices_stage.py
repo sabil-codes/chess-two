@@ -23,5 +23,15 @@ if os.environ.get('BATCH_BRANCH') != src:
     if git('diff', '--cached', '--quiet', check=False).returncode:
         git('-c', 'user.name=Squareless voices', '-c', 'user.email=voices@localhost', 'commit', '-q', '-m', f'{film.title()}: voice prompts from {src}')
         print(f'Voice prompts for {film} brought over from {src}.')
+# the film's script records through tools/voices/studio.py; studio_fix.py makes that test one take first and pick settings the
+# Studio accepts (Dec 22: every take failed). It comes from duet-b/scene-audio when this branch does not have it.
+fix = os.path.join(ROOT, 'tools', 'scene-audio', 'studio_fix.py'); fixdir = os.path.dirname(fix)
+if not os.path.exists(fix):
+    import tempfile
+    fixdir = tempfile.mkdtemp(prefix='sq-fix-'); r = git('show', f'origin/{src}:tools/scene-audio/studio_fix.py', check=False)
+    if r.returncode: git('fetch', '-q', 'origin', f'+refs/heads/{src}:refs/remotes/origin/{src}'); r = git('show', f'origin/{src}:tools/scene-audio/studio_fix.py')
+    open(os.path.join(fixdir, 'studio_fix.py'), 'w').write(r.stdout)
+boot = ('import os, runpy, sys; sys.dont_write_bytecode = True; sys.path[:0] = [os.path.join(os.getcwd(), "tools", "voices"), sys.argv[1]]; '
+        'import studio, studio_fix; studio_fix.install(studio, studio.say); sys.argv = [sys.argv[2], "record"]; runpy.run_path(sys.argv[0], run_name="__main__")')
 env = dict(os.environ, **{film.upper() + '_PAGE': 'off'})
-sys.exit(subprocess.run([sys.executable, os.path.join(ROOT, 'tools', film, 'studio_voices.py'), 'record'], cwd=ROOT, env=env).returncode)
+sys.exit(subprocess.run([sys.executable, '-c', boot, fixdir, os.path.join(ROOT, 'tools', film, 'studio_voices.py')], cwd=ROOT, env=env).returncode)
