@@ -19,7 +19,7 @@
   const T = window.THREE, A = window.ChessTwoAvatars, A3 = window.ChessTwoAvatar3D;
   const spec = s => { const m = /^t(\d)-(m|f|nb)$/.exec(s || ''); return m ? A.sanitize({ tier: +m[1], body: m[2], hair: q.get('hair') || 'natural' }) : { skin: s }; };
   const c = document.getElementById('c'); c.width = W; c.height = H; c.style.width = W + 'px'; c.style.height = H + 'px';
-  const ctx = c.getContext('2d'), stage = A3.createStage(T, { step: 1 / 30 }), done = msg => { document.title = 'DONE ' + (msg || ''); };
+  const ctx = c.getContext('2d', { willReadFrequently: true }), stage = A3.createStage(T, { step: 1 / 30 }), done = msg => { document.title = 'DONE ' + (msg || ''); };
   try {
     if ((q.get('mode') || 'single') === 'single'){
       const av = A3.build(T, spec(q.get('who') || 'magnum'), A); await av.whenReady; await A3.loadMotion();
@@ -30,13 +30,15 @@
       const near = A3.build(T, spec(q.get('near') || 't1-m'), A), far = A3.build(T, spec(q.get('far') || 'checkcaru'), A);
       await Promise.all([near.whenReady, far.whenReady, A3.loadMotion()]);
       const secs = +q.get('secs') || 4, hold = q.get('q') === null ? -1 : +q.get('q'), sides = t => ({ near: { av: near, name: 'stance', t, time: t }, far: { av: far, name: 'stance', t, time: t } });
+      let ms = 0; // drawing time of the last second, a rough cost measure even in software WebGL
       for (let f = 0; f <= secs * 30; f++){
+        const t0 = performance.now();
         if (hold >= 0){ stage.quality.q = hold; stage.quality.scale = 1; stage.quality.n = 0; if (stage.arena) stage.arena.setQuality(hold); }
         if (stage.fight && f === 60) stage.fight.event('capture', { by: 'near', power: 3, streak: 1 });
-        stage.drawBattle(ctx, W, H, sides(f / 30));
+        stage.drawBattle(ctx, W, H, sides(f / 30)); ctx.getImageData(0, 0, 1, 1); if (f > secs * 30 - 30) ms += performance.now() - t0;
         if (f % 15 === 0) await new Promise(r => setTimeout(r, 0));
       }
-      done((near.failed || '') + (far.failed || '') + (stage.arena ? ' ring' : ' noring'));
+      done((near.failed || '') + (far.failed || '') + (stage.arena ? ' ring' : ' noring') + ' ' + Math.round(ms / 30) + 'ms/frame');
     }
   } catch (e) { done('ERR ' + e.message); }
 })();
