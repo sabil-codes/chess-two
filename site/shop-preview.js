@@ -72,7 +72,7 @@
   // one frame of an opening show (k from 0 to 1) that ends on this board with this set
   function paintIntro(ctx, U, I, k, B, K, kit, o) {
     const S = U * N, r = U * ((o && o.r) || RAD);
-    ctx.fillStyle = '#0d1512'; ctx.fillRect(0, 0, S, S);
+    ctx.fillStyle = '#0d1015'; ctx.fillRect(0, 0, S, S);
     I.draw(ctx, k, { U, N, three: false, dino: K.drawDino,
       pieces: startPieces().map(p => ({ p, x: p.x, y: p.y })),
       piece: (p, x, y, s, a) => { ctx.save(); ctx.globalAlpha *= a; K.drawKitPiece(ctx, p, x * U, y * U, r * s, kit, {}); ctx.restore(); },

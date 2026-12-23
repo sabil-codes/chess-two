@@ -10,7 +10,8 @@
 addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   const K = window.ChessTwoKits, PK = window.ChessTwoPerks, AV = window.ChessTwoAvatars, BD = window.ChessTwoBoards, IN = window.ChessTwoIntros, CH = window.ChessTwoCharacters, SP = window.SquarelessShopPreview;
   const $ = id => document.getElementById(id), esc = C2.esc, fmt = C2.fmtCoins, list = $('list');
-  if (!K || !K.kits || !PK || !AV || !BD || !IN || !SP){ list.innerHTML = '<div class="empty"><b>The Shop could not load</b><button class="btn primary" onclick="location.reload()">Try again</button></div>'; return; }
+  document.addEventListener('click', e => { if (e.target.closest('[data-reload]')) location.reload(); });
+  if (!K || !K.kits || !PK || !AV || !BD || !IN || !SP){ list.innerHTML = '<div class="empty"><b>The Shop could not load</b><button class="btn primary" data-reload>Try again</button></div>'; return; }
   const coin = '<i class="coin" aria-hidden="true"></i>', still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // ================= what is sold =================
@@ -43,7 +44,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   const clean = t => String(t || '').replace(/\s*Parody character\.?$/, '');
   const ITEMS = K.kits.map(k => ({ key: 'kit:' + k.id, kind: 'kit', id: k.id, name: k.name, price: k.price, text: kitText(k) }))
     .concat([{ key: 'board-classic', kind: 'board', id: 'board-classic', board: 'classic', name: BD.map.classic.name, price: 0, text: BD.map.classic.blurb }])
-    .concat(PK.PERKS.map(p => ({ key: p.id, kind: p.kind, id: p.id, name: p.name, price: p.price, text: clean(p.blurb), board: p.board, skin: p.skin, gear: p.gear, slot: p.slot, items: p.items, parody: !!p.parody, given: !!(p.pass || p.boss) })));
+    .concat(PK.PERKS.filter(p => !p.parody || C2.extra('rivals') || (user && user.perks || []).includes(p.id)).map(p => ({ key: p.id, kind: p.kind, id: p.id, name: p.name, price: p.price, text: clean(p.blurb), board: p.board, skin: p.skin, gear: p.gear, slot: p.slot, items: p.items, parody: !!p.parody, given: !!(p.pass || p.boss) })));
   const byKey = Object.create(null); for (const i of ITEMS) byKey[i.key] = i;
   const find = (kind, id) => byKey[kind === 'kit' ? 'kit:' + id : id];
   for (const i of ITEMS) i.words = [i.name, KINDS[i.kind].one, KINDS[i.kind].name, i.text, SLOT[i.slot] || '', i.parody ? 'parody character' : ''].concat((i.items || []).map(x => byKey[x] ? byKey[x].name : ''),
@@ -112,7 +113,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   }
 
   // ================= pictures =================
-  const LIGHT = { kit: ['#48627f', '#121c29'], bundle: ['#48627f', '#121c29'], skin: ['#7f9aa0', '#1d2e32'], gear: ['#2f665e', '#0c1d1b'], emotes: ['#5d3b8c', '#160d26'], intro: ['#101a16', '#101a16'], board: ['#101a16', '#101a16'] };
+  const LIGHT = { kit: ['#48627f', '#121c29'], bundle: ['#48627f', '#121c29'], skin: ['#7f9aa0', '#1d2e32'], gear: ['#2f665e', '#0e131b'], emotes: ['#5d3b8c', '#160d26'], intro: ['#10141a', '#10141a'], board: ['#10141a', '#10141a'] };
   function backdrop(x, w, h, kind){ const c = LIGHT[kind] || LIGHT.kit, g = x.createRadialGradient(w * .5, h * .42, 0, w * .5, h * .5, Math.max(w, h) * .72); g.addColorStop(0, c[0]); g.addColorStop(1, c[1]); x.fillStyle = g; x.fillRect(0, 0, w, h); }
   const boardOf = id => BD.map[id] || BD.map.classic, part = (i, pre) => { const x = i.items.find(y => y.startsWith(pre)); return x ? x.slice(pre.length) : ''; };
   const PARODY = { magnum: 1, checkcaru: 1, danny: 1, ray: 1 }, skinPic = s => `/avatars3d/pics/${PARODY[s] ? s : 'skin_' + s}-front.webp`;
@@ -364,6 +365,6 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   });
 
   $('guest-note').hidden = !!user; $('balance').hidden = $('f-can').hidden = $('f-new').hidden = !user;
-  try { await load(); } catch (e){ list.innerHTML = `<div class="empty"><b>The Shop could not load</b><span>${esc(e.message)}</span><button class="btn primary" onclick="location.reload()">Try again</button></div>`; return; }
+  try { await load(); } catch (e){ list.innerHTML = `<div class="empty"><b>The Shop could not load</b><span>${esc(e.message)}</span><button class="btn primary" data-reload>Try again</button></div>`; return; }
   if (/^#item=/.test(location.hash)) linked(); else paint();
 }));
