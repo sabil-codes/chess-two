@@ -147,24 +147,40 @@
       F.eye = function(){ return head.getWorldPosition(new T.Vector3()); };
       F.act = function(n){ act = n; actT = 0; };
       F.mood = function(m){ mood = m || ''; };
-      F.talk = function(ms){ talkEnd = now + (ms || 0) / 1000; };
+      // talking follows the line's letters at about the pace of speech: open on vowels, shut on m, b and p and between words
+      var rr = K.rnd(seed * 131 + 7), words = '', talkT0 = 0, mo = 0, nextBlink = .4 + rr() * 2.5, blinkT = 9, sacT = .3, sx = 0, sy2 = 0, ey2 = 0, ex2 = 0, hv = { y: 0, x: 0 }, hearEnd = -1, hearMood = '', nodAt = 0, nodT = 9, lastWy = 0;
+      F.talk = function(ms, text){ talkEnd = now + (ms || 0) / 1000; if (text !== undefined){ words = String(text); talkT0 = now; } };
+      F.hear = function(sec, md){ hearEnd = now + (sec || 0); hearMood = md || ''; nodAt = now + .7 + rr() * 1.3; };
+      function viseme(ch){ return /[aAoO]/.test(ch) ? 1 : /[eEiIuUyYwW]/.test(ch) ? .62 : /[mbpMBP]/.test(ch) ? .04 : /[\s]/.test(ch) ? .12 : /[.,!?;:\u2014-]/.test(ch) ? 0 : .38; }
       F.lookAt = function(v){ if (v){ target.copy(v); hasT = true; } else hasT = false; };
       F.update = function(t, dt){
         now = t; actT += dt; var q = t + seed, talking = t < talkEnd, br = Math.sin(q * 1.8), e = 0, k = act ? cl(actT / .22, 0, 1) * cl((1.5 - actT) / .4, 0, 1) : 0; if (act && actT > 1.5) act = null;
         body.position.y = F.float ? .06 + Math.sin(q * 1.2) * .035 : 0; body.rotation.set(0, 0, 0); body.scale.set(1, 1 + br * .006, 1); torso.rotation.z = Math.sin(q * .7) * .012; torso.rotation.y = 0; torso.rotation.x = (s.stoop || 0) + .01 * br;
         // head: turn toward whoever is speaking, with small glances
         var wy = Math.sin(q * .43) * .12, wx = Math.sin(q * .61) * .04; if (hasT){ tmp.copy(target); root.worldToLocal(tmp); tmp.y -= neckY + .1; wy = cl(Math.atan2(tmp.x, tmp.z), -1, 1) + Math.sin(q * .9) * .03; wx = cl(-Math.atan2(tmp.y, Math.hypot(tmp.x, tmp.z)), -.5, .5); }
-        var z = 1 - Math.exp(-dt * 6); hy += (wy - hy) * z; hx += (wx - hx) * z; neck.rotation.set(hx, hy, 0);
+        // the eyes get there first, the head follows on a soft spring; a big turn comes with a blink, as people do
+        if (Math.abs(wy - lastWy) > .35 && blinkT > .3) blinkT = 0; lastWy = wy;
+        var ze = 1 - Math.exp(-dt * 26); ey2 += (wy - ey2) * ze; ex2 += (wx - ex2) * ze;
+        var w0 = F.stiff ? 9 : 6.5, f0 = 1 + 2 * dt * w0, ho = dt * w0 * w0, di = 1 / (f0 + dt * ho), y0 = hy, x0 = hx; hy = (f0 * hy + dt * hv.y + dt * ho * wy) * di; hv.y = (hv.y + ho * (wy - y0)) * di; hx = (f0 * hx + dt * hv.x + dt * ho * wx) * di; hv.x = (hv.x + ho * (wx - x0)) * di;
+        neck.rotation.set(hx, hy, 0);
+        // little glances: every second or two the eyes jump a touch, less while talking
+        sacT -= dt; if (sacT <= 0){ sacT = (talking ? 1.1 : .5) + rr() * 1.7; sx = (rr() - .5) * (talking ? .1 : .18); sy2 = (rr() - .5) * .08; }
+        // listening: a small nod now and then, brows up at surprising news
+        var hearing = t < hearEnd && !talking; if (hearing && t >= nodAt){ nodT = 0; nodAt = t + 1.6 + rr() * 2.2; } nodT += dt; if (nodT < .55) neck.rotation.x += Math.sin(nodT / .55 * Math.PI) * .07;
         if (talking){ neck.rotation.x += Math.sin(q * 9) * .035; neck.rotation.z = Math.sin(q * 4.3) * .045; if (kind === 'pada') body.position.y += Math.abs(Math.sin(q * 6.5)) * .02; }
         if (act === 'nod') neck.rotation.x += Math.sin(actT * 12) * .22 * k; if (act === 'shake') neck.rotation.y += Math.sin(actT * 14) * .35 * k; if (act === 'hop'){ body.position.y += Math.abs(Math.sin(actT * 8)) * .13 * k; } if (act === 'bow') torso.rotation.x += .55 * k; if (act === 'lean') torso.rotation.x += .22 * k; if (act === 'laugh'){ body.position.y += Math.abs(Math.sin(actT * 16)) * .025 * k; neck.rotation.x -= .25 * k; } if (act === 'spin') body.rotation.y = cl(actT / 1.1, 0, 1) * TAU; if (act === 'shudder') body.rotation.z = Math.sin(actT * 40) * .02 * k; if (act === 'turn') body.rotation.y = .6 * k;
         // faces
-        var bl = (q % 3.7) < .11 || ((q * 1.3) % 5.1) < .09 ? .08 : 1, ang = mood === 'cross' ? .32 : mood === 'sad' ? -.3 : 0, up = mood === 'wow' || act === 'hop' ? .035 : 0;
-        eyes.forEach(function(y, i){ y.scale.y = y.userData.led ? (bl < 1 ? .15 : 1) : bl; if (y.userData.pupil){ y.userData.pupil.position.x = cl(wy - hy, -.5, .5) * .02; } });
+        // blinks: at uneven times, sometimes two together, quick to close and slower to open
+        if (t >= nextBlink){ blinkT = 0; nextBlink = t + (rr() < .16 ? .28 : 1.8 + rr() * 3.8); } blinkT += dt;
+        var bk = blinkT < .07 ? blinkT / .07 : blinkT < .19 ? 1 - (blinkT - .07) / .12 : 0, bl = 1 - .92 * bk * bk * (3 - 2 * bk), ang = mood === 'cross' ? .32 : mood === 'sad' ? -.3 : 0, up = mood === 'wow' || act === 'hop' || hearing && hearMood === 'wow' ? .035 : 0;
+        eyes.forEach(function(y, i){ y.scale.y = y.userData.led ? (bl < .5 ? .15 : 1) : bl; var pu = y.userData.pupil; if (pu){ pu.position.x = 0; pu.rotation.y = cl(ey2 - hy + sx, -.55, .55) * .9; pu.rotation.x = cl(ex2 - hx + sy2, -.4, .4) * .7; } });
         brows.forEach(function(b, i){ var d = i ? 1 : -1; b.rotation.z = d * (-.08 + ang) ; if (b.userData.y === undefined) b.userData.y = b.position.y; b.position.y = b.userData.y + up + (talking ? Math.max(0, Math.sin(q * 3.1)) * .008 : 0) - (ang > 0 ? .008 : 0); });
-        if (mouth){ var op = talking ? .3 + .75 * Math.abs(Math.sin(q * 13)) * (.6 + .4 * Math.sin(q * 5.1)) : mood === 'wow' ? .8 : .16; if (mouth.userData.w){ mouth.scale.y = talking ? .3 + op : .15; } else mouth.scale.y += (op - mouth.scale.y) * Math.min(1, dt * 24); mouth.scale.x = mouth.userData.w ? 1 : mood === 'sad' ? .7 : 1.05 - op * .25; }
+        if (mouth){ var vt = 0; if (talking){ if (words){ var ci = Math.floor((t - talkT0) * 14.5) % (words.length + 5); vt = ci < words.length ? viseme(words[ci]) : 0; } else vt = .6 * Math.abs(Math.sin(q * 9)); } mo += (vt - mo) * Math.min(1, dt * 20);
+          var op = talking ? .2 + .85 * mo : mood === 'wow' || hearing && hearMood === 'wow' ? .7 : .16; if (mouth.userData.w){ mouth.scale.y = talking ? .3 + op : .15; } else mouth.scale.y += (op - mouth.scale.y) * Math.min(1, dt * 24); mouth.scale.x = mouth.userData.w ? 1 : mood === 'sad' ? .7 : 1.05 - op * .25; }
         // arms: hanging a little forward; gestures lift them
         arms.forEach(function(A, i){ var d = A.userData.d, fo = A.userData.fo, ax = -.25 + br * .02, az = d * .2, fx = -.75, pr = d > 0 && F.parts.prop; if (pr) fx = -1.25; if (F.stiff){ ax = -.5; fx = -.9; }
-          if (talking && !F.stiff){ var w = Math.sin(q * 3.3 + i * 2); ax += -.25 * Math.max(0, w); fx += -.35 * Math.max(0, w); az += d * .15 * Math.max(0, w); }
+          if (talking && !F.stiff){ var w = Math.max(0, Math.sin(q * 2.4 + i * 2)) * (.55 + .6 * mo); ax += -.25 * w; fx += -.35 * w; az += d * .15 * w; }
+          if (A.userData.y0 === undefined) A.userData.y0 = A.position.y; A.position.y = A.userData.y0 + br * .0035; // shoulders rise with each breath
           if (act === 'raise' && d > 0 || act === 'cheer'){ ax += (-2.5 - ax) * k; fx += (-.25 - fx) * k; } if (act === 'point' && d > 0){ ax += (-1.45 - ax) * k; fx += (-.1 - fx) * k; } if (act === 'shrug'){ az += d * .5 * k; fx += (-1.7 - fx) * k * .8; } if (act === 'slam'){ var sl2 = actT < .35 ? actT / .35 : Math.max(0, 1 - (actT - .35) * 7); ax += (-2.3 - ax) * sl2 * k; } if (act === 'think' && d > 0){ ax += (-1.0 - ax) * k; fx += (-2.2 - fx) * k; az -= d * .5 * k; }
           A.rotation.set(ax, 0, az); fo.rotation.x = fx; });
         spin.forEach(function(p){ if (p[2] === 'z') p[0].rotation.z += p[1] * dt; else if (F.stiff) p[0].rotation.y += p[1] * dt * (talking || act ? 3 : 1); else p[0].rotation.y += p[1] * dt; });
