@@ -1,0 +1,10 @@
+{
+ "about": "Imagination Studio stages that tools/scene-audio/mac-batch.py runs for this branch (its docstring has the format). Audio first.",
+ "stages": [
+  {"name": "Character voices (story mode, rivals, Pada, narrator)", "script": "tools/scene-audio/voices_stage.py", "args": ["all"], "minutes": 300},
+  {"name": "Homecoming film voices", "script": "tools/homecoming/studio_voices.py", "args": ["record"], "env": {"HOMECOMING_PAGE": "off"}, "minutes": 40,
+   "branch": ["duet-b/prologue", "duet-b/scene-audio"]},
+  {"name": "Origins film voices", "script": "tools/origins/studio_voices.py", "args": ["record"], "env": {"ORIGINS_PAGE": "off"}, "minutes": 60,
+   "branch": ["duet-b/history-scenes", "duet-b/scene-audio"]}
+ ]
+}
