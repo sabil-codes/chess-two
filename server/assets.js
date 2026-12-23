@@ -48,10 +48,12 @@ function csp(html = ''){
   if (attrs.size) ok.add("'unsafe-hashes'");
   return `script-src 'self' 'wasm-unsafe-eval' ${[...ok, ...attrs].join(' ')}`.trim() + "; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
 }
+// The fade from page to page (site.css): one that is cut short, by a second press say, is not an error on the page. Low graphics goes without it.
+const FADE = `;['pageswap','pagereveal'].forEach(n=>addEventListener(n,e=>{const t=e.viewTransition;if(!t)return;for(const k of ['ready','finished','updateCallbackDone'])t[k]&&t[k].catch(()=>{});if(window.C2LITE)t.skipTransition()}));`;
 // What each page's own script asks the API for first, whoever is looking. Named at the top of the page, the answer is on its
 // way while the scripts still load, instead of after them. Only public GETs that the page always makes, with the very same
 // address: one that isn't used is a request for nothing, and one that needs a sign-in would be refused.
-const FIRST = { '/': ['/api/presence', '/api/story'], '/play': ['/api/presence', '/api/today', '/api/boss'], '/story': ['/api/story'], '/shop': ['/api/shop/catalog'], '/puzzles': ['/api/puzzles'],
+const FIRST = { '/': ['/api/presence'], '/play': ['/api/presence', '/api/today', '/api/boss'], '/story': ['/api/story'], '/shop': ['/api/shop/catalog'], '/puzzles': ['/api/puzzles'],
   '/daily': ['/api/daily', '/api/today'], '/leaderboard': ['/api/leaderboard?mode=turns'], '/ladder': ['/api/ladder?mode=turns'], '/battlepass': ['/api/battlepass'], '/boss': ['/api/boss'],
   '/tournaments': ['/api/tournaments'], '/watch': ['/api/watch'], '/login': ['/api/auth/options'], '/chess-two/': ['/api/rules/official'] };
 const NO_API = ['/deep-fried', '/stream', '/offline', '/404']; // these don't even ask who is signed in
@@ -156,7 +158,7 @@ function createAssets(root){
     if (spot && early.length) html = html.replace(spot, m => m + early.join('\n') + '\n');
     html = html.replace('</head>', () => `<script type="speculationrules">${AHEAD}</script>\n</head>`);
     const own = Object.fromEntries(Object.entries(v).filter(([url]) => url.endsWith('.js')));
-    html = html.replace(/<script/, () => `<script>window.C2V=((v,m)=>u=>v[u]?u+'?v='+v[u]:m&&/^\\/avatars3d\\//.test(u)?u+'?v='+m:u)(${JSON.stringify(own)},'${mv}');window.C2HEAVY=${JSON.stringify(lite.HEAVY)}</script>\n<script>${low ? 'window.C2LITE=true;' : ''}${liteHead()}</script>\n<script`);
+    html = html.replace(/<script/, () => `<script>window.C2V=((v,m)=>u=>v[u]?u+'?v='+v[u]:m&&/^\\/avatars3d\\//.test(u)?u+'?v='+m:u)(${JSON.stringify(own)},'${mv}');window.C2HEAVY=${JSON.stringify(lite.HEAVY)}</script>\n<script>${low ? 'window.C2LITE=true;' : ''}${liteHead()}${FADE}</script>\n<script`);
     const out = { stamp, html, hash: sha(html), csp: csp(html) };
     pageCache.set(key, out);
     return out;

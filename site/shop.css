@@ -14,6 +14,8 @@
 .sh-tabs a small{font-size:12px;font-weight:600;color:var(--faint);font-variant-numeric:tabular-nums}
 .sh-tabs a[aria-current]{color:var(--ink);background:var(--raise);box-shadow:0 0 0 1px var(--line-2) inset}
 .sh-tabs .gap{flex:none;width:1px;margin:10px 6px;background:var(--line-2)}
+/* until the goods are here only the heading and the loading line show, so nothing you see moves */
+.shop:has(#tabs:empty) :is(.sh-tabs,.sh-tools,.sh-foot){visibility:hidden}
 .sh-tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px} .sh-tools[hidden]{display:none}
 .sh-tools .input{font-size:15px;padding:10px 14px;min-height:44px} #find{flex:1 1 240px;width:auto} #sort{flex:0 1 210px;width:auto;padding-right:40px}
 .sh-chip{font:600 14px/1 var(--font);min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line-2);background:none;color:var(--muted);cursor:pointer;transition:color .2s,border-color .2s,background .2s}

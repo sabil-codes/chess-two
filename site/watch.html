@@ -25,6 +25,7 @@
 <script src="/watch-view.js" defer></script>
 <title>Watch live · Squareless Chess</title>
 <style>
+#home:has(#list:empty) #stream{visibility:hidden} /* it stands under the list, so it shows with it */
 #online-pill{display:none!important} /* the only number of people on this page is the counted one */
 .wt-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
 .wt-board{position:relative} .wt-side{display:grid;gap:14px;min-width:0}

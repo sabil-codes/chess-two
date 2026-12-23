@@ -24,7 +24,7 @@ body{background:radial-gradient(1200px 560px at 50% -220px,rgba(58,86,117,.26),t
 @view-transition{navigation:auto}
 ::view-transition-group(*){animation-duration:.16s}
 .topbar{view-transition-name:topbar} .tabbar{view-transition-name:tabbar}
-@media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
+@media (prefers-reduced-motion:reduce){@view-transition{navigation:none} *{transition:none !important;animation:none !important}}
 a{color:inherit}
 h1,h2,h3{line-height:1.1;letter-spacing:-.032em;margin:0;text-wrap:balance}
 h1{font-size:clamp(40px,6vw,68px);font-weight:650}
@@ -79,6 +79,8 @@ main{flex:1;padding:44px 0 88px}
 /* The Low graphics switch comes with the page from the server (.lite-bar, site/lite-head.js) and sits at the right end of this
    bar, so its room is kept free here. On a phone it is a thin line of its own above the bar. */
 .topbar .container{width:min(1360px,100% - 40px);gap:20px}
+/* on a phone the bar is added by site.js: its place is kept from the start (a computer's bar shares the switch's own strip) */
+@media (max-width:640px){.lite-bar + :is(main,section){margin-top:calc(var(--bar) + 1px)}}
 @media (min-width:641px){.lite-bar + .topbar .container{padding-right:148px}}
 .nav{min-width:0}
 .nav-more{font:500 15px/20px var(--font);color:var(--muted);background:none;border:0;padding:7px 28px 7px 12px;border-radius:9px;cursor:pointer;white-space:nowrap;position:relative;transition:color .2s,background .2s}
@@ -296,7 +298,7 @@ select.input option{background:var(--panel-solid);color:var(--ink)}
 .tabbar{display:none}
 @media (max-width:640px){
   .tabbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:40;
-    background:rgba(9,11,14,.96);border-top:1px solid var(--line-2);padding:4px 8px max(6px,env(safe-area-inset-bottom))}
+    background:#090b0e;border-top:1px solid var(--line-2);padding:4px 8px max(6px,env(safe-area-inset-bottom))}
   .tabbar a,.tabbar button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;padding:0;border:0;background:none;text-decoration:none;color:var(--muted);font:600 12px/1.2 var(--font);border-radius:10px;touch-action:manipulation;cursor:pointer}
   .tabbar .ico{width:22px;height:22px}
   .tabbar .dot{position:absolute;top:6px;left:calc(50% + 10px);margin:0}
@@ -311,6 +313,9 @@ select.input option{background:var(--panel-solid);color:var(--ink)}
 @keyframes skel{from{background-position:100% 0}to{background-position:0 0}}
 @media (prefers-reduced-motion:reduce){.skel{animation:none}}
 /* a loading line: three quiet dots before the words */
+/* while a page waits for what it lists, its footer stays below the screen, so nothing visible jumps when the list comes */
+main:has(.loading8,#card:empty,#list:empty,#climb:empty){min-height:100dvh}
+main:has(#climb:empty) .cc{visibility:hidden} /* the avatar page: what comes in above it would push it down */
 .loading8{display:flex;align-items:center;gap:12px}
 .loading8::before{content:"";width:6px;height:6px;margin-right:22px;border-radius:50%;background:var(--brass);flex:none;
   box-shadow:11px 0 0 rgba(212,166,64,.6),22px 0 0 rgba(212,166,64,.3);animation:load3 1.2s ease-in-out infinite}

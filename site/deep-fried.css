@@ -1,3 +1,7 @@
+/* the same short fade from page to page as the rest of the site */
+@view-transition{navigation:auto}
+::view-transition-group(*){animation-duration:.16s}
+@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}
 /* Deep Fried Chess: its own look, kept off the rest of the site. */
 *{box-sizing:border-box}
 :root{--ink:#fff4e0;--dim:#cbb79a;--hot:#ffb020;--bad:#ff5a36;--pit:#120a06;--box:#21130b;--line:#4a2e18;--w:#ffd27a;--b:#b98cff;--f:"Geist",system-ui,sans-serif;--imp:var(--f)}
