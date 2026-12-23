@@ -109,7 +109,8 @@ addEventListener('DOMContentLoaded', () => C2.ready(() => {
   // ---------- setting up ----------
   const TRAY = [...'kqrbnp'].map(t => [t, 'w']).concat([...'kqrbnp'].map(t => [t, 'b']));
   $('tray').innerHTML = TRAY.map(([t, s], i) => `<button type="button" data-b="${i}" aria-pressed="false" aria-label="${R.SIDE[s]} ${R.NAME[t]}"><canvas width="96" height="96"></canvas></button>`).join('');
-  $('tray').querySelectorAll('canvas').forEach((c, i) => { if (K) K.drawKitPiece(c.getContext('2d'), { type: TRAY[i][0], side: TRAY[i][1] }, 48, 50, 30, 'classic'); });
+  const tray = () => $('tray').querySelectorAll('canvas').forEach((c, i) => { if (!K) return; const x = c.getContext('2d'); x.clearRect(0, 0, 96, 96); K.drawKitPiece(x, { type: TRAY[i][0], side: TRAY[i][1] }, 48, 50, 30, 'classic'); });
+  tray(); addEventListener('c2-pieces', tray);
   function mode(on){
     setup = on; $('set').hidden = !on; $('set-tools').hidden = !on; $('a-set').textContent = on ? 'Done' : 'Set up a position'; $('a-set').classList.toggle('primary', on); B.clear();
     for (const id of ['b-go', 'b-less', 'b-more']) $(id).disabled = true;

@@ -9,6 +9,7 @@
     let pz = null, g = null, sel = null, aim = null, at = null, last = null, open = false, finger = null; // finger: the pointer that holds the piece; a second one changes nothing
     const K = () => window.ChessTwoKits;
     const path = (pts, U) => { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0] * U, q[1] * U) : ctx.moveTo(q[0] * U, q[1] * U)); ctx.stroke(); };
+    addEventListener('c2-pieces', () => { if (cv.isConnected) draw(); }); // the rendered pieces arrived (site/kits.js)
     function draw(){
       const W = cv.width, U = W / 8;
       const bg = ctx.createRadialGradient(W * .45, W * .4, W * .1, W / 2, W / 2, W * .75);

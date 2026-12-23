@@ -30,6 +30,7 @@ root.PuzzleBoard = function(cv, o){
     U = w / 8; wake();
   }
   const wake = () => { dirty = true; if (!raf) raf = requestAnimationFrame(frame); };
+  addEventListener('c2-pieces', wake); // the rendered pieces arrived (site/kits.js)
   function frame(now){
     raf = 0;
     const dt = Math.min(.05, last ? (now - last) / 1000 : 1 / 60); last = now;

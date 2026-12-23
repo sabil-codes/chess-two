@@ -12,6 +12,7 @@ window.C2Board = canvas => {
   if (!window.ChessTwoKits && !document.querySelector('script[src*="kits.js"]')){
     const sc = document.createElement('script'); sc.src = window.C2V ? window.C2V('/kits.js') : '/kits.js'; sc.onload = () => { if (again) again(); }; document.head.appendChild(sc);
   }
+  addEventListener('c2-pieces', () => { if (again) again(); });
   function size(){
     const r = canvas.getBoundingClientRect(), d = Math.min(window.C2LITE ? 1.5 : 2, devicePixelRatio || 1);
     canvas.width = Math.max(1, r.width * d); canvas.height = Math.max(1, r.height * d); U = canvas.width / 8;

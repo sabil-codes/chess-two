@@ -423,13 +423,27 @@
   var sprites = {}, spriteN = 0, SPAN = 1.36; // SPAN: how far a picture reaches from its centre, in hitbox radii
   // a hair smaller than drawn, so a king's cross on the back row stays on the board
   function stand(kit, ctx, type, side, x, y, u){ kit.art(ctx, type, side, x, y + .06 * u, u * .94); }
+  // The Classic figures are rendered pictures (tools/art/render/pieces.py): two rows, White then Black, of p n b r q k. The drawn
+  // figures stand in until the sheet is here, then 'c2-pieces' tells pages with a still board to draw it again.
+  // Asked for at the first Classic piece, and not in Low graphics, where the drawn ones do.
+  var sheet = null, asked = false;
+  function getSheet(){
+    if (asked || window.C2LITE || typeof Image !== 'function') return; asked = true;
+    var im = new Image();
+    im.onload = function(){ sheet = im; sprites = {}; spriteN = 0; if (typeof Event === 'function') window.dispatchEvent(new Event('c2-pieces')); };
+    im.src = (window.C2V || String)('/art/pieces/classic.webp');
+  }
   function sprite(kit, type, side, px){
     var key = kit.id + type + side + px, c = sprites[key];
     if (c) return c;
     if (spriteN > 400){ sprites = {}; spriteN = 0; }
     c = document.createElement('canvas'); c.width = c.height = Math.ceil(px * SPAN * 2);
     var g = c.getContext('2d'); if (!g) return null;
-    stand(kit, g, type, side, c.width / 2, c.height / 2, px);
+    if (kit === classic) getSheet();
+    if (sheet && kit === classic){
+      var cell = sheet.width / 6;
+      g.imageSmoothingQuality = 'high'; g.drawImage(sheet, 'pnbrqk'.indexOf(type) * cell, side === 'b' ? cell : 0, cell, cell, 0, 0, c.width, c.height);
+    } else stand(kit, g, type, side, c.width / 2, c.height / 2, px);
     spriteN++; return sprites[key] = c;
   }
   var HAND = function(){ var E = typeof globalThis !== 'undefined' && globalThis.ChessTwoEngine; return E && E.PUCK_DRAW || .76; };
@@ -437,9 +451,9 @@
   function ring(ctx, x, y, h, opts){
     var sel = opts.highlight, w = Math.max(1, h * .035);
     ctx.save();
-    ctx.fillStyle = sel ? 'rgba(241,201,106,.16)' : 'rgba(255,255,255,.045)'; ctx.beginPath(); ctx.arc(x, y, h, 0, TAU); ctx.fill();
+    ctx.fillStyle = sel ? 'rgba(241,201,106,.16)' : 'rgba(255,255,255,.03)'; ctx.beginPath(); ctx.arc(x, y, h, 0, TAU); ctx.fill();
     ctx.lineWidth = w * 2; ctx.strokeStyle = 'rgba(10,16,28,.14)'; ctx.stroke();
-    ctx.lineWidth = sel ? w * 2 : w; ctx.strokeStyle = sel ? '#f1c96a' : 'rgba(255,255,255,' + (opts.ready ? .38 : .22) + ')'; ctx.stroke();
+    ctx.lineWidth = sel ? w * 2 : w; ctx.strokeStyle = sel ? '#f1c96a' : 'rgba(255,255,255,' + (opts.ready ? .34 : .16) + ')'; ctx.stroke();
     ctx.restore();
   }
   function figure(ctx, p, x, y, r, kitId, opts){
