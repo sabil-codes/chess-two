@@ -21,6 +21,8 @@ export const SHOTS = [
   ['battle-desktop', 'mode=battle&near=t2-m&far=checkcaru&w=380&h=640&secs=3'], ['battle-phone', 'mode=battle&near=t1-f&far=magnum&w=780&h=440&secs=3'],
   ['battle-desktop-hit', 'mode=battle&near=t2-m&far=checkcaru&w=380&h=640&secs=2.15']
 ];
+// the ring at each quality level (phones start at 2, weak computers end at 0)
+for (const n of [0, 1, 2, 3]) SHOTS.push(['battle-phone-q' + n, 'mode=battle&near=t1-f&far=magnum&w=780&h=440&secs=3&q=' + n], ['battle-desktop-hit-q' + n, 'mode=battle&near=t2-m&far=checkcaru&w=380&h=640&secs=2.15&q=' + n]);
 await mkdir(OUT, { recursive: true });
 const b = await pw.chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--no-sandbox', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] });
 for (const [name, qs] of SHOTS) {
