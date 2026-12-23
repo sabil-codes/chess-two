@@ -28,7 +28,7 @@
     + 'c+=(h(v*vec2(917.,613.)+fract(t))-.5)*gr*(1.2-l);c*=1.-fa;gl_FragColor=vec4(c,1.);}';
   // the out-of-focus picture keeps only pixels that are out of focus, weighted by how much (in alpha)
   var PRE = 'uniform sampler2D m,dp;uniform float fd,ap,cf;varying vec2 v;float dz(vec2 q){vec4 d=texture2D(dp,q);return (d.r+d.g/255.)*cf;}'
-    + 'void main(){float k=clamp(abs(1.-fd/max(dz(v),.001))*ap,0.,1.);k=smoothstep(.02,.3,k);gl_FragColor=vec4(min(texture2D(m,v).rgb,vec3(4.))*k,k);}';
+    + 'void main(){float k=clamp(abs(1.-fd/max(dz(v),.001))*ap,0.,1.);k=smoothstep(.02,.3,k);gl_FragColor=vec4(min(texture2D(m,v).rgb,vec3(1.5))*k,k);}';
   var MIX = 'uniform sampler2D a,b;uniform float k;varying vec2 v;void main(){gl_FragColor=vec4(mix(texture2D(a,v).rgb,texture2D(b,v).rgb,k),1.);}';
   // how far each pixel is, in two bytes (any WebGL, any Three.js)
   var DVS = 'varying float vz;void main(){vec4 p=vec4(position,1.);\n#ifdef USE_INSTANCING\np=instanceMatrix*p;\n#endif\nvec4 mv=modelViewMatrix*p;vz=-mv.z;gl_Position=projectionMatrix*mv;}';

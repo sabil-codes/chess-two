@@ -53,7 +53,8 @@
     };
     // colour pictures. a, b, c are colours; each is cached by its arguments.
     K.tex = {
-      checker: function(a, b, n){ n = n || 8; return canvasTex('checker' + a + b + n, 512, 512, function(x, w, h, r){ var s = w / n; for (var i = 0; i < n; i++) for (var j = 0; j < n; j++){ x.fillStyle = (i + j) % 2 ? b : a; x.fillRect(i * s, j * s, s + 1, s + 1); x.fillStyle = 'rgba(' + (r() < .5 ? '0,0,0,' : '255,255,255,') + (r() * .06).toFixed(3) + ')'; x.fillRect(i * s, j * s, s, s); x.strokeStyle = 'rgba(0,0,0,.22)'; x.lineWidth = 1.5; x.strokeRect(i * s + .75, j * s + .75, s - 1.5, s - 1.5); } speckle(x, w, h, r, 1800, .05); age(x, w, h, .14, 5); }); },
+      checker: function(a, b, n){ n = n || 8; return canvasTex('checker' + a + b + n, 512, 512, function(x, w, h, r){ var s = w / n; for (var i = 0; i < n; i++) for (var j = 0; j < n; j++){ x.fillStyle = (i + j) % 2 ? b : a; x.fillRect(i * s, j * s, s + 1, s + 1); x.fillStyle = 'rgba(' + (r() < .5 ? '0,0,0,' : '255,255,255,') + (r() * .06).toFixed(3) + ')'; x.fillRect(i * s, j * s, s, s); x.strokeStyle = 'rgba(0,0,0,.22)'; x.lineWidth = 1.5; x.strokeRect(i * s + .75, j * s + .75, s - 1.5, s - 1.5); }
+        for (var k = 0; k < 60; k++){ x.strokeStyle = r() < .5 ? 'rgba(90,80,70,.16)' : 'rgba(255,250,240,.12)'; x.lineWidth = .6 + r() * 1.6; x.beginPath(); var X = r() * w, Y = r() * h; x.moveTo(X, Y); for (var q = 0; q < 5; q++){ X += (r() - .35) * 70; Y += (r() - .5) * 70; x.lineTo(X, Y); } x.stroke(); } speckle(x, w, h, r, 1800, .05); age(x, w, h, .14, 5); }); }, // stone squares with faint veins
       planks: function(a, b){ return canvasTex('planks' + a + b, 1024, 1024, function(x, w, h, r){ var P = 128; for (var i = 0; i < 8; i++){ x.fillStyle = r() < .5 ? a : b; x.fillRect(0, i * P, w, P); x.fillStyle = 'rgba(' + (r() < .5 ? '0,0,0,' : '255,230,200,') + (r() * .1).toFixed(3) + ')'; x.fillRect(0, i * P, w, P); }
         // grain: long wandering lines with darker late-wood, the odd knot
         var gd = x.getImageData(0, 0, w, h), q = gd.data, n = fbm(11, 2, 5), f = lattice(256, 17);
@@ -85,6 +86,7 @@
       if (mats[key]) return mats[key];
       var phys = !low && (o.clear || o.trans), p = { color: o.map && !col ? 0xffffff : col, roughness: o.rough === undefined ? .72 : o.rough, metalness: o.metal || 0 };
       if (phys){ p.clearcoat = o.clear || 0; p.clearcoatRoughness = .28; }
+      if (col && !o.glow && typeof col === 'string'){ var cc = new T.Color(col), hi = Math.max(cc.r, cc.g, cc.b); if (hi > .62) p.color = cc.multiplyScalar(.62 / hi + (1 - .62 / hi) * .35); } // real paint and ivory reflect at most about four fifths of the light: whites keep their detail under the lamps
       var m = new (phys ? T.MeshPhysicalMaterial : T.MeshStandardMaterial)(p);
       if (o.clear && low) m.roughness = Math.min(m.roughness, .45);
       var dk = o.detail !== undefined ? o.detail : o.map ? null : { wood: 'grain', plaster: 'mottle', stone: 'stone', cloth: 'weave' }[o.bump];
