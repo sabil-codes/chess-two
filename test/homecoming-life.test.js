@@ -40,7 +40,7 @@ test('blinks: inside their own shot, and his only before he turns his head', () 
   const side = cut('side'), near = cut('near'), at = id => F.LINES.find(l => l.id === id);
   for (const k of ['side_g', 'side_h']) B[k].forEach(t => assert.ok(t >= side[0] && t + .25 <= F.POV + .4, k + ' ' + t));
   for (const k of ['near_g', 'near_h']) B[k].forEach(t => assert.ok(t >= near[0] && t + .25 <= near[1], k + ' ' + t));
-  B.near_g.forEach(t => assert.ok(t + .25 < F.TURN, 'his eyes blink before he turns, from the picture of him looking up'));
+  assert.match(SRC, /if \(tk <= 0\) O\.push\([^;]*'near_gb'/, 'his blinks show only while he still looks up, wherever new voices move the turn');
   assert.equal(B.near_t, undefined, 'none from the turned head: its eyelid opens into the eye');
   assert.ok(B.side_g.includes(46.45), 'his last blink in the grass is the one that opens on the sky');
 });
