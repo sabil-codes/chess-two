@@ -282,24 +282,33 @@
       dusk(g);
     }
     // Evening in the house: a see-through picture of soft light over the room, made once and laid over each frame in one piece
-    // until the hour or a lamp changes. Outdoors zoo/places-page.js has the night.
+    // until the hour or a lamp changes. The plain wall of dark round the room is part of the still ground (duskRound). Outdoors
+    // zoo/places-page.js has the night.
     let sky = null, soft = null, seen = '';
-    const LAMPS = { lamp: 46, lantern: 36, fireplace: 62, lights: 44 };
+    const LAMPS = { lamp: 46, lantern: 36, fireplace: 62, lights: 44 }, DARK = n => `rgba(34,22,70,${0.36 * n})`;
+    const evening = () => C.view() === 'house' ? Math.round(night() * 32) / 32 : 0;
+    // the room and what may stick out of it, in dots of the screen
+    function roomBox(cv, c){ const k = cv.width / c.w, m = 24, x = Math.max(0, Math.floor((-m - c.x) * k)), y = Math.max(0, Math.floor((-m - c.y) * k)); return { k, x, y, w: Math.min(cv.width, Math.ceil((Z.ROOM.w * T + m - c.x) * k)) - x, h: Math.min(cv.height, Math.ceil((Z.ROOM.h * T + m - c.y) * k)) - y }; }
+    function duskRound(g){
+      const n = evening(); if (!n) return; const cv = g.canvas, b = roomBox(cv, C.cam()); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = DARK(n);
+      g.fillRect(0, 0, cv.width, b.y); g.fillRect(0, b.y + b.h, cv.width, cv.height - b.y - b.h); g.fillRect(0, b.y, b.x, b.h); g.fillRect(b.x + b.w, b.y, cv.width - b.x - b.w, b.h); g.restore();
+    }
     function dusk(g){
-      const n = C.view() === 'house' ? Math.round(night() * 32) / 32 : 0; if (!n) return;
-      const c = C.cam(), cv = g.canvas, lamps = S().decor.placed.filter(q => LAMPS[q.item]);
-      const now = [cv.width, cv.height, c.x.toFixed(1), c.y.toFixed(1), c.w, n, lamps.map(q => q.item + q.x + ',' + q.y)].join();
+      const n = evening(); if (!n) return;
+      const c = C.cam(), cv = g.canvas, lamps = S().decor.placed.filter(q => LAMPS[q.item]), b = roomBox(cv, c);
+      const now = [b.x, b.y, b.w, b.h, b.k, n, lamps.map(q => q.item + q.x + ',' + q.y)].join();
       if (now !== seen){
         seen = now; if (!sky){ sky = document.createElement('canvas'); soft = document.createElement('canvas'); }
-        const W = Math.min(360, Math.ceil(c.w)), H = Math.ceil(W * c.h / c.w), k = W / c.w; soft.width = W; soft.height = H;
-        const x = soft.getContext('2d'); x.fillStyle = `rgba(34,22,70,${0.36 * n})`; x.fillRect(0, 0, W, H);
-        x.setTransform(k, 0, 0, k, -c.x * k, -c.y * k); x.beginPath(); x.rect(-4, -4, Z.ROOM.w * T + 8, Z.ROOM.h * T + 8); x.clip();
+        // painted small, two dots to a pixel of the game at most, and stretched: the light comes out soft
+        const s = Math.min(b.k, 1.5), W = Math.ceil(b.w / b.k * s), H = Math.ceil(b.h / b.k * s); soft.width = W; soft.height = H;
+        const x = soft.getContext('2d'); x.fillStyle = DARK(n); x.fillRect(0, 0, W, H);
+        x.setTransform(W / b.w * b.k, 0, 0, H / b.h * b.k, -(c.x + b.x / b.k) * s, -(c.y + b.y / b.k) * s); x.beginPath(); x.rect(-4, -4, Z.ROOM.w * T + 8, Z.ROOM.h * T + 8); x.clip();
         // a light takes the dark away first, then warms what is under it
         for (const q of lamps){ const r = LAMPS[q.item], lx = (q.x + Z.BY_DECOR[q.item].w / 2) * T - r, ly = (q.y + 0.6) * T - r;
           x.globalCompositeOperation = 'destination-out'; x.globalAlpha = 0.88; x.drawImage(halo(), lx, ly, r * 2, r * 2); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 0.2475 * n; x.drawImage(halo(), lx, ly, r * 2, r * 2); }
-        sky.width = cv.width; sky.height = cv.height; sky.getContext('2d').drawImage(soft, 0, 0, sky.width, sky.height);
+        sky.width = b.w; sky.height = b.h; sky.getContext('2d').drawImage(soft, 0, 0, b.w, b.h);
       }
-      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(sky, 0, 0); g.restore();
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(sky, b.x, b.y); g.restore();
     }
 
     // ---------- tapped, moved, or a new view ----------
@@ -395,7 +404,7 @@
 
     C.PANELS.wishes = wishes;
     V.live = { perform, enter, night, asleep: id => asleep(animal(id), pets.get(id), clockT), hearts, start: (id, item) => { const a = animal(id), p = pets.get(id), l = useSpots([item]); return !!l.length && start(a, p, Object.assign({ k: 'use', dur: 30 }, l[0]), true); }, pals: (x, y) => { const p = pets.get(x), o = pets.get(y), s = [14, -14].find(d => free(o.x + d, o.y)); if (!s) return false; stop(p); stop(o); p.x = o.x + s; p.y = o.y; return sit(animal(x), p, animal(y), o, s); }, pet: id => pets.get(id) };
-    return { update, pose, nudge, depth, quiet, over, after, poke, enter, take, panel, news };
+    return { update, pose, nudge, depth, quiet, over, after, evening, duskRound, poke, enter, take, panel, news };
   };
   root.ZooLivingView = V;
 })(window);

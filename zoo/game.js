@@ -190,7 +190,7 @@
     signs = [];
     const real = g, dark = PP.nightIn(view), at = [cam.s, 0, 0, cam.s, -Math.round(cam.x * cam.s), -Math.round(cam.y * cam.s)], things = [];
     // the still part of the place: the same picture until the camera or something in it moves (layers.js)
-    const ground = c => { c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.fillStyle = PP.beyond(view); c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.setTransform(...at); const n = LY.night(c, dark); if (view === 'house') room(n); else PP.ground0(n, view); };
+    const ground = c => { c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.fillStyle = PP.beyond(view); c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.setTransform(...at); const n = LY.night(c, dark); if (view === 'house'){ room(n); if (LVW && !shot) LVW.duskRound(c); } else PP.ground0(n, view); };
     g.imageSmoothingEnabled = false;
     if (shot) ground(g); else LY.still(g, [view, dark, at, view === 'house' ? roomKey() : PP.groundKey(view)].join('|'), ground);
     g.setTransform(...at);
@@ -260,7 +260,7 @@
     if (p.said && t - p.saidT < 1.2){ const ic = A.icon(p.said === 'love' || p.said === 'yum' || p.said === 'play' || p.said === 'better' || p.said === 'splash' ? 'happy' : 'sulky'); g.globalAlpha = 1 - (t - p.saidT) / 1.2; g.drawImage(ic, p.x - 4, p.y - size - 12 - (t - p.saidT) * 12); g.globalAlpha = 1; }
   }
   const flatDecor = d => d.wall || ['rug', 'heartrug', 'blanket'].includes(d.id);
-  const roomKey = () => S.decor.wall + S.decor.floor + (deco ? deco.moving : '') + S.decor.placed.map(p => p.item + p.x + ',' + p.y).join();
+  const roomKey = () => (LVW ? LVW.evening() : '') + S.decor.wall + S.decor.floor + (deco ? deco.moving : '') + S.decor.placed.map(p => p.item + p.x + ',' + p.y).join();
   // the room itself with what lies or hangs flat in it
   function room(g){
     const R = Z.ROOM;
