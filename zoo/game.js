@@ -183,6 +183,7 @@
     }
   }
   function drawKeeper(t){
+    if (window.ZooKeeper){ g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.ellipse(me.x, me.y, 7, 2.5, 0, 0, 7); g.fill(); return window.ZooKeeper.draw(g, me.x, me.y, { dir: me.dir, moving: me.moving, step: me.step, t, pose: me.pose, genes: me.genes }); }
     const step = me.moving ? 1 + (Math.floor(me.step) % 2) : 0;
     const img = A.keeper(me.dir, step);
     g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.ellipse(me.x, me.y, 6, 2.5, 0, 0, 7); g.fill();

@@ -18,6 +18,7 @@ const Z = require('../zoo/sim.js');
 
 const DIR = path.join(__dirname, '..', 'zoo');
 const FILES = { 'index.html': 'text/html; charset=utf-8', 'zoo.css': 'text/css; charset=utf-8', 'sim.js': 'text/javascript; charset=utf-8', 'sprites.js': 'text/javascript; charset=utf-8',
+  'keeper.js': 'text/javascript; charset=utf-8',
   'music.js': 'text/javascript; charset=utf-8', 'scenes.js': 'text/javascript; charset=utf-8', 'game.js': 'text/javascript; charset=utf-8' };
 const PRIVATE = 'private, no-store';
 
