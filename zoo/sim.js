@@ -9,6 +9,7 @@
   'use strict';
   const HOUR = 36e5, DAY = 24 * HOUR;
   const PL = typeof module === 'object' && module.exports ? require('./places.js') : (typeof self !== 'undefined' ? self : this).ZooPlaces; // areas, outdoor things, weather, holidays
+  const LV = typeof module === 'object' && module.exports ? require('./living.js') : self.ZooLiving; // living: friends, rest, wishes, habitats
   const RESET_MS = 5 * HOUR; // the site's day starts at 05:00 UTC (server/quests.js siteDay)
   const dayOf = t => Math.floor((t - RESET_MS) / DAY);
 
@@ -228,7 +229,7 @@
     const id = state.nextId++;
     if (genes.morph){ (state.coats = state.coats || []).push({ morph: genes.morph, sp: genes.sp, genes, stage: 0, at: opts.at }); if (state.coats.length > 60) state.coats.shift(); }
     return Object.assign({ id, sp: genes.sp, genes, nature: natureFor(state, id, genes.sp), name: '', stage: 0, born: opts.at, xp: 0,
-      food: 60, joy: 60, clean: 60, health: 100, sick: false, where: 'yard', cuddled: 0, paired: 0, parents: [], alive: true }, opts.extra || {});
+      food: 60, joy: 60, clean: 60, health: 100, sick: false, where: 'yard', cuddled: 0, paired: 0, parents: [], alive: true }, liv.fresh(), opts.extra || {});
   }
   function speciesGenes(sp, seed){
     const s = BY_SP[sp], r = rng(seed), shift = c => [(c[0] + Math.round((r() - 0.5) * 12) + 360) % 360, clamp(c[1] + Math.round((r() - 0.5) * 10), 0, 100), clamp(c[2] + Math.round((r() - 0.5) * 6), 6, 97)];
@@ -300,6 +301,7 @@
     for (const a of s.animals) if (!BY_NATURE[a.nature]) a.nature = natureFor(s, a.id, a.sp);
     if (!Array.isArray(s.letters)) s.letters = []; // story part two: letters from forever homes
     PL.upgrade(s); // places: outdoor things, areas seen, holidays
+    liv.upgrade(s); // living
     return s;
   }
   function tick(s, at){
@@ -307,17 +309,18 @@
     storyTick(s, at);
     PL.tick(s, at, placesKit(s)); // places: a holiday may have begun
     const span = Math.min(at - s.last, 14 * DAY);
-    if (!(span > 0)){ s.last = Math.max(s.last, at); return s; }
+    if (!(span > 0)){ s.last = Math.max(s.last, at); liv.settle(s, at); return s; }
     let t = at - span;
     while (t < at){
       const dt = Math.min(HOUR, at - t), h = dt / HOUR;
       t += dt;
+      const ease = liv.step(s, t, h); // living: friends, naps and nice surroundings, never above 1
       for (const a of s.animals){
         if (!a.alive) continue;
         const moody = a.stage === 1 ? 1.3 : 1; // teens: moody
         const p = natureOf(a);
         a.food = clamp(a.food - DECAY.food * h * (p.food || 1), 0, 100);
-        a.joy = clamp(a.joy - DECAY.joy * h * moody * (p.joy || 1) * (PL.indoors(a.where) && p.homeJoy || 1) * (a.sick ? p.sickJoy || 1.5 : 1), 0, 100);
+        a.joy = clamp(a.joy - DECAY.joy * h * moody * (p.joy || 1) * ease(a) * (PL.indoors(a.where) && p.homeJoy || 1) * (a.sick ? p.sickJoy || 1.5 : 1), 0, 100);
         a.clean = clamp(a.clean - DECAY.clean * h * (p.clean || 1), 0, 100);
         // a dirty animal can catch a cold: the chance is the same on the server and in the tests
         if (!a.sick && a.clean < 25 && dt === HOUR && rng('sick:' + a.id + ':' + Math.floor(t / HOUR))() < 0.04) a.sick = true;
@@ -330,6 +333,7 @@
     }
     s.last = at;
     for (const a of s.animals) if (a.alive) grow(s, a, at);
+    liv.settle(s, at); // living
     return s;
   }
   function farewell(s, a, at){
@@ -355,6 +359,7 @@
     if (a.xp >= need.xp && at - a.born >= need.age && a.health >= 50 && a.joy >= 40){
       const from = kindName(a);
       a.stage++;
+      liv.grown(a); // living: the way it was raised shows
       s.hearts += 20;
       count(s, 'grow'); count(s, 'grow' + a.stage);
       event(s, { k: 'grow', id: a.id, stage: a.stage, from, to: kindName(a), genes: a.genes, name: a.name });
@@ -747,6 +752,7 @@
     a.xp += xp; s.hearts += hearts;
     count(s, kind); count(s, kind + ':' + a.sp); for (const k of a.genes.kind || []) if (k !== a.sp) count(s, kind + ':' + k);
     if (a.stage === 1) count(s, kind + ':teen');
+    liv.cared(s, a, kind); // living
   }
   const cleanName = n => String(n).replace(/[^\p{L}\p{N} '\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
   const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
@@ -774,6 +780,7 @@
         x.food = clamp(x.food + (loves ? 40 : 18) + (p.meal || 0), 0, 100);
         x.joy = clamp(x.joy + (loves ? 10 : -4) + (p.mealJoy || 0), 0, 100);
         if (a.food === 'honey') x.joy = clamp(x.joy + 8, 0, 100);
+        liv.fed(s, x, a.food, loves); // living
         care(s, x, 'feed', loves ? 3 : 1);
         if (loves && a.food !== 'milk') count(s, 'favourite');
         return okay({ said: loves ? 'yum' : 'meh' });
@@ -806,6 +813,7 @@
         x.joy = clamp(x.joy + (natureOf(x).cuddle || 14), 0, 100);
         const counts = at - (x.cuddled || 0) >= CUDDLE_REST * (natureOf(x).cuddleRest || 1);
         if (counts){ x.cuddled = at; care(s, x, 'cuddle', 1); }
+        liv.hugged(s, x); // living
         return okay({ said: 'love' });
       }
       case 'name': {
@@ -920,11 +928,12 @@
         for (const x of s.animals){ x.born -= dt; if (x.cuddled) x.cuddled -= dt; if (x.paired) x.paired -= dt; }
         for (const e of s.eggs){ e.hatch -= dt; e.laid -= dt; }
         storySkip(s, dt);
+        liv.shift(s, dt); // living
         tick(s, at);
         return okay();
       }
     }
-    return fail('That did not make sense.');
+    return liv.apply(s, a, at) || fail('That did not make sense.'); // living: nap, favor
   }
   // ---------- BEGIN minigames (zoo/mini*.js) ----------
   // The page plays; the server only hears "start" and "finished". It gets no score, because a page can claim any score:
@@ -996,9 +1005,13 @@
   // a light check of a saved zoo read back from the database: wrong shapes start over rather than break the page
   function valid(s){ return s && s.v === 1 && Array.isArray(s.animals) && s.decor && Array.isArray(s.decor.placed) && s.story && s.stats; }
 
+  // living (zoo/living.js): given what it needs from here
+  const liv = LV.make({ clamp, rng, dayOf, care, count, event, likesOf, lovesWater, kindName, fail, okay, BY_DECOR });
+
   return { HOUR, DAY, dayOf, rng, hash, SPECIES, BY_SP, STARTERS, STAGES, FOODS, DECOR, BY_DECOR, WALLS, FLOORS, ROOM, ARCS, GROW, EGG_TIME, PAIR_REST, MAX_ANIMALS,
     MORPHS, BY_MORPH, NATURES, BY_NATURE, natureOf, lineOf, swims: lovesWater, upgrade,
     newState, tick, act, rescueBoard, storyView, kindName, hybridName, hybridGenes, speciesGenes, likesOf, mood, fits, valid, stepDone,
     MINI, miniPays,
     PEOPLE, SPOTS, DRIFTS, VISITORS, FAMILIES, REPLIES, letterText, huntView, tourView };
+    LV, living: liv };
 });

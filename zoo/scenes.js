@@ -258,7 +258,7 @@
       else if (flip < 2) sprite(g, flip ? tw : fw, W / 2, 400, 300);
       else { sprite(g, to, W / 2, 400, 300 + Math.max(0, 1 - (t - 3.6) * 3) * 30); if (t < 4.2){ g.fillStyle = 'rgba(255,255,255,' + (1 - (t - 3.6) / 0.6) + ')'; g.fillRect(0, 0, W, H); } }
     }, lines: [{ text: 'Huh? ' + who + ' is...' }, { text: who + ' is growing up!', big: true },
-      { text: who + ' became a ' + e.to + '!' }, { text: e.stage === 1 ? 'It\u2019s going through a bit of a phase. Teens are moody: extra playtime helps.' : 'All grown up, and grown-ups can pair up in a love nest.' }] }];
+      { text: who + ' became a ' + e.to + '!' }, { text: e.stage === 1 ? 'It\u2019s going through a bit of a phase. Teens are moody: extra playtime helps.' : (e.genes.build && A && root.ZooLiving ? root.ZooLiving.BY_BUILD[e.genes.build].note + ' ' : '') + 'All grown up, and grown-ups can pair up in a love nest.' }] }];
   };
 
   // ---------- hatching ----------

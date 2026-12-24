@@ -89,7 +89,20 @@
   const DARK_LIMBS = new Set(['panda']), DARK_FEET = new Set(['panda', 'bandit', 'patches', 'zebra']);
   const PALE_FRONT = new Set(['belly', 'tux', 'face', 'snout', 'cheeks', 'mask', 'bandit', 'tiger', 'panda', 'throat']);
 
-  // frame: 0 standing, 1 squashed (breathing), 2 blinking, 3 stepping
+  // living: a grown-up shaped by the way it was raised (genes.build, set by zoo/living.js when it grows up)
+  const BUILD = {
+    sporty(P){ P.brx *= 0.86; P.hr *= 0.95; if (!P.swim){ P.leg += 2; if (P.up) P.top = Math.min(P.top, 7); } else P.bry *= 0.88; },
+    chonky(P){ P.brx += P.swim ? 1 : 2.6; P.bry += P.swim ? 0.6 : 1; P.hr += 0.5; P.leg = Math.max(P.swim ? 0 : 1, P.leg - 1); },
+    fluffy(P){ P.brx += 0.6; },
+    glossy(){},
+  };
+  // living: curled up asleep (frame 4) and sitting (frame 5). No legs to speak of; asleep, the head rests on the ground in front.
+  function settleDown(P, frame, stage){
+    P.leg = 0; P.rest = true; if (P.neck) P.up *= 0.72; P.thin = P.thin && 'sat';
+    if (frame === 4){ P.bry *= 0.88; P.brx += stage === 1 ? 1.6 : 0.6; }
+  }
+
+  // frame: 0 standing, 1 squashed (breathing), 2 blinking, 3 stepping, 4 asleep, 5 sitting
   function animal(genes, stage, frame, wilt){
     const b = new Buf(32, 32), P = Object.assign({}, STAGE[stage] || STAGE[0]);
     const body = genes.body, mark = genes.mark, extra = genes.extra;
@@ -98,12 +111,16 @@
     if (body === 'bird'){ P.bry += 1; P.brx += 0.6; P.hy += 0.5; }
     if (SHAPE[body]) SHAPE[body](P, stage);
     if (genes.neck === 'long') longNeck(P, stage);
+    const build = stage === 2 && BUILD[genes.build] ? genes.build : null, asleep = frame === 4; // living
+    if (build) BUILD[build](P);
+    if (frame >= 4) settleDown(P, frame, stage);
     const bird = body === 'bird' || body === 'wader';
     // cx: the head's middle; bx: the body's (the same, but for three-quarter bodies)
-    const cx = P.side ? 16 - P.side : 16, bx = P.side ? 16 + P.side * 0.8 : 16;
+    let cx = P.side ? 16 - P.side : 16, bx = P.side ? 16 + P.side * 0.8 : 16;
+    if (asleep && !P.side){ cx = 13; bx = 18; } // living
     const squash = frame === 1 ? 0.6 : 0;
     const feetY = 30, by = feetY - P.leg - P.bry + 1 + squash;
-    const hy = P.up ? Math.max(P.top, by - P.up + squash) : by - P.bry - P.hr * 0.55 + (stage === 0 ? 3 : 1.5) + squash;
+    const hy = asleep ? feetY - P.hr * 0.88 + 0.6 : P.up ? Math.max(P.top, by - P.up + squash) : by - P.bry - P.hr * 0.55 + (stage === 0 ? 3 : 1.5) + squash;
     const E = P.ear, step = frame === 3 ? 1 : 0;
     const limb = DARK_LIMBS.has(mark) ? 'dark' : 'fur', foot = DARK_FEET.has(mark) ? 'dark' : 'fur';
     // behind the body: tails, wings, big ears
@@ -113,9 +130,9 @@
     if (genes.ears === 'big') for (const s of [-1, 1]) b.oval(cx + s * (P.hr + 2.5 * E), hy + 1, 4 * E, 5 * E, 'fur');
     if (extra === 'quills') for (let i = -4; i <= 4; i++) b.tri(cx + i * 1.8 - 1.5, hy - 2, cx + i * 1.8 + 1.5, hy - 2, cx + i * 2.4, hy - P.hr - 3.5 - (i % 2 ? 0 : 1.5), 'dark');
     // legs and feet
-    if (!P.swim) for (const s of [-1, 1]){
+    if (!P.swim && !asleep) for (const s of [-1, 1]){
       const fx = bx + s * (P.brx * (P.thin ? 0.3 : P.side ? 0.62 : 0.5)), up = (s > 0 ? step : 0);
-      if (P.thin){ // a wader's stilts; a grown one tucks one leg up
+      if (P.thin && !P.rest){ // a wader's stilts; a grown one tucks one leg up
         const tuck = stage === 2 && s > 0 && frame !== 3;
         b.rect(Math.round(fx), Math.round(by + P.bry - 1), 1, tuck ? 3 : P.leg - up, 'gill', 2);
         if (tuck) b.rect(Math.round(fx) - 2, Math.round(by + P.bry + 2), 3, 1, 'gill', 2); else b.rect(Math.round(fx) - 1, feetY - 1 - up, 3, 1, 'gill', 1);
@@ -128,6 +145,7 @@
     }
     // body
     b.oval(bx, by, P.brx, P.bry - squash, 'fur');
+    if (build === 'fluffy') fluff(b, bx, by, P.brx * 0.92, P.bry * 0.9, 13, 1.9); // living
     if (P.swim){ // a smooth back that runs down to the tail, a pale underside
       b.oval(bx + 1, by + P.bry * 0.5, P.brx * 0.8, P.bry * 0.45, 'belly');
     } else if (P.side) b.oval(bx, by + P.bry * 0.5, P.brx * 0.8, P.bry * 0.45, 'belly');
@@ -139,22 +157,23 @@
     if (extra === 'pouch'){ const w = Math.round(P.brx * 0.9), y = Math.round(by + P.bry * 0.35); b.over(cx - w / 2 + 0.6, y - 1, w - 1, 1, ['fur', 'belly'], 'pink', 1); b.over(cx - w / 2, y, w, 1, ['fur', 'belly'], 'dark', 1); b.over(cx - w / 2 - 1, y - 1, 1, 1, ['fur', 'belly'], 'dark', 1); b.over(cx + w / 2, y - 1, 1, 1, ['fur', 'belly'], 'dark', 1); }
     // arms or wings or flippers
     if (P.swim) for (const s of [-1, 1]) b.oval(cx + (s < 0 ? -P.hr * 0.75 : P.hr * 0.95), feetY - 1.6, 2.8, 1.5, 'fur');
-    else if (P.side || extra === 'batwings' || (P.thin && extra !== 'wings' && extra !== 'flippers')){ /* nothing in front */ }
+    else if (P.side || asleep || extra === 'batwings' || (P.thin && extra !== 'wings' && extra !== 'flippers')){ /* nothing in front */ }
     else if (P.haunch) for (const s of [-1, 1]) b.rect(Math.round(bx + s * P.brx * 0.4) - 1, Math.round(by + 1), 2, feetY - Math.round(by + 1), 'fur', 1);
     else if (extra === 'wings' || extra === 'flippers') for (const s of [-1, 1]) b.oval(cx + s * (P.brx + 0.4), by - 0.5, 2, P.bry * 0.75, 'fur');
     else if (body !== 'round' || mark === 'panda') for (const s of [-1, 1]) b.oval(cx + s * (P.brx - 0.3), by - 0.5 + (stage === 1 ? 1 : 0), 1.8, 2.6 + (stage === 1 ? 1.3 : 0), limb);
-    if (extra === 'claws') for (const s of [-1, 1]) b.rect(Math.round(cx + s * (P.brx - 0.3)) - 1, Math.round(by + 2), 3, 1, 'belly', 0);
-    if (extra === 'diggers') for (const s of [-1, 1]){ const x = cx + s * (P.brx - 0.2), y = by + (stage === 1 ? 2.5 : 1.4); b.oval(x, y, 2.6, 2.1, 'pink'); for (const k of [-1.5, 0.5, 2.5]) b.set(Math.floor(x + k - 0.5), Math.round(y + 1.6), 'white', 0); }
-    if (extra === 'leaf'){ // both paws round a leaf, for nibbling
+    if (extra === 'claws' && !asleep) for (const s of [-1, 1]) b.rect(Math.round(cx + s * (P.brx - 0.3)) - 1, Math.round(by + 2), 3, 1, 'belly', 0);
+    if (extra === 'diggers' && !asleep) for (const s of [-1, 1]){ const x = cx + s * (P.brx - 0.2), y = by + (stage === 1 ? 2.5 : 1.4); b.oval(x, y, 2.6, 2.1, 'pink'); for (const k of [-1.5, 0.5, 2.5]) b.set(Math.floor(x + k - 0.5), Math.round(y + 1.6), 'white', 0); }
+    if (extra === 'leaf' && !asleep){ // both paws round a leaf, for nibbling
       const y = Math.round(by + (stage === 1 ? -1 : stage ? -0.5 : 1.5)); b.oval(cx, y - 1, 1.8, 2.6, 'leaf'); b.rect(cx, y - 2, 1, 4, 'leaf', 2); for (const s of [-1, 1]) b.oval(cx + s * 2.6, y + 1.2, 1.5, 1.4, 'fur');
     }
     // a neck, from the shoulders to the head
-    if (P.neck) for (let y = Math.round(hy); y < by - P.bry * 0.3; y++) b.rect(Math.round(cx - (P.thin ? 1.5 : 2.5) + (P.thin && y > hy + 4 && y < hy + 9 ? 1 : 0)), y, P.thin ? 3 : 5, 1, 'fur', 1);
-    if (P.neck && mark === 'fleece') for (let y = hy + P.hr; y < by; y += 2.4) for (const s of [-1, 1]) b.oval(cx + s * 2, y, 1.8, 1.7, 'fur');
+    if (P.neck && !asleep) for (let y = Math.round(hy); y < by - P.bry * 0.3; y++) b.rect(Math.round(cx - (P.thin ? 1.5 : 2.5) + (P.thin && y > hy + 4 && y < hy + 9 ? 1 : 0)), y, P.thin ? 3 : 5, 1, 'fur', 1);
+    if (P.neck && !asleep && mark === 'fleece') for (let y = hy + P.hr; y < by; y += 2.4) for (const s of [-1, 1]) b.oval(cx + s * 2, y, 1.8, 1.7, 'fur');
     if (extra === 'mane') mane(b, cx, hy, P, stage);
     // ears
     ears(b, genes.ears, cx, hy, P, E, stage);
     if (extra === 'horns') for (const s of [-1, 1]){ const x = Math.round(cx + s * P.hr * 0.42 - 0.5), y = Math.round(hy - P.hr * 0.9); b.rect(x, y - 2, 1, 3, 'fur', 1); b.rect(x - (s < 0 ? 1 : 0), y - 3, 2, 2, 'dark', 1); }
+    if (build === 'fluffy') fluff(b, cx, hy + 0.6, P.hr * 0.98, P.hr * 0.86, 11, 1.7); // living
     // head
     b.oval(cx, hy, P.hr + (body === 'round' ? 0.6 : 0) + (P.haunch ? 0.9 : 0), P.hr * (stage === 1 ? 0.95 : 0.9), 'fur');
     if (mark === 'face') b.oval(cx, hy + 1.5, P.hr * 0.72, P.hr * 0.6, 'belly');
@@ -170,11 +189,21 @@
     if (extra === 'mohawk'){ const n = stage === 1 ? 2 : 3; for (let i = 0; i < 5; i++) b.rect(Math.round(cx - 2 + i), Math.round(hy - P.hr * 0.9 - n + Math.abs(i - 2) * (stage === 1 ? 0.5 : 1) + (stage === 1 && i % 2 ? 1 : 0)), 1, n + 2, 'dark', i % 2 ? 1 : 0); }
     if (extra === 'horn'){ const n = [6, 7, 9][stage], y0 = Math.round(hy - P.hr * 0.85); for (let i = 0; i < n; i++) b.rect(cx - (i < n * 0.45 ? 1 : 0) + Math.floor(i * 0.12), y0 - i, i < n * 0.45 ? 2 : 1, 1, 'ivory', i % 3 === 1 ? 2 : 0); }
     snout(b, genes.snout, cx, hy, P, stage);
+    if (build === 'glossy') gloss(b, cx, hy, bx, by, P); // living
     if (genes.morph) coat(b, genes, cx, frame);
     const can = paint(b, palette(genes, wilt), outlineOf(genes.fur, wilt));
     face(can.getContext('2d'), genes, cx, hy, P, stage, frame, wilt);
     if (genes.morph && !wilt) sparkle(can.getContext('2d'), genes.morph, frame);
     return can;
+  }
+  // living: tufts all the way round, and a shine that runs over head and back
+  function fluff(b, x, y, rx, ry, n, q){ for (let i = 0; i < n; i++){ const t = i / n * Math.PI * 2 + 0.2, c = Math.cos(t), d = Math.sin(t); b.oval(x + c * rx, y + d * ry, q + (i % 2) * 0.5, q, 'fur'); if (i % 2) b.set(Math.round(x + c * (rx + q)), Math.round(y + d * (ry + q)), 'fur', 0); } }
+  function gloss(b, cx, hy, bx, by, P){
+    const F = ['fur', 'dark'], r = P.hr;
+    for (let i = 0; i < 4; i++) b.over(cx - r * 0.72 + i, hy - r * 0.42 - i * 0.8, 1, 2, F, 'gleam', 0);
+    b.over(cx + r * 0.5, hy - r * 0.62, 1, 1, F, 'gleam', 0);
+    for (let i = 0; i < 3; i++) b.over(bx - P.brx * 0.78 + i, by - P.bry * 0.1 - i, 1, 2, F, 'gleam', 0);
+    b.over(bx + P.brx * 0.66, by - P.bry * 0.25, 1, 2, F, 'gleam', 0);
   }
   // rare coats (genes.morph): the colours are in the genes already; these add the halves and the stars
   const FUR = ['fur'];
@@ -253,7 +282,7 @@
     throat(b, cx, hy, bx, by, P){ b.oval(cx, hy + P.hr * 0.5, P.hr * 0.8, P.hr * 0.42, 'belly'); },
   };
   function palette(g, wilt){
-    return { fur: tones(g.fur, wilt), belly: tones(g.belly, wilt), dark: tones(g.dark, wilt), beak: tones([32, 95, 58], wilt), pink: tones([350, 75, 82], wilt), gill: tones([340, 80, 66], wilt), white: tones([40, 30, 96], wilt), ivory: tones([42, 60, 84], wilt), patch: tones([g.dark[0], g.dark[1], Math.max(24, g.dark[2])], wilt), hook: tones([25, 12, 20], wilt), fur2: g.fur2 ? tones(g.fur2, wilt) : null, slate: tones([215, 24, 46], wilt), leaf: tones([110, 55, 46], wilt), bill: tones([g.dark[0], cl(g.dark[1], 10, 40), 40], wilt) };
+    return { gleam: tones([g.fur[0], Math.min(60, g.fur[1]), Math.min(95, g.fur[2] + 26)], wilt), fur: tones(g.fur, wilt), belly: tones(g.belly, wilt), dark: tones(g.dark, wilt), beak: tones([32, 95, 58], wilt), pink: tones([350, 75, 82], wilt), gill: tones([340, 80, 66], wilt), white: tones([40, 30, 96], wilt), ivory: tones([42, 60, 84], wilt), patch: tones([g.dark[0], g.dark[1], Math.max(24, g.dark[2])], wilt), hook: tones([25, 12, 20], wilt), fur2: g.fur2 ? tones(g.fur2, wilt) : null, slate: tones([215, 24, 46], wilt), leaf: tones([110, 55, 46], wilt), bill: tones([g.dark[0], cl(g.dark[1], 10, 40), 40], wilt) };
   }
   function ears(b, kind, cx, hy, P, E, stage){
     const r = P.hr, up = hy - r * 0.7;
@@ -328,7 +357,7 @@
     const dot = (x, y, c, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
     const ink = '#241a2a', shine = '#ffffff', ey = Math.round(hy - (stage === 0 ? 0.5 : 1) - (genes.eyes === 'bulge' ? P.hr * 0.66 : 0)), gap = genes.eyes === 'bulge' ? P.hr * 0.56 : genes.eyes === 'turret' ? P.hr * 0.55 : P.gap || (stage === 0 ? 3.5 : 2.8);
     const lx = Math.round(cx - gap - 1), rx = Math.round(cx + gap - 1);
-    const blink = frame === 2;
+    const blink = frame === 2 || frame === 4;
     if (wilt){ // tired, droopy eyes
       for (const x of [lx, rx]){ dot(x - 0.5, ey + 1, ink, 3, 1); dot(x + 1.5, ey + 2, ink); }
     } else if (blink){
@@ -367,7 +396,7 @@
   const cache = new Map();
   // the kept picture of an animal: key from its genes, stage, frame and whether it is wilting
   S.animal = function (genes, stage, frame = 0, wilt = false){
-    const key = JSON.stringify([genes.body, genes.ears, genes.snout, genes.tail, genes.mark, genes.extra, genes.fur, genes.belly, genes.dark, genes.neck, genes.eyes, genes.morph, genes.fur2]) + stage + ':' + frame + ':' + (wilt ? 1 : 0);
+    const key = JSON.stringify([genes.body, genes.ears, genes.snout, genes.tail, genes.mark, genes.extra, genes.fur, genes.belly, genes.dark, genes.neck, genes.eyes, genes.morph, genes.fur2, stage === 2 && genes.build || undefined]) + stage + ':' + frame + ':' + (wilt ? 1 : 0);
     let c = cache.get(key);
     if (!c){ c = animal(genes, stage, frame, wilt); if (cache.size > 900) cache.clear(); cache.set(key, c); }
     return c;

@@ -11,6 +11,7 @@
   const placeTune = (where = view) => M.play(PP.tune(where));
   const me = { x: 7.5 * T, y: 8.5 * T, dir: 'down', path: [], moving: false, after: null, step: 0 };
   const pets = new Map(); // id -> where the animal is on screen (the page's own; the server does not know)
+  let LVW = null; // living: made further down
   let deco = null; // decorating: {pick: item id or {uid}, moving}
   let cam = { x: 0, y: 0, s: 3 }, open = null, panelTimer = 0;
 
@@ -42,6 +43,7 @@
     $('#goalText').textContent = st.finished ? 'Every chapter done. The zoo is yours.' : st.steps[st.step] || '';
     $('#rescueDot').hidden = !board.some(b => !b.taken);
     syncPets(); PP.refresh();
+    if (LVW) LVW.take(); // living: today's wishes
     if (open) refreshPanel();
   }
   // cutscenes for what just happened, one after another, then tell the server they were seen
@@ -59,6 +61,7 @@
       else if (e.k === 'rehome') toast(e.name + ' went to a forever home. Thank you for loving them.');
       else if (window.ZooStory){ const shots = window.ZooStory.event(e); if (shots) await scene(shots); } // chapters 7 to 12, letters
     }
+    if (LVW) LVW.news(list); // living: new friends
     busy = false;
     const j = await api('/api/zoo/act', { type: 'seen' }).catch(() => null);
     if (j) take(j);
@@ -146,7 +149,7 @@
       me.moving = true; me.step += dt * 6;
     } else me.moving = false;
     // the animals wander about their side
-    for (const a of S.animals){
+    if (LVW) LVW.update(dt, t); else for (const a of S.animals){
       const p = pets.get(a.id); if (!p || p.where !== view) continue;
       const slow = Z.mood(a) === 'wilting' || a.sick ? 0.4 : 1;
       if (p.wait > 0){ p.wait -= dt; continue; }
@@ -178,11 +181,12 @@
     g.setTransform(cam.s, 0, 0, cam.s, -Math.round(cam.x * cam.s), -Math.round(cam.y * cam.s));
     const things = [];
     if (view !== 'house') PP.draw(g, view, t, things); else drawRoom(g, t, things);
-    for (const a of S.animals){ const p = pets.get(a.id); if (p && p.where === view) things.push({ y: p.y, f: () => drawPet(a, p, t) }); }
+    for (const a of S.animals){ const p = pets.get(a.id); if (p && p.where === view) things.push({ y: LVW ? LVW.depth(p) : p.y, f: () => drawPet(a, p, t) }); }
     things.push({ y: me.y, f: () => drawKeeper(t) });
     if (window.ZooStory) window.ZooStory.things(things, g, view, t);
     things.sort((x, y) => x.y - y.y).forEach(x => x.f());
     if (view !== 'house') PP.over(g, view, t); // weather and night
+    if (LVW) LVW.after(g, t); // living: hearts in the air, and the night
     if (view === 'house' && deco) drawGrid(t);
     if (view === 'yard' && Math.floor(t * 2) % 2 === 0 && Math.hypot(me.x - (A.YARD.door.x + 0.5) * T, me.y - (A.YARD.door.y + 0.5) * T) < 3 * T){
       g.fillStyle = '#fff'; g.font = '6px sans-serif'; g.textAlign = 'center'; g.fillText('\u25BC', (A.YARD.door.x + 0.5) * T, (A.YARD.door.y - 0.2) * T);
@@ -196,26 +200,27 @@
     g.drawImage(img, Math.round(me.x - 8), Math.round(me.y - 23));
   }
   function drawPet(a, p, t){
-    const m = Z.mood(a), wilt = m === 'wilting', moving = p.wait <= 0 && Math.hypot(p.tx - p.x, p.ty - p.y) > 1;
+    const m = Z.mood(a), wilt = m === 'wilting', lp = LVW && LVW.pose(a, p, t), moving = LVW ? !!(lp && lp.moving) : p.wait <= 0 && Math.hypot(p.tx - p.x, p.ty - p.y) > 1; // lp: living, what it is doing
     const blink = (t + a.id * 0.7) % 4 < 0.15, fr = blink ? 2 : moving ? (Math.floor(t * 6) % 2 ? 3 : 0) : Math.floor(t * 1.6 + a.id) % 2;
-    const img = A.animal(a.genes, a.stage, fr, wilt);
+    const img = A.animal(a.genes, a.stage, lp && lp.fr != null && !(blink && lp.fr < 4) ? lp.fr : fr, wilt);
     const hop = moving ? Math.abs(Math.sin(t * 9)) * 2 : 0;
     const size = a.stage === 0 ? 26 : a.stage === 1 ? 30 : 32;
     const tile = [Math.floor(p.x / T), Math.floor(p.y / T)], wet = view !== 'house' && PP.ground(view).water.some(w => w[0] === tile[0] && w[1] === tile[1]);
     g.save();
-    if (!wet){ g.fillStyle = 'rgba(0,0,0,0.16)'; g.beginPath(); g.ellipse(p.x, p.y, size * 0.28, 2.5, 0, 0, 7); g.fill(); }
-    g.translate(Math.round(p.x), Math.round(p.y - hop)); if (p.face < 0) g.scale(-1, 1);
+    if (!wet && !(lp && lp.still && p.act.uid)){ g.fillStyle = 'rgba(0,0,0,0.16)'; g.beginPath(); g.ellipse(p.x, p.y, size * 0.28, 2.5, 0, 0, 7); g.fill(); }
+    g.translate(Math.round(p.x), Math.round(p.y - hop)); if (lp && lp.still){ g.translate(Math.round(lp.dx), Math.round(lp.dy)); if (lp.rot) g.rotate(lp.rot); } if (p.face < 0) g.scale(-1, 1);
     if (wet){ g.beginPath(); g.rect(-size, -size, size * 2, size - 7); g.clip(); }
     g.drawImage(img, -size / 2, -size + 2, size, size);
     g.restore();
     if (wet){ g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 1; g.beginPath(); g.ellipse(p.x, p.y - 7, size * 0.35 + Math.sin(t * 3) * 1.5, 2, 0, 0, 7); g.stroke(); }
     // a bubble with the worst need, or a heart now and then when all is well
-    const icon = m === 'happy' ? ((t + a.id) % 6 < 1.2 ? 'happy' : null) : m === 'ok' ? null : m;
+    const icon = LVW && LVW.quiet(a, p, t) ? null : m === 'happy' ? ((t + a.id) % 6 < 1.2 ? 'happy' : null) : m === 'ok' ? null : m;
     if (icon){
       const ic = A.icon(icon === 'sulky' ? 'sad' : icon), bx = Math.round(p.x + 5), by = Math.round(p.y - size - 6 + Math.sin(t * 3) * 1.2);
       g.fillStyle = '#fff'; g.fillRect(bx - 1, by - 1, 11, 11); g.fillStyle = '#4a3540'; g.fillRect(bx - 2, by, 1, 9); g.fillRect(bx + 10, by, 1, 9); g.fillRect(bx, by - 2, 9, 1); g.fillRect(bx, by + 10, 9, 1); g.fillStyle = '#fff'; g.fillRect(bx + 1, by + 10, 3, 2);
       g.drawImage(ic, bx, by);
     }
+    if (LVW) LVW.over(g, a, p, t, size); // living: wishes, dreams
     if (p.said && t - p.saidT < 1.2){ const ic = A.icon(p.said === 'love' || p.said === 'yum' || p.said === 'play' || p.said === 'better' || p.said === 'splash' ? 'happy' : 'sad'); g.globalAlpha = 1 - (t - p.saidT) / 1.2; g.drawImage(ic, p.x - 4, p.y - size - 12 - (t - p.saidT) * 12); g.globalAlpha = 1; }
   }
   function drawRoom(g, t, things){
@@ -231,7 +236,7 @@
     for (const p of S.decor.placed){
       const d = Z.BY_DECOR[p.item]; if (!d) continue;
       const img = A.decor(d.id, d.w, d.h), flat = d.wall || ['rug', 'heartrug', 'blanket'].includes(d.id);
-      const f = () => { if (deco && deco.moving === p.uid) g.globalAlpha = 0.5; g.drawImage(img, p.x * T, p.y * T); g.globalAlpha = 1; if (d.nest) S.eggs.forEach((e, i) => g.drawImage(A.egg(e.genes), p.x * T + 2 + i * 9, p.y * T - 4 + Math.sin(t * 4 + i) * 0.6, 12, 12)); };
+      const f = () => { if (deco && deco.moving === p.uid) g.globalAlpha = 0.5; const nd = LVW && d.toy ? LVW.nudge(p.uid, t) : [0, 0]; g.drawImage(img, p.x * T + Math.round(nd[0]), p.y * T + Math.round(nd[1])); g.globalAlpha = 1; if (d.nest) S.eggs.forEach((e, i) => g.drawImage(A.egg(e.genes), p.x * T + 2 + i * 9, p.y * T - 4 + Math.sin(t * 4 + i) * 0.6, 12, 12)); };
       if (flat) f(); else things.push({ y: (p.y + d.h) * T - 1, f });
     }
   }
@@ -255,7 +260,7 @@
     // an animal?
     let hit = null, hd = 1e9;
     for (const a of S.animals){ const p = pets.get(a.id); if (!p || p.where !== view) continue; const d = Math.hypot(wx - p.x, wy - (p.y - 10)); if (d < 14 && d < hd){ hd = d; hit = a; } }
-    if (hit){ const p = pets.get(hit.id); p.wait = 2.5; M.sfx('tap'); walkTo(p.x + (me.x < p.x ? -12 : 12), p.y, () => { me.dir = me.x < p.x ? 'right' : 'left'; showPet(hit.id); }); return; }
+    if (hit){ const p = pets.get(hit.id); p.wait = 2.5; if (LVW) LVW.poke(hit.id); M.sfx('tap'); walkTo(p.x + (me.x < p.x ? -12 : 12), p.y, () => { me.dir = me.x < p.x ? 'right' : 'left'; showPet(hit.id); }); return; }
     if (PP.tapGate(wx, wy)) return;
     if (view === 'yard'){
       const D = A.YARD.door, tx = Math.floor(wx / T), ty = Math.floor(wy / T);
@@ -275,6 +280,7 @@
     const from = view; view = where; me.path = []; me.after = null; if (where !== 'house') endDeco();
     if (where === 'house'){ me.x = (Z.ROOM.w / 2) * T; me.y = (Z.ROOM.h - 0.5) * T; me.dir = 'up'; }
     else if (where === 'yard'){ const D = A.YARD.door; me.x = (D.x + 0.5) * T; me.y = (D.y + 0.7) * T; me.dir = 'down'; endDeco(); }
+    if (LVW) LVW.enter(); // living: whoever sleeps is in bed already
     $('#placeLabel').textContent = where === 'house' ? 'Decorate' : 'Go inside';
     PP.arrive(where, from);
     M.sfx('open'); placeTune(where);
@@ -358,6 +364,7 @@
     $('#move').onclick = async () => { if (PP.choosePlace(a)) return; await act({ type: 'move', id, where: a.where === 'house' ? 'yard' : 'house' }, true); toast(a.where === 'house' ? 'Off to the yard!' : 'Inside it goes. Find them in the house.'); };
     $('#rename').onclick = () => rename(a);
     if (window.ZooMini) ZooMini.petButton(p, id);
+    if (LVW) LVW.panel(a, p); // living: rest, wish, friends, surroundings
     if (adult){ $('#pair').onclick = () => pairPanel(a); $('#rehome').onclick = () => rehomePanel(a); }
     if (!a.name && !again) setTimeout(() => open === 'pet:' + id && rename(a), 300);
   }
@@ -453,6 +460,9 @@
       }
     },
   };
+  // living (zoo/living-view.js): what the animals do with themselves
+  LVW = window.ZooLivingView ? window.ZooLivingView.make({ T, pets, me, PANELS, state: () => S, view: () => view, open: () => open, t: () => last / 1000, now: () => serverNow(), cam: () => ({ x: cam.x, y: cam.y, w: world.width / cam.s, h: world.height / cam.s }),
+    walkable, randomSpot, walkTo, go, act, toast, sheet, close: closePanel, showPet: id => showPet(id), pic, bar, esc, sfx: k => M.sfx(k) }) : null;
   let skew = 0; const serverNow = () => Date.now() + skew;
   document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => { M.unlock(); M.sfx('open'); PANELS[b.dataset.open](); }));
   $('#menuBtn').addEventListener('click', () => { M.unlock(); M.sfx('open'); PANELS.menu(); });

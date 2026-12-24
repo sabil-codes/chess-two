@@ -29,6 +29,7 @@ const FILES = {
   'places-scenes.js': JS,
   'places-page.js': JS,
   'places.css': 'text/css; charset=utf-8',
+  'living.js': JS,
   'sim.js': JS,
   'sprites.js': JS,
   'keeper.js': JS,
@@ -53,6 +54,7 @@ const FILES = {
   'story-scenes.js': JS,
   'story-ui.js': JS,
   'story.css': 'text/css; charset=utf-8',
+  'living-view.js': JS,
   'game.js': JS,
 };
 const TITLE_NAME = 'Hanan'; // whose zoo it is, unless the admin gave this account another name

@@ -14,18 +14,21 @@
   const near = (a, b) => Math.abs(((a[0] - b[0] + 540) % 360) - 180) <= 7 && Math.abs(a[1] - b[1]) <= 6 && Math.abs(a[2] - b[2]) <= 4;
   function plain(genes){
     const s = Z.BY_SP[genes.sp];
-    return !!s && !genes.morph && PARTS.every(k => genes[k] === s.g[k]) && COATS.every(k => near(genes[k], s.g[k]));
+    return !!s && !genes.morph && !genes.build && PARTS.every(k => genes[k] === s.g[k]) && COATS.every(k => near(genes[k], s.g[k]));
   }
   function lookHash(genes){
     const parts = [PARTS.map(k => genes[k]), COATS.map(k => genes[k]), (genes.kind || []).slice().sort()];
     if (genes.neck || genes.eyes || genes.morph) parts.push([genes.neck || '', genes.eyes || '', genes.morph || '']);
+    if (genes.build) parts.push(['build', genes.build]); // living: a grown-up shaped by how it was raised
     const text = JSON.stringify(parts);
     let h = 2166136261 >>> 0; for (let i = 0; i < text.length; i++){ h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
     return (h >>> 0).toString(16).padStart(8, '0');
   }
   const idOf = (genes, stage) => (plain(genes) ? genes.sp : 'mix-' + lookHash(genes)) + '-' + stage;
   const list = () => (root && root.ZooArtList) || {};
-  function fileOf(genes, stage){ const id = idOf(genes, stage), l = list(); return NAME.test(id) && Object.prototype.hasOwnProperty.call(l, id) ? id + '.' + l[id] : null; }
+  function fileOf(genes, stage){
+    if (genes.build){ const own = idOf(genes, stage), g = Object.assign({}, genes); delete g.build; if (stage !== 2 || !Object.prototype.hasOwnProperty.call(list(), own)) return fileOf(g, stage); } // no picture of that look yet: the usual one
+    const id = idOf(genes, stage), l = list(); return NAME.test(id) && Object.prototype.hasOwnProperty.call(l, id) ? id + '.' + l[id] : null; }
 
   const loaded = new Map(); // file -> Image
   function dress(canvas, genes, stage, size, wilt){
