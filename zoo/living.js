@@ -36,7 +36,7 @@
     { id: 'woods', name: 'trees to hide behind', tip: 'the yard, or leafy plants and a log cabin wall indoors' },
     { id: 'meadow', name: 'soft open grass', tip: 'the yard, or a moss carpet and a sunny window indoors' },
     { id: 'jungle', name: 'big green leaves', tip: 'indoors with a big leafy plant, a fern or a leaf garland' },
-    { id: 'warm', name: 'somewhere warm and dry', tip: 'indoors by a fireplace, or with a lamp and a cactus' },
+    { id: 'warm', name: 'somewhere warm and dry', tip: 'indoors by a fireplace, or with a lamp and a cactus. A sandbox outside is nice too' },
     { id: 'burrow', name: 'a snug little den', tip: 'indoors with a blanket fort, a basket or a blanket' },
   ];
   const BY_HABITAT = Object.fromEntries(HABITATS.map(h => [h.id, h]));
@@ -51,19 +51,22 @@
   const HOME_OF = {}; // species -> its habitats, the main one first
   for (const h of HABITATS) for (const sp of LIVES[h.id].split(' ')) (HOME_OF[sp] = HOME_OF[sp] || []).push(h.id);
   // which habitats a place has by itself. A place that is not here yet can be added by the file that makes it.
-  const PLACES = { yard: ['water', 'woods', 'meadow'], beach: ['water', 'warm'], forest: ['woods', 'jungle'], greenhouse: ['jungle', 'warm'], nursery: ['burrow'], moonlit: ['meadow', 'woods'] };
+  const PLACES = { yard: ['water', 'woods', 'meadow'], beach: ['water', 'warm'], forest: ['woods', 'jungle'], greenhouse: ['jungle', 'warm'], nursery: ['burrow'], meadow: ['meadow', 'woods', 'water'] };
   const NEED = 2;
   const DECOR_HAS = {
     tub: { water: 2 }, tank: { water: 1 }, fern: { jungle: 1, woods: 1 }, monstera: { jungle: 2, woods: 1 }, garland: { jungle: 1, woods: 1 }, cactus: { warm: 1 },
     fireplace: { warm: 2 }, lamp: { warm: 1 }, lantern: { warm: 1 }, window: { meadow: 1 }, fort: { burrow: 2 }, basket: { burrow: 1 }, blanket: { burrow: 1 }, beanbag: { burrow: 1 }, bed: { burrow: 1 },
     'floor:moss': { meadow: 1, woods: 1 }, 'floor:stone': { water: 1 }, 'wall:wood': { woods: 1 }, 'wall:sky': { meadow: 1 },
   };
+  // things that stand outdoors (zoo/places.js: s.outdoor.placed, each with the place it is at)
+  const OUTDOOR_HAS = { pondlet: { water: 2 }, paddling: { water: 2 }, birdbath: { water: 1 }, sandbox: { warm: 2 }, haybales: { burrow: 2 }, hedge: { jungle: 1, burrow: 1 }, blossomtree: { woods: 2 }, daisies: { meadow: 1 }, tulips: { meadow: 1 }, roses: { meadow: 1, jungle: 1 }, sprinkler: { water: 1 } };
   const homesOf = a => { const out = []; for (const k of a.genes.kind || [a.sp]) for (const h of HOME_OF[k] || ['meadow']) if (!out.includes(h)) out.push(h); return out; };
   // the points a place has for each habitat
   function surroundings(s, where){
     const got = {}, add = o => { for (const k in o || {}) got[k] = (got[k] || 0) + o[k]; };
     for (const h of PLACES[where] || []) got[h] = NEED;
     if (where === 'house'){ for (const p of s.decor.placed) add(DECOR_HAS[p.item]); add(DECOR_HAS['floor:' + s.decor.floor]); add(DECOR_HAS['wall:' + s.decor.wall]); }
+    else for (const p of s.outdoor && s.outdoor.placed || []) if (p.at === where) add(OUTDOOR_HAS[p.item]);
     return got;
   }
   function habitatOf(s, a, got = surroundings(s, a.where)){
@@ -269,5 +272,5 @@
     return { fresh, upgrade, step, settle, cared, fed, hugged, grown, doze, apply, shift, friendsOf, wishText, wishOf, warm, bond, habitatOf, surroundings, napping, leaning, buildOf, homesOf };
   }
 
-  return { make, BUILDS, BY_BUILD, HABITATS, BY_HABITAT, HOME_OF, PLACES, DECOR_HAS, WISHES, FOOD_WISH, BEDS, FRIEND, BEST, MAX_FRIENDS, DROWSY, WISH_HEARTS, ALL_HEARTS };
+  return { make, BUILDS, BY_BUILD, HABITATS, BY_HABITAT, HOME_OF, PLACES, DECOR_HAS, OUTDOOR_HAS, WISHES, FOOD_WISH, BEDS, FRIEND, BEST, MAX_FRIENDS, DROWSY, WISH_HEARTS, ALL_HEARTS };
 });

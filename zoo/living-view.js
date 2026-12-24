@@ -48,6 +48,8 @@
     fireplace: { front: 1, pose: 5, sleep: 3, say: 'warm' }, tank: { front: 1, pose: 5, look: 1 }, shelf: { front: 1, pose: 5, book: 1 }, window: { front: 1, pose: 5, look: 1 }, nest: { front: 1, pose: 5, eggs: 1 },
     tub: { at: [[10, 12], [22, 12]], z: -0.5, pose: 0, splash: 1 }, slide: { at: [[4, 15]], z: 0.5, pose: 0, slide: 1 },
     ball: { at: [[8, 14]], z: 0.5, pose: 0, ball: 1 }, yarn: { at: [[8, 14]], z: 0.5, pose: 0, ball: 1 }, cactus: { front: 1, pose: 0, boop: 1 },
+    // outdoors (zoo/places.js), when there are any
+    swings: { at: [[9, 13], [23, 13]], z: 0.5, pose: 5, swing: 1 }, sandbox: { at: [[10, 15], [22, 26]], z: 0, pose: 5, dig: 1 }, bench: { at: [[9, 12], [23, 12]], z: 0.5, pose: 5 }, lovebench: { at: [[9, 12], [23, 12]], z: 0.5, pose: 5 }, haybales: { at: [[9, 11], [23, 11]], z: 0.5, pose: 5, sleep: 2 },
   };
 
   V.make = function (C){
@@ -69,9 +71,11 @@
     const asleep = (a, p, t) => !(p && p.up > t) && (L.napping(a, C.now()) || bedtime(a) && fine(a));
 
     // ---------- finding the way ----------
-    const size = () => C.view() === 'house' ? [Z.ROOM.w, Z.ROOM.h] : [A.YARD.w, A.YARD.h];
-    const wetTiles = () => { const y = A.yard(); return y.wetSet || (y.wetSet = new Set(y.water.map(w => w[0] + ',' + w[1]))); };
-    const wet = (x, y) => C.view() === 'yard' && wetTiles().has(x + ',' + y);
+    // the other places (zoo/places.js, zoo/places-page.js), when the game has them
+    const PL = root.ZooPlaces, PP = root.ZooPlacesPage, ground = () => PP ? PP.ground(C.view()) : A.yard();
+    const size = () => { if (C.view() === 'house') return [Z.ROOM.w, Z.ROOM.h]; const d = PP ? PP.dims(C.view()) : A.YARD; return [d.w, d.h]; };
+    const wetTiles = () => { const y = ground(); return y.wetSet || (y.wetSet = new Set(y.water.map(w => w[0] + ',' + w[1]))); };
+    const wet = (x, y) => C.view() !== 'house' && wetTiles().has(x + ',' + y);
     const walk = (x, y, a) => C.walkable(x, y) || !!a && Z.swims(a) && wet(x, y);
     const tile = (x, y) => [Math.floor(x / T), Math.floor(y / T)];
     // over tiles, breadth first; the last one may be taken up by the thing it is going to
@@ -93,12 +97,14 @@
     // ---------- things to do ----------
     // p.act: {k, key, x, y, z, pose, dur, use, uid, face, t0}: t0 is set on arrival. One animal to a spot (key).
     const taken = key => { for (const p of pets.values()) if (p.act && p.act.key === key) return true; return false; };
+    // what stands in the place on the screen: the house's things, or the outdoor ones that are here
+    const thingsHere = () => C.view() === 'house' ? S().decor.placed : (S().outdoor && S().outdoor.placed || []).filter(q => q.at === C.view());
     function spotsOn(q){ // the free spots of one placed thing
-      const u = USES[q.item], d = Z.BY_DECOR[q.item]; if (!u || !d) return [];
+      const u = USES[q.item], d = Z.BY_DECOR[q.item] || PL && PL.BY_OUT && PL.BY_OUT[q.item]; if (!u || !d) return [];
       const at = u.front ? Array.from({ length: d.w }, (_, i) => [i * T + 8, (d.wall ? Z.ROOM.wall - q.y : d.h) * T + 12]).filter(([x, y]) => C.walkable(...tile(q.x * T + x, q.y * T + y))) : u.at;
-      return at.map(([x, y], i) => ({ key: q.uid + ':' + i, uid: q.uid, use: q.item, x: q.x * T + x, y: q.y * T + y, z: u.front ? 0 : u.z > 0 ? (q.y + d.h) * T - (q.y * T + y) + u.z : u.z < 0 ? (q.y + d.h) * T - 1 - (q.y * T + y) + u.z : 0, pose: u.pose })).filter(o => !taken(o.key) && ![...pets.values()].some(q => q.where === 'house' && q.act && q.act.t0 != null && q.act.uid !== o.uid && Math.hypot(q.x - o.x, q.y - o.y) < 12));
+      return at.map(([x, y], i) => ({ key: q.uid + ':' + i, uid: q.uid, use: q.item, x: q.x * T + x, y: q.y * T + y, z: u.front ? 0 : u.z > 0 ? (q.y + d.h) * T - (q.y * T + y) + u.z : u.z < 0 ? (q.y + d.h) * T - 1 - (q.y * T + y) + u.z : 0, pose: u.pose })).filter(o => !taken(o.key) && ![...pets.values()].some(q => q.where === C.view() && q.act && q.act.t0 != null && q.act.uid !== o.uid && Math.hypot(q.x - o.x, q.y - o.y) < 12));
     }
-    const useSpots = ids => S().decor.placed.filter(q => ids.includes(q.item)).flatMap(spotsOn);
+    const useSpots = ids => thingsHere().filter(q => ids.includes(q.item)).flatMap(spotsOn);
     function start(a, p, act, now){
       const path = now ? [] : way(p.x, p.y, act.x, act.y, a);
       if (!path) { if (!act.must) return false; } // walled in: it simply hops over
@@ -115,8 +121,10 @@
         if (mine.length) return mine[0];
         for (const n of [1, 2, 3]){ const l = useSpots(Object.keys(USES).filter(k => USES[k].sleep === n)); if (l.length) return any(l); }
       }
+      if (C.view() === 'nursery' && PL){ const l = PL.mapOf('nursery').things.filter(q => q.k === 'C').map((q, i) => ({ key: 'crib' + i, x: q.x * T + 16, y: q.y * T + 12, z: 6 })).filter(o => !taken(o.key)); if (l.length) return any(l); }
+      const hay = C.view() === 'house' ? [] : useSpots(['haybales']); if (hay.length) return any(hay);
       for (const f of L.friendsOf(S(), a)){ const o = pets.get(f.a.id); if (o && o.where === p.where && o.act && o.act.k === 'sleep') for (const s of [18, -18]) if (free(o.x + s, o.y, a) && !crowded(o.x + s, o.y, p)) return { key: 'by:' + f.a.id + s, x: o.x + s, y: o.y }; }
-      if (C.view() === 'yard' && wet(...tile(p.x, p.y))) return { key: 'at:' + a.id, x: p.x, y: p.y };
+      if (wet(...tile(p.x, p.y))) return { key: 'at:' + a.id, x: p.x, y: p.y };
       for (let i = 0; i < 12; i++){ const s = C.randomSpot(a.where, a); if (Math.hypot(s.x - p.x, s.y - p.y) < 6 * T && !crowded(s.x, s.y, p)) return { key: 'at:' + a.id, x: s.x, y: s.y }; }
       return { key: 'at:' + a.id, x: p.x, y: p.y };
     }
@@ -134,8 +142,10 @@
       if (house && r < 0.8){
         const l = useSpots(Object.keys(USES).filter(k => k !== 'nest' || S().eggs.length)); if (l.length) return () => { const s = any(l), u = USES[s.use]; return start(a, p, Object.assign({ k: 'use', dur: u.slide ? 10 : u.boop ? 2.4 : rnd(8, 16) }, s)); };
       }
-      if (!house && C.view() === 'yard' && r < 0.62){
-        if (Z.swims(a) && Math.random() < 0.6){ const w = any(A.yard().water); return () => start(a, p, { k: 'paddle', key: 'w' + w, x: (w[0] + 0.5) * T, y: (w[1] + 0.8) * T, dur: rnd(4, 9) }); }
+      const out = house || r > 0.5 ? [] : useSpots(['swings', 'sandbox', 'bench', 'lovebench', 'haybales']);
+      if (out.length) return () => start(a, p, Object.assign({ k: 'use', dur: rnd(8, 16) }, any(out)));
+      if (!house && r < 0.62){
+        if (Z.swims(a) && ground().water.length && Math.random() < 0.6){ const w = any(ground().water); return () => start(a, p, { k: 'paddle', key: 'w' + w, x: (w[0] + 0.5) * T, y: (w[1] + 0.8) * T, dur: rnd(4, 9) }); }
         if (kinds.some(k => DIGGERS.has(k)) && Math.random() < 0.5 && !wet(...tile(p.x, p.y))) return () => start(a, p, { k: 'dig', key: 'dig' + a.id, x: p.x, y: p.y, dur: 5 });
         return () => start(a, p, { k: 'rest', key: 'rest' + a.id, x: p.x, y: p.y, dur: rnd(4, 9), pose: 5 });
       }
@@ -159,7 +169,7 @@
         const slow = Z.mood(a) === 'wilting' || a.sick ? 0.4 : 1;
         if (C.open() === 'pet:' + a.id && !(p.act && p.act.t0 != null)){ p.path = null; p.act = null; p.wait = 1; p.going = false; continue; } // being looked at
         const act = p.act, sleepy = asleep(a, p, t);
-        if (act && act.uid && !S().decor.placed.some(q => q.uid === act.uid)){ stop(p); continue; } // it was put away
+        if (act && act.uid && !thingsHere().some(q => q.uid === act.uid)){ stop(p); continue; } // it was put away
         if (sleepy && !(act && act.k === 'sleep') && !(act && act.must)){ const s = bedFor(a, p); start(a, p, Object.assign({}, s, { k: 'sleep', pose: 4, must: true, dur: 1e9 }), p.fresh !== false); p.fresh = false; continue; }
         p.fresh = false;
         if (act && act.k === 'follow'){
@@ -203,13 +213,15 @@
     function pose(a, p, t){
       const act = p.act, on = act && act.t0 != null && !p.going; if (!on) return p.going ? { moving: true } : null;
       const k = t - act.t0, u = USES[act.use] || {}, out = { still: true, fr: act.pose >= 4 ? act.pose : undefined, dx: 0, dy: 0 };
-      const inPond = C.view() === 'yard' && wet(...tile(p.x, p.y));
+      const inPond = wet(...tile(p.x, p.y));
       if (act.k === 'sleep'){ out.dy = Math.sin(t * 1.4 + a.id) > 0.3 ? 0 : 0.5; out.shade = !act.uid; if (inPond) out.fr = 2; return out; }
       if (inPond && out.fr === 5) out.fr = undefined;
       if (act.k === 'pal') out.rot = (p.face > 0 ? 1 : -1) * (0.05 + Math.max(0, Math.sin(k * 2.2)) * 0.09);
       if (act.k === 'dig'){ out.fr = Math.floor(t * 9) % 2 ? 3 : 1; out.dy = 2; out.rot = 0.18 * p.face; if (Math.random() < 0.3) puff(p.x + p.face * 8, p.y - 1, ['#8a5a40', '#a8734f', '#6b4a3a'], -p.face * rnd(8, 24), -rnd(14, 34)); }
       if (act.k === 'hug') out.dy = -Math.abs(Math.sin(k * 5)) * 2;
       if (u.splash){ out.fr = Math.floor(t * 3) % 2 ? 1 : 0; out.dy = Math.sin(t * 5 + a.id) * 1; if (Math.random() < 0.12) puff(p.x + rnd(-9, 9), p.y - 8, ['#bfe7ff', '#ffffff', '#8ecae6'], rnd(-10, 10), -rnd(12, 30)); if (Math.random() < 0.03) bubble(p.x + rnd(-8, 8), p.y - 10); }
+      if (u.swing){ const q = Math.sin(k * 2.4); out.dx = q * 3; out.dy = -5 - Math.abs(q) * 2; out.rot = -q * 0.22; }
+      if (u.dig && Math.random() < 0.06) puff(p.x + rnd(-6, 6), p.y - 1, ['#f2d9a0', '#e8c784'], rnd(-14, 14), -rnd(12, 26));
       if (u.slide){ // up the steps, a wobble at the top, down, and round again
         const c = k % 3.4; p.face = c < 2.4 ? 1 : -1;
         if (c < 0.9){ out.dy = -12 * Math.floor(c / 0.9 * 4) / 4; out.fr = Math.floor(t * 8) % 2 ? 3 : 0; }
@@ -269,7 +281,7 @@
     // The night is a small see-through picture of its own over the world, stretched to fit: soft light, and next to no work.
     let sky = null, seen = '', drawn = 0;
     function dusk(t){
-      const n = root.ZooNight === false ? 0 : night(); // ZooNight = false: another file draws the night
+      const n = root.ZooNight === false || PP && C.view() !== 'house' ? 0 : night(); // outdoors zoo/places-page.js draws the night when it is there; ZooNight = false turns this one off
       if (!n){ if (sky) sky.hidden = true; seen = ''; return; }
       if (!sky){ sky = document.createElement('canvas'); sky.id = 'livenight'; sky.setAttribute('aria-hidden', 'true'); $('#world').after(sky); }
       sky.hidden = false;

@@ -85,6 +85,12 @@ test('rest: tired after about a day, then a nap by itself; a bed is better, and 
   const u = zoo(1), v = u.animals[0]; v.rest = 30; Z.act(u, { type: 'nap', id: v.id }, T0); Z.act(u, { type: 'skip', hours: 5 }, T0, { admin: true }); assert.ok(!L.napping(v, T0), 'the test button moves naps along too');
 });
 
+test('a lullaby really sends somebody to sleep', () => {
+  const s = zoo(3), a = s.animals[0]; a.where = 'house'; const bed = put(s, 'bed', 3, 4);
+  const r = Z.act(s, { type: 'mini-start', game: 'lullaby', id: a.id }, T0); assert.ok(r.ok, r.error);
+  assert.ok(Z.act(s, { type: 'mini-end', round: r.round }, T0 + 60000).ok); assert.ok(L.napping(a, T0 + 60000)); assert.equal(a.bed, bed);
+});
+
 test('wishes: two or three a day after the first chapter, the same all day, only for what can be done', () => {
   const s = Z.newState(T0, 'H'); Z.tick(s, T0 + H); assert.equal(s.asks, undefined, 'the first chapter is enough to do');
   const kinds = new Set();
@@ -151,6 +157,7 @@ test('surroundings: every kind has some, the yard and the house can be enough fo
   assert.ok(L.habitatOf(s, otter).ok, 'the pond'); assert.ok(!L.habitatOf(s, monkey).ok); monkey.where = 'house'; assert.ok(!L.habitatOf(s, monkey).ok);
   put(s, 'fern', 0, 3); assert.equal(L.habitatOf(s, monkey).have, 1); put(s, 'garland', 0, 0); assert.ok(L.habitatOf(s, monkey).ok);
   const has = {}; for (const k in LV.DECOR_HAS){ const [kind, id] = k.includes(':') ? k.split(':') : ['decor', k]; assert.ok(kind === 'decor' ? Z.BY_DECOR[id] : (kind === 'wall' ? Z.WALLS : Z.FLOORS).some(w => w.id === id), k); for (const h in LV.DECOR_HAS[k]) has[h] = (has[h] || 0) + LV.DECOR_HAS[k][h]; }
+  const garden = zoo(5), lion = Object.assign(garden.animals[0], { sp: 'lion', genes: Z.speciesGenes('lion', 1) }); assert.ok(!L.habitatOf(garden, lion).ok); garden.outdoor = { owned: {}, placed: [{ item: 'sandbox', at: 'beach' }] }; assert.ok(!L.habitatOf(garden, lion).ok, 'at the other place'); garden.outdoor.placed[0].at = 'yard'; assert.ok(L.habitatOf(garden, lion).ok, 'outdoor things count where they stand');
   for (const h of LV.HABITATS) assert.ok(has[h.id] >= 2, 'the house can be made right for ' + h.id);
   otter.where = 'beach'; assert.ok(L.habitatOf(s, otter).ok); otter.where = 'the moon'; assert.ok(!L.habitatOf(s, otter).ok, 'a place nobody has described is only a place');
   const mix = { sp: 'hybrid', genes: Z.hybridGenes(Z.speciesGenes('monkey', 1), Z.speciesGenes('duck', 1), 'm'), where: 'yard' }; assert.ok(L.habitatOf(s, mix).ok, 'a mix takes after both');
@@ -167,7 +174,7 @@ test('the page has a picture for every wish and a use only for things that exist
   const window = {}; new Function('window', 'document', read('living-view.js'))(window, {}); const V = window.ZooLivingView;
   for (const k of [...Object.keys(LV.WISHES).filter(k => k !== 'food'), ...Object.keys(LV.FOOD_WISH)]){ assert.ok(V.ICONS[k], k); assert.equal(V.ICONS[k].length, 9); assert.ok(V.ICONS[k].every(r => r.length === 9), k); }
   for (const f of Z.FOODS) assert.ok(LV.FOOD_WISH[f.id], f.id);
-  const uses = [...read('living-view.js').match(/const USES = \{([\s\S]*?)\n  \};/)[1].matchAll(/(\w+): \{ (?:at|front)/g)].map(m => m[1]); assert.ok(uses.length > 12); for (const u of uses) assert.ok(Z.BY_DECOR[u], u);
+  const uses = [...read('living-view.js').match(/const USES = \{([\s\S]*?)\n  \};/)[1].matchAll(/(\w+): \{ (?:at|front)/g)].map(m => m[1]); assert.ok(uses.length > 12); const outside = ['swings', 'sandbox', 'bench', 'lovebench', 'haybales']; for (const u of uses) assert.ok(Z.BY_DECOR[u] || outside.includes(u), u);
   const g = Object.assign(Z.speciesGenes('otter', 'x'), { build: 'glossy' }); assert.match(P.idOf(g, 2), /^mix-/);
   const root = { ZooSim: Z, ZooArtList: { 'otter-2': 'webp' } }; new Function('self', 'module', read('portraits.js'))(root, undefined); assert.equal(root.ZooPortraits.fileOf(g, 2), 'otter-2.webp', 'the usual picture until its own is painted');
 });
