@@ -77,7 +77,8 @@
     const c = $('#thFace'); if (!c) return; const g = c.getContext('2d');
     const draw = now => {
       if (!c.isConnected || $('#sheet').hidden) return; raf = requestAnimationFrame(draw);
-      if (now - drawn < 80) return; drawn = now; const t = now / 1000; // a dozen pictures a second is plenty, and kind to an old phone
+      if (now - drawn < 80) return; drawn = now; const t = root.ZooSettings && root.ZooSettings.calm() ? 0 : now / 1000; // less movement: standing still
+      // a dozen pictures a second is plenty, and kind to an old phone
       g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = true; const sky = g.createLinearGradient(0, 0, 0, 200); sky.addColorStop(0, '#ffe5ec'); sky.addColorStop(1, '#fff6e0'); g.fillStyle = sky; g.fillRect(0, 0, 360, 200);
       g.fillStyle = '#bfe6b0'; g.beginPath(); g.ellipse(268, 196, 120, 40, 0, 0, 7); g.fill();
       root.ZooScenes.portrait(g, 104, 92, 0.44, 'smile', t);
