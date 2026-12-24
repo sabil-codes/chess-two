@@ -243,6 +243,126 @@ test('every species can be drawn: it has looks, three names, favourite foods and
   for (const st of Z.STARTERS) assert.ok(Z.BY_SP[st]);
 });
 
+// ---------- the second twenty, rare coats, personalities ----------
+// a canvas that only remembers which pixels were painted, enough for the animals in zoo/sprites.js
+function art(){
+  const document = { createElement: () => { const c = { width: 0, height: 0, px: new Map() }; c.getContext = () => ({ fillStyle: '', globalAlpha: 1, fillRect(x, y, w, h){ for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) c.px.set(Math.round(x + i) + ',' + Math.round(y + j), this.fillStyle); } }); return c; } };
+  const self = {}; new Function('self', 'document', fs.readFileSync(path.join(ROOT, 'zoo', 'sprites.js'), 'utf8'))(self, document);
+  return self.ZooArt;
+}
+const inside = c => [...c.px.keys()].filter(k => { const [x, y] = k.split(',').map(Number); return x >= 0 && y >= 0 && x < 32 && y < 32; }).length;
+const same = (a, b) => a.px.size === b.px.size && [...a.px].every(([k, v]) => b.px.get(k) === v);
+
+test('forty kinds: ids and names are all different, and the first twenty keep their order', () => {
+  assert.equal(Z.SPECIES.length, 40);
+  assert.deepEqual(Z.SPECIES.slice(0, 20).map(s => s.id), ['monkey', 'otter', 'hippo', 'duck', 'bear', 'redpanda', 'penguin', 'fennec', 'bunny', 'hedgehog', 'koala', 'capybara', 'axolotl', 'sloth', 'owl', 'seal', 'piglet', 'lamb', 'fawn', 'elephant']);
+  assert.equal(new Set(Z.SPECIES.map(s => s.id)).size, 40);
+  for (const st of [0, 1]) assert.equal(new Set(Z.SPECIES.map(s => s.names[st])).size, 40, 'stage ' + st + ' names');
+  const foods = new Set(Z.FOODS.map(f => f.id));
+  for (const s of Z.SPECIES) assert.ok(s.likes.every(f => foods.has(f)), s.id);
+});
+
+test('the sprite sheet: every kind draws at three ages, in four frames, awake and wilting, and no two look the same', () => {
+  const A = art(), seen = [];
+  for (const s of Z.SPECIES) for (let st = 0; st < 3; st++){
+    for (let f = 0; f < 4; f++) for (const wilt of [false, true]){ const n = inside(A.animal(s.g, st, f, wilt)); assert.ok(n > 250 && n < 1000, `${s.id} ${st} ${f} ${wilt}: ${n} pixels`); }
+    const c = A.animal(s.g, st, 0); for (const o of seen) assert.ok(!same(c, o.c), `${s.id} ${st} looks like ${o.id}`);
+    seen.push({ id: s.id + ' ' + st, c });
+    assert.ok(!same(c, A.animal(s.g, st, 2)), s.id + ' blinks');
+  }
+  // every part of the genes is one the artist knows: taking it away changes the picture
+  for (const s of Z.SPECIES.slice(20)) for (const k of ['ears', 'snout', 'tail', 'mark', 'extra', 'neck', 'eyes']){
+    if (!s.g[k] || s.g[k] === 'none') continue;
+    assert.ok([0, 1, 2].some(st => !same(A.animal(s.g, st, 0), A.animal(Object.assign({}, s.g, { [k]: k === 'neck' || k === 'eyes' ? undefined : 'none' }), st, 0))), s.id + ' ' + k + ' ' + s.g[k]);
+  }
+});
+
+test('any two kinds can have a child that can be drawn, named, and paired again', () => {
+  const A = art(), r = Z.rng('pairs');
+  let g = Z.speciesGenes('giraffe', 'g');
+  for (let i = 0; i < 400; i++){
+    const o = Z.speciesGenes(Z.SPECIES[Math.floor(r() * 40)].id, 'rescue:' + i);
+    g = i % 7 ? Z.hybridGenes(g, o, 'child:' + i) : Z.hybridGenes(Z.speciesGenes(Z.SPECIES[i % 40].id, 'x' + i), o, 'child:' + i);
+    for (const st of [0, 1, 2]){ const n = inside(A.animal(g, st, i % 4)); assert.ok(n > 200, JSON.stringify(g)); assert.ok(Z.kindName({ genes: g, stage: st }).length > 2); }
+  }
+});
+
+test('rare coats: about one rescue in forty, the same on the board as at home, written in the book', () => {
+  const count = {}, N = 20000;
+  for (let i = 0; i < N; i++){ const m = Z.speciesGenes('frog', 'rescue:' + i + ':1').morph; if (m) count[m] = (count[m] || 0) + 1; }
+  const all = Object.values(count).reduce((a, b) => a + b, 0);
+  assert.ok(all > N / 40 * 0.85 && all < N / 40 * 1.15, all + ' of ' + N);
+  assert.deepEqual(Object.keys(count).sort(), Z.MORPHS.map(m => m.id).sort());
+  assert.equal(Z.speciesGenes('frog', 'start:frog:1').morph, undefined, 'only rescues');
+  // find a zoo whose board has one today
+  let s, b; for (let i = 0; !b; i++){ s = Z.newState(T0 + i, 'H'); b = Z.rescueBoard(s, T0 + i).find(x => x.morph); }
+  assert.ok(b.name.startsWith(Z.BY_MORPH[b.morph].name));
+  const res = Z.act(s, { type: 'adopt', rescue: b.id }, s.created); assert.ok(res.ok);
+  const x = s.animals.find(a => a.id === res.id);
+  assert.equal(x.genes.morph, b.morph); assert.equal(Z.kindName(x), b.name);
+  assert.equal(s.coats.length, 1); assert.equal(s.coats[0].morph, b.morph);
+  // a child of a rare parent and a plain one: some keep the coat, the rest take their family's own colours
+  const plain = Z.speciesGenes('otter', 'o'); let kept = 0, painted = 0;
+  for (let i = 0; i < 400; i++){ const g = Z.hybridGenes(x.genes, plain, 'c' + i); if (g.morph === b.morph) kept++; else if ([g.fur, g.belly].some(c => JSON.stringify(c) === JSON.stringify(x.genes.fur) && JSON.stringify(c) !== JSON.stringify(x.genes.plain.fur))) painted++; }
+  assert.ok(kept > 60 && kept < 140, kept + ' of 400'); assert.equal(painted, 0);
+  // each coat looks different from the plain animal, and it twinkles
+  const A = art();
+  for (const m of Z.MORPHS){ let g; for (let i = 0; !g || g.morph !== m.id; i++) g = Z.speciesGenes('panda', 'rescue:' + i); assert.ok(!same(A.animal(g, 0, 0), A.animal(g, 0, 1))); assert.ok(!same(A.animal(g, 0, 0), A.animal(Object.assign({}, g, g.plain, { morph: undefined }), 0, 0))); }
+});
+
+test('personalities: every animal has one, with its own words, and it changes what care gives', () => {
+  const s = Z.newState(T0, 'H');
+  for (const a of s.animals) assert.ok(Z.BY_NATURE[a.nature]);
+  assert.equal(new Set(s.animals.map(a => a.nature)).size, 5, 'the first five are all different');
+  assert.equal(Z.NATURES.length, 6);
+  const words = new Set();
+  for (const n of Z.NATURES){ assert.ok(n.lines.length >= 5 && n.note); for (const l of [...n.lines, n.hungry, n.dirty, n.sad, n.sick]){ assert.ok(l.length <= 70, l); assert.ok(!words.has(l), l); words.add(l); } }
+  const a = sp(s, 'otter'); Object.assign(a, { nature: 'greedy', food: 60, joy: 60, clean: 60, health: 100, sick: false });
+  const said = new Set(); for (let i = 0; i < 5; i++) said.add(Z.lineOf(a, i)); assert.equal(said.size, 5);
+  a.food = 5; assert.equal(Z.lineOf(a, 3), Z.BY_NATURE.greedy.hungry);
+  assert.equal(Z.lineOf({}, 0), '', 'an animal without one says nothing rather than break');
+  const gain = (nature, act, key) => { Object.assign(a, { nature, food: 40, joy: 40, clean: 40, health: 50, sick: false, cuddled: 0 }); const r = Z.act(s, Object.assign({ id: a.id }, act), s.last); assert.ok(r.ok, r.error); return a[key] - (key === 'health' ? 50 : 40); };
+  assert.ok(gain('showoff', { type: 'play' }, 'joy') > gain('shy', { type: 'play' }, 'joy'));
+  assert.ok(gain('clingy', { type: 'cuddle' }, 'joy') > gain('brave', { type: 'cuddle' }, 'joy'));
+  assert.ok(gain('greedy', { type: 'feed', food: 'fish' }, 'food') > gain('shy', { type: 'feed', food: 'fish' }, 'food'));
+  assert.ok(gain('brave', { type: 'medicine' }, 'health') > gain('sleepy', { type: 'medicine' }, 'health'));
+});
+
+test('no personality makes neglect more dangerous: each lasts at least as long as an animal with none', () => {
+  const lasts = (nature, start) => {
+    const s = Z.newState(T0, 'H'), a = sp(s, 'otter'); s.animals = [a];
+    Object.assign(a, { food: 60, joy: 60, clean: 60, health: 100 }, start, { nature });
+    for (let h = 1; h < 200; h++){ Z.tick(s, T0 + h * H); if (!s.animals.length) return h; }
+    return 200;
+  };
+  Z.BY_NATURE.none = { id: 'none' }; // the numbers as they were before personalities
+  try {
+    for (const start of [{}, { sick: true }, { stage: 1 }, { stage: 2, where: 'house' }, { food: 100, joy: 100, clean: 100 }, { food: 10, joy: 5, clean: 10, health: 40 }]){
+      const usual = lasts('none', start);
+      for (const n of Z.NATURES) assert.ok(lasts(n.id, start) >= usual, `${n.id} ${JSON.stringify(start)}: ${lasts(n.id, start)} h, usually ${usual} h`);
+    }
+    assert.ok(lasts('none', { food: 100, joy: 100, clean: 100 }) >= 48);
+  } finally { delete Z.BY_NATURE.none; }
+});
+
+test('a zoo saved before personalities and coats still opens, and gets the same personalities every time', async () => {
+  const t = await start(), admin = await t.player('boss', { admin: true });
+  const old = Z.newState(t.clock.t - H, 'boss');
+  delete old.coats; for (const a of old.animals) delete a.nature;
+  old.animals[0].name = 'Pip'; old.animals.push(Object.assign({}, old.animals[1], { id: 77, sp: 'owl', genes: Z.speciesGenes('owl', 'rescue:3') }));
+  const text = JSON.stringify(old);
+  t.db.prepare('INSERT INTO zoo_saves (user_id, state, updated_at) VALUES (?, ?, ?)').run(admin.id, text, t.clock.t - H);
+  const s = (await admin.json('/api/zoo/state')).state;
+  assert.equal(s.animals.length, 6); assert.equal(s.animals[0].name, 'Pip'); assert.deepEqual(s.coats, []);
+  assert.ok(s.animals.every(a => Z.BY_NATURE[a.nature]));
+  assert.deepEqual(s.animals.map(a => a.genes), old.animals.map(a => a.genes), 'nobody looks different');
+  const again = JSON.parse(text); Z.upgrade(again); Z.upgrade(again);
+  assert.deepEqual(again.animals.map(a => a.nature), s.animals.map(a => a.nature));
+  // the page cannot choose one
+  await admin.post('/api/zoo/act', { type: 'cuddle', id: s.animals[0].id, nature: 'greedy' });
+  assert.equal((await admin.json('/api/zoo/state')).state.animals[0].nature, s.animals[0].nature);
+});
+
 test('nothing public points to it', () => {
   const hits = [];
   const walk = dir => { for (const n of fs.readdirSync(dir, { withFileTypes: true })){ const f = path.join(dir, n.name); if (n.isDirectory()) walk(f); else if (/\.(js|html|css|json)$/.test(n.name) && /\/zoo\b|ZooSim|ZooArt/.test(fs.readFileSync(f, 'utf8'))) hits.push(path.relative(ROOT, f)); } };

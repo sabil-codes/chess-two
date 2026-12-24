@@ -53,7 +53,7 @@
       g: { body: 'bird', ears: 'tufts', snout: 'beak', tail: 'feather', mark: 'face', extra: 'wings', fur: [30, 35, 52], belly: [38, 45, 82], dark: [40, 90, 55] }, home: 'Fell out of a nest during a storm.' },
     { id: 'seal', name: 'Seal pup', names: ['Pupkin', 'Blubberly', 'Seal'], pre: 'Se', suf: 'eal', likes: ['fish'],
       g: { body: 'round', ears: 'none', snout: 'muzzle', tail: 'flipper', mark: 'none', extra: 'whiskers', fur: [200, 15, 88], belly: [0, 0, 96], dark: [210, 20, 30] }, home: 'Washed up on the beach, blinking.' },
-    { id: 'piglet', name: 'Piglet', names: ['Piglet', 'Snorkwell', 'Pig'], pre: 'Pig', suf: 'iggy', likes: ['fruit', 'greens', 'berries'],
+    { id: 'piglet', name: 'Piglet', names: ['Piglet', 'Snorkwell', 'Pig'], pre: 'Pig', suf: 'piggy', likes: ['fruit', 'greens', 'berries'],
       g: { body: 'round', ears: 'flop', snout: 'pig', tail: 'curl', mark: 'none', extra: 'none', fur: [350, 70, 84], belly: [350, 70, 90], dark: [345, 50, 52] }, home: 'Ran away from a petting farm to see the world.' },
     { id: 'lamb', name: 'Lamb', names: ['Lambkin', 'Woolywonk', 'Sheep'], pre: 'Lam', suf: 'amb', likes: ['greens'],
       g: { body: 'stand', ears: 'flop', snout: 'tiny', tail: 'puff', mark: 'wool', extra: 'none', fur: [40, 30, 94], belly: [30, 20, 60], dark: [20, 20, 25] }, home: 'Followed a cloud too far from home.' },
@@ -61,6 +61,47 @@
       g: { body: 'stand', ears: 'point', snout: 'point', tail: 'puff', mark: 'spots', extra: 'nubs', fur: [26, 55, 50], belly: [34, 50, 82], dark: [20, 40, 18] }, home: 'Wobbling on brand-new legs by the road.' },
     { id: 'elephant', name: 'Elephant', names: ['Ellie calf', 'Trunkle', 'Elephant'], pre: 'Ele', suf: 'phant', likes: ['fruit', 'greens'],
       g: { body: 'round', ears: 'big', snout: 'trunk', tail: 'stub', mark: 'none', extra: 'none', fur: [215, 12, 64], belly: [215, 12, 74], dark: [215, 15, 32] }, home: 'Too big for its blanket, too small for the world.' },
+    // the second twenty. Newer looks may also carry neck and eyes; animals without them have the plain kind.
+    { id: 'turtle', name: 'Turtle', names: ['Turtlet', 'Shellbert', 'Turtle'], pre: 'Tur', suf: 'urtle', likes: ['greens', 'berries'],
+      g: { body: 'low', ears: 'none', snout: 'wide', tail: 'none', mark: 'none', extra: 'shell', fur: [100, 42, 58], belly: [50, 60, 80], dark: [28, 48, 38] }, home: 'Crossing a very wide road, very slowly.' },
+    { id: 'bat', name: 'Fruit bat', names: ['Batling', 'Flapjack', 'Fruit bat'], pre: 'Bat', suf: 'bat', likes: ['fruit', 'bugs'],
+      g: { body: 'stand', ears: 'bat', snout: 'tiny', tail: 'none', mark: 'face', extra: 'batwings', fur: [268, 26, 46], belly: [28, 50, 76], dark: [262, 32, 28] }, home: 'Asleep upside down in an umbrella.' },
+    { id: 'lion', name: 'Lion', names: ['Lion cub', 'Scruffmane', 'Lion'], pre: 'Leo', suf: 'lion', likes: ['fish', 'honey'],
+      g: { body: 'stand', ears: 'round', snout: 'soft', tail: 'tuft', mark: 'belly', extra: 'mane', fur: [40, 74, 62], belly: [44, 70, 84], dark: [22, 62, 38] }, home: 'Practising its roar behind a bus stop. It came out as a squeak.' },
+    { id: 'tiger', name: 'Tiger', names: ['Tiger cub', 'Pouncelot', 'Tiger'], pre: 'Tig', suf: 'tiger', likes: ['fish', 'berries'],
+      g: { body: 'stand', ears: 'round', snout: 'soft', tail: 'tabby', mark: 'tiger', extra: 'none', fur: [27, 88, 56], belly: [38, 60, 92], dark: [18, 35, 17] }, home: 'Stalking its own shadow round a car park.' },
+    { id: 'panda', name: 'Panda', names: ['Pandakin', 'Bamboozler', 'Panda'], pre: 'Panda', suf: 'panda', likes: ['greens', 'honey'],
+      g: { body: 'round', ears: 'dark', snout: 'tiny', tail: 'none', mark: 'panda', extra: 'none', fur: [40, 20, 94], belly: [40, 15, 95], dark: [235, 12, 22] }, home: 'Rolled down a hill and did not stop to ask where.' },
+    { id: 'giraffe', name: 'Giraffe', names: ['Giraffelet', 'Neckalot', 'Giraffe'], pre: 'Gira', suf: 'iraffe', likes: ['greens', 'fruit'],
+      g: { body: 'stand', ears: 'leaf', snout: 'soft', tail: 'tuft', mark: 'patches', extra: 'horns', neck: 'long', fur: [44, 80, 66], belly: [42, 60, 84], dark: [26, 58, 38] }, home: 'Peeking over a fence, hoping someone would peek back.' },
+    { id: 'zebra', name: 'Zebra', names: ['Zebralet', 'Barcodey', 'Zebra'], pre: 'Zeb', suf: 'ebra', likes: ['greens', 'fruit'],
+      g: { body: 'stand', ears: 'point', snout: 'soft', tail: 'tuft', mark: 'zebra', extra: 'mohawk', fur: [40, 12, 94], belly: [250, 8, 62], dark: [250, 16, 20] }, home: 'Lying on a crossing, sure it had found its family.' },
+    { id: 'kangaroo', name: 'Kangaroo', names: ['Roolet', 'Boingus', 'Kangaroo'], pre: 'Kang', suf: 'aroo', likes: ['greens', 'berries'],
+      g: { body: 'stand', ears: 'spear', snout: 'soft', tail: 'prop', mark: 'belly', extra: 'pouch', fur: [20, 48, 52], belly: [32, 52, 80], dark: [14, 40, 24] }, home: 'Tucked itself into a lost shopping bag.' },
+    { id: 'platypus', name: 'Platypus', names: ['Platypup', 'Whatypus', 'Platypus'], pre: 'Platy', suf: 'typus', likes: ['bugs', 'fish'],
+      g: { body: 'long', ears: 'none', snout: 'flatbill', tail: 'paddle', mark: 'belly', extra: 'none', fur: [22, 42, 38], belly: [34, 48, 74], dark: [212, 26, 36] }, home: 'The ducks sent it to the beavers. The beavers sent it here.' },
+    { id: 'flamingo', name: 'Flamingo', names: ['Flaminglet', 'Wobbleshanks', 'Flamingo'], pre: 'Flam', suf: 'ingo', likes: ['bugs', 'fish'],
+      g: { body: 'wader', ears: 'none', snout: 'hook', tail: 'feather', mark: 'none', extra: 'wings', neck: 'long', fur: [346, 82, 76], belly: [348, 80, 88], dark: [340, 60, 45] }, home: 'Standing on one leg among the garden ornaments.' },
+    { id: 'puffin', name: 'Puffin', names: ['Puffling', 'Clownbeak', 'Puffin'], pre: 'Puffi', suf: 'uffin', likes: ['fish'],
+      g: { body: 'bird', ears: 'none', snout: 'clownbill', tail: 'none', mark: 'tux', extra: 'flippers', fur: [232, 14, 22], belly: [40, 20, 95], dark: [20, 90, 50] }, home: 'Followed the street lights instead of the moon.' },
+    { id: 'raccoon', name: 'Raccoon', names: ['Little bandit', 'Trashley', 'Raccoon'], pre: 'Racc', suf: 'bandit', likes: ['berries', 'fish', 'honey'],
+      g: { body: 'stand', ears: 'round', snout: 'soft', tail: 'bushy', mark: 'bandit', extra: 'none', fur: [215, 10, 56], belly: [40, 15, 88], dark: [235, 16, 22] }, home: 'Found in a picnic basket. The picnic was not.' },
+    { id: 'skunk', name: 'Skunk', names: ['Skunklet', 'Fluffunk', 'Skunk'], pre: 'Sku', suf: 'unk', likes: ['berries', 'bugs'],
+      g: { body: 'stand', ears: 'tiny', snout: 'soft', tail: 'plume', mark: 'skunk', extra: 'none', fur: [262, 18, 25], belly: [330, 30, 84], dark: [330, 40, 24] }, home: 'Everyone ran away. It only wanted to share its flowers.' },
+    { id: 'mole', name: 'Mole', names: ['Molekin', 'Digmund', 'Mole'], pre: 'Mo', suf: 'ole', likes: ['bugs'],
+      g: { body: 'round', ears: 'none', snout: 'star', tail: 'none', mark: 'none', extra: 'diggers', eyes: 'tiny', fur: [245, 14, 36], belly: [345, 50, 82], dark: [245, 18, 20] }, home: 'Popped up in the middle of a football match.' },
+    { id: 'frog', name: 'Frog', names: ['Froglet', 'Ribbert', 'Frog'], pre: 'Fro', suf: 'frog', likes: ['bugs'],
+      g: { body: 'squat', ears: 'none', snout: 'wide', tail: 'none', mark: 'throat', extra: 'none', eyes: 'bulge', fur: [112, 55, 50], belly: [75, 65, 82], dark: [130, 50, 26] }, home: 'Sitting in a teacup, waiting for rain.' },
+    { id: 'chameleon', name: 'Chameleon', names: ['Chamelet', 'Huebert', 'Chameleon'], pre: 'Cham', suf: 'eleon', likes: ['bugs', 'fruit'],
+      g: { body: 'low', ears: 'casque', snout: 'wide', tail: 'spiral', mark: 'bands', extra: 'none', eyes: 'turret', fur: [158, 55, 48], belly: [60, 85, 70], dark: [185, 60, 34] }, home: 'It was on the sofa for three days before anyone noticed.' },
+    { id: 'narwhal', name: 'Narwhal', names: ['Narwhalet', 'Pointdexter', 'Narwhal'], pre: 'Nar', suf: 'whal', likes: ['fish'],
+      g: { body: 'whale', ears: 'none', snout: 'none', tail: 'fluke', mark: 'speckle', extra: 'horn', fur: [205, 42, 64], belly: [200, 40, 92], dark: [212, 40, 42] }, home: 'Swam up the river to see if unicorns were real.' },
+    { id: 'manatee', name: 'Manatee', names: ['Manateeny', 'Floatato', 'Manatee'], pre: 'Mana', suf: 'atee', likes: ['greens'],
+      g: { body: 'whale', ears: 'none', snout: 'lobes', tail: 'spoon', mark: 'none', extra: 'whiskers', fur: [212, 14, 60], belly: [205, 14, 76], dark: [215, 18, 34] }, home: 'Drifted into the harbour, hugging a buoy.' },
+    { id: 'quokka', name: 'Quokka', names: ['Quokkalet', 'Grinsley', 'Quokka'], pre: 'Quo', suf: 'okka', likes: ['greens', 'berries'],
+      g: { body: 'round', ears: 'button', snout: 'grin', tail: 'thin', mark: 'cheeks', extra: 'leaf', fur: [30, 34, 52], belly: [34, 48, 74], dark: [18, 40, 22] }, home: 'Smiled its way onto the wrong ferry.' },
+    { id: 'alpaca', name: 'Alpaca', names: ['Alpacalet', 'Alpacalypse', 'Alpaca'], pre: 'Al', suf: 'paca', likes: ['greens', 'fruit'],
+      g: { body: 'stand', ears: 'perk', snout: 'soft', tail: 'puff', mark: 'fleece', extra: 'none', neck: 'long', fur: [38, 40, 91], belly: [28, 48, 72], dark: [16, 35, 28] }, home: 'Queued politely at a hairdresser until closing time.' },
   ];
   const BY_SP = Object.fromEntries(SPECIES.map(s => [s.id, s]));
   const STARTERS = ['otter', 'monkey', 'hippo', 'duck', 'bear'];
@@ -72,7 +113,8 @@
     { id: 'fish', name: 'Fish' }, { id: 'bugs', name: 'Crunchy bugs' }, { id: 'honey', name: 'Honey', note: 'A treat.' },
   ];
   const FOOD_IDS = new Set(FOODS.map(f => f.id));
-  const WATER = new Set(['otter', 'duck', 'hippo', 'penguin', 'axolotl', 'seal', 'capybara']);
+  const WATER = new Set(['otter', 'duck', 'hippo', 'penguin', 'axolotl', 'seal', 'capybara',
+    'turtle', 'platypus', 'flamingo', 'puffin', 'frog', 'narwhal', 'manatee']);
 
   // ---------- the house ----------
   // w, h: tiles it covers. wall: hangs on the wall (rows 0 and 1), else it stands on the floor (rows 2 to 8).
@@ -116,6 +158,64 @@
     { id: 'rose', name: 'Rose carpet', price: 35 }, { id: 'stone', name: 'Garden stone', price: 40 },
   ];
 
+  // ---------- rare coats ----------
+  // About one rescue in forty has one. The colours replace the animal's own (kept in genes.plain, so its children can still
+  // take after its family), and genes.morph tells zoo/sprites.js to add the sparkle.
+  const MORPH_ODDS = 1 / 40, MORPH_KEEP = 0.25; // a rare parent passes its coat on to one child in four
+  const MORPHS = [
+    { id: 'pastel', name: 'Pastel', note: 'Soft as sherbet. Nobody knows why.' },
+    { id: 'golden', name: 'Golden', note: 'Shines a little, even at night.' },
+    { id: 'starry', name: 'Starry', note: 'A whole night sky, in one small coat.' },
+    { id: 'twotone', name: 'Two-tone', note: 'One half of each. It could not decide.' },
+  ];
+  const BY_MORPH = Object.fromEntries(MORPHS.map(m => [m.id, m]));
+  function paintCoat(g, id, r){
+    g.plain = { fur: g.fur, belly: g.belly, dark: g.dark }; g.morph = id;
+    const h = pick(r, [340, 22, 155, 200, 265]);
+    if (id === 'pastel'){ g.fur = [h, 62, 83]; g.belly = [(h + 40) % 360, 60, 93]; g.dark = [h, 38, 58]; }
+    if (id === 'golden'){ g.fur = [46, 88, 58]; g.belly = [50, 92, 86]; g.dark = [36, 78, 38]; }
+    if (id === 'starry'){ g.fur = [248, 44, 38]; g.belly = [232, 55, 78]; g.dark = [255, 48, 18]; }
+    if (id === 'twotone') g.fur2 = g.fur[2] > 50 ? [(g.fur[0] + 200) % 360, 26, 34] : [38, 55, 86];
+    return g;
+  }
+  const plainOf = g => g.morph && g.plain ? Object.assign({}, g, g.plain) : g;
+
+  // ---------- personalities ----------
+  // Each changes a few numbers. food, joy, clean: how fast that need goes down (never faster than for anyone else, so no
+  // personality makes a missed day more dangerous). The rest are what an action gives, always the usual or a little
+  // better, for the same reason.
+  const NATURES = [
+    { id: 'shy', name: 'Shy', note: 'Blooms with a quiet cuddle, and stays content for longer.', joy: 0.85, cuddle: 24,
+      lines: ['Oh! Hello. It is you.', 'I made you a leaf. You do not have to keep it.', 'Can we sit here and say nothing?', 'I waved at someone today. From behind a bush.', 'You are my favourite loud thing.'],
+      hungry: 'Um. If there is any food. No rush.', dirty: 'Please do not look at me. I am all muddy.', sad: 'I hid, and then nobody came to look.', sick: 'I did not want to bother you, but my tummy hurts.' },
+    { id: 'greedy', name: 'Greedy', note: 'Every meal is the best meal. Even the wrong one.', meal: 8, mealJoy: 6,
+      lines: ['Is that a snack? Is that? What about that?', 'I dreamed about breakfast. Twice.', 'I am not begging. This is just my face.', 'I saved you a bite. Then I ate it.', 'My favourite food is the next one.'],
+      hungry: 'It has been a thousand years since lunch.', dirty: 'That is not mud. That is for later.', sad: 'I am so sad I could only eat four things.', sick: 'I do not even want seconds. It is serious.' },
+    { id: 'sleepy', name: 'Sleepy', note: 'Uses very little energy. On purpose.', food: 0.8, clean: 0.9, playFood: 2,
+      lines: ['Five more minutes.', 'I was not asleep. I was checking the ground.', 'Let us race. You go first. I will watch.', 'I had a nap to get ready for my nap.', 'Your lap looks very well made.'],
+      hungry: 'Could someone chew it for me?', dirty: 'I slept in a puddle. No regrets.', sad: 'Even my dreams are boring today.', sick: 'I am tired, but the bad kind.' },
+    { id: 'showoff', name: 'Show-off', note: 'Lives for playtime and a good bath.', play: 40, bath: 10,
+      lines: ['Watch this! Were you watching? I will do it again.', 'I am the fastest one here. I asked everybody.', 'Which side is my best side? Correct. All of them.', 'I can stand on one leg! Nearly.', 'Please hold your applause. No, do not hold it.'],
+      hungry: 'A star cannot perform on an empty tummy.', dirty: 'Nobody may see me like this!', sad: 'I did a flip, and nobody saw it.', sick: 'The show is off today.' },
+    { id: 'clingy', name: 'Clingy', note: 'Happiest indoors, and ready for the next cuddle in half the time.', cuddle: 20, cuddleRest: 0.5, homeJoy: 0.8,
+      lines: ['You were gone for four whole minutes!', 'I will just hold on to your shoe.', 'Where are we going? I am coming too.', 'I counted your footsteps. There were not enough.', 'If you blink, blink near me.'],
+      hungry: 'Feed me, and then stay. Mostly stay.', dirty: 'Hug me anyway?', sad: 'I thought you had moved to the moon.', sick: 'I feel poorly. Hold my paw.' },
+    { id: 'brave', name: 'Brave', note: 'Takes its medicine without a fuss and gets well faster.', sickJoy: 1.1, cure: 35, cureJoy: 0, play: 34,
+      lines: ['I barked at the thunder. It stopped.', 'I guarded the gate all night. Nothing got in. One moth.', 'I am not scared of baths. I am only careful.', 'Stand behind me. I will handle this butterfly.', 'One day I will climb the big tree. Today I climbed the step.'],
+      hungry: 'Heroes need lunch too.', dirty: 'These are battle stains.', sad: 'Even brave ones get lonely.', sick: 'It hardly hurts. It hurts a bit.' },
+  ];
+  const BY_NATURE = Object.fromEntries(NATURES.map(n => [n.id, n]));
+  const START_NATURE = { otter: 'showoff', monkey: 'brave', hippo: 'greedy', duck: 'clingy', bear: 'shy' };
+  // the same animal in the same zoo always gets the same one, so a zoo saved before personalities gets them once and keeps them
+  const natureFor = (state, id, sp) => id <= STARTERS.length && START_NATURE[sp] || pick(rng('nature:' + state.created + ':' + id), NATURES).id;
+  const natureOf = a => BY_NATURE[a.nature] || {};
+  // what it says when tapped: its worst need first, else one of its own lines (n: any whole number, to go through them)
+  function lineOf(a, n = 0){
+    const p = natureOf(a), m = mood(a), need = { wilting: 'sick', sulky: 'sad' }[m] || m;
+    if (typeof p[need] === 'string') return p[need];
+    return p.lines ? p.lines[(Math.abs(Math.floor(n)) + (a.id || 0)) % p.lines.length] : '';
+  }
+
   // ---------- rules of care ----------
   const MAX_ANIMALS = 20, MAX_DECOR = 80, NAME_MAX = 16;
   const DECAY = { food: 3.5, joy: 3, clean: 2.5 };        // per hour: a full animal is hungry after about a day
@@ -125,16 +225,22 @@
   // a fresh animal; v: a small colour shift so no two look exactly the same
   function makeAnimal(state, genes, opts){
     const id = state.nextId++;
-    return Object.assign({ id, sp: genes.sp, genes, name: '', stage: 0, born: opts.at, xp: 0,
+    if (genes.morph){ (state.coats = state.coats || []).push({ morph: genes.morph, sp: genes.sp, genes, stage: 0, at: opts.at }); if (state.coats.length > 60) state.coats.shift(); }
+    return Object.assign({ id, sp: genes.sp, genes, nature: natureFor(state, id, genes.sp), name: '', stage: 0, born: opts.at, xp: 0,
       food: 60, joy: 60, clean: 60, health: 100, sick: false, where: 'yard', cuddled: 0, paired: 0, parents: [], alive: true }, opts.extra || {});
   }
   function speciesGenes(sp, seed){
     const s = BY_SP[sp], r = rng(seed), shift = c => [(c[0] + Math.round((r() - 0.5) * 12) + 360) % 360, clamp(c[1] + Math.round((r() - 0.5) * 10), 0, 100), clamp(c[2] + Math.round((r() - 0.5) * 6), 6, 97)];
-    return Object.assign({}, s.g, { sp, kind: [sp], pre: s.pre, suf: s.suf, fur: shift(s.g.fur), belly: shift(s.g.belly), dark: s.g.dark.slice() });
+    const g = Object.assign({}, s.g, { sp, kind: [sp], pre: s.pre, suf: s.suf, fur: shift(s.g.fur), belly: shift(s.g.belly), dark: s.g.dark.slice() });
+    // rescues only (their seeds start with rescue:, on the server and on the page's board alike): now and then a rare coat
+    if (/^rescue:/.test(String(seed))){ const m = rng('morph:' + seed); if (m() < MORPH_ODDS) paintCoat(g, pick(m, MORPHS).id, m); }
+    return g;
   }
   // a hybrid: each part comes from one parent or the other; the coat may be a blend of both
   const PARTS = ['body', 'ears', 'snout', 'tail', 'mark', 'extra'];
-  function hybridGenes(a, b, seed){
+  const MORE_PARTS = ['neck', 'eyes']; // newer parts: most animals have neither, so they are only written down when there is one
+  function hybridGenes(ga, gb, seed){
+    const a = plainOf(ga), b = plainOf(gb);
     const r = rng(seed), g = {};
     for (const k of PARTS) g[k] = r() < 0.5 ? a[k] : b[k];
     const mix = (x, y, t) => { let dh = ((y[0] - x[0] + 540) % 360) - 180; return [Math.round((x[0] + dh * t + 360) % 360), Math.round(x[1] + (y[1] - x[1]) * t), Math.round(x[2] + (y[2] - x[2]) * t)]; };
@@ -148,6 +254,9 @@
     g.sp = g.kind.length > 1 ? 'hybrid' : g.kind[0];
     // a mark or extra from neither parent, now and then: a surprise
     if (r() < 0.2) g.mark = pick(r, ['spots', 'stripes', 'stars', 'hearts']);
+    const r2 = rng('more:' + seed);
+    for (const k of MORE_PARTS){ const v = r2() < 0.5 ? a[k] : b[k]; if (v) g[k] = v; }
+    for (const p of [ga, gb]) if (p.morph && !g.morph && r2() < MORPH_KEEP) paintCoat(g, p.morph, r2);
     return g;
   }
   function hybridName(g){
@@ -160,6 +269,10 @@
   }
   // what to call this animal's kind at its stage
   function kindName(a){
+    const n = plainName(a), m = BY_MORPH[a.genes.morph];
+    return m ? m.name + ' ' + (a.genes.sp === 'hybrid' ? n.toLowerCase() : n) : n;
+  }
+  function plainName(a){
     if (a.genes.sp === 'hybrid'){ const n = hybridName(a.genes); return a.stage === 0 ? 'Baby ' + n.toLowerCase() : a.stage === 1 ? 'Teen ' + n.toLowerCase() : n; }
     return BY_SP[a.genes.sp].names[a.stage];
   }
@@ -170,7 +283,7 @@
   function newState(at, keeper){
     const s = { v: 1, created: at, last: at, keeper: String(keeper || '').slice(0, 24), hearts: 40, nextId: 1, animals: [], eggs: [], memorial: [], homes: [],
       decor: { owned: { bed: 1 }, placed: [], wall: 'cream', floor: 'oak', walls: ['cream'], floors: ['oak'] },
-      story: { arc: 0, step: 0, done: [], base: {}, seen: {} }, stats: {}, gift: -1, streak: 0, rescue: { day: -1, taken: [] }, events: [], log: [] };
+      story: { arc: 0, step: 0, done: [], base: {}, seen: {} }, stats: {}, gift: -1, streak: 0, rescue: { day: -1, taken: [] }, events: [], log: [], coats: [] };
     // the five from the opening: each needs something different, as in the film
     const need = { otter: { food: 30 }, monkey: { sick: true, health: 80 }, hippo: { food: 22, joy: 45 }, duck: { clean: 22 }, bear: { joy: 18 } };
     for (const sp of STARTERS) s.animals.push(makeAnimal(s, speciesGenes(sp, 'start:' + sp + ':' + at), { at, extra: need[sp] }));
@@ -180,7 +293,14 @@
 
   // ---------- time passing ----------
   // Steps the zoo from s.last to `at`, an hour at a time, so getting sick and growing up happen in order.
+  // A zoo saved by an older version gets what newer rules need. Safe to run every time; nothing already there changes.
+  function upgrade(s){
+    if (!Array.isArray(s.coats)) s.coats = []; // rare coats seen here, for the book
+    for (const a of s.animals) if (!BY_NATURE[a.nature]) a.nature = natureFor(s, a.id, a.sp);
+    return s;
+  }
   function tick(s, at){
+    upgrade(s);
     const span = Math.min(at - s.last, 14 * DAY);
     if (!(span > 0)){ s.last = Math.max(s.last, at); return s; }
     let t = at - span;
@@ -190,9 +310,10 @@
       for (const a of s.animals){
         if (!a.alive) continue;
         const moody = a.stage === 1 ? 1.3 : 1; // teens: moody
-        a.food = clamp(a.food - DECAY.food * h, 0, 100);
-        a.joy = clamp(a.joy - DECAY.joy * h * moody * (a.sick ? 1.5 : 1), 0, 100);
-        a.clean = clamp(a.clean - DECAY.clean * h, 0, 100);
+        const p = natureOf(a);
+        a.food = clamp(a.food - DECAY.food * h * (p.food || 1), 0, 100);
+        a.joy = clamp(a.joy - DECAY.joy * h * moody * (p.joy || 1) * (a.where === 'house' && p.homeJoy || 1) * (a.sick ? p.sickJoy || 1.5 : 1), 0, 100);
+        a.clean = clamp(a.clean - DECAY.clean * h * (p.clean || 1), 0, 100);
         // a dirty animal can catch a cold: the chance is the same on the server and in the tests
         if (!a.sick && a.clean < 25 && dt === HOUR && rng('sick:' + a.id + ':' + Math.floor(t / HOUR))() < 0.04) a.sick = true;
         // neglect hurts slowly: a well-fed animal left alone lasts about two days, so a missed day is a scare, not a loss
@@ -247,7 +368,8 @@
       const sp = pick(r, pool);
       if (out.some(x => x.sp === sp)) continue;
       const trouble = pick(r, [{ food: 20, need: 'very hungry' }, { sick: true, health: 75, need: 'has a cold' }, { clean: 15, need: 'covered in mud' }, { joy: 20, need: 'lonely' }]);
-      out.push({ id: d * 10 + out.length, sp, name: BY_SP[sp].names[0], story: BY_SP[sp].home, need: trouble.need, trouble, taken: s.rescue.day === d && s.rescue.taken.includes(d * 10 + out.length) });
+      const morph = speciesGenes(sp, 'rescue:' + (d * 10 + out.length) + ':' + s.created).morph;
+      out.push({ id: d * 10 + out.length, sp, morph: morph || null, name: (morph ? BY_MORPH[morph].name + ' ' : '') + BY_SP[sp].names[0], story: BY_SP[sp].home, need: trouble.need, trouble, taken: s.rescue.day === d && s.rescue.taken.includes(d * 10 + out.length) });
     }
     return out;
   }
@@ -358,8 +480,9 @@
         if (x.food >= 95) return fail((x.name || 'They') + ' is full!');
         const loves = likesOf(x).has(a.food);
         if (a.food === 'milk' && x.stage > 0) return fail('Milk is for babies. Try something crunchier.');
-        x.food = clamp(x.food + (loves ? 40 : 18), 0, 100);
-        x.joy = clamp(x.joy + (loves ? 10 : -4), 0, 100);
+        const p = natureOf(x);
+        x.food = clamp(x.food + (loves ? 40 : 18) + (p.meal || 0), 0, 100);
+        x.joy = clamp(x.joy + (loves ? 10 : -4) + (p.mealJoy || 0), 0, 100);
         if (a.food === 'honey') x.joy = clamp(x.joy + 8, 0, 100);
         care(s, x, 'feed', loves ? 3 : 1);
         if (loves && a.food !== 'milk') count(s, 'favourite');
@@ -369,28 +492,29 @@
         const x = one(); if (!x) return fail('That animal is not here.');
         if (x.joy >= 95) return fail((x.name || 'They') + ' is all played out. Try a cuddle.');
         if (x.food < 10) return fail('Too hungry to play. Food first!');
-        x.joy = clamp(x.joy + 30, 0, 100); x.clean = clamp(x.clean - 6, 0, 100); x.food = clamp(x.food - 4, 0, 100);
+        const p = natureOf(x);
+        x.joy = clamp(x.joy + (p.play || 30), 0, 100); x.clean = clamp(x.clean - 6, 0, 100); x.food = clamp(x.food - (p.playFood || 4), 0, 100);
         care(s, x, 'play', 3);
         return okay({ said: 'play' });
       }
       case 'bathe': {
         const x = one(); if (!x) return fail('That animal is not here.');
         if (x.clean >= 95) return fail('Already squeaky clean.');
-        x.clean = 100; x.joy = clamp(x.joy + (lovesWater(x) ? 15 : -2), 0, 100);
+        x.clean = 100; x.joy = clamp(x.joy + (lovesWater(x) ? 15 : -2) + (natureOf(x).bath || 0), 0, 100);
         care(s, x, 'bathe', 2);
         return okay({ said: lovesWater(x) ? 'splash' : 'shiver' });
       }
       case 'medicine': {
         const x = one(); if (!x) return fail('That animal is not here.');
         if (!x.sick && x.health >= 90) return fail((x.name || 'They') + ' is not poorly. No medicine needed.');
-        x.sick = false; x.health = clamp(x.health + 25, 0, 100); x.joy = clamp(x.joy - 3, 0, 100);
+        x.sick = false; x.health = clamp(x.health + (natureOf(x).cure || 25), 0, 100); x.joy = clamp(x.joy - (natureOf(x).cureJoy == null ? 3 : natureOf(x).cureJoy), 0, 100);
         care(s, x, 'medicine', 4);
         return okay({ said: 'better' });
       }
       case 'cuddle': {
         const x = one(); if (!x) return fail('That animal is not here.');
-        x.joy = clamp(x.joy + 14, 0, 100);
-        const counts = at - (x.cuddled || 0) >= CUDDLE_REST;
+        x.joy = clamp(x.joy + (natureOf(x).cuddle || 14), 0, 100);
+        const counts = at - (x.cuddled || 0) >= CUDDLE_REST * (natureOf(x).cuddleRest || 1);
         if (counts){ x.cuddled = at; care(s, x, 'cuddle', 1); }
         return okay({ said: 'love' });
       }
@@ -532,5 +656,6 @@
   function valid(s){ return s && s.v === 1 && Array.isArray(s.animals) && s.decor && Array.isArray(s.decor.placed) && s.story && s.stats; }
 
   return { HOUR, DAY, dayOf, rng, hash, SPECIES, BY_SP, STARTERS, STAGES, FOODS, DECOR, BY_DECOR, WALLS, FLOORS, ROOM, ARCS, GROW, EGG_TIME, PAIR_REST, MAX_ANIMALS,
+    MORPHS, BY_MORPH, NATURES, BY_NATURE, natureOf, lineOf, swims: lovesWater, upgrade,
     newState, tick, act, rescueBoard, storyView, kindName, hybridName, hybridGenes, speciesGenes, likesOf, mood, fits, valid, stepDone };
 });

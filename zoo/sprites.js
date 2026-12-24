@@ -46,6 +46,11 @@
       if ((a >= 0 && b >= 0 && c >= 0) || (a <= 0 && b <= 0 && c <= 0)) this.set(x, y, key, tone == null ? (py < (minY + maxY) / 2 ? 0 : 1) : tone);
     }
   };
+  // paints only where one of `keys` already is: stripes and patches that stay inside the animal
+  Buf.prototype.over = function (x0, y0, w, h, keys, key, tone){
+    x0 = Math.round(x0); y0 = Math.round(y0);
+    for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) if (keys.includes(this.get(x, y))) this.set(x, y, key, tone == null ? this.t[y * this.w + x] : tone);
+  };
   // paints the buffer: o (the outline colour) goes around every filled shape
   function paint(buf, pal, outline, scale = 1){
     const c = document.createElement('canvas'); c.width = buf.w * scale; c.height = buf.h * scale;
@@ -71,56 +76,184 @@
     { hy: 9.5, hr: 6.4, by: 19, brx: 4.6, bry: 6.4, leg: 6, ear: 1.45, eye: 2 },
     { hy: 10.5, hr: 7.4, by: 21, brx: 7, bry: 6.6, leg: 3, ear: 1.15, eye: 2 },
   ];
+  // Bodies that change the proportions. side: the body sits behind and to the right, the head in front (three-quarter
+  // view). up: how far the head's middle is above the body's middle; top: the highest it may go.
+  const SHAPE = {
+    low(P, st){ P.brx = [7.4, 7.4, 8.6][st]; P.bry = [5, 4.6, 5.6][st]; P.leg = [1, 4, 2][st]; P.side = 3.6; P.hr *= 0.86; P.up = [4.5, 7, 6.2][st]; P.top = 5; },
+    whale(P, st){ P.brx = [9, 9.6, 10.4][st]; P.bry = [5.6, 4.6, 6.2][st]; P.leg = 0; P.side = 3; P.hr *= [0.92, 0.95, 0.95][st]; P.up = [3.6, 3.4, 3.4][st]; P.top = 8; P.swim = true; },
+    wader(P, st){ P.brx = [5.6, 4.6, 6][st]; P.bry = [4.4, 3.8, 4.4][st]; P.leg = [4, 9, 8][st]; P.thin = true; },
+    squat(P, st){ P.brx = [7.2, 5.6, 8.4][st]; P.bry = [4.6, 5, 5.4][st]; P.leg = [1, 5, 1][st]; P.hr *= [1.02, 1.05, 1.08][st]; P.up = [6, 8, 7][st]; P.top = 8; P.haunch = true; },
+  };
+  function longNeck(P, st){ P.hr *= [0.74, 0.8, 0.76][st]; P.bry *= 0.82; P.brx *= 0.92; if (!P.thin) P.leg = [2, 5, 4][st]; P.neck = true; P.up = [10.5, 12, 12.6][st]; P.top = [8.6, 8.4, 8.6][st]; P.gap = 2.6; }
+  // legs, arms and feet in the dark colour
+  const DARK_LIMBS = new Set(['panda']), DARK_FEET = new Set(['panda', 'bandit', 'patches', 'zebra']);
+  const PALE_FRONT = new Set(['belly', 'tux', 'face', 'snout', 'cheeks', 'mask', 'bandit', 'tiger', 'panda', 'throat']);
+
   // frame: 0 standing, 1 squashed (breathing), 2 blinking, 3 stepping
   function animal(genes, stage, frame, wilt){
-    const b = new Buf(32, 32), P = Object.assign({}, STAGE[stage] || STAGE[0]), cx = 16;
-    const body = genes.body;
+    const b = new Buf(32, 32), P = Object.assign({}, STAGE[stage] || STAGE[0]);
+    const body = genes.body, mark = genes.mark, extra = genes.extra;
     if (body === 'round'){ P.brx += 3; P.bry += 0.5; P.hy += 2; P.leg = Math.max(1, P.leg - 2); }
     if (body === 'long'){ P.brx += 3.5; P.bry -= 1.2; P.hy += 1; P.leg = Math.max(1, P.leg - 1); }
     if (body === 'bird'){ P.bry += 1; P.brx += 0.6; P.hy += 0.5; }
+    if (SHAPE[body]) SHAPE[body](P, stage);
+    if (genes.neck === 'long') longNeck(P, stage);
+    const bird = body === 'bird' || body === 'wader';
+    // cx: the head's middle; bx: the body's (the same, but for three-quarter bodies)
+    const cx = P.side ? 16 - P.side : 16, bx = P.side ? 16 + P.side * 0.8 : 16;
     const squash = frame === 1 ? 0.6 : 0;
-    const feetY = 30, by = feetY - P.leg - P.bry + 1 + squash, hy = by - P.bry - P.hr * 0.55 + (stage === 0 ? 3 : 1.5) + squash;
-    const E = P.ear;
+    const feetY = 30, by = feetY - P.leg - P.bry + 1 + squash;
+    const hy = P.up ? Math.max(P.top, by - P.up + squash) : by - P.bry - P.hr * 0.55 + (stage === 0 ? 3 : 1.5) + squash;
+    const E = P.ear, step = frame === 3 ? 1 : 0;
+    const limb = DARK_LIMBS.has(mark) ? 'dark' : 'fur', foot = DARK_FEET.has(mark) ? 'dark' : 'fur';
     // behind the body: tails, wings, big ears
-    tail(b, genes.tail, cx, by, P, stage);
+    tail(b, genes.tail, bx, by, P, stage, step);
+    if (extra === 'batwings') batWings(b, bx, by, P, stage, frame);
+    if (extra === 'shell' && !P.side) b.oval(bx, by - 0.5, P.brx + 3.2, P.bry + 1.8, 'dark');
     if (genes.ears === 'big') for (const s of [-1, 1]) b.oval(cx + s * (P.hr + 2.5 * E), hy + 1, 4 * E, 5 * E, 'fur');
-    if (genes.extra === 'quills') for (let i = -4; i <= 4; i++) b.tri(cx + i * 1.8 - 1.5, hy - 2, cx + i * 1.8 + 1.5, hy - 2, cx + i * 2.4, hy - P.hr - 3.5 - (i % 2 ? 0 : 1.5), 'dark');
+    if (extra === 'quills') for (let i = -4; i <= 4; i++) b.tri(cx + i * 1.8 - 1.5, hy - 2, cx + i * 1.8 + 1.5, hy - 2, cx + i * 2.4, hy - P.hr - 3.5 - (i % 2 ? 0 : 1.5), 'dark');
     // legs and feet
-    const step = frame === 3 ? 1 : 0;
-    for (const s of [-1, 1]){
-      const fx = cx + s * (P.brx * 0.5), up = (s > 0 ? step : 0);
-      if (P.leg > 2) b.rect(Math.round(fx - 1), Math.round(by + P.bry - 2), 2, P.leg + 1 - up, 'fur', 2);
+    if (!P.swim) for (const s of [-1, 1]){
+      const fx = bx + s * (P.brx * (P.thin ? 0.3 : P.side ? 0.62 : 0.5)), up = (s > 0 ? step : 0);
+      if (P.thin){ // a wader's stilts; a grown one tucks one leg up
+        const tuck = stage === 2 && s > 0 && frame !== 3;
+        b.rect(Math.round(fx), Math.round(by + P.bry - 1), 1, tuck ? 3 : P.leg - up, 'gill', 2);
+        if (tuck) b.rect(Math.round(fx) - 2, Math.round(by + P.bry + 2), 3, 1, 'gill', 2); else b.rect(Math.round(fx) - 1, feetY - 1 - up, 3, 1, 'gill', 1);
+        continue;
+      }
+      if (P.leg > 2) b.rect(Math.round(fx - 1), Math.round(by + P.bry - 2), 2, P.leg + 1 - up, limb, 2);
+      if (P.haunch) b.oval(bx + s * (P.brx * 0.86), feetY - 2.6 - up, 2.8, 2.6, 'fur');
       if (body === 'bird') b.oval(fx, feetY - 0.5 - up, 2.2, 1.2, 'beak', true);
-      else b.oval(fx, feetY - 0.8 - up, 2.2 + (stage === 1 ? 0.6 : 0), 1.5, 'fur');
+      else b.oval(fx, feetY - 0.8 - up, (extra === 'pouch' ? 3 : 2.2) + (stage === 1 ? 0.6 : 0), 1.5, foot);
     }
     // body
-    b.oval(cx, by, P.brx, P.bry - squash, 'fur');
-    if (genes.mark === 'belly' || genes.mark === 'tux' || genes.mark === 'face' || genes.mark === 'snout' || genes.mark === 'cheeks' || genes.mark === 'mask') b.oval(cx, by + 1, P.brx * (genes.mark === 'tux' ? 0.75 : 0.6), P.bry * 0.68, 'belly');
-    if (genes.mark === 'wool') for (let a = 0; a < 10; a++){ const t = a / 10 * Math.PI * 2; b.oval(cx + Math.cos(t) * P.brx * 0.85, by + Math.sin(t) * P.bry * 0.8, 2.2, 2.2, 'fur'); }
-    if (genes.mark === 'spots' || genes.mark === 'stars' || genes.mark === 'hearts') for (const [dx, dy] of [[-3, -1], [2, -2], [-1, 2], [3, 1]]) b.set(cx + dx, by + dy, 'belly', 0);
-    if (genes.mark === 'stripes') for (let i = -2; i <= 2; i++) b.rect(cx + i * 2.5 - 0.5, by - P.bry + 1, 1, 3, 'dark', 1);
+    b.oval(bx, by, P.brx, P.bry - squash, 'fur');
+    if (P.swim){ // a smooth back that runs down to the tail, a pale underside
+      b.oval(bx + 1, by + P.bry * 0.5, P.brx * 0.8, P.bry * 0.45, 'belly');
+    } else if (P.side) b.oval(bx, by + P.bry * 0.5, P.brx * 0.8, P.bry * 0.45, 'belly');
+    else if (PALE_FRONT.has(mark)) b.oval(cx, by + 1, P.brx * (mark === 'tux' ? 0.75 : 0.6), P.bry * 0.68, 'belly');
+    if (mark === 'wool' || mark === 'fleece') for (let a = 0; a < 10; a++){ const t = a / 10 * Math.PI * 2; b.oval(bx + Math.cos(t) * P.brx * 0.85, by + Math.sin(t) * P.bry * 0.8, 2.2, 2.2, 'fur'); }
+    if (mark === 'spots' || mark === 'stars' || mark === 'hearts') for (const [dx, dy] of [[-3, -1], [2, -2], [-1, 2], [3, 1]]) b.set(bx + dx, by + dy, 'belly', 0);
+    if (mark === 'stripes') for (let i = -2; i <= 2; i++) b.rect(bx + i * 2.5 - 0.5, by - P.bry + 1, 1, 3, 'dark', 1);
+    if (extra === 'shell' && P.side) shell(b, bx, by, P);
+    if (extra === 'pouch'){ const w = Math.round(P.brx * 0.9), y = Math.round(by + P.bry * 0.35); b.over(cx - w / 2 + 0.6, y - 1, w - 1, 1, ['fur', 'belly'], 'pink', 1); b.over(cx - w / 2, y, w, 1, ['fur', 'belly'], 'dark', 1); b.over(cx - w / 2 - 1, y - 1, 1, 1, ['fur', 'belly'], 'dark', 1); b.over(cx + w / 2, y - 1, 1, 1, ['fur', 'belly'], 'dark', 1); }
     // arms or wings or flippers
-    if (genes.extra === 'wings' || genes.extra === 'flippers') for (const s of [-1, 1]) b.oval(cx + s * (P.brx + 0.4), by - 0.5, 2, P.bry * 0.75, genes.extra === 'flippers' ? 'fur' : 'fur');
-    else if (body !== 'round') for (const s of [-1, 1]) b.oval(cx + s * (P.brx - 0.3), by - 0.5 + (stage === 1 ? 1 : 0), 1.8, 2.6 + (stage === 1 ? 1.3 : 0), 'fur');
-    if (genes.extra === 'claws') for (const s of [-1, 1]) b.rect(Math.round(cx + s * (P.brx - 0.3)) - 1, Math.round(by + 2), 3, 1, 'belly', 0);
+    if (P.swim) for (const s of [-1, 1]) b.oval(cx + (s < 0 ? -P.hr * 0.75 : P.hr * 0.95), feetY - 1.6, 2.8, 1.5, 'fur');
+    else if (P.side || extra === 'batwings' || (P.thin && extra !== 'wings' && extra !== 'flippers')){ /* nothing in front */ }
+    else if (P.haunch) for (const s of [-1, 1]) b.rect(Math.round(bx + s * P.brx * 0.4) - 1, Math.round(by + 1), 2, feetY - Math.round(by + 1), 'fur', 1);
+    else if (extra === 'wings' || extra === 'flippers') for (const s of [-1, 1]) b.oval(cx + s * (P.brx + 0.4), by - 0.5, 2, P.bry * 0.75, 'fur');
+    else if (body !== 'round' || mark === 'panda') for (const s of [-1, 1]) b.oval(cx + s * (P.brx - 0.3), by - 0.5 + (stage === 1 ? 1 : 0), 1.8, 2.6 + (stage === 1 ? 1.3 : 0), limb);
+    if (extra === 'claws') for (const s of [-1, 1]) b.rect(Math.round(cx + s * (P.brx - 0.3)) - 1, Math.round(by + 2), 3, 1, 'belly', 0);
+    if (extra === 'diggers') for (const s of [-1, 1]){ const x = cx + s * (P.brx - 0.2), y = by + (stage === 1 ? 2.5 : 1.4); b.oval(x, y, 2.6, 2.1, 'pink'); for (const k of [-1.5, 0.5, 2.5]) b.set(Math.floor(x + k - 0.5), Math.round(y + 1.6), 'white', 0); }
+    if (extra === 'leaf'){ // both paws round a leaf, for nibbling
+      const y = Math.round(by + (stage === 1 ? -1 : stage ? -0.5 : 1.5)); b.oval(cx, y - 1, 1.8, 2.6, 'leaf'); b.rect(cx, y - 2, 1, 4, 'leaf', 2); for (const s of [-1, 1]) b.oval(cx + s * 2.6, y + 1.2, 1.5, 1.4, 'fur');
+    }
+    // a neck, from the shoulders to the head
+    if (P.neck) for (let y = Math.round(hy); y < by - P.bry * 0.3; y++) b.rect(Math.round(cx - (P.thin ? 1.5 : 2.5) + (P.thin && y > hy + 4 && y < hy + 9 ? 1 : 0)), y, P.thin ? 3 : 5, 1, 'fur', 1);
+    if (P.neck && mark === 'fleece') for (let y = hy + P.hr; y < by; y += 2.4) for (const s of [-1, 1]) b.oval(cx + s * 2, y, 1.8, 1.7, 'fur');
+    if (extra === 'mane') mane(b, cx, hy, P, stage);
     // ears
     ears(b, genes.ears, cx, hy, P, E, stage);
+    if (extra === 'horns') for (const s of [-1, 1]){ const x = Math.round(cx + s * P.hr * 0.42 - 0.5), y = Math.round(hy - P.hr * 0.9); b.rect(x, y - 2, 1, 3, 'fur', 1); b.rect(x - (s < 0 ? 1 : 0), y - 3, 2, 2, 'dark', 1); }
     // head
-    b.oval(cx, hy, P.hr + (body === 'round' ? 0.6 : 0), P.hr * (stage === 1 ? 0.95 : 0.9), 'fur');
-    if (genes.mark === 'face') b.oval(cx, hy + 1.5, P.hr * 0.72, P.hr * 0.6, 'belly');
-    if (genes.mark === 'mask') for (const s of [-1, 1]) b.oval(cx + s * P.hr * 0.42, hy + 0.3, P.hr * 0.36, P.hr * 0.3, 'belly');
-    if (genes.mark === 'tux') b.oval(cx, hy + 1.8, P.hr * 0.66, P.hr * 0.55, 'belly');
-    if (genes.mark === 'wool') for (let a = 0; a < 7; a++){ const t = Math.PI + a / 6 * Math.PI; b.oval(cx + Math.cos(t) * P.hr * 0.8, hy + Math.sin(t) * P.hr * 0.75, 2.4, 2.2, 'fur'); }
+    b.oval(cx, hy, P.hr + (body === 'round' ? 0.6 : 0) + (P.haunch ? 0.9 : 0), P.hr * (stage === 1 ? 0.95 : 0.9), 'fur');
+    if (mark === 'face') b.oval(cx, hy + 1.5, P.hr * 0.72, P.hr * 0.6, 'belly');
+    if (mark === 'mask') for (const s of [-1, 1]) b.oval(cx + s * P.hr * 0.42, hy + 0.3, P.hr * 0.36, P.hr * 0.3, 'belly');
+    if (mark === 'tux') b.oval(cx, hy + 1.8, P.hr * 0.66, P.hr * 0.55, 'belly');
+    if (mark === 'wool') for (let a = 0; a < 7; a++){ const t = Math.PI + a / 6 * Math.PI; b.oval(cx + Math.cos(t) * P.hr * 0.8, hy + Math.sin(t) * P.hr * 0.75, 2.4, 2.2, 'fur'); }
+    if (genes.eyes === 'bulge') for (const s of [-1, 1]) b.oval(cx + s * P.hr * 0.56, hy - P.hr * 0.78, P.hr * 0.4, P.hr * 0.4, 'fur');
+    if (genes.eyes === 'turret') for (const s of [-1, 1]) b.oval(cx + s * P.hr * 0.55, hy - 0.5, P.hr * 0.42, P.hr * 0.42, 'belly');
+    if (MARKS[mark]) MARKS[mark](b, cx, hy, bx, by, P, stage);
     // a teen's tuft: the hair that will not lie down
-    if (stage === 1) b.tri(cx - 1, hy - P.hr + 1, cx + 2, hy - P.hr + 1, cx + 3, hy - P.hr - 3.5, 'fur', 1);
-    if (genes.extra === 'nubs') for (const s of [-1, 1]) b.oval(cx + s * 2.6, hy - P.hr + 0.5, 1.1, 1.6, 'dark');
+    if (stage === 1 && extra !== 'mohawk' && genes.eyes !== 'bulge') b.tri(cx - 1, hy - P.hr + 1, cx + 2, hy - P.hr + 1, cx + 3, hy - P.hr - 3.5, 'fur', 1);
+    if (extra === 'nubs') for (const s of [-1, 1]) b.oval(cx + s * 2.6, hy - P.hr + 0.5, 1.1, 1.6, 'dark');
+    if (extra === 'mohawk'){ const n = stage === 1 ? 2 : 3; for (let i = 0; i < 5; i++) b.rect(Math.round(cx - 2 + i), Math.round(hy - P.hr * 0.9 - n + Math.abs(i - 2) * (stage === 1 ? 0.5 : 1) + (stage === 1 && i % 2 ? 1 : 0)), 1, n + 2, 'dark', i % 2 ? 1 : 0); }
+    if (extra === 'horn'){ const n = [6, 7, 9][stage], y0 = Math.round(hy - P.hr * 0.85); for (let i = 0; i < n; i++) b.rect(cx - (i < n * 0.45 ? 1 : 0) + Math.floor(i * 0.12), y0 - i, i < n * 0.45 ? 2 : 1, 1, 'ivory', i % 3 === 1 ? 2 : 0); }
     snout(b, genes.snout, cx, hy, P, stage);
+    if (genes.morph) coat(b, genes, cx, frame);
     const can = paint(b, palette(genes, wilt), outlineOf(genes.fur, wilt));
     face(can.getContext('2d'), genes, cx, hy, P, stage, frame, wilt);
+    if (genes.morph && !wilt) sparkle(can.getContext('2d'), genes.morph, frame);
     return can;
   }
+  // rare coats (genes.morph): the colours are in the genes already; these add the halves and the stars
+  const FUR = ['fur'];
+  function coat(b, genes, cx, frame){
+    if (genes.morph === 'twotone') b.over(cx, 0, 32, 32, FUR, 'fur2');
+    if (genes.morph === 'starry') for (let i = 0; i < 26; i++){ const x = (i * 11 + 5) % 32, y = (i * 7 + 3 + (i % 4) * 5) % 32; b.over(x, y, 1, 1, FUR, (i + frame) % 5 ? 'white' : 'ivory', (i + frame) % 3 ? 0 : 1); }
+  }
+  // the glint that tells you a coat is rare: two or three small twinkles that change places
+  const GLINT = { golden: '#fff3b0', starry: '#cfd8ff', pastel: '#ffffff', twotone: '#ffe9f3' };
+  function sparkle(g, morph, frame){
+    const at = [[[5, 7], [27, 13]], [[26, 5], [4, 16]], [[5, 7], [27, 13]], [[28, 8], [7, 4]]][frame] || [];
+    at.forEach(([x, y], i) => { const n = i ? 1 : 2; g.fillStyle = GLINT[morph] || '#ffffff'; g.fillRect(x - n, y, n * 2 + 1, 1); g.fillRect(x, y - n, 1, n * 2 + 1); g.fillStyle = '#ffffff'; g.fillRect(x, y, 1, 1); });
+  }
+  // a turtle's dome, with a pale rim and plates
+  function shell(b, bx, by, P){
+    const rx = P.brx + 0.6, ry = P.bry + 2.2, y0 = by - 1.2;
+    b.oval(bx + 0.8, y0, rx, ry, 'dark');
+    for (let y = Math.round(by + P.bry * 0.45); y < 32; y++) for (let x = 0; x < 32; x++) if (b.get(x, y) === 'dark'){ b.k[y * 32 + x] = y < by + P.bry * 0.45 + 1.5 ? 'belly' : 'fur'; b.t[y * 32 + x] = 1; }
+    for (const [dx, dy] of [[-1, -4.6], [3.4, -3.4], [1, -1], [5.4, 0], [-3.6, -1.6]]) b.over(bx + dx, y0 + dy + 1, 2, 2, ['dark'], 'dark', 0);
+  }
+  // wings of skin on long fingers, scalloped underneath; they lift when it steps
+  function batWings(b, bx, by, P, stage, frame){
+    const w = [7.5, 9, 9][stage], lift = frame === 3 ? 3 : frame === 1 ? 0.6 : 0, y = by - P.bry * 0.5;
+    for (const s of [-1, 1]){
+      const x0 = bx + s * P.brx * 0.6, tip = x0 + s * w;
+      b.tri(x0, y - 0.5, tip, y - 4 - lift, tip + s * 0.6, y + 4 - lift, 'dark', 1);
+      b.tri(x0, y - 0.5, tip - s * 3, y + 5 - lift * 0.6, tip + s * 0.6, y + 3 - lift, 'dark', 2);
+      b.tri(x0, y - 0.5, x0, y + 5, tip - s * 2.6, y + 5 - lift * 0.6, 'dark', 1);
+      for (let i = 0; i <= w; i++) b.set(Math.floor(x0 + s * i), Math.round(y - 0.5 - i / w * (3.5 + lift)), 'fur', 0);
+    }
+  }
+  // a mane that comes in slowly: a baby's fluff, a teen's patches, then all of it
+  function mane(b, cx, hy, P, stage){
+    const n = [9, 11, 14][stage], R = P.hr + [0.4, 0.8, 1.6][stage], q = [1.7, 2.1, 3.1][stage];
+    for (let i = 0; i < n; i++){ if (stage === 1 && (i === 2 || i === 7)) continue; const t = i / n * Math.PI * 2 - Math.PI / 2; b.oval(cx + Math.cos(t) * R, hy + Math.sin(t) * R * 0.92, q, q, 'dark'); }
+  }
+  // the newer coats: painted over the finished head and body, only where there is fur
+  const MARKS = {
+    tiger(b, cx, hy, bx, by, P){
+      const r = P.hr, F = ['fur'], B = ['fur', 'belly'];
+      b.oval(cx, hy + r * 0.5, r * 0.62, r * 0.4, 'belly');
+      b.over(cx - 1, hy - r, 2, 3, F, 'dark', 1); for (const s of [-1, 1]){ b.over(cx + s * 3 - (s > 0 ? 1 : 0), hy - r, 1, 3, F, 'dark', 1); for (const k of [0, 2.4]) b.over(s < 0 ? cx - r - 1 : cx + r - 2, hy + k, 3, 1, F, 'dark', 1); }
+      for (const k of [-0.35, 0.05, 0.45]) for (const s of [-1, 1]) b.over(s < 0 ? bx - P.brx - 2 : bx + P.brx - 1, by + P.bry * k, 3, 1, F, 'dark', 1);
+    },
+    zebra(b, cx, hy, bx, by, P){
+      const r = P.hr, F = ['fur'];
+      for (const i of [-2, 0, 2]) b.over(cx + i * 1.5 - 0.5, hy - r, 1, r * (i ? 0.45 : 0.62), F, 'dark', 1);
+      for (const s of [-1, 1]) for (const k of [-1.6, 0.6, 2.8]) b.over(s < 0 ? cx - r - 1 : cx + r - 1.6, hy + k, 3, 1, F, 'dark', 1);
+      for (let y = Math.round(by - P.bry + 1.4), i = 0; y < 29; y += 2, i++) for (const s of [-1, 1]) b.over(s < 0 ? bx - 11 : bx + 1 + (i % 2), y, 10 - (i % 2), 1, F, 'dark', 1);
+    },
+    patches(b, cx, hy, bx, by, P){
+      const F = ['fur'], r = P.hr;
+      for (const [x, y, w, h] of [[cx - r + 1, hy - 3, 2, 2], [cx + r - 3, hy - 4, 2, 2], [cx - 2.5, hy + r + 1, 2, 2], [cx + 0.6, hy + r + 3, 2, 2], [bx - 4, by - 2, 3, 2], [bx + 1.4, by - 1, 3, 2], [bx - 2, by + 1.4, 3, 2], [bx + 3.4, by + 2, 2, 2], [bx - 6, by + 2, 2, 2]]) b.over(x, y, w, h, F, 'dark', 0);
+    },
+    panda(b, cx, hy, bx, by, P){
+      b.over(0, by - P.bry, 32, P.bry * 0.6, ['fur', 'belly'], 'dark');
+      b.oval(cx, hy, P.hr, P.hr * 0.9, 'fur');
+      for (const s of [-1, 1]){ b.oval(cx + s * P.hr * 0.44, hy + 0.2, P.hr * 0.3, P.hr * 0.32, 'patch', true); b.oval(cx + s * P.hr * 0.56, hy + P.hr * 0.24, P.hr * 0.24, P.hr * 0.22, 'patch', true); }
+    },
+    bandit(b, cx, hy, bx, by, P){
+      const r = P.hr;
+      b.oval(cx, hy + r * 0.45, r * 0.66, r * 0.42, 'belly');
+      for (const s of [-1, 1]){ b.oval(cx + s * r * 0.45, hy - r * 0.32, r * 0.34, r * 0.2, 'belly', true); b.oval(cx + s * r * 0.52, hy + 0.3, r * 0.44, r * 0.27, 'patch', true); }
+      b.over(cx - 1, hy - r, 2, r * 0.9, ['fur'], 'patch', 1);
+    },
+    skunk(b, cx, hy, bx, by, P){
+      b.oval(cx, by + 1.4, P.brx * 0.45, P.bry * 0.55, 'belly');
+      const r = P.hr; b.over(cx - 1, hy - r - 3, 2, r + 3, ['fur'], 'white', 0); b.over(cx - 2, hy - r, 4, r * 0.55, ['fur'], 'white', 0);
+    },
+    fleece(b, cx, hy, bx, by, P, stage){
+      const r = P.hr; b.oval(cx, hy + r * 0.18, r * 0.78, r * 0.66, 'belly');
+      for (const [dx, dy, q] of [[-2.2, -0.8, 1.9], [2.2, -0.8, 1.9], [0, stage ? -0.95 : -1.1, 2.3]]) b.oval(cx + dx * (stage === 1 ? 1.25 : 1), hy + dy * r, q * (stage === 1 ? 1.25 : 1), q, 'fur');
+    },
+    bands(b, cx, hy, bx, by, P){ for (let i = -2; i <= 2; i++) for (let k = -5; k < 4; k++) b.over(bx + i * 3.2 + (k > -1 ? 0 : k < -3 ? 1 : 0), by + k, 1, 1, ['fur'], i % 2 ? 'dark' : 'belly', i % 2 ? 0 : 1); for (const s of [-1, 1]) b.over(cx + s * 2 - 0.5, hy - P.hr, 1, 3, ['fur'], 'belly', 1); },
+    speckle(b, cx, hy, bx, by, P){ for (const [x, y] of [[bx - 1, by - 4], [bx + 2, by - 3], [bx + 5, by - 3], [bx + 3, by - 1], [bx + 7, by - 1], [cx - 4, hy - 4], [cx + 3, hy - 5], [cx + 5, hy - 2]]) b.over(x, y, 1, 1, ['fur'], 'dark', 0); },
+    throat(b, cx, hy, bx, by, P){ b.oval(cx, hy + P.hr * 0.5, P.hr * 0.8, P.hr * 0.42, 'belly'); },
+  };
   function palette(g, wilt){
-    return { fur: tones(g.fur, wilt), belly: tones(g.belly, wilt), dark: tones(g.dark, wilt), beak: tones([32, 95, 58], wilt), pink: tones([350, 75, 82], wilt), gill: tones([340, 80, 66], wilt), white: tones([40, 30, 96], wilt) };
+    return { fur: tones(g.fur, wilt), belly: tones(g.belly, wilt), dark: tones(g.dark, wilt), beak: tones([32, 95, 58], wilt), pink: tones([350, 75, 82], wilt), gill: tones([340, 80, 66], wilt), white: tones([40, 30, 96], wilt), ivory: tones([42, 60, 84], wilt), patch: tones([g.dark[0], g.dark[1], Math.max(24, g.dark[2])], wilt), hook: tones([25, 12, 20], wilt), fur2: g.fur2 ? tones(g.fur2, wilt) : null, slate: tones([215, 24, 46], wilt), leaf: tones([110, 55, 46], wilt), bill: tones([g.dark[0], cl(g.dark[1], 10, 40), 40], wilt) };
   }
   function ears(b, kind, cx, hy, P, E, stage){
     const r = P.hr, up = hy - r * 0.7;
@@ -135,6 +268,13 @@
       case 'tiny': each(s => b.oval(cx + s * r * 0.7, up + 0.8, 1.5 * E, 1.4 * E, 'fur')); break;
       case 'nub': each(s => b.oval(cx + s * r * 0.6, up + 0.3, 1.4 * E, 1.2 * E, 'dark')); break;
       case 'tufts': each(s => b.tri(cx + s * r * 0.3, up + 1.5, cx + s * r * 0.95, up + 1.5, cx + s * r * 0.95, up - 3.5 * E, 'fur')); break;
+      case 'dark': each(s => b.oval(cx + s * r * 0.76, up, 2.6 * E, 2.5 * E, 'dark')); break;
+      case 'bat': each(s => { b.tri(cx + s * r * 0.1, up + 2, cx + s * (r + 0.4), up + 4, cx + s * (r * 0.95), up - (stage === 1 ? 3.4 : 4.6) * E, 'fur'); b.tri(cx + s * r * 0.4, up + 1.5, cx + s * r * 0.9, up + 2.5, cx + s * r * 0.86, up - 2.8 * E, 'pink', 1); }); break;
+      case 'leaf': each(s => { b.tri(cx + s * r * 0.6, hy - r * 0.55, cx + s * r * 0.8, hy + 0.6, cx + s * (r + 4 * E), hy - r * 0.5 + (stage === 1 && s > 0 ? 2.5 : 0), 'fur', 1); b.over(s < 0 ? cx - r - 2 : cx + r + 0.5, hy - r * 0.4, 2, 1, ['fur'], 'pink', 1); }); break;
+      case 'spear': each(s => { const lean = stage === 1 && s > 0 ? 2 : 0; b.oval(cx + s * r * 0.55 + lean, up - (stage === 1 ? 1.7 : 2.6) * E + lean * 0.6, 1.7 * E, (stage === 1 ? 3 : 3.8) * E, 'fur'); b.oval(cx + s * r * 0.55 + lean, up - (stage === 1 ? 1.4 : 2.2) * E + lean * 0.6, 0.8 * E, (stage === 1 ? 2 : 2.5) * E, 'pink', true); }); break;
+      case 'button': each(s => { b.oval(cx + s * r * 0.66, up - 0.6, 2.1 * E, 2.3 * E, 'fur'); b.oval(cx + s * r * 0.66, up - 0.2, 1.1 * E, 1.3 * E, 'pink', true); }); break;
+      case 'perk': each(s => { const lean = stage === 1 && s > 0 ? 1.5 : 0; b.tri(cx + s * r * 0.5, up + 2.4, cx + s * (r + 0.2), up + 3, cx + s * (r + 1.4 + lean), up - 2.6 * E + lean, 'fur', 1); b.over(cx + s * (r * 0.86) - 0.5, up, 1, 2, ['fur'], 'pink', 1); }); break;
+      case 'casque': b.tri(cx - r * 0.75, up + 2, cx + r * 0.85, up + 2, cx + r * 0.55, up - 4.4 * E, 'fur'); b.over(cx, up - 1, 1, 3, ['fur'], 'dark', 0); break;
       case 'gills': each(s => { for (let i = 0; i < 3; i++) b.oval(cx + s * (r + 1.2), hy - 3 + i * 2.6, 2.3 * E, 0.9, 'gill'); }); break;
     }
   }
@@ -148,10 +288,18 @@
       case 'pig': b.oval(cx, my, r * 0.36, r * 0.25, 'pink'); b.set(cx - 1, my, 'dark', 2); b.set(cx + 1, my, 'dark', 2); break;
       case 'bill': b.oval(cx, my + 0.3, r * 0.52, r * 0.22, 'beak'); break;
       case 'beak': b.tri(cx - 1.6, my - 1.5, cx + 1.6, my - 1.5, cx, my + 1.5, 'beak'); break;
+      case 'flatbill': b.oval(cx, my + 0.8, r * 0.66, r * 0.3, 'bill'); b.set(cx - 2, my - 0.4, 'dark', 2); b.set(cx + 1, my - 0.4, 'dark', 2); break;
+      case 'clownbill': b.oval(cx, my + 0.2, r * 0.5, r * 0.44, 'slate'); b.oval(cx, my + 0.6, r * 0.42, r * 0.36, 'ivory', true); b.oval(cx, my + 1, r * 0.34, r * 0.3, 'beak'); b.over(cx - r, my + 0.6, r * 2, 1, ['beak'], 'dark', 1); break;
+      case 'lobes': for (const s of [-1, 1]) b.oval(cx + s * r * 0.34, my + 1, r * 0.48, r * 0.42, 'belly'); b.set(cx - 2, my - 1, 'dark', 2); b.set(cx + 1, my - 1, 'dark', 2); break;
+      case 'hook': b.oval(cx, my + 0.6, r * 0.42, r * 0.36, 'ivory'); b.oval(cx, my + r * 0.44, r * 0.26, r * 0.28, 'hook', true); break;
+      case 'star': b.oval(cx, my - 0.2, r * 0.36, r * 0.25, 'gill'); b.rect(cx - 1, Math.round(my - r * 0.22), 1, 1, 'white', 0); break;
+      case 'grin': b.oval(cx, my + 0.2, r * 0.56, r * 0.42, 'belly'); b.oval(cx, my - r * 0.2, 1.8, 1.2, 'dark', true); break;
+      case 'soft': b.oval(cx, my + 0.2, r * 0.5, r * 0.36, 'belly'); b.rect(cx - 1, Math.round(my - r * 0.26), 2, 1, 'dark', 2); break;
+      case 'wide': break; // no nose to speak of: the face draws a wide mouth
       case 'trunk': b.oval(cx, my + 0.5, r * 0.3, r * 0.3, 'fur'); b.rect(cx - 1, Math.round(my + 1), 2, stage === 1 ? 5 : 3, 'fur', 2); b.rect(cx - 1, Math.round(my + (stage === 1 ? 6 : 4)), 2, 1, 'fur', 1); break;
     }
   }
-  function tail(b, kind, cx, by, P, stage){
+  function tail(b, kind, cx, by, P, stage, step = 0){
     const x = cx + P.brx * 0.75, y = by - 1;
     switch (kind){
       case 'curl': b.oval(x + 3, y - 3, 2.6, 2.6, 'fur'); b.oval(x + 3, y - 3, 1.1, 1.1, 'belly', true); break;
@@ -161,19 +309,32 @@
       case 'ringed': b.oval(x + 3, y - 1, 3, 5, 'fur'); for (let i = -1; i <= 2; i += 2) b.rect(Math.round(x + 1), Math.round(y + i * 1.6 - 1), 4, 1, 'belly', 1); break;
       case 'fluff': b.oval(x + 3, y - 1, 3.6, 4.6, 'fur'); b.oval(x + 4.2, y - 4, 1.6, 1.6, 'white'); break;
       case 'puff': b.oval(x + 1.2, y + 1, 2.2, 2.2, 'white'); break;
+      case 'tuft': for (let i = 0; i < 6; i++) b.rect(Math.round(x + i * 0.8 - 0.5), Math.round(y + 2 - i * 1.1), 2, 2, 'fur', 1); b.oval(x + 5, y - 4.6, 1.9, 2.1, 'dark'); break;
+      case 'tabby': b.oval(x + 2.4, y + 1.5, 3, 1.7, 'fur'); b.oval(x + 4.6, y - 2.4, 1.7, 4.2, 'fur'); for (const k of [-5, -2.6, -0.2]) b.over(x + 2, y + k, 6, 1, ['fur'], 'dark', 1); break;
+      case 'bushy': b.oval(x + 4.4, y - 1.4, 3.2, 5.4, 'fur'); for (const k of [-6.4, -2.4, 0.8]) b.over(x - 1, y + k, 11, 2, ['fur'], 'patch', 1); break;
+      case 'plume': b.oval(x + 4.4, y - 1.4, 3.8, 6, 'fur'); b.oval(x + 5.4, y - 7, 3.6, 3.2, 'fur'); b.oval(x + 5.2, y - 2.6, 1.7, 5.4, 'white'); b.oval(x + 5.8, y - 7.4, 1.9, 1.8, 'white'); break;
+      case 'prop': b.oval(x + 1.5, y + 2.6, 3.4, 2.2, 'fur'); b.oval(x + 4.6, y + 4.4, 3.4, 1.5, 'fur'); break;
+      case 'thin': for (let i = 0; i < 7; i++) b.rect(Math.round(x + i * 0.7 - 0.5), Math.round(y + 3 - (i > 3 ? (i - 3) * 1.4 : 0)), 2, 1, 'fur', 2); break;
+      case 'paddle': b.oval(x + 3.4, y + 2, 3.8, 2.1, 'dark'); for (const k of [1, 3, 5]) b.over(x + k, y + 1, 1, 1, ['dark'], 'dark', 0); break;
+      case 'fluke': { const t = x + 1.4, u = y - 3 - step; b.oval(t, u + 2.6, 2.4, 3.6, 'fur'); b.oval(t + 2.4, u - 1.8, 2.8, 1.5, 'fur'); b.oval(t - 2.2, u - 2.6, 2.6, 1.4, 'fur'); break; }
+      case 'spoon': { const u = y - 3 - step; b.oval(x + 1.4, u + 2.6, 2.4, 3.2, 'fur'); b.oval(x + 2, u - 1.4, 3.3, 2.5, 'fur'); break; }
+      case 'spiral': { const t = x + 2.4, u = y - 5; b.rect(Math.round(x + 1), Math.round(y - 3), 4, 4, 'fur', 1); b.oval(t, u, 3.7, 3.7, 'fur'); b.oval(t, u, 2.3, 2.3, 'dark', true); b.oval(t - 0.2, u + 0.2, 1.3, 1.3, 'fur', true); b.rect(Math.round(t - 2), Math.round(u + 1), 2, 1, 'fur', 1); break; }
       case 'flipper': b.tri(x - 1, y + 2, x + 4, y + 1, x + 4, y + 5, 'fur'); break;
     }
   }
+  const NO_MOUTH = new Set(['beak', 'trunk', 'clownbill', 'hook']);
   // the face, on top of the outlined body: eyes that shine, blush, whiskers, a mouth
   function face(g, genes, cx, hy, P, stage, frame, wilt){
     const dot = (x, y, c, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
-    const ink = '#241a2a', shine = '#ffffff', ey = Math.round(hy - (stage === 0 ? 0.5 : 1)), gap = stage === 0 ? 3.5 : 2.8;
+    const ink = '#241a2a', shine = '#ffffff', ey = Math.round(hy - (stage === 0 ? 0.5 : 1) - (genes.eyes === 'bulge' ? P.hr * 0.66 : 0)), gap = genes.eyes === 'bulge' ? P.hr * 0.56 : genes.eyes === 'turret' ? P.hr * 0.55 : P.gap || (stage === 0 ? 3.5 : 2.8);
     const lx = Math.round(cx - gap - 1), rx = Math.round(cx + gap - 1);
     const blink = frame === 2;
     if (wilt){ // tired, droopy eyes
       for (const x of [lx, rx]){ dot(x - 0.5, ey + 1, ink, 3, 1); dot(x + 1.5, ey + 2, ink); }
     } else if (blink){
       for (const x of [lx, rx]) dot(x, ey + 1, ink, 2, 1);
+    } else if (genes.eyes === 'tiny'){ // squinting at the light
+      for (const x of [lx, rx]){ dot(x, ey, ink, 2, 2); dot(x, ey, shine); } if (stage === 1) dot(lx - 1, ey - 1, ink, 3, 1);
     } else if (stage === 0){
       for (const x of [lx, rx]){ dot(x, ey - 1, ink, 2, 3); dot(x - 0.5, ey, ink, 3, 1); dot(x, ey - 1, shine); dot(x + 1, ey + 1, '#9fd7ff'); }
     } else if (stage === 1){
@@ -183,16 +344,21 @@
     } else {
       for (const x of [lx, rx]){ dot(x, ey - 1, ink, 2, 2); dot(x, ey - 1, shine); dot(x, ey + 1, ink, 2, 1); }
     }
-    if (!wilt && genes.mark !== 'mask'){ g.globalAlpha = 0.55; dot(lx - 1, ey + 2, '#ff8fa3', 2, 1); dot(rx + 1, ey + 2, '#ff8fa3', 2, 1); g.globalAlpha = 1; }
+    if (!wilt && genes.mark !== 'mask'){ const cy = genes.eyes === 'bulge' ? Math.round(hy + 0.5) : ey + 2; g.globalAlpha = 0.55; dot(lx - 1, cy, '#ff8fa3', 2, 1); dot(rx + 1, cy, '#ff8fa3', 2, 1); g.globalAlpha = 1; }
     if (genes.mark === 'cheeks'){ g.globalAlpha = 0.7; dot(lx - 2, ey + 2, '#ff8fa3', 3, 2); dot(rx + 1, ey + 2, '#ff8fa3', 3, 2); g.globalAlpha = 1; }
     const my = Math.round(hy + P.hr * 0.42 + (genes.snout === 'big' || genes.snout === 'bill' ? 1.5 : 0.8));
-    if (genes.snout !== 'beak' && genes.snout !== 'trunk'){
+    if (genes.snout === 'wide' || genes.snout === 'grin'){ // a smile from cheek to cheek
+      const w = genes.snout === 'wide' ? Math.round(P.hr * 0.5) : Math.round(P.hr * 0.36), y = genes.snout === 'wide' ? Math.round(hy + P.hr * 0.3) : my;
+      if (wilt) dot(cx - 2, y + 1, ink, 4, 1);
+      else { dot(cx - w, y + 1, ink, w * 2, 1); dot(cx - w - 1, y, ink); dot(cx + w, y, ink); if (stage === 1) dot(cx + w + 1, y - 1, ink); if (genes.snout === 'grin' && stage !== 1){ dot(cx - w + 1, y + 2, '#e0606e', w * 2 - 2, 1); dot(cx - w + 2, y + 1, shine, w * 2 - 4, 1); } }
+    } else if (!NO_MOUTH.has(genes.snout)){
       if (wilt) dot(cx - 1, my + 1, ink, 2, 1);
       else if (stage === 1){ dot(cx - 2, my, ink, 3, 1); dot(cx + 1, my - 1, ink); } // a lopsided smirk
       else if (stage === 0){ dot(cx - 2, my, ink); dot(cx - 1, my + 1, ink); dot(cx, my, ink); dot(cx + 1, my + 1, ink); } // a little w
       else { dot(cx - 1, my, ink); dot(cx, my + 1, ink); dot(cx + 1, my, ink); } // a small smile
     }
     if (genes.extra === 'teeth' && !wilt){ dot(cx - 1, my + 1, shine, 2, 2); }
+    if (genes.extra === 'batwings' && !wilt && !NO_MOUTH.has(genes.snout)){ dot(cx - 2, my + 1, shine); dot(cx + 1, my + 1, shine); }
     if (genes.extra === 'nostrils'){ dot(cx - 2, my - 2, ink); dot(cx + 1, my - 2, ink); }
     if (genes.extra === 'whiskers'){ g.globalAlpha = 0.6; for (const s of [-1, 1]) for (const k of [0, 2]) dot(s < 0 ? cx - P.hr - 1 : cx + P.hr - 1, my - 2 + k, ink, 3, 1); g.globalAlpha = 1; }
     if (stage === 1 && !wilt){ g.globalAlpha = 0.6; dot(cx + 3, hy - 2, '#e0606e'); dot(cx - 4, hy + 2, '#e0606e'); g.globalAlpha = 1; } // a spot or two
@@ -201,7 +367,7 @@
   const cache = new Map();
   // the kept picture of an animal: key from its genes, stage, frame and whether it is wilting
   S.animal = function (genes, stage, frame = 0, wilt = false){
-    const key = JSON.stringify([genes.body, genes.ears, genes.snout, genes.tail, genes.mark, genes.extra, genes.fur, genes.belly, genes.dark]) + stage + ':' + frame + ':' + (wilt ? 1 : 0);
+    const key = JSON.stringify([genes.body, genes.ears, genes.snout, genes.tail, genes.mark, genes.extra, genes.fur, genes.belly, genes.dark, genes.neck, genes.eyes, genes.morph, genes.fur2]) + stage + ':' + frame + ':' + (wilt ? 1 : 0);
     let c = cache.get(key);
     if (!c){ c = animal(genes, stage, frame, wilt); if (cache.size > 900) cache.clear(); cache.set(key, c); }
     return c;

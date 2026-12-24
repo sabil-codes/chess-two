@@ -84,7 +84,7 @@
     }
     return { x: 10 * T, y: 10 * T };
   }
-  const swims = a => (a.genes.kind || []).some(k => ['otter', 'duck', 'hippo', 'penguin', 'axolotl', 'seal', 'capybara'].includes(k));
+  const swims = Z.swims;
   function houseWalk(x, y){
     if (x < 0 || y < Z.ROOM.wall || x >= Z.ROOM.w || y >= Z.ROOM.h) return false;
     for (const p of S ? S.decor.placed : []){
@@ -325,7 +325,7 @@
     const html = `<div class="head"><span class="muted">${esc(Z.kindName(a))}</span><button class="x" data-close>&times;</button></div>
       <div class="pet"><div class="pic" id="petPic"></div><div class="who"><div class="name"><span>${esc(a.name || 'No name yet')}</span><button id="rename" aria-label="Rename">&#9998;</button></div>
       <span class="mood ${['happy', 'ok'].includes(m) ? '' : 'bad'}">${MOODS[m]}</span>
-      <p class="muted">${a.where === 'house' ? 'Lives in the house' : 'Plays in the yard'} \u00B7 ${Z.STAGES[a.stage]}</p></div></div>
+      <p class="muted">${a.where === 'house' ? 'Lives in the house' : 'Plays in the yard'} \u00B7 ${Z.STAGES[a.stage]} \u00B7 <b>${esc(Z.natureOf(a).name || '')}</b></p><p id="petLine">\u201C${esc(Z.lineOf(a, showPet.n = (showPet.n || 0) + (again ? 0 : 1)))}\u201D</p></div></div>
       <div class="bars">${bar('Food', a.food)}${bar('Joy', a.joy)}${bar('Clean', a.clean)}${bar('Health', a.health)}</div>
       <div class="acts">
         <button class="btn ${a.food < 40 ? 'need' : ''}" id="feed"><i>&#127827;</i>Feed</button>
@@ -385,10 +385,11 @@
       $('#book').onclick = () => PANELS.book();
     },
     book(){
-      const row = (x, note) => `<div class="row"><span data-g='${esc(JSON.stringify([x.genes, x.stage || 2]))}'></span><span class="t"><b>${esc(x.name)}</b><span>${esc(x.kind || '')} \u00B7 ${note}</span></span></div>`;
+      const row = (x, note) => `<div class="row"><span data-g='${esc(JSON.stringify([x.genes, x.stage == null ? 2 : x.stage]))}'></span><span class="t"><b>${esc(x.name)}</b><span>${esc(x.kind || '')} \u00B7 ${note}</span></span></div>`;
       sheet(`<div class="head"><h2>Your book</h2><button class="x" data-close>&times;</button></div>
         <h3>Forever homes</h3><div class="list">${S.homes.length ? S.homes.slice().reverse().map(x => row(x, 'living happily with a family')).join('') : '<p class="muted">Grown-ups you send to forever homes are remembered here.</p>'}</div>
-        <h3>The Rainbow Meadow</h3><div class="list">${S.memorial.length ? S.memorial.slice().reverse().map(x => row(x, 'forever loved')).join('') : '<p class="muted">Nobody here. Keep it that way: check in every day.</p>'}</div>`, 'book');
+        <h3>The Rainbow Meadow</h3><div class="list">${S.memorial.length ? S.memorial.slice().reverse().map(x => row(x, 'forever loved')).join('') : '<p class="muted">Nobody here. Keep it that way: check in every day.</p>'}</div>
+        <h3>Rare coats</h3><div class="list">${S.coats && S.coats.length ? S.coats.slice().reverse().map(c => row({ genes: c.genes, stage: 0, name: Z.kindName({ genes: c.genes, stage: 0 }), kind: 'Rare coat' }, esc(Z.BY_MORPH[c.morph].note))).join('') : '<p class="muted">About one rescue in forty has a very special coat. Look for the sparkle on the rescue board.</p>'}</div>`, 'book');
       document.querySelectorAll('[data-g]').forEach(s => { const [ge, st] = JSON.parse(s.dataset.g); s.replaceWith(pic(ge, st, 52)); });
     },
     rescue(){
