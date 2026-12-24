@@ -2,7 +2,7 @@
 // zoo/game.js calls it where a place matters; the server decides every change with zoo/places.js. window.ZooPlacesPage.
 (function (root){
   'use strict';
-  const PL = root.ZooPlaces, P = root.ZooPlacesArt, TH = root.ZooThings, PS = root.ZooPlacesScenes, A = root.ZooArt, M = root.ZooMusic, T = A.T;
+  const PL = root.ZooPlaces, P = root.ZooPlacesArt, TH = root.ZooThings, PS = root.ZooPlacesScenes, A = root.ZooArt, M = root.ZooMusic, LY = root.ZooLayers, T = A.T;
   const U = {}, $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ICON = { yard: '&#127795;', house: '&#127968;', beach: '&#127958;', forest: '&#127794;', nursery: '&#127772;', greenhouse: '&#127807;', meadow: '&#127769;' };
@@ -65,21 +65,32 @@
   const grounds = new Map();
   // {walk(x, y), water: [[x, y]], W, H} of any place but the house, with the keeper's things standing in it
   U.ground = function (id){
-    const m = PL.mapOf(id), placed = PL.outAt(G.state(), id), key = placed.map(p => p.item + p.x + ',' + p.y).join(), had = grounds.get(id);
-    if (had && had.key === key) return had;
+    const list = (G.state().outdoor || {}).placed, had = grounds.get(id); if (had && had.list === list) return had; // asked for by every animal in every frame
+    const m = PL.mapOf(id), placed = PL.outAt(G.state(), id), key = placed.map(p => p.item + p.x + ',' + p.y).join();
+    if (had && had.key === key){ had.list = list; return had; }
     const shut = new Set(), wet = [];
     for (const p of placed){ const d = PL.BY_OUT[p.item]; if (!d || d.flat) continue; for (const [x, y] of PL.tiles(d, p.x, p.y)){ shut.add(y * m.w + x); if (d.wet) wet.push([x, y]); } }
-    const out = { key, water: m.water.concat(wet), walk: (x, y) => !m.solid(x, y) && !shut.has(y * m.w + x), W: m.w, H: m.h };
+    const out = { key, list, water: m.water.concat(wet), walk: (x, y) => !m.solid(x, y) && !shut.has(y * m.w + x), W: m.w, H: m.h };
     grounds.set(id, out); return out;
   };
 
   // ---------- drawing ----------
-  U.beyond = view => { const w = sky(), c = P.beyond(view, w.season), dark = view === 'meadow' ? 0.9 : U.outdoor(view) ? w.dark * 0.85 : 0; return dark ? P.dim(c, dark) : c; };
+  U.beyond = view => { const c = P.beyond(view, sky().season), dark = U.nightIn(view); return dark ? P.dim(c, dark) : c; };
+  // how much of the night lies over a place, 0 to 1, in the steps of zoo/layers.js. Under a roof it is never dark here (the house has its own evening, living-view.js)
+  U.nightIn = view => view === 'meadow' ? LY.step(0.9) : U.outdoor(view) ? LY.step(sky().dark * 0.85) : 0;
+  const lies = d => d.flat && !d.stand && !d.wet; // paths, flowers: part of the ground
+  const faint = (g, p, f) => { if (deco && !fixed && deco.moving === p.uid) g.globalAlpha = 0.45; f(); g.globalAlpha = 1; };
+  // the still part of a place, and what it depends on besides the camera
+  U.groundKey = view => { const w = sky(); return w.season + w.fest + (deco ? deco.moving : '') + PL.outAt(G.state(), view).map(p => lies(PL.BY_OUT[p.item] || {}) ? p.item + p.x + ',' + p.y : '').join(''); };
+  U.ground0 = function (g, view){
+    const w = sky(); if (U.outdoor(view)) edges(g, view, w.season); g.drawImage(P.base(view, w.season, w.fest), 0, 0);
+    const placed = PL.outAt(G.state(), view); for (const p of placed){ const d = PL.BY_OUT[p.item]; if (d && lies(d)) faint(g, p, () => TH.draw(g, p, 0, placed)); }
+  };
   U.draw = function (g, view, t, things){
-    const w = sky(); if (U.outdoor(view)) edges(g, view, w.season); P.draw(g, view, w.season, t, things);
+    const w = sky(); P.draw(g, view, w.season, t, things);
     if (view === 'yard') P.dress(g, w.fest, t);
-    const placed = PL.outAt(G.state(), view), one = p => { if (deco && !fixed && deco.moving === p.uid) g.globalAlpha = 0.45; TH.draw(g, p, t, placed); g.globalAlpha = 1; };
-    for (const p of placed){ const d = PL.BY_OUT[p.item]; if (!d) continue; if (d.flat && !d.stand || d.wet) one(p); else things.push({ y: (p.y + d.h) * T - 2, f: () => one(p) }); }
+    const placed = PL.outAt(G.state(), view), one = p => faint(g, p, () => TH.draw(g, p, t, placed));
+    for (const p of placed){ const d = PL.BY_OUT[p.item]; if (!d || lies(d)) continue; if (d.wet) one(p); else things.push({ y: (p.y + d.h) * T - 2, f: () => one(p) }); }
   };
   // polish: a tall phone sees past the top and the bottom of a map. The ground goes on there: the last rows again (in the yard
   // the trees above, and below the fence a stretch of open grass)
@@ -88,25 +99,31 @@
     for (let y = -rows; y > cam.y - rows; y -= rows) g.drawImage(ground, 0, 0, W, rows, 0, y, W, rows);
     for (let y = H; y < end; y += yard ? rows : T) if (!yard) g.drawImage(ground, 0, H - T, W, T, 0, y, W, T); else for (let x = 0; x < W; x += 10 * T) g.drawImage(ground, 5 * T, 13 * T, 10 * T, rows, x, y, 10 * T, rows);
   }
+  // as wide as the map, and as tall as the screen (edges, above); not over the plain colour at its sides
+  function overMap(view){ const cam = G.cam, [cw, ch] = G.size(), x0 = Math.max(cam.x, 0); return { x: x0, y: cam.y, w: Math.min(cam.x + cw / cam.s, PL.mapOf(view).w * T) - x0, h: ch / cam.s }; }
+  const within = (g, r, f) => { g.save(); g.beginPath(); g.rect(r.x, r.y, r.w, r.h); g.clip(); f(); g.restore(); };
   let was = 0;
-  U.over = function (g, view, t){
-    const w = sky(), cam = G.cam, [cw, ch] = G.size(), v = { x: cam.x, y: cam.y, w: cw / cam.s, h: ch / cam.s }, dt = Math.min(0.1, Math.max(0, t - was)); was = t;
+  U.weather = function (g, view, t){
+    const w = sky(), dt = Math.min(0.1, Math.max(0, t - was)); was = t;
     if (view === 'greenhouse' || view === 'nursery') return;
-    // as wide as the map, and as tall as the screen (edges, above); not over the plain colour at its sides
-    const m = PL.mapOf(view), x0 = Math.max(v.x, 0), r = { x: x0, y: v.y, w: Math.min(v.x + v.w, m.w * T) - x0, h: v.h };
     if (fade.kind !== w.weather){ fade.amount -= dt / 3; if (fade.amount <= 0) fade = { kind: w.weather, amount: 0 }; } else fade.amount = Math.min(1, fade.amount + dt / 3);
-    g.save(); g.beginPath(); g.rect(r.x, r.y, r.w, r.h); g.clip();
-    P.weather(g, r, fade.kind, t, fade.amount, calm());
-    const dark = view === 'meadow' ? 0.9 : w.dark * 0.85;
+    if (!fade.kind || fade.kind === 'clear' || fade.amount <= 0) return;
+    const r = overMap(view); within(g, r, () => P.weather(g, r, fade.kind, t, fade.amount, calm()));
+  };
+  // the lights of the night: the dark itself is in the paint already (ZooLayers.night)
+  U.over = function (g, view, t){
+    if (view === 'greenhouse' || view === 'nursery') return;
+    const w = sky(), r = overMap(view), dark = U.nightIn(view);
+    if (dark > 0 || w.dark > 0.5) within(g, r, () => {
     if (dark > 0){
       const lights = PL.outAt(G.state(), view).flatMap(TH.glows);
       if (view === 'yard'){ lights.push([5 * T, 5 * T - 4, 34], [8 * T, 5 * T - 4, 34]); if (w.fest === 'winter') for (let i = 1; i < 30; i += 4) lights.push([i * T, 19 * T + 6, 20]); }
       if (view === 'meadow') lights.push([11 * T, 10 * T, 70]);
       if (view === 'beach') lights.push([17 * T, 17 * T, 34]);
-      P.night(g, r, dark, lights, t); if (view === 'yard') P.windows(g, dark);
+      P.lights(g, r, dark, lights, t); if (view === 'yard') P.windows(g, dark);
     }
     if (view === 'meadow' || w.dark > 0.5 && w.season === 'summer') P.fireflies(g, r, t, view === 'meadow' ? 34 : 14, view === 'meadow' ? 1 : w.dark);
-    g.restore();
+    });
     if (deco && !fixed) grid(g, view);
   };
   function grid(g, view){
@@ -156,7 +173,7 @@
     const season = sky().season, key = id + season; if (small.has(key)) return small.get(key);
     const c = document.createElement('canvas'); c.width = 184; c.height = 120; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
     if (id === 'house'){ for (let y = 0; y < 8; y++) for (let x = 0; x < 12; x++) g.drawImage(y < 3 ? A.wallTile(G.state().decor.wall) : A.floorTile(G.state().decor.floor, x, y), x * T, y * T); g.drawImage(A.decor('window', 2, 1), 40, 14); g.drawImage(A.decor('rug', 2, 2), 80, 72); g.drawImage(A.decor('bed', 1, 1), 40, 64); g.drawImage(A.decor('lamp', 1, 1), 140, 50); }
-    else { const [ox, oy] = { yard: [44, 24], beach: [120, 90], forest: [40, 150], nursery: [8, 0], greenhouse: [4, 6], meadow: [86, 6] }[id], things = []; g.save(); g.translate(-ox, -oy); P.draw(g, id, season, 0, things); things.sort((a, b) => a.y - b.y).forEach(q => q.f()); if (id === 'meadow') P.night(g, { x: ox, y: oy, w: 184, h: 120 }, 0.85, [[176, 160, 70]], 0); g.restore(); }
+    else { const [ox, oy] = { yard: [44, 24], beach: [120, 90], forest: [40, 150], nursery: [8, 0], greenhouse: [4, 6], meadow: [86, 6] }[id], things = [], n = LY.night(g, id === 'meadow' ? LY.step(0.85) : 0); g.save(); g.translate(-ox, -oy); n.drawImage(P.base(id, season), 0, 0); P.draw(n, id, season, 0, things); things.sort((a, b) => a.y - b.y).forEach(q => q.f()); if (id === 'meadow') P.lights(g, { x: ox, y: oy, w: 184, h: 120 }, 0.85, [[176, 160, 70]], 0); g.restore(); }
     small.set(key, c); return c;
   }
   const HOW = { yard: 'Where it all began.', house: 'Warm, dry and full of your things.' };

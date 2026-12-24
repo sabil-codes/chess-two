@@ -5,9 +5,10 @@
   const Z = window.ZooSim, A = window.ZooArt, M = window.ZooMusic, Sc = window.ZooScenes, T = A.T;
   const $ = s => document.querySelector(s);
   const world = $('#world'), sceneCv = $('#scene');
-  let g = world.getContext('2d'); // what draw() paints on: the screen, or a photo (still, below)
+  let g = world.getContext('2d', { alpha: false }); // what draw() paints on: the screen, or a photo (still, below)
   let S = null, keeper = 'Hanan', admin = false, board = [], view = 'yard', last = performance.now(), busy = false, ready = false;
   // the tune of where the keeper is: everything that hands the sound back to the place calls this
+  const LY = window.ZooLayers; // layers: what keeps drawing quick (zoo/layers.js)
   const PP = window.ZooPlacesPage; // the other places, seasons, weather, holidays (zoo/places-page.js)
   const placeTune = (where = view) => M.play(PP.tune(where));
   const me = { x: 7.5 * T, y: 8.5 * T, dir: 'down', path: [], moving: false, after: null, step: 0, on: undefined }; // on: the clothes in a photo; undefined: what the keeper wears now
@@ -141,10 +142,13 @@
 
   // ---------- the frame ----------
   function frame(now){
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (ready && !Sc.active() && !(window.ZooMini && ZooMini.active())){ update(dt, now / 1000); if (!(window.ZooPhoto && ZooPhoto.active())) draw(now / 1000); }
-    requestAnimationFrame(frame);
+    const gone = now - last, dt = Math.min(0.05, gone / 1000); last = now;
+    if (ready && !Sc.active() && !(window.ZooMini && ZooMini.active())){ update(dt, now / 1000); if (!(window.ZooPhoto && ZooPhoto.active())){ draw(now / 1000); if (LY.pace(gone)) resize(); } }
+    if (!document.hidden) next = requestAnimationFrame(frame);
   }
+  // nobody is looking: no frames and no music. Both go on where they were
+  let next = 0;
+  document.addEventListener('visibilitychange', () => { M.rest(document.hidden); cancelAnimationFrame(next); if (!document.hidden && ready){ last = performance.now(); next = requestAnimationFrame(frame); } });
   function update(dt, t){
     // the keeper
     if (me.path.length){
@@ -178,23 +182,28 @@
       cam.x = -(cw / cam.s - room.w) / 2; cam.y = -(ch / cam.s - room.h) / 2 + 8;
     }
   }
-  const dpr = () => Math.min(3, window.devicePixelRatio || 1);
-  function resize(){ const k = dpr(); world.width = Math.round(innerWidth * k); world.height = Math.round(innerHeight * k); }
+  const dpr = () => Math.min(LY.most, window.devicePixelRatio || 1);
+  function resize(){ const k = dpr(); world.width = Math.round(innerWidth * k); world.height = Math.round(innerHeight * k); LY.forget(); }
 
   let signs = []; // polish: speech bubbles, drawn last of all
   function draw(t){
     signs = [];
-    g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
-    g.fillStyle = PP.beyond(view); g.fillRect(0, 0, g.canvas.width, g.canvas.height);
-    g.setTransform(cam.s, 0, 0, cam.s, -Math.round(cam.x * cam.s), -Math.round(cam.y * cam.s));
-    const things = [];
+    const real = g, dark = PP.nightIn(view), at = [cam.s, 0, 0, cam.s, -Math.round(cam.x * cam.s), -Math.round(cam.y * cam.s)], things = [];
+    // the still part of the place: the same picture until the camera or something in it moves (layers.js)
+    const ground = c => { c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.fillStyle = PP.beyond(view); c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.setTransform(...at); const n = LY.night(c, dark); if (view === 'house') room(n); else PP.ground0(n, view); };
+    g.imageSmoothingEnabled = false;
+    if (shot) ground(g); else LY.still(g, [view, dark, at, view === 'house' ? roomKey() : PP.groundKey(view)].join('|'), ground);
+    g.setTransform(...at);
+    g = LY.night(real, dark); // from here to the lights, everything is painted in the colours of the hour
     if (view !== 'house') PP.draw(g, view, t, things); else drawRoom(g, t, things);
     for (const a of S.animals){ const p = pets.get(a.id); if (p && p.where === view) things.push({ y: LVW ? LVW.depth(p) : p.y, f: () => drawPet(a, p, t) }); }
     if (window.ZooGifts) ZooGifts.things(things, g, view, t, !shot && !away);
     things.push({ y: me.y, f: () => drawKeeper(t) });
     if (window.ZooStory) window.ZooStory.things(things, g, view, t);
     things.sort((x, y) => x.y - y.y).forEach(x => x.f());
-    if (view !== 'house') PP.over(g, view, t); // weather and night
+    if (view !== 'house') PP.weather(g, view, t);
+    g = real;
+    if (view !== 'house') PP.over(g, view, t); // the lights of the night
     if (LVW && !shot) LVW.after(g, t); // living: hearts in the air, and the night
     signs.forEach(f => f());
     if (view === 'house' && deco) drawGrid(t);
@@ -250,7 +259,10 @@
     if (LVW) LVW.over(g, a, p, t, size); // living: wishes, dreams
     if (p.said && t - p.saidT < 1.2){ const ic = A.icon(p.said === 'love' || p.said === 'yum' || p.said === 'play' || p.said === 'better' || p.said === 'splash' ? 'happy' : 'sulky'); g.globalAlpha = 1 - (t - p.saidT) / 1.2; g.drawImage(ic, p.x - 4, p.y - size - 12 - (t - p.saidT) * 12); g.globalAlpha = 1; }
   }
-  function drawRoom(g, t, things){
+  const flatDecor = d => d.wall || ['rug', 'heartrug', 'blanket'].includes(d.id);
+  const roomKey = () => S.decor.wall + S.decor.floor + (deco ? deco.moving : '') + S.decor.placed.map(p => p.item + p.x + ',' + p.y).join();
+  // the room itself with what lies or hangs flat in it
+  function room(g){
     const R = Z.ROOM;
     for (let y = 0; y < R.wall; y++) for (let x = 0; x < R.w; x++) g.drawImage(A.wallTile(S.decor.wall), x * T, y * T);
     g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(0, R.wall * T - 2, R.w * T, 2);
@@ -259,12 +271,15 @@
     g.fillStyle = '#6b4a3a'; g.fillRect(-4, -4, R.w * T + 8, 4); g.fillRect(-4, 0, 4, R.h * T + 4); g.fillRect(R.w * T, 0, 4, R.h * T + 4);
     g.fillRect(-4, R.h * T, (R.w / 2 - 1) * T + 4, 4); g.fillRect((R.w / 2 + 1) * T, R.h * T, (R.w / 2 - 1) * T + 4, 4);
     g.fillStyle = '#e8a87c'; g.fillRect((R.w / 2 - 1) * T, R.h * T, 2 * T, T * 0.6); g.fillStyle = '#d98a5f'; for (let i = 0; i < 4; i++) g.fillRect((R.w / 2 - 1) * T + 3 + i * 7, R.h * T + 3, 3, 4);
-    // the things: rugs flat first, the rest stand in the line-up by their bottom edge
+    for (const p of S.decor.placed){ const d = Z.BY_DECOR[p.item]; if (!d || !flatDecor(d)) continue; if (deco && deco.moving === p.uid) g.globalAlpha = 0.5; g.drawImage(A.decor(d.id, d.w, d.h), p.x * T, p.y * T); g.globalAlpha = 1; }
+  }
+  // what stands in it, in the line-up by its bottom edge
+  function drawRoom(g, t, things){
     for (const p of S.decor.placed){
-      const d = Z.BY_DECOR[p.item]; if (!d) continue;
-      const img = A.decor(d.id, d.w, d.h), flat = d.wall || ['rug', 'heartrug', 'blanket'].includes(d.id);
+      const d = Z.BY_DECOR[p.item]; if (!d || flatDecor(d)) continue;
+      const img = A.decor(d.id, d.w, d.h);
       const f = () => { if (deco && deco.moving === p.uid) g.globalAlpha = 0.5; const nd = LVW && d.toy ? LVW.nudge(p.uid, t) : [0, 0]; g.drawImage(img, p.x * T + Math.round(nd[0]), p.y * T + Math.round(nd[1])); g.globalAlpha = 1; if (d.nest) S.eggs.forEach((e, i) => g.drawImage(A.egg(e.genes), p.x * T + 2 + i * 9, p.y * T - 4 + Math.sin(t * 4 + i) * 0.6, 12, 12)); };
-      if (flat) f(); else things.push({ y: (p.y + d.h) * T - 1, f });
+      things.push({ y: (p.y + d.h) * T - 1, f });
     }
   }
   function drawGrid(t){
@@ -524,7 +539,7 @@
     await window.ZooTitle.show({ name: keeper, state: S, season: PP.sky().season, first, settings: () => { M.sfx('open'); PANELS.settings(); } });
     M.unlock(); closePanel();
     if (Date.now() - came > 60000) try { take(await api('/api/zoo/state')); } catch (e) {}
-    ready = true; requestAnimationFrame(frame);
+    ready = true; last = performance.now(); cancelAnimationFrame(next); next = requestAnimationFrame(frame);
     if (first){
       await scene(Sc.opening(keeper, openingCast()));
       const r = await api('/api/zoo/act', { type: 'seen', scene: 'opening' }).catch(() => null); if (r) take(r);

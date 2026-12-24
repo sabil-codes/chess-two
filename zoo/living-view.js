@@ -267,43 +267,39 @@
     function bubble(x, y){ if (!calm() && bits.length < 90) bits.push({ x, y, vx: rnd(-3, 3), vy: -9, c: '#ffffff', t: 0, d: 2, g: 0, ring: 1 }); }
     function hearts(id, n = 6){ const p = pets.get(id); if (p) for (let i = 0; i < n; i++) bits.push({ x: p.x + rnd(-10, 10), y: p.y - rnd(14, 26), vx: rnd(-6, 6), vy: -rnd(10, 22), c: 'heart', t: -i * 0.09, d: 1.3, g: 0 }); }
     function effects(dt){ for (let i = bits.length - 1; i >= 0; i--){ const b = bits[i]; b.t += dt; if (b.t > b.d){ bits.splice(i, 1); continue; } if (b.t > 0){ b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; } } }
-    const halos = {};
-    function halo(col = '255,186,110'){
-      if (halos[col]) return halos[col];
+    let warm = null;
+    function halo(){
+      if (warm) return warm; const col = '255,186,110';
       const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), q = x.createRadialGradient(32, 32, 0, 32, 32, 32);
       q.addColorStop(0, `rgba(${col},1)`); q.addColorStop(0.4, `rgba(${col},0.45)`); q.addColorStop(1, `rgba(${col},0)`); x.fillStyle = q; x.fillRect(0, 0, 64, 64);
-      return halos[col] = c;
+      return warm = c;
     }
     // after everything else in the world: bits, then the night
     function after(g, t){
       for (const b of bits){ if (b.t < 0) continue; g.globalAlpha = Math.min(1, (b.d - b.t) * 2.5);
         if (b.c === 'heart') g.drawImage(A.icon('happy'), b.x - 4, b.y - 4); else if (b.ring){ g.fillStyle = b.c; g.fillRect(b.x - 1, b.y - 2, 3, 1); g.fillRect(b.x - 1, b.y + 2, 3, 1); g.fillRect(b.x - 2, b.y - 1, 1, 3); g.fillRect(b.x + 2, b.y - 1, 1, 3); } else { g.fillStyle = b.c; g.fillRect(b.x, b.y, 2, 2); } }
       g.globalAlpha = 1;
-      dusk(t);
+      dusk(g);
     }
-    // The night is a small see-through picture of its own over the world, stretched to fit: soft light, and next to no work.
-    let sky = null, seen = '', drawn = 0;
-    function dusk(t){
-      const n = root.ZooNight === false || PP && C.view() !== 'house' ? 0 : night(); // outdoors zoo/places-page.js draws the night when it is there; ZooNight = false turns this one off
-      if (!n){ if (sky) sky.hidden = true; seen = ''; return; }
-      if (!sky){ sky = document.createElement('canvas'); sky.id = 'livenight'; sky.setAttribute('aria-hidden', 'true'); $('#world').after(sky); }
-      sky.hidden = false;
-      const c = C.cam(), W = Math.min(360, Math.ceil(c.w)), H = Math.ceil(W * c.h / c.w), k = W / c.w, house = C.view() === 'house';
-      const now = [W, H, c.x.toFixed(1), c.y.toFixed(1), c.w, house, n.toFixed(2)].join(); if (now === seen && (house || t - drawn < 0.12)) return; // still air: eight times a second is plenty
-      seen = now; drawn = t;
-      if (sky.width !== W || sky.height !== H){ sky.width = W; sky.height = H; }
-      const g = sky.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, W, H);
-      g.fillStyle = house ? `rgba(34,22,70,${0.36 * n})` : `rgba(22,24,84,${0.5 * n})`; g.fillRect(0, 0, W, H);
-      g.setTransform(k, 0, 0, k, -c.x * k, -c.y * k);
-      // a light takes the dark away first, then warms what is under it
-      const glow = (x, y, r, a, col) => { g.globalCompositeOperation = 'destination-out'; g.globalAlpha = Math.min(1, a * 1.6); g.drawImage(halo(), x - r, y - r, r * 2, r * 2); g.globalCompositeOperation = 'source-over'; g.globalAlpha = Math.min(1, a * 0.45 * n); g.drawImage(halo(col), x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; };
-      if (house){ g.save(); g.beginPath(); g.rect(-4, -4, Z.ROOM.w * T + 8, Z.ROOM.h * T + 8); g.clip(); for (const q of S().decor.placed){ const d = Z.BY_DECOR[q.item], r = { lamp: 46, lantern: 36, fireplace: 62, lights: 44 }[q.item]; if (r) glow((q.x + d.w / 2) * T, (q.y + 0.6) * T, r, 0.55); } g.restore(); }
-      else if (C.view() === 'yard'){
-        const D = A.YARD.door, x = (D.x - 2) * T, y = (D.y - 4) * T; // the house's windows, lit, and the light by the door
-        glow(x + 2.5 * T, y + 4 * T, 40, 0.4);
-        for (const wx of [x + 8, x + 5 * T - 22]){ glow(wx + 7, y + 43, 32, 0.5); g.fillStyle = `rgba(255,214,130,${0.85 * n})`; g.fillRect(wx, y + 36, 14, 11); }
-        for (let i = 0; i < 16; i++){ const fx = (i * 73 % 460) + Math.sin(t * 0.4 + i * 2) * 14, fy = 90 + (i * 47 % 210) + Math.cos(t * 0.5 + i) * 9, q = Math.max(0, Math.sin(t * 1.3 + i * 1.9)); if (q > 0.05){ glow(fx, fy, 7, 0.9 * q, '225,255,120'); g.globalAlpha = q * n; g.fillStyle = '#fffbd0'; g.fillRect(fx - 1, fy - 1, 2, 2); g.globalAlpha = 1; } } // fireflies
+    // Evening in the house: a see-through picture of soft light over the room, made once and laid over each frame in one piece
+    // until the hour or a lamp changes. Outdoors zoo/places-page.js has the night.
+    let sky = null, soft = null, seen = '';
+    const LAMPS = { lamp: 46, lantern: 36, fireplace: 62, lights: 44 };
+    function dusk(g){
+      const n = C.view() === 'house' ? Math.round(night() * 32) / 32 : 0; if (!n) return;
+      const c = C.cam(), cv = g.canvas, lamps = S().decor.placed.filter(q => LAMPS[q.item]);
+      const now = [cv.width, cv.height, c.x.toFixed(1), c.y.toFixed(1), c.w, n, lamps.map(q => q.item + q.x + ',' + q.y)].join();
+      if (now !== seen){
+        seen = now; if (!sky){ sky = document.createElement('canvas'); soft = document.createElement('canvas'); }
+        const W = Math.min(360, Math.ceil(c.w)), H = Math.ceil(W * c.h / c.w), k = W / c.w; soft.width = W; soft.height = H;
+        const x = soft.getContext('2d'); x.fillStyle = `rgba(34,22,70,${0.36 * n})`; x.fillRect(0, 0, W, H);
+        x.setTransform(k, 0, 0, k, -c.x * k, -c.y * k); x.beginPath(); x.rect(-4, -4, Z.ROOM.w * T + 8, Z.ROOM.h * T + 8); x.clip();
+        // a light takes the dark away first, then warms what is under it
+        for (const q of lamps){ const r = LAMPS[q.item], lx = (q.x + Z.BY_DECOR[q.item].w / 2) * T - r, ly = (q.y + 0.6) * T - r;
+          x.globalCompositeOperation = 'destination-out'; x.globalAlpha = 0.88; x.drawImage(halo(), lx, ly, r * 2, r * 2); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 0.2475 * n; x.drawImage(halo(), lx, ly, r * 2, r * 2); }
+        sky.width = cv.width; sky.height = cv.height; sky.getContext('2d').drawImage(soft, 0, 0, sky.width, sky.height);
       }
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(sky, 0, 0); g.restore();
     }
 
     // ---------- tapped, moved, or a new view ----------

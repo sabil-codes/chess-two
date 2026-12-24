@@ -571,13 +571,12 @@
   function drawFence(g, x, y){ px(g, '#c99b6b', x, y + 6, T, 2); px(g, '#c99b6b', x, y + 11, T, 2); px(g, '#e0b585', x + 2, y + 3, 3, 12); px(g, '#e0b585', x + 10, y + 3, 3, 12); px(g, '#a47447', x + 4, y + 3, 1, 12); px(g, '#a47447', x + 12, y + 3, 1, 12); }
   function drawSign(g, x, y){ px(g, '#8a5a40', x + 7, y + 8, 2, 8); px(g, '#e8c48e', x + 1, y + 2, 14, 8); px(g, '#8a5a40', x + 1, y + 9, 14, 1); px(g, '#ff6f91', x + 6, y + 4, 2, 2); px(g, '#ff6f91', x + 9, y + 4, 2, 2); px(g, '#ff6f91', x + 6, y + 5, 5, 2); px(g, '#ff6f91', x + 7, y + 7, 3, 1); }
   // water shimmers: drawn every frame over the pond tiles
-  S.water = function (g, tiles, t, ox, oy){
+  S.shimmer = function (g, tiles, t){
+    g.fillStyle = '#7fcff2';
     for (const [x, y] of tiles){
-      g.fillStyle = '#5bb6e6'; g.fillRect(x * T - ox, y * T - oy, T, T);
-      g.fillStyle = '#7fcff2';
       const ph = Math.floor(t * 2 + x * 1.7 + y * 2.3) % 4;
-      g.fillRect(x * T - ox + 2 + ph * 2, y * T - oy + 4 + (ph % 2) * 5, 5, 1);
-      g.fillRect(x * T - ox + 9 - ph, y * T - oy + 11 - (ph % 2) * 4, 4, 1);
+      g.fillRect(x * T + 2 + ph * 2, y * T + 4 + (ph % 2) * 5, 5, 1);
+      g.fillRect(x * T + 9 - ph, y * T + 11 - (ph % 2) * 4, 4, 1);
     }
   };
 

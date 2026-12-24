@@ -128,51 +128,62 @@
   // the colour beyond the edge of the map
   P.beyond = (id, season) => id === 'house' ? '#3b2a3a' : id === 'nursery' ? '#4a4468' : id === 'greenhouse' ? '#4f7a5e' : id === 'beach' ? '#e9d29b' : { spring: '#6fb560', summer: '#5f9e52', autumn: '#8f9a46', winter: '#d9e5ef' }[season];
 
-  // a frame of a place: the ground, water with round corners, and the standing things handed over to be sorted with the animals
-  P.draw = function (g, id, season, t, things){
-    const m = PL.mapOf(id), ground = P.ground(id, season); g.drawImage(ground, 0, 0);
-    A.water(g, m.water, t, 0, 0);
-    if (id !== 'yard'){
-      const wet = (x, y) => m.rows[y] ? m.rows[y][x] === undefined || m.rows[y][x] === '~' || m.rows[y][x] === '=' : true;
-      for (const [x, y] of m.water){
-        const N = wet(x, y - 1), S = wet(x, y + 1), W = wet(x - 1, y), E = wet(x + 1, y), X = x * T, Y = y * T;
-        const cut = (dx, dy, right, down) => { for (let r = 0; r < 5; r++){ const n = [5, 3, 2, 1, 1][r], a = X + (right ? T - n : 0), b = Y + (down ? T - 1 - r : r); g.drawImage(ground, a, b, n, 1, a, b, n, 1); } };
-        if (!N && !W) cut(0, 0, false, false); if (!N && !E) cut(0, 0, true, false); if (!S && !W) cut(0, 0, false, true); if (!S && !E) cut(0, 0, true, true);
-        const edge = id === 'beach' ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.35)', k = id === 'beach' ? Math.round((Math.sin(t * 1.1 + x * 0.5) + 1) * 2) : 1;
-        if (!S) px(g, edge, X + (W ? 0 : 5), Y + T - 1 - k, T - (W ? 0 : 5) - (E ? 0 : 5), id === 'beach' ? 2 : 1);
-        if (!N) px(g, 'rgba(30,60,110,0.22)', X + (W ? 0 : 5), Y, T - (W ? 0 : 5) - (E ? 0 : 5), 2);
-      }
-      if (id === 'meadow'){ g.fillStyle = 'rgba(255,250,214,0.9)'; for (let j = -9; j <= 9; j++){ const w = Math.sqrt(81 - j * j), s = Math.sin(t * 1.6 + j * 0.9) * (1 + Math.abs(j) / 6); g.fillRect(Math.round(11 * T - w + s), 10 * T + j, Math.round(w * 2), j % 3 === 2 ? 0 : 1); } } // the moon in the water
-      if (id === 'greenhouse') for (let k = 0; k < 14; k++){ const p = (t * 0.8 + k / 14) % 1, s = k % 2 ? 1 : -1; px(g, 'rgba(255,255,255,0.8)', Math.round(6 * T + s * (4 + p * 9)), Math.round(5 * T + 4 + p * p * 15), 1, 2); }
+  // The ground with its water: round corners, the shade under the bank, and in the yard what a holiday hangs up that does not
+  // twinkle. One still picture for each place, season and holiday; what moves on it is P.draw's.
+  const wetIn = m => (x, y) => m.rows[y] ? m.rows[y][x] === undefined || m.rows[y][x] === '~' || m.rows[y][x] === '=' : true;
+  P.base = (id, season, fest) => kept('base:' + id + ':' + season + ':' + (id === 'yard' && fest || ''), () => {
+    const m = PL.mapOf(id), ground = P.ground(id, season), c = make(ground.width, ground.height), g = c.getContext('2d'); g.drawImage(ground, 0, 0);
+    for (const [x, y] of m.water) px(g, '#5bb6e6', x * T, y * T, T, T);
+    if (id === 'yard'){ dressStill(g, fest); return c; }
+    const wet = wetIn(m);
+    for (const [x, y] of m.water){
+      const N = wet(x, y - 1), S = wet(x, y + 1), W = wet(x - 1, y), E = wet(x + 1, y), X = x * T, Y = y * T;
+      const cut = (right, down) => { for (let r = 0; r < 5; r++){ const n = [5, 3, 2, 1, 1][r], a = X + (right ? T - n : 0), b = Y + (down ? T - 1 - r : r); g.drawImage(ground, a, b, n, 1, a, b, n, 1); } };
+      if (!N && !W) cut(false, false); if (!N && !E) cut(true, false); if (!S && !W) cut(false, true); if (!S && !E) cut(true, true);
+      if (!S && id !== 'beach') px(g, 'rgba(255,255,255,0.35)', X + (W ? 0 : 5), Y + T - 2, T - (W ? 0 : 5) - (E ? 0 : 5), 1);
+      if (!N) px(g, 'rgba(30,60,110,0.22)', X + (W ? 0 : 5), Y, T - (W ? 0 : 5) - (E ? 0 : 5), 2);
     }
+    return c;
+  });
+  // what moves in a place, drawn over its base, and the standing things handed over to be sorted with the animals
+  P.draw = function (g, id, season, t, things){
+    const m = PL.mapOf(id); A.shimmer(g, m.water, t);
+    if (id === 'beach'){ const wet = wetIn(m); g.fillStyle = 'rgba(255,255,255,0.85)'; for (const [x, y] of m.water) if (!wet(x, y + 1)){ const W = wet(x - 1, y) ? 0 : 5, E = wet(x + 1, y) ? 0 : 5; g.fillRect(x * T + W, y * T + T - 1 - Math.round((Math.sin(t * 1.1 + x * 0.5) + 1) * 2), T - W - E, 2); } } // foam
+    if (id === 'meadow'){ g.fillStyle = 'rgba(255,250,214,0.9)'; for (let j = -9; j <= 9; j++){ const w = Math.sqrt(81 - j * j), s = Math.sin(t * 1.6 + j * 0.9) * (1 + Math.abs(j) / 6); if (j % 3 !== 2) g.fillRect(Math.round(11 * T - w + s), 10 * T + j, Math.round(w * 2), 1); } } // the moon in the water
+    if (id === 'greenhouse') for (let k = 0; k < 14; k++){ const p = (t * 0.8 + k / 14) % 1, s = k % 2 ? 1 : -1; px(g, 'rgba(255,255,255,0.8)', Math.round(6 * T + s * (4 + p * 9)), Math.round(5 * T + 4 + p * p * 15), 1, 2); }
     for (const q of m.things) if (STAND[q.k]) things.push({ y: (q.y + q.h) * T - 2, f: () => { g.drawImage(stand(q.k, q.w, q.h, season), q.x * T, q.y * T); if (q.k === 'F') fountain(g, q.x * T, q.y * T, t); if (q.k === 'C') mobile(g, q.x * T, q.y * T, t); } });
   };
   function fountain(g, x, y, t){ for (let k = 0; k < 16; k++){ const p = (t * 0.7 + k / 16) % 1, s = (k % 4 - 1.5) * 5; px(g, 'rgba(225,245,255,0.9)', Math.round(x + 16 + s * p), Math.round(y + 5 - Math.sin(p * Math.PI) * 7 + p * 12), 1, 2); } }
   function mobile(g, x, y, t){ const a = Math.sin(t * 0.8 + x) * 3; px(g, '#b9cbe6', x + 15, y - 12, 1, 5); px(g, '#b9cbe6', x + 9, y - 7, 14, 1); px(g, '#ffd166', Math.round(x + 9 + a * 0.4), y - 5, 3, 3); px(g, '#ffb3c6', Math.round(x + 15 + a * 0.6), y - 4, 3, 3); px(g, '#ffffff', Math.round(x + 21 + a * 0.4), y - 5, 3, 3); }
 
   // ---------- a holiday in the yard: only on the house and the fence, so nothing of the keeper's is covered ----------
-  P.dress = function (g, fest, t){
+  // The string it hangs on, and all that keeps still, is painted into the yard's base; the winter lights twinkle on top of it.
+  const HANG = { x0: 4 * T - 2, w: 5 * T + 4, at: k => 2 * T + 30 + Math.round(Math.sin(k * Math.PI * 3 % Math.PI) * 4) };
+  function dressStill(g, fest){
     if (!fest) return;
-    const x0 = 4 * T - 2, w = 5 * T + 4, y0 = 2 * T + 30, at = k => y0 + Math.round(Math.sin(k * Math.PI * 3 % Math.PI) * 4);
+    const { x0, w, at } = HANG;
     for (let i = 0; i < w; i++) px(g, 'rgba(90,70,80,0.75)', x0 + i, at(i / w));
+    if (fest === 'winter') return;
     for (let k = 0; k < 9; k++){
       const i = 4 + k * 9, x = x0 + i, y = at(i / w) + 1;
       if (fest === 'valentine') heart(g, x - 2, y, k % 2 ? '#ff5d8f' : '#ff9fb5');
-      else if (fest === 'winter') twinkle(g, t + k, [[0, 0, ['#ffd166', '#ff8fa3', '#8ecae6', '#b9fbc0'][k % 4]]], x, y);
       else if (fest === 'autumn'){ px(g, ['#d9793a', '#f0a848', '#b5532e'][k % 3], x - 1, y, 4, 3); px(g, '#7a5236', x, y + 3, 1, 1); }
       else for (let r = 0; r < 4; r++) px(g, FLAGS[(k + (fest === 'summer' ? 2 : 0)) % 5], x - 2 + (r >> 1), y + r, 4 - (r >> 1) * 2 + 1, 1);
     }
-    for (let i = 0; i < 30; i++){ if (i === 15) continue; const x = i * T + 6, y = 19 * T + 1;
-      if (fest === 'winter') twinkle(g, t * 0.8 + i, [[0, 6, FLAGS[i % 5]], [7, 8, FLAGS[(i + 2) % 5]]], x - 3, y);
-      else if (i % 3 === 0){ if (fest === 'valentine') heart(g, x, y + 5, '#ff7aa2'); else if (fest === 'spring') flower(g, x + 2, y + 6, FLAGS[i % 5]); else if (fest === 'summer') blob(g, x + 2, y + 6, 2, FLAGS[i % 5]); else { oval(g, x + 2, y + 13, 3, 2, '#f08a35'); px(g, '#4f7a3a', x + 2, y + 10, 1, 1); } } }
+    for (let i = 0; i < 30; i += 3){ if (i === 15) continue; const x = i * T + 6, y = 19 * T + 1;
+      if (fest === 'valentine') heart(g, x, y + 5, '#ff7aa2'); else if (fest === 'spring') flower(g, x + 2, y + 6, FLAGS[i % 5]); else if (fest === 'summer') blob(g, x + 2, y + 6, 2, FLAGS[i % 5]); else { oval(g, x + 2, y + 13, 3, 2, '#f08a35'); px(g, '#4f7a3a', x + 2, y + 10, 1, 1); } }
+  }
+  P.dress = function (g, fest, t){
+    if (fest !== 'winter') return;
+    for (let k = 0; k < 9; k++){ const i = 4 + k * 9; twinkle(g, t + k, [[0, 0, ['#ffd166', '#ff8fa3', '#8ecae6', '#b9fbc0'][k % 4]]], HANG.x0 + i, HANG.at(i / HANG.w) + 1); }
+    for (let i = 0; i < 30; i++) if (i !== 15) twinkle(g, t * 0.8 + i, [[0, 6, FLAGS[i % 5]], [7, 8, FLAGS[(i + 2) % 5]]], i * T + 3, 19 * T + 1);
   };
 
   // ---------- light and weather, over everything ----------
   // v: the part of the world on screen {x, y, w, h}. dark: 0 by day to 1 at night. lights: [[x, y, how far]]
-  P.night = function (g, v, dark, lights, t){
+  P.lights = function (g, v, dark, lights, t){
     if (dark <= 0) return;
-    g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = dark; g.fillStyle = '#6872b8'; g.fillRect(v.x, v.y, v.w, v.h);
-    g.globalCompositeOperation = 'screen';
+    g.save(); g.globalCompositeOperation = 'screen';
     for (const [x, y, r] of lights){ if (x < v.x - r || y < v.y - r || x > v.x + v.w + r || y > v.y + v.h + r) continue; const q = r * (1 + Math.sin(t * 2 + x) * 0.03), l = g.createRadialGradient(x, y, 1, x, y, q); l.addColorStop(0, 'rgba(255,214,130,0.85)'); l.addColorStop(0.35, 'rgba(255,190,100,0.35)'); l.addColorStop(1, 'rgba(255,180,90,0)'); g.globalAlpha = dark; g.fillStyle = l; g.fillRect(x - q, y - q, q * 2, q * 2); }
     g.restore();
   };

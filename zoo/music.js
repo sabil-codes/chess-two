@@ -30,7 +30,9 @@
     return ctx;
   }
   // phones allow sound only from the end of a touch: the page calls M.unlock() from a tap
-  M.unlock = function (){ start(); if (ctx && ctx.state === 'suspended') ctx.resume(); };
+  M.unlock = function (){ start(); if (ctx && ctx.state !== 'running' && !(root.document && root.document.hidden)) ctx.resume(); }; // a phone call leaves an iPhone's sound 'interrupted'
+  // quiet while nobody is looking (another tab, a locked phone), and on again where it was
+  M.rest = off => { if (ctx) (off ? ctx.suspend() : ctx.resume()).catch(() => {}); };
   M.muted = () => muted;
   M.setMuted = function (v){
     muted = !!v; try { localStorage.setItem('zoo-sound', muted ? 'off' : 'on'); } catch (e) {}
