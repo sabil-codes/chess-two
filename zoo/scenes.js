@@ -58,9 +58,9 @@
     g.bezierCurveTo(-58, -116, -86, -78, -86, -24); g.bezierCurveTo(-86, 10, -78, 34, -60, 62); g.bezierCurveTo(-44, 86, -20, 106, 0, 110);
     g.bezierCurveTo(20, 106, 44, 86, 60, 62); g.bezierCurveTo(78, 34, 86, 10, 86, -24); g.bezierCurveTo(86, -78, 58, -116, 0, -116); g.fill();
     // cheekbones: light on top, a soft hollow below
-    g.fillStyle = 'rgba(255,236,214,0.55)'; for (const sx of [-1, 1]){ g.beginPath(); g.ellipse(sx * 50, 8, 24, 9, sx * -0.35, 0, 7); g.fill(); }
+    g.fillStyle = 'rgba(255,236,214,0.35)'; for (const sx of [-1, 1]){ g.beginPath(); g.ellipse(sx * 50, 8, 22, 8, sx * -0.35, 0, 7); g.fill(); }
     g.fillStyle = 'rgba(190,130,100,0.18)'; for (const sx of [-1, 1]){ g.beginPath(); g.ellipse(sx * 52, 34, 20, 8, sx * -0.6, 0, 7); g.fill(); }
-    g.fillStyle = 'rgba(240,130,120,0.22)'; for (const sx of [-1, 1]){ g.beginPath(); g.ellipse(sx * 46, 22, 16, 8, 0, 0, 7); g.fill(); }
+    g.fillStyle = 'rgba(240,130,120,0.12)'; for (const sx of [-1, 1]){ g.beginPath(); g.ellipse(sx * 46, 22, 14, 7, 0, 0, 7); g.fill(); }
     // brows
     const browLift = expr === 'sad' ? 1 : expr === 'wow' ? -8 : expr === 'determined' ? 4 : 0;
     g.strokeStyle = '#b48a45'; g.lineWidth = 5; g.lineCap = 'round';
@@ -111,10 +111,16 @@
     const c = cur; if (!c) return; cur = null;
     c.canvas.classList.remove('on'); c.canvas.hidden = true; c.done();
   }
-  Sc.tap = function (x, y){
+  // a tap on the screen (CSS pixels): the skip button, else the next line or shot
+  Sc.tapAt = function (cx, cy){
     const c = cur; if (!c) return false;
-    // the skip button, top right
-    if (c.skip && x > W - 120 && y < 60){ finish(); return true; }
+    const r = c.skipCss;
+    if (c.skip && r && cx >= r.x && cx <= r.x + r.w && cy >= r.y - 10 && cy <= r.y + r.h + 10){ finish(); return true; }
+    return Sc.next();
+  };
+  Sc.skip = function (){ if (cur) finish(); };
+  Sc.next = function (){
+    const c = cur; if (!c) return false;
     const shot = c.shots[c.i], lines = shot.lines || [], el = (performance.now() - c.lt0) / 1000, full = lineLen(lines[c.line]) / 38;
     if (lines[c.line] && el < full){ c.lt0 -= full * 1000; return true; } // show the whole line first
     if (c.line < lines.length - 1){ c.line++; c.lt0 = performance.now(); M.sfx('tap'); return true; }
@@ -125,37 +131,58 @@
     return true;
   };
   const lineLen = l => l ? l.text.length : 0;
+  // Wide screens: the 960 x 540 stage, letterboxed, text inside it. Tall phones: the picture a little larger than the
+  // width (the sides cropped), a dimmed copy behind it, and the text in a bigger box below the picture.
   function frame(){
     const c = cur; if (!c) return;
     const g = c.g, cv = c.canvas, dpr = Math.min(2, root.devicePixelRatio || 1);
     const cw = cv.clientWidth || W, ch = cv.clientHeight || H;
     if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)){ cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); }
-    const k = Math.min(cv.width / W, cv.height / H), ox = (cv.width - W * k) / 2, oy = (cv.height - H * k) / 2;
-    c.view = { k, ox, oy, dpr };
+    const shot = c.shots[c.i], t = (performance.now() - c.t0) / 1000, line = shot.lines && shot.lines[c.line], el = (performance.now() - c.lt0) / 1000;
+    const tall = ch > cw * 1.15;
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height);
-    g.setTransform(k, 0, 0, k, ox, oy);
-    g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip();
-    const shot = c.shots[c.i], t = (performance.now() - c.t0) / 1000;
-    try { shot.draw(g, t, shot); } catch (e) { console.warn(e); }
-    // fade in from black at each new shot
-    if (t < 0.5){ g.fillStyle = 'rgba(0,0,0,' + (1 - t / 0.5) + ')'; g.fillRect(0, 0, W, H); }
-    textBox(g, shot.lines && shot.lines[c.line], (performance.now() - c.lt0) / 1000, t);
-    if (c.skip){ g.fillStyle = 'rgba(0,0,0,0.35)'; roundRect(g, W - 108, 14, 92, 34, 17); g.fill(); g.fillStyle = '#fff'; g.font = '600 16px Geist, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('Skip \u25B8\u25B8', W - 62, 37); }
-    g.restore();
+    const paintAt = (k, ox, oy) => {
+      g.setTransform(k, 0, 0, k, ox, oy);
+      g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip();
+      try { shot.draw(g, t, shot); } catch (e) { console.warn(e); }
+      if (t < 0.5){ g.fillStyle = 'rgba(0,0,0,' + (1 - t / 0.5) + ')'; g.fillRect(0, 0, W, H); }
+      g.restore();
+    };
+    if (!tall){
+      const k = Math.min(cv.width / W, cv.height / H), ox = (cv.width - W * k) / 2, oy = (cv.height - H * k) / 2;
+      paintAt(k, ox, oy);
+      g.setTransform(k, 0, 0, k, ox, oy);
+      textBox(g, line, el, t, { x: 40, y: H - 118, w: W - 80, h: 100, f: 1 });
+      skipButton(g, W - 108, 14, 1);
+      c.skipCss = { x: (ox + (W - 108) * k) / dpr, y: (oy + 14 * k) / dpr, w: 92 * k / dpr, h: 34 * k / dpr };
+    } else {
+      const kb = cv.height / H; paintAt(kb, (cv.width - W * kb) / 2, 0); // the backdrop
+      g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(10,6,20,0.62)'; g.fillRect(0, 0, cv.width, cv.height);
+      const k = cv.width / W * 1.45, picH = H * k, oy = Math.max(60 * dpr, (cv.height - picH - 230 * dpr) * 0.42);
+      paintAt(k, (cv.width - W * k) / 2, oy);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const top = (oy + picH) / dpr + 18;
+      textBox(g, line, el, t, { x: 14, y: Math.min(top, ch - 190), w: cw - 28, h: 170, f: 0.82 });
+      skipButton(g, cw - 104, 14, 1);
+      c.skipCss = { x: cw - 104, y: 14, w: 92, h: 34 };
+    }
     requestAnimationFrame(frame);
   }
-  Sc.toStage = function (cx, cy){ const c = cur; if (!c || !c.view) return [cx, cy]; const v = c.view; return [(cx * v.dpr - v.ox) / v.k, (cy * v.dpr - v.oy) / v.k]; };
+  function skipButton(g, x, y){
+    if (!cur || !cur.skip) return;
+    g.fillStyle = 'rgba(0,0,0,0.35)'; roundRect(g, x, y, 92, 34, 17); g.fill(); g.fillStyle = '#fff'; g.font = '600 16px Geist, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('Skip \u25B8\u25B8', x + 46, y + 23);
+  }
   function roundRect(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
-  function textBox(g, line, el, t){
+  function textBox(g, line, el, t, b){
     if (!line) return;
-    const n = Math.min(line.text.length, Math.floor(el * 38)), text = line.text.slice(0, n);
-    const x = 40, y = H - 150, w = W - 80, h = 122;
-    g.fillStyle = 'rgba(255,250,240,0.94)'; roundRect(g, x, y, w, h, 18); g.fill();
-    g.strokeStyle = '#e8a0b4'; g.lineWidth = 4; roundRect(g, x + 4, y + 4, w - 8, h - 8, 14); g.stroke();
-    if (line.who){ g.fillStyle = '#ff7aa2'; roundRect(g, x + 26, y - 18, Math.max(110, line.who.length * 13 + 36), 36, 18); g.fill(); g.fillStyle = '#fff'; g.font = '700 19px Geist, system-ui, sans-serif'; g.textAlign = 'left'; g.fillText(line.who, x + 44, y + 7); }
-    g.fillStyle = '#4a3540'; g.font = (line.big ? '600 30px' : '500 24px') + ' Geist, system-ui, sans-serif'; g.textAlign = 'left';
-    wrap(g, text, x + 34, y + (line.who ? 52 : 46), w - 68, line.big ? 38 : 32);
-    if (n >= line.text.length && Math.sin(t * 6) > 0){ g.fillStyle = '#ff7aa2'; g.beginPath(); g.moveTo(x + w - 40, y + h - 30); g.lineTo(x + w - 26, y + h - 30); g.lineTo(x + w - 33, y + h - 20); g.fill(); }
+    const n = Math.min(line.text.length, Math.floor(el * 38)), text = line.text.slice(0, n), f = b.f;
+    const { x, y, w, h } = b;
+    g.fillStyle = 'rgba(255,250,240,0.95)'; roundRect(g, x, y, w, h, 18 * f); g.fill();
+    g.strokeStyle = '#e8a0b4'; g.lineWidth = 4 * f; roundRect(g, x + 4 * f, y + 4 * f, w - 8 * f, h - 8 * f, 14 * f); g.stroke();
+    if (line.who){ g.font = '700 ' + Math.round(19 * f) + 'px Geist, system-ui, sans-serif'; const tw = g.measureText(line.who).width; g.fillStyle = '#ff7aa2'; roundRect(g, x + 22 * f, y - 16 * f, tw + 36 * f, 32 * f, 16 * f); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText(line.who, x + 40 * f, y + 6 * f); }
+    g.fillStyle = '#4a3540'; g.font = (line.big ? '600 ' + Math.round(30 * f) : '500 ' + Math.round(24 * f)) + 'px Geist, system-ui, sans-serif'; g.textAlign = 'left';
+    wrap(g, text, x + 28 * f, y + (line.who ? 48 : 42) * f, w - 56 * f, (line.big ? 36 : 30) * f);
+    if (n >= line.text.length && Math.sin(t * 6) > 0){ g.fillStyle = '#ff7aa2'; g.beginPath(); g.moveTo(x + w - 40 * f, y + h - 28 * f); g.lineTo(x + w - 26 * f, y + h - 28 * f); g.lineTo(x + w - 33 * f, y + h - 18 * f); g.fill(); }
   }
   function wrap(g, text, x, y, maxW, lh){
     const words = text.split(' '); let line = '', yy = y;
@@ -177,25 +204,24 @@
     const bridge = g => { g.fillStyle = '#3b3550'; g.beginPath(); g.moveTo(560, 260); g.lineTo(W, 240); g.lineTo(W, 420); g.lineTo(560, 420); g.closePath(); g.fill(); g.fillStyle = '#1e1a2c'; g.beginPath(); g.ellipse(780, 420, 170, 140, 0, Math.PI, 0); g.fill(); };
     const ground = g => { g.fillStyle = '#3f4a46'; g.fillRect(0, 390, W, H - 390); g.fillStyle = '#4a5752'; for (let i = 0; i < 30; i++) g.fillRect((i * 67) % W, 400 + (i * 29) % 120, 18, 3); };
     const box = (g, t, shiver) => {
-      const bx = 480, by = 320;
+      const bx = 480, by = 200;
       g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(bx, by + 150, 260, 26, 0, 0, 7); g.fill();
       g.fillStyle = '#b07a48'; g.fillRect(bx - 230, by + 40, 460, 110); g.fillStyle = '#9a6a3e'; g.fillRect(bx - 230, by + 40, 460, 14);
       g.fillStyle = '#c48a55'; g.beginPath(); g.moveTo(bx - 230, by + 40); g.lineTo(bx - 280, by - 10); g.lineTo(bx - 180, by + 40); g.fill(); g.beginPath(); g.moveTo(bx + 230, by + 40); g.lineTo(bx + 290, by + 4); g.lineTo(bx + 190, by + 40); g.fill();
       for (let i = 0; i < 5; i++){ const j = shiver ? Math.sin(t * 40 + i * 2) * 2 : 0; sprite(g, at(i, Math.floor(t * 1.5 + i) % 3 === 2 ? 2 : 0), bx - 180 + i * 90 + j, by + 72 + Math.sin(t * 2 + i) * 2, 120); }
       g.fillStyle = '#b07a48'; g.fillRect(bx - 230, by + 92, 460, 58);
-      g.fillStyle = '#7a5232'; g.font = '700 22px Geist, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('FREE  :(', bx, by + 130);
       // drips
       g.fillStyle = 'rgba(190,220,255,0.7)'; for (let i = 0; i < 6; i++){ const y = (t * 120 + i * 50) % 160; g.fillRect(bx - 200 + i * 80, by - 120 + y, 3, 8); }
     };
     return [
-      { music: 'opening', draw(g, t){ nightSky(g); bokeh(g, t, ['#ffd27a', '#ff9fb5', '#9fc7ff']); city(g, t); bridge(g); ground(g); const x = -40 + t * 70; sprite(g, kid(t), Math.min(x, 520), 440, 96); rain(g, t, 160, 0.45); },
+      { music: 'opening', draw(g, t){ nightSky(g); bokeh(g, t, ['#ffd27a', '#ff9fb5', '#9fc7ff']); city(g, t); bridge(g); ground(g); const x = -40 + t * 70; sprite(g, kid(t), Math.min(x, 520), 400, 96); rain(g, t, 160, 0.45); },
         lines: [{ text: 'It was the coldest, wettest night of the year.' }, { text: name + ' was walking home along the river, hood up, thinking about nothing much.' }] },
       { draw(g, t){ sky(g, ['#141a30', '#1e2340']); bokeh(g, t * 0.5, ['#ffd27a', '#9fc7ff']); g.fillStyle = '#1e1a2c'; g.fillRect(0, 0, W, 120); box(g, t, true); rain(g, t, 60, 0.25); },
         lines: [{ text: 'Then, from under the old bridge, came the tiniest sound.' }, { text: '...squeak.', big: true }] },
-      { draw(g, t){ sky(g, ['#1b2340', '#33305c']); bokeh(g, t, ['#ffd27a', '#ff9fb5']); Sc.portrait(g, 300, 250, 1.05, 'sad', t); rain(g, t, 90, 0.3); for (let i = 0; i < 5; i++) sprite(g, at(i, 0), 640 + (i % 3) * 90, 330 + Math.floor(i / 3) * 110, 110); },
+      { draw(g, t){ sky(g, ['#1b2340', '#33305c']); bokeh(g, t, ['#ffd27a', '#ff9fb5']); Sc.portrait(g, 300, 250, 1.05, 'sad', t); rain(g, t, 90, 0.3); for (let i = 0; i < 5; i++) sprite(g, at(i, 0), 640 + (i % 3) * 90, 250 + Math.floor(i / 3) * 110, 110); },
         lines: [{ who: name, text: 'Oh no. Oh no no no.' }, { who: name, text: 'Who left you all out here in the rain?' }] },
       ...[['otter', 'This one hadn\u2019t eaten in days.'], ['hippo', 'This one was so hungry it had tried to eat the box.'], ['monkey', 'This one had a little cough, and a little fever.'], ['duck', 'This one was covered head to feet in mud.'], ['bear', 'And this one was the loneliest of all. It just wanted a hug.']].map(([sp, text], n) => ({
-        draw(g, t){ sky(g, ['#252a4a', '#3d3a6a']); bokeh(g, t, ['#ffd27a', '#ff9fb5', '#9fc7ff']); const i = starters.findIndex(a => a.sp === sp); const s = 260 + Math.sin(t * 2) * 4; g.fillStyle = 'rgba(255,240,220,0.12)'; g.beginPath(); g.arc(W / 2, 250, 170, 0, 7); g.fill(); sprite(g, at(i < 0 ? n : i, Math.floor(t * 2) % 5 === 4 ? 2 : 0), W / 2, 380, s); rain(g, t, 50, 0.2); },
+        draw(g, t){ sky(g, ['#252a4a', '#3d3a6a']); bokeh(g, t, ['#ffd27a', '#ff9fb5', '#9fc7ff']); const i = starters.findIndex(a => a.sp === sp); const s = 260 + Math.sin(t * 2) * 4; g.fillStyle = 'rgba(255,240,220,0.12)'; g.beginPath(); g.arc(W / 2, 270, 170, 0, 7); g.fill(); sprite(g, at(i < 0 ? n : i, Math.floor(t * 2) % 5 === 4 ? 2 : 0), W / 2, 400, s); rain(g, t, 50, 0.2); },
         lines: [{ text }] })),
       { music: 'opening', draw(g, t){ sky(g, ['#2c3561', '#5a4a7a', '#8a6a8a']); bokeh(g, t, ['#ffd27a', '#ffb3c6']); Sc.portrait(g, 480, 250, 1.1, 'determined', t); rain(g, t, Math.max(0, 80 - t * 20), 0.25); },
         lines: [{ who: name, text: 'Okay. Okay. Don\u2019t worry, little ones.' }, { who: name, text: 'You\u2019re coming home with me.' }, { who: name, text: 'And not just you. Every little animal who needs help, anywhere...' }, { who: name, text: 'I\u2019m going to make a zoo. A real home, for all of you.', big: true }] },
@@ -207,7 +233,7 @@
           hills(g, 330, '#9ed98c', 18, 0.5); hills(g, 380, '#7cc36a', 14, 2);
           // the little house on the hill
           g.save(); g.translate(640, 300); g.fillStyle = '#fbe7c6'; g.fillRect(0, 0, 90, 60); g.fillStyle = '#e36d6d'; g.beginPath(); g.moveTo(-12, 2); g.lineTo(45, -38); g.lineTo(102, 2); g.fill(); g.fillStyle = '#a8683f'; g.fillRect(36, 26, 18, 34); g.fillStyle = '#bfe7ff'; g.fillRect(10, 16, 16, 14); g.fillRect(64, 16, 16, 14); g.restore();
-          for (let i = 0; i < 5; i++) sprite(g, at(i, 0), 200 + i * 130, 470 - Math.abs(Math.sin(t * 3 + i)) * 26, 110);
+          for (let i = 0; i < 5; i++) sprite(g, at(i, 0), 220 + i * 130, 410 - Math.abs(Math.sin(t * 3 + i)) * 26, 100);
           sparkles(g, t, W / 2, 200, 40, 360);
           const k = Math.min(1, Math.max(0, (t - 1) / 1.2));
           g.save(); g.globalAlpha = k; g.translate(W / 2, 140); g.scale(0.9 + 0.1 * k, 0.9 + 0.1 * k);
@@ -228,9 +254,9 @@
       const bg = g.createRadialGradient(W / 2, 260, 20, W / 2, 260, 520); bg.addColorStop(0, '#5b3a7a'); bg.addColorStop(1, '#1b1630'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
       sparkles(g, t, W / 2, 250, 50, 330, '#ffe9a8');
       const flip = t < 3.6 ? Math.floor(t * (2 + t * 2.2)) % 2 : 2;
-      if (t < 0.8) sprite(g, from, W / 2, 380, 300);
-      else if (flip < 2) sprite(g, flip ? tw : fw, W / 2, 380, 300);
-      else { sprite(g, to, W / 2, 380, 300 + Math.max(0, 1 - (t - 3.6) * 3) * 30); if (t < 4.2){ g.fillStyle = 'rgba(255,255,255,' + (1 - (t - 3.6) / 0.6) + ')'; g.fillRect(0, 0, W, H); } }
+      if (t < 0.8) sprite(g, from, W / 2, 400, 300);
+      else if (flip < 2) sprite(g, flip ? tw : fw, W / 2, 400, 300);
+      else { sprite(g, to, W / 2, 400, 300 + Math.max(0, 1 - (t - 3.6) * 3) * 30); if (t < 4.2){ g.fillStyle = 'rgba(255,255,255,' + (1 - (t - 3.6) / 0.6) + ')'; g.fillRect(0, 0, W, H); } }
     }, lines: [{ text: 'Huh? ' + who + ' is...' }, { text: who + ' is growing up!', big: true },
       { text: who + ' became a ' + e.to + '!' }, { text: e.stage === 1 ? 'It\u2019s going through a bit of a phase. Teens are moody: extra playtime helps.' : 'All grown up, and grown-ups can pair up in a love nest.' }] }];
   };

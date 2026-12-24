@@ -64,7 +64,7 @@ test('the admin can open it; files are private and only the listed ones are serv
   }
   for (const bad of ['/zoo/nope.js', '/zoo/..%2Fserver%2Fdb.js', '/zoo/%2e%2e/package.json', '/zoo/index.htm']) assert.equal((await admin.get(bad, 'text/html')).status, 404, bad);
   const s = await admin.json('/api/zoo/state');
-  assert.equal(s.status, 200); assert.equal(s.admin, true); assert.equal(s.keeper, 'boss');
+  assert.equal(s.status, 200); assert.equal(s.admin, true); assert.equal(s.keeper, 'Boss', 'the username, capitalised');
   assert.equal(s.state.animals.length, 5); assert.equal(s.board.length, 2);
 });
 

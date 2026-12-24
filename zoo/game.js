@@ -151,7 +151,9 @@
     // the camera follows the keeper in the yard; the house fits the screen
     const cw = world.width, ch = world.height;
     if (view === 'yard'){
-      cam.s = Math.max(2, Math.round(Math.min(cw / (22 * T), ch / (14 * T))));
+      // about 18 tiles across on a wide screen, 12 on a phone held upright
+      const across = ch > cw * 1.15 ? 12 : 18;
+      cam.s = Math.max(2, Math.round(Math.min(cw / (across * T), ch / (11 * T))));
       const vw = cw / cam.s, vh = ch / cam.s, Y = A.YARD;
       cam.x = Math.max(0, Math.min(Y.w * T - vw, me.x - vw / 2)); cam.y = Math.max(0, Math.min(Y.h * T - vh, me.y - vh / 2));
       if (vw > Y.w * T) cam.x = (Y.w * T - vw) / 2; if (vh > Y.h * T) cam.y = (Y.h * T - vh) / 2;
@@ -256,8 +258,8 @@
   }
   world.addEventListener('pointerup', onTap);
   world.addEventListener('pointermove', e => { if (deco && view === 'house'){ const [wx, wy] = toWorld(e), d = pickDef(); if (d) deco.hover = { d, x: Math.floor(wx / T), y: Math.floor(wy / T) }; } });
-  sceneCv.addEventListener('pointerup', e => { M.unlock(); const [x, y] = Sc.toStage(e.clientX, e.clientY); Sc.tap(x, y); });
-  addEventListener('keydown', e => { if (Sc.active() && (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape')){ e.preventDefault(); Sc.tap(e.key === 'Escape' ? Sc.W - 50 : 10, e.key === 'Escape' ? 20 : 300); } else if (e.key === 'Escape') closePanel(); });
+  sceneCv.addEventListener('pointerup', e => { M.unlock(); Sc.tapAt(e.clientX, e.clientY); });
+  addEventListener('keydown', e => { if (Sc.active() && (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape')){ e.preventDefault(); if (e.key === 'Escape') Sc.skip(); else Sc.next(); } else if (e.key === 'Escape') closePanel(); });
 
   function go(where){
     view = where; me.path = [];

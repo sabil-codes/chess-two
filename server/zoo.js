@@ -33,7 +33,7 @@ function zooRouter(db, opts = {}){
   }
   // not allowed: carry on as if this router were not here, so the answer is the site's usual 404
   const gate = (req, res, next) => allowed(req) ? next() : next('router');
-  const keeperOf = u => { const row = grant(u.id); return (row && row.keeper_name) || u.username; };
+  const keeperOf = u => { const row = grant(u.id), n = (row && row.keeper_name) || u.username; return n.charAt(0).toUpperCase() + n.slice(1); };
 
   function load(u, t){
     const row = db.prepare('SELECT state FROM zoo_saves WHERE user_id = ?').get(u.id);
