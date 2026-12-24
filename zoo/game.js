@@ -6,6 +6,8 @@
   const $ = s => document.querySelector(s);
   const world = $('#world'), g = world.getContext('2d'), sceneCv = $('#scene');
   let S = null, keeper = 'Keeper', admin = false, board = [], view = 'yard', last = performance.now(), busy = false, ready = false;
+  // the tune of where the keeper is: everything that hands the sound back to the place calls this
+  const placeTune = (where = view) => M.play(where === 'house' ? 'house' : 'yard');
   const me = { x: 7.5 * T, y: 8.5 * T, dir: 'down', path: [], moving: false, after: null, step: 0 };
   const pets = new Map(); // id -> where the animal is on screen (the page's own; the server does not know)
   let deco = null; // decorating: {pick: item id or {uid}, moving}
@@ -57,7 +59,7 @@
     busy = false;
     const j = await api('/api/zoo/act', { type: 'seen' }).catch(() => null);
     if (j) take(j);
-    M.play(view === 'house' ? 'house' : 'yard');
+    placeTune();
   }
   async function scene(shots){ closePanel(); await Sc.play(sceneCv, shots); }
 
@@ -267,7 +269,7 @@
     if (where === 'house'){ me.x = (Z.ROOM.w / 2) * T; me.y = (Z.ROOM.h - 0.5) * T; me.dir = 'up'; }
     else { const D = A.YARD.door; me.x = (D.x + 0.5) * T; me.y = (D.y + 0.7) * T; me.dir = 'down'; endDeco(); }
     $('#placeLabel').textContent = where === 'house' ? 'Decorate' : 'Go inside';
-    M.sfx('open'); M.play(where === 'house' ? 'house' : 'yard');
+    M.sfx('open'); placeTune(where);
   }
   $('#placeBtn').addEventListener('click', () => { M.unlock(); if (view === 'yard') go('house'); else if (deco) endDeco(); else startDeco(); });
 
@@ -418,7 +420,7 @@
         ${st.finished ? '<p>Every chapter is done. The zoo is yours: keep rescuing, raising and decorating.</p>' : `<ol class="steps">${st.steps.map((s, i) => `<li class="${i < st.step ? 'done' : i === st.step ? 'now' : ''}">${esc(s)}</li>`).join('')}</ol><p class="muted">The story is a guide. You can do anything else at any time.</p>`}
         <h3>Chapters</h3><ol class="steps">${Z.ARCS.map((a, i) => `<li class="${st.done.includes(a.id) ? 'done' : i === st.chapter - 1 ? 'now' : ''}">${esc(a.name)}</li>`).join('')}</ol>
         <div class="chips"><button class="btn" id="replay">&#127916; Watch the opening again</button></div>`, 'story');
-      $('#replay').onclick = async () => { await scene(Sc.opening(keeper, openingCast())); M.play(view === 'house' ? 'house' : 'yard'); };
+      $('#replay').onclick = async () => { await scene(Sc.opening(keeper, openingCast())); placeTune(); };
     },
     menu(){
       const giftDay = S.gift === Z.dayOf(serverNow());
@@ -432,7 +434,7 @@
           <div id="who" class="list" style="margin-top:10px"></div>
           <h3>Test time</h3><div class="chips"><button class="btn sm" data-skip="1">+1 hour</button><button class="btn sm" data-skip="6">+6 hours</button><button class="btn sm" data-skip="24">+1 day</button><button class="btn sm warn" data-skip="72">+3 days</button></div><p class="muted">Moves your own zoo forward in time to test growing up, hatching and neglect.</p>` : ''}`, 'menu');
       $('#gift').onclick = async () => { const r = await act({ type: 'gift' }, true); if (r){ M.sfx('coin'); toast('+' + r.hearts + ' hearts' + (r.streak > 1 ? ', ' + r.streak + ' days in a row!' : '!')); PANELS.menu(); } };
-      $('#snd').onclick = () => { M.setMuted(!M.muted()); if (!M.muted()) M.play(view === 'house' ? 'house' : 'yard'); PANELS.menu(); };
+      $('#snd').onclick = () => { M.setMuted(!M.muted()); if (!M.muted()) placeTune(); PANELS.menu(); };
       $('#book2').onclick = () => PANELS.book();
       if (admin){
         const who = async () => { try { const j = await api('/api/zoo/access'); $('#who').innerHTML = j.people.map(p => `<div class="row"><span class="t"><b>${esc(p.username)}</b><span>${esc(p.keeper_name || '')}</span></span><button class="btn sm warn" data-rm="${p.user_id}">Remove</button></div>`).join('') || '<p class="muted">Nobody else has it yet.</p>'; document.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { try { await api('/api/zoo/access/remove', { user_id: +b.dataset.rm }); who(); } catch (e) { toast(e.message); } }); } catch (e) { toast(e.message); } };
@@ -472,7 +474,7 @@
       const r = await api('/api/zoo/act', { type: 'seen', scene: 'opening' }).catch(() => null); if (r) take(r);
       toast('Tap an animal to look after it. Your first job is at the top.');
     } else {
-      document.addEventListener('pointerup', () => M.play(view === 'house' ? 'house' : 'yard'), { once: true });
+      document.addEventListener('pointerup', () => placeTune(), { once: true });
       if (S.gift !== Z.dayOf(serverNow())) setTimeout(() => toast('Today\u2019s gift is waiting in the menu \u2630'), 1200);
     }
     await events();

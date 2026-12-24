@@ -580,3 +580,8 @@ Where this differs from the notes above, this holds. The 4.15 rules for the play
 - A browser without H.264, a video that fails, a load with nothing new for 20 seconds, or one that stalls 6 seconds while playing get the live canvas from the same second, drawn on a steady grid of 30 a second. No grain over the video: that layer cost more than the video.
 - **The Films section**: `/films` (site/films.html, films.js, films.css, posters in site/films/) shows both films as the centre of their own cards, and the menu has a Films group. Story mode keeps its two buttons on the map.
 - **After any change to a film** (film.js, places.js, men.js or its art), make its three videos again: `npm i --prefix /tmp/fv @napi-rs/canvas`, then for each cut `node tools/films/video.mjs /tmp/fv <film> site/<film>/film-wide.mp4 1920 1080 60 26 4M` (small: `1280 720 60 27 2M`, tall: `720 1280 60 27 2M`); ffmpeg is needed. It writes `film-video.json`; test/films-video.test.js fails while a video is older than its film.
+
+## Private zoo (zoo/, server/zoo.js)
+- A side game only the admin and the accounts in zoo_access can see; everyone else gets the site's own 404. Nothing public may mention it, and test/zoo.test.js checks that it stays invisible.
+- Rules in zoo/sim.js (pure, seeded, every action through `act`, old saves brought up to date by `upgrade`), art in code (zoo/sprites.js, keeper.js), sine-only music (zoo/music*.js), painted portraits by look (zoo/portraits.js, tools/zoo/).
+- Every new zoo file needs its line in FILES in server/zoo.js and in zoo/index.html. Keep the keeper's real name out of the repo: the title's name comes from zoo_access.keeper_name.
