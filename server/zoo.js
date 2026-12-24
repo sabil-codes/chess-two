@@ -2,6 +2,7 @@
 // admin lets in can see any of it. For everyone else every address here answers exactly as an address that does not
 // exist (the 8-bit 404 page, or the API's JSON 404), and no page, menu or script on the site mentions it.
 //   GET  /zoo, /zoo/<file>              the game's files (zoo/), never kept by anything in between
+//   GET  /zoo/all.js, /zoo/all.css      all of the page's scripts, and all of its styles, in one go
 //   GET  /zoo/home.webmanifest         what a phone's home screen needs to know, with its icons inside (zoo/home.js)
 //   GET  /api/zoo/state                 {state, board, keeper, admin, now}: the saved zoo, moved on to now
 //   POST /api/zoo/act {type, ...}       one thing the keeper does (zoo/sim.js act); answers {ok, error?, said?, state, ...}
@@ -22,6 +23,7 @@ const path = require('node:path');
 const express = require('express');
 const { tx } = require('./db.js');
 const { csp } = require('./assets.js');
+const zlib = require('node:zlib');
 const Z = require('../zoo/sim.js');
 const Home = require('../zoo/home.js'); // polish: the icon and the manifest for a home screen
 
@@ -81,6 +83,28 @@ const FILES = {
 const TITLE_NAME = 'Hanan'; // whose zoo it is, unless the admin gave this account another name
 const PRIVATE = 'private, no-store';
 
+// The page as a phone gets it: its fifty scripts and styles in two files, /zoo/all.js and /zoo/all.css, in the page's own order.
+// Nothing here may be kept between visits, so without this every visit would wait for each of them again. zoo/index.html stays
+// the one list, and every file still answers at its own address.
+const TAG = { js: /<script src="\/zoo\/([\w.-]+)" defer><\/script>\n?/g, css: /<link rel="stylesheet" href="\/zoo\/([\w.-]+)">\n?/g };
+let made = { stamp: '' };
+function whole(){
+  const stamp = ['index.html', ...Object.keys(FILES)].map(f => { try { return fs.statSync(path.join(DIR, f)).mtimeMs; } catch (e) { return 0; } }).join();
+  if (made.stamp === stamp) return made;
+  const html = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8'), names = kind => [...html.matchAll(TAG[kind])].map(m => m[1]).filter(f => Object.prototype.hasOwnProperty.call(FILES, f));
+  const join = (kind, glue) => { const text = names(kind).map(f => fs.readFileSync(path.join(DIR, f), 'utf8')).join(glue); return { text, br: null, gzip: null }; };
+  let first = { js: '<script src="/zoo/all.js" defer></script>\n', css: '<link rel="stylesheet" href="/zoo/all.css">\n' }, page = html;
+  for (const kind of ['js', 'css']) page = page.replace(TAG[kind], () => { const x = first[kind]; first[kind] = ''; return x; });
+  return made = { stamp, page, js: join('js', '\n;\n'), css: join('css', '\n') };
+}
+const PACK = { br: t => zlib.brotliCompressSync(t, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 6, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: t.length } }), gzip: t => zlib.gzipSync(t) };
+// text, squeezed as the browser likes it; `kept` holds the squeezed copies of the two big ones
+function sendText(req, res, text, kept = {}){
+  const enc = req.acceptsEncodings('br') ? 'br' : req.acceptsEncodings('gzip') ? 'gzip' : null;
+  res.vary('Accept-Encoding'); if (!enc) return res.send(text);
+  res.set('Content-Encoding', enc).send(kept[enc] || (kept[enc] = PACK[enc](Buffer.from(text))));
+}
+
 function zooRouter(db, opts = {}){
   const now = opts.now || Date.now;
   const r = express.Router();
@@ -117,14 +141,18 @@ function zooRouter(db, opts = {}){
   r.get('/zoo/home.webmanifest', gate, (req, res) => {
     res.set({ 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': PRIVATE, 'X-Robots-Tag': 'noindex, nofollow' }).send(JSON.stringify(Home.manifest(keeperOf(req.user))));
   });
+  r.get(['/zoo/all.js', '/zoo/all.css'], gate, (req, res, next) => {
+    const kind = /\.css/i.test(req.path) ? 'css' : 'js'; let all; try { all = whole()[kind]; } catch (e) { return next('router'); }
+    res.set({ 'Content-Type': kind === 'css' ? FILES['zoo.css'] : JS, 'Cache-Control': PRIVATE, 'X-Robots-Tag': 'noindex, nofollow' });
+    sendText(req, res, all.text, all);
+  });
   r.get(['/zoo', '/zoo/', '/zoo/:file'], gate, (req, res, next) => {
     const name = req.params.file || 'index.html';
     if (!Object.prototype.hasOwnProperty.call(FILES, name)) return next('router');
-    let body; try { body = fs.readFileSync(path.join(DIR, name)); } catch (e) { return next('router'); }
-    if (name === 'index.html') body = Buffer.from(Home.page(body.toString('utf8'), keeperOf(req.user))); // polish
+    let body; try { body = name === 'index.html' ? Home.page(whole().page, keeperOf(req.user)) : fs.readFileSync(path.join(DIR, name), 'utf8'); } catch (e) { return next('router'); }
     res.set({ 'Content-Type': FILES[name], 'Cache-Control': PRIVATE, 'X-Robots-Tag': 'noindex, nofollow' });
-    if (name.endsWith('.html')) res.set('Content-Security-Policy', csp(body.toString('utf8')));
-    res.send(body);
+    if (name === 'index.html') res.set('Content-Security-Policy', csp(body));
+    sendText(req, res, body);
   });
 
   // the painted portraits (zoo/portraits.js): only names of this shape, only from zoo/art/

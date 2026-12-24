@@ -33,7 +33,7 @@ async function start(){
 }
 
 // every address of the game, as a page and as the API
-const ADDRS = [['GET', '/zoo', 'text/html'], ['GET', '/zoo/', 'text/html'], ['GET', '/zoo/game.js', '*/*'], ['GET', '/zoo/sim.js', '*/*'], ['GET', '/api/zoo/state'], ['POST', '/api/zoo/act', null, { type: 'gift' }], ['GET', '/api/zoo/access'], ['POST', '/api/zoo/access', null, { username: 'x' }]];
+const ADDRS = [['GET', '/zoo', 'text/html'], ['GET', '/zoo/', 'text/html'], ['GET', '/zoo/game.js', '*/*'], ['GET', '/zoo/sim.js', '*/*'], ['GET', '/zoo/all.js', '*/*'], ['GET', '/api/zoo/state'], ['POST', '/api/zoo/act', null, { type: 'gift' }], ['GET', '/api/zoo/access'], ['POST', '/api/zoo/access', null, { username: 'x' }]];
 const nowhere = ([m, u, acc]) => [m, u.startsWith('/api') ? '/api/nothing-here' : '/nothing-here' + (u.endsWith('.js') ? '.js' : ''), acc];
 
 test('for everyone it was not made for, every address answers exactly like one that does not exist', async () => {
@@ -64,7 +64,11 @@ test('the admin can open it; files are private and only the listed ones are serv
   assert.equal(page.status, 200);
   assert.match(page.headers.get('content-type'), /text\/html/);
   assert.equal(page.headers.get('cache-control'), 'private, no-store', 'nothing in between keeps it');
-  assert.match(page.text, /\/zoo\/game\.js/);
+  assert.match(page.text, /\/zoo\/all\.js/); assert.doesNotMatch(page.text, /\/zoo\/game\.js/);
+  // one file holds every script of the page, in its order, and one every style
+  const list = [...fs.readFileSync(path.join(ROOT, 'zoo', 'index.html'), 'utf8').matchAll(/(?:src|href)="\/zoo\/([\w.-]+)"/g)].map(m => m[1]), all = { js: await admin.get('/zoo/all.js', '*/*'), css: await admin.get('/zoo/all.css', '*/*') }; let at = { js: 0, css: 0 };
+  for (const f of list){ const k = f.endsWith('.css') ? 'css' : 'js', i = all[k].text.indexOf(fs.readFileSync(path.join(ROOT, 'zoo', f), 'utf8'), at[k]); assert.ok(i >= 0, f + ' is in, and in its place'); at[k] = i + 1; }
+  assert.ok(list.length > 45); assert.doesNotThrow(() => new Function(all.js.text)); assert.equal(all.js.headers.get('cache-control'), 'private, no-store'); assert.match(all.css.headers.get('content-type'), /css/);
   for (const f of ['sim.js', 'sprites.js', 'music.js', 'scenes.js', 'game.js', 'zoo.css']){
     const x = await admin.get('/zoo/' + f, '*/*'); assert.equal(x.status, 200, f); assert.equal(x.headers.get('cache-control'), 'private, no-store');
   }

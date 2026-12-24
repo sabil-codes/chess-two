@@ -100,7 +100,7 @@
 
   // ---------- the player ----------
   // A scene is a list of shots. Each shot: {draw(g, t, shot), lines: [{who, text}], music}. Tap moves the text on, then the shot.
-  let cur = null;
+  let cur = null, next = 0; // next: the frame asked for; there is never more than one, or films one after another would each add a loop
   Sc.active = () => !!cur;
   Sc.play = function (canvas, shots, opts = {}){
     return new Promise(done => {
@@ -143,7 +143,7 @@
   // Wide screens: the 960 x 540 stage, letterboxed, text inside it. Tall phones: the picture a little larger than the
   // width (the sides cropped), a dimmed copy behind it, and the text in a bigger box below the picture.
   function frame(){
-    const c = cur; if (!c) return;
+    root.cancelAnimationFrame(next); const c = cur; if (!c) return;
     const g = c.g, cv = c.canvas, dpr = Math.min(2, root.devicePixelRatio || 1);
     const cw = cv.clientWidth || W, ch = cv.clientHeight || H;
     if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)){ cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); }
@@ -163,8 +163,10 @@
     const k = tall ? cv.width / W * (shot.zoom || 1.45) : Math.min(cv.width / W, cv.height / H), boxH = 170 * big;
     const ox = (cv.width - W * k) / 2, oy = tall ? Math.max(60 * dpr, (cv.height - H * k - (boxH + 60) * dpr) * 0.42) : (cv.height - H * k) / 2;
     const picture = () => {
-      if (tall){ const kb = cv.height / H; paintAt(kb, (cv.width - W * kb) / 2, 0); // the backdrop
-        g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(10,6,20,0.62)'; g.fillRect(0, 0, cv.width, cv.height); }
+      if (tall){ // the backdrop, only where the picture will not cover it
+        const kb = cv.height / H, top = Math.ceil(oy) + 1, end = Math.floor(oy + H * k) - 1; g.save(); g.beginPath(); g.rect(0, 0, cv.width, top); g.rect(0, end, cv.width, cv.height - end); g.clip();
+        paintAt(kb, (cv.width - W * kb) / 2, 0);
+        g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(10,6,20,0.62)'; g.fillRect(0, 0, cv.width, cv.height); g.restore(); }
       paintAt(k, ox, oy); g.setTransform(1, 0, 0, 1, 0, 0);
     };
     if (still) melt(c, [c.i, c.line, t, cv.width, cv.height].join(), picture); else { c.now = null; picture(); }
@@ -180,7 +182,7 @@
       skipButton(g, cw - 104, 14, 1);
       c.skipCss = { x: cw - 104, y: 14, w: 92, h: 34 };
     }
-    requestAnimationFrame(frame);
+    next = root.requestAnimationFrame(frame);
   }
   // still pictures: painted once each, then shown; a new one melts in over the last
   function melt(c, key, picture){

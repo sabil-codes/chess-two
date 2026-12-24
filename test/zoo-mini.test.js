@@ -101,7 +101,7 @@ test('the server: the files are there for the admin only, and rounds are saved b
     const who = async admin => { const r = await fetch(base + '/api/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }), cookie = r.headers.get('set-cookie').split(';')[0], { id } = await r.json(); app.db.prepare('UPDATE users SET username = ?, is_guest = 0, is_admin = ? WHERE id = ?').run(admin ? 'boss' : 'someone', admin ? 1 : 0, id); return { get: u => fetch(base + u, { headers: { cookie } }), act: async b => (await fetch(base + '/api/zoo/act', { method: 'POST', headers: { cookie, origin: base, 'content-type': 'application/json' }, body: JSON.stringify(b) })).json() }; };
     const boss = await who(true), other = await who(false), page = await (await boss.get('/zoo')).text();
     for (const f of [...FILES, 'mini.css']){
-      const x = await boss.get('/zoo/' + f); assert.equal(x.status, 200, f); assert.equal(x.headers.get('cache-control'), 'private, no-store'); assert.match(page, new RegExp('/zoo/' + f.replace('.', '\\.')), f + ' is on the page');
+      const x = await boss.get('/zoo/' + f); assert.equal(x.status, 200, f); assert.equal(x.headers.get('cache-control'), 'private, no-store'); assert.match(fs.readFileSync(path.join(__dirname, '..', 'zoo', 'index.html'), 'utf8'), new RegExp('/zoo/' + f.replace('.', '\\.')), f + ' is on the page');
       const y = await other.get('/zoo/' + f), z = await other.get('/nothing-here' + path.extname(f)); assert.equal(y.status, 404, f); assert.equal(await y.text(), await z.text());
     }
     const s = (await (await boss.get('/api/zoo/state')).json()).state, id = s.animals[3].id;

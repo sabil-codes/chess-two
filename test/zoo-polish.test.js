@@ -58,7 +58,7 @@ test('the home screen: whoever was let in gets their own title and icons that ne
   assert.match(page.text, /<link rel="manifest" href="\/zoo\/home\.webmanifest" crossorigin="use-credentials">/);
   const touch = pixels(/rel="apple-touch-icon"[^>]*href="([^"]+)"/.exec(page.text)[1]); assert.deepEqual([touch.w, touch.h], [180, 180]);
   assert.ok(page.text.length < 20000); assert.equal((await boss('/zoo/home.js')).status, 404, 'the server\u2019s own file stays there');
-  for (const f of ['needs.js', 'settings.js', 'title.js', 'settings.css']){ assert.equal((await boss('/zoo/' + f)).status, 200, f); assert.ok(page.text.includes('/zoo/' + f), f); }
+  for (const f of ['needs.js', 'settings.js', 'title.js', 'settings.css']){ assert.equal((await boss('/zoo/' + f)).status, 200, f); assert.ok(fs.readFileSync(path.join(__dirname, '..', 'zoo', 'index.html'), 'utf8').includes('/zoo/' + f), f); }
 });
 
 // ---------- in the page ----------
