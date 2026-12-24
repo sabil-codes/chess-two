@@ -212,11 +212,16 @@
       for (let i = 0; i < 5; i++){ const k = ((o.t || 0) * 1.8 + i * 0.37) % 1; g.fillRect(rx + sgn * Math.round(k * 3 + (i % 3)), ry + Math.round(k * 5), 1, 2); }
     }
   };
-  // the old way to ask for the keeper (sprites.js: 16 x 24, step 0 to 2), still used by the cutscenes, in the new drawing
+  // the old way to ask for the keeper (sprites.js: 16 x 24, step 0 to 2), still used by the cutscenes, in the new drawing.
+  // The whole picture comes back, with `core` saying where the old 16 x 24 sits in it: ZooKeeper.put() draws the core at
+  // w x h with its left top at x, y, and lets tall hats and wide brims stick out of it.
   if (root && root.ZooArt && root.document) root.ZooArt.keeper = function (dir, step){
-    const id = 'old|' + dir + '|' + (step || 0) + '|' + (K.wearing ? K.wearing.key : ''); let c = kept.get(id);
-    if (!c){ c = document.createElement('canvas'); c.width = 16; c.height = 24; c.getContext('2d').drawImage(K.frame(dir || 'down', !step ? 'stand' : step === 1 ? 0 : 2, { outfit: K.wearing }), 8 - AX, 24 - AY); kept.set(id, c); }
+    const c = K.frame(dir || 'down', !step ? 'stand' : step === 1 ? 0 : 2, { outfit: K.wearing }); c.core = { x: AX - 8, y: AY - 24, w: 16, h: 24 };
     return c;
+  };
+  K.put = function (g, img, x, y, w, h){
+    const k = img.core; if (!k) return g.drawImage(img, x, y, w, h);
+    const sx = w / k.w, sy = h / k.h; g.drawImage(img, x - k.x * sx, y - k.y * sy, img.width * sx, img.height * sy);
   };
   K.INK = INK; K.AX = AX; K.AY = AY; K.W = W; K.H = H;
   K.parts = { HEAD, SHUT, BODY, LEGS, ARM, CAN, BOTTLE, TIPPED };

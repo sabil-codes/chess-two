@@ -110,7 +110,7 @@
   }
   P.open = function (){
     if (!H || !H.state() || H.away() || !H.quiet() || P.active()) return;
-    H.close(); PP.endDeco(); el.hidden = false; document.body.classList.add('photo-on'); size(); start(); M.sfx('open');
+    H.close(); PP.endDeco(); document.getElementById('toast').classList.remove('on'); el.hidden = false; document.body.classList.add('photo-on'); size(); start(); M.sfx('open');
     aim(H.me.x - W / 2, H.me.y - Hh / 2 - 8); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
   };
   P.close = function (){ if (!P.active()) return; cancelAnimationFrame(raf); el.hidden = true; mode = ''; shotOf = look = null; document.body.classList.remove('photo-on'); };

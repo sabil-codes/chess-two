@@ -13,7 +13,7 @@
   const lifted = (g, f) => { up = innerHeight > innerWidth * 1.15 ? 0 : LIFT; g.save(); g.translate(0, -up); try { f(); } finally { g.restore(); up = 0; } };
   const sky = (g, cols) => { K.sky(g, cols); g.fillStyle = cols[cols.length - 1]; g.fillRect(0, H - 1, W, D - H + 1); };
   const ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
-  const px = (g, img, x, y, h, flip) => { const w = h * img.width / img.height; g.save(); g.imageSmoothingEnabled = false; g.translate(Math.round(x), Math.round(y)); if (flip) g.scale(-1, 1); g.drawImage(img, -w / 2, -h, w, h); g.restore(); };
+  const px = (g, img, x, y, h, flip) => { const k = img.core || img, w = h * (k.w || k.width) / (k.h || k.height); g.save(); g.imageSmoothingEnabled = false; g.translate(Math.round(x), Math.round(y)); if (flip) g.scale(-1, 1); if (img.core) root.ZooKeeper.put(g, img, -w / 2, -h, w, h); else g.drawImage(img, -w / 2, -h, w, h); g.restore(); };
   const shadow = (g, x, y, r, a = 0.16) => oval(g, 'rgba(30,20,50,' + a + ')', x, y, r, r * 0.2);
   const bounce = (t, i, h) => Math.abs(Math.sin(t * 3 + i * 1.3)) * h;
 

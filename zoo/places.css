@@ -9,6 +9,15 @@
 #placesBar .fest span { min-width: 0; font-size: 13px; font-weight: 600; }
 #placesBar .fest b { display: block; font-size: 11px; color: var(--pink); }
 #placesBar [hidden] { display: none; }
+/* on a phone the holiday is one more round button, so the cupboard below keeps its own row */
+@media (max-width: 699px) {
+  #placesBar { flex-wrap: nowrap; }
+  #placesBar .fest { flex: 0 0 auto; position: relative; width: 46px; height: 46px; padding: 0; justify-content: center; border-radius: 50%; }
+  #placesBar .fest span { position: absolute; right: -5px; bottom: -5px; padding: 1px 5px; border-radius: 99px; background: var(--pink); color: #fff; font-size: 10px; line-height: 1.4; }
+  #placesBar .fest :is(b, u) { display: none; }
+}
+#placesBar .fest u { text-decoration: none; } #placesBar .fest s { display: none; text-decoration: none; }
+@media (max-width: 699px) { #placesBar .fest s { display: inline; } }
 .places { display: grid; gap: 10px; }
 .place { display: flex; align-items: center; gap: 12px; padding: 8px; background: #fff; border-radius: 18px; box-shadow: 0 3px 0 var(--line); text-align: left; width: 100%; min-height: 72px; }
 .place canvas { width: 92px; height: 60px; border-radius: 12px; image-rendering: pixelated; flex: 0 0 auto; background: #e8dde2; }

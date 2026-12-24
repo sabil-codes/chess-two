@@ -145,6 +145,7 @@
   Mi.open = function (petId){
     if (!el) return;
     if (run){ M.stop(); H.resume(); } // back from a game: its tune ends, the zoo's returns
+    const old = document.getElementById('toast'); if (old) old.classList.remove('on');
     stop(); el.hidden = false; document.body.classList.add('mini-on');
     const S = H.state(), pets = S.animals.filter(a => a.alive); chosen = pets.some(a => a.id === petId) ? petId : 0;
     if (!pets.length){ sheet('<div class="head"><h2>Games</h2><button class="x" data-shut>&times;</button></div><p>There is nobody to play with yet. The rescue board has someone who needs a home.</p>', 'pick').querySelector('[data-shut]').onclick = Mi.close; return; }

@@ -63,3 +63,13 @@ test('portraits are served to those let in, and are a plain missing page to ever
   for (const who of [other, anon]){ const x = await who('/zoo/art/otter-0.webp'), y = await who('/nothing/art/otter-0.webp'); assert.equal(x.status, 404); assert.equal((await x.text()).replace('/zoo/', '/nothing/'), await y.text()); assert.equal(x.headers.get('content-type'), y.headers.get('content-type')); }
   for (const f of ['keeper.js', 'portraits.js', 'art-list.js']) assert.equal((await boss('/zoo/' + f)).status, 200, f);
 });
+
+test('keeper: a picture with a core is put where the old 16 x 24 stood, whatever the hat sticks out', () => {
+  const seen = [], g = { drawImage: (...a) => seen.push(a.slice(1)) };
+  K.put(g, { width: K.W, height: K.H, core: { x: K.AX - 8, y: K.AY - 24, w: 16, h: 24 } }, 100, 200, 32, 48);
+  assert.deepEqual(seen[0], [100 - (K.AX - 8) * 2, 200 - (K.AY - 24) * 2, K.W * 2, K.H * 2], 'twice the size, feet and face where they were');
+  K.put(g, { width: 16, height: 24 }, 1, 2, 32, 48); assert.deepEqual(seen[1], [1, 2, 32, 48], 'a plain picture as before');
+  // (title.js only does so where keeper.js is missing, and then the picture has no core)
+  const bare = /drawImage\(\s*(?:root\.)?(?:Zoo)?A(?:rt)?\.keeper\(/;
+  for (const f of fs.readdirSync(path.join(__dirname, '../zoo')).filter(f => f.endsWith('.js') && f !== 'title.js')) assert.ok(!bare.test(fs.readFileSync(path.join(__dirname, '../zoo', f), 'utf8')), f + ' cuts tall hats off');
+});

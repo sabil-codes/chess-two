@@ -18,7 +18,7 @@
   U.get = k => s[k];
   U.system = () => !!asks.matches;
   U.calm = () => s.calm === null ? U.system() : s.calm;
-  U.big = () => [1, 1.15, 1.3][s.text];
+  U.big = () => (root.innerWidth < 360 ? [1, 1.08, 1.15] : [1, 1.15, 1.3])[s.text]; // the same steps as settings.css
   U.on = f => { heard.add(f); return () => heard.delete(f); };
   U.set = function (k, v){
     if (!Object.prototype.hasOwnProperty.call(FINE, k) || !FINE[k](v)) return false;

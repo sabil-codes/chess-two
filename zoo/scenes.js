@@ -9,7 +9,7 @@
   // ---------- painting helpers ----------
   function grad(g, y0, y1, stops){ const l = g.createLinearGradient(0, y0, 0, y1); stops.forEach((c, i) => l.addColorStop(i / (stops.length - 1), c)); return l; }
   function sky(g, stops){ g.fillStyle = grad(g, 0, H, stops); g.fillRect(0, 0, W, H); }
-  function sprite(g, img, x, y, size, alpha = 1){ g.save(); g.globalAlpha = alpha; g.imageSmoothingEnabled = false; g.drawImage(img, Math.round(x - size / 2), Math.round(y - size), size, size); g.restore(); }
+  function sprite(g, img, x, y, size, alpha = 1){ g.save(); g.globalAlpha = alpha; g.imageSmoothingEnabled = false; if (img.core) root.ZooKeeper.put(g, img, Math.round(x - size / 3), Math.round(y - size), size * 2 / 3, size); else g.drawImage(img, Math.round(x - size / 2), Math.round(y - size), size, size); g.restore(); }
   // a white silhouette of a picture (for the growing-up flash)
   function whiteOf(img){ const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height); return c; }
   function rain(g, t, n, alpha){

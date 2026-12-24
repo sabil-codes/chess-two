@@ -24,6 +24,8 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 
 /* larger text: whole panels grow, so nothing written for one of them has to know about it */
 html.zoo-text1 { --big: 1.15; } html.zoo-text2 { --big: 1.3; }
+@media (max-width: 359px) { html.zoo-text1 { --big: 1.08; } html.zoo-text2 { --big: 1.15; } } /* the smallest phones have no room for more */
+@media (max-width: 359px) { #placesBar { gap: 4px; } .ph-row { gap: 6px; } .ph-row .btn { padding-left: 12px; padding-right: 12px; font-size: 13px; } }
 :is(html.zoo-text1, html.zoo-text2) :is(body > :not(canvas, #mini, #title, #dock, #photo), #title .tcard, #mini .mini-info, #mini .panel, #photo header, #photo .ph-tools) { zoom: var(--big); }
 :is(html.zoo-text1, html.zoo-text2) .panel { max-height: min(calc(86vh / var(--big)), 820px); }
 :is(html.zoo-text1, html.zoo-text2) #toast { max-width: calc(100vw / var(--big) - 30px); }

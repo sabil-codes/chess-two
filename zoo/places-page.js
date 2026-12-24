@@ -140,7 +140,8 @@
     const s = G.state(), view = G.view(), f = PL.festView(s, G.now()), b = $('#festBtn');
     $('#mapBtn .dot').hidden = !PL.AREAS.some(a => PL.isOpen(s, a.id) && !s.places.seen[a.id]);
     $('#outBtn').hidden = !PL.canDecorate(view); $('#outBtn').classList.toggle('on', !!deco);
-    b.hidden = !f; if (f) b.innerHTML = `<i>${FEST_ICON[f.id]}</i><span><b>${esc(f.name)}</b>${f.done ? 'All done. Enjoy it!' : f.step + ' of ' + f.steps.length + ' done'}</span>`;
+    b.hidden = !f; if (f) b.innerHTML = `<i>${FEST_ICON[f.id]}</i><span><b>${esc(f.name)}</b><u>${f.done ? 'All done. Enjoy it!' : f.step + ' of ' + f.steps.length + ' done'}</u><s aria-hidden="true">${f.done ? '\u2713' : f.step + '/' + f.steps.length}</s></span>`;
+    if (f) b.setAttribute('aria-label', f.name + ', ' + (f.done ? 'all done' : f.step + ' of ' + f.steps.length + ' done'));
     now.at = -1;
   }
   U.refresh = refresh;
@@ -224,7 +225,7 @@
   // ---------- decorating outdoors ----------
   const picked = () => { if (!deco) return null; if (deco.moving){ const p = G.state().outdoor.placed.find(q => q.uid === deco.moving); return p ? PL.BY_OUT[p.item] : null; } return deco.pick ? PL.BY_OUT[deco.pick] : null; };
   function startDeco(){ if (!PL.canDecorate(G.view())) return; deco = { pick: null, moving: null, hover: null }; G.closePanel(); tray(); refresh(); G.toast('Pick something below, then tap where it goes. Tap a placed thing to move it or put it away.'); }
-  function endDeco(){ if (!deco) return; deco = null; $('#tray').hidden = true; refresh(); }
+  function endDeco(){ if (!deco) return; deco = null; $('#tray').hidden = true; $('#toast').classList.remove('on'); refresh(); }
   U.endDeco = endDeco;
   function tray(){
     const s = G.state(), t = $('#tray'), item = (html, on, f) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'item' + on; if (html) b.innerHTML = html; b.onclick = f; t.append(b); return b; };

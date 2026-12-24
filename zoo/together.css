@@ -37,7 +37,7 @@
 .ph-stage canvas { display: block; image-rendering: pixelated; border-radius: 6px; box-shadow: 0 4px 0 rgba(0,0,0,.14); touch-action: none; cursor: grab; } .ph-stage canvas:focus { outline: none; } .ph-stage canvas:focus-visible { outline: 3px solid var(--pink); }
 .ph-tools { width: min(620px, 100%); display: grid; gap: 8px; margin: auto 0; padding: 0 4px; } .ph-tools > * { min-width: 0; }
 .ph-row { display: flex; align-items: center; justify-content: space-around; gap: 10px; } .ph-row .btn { min-height: 46px; } .ph-row.small { min-height: 44px; justify-content: center; } .ph-row.small .btn { min-height: 40px; }
-.ph-shoot { width: 76px; height: 76px; border-radius: 50%; background: var(--pink); border: 6px solid #fff; box-shadow: 0 4px 0 rgba(0,0,0,.14); } .ph-shoot:active { transform: scale(.94); }
+.ph-shoot { flex: 0 0 auto; width: 76px; height: 76px; border-radius: 50%; background: var(--pink); border: 6px solid #fff; box-shadow: 0 4px 0 rgba(0,0,0,.14); } .ph-shoot:active { transform: scale(.94); }
 .ph-strip { display: flex; gap: 8px; overflow-x: auto; touch-action: pan-x; padding: 3px 2px 6px; } .ph-strip .chip { flex: 0 0 auto; min-height: 42px; } .ph-strip .chip.on { background: var(--pink2); box-shadow: 0 2px 0 var(--pink); }
 @media (min-width: 700px) { .ph-strip { flex-wrap: wrap; justify-content: center; overflow: visible; } }
 .ph-stick { flex: 0 0 50px; height: 50px; border-radius: 14px; background: #fff; box-shadow: 0 2px 0 var(--line); display: grid; place-items: center; } .ph-stick canvas { width: 32px; height: 32px; image-rendering: pixelated; }

@@ -334,7 +334,7 @@
   // ---------- decorating ----------
   function pickDef(){ if (!deco || !deco.pick) return null; if (deco.moving){ const p = S.decor.placed.find(q => q.uid === deco.moving); return p && Z.BY_DECOR[p.item]; } return Z.BY_DECOR[deco.pick]; }
   function startDeco(){ deco = { pick: null, moving: null, hover: null }; closePanel(); tray(); $('#placeBtn').classList.add('on'); toast('Pick something below, then tap where it goes. Tap a placed thing to move it or put it away.'); }
-  function endDeco(){ deco = null; $('#tray').hidden = true; $('#placeBtn').classList.remove('on'); }
+  function endDeco(){ if (!deco) return; deco = null; $('#tray').hidden = true; $('#placeBtn').classList.remove('on'); $('#toast').classList.remove('on'); }
   function tray(){
     const t = $('#tray'); t.hidden = false; t.innerHTML = '';
     const counts = {};

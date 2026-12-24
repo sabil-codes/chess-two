@@ -35,7 +35,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 /* sheets: the panels that slide up */
 #sheet { position: fixed; inset: 0; z-index: 10; background: rgba(60,30,45,.35); display: flex; align-items: flex-end; justify-content: center; }
 #sheet[hidden] { display: none; }
-.panel { width: min(560px, 100%); max-height: min(86vh, 820px); overflow-y: auto; background: var(--cream); border-radius: 26px 26px 0 0; padding: 18px 18px calc(env(safe-area-inset-bottom) + 20px); box-shadow: 0 -6px 30px rgba(0,0,0,.18); animation: up .22s ease-out; touch-action: pan-y; }
+.panel { width: min(560px, 100%); max-height: min(86vh, 820px); overflow-y: auto; background: linear-gradient(var(--cream), var(--cream)); /* a plain colour lets Chrome skip what is behind the round corners */ border-radius: 26px 26px 0 0; padding: 18px 18px calc(env(safe-area-inset-bottom) + 20px); box-shadow: 0 -6px 30px rgba(0,0,0,.18); animation: up .22s ease-out; touch-action: pan-y; }
 @media (min-width: 700px) { #sheet { align-items: center; } .panel { border-radius: 26px; padding-bottom: 22px; } }
 @keyframes up { from { transform: translateY(40px); opacity: 0; } }
 .panel h2 { margin: 0 0 4px; font-size: 22px; }
@@ -148,3 +148,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .th-clues { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; } .th-clues li { background: #fff; border-radius: 14px; padding: 8px 12px; font-size: 14px; }
 #panel .acts .th-act ~ .mini-pet { grid-column: auto; flex-direction: column; }
 .th-warm { background: #fff1d6; color: #a8661a; } .chip canvas { vertical-align: -4px; }
+
+@media (max-width: 699px) { #grant { flex-wrap: wrap; } #grant input { flex: 1 1 100%; } #grant .btn { flex: 1 1 auto; } }
+/* a phone held sideways: the decorating tray needs the room the buttons on the left take */
+@media (max-height: 520px) { #tray:not([hidden]) ~ .livepill, #tray:not([hidden]) ~ .th-open { visibility: hidden; } }
