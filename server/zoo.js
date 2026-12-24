@@ -33,6 +33,14 @@ const FILES = {
   'music-holidays.js': JS,
   'music-chapters.js': JS,
   'scenes.js': JS,
+  'mini.js': JS,
+  'mini-bath.js': JS,
+  'mini-dinner.js': JS,
+  'mini-fetch.js': JS,
+  'mini-medicine.js': JS,
+  'mini-lullaby.js': JS,
+  'mini-hide.js': JS,
+  'mini.css': 'text/css; charset=utf-8',
   'game.js': JS,
 };
 const PRIVATE = 'private, no-store';

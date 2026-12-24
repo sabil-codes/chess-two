@@ -129,7 +129,7 @@
   // ---------- the frame ----------
   function frame(now){
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (ready && !Sc.active()){ update(dt, now / 1000); draw(now / 1000); }
+    if (ready && !Sc.active() && !(window.ZooMini && ZooMini.active())){ update(dt, now / 1000); draw(now / 1000); }
     requestAnimationFrame(frame);
   }
   function update(dt, t){
@@ -349,6 +349,7 @@
     for (const k of ['play', 'bathe', 'medicine', 'cuddle']) $('#' + k).onclick = async () => say(await act({ type: k, id }));
     $('#move').onclick = async () => { await act({ type: 'move', id, where: a.where === 'house' ? 'yard' : 'house' }, true); toast(a.where === 'house' ? 'Off to the yard!' : 'Inside it goes. Find them in the house.'); };
     $('#rename').onclick = () => rename(a);
+    if (window.ZooMini) ZooMini.petButton(p, id);
     if (adult){ $('#pair').onclick = () => pairPanel(a); $('#rehome').onclick = () => rehomePanel(a); }
     if (!a.name && !again) setTimeout(() => open === 'pet:' + id && rename(a), 300);
   }
@@ -483,5 +484,7 @@
   }
   // for tests and the console
   window.ZooGame = { state: () => S, open: name => PANELS[name](), pet: id => showPet(id), go, deco: () => (go('house'), startDeco()), close: closePanel };
+  // the minigames (zoo/mini.js): the Games button, and Games on an animal's card
+  if (window.ZooMini) ZooMini.init({ state: () => S, act, busy: () => busy, now: () => serverNow(), close: closePanel, toast, resume: () => placeTune() });
   boot();
 })();

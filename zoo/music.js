@@ -228,5 +228,7 @@
     const t = ctx.currentTime + 0.01;
     for (const [f, at, dur] of list) voice(sfxBus, f, t + at, dur, 'bell', name === 'step' ? 0.03 : 0.12);
   };
+  // one soft note by name, for games where a tap plays the tune (zoo/mini-lullaby.js)
+  M.note = (n, dur = 0.6, vol = 0.1) => { if (start() && !muted) voice(sfxBus, freq(n), ctx.currentTime + 0.01, dur, 'bell', vol); };
   root.ZooMusic = M;
 })(typeof self !== 'undefined' ? self : this);

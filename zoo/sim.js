@@ -472,6 +472,7 @@
     return res;
   }
   function apply(s, a, at, opts){
+    if (a.type.startsWith('mini-')) return mini(s, a, at, opts); // the minigames: see their block below
     const one = () => isInt(a.id, 1, 1e9) ? animal(s, a.id) : null;
     switch (a.type){
       case 'feed': {
@@ -633,6 +634,54 @@
     }
     return fail('That did not make sense.');
   }
+  // ---------- BEGIN minigames (zoo/mini*.js) ----------
+  // The page plays; the server only hears "start" and "finished". It gets no score, because a page can claim any score:
+  // a finished round pays the same small amount, a round pays once, not before `min` has passed, and only so much a day.
+  // does: the ordinary kind of care the game stands for, given by the ordinary rules (and only when it is needed).
+  const MINI = { hearts: 5, rounds: 3, cap: 40, joy: 5, stale: 2 * HOUR, games: {
+    bath: { name: 'Bath time', min: 8000, does: 'bathe' }, dinner: { name: 'Dinner time', min: 10000, does: 'feed' }, fetch: { name: 'Fetch', min: 10000, does: 'play' },
+    medicine: { name: 'Medicine match', min: 8000, does: 'medicine' }, lullaby: { name: 'Lullaby', min: 12000, does: 'cuddle' }, hide: { name: 'Hide and seek', min: 4000, does: 'play' },
+  } };
+  const isGame = g => typeof g === 'string' && Object.prototype.hasOwnProperty.call(MINI.games, g);
+  // saves from before the games have no s.mini: it starts empty, and the day's part starts over each site day
+  function miniOf(s, at){
+    const d = dayOf(at), m = s.mini && s.mini.paid ? s.mini : (s.mini = { day: d, paid: {}, hearts: 0, round: 0, open: null });
+    if (m.day !== d){ m.day = d; m.paid = {}; m.hearts = 0; }
+    return m;
+  }
+  // the hearts the next finished round of this game pays; changes nothing, so the page can ask too
+  function miniPays(s, game, at){
+    const m = s.mini && s.mini.day === dayOf(at) ? s.mini : { paid: {}, hearts: 0 };
+    return !isGame(game) || (m.paid[game] || 0) >= MINI.rounds ? 0 : clamp(MINI.cap - m.hearts, 0, MINI.hearts);
+  }
+  function mini(s, a, at, opts){
+    const m = miniOf(s, at);
+    if (a.type === 'mini-start'){
+      if (!isGame(a.game)) return fail('There is no such game.');
+      const x = isInt(a.id, 1, 1e9) ? animal(s, a.id) : null; if (!x) return fail('That animal is not here.');
+      if (MINI.games[a.game].does === 'play' && x.food < 10) return fail('Too hungry to play. Food first!');
+      m.round++; m.open = { round: m.round, game: a.game, id: x.id, at }; // one round at a time: a new one replaces the last
+      return okay({ round: m.round, seed: hash('mini:' + s.created + ':' + m.round + ':' + a.game) });
+    }
+    if (a.type === 'mini-end'){
+      const o = m.open;
+      if (!o || !Number.isInteger(a.round) || a.round !== o.round) return fail('That game is already over.');
+      if (at - o.at < MINI.games[o.game].min) return fail('That was too quick. Play it to the end!');
+      m.open = null;
+      const x = animal(s, o.id); if (!x) return fail('That animal is not here.');
+      if (at - o.at > MINI.stale) return fail('That game was a long time ago. Start a new one!');
+      const before = s.hearts, pays = miniPays(s, o.game, at);
+      // the care itself; it answers "not needed" for a clean, full or healthy animal, which is fine here
+      const does = MINI.games[o.game].does, fav = [...likesOf(x)].find(f => f !== 'milk') || 'milk';
+      const cared = apply(s, { type: does, id: x.id, food: fav }, at, opts).ok;
+      x.joy = clamp(x.joy + MINI.joy, 0, 100);
+      if (pays){ m.paid[o.game] = (m.paid[o.game] || 0) + 1; m.hearts += pays; s.hearts += pays; }
+      count(s, 'mini'); count(s, 'mini:' + o.game);
+      return okay({ said: 'love', hearts: s.hearts - before, bonus: pays, cared });
+    }
+    return fail('That did not make sense.');
+  }
+  // ---------- END minigames ----------
   function covers(d, x, y){ const out = []; for (let i = 0; i < d.w; i++) for (let j = 0; j < d.h; j++) out.push((x + i) + ',' + (y + j)); return out; }
   function fits(s, d, x, y, skip){
     if (x + d.w > ROOM.w || y + d.h > ROOM.h) return false;
@@ -657,5 +706,6 @@
 
   return { HOUR, DAY, dayOf, rng, hash, SPECIES, BY_SP, STARTERS, STAGES, FOODS, DECOR, BY_DECOR, WALLS, FLOORS, ROOM, ARCS, GROW, EGG_TIME, PAIR_REST, MAX_ANIMALS,
     MORPHS, BY_MORPH, NATURES, BY_NATURE, natureOf, lineOf, swims: lovesWater, upgrade,
-    newState, tick, act, rescueBoard, storyView, kindName, hybridName, hybridGenes, speciesGenes, likesOf, mood, fits, valid, stepDone };
+    newState, tick, act, rescueBoard, storyView, kindName, hybridName, hybridGenes, speciesGenes, likesOf, mood, fits, valid, stepDone,
+    MINI, miniPays };
 });
