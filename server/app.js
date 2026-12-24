@@ -18,6 +18,7 @@ const { ladderRouter } = require('./ladder.js');
 const { questsRouter, onGame } = require('./quests.js');
 const { dailyRouter } = require('./daily.js');
 const { shopRouter, buddyLook, emotesOf } = require('./shop.js');
+const { boardDesignsRouter } = require('./board-designs.js'); // boards players design (site/board-designer.html)
 const { puzzlesRouter } = require('./puzzles.js');
 const { presenceRouter } = require('./presence.js');
 const community = require('./community.js');
@@ -83,6 +84,7 @@ function createApp(opts = {}){
   app.use('/api', socialRouter(db, challenges, people));
   app.use('/api', people.router);
   app.use('/api', shopRouter(db));
+  app.use('/api', boardDesignsRouter(db));
   app.use('/api', dailyRouter(db, opts.now)); // before the puzzles: it closes today's one there until it is played
   app.use('/api', puzzlesRouter(db, opts.now));
   app.use('/api', progressRouter(db, { storyMinMs: opts.storyMinMs }));

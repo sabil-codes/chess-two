@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta property="og:site_name" content="Squareless Chess">
+<meta property="og:title" content="Squareless Chess">
+<meta property="og:description" content="Chess without squares. Launch your pieces along their chess lines; the first thing they hit is taken.">
+<meta property="og:image" content="https://squarelesschess.com/icons/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1210">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+<link rel="stylesheet" href="/board-designer.css">
+<script src="/content-items.js" defer></script>
+<script src="/kits.js" defer></script>
+<script src="/boards.js" defer></script>
+<script src="/board-design.js" defer></script>
+<script src="/shop-preview.js" defer></script>
+<script type="c2/later" src="/vendor/three.min.js"></script>
+<script type="c2/later" src="/pieces3d.js"></script>
+<script type="c2/later" src="/board3d.js"></script>
+<title>Board designer · Squareless Chess</title>
+</head>
+<body>
+<main class="container">
+  <div class="rise">
+    <p class="eyebrow">Board designer</p>
+    <h1 class="title">Design your own board</h1>
+    <p class="muted" style="max-width:62ch;margin-top:8px">Pick the colours, a pattern, a frame and the corners. It changes how the board looks and nothing else: the pieces, their moves and the rules stay the same. Free, and you can keep <span id="bd-max">6</span> designs.</p>
+  </div>
+  <div class="bd-grid">
+    <section class="card bd-stage rise d1" aria-label="Preview">
+      <div class="bd-bar">
+        <div class="seg" role="group" aria-label="View"><button type="button" data-dim="2d" aria-pressed="true">2D</button><button type="button" data-dim="3d" aria-pressed="false">3D</button></div>
+        <div class="seg" role="group" aria-label="Pieces"><button type="button" data-pcs="1" aria-pressed="true">Pieces</button><button type="button" data-pcs="0" aria-pressed="false">Empty</button></div>
+      </div>
+      <div class="bd-host" id="bd-host"><canvas id="bd-cv" role="img" aria-label="Your board as it will look in a game"></canvas></div>
+      <ul class="bd-notes" id="bd-notes" aria-live="polite"></ul>
+    </section>
+    <div class="stack rise d2" style="--gap:16px">
+      <section class="card bd-card">
+        <div class="field"><label for="bd-name">Name</label><input class="input" id="bd-name" maxlength="24" autocomplete="off" spellcheck="false"></div>
+        <div class="bd-row" style="margin-top:14px"><label for="bd-from">Start from</label><select class="input" id="bd-from"></select></div>
+      </section>
+      <section class="card bd-card"><h3>Field and lines</h3>
+        <div class="bd-row"><label for="bd-felt">Centre colour</label><input type="color" id="bd-felt" data-k="felt"></div>
+        <div class="bd-row"><label for="bd-felt2">Edge colour</label><input type="color" id="bd-felt2" data-k="felt2"></div>
+        <div class="bd-row"><label for="bd-chalk">Lines, dots and letters</label><input type="color" id="bd-chalk" data-k="chalk"></div>
+      </section>
+      <section class="card bd-card"><h3>Pattern</h3>
+        <div class="bd-row"><label for="bd-pattern">Pattern</label><select class="input" id="bd-pattern" data-k="pattern"></select></div>
+        <div class="bd-row"><label for="bd-patternColor">Colour</label><input type="color" id="bd-patternColor" data-k="patternColor"></div>
+        <div class="bd-row"><label for="bd-patternStrength">Strength</label><input type="range" id="bd-patternStrength" data-k="patternStrength" min="0" max="1" step="0.05"></div>
+      </section>
+      <section class="card bd-card"><h3>Frame and corners</h3>
+        <div class="bd-row"><label for="bd-frame">Frame</label><select class="input" id="bd-frame" data-k="frame"></select></div>
+        <div class="bd-row"><label for="bd-frameColor">Frame colour</label><input type="color" id="bd-frameColor" data-k="frameColor"></div>
+        <div class="bd-row"><label for="bd-corners">Corners</label><select class="input" id="bd-corners" data-k="corners"></select></div>
+        <div class="bd-row"><label for="bd-cornerColor">Corner colour</label><input type="color" id="bd-cornerColor" data-k="cornerColor"></div>
+      </section>
+      <section class="card bd-card"><h3>In 3D</h3>
+        <div class="bd-row"><label for="bd-glow">Line glow</label><input type="color" id="bd-glow" data-k="glow"></div>
+        <div class="bd-row"><label for="bd-rim">Rim</label><input type="color" id="bd-rim" data-k="rim"></div>
+        <div class="bd-row"><label for="bd-slab">Slab</label><input type="color" id="bd-slab" data-k="slab"></div>
+      </section>
+      <section class="card bd-card"><div class="bd-acts" id="bd-acts"></div><p class="hint" id="bd-state" style="margin-top:12px"></p></section>
+    </div>
+  </div>
+  <section style="margin-top:36px" id="bd-mine-box">
+    <h2>Your designs</h2>
+    <div class="bd-mine" id="bd-mine"></div>
+  </section>
+</main>
+<script>
+addEventListener('DOMContentLoaded', () => C2.ready(user => {
+  const $ = id => document.getElementById(id), esc = C2.esc, D = window.SquarelessBoardDesign, BD = window.ChessTwoBoards,
+    K = window.ChessTwoKits, SP = window.SquarelessShopPreview, N = 8, DRAFT = 'squareless-board-draft';
+  if (!D || !BD || !SP) { $('bd-notes').innerHTML = '<li class="stop">The designer did not load. Reload the page to try again.</li>'; return; }
+  $('bd-max').textContent = D.MAX;
+  // what is being edited: the design, which saved one it came from (id) and whether it has changed since
+  let spec = D.clean(D.DEFAULT), id = null, dirty = false, mine = [], equipped = (user && user.equipped_board) || '', pcs = true, dim = '2d';
+  try { const d = JSON.parse(localStorage.getItem(DRAFT) || 'null'); if (d && d.spec){ spec = D.clean(d.spec); id = d.id || null; dirty = !!d.dirty; } } catch (e) {}
+  const kit = () => { const k = (user && user.equipped_kit) || localStorage.getItem('chess-two-kit') || 'classic'; return K && K.kitMap[k] ? k : 'classic'; };
+  const keep = () => { try { localStorage.setItem(DRAFT, JSON.stringify({ spec, id, dirty })); } catch (e) {} };
+
+  // ---- the controls ----
+  const opts = (sel, list) => { $(sel).innerHTML = list.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join(''); };
+  opts('bd-pattern', D.PATTERNS); opts('bd-frame', D.FRAMES); opts('bd-corners', D.CORNERS);
+  const owned = b => (b.price === 0 && !b.boss) || (user && Array.isArray(user.perks) && user.perks.includes('board-' + b.id));
+  function fromList(){
+    const boards = BD.BOARDS.filter(owned);
+    $('bd-from').innerHTML = '<option value="">Choose a board\u2026</option>' + boards.map(b => `<option value="b:${b.id}">${esc(b.name)}</option>`).join('')
+      + (mine.length ? `<optgroup label="Your designs">${mine.map(d => `<option value="d:${d.id}">${esc(d.spec.name)}</option>`).join('')}</optgroup>` : '');
+  }
+  function fill(){
+    $('bd-name').value = spec.name;
+    for (const inp of document.querySelectorAll('[data-k]')) inp.value = spec[inp.dataset.k];
+  }
+  function change(k, v){ spec = D.clean(Object.assign({}, spec, { [k]: v })); dirty = true; keep(); refresh(); }
+  for (const inp of document.querySelectorAll('[data-k]')) inp.addEventListener('input', () => change(inp.dataset.k, inp.type === 'range' ? +inp.value : inp.value));
+  $('bd-name').addEventListener('input', () => { spec.name = $('bd-name').value; dirty = true; keep(); acts(); });
+  $('bd-name').addEventListener('change', () => { spec = D.clean(spec); $('bd-name').value = spec.name; keep(); });
+  $('bd-from').addEventListener('change', () => {
+    const v = $('bd-from').value; $('bd-from').value = ''; if (!v) return;
+    if (v.startsWith('b:')){ spec = D.fromBoard(BD.map[v.slice(2)]); id = null; }
+    else { const d = mine.find(x => 'd:' + x.id === v); if (!d) return; spec = D.clean(d.spec); id = d.id; }
+    dirty = v.startsWith('b:'); keep(); fill(); refresh();
+  });
+
+  // ---- the preview: the game's own field painting (shop-preview.js) and piece drawings (kits.js) ----
+  const cv = $('bd-cv');
+  function draw2d(){
+    const px = Math.round((cv.getBoundingClientRect().width || 360) * Math.min(2, devicePixelRatio || 1));
+    if (cv.width !== px) cv.width = cv.height = px;
+    const x = cv.getContext('2d'), U = px / N, B = D.theme(spec);
+    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, px, px);
+    SP.paintField(x, U, B);
+    if (pcs && K) for (const p of SP.startPieces()) K.drawKitPiece(x, p, p.x * U, p.y * U, U * SP.RAD, kit(), {});
+  }
+  let b3 = null, raf = 0, yaw = 0.5, last = 0, startPcs = null;
+  function draw3d(t){
+    raf = 0; if (!b3 || dim !== '3d') return;
+    yaw += Math.min(.05, (t - (last || t)) / 1000) * .12; last = t;
+    const r = $('bd-host').getBoundingClientRect(), k = kit() === 'classic' ? '' : kit(), B = D.theme(spec);
+    const sx = b3.surfaceCtx, s = b3.surface.width; sx.clearRect(0, 0, s, s);
+    b3.render({ pieces: pcs ? (startPcs || (startPcs = SP.startPieces())) : [], orbit: { x: 4, y: 4, h: 0, yaw, pitch: .72, fov: 26, dist: SP.boardDist(yaw, .72, 26, r.width / Math.max(1, r.height) || 1) },
+      flip: false, kit: k, kitDef: k && K ? K.kitMap[k] : null, rad: () => SP.RAD, board3d: B.b3, avatars: {} });
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) raf = requestAnimationFrame(draw3d);
+  }
+  function drop3d(){ if (raf) cancelAnimationFrame(raf); raf = 0; if (b3){ try { b3.dispose(); } catch (e) {} b3 = null; } }
+  async function want3d(){
+    if (window.C2LITE){ C2.toast('Low graphics is on, so the preview stays in 2D.'); return setDim('2d'); }
+    await C2.later;
+    if (dim !== '3d') return;
+    if (!b3 && window.ChessTwoBoard3D && window.THREE) try { b3 = ChessTwoBoard3D.create($('bd-host'), { N, surface: 512, onLost: () => { drop3d(); setDim('2d'); } }); } catch (e) { b3 = null; }
+    if (!b3){ C2.toast('Your browser can\u2019t show 3D here, so the preview stays in 2D.'); return setDim('2d'); }
+    cv.hidden = true; if (!raf) raf = requestAnimationFrame(draw3d);
+  }
+  function setDim(d){
+    dim = d; for (const b of document.querySelectorAll('[data-dim]')) b.setAttribute('aria-pressed', String(b.dataset.dim === d));
+    if (d === '3d') want3d(); else { drop3d(); cv.hidden = false; draw2d(); }
+  }
+  for (const b of document.querySelectorAll('[data-dim]')) b.addEventListener('click', () => setDim(b.dataset.dim));
+  for (const b of document.querySelectorAll('[data-pcs]')) b.addEventListener('click', () => {
+    pcs = b.dataset.pcs === '1'; for (const x of document.querySelectorAll('[data-pcs]')) x.setAttribute('aria-pressed', String(x === b)); refresh();
+  });
+  addEventListener('c2lite', () => { if (window.C2LITE && dim === '3d') setDim('2d'); });
+  new ResizeObserver(() => { if (dim === '2d') draw2d(); }).observe($('bd-host'));
+
+  // ---- what the checks say, and the buttons ----
+  function notes(extra){
+    const c = D.checks(spec), list = c.map(x => `<li class="${x.level}">${esc(x.text)}</li>`).concat((extra || []).map(t => `<li>${esc(t)}</li>`));
+    $('bd-notes').innerHTML = list.join(''); return c.some(x => x.level === 'stop');
+  }
+  function acts(){
+    const stop = D.checks(spec).some(x => x.level === 'stop'), saved = id && mine.find(d => d.id === id), on = saved && equipped === saved.key;
+    if (!user){
+      $('bd-acts').innerHTML = `<a class="btn primary" href="/login?next=%2Fboard-designer">Sign in to save</a><button class="btn ghost" type="button" data-act="reset">Start again</button>`;
+      $('bd-state').textContent = 'Your design is kept on this device until you sign in and save it.';
+      return;
+    }
+    const full = !saved && mine.length >= D.MAX;
+    $('bd-acts').innerHTML = (saved ? `<button class="btn primary" type="button" data-act="save"${stop || !dirty ? ' disabled' : ''}>Save changes</button><button class="btn" type="button" data-act="copy"${stop || mine.length >= D.MAX ? ' disabled' : ''}>Save as new</button>`
+        : `<button class="btn primary" type="button" data-act="new"${stop || full ? ' disabled' : ''}>Save design</button>`)
+      + (saved ? `<button class="btn" type="button" data-act="equip"${on || dirty ? ' disabled' : ''}>${on ? 'On your board' : 'Put on my board'}</button><a class="btn ghost" href="/chess-two/?board=${encodeURIComponent(saved.key)}">Try it in a game</a>` : '')
+      + `<button class="btn ghost" type="button" data-act="reset">Start again</button>`;
+    $('bd-state').textContent = full ? `You have ${D.MAX} designs. Delete one below to save another.`
+      : saved ? (dirty ? `Editing ${saved.spec.name}. Save to keep the changes.` : on ? `${saved.spec.name} is on your board.` : `${saved.spec.name} is saved.`) : 'Not saved yet.';
+  }
+  function refresh(extra){ notes(extra); acts(); if (dim === '2d') draw2d(); }
+  async function run(act){
+    try {
+      if (act === 'reset'){ spec = D.clean(D.DEFAULT); id = null; dirty = false; keep(); fill(); return refresh(); }
+      if (act === 'new' || act === 'copy'){
+        const r = await C2.api('/api/board-designs', { spec: act === 'copy' ? Object.assign({}, spec, { name: (spec.name + ' 2').slice(0, 24) }) : spec });
+        id = r.design.id; spec = r.design.spec; dirty = false; keep(); await load(); fill(); refresh(); C2.toast(`${spec.name} is saved.`); return;
+      }
+      if (act === 'save'){ const r = await C2.api('/api/board-designs/' + id, { spec }); spec = r.design.spec; dirty = false; keep(); await load(); fill(); refresh(); C2.toast('Saved.'); return; }
+      if (act === 'equip'){ const r = await C2.api(`/api/board-designs/${id}/equip`, {}); equipped = r.boardId; acts(); list(); C2.toast(`${spec.name} is on your board now.`); }
+    } catch (e) { C2.toast(e.message); }
+  }
+  $('bd-acts').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b) run(b.dataset.act); });
+
+  // ---- your saved designs ----
+  function list(){
+    $('bd-mine-box').hidden = !user;
+    if (!user) return;
+    $('bd-mine').innerHTML = mine.length ? mine.map(d => `<div class="card${equipped === d.key ? ' on' : ''}" data-id="${d.id}"><canvas width="240" height="240" aria-label="${esc(d.spec.name)}"></canvas>
+        <b>${esc(d.spec.name)}</b><span class="hint">${equipped === d.key ? 'On your board' : 'Saved ' + C2.ago(d.updatedAt)}</span>
+        <div class="bd-acts"><button class="btn sm" type="button" data-do="edit">Edit</button>${equipped === d.key ? '' : '<button class="btn sm" type="button" data-do="equip">Use</button>'}<button class="btn sm ghost" type="button" data-do="delete">Delete</button></div></div>`).join('')
+      : '<div class="empty card" style="grid-column:1/-1"><b>No designs yet</b><span>Save the one above and it shows here.</span></div>';
+    for (const c of $('bd-mine').querySelectorAll('[data-id]')){
+      const d = mine.find(x => x.id === +c.dataset.id), x = c.querySelector('canvas').getContext('2d');
+      SP.paintField(x, 30, D.theme(d.spec, d.key));
+    }
+  }
+  $('bd-mine').addEventListener('click', async e => {
+    const b = e.target.closest('[data-do]'), c = b && b.closest('[data-id]'); if (!c) return;
+    const d = mine.find(x => x.id === +c.dataset.id); if (!d) return;
+    try {
+      if (b.dataset.do === 'edit'){ spec = D.clean(d.spec); id = d.id; dirty = false; keep(); fill(); refresh(); scrollTo({ top: 0, behavior: 'smooth' }); }
+      else if (b.dataset.do === 'equip'){ const r = await C2.api(`/api/board-designs/${d.id}/equip`, {}); equipped = r.boardId; list(); acts(); C2.toast(`${d.spec.name} is on your board now.`); }
+      else if (b.dataset.do === 'delete'){
+        if (!confirm(`Delete ${d.spec.name}? This can't be undone.`)) return;
+        const r = await C2.api(`/api/board-designs/${d.id}/delete`, {}); equipped = r.equipped;
+        if (id === d.id){ id = null; dirty = true; keep(); }
+        await load(); refresh(); C2.toast(`${d.spec.name} is deleted.`);
+      }
+    } catch (x) { C2.toast(x.message); }
+  });
+  async function load(){
+    if (!user) return;
+    try { const r = await C2.api('/api/board-designs'); mine = r.designs; equipped = r.equipped; } catch (e) { C2.toast(e.message); }
+    if (id && !mine.some(d => d.id === id)) id = null;
+    fromList(); list();
+  }
+
+  fill(); fromList(); list(); refresh(); load().then(() => acts());
+}));
+</script>
+</body>
+</html>

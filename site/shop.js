@@ -218,7 +218,7 @@ addEventListener('DOMContentLoaded', () => C2.ready(async user => {
   function oneKind(kind){
     const got = filtered(kind); if (!got.length) return nothing();
     const plain = got.filter(i => !i.parody || owns(i)), par = got.filter(i => i.parody && !owns(i)), k = KINDS[kind];
-    const link = kind === 'skin' || kind === 'gear' ? '<a class="sh-all" href="/character">Open the avatar creator</a>' : '';
+    const link = kind === 'skin' || kind === 'gear' ? '<a class="sh-all" href="/character">Open the avatar creator</a>' : kind === 'board' ? '<a class="sh-all" href="/board-designer">Design your own, free</a>' : ''; // duet-b: board designer
     return shelf(k.tab, k.name, k.line, (plain.length ? grid(fresh(plain), kind === 'bundle') : '')
       + (par.length ? `<details class="sh-fold"${F.text || !plain.length ? ' open' : ''}><summary>Parody characters (${par.length})</summary><p class="muted">${esc(CH ? CH.PARODY_NOTE : '')}</p>${grid(par)}</details>` : ''), link);
   }

@@ -2580,7 +2580,7 @@ function partScript(f){
   sc.onload = () => { if (f === 'avatars.js') AVWAIT = false; storyInit(); setupInit(); posInit(); buddyRefresh(); applyBoard(); }; sc.onerror = () => {};
   document.head.appendChild(sc);
 }
-['calls.js','challenge.js','avatars.js','boards.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','fight-sfx.js','voices.js','story.js','music.js','sound-panel.js','art/index.js','after-game.js','watch-share.js','game-setup.js','game-record.js'].concat(POS_ASKED ? ['record.js'] : []).forEach(f => {
+['calls.js','challenge.js','avatars.js','boards.js','board-design.js','characters.js','parody-lines.js','intros.js','avatar3d.js','sfx.js','fight-sfx.js','voices.js','story.js','music.js','sound-panel.js','art/index.js','after-game.js','watch-share.js','game-setup.js','game-record.js'].concat(POS_ASKED ? ['record.js'] : []).forEach(f => {
   if (LITE && SHOW.includes(f)) return; // the show, not the game
   partScript(f);
 });
@@ -2813,6 +2813,7 @@ let BOARD = '', boardDecor = null;
 function applyBoard(){
   const L = window.ChessTwoBoards; if (!L) return;
   const id = BOARD_FORCE || (SITE_USER && SITE_USER.equipped_board) || '';
+  if (!Object.hasOwn(L.map,id) && window.SquarelessBoardDesign) SquarelessBoardDesign.need(id, L, applyBoard); // a board the player designed (site/board-design.js)
   const B = Object.hasOwn(L.map,id) ? L.map[id] : L.map.classic;
   if (B.id === BOARD) return;
   BOARD = B.id; C.felt = B.felt; C.felt2 = B.felt2; C.chalk = B.chalk; boardDecor = null;
