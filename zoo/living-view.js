@@ -313,6 +313,7 @@
     function take(){
       const s = S(), asks = s.asks && s.asks.list || [], open = asks.filter(w => !w.done).length;
       if (!btn){ btn = document.createElement('button'); btn.type = 'button'; btn.id = 'wishBtn'; btn.className = 'livepill'; document.body.appendChild(btn); btn.addEventListener('click', () => { C.sfx('open'); wishes(); }); }
+      btn.classList.toggle('low', !!document.querySelector('.th-open')); // under the cupboard's button, when there is one
       btn.hidden = !asks.length; btn.innerHTML = `<i>&#128173;</i><span>${open ? open + (open > 1 ? ' wishes' : ' wish') : 'All granted'}</span>`;
       const done = asks.filter(w => w.done).map(w => w.id).join(), day = s.asks && s.asks.day;
       if (had && had.day === day && had.done !== done){
