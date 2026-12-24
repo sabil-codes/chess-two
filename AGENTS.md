@@ -584,4 +584,5 @@ Where this differs from the notes above, this holds. The 4.15 rules for the play
 ## Private zoo (zoo/, server/zoo.js)
 - A side game only the admin and the accounts in zoo_access can see; everyone else gets the site's own 404. Nothing public may mention it, and test/zoo.test.js checks that it stays invisible.
 - Rules in zoo/sim.js (pure, seeded, every action through `act`, old saves brought up to date by `upgrade`), art in code (zoo/sprites.js, keeper.js), sine-only music (zoo/music*.js), painted portraits by look (zoo/portraits.js, tools/zoo/).
+- Story chapters 7 to 12: rules in the marked block STORY, PART TWO in zoo/sim.js; people, letter drawings, cutscenes and panels in zoo/story-*.js. A step may never get stuck: test/zoo-story.test.js plays them all.
 - Every new zoo file needs its line in FILES in server/zoo.js and in zoo/index.html. Keep the keeper's real name out of the repo: the title's name comes from zoo_access.keeper_name.

@@ -144,7 +144,7 @@
     const paintAt = (k, ox, oy) => {
       g.setTransform(k, 0, 0, k, ox, oy);
       g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip();
-      try { shot.draw(g, t, shot); } catch (e) { console.warn(e); }
+      try { shot.draw(g, t, shot, c.line); } catch (e) { console.warn(e); }
       if (t < 0.5){ g.fillStyle = 'rgba(0,0,0,' + (1 - t / 0.5) + ')'; g.fillRect(0, 0, W, H); }
       g.restore();
     };
@@ -158,7 +158,7 @@
     } else {
       const kb = cv.height / H; paintAt(kb, (cv.width - W * kb) / 2, 0); // the backdrop
       g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(10,6,20,0.62)'; g.fillRect(0, 0, cv.width, cv.height);
-      const k = cv.width / W * 1.45, picH = H * k, oy = Math.max(60 * dpr, (cv.height - picH - 230 * dpr) * 0.42);
+      const k = cv.width / W * (shot.zoom || 1.45), picH = H * k, oy = Math.max(60 * dpr, (cv.height - picH - 230 * dpr) * 0.42);
       paintAt(k, (cv.width - W * k) / 2, oy);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       const top = (oy + picH) / dpr + 18;
@@ -297,5 +297,6 @@
   };
 
   Sc.W = W; Sc.H = H;
+  Sc.kit = { grad, sky, sprite, rain, bokeh, sparkles, hills, roundRect, wrap }; // for the chapters in story-scenes.js
   root.ZooScenes = Sc;
 })(typeof self !== 'undefined' ? self : this);

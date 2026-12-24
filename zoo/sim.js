@@ -297,10 +297,12 @@
   function upgrade(s){
     if (!Array.isArray(s.coats)) s.coats = []; // rare coats seen here, for the book
     for (const a of s.animals) if (!BY_NATURE[a.nature]) a.nature = natureFor(s, a.id, a.sp);
+    if (!Array.isArray(s.letters)) s.letters = []; // story part two: letters from forever homes
     return s;
   }
   function tick(s, at){
     upgrade(s);
+    storyTick(s, at);
     const span = Math.min(at - s.last, 14 * DAY);
     if (!(span > 0)){ s.last = Math.max(s.last, at); return s; }
     let t = at - span;
@@ -336,8 +338,9 @@
   }
   function hatch(s, e, at){
     s.eggs = s.eggs.filter(x => x !== e);
-    if (living(s) >= MAX_ANIMALS + 2) return; // a full zoo still takes its own babies, up to two over
+    if (living(s) >= MAX_ANIMALS + 2 && !e.boom) return; // a full zoo still takes its own babies, up to two over
     const a = makeAnimal(s, e.genes, { at, extra: { parents: e.parents, where: 'house', food: 70, joy: 80, clean: 80 } });
+    if (e.boom) a.boom = 1; // one of the three from chapter nine
     s.animals.push(a);
     count(s, 'hatch'); if (e.genes.sp === 'hybrid') count(s, 'hybrid');
     event(s, { k: 'hatch', id: a.id, genes: a.genes, kind: kindName(a) });
@@ -412,6 +415,282 @@
       { text: 'Welcome three more babies from the rescue board.', do: 'adopt', n: 3 },
     ], end: { title: 'The heart of the zoo', text: 'Some stay, some go on to new homes. All of them were loved here first.', hearts: 100 } },
   ];
+
+  // ===== STORY, PART TWO: chapters 7 to 12, the people in them, and letters from forever homes =====
+  // Everything here is appended: the first six chapters are untouched, and a save that finished them moves on to chapter 7.
+  // New save fields, each made when first needed (an old save simply lacks them; letters comes from upgrade): letters, post, and in story: opened, films,
+  // patient, trail, hunt, lost, dug, tour. film: true gives a chapter a cutscene at its start and its end; after: one in between.
+  const PEOPLE = {
+    vet: { name: 'Dr. Moss', note: 'The vet from down the hill. Has looked after everything from ants to elephants.' },
+    post: { name: 'Wren', note: 'Brings the post, and quite often someone small in the bicycle basket.' },
+    kid: { name: 'Olive', note: 'Lives next door. Owns boots, a notebook and a magnifying glass.' },
+  };
+  ARCS.push(
+    { id: 'vet', name: 'The Vet\u2019s Visit', film: true, who: 'vet', steps: [
+      { text: 'Dr. Moss is here. Bring him three animals for a check-up.', do: 'checkup', n: 3 },
+      { text: 'He heard a tiny sniffle. Give the poorly one its medicine.', has: 'patientwell', enter: 'sniffle' },
+      { text: 'Doctor\u2019s orders: play three times.', do: 'play', n: 3 },
+    ], end: { title: 'Fit as a fiddle', text: 'Shiny noses, full tummies, and one doctor who has promised to come back for the biscuits.', hearts: 90 } },
+    { id: 'duckling', name: 'The Lost Duckling', film: true, who: 'kid', steps: [
+      { text: 'A duckling is lost in the yard. Follow three clues.', do: 'clue', n: 3, enter: 'trail' },
+      { text: 'Shh. Something is peeping. Find its hiding place.', do: 'found', after: 'duckling-found' },
+      { text: 'Give the duckling a name.', has: 'lostnamed' },
+      { text: 'It has had a long day. Feed the duckling.', has: 'lostfed' },
+    ], end: { title: 'Case closed', text: 'One lost duckling, found. It follows you everywhere now. That seems fair.', hearts: 90 } },
+    { id: 'boom', name: 'Baby Boom', film: true, who: 'post', steps: [
+      { text: 'Three eggs need somewhere soft. Have a love nest in the house.', has: 'decor', item: 'nest' },
+      { text: 'Tuck all three eggs into the nest.', do: 'tuck' },
+      { text: 'Keep busy until all three hatch. It takes a few hours.', do: 'hatch', n: 3 },
+      { text: 'Give all three babies a name.', has: 'boomnamed' },
+      { text: 'Three times the hugs: cuddle three times.', do: 'cuddle', n: 3 },
+    ], end: { title: 'One, two, three', text: 'Three new voices at breakfast. The house has never been louder, or happier.', hearts: 100 } },
+    { id: 'snow', name: 'The Big Snow', film: true, who: 'vet', steps: [
+      { text: 'Snow is coming. Make the house extra cozy: six cozy things.', has: 'cozy', n: 6 },
+      { text: 'Bring everyone in from the cold. Eight inside will do.', has: 'tuckedin', n: 8 },
+      { text: 'Dig out the three snowdrifts in the yard.', do: 'dig', n: 3, enter: 'drifts', after: 'snow-dug' },
+      { text: 'Everyone is hungry after a snow day. Serve five meals.', do: 'feed', n: 5 },
+    ], end: { title: 'Snowed in, together', text: 'The road will be clear tomorrow. Nobody is in any hurry.', hearts: 100 } },
+    { id: 'letters', name: 'Letters from Forever Homes', film: true, who: 'post', steps: [
+      { text: 'Wren has a sack of post for you. Read three letters.', do: 'letter', n: 3, enter: 'sack' },
+      { text: 'Write back to one of them.', do: 'reply' },
+      { text: 'Hang up a picture frame for your favourite drawing.', has: 'decor', item: 'frame' },
+    ], end: { title: 'Still family', text: 'They grew up, they moved out, and they wrote home. That is more than most people manage.', hearts: 110 } },
+    { id: 'openday', name: 'Open Day', film: true, who: 'kid', steps: [
+      { text: 'Visitors are coming! Have ten things out in the house.', has: 'placed', n: 10 },
+      { text: 'Get six animals fed, clean and happy.', has: 'shining', n: 6 },
+      { text: 'Open the gate.', do: 'open', after: 'openday-open' },
+      { text: 'Introduce five visitors to an animal they will love.', do: 'tour', n: 5 },
+      { text: 'Gather everybody for one big photo.', do: 'photo' },
+    ], end: { title: 'A home for everyone', text: 'Every chapter is done, and the gate stays open. There is always someone out there who needs a zoo.', hearts: 200 } },
+  );
+
+  // what a step can ask for beyond the first six chapters. Each one can always be reached: an animal that has left
+  // the zoo never blocks a step, and counts bend to how many animals there are
+  const wellKept = a => a.food >= 60 && a.clean >= 60 && a.joy >= 60 && !a.sick;
+  const STORY_HAS = {
+    patientwell: s => { const a = animal(s, s.story.patient); return !a || !a.sick; },
+    lostnamed: s => { const a = animal(s, s.story.lost); return !a || !!a.name; },
+    lostfed: s => { const a = animal(s, s.story.lost); return !a || a.food >= 60; },
+    boomnamed: (s, st, alive) => alive.every(a => !a.boom || !!a.name),
+    tuckedin: (s, st, alive) => alive.length > 0 && alive.filter(a => a.where === 'house').length >= Math.min(st.n, alive.length),
+    placed: (s, st) => s.decor.placed.length >= st.n,
+    shining: (s, st, alive) => alive.length > 0 && alive.filter(wellKept).length >= Math.min(st.n, alive.length),
+  };
+
+  // places in the yard, in tiles. clue: what points there; find: what is there; dud: what is there when it is the wrong place
+  const SPOTS = [
+    { id: 'pond', name: 'the pond', x: 21, y: 8, clue: 'Wet footprints. Very small ones. They go toward the water.', find: 'Ripples, and one yellow feather going round and round.', dud: 'Only a frog. It would like some privacy.' },
+    { id: 'sign', name: 'the signpost', x: 8, y: 10, clue: 'A trail of crumbs leads to the thing with a heart on it.', find: 'Somebody has been nibbling the corner of the sign.', dud: 'It says WELCOME. It has not seen anything.' },
+    { id: 'gate', name: 'the gate', x: 15, y: 17, clue: 'A tiny scrap of fluff, blowing down the path to the way out.', find: 'Muddy webbed prints. They stop, turn round, and come back.', dud: 'Shut tight. Good. Nobody left this way.' },
+    { id: 'oak', name: 'the old tree', x: 13, y: 18, clue: 'Something went where the shade is widest and the path runs beside it.', find: 'A dropped berry with one very small bite in it.', dud: 'A squirrel gives you a look. You were not invited.' },
+    { id: 'hedge', name: 'the far hedge', x: 4, y: 13, clue: 'A peep, a long way off to the west, near the leaves.', find: 'The leaves are still wobbling. You just missed it!', dud: 'A hedge. A very good hedge. Just a hedge.' },
+    { id: 'berries', name: 'the berry bush', x: 23, y: 11, clue: 'There is berry juice on the grass, over past the pond.', find: 'Half the low berries are gone. All the high ones are fine.', dud: 'Three berries and a snail. The snail got here first.' },
+  ];
+  const BY_SPOT = Object.fromEntries(SPOTS.map(x => [x.id, x]));
+  const DRIFTS = [{ id: 'door', name: 'the front step', x: 7, y: 9 }, { id: 'path', name: 'the long path', x: 18, y: 12 }, { id: 'gate', name: 'the gate', x: 15, y: 16 }];
+
+  // the five who come on Open Day. likes(a): the animal they are hoping for (anyone will do; the right one is worth more)
+  const VISITORS = [
+    { id: 'bea', name: 'Bea, aged five', wish: 'I want to meet somebody smaller than me.', yes: 'It IS smaller than me! I am the big one now.', no: 'That one is quite big. I like it. I will stand over here.', likes: a => a.stage === 0 },
+    { id: 'joe', name: 'Grandpa Joe', wish: 'I was a ferryman for forty years. Got anyone who likes the water?', yes: 'Look at that. A born sailor. Better than me, and I had a boat.', no: 'Not a swimmer, eh? Never mind. Neither was my first mate.', likes: a => lovesWater(a) },
+    { id: 'ada', name: 'Ada from the choir', wish: 'I would love a good listener. You know. Ears.', yes: 'Oh, those EARS. I sang it a whole verse and it heard every word.', no: 'Small ears, big heart. It hummed along at the end.', likes: a => ['big', 'huge', 'long', 'fluffy', 'bat', 'spear', 'leaf'].includes(a.genes.ears) },
+    { id: 'max', name: 'Max, who is thirteen', wish: 'Is there anyone here who is, like, also having a weird year?', yes: 'It tripped over its own feet and pretended it meant to. I feel so seen.', no: 'It just sat with me for a bit. That was good, actually.', likes: a => a.stage === 1 },
+    { id: 'ida', name: 'Professor Ida', wish: 'I have a book of every animal there is. Show me one that is not in it.', yes: 'Not on page one. Not on ANY page. I shall need a bigger book!', no: 'Page forty-one! Though the picture does not do it justice at all.', likes: a => a.genes.sp === 'hybrid' },
+  ];
+
+  const CHECKUPS = [
+    'Heartbeat: thumpy. Ears: the usual number. Splendid.', 'Says "aah" beautifully. Tried to eat the little torch.', 'Knees: bouncy. Toes: all present. Very good toes.',
+    'Weighs exactly as much as it should, plus one biscuit.', 'Nose: cold. Mood: warm. That is the right way round.', 'Ticklish. Extremely ticklish. We had to stop for a moment.',
+    'Eyes bright as buttons. Followed my finger, then licked it.', 'Fell asleep halfway through. I take that as a compliment.', 'A model patient. It held my hand, not the other way about.',
+  ];
+
+  // ---------- letters ----------
+  // A family writes three times: soon after, when things have settled, and much later. {n} is the animal's name.
+  const LETTER_AFTER = [DAY, 6 * DAY, 20 * DAY], POST_GAP = 6 * HOUR, MAX_LETTERS = 80;
+  const FAMILIES = [
+    { id: 'lighthouse', from: 'The lighthouse keepers', bodies: [
+      '{n} has arrived! We showed {n} the big lamp, and {n} showed us how to sleep right underneath it.',
+      '{n} has learned when the boats come in, and waits on the rocks to say hello. The captains all wave back.',
+      'There was a thick fog last week. {n} sat up with us all night. Every single boat got home.'] },
+    { id: 'bakery', from: 'Everyone at the corner bakery', bodies: [
+      '{n} is settling in well. We have moved the buns to a higher shelf. We will be moving them again.',
+      '{n} has a favourite spot by the oven and a favourite customer, who is anyone holding a bag.',
+      'We named a bun after {n}. It is round and a bit lopsided, and it sells out by nine every morning.'] },
+    { id: 'farm', from: 'The family at Buttercup Farm', bodies: [
+      'We gave {n} the best stall. {n} prefers the wheelbarrow. So the wheelbarrow has a pillow in it now.',
+      '{n} has made friends with the hens. They have meetings. We are not told what about.',
+      'It is harvest time, and {n} helped by sitting on every single hay bale to check it. All good, apparently.'] },
+    { id: 'treehouse', from: 'Sam and both dads, up the tree', bodies: [
+      'We built a little lift so {n} can get up to the treehouse. {n} goes up and down all day just for fun.',
+      '{n} and I have a club. The password is a secret, but {n} says it to everyone.',
+      'I had to do a talk at school about my hero. I did mine about {n}. I got a star, so I gave {n} half.'] },
+    { id: 'boat', from: 'All aboard the Marmalade', bodies: [
+      '{n} was not sure about living on a boat. Then we passed some ducks. {n} is now very sure.',
+      '{n} has a tiny life jacket and takes the job of lookout seriously. Yesterday we were warned about a leaf.',
+      'We have been down the whole river and back. At every bridge {n} looks up, and then looks at us. We are still here, {n}.'] },
+    { id: 'flat', from: 'Mrs. Bell, flat 12', bodies: [
+      'It was a quiet flat before {n} came. I had forgotten how nice it is to say good morning to somebody.',
+      '{n} has met all the neighbours now. We have tea on the stairs on Sundays. That was never a thing before {n}.',
+      'I knitted {n} a scarf. {n} brought me my slippers. I believe we are even, and I believe we are very happy.'] },
+    { id: 'library', from: 'Your friends at the little library', bodies: [
+      '{n} came to story time and sat in the front row. Nobody minded that {n} snored at the exciting part.',
+      '{n} has a library card. The photo is mostly nose.',
+      'A very shy boy read a whole book out loud today, to {n}. He is coming back tomorrow. So are we all.'] },
+    { id: 'garden', from: 'The Rosewoods, with muddy hands', bodies: [
+      '{n} helped with the planting. {n} also helped with the digging up. We are calling it teamwork.',
+      'The sunflowers are taller than the shed. {n} sits underneath and looks extremely proud.',
+      'We saved the first strawberry of the year for {n}. {n} carried it round for an hour, then gave it back to us.'] },
+  ];
+  // the people of the story write too, so there is always something in the sack
+  const FRIENDS = [
+    { who: 'post', from: 'Wren', body: 'This is me writing to say there is a letter for you. It is this one. I have always wanted to get one of my own deliveries.' },
+    { who: 'vet', from: 'Dr. Moss', body: 'A follow-up on my last visit: everyone is well. I left my hat. Please tell whoever is sleeping in it that they may keep it.' },
+    { who: 'kid', from: 'Olive', body: 'I live next door, so I could have just told you this. But letters are better. You are my favourite zoo. I have been to one zoo.' },
+  ];
+  const REPLIES = [
+    'Thank you for loving them. Give them a kiss on the nose from me.',
+    'I read this one out loud to everybody here. We all cheered.',
+    'There is always a bed here if you want to visit. And cake.',
+  ];
+  function letterText(l){
+    const f = l.who ? FRIENDS.find(x => x.who === l.who) : FAMILIES[l.fam % FAMILIES.length];
+    if (!f) return { from: 'A friend', body: 'Hello from all of us.', place: 'garden' };
+    return { from: f.from, body: (l.who ? f.body : f.bodies[l.n % f.bodies.length]).split('{n}').join(l.name), place: l.who ? 'desk' : f.id };
+  }
+  function addLetter(s, l, at){
+    s.letters.push(Object.assign({ id: s.nextId++, at, read: false, reply: -1 }, l));
+    while (s.letters.length > MAX_LETTERS){ const i = s.letters.findIndex(x => x.read); s.letters.splice(i < 0 ? 0 : i, 1); }
+  }
+  function homeLetter(s, h, at){
+    addLetter(s, { name: h.name, kind: h.kind, genes: h.genes, fam: hash(h.name + ':' + h.at) % FAMILIES.length, n: h.sent || 0 }, at);
+    h.sent = (h.sent || 0) + 1;
+  }
+  // after chapter eleven begins, the post keeps coming: one letter at a time, never a flood
+  function postRound(s, at){
+    if (!s.post || at - s.post < POST_GAP) return;
+    const h = s.homes.find(x => (x.sent || 0) < LETTER_AFTER.length && at - x.at >= LETTER_AFTER[x.sent || 0]);
+    if (!h) return;
+    s.post = at; homeLetter(s, h, at);
+    event(s, { k: 'letter', name: h.name });
+  }
+
+  // ---------- chapters beginning and steps changing ----------
+  function film(s, id, extra){
+    const e = Object.assign({ k: 'story', scene: id }, extra);
+    event(s, e);
+    s.story.films = (s.story.films || []).filter(x => x.scene !== id).concat([Object.assign({}, e, { k: undefined })]);
+  }
+  // a chapter with a film begins once. An old save that had finished chapter six begins chapter seven here, and what was done
+  // in free play since then does not count toward it
+  function begin(s, at){
+    const arc = ARCS[s.story.arc];
+    if (!arc || !arc.film || s.story.opened === arc.id) return;
+    s.story.opened = arc.id; s.story.step = 0; s.story.base = Object.assign({}, s.stats);
+    film(s, arc.id + '-start');
+    enter(s, arc.steps[0], at);
+  }
+  function stepped(s, was, next){
+    if (was.after) film(s, was.after, was.after === 'duckling-found' ? { genes: (animal(s, s.story.lost) || {}).genes } : null);
+    if (next) enter(s, next, s.last);
+  }
+  function enter(s, st, at){
+    const r = rng('story:' + st.enter + ':' + s.created), alive = s.animals.filter(a => a.alive);
+    if (st.enter === 'sniffle'){ // somebody sturdy: a sniffle is a sniffle, never a danger
+      const best = alive.slice().sort((x, y) => (y.sick - x.sick) || y.health - x.health || x.id - y.id)[0];
+      if (best){ best.sick = true; best.health = Math.max(best.health, 80); s.story.patient = best.id; }
+    }
+    if (st.enter === 'trail'){
+      const left = SPOTS.map(x => x.id), out = [];
+      while (out.length < 4) out.push(left.splice(Math.floor(r() * left.length), 1)[0]);
+      s.story.trail = out; s.story.hunt = 0;
+    }
+    if (st.enter === 'drifts') s.story.dug = [];
+    if (st.enter === 'sack'){
+      s.post = at;
+      for (const h of s.homes.slice(-5)) if ((h.sent || 0) < LETTER_AFTER.length) homeLetter(s, h, at);
+      const some = alive[0], genes = some ? some.genes : speciesGenes('bear', 'letter');
+      for (const f of FRIENDS) if (s.letters.filter(l => !l.read).length < 3 || f.who === 'post') addLetter(s, { who: f.who, name: f.from, kind: '', genes, fam: 0, n: 0 }, at);
+    }
+  }
+  function storyTick(s, at){ begin(s, at); postRound(s, at); }
+  // the admin's test button moves these back with everything else
+  function storySkip(s, dt){ if (s.post) s.post -= dt; for (const h of s.homes) h.at -= dt; }
+
+  // what the page may show of the search: the clue for the next place, not the whole trail
+  function huntView(s){
+    const st = nowDoing(s); if (st !== 'clue' && st !== 'found') return null;
+    const i = s.story.hunt || 0, next = BY_SPOT[(s.story.trail || [])[i]];
+    return { found: i, clue: next ? next.clue : '', last: st === 'found' };
+  }
+  function tourView(s){ return nowDoing(s) === 'tour' ? VISITORS[(s.story.tour || 0) % VISITORS.length] : null; }
+  const nowDoing = s => { const arc = ARCS[s.story.arc], st = arc && arc.steps[s.story.step]; return st ? st.do || st.has : null; };
+
+  // ---------- what the keeper does in these chapters: {type: 'story', do, ...} ----------
+  // Each only works while its step is the one to do, so nothing can be claimed early or twice.
+  function storyAct(s, a, at){
+    if (typeof a.do !== 'string') return fail('That did not make sense.');
+    const now = nowDoing(s), one = () => isInt(a.id, 1, 1e9) ? animal(s, a.id) : null;
+    if (a.do === 'letter' || a.do === 'reply'){
+      const l = isInt(a.id, 1, 1e9) && s.letters.find(x => x.id === a.id); if (!l) return fail('That letter is not here.');
+      if (a.do === 'letter'){
+        if (!l.read){ l.read = true; s.hearts += 4; count(s, 'letter'); }
+        return okay();
+      }
+      if (!l.read) return fail('Read it first!');
+      if (l.reply >= 0) return fail('You already wrote back.');
+      if (!isInt(a.reply, 0, REPLIES.length - 1)) return fail('That did not make sense.');
+      l.reply = a.reply; s.hearts += 3; count(s, 'reply');
+      return okay();
+    }
+    if (a.do === 'search'){
+      if (now !== 'clue' && now !== 'found') return fail('Nobody is hiding just now.');
+      const spot = typeof a.spot === 'string' && SPOTS.find(x => x.id === a.spot); if (!spot) return fail('There is no such place.');
+      if (spot.id !== s.story.trail[s.story.hunt]) return okay({ hit: false, note: spot.dud });
+      s.story.hunt++;
+      if (now === 'clue'){ count(s, 'clue'); return okay({ hit: true, note: spot.find }); }
+      // found: it joins the zoo even when the zoo is full, since it was addressed to you
+      const x = makeAnimal(s, speciesGenes('duck', 'lost:' + s.created), { at, extra: { food: 30, joy: 45, clean: 40, health: 100 } });
+      s.animals.push(x); s.story.lost = x.id; count(s, 'found');
+      return okay({ hit: true, note: 'Peep!', id: x.id });
+    }
+    if (now !== a.do) return fail('Not just now. The story will get there.');
+    switch (a.do){
+      case 'checkup': {
+        const x = one(); if (!x) return fail('That animal is not here.');
+        const d = dayOf(at); if (x.seen === d) return fail((x.name || 'That one') + ' has been seen today. Who is next?');
+        x.seen = d; x.health = clamp(x.health + 10, 0, 100); x.joy = clamp(x.joy + 5, 0, 100); s.hearts += 2; count(s, 'checkup');
+        return okay({ note: CHECKUPS[(x.id + s.stats.checkup) % CHECKUPS.length] });
+      }
+      case 'tuck': {
+        if (!s.decor.placed.some(p => p.item === 'nest')) return fail('Put the love nest out first.');
+        if (s.eggs.length) return fail('The nest is busy. Let the egg in it hatch first.');
+        const r = rng('boom:' + s.created), ids = SPECIES.map(x => x.id);
+        for (let i = 0; i < 3; i++){
+          const p = ids.splice(Math.floor(r() * ids.length), 1)[0], q = ids.splice(Math.floor(r() * ids.length), 1)[0];
+          s.eggs.push({ id: s.nextId++, genes: hybridGenes(speciesGenes(p, 'boom:p' + i + s.created), speciesGenes(q, 'boom:q' + i + s.created), 'boom:' + i + ':' + s.created), parents: [], laid: at, hatch: at + EGG_TIME + i * 6e5, boom: 1 });
+        }
+        count(s, 'tuck'); return okay();
+      }
+      case 'dig': {
+        const d = typeof a.spot === 'string' && DRIFTS.find(x => x.id === a.spot); if (!d) return fail('There is no snow there.');
+        s.story.dug = s.story.dug || [];
+        if (s.story.dug.includes(d.id)) return fail('That one is clear already.');
+        s.story.dug.push(d.id); count(s, 'dig');
+        return okay({ note: ['One down. Your nose is pink.', 'Two! Somebody small is making a snow angel.', 'Clunk. That is not snow. That is a van!'][s.story.dug.length - 1] });
+      }
+      case 'open': s.story.tour = 0; count(s, 'open'); return okay();
+      case 'tour': {
+        const x = one(); if (!x) return fail('That animal is not here.');
+        const v = tourView(s), hit = !!v.likes(x);
+        s.story.tour = (s.story.tour || 0) + 1; s.hearts += hit ? 12 : 5; x.joy = clamp(x.joy + 10, 0, 100); count(s, 'tour');
+        return okay({ hit, who: v.name, note: hit ? v.yes : v.no });
+      }
+      case 'photo': count(s, 'photo'); return okay();
+    }
+    return fail('That did not make sense.');
+  }
+  // ===== end of STORY, PART TWO =====
+
   function stepDone(s, st){
     const delta = k => (s.stats[k] || 0) - (s.story.base[k] || 0);
     if (st.do){
@@ -428,6 +707,7 @@
       case 'allwell': return alive.length >= 3 && alive.every(a => a.food >= 60 && a.clean >= 60 && a.joy >= 60 && !a.sick);
       case 'hearts': return s.hearts >= st.n;
     }
+    if (Object.prototype.hasOwnProperty.call(STORY_HAS, st.has)) return STORY_HAS[st.has](s, st, alive);
     return false;
   }
   function advance(s){
@@ -437,12 +717,15 @@
       const st = arc.steps[s.story.step];
       if (!st){
         s.story.done.push(arc.id); s.hearts += arc.end.hearts;
+        if (arc.film) film(s, arc.id + '-end');
         event(s, { k: 'arc', arc: arc.id, title: arc.end.title, text: arc.end.text });
         s.story.arc++; s.story.step = 0; s.story.base = Object.assign({}, s.stats);
+        begin(s, s.last);
         continue;
       }
       if (!stepDone(s, st)) return;
       s.story.step++; s.story.base = Object.assign({}, s.stats);
+      stepped(s, st, arc.steps[s.story.step]);
     }
   }
   function storyView(s){
@@ -620,6 +903,7 @@
         s.events = []; if (typeof a.scene === 'string' && /^[a-z]{1,20}$/.test(a.scene)) s.story.seen[a.scene] = true;
         return okay();
       }
+      case 'story': return storyAct(s, a, at);
       case 'skip': { // the admin's test button: as if `hours` had passed
         if (!opts.admin) return fail('That did not make sense.');
         if (!isInt(a.hours, 1, 72)) return fail('Between 1 and 72 hours.');
@@ -628,6 +912,7 @@
         s.last -= dt;
         for (const x of s.animals){ x.born -= dt; if (x.cuddled) x.cuddled -= dt; if (x.paired) x.paired -= dt; }
         for (const e of s.eggs){ e.hatch -= dt; e.laid -= dt; }
+        storySkip(s, dt);
         tick(s, at);
         return okay();
       }
@@ -707,5 +992,6 @@
   return { HOUR, DAY, dayOf, rng, hash, SPECIES, BY_SP, STARTERS, STAGES, FOODS, DECOR, BY_DECOR, WALLS, FLOORS, ROOM, ARCS, GROW, EGG_TIME, PAIR_REST, MAX_ANIMALS,
     MORPHS, BY_MORPH, NATURES, BY_NATURE, natureOf, lineOf, swims: lovesWater, upgrade,
     newState, tick, act, rescueBoard, storyView, kindName, hybridName, hybridGenes, speciesGenes, likesOf, mood, fits, valid, stepDone,
-    MINI, miniPays };
+    MINI, miniPays,
+    PEOPLE, SPOTS, DRIFTS, VISITORS, FAMILIES, REPLIES, letterText, huntView, tourView };
 });

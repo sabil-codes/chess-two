@@ -55,11 +55,13 @@
       else if (e.k === 'arrive') toast(e.kind + ' is here! It is ' + e.need + '.');
       else if (e.k === 'egg') toast(e.parents[0] + ' and ' + e.parents[1] + ' made an egg! It will hatch in the nest.');
       else if (e.k === 'rehome') toast(e.name + ' went to a forever home. Thank you for loving them.');
+      else if (window.ZooStory){ const shots = window.ZooStory.event(e); if (shots) await scene(shots); } // chapters 7 to 12, letters
     }
     busy = false;
     const j = await api('/api/zoo/act', { type: 'seen' }).catch(() => null);
     if (j) take(j);
     placeTune();
+    if (window.ZooStory) window.ZooStory.after(list); // a new chapter shows what to do first
   }
   async function scene(shots){ closePanel(); await Sc.play(sceneCv, shots); }
 
@@ -178,6 +180,7 @@
     } else drawRoom(g, t, things);
     for (const a of S.animals){ const p = pets.get(a.id); if (p && p.where === view) things.push({ y: p.y, f: () => drawPet(a, p, t) }); }
     things.push({ y: me.y, f: () => drawKeeper(t) });
+    if (window.ZooStory) window.ZooStory.things(things, g, view, t);
     things.sort((x, y) => x.y - y.y).forEach(x => x.f());
     if (view === 'house' && deco) drawGrid(t);
     if (view === 'yard' && Math.floor(t * 2) % 2 === 0 && Math.hypot(me.x - (A.YARD.door.x + 0.5) * T, me.y - (A.YARD.door.y + 0.5) * T) < 3 * T){
@@ -246,6 +249,7 @@
     if (!ready) return;
     const [wx, wy] = toWorld(e);
     if (view === 'house' && deco) return decoTap(wx, wy);
+    if (window.ZooStory && window.ZooStory.tap(wx, wy, view)) return;
     // an animal?
     let hit = null, hd = 1e9;
     for (const a of S.animals){ const p = pets.get(a.id); if (!p || p.where !== view) continue; const d = Math.hypot(wx - p.x, wy - (p.y - 10)); if (d < 14 && d < hd){ hd = d; hit = a; } }
@@ -486,5 +490,6 @@
   window.ZooGame = { state: () => S, open: name => PANELS[name](), pet: id => showPet(id), go, deco: () => (go('house'), startDeco()), close: closePanel };
   // the minigames (zoo/mini.js): the Games button, and Games on an animal's card
   if (window.ZooMini) ZooMini.init({ state: () => S, act, busy: () => busy, now: () => serverNow(), close: closePanel, toast, resume: () => placeTune() });
+  if (window.ZooStory) window.ZooStory.attach({ state: () => S, keeper: () => keeper, view: () => view, act, toast, sheet: (h, n) => sheet(h, n), closePanel, scene, placeTune, pic, walkTo, go, deco: () => { go('house'); startDeco(); }, pet: id => showPet(id), PANELS });
   boot();
 })();

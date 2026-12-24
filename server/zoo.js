@@ -41,6 +41,11 @@ const FILES = {
   'mini-lullaby.js': JS,
   'mini-hide.js': JS,
   'mini.css': 'text/css; charset=utf-8',
+  'story-people.js': JS,
+  'story-letters.js': JS,
+  'story-scenes.js': JS,
+  'story-ui.js': JS,
+  'story.css': 'text/css; charset=utf-8',
   'game.js': JS,
 };
 const PRIVATE = 'private, no-store';
