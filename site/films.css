@@ -1,4 +1,4 @@
-/* site/films.html: the two films, each the centre of its own card */
+/* site/films.html: the long films, each the centre of its own card, then the short films in a grid */
 .films{display:grid;gap:24px;padding-bottom:48px}
 .fl-head{display:grid;gap:8px;max-width:720px}.fl-head h1{font-size:clamp(28px,4vw,40px)}
 .fl-list{display:grid;gap:24px}
@@ -8,4 +8,7 @@
 .fl-play{position:absolute;inset:0;margin:auto;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:rgba(6,10,20,.55);color:#fff;font-size:24px;padding-left:4px}
 .fl-text{display:grid;gap:10px;justify-items:start}.fl-text h2{font-size:28px}
 .fl-foot a{color:var(--brass-2)}
+.fl-shorts-wrap{display:grid;gap:10px}.fl-sub{font-size:24px}
+.fl-shorts{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:6px}
+.fl-short{display:grid;gap:8px;padding:12px;align-content:start}.fl-short h3{font-size:18px}.fl-short .fl-play{width:48px;height:48px;font-size:18px}
 @media (max-width:760px){.fl-film{grid-template-columns:minmax(0,1fr);gap:14px;padding:12px}}

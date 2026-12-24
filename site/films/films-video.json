@@ -1,0 +1,145 @@
+{
+ "made": "tools/films/encode-v418.sh",
+ "files": {
+  "films/crosswalk/film-small.mp4": {
+   "w": 1280,
+   "h": 720,
+   "fps": 60,
+   "seconds": 45.504,
+   "bytes": 11704209
+  },
+  "films/crosswalk/film-wide.mp4": {
+   "w": 1920,
+   "h": 1080,
+   "fps": 60,
+   "seconds": 45.504,
+   "bytes": 28440347
+  },
+  "films/end-of-the-line/film-small.mp4": {
+   "w": 1280,
+   "h": 720,
+   "fps": 60,
+   "seconds": 43.008,
+   "bytes": 9867255
+  },
+  "films/end-of-the-line/film-wide.mp4": {
+   "w": 1920,
+   "h": 1080,
+   "fps": 60,
+   "seconds": 43.008,
+   "bytes": 27469913
+  },
+  "films/floor-rules/film-small.mp4": {
+   "w": 1280,
+   "h": 720,
+   "fps": 60,
+   "seconds": 47.018,
+   "bytes": 12055627
+  },
+  "films/floor-rules/film-wide.mp4": {
+   "w": 1920,
+   "h": 1080,
+   "fps": 60,
+   "seconds": 47.018,
+   "bytes": 30353346
+  },
+  "films/going-up/film-small.mp4": {
+   "w": 1280,
+   "h": 720,
+   "fps": 60,
+   "seconds": 47.509,
+   "bytes": 11640016
+  },
+  "films/going-up/film-wide.mp4": {
+   "w": 1920,
+   "h": 1080,
+   "fps": 60,
+   "seconds": 47.509,
+   "bytes": 30556754
+  },
+  "films/opposite-colors/film-small.mp4": {
+   "w": 1280,
+   "h": 720,
+   "fps": 60,
+   "seconds": 50.517,
+   "bytes": 12809826
+  },
+  "films/opposite-colors/film-wide.mp4": {
+   "w": 1920,
+   "h": 1080,
+   "fps": 60,
+   "seconds": 50.517,
+   "bytes": 31524996
+  },
+  "films/sliders/film-small.mp4": {
+   "w": 1280,
+   "h": 720,
+   "fps": 60,
+   "seconds": 44.416,
+   "bytes": 10669140
+  },
+  "films/sliders/film-wide.mp4": {
+   "w": 1920,
+   "h": 1080,
+   "fps": 60,
+   "seconds": 44.416,
+   "bytes": 28067074
+  },
+  "films/why-we-play/part1-small.mp4": {
+   "w": 1280,
+   "h": 720,
+   "fps": 60,
+   "seconds": 56.618,
+   "bytes": 11131245
+  },
+  "films/why-we-play/part1-wide.mp4": {
+   "w": 1920,
+   "h": 1080,
+   "fps": 60,
+   "seconds": 56.618,
+   "bytes": 26010336
+  },
+  "films/why-we-play/part2-small.mp4": {
+   "w": 1280,
+   "h": 720,
+   "fps": 60,
+   "seconds": 21.312,
+   "bytes": 4352474
+  },
+  "films/why-we-play/part2-wide.mp4": {
+   "w": 1920,
+   "h": 1080,
+   "fps": 60,
+   "seconds": 21.312,
+   "bytes": 10010931
+  },
+  "films/why-we-play/part3-small.mp4": {
+   "w": 1280,
+   "h": 720,
+   "fps": 60,
+   "seconds": 185.216,
+   "bytes": 36132897
+  },
+  "films/why-we-play/part3-wide.mp4": {
+   "w": 1920,
+   "h": 1080,
+   "fps": 60,
+   "seconds": 185.216,
+   "bytes": 84188823
+  },
+  "films/why-we-play/part4-small.mp4": {
+   "w": 1280,
+   "h": 720,
+   "fps": 60,
+   "seconds": 56,
+   "bytes": 11044103
+  },
+  "films/why-we-play/part4-wide.mp4": {
+   "w": 1920,
+   "h": 1080,
+   "fps": 60,
+   "seconds": 56,
+   "bytes": 25682457
+  }
+ }
+}

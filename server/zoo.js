@@ -111,6 +111,13 @@ function zooRouter(db, opts = {}){
     bad ? next('router') : next();
   });
 
+  // Two things Express answers by itself, before any gate, and only where a route exists: an address it cannot decode
+  // (/zoo/%zz, a 400) and OPTIONS (the list of methods). Both go on to the usual 404 instead.
+  r.use((req, res, next) => {
+    let bad = req.method === 'OPTIONS'; try { decodeURIComponent(req.path); } catch (e) { bad = true; }
+    bad ? next('router') : next();
+  });
+
   // ---------- the files ----------
   // polish: before the files, which send every name they don't know away
   r.get('/zoo/home.webmanifest', gate, (req, res) => {
