@@ -44,7 +44,8 @@ test('the words: the whole story, in order, never on top of each other', () => {
 test('its files are there and light, and only the story page knows about it, on a press', () => {
   let sum = 0; for (const f of fs.readdirSync(path.join(DIR, 'art'))) sum += fs.statSync(path.join(DIR, 'art', f)).size; assert.ok(sum < 9e6, 'pictures: ' + sum); for (const f of ['music.mp3', F.VOICES]) assert.ok(fs.statSync(path.join(DIR, f)).size < 4.2e6, f);
   const html = read('site/story.html'), page = read('site/story/page.js'); assert.match(html, /data-origins="play"/); assert.doesNotMatch(html, /<script[^>]+origins/); assert.match(page, /closest\('\[data-origins=play\]'\)/); assert.match(page, /hash === 'origins'/);
-  for (const f of fs.readdirSync(path.join(ROOT, 'site')).filter(f => /\.(html|js)$/.test(f) && f !== 'story.html')) assert.doesNotMatch(read('site/' + f), /SqOrigins|data-origins/, f);
+  for (const f of fs.readdirSync(path.join(ROOT, 'site')).filter(f => /\.(html|js)$/.test(f) && f !== 'story.html' && !/^films\./.test(f))) assert.doesNotMatch(read('site/' + f), /SqOrigins|data-origins/, f);
+  assert.doesNotMatch(read('site/films.html'), /<script[^>]+origins/); // the Films page (v4.17) fetches the film on a press too (site/films.js)
 });
 
 // ---- the player, in a page made of nothing

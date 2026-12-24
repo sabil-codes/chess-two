@@ -247,6 +247,7 @@
   const SECTIONS = [
     ['Play', [['/play', 'Find a game'], ['/chess', 'Regular chess'], ['/tournaments', 'Tournaments'], ['/boss', 'Weekly boss'], ['/story', 'Story mode']]],
     ['Train', [['/daily', 'Daily puzzle'], ['/puzzles', 'Puzzles'], ['/train', 'Your own games'], ['/learn', 'Strategy guide'], ['/analysis', 'Analysis board'], ['/rules', 'How to play']]],
+    ['Films', [['/films#homecoming', 'Homecoming'], ['/films#origins', 'Without End'], ['/films', 'All films']]],
     ['Compete', [['/leaderboard', 'Leaderboard'], ['/ladder', 'Season ladder'], ['/watch', 'Watch live'], ['/friends', 'Friends', 1]]],
     ['You', [['/account', 'Account', 1], ['/character', 'Avatar'], ['/shop', 'Shop'], ['/battlepass', 'Battle Pass'], ['/trophies', 'Trophies']]],
   ];

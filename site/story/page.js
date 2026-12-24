@@ -161,12 +161,12 @@
     $('chapters').addEventListener('click', e => { const w = e.target.closest('[data-watch]'); if (w){ const c = chOf(w.dataset.watch); if (!chOpen(c)){ C2.toast('This chapter is still locked.'); return; } root.scrollTo(0, 0); watch(c); return; } const b = e.target.closest('.opp'); if (b) pick(b.dataset.id); });
     // the prologue: a filmed scene with its own files (site/homecoming), fetched only when somebody asks for it
     const script = u => new Promise((ok, no) => { const e = document.createElement('script'); e.src = root.C2V ? root.C2V(u) : u; e.onload = ok; e.onerror = no; document.head.append(e); });
-    let hcFiles = null; const hcLoad = () => hcFiles || (hcFiles = script('/homecoming/men.js').then(() => script('/homecoming/film.js')).then(() => script('/homecoming/player.js')).catch(e => { hcFiles = null; throw e; }));
+    let hcFiles = null; const hcLoad = () => hcFiles || (hcFiles = script('/film-video.js').then(() => script('/homecoming/men.js')).then(() => script('/homecoming/film.js')).then(() => script('/homecoming/player.js')).catch(e => { hcFiles = null; throw e; }));
     async function homecoming(){ try { await hcLoad(); } catch (e) { C2.toast('The scene could not load. Try again in a moment.'); return; } if (!root.SqHomecoming.playing()) root.SqHomecoming.play(); }
     document.querySelector('.atlas').addEventListener('click', e => { if (e.target.closest('[data-homecoming=play]')) homecoming(); });
     document.querySelector('.atlas').addEventListener('pointerdown', e => { if (e.target.closest('[data-homecoming=play]')) hcLoad().catch(() => {}); }); // a head start, so the tap may still start the sound
     // and the legend of the two brothers (site/origins), the same way
-    let ogFiles = null; const ogLoad = () => ogFiles || (ogFiles = script('/origins/places.js').then(() => script('/origins/film.js')).then(() => script('/origins/player.js')).catch(e => { ogFiles = null; throw e; }));
+    let ogFiles = null; const ogLoad = () => ogFiles || (ogFiles = script('/film-video.js').then(() => script('/origins/places.js')).then(() => script('/origins/film.js')).then(() => script('/origins/player.js')).catch(e => { ogFiles = null; throw e; }));
     async function origins(){ try { await ogLoad(); } catch (e) { C2.toast('The film could not load. Try again in a moment.'); return; } if (!root.SqOrigins.playing()) root.SqOrigins.play(); }
     document.querySelector('.atlas').addEventListener('click', e => { if (e.target.closest('[data-origins=play]')) origins(); });
     document.querySelector('.atlas').addEventListener('pointerdown', e => { if (e.target.closest('[data-origins=play]')) ogLoad().catch(() => {}); });

@@ -1,0 +1,23 @@
+{
+ "source": "d3af11bfcdcc9110",
+ "files": {
+  "film-wide.mp4": {
+   "w": 1920,
+   "h": 1080,
+   "fps": 60,
+   "seconds": 224
+  },
+  "film-tall.mp4": {
+   "w": 720,
+   "h": 1280,
+   "fps": 60,
+   "seconds": 224
+  },
+  "film-small.mp4": {
+   "w": 1280,
+   "h": 720,
+   "fps": 60,
+   "seconds": 224
+  }
+ }
+}
