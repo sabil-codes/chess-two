@@ -5,7 +5,7 @@
   const Z = window.ZooSim, A = window.ZooArt, M = window.ZooMusic, Sc = window.ZooScenes, T = A.T;
   const $ = s => document.querySelector(s);
   const world = $('#world'), g = world.getContext('2d'), sceneCv = $('#scene');
-  let S = null, keeper = 'Keeper', admin = false, board = [], view = 'yard', last = performance.now(), busy = false, ready = false;
+  let S = null, keeper = 'Hanan', admin = false, board = [], view = 'yard', last = performance.now(), busy = false, ready = false;
   // the tune of where the keeper is: everything that hands the sound back to the place calls this
   const placeTune = (where = view) => M.play(where === 'house' ? 'house' : 'yard');
   const me = { x: 7.5 * T, y: 8.5 * T, dir: 'down', path: [], moving: false, after: null, step: 0 };
@@ -435,7 +435,7 @@
         <p class="muted">${S.streak > 1 ? S.streak + ' days in a row. ' : ''}Animals get hungry, muddy and lonely while you are away. Check in every day so nobody wilts.</p>
         <p><a href="/" class="muted">Back to Squareless Chess</a></p>
         ${admin ? `<h3>Admin</h3><p class="muted">Only you see this. Give someone the zoo by their username: it stays hidden from everyone else.</p>
-          <form class="field" id="grant"><input id="gu" placeholder="Username" autocomplete="off"><input id="gn" placeholder="Name in the title (optional)" autocomplete="off"><button class="btn primary">Give access</button></form>
+          <form class="field" id="grant"><input id="gu" placeholder="Username" autocomplete="off"><input id="gn" placeholder="Another name in the title (optional)" autocomplete="off"><button class="btn primary">Give access</button></form>
           <div id="who" class="list" style="margin-top:10px"></div>
           <h3>Test time</h3><div class="chips"><button class="btn sm" data-skip="1">+1 hour</button><button class="btn sm" data-skip="6">+6 hours</button><button class="btn sm" data-skip="24">+1 day</button><button class="btn sm warn" data-skip="72">+3 days</button></div><p class="muted">Moves your own zoo forward in time to test growing up, hatching and neglect.</p>` : ''}`, 'menu');
       $('#gift').onclick = async () => { const r = await act({ type: 'gift' }, true); if (r){ M.sfx('coin'); toast('+' + r.hearts + ' hearts' + (r.streak > 1 ? ', ' + r.streak + ' days in a row!' : '!')); PANELS.menu(); } };

@@ -193,7 +193,7 @@
   // ---------- the opening ----------
   // The keeper, walking home in the rain, finds five baby animals under a bridge and decides to make them a home.
   Sc.opening = function (keeper, starters){
-    const name = keeper || 'Keeper', at = (i, st) => A.animal(starters[i].genes, 0, st);
+    const name = keeper || 'Hanan', at = (i, st) => A.animal(starters[i].genes, 0, st);
     const kid = t => A.keeper(Math.floor(t * 4) % 2 ? 'right' : 'right', 1 + Math.floor(t * 4) % 2);
     const nightSky = g => sky(g, ['#1b2340', '#2c3561', '#45457a']);
     const city = (g, t) => {

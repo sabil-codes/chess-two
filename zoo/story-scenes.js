@@ -82,7 +82,7 @@
   };
 
   function make(id, ctx){
-    const keeper = ctx.keeper || 'Keeper', S = ctx.state, e = ctx.event || {}, cast = Sc.storyCast(S, 14), first = cast[0];
+    const keeper = ctx.keeper || 'Hanan', S = ctx.state, e = ctx.event || {}, cast = Sc.storyCast(S, 14), first = cast[0];
     const pet = (g, i, x, y, h, t, fr) => { const a = cast[i % cast.length]; shadow(g, x, y - 2, h * 0.3); K.sprite(g, A.animal(a.genes, a.stage, fr != null ? fr : Math.floor(t * 1.6 + i) % 2), x, y, h); };
     const row = (g, t, n, x0, gap, y, h, jump = 12, from = 0) => { for (let i = 0; i < n; i++) pet(g, i + from, x0 + i * gap, y - bounce(t, i, jump), h, t); };
     const say = (who, text, big) => ({ who: who === 'keeper' ? keeper : N[who] || who || undefined, text, big });

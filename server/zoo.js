@@ -48,6 +48,7 @@ const FILES = {
   'story.css': 'text/css; charset=utf-8',
   'game.js': JS,
 };
+const TITLE_NAME = 'Hanan'; // whose zoo it is, unless the admin gave this account another name
 const PRIVATE = 'private, no-store';
 
 function zooRouter(db, opts = {}){
@@ -62,7 +63,7 @@ function zooRouter(db, opts = {}){
   }
   // not allowed: carry on as if this router were not here, so the answer is the site's usual 404
   const gate = (req, res, next) => allowed(req) ? next() : next('router');
-  const keeperOf = u => { const row = grant(u.id), n = (row && row.keeper_name) || u.username; return n.charAt(0).toUpperCase() + n.slice(1); };
+  const keeperOf = u => { const row = grant(u.id), n = (row && row.keeper_name) || TITLE_NAME; return n.charAt(0).toUpperCase() + n.slice(1); };
 
   function load(u, t){
     const row = db.prepare('SELECT state FROM zoo_saves WHERE user_id = ?').get(u.id);
