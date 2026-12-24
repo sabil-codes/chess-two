@@ -18,7 +18,7 @@ const Z = require('../zoo/sim.js');
 
 const DIR = path.join(__dirname, '..', 'zoo');
 const FILES = { 'index.html': 'text/html; charset=utf-8', 'zoo.css': 'text/css; charset=utf-8', 'sim.js': 'text/javascript; charset=utf-8', 'sprites.js': 'text/javascript; charset=utf-8',
-  'keeper.js': 'text/javascript; charset=utf-8',
+  'keeper.js': 'text/javascript; charset=utf-8', 'art-list.js': 'text/javascript; charset=utf-8', 'portraits.js': 'text/javascript; charset=utf-8',
   'music.js': 'text/javascript; charset=utf-8', 'scenes.js': 'text/javascript; charset=utf-8', 'game.js': 'text/javascript; charset=utf-8' };
 const PRIVATE = 'private, no-store';
 
@@ -54,6 +54,14 @@ function zooRouter(db, opts = {}){
     res.set({ 'Content-Type': FILES[name], 'Cache-Control': PRIVATE, 'X-Robots-Tag': 'noindex, nofollow' });
     if (name.endsWith('.html')) res.set('Content-Security-Policy', csp(body.toString('utf8')));
     res.send(body);
+  });
+
+  // the painted portraits (zoo/portraits.js): only names of this shape, only from zoo/art/
+  r.get('/zoo/art/:pic', gate, (req, res, next) => {
+    const m = /^(?:[a-z][a-z0-9]{1,23}|mix-[0-9a-f]{8})-[012]\.(webp|jpg)$/.exec(req.params.pic);
+    let body; try { body = m && fs.readFileSync(path.join(DIR, 'art', m[0])); } catch (e) { body = null; }
+    if (!body) return next('router');
+    res.set({ 'Content-Type': m[1] === 'webp' ? 'image/webp' : 'image/jpeg', 'Cache-Control': PRIVATE, 'X-Robots-Tag': 'noindex, nofollow' }).send(body);
   });
 
   // ---------- the game ----------

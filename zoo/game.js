@@ -313,7 +313,7 @@
   function closePanel(){ $('#sheet').hidden = true; open = null; clearInterval(panelTimer); }
   $('#sheet').addEventListener('pointerup', e => { if (e.target.id === 'sheet') closePanel(); });
   function refreshPanel(){ if (!open) return; if (open.startsWith('pet:')) showPet(+open.slice(4), true); else if (PANELS[open]) PANELS[open](true); }
-  function pic(genes, stage, size = 112, wilt = false){ const c = document.createElement('canvas'); c.width = c.height = 32; c.getContext('2d').drawImage(A.animal(genes, stage, 0, wilt), 0, 0); c.style.width = c.style.height = size + 'px'; return c; }
+  function pic(genes, stage, size = 112, wilt = false){ const c = document.createElement('canvas'); c.width = c.height = 32; c.getContext('2d').drawImage(A.animal(genes, stage, 0, wilt), 0, 0); c.style.width = c.style.height = size + 'px'; return window.ZooPortraits ? window.ZooPortraits.dress(c, genes, stage, size, wilt) : c; }
   const MOODS = { happy: 'Happy as can be', ok: 'Doing fine', hungry: 'Hungry', dirty: 'Needs a bath', sad: 'Feeling lonely', sulky: 'Sulking (teens!)', sick: 'Poorly: needs medicine', wilting: 'Wilting! Needs care now' };
   function bar(label, v){ const c = v < 25 ? 'low' : v < 55 ? 'mid' : ''; return `<div class="bar"><span>${label}</span><div class="track"><div class="fill ${c}" style="width:${Math.round(v)}%"></div></div><span>${Math.round(v)}</span></div>`; }
 
