@@ -180,7 +180,9 @@
   const dpr = () => Math.min(3, window.devicePixelRatio || 1);
   function resize(){ const k = dpr(); world.width = Math.round(innerWidth * k); world.height = Math.round(innerHeight * k); }
 
+  let signs = []; // polish: speech bubbles, drawn last of all
   function draw(t){
+    signs = [];
     g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
     g.fillStyle = PP.beyond(view); g.fillRect(0, 0, g.canvas.width, g.canvas.height);
     g.setTransform(cam.s, 0, 0, cam.s, -Math.round(cam.x * cam.s), -Math.round(cam.y * cam.s));
@@ -193,6 +195,7 @@
     things.sort((x, y) => x.y - y.y).forEach(x => x.f());
     if (view !== 'house') PP.over(g, view, t); // weather and night
     if (LVW && !shot) LVW.after(g, t); // living: hearts in the air, and the night
+    signs.forEach(f => f());
     if (view === 'house' && deco) drawGrid(t);
     if (view === 'yard' && !shot && Math.floor(t * 2) % 2 === 0 && Math.hypot(me.x - (A.YARD.door.x + 0.5) * T, me.y - (A.YARD.door.y + 0.5) * T) < 3 * T){
       g.fillStyle = '#fff'; g.font = '6px sans-serif'; g.textAlign = 'center'; g.fillText('\u25BC', (A.YARD.door.x + 0.5) * T, (A.YARD.door.y - 0.2) * T);
@@ -228,7 +231,7 @@
     const m = Z.mood(a), wilt = m === 'wilting', lp = LVW && LVW.pose(a, p, t), moving = LVW ? !!(lp && lp.moving) : p.wait <= 0 && Math.hypot(p.tx - p.x, p.ty - p.y) > 1; // lp: living, what it is doing
     const blink = (t + a.id * 0.7) % 4 < 0.15, fr = blink ? 2 : moving ? (Math.floor(t * 6) % 2 ? 3 : 0) : Math.floor(t * 1.6 + a.id) % 2;
     const img = A.animal(a.genes, a.stage, lp && lp.fr != null && !(blink && lp.fr < 4) ? lp.fr : fr, wilt);
-    const hop = moving ? Math.abs(Math.sin(t * 9)) * 2 : 0;
+    const hop = moving && !window.ZooSettings.calm() ? Math.abs(Math.sin(t * 9)) * 2 : 0;
     const size = a.stage === 0 ? 26 : a.stage === 1 ? 30 : 32;
     const tile = [Math.floor(p.x / T), Math.floor(p.y / T)], wet = view !== 'house' && PP.ground(view).water.some(w => w[0] === tile[0] && w[1] === tile[1]);
     g.save();
@@ -241,12 +244,10 @@
     // a bubble with the worst need, or a heart now and then when all is well
     const icon = LVW && LVW.quiet(a, p, t) ? null : m === 'happy' ? ((t + a.id) % 6 < 1.2 ? 'happy' : null) : m === 'ok' ? null : m;
     if (icon){
-      const ic = A.icon(icon === 'sulky' ? 'sad' : icon), bx = Math.round(p.x + 5), by = Math.round(p.y - size - 6 + Math.sin(t * 3) * 1.2);
-      g.fillStyle = '#fff'; g.fillRect(bx - 1, by - 1, 11, 11); g.fillStyle = '#4a3540'; g.fillRect(bx - 2, by, 1, 9); g.fillRect(bx + 10, by, 1, 9); g.fillRect(bx, by - 2, 9, 1); g.fillRect(bx, by + 10, 9, 1); g.fillStyle = '#fff'; g.fillRect(bx + 1, by + 10, 3, 2);
-      g.drawImage(ic, bx, by);
+      signs.push(() => window.ZooNeeds.bubble(g, icon, p.x + 4, p.y - size - 9, t)); // polish: over the night and the weather, where it can be read
     }
     if (LVW) LVW.over(g, a, p, t, size); // living: wishes, dreams
-    if (p.said && t - p.saidT < 1.2){ const ic = A.icon(p.said === 'love' || p.said === 'yum' || p.said === 'play' || p.said === 'better' || p.said === 'splash' ? 'happy' : 'sad'); g.globalAlpha = 1 - (t - p.saidT) / 1.2; g.drawImage(ic, p.x - 4, p.y - size - 12 - (t - p.saidT) * 12); g.globalAlpha = 1; }
+    if (p.said && t - p.saidT < 1.2){ const ic = A.icon(p.said === 'love' || p.said === 'yum' || p.said === 'play' || p.said === 'better' || p.said === 'splash' ? 'happy' : 'sulky'); g.globalAlpha = 1 - (t - p.saidT) / 1.2; g.drawImage(ic, p.x - 4, p.y - size - 12 - (t - p.saidT) * 12); g.globalAlpha = 1; }
   }
   function drawRoom(g, t, things){
     const R = Z.ROOM;
@@ -392,6 +393,7 @@
     $('#rename').onclick = () => rename(a);
     if (window.ZooMini) ZooMini.petButton(p, id);
     if (LVW) LVW.panel(a, p); // living: rest, wish, friends, surroundings
+    window.ZooNeeds.card(p, a); // polish: what it needs, as pictures
     if (adult){ $('#pair').onclick = () => pairPanel(a); $('#rehome').onclick = () => rehomePanel(a); }
     if (!a.name && !again) setTimeout(() => open === 'pet:' + id && rename(a), 300);
   }
@@ -429,6 +431,7 @@
       document.querySelectorAll('[data-pic]').forEach(s => { const a = S.animals.find(x => x.id === +s.dataset.pic); s.replaceWith(pic(a.genes, a.stage, 52, Z.mood(a) === 'wilting')); });
       document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const a = S.animals.find(x => x.id === +b.dataset.a); if (a.where !== view) go(a.where); closePanel(); const p = pets.get(a.id); if (p){ p.wait = 3; walkTo(p.x - 12, p.y, () => showPet(a.id)); } });
       $('#book').onclick = () => PANELS.book();
+      window.ZooNeeds.list($('#panel'), S.animals); // polish
     },
     book(){
       const row = (x, note) => `<div class="row"><span data-g='${esc(JSON.stringify([x.genes, x.stage == null ? 2 : x.stage]))}'></span><span class="t"><b>${esc(x.name)}</b><span>${esc(x.kind || '')} \u00B7 ${note}</span></span></div>`;
@@ -443,6 +446,7 @@
         <div class="grid">${board.map(b => `<div class="card"><span data-r="${b.id}"></span><b>${esc(b.name)}</b><span class="muted">${esc(b.story)}</span><span class="mood bad">${esc(b.need)}</span>${b.taken ? '<span class="mood">Home now!</span>' : `<button class="btn primary" data-take="${b.id}">Welcome home</button>`}</div>`).join('')}</div>`, 'rescue');
       document.querySelectorAll('[data-r]').forEach(s => { const b = board.find(x => x.id === +s.dataset.r); s.replaceWith(pic(Z.speciesGenes(b.sp, 'rescue:' + b.id + ':' + S.created), 0, 96)); });
       document.querySelectorAll('[data-take]').forEach(b => b.onclick = async () => { const r = await act({ type: 'adopt', rescue: +b.dataset.take }); if (r){ M.sfx('love'); PANELS.rescue(); } });
+      window.ZooNeeds.board($('#panel'), board); // polish
     },
     shop(again, tab){
       tab = tab || PANELS.shop.tab || 'decor'; PANELS.shop.tab = tab;
@@ -512,18 +516,19 @@
     skew = j.now - Date.now();
     take(j);
     $('#loading').hidden = true;
+    // polish: the title screen (zoo/title.js). Its button is the tap that phones need before they allow sound
+    const came = Date.now(), first = !S.story.seen.opening;
+    await window.ZooTitle.show({ name: keeper, state: S, season: PP.sky().season, first, settings: () => { M.sfx('open'); PANELS.settings(); } });
+    M.unlock(); closePanel();
+    if (Date.now() - came > 60000) try { take(await api('/api/zoo/state')); } catch (e) {}
     ready = true; requestAnimationFrame(frame);
-    if (!S.story.seen.opening){
-      // a tap first: phones only allow sound after one
-      const s = document.createElement('div'); s.className = 'start';
-      s.innerHTML = `<h1>${esc(keeper)}\u2019s Zoo</h1><p>Turn your sound on</p><button class="btn primary" type="button">Begin</button>`;
-      document.body.appendChild(s);
-      await new Promise(r => s.querySelector('button').addEventListener('click', () => { M.unlock(); s.remove(); r(); }));
+    if (first){
       await scene(Sc.opening(keeper, openingCast()));
       const r = await api('/api/zoo/act', { type: 'seen', scene: 'opening' }).catch(() => null); if (r) take(r);
+      placeTune(); // the film's tune ends with the film
       toast('Tap an animal to look after it. Your first job is at the top.');
     } else {
-      document.addEventListener('pointerup', () => placeTune(), { once: true });
+      placeTune(); document.addEventListener('pointerup', () => { M.unlock(); placeTune(); }, { once: true });
       if (S.gift !== Z.dayOf(serverNow())) setTimeout(() => toast('Today\u2019s gift is waiting in the menu \u2630'), 1200);
     }
     await events();
@@ -532,6 +537,7 @@
   }
   // for tests and the console
   window.ZooGame = { state: () => S, view: () => view, cam: () => cam, open: name => PANELS[name](), pet: id => showPet(id), go, deco: () => (go('house'), startDeco()), close: closePanel };
+  window.ZooSettings.attach({ sheet: (h, n) => sheet(h, n), PANELS, placeTune: () => { if (!Sc.active() && ready) placeTune(); }, isOpen: () => open }); // polish
   // the minigames (zoo/mini.js): the Games button, and Games on an animal's card
   if (window.ZooMini) ZooMini.init({ state: () => S, act, busy: () => busy, now: () => serverNow(), close: closePanel, toast, resume: () => placeTune() });
   if (window.ZooStory) window.ZooStory.attach({ state: () => S, keeper: () => keeper, view: () => view, act, toast, sheet: (h, n) => sheet(h, n), closePanel, scene, placeTune, pic, walkTo, go, deco: () => { go('house'); startDeco(); }, pet: id => showPet(id), PANELS });

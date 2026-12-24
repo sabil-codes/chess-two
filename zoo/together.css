@@ -48,4 +48,3 @@
 .ph-print canvas { width: 100%; height: auto; display: block; image-rendering: pixelated; } .ph-print b { display: block; margin-top: 8px; font-size: 14px; min-height: 1.3em; overflow-wrap: anywhere; } .ph-print small { color: var(--soft); }
 .ph-print.one b { font-size: 18px; }
 @media (max-height: 520px) and (orientation: landscape) { #photo { flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: flex-start; } #photo header { width: 100%; } .ph-tools { flex: 1 1 260px; width: auto; margin: 0; } }
-@media (prefers-reduced-motion: reduce) { .gift-big, .ph-flash { animation: none; } .ph-flash { display: none; } }

@@ -121,7 +121,7 @@
   Sc.skip = function (){ if (cur) finish(); };
   Sc.next = function (){
     const c = cur; if (!c) return false;
-    const shot = c.shots[c.i], lines = shot.lines || [], el = (performance.now() - c.lt0) / 1000, full = lineLen(lines[c.line]) / 38;
+    const shot = c.shots[c.i], lines = shot.lines || [], el = (performance.now() - c.lt0) / 1000, full = calm() ? 0 : lineLen(lines[c.line]) / 38;
     if (lines[c.line] && el < full){ c.lt0 -= full * 1000; return true; } // show the whole line first
     if (c.line < lines.length - 1){ c.line++; c.lt0 = performance.now(); M.sfx('tap'); return true; }
     c.i++; c.line = 0; c.t0 = c.lt0 = performance.now();
@@ -131,6 +131,11 @@
     return true;
   };
   const lineLen = l => l ? l.text.length : 0;
+  // Less movement (zoo/settings.js): a shot is a few still pictures that melt into each other, and its words come all at
+  // once. The moments are after the flashes of growing up and hatching, and late enough for what walks in to have arrived.
+  const calm = () => !!(root.ZooSettings && root.ZooSettings.calm()), bigger = () => root.ZooSettings ? root.ZooSettings.big() : 1;
+  const STILLS = [0.6, 4.3, 9, 16], MELT = 0.7;
+  const stillAt = t => { let v = STILLS[0]; for (const s of STILLS) if (t >= s - STILLS[0]) v = s; return v; };
   // Wide screens: the 960 x 540 stage, letterboxed, text inside it. Tall phones: the picture a little larger than the
   // width (the sides cropped), a dimmed copy behind it, and the text in a bigger box below the picture.
   function frame(){
@@ -138,35 +143,51 @@
     const g = c.g, cv = c.canvas, dpr = Math.min(2, root.devicePixelRatio || 1);
     const cw = cv.clientWidth || W, ch = cv.clientHeight || H;
     if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)){ cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); }
-    const shot = c.shots[c.i], t = (performance.now() - c.t0) / 1000, line = shot.lines && shot.lines[c.line], el = (performance.now() - c.lt0) / 1000;
-    const tall = ch > cw * 1.15;
+    const shot = c.shots[c.i], real = (performance.now() - c.t0) / 1000, still = calm(), t = still ? stillAt(real) : real, line = shot.lines && shot.lines[c.line], el = (performance.now() - c.lt0) / 1000;
+    const tall = ch > cw * 1.15, big = bigger();
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height);
     const paintAt = (k, ox, oy) => {
       g.setTransform(k, 0, 0, k, ox, oy);
       g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip();
       try { shot.draw(g, t, shot, c.line); } catch (e) { console.warn(e); }
-      if (t < 0.5){ g.fillStyle = 'rgba(0,0,0,' + (1 - t / 0.5) + ')'; g.fillRect(0, 0, W, H); }
+      if (t < 0.5 && !still){ g.fillStyle = 'rgba(0,0,0,' + (1 - t / 0.5) + ')'; g.fillRect(0, 0, W, H); }
       g.restore();
     };
+    // the picture alone, on the whole canvas; the words go over it
+    const k = tall ? cv.width / W * (shot.zoom || 1.45) : Math.min(cv.width / W, cv.height / H), boxH = 170 * big;
+    const ox = (cv.width - W * k) / 2, oy = tall ? Math.max(60 * dpr, (cv.height - H * k - (boxH + 60) * dpr) * 0.42) : (cv.height - H * k) / 2;
+    const picture = () => {
+      if (tall){ const kb = cv.height / H; paintAt(kb, (cv.width - W * kb) / 2, 0); // the backdrop
+        g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(10,6,20,0.62)'; g.fillRect(0, 0, cv.width, cv.height); }
+      paintAt(k, ox, oy); g.setTransform(1, 0, 0, 1, 0, 0);
+    };
+    if (still) melt(c, [c.i, c.line, t, cv.width, cv.height].join(), picture); else { c.now = null; picture(); }
     if (!tall){
-      const k = Math.min(cv.width / W, cv.height / H), ox = (cv.width - W * k) / 2, oy = (cv.height - H * k) / 2;
-      paintAt(k, ox, oy);
       g.setTransform(k, 0, 0, k, ox, oy);
-      textBox(g, line, el, t, { x: 40, y: H - 118, w: W - 80, h: 100, f: 1 });
+      const bh = 100 * (1 + (big - 1) * 1.4); textBox(g, line, still ? 1e3 : el, still ? 0.2 : t, { x: 40, y: H - 18 - bh, w: W - 80, h: bh, f: big });
       skipButton(g, W - 108, 14, 1);
       c.skipCss = { x: (ox + (W - 108) * k) / dpr, y: (oy + 14 * k) / dpr, w: 92 * k / dpr, h: 34 * k / dpr };
     } else {
-      const kb = cv.height / H; paintAt(kb, (cv.width - W * kb) / 2, 0); // the backdrop
-      g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(10,6,20,0.62)'; g.fillRect(0, 0, cv.width, cv.height);
-      const k = cv.width / W * (shot.zoom || 1.45), picH = H * k, oy = Math.max(60 * dpr, (cv.height - picH - 230 * dpr) * 0.42);
-      paintAt(k, (cv.width - W * k) / 2, oy);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const top = (oy + picH) / dpr + 18;
-      textBox(g, line, el, t, { x: 14, y: Math.min(top, ch - 190), w: cw - 28, h: 170, f: 0.82 });
+      const top = (oy + H * k) / dpr + 18;
+      textBox(g, line, still ? 1e3 : el, still ? 0.2 : t, { x: 14, y: Math.min(top, ch - boxH - 20), w: cw - 28, h: boxH, f: 0.82 * big });
       skipButton(g, cw - 104, 14, 1);
       c.skipCss = { x: cw - 104, y: 14, w: 92, h: 34 };
     }
     requestAnimationFrame(frame);
+  }
+  // still pictures: painted once each, then shown; a new one melts in over the last
+  function melt(c, key, picture){
+    const cv = c.canvas, g = c.g, now = performance.now();
+    if (!c.now || c.key !== key){
+      picture();
+      const n = document.createElement('canvas'); n.width = cv.width; n.height = cv.height; n.getContext('2d').drawImage(cv, 0, 0);
+      c.was = c.now; c.now = n; c.key = key; c.melt0 = now;
+    }
+    const v = c.was ? Math.min(1, (now - c.melt0) / 1000 / MELT) : 1;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
+    if (v < 1) g.drawImage(c.was, 0, 0, cv.width, cv.height); else c.was = null;
+    g.globalAlpha = v; g.drawImage(c.now, 0, 0); g.globalAlpha = 1;
   }
   function skipButton(g, x, y){
     if (!cur || !cur.skip) return;

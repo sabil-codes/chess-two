@@ -104,7 +104,7 @@
   P.menu = function (panel){ const c = panel.querySelector('.chips'); if (!c) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.id = 'bookBtn'; b.textContent = '\u{1F4F7} Scrapbook'; b.onclick = () => P.book(); c.appendChild(b); };
 
   function size(){
-    const dpr = Math.min(3, root.devicePixelRatio || 1), wide = Math.min(innerWidth, 900) - 16, tall = innerHeight * (innerHeight > innerWidth ? 0.52 : 0.46);
+    const dpr = Math.min(3, root.devicePixelRatio || 1), wide = Math.min(innerWidth, 900) - 16, tall = innerHeight * (innerHeight > innerWidth ? 0.52 : 0.46) / (root.ZooSettings ? root.ZooSettings.big() ** 1.4 : 1);
     const css = Math.min(wide / W, tall / Hh); k = Math.max(2, Math.min(6, Math.round(css * dpr)));
     cv.style.width = Math.floor(W * css) + 'px'; cv.style.height = Math.floor(Hh * css) + 'px';
   }

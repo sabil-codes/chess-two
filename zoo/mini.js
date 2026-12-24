@@ -12,7 +12,7 @@
   'use strict';
   const Mi = {}, games = {}, ORDER = ['bath', 'dinner', 'fetch', 'medicine', 'lullaby', 'hide'];
   const Z = root.ZooSim, A = root.ZooArt, M = root.ZooMusic;
-  const calm = () => !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const calm = () => !!(root.ZooSettings && root.ZooSettings.calm()); // less movement: the player's choice, or the system's
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const wait = ms => new Promise(r => setTimeout(r, ms));
   let H = null, el = null, cv = null, g = null, run = null, raf = 0, W = 195, Hh = 422, k = 2, dpr = 1, chosen = 0;
@@ -76,7 +76,7 @@
         const fr = o.frame != null ? o.frame : (t + i * 0.7) % 4 < 0.15 ? 2 : Math.floor(t * 1.6 + i) % 2;
         const im = A.animal(a.genes, a.stage, fr, false), w = 32 * s;
         if (o.shadow !== false){ g.globalAlpha = 0.16; disc(g, '#000', x, y, 9 * s, 2 * s); g.globalAlpha = 1; }
-        g.save(); g.translate(Math.round(x), Math.round(y - (o.hop || 0))); if (o.flip) g.scale(-1, 1); if (o.turn) { g.translate(0, -14 * s); g.rotate(o.turn); g.translate(0, 14 * s); }
+        g.save(); g.translate(Math.round(x), Math.round(y - (api.calm ? 0 : o.hop || 0))); if (o.flip) g.scale(-1, 1); if (o.turn && !api.calm) { g.translate(0, -14 * s); g.rotate(o.turn); g.translate(0, 14 * s); }
         g.drawImage(im, -w / 2, -w + s, w, w); g.restore();
       },
       // for an animal tucked in up to its chin: how many of its own pixels to raise a low-headed one (an otter, a seal), so its
@@ -155,6 +155,7 @@
       <div class="mini-games">${ready().map(id => { const d = games[id]; return `<button type="button" class="mini-card" data-g="${id}"><span data-gpic="${id}"></span><b>${esc(Z.MINI.games[id].name)}</b><span class="with" data-with="${id}"></span><span class="pay">${Z.miniPays(S, id, now) ? '&#10084; ' + Z.miniPays(S, id, now) : 'just for fun'}</span></button>`; }).join('')}</div>`, 'pick');
     p.querySelectorAll('[data-pic]').forEach(s => s.replaceWith(pic(pets.find(a => a.id === +s.dataset.pic), 48)));
     p.querySelectorAll('[data-gpic]').forEach(s => { const c = document.createElement('canvas'); c.width = 48; c.height = 32; games[s.dataset.gpic].pic(c.getContext('2d'), Mi.kit); s.replaceWith(c); });
+    if (root.ZooNeeds) root.ZooNeeds.list(p, pets, 'w', 20);
     const mark = () => { p.querySelectorAll('[data-w]').forEach(b => { const on = +b.dataset.w === chosen; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); p.querySelectorAll('[data-with]').forEach(s => { const a = chosen ? pets.find(x => x.id === chosen) : neediest(s.dataset.with); s.textContent = 'with ' + (a.name || Z.kindName(a)); }); };
     mark();
     p.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { chosen = +b.dataset.w; M.sfx('tap'); mark(); });

@@ -7,7 +7,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ICON = { yard: '&#127795;', house: '&#127968;', beach: '&#127958;', forest: '&#127794;', nursery: '&#127772;', greenhouse: '&#127807;', meadow: '&#127769;' };
   const FEST_ICON = { valentine: '&#128140;', spring: '&#128035;', summer: '&#128166;', autumn: '&#127810;', winter: '&#127982;' };
-  const calm = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const calm = () => !!(root.ZooSettings && root.ZooSettings.calm()); // less movement: the player's choice, or the system's
   let G = null, now = { at: -1 }, deco = null, fade = { kind: 'clear', amount: 0 };
 
   // api from game.js: state(), keeper(), view(), act, toast, sheet, closePanel, scene, placeTune, walkTo, go, me, pets, cam, now(), size(), PANELS
@@ -76,20 +76,27 @@
   // ---------- drawing ----------
   U.beyond = view => { const w = sky(), c = P.beyond(view, w.season), dark = view === 'meadow' ? 0.9 : U.outdoor(view) ? w.dark * 0.85 : 0; return dark ? P.dim(c, dark) : c; };
   U.draw = function (g, view, t, things){
-    const w = sky(); P.draw(g, view, w.season, t, things);
+    const w = sky(); if (U.outdoor(view)) edges(g, view, w.season); P.draw(g, view, w.season, t, things);
     if (view === 'yard') P.dress(g, w.fest, t);
     const placed = PL.outAt(G.state(), view), one = p => { if (deco && !fixed && deco.moving === p.uid) g.globalAlpha = 0.45; TH.draw(g, p, t, placed); g.globalAlpha = 1; };
     for (const p of placed){ const d = PL.BY_OUT[p.item]; if (!d) continue; if (d.flat && !d.stand || d.wet) one(p); else things.push({ y: (p.y + d.h) * T - 2, f: () => one(p) }); }
   };
+  // polish: a tall phone sees past the top and the bottom of a map. The ground goes on there: the last rows again (in the yard
+  // the trees above, and below the fence a stretch of open grass)
+  function edges(g, view, season){
+    const cam = G.cam, m = PL.mapOf(view), H = m.h * T, W = m.w * T, end = cam.y + g.canvas.height / cam.s, ground = P.ground(view, season), rows = 2 * T, yard = view === 'yard';
+    for (let y = -rows; y > cam.y - rows; y -= rows) g.drawImage(ground, 0, 0, W, rows, 0, y, W, rows);
+    for (let y = H; y < end; y += yard ? rows : T) if (!yard) g.drawImage(ground, 0, H - T, W, T, 0, y, W, T); else for (let x = 0; x < W; x += 10 * T) g.drawImage(ground, 5 * T, 13 * T, 10 * T, rows, x, y, 10 * T, rows);
+  }
   let was = 0;
   U.over = function (g, view, t){
     const w = sky(), cam = G.cam, [cw, ch] = G.size(), v = { x: cam.x, y: cam.y, w: cw / cam.s, h: ch / cam.s }, dt = Math.min(0.1, Math.max(0, t - was)); was = t;
     if (view === 'greenhouse' || view === 'nursery') return;
-    // only over the map, not over the plain colour round it
-    const m = PL.mapOf(view), x0 = Math.max(v.x, 0), y0 = Math.max(v.y, 0), r = { x: x0, y: y0, w: Math.min(v.x + v.w, m.w * T) - x0, h: Math.min(v.y + v.h, m.h * T) - y0 };
+    // as wide as the map, and as tall as the screen (edges, above); not over the plain colour at its sides
+    const m = PL.mapOf(view), x0 = Math.max(v.x, 0), r = { x: x0, y: v.y, w: Math.min(v.x + v.w, m.w * T) - x0, h: v.h };
     if (fade.kind !== w.weather){ fade.amount -= dt / 3; if (fade.amount <= 0) fade = { kind: w.weather, amount: 0 }; } else fade.amount = Math.min(1, fade.amount + dt / 3);
     g.save(); g.beginPath(); g.rect(r.x, r.y, r.w, r.h); g.clip();
-    P.weather(g, r, fade.kind, t, fade.amount, calm);
+    P.weather(g, r, fade.kind, t, fade.amount, calm());
     const dark = view === 'meadow' ? 0.9 : w.dark * 0.85;
     if (dark > 0){
       const lights = PL.outAt(G.state(), view).flatMap(TH.glows);

@@ -3,7 +3,7 @@
 (function (root){
   'use strict';
   const M = {};
-  let ctx = null, master = null, musicBus = null, sfxBus = null, playing = null, timer = 0, muted = false;
+  let ctx = null, master = null, musicOut = null, musicBus = null, sfxBus = null, levels = [1, 1], playing = null, timer = 0, muted = false;
   try { muted = localStorage.getItem('zoo-sound') === 'off'; } catch (e) {}
 
   const NOTE = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
@@ -24,8 +24,9 @@
     master = ctx.createGain(); master.gain.value = muted ? 0 : 0.55;
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500; lp.Q.value = 0.4;
     master.connect(lp); lp.connect(ctx.destination);
-    musicBus = ctx.createGain(); musicBus.gain.value = 0.5; musicBus.connect(master);
-    sfxBus = ctx.createGain(); sfxBus.gain.value = 0.6; sfxBus.connect(master);
+    musicOut = ctx.createGain(); musicOut.gain.value = loud(levels[0]); musicOut.connect(master); // the player's own level, under every piece
+    musicBus = ctx.createGain(); musicBus.gain.value = 0.5; musicBus.connect(musicOut);
+    sfxBus = ctx.createGain(); sfxBus.gain.value = 0.6 * loud(levels[1]); sfxBus.connect(master);
     return ctx;
   }
   // phones allow sound only from the end of a touch: the page calls M.unlock() from a tap
@@ -34,6 +35,13 @@
   M.setMuted = function (v){
     muted = !!v; try { localStorage.setItem('zoo-sound', muted ? 'off' : 'on'); } catch (e) {}
     if (master) master.gain.setTargetAtTime(muted ? 0 : 0.55, ctx.currentTime, 0.1);
+  };
+
+  // the two sliders in the settings: 1 is as loud as the pieces were made, 0 is silence (settings.js)
+  const loud = v => v <= 0 ? 0 : Math.pow(v, 1.6);
+  M.setLevels = function (music, sounds){
+    levels = [music, sounds]; if (!ctx) return;
+    musicOut.gain.setTargetAtTime(loud(music), ctx.currentTime, 0.05); sfxBus.gain.setTargetAtTime(0.6 * loud(sounds), ctx.currentTime, 0.05);
   };
 
   // one soft voice: a sine, an octave sine very quietly on top for bells, a gentle envelope
@@ -208,7 +216,7 @@
     if (t < 0 && round > 0){ t += whole; round--; } // the next round is lined up already
     return { name: playing, t, round };
   };
-  function stopMusic(){ clearTimeout(timer); playing = null; run = null; if (musicBus && ctx){ musicBus.gain.setTargetAtTime(0, ctx.currentTime, 0.4); const b = musicBus; setTimeout(() => b.disconnect(), 2500); musicBus = ctx.createGain(); musicBus.connect(master); } }
+  function stopMusic(){ clearTimeout(timer); playing = null; run = null; if (musicBus && ctx){ musicBus.gain.setTargetAtTime(0, ctx.currentTime, 0.4); const b = musicBus; setTimeout(() => b.disconnect(), 2500); musicBus = ctx.createGain(); musicBus.connect(musicOut); } }
   M.stop = stopMusic;
   M.now = () => playing;
 

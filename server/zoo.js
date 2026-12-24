@@ -2,6 +2,7 @@
 // admin lets in can see any of it. For everyone else every address here answers exactly as an address that does not
 // exist (the 8-bit 404 page, or the API's JSON 404), and no page, menu or script on the site mentions it.
 //   GET  /zoo, /zoo/<file>              the game's files (zoo/), never kept by anything in between
+//   GET  /zoo/home.webmanifest         what a phone's home screen needs to know, with its icons inside (zoo/home.js)
 //   GET  /api/zoo/state                 {state, board, keeper, admin, now}: the saved zoo, moved on to now
 //   POST /api/zoo/act {type, ...}       one thing the keeper does (zoo/sim.js act); answers {ok, error?, said?, state, ...}
 //   GET  /api/zoo/post                  the postbox: who is at the other end, parcels waiting, parcels opened, own gate
@@ -22,6 +23,7 @@ const express = require('express');
 const { tx } = require('./db.js');
 const { csp } = require('./assets.js');
 const Z = require('../zoo/sim.js');
+const Home = require('../zoo/home.js'); // polish: the icon and the manifest for a home screen
 
 const DIR = path.join(__dirname, '..', 'zoo');
 const JS = 'text/javascript; charset=utf-8';
@@ -61,6 +63,10 @@ const FILES = {
   'story-scenes.js': JS,
   'story-ui.js': JS,
   'story.css': 'text/css; charset=utf-8',
+  'needs.js': JS,
+  'settings.js': JS,
+  'settings.css': 'text/css; charset=utf-8',
+  'title.js': JS,
   'living-view.js': JS,
   'gifts.js': JS,
   'visit.js': JS,
@@ -103,10 +109,15 @@ function zooRouter(db, opts = {}){
   });
 
   // ---------- the files ----------
+  // polish: before the files, which send every name they don't know away
+  r.get('/zoo/home.webmanifest', gate, (req, res) => {
+    res.set({ 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': PRIVATE, 'X-Robots-Tag': 'noindex, nofollow' }).send(JSON.stringify(Home.manifest(keeperOf(req.user))));
+  });
   r.get(['/zoo', '/zoo/', '/zoo/:file'], gate, (req, res, next) => {
     const name = req.params.file || 'index.html';
     if (!Object.prototype.hasOwnProperty.call(FILES, name)) return next('router');
     let body; try { body = fs.readFileSync(path.join(DIR, name)); } catch (e) { return next('router'); }
+    if (name === 'index.html') body = Buffer.from(Home.page(body.toString('utf8'), keeperOf(req.user))); // polish
     res.set({ 'Content-Type': FILES[name], 'Cache-Control': PRIVATE, 'X-Robots-Tag': 'noindex, nofollow' });
     if (name.endsWith('.html')) res.set('Content-Security-Policy', csp(body.toString('utf8')));
     res.send(body);

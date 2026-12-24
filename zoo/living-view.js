@@ -3,7 +3,7 @@
 // them; everything here is only shown. zoo/game.js makes one of these (ZooLivingView.make) and calls it once a frame.
 (function (root){
   'use strict';
-  const V = {};
+  const V = {}, calm = () => !!(root.ZooSettings && root.ZooSettings.calm()), big = () => root.ZooSettings ? root.ZooSettings.big() : 1; // less movement, larger text (settings.js)
   const NIGHT_OWLS = new Set(['owl', 'bat', 'hedgehog', 'raccoon', 'skunk', 'mole']); // up at night, dozing after lunch
   const DIGGERS = new Set(['mole', 'bunny', 'fennec', 'skunk']);
   V.hour = null; // tests can set the time of day here; otherwise it is the keeper's own clock
@@ -213,6 +213,7 @@
     // for drawPet in game.js: the frame to draw, a shift in pixels, a lean, and whether there is a shadow
     function pose(a, p, t){
       const act = p.act, on = act && act.t0 != null && !p.going; if (!on) return p.going ? { moving: true } : null;
+      const still = calm(); if (still) t = act.t0; // less movement (settings.js): it sits at its place and plays quietly
       const k = t - act.t0, u = USES[act.use] || {}, out = { still: true, fr: act.pose >= 4 ? act.pose : undefined, dx: 0, dy: 0 };
       const inPond = wet(...tile(p.x, p.y));
       if (act.k === 'sleep'){ out.dy = Math.sin(t * 1.4 + a.id) > 0.3 ? 0 : 0.5; out.shade = !act.uid; if (inPond) out.fr = 2; return out; }
@@ -239,6 +240,7 @@
     }
     // a ball somebody is playing with rolls to and fro as far as there is floor
     function roll(uid, t){
+      if (calm()) return [0, 0];
       const q = S().decor.placed.find(x => x.uid === uid); if (!q) return [0, 0];
       const l = C.walkable(q.x - 1, q.y) ? 15 : 2, r = C.walkable(q.x + 1, q.y) ? 15 : 2, s = Math.sin(t * 1.7);
       return [s > 0 ? s * r : s * l, -Math.abs(Math.sin(t * 5.1)) * 4];
@@ -251,9 +253,9 @@
     function over(g, a, p, t, size){
       const x = Math.round(p.x), y = Math.round(p.y);
       if (p.act && p.act.k === 'sleep' && p.act.t0 != null){ // z z z
-        const k = (t * 0.45 + a.id * 0.37) % 1; g.globalAlpha = k < 0.2 ? k * 5 : 1 - (k - 0.2) / 0.8; g.drawImage(A.icon('zzz'), x - 12 + Math.sin(k * 6) * 2, y - 22 - k * 13); g.globalAlpha = 1; return;
+        const k = calm() ? 0.3 : (t * 0.45 + a.id * 0.37) % 1; g.globalAlpha = k < 0.2 ? k * 5 : 1 - (k - 0.2) / 0.8; g.drawImage(A.icon('zzz'), x - 12 + Math.sin(k * 6) * 2, y - 22 - k * 13); g.globalAlpha = 1; return;
       }
-      const w = L.wishOf(S(), a.id); if (w && fine(a)) cloud(g, x + 6, Math.round(y - size - 9 + Math.sin(t * 2 + a.id) * 1.2), V.icon(w.k === 'food' ? w.food : w.k));
+      const w = L.wishOf(S(), a.id); if (w && fine(a)) cloud(g, x + 6, Math.round(y - size - 9 + (calm() ? 0 : Math.sin(t * 2 + a.id) * 1.2)), V.icon(w.k === 'food' ? w.food : w.k));
       const u = p.act && p.act.t0 != null && USES[p.act.use];
       if (u && u.book){ g.fillStyle = '#8a3a5a'; g.fillRect(x - 5, y - 6, 10, 6); g.fillStyle = '#fff8e7'; g.fillRect(x - 4, y - 7, 4, 5); g.fillRect(x + 1, y - 7, 4, 5); }
       if (p.act && p.act.k === 'pal' && p.act.t0 != null){ const o = pets.get(p.act.with); if (o && o.act && o.act.with === a.id && o.act.t0 != null && !o.going && p.x < o.x && Math.abs(o.x - p.x) < 24){ const b = 1 + (Math.sin(t * 5) > 0.5 ? 1 : 0), hx = Math.round((p.x + o.x) / 2), hy = Math.round(Math.min(p.y, o.y) - 32 + Math.sin(t * 2)); g.drawImage(A.icon('happy'), hx - 4 - b / 2, hy - b, 9 + b, 9 + b); } }
@@ -261,8 +263,8 @@
 
     // ---------- little bits in the air ----------
     const bits = [];
-    function puff(x, y, cols, vx, vy){ if (bits.length < 90) bits.push({ x, y, vx, vy, c: any(cols), t: 0, d: 0.6, g: 90 }); }
-    function bubble(x, y){ if (bits.length < 90) bits.push({ x, y, vx: rnd(-3, 3), vy: -9, c: '#ffffff', t: 0, d: 2, g: 0, ring: 1 }); }
+    function puff(x, y, cols, vx, vy){ if (!calm() && bits.length < 90) bits.push({ x, y, vx, vy, c: any(cols), t: 0, d: 0.6, g: 90 }); }
+    function bubble(x, y){ if (!calm() && bits.length < 90) bits.push({ x, y, vx: rnd(-3, 3), vy: -9, c: '#ffffff', t: 0, d: 2, g: 0, ring: 1 }); }
     function hearts(id, n = 6){ const p = pets.get(id); if (p) for (let i = 0; i < n; i++) bits.push({ x: p.x + rnd(-10, 10), y: p.y - rnd(14, 26), vx: rnd(-6, 6), vy: -rnd(10, 22), c: 'heart', t: -i * 0.09, d: 1.3, g: 0 }); }
     function effects(dt){ for (let i = bits.length - 1; i >= 0; i--){ const b = bits[i]; b.t += dt; if (b.t > b.d){ bits.splice(i, 1); continue; } if (b.t > 0){ b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; } } }
     const halos = {};
@@ -311,11 +313,12 @@
 
     // ---------- wishes ----------
     let btn = null, had = null;
+    if (root.ZooSettings) root.ZooSettings.on(() => { if (btn) take(); }); // larger text moves the buttons above it
     function take(){
       const s = S(), asks = s.asks && s.asks.list || [], open = asks.filter(w => !w.done).length;
       if (!btn){ btn = document.createElement('button'); btn.type = 'button'; btn.id = 'wishBtn'; btn.className = 'livepill home-only'; document.body.appendChild(btn); btn.addEventListener('click', () => { C.sfx('open'); wishes(); }); }
       // under whatever other buttons are on the left (the places, the cupboard)
-      const above = [...document.querySelectorAll('#placesBar, .th-open')].map(b => b.getBoundingClientRect()).filter(b => b.height && b.left < 60).map(b => b.bottom); btn.style.top = above.length ? Math.round(Math.max(...above)) + 8 + 'px' : '';
+      const above = [...document.querySelectorAll('#placesBar, .th-open')].map(b => b.getBoundingClientRect()).filter(b => b.height && b.left < 60).map(b => b.bottom); btn.style.top = above.length ? Math.round((Math.max(...above) + 8) / big()) + 'px' : '';
       btn.hidden = !asks.length; btn.innerHTML = `<i>&#128173;</i><span>${open ? open + (open > 1 ? ' wishes' : ' wish') : 'All granted'}</span>`;
       const done = asks.filter(w => w.done).map(w => w.id).join(), day = s.asks && s.asks.day;
       if (had && had.day === day && had.done !== done){

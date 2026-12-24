@@ -36,4 +36,3 @@
 .mini-on #hud, .mini-on #dock, .mini-on .mini-open { visibility: hidden; }
 /* the zoo's toast would cover a game's bar at the top */
 .mini-on #toast { top: auto; bottom: calc(env(safe-area-inset-bottom) + 20px); }
-@media (prefers-reduced-motion: reduce) { #mini .panel { animation: none; } }
