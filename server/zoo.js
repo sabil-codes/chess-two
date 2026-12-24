@@ -22,6 +22,13 @@ const JS = 'text/javascript; charset=utf-8';
 const FILES = {
   'index.html': 'text/html; charset=utf-8',
   'zoo.css': 'text/css; charset=utf-8',
+  'places.js': JS,
+  'places-music.js': JS,
+  'places-art.js': JS,
+  'places-things.js': JS,
+  'places-scenes.js': JS,
+  'places-page.js': JS,
+  'places.css': 'text/css; charset=utf-8',
   'sim.js': JS,
   'sprites.js': JS,
   'keeper.js': JS,

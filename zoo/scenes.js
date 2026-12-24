@@ -296,6 +296,7 @@
     }, lines: [{ text: e.name + ' has gone to the Rainbow Meadow.' }, { text: 'Animals there never get hungry, never get cold, and never forget who loved them.' }, { text: 'Look in on the others often. They need you.' }] }];
   };
 
+  Sc.kit = Object.assign(Sc.kit || {}, { grad, sky, sprite, rain, bokeh, sparkles, hills, roundRect, wrap }); // for places-scenes.js (and the story's)
   Sc.W = W; Sc.H = H;
   Sc.kit = { grad, sky, sprite, rain, bokeh, sparkles, hills, roundRect, wrap }; // for the chapters in story-scenes.js
   root.ZooScenes = Sc;

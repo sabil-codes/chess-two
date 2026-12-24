@@ -7,7 +7,8 @@
   const world = $('#world'), g = world.getContext('2d'), sceneCv = $('#scene');
   let S = null, keeper = 'Hanan', admin = false, board = [], view = 'yard', last = performance.now(), busy = false, ready = false;
   // the tune of where the keeper is: everything that hands the sound back to the place calls this
-  const placeTune = (where = view) => M.play(where === 'house' ? 'house' : 'yard');
+  const PP = window.ZooPlacesPage; // the other places, seasons, weather, holidays (zoo/places-page.js)
+  const placeTune = (where = view) => M.play(PP.tune(where));
   const me = { x: 7.5 * T, y: 8.5 * T, dir: 'down', path: [], moving: false, after: null, step: 0 };
   const pets = new Map(); // id -> where the animal is on screen (the page's own; the server does not know)
   let deco = null; // decorating: {pick: item id or {uid}, moving}
@@ -40,7 +41,7 @@
     $('#goalArc').textContent = st.finished ? 'Free roam' : 'Chapter ' + st.chapter + ': ' + st.name;
     $('#goalText').textContent = st.finished ? 'Every chapter done. The zoo is yours.' : st.steps[st.step] || '';
     $('#rescueDot').hidden = !board.some(b => !b.taken);
-    syncPets();
+    syncPets(); PP.refresh();
     if (open) refreshPanel();
   }
   // cutscenes for what just happened, one after another, then tell the server they were seen
@@ -52,6 +53,7 @@
       else if (e.k === 'hatch') await scene(Sc.hatch(e));
       else if (e.k === 'arc') await scene(Sc.arc(e, keeper));
       else if (e.k === 'farewell') await scene(Sc.farewell(e));
+      else if (e.k === 'area' || e.k === 'fest') await scene(PP.event(e)); // a new place, a holiday
       else if (e.k === 'arrive') toast(e.kind + ' is here! It is ' + e.need + '.');
       else if (e.k === 'egg') toast(e.parents[0] + ' and ' + e.parents[1] + ' made an egg! It will hatch in the nest.');
       else if (e.k === 'rehome') toast(e.name + ' went to a forever home. Thank you for loving them.');
@@ -81,7 +83,7 @@
         const x = 1 + Math.floor(Math.random() * (Z.ROOM.w - 2)), y = Z.ROOM.wall + 1 + Math.floor(Math.random() * (Z.ROOM.h - Z.ROOM.wall - 2));
         if (houseWalk(x, y)) return { x: (x + 0.5) * T, y: (y + 0.8) * T };
       } else {
-        const y = A.yard(), x = 1 + Math.floor(Math.random() * (y.W - 2)), yy = 2 + Math.floor(Math.random() * (y.H - 4));
+        const y = PP.ground(where), x = 1 + Math.floor(Math.random() * (y.W - 2)), yy = 2 + Math.floor(Math.random() * (y.H - 4));
         const wet = y.water.some(w => w[0] === x && w[1] === yy);
         if (y.walk(x, yy) || (wet && a && swims(a))) return { x: (x + 0.5) * T, y: (yy + 0.8) * T };
       }
@@ -97,12 +99,12 @@
     }
     return true;
   }
-  function walkable(x, y){ return view === 'house' ? houseWalk(x, y) : A.yard().walk(x, y); }
+  function walkable(x, y){ return view === 'house' ? houseWalk(x, y) : PP.ground(view).walk(x, y); }
 
   // ---------- moving the keeper ----------
   // the shortest way over tiles (breadth first: the maps are small)
   function route(fx, fy, tx, ty){
-    const W = view === 'house' ? Z.ROOM.w : A.YARD.w, H = view === 'house' ? Z.ROOM.h : A.YARD.h;
+    const map = view === 'house' ? Z.ROOM : PP.dims(view), W = map.w, H = map.h;
     const start = [Math.floor(fx / T), Math.floor(fy / T)], goal = [Math.floor(tx / T), Math.floor(ty / T)];
     if (!walkable(goal[0], goal[1])){ // walk next to it instead
       let best = null, bd = 1e9;
@@ -154,15 +156,15 @@
     }
     // the camera follows the keeper in the yard; the house fits the screen
     const cw = world.width, ch = world.height;
-    if (view === 'yard'){
+    if (PP.outdoor(view)){
       // about 18 tiles across on a wide screen, 12 on a phone held upright
       const across = ch > cw * 1.15 ? 12 : 18;
       cam.s = Math.max(2, Math.round(Math.min(cw / (across * T), ch / (11 * T))));
-      const vw = cw / cam.s, vh = ch / cam.s, Y = A.YARD;
-      cam.x = Math.max(0, Math.min(Y.w * T - vw, me.x - vw / 2)); cam.y = Math.max(0, Math.min(Y.h * T - vh, me.y - vh / 2));
-      if (vw > Y.w * T) cam.x = (Y.w * T - vw) / 2; if (vh > Y.h * T) cam.y = (Y.h * T - vh) / 2;
+      const vw = cw / cam.s, vh = ch / cam.s, Y = PP.dims(view);
+      cam.x = Math.max(0, Math.min(Y.w * T - vw, me.x - vw / 2)); cam.y = Math.max(0, Math.min(Y.h * T - vh + 76 * dpr() / cam.s, me.y - vh / 2)); // the last rows come clear of the dock
+      if (vw > Y.w * T) cam.x = (Y.w * T - vw) / 2; if (vh > Y.h * T + 76 * dpr() / cam.s) cam.y = (Y.h * T - vh) / 2;
     } else {
-      const R = Z.ROOM, room = { w: R.w * T, h: (R.h + 1) * T };
+      const R = view === 'house' ? Z.ROOM : PP.dims(view), room = { w: R.w * T, h: (R.h + 1) * T };
       cam.s = Math.max(1, Math.floor(Math.min(cw / (room.w + 16), (ch - 150 * dpr()) / room.h)));
       cam.x = -(cw / cam.s - room.w) / 2; cam.y = -(ch / cam.s - room.h) / 2 + 8;
     }
@@ -172,16 +174,15 @@
 
   function draw(t){
     g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
-    g.fillStyle = view === 'yard' ? '#5f9e52' : '#3b2a3a'; g.fillRect(0, 0, world.width, world.height);
+    g.fillStyle = PP.beyond(view); g.fillRect(0, 0, world.width, world.height);
     g.setTransform(cam.s, 0, 0, cam.s, -Math.round(cam.x * cam.s), -Math.round(cam.y * cam.s));
     const things = [];
-    if (view === 'yard'){
-      const Y = A.yard(); g.drawImage(Y.canvas, 0, 0); A.water(g, Y.water, t, 0, 0);
-    } else drawRoom(g, t, things);
+    if (view !== 'house') PP.draw(g, view, t, things); else drawRoom(g, t, things);
     for (const a of S.animals){ const p = pets.get(a.id); if (p && p.where === view) things.push({ y: p.y, f: () => drawPet(a, p, t) }); }
     things.push({ y: me.y, f: () => drawKeeper(t) });
     if (window.ZooStory) window.ZooStory.things(things, g, view, t);
     things.sort((x, y) => x.y - y.y).forEach(x => x.f());
+    if (view !== 'house') PP.over(g, view, t); // weather and night
     if (view === 'house' && deco) drawGrid(t);
     if (view === 'yard' && Math.floor(t * 2) % 2 === 0 && Math.hypot(me.x - (A.YARD.door.x + 0.5) * T, me.y - (A.YARD.door.y + 0.5) * T) < 3 * T){
       g.fillStyle = '#fff'; g.font = '6px sans-serif'; g.textAlign = 'center'; g.fillText('\u25BC', (A.YARD.door.x + 0.5) * T, (A.YARD.door.y - 0.2) * T);
@@ -200,7 +201,7 @@
     const img = A.animal(a.genes, a.stage, fr, wilt);
     const hop = moving ? Math.abs(Math.sin(t * 9)) * 2 : 0;
     const size = a.stage === 0 ? 26 : a.stage === 1 ? 30 : 32;
-    const tile = [Math.floor(p.x / T), Math.floor(p.y / T)], wet = view === 'yard' && A.yard().water.some(w => w[0] === tile[0] && w[1] === tile[1]);
+    const tile = [Math.floor(p.x / T), Math.floor(p.y / T)], wet = view !== 'house' && PP.ground(view).water.some(w => w[0] === tile[0] && w[1] === tile[1]);
     g.save();
     if (!wet){ g.fillStyle = 'rgba(0,0,0,0.16)'; g.beginPath(); g.ellipse(p.x, p.y, size * 0.28, 2.5, 0, 0, 7); g.fill(); }
     g.translate(Math.round(p.x), Math.round(p.y - hop)); if (p.face < 0) g.scale(-1, 1);
@@ -249,33 +250,36 @@
     if (!ready) return;
     const [wx, wy] = toWorld(e);
     if (view === 'house' && deco) return decoTap(wx, wy);
+    if (PP.decoTap(wx, wy)) return;
     if (window.ZooStory && window.ZooStory.tap(wx, wy, view)) return;
     // an animal?
     let hit = null, hd = 1e9;
     for (const a of S.animals){ const p = pets.get(a.id); if (!p || p.where !== view) continue; const d = Math.hypot(wx - p.x, wy - (p.y - 10)); if (d < 14 && d < hd){ hd = d; hit = a; } }
     if (hit){ const p = pets.get(hit.id); p.wait = 2.5; M.sfx('tap'); walkTo(p.x + (me.x < p.x ? -12 : 12), p.y, () => { me.dir = me.x < p.x ? 'right' : 'left'; showPet(hit.id); }); return; }
+    if (PP.tapGate(wx, wy)) return;
     if (view === 'yard'){
       const D = A.YARD.door, tx = Math.floor(wx / T), ty = Math.floor(wy / T);
       if (tx >= D.x - 1 && tx <= D.x + 1 && ty >= D.y - 2 && ty <= D.y) return walkTo((D.x + 0.5) * T, (D.y + 0.5) * T, () => go('house'));
-    } else {
+    } else if (view === 'house'){
       const R = Z.ROOM, tx = Math.floor(wx / T), ty = Math.floor(wy / T);
       if (ty >= R.h - 1 && (tx === R.w / 2 - 1 || tx === R.w / 2)) return walkTo((R.w / 2) * T, (R.h - 0.4) * T, () => go('yard'));
     }
     walkTo(wx, wy);
   }
   world.addEventListener('pointerup', onTap);
-  world.addEventListener('pointermove', e => { if (deco && view === 'house'){ const [wx, wy] = toWorld(e), d = pickDef(); if (d) deco.hover = { d, x: Math.floor(wx / T), y: Math.floor(wy / T) }; } });
+  world.addEventListener('pointermove', e => { if (view !== 'house') PP.hover(...toWorld(e)); if (deco && view === 'house'){ const [wx, wy] = toWorld(e), d = pickDef(); if (d) deco.hover = { d, x: Math.floor(wx / T), y: Math.floor(wy / T) }; } });
   sceneCv.addEventListener('pointerup', e => { M.unlock(); Sc.tapAt(e.clientX, e.clientY); });
   addEventListener('keydown', e => { if (Sc.active() && (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape')){ e.preventDefault(); if (e.key === 'Escape') Sc.skip(); else Sc.next(); } else if (e.key === 'Escape') closePanel(); });
 
   function go(where){
-    view = where; me.path = [];
+    const from = view; view = where; me.path = []; me.after = null; if (where !== 'house') endDeco();
     if (where === 'house'){ me.x = (Z.ROOM.w / 2) * T; me.y = (Z.ROOM.h - 0.5) * T; me.dir = 'up'; }
-    else { const D = A.YARD.door; me.x = (D.x + 0.5) * T; me.y = (D.y + 0.7) * T; me.dir = 'down'; endDeco(); }
+    else if (where === 'yard'){ const D = A.YARD.door; me.x = (D.x + 0.5) * T; me.y = (D.y + 0.7) * T; me.dir = 'down'; endDeco(); }
     $('#placeLabel').textContent = where === 'house' ? 'Decorate' : 'Go inside';
+    PP.arrive(where, from);
     M.sfx('open'); placeTune(where);
   }
-  $('#placeBtn').addEventListener('click', () => { M.unlock(); if (view === 'yard') go('house'); else if (deco) endDeco(); else startDeco(); });
+  $('#placeBtn').addEventListener('click', () => { M.unlock(); if (PP.placeBtn()) return; if (view === 'yard') go('house'); else if (deco) endDeco(); else startDeco(); });
 
   // ---------- decorating ----------
   function pickDef(){ if (!deco || !deco.pick) return null; if (deco.moving){ const p = S.decor.placed.find(q => q.uid === deco.moving); return p && Z.BY_DECOR[p.item]; } return Z.BY_DECOR[deco.pick]; }
@@ -332,7 +336,7 @@
     const html = `<div class="head"><span class="muted">${esc(Z.kindName(a))}</span><button class="x" data-close>&times;</button></div>
       <div class="pet"><div class="pic" id="petPic"></div><div class="who"><div class="name"><span>${esc(a.name || 'No name yet')}</span><button id="rename" aria-label="Rename">&#9998;</button></div>
       <span class="mood ${['happy', 'ok'].includes(m) ? '' : 'bad'}">${MOODS[m]}</span>
-      <p class="muted">${a.where === 'house' ? 'Lives in the house' : 'Plays in the yard'} \u00B7 ${Z.STAGES[a.stage]} \u00B7 <b>${esc(Z.natureOf(a).name || '')}</b></p><p id="petLine">\u201C${esc(Z.lineOf(a, showPet.n = (showPet.n || 0) + (again ? 0 : 1)))}\u201D</p></div></div>
+      <p class="muted">${PP.where(a)} \u00B7 ${Z.STAGES[a.stage]} \u00B7 <b>${esc(Z.natureOf(a).name || '')}</b></p><p id="petLine">\u201C${esc(Z.lineOf(a, showPet.n = (showPet.n || 0) + (again ? 0 : 1)))}\u201D</p></div></div>
       <div class="bars">${bar('Food', a.food)}${bar('Joy', a.joy)}${bar('Clean', a.clean)}${bar('Health', a.health)}</div>
       <div class="acts">
         <button class="btn ${a.food < 40 ? 'need' : ''}" id="feed"><i>&#127827;</i>Feed</button>
@@ -340,7 +344,7 @@
         <button class="btn ${a.clean < 40 ? 'need' : ''}" id="bathe"><i>&#129532;</i>Bath</button>
         <button class="btn ${a.sick || a.health < 60 ? 'need' : ''}" id="medicine"><i>&#128138;</i>Medicine</button>
         <button class="btn" id="cuddle"><i>&#129303;</i>Cuddle</button>
-        <button class="btn" id="move"><i>${a.where === 'house' ? '&#127795;' : '&#127968;'}</i>${a.where === 'house' ? 'Let out' : 'Bring in'}</button>
+        <button class="btn" id="move"><i>${a.where === 'house' ? '&#127795;' : '&#127968;'}</i>${PP.moveLabel(a)}</button>
       </div>
       <div id="foods" hidden><h3>What to feed</h3><div class="chips">${Z.FOODS.filter(f => f.id !== 'milk' || a.stage === 0).map(f => `<button class="chip ${likes.has(f.id) ? 'fav' : ''}" data-food="${f.id}">${likes.has(f.id) ? '&#9733; ' : ''}${esc(f.name)}</button>`).join('')}</div><p class="muted">&#9733; marks favourites.</p></div>
       ${growHtml}
@@ -351,7 +355,7 @@
     $('#feed').onclick = () => { const f = $('#foods'); f.hidden = !f.hidden; };
     p.querySelectorAll('[data-food]').forEach(b => b.onclick = async () => say(await act({ type: 'feed', id, food: b.dataset.food })));
     for (const k of ['play', 'bathe', 'medicine', 'cuddle']) $('#' + k).onclick = async () => say(await act({ type: k, id }));
-    $('#move').onclick = async () => { await act({ type: 'move', id, where: a.where === 'house' ? 'yard' : 'house' }, true); toast(a.where === 'house' ? 'Off to the yard!' : 'Inside it goes. Find them in the house.'); };
+    $('#move').onclick = async () => { if (PP.choosePlace(a)) return; await act({ type: 'move', id, where: a.where === 'house' ? 'yard' : 'house' }, true); toast(a.where === 'house' ? 'Off to the yard!' : 'Inside it goes. Find them in the house.'); };
     $('#rename').onclick = () => rename(a);
     if (window.ZooMini) ZooMini.petButton(p, id);
     if (adult){ $('#pair').onclick = () => pairPanel(a); $('#rehome').onclick = () => rehomePanel(a); }
@@ -385,7 +389,7 @@
     animals(again){
       const list = S.animals.slice().sort((x, y) => (Z.mood(x) === 'ok' || Z.mood(x) === 'happy') - (Z.mood(y) === 'ok' || Z.mood(y) === 'happy'));
       sheet(`<div class="head"><h2>Your animals <span class="muted">${S.animals.length}/${Z.MAX_ANIMALS}</span></h2><button class="x" data-close>&times;</button></div>
-        <div class="list">${list.map(a => `<button class="row" data-a="${a.id}"><span data-pic="${a.id}"></span><span class="t"><b>${esc(a.name || 'No name yet')}</b><span>${esc(Z.kindName(a))} \u00B7 ${MOODS[Z.mood(a)]} \u00B7 ${a.where === 'house' ? 'house' : 'yard'}</span></span></button>`).join('')}</div>
+        <div class="list">${list.map(a => `<button class="row" data-a="${a.id}"><span data-pic="${a.id}"></span><span class="t"><b>${esc(a.name || 'No name yet')}</b><span>${esc(Z.kindName(a))} \u00B7 ${MOODS[Z.mood(a)]} \u00B7 ${PP.name(a.where)}</span></span></button>`).join('')}</div>
         ${S.eggs.length ? `<h3>In the nest</h3><p>${S.eggs.length} egg${S.eggs.length > 1 ? 's' : ''}, hatching ${S.eggs.map(e => 'in ' + Math.max(1, Math.ceil((e.hatch - S.last) / 6e4)) + ' min').join(', ')}.</p>` : ''}
         <h3>Your book</h3><div class="chips"><button class="btn" id="book">&#128214; Forever homes and the Rainbow Meadow</button></div>`, 'animals');
       document.querySelectorAll('[data-pic]').forEach(s => { const a = S.animals.find(x => x.id === +s.dataset.pic); s.replaceWith(pic(a.genes, a.stage, 52, Z.mood(a) === 'wilting')); });
@@ -460,6 +464,8 @@
   // the five from the film, for the opening (the zoo's own five if they are still here)
   function openingCast(){ return Z.STARTERS.map(sp => S.animals.find(a => a.sp === sp && a.stage === 0) || { sp, genes: Z.speciesGenes(sp, 'film:' + sp) }); }
 
+  PP.attach({ state: () => S, ready: () => ready && !Sc.active(), view: () => view, now: () => serverNow(), size: () => [world.width, world.height], act, toast, sheet, closePanel, placeTune, walkTo, go, me, pets, get cam(){ return cam; }, PANELS });
+
   // ---------- start ----------
   async function boot(){
     resize(); addEventListener('resize', resize);
@@ -487,7 +493,7 @@
     setInterval(async () => { if (busy || Sc.active() || document.hidden) return; try { take(await api('/api/zoo/state')); await events(); } catch (e) {} }, 60000);
   }
   // for tests and the console
-  window.ZooGame = { state: () => S, open: name => PANELS[name](), pet: id => showPet(id), go, deco: () => (go('house'), startDeco()), close: closePanel };
+  window.ZooGame = { state: () => S, view: () => view, cam: () => cam, open: name => PANELS[name](), pet: id => showPet(id), go, deco: () => (go('house'), startDeco()), close: closePanel };
   // the minigames (zoo/mini.js): the Games button, and Games on an animal's card
   if (window.ZooMini) ZooMini.init({ state: () => S, act, busy: () => busy, now: () => serverNow(), close: closePanel, toast, resume: () => placeTune() });
   if (window.ZooStory) window.ZooStory.attach({ state: () => S, keeper: () => keeper, view: () => view, act, toast, sheet: (h, n) => sheet(h, n), closePanel, scene, placeTune, pic, walkTo, go, deco: () => { go('house'); startDeco(); }, pet: id => showPet(id), PANELS });

@@ -630,5 +630,6 @@
     cache.set(key, c); return c;
   };
 
+  S.kit = { px, rngOf, drawTree, drawBush, drawFence, drawSign, drawHouse }; // for the other places (places-art.js, places-things.js)
   root.ZooArt = S;
 })(typeof self !== 'undefined' ? self : this);

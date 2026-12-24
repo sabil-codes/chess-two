@@ -8,6 +8,7 @@
 })(typeof self !== 'undefined' ? self : this, function (){
   'use strict';
   const HOUR = 36e5, DAY = 24 * HOUR;
+  const PL = typeof module === 'object' && module.exports ? require('./places.js') : (typeof self !== 'undefined' ? self : this).ZooPlaces; // areas, outdoor things, weather, holidays
   const RESET_MS = 5 * HOUR; // the site's day starts at 05:00 UTC (server/quests.js siteDay)
   const dayOf = t => Math.floor((t - RESET_MS) / DAY);
 
@@ -298,11 +299,13 @@
     if (!Array.isArray(s.coats)) s.coats = []; // rare coats seen here, for the book
     for (const a of s.animals) if (!BY_NATURE[a.nature]) a.nature = natureFor(s, a.id, a.sp);
     if (!Array.isArray(s.letters)) s.letters = []; // story part two: letters from forever homes
+    PL.upgrade(s); // places: outdoor things, areas seen, holidays
     return s;
   }
   function tick(s, at){
     upgrade(s);
     storyTick(s, at);
+    PL.tick(s, at, placesKit(s)); // places: a holiday may have begun
     const span = Math.min(at - s.last, 14 * DAY);
     if (!(span > 0)){ s.last = Math.max(s.last, at); return s; }
     let t = at - span;
@@ -314,7 +317,7 @@
         const moody = a.stage === 1 ? 1.3 : 1; // teens: moody
         const p = natureOf(a);
         a.food = clamp(a.food - DECAY.food * h * (p.food || 1), 0, 100);
-        a.joy = clamp(a.joy - DECAY.joy * h * moody * (p.joy || 1) * (a.where === 'house' && p.homeJoy || 1) * (a.sick ? p.sickJoy || 1.5 : 1), 0, 100);
+        a.joy = clamp(a.joy - DECAY.joy * h * moody * (p.joy || 1) * (PL.indoors(a.where) && p.homeJoy || 1) * (a.sick ? p.sickJoy || 1.5 : 1), 0, 100);
         a.clean = clamp(a.clean - DECAY.clean * h * (p.clean || 1), 0, 100);
         // a dirty animal can catch a cold: the chance is the same on the server and in the tests
         if (!a.sick && a.clean < 25 && dt === HOUR && rng('sick:' + a.id + ':' + Math.floor(t / HOUR))() < 0.04) a.sick = true;
@@ -357,6 +360,7 @@
       event(s, { k: 'grow', id: a.id, stage: a.stage, from, to: kindName(a), genes: a.genes, name: a.name });
     }
   }
+  const placesKit = s => ({ event: e => event(s, e), count: (k, n) => count(s, k, n) }); // what zoo/places.js may do to a zoo
   const living = s => s.animals.filter(a => a.alive).length;
   function event(s, e){ s.events.push(e); if (s.events.length > 20) s.events.shift(); }
   function count(s, k, n = 1){ s.stats[k] = (s.stats[k] || 0) + n; }
@@ -472,7 +476,7 @@
     lostnamed: s => { const a = animal(s, s.story.lost); return !a || !!a.name; },
     lostfed: s => { const a = animal(s, s.story.lost); return !a || a.food >= 60; },
     boomnamed: (s, st, alive) => alive.every(a => !a.boom || !!a.name),
-    tuckedin: (s, st, alive) => alive.length > 0 && alive.filter(a => a.where === 'house').length >= Math.min(st.n, alive.length),
+    tuckedin: (s, st, alive) => alive.length > 0 && alive.filter(a => PL.indoors(a.where)).length >= Math.min(st.n, alive.length),
     placed: (s, st) => s.decor.placed.length >= st.n,
     shining: (s, st, alive) => alive.length > 0 && alive.filter(wellKept).length >= Math.min(st.n, alive.length),
   };
@@ -703,7 +707,7 @@
       case 'stage': return alive.some(a => a.stage >= st.stage);
       case 'grownups': return alive.filter(a => a.stage === 2).length >= st.n;
       case 'cozy': return s.decor.placed.filter(p => BY_DECOR[p.item] && BY_DECOR[p.item].cozy).length >= st.n;
-      case 'inside': return alive.filter(a => a.where === 'house').length >= st.n;
+      case 'inside': return alive.filter(a => PL.indoors(a.where)).length >= st.n;
       case 'allwell': return alive.length >= 3 && alive.every(a => a.food >= 60 && a.clean >= 60 && a.joy >= 60 && !a.sick);
       case 'hearts': return s.hearts >= st.n;
     }
@@ -719,6 +723,7 @@
         s.story.done.push(arc.id); s.hearts += arc.end.hearts;
         if (arc.film) film(s, arc.id + '-end');
         event(s, { k: 'arc', arc: arc.id, title: arc.end.title, text: arc.end.text });
+        PL.opened(s, arc.id, placesKit(s)); // places: an area may open with it
         s.story.arc++; s.story.step = 0; s.story.base = Object.assign({}, s.stats);
         begin(s, s.last);
         continue;
@@ -751,11 +756,12 @@
     if (!a || typeof a.type !== 'string') return fail('That did not make sense.');
     tick(s, at);
     const res = apply(s, a, at, opts);
-    if (res.ok){ advance(s); for (const x of s.animals) if (x.alive) grow(s, x, at); advance(s); }
+    if (res.ok){ advance(s); for (const x of s.animals) if (x.alive) grow(s, x, at); advance(s); PL.advance(s, at, placesKit(s)); }
     return res;
   }
   function apply(s, a, at, opts){
     if (a.type.startsWith('mini-')) return mini(s, a, at, opts); // the minigames: see their block below
+    const placed = PL.act(s, a, at, placesKit(s)); if (placed) return placed; // places: visit, outbuy, outplace, outshift, outstow
     const one = () => isInt(a.id, 1, 1e9) ? animal(s, a.id) : null;
     switch (a.type){
       case 'feed': {
@@ -812,7 +818,8 @@
       }
       case 'move': { // inside or out in the yard
         const x = one(); if (!x) return fail('That animal is not here.');
-        if (a.where !== 'yard' && a.where !== 'house') return fail('There is no such place.');
+        if (typeof a.where !== 'string' || !PL.NAMES[a.where] || !Object.prototype.hasOwnProperty.call(PL.NAMES, a.where)) return fail('There is no such place.');
+        if (!PL.isOpen(s, a.where)) return fail('That place is not open yet.');
         x.where = a.where; return okay();
       }
       case 'adopt': {
