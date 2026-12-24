@@ -35,4 +35,4 @@
 .mini-done .chips { justify-content: center; } .mini-done .won { font-size: 24px; font-weight: 800; }
 .mini-on .livepill, .mini-on #placesBar, .mini-on #hud, .mini-on #dock, .mini-on .mini-open { visibility: hidden; }
 /* the zoo's toast would cover a game's bar at the top */
-.mini-on #toast { top: auto; bottom: calc(env(safe-area-inset-bottom) + 20px); }
+.mini-on #toast { top: calc(env(safe-area-inset-top) + 96px); } /* under the bar at the top, clear of the buttons when a round ends */
