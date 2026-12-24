@@ -51,6 +51,12 @@ test('for everyone it was not made for, every address answers exactly like one t
   }
 });
 
+test('asking which methods an address takes, or an address that cannot be read, gives nothing away either', async () => {
+  const t = await start(), ask = async (method, u) => { const x = await fetch(t.base + u, { method }); return [x.status, x.headers.get('allow'), (await x.text()).replaceAll('/zoo', '/nothing')]; };
+  for (const [m, u] of [['OPTIONS', '/zoo'], ['OPTIONS', '/zoo/game.js'], ['OPTIONS', '/api/zoo/state'], ['OPTIONS', '/api/zoo/act'], ['OPTIONS', '/api/zoo/access'], ['GET', '/zoo/%zz'], ['GET', '/zoo/art/%zz']])
+    assert.deepEqual(await ask(m, u), await ask(m, u.replace('/api/zoo', '/api/nothing').replace(/^\/zoo/, '/nothing')), m + ' ' + u);
+});
+
 test('the admin can open it; files are private and only the listed ones are served', async () => {
   const t = await start();
   const admin = await t.player('boss', { admin: true });

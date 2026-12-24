@@ -82,6 +82,13 @@ function zooRouter(db, opts = {}){
   const save = (uid, s, t) => db.prepare('INSERT INTO zoo_saves (user_id, state, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at').run(uid, JSON.stringify(s), t);
   const answer = (req, s, t, extra) => Object.assign({ state: s, board: Z.rescueBoard(s, t), keeper: keeperOf(req.user), admin: !!req.user.is_admin, now: t }, extra);
 
+  // Two things Express answers by itself, before any gate, and only where a route exists: an address it cannot decode
+  // (/zoo/%zz, a 400) and OPTIONS (the list of methods). Both go on to the usual 404 instead.
+  r.use((req, res, next) => {
+    let bad = req.method === 'OPTIONS'; try { decodeURIComponent(req.path); } catch (e) { bad = true; }
+    bad ? next('router') : next();
+  });
+
   // ---------- the files ----------
   r.get(['/zoo', '/zoo/', '/zoo/:file'], gate, (req, res, next) => {
     const name = req.params.file || 'index.html';
