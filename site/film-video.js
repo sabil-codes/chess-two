@@ -3,7 +3,9 @@
 // (1280 by 720: phones on their side, weak devices, data saver) and tall (720 by 1280: phones held upright). The whole video is loaded
 // before the film starts, with the share loaded shown, and the players lay the words and the sound over it and cut to the live game
 // and back. A browser that can't play H.264 gets '' from pick() and the player draws the film live, as before.
-// window.SqFilmVideo = { pick(box) -> 'wide' | 'small' | 'tall' | '', preload(url, onShare(0-1), signal) -> Promise(object URL), gameFit(c, t0) }
+// The short films and Why We Play (v4.18) use the same pieces through site/film-play.js.
+// window.SqFilmVideo = { pick(box) -> 'wide' | 'small' | 'tall' | '', preload(url, onShare(0-1), signal) -> Promise(object URL),
+//   preloadAll(urls, onShare, signal) -> Promise([object URLs]), gameFit(c, t0) }
 ;(function(root){
   'use strict';
   function pick(box){
@@ -31,5 +33,16 @@
     var v = c.cv[0], w = Math.max(2, c.box.clientWidth), h = Math.max(2, c.box.clientHeight), d = Math.min(root.devicePixelRatio || 1, 2), k = Math.min(d, Math.sqrt(1.6e6 * (c.gs || 1) / (w * h)));
     var W = Math.round(w * k), H = Math.round(h * k); if (!v.width || Math.abs(W - v.width) / v.width > .1 || Math.abs(H - v.height) / v.height > .1){ v.width = W; v.height = H; }
   }
-  root.SqFilmVideo = { pick: pick, preload: preload, gameFit: gameFit };
+  // several files at once (a film in parts), the share counted in bytes across all of them; resolves to their object URLs in order
+  function preloadAll(urls, onShare, signal){
+    if (!root.fetch || !root.URL || !URL.createObjectURL) return Promise.resolve(urls.slice());
+    var got = urls.map(function(){ return 0; }), size = urls.map(function(){ return 0; }), tell = function(){ var a = 0, b = 0; for (var i = 0; i < urls.length; i++){ a += got[i]; b += size[i] || 4e7; } if (onShare) onShare(Math.min(1, a / b)); };
+    return Promise.all(urls.map(function(u, i){ return fetch(u, { signal: signal }).then(function(r){
+      if (!r.ok) throw new Error('film video ' + r.status); size[i] = +r.headers.get('content-length') || 0; var body = r.body;
+      if (!body || !body.getReader) return r.blob().then(function(b){ got[i] = size[i] = b.size; tell(); return URL.createObjectURL(b); });
+      var reader = body.getReader(), parts = [];
+      return (function next(){ return reader.read().then(function(x){ if (x.done){ size[i] = got[i]; tell(); return URL.createObjectURL(new Blob(parts, { type: 'video/mp4' })); } parts.push(x.value); got[i] += x.value.length; tell(); return next(); }); })();
+    }); }));
+  }
+  root.SqFilmVideo = { pick: pick, preload: preload, preloadAll: preloadAll, gameFit: gameFit };
 })(typeof window !== 'undefined' ? window : globalThis);
