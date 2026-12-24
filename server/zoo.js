@@ -17,9 +17,24 @@ const { csp } = require('./assets.js');
 const Z = require('../zoo/sim.js');
 
 const DIR = path.join(__dirname, '..', 'zoo');
-const FILES = { 'index.html': 'text/html; charset=utf-8', 'zoo.css': 'text/css; charset=utf-8', 'sim.js': 'text/javascript; charset=utf-8', 'sprites.js': 'text/javascript; charset=utf-8',
-  'keeper.js': 'text/javascript; charset=utf-8', 'art-list.js': 'text/javascript; charset=utf-8', 'portraits.js': 'text/javascript; charset=utf-8',
-  'music.js': 'text/javascript; charset=utf-8', 'scenes.js': 'text/javascript; charset=utf-8', 'game.js': 'text/javascript; charset=utf-8' };
+const JS = 'text/javascript; charset=utf-8';
+// every file the game loads, one to a line: a name missing here answers 404
+const FILES = {
+  'index.html': 'text/html; charset=utf-8',
+  'zoo.css': 'text/css; charset=utf-8',
+  'sim.js': JS,
+  'sprites.js': JS,
+  'keeper.js': JS,
+  'art-list.js': JS,
+  'portraits.js': JS,
+  'music.js': JS,
+  'music-places.js': JS,
+  'music-minis.js': JS,
+  'music-holidays.js': JS,
+  'music-chapters.js': JS,
+  'scenes.js': JS,
+  'game.js': JS,
+};
 const PRIVATE = 'private, no-store';
 
 function zooRouter(db, opts = {}){

@@ -8,11 +8,14 @@
 
   const NOTE = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
   const freq = n => { const m = /^([A-G][#b]?)(\d)$/.exec(n); return m ? 440 * Math.pow(2, (NOTE[m[1]] + (+m[2] + 1) * 12 - 69) / 12) : 0; };
-  const CHORD = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10], sus: [0, 5, 7], add9: [0, 4, 7, 14] };
+  const CHORD = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10], sus: [0, 5, 7], add9: [0, 4, 7, 14], 6: [0, 4, 7, 9], '7sus': [0, 5, 7, 10] };
+  const midiHz = n => 440 * Math.pow(2, (n - 69) / 12);
   function chordNotes(name, oct){
-    const m = /^([A-G][#b]?)(.*)$/.exec(name), root = NOTE[m[1]], q = CHORD[m[2]] || CHORD[''];
-    return q.map(i => 440 * Math.pow(2, (root + i + (oct + 1) * 12 - 69) / 12));
+    const m = /^([A-G][#b]?)([^/]*)/.exec(name), root = NOTE[m[1]], q = CHORD[m[2]] || CHORD[''];
+    return q.map(i => midiHz(root + i + (oct + 1) * 12));
   }
+  // the lowest note of a chord: 'D/F#' stands on F#
+  const bassRoot = name => { const m = /\/([A-G][#b]?)$/.exec(name); return NOTE[m ? m[1] : /^[A-G][#b]?/.exec(name)[0]]; };
 
   function start(){
     if (ctx) return ctx;
@@ -36,6 +39,7 @@
   // one soft voice: a sine, an octave sine very quietly on top for bells, a gentle envelope
   function voice(bus, f, t, dur, kind, vol){
     if (!f) return;
+    if (SOFT[kind]) return softVoice(bus, f, t, dur, SOFT[kind], vol);
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.type = 'sine'; o.frequency.value = f;
     const a = kind === 'pad' ? Math.min(0.6, dur * 0.4) : 0.012, rel = kind === 'pad' ? 0.8 : kind === 'bass' ? 0.25 : Math.min(1.6, dur * 1.4 + 0.3);
@@ -55,8 +59,36 @@
     }
   }
 
+  // more ways to sound, still sines only. a: attack, r: release, held: stays level while the key is down, over: [times the note, how loud, how long]
+  const SOFT = {
+    flute: { a: 0.07, r: 0.28, held: true, over: [[2, 0.07, 0]] },     // breathy without breath: a slow start and a level tone
+    warm: { a: 0.04, r: 0.35, held: true, over: [[0.5, 0.22, 0]] },    // a second sine an octave below: a round, low voice
+    wood: { a: 0.006, r: 0.34, over: [[2, 0.12, 0.07]] },              // short and dry, like a wooden bar
+    glass: { a: 0.02, r: 1.7, over: [[1.003, 0.5, 1.4]] },             // rings on for a while
+    thump: { a: 0.008, r: 0.16, over: [] },                            // a soft low tap in place of drums
+  };
+  function softVoice(bus, f, t, dur, k, vol){
+    const line = (hz, v, len) => {
+      if (hz > 1100) return; // overtones never go into the shrill part
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = hz;
+      const end = len ? t + k.a + len : k.held ? t + Math.max(dur, k.a) + k.r : t + k.a + k.r;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + k.a);
+      if (k.held && !len) g.gain.setValueAtTime(v, t + Math.max(dur, k.a));
+      g.gain.exponentialRampToValueAtTime(0.0001, end);
+      o.connect(g); g.connect(bus); o.start(t); o.stop(end + 0.05);
+    };
+    line(f, vol, 0);
+    for (const [times, v, len] of k.over) line(f * times, vol * v, len);
+  }
+
   // ---------- the pieces ----------
   // mel: one token per eighth note (a note, '-' rest, '_' hold). chords: one per bar (4 beats). Played once or looped.
+  // More pieces live in music-places.js, music-minis.js, music-holidays.js and music-chapters.js, which add to M.PIECES. A part there may also have:
+  //   meter (beats in a bar, 4), step (tokens in a beat, 2), swing (how late the off-beats come, as a share of a token)
+  //   voice, melVol: how the melody sounds; and: [{mel, voice, vol}], more lines at the same time
+  //   low: the note the pad's chords are folded above, so that they move little; bassPat, arpPat: one bar of tokens (a chord note 0, 1, 2..., '-' or '_'),
+  //   arpVoice, arpOct; tap: one bar of tokens, x a soft low tap and o a softer one. gap: seconds of quiet before a loop starts again (4)
+  // level: turns a whole piece up or down; set by measuring, so that the tunes are about equally loud (-32 LUFS, night and lullaby a little less)
   const PIECES = {
     // "Tiny Lights": the opening. Rain in A minor, then the decision, then the sunrise in C.
     opening: { bpm: 72, parts: [
@@ -93,42 +125,90 @@
   M.PIECES = PIECES;
 
   function parse(mel){ return mel.replace(/\|/g, ' ').trim().split(/\s+/); }
-  // schedules a piece from t0; returns its length in seconds
-  function schedule(piece, t0){
-    const beat = 60 / piece.bpm, eighth = beat / 2; let t = t0;
+  const held = (toks, i) => { let n = 1; while (toks[i + n] === '_') n++; return n; };
+  // a piece as plain numbers: its length in seconds and, bar by bar, what sounds when {f, t, dur, kind, vol} (t from the start of the piece)
+  function plan(piece){
+    if (piece.plan) return piece.plan;
+    const beat = 60 / piece.bpm, bars = [], tune = []; let t = 0;
     for (const part of piece.parts){
-      const notes = parse(part.mel);
-      part.chords.forEach((ch, bar) => {
-        const bt = t + bar * 4 * beat;
-        const cn = chordNotes(ch, 3);
-        for (const f of cn) voice(musicBus, f, bt, 4 * beat - 0.05, 'pad', part.pad / cn.length * 2);
-        voice(musicBus, chordNotes(ch, 2)[0], bt, beat * 1.5, 'bass', part.bass);
-        voice(musicBus, chordNotes(ch, 2)[0], bt + 2 * beat, beat * 1.5, 'bass', part.bass * 0.8);
-        if (part.arp) for (let k = 0; k < 8; k++) voice(musicBus, chordNotes(ch, 4)[k % 3 === 2 ? 2 : k % 3], bt + k * eighth, eighth, 'pluck', part.arp * (k % 2 ? 0.7 : 1));
+      const step = part.step || 2, meter = part.meter || 4, perBar = step * meter, tok = beat / step, barLen = meter * beat;
+      const at = i => i * tok + (part.swing && i % 2 ? part.swing * tok : 0);
+      const mine = part.chords.map((ch, b) => ({ t: t + b * barLen, dur: barLen, ev: [] }));
+      const pattern = (pat, bar, play) => { const p = parse(pat); p.forEach((x, i) => { if (x !== '-' && x !== '_') play(x, bar.t + at(i), held(p, i) * tok); }); };
+      part.chords.forEach((ch, b) => {
+        const bar = mine[b], put = (f, bt, dur, kind, vol) => bar.ev.push({ f, t: bt, dur, kind, vol });
+        const cn = part.low ? fold(ch, part.low) : chordNotes(ch, 3);
+        if (part.pad) for (const f of cn) put(f, bar.t, barLen - 0.05, 'pad', part.pad / cn.length * 2);
+        const low = midiHz(bassRoot(ch) + 36);
+        if (part.bassPat) pattern(part.bassPat, bar, (x, bt, dur) => put(x === '0' ? low : tone(ch, +x, 2), bt, dur, 'bass', part.bass * (bt > bar.t ? 0.8 : 1)));
+        else if (part.bass){
+          put(low, bar.t, beat * 1.5, 'bass', part.bass);
+          if (meter > 3) put(low, bar.t + 2 * beat, beat * 1.5, 'bass', part.bass * 0.8);
+        }
+        if (part.arpPat) pattern(part.arpPat, bar, (x, bt, dur) => put(tone(ch, +x, part.arpOct || 4), bt, dur, part.arpVoice || 'pluck', part.arp));
+        else if (part.arp) for (let k = 0; k < perBar; k++) put(chordNotes(ch, 4)[k % 3], bar.t + k * tok, tok, 'pluck', part.arp * (k % 2 ? 0.7 : 1));
+        if (part.tap) pattern(part.tap, bar, (x, bt) => put(98, bt, 0.1, 'thump', x === 'x' ? 0.11 : 0.06));
       });
-      for (let i = 0; i < notes.length; i++){
-        const n = notes[i]; if (n === '-' || n === '_') continue;
-        let len = 1; while (notes[i + len] === '_') len++;
-        voice(musicBus, freq(n), t + i * eighth, len * eighth, 'bell', 0.09);
-      }
-      t += part.chords.length * 4 * beat;
+      const line = (mel, kind, vol, main) => {
+        const n = parse(mel);
+        n.forEach((x, i) => {
+          if (x === '-' || x === '_') return;
+          const bar = mine[Math.floor(i / perBar)], ev = { f: freq(x), t: t + at(i), dur: held(n, i) * tok, kind, vol };
+          bar.ev.push(ev); if (main) tune.push({ t: ev.t, dur: ev.dur, note: x, beat: i % step === 0 });
+        });
+      };
+      line(part.mel, part.voice || 'bell', part.melVol || 0.09, true);
+      for (const l of part.and || []) line(l.mel, l.voice || 'bell', l.vol || 0.05);
+      bars.push(...mine); t += part.chords.length * barLen;
     }
-    return t - t0;
+    if (piece.level) for (const bar of bars) for (const e of bar.ev) e.vol *= piece.level;
+    const out = { length: t, gap: piece.loop ? (piece.gap === undefined ? 4 : piece.gap) : 0, bars, tune, beat };
+    Object.defineProperty(piece, 'plan', { value: out });
+    return out;
   }
-  // plays a piece; a looped one goes round with a breath between; a new piece fades out the old
+  // chord note k, counting up through the octaves
+  function tone(ch, k, oct){ const c = chordNotes(ch, oct); return c[k % c.length] * Math.pow(2, Math.floor(k / c.length)); }
+  function fold(ch, low){ const lo = freq(low); return chordNotes(ch, 3).map(f => { while (f < lo * 0.999) f *= 2; while (f >= lo * 1.999) f /= 2; return f; }); }
+  M.plan = name => PIECES[name] ? plan(PIECES[name]) : null;
+
+  // plays a piece; a looped one goes round with a breath between (piece.gap); a new piece fades out the old.
+  // Bars are handed to the browser a few seconds ahead, timed by the sound's own clock, so a loop joins on the beat and a long piece doesn't
+  // load a phone with every note at once. After a pause (a hidden tab) it carries on from the next bar and never plays a pile of late ones.
+  const AHEAD = 3; let run = null;
   M.play = function (name){
     if (!start() || playing === name) return;
     stopMusic();
     const piece = PIECES[name]; if (!piece) return;
     playing = name;
-    const go = () => {
-      if (playing !== name) return;
-      const len = schedule(piece, ctx.currentTime + 0.1);
-      if (piece.loop) timer = setTimeout(go, (len + 4) * 1000);
-    };
-    go();
+    run = { plan: plan(piece), loop: !!piece.loop, round: 0, bar: 0, t0: ctx.currentTime + 0.1 };
+    pump();
   };
-  function stopMusic(){ clearTimeout(timer); playing = null; if (musicBus && ctx){ musicBus.gain.setTargetAtTime(0, ctx.currentTime, 0.4); const b = musicBus; setTimeout(() => b.disconnect(), 2500); musicBus = ctx.createGain(); musicBus.connect(master); } }
+  function pump(){
+    const r = run; if (!r) return;
+    for (;;){
+      if (r.bar >= r.plan.bars.length){
+        if (!r.loop) return;
+        r.bar = 0; r.round++; r.t0 += r.plan.length + r.plan.gap;
+      }
+      const bar = r.plan.bars[r.bar], late = ctx.currentTime - (r.t0 + bar.t);
+      if (late > 0.02) r.t0 += late + 0.1;
+      if (r.t0 + bar.t > ctx.currentTime + AHEAD) break;
+      for (const e of bar.ev) voice(musicBus, e.f, r.t0 + e.t, e.dur, e.kind, e.vol);
+      r.bar++;
+    }
+    timer = setTimeout(pump, 700);
+  }
+  // for a game that follows the tune. beats(name): {length, gap, beat, tune: [{t, dur, note, beat}]}, all in seconds from the start of the piece;
+  // every melody note is there, and beat says whether it falls on a beat. clock(): where the playing piece is now, as heard: {name, t, round},
+  // t below 0 just before the start and past length in the quiet before the next round; null when nothing plays.
+  M.beats = name => { const p = M.plan(name); return p && { length: p.length, gap: p.gap, beat: p.beat, tune: p.tune.map(n => Object.assign({}, n)) }; };
+  M.clock = function (){
+    if (!run || !ctx) return null;
+    const whole = run.plan.length + run.plan.gap; let t = ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0) - run.t0, round = run.round;
+    if (t < 0 && round > 0){ t += whole; round--; } // the next round is lined up already
+    return { name: playing, t, round };
+  };
+  function stopMusic(){ clearTimeout(timer); playing = null; run = null; if (musicBus && ctx){ musicBus.gain.setTargetAtTime(0, ctx.currentTime, 0.4); const b = musicBus; setTimeout(() => b.disconnect(), 2500); musicBus = ctx.createGain(); musicBus.connect(master); } }
   M.stop = stopMusic;
   M.now = () => playing;
 
