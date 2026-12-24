@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ffe5ec">
+<title>The Zoo</title>
+<link rel="stylesheet" href="/zoo/zoo.css">
+<script src="/zoo/sim.js" defer></script>
+<script src="/zoo/sprites.js" defer></script>
+<script src="/zoo/music.js" defer></script>
+<script src="/zoo/scenes.js" defer></script>
+<script src="/zoo/game.js" defer></script>
+</head>
+<body>
+<canvas id="world" aria-label="The zoo"></canvas>
+<header id="hud">
+  <div class="hearts" id="hearts" title="Hearts"><span class="heart">&#10084;</span> <b id="heartN">0</b></div>
+  <button class="goal" id="goal" type="button"><span id="goalArc">Chapter 1</span><span id="goalText">Loading...</span></button>
+  <button class="round" id="menuBtn" type="button" aria-label="Menu">&#9776;</button>
+</header>
+<nav id="dock">
+  <button type="button" data-open="animals"><i>&#128062;</i><span>Animals</span></button>
+  <button type="button" data-open="rescue"><i>&#128203;</i><span>Rescue</span><em class="dot" id="rescueDot" hidden></em></button>
+  <button type="button" id="placeBtn"><i>&#127968;</i><span id="placeLabel">Go inside</span></button>
+  <button type="button" data-open="shop"><i>&#128717;</i><span>Shop</span></button>
+  <button type="button" data-open="story"><i>&#128214;</i><span>Story</span></button>
+</nav>
+<div id="tray" hidden></div>
+<div id="sheet" hidden><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
+<canvas id="scene" hidden></canvas>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="loading"><div class="spin"></div><p>Waking everyone up...</p></div>
+<noscript><p class="noscript">The zoo needs JavaScript.</p></noscript>
+</body>
+</html>

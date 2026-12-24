@@ -8,6 +8,7 @@ COPY server ./server
 COPY site ./site
 COPY chess-two ./chess-two
 COPY jellybrawl ./jellybrawl
+COPY zoo ./zoo
 VOLUME /app/data
 EXPOSE 3000
 HEALTHCHECK CMD node -e "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
