@@ -21,7 +21,7 @@
   // ---------------------------------------------------------------- fabrics
   var GLSL = [
     'varying vec3 vRest; varying vec4 vPart; varying vec3 vRestN;',
-    'uniform vec3 uC[6]; uniform vec4 uBody; uniform float uTime; uniform sampler2D uEmblem; uniform float uVar; uniform vec4 uArm;', // uBody: hip y, neck y, mid z, half width
+    'uniform vec3 uC[6]; uniform vec4 uBody; uniform float uTime; uniform sampler2D uEmblem; uniform sampler2D uPrint; uniform float uVar; uniform vec4 uArm;', // uBody: hip y, neck y, mid z, half width
     'vec3 lin(vec3 c){ return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }',
     'float armhole(vec3 p, vec4 part){ vec2 d = vec2(abs(p.x) - uArm.x, p.y - uArm.y); return max(.019 - dot(d, uArm.zw), max(abs(d.x * uArm.w - d.y * uArm.z) - .064, .003 - d.x)); }', // a clean round seam where the sleeve is set in: uArm is the shoulder and the way the arm hangs
     'float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }',
@@ -166,6 +166,36 @@
       'float bk = (1. - front) * (1. - slv); g = max(g, emblem(vec2(p.x / .13, (p.y - mix(uBody.x, uBody.y, .6)) / .13), 5.) * bk); g = max(g, over(v, .92) * (1. - slv)); g = clamp(g, 0., 1.);',
       'c = mix(c, uC[1], g); m = mix(m, 1., g); r = mix(r, .22, g); e += lin(uC[1]) * g * .22; h += g;'].join('\n'),
 
+    // ---- Checkcaru's aloha shirt: the print picture on smooth rayon. uC[5] = (repeats round the trunk, repeats per unit
+    // of height, repeats round a sleeve), uC[4].x = repeats along the upper arm, uC[0] coconut buttons, uC[1] thread.
+    // part.w 1 = sleeve (part.x along the arm, part.y round it); uVar 1 = the collar
+    aloha: ['float slv = step(.5, part.w), col = step(.5, uVar); float H = uBody.y - uBody.x;',
+      'float a2 = atan(-p.x, uBody.z - p.z); vec2 uvT = vec2(a / 6.2832 * uC[5].x + .5, p.y * uC[5].y), uvB = vec2(a2 / 6.2832 * uC[5].x, p.y * uC[5].y);',
+      'vec2 uv = slv > .5 ? vec2(part.y * uC[5].z, -part.x * uC[4].x + .31) : uvT; vec2 gx = dFdx(uv), gy = dFdy(uv), bx = dFdx(uvB), by = dFdy(uvB);',
+      'if (slv < .5){ if (abs(bx.x) < abs(gx.x)) gx.x = bx.x; if (abs(by.x) < abs(gy.x)) gy.x = by.x; }',          // no line where the angle wraps at the back
+      'float open = max(0., v - .63) * .17, edge = fr - open; float tv = (1. - front) * (1. - slv);',
+      'float rw = .011 + smoothstep(.72, .98, v) * .024, rev = front * (1. - slv) * (1. - col) * step(.63, v) * (1. - over(edge, rw));',                // the turned-back facing beside the V
+      'if (rev > .5) uv = vec2(-uv.x, uv.y) + vec2(.37, .19);',
+      'vec3 pr = textureGrad(uPrint, uv, gx, gy).rgb; float w = weave(vec2(p.x + p.z, p.y), 520.); c = pr * (.95 + .07 * w); r = .56; h = w * .06;',
+      'h += .55 * smoothstep(.3, 1., sin(p.y * 95. + fbm(p.xy * 13. + p.zz * 7.) * 6.)) * smoothstep(.38, .02, v) * (1. - slv) * (1. - col);',          // soft drape at the waist
+      'h += .45 * smoothstep(.4, 1., sin((p.y - p.x * sign(p.x) * .8) * 120. + fbm(p.xy * 17.) * 5.)) * smoothstep(.62, .9, v) * smoothstep(.05, .1, fr) * (1. - slv) * (1. - col);',  // folds from the armpits
+      'h += .5 * smoothstep(.4, 1., sin(part.x * 20. + part.y * 5. + fbm(vec2(part.y * 9., part.x * 4.)) * 4.)) * slv;',
+      'if (uVar < .5 && slv < .5){ keep = min(1., .2 - part.x); if (front > .5 && v > .63) keep = min(keep, edge); }',
+      'if (gl_FrontFacing == false && col > .5) c *= .5;',
+      // facing: a soft fold at its outer edge and a little shadow under it; the notch where the collar meets it
+      'float fold = band(edge, rw, .0016) * front * (1. - slv) * (1. - col) * step(.63, v); c *= 1. - .6 * fold; h += fold * 1.6; c *= 1. - .3 * rev * (1. - smoothstep(0., .008, rw - edge)); c = mix(c, c * 1.25 + .04, band(edge, .0012, .0012) * rev);',
+      'float notch = band(v - .88 - (edge - rw * .5) * 3., 0., .006) * rev; c *= 1. - .7 * notch;',
+      // placket: the edge of the front that laps over, a line of stitches beside it, coconut buttons
+      'float pk = front * (1. - slv) * (1. - col) * step(v, .64); float lip = band(p.x, -.0075, .0012) * pk; c *= 1. - .5 * lip; h += lip * 1.2;',
+      'float st = band(p.x, -.0052, .0004) * pk * step(.5, fract(p.y * 700.)); c = mix(c, uC[1], st * .8);',
+      'float bt = 0.; vec2 bq = vec2(0.); for (int i = 0; i < 4; i++){ vec2 d = vec2(p.x + .0002, (v - .57 + float(i) * .165) * H); float q = 1. - smoothstep(.0049, .0056, length(d)); if (q > bt){ bt = q; bq = d; } } bt *= pk;',
+      'vec3 coco = mix(uC[0], uC[3], fbm(bq * 2400.)) * (1. - .45 * smoothstep(.0034, .0052, length(bq))); float holes = 1. - smoothstep(.0005, .0008, length(abs(bq) - vec2(.0013)));',
+      'c = mix(c, coco * (1. - .7 * holes), bt); r = mix(r, .42, bt); h += bt * (1.5 - length(bq) * 250.); c *= 1. - .4 * pk * (1. - bt) * (1. - smoothstep(.0052, .0068, length(bq))) * step(.0001, length(bq));',
+      // hems and seams: the shirt bottom, the sleeve ends, the shoulders and the back yoke
+      'float hem = (1. - slv) * (1. - col) * band(p.y, uC[4].y, .0025); c *= 1. - .18 * hem; h += hem; c = mix(c, uC[1], (1. - slv) * (1. - col) * band(p.y, uC[4].y + .006, .0005) * step(.5, fract(a * 140.)) * .7);',
+      'float sh = slv * band(part.x, uC[4].z - .045, .0035); c *= 1. - .15 * sh; c = mix(c, uC[1], slv * band(part.x, uC[4].z - .06, .002) * step(.5, fract(part.y * 90.)) * .7); h += sh;',
+      'c *= 1. - .3 * slv * band(part.x, .12, .006); c *= 1. - .3 * tv * band(v, .82, .0025) * (1. - col);',
+      'if (col > .5){ c *= .82 + .18 * smoothstep(.0, .35, part.y); c = mix(c, uC[1], band(part.y, .78, .03) * step(.5, fract(part.x * 260.)) * .7); c *= 1. - .35 * band(part.y, 1., .06); }'].join('\n'),
     // ---- coat skirts and capes: part.x = across 0..1, part.y = down 0..1; uVar picks the tier's trim
     tail: ['float d = part.y, x = part.x; float w = weave(vec2(x * .9, p.y), 230.); c = uC[0] * (.88 + .18 * w); r = .8; h = w * .2; float g = 0.; float ed = min(x, 1. - x);',
       'if (gl_FrontFacing == false) c = uC[2] * (.85 + .15 * w);',
@@ -199,7 +229,7 @@
     beard: 'float s = vn(vec2(p.x * 900., p.y * 190.)), b = vn(p.xy * 330. + p.zz * 200.); c = uC[0] * (.45 + .75 * s); r = .8; h = s * 1.5; keep = part.w - .32 - .3 * b;'
   };
   // the picture sheet of chess emblems (pawn, knight, bishop, rook, queen, king) used for badges and embroidery
-  var emblemTex = null;
+  var emblemTex = null, alohaTex = null;
   var PIECES = [
     'M50 14a13 13 0 0 1 8 23h8v8H59c0 14 4 24 14 33v10H27V78c10-9 14-19 14-33h-7v-8h8a13 13 0 0 1 8-23z',
     'M30 88V78c0-16 12-22 16-34-8 6-14 10-22 9l-6-9c10-6 14-20 24-27l4-9 7 8c18 5 27 22 23 42-2 10-4 13-3 20v10z',
@@ -236,7 +266,7 @@
     m.name = 'Look.' + look; var shine = (opts.env === undefined ? .55 : opts.env) / .55; m.envMapIntensity = .3 * shine;
     m.userData.ownEnv = '(' + shine.toFixed(3) + ' * mix(.30, .46, lkM))'; // cloth takes a little of the room's light, its metal trim more (ownShine in avatar3d.js)
     colors = colors || []; var cs = []; for (var i = 0; i < 6; i++) cs.push(hex3(T, colors[i] || colors[0] || '#888888'));
-    var U = { uC: { value: cs }, uBody: L.body, uArm: L.armU, uTime: L.time, uEmblem: { value: emblems(T) }, uVar: { value: variant || 0 }, uSway: { value: opts.sway || 0 }, uLag: L.lag, uLagK: L.lagK, uHeadC: L.headC, uHairy: { value: look === 'hair' ? 1 : 0 }, uLegs: { value: new T.Vector4() }, uLeg: L.legPts, uLeg0: { value: L.leg.l.slice(0, 3).concat(L.leg.r.slice(0, 3)) }, uHip: L.hipM };
+    var U = { uC: { value: cs }, uBody: L.body, uArm: L.armU, uTime: L.time, uEmblem: { value: emblems(T) }, uPrint: { value: opts.print || emblems(T) }, uVar: { value: variant || 0 }, uSway: { value: opts.sway || 0 }, uLag: L.lag, uLagK: L.lagK, uHeadC: L.headC, uHairy: { value: look === 'hair' ? 1 : 0 }, uLegs: { value: new T.Vector4() }, uLeg: L.legPts, uLeg0: { value: L.leg.l.slice(0, 3).concat(L.leg.r.slice(0, 3)) }, uHip: L.hipM };
     m.lookU = U;
     m.extensions = { derivatives: true };
     m.onBeforeCompile = function(sh){
@@ -732,6 +762,116 @@ shirtCollar(T, L, S, C.top[1]);
       [[.013, 0], [.0135, .004], [.008, .008], [.005, .034], [.0085, .037], [.005, .039], [.0088, .053], [.003, .055], [.0018, .057], [.0018, .066], [0, .066]]][i % 6];
     var g = new T.LatheGeometry(P.map(function(p){ return new T.Vector2(p[0], p[1]); }), 16); g.setAttribute('aPart', new T.BufferAttribute(new Float32Array(g.attributes.position.count * 4), 4)); return g; }
 
+  // ---------------------------------------------------------------- Checkcaru's Hawaiian shirt
+  // The owner's rule: Checkcaru always wears an aloha shirt. His model's knit sweater comes off and a short-sleeved camp
+  // shirt in smooth rayon goes on, with an open collar, a placket and coconut buttons. The print (hibiscus, plumeria,
+  // monstera, palm fronds and pineapples) is drawn here in code into one picture that repeats, so it is the same every time.
+  var ALOHA = { ground: '#0f5d8c', size: 1024,
+    kinds: { monstera: [5, 175], palm: [4, 175], pineapple: [3, 96], hibiscus: [7, 118], plumeria: [14, 56], bud: [0, 34] } };
+  // where each motif sits in the repeating picture (0..1 across and down): big leaves first, flowers on top
+  function alohaLayout(seed){
+    var s = seed || 11, rnd = function(){ s = (s * 16807) % 2147483647; return s / 2147483647; }, out = [], kinds = ALOHA.kinds, Z = ALOHA.size;
+    var gap = function(x, y, r, layer){ for (var i = 0; i < out.length; i++){ var o = out[i]; if (o.layer !== layer) continue; var dx = Math.abs(o.x - x), dy = Math.abs(o.y - y); dx = Math.min(dx, 1 - dx); dy = Math.min(dy, 1 - dy); if (Math.hypot(dx, dy) * Z < (o.r + r) * (layer ? .8 : .55)) return false; } return true; };
+    ['monstera', 'palm', 'pineapple', 'hibiscus', 'plumeria', 'bud'].forEach(function(k){
+      var n = kinds[k][0], r = kinds[k][1], layer = k === 'monstera' || k === 'palm' ? 0 : 1;
+      for (var i = 0, tries = 0; i < n && tries < 4000; tries++){ var x = rnd(), y = rnd(), sc = .85 + rnd() * .3;
+        if (!gap(x, y, r * sc, layer)) continue; out.push({ kind: k, x: x, y: y, r: r * sc, rot: rnd() * TAU, tone: rnd() < .5 ? 0 : 1, layer: layer }); i++; } });
+    return out;
+  }
+  function alohaSprites(doc){
+    var mk = function(w, h, draw){ var c = doc.createElement('canvas'); c.width = w; c.height = h; var x = c.getContext('2d'); x.translate(w / 2, h / 2); draw(x); return c; };
+    var monstera = mk(340, 360, function(x){
+      x.beginPath(); x.moveTo(0, 150); x.bezierCurveTo(-170, 140, -175, -70, 0, -165); x.bezierCurveTo(175, -70, 170, 140, 0, 150); x.closePath();
+      var g = x.createLinearGradient(-120, -120, 120, 140); g.addColorStop(0, '#2fae5f'); g.addColorStop(1, '#14683a'); x.fillStyle = g; x.fill(); x.save(); x.clip();
+      x.strokeStyle = '#7ddc96'; x.lineCap = 'round';
+      for (var i = 0; i < 6; i++){ var t = -120 + i * 46; [-1, 1].forEach(function(sd){ x.lineWidth = 3; x.beginPath(); x.moveTo(0, t + 20); x.quadraticCurveTo(sd * 60, t, sd * 150, t - 30 + i * 6); x.stroke(); }); }
+      x.lineWidth = 6; x.beginPath(); x.moveTo(0, 175); x.quadraticCurveTo(6, 0, 0, -150); x.stroke(); x.restore();
+      x.globalCompositeOperation = 'destination-out';
+      for (var j = 0; j < 5; j++){ var y = -95 + j * 48; [-1, 1].forEach(function(sd){ x.beginPath(); x.moveTo(sd * 46, y + 18); x.quadraticCurveTo(sd * 110, y - 4 + j * 4, sd * 190, y - 20 + j * 8); x.lineTo(sd * 190, y + 2 + j * 8); x.quadraticCurveTo(sd * 110, y + 16 + j * 4, sd * 50, y + 26); x.closePath(); x.fill(); }); }
+      [[-26, -40, 9, 16], [24, 6, 8, 14], [-22, 60, 7, 12], [26, -88, 6, 11]].forEach(function(e){ x.beginPath(); x.ellipse(e[0], e[1], e[2], e[3], .3, 0, TAU); x.fill(); });
+      x.globalCompositeOperation = 'source-over'; x.strokeStyle = '#14683a'; x.lineWidth = 7; x.beginPath(); x.moveTo(0, 150); x.lineTo(0, 178); x.stroke();
+    });
+    var palm = mk(340, 360, function(x){
+      var pt = function(t){ return [Math.sin(t * 1.4) * 40 - 20, 170 - t * 330]; };
+      for (var i = 3; i < 30; i++){ var t = i / 30, p = pt(t), len = 150 * Math.pow(Math.sin(Math.min(1, t * 1.1) * PI), .7) + 16, sw = .35 + t * .55;
+        [-1, 1].forEach(function(sd){ var ex = p[0] + sd * len * Math.cos(sw), ey = p[1] + len * Math.sin(sw) * .55 + 18, mx = (p[0] + ex) / 2, my = (p[1] + ey) / 2 - 22;
+          var g = x.createLinearGradient(p[0], p[1], ex, ey); g.addColorStop(0, '#17643a'); g.addColorStop(1, i % 2 ? '#38b25e' : '#2c9a4f'); x.fillStyle = g;
+          x.beginPath(); x.moveTo(p[0], p[1] - 3.5); x.quadraticCurveTo(mx, my - 6, ex, ey); x.quadraticCurveTo(mx, my + 5, p[0], p[1] + 3.5); x.closePath(); x.fill();
+          x.strokeStyle = 'rgba(190,240,170,.55)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(p[0], p[1]); x.quadraticCurveTo(mx, my - .5, ex, ey); x.stroke(); }); }
+      x.strokeStyle = '#b9e08a'; x.lineWidth = 4; x.lineCap = 'round'; x.beginPath(); for (var k = 0; k <= 20; k++){ var q = pt(k / 20); x[k ? 'lineTo' : 'moveTo'](q[0], q[1]); } x.stroke();
+    });
+    var pine = mk(200, 260, function(x){
+      for (var i = -4; i <= 4; i++){ var a = i * .2 - PI / 2, l = 92 - Math.abs(i) * 12; x.fillStyle = i % 2 ? '#2e8b3e' : '#3fae4f';
+        x.beginPath(); x.moveTo(-8, -50); x.quadraticCurveTo(Math.cos(a) * l * .5 - 10, -50 + Math.sin(a) * l * .55, Math.cos(a) * l, -45 + Math.sin(a) * l); x.quadraticCurveTo(Math.cos(a) * l * .5 + 10, -50 + Math.sin(a) * l * .5, 8, -50); x.fill(); }
+      x.save(); x.beginPath(); x.ellipse(0, 35, 56, 76, 0, 0, TAU); x.clip();
+      var g = x.createRadialGradient(-14, 18, 6, 0, 35, 84); g.addColorStop(0, '#ffe27a'); g.addColorStop(.55, '#f5b532'); g.addColorStop(1, '#c9771c'); x.fillStyle = g; x.fillRect(-60, -45, 120, 160);
+      x.strokeStyle = '#8f5216'; x.lineWidth = 3; for (var d = -160; d < 160; d += 19){ x.beginPath(); x.moveTo(d - 60, -45); x.lineTo(d + 100, 115); x.stroke(); x.beginPath(); x.moveTo(d + 60, -45); x.lineTo(d - 100, 115); x.stroke(); }
+      x.fillStyle = '#ffe9a6'; for (var u = -3; u <= 3; u++) for (var v = -3; v <= 5; v++){ x.beginPath(); x.arc(u * 19 + (v % 2 ? 9.5 : 0), 35 + v * 13.5, 2.6, 0, TAU); x.fill(); }
+      x.restore(); x.strokeStyle = '#7a4512'; x.lineWidth = 3; x.beginPath(); x.ellipse(0, 35, 56, 76, 0, 0, TAU); x.stroke();
+    });
+    var hib = function(c0, c1, c2){ return mk(280, 280, function(x){
+      for (var k = 0; k < 5; k++){ x.save(); x.rotate(k * TAU / 5);
+        x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(-46, -18, -78, -70, -56, -108);
+        for (var r = 0; r < 6; r++){ var a0 = -56 + r * 18.7, a1 = a0 + 18.7; x.quadraticCurveTo((a0 + a1) / 2, -128 + (r % 2 ? 6 : -4), a1, -108 - Math.sin((r + 1) / 6 * PI) * 12); }
+        x.bezierCurveTo(78, -70, 46, -18, 0, 0); x.closePath();
+        var g = x.createRadialGradient(0, 0, 4, 0, 0, 125); g.addColorStop(0, c0); g.addColorStop(.26, c0); g.addColorStop(.4, c1); g.addColorStop(1, c2); x.fillStyle = g; x.fill();
+        x.strokeStyle = 'rgba(70,0,10,.55)'; x.lineWidth = 2; x.stroke();
+        x.strokeStyle = 'rgba(110,0,20,.32)'; x.lineWidth = 1.6; for (var vn = -2; vn <= 2; vn++){ x.beginPath(); x.moveTo(0, -12); x.quadraticCurveTo(vn * 14, -60, vn * 26, -104); x.stroke(); }
+        x.fillStyle = 'rgba(40,0,10,.22)'; x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(-46, -18, -78, -70, -56, -108); x.lineTo(-44, -104); x.bezierCurveTo(-62, -70, -36, -20, 0, 0); x.fill();
+        x.restore(); }
+      x.save(); x.rotate(-.5); x.strokeStyle = '#fbe6a2'; x.lineWidth = 6; x.lineCap = 'round'; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -92); x.stroke();
+      for (var i = 0; i < 7; i++){ var a = i / 7 * TAU; x.fillStyle = i % 2 ? '#ffcc33' : '#ff8a1e'; x.beginPath(); x.arc(Math.cos(a) * 9, -84 + Math.sin(a) * 6, 4.2, 0, TAU); x.fill(); }
+      x.fillStyle = '#c4122a'; for (var j = 0; j < 5; j++){ var b = j / 5 * TAU; x.beginPath(); x.arc(Math.cos(b) * 5, -106 + Math.sin(b) * 5, 4, 0, TAU); x.fill(); }
+      x.restore(); }); };
+    var plum = function(c0){ return mk(170, 170, function(x){
+      for (var k = 0; k < 5; k++){ x.save(); x.rotate(k * TAU / 5);
+        x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(-38, -8, -46, -66, -10, -76); x.bezierCurveTo(18, -80, 26, -34, 0, 0); x.closePath();
+        var g = x.createLinearGradient(0, 0, -10, -76); g.addColorStop(0, c0); g.addColorStop(.42, '#fff6d6'); g.addColorStop(1, '#fffdf6'); x.fillStyle = g; x.fill();
+        x.strokeStyle = 'rgba(120,95,40,.55)'; x.lineWidth = 1.6; x.stroke(); x.restore(); }
+      x.fillStyle = c0; x.beginPath(); x.arc(0, 0, 9, 0, TAU); x.fill(); }); };
+    var bud = mk(80, 80, function(x){ x.fillStyle = '#e5322d'; x.beginPath(); x.ellipse(0, -6, 13, 24, 0, 0, TAU); x.fill(); x.fillStyle = '#1f8a4c'; x.beginPath(); x.moveTo(-14, 6); x.quadraticCurveTo(0, 34, 14, 6); x.quadraticCurveTo(0, 16, -14, 6); x.fill(); x.strokeStyle = 'rgba(70,0,10,.5)'; x.lineWidth = 1.5; x.beginPath(); x.ellipse(0, -6, 13, 24, 0, 0, TAU); x.stroke(); });
+    return { monstera: [monstera, monstera], palm: [palm, palm], pineapple: [pine, pine], hibiscus: [hib('#7a0618', '#e5262d', '#ff6b4a'), hib('#8a1030', '#ff5a36', '#ffb36b')], plumeria: [plum('#ffcf33'), plum('#ff9fb0')], bud: [bud, bud] };
+  }
+  // the print: one square picture that repeats seamlessly (each motif is drawn again where it crosses an edge)
+  function alohaPrint(T){
+    if (alohaTex) return alohaTex;
+    var doc = document, Z = ALOHA.size, c = doc.createElement('canvas'); c.width = c.height = Z; var x = c.getContext('2d');
+    x.fillStyle = ALOHA.ground; x.fillRect(0, 0, Z, Z);
+    var sp = alohaSprites(doc), size = { monstera: 340, palm: 360, pineapple: 260, hibiscus: 280, plumeria: 170, bud: 80 };
+    alohaLayout().forEach(function(o){ var img = sp[o.kind][o.tone], k = o.r * 2 / size[o.kind];
+      for (var dx = -1; dx <= 1; dx++) for (var dy = -1; dy <= 1; dy++){ var cx = (o.x + dx) * Z, cy = (o.y + dy) * Z; if (cx < -o.r * 1.3 || cx > Z + o.r * 1.3 || cy < -o.r * 1.3 || cy > Z + o.r * 1.3) continue;
+        x.save(); x.translate(cx, cy); x.rotate(o.rot); x.scale(k, k); x.shadowColor = 'rgba(0,20,40,.45)'; x.shadowBlur = 3; x.shadowOffsetX = 2; x.shadowOffsetY = 2; x.drawImage(img, -img.width / 2, -img.height / 2); x.restore(); } });
+    alohaTex = new T.CanvasTexture(c); alohaTex.wrapS = alohaTex.wrapT = T.RepeatWrapping; alohaTex.anisotropy = 8;
+    return alohaTex;
+  }
+
+  // the shirt itself, made on his sweater's shape (which then comes off) so it hangs as loose as the sweater did
+  var ALOHA_TRIM = ['#6b4527', '#f3ead2', '#0f5d8c', '#9a6a3e'];
+  function alohaShirt(T, L, S, M){
+    var cloth = S.knit, y = L.y, H = y.neck - y.hip, vy = function(v){ return y.hip + v * H; }, print = alohaPrint(T), i;
+    var G = girth(L, cloth, vy(.5)), C = 0; for (i = 0; i < 48; i++) C += G(i / 48 * TAU) * TAU / 48;
+    var N = 4, K = N / C, la = L.arm.l[0].distanceTo(L.arm.l[1]), end = .64, ra = 0, rn = 0, A0 = L.arm.l[0], A1 = L.arm.l[1];
+    for (i = 0; i < cloth.w.length; i++){ var pa = cloth.part[i]; if (pa[2] < .6 || pa[0] < .25 || pa[0] > .55 || cloth.p[i * 3] < 0) continue; // how wide his sleeve is
+      var t = clamp(pa[0], 0, 1), d = Math.hypot(cloth.p[i * 3] - lerp(A0.x, A1.x, t), cloth.p[i * 3 + 1] - lerp(A0.y, A1.y, t), cloth.p[i * 3 + 2] - lerp(A0.z, A1.z, t)); ra += d; rn++; }
+    ra = rn ? ra / rn + .006 : .04;
+    var Ns = Math.max(1, Math.round(TAU * ra * K)), mk = function(v){ var m = fabric(T, L, 'aloha', ALOHA_TRIM, v, { print: print, env: .7 }); m.lookU.uC.value[5].set(N, K, Ns); m.lookU.uC.value[4].set(la * K, 0, end); return m; };
+    var m = mk(0), body4 = function(p){ return [p[0], p[1], p[2], 0]; }, yb = 1e9;
+    for (i = 0; i < cloth.w.length; i++) if (cloth.part[i][2] < .3) yb = Math.min(yb, cloth.p[i * 3 + 1]); // the sweater's bottom edge
+    shell(T, L, cloth, function(i){ return cloth.part[i][0] < .45; }, function(){ return .0022; }, m, 'aloha', body4);
+    var src = join(cloth, S.body);
+    ['l', 'r'].forEach(function(s){ tube(T, L, src, L.arm[s], .06, end, 14, 28, function(i){ return src.part[i][2] > .35 && (s === 'l') === (src.p[i * 3] > 0) && src.part[i][0] < .9; },
+      function(t){ return .0045 + .0075 * smooth(.15, .6, t); }, armWeights(s), m, 'sleeve', function(t, a){ return [t, a / TAU, 1, 1]; }); });
+    bandMesh(T, L, cloth, { y0: vy(.92), y1: vy(.995), tilt: .014, off: .005, G: neckGirth(L, S), z: L.neckZ, a0: 1.15, a1: TAU - 1.15, lean: .024, rows: 4, w: [['spine_03', .6], ['neck_01', .4]] }, mk(1), 'collar');
+    // worn out, not tucked in: the shirt goes on a little below the sweater's edge, over the top of the trousers
+    var hm = mk(2); hm.lookU.uC.value[4].y = yb - .036; m.lookU.uC.value[4].y = yb - .036;
+    skirt(T, L, cloth, { y0: yb + .014, y1: yb - .036, a0: 0, a1: TAU, off: .004, flare: .006, back: .014, rows: 5, cols: 72 }, hm, 'alohahem');
+    M.knit.forEach(function(o){ o.visible = false; });
+    // the trousers' waistband and seat sit under the shirt: take them off there so they never show through it
+    M.suit.forEach(function(o){ var g = o.geometry, ix = g.index, R = restOf(T, L, o), keep = [], top = yb - .022, hi = function(k){ return R[k * 3 + 1] > top; };
+      for (var t = 0; t < ix.count; t += 3){ var q0 = ix.getX(t), q1 = ix.getX(t + 1), q2 = ix.getX(t + 2); if (!(hi(q0) && hi(q1) && hi(q2))) keep.push(q0, q1, q2); }
+      var g2 = new T.BufferGeometry(); for (var k in g.attributes) g2.setAttribute(k, g.attributes[k]); g2.setIndex(keep); g2.morphAttributes = g.morphAttributes; g2.morphTargetsRelative = g.morphTargetsRelative; o.geometry = g2; });
+  }
+
   // ---------------------------------------------------------------- the person: build, face, skin, eyes, hair
   function landmarks(T, L, M){
     var e = { l: [0, 0, 0, 0], r: [0, 0, 0, 0] }, x0 = 1e9, x1 = -1e9, i, R;
@@ -973,7 +1113,7 @@ shirtCollar(T, L, S, C.top[1]);
     var M = { body: [], skin: [], lips: [], suit: [], shoes: [], hair: [], eyes: [], brows: [], lash: [] };
     model.traverse(function(o){ if (!o.isSkinnedMesh || !o.material) return; var n = (o.material.name || '') + ' ' + o.name;
       if (/fingernail/i.test(n)){ M.nails = o; M.skin.push(o); return; } if (/eyelash/i.test(n)){ M.lash.push(o); return; } if (/lips/i.test(n)) M.lips.push(o); if (/eyebrow/i.test(n)) M.brows.push(o); else if (/high.?poly/i.test(n)) M.eyes.push(o); else if (/lips|ears|body/i.test(n) || /^base/i.test(o.name)) { M.body.push(o); M.skin.push(o); }
-      else if (/shoes/i.test(n)) M.shoes.push(o); else if (/hair|short0|ponytail/i.test(n)) M.hair.push(o); else if (/casualsuit|pants|shirt|worksuit|elegantsuit/i.test(n)) M.suit.push(o); });
+      else if (/shoes/i.test(n)) M.shoes.push(o); else if (/hair|short0|ponytail/i.test(n)) M.hair.push(o); else if (/casualsuit|pants|shirt|worksuit|elegantsuit/i.test(n)) M.suit.push(o); else if (/sweater/i.test(n)) (M.knit = M.knit || []).push(o); });
     if (!M.body.length) return;
     // the middle of the trunk, front to back
     L.mid = L.arm.l[0].z;
@@ -982,7 +1122,9 @@ shirtCollar(T, L, S, C.top[1]);
     if (plain) sculpt(T, L, M, F, spec);
     if (plain) M.eyes.forEach(function(o){ o.material = o.material.clone(); o.material.userData.ownEnv = '0.450'; L.mats.push(o.material); }); // the room's light must not wash the iris out
     var S = { body: harvest(T, L, M.nails ? M.body.concat(M.nails) : M.body), suit: M.suit.length ? harvest(T, L, M.suit) : null, shoes: M.shoes.length ? harvest(T, L, M.shoes) : null, shoeMesh: M.shoes };
-    if (S.suit){ var z0 = 1e9, z1 = -1e9, yy = lerp(L.y.hip, L.y.neck, .55), hw = 0; for (var i = 0; i < S.suit.w.length; i++) if (Math.abs(S.suit.p[i * 3 + 1] - yy) < .03 && S.suit.part[i][2] < .3){ z0 = Math.min(z0, S.suit.p[i * 3 + 2]); z1 = Math.max(z1, S.suit.p[i * 3 + 2]); hw = Math.max(hw, Math.abs(S.suit.p[i * 3])); } if (z1 > z0){ L.mid = (z0 + z1) / 2; L.front = z1; L.back = z0; L.half = hw; } }
+    if (spec.skin === 'checkcaru' && M.knit) S.knit = harvest(T, L, M.knit); // his sweater: measured, then swapped for an aloha shirt
+    var torso = S.knit || S.suit;
+    if (torso){ var z0 = 1e9, z1 = -1e9, yy = lerp(L.y.hip, L.y.neck, .55), hw = 0; for (var i = 0; i < torso.w.length; i++) if (Math.abs(torso.p[i * 3 + 1] - yy) < .03 && torso.part[i][2] < .3){ z0 = Math.min(z0, torso.p[i * 3 + 2]); z1 = Math.max(z1, torso.p[i * 3 + 2]); hw = Math.max(hw, Math.abs(torso.p[i * 3])); } if (z1 > z0){ L.mid = (z0 + z1) / 2; L.front = z1; L.back = z0; L.half = hw; } }
     L.body = { value: new T.Vector4(L.y.hip, L.y.neck, L.mid, L.half || .1) };
     skullBox(T, L, S);
     if (F){
@@ -993,6 +1135,7 @@ shirtCollar(T, L, S, C.top[1]);
       beard(T, L, S, F, spec);
       headBox(L, S, capped);
     }
+    if (S.knit) alohaShirt(T, L, S, M);
     if (A && A.wearOf && S.suit && F){
       var W = A.wearOf(spec), Cz = function(t){ return A.lookColors(t, spec.color); }, isChud = /^chud/.test(av.name || '');
       S.dye = spec.dye || ''; S.both = join(S.suit, S.body); S.tops = S.suit;
@@ -1077,5 +1220,5 @@ shirtCollar(T, L, S, C.top[1]);
   }
   function dispose(av){ var L = av.looks; if (!L) return; L.mats.concat(L.geos, L.texs).forEach(function(x){ x.dispose(); }); L.parts.concat(L.loose).forEach(function(m){ if (m.parent) m.parent.remove(m); }); if (L.group.parent) L.group.parent.remove(L.group); av.looks = null; av.lk = null; }
 
-  return { hairOf: hairOf, IDLES: IDLES, base: base, dress: dress, tick: tick, dispose: dispose, LOOKS: LOOKS, pieceGeo: pieceGeo };
+  return { hairOf: hairOf, IDLES: IDLES, base: base, dress: dress, tick: tick, dispose: dispose, LOOKS: LOOKS, pieceGeo: pieceGeo, ALOHA: ALOHA, alohaLayout: alohaLayout, alohaPrint: alohaPrint };
 });

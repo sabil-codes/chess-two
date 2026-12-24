@@ -6,7 +6,7 @@
 //   createArena(T, renderer, {fight, motion, quality}) -> arena
 //     arena.setSide('near'|'far', av|null)     put a loaded avatar in the ring (gloves on), or take it out (gloves off)
 //     arena.render(w, h, dt)                   advance the match and draw it into the renderer's canvas
-//     arena.setQuality(0..3)                   3: full (bloom, 2048 shadows), 2: smaller shadows, 1: no bloom, 0: no shadows
+//     arena.setQuality(0..3)                   3: full (bloom, 2048 shadows), 2: smaller shadows, 1: no bloom, no cloth lumps, 0: no shadows
 //     arena.fight                              the match (event(), on())
 ;(function (root, factory) {
   if (typeof module === 'object' && typeof module.exports === 'object') module.exports = factory();
@@ -51,14 +51,16 @@
   const BRIGHT = `uniform sampler2D tex; uniform vec2 px; varying vec2 vUv; void main(){ vec3 c = vec3(0.0);
     for (int i = 0; i < 4; i++){ vec2 o = vec2(float(i & 1) - 0.5, float(i >> 1) - 0.5) * 2.0 * px; vec3 s = min(texture2D(tex, vUv + o).rgb, vec3(12.0)); float l = max(s.r, max(s.g, s.b)); c += s * smoothstep(1.0, 2.4, l) / (1.0 + l); } gl_FragColor = vec4(c * 0.25, 1.0); }`;
   const BLUR = `uniform sampler2D tex; uniform vec2 dir; varying vec2 vUv; void main(){ vec3 c = texture2D(tex, vUv).rgb * 0.227; c += (texture2D(tex, vUv + dir * 1.385).rgb + texture2D(tex, vUv - dir * 1.385).rgb) * 0.316; c += (texture2D(tex, vUv + dir * 3.231).rgb + texture2D(tex, vUv - dir * 3.231).rgb) * 0.0703; gl_FragColor = vec4(c, 1.0); }`;
-  const FINISH = `uniform sampler2D tex; uniform sampler2D glow; uniform float uGlow; uniform float uHit; uniform vec2 uAt; uniform float uAsp; uniform float uT; varying vec2 vUv;
+  const FINISH = `uniform sampler2D tex; uniform sampler2D glow; uniform float uGlow; uniform float uHit; uniform vec2 uAt; uniform float uAsp; uniform float uT; uniform vec2 uPx; uniform float uSharp; varying vec2 vUv;
     vec3 film(vec3 x){ // the ACES film curve (Stephen Hill's fit, as three.js uses it), so every quality level looks the same
       x *= 1.12 / 0.6; x = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777) * x;
       vec3 a = x * (x + 0.0245786) - 0.000090537, b = x * (0.983729 * x + 0.4329510) + 0.238081; x = a / b;
       return clamp(mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602) * x, 0.0, 1.0); }
     void main(){
       vec2 d = vUv - uAt; float r = length(d * vec2(uAsp, 1.0)); vec2 k = d * uHit * 0.012 * smoothstep(0.08, 0.6, r);
-      vec3 c; if (uHit > 0.01){ c = vec3(texture2D(tex, vUv - k * 1.3).r, texture2D(tex, vUv - k).g, texture2D(tex, vUv - k * 0.7).b) * 0.5; c += texture2D(tex, vUv - k * 2.0).rgb * 0.3; c += texture2D(tex, vUv - k * 3.0).rgb * 0.2; } else c = texture2D(tex, vUv).rgb;
+      vec3 c; if (uHit > 0.01){ c = vec3(texture2D(tex, vUv - k * 1.3).r, texture2D(tex, vUv - k).g, texture2D(tex, vUv - k * 0.7).b) * 0.5; c += texture2D(tex, vUv - k * 2.0).rgb * 0.3; c += texture2D(tex, vUv - k * 3.0).rgb * 0.2; } else { c = texture2D(tex, vUv).rgb; // a light unsharp mask on brightness only, to win back what the multisampling softens
+        vec3 n4 = texture2D(tex, vUv + vec2(uPx.x, 0.0)).rgb + texture2D(tex, vUv - vec2(uPx.x, 0.0)).rgb + texture2D(tex, vUv + vec2(0.0, uPx.y)).rgb + texture2D(tex, vUv - vec2(0.0, uPx.y)).rgb;
+        float l = dot(c, vec3(0.2126, 0.7152, 0.0722)), e = l - dot(n4, vec3(0.2126, 0.7152, 0.0722)) * 0.25; c *= max(0.0, 1.0 + uSharp * clamp(e, -0.25 * (l + 0.05), 0.25 * (l + 0.05)) / max(l, 1e-4)); }
       c += texture2D(glow, vUv).rgb * uGlow; c = film(c);
       c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, 1.08); c = pow(c, vec3(1.0 / 2.2));
       vec2 q = vUv - 0.5; c *= 1.0 - 0.5 * smoothstep(0.32, 0.86, length(q * vec2(min(uAsp, 1.0) * 1.15, 1.0)));
@@ -71,24 +73,38 @@
 
     // ---------- the ring ----------
     const RING = 1.5, ring = new T.Group(); scene.add(ring);
-    // the canvas: a chessboard, worn in the middle, made once in code
-    const tex = (() => { const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d'), n = 8, s = 1024 / n; let seed = 5; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { x.fillStyle = (i + j) % 2 ? '#38393d' : '#8b8474'; x.fillRect(i * s, j * s, s, s); }
-      x.globalAlpha = .05; for (let i = 0; i < 1400; i++) { x.fillStyle = r() < .5 ? '#000' : '#fff'; const w = 20 + r() * 160; x.fillRect(r() * 1024, r() * 1024, w, 1 + r() * 1.5); } x.globalAlpha = 1;
-      const g = x.createRadialGradient(512, 512, 60, 512, 512, 720); g.addColorStop(0, 'rgba(255,240,214,.16)'); g.addColorStop(.55, 'rgba(30,18,10,.05)'); g.addColorStop(1, 'rgba(20,10,6,.6)'); x.fillStyle = g; x.fillRect(0, 0, 1024, 1024);
+    // the canvas: a chessboard printed on cloth inside the ropes, a plain dark border outside, worn where the players stand, made once in code
+    const FL = RING * 2 + .3; let seed = 5; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const tex = (() => { const N = 1024, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), m = Math.round(.15 / FL * N), s = (N - 2 * m) / 8;
+      x.fillStyle = '#262b36'; x.fillRect(0, 0, N, N);
+      for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const t = (r() - .5) * 9, d = (i + j) % 2; x.fillStyle = d ? `rgb(${56 + t},${57 + t},${61 + t})` : `rgb(${139 + t},${132 + t},${116 + t})`; x.fillRect(m + i * s, m + j * s, s + 1, s + 1); } // dye is never quite even
+      // cloudy blotches, the grain of the weave, then rubbed and dark scuffs gathered in the middle
+      for (let i = 0; i < 90; i++) { const X = r() * N, Y = r() * N, R = 40 + r() * 150, g = x.createRadialGradient(X, Y, 0, X, Y, R), k = r() < .5 ? '0,0,0' : '255,246,228'; g.addColorStop(0, `rgba(${k},.035)`); g.addColorStop(1, `rgba(${k},0)`); x.fillStyle = g; x.fillRect(X - R, Y - R, R * 2, R * 2); }
+      x.globalAlpha = .035; for (let i = 0; i < 4000; i++) { x.fillStyle = r() < .5 ? '#000' : '#fff'; const w = 4 + r() * 26, X = r() * N, Y = r() * N; if (i & 1) x.fillRect(X, Y, w, 1); else x.fillRect(X, Y, 1, w); } // short threads both ways: cloth, not planks
+      x.lineCap = 'round'; for (let i = 0; i < 90; i++) { const a = r() * TAU, d = Math.sqrt(-2 * Math.log(r() + 1e-6)) * 150, X = N / 2 + Math.cos(a) * d, Y = N / 2 + Math.sin(a) * d, L = 60 + r() * 160, b = r() * TAU; x.globalAlpha = .03 + r() * .045; x.strokeStyle = r() < .7 ? '#f4ead6' : '#140c08'; x.lineWidth = 2 + r() * 4; x.beginPath(); x.arc(X, Y, L, b, b + .06 + r() * .2); x.stroke(); } // shoes slide in long shallow curves
+      x.globalAlpha = .4; x.strokeStyle = '#cfc4ad'; x.lineWidth = 2; x.setLineDash && x.setLineDash([7, 6]); x.strokeRect(m - 6, m - 6, N - 2 * m + 12, N - 2 * m + 12); x.setLineDash && x.setLineDash([]); x.globalAlpha = 1; // the seam where the border is sewn on
+      const g = x.createRadialGradient(N / 2, N / 2, 60, N / 2, N / 2, N * .7); g.addColorStop(0, 'rgba(255,240,214,.1)'); g.addColorStop(.55, 'rgba(30,18,10,.04)'); g.addColorStop(1, 'rgba(20,10,6,.45)'); x.fillStyle = g; x.fillRect(0, 0, N, N);
       const t = own(new T.CanvasTexture(c)); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; })();
-    const floor = new T.Mesh(own(new T.PlaneGeometry(RING * 2 + .3, RING * 2 + .3).rotateX(-Math.PI / 2)), own(new T.MeshStandardMaterial({ map: tex, roughness: .82, metalness: 0, envMapIntensity: .25 }))); floor.receiveShadow = true; ring.add(floor);
+    // how the cloth catches the key light: red is a gentle lumpiness of the padding under it (bump), green its roughness, a
+    // little glossier where feet have polished it, so the highlight breaks up the way it does on a real canvas
+    const grain = (() => { const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), id = x.createImageData && x.createImageData(N, N); if (!id || !id.data) return null;
+      const L = new Float32Array(256).map(r), nz = (u, v) => { const i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, a = fu * fu * (3 - 2 * fu), b = fv * fv * (3 - 2 * fv), at = (p, q) => L[(q & 15) * 16 + (p & 15)]; return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b; };
+      for (let y = 0; y < N; y++) for (let X = 0; X < N; X++) { const u = X / N * 16, v = y / N * 16, h = nz(u * .5, v * .5) * .6 + nz(u * 2, v * 2) * .3 + nz(u * 8, v * 8) * .1, dx = X / N - .5, dy = y / N - .5, wear = Math.exp(-(dx * dx + dy * dy) / .045), o = (y * N + X) * 4;
+        id.data[o] = h * 255; id.data[o + 1] = clamp(.92 - .2 * wear + (nz(u * 4 + 3, v * 4 + 7) - .5) * .14, 0, 1) * 255; id.data[o + 2] = 0; id.data[o + 3] = 255; }
+      x.putImageData(id, 0, 0); return own(new T.CanvasTexture(c)); })();
+    const floor = new T.Mesh(own(new T.PlaneGeometry(FL, FL).rotateX(-Math.PI / 2)), own(new T.MeshStandardMaterial({ map: tex, roughness: grain ? 1 : .82, roughnessMap: grain, bumpMap: grain, bumpScale: 3, metalness: 0, envMapIntensity: .25 }))); floor.receiveShadow = true; ring.add(floor);
     const apron = new T.Mesh(own(new T.BoxGeometry(RING * 2 + .34, .5, RING * 2 + .34)), own(new T.MeshStandardMaterial({ color: 0x141a26, roughness: .9 }))); apron.position.y = -.256; ring.add(apron);
     const sides = []; // what stands between the camera and the players is not drawn
     // posts topped like rooks, and three ropes that sag and shake when somebody hits them
-    { const M = (x, y, z) => new T.Matrix4().makeTranslation(x, y, z), mat = own(new T.MeshStandardMaterial({ vertexColors: true, roughness: .5, metalness: .15 }));
+    // steel and brass on one material, the padded vinyl cover on another, so each has its own shine
+    { const M = (x, y, z) => new T.Matrix4().makeTranslation(x, y, z), mat = own(new T.MeshStandardMaterial({ vertexColors: true, roughness: .34, metalness: .45 })), padMat = own(new T.MeshStandardMaterial({ vertexColors: true, roughness: .46, metalness: 0 }));
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const parts = [], x = sx * RING, z = sz * RING, c = sx * sz > 0 ? 0x9a2026 : 0x1c479c; parts.push([new T.CylinderGeometry(.04, .046, .98, 14), 0x2a2f3a, M(x, .49, z)], [new T.CylinderGeometry(.062, .05, .07, 14), 0xc89b45, M(x, 1.0, z)], [new T.CylinderGeometry(.066, .066, .03, 14), 0xc89b45, M(x, 1.05, z)]);
         for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; parts.push([new T.BoxGeometry(.03, .04, .02), 0xc89b45, new T.Matrix4().compose(new T.Vector3(x + Math.cos(a) * .052, 1.085, z + Math.sin(a) * .052), new T.Quaternion().setFromEuler(new T.Euler(0, Math.PI / 2 - a, 0)), new T.Vector3(1, 1, 1))]); }
-        parts.push([new T.BoxGeometry(.075, .62, .075), c, M(x - sx * .06, .56, z - sz * .06)]);
-        const post = new T.Mesh(own(join(T, parts)), mat); post.castShadow = true; ring.add(post); sides.push({ m: post, x, z, at: .55 }); } }
+        const post = new T.Group(), steel = new T.Mesh(own(join(T, parts)), mat), pad = new T.Mesh(own(join(T, [[new T.CapsuleGeometry(.04, .56, 6, 16), c, M(x - sx * .06, .56, z - sz * .06)]])), padMat);
+        steel.castShadow = pad.castShadow = true; post.add(steel, pad); ring.add(post); sides.push({ m: post, x, z, at: .55 }); } }
     const ropeU = { uShake: { value: new T.Vector4(0, 0, 0, 0) }, uTime: { value: 0 } };
-    { const four = [[], [], [], []]; [[.36, 0xe9e4d8], [.58, 0xb3262b], [.8, 0xe9e4d8]].forEach(([y, c]) => { for (let s = 0; s < 4; s++) { const parts = four[s]; const g = new T.CylinderGeometry(.0105, .0105, RING * 2 - .1, 7, 18, true).rotateZ(Math.PI / 2); parts.push([g, c, new T.Matrix4().makeRotationY(s * Math.PI / 2).multiply(new T.Matrix4().makeTranslation(0, y, RING))]); } });
-      const mat = own(new T.MeshStandardMaterial({ vertexColors: true, roughness: .55 }));
+    { const four = [[], [], [], []]; [[.36, 0xe9e4d8], [.58, 0xb3262b], [.8, 0xe9e4d8]].forEach(([y, c]) => { for (let s = 0; s < 4; s++) { const parts = four[s]; const g = new T.CylinderGeometry(.0105, .0105, RING * 2 - .1, 10, 18, true).rotateZ(Math.PI / 2); parts.push([g, c, new T.Matrix4().makeRotationY(s * Math.PI / 2).multiply(new T.Matrix4().makeTranslation(0, y, RING))]); } });
+      const mat = own(new T.MeshStandardMaterial({ vertexColors: true, roughness: .34 })); // ropes are wrapped in smooth vinyl
       mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, ropeU); sh.vertexShader = 'uniform vec4 uShake; uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         { bool side = abs(position.x) > abs(position.z); float a = side ? position.z : position.x; float m = 1.0 - (a * a) / ${(RING * RING).toFixed(3)}; transformed.y -= 0.02 * m; float w = uShake.w * m * sin(uTime * 38.0 + position.y * 9.0) * 0.03; if (side) transformed.x += w; else transformed.z += w; }`); };
       four.forEach((parts, s) => { const m = new T.Mesh(own(join(T, parts)), mat); ring.add(m); sides.push({ m, x: Math.sin(s * Math.PI / 2) * RING, z: Math.cos(s * Math.PI / 2) * RING, at: .3 }); }); }
@@ -96,8 +112,11 @@
     const hall = new T.Mesh(own(new T.SphereGeometry(14, 32, 16)), own(new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { uT: ropeU.uTime, uPop: { value: 0 } }, vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `uniform float uT; uniform float uPop; varying vec3 vD;
         float h1(float n){ return fract(sin(n * 127.1) * 43758.5453); }
+        float vn(float x){ float i = floor(x); return mix(h1(i), h1(i + 1.0), smoothstep(0.0, 1.0, x - i)); }
         void main(){ vec3 d = normalize(vD); float y = d.y; vec3 c = mix(vec3(0.006, 0.010, 0.022), vec3(0.0012, 0.002, 0.005), smoothstep(-0.05, 0.7, y)); c += vec3(0.020, 0.013, 0.012) * exp(-pow((y - 0.02) * 6.0, 2.0));
           float a = atan(d.x, d.z) / 6.2831853 + 0.5;
+          // the stands: rows of people far out of focus, only a faint unevenness in the dark, brightest nearest the ring's light
+          float rows = smoothstep(-0.12, 0.0, y) * (1.0 - smoothstep(0.0, 0.2, y)); c += vec3(0.016, 0.012, 0.012) * rows * (0.45 + 0.55 * vn(a * 140.0 + floor(y * 18.0) * 17.0) * vn(y * 22.0 + a * 9.0));
           for (int L = 0; L < 3; L++){ float n = 26.0 + float(L) * 14.0, row = 0.05 + float(L) * 0.10, f = a * n, id = floor(f), r = h1(id + float(L) * 57.0); vec2 q = vec2((fract(f) - 0.5 + (r - 0.5) * 0.5) * 6.2831853 / n, y - row - (h1(id * 3.7 + float(L)) - 0.5) * 0.09); float R = 0.022 + 0.03 * h1(id * 1.9 + 4.0); float m = exp(-dot(q, q) / (R * R) * 2.6), e = 1.0;
             vec3 k = mix(vec3(1.0, 0.78, 0.52), vec3(0.50, 0.66, 1.0), step(0.62, h1(id * 7.3))); float on = step(0.35, r) * (0.022 + 0.010 * sin(uT * (0.3 + r) + id)); float fl = step(0.93, h1(id + floor(uT * 9.0))) * uPop * 1.6; c += (k * on + vec3(fl) * 0.5) * m * e; }
           gl_FragColor = vec4(c, 1.0);
@@ -110,6 +129,7 @@
     key.position.set(1.7, 3.6, 2.2); key.target.position.set(0, .35, 0); key.castShadow = true; key.shadow.bias = -.0006; key.shadow.normalBias = .012; key.shadow.camera.near = 1.5; key.shadow.camera.far = 7; key.shadow.radius = 3; key.shadow.mapSize.set(2048, 2048);
     back.position.set(-1.6, 2.6, -2.8); fill.position.set(-2.2, 1.2, 2.4); scene.add(hemi, key, key.target, back, fill);
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
+    scene.fog = new T.FogExp2(0x0a0c12, .05); // a little air between the camera and the far ropes, so the ring has depth
     if (o.env) o.env(scene); scene.environmentIntensity = 1.75; // times each surface's own small share (ENV_OWN): light from everywhere flattens faces
 
     // ---------- gloves ----------
@@ -205,7 +225,7 @@
     // ---------- the finish ----------
     const quad = new T.Mesh(own(new T.PlaneGeometry(2, 2)), null), qs = new T.Scene(), qc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; qs.add(quad);
     const sm = (fs, u) => own(new T.ShaderMaterial({ vertexShader: FSQ, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false }));
-    const mB = sm(BRIGHT, { tex: { value: null }, px: { value: new T.Vector2() } }), mG = sm(BLUR, { tex: { value: null }, dir: { value: new T.Vector2() } }), mF = sm(FINISH, { tex: { value: null }, glow: { value: null }, uGlow: { value: .55 }, uHit: { value: 0 }, uAt: { value: new T.Vector2(.5, .5) }, uAsp: { value: 1 }, uT: { value: 0 } });
+    const mB = sm(BRIGHT, { tex: { value: null }, px: { value: new T.Vector2() } }), mG = sm(BLUR, { tex: { value: null }, dir: { value: new T.Vector2() } }), mF = sm(FINISH, { tex: { value: null }, glow: { value: null }, uGlow: { value: .55 }, uHit: { value: 0 }, uAt: { value: new T.Vector2(.5, .5) }, uAsp: { value: 1 }, uT: { value: 0 }, uPx: { value: new T.Vector2() }, uSharp: { value: .35 } });
     let rt = null, g1 = null, g2 = null, black = null;
     function targets(w, h) {
       if (rt && rt.width === w && rt.height === h) return; [rt, g1, g2].forEach(x => x && x.dispose());
@@ -213,22 +233,37 @@
     }
     function pass(m, to) { quad.material = m; renderer.setRenderTarget(to); renderer.render(qs, qc); }
 
-    A.setQuality = function (q) { Q = A.quality = clamp(q | 0, 0, 3); const s = Q >= 3 ? 2048 : 1024; key.castShadow = Q > 0; if (key.shadow.mapSize.x !== s) { key.shadow.mapSize.set(s, s); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } } for (const k in blob) blob[k].visible = Q === 0; };
-    // what a picture at quality q draws and how (for ChessTwoAvatar3D.prepare, which builds its shaders before the first one)
+    // the cloth's lumps cost three texture looks a pixel, so quality 1 and 0 go without them
+    A.setQuality = function (q) { Q = A.quality = clamp(q | 0, 0, 3); const s = Q >= 3 ? 2048 : 1024; key.castShadow = Q > 0; key.shadow.radius = Q >= 3 ? 4 : 2.5; const fm = floor.material, bm = Q >= 2 ? grain : null; if (fm.bumpMap !== bm) { fm.bumpMap = bm; fm.needsUpdate = true; } if (key.shadow.mapSize.x !== s) { key.shadow.mapSize.set(s, s); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } } };
+    // what a picture at quality q draws and how (for ChessTwoAvatar3D.prepare, which builds its shaders before the first one); the floor's lumps and the contact spots are built with it
     let rt0 = null;
     A.toBuild = function (q, w, h) {
       if (w) { camera(w, h, 0); if (q >= 2) targets(w, h); }
-      const as = (to, tone) => run => { const t = renderer.getRenderTarget(), m = renderer.toneMapping, c = key.castShadow; key.castShadow = q > 0; renderer.setRenderTarget(to ? rt || rt0 || (rt0 = own(new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 }))) : null); renderer.toneMapping = tone; try { run(); } finally { key.castShadow = c; renderer.setRenderTarget(t); renderer.toneMapping = m; } };
+      const as = (to, tone) => run => { const t = renderer.getRenderTarget(), m = renderer.toneMapping, c = key.castShadow, fm = floor.material, bm0 = fm.bumpMap, bm = q >= 2 ? grain : null, hid = []; key.castShadow = q > 0; if (bm0 !== bm) { fm.bumpMap = bm; fm.needsUpdate = true; } for (const k in blob) for (const B of blob[k]) if (!B.m.visible) { B.m.visible = true; hid.push(B.m); } renderer.setRenderTarget(to ? rt || rt0 || (rt0 = own(new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 }))) : null); renderer.toneMapping = tone; try { run(); } finally { key.castShadow = c; hid.forEach(m => { m.visible = false; }); if (fm.bumpMap !== bm0) { fm.bumpMap = bm0; fm.needsUpdate = true; } renderer.setRenderTarget(t); renderer.toneMapping = m; } };
       const l = [{ o: scene, scene, cam, draw: true, as: q >= 2 ? as(true, T.NoToneMapping) : as(false, T.ACESFilmicToneMapping) }];
       if (q >= 2) for (const m of [mB, mG, mF]) l.push({ o: new T.Mesh(quad.geometry, m), scene: qs, cam: qc, as: as(m !== mF, T.NoToneMapping) });
       return l;
     };
-    // without real shadows, a soft dark spot still ties the players to the floor
-    const blob = {}; { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = own(new T.CanvasTexture(c)); for (const k of ['near', 'far']) { const m = blob[k] = new T.Mesh(own(new T.PlaneGeometry(.62, .62).rotateX(-Math.PI / 2)), own(new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }))); m.position.y = .004; m.visible = false; m.renderOrder = 1; scene.add(m); } }
+    // soft dark spots where feet, hips and a fallen head meet the floor. One light's shadow leaves those places too bright,
+    // and without real shadows (quality 0) they are all that ties the players to the floor. They spread and fade as a part lifts.
+    const blob = {}; { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.75)'); g.addColorStop(.45, 'rgba(0,0,0,.32)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+      const t = own(new T.CanvasTexture(c)), geo = own(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2));
+      // bone, the spot's size, the height where it is darkest and where it is gone, how dark
+      for (const k of ['near', 'far']) blob[k] = [['foot_l', .2, .1, .42, .6], ['foot_r', .2, .1, .42, .6], ['pelvis', .66, .25, 1.7, .55], ['head', .34, .14, .55, .5]].map(([b, size, h0, h1, a]) => {
+        const m = new T.Mesh(geo, own(new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0 }))); m.position.y = .004; m.visible = false; m.renderOrder = 1; scene.add(m); return { m, b, size, h0, h1, a, toe: b === 'foot_l' ? 'ball_l' : b === 'foot_r' ? 'ball_r' : null }; }); }
+    const toe = {};
+    function contact(k, M) {
+      const lit = Q > 0 ? .5 : 1;
+      for (const B of blob[k]) { M.point(B.b, tmp); let y = tmp.y, X = tmp.x, Z = tmp.z, yaw = 0;
+        if (B.toe) { M.point(B.toe, toe); y = Math.min(y, toe.y); yaw = Math.atan2(toe.x - X, toe.z - Z); X = (X + toe.x) / 2; Z = (Z + toe.z) / 2; } // along the foot, heel to toe
+        const f = clamp((B.h1 - y) / (B.h1 - B.h0), 0, 1), m = B.m; m.visible = f > .01; if (!m.visible) continue;
+        m.material.opacity = B.a * lit * f * f; const sz = B.size * (1.6 - .6 * f); m.scale.set(B.toe ? sz * .62 : sz, 1, sz); m.position.x = X; m.position.z = Z; m.rotation.y = yaw; }
+    }
+    function noContact(k) { for (const B of blob[k]) B.m.visible = false; }
 
     A.step = function (dt) { // move everything on without drawing (also what the tests use)
       F.update(dt); const d = dt * F.slow;
-      for (const k of ['near', 'far']) { const s = S[k]; if (!s) continue; const M = s.M, r = s.av.root; r.position.set(M.pos.x, 0, M.pos.z); r.rotation.set(0, M.yaw, 0); if (s.av.tick) s.av.tick(d, M, F[k] && F[k].state); if (s.av.sway) s.av.sway(d, r); M.point('pelvis', tmp); blob[k].position.x = tmp.x; blob[k].position.z = tmp.z; }
+      for (const k of ['near', 'far']) { const s = S[k]; if (!s) { noContact(k); continue; } const M = s.M, r = s.av.root; r.position.set(M.pos.x, 0, M.pos.z); r.rotation.set(0, M.yaw, 0); if (s.av.tick) s.av.tick(d, M, F[k] && F[k].state); if (s.av.sway) s.av.sway(d, r); contact(k, M); }
       for (let i = 0; i < NP; i++) { if (pL[i] <= 0) { pCol[i * 4 + 3] = 0; continue; } pL[i] -= d; const j = i * 3, k = Math.max(0, pL[i] / pM[i]); pV[j + 1] -= pG[i] * d; const dr = Math.exp(-d * 2.4); pV[j] *= dr; pV[j + 2] *= dr; pPos[j] += pV[j] * d; pPos[j + 1] = Math.max(.006, pPos[j + 1] + pV[j + 1] * d); pPos[j + 2] += pV[j + 2] * d; for (let q = 0; q < 3; q++) pCol[i * 4 + q] = pB[j + q]; if (pCol[i * 4 + 3] > k) pCol[i * 4 + 3] = k; else pCol[i * 4 + 3] *= Math.exp(-d * 2); }
       pGeo.attributes.position.needsUpdate = pGeo.attributes.aCol.needsUpdate = pGeo.attributes.aSize.needsUpdate = true;
       for (const s of stars) { if (s.t > 1) { s.m.visible = false; continue; } s.t += dt / s.dur; s.m.visible = s.t <= 1; s.m.material.uniforms.k.value = Math.min(1, s.t); s.m.quaternion.copy(cam.quaternion); }
@@ -241,7 +276,7 @@
         targets(w, h); renderer.toneMapping = T.NoToneMapping; renderer.setRenderTarget(rt); renderer.render(scene, cam);
         mB.uniforms.tex.value = rt.texture; mB.uniforms.px.value.set(1 / w, 1 / h); pass(mB, g1); mG.uniforms.tex.value = g1.texture; mG.uniforms.dir.value.set(1 / g1.width, 0); pass(mG, g2); mG.uniforms.tex.value = g2.texture; mG.uniforms.dir.value.set(0, 1 / g1.height); pass(mG, g1);
         mG.uniforms.tex.value = g1.texture; mG.uniforms.dir.value.set(2.4 / g1.width, 0); pass(mG, g2); mG.uniforms.tex.value = g2.texture; mG.uniforms.dir.value.set(0, 2.4 / g1.height); pass(mG, g1);
-        const u = mF.uniforms; u.tex.value = rt.texture; u.glow.value = g1.texture; u.uHit.value = kick.hit; u.uAsp.value = w / h; u.uT.value = F.time % 10; v.copy(kick.at).project(cam); u.uAt.value.set(v.x * .5 + .5, v.y * .5 + .5); pass(mF, null); renderer.setRenderTarget(null);
+        const u = mF.uniforms; u.tex.value = rt.texture; u.glow.value = g1.texture; u.uHit.value = kick.hit; u.uAsp.value = w / h; u.uPx.value.set(1 / w, 1 / h); u.uT.value = F.time % 10; v.copy(kick.at).project(cam); u.uAt.value.set(v.x * .5 + .5, v.y * .5 + .5); pass(mF, null); renderer.setRenderTarget(null);
       } else { renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; renderer.setRenderTarget(null); renderer.render(scene, cam); }
       renderer.toneMapping = tm; renderer.toneMappingExposure = ex;
     };

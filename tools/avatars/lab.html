@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- tools/avatars/lab.html: draws the 3D players exactly as the site does, for before/after pictures (tools/avatars/shots.mjs).
+     Serve the repository root (node tools/avatars/shots.mjs does) and open
+       ?mode=single&who=<look>&zoom=0..1&view=front|back&pose=idle&t=2&blink=0..1&yaw=&pitch= (eyes held, radians)
+       ?mode=battle&near=<look>&far=<look>&secs=4          (the boxing ring, after secs seconds of a fight)
+       &q=0..3 holds the ring at one quality level (otherwise the slow software drawing may step it down by itself)
+     <look> is a skin (magnum, checkcaru, danny, ray, paleo, labcoat, astro, knight, racer) or tN-<body> (t0-m, t1-f, t3-nb ...). -->
+<meta charset="utf-8"><title>avatar lab</title>
+<style>html,body{margin:0;background:#0d1320}canvas{display:block}</style>
+<canvas id="c"></canvas>
+<script src="/site/vendor/three.min.js"></script>
+<script src="/site/avatars.js"></script>
+<script src="/site/avatar3d.js"></script>
+<script>
+(async function(){
+  const q = new URLSearchParams(location.search), W = +q.get('w') || 600, H = +q.get('h') || 800;
+  // the same dice every run, so before and after show the same moment
+  let seed = +q.get('seed') || 7; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const T = window.THREE, A = window.ChessTwoAvatars, A3 = window.ChessTwoAvatar3D;
+  const spec = s => { const m = /^t(\d)-(m|f|nb)$/.exec(s || ''); return m ? A.sanitize({ tier: +m[1], body: m[2], hair: q.get('hair') || 'natural' }) : { skin: s }; };
+  const c = document.getElementById('c'); c.width = W; c.height = H; c.style.width = W + 'px'; c.style.height = H + 'px';
+  const ctx = c.getContext('2d', { willReadFrequently: true }), stage = A3.createStage(T, { step: 1 / 30 }), done = msg => { document.title = 'DONE ' + (msg || ''); };
+  try {
+    if ((q.get('mode') || 'single') === 'single'){
+      const av = A3.build(T, spec(q.get('who') || 'magnum'), A); await av.whenReady; await A3.loadMotion();
+      if (q.has('blink') || q.has('yaw')) { if (!av.eyes) throw new Error('no eye rig'); av.eyes.force = { blink: +q.get('blink') || 0, yaw: +q.get('yaw') || 0, pitch: +q.get('pitch') || 0 }; }
+      const o = { view: q.get('view') || 'front', zoom: +q.get('zoom') || 0, name: q.get('pose') || 'idle' }, secs = +q.get('t') || 2;
+      for (let f = 0; f <= secs * 30; f++) stage.draw(ctx, W, H, av, Object.assign({}, o, { t: f / 30, time: f / 30 }));
+      done(av.failed);
+    } else {
+      const near = A3.build(T, spec(q.get('near') || 't1-m'), A), far = A3.build(T, spec(q.get('far') || 'checkcaru'), A);
+      await Promise.all([near.whenReady, far.whenReady, A3.loadMotion()]);
+      const secs = +q.get('secs') || 4, hold = q.get('q') === null ? -1 : +q.get('q'), sides = t => ({ near: { av: near, name: 'stance', t, time: t }, far: { av: far, name: 'stance', t, time: t } });
+      let ms = 0; // drawing time of the last second, a rough cost measure even in software WebGL
+      for (let f = 0; f <= secs * 30; f++){
+        const t0 = performance.now();
+        if (hold >= 0){ stage.quality.q = hold; stage.quality.scale = 1; stage.quality.n = 0; if (stage.arena) stage.arena.setQuality(hold); }
+        if (stage.fight && f === 60) stage.fight.event('capture', { by: 'near', power: 3, streak: 1 });
+        stage.drawBattle(ctx, W, H, sides(f / 30)); ctx.getImageData(0, 0, 1, 1); if (f > secs * 30 - 30) ms += performance.now() - t0;
+        if (f % 15 === 0) await new Promise(r => setTimeout(r, 0));
+      }
+      done((near.failed || '') + (far.failed || '') + (stage.arena ? ' ring' : ' noring') + ' ' + Math.round(ms / 30) + 'ms/frame');
+    }
+  } catch (e) { done('ERR ' + e.message); }
+})();
+</script>
