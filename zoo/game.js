@@ -10,7 +10,7 @@
   // the tune of where the keeper is: everything that hands the sound back to the place calls this
   const PP = window.ZooPlacesPage; // the other places, seasons, weather, holidays (zoo/places-page.js)
   const placeTune = (where = view) => M.play(PP.tune(where));
-  const me = { x: 7.5 * T, y: 8.5 * T, dir: 'down', path: [], moving: false, after: null, step: 0 };
+  const me = { x: 7.5 * T, y: 8.5 * T, dir: 'down', path: [], moving: false, after: null, step: 0, on: undefined }; // on: the clothes in a photo; undefined: what the keeper wears now
   const pets = new Map(); // id -> where the animal is on screen (the page's own; the server does not know)
   let LVW = null; // living: made further down
   let deco = null; // decorating: {pick: item id or {uid}, moving}
@@ -49,6 +49,7 @@
     $('#rescueDot').hidden = !board.some(b => !b.taken);
     syncPets(); PP.refresh();
     if (LVW) LVW.take(); // living: today's wishes
+    if (window.ZooThingsUI) window.ZooThingsUI.sync(); // things: what the keeper wears
     if (open) refreshPanel();
   }
   // cutscenes for what just happened, one after another, then tell the server they were seen
@@ -204,7 +205,7 @@
     const was = [S, g, view, cam, deco], my = Object.assign({}, me), had = [...pets];
     try {
       shot = true; S = st; g = cv.getContext('2d'); view = place; cam = { x: cx, y: cy, s: k }; deco = null;
-      Object.assign(me, { moving: false, step: 0, pose: null }, who || { x: -999, y: -999 });
+      Object.assign(me, { moving: false, step: 0, pose: null, on: undefined }, who || { x: -999, y: -999 });
       pets.clear(); for (const [id, p] of spots) pets.set(id, { x: p.x, y: p.y, tx: p.x, ty: p.y, wait: 9, face: p.f, where: place, hop: 0, said: null, saidT: 0 });
       PP.under(sky, () => draw(t));
     } finally { shot = false; [S, g, view, cam, deco] = was; Object.assign(me, my); pets.clear(); for (const [id, p] of had) pets.set(id, p); }
@@ -218,7 +219,7 @@
     syncPets(); PP.refresh();
   }
   function drawKeeper(t){
-    if (window.ZooKeeper){ g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.ellipse(me.x, me.y, 7, 2.5, 0, 0, 7); g.fill(); return window.ZooKeeper.draw(g, me.x, me.y, { dir: me.dir, moving: me.moving, step: me.step, t, pose: me.pose, genes: me.genes }); }
+    if (window.ZooKeeper){ g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.ellipse(me.x, me.y, 7, 2.5, 0, 0, 7); g.fill(); return window.ZooKeeper.draw(g, me.x, me.y, { dir: me.dir, moving: me.moving, step: me.step, t, pose: me.pose, genes: me.genes, outfit: me.on && window.ZooThingsArt ? window.ZooThingsArt.outfit(me.on) : undefined }); }
     const step = me.moving ? 1 + (Math.floor(me.step) % 2) : 0;
     const img = A.keeper(me.dir, step);
     g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.ellipse(me.x, me.y, 6, 2.5, 0, 0, 7); g.fill();
@@ -295,6 +296,7 @@
       const R = Z.ROOM, tx = Math.floor(wx / T), ty = Math.floor(wy / T);
       if (ty >= R.h - 1 && (tx === R.w / 2 - 1 || tx === R.w / 2)) return walkTo((R.w / 2) * T, (R.h - 0.4) * T, () => go('yard'));
     }
+    if (window.ZooThingsUI && window.ZooThingsUI.tap(wx, wy, Math.floor(wx / T), Math.floor(wy / T), me)) return; // things: the kitchen, the vet corner, the keeper
     walkTo(wx, wy);
   }
   world.addEventListener('pointerup', onTap);
@@ -392,6 +394,7 @@
     $('#rename').onclick = () => rename(a);
     if (window.ZooMini) ZooMini.petButton(p, id);
     if (LVW) LVW.panel(a, p); // living: rest, wish, friends, surroundings
+    if (window.ZooThingsUI) window.ZooThingsUI.pet(a, p); // things: the vet, dressing up, home cooking
     if (adult){ $('#pair').onclick = () => pairPanel(a); $('#rehome').onclick = () => rehomePanel(a); }
     if (!a.name && !again) setTimeout(() => open === 'pet:' + id && rename(a), 300);
   }
@@ -452,7 +455,7 @@
       sheet(`<div class="head"><h2>The shop</h2><span class="hearts"><span class="heart">&#10084;</span> ${S.hearts}</span><button class="x" data-close>&times;</button></div>
         <div class="tabs"><button data-tab="decor" class="${tab === 'decor' ? 'on' : ''}">Things</button><button data-tab="wall" class="${tab === 'wall' ? 'on' : ''}">Wallpaper</button><button data-tab="floor" class="${tab === 'floor' ? 'on' : ''}">Floors</button></div>
         <div class="grid">${items.map(it => `<div class="card"><span data-d="${it.id}"></span><b>${esc(it.name)}</b>${tab === 'decor' && owned(it.id) ? `<span class="muted">You have ${owned(it.id)}</span>` : ''}${has(it) ? '<span class="mood">Yours</span>' : `<button class="btn ${S.hearts >= it.price ? 'primary' : ''}" data-buy="${it.id}" ${S.hearts >= it.price ? '' : 'disabled'}>&#10084; ${it.price}</button>`}</div>`).join('')}</div>
-        <p class="muted">Earn hearts by caring for the animals, opening the daily gift and finishing chapters.</p>`, 'shop');
+        <p class="muted">Earn hearts by caring for the animals, opening the daily gift and finishing chapters. Clothes, bows and baking things are in the cupboard.</p>`, 'shop');
       document.querySelectorAll('[data-d]').forEach(s => { const id = s.dataset.d, c = document.createElement('canvas'); let src; if (tab === 'decor'){ const d = Z.BY_DECOR[id]; src = A.decor(id, d.w, d.h); } else { src = document.createElement('canvas'); src.width = src.height = 32; const x = src.getContext('2d'); for (let i = 0; i < 4; i++) x.drawImage(tab === 'wall' ? A.wallTile(id) : A.floorTile(id, i % 2, i >> 1), (i % 2) * 16, (i >> 1) * 16); } c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); s.replaceWith(c); });
       document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => PANELS.shop(false, b.dataset.tab));
       document.querySelectorAll('[data-buy]').forEach(b => b.onclick = async () => { if (await act({ type: 'buy', item: b.dataset.buy }, true)){ M.sfx('coin'); toast(tab === 'decor' ? 'Bought! Go inside and tap Decorate to put it out.' : 'Bought! Choose it while decorating.'); } });
@@ -539,5 +542,6 @@
   const tools = { state: () => S, away: () => !!away, view: () => view, me, pets, api, take, events, sheet, close: closePanel, toast, esc, pic, still, lookAt, go, now: () => serverNow(),
     walk: (x, y, f) => walkTo(x, y, f), quiet: () => !busy && !Sc.active() && !(window.ZooMini && ZooMini.active()), moods: MOODS, map: () => PANELS.map(), leave: () => PP.placeBtn() || go(view === 'house' ? 'yard' : 'house') };
   for (const x of [window.ZooGifts, window.ZooVisit, window.ZooPhoto]) if (x) x.init(tools);
+  if (window.ZooThingsUI) window.ZooThingsUI.attach({ state: () => S, act, toast, sheet: (h, n) => sheet(h, n), esc, pet: id => showPet(id), close: closePanel, PANELS, view: () => view });
   boot();
 })();

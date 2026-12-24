@@ -96,7 +96,7 @@ test('outdoor things: bought, put out, moved and put away, each only when it may
   ok(s, { type: 'outstow', uid }); assert.equal(s.outdoor.owned.bench, 1); assert.equal(P.outAt(s, 'yard').length, 1);
   s.hearts = 1e6; for (let i = 0; i < P.MAX_OUT + 5; i++) Z.act(s, { type: 'outbuy', item: 'stones' }, s.last); assert.equal(Object.values(s.outdoor.owned).reduce((a, b) => a + b), P.MAX_OUT);
   // the house is as it was
-  assert.deepEqual(s.decor.owned, { bed: 1 }); assert.deepEqual(s.decor.placed, []);
+  const fresh = zoo(); Z.tick(fresh, fresh.last); assert.deepEqual(s.decor.owned, fresh.decor.owned); assert.deepEqual(s.decor.placed, []);
 });
 
 test('nothing can shut the door, the gate or the spots the story uses, however hard one tries', () => {

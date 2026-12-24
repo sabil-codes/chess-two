@@ -43,16 +43,19 @@
     g.fillStyle = hairShade; g.beginPath(); g.moveTo(-104, -40); g.bezierCurveTo(-130, 60, -120, 150, -96, 196); g.lineTo(96, 196); g.bezierCurveTo(124, 140, 132, 50, 104, -40); g.bezierCurveTo(90, -150, -90, -150, -104, -40); g.fill();
     g.fillStyle = hair; g.beginPath(); g.moveTo(-96, -40); g.bezierCurveTo(-118, 50, -110, 140, -88, 186); g.lineTo(-40, 186); g.bezierCurveTo(-60, 120, -70, 40, -60, -20); g.fill();
     g.beginPath(); g.moveTo(96, -40); g.bezierCurveTo(118, 50, 112, 140, 90, 186); g.lineTo(42, 186); g.bezierCurveTo(62, 120, 70, 40, 60, -20); g.fill();
-    // jacket: a hood bunched behind the neck, a standing collar, a zip
-    g.fillStyle = '#3a7a70'; g.beginPath(); g.ellipse(0, 168, 92, 34, 0, 0, 7); g.fill();
-    g.fillStyle = '#4f9e91'; g.beginPath(); g.moveTo(-170, 330); g.bezierCurveTo(-160, 210, -110, 182, -50, 168); g.lineTo(50, 168); g.bezierCurveTo(110, 182, 160, 210, 170, 330); g.fill();
-    g.fillStyle = '#5cb0a2'; g.beginPath(); g.moveTo(-150, 330); g.bezierCurveTo(-140, 230, -110, 200, -70, 190); g.lineTo(-60, 330); g.fill();
+    // jacket: a hood bunched behind the neck, a standing collar, a zip. Its colours, print and trim come from the wardrobe (zoo/things-art.js)
+    const Fit = root.ZooThingsArt, Co = Fit ? Fit.cloth() : { hood: '#3a7a70', body: '#4f9e91', lit: '#5cb0a2', collar: '#3f8c80', line: '#2c5a53', seam: '#3a7a70' };
+    g.fillStyle = Co.hood; g.beginPath(); g.ellipse(0, 168, 92, 34, 0, 0, 7); g.fill();
+    g.fillStyle = Co.body; g.beginPath(); g.moveTo(-170, 330); g.bezierCurveTo(-160, 210, -110, 182, -50, 168); g.lineTo(50, 168); g.bezierCurveTo(110, 182, 160, 210, 170, 330); g.fill();
+    g.fillStyle = Co.lit; g.beginPath(); g.moveTo(-150, 330); g.bezierCurveTo(-140, 230, -110, 200, -70, 190); g.lineTo(-60, 330); g.fill();
+    if (Fit) Fit.print(g);
     // neck
     g.fillStyle = skinShade; g.fillRect(-24, 92, 48, 80); g.fillStyle = skin; g.fillRect(-20, 92, 40, 70);
     // collar
-    g.fillStyle = '#3f8c80'; g.beginPath(); g.moveTo(-58, 150); g.lineTo(-34, 196); g.lineTo(0, 210); g.lineTo(34, 196); g.lineTo(58, 150); g.lineTo(36, 172); g.lineTo(0, 182); g.lineTo(-36, 172); g.closePath(); g.fill();
-    g.strokeStyle = '#2c5a53'; g.lineWidth = 3; g.beginPath(); g.moveTo(4, 200); g.lineTo(10, 330); g.stroke();
-    g.strokeStyle = '#3a7a70'; g.lineWidth = 2; g.beginPath(); g.moveTo(-120, 260); g.lineTo(-70, 250); g.stroke(); g.beginPath(); g.moveTo(60, 250); g.lineTo(118, 262); g.stroke(); // seams
+    g.fillStyle = Co.collar; g.beginPath(); g.moveTo(-58, 150); g.lineTo(-34, 196); g.lineTo(0, 210); g.lineTo(34, 196); g.lineTo(58, 150); g.lineTo(36, 172); g.lineTo(0, 182); g.lineTo(-36, 172); g.closePath(); g.fill();
+    g.strokeStyle = Co.line; g.lineWidth = 3; g.beginPath(); g.moveTo(4, 200); g.lineTo(10, 330); g.stroke();
+    g.strokeStyle = Co.seam; g.lineWidth = 2; g.beginPath(); g.moveTo(-120, 260); g.lineTo(-70, 250); g.stroke(); g.beginPath(); g.moveTo(60, 250); g.lineTo(118, 262); g.stroke(); // seams
+    if (Fit) Fit.trim(g);
     // face: wide at the cheekbones, narrowing to a pointed chin
     g.fillStyle = skin; g.beginPath(); g.moveTo(0, -116);
     g.bezierCurveTo(-58, -116, -86, -78, -86, -24); g.bezierCurveTo(-86, 10, -78, 34, -60, 62); g.bezierCurveTo(-44, 86, -20, 106, 0, 110);
@@ -91,6 +94,7 @@
     g.bezierCurveTo(84, -70, 50, -96, 10, -92); g.bezierCurveTo(-20, -70, -50, -60, -70, -40); g.bezierCurveTo(-80, -20, -82, 10, -76, 40); g.closePath(); g.fill();
     g.strokeStyle = hairLight; g.lineWidth = 3; for (const k of [0, 1, 2]){ g.beginPath(); g.moveTo(-40 + k * 30, -120 + k * 4); g.quadraticCurveTo(-10 + k * 26, -100, -30 + k * 40, -78 - k * 2); g.stroke(); }
     g.strokeStyle = hairShade; g.lineWidth = 2; g.beginPath(); g.moveTo(8, -92); g.quadraticCurveTo(-30, -70, -66, -38); g.stroke();
+    if (Fit) Fit.hat(g);
     g.restore();
   };
 
@@ -144,7 +148,9 @@
     const paintAt = (k, ox, oy) => {
       g.setTransform(k, 0, 0, k, ox, oy);
       g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip();
+      const Fit = shot.asWas && root.ZooThingsArt, on = Fit && Fit.worn(); if (Fit) Fit.wear(null); // the first night: the clothes of that night
       try { shot.draw(g, t, shot, c.line); } catch (e) { console.warn(e); }
+      if (Fit) Fit.wear(on);
       if (t < 0.5){ g.fillStyle = 'rgba(0,0,0,' + (1 - t / 0.5) + ')'; g.fillRect(0, 0, W, H); }
       g.restore();
     };
@@ -295,6 +301,8 @@
       sparkles(g, t, W / 2, 260 - t * 10, 18, 140, '#ffffff');
     }, lines: [{ text: e.name + ' has gone to the Rainbow Meadow.' }, { text: 'Animals there never get hungry, never get cold, and never forget who loved them.' }, { text: 'Look in on the others often. They need you.' }] }];
   };
+
+  const firstNight = Sc.opening; Sc.opening = (...a) => firstNight(...a).map(shot => Object.assign(shot, { asWas: true }));
 
   Sc.W = W; Sc.H = H;
   Sc.kit = { grad, sky, sprite, rain, bokeh, sparkles, hills, roundRect, wrap }; // for the chapters in story-scenes.js, and for places-scenes.js
