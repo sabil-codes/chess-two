@@ -252,24 +252,43 @@
     function bubble(x, y){ if (bits.length < 90) bits.push({ x, y, vx: rnd(-3, 3), vy: -9, c: '#ffffff', t: 0, d: 2, g: 0, ring: 1 }); }
     function hearts(id, n = 6){ const p = pets.get(id); if (p) for (let i = 0; i < n; i++) bits.push({ x: p.x + rnd(-10, 10), y: p.y - rnd(14, 26), vx: rnd(-6, 6), vy: -rnd(10, 22), c: 'heart', t: -i * 0.09, d: 1.3, g: 0 }); }
     function effects(dt){ for (let i = bits.length - 1; i >= 0; i--){ const b = bits[i]; b.t += dt; if (b.t > b.d){ bits.splice(i, 1); continue; } if (b.t > 0){ b.vy += b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; } } }
+    const halos = {};
+    function halo(col = '255,186,110'){
+      if (halos[col]) return halos[col];
+      const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), q = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+      q.addColorStop(0, `rgba(${col},1)`); q.addColorStop(0.4, `rgba(${col},0.45)`); q.addColorStop(1, `rgba(${col},0)`); x.fillStyle = q; x.fillRect(0, 0, 64, 64);
+      return halos[col] = c;
+    }
     // after everything else in the world: bits, then the night
     function after(g, t){
       for (const b of bits){ if (b.t < 0) continue; g.globalAlpha = Math.min(1, (b.d - b.t) * 2.5);
         if (b.c === 'heart') g.drawImage(A.icon('happy'), b.x - 4, b.y - 4); else if (b.ring){ g.fillStyle = b.c; g.fillRect(b.x - 1, b.y - 2, 3, 1); g.fillRect(b.x - 1, b.y + 2, 3, 1); g.fillRect(b.x - 2, b.y - 1, 1, 3); g.fillRect(b.x + 2, b.y - 1, 1, 3); } else { g.fillStyle = b.c; g.fillRect(b.x, b.y, 2, 2); } }
       g.globalAlpha = 1;
-      const n = night(); if (!n || root.ZooNight === false) return; // ZooNight = false: another file draws the night
-      const c = C.cam(), house = C.view() === 'house';
-      g.fillStyle = house ? `rgba(34,22,70,${0.3 * n})` : `rgba(24,26,84,${0.46 * n})`; g.fillRect(c.x - 2, c.y - 2, c.w + 4, c.h + 4);
-      g.globalCompositeOperation = 'lighter';
-      const glow = (x, y, r, k, col = '255,190,100') => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${col},${k * n})`); q.addColorStop(1, `rgba(${col},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
-      if (house){ for (const q of S().decor.placed){ const d = Z.BY_DECOR[q.item], r = { lamp: 44, lantern: 34, fireplace: 60 + Math.sin(t * 7) * 2, lights: 40 }[q.item]; if (r) glow((q.x + d.w / 2) * T, (q.y + 0.6) * T, r, 0.3); } }
+      dusk(t);
+    }
+    // The night is a small see-through picture of its own over the world, stretched to fit: soft light, and next to no work.
+    let sky = null, seen = '', drawn = 0;
+    function dusk(t){
+      const n = root.ZooNight === false ? 0 : night(); // ZooNight = false: another file draws the night
+      if (!n){ if (sky) sky.hidden = true; seen = ''; return; }
+      if (!sky){ sky = document.createElement('canvas'); sky.id = 'livenight'; sky.setAttribute('aria-hidden', 'true'); $('#world').after(sky); }
+      sky.hidden = false;
+      const c = C.cam(), W = Math.min(360, Math.ceil(c.w)), H = Math.ceil(W * c.h / c.w), k = W / c.w, house = C.view() === 'house';
+      const now = [W, H, c.x.toFixed(1), c.y.toFixed(1), c.w, house, n.toFixed(2)].join(); if (now === seen && (house || t - drawn < 0.12)) return; // still air: eight times a second is plenty
+      seen = now; drawn = t;
+      if (sky.width !== W || sky.height !== H){ sky.width = W; sky.height = H; }
+      const g = sky.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, W, H);
+      g.fillStyle = house ? `rgba(34,22,70,${0.36 * n})` : `rgba(22,24,84,${0.5 * n})`; g.fillRect(0, 0, W, H);
+      g.setTransform(k, 0, 0, k, -c.x * k, -c.y * k);
+      // a light takes the dark away first, then warms what is under it
+      const glow = (x, y, r, a, col) => { g.globalCompositeOperation = 'destination-out'; g.globalAlpha = Math.min(1, a * 1.6); g.drawImage(halo(), x - r, y - r, r * 2, r * 2); g.globalCompositeOperation = 'source-over'; g.globalAlpha = Math.min(1, a * 0.45 * n); g.drawImage(halo(col), x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; };
+      if (house){ g.save(); g.beginPath(); g.rect(-4, -4, Z.ROOM.w * T + 8, Z.ROOM.h * T + 8); g.clip(); for (const q of S().decor.placed){ const d = Z.BY_DECOR[q.item], r = { lamp: 46, lantern: 36, fireplace: 62, lights: 44 }[q.item]; if (r) glow((q.x + d.w / 2) * T, (q.y + 0.6) * T, r, 0.55); } g.restore(); }
       else if (C.view() === 'yard'){
-        const D = A.YARD.door, x = (D.x - 2) * T, y = (D.y - 4) * T; // the house's windows and door, lit
-        g.globalCompositeOperation = 'source-over'; for (const wx of [x + 8, x + 5 * T - 22]){ g.fillStyle = `rgba(255,214,130,${0.85 * n})`; g.fillRect(wx, y + 36, 6, 11); g.fillRect(wx + 7, y + 36, 7, 11); }
-        g.globalCompositeOperation = 'lighter'; for (const wx of [x + 8, x + 5 * T - 22]){ glow(wx + 7, y + 44, 30, 0.18); } glow(x + 2.5 * T, y + 4 * T, 34, 0.24);
-        for (let i = 0; i < 16; i++){ const fx = (i * 73 % 460) + Math.sin(t * 0.4 + i * 2) * 14, fy = 90 + (i * 47 % 210) + Math.cos(t * 0.5 + i) * 9, k = Math.max(0, Math.sin(t * 1.3 + i * 1.9)); if (k > 0.05){ g.fillStyle = `rgba(255,240,140,${k * n})`; g.fillRect(fx, fy, 1.5, 1.5); glow(fx + 0.7, fy + 0.7, 6, 0.35 * k, '230,255,120'); } } // fireflies
+        const D = A.YARD.door, x = (D.x - 2) * T, y = (D.y - 4) * T; // the house's windows, lit, and the light by the door
+        glow(x + 2.5 * T, y + 4 * T, 40, 0.4);
+        for (const wx of [x + 8, x + 5 * T - 22]){ glow(wx + 7, y + 43, 32, 0.5); g.fillStyle = `rgba(255,214,130,${0.85 * n})`; g.fillRect(wx, y + 36, 14, 11); }
+        for (let i = 0; i < 16; i++){ const fx = (i * 73 % 460) + Math.sin(t * 0.4 + i * 2) * 14, fy = 90 + (i * 47 % 210) + Math.cos(t * 0.5 + i) * 9, q = Math.max(0, Math.sin(t * 1.3 + i * 1.9)); if (q > 0.05){ glow(fx, fy, 7, 0.9 * q, '225,255,120'); g.globalAlpha = q * n; g.fillStyle = '#fffbd0'; g.fillRect(fx - 1, fy - 1, 2, 2); g.globalAlpha = 1; } } // fireflies
       }
-      g.globalCompositeOperation = 'source-over';
     }
 
     // ---------- tapped, moved, or a new view ----------

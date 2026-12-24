@@ -976,6 +976,7 @@
       const does = MINI.games[o.game].does, fav = [...likesOf(x)].find(f => f !== 'milk') || 'milk';
       const cared = apply(s, { type: does, id: x.id, food: fav }, at, opts).ok;
       x.joy = clamp(x.joy + MINI.joy, 0, 100);
+      if (o.game === 'lullaby') liv.doze(s, x, at); // living: sung to sleep
       if (pays){ m.paid[o.game] = (m.paid[o.game] || 0) + 1; m.hearts += pays; s.hearts += pays; }
       count(s, 'mini'); count(s, 'mini:' + o.game);
       return okay({ said: 'love', hearts: s.hearts - before, bonus: pays, cared });
@@ -1012,6 +1013,6 @@
     MORPHS, BY_MORPH, NATURES, BY_NATURE, natureOf, lineOf, swims: lovesWater, upgrade,
     newState, tick, act, rescueBoard, storyView, kindName, hybridName, hybridGenes, speciesGenes, likesOf, mood, fits, valid, stepDone,
     MINI, miniPays,
-    PEOPLE, SPOTS, DRIFTS, VISITORS, FAMILIES, REPLIES, letterText, huntView, tourView };
+    PEOPLE, SPOTS, DRIFTS, VISITORS, FAMILIES, REPLIES, letterText, huntView, tourView,
     LV, living: liv };
 });
