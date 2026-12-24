@@ -313,7 +313,7 @@
     let btn = null, had = null;
     function take(){
       const s = S(), asks = s.asks && s.asks.list || [], open = asks.filter(w => !w.done).length;
-      if (!btn){ btn = document.createElement('button'); btn.type = 'button'; btn.id = 'wishBtn'; btn.className = 'livepill'; document.body.appendChild(btn); btn.addEventListener('click', () => { C.sfx('open'); wishes(); }); }
+      if (!btn){ btn = document.createElement('button'); btn.type = 'button'; btn.id = 'wishBtn'; btn.className = 'livepill home-only'; document.body.appendChild(btn); btn.addEventListener('click', () => { C.sfx('open'); wishes(); }); }
       // under whatever other buttons are on the left (the places, the cupboard)
       const above = [...document.querySelectorAll('#placesBar, .th-open')].map(b => b.getBoundingClientRect()).filter(b => b.height && b.left < 60).map(b => b.bottom); btn.style.top = above.length ? Math.round(Math.max(...above)) + 8 + 'px' : '';
       btn.hidden = !asks.length; btn.innerHTML = `<i>&#128173;</i><span>${open ? open + (open > 1 ? ' wishes' : ' wish') : 'All granted'}</span>`;

@@ -32,7 +32,10 @@
 
   // ---------- what time it is, and what that means ----------
   // the season, weather and holidays go by the server's clock; day and night by the keeper's own
+  let fixed = null; // a photo's own sky, while it is drawn (zoo/photo.js, through still in game.js)
+  U.under = function (w, f){ const was = [now, fade]; fixed = w; fade = { kind: w.weather, amount: 1 }; try { return f(); } finally { fixed = null; [now, fade] = was; } };
   function sky(){
+    if (fixed) return fixed;
     const at = G ? G.now() : 0, k = Math.floor(at / 10000); if (now.at === k) return now;
     const f = PL.festival(at), d = new Date(at), h = d.getHours() + d.getMinutes() / 60;
     now = { at: k, season: PL.season(at), weather: PL.weather(at), fest: f && G.state() && G.state().story.done.includes('home') ? f.id : null, dark: U.darkAt(h) };
@@ -75,7 +78,7 @@
   U.draw = function (g, view, t, things){
     const w = sky(); P.draw(g, view, w.season, t, things);
     if (view === 'yard') P.dress(g, w.fest, t);
-    const placed = PL.outAt(G.state(), view), one = p => { if (deco && deco.moving === p.uid) g.globalAlpha = 0.45; TH.draw(g, p, t, placed); g.globalAlpha = 1; };
+    const placed = PL.outAt(G.state(), view), one = p => { if (deco && !fixed && deco.moving === p.uid) g.globalAlpha = 0.45; TH.draw(g, p, t, placed); g.globalAlpha = 1; };
     for (const p of placed){ const d = PL.BY_OUT[p.item]; if (!d) continue; if (d.flat && !d.stand || d.wet) one(p); else things.push({ y: (p.y + d.h) * T - 2, f: () => one(p) }); }
   };
   let was = 0;
@@ -97,7 +100,7 @@
     }
     if (view === 'meadow' || w.dark > 0.5 && w.season === 'summer') P.fireflies(g, r, t, view === 'meadow' ? 34 : 14, view === 'meadow' ? 1 : w.dark);
     g.restore();
-    if (deco) grid(g, view);
+    if (deco && !fixed) grid(g, view);
   };
   function grid(g, view){
     const m = PL.mapOf(view); g.strokeStyle = 'rgba(255,122,162,0.22)'; g.lineWidth = 0.5;

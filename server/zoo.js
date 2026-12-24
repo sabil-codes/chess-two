@@ -4,11 +4,18 @@
 //   GET  /zoo, /zoo/<file>              the game's files (zoo/), never kept by anything in between
 //   GET  /api/zoo/state                 {state, board, keeper, admin, now}: the saved zoo, moved on to now
 //   POST /api/zoo/act {type, ...}       one thing the keeper does (zoo/sim.js act); answers {ok, error?, said?, state, ...}
+//   GET  /api/zoo/post                  the postbox: who is at the other end, parcels waiting, parcels opened, own gate
+//   POST /api/zoo/post/send {to, kind, item?, n?, note}   a gift: one a day each way, taken from the giver's zoo
+//   POST /api/zoo/post/open {id}        opens a parcel, once
+//   POST /api/zoo/gate {open}           lets the other keeper look round, or stops it
+//   GET  /api/zoo/visit/<user id>       the other zoo, to look at: nothing is saved and its time does not move
+//   GET  /api/zoo/photos, POST /api/zoo/photos {place, x, y, frame, caption, pets, me, stickers}, POST /api/zoo/photos/remove {id}
 //   GET  /api/zoo/access                admin: who else has it {people: [{user_id, username, keeper_name}]}
 //   POST /api/zoo/access {username, name}  admin: let an account in; name is what the title calls them
 //   POST /api/zoo/access/remove {user_id}  admin: take it away again (their saved zoo is kept)
 // The server decides every change: the page only shows what this sends back.
 'use strict';
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
@@ -55,6 +62,10 @@ const FILES = {
   'story-ui.js': JS,
   'story.css': 'text/css; charset=utf-8',
   'living-view.js': JS,
+  'gifts.js': JS,
+  'visit.js': JS,
+  'photo.js': JS,
+  'together.css': 'text/css; charset=utf-8',
   'game.js': JS,
 };
 const TITLE_NAME = 'Hanan'; // whose zoo it is, unless the admin gave this account another name
@@ -82,7 +93,14 @@ function zooRouter(db, opts = {}){
     return s;
   }
   const save = (uid, s, t) => db.prepare('INSERT INTO zoo_saves (user_id, state, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at').run(uid, JSON.stringify(s), t);
-  const answer = (req, s, t, extra) => Object.assign({ state: s, board: Z.rescueBoard(s, t), keeper: keeperOf(req.user), admin: !!req.user.is_admin, now: t }, extra);
+  const answer = (req, s, t, extra) => Object.assign({ state: s, board: Z.rescueBoard(s, t), keeper: keeperOf(req.user), admin: !!req.user.is_admin, now: t, post: waiting(req.user.id) }, extra);
+
+  // Two things Express answers by itself, before any gate, and only where a route exists: an address it cannot decode
+  // (/zoo/%zz, a 400) and OPTIONS (the list of methods). Both go on to the usual 404 instead.
+  r.use((req, res, next) => {
+    let bad = req.method === 'OPTIONS'; try { decodeURIComponent(req.path); } catch (e) { bad = true; }
+    bad ? next('router') : next();
+  });
 
   // ---------- the files ----------
   r.get(['/zoo', '/zoo/', '/zoo/:file'], gate, (req, res, next) => {
@@ -117,6 +135,99 @@ function zooRouter(db, opts = {}){
       return { s, result };
     });
     res.set('Cache-Control', PRIVATE).status(out.result.ok ? 200 : 400).json(answer(req, out.s, t, out.result));
+  });
+
+  // ---------- gifts, visits and photos ----------
+  // The admin's zoo is joined to each zoo they let in, and to nothing else: somebody who was let in never sees, reaches or
+  // hears of anybody but an admin who plays. An id they may not use gets the same answer whoever it belongs to.
+  // Every zoo may carry the same name in its title, so the two ends are told apart by username.
+  const PLAYS = 'u.is_guest = 0 AND u.is_bot = 0';
+  function others(u){
+    return u.is_admin ? db.prepare(`SELECT u.id, u.username FROM zoo_access a JOIN users u ON u.id = a.user_id WHERE u.is_admin = 0 AND ${PLAYS} ORDER BY a.granted_at, u.id`).all()
+      : db.prepare(`SELECT u.id, u.username FROM users u JOIN zoo_saves s ON s.user_id = u.id WHERE u.is_admin = 1 AND ${PLAYS} ORDER BY u.id`).all();
+  }
+  const other = (u, id) => Number.isInteger(id) ? others(u).find(x => x.id === id) : undefined;
+  const gateOpen = id => !!(db.prepare('SELECT open FROM zoo_visits WHERE user_id = ?').get(id) || {}).open;
+  const waiting = id => db.prepare('SELECT COUNT(*) AS n FROM zoo_gifts WHERE to_id = ? AND opened_at IS NULL').get(id).n;
+  const newId = () => crypto.randomBytes(9).toString('hex');
+  const nobody = { ok: false, status: 404, error: 'There is nobody there.' };
+  const readable = b => b && typeof b === 'object' && !Array.isArray(b);
+  const unread = res => res.status(400).json({ error: 'That request could not be read.' });
+  // one thing that changes the keeper's own zoo and a table beside it: both or neither
+  function together(req, res, fn){
+    const t = now();
+    if (!readable(req.body)) return unread(res);
+    const out = tx(db, () => { const s = load(req.user, t), result = fn(s, t); save(req.user.id, s, t); return { s, result }; });
+    const { status, ...rest } = out.result;
+    res.set('Cache-Control', PRIVATE).status(out.result.ok ? 200 : status || 400).json(answer(req, out.s, t, rest));
+  }
+
+  r.get('/api/zoo/post', gate, (req, res) => {
+    const u = req.user, day = Z.dayOf(now()), sent = db.prepare('SELECT kind, item, n FROM zoo_gifts WHERE from_id = ? AND to_id = ? AND day = ?');
+    const got = (where, order, most) => db.prepare(`SELECT g.id, g.kind, g.item, g.n, g.note, g.sent_at, g.from_id, u.username FROM zoo_gifts g JOIN users u ON u.id = g.from_id WHERE g.to_id = ? AND ${where} ORDER BY ${order} LIMIT ${most}`).all(u.id);
+    res.set('Cache-Control', PRIVATE).json({
+      people: others(u).map(x => ({ id: x.id, name: x.username, sent: sent.get(u.id, x.id, day) || null, open: gateOpen(x.id) })),
+      // a parcel that is still closed says who it is from and nothing else
+      inbox: got('g.opened_at IS NULL', 'g.sent_at, g.id', 30).map(g => ({ id: g.id, from: g.username, at: g.sent_at })),
+      opened: got('g.opened_at IS NOT NULL', 'g.opened_at DESC, g.id', 30).map(g => ({ id: g.id, from: g.username, at: g.sent_at, kind: g.kind, item: g.item, n: g.n, note: g.note })),
+      open: gateOpen(u.id),
+    });
+  });
+  r.post('/api/zoo/post/send', gate, (req, res) => together(req, res, (s, t) => {
+    const b = req.body, to = other(req.user, b.to), day = Z.dayOf(t);
+    if (!to) return nobody;
+    if (db.prepare('SELECT 1 FROM zoo_gifts WHERE from_id = ? AND to_id = ? AND day = ?').get(req.user.id, to.id, day)) return { ok: false, error: 'One parcel a day. The next one can go tomorrow.' };
+    const out = Z.act(s, { type: 'desk-give', kind: b.kind, item: b.item, n: b.n, note: b.note }, t, { desk: true });
+    if (!out.ok) return out;
+    const g = out.gift;
+    db.prepare('INSERT INTO zoo_gifts (id, from_id, to_id, day, kind, item, n, note, sent_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(newId(), req.user.id, to.id, day, g.kind, g.item, g.n, g.note, t);
+    return { ok: true, sent: g };
+  }));
+  r.post('/api/zoo/post/open', gate, (req, res) => together(req, res, (s, t) => {
+    const id = req.body.id, g = typeof id === 'string' && db.prepare('SELECT * FROM zoo_gifts WHERE id = ? AND to_id = ? AND opened_at IS NULL').get(id, req.user.id);
+    if (!g) return { ok: false, status: 404, error: 'That parcel is not in the postbox.' };
+    const out = Z.act(s, { type: 'desk-open', gift: { kind: g.kind, item: g.item, n: g.n } }, t, { desk: true });
+    if (!out.ok) return out;
+    db.prepare('UPDATE zoo_gifts SET opened_at = ? WHERE id = ?').run(t, g.id);
+    const from = db.prepare('SELECT username FROM users WHERE id = ?').get(g.from_id);
+    return { ok: true, parcel: { from: from.username, kind: g.kind, item: g.item, n: g.n, note: g.note, fed: out.fed } };
+  }));
+
+  r.post('/api/zoo/gate', gate, (req, res) => {
+    const b = req.body; if (!readable(b) || typeof b.open !== 'boolean') return unread(res);
+    db.prepare('INSERT INTO zoo_visits (user_id, open) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET open = excluded.open').run(req.user.id, b.open ? 1 : 0);
+    res.set('Cache-Control', PRIVATE).json({ ok: true, open: b.open });
+  });
+  // looking round: only reads. The zoo is shown as its keeper left it
+  r.get('/api/zoo/visit/:id', gate, (req, res) => {
+    res.set('Cache-Control', PRIVATE);
+    const who = /^[1-9]\d{0,14}$/.test(req.params.id) ? other(req.user, Number(req.params.id)) : undefined;
+    if (!who) return res.status(404).json({ error: nobody.error });
+    if (!gateOpen(who.id)) return res.status(403).json({ error: 'Their gate is closed just now.' });
+    const row = db.prepare('SELECT state FROM zoo_saves WHERE user_id = ?').get(who.id);
+    let s = null; if (row) try { s = JSON.parse(row.state); } catch (e) { s = null; }
+    if (!Z.valid(s)) return res.status(403).json({ error: 'Their zoo has not opened yet.' });
+    res.json({ state: Z.visitView(s), keeper: who.username });
+  });
+
+  r.get('/api/zoo/photos', gate, (req, res) => {
+    const photos = [];
+    for (const p of db.prepare('SELECT id, data, taken_at FROM zoo_photos WHERE user_id = ? ORDER BY taken_at DESC, rowid DESC').all(req.user.id)) try { photos.push({ id: p.id, at: p.taken_at, photo: JSON.parse(p.data) }); } catch (e) {}
+    res.set('Cache-Control', PRIVATE).json({ photos, max: Z.PHOTO.max });
+  });
+  r.post('/api/zoo/photos', gate, (req, res) => together(req, res, (s, t) => {
+    if (db.prepare('SELECT COUNT(*) AS n FROM zoo_photos WHERE user_id = ?').get(req.user.id).n >= Z.PHOTO.max) return { ok: false, error: 'The scrapbook is full. Take a photo out to make room.' };
+    const b = req.body, out = Z.act(s, { type: 'desk-photo', place: b.place, x: b.x, y: b.y, frame: b.frame, caption: b.caption, pets: b.pets, me: b.me, stickers: b.stickers, dark: b.dark }, t, { desk: true });
+    if (!out.ok) return out;
+    const data = JSON.stringify(out.photo), id = newId();
+    if (data.length > Z.PHOTO.bytes) return { ok: false, error: 'There is too much in this photo. Try a little closer.' };
+    db.prepare('INSERT INTO zoo_photos (id, user_id, data, taken_at) VALUES (?, ?, ?, ?)').run(id, req.user.id, data, t);
+    return { ok: true, id };
+  }));
+  r.post('/api/zoo/photos/remove', gate, (req, res) => {
+    const id = readable(req.body) && req.body.id; if (typeof id !== 'string') return unread(res);
+    const gone = db.prepare('DELETE FROM zoo_photos WHERE id = ? AND user_id = ?').run(id, req.user.id).changes;
+    res.set('Cache-Control', PRIVATE).status(gone ? 200 : 404).json(gone ? { ok: true } : { error: 'That photo is not in the scrapbook.' });
   });
 
   // ---------- who else may play (the admin only) ----------

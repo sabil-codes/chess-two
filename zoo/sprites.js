@@ -528,6 +528,7 @@
     for (let x = 0; x < W; x++){ if (x === 15) continue; drawFence(g, x * T, (H - 1) * T); solid(x, H - 1); }
     // a sign by the path
     drawSign(g, 8 * T, 9 * T); solid(8, 9);
+    solid(9, 6); // the postbox stands here (zoo/gifts.js)
     for (let x = 0; x < W; x++) solid(x, 0);
     const out = { canvas: c, water, walk: (x, y) => x >= 0 && y >= 0 && x < W && y < H && !block[y * W + x], block, W, H };
     cache.set('yard', out); return out;
