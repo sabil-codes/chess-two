@@ -9,6 +9,12 @@ Nothing here runs on the site. Set `OR_WORK` to an empty working folder first. A
    A chessman that moves is left out of the picture and drawn alone, with its shadow, where it starts and where it stops (`movers`).
    `table()` is one camera for sixteen shots. That is the idea of the film: the table stays where it is while fifty years, the sand and the centuries pass. Do not move it for one shot.
 4. `sprites.py walk|spear|flag|eleph|run`: the army and the runner, moment by moment.
+   Since Dec 23 every shot also gets dust in the air (`HAZE` in shots.py: real light shafts from screens, windows and lamps) and dirt in its corners (`dirt()` in kit.py,
+   ambient occlusion on stone, wood and cloth); `OR_PLAIN=1` renders without both. Vidhan, Anant, the king and the nobles wear printed robes (`motif`).
+   Shots in `DEEP` are made in three pictures: the whole one, `bg` (the same place with the near things left out of the camera but still casting light and shadow)
+   and `near` (a white cut-out of the near things). grade.py turns them into `<shot>_bg` and `<shot>_near` (the whole picture, cut out), and the film
+   draws the near layer a little bigger or smaller through the shot, so a slow push looks like a camera moving through the room. `shots.py <shot> .3 12 --depths`
+   lists how far every object is from the camera, to choose the cut.
 5. `touch $OR_WORK/out/<shot>.ok` for the shots that are good, then `grade.py $OR_WORK/out site/origins`: colour, glow, size, and `places.js`.
 6. The voices. **On the Mac, with Imagination Studio open:** `python3 tools/origins/studio_voices.py`. It borrows the recorder of `tools/homecoming/studio_voices.py`: four takes of
    every line, the best voice for each person, the lines fitted into the film (`voicemix.mjs`), the film's tests, a commit, and a page to watch it and swap takes.

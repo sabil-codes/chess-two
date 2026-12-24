@@ -17,20 +17,32 @@ def grade(a,c,bloom=1):
     if c.get('hi'): m=x.max(-1,keepdims=True)+1e-6; n=np.where(m<.55,m,.55+.45*(1-np.exp(-(m-.55)/.9))); x=x*(1-c['hi'])+x*(n/m)*c['hi']*(1-np.clip((m-.6)/1.0,0,1)*np.array([0,.13,.40],np.float32))   # a flame keeps its colour instead of burning out to white
     x=x/(1+.16*x); g=np.sqrt(x); g=np.clip(g,0,1); g=g+np.array([.013,.015,.027],np.float32)*c['lift']*(1-g)**3
     return np.dstack([np.clip(g,0,1),a[...,3]])
-def save(n,a,q):
-    r=np.random.default_rng(3).normal(0,.0045,a.shape[:2]+(1,)); im=(np.dstack([np.clip(a[...,:3]+r,0,1),a[...,3]])*255).round().astype('uint8'); im=im if im[...,3].min()<255 else im[...,:3]; Image.fromarray(im).save(f'{ART}/{n}.webp',quality=q,alpha_quality=88,method=6)
+HD=int(os.environ.get('OR_HDW','2560'))   # pictures rendered this wide (OR_RES) go to art-hd as they are, and to art at 1920 wide; narrower ones only to art
+def save(n,a,q,full=None):
+    r=np.random.default_rng(3).normal(0,.0045,a.shape[:2]+(1,)); im=(np.dstack([np.clip(a[...,:3]+r,0,1),a[...,3]])*255).round().astype('uint8'); im=im if im[...,3].min()<255 else im[...,:3]; pi=Image.fromarray(im)
+    if full and full>=HD-8:
+        os.makedirs(ART+'-hd',exist_ok=True); pi.save(f'{ART}-hd/{n}.webp',quality=q,alpha_quality=88,method=6); k=1920/full; pi=pi.resize((max(1,round(pi.width*k)),max(1,round(pi.height*k))),Image.LANCZOS)
+    pi.save(f'{ART}/{n}.webp',quality=q,alpha_quality=88,method=6)
+def fullw(s):   # how wide the whole picture of a shot is (a moving man's picture is a crop of it)
+    f=f'{SRC}/{s}.png'
+    if s.startswith('quarrel') and s!='quarrel00' and os.path.exists(f): return 2*cv2.imread(f,cv2.IMREAD_UNCHANGED).shape[1]   # half a picture: one of the two nobles
+    if os.path.exists(f): return cv2.imread(f,cv2.IMREAD_UNCHANGED|cv2.IMREAD_IGNORE_ORIENTATION).shape[1] if os.path.getsize(f) else 0
+    return 0
 def grains(a):   # sand close to: grains, not fog
     r=np.random.default_rng(8); h,w=a.shape[:2]; f=lambda s,k: (lambda x:k*x/x.std())(G(r.normal(0,1,(h,w)).astype(np.float32),s)); return np.dstack([a[...,:3]*np.clip(1+f(.9,.07)+f(1.8,.035)+f(9,.01),.4,1.6)[...,None],a[...,3:]])
 def soft(n,a):   # a moving piece brings its reflection along: let that fade before the edge of its little picture
     s,m=n.split('.'); i,k=int(m[1:-1]),m[-1]; e=json.load(open(f'{SRC}/{s}.json'))['move'][i][k]; x0,y0,x1,y1=e['box']; h,w=a.shape[:2]; st=lambda v: (lambda u:u*u*(3-2*u))(np.clip(v,0,1))
     y=np.linspace(y0,y1,h); b=.30 if y1<.999 else .62; f=1-st((y-(e['at'][1]+b*(y1-e['at'][1])))/((.96-b)*(y1-e['at'][1])+1e-6)); x=np.linspace(0,1,w); g=st(x/.10)*st((1-x)/.10); a=a.copy(); a[...,3]*=(f[:,None]*g[None,:]).astype(np.float32); return a
+FW={}
 for p in sorted(glob.glob(SRC+'/*.png')):
     n=os.path.basename(p)[:-4]; s=n.split('.')[0]
-    if n.startswith(('sp_','light_')) or (ONLY and s not in ONLY): continue
+    if n.startswith(('sp_','light_')) or (ONLY and s not in ONLY) or n.endswith('.near'): continue
+    if n==s and os.path.exists(f'{SRC}/{s}.near.png') and os.path.exists(f'{SRC}/{s}.bg.png'):   # a shot in two layers: the near things, cut out of the whole picture, and what is behind them
+        c=conf(n); g=grade(rd(p),c); m=rd(f'{SRC}/{s}.near.png')[...,3]; m=np.clip(G(m,.8)*1.25,0,1); g[...,3]=m; save(s+'_near',g,c['q'],g.shape[1]); continue
     if ONLY==[] and not os.path.exists(f'{SRC}/{s}.ok'): continue
     c=conf(n); a=rd(p); a=grains(a) if n=='sandtop' else a
     if n=='dug' and os.path.exists(SRC+'/sandtop.png'): t=rd(SRC+'/sandtop.png'); m=G(np.clip(1.6-np.abs(a[...,:3]-t[...,:3]).sum(-1)*7,0,1),2)[...,None]; a=a*(1-m)+grains(a)*m   # the same grains, but not on the wood
-    a=soft(n,a) if '.m' in n and n.split('.')[1][1:2].isdigit() else a; save(n.replace('.','_'),grade(a,c,'.m' not in n and s!='brushy'),c['q'])
+    a=soft(n,a) if '.m' in n and n.split('.')[1][1:2].isdigit() else a; save(n.replace('.','_'),grade(a,c,'.m' not in n and s!='brushy'),c['q'],FW.setdefault(s,fullw(s)) or (HD if s=='courtmen' else a.shape[1]))
 def strip(name,files,dark,sat,q=80):
     if not all(os.path.exists(f) for f in files) or (ONLY and name not in ONLY): return
     F=[]
@@ -49,7 +61,7 @@ P={}
 for p in sorted(glob.glob(SRC+'/*.json')):
     n=os.path.basename(p)[:-5]
     if n.startswith('light_'): continue
-    d=json.load(open(p)); keep={k:v for k,v in d.items() if k!='board' or n in('squaring','dug')}
+    d=json.load(open(p)); keep={k:v for k,v in d.items() if k!='board' or n in('squaring','dug','court2','courtmen')}
     for i,m in enumerate(keep.get('move',[])):   # how far the man leans in each picture: the film straightens one picture into the other
         for k in 'ab':
             f=f'{SRC}/{n}.m{i}{k}.png'
