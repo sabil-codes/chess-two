@@ -1,12 +1,13 @@
 {
- "about": "Dialogue fixes made on duet-b/scene-audio (Dec 23): each old line, its new text and why. Applied to content/ and site/parody-lines.js; site/content-pack.js rebuilt. Film lines are proposals only (owner's approval needed).",
+ "about": "Dialogue fixes made on duet-b/scene-audio (Dec 23): each old line, its new text and why. Applied to content/ and site/parody-lines.js; site/content-pack.js rebuilt. Film lines are proposals only (owner's approval needed). Edits marked \"superseded\" gave way to the v4.15 wording when the two were merged.",
  "edits": [
   {
    "file": "content/story/opponents/alekhine.json",
    "moment": "start",
    "old": "Prepare for tactics. Or prepare for a cat nap.",
    "new": "Prepare for tactics. Chess will be keeping score.",
-   "why": "near-duplicate of the nap joke in start line 2"
+   "why": "near-duplicate of the nap joke in start line 2",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/alfonso.json",
@@ -34,14 +35,16 @@
    "moment": "captured",
    "old": "I am not dead. I am plotting from the shadows.",
    "new": "I am not finished. I am plotting from the shadows.",
-   "why": "avoid death joke, same meaning"
+   "why": "avoid death joke, same meaning",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/blackburne.json",
    "moment": "win",
    "old": "The Black Death strikes again! I mean, I win.",
    "new": "The night attack strikes again! I mean, I win.",
-   "why": "avoid plague and death joke; uses his title"
+   "why": "avoid plague and death joke; uses his title",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/botvinnik.json",
@@ -62,42 +65,48 @@
    "moment": "captured",
    "old": "You captured one pawn. I captured your confidence.",
    "new": "Take the pawn. Now look at what it cost you.",
-   "why": "near-copy of another character's confidence line"
+   "why": "near-copy of another character's confidence line",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/guest.json",
    "moment": "start",
    "old": "gg gl hf. My bus is in a tunnel, one sec.",
    "new": "GG, good luck, have fun. My bus is in a tunnel, one sec.",
-   "why": "gg gl hf would be mangled aloud"
+   "why": "gg gl hf would be mangled aloud",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/guest.json",
    "moment": "win",
    "old": "gg! Same time tomorrow?",
    "new": "GG! Same time tomorrow?",
-   "why": "lowercase gg reads badly aloud"
+   "why": "lowercase gg reads badly aloud",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/guest.json",
    "moment": "lose",
    "old": "gg! You are really good. Rematch?",
    "new": "GG! You are really good. Rematch?",
-   "why": "lowercase gg reads badly aloud"
+   "why": "lowercase gg reads badly aloud",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/guest.json",
    "moment": "idle",
    "old": "brb, the ticket inspector.",
    "new": "Be right back, the ticket inspector.",
-   "why": "brb would be mangled aloud"
+   "why": "brb would be mangled aloud",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/guest.json",
    "moment": "catchphrase",
    "old": "gg!",
    "new": "GG!",
-   "why": "lowercase gg reads badly aloud"
+   "why": "lowercase gg reads badly aloud",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/keres.json",
@@ -111,7 +120,8 @@
    "moment": "captured",
    "old": "I have been seconded again! In this game!",
    "new": "Runner-up again! And the game is not even over!",
-   "why": "seconded is confusing aloud"
+   "why": "seconded is confusing aloud",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/marshall.json",
@@ -139,7 +149,8 @@
    "moment": "capture",
    "old": "Got you! And I did it with a6 energy!",
    "new": "Got you! And I did it with a-six energy!",
-   "why": "spell a6 for the voice"
+   "why": "spell a6 for the voice",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/miles.json",
@@ -153,14 +164,16 @@
    "moment": "win",
    "old": "I won! With a6! I know, I know, you are still processing it.",
    "new": "I won! With a-six! I know, I know, you are still processing it.",
-   "why": "spell a6 for the voice"
+   "why": "spell a6 for the voice",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/miles.json",
    "moment": "idle",
    "old": "I am wondering if I should say a6 again. No. Yes. Maybe. ...a6.",
    "new": "Should I say a-six again? No. Yes. Maybe. ...A-six.",
-   "why": "spell a6 for the voice, tighter"
+   "why": "spell a6 for the voice, tighter",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/miles.json",
@@ -209,7 +222,8 @@
    "moment": "catchphrase",
    "old": "NOTHING GETS PAST!",
    "new": "Nothing gets past!",
-   "why": "all caps can be shouted or spelled out by TTS"
+   "why": "all caps can be shouted or spelled out by TTS",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/philidor.json",
@@ -230,14 +244,16 @@
    "moment": "lose",
    "old": "I will stand on the table and recite a grocery list.",
    "new": "I lost? I must recite a grocery list backwards to recover.",
-   "why": "joke did not land; ties to his backwards-list quirk"
+   "why": "joke did not land; ties to his backwards-list quirk",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/pillsbury.json",
    "moment": "catchphrase",
    "old": "MEMORY IS EVERYTHING!",
    "new": "Memory is everything!",
-   "why": "all caps reads badly aloud"
+   "why": "all caps reads badly aloud",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/ras.json",
@@ -251,14 +267,16 @@
    "moment": "capture",
    "old": "I captured from a distance. Also, I forgot where I put my capture.",
    "new": "Captured from a distance. Now, where did I put it?",
-   "why": "awkward wording"
+   "why": "awkward wording",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/reti.json",
    "moment": "check",
    "old": "Check. My king is also checking your memory.",
    "new": "Check. I remembered that one, at least.",
-   "why": "confusing; keeps the forgetful joke"
+   "why": "confusing; keeps the forgetful joke",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/reti.json",
@@ -272,21 +290,24 @@
    "moment": "catchphrase",
    "old": "CONTROL FROM AFAR!",
    "new": "Control from afar!",
-   "why": "all caps reads badly aloud"
+   "why": "all caps reads badly aloud",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/reti.json",
    "moment": "catchphrase",
    "old": "THE KING CAN REACH ANY PAWN!",
    "new": "The king can reach any pawn!",
-   "why": "all caps reads badly aloud"
+   "why": "all caps reads badly aloud",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/reti.json",
    "moment": "catchphrase",
    "old": "HYPERMODERN FOREVER!",
    "new": "Hypermodern forever!",
-   "why": "all caps reads badly aloud"
+   "why": "all caps reads badly aloud",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/rubinstein.json",
@@ -300,7 +321,8 @@
    "moment": "catchphrase",
    "old": "THE ROOKS SPEAK.",
    "new": "The rooks speak.",
-   "why": "all caps reads badly aloud"
+   "why": "all caps reads badly aloud",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/ruylopez.json",
@@ -328,7 +350,8 @@
    "moment": "catchphrase",
    "old": "SHALL WE DRAW?",
    "new": "Shall we draw?",
-   "why": "all caps reads badly aloud"
+   "why": "all caps reads badly aloud",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/smyslov.json",
@@ -342,7 +365,8 @@
    "moment": "catchphrase",
    "old": "EVERY MOVE IS MUSIC!",
    "new": "Every move is music!",
-   "why": "all caps reads badly aloud"
+   "why": "all caps reads badly aloud",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/spassky.json",
@@ -370,7 +394,8 @@
    "moment": "capture",
    "old": "You take my piece? How predictable. How delicious.",
    "new": "A capture? Taking is easy. Giving is the real art.",
-   "why": "capture line described being captured"
+   "why": "capture line described being captured",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/spielmann.json",
@@ -384,7 +409,8 @@
    "moment": "catchphrase",
    "old": "SACRIFICE!",
    "new": "Sacrifice!",
-   "why": "all caps reads badly aloud"
+   "why": "all caps reads badly aloud",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/steinitz.json",
@@ -398,21 +424,24 @@
    "moment": "catchphrase",
    "old": "POSITIONAL PLAY!",
    "new": "Positional play!",
-   "why": "all caps reads badly aloud"
+   "why": "all caps reads badly aloud",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/steinitz.json",
    "moment": "catchphrase",
    "old": "THE THEORY DEMANDS IT!",
    "new": "The theory demands it!",
-   "why": "all caps reads badly aloud"
+   "why": "all caps reads badly aloud",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/steinitz.json",
    "moment": "catchphrase",
    "old": "GIVE GOD A PAWN!",
    "new": "Give God a pawn!",
-   "why": "all caps reads badly aloud"
+   "why": "all caps reads badly aloud",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/sumi.json",
@@ -426,7 +455,8 @@
    "moment": "capture",
    "old": "You take my piece! I take your hope.",
    "new": "I take your piece. Next, I take your hope.",
-   "why": "capture line described being captured"
+   "why": "capture line described being captured",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/tarrasch.json",
@@ -447,7 +477,8 @@
    "moment": "catchphrase",
    "old": "FOLLOW THE RULES!",
    "new": "Follow the rules!",
-   "why": "all caps reads badly aloud"
+   "why": "all caps reads badly aloud",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/tartakower.json",
@@ -461,42 +492,48 @@
    "moment": "capture",
    "old": "I captured your pawn. But did you capture my wit?",
    "new": "I captured your piece. But did you capture my wit?",
-   "why": "the capture is not always a pawn"
+   "why": "the capture is not always a pawn",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/tartakower.json",
    "moment": "capture",
    "old": "Taken. That is what I said about your strategy too.",
    "new": "Taken. Your strategy left first. The piece simply followed.",
-   "why": "joke did not land"
+   "why": "joke did not land",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/tartakower.json",
    "moment": "check",
    "old": "Check. Your king is in check. Your sense of humor is in question.",
    "new": "Check. Your king is in danger. So is your sense of humor.",
-   "why": "repeated 'check'; tighter punchline"
+   "why": "repeated 'check'; tighter punchline",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/tartakower.json",
    "moment": "catchphrase",
    "old": "ALL BLUNDERS ARE ON THE BOARD!",
    "new": "Every blunder is a philosophical statement!",
-   "why": "all caps, and near-duplicate of his first start line"
+   "why": "all caps, and near-duplicate of his first start line",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/tartakower.json",
    "moment": "catchphrase",
    "old": "WIT OVER WINNING!",
    "new": "Wit over winning!",
-   "why": "all caps reads badly aloud"
+   "why": "all caps reads badly aloud",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/tartakower.json",
    "moment": "catchphrase",
    "old": "EVERY MOVE IS A JOKE.",
    "new": "Every move is a joke.",
-   "why": "all caps reads badly aloud"
+   "why": "all caps reads badly aloud",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/teahouse.json",
@@ -517,7 +554,8 @@
    "moment": "capture",
    "old": "CHOMP. I mean, captured.",
    "new": "Chomp! I mean, captured.",
-   "why": "all caps reads badly aloud"
+   "why": "all caps reads badly aloud",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/zukertort.json",
@@ -531,14 +569,16 @@
    "moment": "catchphrase",
    "old": "I HAVE FIGHT IN THREE WARS!",
    "new": "Ask me about my wars! All of them!",
-   "why": "broken English and all caps; near-duplicate of a start line"
+   "why": "broken English and all caps; near-duplicate of a start line",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/zukertort.json",
    "moment": "catchphrase",
    "old": "A TACTICAL RETREAT!",
    "new": "Retreat? Tactical. Always tactical.",
-   "why": "all caps, and duplicate of a captured line"
+   "why": "all caps, and duplicate of a captured line",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/opponents/zukertort.json",
@@ -569,7 +609,8 @@
    "index": 2,
    "old": "Are you warm-up-singing?",
    "new": "Are you warming up your voice?",
-   "why": "'warm-up-singing' is not a word; a voice stumbles on it."
+   "why": "'warm-up-singing' is not a word; a voice stumbles on it.",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/scenes/cold-war-clock.json",
@@ -585,7 +626,8 @@
    "index": 1,
    "old": "gg gl hf! Sorry, tunnel.",
    "new": "Good luck, have fun! Sorry, tunnel.",
-   "why": "A voice reads 'gg gl hf' as letters; 'gg' (good game) also belongs at the end, not before a game."
+   "why": "A voice reads 'gg gl hf' as letters; 'gg' (good game) also belongs at the end, not before a game.",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/scenes/grand-tour.json",
@@ -641,7 +683,8 @@
    "index": 1,
    "old": "Chess says we are going to have fun. I agree.",
    "new": "My cat says we are going to have fun. I agree.",
-   "why": "'Chess says' makes no sense; the cat was just introduced."
+   "why": "'Chess says' makes no sense; the cat was just introduced.",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/scenes/hypermodern-salon.json",
@@ -681,7 +724,8 @@
    "index": 2,
    "old": "You are Lord Matchington? I recognise you from the chess pieces.",
    "new": "Lord Matchington? I know your name from the box my chess set came in.",
-   "why": "His face is not on the pieces; his name and signature were on the boxes (places.json: he promoted the set and signed the boxes)."
+   "why": "His face is not on the pieces; his name and signature were on the boxes (places.json: he promoted the set and signed the boxes).",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/scenes/romantic-cafe.json",
@@ -713,7 +757,8 @@
    "index": 3,
    "old": "I told you the cavalry is coming. Or maybe that is just the clock. Either way, check!",
    "new": "The cavalry is coming. Or maybe that is just the clock. Either way, check!",
-   "why": "He never told anyone; 'I told you' does not follow the player's question."
+   "why": "He never told anyone; 'I told you' does not follow the player's question.",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/scenes/romantic-cafe.json",
@@ -753,7 +798,8 @@
    "index": 3,
    "old": "Right. Then I take your queen. Then I take your will to live.",
    "new": "Right. Then I take your queen. Then I take your afternoon.",
-   "why": "content/README.md keeps jokes off death; same rhythm, kinder."
+   "why": "content/README.md keeps jokes off death; same rhythm, kinder.",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/scenes/swindlers-hall.json",
@@ -761,7 +807,8 @@
    "index": 0,
    "old": "A poised woman sits perfectly still, like a cat who already won.",
    "new": "A poised woman sits calmly, like a cat who has already won.",
-   "why": "'who already won' is ungrammatical; 'perfectly still' is also used for two other players."
+   "why": "'who already won' is ungrammatical; 'perfectly still' is also used for two other players.",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/scenes/swindlers-hall.json",
@@ -769,7 +816,8 @@
    "index": 1,
    "old": "I have never lost a rated game. I intend to start today.",
    "new": "There is a club for the men who lose to me. You look like a future member.",
-   "why": "'I intend to start today' reads as if she means to lose; uses her real, harmless club story (places.json, Carlsbad 1929), which is her title too."
+   "why": "'I intend to start today' reads as if she means to lose; uses her real, harmless club story (places.json, Carlsbad 1929), which is her title too.",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/scenes/swindlers-hall.json",
@@ -777,7 +825,8 @@
    "index": 1,
    "old": "I lose every final. It keeps me humble and very good at everything else.",
    "new": "I always come second. It keeps me humble, and very good at everything else.",
-   "why": "There were no finals in his events; 'always second' is the well-known story and his title (The Silver Medalist)."
+   "why": "There were no finals in his events; 'always second' is the well-known story and his title (The Silver Medalist).",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/scenes/swindlers-hall.json",
@@ -785,7 +834,8 @@
    "index": 3,
    "old": "Play so well that even the finals forget to end.",
    "new": "Play beautifully. Let the trophy worry about itself.",
-   "why": "'the finals forget to end' does not mean anything."
+   "why": "'the finals forget to end' does not mean anything.",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/scenes/swindlers-hall.json",
@@ -793,7 +843,8 @@
    "index": 0,
    "old": "The Swindlers' Hall has been scammed, surprised, and thoroughly outplayed.",
    "new": "The swindlers have been swindled, surprised, and thoroughly outplayed.",
-   "why": "A hall cannot be scammed; the swindlers being swindled is the joke."
+   "why": "A hall cannot be scammed; the swindlers being swindled is the joke.",
+   "superseded": "v4.15 reworded this line for the calmer tone; that wording stays"
   },
   {
    "file": "content/story/scenes/thinking-machines.json",

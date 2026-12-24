@@ -51,7 +51,8 @@ test('the dialogue fixes are in, and the parody and story rules still hold for t
   assert.ok(E.edits.length >= 100);
   const pack = read('site/content-pack.js') + read('site/parody-lines.js');
   const human = /\b(i am|i'm|im)\s+(a\s+|an\s+)?(real\s+|actual\s+)?(human|person|man|woman)\b|\bnot\s+a\s+bot\b/i;
-  for (const e of E.edits){
+  const live = E.edits.filter(e => !e.superseded); assert.ok(live.length >= 80, 'most of them are live');
+  for (const e of live){
     assert.ok(pack.includes(JSON.stringify(e.new).slice(1, -1)) || pack.includes(e.new.replace(/'/g, "\\'")), 'new line in place: ' + e.new);
     assert.doesNotMatch(e.new, human, 'never claims to be human: ' + e.new);
     assert.doesNotMatch(e.new, /magnus|carlsen|hikaru|nakamura|niemann|kramnik/i, 'no living player named: ' + e.new);

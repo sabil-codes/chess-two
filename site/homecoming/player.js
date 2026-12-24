@@ -81,7 +81,7 @@
     var G = root.RegularChess.create(F.PLAY.fen), list = pieces(F.PLAY.fen);
     list.forEach(function(m){ if (m.white && m.type !== 'q' && m.type !== 'n') m.fadeIn = 1; });   // the film never shows White's king and pawns: they come with the rest of the board
     c.g = { on: true, game: G, pieces: list, sel: null, targets: [], cur: { f: 3, r: 4 }, last: [], t0: now(), touched: 0, moved: 0, phase: 'into', end: 0 };
-    [c.music, c.voices].forEach(function(a){ a.pause(); }); c.back.hidden = false; c.said = ''; c.cap.className = 'hint'; c.cap.textContent = 'Your move. You are White: tap a piece, then where it goes.'; c.cap.style.opacity = 1;
+    [c.music, c.voices, c.air].forEach(function(a){ a.pause(); }); c.back.hidden = false; c.said = ''; c.cap.className = 'hint'; c.cap.textContent = 'Your move. You are White: tap a piece, then where it goes.'; c.cap.style.opacity = 1;
   }
   function endGame(c){
     var g = c.g, st = g.game.status(); g.on = false; c.back.hidden = true; c.cap.className = ''; c.said = '';
