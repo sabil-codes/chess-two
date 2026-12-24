@@ -299,6 +299,7 @@
   // Steps the zoo from s.last to `at`, an hour at a time, so getting sick and growing up happen in order.
   // A zoo saved by an older version gets what newer rules need. Safe to run every time; nothing already there changes.
   function upgrade(s){
+    if (!Number.isFinite(s.hearts)) s.hearts = 0;
     if (!Array.isArray(s.coats)) s.coats = []; // rare coats seen here, for the book
     for (const a of s.animals) if (!BY_NATURE[a.nature]) a.nature = natureFor(s, a.id, a.sp);
     if (!Array.isArray(s.letters)) s.letters = []; // story part two: letters from forever homes
@@ -708,6 +709,9 @@
     const delta = k => (s.stats[k] || 0) - (s.story.base[k] || 0);
     if (st.do){
       const k = st.do + (st.sp ? ':' + st.sp : '') + (st.teen ? ':teen' : '');
+      // chapter one names five animals. What was done for one of them before its step came counts too, and so does one that is no
+      // longer here: else a keeper who gave the medicine first, or who lost the hippo, could never go on
+      if (st.sp && s.story.arc === 0) return (s.stats[k] || 0) >= 1 || !s.animals.some(a => a.alive && (a.sp === st.sp || (a.genes.kind || []).includes(st.sp)));
       return delta(k) >= (st.n || 1);
     }
     const alive = s.animals.filter(a => a.alive);
@@ -760,6 +764,7 @@
   }
   const cleanName = n => String(n).replace(/[^\p{L}\p{N} '\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
   const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+  const decorOf = id => typeof id === 'string' && Object.prototype.hasOwnProperty.call(BY_DECOR, id) ? BY_DECOR[id] : null; // 'constructor' is not a thing in the shop
 
   // a: {type, ...}. Returns {ok} or {ok:false, error}; changes s in place only when ok.
   function act(s, a, at, opts = {}){
@@ -879,8 +884,8 @@
         return okay();
       }
       case 'buy': {
-        const d = BY_DECOR[a.item], w = WALLS.find(x => x.id === a.item), f = FLOORS.find(x => x.id === a.item);
-        const it = d || w || f; if (!it || typeof a.item !== 'string') return fail('The shop does not have that.');
+        const d = decorOf(a.item), w = WALLS.find(x => x.id === a.item), f = FLOORS.find(x => x.id === a.item);
+        const it = d || w || f; if (!it) return fail('The shop does not have that.');
         if (w && s.decor.walls.includes(w.id) || f && s.decor.floors.includes(f.id)) return fail('You already have that.');
         if (s.hearts < it.price) return fail('That needs ' + it.price + ' hearts.');
         const owned = Object.values(s.decor.owned).reduce((x, y) => x + y, 0);
@@ -891,7 +896,7 @@
         return okay();
       }
       case 'place': {
-        const d = typeof a.item === 'string' && BY_DECOR[a.item]; if (!d) return fail('There is no such thing.');
+        const d = decorOf(a.item); if (!d) return fail('There is no such thing.');
         if (!isInt(a.x, 0, ROOM.w - 1) || !isInt(a.y, 0, ROOM.h - 1)) return fail('That spot is outside the room.');
         const free = (s.decor.owned[d.id] || 0) - s.decor.placed.filter(p => p.item === d.id).length;
         if (free <= 0) return fail('You need to buy another one first.');
@@ -1035,6 +1040,7 @@
   }
   // the parcel opened at the other end. A gift goes in even when the storeroom is full
   function unwrap(s, gift){
+    if (!gift || typeof gift !== 'object') return fail('That parcel cannot be opened yet.');
     if (gift.kind === 'hearts') s.hearts += gift.n;
     else if (thing(gift.kind, gift.item)) s[gift.kind].owned[gift.item] = (s[gift.kind].owned[gift.item] || 0) + 1;
     else if (gift.kind === 'food' && FOOD_IDS.has(gift.item)){ // a basket is shared: everyone who eats it gets a bite

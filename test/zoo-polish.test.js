@@ -96,7 +96,7 @@ test('less movement has one switch: no other file asks the browser itself', () =
 
 test('less movement: a cutscene is a few still pictures, and none of them in the middle of a flash', () => {
   for (const calm of [true, false]){
-    const w = browser(); let now = 0; const next = []; w.performance = { now: () => now }; w.requestAnimationFrame = f => next.push(f);
+    const w = browser(); let now = 0; const next = []; w.performance = { now: () => now }; w.requestAnimationFrame = f => next.push(f); w.cancelAnimationFrame = () => {};
     w.ZooSettings = { calm: () => calm, big: () => 1 }; w.ZooMusic = { play(){}, sfx(){} }; w.ZooArt = { animal: canvas, egg: canvas };
     const blank = () => Object.assign(canvas(), { getContext: () => new Proxy({}, { get: () => () => ({ addColorStop(){}, width: 0 }), set: () => true }) }); w.document.createElement = blank;
     run(w, 'scenes.js');
