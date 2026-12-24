@@ -192,7 +192,8 @@
     if (build === 'glossy') gloss(b, cx, hy, bx, by, P); // living
     if (genes.morph) coat(b, genes, cx, frame);
     const can = paint(b, palette(genes, wilt), outlineOf(genes.fur, wilt));
-    face(can.getContext('2d'), genes, cx, hy, P, stage, frame, wilt);
+    const eyes = face(can.getContext('2d'), genes, cx, hy, P, stage, frame, wilt);
+    if (genes.wear && root.ZooThingsArt) root.ZooThingsArt.onAnimal(can, genes, { cx, hy, by, r: P.hr + (body === 'round' ? 0.6 : 0) + (P.haunch ? 0.9 : 0), P, stage, eyes }); // things: hats, scarves, glasses (zoo/things-art.js)
     if (genes.morph && !wilt) sparkle(can.getContext('2d'), genes.morph, frame);
     return can;
   }
@@ -391,12 +392,13 @@
     if (genes.extra === 'nostrils'){ dot(cx - 2, my - 2, ink); dot(cx + 1, my - 2, ink); }
     if (genes.extra === 'whiskers'){ g.globalAlpha = 0.6; for (const s of [-1, 1]) for (const k of [0, 2]) dot(s < 0 ? cx - P.hr - 1 : cx + P.hr - 1, my - 2 + k, ink, 3, 1); g.globalAlpha = 1; }
     if (stage === 1 && !wilt){ g.globalAlpha = 0.6; dot(cx + 3, hy - 2, '#e0606e'); dot(cx - 4, hy + 2, '#e0606e'); g.globalAlpha = 1; } // a spot or two
+    return { lx, rx, ey, w: stage === 0 && genes.eyes !== 'tiny' ? 3 : 2 };
   }
 
   const cache = new Map();
   // the kept picture of an animal: key from its genes, stage, frame and whether it is wilting
   S.animal = function (genes, stage, frame = 0, wilt = false){
-    const key = JSON.stringify([genes.body, genes.ears, genes.snout, genes.tail, genes.mark, genes.extra, genes.fur, genes.belly, genes.dark, genes.neck, genes.eyes, genes.morph, genes.fur2, stage === 2 && genes.build || undefined]) + stage + ':' + frame + ':' + (wilt ? 1 : 0);
+    const key = JSON.stringify([genes.body, genes.ears, genes.snout, genes.tail, genes.mark, genes.extra, genes.fur, genes.belly, genes.dark, genes.neck, genes.eyes, genes.morph, genes.fur2, stage === 2 && genes.build || undefined, genes.wear && [genes.wear.head, genes.wear.neck, genes.wear.face, !!genes.wear.patch]]) + stage + ':' + frame + ':' + (wilt ? 1 : 0);
     let c = cache.get(key);
     if (!c){ c = animal(genes, stage, frame, wilt); if (cache.size > 900) cache.clear(); cache.set(key, c); }
     return c;

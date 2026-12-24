@@ -10,6 +10,7 @@
   const HOUR = 36e5, DAY = 24 * HOUR;
   const PL = typeof module === 'object' && module.exports ? require('./places.js') : (typeof self !== 'undefined' ? self : this).ZooPlaces; // areas, outdoor things, weather, holidays
   const LV = typeof module === 'object' && module.exports ? require('./living.js') : self.ZooLiving; // living: friends, rest, wishes, habitats
+  const Things = typeof module === 'object' && module.exports ? require('./things.js') : self.ZooThings; // things: the wardrobe, the pantry, the vet corner (zoo/things.js)
   const RESET_MS = 5 * HOUR; // the site's day starts at 05:00 UTC (server/quests.js siteDay)
   const dayOf = t => Math.floor((t - RESET_MS) / DAY);
 
@@ -149,6 +150,7 @@
     { id: 'frame', name: 'Picture frame', price: 15, w: 1, h: 1, wall: 1 },
     { id: 'clock', name: 'Wall clock', price: 20, w: 1, h: 1, wall: 1 },
     { id: 'garland', name: 'Leaf garland', price: 15, w: 2, h: 1, wall: 1 },
+    { id: 'kitchen', name: 'Little kitchen', price: 0, w: 2, h: 1 }, { id: 'vetdesk', name: 'Vet corner', price: 0, w: 2, h: 1 }, // things: everyone gets one of each; a tap opens it
   ];
   const BY_DECOR = Object.fromEntries(DECOR.map(d => [d.id, d]));
   const WALLS = [
@@ -302,6 +304,7 @@
     if (!Array.isArray(s.letters)) s.letters = []; // story part two: letters from forever homes
     PL.upgrade(s); // places: outdoor things, areas seen, holidays
     liv.upgrade(s); // living
+    Things.upgrade(s); // things: clothes, pantry, illnesses
     return s;
   }
   function tick(s, at){
@@ -319,11 +322,11 @@
         if (!a.alive) continue;
         const moody = a.stage === 1 ? 1.3 : 1; // teens: moody
         const p = natureOf(a);
-        a.food = clamp(a.food - DECAY.food * h * (p.food || 1), 0, 100);
+        a.food = clamp(a.food - DECAY.food * h * (p.food || 1) * Things.hunger(a, t), 0, 100);
         a.joy = clamp(a.joy - DECAY.joy * h * moody * (p.joy || 1) * ease(a) * (PL.indoors(a.where) && p.homeJoy || 1) * (a.sick ? p.sickJoy || 1.5 : 1), 0, 100);
         a.clean = clamp(a.clean - DECAY.clean * h * (p.clean || 1), 0, 100);
         // a dirty animal can catch a cold: the chance is the same on the server and in the tests
-        if (!a.sick && a.clean < 25 && dt === HOUR && rng('sick:' + a.id + ':' + Math.floor(t / HOUR))() < 0.04) a.sick = true;
+        if (!a.sick && a.clean < 25 && dt === HOUR && !Things.guarded(a, t) && rng('sick:' + a.id + ':' + Math.floor(t / HOUR))() < 0.04) a.sick = true;
         // neglect hurts slowly: a well-fed animal left alone lasts about two days, so a missed day is a scare, not a loss
         const hurt = (a.food < 10 ? 2 : 0) + (a.clean < 10 ? 1 : 0) + (a.sick ? 1 : 0) + (a.joy < 5 ? 0.5 : 0);
         a.health = clamp(a.health + (hurt ? -hurt : 2) * h, 0, 100);
@@ -332,6 +335,7 @@
       for (const e of s.eggs.slice()) if (e.hatch <= t) hatch(s, e, t);
     }
     s.last = at;
+    Things.settle(s, at); // things: a name for each illness
     for (const a of s.animals) if (a.alive) grow(s, a, at);
     liv.settle(s, at); // living
     return s;
@@ -769,6 +773,7 @@
     if (a.type.startsWith('mini-')) return mini(s, a, at, opts); // the minigames: see their block below
     const placed = PL.act(s, a, at, placesKit(s)); if (placed) return placed; // places: visit, outbuy, outplace, outshift, outstow
     if (a.type.startsWith('desk-')) return together(s, a, at, opts); // gifts and photos: see their block below
+    if (a.type.startsWith('things-')) return Things.act(s, a, at, { animal, care, count, fail, okay, clamp, isInt, likesOf, natureOf, fed: liv.fed }); // things
     const one = () => isInt(a.id, 1, 1e9) ? animal(s, a.id) : null;
     switch (a.type){
       case 'feed': {
@@ -930,6 +935,7 @@
         for (const e of s.eggs){ e.hatch -= dt; e.laid -= dt; }
         storySkip(s, dt);
         liv.shift(s, dt); // living
+        Things.back(s, dt); // things
         tick(s, at);
         return okay();
       }
@@ -1043,9 +1049,9 @@
   // Who sees what of a saved zoo. 'visit': shown to a visitor; anything else stays private, a field nobody has thought about
   // included. test/zoo-together.test.js fails when a new zoo has a field that is missing here.
   const SAVE_FIELDS = { v: 'visit', created: 'visit', last: 'visit', animals: 'visit', eggs: 'visit', decor: 'visit', outdoor: 'visit', bonds: 'visit',
-    keeper: 'own', hearts: 'own', nextId: 'own', memorial: 'own', homes: 'own', story: 'own', stats: 'own', gift: 'own', streak: 'own', rescue: 'own', events: 'own', log: 'own', coats: 'own', mini: 'own', letters: 'own', post: 'own', places: 'own', fest: 'own', fests: 'own', asks: 'own' };
+    keeper: 'own', hearts: 'own', nextId: 'own', memorial: 'own', homes: 'own', story: 'own', stats: 'own', gift: 'own', streak: 'own', rescue: 'own', events: 'own', log: 'own', coats: 'own', mini: 'own', letters: 'own', post: 'own', places: 'own', fest: 'own', fests: 'own', asks: 'own', things: 'own' };
   const PET_FIELDS = { id: 'look', sp: 'look', genes: 'look', name: 'look', stage: 'look', nature: 'visit', where: 'visit', born: 'visit', food: 'visit', joy: 'visit', clean: 'visit', health: 'visit', sick: 'visit', alive: 'visit', nap: 'visit', bed: 'visit',
-    xp: 'own', cuddled: 'own', paired: 'own', parents: 'own', boom: 'own', rest: 'own', care: 'own' }; // look: also kept in a photo
+    xp: 'own', cuddled: 'own', paired: 'own', parents: 'own', boom: 'own', rest: 'own', care: 'own', ill: 'own', snug: 'own', guard: 'own', exam: 'own' }; // look: also kept in a photo
   const copy = v => JSON.parse(JSON.stringify(v));
   const fieldsOf = (x, table, ...kinds) => { const out = {}; for (const k of Object.keys(x)) if (Object.prototype.hasOwnProperty.call(table, k) && kinds.includes(table[k])) out[k] = copy(x[k]); return out; };
   // an empty zoo in the shape the page draws: no animals, no history
@@ -1080,7 +1086,7 @@
         pets.push(Object.assign(fieldsOf(x, PET_FIELDS, 'look'), { x: p.x, y: p.y, f: p.f === -1 ? -1 : 1 }));
     }
     let me = null;
-    if (a.me != null){ if (!spot(a.me) || !['down', 'up', 'left', 'right'].includes(a.me.dir)) return fail('The keeper is standing in an odd place.'); me = { x: a.me.x, y: a.me.y, dir: a.me.dir }; }
+    if (a.me != null){ if (!spot(a.me) || !['down', 'up', 'left', 'right'].includes(a.me.dir)) return fail('The keeper is standing in an odd place.'); me = { x: a.me.x, y: a.me.y, dir: a.me.dir, on: copy(s.things.on) }; }
     if (!Array.isArray(a.stickers) || a.stickers.length > PHOTO.stickers) return fail('Up to ' + PHOTO.stickers + ' stickers fit on a photo.');
     for (const k of a.stickers){
       if (!k || typeof k !== 'object' || !PHOTO.kinds.includes(k.k) || !isInt(k.x, 0, PHOTO.w) || !isInt(k.y, 0, PHOTO.h) || !isInt(k.s, 1, 3)) return fail('That sticker does not stick.');
@@ -1140,7 +1146,7 @@
   return { HOUR, DAY, dayOf, rng, hash, SPECIES, BY_SP, STARTERS, STAGES, FOODS, DECOR, BY_DECOR, WALLS, FLOORS, ROOM, ARCS, GROW, EGG_TIME, PAIR_REST, MAX_ANIMALS,
     MORPHS, BY_MORPH, NATURES, BY_NATURE, natureOf, lineOf, swims: lovesWater, upgrade,
     newState, tick, act, rescueBoard, storyView, kindName, hybridName, hybridGenes, speciesGenes, likesOf, mood, fits, valid, stepDone,
-    MINI, miniPays,
+    MINI, miniPays, Things,
     PEOPLE, SPOTS, DRIFTS, VISITORS, FAMILIES, REPLIES, letterText, huntView, tourView,
     LV, living: liv,
     GIFT, PHOTO, SAVE_FIELDS, PET_FIELDS, cleanText, thing, canGive, spare, visitView, snap, photoState };

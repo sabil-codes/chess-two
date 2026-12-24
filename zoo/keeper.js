@@ -4,7 +4,8 @@
 //   ZooKeeper.draw(g, x, y, {dir, moving, step, t, pose, genes, outfit})   the keeper with their feet at x, y (yard pixels)
 //   ZooKeeper.frame(dir, key, opts)                                        one still picture (44 x 32, feet at ZooKeeper.AX, AY)
 // dir: down, up, left, right. pose: null, 'baby', 'can', 'bottle'. genes: the animal held (for 'baby' and 'bottle').
-// outfit: colours to change, by letter (see INK), for the wardrobe.
+// outfit: colours to change, by letter (see INK), or a whole one from the wardrobe (zoo/things-art.js outfit): {key, ink, print,
+// collar, long, boot, hat}. K.wearing: the one worn everywhere, by every pose, when the caller names none.
 (function (root){
   'use strict';
   const K = {}, W = 44, H = 32, AX = 22, AY = 30; // the feet stand on row AY - 1
@@ -126,8 +127,9 @@
   function make(dir, key, o){
     o = o || {};
     const c = document.createElement('canvas'); c.width = W; c.height = H;
-    const g = c.getContext('2d'), ink = Object.assign({}, INK, o.outfit || {});
-    const put = (rows, x, y, tilt) => rows.forEach((row, j) => { for (let i = 0; i < row.length; i++){ const ch = row[i]; if (ch !== '.' && ink[ch]){ g.fillStyle = ink[ch]; g.fillRect(x + i, y + j + (tilt ? Math.floor((i - 4) * tilt) : 0), 1, 1); } } });
+    const g = c.getContext('2d'), fit = o.outfit || {}, ink = Object.assign({}, INK, fit.ink || (fit.key ? {} : fit));
+    const put = (rows, x, y, tilt) => rows.forEach((row, j) => { for (let i = 0; i < row.length; i++){ const ch = row[i]; if (ch !== '.' && ink[ch]){ g.fillStyle = fit.print && (ch === 'j' || ch === 'J' || ch === 'k') && fit.print(i, j, ch) || ink[ch]; g.fillRect(x + i, y + j + (tilt ? Math.floor((i - 4) * tilt) : 0), 1, 1); } } });
+    const put2 = (rows, from, to, cols, x, y) => { for (let j = from; j < to; j++) [...rows[j]].forEach((ch, i) => { if (cols[ch]){ g.fillStyle = cols[ch]; g.fillRect(x + i, y + j, 1, 1); } }); };
     const left = dir === 'left', side = left || dir === 'right', d = side ? 'side' : dir === 'up' ? 'up' : 'down';
     const walk = typeof key === 'number' ? key & 3 : -1, passing = walk === 1 || walk === 3;
     const top = AY - 24 + (passing ? -1 : key === 'breath' ? 1 : 0), by = top + 12, x0 = AX - 8, ux = x0 + (o.lean || 0);
@@ -138,14 +140,18 @@
       const legs = LEGS[side ? 'side' : 'front'][walk < 0 ? 'stand' : walk];
       if (passing) put([legs[0]], x0, AY - 7);
       put(legs, x0, AY - 6);
+      if (fit.boot) put2(legs, 3, 5, { l: fit.boot[0], L: fit.boot[1] }, x0, AY - 6); // the wardrobe: boots up the leg
+      if (fit.long) put2(legs, 0, 1, { l: ink.j, L: ink.J }, x0, AY - 6); // and coats over the hips
       if (d === 'up' && pose) hands(true);
       put(BODY[d], ux + 2, side ? by - 1 : by);
+      if (fit.collar) put2(BODY[d], 0, d === 'up' ? 2 : 1, { k: fit.collar }, ux + 2, side ? by - 1 : by);
       if (!side){
         if (pose !== 'baby' && pose !== 'nurse') put(walk === 0 ? ARM.fore : ARM.hang, ux + 1, by + 1);
         if (!pose) put(flip(walk === 2 ? ARM.fore : ARM.hang), ux + 11, by + 1);
       }
       const head = HEAD[d].slice(), shut = o.blink && SHUT[d]; if (shut) for (const r in shut) head[r] = shut[r];
       put(head.slice(0, 12), ux, top); put(head.slice(12), ux + (o.tips || 0), top + 12);
+      if (fit.hat){ const h = fit.hat[d] || fit.hat.any; Object.assign(ink, fit.hat.ink); put(h.rows, ux + h.dx, top + h.dy); Object.assign(ink, INK, fit.ink); }
     }
     if (over){
       if (side && !pose) put(walk === 0 ? ARM.sideF : walk === 2 ? ARM.sideB : ARM.side, x0 + (walk === 0 ? 6 : walk === 2 ? 2 : 5), by + 1);
@@ -170,7 +176,7 @@
   const kept = new Map();
   K.frame = function (dir, key, o){
     o = o || {};
-    const id = [dir, key, o.pose || '', o.blink ? 1 : 0, o.lean || 0, o.tips || 0, o.pour ? 1 : 0, o.part || '', o.outfit ? JSON.stringify(o.outfit) : ''].join('|');
+    const id = [dir, key, o.pose || '', o.blink ? 1 : 0, o.lean || 0, o.tips || 0, o.pour ? 1 : 0, o.part || '', o.outfit ? o.outfit.key || JSON.stringify(o.outfit) : ''].join('|');
     let c = kept.get(id);
     if (!c){ c = make(dir, key, o); if (kept.size > 600) kept.clear(); kept.set(id, c); }
     return c;
@@ -189,7 +195,7 @@
     const dir = o.dir || 'down', m = K.moment(o), art = o.art || (root && root.ZooArt), baby = o.genes && art && art.animal;
     let pose = o.pose || null; if (pose === 'bottle' && baby) pose = 'nurse'; else if (pose === 'baby' && !baby) pose = null;
     const px = Math.round(x) - AX, py = Math.round(y) - AY + 1, pour = pose === 'can' && !o.moving && (o.t || 0) % 3 > 0.7;
-    const f = part => K.frame(dir, m.key, { pose, blink: m.blink, lean: m.lean, tips: m.tips, pour, part, outfit: o.outfit });
+    const f = part => K.frame(dir, m.key, { pose, blink: m.blink, lean: m.lean, tips: m.tips, pour, part, outfit: o.outfit !== undefined ? o.outfit : K.wearing });
     if (pose !== 'baby' && pose !== 'nurse') g.drawImage(f(''), px, py);
     else {
       const lift = m.key === 1 || m.key === 3 ? -1 : m.key === 'breath' ? 1 : 0, s = 17, sgn = dir === 'left' ? -1 : 1;
@@ -208,8 +214,8 @@
   };
   // the old way to ask for the keeper (sprites.js: 16 x 24, step 0 to 2), still used by the cutscenes, in the new drawing
   if (root && root.ZooArt && root.document) root.ZooArt.keeper = function (dir, step){
-    const id = 'old|' + dir + '|' + (step || 0); let c = kept.get(id);
-    if (!c){ c = document.createElement('canvas'); c.width = 16; c.height = 24; c.getContext('2d').drawImage(K.frame(dir || 'down', !step ? 'stand' : step === 1 ? 0 : 2), 8 - AX, 24 - AY); kept.set(id, c); }
+    const id = 'old|' + dir + '|' + (step || 0) + '|' + (K.wearing ? K.wearing.key : ''); let c = kept.get(id);
+    if (!c){ c = document.createElement('canvas'); c.width = 16; c.height = 24; c.getContext('2d').drawImage(K.frame(dir || 'down', !step ? 'stand' : step === 1 ? 0 : 2, { outfit: K.wearing }), 8 - AX, 24 - AY); kept.set(id, c); }
     return c;
   };
   K.INK = INK; K.AX = AX; K.AY = AY; K.W = W; K.H = H;

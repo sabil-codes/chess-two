@@ -32,7 +32,7 @@
 
   const loaded = new Map(); // file -> Image
   function dress(canvas, genes, stage, size, wilt){
-    if (wilt || size < 100) return canvas;
+    if (wilt || size < 100 || genes.wear) return canvas; // dressed up: the pixel sprite, which shows the hat
     const file = fileOf(genes, stage); if (!file) return canvas;
     let img = loaded.get(file);
     if (!img){ img = new root.Image(); img.src = '/zoo/art/' + file; loaded.set(file, img); if (loaded.size > 60) loaded.delete(loaded.keys().next().value); }
