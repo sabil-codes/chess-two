@@ -50,12 +50,12 @@ test('the story page offers it and loads nothing of it by itself', () => {
 
 // the player, in a page made of cardboard
 function page(opts){
-  const heard = {}, made = [], el = tag => ({ tag, tagName: tag.toUpperCase(), style: {}, attrs: {}, kids: [], className: '', clientWidth: 1000, clientHeight: 560, setAttribute(k, v){ this.attrs[k] = v; }, appendChild(e){ this.kids.push(e); return e; }, remove(){ this.gone = true; }, contains(){ return true; }, focus(){}, addEventListener(t, f){ (this.on || (this.on = {}))[t] = f; }, getContext: () => fakeCanvas(1, 1, { n: 0 }).getContext(),
+  const heard = {}, made = [], el = tag => ({ tag, tagName: tag.toUpperCase(), style: {}, attrs: {}, kids: [], className: '', clientWidth: opts.cw || 1000, clientHeight: opts.ch || 560, setAttribute(k, v){ this.attrs[k] = v; }, appendChild(e){ this.kids.push(e); return e; }, remove(){ this.gone = true; }, contains(){ return true; }, focus(){}, addEventListener(t, f){ (this.on || (this.on = {}))[t] = f; }, getContext: () => fakeCanvas(1, 1, { n: 0 }).getContext(),
     get classList(){ const e = this, has = c => e.className.split(' ').includes(c); return { contains: has, add(c){ if (!has(c)) e.className += ' ' + c; }, remove(c){ e.className = e.className.split(' ').filter(x => x !== c).join(' '); }, toggle(c){ has(c) ? this.remove(c) : this.add(c); } }; } });
   let clock = 0; const rafs = [], store = {}; class Audio { constructor(src){ this.src = src; this.paused = true; this.currentTime = 0; this.volume = 1; made.push(this); } play(){ this.paused = false; return Promise.resolve(); } pause(){ this.paused = true; } removeAttribute(){} load(){} }
   class Image { constructor(){ this.width = 2048; this.height = 1152; } set src(v){ this.url = v; queueMicrotask(() => this.onload()); } }
   const doc = { head: el('head'), body: el('body'), activeElement: null, hidden: false, createElement: el, getElementById: () => null, contains: () => false, addEventListener(){}, removeEventListener(){} };
-  const sfx = { m: !!opts.muted, muted(){ return this.m; }, toggle(){ this.m = !this.m; } }, w = { document: doc, Audio, Image, devicePixelRatio: 1, performance: { now: () => clock }, matchMedia: () => ({ matches: !!opts.reduce }), C2LITE: opts.lite, requestAnimationFrame: f => rafs.push(f), addEventListener(t, f){ heard[t] = f; }, removeEventListener(){}, SqHomecomingFilm: F, SquarelessSfx: sfx, SquarelessMusic: { on: () => opts.music !== false, volume: () => .6, hush(h){ this.hushed = h; } } };
+  const sfx = { m: !!opts.muted, muted(){ return this.m; }, toggle(){ this.m = !this.m; } }, w = { document: doc, Audio, Image, devicePixelRatio: opts.dpr || 1, performance: { now: () => clock }, matchMedia: () => ({ matches: !!opts.reduce }), C2LITE: opts.lite, requestAnimationFrame: f => rafs.push(f), addEventListener(t, f){ heard[t] = f; }, removeEventListener(){}, SqHomecomingFilm: F, SquarelessSfx: sfx, RegularChess: opts.chess ? require('../engine/chess.js') : undefined, RegularChessAI: opts.chess ? require('../engine/chess-ai.js') : undefined, SquarelessMusic: { on: () => opts.music !== false, volume: () => .6, hush(h){ this.hushed = h; } } };
   w.window = w; vm.runInNewContext(fs.readFileSync(path.join(DIR, 'player.js'), 'utf8'), Object.assign(w, { localStorage: { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; } }, setTimeout: () => 0, clearTimeout(){}, Promise, console }));
   return { w, heard, made, doc, step(s, ms = 50){ for (let i = 0; i < s * 1000 / ms; i++){ clock += ms; rafs.splice(0).forEach(f => f()); } } };
 }
@@ -81,4 +81,33 @@ test('new recordings of any length find their place, and one that cannot fit is 
     G.LINES.forEach((l, i) => { const n = G.LINES[i + 1]; assert.equal(l.text, F.LINES[i].text); assert.ok(!n || l.t + l.d <= n.t, l.id + ' runs into the next line'); }); assert.ok(at('h1').t + at('h1').d <= 46.45 && at('g3').t + at('g3').d <= 90.75 && at('h9').t + at('h9').d < at('g2').t); assert.ok(G.TURN >= at('h11').t + at('h11').d && G.TURN + 1.9 <= at('g5').t); assert.ok(Math.abs(G.MOUTH.h11.length / 12 - at('h11').d) < .2);
     r = run(id => id === 'h11' ? 3 : 1); assert.equal(r.status, 2); assert.match(r.stderr, /smothered mate.*too long/);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+test('a big sharp screen on a quick computer gets the 1440p film, and gives it up again when it cannot keep up', async () => {
+  const p = page({ cw: 1600, ch: 1000, dpr: 2 }); p.w.SqHomecoming.play(); await settle(); p.step(1);
+  const cv = () => p.made.length >= 0 && p.doc.body.kids.find(k => k.tag === 'section').kids.find(k => k.tag === 'canvas');
+  assert.ok(cv().width * cv().height > 3.0e6, 'more than 1080p: ' + cv().width + 'x' + cv().height);
+  p.step(8, 40); assert.ok(cv().width * cv().height <= 2.4e6, 'twenty-five pictures a second: back to 1080p first'); assert.equal(p.w.SqHomecoming.mode, 'film');
+  const q = page({}); q.w.SqHomecoming.play(); await settle(); q.step(1); const c2 = q.doc.body.kids.find(k => k.tag === 'section').kids.find(k => k.tag === 'canvas'); assert.ok(c2.width <= 1000, 'a small screen draws no more pixels than it has');
+});
+
+// the game in the sky: the film stops before the queen moves, the board is the player's, and the film goes on with the position it was left in
+function box(p){ return p.doc.body.kids.find(k => k.tag === 'section'); }
+function touch(p, f, r){ const E = F.create({ images: {}, canvas: (w, h) => fakeCanvas(w, h, { n: 0 }) }), at = E.where(1000, 560, f, r); box(p).on.pointerup({ clientX: at.x, clientY: at.y, target: {} }); }
+test('the sky becomes a game: the smothered mate can be played, and the film goes on as she asks her question', async () => {
+  const p = page({ chess: true }); p.w.SqHomecoming.play(); await settle(); p.step(F.PLAY.at + .3);
+  assert.equal(p.w.SqHomecoming.second, F.PLAY.at, 'the film holds still while you play'); assert.ok(p.made.every(a => a.paused), 'and so does its sound');
+  p.step(2); touch(p, 3, 4); touch(p, 7, 8); p.step(3);                     // 1. Qg8+ Rxg8, the only move Maya has
+  touch(p, 8, 6); touch(p, 6, 7); p.step(4);                                // 2. Nf7#
+  assert.ok(p.w.SqHomecoming.second >= F.PLAY.back, 'after the mate the film goes on, from just before her next line: ' + p.w.SqHomecoming.second);
+  assert.ok(p.w.SqHomecoming.second < F.PLAY.back + 2); assert.ok(p.made.every(a => !a.paused), 'with its sound');
+  p.step(F.DUR); assert.equal(p.w.SqHomecoming.playing(), false, 'and ends by itself');
+});
+test('the game: any legal move, Maya answers, and "Back to her" or doing nothing hands it back to the film', async () => {
+  let p = page({ chess: true }); p.w.SqHomecoming.play(); await settle(); p.step(F.PLAY.at + 2.5); touch(p, 7, 2); touch(p, 7, 4); p.step(3);   // g4, not the mate
+  touch(p, 8, 8); assert.equal(p.w.SqHomecoming.second, F.PLAY.at, 'Black\'s pieces are not yours to move: the film is still waiting');
+  const back = box(p).kids.find(k => k.tag === 'div').kids.find(k => k.attrs['data-homecoming'] === 'back'); assert.equal(back.hidden, false); back.onclick(); p.step(1);
+  assert.ok(p.w.SqHomecoming.second >= F.PLAY.back, 'Back to her'); assert.equal(back.hidden, true);
+  p = page({ chess: true }); p.w.SqHomecoming.play(); await settle(); p.step(F.PLAY.at + 2 + F.PLAY.idle + 1);
+  assert.ok(p.w.SqHomecoming.second > F.PLAY.at && p.w.SqHomecoming.second < F.PLAY.at + 3, 'left alone, the film plays its own mate: ' + p.w.SqHomecoming.second);
+  p = page({}); p.w.SqHomecoming.play(); await settle(); p.step(F.PLAY.at + 2); assert.ok(p.w.SqHomecoming.second > F.PLAY.at + 1, 'without the rules of chess loaded, the film simply plays on');
 });
