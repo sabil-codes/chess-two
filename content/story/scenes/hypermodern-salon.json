@@ -97,7 +97,7 @@
         },
         {
           "who": "reti",
-          "text": "I forgot my opening. But my pieces are everywhere. My keys are nowhere."
+          "text": "My pieces are everywhere. My keys are nowhere. I have checked the suitcase twice."
         }
       ]
     },
@@ -116,7 +116,7 @@
         },
         {
           "who": "player",
-          "text": "Is that a book about you?"
+          "text": "And the book under your arm? Is it about you?"
         },
         {
           "who": "nimzowitsch",
@@ -131,7 +131,7 @@
       "lines": [
         {
           "who": "narrator",
-          "text": "A sharply dressed man in a diplomatic suit is signing papers while staring at the board."
+          "text": "A sharply dressed diplomat is signing papers without once looking away from the board."
         },
         {
           "who": "capablanca",
@@ -166,7 +166,7 @@
         },
         {
           "who": "alekhine",
-          "text": "Chess is always calm. I am the one calculating fifteen moves ahead."
+          "text": "The cat is always calm. I am the one calculating fifteen moves ahead."
         }
       ]
     },

@@ -35,7 +35,7 @@
     "captured": ["This is not how the theory goes. I must consult my book.", "You are playing without principles. How unfortunate."],
     "check": ["Check! The position demands it!", "Check! Your king is violating positional doctrine."],
     "win": ["As my theory predicted. I told you so.", "Correct positional play always prevails. I am glad to be proven right."],
-    "lose": ["This game was not played according to the theory. I demand a recount.", "I shall write a paper about what went wrong."],
+    "lose": ["This game was not played according to the theory. It does not count.", "I shall write a paper about what went wrong."],
     "idle": [
       "Every move must be justified. I am justifying this one. And this one. And this one.",
       "You are playing too fast. Positional play requires thought. And a book."

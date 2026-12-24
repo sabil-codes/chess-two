@@ -32,10 +32,10 @@
       "I have my book, you have your pieces. Let us see who listens.",
       "Chess, like love and music, can make people happy. Provided you follow the rules."
     ],
-    "capture": ["That piece had no business being there. See page forty-two.", "Removed. As it should have been according to principle."],
+    "capture": ["That piece had no business being there. See page forty-two.", "Removed, as principle demands."],
     "captured": ["This is not in the textbook! Page one hundred and three!", "I must note this irregularity for my next book."],
     "check": ["Check. Your king is in a position I have not approved.", "Check. Please review the proper placement of monarchs."],
-    "win": ["A textbook victory. Page one, paragraph one.", "As I always say: chess, like love and music, makes people happy. Especially when I win."],
+    "win": ["A textbook victory. Page one, paragraph one.", "A proper win, played by the rules. Now I am very happy."],
     "lose": ["I shall write a supplement to the book about this.", "One does not lose to informal play. Ever."],
     "idle": [
       "You are thinking. Good. Proper thinking is the first rule.",

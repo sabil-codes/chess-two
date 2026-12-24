@@ -216,6 +216,7 @@
     return c.startRendering ? await new Promise((ok, bad) => { c.oncomplete = e => ok(e.renderedBuffer); const p = c.startRendering(); if (p && p.then) p.then(ok, bad); }) : null;
   }
   function beep(c, out, q, t){ // the recordings are missing: a soft low tone or two
+    return; // (Dec 23) no synthetic tones in clips any more: a sound without a recording stays silent
     const tone = (a, b, d, type, v, at) => { const o = c.createOscillator(), g = c.createGain(), T = t + (at || 0); o.type = type; o.frequency.setValueAtTime(a, T); o.frequency.exponentialRampToValueAtTime(b, T + d); g.gain.setValueAtTime(v * q.k, T); g.gain.exponentialRampToValueAtTime(.001, T + d); o.connect(g); g.connect(out); o.start(T); o.stop(T + d + .02); };
     if (q.name === 'whoosh' || q.name === 'dash') tone(150, 130, .22, 'sine', .06); else if (q.name === 'capture' || q.name === 'hit' || q.name === 'checkmate'){ tone(120, 50, .3, 'sine', .35); } else [147, 220, 294].forEach((f, i) => tone(f, f, .5, 'sine', .1, i * .1));
   }

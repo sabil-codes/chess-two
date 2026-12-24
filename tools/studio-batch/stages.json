@@ -1,0 +1,47 @@
+{
+ "about": "Imagination Studio stages that tools/scene-audio/mac-batch.py runs for this branch (its docstring has the format). The homecoming film first, since it is the one most heard.",
+ "stages": [
+  {
+   "name": "Homecoming film voices",
+   "script": "tools/scene-audio/film_voices_stage.py",
+   "args": [
+    "homecoming"
+   ],
+   "env": {
+    "HOMECOMING_COUNT": "6"
+   },
+   "minutes": 60,
+   "branch": [
+    "duet-b/prologue",
+    "duet-b/scene-audio"
+   ]
+  },
+  {
+   "name": "Homecoming night air, to the new line times",
+   "script": "tools/scene-audio/air_stage.py",
+   "args": [],
+   "minutes": 1
+  },
+  {
+   "name": "Character voices (story mode, rivals, Pada, narrator)",
+   "script": "tools/scene-audio/voices_stage.py",
+   "args": [
+    "all"
+   ],
+   "minutes": 300
+  },
+  {
+   "name": "Origins film voices",
+   "script": "tools/scene-audio/film_voices_stage.py",
+   "args": [
+    "origins"
+   ],
+   "env": {},
+   "minutes": 60,
+   "branch": [
+    "duet-b/history-scenes",
+    "duet-b/scene-audio"
+   ]
+  }
+ ]
+}

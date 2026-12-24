@@ -45,6 +45,9 @@ SOUNDS = {
  'notify': (lambda: keys([(0, 'D4'), (.2, 'G4'), (.4, 'D4')], 1.6, .45), EVENT + 1), 'turn': (lambda: keys([(0, 'G3')], .8, .3), EVENT - 3),
 }
 
+# (Dec 23) taken off the site at Yasseen's ask (cheap-sounding jingles and swooshes); site/sfx.js OFF lists them too
+REMOVED = {'boing', 'sus', 'drum', 'coin', 'powerup', 'intro', 'whoosh'}
+
 def ear(x):
     """-> loudness of its loudest 50 ms as the ear weighs it (dB), middle of its energy (Hz), share above 2 kHz"""
     n = max(len(x), SR // 2) * 2; X = np.fft.rfft(x, n); f = np.fft.rfftfreq(n, 1 / SR); q = np.maximum(f, 1.) ** 2
@@ -54,6 +57,7 @@ def ear(x):
 def main():
     global piano; piano = calm.Piano(sys.argv[1]); d = os.path.join(ROOT, 'site', 'sounds'); have = {}
     for name, (make, want) in SOUNDS.items():
+        if name in REMOVED: continue
         x = np.asarray(make()); x = x * 10 ** ((want - ear(x)[0]) / 20); x = x * min(1, .7 / np.abs(x).max()); m = min(400, len(x) // 4); x[-m:] *= np.linspace(1, 0, m)
         loud, mid, hi = ear(x); print(f'  {name:10s} {len(x) / SR:4.2f} s  {loud:6.1f} dB  middle {mid:4.0f} Hz  above 2 kHz {hi * 100:.1f}%')
         if hi > .06 or mid > 900: sys.exit(name + ' is too sharp')

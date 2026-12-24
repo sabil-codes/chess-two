@@ -3,7 +3,7 @@
   "about": "Kind, funny consolation lines after a loss that make the player want a rematch. 140 characters at most.",
   "target": 30,
   "bits": [
-    {"id": "defeat-001", "text": "Even grandmasters once thought the knight moved like a taxi."},
+    {"id": "defeat-001", "text": "Even grandmasters once had to ask how the knight moves."},
     {"id": "defeat-002", "text": "Your rook was just taking a very dramatic nap on that square."},
     {"id": "defeat-003", "text": "That was not a blunder. It was a bold artistic choice."},
     {"id": "defeat-004", "text": "The queen did not leave you. She just wanted some space."},
@@ -20,7 +20,7 @@
     {"id": "defeat-015", "text": "Your strategy was so advanced, even the pieces needed a map."},
     {"id": "defeat-016", "text": "That was not a lost game. It was a learning experience with extra steps."},
     {"id": "defeat-017", "text": "Your rook was practicing its long-range stare. It got distracted."},
-    {"id": "defeat-018", "text": "The bishop went en passant and never came back. Happens to the best."},
+    {"id": "defeat-018", "text": "Your pawn tried en passant on a pawn that was never there. Happens to the best."},
     {"id": "defeat-019", "text": "You played so fast, the opponent needed a moment to process it."},
     {"id": "defeat-020", "text": "Your pawn promotion was a solo act. The rest of the team was still arriving."},
     {"id": "defeat-021", "text": "That fork was so fancy, even the knights needed a moment to figure it out."},

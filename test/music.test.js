@@ -21,12 +21,14 @@ test('every theme has its pieces, every piece its file, and nothing lies about u
 
 test('every sound effect has its file and a stand-in, and the pages ask only for sounds that exist', () => {
   const rec = load('sounds/index.js').SquarelessSounds, sfx = load('sfx.js').SquarelessSfx;
-  assert.deepEqual(Object.keys(rec).sort(), [...sfx.SOUNDS].sort());
+  const takes = Object.keys(rec).filter(n => /-\d+$/.test(n));   // (Dec 23) move-2, move-3 ...: more takes of a sound (tools/scene-audio/foley.py)
+  for (const n of takes) assert.ok(sfx.SOUNDS.includes(n.replace(/-\d+$/, '')), n + ' is a take of a known sound');
+  assert.deepEqual(Object.keys(rec).filter(n => !takes.includes(n)).sort(), [...sfx.SOUNDS].filter(n => !sfx.OFF.includes(n)).sort());   // (Dec 23) the sounds taken off have no file
   for (const [n, ext] of Object.entries(rec)) onDisk('sounds', n + '.' + ext);
   const pages = [path.join(__dirname, '..', 'chess-two', 'index.html'), ...fs.readdirSync(SITE).filter(f => /\.(js|html)$/.test(f)).map(f => path.join(SITE, f)), ...fs.readdirSync(path.join(SITE, 'story')).filter(f => /\.js$/.test(f)).map(f => path.join(SITE, 'story', f))];
-  let n = 0; for (const f of pages) for (const m of fs.readFileSync(f, 'utf8').matchAll(/(?:\bSFX|\bsfx|SquarelessSfx\.play|\bsound)\('([a-z]+)'/g)){ if (f.endsWith('index.html') && m[0].startsWith('sfx(')) continue; n++; assert.ok(rec[m[1]], path.basename(f) + ' plays ' + m[1]); }
+  let n = 0; for (const f of pages) for (const m of fs.readFileSync(f, 'utf8').matchAll(/(?:\bSFX|\bsfx|SquarelessSfx\.play|\bsound)\('([a-z]+)'/g)){ if (f.endsWith('index.html') && m[0].startsWith('sfx(')) continue; n++; assert.ok(rec[m[1]] || sfx.OFF.includes(m[1]), path.basename(f) + ' plays ' + m[1]); }
   assert.ok(n > 25);
-  const rule = fs.readFileSync(pages[0], 'utf8').match(/RULE_SOUND = \{(.*?)\};/)[1]; for (const m of rule.matchAll(/\['([a-z]+)'/g)) assert.ok(rec[m[1]], m[1]);
+  const rule = fs.readFileSync(pages[0], 'utf8').match(/RULE_SOUND = \{(.*?)\};/)[1]; for (const m of rule.matchAll(/\['([a-z]+)'/g)) assert.ok(rec[m[1]] || sfx.OFF.includes(m[1]), m[1]);
 });
 
 test('no page makes a buzz, a square wave or a high tone of its own', () => {

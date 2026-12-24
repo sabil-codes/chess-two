@@ -22,7 +22,7 @@
   function levels(c){
     var X = root.SquarelessSfx, M = root.SquarelessMusic, V = root.SquarelessVoices, off = !!(X && X.muted && X.muted());
     var m = off || M && M.on && !M.on() ? 0 : Math.min(1, Math.pow(M && M.volume ? M.volume() : .6, 1.6) * 2), v = off || V && V.on && !V.on() ? 0 : Math.min(1, (V && V.volume ? V.volume() : .7) * 1.25);
-    [[c.music, m], [c.voices, v]].forEach(function(a){ a[0].volume = a[1]; a[0].muted = !c.started || a[1] <= 0; });
+    [[c.music, m], [c.voices, v], [c.air, m * .8]].forEach(function(a){ a[0].volume = a[1]; a[0].muted = !c.started || a[1] <= 0; });
     c.sound.textContent = off ? 'Sound off' : 'Sound on'; c.sound.setAttribute('aria-pressed', String(!off));
   }
   function load(c){
@@ -39,9 +39,9 @@
   }
   var now = function(){ return root.performance.now() / 1000; };
   function time(c){ return !c.started ? 0 : c.g && c.g.on ? F.PLAY.at : c.paused ? c.at : c.at + now() - c.from; }
-  function hold(c, p){ if (c.paused === p || !c.started) return; if (p){ c.at = time(c); c.paused = true; c.music.pause(); c.voices.pause(); } else { c.paused = false; c.w0 = 0; c.from = now(); sync(c, true); } }
+  function hold(c, p){ if (c.paused === p || !c.started) return; if (p){ c.at = time(c); c.paused = true; c.music.pause(); c.voices.pause(); c.air.pause(); } else { c.paused = false; c.w0 = 0; c.from = now(); sync(c, true); } }
   // the pictures lead and the sound follows; a browser that would not start the sound yet is asked again after the next tap
-  function sync(c, hard){ if (!c.started || c.paused || c.g && c.g.on) return; var t = time(c); [c.music, c.voices].forEach(function(a){ if (a.ended || t > F.DUR - .2) return; if (a.paused){ var p = a.play(); if (p && p.catch) p.catch(function(){}); } if (hard || Math.abs(a.currentTime - t) > .22) try { a.currentTime = t; } catch (e) {} }); }
+  function sync(c, hard){ if (!c.started || c.paused || c.g && c.g.on) return; var t = time(c); [c.music, c.voices, c.air].forEach(function(a){ if (a.ended || t > F.DUR - .2) return; if (a.paused){ var p = a.play(); if (p && p.catch) p.catch(function(){}); } if (hard || Math.abs(a.currentTime - t) > .22) try { a.currentTime = t; } catch (e) {} }); }
   function words(c, t){ if (c.g && c.g.on) return; var w = F.caption(t), s = w ? w.text : ''; if (s !== c.said){ c.said = s; c.cap.textContent = s; c.cap.className = w && w.who === 'her' && t > F.POV && t < 90 ? 'off' : ''; } c.cap.style.opacity = w ? w.a.toFixed(2) : 0; }
   function held(c){ c.still = true; c.shown = -1; c.box.classList.add('still'); }
   // before the first picture: three moments drawn on the spare canvas and read back, so the time is the real one. A computer that needs
@@ -134,7 +134,7 @@
     c.vis = function(){ if (D.hidden){ c.was = c.paused; hold(c, true); } else if (!c.was) hold(c, false); }; D.addEventListener('visibilitychange', c.vis);
     c.lev = function(){ if (c === cur) levels(c); }; root.addEventListener('squareless-audio', c.lev);
     // the sound has to be started by the same tap that opened the film, so it starts silent here and is rewound at the first picture
-    c.music = new root.Audio('/homecoming/music.mp3'); c.voices = new root.Audio('/homecoming/' + F.VOICES); [c.music, c.voices].forEach(function(a){ a.preload = 'auto'; a.muted = true; var p = a.play(); if (p && p.catch) p.catch(function(){}); });
+    c.music = new root.Audio('/homecoming/music.mp3'); c.voices = new root.Audio('/homecoming/' + F.VOICES); c.air = new root.Audio('/scene-audio/homecoming-night.mp3'); [c.music, c.voices, c.air].forEach(function(a){ a.preload = 'auto'; a.muted = true; var p = a.play(); if (p && p.catch) p.catch(function(){}); });
     if (!o.noGame) engine(c);
     try { root.SquarelessMusic.hush(true); } catch (e) {} try { root.SquarelessVoices.stop(); } catch (e) {}
     D.body.classList.add('hc-on'); D.body.appendChild(b); levels(c); show(c); b.focus({ preventScroll: true });
@@ -144,7 +144,7 @@
     });
   }
   function stop(skipped){
-    var c = cur; if (!c) return; cur = null; clearTimeout(c.hide); [c.music, c.voices].forEach(function(a){ try { a.pause(); a.removeAttribute('src'); a.load(); } catch (e) {} });
+    var c = cur; if (!c) return; cur = null; clearTimeout(c.hide); [c.music, c.voices, c.air].forEach(function(a){ try { a.pause(); a.removeAttribute('src'); a.load(); } catch (e) {} });
     root.removeEventListener('keydown', c.key, true); D.removeEventListener('visibilitychange', c.vis); root.removeEventListener('squareless-audio', c.lev); c.box.remove(); D.body.classList.remove('hc-on');
     try { root.SquarelessMusic.hush(false); } catch (e) {} put('squareless-film-homecoming', '1'); if (c.back && c.back.focus && D.contains(c.back)) c.back.focus({ preventScroll: true }); if (c.o.onDone) c.o.onDone(!!skipped);
   }

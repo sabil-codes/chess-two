@@ -16,7 +16,7 @@
         },
         {
           "who": "narrator",
-          "text": "A smoky café in the 1840s. Gentlemen sip tea and sacrifice queens for breakfast.",
+          "text": "A smoky café in the eighteen-forties. Gentlemen sip tea and sacrifice queens for breakfast.",
           "cam": "orbit"
         },
         {
@@ -50,7 +50,7 @@
         },
         {
           "who": "staunton",
-          "text": "Of course you do. My face is on every set in the world. Now, shall we begin?"
+          "text": "Of course you do. I signed the boxes myself. Every one. Now, shall we begin?"
         },
         {
           "who": "player",
@@ -73,11 +73,11 @@
         },
         {
           "who": "anderssen",
-          "text": "Let us solve this game like a beautiful equation."
+          "text": "Let us turn this board into a beautiful equation."
         },
         {
           "who": "player",
-          "text": "Is that a wooden abacus?"
+          "text": "Is that algebra on your napkin?"
         },
         {
           "who": "anderssen",
@@ -197,7 +197,7 @@
         },
         {
           "who": "steinitz",
-          "text": "You will follow the correct way. Every move must be justified. Starting with this pawn."
+          "text": "Try? Every move must be justified. Starting with this pawn."
         }
       ]
     },
@@ -209,7 +209,7 @@
       "lines": [
         {
           "who": "narrator",
-          "text": "The smoke clears from the Romantic Cafe. Six opponents defeated, one lesson learned.",
+          "text": "The smoke clears from the Romantic Cafe. Six opponents, and every one of them attacked.",
           "cam": "orbit"
         },
         {

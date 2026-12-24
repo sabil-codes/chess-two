@@ -33,7 +33,7 @@
       "I have already thought of the opening. The middlegame will surprise us both.",
       "Shall we make art, or shall we make moves? Both work."
     ],
-    "capture": ["A sacrifice, but a beautiful one! You are welcome.", "That piece is now free. It chose to leave."],
+    "capture": ["Was that a sacrifice? If so, a beautiful one. Thank you!", "That piece is now free. It chose to leave."],
     "captured": ["I am not lost, I am... being reinterpreted.", "Even captured pieces deserve a standing ovation."],
     "check": ["Check! Your king is now the subject of a portrait.", "Check! I hope you like improvisation."],
     "win": ["We have made something wonderful together. I suppose I won.", "Victory! Or at least a very convincing draft."],

@@ -27,12 +27,12 @@
   "style": { "aggression": 0.6, "caution": 0.3, "trickery": 0.8, "favourite_piece": "n" },
   "lines": {
     "start": [
-      "I open with a6. Yes, really. No, I will not explain. Watch this.",
+      "I open with a-six. Yes, really. No, I will not explain. Watch this.",
       "You brought your theory? I brought a joke. Let us see which wins.",
-      "I have a plan. It involves a6 and possibly laughter."
+      "I have a plan. It involves a-six and possibly laughter."
     ],
     "capture": ["Got you! One small step at a time.", "Taken! Was that clever or cheeky? Both!"],
-    "captured": ["Ouch. That was not a6. That was... not good.", "Well spotted. That was going to be such a good joke."],
+    "captured": ["Ouch. That was not a-six. That was... not good.", "Well spotted. That was going to be such a good joke."],
     "check": ["Check! Even an odd move has a point.", "Check! Your king looks confused. Good."],
     "win": ["I won, with a6! Odd is not the same as bad.", "A good game. Nobody will believe how it started."],
     "lose": ["I lost. But did you see how funny my opening was? That counts for something.", "Defeat! But what a joke it was. I am proud."],
@@ -40,7 +40,7 @@
       "The book says nothing about this position. I like that.",
       "The board is quiet. I am going to tell it a joke. It will not laugh."
     ],
-    "catchphrase": ["A6!", "Cheeky move!"]
+    "catchphrase": ["A-six!", "Cheeky move!"]
   },
   "unlock": {
     "type": "emote",

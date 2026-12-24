@@ -33,9 +33,9 @@
       "Shall we shake hands? I find it helps the mood."
     ],
     "capture": ["How unfortunate. Let us make up for it with a draw.", "A capture? How exciting. Shall we equalise?"],
-    "captured": ["Oh dear. How very unfortunate. Perhaps a draw would be nicer?", "I suppose I must accept this. But the draw remains on the table."],
+    "captured": ["Oh dear. Perhaps a draw would be kinder to us both?", "I suppose I must accept this. But the draw remains on the table."],
     "check": ["Check. But please do not worry, I have a draw in mind.", "Check. A temporary inconvenience before our peaceful conclusion."],
-    "win": ["What a surprise! I suppose I shall celebrate with a draw offer.", "A victory! How unusual. I shall now offer you a draw."],
+    "win": ["What a surprise! I suppose I shall celebrate with a draw offer.", "A victory! How unusual. I do hope you are not upset."],
     "lose": ["Ah. A loss. How very... educational. Shall we draw next time?", "I suppose the draw was meant to be. A fine, gentlemanly result."],
     "idle": [
       "I am thinking. Or perhaps I am just admiring the symmetry.",

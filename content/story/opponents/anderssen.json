@@ -32,8 +32,8 @@
       "I have already calculated the sacrifices. You just need to move.",
       "Mathematics and chess: both require the courage to give things up."
     ],
-    "capture": ["That was a variable. Now it is zero.", "A small sacrifice for a large proof."],
-    "captured": ["I am not lost. I am experimenting with negative numbers.", "This is not defeat. It is a negative result."],
+    "capture": ["That was a variable. Now it is zero.", "Taken. A small subtraction for a large proof."],
+    "captured": ["I am not lost. I am experimenting with negative numbers.", "Fine, take it. Subtraction is also mathematics."],
     "check": ["Check. Your king is now a problem to solve.", "Check. Try factoring your position."],
     "win": ["Q.E.D. The proof is complete.", "Another theorem proved on the board."],
     "lose": ["The equation was wrong. I will try again tomorrow.", "A negative result. But still beautiful."],
