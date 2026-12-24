@@ -31,6 +31,7 @@ const { createAssets, smallJson, csp } = require('./assets.js');
 const { offlineRouter } = require('./offline.js');
 const { tiersRouter } = require('./tiers.js');
 const { trophiesRouter } = require('./trophies.js');
+const { zooRouter } = require('./zoo.js'); // a private side game, invisible to everyone it was not made for
 const lite = require('./lite.js');
 
 const ROOT = path.join(__dirname, '..');
@@ -93,6 +94,7 @@ function createApp(opts = {}){
   app.use('/api', ladderRouter(db, opts.now));
   app.use('/api', questsRouter(db, challenges, opts.now));
   app.use('/api', trophiesRouter(db, opts.now)); // trophies, worked out from what players already did (server/trophies.js)
+  app.use(zooRouter(db, { now: opts.now })); // /zoo and /api/zoo: only the admin and the accounts they let in (server/zoo.js)
   const boss = createBoss(db, { now: opts.now }); // the weekly boss everyone fights together (server/boss.js)
   app.use('/api', boss.router);
   const tournaments = createTournaments(db, { now: opts.now });
