@@ -762,6 +762,7 @@
   function apply(s, a, at, opts){
     if (a.type.startsWith('mini-')) return mini(s, a, at, opts); // the minigames: see their block below
     const placed = PL.act(s, a, at, placesKit(s)); if (placed) return placed; // places: visit, outbuy, outplace, outshift, outstow
+    if (a.type.startsWith('desk-')) return together(s, a, at, opts); // gifts and photos: see their block below
     const one = () => isInt(a.id, 1, 1e9) ? animal(s, a.id) : null;
     switch (a.type){
       case 'feed': {
@@ -974,6 +975,133 @@
     return fail('That did not make sense.');
   }
   // ---------- END minigames ----------
+  // ---------- BEGIN together: gifts, visits and photos (zoo/gifts.js, visit.js, photo.js) ----------
+  // server/zoo.js calls these with opts.desk: they touch another zoo or its own tables, so POST /api/zoo/act refuses them.
+  // A note or a caption: any letters, marks and pictures, on one line. Control characters, text-direction tricks and piled-up
+  // accents go. It is only ever shown as text. Returns null when it is not text or is too long.
+  function cleanText(t, max){
+    if (t == null) return '';
+    if (typeof t !== 'string' || t.length > max * 8) return null;
+    const out = t.normalize('NFC').replace(/\s/gu, ' ').replace(/[\p{Cc}\p{Cs}\p{Co}]/gu, '').replace(/\p{Cf}/gu, c => c === '\u200d' ? c : '').replace(/ +/g, ' ').replace(/(\p{M}{3})\p{M}+/gu, '$1').trim();
+    return [...out].length > max ? null : out;
+  }
+  // What can be given. A thing or hearts leave the giver's zoo; the everyday foods never run out, so a basket of one costs
+  // nothing. A food that has to be made or bought is not on this list: it needs its own line here and in give() first.
+  const GIFT = { note: 140, hearts: 50, basket: ['milk', 'berries', 'fruit', 'greens', 'fish', 'bugs', 'honey'], bite: 15 };
+  // how many of a thing are in the storeroom, not standing anywhere
+  // kind: 'decor' (the house's things) or 'outdoor' (zoo/places.js)
+  const LIST = { decor: BY_DECOR, outdoor: PL.BY_OUT }, thing = (kind, id) => Object.prototype.hasOwnProperty.call(LIST, kind) && Object.prototype.hasOwnProperty.call(LIST[kind], id) ? LIST[kind][id] : null;
+  const spare = (s, id, kind = 'decor') => (s[kind].owned[id] || 0) - s[kind].placed.filter(p => p.item === id).length;
+  // what costs nothing stays: the pet bed of chapter one, and the prizes of the holidays
+  const canGive = (s, id, kind = 'decor') => !!thing(kind, id) && thing(kind, id).price > 0 && spare(s, id, kind) > 0;
+  function give(s, a){
+    const note = cleanText(a.note, GIFT.note);
+    if (note === null) return fail('A note can have up to ' + GIFT.note + ' letters.');
+    if (a.kind === 'hearts'){
+      if (!isInt(a.n, 1, GIFT.hearts)) return fail('Between 1 and ' + GIFT.hearts + ' hearts fit in one parcel.');
+      if (s.hearts < a.n) return fail('You do not have that many hearts.');
+      s.hearts -= a.n; count(s, 'sendgift');
+      return okay({ gift: { kind: 'hearts', item: '', n: a.n, note } });
+    }
+    if (typeof a.item !== 'string') return fail('Pick something to send.');
+    if (a.kind === 'food'){
+      if (!GIFT.basket.includes(a.item) || !FOOD_IDS.has(a.item)) return fail('That does not fit in a basket.');
+      count(s, 'sendgift');
+      return okay({ gift: { kind: 'food', item: a.item, n: 1, note } });
+    }
+    if (a.kind === 'decor' || a.kind === 'outdoor'){
+      if (!canGive(s, a.item, a.kind)) return fail('You need a spare one in the storeroom to give away.');
+      const own = s[a.kind].owned; if (--own[a.item] <= 0) delete own[a.item];
+      count(s, 'sendgift');
+      return okay({ gift: { kind: a.kind, item: a.item, n: 1, note } });
+    }
+    return fail('Pick something to send.');
+  }
+  // the parcel opened at the other end. A gift goes in even when the storeroom is full
+  function unwrap(s, gift){
+    if (gift.kind === 'hearts') s.hearts += gift.n;
+    else if (thing(gift.kind, gift.item)) s[gift.kind].owned[gift.item] = (s[gift.kind].owned[gift.item] || 0) + 1;
+    else if (gift.kind === 'food' && FOOD_IDS.has(gift.item)){ // a basket is shared: everyone who eats it gets a bite
+      const who = s.animals.filter(x => x.alive && (gift.item !== 'milk' || x.stage === 0));
+      if (!who.length) return fail(gift.item === 'milk' ? 'There is no baby here to drink it yet. It will keep.' : 'There is nobody here to share it with yet. It will keep.');
+      for (const x of who){ x.food = clamp(x.food + GIFT.bite, 0, 100); x.joy = clamp(x.joy + (likesOf(x).has(gift.item) ? 10 : 4), 0, 100); }
+      count(s, 'opengift'); return okay({ fed: who.length });
+    } else return fail('That parcel cannot be opened yet.');
+    count(s, 'opengift'); return okay();
+  }
+
+  // Who sees what of a saved zoo. 'visit': shown to a visitor; anything else stays private, a field nobody has thought about
+  // included. test/zoo-together.test.js fails when a new zoo has a field that is missing here.
+  const SAVE_FIELDS = { v: 'visit', created: 'visit', last: 'visit', animals: 'visit', eggs: 'visit', decor: 'visit', outdoor: 'visit',
+    keeper: 'own', hearts: 'own', nextId: 'own', memorial: 'own', homes: 'own', story: 'own', stats: 'own', gift: 'own', streak: 'own', rescue: 'own', events: 'own', log: 'own', coats: 'own', mini: 'own', letters: 'own', post: 'own', places: 'own', fest: 'own', fests: 'own' };
+  const PET_FIELDS = { id: 'look', sp: 'look', genes: 'look', name: 'look', stage: 'look', nature: 'visit', where: 'visit', born: 'visit', food: 'visit', joy: 'visit', clean: 'visit', health: 'visit', sick: 'visit', alive: 'visit',
+    xp: 'own', cuddled: 'own', paired: 'own', parents: 'own', boom: 'own' }; // look: also kept in a photo
+  const copy = v => JSON.parse(JSON.stringify(v));
+  const fieldsOf = (x, table, ...kinds) => { const out = {}; for (const k of Object.keys(x)) if (Object.prototype.hasOwnProperty.call(table, k) && kinds.includes(table[k])) out[k] = copy(x[k]); return out; };
+  // an empty zoo in the shape the page draws: no animals, no history
+  function bareZoo(at){ const s = upgrade(newState(at, '')); s.animals = []; s.hearts = 0; s.story.seen = { opening: true }; return s; }
+  // the zoo as its keeper left it, for somebody looking round. Never ticked: a visit must not be where bad news is first seen
+  function visitView(saved){
+    const s = upgrade(copy(saved)), out = Object.assign(bareZoo(s.created), fieldsOf(s, SAVE_FIELDS, 'visit'));
+    out.animals = s.animals.filter(x => x.alive).map(x => fieldsOf(x, PET_FIELDS, 'visit', 'look'));
+    for (const e of out.eggs) delete e.parents;
+    out.story.done = s.story.done.slice(); // which places are open
+    for (const a of PL.AREAS) out.places.seen[a.id] = true; // nothing to tick off for a visitor
+    return out;
+  }
+
+  // Photos: a description, not a picture. The page says where the camera, the animals and the stickers are; who the animals
+  // are and what the room looks like is copied from the zoo itself, so a photo stays as it was when everything has changed.
+  const PHOTO = { w: 192, h: 144, max: 40, pets: 12, stickers: 12, caption: 60, bytes: 16000, places: ['yard', 'house', ...PL.AREAS.map(a => a.id)],
+    frames: ['none', 'white', 'wood', 'hearts', 'leaves', 'stars', 'lights'],
+    kinds: ['heart', 'star', 'flower', 'bow', 'crown', 'paw', 'sun', 'cloud', 'note', 'berry', 'rainbow', 'sparkle'] };
+  function snap(s, a, at){
+    if (!PHOTO.places.includes(a.place)) return fail('There is no such place.');
+    if (!PL.isOpen(s, a.place)) return fail('That place is not open yet.');
+    if (!isInt(a.x, 0, 4000) || !isInt(a.y, 0, 4000)) return fail('The camera is pointing at nothing.');
+    if (!PHOTO.frames.includes(a.frame)) return fail('There is no such frame.');
+    const caption = cleanText(a.caption, PHOTO.caption); if (caption === null) return fail('A caption can have up to ' + PHOTO.caption + ' letters.');
+    const pets = [], seen = new Set(), stickers = [], spot = p => !!p && typeof p === 'object' && isInt(p.x, a.x - 64, a.x + PHOTO.w + 64) && isInt(p.y, a.y - 64, a.y + PHOTO.h + 64);
+    if (!Array.isArray(a.pets) || a.pets.length > PHOTO.pets) return fail('Only ' + PHOTO.pets + ' animals fit in one photo.');
+    for (const p of a.pets){
+      if (!spot(p) || !isInt(p.id, 1, 1e9)) return fail('Somebody is standing in an odd place.');
+      const x = seen.has(p.id) ? null : animal(s, p.id); seen.add(p.id);
+      if (x && x.where === a.place) // one that has just left the zoo or the room is left out
+        pets.push(Object.assign(fieldsOf(x, PET_FIELDS, 'look'), { x: p.x, y: p.y, f: p.f === -1 ? -1 : 1 }));
+    }
+    let me = null;
+    if (a.me != null){ if (!spot(a.me) || !['down', 'up', 'left', 'right'].includes(a.me.dir)) return fail('The keeper is standing in an odd place.'); me = { x: a.me.x, y: a.me.y, dir: a.me.dir }; }
+    if (!Array.isArray(a.stickers) || a.stickers.length > PHOTO.stickers) return fail('Up to ' + PHOTO.stickers + ' stickers fit on a photo.');
+    for (const k of a.stickers){
+      if (!k || typeof k !== 'object' || !PHOTO.kinds.includes(k.k) || !isInt(k.x, 0, PHOTO.w) || !isInt(k.y, 0, PHOTO.h) || !isInt(k.s, 1, 3)) return fail('That sticker does not stick.');
+      stickers.push({ k: k.k, x: k.x, y: k.y, s: k.s });
+    }
+    // the light of that moment: the season, weather and holiday by the server's clock, how dark it is (0 to 10) by the keeper's own
+    if (a.dark != null && !isInt(a.dark, 0, 10)) return fail('It cannot be that dark.');
+    const f = PL.festival(at), sky = { season: PL.season(at), weather: PL.weather(at), fest: f && s.story.done.includes('home') ? f.id : null, dark: (a.dark || 0) / 10 };
+    const photo = { v: 1, place: a.place, x: a.x, y: a.y, frame: a.frame, caption, pets, me, stickers, sky };
+    const T = 16, near = p => (p.x + 4) * T > a.x && p.x * T < a.x + PHOTO.w + T && (p.y + 3) * T > a.y && (p.y - 3) * T < a.y + PHOTO.h;
+    const out = PL.outAt(s, a.place).filter(near).map(p => ({ item: p.item, x: p.x, y: p.y })); if (out.length) photo.out = out;
+    if (a.place === 'house') photo.room = { wall: s.decor.wall, floor: s.decor.floor, placed: s.decor.placed.map(p => ({ item: p.item, x: p.x, y: p.y })) };
+    return okay({ photo });
+  }
+  // the zoo a photo shows, for the game's own drawing: everyone calm, nothing asking for care
+  function photoState(photo, at){
+    const s = bareZoo(at || 0);
+    s.animals = (photo.pets || []).map((p, i) => { const x = Object.assign({ nature: 'shy', born: 0 }, copy(p), { id: i + 1, where: photo.place, food: 60, joy: 60, clean: 60, health: 100, sick: false, alive: true }); delete x.x; delete x.y; delete x.f; return x; });
+    for (const a of PL.AREAS) s.places.seen[a.id] = true;
+    if (photo.out) s.outdoor.placed = photo.out.map((p, i) => Object.assign({ uid: i + 1, at: photo.place }, p));
+    if (photo.room){ s.decor.wall = photo.room.wall; s.decor.floor = photo.room.floor; s.decor.placed = photo.room.placed.map((p, i) => Object.assign({ uid: i + 1 }, p)); }
+    return s;
+  }
+  function together(s, a, at, opts){
+    if (!opts.desk) return fail('That did not make sense.');
+    if (a.type === 'desk-give') return give(s, a);
+    if (a.type === 'desk-open') return unwrap(s, a.gift);
+    if (a.type === 'desk-photo'){ const r = snap(s, a, at); if (r.ok) count(s, 'snap'); return r; }
+    return fail('That did not make sense.');
+  }
+  // ---------- END together ----------
   function covers(d, x, y){ const out = []; for (let i = 0; i < d.w; i++) for (let j = 0; j < d.h; j++) out.push((x + i) + ',' + (y + j)); return out; }
   function fits(s, d, x, y, skip){
     if (x + d.w > ROOM.w || y + d.h > ROOM.h) return false;
@@ -1000,5 +1128,6 @@
     MORPHS, BY_MORPH, NATURES, BY_NATURE, natureOf, lineOf, swims: lovesWater, upgrade,
     newState, tick, act, rescueBoard, storyView, kindName, hybridName, hybridGenes, speciesGenes, likesOf, mood, fits, valid, stepDone,
     MINI, miniPays,
-    PEOPLE, SPOTS, DRIFTS, VISITORS, FAMILIES, REPLIES, letterText, huntView, tourView };
+    PEOPLE, SPOTS, DRIFTS, VISITORS, FAMILIES, REPLIES, letterText, huntView, tourView,
+    GIFT, PHOTO, SAVE_FIELDS, PET_FIELDS, cleanText, thing, canGive, spare, visitView, snap, photoState };
 });
