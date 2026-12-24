@@ -166,7 +166,7 @@ test('the designer page, the Shop link and the game page hook', async () => {
     assert.match(html, /<main class="container">/);
     const js = await fetch(s.base + '/board-design.js'); assert.equal(js.status, 200);
   } finally { await s.stop(); }
-  assert.match(read('site/shop.html'), /href="\/board-designer"/);
+  assert.match(read('site/shop.js'), /href="\/board-designer"/); // the v4.15 Shop draws its shelves in shop.js
   const game = read('chess-two/index.html');
   assert.match(game, /'boards\.js','board-design\.js'/, 'the game page loads the designs');
   const apply = game.slice(game.indexOf('function applyBoard(){'), game.indexOf('function boardDecorLayer(){'));
