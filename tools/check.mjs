@@ -725,6 +725,41 @@ async function bossCheck(chrome) {
   if (bad.length) bad.forEach(b => console.log('WARN weekly boss: ' + b)); else console.log('ok   weekly boss: the page on a desktop and a phone, the strip on Play, and a boss game that starts');
 }
 
+// (duet-b) trophies: the cabinet on /trophies after a won game, on a phone and a desktop, and the shelf on the profile.
+// Only warns. Server and rules: server/trophies.js, test/trophies.test.js.
+async function trophiesCheck(chrome) {
+  const { createRequire } = await import('node:module'), { writeFileSync, mkdirSync } = await import('node:fs');
+  const req = createRequire(import.meta.url), http = req('node:http'), bad = [], shots = process.env.CHECK_SHOTS || '';
+  let srv = null, c = null;
+  try {
+    const app = req(join(ROOT, 'server', 'app.js')).createApp({ dbPath: ':memory:', community: false }), TR = req(join(ROOT, 'server', 'trophies.js'));
+    srv = http.createServer(app.app); await new Promise(r => srv.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${srv.address().port}`;
+    const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' }); c = await cdp((await res.json()).webSocketDebuggerUrl);
+    c.on(m => { if (m.method === 'Runtime.exceptionThrown') bad.push('uncaught: ' + (m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text)); });
+    await c.send('Runtime.enable'); await c.send('Page.enable'); await c.send('Network.enable'); await c.send('Network.setBypassServiceWorker', { bypass: true });
+    const ev = async x => (await c.send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: x })).result.value;
+    const until = async (x, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await ev(x)) return true; } catch (e) {} await new Promise(r => setTimeout(r, 150)); } return false; };
+    const shot = async n => { if (!shots) return; mkdirSync(shots, { recursive: true }); writeFileSync(join(shots, n), Buffer.from((await c.send('Page.captureScreenshot', { format: 'png' })).data, 'base64')); };
+    await c.send('Page.navigate', { url: base + '/rules' }); await until(`document.readyState === 'complete'`, 10000);
+    const me = await ev(`fetch('/api/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).then(r => r.json())`);
+    const db = app.db, opp = Number(db.prepare("INSERT INTO users (username, pass_hash, created_at) VALUES ('trophy-check', '', ?)").run(Date.now()).lastInsertRowid), name = db.prepare('SELECT username FROM users WHERE id = ?').get(me.id).username;
+    const u = id => ({ id, username: db.prepare('SELECT username FROM users WHERE id = ?').get(id).username, elo: 1200 });
+    req(join(ROOT, 'server', 'ratings.js')).recordGame(db, { id: 'tc1', mode: 'turns', rated: true, white: u(me.id), black: u(opp), winner: 'w', reason: 'Checkmate.', rulesVersion: 1, params: {}, seed: 1, countdown: 0,
+      moves: ['w', 'b', 'w', 'b'].map((s, t) => ({ t, s, r: { k: 'l', i: 0, x: 4, y: 4 } })), ticks: 1, startedAt: Date.now() - 60000, endedAt: Date.now() });
+    for (const [label, W, H, dpr] of [['phone', 390, 844, 3], ['desktop', 1400, 900, 1]]) {
+      await c.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: dpr, mobile: dpr > 1 });
+      await c.send('Page.navigate', { url: base + '/trophies' });
+      if (!await until(`document.querySelectorAll('.tr-card').length === ${TR.TROPHIES.length} && !!document.querySelector('.tr-card.got svg.tr-cup')`, 15000)) { bad.push(label + ': /trophies did not show every trophy with the first ones earned'); continue; }
+      if (await ev(`document.documentElement.scrollWidth > innerWidth + 1`)) bad.push(label + ': /trophies is wider than the screen');
+      await shot(`trophies-${label}.png`);
+    }
+    await c.send('Page.navigate', { url: base + '/u?name=' + encodeURIComponent(name) });
+    if (!await until(`!!document.querySelector('.tr-shelf .tr-it svg.tr-cup')`, 15000)) bad.push('the profile shows no trophy shelf');
+  } catch (e) { bad.push(e.message); }
+  finally { if (c) try { await c.send('Page.close'); } catch (e) {} if (srv) { srv.close(); srv.closeAllConnections(); } }
+  if (bad.length) bad.forEach(b => console.log('WARN trophies: ' + b)); else console.log('ok   trophies: the cabinet on a phone and a desktop, and the shelf on a profile');
+}
+
 // the review, analysis, strategy, training and statistics pages on a desktop and a phone: each shows its main part, fits the
 // screen and throws nothing. Only warns: written without a browser at hand.
 async function studyCheck(chrome) {
@@ -918,6 +953,7 @@ if (!failed) {
     // a last guard: a stuck browser must stop a deploy with a reason, not leave it running for ever
     const MAX = Number(process.env.CHECK_MAX_MIN || 40);
     setTimeout(() => { fail('chess-two', `the browser checks were still running after ${MAX} minutes, so they were stopped`); chrome.proc.kill(); process.exit(1); }, MAX * 60000).unref();
+    if (games.includes('chess-two')) await trophiesCheck(chrome); // duet-b: warns only
     try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); await bossCheck(chrome); await offlineCheck(chrome); await liteCheck(chrome); await deepFriedCheck(chrome); await studyCheck(chrome); } }
     finally { chrome.proc.kill(); setTimeout(() => rmSync(chrome.prof, { recursive: true, force: true }), 500); }
   }

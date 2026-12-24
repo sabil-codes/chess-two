@@ -248,7 +248,7 @@
     ['Play', [['/play', 'Find a game'], ['/chess', 'Regular chess'], ['/tournaments', 'Tournaments'], ['/boss', 'Weekly boss'], ['/story', 'Story mode']]],
     ['Train', [['/daily', 'Daily puzzle'], ['/puzzles', 'Puzzles'], ['/train', 'Your own games'], ['/learn', 'Strategy guide'], ['/analysis', 'Analysis board'], ['/rules', 'How to play']]],
     ['Compete', [['/leaderboard', 'Leaderboard'], ['/ladder', 'Season ladder'], ['/watch', 'Watch live'], ['/friends', 'Friends', 1]]],
-    ['You', [['/account', 'Account', 1], ['/character', 'Avatar'], ['/shop', 'Shop'], ['/battlepass', 'Battle Pass']]],
+    ['You', [['/account', 'Account', 1], ['/character', 'Avatar'], ['/shop', 'Shop'], ['/battlepass', 'Battle Pass'], ['/trophies', 'Trophies']]],
   ];
   function siteMenu(user){
     const m = document.createElement('div'); m.className = 'menu'; m.id = 'site-menu'; m.hidden = true;

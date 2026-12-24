@@ -22,6 +22,8 @@
 <script src="/site.js" defer></script>
 <script src="/avatars.js" defer></script>
 <script src="/social.js" defer></script>
+<link rel="stylesheet" href="/trophies.css">
+<script src="/trophies.js" defer></script>
 <title>Player · Squareless Chess</title>
 <style>
 .pf{display:grid;gap:20px}
@@ -109,6 +111,8 @@ addEventListener('DOMContentLoaded', () => C2.ready(me => {
         ${C.friendCount ? `<section class="card"><h2>${C.friendCount === 1 ? '1 friend' : C.friendCount + ' friends'}</h2><div class="pf-fr">${C.friends.map(f => `<a href="${prof(f.username)}">${C2.avatar(f)}<span>${esc(f.username)}</span></a>`).join('')}</div></section>` : self ? `<section class="card"><h2>Friends</h2><p class="muted" style="margin:8px 0 14px">Send someone your link and they become your friend here.</p><button class="btn sm" type="button" data-so="share">Invite a friend</button></section>` : ''}
       </div></div></div>`;
     if (main._h !== html){ const first = !main._h; main._h = html; main.innerHTML = first ? html : html.replaceAll(' rise', ''); } // no entrance twice
+    const col = main.querySelector('.pf-cols > div:last-child'); // earned trophies, pinned first (site/trophies.js)
+    if (window.SquarelessTrophies && col && !col.querySelector('[data-trophies]')){ const c = document.createElement('section'); c.className = 'card'; c.dataset.trophies = ''; c.hidden = true; col.prepend(c); SquarelessTrophies.shelf(c, n).catch(() => c.remove()); }
   }
   main.addEventListener('click', async e => {
     if (e.target.closest('[data-all]')){ all = true; load(); }
