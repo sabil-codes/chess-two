@@ -61,7 +61,7 @@
     // ---------- the time of day where the keeper is ----------
     const hour = () => { if (V.hour != null) return V.hour; const d = new Date(C.now()); return d.getHours() + d.getMinutes() / 60; };
     // 0 by day, 1 at night, in between at dusk and dawn
-    const night = () => { const h = hour(); return h >= 21 || h < 5.5 ? 1 : h >= 19 ? (h - 19) / 2 : h < 7 ? (7 - h) / 1.5 : 0; };
+    const night = () => { const h = hour(), pp = root.ZooPlacesPage; if (pp && pp.darkAt) return pp.darkAt(h); return h >= 21 || h < 5.5 ? 1 : h >= 19 ? (h - 19) / 2 : h < 7 ? (7 - h) / 1.5 : 0; };
     function bedtime(a){ // nobody goes to bed at quite the same time, so an evening visit still finds someone up
       const h = hour();
       if ((a.genes.kind || [a.sp]).some(k => NIGHT_OWLS.has(k))) return h >= 12 + (a.id % 3) * 0.5 && h < 15;
@@ -74,7 +74,8 @@
     // the other places (zoo/places.js, zoo/places-page.js), when the game has them
     const PL = root.ZooPlaces, PP = root.ZooPlacesPage, ground = () => PP ? PP.ground(C.view()) : A.yard();
     const size = () => { if (C.view() === 'house') return [Z.ROOM.w, Z.ROOM.h]; const d = PP ? PP.dims(C.view()) : A.YARD; return [d.w, d.h]; };
-    const wetTiles = () => { const y = ground(); return y.wetSet || (y.wetSet = new Set(y.water.map(w => w[0] + ',' + w[1]))); };
+    let wetFor = null, wetNow = null;
+    const wetTiles = () => { const y = ground().water; if (y !== wetFor){ wetFor = y; wetNow = new Set(y.map(w => w[0] + ',' + w[1])); } return wetNow; };
     const wet = (x, y) => C.view() !== 'house' && wetTiles().has(x + ',' + y);
     const walk = (x, y, a) => C.walkable(x, y) || !!a && Z.swims(a) && wet(x, y);
     const tile = (x, y) => [Math.floor(x / T), Math.floor(y / T)];
@@ -313,7 +314,8 @@
     function take(){
       const s = S(), asks = s.asks && s.asks.list || [], open = asks.filter(w => !w.done).length;
       if (!btn){ btn = document.createElement('button'); btn.type = 'button'; btn.id = 'wishBtn'; btn.className = 'livepill'; document.body.appendChild(btn); btn.addEventListener('click', () => { C.sfx('open'); wishes(); }); }
-      btn.classList.toggle('low', !!document.querySelector('.th-open')); // under the cupboard's button, when there is one
+      // under whatever other buttons are on the left (the places, the cupboard)
+      const above = [...document.querySelectorAll('#placesBar, .th-open')].map(b => b.getBoundingClientRect()).filter(b => b.height && b.left < 60).map(b => b.bottom); btn.style.top = above.length ? Math.round(Math.max(...above)) + 8 + 'px' : '';
       btn.hidden = !asks.length; btn.innerHTML = `<i>&#128173;</i><span>${open ? open + (open > 1 ? ' wishes' : ' wish') : 'All granted'}</span>`;
       const done = asks.filter(w => w.done).map(w => w.id).join(), day = s.asks && s.asks.day;
       if (had && had.day === day && had.done !== done){

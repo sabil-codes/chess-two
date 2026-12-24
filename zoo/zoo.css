@@ -113,7 +113,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 
 /* living (zoo/living*.js): the wishes button, and what an animal's card says about its life */
 .livepill { position: fixed; left: 12px; top: calc(env(safe-area-inset-top) + 76px); z-index: 5; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border-radius: 999px; background: var(--cream); box-shadow: 0 3px 0 rgba(0,0,0,.12); font-size: 14px; font-weight: 700; }
-.livepill.low { top: calc(env(safe-area-inset-top) + 128px); } .livepill[hidden] { display: none; } .livepill i { font-style: normal; font-size: 18px; line-height: 1; } .livepill:active { background: var(--pink2); }
+.livepill[hidden] { display: none; } .livepill i { font-style: normal; font-size: 18px; line-height: 1; } .livepill:active { background: var(--pink2); }
 .row.wish .t span { font-size: 14px; } .row.wish i { font-style: normal; color: var(--bad); } .row.wish .btn { flex: 0 0 auto; min-height: 44px; max-width: 42%; }
 .livewish { margin-top: 12px; background: #fff4d6; box-shadow: 0 2px 0 #f2d48a; } .livewish canvas { width: 36px; height: 36px; }
 .livetitle { font-size: 14px; font-weight: 600; color: var(--soft); white-space: nowrap; }
