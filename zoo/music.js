@@ -3,7 +3,7 @@
 (function (root){
   'use strict';
   const M = {};
-  let ctx = null, master = null, musicOut = null, musicBus = null, sfxBus = null, levels = [1, 1], playing = null, timer = 0, muted = false;
+  let ctx = null, master = null, musicOut = null, musicBus = null, sfxBus = null, petBus = null, asked = -1e9, levels = [1, 1, 1], playing = null, timer = 0, muted = false;
   try { muted = localStorage.getItem('zoo-sound') === 'off'; } catch (e) {}
 
   const NOTE = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
@@ -27,24 +27,30 @@
     musicOut = ctx.createGain(); musicOut.gain.value = loud(levels[0]); musicOut.connect(master); // the player's own level, under every piece
     musicBus = ctx.createGain(); musicBus.gain.value = 0.5; musicBus.connect(musicOut);
     sfxBus = ctx.createGain(); sfxBus.gain.value = 0.6 * loud(levels[1]); sfxBus.connect(master);
+    // voices: the animals (zoo/voices.js) go past the low-pass above, which would take the mouth out of a quack, and through a wider one of their own
+    petBus = ctx.createGain(); petBus.gain.value = petGain(); const wide = ctx.createBiquadFilter(); wide.type = 'lowpass'; wide.frequency.value = 2600; wide.Q.value = 0.4; petBus.connect(wide); wide.connect(ctx.destination);
     return ctx;
   }
   // phones allow sound only from the end of a touch: the page calls M.unlock() from a tap
-  M.unlock = function (){ start(); if (ctx && ctx.state !== 'running' && !(root.document && root.document.hidden)) ctx.resume(); }; // a phone call leaves an iPhone's sound 'interrupted'
+  M.unlock = function (){ start(); asked = Date.now(); if (ctx && ctx.state !== 'running' && !(root.document && root.document.hidden)) ctx.resume(); }; // a phone call leaves an iPhone's sound 'interrupted'
   // quiet while nobody is looking (another tab, a locked phone), and on again where it was
   M.rest = off => { if (ctx) (off ? ctx.suspend() : ctx.resume()).catch(() => {}); };
   M.muted = () => muted;
   M.setMuted = function (v){
     muted = !!v; try { localStorage.setItem('zoo-sound', muted ? 'off' : 'on'); } catch (e) {}
-    if (master) master.gain.setTargetAtTime(muted ? 0 : 0.55, ctx.currentTime, 0.1);
+    if (master){ master.gain.setTargetAtTime(muted ? 0 : 0.55, ctx.currentTime, 0.1); petBus.gain.setTargetAtTime(petGain(), ctx.currentTime, 0.1); }
   };
 
   // the two sliders in the settings: 1 is as loud as the pieces were made, 0 is silence (settings.js)
   const loud = v => v <= 0 ? 0 : Math.pow(v, 1.6);
-  M.setLevels = function (music, sounds){
-    levels = [music, sounds]; if (!ctx) return;
+  M.setLevels = function (music, sounds, animals = sounds){
+    levels = [music, sounds, animals]; if (!ctx) return; petBus.gain.setTargetAtTime(petGain(), ctx.currentTime, 0.05);
     musicOut.gain.setTargetAtTime(loud(music), ctx.currentTime, 0.05); sfxBus.gain.setTargetAtTime(0.6 * loud(sounds), ctx.currentTime, 0.05);
   };
+
+  // voices: where the animals' sounds go in, or null while they can't be heard: sound off, their slider at 0, or no tap yet
+  const petGain = () => muted ? 0 : 0.6 * loud(levels[2]);
+  M.voices = () => ctx && petGain() > 0 && (ctx.state === 'running' || Date.now() - asked < 1500) ? { ctx, out: petBus } : null;
 
   // one soft voice: a sine, an octave sine very quietly on top for bells, a gentle envelope
   function voice(bus, f, t, dur, kind, vol){

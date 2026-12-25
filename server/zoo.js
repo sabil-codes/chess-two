@@ -55,6 +55,7 @@ const FILES = {
   'music-minis.js': JS,
   'music-holidays.js': JS,
   'music-chapters.js': JS,
+  'voices.js': JS,
   'scenes.js': JS,
   'mini.js': JS,
   'mini-bath.js': JS,

@@ -217,6 +217,7 @@
       <div class="chips"><button class="btn primary" data-again type="button">Play again</button><button class="btn" data-more type="button">Other games</button><button class="btn" data-shut type="button">Done</button></div></div>`, 'end');
     p.querySelector('.pic').appendChild(pic(a, 112));
     if (r) M.sfx('love');
+    if (root.ZooVoice) root.ZooVoice.play(a, 'happy', { wait: 0.4 }); // voices
     burst(W / 2, Hh / 3, 'heart', 10);
     p.querySelector('[data-again]').onclick = () => Mi.start(id, me.pet.id);
     p.querySelector('[data-more]').onclick = () => { M.sfx('open'); Mi.open(chosen); };
