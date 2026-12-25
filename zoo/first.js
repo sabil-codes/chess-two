@@ -12,7 +12,7 @@
   const F = {}, Z = root.ZooSim, A = root.ZooArt, M = root.ZooMusic, Sc = root.ZooScenes, N = root.ZooNeeds, T = A.T, Ho = root.ZooHow;
   const $ = q => document.querySelector(q), wait = ms => new Promise(r => setTimeout(r, ms));
   const BASKET = { x: 4.6 * T, y: 10.2 * T };
-  let G = null, el = null, acts = 0, replay = null, shown = null, raf = 0, moved = 0, was = null, intro = false;
+  let G = null, el = null, acts = 0, replay = null, shown = null, raf = 0, moved = 0, was = null, intro = false, ending = false;
   const S = () => G.state(), on = () => !!(G && S() && S().first && S().first.on && !G.away()), seen = k => !!S().first.seen[k];
   const voice = (a, k) => { try { if (root.ZooVoice) root.ZooVoice.play(a, k); } catch (e) { console.warn(e); } };
   const step = () => { const st = S().story; return st.arc === 0 ? Z.ARCS[0].steps[st.step] : null; };
@@ -97,7 +97,7 @@
     el.querySelector('.btn').onclick = () => { M.unlock(); M.sfx('tap'); const w = now(); if (!w) return; if (w.tour){ replay.shift(); if (!replay.length) replay = null; tickle(); } else if (w.id) finish(w.id); };
   }
   const hide = () => { if (el) { el.hidden = true; document.body.classList.remove('coaching'); } shown = null; cancelAnimationFrame(raf); raf = 0; };
-  async function finish(id){ acts = 0; hide(); await Ho.tell(id); if (S().story.arc > 0 && LESSONS.every(l => seen(l.id))) await say({ type: 'first', do: 'done' }); F.sync(); tickle(); }
+  async function finish(id){ acts = 0; hide(); await Ho.tell(id); F.sync(); tickle(); }
   async function say(a){ for (let i = 0; i < 40 && G.busy(); i++) await wait(150); return G.act(a, true); }
   // is the screen free for a pointer? panels: the open panels this one belongs to
   function free(w){
@@ -106,6 +106,7 @@
   }
   function tickle(){
     if (!G || !el || !S()) return;
+    if (on() && S().story.arc > 0 && !lesson() && !ending && !G.busy()){ ending = true; say({ type: 'first', do: 'done' }).then(() => { ending = false; }); } // that was the last one
     const w = now();
     if (w && !w.tour){
       if (w.done && w.done() && !Sc.active() && !shown?.busy){ shown = { busy: true }; finish(w.id); return; }
