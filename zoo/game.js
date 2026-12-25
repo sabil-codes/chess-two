@@ -16,6 +16,7 @@
   let LVW = null; // living: made further down
   let deco = null; // decorating: {pick: item id or {uid}, moving}
   let cam = { x: 0, y: 0, s: 3 }, open = null, panelTimer = 0;
+  const VO = window.ZooVoice || { play(){}, tap(){}, greet(){}, after(){}, around(){} }; // voices: what the animals sound like (zoo/voices.js)
   let away = null, shot = false; // away: this keeper's own zoo, kept while S is somebody else's (zoo/visit.js); shot: drawing a photo
 
   // ---------- talking to the server ----------
@@ -38,11 +39,19 @@
       const j = await api('/api/zoo/act', a);
       take(j);
       if (j.ok && window.ZooFirst) ZooFirst.did(a, was); // first day
+      if (j.ok) holding(a);
       if (!j.ok){ toast(j.error); M.sfx('nope'); return null; }
       if (!quiet && j.said) M.sfx(j.said);
+      VO.after(a, j); // voices
       await events();
       return j;
     } catch (e) { toast(e.message); return null; } finally { busy = false; }
+  }
+  // first day: the keeper is seen doing it: the baby in her arms, the bottle, the watering can. It lasts until the card is closed, and a moment more
+  function holding(a){
+    const x = S.animals.find(q => q.id === a.id), grows = a.type === 'outplace' && ['hedge', 'daisies', 'tulips', 'roses', 'archway', 'blossomtree'].includes(a.item);
+    const pose = a.type === 'cuddle' && x && x.stage === 0 ? 'baby' : a.type === 'feed' && a.food === 'milk' ? 'bottle' : grows ? 'can' : null;
+    if (pose) Object.assign(me, { pose, held: pose === 'baby' ? x.id : 0, genes: x ? x.genes : undefined, holds: 2.4 });
   }
   function take(j){
     if (!j || !j.state) return;
@@ -65,8 +74,8 @@
     if (!S || away || !S.events.length || Sc.active()) return;
     const list = S.events.slice();
     for (const e of list){
-      if (e.k === 'grow') await scene(Sc.grow(e));
-      else if (e.k === 'hatch') await scene(Sc.hatch(e));
+      if (e.k === 'grow'){ VO.play(e, 'happy', { wait: 4 }); await scene(Sc.grow(e)); } // voices: as the picture clears
+      else if (e.k === 'hatch'){ VO.play(e, 'hello', { wait: 3.3 }); await scene(Sc.hatch(e)); }
       else if (e.k === 'arc') await scene(Sc.arc(e, keeper));
       else if (e.k === 'farewell') await scene(Sc.farewell(e));
       else if (e.k === 'area' || e.k === 'fest') await scene(PP.event(e)); // a new place, a holiday
@@ -158,6 +167,7 @@
   let next = 0;
   document.addEventListener('visibilitychange', () => { M.rest(document.hidden); cancelAnimationFrame(next); if (!document.hidden && ready){ last = performance.now(); next = requestAnimationFrame(frame); } });
   function update(dt, t){
+    if (me.pose && me.holds != null && !open && (me.holds -= dt) <= 0) me.pose = me.holds = me.held = null; // first day: hands free again
     // the keeper
     if (me.path.length){
       const [tx, ty] = me.path[0], dx = tx - me.x, dy = ty - me.y, d = Math.hypot(dx, dy), sp = 62 * dt;
@@ -175,6 +185,8 @@
       if (d < 1){ p.wait = 1.5 + Math.random() * 4; const s = randomSpot(a.where, a); if (Math.hypot(s.x - p.x, s.y - p.y) < 7 * T){ p.tx = s.x; p.ty = s.y; } continue; }
       p.x += dx / d * Math.min(sp, d); p.y += dy / d * Math.min(sp, d); p.face = dx < 0 ? -1 : 1; p.hop += dt;
     }
+    // voices: now and then one of those on the screen calls
+    if (!open && !deco) VO.around(S.animals, a => { const p = pets.get(a.id); if (!p || p.where !== view || p.act && p.act.k === 'sleep') return null; const x = ((p.x - cam.x) * cam.s / world.width) * 2 - 1, y = (p.y - cam.y) * cam.s / world.height; return Math.abs(x) > 1 || y < 0 || y > 1 ? null : x; });
     // the camera follows the keeper in the yard; the house fits the screen
     const cw = world.width, ch = world.height;
     if (PP.outdoor(view)){
@@ -204,7 +216,7 @@
     g.setTransform(...at);
     g = LY.night(real, dark); // from here to the lights, everything is painted in the colours of the hour
     if (view !== 'house') PP.draw(g, view, t, things); else drawRoom(g, t, things);
-    for (const a of S.animals){ const p = pets.get(a.id); if (p && p.where === view) things.push({ y: LVW ? LVW.depth(p) : p.y, f: () => drawPet(a, p, t) }); }
+    for (const a of S.animals){ const p = pets.get(a.id); if (p && p.where === view && !(me.held === a.id && me.pose && !shot)) things.push({ y: LVW ? LVW.depth(p) : p.y, f: () => drawPet(a, p, t) }); }
     if (window.ZooGifts) ZooGifts.things(things, g, view, t, !shot && !away);
     things.push({ y: me.y, f: () => drawKeeper(t) });
     if (window.ZooStory) window.ZooStory.things(things, g, view, t);
@@ -312,7 +324,7 @@
     // an animal?
     let hit = null, hd = 1e9;
     for (const a of S.animals){ const p = pets.get(a.id); if (!p || p.where !== view) continue; const d = Math.hypot(wx - p.x, wy - (p.y - 10)); if (d < 14 && d < hd){ hd = d; hit = a; } }
-    if (hit){ const p = pets.get(hit.id); p.wait = 2.5; if (LVW) LVW.poke(hit.id); M.sfx('tap'); walkTo(p.x + (me.x < p.x ? -12 : 12), p.y, () => { me.dir = me.x < p.x ? 'right' : 'left'; showPet(hit.id); }); return; }
+    if (hit){ const p = pets.get(hit.id); p.wait = 2.5; if (LVW) LVW.poke(hit.id); M.sfx('tap'); VO.tap(hit); /* voices */ walkTo(p.x + (me.x < p.x ? -12 : 12), p.y, () => { me.dir = me.x < p.x ? 'right' : 'left'; showPet(hit.id); }); return; }
     if (PP.tapGate(wx, wy)) return;
     if (window.ZooGifts && !away && ZooGifts.tap(wx, wy, view)) return;
     if (view === 'yard'){
@@ -389,6 +401,7 @@
 
   function showPet(id, again){
     const a = S.animals.find(x => x.id === id); if (!a){ closePanel(); return; }
+    if (!again) VO.greet(a); // voices
     if (away) return ZooVisit.pet(a);
     open = 'pet:' + id;
     const m = Z.mood(a), likes = Z.likesOf(a), need = Z.GROW[a.stage];
