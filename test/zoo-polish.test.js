@@ -80,10 +80,11 @@ const run = (w, f) => { new Function('self', 'document', 'localStorage', 'perfor
 test('settings: a new visitor gets what their system asks for, a choice wins over it, and nonsense in storage is ignored', () => {
   for (const system of [true, false]){ const w = run(browser({ system }), 'settings.js'); assert.equal(w.ZooSettings.calm(), system); assert.equal(w.cls.has('zoo-calm'), system); }
   const levels = [], w = browser({ system: true }); w.ZooMusic = { setLevels: (...a) => levels.push(a) }; run(w, 'settings.js'); const S = w.ZooSettings;
-  assert.deepEqual(levels.pop(), [1, 1], 'as loud as the pieces were made');
+  assert.deepEqual(levels.pop(), [1, 1, 1], 'as loud as the pieces were made');
   let heard = 0; S.on(() => heard++);
   assert.ok(S.set('calm', false)); assert.equal(S.calm(), false); assert.ok(!w.cls.has('zoo-calm')); assert.equal(heard, 1);
-  assert.ok(S.set('music', 0) && S.set('sounds', 10)); assert.equal(levels.at(-1)[0], 0); assert.ok(levels.at(-1)[1] > 1);
+  assert.ok(S.set('music', 0) && S.set('sounds', 10)); assert.equal(levels.at(-1)[0], 0); assert.ok(levels.at(-1)[1] > 1); assert.equal(levels.at(-1)[2], 1);
+  assert.ok(S.set('animals', 0)); assert.equal(levels.at(-1)[2], 0); assert.ok(levels.at(-1)[1] > 1, 'the animals have a level of their own'); assert.equal(S.set('animals', 11), false); assert.ok(S.set('animals', 7));
   assert.ok(S.set('text', 2)); assert.ok(w.cls.has('zoo-text2') && S.big() > 1.2);
   for (const [k, v] of [['music', 11], ['music', 2.5], ['sounds', -1], ['text', 3], ['calm', 'yes'], ['nothing', 1], ['constructor', 1]]) assert.equal(S.set(k, v), false, k + ' ' + v);
   const again = run(browser({ store: w.store, system: true }), 'settings.js').ZooSettings; assert.deepEqual([again.get('music'), again.get('sounds'), again.calm(), again.get('text')], [0, 10, false, 2]);
