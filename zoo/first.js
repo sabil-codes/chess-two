@@ -39,7 +39,7 @@
     { id: 'games', goal: 'Play a game with somebody.', gives: ['games'], at: () => '#miniOpen', say: 'Games make them happy, and you earn hearts. Try one!', ok: 'Later', done: () => (S().stats.mini || 0) > 0 },
     { id: 'gift', goal: 'Open today\u2019s gift.', gives: ['gift'], at: () => G.open() === 'menu' ? '#gift' : '#menuBtn', panels: ['menu'], say: () => G.open() === 'menu' ? 'Here it is. There is a new one every day.' : 'There is a gift for you in the menu.', ok: 'Later', done: day },
     { id: 'rescue', goal: 'Welcome a new baby from the rescue board.', gives: ['rescue'], at: () => G.open() === 'rescue' ? '[data-take]' : '[data-open="rescue"]', panels: ['rescue'], say: () => G.open() === 'rescue' ? 'Read what happened to them. Who comes home first?' : 'Every day, two more little ones need a home. Have a look.', ok: 'Later', done: () => (S().stats.adopt || 0) > 0 },
-    { id: 'favourite', goal: 'Feed the newcomer its favourite food.', gives: [], at: () => { const a = newest(); return G.open() === 'pet:' + a.id ? ($('#foods') && !$('#foods').hidden ? '#foods .fav:not([data-food="milk"])' : '#feed') : petAt(a); }, panels: ['pet:'], say: () => { const a = newest(); return G.open() === 'pet:' + a.id ? ($('#foods') && !$('#foods').hidden ? 'Milk is for every baby. The other stars are its own favourites.' : 'Tap Feed.') : 'Tap ' + name(a) + '. Everyone has a favourite food.'; }, ok: 'Later', done: () => S().story.arc !== 1 || S().story.step !== 1 },
+    { id: 'favourite', goal: 'Feed the newcomer its favourite food.', gives: [], at: () => { const a = newest(); return G.open() === 'pet:' + a.id ? ($('#foods') && !$('#foods').hidden ? '#foods .fav:not([data-food="milk"])' : '#feed') : petAt(a); }, get panels(){ return ['pet:' + newest().id]; }, say: () => { const a = newest(); return G.open() === 'pet:' + a.id ? ($('#foods') && !$('#foods').hidden ? 'Milk is for every baby. The other stars are its own favourites.' : 'Tap Feed.') : 'Tap ' + name(a) + '. Everyone has a favourite food.'; }, ok: 'Later', done: () => S().story.arc !== 1 || S().story.step !== 1 },
     { id: 'shop', goal: 'Have a look in the shop.', gives: ['shop'], at: () => '[data-open="shop"]', say: 'This is what hearts are for: beds, toys, wallpaper and more.', ok: 'Got it', opens: 'shop' },
     { id: 'daily', gives: ['map'], sheet: () => daily() },
     { id: 'cupboard', after: 3, goal: 'Look in the cupboard.', gives: ['cupboard'], at: () => '#thOpen', say: 'New in the cupboard: clothes for you, bows for them, a kitchen and a vet.', ok: 'Got it', opens: 'cupboard' },
@@ -78,9 +78,9 @@
       if (Z.waiting(S())) return { goal: left === 5 ? 'Someone is in the basket. Tap it!' : left === 1 ? 'One little one is still in the basket.' : 'See who is next in the basket.', at: () => ({ x: BASKET.x, y: BASKET.y - 12, r: 26 }), say: left === 5 ? 'Something is moving in the basket. Tap it to see who is there.' : left === 1 ? 'One is left, right at the back.' : left + ' more are waiting. Who is next?', skip: true };
       if (!a) return null;
       const mine = G.open() === 'pet:' + a.id, foods = $('#foods');
-      if (st.do === 'name') return { goal: st.text, panels: ['pet:', 'name'], at: () => G.open() === 'name' ? '#nf' : mine ? '#rename' : petAt(a), say: () => G.open() === 'name' ? 'Type a name, then press Save.' : mine ? 'Tap the pencil.' : 'Tap the baby otter.', skip: true };
-      if (st.do === 'feed' && mine && foods && !foods.hidden) return { goal: st.text, panels: ['pet:'], at: () => '#foods .fav:not([data-food="milk"])', say: 'The stars are what it loves. Pick one.' };
-      return { goal: st.text, panels: ['pet:'], at: () => mine ? BUTTON[st.do] : petAt(a), say: () => mine ? TAPHERE[st.do] : 'Tap ' + name(a) + '. ' + f.wrong, skip: true };
+      if (st.do === 'name') return { goal: st.text, panels: ['pet:' + a.id, 'name'], at: () => G.open() === 'name' ? '#nf' : mine ? '#rename' : petAt(a), say: () => G.open() === 'name' ? 'Type a name, then press Save.' : mine ? 'Tap the pencil.' : 'Tap the baby otter.', skip: true };
+      if (st.do === 'feed' && mine && foods && !foods.hidden) return { goal: st.text, panels: ['pet:' + a.id], at: () => '#foods .fav:not([data-food="milk"])', say: 'The stars are what it loves. Pick one.' };
+      return { goal: st.text, panels: ['pet:' + a.id], at: () => mine ? BUTTON[st.do] : petAt(a), say: () => mine ? TAPHERE[st.do] : 'Tap ' + name(a) + '. ' + f.wrong, skip: true };
     }
     if (G.view() !== 'house') return { goal: 'Go inside. Someone needs a bed.', at: () => '#placeBtn', say: 'Everyone feels better, and now they are sleepy. Go inside to make a bed.', skip: true };
     if (!G.deco()) return { goal: st.text, at: () => '#placeBtn', say: 'This is their house. Tap Decorate.', skip: true };
@@ -102,7 +102,7 @@
   // is the screen free for a pointer? panels: the open panels this one belongs to
   function free(w){
     if (!G.ready() || G.away() || Sc.active() || Ho.active() || root.ZooMini && root.ZooMini.active() || root.ZooPhoto && root.ZooPhoto.active()) return false;
-    const o = G.open(); return !o || (w.panels || []).some(p => p.endsWith(':') ? o.startsWith(p) : o === p);
+    const o = G.open(); return !o || (w.panels || []).includes(o);
   }
   function tickle(){
     if (!G || !el || !S()) return;
@@ -132,7 +132,7 @@
       const up = r.y + r.h + 40 > H, hx = r.x + r.w * (r.w > 110 ? 0.82 : 0.5) - 9, hy = up ? r.y - 40 : r.y + r.h * (r.round ? 0.62 : 0.72); hand.style.transform = `translate(${hx / zoom}px, ${hy / zoom}px)` + (up ? ' rotate(180deg)' : '');
     }
     const bh = box.offsetHeight * zoom, hud = $('#hud').getBoundingClientRect(), top = Math.max(hud.top + ($('#goal').getBoundingClientRect().height || 50) + 24, 74); let y;
-    if (panel && panel.top > 60) y = Math.max(8, Math.min(top, panel.top - bh - 14)); else if (low || tray) y = top; else y = (dock.height ? dock.top : H - 12) - bh - 14;
+    if (panel && panel.top <= 60) y = 8; else if (panel) y = Math.max(8, Math.min(top, panel.top - bh - 14)); else if (low || tray) y = top; else y = (dock.height ? dock.top : H - 12) - bh - 14;
     if (r && !panel && y < r.y + r.h && y + bh > r.y) y = low ? Math.max(8, r.y - bh - 56) : Math.min(H - bh - 8, r.y + r.h + 60); // never over what it points to
     box.style.top = y / zoom + 'px';
   }
@@ -161,8 +161,9 @@
   };
   let start = null;
   F.tap = function (wx, wy, view){
+    const w = on() && now(), at = w && typeof w.at === 'function' && w.at(), who = at && at.r === 17 && (S().story.arc ? newest() : bySp(step().sp));
+    if (who && Math.hypot(wx - at.x, wy - at.y) < 17){ const p = G.pets.get(who.id); M.sfx('tap'); voice(who, 'need'); G.walkTo(p.x + (G.me.x < p.x ? -14 : 14), p.y, () => { G.me.dir = G.me.x < p.x ? 'right' : 'left'; G.pet(who.id); }); return true; } // the one they were asked to tap, whoever else stands near
     if (!on() || view !== 'yard' || S().story.arc !== 0 || Math.abs(wx - BASKET.x) > 32 || wy > BASKET.y + 5 || wy < BASKET.y - 36) return false;
-    const now_ = step() && step().sp && !Z.waiting(S()) && bySp(step().sp), q = now_ && G.pets.get(now_.id); if (q && Math.hypot(wx - q.x, wy - (q.y - 10)) < 15) return false; // they stand close to it
     if (!seen('walk')) finish('walk');
     if (!Z.waiting(S())){ G.toast(S().first.met.length === 5 ? 'Empty! Everyone is out.' : 'One at a time. ' + (bySp(step().sp) ? name(bySp(step().sp)) : 'Somebody') + ' needs you first.'); return true; }
     M.sfx('tap'); G.walkTo(BASKET.x + 40, BASKET.y, meetNext); return true;
@@ -262,6 +263,7 @@
     const p = Ho.box(`<div class="head"><h2>How to play</h2><button class="x" type="button" data-shut aria-label="Close">&times;</button></div>
       <p>Tap an animal to look after it. Tap the ground to walk. What to do next is at the top.</p><h3>What the pictures mean</h3><ul class="howsteps">${needs.map(n => `<li data-n="${n[0]}"><span>${n[1]}<small>${n[2]}</small></span></li>`).join('')}</ul>
       <h3>Growing up</h3><p>Care, time and a good mood turn a baby into a teen, and a teen into a grown-up. Look in once a day: someone left alone for days can be lost.</p>
+      <h3>Wishes</h3><p>A thought cloud is a wish. Tap the animal to grant it, for extra hearts.</p>
       <h3>The games</h3><div class="howgames">${Object.keys(Ho.games).map(id => `<button type="button" data-how="${id}"><canvas width="48" height="32"></canvas>${G.esc(Z.MINI.games[id].name)}</button>`).join('')}</div>
       <div class="chips" style="margin-top:16px"><button class="btn primary" type="button" id="helpTour">${on() ? 'Skip being shown round' : 'Show me round'}</button></div>`);
     p.querySelectorAll('[data-n]').forEach(l => l.prepend(N.tag(l.dataset.n, 30)));

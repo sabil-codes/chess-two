@@ -37,6 +37,9 @@ body.fd:not(.fd-care) #panel .acts { grid-template-columns: repeat(auto-fit, min
 .meet .bar { text-align: left; margin: 14px 4px 4px; } .meet .bar .fill { transition: width 1.1s ease-out; }
 .pips { display: flex; justify-content: center; gap: 6px; margin: 12px 0 10px; } .pips span { width: 34px; height: 34px; border-radius: 12px; background: #f3e3e8; display: grid; place-items: center; font-weight: 700; color: #b9a3ad; } .pips span.on { background: #eaf7f1; box-shadow: 0 0 0 2px var(--mint); } .pips canvas { image-rendering: pixelated; }
 
+.meet #meetGo, .meet #betterGo { position: sticky; bottom: 0; } /* always in sight, however low the screen */
+@media (max-height: 660px) { .meet .face { zoom: .62; } .meet .facts { gap: 6px; margin: 8px 0; } .meet .facts div { padding: 7px 12px; } .meet .says { margin-top: 10px; padding: 7px 14px; font-size: 15px; } .meet .head { margin: 0; } .meet h2 { font-size: 21px; } }
+
 /* how to play: over the games (15), under the films (20) */
 #how { position: fixed; inset: 0; z-index: 16; background: rgba(60,30,45,.45); display: flex; align-items: flex-end; justify-content: center; } #how[hidden] { display: none; }
 @media (min-width: 700px) { #how { align-items: center; } }
