@@ -32,71 +32,7 @@
   }
   function hills(g, y, col, amp, ph){ g.fillStyle = col; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 20) g.lineTo(x, y + Math.sin(x / 140 + ph) * amp + Math.sin(x / 57 + ph * 2) * amp * 0.3); g.lineTo(W, H); g.fill(); }
 
-  // ---------- the keeper's portrait ----------
-  // Painted in code: a petite blonde woman with Mediterranean features, blue-green eyes, an angular face with high
-  // cheekbones, in a teal technical shell jacket (no logos). expr: smile, sad, determined, wow.
-  Sc.portrait = function (g, x, y, s, expr, t){
-    g.save(); g.translate(x, y); g.scale(s, s);
-    const skin = '#ecc39b', skinShade = '#d6a47d', skinLight = '#f7d8b6', hair = '#f1cf78', hairShade = '#c99f4c', hairLight = '#fff0b8';
-    const blink = (t % 4.3) > 4.15;
-    // hair behind
-    g.fillStyle = hairShade; g.beginPath(); g.moveTo(-104, -40); g.bezierCurveTo(-130, 60, -120, 150, -96, 196); g.lineTo(96, 196); g.bezierCurveTo(124, 140, 132, 50, 104, -40); g.bezierCurveTo(90, -150, -90, -150, -104, -40); g.fill();
-    g.fillStyle = hair; g.beginPath(); g.moveTo(-96, -40); g.bezierCurveTo(-118, 50, -110, 140, -88, 186); g.lineTo(-40, 186); g.bezierCurveTo(-60, 120, -70, 40, -60, -20); g.fill();
-    g.beginPath(); g.moveTo(96, -40); g.bezierCurveTo(118, 50, 112, 140, 90, 186); g.lineTo(42, 186); g.bezierCurveTo(62, 120, 70, 40, 60, -20); g.fill();
-    // jacket: a hood bunched behind the neck, a standing collar, a zip. Its colours, print and trim come from the wardrobe (zoo/things-art.js)
-    const Fit = root.ZooThingsArt, Co = Fit ? Fit.cloth() : { hood: '#3a7a70', body: '#4f9e91', lit: '#5cb0a2', collar: '#3f8c80', line: '#2c5a53', seam: '#3a7a70' };
-    g.fillStyle = Co.hood; g.beginPath(); g.ellipse(0, 168, 92, 34, 0, 0, 7); g.fill();
-    g.fillStyle = Co.body; g.beginPath(); g.moveTo(-170, 330); g.bezierCurveTo(-160, 210, -110, 182, -50, 168); g.lineTo(50, 168); g.bezierCurveTo(110, 182, 160, 210, 170, 330); g.fill();
-    g.fillStyle = Co.lit; g.beginPath(); g.moveTo(-150, 330); g.bezierCurveTo(-140, 230, -110, 200, -70, 190); g.lineTo(-60, 330); g.fill();
-    if (Fit) Fit.print(g);
-    // neck
-    g.fillStyle = skinShade; g.fillRect(-24, 92, 48, 80); g.fillStyle = skin; g.fillRect(-20, 92, 40, 70);
-    // collar
-    g.fillStyle = Co.collar; g.beginPath(); g.moveTo(-58, 150); g.lineTo(-34, 196); g.lineTo(0, 210); g.lineTo(34, 196); g.lineTo(58, 150); g.lineTo(36, 172); g.lineTo(0, 182); g.lineTo(-36, 172); g.closePath(); g.fill();
-    g.strokeStyle = Co.line; g.lineWidth = 3; g.beginPath(); g.moveTo(4, 200); g.lineTo(10, 330); g.stroke();
-    g.strokeStyle = Co.seam; g.lineWidth = 2; g.beginPath(); g.moveTo(-120, 260); g.lineTo(-70, 250); g.stroke(); g.beginPath(); g.moveTo(60, 250); g.lineTo(118, 262); g.stroke(); // seams
-    if (Fit) Fit.trim(g);
-    // face: wide at the cheekbones, narrowing to a pointed chin
-    g.fillStyle = skin; g.beginPath(); g.moveTo(0, -116);
-    g.bezierCurveTo(-58, -116, -86, -78, -86, -24); g.bezierCurveTo(-86, 10, -78, 34, -60, 62); g.bezierCurveTo(-44, 86, -20, 106, 0, 110);
-    g.bezierCurveTo(20, 106, 44, 86, 60, 62); g.bezierCurveTo(78, 34, 86, 10, 86, -24); g.bezierCurveTo(86, -78, 58, -116, 0, -116); g.fill();
-    // cheekbones: light on top, a soft hollow below
-    g.fillStyle = 'rgba(255,236,214,0.35)'; for (const sx of [-1, 1]){ g.beginPath(); g.ellipse(sx * 50, 8, 22, 8, sx * -0.35, 0, 7); g.fill(); }
-    g.fillStyle = 'rgba(190,130,100,0.18)'; for (const sx of [-1, 1]){ g.beginPath(); g.ellipse(sx * 52, 34, 20, 8, sx * -0.6, 0, 7); g.fill(); }
-    g.fillStyle = 'rgba(240,130,120,0.12)'; for (const sx of [-1, 1]){ g.beginPath(); g.ellipse(sx * 46, 22, 14, 7, 0, 0, 7); g.fill(); }
-    // brows
-    const browLift = expr === 'sad' ? 1 : expr === 'wow' ? -8 : expr === 'determined' ? 4 : 0;
-    g.strokeStyle = '#b48a45'; g.lineWidth = 5; g.lineCap = 'round';
-    for (const sx of [-1, 1]){ g.beginPath(); const inner = expr === 'sad' ? -8 : expr === 'determined' ? 6 : 0; g.moveTo(sx * 18, -38 + browLift + inner); g.quadraticCurveTo(sx * 40, -48 + browLift, sx * 62, -38 + browLift); g.stroke(); }
-    // eyes: almond, blue-green
-    for (const sx of [-1, 1]){
-      const ex = sx * 38, ey = -10;
-      if (blink){ g.strokeStyle = '#3b2a2a'; g.lineWidth = 3; g.beginPath(); g.moveTo(ex - 18, ey); g.quadraticCurveTo(ex, ey + 6, ex + 18, ey); g.stroke(); continue; }
-      g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(ex - 20, ey); g.quadraticCurveTo(ex, ey - 15, ex + 20, ey - 2); g.quadraticCurveTo(ex, ey + 11, ex - 20, ey); g.fill();
-      const ir = g.createRadialGradient(ex, ey - 2, 1, ex, ey - 1, 10); ir.addColorStop(0, '#5fd0bd'); ir.addColorStop(0.6, '#2c9a95'); ir.addColorStop(1, '#2a6f98');
-      g.fillStyle = ir; g.beginPath(); g.arc(ex + sx * 1, ey - 2, 9.5, 0, 7); g.fill();
-      g.fillStyle = '#1c2630'; g.beginPath(); g.arc(ex + sx * 1, ey - 2, 4, 0, 7); g.fill();
-      g.fillStyle = '#ffffff'; g.beginPath(); g.arc(ex + sx * 1 - 3, ey - 6, 2.6, 0, 7); g.fill(); g.beginPath(); g.arc(ex + sx * 1 + 3, ey + 1, 1.2, 0, 7); g.fill();
-      g.strokeStyle = '#3b2a2a'; g.lineWidth = 3.4; g.beginPath(); g.moveTo(ex - 21, ey + 1); g.quadraticCurveTo(ex, ey - 16, ex + 21, ey - 3); g.stroke();
-      g.lineWidth = 2; g.beginPath(); g.moveTo(ex + sx * 20, ey - 2); g.lineTo(ex + sx * 25, ey - 6); g.stroke(); // a flick of lashes
-    }
-    // nose
-    g.strokeStyle = skinShade; g.lineWidth = 2.5; g.beginPath(); g.moveTo(4, 0); g.quadraticCurveTo(10, 22, 4, 34); g.stroke();
-    g.fillStyle = 'rgba(180,120,95,0.35)'; g.beginPath(); g.ellipse(-4, 36, 5, 2.5, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(7, 36, 5, 2.5, 0, 0, 7); g.fill();
-    // mouth
-    g.lineCap = 'round';
-    if (expr === 'wow'){ g.fillStyle = '#a8505a'; g.beginPath(); g.ellipse(0, 64, 9, 11, 0, 0, 7); g.fill(); }
-    else if (expr === 'sad'){ g.strokeStyle = '#c0646a'; g.lineWidth = 4; g.beginPath(); g.moveTo(-14, 66); g.quadraticCurveTo(0, 58, 14, 66); g.stroke(); }
-    else { const big = expr === 'smile' ? 10 : 6; g.fillStyle = '#d4737a'; g.beginPath(); g.moveTo(-18, 60); g.quadraticCurveTo(0, 60 + big + 6, 18, 60); g.quadraticCurveTo(0, 60 + 3, -18, 60); g.fill();
-      if (expr === 'smile'){ g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(-12, 62); g.quadraticCurveTo(0, 68, 12, 62); g.quadraticCurveTo(0, 64, -12, 62); g.fill(); } }
-    // hair in front: side-swept, falling past the cheekbones
-    g.fillStyle = hair; g.beginPath(); g.moveTo(-92, -10); g.bezierCurveTo(-100, -100, -40, -140, 20, -130); g.bezierCurveTo(80, -124, 104, -80, 94, -20);
-    g.bezierCurveTo(84, -70, 50, -96, 10, -92); g.bezierCurveTo(-20, -70, -50, -60, -70, -40); g.bezierCurveTo(-80, -20, -82, 10, -76, 40); g.closePath(); g.fill();
-    g.strokeStyle = hairLight; g.lineWidth = 3; for (const k of [0, 1, 2]){ g.beginPath(); g.moveTo(-40 + k * 30, -120 + k * 4); g.quadraticCurveTo(-10 + k * 26, -100, -30 + k * 40, -78 - k * 2); g.stroke(); }
-    g.strokeStyle = hairShade; g.lineWidth = 2; g.beginPath(); g.moveTo(8, -92); g.quadraticCurveTo(-30, -70, -66, -38); g.stroke();
-    if (Fit) Fit.hat(g);
-    g.restore();
-  };
+  // Sc.portrait, the keeper's painted portrait, is in zoo/keeper-face.js
 
   // ---------- the player ----------
   // A scene is a list of shots. Each shot: {draw(g, t, shot), lines: [{who, text}], music}. Tap moves the text on, then the shot.
