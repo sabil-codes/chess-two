@@ -17,7 +17,7 @@
     E: '#2b2a40', e: '#2aa79b', x: '#8ff0dc', w: '#ffffff', // eyes: dark, blue-green, the light in them, shine
     j: '#4f9e91', J: '#3a7a70', k: '#86cdbd', z: '#2c5a53', // jacket: plain, shaded, lit, zip
     l: '#4d5a86', L: '#38436a', // trousers
-    t: '#fff4e4', T: '#ff8a78', u: '#e3d3c4', // trail shoes: body, accent, sole
+    t: '#fff4e4', T: '#ff8a78', u: '#d6b5a6', // trail shoes: body, accent, sole
     c: '#7fb7d8', C: '#5a90b5', d: '#b9dff2', // the watering can
     g: '#fffaf0', G: '#ffb3c6', n: '#e8dccb', // the bottle: milk, teat, glass
   };

@@ -81,7 +81,7 @@
       // a dozen pictures a second is plenty, and kind to an old phone
       g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = true; const sky = g.createLinearGradient(0, 0, 0, 200); sky.addColorStop(0, '#ffe5ec'); sky.addColorStop(1, '#fff6e0'); g.fillStyle = sky; g.fillRect(0, 0, 360, 200);
       g.fillStyle = '#bfe6b0'; g.beginPath(); g.ellipse(268, 196, 120, 40, 0, 0, 7); g.fill();
-      root.ZooScenes.portrait(g, 104, 92, 0.44, 'smile', t);
+      root.ZooScenes.portrait(g, 104, 104, 0.42, 'smile', t);
       g.imageSmoothingEnabled = false; g.setTransform(9, 0, 0, 9, 0, 0); g.fillStyle = 'rgba(0,0,0,0.14)'; g.beginPath(); g.ellipse(60, 40, 8, 2, 0, 0, 7); g.fill();
       const dir = ['down', 'right', 'up', 'left'][Math.floor(t / 2.4) % 4]; K.draw(g, 60, 40, { dir, moving: t % 2.4 > 1.5, step: t * 5, t });
     };
@@ -189,7 +189,7 @@
   U.tap = function (wx, wy, tx, ty, me){
     if (!G || visiting()) return false;
     if (G.view() === 'house') for (const p of S().decor.placed) if ((p.item === 'kitchen' || p.item === 'vetdesk') && tx >= p.x && tx < p.x + 2 && ty === p.y){ M.sfx('open'); (p.item === 'kitchen' ? kitchen : vet)(); return true; }
-    if (Math.abs(wx - me.x) < 8 && wy < me.y && wy > me.y - 25 && !me.path.length){ M.sfx('open'); wardrobe(); return true; }
+    if (Math.abs(wx - me.x) < 10 && wy < me.y && wy > me.y - 27 && !me.path.length){ M.sfx('open'); wardrobe(); return true; }
     return false;
   };
   const visiting = () => document.body.classList.contains('visiting'); // looking round somebody else's zoo: own clothes, hands off

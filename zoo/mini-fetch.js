@@ -66,7 +66,7 @@
           api.animal(g, pet, p.x, p.y, { s, flip: p.face < 0, hop: moving ? Math.abs(Math.sin(step * 13)) * 7 : cheer > 0 || api.over ? Math.abs(Math.sin(t * 9)) * 8 : 0, frame: moving ? (Math.floor(step * 11) % 2 ? 3 : 0) : cheer > 0 ? 2 : undefined });
           if (has) g.drawImage(ballPic(), Math.round(p.x + p.face * 7 - 5), Math.round(p.y - 19 - (moving ? Math.abs(Math.sin(step * 13)) * 7 : 0)));
         } });
-        things.push({ y: hy, f(){ g.globalAlpha = 0.16; disc(g, '#000', hx, hy, 13, 4); g.globalAlpha = 1; const me = A.keeper('up', 0), top = hy - 46 - (swing > 0 ? 3 : 0); if (me.core) root.ZooKeeper.put(g, me, hx - 16, top, 32, 48); else g.drawImage(me, hx - 16, top, 32, 48); if (state === 'ready' && !api.over) g.drawImage(ballPic(), hx + 6, Math.round(hy - 27)); } });
+        things.push({ y: hy, f(){ g.globalAlpha = 0.16; disc(g, '#000', hx, hy, 13, 4); g.globalAlpha = 1; const me = A.keeper('up', 0), top = hy - 46 - (swing > 0 ? 3 : 0); if (me.core) root.ZooKeeper.put(g, me, hx - 16, top, 32, 48); else g.drawImage(me, hx - 16, top, 32, 48); if (state === 'ready' && !api.over) g.drawImage(ballPic(), hx + 11, Math.round(hy - 20)); } });
         if (state === 'fly' || state === 'chase') things.push({ y: ball.y, f(){ g.globalAlpha = 0.2; disc(g, '#000', ball.x, ball.y + 1, 5 - ball.z / 20, 2); g.globalAlpha = 1; const b = state === 'chase' ? 0 : ball.z; g.drawImage(ballPic(), Math.round(ball.x - 5), Math.round(ball.y - 8 - b)); } });
         things.sort((a, b) => a.y - b.y).forEach(o => o.f());
         if (fly) butterfly(g, Math.round(p.x + p.face * 24 + Math.sin(fly.t * 3) * 8), Math.round(p.y - 52 + Math.cos(fly.t * 4) * 5), t);
