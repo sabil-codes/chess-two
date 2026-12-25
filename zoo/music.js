@@ -4,7 +4,8 @@
   'use strict';
   const M = {};
   let ctx = null, master = null, musicOut = null, musicBus = null, sfxBus = null, levels = [1, 1], playing = null, timer = 0, muted = false;
-  try { muted = localStorage.getItem('zoo-sound') === 'off'; } catch (e) {}
+  const PAGE = typeof document !== 'undefined' && document.documentElement && document.documentElement.dataset || {}, SOUND = 'zoo-sound' + (PAGE.who ? ':' + PAGE.who : ''); // each player on this device has their own
+  try { muted = (localStorage.getItem(SOUND) || (PAGE.back != null && localStorage.getItem('zoo-sound'))) === 'off'; } catch (e) {}
 
   const NOTE = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
   const freq = n => { const m = /^([A-G][#b]?)(\d)$/.exec(n); return m ? 440 * Math.pow(2, (NOTE[m[1]] + (+m[2] + 1) * 12 - 69) / 12) : 0; };
@@ -35,7 +36,7 @@
   M.rest = off => { if (ctx) (off ? ctx.suspend() : ctx.resume()).catch(() => {}); };
   M.muted = () => muted;
   M.setMuted = function (v){
-    muted = !!v; try { localStorage.setItem('zoo-sound', muted ? 'off' : 'on'); } catch (e) {}
+    muted = !!v; try { localStorage.setItem(SOUND, muted ? 'off' : 'on'); } catch (e) {}
     if (master) master.gain.setTargetAtTime(muted ? 0 : 0.55, ctx.currentTime, 0.1);
   };
 

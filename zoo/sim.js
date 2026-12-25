@@ -284,7 +284,8 @@
   const lovesWater = a => (a.genes.kind || [a.sp]).some(k => WATER.has(k));
 
   // ---------- a new zoo ----------
-  function newState(at, keeper){
+  // opts.first: a player who has never been here. The five wait in their basket and come out one at a time (the block FIRST DAY)
+  function newState(at, keeper, opts = {}){
     const s = { v: 1, created: at, last: at, keeper: String(keeper || '').slice(0, 24), hearts: 40, nextId: 1, animals: [], eggs: [], memorial: [], homes: [],
       decor: { owned: { bed: 1 }, placed: [], wall: 'cream', floor: 'oak', walls: ['cream'], floors: ['oak'] },
       story: { arc: 0, step: 0, done: [], base: {}, seen: {} }, stats: {}, gift: -1, streak: 0, rescue: { day: -1, taken: [] }, events: [], log: [], coats: [] };
@@ -292,6 +293,7 @@
     const need = { otter: { food: 30 }, monkey: { sick: true, health: 80 }, hippo: { food: 22, joy: 45 }, duck: { clean: 22 }, bear: { joy: 18 } };
     for (const sp of STARTERS) s.animals.push(makeAnimal(s, speciesGenes(sp, 'start:' + sp + ':' + at), { at, extra: need[sp] }));
     s.story.base = Object.assign({}, s.stats);
+    if (opts.first){ s.animals = []; s.nextId = 1; s.first = { on: true, met: [], seen: {} }; } // first day
     return s;
   }
 
@@ -306,12 +308,13 @@
     PL.upgrade(s); // places: outdoor things, areas seen, holidays
     liv.upgrade(s); // living
     Things.upgrade(s); // things: clothes, pantry, illnesses
+    if (!s.first || typeof s.first !== 'object') s.first = { on: false, met: [], seen: {} }; // first day: a zoo from before it has every button already
     return s;
   }
   function tick(s, at){
     upgrade(s);
     storyTick(s, at);
-    PL.tick(s, at, placesKit(s)); // places: a holiday may have begun
+    if (!(s.first.on && !s.first.seen.daily)) PL.tick(s, at, placesKit(s)); // places: a holiday may have begun (it waits until a new player knows the way round)
     const span = Math.min(at - s.last, 14 * DAY);
     if (!(span > 0)){ s.last = Math.max(s.last, at); liv.settle(s, at); return s; }
     let t = at - span;
@@ -331,6 +334,7 @@
         // neglect hurts slowly: a well-fed animal left alone lasts about two days, so a missed day is a scare, not a loss
         const hurt = (a.food < 10 ? 2 : 0) + (a.clean < 10 ? 1 : 0) + (a.sick ? 1 : 0) + (a.joy < 5 ? 0.5 : 0);
         a.health = clamp(a.health + (hurt ? -hurt : 2) * h, 0, 100);
+        if (s.first.on && s.story.arc === 0) a.health = Math.max(a.health, 40); // first day: nobody is lost before the player has been shown what to do
         if (a.health <= 0) farewell(s, a, t);
       }
       for (const e of s.eggs.slice()) if (e.hatch <= t) hatch(s, e, t);
@@ -741,6 +745,7 @@
         begin(s, s.last);
         continue;
       }
+      if (waiting(s)) return; // first day: whoever this step is about is still in the basket
       if (!stepDone(s, st)) return;
       s.story.step++; s.story.base = Object.assign({}, s.stats);
       stepped(s, st, arc.steps[s.story.step]);
@@ -751,6 +756,35 @@
     return { arc: arc ? arc.id : null, name: arc ? arc.name : 'Free roam', chapter: s.story.arc + 1, chapters: ARCS.length, step: s.story.step,
       steps: arc ? arc.steps.map(x => x.text) : [], done: s.story.done.slice(), finished: !arc };
   }
+
+  // ---------- BEGIN first day (zoo/first.js) ----------
+  // A new player meets the five one at a time: each comes out of the basket when chapter one gets to it, and is made at that
+  // moment, so nobody goes hungry unseen. s.first: {on: still being shown round, met: [species], seen: {what was explained: true}}.
+  // seen also remembers which minigames were explained (how-bath, ...), for every player, old zoos included.
+  const FIRST_NEED = { otter: { food: 55, joy: 45 }, monkey: { sick: true, health: 80 }, hippo: { food: 22, joy: 45 }, duck: { clean: 22 }, bear: { joy: 18 } };
+  // the one in the basket whose turn it is, or null
+  function waiting(s){ const st = s.first && s.first.on && s.story.arc === 0 && ARCS[0].steps[s.story.step]; return st && st.sp && !s.first.met.includes(st.sp) ? st.sp : null; }
+  function outOfBasket(s, sp, at){
+    const x = makeAnimal(s, speciesGenes(sp, 'start:' + sp + ':' + s.created), { at, extra: Object.assign({ nature: START_NATURE[sp] }, FIRST_NEED[sp]) });
+    s.animals.push(x); s.first.met.push(sp); return x;
+  }
+  function firstAct(s, a, at){
+    if (a.do === 'meet'){ const sp = waiting(s); return sp ? okay({ id: outOfBasket(s, sp, at).id }) : fail('Nobody is waiting in the basket just now.'); }
+    if (a.do === 'seen'){
+      if (typeof a.what !== 'string' || !/^(how-)?[a-z]{1,16}$/.test(a.what)) return fail('That did not make sense.');
+      if (Object.keys(s.first.seen).length < 60) s.first.seen[a.what] = true;
+      return okay();
+    }
+    if (a.do === 'done'){ // shown round, or no wish to be: everyone comes out and every button is there
+      if (s.first.on) for (const sp of STARTERS) if (!s.first.met.includes(sp)) outOfBasket(s, sp, at);
+      s.first.on = false; return okay();
+    }
+    return fail('That did not make sense.');
+  }
+  // a zoo that was opened by an older version and never touched: it may as well begin with the first day
+  const untouched = s => !s.first && s.story.arc === 0 && s.story.step === 0 && !Object.keys(s.stats).length && !s.decor.placed.length && !s.homes.length
+    && s.animals.every(a => !a.name && STARTERS.includes(a.sp));
+  // ---------- END first day ----------
 
   // ---------- what the keeper does ----------
   const fail = error => ({ ok: false, error });
@@ -930,6 +964,7 @@
         return okay();
       }
       case 'story': return storyAct(s, a, at);
+      case 'first': return firstAct(s, a, at); // first day
       case 'skip': { // the admin's test button: as if `hours` had passed
         if (!opts.admin) return fail('That did not make sense.');
         if (!isInt(a.hours, 1, 72)) return fail('Between 1 and 72 hours.');
@@ -1055,7 +1090,7 @@
   // Who sees what of a saved zoo. 'visit': shown to a visitor; anything else stays private, a field nobody has thought about
   // included. test/zoo-together.test.js fails when a new zoo has a field that is missing here.
   const SAVE_FIELDS = { v: 'visit', created: 'visit', last: 'visit', animals: 'visit', eggs: 'visit', decor: 'visit', outdoor: 'visit', bonds: 'visit',
-    keeper: 'own', hearts: 'own', nextId: 'own', memorial: 'own', homes: 'own', story: 'own', stats: 'own', gift: 'own', streak: 'own', rescue: 'own', events: 'own', log: 'own', coats: 'own', mini: 'own', letters: 'own', post: 'own', places: 'own', fest: 'own', fests: 'own', asks: 'own', things: 'own' };
+    keeper: 'own', hearts: 'own', nextId: 'own', memorial: 'own', homes: 'own', story: 'own', stats: 'own', gift: 'own', streak: 'own', rescue: 'own', events: 'own', log: 'own', coats: 'own', mini: 'own', letters: 'own', post: 'own', places: 'own', fest: 'own', fests: 'own', asks: 'own', things: 'own', first: 'own' };
   const PET_FIELDS = { id: 'look', sp: 'look', genes: 'look', name: 'look', stage: 'look', nature: 'visit', where: 'visit', born: 'visit', food: 'visit', joy: 'visit', clean: 'visit', health: 'visit', sick: 'visit', alive: 'visit', nap: 'visit', bed: 'visit',
     xp: 'own', cuddled: 'own', paired: 'own', parents: 'own', boom: 'own', rest: 'own', care: 'own', ill: 'own', snug: 'own', guard: 'own', exam: 'own' }; // look: also kept in a photo
   const copy = v => JSON.parse(JSON.stringify(v));
@@ -1152,7 +1187,7 @@
   return { HOUR, DAY, dayOf, rng, hash, SPECIES, BY_SP, STARTERS, STAGES, FOODS, DECOR, BY_DECOR, WALLS, FLOORS, ROOM, ARCS, GROW, EGG_TIME, PAIR_REST, MAX_ANIMALS,
     MORPHS, BY_MORPH, NATURES, BY_NATURE, natureOf, lineOf, swims: lovesWater, upgrade,
     newState, tick, act, rescueBoard, storyView, kindName, hybridName, hybridGenes, speciesGenes, likesOf, mood, fits, valid, stepDone,
-    MINI, miniPays, Things,
+    MINI, miniPays, Things, waiting, untouched,
     PEOPLE, SPOTS, DRIFTS, VISITORS, FAMILIES, REPLIES, letterText, huntView, tourView,
     LV, living: liv,
     GIFT, PHOTO, SAVE_FIELDS, PET_FIELDS, cleanText, thing, canGive, spare, visitView, snap, photoState };

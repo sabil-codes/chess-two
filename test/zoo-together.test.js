@@ -37,6 +37,7 @@ async function three(t){
   const boss = await t.player('boss', { admin: true }), sun = await t.player('Sunflower'), rain = await t.player('Raincloud');
   await boss.post('/api/zoo/access', { username: 'Sunflower', name: 'Sunny' }); await boss.post('/api/zoo/access', { username: 'Raincloud', name: 'Rainy' });
   for (const p of [boss, sun, rain]) assert.equal((await p.get('/api/zoo/state')).status, 200);
+  for (const p of [boss, sun, rain]) await p.post('/api/zoo/act', { type: 'first', do: 'done' }); // shown round already: all five are out
   return { boss, sun, rain };
 }
 const hearts = (n, note) => ({ kind: 'hearts', n, note });

@@ -1,5 +1,5 @@
 // What the player set for this device: how loud the music and the sounds are, less movement, larger text; and how to put
-// the game on a home screen. Kept in this browser (localStorage), not in the saved zoo: a phone and a computer may differ.
+// the game on a home screen. Kept in this browser (localStorage) for each player, not in the saved zoo: a phone and a computer may differ.
 //   ZooSettings.calm()    less movement? Everything that moves for show asks this, never the browser's own answer directly:
 //                         until the player chooses, it is what their system asks for
 //   ZooSettings.get(k), .set(k, v)   music and sounds: 0 to 10 (7: as loud as the game was made); calm: true, false or null
@@ -9,11 +9,11 @@
 // The page wears it as classes on <html>: zoo-calm, zoo-text1, zoo-text2 (settings.css).
 (function (root){
   'use strict';
-  const U = {}, KEY = 'zoo-settings', heard = new Set();
+  const U = {}, PAGE = root.document && document.documentElement && document.documentElement.dataset || {}, KEY = 'zoo-settings' + (PAGE.who ? ':' + PAGE.who : ''), heard = new Set();
   const USUAL = { music: 7, sounds: 7, calm: null, text: 0 };
   const FINE = { music: v => Number.isInteger(v) && v >= 0 && v <= 10, sounds: v => Number.isInteger(v) && v >= 0 && v <= 10, calm: v => v === null || typeof v === 'boolean', text: v => [0, 1, 2].includes(v) };
   const s = Object.assign({}, USUAL);
-  try { const old = JSON.parse(root.localStorage.getItem(KEY)) || {}; for (const k in USUAL) if (FINE[k](old[k])) s[k] = old[k]; } catch (e) {}
+  try { const old = JSON.parse(root.localStorage.getItem(KEY) || (PAGE.back != null && root.localStorage.getItem('zoo-settings')) || 'null') || {}; /* each player their own; what this device kept before that goes to whoever has played already */ for (const k in USUAL) if (FINE[k](old[k])) s[k] = old[k]; } catch (e) {}
   const asks = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
   U.get = k => s[k];
   U.system = () => !!asks.matches;

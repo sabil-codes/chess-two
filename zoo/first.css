@@ -1,0 +1,48 @@
+/* First day (zoo/first.js, first-how.js): the pointing hand and its bubble, the introductions, how to play, and which buttons
+   a new player has so far. body.fd: still being shown round; fd-<name>: that button has been handed over. */
+#coach { position: fixed; inset: 0; z-index: 12; pointer-events: none; } #coach[hidden] { display: none; }
+#coach .hand { position: absolute; left: 0; top: 0; width: 39px; height: 45px; image-rendering: pixelated; filter: drop-shadow(0 2px 0 rgba(0,0,0,.2)); }
+#coach .hand canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; animation: coachTap .9s ease-in-out infinite; }
+@keyframes coachTap { 50% { transform: translateY(7px); } }
+#coach .ring { position: absolute; left: 0; top: 0; border: 4px solid var(--pink); border-radius: 22px; box-shadow: 0 0 0 4px rgba(255,255,255,.75); animation: coachRing 1.3s ease-in-out infinite; }
+@keyframes coachRing { 50% { box-shadow: 0 0 0 9px rgba(255,255,255,.35); } }
+#coach .say { position: absolute; left: 50%; transform: translateX(-50%); width: min(400px, calc(100% - 24px)); background: var(--cream); border: 3px solid var(--pink); border-radius: 20px; padding: 11px 14px; box-shadow: 0 4px 0 rgba(0,0,0,.16); pointer-events: auto; display: flex; align-items: center; gap: 12px; }
+#coach .say p { margin: 0; flex: 1; font-size: 16px; font-weight: 600; line-height: 1.35; }
+#coach .say .btn { flex: 0 0 auto; min-height: 44px; } #coach .say .skip { flex: 0 0 auto; min-height: 44px; padding: 0 4px; font-size: 13px; font-weight: 600; color: var(--soft); text-decoration: underline; }
+#coach .say [hidden] { display: none; }
+.mini-on #coach, .photo-on #coach, .title-on #coach { display: none; }
+
+body.coaching #toast { top: 42%; } /* never over the bubble */
+
+/* a new player's buttons come one by one */
+body.fd:not(.fd-dock) #dock, body.fd:not(.fd-animals) [data-open="animals"], body.fd:not(.fd-place) #placeBtn, body.fd:not(.fd-rescue) [data-open="rescue"], body.fd:not(.fd-shop) [data-open="shop"], body.fd:not(.fd-rescue) [data-open="story"],
+body.fd:not(.fd-games) :is(.mini-open, .mini-pet), body.fd:not(.fd-cupboard) :is(.th-open, .th-act), body.fd:not(.fd-photo) .photo-open, body.fd:not(.fd-map) #placesBar, body.fd:not(.fd-photo) :is(.livepill, .livewish),
+body.fd:not(.fd-care) #panel :is(.livetuck, .living, .growing, .aliveline, #move, #play, #cuddle, #bathe, #medicine, #feed), body.fd:not(.fd-gift) #menuBtn { display: none !important; }
+body.fd:not(.fd-care).fd-feed #panel #feed, body.fd:not(.fd-care).fd-medicine #panel #medicine, body.fd:not(.fd-care).fd-bathe #panel #bathe, body.fd:not(.fd-care).fd-cuddle #panel #cuddle { display: inline-flex !important; }
+body.fd:not(.fd-care) #panel .acts { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+/* the goal is what a new player goes by: all of it shows */
+.goal span:last-child { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+
+/* an introduction, and how somebody feels afterwards */
+.meet { text-align: center; } .meet h2 { font-size: 24px; }
+.meet .face { position: relative; width: 172px; height: 160px; margin: 4px auto 0; border-radius: 28px; background: radial-gradient(circle at 50% 60%, #fff 0, #ffeef3 72%); display: grid; place-items: center; }
+.meet .face canvas { image-rendering: pixelated; } .meet .face .mud { position: absolute; left: 14px; top: 8px; width: 144px; height: 144px; } .meet .face > .needic { position: absolute; right: -6px; top: -6px; }
+.meet .face.glad > canvas:first-child, .meet .face.glad > img { animation: glad .7s ease-in-out 4; } @keyframes glad { 40% { transform: translateY(-14px); } }
+.meet .face i { position: absolute; font-style: normal; color: var(--pink); font-size: 24px; animation: floatup 1.8s ease-out infinite; opacity: 0; } .meet .face i:nth-of-type(1) { left: 6px; top: 60px; } .meet .face i:nth-of-type(2) { right: 8px; top: 44px; animation-delay: .5s; } .meet .face i:nth-of-type(3) { left: 40px; top: 20px; animation-delay: 1s; }
+@keyframes floatup { 20% { opacity: 1; } to { transform: translateY(-34px); opacity: 0; } }
+.meet .says { position: relative; display: inline-block; margin: 12px auto 2px; padding: 9px 16px; background: #fff; border-radius: 18px; box-shadow: 0 2px 0 var(--line); font-weight: 600; font-size: 16px; } .meet .says::before { content: ''; position: absolute; left: 50%; top: -7px; margin-left: -8px; border: 8px solid transparent; border-top: 0; border-bottom-color: #fff; }
+.meet .facts { display: grid; gap: 8px; margin: 12px 0; text-align: left; }
+.meet .facts div { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 16px; padding: 10px 14px; box-shadow: 0 2px 0 var(--line); font-size: 15px; line-height: 1.35; } .meet .facts b { display: block; font-size: 12px; color: #c2476f; } .meet .facts .ic { flex: 0 0 34px; font-size: 26px; text-align: center; line-height: 1; }
+.meet .btn.primary { width: 100%; min-height: 52px; font-size: 17px; margin-top: 4px; }
+.meet .bar { text-align: left; margin: 14px 4px 4px; } .meet .bar .fill { transition: width 1.1s ease-out; }
+.pips { display: flex; justify-content: center; gap: 6px; margin: 12px 0 10px; } .pips span { width: 34px; height: 34px; border-radius: 12px; background: #f3e3e8; display: grid; place-items: center; font-weight: 700; color: #b9a3ad; } .pips span.on { background: #eaf7f1; box-shadow: 0 0 0 2px var(--mint); } .pips canvas { image-rendering: pixelated; }
+
+/* how to play: over the games (15), under the films (20) */
+#how { position: fixed; inset: 0; z-index: 16; background: rgba(60,30,45,.45); display: flex; align-items: flex-end; justify-content: center; } #how[hidden] { display: none; }
+@media (min-width: 700px) { #how { align-items: center; } }
+#how .demo { display: block; width: 100%; height: auto; border-radius: 18px; image-rendering: pixelated; margin: 6px 0 4px; }
+.howsteps { list-style: none; margin: 10px 0 14px; padding: 0; display: grid; gap: 8px; } .howsteps li { display: flex; gap: 12px; align-items: center; background: #fff; border-radius: 14px; padding: 9px 12px; box-shadow: 0 2px 0 var(--line); font-weight: 600; font-size: 15px; line-height: 1.35; } .howsteps li > b { flex: 0 0 26px; height: 26px; border-radius: 50%; background: var(--pink2); color: #c2476f; display: grid; place-items: center; font-size: 14px; }
+.howsteps li > .needic, .howsteps li > .em { flex: 0 0 26px; font-size: 22px; text-align: center; line-height: 1; } .howsteps small { display: block; color: var(--soft); font-size: 13px; }
+#how .btn.primary { width: 100%; min-height: 52px; font-size: 17px; }
+.howgames { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .howgames button { background: #fff; border-radius: 16px; box-shadow: 0 2px 0 var(--line); padding: 8px 4px; font-size: 12px; font-weight: 600; display: grid; justify-items: center; gap: 4px; } .howgames canvas { width: 72px; height: 48px; border-radius: 10px; image-rendering: pixelated; }
+.trybar { position: fixed; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 96px); z-index: 11; }

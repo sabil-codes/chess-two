@@ -85,6 +85,7 @@ test('an old zoo opens through the server and is saved in the new shape', async 
     for (const [name, { at, state }] of Object.entries(OLD)){
       clock.t = at + H; app.db.prepare('INSERT INTO zoo_saves (user_id, state, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET state = excluded.state').run(id, JSON.stringify(state), at);
       const j = await (await fetch(base + '/api/zoo/state', { headers: { cookie } })).json();
+      if (Z.untouched(state)){ assert.ok(j.state.first.on, name); assert.equal(j.state.animals.length, 0, name + ': nothing was done in it, so it begins with the first day'); continue; }
       assert.equal(j.state.animals.length, state.animals.length, name); assert.ok(j.state.hearts >= state.hearts, name); assert.ok(j.state.things && j.state.bonds, name);
     }
   } finally { server.close(); server.closeAllConnections(); }

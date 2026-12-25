@@ -102,11 +102,12 @@
     H = hooks; if (el || !ready().length) return;
     el = document.createElement('div'); el.id = 'mini'; el.hidden = true;
     el.innerHTML = `<canvas id="miniCv" aria-label="Minigame"></canvas>
-      <header class="mini-top"><button class="round" id="miniX" type="button" aria-label="Stop playing">&times;</button><div class="mini-info"><b id="miniName"></b><span id="miniHint" role="status"></span><div class="progress"><div id="miniBar"></div></div></div></header>
+      <header class="mini-top"><button class="round" id="miniX" type="button" aria-label="Stop playing">&times;</button><div class="mini-info"><b id="miniName"></b><span id="miniHint" role="status"></span><div class="progress"><div id="miniBar"></div></div></div><button class="round" id="miniHow" type="button" aria-label="How to play">?</button></header>
       <div class="mini-sheet" id="miniSheet" hidden><div class="panel" role="dialog" aria-modal="true"></div></div>`;
     document.body.appendChild(el);
     cv = el.querySelector('#miniCv'); g = cv.getContext('2d');
     el.querySelector('#miniX').onclick = () => { M.sfx('close'); Mi.open(chosen); };
+    el.querySelector('#miniHow').onclick = () => { if (run && !run.over && root.ZooHow){ M.sfx('open'); root.ZooHow.show(run.id, { pet: run.pet }); } }; // first day
     const at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; };
     const pass = (name, touch) => e => { if (!run || run.over || !run.game) return; e.preventDefault(); if (touch){ M.unlock(); run.touched = true; try { cv.setPointerCapture(e.pointerId); } catch (x) {} } const f = run.game[name], [x, y] = at(e); if (f) f(x, y, e.pointerId, e.pointerType); };
     cv.addEventListener('pointerdown', pass('down', true)); cv.addEventListener('pointermove', pass('move')); cv.addEventListener('pointerup', pass('up')); cv.addEventListener('pointercancel', pass('up'));
@@ -125,7 +126,7 @@
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn mini-pet'; b.innerHTML = '<i>&#127880;</i>Games'; b.onclick = () => { M.unlock(); H.close(); Mi.open(id); };
     acts.appendChild(b);
   };
-  const paused = () => !!(root.ZooScenes && root.ZooScenes.active()); // a cutscene is playing over the game
+  const paused = () => !!(root.ZooScenes && root.ZooScenes.active() || root.ZooHow && root.ZooHow.active()); // a cutscene is playing over the game
   function size(){
     dpr = Math.min(3, root.devicePixelRatio || 1); const w = root.innerWidth, h = root.innerHeight;
     k = Math.max(2, Math.round(Math.min(w / 190, h / 250))); W = Math.ceil(w / k); Hh = Math.ceil(h / k);
@@ -167,6 +168,7 @@
   Mi.close = function (){ if (!Mi.active()) return; if (run) M.stop(); stop(); el.hidden = true; document.body.classList.remove('mini-on'); M.sfx('close'); H.resume(); };
   function stop(){ cancelAnimationFrame(raf); if (run && run.game && run.game.done) run.game.done(); run = null; if (g) g.clearRect(0, 0, cv.width, cv.height); }
 
+  Mi.kit.hand = () => keep('hand', HAND); Mi.games = games; // first day: for how-to-play (zoo/first-how.js)
   // the page sends one thing at a time (game.js `busy`): wait for the line to be free, then ask
   async function ask(a){ for (let i = 0; i < 40 && H.busy(); i++) await wait(150); return H.act(a, true); }
 
@@ -175,6 +177,7 @@
   Mi.start = async function (id, petId){
     if (!el || !games[id] || starting) return;
     const pet = H.state().animals.find(a => a.alive && a.id === petId) || neediest(id); if (!pet) return Mi.open();
+    if (root.ZooHow && root.ZooHow.first(id)) return root.ZooHow.show(id, { pet, play: () => Mi.start(id, petId) }); // first day: how to play, the first time
     starting = true; const r = await ask({ type: 'mini-start', game: id, id: pet.id }); starting = false;
     if (!r) return; // the reason is already on screen as a toast
     stop(); el.hidden = false; document.body.classList.add('mini-on');

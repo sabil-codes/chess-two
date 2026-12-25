@@ -73,7 +73,7 @@ test('the admin can open it; files are private and only the listed ones are serv
     const x = await admin.get('/zoo/' + f, '*/*'); assert.equal(x.status, 200, f); assert.equal(x.headers.get('cache-control'), 'private, no-store');
   }
   for (const bad of ['/zoo/nope.js', '/zoo/..%2Fserver%2Fdb.js', '/zoo/%2e%2e/package.json', '/zoo/index.htm']) assert.equal((await admin.get(bad, 'text/html')).status, 404, bad);
-  const s = await admin.json('/api/zoo/state');
+  const s = await admin.json('/api/zoo/act', { type: 'first', do: 'done' });
   assert.equal(s.status, 200); assert.equal(s.admin, true); assert.equal(s.keeper, 'Hanan', 'whose zoo it is, when no other name is set');
   assert.equal(s.state.animals.length, 5); assert.equal(s.board.length, 2);
 });
@@ -103,7 +103,7 @@ test('the admin lets one account in by username; it can play, nobody else can, a
 test('the server keeps the zoo: actions are checked, saved, and time passes between visits', async () => {
   const t = await start();
   const admin = await t.player('boss', { admin: true });
-  let s = await admin.json('/api/zoo/state');
+  let s = await admin.json('/api/zoo/act', { type: 'first', do: 'done' });
   const hippo = s.state.animals.find(a => a.sp === 'hippo');
   assert.equal((await admin.json('/api/zoo/act', { type: 'feed', id: hippo.id, food: 'poison' })).ok, false);
   assert.equal((await admin.json('/api/zoo/act', { type: 'feed', id: 9999, food: 'milk' })).ok, false);
