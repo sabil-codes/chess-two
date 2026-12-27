@@ -47,6 +47,7 @@ const FILES = {
   'places-page.js': JS,
   'places.css': 'text/css; charset=utf-8',
   'living.js': JS,
+  'build-rules.js': JS, // house
   'sim.js': JS,
   'things.js': JS,
   'things-art.js': JS,

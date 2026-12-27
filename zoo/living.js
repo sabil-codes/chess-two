@@ -57,6 +57,9 @@
     tub: { water: 2 }, tank: { water: 1 }, fern: { jungle: 1, woods: 1 }, monstera: { jungle: 2, woods: 1 }, garland: { jungle: 1, woods: 1 }, cactus: { warm: 1 },
     fireplace: { warm: 2 }, lamp: { warm: 1 }, lantern: { warm: 1 }, window: { meadow: 1 }, fort: { burrow: 2 }, basket: { burrow: 1 }, blanket: { burrow: 1 }, beanbag: { burrow: 1 }, bed: { burrow: 1 },
     'floor:moss': { meadow: 1, woods: 1 }, 'floor:stone': { water: 1 }, 'wall:wood': { woods: 1 }, 'wall:sky': { meadow: 1 },
+    // house (zoo/build-rules.js)
+    potplant: { jungle: 1 }, tree: { woods: 2, jungle: 1 }, sunflowers: { meadow: 1 }, planter: { meadow: 1, jungle: 1 }, hanging: { jungle: 1 }, ivy: { jungle: 1, woods: 1 }, clawtub: { water: 2 }, tent: { burrow: 2 }, tunnel: { burrow: 2 }, bigbed: { burrow: 1 }, canopy: { burrow: 1 }, candles: { warm: 1 }, mushlamp: { woods: 1, warm: 1 },
+    'floor:meadow': { meadow: 2 }, 'floor:pebble': { water: 1 }, 'wall:leaves': { jungle: 1, woods: 1 }, 'wall:waves': { water: 1 }, 'wall:mountains': { meadow: 1, woods: 1 }, 'wall:clouds': { meadow: 1 },
   };
   // things that stand outdoors (zoo/places.js: s.outdoor.placed, each with the place it is at)
   const OUTDOOR_HAS = { pondlet: { water: 2 }, paddling: { water: 2 }, birdbath: { water: 1 }, sandbox: { warm: 2 }, haybales: { burrow: 2 }, hedge: { jungle: 1, burrow: 1 }, blossomtree: { woods: 2 }, daisies: { meadow: 1 }, tulips: { meadow: 1 }, roses: { meadow: 1, jungle: 1 }, sprinkler: { water: 1 } };
@@ -65,7 +68,7 @@
   function surroundings(s, where){
     const got = {}, add = o => { for (const k in o || {}) got[k] = (got[k] || 0) + o[k]; };
     for (const h of PLACES[where] || []) got[h] = NEED;
-    if (where === 'house'){ for (const p of s.decor.placed) add(DECOR_HAS[p.item]); add(DECOR_HAS['floor:' + s.decor.floor]); add(DECOR_HAS['wall:' + s.decor.wall]); }
+    if (where === 'house'){ for (const p of s.decor.placed) add(DECOR_HAS[p.item]); for (const r of s.home && s.home.rooms || [{ id: 1 }]) for (const k of ['floor', 'wall']) if (r[k] || r.id === 1) add(DECOR_HAS[k + ':' + (r[k] ? r[k].p : s.decor[k])]); } // house: every room
     else for (const p of s.outdoor && s.outdoor.placed || []) if (p.at === where) add(OUTDOOR_HAS[p.item]);
     return got;
   }
@@ -84,10 +87,10 @@
   // ---------- rest ----------
   // Tired after about a day. Then it naps by itself, or sooner and better in a bed when the keeper tucks it in.
   const TIRES = 3.2, NAP = 2.5 * HOUR, NAPS = 30, BED_NAPS = 40, SLEEPY = 12, DROWSY = 75;
-  const BEDS = { bed: 1, basket: 1, beanbag: 1, sofa: 2, blanket: 2, fort: 2 }; // how many fit
+  const BEDS = { bed: 1, basket: 1, beanbag: 1, sofa: 2, blanket: 2, fort: 2, bigbed: 3, canopy: 3, cloudbed: 2, armchair: 1, bigsofa: 3, tent: 2, pouf: 1 }; // how many fit
   const napping = (a, at) => (a.nap || 0) > at;
   function freeBed(s, a, at){
-    for (const id of ['bed', 'basket', 'fort', 'blanket', 'sofa', 'beanbag']) for (const p of s.decor.placed)
+    for (const id of ['bed', 'basket', 'fort', 'blanket', 'sofa', 'beanbag', 'bigbed', 'canopy', 'cloudbed', 'tent', 'bigsofa', 'armchair', 'pouf']) for (const p of s.decor.placed)
       if (p.item === id && s.animals.filter(x => x !== a && x.bed === p.uid && napping(x, at)).length < BEDS[id]) return p.uid;
     return 0;
   }
@@ -104,9 +107,9 @@
     cuddle: { does: 'cuddle', text: 'Could I have one really long hug?', button: 'Hug', act: 'cuddle' },
     game: { does: 'play', text: 'Play with me? You can pick the game.', button: 'Play', act: 'play' },
     pal: { does: 'play', button: 'Playdate', act: 'pal' },
-    nap: { does: 'nap', where: 'house', item: ['bed', 'basket', 'fort', 'blanket', 'sofa', 'beanbag'], text: 'I want to nap in a real bed today.', button: 'Tuck in', act: 'nap' },
+    nap: { does: 'nap', where: 'house', item: ['bed', 'basket', 'fort', 'blanket', 'sofa', 'beanbag', 'bigbed', 'canopy', 'cloudbed', 'tent', 'bigsofa', 'armchair', 'pouf'], text: 'I want to nap in a real bed today.', button: 'Tuck in', act: 'nap' },
     slide: { does: 'play', where: 'house', item: ['slide'], text: 'One go on the slide? Maybe nine?', button: 'To the slide!', act: 'slide' },
-    tub: { does: 'bathe', where: 'house', item: ['tub'], text: 'I would like the splash tub. With bubbles.', button: 'Fill the tub', act: 'tub' },
+    tub: { does: 'bathe', where: 'house', item: ['tub', 'clawtub'], text: 'I would like the splash tub. With bubbles.', button: 'Fill the tub', act: 'tub' },
     ball: { does: 'play', where: 'house', item: ['ball', 'yarn'], text: 'I bet I can catch the ball. Watch me!', button: 'Roll it', act: 'ball' },
     fire: { does: 'cuddle', where: 'house', item: ['fireplace'], text: 'Can we sit by the fire and do nothing?', button: 'Sit by the fire', act: 'fire' },
     fishes: { does: 'play', where: 'house', item: ['tank'], text: 'May I go and look at the fish? Only look.', button: 'Look at the fish', act: 'fishes' },

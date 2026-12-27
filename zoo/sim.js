@@ -11,6 +11,7 @@
   const PL = typeof module === 'object' && module.exports ? require('./places.js') : (typeof self !== 'undefined' ? self : this).ZooPlaces; // areas, outdoor things, weather, holidays
   const LV = typeof module === 'object' && module.exports ? require('./living.js') : self.ZooLiving; // living: friends, rest, wishes, habitats
   const Things = typeof module === 'object' && module.exports ? require('./things.js') : self.ZooThings; // things: the wardrobe, the pantry, the vet corner (zoo/things.js)
+  const HB = typeof module === 'object' && module.exports ? require('./build-rules.js') : self.ZooRooms; // house: rooms, doors, paint, furniture, the outside (zoo/build-rules.js)
   const RESET_MS = 5 * HOUR; // the site's day starts at 05:00 UTC (server/quests.js siteDay)
   const dayOf = t => Math.floor((t - RESET_MS) / DAY);
 
@@ -151,15 +152,19 @@
     { id: 'clock', name: 'Wall clock', price: 20, w: 1, h: 1, wall: 1 },
     { id: 'garland', name: 'Leaf garland', price: 15, w: 2, h: 1, wall: 1 },
     { id: 'kitchen', name: 'Little kitchen', price: 0, w: 2, h: 1 }, { id: 'vetdesk', name: 'Vet corner', price: 0, w: 2, h: 1 }, // things: everyone gets one of each; a tap opens it
+    ...HB.DECOR, // house
   ];
-  const BY_DECOR = Object.fromEntries(DECOR.map(d => [d.id, d]));
+  for (const d of DECOR) if (HB.FIRST[d.id]) Object.assign(d, HB.FIRST[d.id]); // house: they can be painted and turned too
+  const BY_DECOR = Object.fromEntries(DECOR.map(d => [d.id, d])); HB.know(BY_DECOR);
   const WALLS = [
     { id: 'cream', name: 'Cream stripes', price: 0 }, { id: 'mint', name: 'Mint dots', price: 30 }, { id: 'peach', name: 'Peach hearts', price: 30 },
     { id: 'sky', name: 'Sky clouds', price: 40 }, { id: 'lilac', name: 'Lilac stars', price: 40 }, { id: 'wood', name: 'Log cabin', price: 50 },
+    ...HB.WALLS, // house
   ];
   const FLOORS = [
     { id: 'oak', name: 'Oak boards', price: 0 }, { id: 'checker', name: 'Checker tiles', price: 30 }, { id: 'moss', name: 'Moss carpet', price: 35 },
     { id: 'rose', name: 'Rose carpet', price: 35 }, { id: 'stone', name: 'Garden stone', price: 40 },
+    ...HB.FLOORS, // house
   ];
 
   // ---------- rare coats ----------
@@ -221,7 +226,7 @@
   }
 
   // ---------- rules of care ----------
-  const MAX_ANIMALS = 20, MAX_DECOR = 80, NAME_MAX = 16;
+  const MAX_ANIMALS = 20, MAX_DECOR = 260, NAME_MAX = 16;
   const DECAY = { food: 3.5, joy: 3, clean: 2.5 };        // per hour: a full animal is hungry after about a day
   const GROW = [{ xp: 30, age: DAY }, { xp: 80, age: 3 * DAY }]; // baby -> teen, teen -> grown-up
   const PAIR_REST = 3 * DAY, EGG_TIME = 4 * HOUR, CUDDLE_REST = HOUR;
@@ -308,6 +313,7 @@
     PL.upgrade(s); // places: outdoor things, areas seen, holidays
     liv.upgrade(s); // living
     Things.upgrade(s); // things: clothes, pantry, illnesses
+    HB.upgrade(s); // house: the one room becomes room 1 of a house
     if (!s.first || typeof s.first !== 'object') s.first = { on: false, met: [], seen: {} }; // first day: a zoo from before it has every button already
     return s;
   }
@@ -813,6 +819,7 @@
     const placed = PL.act(s, a, at, placesKit(s)); if (placed) return placed; // places: visit, outbuy, outplace, outshift, outstow
     if (a.type.startsWith('desk-')) return together(s, a, at, opts); // gifts and photos: see their block below
     if (a.type.startsWith('things-')) return Things.act(s, a, at, { animal, care, count, fail, okay, clamp, isInt, likesOf, natureOf, fed: liv.fed }); // things
+    if (HB.isMine(a.type)) return HB.act(s, a, { fail, okay, count, animal, cleanName, WALLS, FLOORS, MAX: MAX_DECOR }, opts); // house: place, shift, stow, wall, floor, home-...
     const one = () => isInt(a.id, 1, 1e9) ? animal(s, a.id) : null;
     switch (a.type){
       case 'feed': {
@@ -919,7 +926,7 @@
       }
       case 'buy': {
         const d = decorOf(a.item), w = WALLS.find(x => x.id === a.item), f = FLOORS.find(x => x.id === a.item);
-        const it = d || w || f; if (!it) return fail('The shop does not have that.');
+        const it = d || w || f; if (!it || !d && !it.price && it.tint) return fail('The shop does not have that.');
         if (w && s.decor.walls.includes(w.id) || f && s.decor.floors.includes(f.id)) return fail('You already have that.');
         if (s.hearts < it.price) return fail('That needs ' + it.price + ' hearts.');
         const owned = Object.values(s.decor.owned).reduce((x, y) => x + y, 0);
@@ -929,28 +936,6 @@
         count(s, 'buy');
         return okay();
       }
-      case 'place': {
-        const d = decorOf(a.item); if (!d) return fail('There is no such thing.');
-        if (!isInt(a.x, 0, ROOM.w - 1) || !isInt(a.y, 0, ROOM.h - 1)) return fail('That spot is outside the room.');
-        const free = (s.decor.owned[d.id] || 0) - s.decor.placed.filter(p => p.item === d.id).length;
-        if (free <= 0) return fail('You need to buy another one first.');
-        if (!fits(s, d, a.x, a.y, -1)) return fail(d.wall ? 'That goes on the wall, in a clear spot.' : 'That does not fit there.');
-        s.decor.placed.push({ uid: s.nextId++, item: d.id, x: a.x, y: a.y });
-        count(s, 'place');
-        return okay();
-      }
-      case 'shift': { // move a placed thing
-        const p = s.decor.placed.find(q => q.uid === a.uid); if (!p) return fail('That is not in the room.');
-        if (!isInt(a.x, 0, ROOM.w - 1) || !isInt(a.y, 0, ROOM.h - 1)) return fail('That spot is outside the room.');
-        if (!fits(s, BY_DECOR[p.item], a.x, a.y, p.uid)) return fail('That does not fit there.');
-        p.x = a.x; p.y = a.y; return okay();
-      }
-      case 'stow': {
-        const p = s.decor.placed.find(q => q.uid === a.uid); if (!p) return fail('That is not in the room.');
-        s.decor.placed = s.decor.placed.filter(q => q !== p); return okay();
-      }
-      case 'wall': if (!s.decor.walls.includes(a.id)) return fail('Buy that wallpaper first.'); s.decor.wall = a.id; return okay();
-      case 'floor': if (!s.decor.floors.includes(a.id)) return fail('Buy that floor first.'); s.decor.floor = a.id; return okay();
       case 'gift': {
         const d = dayOf(at);
         if (s.gift === d) return fail('Today\u2019s gift is already open. See you tomorrow!');
@@ -1090,7 +1075,7 @@
   // Who sees what of a saved zoo. 'visit': shown to a visitor; anything else stays private, a field nobody has thought about
   // included. test/zoo-together.test.js fails when a new zoo has a field that is missing here.
   const SAVE_FIELDS = { v: 'visit', created: 'visit', last: 'visit', animals: 'visit', eggs: 'visit', decor: 'visit', outdoor: 'visit', bonds: 'visit',
-    keeper: 'own', hearts: 'own', nextId: 'own', memorial: 'own', homes: 'own', story: 'own', stats: 'own', gift: 'own', streak: 'own', rescue: 'own', events: 'own', log: 'own', coats: 'own', mini: 'own', letters: 'own', post: 'own', places: 'own', fest: 'own', fests: 'own', asks: 'own', things: 'own', first: 'own' };
+    keeper: 'own', hearts: 'own', nextId: 'own', memorial: 'own', homes: 'own', story: 'own', stats: 'own', gift: 'own', streak: 'own', rescue: 'own', events: 'own', log: 'own', coats: 'own', mini: 'own', letters: 'own', post: 'own', places: 'own', fest: 'own', fests: 'own', asks: 'own', things: 'own', first: 'own', home: 'visit' };
   const PET_FIELDS = { id: 'look', sp: 'look', genes: 'look', name: 'look', stage: 'look', nature: 'visit', where: 'visit', born: 'visit', food: 'visit', joy: 'visit', clean: 'visit', health: 'visit', sick: 'visit', alive: 'visit', nap: 'visit', bed: 'visit',
     xp: 'own', cuddled: 'own', paired: 'own', parents: 'own', boom: 'own', rest: 'own', care: 'own', ill: 'own', snug: 'own', guard: 'own', exam: 'own' }; // look: also kept in a photo
   const copy = v => JSON.parse(JSON.stringify(v));
@@ -1102,6 +1087,7 @@
     const s = upgrade(copy(saved)), out = Object.assign(bareZoo(s.created), fieldsOf(s, SAVE_FIELDS, 'visit'));
     out.animals = s.animals.filter(x => x.alive).map(x => fieldsOf(x, PET_FIELDS, 'visit', 'look'));
     for (const e of out.eggs) delete e.parents;
+    out.home.past = []; // house: what was taken back is nobody else's
     out.story.done = s.story.done.slice(); // which places are open
     for (const a of PL.AREAS) out.places.seen[a.id] = true; // nothing to tick off for a visitor
     return out;
@@ -1139,7 +1125,7 @@
     const photo = { v: 1, place: a.place, x: a.x, y: a.y, frame: a.frame, caption, pets, me, stickers, sky };
     const T = 16, near = p => (p.x + 4) * T > a.x && p.x * T < a.x + PHOTO.w + T && (p.y + 3) * T > a.y && (p.y - 3) * T < a.y + PHOTO.h;
     const out = PL.outAt(s, a.place).filter(near).map(p => ({ item: p.item, x: p.x, y: p.y })); if (out.length) photo.out = out;
-    if (a.place === 'house') photo.room = { wall: s.decor.wall, floor: s.decor.floor, placed: s.decor.placed.map(p => ({ item: p.item, x: p.x, y: p.y })) };
+    if (a.place === 'house') Object.assign(photo, HB.forPhoto(s, near)); // house
     return okay({ photo });
   }
   // the zoo a photo shows, for the game's own drawing: everyone calm, nothing asking for care
@@ -1148,7 +1134,7 @@
     s.animals = (photo.pets || []).map((p, i) => { const x = Object.assign({ nature: 'shy', born: 0 }, copy(p), { id: i + 1, where: photo.place, food: 60, joy: 60, clean: 60, health: 100, sick: false, alive: true }); delete x.x; delete x.y; delete x.f; return x; });
     for (const a of PL.AREAS) s.places.seen[a.id] = true;
     if (photo.out) s.outdoor.placed = photo.out.map((p, i) => Object.assign({ uid: i + 1, at: photo.place }, p));
-    if (photo.room){ s.decor.wall = photo.room.wall; s.decor.floor = photo.room.floor; s.decor.placed = photo.room.placed.map((p, i) => Object.assign({ uid: i + 1 }, p)); }
+    if (photo.room) HB.fromPhoto(s, photo); // house
     return s;
   }
   function together(s, a, at, opts){
@@ -1159,14 +1145,7 @@
     return fail('That did not make sense.');
   }
   // ---------- END together ----------
-  function covers(d, x, y){ const out = []; for (let i = 0; i < d.w; i++) for (let j = 0; j < d.h; j++) out.push((x + i) + ',' + (y + j)); return out; }
-  function fits(s, d, x, y, skip){
-    if (x + d.w > ROOM.w || y + d.h > ROOM.h) return false;
-    if (d.wall ? y + d.h > ROOM.wall : y < ROOM.wall) return false;
-    const used = new Set();
-    for (const p of s.decor.placed) if (p.uid !== skip) for (const k of covers(BY_DECOR[p.item], p.x, p.y)) used.add(k);
-    return covers(d, x, y).every(k => !used.has(k));
-  }
+  const fits = HB.fits; // house: (s, thing, x, y, its own uid, room, turn)
 
   // a sad or happy face for an animal, worst need first
   function mood(a){
@@ -1189,6 +1168,6 @@
     newState, tick, act, rescueBoard, storyView, kindName, hybridName, hybridGenes, speciesGenes, likesOf, mood, fits, valid, stepDone,
     MINI, miniPays, Things, waiting, untouched,
     PEOPLE, SPOTS, DRIFTS, VISITORS, FAMILIES, REPLIES, letterText, huntView, tourView,
-    LV, living: liv,
+    LV, living: liv, HB,
     GIFT, PHOTO, SAVE_FIELDS, PET_FIELDS, cleanText, thing, canGive, spare, visitView, snap, photoState };
 });

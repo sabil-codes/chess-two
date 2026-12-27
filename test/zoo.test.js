@@ -224,8 +224,8 @@ test('the house: things fit their spot, wall things on the wall, nothing on top 
   assert.equal(Z.act(s, { type: 'place', item: 'sofa', x: 4, y: 0 }, T0).ok, false, 'a sofa stands on the floor');
   assert.equal(Z.act(s, { type: 'place', item: 'sofa', x: 11, y: 4 }, T0).ok, false, 'off the edge');
   assert.ok(Z.act(s, { type: 'place', item: 'rug', x: 4, y: 4 }, T0).ok);
-  assert.equal(Z.act(s, { type: 'place', item: 'sofa', x: 5, y: 5 }, T0).ok, false, 'overlaps the rug');
-  assert.ok(Z.act(s, { type: 'place', item: 'sofa', x: 6, y: 4 }, T0).ok);
+  assert.ok(Z.act(s, { type: 'place', item: 'sofa', x: 5, y: 5 }, T0).ok, 'furniture may stand on a rug');
+  assert.equal(Z.act(s, { type: 'place', item: 'bed', x: 6, y: 5 }, T0).ok, false, 'but not on a sofa');
   assert.equal(Z.act(s, { type: 'place', item: 'sofa', x: 1, y: 7 }, T0).ok, false, 'only one owned');
   const uid = s.decor.placed.find(p => p.item === 'sofa').uid;
   assert.ok(Z.act(s, { type: 'stow', uid }, T0).ok);
