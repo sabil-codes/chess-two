@@ -249,5 +249,7 @@
   };
   // one soft note by name, for games where a tap plays the tune (zoo/mini-lullaby.js)
   M.note = (n, dur = 0.6, vol = 0.1) => { if (start() && !muted) voice(sfxBus, freq(n), ctx.currentTime + 0.01, dur, 'bell', vol); };
+  // a soft hand drum, 0 low and 1 high (zoo/monkey-thrills.js)
+  M.drum = k => { if (!start() || muted) return; const t = ctx.currentTime + 0.005, f = k ? 262 : 165; voice(sfxBus, f, t, 0.1, 'thump', 0.2); voice(sfxBus, f * 1.5, t, 0.06, 'thump', 0.05); };
   root.ZooMusic = M;
 })(typeof self !== 'undefined' ? self : this);

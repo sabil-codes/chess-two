@@ -6,7 +6,7 @@
 (function (root){
   'use strict';
   const V = {}, Z = root.ZooSim, TK = Z.talk, W = Z.TK.W, calm = () => root.ZooSettings.calm();
-  const FACES = { happy: '\u{1F60A}', sleepy: '\u{1F634}', sad: '\u{1F97A}', hungry: '\u{1F924}', sick: '\u{1F912}', excited: '\u{1F929}', shy: '\u263A\uFE0F', love: '\u{1F970}' };
+  const FACES = { happy: '\u{1F60A}', sleepy: '\u{1F634}', sad: '\u{1F97A}', hungry: '\u{1F924}', sick: '\u{1F912}', excited: '\u{1F929}', shy: '\u263A\uFE0F', love: '\u{1F970}', worried: '\u{1F61F}', calm: '\u{1F60C}' };
   const ASKS = Object.keys(W.ASKS), HEAVY = ['crisis', 'hard', 'grief'], MIC = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="currentColor"/><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5v3M8.5 21.5h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
   let H = null, at = null, typing = 0, ears = false, softUntil = 0, ear = null; const born = Date.now(), lately = [];
   const soft = () => Date.now() < softUntil, hints = () => ({ mins: Math.floor((Date.now() - born) / 6e4), hour: new Date(H.now()).getHours(), soft: soft() });

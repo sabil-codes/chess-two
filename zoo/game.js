@@ -18,6 +18,7 @@
   let deco = null; // decorating: {pick, moving, ...}, kept by zoo/build.js
   let cam = { x: 0, y: 0, s: 3 }, open = null, panelTimer = 0;
   const VO = window.ZooVoice || { play(){}, tap(){}, greet(){}, after(){}, around(){} }; // voices: what the animals sound like (zoo/voices.js)
+  const MK = window.ZooMonkey && window.ZooSim.Tale ? window.ZooMonkey : null; // the monkey's side story (zoo/monkey-view.js)
   let away = null, shot = false; // away: this keeper's own zoo, kept while S is somebody else's (zoo/visit.js); shot: drawing a photo
 
   // ---------- talking to the server ----------
@@ -84,6 +85,7 @@
       else if (e.k === 'arrive') toast(e.kind + ' is here! It is ' + e.need + '.');
       else if (e.k === 'egg') toast(e.parents[0] + ' and ' + e.parents[1] + ' made an egg! It will hatch in the nest.');
       else if (e.k === 'rehome') toast(e.name + ' went to a forever home. Thank you for loving them.');
+      else if (e.k === 'monkey'){ if (MK) await MK.event(e); } // the monkey's side story
       else if (window.ZooStory){ const shots = window.ZooStory.event(e); if (shots) await scene(shots); } // chapters 7 to 12, letters
     }
     if (LVW) LVW.news(list); // living: new friends
@@ -92,6 +94,7 @@
     if (j) take(j);
     placeTune();
     if (window.ZooStory) window.ZooStory.after(list); // a new chapter shows what to do first
+    if (MK) MK.after();
   }
   async function scene(shots){ closePanel(); await Sc.play(sceneCv, shots); }
 
@@ -151,7 +154,7 @@
   // ---------- the frame ----------
   function frame(now){
     const gone = now - last, dt = Math.min(0.05, gone / 1000); last = now;
-    if (ready && !Sc.active() && !(window.ZooMini && ZooMini.active()) && !(window.ZooPuzzles && ZooPuzzles.active())){ update(dt, now / 1000); if (!(window.ZooPhoto && ZooPhoto.active())){ draw(now / 1000); if (LY.pace(gone)) resize(); } }
+    if (ready && !Sc.active() && !(window.ZooMini && ZooMini.active()) && !(window.ZooPuzzles && ZooPuzzles.active()) && !(MK && ZooMonkStage.active())){ update(dt, now / 1000); if (!(window.ZooPhoto && ZooPhoto.active())){ draw(now / 1000); if (LY.pace(gone)) resize(); } }
     if (!document.hidden) next = requestAnimationFrame(frame);
   }
   // nobody is looking: no frames and no music. Both go on where they were
@@ -176,6 +179,7 @@
       if (d < 1){ p.wait = 1.5 + Math.random() * 4; const s = randomSpot(a.where, a); if (Math.hypot(s.x - p.x, s.y - p.y) < 7 * T){ p.tx = s.x; p.ty = s.y; } continue; }
       p.x += dx / d * Math.min(sp, d); p.y += dy / d * Math.min(sp, d); p.face = dx < 0 ? -1 : 1; p.hop += dt;
     }
+    if (MK) MK.tick(dt, t);
     // voices: now and then one of those on the screen calls
     if (!open && !deco) VO.around(S.animals, a => { const p = pets.get(a.id); if (!p || p.where !== view || p.act && p.act.k === 'sleep') return null; const x = ((p.x - cam.x) * cam.s / world.width) * 2 - 1, y = (p.y - cam.y) * cam.s / world.height; return Math.abs(x) > 1 || y < 0 || y > 1 ? null : x; });
     // the camera follows the keeper in the yard; the house fits the screen
@@ -264,7 +268,7 @@
     const m = Z.mood(a), wilt = m === 'wilting', lp = LVW && LVW.pose(a, p, t), moving = LVW ? !!(lp && lp.moving) : p.wait <= 0 && Math.hypot(p.tx - p.x, p.ty - p.y) > 1; // lp: living, what it is doing
     const blink = (t + a.id * 0.7) % 4 < 0.15, fr = blink ? 2 : moving ? (Math.floor(t * 6) % 2 ? 3 : 0) : Math.floor(t * 1.6 + a.id) % 2;
     // hd: walking from the side, else facing the keeper; curled up asleep. A new picture may come a frame late (HD.soon)
-    const HD = window.ZooHD, calm = window.ZooSettings.calm(), lies = lp && lp.fr === 4, sits = lp && lp.fr === 5, look = HD && HD.moodOf(a, lies), glad = p.said && p.said !== 'meh' && t - p.saidT < 1.6;
+    const HD = window.ZooHD, calm = window.ZooSettings.calm(), lies = lp && lp.fr === 4, sits = lp && lp.fr === 5, look = HD && Object.assign(HD.moodOf(a, lies), MK && !shot && MK.face(a) ? { mood: MK.face(a) } : null), glad = p.said && p.said !== 'meh' && t - p.saidT < 1.6;
     const size = HD ? [32, 38, 43][a.stage] || 32 : a.stage === 0 ? 26 : a.stage === 1 ? 30 : 32;
     const k = Math.max(1, Math.round(cam.s / 2)), grid = Math.round(size * cam.s / k / 2) * 2; // hd: two of its dots to a unit, each k dots of the screen
     const img = HD ? (p.pic = HD.soon(a.genes, a.stage, { grid, pose: lies ? 'curl' : moving && !sits ? 'side' : 'front', frame: moving ? Math.floor(t * (a.stage === 0 ? 15 : 12) + a.id) % 8 : Math.floor(t * 1.6) % 2, blink: blink && !lies, breath: !moving && !calm && Math.sin(t * (lies ? 1.3 : 2.1) + a.id) > 0.2, wilt, mud: look.mud, mood: glad && !lies ? 'love' : look.mood, plain: true }, p.pic, shot)) : A.animal(a.genes, a.stage, lp && lp.fr != null && !(blink && lp.fr < 4) ? lp.fr : fr, wilt);
@@ -272,7 +276,7 @@
     const tile = [Math.floor(p.x / T), Math.floor(p.y / T)], wet = view !== 'house' && PP.ground(view).water.some(w => w[0] === tile[0] && w[1] === tile[1]);
     g.save();
     if (!wet && !(lp && lp.still && p.act.uid)){ g.fillStyle = 'rgba(0,0,0,0.16)'; g.beginPath(); g.ellipse(p.x, p.y, size * 0.28, 2.5, 0, 0, 7); g.fill(); }
-    g.translate(dot(p.x), dot(p.y - hop)); if (lp && lp.still){ g.translate(dot(lp.dx), dot(lp.dy)); if (lp.rot) g.rotate(lp.rot); } if (p.face < 0) g.scale(-1, 1);
+    g.translate(dot(p.x + (p.jig || 0)), dot(p.y - hop)); if (lp && lp.still){ g.translate(dot(lp.dx), dot(lp.dy)); if (lp.rot) g.rotate(lp.rot); } if (p.face < 0) g.scale(-1, 1);
     if (wet){ g.beginPath(); g.rect(-size, -size, size * 2, size - 7); g.clip(); }
     if (HD) HD.put(g, img, -grid * k / cam.s / 2, -grid * k / cam.s * 0.93, grid * k / cam.s); else g.drawImage(img, -size / 2, -size + 2, size, size);
     g.restore();
@@ -282,7 +286,8 @@
     if (icon){
       signs.push(() => window.ZooNeeds.bubble(g, icon, p.x + 4, p.y - size - 9, t)); // polish: over the night and the weather, where it can be read
     }
-    if (LVW) LVW.over(g, a, p, t, size); // living: wishes, dreams
+    if (LVW && !p.held) LVW.over(g, a, p, t, size); // living: wishes, dreams
+    if (MK && p.held) MK.over(g, a, p, t, size);
     if (p.said && t - p.saidT < 1.2){ const ic = A.icon(p.said === 'love' || p.said === 'yum' || p.said === 'play' || p.said === 'better' || p.said === 'splash' ? 'happy' : 'sulky'); g.globalAlpha = 1 - (t - p.saidT) / 1.2; g.drawImage(ic, p.x - 4, p.y - size - 12 - (t - p.saidT) * 12); g.globalAlpha = 1; }
   }
   // ---------- taps on the world ----------
@@ -386,6 +391,7 @@
     if (AL){ p.querySelector('.acts').after($('#foods')); if (a.where){ const f = document.createElement('button'); f.type = 'button'; f.className = 'btn sm alb-find'; f.id = 'find'; f.innerHTML = '&#128205; Go to it'; f.onclick = () => { if (a.where !== view) go(a.where); closePanel(); const q = pets.get(a.id); if (q){ q.wait = 3; walkTo(q.x - 12, q.y); } }; p.querySelector('.alb-pet .name').appendChild(f); } } // album
     if (adult){ $('#pair').onclick = () => pairPanel(a); $('#rehome').onclick = () => rehomePanel(a); }
     if (window.ZooTalk) ZooTalk.card(p, a); // talk
+    if (MK) MK.card(p, a);
     if (window.ZooFirst) ZooFirst.card(p, a); // first day
     if (!a.name && !again && !(window.ZooFirst && ZooFirst.nameLater(a))) setTimeout(() => open === 'pet:' + id && rename(a), 300);
   }
@@ -475,7 +481,7 @@
           <div id="who" class="list" style="margin-top:10px"></div>
           <h3>Test time</h3><div class="chips"><button class="btn sm" data-skip="1">+1 hour</button><button class="btn sm" data-skip="6">+6 hours</button><button class="btn sm" data-skip="24">+1 day</button><button class="btn sm warn" data-skip="72">+3 days</button></div><p class="muted">Moves your own zoo forward in time to test growing up, hatching and neglect.</p>` : ''}`, 'menu');
       if (window.ZooFirst) ZooFirst.menu($('#panel'), admin, TRY);
-      if (window.ZooGifts) ZooGifts.menu($('#panel')); if (window.ZooPhoto) ZooPhoto.menu($('#panel'));
+      if (window.ZooGifts) ZooGifts.menu($('#panel')); if (window.ZooPhoto) ZooPhoto.menu($('#panel')); if (MK) MK.menu($('#panel'), admin);
       $('#gift').onclick = async () => { const r = await act({ type: 'gift' }, true); if (r){ M.sfx('coin'); toast('+' + r.hearts + ' hearts' + (r.streak > 1 ? ', ' + r.streak + ' days in a row!' : '!')); PANELS.menu(); } };
       $('#snd').onclick = () => { M.setMuted(!M.muted()); if (!M.muted()) placeTune(); PANELS.menu(); };
       $('#book2').onclick = () => PANELS.book();
@@ -544,7 +550,7 @@
   if (window.ZooStory) window.ZooStory.attach({ state: () => S, keeper: () => keeper, view: () => view, act, toast, sheet: (h, n) => sheet(h, n), closePanel, scene, placeTune, pic, walkTo, go, deco: () => { go('house'); startDeco(); }, pet: id => showPet(id), PANELS });
   // gifts, visits and photos (zoo/gifts.js, visit.js, photo.js)
   const tools = { state: () => S, away: () => !!away, view: () => view, me, pets, api, take, events, sheet, close: closePanel, toast, esc, pic, still, lookAt, go, now: () => serverNow(),
-    walk: (x, y, f) => walkTo(x, y, f), quiet: () => !busy && !Sc.active() && !(window.ZooMini && ZooMini.active()) && !(window.ZooPuzzles && ZooPuzzles.active()), moods: MOODS, map: () => PANELS.map(), leave: () => PP.placeBtn() || go(view === 'house' ? 'yard' : 'house') };
+    walk: (x, y, f) => walkTo(x, y, f), quiet: () => !busy && !Sc.active() && !(MK && (ZooMonkStage.active() || MK.busy())) && !(window.ZooMini && ZooMini.active()) && !(window.ZooPuzzles && ZooPuzzles.active()), moods: MOODS, map: () => PANELS.map(), leave: () => PP.placeBtn() || go(view === 'house' ? 'yard' : 'house') };
   for (const x of [window.ZooGifts, window.ZooVisit, window.ZooPhoto]) if (x) x.init(tools);
   // first day: being shown round, and how to play (zoo/first.js, first-how.js)
   if (window.ZooHow) ZooHow.init({ state: () => S, act, busy: () => busy });
@@ -552,5 +558,6 @@
   if (window.ZooThingsUI) window.ZooThingsUI.attach({ state: () => S, act, toast, sheet: (h, n) => sheet(h, n), esc, pet: id => showPet(id), close: closePanel, PANELS, view: () => view });
   // talk (zoo/talk-ui.js): the animals say how they feel
   if (window.ZooTalk) ZooTalk.attach(Object.assign({}, tools, { act, away: () => !!away, open: () => open, deco: () => deco, ready: () => ready, cam: () => cam, dpr, pet: id => showPet(id), sfx: k => M.sfx(k), voice: (a, k) => VO.play(a, k), hush: on => M.hush && M.hush(on), asleep: id => !!(window.ZooLivingView && ZooLivingView.live && ZooLivingView.live.asleep(id)) }));
+  if (MK) MK.attach({ state: () => S, act, busy: () => busy, away: () => !!away, view: () => view, open: () => open, deco: () => deco, now: () => serverNow(), cam: () => ({ x: cam.x, y: cam.y, w: world.width / cam.s, h: world.height / cam.s }), me, pets, walkable, randomSpot, outdoor: v => v !== 'house' && PP.outdoor(v), sheet: (h, n) => sheet(h, n), close: closePanel, toast, scene, placeTune, PANELS, pet: id => showPet(id), keeper: () => keeper, sfx: k => M.sfx(k) });
   boot();
 })();
