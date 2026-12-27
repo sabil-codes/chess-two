@@ -134,3 +134,32 @@ test('the story, beds, wishes and places to live count every room; visitors and 
   // a photo from before there were rooms
   const old = Z.photoState({ v: 1, place: 'house', x: 0, y: 0, frame: 'none', caption: '', pets: [], me: null, stickers: [], room: { wall: 'mint', floor: 'moss', placed: [{ item: 'bed', x: 3, y: 4 }] } }, 0); assert.deepEqual(B.paint(old, old.home.rooms[0], 'wall'), { p: 'mint' }); assert.equal(B.things(old)[0].x, 3);
 });
+
+test('the server: her own photo in a frame, nobody else\u2019s; it cannot be thrown away while it hangs; a visitor sees it without its words; the yard keeps the house in photos', async () => {
+  const http = require('node:http'), { createApp } = require('../server/app.js'), clock = { t: Date.parse('2026-12-27T15:00:00Z') }, a = createApp({ dbPath: ':memory:', community: false, now: () => clock.t }), server = http.createServer(a.app); await new Promise(r => server.listen(0, r)); const base = 'http://127.0.0.1:' + server.address().port;
+  try {
+    const player = async (name, admin) => { const r = await fetch(base + '/api/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }), cookie = r.headers.get('set-cookie').split(';')[0], { id } = await r.json(); a.db.prepare('UPDATE users SET username = ?, is_guest = 0, is_admin = ? WHERE id = ?').run(name, admin ? 1 : 0, id); const call = async (m, u, b) => { const x = await fetch(base + u, { method: m, headers: { 'content-type': 'application/json', cookie, origin: base }, body: b && JSON.stringify(b) }), t = await x.text(); let j = {}; try { j = JSON.parse(t); } catch (e) {} return Object.assign({ status: x.status, text: t }, j); }; return { id, get: u => call('GET', u), post: (u, b) => call('POST', u, b) }; };
+    const boss = await player('boss', true), her = await player('sunny'); await boss.post('/api/zoo/access', { username: 'sunny' });
+    const shot = { place: 'yard', x: 0, y: 0, frame: 'none', caption: 'our secret', pets: [], me: null, stickers: [] };
+    for (const p of [boss, her]){ await p.get('/api/zoo/state'); assert.equal((await p.post('/api/zoo/act', { type: 'place', item: 'picture', x: 3, y: 0 })).status, 200); }
+    assert.equal((await her.post('/api/zoo/act', { type: 'home-out', set: { roof: 'thatch', text: 'Home' } })).status, 200);
+    const mine = await her.post('/api/zoo/photos', shot), other = await boss.post('/api/zoo/photos', shot); assert.ok(mine.id && other.id);
+    const seen = (await her.get('/api/zoo/photos')).photos[0].photo; assert.equal(seen.outside.roof, 'thatch'); assert.equal(Z.photoState(seen, clock.t).home.out.text, 'Home');
+    const uid = (await her.get('/api/zoo/state')).state.decor.placed.find(p => p.item === 'picture').uid;
+    assert.equal((await her.post('/api/zoo/act', { type: 'home-hang', uid, k: 'photo', pic: other.id })).status, 400, 'not her photo');
+    assert.equal((await her.post('/api/zoo/act', { type: 'home-hang', uid, k: 'photo', pic: mine.id })).status, 200);
+    assert.equal((await her.post('/api/zoo/photos/remove', { id: mine.id })).status, 400); assert.equal((await her.get('/api/zoo/photos')).photos.length, 1);
+    await her.post('/api/zoo/gate', { open: true }); const v = await boss.get('/api/zoo/visit/' + her.id); assert.equal(v.status, 200); assert.equal(v.state.home.hung[mine.id].place, 'yard'); assert.doesNotMatch(v.text, /our secret/); assert.deepEqual(v.state.home.past, []);
+    assert.equal((await her.post('/api/zoo/act', { type: 'stow', uid })).status, 200); assert.equal((await her.post('/api/zoo/photos/remove', { id: mine.id })).status, 200);
+    const page = await her.get('/zoo/all.js'); for (const w of ['ZooRooms', 'ZooBuildArt', 'ZooBuildPlan', 'ZooBuildOut']) assert.ok(page.text.includes(w), w);
+  } finally { server.close(); server.closeAllConnections(); a.db.close(); }
+});
+
+test('every old save: the first room is what it was, thing for thing, and stands where it stood', () => {
+  const fs = require('node:fs'), path = require('node:path'), old = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'zoo-old-saves.json'), 'utf8'));
+  for (const [name, f] of Object.entries(old)){
+    if (f.state.home) continue; const was = copy(f.state), s = copy(f.state); Z.act(s, { type: 'home-seen' }, f.at);
+    assert.deepEqual(s.home.rooms, [{ id: 1, x: 0, y: 0, w: 12, h: 9 }], name); assert.equal(s.home.out, null); assert.deepEqual(s.decor.placed.slice(0, was.decor.placed.length), was.decor.placed, name); assert.equal(s.decor.wall, was.decor.wall); assert.equal(s.decor.floor, was.decor.floor);
+    for (const [id, n] of Object.entries(was.decor.owned)) assert.ok(s.decor.owned[id] >= n, name + ' ' + id); const seen = B.things(s); for (const p of was.decor.placed){ const q = seen.find(x => x.uid === p.uid); assert.deepEqual([q.x, q.y, q.w, q.h], [p.x, p.y, Z.BY_DECOR[p.item].w, Z.BY_DECOR[p.item].h], name); } assert.deepEqual(B.exit(s), { x: 5, y: 9, r: s.home.rooms[0] });
+  }
+});

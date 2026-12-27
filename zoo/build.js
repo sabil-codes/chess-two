@@ -80,7 +80,7 @@
     // the walls from above: an edge round every room, joined where rooms touch
     const E = 5, plates = list.map(r => [r.x * T - E, r.y * T - E, r.w * T + E * 2, r.h * T + E * 2]);
     for (const a of list) for (const b of list) if (a.x + a.w + 1 === b.x && a.y < b.y + b.h && b.y < a.y + a.h){ const y0 = Math.max(a.y, b.y) * T - E, y1 = Math.min(a.y + a.h, b.y + b.h) * T + E; plates.push([(a.x + a.w) * T - 1, y0, T + 2, y1 - y0]); }
-    for (const [x, y, w, q] of plates){ flat(g, 'rgba(60,35,55,0.16)', x - 1, y + 4, w + 2, q); } for (const [x, y, w, q] of plates){ flat(g, cap.line, x, y - 0.5, w, q + 1); flat(g, cap.line, x - 0.5, y, w + 1, q); } for (const p of plates) flat(g, cap.a, ...p); for (const [x, y, w] of plates) flat(g, cap.hi, x, y, w, 1); for (const [x, y, w, q] of plates) flat(g, cap.lo, x, y + q - 1, w, 1);
+    g.fillStyle = 'rgba(60,35,55,0.16)'; g.beginPath(); for (const [x, y, w, q] of plates) g.rect(x - 1, y + 4, w + 2, q); g.fill(); for (const [x, y, w, q] of plates){ flat(g, cap.line, x, y - 0.5, w, q + 1); flat(g, cap.line, x - 0.5, y, w + 1, q); } for (const p of plates) flat(g, cap.a, ...p); for (const [x, y, w] of plates) flat(g, cap.hi, x, y, w, 1); for (const [x, y, w, q] of plates) flat(g, cap.lo, x, y + q - 1, w, 1);
     for (const r of list){
       const x = r.x * T, y = r.y * T, w = r.w * T, q = r.h * T, wl = 2 * T; flat(g, cap.line, x - 0.5, y - 0.5, w + 1, q + 1); tileOver(g, X.paper(R.paint(s, r, 'wall')), x, y, w, wl); tileOver(g, X.floor(R.paint(s, r, 'floor')), x, y + wl, w, q - wl);
       shade(g, x, y, w, [[2, 0.1], [5, 0.08]]); X.block(g, x - 0.5, y + wl - 3.5, w + 1, 4, CAP, { square: 1 }); shade(g, x, y + wl + 0.5, w, [[2, 0.12], [5, 0.08]]); // the skirting board and the shade under it
