@@ -93,7 +93,7 @@
       hear: () => ({ room, out: out > 0, odd, pull: spin ? spin.t : null, lv, swell, long: LONG, door: door && door.name + n3, gold: !!(door && door.gold), size, home: home.length }), // for the sounds (cues.js)
       down(x, y){ if (out) return; const r = ROOMS[room];
         if (r === 'wheels'){ const s = spots().find(q => Math.hypot(x - q[1], y - q[2]) < 36); if (s){ woke = { id: s[0], t: 0, x: s[1], y: s[2] }; mutter(s[0], THINGS[s[0]][2][0]); return api.sfx('tap'); }
-          if (lv < 0){ if (spin) return; spin = { t: 0 }; pulls++; return api.sfx('slam'); } if (found) return; let i = -1; wheels.forEach((q, k) => { const [a, b] = cell(k), z = size1(); if (Math.abs(x - a) < z.w / 2 + 4 && Math.abs(y - b) < z.h / 2 + 12) i = k; }); if (i < 0) return;
+          if (lv < 0){ if (spin) return; spin = { t: 0 }; pulls++; return api.sfx('lever'); } if (found) return; let i = -1; wheels.forEach((q, k) => { const [a, b] = cell(k), z = size1(); if (Math.abs(x - a) < z.w / 2 + 4 && Math.abs(y - b) < z.h / 2 + 12) i = k; }); if (i < 0) return;
           if (i === liar){ found = { t: 0 }; if (!missed) good += 0.34; api.points(missed ? 90 : 160, ...cell(i)); missed = 0; api.sfx('coin'); speak(['AH', 'OH DEAR', 'WELL. YES'][lv], 2.4); } else { missed++; const q = wheels[i], a = q.l.indexOf('me'); shy = { i, t: 1.6 }; q.p = a; api.sfx('nope'); speak('THAT ONE HAS A MONKEY', 1.8); } }
         if (r === 'wave'){ if (Math.hypot(x - api.W / 2, y - mid()) < 22 && !flip && swell < LONG){ flip = 1.8; swell = Math.max(0, swell - 3); api.sfx('paper'); return; } last = null; brush(x, y); }
         if (r === 'doors') drag = [y, aim];

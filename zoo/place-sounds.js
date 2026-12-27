@@ -26,8 +26,8 @@
   P.frame = function (t, look){
     const m = M(); if (!m || !m.bed) return; if (!look){ const q = P.gameAir(), key = '-' + q[0]; if (seen !== key){ seen = key; m.bed(q[0]); } m.odd((q[1] || 0) * (calm() ? .4 : 1)); if (q[2]){ const h = Object.assign({ t }, q[2]); for (const [fx, vol, o] of root.ZooCues.wander(h, told, t)) m.sfx(fx, vol, o); told = h; } else told = null; return; }
     const { where, sky, me, animals, pets, cam, busy } = look, bed = P.bedFor(where, sky); if (seen !== bed){ seen = bed; m.bed(bed); }
-    const step = Math.floor(me.step / 2); if (me.moving && step !== foot) m.sfx(P.stepOn(where, sky), .3); foot = step;
-    const o = look.odd || 0; m.odd(o ? Math.min(.4, .12 + o * .28) * (calm() ? .4 : 1) : 0); if (o && t > odd && !busy){ if (odd) m.sfx(ODD[k++ % ODD.length], .22 + .2 * o, { pan: [-.6, .5, .1, -.2][k % 4] }); odd = t + 8 + (k * 5) % 7; }
+    const step = Math.floor(me.step / 2); if (me.moving && step !== foot) m.sfx(P.stepOn(where, sky), .45); foot = step;
+    const o = look.odd || 0; m.odd(o ? Math.min(.4, .12 + o * .28) * (calm() ? .4 : 1) : 0); if (o && t > odd && !busy){ if (odd) m.sfx(ODD[k++ % ODD.length], .35 + .25 * o, { pan: [-.6, .5, .1, -.2][k % 4] }); odd = t + 8 + (k * 5) % 7; }
     if (busy || t < next) return; let best = null;
     for (const a of animals){ const p = pets.get(a.id), act = p && p.where === where && p.act; if (!act || act.t0 == null && act.k !== 'chase' && act.k !== 'follow') continue; const d = own(WITH, act.use) ? WITH[act.use] : act.k !== 'use' && own(DOES, act.k) ? DOES[act.k] : null, x = (p.x - cam.x) / cam.w * 2 - 1, y = (p.y - cam.y) / cam.h * 2 - 1; if (!d || Math.abs(x) > 1.1 || Math.abs(y) > 1.1) continue; const was = last.get(a.id) || -99; if (t - was < d[1]) continue; if (!best || was < best.was) best = { was, id: a.id, d, x, far: Math.hypot(p.x - me.x, p.y - me.y) }; }
     if (best){ last.set(best.id, t); if (last.size > 80) last.delete(last.keys().next().value); next = t + 1.3; m.sfx(best.d[0], best.d[2] * Math.max(.35, 1 - best.far / 260), { pan: Math.max(-.8, Math.min(.8, best.x)) }); }
