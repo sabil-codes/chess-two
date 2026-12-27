@@ -54,6 +54,7 @@ const FILES = {
   'layers.js': JS,
   'sprites.js': JS,
   'keeper.js': JS,
+  'hd-parts.js': JS, 'hd.js': JS, // the animals in high definition
   'art-list.js': JS,
   'portraits.js': JS,
   'music.js': JS,
