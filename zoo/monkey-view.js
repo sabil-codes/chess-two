@@ -96,7 +96,7 @@
   V.panel = function (){
     if (!live() || !hero()) return; const s = S(), k = m().phase; if (!T.since(s, 'debt')) return H.pet(hero().id);
     const p = H.sheet('<div class="head"><h2></h2><button class="x" data-close aria-label="Close">&times;</button></div>', 'monkey'); p.querySelector('h2').textContent = { debt: 'The debt', why: 'Why, though?', help: 'Better thrills', test: 'One last invitation', done: Nm() + '\u2019s corner' }[k];
-    const says = (mood, text, who) => { const d = node('div', 'tale-says'); d.append(who ? root.ZooMonkStage.face(who, mood, 96) : face(mood), node('div', 'bubble', text)); p.append(d); if (root.ZooChat) root.ZooChat.say(d.lastChild, text, who || 'hero'); }, act = async (a, quiet = true) => { const r = await H.act(Object.assign({ type: 'monkey' }, a), quiet); if (r && $('#sheet') && !$('#sheet').hidden && H.open() === 'monkey') V.panel(); return r; };
+    const says = (mood, text, who) => { const d = node('div', 'tale-says'); d.append(who ? root.ZooMonkStage.face(who, mood, 96) : face(mood), node('div', 'bubble', text)); p.append(d); }, act = async (a, quiet = true) => { const r = await H.act(Object.assign({ type: 'monkey' }, a), quiet); if (r && $('#sheet') && !$('#sheet').hidden && H.open() === 'monkey') V.panel(); return r; };
     const game = (id, more) => { const g = T.GAMES[id], b = node('button', 'row'), t = node('span', 't'), n = m().best[id] || 0; b.type = 'button'; t.append(node('b', '', g.name), node('span', '', more)); b.append(t, node('span', 'tick', n ? '\u2605'.repeat(n) + '\u2606'.repeat(3 - n) : '\u25B6')); b.setAttribute('aria-label', g.name + '. ' + more + (n ? ' Best: ' + n + ' of 3 stars.' : '')); b.dataset.game = id; b.onclick = () => { H.sfx('open'); root.ZooMonkStage.play(id); }; return b; };
     const list = (...rows) => { const d = node('div', 'tale-list'); d.append(...rows); p.append(d); }, head = t => p.append(node('h3', '', t)), chips = (...b) => { const d = node('div', 'chips'); d.append(...b); p.append(d); };
     if (k === 'debt'){
@@ -138,5 +138,10 @@
 
   // the admin's button: no waiting for clues, and the pacing at once
   V.menu = function (p, admin){ if (!admin) return; const d = node('div', 'chips'); d.append(btn('Monkey story: no waiting', async () => { const r = await H.act({ type: 'monkey', do: 'now' }, true); if (r){ due = 99; told = {}; H.close(); H.toast('The next part of the monkey\u2019s story can start now.'); } }, 'sm')); p.append(d); };
+  // on the panel whoever speaks last does it with beeps (chatter.js): Dr. Slowe when she is there, else the monkey
+  const silent = V.panel; V.panel = function (...a){
+    const St = root.ZooMonkStage, face = St.face, who = []; St.face = (w, ...b) => { who.push(w); return face(w, ...b); }; try { silent(...a); } finally { St.face = face; }
+    const l = root.ZooChat && document.querySelectorAll ? [...document.querySelectorAll('#panel .tale-says .bubble')] : [], b = l[l.length - 1]; if (b) root.ZooChat.say(b, b.textContent, who[l.length - 1]);
+  };
   root.ZooMonkey = V;
 })(typeof self !== 'undefined' ? self : this);
