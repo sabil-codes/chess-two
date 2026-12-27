@@ -2,8 +2,8 @@
 // Clues (it bolts off the screen), then it paces, then it tells: it owes a back room full of grim animals three Ethereum, and they are armed.
 // She helps to pay, finds out why it gambles, and helps it to other thrills, with a therapist, an odd inward journey, or both.
 // Rules only, pure like zoo/sim.js, which loads this file: the page's side is zoo/monkey-*.js.
-// It opens at once: the first time a zoo is opened with this in it (after the first day, for a new player) her monkey is grown up overnight,
-// the same animal with everything it had (`rise`); a zoo without one is joined by a grown one. m.grew says it is done: 1 was grown already,
+// It opens at once: the first time she opens her zoo with this in it (after the first day, for a new player) the page asks, once, and her
+// monkey is grown up overnight, the same animal with everything it had (`rise`); a zoo without one is joined by a grown one. m.grew says it is done: 1 was grown already,
 // 2 grew overnight (from: the age it really was, which the chapters of the zoo's own story still go by), 3 came with a suitcase.
 // In a saved zoo: monkey = {id, phase, at, clues, last, owed, paid, talks, met, trip, calm, thrills, best, plays, slips, films, round, open, early, gifts, tops, dark, grew, from}.
 // The Ethereum is pretend, like the gang: kept in whole hundredths (300 is 3.00 ETH), it only ever counts toward the debt, and nothing
@@ -49,17 +49,17 @@
     return k === 'job' || k === 'audit' ? since(s, 'debt') : k === 'thrill' ? since(s, 'help') : k === 'calm' ? s.monkey.met : s.monkey.trip > 0;
   }
   // time alone moves two things: the story begins once there is somebody to tell it, and the worry grows until it paces
-  // k: {event, make}. Which monkey, when there are several: a grown one if there is one, or else the furthest along, and the one she has had longest
+  // Which monkey, when there are several: a grown one if there is one, or else the furthest along, and the one she has had longest
   function rise(s, at, k){
-    const m = s.monkey; if (m.grew || !k) return; const film = scene => { m.films.push(scene); k.event(s, { k: 'monkey', scene }); };
+    const m = s.monkey; const film = scene => { m.films.push(scene); k.event(s, { k: 'monkey', scene }); };
     if (hero(s) || m.phase !== 'quiet'){ m.grew = 1; return; }
     const a = s.animals.filter(q => q.alive && q.sp === 'monkey').sort((p, q) => q.stage - p.stage || p.id - q.id)[0];
-    if (a){ m.grew = 2; m.from = a.stage; m.id = a.id; a.stage = 2; film('grown'); } else { m.grew = 3; m.id = k.make(s, 'monkey', at).id; film('arrives'); }
+    if (a){ m.grew = 2; m.from = a.stage; m.id = a.id; s.hearts += 20 * (2 - a.stage) /* what growing up always gives */; a.stage = 2; film('grown'); } else { m.grew = 3; m.id = k.make(s, 'monkey', at).id; film('arrives'); }
   }
   // how grown a monkey is as far as the zoo's own chapters go: growing up overnight does not finish them for her
   const ageOf = (s, a) => s.monkey && s.monkey.grew === 2 && s.monkey.id === a.id ? s.monkey.from : a.stage;
-  function tick(s, at, k){
-    if (s.monkey && ready(s)) rise(s, at, k); const m = s.monkey, a = hero(s); if (!m || !a || !ready(s)) return;
+  function tick(s, at){
+    const m = s.monkey, a = hero(s); if (!m || !a || !ready(s)) return;
     if (m.id !== a.id) m.id = a.id;
     if (m.phase === 'quiet'){ m.phase = 'clue'; m.at = at; }
     if (m.phase === 'clue' && m.clues >= CLUES && at - m.last >= PACE){ m.phase = 'pace'; m.at = at; }
@@ -80,12 +80,12 @@
       m.early = true; if (s.first && s.first.on) return k.fail('The first day comes first.');
       m.last = Math.min(m.last, at - 60 * MIN); tick(s, at); return k.okay({ phase: m.phase });
     }
+    if (a.do === 'rise'){ if (m.grew) return k.fail('It is as grown up as it gets.'); if (!ready(s)) return k.fail('The first day comes first.'); rise(s, at, k); tick(s, at); return k.okay({ grew: m.grew }); }
     if (!x) return k.fail('There is no grown-up monkey here to ask.');
     switch (a.do){
       case 'clue': // she saw it run off
         if (!clueDue(s, at)) return k.fail('Nothing odd just now.');
         m.clues++; m.last = at; if (m.clues >= CLUES) x.where = 'house'; k.count(s, 'monkeyclue');
-        if (m.clues === 1 && m.grew === 2) gift(20 * (2 - m.from)); // what growing up always gives, once she is there to see it
         return k.okay({ clues: m.clues });
       case 'ask':
         if (m.phase !== 'pace') return k.fail('There is nothing to tell just now.');

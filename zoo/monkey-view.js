@@ -4,7 +4,7 @@
 (function (root){
   'use strict';
   const V = {}, Z = root.ZooSim, T = Z.Tale, $ = s => document.querySelector(s), calm = () => !!(root.ZooSettings && root.ZooSettings.calm());
-  let H = null, run = null, idle = 0, due = 0, thinkT = 0, told = {}, pace = null, films = false;
+  let H = null, run = null, idle = 0, due = 0, thinkT = 0, told = {}, pace = null, films = false, risen = 1.2;
   const S = () => H.state(), m = () => S().monkey, hero = () => T.hero(S()), nm = () => { const a = hero(); return a && a.name || 'the monkey'; }, Nm = () => { const n = nm(); return n[0].toUpperCase() + n.slice(1); };
   const ok = a => { const k = Z.mood(a); return k === 'ok' || k === 'happy' || k === 'dirty'; }, live = () => !!(H && S() && S().monkey && !H.away());
 
@@ -24,6 +24,7 @@
   V.tick = function (dt, t){
     if (thinkT > 0 && (thinkT -= dt) <= 0) bubble.hidden = true;
     if (!live() || S().first && S().first.on){ letGo(); return; }
+    if (!m().grew && T.ready(S()) && !H.open() && !H.busy() && (risen -= dt) <= 0){ risen = 8; H.act({ type: 'monkey', do: 'rise' }, true); return; } // the first time she opens her zoo with the story in it
     const a = hero(); if (!a){ letGo(); return; } const p = H.pets.get(a.id);
     if (run){ if (run.p !== p || H.view() !== run.view) return letGo(); return step(a, p, dt, t); }
     idle = H.open() || H.deco() ? 0 : idle + dt;

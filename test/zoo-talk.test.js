@@ -189,7 +189,7 @@ test('a warm word for her: every chat opens with one, never the same twice in a 
   for (const l of Object.values(C).flat().concat(...Object.values(W.ROSES))){ assert.ok(l.length <= 130 && !/[\u2013\u2014]|\b(?:her|she|you must|you should|you have to|hurry)\b/i.test(l), l); }
   const seen = []; for (let i = 0; i < 120; i++){ const t = open(); assert.equal(t.route, 'cheer'); assert.ok(t.line && !/[{}]|undefined/.test(t.line)); assert.ok(!seen.slice(-5).includes(t.line), 'not again so soon: ' + t.line); assert.doesNotMatch(t.line, /marathon|thesis|today\. You are really|gave .* a home/); seen.push(t.line); }
   assert.ok(new Set(seen).size >= 20); assert.ok(s.talk.said.length <= 18);
-  const baby = s.animals.find(q => q.stage === 0 && q !== a); for (let i = 0; i < 40; i++) assert.ok(Z.act(s, { type: 'talk', id: baby.id, open: true }, s.last + 1000).talk.line.length <= 40);
+  const baby = s.animals[1]; for (let i = 0; i < 40; i++) assert.ok(Z.act(s, { type: 'talk', id: baby.id, open: true }, s.last + 1000).talk.line.length <= 40);
   // answers: a warm word beside at least every second one
   let bare = 0, warm = 0; for (let i = 0; i < 60; i++){ const t = ask(s, a.id, 'muse').talk; if (t.cheer || t.rest){ warm++; bare = 0; } else assert.ok(++bare <= 1); } assert.ok(warm >= 30);
   // goals she told this animal, and only those

@@ -329,7 +329,7 @@
   function tick(s, at){
     upgrade(s);
     talk.arrive(s, at); // talk: how long the keeper was away
-    storyTick(s, at); if (Tale) Tale.tick(s, at, { event, make: grownOne }); // monkey
+    storyTick(s, at); if (Tale) Tale.tick(s, at); // monkey
     if (!(s.first.on && !s.first.seen.daily)) PL.tick(s, at, placesKit(s)); // places: a holiday may have begun (it waits until a new player knows the way round)
     const span = Math.min(at - s.last, 14 * DAY);
     if (!(span > 0)){ s.last = Math.max(s.last, at); liv.settle(s, at); return s; }
