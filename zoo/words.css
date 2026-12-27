@@ -1,0 +1,42 @@
+/* Puzzles (zoo/words.js, words-play.js): the shelf in the Games menu, the full-screen stage, letter keys, and the word games.
+   --h is the game's own hue. Every state a puzzle shows has its own shape or pattern as well as a colour. */
+.pz-tabs button { min-height: 44px; }
+.pz-shelf { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+@media (min-width: 700px) { .pz-shelf { grid-template-columns: repeat(3, 1fr); } }
+.pz-card { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 8px; border-radius: 22px; background: #fff; box-shadow: 0 3px 0 var(--line); min-width: 0; text-align: center; line-height: 1.3; }
+.pz-card:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--line); }
+.pz-card b { font-size: 16px; } .pz-card .bl { font-size: 13px; color: var(--soft); } .pz-card .nt { margin-top: 3px; font-size: 12px; font-weight: 700; color: #a8456a; background: #fff0f4; border-radius: 99px; padding: 2px 10px; }
+.pz-art { display: block; width: 84px; height: 72px; } .pz-art > * { width: 100%; height: 100%; display: block; object-fit: contain; }
+
+#puz { position: fixed; inset: 0; z-index: 16; display: flex; flex-direction: column; align-items: center; overflow: hidden; background: linear-gradient(hsl(var(--h) 76% 95%), hsl(calc(var(--h) + 24) 72% 90%)); color: var(--ink); touch-action: none;
+  --deep: hsl(var(--h) 48% 36%); --mid: hsl(var(--h) 58% 58%); --pale: hsl(var(--h) 70% 88%); --edge: hsl(var(--h) 34% 76%); }
+.pz-back { position: absolute; inset: auto 0 0; height: 34%; z-index: 0; pointer-events: none; } .pz-back svg { width: 100%; height: 100%; display: block; } .pz-back .h1 { fill: hsl(var(--h) 60% 86%); } .pz-back .h2 { fill: hsl(calc(var(--h) - 10) 56% 82%); }
+.pz-top { position: relative; z-index: 2; width: min(620px, 100%); display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 10px) 12px 4px; flex: 0 0 auto; }
+.pz-top .round { width: 44px; height: 44px; flex: 0 0 auto; font-size: 22px; line-height: 1; display: grid; place-items: center; font-weight: 700; }
+.pz-name { flex: 1; min-width: 0; line-height: 1.2; padding: 0 4px; } .pz-name b { display: block; font-size: 19px; font-weight: 800; color: var(--deep); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pz-name span { font-size: 13px; font-weight: 600; color: var(--soft); }
+.pz-pal { position: relative; z-index: 2; width: min(560px, 100%); min-height: 66px; display: flex; align-items: center; gap: 12px; padding: 0 14px; flex: 0 0 auto; }
+.pz-face { flex: 0 0 64px; height: 64px; padding: 0; } .pz-face canvas, .pz-done .pic canvas { display: block; } .pz-face canvas.px, .pz-done canvas.px { image-rendering: pixelated; }
+.pz-face.hop { animation: pzHop .55s ease-out; } @keyframes pzHop { 30% { transform: translateY(-12px) scale(1.04, .98); } 60% { transform: none; } 78% { transform: translateY(-4px); } }
+.pz-pal p { position: relative; margin: 0; background: #fff; border-radius: 18px; padding: 9px 14px; font-size: 15px; font-weight: 600; line-height: 1.3; box-shadow: 0 2px 0 var(--edge); min-height: 38px; } .pz-pal p:empty { visibility: hidden; }
+.pz-face + p::before { content: ''; position: absolute; left: -8px; top: 50%; margin-top: -7px; border: 7px solid transparent; border-left: 0; border-right-color: #fff; }
+.pz-body { position: relative; z-index: 1; flex: 1 1 0; min-height: 0; width: min(620px, 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 12px; container-type: size; }
+.pz-foot { position: relative; z-index: 2; width: min(620px, 100%); flex: 0 0 auto; padding: 6px 6px calc(env(safe-area-inset-bottom) + 10px); display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.pz-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; } .pz-row .btn { min-height: 46px; } #puz .btn { box-shadow: 0 3px 0 var(--edge); } #puz .btn.primary { background: var(--deep); box-shadow: 0 3px 0 hsl(var(--h) 50% 26%); }
+#puz .btn[aria-disabled=true] { opacity: .45; }
+.pz-shake { animation: pzShake .4s; } @keyframes pzShake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+
+.pz-over { position: absolute; inset: 0; z-index: 5; background: rgba(60,30,45,.32); display: flex; align-items: flex-end; justify-content: center; } .pz-over[hidden] { display: none; }
+@media (min-width: 700px) { .pz-over { align-items: center; } }
+.pz-over .panel { position: relative; } .pz-shut { position: absolute; right: 14px; top: 14px; width: 44px; height: 44px; }
+.pz-done { text-align: center; } .pz-done .pic { display: grid; place-items: center; } .pz-done h2 { font-size: 24px; padding: 0 44px; } .pz-done .won { font-size: 24px; font-weight: 800; }
+.pz-btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; } .pz-btns .btn { min-height: 48px; }
+.pz-stars svg { fill: #f3e6d8; stroke: #cdb79c; } .pz-stars svg.on { fill: #ffd25e; stroke: #a8761a; } .pz-stars svg:nth-child(2) { width: 52px; height: 52px; }
+.pz-how { text-align: left; display: grid; gap: 8px; margin: 12px 0 0; } .pz-how p { margin: 0; background: #fff; border-radius: 14px; padding: 10px 12px; box-shadow: 0 2px 0 var(--line); font-size: 15px; font-weight: 600; line-height: 1.4; display: flex; gap: 12px; align-items: center; } .pz-how p > :first-child { flex: 0 0 auto; }
+
+.pz-keys { width: 100%; display: grid; gap: 7px; } .pz-keys > div { display: flex; gap: 5px; justify-content: center; }
+.pz-key { flex: 1 1 0; max-width: 54px; min-width: 0; height: 52px; border-radius: 12px; background: #fff; box-shadow: 0 3px 0 var(--edge); font-size: 20px; font-weight: 700; text-transform: uppercase; display: grid; place-items: center; position: relative; padding: 0; touch-action: none; }
+.pz-key.wide { flex: 1.6 1 0; max-width: 84px; font-size: 14px; text-transform: none; } .pz-key.go { background: var(--deep); color: #fff; box-shadow: 0 3px 0 hsl(var(--h) 50% 26%); }
+.pz-key.down { transform: translateY(3px); box-shadow: none; }
+@media (max-height: 700px) { .pz-key { height: 44px; } .pz-keys { gap: 6px; } .pz-pal { min-height: 56px; } .pz-face { flex-basis: 52px; height: 52px; } .pz-face canvas { width: 52px !important; height: 52px !important; } }
+@media (max-height: 520px) { .pz-key { height: 34px; font-size: 16px; } .pz-keys { gap: 4px; } }
+html.zoo-calm #puz *, html.zoo-calm #puz *::before { animation: none !important; transition: none !important; }
