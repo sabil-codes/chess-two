@@ -95,6 +95,8 @@ test('the hidden game stays hidden, its files are served, and its words are plai
 });
 
 test('every face the story asks for is one that an animal can make', () => {
-  const parts = fs.readFileSync(path.join(DIR, 'hd-parts.js'), 'utf8'), faces = new Set([...parts.slice(parts.indexOf('H.MOODS = ')).split('};')[0].matchAll(/(\w+): \{ eyes/g)].map(m => m[1])); assert.ok(faces.size > 12);
+  const parts = fs.readFileSync(path.join(DIR, 'hd-parts.js'), 'utf8'), more = fs.readFileSync(path.join(DIR, 'hd-face.js'), 'utf8'), faces = new Set([...parts.slice(parts.indexOf('H.MOODS = ')).split('};')[0].matchAll(/(\w+): \{ eyes/g), ...more.matchAll(/(\w+): \{ eyes/g)].map(m => m[1])); assert.ok(faces.size > 12);
   for (const f of fs.readdirSync(DIR).filter(f => /^monkey-/.test(f))) for (const m of fs.readFileSync(path.join(DIR, f), 'utf8').matchAll(/mood: ([^,}]+)/g)) for (const w of m[1].replace(/=== '\w+'/g, '').matchAll(/'(\w+)'/g)) assert.ok(faces.has(w[1]), f + ': ' + w[1]);
+  // and the ones written beside the lines of the films: 'hero:guilty gus:smug'
+  const film = fs.readFileSync(path.join(DIR, 'monkey-films.js'), 'utf8'), said = [...film.matchAll(/, (?:0|true), '((?:\w+:\w+ ?)+)'\)/g)].flatMap(m => m[1].split(' ')); assert.ok(said.length > 200, 'most lines have a feeling'); for (const x of said){ const [who, mood] = x.split(':'); assert.ok(faces.has(mood), x); assert.ok(['hero', 'small', 'dealer', 'gus', 'duchess', 'fingers', 'nana', 'tiny', 'slowe'].includes(who), x); }
 });
