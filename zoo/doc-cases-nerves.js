@@ -4,7 +4,7 @@
   D.dx({
     migraine: 'Migraine without aura', auramig: 'Migraine with aura', tension: 'Tension-type headache', cluster: 'Cluster headache', braintumor: 'Brain tumor', stroke: 'Acute ischemic stroke', tia: 'Transient ischemic attack', ich: 'Bleeding inside the brain', sah: 'Subarachnoid hemorrhage', rcvs: 'Reversible cerebral vasoconstriction (RCVS)', neckdis: 'Tear in a neck artery (dissection)',
     todd: 'Weakness after a seizure', bell: 'Bell palsy', hypogly: 'Low blood sugar (hypoglycemia)', bmening: 'Bacterial meningitis', vmening: 'Viral meningitis', hsvenc: 'Herpes encephalitis', flu: 'Influenza', sepsis: 'Sepsis',
-    cauda: 'Cauda equina syndrome', backstrain: 'Back strain', sciatica: 'Sciatica from one pinched root', epiabs: 'Spinal epidural abscess', cordcomp: 'Spinal cord compression', gbs: 'Guillain-Barré syndrome', mg: 'Myasthenia gravis', lems: 'Lambert-Eaton syndrome', ms: 'Multiple sclerosis', depress: 'Depression', hypothy: 'Underactive thyroid', myositis: 'Inflammation of the muscles', brainstem: 'Brainstem stroke', botulism: 'Botulism', hypok: 'Weakness from low potassium', b12def: 'Vitamin B12 deficiency', anxiety: 'Stress and overbreathing',
+    cauda: 'Cauda equina syndrome', backstrain: 'Back strain', sciatica: 'Sciatica from one pinched root', epiabs: 'Spinal epidural abscess', cordcomp: 'Spinal cord compression', gbs: 'Guillain-Barré syndrome', mg: 'Myasthenia gravis', lems: 'Lambert-Eaton syndrome', ms: 'Multiple sclerosis', depress: 'Depression', hypothy: 'Underactive thyroid', myositis: 'Inflammation of the muscles', brainstem: 'Brainstem stroke', botulism: 'Botulism', hypok: 'Weakness from low potassium', b12def: 'Vitamin B12 deficiency', panic: 'Stress and overbreathing',
     gca: 'Giant cell arteritis', tmj: 'Jaw joint trouble (TMJ)', trigem: 'Trigeminal neuralgia', angleclos: 'Acute angle-closure glaucoma', pmr: 'Polymyalgia rheumatica alone',
   });
 
@@ -303,7 +303,7 @@
     now: { good: ['breathing', 'monitor'], bad: { steroid: 'Steroids do not help this disease, and tablets may even slow the recovery.' } },
     late: { at: 100, say: 'The breathing muscles tired, and nobody was ready for it.', v: { hr: [122, 134], rr: [28, 34], sat: [87, 91] } },
     dxs: [
-      { id: 'anxiety', yes: ['ask:feel', 'ask:beat'], no: ['exam:reflex', 'exam:power', 'test:gas'], why: 'Tingling and a racing heart are common with stress. Stress never takes away a knee jerk.' },
+      { id: 'panic', yes: ['ask:feel', 'ask:beat'], no: ['exam:reflex', 'exam:power', 'test:gas'], why: 'Tingling and a racing heart are common with stress. Stress never takes away a knee jerk.' },
       { id: 'cordcomp', yes: ['exam:power', 'ask:joints'], no: ['exam:touch', 'exam:face', 'ask:wee', 'test:mrs'], why: 'The one not to miss with two weak legs. Look for a line on the trunk, bladder trouble and toes that go up. It cannot weaken the face.' },
       { id: 'hypok', yes: ['exam:power'], no: ['test:bmp', 'ask:weak'], why: 'Diarrhea can wash out potassium and make muscles weak, but without tingling that climbs. The blood test settles it.' },
       { id: 'mg', yes: ['ask:throat', 'exam:face'], no: ['exam:reflex', 'exam:touch', 'ask:course'], why: 'It weakens face, throat and breathing too, but the reflexes stay, nothing tingles, and rest helps.' },

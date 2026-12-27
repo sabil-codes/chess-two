@@ -85,7 +85,7 @@
   const kind = (id, o) => { KIND[id] = Object.assign({ name: id, bank: id }, KIND[id], o); if (o.banks) bank(KIND[id].bank, o.banks); };
   const bankOf = c => BANK[KIND[c.kind].bank] || BANK.body;
   // every diagnosis that is ever thought of with this complaint: the shelf she picks from
-  function shelf(c){ const l = new Set(c.dxs.map(d => d.id)); l.add(c.dx); for (const o of CASES) if (o.kind === c.kind && o.complaint === c.complaint) for (const d of [o.dx, ...o.dxs.map(d => d.id)]) l.add(d); return [...l].sort((a, b) => (DX[a] || a).localeCompare(DX[b] || b)); }
+  function shelf(c){ const l = new Set(c.dxs.map(d => d.id)); l.add(c.dx); for (const o of CASES) if (o.kind === c.kind && o.complaint === c.complaint) for (const d of [o.dx, ...o.dxs.map(d => d.id)]) l.add(d); for (const o of CASES) if (l.size < 12 && o.kind === c.kind && o.sys === c.sys) l.add(o.dx); return [...l].sort((a, b) => (DX[a] || a).localeCompare(DX[b] || b)); }
   const allDx = k => { const l = new Set(); for (const o of CASES) if (o.kind === k){ l.add(o.dx); for (const d of o.dxs) l.add(d.id); } return [...l].sort((a, b) => (DX[a] || a).localeCompare(DX[b] || b)); };
 
   // ---------- one visit ----------

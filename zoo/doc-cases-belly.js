@@ -5,7 +5,7 @@
     appx: 'Acute appendicitis', chole: 'Acute cholecystitis', kstone: 'Kidney stone (renal colic)', pyelo: 'Acute pyelonephritis (kidney infection)', pancr: 'Acute pancreatitis', ectopic: 'Ectopic pregnancy', dka: 'Diabetic ketoacidosis', ulcerbleed: 'Bleeding peptic ulcer', mesisch: 'Acute mesenteric ischemia',
     gastroent: 'Stomach bug (gastroenteritis)', crohn: 'Crohn disease', mesaden: 'Mesenteric adenitis', cholangitis: 'Acute cholangitis', bilcolic: 'Biliary colic', ulcerperf: 'Perforated ulcer', stemi: 'Heart attack (STEMI)', pud: 'Peptic ulcer, not bleeding', aaa: 'Ruptured abdominal aortic aneurysm', divertic: 'Diverticulitis', backstrain: 'Strained back muscle',
     cystitis: 'Bladder infection (cystitis)', obstpyelo: 'Infected and blocked kidney (stone with fever)', pneumonia: 'Pneumonia', torsion: 'Ovarian torsion', ovcyst: 'Ruptured ovarian cyst', miscarry: 'Early pregnancy loss', pid: 'Pelvic inflammatory disease', addison: 'Adrenal crisis', hhs: 'Hyperosmolar hyperglycemic state',
-    varices: 'Bleeding esophageal varices', stomcancer: 'Stomach cancer', coloncancer: 'Colon cancer', hypothy: 'Hypothyroidism', heartfail: 'Heart failure', sbo: 'Small bowel obstruction',
+    varices: 'Bleeding esophageal varices', stomcancer: 'Stomach cancer', coloncancer: 'Colon cancer', hypothy: 'Hypothyroidism', hf: 'Heart failure', sbo: 'Small bowel obstruction',
   });
 
   // ---------- level 1 ----------
@@ -309,7 +309,7 @@
       { id: 'varices', yes: ['ask:stool', 'v'], no: ['ask:habits', 'exam:skin', 'test:lft'], why: 'Always ask about the liver, because the treatment differs. No signs of liver disease here.' },
       { id: 'stomcancer', yes: ['ask:weight', 'test:cbc'], no: ['ask:onset', 'test:ctb'], why: 'It bleeds slowly and can hide in an ulcer. That is why ulcers in the stomach get samples taken.' },
       { id: 'coloncancer', yes: ['ask:tired', 'test:iron'], no: ['ask:stool', 'test:bmp'], why: 'A slow leak lower down makes tired, too, but the stool is rarely tar, and the urea stays normal.' },
-      { id: 'heartfail', yes: ['ask:breath', 'ask:tired'], no: ['exam:jvp', 'exam:legs', 'test:bnp'], why: 'Short of breath on the stairs, but with flat neck veins, dry legs and a quiet BNP.' },
+      { id: 'hf', yes: ['ask:breath', 'ask:tired'], no: ['exam:jvp', 'exam:legs', 'test:bnp'], why: 'Short of breath on the stairs, but with flat neck veins, dry legs and a quiet BNP.' },
       { id: 'hypothy', yes: ['ask:tired'], no: ['v', 'test:thy'], why: 'It makes slow and cold, and the pulse slow as well. This pulse is running.' },
     ], miss: ['varices'],
     sev: { q: 'How risky is it?', of: [{ t: 'High: hospital today, with close watching', ok: 1, why: 'High urea, hemoglobin below 10, a pressure below 110, a fast pulse and black stool: far above 1 on the Glasgow-Blatchford score.' }, { t: 'Very low: this can be sorted out at home', why: 'Only a score of 0 or 1 is that safe.' }, { t: 'Low, because nothing hurts', why: 'Many ulcers never hurt, above all in older patients. Pain does not measure bleeding.' }] },

@@ -2,7 +2,7 @@
 (function (root, make){ if (typeof module === 'object' && module.exports) make(require('./doc.js')); else make(root.ZooDoc); })(typeof self === 'undefined' ? this : self, function (D){
   'use strict';
   D.dx({ stemi: 'Heart attack (STEMI)', dissect: 'Aortic dissection', pe: 'Pulmonary embolism', pericard: 'Acute pericarditis', gerd: 'Acid reflux', msk: 'Chest wall pain',
-    cap: 'Community-acquired pneumonia', asthma: 'Asthma attack', hf: 'Worsening heart failure', ptx: 'Pneumothorax', tensptx: 'Tension pneumothorax', bronchitis: 'Acute bronchitis', lungca: 'Lung cancer', anaphylaxis: 'Anaphylaxis', foreign: 'Something breathed in', panic: 'Panic attack', myocard: 'Myocarditis', copd: 'COPD flare-up', nephrotic: 'Nephrotic syndrome', nstemi: 'Heart attack without ST elevation (NSTEMI)', stroke: 'Acute ischemic stroke', ich: 'Bleeding inside the brain', hypogly: 'Low blood sugar (hypoglycemia)' });
+    pneumonia: 'Community-acquired pneumonia', asthma: 'Asthma attack', hf: 'Worsening heart failure', ptx: 'Pneumothorax', tensptx: 'Tension pneumothorax', bronchitis: 'Acute bronchitis', lungca: 'Lung cancer', anaphylaxis: 'Anaphylaxis', foreign: 'Something breathed in', panic: 'Panic attack', myocard: 'Myocarditis', copd: 'COPD flare-up', nephrotic: 'Nephrotic syndrome', nstemi: 'Heart attack without ST elevation (NSTEMI)', stroke: 'Acute ischemic stroke', ich: 'Bleeding inside the brain', hypogly: 'Low blood sugar (hypoglycemia)' });
   D.add({
     id: 'stemi', kind: 'body', sys: 'heart', level: 1, complaint: 'chest', dx: 'stemi', who: { age: [52, 68], sex: 'any' }, triage: 1,
     open: ['Something heavy is sitting on my chest. It is not an elephant. I checked.', 'It is like a tight belt, and I feel awful.'],
@@ -32,7 +32,7 @@
     src: [{ t: 'Acute Myocardial Infarction (MI)', by: 'MSD Manual Professional', y: 2026, u: 'https://www.msdmanuals.com/professional/cardiovascular-disorders/coronary-artery-disease/acute-myocardial-infarction-mi' }, { t: 'Inferior Myocardial Infarction', by: 'StatPearls, NCBI Bookshelf', y: 2023, u: 'https://www.ncbi.nlm.nih.gov/books/NBK470572/' }],
   });
   D.add({
-    id: 'cap', kind: 'body', sys: 'lungs', level: 1, complaint: 'breath', dx: 'cap', who: { age: [67, 78], sex: 'any' }, triage: 1,
+    id: 'cap', kind: 'body', sys: 'lungs', level: 1, complaint: 'breath', dx: 'pneumonia', who: { age: [67, 78], sex: 'any' }, triage: 1,
     open: ['I cough so hard that my hat falls off.', 'It started with the shivers. My teeth played the castanets.', 'The stairs have grown. I have to rest halfway.'],
     v: { t: [38.6, 39.3], hr: [102, 114], bp: [[110, 124], [66, 76]], rr: [23, 27], sat: [88, 90] }, num: { days: [2, 3, 0] },
     ask: {
@@ -91,7 +91,7 @@
       { id: 'anaphylaxis', yes: ['ask:allergy', 'exam:lungs'], no: ['exam:skin', 'exam:mouth', 'v'], why: 'It also makes a chest whistle. Look for hives, a swollen tongue, vomiting or a falling pressure. None is here.' },
       { id: 'foreign', yes: ['ask:onset'], no: ['ask:past', 'exam:lungs'], why: 'It starts with choking, and the whistling is often on one side only.' },
       { id: 'panic', yes: ['ask:beat', 'ask:bad'], no: ['exam:lungs', 'test:pef'], why: 'Fear is real here, but fear does not whistle and does not lower the peak flow and the oxygen like this.' },
-      { id: 'cap', yes: ['ask:cough'], no: ['ask:fever', 'exam:tap'], why: 'No fever, and no single patch that sounds different.' },
+      { id: 'pneumonia', yes: ['ask:cough'], no: ['ask:fever', 'exam:tap'], why: 'No fever, and no single patch that sounds different.' },
     ], miss: ['ptx', 'anaphylaxis'],
     sev: { q: 'How bad is this attack?', of: [{ t: 'Moderate', why: 'Whole sentences and a peak flow above half of the best would be moderate.' }, { t: 'Severe', ok: 1, why: 'No full sentences, a very fast pulse and breath, and a peak flow well under half.' }, { t: 'Life-threatening', why: 'Close. That would be a silent chest, confusion, exhaustion, blue lips, or a peak flow under a third.' }] },
     next: { q: 'What comes next for {name}?', of: [{ t: 'Repeat bronchodilators with ipratropium, a steroid early, and check again within the hour', ok: 1, why: 'Open the airways, calm the swelling, and measure again. If it stays severe: magnesium, and a hospital bed.' }, { t: 'Something calming for the fear', ok: 0, why: 'Sedatives slow the breathing. Better air is the best comfort, and a steady voice.' }, { t: 'An antibiotic, and home', ok: 0, why: 'Most attacks are set off by viruses or allergens. No sign of a bacterial infection here.' }, { t: 'One more puff, and home', ok: 0, why: 'So many puffs already did not hold. A steroid is needed, and watching.' }] },
@@ -153,7 +153,7 @@
     now: { good: ['oxygen', 'diuretic', 'stop'], bad: { fluids: 'There is already too much water in the lungs. Every bag of fluid makes the breathing worse.' } },
     late: { at: 75, say: 'The water in the lungs rose, and the breathing became a struggle.', v: { hr: [102, 114], rr: [30, 34], sat: [81, 85] } },
     dxs: [
-      { id: 'cap', yes: ['ask:breath', 'exam:lungs'], no: ['ask:fever', 'exam:legs', 'exam:jvp'], why: 'No fever, and both bases sound alike. An infection can tip a weak heart over, so it was right to think of it.' },
+      { id: 'pneumonia', yes: ['ask:breath', 'exam:lungs'], no: ['ask:fever', 'exam:legs', 'exam:jvp'], why: 'No fever, and both bases sound alike. An infection can tip a weak heart over, so it was right to think of it.' },
       { id: 'pe', yes: ['ask:breath', 'exam:jvp', 'test:ddimer'], no: ['ask:onset', 'exam:legs', 'test:cxr'], why: 'It usually comes suddenly, and the lungs stay clear on the X-ray. Both legs are swollen here, not one.' },
       { id: 'nstemi', yes: ['ask:past', 'test:trop'], no: ['ask:chest', 'test:ecg'], why: 'Always ask if a new infarct is behind it. The ECG is unchanged and the small troponin does not climb.' },
       { id: 'copd', yes: ['ask:breath', 'ask:cough'], no: ['ask:habits', 'exam:heart', 'exam:legs'], why: 'Never smoked, no long whistling breath out. It does not add pounds of water.' },
@@ -220,12 +220,12 @@
     late: { at: 110, say: 'More came loose while nothing held it back. The pulse rose and the oxygen fell.', v: { hr: [116, 126], rr: [28, 32], sat: [88, 90] } },
     dxs: [
       { id: 'panic', yes: ['ask:life', 'ask:weak', 'ask:again'], no: ['v', 'exam:legs', 'ask:course'], why: 'Fast breathing makes lips tingle whatever drives it. Fear alone does not lower the oxygen, thicken a calf or last two days.' },
-      { id: 'cap', yes: ['ask:cough', 'v'], no: ['exam:lungs', 'exam:tap', 'test:cxr'], why: 'A cough and a little fever fit. But the lungs are clear to the ear and on the X-ray.' },
+      { id: 'pneumonia', yes: ['ask:cough', 'v'], no: ['exam:lungs', 'exam:tap', 'test:cxr'], why: 'A cough and a little fever fit. But the lungs are clear to the ear and on the X-ray.' },
       { id: 'pericard', yes: ['ask:worse'], no: ['ask:where', 'exam:heart', 'test:ecg'], why: 'It would hurt in the middle, change with posture, and show on the ECG.' },
       { id: 'ptx', yes: ['ask:onset', 'ask:worse'], no: ['exam:lungs', 'exam:tap', 'test:cxr'], why: 'As sudden as this, but one side would be quiet.' },
       { id: 'myocard', yes: ['ask:beat', 'ask:tired'], no: ['test:trop', 'test:echo'], why: 'The troponin is normal, and the heart moves well.' },
       { id: 'asthma', yes: ['ask:breath', 'ask:cough'], no: ['exam:lungs', 'ask:past'], why: 'No whistling, and never any before.' },
-    ], miss: ['cap', 'ptx'],
+    ], miss: ['pneumonia', 'ptx'],
     sev: { q: 'How hard does it press on the heart?', of: [{ t: 'The pressure holds, and the right heart is not strained', ok: 1, why: 'Normal troponin, normal BNP, a right ventricle of normal size.' }, { t: 'The pressure holds, but the right heart is strained', why: 'Then the right ventricle would be wide, or troponin and BNP raised.' }, { t: 'The pressure has collapsed', why: 'That would be a systolic pressure below 90. Only then is it the most dangerous group.' }] },
     next: { q: 'What does {name} need?', of: [{ t: 'A blood thinner now, for at least three months', ok: 1, why: 'It stops the clot from growing and new ones from coming. A direct oral one suits most patients.' }, { t: 'A clot-dissolving drug at once', ok: 0, why: 'It can cause serious bleeding. It is for patients whose pressure falls.' }, { t: 'Breathing exercises and good luck with the exam', ok: 0, why: 'Kind, and dangerous. The oxygen and the calf do not come from nerves.' }, { t: 'An antibiotic, and a new X-ray in a week', ok: 0, why: 'A week without treatment is the time in which the next clot comes.' }] },
     back: '{name} is back, and the paper bag did not help. Nerves do not lower the oxygen. Look at both legs, side by side, and ask what the last month was like.',
