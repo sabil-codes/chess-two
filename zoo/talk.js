@@ -206,7 +206,7 @@
     function answer(s, a, at, topic, seed, f){
       const age = baby(a) ? 'baby' : 'any', nm = { name: a.name || 'me', keeper: s.keeper || 'you', kind: kindNoun(a) }, words = [];
       const pal = liv.friendsOf(s, a).find(x => x.a.name), loves = [...likesOf(a)].filter(x => x !== 'milk' || baby(a)), food = foodName(one(loves.length ? loves : ['fruit'], seed + 'f'));
-      if (topic === 'feel') return { line: feelLine(a, f.id, seed), words };
+      if (topic === 'feel') return { line: feelLine(a, f.id, seed), words: W.ABOUT[f.id] || words };
       if (topic === 'remember'){ const all = memories(s, a, at), told = all.filter(x => x.told != null), from = told.length && rng(seed + 'm')() < 0.5 ? told : all, x = one(from, seed); return { line: x.line(seed), words: x.words, memory: x.id }; }
       if (topic === 'friends') return pal ? { line: fill(one(baby(a) ? W.ANSWERS.friends.baby : W.ANSWERS.friends.some, seed), { friend: pal.a.name }), words: [pal.a.name.toLowerCase()] } : { line: one(baby(a) ? W.ANSWERS.friends.babyNone : W.ANSWERS.friends.none, seed), words };
       if (topic === 'food') return { line: fill(one(W.ANSWERS.food[age], seed), { food }), words: food.split(' ') };

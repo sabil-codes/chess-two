@@ -75,6 +75,9 @@
     nap: 'it is nap time', tired: 'it has been a long day', grew: 'I have just grown bigger', back: 'you are here', hug: 'we just had a cuddle', play: 'we just played', yum: 'lunch was my favourite', fresh: 'everything here is new',
     friend: '{friend} is close by', rain: 'rain sounds nice from in here', wet: 'the rain is tickling my nose', snow: 'there is snow to look at', petals: 'the air is full of petals', leaves: 'the leaves are falling', home: 'I have {v}', well: 'everything is just right', self: 'that is how I am' };
 
+  // what a line about one of these has to be about, whoever words it: a need must be heard
+  const ABOUT = { hungry: ['hungry', 'tummy', 'eat', 'food', 'lunch', 'snack', 'yum', 'dinner'], poorly: ['poorly', 'medicine', 'well', 'wobbly', 'sniffle', 'tired', 'better', 'achoo', 'sick'], messy: ['mud', 'bath', 'sticky', 'dirty', 'wash', 'clean', 'puddle'], lonely: ['company', 'play', 'cuddle', 'sit', 'together', 'hug', 'quiet', 'paws'], grumpy: ['grump', 'grumbl', 'cross', 'mood', 'hmph', 'annoy'], sleepy: ['sleep', 'nap', 'eyes', 'yawn', 'doze', 'dream', 'bed', 'rest', 'tired'] };
+
   // memories. Each line may be said word for word: it is true whenever that memory exists.
   const MEMORY = {
     start: { any: ['I came here in a basket with four others. Then I saw your face.', 'I was so small when we met that I fitted in a basket.'], baby: ['Basket. Then you!'] },
@@ -150,5 +153,5 @@
   };
   const HELP = 'In the US, you can call or text 988 at any hour to talk to a person. If anyone is in danger right now, call 911 or your local emergency number.';
 
-  return { FEELINGS, WHY, MEMORY, HEARD, ASKS, ANSWERS, MUSINGS, REPLIES, FIXED, HELP };
+  return { FEELINGS, ABOUT, WHY, MEMORY, HEARD, ASKS, ANSWERS, MUSINGS, REPLIES, FIXED, HELP };
 });

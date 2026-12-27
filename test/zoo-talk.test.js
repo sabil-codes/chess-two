@@ -176,3 +176,9 @@ test('through the site: the gate, the same 404, the written line without a model
     const now = JSON.parse(t.db.prepare('SELECT state FROM zoo_saves').get().state), old = JSON.parse(was); for (const k of Object.keys(old)) if (k !== 'stats') assert.deepEqual(now[k], old[k], k); assert.doesNotMatch(JSON.stringify(now), /model said/);
   } finally { t.stop(); }
 });
+
+test('the Mac\u2019s setup: the scripts parse, listen on this machine only, and are not part of the deploy', () => {
+  const { execFileSync } = require('node:child_process'), dir = path.join(__dirname, '..', 'tools'), sh = fs.readFileSync(path.join(dir, 'zoo', 'brain.sh'), 'utf8');
+  execFileSync('sh', ['-n', path.join(dir, 'zoo', 'brain.sh')]); execFileSync(process.execPath, ['--check', path.join(dir, 'zoo', 'brain-try.mjs')]);
+  assert.match(sh, /<string>127\.0\.0\.1:\$PORT<\/string>/); assert.doesNotMatch(sh, /0\.0\.0\.0|curl [^|\n]*\| *sh/); for (const f of ['deploy.sh', 'mac-service.sh', 'site-run.sh']) assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /brain/);
+});

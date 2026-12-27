@@ -96,7 +96,7 @@ function check(raw, ctx){
   for (const w of out.matchAll(/(?<![.!?~]\s*)(?<=[\p{L},'] )(\p{Lu}[\p{L}]+)/gu)){ const n = plain(w[1]); if (!known.has(n) && !CAPS.has(n) && !(ctx.heard && plain(ctx.heard).includes(n))) return no('a name nobody has'); }
   const words = p.match(/[a-z']+/g) || []; for (const w of new Set(words)) if (w.length > 3 && words.filter(x => x === w).length > 3) return no('says the same again');
   const threes = words.slice(2).map((w, i) => words.slice(i, i + 3).join(' ')); if (new Set(threes).size < threes.length) return no('says the same again');
-  if ((out.match(/\?/g) || []).length > 2) return no('too many questions');
+  if ((s.match(/\?/g) || []).length > 2) return no('too many questions');
   const bare = t => plain(t).replace(/[^a-z ]/g, '').trim();
   if (ctx.heard && bare(ctx.heard).length > 6 && bare(out) === bare(ctx.heard)) return no('an echo');
   if ((ctx.last || []).some(x => bare(x) === bare(out))) return no('says the same again');
