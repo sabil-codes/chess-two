@@ -10,11 +10,12 @@ const { createApp } = require('../server/app.js');
 const Z = require('../zoo/sim.js');
 
 const OLD = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'zoo-old-saves.json'), 'utf8')), H = Z.HOUR;
+let guests = 0;
 async function site(dbPath, clock){
   const a = createApp({ dbPath, community: false, now: () => clock.t }), server = http.createServer(a.app); await new Promise(r => server.listen(0, r));
   const base = 'http://127.0.0.1:' + server.address().port;
   const player = async (name, admin) => {
-    const r = await fetch(base + '/api/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }), { id } = await r.json();
+    const r = await fetch(base + '/api/guest', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '10.0.0.' + ++guests }, body: '{}' }), { id } = await r.json(); // each from an address of its own: ten an hour are the most from one
     a.db.prepare('UPDATE users SET username = ?, is_guest = 0, is_admin = ? WHERE id = ?').run(name, admin ? 1 : 0, id); return { id, cookie: r.headers.get('set-cookie').split(';')[0] };
   };
   const call = async (p, m, u, b) => { const x = await fetch(base + u, { method: m, headers: { 'content-type': 'application/json', cookie: p.cookie, origin: base }, body: b && JSON.stringify(b) }); return Object.assign({ status: x.status }, await x.json()); };
