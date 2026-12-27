@@ -59,7 +59,7 @@ test('chapter one never waits for something already done, or for an animal that 
 });
 
 test('zoos saved by the first version and by 4.19: nothing is lost, and everything goes on', () => {
-  assert.equal(Object.keys(OLD).length, 9);
+  assert.ok(Object.keys(OLD).length >= 11); // only ever add to these
   for (const [name, { at, state }] of Object.entries(OLD)){
     const s = copy(state), day = Math.max(at, T0);
     assert.ok(Z.valid(s), name); Z.upgrade(s); const once = copy(s); Z.upgrade(s); assert.deepEqual(copy(s), once, name + ': twice is the same as once');

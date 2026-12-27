@@ -133,12 +133,26 @@ function zooRouter(db, opts = {}){
   // a page left open while somebody else signed in on the same device must not touch the new person's zoo
   const same = (req, res, next) => { const w = req.get('x-zoo-who'); w && w !== String(req.user.id) ? res.status(409).set('Cache-Control', PRIVATE).json({ error: 'Somebody else is signed in now.', other: true })
     : trying(req) && req.method === 'POST' && !/\/(act|send|open|photos)$/.test(req.path) ? res.status(400).json({ error: 'Not in the practice zoo.' }) : next(); };
+  // Nobody loses their progress to an update: a copy of the save, as it was, is kept the first time a zoo is opened after the
+  // site starts, once a day, and before "Start fresh". A save that cannot be read is NEVER replaced by a new zoo: the page
+  // says the zoo is resting, and the save waits as it is for a fix.
+  const keptOn = new Map(), KEEP = 40;
+  function keep(uid, state, t, why){
+    db.prepare('INSERT INTO zoo_kept (user_id, why, state, kept_at) VALUES (?, ?, ?, ?)').run(uid, why, state, t);
+    db.prepare('DELETE FROM zoo_kept WHERE user_id = ? AND id NOT IN (SELECT id FROM zoo_kept WHERE user_id = ? ORDER BY id DESC LIMIT ?)').run(uid, uid, KEEP);
+  }
   function load(u, t, tr){
     if (tr) return JSON.parse(practice.get(u.id) || JSON.stringify(Z.newState(t, keeperOf(u), { first: true })));
     const row = db.prepare('SELECT state FROM zoo_saves WHERE user_id = ?').get(u.id);
     let s = null;
     if (row) try { s = JSON.parse(row.state); } catch (e) { s = null; }
-    if (!Z.valid(s)) s = Z.newState(t, keeperOf(u), { first: true });
+    if (row){
+      if (!Z.valid(s)) throw Object.assign(new Error('unreadable zoo save'), { zooSave: u.id });
+      const day = Z.dayOf(t), was = keptOn.get(u.id);
+      if (was !== day) keep(u.id, row.state, t, was === undefined ? 'start' : 'day');
+      keptOn.set(u.id, day);
+    }
+    if (!row) s = Z.newState(t, keeperOf(u), { first: true });
     else if (Z.untouched(s)) s = Object.assign(Z.newState(t, keeperOf(u), { first: true }), { created: s.created, hearts: s.hearts });
     return s;
   }
@@ -320,8 +334,13 @@ function zooRouter(db, opts = {}){
     const id = req.body && req.body.user_id;
     if (!Number.isInteger(id)) return res.status(400).json({ error: 'That request could not be read.' });
     if (id === req.user.id || !grant(id)) return res.status(404).json({ error: 'No account like that has the zoo.' });
-    tx(db, () => { db.prepare('DELETE FROM zoo_saves WHERE user_id = ?').run(id); db.prepare('DELETE FROM zoo_photos WHERE user_id = ?').run(id); });
+    tx(db, () => { const old = db.prepare('SELECT state FROM zoo_saves WHERE user_id = ?').get(id); if (old) keep(id, old.state, now(), 'fresh'); db.prepare('DELETE FROM zoo_saves WHERE user_id = ?').run(id); db.prepare('DELETE FROM zoo_photos WHERE user_id = ?').run(id); });
     res.json({ ok: true });
+  });
+  r.use((err, req, res, next) => {
+    if (!err || !err.zooSave) return next(err);
+    console.error('zoo: the save of account ' + err.zooSave + ' could not be read; it was left as it is');
+    res.set('Cache-Control', PRIVATE).status(503).json({ error: 'The zoo is resting for a moment. Every animal is safe. Please try again a little later.' });
   });
   return r;
 }
