@@ -192,6 +192,7 @@
       if (need === 'dirty') return is('messy', 'dirty');
       if (need === 'sulky') return is('grumpy', 'teen');
       if (need === 'sad') return is('lonely', 'sad');
+      const mind = Z.tale && Z.tale(s, a); if (mind) return is(mind, mind); // monkey: its side story
       const since = t => t ? at - t : 1e15;
       if (liv.napping(a, at)) return is('sleepy', 'nap');
       if (since(L.hug) < FRESH) return is('loved', 'hug');

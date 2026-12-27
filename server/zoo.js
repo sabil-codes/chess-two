@@ -46,6 +46,7 @@ const FILES = {
   'index.html': 'text/html; charset=utf-8',
   'zoo.css': 'text/css; charset=utf-8',
   'places.js': JS,
+  'monkey.js': JS, 'monkey-art.js': JS, 'monkey-films.js': JS, 'monkey-talk.js': JS, 'monkey-stage.js': JS, 'monkey-games.js': JS, 'monkey-thrills.js': JS, 'monkey-music.js': JS, 'monkey-view.js': JS, 'monkey.css': 'text/css; charset=utf-8', // the monkey's side story
   'places-music.js': JS,
   'places-art.js': JS,
   'places-things.js': JS,
@@ -260,7 +261,7 @@ function zooRouter(db, opts = {}){
     const t = now(), a = req.body;
     if (!a || typeof a !== 'object' || Array.isArray(a) || typeof a.type !== 'string') return res.status(400).json({ error: 'That request could not be read.' });
     const out = tx(db, () => {
-      const s = load(req.user, t, trying(req)), result = Z.act(s, a, t, { admin: !!req.user.is_admin, words: Words.act, puz: Puz.act, photo: a.type === 'home-hang' && a.k === 'photo' && typeof a.pic === 'string' && db.prepare('SELECT id FROM zoo_photos WHERE id = ? AND user_id = ?').get(a.pic, req.user.id) ? a.pic : undefined }); // house: her own photo in a frame
+      const s = load(req.user, t, trying(req)), result = Z.act(s, a, t, { admin: !!req.user.is_admin, practice: trying(req), words: Words.act, puz: Puz.act, photo: a.type === 'home-hang' && a.k === 'photo' && typeof a.pic === 'string' && db.prepare('SELECT id FROM zoo_photos WHERE id = ? AND user_id = ?').get(a.pic, req.user.id) ? a.pic : undefined }); // house: her own photo in a frame
       save(req.user.id, s, t, trying(req)); // time moved on either way
       return { s, result };
     });

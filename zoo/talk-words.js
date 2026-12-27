@@ -9,6 +9,23 @@
   'use strict';
   // The fixed list. mood: the face it makes (the eight of zoo/hd.js). any: everyone; baby: tiny words; then one for each personality.
   const FEELINGS = {
+    // monkey: while its side story goes on (zoo/monkey.js). None of these gives the secret away before it is told
+    jumpy: { word: 'a bit jumpy', mood: 'worried',
+      any: ['Me? Nothing. Why? Who have you been talking to?', 'I am fine. This is a normal amount of blinking.'], baby: ['Eep! Oh. Only you.'],
+      shy: 'I am not hiding. I am standing behind this on purpose.', greedy: 'I am not even hungry. I know. I am worried about me too.', sleepy: 'I have not slept. I was lying there with my eyes very open.',
+      showoff: 'Everything is under control. Look how under control I am.', clingy: 'Stay a minute? No reason. No reason at all.', brave: 'I am not scared of anybody. Is somebody there?' },
+    owing: { word: 'in a pickle', mood: 'worried',
+      any: ['I owe some peanuts to some people. It is more peanuts than people.', 'I keep counting what I owe. It keeps being the same.'], baby: ['Uh oh.'],
+      shy: 'I did not want to tell you. I am glad that I told you.', greedy: 'I owe three hundred peanuts, and I did not eat a single one.', sleepy: 'I am tired of owing. It is heavy, and it has no handles.',
+      showoff: 'I was winning, you know. For about a minute.', clingy: 'Thank you for helping me. I thought you would be cross.', brave: 'I will face them. You go first, and I will be right behind you.' },
+    itchy: { word: 'restless', mood: 'shy',
+      any: ['The debt is gone, and my paws still want to go back. Odd, is it not?', 'I keep hearing cards. I think it is only leaves.'], baby: ['Paws feel funny.'],
+      shy: 'Could we talk later? I do not know how to start.', greedy: 'I am hungry for something, and it is not food. That never happens.', sleepy: 'I dreamed about the table again.',
+      showoff: 'I could stop whenever I like. I would just like to know when that is.', clingy: 'It is easier when you are here.', brave: 'I am braver with a table in front of me. That worries me.' },
+    mending: { word: 'on the mend', mood: 'happy',
+      any: ['Dr. Slowe says that a wave always ends. I counted. It does.', 'I am learning to be excited about things that do not send an elephant.'], baby: ['Better now!'],
+      shy: 'I told somebody how I feel. Out loud. On purpose.', greedy: 'I have new hobbies now. One of them has gum in it.', sleepy: 'I slept all night. Nobody chased me, not even in the dream.',
+      showoff: 'I am extremely good at getting better.', clingy: 'You looked up. I have not forgotten that.', brave: 'Saying no is the bravest thing I do all day.' },
     happy: { word: 'happy', mood: 'happy',
       any: ['Today is a very good day. I checked.', 'I am so happy that my ears feel it too.'], baby: ['Happy! Happy!', 'Good day. Good you.'],
       shy: 'I am happy. I am just being quiet about it.', greedy: 'I am full of joy. And also of lunch.', sleepy: 'I am happy. It is the slow, warm kind.',
@@ -71,7 +88,7 @@
       showoff: 'The star needs a day off, and a spoon of medicine.', clingy: 'I feel poorly. Will you stay while I take my medicine?', brave: 'I will take my medicine. I will not even make a face.' },
   };
   // why it feels that way: said after the feeling's name on the animal's page, and told to the model
-  const WHY = { sick: 'there is a sniffle to look after', hungry: 'it is time for something to eat', dirty: 'there is mud in all the wrong places', sad: 'a game or a cuddle would be nice', teen: 'being a teen is a lot',
+  const WHY = { jumpy: 'it is probably nothing', owing: 'there is something to pay back', itchy: 'old habits are loud today', mending: 'every day is a little easier', sick: 'there is a sniffle to look after', hungry: 'it is time for something to eat', dirty: 'there is mud in all the wrong places', sad: 'a game or a cuddle would be nice', teen: 'being a teen is a lot',
     nap: 'it is nap time', tired: 'it has been a long day', grew: 'I have just grown bigger', back: 'you are here', hug: 'we just had a cuddle', play: 'we just played', yum: 'lunch was my favourite', fresh: 'everything here is new',
     friend: '{friend} is close by', rain: 'rain sounds nice from in here', wet: 'the rain is tickling my nose', snow: 'there is snow to look at', petals: 'the air is full of petals', leaves: 'the leaves are falling', home: 'I have {v}', well: 'everything is just right', self: 'that is how I am' };
 
