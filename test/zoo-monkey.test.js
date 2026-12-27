@@ -21,8 +21,8 @@ function helped(){ const [s, p] = paid(); for (let n = 1; n <= 3; n++) p.ok({ do
 
 test('clues come in their own time, then it paces, and it only tells when it is asked', () => {
   const s = zoo(), p = player(s); assert.equal(p.m().phase, 'clue'); p.no({ do: 'ask' }); assert.equal(T.mindOf(s, T.hero(s)), null, 'nothing shows before the first clue');
-  p.ok({ do: 'clue' }); p.no({ do: 'clue' }); p.wait(2 * MIN); p.no({ do: 'clue' }); p.wait(2 * MIN); p.ok({ do: 'clue' }); assert.equal(T.mindOf(s, T.hero(s)), 'jumpy'); p.wait(5 * MIN); p.no({ do: 'clue' }); p.wait(8 * MIN); p.ok({ do: 'clue' }); assert.equal(T.hero(s).where, 'house', 'it ran indoors');
-  p.wait(5 * MIN); assert.equal(p.m().phase, 'clue'); p.wait(6 * MIN); assert.equal(p.m().phase, 'pace'); const h = s.hearts; p.ok({ do: 'ask' }); assert.equal(p.m().phase, 'debt'); assert.equal(s.hearts, h + T.HEARTS.ask); assert.ok(p.seen().includes('confess')); p.no({ do: 'ask' });
+  p.ok({ do: 'clue' }); p.no({ do: 'clue' }); p.wait(0.5 * MIN); p.no({ do: 'clue' }); p.wait(0.5 * MIN); p.ok({ do: 'clue' }); assert.equal(T.mindOf(s, T.hero(s)), 'jumpy'); p.wait(MIN); p.no({ do: 'clue' }); p.wait(MIN); p.ok({ do: 'clue' }); assert.equal(T.hero(s).where, 'house', 'it ran indoors');
+  p.wait(0.5 * MIN); assert.equal(p.m().phase, 'clue'); p.wait(MIN); assert.equal(p.m().phase, 'pace'); const h = s.hearts; p.ok({ do: 'ask' }); assert.equal(p.m().phase, 'debt'); assert.equal(s.hearts, h + T.HEARTS.ask); assert.ok(p.seen().includes('confess')); p.no({ do: 'ask' });
 });
 
 test('the debt: jobs and three pages of the ledger, a few hearts if she likes, and nothing for a lost round', () => {
@@ -43,11 +43,45 @@ for (const way of ['slowe', 'trip', 'both']) test('from the debt to a good endin
 });
 
 test('zoos from before open as they were, the story waits for a grown-up monkey, and another one may carry on', () => {
-  for (const [name, o] of Object.entries(OLD)){ const s = JSON.parse(JSON.stringify(o.state)), had = s.monkey, hearts = s.hearts, ids = s.animals.map(a => a.id); Z.upgrade(s); assert.ok(T.PHASES.includes(s.monkey.phase), name); if (!had) assert.equal(s.monkey.phase, 'quiet', name); else assert.deepEqual(s.monkey, had, name); assert.equal(s.hearts, hearts); assert.deepEqual(s.animals.map(a => a.id), ids); }
+  for (const [name, o] of Object.entries(OLD)){ const s = JSON.parse(JSON.stringify(o.state)), had = s.monkey, hearts = s.hearts, ids = s.animals.map(a => a.id); Z.upgrade(s); assert.ok(T.PHASES.includes(s.monkey.phase), name); if (!had) assert.equal(s.monkey.phase, 'quiet', name); else for (const k of Object.keys(had)) assert.deepEqual(s.monkey[k], had[k], name + ': ' + k); assert.equal(s.hearts, hearts); assert.deepEqual(s.animals.map(a => a.id), ids); }
   for (const bad of [null, 5, 'x', [], { phase: 'nonsense', thrills: 3, best: null, films: {} }]){ const s = zoo(); s.monkey = bad; Z.upgrade(s); assert.ok(T.PHASES.includes(s.monkey.phase)); assert.equal(typeof s.monkey.thrills, 'object'); assert.ok(Array.isArray(s.monkey.films)); Z.tick(s, s.last + 1000); }
-  const fresh = Z.newState(Date.now(), 'H'); Z.tick(fresh, Date.now() + 60000); assert.equal(fresh.monkey.phase, 'quiet'); assert.ok(!Z.act(fresh, { type: 'monkey', do: 'clue' }, Date.now() + 60000).ok);
   const [s, p] = told(), h = T.hero(s); h.stage = 1; assert.equal(T.hero(s), null); p.no({ do: 'start', game: 'scoops' }); const b = JSON.parse(JSON.stringify(h)); b.id = 999; b.stage = 2; s.animals.push(b); p.wait(1000); assert.equal(p.m().id, 999); assert.equal(p.m().phase, 'debt'); p.ok({ do: 'start', game: 'scoops' });
 });
+
+// ---------- grown up for it, once ----------
+const copy = o => JSON.parse(JSON.stringify(o)), monkeys = s => s.animals.filter(a => a.sp === 'monkey'), opened = s => { const t = s.last + 1000; Z.tick(s, t); return t; };
+function after(s, how){ // an old zoo as the update finds it, opened; what must not change is held against what it was
+  const was = copy(Z.upgrade(copy(s))), t = opened(s), m = s.monkey, h = T.hero(s); assert.ok(h, how + ': there is a grown-up monkey'); assert.equal(m.phase, 'clue', how); assert.equal(h.id, m.id); assert.ok(T.clueDue(s, t), how + ': the first clue is due at once'); assert.ok(s.hearts >= was.hearts, how);
+  for (const a of was.animals){ const b = s.animals.find(q => q.id === a.id); assert.ok(b, how + ': nobody is gone'); for (const k of ['name', 'sp', 'genes', 'nature', 'born', 'where', 'parents', 'xp', 'sick']) assert.deepEqual(b[k], a[k], how + ': ' + k); assert.deepEqual(b.mem && b.mem.told, a.mem && a.mem.told, how + ': what it remembers'); if (b.id !== h.id) assert.equal(b.stage, a.stage, how + ': only the monkey grew'); }
+  const once = copy(s); Z.tick(s, t + 60000); assert.equal(s.animals.length, once.animals.length, how + ': once'); assert.equal(s.monkey.grew, once.monkey.grew); assert.equal(monkeys(s).filter(a => a.stage === 2).length, monkeys(once).filter(a => a.stage === 2).length, how + ': no second one grows'); assert.ok(Z.valid(copy(s)), how); return { s, was, h, m, scenes: once.events.filter(e => e.k === 'monkey').map(e => e.scene) };
+}
+const withMonkeys = (...stages) => { const s = copy(OLD['4.22 talked with'].state), one = monkeys(s)[0]; s.animals = s.animals.filter(a => a.sp !== 'monkey'); stages.forEach((st, i) => s.animals.push(Object.assign(copy(one), { id: i ? s.nextId++ : one.id, stage: st, name: 'M' + i, sick: false, xp: st < 2 ? 0 : one.xp }))); return s; };
+test('a baby and a teen monkey are grown up when the zoo is opened, the same animals as before, and told kindly', () => {
+  for (const [st, gift] of [[0, 40], [1, 20]]){ const r = after(withMonkeys(st), 'stage ' + st); assert.equal(r.h.name, 'M0'); assert.equal(r.m.grew, 2); assert.equal(r.m.from, st); assert.equal(r.s.hearts, r.was.hearts); const p = player(r.s); p.ok({ do: 'clue' }); assert.equal(r.s.hearts, r.was.hearts + gift, 'the hearts growing up always gives'); assert.deepEqual(r.scenes, ['grown']); assert.equal(T.ageOf(r.s, r.h), st, 'the chapters still go by its real age'); }
+});
+test('a grown monkey stays as it is, with no film about it', () => { const r = after(withMonkeys(2), 'grown'); assert.equal(r.m.grew, 1); assert.equal(r.s.hearts, r.was.hearts); assert.deepEqual(r.scenes, []); });
+test('several monkeys: a grown one if there is one, or else the furthest along, and of those the one she has had longest', () => {
+  assert.equal(after(withMonkeys(0, 2, 1), 'one grown').h.name, 'M1'); assert.equal(after(withMonkeys(0, 1, 1), 'two teens').h.name, 'M1'); assert.equal(after(withMonkeys(0, 0), 'two babies').h.name, 'M0');
+});
+test('no monkey: one comes with a suitcase, grown up already, even to a full zoo', () => {
+  const r = after(withMonkeys(), 'none'); assert.equal(r.m.grew, 3); assert.equal(r.s.animals.length, r.was.animals.length + 1); assert.deepEqual(r.scenes, ['arrives']); assert.equal(r.h.name, '');
+  const full = withMonkeys(); while (full.animals.length < Z.MAX_ANIMALS) full.animals.push(Object.assign(copy(full.animals[1]), { id: full.nextId++ })); after(full, 'full');
+  const gone = withMonkeys(0); gone.animals.find(a => a.sp === 'monkey').alive = false; assert.equal(after(gone, 'only a memory').m.grew, 3);
+});
+test('a player on her first day is shown round first, and the story opens straight after', () => {
+  const s = Z.newState(1.7e12, 'H', { first: true }); Z.upgrade(s); let t = opened(s); Z.tick(s, t + 5 * MIN); assert.equal(s.monkey.phase, 'quiet'); assert.equal(s.monkey.grew, 0); assert.ok(!Z.act(s, { type: 'monkey', do: 'clue' }, t + 5 * MIN).ok);
+  const old = copy(OLD['4.21 first day, two met'].state); opened(old); assert.equal(old.monkey.grew, 0); assert.equal(monkeys(old).length, 0, 'nobody comes early');
+  for (const z of [s, old]){ z.first.on = false; if (!monkeys(z).length && z === s) z.animals.push(Object.assign(copy(OLD['4.21 well played'].state.animals.find(a => a.sp === 'monkey')), { id: z.nextId++, stage: 0 })); t = z.last + 1000; Z.tick(z, t); assert.equal(z.monkey.phase, 'clue'); assert.ok(T.hero(z)); assert.ok(T.clueDue(z, t)); assert.equal(z.monkey.grew, z === s ? 2 : 3); }
+});
+test('every zoo ever saved opens onto the story, and growing up overnight finishes no chapter for her', () => {
+  for (const [name, o] of Object.entries(OLD)){ const s = copy(o.state); if (s.first && s.first.on || s.monkey) continue; after(s, name); }
+  const s = copy(OLD['v1 chapter 3'].state), arc = Z.upgrade(copy(s)).story.arc; opened(s); assert.equal(s.story.arc, arc); assert.equal(s.stats.grow || 0, 0);
+});
+test('points and the dark: her best is kept, dark needs two stars first, and nonsense is turned away', () => {
+  const [s, p] = told(); p.no({ do: 'start', game: 'scoops', hard: true }); const go = (stars, score, hard) => { const r = p.ok({ do: 'start', game: 'scoops', hard }); p.wait(9000); return p.ok({ do: 'end', round: r.round, stars, score }); };
+  let r = p.ok({ do: 'start', game: 'scoops' }); p.wait(9000); for (const bad of [-1, 1.5, '5', 1e6, NaN, null]) p.no({ do: 'end', round: r.round, stars: 1, score: bad }); p.ok({ do: 'end', round: r.round, stars: 2, score: 500 }); r = go(2, 900); assert.equal(r.top, 500); assert.ok(r.record); assert.ok(!go(1, 100).record); assert.equal(p.m().tops.scoops, 900); const left = T.left(s); go(2, 950, true); assert.equal(left - T.left(s), T.wage(2) + T.DANGER); assert.ok(p.m().dark.scoops);
+});
+test('a debt from the first version, which was in peanuts, is the same share of three Ethereum', () => { const s = zoo(); s.monkey = { id: T.hero(s).id, phase: 'debt', clues: 3, last: 1, owed: 300, paid: 120, gifts: 20, thrills: {}, best: { scoops: 2 }, plays: { scoops: 2 }, slips: {}, films: ['confess'], round: 2, open: null }; const p = player(s); assert.equal(T.eth(T.left(s)), '1.80'); p.round('scoops', 3); assert.equal(T.eth(T.left(s)), '1.30'); for (const f of fs.readdirSync(DIR).filter(f => /^monkey/.test(f))) assert.doesNotMatch(fs.readFileSync(path.join(DIR, f), 'utf8'), /peanut/i, f); });
 
 test('junk is turned away, the test button is the admin\u2019s, and only the practice zoo is given a monkey', () => {
   const s = zoo(), p = player(s); for (const d of [undefined, null, 5, {}, [], '', 'constructor', '__proto__', 'now']) p.no({ do: d }); assert.ok(p.act({ do: 'now' }, { admin: true }).ok);
@@ -62,5 +96,5 @@ test('the hidden game stays hidden, its files are served, and its words are plai
 
 test('every face the story asks for is one that an animal can make', () => {
   const parts = fs.readFileSync(path.join(DIR, 'hd-parts.js'), 'utf8'), faces = new Set([...parts.slice(parts.indexOf('H.MOODS = ')).split('};')[0].matchAll(/(\w+): \{ eyes/g)].map(m => m[1])); assert.ok(faces.size > 12);
-  for (const f of fs.readdirSync(DIR).filter(f => /^monkey-/.test(f))) for (const m of fs.readFileSync(path.join(DIR, f), 'utf8').matchAll(/mood: ([^,}]+)/g)) for (const w of m[1].matchAll(/'(\w+)'/g)) assert.ok(faces.has(w[1]), f + ': ' + w[1]);
+  for (const f of fs.readdirSync(DIR).filter(f => /^monkey-/.test(f))) for (const m of fs.readFileSync(path.join(DIR, f), 'utf8').matchAll(/mood: ([^,}]+)/g)) for (const w of m[1].replace(/=== '\w+'/g, '').matchAll(/'(\w+)'/g)) assert.ok(faces.has(w[1]), f + ': ' + w[1]);
 });

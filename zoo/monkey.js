@@ -54,7 +54,7 @@
     const m = s.monkey; if (m.grew || !k) return; const film = scene => { m.films.push(scene); k.event(s, { k: 'monkey', scene }); };
     if (hero(s) || m.phase !== 'quiet'){ m.grew = 1; return; }
     const a = s.animals.filter(q => q.alive && q.sp === 'monkey').sort((p, q) => q.stage - p.stage || p.id - q.id)[0];
-    if (a){ m.grew = 2; m.from = a.stage; m.id = a.id; s.hearts += 20 * (2 - a.stage); a.stage = 2; film('grown'); } else { m.grew = 3; m.id = k.make(s, 'monkey', at).id; film('arrives'); }
+    if (a){ m.grew = 2; m.from = a.stage; m.id = a.id; a.stage = 2; film('grown'); } else { m.grew = 3; m.id = k.make(s, 'monkey', at).id; film('arrives'); }
   }
   // how grown a monkey is as far as the zoo's own chapters go: growing up overnight does not finish them for her
   const ageOf = (s, a) => s.monkey && s.monkey.grew === 2 && s.monkey.id === a.id ? s.monkey.from : a.stage;
@@ -85,6 +85,7 @@
       case 'clue': // she saw it run off
         if (!clueDue(s, at)) return k.fail('Nothing odd just now.');
         m.clues++; m.last = at; if (m.clues >= CLUES) x.where = 'house'; k.count(s, 'monkeyclue');
+        if (m.clues === 1 && m.grew === 2) gift(20 * (2 - m.from)); // what growing up always gives, once she is there to see it
         return k.okay({ clues: m.clues });
       case 'ask':
         if (m.phase !== 'pace') return k.fail('There is nothing to tell just now.');
