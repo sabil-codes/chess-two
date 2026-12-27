@@ -29,7 +29,7 @@ test('no shot of any scene is silent by accident, and nothing in the table is le
 });
 
 test('every cue names a sound there is, on a line there is, before the reader is gone', () => {
-  for (const [film, shots] of Object.entries(all)) for (const shot of shots){ const e = C.of(shot), at = film + ' "' + e.says + '"'; assert.ok(e.bed === null || B.has(e.bed), at + ' bed ' + e.bed); assert.ok(e.odd >= 0 && e.odd <= 1, at);
+  for (const [film, shots] of Object.entries(all)) for (const shot of shots){ const e = C.of(shot), at = film + ' "' + e.says + '"'; assert.ok(e.bed === null || B.has(e.bed), at + ' bed ' + e.bed); for (const k of [].concat(e.odd)) assert.ok(k >= 0 && k <= .75, at); assert.ok(!Array.isArray(e.odd) || e.odd.length === shot.lines.length, at + ' odd on every line');
     if (shot.sfx) assert.ok(w.ZooSounds.has(shot.sfx), at);
     for (const c of e.cues){ const q = at + ' ' + c.fx; assert.ok(S.has(c.fx), q); assert.ok(c.line < shot.lines.length, q + ' on line ' + c.line); assert.ok(c.vol > 0 && c.vol <= 1.2, q); assert.ok(!c.o.every || c.o.every >= .2, q);
       const total = shot.lines.reduce((s, l) => s + chat.time(l.text) + 2.5, 1), own = c.line < 0 ? total : chat.time(shot.lines[c.line].text) + 3; assert.ok(c.at < own, q + ' at ' + c.at + ' of ' + own.toFixed(1)); } }
@@ -57,4 +57,14 @@ test('every place, every hour and every weather has its air, and what the animal
   try { const me = { x: 50, y: 50, step: 0, moving: true }, pets = new Map([[1, { x: 60, y: 60, where: 'house', act: { k: 'sleep', t0: 1 } }], [2, { x: 90, y: 50, where: 'house', act: { k: 'use', use: 'tub', t0: 1 } }]]), look = { where: 'house', sky: { dark: 1 }, me, animals: [{ id: 1 }, { id: 2 }], pets, cam: { x: 0, y: 0, w: 100, h: 100 }, busy: false };
     for (let t = 100; t < 104; t += .05){ me.step += .3; P.frame(t, look); } assert.equal(log[0], 'bed fire'); const steps = log.filter(l => l.startsWith('board')).length; assert.ok(steps >= 11 && steps <= 13, steps + ' steps in 4 seconds'); assert.ok(log.some(l => l.startsWith('snore')) && log.some(l => l.startsWith('splash'))); assert.ok(log.filter(l => /snore|splash/.test(l)).length <= 4); assert.equal(m.k, 0);
     look.odd = 1; P.frame(105, look); assert.ok(m.k > .2 && m.k <= .4); P.frame(106, null); assert.equal(m.k, 0); assert.equal(log[log.length - 1], 'bed null'); } finally { w.ZooMusic = old; }
+});
+
+test('the wander behind the odd door is heard: wheels, the wave, doors, and an empty table, never two loud things at once', () => {
+  const base = { room: 0, out: false, odd: .5, pull: null, lv: -1, swell: 0, long: 18, door: null, gold: false, size: 1, home: 0 }, run = states => { let was = null; return states.map((s, i) => { const h = Object.assign({ t: i * .1 }, base, s), l = C.wander(h, was, i * .1); was = h; for (const [fx, vol] of l) assert.ok(S.has(fx) && vol > 0 && vol <= 1.1, fx); assert.ok(l.length <= 3, 'at once: ' + l.map(q => q[0])); return l.map(q => q[0]); }).flat(); };
+  assert.deepEqual(run(Array.from({ length: 30 }, (_, i) => ({ pull: i * .1 }))), ['reel', 'reel', 'reelstop', 'reel', 'reelstop', 'almost']);
+  const wave = run(Array.from({ length: 200 }, (_, i) => ({ room: 1, swell: i * .1 }))); assert.ok(wave.filter(x => x === 'heart').length >= 5 && wave.includes('breathout') && wave[wave.length - 1] === 'home');
+  assert.deepEqual(run([{ room: 2, door: 'A0', size: 1 }, { room: 2, door: 'A0', size: 1.8 }, { room: 2, door: 'B1', size: .5 }]), ['creak', 'huge', 'creak', 'tiny']);
+  assert.deepEqual(run([{ room: 3, home: 6 }, { room: 3, home: 7 }, { room: 3, home: 8 }, { room: 3, home: 8, out: true }]).slice(1), ['chair', 'hush', 'chair', 'shine', 'home']);
+  for (let room = 0; room < 5; room++) for (const odd of [0, 1]){ const [bed, k] = C.air(Object.assign({}, base, { room, odd, home: 8 })); assert.ok(B.has(bed) && k > 0 && k <= .75); }
+  assert.match(src('monkey-trip.js'), /hear: \(\) => \(\{ room, out/);
 });

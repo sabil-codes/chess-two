@@ -11,20 +11,20 @@
     if (where === 'forest') return 'forest'; return { petals: 'petals', leaves: 'leaves' }[w.weather] || 'day';
   };
   P.stepOn = (where, w = {}) => where === 'house' || where === 'nursery' ? 'board' : where === 'greenhouse' ? 'heel' : where === 'beach' || w.season === 'winter' && where !== 'meadow' ? 'crunch' : 'grass';
-  // a game has air of its own as well: [bed, how odd]. One that moves from room to room says so itself, with air()
+  // a game has air of its own as well: [bed, how odd]. One that moves from room to room says how it stands, with hear() (cues.js)
   const GAME = P.GAME = { scoops: ['day'], smoothies: ['fair'], ledger: ['room'], surf: ['tide'], rewire: ['dark', .1], swing: ['fair'], bubble: ['dusk'], fetch: ['day'], hide: ['forest'], lullaby: ['crib'], medicine: ['home'], dinner: ['fire'] };
   P.gameAir = function (){
     const S = root.ZooMonkStage, I = root.ZooMini, r = S && S.active && S.active() ? S.run() : I && I.active && I.active() && I.run ? I.run() : null; if (!r) return [null];
-    if (r.game && r.game.air) return r.game.air() || [null]; return own(GAME, r.id) ? GAME[r.id] : [null];
+    if (r.game && r.game.hear && !r.over){ const h = r.game.hear(); return [...root.ZooCues.air(h), h]; } return own(GAME, r.id) ? GAME[r.id] : [null];
   };
   // what an animal does: [effect, how many seconds apart, loudness]
   const DOES = P.DOES = { sleep: ['snore', 7, .3], hug: ['coo', 9, .4], chase: ['patter', .9, .5], follow: ['patter', 1.1, .4], paddle: ['bubble', 2.6, .5] };
   const WITH = P.WITH = { tub: ['splash', 3.4, .4], clawtub: ['splash', 3.4, .4], ballpit: ['crumbs', 3, .5], ball: ['bounce', 1.6, .3], yarn: ['bounce', 1.8, .2], cactus: ['bonk', 6, .3], tank: ['bubble', 3.2, .5], shelf: ['paper', 4.5, .4], bookcase: ['paper', 4.5, .4], fireplace: ['sigh', 9, .25], swings: ['swing', 1.9, .5], sandbox: ['dig', 3.6, .35], slide: ['whoosh', 5, .5], telescope: ['click', 6, .3], pondlet: ['bubble', 3, .4], paddling: ['splashes', 3.6, .4], sprinkler: ['drops', 2, .5] };
   const ODD = ['trail', 'flowertalk', 'bloom', 'droop', 'plantvoice', 'lean'];
-  let foot = 0, next = 0, last = new Map(), odd = 0, k = 0, seen = '';
+  let foot = 0, next = 0, last = new Map(), odd = 0, k = 0, seen = '', told = null;
   P.again = () => { seen = ''; };
   P.frame = function (t, look){
-    const m = M(); if (!m || !m.bed) return; if (!look){ const q = P.gameAir(), key = '-' + q; if (seen !== key){ seen = key; m.bed(q[0]); m.odd((q[1] || 0) * (calm() ? .4 : 1)); } return; }
+    const m = M(); if (!m || !m.bed) return; if (!look){ const q = P.gameAir(), key = '-' + q[0]; if (seen !== key){ seen = key; m.bed(q[0]); } m.odd((q[1] || 0) * (calm() ? .4 : 1)); if (q[2]){ const h = Object.assign({ t }, q[2]); for (const [fx, vol, o] of root.ZooCues.wander(h, told, t)) m.sfx(fx, vol, o); told = h; } else told = null; return; }
     const { where, sky, me, animals, pets, cam, busy } = look, bed = P.bedFor(where, sky); if (seen !== bed){ seen = bed; m.bed(bed); }
     const step = Math.floor(me.step / 2); if (me.moving && step !== foot) m.sfx(P.stepOn(where, sky), .3); foot = step;
     const o = look.odd || 0; m.odd(o ? Math.min(.4, .12 + o * .28) * (calm() ? .4 : 1) : 0); if (o && t > odd && !busy){ if (odd) m.sfx(ODD[k++ % ODD.length], .22 + .2 * o, { pan: [-.6, .5, .1, -.2][k % 4] }); odd = t + 8 + (k * 5) % 7; }

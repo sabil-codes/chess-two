@@ -39,6 +39,7 @@
     kettle:  { on: 'flute', hz: 392, every: 4, len: .08, steps: [0, 2, 4, 5], lilt: 1, vol: .13, end: 4 },
     plant:   { on: 'warm', hz: 247, every: 6, len: .13, steps: [0, 3, 7, 5], lilt: 1, vol: .1, end: 3 },
     machine: { on: 'toy', hz: 262, every: 3, len: .05, steps: [0, 4, 7, 12, 7, 4], lilt: 0, vol: .14, end: 1 },       // cheerful, and one note off at the end
+    card:    { on: 'pluck', hz: 349, every: 4, len: .06, steps: [0, 1, 4, 5], lilt: 1, vol: .2, end: 7 },          // it would like to be turned over
     debt:    { on: 'brass', hz: 82, every: 5, len: .13, steps: [0, -1, 0, -3], lilt: 1, vol: .2, end: -7 },         // round, and hungry
     dealer:  { on: 'blip', hz: 185, every: 5, len: .1, steps: [-5, -2, 0, 3, 5], lilt: 1, vol: .17, end: -5 },      // the monkey's own voice, an octave down
   };
