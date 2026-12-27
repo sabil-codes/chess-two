@@ -73,7 +73,7 @@
   // why it feels that way: said after the feeling's name on the animal's page, and told to the model
   const WHY = { sick: 'there is a sniffle to look after', hungry: 'it is time for something to eat', dirty: 'there is mud in all the wrong places', sad: 'a game or a cuddle would be nice', teen: 'being a teen is a lot',
     nap: 'it is nap time', tired: 'it has been a long day', grew: 'I have just grown bigger', back: 'you are here', hug: 'we just had a cuddle', play: 'we just played', yum: 'lunch was my favourite', fresh: 'everything here is new',
-    friend: '{friend} is close by', rain: 'rain sounds nice from in here', wet: 'the rain is tickling my nose', snow: 'there is snow to look at', petals: 'the air is full of petals', leaves: 'the leaves are falling', home: 'there is {v} here', well: 'everything is just right', self: 'that is how I am' };
+    friend: '{friend} is close by', rain: 'rain sounds nice from in here', wet: 'the rain is tickling my nose', snow: 'there is snow to look at', petals: 'the air is full of petals', leaves: 'the leaves are falling', home: 'I have {v}', well: 'everything is just right', self: 'that is how I am' };
 
   // memories. Each line may be said word for word: it is true whenever that memory exists.
   const MEMORY = {

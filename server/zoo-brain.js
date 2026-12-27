@@ -32,7 +32,7 @@ function prompt({ facts: f, talk, heard, before }){
   const system = [
     `You are ${me}, a ${f.kind} in a small, happy animal zoo. You speak to ${her}, who takes care of you and whom you like. You are ${AGE[f.stage]}.`,
     `Your nature: ${f.nature.toLowerCase() || 'gentle'}. ${f.natureNote}`,
-    `Right now you feel ${f.word}, because ${f.why}. You are in ${f.where}. ${f.season}, ${f.weather}.`,
+    `Right now you feel ${f.word}, because: "${f.why}". You are in ${f.where}. ${f.season}, ${f.weather}.`,
     `You like to eat ${f.foods.slice(0, 3).join(', ')}. ${f.friends.length ? 'Your friends: ' + f.friends.map(x => line(x, 20)).join(', ') + '.' : 'You have no best friend yet.'}`,
     f.memories.length ? `True things you remember about ${her} ("you" is ${her}): ${f.memories.slice(-6).map(x => line(x, 70)).join(' ')}` : '',
     'Speak as the animal, in simple, kind, funny words. Never make up names, people or events. Never give advice, facts, links, numbers or gifts. Never complain that she was away. No emoji.',
@@ -96,7 +96,7 @@ function check(raw, ctx){
   for (const w of out.matchAll(/(?<![.!?~]\s*)(?<=[\p{L},'] )(\p{Lu}[\p{L}]+)/gu)){ const n = plain(w[1]); if (!known.has(n) && !CAPS.has(n) && !(ctx.heard && plain(ctx.heard).includes(n))) return no('a name nobody has'); }
   const words = p.match(/[a-z']+/g) || []; for (const w of new Set(words)) if (w.length > 3 && words.filter(x => x === w).length > 3) return no('says the same again');
   const threes = words.slice(2).map((w, i) => words.slice(i, i + 3).join(' ')); if (new Set(threes).size < threes.length) return no('says the same again');
-  if ((out.match(/\?/g) || []).length > 1) return no('too many questions');
+  if ((out.match(/\?/g) || []).length > 2) return no('too many questions');
   const bare = t => plain(t).replace(/[^a-z ]/g, '').trim();
   if (ctx.heard && bare(ctx.heard).length > 6 && bare(out) === bare(ctx.heard)) return no('an echo');
   if ((ctx.last || []).some(x => bare(x) === bare(out))) return no('says the same again');

@@ -116,7 +116,7 @@ function page(){
   for (const m of 'save restore translate scale beginPath moveTo lineTo bezierCurveTo quadraticCurveTo ellipse arc fill stroke clip closePath rect strokeRect setTransform rotate'.split(' ')) Ctx.prototype[m] = function (){ this.n = (this.n || 0) + 1; };
   const w = { document: { createElement: () => { const c = { width: 0, height: 0, px: new Map(), getContext(){ return this.g || (this.g = new Ctx(this)); } }; return c; } }, ZooMusic: { play(){}, sfx(){} }, performance, console };
   w.self = w; w.window = w; vm.createContext(w);
-  for (const f of ['places', 'living', 'things', 'sim', 'sprites', 'keeper', 'things-art', 'scenes', 'keeper-face']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'zoo', f + '.js'), 'utf8'), w, { filename: f + '.js' });
+  for (const f of ['places', 'living', 'things', 'talk-words', 'talk', 'sim', 'sprites', 'keeper', 'things-art', 'scenes', 'keeper-face']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'zoo', f + '.js'), 'utf8'), w, { filename: f + '.js' });
   return w;
 }
 const same = (a, b) => a.px.size === b.px.size && [...a.px].every(([k, v]) => b.px.get(k) === v);

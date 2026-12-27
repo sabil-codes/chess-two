@@ -391,7 +391,7 @@
 
   // ---------- panels ----------
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  function sheet(html, name){ open = name || 'misc'; const p = $('#panel'); p.innerHTML = html; $('#sheet').hidden = false; p.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closePanel)); return p; }
+  function sheet(html, name){ open = name || 'misc'; const p = $('#panel'); p.innerHTML = html; p.classList.remove('talk'); $('#sheet').hidden = false; p.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closePanel)); return p; }
   function closePanel(){ $('#sheet').hidden = true; open = null; clearInterval(panelTimer); }
   $('#sheet').addEventListener('pointerup', e => { if (e.target.id === 'sheet') closePanel(); });
   function refreshPanel(){ if (!open) return; if (open.startsWith('pet:')) showPet(+open.slice(4), true); else if (PANELS[open]) PANELS[open](true); }
@@ -436,6 +436,7 @@
     if (window.ZooThingsUI) window.ZooThingsUI.pet(a, p); // things: the vet, dressing up, home cooking
     window.ZooNeeds.card(p, a); // polish: what it needs, as pictures
     if (adult){ $('#pair').onclick = () => pairPanel(a); $('#rehome').onclick = () => rehomePanel(a); }
+    if (window.ZooTalk) ZooTalk.card(p, a); // talk
     if (window.ZooFirst) ZooFirst.card(p, a); // first day
     if (!a.name && !again && !(window.ZooFirst && ZooFirst.nameLater(a))) setTimeout(() => open === 'pet:' + id && rename(a), 300);
   }
@@ -592,5 +593,7 @@
   if (window.ZooHow) ZooHow.init({ state: () => S, act, busy: () => busy });
   if (window.ZooFirst) ZooFirst.attach({ state: () => S, act, busy: () => busy, ready: () => ready, away: () => !!away, view: () => view, deco: () => deco, open: () => open, sheet: (h, n) => sheet(h, n), close: closePanel, toast, esc, pic, bar, me, pets, walkTo, go, pet: id => showPet(id), PANELS, api, cam: () => cam, dpr, board: () => board, now: () => serverNow() });
   if (window.ZooThingsUI) window.ZooThingsUI.attach({ state: () => S, act, toast, sheet: (h, n) => sheet(h, n), esc, pet: id => showPet(id), close: closePanel, PANELS, view: () => view });
+  // talk (zoo/talk-ui.js): the animals say how they feel
+  if (window.ZooTalk) ZooTalk.attach(Object.assign({}, tools, { act, away: () => !!away, open: () => open, deco: () => deco, ready: () => ready, cam: () => cam, dpr, pet: id => showPet(id), sfx: k => M.sfx(k), voice: (a, k) => VO.play(a, k), asleep: id => !!(window.ZooLivingView && ZooLivingView.live && ZooLivingView.live.asleep(id)) }));
   boot();
 })();
