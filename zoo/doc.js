@@ -5,6 +5,7 @@
 //   D.add(case)  D.dx({id: name})  D.bank(kind, {ask, exam, test})  D.kind(id, {...})      what the case files call
 //   D.start(id, seed, who?)  D.move(run, [what, ...])  D.replay(id, seed, who, log)       a visit
 //   D.see(run, 'ask:onset')   what that finding is, with this visit's numbers   D.grade(run)   the marks, once it is done
+//   (all cases at once: doc-all.js)
 //   D.act(s, a, at, k)        the zoo's actions, type 'doc'     D.upgrade(s)     s.doc in an old save
 // MOVES  ['tri', 1..3]  ['ask', id]  ['exam', id]  ['test', [ids]]  ['read', finding, choice]  ['now', id]  ['ddx', [ids]]  ['dx', id]
 //        ['sev', i]  ['next', i]  ['x', id, value] (a step another kind of case brings along)
@@ -12,7 +13,7 @@
 // Nobody is ever lost here: a wrong or a late answer costs time and marks, and the medicine on an animal's card always works as well.
 // CASES  id, kind ('body'), sys, level 1..5, complaint, dx, who {age: [lo, hi], sex}, triage 1..3, open [lines], v {t, hr, bp, rr, sat},
 //        num {name: [lo, hi, decimals]}, ask / exam / test {id: finding}, key [findings], ok [tests], skip {test: why}, now {good, bad},
-//        late {at, say, v}, dxs [{id, yes, no, why}], sev {q, of}, next {q, of}, back, best, learn, point, src
+//        late {at, say, v, stop: what holds it off, else all of now.good}, dxs [{id, yes, no, why}], sev {q, of}, next {q, of}, back, best, learn, point, src
 (function (root, make){ if (typeof module === 'object' && module.exports) module.exports = make(); else root.ZooDoc = make(); })(typeof self === 'undefined' ? this : self, function (){
   'use strict';
   const MIN = 6e4, DAY = 864e5;
@@ -23,18 +24,20 @@
   // ---------- what a healthy adult's numbers are: [name, unit, low, high, decimals], or one line each for f and m ----------
   // The usual adult reference ranges in US units. A laboratory's own ranges differ a little.
   const REF = {
-    wbc: ['White cells', '×10⁹/L', 4, 11, 1], hb: ['Hemoglobin', 'g/dL', { f: [12, 16], m: [14, 18] }, null, 1], mcv: ['MCV (red cell size)', 'fL', 80, 100, 0], plt: ['Platelets', '×10⁹/L', 150, 400, 0], neut: ['Neutrophils', '%', 45, 70, 0], lymph: ['Lymphocytes', '%', 20, 45, 0], eos: ['Eosinophils', '%', 0, 5, 0],
+    wbc: ['White cells', '×10⁹/L', 4, 11, 1], hb: ['Hemoglobin', 'g/dL', { f: [12, 16], m: [13.5, 17.5] }, null, 1], mcv: ['MCV (red cell size)', 'fL', 80, 100, 0], plt: ['Platelets', '×10⁹/L', 150, 400, 0], neut: ['Neutrophils', '%', 45, 70, 0], lymph: ['Lymphocytes', '%', 20, 45, 0], eos: ['Eosinophils', '%', 0, 5, 0],
     na: ['Sodium', 'mEq/L', 136, 145, 0], k: ['Potassium', 'mEq/L', 3.5, 5, 1], cl: ['Chloride', 'mEq/L', 98, 106, 0], hco3: ['Bicarbonate', 'mEq/L', 23, 28, 0], bun: ['Urea nitrogen', 'mg/dL', 8, 20, 0], cr: ['Creatinine', 'mg/dL', { f: [0.5, 1.1], m: [0.7, 1.3] }, null, 1], glu: ['Glucose', 'mg/dL', 70, 139, 0], ca: ['Calcium', 'mg/dL', 8.6, 10.2, 1],
     alt: ['ALT', 'U/L', 10, 40, 0], ast: ['AST', 'U/L', 10, 40, 0], alp: ['Alkaline phosphatase', 'U/L', 30, 120, 0], bili: ['Bilirubin, total', 'mg/dL', 0.3, 1, 1], dbili: ['Bilirubin, direct', 'mg/dL', 0.1, 0.3, 1], alb: ['Albumin', 'g/dL', 3.5, 5.5, 1],
-    lipase: ['Lipase', 'U/L', 10, 140, 0], trop: ['Troponin, high-sensitivity', 'ng/L', 0, 14, 0], bnp: ['BNP', 'pg/mL', 0, 99, 0], ddimer: ['D-dimer', 'ng/mL FEU', 0, 499, 0], inr: ['INR', '', 0.8, 1.1, 1], ptt: ['aPTT', 's', 25, 35, 0], crp: ['CRP', 'mg/L', 0, 8, 0], esr: ['ESR', 'mm/h', { f: [0, 20], m: [0, 15] }, null, 0],
-    ph: ['pH', '', 7.35, 7.45, 2], pco2: ['pCO₂', 'mm Hg', 35, 45, 0], po2: ['pO₂', 'mm Hg', 80, 100, 0], ghco3: ['Bicarbonate', 'mEq/L', 22, 26, 0], lac: ['Lactate', 'mmol/L', 0.5, 1.9, 1], ket: ['Ketones (beta-hydroxybutyrate)', 'mmol/L', 0, 0.4, 1],
-    tsh: ['TSH', 'mIU/L', 0.5, 4, 1], ft4: ['Free T4', 'ng/dL', 0.8, 1.8, 1], fer: ['Ferritin', 'ng/mL', { f: [24, 150], m: [24, 300] }, null, 0], iron: ['Iron', 'µg/dL', 50, 150, 0], tibc: ['TIBC', 'µg/dL', 250, 310, 0], tsat: ['Transferrin saturation', '%', 20, 50, 0], b12: ['Vitamin B12', 'pg/mL', 200, 800, 0], fol: ['Folate', 'ng/mL', 4, 20, 0],
-    retic: ['Reticulocytes', '%', 0.5, 1.5, 1], ldh: ['LDH', 'U/L', 80, 225, 0], hapto: ['Haptoglobin', 'mg/dL', 50, 150, 0], ibili: ['Bilirubin, indirect', 'mg/dL', 0.2, 0.7, 1], ck: ['Creatine kinase', 'U/L', 30, 170, 0], urate: ['Uric acid', 'mg/dL', 2.5, 7, 1], a1c: ['Hemoglobin A1c', '%', 4, 5.6, 1],
-    cort: ['Cortisol, 8 AM', 'µg/dL', 5, 25, 0], acth: ['ACTH', 'pg/mL', 10, 60, 0], posm: ['Osmolality, blood', 'mOsm/kg', 275, 295, 0], uosm: ['Osmolality, urine', 'mOsm/kg', 300, 900, 0], una: ['Sodium, urine', 'mEq/L', 20, 100, 0], pth: ['PTH', 'pg/mL', 10, 65, 0],
+    lipase: ['Lipase', 'U/L', 10, 140, 0], trop: ['Troponin T, high-sensitivity', 'ng/L', 0, 14, 0], bnp: ['BNP', 'pg/mL', 0, 99, 0], ddimer: ['D-dimer', 'ng/mL FEU', 0, 499, 0], inr: ['INR', '', 0.8, 1.1, 1], ptt: ['aPTT', 's', 25, 35, 0], crp: ['CRP', 'mg/L', 0, 8, 0], esr: ['ESR', 'mm/h', { f: [0, 20], m: [0, 15] }, null, 0],
+    ph: ['pH', '', 7.35, 7.45, 2], pco2: ['pCO₂', 'mm Hg', 35, 45, 0], po2: ['pO₂', 'mm Hg', 80, 100, 0], ghco3: ['Bicarbonate', 'mEq/L', 22, 26, 0], lac: ['Lactate', 'mmol/L', 0.5, 1.9, 1], ket: ['Ketones (beta-hydroxybutyrate)', 'mmol/L', 0, 0.5, 1],
+    tsh: ['TSH', 'mIU/L', 0.5, 4, 1], ft4: ['Free T4', 'ng/dL', 0.8, 1.8, 1], fer: ['Ferritin', 'ng/mL', { f: [24, 150], m: [24, 300] }, null, 0], iron: ['Iron', 'µg/dL', 50, 150, 0], tibc: ['TIBC', 'µg/dL', 250, 400, 0], tsat: ['Transferrin saturation', '%', 20, 50, 0], b12: ['Vitamin B12', 'pg/mL', 200, 800, 0], fol: ['Folate', 'ng/mL', 4, 20, 0],
+    retic: ['Reticulocytes', '%', 0.5, 1.5, 1], ldh: ['LDH', 'U/L', 80, 225, 0], hapto: ['Haptoglobin', 'mg/dL', 50, 150, 0], ibili: ['Bilirubin, indirect', 'mg/dL', 0.2, 0.7, 1], ck: ['Creatine kinase', 'U/L', { f: [30, 135], m: [55, 170] }, null, 0], urate: ['Uric acid', 'mg/dL', 2.5, 7, 1], a1c: ['Hemoglobin A1c', '%', 4, 5.6, 1],
+    cort: ['Cortisol, 8 AM', 'µg/dL', 5, 25, 0], acth: ['ACTH', 'pg/mL', 10, 60, 0], posm: ['Osmolality, blood', 'mOsm/kg', 275, 295, 0], uosm: ['Osmolality, urine', 'mOsm/kg', 50, 1200, 0], una: ['Sodium, urine', 'mEq/L', 20, null, 0], pth: ['PTH', 'pg/mL', 10, 65, 0],
     csfw: ['CSF white cells', '/µL', 0, 5, 0], csfn: ['CSF neutrophils', '%', 0, 2, 0], csfg: ['CSF glucose', 'mg/dL', 40, 70, 0], csfp: ['CSF protein', 'mg/dL', 15, 45, 0], csfr: ['CSF red cells', '/µL', 0, 5, 0], csfo: ['Opening pressure', 'cm H₂O', 7, 18, 0],
-    jw: ['Joint fluid white cells', '/µL', 0, 200, 0], jn: ['Joint fluid neutrophils', '%', 0, 25, 0], pef: ['Peak flow', '% of best', 80, 100, 0], fev: ['FEV₁/FVC', '%', 75, 85, 0],
+    jw: ['Joint fluid white cells', '/µL', 0, 200, 0], jn: ['Joint fluid neutrophils', '%', 0, 25, 0], pef: ['Peak flow', '% of best', 80, 100, 0], fev: ['FEV₁/FVC', '%', 70, null, 0],
   };
-  const VITAL = { t: ['Temperature', '°C', 36.1, 37.2, 1], hr: ['Heart rate', '/min', 60, 100, 0], sys: ['Blood pressure', 'mm Hg', 100, 129, 0], dia: ['', '', 60, 84, 0], rr: ['Breaths', '/min', 12, 20, 0], sat: ['Oxygen', '% in air', 95, 100, 0] };
+  // what a healthy one usually shows, where the range of the laboratory is wider than that
+  const TYP = { na: [137, 140], hco3: [24, 27], iron: [75, 130], tibc: [270, 350], a1c: [4.9, 5.5], cort: [12, 20], uosm: [300, 800], una: [40, 110], fev: [76, 84] };
+  const VITAL = { t: ['Temperature', '°C', 36.1, 37.2, 1], hr: ['Heart rate', '/min', 60, 100, 0], sys: ['Blood pressure', 'mm Hg', 90, 129, 0], dia: ['', '', 60, 79, 0], rr: ['Breaths', '/min', 12, 20, 0], sat: ['Oxygen', '% in air', 95, 100, 0] };
 
   // ---------- the banks: the same questions, looks and tests stand open in every case, so the list never gives anything away ----------
   // ask: [group, question, what somebody without that trouble says, minutes]. exam: [group, name, normal finding, minutes, {pic}].
@@ -85,7 +88,7 @@
   const kind = (id, o) => { KIND[id] = Object.assign({ name: id, bank: id }, KIND[id], o); if (o.banks) bank(KIND[id].bank, o.banks); };
   const bankOf = c => BANK[KIND[c.kind].bank] || BANK.body;
   // every diagnosis that is ever thought of with this complaint: the shelf she picks from
-  function shelf(c){ const l = new Set(c.dxs.map(d => d.id)); l.add(c.dx); for (const o of CASES) if (o.kind === c.kind && o.complaint === c.complaint) for (const d of [o.dx, ...o.dxs.map(d => d.id)]) l.add(d); return [...l].sort((a, b) => (DX[a] || a).localeCompare(DX[b] || b)); }
+  function shelf(c){ const l = new Set(c.dxs.map(d => d.id)); l.add(c.dx); for (const o of CASES) if (o.kind === c.kind && o.complaint === c.complaint) for (const d of [o.dx, ...o.dxs.map(d => d.id)]) l.add(d); for (const o of CASES) if (l.size < 12 && o.kind === c.kind && o.sys === c.sys) l.add(o.dx); return [...l].sort((a, b) => (DX[a] || a).localeCompare(DX[b] || b)); }
   const allDx = k => { const l = new Set(); for (const o of CASES) if (o.kind === k){ l.add(o.dx); for (const d of o.dxs) l.add(d.id); } return [...l].sort((a, b) => (DX[a] || a).localeCompare(DX[b] || b)); };
 
   // ---------- one visit ----------
@@ -101,25 +104,38 @@
     const c = BY[id]; if (!c) return null; const w = patient(c, seed, who), run = { c, seed: String(seed), who: w, t: 0, phase: 'door', tri: 0, got: [], reads: {}, now: [], ddx: [], ever: [], dx: [], sev: -1, next: -1, late: false, x: {}, wait: 0 };
     run.v = vitals(run, c.v); return run;
   }
-  function vitals(run, v){ v = v || {}; const s = run.seed + (run.late ? ':late' : ''), g = (k, z, d) => inside(s, k, d)(z), bp = v.bp || [[108, 126], [66, 80]]; return { t: g('t', v.t || [36.4, 37.1], 1), hr: g('hr', v.hr || [64, 88], 0), sys: g('sys', bp[0], 0), dia: g('dia', bp[1], 0), rr: g('rr', v.rr || [12, 17], 0), sat: g('sat', v.sat || [97, 99], 0) }; }
+  function vitals(run, v){ v = v || {}; const s = run.seed + (run.late ? ':late' : ''), g = (k, z, d) => inside(s, k, d)(z), bp = v.bp || [[108, 124], [66, 78]]; return { t: g('t', v.t || [36.4, 37.1], 1), hr: g('hr', v.hr || [64, 88], 0), sys: g('sys', bp[0], 0), dia: g('dia', bp[1], 0), rr: g('rr', v.rr || [12, 17], 0), sat: g('sat', v.sat || [97, 99], 0) }; }
   const num = (run, k) => { const n = run.c.num && run.c.num[k]; return n ? inside(run.seed, 'n:' + k, n[2] || 0)(n) : null; };
   // {name}, {kind}, {age} and the case's own numbers in a text
   const fill = (run, s) => String(s).replace(/\{(\w+)\}/g, (m, k) => { if (k === 'name') return run.who.name || 'the patient'; if (k === 'kind') return run.who.kind || 'animal'; if (k === 'age') return run.who.age; const n = num(run, k); return n == null ? m : n; });
   // one finding, with this visit's numbers: {id, what, name, text, rows, pic, snd, key, normal}
   function see(run, id){
     const at = id.indexOf(':'), what = id.slice(0, at), k = id.slice(at + 1), b = bankOf(run.c)[what], q = b && b[k]; if (!q) return null;
-    let own = (run.c[what] || {})[k]; if (typeof own === 'string') own = { a: own }; const o = own || {}, x = what === 'test' ? q[3] || {} : q[4] || {}, out = { id, what, k, name: q[1], normal: !own, rows: [], pic: has(o, 'pic') ? o.pic : own && (o.a || o.say) && !o.keep ? (x.pic && !o.nopic ? x.pic : null) : x.pic || null, snd: has(o, 'snd') ? o.snd : x.snd || null };
+    let own = (run.c[what] || {})[k]; if (typeof own === 'string') own = what === 'test' ? { say: own } : { a: own }; const o = own || {}, x = what === 'test' ? q[3] || {} : q[4] || {}, out = { id, what, k, name: q[1], normal: !own, rows: [], pic: has(o, 'pic') ? o.pic : own && (o.a || o.say) && !o.keep ? (x.pic && !o.nopic ? x.pic : null) : x.pic || null, snd: has(o, 'snd') ? o.snd : x.snd || null };
     if (what !== 'test'){ out.text = fill(run, o.a || q[2]); if (run.who.stage === 0 && !own && KID[k]) out.text = KID[k]; return out; }
     out.text = fill(run, o.say || (own && !x.pic && o.say == null && x.rows && !x.say ? '' : x.say || ''));
-    for (const n of [...new Set([...(x.rows || []), ...Object.keys(o).filter(n => REF[n])])]){ const r = refOf(n, run.who.sex), z = o[n], v = z == null ? inside(run.seed, id + n, r.d)([r.lo + (r.hi - r.lo) * 0.18, r.lo + (r.hi - r.lo) * 0.8]) : inside(run.seed, id + n, r.d)(Array.isArray(z) ? z : [z, z]); out.rows.push({ k: n, n: r.n, u: r.u, v, d: r.d, lo: r.lo, hi: r.hi, f: v < r.lo ? 'L' : v > r.hi ? 'H' : '' }); }
+    for (const n of [...new Set([...(x.rows || []), ...Object.keys(o).filter(n => REF[n])])]){ const r = refOf(n, run.who.sex), z = o[n], v = z == null && n === 'posm' ? osmOf(run) : z == null ? inside(run.seed, id + n, r.d)(TYP[n] || [r.lo + (r.hi - r.lo) * 0.18, r.lo + (r.hi - r.lo) * 0.8]) : inside(run.seed, id + n, r.d)(Array.isArray(z) ? z : [z, z]); out.rows.push({ k: n, n: r.n, u: r.u, v, d: r.d, lo: r.lo, hi: r.hi, f: '' }); }
+    fit(run, k, o, out.rows); for (const q of out.rows) q.f = q.lo != null && q.v < q.lo ? 'L' : q.hi != null && q.v > q.hi ? 'H' : '';
+    if (k === 'malaria' && !own && run.c.test && run.c.test.smear && run.c.test.smear.pic) out.pic = run.c.test.smear.pic; // the same blood on another slide
     for (const [n, z, u, lo, hi, d] of o.rows || []){ const v = inside(run.seed, id + n, d)(Array.isArray(z) ? z : [z, z]); out.rows.push({ k: n, n, u: u || '', v, d: d || 0, lo, hi, f: lo != null && v < lo ? 'L' : hi != null && v > hi ? 'H' : '' }); }
     return out;
   }
+  // numbers that hang together: what the case itself does not give follows from the others, as it does in a body
+  function fit(run, k, o, rows){
+    const q = {}, free = (...l) => l.every(n => o[n] == null), t = run.c.test || {}; for (const r of rows) q[r.k] = r;
+    if (k === 'bmp' && free('na', 'cl', 'hco3')) q.cl.v = Math.min(106, q.na.v - q.hco3.v - inside(run.seed, 'gap', 0)([8, 12]));
+    if (k === 'gas' && free('ph', 'pco2', 'ghco3')) q.ph.v = roundTo(6.1 + Math.log10(q.ghco3.v / (0.0307 * q.pco2.v)), 2);
+    if (k === 'iron' && free('tsat')) q.tsat.v = Math.round(100 * q.iron.v / q.tibc.v);
+    if (k === 'sugar' && free('glu')) q.glu.v = see(run, 'test:bmp').rows.find(r => r.k === 'glu').v;
+    if (k === 'osm' && free('posm') && q.posm.v < 300 && !(t.bmp && (t.bmp.na || t.bmp.bun))) q.posm.v = Math.min(295, q.posm.v);
+  }
+  // blood osmolality goes with the salts, sugar and urea nitrogen of the same visit
+  const osmOf = run => { const q = {}; for (const r of see(run, 'test:bmp').rows) q[r.k] = r.v; return Math.round(2 * q.na + q.glu / 18 + q.bun / 2.8); };
   const KID = { habits: 'I had apple juice once.', cycle: 'I am little.', meds: 'Only the strawberry vitamins.', life: 'Kindergarten, sandbox, nap. Then the sandbox again.', past: 'I had a splinter.' };
   const minutes = (c, what, k) => { const q = bankOf(c)[what][k]; return what === 'test' ? q[2] : q[3] || 1; };
   function pass(run, m){
-    run.t += m; const l = run.c.late; if (!l || run.late || run.t < l.at || !['room'].includes(run.phase)) return;
-    if (((run.c.now || {}).good || []).length && run.c.now.good.every(g => run.now.some(n => g.split('|').includes(n)))) return;
+    run.t += m; const l = run.c.late, stop = l && (l.stop || (run.c.now || {}).good || []); if (!l || run.late || run.t < l.at || run.phase !== 'room') return;
+    if (stop.length && stop.every(g => run.now.some(n => g.split('|').includes(n)))) return;
     run.late = true; run.v = vitals(run, Object.assign({}, run.c.v, l.v));
   }
   const LIMIT = 240;
@@ -184,7 +200,7 @@
   const NAMES = ['Biscuit', 'Pickle', 'Mabel', 'Otto', 'Waffles', 'Juniper', 'Pip', 'Clementine', 'Fern', 'Noodle', 'Hazel', 'Bruno', 'Olive', 'Toast', 'Maple', 'Figaro', 'Dot', 'Barnaby', 'Plum', 'Sprout', 'Mochi', 'Truffle', 'Percy', 'Nutmeg'];
   // k: what sim.js lends: {fail, okay, count, care, SPECIES, animal, cure}
   function act(s, a, at, k){
-    const d = s.doc, day = Math.floor(at / DAY);
+    const d = s.doc, day = k.dayOf(at);
     switch (a.do){
       case 'start': {
         const x = a.pet == null ? null : k.animal(s, a.pet); if (a.pet != null && !x) return k.fail('That animal is not here.'); if (x && !x.sick) return k.fail((x.name || 'They') + ' is well. Let it play.');
@@ -214,10 +230,10 @@
     const bad = [], B = bankOf(c), say = t => bad.push(c.id + ': ' + t), okId = id => { const [w, k] = id.split(':'); return id === 'v' || (B[w] && has(B[w], k)); }, texts = [], T = t => { if (typeof t !== 'string' || !t.trim()) say('an empty text'); else texts.push(t); };
     if (!/^[a-z][a-z0-9]{1,23}$/.test(c.id)) say('odd id'); if (!(c.level >= 1 && c.level <= 5)) say('level'); if (!(c.triage >= 1 && c.triage <= 3)) say('triage'); if (c.kind === 'body' && !SYS[c.sys]) say('sys ' + c.sys); if (c.kind === 'body' && !COMPLAINTS[c.complaint]) say('complaint ' + c.complaint);
     if (!DX[c.dx]) say('dx not named: ' + c.dx); if (!Array.isArray(c.open) || c.open.length < 2) say('two opening lines at least'); else c.open.forEach(T);
-    for (const w of ['ask', 'exam', 'test']) for (const [k, o] of Object.entries(c[w] || {})){ if (!has(B[w], k)) say('no ' + w + ' ' + k); if (typeof o === 'string') T(o); else { if (o.a) T(o.a); if (o.say) T(o.say); if (w !== 'test' && !o.a) say(w + ' ' + k + ' has no words'); for (const p of [o.pic, o.snd]) if (p && PICS && !PICS[p]) say('no picture or sound ' + p); for (const [n, z] of Object.entries(o)){ if (['a', 'say', 'pic', 'snd', 'rows', 'keep', 'nopic'].includes(n)) continue; if (!REF[n]) say('no number ' + n); else if (Array.isArray(z) && !(z[0] <= z[1])) say(n + ' upside down'); } } }
+    for (const w of ['ask', 'exam', 'test']) for (const [k, o] of Object.entries(c[w] || {})){ if (!has(B[w], k)) say('no ' + w + ' ' + k); if (typeof o === 'string'){ T(o); if (w === 'test') say('test ' + k + ' must be { say: ... }'); } else { if (o.a) T(o.a); if (o.say) T(o.say); if (w !== 'test' && !o.a) say(w + ' ' + k + ' has no words'); for (const p of [o.pic, o.snd]) if (p && PICS && !PICS[p]) say('no picture or sound ' + p); for (const [n, z] of Object.entries(o)){ if (['a', 'say', 'pic', 'snd', 'rows', 'keep', 'nopic'].includes(n)) continue; if (!REF[n]) say('no number ' + n); else if (Array.isArray(z) && !(z[0] <= z[1])) say(n + ' upside down'); } } }
     for (const [k, z] of Object.entries(c.num || {})) if (!(z[0] <= z[1])) say('num ' + k); if (!c.key || c.key.length < 4) say('four key findings at least'); for (const k of c.key || []) for (const x of k.split('|')) if (!okId(x)) say('key ' + x); for (const k of [...(c.ok || []), ...Object.keys(c.skip || {})]) if (!okId(k) || !k.startsWith('test:')) say('ok/skip ' + k);
     if (!Array.isArray(c.dxs) || c.dxs.length < 4) say('four others at least'); else for (const d of c.dxs){ if (!DX[d.id]) say('dx not named: ' + d.id); if (d.id === c.dx) say('the answer is among the others'); T(d.why); for (const l of [d.yes || [], d.no || []]) for (const x of l) if (!okId(x)) say('dxs ' + d.id + ': ' + x); } for (const m of c.miss || []) if (!c.dxs.some(d => d.id === m)) say('miss ' + m);
-    if (c.now){ for (const g of c.now.good || []) for (const n of g.split('|')) if (!NOW[n]) say('now ' + n); for (const [n, w] of Object.entries(c.now.bad || {})){ if (!NOW[n]) say('now ' + n); T(w); } } if (c.late){ T(c.late.say); if (!(c.late.at >= 10)) say('late.at'); }
+    if (c.now){ for (const g of c.now.good || []) for (const n of g.split('|')) if (!NOW[n]) say('now ' + n); for (const [n, w] of Object.entries(c.now.bad || {})){ if (!NOW[n]) say('now ' + n); T(w); } } if (c.late){ T(c.late.say); if (!(c.late.at >= 10)) say('late.at'); for (const g of c.late.stop || []) for (const n of g.split('|')) if (!NOW[n]) say('late.stop ' + n); }
     for (const w of ['sev', 'next']){ if (w === 'sev' && !c.sev) continue; const q = c[w]; if (!q || !Array.isArray(q.of) || q.of.length < 3){ say(w + ' needs three options'); continue; } T(q.q); if (q.of.filter(o => o.ok === 1).length !== 1) say(w + ' needs one best option'); for (const o of q.of){ T(o.t); T(o.why); } }
     T(c.back); T(c.learn); T(c.point); if (!Array.isArray(c.best) || c.best.length < 3) say('best path'); else c.best.forEach(T); if (!Array.isArray(c.src) || c.src.length < 2) say('two sources at least'); else for (const x of c.src) if (!x.t || !x.by || !/^https:\/\//.test(x.u || '')) say('a source needs t, by and u');
     for (const t of texts){ for (const [, k] of t.matchAll(/\{(\w+)\}/g)) if (!['name', 'kind', 'age'].includes(k) && !(c.num && c.num[k])) say('no number {' + k + '}'); if (/[\u2013\u2014]/.test(t)) say('a dash in: ' + t.slice(0, 60)); if (/\b\d+(\.\d+)?\s?(mg|mcg|µg|units?|mL)\b(?!\s?\/)/.test(t) && !/mg\/d|\/dL/.test(t)) say('looks like a dose: ' + t.slice(0, 80)); }

@@ -286,5 +286,10 @@
     const v = voice(sfxBus, hz, ctx.currentTime + 0.005, dur, kind, vol); if (!v) return null;
     return () => { v.g.gain.setTargetAtTime(0, ctx.currentTime, 0.008); };
   };
+  // a sound that comes as numbers, once or again and again (the stethoscope, zoo/doc-sound.js); returns what stops it, null while sounds can't be heard
+  M.raw = function (d, rate, vol = 1, loop = false){
+    if (!start() || muted || !(levels[1] > 0)) return null; const b = ctx.createBuffer(1, d.length, rate); b.getChannelData(0).set(d); const q = sound(sfxBus, b, ctx.currentTime + 0.02, vol); q.src.loop = loop;
+    return () => { try { q.g.gain.setTargetAtTime(0, ctx.currentTime, 0.02); q.src.stop(ctx.currentTime + 0.12); } catch (e) {} };
+  };
   root.ZooMusic = M;
 })(typeof self !== 'undefined' ? self : this);

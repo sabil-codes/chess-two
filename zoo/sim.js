@@ -14,6 +14,7 @@
   const World = typeof module === 'object' && module.exports ? require('./world.js') : self.ZooWorld; // world: the wishing well and the small finds (zoo/world.js)
   const HB = typeof module === 'object' && module.exports ? require('./build-rules.js') : self.ZooRooms; // house: rooms, doors, paint, furniture, the outside (zoo/build-rules.js)
   const Tale = typeof module === 'object' && module.exports ? require('./monkey.js') : self.ZooTale || null; // monkey: its side story (zoo/monkey.js). A page without that file simply has no story
+  const Doc = typeof module === 'object' && module.exports ? require('./doc-all.js') : self.ZooDoc || null; // doctor: Dr. Hanan's office (zoo/doc.js). A page without that file simply has no office
   const TK = typeof module === 'object' && module.exports ? require('./talk.js') : self.ZooTalkRules; // talk: feelings, memories, what they say
   const RESET_MS = 5 * HOUR; // the site's day starts at 05:00 UTC (server/quests.js siteDay)
   const dayOf = t => Math.floor((t - RESET_MS) / DAY);
@@ -324,6 +325,7 @@
     if (!s.puzzles || typeof s.puzzles !== 'object' || Array.isArray(s.puzzles)) s.puzzles = { n: 0, on: {}, got: {}, days: {}, pics: [], row: 0, last: -1 }; // little puzzles: zoo/puz-make.js
     if (!s.first || typeof s.first !== 'object') s.first = { on: false, met: [], seen: {} }; // first day: a zoo from before it has every button already
     if (Tale) Tale.upgrade(s); // monkey: its side story
+    if (Doc) Doc.upgrade(s); // doctor
     talk.upgrade(s); // talk: memories
     return s;
   }
@@ -833,6 +835,8 @@
     const placed = PL.act(s, a, at, placesKit(s)); if (placed) return placed; // places: visit, outbuy, outplace, outshift, outstow
     if (a.type.startsWith('world-')) return World.act(s, a, { day: dayOf(at), rng, count: n => count(s, n), fail }) || fail('That did not make sense.'); // world: wish, find
     if (a.type === 'monkey' && Tale) return Tale.act(s, a, at, { fail, okay, count, event, hash, make: grownOne }, opts); // monkey: its side story
+    if (a.type === 'doc' && Doc) return Doc.act(s, a, at, { fail, okay, count, dayOf, SPECIES, kindOf: x => kindName(x).toLowerCase(), animal: (z, id) => isInt(id, 1, 1e9) ? animal(z, id) : null, // doctor: her office
+      cure(z, x, stars){ x.sick = false; x.health = clamp(x.health + 25 + stars * 5, 0, 100); x.joy = clamp(x.joy + 6, 0, 100); care(z, x, 'medicine', 4 + stars * 2, 0); } });
     if (a.type.startsWith('desk-')) return together(s, a, at, opts); // gifts and photos: see their block below
     if (a.type.startsWith('things-')) return Things.act(s, a, at, { animal, care, count, fail, okay, clamp, isInt, likesOf, natureOf, fed: liv.fed }); // things
     if (HB.isMine(a.type)) return HB.act(s, a, { fail, okay, count, animal, cleanName, WALLS, FLOORS, MAX: MAX_DECOR }, opts); // house: place, shift, stow, wall, floor, home-...
@@ -974,7 +978,7 @@
         s.last -= dt;
         for (const x of s.animals){ x.born -= dt; if (x.cuddled) x.cuddled -= dt; if (x.paired) x.paired -= dt; }
         for (const e of s.eggs){ e.hatch -= dt; e.laid -= dt; }
-        storySkip(s, dt); if (Tale) Tale.skip(s, dt); // monkey
+        storySkip(s, dt); if (Tale) Tale.skip(s, dt); if (Doc) Doc.skip(s, dt); // monkey, doctor
         liv.shift(s, dt); // living
         Things.back(s, dt); // things
         tick(s, at);
@@ -1122,6 +1126,7 @@
   const PET_FIELDS = { id: 'look', sp: 'look', genes: 'look', name: 'look', stage: 'look', nature: 'visit', where: 'visit', born: 'visit', food: 'visit', joy: 'visit', clean: 'visit', health: 'visit', sick: 'visit', alive: 'visit', nap: 'visit', bed: 'visit',
     xp: 'own', cuddled: 'own', paired: 'own', parents: 'own', boom: 'own', rest: 'own', care: 'own', ill: 'own', snug: 'own', guard: 'own', exam: 'own', mem: 'own' }; // look: also kept in a photo
   SAVE_FIELDS.talk = 'own'; // talk
+  SAVE_FIELDS.doc = 'own'; // doctor
   SAVE_FIELDS.monkey = 'own'; // monkey: nobody else's business
   const copy = v => JSON.parse(JSON.stringify(v));
   const fieldsOf = (x, table, ...kinds) => { const out = {}; for (const k of Object.keys(x)) if (Object.prototype.hasOwnProperty.call(table, k) && kinds.includes(table[k])) out[k] = copy(x[k]); return out; };
@@ -1220,5 +1225,5 @@
     MINI, miniPays, PLAY, playOf, PUZ, puzLeft, puzPay, Things, waiting, untouched,
     PEOPLE, SPOTS, DRIFTS, VISITORS, FAMILIES, REPLIES, letterText, huntView, tourView,
     LV, living: liv, HB, TK, talk,
-    GIFT, PHOTO, SAVE_FIELDS, PET_FIELDS, cleanText, thing, canGive, spare, visitView, snap, photoState, World, Tale };
+    GIFT, PHOTO, SAVE_FIELDS, PET_FIELDS, cleanText, thing, canGive, spare, visitView, snap, photoState, World, Tale, Doc };
 });
