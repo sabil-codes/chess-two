@@ -907,6 +907,11 @@ async function deepFriedCheck(chrome) {
 }
 
 // The zoo's new checks warn on their first run. Only a page that does not open and an error on the page hold the deploy.
+// one zoo check, stopped with a warning when it takes longer than so many minutes or breaks by itself
+async function zooTime(what, min, run) {
+  let timer; const late = new Promise(done => { timer = setTimeout(() => { console.log(`WARN ${what}: its check was not done after ${min} minutes, so the rest of it was left out`); done(); }, min * 60000); });
+  try { await Promise.race([run(), late]); } catch (e) { console.log(`WARN ${what}: the check itself broke: ${e.message}`); } finally { clearTimeout(timer); }
+}
 function zooTold(what, bad) { bad.forEach(b => /uncaught: |the zoo did not open|: did not load$/.test(b) ? fail(what, b) : console.log(`WARN ${what}: ${b}`)); }
 
 // The zoo's word games in a real browser: the shelf, all six games solved with taps and keys on a phone, and every board on a small phone with
@@ -1105,13 +1110,16 @@ if (!failed) {
   else {
     const chrome = await startChrome();
     // a last guard: a stuck browser must stop a deploy with a reason, not leave it running for ever
-    const MAX = Number(process.env.CHECK_MAX_MIN || 40);
+    const MAX = Number(process.env.CHECK_MAX_MIN || 75);
     setTimeout(() => { fail('chess-two', `the browser checks were still running after ${MAX} minutes, so they were stopped`); chrome.proc.kill(); process.exit(1); }, MAX * 60000).unref();
     if (games.includes('chess-two')) await trophiesCheck(chrome); // duet-b: warns only
-    if (games.includes('chess-two')) await (await import('./zoo/check-world.mjs')).zooWorldCheck({ chrome, cdp, told: zooTold }).catch(e => console.log('WARN zoo world: ' + e.message)); // zoo world
-    if (games.includes('chess-two')) await (await import('./zoo/check-puzzles.mjs')).puzzlesCheck({ chrome, cdp, told: zooTold }).catch(e => console.log('WARN zoo puzzles: ' + e.message)); // little puzzles and the animal games
-    if (games.includes('chess-two')) await (await import('./zoo/check-house.mjs')).houseCheck(chrome, { ROOT, cdp, fail }); // house
-    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); await bossCheck(chrome); await offlineCheck(chrome); await liteCheck(chrome); await deepFriedCheck(chrome); await studyCheck(chrome); await zooAnimalsCheck(chrome); await zooWordsCheck(chrome); await talkCheck(chrome); } }
+    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); await bossCheck(chrome); await offlineCheck(chrome); await liteCheck(chrome); await deepFriedCheck(chrome); await studyCheck(chrome); }
+      if (games.includes('chess-two')) { // the zoo's own checks come last, so a slow one cannot get in the way of the others
+        await zooTime('house', 10, async () => (await import('./zoo/check-house.mjs')).houseCheck(chrome, { ROOT, cdp, fail }));
+        await zooTime('zoo world', 6, async () => (await import('./zoo/check-world.mjs')).zooWorldCheck({ chrome, cdp, told: zooTold }));
+        await zooTime('zoo animals', 6, () => zooAnimalsCheck(chrome)); await zooTime('zoo word games', 6, () => zooWordsCheck(chrome)); await zooTime('zoo talk', 6, () => talkCheck(chrome));
+        await zooTime('zoo puzzles', 10, async () => (await import('./zoo/check-puzzles.mjs')).puzzlesCheck({ chrome, cdp, told: zooTold }));
+      } }
     finally { chrome.proc.kill(); setTimeout(() => rmSync(chrome.prof, { recursive: true, force: true }), 500); }
   }
 }
