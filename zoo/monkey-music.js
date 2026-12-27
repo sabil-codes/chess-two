@@ -49,7 +49,7 @@
   const night = { voice: 'reed', melVol: 0.085, pad: 0.03, low: 'G3', bass: 0.1, bassPat: '0 - - 0 - 2 3 - | 0 - - 0 - - 2 -', arp: 0.026, arpPat: '- 1 - 2 - 1 - 2', arpVoice: 'pluck', drums: { tom: 'x - o x - o x o | x - o x - x o o', clack: '- - x - - - x -', tick: 'o x o x o x o x', kick: 'x - - - x - - -' } };
   P['monk-bongo'] = { title: 'Two Drums and a Borrowed Hat', bpm: 117, loop: true, gap: 0, echo: [0.75, 0.18], again: [{ voice: 'wood', melVol: 0.12, duet: 0.5 }, { voice: 'horn', melVol: 0.09, counter: 0.03 }], parts: [
     part(night, 'Am D Am D F G Am Am', 'A4 - - C5 - A4 E4 - | F#4 - A4 - - - - - | A4 - - C5 - E5 D5 - | C5 - A4 - - - - - | A4 - C5 - F5 - - E5 | - D5 - B4 - G4 - - | A4 - - E4 - G4 A4 - | - - - - - - - -'),
-    part(night, 'Dm7 G Cmaj7 Fmaj7 Dm7 E7 Am Am', 'F4 - A4 C5 - - D5 - | B4 - - G4 - - D4 - | E4 - G4 C5 - - B4 - | A4 - - - - - - - | F5 - - E5 D5 - A4 - | G#4 - D5 - B4 - E5 - | C5 - A4 - - E4 - - | A4 - - - - - - -')] };
+    part(night, 'Dm7 G Cmaj7 Fmaj7 Dm7 E7 Am Am', 'A4 - F4 C5 - - D5 - | B4 - - G4 - - F4 - | E4 - G4 C5 - - B4 - | A4 - - - - - - - | F5 - - E5 D5 - A4 - | G#4 - D5 - B4 - E5 - | C5 - A4 - - E4 - - | A4 - - - - - - -')] };
 
   // "Number Go Up": coins that aren't there. The same happy four bars, a step higher every time, until it is a long way down
   const up = { voice: 'toy', melVol: 0.085, pad: 0.03, low: 'A3', bass: 0.085, bassPat: '0 - 0 3 - 0 3 -', arp: 0.03, arpPat: '0 1 2 3 2 1 2 1', arpVoice: 'toy', drums: { kick: 'x - - - x - - -', snap: '- - x - - - x -', tick: 'o x o x o x o x' } };
