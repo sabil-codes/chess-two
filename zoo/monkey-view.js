@@ -48,10 +48,16 @@
     p.going = true; p.face = -run.side; p.x += -run.side * 30 * dt; if ((run.home[0] - p.x) * -run.side <= 0 || run.t > 16){ p.x = run.home[0]; run.home = null; letGo(); }
   }
   async function seen(a){ const n = m().clues; if (n < THINK.length) think(THINK[n]()); idle = 0; due = 0; await H.act({ type: 'monkey', do: 'clue' }, true); }
-  // up and down the same few boards
+  // up and down the same few boards: a clear stretch of floor, with as few others in front of it as can be
+  function boards(a, p){
+    let best = null; const free = (x, y) => H.walkable(Math.floor(x / 16), Math.floor(y / 16));
+    for (let i = 0; i < 40; i++){ const s = i ? H.randomSpot(a.where, a) : p; let x0 = s.x, x1 = s.x; if (!free(s.x, s.y)) continue; while (s.x - x0 < 44 && free(x0 - 12, s.y)) x0 -= 4; while (x1 - x0 < 80 && free(x1 + 12, s.y)) x1 += 4; if (x1 - x0 < 24) continue;
+      let v = (x1 - x0) / 20; for (const [id, q] of H.pets) if (id !== a.id && q.where === p.where && q.y > s.y - 14 && q.y < s.y + 34 && q.x > x0 - 20 && q.x < x1 + 20) v -= 2; if (Math.abs(H.me.y - s.y) < 24 && H.me.x > x0 - 16 && H.me.x < x1 + 16) v -= 3; if (!onScreen(s)) v -= 4; if (!best || v > best.v) best = { v, x0, x1, y: s.y }; }
+    return best;
+  }
   function pacing(a, p, dt, t){
     if (H.open() === 'pet:' + a.id || H.deco()){ if (pace) letGo(); return; }
-    if (!pace || pace.p !== p){ let x0 = p.x, x1 = p.x; while (x1 - x0 < 76 && H.walkable(Math.floor((x1 + 12) / 16), Math.floor(p.y / 16))) x1 += 4; while (x1 - x0 < 76 && H.walkable(Math.floor((x0 - 12) / 16), Math.floor(p.y / 16))) x0 -= 4; if (x1 - x0 < 20){ const s = H.randomSpot(a.where, a); p.x = s.x; p.y = s.y; return; } pace = { p, x0, x1, dir: 1, stop: 0 }; }
+    if (!pace || pace.p !== p){ const w = boards(a, p); if (!w) return; p.x = (w.x0 + w.x1) / 2; p.y = w.y; pace = { p, x0: w.x0, x1: w.x1, dir: 1, stop: 0 }; }
     hold(p); if (!told.pace && idle > 1.5){ told.pace = true; think(Nm() + ' is very worried. I should go and ask what is up.', 7); }
     if (pace.stop > 0){ pace.stop -= dt; p.going = false; return; }
     p.going = true; p.face = pace.dir; p.x += pace.dir * 36 * dt; if (pace.dir > 0 ? p.x >= pace.x1 : p.x <= pace.x0){ pace.dir *= -1; pace.stop = Math.random() < 0.4 ? 1.7 : 0.25; }
@@ -97,8 +103,10 @@
       const bar = node('div', 'tale-pay'), i = node('i'); i.style.width = done / m().owed * 100 + '%'; bar.append(i); p.append(bar, node('p', 'muted', done + ' of ' + m().owed + ' peanuts' + (left ? ', ' + left + ' to go' : '. Every last one.')));
       if (left){
         head('Odd jobs'); list(game('scoops', 'Ride a tower of ice cream down the pier. Up to ' + T.wage(3) + ' peanuts.'), game('smoothies', 'Serve six guests who change their minds. Up to ' + T.wage(3) + ' peanuts.'), game('ledger', (m().plays.ledger || 0) < T.PAGES ? 'Find the cheating in Gus\u2019s sums. Strikes ' + T.STRIKE + ' off, page ' + ((m().plays.ledger || 0) + 1) + ' of ' + T.PAGES + '.' : 'The books are clean now. Just for fun.'));
-        head('Or help out from the hearts jar'); p.append(node('p', 'muted', 'Only if you want to. One heart is ' + T.PER_HEART + ' peanuts, and you have ' + s.hearts + ' hearts.'));
-        chips(...T.GIVE.filter((n, i, l) => !i || Math.ceil(left / T.PER_HEART) > l[i - 1]).map(n => { const q = Math.min(n, Math.ceil(left / T.PER_HEART)), b = btn('\u2764 ' + q, () => { if (b.dataset.sure){ b.disabled = true; H.sfx('coin'); act({ do: 'give', n }); } else { b.dataset.sure = '1'; b.textContent = 'Spend ' + q + ' hearts?'; b.classList.add('primary'); } }); if (s.hearts < q) b.disabled = true; b.setAttribute('aria-label', 'Give ' + q + ' hearts'); return b; }));
+        const most = T.takes(s); head('Or help out from the hearts jar');
+        if (most){ p.append(node('p', 'muted', 'Only if you want to. One heart is ' + T.PER_HEART + ' peanuts, and you have ' + s.hearts + ' hearts. ' + Nm() + ' will take ' + most + ' more at most. The rest it wants to earn.'));
+          chips(...T.GIVE.filter((n, i, l) => !i || most > l[i - 1]).map(n => { const q = Math.min(n, most), b = btn('\u2764 ' + q, () => { if (b.dataset.sure){ b.disabled = true; H.sfx('coin'); act({ do: 'give', n }); } else { b.dataset.sure = '1'; b.textContent = 'Spend ' + q + ' hearts?'; b.classList.add('primary'); } }); if (s.hearts < q) b.disabled = true; b.setAttribute('aria-label', 'Give ' + q + ' hearts'); return b; }));
+        } else p.append(node('p', 'muted', 'You have given plenty. ' + Nm() + ' wants to earn the rest itself.'));
       } else chips(btn('Take it to the back room', e => { e.target.disabled = true; H.sfx('open'); act({ do: 'pay' }); }, 'primary'));
     }
     if (k === 'why'){
@@ -106,7 +114,7 @@
       chips(btn('Sit down on the step', () => root.ZooMonkTalk.open({ sheet: H.sheet, act: H.act, sfx: H.sfx, name: nm, then: () => { if (m().phase === 'why') V.panel(); } }, m().talks), 'primary'));
     }
     if (k === 'help'){
-      const un = T.unlearned(s), th = T.THRILLS.filter(g => m().thrills[g]).length; says(un && th ? 'happy' : 'calm', !m().met ? 'You said better ones. Better what? How high are they?' : un ? 'The wanting still comes by. It just does not stay for dinner any more.' : 'I had a flutter today. A good one. It did not cost anything!');
+      const un = T.unlearned(s), th = T.THRILLS.filter(g => m().thrills[g]).length; says(un && th ? 'happy' : 'calm', !m().met ? 'You said better ones. Better what? How high are they?' : un ? 'The wanting still comes by. It just does not stay for dinner any more.' : th ? 'I had a flutter today. A good one. It did not cost anything!' : 'The turtle says that I am a very interesting animal. She is still saying it.');
       head('Find it other thrills'); list(game('swing', m().thrills.swing ? 'Found! The flutter, and a very nice net.' : 'The flutter: let go of one bar, and maybe catch the next.'), game('bongo', m().thrills.bongo ? 'Found! Everybody looked, and it was free.' : 'Somebody looking: a fire, two drums, and a crowd.'), game('bubble', m().thrills.bubble ? 'Found! It could be anything, and then it was enormous.' : 'The maybe: how big can it get before it pops?')); head('And unlearn the old one');
       if (!m().met){ p.append(node('p', '', 'There is a very wise turtle two towns over. Everybody\u2019s aunt recommends her.')); chips(btn('Write to Dr. Slowe', e => { e.target.disabled = true; H.sfx('open'); act({ do: 'slowe' }); }, 'primary')); }
       else slowe(p, game, list, chips, act, un);
