@@ -17,11 +17,11 @@
     const [h, s, l] = soft(c, wilt), pale = l > 80;
     return { c: [h, s, l], hi: hsl(toward(h, 50, 0.2), s + 6, Math.min(98, l + 15)), lit: hsl(toward(h, 48, 0.12), s + 4, Math.min(97.5, l + 7)), base: hsl(h, s, l),
       dim: hsl(toward(h, 300, pale ? 0.1 : 0.06), s * (pale ? 0.8 : 1), l - (pale ? 7 : 6)), shade: hsl(toward(h, 285, pale ? 0.22 : 0.1), cl(s * (pale ? 0.9 : 1.02), pale ? 16 : 0, 90), l - (pale ? 13 : 11)),
-      line: hsl(toward(h, 340, 0.12), cl(s * 0.85 + (pale ? 14 : 4), 12, 62), l > 60 ? l * 0.56 : l * 0.5) };
+      line: hsl(toward(h, 340, 0.1), cl(s * (l > 66 ? 0.55 : 0.8) + (pale ? 10 : 4), 12, 56), l > 60 ? l * 0.6 : l * 0.52) };
   }
   H.tone = tone;
   H.palette = function (g, wilt){
-    const t = c => tone(c, wilt), hoof = [g.dark[0], cl(g.dark[1], 12, 42), 34];
+    const t = c => tone(c, wilt), hoof = [toward(g.dark[0], 22, 0.75), cl(g.dark[1], 12, 32), 36];
     return { fur: t(g.fur), belly: t(g.belly), dark: t(g.dark), fur2: g.fur2 ? t(g.fur2) : null, pink: t([350, 72, 82]), rose: t([345, 72, 72]), gill: t([338, 82, 68]), beak: t([34, 95, 60]), white: t([40, 34, 95]), ivory: t([42, 62, 86]),
       hoof: t(hoof), leaf: t([112, 48, 50]), slate: t([215, 24, 52]), bill: t([g.dark[0], cl(g.dark[1], 14, 40), 48]), nose: t([g.dark[0], cl(g.dark[1] * 0.7, 12, 40), cl(g.dark[2], 20, 26)]), patch: t([g.dark[0], g.dark[1], Math.max(24, g.dark[2])]), ink: wilt ? '#5b4a58' : '#33232f' };
   };
@@ -40,7 +40,7 @@
       if (o.spikes) for (const f of o.spikes){
         let d = (a - f.a) % TAU; if (d < 0) d += TAU; const len = ((f.b - f.a) % TAU + TAU) % TAU || TAU; if (d >= len) continue;
         const u = d / len * f.n, v = u - Math.floor(u), edge = f.even ? 1 : 0.55 + 0.45 * Math.sin((Math.floor(u) + 0.5) / f.n * PI), at = f.lean < 0 ? 0.28 : 0.72;
-        const w = v < at ? v / at : (1 - v) / (1 - at); k += f.amp * edge * Math.pow(w, 1.35);
+        const w = v < at ? v / at : (1 - v) / (1 - at); k += f.amp * edge * (1 - Math.cos(w * PI * 0.86)) * 0.53; // round tips: fur, not thorns
       }
       const x = cx + c * rx * k * wx, y = cy + s * ry * k; i ? p.lineTo(x, y) : p.moveTo(x, y);
     }
@@ -55,6 +55,16 @@
   H.ball = (g, cx, cy, rx, ry, t, o = {}) => H.fill(g, H.oval(cx, cy, rx, ry, o.rot || 0), t, { x: cx, y: cy, r: Math.max(rx, ry) }, o);
   // a soft patch with no edge
   H.glow = function (g, cx, cy, rx, ry, c, a = 1, hard = 0){ g.save(); g.translate(cx, cy); g.scale(rx, ry); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1), [h, s, l] = c; q.addColorStop(0, hsl(h, s, l, a)); if (hard) q.addColorStop(hard, hsl(h, s, l, a)); q.addColorStop(1, hsl(h, s, l, 0)); g.fillStyle = q; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore(); };
+  // shapes that are one body (a trunk, its neck, its legs): one outline round all of them, one light over all of them
+  H.union = function (g, paths, t, at, o = {}){ g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = t.line; g.lineWidth = (o.lw || LW) * 1.9; for (const p of paths) g.stroke(p); for (const p of paths) H.fill(g, p, t, at, { line: false }); };
+  // a limb as a shape: along pts (2 to 4 points of a curve), w0 wide at its beginning and w1 at its round end
+  H.limb = function (pts, w0, w1){
+    const n = pts.length, N = 14, at = u => { const v = 1 - u; return [0, 1].map(i => n === 2 ? mix(pts[0][i], pts[1][i], u) : n === 3 ? v * v * pts[0][i] + 2 * v * u * pts[1][i] + u * u * pts[2][i] : v * v * v * pts[0][i] + 3 * v * v * u * pts[1][i] + 3 * v * u * u * pts[2][i] + u * u * u * pts[3][i]); };
+    const L = [], Q = []; let a = 0; for (let i = 0; i <= N; i++){ const u = i / N, c = at(u), d = at(Math.min(1, u + 0.02)), e = at(Math.max(0, u - 0.02)); a = Math.atan2(d[1] - e[1], d[0] - e[0]); const w = mix(w0, w1, u) / 2; L.push([c[0] + Math.sin(a) * w, c[1] - Math.cos(a) * w]); Q.push([c[0] - Math.sin(a) * w, c[1] + Math.cos(a) * w]); }
+    const p = new Path2D(), e = pts[n - 1], b = pts[0], a0 = Math.atan2(at(0.03)[1] - b[1], at(0.03)[0] - b[0]); p.moveTo(...L[0]); for (const q of L) p.lineTo(...q); p.arc(e[0], e[1], w1 / 2, a - PI / 2, a + PI / 2); for (const q of Q.reverse()) p.lineTo(...q); p.arc(b[0], b[1], w0 / 2, a0 + PI / 2, a0 + PI * 1.5); p.closePath(); return p; };
+  // a limb in front of the body: its outline and shade begin a little way down, so it grows out of the coat
+  H.arm = function (g, pts, w0, w1, t, at, melt = 5){ const p = H.limb(pts, w0, w1), a = pts[0], b = pts[pts.length - 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, q = c => { const m = g.createLinearGradient(a[0], a[1], b[0], b[1]), z = c.replace(/,1\)$/, ',0)'); m.addColorStop(0, z); m.addColorStop(Math.min(0.5, w0 * 0.3 / l), z); m.addColorStop(Math.min(0.9, (w0 * 0.3 + melt) / l), c); return m; };
+    g.lineJoin = 'round'; g.strokeStyle = q(t.line); g.lineWidth = LW * 1.9; g.stroke(p); g.fillStyle = q(t.base); g.fill(p); H.inside(g, p, () => { g.translate(-w0 * 0.16, 0); g.fillStyle = q(t.lit); g.globalAlpha = 0.75; g.fill(H.limb(pts, w0 * 0.42, w1 * 0.42)); }); return p; };
   // a limb, neck or tail: a line with round ends. fade: how much of its beginning melts into the body
   H.tube = function (g, pts, w, t, o = {}){
     const p = new Path2D(), n = pts.length; p.moveTo(pts[0][0], pts[0][1]);
@@ -83,9 +93,9 @@
     const bend = (st === 1 ? 0.35 : 0), dr = low * 0.3;
     const disc = (cx, cy, r, t, inner) => { H.ball(g, cx, cy, r, r * 0.98, t); if (inner) H.glow(g, cx, cy + r * 0.12, r * 0.66, r * 0.66, inner.c, 1, 0.72); };
     switch (kind){
-      case 'round': each((s, t, x, k) => disc(x + s * rx * 0.72 * k, y - ry * (0.72 - dr * 0.5), rx * 0.31 * e, t, C.belly.c[2] > 40 ? C.belly : C.pink)); break;
+      case 'round': each((s, t, x, k) => H.lowEars ? disc(x + s * rx * 1.0 * k, y - ry * (0.06 - dr * 0.4), rx * 0.31 * e, t, C.belly) : disc(x + s * rx * 0.72 * k, y - ry * (0.72 - dr * 0.5), rx * 0.31 * e, t, C.belly.c[2] > 40 ? C.belly : C.pink)); break;
       case 'dark': each((s, t, x, k) => disc(x + s * rx * 0.72 * k, y - ry * (0.74 - dr * 0.5), rx * 0.3 * e, C.dark)); break;
-      case 'fluffy': each((s, t, x, k) => { const cx = x + s * rx * 0.94 * k, cy = y - ry * (0.52 - dr * 0.6), r = rx * 0.44 * e; H.fill(g, H.blob(cx, cy, r, r * 0.95, { spikes: s < 0 ? [{ a: PI * 0.55, b: PI * 1.5, n: 8, amp: 0.2, lean: 1 }] : [{ a: -PI * 0.5, b: PI * 0.45, n: 8, amp: 0.2, lean: -1 }] }), t, { x: cx, y: cy, r }); H.fill(g, H.blob(cx + s * r * 0.02, cy + r * 0.12, r * 0.62, r * 0.6, { spikes: [{ a: 0, b: TAU, n: 9, amp: 0.2, even: 1, lean: 1 }] }), C.belly, { x: cx, y: cy, r }, { line: false }); H.glow(g, cx, cy + r * 0.2, r * 0.42, r * 0.4, C.pink.c, 0.75); }); break;
+      case 'fluffy': each((s, t, x, k) => { const cx = x + s * rx * 0.94 * k, cy = y - ry * (0.52 - dr * 0.6), r = rx * 0.44 * e; H.fill(g, H.blob(cx, cy, r, r * 0.95, { spikes: s < 0 ? [{ a: PI * 0.55, b: PI * 1.5, n: 6, amp: 0.17, lean: 1 }] : [{ a: -PI * 0.5, b: PI * 0.45, n: 6, amp: 0.17, lean: -1 }] }), t, { x: cx, y: cy, r }); H.fill(g, H.blob(cx + s * r * 0.02, cy + r * 0.12, r * 0.62, r * 0.6, { spikes: [{ a: 0, b: TAU, n: 8, amp: 0.2, even: 1, lean: 1 }] }), C.belly, { x: cx, y: cy, r }, { line: false }); H.glow(g, cx, cy + r * 0.2, r * 0.42, r * 0.4, C.pink.c, 0.75); }); break;
       case 'point': case 'huge': case 'bat': { const big = kind === 'huge' ? 1 : 0, bt = kind === 'bat' ? 1 : 0; each((s, t, x, k) => {
         const w = big ? 0.98 : bt ? 0.78 : 0.62, up = (big ? 1.32 : bt ? 1.02 : 0.82) * e, out = big ? 0.98 : bt ? 0.62 : 0.72, lean = bend * (s > 0 ? 0.5 : 0) + dr;
         const a = [x + s * rx * 0.1 * k, y - ry * 0.8], b = [x + s * rx * 0.99 * k, y - ry * (big ? 0.12 : 0.22)], T = [x + s * rx * (out + lean * 0.9 + (big ? 0.28 : 0)) * k, y - ry * (0.62 + up * (1 - lean * 0.7))];
@@ -104,7 +114,7 @@
       case 'tiny': each((s, t, x, k) => disc(x + s * rx * 0.76 * k, y - ry * (0.62 - dr * 0.4), rx * 0.19 * e, t, C.pink)); break;
       case 'nub': each((s, t, x, k) => { const cx = x + s * rx * 0.7 * k, cy = y - ry * (0.78 - dr * 0.4); H.ball(g, cx, cy, rx * 0.17 * e, ry * 0.21 * e, t, { rot: s * 0.4 }); H.glow(g, cx, cy, rx * 0.1 * e, ry * 0.13 * e, C.pink.c, 0.95, 0.4); }); break;
       case 'button': each((s, t, x, k) => disc(x + s * rx * 0.68 * k, y - ry * (0.8 - dr * 0.5), rx * 0.25 * e, t, C.pink)); break;
-      case 'tufts': each((s, t, x, k) => { const p = H.poly([[x + s * rx * 0.2 * k, y - ry * 0.8], [x + s * rx * 0.55 * k, y - ry * 1.02], [x + s * rx * (1.0 + dr) * k, y - ry * (0.95 + 0.42 * e - dr), 1], [x + s * rx * 0.97 * k, y - ry * 0.62], [x + s * rx * 0.86 * k, y - ry * 0.2]], true); H.fill(g, p, t, { x: x + s * rx * 0.6, y: y - ry * 0.8, r: rx * 0.6 }); }); break;
+      case 'tufts': each((s, t, x, k) => { const p = H.poly([[x + s * rx * 0.2 * k, y - ry * 0.8], [x + s * rx * 0.55 * k, y - ry * 1.02], [x + s * rx * (0.98 + dr) * k, y - ry * (0.98 + 0.26 * e - dr), 1], [x + s * rx * 0.97 * k, y - ry * 0.62], [x + s * rx * 0.86 * k, y - ry * 0.2]], true); H.fill(g, p, t, { x: x + s * rx * 0.6, y: y - ry * 0.8, r: rx * 0.6 }); }); break;
       case 'leaf': case 'perk': { const lf = kind === 'leaf'; each((s, t, x, k) => { g.save(); g.translate(x + s * rx * (lf ? 0.86 : 0.6) * k, y - ry * (lf ? 0.42 : 0.72)); g.rotate(s * ((lf ? 1.25 : 0.32) + dr + (bend && s > 0 ? 0.5 : 0))); const w = rx * 0.23 * e, L = rx * (lf ? 0.8 : 0.72) * e; const p = H.poly([[-w * 0.5, 0], [-w * 1.3, -L * 0.45], [0, -L * 1.25, lf ? 0 : 0], [w * 1.3, -L * 0.45], [w * 0.5, 0]], true); H.fill(g, p, t, { x: 0, y: -L * 0.5, r: L * 0.8 }); H.glow(g, 0, -L * 0.46, w * 0.55, L * 0.42, C.pink.c, 0.95, 0.4); g.restore(); }); break; }
       case 'big': each((s, t, x, k) => { const cx = x + s * rx * (1.12 + 0.12 * e) * k, cy = y + ry * (0.0 + dr * 0.5), w = rx * 0.66 * e, l = ry * 0.86 * e; const p = H.poly([[cx - s * w * 0.95, cy - l * 0.85], [cx + s * w * 0.55, cy - l * 1.12], [cx + s * w * 1.2, cy - l * 0.1], [cx + s * w * 0.55, cy + l * 1.05], [cx - s * w * 0.5, cy + l * 0.8], [cx - s * w * 1.1, cy]], true); H.fill(g, p, t, { x: cx, y: cy, r: w * 1.2 }); H.inside(g, p, () => H.glow(g, cx + s * w * 0.05, cy, w * 0.78, l * 0.8, C.pink.c, 0.75, 0.35)); }); break;
       case 'gills': each((s, t, x, k) => { for (let i = 2; i >= 0; i--){ const a = (-0.62 + i * 0.52) + dr * 0.8, L = rx * (0.62 - Math.abs(i - 1) * 0.08) * e, x0 = x + s * rx * 0.86 * k, y0 = y + ry * (-0.32 + i * 0.3), x1 = x0 + s * Math.cos(a) * L, y1 = y0 + Math.sin(a) * L; for (let j = 1; j <= 4; j++) for (const q of [-1, 1]){ const u = j / 4.4, px = mix(x0, x1, u), py = mix(y0, y1, u), b = a + q * 1.0, l = rx * 0.15 * (1.15 - u * 0.4); line(g, C.gill.base, rx * 0.062, z => { z.moveTo(px, py); z.lineTo(px + s * Math.cos(b) * l, py + Math.sin(b) * l); }); } H.tube(g, [[x0, y0], [(x0 + x1) / 2, (y0 + y1) / 2 - ry * 0.05], [x1, y1]], rx * 0.13, C.gill); } }); break;
@@ -124,7 +134,8 @@
       case 'tiny': nose(X(0), Y(0.3), rx * 0.085, ry * 0.065, genes.ears === 'gills' ? C.gill : C.rose); return { x: X(0), y: Y(0.38), w: rx * 0.13 };
       case 'big': {
         if (genes.ears === 'fluffy'){ const w = rx * 0.2, l = ry * 0.32 * bb, p = H.poly([[X(0) - w * 0.9, Y(0.2) - l * 0.7], [X(0), Y(0.2) - l * 1.35], [X(0) + w * 0.9, Y(0.2) - l * 0.7], [X(0) + w * 1.15, Y(0.2) + l * 0.7], [X(0), Y(0.2) + l * 1.35], [X(0) - w * 1.15, Y(0.2) + l * 0.7]], true); H.fill(g, p, C.nose, { x: X(0), y: Y(0.2), r: l * 1.1 }, { line: false }); H.glow(g, X(-0.06), Y(0.06), w * 0.4, l * 0.42, [0, 0, 100], 0.6); return { x: X(0), y: Y(0.55), w: rx * 0.12 }; }
-        const w = rx * 0.66, l = ry * 0.4 * (st === 1 ? 1.12 : 1), t = genes.extra === 'nostrils' ? C.fur : C.belly; pad(X(0), Y(0.44), w, l, t, { line: genes.extra === 'nostrils' ? t.dim : false, lw: 0.8 }); if (genes.extra !== 'nostrils') nose(X(0), Y(0.2), rx * 0.2, ry * 0.1); return { x: X(0), y: Y(0.46), w: rx * 0.2 }; }
+        if (genes.extra === 'nostrils'){ const w = rx * 0.78, l = ry * 0.46, m = H.blob(X(-0.04), Y(0.62), w, l, { sq: 0.06, cheek: 0.1 }); H.fill(g, m, C.fur, { x: X(0), y: Y(0.5), r: w * 1.1 }, { lw: 1.1 }); H.glow(g, X(0), Y(0.42), w * 0.7, l * 0.5, C.pink.c, 0.35); for (const s of [-1, 1]){ H.ball(g, X(0) + s * w * 0.34, Y(0.4), w * 0.15, l * 0.19, C.fur, { line: C.fur.dim, lw: 0.7 }); g.fillStyle = C.fur.line; g.fill(H.oval(X(0) + s * w * 0.34, Y(0.41), w * 0.08, l * 0.1)); } if (st) for (const s of [-1, 1]){ g.fillStyle = '#fffdf6'; const q = new Path2D(); q.roundRect(X(0) + s * w * 0.4 - 1.1, Y(0.82), 2.2, l * 0.26, 0.9); g.fill(q); line(g, C.fur.shade, 0.5, z => z.roundRect(X(0) + s * w * 0.4 - 1.1, Y(0.82), 2.2, l * 0.26, 0.9)); } return { x: X(0), y: Y(0.72), w: rx * 0.24 }; }
+        const w = rx * 0.56, l = ry * 0.52; pad(X(0), Y(0.46), w, l, { ...C.belly, hi: C.belly.lit }); H.ball(g, X(0), Y(0.14), rx * 0.27, ry * 0.15, C.nose, { line: false }); for (const s of [-1, 1]){ g.fillStyle = C.fur.line; g.fill(H.oval(X(0) + s * rx * 0.12, Y(0.15), rx * 0.045, ry * 0.05)); } H.glow(g, X(-0.08), Y(0.07), rx * 0.12, ry * 0.05, [0, 0, 100], 0.5); return { x: X(0), y: Y(0.5), w: rx * 0.17 }; }
       case 'pig': { const w = rx * 0.29, l = ry * 0.22; H.ball(g, X(0), Y(0.34), w, l, C.rose, { line: C.rose.line, lw: 1 }); for (const s of [-1, 1]){ g.fillStyle = C.rose.line; g.fill(H.oval(X(0) + s * w * 0.36, Y(0.34), w * 0.15, l * 0.34)); } return { x: X(0), y: Y(0.6), w: rx * 0.13 }; }
       case 'beak': { const w = rx * 0.17 * (st === 1 ? 1.2 : 1), l = ry * 0.24 * (st === 1 ? 1.2 : 1), p = H.poly([[X(0) - w, Y(0.24)], [X(0) - w * 0.5, Y(0.24) - l * 0.55], [X(0) + w * 0.5, Y(0.24) - l * 0.55], [X(0) + w, Y(0.24)], [X(0), Y(0.24) + l * 1.35]], true); H.fill(g, p, C.beak, { x: X(0), y: Y(0.24), r: w * 1.5 }, { lw: 1 }); return null; }
       case 'bill': { const w = rx * 0.42 * (st === 1 ? 1.15 : 1), l = ry * 0.17; const lower = H.poly([[X(0) - w * 0.6, Y(0.42)], [X(0), Y(0.42) + l * 2.1], [X(0) + w * 0.6, Y(0.42)]], true); H.fill(g, lower, C.beak, { x: X(0), y: Y(0.5), r: w }, { lw: 1 }); const p = H.poly([[X(0) - w * 1.12, Y(0.42) + l * 0.35], [X(0) - w * 0.6, Y(0.42) - l * 0.7], [X(0), Y(0.42) - l * 1.5], [X(0) + w * 0.6, Y(0.42) - l * 0.7], [X(0) + w * 1.12, Y(0.42) + l * 0.35], [X(0), Y(0.42) + l * 1.0]], true); H.fill(g, p, C.beak, { x: X(0), y: Y(0.38), r: w * 1.05 }, { lw: 1 }); for (const s of [-1, 1]){ g.fillStyle = C.beak.line; g.fill(H.oval(X(0) + s * w * 0.17, Y(0.42) - l * 0.42, 0.55, 0.42)); } return null; }
@@ -145,8 +156,8 @@
   const IRIS = { owl: [38, 95, 52], puffin: [30, 40, 40], tiger: [70, 60, 45], lion: [36, 80, 45], frog: [46, 90, 52], chameleon: [30, 90, 52], narwhal: [210, 70, 58], bat: [290, 45, 52], redpanda: [22, 60, 38], fennec: [28, 70, 38], koala: [30, 55, 38], turtle: [95, 45, 42], penguin: [205, 60, 50], duck: [205, 55, 45], axolotl: [330, 55, 45], raccoon: [32, 70, 40], bunny: [345, 45, 48], zebra: [265, 35, 45], flamingo: [48, 85, 55], alpaca: [215, 60, 52], seal: [220, 35, 40] };
   // where the eyes are: {l, r: [x, y], er}
   H.eyeSpots = function (h, st, genes, C){
-    const { x, y, rx, ry, turn } = h, b = genes.eyes === 'bulge', t = genes.eyes === 'turret', gap = b ? 0.56 : t ? 0.56 : [0.45, 0.42, 0.42][st], v = b ? -0.62 : t ? -0.12 : [0.1, -0.04, -0.02][st];
-    let er = rx * [0.215, 0.19, 0.185][st]; if (genes.eyes === 'tiny') er *= 0.52; if (t) er *= 0.86; if (genes.snout === 'hook') er *= 0.9; if (genes.mark === 'tux' || genes.snout === 'beak') er *= 0.95;
+    const { x, y, rx, ry, turn } = h, b = genes.eyes === 'bulge', t = genes.eyes === 'turret', gap = b ? 0.56 : t ? 0.56 : [0.45, 0.42, 0.42][st], v = b ? -0.62 : t ? -0.12 : [0.1, -0.04, -0.02][st] - (genes.snout === 'big' && genes.ears !== 'fluffy' ? 0.16 : 0);
+    let er = rx * [0.215, 0.19, 0.185][st]; if (genes.eyes === 'tiny') er *= 0.64; if (t) er *= 0.86; if (genes.snout === 'hook') er *= 0.9; if (genes.mark === 'tux' || genes.snout === 'beak') er *= 0.95;
     const off = turn * 0.2; return { l: [x + (-gap + off) * rx, y + v * ry], r: [x + (gap + off * (turn > 0 ? 0.6 : 1)) * rx, y + v * ry], er };
   };
   function eye(g, x, y, r, s, m, C, o){
@@ -163,13 +174,13 @@
       if (m.eyes === 'star'){ g.fillStyle = '#fff'; g.fill(H.star(x - w * 0.22, y - r * 0.28, r * 0.56, 0.38, 4)); g.fill(H.star(x + w * 0.4, y + r * 0.42, r * 0.3, 0.38, 4)); }
       else if (m.eyes === 'heart'){ g.fillStyle = '#ff9dbb'; g.fill(H.heart(x, y + r * 0.02, r * 0.6)); g.fillStyle = '#fff'; g.fill(H.oval(x - w * 0.34, y - r * 0.46, w * 0.24, r * 0.26)); }
       else { g.fillStyle = '#ffffff'; g.fill(H.oval(x - w * 0.3, y - r * 0.38, w * 0.36, r * 0.4, -0.3)); g.fillStyle = 'rgba(255,255,255,0.88)'; g.fill(H.oval(x + w * 0.36, y + r * 0.44, w * 0.18, r * 0.2)); if (m.eyes === 'wet') g.fill(H.oval(x - w * 0.36, y + r * 0.55, w * 0.2, r * 0.15)); }
-      if (half){ g.fillStyle = o.lid.base; g.fillRect(x - w * 1.3, y - r * 1.4, w * 2.6, r * (0.3 + 2.2 * half)); line(g, ink, lw * 0.9, q => { q.moveTo(x - w * 1.1, y - r * (1.1 - 2.2 * half)); q.lineTo(x + w * 1.1, y - r * (1.1 - 2.2 * half)); }); }
+      if (half){ g.fillStyle = o.lid.base; const Y = y - r * (1.1 - 2.2 * half), lid = q => { q.moveTo(x - w * 1.3, Y - r * 0.02 + (s < 0 ? r * 0.26 : 0)); q.quadraticCurveTo(x, Y + r * 0.42, x + w * 1.3, Y - r * 0.02 + (s > 0 ? r * 0.26 : 0)); }; g.beginPath(); lid(g); g.lineTo(x + w * 1.3, y - r * 1.5); g.lineTo(x - w * 1.3, y - r * 1.5); g.closePath(); g.fill(); line(g, ink, lw * 0.9, lid); } // a heavy lid, round like the eye
     });
     if (!half){ line(g, ink, lw * 0.7, q => { q.ellipse(x, y, w, r * 1.1, 0, PI * 1.12, PI * 1.88); }); }
     if (o.lash) for (const k of [0, 1]) line(g, ink, lw * 0.62, q => { const a = -0.62 + k * 0.42, ex = x + s * Math.cos(a) * w * 0.98, ey = y + Math.sin(a) * r * 1.08; q.moveTo(ex, ey); q.quadraticCurveTo(ex + s * w * 0.2, ey, ex + s * w * 0.36, ey - r * (0.3 - k * 0.12)); });
   }
   // what each mood does. eyes: open, shut, arc, half, low, star, heart, wet; brow: tilt; ear: -1 up to 1 down
-  const M = H.MOODS = { happy: { eyes: 'open', mouth: 'smile', ear: 0 }, love: { eyes: 'arc', mouth: 'open', ear: -0.15, blush: 1.5, hearts: 1 }, excited: { eyes: 'star', mouth: 'open', ear: -0.35, brow: -0.2, blush: 1.15 }, sleepy: { eyes: 'half', mouth: 'o', ear: 0.35 },
+  const M = H.MOODS = { happy: { eyes: 'open', mouth: 'smile', ear: 0 }, love: { eyes: 'arc', mouth: 'open', ear: -0.15, blush: 1.5, hearts: 1 }, excited: { eyes: 'star', mouth: 'open', ear: -0.35, blush: 1.15 }, sleepy: { eyes: 'half', mouth: 'o', ear: 0.35, brow: 0.12 },
     sad: { eyes: 'wet', mouth: 'frown', ear: 0.8, brow: 0.5, tear: 1, blush: 0.8 }, hungry: { eyes: 'wet', mouth: 'lick', ear: 0.25, brow: 0.32 }, sick: { eyes: 'half', mouth: 'wavy', ear: 0.8, brow: 0.42, blush: 1.7 }, shy: { eyes: 'low', mouth: 'tiny', ear: 0.35, brow: 0.22, blush: 1.9 }, asleep: { eyes: 'shut', mouth: 'tiny', ear: 0.25 }, giggle: { eyes: 'arc', mouth: 'open', ear: -0.2, blush: 1.3 } };
   H.face = function (g, h, genes, C, st, mood, o = {}){
     let m = Object.assign({}, M[mood] || M.happy); if (o.blink && !/shut|arc/.test(m.eyes)) m.eyes = 'shut';
@@ -188,7 +199,7 @@
     });
     // brows: small ones, mostly when they have something to say
     const br = m.brow || 0, by0 = E.l[1] - E.er * 1.75, bc = hsl(lid.c[0], lid.c[1], lid.c[2] > 60 ? lid.c[2] * 0.6 : lid.c[2] < 46 ? lid.c[2] + 26 : lid.c[2] * 0.6);
-    if (br || st === 1) for (const s of [-1, 1]){ const ex = s < 0 ? E.l[0] : E.r[0], tl = br || 0, up = st === 1 && !br ? (s > 0 ? -E.er * 0.55 : E.er * 0.35) : 0, w = E.er * 0.8; if (m.eyes === 'arc') continue; line(g, bc, Math.max(0.9, E.er * 0.26), q => { q.moveTo(ex - s * w, by0 + up - tl * E.er * 1.1); q.quadraticCurveTo(ex, by0 + up - E.er * 0.34, ex + s * w, by0 + up + tl * E.er * 1.1 + (st === 1 && !br ? E.er * 0.1 : 0)); }); }
+    if ((br || st === 1) && !/bulge|turret|tiny/.test(genes.eyes || '')) for (const s of [-1, 1]){ const ex = s < 0 ? E.l[0] : E.r[0], tl = br || 0, up = st === 1 && !br ? (s > 0 ? -E.er * 0.55 : E.er * 0.35) : 0, w = E.er * 0.8; if (m.eyes === 'arc') continue; line(g, bc, Math.max(0.9, E.er * 0.26), q => { q.moveTo(ex - s * w, by0 + up - tl * E.er * 1.1); q.quadraticCurveTo(ex, by0 + up - E.er * 0.34, ex + s * w, by0 + up + tl * E.er * 1.1 + (st === 1 && !br ? E.er * 0.1 : 0)); }); }
     // mouth
     if (mo){
       const { x, y } = mo, w = mo.w, c = mo.c || (onDark && !/muzzle|soft|big|point|grin|lobes/.test(genes.snout) ? hsl(C.fur.c[0], C.fur.c[1] * 0.6, C.fur.c[2] - 24) : C.ink), lw = Math.max(0.85, rx * 0.045), L = f => line(g, c, lw, f), k = ry * 0.07;
@@ -205,7 +216,7 @@
       else if (kindM === 'wavy') L(q => { q.moveTo(x - w * 0.9, y + k * 1.4); q.bezierCurveTo(x - w * 0.4, y, x - w * 0.2, y + k * 2.6, x + w * 0.2, y + k * 1.3); q.quadraticCurveTo(x + w * 0.5, y + k * 0.4, x + w * 0.9, y + k * 1.6); });
       if (genes.extra === 'teeth' && /smile|lick/.test(kindM)){ g.fillStyle = '#fff'; const p = new Path2D(); p.roundRect(x - w * 0.36, y + k * 1.25, w * 0.72, k * 2, 0.8); g.fill(p); line(g, C.fur.line, 0.5, q => { q.moveTo(x, y + k * 1.3); q.lineTo(x, y + k * 3.1); }); }
       if (genes.extra === 'batwings' && /smile|open/.test(kindM)) for (const s of [-1, 1]){ g.fillStyle = '#fff'; g.fill(H.poly([[x + s * w * 0.32, y + k * 1.3], [x + s * w * 0.72, y + k * 1.4], [x + s * w * 0.52, y + k * 3]])); }
-      if (genes.extra === 'nostrils' && genes.snout === 'big') for (const s of [-1, 1]){ g.fillStyle = C.fur.line; g.fill(H.oval(x + s * rx * 0.24, h.y + ry * 0.2, rx * 0.055, ry * 0.045)); }
+      
     } else if (/open|lick/.test(m.mouth) && genes.snout === 'beak'){ g.fillStyle = '#c9506e'; g.fill(H.oval(h.x + h.turn * 0.3 * rx, h.y + ry * 0.52, rx * 0.09, ry * 0.07)); }
     if (genes.extra === 'whiskers') for (const s of [-1, 1]) for (const q of [-1, 0, 1]) line(g, hsl(C.fur.c[0], 15, dark ? 88 : 48, 0.6), 0.6, z => { const x0 = h.x + (s * 0.42 + h.turn * 0.25) * rx, y0 = h.y + ry * (0.4 + q * 0.07); z.moveTo(x0, y0); z.quadraticCurveTo(x0 + s * rx * 0.3, y0 + q * ry * 0.06 - ry * 0.03, x0 + s * rx * 0.56, y0 + q * ry * 0.15 + ry * 0.03); });
     if (m.tear && !o.blink){ const [ex, ey] = E.l, r = E.er * 0.42; const p = new Path2D(); p.moveTo(ex - E.er * 0.7, ey + E.er * 0.9); p.bezierCurveTo(ex - E.er * 0.7 - r * 1.4, ey + E.er * 0.9 + r * 2.8, ex - E.er * 0.7 + r * 1.4, ey + E.er * 0.9 + r * 2.8, ex - E.er * 0.7, ey + E.er * 0.9); g.fillStyle = '#9bdcff'; g.fill(p); line(g, '#4fa6d8', 0.6, q => {}); g.strokeStyle = '#5fb2e0'; g.lineWidth = 0.6; g.stroke(p); }
