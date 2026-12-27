@@ -201,8 +201,10 @@
       if (vw > Y.w * T) cam.x = (Y.w * T - vw) / 2;
     } else {
       const R = view === 'house' ? Z.ROOM : PP.dims(view), room = { w: R.w * T, h: (R.h + 1) * T };
-      cam.s = Math.max(2, 2 * Math.floor(Math.min(cw / (room.w + 2), (ch - 150 * dpr()) / room.h) / 2)); // world: even, as outdoors
-      cam.x = -(cw / cam.s - room.w) / 2; cam.y = -(ch / cam.s - room.h) / 2 + 8;
+      // world: an even number, as outdoors; the nearest one, so on some screens a room is a little larger than the space and the camera follows the keeper in it. While decorating all of it shows
+      const bars = Math.min(150 * dpr(), ch * 0.2), fit = Math.min(cw / (room.w + 2), (ch - bars) / room.h) / 2; cam.s = Math.max(2, 2 * (deco ? Math.floor(fit) : Math.round(fit)));
+      const vw = cw / cam.s, vh = ch / cam.s, bar = bars / 2 / cam.s, in_ = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      cam.x = room.w + 2 <= vw ? -(vw - room.w) / 2 : in_(me.x - vw / 2, -4, room.w + 4 - vw); cam.y = room.h <= vh - bar * 2 + 1 ? -(vh - room.h) / 2 + 8 : in_(me.y - vh / 2, -bar, room.h + bar - vh);
     }
   }
   const dpr = () => Math.min(LY.most, window.devicePixelRatio || 1);

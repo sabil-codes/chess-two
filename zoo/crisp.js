@@ -21,9 +21,19 @@
 
   // ---------- shapes into pixels ----------
   // src was drawn n times too large; out gets one pixel for every n x n of its dots
-  const LEVEL = [0, 72, 128, 190, 255];
+  const LEVEL = [0, 72, 128, 190, 255], far = (a, b) => { const r = (a & 255) - (b & 255), g = (a >> 8 & 255) - (b >> 8 & 255), l = (a >> 16 & 255) - (b >> 16 & 255); return r * r * 0.9 + g * g * 1.5 + l * l * 0.6; };
+  // the same for a whole place, which has no see-through part and is drawn at its own size: one look at each dot, so it takes a tenth of a blink
+  function ground(d, W, H, how){
+    const v = new Uint32Array(d.buffer, d.byteOffset, W * H), N = 32768, hits = new Uint32Array(N), one = new Uint32Array(N), at = c => (c & 0xf8) >> 3 | (c & 0xf800) >> 6 | (c & 0xf80000) >> 9;
+    for (let i = 0; i < v.length; i++){ const k = at(v[i]); if (!hits[k]++) one[k] = v[i]; }
+    const list = []; for (let k = 0; k < N; k++) if (hits[k]) list.push(k); list.sort((a, b) => hits[b] - hits[a]); const pal = [], apart = (how.apart || 26) ** 2, most = how.colours || 28, to = new Uint32Array(N);
+    for (const k of list){ if (pal.length >= most) break; if (pal.every(p => far(p, one[k]) > apart)) pal.push(one[k]); }
+    for (const k of list){ let m = 1e9; for (const p of pal){ const f = far(p, one[k]); if (f < m){ m = f; to[k] = p; } } }
+    const c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H), o = new Uint32Array(im.data.buffer); for (let i = 0; i < v.length; i++) o[i] = to[at(v[i])] | 0xff000000; g.putImageData(im, 0, 0); return c;
+  }
   C.pixels = function (src, n, how = {}){
     const W = Math.floor(src.width / n), H = Math.floor(src.height / n), d = src.getContext('2d').getImageData(0, 0, src.width, src.height).data, sw = src.width, N = n * n;
+    if (n === 1 && W * H > 60000 && !how.fine) return ground(d, W, H, how);
     const px = new Uint32Array(W * H), key = new Int32Array(N), votes = new Float32Array(N), R = new Float32Array(N), G = new Float32Array(N), B = new Float32Array(N), hits = new Map();
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
       let q = 0, clear = 0, sumA = 0;
@@ -39,11 +49,11 @@
       const v = votes[u], c = (Math.min(255, a) << 24 | Math.round(B[u] / v) << 16 | Math.round(G[u] / v) << 8 | Math.round(R[u] / v)) >>> 0; px[y * W + x] = c; const s = c & 0xfcfcfc; hits.set(s, (hits.get(s) || 0) + 1);
     }
     // few colours: the commonest, each clearly different from the others, and every pixel takes the nearest of them
-    const most = how.colours || 28, apart = how.apart || 26, pal = [], far = (a, b) => { const r = (a & 255) - (b & 255), g = (a >> 8 & 255) - (b >> 8 & 255), l = (a >> 16 & 255) - (b >> 16 & 255); return r * r * 0.9 + g * g * 1.5 + l * l * 0.6; };
+    const most = how.colours || 28, apart = how.apart || 26, pal = [];
     for (const c of how.keep || []) pal.push(parseInt(c.slice(5, 7) + c.slice(3, 5) + c.slice(1, 3), 16));
     const list = [...hits].sort((a, b) => b[1] - a[1]); for (const [c] of list){ if (pal.length >= most) break; if (pal.every(p => far(p, c) > apart * apart)) pal.push(c); }
     const to = new Map(); for (const [c] of list){ let best = pal[0], m = 1e9; for (const p of pal){ const f = far(p, c); if (f < m){ m = f; best = p; } } to.set(c, best); }
-    // no lonely dots: a pixel unlike all of its eight neighbours, on a surface, takes the colour round it
+
     const o = new Uint32Array(W * H); for (let i = 0; i < px.length; i++) if (px[i]) o[i] = (px[i] & 0xff000000 | to.get(px[i] & 0xfcfcfc)) >>> 0;
     const c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H); new Uint32Array(im.data.buffer).set(o); g.putImageData(im, 0, 0); return c;
   };

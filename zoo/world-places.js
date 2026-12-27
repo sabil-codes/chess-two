@@ -60,8 +60,8 @@
     // the bridge
     const bt = []; m.rows.forEach((r, y) => r.forEach((c, x) => { if (c === '=') bt.push([x, y]); })); const xs = bt.map(b => b[0]), ys = bt.map(b => b[1]), x0 = Math.min(...xs) * T, x1 = (Math.max(...xs) + 1) * T, ya = Math.min(...ys) * T - 3, yb = (Math.max(...ys) + 1) * T + 2; for (let y = Math.min(...ys); y <= Math.max(...ys); y++) for (let x = Math.min(...xs); x <= Math.max(...xs); x++) boards(g, x, y, false, '#cf9c6a');
     for (const x of [x0 - 1, x1 - 2]){ box(g, x, ya, 3, yb - ya, 1.2, '#a8754a', 0.6); for (const y of [ya, (ya + yb) / 2, yb]) { box(g, x - 0.8, y - 5, 4.6, 7, 1.4, '#bd8658', 0.6); ell(g, x + 1.5, y - 4.8, 2.4, 1, '#e2b588'); } }
-    feet(g, m); scatter(g, m, S); woods(g, m, S0, R, -44, -8, 19); woods(g, m, S0, R, 452, 486, 12);
     for (let i = 0; i < 26; i++){ const x = R() * 352, y = 424 + R() * 24; if (Math.abs(x - (m.exit.x + 1) * T) > 24) at(g, x - 8, y - 8, () => small[i % 3 ? 'o' : 'm'](g, i, S0)); }
+    feet(g, m); scatter(g, m, S); woods(g, m, S0, R, -44, -8, 19); woods(g, m, S0, R, 452, 486, 12);
   };
   G.meadow = function (g, m, S, R){
     const path = isPath(m); W.grass(g, m, S, R, (x, y) => !path(x, y) && !m.wetAt(x, y), 1.4); W.path(g, m, path, [mix(S.path[0], '#e4e0f4', 0.35), S.path[1], S.path[2]], S, R); W.water(g, m, m.wetAt, ['#5f9fe0', '#9cc8f4', '#e4f2ff'], S.snow ? ['#ffffff', '#c6d9ea'] : ['#d5d2c4', S.lo]);

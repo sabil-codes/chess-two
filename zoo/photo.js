@@ -105,7 +105,7 @@
 
   function size(){
     const dpr = Math.min(3, root.devicePixelRatio || 1), wide = Math.min(innerWidth, 900) - 16, tall = innerHeight * (innerHeight > innerWidth ? 0.52 : 0.46) / (root.ZooSettings ? root.ZooSettings.big() ** 1.4 : 1);
-    const css = Math.min(wide / W, tall / Hh); k = Math.max(2, Math.min(6, Math.round(css * dpr)));
+    const css = Math.min(wide / W, tall / Hh); k = Math.max(2, Math.min(6, 2 * Math.round(css * dpr / 2))); // even: two pixels to a unit
     cv.style.width = Math.floor(W * css) + 'px'; cv.style.height = Math.floor(Hh * css) + 'px';
   }
   P.open = function (){

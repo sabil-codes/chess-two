@@ -229,7 +229,7 @@
   function paint(id, season, fest, k){
     const m = mapFor(id), top = room(id) ? 0 : W.TOP, bot = room(id) ? 0 : W.BOT, w = m.w * T, h = m.h * T + top + bot, S = W.season(room(id) ? 'summer' : season);
     k = Math.min(k, Math.sqrt(9.5e6 / (w * h)));
-    const c = C.make(w, h, g => { g.translate(0, top); GROUND[id](g, m, S, rngOf(31 + id.length), season); if (id === 'yard' && fest && W.dressGround) W.dressGround(g, fest); }, k, { colours: 52, apart: 17 });
+    const c = C.make(w, h, g => { g.translate(0, top); GROUND[id](g, m, S, rngOf(31 + id.length), season); if (id === 'yard' && fest && W.dressGround) W.dressGround(g, fest); }, k, { colours: 52, apart: 17, n: 1 });
     c.opaque = true; c.top = top; return c;
   }
   W.base = function (id, season, fest, k){ if (k) return paint(id, season, fest, k); const key = [id, season, id === 'yard' && fest || '', C.k].join('|'); if (last.key !== key) last = { key, c: paint(id, season, fest, C.k) }; return last.c; };
