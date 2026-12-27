@@ -1,19 +1,23 @@
 // The minigames' shared stage: the Games button, the chooser, one full-screen canvas, the bar at the top, sparkles, and
 // the card at the end. Each game is its own file (zoo/mini-*.js) and only draws and listens; this file opens it, talks to
-// the server and closes it. There is no losing: every game ends when it is played through.
+// the server and closes it. Every game has 99 levels, one to three stars a level and a best score (s.play in the save, zoo/sim.js). A
+// round can be lost; that costs nothing she has, and pays its hearts all the same. After a lost round the next try at that level is a
+// little kinder (api.ease, 0 to 3), and the Easy-going switch (api.gentle) means a round is always won.
 //   ZooMini.init(hooks)        called once by zoo/game.js: {state, act, busy, now, close, toast, resume}
 //   ZooMini.open(petId?)       the chooser          ZooMini.start(game, petId?)   straight into one game
 //   ZooMini.petButton(panel, petId)   adds "Games" to an animal's card
-//   ZooMini.add(id, {name, blurb, tune, pic, make})   a game registers itself; make(api) returns
-//     {update(dt), draw(g), down/move/up(x, y, id), key(code), resize(), restart(), done()}, all but draw optional.
+//   ZooMini.lobby(game, petId?)   the card before a round: which level, what is new there, what the stars ask for
+//   ZooMini.add(id, {blurb, tune, pic, news(level), goals(level), make})   a game registers itself; tune is a name or f(level). make(api)
+//     returns {update(dt), draw(g), down/move/up(x, y, id), key(code), keyUp(code), resize(), restart(), done(), bot()}, all but draw optional.
 //     restart: a cutscene came in between, and the game's tune has just begun again.
 // Everything a game draws lies on one grid of half units: the size of the animals' own dots. Pictures of things are in
-// zoo/mini-art.js: kit.art(name), kit.put(g, name, x, y). A game may ask api.twist([[id, after how many rounds, title]]) for something
-// new, call api.good(x, y) for each thing done well (a streak, a rising note, a word now and then) and api.miss() to end the streak.
+// zoo/mini-art.js: kit.art(name), kit.put(g, name, x, y). api.level says how hard. A game calls api.good(x, y) for each thing done well
+// (a streak, a rising note, a word now and then), api.miss() to end the streak, and api.finish({won, stars, score, line, tip}) once.
+// aid() says where a finger should go now, for the tests and the check in Chrome: each game has a player of its own in there.
 // Rewards are decided in zoo/sim.js (the minigames block): this page only says "started" and "finished".
 (function (root){
   'use strict';
-  const Mi = {}, games = {}, ORDER = ['bath', 'dinner', 'fetch', 'medicine', 'lullaby', 'hide'];
+  const Mi = {}, games = {}, ORDER = ['bath', 'dinner', 'fetch', 'medicine', 'lullaby', 'hide'], slips = {}; // slips: rounds lost in a row, by game and level
   const Z = root.ZooSim, A = root.ZooArt, M = root.ZooMusic;
   const calm = () => !!(root.ZooSettings && root.ZooSettings.calm()); // less movement: the player's choice, or the system's
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -30,6 +34,8 @@
   // a small picture made once: w x h units, two dots to a unit, drawn by f(g) in units
   const spr = (key, w, h, f) => keep('spr:' + key, () => { const c = document.createElement('canvas'), u = U; c.width = Math.ceil(w * 2); c.height = Math.ceil(h * 2); c.lw = w; c.lh = h; const g = c.getContext('2d'); g.scale(2, 2); U = 0.5; f(g); U = u; return c; });
   const art = id => keep('art:' + id, () => { const [n, list] = root.ZooMiniArt.ART[id], c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = n; c.lw = c.lh = n / 2; root.ZooPuzPics.paintList(list, n).forEach((v, i) => { if (v){ g.fillStyle = v; g.fillRect(i % n, Math.floor(i / n), 1, 1); } }); return c; });
+  // the same picture set on n dots instead of its own number, for something that comes in many sizes; still whole dots
+  const artAt = (id, n) => keep('art:' + id + ':' + n, () => { const list = root.ZooMiniArt.ART[id][1], c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = n; c.lw = c.lh = n / 2; root.ZooPuzPics.paintList(list, n).forEach((v, i) => { if (v){ g.fillStyle = v; g.fillRect(i % n, Math.floor(i / n), 1, 1); } }); return c; });
   // a picture (its name, or a canvas) with its middle at x, y, w units wide; foot: with its bottom edge at y
   const put = (g, what, x, y, w, foot) => { const c = typeof what === 'string' ? art(what) : what, W = w || c.lw, H = W * c.lh / c.lw; g.drawImage(c, snap(x - W / 2), snap(foot ? y - H : y - H / 2), snap(W), snap(H)); };
   const food = id => art(root.ZooMiniArt.ART[id] ? id : 'bowl'); // a food added later is a filled bowl until it has its own
@@ -38,7 +44,7 @@
   // a lawn in two greens with tufts and flowers, for the games in the garden
   function lawn(g, rng, W, H){ for (let y = 0; y < H; y += 16) for (let x = 0; x < W; x += 16) px(g, (x + y) / 16 % 2 ? '#7cc36a' : '#78bd65', x, y, 16, 16); for (let i = 0; i < W * H / 90; i++) px(g, i % 2 ? '#8ad077' : '#6fb35d', rng() * W, rng() * H, 1, 0.5); for (let i = 0; i < W * H / 420; i++) tuft(g, rng() * W, rng() * H); for (let i = 0; i < W * H / 2400; i++) flower(g, rng() * W, rng() * H, ['#ffffff', '#ff9fb5', '#c9a7ff', '#ffe07a'][i % 4]); }
   const butterfly = (g, x, y, t) => put(g, Math.floor(t * 8) % 2 ? 'butterfly' : 'butterfly2', x, y);
-  Mi.kit = { tuft, flower, lawn, butterfly, px, disc, keep, spr, art, put, food, esc, wait, calm };
+  Mi.kit = { artAt, tuft, flower, lawn, butterfly, px, disc, keep, spr, art, put, food, esc, wait, calm };
 
   // ---------- sparkles over any game ----------
   function burst(x, y, kind = 'spark', n = 8){
@@ -48,16 +54,19 @@
   }
   function drawBits(dt){
     for (const b of run.bits){
-      b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += (b.kind === 'drop' ? 160 : b.kind === 'leaf' ? 60 : b.kind === 'heart' || b.kind === 'zzz' ? -16 : 30) * dt; b.vx *= 0.98;
+      b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += (b.kind === 'drop' || b.kind === 'dot' ? 160 : b.kind === 'leaf' ? 60 : b.kind === 'heart' || b.kind === 'zzz' ? -16 : 30) * dt; b.vx *= 0.98;
       g.globalAlpha = Math.max(0, Math.min(1, (1 - b.t / b.life) * 1.6));
       if (b.kind === 'heart') put(g, HEART(), b.x, b.y);
       else if (b.kind === 'zzz') g.drawImage(A.icon('zzz'), Math.round(b.x - 4), Math.round(b.y - 4));
       else if (b.kind === 'drop'){ px(g, '#7fc8ea', b.x - 0.5, b.y, 2, 1.5); px(g, '#dff6ff', b.x, b.y - 0.5, 1, 1.5); }
+      else if (b.kind === 'dot') px(g, b.c, b.x, b.y, b.z, b.z);
       else if (b.kind === 'leaf') px(g, ['#f0a23c', '#e0703c', '#e8c84a', '#8fbf4a'][b.c.charCodeAt(1) % 4], b.x, b.y, 2.5, 1.5);
       else { px(g, b.c, b.x - 1.5, b.y, 3.5, 0.5); px(g, b.c, b.x, b.y - 1.5, 0.5, 3.5); px(g, b.c, b.x - 0.5, b.y - 0.5, 1.5, 1.5); }
     }
     g.globalAlpha = 1; run.bits = run.bits.filter(b => b.t < b.life);
   }
+  // dots of these colours, thrown out from a place
+  function pop(x, y, colours, n = 10, v = 60){ if (!run) return; if (calm()) n = Math.min(n, 3); for (let i = 0; i < n && run.bits.length < 200; i++){ const a = Math.random() * 6.28, q = v * (0.4 + Math.random() * 0.8); run.bits.push({ kind: 'dot', x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q - v * 0.3, t: 0, life: 0.4 + Math.random() * 0.5, c: colours[i % colours.length], z: 1 + Math.floor(Math.random() * 3) * 0.5 }); } }
   const HEART = () => spr('heart', 8, 7.5, g => { for (const [c, d] of [['#a8325c', 0], ['#ff5d8f', 0.5]]){ px(g, c, 1 + d, d, 2 - d, 1); px(g, c, 5, d, 2 - d, 1); px(g, c, 0.5 + d / 2, 0.5 + d / 2, 3.5 - d / 2, 3); px(g, c, 4, 0.5 + d / 2, 3.5 - d, 3); for (let i = 0; i < 7; i++) px(g, c, 0.5 + d + i * 0.5, 3 + i * 0.5, 7 - d * 2 - i, 1); } px(g, '#ffd0dc', 1.5, 1.5, 1, 1); });
   // words that rise from where something happened, sharp at any size
   const PRAISE = ['Nice!', 'Lovely!', 'So good!', 'Wow!', 'Amazing!'], SCALE = ['C4', 'D4', 'E4', 'G4', 'A4', 'C5', 'D5', 'E5'];
@@ -71,9 +80,15 @@
 
   // ---------- what a game gets ----------
   const called = {};
-  function makeApi(pet, seed){
+  const hash = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return h >>> 0; };
+  // a sound that may not be there yet: its own name when ZooMusic.knows it, else the nearest of the old ones
+  const NEAR = { merge: 'place', bigmerge: 'better', drop: 'step', kick: 'splash', danger: 'nope', sizzle: 'step', ding: 'coin', burnt: 'meh', serve: 'yum', doorbell: 'open', angry: 'nope', pickup: 'coin', throw: 'open', bounce: 'step', caught: 'love', inhole: 'sparkle', exam: 'tap', cure: 'better', wrong: 'nope', spotted: 'nope', huh: 'meh', squeak: 'play', hidein: 'step', win: 'sparkle', lose: 'meh', starup: 'coin', card: 'open' };
+  const sound = n => { M.sfx(M.knows && M.knows(n) ? n : NEAR[n] || n); };
+  function makeApi(pet, seed, level){
     const api = {
-      px, disc, pet, seed, food, burst, rng: Z.rng(seed), calm: calm(),
+      px, disc, pet, seed, food, burst, pop, rng: Z.rng(seed), calm: calm(),
+      level, course: Z.rng(hash('level:' + run.id + ':' + level)), gentle: gentle(), ease: gentle() ? 3 : Math.min(3, slips[run.id + level] || 0), // course: chance that is the same every time this level is played
+      shake(n = 2){ if (!calm()) run.shake = Math.max(run.shake, n); }, hold(s){ if (!calm()) run.hold = Math.max(run.hold, s); }, // a jolt of the picture; a breath in which nothing moves
       get W(){ return W; }, get H(){ return Hh; }, get t(){ return run ? run.t : 0; }, get over(){ return !!(run && run.over); },
       get top(){ return Math.ceil(el.querySelector('.mini-top').getBoundingClientRect().bottom / k) + 2; }, // first free row under the bar
       art, put, spr, big: big(), rounds: (H.state().stats || {})['mini:' + run.id] || 0, // how often she has played this one through
@@ -83,15 +98,15 @@
       miss(){ run.streak = 0; }, gap: 0, // gap: a streak also ends after this many seconds
       get streak(){ return run ? run.streak : 0; }, keep(n){ run.best = Math.max(run.best, n); }, // keep: a streak the game counts itself
       giggle(who = pet){ const n = performance.now(); if (root.ZooVoice && n - (called.giggle || 0) > 3500){ called.giggle = n; root.ZooVoice.play(who, 'happy'); } },
-      // [id, from which round on, title, needs another animal]. What is different this time: nothing the first time, then each new thing once it opens, then any of them
-      twist(list, y = 0.42){ const n = api.rounds, open = list.filter(q => n >= q[1] && (!q[3] || H.state().animals.some(a => a.alive && a.id !== pet.id))), pick = Mi.force ? list.find(q => q[0] === Mi.force) : open.find(q => q[1] === n) || open[Math.floor(api.rng() * (open.length + 0.5))]; if (!pick) return ''; api.say(pick[2], W / 2, Hh * y, { size: 13, life: 2.4, banner: true, c: '#c2476f' }); return pick[0]; },
+      // her other animals, in an order of their own each round
+      others(){ const l = H.state().animals.filter(a => a.alive && a.id !== pet.id).map(a => [api.rng(), a]); return l.sort((a, b) => a[0] - b[0]).map(q => q[1]); },
       // another of her animals that drops by, or null when there is nobody else
       guest(){ const l = H.state().animals.filter(a => a.alive && a.id !== pet.id); return l.length ? l[Math.floor(api.rng() * l.length)] : null; },
       state: () => H.state(), name: pet.name || Z.kindName(pet),
       hint(text){ const h = el.querySelector('#miniHint'); if (h.textContent !== text) h.textContent = text; },
       progress(v){ el.querySelector('#miniBar').style.width = Math.round(Math.max(0, Math.min(1, v)) * 100) + '%'; },
       // a sound, at most once every `gap` seconds: a finger scrubbing should not rattle
-      sfx(name, gap = 0.05){ const n = performance.now(); if (n - (called[name] || 0) < gap * 1000) return; called[name] = n; M.sfx(name); },
+      sfx(name, gap = 0.05){ const n = performance.now(); if (n - (called[name] || 0) < gap * 1000) return; called[name] = n; sound(name); },
       // an animal, feet at (x, y). s: whole-number size; frame: 0 to 3 (sprites.js), or left out for breathing and blinking
       animal(g, a, x, y, o = {}){
         const s = o.s || 1, t = run ? run.t : 0, i = a.id || 0;
@@ -112,7 +127,8 @@
       // a pointing hand, until the player has touched the game once
       hand(g, x, y){ if (run.touched) return; const b = Math.sin(run.t * 5) * 2; g.drawImage(keep('hand', HAND), snap(x - 3), snap(y + b)); },
       bubble(g, x, y, w, h){ px(g, '#4a3540', x + 1.5, y - 0.5, w - 3, h + 1); px(g, '#4a3540', x + 0.5, y, w - 1, h); px(g, '#4a3540', x, y + 0.5, w, h - 1); px(g, '#4a3540', x - 0.5, y + 1.5, w + 1, h - 3); px(g, '#fffaf0', x + 1.5, y, w - 3, h); px(g, '#fffaf0', x + 0.5, y + 0.5, w - 1, h - 1); px(g, '#fffaf0', x, y + 1.5, w, h - 3); px(g, '#eadfd0', x + 1.5, y + h - 1, w - 3, 1); },
-      finish(line){ if (!run.over){ run.over = true; run.line = line || ''; end(run); } },
+      // o: {won, stars 0 to 3, score, line, tip}. tip: one thing to try, for a lost round
+      finish(o){ if (run.over) return; run.over = true; const won = !!(o.won || api.gentle), stars = won ? api.gentle ? 1 : Math.max(1, Math.min(3, Math.floor(o.stars || 1))) : 0; run.end = { won, stars, score: Math.max(0, Math.round(o.score || 0)), line: o.line || '', tip: o.tip || '' }; end(run); },
     };
     return api;
   }
@@ -120,6 +136,8 @@
     ['..oo.........', '.owwo........', '.owwo........', '.owwo........', '.owwooo......', '.owwowwooo...', 'oowwowwowwoo.', 'owowwwwwwwwwo', 'owwwwwwwwwwwo', '.owwwwwwwwwwo', '.owwwwwwwwwwo', '..owwwwwwwwo.', '...owwwwwwo..', '...oppppppo..', '....oooooo...'].forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') px(g, ch === 'o' ? '#4a3540' : ch === 'p' ? '#ff9fb5' : '#ffffff', x, y); })); return c; };
 
   // ---------- the page ----------
+  const gentle = () => !!(H && H.state().play && H.state().play.gentle), best = id => Z.playOf(H.state(), id), sum = l => l.reduce((a, b) => a + b, 0);
+  const starRow = n => `<span class="mini-stars" role="img" aria-label="${n} of 3 stars">${[0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}">&#9733;</i>`).join('')}</span>`;
   Mi.add = (id, def) => { games[id] = Object.assign({ id }, def); };
   const ready = () => ORDER.filter(id => games[id] && Z.MINI && Z.MINI.games[id]);
   Mi.active = () => !!el && !el.hidden;
@@ -139,8 +157,9 @@
     addEventListener('keydown', e => {
       if (!Mi.active() || paused()) return;
       if (e.key === 'Escape'){ e.preventDefault(); e.stopImmediatePropagation(); if (el.querySelector('#miniSheet').hidden) Mi.open(chosen); else Mi.close(); return; }
-      if (run && !run.over && run.game && run.game.key && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Enter'].includes(e.key) && e.target.tagName !== 'BUTTON'){ e.preventDefault(); run.touched = true; run.game.key(e.key); }
+      if (run && !run.over && run.game && run.game.key && (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Enter'].includes(e.key) || run.game.keys && run.game.keys.includes(e.key.toLowerCase()) && !e.ctrlKey && !e.metaKey && !e.altKey) && e.target.tagName !== 'BUTTON'){ e.preventDefault(); run.touched = true; run.game.key(e.key.length === 1 ? e.key.toLowerCase() : e.key, e.repeat); }
     }, true);
+    addEventListener('keyup', e => { if (Mi.active() && run && !run.over && run.game && run.game.keyUp) run.game.keyUp(e.key.length === 1 ? e.key.toLowerCase() : e.key); }, true);
     addEventListener('resize', () => { if (Mi.active()) size(); });
     const b = document.createElement('button'); b.type = 'button'; b.className = 'mini-open'; b.id = 'miniOpen'; b.innerHTML = '<i>&#127880;</i><span>Games</span>';
     b.onclick = () => { M.unlock(); M.sfx('open'); H.close(); Mi.open(); };
@@ -178,8 +197,9 @@
     const now = H.now(), today = Z.MINI.cap - (S.mini && S.mini.day === Z.dayOf(now) ? S.mini.hearts : 0);
     const p = sheet(`<div class="head"><h2>Games</h2><button class="x" data-shut aria-label="Close">&times;</button></div>
       <p class="muted" id="miniLeft">${today > 0 ? `Up to ${today} more hearts from games today.` : 'All of today\u2019s game hearts are yours. Playing still makes them happy.'}</p>
+      ${easySwitch()}
       <div class="mini-who" role="group" aria-label="Who plays"><button type="button" data-w="0"><span class="any">?</span><span>Anyone</span></button>${pets.map(a => `<button type="button" data-w="${a.id}"><span data-pic="${a.id}"></span><span>${esc(a.name || Z.kindName(a))}</span></button>`).join('')}</div>
-      <div class="mini-games">${ready().map(id => { const d = games[id]; return `<button type="button" class="mini-card" data-g="${id}"><span data-gpic="${id}"></span><b>${esc(Z.MINI.games[id].name)}</b><span class="with" data-with="${id}"></span><span class="pay">${Z.miniPays(S, id, now) ? '&#10084; ' + Z.miniPays(S, id, now) : 'just for fun'}</span></button>`; }).join('')}</div>`, 'pick');
+      <div class="mini-games">${ready().map(id => { const d = games[id]; return `<button type="button" class="mini-card" data-g="${id}"><span data-gpic="${id}"></span><b>${esc(Z.MINI.games[id].name)}</b><span class="lvl">Level ${best(id).lv} &middot; &#9733; ${sum(best(id).stars)}</span><span class="with" data-with="${id}"></span><span class="pay">${Z.miniPays(S, id, now) ? '&#10084; ' + Z.miniPays(S, id, now) : 'just for fun'}</span></button>`; }).join('')}</div>`, 'pick');
     p.querySelectorAll('[data-pic]').forEach(s => s.replaceWith(pic(pets.find(a => a.id === +s.dataset.pic), 48)));
     p.querySelectorAll('[data-gpic]').forEach(s => { const c = document.createElement('canvas'); Mi.picture(s.dataset.gpic, c); s.replaceWith(c); });
     if (root.ZooPuzzles) root.ZooPuzzles.tabs(p, petId); // puzzles: the second tab, with the word games
@@ -188,8 +208,22 @@
     mark();
     p.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { chosen = +b.dataset.w; M.sfx('tap'); mark(); });
     if (chosen){ const b = p.querySelector(`[data-w="${chosen}"]`), row = b.parentNode; row.scrollLeft = b.offsetLeft - row.clientWidth / 2 + 36; }
-    p.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { M.unlock(); Mi.start(b.dataset.g, chosen); });
+    easyTap(p); p.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { M.unlock(); M.sfx('open'); Mi.lobby(b.dataset.g, chosen); });
     p.querySelector('[data-shut]').onclick = Mi.close;
+  };
+  const easySwitch = () => `<button type="button" class="mini-easy" data-easy role="switch" aria-checked="${gentle()}"><span class="knob"></span><span><b>Easy-going</b><small>${gentle() ? 'No round can be lost. One star each.' : 'Off: rounds can be lost, and up to three stars.'}</small></span></button>`;
+  function easyTap(p, after){ const b = p.querySelector('[data-easy]'); b.onclick = async () => { b.disabled = true; M.sfx('tap'); await ask({ type: 'mini-gentle', on: !gentle() }); if (!b.isConnected) return; b.outerHTML = easySwitch(); easyTap(p, after); if (after) after(); }; }
+  // the card before a round: which level, what is new there and what the stars ask for
+  Mi.lobby = function (id, petId, at){
+    if (!el || !games[id]) return; if (run) M.stop(); stop(); el.hidden = false; document.body.classList.add('mini-on'); el.querySelector('#miniName').textContent = Z.MINI.games[id].name; el.querySelector('#miniHint').textContent = '';
+    const d = games[id], b = best(id), pet = H.state().animals.find(a => a.alive && a.id === petId) || neediest(id); if (!pet) return Mi.open(); let level = Math.max(1, Math.min(b.lv, at || b.lv));
+    const p = sheet(`<div class="head"><h2>${esc(Z.MINI.games[id].name)}</h2><button class="x" data-back aria-label="Back to the games">&times;</button></div><div class="mini-lobby"><div class="face"></div>
+      <div class="mini-lv"><button type="button" class="round" data-d="-1" aria-label="The level before">&#8249;</button><div><b data-lv></b><span data-st></span></div><button type="button" class="round" data-d="1" aria-label="The next level">&#8250;</button></div><p data-news></p><ul data-goals></ul>${easySwitch()}
+      <div class="chips"><button class="btn primary" data-go type="button">Play</button><button class="btn" data-how type="button">How to play</button></div></div>`, 'pick');
+    p.querySelector('.face').appendChild(pic(pet, 96)); const q = s => p.querySelector(s);
+    const show = () => { q('[data-lv]').textContent = 'Level ' + level; q('[data-st]').innerHTML = starRow(b.stars[level - 1] || 0) + (b.best[level - 1] ? ' best ' + b.best[level - 1].toLocaleString('en') : ''); q('[data-news]').textContent = d.news ? d.news(level) : ''; q('[data-goals]').innerHTML = gentle() ? '<li>&#9733; Play it to the end</li>' : (d.goals ? d.goals(level) : []).map((t, i) => `<li>${'&#9733;'.repeat(i + 1)} ${esc(t)}</li>`).join(''); q('[data-d="-1"]').disabled = level <= 1; q('[data-d="1"]').disabled = level >= b.lv; };
+    show(); easyTap(p, show); p.querySelectorAll('[data-d]').forEach(x => x.onclick = () => { level = Math.max(1, Math.min(b.lv, level + +x.dataset.d)); M.sfx('tap'); show(); });
+    q('[data-back]').onclick = () => { M.sfx('close'); Mi.open(chosen); }; q('[data-go]').onclick = () => { M.unlock(); Mi.start(id, pet.id, level); }; q('[data-how]').onclick = () => { if (root.ZooHow) root.ZooHow.show(id, { pet }); };
   };
   Mi.close = function (){ if (!Mi.active()) return; if (run) M.stop(); stop(); el.hidden = true; document.body.classList.remove('mini-on'); M.sfx('close'); H.resume(); };
   function stop(){ cancelAnimationFrame(raf); if (run && run.game && run.game.done) run.game.done(); run = null; if (g) g.clearRect(0, 0, cv.width, cv.height); }
@@ -202,20 +236,21 @@
 
   // ---------- playing ----------
   let starting = false;
-  Mi.start = async function (id, petId){
+  Mi.start = async function (id, petId, at){
     if (!el || !games[id] || starting) return;
     const pet = H.state().animals.find(a => a.alive && a.id === petId) || neediest(id); if (!pet) return Mi.open();
-    if (root.ZooHow && root.ZooHow.first(id)) return root.ZooHow.show(id, { pet, play: () => Mi.start(id, petId) }); // first day: how to play, the first time
+    if (root.ZooHow && root.ZooHow.first(id)) return root.ZooHow.show(id, { pet, play: () => Mi.start(id, petId, at) }); // first day: how to play, the first time
     starting = true; const r = await ask({ type: 'mini-start', game: id, id: pet.id }); starting = false;
     if (!r) return; // the reason is already on screen as a toast
     stop(); el.hidden = false; document.body.classList.add('mini-on');
     el.querySelector('#miniSheet').hidden = true;
-    const def = games[id]; el.querySelector('#miniName').textContent = Z.MINI.games[id].name;
-    const me = run = { id, def, pet, round: r.round, t: 0, began: performance.now(), over: false, bits: [], says: [], streak: 0, best: 0, touched: false, game: null, last: performance.now(), scene: false };
+    const def = games[id]; const lv = best(id).lv, level = Math.max(1, Math.min(lv, at || lv));
+    el.querySelector('#miniName').textContent = Z.MINI.games[id].name + ', level ' + level;
+    const me = run = { id, def, pet, round: r.round, t: 0, began: performance.now(), over: false, level, shake: 0, hold: 0, end: null, bits: [], says: [], streak: 0, best: 0, touched: false, game: null, last: performance.now(), scene: false };
     size();
-    const api = makeApi(H.state().animals.find(a => a.id === pet.id) || pet, r.seed);
+    const api = makeApi(H.state().animals.find(a => a.id === pet.id) || pet, r.seed, level);
     api.progress(0); api.hint(def.blurb);
-    M.stop(); if (def.tune) M.play(def.tune); // silent when the tune is not there
+    me.tune = typeof def.tune === 'function' ? def.tune(level) : def.tune; M.stop(); if (me.tune) M.play(me.tune); // silent when the tune is not there
     me.game = def.make(api);
     if (me.game.resize) me.game.resize();
     cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
@@ -225,37 +260,41 @@
     const dt = Math.min(0.05, (now - run.last) / 1000); run.last = now;
     if (paused()) run.scene = true;
     else {
-      if (run.scene){ run.scene = false; if (!run.over){ M.stop(); if (run.def.tune) M.play(run.def.tune); if (run.game.restart) run.game.restart(); } }
-      run.t += dt;
-      if (run.game.update) run.game.update(dt);
+      if (run.scene){ run.scene = false; if (!run.over){ M.stop(); if (run.tune) M.play(run.tune); if (run.game.restart) run.game.restart(); } }
+      if (run.hold > 0) run.hold -= dt; else { run.t += dt; if (run.game.update) run.game.update(dt); }
+      run.shake = Math.max(0, run.shake - dt * 14);
       g.setTransform(k * dpr, 0, 0, k * dpr, 0, 0); g.imageSmoothingEnabled = false; g.globalAlpha = 1;
-      U = Math.max(1, Math.round(k * dpr / 2)) / (k * dpr); run.game.draw(g); drawBits(dt); drawSays(dt); U = 0.5;
+      U = Math.max(1, Math.round(k * dpr / 2)) / (k * dpr); if (run.shake > 0.3) g.translate(snap(Math.sin(run.last * 0.09) * run.shake), snap(Math.cos(run.last * 0.11) * run.shake)); run.game.draw(g); drawBits(dt); drawSays(dt); U = 0.5;
     }
     raf = requestAnimationFrame(loop);
   }
   // the round is played through: a moment to enjoy it, then the server is told, then the card
   async function end(me){
-    M.sfx('sparkle'); el.querySelector('#miniBar').style.width = '100%';
+    const e = me.end, slip = me.id + me.level; if (e.won) delete slips[slip]; else slips[slip] = (slips[slip] || 0) + 1; sound(e.won ? 'win' : 'lose'); el.querySelector('#miniBar').style.width = '100%';
     await wait(Math.max(1500, Z.MINI.games[me.id].min + 500 - (performance.now() - me.began)));
     if (run !== me) return;
-    let r = await ask({ type: 'mini-end', round: me.round });
+    let r = await ask({ type: 'mini-end', round: me.round, level: me.level, stars: e.stars, score: e.score });
     const mine = () => { const m = H.state().mini; return m && m.open && m.open.round === me.round; };
-    if (!r && run === me && mine()){ await wait(2000); r = await ask({ type: 'mini-end', round: me.round }); } // a dropped connection: once more
+    if (!r && run === me && mine()){ await wait(2000); r = await ask({ type: 'mini-end', round: me.round, level: me.level, stars: e.stars, score: e.score }); } // a dropped connection: once more
     if (run !== me) return;
     const a = H.state().animals.find(x => x.id === me.pet.id) || me.pet, name = esc(a.name || Z.kindName(a)), id = me.id;
-    const p = sheet(`<div class="mini-done"><div class="pic"></div><h2>${esc(me.line || 'Well played!')}</h2>
-      ${r ? `<p class="won">${r.hearts ? `<span class="heart">&#10084;</span> +${r.hearts}` : `${name} loved it`}</p>${me.best > 2 ? `<p class="best">Best streak: ${me.best} in a row</p>` : ''}<p class="muted">${r.bonus ? `${name} is happier now.` : 'You have today\u2019s hearts from this one. It counts again tomorrow.'}</p>` : '<p class="muted">That round could not be saved, so it paid no hearts.</p>'}
-      <div class="chips"><button class="btn primary" data-again type="button">Play again</button><button class="btn" data-more type="button">Other games</button><button class="btn" data-shut type="button">Done</button></div></div>`, 'end');
+    const next = e.won && best(id).lv > me.level, helped = !e.won && !gentle() && (slips[slip] || 0) <= 3;
+    const p = sheet(`<div class="mini-done"><div class="pic"></div><h2>${esc(e.line || (e.won ? 'Well played!' : 'So close!'))}</h2>${starRow(e.stars)}
+      <p class="score">Level ${me.level} &middot; <b>${e.score.toLocaleString('en')}</b>${r && r.record ? ' <em>New best!</em>' : r && r.best > e.score ? ` <small>best ${r.best.toLocaleString('en')}</small>` : ''}</p>
+      ${!e.won ? `<p class="muted">${esc(e.tip || 'Nothing is lost.')}${helped ? ' The next try is a little kinder.' : ''}</p>` : ''}
+      ${r ? `<p class="won">${r.hearts ? `<span class="heart">&#10084;</span> +${r.hearts}` : `${name} loved it`}</p>` : '<p class="muted">That round could not be saved, so it paid no hearts.</p>'}
+      <div class="chips">${next ? '<button class="btn primary" data-next type="button">Next level</button>' : ''}<button class="btn ${next ? '' : 'primary'}" data-again type="button">${e.won ? 'Play again' : 'Try again'}</button><button class="btn" data-more type="button">Other games</button><button class="btn" data-shut type="button">Done</button></div></div>`, 'end');
     p.querySelector('.pic').appendChild(pic(a, 112));
-    if (r) M.sfx('love');
-    if (root.ZooVoice) root.ZooVoice.play(a, 'happy', { wait: 0.4 }); // voices
-    burst(W / 2, Hh / 3, 'heart', 10);
-    p.querySelector('[data-again]').onclick = () => Mi.start(id, me.pet.id);
+    if (e.stars) [0, 1, 2].slice(0, e.stars).forEach(i => setTimeout(() => sound('starup'), 250 + i * 220));
+    if (root.ZooVoice) root.ZooVoice.play(a, e.won ? 'happy' : 'hello', { wait: 0.4 }); // voices
+    if (e.won) burst(W / 2, Hh / 3, 'heart', 10);
+    p.querySelector('[data-again]').onclick = () => Mi.start(id, me.pet.id, me.level);
+    if (next) p.querySelector('[data-next]').onclick = () => Mi.start(id, me.pet.id, me.level + 1);
     p.querySelector('[data-more]').onclick = () => { M.sfx('open'); Mi.open(chosen); };
     p.querySelector('[data-shut]').onclick = Mi.close;
   }
   // for tests: the round that is on, and where a player should touch next, in page pixels (each game's aid())
-  Mi.run = () => run;
+  Mi.run = () => run; Mi._cv = () => cv;
   Mi.aid = () => { const p = run && !run.over && run.game && run.game.aid ? run.game.aid() : null; return p && [p[0] * k, p[1] * k]; };
   root.ZooMini = Mi;
 })(typeof self !== 'undefined' ? self : this);

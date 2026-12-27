@@ -154,7 +154,7 @@
     const line = exam.done ? exam.said : exam.said || (sick ? 'Something is not right. Try the tools, then pick a cure.' : due ? 'Let us have a look at you. Three little checks.' : 'All checked for today. Shiny, warm and well.');
     panel(`${head(noun(a))}
       <div class="th-exam"><div class="th-bench"><span id="thBig"></span>${exam.done || (!sick && !due) ? '<span class="th-got"><span data-ic="sticker"></span></span>' : ''}</div><p class="th-say" role="status">${esc(line)}</p></div>
-      ${exam.done || (!sick && !due) ? `<div class="chips">${exam.done && exam.cured && game() ? '<button class="btn primary" id="thGame">Play Medicine match</button>' : ''}<button class="btn" id="thNext">Who is next?</button><button class="btn" id="thPetBtn">Back to ${noun(a)}</button></div>`
+      ${exam.done || (!sick && !due) ? `<div class="chips">${exam.done && exam.cured && game() ? '<button class="btn primary" id="thGame">Play The little clinic</button>' : ''}<button class="btn" id="thNext">Who is next?</button><button class="btn" id="thPetBtn">Back to ${noun(a)}</button></div>`
         : `<div class="th-tools">${tools.map(k => `<button data-tool="${k}" class="${f[k] ? 'on' : ''}"><span data-ic="${k}"></span><b>${DOTS[k]}</b></button>`).join('')}</div>
         ${n ? `<ul class="th-clues">${tools.filter(k => f[k]).map(k => `<li>${esc(f[k])}</li>`).join('')}</ul>` : ''}
         ${sick ? (n ? `<h3>What will help?</h3><div class="th-cures">${H.CURES.map(c => `<button data-cure="${c.id}"><span data-ic="${c.id}"></span><span>${esc(c.name)}</span></button>`).join('')}</div>` : '')

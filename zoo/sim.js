@@ -320,6 +320,7 @@
     HB.upgrade(s); // house: the one room becomes room 1 of a house
     if (!s.puz || typeof s.puz !== 'object' || Array.isArray(s.puz)) s.puz = { day: -1, hearts: 0, best: {} }; // puzzles: the day's hearts from word games and puzzles
     if (!s.words || typeof s.words !== 'object' || Array.isArray(s.words)) s.words = {}; // word games: server/zoo-words.js
+    if (!s.play || typeof s.play !== 'object' || !s.play.games) s.play = playNew(); // levels, stars and best scores of the animal games
     if (!s.puzzles || typeof s.puzzles !== 'object' || Array.isArray(s.puzzles)) s.puzzles = { n: 0, on: {}, got: {}, days: {}, pics: [], row: 0, last: -1 }; // little puzzles: zoo/puz-make.js
     if (!s.first || typeof s.first !== 'object') s.first = { on: false, met: [], seen: {} }; // first day: a zoo from before it has every button already
     if (Tale) Tale.upgrade(s); // monkey: its side story
@@ -987,8 +988,8 @@
   // a finished round pays the same small amount, a round pays once, not before `min` has passed, and only so much a day.
   // does: the ordinary kind of care the game stands for, given by the ordinary rules (and only when it is needed).
   const MINI = { hearts: 5, rounds: 3, cap: 40, joy: 5, stale: 2 * HOUR, games: {
-    bath: { name: 'Bath time', min: 8000, does: 'bathe' }, dinner: { name: 'Dinner time', min: 10000, does: 'feed' }, fetch: { name: 'Fetch', min: 10000, does: 'play' },
-    medicine: { name: 'Medicine match', min: 8000, does: 'medicine' }, lullaby: { name: 'Lullaby', min: 12000, does: 'cuddle' }, hide: { name: 'Hide and seek', min: 4000, does: 'play' },
+    bath: { name: 'Bubble bath', min: 8000, does: 'bathe' }, dinner: { name: 'Kitchen rush', min: 10000, does: 'feed' }, fetch: { name: 'Fetch golf', min: 10000, does: 'play' },
+    medicine: { name: 'The little clinic', min: 8000, does: 'medicine' }, lullaby: { name: 'Starlight lullaby', min: 12000, does: 'cuddle' }, hide: { name: 'Hide and sneak', min: 4000, does: 'play' },
   } };
   const isGame = g => typeof g === 'string' && Object.prototype.hasOwnProperty.call(MINI.games, g);
   // saves from before the games have no s.mini: it starts empty, and the day's part starts over each site day
@@ -1001,6 +1002,19 @@
   function miniPays(s, game, at){
     const m = s.mini && s.mini.day === dayOf(at) ? s.mini : { paid: {}, hearts: 0 };
     return !isGame(game) || (m.paid[game] || 0) >= MINI.rounds ? 0 : clamp(MINI.cap - m.hearts, 0, MINI.hearts);
+  }
+  // How good she has become (s.play): for each game the level that is open, stars and best score by level. The page's word is
+  // taken for these, since they pay nothing: hearts never look at them, and a lost round pays like a won one.
+  const PLAY = { levels: 99, score: 999999 };
+  const playNew = () => ({ gentle: false, games: {} });
+  function playOf(s, game){ const p = s.play && s.play.games && s.play.games[game]; return p ? { lv: p.lv, stars: p.stars.slice(), best: p.best.slice() } : { lv: 1, stars: [], best: [] }; }
+  function playKept(s, game, a){
+    if (!isInt(a.level, 1, PLAY.levels) || !isInt(a.stars, 0, 3) || !isInt(a.score, 0, PLAY.score)) return {};
+    const p = playOf(s, game); if (a.level > p.lv) return {};
+    const i = a.level - 1, was = p.best[i] || 0, opened = a.stars > 0 && a.level === p.lv && p.lv < PLAY.levels;
+    while (p.stars.length <= i){ p.stars.push(0); p.best.push(0); }
+    p.stars[i] = Math.max(p.stars[i], a.stars); p.best[i] = Math.max(was, a.score); if (opened) p.lv++;
+    if (!s.play) s.play = playNew(); s.play.games[game] = p; return { best: p.best[i], record: a.score > was && was > 0, opened };
   }
   function mini(s, a, at, opts){
     const m = miniOf(s, at);
@@ -1026,8 +1040,10 @@
       if (o.game === 'lullaby') liv.doze(s, x, at); // living: sung to sleep
       if (pays){ m.paid[o.game] = (m.paid[o.game] || 0) + 1; m.hearts += pays; s.hearts += pays; }
       count(s, 'mini'); count(s, 'mini:' + o.game);
-      return okay({ said: 'love', hearts: s.hearts - before, bonus: pays, cared, game: o.game, pet: o.id });
+      const kept = playKept(s, o.game, a);
+      return okay({ said: 'love', hearts: s.hearts - before, bonus: pays, cared, game: o.game, pet: o.id, ...kept });
     }
+    if (a.type === 'mini-gentle'){ if (typeof a.on !== 'boolean') return fail('That did not make sense.'); if (!s.play) s.play = playNew(); s.play.gentle = a.on; return okay(); }
     return fail('That did not make sense.');
   }
   // ---------- END minigames ----------
@@ -1102,7 +1118,7 @@
   // Who sees what of a saved zoo. 'visit': shown to a visitor; anything else stays private, a field nobody has thought about
   // included. test/zoo-together.test.js fails when a new zoo has a field that is missing here.
   const SAVE_FIELDS = { v: 'visit', created: 'visit', last: 'visit', animals: 'visit', eggs: 'visit', decor: 'visit', outdoor: 'visit', bonds: 'visit',
-    keeper: 'own', hearts: 'own', nextId: 'own', memorial: 'own', homes: 'own', story: 'own', stats: 'own', gift: 'own', streak: 'own', rescue: 'own', events: 'own', log: 'own', coats: 'own', mini: 'own', letters: 'own', post: 'own', places: 'own', fest: 'own', fests: 'own', asks: 'own', things: 'own', first: 'own', world: 'own', home: 'visit', puz: 'own', puzzles: 'own', words: 'own' };
+    keeper: 'own', hearts: 'own', nextId: 'own', memorial: 'own', homes: 'own', story: 'own', stats: 'own', gift: 'own', streak: 'own', rescue: 'own', events: 'own', log: 'own', coats: 'own', mini: 'own', play: 'own', letters: 'own', post: 'own', places: 'own', fest: 'own', fests: 'own', asks: 'own', things: 'own', first: 'own', world: 'own', home: 'visit', puz: 'own', puzzles: 'own', words: 'own' };
   const PET_FIELDS = { id: 'look', sp: 'look', genes: 'look', name: 'look', stage: 'look', nature: 'visit', where: 'visit', born: 'visit', food: 'visit', joy: 'visit', clean: 'visit', health: 'visit', sick: 'visit', alive: 'visit', nap: 'visit', bed: 'visit',
     xp: 'own', cuddled: 'own', paired: 'own', parents: 'own', boom: 'own', rest: 'own', care: 'own', ill: 'own', snug: 'own', guard: 'own', exam: 'own', mem: 'own' }; // look: also kept in a photo
   SAVE_FIELDS.talk = 'own'; // talk
@@ -1201,7 +1217,7 @@
   return { HOUR, DAY, dayOf, rng, hash, SPECIES, BY_SP, STARTERS, STAGES, FOODS, DECOR, BY_DECOR, WALLS, FLOORS, ROOM, ARCS, GROW, EGG_TIME, PAIR_REST, MAX_ANIMALS,
     MORPHS, BY_MORPH, NATURES, BY_NATURE, natureOf, lineOf, swims: lovesWater, upgrade,
     newState, tick, act, rescueBoard, storyView, kindName, hybridName, hybridGenes, speciesGenes, likesOf, mood, fits, valid, stepDone,
-    MINI, miniPays, PUZ, puzLeft, puzPay, Things, waiting, untouched,
+    MINI, miniPays, PLAY, playOf, PUZ, puzLeft, puzPay, Things, waiting, untouched,
     PEOPLE, SPOTS, DRIFTS, VISITORS, FAMILIES, REPLIES, letterText, huntView, tourView,
     LV, living: liv, HB, TK, talk,
     GIFT, PHOTO, SAVE_FIELDS, PET_FIELDS, cleanText, thing, canGive, spare, visitView, snap, photoState, World, Tale };
