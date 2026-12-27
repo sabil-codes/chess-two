@@ -89,7 +89,8 @@
         g.restore();
         for (const m of mud){ // brown blots that shrink and fade
           if (m.d <= 0) continue; const [x, y] = at(m), z = 0.55 + m.d * 0.45; g.globalAlpha = 0.45 + m.d * 0.55;
-          for (const [c, o, q] of [['#6f4a30', 0.25, 1], ['#8a6040', 0, 0.94], ['#a87a55', -0.3, 0.5]]) for (const [dx, dy, r] of [[0, 0, 1], ...m.bits]){ g.fillStyle = c; g.beginPath(); g.ellipse(x + (dx * z * q + o) * s, y + (dy * z * q + o) * s, m.r * (r === 1 ? 1 : r * 0.75) * z * q * s, m.r * (r === 1 ? 0.92 : r * 0.7) * z * q * s, 0, 0, 7); g.fill(); }
+          // in dots as small as the animal's own, so it looks stuck on
+          const q = s / 2; for (let j = -8; j <= 8; j++) for (let i = -8; i <= 8; i++){ const v = blot(m, i / 2, j / 2, z); if (v) px(g, v, Math.round(x / q + i - 0.5) * q, Math.round(y / q + j - 0.5) * q, q, q); }
           g.globalAlpha = 1;
         }
         for (const f of foam){ const r = Math.min(f.r, f.t * 20); disc(g, '#dcecf5', f.x + 1, f.y + 1, r); disc(g, '#ffffff', f.x, f.y, r); }

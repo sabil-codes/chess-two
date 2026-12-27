@@ -6,7 +6,7 @@
 //   ZooAlbum.menu()  .kinds()      the two panels
 (function (root){
   'use strict';
-  const B = {}, Z = root.ZooSim, D = root.ZooHD, H = root.ZooHDParts, M = root.ZooMusic; let G = null, live = null; // live: {id, el, stage}: the big picture stays the same element while the card is written anew
+  const B = {}, Z = root.ZooSim, D = root.ZooHD, H = root.ZooHDParts, M = { sfx: k => root.ZooMusic && root.ZooMusic.sfx(k) }; let G = null, live = null; // live: {id, el, stage}: the big picture stays the same element while the card is written anew
   const S = () => G.state(), esc = s => G.esc(s), nameOf = a => a.name || Z.kindName(a), wide = () => root.innerWidth >= 700 && root.innerHeight > 560, big = () => root.innerHeight < 560 ? 150 : wide() ? 270 : Math.min(236, Math.round(root.innerHeight * 0.29));
   const asleep = a => { const L = root.ZooLivingView && root.ZooLivingView.live; return (a.nap || 0) > G.now() || !!(L && !G.away() && L.asleep(a.id)); };
   B.attach = t => { G = t; };
