@@ -7,7 +7,7 @@
 //   ZooHD.draw(g, genes, stage, x, y, size, opts)      paints it with the middle of the feet at x, y (sizes as in g)
 //   ZooHD.sprite(genes, stage, frame, wilt, px)        stands in for ZooArt.animal: the same frames, the same square
 //   ZooHD.portrait(genes, stage, size, opts)           an element that breathes, blinks and reacts to a tap (hd-live.js)
-// mood: happy, sleepy, sad, hungry, sick, excited, shy, love (and asleep, giggle). pose: front, side (walking, faces right;
+// mood: any of ZooHDParts.MOODS (hd-parts.js, hd-face.js): happy, sad, angry, curious, scared, tired and forty more. pose: front, side (walking, faces right;
 // frame 0 to 7 is one step), curl (asleep on the ground). The square is 100 by 100: feet at y 93, the middle at x 50.
 (function (root){
   'use strict';
@@ -218,7 +218,7 @@
     if (genes.sp === 'redpanda') R.limb = C.belly;
     const big = o.big !== false; g.save(); g.lineJoin = 'round';
     g.translate(50 + R.dx, G); g.scale(R.k, R.k); g.translate(-50, -G);
-    if (walk){ h.y -= bob; b.y -= bob * 0.7; } if (o.wilt){ h.y += 3; } if (m.dn && plan !== 'whale' && !o.still) h.y += h.ry * m.dn * (plan === 'teddy' || plan === 'cat' || plan === 'bird' && !R.wader ? 1 : 1.25); if (m.fw && h.turn) h.x += h.rx * m.fw; // feelings: the head hangs, or is held high if (o.breath) h.y += 100 / g.N / R.k; // breathing in: the head goes down by one dot
+    if (walk){ h.y -= bob; b.y -= bob * 0.7; } if (o.wilt){ h.y += 3; } if (m.dn && plan !== 'whale' && !o.still) h.y += h.ry * m.dn * (R.long || R.wader ? 2.2 : plan === 'teddy' || plan === 'cat' || plan === 'bird' ? 1 : 1.25); if (m.fw && h.turn) h.x += h.rx * m.fw; // feelings: the head hangs, or is held high if (o.breath) h.y += 100 / g.N / R.k; // breathing in: the head goes down by one dot
     const wool = mark === 'wool' || mark === 'fleece', fl = R.fluff ? 1 : 0;
     const bodySpikes = wool ? [{ a: 0, b: TAU, n: Math.round((b.rx + b.ry) * 0.42), amp: 0 }] : fl ? [{ a: 0, b: TAU, n: 24, amp: 0.13, even: 1, lean: 1 }] : null;
     const cloud = (cx, cy, rx, ry, n) => { const p = new Path2D(), q = []; for (let i = 0; i <= n; i++){ const a = i / n * TAU - PI / 2; q.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]); } p.moveTo(...q[0]); for (let i = 0; i < n; i++){ const a = q[i], c = q[i + 1], mx = (a[0] + c[0]) / 2, my = (a[1] + c[1]) / 2, d = Math.hypot(c[0] - a[0], c[1] - a[1]) * 0.62, l = Math.hypot(mx - cx, my - cy) || 1; p.bezierCurveTo(a[0] + (a[0] - cx) / l * d * 0.8, a[1] + (a[1] - cy) / l * d * 0.8, c[0] + (c[0] - cx) / l * d * 0.8, c[1] + (c[1] - cy) / l * d * 0.8, c[0], c[1]); } p.closePath(); return p; };
@@ -332,7 +332,8 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
       for (const q of legs){ const tuck = R.wader && st === 2 && q.s > 0 && !walk, x0 = b.x + q.s * b.rx * (R.wader ? 0.16 : 0.42), y0 = b.y + b.ry * 0.7; if (tuck){ H.tube(g, [[x0, y0], [x0 + 6, y0 + 9], [x0 - 4, y0 + 12]], 2.4, col); continue; } H.tube(g, [[x0, y0], [(x0 + q.x) / 2 + (R.wader ? -1 : 0), (y0 + q.y) / 2], [q.x, q.y - 1]], R.wader ? 2.6 : [4, 3.2, 4.2][st], col); if (R.wader) H.ball(g, (x0 + q.x) / 2 - 0.5, (y0 + q.y) / 2, 1.9, 1.9, col, { line: false }); const f = [6.4, 6.6, 7.4][st] * (R.wader ? 0.66 : 1); foot(g, q.x + (walk ? 1.4 : q.s * 0.8), q.y + 0.6, f, 2.9, { ...C, beak: col }, genes, { web: 1 }); }
       if (R.wader || R.neck){ // a tucked round body on one leg
         const p = H.poly([[b.x - b.rx * 1.25, b.y - b.ry * 0.1, st === 2 ? 1 : 0], [b.x - b.rx * 0.6, b.y - b.ry * 0.95], [b.x + b.rx * 0.4, b.y - b.ry * 1.05], [b.x + b.rx * 1.1, b.y - b.ry * 0.1], [b.x + b.rx * 0.5, b.y + b.ry * 1.05], [b.x - b.rx * 0.6, b.y + b.ry * 0.9]], true); H.fill(g, p, C.fur, { x: b.x, y: b.y, r: b.rx }); coatOnBody(g, p, b, genes, C, st, true);
-        for (let i = 0; i < 3; i++){ const y = b.y - b.ry * 0.25 + i * b.ry * 0.3; H.fill(g, H.poly([[b.x + b.rx * (0.4 - i * 0.1), y - b.ry * 0.25], [b.x + b.rx * 0.3, y + b.ry * 0.3], [b.x - b.rx * (0.7 - i * 0.08), y + b.ry * 0.36], [b.x - b.rx * (1.0 - i * 0.16), y + b.ry * 0.1], [b.x - b.rx * 0.3, y - b.ry * 0.34]], true), i === 2 ? C.gill : C.fur, { x: b.x, y, r: b.rx * 0.9 }, { lw: 0.9, line: C.fur.shade }); }
+        const raised = /up|cheeks|hips|wave/.test(arms0); if (raised){ const X = b.x + b.rx * 0.25, Y = b.y - b.ry * 0.2, k = arms0 === 'hips' ? 0.62 : 1; for (let i = 0; i < 3; i++) H.fill(g, H.poly([[X, Y + 3], [X - b.rx * (0.5 + i * 0.26), Y - b.ry * (2.1 - i * 0.55) * k, 1], [X - b.rx * (0.95 + i * 0.12), Y - b.ry * (1.5 - i * 0.5) * k], [X - b.rx * 0.7, Y + b.ry * 0.45]], true), i === 2 ? C.gill : C.fur, { x: X - b.rx * 0.5, y: Y - b.ry * 0.6, r: b.rx }, { lw: 0.9, line: C.fur.shade }); } // a wing thrown up
+        for (let i = raised ? 2 : 0; i < 3; i++){ const y = b.y - b.ry * 0.25 + i * b.ry * 0.3; H.fill(g, H.poly([[b.x + b.rx * (0.4 - i * 0.1), y - b.ry * 0.25], [b.x + b.rx * 0.3, y + b.ry * 0.3], [b.x - b.rx * (0.7 - i * 0.08), y + b.ry * 0.36], [b.x - b.rx * (1.0 - i * 0.16), y + b.ry * 0.1], [b.x - b.rx * 0.3, y - b.ry * 0.34]], true), i === 2 ? C.gill : C.fur, { x: b.x, y, r: b.rx * 0.9 }, { lw: 0.9, line: C.fur.shade }); }
         const nx = b.x + b.rx * 0.74, ny = b.y - b.ry * 0.2, w = R.neck; if (st) H.tube(g, [[nx - 2, ny + 3], [nx + 13, ny - 6], [nx - 11, mix(ny, h.y, 0.62)], [h.x - 1, h.y + 2]], w, C.fur, { fade: 0.3 }); return;
       }
       const p = bodyPath(b, { cheek: 0.14 }); H.fill(g, p, C.fur, { x: b.x, y: b.y, r: b.ry }); coatOnBody(g, p, b, genes, C, st, false);
@@ -468,7 +469,7 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
     if (was) g.imageSmoothingEnabled = true;
   };
   // the mood on its face, from its state in the zoo: {mood, wilt, mud}
-  D.moodOf = function (a, asleep){ const m = root.ZooSim.mood(a), wilt = m === 'wilting'; return { wilt, mud: m === 'dirty' || a.clean < 25, mood: asleep && !wilt ? 'asleep' : { hungry: 'hungry', sad: 'sad', sulky: 'sulky', sick: 'sick', wilting: 'sick', dirty: 'shy' }[m] || 'happy' }; };
+  D.moodOf = function (a, asleep){ const m = root.ZooSim.mood(a), wilt = m === 'wilting'; return { wilt, mud: m === 'dirty' || a.clean < 25, mood: asleep && !wilt ? 'asleep' : wilt ? 'sick' : root.ZooFeel ? root.ZooFeel.face(a) : { hungry: 'hungry', sad: 'sad', sulky: 'sulky', sick: 'sick', wilting: 'sick', dirty: 'shy' }[m] || 'happy' }; };
   // a picture for a panel: an element of its own, `size` CSS px across
   D.pic = function (genes, stage, size, o = {}){ const s = D.canvas(genes, stage, size, o), c = document.createElement('canvas'); c.width = c.height = s.width; c.getContext('2d').drawImage(s, 0, 0); c.className = 'hdpic'; c.style.imageRendering = 'pixelated'; c.style.width = c.style.height = s.width / dpr() + 'px'; return c; };
   // for the places where the animals live: like canvas, but only a few new pictures are made in one frame. When there is no

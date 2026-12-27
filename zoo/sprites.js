@@ -406,7 +406,7 @@
 
   // hd: the picture to show. The smooth one (zoo/hd.js) when it is there: a square that stands in for the 32 by 32 one, px dots
   // across. Paint it with put, which does not mind how the context is set
-  S.look = (genes, stage, frame = 0, wilt = false, px = 256) => root.ZooHD ? root.ZooHD.sprite(genes, stage, frame, wilt, px) : S.animal(genes, stage, frame, wilt);
+  S.look = (genes, stage, frame = 0, wilt = false, px = 256, mood) => root.ZooHD ? root.ZooHD.sprite(genes, stage, frame, wilt, px, mood) : S.animal(genes, stage, frame, wilt);
   S.put = (g, img, x, y, w, h = w) => img.hd ? root.ZooHD.put(g, img, x, y, w, h) : g.drawImage(img, x, y, w, h);
 
   // ---------- the keeper ----------

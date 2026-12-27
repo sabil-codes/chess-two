@@ -16,7 +16,7 @@ const zoo = () => { const s = Z.newState(T0, 'Sunny'); Z.tick(s, T0); for (const
 const say = (s, id, text, t = s.last) => Z.act(s, { type: 'talk', id, say: text }, t), ask = (s, id, k, t = s.last) => Z.act(s, { type: 'talk', id, ask: k }, t);
 
 test('every feeling and every personality has its lines: kind, plain, short, with nothing left to fill in', () => {
-  const moods = new Set(['happy', 'sleepy', 'sad', 'hungry', 'sick', 'excited', 'shy', 'love', 'worried', 'calm']), all = [], babies = [];
+  const moods = new Set(['happy', 'sleepy', 'sad', 'hungry', 'sick', 'excited', 'shy', 'love', 'worried', 'calm', ...Object.keys(Z.FE.MOODS)]), all = [], babies = [];
   for (const [id, f] of Object.entries(W.FEELINGS)){
     assert.ok(moods.has(f.mood) && f.word, id); assert.ok(f.any.length >= 2 && f.baby.length >= 2, id); all.push(...f.any); babies.push(...f.baby);
     for (const n of Z.NATURES){ assert.equal(typeof f[n.id], 'string', id + ' for ' + n.id); all.push(f[n.id]); }

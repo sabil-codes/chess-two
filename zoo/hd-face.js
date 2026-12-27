@@ -221,7 +221,7 @@
     if (kept[k]) return kept[k]; const { c, a, d } = MARKS[k], w = Math.max(...a.map(r => r.length)) + 2, l = a.length + 2, e = document.createElement('canvas'), g = e.getContext('2d'); e.width = w; e.height = l;
     const on = (x, y) => a[y] && a[y][x] && a[y][x] !== '.'; for (let y = -1; y < l; y++) for (let x = -1; x < w; x++) if (!on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1))){ g.fillStyle = '#fffdf6'; g.fillRect(x + 1, y + 1, 1, 1); }
     a.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] !== '.'){ g.fillStyle = r[x] === '+' ? c[1] : r[x] === '-' ? d || c[0] : c[0]; g.fillRect(x + 1, y + 1, 1, 1); } });
-    return kept[k] = e;
+    e.hd = true; return kept[k] = e; // hd: drawn as it is, never redrawn finer (zoo/crisp.js)
   };
   // the same, set into a still picture of an animal: on the free side of the head
   H.mark = function (g, k, h, genes){

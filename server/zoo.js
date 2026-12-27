@@ -56,7 +56,7 @@ const FILES = {
   'living.js': JS,
   'build-rules.js': JS, // house
   'talk-words.js': JS, // talk
-  'talk.js': JS,
+  'feel.js': JS, 'feel-view.js': JS, 'feel.css': 'text/css; charset=utf-8', 'talk.js': JS,
   'talk-ear.js': JS,
   'talk-roses.js': JS,
   'talk-ui.js': JS,

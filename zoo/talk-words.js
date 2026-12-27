@@ -86,6 +86,55 @@
       any: ['I do not feel so well. Some medicine might help.', 'I am a bit wobbly today. Will you look after me?'], baby: ['Not feel good.', 'Achoo. Help?'],
       shy: 'I feel a bit poorly. I did not want to make a fuss.', greedy: 'I left half my lunch. I think I need the medicine.', sleepy: 'I am tired, but not the good kind.',
       showoff: 'The star needs a day off, and a spoon of medicine.', clingy: 'I feel poorly. Will you stay while I take my medicine?', brave: 'I will take my medicine. I will not even make a face.' },
+    // feelings (zoo/feel.js): more of what can go on in a small animal
+    worried: { word: 'worried', mood: 'worried',
+      any: ['I keep thinking about a friend of mine. I hope the day is kind to them.', 'My ears are full of what if.'], baby: ['Uh oh. Uh oh.', 'Is it okay?'],
+      shy: 'I worry quietly. You would not have noticed. You noticed.', greedy: 'I am so worried that I only had two breakfasts.', sleepy: 'I closed my eyes, and the worry was in there too.',
+      showoff: 'Even the star of the show worries backstage.', clingy: 'Hold my paw? It helps with the thinking.', brave: 'I am keeping watch over everybody. It is a lot of everybody.' },
+    scared: { word: 'scared', mood: 'scared',
+      any: ['Something rustled. It might have been me.', 'I would like the light on, please. All of the lights.'], baby: ['Eep! Hold me?', 'Big dark. Small me.'],
+      shy: 'I am behind you. Please stay in front of me.', greedy: 'I heard a noise. If it is a snack, it should say so.', sleepy: 'I cannot sleep. The shadows have elbows.',
+      showoff: 'That was not a squeal. That was singing.', clingy: 'May I hold on to your sleeve until morning?', brave: 'It was one moth. But it was a large moth.' },
+    jealous: { word: 'jealous', mood: 'jealous',
+      any: ['I saw you playing. It looked fun. I was only passing by, eleven times.', 'I can also do a trick. I am just saying.'], baby: ['Me too! Me too!', 'My turn?'],
+      shy: 'I am not jealous. I am standing here with feelings.', greedy: 'That was a big cuddle. Was there any over?', sleepy: 'I watched all of it with one eye open.',
+      showoff: 'The clapping went the wrong way. I am over here.', clingy: 'You have two arms. I have noticed that there are two.', brave: 'I will be brave about it. After my turn.' },
+    guilty: { word: 'guilty', mood: 'guilty',
+      any: ['If something is missing, I would like to say that it was very tasty.', 'I may have done a thing. It is a small thing. It was a vase.'], baby: ['Oops. Sorry.', 'Was not me. Was me.'],
+      shy: 'I said sorry to the flower. I stepped on it a little.', greedy: 'There were seven biscuits. Now there is a plate.', sleepy: 'I was on guard, and I closed my eyes. For four hours.',
+      showoff: 'I took a bow for something the duck did.', clingy: 'I kept your glove. It smells like you. You may have it back.', brave: 'I will own up. It was me. What was it?' },
+    bored: { word: 'bored', mood: 'bored',
+      any: ['I have counted the fence. It is still a fence.', 'Something should happen. Anything. A duck in a hat.'], baby: ['Do a thing?', 'Again? What next?'],
+      shy: 'It is very quiet. Even for me.', greedy: 'I ate because there was nothing else to do. Now there is nothing to eat.', sleepy: 'I am too bored to nap. This is new.',
+      showoff: 'I did a cartwheel, and the grass did not even look up.', clingy: 'Shall we do nothing together? It is better with two.', brave: 'There is not one single dragon here. I asked.' },
+    embarrassed: { word: 'embarrassed', mood: 'embarrassed',
+      any: ['You did not see that. Please say that you did not see that.', 'My face is warm. It is the sun. It is a very local sun.'], baby: ['Oopsie. Hide me.', 'No look!'],
+      shy: 'Somebody looked at me, and I walked into a tree.', greedy: 'My tummy made a noise during the quiet part.', sleepy: 'I snored so loudly that I woke up and said sorry.',
+      showoff: 'The flip was meant to end like that. On my face.', clingy: 'I waved at you, and it was a coat.', brave: 'I shouted at a scarecrow. He was very polite about it.' },
+    confused: { word: 'confused', mood: 'confused',
+      any: ['I had a thought, and it went the other way.', 'If I am here, then who is that in the pond?'], baby: ['Huh?', 'Where did it go?'],
+      shy: 'I have a question. It is all right. I will keep it.', greedy: 'You can eat a doughnut, but not the hole. I need to sit down.', sleepy: 'I woke up, and it was still today.',
+      showoff: 'I know exactly what is going on. Tell me anyway.', clingy: 'You went out, and then you came in. Which one is it?', brave: 'I followed my own footprints. I have nearly caught me.' },
+    missing: { word: 'missing somebody', mood: 'crying',
+      any: ['Somebody I love is somewhere else now. I keep a place warm for them.', 'I miss a friend today. It is a big, soft kind of ache.'], baby: ['Where friend?', 'Miss them.'],
+      shy: 'My eyes are a bit leaky. It is only a small leak.', greedy: 'I saved half a berry for a friend. I will keep it a bit longer.', sleepy: 'I dreamed that everybody was here.',
+      showoff: 'My best trick was for two.', clingy: 'Can we remember them together?', brave: 'Brave ones get leaky eyes too. They only stand up straight for it.' },
+    cold: { word: 'cold', mood: 'cold',
+      any: ['My teeth are playing a little tune.', 'I can see my own breath. It is getting away.'], baby: ['Brrr! Up, please?', 'Cold toes!'],
+      shy: 'I am a bit chilly. I did not want to bother the sun.', greedy: 'Soup. I am thinking about soup.', sleepy: 'I would like to be a bear, and wake up in spring.',
+      showoff: 'I am not shivering. This is choreography.', clingy: 'You look warm. May I stand inside your coat?', brave: 'I am not cold. My knees are applauding.' },
+    hot: { word: 'too warm', mood: 'hot',
+      any: ['I am wearing a fur coat, and it has no buttons.', 'I have found some shade. It is the size of my nose.'], baby: ['Hot hot hot.', 'Splash? Please?'],
+      shy: 'I am a puddle. Please step around me.', greedy: 'I licked an ice cube. We are very close now.', sleepy: 'It is too warm to nap, and too warm not to.',
+      showoff: 'I am simply glowing.', clingy: 'I want a hug, but maybe from a cool distance.', brave: 'I stared at the sun. The sun won.' },
+    relieved: { word: 'relieved', mood: 'relieved',
+      any: ['Phew. I had been holding my breath since breakfast.', 'It is all fine now. I checked, and then I checked again.'], baby: ['Phew!', 'All okay now.'],
+      shy: 'It is over, and I only hid for half of it.', greedy: 'I feel light. As if I had skipped lunch. I did not.', sleepy: 'Now I can go back to not worrying, lying down.',
+      showoff: 'I was never in doubt. I was a little in doubt.', clingy: 'You stayed. That was the good part.', brave: 'We made it. Mostly you. Partly me.' },
+    hopeful: { word: 'hopeful', mood: 'hopeful',
+      any: ['I have a wish. I am holding it very carefully.', 'I think something nice is on its way. I can nearly smell it.'], baby: ['Maybe? Maybe!', 'Wish wish wish.'],
+      shy: 'I hope for something. It is small. I wrote it on a leaf.', greedy: 'I heard a spoon. Spoons are never by accident.', sleepy: 'Tomorrow will be lovely. I will sleep until it is here.',
+      showoff: 'Any moment now, somebody will ask me to dance.', clingy: 'Perhaps you will stay all afternoon. I made room.', brave: 'I hope there is a mountain. A small one, to start.' },
   };
   // why it feels that way: said after the feeling's name on the animal's page, and told to the model
   const WHY = { jumpy: 'it is probably nothing', owing: 'there is something to pay back', itchy: 'old habits are loud today', mending: 'every day is a little easier', sick: 'there is a sniffle to look after', hungry: 'it is time for something to eat', dirty: 'there is mud in all the wrong places', sad: 'a game or a cuddle would be nice', teen: 'being a teen is a lot',
@@ -93,7 +142,7 @@
     friend: '{friend} is close by', rain: 'rain sounds nice from in here', wet: 'the rain is tickling my nose', snow: 'there is snow to look at', petals: 'the air is full of petals', leaves: 'the leaves are falling', home: 'I have {v}', well: 'everything is just right', self: 'that is how I am' };
 
   // what a line about one of these has to be about, whoever words it: a need must be heard
-  const ABOUT = { hungry: ['hungry', 'tummy', 'eat', 'food', 'lunch', 'snack', 'yum', 'dinner'], poorly: ['poorly', 'medicine', 'well', 'wobbly', 'sniffle', 'tired', 'better', 'achoo', 'sick'], messy: ['mud', 'bath', 'sticky', 'dirty', 'wash', 'clean', 'puddle'], lonely: ['company', 'play', 'cuddle', 'sit', 'together', 'hug', 'quiet', 'paws'], grumpy: ['grump', 'grumbl', 'cross', 'mood', 'hmph', 'annoy'], sleepy: ['sleep', 'nap', 'eyes', 'yawn', 'doze', 'dream', 'bed', 'rest', 'tired'] };
+  const ABOUT = { hungry: ['hungry', 'tummy', 'eat', 'food', 'lunch', 'snack', 'yum', 'dinner'], poorly: ['poorly', 'medicine', 'well', 'wobbly', 'sniffle', 'tired', 'better', 'achoo', 'sick'], messy: ['mud', 'bath', 'sticky', 'dirty', 'wash', 'clean', 'puddle'], lonely: ['company', 'play', 'cuddle', 'sit', 'together', 'hug', 'quiet', 'paws'], grumpy: ['grump', 'grumbl', 'cross', 'mood', 'hmph', 'annoy'], worried: ['worr', 'think'], scared: ['scar', 'dark', 'noise', 'eep'], cold: ['cold', 'brr', 'chill', 'warm'], hot: ['hot', 'warm', 'shade', 'sun'], sleepy: ['sleep', 'nap', 'eyes', 'yawn', 'doze', 'dream', 'bed', 'rest', 'tired'] };
 
   // memories. Each line may be said word for word: it is true whenever that memory exists.
   const MEMORY = {

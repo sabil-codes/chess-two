@@ -15,6 +15,7 @@
   const HB = typeof module === 'object' && module.exports ? require('./build-rules.js') : self.ZooRooms; // house: rooms, doors, paint, furniture, the outside (zoo/build-rules.js)
   const Tale = typeof module === 'object' && module.exports ? require('./monkey.js') : self.ZooTale || null; // monkey: its side story (zoo/monkey.js). A page without that file simply has no story
   const TK = typeof module === 'object' && module.exports ? require('./talk.js') : self.ZooTalkRules; // talk: feelings, memories, what they say
+  const FE = typeof module === 'object' && module.exports ? require('./feel.js') : self.ZooFeelRules; // feelings: what each one feels, and why (zoo/feel.js)
   const RESET_MS = 5 * HOUR; // the site's day starts at 05:00 UTC (server/quests.js siteDay)
   const dayOf = t => Math.floor((t - RESET_MS) / DAY);
 
@@ -1211,14 +1212,15 @@
 
   // living (zoo/living.js): given what it needs from here
   const liv = LV.make({ clamp, rng, dayOf, care, count, event, likesOf, lovesWater, kindName, fail, okay, BY_DECOR });
+  const feels = FE.make({ rng, mood, likesOf, PL, liv, lovesWater, Things, tale: Tale && Tale.mindOf }); // feelings
   // talk (zoo/talk.js): the animals' feelings, memories and words
-  const talk = TK.make({ tale: Tale && Tale.mindOf, rng, kindName, likesOf, natureOf, mood, fail, okay, PL, liv, STARTERS, cleanText, foods: FOODS, games: MINI.games, nounOf: a => a.genes.sp === 'hybrid' ? hybridName(a.genes) : BY_SP[a.genes.sp].name });
+  const talk = TK.make({ feels, tale: Tale && Tale.mindOf, rng, kindName, likesOf, natureOf, mood, fail, okay, PL, liv, STARTERS, cleanText, foods: FOODS, games: MINI.games, nounOf: a => a.genes.sp === 'hybrid' ? hybridName(a.genes) : BY_SP[a.genes.sp].name });
 
   return { HOUR, DAY, dayOf, rng, hash, SPECIES, BY_SP, STARTERS, STAGES, FOODS, DECOR, BY_DECOR, WALLS, FLOORS, ROOM, ARCS, GROW, EGG_TIME, PAIR_REST, MAX_ANIMALS,
     MORPHS, BY_MORPH, NATURES, BY_NATURE, natureOf, lineOf, swims: lovesWater, upgrade,
     newState, tick, act, rescueBoard, storyView, kindName, hybridName, hybridGenes, speciesGenes, likesOf, mood, fits, valid, stepDone,
     MINI, miniPays, PLAY, playOf, PUZ, puzLeft, puzPay, Things, waiting, untouched,
     PEOPLE, SPOTS, DRIFTS, VISITORS, FAMILIES, REPLIES, letterText, huntView, tourView,
-    LV, living: liv, HB, TK, talk,
+    LV, living: liv, HB, TK, talk, FE, feels,
     GIFT, PHOTO, SAVE_FIELDS, PET_FIELDS, cleanText, thing, canGive, spare, visitView, snap, photoState, World, Tale };
 });
