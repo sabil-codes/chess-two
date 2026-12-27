@@ -90,7 +90,7 @@
   function backdrop(){ B.bands(g, ['#2a1c44', '#35265a', '#43316c', '#523c7c'], 0, Hh, 0, W); }
   function loop(now){
     raf = 0; if (!run) return; const dt = Math.min(0.04, Math.max(0, (now - run.last) / 1000)); run.last = now;
-    if (!paused()){ run.t += dt; if (run.game.update) run.game.update(dt); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.imageSmoothingEnabled = false; if (run.game.draw) run.game.draw(g); extras(dt); }
+    if (!paused()){ run.t += dt; if (run.game.update) run.game.update(dt); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.imageSmoothingEnabled = false; if (run.game.draw) run.game.draw(g); extras(dt); X.pace(); }
     raf = requestAnimationFrame(loop);
   }
   function stop(){ cancelAnimationFrame(raf); if (run && run.game && run.game.stop) run.game.stop(); run = null; if (el){ $('#monkDom').hidden = true; $('#monkDom').innerHTML = ''; } }

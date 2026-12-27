@@ -37,7 +37,7 @@ for (const way of ['slowe', 'trip', 'both']) test('from the debt to a good endin
   const [s, p] = paid(); assert.equal(T.mindOf(s, T.hero(s)), 'itchy'); p.no({ do: 'talk', n: 2 }); p.ok({ do: 'talk', n: 1 }); p.no({ do: 'talk', n: 1 }); p.ok({ do: 'talk', n: 2 }); p.no({ do: 'slowe' }); p.ok({ do: 'talk', n: 3 }); assert.equal(p.m().phase, 'help'); assert.ok(p.seen().includes('lamp'));
   p.no({ do: 'trip' }); p.no({ do: 'start', game: 'surf' }); p.ok({ do: 'slowe' }); p.no({ do: 'slowe' }); p.no({ do: 'start', game: 'rewire' }); assert.equal(T.mindOf(s, T.hero(s)), 'mending');
   for (const g of T.THRILLS) p.round(g, 1); assert.equal(p.m().phase, 'help', 'the old habit is still there'); p.no({ do: 'go' });
-  if (way !== 'trip') for (let i = 0; i < 3; i++) p.round('surf', 1); if (way !== 'slowe'){ p.ok({ do: 'trip' }); p.no({ do: 'trip' }); assert.ok(p.seen().includes('trip')); p.round('rewire', 1); assert.equal(p.m().trip, 2); assert.ok(p.seen().includes('landed')); p.round('rewire', 2); assert.ok(!p.seen().includes('landed'), 'once'); }
+  if (way !== 'trip') for (let i = 0; i < 3; i++) p.round('surf', 1); if (way !== 'slowe'){ p.ok({ do: 'trip' }); p.no({ do: 'trip' }); assert.ok(p.seen().includes('trip')); p.no({ do: 'start', game: 'rewire' }); assert.equal(T.oddness(s, p.at()), 0); p.round('drift', 1); assert.equal(p.m().trip, 1); p.round('rewire', 1); assert.equal(p.m().trip, 2); assert.equal(T.oddness(s, p.at()), 1, 'the zoo looks odd now'); assert.ok(T.oddness(s, p.at() + T.ODD * 0.8) < 0.5); assert.equal(T.oddness(s, p.at() + T.ODD), 0, 'and it goes by itself'); assert.ok(p.seen().includes('landed')); p.round('rewire', 2); assert.ok(!p.seen().includes('landed'), 'once'); }
   assert.equal(p.m().phase, 'test'); const h = s.hearts, n = s.animals.length; p.ok({ do: 'go' }); assert.equal(p.m().phase, 'done'); assert.equal(s.hearts, h + T.HEARTS.done); assert.ok(p.seen().includes('walk')); p.no({ do: 'go' }); assert.equal(s.animals.length, n); assert.equal(T.mindOf(s, T.hero(s)), 'free');
   const was = s.hearts; for (const g of ['scoops', 'surf', 'swing']) assert.equal(p.round(g, 3).eth, 0); assert.equal(s.hearts, was, 'replays are for fun'); assert.ok(Z.valid(JSON.parse(JSON.stringify(s))));
 });
@@ -89,7 +89,7 @@ test('junk is turned away, the test button is the admin\u2019s, and only the pra
 });
 
 test('the hidden game stays hidden, its files are served, and its words are plain', () => {
-  const files = fs.readdirSync(DIR).filter(f => /^monkey/.test(f)), page = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8'), server = fs.readFileSync(path.join(DIR, '..', 'server', 'zoo.js'), 'utf8'); assert.equal(files.length, 10);
+  const files = fs.readdirSync(DIR).filter(f => /^monkey/.test(f)), page = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8'), server = fs.readFileSync(path.join(DIR, '..', 'server', 'zoo.js'), 'utf8'); assert.equal(files.length, 11);
   for (const f of files){ assert.ok(page.includes('/zoo/' + f), f + ' is on the page'); assert.ok(server.includes("'" + f + "'"), f + ' is served'); assert.doesNotMatch(fs.readFileSync(path.join(DIR, f), 'utf8'), /[\u2013\u2014]|https?:/, f); }
   assert.ok(page.indexOf('/zoo/monkey.js') < page.indexOf('/zoo/sim.js') && page.indexOf('/zoo/monkey-view.js') < page.indexOf('/zoo/game.js'));
 });

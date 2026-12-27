@@ -5,7 +5,7 @@
 // It opens at once: the first time she opens her zoo with this in it (after the first day, for a new player) the page asks, once, and her
 // monkey is grown up overnight, the same animal with everything it had (`rise`); a zoo without one is joined by a grown one. m.grew says it is done: 1 was grown already,
 // 2 grew overnight (from: the age it really was, which the chapters of the zoo's own story still go by), 3 came with a suitcase.
-// In a saved zoo: monkey = {id, phase, at, clues, last, owed, paid, talks, met, trip, calm, thrills, best, plays, slips, films, round, open, early, gifts, tops, dark, grew, from}.
+// In a saved zoo: monkey = {id, phase, at, clues, last, owed, paid, talks, met, trip, calm, thrills, best, plays, slips, films, round, open, early, gifts, tops, dark, grew, from, odd}.
 // The Ethereum is pretend, like the gang: kept in whole hundredths (300 is 3.00 ETH), it only ever counts toward the debt, and nothing
 // here knows a real coin, price or wallet. A finished game says how many stars and points it got, and that is taken at its word, because
 // they move this story along and nothing else. Hearts are given at four fixed moments, once each.
@@ -14,19 +14,19 @@
   else root.ZooTale = factory();
 })(typeof self !== 'undefined' ? self : this, function (){
   'use strict';
-  const MIN = 6e4, STALE = 120 * MIN, OWED = 300;
+  const MIN = 6e4, ODD = 12 * MIN, /* how long the zoo stays a little odd after the trip: looks only */ STALE = 120 * MIN, OWED = 300;
   const PHASES = ['quiet', 'clue', 'pace', 'debt', 'why', 'help', 'test', 'done'];
   const CLUES = 3, GAP = [0, MIN * 0.75, MIN * 1.5], PACE = MIN; // how long after one clue the next may come, and how long after the last it starts to pace
   const HEARTS = { ask: 10, paid: 40, lamp: 20, done: 120 }, TALKS = 3, CALM = 3, PER_HEART = 2, GIVE = [10, 25], GIFTS = 100; // at most this much may come from hearts: the rest it earns
   // kind: job (pays), audit (strikes charges off, three pages), calm (a session), trip, thrill. min: a round cannot be over sooner
   const GAMES = {
     scoops: { name: 'Nine Scoops', kind: 'job', min: 8000 }, smoothies: { name: 'Fussy Smoothies', kind: 'job', min: 8000 }, ledger: { name: 'The Dodgy Ledger', kind: 'audit', min: 5000 },
-    surf: { name: 'Ride It Out', kind: 'calm', min: 15000 }, rewire: { name: 'New Paths', kind: 'trip', min: 5000 },
+    surf: { name: 'Ride It Out', kind: 'calm', min: 15000 }, drift: { name: 'A Wander Inside', kind: 'dream', min: 15000 }, rewire: { name: 'New Paths', kind: 'trip', min: 5000 },
     swing: { name: 'The Big Swing', kind: 'thrill', min: 8000 }, bongo: { name: 'Bongo Night', kind: 'thrill', min: 15000 }, bubble: { name: 'The Big Bubble', kind: 'thrill', min: 8000 },
   };
   const THRILLS = Object.keys(GAMES).filter(g => GAMES[g].kind === 'thrill'), PAGES = 3, STRIKE = 40, wage = stars => 20 + 10 * stars, DANGER = 10, eth = n => (n / 100).toFixed(2);
   const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k), int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi, obj = o => !!o && typeof o === 'object' && !Array.isArray(o);
-  const blank = () => ({ id: 0, phase: 'quiet', at: 0, clues: 0, last: 0, owed: OWED, paid: 0, talks: 0, met: false, trip: 0, calm: 0, thrills: {}, best: {}, plays: {}, slips: {}, films: [], round: 0, open: null, early: false, gifts: 0, tops: {}, dark: {}, grew: 0, from: 2 });
+  const blank = () => ({ id: 0, phase: 'quiet', at: 0, clues: 0, last: 0, owed: OWED, paid: 0, talks: 0, met: false, trip: 0, calm: 0, thrills: {}, best: {}, plays: {}, slips: {}, films: [], round: 0, open: null, early: false, gifts: 0, tops: {}, dark: {}, grew: 0, from: 2, odd: 0 });
   function upgrade(s){
     const was = obj(s.monkey) ? s.monkey : {}, d = blank(); s.monkey = Object.assign(d, was);
     if (!PHASES.includes(d.phase)) d.phase = 'quiet';
@@ -46,7 +46,7 @@
   // may this game be played now
   function open(s, game){
     if (!own(GAMES, game)) return false; const k = GAMES[game].kind;
-    return k === 'job' || k === 'audit' ? since(s, 'debt') : k === 'thrill' ? since(s, 'help') : k === 'calm' ? s.monkey.met : s.monkey.trip > 0;
+    return k === 'job' || k === 'audit' ? since(s, 'debt') : k === 'thrill' ? since(s, 'help') : k === 'calm' ? s.monkey.met : k === 'dream' ? s.monkey.trip > 0 : s.monkey.trip > 1 || s.monkey.trip > 0 && !!s.monkey.plays.drift; // the wander comes before the paths
   }
   // time alone moves two things: the story begins once there is somebody to tell it, and the worry grows until it paces
   // Which monkey, when there are several: a grown one if there is one, or else the furthest along, and the one she has had longest
@@ -64,6 +64,8 @@
     if (m.phase === 'quiet'){ m.phase = 'clue'; m.at = at; }
     if (m.phase === 'clue' && m.clues >= CLUES && at - m.last >= PACE){ m.phase = 'pace'; m.at = at; }
   }
+  // how odd the zoo still looks, 1 to 0: strong for the first half, then it goes by itself
+  const oddness = (s, at) => { const o = s.monkey && s.monkey.odd, u = o ? (at - o) / ODD : 1; return u < 0 || u >= 1 ? 0 : Math.min(1, (1 - u) * 2); };
   const clueDue = (s, at) => s.monkey.phase === 'clue' && s.monkey.clues < CLUES && !!hero(s) && at - s.monkey.last >= GAP[s.monkey.clues];
   function skip(s, dt){ if (s.monkey && s.monkey.last) s.monkey.last -= dt; }
 
@@ -109,7 +111,7 @@
         if (m.phase === 'debt' && (G.kind === 'job' || G.kind === 'audit' && m.plays[g] <= PAGES)){ out.eth = Math.min(left(s), G.kind === 'job' ? wage(stars) + (o.hard ? DANGER : 0) : STRIKE); m.paid += out.eth; }
         if (G.kind === 'calm') m.calm = Math.min(99, m.calm + 1);
         if (G.kind === 'thrill') m.thrills[g] = true;
-        if (G.kind === 'trip' && m.trip === 1){ m.trip = 2; film('landed'); }
+        if (G.kind === 'trip' && m.trip === 1){ m.trip = 2; m.odd = at; film('landed'); }
         if (m.phase === 'help' && unlearned(s) && thrilled(s)) to('test');
         return k.okay(out);
       }
@@ -143,5 +145,5 @@
   }
   // what it is on about when she talks with it (zoo/talk.js asks). null: its ordinary self
   const mindOf = (s, a) => { const m = s.monkey, h = m && hero(s); return !h || h.id !== a.id ? null : { clue: m.clues ? 'jumpy' : null, pace: 'jumpy', debt: 'owing', why: 'itchy', help: 'mending', test: 'mending', done: 'free' }[m.phase] || null; };
-  return { PHASES, GAMES, THRILLS, OWED, CLUES, TALKS, CALM, PAGES, STRIKE, GIVE, GIFTS, PER_HEART, HEARTS, upgrade, tick, skip, act, hero, ready, left, takes, open, since, clueDue, ageOf, unlearned, thrilled, wage, DANGER, eth, mindOf };
+  return { PHASES, GAMES, THRILLS, OWED, CLUES, TALKS, CALM, PAGES, STRIKE, GIVE, GIFTS, PER_HEART, HEARTS, upgrade, tick, skip, act, hero, ready, left, takes, open, since, clueDue, ageOf, oddness, ODD, unlearned, thrilled, wage, DANGER, eth, mindOf };
 });

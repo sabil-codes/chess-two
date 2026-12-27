@@ -32,7 +32,9 @@
   // ---------- kept pictures ----------
   const kept = new Map(); X.keep = (key, w, h, f) => { let c = kept.get(key); if (!c){ c = canvas(w, h); f(c.getContext('2d')); kept.set(key, c); if (kept.size > 160) kept.delete(kept.keys().next().value); } return c; };
   const low = canvas(W, H), lg = low.getContext('2d'); let was = '';
-  X.stage = function (g, key, t, f){ const k = key + '|' + t; if (k !== was){ was = k; lg.setTransform(1, 0, 0, 1, 0, 0); lg.globalAlpha = 1; lg.globalCompositeOperation = 'source-over'; lg.imageSmoothingEnabled = false; lg.clearRect(0, 0, W, H); f(lg, t); } const s = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(low, 0, 0, W * 2, H * 2); g.imageSmoothingEnabled = s; };
+  // frames that keep coming late: X.lite leaves the costly parts out
+  let late = 16, seenAt = 0; const pace = X.pace = () => { const n = root.performance ? root.performance.now() : 0, d = n - seenAt; seenAt = n; if (d > 0 && d < 400) late = late * 0.95 + d * 0.05; if (late > 36) X.lite = true; else if (late < 20) X.lite = false; };
+  X.stage = function (g, key, t, f){ const k = key + '|' + t; if (k !== was){ was = k; lg.setTransform(1, 0, 0, 1, 0, 0); lg.globalAlpha = 1; lg.globalCompositeOperation = 'source-over'; lg.imageSmoothingEnabled = false; lg.clearRect(0, 0, W, H); f(lg, t); pace(); } const s = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false; g.drawImage(low, 0, 0, W * 2, H * 2); g.imageSmoothingEnabled = s; };
 
   // ---------- who is who ----------
   // The hero looks as she knows it. The others are nobody from the zoo.
@@ -211,6 +213,7 @@
   X.hue = hue;
   // eight mirrored slices of moving petals
   X.kaleido = function (g, t, o = {}){
+    if (X.lite) t = F(t * 12) / 12;
     const n = 244, c = X.keep('kal', n, n, () => {}), q = c.getContext('2d'); q.globalAlpha = 1; B.box(q, hue(t * 0.03 + 0.7, 55, o.dark ? 14 : 22), 0, 0, n, n);
     for (let r = 17; r >= 0; r--){ const d = (r * 17 + t * 9) % 306, a = 0.39 + Math.sin(t * 0.23 + r) * 0.34, x = Math.cos(a) * d, y = Math.sin(a) * d, z = 15 + Math.sin(t * 0.7 + r * 2) * 7 + d * 0.05, h = t * 0.03 + r * 0.11;
       B.disc(q, hue(h, 60, o.dark ? 18 : 34), x, y, z + 3); B.disc(q, hue(h, 68, o.dark ? 32 : 54), x, y, z); B.disc(q, hue(h + 0.08, 72, o.dark ? 40 : 64), x - z * 0.2, y - z * 0.2, z * 0.68); B.disc(q, hue(h + 0.45, 75, o.dark ? 46 : 70), x, y, z * 0.44); B.disc(q, hue(h + 0.5, 80, o.dark ? 26 : 44), x, y, z * 0.2);

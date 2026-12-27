@@ -7,7 +7,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { testZoo } from './check-world.mjs';
 
-const ONLY = (process.env.CHECK_ONLY || '').split(',').filter(Boolean), GAMES = ['scoops', 'smoothies', 'ledger', 'surf', 'rewire', 'swing', 'bongo', 'bubble'].filter(g => !ONLY.length || ONLY.includes(g)), SIZES = [[390, 844, 3], [320, 568, 2], [844, 390, 3], [1280, 800, 1]];
+const ONLY = (process.env.CHECK_ONLY || '').split(',').filter(Boolean), GAMES = ['scoops', 'smoothies', 'ledger', 'surf', 'drift', 'rewire', 'swing', 'bongo', 'bubble'].filter(g => !ONLY.length || ONLY.includes(g)), SIZES = [[390, 844, 3], [320, 568, 2], [844, 390, 3], [1280, 800, 1]];
 
 export async function monkeyCheck({ chrome, cdp, log = console.log, told = (w, bad) => bad.forEach(b => console.log(`WARN ${w}: ${b}`)) }){
   const bad = [], took = []; let zoo = null, c = null, here = 'start'; const shots = process.env.CHECK_SHOTS || '', sleep = ms => new Promise(r => setTimeout(r, ms)), at = t => { here = t; if (process.env.CHECK_SAY) log(t); };
