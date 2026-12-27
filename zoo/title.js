@@ -20,48 +20,31 @@
     dusk: { sky: ['#5f5aa8', '#9a6bb5', '#dc7fa6', '#ff9f8c', '#ffcf9a'], far: '#8a8fb0', near: '#6fa974', edge: '#8fc487', disc: '#ffe08a', low: true, dim: 0.16 },
     night: { sky: ['#1a2148', '#232c5c', '#303a72', '#434a88', '#5b5b9a'], far: '#38507a', near: '#3f7660', edge: '#548f70', disc: '#fdf3cf', low: false, dim: 0.34 },
   };
-  // what the season does to the land: hills, their light edge, the trees (dark to light) and the flowers
-  const SEASONS = {
-    spring: { leaf: ['#d9799f', '#f3a3bf', '#ffcbdc'], bloom: ['#ffb3c9', '#ffffff', '#fff3b0', '#c3b8ff'] },
-    summer: { leaf: ['#3f8f55', '#58ad66', '#7cc97a'], bloom: ['#ff9fb5', '#fff3b0', '#ffffff', '#c3b8ff'] },
-    autumn: { far: '#c9b98a', near: '#b9b85a', edge: '#d8d07c', leaf: ['#b5562c', '#d97b36', '#f2a950'], bloom: ['#e07b3a', '#c9502f', '#f2c14e', '#a8683f'] },
-    winter: { far: '#c3d3e8', near: '#eaf1f9', edge: '#ffffff', leaf: ['#8fa9bf', '#c9d9e8', '#ffffff'], bloom: ['#c9d9ec', '#d8e5f3', '#c9d9ec', '#ffffff'], roof: '#f4f8fd', path: ['#cdd3df', '#b3bccd'] },
-  };
+  const FAR = { autumn: '#d8c48e' }; // the far hill, where the season changes it
   Ti.hour = h => h < 5 || h >= 21 ? 'night' : h < 8 ? 'dawn' : h < 17 ? 'day' : 'dusk';
 
   // ---------- the place, painted once for a window size ----------
+  // world: drawn with the brushes of the zoo itself (zoo/world-art.js), two pixels to a unit like everything there
   function backdrop(W, H, ground, hour, season){
-    const Y = SEASONS[season] || SEASONS.summer, H0 = Object.assign({}, hour, Y.near ? { far: Y.far, near: Y.near, edge: Y.edge } : {}), road = Y.path || ['#e9cf9c', '#d8b880'];
-    const r = Z.rng('title'), c = canvas(W, H), n = H0.sky.length, top = ground - 34; let g = c.getContext('2d');
-    // bands of colour that dissolve into each other in dots
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ if (y > ground + 6) break; const v = Math.min(n - 1.001, y / (top + 30) * (n - 1)), i = Math.floor(v), f = v - i, d = [[0.1, 0.6], [0.85, 0.35]][y % 2][x % 2]; g.fillStyle = H0.sky[f > d * 0.7 + 0.15 ? i + 1 : i]; g.fillRect(x, y, 1, 1); }
-    if (hour === HOURS.night) for (let i = 0; i < W * top / 520; i++){ const x = r() * W, y = r() * (top - 4); px(g, i % 4 ? '#c9d2ff' : '#fff7d8', x, y); }
-    const sx = W * (H0.low ? 0.4 : W > 260 ? 0.86 : 0.84), sy = H0.low ? ground - 34 : 18; // the sun, or the moon
-    g.globalAlpha = 0.22; disc(g, H0.disc, sx, sy, 17); g.globalAlpha = 1; disc(g, H0.disc, sx, sy, 11); if (hour === HOURS.night){ disc(g, '#e6d9b0', sx - 3, sy - 3, 2); disc(g, '#e6d9b0', sx + 4, sy + 3, 1.6); }
-    // the land is painted by itself, so that the evening can lie over it and not over the sky
-    const sky = g, land = canvas(W, H); g = land.getContext('2d');
-    const hill = (col, y0, amp, ph, len) => { g.fillStyle = col; for (let x = 0; x < W; x++){ const y = Math.round(y0 + Math.sin(x / len + ph) * amp + Math.sin(x / (len * 0.37) + ph * 2) * amp * 0.25); g.fillRect(x, y, 1, H - y); } };
-    hill(H0.far, ground - 26, 9, 0.6, 46);
-    const crest = x => Math.round(ground - 8 - Math.exp(-(((x - W * 0.5) / (W * 0.42)) ** 2)) * 12 + Math.sin(x / 31) * 2);
-    for (let x = 0; x < W; x++){ const y = crest(x); px(g, H0.edge, x, y, 1, 3); px(g, H0.near, x, y + 3, 1, H - y); }
-    // trees, the house, a fence, the path down to you
-    const tree = (x, s) => { const y = crest(x) + 3; px(g, '#7a5236', x - 2, y - 12 * s, 4, 12 * s); disc(g, Y.leaf[0], x, y - 18 * s, 11 * s, 10 * s); disc(g, Y.leaf[1], x - 2, y - 20 * s, 8 * s, 7 * s); disc(g, Y.leaf[2], x - 4, y - 23 * s, 4 * s, 3 * s); };
-    tree(W * 0.12, 1.1); tree(W * 0.25, 0.8); if (W > 260){ tree(W * 0.93, 1); tree(W * 0.68, 0.75); }
-    const hx = Math.round(W * (W > 260 ? 0.8 : 0.78)), hy = crest(hx) + 4, lit = hour === HOURS.night || hour === HOURS.dusk ? '#ffd97a' : '#bfe7ff';
-    px(g, '#5b3a34', hx - 17, hy - 23, 34, 23); px(g, '#fbe7c6', hx - 16, hy - 22, 32, 22); px(g, '#e9cfa6', hx - 16, hy - 4, 32, 4);
-    for (let j = 0; j < 15; j++){ px(g, '#5b3a34', hx - 21 + j * 1.4 - 1, hy - 21 - j, 42 - j * 2.8 + 2, 1); px(g, Y.roof && j > 3 ? Y.roof : j % 4 === 3 ? '#c85560' : '#e36d6d', hx - 21 + j * 1.4, hy - 21 - j, 42 - j * 2.8, 1); }
-    px(g, '#5b3a34', hx + 7, hy - 38, 6, 9); px(g, '#c9a184', hx + 8, hy - 37, 4, 8);
-    px(g, '#5b3a34', hx - 5, hy - 14, 10, 14); px(g, '#a8683f', hx - 4, hy - 13, 8, 13); px(g, '#ffd166', hx + 1, hy - 7, 1, 2);
-    for (const wx of [-13, 7]){ px(g, '#5b3a34', hx + wx - 1, hy - 17, 8, 8); px(g, lit, hx + wx, hy - 16, 6, 6); px(g, '#fff', hx + wx, hy - 13, 6, 1); px(g, '#fff', hx + wx + 3, hy - 16, 1, 6); }
-    disc(g, '#ff7aa2', hx, hy - 27, 2.4, 2); px(g, '#ff7aa2', hx - 1, hy - 26, 2, 2);
-    for (let j = 0; hy + j < H; j++){ const w = 4 + j * 0.16, x = hx - (hx - W / 2) * Math.min(1, j / 46) ** 0.8; px(g, road[0], x - w, hy + j, w * 2, 1); px(g, road[1], x - w, hy + j, 1, 1); px(g, road[1], x + w - 1, hy + j, 1, 1); }
-    // tufts and flowers, always in the same places
-    for (let i = 0; i < W * (H - ground) / 190; i++){ const x = r() * W, y = ground + 6 + r() * (H - ground - 6), k = r(); if (Math.abs(x - W / 2) < 12 + (y - ground) * 0.12) continue;
-      if (k < 0.62){ px(g, H0.edge, x, y, 1, 3); px(g, H0.edge, x + 2, y + 1, 1, 2); px(g, H0.edge, x - 2, y + 1, 1, 2); }
-      else { const f = Y.bloom[Math.floor(r() * 4)]; px(g, f, x - 1, y, 3, 1); px(g, f, x, y - 1, 1, 3); if (season !== 'winter') px(g, '#ffb03a', x, y); } }
-    if (H0.dim){ g.fillStyle = 'rgba(24,22,70,' + H0.dim + ')'; g.globalCompositeOperation = 'source-atop'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; for (const wx of [-13, 7]){ px(g, lit, hx + wx, hy - 16, 6, 6); px(g, '#a8683f', hx + wx + 3, hy - 16, 1, 6); } }
-    sky.drawImage(land, 0, 0);
-    return c;
+    const A2 = root.ZooWorldArt, { mix, dark, light, ell, flower, tuft } = A2.kit, S = A2.season(season), H0 = Object.assign({}, hour, FAR[season] ? { far: FAR[season] } : {}), dim = c => H0.dim ? mix(c, '#1f2450', H0.dim * 1.1) : c, night = hour === HOURS.night;
+    const top = ground - 34, n = H0.sky.length, crest = x => ground - 8 - Math.exp(-(((x - W * 0.5) / (W * 0.42)) ** 2)) * 12 + Math.sin(x / 31) * 2, far = x => ground - 26 + Math.sin(x / 46 + 0.6) * 9 + Math.sin(x / 17 + 1.2) * 2;
+    const under = (g, f, y0, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(-2, H + 2); for (let x = -2; x <= W + 2; x += 2) g.lineTo(x, f(x) + y0); g.lineTo(W + 2, H + 2); g.fill(); };
+    const shade = c => { const g = c.getContext('2d'); if (!H0.dim) return c; const o = canvas(c.width, c.height), q = o.getContext('2d'); q.drawImage(c, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(24,26,78,' + H0.dim * 1.15 + ')'; q.fillRect(0, 0, o.width, o.height); o.lw = c.lw; o.lh = c.lh; return o; }; // the hour lies over the land, not over the sky
+    return root.ZooCrisp.make(W, H, g => {
+      const r = Z.rng('title'), step = (top + 34) / (n * 3); // the sky in broad quiet bands
+      for (let i = 0; i < n * 3; i++){ const v = Math.min(n - 1.001, i / 3), a = Math.floor(v); g.fillStyle = mix(H0.sky[a], H0.sky[Math.min(n - 1, a + 1)], v - a); g.fillRect(0, i * step - 1, W, H); }
+      if (night) for (let i = 0; i < W * top / 420; i++) px(g, i % 4 ? '#c9d2ff' : '#fff7d8', r() * W, r() * (top - 4), 1, 1);
+      const sx = W * (H0.low ? 0.4 : W > 260 ? 0.86 : 0.84), sy = H0.low ? ground - 34 : 20; for (const [q, a] of [[20, 0.16], [15, 0.22]]){ g.globalAlpha = a; ell(g, sx, sy, q, q, H0.disc); } g.globalAlpha = 1; ell(g, sx, sy, 11, 11, H0.disc); if (night){ ell(g, sx - 3, sy - 3, 2.2, 2, '#e6d9b0'); ell(g, sx + 4, sy + 3, 1.7, 1.5, '#e6d9b0'); }
+      under(g, far, 0, dim(S.snow ? '#dbe7f4' : H0.far)); const R = Z.rng('hedge'); for (let i = 0; i < W / 9; i++){ const x = i * 9 + R() * 6, q = 3 + R() * 3; ell(g, x, far(x) + 1, q * 1.3, q, dim(S.far[i % 2])); }
+      under(g, crest, -1, dim(dark(S.grass, 0.3))); under(g, crest, 0, dim(S.hi)); under(g, crest, 2.5, dim(S.grass));
+      for (let i = 0; i < 12; i++){ const x = r() * W, y = ground + r() * (H - ground); A2.patch(g, x, y, 10 + r() * 16, dim(mix(S.grass, i % 2 ? S.hi : S.lo, 0.42)), r); }
+      const hx = Math.round(W * (W > 260 ? 0.8 : 0.76)), hy = Math.round(crest(hx)) + 8;
+      for (const [q, c] of [[1, S.path[2]], [0, S.path[0]]]){ g.fillStyle = dim(c); g.beginPath(); const L = [], Q = []; for (let j = 0; hy + j < H + 4; j += 2){ const w = 4 + j * 0.16 + q, x = hx - (hx - W / 2) * Math.min(1, j / 46) ** 0.8; L.push([x - w, hy + j]); Q.unshift([x + w, hy + j]); } L.concat(Q).forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.fill(); }
+      const tree = (x, i, s) => { const c = shade(A2.tree(season, i)), y = crest(x) + 6; ell(g, x + 1, y - 1, 13 * s, 3.6 * s, 'rgba(38,44,74,0.28)'); g.imageSmoothingEnabled = false; g.drawImage(c, x - 20 * s, y - 44 * s, 40 * s, 48 * s); };
+      tree(W * 0.1, 0, 1); tree(W * 0.27, 1, 1); if (W > 260){ tree(W * 0.95, 2, 1); tree(W * 0.66, 1, 1); }
+      const home = shade(A2.house({ season })); g.drawImage(home, hx - home.lw / 2, hy - home.lh + 7, home.lw, home.lh); if (H0.dim) g.drawImage(A2.lit(), hx - home.lw / 2, hy - home.lh + 7, 104, 92);
+      for (let i = 0; i < W * (H - ground) / 150; i++){ const x = r() * W, y = ground + 8 + r() * (H - ground - 8), q = r(); if (Math.abs(x - W / 2) < 14 + (y - ground) * 0.14) continue; if (q < 0.66) tuft(g, x, y, 1, dim(q < 0.4 ? S.blade : S.lo)); else flower(g, x, y, 1.9, dim(S.bloom[Math.floor(r() * 4)]), dim('#ffcf5c')); }
+    }, 2, { colours: 60, apart: 13 });
   }
 
   // ---------- the name ----------
@@ -102,16 +85,16 @@
       if (!o.first){ const s = document.createElement('small'); s.textContent = st.finished ? 'Every chapter done' : 'Chapter ' + st.chapter + ': ' + st.name; w.appendChild(s); }
       if (N && want.length) w.parentNode.prepend(N.tag(N.of(want.find(a => N.of(a)[0] === 'wilting') || want[0])[0], 28));
       document.body.appendChild(el); document.body.classList.add('title-on');
-      const cv = el.querySelector('canvas'), g = cv.getContext('2d'); let W, H, k, back, name, ground, cast = [], raf = 0, alive = true, size = '';
+      const cv = el.querySelector('canvas'), g = root.ZooLayers.night(cv.getContext('2d'), 0); let W, H, k, back, name, ground, cast = [], raf = 0, alive = true, size = '';
       const H0 = HOURS[Ti.hour(new Date().getHours())];
       function fit(){
         const w = root.innerWidth, h = root.innerHeight; if (size === w + 'x' + h) return; size = w + 'x' + h;
         k = Math.max(1, Math.round(Math.min(w / 190, h / 270))); W = Math.ceil(w / k); H = Math.ceil(h / k);
-        cv.width = W; cv.height = H; cv.style.width = W * k + 'px'; cv.style.height = H * k + 'px';
+        cv.width = W * 2; cv.height = H * 2; g.setTransform(2, 0, 0, 2, 0, 0); cv.style.width = W * k + 'px'; cv.style.height = H * k + 'px';
         const wide = W > H, card = el.querySelector('.tcard').getBoundingClientRect().top / k;
         ground = Math.round(Math.min(card - (wide ? 48 : 40), H * (wide ? 0.6 : 0.58)));
         name = logo(o.name, Math.min(W - 8, wide ? 330 : 230), wide); if (name.height > ground - 40) name = logo(o.name, Math.min(W - 8, 330), true);
-        back = backdrop(W, H, ground, H0, o.season);
+        name = root.ZooCrisp.smooth(name); back = backdrop(W, H, ground, H0, o.season);
         const fits = q => Math.abs(q[0]) < W / 2 - 12, a = ASK.filter(fits), b = REST.filter(fits), urgent = want.slice().sort((x, y) => (N.of(y)[0] === 'wilting') - (N.of(x)[0] === 'wilting') || N.of(y).length - N.of(x).length).slice(0, a.length);
         cast = urgent.map((x, i) => [x, a[i], true]).concat(list.filter(x => !urgent.includes(x)).slice(0, b.length + a.length - urgent.length).map((x, i) => [x, b.concat(a.slice(urgent.length))[i], false]));
       }
@@ -131,7 +114,7 @@
           things.push({ y, f(){ shade(x, y, s * 0.28); g.save(); g.translate(x, Math.round(y - hop)); if (dx > 0) g.scale(-1, 1); g.drawImage(A.animal(a.genes, a.stage, still ? 0 : u % 4 < 0.15 ? 2 : Math.floor(u * 1.6) % 2, Z.mood(a) === 'wilting'), -s / 2, -s + 2, s, s); g.restore(); if (ask) N.bubble(g, needs[0], x + (dx > 70 && W < 260 ? -13 : 2), y - s - 12, u); } });
         }
         things.sort((a, b) => a.y - b.y).forEach(q => q.f());
-        g.drawImage(name, Math.round((W - name.width) / 2), Math.round(Math.max(4, (room - name.height) * 0.55) - (1 - ease) * (name.height + 30)));
+        g.drawImage(name, Math.round((W - name.lw) / 2), Math.round(Math.max(4, (room - name.lh) * 0.55) - (1 - ease) * (name.lh + 30)));
       }
       const shade = (x, y, w) => { g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.ellipse(x, y, w, 2.5, 0, 0, 7); g.fill(); };
       let last = 0;

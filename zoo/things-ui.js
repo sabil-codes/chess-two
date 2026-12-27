@@ -43,7 +43,7 @@
     all('[data-to]', b => b.onclick = () => { M.sfx('open'); G.PANELS[b.dataset.to](); });
   }
   function keeperPic(on, size){
-    const f = K.frame('down', 'stand', { outfit: X.outfit(on) }), k = f.lw ? 4 : 1, c = document.createElement('canvas'); c.width = 32 * k; c.height = 37 * k; const g = c.getContext('2d'); if (f.lw){ g.scale(k, k); g.drawImage(f, 16 - K.AX, 0, f.lw, f.lh); c.className = 'th-ic'; c.style.height = size + 'px'; c.style.width = Math.round(size * 32 / 37) + 'px'; return c; } // world
+    const f = K.frame('down', 'stand', { outfit: X.outfit(on) }), k = f.lw ? 4 : 1, c = document.createElement('canvas'); c.width = 32 * k; c.height = 37 * k; const g = c.getContext('2d'); if (f.lw){ g.imageSmoothingEnabled = false; g.scale(k, k); g.drawImage(f, 16 - K.AX, 0, f.lw, f.lh); c.className = 'th-ic'; c.style.height = size + 'px'; c.style.width = Math.round(size * 32 / 37) + 'px'; return c; } // world
     g.drawImage(K.frame('down', 'stand', { outfit: X.outfit(on) }), 16 - K.AX, 0); c.className = 'th-ic'; c.style.height = size + 'px'; c.style.width = Math.round(size * 32 / 37) + 'px'; return c;
   }
   function sprite(genes, stage, size){ const c = document.createElement('canvas'); c.width = c.height = 32; c.getContext('2d').drawImage(A.animal(genes, stage, 0, false), 0, 0); c.className = 'th-ic'; c.style.width = c.style.height = size + 'px'; return c; }
@@ -82,7 +82,7 @@
       g.setTransform(2, 0, 0, 2, 0, 0); g.imageSmoothingEnabled = true; const sky = g.createLinearGradient(0, 0, 0, 200); sky.addColorStop(0, '#ffe5ec'); sky.addColorStop(1, '#fff6e0'); g.fillStyle = sky; g.fillRect(0, 0, 360, 200);
       g.fillStyle = '#bfe6b0'; g.beginPath(); g.ellipse(268, 196, 120, 40, 0, 0, 7); g.fill();
       root.ZooScenes.portrait(g, 104, 104, 0.42, 'smile', t);
-      g.imageSmoothingEnabled = false; g.setTransform(9, 0, 0, 9, 0, 0); g.fillStyle = 'rgba(0,0,0,0.14)'; g.beginPath(); g.ellipse(60, 40, 8, 2, 0, 0, 7); g.fill();
+      g.imageSmoothingEnabled = false; g.setTransform(10, 0, 0, 10, -60, -40); g.fillStyle = 'rgba(0,0,0,0.14)'; g.beginPath(); g.ellipse(60, 40, 8, 2, 0, 0, 7); g.fill();
       const dir = ['down', 'right', 'up', 'left'][Math.floor(t / 2.4) % 4]; K.draw(g, 60, 40, { dir, moving: t % 2.4 > 1.5, step: t * 5, t });
     };
     drawn = 0; raf = requestAnimationFrame(draw);

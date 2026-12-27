@@ -163,7 +163,7 @@
   // ---------- light and weather ----------
   const halo = (c, r) => C.kept('halo' + c + Math.round(r), r * 2, r * 2, g => glow(g, r, r, r, c, 1), { fine: 1, n: 1 }); // light in rings, a step at a time
   P.lights = function (g, v, dark, lights, t){
-    if (dark <= 0) return; g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = dark * 0.82;
+    if (dark <= 0) return; g.save(); g.globalCompositeOperation = 'screen'; g.globalAlpha = dark * 0.56;
     for (const [x, y, r] of lights){ if (x < v.x - r || y < v.y - r || x > v.x + v.w + r || y > v.y + v.h + r) continue; const q = Math.round(r * 1.25) + (Math.sin(t * 2 + x) > 0 ? 1 : 0); g.drawImage(halo('#ffcf86', q), x - q, y - q); } g.restore();
   };
   P.windows = (g, dark) => W.windows(g, dark);
@@ -182,7 +182,7 @@
     }
     for (let i = 0; i < n; i++){
       const h = i * 137.51 + (i % 11) * 31.7, k = i * 79.19;
-      if (kind === 'snow'){ const z = i % 3; C.stamp(g, 'flake' + z, wrap(h + Math.sin(t * 0.7 * s + i) * 7 + t * 3 * s, v.x, v.w), wrap(k * 2.7 + t * (9 + z * 6) * s, v.y, v.h), 6, 6, 3, 3, q => { const r = [0.6, 1, 1.5][z]; ell(q, 0, 0, r + 0.5, r + 0.5, '#9fbfe2'); ell(q, 0, 0, r, r, '#ffffff'); }, { apart: 10 }); continue; }
+      if (kind === 'snow'){ const z = i % 3; C.stamp(g, 'flake' + z, wrap(h + Math.sin(t * 0.7 * s + i) * 7 + t * 3 * s, v.x, v.w), wrap(k * 2.7 + t * (9 + z * 6) * s, v.y, v.h), 6, 6, 3, 3, q => { const r = [0.6, 1, 1.5][z]; ell(q, 0, 0, r + 0.5, r + 0.5, '#b9d0ea'); ell(q, 0, 0, r, r, '#ffffff'); }, { apart: 10 }); continue; }
       const x = wrap(h + Math.sin(t * 0.9 * s + i * 1.3) * 12 + t * 7 * s, v.x, v.w), y = wrap(k * 2.9 + t * (11 + (i % 4) * 3) * s, v.y, v.h), a = Math.sin(t * 1.9 * s + i) * 1.2 + i, f = Math.cos(t * 2.3 * s + i * 2), w = kind === 'petals' ? 5 : 7, A_ = ((Math.round(a * 1.6) % 10) + 10) % 10, F = Math.round(Math.abs(f) * 2);
       C.stamp(g, kind + i % 3 + A_ + F, x, y, 10, 10, 5, 5, q => { q.rotate(A_ / 1.6); q.scale(w / (kind === 'petals' ? 8 : 10), (0.4 + F * 0.3) * w / (kind === 'petals' ? 8 : 10)); q.translate(kind === 'petals' ? -4 : -5, kind === 'petals' ? -3 : -4); (kind === 'petals' ? petal : leafOf)(q, i % 3); }, { apart: 14 });
     }

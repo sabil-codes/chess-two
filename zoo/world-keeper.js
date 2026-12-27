@@ -31,6 +31,7 @@
     if (W.jacket === 'raincoat' && dir === 'down') for (const y of [-7, -4.6]) ell(g, 1.1, y, 0.45, 0.45, '#fffbe8');
     const fur = W.jacket === 'parka'; if (dir === 'up') solid(g, () => { g.moveTo(-4, -10.8); g.lineTo(4, -10.8); g.quadraticCurveTo(3.6, -6.6, 0, -6.4); g.quadraticCurveTo(-3.6, -6.6, -4, -10.8); }, fur ? '#fff6e6' : mix(c, d, 0.35), line, 0.4); else for (const s of [-1, 1]) solid(g, () => { const o = dir === 'side' ? 1.4 : 0; g.moveTo(o, -8.2); g.quadraticCurveTo(o + s * 1.4, -8, o + s * 3.6, -9.6); g.quadraticCurveTo(o + s * 3.8, -11.4, o + s * 2, -11); g.quadraticCurveTo(o + s * 1.2, -9.4, o, -8.8); }, fur ? '#fff6e6' : light(c, 0.12), line, 0.35);
   }
+  const EYES = ['#1f6470', '#2fa99f', '#7fe3d0', '#1b2c3b', '#ffffff', '#f7a3a0', '#ffe0c4'];
   function eye(g, x, y, s, shut, dir){
     if (shut) return stroke(g, LASH, 0.75, () => { g.moveTo(x - 1.6 * s, y + 0.2); g.quadraticCurveTo(x, y + 1.5, x + 1.6 * s, y + 0.2); });
     ell(g, x, y, 1.75 * s, 2.3, '#ffffff'); g.save(); g.beginPath(); g.ellipse(x, y, 1.75 * s, 2.3, 0, 0, TAU); g.clip(); g.fillStyle = lin(g, 0, y - 2.2, 0, y + 2.2, '#1f6470', '#2fa99f', '#93f3de'); g.beginPath(); g.ellipse(x + dir * 0.2, y + 0.1, 1.65 * s, 2.2, 0, 0, TAU); g.fill(); ell(g, x + dir * 0.2, y + 0.1, 0.85 * s, 1.15, '#1b2c3b'); g.restore();
@@ -89,7 +90,7 @@
   const kept = new Map(); let rev = -1;
   K.frame = function (dir, key, o){
     o = o || {}; if (rev !== C.rev){ rev = C.rev; kept.clear(); } const W = wear(o), id = [dir, key, o.pose || '', o.blink ? 1 : 0, o.tips || 0, o.pour ? 1 : 0, o.part || '', W.jacket, W.hat, W.shoes].join('|');
-    let c = kept.get(id); if (!c){ c = C.make(K.W, K.H, g => paint(g, dir, key, o), 2, { colours: 22, apart: 20 }); if (kept.size > 260) kept.clear(); kept.set(id, c); } return c;
+    let c = kept.get(id); if (!c){ c = C.make(K.W, K.H, g => paint(g, dir, key, o), 2, { colours: 24, apart: 20, keep: EYES }); if (kept.size > 260) kept.clear(); kept.set(id, c); } return c;
   };
   const calm = () => !!(root.ZooSettings && root.ZooSettings.calm());
   K.draw = function (g, x, y, o){
@@ -98,7 +99,7 @@
     const key = o.moving ? 'w' + (Math.floor((o.step || 0) * 2.7) & 7) : 'stand', pour = pose === 'can' && !o.moving && t % 3 > 0.7, f = part => K.frame(dir, key, Object.assign({ pose, blink: m.blink, tips: o.moving ? 0 : m.tips, pour, part }, W0));
     // breathing: everything above her belt sinks by one pixel and comes up again
     const sink = !o.moving && !calm() && Math.sin(t * 2.4) > 0.3 ? 0.5 : 0, belt = K.AY - 6; g.save(); g.translate(x, y);
-    const put = c => { if (!sink) return g.drawImage(c, -K.AX, -K.AY); g.drawImage(c, 0, belt, K.W, K.H - belt, -K.AX, belt - K.AY, K.W, K.H - belt); g.drawImage(c, 0, 0, K.W, belt, -K.AX, sink - K.AY, K.W, belt); };
+    const lay = (c, ...a) => g.g ? g.drawImage(c, ...a) : C.put(g, c, a), put = c => { if (!g.g) g.imageSmoothingEnabled = false; if (!sink) return lay(c, -K.AX, -K.AY); lay(c, 0, belt, K.W, K.H - belt, -K.AX, belt - K.AY, K.W, K.H - belt); lay(c, 0, 0, K.W, belt, -K.AX, sink - K.AY, K.W, belt); };
     if (pose !== 'baby' && pose !== 'nurse') put(f(''));
     else {
       const side = dir === 'left' || dir === 'right', sgn = dir === 'left' ? -1 : 1, s = 15.5, HD = root.ZooHD; let img = null; if (HD && HD.canvas) try { img = HD.canvas(o.genes, 0, 48, { mood: 'happy', pose: 'front', frame: 0 }); } catch (e) { img = null; } if (!img) img = art.animal(o.genes, 0, t % 4 < 0.2 ? 2 : 0, false);
@@ -108,5 +109,5 @@
     g.restore();
     if (pour){ const sgn = dir === 'left' ? -1 : 1, side = dir === 'left' || dir === 'right', rx = x + sgn * (side ? 19.4 : 21), ry = y - 8.4; g.fillStyle = '#8fdcf4'; g.beginPath(); for (let i = 0; i < 9; i++){ const k = (t * 1.6 + i * 0.37) % 1, X0 = rx + sgn * (k * 3 + (i % 3) * 0.9), Y = ry + k * k * 9; g.moveTo(X0 + 0.6, Y); g.ellipse(X0, Y, 0.55, 0.85, 0, 0, TAU); } g.fill(); }
   };
-  K.put = function (g, img, x, y, w, h){ const k = img.core; if (!k) return g.drawImage(img, x, y, w, h); const sx = w / k.w, sy = h / k.h; g.save(); g.imageSmoothingEnabled = true; g.drawImage(img, x - k.x * sx, y - k.y * sy, (img.lw || img.width) * sx, (img.lh || img.height) * sy); g.restore(); };
+  K.put = function (g, img, x, y, w, h){ const k = img.core; if (!k) return g.drawImage(img, x, y, w, h); const sx = w / k.w, sy = h / k.h; g.save(); g.imageSmoothingEnabled = false; g.drawImage(img, x - k.x * sx, y - k.y * sy, (img.lw || img.width) * sx, (img.lh || img.height) * sy); g.restore(); };
 })(typeof self !== 'undefined' ? self : this);

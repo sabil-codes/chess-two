@@ -174,7 +174,8 @@
     });
   };
   // the light in the windows, drawn over the night
-  W.windows = function (g, k){ const lit = C.kept('lit', 104, 92, q => { q.translate(12, 22); for (const x of [15, 65]){ q.fillStyle = lin(q, 0, 35, 0, 49, '#fff0b8', '#ffd27a'); q.beginPath(); q.moveTo(x - 5, 48.4); q.lineTo(x - 5, 39.4); q.quadraticCurveTo(x - 5, 35, x, 35); q.quadraticCurveTo(x + 5, 35, x + 5, 39.4); q.lineTo(x + 5, 48.4); q.fill(); stroke(q, '#a98a6a', 1, () => { q.moveTo(x, 35.5); q.lineTo(x, 48.4); q.moveTo(x - 5, 42); q.lineTo(x + 5, 42); }); } heart(q, 40, 46, 2.3, '#ffe9a6'); }); g.save(); g.globalAlpha = 0.9 * k; g.drawImage(lit, 4 * T - 12, 2 * T - 22); g.restore(); };
+  W.lit = () => C.kept('lit', 104, 92, q => { q.translate(12, 22); for (const x of [15, 65]){ q.fillStyle = lin(q, 0, 35, 0, 49, '#fff0b8', '#ffd27a'); q.beginPath(); q.moveTo(x - 5, 48.4); q.lineTo(x - 5, 39.4); q.quadraticCurveTo(x - 5, 35, x, 35); q.quadraticCurveTo(x + 5, 35, x + 5, 39.4); q.lineTo(x + 5, 48.4); q.fill(); stroke(q, '#a98a6a', 1, () => { q.moveTo(x, 35.5); q.lineTo(x, 48.4); q.moveTo(x - 5, 42); q.lineTo(x + 5, 42); }); } heart(q, 40, 46, 2.3, '#ffe9a6'); });
+  W.windows = function (g, k){ g.save(); g.globalAlpha = 0.9 * k; g.drawImage(W.lit(), 4 * T - 12, 2 * T - 22); g.restore(); };
   W.fence = season => C.kept('fence:' + season, 496, 24, g => { // along the bottom, open at the gate (tile 15). Starts at (-8, 298)
     const S = W.season(season), c = '#e3b98c'; g.translate(8, 6);
     for (const [a, b] of [[-8, 239], [257, 488]]) for (const y of [6, 11.6]) box(g, a, y, b - a, 2.6, 1.2, c, 0.6, () => { g.fillStyle = 'rgba(255,250,230,0.4)'; g.fillRect(a, y, b - a, 0.9); });
@@ -228,7 +229,7 @@
   function paint(id, season, fest, k){
     const m = mapFor(id), top = room(id) ? 0 : W.TOP, bot = room(id) ? 0 : W.BOT, w = m.w * T, h = m.h * T + top + bot, S = W.season(room(id) ? 'summer' : season);
     k = Math.min(k, Math.sqrt(9.5e6 / (w * h)));
-    const c = C.make(w, h, g => { g.translate(0, top); GROUND[id](g, m, S, rngOf(31 + id.length), season); if (id === 'yard' && fest && W.dressGround) W.dressGround(g, fest); }, k);
+    const c = C.make(w, h, g => { g.translate(0, top); GROUND[id](g, m, S, rngOf(31 + id.length), season); if (id === 'yard' && fest && W.dressGround) W.dressGround(g, fest); }, k, { colours: 52, apart: 17 });
     c.opaque = true; c.top = top; return c;
   }
   W.base = function (id, season, fest, k){ if (k) return paint(id, season, fest, k); const key = [id, season, id === 'yard' && fest || '', C.k].join('|'); if (last.key !== key) last = { key, c: paint(id, season, fest, C.k) }; return last.c; };

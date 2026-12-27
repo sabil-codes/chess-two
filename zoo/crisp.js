@@ -5,7 +5,7 @@
 //   k                      2: pixels to a unit
 //   make(w, h, f, k, how)  a new canvas of w x h units, drawn by f(g) in units with ordinary shapes, then set in clean pixels: each
 //                          takes the colour most of it has (never a mix), few colours, hard edges. how: {raw: 1} leaves it alone,
-//                          {colours: 24, apart: 30} how many and how different, {fine: 1} soft light in more steps. It knows its size in units: .lw, .lh
+//                          {colours: 24, apart: 30} how many and how different, {keep: ['#...']} some that must stay, {fine: 1} soft light in more steps. It knows its size in units: .lw, .lh
 //   kept(key, w, h, f, how)  the same, made once for each key
 //   stamp(g, key, x, y, w, h, ax, ay, f, how)  paints a kept one with its point ax, ay at x, y: for things that move, a key for each frame
 //   smooth(canvas)         an old picture (one pixel to a unit) brought to two, its steps halved along the edges and nothing blurred
@@ -39,6 +39,7 @@
     }
     // few colours: the commonest, each clearly different from the others, and every pixel takes the nearest of them
     const most = how.colours || 28, apart = how.apart || 26, pal = [], far = (a, b) => { const r = (a & 255) - (b & 255), g = (a >> 8 & 255) - (b >> 8 & 255), l = (a >> 16 & 255) - (b >> 16 & 255); return r * r * 0.9 + g * g * 1.5 + l * l * 0.6; };
+    for (const c of how.keep || []) pal.push(parseInt(c.slice(5, 7) + c.slice(3, 5) + c.slice(1, 3), 16));
     const list = [...hits].sort((a, b) => b[1] - a[1]); for (const [c] of list){ if (pal.length >= most) break; if (pal.every(p => far(p, c) > apart * apart)) pal.push(c); }
     const to = new Map(); for (const [c] of list){ let best = pal[0], m = 1e9; for (const p of pal){ const f = far(p, c); if (f < m){ m = f; best = p; } } to.set(c, best); }
     // no lonely dots: a pixel unlike all of its eight neighbours, on a surface, takes the colour round it
