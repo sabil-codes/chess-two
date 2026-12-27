@@ -130,7 +130,7 @@
       },
       draw(g){
         const t = api.t, w = TW * z; api.lay(g, back); const mood = over > 0.4 || kickT > 0 ? 3 : happy > 0 ? 2 : undefined;
-        api.animal(g, pet, petX, petY, { s: ps, shadow: wide, frame: mood, hop: happy > 0 ? Math.abs(Math.sin(t * 12)) * 3 : 0, turn: kickT > 0 ? Math.sin(t * 30) * 0.04 : 0 });
+        api.animal(g, pet, petX, petY, { s: ps, shadow: wide, frame: mood, mood: kickT > 0 ? 'annoyed' : over > 0.4 ? 'panic' : happy > 0 ? 'joyful' : over > 0.05 ? 'worried' : 'playful', hop: happy > 0 ? Math.abs(Math.sin(t * 12)) * 3 : 0, turn: kickT > 0 ? Math.sin(t * 30) * 0.04 : 0 });
         if (hat > 0.6){ const n = Math.floor(hat), hy = petY - (31 - api.lift(pet, 1) * 0) * ps + 4; for (let i = 0; i < n; i++){ const a = i * 2.4, r = 2 + (i % 3); disc(g, '#b9d3e4', petX + Math.cos(a) * i * 0.9, hy - i * 0.8 + 0.5, r); disc(g, '#ffffff', petX + Math.cos(a) * i * 0.9, hy - i * 0.8, r); } }
         api.lay(g, front);
         // the line that may not be crossed

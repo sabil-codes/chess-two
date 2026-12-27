@@ -7,7 +7,7 @@
   'use strict';
   const D = root.ZooHD, H = root.ZooHDParts, PI = Math.PI; if (!D) return;
   const calm = () => !!(root.ZooSettings && root.ZooSettings.calm()), dpr = () => Math.min(3, Math.max(1, root.devicePixelRatio || 1));
-  const FACE = { love: 'love', yum: 'giggle', play: 'excited', splash: 'giggle', better: 'love', tap: 'giggle', meh: 'sad' };
+  const FACE = { love: 'love', yum: 'joyful', play: 'excited', splash: 'giggle', better: 'relieved', tap: 'giggle', meh: 'disgusted' }, HARD = /^(sick|fever|pain|queasy|low|crying|numb|dizzy|tired|panic|scared|cold|angry)$/; // these are not tickled away: it only looks up for a moment
   const BITS = { love: 'heart', yum: 'crumb', play: 'star', splash: 'bubble', better: 'star', tap: 'heart' };
   // small things that fly up, dot by dot: # its colour, + its light
   const ART = { heart: ['.##.##.', '#+#####', '#######', '.#####.', '..###..', '...#...'], star: ['...#...', '...#...', '.#####.', '..+##..', '.##.##.', '.#...#.'], crumb: ['##', '#+'], bubble: ['.###.', '#+..#', '#...#', '#...#', '.###.'] };
@@ -22,7 +22,7 @@
     function paint(now){
       const t = Math.floor((now / 1000 + born) * 12) / 12, still = calm(), [N, K] = dots(), n = Math.round(N * 0.9 / 2) * 2; if (c.width !== N * K){ c.width = c.height = N * K; c.style.width = c.style.height = N * K / dpr() + 'px'; } if (small.width !== N) small.width = small.height = N;
       const u = N / 100, age = re ? Math.max(0, now / 1000 + born - re.t) : 9; if (re && age > 1.7) re = null;
-      const asleep = me.mood === 'asleep', mood = me.wilt ? 'sick' : re ? FACE[re.k] || 'giggle' : me.mood;
+      const asleep = me.mood === 'asleep', mood = me.wilt ? 'sick' : re ? re.k === 'tap' && HARD.test(me.mood) ? age < 0.9 ? 'touched' : me.mood : FACE[re.k] || 'giggle' : me.mood, FX = H.MOODS[mood] || {};
       if (t > next + 0.14) next = t + (Math.random() < 0.18 ? 0.17 : 2 + Math.random() * 3.4);
       const blink = !still && !asleep && t > next && t < next + 0.17, base = { grid: n, mood, wilt: me.wilt, mud: me.mud, plain: true };
       const munch = re && re.k === 'yum' && Math.floor(age * 7) % 2; if (munch) base.mood = 'happy';
@@ -34,8 +34,10 @@
         else if (re.v === 1) sx = e < 1 ? D1(Math.sin(e * 15) * 2.4 * (1 - e)) : 0; else hx += e < 1.1 ? D1(2.4 * re.s) : 0; }
       const wag = !live || asleep || R.plan === 'bird' || me.genes.extra === 'batwings' ? 0 : Math.round(Math.sin(t * (re ? 13 : 3.2)) * (re ? 1.6 : 1)), x0 = (N - n) / 2 + sx, y0 = Math.round(N * 0.92 - n * 0.93) - hop;
       q.clearRect(0, 0, N, N); q.fillStyle = 'rgba(70,40,70,0.2)'; { const w = Math.round(Math.max(12, R.b.rx * R.k * 1.12) * 0.9 * u * (1 - hop / u * 0.018)), y = Math.round(N * 0.92), cx = Math.round((50 + (R.b.x - 50) * R.k + R.dx - 50) * 0.9 * u + N / 2), h = Math.max(1, D1(1.6)); for (let j = -h; j <= h; j++){ const k = Math.round(w * Math.sqrt(1 - Math.pow(j / (h + 1), 2))); q.fillRect(cx - k, y + j, k * 2, 1); } }
+      if (!still && !re){ if (/^(cold|scared|panic|anxious|fever)$/.test(mood)) hx += Math.floor(t * 12) % 2; else if (mood === 'dizzy') hx += Math.round(Math.sin(t * 2.4) * 2); else if (mood === 'angry' && t % 2.6 < 0.5) hx += Math.floor(t * 12) % 2 * 2 - 1; else if (mood === 'crying') dip = Math.floor(t * 6) % 2; }
       if (one){ q.drawImage(back, x0 - wag, y0); q.drawImage(body, x0, y0); q.drawImage(head, x0 + Math.round(hx / 2), y0 + (munch ? 1 : 0)); }
       else { q.drawImage(back, x0, y0 + wag); q.drawImage(body, x0, y0 + dip); q.drawImage(head, x0 + hx, y0 + br + dip * 2 - (munch ? 1 : 0)); }
+      if (FX.mark && !(re && age < 1.2) && H.markPicture){ const s = H.markPicture(FX.mark), z = N >= 104 ? 2 : 1, tall = { long: 0.5, spear: 0.6, big: 0.2, huge: 0.5 }[me.genes.ears] || 0, hd = R.h, X = (50 + (hd.x + hd.rx * (1.02 + (me.genes.ears === 'big' ? 0.5 : 0)) - 50) * R.k + R.dx) / 100 * n + (N - n) / 2, Y = (93 + (hd.y - hd.ry * (1 - tall) - 93) * R.k) / 100 * n + y0; q.imageSmoothingEnabled = false; q.drawImage(s, Math.round(H.cl(X, 0, N - s.width * z)), Math.round(H.cl(Y - s.height * z * 0.7, 0, N)) + (still ? 0 : Math.round(Math.sin(t * 3))), s.width * z, s.height * z); } // the mark of the feeling, bobbing
       for (const b of bits){ const e = now / 1000 + born - b.t; if (e < 0 || e > b.l || e / b.l > 0.8 && Math.floor(e * 14) % 2) continue; bit(q, b.k, (b.x + b.vx * e + Math.sin(e * 3 + b.x) * 1.4) * u, (b.y + b.vy * e + (b.g || 0) * e * e) * u); } // they flicker out
       bits = bits.filter(b => now / 1000 + born - b.t < b.l);
       const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, N * K, N * K); g.drawImage(small, 0, 0, N * K, N * K);

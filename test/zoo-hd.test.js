@@ -3,7 +3,7 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const dir = path.join(__dirname, '..', 'zoo'), read = f => fs.readFileSync(path.join(dir, f), 'utf8'), Z = require('../zoo/sim.js');
-const parts = read('hd-parts.js'), hd = read('hd.js'), wear = read('hd-wear.js'), FILES = ['hd-pixel.js', 'hd-parts.js', 'hd-wear.js', 'hd.js', 'hd-live.js', 'album.js', 'album.css'];
+const parts = read('hd-parts.js'), hd = read('hd.js'), wear = read('hd-wear.js'), faceJs = read('hd-face.js'), FILES = ['hd-pixel.js', 'hd-parts.js', 'hd-face.js', 'hd-wear.js', 'hd.js', 'hd-live.js', 'album.js', 'album.css'];
 const between = (s, a, b) => { const i = s.indexOf(a); assert.ok(i >= 0, a); return s.slice(i, s.indexOf(b, i + a.length)); };
 const cases = s => new Set([...s.matchAll(/case '([a-z]+)'/g)].map(m => m[1]));
 
@@ -12,7 +12,7 @@ test('every kind of animal is made of parts the drawing knows', () => {
   for (const s of Z.SPECIES){
     const g = Z.speciesGenes(s.id, 'x'), at = s.id + ': ';
     if (g.ears !== 'none') assert.ok(ears.has(g.ears), at + 'ears ' + g.ears); if (g.snout !== 'none') assert.ok(snouts.has(g.snout), at + 'snout ' + g.snout);
-    if (g.tail && g.tail !== 'none') assert.ok(tails.has(g.tail), at + 'tail ' + g.tail); if (g.extra && g.extra !== 'none') assert.ok((hd + parts + wear).includes(`'${g.extra}'`), at + 'extra ' + g.extra);
+    if (g.tail && g.tail !== 'none') assert.ok(tails.has(g.tail), at + 'tail ' + g.tail); if (g.extra && g.extra !== 'none') assert.ok((hd + parts + faceJs + wear).includes(`'${g.extra}'`), at + 'extra ' + g.extra);
     if (g.mark && g.mark !== 'snout') // (a pale snout is drawn with the nose)
       assert.ok(marks.has(g.mark) || hd.includes(`'${g.mark}'`), at + 'mark ' + g.mark);
   }
