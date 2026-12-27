@@ -1,15 +1,15 @@
-// Lullaby: stars drift down to the moon in time with a soft tune; tap as each one touches it and the babies fall asleep. Every
-// star caught flies up and takes its place in a picture in the night sky. Now and then a shooting star goes by: tap it for a wish.
-// Later on there are long stars to hold until their tail is through, snow, and northern lights. A miss does no harm at all.
-// The stars follow the melody of the piece 'mini-lullaby' in ZooMusic when it is there, note for note, and its clock
-// (ZooMusic.beats and ZooMusic.clock, or the piece's own notes where those are missing). Without a tune the
-// player's own taps play the little melody below, so the game works either way, and with the sound off too.
+// Starlight lullaby: three babies who will not sleep, and a tune. Stars fall down three strings in time with the melody; tap a string
+// as its star meets the ring, hold the long ones until their tail is through. How exact she is, is what the points are for; every star
+// that is missed wakes them a little, and when the lamp is full of light they are all wide awake and the round is over. Each level has
+// a tune of its own from the zoo's own music, with more of its notes to play and less time to see them coming.
+// The stars follow ZooMusic.beats(name), note for note, and ZooMusic.clock(). Without a tune the player's own taps play the little
+// melody below, so the game works either way, and with the sound off too. If she is always a little early or late, it leans that way.
 (function (root){
   'use strict';
   const Mi = root.ZooMini; if (!Mi) return;
-  const { px, disc, put, spr, keep } = Mi.kit, M = root.ZooMusic;
+  const { px, disc, put, spr, keep, words } = Mi.kit, M = root.ZooMusic;
   const OWN = [['E4', 1], ['G4', 1], ['C5', 2], ['B4', 1], ['A4', 1], ['G4', 2], ['F4', 1], ['A4', 1], ['G4', 2], ['E4', 1], ['D4', 1], ['C4', 2], ['D4', 1], ['F4', 1], ['A4', 2], ['G4', 1], ['E4', 1], ['G4', 2], ['F4', 1], ['D4', 1], ['E4', 2], ['D4', 1], ['B3', 1], ['C4', 3]];
-  const GAP = 0.62, LEAD = 2.1, NEAR = 0.32, NEED = 16, HOLD = 1.25; // seconds: closest two stars, a star's flight, how exact a tap must be, and how long after a long star the next one comes
+  const GAP = 0.62, NEED = 16; // closest two notes of the plain chart, in seconds; stars in a picture in the sky
   // the times and names of the notes to tap, and how long until the tune comes round again
   function chart(piece, beats){
     const out = []; let end = 0;
@@ -24,6 +24,28 @@
     return { notes: thin, period: end };
   }
   Mi.lullabyChart = chart; // for tests
+  // which tune a level has, calm ones first, and what it is called on the card
+  const SONGS = [['mini-lullaby', 'The zoo\u2019s own lullaby'], ['house', 'Home, with the kettle on'], ['night', 'The yard at night'], ['mini-medicine', 'The clinic waltz'], ['beach', 'The beach, late'], ['holiday-valentine', 'A card in the post'], ['yard', 'Morning in the yard'], ['snow', 'First snow'], ['forest', 'The forest path'], ['mini-bath', 'Bubbles'], ['holiday-winter', 'The winter lights'], ['ch7', 'The vet\u2019s visit'], ['mini-hide', 'Tiptoe'], ['holiday-spring', 'Baby week'], ['ch9', 'Three eggs'], ['mini-dinner', 'Supper shuffle'], ['holiday-autumn', 'The harvest'], ['ch12', 'Open day'], ['holiday-summer', 'Splash'], ['mini-fetch', 'Go get it']];
+  const songOf = level => { const l = SONGS.filter(q => !M || !M.PIECES || M.PIECES[q[0]]); return l.length ? l[(level - 1) % l.length] : SONGS[0]; };
+  const plan = level => { const l = Math.min(level, 60); return { gap: Math.max(0.17, 0.84 - l * 0.034), rate: Math.min(3.8, 0.75 + l * 0.075), hold: l >= 3, two: l < 8 ? 0 : Math.min(0.4, (l - 7) * 0.025), lead: Math.max(0.95, 2.1 - l * 0.05), cost: Math.min(0.15, 0.085 + l * 0.002), look: level % 4 === 1 ? '' : level % 4 === 2 ? 'clouds' : level % 4 === 3 ? 'lights' : 'snow', veil: l >= 5 && level % 4 === 2 }; };
+  // the stars of a level: [{t, lane, n, long, gold}]. A string to the right when the tune goes up, to the left when it goes down
+  function stars_(level, rng, beats){
+    const P = plan(level), out = [], src = []; let period = 0, beat = 0.6;
+    if (beats && beats.length > 0 && Array.isArray(beats.tune) && beats.tune.length > 5){ for (const b of beats.tune) src.push({ t: b.t, n: b.note, d: b.dur || 0 }); period = beats.length + (beats.gap || 0); beat = beats.beat > 0.1 && beats.beat < 3 ? beats.beat : 0.6; } else { const c = chart(null); for (const q of c.notes) src.push({ t: q.t, n: q.n, d: 0 }); period = c.period; }
+    const semi = n => { const m = /^([A-G])([#b]?)(\d)$/.exec(n); return m ? { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + m[3] * 12 : 60; }, want = 58 + Math.min(20, level), end = Math.min(want, period * Math.ceil(want / period)); let lane = 1, was = null, free = 1.2;
+    for (let r = 0; r * period < end; r++) for (let i = 0; i < src.length; i++){
+      const q = src[i], t = r * period + q.t, next = i + 1 < src.length ? r * period + src[i + 1].t : (r + 1) * period + src[0].t; if (t > end) break; const p = semi(q.n);
+      const add = (at, n, o = {}) => { if (at < free) return null; const s = Object.assign({ t: at, n, lane, long: 0, gold: false }, o); out.push(s); free = at + P.gap; return s; };
+      if (t >= free){ if (was != null) lane = p === was ? lane : p > was ? (lane === 2 ? 1 : lane + 1) : lane === 0 ? 1 : lane - 1; was = p; const s = add(t, q.n), room = next - t; if (s && P.hold && room > beat * 1.6 && room > 0.9 && rng() < 0.75){ s.long = Math.min(room - Math.max(0.35, P.gap * 0.7), beat * 3); if (s.long < 0.45) s.long = 0; else free = t + s.long + Math.max(0.3, P.gap * 0.7); } else if (s && P.two && rng() < P.two){ out.push({ t, n: q.n, lane: (lane + 1 + Math.floor(rng() * 2)) % 3, long: 0, gold: false, pair: true }); } }
+    }
+    // a tune has only so many notes: taps on the beat between them, then on the half beat and the quarter, until there are enough
+    const near = at => out.some(o => at > o.t - P.gap && at < o.t + (o.long ? o.long + Math.max(0.28, P.gap * 0.7) : P.gap));
+    for (const [step, from] of [[1, 2], [0.5, 6], [0.25, 18]]){ if (level < from) break; const at = []; for (let r = 0; r * period < end; r++) for (let m = 0; m * beat * step < period - 0.3; m++){ const t = r * period + m * beat * step; if (t > 1.5 && t < end - 0.4) at.push(t); } while (at.length && out.length < P.rate * end){ const t = at.splice(Math.floor(rng() * at.length), 1)[0]; if (!near(t)) out.push({ t, n: '', lane: -1, long: 0, gold: false, soft: true }); } }
+    out.sort((a, b) => a.t - b.t); out.forEach((o, i) => { if (o.lane < 0){ const l = out[i - 1], q = out[i + 1], free = [0, 1, 2].filter(k => !(l && l.lane === k && o.t - l.t < 0.45) && !(q && q.lane === k && q.t - o.t < 0.45)); o.lane = (free.length ? free : [0, 1, 2])[Math.floor(rng() * (free.length || 3))]; o.n = l ? l.n : 'C4'; } });
+    for (let i = 12; i < out.length; i += 16 + Math.floor(rng() * 8)) if (!out[i].long && !out[i].pair) out[i].gold = true; return { stars: out, period, end: end + 1.2, beat };
+  }
+  Mi.lullabyStars = stars_; Mi.lullabyPlan = plan; Mi.lullabySong = songOf;
+  const CORD = ['#ffb3c6', '#ffe07a', '#9fd8f5'];
   // the pictures in the sky, from the little puzzles' own drawings: sixteen places round the edge, and the picture that fades in
   const SKY = { bunny: 'a bunny', heart: 'a heart', fish: 'a fish', bear: 'a bear', boat: 'a little boat', butterfly: 'a butterfly', cat: 'a cat', teapot: 'a teapot', whale: 'a whale', cupcake: 'a cupcake' };
   const drawing = id => keep('skypic:' + id, () => {
@@ -38,98 +60,83 @@
   const crib_ = s => { const w = 15 * s, h = 9 * s; return spr('crib:' + s, w * 2 + 4, h + 4, g => { g.translate(w + 2, 2); for (let j = 0; j < h; j += 0.5){ const q = w - j * 0.35; px(g, '#6b4426', -q - 0.5, j, q * 2 + 1, 0.5); px(g, '#b98556', -q, j, q * 2, 0.5); } for (let j = 2; j < h - 1; j += 4) for (let q = -w + 3; q < w - 4; q += 6){ const o = (j >> 2) % 2; px(g, o ? '#d9a873' : '#9c6b42', q + o * 3, j, 3, 2); px(g, o ? '#efc896' : '#b98556', q + o * 3, j, 3, 0.5); } px(g, '#6b4426', -w - 1.5, -1.5, w * 2 + 3, 4); px(g, '#e3b682', -w - 1, -1, w * 2 + 2, 1.5); px(g, '#c08f5e', -w - 1, 0.5, w * 2 + 2, 1.5); }); };
   const glowStar = (key, c, r) => spr('sky:' + key, r * 4 + 1, r * 4 + 1, g => { const m = r * 2; g.globalAlpha = 0.22; disc(g, c, m + 0.25, m + 0.25, r * 1.7); g.globalAlpha = 1; for (let i = 0; i < r * 4; i++){ const k = i / 2, w = Math.max(0.5, (r - Math.abs(k - r)) * 0.5); px(g, c, m - w / 2 + 0.25, m - r + k, w, 0.5); px(g, c, m - r + k, m - w / 2 + 0.25, 0.5, w); } px(g, '#ffffff', m - 0.75, m - 0.75, 2, 2); });
   function make(api){
-    const { rng, pet } = api, piece = M.PIECES && M.PIECES['mini-lullaby'], song = chart(piece, M.beats && M.beats('mini-lullaby'));
-    const twist = api.twist([['long', 1, 'Long stars: hold them!'], ['lights', 3, 'Northern lights!'], ['snow', 5, 'A snowy night!']], 0.2), names = Object.keys(SKY), what = names[(api.rounds + Math.floor(rng() * 2)) % names.length];
-    // up to three in bed: the one who was chosen in the middle, then the youngest
-    const mates = api.state().animals.filter(a => a.alive && a.id !== pet.id).sort((a, b) => a.stage - b.stage).slice(0, 2), crib = mates.length ? [mates[0], pet, ...mates.slice(1)] : [pet];
-    const order = [crib.indexOf(pet), ...crib.map((_, i) => i).filter(i => crib[i] !== pet)].reverse(); // the chosen one nods off last
-    let back = null, mx = 0, my = 0, s = 2, floor = 0, begun = performance.now() / 1000 + 0.1, stars = [], upto = LEAD, good = 0, lit = [], glow = 0, soft = 0, asleep = 0, zz = 0, comet = null, nextComet = 7 + rng() * 5, holding = null, down = false, sky = { x: 0, y: 0, w: 0 }, flakes = [], moved = [0, 0, 0], shown = 0, streak = 0;
-    const clock = () => performance.now() / 1000 - begun, nameOf = a => a.name || root.ZooSim.kindName(a);
+    const { pet, level } = api, P = plan(level), name = songOf(level)[0], tuneOf = M && M.beats ? M.beats(name) : null, song = stars_(level, api.course, tuneOf), list = song.stars, total = list.length;
+    const mates = api.others().sort((a, b) => a.stage - b.stage).slice(0, 2), crib = [mates[0] || pet, pet, mates[1] || pet], solo = !mates.length, names = Object.keys(SKY), what = names[(level - 1) % names.length];
+    let back = null, W = 0, H = 0, wide = false, s = 1.5, floor = 0, line = 0, lw = 50, lx = 0, top = 0, begun = performance.now() / 1000 + 0.15, heard = -1, at0 = 0, awake = 0.3, combo = 0, best = 0, score = 0, pts = 0, done = 0, held = [null, null, null], down = [null, null, null], flash = [0, 0, 0], doze = [0.3, 0.3, 0.3], sky = { x: 0, y: 0, w: 0 }, flakes = [], errs = [], verdict = null, ended = false, whole = 0, cloud = 0, zz = 0, perfects = 0, first = true;
+    const clock = () => performance.now() / 1000 - begun, lag = () => Mi.lag || 0, laneX = i => lx + (i + 0.5) * lw;
     // keep in step with the tune as it is heard. With the sound asleep its clock stands still, and the stars go on alone
-    let heard = -1;
-    function listen(){ const m = M.clock && M.clock(); if (!m || m.name !== 'mini-lullaby') return; const at = m.t + m.round * song.period, off = at - clock(); if (heard >= 0 && at > heard && at - heard < 1) begun -= Math.abs(off) > 0.2 ? off : off * 0.1; heard = at; }
+    function listen(){ const m = M.clock && M.clock(); if (!m || m.name !== name) return; const now = m.t + m.round * song.period, off = now - clock(); if (heard >= 0 && now > heard && now - heard < 1) begun -= Math.abs(off) > 0.2 ? off : off * 0.1; heard = now; }
     const place = i => { const p = drawing(what).pts[i]; return [sky.x + p[0] * sky.w, sky.y + p[1] * sky.w]; };
     function resize(){
-      const W = api.W, H = api.H, tall = H - api.top; s = W / crib.length > 100 && tall > 200 ? 2 : W / crib.length > 60 && tall > 170 ? 2 : 1; if (crib.length * 32 * s > W + 8) s = 1.5; if (tall < 170) s = 1;
-      floor = H - Math.max(16, Math.round(tall * 0.08)); const room = floor - 38 * s - api.top, wide = room < 130; my = Math.round(wide ? api.top + room * 0.5 : floor - 38 * s - 34); mx = Math.round(W / 2);
-      sky.w = wide ? Math.min(W * 0.3, room - 8) : Math.min(W - 40, my - 40 - api.top, 150); sky.x = wide ? 14 : (W - sky.w) / 2; sky.y = wide ? api.top + 6 : api.top + 8;
-      lit.forEach((o, i) => { [o.x, o.y] = place(i); });
+      W = api.W; H = api.H; top = api.top; const tall = H - top; wide = W > H * 1.1; lw = wide ? Math.min(62, W / 6) : W / 3 - 1; lx = Math.round((W - lw * 3) / 2); s = Math.max(1, Math.min(2, Math.floor(Math.min(lw / 30, tall / 95) * 2) / 2)); floor = H - Math.max(9, Math.round(tall * 0.03)); line = Math.round(floor - 25 * s - 24);
+      sky.w = wide ? Math.min(lx - 26, tall * 0.62) : Math.min(W * 0.62, (line - top) * 0.6); sky.x = wide ? Math.round((lx - sky.w) / 2) : (W - sky.w) / 2; sky.y = top + (wide ? 18 : 24);
       back = api.layer(g => {
-        const C = ['#1e2450', '#252c5c', '#2d3568', '#363f75', '#404a83', '#4b5690']; C.forEach((c, i) => { const y = Math.round(floor * i / 6); px(g, c, 0, y, W, Math.ceil(floor / 6) + 1); if (i) for (let a = 0; a < W; a += 1){ px(g, C[i - 1], a, y, 0.5, 0.5); px(g, C[i - 1], a + 0.5, y + 0.5, 0.5, 0.5); if (a % 2) px(g, C[i - 1], a, y + 1.5, 0.5, 0.5); } });
-        for (let i = 0; i < W * H / 500; i++){ g.globalAlpha = 0.2 + rng() * 0.45; const z = rng() < 0.12 ? 1 : 0.5; px(g, i % 5 ? '#ffffff' : '#ffe9c0', rng() * W, rng() * floor * 0.86, z, z); } g.globalAlpha = 1;
+        const r = root.ZooSim.rng(level), C = ['#1b2049', '#222a59', '#2a3266', '#333c73', '#3d4681', '#49538e']; C.forEach((c, i) => { const y = Math.round(floor * i / 6); px(g, c, 0, y, W, Math.ceil(floor / 6) + 1); if (i) for (let a = 0; a < W; a += 1){ px(g, C[i - 1], a, y, 0.5, 0.5); px(g, C[i - 1], a + 0.5, y + 0.5, 0.5, 0.5); if (a % 2) px(g, C[i - 1], a, y + 1.5, 0.5, 0.5); } });
+        for (let i = 0; i < W * H / 500; i++){ g.globalAlpha = 0.2 + r() * 0.45; const z = r() < 0.12 ? 1 : 0.5; px(g, i % 5 ? '#ffffff' : '#ffe9c0', r() * W, r() * floor * 0.86, z, z); } g.globalAlpha = 1;
         for (let i = 0; i < W; i += 0.5){ const a = floor - 26 * s - Math.sin((i + 30) / 38) * 9, b = floor - 16 * s - Math.sin(i / 27) * 6; px(g, '#4a5a86', i, a - 0.5, 0.5, 1); px(g, '#2c3a5e', i, a, 0.5, H); px(g, '#3a4a72', i, b - 0.5, 0.5, 1); px(g, '#26324f', i, b, 0.5, H); }
-        for (let i = 6; i < W; i += 23){ const y = floor - 26 * s - Math.sin((i + 30) / 38) * 9, h = 9 + (i * 7) % 7; px(g, '#1f2a49', i - 0.5, y - 1, 1.5, 4); for (let j = 0; j < h; j += 0.5){ const w = (j / h) * 6 * (0.7 + ((j * 2) % 6) / 14); px(g, '#22304f', i - w / 2, y - h - 1 + j, w + 0.5, 0.5); } if (twist === 'snow') for (let j = 0; j < h; j += 3) px(g, '#c9d6f0', i - j / h * 2.4, y - h - 1 + j, j / h * 4 + 0.5, 0.5); }
-        const lx = W * (crib.length === 3 ? 0.665 : 0.86), ly = floor - 27 * s - Math.sin((lx + 30) / 38) * 9; px(g, '#1b2440', lx - 8, ly - 7, 16, 14); for (let j = 0; j < 7; j += 0.5) px(g, '#141b33', lx - j * 1.5, ly - 14 + j, j * 3, 0.5); px(g, '#ffd98a', lx - 4, ly - 4, 3, 4); px(g, '#ffd98a', lx + 1.5, ly - 4, 3, 4); // a small house, still awake
-        px(g, '#574a72', 0, floor - 5, W, H); for (let x = 0; x < W; x += 18){ px(g, '#4c4066', x, floor - 5, 1, H); px(g, '#625482', x + 1, floor - 5, 0.5, H); px(g, '#4c4066', x + 6, floor + 3 + (x * 5) % 9, 6, 0.5); } px(g, '#7a6a99', 0, floor - 5, W, 1); px(g, '#6b5c88', 0, floor - 4, W, 1);
+        for (let i = 6; i < W; i += 23){ const y = floor - 26 * s - Math.sin((i + 30) / 38) * 9, h = 9 + (i * 7) % 7; px(g, '#1f2a49', i - 0.5, y - 1, 1.5, 4); for (let j = 0; j < h; j += 0.5){ const w = (j / h) * 6 * (0.7 + ((j * 2) % 6) / 14); px(g, '#22304f', i - w / 2, y - h - 1 + j, w + 0.5, 0.5); } if (P.look === 'snow') for (let j = 0; j < h; j += 3) px(g, '#c9d6f0', i - j / h * 2.4, y - h - 1 + j, j / h * 4 + 0.5, 0.5); }
+        px(g, '#574a72', 0, floor - 5, W, H); for (let x = 0; x < W; x += 18){ px(g, '#4c4066', x, floor - 5, 1, H); px(g, '#625482', x + 1, floor - 5, 0.5, H); } px(g, '#7a6a99', 0, floor - 5, W, 1);
+        for (let i = 0; i < 3; i++){ g.globalAlpha = 0.13; px(g, CORD[i], lx + i * lw + 2, top, lw - 4, line - top + 8); g.globalAlpha = 0.5; px(g, CORD[i], laneX(i) - 0.5, top, 1, line - top); g.globalAlpha = 1; }
       });
     }
-    const slot = i => Math.round(api.W / 2 + (i - (crib.length - 1) / 2) * Math.min(api.W / crib.length, 44 * s));
-    const curve = (o, at = o.t) => { const k = Math.max(0, Math.min(1, 1 - (at - clock()) / LEAD)); return [o.x + (mx - o.x) * k, api.top - 12 + (my - api.top + 12) * k * (0.6 + 0.4 * k), k]; };
-    function light(n = 1){
-      for (let i = 0; i < n && lit.length < NEED; i++){ const [x, y] = place(lit.length); lit.push({ x, y, t: 0, fx: mx, fy: my }); }
-      good = lit.length; api.progress(good / NEED); const now = Math.min(crib.length, Math.floor(good / NEED * crib.length + 0.001));
-      if (now > asleep){ asleep = now; const a = crib[order[now - 1]]; api.hint(nameOf(a) + ' is asleep. Shhh...'); api.burst(slot(order[now - 1]), floor - 30 * s, 'zzz', 4); }
-      if (good === NEED && !api.over){ shown = 0.01; api.hint('Look, ' + SKY[what] + ' in the stars!'); api.finish('Sweet dreams'); }
+    const yOf = t => { const k = 1 - (t - clock() - lag()) / P.lead; return top - 8 + (line - top + 8) * k; };
+    function judge(kind, i, x){ const v = { perfect: ['Perfect', 100, 1, -0.026, '#fff3b0'], good: ['Good', 60, 0.7, -0.016, '#c8ffe6'], ok: ['Okay', 30, 0.4, -0.004, '#c8d8ff'], miss: ['Missed', 0, 0, P.cost * (api.ease ? 0.7 : 1), '#ffb0b0'] }[kind]; done++; pts += v[2]; if (kind === 'miss'){ combo = 0; api.miss(); doze[i] = Math.max(0, doze[i] - 0.3); if (awake > 0.6) api.sfx('nope', 0.6); } else { combo++; if (kind === 'perfect') perfects++; best = Math.max(best, combo); api.keep(best); score += v[1] * Math.min(4, 1 + Math.floor(combo / 10)); doze[i] = Math.min(1, doze[i] + 0.06); flash[i] = 1; } awake = Math.max(0, Math.min(1, awake + v[3])); verdict = { text: v[0], t: 0, c: v[4], x: laneX(i), combo }; if (combo && combo % 25 === 0){ api.say(combo + ' in a row!', W / 2, line - 60, { c: '#c2476f', size: 13 }); api.burst(W / 2, line - 40, 'spark', 14); } if (awake >= 1 && !api.gentle) stop(false); }
+    function hit(i){
+      if (ended || api.over) return; const c = clock() + lag(); let b = null; for (const o of list) if (!o.done && o.lane === i && Math.abs(o.t - c) < 0.17 && (!b || Math.abs(o.t - c) < Math.abs(b.t - c))) b = o;
+      if (!b){ flash[i] = Math.max(flash[i], 0.35); if (list.some(o => !o.done && Math.abs(o.t - c) < 0.5)) awake = Math.min(0.98, awake + 0.008); return; }
+      b.done = true; const e = c - b.t, a = Math.abs(e); errs.push(e); if (errs.length > 14) errs.shift(); if (errs.length > 9 && errs.length % 5 === 0){ const m = errs.slice().sort((x, y) => x - y)[errs.length >> 1]; if (Math.abs(m) > 0.022) Mi.lag = Math.max(-0.14, Math.min(0.14, lag() - m * 0.5)); }
+      if (M.note) M.note(b.n, b.long ? 1.1 : 0.7, b.soft ? 0.05 : 0.09); else api.sfx('tap'); const y = line; api.pop(laneX(i), y, [CORD[i], '#ffffff', '#fff3c4'], b.gold ? 22 : 8, b.gold ? 90 : 55); if (b.gold){ score += 300; api.say('A wish! +300', laneX(i), line - 30, { c: '#c2476f' }); api.sfx('coin'); }
+      judge(a < 0.055 ? 'perfect' : a < 0.1 ? 'good' : 'ok', i); if (b.long){ held[i] = b; b.from = c; }
     }
-    function tap(x, y){
-      if (api.over) return; if (comet && x != null && Math.hypot(comet.x - x, comet.y - y) < 22){ api.burst(comet.x, comet.y, 'spark', 14); api.sfx('sparkle'); api.say('Make a wish!', comet.x, comet.y - 8, { c: '#c2476f', life: 1.8 }); comet = null; light(); return; }
-      const c = clock(); let best = null; for (const o of stars) if (!o.hit && Math.abs(o.t - c) < NEAR && (!best || Math.abs(o.t - c) < Math.abs(best.t - c))) best = o;
-      if (!best){ soft = 0.25; const i = crib.findIndex((_, j) => x != null && Math.abs(slot(j) - x) < 16 * s && y > floor - 34 * s); if (i >= 0){ moved[i] = 1; api.burst(x, y - 8, 'heart', 1); } return; }
-      best.hit = true; glow = 0.5; if (M.note) M.note(best.n, 0.9, 0.1); else api.sfx('tap');
-      api.burst(mx, my, 'spark', 6); const close = Math.abs(best.t - c) < 0.11; streak++; if (streak % 4 === 0) api.say(streak + ' in a row', mx, my - 34, { c: '#c2476f' }); else if (close) api.say('Perfect', mx, my - 34); api.keep(streak);
-      if (best.long){ holding = best; best.held = 0; } else light();
-    }
-
+    function letGo(i, full){ const o = held[i]; if (!o) return; held[i] = null; const q = full ? 1 : Math.max(0, Math.min(1, (clock() + lag() - o.t) / o.long)); o.over = true; score += Math.round(120 * q); if (q > 0.86){ api.pop(laneX(i), line, [CORD[i], '#ffffff'], 10, 60); doze[i] = Math.min(1, doze[i] + 0.12); awake = Math.max(0, awake - 0.02); } else { combo = Math.floor(combo / 2); verdict = { text: 'Let go', t: 0, c: '#ffd0a8', x: laneX(i), combo }; } }
+    function stop(won){ if (ended) return; ended = true; const acc = total ? pts / total : 0; if (won){ whole = 0.01; if (best === total) score += 1000; api.hint('Look, ' + SKY[what] + ' in the stars!'); } api.finish({ won, stars: acc >= 0.9 ? 3 : acc >= 0.74 ? 2 : 1, score, line: won ? (best === total ? 'Not one star missed!' : 'Sweet dreams') : 'Wide awake!', tip: 'Listen more than you look: the stars land on the notes. ' + Math.round(100 * pts / Math.max(1, done)) + '% so far.' }); }
+    const laneAt = x => Math.max(0, Math.min(2, Math.floor((x - lx) / lw))), KEY = { ArrowLeft: 0, ArrowDown: 1, ArrowUp: 1, ' ': 1, ArrowRight: 2, a: 0, s: 1, d: 2, j: 0, k: 1, l: 2, f: 1 };
+    let mine = null;
     return {
-      aid(){ const c = clock(); if (holding) return clock() < holding.t + holding.long - 0.05 ? [mx, my] : null; return stars.some(o => !o.hit && Math.abs(o.t - c) < 0.12) ? [mx, my] : null; }, taps: () => !holding,
-      resize, down(x, y){ down = true; tap(x, y); }, up(){ down = false; if (holding) let_(); }, key(k){ if (k === ' ' || k === 'Enter') tap(); },
-      restart(){ begun = performance.now() / 1000 + 0.1; stars = []; upto = LEAD; heard = -1; holding = null; },
+      resize, keys: 'asdfjkl', taps: () => !held.some(Boolean), look: () => ({ total, done, acc: Math.round(100 * pts / Math.max(1, done)), left: Math.round(100 * pts / Math.max(1, done)) + '% of ' + total }),
+      restart(){ begun = performance.now() / 1000 + 0.15 - 0; heard = -1; for (const o of list) if (!o.done && o.t < clock() + 0.2) o.done = true; },
+      aid(){ if (ended) return null; const i = held.findIndex(Boolean); if (i >= 0) return [laneX(i), line, true]; const c = clock() + lag(); if (mine && !mine.done) mine = null; const o = list.find(q => { if (q.done) return false; if (q.j == null) q.j = (Mi.sloppy || 0) * (Math.random() * 2 - 1); return Math.abs(q.t + q.j - c) < 0.02; }); return o ? [laneX(o.lane), line, !!o.long] : null; },
+      down(x, y, id){ const i = laneAt(x); down[i] = id; hit(i); }, up(x, y, id){ const i = down.indexOf(id); if (i >= 0){ down[i] = null; letGo(i); } },
+      key(c, again){ if (again || KEY[c] == null) return; down[KEY[c]] = c; hit(KEY[c]); }, keyUp(c){ const i = KEY[c]; if (i != null && down[i] === c){ down[i] = null; letGo(i); } },
       update(dt){
-        listen(); const c = clock(); glow = Math.max(0, glow - dt); soft = Math.max(0, soft - dt); for (const o of lit) o.t += dt; moved = moved.map(v => Math.max(0, v - dt)); if (shown) shown += dt;
-        // send out every star due within the next flight time; the tune goes round until the babies sleep
-        for (let round = Math.floor(upto / song.period); round * song.period < c + LEAD; round++) song.notes.forEach((o, i) => { const at = round * song.period + o.t, gap = (i + 1 < song.notes.length ? song.notes[i + 1].t : song.period) - o.t; if (at >= upto && at < c + LEAD) stars.push({ t: at, n: o.n, x: api.W * (0.12 + rng() * 0.76), long: twist === 'long' && gap >= HOLD ? Math.min(1.5, gap - 0.6) : 0 }); });
-        upto = Math.max(upto, c + LEAD);
-        if (stars.some(o => !o.hit && !o.gone && o.t < c - NEAR)){ for (const o of stars) if (!o.hit && o.t < c - NEAR) o.gone = true; streak = 0; }
-        stars = stars.filter(o => (!o.hit || o === holding) && o.t > c - 0.8 - (o.long || 0));
-        if (holding){ glow = Math.max(glow, 0.2); if (Math.random() < 0.2) api.burst(mx, my - 14, 'spark', 1); if (c >= holding.t + holding.long) let_(true); }
-        if (comet){ comet.t += dt; comet.x += comet.v * dt; comet.y += Math.abs(comet.v) * 0.28 * dt; if (comet.x < -20 || comet.x > api.W + 20) comet = null; } else { nextComet -= dt; if (nextComet <= 0 && !api.over){ nextComet = 9 + rng() * 6; const d = rng() < 0.5 ? 1 : -1; comet = { x: d > 0 ? -10 : api.W + 10, y: api.top + 14 + rng() * Math.max(10, (my - api.top) * 0.4), v: d * (api.calm ? 30 : 46), t: 0 }; } }
-        if (twist === 'snow' && !api.calm && flakes.length < 60 && Math.random() < 0.35) flakes.push({ x: Math.random() * api.W, y: api.top - 6, v: 9 + Math.random() * 12, p: Math.random() * 6, z: Math.random() < 0.3 ? 1.5 : 1 }); for (const f of flakes){ f.y += f.v * dt; f.x += Math.sin(api.t * 1.2 + f.p) * 5 * dt; } flakes = flakes.filter(f => f.y < floor - 4);
-        zz -= dt; if (zz <= 0 && asleep){ zz = 1.6; const i = order[Math.floor(Math.random() * asleep)]; api.burst(slot(i) + 8, floor - 28 * s, 'zzz', 1); }
+        listen(); const c = clock() + lag(); for (let i = 0; i < 3; i++) flash[i] = Math.max(0, flash[i] - dt * 4); if (verdict){ verdict.t += dt; if (verdict.t > 0.6) verdict = null; } if (whole) whole = Math.min(1, whole + dt * 0.8);
+        if (first){ first = false; api.hint(songOf(level)[1]); }
+        if (ended) return; for (let i = 0; i < 3; i++) if (held[i] && c > held[i].t + held[i].long) letGo(i, true);
+        for (const o of list) if (!o.done && o.t < c - 0.17){ o.done = true; o.lost = true; judge('miss', o.lane); if (ended) return; }
+        api.progress(done / total); if (awake < 0.2) { zz -= dt; if (zz <= 0){ zz = 1.4; const i = Math.floor(Math.random() * 3); api.burst(laneX(i) + 8, floor - 26 * s, 'zzz', 1); } }
+        if (P.look === 'snow' && !api.calm && flakes.length < 60 && Math.random() < 0.35) flakes.push({ x: Math.random() * W, y: top - 6, v: 9 + Math.random() * 12, p: Math.random() * 6, z: Math.random() < 0.3 ? 1.5 : 1 }); for (const f of flakes){ f.y += f.v * dt; f.x += Math.sin(api.t * 1.2 + f.p) * 5 * dt; } flakes = flakes.filter(f => f.y < floor - 4); cloud += dt;
+        if (done >= total && !held.some(Boolean) || clock() > song.end + 3) stop(true);
       },
       draw(g){
-        const t = api.t, c = clock(); api.lay(g, back);
-        if (twist === 'lights') for (let i = 0; i < api.W; i += 2){ const a = api.top + 26 + Math.sin(i / 31 + t * 0.25) * 12 + Math.sin(i / 13 - t * 0.17) * 5, h = 30 + Math.sin(i / 19 + t * 0.4) * 14; g.globalAlpha = 0.13; px(g, '#7cf0c0', i, a, 2, h); g.globalAlpha = 0.1; px(g, '#b79cff', i, a - 12, 2, h * 0.6); g.globalAlpha = 0.16; px(g, '#c8ffe6', i, a + h - 3, 2, 2); g.globalAlpha = 1; }
-        // the places still empty are faint dots; when the picture is whole it glows
-        const whole = Math.min(1, shown); for (let i = lit.length; i < NEED; i++){ const [x, y] = place(i); g.globalAlpha = 0.3; px(g, '#cfd8ff', x - 0.5, y - 0.5, 1, 1); } g.globalAlpha = 1;
-        if (whole){ g.globalAlpha = whole * 0.8; put(g, drawing(what).c, sky.x + sky.w / 2, sky.y + sky.w / 2, sky.w); g.globalAlpha = 1; }
-        lit.forEach((o, i) => { const q = Math.min(1, o.t / 0.8), e = q * q * (3 - 2 * q), x = o.fx + (o.x - o.fx) * e, y = o.fy + (o.y - o.fy) * e - Math.sin(q * 3.14) * 12; g.globalAlpha = api.calm ? 1 : 0.8 + Math.sin(t * 2 + i) * 0.2; put(g, glowStar(whole ? 'b' : 'a', whole ? '#fff6c9' : '#ffe9a8', whole ? 4 : 3), x, y); }); g.globalAlpha = 1;
-        if (comet){ for (let i = 14; i > 0; i--){ g.globalAlpha = (1 - i / 15) * 0.8; px(g, i % 2 ? '#fff3c4' : '#bfe7ff', comet.x - Math.sign(comet.v) * i * 2.6, comet.y - i * 0.73, 2, 1); } g.globalAlpha = 1; put(g, 'long', comet.x, comet.y, 13); }
+        const t = api.t, c = clock() + lag(), big = Math.min(1.2, api.big); api.lay(g, back);
+        if (P.look === 'lights') for (let i = 0; i < W; i += 2){ const a = top + 26 + Math.sin(i / 31 + t * 0.25) * 12 + Math.sin(i / 13 - t * 0.17) * 5, h = 30 + Math.sin(i / 19 + t * 0.4) * 14; g.globalAlpha = 0.12; px(g, '#7cf0c0', i, a, 2, h); g.globalAlpha = 0.09; px(g, '#b79cff', i, a - 12, 2, h * 0.6); g.globalAlpha = 1; }
+        const lit = Math.floor(done / total * NEED * (done ? Math.min(1, pts / done + 0.15) : 0)); if (whole || wide){ if (whole){ g.globalAlpha = whole * 0.85; put(g, drawing(what).c, sky.x + sky.w / 2, sky.y + sky.w / 2, sky.w); } g.globalAlpha = 1; } for (let i = 0; i < NEED; i++){ const [x, y] = place(i); if (i < lit || whole && !(!ended)) put(g, glowStar(whole ? 'b' : 'a', whole ? '#fff6c9' : '#ffe9a8', whole ? 4 : 2.5), x, y); else { g.globalAlpha = 0.25; px(g, '#cfd8ff', x - 0.5, y - 0.5, 1, 1); g.globalAlpha = 1; } }
         for (const f of flakes) px(g, '#ffffff', f.x, f.y, f.z, f.z);
-        // the moon: a halo that swells as a star comes near shows when to tap
-        const next = stars.find(o => !o.hit && o.t > c - NEAR), near = next ? Math.max(0, 1 - Math.abs(next.t - c) / 0.7) : 0;
-        g.globalAlpha = 0.14 + near * 0.2; disc(g, '#fff3c4', mx, my, 34 + near * 5 + glow * 14); g.globalAlpha = 0.18; disc(g, '#fff3c4', mx, my, 28); g.globalAlpha = 1;
-        if (next && next.t > c && next.t - c < 0.9){ const r = 24 + (next.t - c) * 34; g.globalAlpha = 0.9 - (next.t - c) * 0.8; for (let i = 0; i < 40; i++){ const a = i / 40 * 6.283; px(g, '#ffffff', mx + Math.cos(a) * r - 0.5, my + Math.sin(a) * r - 0.5, 1, 1); } g.globalAlpha = 1; } // a ring that closes on the moon
-        put(g, 'moon', mx, my - glow * 5 + (soft > 0 ? 1 : 0), 48);
-        if (holding){ const q = Math.max(0, 1 - (c - holding.t) / holding.long), n = 36; for (let i = 0; i < n * q; i++){ const a = i / n * 6.283 - 1.571; px(g, '#bfe7ff', mx + Math.cos(a) * 28 - 1, my + Math.sin(a) * 28 - 1, 2, 2); } }
-        if (!api.over) for (const o of stars){
-          if (o.long){ const n = 12; for (let i = n; i > 0; i--){ const at = o.t + o.long * i / n; if (o === holding && at < c || at - c > LEAD) continue; const [x, y] = curve(o, at); g.globalAlpha = o.gone ? 0.15 : 0.75; px(g, i % 2 ? '#bfe7ff' : '#8fc4f5', x - 2, y - 2, 4, 4); } g.globalAlpha = 1; }
-          if (o.hit) continue; const [x, y, k] = curve(o), late = o.t < c; g.globalAlpha = late ? Math.max(0, 1 - (c - o.t) / 0.7) : Math.min(1, k * 5); const yy = late ? y + (c - o.t) * 34 : y; put(g, o.long ? 'long' : 'star', x, yy, 22); if (!late && k > 0.1 && !o.long) for (let i = 1; i < 4; i++){ g.globalAlpha = 0.5 - i * 0.12; px(g, '#ffe9a8', x + (o.x - mx) * 0.045 * i, yy - 9 - i * 6, 2, 2); }
-        } g.globalAlpha = 1;
-        // the babies on their cushions, under one long blanket each
+        // the strings light up when they are played
+        for (let i = 0; i < 3; i++){ if (flash[i] > 0 || held[i]){ g.globalAlpha = 0.28 * Math.max(flash[i], held[i] ? 0.8 : 0); px(g, CORD[i], lx + i * lw + 2, top, lw - 4, line - top + 8); g.globalAlpha = 1; } const X = laneX(i), R = 11 + flash[i] * 3, pulse = 1 - ((c / song.beat) % 1 + 1) % 1; g.globalAlpha = 0.25 + pulse * 0.2; disc(g, CORD[i], X, line, R + 3); g.globalAlpha = 1; for (let j = 0; j < 40; j++){ const a = j / 40 * 6.283; px(g, held[i] || down[i] != null ? '#ffffff' : CORD[i], X + Math.cos(a) * R - 0.75, line + Math.sin(a) * R - 0.75, 1.5, 1.5); } disc(g, '#2a3266', X, line, R - 2.5); }
+        if (!api.over) for (const o of list){
+          if (o.t > c + P.lead + (0.2)) break; if (o.over || o.done && !(o === held[o.lane]) && !o.lost) continue; const X = laneX(o.lane), y = o === held[o.lane] ? line : yOf(o.t); if (y > H + 20) continue; const late = o.lost;
+          if (o.long && !late){ const y1 = Math.max(top - 6, yOf(o.t + o.long)); g.globalAlpha = 0.8; px(g, CORD[o.lane], X - 3.5, y1, 7, Math.max(0, y - y1)); g.globalAlpha = 1; px(g, '#ffffff', X - 1, y1, 2, Math.max(0, y - y1)); disc(g, CORD[o.lane], X, y1, 4); }
+          g.globalAlpha = late ? Math.max(0, 0.5 - (c - o.t)) : 1; if (o.gold){ g.globalAlpha *= 0.5; disc(g, '#fff3b0', X, y, 13); g.globalAlpha = 1; } put(g, o.long ? 'long' : 'star', X, y, o.gold ? 24 : o.soft ? 16 : 21); if (!late && !api.calm) for (let i = 1; i < 4; i++){ g.globalAlpha = 0.45 - i * 0.11; px(g, CORD[o.lane], X - 1, y - 10 - i * 6, 2, 2); } g.globalAlpha = 1;
+        }
+        if (P.veil && !api.calm){ const y = top + (line - top) * 0.42; for (let i = 0; i < 9; i++){ const x = ((i * 37 + cloud * 7) % (W + 70)) - 35; g.globalAlpha = 0.92; disc(g, '#5a659c', x, y + (i % 3) * 7 + 1, 24, 10); disc(g, '#6e79b0', x, y + (i % 3) * 7, 23, 9); disc(g, '#8791c4', x - 6, y - 3 + (i % 3) * 7, 11, 5); } g.globalAlpha = 1; }
+        if (verdict){ g.globalAlpha = Math.min(1, (0.6 - verdict.t) * 5); words(g, verdict.text, verdict.x, line - 24 - verdict.t * 14, 9.5 * big, verdict.text === 'Missed' ? '#b0483a' : verdict.text === 'Perfect' ? '#c2476f' : '#4a5a9a'); g.globalAlpha = 1; }
+        // the babies, more or less asleep
         crib.forEach((a, i) => {
-          const x = slot(i), out = order.indexOf(i) < asleep, br = api.calm ? 0 : Math.sin(t * 1.5 + i) * 0.8, lull = moved[i] > 0 ? Math.sin(t * 14) * 0.06 : Math.sin(t * 1.3 + i * 0.6) * 0.045;
-          const w = 15 * s, h = 9 * s, y0 = floor - 5 * s; disc(g, '#3c3054', x, y0 + h, w + 3, 3 * s); disc(g, '#5a3a26', x, y0 + s, w + 0.5, 5 * s); disc(g, '#7a5236', x, y0 + s, w, 5 * s); disc(g, '#cfc6b8', x, y0 - 1.6 * s, 12.4 * s, 5 * s); disc(g, '#f3ead8', x, y0 - 2 * s, 12 * s, 5 * s); // a basket with a pillow
-          api.animal(g, a, x, floor - s - api.lift(a, 9) * s, { s, shadow: false, frame: out || moved[i] > 0 ? 2 : t % 5 > 5 - 1.4 * (good / NEED + 0.2) ? 2 : undefined, turn: out ? 0.06 : lull });
-          const bl = [['#8f80c4', '#b7a9e6', '#cfc4f2'], ['#c9789a', '#f0a9c4', '#f9cfdf'], ['#6fa3c4', '#9fcbe8', '#c8e4f5']][i], up = out ? br : 0;
-          disc(g, bl[0], x, y0 + 1 - up, 12.5 * s + 0.5, 5 * s + up + 0.5); disc(g, bl[1], x, y0 + 1 - up, 12.5 * s, 5 * s + up); disc(g, bl[2], x - s, y0 - s - up, 10 * s, 2.6 * s); for (const [dx, dy] of [[-6, 0], [0, 1], [6, 0], [-3, 2], [3, 2]]){ px(g, '#ffffff', x + dx * s - 1, y0 + dy * s, 2.5, 0.5); px(g, '#ffffff', x + dx * s, y0 + dy * s - 1, 0.5, 2.5); }
-          put(g, crib_(s), x, y0 - 2 + (h + 4) / 2);
+          const x = laneX(i), out = (doze[i] > 0.62 || awake < 0.12) && awake < 0.75, up = awake > 0.72 && !api.calm ? Math.abs(Math.sin(t * 7 + i * 2)) * 3 : 0, br = api.calm ? 0 : Math.sin(t * 1.5 + i) * 0.8, w = Math.min(15 * s, lw * 0.44), y0 = floor - 5 * s; disc(g, '#3c3054', x, y0 + 9 * s, w + 3, 3 * s); disc(g, '#5a3a26', x, y0 + s, w + 0.5, 5 * s); disc(g, '#7a5236', x, y0 + s, w, 5 * s); disc(g, '#f3ead8', x, y0 - 2 * s, 12 * s, 5 * s);
+          if (!solo || i === 1) api.animal(g, a, x, floor - s - api.lift(a, 9) * s, { s, shadow: false, hop: up, frame: out ? 2 : undefined, turn: out ? 0.06 : Math.sin(t * 1.3 + i * 0.6) * 0.045 });
+          const bl = [['#c9789a', '#f0a9c4', '#f9cfdf'], ['#b8913c', '#f0cf7a', '#fbe9b8'], ['#6fa3c4', '#9fcbe8', '#c8e4f5']][i], b2 = out ? br : 0; disc(g, bl[0], x, y0 + 1 - b2, 12.5 * s + 0.5, 5 * s + b2 + 0.5); disc(g, bl[1], x, y0 + 1 - b2, 12.5 * s, 5 * s + b2); disc(g, bl[2], x - s, y0 - s - b2, 10 * s, 2.6 * s); put(g, crib_(s), x, y0 - 2 + (9 * s + 4) / 2);
         });
-        if (near > 0.5) api.hand(g, mx + 8, my + 8);
+        // the lamp: how awake they are
+        const lh = Math.min(90, (line - top) * 0.45), X = wide ? lx + lw * 3 + 16 : W - 9, Y = top + (wide ? 22 : 26); px(g, '#141b33', X - 4, Y - 1, 8, lh + 2); px(g, '#39447c', X - 3, Y, 6, lh); const f = lh * awake; px(g, awake > 0.75 ? Math.floor(t * 6) % 2 ? '#ff9a7a' : '#ff6f61' : awake > 0.45 ? '#ffd166' : '#8fd6c8', X - 3, Y + lh - f, 6, f); put(g, 'lamp', X, Y - 9, 13); put(g, A_zzz(), X, Y + lh + 7);
+        const sx = wide ? X + 34 : 30, sy = wide ? top + 34 : top + 9; words(g, String(score), wide ? Math.min(W - 26, sx + 14) : sx, sy, 11 * big, '#c2476f'); if (combo > 4) words(g, combo + (combo >= 10 ? '  x' + Math.min(4, 1 + Math.floor(combo / 10)) : ''), wide ? Math.min(W - 26, sx + 14) : W / 2, wide ? sy + 16 : line + 20 > floor - 20 * s ? top + 12 : top + 12, 11 * big, '#7a5ab0');
+        if (level < 3 && done < 3){ const o = list.find(q => !q.done); if (o && o.t - c < 0.9) api.hand(g, laneX(o.lane) + 4, line + 6); }
       },
     };
-    // a long star let go: at the end of its tail it lights two, earlier just the one
-    function let_(full){ const o = holding; if (!o) return; holding = null; const q = Math.min(1, (clock() - o.t) / o.long), all = full && down || q > 0.7; light(all ? 2 : 1); if (all){ api.say('Lovely and long', mx, my - 34, { c: '#c2476f' }); if (M.note) M.note(o.n, 1.2, 0.07); api.burst(mx, my, 'spark', 10); } stars = stars.filter(q => q !== o); }
   }
-  Mi.add('lullaby', { blurb: 'Tap when a star touches the moon.', tune: 'mini-lullaby', make,
-    pic(g){ ['#1e2450', '#2d3568', '#404a83'].forEach((c, i) => px(g, c, 0, i * 11, 48, 11)); put(g, 'moon', 25, 17, 27); put(g, 'star', 7, 8, 12); put(g, 'long', 42, 7, 12); for (const [x, y] of [[6, 24], [42, 20], [22, 2], [35, 27]]) px(g, '#ffffff', x, y, 1, 1); } });
+  const A_zzz = () => { const c = root.ZooArt.icon('zzz'); if (!c.lw){ c.lw = 8; c.lh = 8; } return c; };
+  Mi.add('lullaby', { blurb: 'Tap as each star meets its ring.', tune: level => songOf(level)[0], make,
+    news: n => songOf(n)[1] + '. ' + ({ 1: 'Tap as each star meets its ring.', 3: 'New: long stars. Hold them.', 6: 'New: clouds. You have to feel the beat.', 8: 'New: two stars at once.' }[n] || ''),
+    goals: () => ['They fall asleep', '74% or better', '90% or better'],
+    pic(g){ ['#1e2450', '#2d3568', '#404a83'].forEach((c, i) => px(g, c, 0, i * 11, 48, 11)); [10, 24, 38].forEach((x, i) => { g.globalAlpha = 0.25; px(g, CORD[i], x - 6, 0, 12, 32); g.globalAlpha = 1; px(g, CORD[i], x - 0.5, 0, 1, 26); for (let j = 0; j < 24; j++) px(g, CORD[i], x + Math.cos(j / 24 * 6.283) * 5 - 0.5, 26 + Math.sin(j / 24 * 6.283) * 5 - 0.5, 1, 1); }); put(g, 'star', 10, 9, 11); put(g, 'long', 24, 17, 11); put(g, 'star', 38, 26, 11); } });
 })(typeof self !== 'undefined' ? self : this);
