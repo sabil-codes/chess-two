@@ -954,6 +954,7 @@ if (!failed) {
     const MAX = Number(process.env.CHECK_MAX_MIN || 40);
     setTimeout(() => { fail('chess-two', `the browser checks were still running after ${MAX} minutes, so they were stopped`); chrome.proc.kill(); process.exit(1); }, MAX * 60000).unref();
     if (games.includes('chess-two')) await trophiesCheck(chrome); // duet-b: warns only
+    if (games.includes('chess-two')) await (await import('./zoo/check-world.mjs')).zooWorldCheck({ chrome, cdp }).catch(e => console.log('WARN zoo world: ' + e.message)); // zoo world: warns only
     try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); await bossCheck(chrome); await offlineCheck(chrome); await liteCheck(chrome); await deepFriedCheck(chrome); await studyCheck(chrome); } }
     finally { chrome.proc.kill(); setTimeout(() => rmSync(chrome.prof, { recursive: true, force: true }), 500); }
   }

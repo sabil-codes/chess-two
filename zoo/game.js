@@ -192,29 +192,37 @@
     if (PP.outdoor(view)){
       // about 18 tiles across on a wide screen, 12 on a phone held upright
       const across = ch > cw * 1.15 ? 12 : 18;
-      cam.s = Math.max(2, Math.round(Math.min(cw / (across * T), ch / (11 * T))));
+      cam.s = Math.max(2, 2 * Math.round(Math.min(cw / (across * T), ch / (11 * T)) / 2)); // world: even, for there are two pixels to a unit
       const vw = cw / cam.s, vh = ch / cam.s, Y = PP.dims(view);
-      cam.x = Math.max(0, Math.min(Y.w * T - vw, me.x - vw / 2)); cam.y = Math.max(0, Math.min(Y.h * T - vh + 76 * dpr() / cam.s, me.y - vh / 2)); // the last rows come clear of the dock
-      if (vw > Y.w * T) cam.x = (Y.w * T - vw) / 2; if (vh > Y.h * T + 76 * dpr() / cam.s) cam.y = (Y.h * T - vh) / 2;
+      cam.x = Math.max(0, Math.min(Y.w * T - vw, me.x - vw / 2)); 
+      // world: a little of the country above and below the map is seen too, so a tall phone shows the house clear of the buttons at the top, and the last rows and the railway clear of the dock
+      const lo = ch > cw * 1.15 ? -60 : -44, hi = Y.h * T - vh + 86 * dpr() / cam.s + (view === 'yard' ? 30 : 4);
+      cam.y = hi < lo ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, me.y - vh * 0.52));
+      if (vw > Y.w * T) cam.x = (Y.w * T - vw) / 2;
     } else {
       const R = view === 'house' ? Z.ROOM : PP.dims(view), room = { w: R.w * T, h: (R.h + 1) * T };
-      cam.s = Math.max(1, Math.floor(Math.min(cw / (room.w + 16), (ch - 150 * dpr()) / room.h)));
-      cam.x = -(cw / cam.s - room.w) / 2; cam.y = -(ch / cam.s - room.h) / 2 + 8;
+      // world: an even number, as outdoors; the nearest one, so on some screens a room is a little larger than the space and the camera follows the keeper in it. While decorating all of it shows
+      const bars = Math.min(150 * dpr(), ch * 0.2), fit = Math.min(cw / (room.w + 2), (ch - bars) / room.h) / 2; cam.s = Math.max(2, 2 * (deco ? Math.floor(fit) : Math.round(fit)));
+      const vw = cw / cam.s, vh = ch / cam.s, bar = bars / 2 / cam.s, in_ = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      cam.x = room.w + 2 <= vw ? -(vw - room.w) / 2 : in_(me.x - vw / 2, -4, room.w + 4 - vw); cam.y = room.h <= vh - bar * 2 + 1 ? -(vh - room.h) / 2 + 8 : in_(me.y - vh / 2, -bar, room.h + bar - vh);
     }
   }
   const dpr = () => Math.min(LY.most, window.devicePixelRatio || 1);
   function resize(){ const k = dpr(); world.width = Math.round(innerWidth * k); world.height = Math.round(innerHeight * k); LY.forget(); }
 
+  const lowCv = document.createElement('canvas'), lowShot = document.createElement('canvas'); let lowCam = null; // world: the small picture, on screen and for photos
   let signs = []; // polish: speech bubbles, drawn last of all
   function draw(t){
     signs = [];
-    const real = g, dark = PP.nightIn(view), at = [cam.s, 0, 0, cam.s, -Math.round(cam.x * cam.s), -Math.round(cam.y * cam.s)], things = [];
+    // world: painted small, two pixels to a unit, and laid down whole at the end, each pixel cam.s / 2 dots of the screen
+    const real = g, P = cam.s / 2, X0 = Math.floor(cam.x * 2 + 0.001), Y0 = Math.floor(cam.y * 2 + 0.001), dark = PP.nightIn(view), at = [2, 0, 0, 2, -X0, -Y0], things = [], low = shot ? lowShot : lowCv, lw = Math.ceil(real.canvas.width / P) + 1, lh = Math.ceil(real.canvas.height / P) + 1;
+    if (low.width !== lw || low.height !== lh){ low.width = lw; low.height = lh; } g = low.getContext('2d', { alpha: false }); g.globalAlpha = 1; lowCam = { x: X0 / 2, y: Y0 / 2, w: lw / 2, h: lh / 2 };
     // the still part of the place: the same picture until the camera or something in it moves (layers.js)
-    const ground = c => { c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.fillStyle = PP.beyond(view); c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.setTransform(...at); const n = LY.night(c, dark); if (view === 'house'){ room(n); if (LVW && !shot) LVW.duskRound(c); } else PP.ground0(n, view); };
+    const ground = c => { c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.fillStyle = PP.beyond(view); c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.setTransform(...at); const n = LY.night(c, dark); if (!PP.outdoor(view)) PP.around(n, view, c.canvas.width / 2, c.canvas.height / 2, cam); /* world */ if (view === 'house'){ room(n); if (LVW && !shot) LVW.duskRound(c); } else PP.ground0(n, view); };
     g.imageSmoothingEnabled = false;
     if (shot) ground(g); else LY.still(g, [view, dark, at, view === 'house' ? roomKey() : PP.groundKey(view)].join('|'), ground);
     g.setTransform(...at);
-    g = LY.night(real, dark); // from here to the lights, everything is painted in the colours of the hour
+    const lowG = g; g = LY.night(lowG, dark); // from here to the lights, everything is painted in the colours of the hour
     if (view !== 'house') PP.draw(g, view, t, things); else drawRoom(g, t, things);
     for (const a of S.animals){ const p = pets.get(a.id); if (p && p.where === view && !(me.held === a.id && me.pose && !shot)) things.push({ y: LVW ? LVW.depth(p) : p.y, f: () => drawPet(a, p, t) }); }
     if (window.ZooGifts) ZooGifts.things(things, g, view, t, !shot && !away);
@@ -223,25 +231,27 @@
     if (window.ZooFirst && !shot && !away) ZooFirst.things(things, g, view, t); // first day: the basket
     things.sort((x, y) => x.y - y.y).forEach(x => x.f());
     if (view !== 'house') PP.weather(g, view, t);
-    g = real;
+    g = LY.night(lowG, 0);
     if (view !== 'house') PP.over(g, view, t); // the lights of the night
     if (LVW && !shot) LVW.after(g, t); // living: hearts in the air, and the night
     signs.forEach(f => f());
     if (view === 'house' && deco) drawGrid(t);
     if (view === 'yard' && !shot && Math.floor(t * 2) % 2 === 0 && Math.hypot(me.x - (A.YARD.door.x + 0.5) * T, me.y - (A.YARD.door.y + 0.5) * T) < 3 * T){
-      g.fillStyle = '#fff'; g.font = '6px sans-serif'; g.textAlign = 'center'; g.fillText('\u25BC', (A.YARD.door.x + 0.5) * T, (A.YARD.door.y - 0.2) * T);
+      const ax = (A.YARD.door.x + 0.5) * T, ay = (A.YARD.door.y - 0.5) * T; g.fillStyle = '#8a5a7a'; g.fillRect(ax - 3.5, ay - 0.5, 7, 2); g.fillStyle = '#fff'; for (let i = 0; i < 6; i++) g.fillRect(ax - 3 + i / 2, ay + i / 2, 6 - i, 0.5); // world
     }
+    lowCam = null; g = real; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(low, X0 * P - Math.round(cam.x * cam.s), Y0 * P - Math.round(cam.y * cam.s), lw * P, lh * P);
   }
   // A described place painted on another canvas (zoo/photo.js) by the game's own drawing, so whatever draw() learns to show
   // is in photos too. st: a zoo to draw, spots: animal id -> {x, y, f}, who: the keeper's {x, y, dir} or null.
   function still(cv, st, place, spots, who, cx, cy, k, t, sky){
     const was = [S, g, view, cam, deco], my = Object.assign({}, me), had = [...pets];
     try {
+      if (window.ZooWorldLife) ZooWorldLife.photo = true; // world: nothing to find in a photo
       shot = true; S = st; g = cv.getContext('2d'); view = place; cam = { x: cx, y: cy, s: k }; deco = null;
       Object.assign(me, { moving: false, step: 0, pose: null, on: undefined }, who || { x: -999, y: -999 });
       pets.clear(); for (const [id, p] of spots) pets.set(id, { x: p.x, y: p.y, tx: p.x, ty: p.y, wait: 9, face: p.f, where: place, hop: 0, said: null, saidT: 0 });
       PP.under(sky, () => draw(t));
-    } finally { shot = false; [S, g, view, cam, deco] = was; Object.assign(me, my); pets.clear(); for (const [id, p] of had) pets.set(id, p); }
+    } finally { shot = false; if (window.ZooWorldLife) ZooWorldLife.photo = false; [S, g, view, cam, deco] = was; Object.assign(me, my); pets.clear(); for (const [id, p] of had) pets.set(id, p); }
   }
   // somebody else's zoo on the screen, to look at (zoo/visit.js); null comes home
   function lookAt(st){
@@ -252,7 +262,7 @@
     syncPets(); PP.refresh();
   }
   function drawKeeper(t){
-    if (window.ZooKeeper){ g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.ellipse(me.x, me.y, 7, 2.5, 0, 0, 7); g.fill(); return window.ZooKeeper.draw(g, me.x, me.y, { dir: me.dir, moving: me.moving, step: me.step, t, pose: me.pose, genes: me.genes, outfit: me.on && window.ZooThingsArt ? window.ZooThingsArt.outfit(me.on) : undefined }); }
+    if (window.ZooKeeper){ g.fillStyle = 'rgba(38,44,74,0.22)'; g.beginPath(); g.ellipse(me.x, me.y, 7, 2.4, 0, 0, 7); g.fill(); return window.ZooKeeper.draw(g, me.x, me.y, { dir: me.dir, moving: me.moving, step: me.step, t, pose: me.pose, genes: me.genes, outfit: me.on && window.ZooThingsArt ? window.ZooThingsArt.outfit(me.on) : undefined }); }
     const step = me.moving ? 1 + (Math.floor(me.step) % 2) : 0;
     const img = A.keeper(me.dir, step);
     g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.ellipse(me.x, me.y, 6, 2.5, 0, 0, 7); g.fill();
@@ -321,12 +331,14 @@
     if (PP.decoTap(wx, wy)) return;
     if (window.ZooStory && window.ZooStory.tap(wx, wy, view)) return;
     if (window.ZooFirst && !away && ZooFirst.tap(wx, wy, view)) return; // first day
+    if (window.ZooWorldLife && ZooWorldLife.first(wx, wy, view)) return; // world: a small find
     // an animal?
     let hit = null, hd = 1e9;
     for (const a of S.animals){ const p = pets.get(a.id); if (!p || p.where !== view) continue; const d = Math.hypot(wx - p.x, wy - (p.y - 10)); if (d < 14 && d < hd){ hd = d; hit = a; } }
     if (hit){ const p = pets.get(hit.id); p.wait = 2.5; if (LVW) LVW.poke(hit.id); M.sfx('tap'); VO.tap(hit); /* voices */ walkTo(p.x + (me.x < p.x ? -12 : 12), p.y, () => { me.dir = me.x < p.x ? 'right' : 'left'; showPet(hit.id); }); return; }
     if (PP.tapGate(wx, wy)) return;
     if (window.ZooGifts && !away && ZooGifts.tap(wx, wy, view)) return;
+    if (window.ZooWorldLife && view !== 'house' && ZooWorldLife.tap(wx, wy, view)) return; // world: what answers a tap
     if (view === 'yard'){
       const D = A.YARD.door, tx = Math.floor(wx / T), ty = Math.floor(wy / T);
       if (tx >= D.x - 1 && tx <= D.x + 1 && ty >= D.y - 2 && ty <= D.y) return walkTo((D.x + 0.5) * T, (D.y + 0.5) * T, () => go('house'));
@@ -536,7 +548,7 @@
     },
   };
   // living (zoo/living-view.js): what the animals do with themselves
-  LVW = window.ZooLivingView ? window.ZooLivingView.make({ T, pets, me, PANELS, state: () => S, view: () => view, open: () => open, t: () => last / 1000, now: () => serverNow(), cam: () => ({ x: cam.x, y: cam.y, w: world.width / cam.s, h: world.height / cam.s }),
+  LVW = window.ZooLivingView ? window.ZooLivingView.make({ T, pets, me, PANELS, state: () => S, view: () => view, open: () => open, t: () => last / 1000, now: () => serverNow(), cam: () => lowCam || ({ x: cam.x, y: cam.y, w: world.width / cam.s, h: world.height / cam.s }),
     walkable, randomSpot, walkTo, go, act, toast, sheet, close: closePanel, showPet: id => showPet(id), pic, bar, esc, sfx: k => M.sfx(k) }) : null;
   let skew = 0; const serverNow = () => Date.now() + skew;
   document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => { M.unlock(); M.sfx('open'); PANELS[b.dataset.open](); }));
@@ -549,7 +561,9 @@
   // the five from the film, for the opening (the zoo's own five if they are still here)
   function openingCast(){ return Z.STARTERS.map(sp => S.animals.find(a => a.sp === sp && a.stage === 0) || { sp, genes: Z.speciesGenes(sp, 'film:' + sp) }); }
 
-  PP.attach({ state: () => S, ready: () => ready && !Sc.active(), view: () => view, now: () => serverNow(), size: () => [g.canvas.width, g.canvas.height], act, toast, sheet, closePanel, placeTune, walkTo, go, me, pets, get cam(){ return cam; }, PANELS });
+  PP.attach({ state: () => S, ready: () => ready && !Sc.active(), view: () => view, now: () => serverNow(), size: () => lowCam ? [lowCam.w * cam.s, lowCam.h * cam.s] : [g.canvas.width, g.canvas.height], act, toast, sheet, closePanel, placeTune, walkTo, go, me, pets, get cam(){ return cam; }, PANELS });
+
+  if (window.ZooWorldLife) ZooWorldLife.attach({ state: () => S, live: () => !!S && !away, now: () => serverNow(), me, pets, view: () => ({ x: cam.x, y: cam.y, w: world.width / cam.s, h: world.height / cam.s }), walkTo, act, toast, sheet, PANELS }); // world
 
   // ---------- start ----------
   async function boot(){
@@ -579,7 +593,7 @@
     setInterval(async () => { if (busy || away || Sc.active() || document.hidden) return; try { take(await api('/api/zoo/state')); await events(); } catch (e) {} }, 60000);
   }
   // for tests and the console
-  window.ZooGame = { state: () => S, view: () => view, cam: () => cam, open: name => PANELS[name](), pet: id => showPet(id), go, deco: () => (go('house'), startDeco()), close: closePanel };
+  window.ZooGame = { state: () => S, view: () => view, cam: () => cam, open: name => PANELS[name](), pet: id => showPet(id), go, deco: () => (go('house'), startDeco()), close: closePanel, me };
   window.ZooSettings.attach({ sheet: (h, n) => sheet(h, n), PANELS, placeTune: () => { if (!Sc.active() && ready) placeTune(); }, isOpen: () => open }); // polish
   // the minigames (zoo/mini.js): the Games button, and Games on an animal's card
   if (window.ZooMini) ZooMini.init({ state: () => S, act, busy: () => busy, now: () => serverNow(), close: closePanel, toast, resume: () => placeTune() });

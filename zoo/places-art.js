@@ -212,7 +212,7 @@
     }
   };
   // a plain colour as P.night would leave it
-  P.dim = (c, dark) => { const a = rgb(c), b = rgb('#6872b8'); return 'rgb(' + a.map((v, i) => Math.round(v * (1 - dark) + v * b[i] / 255 * dark)).join() + ')'; };
+  P.dim = (c, dark) => { const a = rgb(c), b = rgb('#7480c8'); return 'rgb(' + a.map((v, i) => Math.round(v * (1 - dark) + v * b[i] / 255 * dark)).join() + ')'; };
   // the yard's two windows, lit in the evening
   P.windows = (g, dark) => { for (const x of [72, 122]){ px(g, 'rgba(255,222,140,' + (0.7 * dark).toFixed(3) + ')', x, 68, 6, 12); px(g, 'rgba(255,222,140,' + (0.7 * dark).toFixed(3) + ')', x + 7, 68, 7, 12); } };
   root.ZooPlacesArt = P;

@@ -83,23 +83,18 @@
   // the still part of a place, and what it depends on besides the camera
   U.groundKey = view => { const w = sky(); return w.season + w.fest + (deco ? deco.moving : '') + PL.outAt(G.state(), view).map(p => lies(PL.BY_OUT[p.item] || {}) ? p.item + p.x + ',' + p.y : '').join(''); };
   U.ground0 = function (g, view){
-    const w = sky(); if (U.outdoor(view)) edges(g, view, w.season); g.drawImage(P.base(view, w.season, w.fest), 0, 0);
+    const w = sky(), b = P.base(view, w.season, w.fest); g.drawImage(b, 0, -(b.top || 0)); // world: with the country above and below
     const placed = PL.outAt(G.state(), view); for (const p of placed){ const d = PL.BY_OUT[p.item]; if (d && lies(d)) faint(g, p, () => TH.draw(g, p, 0, placed)); }
   };
   U.draw = function (g, view, t, things){
-    const w = sky(); P.draw(g, view, w.season, t, things);
-    if (view === 'yard') P.dress(g, w.fest, t);
+    const w = sky(); if (view === 'yard') P.dress(g, w.fest, t); // world: what the holiday hangs up comes before the house it hangs on
+    P.draw(g, view, w.season, t, things);
     const placed = PL.outAt(G.state(), view), one = p => faint(g, p, () => TH.draw(g, p, t, placed));
     for (const p of placed){ const d = PL.BY_OUT[p.item]; if (!d || lies(d)) continue; if (d.wet) one(p); else things.push({ y: (p.y + d.h) * T - 2, f: () => one(p) }); }
   };
-  // polish: a tall phone sees past the top and the bottom of a map. The ground goes on there: the last rows again (in the yard
-  // the trees above, and below the fence a stretch of open grass)
-  function edges(g, view, season){
-    const cam = G.cam, m = PL.mapOf(view), H = m.h * T, W = m.w * T, end = cam.y + g.canvas.height / cam.s, ground = P.ground(view, season), rows = 2 * T, yard = view === 'yard';
-    for (let y = -rows; y > cam.y - rows; y -= rows) g.drawImage(ground, 0, 0, W, rows, 0, y, W, rows);
-    for (let y = H; y < end; y += yard ? rows : T) if (!yard) g.drawImage(ground, 0, H - T, W, T, 0, y, W, T); else for (let x = 0; x < W; x += 10 * T) g.drawImage(ground, 5 * T, 13 * T, 10 * T, rows, x, y, 10 * T, rows);
-  }
-  // as wide as the map, and as tall as the screen (edges, above); not over the plain colour at its sides
+  // world: past the walls of a room
+  U.around = (g, view, w, h, cam) => { const c = root.ZooWorldArt.around(view, sky().season), M = 128; for (let y = Math.floor(cam.y / M) * M; y < cam.y + h; y += M) for (let x = Math.floor(cam.x / M) * M; x < cam.x + w; x += M) g.drawImage(c, x, y, M + 0.3, M + 0.3); const m = view === 'house' ? null : PL.mapOf(view), W = (m ? m.w : 12) * T, H = (m ? m.h : 11) * T; if (m){ g.fillStyle = 'rgba(40,30,60,0.10)'; for (let k = 1; k < 5; k++) g.fillRect(-k * 1.6, -k * 1.6, W + k * 3.2, H + k * 3.6); g.fillStyle = '#ffffff'; g.fillRect(-2.4, -2.4, W + 4.8, H + 4.8); } };
+  // as wide as the map, and as tall as the screen (world-art.js draws the country round a map); not over the plain colour at its sides
   function overMap(view){ const cam = G.cam, [cw, ch] = G.size(), x0 = Math.max(cam.x, 0); return { x: x0, y: cam.y, w: Math.min(cam.x + cw / cam.s, PL.mapOf(view).w * T) - x0, h: ch / cam.s }; }
   const within = (g, r, f) => { g.save(); g.beginPath(); g.rect(r.x, r.y, r.w, r.h); g.clip(); f(); g.restore(); };
   let was = 0;
@@ -124,13 +119,14 @@
     }
     if (view === 'meadow' || w.dark > 0.5 && w.season === 'summer') P.fireflies(g, r, t, view === 'meadow' ? 34 : 14, view === 'meadow' ? 1 : w.dark);
     });
+    if (view === 'beach' && root.ZooWorldLife) root.ZooWorldLife.beam(g, t, dark); if (view === 'forest' && root.ZooWorldLife) root.ZooWorldLife.light(g, t); // world
     if (deco && !fixed) grid(g, view);
   };
   function grid(g, view){
     const m = PL.mapOf(view); g.strokeStyle = 'rgba(255,122,162,0.22)'; g.lineWidth = 0.5;
     for (let x = 0; x <= m.w; x++){ g.beginPath(); g.moveTo(x * T, 0); g.lineTo(x * T, m.h * T); g.stroke(); } for (let y = 0; y <= m.h; y++){ g.beginPath(); g.moveTo(0, y * T); g.lineTo(m.w * T, y * T); g.stroke(); }
     const d = picked(); if (!d || !deco.hover) return;
-    const { x, y } = deco.hover, ok = !PL.whyNot(G.state(), d, view, x, y, deco.moving || -1); g.globalAlpha = 0.6; g.drawImage(TH.picture(d.id), x * T, y * T - TH.topOf(d)); g.globalAlpha = 1;
+    const { x, y } = deco.hover, ok = !PL.whyNot(G.state(), d, view, x, y, deco.moving || -1); g.globalAlpha = 0.6; { const pad = TH.PAD || 0; g.drawImage(TH.picture(d.id), x * T - pad, y * T - TH.topOf(d) - pad); } g.globalAlpha = 1;
     g.fillStyle = ok ? 'rgba(108,199,168,0.45)' : 'rgba(232,93,117,0.45)'; g.fillRect(x * T, y * T, d.w * T, d.h * T);
   }
 
@@ -170,11 +166,11 @@
   };
 
   const small = new Map();
-  function picture(id){ // a little window onto the place, for the map
+  function picture(id){ // a little window onto the place, for the map. world: drawn small on purpose, not cut from the big one
     const season = sky().season, key = id + season; if (small.has(key)) return small.get(key);
-    const c = document.createElement('canvas'); c.width = 184; c.height = 120; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-    if (id === 'house'){ for (let y = 0; y < 8; y++) for (let x = 0; x < 12; x++) g.drawImage(y < 3 ? A.wallTile(G.state().decor.wall) : A.floorTile(G.state().decor.floor, x, y), x * T, y * T); g.drawImage(A.decor('window', 2, 1), 40, 14); g.drawImage(A.decor('rug', 2, 2), 80, 72); g.drawImage(A.decor('bed', 1, 1), 40, 64); g.drawImage(A.decor('lamp', 1, 1), 140, 50); }
-    else { const [ox, oy] = { yard: [44, 24], beach: [120, 90], forest: [40, 150], nursery: [8, 0], greenhouse: [4, 6], meadow: [86, 6] }[id], things = [], n = LY.night(g, id === 'meadow' ? LY.step(0.85) : 0); g.save(); g.translate(-ox, -oy); n.drawImage(P.base(id, season), 0, 0); P.draw(n, id, season, 0, things); things.sort((a, b) => a.y - b.y).forEach(q => q.f()); if (id === 'meadow') P.lights(g, { x: ox, y: oy, w: 184, h: 120 }, 0.85, [[176, 160, 70]], 0); g.restore(); }
+    const k = 2, c = document.createElement('canvas'); c.width = 184 * k; c.height = 120 * k; const g = LY.night(c.getContext('2d'), id === 'meadow' ? LY.step(0.85) : 0); g.imageSmoothingEnabled = false; g.scale(k, k);
+    if (id === 'house'){ for (let y = 0; y < 8; y++) for (let x = 0; x < 12; x++) g.drawImage(y < 3 ? A.wallTile(G.state().decor.wall) : A.floorTile(G.state().decor.floor, x, y), x * T, y * T, T + 0.3, T + 0.3); g.drawImage(A.decor('window', 2, 1), 40, 14); g.drawImage(A.decor('rug', 2, 2), 80, 72); g.drawImage(A.decor('bed', 1, 1), 40, 64); g.drawImage(A.decor('lamp', 1, 1), 140, 50); }
+    else { const [ox, oy] = { yard: [44, 14], beach: [120, 90], forest: [40, 150], nursery: [8, 0], greenhouse: [4, 6], meadow: [86, 6] }[id], things = [], b = P.base(id, season, null, k), life = root.ZooWorldLife || {}; life.small = true; g.save(); g.translate(-ox, -oy); g.drawImage(b, 0, -b.top); P.draw(g, id, season, 0, things); things.sort((a, b) => a.y - b.y).forEach(q => q.f()); if (id === 'meadow') P.lights(g, { x: ox, y: oy, w: 184, h: 120 }, 0.85, [[176, 160, 70]], 0); g.restore(); life.small = false; }
     small.set(key, c); return c;
   }
   const HOW = { yard: 'Where it all began.', house: 'Warm, dry and full of your things.' };
@@ -209,7 +205,7 @@
     $('#festDeco').onclick = () => { G.closePanel(); if (!PL.canDecorate(G.view())) G.go('yard'); startDeco(); };
     $('#festShop').onclick = () => shopPanel();
   }
-  function thing(id, max = 90){ const src = TH.picture(id), c = document.createElement('canvas'), k = Math.min(3, Math.floor(max / Math.max(src.width, src.height) * 2) / 2 || 1); c.className = 'thing'; c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); c.style.width = src.width * k + 'px'; c.style.height = src.height * k + 'px'; return c; }
+  function thing(id, max = 90){ if (TH.PAD){ const src = TH.picture(id), c = root.ZooCrisp.fit(src, Math.min(max, Math.max(src.lw, src.lh) * 3)); c.className = 'thing'; return c; } const src = TH.picture(id), c = document.createElement('canvas'), k = Math.min(3, Math.floor(max / Math.max(src.width, src.height) * 2) / 2 || 1); c.className = 'thing'; c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); c.style.width = src.width * k + 'px'; c.style.height = src.height * k + 'px'; return c; }
 
   // ---------- the outdoor shop ----------
   function shopPanel(){
@@ -234,7 +230,7 @@
     let any = false;
     for (const d of PL.OUTDOOR){
       const n = (s.outdoor.owned[d.id] || 0) - s.outdoor.placed.filter(p => p.item === d.id).length; if (n <= 0) continue; any = true;
-      const b = item('', deco.pick === d.id && !deco.moving ? ' on' : '', () => { deco.pick = d.id; deco.moving = null; deco.hover = null; tray(); }), src = TH.picture(d.id), c = document.createElement('canvas'); c.className = 'thing'; c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0);
+      const b = item('', deco.pick === d.id && !deco.moving ? ' on' : '', () => { deco.pick = d.id; deco.moving = null; deco.hover = null; tray(); }), c = thing(d.id, 46);
       b.append(c, document.createTextNode(d.name + (n > 1 ? ' \u00D7' + n : '')));
     }
     if (!any){ const h = document.createElement('div'); h.className = 'hint'; h.textContent = s.outdoor.placed.length ? 'Everything you own is out.' : 'The shed is empty. The shop has fences, flowers, lamps and more.'; t.append(h); }

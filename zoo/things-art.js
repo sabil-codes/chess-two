@@ -100,6 +100,7 @@
   };
   // over the finished jacket and collar, under the face
   X.trim = function (g){ if (worn.jacket === 'parka'){ const at = [-72, -58, -40, -20, 0, 20, 40, 58, 72].map(x => [x, 206 - Math.abs(x) * 0.62]); fluff(g, '#ead9bd', at.map(([x, y]) => [x, y + 5]), 14); fluff(g, '#fff6e6', at, 13); } };
+  X.paintHat = (g, id) => { if (PAINTED[id]) PAINTED[id](g); }; // world: the small keeper wears them too
   X.hat = function (g){ if (PAINTED[worn.hat]) PAINTED[worn.hat](g); };
 
   // ---------- on the animals ----------

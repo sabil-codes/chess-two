@@ -7,10 +7,11 @@
 //  3. pace: when a device can't keep up all the same, the picture gets fewer dots, so it stays smooth.
 (function (root){
   'use strict';
+  const CR = root.ZooCrisp; // crisp
   const Y = {}, make = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
   // ---------- night, mixed into the paint ----------
-  const TINT = [0x68, 0x72, 0xb8]; // what moonlight leaves of white
+  const TINT = [0x74, 0x80, 0xc8]; // what moonlight leaves of white
   const STEPS = 32; // evening falls in this many steps, about one in three minutes: a new set of pictures for each
   Y.step = dark => Math.round(dark * STEPS) / STEPS;
   const nights = new Map(); // dark -> {m, colours, pictures}, the last few
@@ -33,22 +34,26 @@
   }
   function picture(n, img){
     let out = n.pictures.get(img); if (out) return out;
-    const w = img.width, h = img.height; let d = plain.get(img);
+    const w = img.width, h = img.height;
+    if (img.opaque){ out = make(w, h); const g = out.getContext('2d', { alpha: false }); g.drawImage(img, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgb(' + n.m.map(m => Math.round(m * 255)).join() + ')'; g.fillRect(0, 0, w, h); return tell(n, img, out); } // a whole place: no dot of it is see-through
+    let d = plain.get(img);
     if (!d){ d = img.getContext('2d').getImageData(0, 0, w, h).data; if (w * h <= 4096) plain.set(img, d); }
     out = make(w, h); const g = out.getContext('2d'), im = g.createImageData(w, h), o = im.data, [r, gr, b] = [0, 1, 2].map(k => { const t = new Uint8ClampedArray(256); for (let i = 0; i < 256; i++) t[i] = i * n.m[k]; return t; });
     for (let i = 0; i < d.length; i += 4){ o[i] = r[d[i]]; o[i + 1] = gr[d[i + 1]]; o[i + 2] = b[d[i + 2]]; o[i + 3] = d[i + 3]; }
-    g.putImageData(im, 0, 0); n.pictures.set(img, out); return out;
+    g.putImageData(im, 0, 0); return tell(n, img, out);
   }
+  function tell(n, img, out){ if (img.lw){ out.lw = img.lw; out.lh = img.lh; } n.pictures.set(img, out); return out; } // crisp: its size in units goes along
   // a context that hands everything on to the real one, darker
   function Night(g, n){ this.g = g; this.n = n; }
   const C = root.CanvasRenderingContext2D && root.CanvasRenderingContext2D.prototype;
   if (C) for (const k of Object.getOwnPropertyNames(C)){
     if (k === 'constructor') continue;
     const d = Object.getOwnPropertyDescriptor(C, k);
-    if (d.get) Object.defineProperty(Night.prototype, k, { get(){ return this.g[k]; }, set(v){ this.g[k] = k === 'fillStyle' || k === 'strokeStyle' ? colour(this.n, v) : v; } });
-    else if (typeof d.value === 'function') Night.prototype[k] = k === 'drawImage' ? function (img, ...a){ this.g.drawImage(picture(this.n, img), ...a); } : function (...a){ return this.g[k](...a); };
+    if (d.get) Object.defineProperty(Night.prototype, k, { get(){ return this.g[k]; }, set(v){ this.g[k] = this.n && (k === 'fillStyle' || k === 'strokeStyle') ? colour(this.n, v) : v; } });
+    else if (typeof d.value === 'function') Night.prototype[k] = k === 'drawImage' ? function (img, ...a){ if (CR) img = CR.look(img); if (this.n) img = picture(this.n, img); CR ? CR.put(this.g, img, a) : this.g.drawImage(img, ...a); } : function (...a){ return this.g[k](...a); };
   }
-  Y.night = (g, dark) => dark > 0 ? new Night(g, nightOf(dark)) : g;
+  // by day too (zoo/crisp.js): pictures are drawn by their size in units, and old blocky ones smoothed
+  Y.night = (g, dark) => g instanceof Night ? g : new Night(g, dark > 0 ? nightOf(dark) : null);
 
   // ---------- the still part, kept ----------
   let kept = null, keptKey = '', lastKey = '';
