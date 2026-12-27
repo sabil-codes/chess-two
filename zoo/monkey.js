@@ -1,10 +1,11 @@
 // The monkey's side story: something is not right with the monkey. A path she can find, never one she must walk.
-// Clues (it bolts off the screen), then it paces, then it tells: it owes a back room full of grim animals three hundred peanuts.
+// Clues (it bolts off the screen), then it paces, then it tells: it owes a back room full of grim animals three Ethereum, and they are armed.
 // She helps to pay, finds out why it gambles, and helps it to other thrills, with a therapist, an odd inward journey, or both.
 // Rules only, pure like zoo/sim.js, which loads this file: the page's side is zoo/monkey-*.js.
-// In a saved zoo: monkey = {id, phase, at, clues, last, owed, paid, talks, met, trip, calm, thrills, best, plays, slips, films, round, open, early, gifts}.
-// Peanuts are the back room's own money: they only ever count toward the debt. A finished game says how many stars it got, and that is
-// taken at its word (0 to 3), because stars move this story along and nothing else. Hearts are given at four fixed moments, once each.
+// In a saved zoo: monkey = {id, phase, at, clues, last, owed, paid, talks, met, trip, calm, thrills, best, plays, slips, films, round, open, early, gifts, tops, dark}.
+// The Ethereum is pretend, like the gang: kept in whole hundredths (300 is 3.00 ETH), it only ever counts toward the debt, and nothing
+// here knows a real coin, price or wallet. A finished game says how many stars and points it got, and that is taken at its word, because
+// they move this story along and nothing else. Hearts are given at four fixed moments, once each.
 (function (root, factory){
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.ZooTale = factory();
@@ -13,20 +14,20 @@
   const MIN = 6e4, STALE = 120 * MIN, OWED = 300;
   const PHASES = ['quiet', 'clue', 'pace', 'debt', 'why', 'help', 'test', 'done'];
   const CLUES = 3, GAP = [0, 3 * MIN, 12 * MIN], PACE = 10 * MIN; // how long after one clue the next may come, and how long after the last it starts to pace
-  const HEARTS = { ask: 10, paid: 40, lamp: 20, done: 120 }, TALKS = 3, CALM = 3, PER_HEART = 2, GIVE = [10, 25], GIFTS = 100; // at most this many peanuts may come from hearts: the rest it earns
-  // kind: job (peanuts), audit (strikes peanuts off, three pages), calm (a session), trip, thrill. min: a round cannot be over sooner
+  const HEARTS = { ask: 10, paid: 40, lamp: 20, done: 120 }, TALKS = 3, CALM = 3, PER_HEART = 2, GIVE = [10, 25], GIFTS = 100; // at most this much may come from hearts: the rest it earns
+  // kind: job (pays), audit (strikes charges off, three pages), calm (a session), trip, thrill. min: a round cannot be over sooner
   const GAMES = {
     scoops: { name: 'Nine Scoops', kind: 'job', min: 8000 }, smoothies: { name: 'Fussy Smoothies', kind: 'job', min: 8000 }, ledger: { name: 'The Dodgy Ledger', kind: 'audit', min: 5000 },
     surf: { name: 'Ride It Out', kind: 'calm', min: 15000 }, rewire: { name: 'New Paths', kind: 'trip', min: 5000 },
     swing: { name: 'The Big Swing', kind: 'thrill', min: 8000 }, bongo: { name: 'Bongo Night', kind: 'thrill', min: 15000 }, bubble: { name: 'The Big Bubble', kind: 'thrill', min: 8000 },
   };
-  const THRILLS = Object.keys(GAMES).filter(g => GAMES[g].kind === 'thrill'), PAGES = 3, STRIKE = 40, wage = stars => 20 + 10 * stars;
+  const THRILLS = Object.keys(GAMES).filter(g => GAMES[g].kind === 'thrill'), PAGES = 3, STRIKE = 40, wage = stars => 20 + 10 * stars, DANGER = 10, eth = n => (n / 100).toFixed(2);
   const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k), int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi, obj = o => !!o && typeof o === 'object' && !Array.isArray(o);
-  const blank = () => ({ id: 0, phase: 'quiet', at: 0, clues: 0, last: 0, owed: OWED, paid: 0, talks: 0, met: false, trip: 0, calm: 0, thrills: {}, best: {}, plays: {}, slips: {}, films: [], round: 0, open: null, early: false, gifts: 0 });
+  const blank = () => ({ id: 0, phase: 'quiet', at: 0, clues: 0, last: 0, owed: OWED, paid: 0, talks: 0, met: false, trip: 0, calm: 0, thrills: {}, best: {}, plays: {}, slips: {}, films: [], round: 0, open: null, early: false, gifts: 0, tops: {}, dark: {} });
   function upgrade(s){
     const was = obj(s.monkey) ? s.monkey : {}, d = blank(); s.monkey = Object.assign(d, was);
     if (!PHASES.includes(d.phase)) d.phase = 'quiet';
-    for (const k of ['thrills', 'best', 'plays', 'slips']) if (!obj(d[k])) d[k] = {};
+    for (const k of ['thrills', 'best', 'plays', 'slips', 'tops', 'dark']) if (!obj(d[k])) d[k] = {};
     if (!Array.isArray(d.films)) d.films = [];
     return s;
   }
@@ -79,33 +80,35 @@
       case 'start': {
         if (!own(GAMES, a.game)) return k.fail('There is no such game.');
         if (!open(s, a.game)) return k.fail('Not yet. The story will get there.');
-        m.round++; m.open = { round: m.round, game: a.game, at };
+        const hard = a.hard === true; if (hard && !((m.best[a.game] || 0) >= 2)) return k.fail('Two stars first. Then it gets dark.');
+        m.round++; m.open = { round: m.round, game: a.game, at }; if (hard) m.open.hard = true;
         return k.okay({ round: m.round, seed: k.hash('monkey:' + s.created + ':' + m.round + ':' + a.game), slips: Math.min(9, m.slips[a.game] || 0) });
       }
       case 'end': {
         const o = m.open; if (!o || !Number.isInteger(a.round) || a.round !== o.round) return k.fail('That game is already over.');
-        if (!int(a.stars, 0, 3)) return k.fail('That did not make sense.');
+        if (!int(a.stars, 0, 3)) return k.fail('That did not make sense.'); if (a.score !== undefined && !int(a.score, 0, 99999)) return k.fail('That did not make sense.');
         if (at - o.at < GAMES[o.game].min) return k.fail('That was too quick. Play it to the end!');
         m.open = null; if (at - o.at > STALE) return k.fail('That game was a long time ago. Start a new one!');
-        const g = o.game, stars = a.stars, G = GAMES[g], out = { game: g, stars, peanuts: 0 };
+        const g = o.game, stars = a.stars, G = GAMES[g], out = { game: g, stars, eth: 0, top: m.tops[g] || 0 };
         if (!stars){ m.slips[g] = Math.min(99, (m.slips[g] || 0) + 1); return k.okay(out); } // nothing lost; the next go is a little easier
+        if (a.score > out.top){ out.record = out.top > 0; m.tops[g] = a.score; } if (o.hard && stars >= 2) m.dark[g] = true;
         m.slips[g] = 0; m.plays[g] = Math.min(9999, (m.plays[g] || 0) + 1); m.best[g] = Math.max(m.best[g] || 0, stars); k.count(s, 'monkeygame');
-        if (m.phase === 'debt' && (G.kind === 'job' || G.kind === 'audit' && m.plays[g] <= PAGES)){ out.peanuts = Math.min(left(s), G.kind === 'job' ? wage(stars) : STRIKE); m.paid += out.peanuts; }
+        if (m.phase === 'debt' && (G.kind === 'job' || G.kind === 'audit' && m.plays[g] <= PAGES)){ out.eth = Math.min(left(s), G.kind === 'job' ? wage(stars) + (o.hard ? DANGER : 0) : STRIKE); m.paid += out.eth; }
         if (G.kind === 'calm') m.calm = Math.min(99, m.calm + 1);
         if (G.kind === 'thrill') m.thrills[g] = true;
         if (G.kind === 'trip' && m.trip === 1){ m.trip = 2; film('landed'); }
         if (m.phase === 'help' && unlearned(s) && thrilled(s)) to('test');
         return k.okay(out);
       }
-      case 'give': { // hearts for peanuts, only ever as many as she says
+      case 'give': { // hearts for Ethereum, only ever as many as she says
         if (m.phase !== 'debt' || !left(s)) return k.fail('There is nothing to pay.');
         if (!GIVE.includes(a.n)) return k.fail('That did not make sense.');
         const n = Math.min(a.n, takes(s)); if (!n) return k.fail('It wants to earn the rest itself.'); if (s.hearts < n) return k.fail('That needs ' + n + ' hearts.');
-        s.hearts -= n; const p = Math.min(left(s), n * PER_HEART); m.paid += p; m.gifts += p; return k.okay({ peanuts: p, spent: n });
+        s.hearts -= n; const p = Math.min(left(s), n * PER_HEART); m.paid += p; m.gifts += p; return k.okay({ eth: p, spent: n });
       }
       case 'pay':
         if (m.phase !== 'debt') return k.fail('There is nothing to pay.');
-        if (left(s)) return k.fail('Still ' + left(s) + ' peanuts short.');
+        if (left(s)) return k.fail('Still ' + eth(left(s)) + ' ETH short.');
         to('why'); film('paid'); return k.okay({ hearts: gift(HEARTS.paid) });
       case 'talk':
         if (m.phase !== 'why' || a.n !== m.talks + 1) return k.fail('Not just now.');
@@ -127,5 +130,5 @@
   }
   // what it is on about when she talks with it (zoo/talk.js asks). null: its ordinary self
   const mindOf = (s, a) => { const m = s.monkey, h = m && hero(s); return !h || h.id !== a.id ? null : { clue: m.clues ? 'jumpy' : null, pace: 'jumpy', debt: 'owing', why: 'itchy', help: 'mending', test: 'mending', done: 'free' }[m.phase] || null; };
-  return { PHASES, GAMES, THRILLS, OWED, CLUES, TALKS, CALM, PAGES, STRIKE, GIVE, GIFTS, PER_HEART, HEARTS, upgrade, tick, skip, act, hero, ready, left, takes, open, since, clueDue, unlearned, thrilled, wage, mindOf };
+  return { PHASES, GAMES, THRILLS, OWED, CLUES, TALKS, CALM, PAGES, STRIKE, GIVE, GIFTS, PER_HEART, HEARTS, upgrade, tick, skip, act, hero, ready, left, takes, open, since, clueDue, unlearned, thrilled, wage, DANGER, eth, mindOf };
 });

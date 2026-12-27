@@ -27,10 +27,10 @@ test('clues come in their own time, then it paces, and it only tells when it is 
 
 test('the debt: jobs and three pages of the ledger, a few hearts if she likes, and nothing for a lost round', () => {
   const [s, p] = told(); assert.equal(T.left(s), 300); p.no({ do: 'pay' }); p.no({ do: 'talk', n: 1 }); p.no({ do: 'start', game: 'surf' }); p.no({ do: 'start', game: 'swing' }); p.no({ do: 'start', game: 'constructor' });
-  const r = p.ok({ do: 'start', game: 'scoops' }); p.no({ do: 'end', round: r.round, stars: 3 }); p.no({ do: 'end', round: r.round + 1, stars: 3 }); p.no({ do: 'end', round: r.round, stars: 4 }); p.wait(9000); assert.equal(p.ok({ do: 'end', round: r.round, stars: 0 }).peanuts, 0); p.no({ do: 'end', round: r.round, stars: 3 }); assert.equal(p.ok({ do: 'start', game: 'scoops' }).slips, 1, 'kinder after a loss'); p.wait(9000); assert.equal(p.ok({ do: 'end', round: p.m().round, stars: 2 }).peanuts, 40);
-  for (let i = 0; i < 5; i++) assert.equal(p.round('ledger', 3).peanuts, i < 3 ? 40 : 0); assert.equal(T.left(s), 140);
+  const r = p.ok({ do: 'start', game: 'scoops' }); p.no({ do: 'end', round: r.round, stars: 3 }); p.no({ do: 'end', round: r.round + 1, stars: 3 }); p.no({ do: 'end', round: r.round, stars: 4 }); p.wait(9000); assert.equal(p.ok({ do: 'end', round: r.round, stars: 0 }).eth, 0); p.no({ do: 'end', round: r.round, stars: 3 }); assert.equal(p.ok({ do: 'start', game: 'scoops' }).slips, 1, 'kinder after a loss'); p.wait(9000); assert.equal(p.ok({ do: 'end', round: p.m().round, stars: 2 }).eth, 40);
+  for (let i = 0; i < 5; i++) assert.equal(p.round('ledger', 3).eth, i < 3 ? 40 : 0); assert.equal(T.left(s), 140);
   const h = s.hearts; for (const n of [0, -10, 1.5, '10', 1000, null]) p.no({ do: 'give', n }); assert.equal(p.ok({ do: 'give', n: 25 }).spent, 25); assert.equal(s.hearts, h - 25); assert.equal(T.left(s), 90); p.ok({ do: 'give', n: 25 }); p.no({ do: 'give', n: 10 }); assert.equal(p.m().gifts, T.GIFTS); assert.equal(s.hearts, h - 50);
-  s.hearts = 0; p.round('smoothies', 1); assert.equal(T.left(s), 10); assert.equal(p.round('smoothies', 3).peanuts, 10, 'never more than is owed'); p.ok({ do: 'pay' }); assert.equal(p.m().phase, 'why'); assert.ok(p.seen().includes('paid')); p.no({ do: 'pay' }); p.no({ do: 'give', n: 10 });
+  s.hearts = 0; p.round('smoothies', 1); assert.equal(T.left(s), 10); assert.equal(p.round('smoothies', 3).eth, 10, 'never more than is owed'); p.ok({ do: 'pay' }); assert.equal(p.m().phase, 'why'); assert.ok(p.seen().includes('paid')); p.no({ do: 'pay' }); p.no({ do: 'give', n: 10 });
 });
 
 for (const way of ['slowe', 'trip', 'both']) test('from the debt to a good ending: ' + way, () => {
@@ -39,7 +39,7 @@ for (const way of ['slowe', 'trip', 'both']) test('from the debt to a good endin
   for (const g of T.THRILLS) p.round(g, 1); assert.equal(p.m().phase, 'help', 'the old habit is still there'); p.no({ do: 'go' });
   if (way !== 'trip') for (let i = 0; i < 3; i++) p.round('surf', 1); if (way !== 'slowe'){ p.ok({ do: 'trip' }); p.no({ do: 'trip' }); assert.ok(p.seen().includes('trip')); p.round('rewire', 1); assert.equal(p.m().trip, 2); assert.ok(p.seen().includes('landed')); p.round('rewire', 2); assert.ok(!p.seen().includes('landed'), 'once'); }
   assert.equal(p.m().phase, 'test'); const h = s.hearts, n = s.animals.length; p.ok({ do: 'go' }); assert.equal(p.m().phase, 'done'); assert.equal(s.hearts, h + T.HEARTS.done); assert.ok(p.seen().includes('walk')); p.no({ do: 'go' }); assert.equal(s.animals.length, n); assert.equal(T.mindOf(s, T.hero(s)), 'free');
-  const was = s.hearts; for (const g of ['scoops', 'surf', 'swing']) assert.equal(p.round(g, 3).peanuts, 0); assert.equal(s.hearts, was, 'replays are for fun'); assert.ok(Z.valid(JSON.parse(JSON.stringify(s))));
+  const was = s.hearts; for (const g of ['scoops', 'surf', 'swing']) assert.equal(p.round(g, 3).eth, 0); assert.equal(s.hearts, was, 'replays are for fun'); assert.ok(Z.valid(JSON.parse(JSON.stringify(s))));
 });
 
 test('zoos from before open as they were, the story waits for a grown-up monkey, and another one may carry on', () => {

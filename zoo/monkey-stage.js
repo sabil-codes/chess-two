@@ -100,7 +100,7 @@
     if (!r && run === me && mine()){ await wait(2000); r = await ask({ type: 'monkey', do: 'end', round: me.round, stars: me.stars }); } if (run !== me) return;
     const p = sheet('end'), d = games[me.id], row = node('p', 'monk-stars'); row.setAttribute('role', 'img'); row.setAttribute('aria-label', me.stars + ' of 3 stars'); for (let i = 0; i < 3; i++) row.append(node('span', i < me.stars ? 'on' : '', '\u2605'));
     p.append(face(d.who || 'hero', me.stars ? 'love' : 'worried'), node('h2', '', me.line || LINES[me.stars][0]), row);
-    if (r && r.peanuts) p.append(node('p', 'won', '+' + r.peanuts + ' peanuts toward the debt')); else if (!me.stars) p.append(node('p', 'muted', LINES[0][1])); if (!r) p.append(node('p', 'muted', 'That round could not be saved.'));
+    if (r && r.eth) p.append(node('p', 'won', '+' + T.eth(r.eth) + ' ETH toward the debt')); else if (!me.stars) p.append(node('p', 'muted', LINES[0][1])); if (!r) p.append(node('p', 'muted', 'That round could not be saved.'));
     const c = node('div', 'chips'); c.append(button(me.stars ? 'Play again' : 'Try again', () => St.play(me.id, true), me.stars ? '' : 'primary'), button('Done', () => St.close(), me.stars ? 'primary' : '')); p.append(c);
   }
   // for tests: what a finger should do now, in page pixels: [x, y, pressed]

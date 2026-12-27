@@ -1,7 +1,7 @@
 // Pictures for the monkey's side story: a small stage of whole dots (480 x 270, laid down at twice the size under the films in scenes.js),
 // brushes that never blur, the back room's regulars, Dr. Slowe, and the places. Animals are the zoo's own (zoo/hd.js), dressed for the part.
 //   ZooMonkArt.stage(g, key, t, f)   f(q, t) paints the small stage; g is a film's 960 x 540
-//   ZooMonkArt.actor(q, who, x, y, {n, mood, flip, up, lean, t})   feet at x, y; n: its grid; up: upside down (then x, y is where the feet hang)
+//   ZooMonkArt.actor(q, who, x, y, {n, mood, flip, up, lean, t, gun})   feet at x, y; n: its grid; up: upside down (then x, y is where the feet hang)
 //   ZooMonkArt.cast(monkey)   says whose looks the hero has
 (function (root){
   'use strict';
@@ -88,6 +88,7 @@
     if (lean) for (let j = 0; j < n; j++){ const dx = R(lean * (foot - j) * 0.6); g.drawImage(c, 0, j, n, 1, x - n / 2 + dx, y - foot + j, n, 1); } else g.drawImage(c, x - n / 2, y - foot);
     g.restore();
     if (who === 'gus' && !o.dry) tub(g, x + R(n * 0.02), y, n);
+    if (o.gun) armed(g, who, x, y, n, o.flip ? -1 : 1, o.gun, t);
     if ((who === 'duchess' && !o.bare) || o.smoke){ const [ex, ey] = ember(c, who); X.smoke(g, x + (o.flip ? -1 : 1) * (ex - n / 2), y - foot + ey, t + i, 0.7); }
     return c;
   };
@@ -107,7 +108,33 @@
   X.card = CARD;
   function banana(g, x, y, k = 1){ B.curve(g, '#8a5a1c', [[x - 9 * k, y - 6 * k], [x - 5 * k, y + 4 * k], [x + 4 * k, y + 6 * k], [x + 10 * k, y - 1 * k]], 6 * k, 26); B.curve(g, '#ffd23f', [[x - 8 * k, y - 5 * k], [x - 4 * k, y + 4 * k], [x + 4 * k, y + 5 * k], [x + 9 * k, y - 1 * k]], Math.max(1, 4 * k), 26); B.box(g, '#fff0a8', x - 3 * k, y + 2 * k, 5 * k, Math.max(1, k)); }
   X.banana = banana;
-  X.peanut = function (g, x, y, k = 1){ B.disc(g, '#7d5527', x, y - 2 * k, 3 * k, 2.6 * k); B.disc(g, '#7d5527', x, y + 2 * k, 3.4 * k, 3 * k); B.disc(g, '#dcae6a', x, y - 2 * k, 2 * k, 1.7 * k); B.disc(g, '#dcae6a', x, y + 2 * k, 2.4 * k, 2 * k); B.box(g, '#f3d49a', x - k, y - 2 * k, k, k); };
+  // the back room's coin: a clump of crystals of our own, nobody's sign
+  X.coin = function (g, x, y, r = 8, t = 0){ const w = r * (t ? 0.25 + 0.75 * Math.abs(Math.cos(t * 1.7)) : 1); B.disc(g, '#241d4a', x, y, w + Math.max(1, r * 0.1), r + Math.max(1, r * 0.1)); B.disc(g, '#5f63c8', x, y, w, r); B.disc(g, '#8a93f0', x - w * 0.08, y - r * 0.08, w * 0.84, r * 0.84); if (r < 4) return B.box(g, '#e6f4ff', x, y - 1, 1, 2);
+    for (const [a, h, z, c, d] of [[-0.36, 0.5, 0.17, '#9fd8e8', '#6fb0d0'], [0.38, 0.62, 0.17, '#b4e4ee', '#7fbcd8'], [0, 0.98, 0.2, '#e6fbff', '#a4dcec']]){ const X0 = x + a * w, b = y + r * 0.46, top = b - r * h; B.poly(g, d, [[X0 - z * w, b], [X0 - z * w, top + r * 0.22], [X0, top], [X0 + z * w, top + r * 0.22], [X0 + z * w, b]]); B.poly(g, c, [[X0 - z * w, b], [X0 - z * w, top + r * 0.22], [X0, top], [X0, b]]); } B.box(g, '#fff', x - w * 0.6, y - r * 0.5, Math.max(1, r * 0.12), Math.max(1, r * 0.12)); };
+  // what the gang carries. x, y: the grip; dir: which way it points; a: up (above 0) or down, per dot along
+  const GUNS = {
+    // [dx, dy, w, h, colour]
+    duchess: [[-3, -2, 7, 5, '#241a2e'], [-4, 1, 6, 10, '#241a2e'], [-3, 2, 4, 8, '#fff3ea'], [-2, 4, 1, 4, '#ffb9cd'], [3, 2, 5, 4, '#241a2e'], [4, 2, 3, 2, '#4a3a58'], [-3, -7, 27, 7, '#241a2e'], [-2, -6, 25, 4, '#e8b84f'], [-2, -6, 25, 1, '#fff0b0'], [2, -7, 9, 8, '#241a2e'], [3, -6, 7, 6, '#c9902f'], [4, -5, 5, 1, '#ffe08a'], [4, -3, 5, 1, '#8a5a1c'], [21, -9, 2, 2, '#241a2e'], [-5, -9, 4, 4, '#241a2e'], [-4, -8, 2, 2, '#e8b84f']],
+    fingers: [[-14, -5, 14, 8, '#241a2e'], [-13, -4, 11, 5, '#8a4a2a'], [-13, -4, 11, 1, '#b8743f'], [-3, 1, 6, 9, '#241a2e'], [-2, 1, 4, 7, '#8a4a2a'], [-3, -7, 24, 8, '#241a2e'], [-2, -6, 22, 5, '#4a5568'], [-2, -6, 22, 1, '#9aa8bc'], [20, -6, 16, 5, '#241a2e'], [20, -5, 15, 2, '#6a7688'], [18, -1, 6, 8, '#241a2e'], [19, 0, 4, 6, '#8a4a2a'], [33, -7, 4, 7, '#241a2e'], [7, 0, 12, 12, 'drum']],
+    nana: [[-13, -3, 15, 8, '#241a2e'], [-12, -2, 13, 5, '#7a4a30'], [-12, -2, 13, 1, '#a86f48'], [1, 2, 5, 4, '#241a2e'], [0, -7, 36, 9, '#241a2e'], [1, -6, 34, 3, '#7c8ba1'], [1, -2, 34, 3, '#5a687e'], [33, -5, 3, 2, '#0c0814'], [33, -1, 3, 2, '#0c0814'], [6, -9, 22, 13, 'cosy']],
+    gus: [[-12, -4, 14, 8, '#241a2e'], [-11, -3, 12, 5, '#3f6f8a'], [-3, 1, 5, 9, '#241a2e'], [-2, 1, 3, 7, '#3f6f8a'], [0, -7, 26, 8, '#241a2e'], [1, -6, 24, 5, '#d9a24a'], [1, -6, 24, 1, '#ffe0a0'], [24, -5, 16, 4, '#241a2e'], [24, -4, 15, 2, '#c9d3e8'], [38, -9, 3, 12, '#241a2e'], [39, -8, 4, 3, '#eaf0fa'], [39, -1, 4, 3, '#eaf0fa'], [41, -6, 6, 6, '#241a2e'], [41, -5, 5, 4, '#eaf0fa'], [8, 1, 10, 7, 'rope']],
+    tiny: [[-1, 0, 3, 5, '#241a2e'], [0, 0, 1, 4, '#ff9fb5'], [-1, -3, 11, 4, '#241a2e'], [0, -2, 9, 2, '#ffb9cd']],
+  };
+  X.gun = function (g, who, x, y, k = 1, dir = 1, a = 0){
+    const put = (dx, dy, w, h, c) => { for (let i = 0; i < w * k; i++){ const u = dx * k + i; B.box(g, c, x + dir * u, y + dy * k - u * a, 1, Math.max(1, h * k)); } };
+    for (const [dx, dy, w, h, c] of GUNS[who] || GUNS.duchess){
+      if (c === 'drum'){ const u = (dx + w / 2) * k; B.disc(g, '#241a2e', x + dir * u, y + (dy + h / 2 - 1) * k - u * a, 7.5 * k); B.disc(g, '#5a6678', x + dir * u, y + (dy + h / 2 - 1) * k - u * a, 6 * k); B.disc(g, '#8a98ac', x + dir * u, y + (dy + h / 2 - 1) * k - u * a, 3 * k); }
+      else if (c === 'cosy'){ put(dx - 1, dy - 1, w + 2, h + 2, '#241a2e'); for (let i = 0; i < w; i += 2) put(dx + i, dy + (i / 2) % 2, 2, h - 1, ['#e8566f', '#fff3e0', '#6cc7a8'][Math.floor(i / 4) % 3]); const u = (dx + w / 2) * k; B.disc(g, '#241a2e', x + dir * u, y + (dy - 3) * k - u * a, 4 * k); B.disc(g, '#ffd35a', x + dir * u, y + (dy - 3) * k - u * a, 3 * k); }
+      else if (c === 'rope') for (let i = 0; i < 3; i++) B.ring(g, '#e9d3a4', x + dir * (dx + 3 + i * 3) * k, y + (dy + 2) * k - (dx + 3 + i * 3) * k * a, 3 * k, 4 * k, 1);
+      else put(dx, dy, w, h, c);
+    }
+  };
+  // who holds theirs where: across and up from the feet, in parts of its size; the paw's colours
+  const HOLD = { duchess: [0.12, 0.27, '#c8692c', '#f0954a'], fingers: [0.1, 0.27, '#4d5262', '#8a90a4'], nana: [0.02, 0.24, '#8a6248', '#e3b58c'], gus: [0.2, 0.225, '#4a7f9c', '#8cc4dc'], tiny: [0.2, 0.42, '#4d5868', '#98a6b2'] };
+  function armed(g, who, x, y, n, dir, how, t){ const h = HOLD[who]; if (!h) return; const k = n / 100 * (n < 100 ? 0.95 : 1), a = how === 3 ? 1.5 : how === 2 ? -0.5 : calm() ? 0.04 : 0.04 + Math.sin(t * 1.7 + n) * 0.025, px = x + dir * h[0] * n, py = y - h[1] * n; X.gun(g, who, px, py, k, dir, a); B.disc(g, h[2], px, py + 3 * k, 6 * k, 5 * k); B.disc(g, h[3], px, py + 2 * k, 5 * k, 4 * k); B.box(g, h[2], px, py + 2 * k, 1, 3 * k); }
+  // the contract, which unrolls, and the bill, which goes on
+  X.contract = function (g, x, y, t, i){ const h = calm() || i ? 170 : Math.min(170, 30 + t * 150); B.box(g, '#120a1c', x - 53, y - 2, 106, h + 4); B.box(g, '#fff8ea', x - 51, y, 102, h); B.box(g, '#e9dfc8', x - 51, y + h - 5, 102, 5); const L = ['SMART CONTRACT', '', 'THE UNDERSIGNED MONKEY', 'PROMISES EVERYTHING', '', 'PAGE 9 IS NOT IMPORTANT', 'DO NOT READ PAGE 9', '', 'THIS IS NOT ADVICE', 'THIS IS A GUN']; L.forEach((l, j) => { const yy = y + 8 + j * 11; if (yy < y + h - 14 && l) X.text(g, j === 9 ? '#c0304a' : '#4a3540', l, x, yy, j ? 1 : 1); }); if (h > 160){ B.line(g, '#4a3540', x - 34, y + 152, x + 36, y + 152); if (i){ B.disc(g, '#6b3f28', x + 6, y + 147, 4, 3); for (const d of [-5, -1, 3, 7]) B.disc(g, '#6b3f28', x + 5 + d, y + 141 - (Math.abs(d - 1) < 4 ? 1 : 0), 1, 2); } } };
+  X.bill = function (g, x, t, i){ const L = [['LOST AT CARDS', '0.10'], ['GAS', '0.20'], ['GAS FOR THE GAS', '0.35'], ['INTEREST', '0.50'], ['INTEREST IN YOU', '0.45'], ['GUN RENTAL', '0.60'], ['MENACE, PREMIUM', '0.50'], ['THIS PAPER', '0.30']], m = calm() ? 8 : Math.min(8, (i ? 4 : 0) + Math.floor(t * 2.4) + (i > 1 ? 4 : 0)), h = 44 + m * 17; B.box(g, '#120a1c', x - 63, 12, 126, h + 4); B.box(g, '#fffdf4', x - 61, 14, 122, h); for (let k = 0; k < 15; k++) B.poly(g, '#fffdf4', [[x - 61 + k * 8, 14 + h], [x - 57 + k * 8, 18 + h], [x - 53 + k * 8, 14 + h]]); X.text(g, '#4a3540', 'GUS AND SONS', x, 20, 2); L.slice(0, m).forEach(([a, b], j) => { X.text(g, '#4a3540', a, x - 56, 38 + j * 16, 1, false); X.text(g, '#c0304a', b, x + 40, 35 + j * 16, 2); }); if (m >= 8) X.text(g, '#c0304a', 'YOU OWE 3.00', x, 14 + h - 17, 2); };
   X.sack = function (g, x, y, k, label){ B.poly(g, '#5d3f22', [[x - 20 * k, y], [x - 24 * k, y - 18 * k], [x - 10 * k, y - 36 * k], [x + 10 * k, y - 36 * k], [x + 24 * k, y - 18 * k], [x + 20 * k, y]]); B.poly(g, '#c79a5e', [[x - 18 * k, y - 1], [x - 22 * k, y - 18 * k], [x - 9 * k, y - 35 * k], [x + 9 * k, y - 35 * k], [x + 21 * k, y - 18 * k], [x + 18 * k, y - 1]]); B.box(g, '#8a3d3d', x - 9 * k, y - 33 * k, 18 * k, 3 * k); if (label) X.text(g, '#5d3f22', label, x, y - 18 * k, Math.max(1, F(k * 2))); };
   X.bang = function (g, x, y, k = 1, c = '#ff4d5e'){ B.box(g, '#3a1626', x - 3 * k, y - 15 * k, 7 * k, 11 * k); B.box(g, '#3a1626', x - 3 * k, y - 4 * k, 7 * k, 6 * k); B.box(g, c, x - 2 * k, y - 14 * k, 5 * k, 9 * k); B.box(g, c, x - 1 * k, y - 6 * k, 3 * k, 2 * k); B.box(g, c, x - 2 * k, y - 3 * k, 5 * k, 4 * k); B.box(g, '#ffd0d6', x - 1 * k, y - 13 * k, k, 5 * k); };
   X.sweat = (g, x, y, t) => { for (let i = 0; i < 3; i++){ const k = (t * 1.4 + i / 3) % 1; g.save(); g.globalAlpha = 1 - k; B.box(g, '#8fd4fb', x + (i - 1) * (10 + k * 10), y - 4 + k * k * 12 - k * 8, 2, 3); g.restore(); } };

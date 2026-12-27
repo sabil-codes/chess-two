@@ -11,7 +11,7 @@
         E('Can I sit on this side of it?', 2, '...You may. It is a good door. The step is cold, I will push a cushion under.'),
         E('I have a banana.', 1, 'I know. I can smell it. This is a very low trick and I respect it.')] },
       { m: 'You are going to ask about the winning. Everybody asks about the winning.', asks: [
-        E('How much did you win?', 1, 'Eleven peanuts, once. I bought everybody a round. It cost forty.'),
+        E('How much did you win?', 1, 'A tenth of an Ethereum, once. I bought everybody a round. It cost two tenths.'),
         E('Was it ever about the winning?', 2, 'Huh. No. When I won, I mostly just felt... finished. Like the end of a crisp packet.'),
         E('The odds are always against you, you know.', 0, 'I am a monkey. You are doing sums at a monkey.')] },
       { m: 'There is one bit that is better than all of it. It only lasts a second.', asks: [
@@ -57,7 +57,7 @@
   // H: {sheet, act, state, close, sfx, name, then}
   V.open = function (H, n){
     const T = V.TALKS[n], p = H.sheet('<div class="head"><h2></h2><button class="x" data-close aria-label="Close">&times;</button></div><div class="tale-says"><canvas class="tale-door" aria-hidden="true"></canvas><div class="bubble" role="status"></div></div><div class="tale-asks"></div>', 'monkeytalk');
-    const $ = s => p.querySelector(s), box = $('.tale-asks'), says = $('.bubble'), door = $('.tale-door'); let i = 0, open = n * 2, left = [], sent = false; $('h2').textContent = T.name;
+    const $ = s => p.querySelector(s), box = $('.tale-asks'), says = $('.bubble'), door = $('.tale-door'); let i = 0, open = n * 2, left = [], sent = false; $('h2').textContent = T.name; says.dataset.who = 'hero'; // whose voice it is
     const el = (cls, text, f) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.textContent = text; b.onclick = f; box.append(b); return b; };
     const paint = () => V.door(door, Math.min(6, open)), choices = () => { box.replaceChildren(); for (const a of left) el('', a.w, () => pick(a)); };
     const step = () => { left = T.steps[i].asks.slice(); says.textContent = T.steps[i].m; paint(); choices(); };
