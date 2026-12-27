@@ -86,6 +86,10 @@
       shade(g, x, y, w, [[2, 0.1], [5, 0.08]]); X.block(g, x - 0.5, y + wl - 3.5, w + 1, 4, CAP, { square: 1 }); shade(g, x, y + wl + 0.5, w, [[2, 0.12], [5, 0.08]]); // the skirting board and the shade under it
       for (const k of [1.5, 3]){ flat(g, 'rgba(70,40,66,0.06)', x, y, k, q); flat(g, 'rgba(70,40,66,0.06)', x + w - k, y, k, q); }
     }
+    for (const a of list){ // the top of a wall between a room and those below it, in one piece
+      const spans = []; for (const b of list) if (a.y + a.h === b.y && b.x < a.x + a.w && a.x < b.x + b.w){ const x0 = Math.max(a.x, b.x), x1 = Math.min(a.x + a.w, b.x + b.w), last = spans[spans.length - 1]; if (last && x0 - last[1] <= 1) last[1] = x1; else spans.push([x0, x1]); }
+      for (const [x0, x1] of spans){ const x = x0 * T, w = (x1 - x0) * T, y = (a.y + a.h) * T; flat(g, 'rgba(70,40,66,0.1)', x, y - 6, w, 1); flat(g, cap.line, x, y - 5, w, 5); flat(g, cap.a, x, y - 4.5, w, 4); flat(g, cap.hi, x, y - 4.5, w, 1); }
+    }
     for (const p of o.ways) way(g, s, h, p);
     const e = o.exit, ex = e.x * T, ey = e.y * T, wood = tone('walnut'); // the way out: the gap, its step and the mat
     flat(g, wood.a, ex, ey - 0.5, 2 * T, E + 1); flat(g, wood.hi, ex, ey - 0.5, 2 * T, 0.5); flat(g, wood.lo, ex, ey + E, 2 * T, 0.5); for (const q of [ex - 1.5, ex + 2 * T - 1.5]) X.block(g, q, ey - 3, 3, E + 4, 'walnut');
