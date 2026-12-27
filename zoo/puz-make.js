@@ -244,7 +244,7 @@
   //   puz-new {game, level | day: true}     a new puzzle takes the place of the one that was on (the page asks first)
   //   puz-keep {game, day, id, marks}       remember where the player is
   //   puz-done {game, day, id, answer, secs, helped}   checked here; pays once. secs and helped only go into her own little records
-  const PAY = { easy: 2, normal: 3, hard: 5, day: 5 }, MARKS = /^[\w.,|+-]{0,6200}$/;
+  const PAY = { easy: 3, normal: 4, hard: 5, day: 6 }, MARKS = /^[\w.,|+-]{0,6200}$/;
   const fresh = () => ({ n: 0, on: {}, got: {}, days: {}, pics: [], row: 0, last: -1 });
   function upgrade(s){ const z = s.puzzles; if (!z || typeof z !== 'object' || Array.isArray(z)){ s.puzzles = fresh(); return s; } for (const [k, v] of Object.entries(fresh())) if (typeof z[k] !== typeof v || z[k] === null || Array.isArray(z[k]) !== Array.isArray(v)) z[k] = v; return s; }
   const dayLevel = (game, day) => LEVELS[hash('level:' + game + ':' + day) % 5 < 3 ? 1 : 2 * (hash('level:' + game + ':' + day) % 2)]; // mostly normal
