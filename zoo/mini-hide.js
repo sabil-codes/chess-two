@@ -73,5 +73,5 @@
     };
   }
   Mi.add('hide', { blurb: 'Close your eyes and count to three...', tune: 'mini-hide', make,
-    pic(g){ px(g, '#7cc36a', 0, 0, 48, 32); const a = root.ZooArt.animal(root.ZooSim.speciesGenes('bunny', 'pic'), 0, 0, false); g.drawImage(a, 8, -4); g.drawImage(thing('bush'), 0, 0, 48, 28, 0, 13, 48, 28); } });
+    pic(g){ px(g, '#7cc36a', 0, 0, 48, 32); const A = root.ZooArt; A.put(g, A.look(root.ZooSim.speciesGenes('bunny', 'pic'), 0, 0, false, 160), 8, -6, 32); g.drawImage(thing('bush'), 0, 0, 48, 28, 0, 13, 48, 28); } });
 })(typeof self !== 'undefined' ? self : this);

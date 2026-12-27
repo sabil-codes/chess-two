@@ -261,15 +261,17 @@
   function drawPet(a, p, t){
     const m = Z.mood(a), wilt = m === 'wilting', lp = LVW && LVW.pose(a, p, t), moving = LVW ? !!(lp && lp.moving) : p.wait <= 0 && Math.hypot(p.tx - p.x, p.ty - p.y) > 1; // lp: living, what it is doing
     const blink = (t + a.id * 0.7) % 4 < 0.15, fr = blink ? 2 : moving ? (Math.floor(t * 6) % 2 ? 3 : 0) : Math.floor(t * 1.6 + a.id) % 2;
-    const img = A.animal(a.genes, a.stage, lp && lp.fr != null && !(blink && lp.fr < 4) ? lp.fr : fr, wilt);
-    const hop = moving && !window.ZooSettings.calm() ? Math.abs(Math.sin(t * 9)) * 2 : 0;
-    const size = a.stage === 0 ? 26 : a.stage === 1 ? 30 : 32;
+    // hd: walking from the side, else facing the keeper; curled up asleep. A new picture may come a frame late (HD.soon)
+    const HD = window.ZooHD, calm = window.ZooSettings.calm(), lies = lp && lp.fr === 4, sits = lp && lp.fr === 5, look = HD && HD.moodOf(a, lies), glad = p.said && p.said !== 'meh' && t - p.saidT < 1.6;
+    const size = HD ? [32, 38, 43][a.stage] || 32 : a.stage === 0 ? 26 : a.stage === 1 ? 30 : 32;
+    const img = HD ? (p.pic = HD.soon(a.genes, a.stage, { px: size * cam.s, pose: lies ? 'curl' : moving && !sits ? 'side' : 'front', frame: moving ? Math.floor(t * (a.stage === 0 ? 15 : 12) + a.id) : Math.floor(t * 1.6) % 2, blink: blink && !lies, wilt, mud: look.mud, mood: glad && !lies ? 'love' : look.mood, plain: true }, p.pic, shot)) : A.animal(a.genes, a.stage, lp && lp.fr != null && !(blink && lp.fr < 4) ? lp.fr : fr, wilt);
+    const hop = moving && !calm ? Math.abs(Math.sin(t * 9)) * (HD ? 0.8 : 2) : 0, dot = v => HD ? Math.round(v * cam.s) / cam.s : Math.round(v);
     const tile = [Math.floor(p.x / T), Math.floor(p.y / T)], wet = view !== 'house' && PP.ground(view).water.some(w => w[0] === tile[0] && w[1] === tile[1]);
     g.save();
     if (!wet && !(lp && lp.still && p.act.uid)){ g.fillStyle = 'rgba(0,0,0,0.16)'; g.beginPath(); g.ellipse(p.x, p.y, size * 0.28, 2.5, 0, 0, 7); g.fill(); }
-    g.translate(Math.round(p.x), Math.round(p.y - hop)); if (lp && lp.still){ g.translate(Math.round(lp.dx), Math.round(lp.dy)); if (lp.rot) g.rotate(lp.rot); } if (p.face < 0) g.scale(-1, 1);
+    g.translate(dot(p.x), dot(p.y - hop)); if (lp && lp.still){ g.translate(dot(lp.dx), dot(lp.dy)); if (lp.rot) g.rotate(lp.rot); } if (p.face < 0) g.scale(-1, 1);
     if (wet){ g.beginPath(); g.rect(-size, -size, size * 2, size - 7); g.clip(); }
-    g.drawImage(img, -size / 2, -size + 2, size, size);
+    if (HD){ if (!moving && !calm){ const b = 1 + Math.sin(t * (lies ? 1.3 : 2.1) + a.id) * (lies ? 0.022 : 0.012); g.scale(2 - b, b); } HD.put(g, img, -size / 2, -size * 0.93, size); } else g.drawImage(img, -size / 2, -size + 2, size, size);
     g.restore();
     if (wet){ g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 1; g.beginPath(); g.ellipse(p.x, p.y - 7, size * 0.35 + Math.sin(t * 3) * 1.5, 2, 0, 0, 7); g.stroke(); }
     // a bubble with the worst need, or a heart now and then when all is well
@@ -395,7 +397,7 @@
   function closePanel(){ $('#sheet').hidden = true; open = null; clearInterval(panelTimer); }
   $('#sheet').addEventListener('pointerup', e => { if (e.target.id === 'sheet') closePanel(); });
   function refreshPanel(){ if (!open) return; if (open.startsWith('pet:')) showPet(+open.slice(4), true); else if (PANELS[open]) PANELS[open](true); }
-  function pic(genes, stage, size = 112, wilt = false){ const c = document.createElement('canvas'); c.width = c.height = 32; c.getContext('2d').drawImage(A.animal(genes, stage, 0, wilt), 0, 0); c.style.width = c.style.height = size + 'px'; return window.ZooPortraits ? window.ZooPortraits.dress(c, genes, stage, size, wilt) : c; }
+  function pic(genes, stage, size = 112, wilt = false){ if (window.ZooHD) return window.ZooHD.pic(genes, stage, size, { wilt, plain: true }); const c = document.createElement('canvas'); c.width = c.height = 32; c.getContext('2d').drawImage(A.animal(genes, stage, 0, wilt), 0, 0); c.style.width = c.style.height = size + 'px'; return window.ZooPortraits ? window.ZooPortraits.dress(c, genes, stage, size, wilt) : c; }
   const MOODS = { happy: 'Happy as can be', ok: 'Doing fine', hungry: 'Hungry', dirty: 'Needs a bath', sad: 'Feeling lonely', sulky: 'Sulking (teens!)', sick: 'Poorly: needs medicine', wilting: 'Wilting! Needs care now' };
   function bar(label, v){ const c = v < 25 ? 'low' : v < 55 ? 'mid' : ''; return `<div class="bar"><span>${label}</span><div class="track"><div class="fill ${c}" style="width:${Math.round(v)}%"></div></div><span>${Math.round(v)}</span></div>`; }
 
@@ -405,12 +407,13 @@
     if (away) return ZooVisit.pet(a);
     open = 'pet:' + id;
     const m = Z.mood(a), likes = Z.likesOf(a), need = Z.GROW[a.stage];
-    const growHtml = need ? (() => { const xpK = Math.min(1, a.xp / need.xp), ageK = Math.min(1, (S.last - a.born) / need.age); return `<h3>Growing up</h3><div class="progress"><div style="width:${Math.round(Math.min(xpK, ageK) * 100)}%"></div></div><p class="muted">${xpK < 1 ? 'More care helps them grow.' : ageK < 1 ? 'Well cared for. Growing takes a little more time.' : 'Ready to grow when happy and healthy!'}</p>`; })() : '';
+    const AL = window.ZooAlbum, growHtml = AL ? '' : need ? (() => { const xpK = Math.min(1, a.xp / need.xp), ageK = Math.min(1, (S.last - a.born) / need.age); return `<h3>Growing up</h3><div class="progress"><div style="width:${Math.round(Math.min(xpK, ageK) * 100)}%"></div></div><p class="muted">${xpK < 1 ? 'More care helps them grow.' : ageK < 1 ? 'Well cared for. Growing takes a little more time.' : 'Ready to grow when happy and healthy!'}</p>`; })() : '';
     const adult = a.stage === 2;
-    const html = `<div class="head"><span class="muted">${esc(Z.kindName(a))}</span><button class="x" data-close>&times;</button></div>
+    const line = Z.lineOf(a, showPet.n = (showPet.n || 0) + (again ? 0 : 1));
+    const html = (AL ? AL.top(a, { rename: true, mood: MOODS[m], good: ['happy', 'ok'].includes(m), line, where: PP.where(a) }) : `<div class="head"><span class="muted">${esc(Z.kindName(a))}</span><button class="x" data-close>&times;</button></div>
       <div class="pet"><div class="pic" id="petPic"></div><div class="who"><div class="name"><span>${esc(a.name || 'No name yet')}</span><button id="rename" aria-label="Rename">&#9998;</button></div>
       <span class="mood ${['happy', 'ok'].includes(m) ? '' : 'bad'}">${MOODS[m]}</span>
-      <p class="muted">${PP.where(a)} \u00B7 ${Z.STAGES[a.stage]} \u00B7 <b>${esc(Z.natureOf(a).name || '')}</b></p><p id="petLine">\u201C${esc(Z.lineOf(a, showPet.n = (showPet.n || 0) + (again ? 0 : 1)))}\u201D</p></div></div>
+      <p class="muted">${PP.where(a)} \u00B7 ${Z.STAGES[a.stage]} \u00B7 <b>${esc(Z.natureOf(a).name || '')}</b></p><p id="petLine">\u201C${esc(line)}\u201D</p></div></div>`) + `
       <div class="bars">${bar('Food', a.food)}${bar('Joy', a.joy)}${bar('Clean', a.clean)}${bar('Health', a.health)}</div>
       <div class="acts">
         <button class="btn ${a.food < 40 ? 'need' : ''}" id="feed"><i>&#127827;</i>Feed</button>
@@ -421,11 +424,11 @@
         <button class="btn" id="move"><i>${a.where === 'house' ? '&#127795;' : '&#127968;'}</i>${PP.moveLabel(a)}</button>
       </div>
       <div id="foods" hidden><h3>What to feed</h3><div class="chips">${Z.FOODS.filter(f => f.id !== 'milk' || a.stage === 0).map(f => `<button class="chip ${likes.has(f.id) ? 'fav' : ''}" data-food="${f.id}">${likes.has(f.id) ? '&#9733; ' : ''}${esc(f.name)}</button>`).join('')}</div><p class="muted">&#9733; marks favourites.</p></div>
-      ${growHtml}
+      ${AL ? AL.rest(a) : growHtml}
       ${adult ? `<h3>Grown-up things</h3><div class="chips"><button class="btn" id="pair">&#128149; Pair up</button><button class="btn" id="rehome">&#127969; Forever home</button></div>` : ''}`;
     const p = sheet(html, 'pet:' + id);
-    $('#petPic').appendChild(pic(a.genes, a.stage, 112, m === 'wilting'));
-    const say = r => { const pp = pets.get(id); if (pp && r){ pp.said = r.said; pp.saidT = performance.now() / 1000; } };
+    if (AL) AL.mount(p, a, again); else $('#petPic').appendChild(pic(a.genes, a.stage, 112, m === 'wilting'));
+    const say = r => { if (AL && r) AL.said(id, r.said); const pp = pets.get(id); if (pp && r){ pp.said = r.said; pp.saidT = performance.now() / 1000; } };
     $('#feed').onclick = () => { const f = $('#foods'); f.hidden = !f.hidden; };
     p.querySelectorAll('[data-food]').forEach(b => b.onclick = async () => say(await act({ type: 'feed', id, food: b.dataset.food })));
     for (const k of ['play', 'bathe', 'medicine', 'cuddle']) $('#' + k).onclick = async () => say(await act({ type: k, id }));
@@ -435,6 +438,7 @@
     if (LVW) LVW.panel(a, p); // living: rest, wish, friends, surroundings
     if (window.ZooThingsUI) window.ZooThingsUI.pet(a, p); // things: the vet, dressing up, home cooking
     window.ZooNeeds.card(p, a); // polish: what it needs, as pictures
+    if (AL){ p.querySelector('.acts').after($('#foods')); if (a.where){ const f = document.createElement('button'); f.type = 'button'; f.className = 'btn'; f.id = 'find'; f.innerHTML = '<i>&#128205;</i>Go to it'; f.onclick = () => { if (a.where !== view) go(a.where); closePanel(); const q = pets.get(a.id); if (q){ q.wait = 3; walkTo(q.x - 12, q.y); } }; p.querySelector('.acts').appendChild(f); } } // album
     if (adult){ $('#pair').onclick = () => pairPanel(a); $('#rehome').onclick = () => rehomePanel(a); }
     if (window.ZooFirst) ZooFirst.card(p, a); // first day
     if (!a.name && !again && !(window.ZooFirst && ZooFirst.nameLater(a))) setTimeout(() => open === 'pet:' + id && rename(a), 300);
@@ -464,7 +468,9 @@
   }
 
   const PANELS = {
+    kinds: () => window.ZooAlbum.kinds(),
     animals(again){
+      if (window.ZooAlbum) return window.ZooAlbum.menu({ moods: MOODS }); // album
       const list = S.animals.slice().sort((x, y) => (Z.mood(x) === 'ok' || Z.mood(x) === 'happy') - (Z.mood(y) === 'ok' || Z.mood(y) === 'happy'));
       sheet(`<div class="head"><h2>Your animals <span class="muted">${S.animals.length}/${Z.MAX_ANIMALS}</span></h2><button class="x" data-close>&times;</button></div>
         <div class="list">${list.map(a => `<button class="row" data-a="${a.id}"><span data-pic="${a.id}"></span><span class="t"><b>${esc(a.name || 'No name yet')}</b><span>${esc(Z.kindName(a))} \u00B7 ${MOODS[Z.mood(a)]} \u00B7 ${PP.name(a.where)}</span></span></button>`).join('')}</div>
@@ -538,6 +544,7 @@
   // living (zoo/living-view.js): what the animals do with themselves
   LVW = window.ZooLivingView ? window.ZooLivingView.make({ T, pets, me, PANELS, state: () => S, view: () => view, open: () => open, t: () => last / 1000, now: () => serverNow(), cam: () => ({ x: cam.x, y: cam.y, w: world.width / cam.s, h: world.height / cam.s }),
     walkable, randomSpot, walkTo, go, act, toast, sheet, close: closePanel, showPet: id => showPet(id), pic, bar, esc, sfx: k => M.sfx(k) }) : null;
+  if (window.ZooAlbum) window.ZooAlbum.attach({ state: () => S, away: () => !!away, now: () => serverNow(), sheet: (h, n) => sheet(h, n), esc, toast, PANELS, pet: id => showPet(id) }); // album
   let skew = 0; const serverNow = () => Date.now() + skew;
   document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => { M.unlock(); M.sfx('open'); PANELS[b.dataset.open](); }));
   $('#menuBtn').addEventListener('click', () => { M.unlock(); M.sfx('open'); PANELS.menu(); });

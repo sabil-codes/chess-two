@@ -144,6 +144,7 @@
     for (let y = 4; y < 22; y++){ const i = Math.round(Math.max(0, y - 6) ** 1.35 * 0.13); px('#5b3a22', 2 + i, y, 52 - i * 2); px('#b98556', 3 + i, y, 50 - i * 2); }
     for (let y = 7; y < 21; y += 3) for (let x = 6; x < 50; x += 6){ px('#d9a873', x + (y % 2) * 3, y, 4, 2); px('#96643a', x + (y % 2) * 3, y + 2, 4, 1); }
     px('#5b3a22', 0, 2, 56, 5); px('#d9a873', 1, 3, 54, 3); px('#eac592', 1, 3, 54, 1); px('#5b3a22', 7, 22, 42, 1); for (let x = 5; x < 51; x += 9){ px('#ffd0dc', x, 5, 6, 3); px('#ff9fb5', x + 1, 8, 4, 1); } return c; })());
+  const babies = {}, babyGenes = sp => { const k = sp + S().created; return babies[k] || (babies[k] = Z.speciesGenes(sp, 'start:' + sp + ':' + S().created)); };
   const still = () => !!(root.ZooSettings && root.ZooSettings.calm());
   F.things = function (things, g, view, t){
     if (!on() || S().story.arc !== 0) return;
@@ -156,7 +157,7 @@
       g.fillStyle = '#6b4630'; g.fillRect(Math.round(BASKET.x - 26), Math.round(BASKET.y - 21), 52, 6);
       g.save(); g.beginPath(); g.rect(BASKET.x - 40, BASKET.y - 60, 80, 45); g.clip();
       list.slice().reverse().forEach((sp, i) => { const k = n - 1 - i, front = k === 0, x = BASKET.x + (n === 1 ? 0 : (k - (n - 1) / 2) * Math.min(11, 40 / n)), up = still() ? 0 : front ? Math.max(0, Math.sin(t * 2.2)) * 5 : Math.sin(t * 1.3 + k) * 1.2;
-        const im = A.animal(Z.speciesGenes(sp, 'start:' + sp + ':' + S().created), 0, (t + k * 0.8) % 3.4 < 0.15 ? 2 : 0, false); g.drawImage(im, Math.round(x - 12), Math.round(BASKET.y - 38 - up + (front ? 0 : 2)), 24, 24); });
+        const im = A.look(babyGenes(sp), 0, (t + k * 0.8) % 3.4 < 0.15 ? 2 : 0, false, 208); A.put(g, im, x - 13, BASKET.y - 40 - up + (front ? 0 : 2), 26); });
       g.restore(); g.drawImage(weave(), Math.round(BASKET.x - 28), Math.round(BASKET.y - 22));
     } });
   };
@@ -189,7 +190,7 @@
       <div class="face"></div><div class="says">\u201C${G.esc(o.says)}\u201D</div>
       <div class="facts"><div><span class="ic"></span><span><b>What is wrong</b>${G.esc(o.wrong)}</span></div><div><span class="ic">${o.sign}</span><span><b>What helps</b>${G.esc(o.help)}</span></div></div>
       <button class="btn primary" type="button" id="meetGo">${G.esc(o.go)}</button>${o.back ? '<div class="chips" style="justify-content:center"><button class="btn sm" type="button" id="meetBack">Back to the rescue board</button></div>' : ''}</div>`, 'meet');
-    const face = p.querySelector('.face'); face.appendChild(G.pic(a.genes, a.stage, 144, o.need !== 'happy' && o.need !== 'dirty')); if (o.need === 'dirty') face.appendChild(mud(a)); if (o.need !== 'happy') face.appendChild(N.tag(o.need, 44));
+    const face = p.querySelector('.face'); face.appendChild(root.ZooHD ? root.ZooHD.portrait(a.genes, a.stage, 156, { mood: { sick: 'sick', hungry: 'hungry', dirty: 'shy', happy: 'happy' }[o.need] || 'sad', mud: o.need === 'dirty', on: () => voice(a, o.need === 'happy' ? 'hello' : 'need') }) : G.pic(a.genes, a.stage, 144, o.need !== 'happy' && o.need !== 'dirty')); if (o.need === 'dirty') face.appendChild(mud(a)); if (o.need !== 'happy') face.appendChild(N.tag(o.need, 44));
     p.querySelector('.facts .ic').appendChild(o.need === 'happy' ? document.createTextNode('?') : N.tag(o.need, 30));
     if (o.pips) pips(p.querySelector('.meet'));
     M.sfx('open'); voice(a, 'hello'); if (o.need !== 'happy') setTimeout(() => { if (G.open() === 'meet') voice(a, 'need'); }, 1300);
@@ -198,7 +199,8 @@
   }
   // brown blots on the animal itself, in its own pixels
   function mud(a){
-    const im = A.animal(a.genes, a.stage, 0, false), d = im.getContext('2d').getImageData(0, 0, 32, 32).data, c = document.createElement('canvas'), g = c.getContext('2d'), r = Z.rng('mud'); c.width = c.height = 32; c.className = 'mud'; c.setAttribute('aria-hidden', 'true');
+    if (root.ZooHD) return document.createComment('mud'); // drawn on the animal itself (face, below)
+    const im = root.ZooHD ? null : A.animal(a.genes, a.stage, 0, false), d = im && im.getContext('2d').getImageData(0, 0, 32, 32).data, c = document.createElement('canvas'), g = c.getContext('2d'), r = Z.rng('mud'); c.width = c.height = 32; c.className = 'mud'; c.setAttribute('aria-hidden', 'true');
     for (let n = 0, i = 0; n < 11 && i < 400; i++){ const x = 3 + Math.floor(r() * 26), y = 5 + Math.floor(r() * 24); if (!d[(y * 32 + x) * 4 + 3] || !d[((y + 2) * 32 + x + 1) * 4 + 3]) continue; n++; const w = 2 + Math.floor(r() * 3); g.fillStyle = '#8a6040'; g.fillRect(x, y, w, 2); g.fillRect(x + 1, y - 1, w - 1, 4); g.fillStyle = '#6f4a30'; g.fillRect(x + 1, y + 1, w - 1, 1); }
     g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); return c;
   }
@@ -225,7 +227,7 @@
       ${f.bar ? G.bar(f.bar[1], old[f.bar[0]]) : ''}
       ${a.name ? '' : `<form class="field" id="betterName"><input maxlength="16" placeholder="Give it a name" aria-label="Name" autocomplete="off"><button class="btn mint">Save</button></form>`}
       <button class="btn primary" type="button" id="betterGo" style="margin-top:14px">${next}</button></div>`, 'better');
-    p.querySelector('.face').prepend(G.pic(a.genes, 0, 144)); pips(p.querySelector('.meet'));
+    { const e = root.ZooHD ? root.ZooHD.portrait(a.genes, 0, 156, { mood: 'happy', on: () => voice(a, 'happy') }) : G.pic(a.genes, 0, 144); p.querySelector('.face').prepend(e); if (e.react) e.react('love'); } pips(p.querySelector('.meet'));
     M.sfx('love'); voice(a, 'happy');
     if (f.bar) requestAnimationFrame(() => setTimeout(() => { const v = Math.round(a[f.bar[0]]), b = p.querySelector('.bar'); if (!b) return; const i = b.querySelector('.fill'); i.style.width = v + '%'; i.className = 'fill ' + (v < 25 ? 'low' : v < 55 ? 'mid' : ''); b.lastElementChild.textContent = v; }, 350));
     const form = p.querySelector('#betterName'), save = async () => { const v = form && form.querySelector('input').value.trim(); if (!v) return true; const r = await say({ type: 'name', id: a.id, name: v }); if (r){ M.sfx('love'); p.querySelector('h2').textContent = name(bySp(sp)) + ' ' + f.better; form.remove(); } return !!r; };

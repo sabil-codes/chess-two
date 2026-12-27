@@ -46,7 +46,7 @@
     const c = document.createElement('canvas'); c.width = 32; c.height = 37; const g = c.getContext('2d');
     g.drawImage(K.frame('down', 'stand', { outfit: X.outfit(on) }), 16 - K.AX, 0); c.className = 'th-ic'; c.style.height = size + 'px'; c.style.width = Math.round(size * 32 / 37) + 'px'; return c;
   }
-  function sprite(genes, stage, size){ const c = document.createElement('canvas'); c.width = c.height = 32; c.getContext('2d').drawImage(A.animal(genes, stage, 0, false), 0, 0); c.className = 'th-ic'; c.style.width = c.style.height = size + 'px'; return c; }
+  function sprite(genes, stage, size){ if (root.ZooHD) return root.ZooHD.pic(genes, stage, size, { plain: true }); const c = document.createElement('canvas'); c.width = c.height = 32; c.getContext('2d').drawImage(A.animal(genes, stage, 0, false), 0, 0); c.className = 'th-ic'; c.style.width = c.style.height = size + 'px'; return c; }
 
   // ---------- the keeper's wardrobe ----------
   const TABS = { jacket: 'Jackets', hat: 'Hats', shoes: 'Shoes' };

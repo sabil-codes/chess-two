@@ -107,7 +107,7 @@
       function fit(){
         const w = root.innerWidth, h = root.innerHeight; if (size === w + 'x' + h) return; size = w + 'x' + h;
         k = Math.max(1, Math.round(Math.min(w / 190, h / 270))); W = Math.ceil(w / k); H = Math.ceil(h / k);
-        cv.width = W; cv.height = H; cv.style.width = W * k + 'px'; cv.style.height = H * k + 'px';
+        const fine = Math.min(3, root.devicePixelRatio || 1) * k; cv.width = Math.round(W * fine); cv.height = Math.round(H * fine); g.setTransform(fine, 0, 0, fine, 0, 0); cv.style.width = W * k + 'px'; cv.style.height = H * k + 'px';
         const wide = W > H, card = el.querySelector('.tcard').getBoundingClientRect().top / k;
         ground = Math.round(Math.min(card - (wide ? 48 : 40), H * (wide ? 0.6 : 0.58)));
         name = logo(o.name, Math.min(W - 8, wide ? 330 : 230), wide); if (name.height > ground - 40) name = logo(o.name, Math.min(W - 8, 330), true);
@@ -128,7 +128,7 @@
         for (const [a, [dx, dy], ask] of cast){
           const s = a.stage === 0 ? 26 : a.stage === 1 ? 30 : 32, x = Math.round(mid + dx), y = feet + dy, u = t + a.id * 0.7, needs = N ? N.of(a) : [];
           const beat = (t * 0.9 + a.id * 0.37) % 7, hop = !still && !needs.length && beat < 0.9 ? Math.abs(Math.sin(beat / 0.9 * Math.PI * 2)) * 5 : 0;
-          things.push({ y, f(){ shade(x, y, s * 0.28); g.save(); g.translate(x, Math.round(y - hop)); if (dx > 0) g.scale(-1, 1); g.drawImage(A.animal(a.genes, a.stage, still ? 0 : u % 4 < 0.15 ? 2 : Math.floor(u * 1.6) % 2, Z.mood(a) === 'wilting'), -s / 2, -s + 2, s, s); g.restore(); if (ask) N.bubble(g, needs[0], x + (dx > 70 && W < 260 ? -13 : 2), y - s - 12, u); } });
+          things.push({ y, f(){ shade(x, y, s * 0.28); g.save(); g.translate(x, Math.round(y - hop)); if (dx > 0) g.scale(-1, 1); const im = A.look(a.genes, a.stage, still ? 0 : u % 4 < 0.15 ? 2 : Math.floor(u * 1.6) % 2, Z.mood(a) === 'wilting', s * g.getTransform().a), z = s * (im.hd ? 1.16 : 1); A.put(g, im, -z / 2, -z * (im.hd ? 0.93 : 0.94), z); g.restore(); if (ask) N.bubble(g, needs[0], x + (dx > 70 && W < 260 ? -13 : 2), y - s - 12, u); } });
         }
         things.sort((a, b) => a.y - b.y).forEach(q => q.f());
         g.drawImage(name, Math.round((W - name.width) / 2), Math.round(Math.max(4, (room - name.height) * 0.55) - (1 - ease) * (name.height + 30)));

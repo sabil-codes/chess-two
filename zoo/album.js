@@ -1,0 +1,106 @@
+// The animals' own pages: a menu of everyone who lives here, a page for each with a big living picture, how it grows up, and a
+// book of all forty kinds. zoo/game.js owns the care card (showPet) and asks this file for the parts round it.
+//   ZooAlbum.attach(tools)         what the page lends: state, esc, act, sheet, pic, PANELS, pet(id), find(animal), ...
+//   ZooAlbum.top(a) / .rest(a)     the card's upper and lower part, as text        .mount(panel, a, again)   brings them to life
+//   ZooAlbum.said(id, what)        something was done for it: the big picture shows how that felt
+//   ZooAlbum.menu()  .kinds()      the two panels
+(function (root){
+  'use strict';
+  const B = {}, Z = root.ZooSim, D = root.ZooHD, H = root.ZooHDParts, M = root.ZooMusic; let G = null, live = null; // live: {id, el, stage}: the big picture stays the same element while the card is written anew
+  const S = () => G.state(), esc = s => G.esc(s), nameOf = a => a.name || Z.kindName(a), wide = () => root.innerWidth >= 700 && root.innerHeight > 560, big = () => root.innerHeight < 560 ? 150 : wide() ? 270 : Math.min(236, Math.round(root.innerHeight * 0.29));
+  const asleep = a => { const L = root.ZooLivingView && root.ZooLivingView.live; return (a.nap || 0) > G.now() || !!(L && !G.away() && L.asleep(a.id)); };
+  B.attach = t => { G = t; };
+
+  // ---------- where it lives, painted behind the big picture ----------
+  const LOOKS = { yard: ['#cfeeff', '#f3fbff', '#a9dc92', '#8ccb78'], house: ['#ffe9d6', '#fff6ea', '#f2c9a0', '#e5b384'], beach: ['#bfeaf7', '#f2fcff', '#f8e3b0', '#efd193'], forest: ['#cdebd2', '#f0faec', '#8cc083', '#6fa86d'], nursery: ['#e3dcfb', '#faf6ff', '#d3c3f1', '#bca9e4'], greenhouse: ['#d9f4e2', '#f7fff6', '#b2dca4', '#94c98a'], meadow: ['#3f4585', '#7a78b8', '#5d8f86', '#4a7a74'] };
+  const PETALS = ['#ffb3c6', '#fff1b8', '#ffffff', '#d9c8ff'];
+  function scenery(where, w, h){
+    const k = Math.min(3, root.devicePixelRatio || 1), c = document.createElement('canvas'), g = c.getContext('2d'), L = LOOKS[where] || LOOKS.yard, r = Z.rng('back:' + where), U = 100; c.width = Math.round(w * k); c.height = Math.round(h * k); c.className = 'alb-back';
+    const s = c.height / U, W = c.width / s; g.scale(s, s); let q = g.createLinearGradient(0, 0, 0, 70); q.addColorStop(0, L[0]); q.addColorStop(1, L[1]); g.fillStyle = q; g.fillRect(0, 0, W, U);
+    const oval = (x, y, a, b, f) => { g.fillStyle = f; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill(); }, indoor = /house|nursery/.test(where), night = where === 'meadow';
+    if (indoor){ g.globalAlpha = 0.5; for (let x = -4; x < W; x += 15){ g.fillStyle = '#ffffff'; g.fillRect(x, 0, 6, 74); } g.globalAlpha = 1; for (const x of [W * 0.14, W * 0.86]){ g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(x - 11, 12, 22, 27, 4); g.fill(); g.fillStyle = where === 'nursery' ? '#8d8bd6' : '#bfe6fb'; g.beginPath(); g.roundRect(x - 8.6, 14.4, 17.2, 22.2, 3); g.fill(); g.fillStyle = '#fff'; g.fillRect(x - 0.8, 14, 1.6, 23); if (where === 'nursery') oval(x + 3.6, 20, 2.8, 2.8, '#fff3c2'); else oval(x - 3, 30, 5, 2.4, 'rgba(255,255,255,0.8)'); } }
+    else { oval(W * 0.84, 17, 9, 9, night ? '#fff6d2' : '#fff2b0'); H.glow(g, W * 0.84, 17, 20, 20, [48, 100, 85], 0.5); if (night) for (let i = 0; i < 26; i++) oval(r() * W, r() * 46, 0.35 + r() * 0.4, 0.35 + r() * 0.4, 'rgba(255,255,255,0.85)'); else for (const [u, y, z] of [[0.16, 20, 1], [0.48, 11, 0.7], [0.7, 27, 0.8]]) for (const [a, b, d] of [[0, 0, 5], [6, 1, 4], [-6, 1.4, 3.6], [1, 2.4, 6]]) oval(W * u + a * z, y + b * z, d * z * 1.3, d * z * 0.8, 'rgba(255,255,255,0.9)'); }
+    if (where === 'beach'){ g.fillStyle = '#9adcf0'; g.fillRect(0, 48, W, 24); for (let i = 0; i < 9; i++) oval(r() * W, 52 + r() * 16, 5, 0.5, 'rgba(255,255,255,0.8)'); }
+    if (where === 'forest' || where === 'greenhouse' || where === 'yard' || night) for (let i = 0; i < 9; i++){ const x = (i + 0.2 + r() * 0.6) / 9 * W, z = 9 + r() * 7, y = 62 - r() * 4; if (where !== 'forest' && x > W * 0.3 && x < W * 0.7) continue; g.fillStyle = night ? '#3f5f73' : '#b48a63'; g.fillRect(x - 1, y - 2, 2, 12); oval(x, y - z * 0.6, z * 0.8, z, H.mix ? (night ? '#4a7a74' : i % 2 ? '#8fca85' : '#9fd694') : L[3]); oval(x - z * 0.2, y - z * 0.9, z * 0.4, z * 0.45, 'rgba(255,255,255,0.16)'); }
+    q = g.createLinearGradient(0, 66, 0, U); q.addColorStop(0, L[2]); q.addColorStop(1, L[3]); g.fillStyle = q; g.beginPath(); g.moveTo(0, 74); if (indoor) g.lineTo(W, 74); else g.bezierCurveTo(W * 0.3, 63, W * 0.7, 63, W, 74); g.lineTo(W, U); g.lineTo(0, U); g.fill();
+    if (indoor){ oval(W / 2, 90, Math.min(W * 0.42, 52), 8, where === 'nursery' ? '#f3e6ff' : '#ff9fb5'); oval(W / 2, 90, Math.min(W * 0.36, 45), 6.2, where === 'nursery' ? '#e2d0fa' : '#ffc3d0'); }
+    else for (let i = 0; i < 20; i++){ const x = r() * W, y = 77 + r() * 20; if (Math.abs(x - W / 2) < 24) continue; if (where === 'beach'){ oval(x, y, 1.6, 1, i % 3 ? '#fff' : '#ffc3ae'); continue; } g.strokeStyle = L[3]; g.lineWidth = 0.9; g.lineCap = 'round'; g.beginPath(); for (const d of [-1.6, 0, 1.6]){ g.moveTo(x + d * 0.4, y); g.lineTo(x + d, y - 3.2); } g.stroke(); if (i % 2){ const f = PETALS[i % 4]; for (let k = 0; k < 5; k++) oval(x + Math.cos(k * 1.257) * 1.2, y - 4 + Math.sin(k * 1.257) * 1.2, 0.95, 0.95, f); oval(x, y - 4, 0.7, 0.7, '#ffc84a'); } }
+    H.glow(g, W / 2, 62, 46, 42, [45, 100, 98], night ? 0.22 : 0.55); return c;
+  }
+  const kept = new Map(); const backdrop = (where, w, h) => { const k = [where, w, h, root.devicePixelRatio].join(); let c = kept.get(k); if (!c){ if (kept.size > 8) kept.clear(); c = scenery(where, w, h); kept.set(k, c); } return c; };
+
+  // ---------- the page of one animal ----------
+  const lined = () => S().animals.slice().sort((x, y) => x.id - y.id); // the order in which they came
+  const ageWords = a => { const d = Math.floor((S().last - a.born) / 864e5); return d < 1 ? 'New today' : d === 1 ? 'Here for a day' : 'Here for ' + d + ' days'; };
+  const coat = a => { const m = a.genes.morph && Z.BY_MORPH && Z.BY_MORPH[a.genes.morph]; return m ? `<span class="mood alb-rare">&#10022; ${esc(m.name)} coat</span>` : ''; };
+  B.top = function (a, o){
+    const many = !G.away() && S().animals.length > 1, n = Z.natureOf(a);
+    return `<div class="alb-stage" id="petPic"><button class="x alb-x" data-close aria-label="Close">&times;</button>${many ? '<button class="alb-go" type="button" data-turn="-1" aria-label="The one before">&#8249;</button><button class="alb-go next" type="button" data-turn="1" aria-label="The next one">&#8250;</button>' : ''}</div>
+      <div class="pet alb-pet"><div class="who"><div class="name"><span>${esc(a.name || 'No name yet')}</span>${o.rename ? '<button id="rename" aria-label="Rename">&#9998;</button>' : ''}</div>
+      <p class="muted alb-kind">${esc(Z.kindName(a))} \u00B7 ${Z.STAGES[a.stage]} \u00B7 <b>${esc(n.name || '')}</b>${o.where ? ' \u00B7 ' + o.where : ''}</p>
+      <span class="mood ${o.good ? '' : 'bad'}">${o.mood}</span> ${coat(a)}
+      <div class="alb-say"><p id="petLine">\u201C${esc(o.line)}\u201D</p><span id="albTalk"></span></div></div></div>`;
+  };
+  // baby, teen, grown-up: the ages it has reached, and the next one as a soft outline that fills with colour
+  function shade(genes, stage, size, k){
+    const s = D.canvas(genes, stage, size, { plain: true }), c = document.createElement('canvas'), g = c.getContext('2d'), n = c.width = c.height = s.width; c.className = 'hdpic'; c.style.width = c.style.height = size + 'px';
+    g.drawImage(s, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#eadbe4'; g.fillRect(0, 0, n, n); g.globalCompositeOperation = 'source-over';
+    if (k > 0){ const y = n * (0.95 - 0.9 * k); g.save(); g.beginPath(); g.rect(0, y, n, n); g.clip(); g.globalAlpha = 0.42; g.drawImage(s, 0, 0); g.restore(); }
+    const o = document.createElement('canvas'), q = o.getContext('2d'); o.width = o.height = n; const w = Math.max(1, n / 90); for (let i = 0; i < 12; i++) q.drawImage(c, Math.cos(i / 12 * 6.283) * w, Math.sin(i / 12 * 6.283) * w); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#c9b0c0'; q.fillRect(0, 0, n, n); q.globalCompositeOperation = 'source-over'; q.drawImage(c, 0, 0); g.clearRect(0, 0, n, n); g.drawImage(o, 0, 0); return c;
+  }
+  const grown = a => { const n = Z.GROW[a.stage]; if (!n) return null; const xp = Math.min(1, a.xp / n.xp), age = Math.min(1, (S().last - a.born) / n.age); return { xp, age, k: Math.min(xp, age) }; };
+  const DAYS = ms => { const h = Math.ceil(ms / 36e5); return h <= 1 ? 'an hour' : h < 30 ? h + ' hours' : Math.ceil(h / 24) + ' days'; };
+  B.rest = function (a){
+    const g = grown(a), n = Z.GROW[a.stage], likes = [...Z.likesOf(a)].map(f => (Z.FOODS.find(x => x.id === f) || {}).name).filter(Boolean), s = Z.BY_SP[a.genes.sp], par = (a.parents || []).map(id => S().animals.find(x => x.id === id)).filter(Boolean);
+    const kin = (a.genes.kind || []).map(k => Z.BY_SP[k] && Z.BY_SP[k].name.toLowerCase()).filter(Boolean), kids = S().animals.filter(x => (x.parents || []).includes(a.id));
+    const story = a.parents && a.parents.length || !s ? `Hatched right here in the nest${par.length ? ', the little one of ' + par.map(p => esc(nameOf(p))).join(' and ') : ''}${kin.length > 1 ? '. Part ' + esc(kin.slice(0, -1).join(', part ')) + ', part ' + esc(kin[kin.length - 1]) : ''}.` : esc(s.home);
+    return `<div class="alb-grow"><h3>Growing up</h3><div class="alb-ages">${[0, 1, 2].map(i => `<div class="${i < a.stage ? 'was' : i === a.stage ? 'now' : i === a.stage + 1 ? 'next' : 'later'}"><span data-age="${i}"></span><b>${esc(Z.kindName({ genes: a.genes, stage: i, sp: a.sp }))}</b><small>${i < a.stage ? '&#10003; ' + Z.STAGES[i] : i === a.stage ? 'Now' : i === a.stage + 1 && g ? Math.floor(g.k * 100) + '% there' : Z.STAGES[i]}</small></div>`).join('')}</div>
+      ${g ? `<p class="muted">${g.xp < 1 ? 'Every meal, game, bath and cuddle helps.' : ''} ${g.age < 1 ? 'Growing takes time: about ' + DAYS(n.age - (S().last - a.born)) + ' more.' : g.xp < 1 ? 'Old enough already, it only needs more care.' : 'Ready to grow as soon as it is happy and healthy!'}</p>` : `<p class="muted">All grown up, and lovely.</p>`}</div>
+      <div class="alb-story"><h3>Its story</h3><p>${story}</p><p class="muted">${ageWords(a)}.${likes.length ? ' Loves ' + esc(likes.map(x => x.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1')) + '.' : ''}${kids.length ? ' ' + kids.map(x => esc(nameOf(x))).join(' and ').replace(/ and (?=.* and )/g, ', ') + (kids.length > 1 ? ' are its little ones.' : ' is its little one.') : ''}</p></div>`;
+  };
+  B.mount = function (p, a, again){
+    const box = p.querySelector('.alb-stage'); if (!box) return; const sz = big(), w = Math.min(560, root.innerWidth), look = D.moodOf(a, asleep(a)); box.prepend(backdrop(a.where, w, sz + 22)); box.style.height = sz + 22 + 'px';
+    const key = JSON.stringify([a.id, a.stage]); if (!live || live.key !== key || !again){ live = { id: a.id, key, el: D.portrait(a.genes, a.stage, sz, Object.assign({ on: () => { if (root.ZooVoice && root.ZooVoice.tap) root.ZooVoice.tap(S().animals.find(x => x.id === a.id) || a); } }, look)) }; } else live.el.show(a.genes, a.stage, look);
+    live.el.setAttribute('aria-label', nameOf(a) + ', ' + Z.kindName(a)); box.appendChild(live.el);
+    p.querySelectorAll('[data-turn]').forEach(b => b.onclick = () => { const l = lined(), i = l.findIndex(x => x.id === a.id), n = l[(i + +b.dataset.turn + l.length) % l.length]; M.sfx('tap'); p.scrollTop = 0; G.pet(n.id); });
+    p.querySelectorAll('[data-age]').forEach(s => { const i = +s.dataset.age, q = i === 2 ? 88 : i === 1 ? 84 : 74, g = grown(a); const e = i <= a.stage ? D.pic(a.genes, i, q, { plain: true, mood: 'happy' }) : shade(a.genes, i, q, i === a.stage + 1 && g ? g.k : 0); s.replaceWith(e); });
+    const T = root.ZooTalk; if (T && !G.away()) try { const f = T.feeling && T.feeling(a), b = T.button && T.button(a); if (f) p.querySelector('#petLine').textContent = f; if (b) p.querySelector('#albTalk').replaceWith(b); } catch (e) { console.error(e); }
+  };
+  B.said = function (id, what){ if (live && live.id === id && live.el.isConnected) live.el.react({ love: 'love', yum: 'yum', play: 'play', splash: 'splash', better: 'better' }[what] || 'meh'); };
+  B.close = () => { live = null; };
+
+  // ---------- everyone who lives here ----------
+  B.menu = function (o){
+    const well = x => ['ok', 'happy'].includes(Z.mood(x)), list = S().animals.slice().sort((x, y) => well(x) - well(y) || x.id - y.id), met = B.met();
+    const p = G.sheet(`<div class="head"><h2>Your animals <span class="muted">${S().animals.length}/${Z.MAX_ANIMALS}</span></h2><button class="x" data-close aria-label="Close">&times;</button></div>
+      <div class="alb-grid">${list.map(a => { const g = grown(a); return `<button class="alb-card ${well(a) ? '' : 'asks'}" type="button" data-a="${a.id}"><span class="alb-face" data-pic="${a.id}"></span><b>${esc(a.name || 'No name yet')}</b><span class="k">${esc(Z.kindName(a))}</span><span class="m">${asleep(a) && well(a) ? 'Fast asleep' : o.moods[Z.mood(a)]}</span><span class="alb-dots" aria-label="${Z.STAGES[a.stage]}">${[0, 1, 2].map(i => `<i style="--k:${i <= a.stage ? 100 : i === a.stage + 1 && g ? Math.round(g.k * 100) : 0}%"></i>`).join('')}</span></button>`; }).join('')}</div>
+      ${S().eggs.length ? `<h3>In the nest</h3><p>${S().eggs.length} egg${S().eggs.length > 1 ? 's' : ''}, hatching ${S().eggs.map(e => 'in ' + Math.max(1, Math.ceil((e.hatch - S().last) / 6e4)) + ' min').join(', ')}.</p>` : ''}
+      <h3>Books</h3><div class="chips"><button class="btn" id="kinds" type="button">&#128062; Animal book <span class="muted">${met.size}/${Z.SPECIES.length}</span></button><button class="btn" id="book" type="button">&#128214; Forever homes and the Rainbow Meadow</button></div>`, 'animals');
+    p.querySelectorAll('[data-pic]').forEach(s => { const a = S().animals.find(x => x.id === +s.dataset.pic); s.appendChild(D.pic(a.genes, a.stage, [92, 104, 112][a.stage], Object.assign(D.moodOf(a, asleep(a)), { plain: true }))); });
+    p.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { M.sfx('tap'); p.scrollTop = 0; G.pet(+b.dataset.a); });
+    p.querySelector('#book').onclick = () => G.PANELS.book(); p.querySelector('#kinds').onclick = () => { M.sfx('open'); G.PANELS.kinds(); };
+    root.ZooNeeds.list(p, S().animals);
+  };
+
+  // ---------- the book of kinds: met ones in colour, the rest as a promise ----------
+  B.met = function (){ const s = S(), m = new Set(); for (const x of [...s.animals, ...s.homes, ...s.memorial, ...(s.coats || [])]) if (x.genes) for (const k of x.genes.kind || [x.genes.sp]) if (Z.BY_SP[k]) m.add(k); return m; };
+  const plain = sp => Object.assign(Z.speciesGenes(sp, 'book:' + sp), { wear: undefined }), oldest = sp => Math.max(0, ...S().animals.filter(a => a.genes.sp === sp).map(a => a.stage), ...S().homes.filter(a => a.genes.sp === sp).map(() => 2), ...S().memorial.filter(a => a.genes.sp === sp).map(a => a.stage || 0));
+  B.kinds = function (){
+    const met = B.met(), p = G.sheet(`<div class="head"><h2>Animal book <span class="muted">${met.size}/${Z.SPECIES.length}</span></h2><button class="x" data-close aria-label="Close">&times;</button></div><p class="muted">Everyone you have met. Two new ones wait on the rescue board every day.</p>
+      <div class="alb-kinds">${Z.SPECIES.map(s => `<button type="button" data-k="${s.id}" class="${met.has(s.id) ? '' : 'not'}"><span></span><b>${met.has(s.id) ? esc(s.name) : '?'}</b></button>`).join('')}</div><div class="chips"><button class="btn" type="button" id="kBack">Back to your animals</button></div>`, 'kinds');
+    p.querySelectorAll('[data-k]').forEach(b => { const sp = b.dataset.k, yes = met.has(sp); b.querySelector('span').replaceWith(yes ? D.pic(plain(sp), oldest(sp), 76, { plain: true }) : shade(plain(sp), 0, 76, 0)); b.onclick = () => { if (yes){ M.sfx('open'); B.kind(sp); } else G.toast('Not met yet. Watch the rescue board.'); }; });
+    p.querySelector('#kBack').onclick = () => { M.sfx('open'); G.PANELS.animals(); };
+  };
+  B.kind = function (sp){
+    const s = Z.BY_SP[sp], top = oldest(sp), sz = big(), here = S().animals.filter(a => (a.genes.kind || [a.genes.sp]).includes(sp));
+    const p = G.sheet(`<div class="alb-stage"><button class="x alb-x" data-close aria-label="Close">&times;</button></div><div class="pet alb-pet"><div class="who"><div class="name"><span>${esc(s.name)}</span></div></div></div>
+      <div class="alb-ages">${[0, 1, 2].map(i => `<button type="button" class="${i <= top ? 'was' : 'later'}" data-age="${i}"><span></span><b>${i <= top ? esc(s.names[i]) : '?'}</b><small>${Z.STAGES[i]}</small></button>`).join('')}</div>
+      <p>${esc(s.home)}</p><p class="muted">Loves ${esc(s.likes.map(f => Z.FOODS.find(x => x.id === f).name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1'))}.${top < 2 ? ' Raise one to see how it looks when it is older.' : ''}</p>
+      ${here.length ? `<h3>Living here</h3><div class="friends">${here.map(a => `<button type="button" class="friend" data-f="${a.id}"><span></span><b>${esc(nameOf(a))}</b><small>${Z.STAGES[a.stage]}</small></button>`).join('')}</div>` : ''}<div class="chips"><button class="btn" type="button" id="kBack">Back to the book</button></div>`, 'kind');
+    const box = p.querySelector('.alb-stage'), w = Math.min(560, root.innerWidth), el = D.portrait(plain(sp), top, sz, {}); box.style.height = sz + 22 + 'px'; box.prepend(backdrop('yard', w, sz + 22)); box.appendChild(el);
+    p.querySelectorAll('[data-age]').forEach(b => { const i = +b.dataset.age; b.querySelector('span').replaceWith(i <= top ? D.pic(plain(sp), i, 84, { plain: true }) : shade(plain(sp), i, 84, 0)); b.onclick = () => { if (i <= top){ M.sfx('tap'); el.show(plain(sp), i); el.react('tap'); } }; });
+    p.querySelectorAll('[data-f]').forEach(x => { const a = S().animals.find(q => q.id === +x.dataset.f); x.querySelector('span').replaceWith(D.pic(a.genes, a.stage, 48, { plain: true })); x.onclick = () => G.pet(a.id); });
+    p.querySelector('#kBack').onclick = () => { M.sfx('open'); G.PANELS.kinds(); };
+  };
+  root.ZooAlbum = B;
+})(typeof self !== 'undefined' ? self : this);

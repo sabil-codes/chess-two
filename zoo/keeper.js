@@ -206,9 +206,9 @@
     if (pose !== 'baby' && pose !== 'nurse') g.drawImage(f(''), px, py);
     else {
       const lift = m.key === 1 || m.key === 3 ? -1 : m.key === 'breath' ? 1 : 0, s = 16, sgn = dir === 'left' ? -1 : 1;
-      const img = art.animal(o.genes, 0, (o.t || 0) % 4 < 0.2 ? 2 : 0, false), side = dir === 'left' || dir === 'right';
+      const img = (art.look || art.animal)(o.genes, 0, (o.t || 0) % 4 < 0.2 ? 2 : 0, false, 200), side = dir === 'left' || dir === 'right';
       const bx = Math.round(x) + (side ? sgn * 15 : dir === 'up' ? -11 : 12) + m.lean, foot = Math.round(y) - 3 + lift;
-      const held = () => { g.save(); g.translate(bx, foot); if (sgn < 0) g.scale(-1, 1); g.drawImage(img, -s / 2, -s, s, s); g.restore(); };
+      const held = () => { g.save(); g.translate(bx, foot); if (sgn < 0) g.scale(-1, 1); if (img.hd) art.put(g, img, -11, -20, 22); else g.drawImage(img, -s / 2, -s, s, s); g.restore(); };
       if (dir === 'up') held();
       g.drawImage(f('under'), px, py);
       if (dir !== 'up'){ held(); g.drawImage(f('over'), px, py); }

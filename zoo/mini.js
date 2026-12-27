@@ -74,14 +74,16 @@
       animal(g, a, x, y, o = {}){
         const s = o.s || 1, t = run ? run.t : 0, i = a.id || 0;
         const fr = o.frame != null ? o.frame : (t + i * 0.7) % 4 < 0.15 ? 2 : Math.floor(t * 1.6 + i) % 2;
-        const im = A.animal(a.genes, a.stage, fr, false), w = 32 * s;
+        const im = A.look(a.genes, a.stage, fr, false, Math.min(720, 32 * s * k * dpr)), w = 32 * s;
         if (o.shadow !== false){ g.globalAlpha = 0.16; disc(g, '#000', x, y, 9 * s, 2 * s); g.globalAlpha = 1; }
         g.save(); g.translate(Math.round(x), Math.round(y - (api.calm ? 0 : o.hop || 0))); if (o.flip) g.scale(-1, 1); if (o.turn && !api.calm) { g.translate(0, -14 * s); g.rotate(o.turn); g.translate(0, 14 * s); }
-        g.drawImage(im, -w / 2, -w + s, w, w); g.restore();
+        if (!api.calm && im.hd){ const b = 1 + Math.sin(t * 2.4 + i) * 0.012; g.scale(2 - b, b); } A.put(g, im, -w / 2, -w + (im.hd ? 1.6 * s : s), w); g.restore();
       },
       // for an animal tucked in up to its chin: how many of its own pixels to raise a low-headed one (an otter, a seal), so its
       // face shows. row: where the top of the head should be in the 32 x 32 picture
-      lift(a, row){ return keep('top:' + a.id + ':' + a.stage, () => { const d = A.animal(a.genes, a.stage, 0, false).getContext('2d').getImageData(0, 0, 32, 32).data; let y = 0; while (y < 31){ let n = 0; for (let x = 0; x < 32; x++) if (d[(y * 32 + x) * 4 + 3]) n++; if (n >= 7) break; y++; } return y; }) > row ? kept.get('top:' + a.id + ':' + a.stage) - row : 0; },
+      lift(a, row){ return keep('top:' + a.id + ':' + a.stage, () => { const d = api.mask(a); let y = 0; while (y < 31){ let n = 0; for (let x = 0; x < 32; x++) if (d[(y * 32 + x) * 4 + 3]) n++; if (n >= 7) break; y++; } return y; }) > row ? kept.get('top:' + a.id + ':' + a.stage) - row : 0; },
+      // the dots of a 32 x 32 picture that are the animal (every fourth number is above 0)
+      mask: a => root.ZooHD ? root.ZooHD.mask(a.genes, a.stage) : A.animal(a.genes, a.stage, 0, false).getContext('2d').getImageData(0, 0, 32, 32).data,
       // a picture kept until the window changes size, W x H pixels: for backgrounds
       layer(f){ const c = document.createElement('canvas'); c.width = W; c.height = Hh; f(c.getContext('2d')); return c; },
       // a pointing hand, until the player has touched the game once
@@ -134,7 +136,7 @@
     if (run && run.game && run.game.resize) run.game.resize();
   }
   function sheet(html, cls){ const s = el.querySelector('#miniSheet'), p = s.querySelector('.panel'); s.className = 'mini-sheet ' + (cls || ''); p.innerHTML = html; p.scrollTop = 0; s.hidden = false; return p; }
-  function pic(a, size){ const c = document.createElement('canvas'); c.width = c.height = 32; c.getContext('2d').drawImage(A.animal(a.genes, a.stage, 0, false), 0, 0); c.style.width = c.style.height = size + 'px'; return c; }
+  function pic(a, size){ if (root.ZooHD) return root.ZooHD.pic(a.genes, a.stage, size, { plain: true }); const c = document.createElement('canvas'); c.width = c.height = 32; c.getContext('2d').drawImage(A.animal(a.genes, a.stage, 0, false), 0, 0); c.style.width = c.style.height = size + 'px'; return c; }
 
   // ---------- choosing ----------
   // who needs this game most: the dirtiest for a bath, the hungriest for dinner, a poorly one for medicine

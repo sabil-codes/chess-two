@@ -404,6 +404,11 @@
     return c;
   };
 
+  // hd: the picture to show. The smooth one (zoo/hd.js) when it is there: a square that stands in for the 32 by 32 one, px dots
+  // across. Paint it with put, which does not mind how the context is set
+  S.look = (genes, stage, frame = 0, wilt = false, px = 256) => root.ZooHD ? root.ZooHD.sprite(genes, stage, frame, wilt, px) : S.animal(genes, stage, frame, wilt);
+  S.put = (g, img, x, y, w, h = w) => img.hd ? root.ZooHD.put(g, img, x, y, w, h) : g.drawImage(img, x, y, w, h);
+
   // ---------- the keeper ----------
   // 16 x 24, drawn by hand. Blonde, blue-green eyes, high cheekbones; a teal shell jacket with a hood and trail shoes.
   const KP = { o: '#2b2233', h: '#f3d47c', H: '#fcecb2', y: '#c9a050', s: '#edc49d', S: '#cf9d79', e: '#2f9e95', w: '#ffffff', b: '#f2a59a', m: '#c0646a',

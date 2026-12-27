@@ -127,6 +127,7 @@
       if (genes.morph === 'starry') night(g, x, y, rx, ry, 9);
       if (genes.morph === 'golden') sheen(g, x, y, rx, ry);
       if (genes.build === 'glossy' && st === 2) shine(g, x, y, rx, ry);
+      mud(g, x, y - ry * 0.2, rx, ry * 0.9, 1); mud(g, x, y, rx * 1.05, ry, 4);
     });
   }
   function pattern(g, k, x, y, rx, ry, C, q = 1){
@@ -138,6 +139,10 @@
   const night = (g, x, y, rx, ry, n) => { for (let i = 0; i < n; i++){ const a = i * 2.4, r = Math.sqrt((i + 0.5) / n) * 0.92, X = x + Math.cos(a) * r * rx, Y = y + Math.sin(a) * r * ry; g.fillStyle = i % 3 ? 'rgba(226,232,255,0.95)' : 'rgba(255,232,160,1)'; g.fill(i % 3 ? H.oval(X, Y, 0.62, 0.62) : H.star(X, Y, 1.9, 0.34, 4)); } H.glow(g, x + rx * 0.2, y, rx * 0.8, ry * 0.7, [290, 70, 70], 0.22); };
   const sheen = (g, x, y, rx, ry) => { g.save(); g.globalAlpha = 0.5; const q = g.createLinearGradient(x - rx, y - ry, x + rx, y + ry); q.addColorStop(0.2, 'rgba(255,255,235,0)'); q.addColorStop(0.36, 'rgba(255,255,235,0.95)'); q.addColorStop(0.46, 'rgba(255,255,235,0)'); q.addColorStop(0.56, 'rgba(255,255,235,0.6)'); q.addColorStop(0.62, 'rgba(255,255,235,0)'); g.fillStyle = q; g.fillRect(x - rx * 1.6, y - ry * 1.6, rx * 3.2, ry * 3.2); g.restore(); };
   const shine = (g, x, y, rx, ry) => { line(g, 'rgba(255,255,255,0.72)', rx * 0.13, q => { q.ellipse(x, y, rx * 0.76, ry * 0.76, 0, PI * 1.1, PI * 1.38); }); line(g, 'rgba(255,255,255,0.72)', rx * 0.13, q => { q.ellipse(x, y, rx * 0.76, ry * 0.76, 0, PI * 1.46, PI * 1.49); }); };
+  // splashes of mud, for one that needs a bath
+  let muddy = false;
+  const MUD = [[-0.55, -0.35, 0.2], [0.5, 0.2, 0.23], [-0.1, 0.55, 0.17], [0.68, -0.4, 0.13], [-0.72, 0.3, 0.13]];
+  function mud(g, x, y, rx, ry, n){ if (!muddy) return; const m = Math.min(rx, ry); MUD.slice(0, n).forEach(([u, v, r], i) => { const X = x + u * rx, Y = y + v * ry, q = r * m * 1.35, p = H.poly([0, 1, 2, 3, 4, 5, 6].map(k => [X + Math.cos(k * 0.9 + i) * q * (k % 2 ? 1.25 : 0.85), Y + Math.sin(k * 0.9 + i) * q * (k % 3 ? 0.9 : 1.2)]), true); g.fillStyle = 'rgba(122,82,54,0.92)'; g.fill(p); H.glow(g, X - q * 0.3, Y - q * 0.35, q * 0.6, q * 0.4, [28, 45, 62], 0.7); g.fillStyle = 'rgba(122,82,54,0.92)'; g.fill(H.oval(X + q * 1.6, Y + q * 0.5, q * 0.22, q * 0.2)); }); }
   // turned: the body is seen from the side
   function coatOnBody(g, path, b, genes, C, st, turned){
     const { x, y, rx, ry } = b, P = (cx, cy, w, l, t, o = {}) => H.fill(g, H.blob(cx, cy, w, l, o), t, { x: cx, y: cy, r: Math.max(w, l) * 1.05 }, { line: false, flat: 1 });
@@ -161,6 +166,7 @@
       if (genes.morph === 'starry') night(g, x, y, rx, ry, 11);
       if (genes.morph === 'golden') sheen(g, x, y, rx, ry);
       if (genes.build === 'glossy' && st === 2) shine(g, x, y, rx, ry);
+      mud(g, x, y, rx, ry, 5);
     });
   }
 
@@ -207,7 +213,7 @@
 
   // ---------- the animal, in three layers from back to front ----------
   function paint(g, genes, st, o){
-    const C = H.palette(genes, o.wilt), R = rigOf(genes, st, o.pose), { h, b, plan } = R, layer = o.layer || 'all', G = D.GROUND, mood = o.wilt ? 'sick' : o.mood || 'happy', m = H.MOODS[mood] || H.MOODS.happy;
+    muddy = !!o.mud; const C = H.palette(genes, o.wilt), R = rigOf(genes, st, o.pose), { h, b, plan } = R, layer = o.layer || 'all', G = D.GROUND, mood = o.wilt ? 'sick' : o.mood || 'happy', m = H.MOODS[mood] || H.MOODS.happy;
     const ph = (o.frame || 0) / 8 * TAU, walk = o.pose === 'side', swing = walk ? Math.sin(ph) : 0, bob = walk ? Math.abs(Math.sin(ph)) * (st === 1 ? 1.8 : 1.2) : 0;
     const mark = genes.mark, ex = genes.extra, twin = genes.morph === 'twotone' ? C.fur2 : null;
     R.limb = mark === 'panda' ? C.dark : C.fur; R.footTone = /panda|bandit/.test(mark) ? C.dark : mark === 'mask' && genes.ears !== 'none' ? C.belly : genes.ears === 'none' && genes.snout === 'flatbill' ? C.bill : null; R.striped = mark === 'zebra';
@@ -419,18 +425,40 @@
     const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d'); g.scale(px / 100, px / 100);
     c.rig = o.pose === 'curl' ? curl(g, genes, st, o) : paint(g, genes, st, o); return c;
   }
+  const stageOf = s => s === 1 || s === 2 ? s : 0, sizeOf = (size, o) => o.px ? cl(Math.ceil(o.px / 8) * 8, 16, 1200) : cl(Math.ceil(size * dpr() / 8) * 8, 16, 1200), poseOf = o => o.pose === 'portrait' || !o.pose ? 'front' : o.pose;
+  function keyOf(genes, stage, o, size = 0){ const st = stageOf(stage), pose = poseOf(o); return [lookOf(genes), st === 2 ? genes.build || '' : '', st, sizeOf(size, o), o.mood || 'happy', pose, pose === 'side' || genes.morph ? (o.frame || 0) % 8 : 0, o.wilt ? 1 : 0, o.blink ? 1 : 0, o.layer || '', o.plain ? 1 : 0, o.mud ? 1 : 0].join('~'); }
   D.canvas = function (genes, stage, size, o = {}){
-    const st = stage === 1 || stage === 2 ? stage : 0, px = o.px || cl(Math.ceil(size * dpr() / 8) * 8, 16, 1200), pose = o.pose === 'portrait' || !o.pose ? 'front' : o.pose;
-    const key = [lookOf(genes), st === 2 ? genes.build || '' : '', st, px, o.mood || 'happy', pose, pose === 'side' || genes.morph ? (o.frame || 0) % 8 : 0, o.wilt ? 1 : 0, o.blink ? 1 : 0, o.layer || '', o.plain ? 1 : 0].join('~');
+    const st = stageOf(stage), px = sizeOf(size, o), pose = poseOf(o), key = keyOf(genes, stage, o, size);
     let c = kept.get(key);
     if (c){ kept.delete(key); kept.set(key, c); return c; }
-    c = render(genes, st, px, Object.assign({}, o, { pose })); kept.set(key, c); held += px * px;
+    c = render(genes, st, px, Object.assign({}, o, { pose })); c.fine = c.hd = true; kept.set(key, c); held += px * px;
     for (const [k, v] of kept){ if (held <= MOST || kept.size < 24) break; kept.delete(k); held -= v.width * v.width; }
     return c;
   };
   D.draw = function (g, genes, stage, x, y, size, o){ const c = D.canvas(genes, stage, size, o); g.drawImage(c, x - size / 2, y - size * 0.93, size, size); return c; };
   // the pixel sprite's frames: 0 standing, 1 breathing, 2 blinking, 3 stepping, 4 asleep, 5 sitting
   D.sprite = (genes, stage, frame = 0, wilt = false, px = 256, mood) => { const k = genes.morph && frame === 1 ? 1 : 0; return D.canvas(genes, stage, 0, { px, wilt, mood, blink: frame === 2, pose: frame === 4 ? 'curl' : 'front', frame: k }); };
+  // paints a kept picture smoothly, whatever the context is set to, and in the colours of the night if it is a night one (zoo/layers.js)
+  D.put = function (g, img, x, y, w, h = w){
+    const n = g.n && g.n.pictures && g.n.m ? g.n : null, was = g.imageSmoothingEnabled;
+    if (n && !n.pictures.get(img)){ // mixed in by the graphics chip: reading the dots of a large picture would make the evening stutter
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const q = c.getContext('2d'); q.drawImage(img, 0, 0); q.globalCompositeOperation = 'multiply'; q.fillStyle = 'rgb(' + n.m.map(v => Math.round(v * 255)).join() + ')'; q.fillRect(0, 0, c.width, c.height); q.globalCompositeOperation = 'destination-in'; q.drawImage(img, 0, 0); c.fine = true; n.pictures.set(img, c); }
+    if (!was) g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(img, x, y, w, h); if (!was) g.imageSmoothingEnabled = false;
+  };
+  // the mood on its face, from its state in the zoo: {mood, wilt, mud}
+  D.moodOf = function (a, asleep){ const m = root.ZooSim.mood(a), wilt = m === 'wilting'; return { wilt, mud: m === 'dirty' || a.clean < 25, mood: asleep && !wilt ? 'asleep' : { hungry: 'hungry', sad: 'sad', sulky: 'sulky', sick: 'sick', wilting: 'sick', dirty: 'shy' }[m] || 'happy' }; };
+  // a picture for a panel: an element of its own, `size` CSS px across
+  D.pic = function (genes, stage, size, o = {}){ const s = D.canvas(genes, stage, size, o), c = document.createElement('canvas'); c.width = c.height = s.width; c.getContext('2d').drawImage(s, 0, 0); c.className = 'hdpic'; c.style.width = c.style.height = size + 'px'; return c; };
+  // for the places where the animals live: like canvas, but only a few new pictures are made in one frame. When there is no
+  // time left, it gets the one it had a moment ago (was). now: make it whatever it costs (a photo)
+  let slot = 0, used = 0;
+  D.soon = function (genes, stage, o, was, now){
+    const t = performance.now(), n = Math.floor(t / 14); if (n !== slot){ slot = n; used = 0; } if (!now && was && used >= 2){ const c = kept.get(keyOf(genes, stage, o)); return c || was; }
+    const before = kept.size + held, c = D.canvas(genes, stage, 0, o); if (kept.size + held !== before) used++; return c;
+  };
+  // which dots of a 32 by 32 picture are animal: for mud, water lines and the like
+  const masks = new Map();
+  D.mask = function (genes, stage){ const s = D.canvas(genes, stage, 0, { px: 128 }), k = lookOf(genes) + stage; let m = masks.get(k); if (!m){ const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(s, 0, 0, 32, 32); m = g.getImageData(0, 0, 32, 32).data; for (let i = 3; i < m.length; i += 4) m[i] = m[i] > 110 ? 255 : 0; if (masks.size > 60) masks.clear(); masks.set(k, m); } return m; };
   D.stats = () => ({ kept: kept.size, dots: held }); D.forget = () => { kept.clear(); held = 0; };
   root.ZooHD = D;
 })(typeof self !== 'undefined' ? self : this);
