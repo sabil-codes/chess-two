@@ -46,7 +46,11 @@
     sofa: { at: [[9, 12], [23, 12]], z: 0.5, pose: 5, sleep: 1 }, blanket: { at: [[8, 13], [24, 13]], z: 0, pose: 5, sleep: 1 }, fort: { at: [[11, 31], [23, 31]], z: 0.5, pose: 5, sleep: 1 },
     rug: { at: [[9, 13], [23, 17], [14, 28]], z: 0, pose: 5, sleep: 2 }, heartrug: { at: [[10, 13], [22, 13], [16, 25]], z: 0, pose: 5, sleep: 2 },
     fireplace: { front: 1, pose: 5, sleep: 3, say: 'warm' }, tank: { front: 1, pose: 5, look: 1 }, shelf: { front: 1, pose: 5, book: 1 }, window: { front: 1, pose: 5, look: 1 }, nest: { front: 1, pose: 5, eggs: 1 },
-    tub: { at: [[10, 12], [22, 12]], z: -0.5, pose: 0, splash: 1 }, slide: { at: [[4, 15]], z: 0.5, pose: 0, slide: 1 },
+    tub: { at: [[10, 12], [22, 12]], z: -0.5, pose: 0, splash: 1 }, clawtub: { at: [[10, 12], [22, 12]], z: -0.5, pose: 0, splash: 1 }, // house: from here on, the new furniture
+    bigbed: { at: [[10, 24], [22, 24]], z: 0.5, pose: 5, sleep: 1 }, canopy: { at: [[10, 24], [22, 24]], z: 0.5, pose: 5, sleep: 1 }, cloudbed: { at: [[9, 12], [23, 12]], z: 0.5, pose: 5, sleep: 1 }, tent: { at: [[16, 29]], z: 0.5, pose: 5, sleep: 1 },
+    bigsofa: { at: [[10, 12], [24, 12], [38, 12]], z: 0.5, pose: 5, sleep: 1 }, armchair: { at: [[8, 12]], z: 0.5, pose: 5, sleep: 1 }, pouf: { at: [[8, 12]], z: 0.5, pose: 5, sleep: 1 }, chair: { at: [[8, 12]], z: 0.5, pose: 5 }, stool: { at: [[8, 12]], z: 0.5, pose: 5 }, rockhorse: { at: [[8, 12]], z: 0.5, pose: 5, swing: 1 },
+    ballpit: { at: [[10, 22], [22, 24]], z: -0.5, pose: 0, splash: 1 }, bookcase: { front: 1, pose: 5, book: 1 }, telescope: { front: 1, pose: 5, look: 1 }, sash: { front: 1, pose: 5, look: 1 }, bigwindow: { front: 1, pose: 5, look: 1 }, archwindow: { front: 1, pose: 5, look: 1 }, porthole: { front: 1, pose: 5, look: 1 }, mirror: { front: 1, pose: 5, look: 1 },
+    ...Object.fromEntries(['plainrug', 'stripedrug', 'flowerrug', 'starrug', 'pawrug', 'rainbowrug', 'bigrug', 'sheepskin'].map(id => [id, { at: id === 'sheepskin' ? [[16, 13]] : [[10, 14], [24, 26]], z: 0, pose: 5, sleep: 2 }])), slide: { at: [[4, 15]], z: 0.5, pose: 0, slide: 1 },
     ball: { at: [[8, 14]], z: 0.5, pose: 0, ball: 1 }, yarn: { at: [[8, 14]], z: 0.5, pose: 0, ball: 1 }, cactus: { front: 1, pose: 0, boop: 1 },
     // outdoors (zoo/places.js), when there are any
     swings: { at: [[9, 13], [23, 13]], z: 0.5, pose: 5, swing: 1 }, sandbox: { at: [[10, 15], [22, 26]], z: 0, pose: 5, dig: 1 }, bench: { at: [[9, 12], [23, 12]], z: 0.5, pose: 5 }, lovebench: { at: [[9, 12], [23, 12]], z: 0.5, pose: 5 }, haybales: { at: [[9, 11], [23, 11]], z: 0.5, pose: 5, sleep: 2 },
@@ -71,9 +75,10 @@
     const asleep = (a, p, t) => !(p && p.up > t) && (L.napping(a, C.now()) || bedtime(a) && fine(a));
 
     // ---------- finding the way ----------
+    const BH = root.ZooBuild, X = root.ZooBuildArt; // house: rooms, turned furniture (zoo/build.js)
     // the other places (zoo/places.js, zoo/places-page.js), when the game has them
     const PL = root.ZooPlaces, PP = root.ZooPlacesPage, ground = () => PP ? PP.ground(C.view()) : A.yard();
-    const size = () => { if (C.view() === 'house') return [Z.ROOM.w, Z.ROOM.h]; const d = PP ? PP.dims(C.view()) : A.YARD; return [d.w, d.h]; };
+    const size = () => { if (C.view() === 'house'){ const d = BH.dims(); return [d.w, d.h]; } /* house */ const d = PP ? PP.dims(C.view()) : A.YARD; return [d.w, d.h]; };
     let wetFor = null, wetNow = null;
     const wetTiles = () => { const y = ground().water; if (y !== wetFor){ wetFor = y; wetNow = new Set(y.map(w => w[0] + ',' + w[1])); } return wetNow; };
     const wet = (x, y) => C.view() !== 'house' && wetTiles().has(x + ',' + y);
@@ -99,11 +104,12 @@
     // p.act: {k, key, x, y, z, pose, dur, use, uid, face, t0}: t0 is set on arrival. One animal to a spot (key).
     const taken = key => { for (const p of pets.values()) if (p.act && p.act.key === key) return true; return false; };
     // what stands in the place on the screen: the house's things, or the outdoor ones that are here
-    const thingsHere = () => C.view() === 'house' ? S().decor.placed : (S().outdoor && S().outdoor.placed || []).filter(q => q.at === C.view());
+    const thingsHere = () => C.view() === 'house' ? BH.things() : (S().outdoor && S().outdoor.placed || []).filter(q => q.at === C.view());
     function spotsOn(q){ // the free spots of one placed thing
       const u = USES[q.item], d = Z.BY_DECOR[q.item] || PL && PL.BY_OUT && PL.BY_OUT[q.item]; if (!u || !d) return [];
-      const at = u.front ? Array.from({ length: d.w }, (_, i) => [i * T + 8, (d.wall ? Z.ROOM.wall - q.y : d.h) * T + 12]).filter(([x, y]) => C.walkable(...tile(q.x * T + x, q.y * T + y))) : u.at;
-      return at.map(([x, y], i) => ({ key: q.uid + ':' + i, uid: q.uid, use: q.item, x: q.x * T + x, y: q.y * T + y, z: u.front ? 0 : u.z > 0 ? (q.y + d.h) * T - (q.y * T + y) + u.z : u.z < 0 ? (q.y + d.h) * T - 1 - (q.y * T + y) + u.z : 0, pose: u.pose })).filter(o => !taken(o.key) && ![...pets.values()].some(q => q.where === C.view() && q.act && q.act.t0 != null && q.act.uid !== o.uid && Math.hypot(q.x - o.x, q.y - o.y) < 12));
+      const inn = !!q.room, qw = inn ? q.w : d.w, qh = inn ? q.h : d.h; // house: q is a thing in a room, maybe turned
+      const at = u.front ? Array.from({ length: qw }, (_, i) => [i * T + 8, (d.wall ? q.room.y + 2 - q.y : qh) * T + 12]).filter(([x, y]) => C.walkable(...tile(q.x * T + x, q.y * T + y))) : inn && q.f ? u.at.map(([x, y]) => X.spot(q.item, q.f, x, y)) : u.at;
+      return at.map(([x, y], i) => ({ key: q.uid + ':' + i, uid: q.uid, use: q.item, x: q.x * T + x, y: q.y * T + y, z: u.front ? 0 : u.z > 0 ? (q.y + qh) * T - (q.y * T + y) + u.z : u.z < 0 ? (q.y + qh) * T - 1 - (q.y * T + y) + u.z : 0, pose: u.pose })).filter(o => !taken(o.key) && ![...pets.values()].some(q => q.where === C.view() && q.act && q.act.t0 != null && q.act.uid !== o.uid && Math.hypot(q.x - o.x, q.y - o.y) < 12));
     }
     const useSpots = ids => thingsHere().filter(q => ids.includes(q.item)).flatMap(spotsOn);
     function start(a, p, act, now){
@@ -118,7 +124,7 @@
     // somewhere to lie down: its own bed, a free one, a rug, the fire, then next to somebody it likes
     function bedFor(a, p){
       if (C.view() === 'house'){
-        const own = a.bed && S().decor.placed.find(q => q.uid === a.bed), mine = own ? spotsOn(own) : [];
+        const own = a.bed && BH.things().find(q => q.uid === a.bed), mine = own ? spotsOn(own) : [];
         if (mine.length) return mine[0];
         for (const n of [1, 2, 3]){ const l = useSpots(Object.keys(USES).filter(k => USES[k].sleep === n)); if (l.length) return any(l); }
       }
@@ -241,7 +247,7 @@
     // a ball somebody is playing with rolls to and fro as far as there is floor
     function roll(uid, t){
       if (calm()) return [0, 0];
-      const q = S().decor.placed.find(x => x.uid === uid); if (!q) return [0, 0];
+      const q = BH.things().find(x => x.uid === uid); if (!q) return [0, 0];
       const l = C.walkable(q.x - 1, q.y) ? 15 : 2, r = C.walkable(q.x + 1, q.y) ? 15 : 2, s = Math.sin(t * 1.7);
       return [s > 0 ? s * r : s * l, -Math.abs(Math.sin(t * 5.1)) * 4];
     }
@@ -284,31 +290,27 @@
     // Evening in the house: a see-through picture of soft light over the room, made once and laid over each frame in one piece
     // until the hour or a lamp changes. The plain wall of dark round the room is part of the still ground (duskRound). Outdoors
     // zoo/places-page.js has the night.
-    let sky = null, soft = null, seen = '';
-    const LAMPS = { lamp: 46, lantern: 36, fireplace: 62, lights: 44 }, DARK = n => `rgba(34,22,70,${0.36 * n})`;
+    let sky = null, seen = '';
+    const DARK = n => `rgba(34,22,70,${0.36 * n})`;
     const evening = () => C.view() === 'house' ? Math.round(night() * 32) / 32 : 0;
-    // the room and what may stick out of it, in dots of the screen
-    function roomBox(cv, c){ const k = cv.width / c.w, m = 24, x = Math.max(0, Math.floor((-m - c.x) * k)), y = Math.max(0, Math.floor((-m - c.y) * k)); return { k, x, y, w: Math.min(cv.width, Math.ceil((Z.ROOM.w * T + m - c.x) * k)) - x, h: Math.min(cv.height, Math.ceil((Z.ROOM.h * T + m - c.y) * k)) - y }; }
+    // house: the light is painted for the whole house at once, however many rooms, and only its place on the screen follows the camera
+    const FINE = 1.5, ROUND = 24;
+    function roomBox(cv, c){ const k = cv.width / c.w, d = BH.dims(), x = Math.floor((-ROUND - c.x) * k), y = Math.floor((-ROUND - c.y) * k); return { x, y, w: Math.ceil((d.w * T + ROUND - c.x) * k) - x, h: Math.ceil((d.h * T + ROUND - c.y) * k) - y, d }; }
     function duskRound(g){
-      const n = evening(); if (!n) return; const cv = g.canvas, b = roomBox(cv, C.cam()); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = DARK(n);
-      g.fillRect(0, 0, cv.width, b.y); g.fillRect(0, b.y + b.h, cv.width, cv.height - b.y - b.h); g.fillRect(0, b.y, b.x, b.h); g.fillRect(b.x + b.w, b.y, cv.width - b.x - b.w, b.h); g.restore();
+      const n = evening(); if (!n) return; const cv = g.canvas, b = roomBox(cv, C.cam()), cl = (v, m) => Math.max(0, Math.min(m, v)), x0 = cl(b.x, cv.width), x1 = cl(b.x + b.w, cv.width), y0 = cl(b.y, cv.height), y1 = cl(b.y + b.h, cv.height);
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = DARK(n); g.fillRect(0, 0, cv.width, y0); g.fillRect(0, y1, cv.width, cv.height - y1); g.fillRect(0, y0, x0, y1 - y0); g.fillRect(x1, y0, cv.width - x1, y1 - y0); g.restore();
     }
     function dusk(g){
       const n = evening(); if (!n) return;
-      const c = C.cam(), cv = g.canvas, lamps = S().decor.placed.filter(q => LAMPS[q.item]), b = roomBox(cv, c);
-      const now = [b.x, b.y, b.w, b.h, b.k, n, lamps.map(q => q.item + q.x + ',' + q.y)].join();
+      const lamps = BH.things().filter(q => q.d.lamp && !q.off), b = roomBox(g.canvas, C.cam()), now = [b.d.w, b.d.h, n, lamps.map(q => q.item + q.x + ',' + q.y + ',' + q.lift)].join();
       if (now !== seen){
-        seen = now; if (!sky){ sky = document.createElement('canvas'); soft = document.createElement('canvas'); }
-        // painted small, two dots to a pixel of the game at most, and stretched: the light comes out soft
-        const s = Math.min(b.k, 1.5), W = Math.ceil(b.w / b.k * s), H = Math.ceil(b.h / b.k * s); soft.width = W; soft.height = H;
-        const x = soft.getContext('2d'); x.fillStyle = DARK(n); x.fillRect(0, 0, W, H);
-        x.setTransform(W / b.w * b.k, 0, 0, H / b.h * b.k, -(c.x + b.x / b.k) * s, -(c.y + b.y / b.k) * s); x.beginPath(); x.rect(-4, -4, Z.ROOM.w * T + 8, Z.ROOM.h * T + 8); x.clip();
+        seen = now; if (!sky) sky = document.createElement('canvas'); sky.width = Math.ceil((b.d.w * T + ROUND * 2) * FINE); sky.height = Math.ceil((b.d.h * T + ROUND * 2) * FINE);
+        const x = sky.getContext('2d'); x.fillStyle = DARK(n); x.fillRect(0, 0, sky.width, sky.height); x.setTransform(FINE, 0, 0, FINE, ROUND * FINE, ROUND * FINE);
         // a light takes the dark away first, then warms what is under it
-        for (const q of lamps){ const r = LAMPS[q.item], lx = (q.x + Z.BY_DECOR[q.item].w / 2) * T - r, ly = (q.y + 0.6) * T - r;
+        for (const q of lamps){ const r = q.d.lamp, lx = (q.x + q.w / 2) * T - r, ly = (q.y + 0.6) * T - q.lift - r;
           x.globalCompositeOperation = 'destination-out'; x.globalAlpha = 0.88; x.drawImage(halo(), lx, ly, r * 2, r * 2); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 0.2475 * n; x.drawImage(halo(), lx, ly, r * 2, r * 2); }
-        sky.width = b.w; sky.height = b.h; sky.getContext('2d').drawImage(soft, 0, 0, b.w, b.h);
       }
-      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(sky, b.x, b.y); g.restore();
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(sky, b.x, b.y, b.w, b.h); g.restore();
     }
 
     // ---------- tapped, moved, or a new view ----------
@@ -354,7 +356,7 @@
     function perform(id, what, w = {}){
       const a = animal(id), p = a && pets.get(id); if (!p || p.where !== C.view()) return;
       p.up = clockT + 40; stop(p, 0.2);
-      const use = { slide: ['slide'], tub: ['tub'], ball: ['ball', 'yarn'], fire: ['fireplace'], fishes: ['tank'] }[what];
+      const use = { slide: ['slide'], tub: ['tub', 'clawtub'], ball: ['ball', 'yarn'], fire: ['fireplace'], fishes: ['tank'] }[what];
       if (use){
         let l = useSpots(use);
         if (!l.length) for (const o of pets.values()) if (o.act && use.includes(o.act.use)) { stop(o, 1); l = useSpots(use); break; }

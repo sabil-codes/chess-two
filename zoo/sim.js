@@ -1126,6 +1126,7 @@
     const T = 16, near = p => (p.x + 4) * T > a.x && p.x * T < a.x + PHOTO.w + T && (p.y + 3) * T > a.y && (p.y - 3) * T < a.y + PHOTO.h;
     const out = PL.outAt(s, a.place).filter(near).map(p => ({ item: p.item, x: p.x, y: p.y })); if (out.length) photo.out = out;
     if (a.place === 'house') Object.assign(photo, HB.forPhoto(s, near)); // house
+    if (a.place === 'yard' && s.home.out) photo.outside = copy(s.home.out); // house: as she built it
     return okay({ photo });
   }
   // the zoo a photo shows, for the game's own drawing: everyone calm, nothing asking for care
@@ -1135,6 +1136,7 @@
     for (const a of PL.AREAS) s.places.seen[a.id] = true;
     if (photo.out) s.outdoor.placed = photo.out.map((p, i) => Object.assign({ uid: i + 1, at: photo.place }, p));
     if (photo.room) HB.fromPhoto(s, photo); // house
+    if (photo.outside) s.home.out = copy(photo.outside); // house
     return s;
   }
   function together(s, a, at, opts){

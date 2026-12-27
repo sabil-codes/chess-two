@@ -90,6 +90,7 @@ const FILES = {
   'visit.js': JS,
   'photo.js': JS,
   'together.css': 'text/css; charset=utf-8',
+  'build-art.js': JS, 'build.js': JS, 'build-plan.js': JS, 'build-out.js': JS, 'build.css': 'text/css; charset=utf-8', // house
   'game.js': JS,
 };
 const TITLE_NAME = 'Hanan'; // whose zoo it is, unless the admin gave this account another name
@@ -218,7 +219,7 @@ function zooRouter(db, opts = {}){
     const t = now(), a = req.body;
     if (!a || typeof a !== 'object' || Array.isArray(a) || typeof a.type !== 'string') return res.status(400).json({ error: 'That request could not be read.' });
     const out = tx(db, () => {
-      const s = load(req.user, t, trying(req)), result = Z.act(s, a, t, { admin: !!req.user.is_admin });
+      const s = load(req.user, t, trying(req)), result = Z.act(s, a, t, { admin: !!req.user.is_admin, photo: a.type === 'home-hang' && a.k === 'photo' && typeof a.pic === 'string' && db.prepare('SELECT id FROM zoo_photos WHERE id = ? AND user_id = ?').get(a.pic, req.user.id) ? a.pic : undefined }); // house: her own photo in a frame
       save(req.user.id, s, t, trying(req)); // time moved on either way
       return { s, result };
     });
@@ -296,7 +297,10 @@ function zooRouter(db, opts = {}){
     const row = db.prepare('SELECT state FROM zoo_saves WHERE user_id = ?').get(who.id);
     let s = null; if (row) try { s = JSON.parse(row.state); } catch (e) { s = null; }
     if (!Z.valid(s)) return res.status(403).json({ error: 'Their zoo has not opened yet.' });
-    res.json({ state: Z.visitView(s), keeper: who.username });
+    const view = Z.visitView(s), hung = {}; // house: the photos on the walls, without what is written under them
+    for (const p of view.decor.placed) if (p.pic && p.pic.k === 'photo'){ const q = db.prepare('SELECT data FROM zoo_photos WHERE id = ? AND user_id = ?').get(p.pic.id, who.id); if (q) try { hung[p.pic.id] = Object.assign(JSON.parse(q.data), { caption: '' }); } catch (e) {} }
+    if (Object.keys(hung).length) view.home.hung = hung;
+    res.json({ state: view, keeper: who.username });
   });
 
   r.get('/api/zoo/photos', gate, same, (req, res) => {
@@ -315,6 +319,9 @@ function zooRouter(db, opts = {}){
   }));
   r.post('/api/zoo/photos/remove', gate, same, (req, res) => {
     const id = readable(req.body) && req.body.id; if (typeof id !== 'string') return unread(res);
+    const row = db.prepare('SELECT state FROM zoo_saves WHERE user_id = ?').get(req.user.id); let hangs = false; // house
+    try { hangs = !!row && JSON.parse(row.state).decor.placed.some(p => p.pic && p.pic.k === 'photo' && p.pic.id === id); } catch (e) {}
+    if (hangs) return res.status(400).json({ error: 'This photo hangs in the house. Take it down there first.' });
     const gone = db.prepare('DELETE FROM zoo_photos WHERE id = ? AND user_id = ?').run(id, req.user.id).changes;
     res.set('Cache-Control', PRIVATE).status(gone ? 200 : 404).json(gone ? { ok: true } : { error: 'That photo is not in the scrapbook.' });
   });

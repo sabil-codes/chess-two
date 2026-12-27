@@ -188,7 +188,7 @@
   // ---------- taps in the world ----------
   U.tap = function (wx, wy, tx, ty, me){
     if (!G || visiting()) return false;
-    if (G.view() === 'house') for (const p of S().decor.placed) if ((p.item === 'kitchen' || p.item === 'vetdesk') && tx >= p.x && tx < p.x + 2 && ty === p.y){ M.sfx('open'); (p.item === 'kitchen' ? kitchen : vet)(); return true; }
+    if (G.view() === 'house') for (const p of root.ZooBuild.things()) if ((p.item === 'kitchen' || p.item === 'vetdesk') && tx >= p.x && tx < p.x + p.w && ty >= p.y && ty < p.y + p.h) /* house */{ M.sfx('open'); (p.item === 'kitchen' ? kitchen : vet)(); return true; }
     if (Math.abs(wx - me.x) < 10 && wy < me.y && wy > me.y - 27 && !me.path.length){ M.sfx('open'); wardrobe(); return true; }
     return false;
   };

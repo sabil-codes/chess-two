@@ -1,10 +1,10 @@
-// The inside of the house, drawn in code in the soft storybook style: papers, floors, and every piece of furniture, in any colour of
-// the paint box and turned any way. window.ZooBuildArt. Nothing here moves: each picture is painted once at the size it is shown and kept.
-//   thing(id, {f, c, k, pic, off}) -> {cv, ox, oy, w, h}: a kept picture, k dots to a unit (16 units to a tile); put its top left at (x - ox, y - oy)
+// The inside of the house in clean pixel art on the animals' own grid (2 dots to a unit, 32 to a tile): papers, floors, and every piece of
+// furniture, in any colour of the paint box and turned any way. window.ZooBuildArt. Nothing here moves: each picture is made once and kept.
+//   thing(id, {f, c, pic, off}) -> {cv, ox, oy, w, h}: a kept picture, w x h units; put its top left at (x - ox, y - oy), smoothing off
 //   put(g, id, x, y, opts): draws it, x, y being the top left corner of the tiles it covers
-//   paper(paint, k), floor(paint, k): kept pieces of 32 x 32 units that repeat
-// Furniture is built from soft boxes, posts and balls with a place, a height and a colour. A turn moves them round, and the drawing sorts them,
-// so there is one description for all four sides. fr, bk, lf, rt draw on a side; only the one that faces us shows.
+//   paper(paint), floor(paint): kept pieces of 32 x 32 units that repeat.  pixels(w, h, f): any drawing, brought to the grid
+// Furniture is described as boxes, posts and balls with a place, a height and a colour. A turn moves them round, and the drawing sorts them, so
+// there is one description for all four sides. That sketch is then set on the grid (pixels, below): a few flat colours, one-dot outlines.
 (function (root){
   'use strict';
   const X = {}, R = root.ZooRooms, T = 16, TAU = Math.PI * 2;
@@ -40,6 +40,39 @@
     paw(g, x, y, r, c){ g.fillStyle = c; g.beginPath(); g.ellipse(x, y + r * 0.35, r * 0.62, r * 0.5, 0, 0, TAU); g.fill(); for (const [a, b] of [[-0.8, -0.1], [-0.3, -0.62], [0.3, -0.62], [0.8, -0.1]]){ g.beginPath(); g.ellipse(x + a * r, y + b * r, r * 0.25, r * 0.31, a * 0.4, 0, TAU); g.fill(); } },
   };
   X.P = P;
+
+  // ---------- on the grid ----------
+  // The sketch is painted FINE times too large. Its colours are counted and the few that matter kept; every dot of the grid then takes the one that
+  // fills most of it, never a mixture. A dot at the edge is the outline. So no blur, no half dots, no soft edges.
+  const G = 2, FINE = 6; X.G = G;
+  const lum = c => (c >> 16 & 255) * 0.3 + (c >> 8 & 255) * 0.59 + (c & 255) * 0.11;
+  X.pixels = function (w, h, f, o = {}){
+    const W = Math.round(w * G), H = Math.round(h * G), big = make(W * FINE, H * FINE), b = big.getContext('2d', { willReadFrequently: true }), s = G * FINE, pics = []; b.scale(s, s); if (!o.tile) b.translate(0.25, 0.25); b.lineCap = b.lineJoin = 'round'; b.pics = pics; f(b, pics);
+    const d = b.getImageData(0, 0, W * FINE, H * FINE).data, out = make(W, H), g = out.getContext('2d', { willReadFrequently: true }), im = g.createImageData(W, H), q = im.data, count = new Map();
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200){ const k = d[i] >> 3 << 10 | d[i + 1] >> 3 << 5 | d[i + 2] >> 3, c = count.get(k); if (c){ c[0]++; c[1] += d[i]; c[2] += d[i + 1]; c[3] += d[i + 2]; } else count.set(k, [1, d[i], d[i + 1], d[i + 2]]); }
+    // the palette: the commonest colour, then what is far enough from those there are
+    const bins = [...count.values()].map(c => ({ n: c[0], r: c[1] / c[0], g: c[2] / c[0], b: c[3] / c[0] })).sort((x, y) => y.n - x.n), pal = [], most = o.most || 16, far = (x, y) => { const m = (x.r + y.r) / 2, a = x.r - y.r, e = x.g - y.g, z = x.b - y.b; return (2 + m / 256) * a * a + 4 * e * e + (2 + (255 - m) / 256) * z * z; };
+    for (const lim of o.tile ? [3600, 420] : [3600, 1500]) for (const c of bins){ if (pal.length >= most || c.n < FINE * 3) break; if (pal.every(x => far(x, c) > lim)) pal.push(c); } if (!pal.length && bins.length) pal.push(bins[0]);
+    const near = new Map(), pick = (r, gg, bb) => { const k = r >> 3 << 10 | gg >> 3 << 5 | bb >> 3; let i = near.get(k); if (i === undefined){ let bd = 1e12; pal.forEach((x, j) => { const e = far(x, { r, g: gg, b: bb }); if (e < bd){ bd = e; i = j; } }); near.set(k, i); } return i; };
+    const cell = new Int8Array(W * H).fill(-1), soft = new Uint8Array(W * H), votes = new Float32Array(pal.length || 1), row = W * FINE * 4;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
+      let n = 0, a = 0, warm = 0; votes.fill(0); for (let v = 0; v < FINE; v++) for (let u = 0; u < FINE; u++){ const i = (y * FINE + v) * row + (x * FINE + u) * 4, al = d[i + 3]; a += al; if (al > 130){ n++; votes[pick(d[i], d[i + 1], d[i + 2])] += u && v && u < FINE - 1 && v < FINE - 1 ? 1.3 : 1; } else if (al > 14) warm += d[i] > 150 ? 1 : -1; }
+      if (n >= FINE * FINE * 0.5){ let m = 0; for (let j = 1; j < pal.length; j++) if (votes[j] > votes[m]) m = j; cell[y * W + x] = m; } else if (a / FINE / FINE > 22) soft[y * W + x] = warm > 0 ? 2 : 1;
+    }
+    // a dot unlike everything round it is a slip of the pen, unless it is much lighter or darker (a knob, a sparkle)
+    const at = (x, y) => o.tile ? cell[((y + H) % H) * W + (x + W) % W] : x < 0 || y < 0 || x >= W || y >= H ? -1 : cell[y * W + x]; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ const c = cell[y * W + x]; if (c < 0) continue; const l = [at(x - 1, y), at(x + 1, y), at(x, y - 1), at(x, y + 1)]; if (l.includes(c) || l.includes(-1) || [at(x - 1, y - 1), at(x + 1, y - 1), at(x - 1, y + 1), at(x + 1, y + 1)].includes(c)) continue; const m = l.find(z => l.filter(e => e === z).length > 2); if (m !== undefined && far(pal[m], pal[c]) < 9000) cell[y * W + x] = m; }
+    const rgb = pal.map(c => [Math.round(c.r), Math.round(c.g), Math.round(c.b)]), L = rgb.map(c => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
+      const i = (y * W + x) * 4, c = cell[y * W + x]; if (c < 0){ const z = soft[y * W + x]; if (z){ [q[i], q[i + 1], q[i + 2], q[i + 3]] = z === 2 ? [255, 232, 160, 84] : [70, 40, 66, 46]; } continue; }
+      let v = rgb[c]; if (!o.tile && !o.bare && (at(x - 1, y) < 0 || at(x + 1, y) < 0 || at(x, y - 1) < 0 || at(x, y + 1) < 0)){ let m = c; for (let j = -1; j < 2; j++) for (let e = -1; e < 2; e++){ const z = at(x + e, y + j); if (z >= 0 && L[z] < L[m]) m = z; } v = L[m] < L[c] - 34 || L[c] < 110 ? rgb[m] : [v[0] * 0.62, v[1] * 0.54, v[2] * 0.62]; }
+      q[i] = v[0]; q[i + 1] = v[1]; q[i + 2] = v[2]; q[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0); for (const p of pics) if (p.live) p.live(g); out.fine = true; out.lw = w; out.lh = h; return out;
+  };
+  // a drawing of one's own, kept
+  X.own = (key, w, h, f, o) => keep('own' + key, () => ({ cv: X.pixels(w, h, f, o) })).cv;
+  // pieces for walls and edges, straight onto a picture of the grid: x, y, w, h in units, whole halves
+  X.block = function (g, x, y, w, h, c, o = {}){ const t = tone(c), e = 1 / G, q = (k, a, b, u, v) => { g.fillStyle = k; g.fillRect(a, b, u, v); }, n = o.square ? 0 : e; q(t.line, x + n, y, w - n * 2, h); q(t.line, x, y + n, w, h - n * 2); q(t.a, x + e, y + e, w - e * 2, h - e * 2); if (h > 2) q(t.hi, x + e, y + e, w - e * 2, e); if (h > 3) q(t.lo, x + e, y + h - e * 2, w - e * 2, e); };
 
   // ---------- furniture: parts with a place and a height ----------
   function Set3(w, d, f, C){ this.W = w * T; this.D = d * T; this.f = f || 0; this.C = C; this.l = []; const deep = this.f % 2 ? this.W : this.D; this.deep = deep; this.ky = deep > 16 ? 0.86 : 0.68; } // ky: floors are seen a little from the front, so things look less deep than their tiles
@@ -84,7 +117,7 @@
   const seat = (b, x, w, c, o = {}) => { // a sofa of any width
     const t = shiftL(c, 5), n = Math.max(1, Math.round(w / 14)); b.box(x + 0.6, 1, 0, w - 1.2, 13.4, 3.4, shiftL(c, -5), { r: 2.4 }); b.box(x + 0.6, 0.8, 2, w - 1.2, 4, 11, c, { r: 2.2 }); b.box(x + 0.5, 2.4, 2, 3.4, 12, 6.4, c, { r: 1.8 }); b.box(x + w - 3.9, 2.4, 2, 3.4, 12, 6.4, c, { r: 1.8 });
     const iw = (w - 8) / n; for (let i = 0; i < n; i++) b.box(x + 4 + i * iw, 4.4, 3.4, iw - 0.1, 9.8, 2.2, t, { r: 1.8 }); if (o.pillows) o.pillows.forEach(([p, col]) => pillow(b, x + p, 5, 5.7, 5, 2.4, 4.2, col)); };
-  const bulb = (g, x, y, r, on) => { if (!on) return; const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, 'rgba(255,236,170,0.75)'); q.addColorStop(1, 'rgba(255,226,150,0)'); g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); };
+  const bulb = (g, x, y, r, on) => { if (!on) return; g.fillStyle = 'rgba(255,232,160,0.3)'; g.beginPath(); g.arc(x, y, r * 0.62, 0, TAU); g.fill(); }; // a ring of light round a lamp that is on
   const face = (g, x, y, s) => { P.dot(g, x - s * 1.1, y, s * 0.32, '#5a3b46'); P.dot(g, x + s * 1.1, y, s * 0.32, '#5a3b46'); g.strokeStyle = '#5a3b46'; g.lineWidth = s * 0.22; g.lineCap = 'round'; g.beginPath(); g.arc(x, y + s * 0.15, s * 0.42, 0.2, Math.PI - 0.2); g.stroke(); g.fillStyle = 'rgba(255,130,150,0.5)'; g.beginPath(); g.ellipse(x - s * 1.8, y + s * 0.6, s * 0.4, s * 0.26, 0, 0, TAU); g.ellipse(x + s * 1.8, y + s * 0.6, s * 0.4, s * 0.26, 0, 0, TAU); g.fill(); };
   const door2 = (c, n = 2) => (g, x, y, w, h) => { for (let i = 0; i < n; i++){ const q = (w - 1.6) / n, t = tone(c); P.rr(g, x + 0.9 + i * q, y + 1, q - 0.3, h - 2.4, 0.9); g.fillStyle = t.hi; g.fill(); g.strokeStyle = t.line; g.lineWidth = 0.4; g.stroke(); P.rr(g, x + 1.9 + i * q, y + 2, q - 2.3, h - 4.4, 0.6); g.lineWidth = 0.3; g.stroke(); P.dot(g, x + 0.9 + (n > 1 ? (i ? i * q + 1.3 : q - 1.6) : q - 1.6), y + h * 0.5, 0.5, tone(GOLD).dk); } };
 
@@ -244,45 +277,52 @@
     boat(g){ g.fillStyle = '#d9f0fa'; g.fillRect(0, 0, 10, 10); g.fillStyle = tone('blue').a; g.fillRect(0, 7, 10, 3); P.poly(g, [[2, 6.4], [8, 6.4], [6.8, 8], [3.2, 8]], tone('red').a); P.poly(g, [[4.9, 1.4], [4.9, 6], [2, 6]], '#fff', '#c9b6c0'); P.poly(g, [[5.3, 2.4], [5.3, 6], [7.6, 6]], tone('butter').a); },
     house(g){ g.fillStyle = '#d9f0fa'; g.fillRect(0, 0, 10, 10); g.fillStyle = tone('leaf').hi; g.fillRect(0, 7.6, 10, 2.4); P.plate(g, 2.8, 4.6, 4.4, 3.8, 0.2, 'cream', { lw: 0.3 }); P.poly(g, [[2, 4.9], [5, 1.8], [8, 4.9]], tone('red').a, tone('red').line); P.plate(g, 4.4, 6, 1.3, 2.4, 0.4, DARKW, { lw: 0.2 }); P.heart(g, 5, 3.9, 0.5, '#fff'); },
   };
+  // one: dots of the canvas to a dot of the picture
+  function face_(c, pic, x, y, w, h, one){
+    const photo = pic.k === 'photo' && !deep && X.photos.get(pic.id);
+    if (photo && root.ZooPhoto && root.ZooPhoto.render){ deep++; try { const v = make(1, 1); root.ZooPhoto.render(v, photo.photo, Math.max(1, Math.min(4, Math.ceil(w / 192))), photo.at); const s = Math.max(w / v.width, h / v.height); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(v, x + (w - v.width * s) / 2, y + (h - v.height * s) / 2, v.width * s, v.height * s); } catch (e) {} finally { deep--; } return; }
+    if (pic.k === 'photo' || !pic.genes){ const v = X.own('memory', 10, 10, g => SCENE.hearts(g), { tile: 1 }); c.imageSmoothingEnabled = false; const s = Math.max(w, h) / 20; c.drawImage(v, x, y, 20 * s, 20 * s); return; }
+    const t = tone(['mint', 'peach', 'sky', 'lilac', 'butter'][Math.abs(Math.round(pic.genes.fur ? pic.genes.fur[0] : 0)) % 5]); c.fillStyle = t.a; c.fillRect(x, y, w, h); c.fillStyle = t.hi; c.fillRect(x, y, w, Math.round(h * 0.55)); c.imageSmoothingEnabled = false;
+    try { const HD = root.ZooHD, size = Math.min(w, h) / one, px = HD && size > 40 ? 64 : 32, im = HD && HD.sprite ? HD.sprite(pic.genes, pic.stage, 0, false, px) : root.ZooArt.animal(pic.genes, pic.stage, 0, false), z = Math.max(1, Math.floor(size / 27)) * one * (px === 64 ? 0.5 : 1); const s = 32 * z * (px === 64 ? 1 : 1); c.drawImage(im, Math.round(x + (w - s) / 2), Math.round(y + (s > h ? -(s - h) * 0.42 : h - s)), Math.round(s), Math.round(s)); } catch (e) {}
+  }
   X.photos = new Map(); // photo id -> description, from the page (zoo/build.js)
   let deep = 0;
   // pic: what a frame shows, into the box x, y, w, h. A photo in a photo stays a little drawing
-  X.picture = function (g, pic, x, y, w, h, k = 6){
-    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
-    const photo = pic.k === 'photo' && !deep && X.photos.get(pic.id);
-    if (photo && root.ZooPhoto && root.ZooPhoto.render){
-      deep++; try { const c = make(1, 1); root.ZooPhoto.render(c, photo.photo, Math.max(1, Math.min(4, Math.ceil(w * k / 192))), photo.at); const s = Math.max(w / c.width, h / c.height); g.imageSmoothingEnabled = true; g.drawImage(c, x + (w - c.width * s) / 2, y + (h - c.height * s) / 2, c.width * s, c.height * s); } catch (e) {} finally { deep--; }
-    } else if (pic.k === 'pet' && pic.genes){
-      const t = tone(['mint', 'peach', 'sky', 'lilac', 'butter'][Math.abs(Math.round(pic.genes.fur ? pic.genes.fur[0] : 0)) % 5]); g.fillStyle = P.down(g, y, y + h, t.hi, t.a); g.fillRect(x, y, w, h); const s = Math.min(w, h) * 1.02;
-      try { const A = root.ZooArt, im = root.ZooHD ? root.ZooHD.canvas(pic.genes, pic.stage, Math.ceil(s * k), { mood: 'happy', pose: 'front' }) : A.animal(pic.genes, pic.stage, 0, false); g.imageSmoothingEnabled = !!root.ZooHD; g.drawImage(im, x + (w - s) / 2, y + h - s * 0.96, s, s); } catch (e) {}
-    } else { const f = SCENE[pic.k === 'art' ? pic.id : 'hearts'] || SCENE.hearts, s = Math.max(w, h) / 10; g.translate(x + (w - 10 * s) / 2, y + (h - 10 * s) * 0.62); g.scale(s, s); f(g); }
+  X.picture = function (g, pic, x, y, w, h){
+    if (pic.k !== 'art'){ // a photo or a face: laid in dot by dot once the frame is done
+      const m = g.getTransform(), k = G / m.a, X0 = Math.round((m.e + x * m.a) * k / G * (m.a / m.a)), at = g.pics ? [Math.round((m.e + x * m.a) / FINE), Math.round((m.f + y * m.d) / FINE), Math.round(w * m.a / FINE), Math.round(h * m.d / FINE)] : [Math.round(m.e + x * m.a), Math.round(m.f + y * m.d), Math.round(w * m.a), Math.round(h * m.d)], live = c => { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.rect(...at); c.clip(); face_(c, pic, ...at, g.pics ? 1 : m.a / G); c.restore(); };
+      g.fillStyle = '#ffe9d6'; g.fillRect(x, y, w, h); if (g.pics) g.pics.push({ live }); else live(g); return;
+    }
+    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); { const f = SCENE[pic.k === 'art' ? pic.id : 'hearts'] || SCENE.hearts, s = Math.max(w, h) / 10; g.translate(x + (w - 10 * s) / 2, y + (h - 10 * s) * 0.62); g.scale(s, s); f(g); }
     g.restore();
   };
 
   // ---------- kept pictures ----------
   const kept = new Map(); let dots = 0;
-  const keep = (key, f) => { let v = kept.get(key); if (v) return v; v = f(); dots += v.cv.width * v.cv.height; if (dots > 26e6){ kept.clear(); dots = v.cv.width * v.cv.height; } kept.set(key, v); return v; };
-  X.forget = () => { kept.clear(); dots = 0; };
+  const keep = (key, f) => { let v = kept.get(key); if (v) return v; v = f(); dots += v.cv.width * v.cv.height; if (dots > 26e6){ kept.clear(); X.age++; dots = v.cv.width * v.cv.height; } kept.set(key, v); return v; };
+  X.age = 0; X.forget = () => { kept.clear(); dots = 0; X.age++; };
   const UP = 30, SIDE = 5, LOW = 3; // how far a picture may reach beyond its tiles
   const by = id => (root.ZooSim && root.ZooSim.BY_DECOR[id]) || R.DECOR.find(d => d.id === id);
   X.has = id => !!(D[id] || FLAT[id] || WALL_[id]);
   X.thing = function (id, o = {}){
-    const d = by(id), k = Math.max(1, Math.min(16, o.k || 4)), f = d.wall ? 0 : (o.f || 0) % 4, c = o.c || d.tint || 'oak', key = [id, f, c, k, o.off ? 1 : 0, o.pic ? o.pic.k === 'pet' ? JSON.stringify(o.pic) : o.pic.k + o.pic.id + (o.pic.k === 'photo' ? X.photos.has(o.pic.id) && !deep : '') : ''].join('|');
+    const d = by(id), f = d.wall ? 0 : (o.f || 0) % 4, c = o.c || d.tint || 'oak', key = [id, f, c, o.off ? 1 : 0, o.pic ? o.pic.k === 'pet' ? JSON.stringify(o.pic) + !!root.ZooHD : o.pic.k + o.pic.id + (o.pic.k === 'photo' ? X.photos.has(o.pic.id) && !deep : '') : ''].join('|');
     return keep(key, () => {
-      const [w, h] = R.sizeOf(d, f), up = d.wall || d.flat ? 2 : UP, cv = make((w * T + SIDE * 2) * k, (h * T + up + LOW) * k), g = cv.getContext('2d'), opt = Object.assign({}, o, { k }); g.scale(k, k); g.translate(SIDE, up);
-      if (WALL_[id]){ g.save(); g.shadowColor = 'rgba(70,40,60,0.28)'; g.shadowBlur = 1.4 * k; g.shadowOffsetY = 0.8 * k; const t = make(d.w * T * k, d.h * T * k), q = t.getContext('2d'); q.scale(k, k); WALL_[id](q, d.w * T, d.h * T, c, opt); g.drawImage(t, 0, 0, d.w * T, d.h * T); g.restore(); }
-      else if (FLAT[id]){ if (f){ g.translate(w * T / 2, h * T / 2); g.rotate(f * Math.PI / 2); g.translate(-d.w * T / 2, -d.h * T / 2); } FLAT[id](g, d.w * T, d.h * T, c, opt); }
-      else if (D[id]){ const b = new Set3(d.w, d.h, f, c); D[id](b, c, opt); shadow(g, b); b.draw(g); }
+      const [w, h] = R.sizeOf(d, f), up = d.wall || d.flat ? 2 : UP, opt = Object.assign({}, o);
+      let cv = X.pixels(w * T + SIDE * 2, h * T + up + LOW, g => { g.translate(SIDE, up);
+        if (WALL_[id]) WALL_[id](g, d.w * T, d.h * T, c, opt);
+        else if (FLAT[id]){ if (f){ g.translate(w * T / 2, h * T / 2); g.rotate(f * Math.PI / 2); g.translate(-d.w * T / 2, -d.h * T / 2); } FLAT[id](g, d.w * T, d.h * T, c, opt); }
+        else if (D[id]){ const b = new Set3(d.w, d.h, f, c); D[id](b, c, opt); shadow(g, b); b.draw(g); } });
+      if (d.wall){ const n = make(cv.width, cv.height), g = n.getContext('2d'); g.drawImage(cv, 0, 2); g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgba(70,40,66,0.2)'; g.fillRect(0, 0, n.width, n.height); g.globalCompositeOperation = 'source-over'; g.drawImage(cv, 0, 0); n.fine = true; n.lw = cv.lw; n.lh = cv.lh; cv = n; } // its shade on the wall
       return { cv, ox: SIDE, oy: up, w: w * T + SIDE * 2, h: h * T + up + LOW };
     });
   };
-  X.put = function (g, id, x, y, o){ const p = X.thing(id, o); g.drawImage(p.cv, x - p.ox, y - p.oy, p.cv.width / (o && o.k || 4), p.cv.height / (o && o.k || 4)); };
+  X.put = function (g, id, x, y, o){ const p = X.thing(id, o); g.imageSmoothingEnabled = false; g.drawImage(p.cv, x - p.ox, y - p.oy, p.w, p.h); };
   // where a spot of a thing is once it is turned: x, y (front to the bottom) and height, in units of the floor -> [x, y] from its corner on the plan
   X.spot = function (id, f, x, y, z = 0){ const d = by(id), b = new Set3(d.w, d.h, d.wall ? 0 : f, 0), [u, v] = d.flat || d.wall ? [x, y] : b.at(x, y, 0, 0); if (d.flat && f){ const W = d.w * T, H = d.h * T; return f === 1 ? [H - y, x] : f === 2 ? [W - x, H - y] : [y, W - x]; } return [u, v - z]; };
   // a picture for a button or a card: the thing alone, cut to what is painted, at most `px` css dots each way
   X.icon = function (id, px, o = {}){
-    const d = by(id), dpr = Math.min(3, root.devicePixelRatio || 1), [w, h] = R.sizeOf(d, o.f), tall = d.wall || d.flat ? 0 : { bookcase: 24, wardrobe: 18, canopy: 22, bigbed: 12, tent: 12, fort: 10, tree: 16, rocket: 16, grandclock: 24, climber: 16, fridge: 16, sunflowers: 14, lamp: 16, piano: 14, easel: 10 }[id] || 9, W = w * T + 2, Hh = h * T + 2 + tall, s = Math.min(px / W, px / Hh), c = make(W * s * dpr, Hh * s * dpr), g = c.getContext('2d'), k = Math.min(16, Math.max(2, Math.ceil(s * dpr))), p = X.thing(id, Object.assign({}, o, { k }));
-    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.scale(s * dpr, s * dpr); g.drawImage(p.cv, 1 - p.ox, 1 + tall - p.oy, p.cv.width / k, p.cv.height / k); c.style.width = Math.round(W * s) + 'px'; c.style.height = Math.round(Hh * s) + 'px'; return c;
+    const d = by(id), dpr = Math.min(3, root.devicePixelRatio || 1), [w, h] = R.sizeOf(d, o.f), tall = d.wall || d.flat ? 0 : { bookcase: 24, wardrobe: 18, canopy: 22, bigbed: 12, tent: 12, fort: 10, tree: 16, rocket: 16, grandclock: 24, climber: 16, fridge: 16, sunflowers: 14, lamp: 16, piano: 14, easel: 10 }[id] || 9, W = w * T + 2, Hh = h * T + 2 + tall, q = px * dpr / Math.max(W, Hh) / G, s = q >= 1 ? Math.floor(q + 0.15) : q > 0.72 && dpr < 2 ? 1 : q, c = make(W * G * s, Hh * G * s), g = c.getContext('2d'), p = X.thing(id, o); // whole dots, as long as it is large enough
+    g.imageSmoothingEnabled = s < 1; g.imageSmoothingQuality = 'high'; g.scale(s * G, s * G); g.drawImage(p.cv, 1 - p.ox, 1 + tall - p.oy, p.w, p.h); c.style.width = c.width / dpr + 'px'; c.style.height = c.height / dpr + 'px'; return c;
   };
 
   // ---------- papers and floors: 32 x 32 units that repeat ----------
@@ -312,8 +352,8 @@
   const tuft = (g, c, n = 150) => { fill(g, c); const r = rnd(11), t = tone(c); for (let i = 0; i < n; i++){ g.fillStyle = i % 2 ? t.hi : t.lo; g.globalAlpha = 0.35; const x = r() * 32, y = r() * 32; g.beginPath(); g.ellipse(x, y, 0.8, 0.4, r() * 3, 0, TAU); g.fill(); } g.globalAlpha = 1; };
   const GROUND = {
     boards(g, c){ boards(g, c); }, tiles(g, c){ tiles(g, c, shiftL(c, tone(c).l > 80 ? -3 : 4)); }, chess(g, c){ tiles(g, c, 'white'); }, carpet(g, c){ tuft(g, c); },
-    herring(g, c){ g.fillStyle = tone(c).lo; g.fillRect(0, 0, 32, 32); for (let i = -4; i < 9; i++) for (let j = -5; j < 9; j++){ const x = i * 8 + j * 4 - 16, y = j * 4; for (const [w, h, u, v, l] of [[12, 4, x, y, 1.6], [4, 12, x + 8, y + 4 - 4, -1.6]]){ const t = shiftL(c, l + ((i * 3 + j * 5) % 3) * 0.8); g.save(); g.translate(0, 0); P.rr(g, ((u % 64) + 64) % 64 - 16, v, w - 0.35, h - 0.35, 0.3); g.fillStyle = t.a; g.fill(); g.restore(); } } },
-    hexagon(g, c){ g.fillStyle = tone(c).lo; g.fillRect(0, 0, 32, 32); for (let y = -1; y < 6; y++) for (let x = -1; x < 5; x++){ const u = x * 8 + (y % 2 ? 4 : 0), v = y * 8 * 0.8; const p = []; for (let i = 0; i < 6; i++) p.push([u + Math.sin(i * TAU / 6) * 4.4, v + Math.cos(i * TAU / 6) * 4.1]); P.poly(g, p, shiftL(c, ((x + 5) * 2 + y + 1) % 3 * 2.4 - 2).a); } },
+    herring(g, c){ g.fillStyle = tone(c).lo; g.fillRect(0, 0, 32, 32); for (let j = -1; j < 9; j++) for (let i = -1; i < 9; i++){ const m = (((i - j) % 4) + 4) % 4; if (m !== 0 && m !== 3) continue; const t = shiftL(c, m ? -2.5 : 2.5); g.fillStyle = t.a; g.fillRect(i * 4 + 0.5, j * 4 + 0.5, (m ? 4 : 8) - 0.5, (m ? 8 : 4) - 0.5); } },
+    hexagon(g, c){ g.fillStyle = tone(c).lo; g.fillRect(0, 0, 32, 32); const w = 32 / 3; for (let y = -1; y < 6; y++) for (let x = -1; x < 5; x++){ const u = x * w + (y % 2 ? w / 2 : 0), v = y * 8, p = []; for (let i = 0; i < 6; i++) p.push([u + Math.sin(i * TAU / 6) * 5.7, v + Math.cos(i * TAU / 6) * 4.8]); P.poly(g, p, shiftL(c, [0, 3, -3][(((x + (y & 1 ? 2 : 0)) % 3) + 3) % 3]).a); } },
     pebble(g, c){ g.fillStyle = tone(c).lo; g.fillRect(0, 0, 32, 32); for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) wrap((x * 6.4 + (y % 2) * 3.2) % 32, y * 6.4 + 1, 5, (u, v) => P.oval(g, u, v, 2.7 + (x * y % 3) * 0.25, 2.5 + ((x + y) % 2) * 0.35, shiftL(c, ((x * 5 + y * 3) % 5) * 1.8 - 3), { noline: 1 })); },
     meadow(g, c){ tuft(g, c, 60); const t = tone(c), r = rnd(21); g.lineWidth = 0.5; for (let i = 0; i < 26; i++){ const x = r() * 31, y = r() * 30 + 1.5; g.strokeStyle = i % 2 ? t.dk : t.hi; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 0.4, y - 1.6); g.moveTo(x + 0.9, y); g.lineTo(x + 1.4, y - 1.2); g.stroke(); } for (const [x, y] of [[6, 7], [20, 4], [27, 17], [11, 21], [22, 28]]) P.flower(g, x, y, 1.5, '#fff', '#ffcf5c', 6); },
     cloudy(g, c){ fill(g, c); g.save(); g.globalAlpha = 0.6; PAPER.clouds(g, c); g.restore(); g.globalAlpha = 0.25; const t = tone(c); const r = rnd(4); for (let i = 0; i < 70; i++) P.dot(g, r() * 32, r() * 32, 0.4, t.hi); g.globalAlpha = 1; },
@@ -321,9 +361,9 @@
     // the first five floors
     oak(g){ boards(g, [31, 59, 66]); }, checker(g){ tiles(g, [38, 34, 93], [31, 36, 80]); }, moss(g){ tuft(g, [78, 48, 60]); }, rose(g){ tuft(g, [346, 74, 87]); }, stone(g){ const c = [36, 16, 77]; tiles(g, c, shiftL(c, 2.4)); },
   };
-  const piece = (kind, table, usual) => (paint, k) => keep([kind, paint.p, paint.c || '', k].join('|'), () => { const cv = make(32 * k, 32 * k), g = cv.getContext('2d'); g.scale(k, k); (Object.prototype.hasOwnProperty.call(table, paint.p) ? table[paint.p] : table[usual])(g, paint.c || (R[kind === 'w' ? 'WALLS' : 'FLOORS'].find(x => x.id === paint.p) || {}).tint || 'cream'); return { cv }; }).cv;
+  const piece = (kind, table, usual) => paint => keep([kind, paint.p, paint.c || ''].join('|'), () => ({ cv: X.pixels(32, 32, g => (Object.prototype.hasOwnProperty.call(table, paint.p) ? table[paint.p] : table[usual])(g, paint.c || (R[kind === 'w' ? 'WALLS' : 'FLOORS'].find(x => x.id === paint.p) || {}).tint || 'cream'), { tile: 1, most: 10 }) })).cv;
   X.paper = piece('w', PAPER, 'plain'); X.floor = piece('f', GROUND, 'boards');
   X.names = { things: () => [...Object.keys(D), ...Object.keys(FLAT), ...Object.keys(WALL_)], papers: () => Object.keys(PAPER), floors: () => Object.keys(GROUND), scenes: () => Object.keys(SCENE) };
-  X.swatch = function (kind, paint, px){ const dpr = Math.min(3, root.devicePixelRatio || 1), c = make(px * dpr, px * dpr), g = c.getContext('2d'), s = px * dpr / 32; g.imageSmoothingEnabled = true; g.drawImage((kind === 'wall' ? X.paper : X.floor)(paint, Math.max(2, Math.ceil(s))), 0, 0, px * dpr, px * dpr); c.style.width = c.style.height = px + 'px'; return c; };
+  X.swatch = function (kind, paint, px){ const dpr = Math.min(3, root.devicePixelRatio || 1), n = Math.round(px * dpr), s = Math.max(1, Math.round(n / 64)), c = make(n, n), g = c.getContext('2d'), t = (kind === 'wall' ? X.paper : X.floor)(paint); g.imageSmoothingEnabled = false; for (let y = 0; y < n; y += 64 * s) for (let x = 0; x < n; x += 64 * s) g.drawImage(t, x, y, 64 * s, 64 * s); c.style.width = c.style.height = px + 'px'; return c; };
   root.ZooBuildArt = X;
 })(typeof self !== 'undefined' ? self : this);
