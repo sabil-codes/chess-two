@@ -9,7 +9,7 @@ const { nightly } = require('./backup.js');
 
 const port = Number(process.env.PORT || 3000);
 const dbPath = process.env.DB_PATH || path.join(__dirname, '..', 'data', 'chess-two.db');
-const { app, attach, db, warm } = createApp({ dbPath, secureCookies: process.env.SECURE_COOKIES === '1' });
+const { app, attach, db, warm } = createApp({ dbPath, secureCookies: process.env.SECURE_COOKIES === '1', zooBrainFile: path.join(path.dirname(path.resolve(dbPath)), 'zoo-brain.json'), zooEarsFile: path.join(path.dirname(path.resolve(dbPath)), 'zoo-ears.json') });
 // files from before that rule, too. A folder or file that isn't ours to change is left as it is.
 for (const f of [dbPath, dbPath + '-wal', dbPath + '-shm']) try { fs.chmodSync(f, 0o600); } catch (e) {}
 const stopBackups = nightly(db, path.join(path.dirname(path.resolve(dbPath)), 'backups'));

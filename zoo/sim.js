@@ -13,6 +13,7 @@
   const Things = typeof module === 'object' && module.exports ? require('./things.js') : self.ZooThings; // things: the wardrobe, the pantry, the vet corner (zoo/things.js)
   const World = typeof module === 'object' && module.exports ? require('./world.js') : self.ZooWorld; // world: the wishing well and the small finds (zoo/world.js)
   const HB = typeof module === 'object' && module.exports ? require('./build-rules.js') : self.ZooRooms; // house: rooms, doors, paint, furniture, the outside (zoo/build-rules.js)
+  const TK = typeof module === 'object' && module.exports ? require('./talk.js') : self.ZooTalkRules; // talk: feelings, memories, what they say
   const RESET_MS = 5 * HOUR; // the site's day starts at 05:00 UTC (server/quests.js siteDay)
   const dayOf = t => Math.floor((t - RESET_MS) / DAY);
 
@@ -317,10 +318,12 @@
     World.upgrade(s); // world
     HB.upgrade(s); // house: the one room becomes room 1 of a house
     if (!s.first || typeof s.first !== 'object') s.first = { on: false, met: [], seen: {} }; // first day: a zoo from before it has every button already
+    talk.upgrade(s); // talk: memories
     return s;
   }
   function tick(s, at){
     upgrade(s);
+    talk.arrive(s, at); // talk: how long the keeper was away
     storyTick(s, at);
     if (!(s.first.on && !s.first.seen.daily)) PL.tick(s, at, placesKit(s)); // places: a holiday may have begun (it waits until a new player knows the way round)
     const span = Math.min(at - s.last, 14 * DAY);
@@ -351,6 +354,7 @@
     Things.settle(s, at); // things: a name for each illness
     for (const a of s.animals) if (a.alive) grow(s, a, at);
     liv.settle(s, at); // living
+    talk.settle(s, at); // talk: new friends, growing up
     return s;
   }
   function farewell(s, a, at){
@@ -811,9 +815,9 @@
   // a: {type, ...}. Returns {ok} or {ok:false, error}; changes s in place only when ok.
   function act(s, a, at, opts = {}){
     if (!a || typeof a.type !== 'string') return fail('That did not make sense.');
-    tick(s, at);
+    tick(s, at); const poorly = talk.before(s); // talk
     const res = apply(s, a, at, opts);
-    if (res.ok){ advance(s); for (const x of s.animals) if (x.alive) grow(s, x, at); advance(s); PL.advance(s, at, placesKit(s)); }
+    if (res.ok){ advance(s); for (const x of s.animals) if (x.alive) grow(s, x, at); advance(s); PL.advance(s, at, placesKit(s)); talk.did(s, a, at, poorly, res); }
     return res;
   }
   function apply(s, a, at, opts){
@@ -968,7 +972,7 @@
         return okay();
       }
     }
-    return liv.apply(s, a, at) || fail('That did not make sense.'); // living: nap, favor
+    return liv.apply(s, a, at) || talk.act(s, a, at) || fail('That did not make sense.'); // living: nap, favor; talk: talk, talk-forget
   }
   // ---------- BEGIN minigames (zoo/mini*.js) ----------
   // The page plays; the server only hears "start" and "finished". It gets no score, because a page can claim any score:
@@ -1014,7 +1018,7 @@
       if (o.game === 'lullaby') liv.doze(s, x, at); // living: sung to sleep
       if (pays){ m.paid[o.game] = (m.paid[o.game] || 0) + 1; m.hearts += pays; s.hearts += pays; }
       count(s, 'mini'); count(s, 'mini:' + o.game);
-      return okay({ said: 'love', hearts: s.hearts - before, bonus: pays, cared });
+      return okay({ said: 'love', hearts: s.hearts - before, bonus: pays, cared, game: o.game, pet: o.id });
     }
     return fail('That did not make sense.');
   }
@@ -1080,7 +1084,8 @@
   const SAVE_FIELDS = { v: 'visit', created: 'visit', last: 'visit', animals: 'visit', eggs: 'visit', decor: 'visit', outdoor: 'visit', bonds: 'visit',
     keeper: 'own', hearts: 'own', nextId: 'own', memorial: 'own', homes: 'own', story: 'own', stats: 'own', gift: 'own', streak: 'own', rescue: 'own', events: 'own', log: 'own', coats: 'own', mini: 'own', letters: 'own', post: 'own', places: 'own', fest: 'own', fests: 'own', asks: 'own', things: 'own', first: 'own', world: 'own', home: 'visit' };
   const PET_FIELDS = { id: 'look', sp: 'look', genes: 'look', name: 'look', stage: 'look', nature: 'visit', where: 'visit', born: 'visit', food: 'visit', joy: 'visit', clean: 'visit', health: 'visit', sick: 'visit', alive: 'visit', nap: 'visit', bed: 'visit',
-    xp: 'own', cuddled: 'own', paired: 'own', parents: 'own', boom: 'own', rest: 'own', care: 'own', ill: 'own', snug: 'own', guard: 'own', exam: 'own' }; // look: also kept in a photo
+    xp: 'own', cuddled: 'own', paired: 'own', parents: 'own', boom: 'own', rest: 'own', care: 'own', ill: 'own', snug: 'own', guard: 'own', exam: 'own', mem: 'own' }; // look: also kept in a photo
+  SAVE_FIELDS.talk = 'own'; // talk
   const copy = v => JSON.parse(JSON.stringify(v));
   const fieldsOf = (x, table, ...kinds) => { const out = {}; for (const k of Object.keys(x)) if (Object.prototype.hasOwnProperty.call(table, k) && kinds.includes(table[k])) out[k] = copy(x[k]); return out; };
   // an empty zoo in the shape the page draws: no animals, no history
@@ -1167,12 +1172,14 @@
 
   // living (zoo/living.js): given what it needs from here
   const liv = LV.make({ clamp, rng, dayOf, care, count, event, likesOf, lovesWater, kindName, fail, okay, BY_DECOR });
+  // talk (zoo/talk.js): the animals' feelings, memories and words
+  const talk = TK.make({ rng, kindName, likesOf, natureOf, mood, fail, okay, PL, liv, STARTERS, cleanText, foods: FOODS, games: MINI.games, nounOf: a => a.genes.sp === 'hybrid' ? hybridName(a.genes) : BY_SP[a.genes.sp].name });
 
   return { HOUR, DAY, dayOf, rng, hash, SPECIES, BY_SP, STARTERS, STAGES, FOODS, DECOR, BY_DECOR, WALLS, FLOORS, ROOM, ARCS, GROW, EGG_TIME, PAIR_REST, MAX_ANIMALS,
     MORPHS, BY_MORPH, NATURES, BY_NATURE, natureOf, lineOf, swims: lovesWater, upgrade,
     newState, tick, act, rescueBoard, storyView, kindName, hybridName, hybridGenes, speciesGenes, likesOf, mood, fits, valid, stepDone,
     MINI, miniPays, Things, waiting, untouched,
     PEOPLE, SPOTS, DRIFTS, VISITORS, FAMILIES, REPLIES, letterText, huntView, tourView,
-    LV, living: liv, HB,
+    LV, living: liv, HB, TK, talk,
     GIFT, PHOTO, SAVE_FIELDS, PET_FIELDS, cleanText, thing, canGive, spare, visitView, snap, photoState, World };
 });
