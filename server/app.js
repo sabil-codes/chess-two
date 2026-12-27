@@ -94,7 +94,7 @@ function createApp(opts = {}){
   app.use('/api', ladderRouter(db, opts.now));
   app.use('/api', questsRouter(db, challenges, opts.now));
   app.use('/api', trophiesRouter(db, opts.now)); // trophies, worked out from what players already did (server/trophies.js)
-  app.use(zooRouter(db, { now: opts.now, voices: opts.zooVoices || (opts.dbPath && opts.dbPath !== ':memory:' ? path.join(path.dirname(path.resolve(opts.dbPath)), 'zoo-voices') : null) })); // /zoo and /api/zoo: only the admin and the accounts they let in (server/zoo.js)
+  app.use(zooRouter(db, { now: opts.now, voices: opts.zooVoices || (opts.dbPath && opts.dbPath !== ':memory:' ? path.join(path.dirname(path.resolve(opts.dbPath)), 'zoo-voices') : null), brain: opts.zooBrain, brainFile: opts.zooBrainFile, ears: opts.zooEars, earsFile: opts.zooEarsFile })); // /zoo and /api/zoo: only the admin and the accounts they let in (server/zoo.js)
   const boss = createBoss(db, { now: opts.now }); // the weekly boss everyone fights together (server/boss.js)
   app.use('/api', boss.router);
   const tournaments = createTournaments(db, { now: opts.now });
