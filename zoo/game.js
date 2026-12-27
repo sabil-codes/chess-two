@@ -438,7 +438,7 @@
     if (LVW) LVW.panel(a, p); // living: rest, wish, friends, surroundings
     if (window.ZooThingsUI) window.ZooThingsUI.pet(a, p); // things: the vet, dressing up, home cooking
     window.ZooNeeds.card(p, a); // polish: what it needs, as pictures
-    if (AL){ p.querySelector('.acts').after($('#foods')); if (a.where){ const f = document.createElement('button'); f.type = 'button'; f.className = 'btn'; f.id = 'find'; f.innerHTML = '<i>&#128205;</i>Go to it'; f.onclick = () => { if (a.where !== view) go(a.where); closePanel(); const q = pets.get(a.id); if (q){ q.wait = 3; walkTo(q.x - 12, q.y); } }; p.querySelector('.acts').appendChild(f); } } // album
+    if (AL){ p.querySelector('.acts').after($('#foods')); if (a.where){ const f = document.createElement('button'); f.type = 'button'; f.className = 'btn sm alb-find'; f.id = 'find'; f.innerHTML = '&#128205; Go to it'; f.onclick = () => { if (a.where !== view) go(a.where); closePanel(); const q = pets.get(a.id); if (q){ q.wait = 3; walkTo(q.x - 12, q.y); } }; p.querySelector('.alb-pet .name').appendChild(f); } } // album
     if (adult){ $('#pair').onclick = () => pairPanel(a); $('#rehome').onclick = () => rehomePanel(a); }
     if (window.ZooFirst) ZooFirst.card(p, a); // first day
     if (!a.name && !again && !(window.ZooFirst && ZooFirst.nameLater(a))) setTimeout(() => open === 'pet:' + id && rename(a), 300);
