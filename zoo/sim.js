@@ -1212,7 +1212,7 @@
 
   // living (zoo/living.js): given what it needs from here
   const liv = LV.make({ clamp, rng, dayOf, care, count, event, likesOf, lovesWater, kindName, fail, okay, BY_DECOR });
-  const feels = FE.make({ rng, mood, likesOf, PL, liv, lovesWater, Things, tale: Tale && Tale.mindOf }); // feelings
+  const feels = FE && FE.make({ rng, mood, likesOf, PL, liv, lovesWater, Things, tale: Tale && Tale.mindOf }); // feelings
   // talk (zoo/talk.js): the animals' feelings, memories and words
   const talk = TK.make({ feels, tale: Tale && Tale.mindOf, rng, kindName, likesOf, natureOf, mood, fail, okay, PL, liv, STARTERS, cleanText, foods: FOODS, games: MINI.games, nounOf: a => a.genes.sp === 'hybrid' ? hybridName(a.genes) : BY_SP[a.genes.sp].name });
 

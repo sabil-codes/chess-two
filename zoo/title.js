@@ -111,7 +111,7 @@
         for (const [a, [dx, dy], ask] of cast){
           const s = a.stage === 0 ? 26 : a.stage === 1 ? 30 : 32, x = Math.round(mid + dx), y = feet + dy, u = t + a.id * 0.7, needs = N ? N.of(a) : [];
           const beat = (t * 0.9 + a.id * 0.37) % 7, hop = !still && !needs.length && beat < 0.9 ? Math.abs(Math.sin(beat / 0.9 * Math.PI * 2)) * 5 : 0;
-          things.push({ y, f(){ shade(x, y, s * 0.28); g.save(); g.translate(x, Math.round(y - hop)); if (dx > 0) g.scale(-1, 1); const im = A.look(a.genes, a.stage, still ? 0 : u % 4 < 0.15 ? 2 : Math.floor(u * 1.6) % 2, Z.mood(a) === 'wilting', 2 * [32, 38, 43][a.stage]), z = im.hd ? [32, 38, 43][a.stage] : s; /* as large as in the yard */ A.put(g, im, -z / 2, -z * (im.hd ? 0.93 : 0.94), z); g.restore(); if (ask) N.bubble(g, needs[0], x + (dx > 70 && W < 260 ? -13 : 2), y - s - 12, u); } });
+          things.push({ y, f(){ shade(x, y, s * 0.28); g.save(); g.translate(x, Math.round(y - hop)); if (dx > 0) g.scale(-1, 1); const im = A.look(a.genes, a.stage, still ? 0 : u % 4 < 0.15 ? 2 : Math.floor(u * 1.6) % 2, Z.mood(a) === 'wilting', 2 * [32, 38, 43][a.stage], root.ZooFeel ? root.ZooFeel.face(a) : undefined), z = im.hd ? [32, 38, 43][a.stage] : s; /* as large as in the yard */ A.put(g, im, -z / 2, -z * (im.hd ? 0.93 : 0.94), z); g.restore(); if (ask) N.bubble(g, needs[0], x + (dx > 70 && W < 260 ? -13 : 2), y - s - 12, u); } });
         }
         things.sort((a, b) => a.y - b.y).forEach(q => q.f());
         g.drawImage(name, Math.round((W - name.lw) / 2), Math.round(Math.max(4, (room - name.lh) * 0.55) - (1 - ease) * (name.lh + 30)));

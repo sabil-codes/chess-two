@@ -9,7 +9,7 @@
   const { px, disc, put, words, box } = Mi.kit;
   // a look: its picture, the minutes it takes once they differ, what the patient says, what a yes and a no look like
   const LOOK = { ears: ['ear', 1, 'My ears feel funny.', 'Pink ears!', 'The ears are fine.'], eyes: ['eye', 1, 'I see two of you.', 'Swirly eyes!', 'Bright eyes.'], nose: ['nose', 1, 'By dose is blocked.', 'A drippy nose!', 'A dry nose.'], tongue: ['tongue', 2, 'Everything tastes of socks.', 'A spotty tongue!', 'A pink tongue.'], temp: ['thermo', 2, 'I am hot. Or cold. Both.', 'Far too warm!', 'Just right.'], tummy: ['tummy', 2, 'My tummy is talking.', 'A rumbling tummy!', 'A quiet tummy.'], hop: ['hoppaw', 3, 'My feet went to bed without me.', 'Very wobbly!', 'A perfect hop.'] };
-  const LK = Object.keys(LOOK);
+  const LK = Object.keys(LOOK), FACE = { ears: 'pain', eyes: 'dizzy', nose: 'cold', tongue: 'disgusted', temp: 'fever', tummy: 'queasy', hop: 'tired' }; // how the complaint looks on a face; it tells no more than the patient does
   const ILL = [['The Wobbles', 'soup'], ['Sock Fever', 'scarf'], ['Biscuit Cough', 'honey'], ['Echo Ears', 'leaf'], ['Monday Tummy', 'tea'], ['The Grumbles', 'teddy'], ['Giggle Rash', 'plaster'], ['Owl Hours', 'lamp'], ['Damp Paws', 'blanket'], ['Hay Moon', 'flowers'], ['Page Nose', 'book']];
   const plan = level => ({ ills: level < 2 ? 4 : level < 4 ? 5 : level < 8 ? 6 : level < 13 ? 7 : 8, looks: level < 2 ? 4 : level < 5 ? 5 : level < 11 ? 6 : 7, patients: level < 3 ? 4 : level < 12 ? 5 : 6, costs: level >= 4, pairs: level < 6 ? 0 : level < 12 ? 1 : level < 20 ? 2 : 3, fibs: level < 10 ? 0 : level < 18 ? 1 : 2, stuck: level >= 14 && level % 2 === 0, auto: level < 6 });
   // ---------- the reasoning: what still fits, and which look splits it best ----------
@@ -82,7 +82,7 @@
         const t = api.t, { bx, by } = R, s = bs, big = Math.min(1.15, api.big); api.lay(g, back);
         // the patient, tucked in
         const inn = state === 'in' ? Math.min(1, k / 0.45) : state === 'well' && k > (show && show.length ? 2 : 1.1) ? 1 - Math.min(1, (k - (show && show.length ? 2 : 1.1)) / 0.35) : 1, dy = (1 - inn) * 26 * s; g.save(); g.beginPath(); g.rect(R.bed.x, R.t - 20, R.bed.w, by - R.t + 20 - 1); g.clip();
-        api.animal(g, a, bx + (nod > 0 ? Math.sin(t * 34) * 1.5 : 0), by - 2 * s + dy, { s, shadow: false, frame: mood > 0 ? 2 : state === 'look' ? 2 : undefined, hop: state === 'well' ? Math.abs(Math.sin(t * 9)) * 5 : 0 }); g.restore();
+        api.animal(g, a, bx + (nod > 0 ? Math.sin(t * 34) * 1.5 : 0), by - 2 * s + dy, { s, shadow: false, mood: state === 'well' ? 'relieved' : mood < 0 ? 'disgusted' : state === 'look' ? 'anxious' : (LOOK[looks[p.said]] ? FACE[looks[p.said]] : 'sick'), frame: mood > 0 ? 2 : state === 'look' ? 2 : undefined, hop: state === 'well' ? Math.abs(Math.sin(t * 9)) * 5 : 0 }); g.restore();
         const hw = 18 * s, qy = by - 8.5 * s; px(g, '#3f7d99', bx - hw - 0.5, qy - 0.5, hw * 2 + 1, by - qy + 4); px(g, '#8ed3f0', bx - hw, qy, hw * 2, by - qy + 3); for (let i = 0; i < hw * 2 - 4; i += 9) for (let j = 0; j < by - qy; j += 9) px(g, (i + j) / 9 % 2 ? '#7cc3e8' : '#a9e0f5', bx - hw + i, qy + 3 * s * 0.5 + j, 9, Math.min(9, by - qy + 3 - j - 1.5 * s)); px(g, '#ffffff', bx - hw, qy, hw * 2, 2.5 * s * 0.6); px(g, '#d5e6ef', bx - hw, qy + 1.5 * s, hw * 2, 0.5); 
         if (state === 'look' && look){ const q = Math.sin(Math.min(1, k / 0.55) * 3.14); put(g, LOOK[looks[look[0]]][0], bx + (1 - q) * 30, by - 21 * s, 24); }
         // what it says, letter by letter

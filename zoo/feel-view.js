@@ -21,8 +21,9 @@
   // feelings blend: most of the time the strongest, and for a few seconds the next one, unless the first is too strong for that
   V.now = function (a){ const f = V.of(a), x = f.also[0]; return !x || f.w >= 80 || calm() || (now() + a.id * 3700) % (SHOW + 4500) < SHOW ? f : x; };
   V.face = a => known(V.now(a).mood);
-  V.line = a => { const f = V.of(a); return 'Feeling ' + f.name + ': ' + f.why + '.'; };
-  V.more = a => { const x = V.of(a).also[0]; return x ? 'And a little ' + x.name + ': ' + x.why + '.' : ''; };
+  const dot = why => /[.?!]$/.test(why) ? why : why + '.'; // some reasons are questions already
+  V.line = a => { const f = V.of(a); return 'Feeling ' + f.name + ': ' + dot(f.why); };
+  V.more = a => { const x = V.of(a).also[0]; return x ? 'And a little ' + x.name + ': ' + dot(x.why) : ''; };
   V.slow = a => /^(low|tired|numb|sad|lonely|fever|sick|pain|queasy|crying|dizzy)$/.test(V.of(a).mood) ? 0.6 : /^(joyful|excited|restless|panic)$/.test(V.of(a).mood) ? 1.2 : 1;
 
   // ---------- in the zoo ----------
@@ -49,14 +50,14 @@
   V.card = function (p, a){
     if (!H || p.querySelector('.feel')) return; const f = V.of(a), at = p.querySelector('.alb-pet') || p.querySelector('.pet'); if (!at) return;
     const b = el('button', 'feel feel-' + (FE.MOODS[f.mood] || ['', '', 'bright'])[2]); b.type = 'button'; const mark = V.markOf(f.mood), w = el('span', 't'); if (mark) b.append(mark);
-    const l = el('span'); l.append('Feeling ', el('b', '', f.name), ': ' + f.why + '.'); w.append(l); if (V.more(a)) w.append(el('small', '', V.more(a))); b.append(w, el('i', '', 'Faces')); b.setAttribute('aria-label', V.line(a) + ' ' + V.more(a) + ' See all its faces.'); b.onclick = () => V.faces(a); at.after(b);
+    const l = el('span'); l.append('Feeling ', el('b', '', f.name), ': ' + dot(f.why)); w.append(l); if (V.more(a)) w.append(el('small', '', V.more(a))); b.append(w, el('i', '', 'Faces')); b.setAttribute('aria-label', V.line(a) + ' ' + V.more(a) + ' See all its faces.'); b.onclick = () => V.faces(a); at.after(b);
   };
   V.faces = function (a, first){
     const D = root.ZooHD, name = a.name || Z.kindName(a), size = root.innerHeight < 560 ? 130 : 190; if (!D) return; if (H.sfx) H.sfx('open'); const f = V.of(a);
     const p = H.sheet(`<div class="head"><h2></h2><button class="x" data-close aria-label="Close">&times;</button></div><div class="feel-big"><div class="feel-pic"></div><div><h3></h3><p></p></div></div><div class="feel-all"></div><div class="chips"><button class="btn" type="button" id="feelBack"></button></div>`, 'faces');
     p.querySelector('h2').textContent = 'The faces of ' + name; const back = p.querySelector('#feelBack'); back.textContent = 'Back to ' + name; back.onclick = () => H.pet(a.id);
     const pic = D.portrait(a.genes, a.stage, size, { mood: known(first || f.mood) }); p.querySelector('.feel-pic').append(pic); const all = p.querySelector('.feel-all'), todo = [];
-    const show = m => { pic.show(a.genes, a.stage, { mood: m }); p.querySelector('h3').textContent = V.name(m); p.querySelector('.feel-big p').textContent = m === f.mood && !f.own ? 'Right now: ' + f.why + '.' : FE.MOODS[m][3]; all.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === m))); };
+    const show = m => { pic.show(a.genes, a.stage, { mood: m }); p.querySelector('h3').textContent = V.name(m); p.querySelector('.feel-big p').textContent = m === f.mood && !f.own ? 'Right now: ' + dot(f.why) : FE.MOODS[m][3]; all.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === m))); };
     for (const k in FE.GROUPS){ all.append(el('h3', '', FE.GROUPS[k])); const box = el('div', 'feel-grid'); for (const m in FE.MOODS) if (FE.MOODS[m][2] === k){ const b = el('button'); b.type = 'button'; b.dataset.m = m; const s = el('span'); b.append(s, el('b', '', V.name(m))); b.onclick = () => { if (H.sfx) H.sfx('tap'); show(m); p.scrollTop = 0; }; box.append(b); todo.push([s, m]); } all.append(box); }
     show(known(first || f.mood));
     const some = () => { for (let i = 0; i < 4 && todo.length; i++){ const [s, m] = todo.shift(); s.append(D.pic(a.genes, a.stage, 72, { mood: m })); } if (todo.length && p.contains(all)) requestAnimationFrame(some); }; some(); // a few at a time, so the page opens at once

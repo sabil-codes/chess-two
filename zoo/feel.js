@@ -28,7 +28,7 @@
   const ILL = { sniffles: ['sick', 'its nose is running'], fever: ['fever', 'it is far too warm'], tummy: ['queasy', 'its tummy aches'], scrape: ['pain', 'it scraped its paw'], itches: ['restless', 'it itches where it cannot reach'], hiccups: ['dizzy', 'the hiccups will not stop'] };
   // small things on its mind, by the kind of animal it is: [mood, why]. One at a time, and another after a while
   const MIND = {
-    baby: [['curious', 'everything is new'], ['surprised', 'it has just found its own foot'], ['giggle', 'grass tickles'], ['confused', 'where does the sun go?'], ['playful', 'its tail is right there, and it moves']],
+    baby: [['curious', 'everything is new'], ['surprised', 'it has just found its own foot'], ['giggle', 'something tickles, and nobody knows what'], ['confused', 'where does the sun go?'], ['playful', 'its tail is right there, and it moves']],
     teen: [['annoyed', 'everybody keeps saying how tall it is'], ['bored', 'nothing ever happens here'], ['embarrassed', 'its voice did something new'], ['confused', 'its legs are longer than yesterday'], ['determined', 'it is going to be the fastest one here']],
     adult: [['calm', 'the day is going well'], ['happy', 'it likes it here'], ['hopeful', 'it has a good feeling about tomorrow'], ['playful', 'you are never too old for puddles']],
     shy: [['shy', 'you looked at it'], ['calm', 'it found a quiet corner'], ['touched', 'you said hello, and not loudly'], ['anxious', 'somebody might ask it something']],
@@ -49,7 +49,8 @@
       const L = [], put = (m, w, why, o) => { if (w > 4 && MOODS[m]) L.push(Object.assign({ mood: m, w, why }, o)); };
       const M = a.mem || {}, last = M.last || {}, T = s.talk || {}, n = a.nature, age = a.stage || 0, kinds = a.genes.kind && a.genes.kind.length ? a.genes.kind : [a.genes.sp], is = l => kinds.some(k => COATS[l].includes(k)), nm = x => x.name || 'its friend';
       const since = t => t ? at - t : 1e15, fade = (t, span, w) => { const d = since(t); return d < 0 || d > span ? 0 : w * (1 - 0.6 * d / span); }; // strong at first, then weaker
-      const inside = PL.indoors(a.where), need = mood(a), friends = liv.friendsOf(s, a), near = friends.filter(f => f.near), others = s.animals.filter(x => x !== a && x.alive), here = others.filter(x => x.where === a.where);
+      const glass = a.where === 'greenhouse', inside = PL.indoors(a.where) || glass, // the greenhouse is under glass: no snow gets in
+         need = mood(a), friends = liv.friendsOf(s, a), near = friends.filter(f => f.near), others = s.animals.filter(x => x !== a && x.alive), here = others.filter(x => x.where === a.where);
       // ----- its body
       if (a.sick){ const [m, why] = ILL[Things && Things.illOf ? Things.illOf(s, a) : a.ill] || ILL.sniffles; put(m, 96, why); if (age === 0 || n === 'clingy') put('sad', 60, 'it wants you close by'); else if (n === 'brave') put('determined', 60, 'it hardly hurts. It hurts a bit'); }
       if (a.health < 35) put('low', 97, 'it needs care, and soon'); else if (!a.sick && a.health < 60) put('tired', 58, 'it is still getting its strength back');
@@ -85,6 +86,7 @@
       if (wet) put(lovesWater(a) ? 'joyful' : n === 'brave' ? 'determined' : 'annoyed', lovesWater(a) ? 40 : 36, lovesWater(a) ? 'rain! Lovely, lovely rain' : n === 'brave' ? 'a bit of rain will not stop it' : 'its ears are wet');
       if (!inside && sky === 'snow') put(is('cold') ? 'joyful' : is('thin') || age === 0 ? 'cold' : 'surprised', is('thin') && !is('cold') ? 54 : 40, is('cold') ? 'SNOW' : is('thin') || age === 0 ? 'the snow is up to its knees' : 'the sky is falling in small pieces');
       if (!inside && summer && sky === 'clear' && !(ctx.dark > 0.4) && is('thick')) put('hot', 46, 'it cannot take its coat off');
+      if (glass && is('thick')) put('hot', 40, 'it is very warm among the plants');
       if (!inside && (sky === 'leaves' || sky === 'petals')) put(age < 2 ? 'playful' : 'curious', 28, sky === 'leaves' ? 'the leaves are moving, and must be caught' : 'the air is full of petals');
       if (inside && sky !== 'clear') put('calm', 28, 'it is warm in here, and not out there');
       if (ctx.dark > 0.55 && !inside && !liv.napping(a, at)) is('night') ? put('excited', 34, 'it is night, at last') : (age === 0 || n === 'shy') && put('scared', 40, 'it is dark, and something rustled');

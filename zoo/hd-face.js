@@ -13,7 +13,7 @@
   const RED = [354, 88, 66], GREEN = [98, 46, 56], ICE = [208, 78, 74];
   // the first sixteen, with more in them than they had
   const more = { happy: {}, love: {}, excited: { arms: 'up', tail: 0.2, trunk: 1, mouth: 'beam' }, sleepy: { lift: 0.4, dn: 0.08, mark: 'zz' }, sad: { slant: -0.5, dn: 0.12, tail: -0.25, trunk: -1, brow: 0.8 }, hungry: { arms: 'belly', brow: 0.6 },
-    sick: { slant: -0.3, flush: GREEN, blush: 1, arms: 'belly', dn: 0.1, tail: -0.25, trunk: -1 }, shy: { arms: 'clasp', look: [-0.6, 0.3] }, sulky: { eyes: 'half', mouth: 'pout', brow: -0.6, brow2: -0.6, arms: 'hug', dn: 0.05 }, giggle: { arms: 'cover' },
+    sick: { slant: -0.3, flush: GREEN, blush: 1, arms: 'belly', dn: 0.1, tail: -0.25, trunk: -1 }, shy: { eyes: 'wide', slant: -0.45, arms: 'clasp', look: [-0.8, 0.8], brow: 0.7, dn: 0.1 }, sulky: { eyes: 'half', mouth: 'pout', brow: -0.6, brow2: -0.6, arms: 'hug', dn: 0.05 }, giggle: { arms: 'cover' },
     scared: { eyes: 'wide', pin: 1, mouth: 'quiver', brow: 1, lift: 0.7, ear: 0.9, arms: 'hug', dn: 0.12, tail: -0.35, trunk: -1, gloom: 1 }, mean: { slant: 0.75, brow: -1, arms: 'hips' }, smug: { mouth: 'smirk', brow: -0.5, brow2: 0.35, lift: 0.2, arms: 'hips', dn: -0.05 },
     worried: { brow: 1, lift: 0.5, sweat: 1, arms: 'clasp', slant: -0.3 }, calm: {} };
   for (const k in more) Object.assign(M[k], more[k]);

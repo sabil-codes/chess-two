@@ -83,8 +83,10 @@
 
   function make(id, ctx){
     const keeper = ctx.keeper || 'Hanan', S = ctx.state, e = ctx.event || {}, cast = Sc.storyCast(S, 14), first = cast[0];
-    const pet = (g, i, x, y, h, t, fr) => { const a = cast[i % cast.length]; shadow(g, x, y - 2, h * 0.3); K.sprite(g, A.look(a.genes, a.stage, fr != null ? fr : Math.floor(t * 1.6 + i) % 2), x, y, h); };
-    const row = (g, t, n, x0, gap, y, h, jump = 12, from = 0) => { for (let i = 0; i < n; i++) pet(g, i + from, x0 + i * gap, y - bounce(t, i, jump), h, t); };
+    // who feels what: a list goes round the cast, so a row of animals is never one face five times
+    const GLAD = ['happy', 'curious', 'excited', 'joyful', 'playful', 'giggle', 'proud', 'love', 'hopeful'], pick = (m, i) => Array.isArray(m) ? m[i % m.length] : m;
+    const pet = (g, i, x, y, h, t, fr, mood = GLAD) => { const a = cast[i % cast.length]; shadow(g, x, y - 2, h * 0.3); K.sprite(g, A.look(a.genes, a.stage, fr != null ? fr : Math.floor(t * 1.6 + i) % 2, false, undefined, pick(mood, i)), x, y, h); };
+    const row = (g, t, n, x0, gap, y, h, jump = 12, from = 0, mood) => { for (let i = 0; i < n; i++) pet(g, i + from, x0 + i * gap, y - bounce(t, i, jump), h, t, null, mood); };
     const say = (who, text, big) => ({ who: who === 'keeper' ? keeper : N[who] || who || undefined, text, big });
     const tell = (text, big) => ({ text, big });
     const me = t => A.keeper('down', 0);
@@ -103,20 +105,20 @@
       'vet-start': () => [
         { ...S7, lines: [tell('At nine o\u2019clock on the dot, a very small car came up the hill.'), tell('It was being driven very, very carefully.')], draw(g, t){
           yard(g, t); g.fillStyle = '#e8cf9a'; g.beginPath(); g.moveTo(0, 446); g.quadraticCurveTo(480, 428, W, 446); g.lineTo(W, 500); g.quadraticCurveTo(480, 482, 0, 500); g.fill();
-          const x = -140 + ease(t / 7) * 560, y = 474 + Math.sin(t * 11) * 1.4; car(g, x, y, t); row(g, t, 4, 610, 82, 452, 84, 16); } },
+          const x = -140 + ease(t / 7) * 560, y = 474 + Math.sin(t * 11) * 1.4; car(g, x, y, t); row(g, t, 4, 610, 82, 452, 84, 16, 0, ['curious', 'anxious', 'suspicious', 'surprised']); } },
         talk(day, [['vet', 'mid']], [['vet', 'Good morning! Doctor Moss. I look after everything from ants to elephants.', 'smile'], ['vet', 'I have not actually met an elephant. I live in hope.', 'talk']]),
-        talk(rose, [['keeper', 'left'], ['vet', 'right']], [['keeper', 'They were all strays. I just want to be sure I\u2019m doing it right.', 'sad'], ['vet', 'Shiny noses. Full tummies. And somebody has fallen asleep on my shoe.', 'reading'], ['vet', 'I\u2019d say you are doing it right. But let\u2019s have a proper look, shall we?', 'smile']], (g, t) => { pet(g, 0, 480, 390, 120, t, 2); }),
+        talk(rose, [['keeper', 'left'], ['vet', 'right']], [['keeper', 'They were all strays. I just want to be sure I\u2019m doing it right.', 'sad'], ['vet', 'Shiny noses. Full tummies. And somebody has fallen asleep on my shoe.', 'reading'], ['vet', 'I\u2019d say you are doing it right. But let\u2019s have a proper look, shall we?', 'smile']], (g, t) => { pet(g, 0, 480, 390, 120, t, 2, 'asleep'); }),
       ],
       'vet-end': () => [
         { ...S7, lines: [say('vet', 'Heartbeat... yes. Good. Oh, that\u2019s interesting.'), say('vet', 'It goes a little faster every time you walk in.')], draw(g, t, s, i = 0){
-          room(g, t); shadow(g, 650, 470, 90, 0.2); pet(g, 0, 650, 474, 210, t); P.portrait(g, 'vet', 330, 236 + up, 1.02, i ? 'smile' : 'reading', t);
+          room(g, t); shadow(g, 650, 470, 90, 0.2); pet(g, 0, 650, 474, 210, t, 0, i ? 'love' : 'shy'); P.portrait(g, 'vet', 330, 236 + up, 1.02, i ? 'smile' : 'reading', t);
           line(g, '#4c5a6b', 6, () => { g.moveTo(385, 420 + up * 0.5); g.bezierCurveTo(440, 480 + up * 0.2, 540, 452, 612, 408); }); oval(g, '#c9d1da', 616, 404, 14, 14); const b = Math.max(0, Math.sin(t * 6)); heart(g, 730, 250 - b * 4, 15 + b * 5, '#ff6f91'); } },
         talk(rose, [['keeper', 'left'], ['vet', 'right']], [['keeper', 'Is that bad?', 'wow'], ['vet', 'That one isn\u2019t medical, my dear. That one is just love.', 'smile'], ['vet', 'Now then. Has anybody seen my glasses?', 'talk']]),
-        { lines: [tell('Nobody had the heart to tell him.')], draw(g, t){ yard(g, t, 'dusk'); g.fillStyle = 'rgba(232,207,154,0.6)'; g.beginPath(); g.moveTo(0, 446); g.quadraticCurveTo(480, 428, W, 446); g.lineTo(W, 500); g.quadraticCurveTo(480, 482, 0, 500); g.fill(); car(g, 520 + t * 24, 474 + Math.sin(t * 11), t); row(g, t, 5, 70, 78, 466, 84, 8); px(g, me(t), 470, 462, 104); } },
+        { lines: [tell('Nobody had the heart to tell him.')], draw(g, t){ yard(g, t, 'dusk'); g.fillStyle = 'rgba(232,207,154,0.6)'; g.beginPath(); g.moveTo(0, 446); g.quadraticCurveTo(480, 428, W, 446); g.lineTo(W, 500); g.quadraticCurveTo(480, 482, 0, 500); g.fill(); car(g, 520 + t * 24, 474 + Math.sin(t * 11), t); row(g, t, 5, 70, 78, 466, 84, 8, 0, ['surprised', 'giggle', 'smug', 'confused', 'embarrassed']); px(g, me(t), 470, 462, 104); } },
       ],
       // ---------- 8 ----------
       'duckling-start': () => [
-        { music: 'ch8', lines: [say('post', 'Post! Parcels! And, um. A small problem.')], draw(g, t){ yard(g, t); const x = -120 + ease(t / 3.2) * 520; bike(g, x, 474, t, t < 3.2); row(g, t, 4, 600, 88, 462, 88, 10); } },
+        { music: 'ch8', lines: [say('post', 'Post! Parcels! And, um. A small problem.')], draw(g, t){ yard(g, t); const x = -120 + ease(t / 3.2) * 520; bike(g, x, 474, t, t < 3.2); row(g, t, 4, 600, 88, 462, 88, 10, 0, ['curious', 'excited', 'surprised', 'hopeful']); } },
         talk(day, [['post', 'left'], ['keeper', 'right', 'smile']], [['post', 'I had a duckling in my basket, for you. All signed for and everything.', 'talk'], ['post', 'I only stopped to ring the bell. And now there\u2019s just... a bit of fluff.', 'worry'], ['keeper', 'It can\u2019t have gone far. It has very short legs.', 'determined']], (g, t, i) => { if (i === 1) feather(g, 480 + Math.sin(t * 1.4) * 26, 150 + (t * 22) % 170, Math.sin(t * 1.4) * 0.5); }),
         talk(rose, [['kid', 'mid']], [['kid', 'I\u2019m Olive. I live next door. I heard everything.', 'talk'], ['kid', 'I have boots, a notebook and a magnifying glass.', 'proud']], (g, t) => { fence(g, 430, '#d9ab79'); }),
         talk(rose, [['keeper', 'left'], ['kid', 'right']], [['keeper', 'Then you\u2019re hired.', 'smile'], ['kid', 'Case number one!', 'wow', true]]),
@@ -125,35 +127,35 @@
         { music: 'ch8', lines: [tell('The leaves gave a tiny shake.'), tell('Peep.', true), say('kid', 'It\u2019s wearing a leaf. Like a hat.'), say('keeper', 'Hello, you. We\u2019ve been looking everywhere.')], draw(g, t, s, i = 0){
           sky(g, ['#cfeec0', '#9fd68c', '#74bf67']); for (let k = 0; k < 5; k++){ g.globalAlpha = 0.1; shape(g, '#fffbe0', () => { g.moveTo(140 + k * 170, 0); g.lineTo(230 + k * 170, 0); g.lineTo(90 + k * 170, H); g.lineTo(-20 + k * 170, H); }); } g.globalAlpha = 1;
           const out = i === 0 ? 0 : 1, sh = i === 0 ? Math.sin(t * 16) * 4 * Math.max(0, Math.sin(t * 2)) : 0;
-          for (const [x, y, r] of [[250, 330, 118], [710, 330, 118], [480, 250, 150]]) oval(g, '#3f9a50', x + sh, y, r, r * 0.8); if (out){ shadow(g, 480, 404, 84, 0.25); K.sprite(g, A.look(duck, 0, Math.floor(t * 1.5) % 4 === 3 ? 2 : Math.floor(t * 2) % 2), 480, 408 - bounce(t, 0, i > 2 ? 14 : 4), 232); leafHat(g, 480, 206 - bounce(t, 0, i > 2 ? 14 : 4), t); }
+          for (const [x, y, r] of [[250, 330, 118], [710, 330, 118], [480, 250, 150]]) oval(g, '#3f9a50', x + sh, y, r, r * 0.8); if (out){ shadow(g, 480, 404, 84, 0.25); K.sprite(g, A.look(duck, 0, Math.floor(t * 1.5) % 4 === 3 ? 2 : Math.floor(t * 2) % 2, false, undefined, ['scared', 'shy', 'curious', 'relieved'][Math.min(3, i)]), 480, 408 - bounce(t, 0, i > 2 ? 14 : 4), 232); leafHat(g, 480, 206 - bounce(t, 0, i > 2 ? 14 : 4), t); }
           for (const [x, y, r, c] of [[180, 440, 128, '#4db160'], [392, 486, 96, '#5fbf6c'], [580, 488, 96, '#55b864'], [790, 442, 132, '#4db160']]) oval(g, c, x + sh * 1.4, y, r, r * 0.72); for (let k = 0; k < 14; k++) leaf(g, 60 + k * 66, 408 + (k * 37) % 60, k * 1.3, k % 2 ? '#7fd184' : '#3f9a50');
           if (i >= 2) { g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip(); P.portrait(g, 'kid', 850, 300 + up * 0.55, 0.72, i === 2 ? 'wow' : 'smile', t); g.restore(); } if (i === 3) K.sparkles(g, t, 480, 260, 20, 220); } },
       ],
       'duckling-end': () => [
         { music: 'ch8', lines: [tell('By teatime, the duckling had decided who its family was.'), tell('It was you. And Wren. And, for some reason, the watering can.')], draw(g, t){
           yard(g, t, 'dusk'); const x = 560 - Math.min(400, t * 26), st = 1 + Math.floor(t * 4) % 2; px(g, A.keeper('left', st), x, 470, 128); can(g, x - 44, 438, t);
-          for (let i = 0; i < 1; i++){ shadow(g, x + 92, 470, 20); K.sprite(g, A.look(duck, 0, Math.floor(t * 6) % 2 ? 3 : 0), x + 92, 472 - bounce(t * 2.4, i, 9), 80); } px(g, P.pixel('post', Math.floor(t * 4) % 2), x + 182, 470, 128); for (let i = 0; i < 3; i++) pet(g, i + 1, x + 276 + i * 86, 470 - bounce(t * 1.6, i, 8), 92, t); } },
+          for (let i = 0; i < 1; i++){ shadow(g, x + 92, 470, 20); K.sprite(g, A.look(duck, 0, Math.floor(t * 6) % 2 ? 3 : 0, false, undefined, 'proud'), x + 92, 472 - bounce(t * 2.4, i, 9), 80); } px(g, P.pixel('post', Math.floor(t * 4) % 2), x + 182, 470, 128); for (let i = 0; i < 3; i++) pet(g, i + 1, x + 276 + i * 86, 470 - bounce(t * 1.6, i, 8), 92, t, null, ['love', 'giggle', 'jealous', 'happy']); } },
         talk(eve, [['kid', 'left'], ['keeper', 'right']], [['kid', 'Case closed.', 'proud'], ['kid', 'I\u2019m going to need more cases.', 'talk'], ['keeper', 'Around here? You won\u2019t have to wait long.', 'smile']]),
       ],
       // ---------- 9 ----------
       'boom-start': () => [
         talk(day, [['post', 'left', 'worry'], ['keeper', 'right']], [['post', 'I\u2019ve got a parcel. And it\u2019s... warm.', 'worry'], ['post', 'No name. No address. Just a note: "Please keep us cozy."', 'talk'], ['keeper', 'Us?', 'wow']]),
         { ...{ music: 'ch9' }, lines: [tell('Inside, wrapped in somebody\u2019s best scarf, were three eggs.'), say('kid', 'There\u2019s three. I counted twice, because one of them moved.')], draw(g, t){ plain(g, t, ['#ffe0cf', '#ffeeda', '#fff8e8']); basket(g, t, W / 2, 400, 1); } },
-        talk(rose, [['keeper', 'mid']], [['keeper', 'Right. Nobody panic.', 'determined'], ['keeper', '...Is anybody else panicking?', 'wow']], (g, t) => { for (const [x, i] of [[180, 0], [780, 1]]) K.sprite(g, A.look(cast[i].genes, cast[i].stage, Math.floor(t * 2 + i) % 3 === 2 ? 2 : 0), x, 410 - bounce(t * 1.7, i, 18), 150); }),
+        talk(rose, [['keeper', 'mid']], [['keeper', 'Right. Nobody panic.', 'determined'], ['keeper', '...Is anybody else panicking?', 'wow']], (g, t, l = 0) => { for (const [x, i] of [[180, 0], [780, 1]]) K.sprite(g, A.look(cast[i].genes, cast[i].stage, Math.floor(t * 2 + i) % 3 === 2 ? 2 : 0, false, undefined, l ? 'panic' : i ? 'surprised' : 'anxious'), x, 410 - bounce(t * 1.7, i, 18), 150); }),
       ],
       'boom-end': () => [
         { music: 'ch9', lines: [tell('Nobody slept at all that night.'), tell('And then, all at once, everybody did.')], draw(g, t, s, i = 0){
           room(g, t, { night: true }); const kids = (S && S.animals || []).filter(a => a.boom), b = kids.concat(cast).slice(0, 3);
           px(g, me(t), 250, 448, 150); px(g, P.pixel('post'), 830, 446, 146, true); px(g, P.pixel('kid'), 140, 470, 136);
-          basketBack(g, 520, 462, 1.05); b.forEach((a, k) => K.sprite(g, A.look(a.genes, a.stage || 0, i ? 2 : Math.floor(t * 3 + k) % 2), 420 + k * 100, 438 - (i ? Math.sin(t * 1.5 + k) * 2 : bounce(t * 2, k, 20)), 128)); basketFront(g, 520, 462, 1.05); if (i) zzz(g, t, [[270, 280], [846, 280], [160, 326], [560, 300]]); } },
+          basketBack(g, 520, 462, 1.05); b.forEach((a, k) => K.sprite(g, A.look(a.genes, a.stage || 0, i ? 2 : Math.floor(t * 3 + k) % 2, false, undefined, i ? 'asleep' : ['joyful', 'crying', 'hungry'][k % 3]), 420 + k * 100, 438 - (i ? Math.sin(t * 1.5 + k) * 2 : bounce(t * 2, k, 20)), 128)); basketFront(g, 520, 462, 1.05); if (i) zzz(g, t, [[270, 280], [846, 280], [160, 326], [560, 300]]); } },
         talk(eve, [['vet', 'mid']], [['vet', 'Three healthy babies, and one very tired keeper.', 'smile'], ['vet', 'All perfectly normal.', 'proud']]),
-        talk(rose, [['post', 'mid']], [['post', 'You know, I\u2019ve stopped asking what\u2019s in the parcels.', 'talk']], (g, t) => { K.sprite(g, A.look(cast[1].genes, cast[1].stage, 0), 760, 392 - bounce(t, 0, 8), 140); }),
+        talk(rose, [['post', 'mid']], [['post', 'You know, I\u2019ve stopped asking what\u2019s in the parcels.', 'talk']], (g, t) => { K.sprite(g, A.look(cast[1].genes, cast[1].stage, 0, false, undefined, 'smug'), 760, 392 - bounce(t, 0, 8), 140); }),
       ],
       // ---------- 10 ----------
       'snow-start': () => [
         talk((g, t) => { yard(g, t, 'snow'); flakes(g, t, 26, 8); }, [['vet', 'left'], ['keeper', 'right']], [['vet', 'My knee says snow. And my knee is never wrong.', 'talk'], ['keeper', 'It\u2019s only a few flakes, Doctor. Stay for a cup of tea.', 'smile']]),
         { music: 'ch10', lines: [tell('By teatime, the road had gone.'), tell('By supper, so had the fence.')], draw(g, t){ yard(g, t, 'snow'); const rise = ease(t / 3.6) * 112; g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(0, D); g.lineTo(0, 424 - rise); for (let x = 0; x <= W; x += 30) g.lineTo(x, 424 - rise + Math.sin(x / 90) * 12); g.lineTo(W, D); g.fill(); shape(g, '#e8eef6', () => { g.moveTo(0, 470 - rise * 0.4); for (let x = 0; x <= W; x += 30) g.lineTo(x, 470 - rise * 0.4 + Math.sin(x / 120 + 1) * 14); g.lineTo(W, D); g.lineTo(0, D); }); flakes(g, t, 170, 46); } },
-        talk((g, t) => { room(g, t, { snow: true, night: true }); }, [['keeper', 'left']], [['keeper', 'Everyone inside! Yes, everyone. Yes, you too, Doctor.', 'determined']], (g, t) => { for (let i = 0; i < 4; i++) pet(g, i, 520 + i * 100, 470 - bounce(t * 1.6, i, 10), 112, t); px(g, P.pixel('vet', Math.floor(t * 4) % 2), 850 - Math.min(60, t * 14), 398, 128); }),
+        talk((g, t) => { room(g, t, { snow: true, night: true }); }, [['keeper', 'left']], [['keeper', 'Everyone inside! Yes, everyone. Yes, you too, Doctor.', 'determined']], (g, t) => { for (let i = 0; i < 4; i++) pet(g, i, 520 + i * 100, 470 - bounce(t * 1.6, i, 10), 112, t, null, ['cold', 'relieved', 'anxious', 'determined']); px(g, P.pixel('vet', Math.floor(t * 4) % 2), 850 - Math.min(60, t * 14), 398, 128); }),
       ],
       'snow-dug': () => [
         { music: 'ch10', lines: [tell('Under the last drift there was a van. In the van there was a light.')], draw(g, t){ yard(g, t, 'snow'); van(g, 560, 474, t); px(g, A.keeper('right', 0), 250, 480, 132); px(g, P.pixel('kid'), 170, 486, 124); spade(g, 306, 484); flakes(g, t, 50, 10); } },
@@ -162,12 +164,12 @@
       'snow-end': () => [
         { music: 'ch10', lines: [tell('Outside, the whole world was white and quiet.')], draw(g, t){ yard(g, t, 'night'); g.fillStyle = '#c9d6ee'; g.beginPath(); g.moveTo(0, 410); g.quadraticCurveTo(W / 2, 384, W, 410); g.lineTo(W, D); g.lineTo(0, D); g.fill(); shape(g, '#dfe8f8', () => { g.moveTo(0, 462); g.quadraticCurveTo(300, 420, 620, 466); g.quadraticCurveTo(800, 488, W, 452); g.lineTo(W, D); g.lineTo(0, D); }); flakes(g, t, 60, 5, 0.8); } },
         { lines: [tell('Inside there was soup, and a fire, and a good deal of snoring.'), tell('Most of the snoring was Doctor Moss.')], draw(g, t, s, i = 0){
-          room(g, t, { snow: true, night: true }); for (let k = 0; k < 8; k++){ const a = cast[k]; K.sprite(g, A.look(a.genes, a.stage, 2), 180 + k * 84, 476 - (k % 2) * 34 - Math.sin(t * 1.4 + k) * 1.6, 112); }
+          room(g, t, { snow: true, night: true }); for (let k = 0; k < 8; k++){ const a = cast[k]; K.sprite(g, A.look(a.genes, a.stage, 2, false, undefined, 'asleep'), 180 + k * 84, 476 - (k % 2) * 34 - Math.sin(t * 1.4 + k) * 1.6, 112); }
           px(g, P.pixel('vet'), 846, 470, 160); px(g, P.pixel('post'), 92, 472, 156); px(g, me(t), 560, 398, 124); px(g, P.pixel('kid'), 440, 398, 112); zzz(g, t, i ? [[866, 290], [886, 330], [846, 306]] : [[866, 290], [240, 370], [420, 350]]); } },
       ],
       // ---------- 11 ----------
       'letters-start': () => [
-        { music: 'ch11', lines: [say('post', 'The road\u2019s open! And the post office found a whole sack with your name on it.')], draw(g, t){ yard(g, t); bike(g, Math.min(400, -60 + t * 150), 474, t, t < 3.1, true); px(g, A.keeper('left', 0), 640, 470, 130); row(g, t, 3, 740, 78, 464, 84, 12); } },
+        { music: 'ch11', lines: [say('post', 'The road\u2019s open! And the post office found a whole sack with your name on it.')], draw(g, t){ yard(g, t); bike(g, Math.min(400, -60 + t * 150), 474, t, t < 3.1, true); px(g, A.keeper('left', 0), 640, 470, 130); row(g, t, 3, 740, 78, 464, 84, 12, 0, ['excited', 'curious', 'joyful']); } },
         { lines: [tell('It took two people to tip it out.')], draw(g, t){ room(g, t); const L = S && S.letters || []; for (let k = 0; k < 24; k++){ const d = Math.min(1, Math.max(0, t * 0.9 - k * 0.07)), x = 480 + Math.sin(k * 2.4) * (60 + k * 11), y = 470 - (k % 5) * 14; envelope(g, x, 100 + (y - 100) * ease(d), Math.sin(k * 3.1) * 0.6 * d, d > 0 ? 1 : 0, k); } px(g, P.pixel('post'), 160, 474, 160); px(g, me(t), 800, 474, 160); } },
         talk(rose, [['post', 'left'], ['keeper', 'right']], [['post', 'They\u2019re from the families. Everyone you ever had to say goodbye to.', 'talk'], ['keeper', 'They wrote?', 'wow'], ['post', 'They drew pictures.', 'proud', true]]),
       ],
@@ -178,7 +180,7 @@
       // ---------- 12 ----------
       'openday-start': () => [
         talk(day, [['kid', 'left'], ['keeper', 'right']], [['kid', 'I\u2019ve made a plan. We open the gate, people come in, and they fall in love.', 'proud'], ['kid', 'That\u2019s the whole plan.', 'talk'], ['keeper', 'What if nobody comes?', 'sad'], ['kid', 'Then we eat all the cake. It\u2019s a good plan both ways.', 'smile']]),
-        { music: 'ch12', lines: [tell('So they swept the path, and hung up the flags, and washed behind a great many ears.')], draw(g, t){ yard(g, t); bunting(g, t, 60, 96 + up, 900, 70 + up); bunting(g, t + 2, -20, 210 + up * 0.5, 520, 186 + up * 0.5); px(g, P.pixel('kid', Math.floor(t * 5) % 2), 210 + Math.sin(t * 0.8) * 60, 474, 130, Math.cos(t * 0.8) < 0); px(g, me(t), 420, 474, 138); px(g, P.pixel('vet'), 560, 472, 138); px(g, P.pixel('post', Math.floor(t * 4) % 2), 720, 474, 138); cake(g, 850, 474); for (let i = 0; i < 3; i++) pet(g, i, 60 + i * 340, 520 - bounce(t, i, 10), 90, t); } },
+        { music: 'ch12', lines: [tell('So they swept the path, and hung up the flags, and washed behind a great many ears.')], draw(g, t){ yard(g, t); bunting(g, t, 60, 96 + up, 900, 70 + up); bunting(g, t + 2, -20, 210 + up * 0.5, 520, 186 + up * 0.5); px(g, P.pixel('kid', Math.floor(t * 5) % 2), 210 + Math.sin(t * 0.8) * 60, 474, 130, Math.cos(t * 0.8) < 0); px(g, me(t), 420, 474, 138); px(g, P.pixel('vet'), 560, 472, 138); px(g, P.pixel('post', Math.floor(t * 4) % 2), 720, 474, 138); cake(g, 850, 474); for (let i = 0; i < 3; i++) pet(g, i, 60 + i * 340, 520 - bounce(t, i, 10), 90, t, null, ['embarrassed', 'excited', 'annoyed']); } },
       ],
       'openday-open': () => [
         { music: 'ch12', lines: [tell('At ten o\u2019clock, the gate opened.'), tell('And they came.', true)], draw(g, t, s, i = 0){ yard(g, t, 'day', { gap: [370, 590] }); g.fillStyle = '#e8cf9a'; shape(g, '#e8cf9a', () => { g.moveTo(440, 392); g.lineTo(520, 392); g.lineTo(660, H); g.lineTo(300, H); }); gate(g, i ? 1 : ease((t - 1) / 2)); bunting(g, t, 300, 170, 660, 170); if (i) queue(g, t); px(g, A.keeper('up', 0), 360, 510, 140); px(g, P.pixel('kid'), 250, 512, 126); } },
@@ -186,12 +188,12 @@
       ],
       'openday-end': () => [
         { music: 'ch12', sfx: 'sparkle', lines: [tell('Everybody say "cheese"!'), tell('Somebody blinked. It is still the best photo in the world.')], draw(g, t, s, i = 0){ group(g, t, cast, me(t)); const f = t % 100; if (f > 1.6 && f < 2.3){ g.fillStyle = 'rgba(255,255,255,' + (1 - (f - 1.6) / 0.7) + ')'; g.fillRect(0, 0, W, D); } if (i){ g.strokeStyle = '#fffaf0'; g.lineWidth = 34; g.strokeRect(0, up, W, H); } } },
-        { lines: [tell('When the last of the cake was gone, the smallest visitor stayed behind.'), say('Bea', 'How do you get a zoo?')], draw(g, t, s, i = 0){ if (i){ eve(g, t); P.portrait(g, 'bea', 480, 256 + up, 1.05, 'talk', t); return; } yard(g, t, 'dusk'); bunting(g, t, 60, 96 + up, 900, 70 + up); px(g, P.pixel('bea'), 430, 474, 118); px(g, A.keeper('left', 0), 560, 474, 150); pet(g, 0, 660, 474, 100, t); } },
+        { lines: [tell('When the last of the cake was gone, the smallest visitor stayed behind.'), say('Bea', 'How do you get a zoo?')], draw(g, t, s, i = 0){ if (i){ eve(g, t); P.portrait(g, 'bea', 480, 256 + up, 1.05, 'talk', t); return; } yard(g, t, 'dusk'); bunting(g, t, 60, 96 + up, 900, 70 + up); px(g, P.pixel('bea'), 430, 474, 118); px(g, A.keeper('left', 0), 560, 474, 150); pet(g, 0, 660, 474, 100, t, null, 'touched'); } },
         { lines: [say('keeper', 'Well. You find somebody out in the rain.')], draw(g, t){ bridge(g, t); } },
         { lines: [say('keeper', 'And you don\u2019t walk past.', true)], draw(g, t){ eve(g, t); Sc.portrait(g, 480, 238 + up, 1.1, 'smile', t); K.sparkles(g, t, 480, 200 + up, 24, 420, '#ffe9a8'); } },
         { lines: [tell('That is the end of the story.'), tell('It is not the end of the zoo.', true)], draw(g, t){
           yard(g, t, 'night'); bunting(g, t, 60, 200 + up * 0.7, 900, 176 + up * 0.7, true); for (let i = 0; i < 22; i++){ g.globalAlpha = 0.5 + 0.5 * Math.sin(t * 2 + i * 1.7); oval(g, '#fff0a0', (i * 97 + Math.sin(t * 0.5 + i) * 30) % W, 300 + (i * 41) % 190, 3, 3); } g.globalAlpha = 1;
-          for (let k = 0; k < 9; k++) pet(g, k, 70 + k * 102, 496 - (k % 2) * 32 - bounce(t * 0.7, k, 7), 98, t); px(g, me(t), 480, 440, 124); px(g, P.pixel('vet'), 330, 436, 116); px(g, P.pixel('post'), 610, 436, 116); px(g, P.pixel('kid'), 396, 442, 106);
+          for (let k = 0; k < 9; k++) pet(g, k, 70 + k * 102, 496 - (k % 2) * 32 - bounce(t * 0.7, k, 7), 98, t, null, ['touched', 'joyful', 'love', 'calm', 'proud', 'happy', 'giggle', 'relieved', 'love']); px(g, me(t), 480, 440, 124); px(g, P.pixel('vet'), 330, 436, 116); px(g, P.pixel('post'), 610, 436, 116); px(g, P.pixel('kid'), 396, 442, 106);
           const k = ease((t - 0.8) / 1.4), name = keeper + '\u2019s Zoo'; g.save(); g.globalAlpha = k; g.translate(W / 2, 112 + up); g.textAlign = 'center'; g.lineJoin = 'round'; g.font = '800 72px Geist, system-ui, sans-serif'; g.strokeStyle = '#3b2450'; g.lineWidth = 14; g.strokeText(name, 0, 0); g.fillStyle = K.grad(g, -58, 8, ['#fff6d6', '#ffb3c6']); g.fillText(name, 0, 0); g.font = '600 24px Geist, system-ui, sans-serif'; g.fillStyle = '#ffe3c2'; g.fillText('a home for everyone', 0, 40); g.restore(); } },
       ],
     };
@@ -253,13 +255,13 @@
   function queue(g, t){ for (let i = 15; i >= 0; i--){ const k = 1 - i / 16, w = 46 + k * k * 96, y = 382 + k * k * 118, x = 480 + Math.sin(i * 2.6) * w * 0.8 + Math.sin(t * 2 + i) * 3; px(g, P.pixel(GUESTS[i % 5], Math.floor(t * 4 + i) % 2), x, y - bounce(t * 1.4, i, 3), 38 + k * k * 84, i % 2); } }
   function group(g, t, cast, me){
     yard(g, t); bunting(g, t, 40, 80 + up, 920, 64 + up); GUESTS.forEach((w, i) => px(g, P.pixel(w), 190 + i * 145, 408 - bounce(t, i, 4), 122)); px(g, P.pixel('vet'), 300, 438, 138); px(g, me, 480, 446, 150); px(g, P.pixel('post'), 660, 440, 140); px(g, P.pixel('kid'), 398, 450, 130);
-    for (let k = 0; k < 14; k++){ const a = cast[k % cast.length], back = k < 6, x = back ? 80 + k * 160 : 60 + (k - 6) * 120; if (back && (k === 2 || k === 3)) continue; K.sprite(g, A.look(a.genes, a.stage, k === 9 ? 2 : Math.floor(t * 1.5 + k) % 2), x, back ? 468 : 524 - bounce(t, k, 6), 104); }
+    for (let k = 0; k < 14; k++){ const a = cast[k % cast.length], back = k < 6, x = back ? 80 + k * 160 : 60 + (k - 6) * 120; if (back && (k === 2 || k === 3)) continue; K.sprite(g, A.look(a.genes, a.stage, k === 9 ? 2 : Math.floor(t * 1.5 + k) % 2, false, undefined, ['proud', 'happy', 'joyful', 'giggle', 'surprised', 'smug', 'love', 'excited', 'playful', 'happy', 'shy', 'joyful', 'proud', 'embarrassed'][k]), x, back ? 468 : 524 - bounce(t, k, 6), 104); }
   }
   // where it began: the bridge, the rain, and a box
   function bridge(g, t){
     sky(g, ['#1b2340', '#2c3561', '#45457a']); K.bokeh(g, t, ['#ffd27a', '#ff9fb5', '#9fc7ff']); g.fillStyle = '#2b3a5c'; g.fillRect(0, 330, W, 70); shape(g, '#3b3550', () => { g.moveTo(420, 210); g.lineTo(W, 186); g.lineTo(W, 440); g.lineTo(420, 440); }); g.fillStyle = '#1e1a2c'; g.beginPath(); g.ellipse(700, 440, 210, 170, 0, Math.PI, 0); g.fill(); g.fillStyle = '#3f4a46'; g.fillRect(0, 410, W, D - 410);
     const q = g.createRadialGradient(690, 410, 10, 690, 410, 200); q.addColorStop(0, 'rgba(255,214,140,0.5)'); q.addColorStop(1, 'rgba(255,214,140,0)'); g.fillStyle = q; g.fillRect(480, 200, 440, 320);
-    ['otter', 'monkey', 'hippo', 'duck', 'bear'].forEach((s, i) => K.sprite(g, A.look(Z.speciesGenes(s, 'film:' + s), 0, Math.floor(t * 1.5 + i) % 4 === 3 ? 2 : 0), 612 + i * 40, 436, 62)); g.fillStyle = '#b07a48'; g.fillRect(580, 420, 224, 48); g.fillStyle = '#9a6a3e'; g.fillRect(580, 420, 224, 7); px(g, A.keeper('right', 0), Math.min(480, 120 + t * 70), 474, 132); K.rain(g, t, 130, 0.4);
+    ['otter', 'monkey', 'hippo', 'duck', 'bear'].forEach((s, i) => K.sprite(g, A.look(Z.speciesGenes(s, 'film:' + s), 0, Math.floor(t * 1.5 + i) % 4 === 3 ? 2 : 0, false, undefined, ['cold', 'scared', 'sick', 'low', 'lonely'][i]), 612 + i * 40, 436, 62)); g.fillStyle = '#b07a48'; g.fillRect(580, 420, 224, 48); g.fillStyle = '#9a6a3e'; g.fillRect(580, 420, 224, 7); px(g, A.keeper('right', 0), Math.min(480, 120 + t * 70), 474, 132); K.rain(g, t, 130, 0.4);
   }
 
   root.ZooStoryScenes = { make, group, heart, ids: ['vet-start', 'vet-end', 'duckling-start', 'duckling-found', 'duckling-end', 'boom-start', 'boom-end', 'snow-start', 'snow-dug', 'snow-end', 'letters-start', 'letters-end', 'openday-start', 'openday-open', 'openday-end'] };

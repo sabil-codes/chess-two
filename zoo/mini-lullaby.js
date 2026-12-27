@@ -124,7 +124,7 @@
         // the babies, more or less asleep
         crib.forEach((a, i) => {
           const x = laneX(i), out = (doze[i] > 0.62 || awake < 0.12) && awake < 0.75, up = awake > 0.72 && !api.calm ? Math.abs(Math.sin(t * 7 + i * 2)) * 3 : 0, br = api.calm ? 0 : Math.sin(t * 1.5 + i) * 0.8, w = Math.min(15 * s, lw * 0.44), y0 = floor - 5 * s; disc(g, '#3c3054', x, y0 + 9 * s, w + 3, 3 * s); disc(g, '#5a3a26', x, y0 + s, w + 0.5, 5 * s); disc(g, '#7a5236', x, y0 + s, w, 5 * s); disc(g, '#f3ead8', x, y0 - 2 * s, 12 * s, 5 * s);
-          if (!solo || i === 1) api.animal(g, a, x, floor - s - api.lift(a, 9) * s, { s, shadow: false, hop: up, frame: out ? 2 : undefined, turn: out ? 0.06 : Math.sin(t * 1.3 + i * 0.6) * 0.045 });
+          if (!solo || i === 1) api.animal(g, a, x, floor - s - api.lift(a, 9) * s, { s, shadow: false, mood: out ? 'asleep' : up ? 'crying' : awake > 0.72 ? 'sad' : awake > 0.5 ? 'annoyed' : awake > 0.3 ? 'sleepy' : 'calm', hop: up, frame: out ? 2 : undefined, turn: out ? 0.06 : Math.sin(t * 1.3 + i * 0.6) * 0.045 });
           const bl = [['#c9789a', '#f0a9c4', '#f9cfdf'], ['#b8913c', '#f0cf7a', '#fbe9b8'], ['#6fa3c4', '#9fcbe8', '#c8e4f5']][i], b2 = out ? br : 0; disc(g, bl[0], x, y0 + 1 - b2, 12.5 * s + 0.5, 5 * s + b2 + 0.5); disc(g, bl[1], x, y0 + 1 - b2, 12.5 * s, 5 * s + b2); disc(g, bl[2], x - s, y0 - s - b2, 10 * s, 2.6 * s); put(g, crib_(s), x, y0 - 2 + (9 * s + 4) / 2);
         });
         // the lamp: how awake they are
