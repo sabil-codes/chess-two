@@ -51,6 +51,9 @@ const FILES = {
   'things.js': JS,
   'things-art.js': JS,
   'things-ui.js': JS,
+  'crisp.js': JS, // world
+  'world-art.js': JS,
+  'world-places.js': JS,
   'layers.js': JS,
   'sprites.js': JS,
   'keeper.js': JS,

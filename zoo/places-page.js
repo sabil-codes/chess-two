@@ -83,23 +83,16 @@
   // the still part of a place, and what it depends on besides the camera
   U.groundKey = view => { const w = sky(); return w.season + w.fest + (deco ? deco.moving : '') + PL.outAt(G.state(), view).map(p => lies(PL.BY_OUT[p.item] || {}) ? p.item + p.x + ',' + p.y : '').join(''); };
   U.ground0 = function (g, view){
-    const w = sky(); if (U.outdoor(view)) edges(g, view, w.season); g.drawImage(P.base(view, w.season, w.fest), 0, 0);
+    const w = sky(), b = P.base(view, w.season, w.fest); g.drawImage(b, 0, -(b.top || 0)); // world: with the country above and below
     const placed = PL.outAt(G.state(), view); for (const p of placed){ const d = PL.BY_OUT[p.item]; if (d && lies(d)) faint(g, p, () => TH.draw(g, p, 0, placed)); }
   };
   U.draw = function (g, view, t, things){
-    const w = sky(); P.draw(g, view, w.season, t, things);
-    if (view === 'yard') P.dress(g, w.fest, t);
+    const w = sky(); if (view === 'yard') P.dress(g, w.fest, t); // world: what the holiday hangs up comes before the house it hangs on
+    P.draw(g, view, w.season, t, things);
     const placed = PL.outAt(G.state(), view), one = p => faint(g, p, () => TH.draw(g, p, t, placed));
     for (const p of placed){ const d = PL.BY_OUT[p.item]; if (!d || lies(d)) continue; if (d.wet) one(p); else things.push({ y: (p.y + d.h) * T - 2, f: () => one(p) }); }
   };
-  // polish: a tall phone sees past the top and the bottom of a map. The ground goes on there: the last rows again (in the yard
-  // the trees above, and below the fence a stretch of open grass)
-  function edges(g, view, season){
-    const cam = G.cam, m = PL.mapOf(view), H = m.h * T, W = m.w * T, end = cam.y + g.canvas.height / cam.s, ground = P.ground(view, season), rows = 2 * T, yard = view === 'yard';
-    for (let y = -rows; y > cam.y - rows; y -= rows) g.drawImage(ground, 0, 0, W, rows, 0, y, W, rows);
-    for (let y = H; y < end; y += yard ? rows : T) if (!yard) g.drawImage(ground, 0, H - T, W, T, 0, y, W, T); else for (let x = 0; x < W; x += 10 * T) g.drawImage(ground, 5 * T, 13 * T, 10 * T, rows, x, y, 10 * T, rows);
-  }
-  // as wide as the map, and as tall as the screen (edges, above); not over the plain colour at its sides
+  // as wide as the map, and as tall as the screen (world-art.js draws the country round a map); not over the plain colour at its sides
   function overMap(view){ const cam = G.cam, [cw, ch] = G.size(), x0 = Math.max(cam.x, 0); return { x: x0, y: cam.y, w: Math.min(cam.x + cw / cam.s, PL.mapOf(view).w * T) - x0, h: ch / cam.s }; }
   const within = (g, r, f) => { g.save(); g.beginPath(); g.rect(r.x, r.y, r.w, r.h); g.clip(); f(); g.restore(); };
   let was = 0;

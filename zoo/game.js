@@ -193,12 +193,16 @@
       // about 18 tiles across on a wide screen, 12 on a phone held upright
       const across = ch > cw * 1.15 ? 12 : 18;
       cam.s = Math.max(2, Math.round(Math.min(cw / (across * T), ch / (11 * T))));
+      if (window.ZooCrisp.scale(cam.s)) LY.forget(); // world: pictures are made for this size
       const vw = cw / cam.s, vh = ch / cam.s, Y = PP.dims(view);
-      cam.x = Math.max(0, Math.min(Y.w * T - vw, me.x - vw / 2)); cam.y = Math.max(0, Math.min(Y.h * T - vh + 76 * dpr() / cam.s, me.y - vh / 2)); // the last rows come clear of the dock
-      if (vw > Y.w * T) cam.x = (Y.w * T - vw) / 2; if (vh > Y.h * T + 76 * dpr() / cam.s) cam.y = (Y.h * T - vh) / 2;
+      cam.x = Math.max(0, Math.min(Y.w * T - vw, me.x - vw / 2)); 
+      // world: a little of the country above and below the map is seen too, so a tall phone shows the house clear of the buttons at the top, and the last rows and the railway clear of the dock
+      const lo = ch > cw * 1.15 ? -60 : -44, hi = Y.h * T - vh + 86 * dpr() / cam.s + (view === 'yard' ? 30 : 4);
+      cam.y = hi < lo ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, me.y - vh * 0.52));
+      if (vw > Y.w * T) cam.x = (Y.w * T - vw) / 2;
     } else {
       const R = view === 'house' ? Z.ROOM : PP.dims(view), room = { w: R.w * T, h: (R.h + 1) * T };
-      cam.s = Math.max(1, Math.floor(Math.min(cw / (room.w + 16), (ch - 150 * dpr()) / room.h)));
+      cam.s = Math.max(1, Math.min(cw / (room.w + 16), (ch - 150 * dpr()) / room.h)); // world: any size now, so a room fills a phone
       cam.x = -(cw / cam.s - room.w) / 2; cam.y = -(ch / cam.s - room.h) / 2 + 8;
     }
   }
@@ -210,8 +214,8 @@
     signs = [];
     const real = g, dark = PP.nightIn(view), at = [cam.s, 0, 0, cam.s, -Math.round(cam.x * cam.s), -Math.round(cam.y * cam.s)], things = [];
     // the still part of the place: the same picture until the camera or something in it moves (layers.js)
-    const ground = c => { c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.fillStyle = PP.beyond(view); c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.setTransform(...at); const n = LY.night(c, dark); if (view === 'house'){ room(n); if (LVW && !shot) LVW.duskRound(c); } else PP.ground0(n, view); };
-    g.imageSmoothingEnabled = false;
+    const ground = c => { c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = true; c.fillStyle = PP.beyond(view); c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.setTransform(...at); const n = LY.night(c, dark); if (view === 'house'){ room(n); if (LVW && !shot) LVW.duskRound(c); } else PP.ground0(n, view); };
+    g.imageSmoothingEnabled = true;
     if (shot) ground(g); else LY.still(g, [view, dark, at, view === 'house' ? roomKey() : PP.groundKey(view)].join('|'), ground);
     g.setTransform(...at);
     g = LY.night(real, dark); // from here to the lights, everything is painted in the colours of the hour
@@ -223,7 +227,7 @@
     if (window.ZooFirst && !shot && !away) ZooFirst.things(things, g, view, t); // first day: the basket
     things.sort((x, y) => x.y - y.y).forEach(x => x.f());
     if (view !== 'house') PP.weather(g, view, t);
-    g = real;
+    g = LY.night(real, 0);
     if (view !== 'house') PP.over(g, view, t); // the lights of the night
     if (LVW && !shot) LVW.after(g, t); // living: hearts in the air, and the night
     signs.forEach(f => f());
@@ -231,6 +235,7 @@
     if (view === 'yard' && !shot && Math.floor(t * 2) % 2 === 0 && Math.hypot(me.x - (A.YARD.door.x + 0.5) * T, me.y - (A.YARD.door.y + 0.5) * T) < 3 * T){
       g.fillStyle = '#fff'; g.font = '6px sans-serif'; g.textAlign = 'center'; g.fillText('\u25BC', (A.YARD.door.x + 0.5) * T, (A.YARD.door.y - 0.2) * T);
     }
+    g = real;
   }
   // A described place painted on another canvas (zoo/photo.js) by the game's own drawing, so whatever draw() learns to show
   // is in photos too. st: a zoo to draw, spots: animal id -> {x, y, f}, who: the keeper's {x, y, dir} or null.
@@ -579,7 +584,7 @@
     setInterval(async () => { if (busy || away || Sc.active() || document.hidden) return; try { take(await api('/api/zoo/state')); await events(); } catch (e) {} }, 60000);
   }
   // for tests and the console
-  window.ZooGame = { state: () => S, view: () => view, cam: () => cam, open: name => PANELS[name](), pet: id => showPet(id), go, deco: () => (go('house'), startDeco()), close: closePanel };
+  window.ZooGame = { state: () => S, view: () => view, cam: () => cam, open: name => PANELS[name](), pet: id => showPet(id), go, deco: () => (go('house'), startDeco()), close: closePanel, me };
   window.ZooSettings.attach({ sheet: (h, n) => sheet(h, n), PANELS, placeTune: () => { if (!Sc.active() && ready) placeTune(); }, isOpen: () => open }); // polish
   // the minigames (zoo/mini.js): the Games button, and Games on an animal's card
   if (window.ZooMini) ZooMini.init({ state: () => S, act, busy: () => busy, now: () => serverNow(), close: closePanel, toast, resume: () => placeTune() });
