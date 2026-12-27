@@ -24,8 +24,8 @@
   // first day: every call says who this page belongs to, and whether it is the admin's practice zoo (/zoo#try)
   const TRY = /^#try\b/.test(location.hash); let who = '', tried = false;
   async function api(url, body){
-    const says = Object.assign({}, body ? { 'content-type': 'application/json' } : {}, who ? { 'x-zoo-who': who } : {}, TRY ? { 'x-zoo-try': tried ? 'on' : 'new' } : {});
-    const r = await fetch(url, body ? { method: 'POST', headers: says, body: JSON.stringify(body), credentials: 'same-origin' } : { headers: says, credentials: 'same-origin' });
+    const says = Object.assign({}, body ? { 'content-type': body instanceof ArrayBuffer ? 'audio/wav' : 'application/json' } : {}, who ? { 'x-zoo-who': who } : {}, TRY ? { 'x-zoo-try': tried ? 'on' : 'new' } : {});
+    const r = await fetch(url, body ? { method: 'POST', headers: says, body: body instanceof ArrayBuffer ? body : JSON.stringify(body), credentials: 'same-origin' } : { headers: says, credentials: 'same-origin' });
     let j = null; try { j = await r.json(); } catch (e) {}
     if (r.status === 409 && j && j.other){ location.reload(); return new Promise(() => {}); }
     if (j && j.who) who = String(j.who); tried = true;
@@ -228,7 +228,7 @@
     if (LVW && !shot) LVW.after(g, t); // living: hearts in the air, and the night
     signs.forEach(f => f());
     if (view === 'yard' && !shot && Math.floor(t * 2) % 2 === 0 && Math.hypot(me.x - (A.YARD.door.x + 0.5) * T, me.y - (A.YARD.door.y + 0.5) * T) < 3 * T){
-      const ax = (A.YARD.door.x + 0.5) * T, ay = (A.YARD.door.y - 0.5) * T; g.fillStyle = '#8a5a7a'; g.fillRect(ax - 3.5, ay - 0.5, 7, 2); g.fillStyle = '#fff'; for (let i = 0; i < 6; i++) g.fillRect(ax - 3 + i / 2, ay + i / 2, 6 - i, 0.5); // world
+      const ax = (A.YARD.door.x + 0.5) * T, ay = Math.min((A.YARD.door.y - 0.5) * T, Math.abs(me.x - ax) < 16 ? me.y - 46 : 1e9); /* never on her face */ g.fillStyle = '#8a5a7a'; g.fillRect(ax - 3.5, ay - 0.5, 7, 2); g.fillStyle = '#fff'; for (let i = 0; i < 6; i++) g.fillRect(ax - 3 + i / 2, ay + i / 2, 6 - i, 0.5); // world
     }
     lowCam = null; g = real; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(low, X0 * P - Math.round(cam.x * cam.s), Y0 * P - Math.round(cam.y * cam.s), lw * P, lh * P);
     if (view === 'house' && deco && !shot){ g.save(); g.setTransform(cam.s, 0, 0, cam.s, -Math.round(cam.x * cam.s), -Math.round(cam.y * cam.s)); BH.over(g, t); g.restore(); } // house: the tools, at the screen's own sharpness
@@ -338,7 +338,7 @@
 
   // ---------- panels ----------
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  function sheet(html, name){ open = name || 'misc'; const p = $('#panel'); p.innerHTML = html; $('#sheet').hidden = false; p.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closePanel)); return p; }
+  function sheet(html, name){ open = name || 'misc'; const p = $('#panel'); p.innerHTML = html; p.classList.remove('talk'); $('#sheet').hidden = false; p.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closePanel)); return p; }
   function closePanel(){ $('#sheet').hidden = true; open = null; clearInterval(panelTimer); }
   $('#sheet').addEventListener('pointerup', e => { if (e.target.id === 'sheet') closePanel(); });
   function refreshPanel(){ if (!open) return; if (open.startsWith('pet:')) showPet(+open.slice(4), true); else if (PANELS[open]) PANELS[open](true); }
@@ -385,6 +385,7 @@
     window.ZooNeeds.card(p, a); // polish: what it needs, as pictures
     if (AL){ p.querySelector('.acts').after($('#foods')); if (a.where){ const f = document.createElement('button'); f.type = 'button'; f.className = 'btn sm alb-find'; f.id = 'find'; f.innerHTML = '&#128205; Go to it'; f.onclick = () => { if (a.where !== view) go(a.where); closePanel(); const q = pets.get(a.id); if (q){ q.wait = 3; walkTo(q.x - 12, q.y); } }; p.querySelector('.alb-pet .name').appendChild(f); } } // album
     if (adult){ $('#pair').onclick = () => pairPanel(a); $('#rehome').onclick = () => rehomePanel(a); }
+    if (window.ZooTalk) ZooTalk.card(p, a); // talk
     if (window.ZooFirst) ZooFirst.card(p, a); // first day
     if (!a.name && !again && !(window.ZooFirst && ZooFirst.nameLater(a))) setTimeout(() => open === 'pet:' + id && rename(a), 300);
   }
@@ -432,7 +433,7 @@
         <h3>Forever homes</h3><div class="list">${S.homes.length ? S.homes.slice().reverse().map(x => row(x, 'living happily with a family')).join('') : '<p class="muted">Grown-ups you send to forever homes are remembered here.</p>'}</div>
         <h3>The Rainbow Meadow</h3><div class="list">${S.memorial.length ? S.memorial.slice().reverse().map(x => row(x, 'forever loved')).join('') : '<p class="muted">Nobody here. Keep it that way: check in every day.</p>'}</div>
         <h3>Rare coats</h3><div class="list">${S.coats && S.coats.length ? S.coats.slice().reverse().map(c => row({ genes: c.genes, stage: 0, name: Z.kindName({ genes: c.genes, stage: 0 }), kind: 'Rare coat' }, esc(Z.BY_MORPH[c.morph].note))).join('') : '<p class="muted">About one rescue in forty has a very special coat. Look for the sparkle on the rescue board.</p>'}</div>`, 'book');
-      document.querySelectorAll('[data-g]').forEach(s => { const [ge, st] = JSON.parse(s.dataset.g); s.replaceWith(pic(ge, st, 52)); });
+      $('#panel').querySelectorAll('[data-g]').forEach(s => { const [ge, st] = JSON.parse(s.dataset.g); s.replaceWith(pic(ge, st, 52)); });
     },
     rescue(){
       sheet(`<div class="head"><h2>The rescue board</h2><button class="x" data-close>&times;</button></div><p class="muted">Every day, two little ones somewhere need a home. Tomorrow there will be two more.</p>
@@ -549,5 +550,7 @@
   if (window.ZooHow) ZooHow.init({ state: () => S, act, busy: () => busy });
   if (window.ZooFirst) ZooFirst.attach({ state: () => S, act, busy: () => busy, ready: () => ready, away: () => !!away, view: () => view, deco: () => deco, open: () => open, sheet: (h, n) => sheet(h, n), close: closePanel, toast, esc, pic, bar, me, pets, walkTo, go, pet: id => showPet(id), PANELS, api, cam: () => cam, dpr, board: () => board, now: () => serverNow() });
   if (window.ZooThingsUI) window.ZooThingsUI.attach({ state: () => S, act, toast, sheet: (h, n) => sheet(h, n), esc, pet: id => showPet(id), close: closePanel, PANELS, view: () => view });
+  // talk (zoo/talk-ui.js): the animals say how they feel
+  if (window.ZooTalk) ZooTalk.attach(Object.assign({}, tools, { act, away: () => !!away, open: () => open, deco: () => deco, ready: () => ready, cam: () => cam, dpr, pet: id => showPet(id), sfx: k => M.sfx(k), voice: (a, k) => VO.play(a, k), hush: on => M.hush && M.hush(on), asleep: id => !!(window.ZooLivingView && ZooLivingView.live && ZooLivingView.live.asleep(id)) }));
   boot();
 })();

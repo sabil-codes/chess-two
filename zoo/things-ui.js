@@ -14,7 +14,7 @@
   const head = (title, right = '') => `<div class="head"><h2>${title}</h2>${right}<button class="x" data-close aria-label="Close">&times;</button></div>`;
   const hearts = () => `<span class="hearts"><span class="heart">&#10084;</span> ${S().hearts}</span>`;
   const cost = n => `&#10084; ${n}`;
-  const icon = (id, size = 48) => { const c = document.createElement('canvas'), s = X.pic(id); c.width = c.height = 16; c.getContext('2d').drawImage(s, 0, 0); c.className = 'th-ic'; c.style.width = c.style.height = size + 'px'; return c; };
+  const icon = (id, size = 48) => { if (root.ZooCrisp){ const f = root.ZooCrisp.fit(X.pic(id), size); f.className = 'th-ic'; return f; } const c = document.createElement('canvas'), s = X.pic(id); c.width = c.height = 16; c.getContext('2d').drawImage(s, 0, 0); c.className = 'th-ic'; c.style.width = c.style.height = size + 'px'; return c; };
   const icons = size => all('[data-ic]', s => s.replaceWith(icon(s.dataset.ic, +s.dataset.size || size)));
   // one thing at a time: the page drops a call made while another is on its way
   const ask = (a, quiet = true) => G.act(a, quiet);

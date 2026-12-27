@@ -46,7 +46,7 @@
   B.room = room;
   B.camera = function (cam, cw, ch, dt){
     const dpr = C.dpr(), D = B.dims(), top = 72 * dpr, tray = $('#tray'), low = (ed && !tray.hidden ? tray.offsetHeight * big() + 18 : 96) * dpr, H = Math.max(120, ch - top - low);
-    const tall = ch > cw * 1.15, r = room(), near = Math.min(cw / ((tall ? 9 : 14) * T), H / ((tall ? 8 : 9.6) * T)), whole = Math.min(cw / (r.w * T + 3), H / (r.h * T + 10));
+    const tall = ch > cw * 1.15, r = room(), near = Math.min(cw / ((tall ? 9 : 14) * T), H / ((tall ? 8 : ch < 520 * dpr && !ed ? 6.4 : 9.6) * T)), whole = Math.min(cw / (r.w * T + 3), H / (r.h * T + 10));
     const even = v => Math.max(2, Math.round(v / 2) * 2), s = zoom === 'near' ? even(Math.max(near, Math.min(whole, near * 1.25))) : Math.max(2, Math.floor(whole / 2 + 0.02) * 2); // two dots of the picture to a unit: whole dots of the screen for each
     const vw = cw / s, vh = H / s, want = ed ? ed.look || (ed.look = [(r.x + r.w / 2) * T, (r.y + r.h / 2) * T]) : [C.me.x, C.me.y - 10], all = [-0.5 * T, -0.8 * T, (D.w + 0.5) * T, (D.h + 1.1) * T];
     // the room we are in, when it fits; otherwise as far as its walls (a little further while decorating)

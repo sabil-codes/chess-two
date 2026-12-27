@@ -255,7 +255,7 @@
     const depth = p => p.act && p.act.t0 != null && !p.going ? p.y + (p.act.z || 0) : p.y;
     const quiet = (a, p, t) => fine(a) && (p.act && p.act.k === 'sleep' || !!L.wishOf(S(), a.id));
 
-    function cloud(g, x, y, img){ g.fillStyle = '#4a3540'; g.fillRect(x - 2, y - 1, 13, 11); g.fillRect(x - 1, y - 2, 11, 13); g.fillStyle = '#fff'; g.fillRect(x - 1, y - 1, 11, 11); g.drawImage(img, x, y); g.fillStyle = '#4a3540'; g.fillRect(x - 3, y + 11, 3, 3); g.fillStyle = '#fff'; g.fillRect(x - 2, y + 12, 1, 1); }
+    function cloud(g, x, y, img){ if (root.ZooWorldArt && root.ZooNeeds) return root.ZooNeeds.cloud(g, img, x - 2, y - 2); g.fillStyle = '#4a3540'; g.fillRect(x - 2, y - 1, 13, 11); g.fillRect(x - 1, y - 2, 11, 13); g.fillStyle = '#fff'; g.fillRect(x - 1, y - 1, 11, 11); g.drawImage(img, x, y); g.fillStyle = '#4a3540'; g.fillRect(x - 3, y + 11, 3, 3); g.fillStyle = '#fff'; g.fillRect(x - 2, y + 12, 1, 1); }
     function over(g, a, p, t, size){
       const x = Math.round(p.x), y = Math.round(p.y);
       if (p.act && p.act.k === 'sleep' && p.act.t0 != null){ // z z z
@@ -321,11 +321,14 @@
     // ---------- wishes ----------
     let btn = null, had = null;
     if (root.ZooSettings) root.ZooSettings.on(() => { if (btn) take(); }); // larger text moves the buttons above it
+    root.addEventListener('resize', () => { if (btn) take(); }); // and so does turning the phone
     function take(){
       const s = S(), asks = s.asks && s.asks.list || [], open = asks.filter(w => !w.done).length;
       if (!btn){ btn = document.createElement('button'); btn.type = 'button'; btn.id = 'wishBtn'; btn.className = 'livepill home-only'; document.body.appendChild(btn); btn.addEventListener('click', () => { C.sfx('open'); wishes(); }); }
       // under whatever other buttons are on the left (the places, the cupboard)
       const above = [...document.querySelectorAll('#placesBar, .th-open')].map(b => b.getBoundingClientRect()).filter(b => b.height && b.left < 60).map(b => b.bottom); btn.style.top = above.length ? Math.round((Math.max(...above) + 8) / big()) + 'px' : '';
+      const cup = document.querySelector('.th-open'), cr = cup && cup.getBoundingClientRect(), beside = cr && cr.height && cr.left < 60 && root.innerHeight > 520 && root.innerWidth - cr.right > 245 * big(); // where there is room it stands beside the cupboard, and a row less lies over the zoo
+      if (beside) btn.style.top = Math.round(cr.top / big()) + 'px'; btn.style.left = beside ? Math.round((cr.right + 8) / big()) + 'px' : '';
       btn.hidden = !asks.length; btn.innerHTML = `<i>&#128173;</i><span>${open ? open + (open > 1 ? ' wishes' : ' wish') : 'All granted'}</span>`;
       const done = asks.filter(w => w.done).map(w => w.id).join(), day = s.asks && s.asks.day;
       if (had && had.day === day && had.done !== done){

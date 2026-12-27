@@ -971,6 +971,49 @@ async function zooWordsCheck(chrome) {
   if (bad.length) bad.forEach(b => console.log('WARN zoo word games: ' + b)); else console.log('ok   zoo word games: six games opened on four sizes of screen and solved on a phone, with stars and hearts at the end');
 }
 
+// A private page: its Talk sheet on four sizes. It fits, the microphone button (fed by a made-up sound, not a real microphone)
+// listens, stops by itself and shows what was heard, a refusal and a closed page are harmless, and the quiet moment opens. Only warns.
+async function talkCheck(chrome) {
+  const { createRequire } = await import('node:module'), { writeFileSync, mkdirSync } = await import('node:fs'), req = createRequire(import.meta.url), http = req('node:http'), bad = [], shots = process.env.CHECK_SHOTS || ''; let srv = null, c = null, at = '', heard = 0;
+  try {
+    const app = req(join(ROOT, 'server', 'app.js')).createApp({ dbPath: ':memory:', community: false, zooEars: { on: () => true, hear: async () => { heard++; return { text: 'I am learning to paint.' }; } } });
+    srv = http.createServer(app.app); await new Promise(r => srv.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${srv.address().port}`;
+    const g = await fetch(base + '/api/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }), { id } = await g.json(), [name, value] = g.headers.get('set-cookie').split(';')[0].split('=');
+    app.db.prepare("UPDATE users SET username = 'boss', is_guest = 0, is_admin = 1 WHERE id = ?").run(id);
+    const old = JSON.parse(readFileSync(join(ROOT, 'test', 'fixtures', 'zoo-old-saves.json'), 'utf8'))['4.21 well played'], s = old.state, by = Date.now() - old.at; s.last += by; for (const a of s.animals) a.born += by;
+    app.db.prepare('INSERT INTO zoo_saves (user_id, state, updated_at) VALUES (?, ?, ?)').run(id, JSON.stringify(s), Date.now());
+    const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' }); c = await cdp((await res.json()).webSocketDebuggerUrl);
+    c.on(m => { if (m.method === 'Runtime.exceptionThrown') bad.push(at + ': uncaught: ' + (m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text).slice(0, 200)); });
+    await c.send('Runtime.enable'); await c.send('Page.enable'); await c.send('Network.enable'); await c.send('Network.setBypassServiceWorker', { bypass: true }); await c.send('Network.setCookie', { name, value, url: base });
+    const ev = async x => { const r = await c.send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, userGesture: true, expression: x }); if (r.exceptionDetails) throw new Error(at + ': ' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text).slice(0, 200)); return r.result.value; };
+    const until = async (x, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await ev(x)) return true; } catch (e) {} await new Promise(r => setTimeout(r, 150)); } return false; };
+    const shot = async n => { if (shots) { mkdirSync(shots, { recursive: true }); writeFileSync(join(shots, n + '.png'), Buffer.from((await c.send('Page.captureScreenshot', { format: 'png' })).data, 'base64')); } }, q = x => `document.querySelector(${JSON.stringify(x)})`;
+    // two seconds that sound like syllables, then quiet; window.micOff says that the page let go of it
+    const MIC = `navigator.mediaDevices.getUserMedia = async () => { if (window.refuse) throw new DOMException('no', 'NotAllowedError'); const x = new AudioContext(), o = x.createOscillator(), g = x.createGain(), d = x.createMediaStreamDestination(), t = x.currentTime + .6; await x.resume(); o.type = 'sawtooth'; o.frequency.value = 160; g.gain.value = 0; for (let i = 0; i < 5; i++) { g.gain.setValueAtTime(.4, t + i * .42); g.gain.setValueAtTime(0, t + i * .42 + .3); } o.connect(g); g.connect(d); o.start(); const k = d.stream.getAudioTracks()[0], stop = k.stop.bind(k); window.micOff = false; k.stop = () => { window.micOff = true; stop(); }; return d.stream; }; 1`;
+    const open = `ZooGame.close(); ZooTalk.open(ZooGame.state().animals[0].id); 1`;
+    for (const [W, H, dpr] of [[390, 844, 3], [320, 568, 2], [844, 390, 3], [1280, 800, 1]]) {
+      at = `talk page at ${W}x${H}`; await c.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: dpr, mobile: dpr > 1 });
+      await c.send('Page.navigate', { url: 'about:blank' }); await c.send('Page.navigate', { url: base + '/zoo#play' });
+      if (!await until(`!!(window.ZooGame && ZooGame.state() && window.ZooTalk && ${q('#loading')}.hidden)`, 40000)) { bad.push(at + ': did not load'); continue; }
+      await ev(open); await ev(MIC); if (!await until(`!!${q('.talk-mic')} && !${q('.talk-mic')}.hidden && ${q('.talk-ear')}.offsetHeight > 0`, 8000)) { bad.push(at + ': no microphone button'); continue; }
+      await new Promise(r => setTimeout(r, 1200)); await shot(`talk-${W}x${H}`);
+      const off = await ev(`[...document.querySelectorAll('#panel button, #panel input')].filter(b => b.offsetWidth).filter(b => { const r = b.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1; }).map(b => b.className || b.id).concat(document.documentElement.scrollWidth > innerWidth + 1 ? ['the page itself'] : [])`);
+      if (off.length) bad.push(at + ': off the side of the screen: ' + off.join(', '));
+      if (await ev(`Math.min(${q('.talk-mic')}.offsetWidth, ${q('.talk-mic')}.offsetHeight)`) < 44) bad.push(at + ': the microphone button is smaller than a fingertip');
+      if (W === 390) {
+        const n = heard; await ev(`${q('.talk-mic')}.click()`); if (!await until(`${q('.talk-ear')}.classList.contains('on')`, 6000)) bad.push(at + ': it does not start listening'); await shot('talk-listening');
+        if (!await until(`/learning to paint/.test(${q('.talk-you')}.textContent)`, 20000)) bad.push(at + ': what was heard does not show'); if (heard !== n + 1) bad.push(at + `: ${heard - n} recordings were sent, not one`); if (!await ev('window.micOff')) bad.push(at + ': the microphone stayed on');
+        if (!await until(`${q('.talk-live')}.textContent.length > 3`, 10000)) bad.push(at + ': no answer'); await shot('talk-answered');
+        at = 'talk page, closed while listening'; await ev(open); await new Promise(r => setTimeout(r, 1200)); const k = heard; await ev(`${q('.talk-mic')}.click()`); await until(`${q('.talk-ear')}.classList.contains('on')`, 6000); await ev('ZooGame.close()'); await new Promise(r => setTimeout(r, 5000)); if (heard !== k) bad.push(at + ': a recording was sent'); if (!await ev('window.micOff')) bad.push(at + ': the microphone stayed on');
+        at = 'talk page, microphone refused'; await ev(open); await new Promise(r => setTimeout(r, 1200)); await ev(`window.refuse = 1; ${q('.talk-mic')}.click()`); if (!await until(`!/on|asks|thinks/.test(${q('.talk-ear')}.className.replace('talk-ear', '')) && ${q('.talk-hear')}.textContent.length > 12`, 6000)) bad.push(at + ': no kind line');
+        at = 'the quiet moment'; await ev(`${q('.talk-rose')}.click()`); if (!await until(`${q('.roses-say')} && ${q('.roses-say')}.textContent.length > 3`, 12000)) bad.push(at + ': did not open'); await shot('talk-roses');
+      }
+    }
+  } catch (e) { bad.push(e.message); }
+  finally { if (c) try { await c.send('Page.close'); } catch (e) {} if (srv) { srv.close(); srv.closeAllConnections(); } }
+  if (bad.length) bad.forEach(b => console.log('WARN ' + b)); else console.log('ok   talk page: four sizes, the microphone (a made-up sound), a refusal, a closed page and the quiet moment');
+}
+
 async function runtimeCheck(game, chrome) {
   const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' });
   const target = await res.json();
@@ -1065,7 +1108,7 @@ if (!failed) {
     if (games.includes('chess-two')) await (await import('./zoo/check-world.mjs')).zooWorldCheck({ chrome, cdp }).catch(e => console.log('WARN zoo world: ' + e.message)); // zoo world: warns only
     if (games.includes('chess-two')) await (await import('./zoo/check-puzzles.mjs')).puzzlesCheck({ chrome, cdp }).catch(e => console.log('WARN zoo puzzles: ' + e.message)); // little puzzles and the animal games: warns only
     if (games.includes('chess-two')) await (await import('./zoo/check-house.mjs')).houseCheck(chrome, { ROOT, cdp, fail }); // house
-    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); await bossCheck(chrome); await offlineCheck(chrome); await liteCheck(chrome); await deepFriedCheck(chrome); await studyCheck(chrome); await zooAnimalsCheck(chrome); await zooWordsCheck(chrome); } }
+    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); await bossCheck(chrome); await offlineCheck(chrome); await liteCheck(chrome); await deepFriedCheck(chrome); await studyCheck(chrome); await zooAnimalsCheck(chrome); await zooWordsCheck(chrome); await talkCheck(chrome); } }
     finally { chrome.proc.kill(); setTimeout(() => rmSync(chrome.prof, { recursive: true, force: true }), 500); }
   }
 }
