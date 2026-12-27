@@ -157,7 +157,7 @@
       g.fillStyle = '#6b4630'; g.fillRect(Math.round(BASKET.x - 26), Math.round(BASKET.y - 21), 52, 6);
       g.save(); g.beginPath(); g.rect(BASKET.x - 40, BASKET.y - 60, 80, 45); g.clip();
       list.slice().reverse().forEach((sp, i) => { const k = n - 1 - i, front = k === 0, x = BASKET.x + (n === 1 ? 0 : (k - (n - 1) / 2) * Math.min(11, 40 / n)), up = still() ? 0 : front ? Math.max(0, Math.sin(t * 2.2)) * 5 : Math.sin(t * 1.3 + k) * 1.2;
-        const im = A.look(babyGenes(sp), 0, (t + k * 0.8) % 3.4 < 0.15 ? 2 : 0, false, 52); A.put(g, im, x - 13, BASKET.y - 40 - up + (front ? 0 : 2), 26); });
+        const im = A.look(babyGenes(sp), 0, (t + k * 0.8) % 3.4 < 0.15 ? 2 : 0, false, 52, front ? 'hopeful' : ['curious', 'shy', 'hopeful'][k % 3]); A.put(g, im, x - 13, BASKET.y - 40 - up + (front ? 0 : 2), 26); });
       g.restore(); if (root.ZooWorldArt) g.drawImage(root.ZooWorldArt.weave(), BASKET.x - 32, BASKET.y - 26); else g.drawImage(weave(), Math.round(BASKET.x - 28), Math.round(BASKET.y - 22));
     } });
   };
@@ -190,7 +190,7 @@
       <div class="face"></div><div class="says">\u201C${G.esc(o.says)}\u201D</div>
       <div class="facts"><div><span class="ic"></span><span><b>What is wrong</b>${G.esc(o.wrong)}</span></div><div><span class="ic">${o.sign}</span><span><b>What helps</b>${G.esc(o.help)}</span></div></div>
       <button class="btn primary" type="button" id="meetGo">${G.esc(o.go)}</button>${o.back ? '<div class="chips" style="justify-content:center"><button class="btn sm" type="button" id="meetBack">Back to the rescue board</button></div>' : ''}</div>`, 'meet');
-    const face = p.querySelector('.face'); face.appendChild(root.ZooHD ? root.ZooHD.portrait(a.genes, a.stage, 156, { mood: { sick: 'sick', hungry: 'hungry', dirty: 'shy', happy: 'happy' }[o.need] || 'sad', mud: o.need === 'dirty', on: () => voice(a, o.need === 'happy' ? 'hello' : 'need') }) : G.pic(a.genes, a.stage, 144, o.need !== 'happy' && o.need !== 'dirty')); if (o.need === 'dirty') face.appendChild(mud(a)); if (o.need !== 'happy') face.appendChild(N.tag(o.need, 44));
+    const face = p.querySelector('.face'); face.appendChild(root.ZooHD ? root.ZooHD.portrait(a.genes, a.stage, 156, { mood: { sick: 'fever', hungry: 'hungry', dirty: 'embarrassed', happy: 'happy', lonely: 'lonely', love: 'lonely', sleepy: 'tired', sad: 'low' }[o.need] || 'sad', mud: o.need === 'dirty', on: () => voice(a, o.need === 'happy' ? 'hello' : 'need') }) : G.pic(a.genes, a.stage, 144, o.need !== 'happy' && o.need !== 'dirty')); if (o.need === 'dirty') face.appendChild(mud(a)); if (o.need !== 'happy') face.appendChild(N.tag(o.need, 44));
     p.querySelector('.facts .ic').appendChild(o.need === 'happy' ? document.createTextNode('?') : N.tag(o.need, 30));
     if (o.pips) pips(p.querySelector('.meet'));
     if (root.ZooChat) root.ZooChat.say(p.querySelector('.says'), '\u201C' + o.says + '\u201D', a);

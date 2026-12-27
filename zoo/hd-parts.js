@@ -78,10 +78,11 @@
 
   // ---------- ears ----------
   // h: the head {x, y, rx, ry, turn}; e: how big they are at this age; low: -1 to 1, drooping when sad, up when excited
-  H.ears = function (g, kind, h, C, e, st, low, C2){
+  // low2: the other ear, when the two differ
+  H.ears = function (g, kind, h, C, e, st, low, C2, low2 = low){
     const { x, y, rx, ry } = h, F = C.fur, tn = h.turn * rx * -0.1;
-    const each = f => { for (const s of [-1, 1]) f(s, C2 && s > 0 ? C2 : F, x + tn, s * h.turn > 0 ? 0.88 : 1); };
-    const bend = (st === 1 ? 0.35 : 0), dr = low * 0.3;
+    const each = f => { for (const s of [-1, 1]){ dr = (s > 0 ? low2 : low) * 0.3; f(s, C2 && s > 0 ? C2 : F, x + tn, s * h.turn > 0 ? 0.88 : 1); } };
+    const bend = (st === 1 ? 0.35 : 0); let dr = low * 0.3;
     const disc = (cx, cy, r, t, inner) => { H.ball(g, cx, cy, r, r * 0.98, t); if (inner) H.glow(g, cx, cy + r * 0.12, r * 0.66, r * 0.66, inner.c, 1, 0.72); };
     switch (kind){
       case 'round': each((s, t, x, k) => H.lowEars ? disc(x + s * rx * 1.0 * k, y - ry * (0.06 - dr * 0.4), rx * 0.31 * e, t, C.belly) : disc(x + s * rx * 0.72 * k, y - ry * (0.72 - dr * 0.5), rx * 0.31 * e, t, C.belly.c[2] > 40 ? C.belly : C.pink)); break;
@@ -114,10 +115,11 @@
   };
 
   // ---------- noses and muzzles. Each says where the mouth goes: {x, y, w} ----------
-  H.snout = function (g, kind, h, C, st, genes){
+  H.snout = function (g, kind, h, C, st, genes, m = {}){
     const { x, y, rx, ry, turn } = h, X = u => x + (u + turn * 0.3) * rx, Y = v => y + v * ry, bb = st === 0 ? 0.88 : 1; // turn: the nose goes ahead of the face
     const nose = (cx, cy, w, l, t = C.nose) => H.nose(g, cx, cy, w, l, t);
     const pad = (cx, cy, w, l, t = genes.mark === 'mask' && C.belly.c[2] < 45 ? C.white : C.belly, o) => { const p = H.blob(cx, cy, w, l, { cheek: 0.12 }); H.fill(g, p, t, { x: cx, y: cy, r: w * 1.05 }, Object.assign({ line: false, flat: 1 }, o)); };
+    const gape = H.gape && H.gape(m), jaw = (cx, y0, w, l, t) => { if (gape) H.jaw(g, cx, y0, w, l * gape, t); }; // an open beak: the lower half first
     switch (kind){
       case 'muzzle': pad(X(0), Y(0.4), rx * 0.4 * bb, ry * 0.32 * bb); nose(X(0), Y(0.23), rx * 0.125, ry * 0.095); return { x: X(0), y: Y(0.4), w: rx * 0.13 };
       case 'soft': pad(X(-0.15), Y(0.42), rx * 0.27 * bb, ry * 0.25 * bb); pad(X(0.15), Y(0.42), rx * 0.27 * bb, ry * 0.25 * bb); pad(X(0), Y(0.56), rx * 0.2, ry * 0.16); nose(X(0), Y(0.26), rx * 0.12, ry * 0.09, genes.mark === 'tiger' || genes.extra === 'mane' ? C.rose : C.nose); return { x: X(0), y: Y(0.4), w: rx * 0.14 };
@@ -128,91 +130,34 @@
         if (genes.extra === 'nostrils'){ const w = rx * 0.78, l = ry * 0.46, m = H.blob(X(-0.04), Y(0.62), w, l, { sq: 0.06, cheek: 0.1 }); H.fill(g, m, C.fur, { x: X(0), y: Y(0.5), r: w * 1.1 }, { lw: 1.1 }); H.glow(g, X(0), Y(0.42), w * 0.7, l * 0.5, C.pink.c, 0.35); for (const s of [-1, 1]){ H.ball(g, X(0) + s * w * 0.34, Y(0.4), w * 0.15, l * 0.19, C.fur, { line: C.fur.dim, lw: 0.7 }); H.spot(g, X(0) + s * w * 0.34, Y(0.41), w * 0.08, l * 0.1, C.fur.line); } if (st) for (const s of [-1, 1]){ g.fillStyle = '#fffdf6'; const q = new Path2D(); q.roundRect(X(0) + s * w * 0.4 - 1.1, Y(0.82), 2.2, l * 0.26, 0.9); g.fill(q); line(g, C.fur.shade, 0.5, z => z.roundRect(X(0) + s * w * 0.4 - 1.1, Y(0.82), 2.2, l * 0.26, 0.9)); } return { x: X(0), y: Y(0.72), w: rx * 0.24 }; }
         const w = rx * 0.56, l = ry * 0.52; pad(X(0), Y(0.46), w, l, { ...C.belly, hi: C.belly.lit }); H.ball(g, X(0), Y(0.14), rx * 0.27, ry * 0.15, C.nose, { line: false }); for (const s of [-1, 1]){ H.spot(g, X(0) + s * rx * 0.12, Y(0.15), rx * 0.045, ry * 0.05, C.fur.line); } H.glow(g, X(-0.08), Y(0.07), rx * 0.12, ry * 0.05, [0, 0, 100], 0.5); return { x: X(0), y: Y(0.5), w: rx * 0.17 }; }
       case 'pig': { const w = rx * 0.29, l = ry * 0.22; H.ball(g, X(0), Y(0.34), w, l, C.rose, { line: C.rose.line, lw: 1 }); for (const s of [-1, 1]){ H.spot(g, X(0) + s * w * 0.36, Y(0.34), w * 0.15, l * 0.34, C.rose.line); } return { x: X(0), y: Y(0.6), w: rx * 0.13 }; }
-      case 'beak': { const w = rx * 0.17 * (st === 1 ? 1.2 : 1), l = ry * 0.24 * (st === 1 ? 1.2 : 1), p = H.poly([[X(0) - w, Y(0.24)], [X(0) - w * 0.5, Y(0.24) - l * 0.55], [X(0) + w * 0.5, Y(0.24) - l * 0.55], [X(0) + w, Y(0.24)], [X(0), Y(0.24) + l * 1.35]], true); H.fill(g, p, C.beak, { x: X(0), y: Y(0.24), r: w * 1.5 }, { lw: 1 }); return null; }
-      case 'bill': { const w = rx * 0.42 * (st === 1 ? 1.15 : 1), l = ry * 0.17; const lower = H.poly([[X(0) - w * 0.6, Y(0.42)], [X(0), Y(0.42) + l * 2.1], [X(0) + w * 0.6, Y(0.42)]], true); H.fill(g, lower, C.beak, { x: X(0), y: Y(0.5), r: w }, { lw: 1 }); const p = H.poly([[X(0) - w * 1.12, Y(0.42) + l * 0.35], [X(0) - w * 0.6, Y(0.42) - l * 0.7], [X(0), Y(0.42) - l * 1.5], [X(0) + w * 0.6, Y(0.42) - l * 0.7], [X(0) + w * 1.12, Y(0.42) + l * 0.35], [X(0), Y(0.42) + l * 1.0]], true); H.fill(g, p, C.beak, { x: X(0), y: Y(0.38), r: w * 1.05 }, { lw: 1 }); for (const s of [-1, 1]){ H.spot(g, X(0) + s * w * 0.17, Y(0.42) - l * 0.42, 0.55, 0.42, C.beak.line); } return null; }
+      case 'beak': { const w = rx * 0.17 * (st === 1 ? 1.2 : 1), l = ry * 0.24 * (st === 1 ? 1.2 : 1), p = H.poly([[X(0) - w, Y(0.24)], [X(0) - w * 0.5, Y(0.24) - l * 0.55], [X(0) + w * 0.5, Y(0.24) - l * 0.55], [X(0) + w, Y(0.24)], [X(0), Y(0.24) + l * 1.35]], true); jaw(X(0), Y(0.3), w * 1.15, l * 2.6, C.beak); H.fill(g, p, C.beak, { x: X(0), y: Y(0.24), r: w * 1.5 }, { lw: 1 }); return { beak: 1, x: X(0), y: Y(0.27), w }; }
+      case 'bill': { const w = rx * 0.42 * (st === 1 ? 1.15 : 1), l = ry * 0.17; const lower = H.poly([[X(0) - w * 0.6, Y(0.42)], [X(0), Y(0.42) + l * 2.1], [X(0) + w * 0.6, Y(0.42)]], true); if (gape) jaw(X(0), Y(0.46), w * 0.8, l * 3.6, C.beak); else H.fill(g, lower, C.beak, { x: X(0), y: Y(0.5), r: w }, { lw: 1 }); const p = H.poly([[X(0) - w * 1.12, Y(0.42) + l * 0.35], [X(0) - w * 0.6, Y(0.42) - l * 0.7], [X(0), Y(0.42) - l * 1.5], [X(0) + w * 0.6, Y(0.42) - l * 0.7], [X(0) + w * 1.12, Y(0.42) + l * 0.35], [X(0), Y(0.42) + l * 1.0]], true); H.fill(g, p, C.beak, { x: X(0), y: Y(0.38), r: w * 1.05 }, { lw: 1 }); for (const s of [-1, 1]){ H.spot(g, X(0) + s * w * 0.17, Y(0.42) - l * 0.42, 0.55, 0.42, C.beak.line); } return { beak: 1, x: X(0), y: Y(0.44), w: w * 1.02 }; }
       case 'flatbill': { const w = rx * 0.62, l = ry * 0.28, p = H.poly([[X(0) - w * 1.05, Y(0.5)], [X(0) - w * 0.62, Y(0.5) - l * 0.95], [X(0), Y(0.5) - l * 1.3], [X(0) + w * 0.62, Y(0.5) - l * 0.95], [X(0) + w * 1.05, Y(0.5)], [X(0) + w * 0.6, Y(0.5) + l * 0.9], [X(0) - w * 0.6, Y(0.5) + l * 0.9]], true); H.fill(g, p, C.bill, { x: X(0), y: Y(0.46), r: w }, { lw: 1 }); for (const s of [-1, 1]){ H.spot(g, X(0) + s * w * 0.2, Y(0.5) - l * 0.5, 0.8, 0.6, C.bill.line); } return { x: X(0), y: Y(0.54), w: w * 0.55, c: C.bill.line, wide: 1 }; }
-      case 'hook': { const w = rx * 0.3, p = H.poly([[X(0) - w, Y(0.2)], [X(0) - w * 0.5, Y(-0.08)], [X(0) + w * 0.5, Y(-0.08)], [X(0) + w, Y(0.2)], [X(0) + w * 0.6, Y(0.62)], [X(0) + w * 0.05, Y(1.0)], [X(0) - w * 0.6, Y(0.6)]], true); H.fill(g, p, C.ivory, { x: X(0), y: Y(0.3), r: w * 1.5 }, { lw: 1 }); H.inside(g, p, () => { H.spot(g, X(0), Y(1.02), w * 1.2, ry * 0.42, C.nose.base); H.glow(g, X(-0.08), Y(0.74), w * 0.3, ry * 0.08, [0, 0, 100], 0.5); }); return null; }
-      case 'clownbill': { const w = rx * 0.4 * (st === 0 ? 0.82 : 1), l = ry * 0.42 * (st === 0 ? 0.85 : 1), q = k => H.poly([[X(0) - w * k, Y(0.24) - l * 0.1 * k], [X(0) - w * 0.6 * k, Y(0.24) - l * 0.85 * k], [X(0) + w * 0.6 * k, Y(0.24) - l * 0.85 * k], [X(0) + w * k, Y(0.24) - l * 0.1 * k], [X(0) + w * 0.3 * k, Y(0.24) + l * 1.1], [X(0) - w * 0.3 * k, Y(0.24) + l * 1.1]], true); H.fill(g, q(1), C.slate, { x: X(0), y: Y(0.2), r: w * 1.2 }, { lw: 1 }); H.inside(g, q(1), () => { H.spot(g, X(0), Y(0.24) + l * 0.62, w * 1.15, l * 0.98, '#ffe08a'); H.spot(g, X(0), Y(0.24) + l * 0.86, w * 1.1, l * 0.98, C.beak.base); H.spot(g, X(0), Y(0.24) + l * 1.15, w * 0.95, l * 0.86, 'hsla(12,85%,56%,1)'); H.glow(g, X(-0.12), Y(0.06), w * 0.34, l * 0.3, [0, 0, 100], 0.5); }); return null; }
+      case 'hook': { const w = rx * 0.3, tp = gape ? 0.66 : 1, p = H.poly([[X(0) - w, Y(0.2)], [X(0) - w * 0.5, Y(-0.08)], [X(0) + w * 0.5, Y(-0.08)], [X(0) + w, Y(0.2)], [X(0) + w * 0.6, Y(0.62 * tp)], [X(0) + w * 0.05, Y(tp)], [X(0) - w * 0.6, Y(0.6 * tp)]], true); jaw(X(0), Y(0.4), w * 1.15, ry * 0.95, C.ivory); H.fill(g, p, C.ivory, { x: X(0), y: Y(0.3), r: w * 1.5 }, { lw: 1 }); H.inside(g, p, () => { H.spot(g, X(0), Y(1.02 * tp), w * 1.2, ry * 0.42 * tp, C.nose.base); if (!gape) H.glow(g, X(-0.08), Y(0.74), w * 0.3, ry * 0.08, [0, 0, 100], 0.5); }); return { beak: 1, x: X(0), y: Y(0.3), w }; }
+      case 'clownbill': { const w = rx * 0.4 * (st === 0 ? 0.82 : 1), l = ry * 0.42 * (st === 0 ? 0.85 : 1), q = k => H.poly([[X(0) - w * k, Y(0.24) - l * 0.1 * k], [X(0) - w * 0.6 * k, Y(0.24) - l * 0.85 * k], [X(0) + w * 0.6 * k, Y(0.24) - l * 0.85 * k], [X(0) + w * k, Y(0.24) - l * 0.1 * k], [X(0) + w * 0.3 * k, Y(0.24) + l * 1.1], [X(0) - w * 0.3 * k, Y(0.24) + l * 1.1]], true); jaw(X(0), Y(0.36), w * 0.84, l * 1.55, C.beak); H.fill(g, q(1), C.slate, { x: X(0), y: Y(0.2), r: w * 1.2 }, { lw: 1 }); H.inside(g, q(1), () => { H.spot(g, X(0), Y(0.24) + l * 0.62, w * 1.15, l * 0.98, '#ffe08a'); H.spot(g, X(0), Y(0.24) + l * 0.86, w * 1.1, l * 0.98, C.beak.base); H.spot(g, X(0), Y(0.24) + l * 1.15, w * 0.95, l * 0.86, 'hsla(12,85%,56%,1)'); H.glow(g, X(-0.12), Y(0.06), w * 0.34, l * 0.3, [0, 0, 100], 0.5); }); return { beak: 1, x: X(0), y: Y(0.24), w }; }
       case 'lobes': { for (const s of [-1, 1]) H.ball(g, X(0) + s * rx * 0.23, Y(0.48), rx * 0.31, ry * 0.3, C.belly, { line: C.belly.dim, lw: 0.8 }); for (const s of [-1, 1]){ H.spot(g, X(0) + s * rx * 0.13, Y(0.3), 0.95, 0.75, C.nose.base); for (let i = 0; i < 3; i++){ H.spot(g, X(0) + s * rx * (0.26 + (i % 2) * 0.12), Y(0.44 + i * 0.09), 0.5, 0.5, C.belly.shade); } } return { x: X(0), y: Y(0.66), w: rx * 0.13 }; }
       case 'star': { pad(X(0), Y(0.36), rx * 0.36, ry * 0.3, C.fur, { flat: 1 }); const r = rx * 0.2; for (let i = 0; i < 9; i++){ const a = i / 9 * TAU - PI / 2; H.ball(g, X(0) + Math.cos(a) * r * 0.86, Y(0.3) + Math.sin(a) * r * 0.8, r * 0.36, r * 0.33, C.gill, { line: false }); } H.ball(g, X(0), Y(0.3), r * 0.72, r * 0.66, C.rose, { line: false }); H.glow(g, X(-0.05), Y(0.24), r * 0.3, r * 0.22, [0, 0, 100], 0.8); return { x: X(0), y: Y(0.6), w: rx * 0.12 }; }
       case 'grin': pad(X(0), Y(0.42), rx * 0.48, ry * 0.36); nose(X(0), Y(0.2), rx * 0.14, ry * 0.1); return { x: X(0), y: Y(0.4), w: rx * 0.24, grin: 1 };
       case 'wide': for (const s of [-1, 1]){ H.spot(g, X(0) + s * rx * 0.07, Y(0.2), 0.62, 0.5, C.fur.shade); } return { x: X(0), y: Y(0.4), w: rx * 0.36, wide: 1 };
       case 'none': return { x: X(0), y: Y(0.42), w: rx * 0.2, wide: 1 };
-      case 'trunk': { const L = ry * [0.62, 1.15, 0.98][st], w = rx * [0.3, 0.27, 0.32][st], sw = turn ? 1 : -1, p = [[X(0), Y(0.2)], [X(0), Y(0.2) + L * 0.8], [X(0) + sw * w * 0.3, Y(0.2) + L * 1.25], [X(0) + sw * w * 1.45, Y(0.2) + L * 1.02]]; H.tube(g, p, w, C.fur, { fade: 0.35 }); for (let i = 1; i < 4; i++) line(g, C.fur.shade, 0.7, q => { const yy = Y(0.24) + L * 0.2 * i; q.moveTo(X(0) - w * 0.32, yy); q.quadraticCurveTo(X(0), yy + 1.2, X(0) + w * 0.32, yy); }); H.ball(g, p[3][0], p[3][1], w * 0.36, w * 0.3, C.pink, { line: false }); return { x: X(-0.36 * sw), y: Y(0.52), w: rx * 0.1, side: 1 }; }
+      case 'trunk': { const L = ry * [0.62, 1.15, 0.98][st], w = rx * [0.3, 0.27, 0.32][st], sw = turn ? 1 : -1, up = m.trunk > 0, p = up ? [[X(0), Y(0.2)], [X(0) + sw * w * 0.2, Y(0.2) + L * 0.62], [X(0) + sw * w * 1.9, Y(0.2) + L * 0.5], [X(0) + sw * w * 1.9, Y(0.2) - L * 0.12]] : m.trunk < 0 ? [[X(0), Y(0.2)], [X(0), Y(0.2) + L * 0.6], [X(0), Y(0.2) + L * 0.9], [X(0) - sw * w * 0.1, Y(0.2) + L * 1.12]] : [[X(0), Y(0.2)], [X(0), Y(0.2) + L * 0.8], [X(0) + sw * w * 0.3, Y(0.2) + L * 1.25], [X(0) + sw * w * 1.45, Y(0.2) + L * 1.02]]; H.tube(g, p, w, C.fur, { fade: 0.35 }); for (let i = 1; i < (up ? 3 : 4); i++) line(g, C.fur.shade, 0.7, q => { const yy = Y(0.24) + L * 0.2 * i; q.moveTo(X(0) - w * 0.32, yy); q.quadraticCurveTo(X(0), yy + 1.2, X(0) + w * 0.32, yy); }); H.ball(g, p[3][0], p[3][1], w * 0.36, w * 0.3, C.pink, { line: false }); return { x: X(-0.36 * sw), y: Y(0.52), w: rx * 0.1, side: 1 }; }
     }
     return { x: X(0), y: Y(0.42), w: rx * 0.14 };
   };
 
   // ---------- the face ----------
-  const IRIS = { owl: [38, 95, 52], puffin: [30, 40, 40], tiger: [70, 60, 45], lion: [36, 80, 45], frog: [46, 90, 52], chameleon: [30, 90, 52], narwhal: [210, 70, 58], bat: [290, 45, 52], redpanda: [22, 60, 38], fennec: [28, 70, 38], koala: [30, 55, 38], turtle: [95, 45, 42], penguin: [205, 60, 50], duck: [205, 55, 45], axolotl: [330, 55, 45], raccoon: [32, 70, 40], bunny: [345, 45, 48], zebra: [265, 35, 45], flamingo: [48, 85, 55], alpaca: [215, 60, 52], seal: [220, 35, 40] };
+  const IRIS = H.IRIS = { owl: [38, 95, 52], puffin: [30, 40, 40], tiger: [70, 60, 45], lion: [36, 80, 45], frog: [46, 90, 52], chameleon: [30, 90, 52], narwhal: [210, 70, 58], bat: [290, 45, 52], redpanda: [22, 60, 38], fennec: [28, 70, 38], koala: [30, 55, 38], turtle: [95, 45, 42], penguin: [205, 60, 50], duck: [205, 55, 45], axolotl: [330, 55, 45], raccoon: [32, 70, 40], bunny: [345, 45, 48], zebra: [265, 35, 45], flamingo: [48, 85, 55], alpaca: [215, 60, 52], seal: [220, 35, 40] };
   // where the eyes are: {l, r: [x, y], er}
   H.eyeSpots = function (h, st, genes, C){
     const { x, y, rx, ry, turn } = h, b = genes.eyes === 'bulge', t = genes.eyes === 'turret', gap = b ? 0.56 : t ? 0.56 : [0.45, 0.42, 0.42][st], v = b ? -0.62 : t ? -0.12 : [0.1, -0.04, -0.02][st] - (genes.snout === 'big' && genes.ears !== 'fluffy' ? 0.16 : 0);
     let er = rx * [0.215, 0.19, 0.185][st]; if (genes.eyes === 'tiny') er *= 0.64; if (t) er *= 0.86; if (genes.snout === 'hook') er *= 0.9; if (genes.mark === 'tux' || genes.snout === 'beak') er *= 0.95;
     const off = turn * 0.2; return { l: [x + (-gap + off) * rx, y + v * ry], r: [x + (gap + off * (turn > 0 ? 0.6 : 1)) * rx, y + v * ry], er };
   };
-  // an eye, dot by dot: big and round, dark above and lit from below, with two sparks of light. x0, y0: its corner; w, l: in dots
-  function eye(g, x0, y0, w, l, s, m, C, o){
-    const ink = C.ink, closed = m.eyes, th = w > 9 ? 2 : 1, c = o.iris, mid = y0 + Math.round(l * 0.56);
-    if (closed === 'shut' || closed === 'arc'){ const up = closed === 'arc' ? -1 : 1, d = Math.max(2, Math.round(w * 0.34)); for (let i = 0; i < w; i++){ const u = Math.abs((i + 0.5) / w * 2 - 1), y = mid + up * Math.round(d * (1 - u * u) - d / 2); g.box(x0 + i, y, 1, th, ink); } if (o.lash && up > 0){ const q = s < 0 ? x0 - 1 : x0 + w; g.dot(q, mid + 1, ink); } return; }
-    if (o.ring) g.round(x0 - 1, y0 - 1, w + 2, l + 2, (y, a, b) => g.box(a, y, b - a + 1, 1, o.ring));
-    const lo = hsl(c[0], c[1], c[2] * 0.86), hi = hsl(c[0], c[1], Math.min(84, c[2] + 16)), lid = closed === 'half' ? Math.round(l * 0.42) : closed === 'low' ? Math.max(1, Math.round(l * 0.24)) : 0, wh = '#ffffff';
-    g.round(x0, y0, w, l, (y, a, b) => { const v = (y - y0 + 0.5) / l; g.box(a, y, b - a + 1, 1, ink); if (v > 0.6 && y < y0 + l - 1 && b - a > 2) g.box(a + 1, y, b - a - 1, 1, y === y0 + l - 2 || l > 11 && y === y0 + l - 3 ? hi : lo); }, 2.3);
-    if (w > 6) g.box(x0 + (w >> 1) - (w > 9 ? 2 : 1), y0 + Math.round(l * 0.5), (w > 9 ? 4 : 2) + (w % 2), Math.max(1, Math.round(l * 0.2)), ink); // the pupil reaches down into the light
-    // sparks: a large one up on the left, a small one down on the right
-    const k = w < 6 ? 1 : w < 9 ? 2 : w < 13 ? 3 : 4, a = x0 + (w > 5 ? w > 10 ? 2 : 1 : 1), b = y0 + (l > 6 ? l > 11 ? 2 : 1 : 1);
-    if (m.eyes === 'star' && w > 4){ const q = w < 9 ? 1 : 2, X = x0 + Math.round(w * 0.4), Y = y0 + Math.round(l * 0.38); g.box(X - q, Y, q * 2 + 1, 1, wh); g.box(X, Y - q, 1, q * 2 + 1, wh); if (q > 1) g.box(X - 1, Y - 1, 3, 3, wh); }
-    else { if (k < 3) g.box(a, b, k, k + (l > 5 && k === 1 ? 1 : 0), wh); else { g.box(a, b, k, k, wh); g.box(a + 1, b - 0, k - 2, k, wh); } if (m.eyes === 'wet') g.box(a + 1, y0 + l - 2 - (w > 9 ? 1 : 0), k, 1, wh); }
-    if (w > 5) g.box(x0 + w - 2 - (w > 8 ? 1 : 0), y0 + Math.round(l * 0.62), w > 10 ? 2 : 1, w > 10 ? 2 : 1, wh);
-    if (lid) g.round(x0, y0, w, l, (y, a, b) => { if (y < y0 + lid) g.box(a, y, b - a + 1, 1, o.lid.lit); else if (y < y0 + lid + th) g.box(a, y, b - a + 1, 1, ink); });
-    if (o.lash){ const q = s < 0 ? x0 - 1 : x0 + w, y = y0 + (lid ? lid : Math.round(l * 0.2)); g.dot(q, y, ink); g.dot(q + s, y - 1, ink); if (w > 9){ g.dot(q, y + 1, ink); g.dot(q, y - 1, ink); } }
-  }
-  // what each mood does. eyes: open, shut, arc, half, low, star, heart, wet; brow: tilt; ear: -1 up to 1 down
+  // what each mood does. eyes: open, shut, arc, half, low, star, wet; brow: tilt; ear: -1 up to 1 down. The faces themselves, the
+  // moods added later and the marks round the head are in hd-face.js
   const M = H.MOODS = { happy: { eyes: 'open', mouth: 'smile', ear: 0 }, love: { eyes: 'arc', mouth: 'open', ear: -0.15, blush: 1.5, hearts: 1 }, excited: { eyes: 'star', mouth: 'open', ear: -0.35, blush: 1.15 }, sleepy: { eyes: 'half', mouth: 'o', ear: 0.35, brow: 0.12 },
     sad: { eyes: 'wet', mouth: 'frown', ear: 0.8, brow: 0.5, tear: 1, blush: 0.8 }, hungry: { eyes: 'wet', mouth: 'lick', ear: 0.25, brow: 0.32 }, sick: { eyes: 'half', mouth: 'wavy', ear: 0.8, brow: 0.42, blush: 1.7 }, shy: { eyes: 'low', mouth: 'tiny', ear: 0.35, brow: 0.22, blush: 1.9 }, asleep: { eyes: 'shut', mouth: 'tiny', ear: 0.25 }, sulky: { eyes: 'low', mouth: 'frown', ear: 0.3, brow: -0.3 }, giggle: { eyes: 'arc', mouth: 'open', ear: -0.2, blush: 1.3 },
     scared: { eyes: 'open', mouth: 'o', ear: 0.7, brow: 0.85, blush: 0.4 }, mean: { eyes: 'half', mouth: 'frown', ear: 0.15, brow: -0.75, blush: 0.1 }, smug: { eyes: 'half', mouth: 'smile', ear: 0, brow: -0.4, blush: 0.1 }, worried: { eyes: 'open', mouth: 'wavy', ear: 0.6, brow: 0.6, blush: 0.7 }, calm: { eyes: 'shut', mouth: 'smile', ear: 0.1, blush: 1.2 } }; // monkey: the back room, and what comes after
-  H.face = function (g, h, genes, C, st, mood, o = {}){
-    let m = Object.assign({}, M[mood] || M.happy); if (o.blink && !/shut|arc/.test(m.eyes)) m.eyes = 'shut';
-    const E = H.eyeSpots(h, st, genes, C), { rx, ry } = h, dark = C.fur.c[2] < 46, onDark = dark && !/face|tux|mask|panda|bandit|fleece/.test(genes.mark), kid = genes.kind && genes.kind.length > 1 ? genes.kind[0] : genes.sp, z = g.zoom();
-    const iris = IRIS[kid] || [26, 58, 36], lid = /panda|bandit/.test(genes.mark) ? C.patch : genes.mark === 'mask' || genes.mark === 'face' || genes.eyes === 'turret' ? C.belly : C.fur;
-    // everything on a face is set from its middle line, so that both sides are the same
-    const [fx] = g.at(h.x + h.turn * 0.12 * rx, h.y), cx = Math.round(fx), R = Math.round, px = u => Math.max(1, R(u * z));
-    const row = y => R(g.at(h.x, y)[1]), W = Math.max(3, R(E.er * 2.05 * z)), L = Math.max(W > 3 ? W + 1 : 4, R(E.er * 2.3 * z)), even = h.turn === 0;
-    const el = g.at(...E.l), er = g.at(...E.r), xl = R(el[0] - W / 2), yl = R(el[1] - L / 2), thin = h.turn > 0.5 && W > 5 ? 1 : 0, xr = even ? cx * 2 - xl - W : R(er[0] - (W - thin) / 2);
-    // blush, under the eyes
-    const bl = m.blush || 1, by = genes.eyes === 'bulge' ? row(h.y + ry * 0.14) : Math.max(yl + L, row(h.y + ry * 0.3)), bw = Math.max(2, R(rx * (genes.mark === 'cheeks' ? 0.46 : 0.34) * z)), bh = Math.max(2, R(bw * 0.52)), red = mood === 'sick' ? 'hsl(110,42%,62%)' : hsl(350, 92, dark ? 62 : 72);
-    const bx = R(g.at(h.x + (-0.68 + h.turn * 0.17) * rx, h.y)[0] - bw / 2); for (const x of [bx, even ? cx * 2 - bx - bw : R(g.at(h.x + (0.68 + h.turn * 0.12) * rx, h.y)[0] - bw / 2)]) g.onSkin(() => g.round(x, by, bw, bh, (y, a, b) => g.box(a, y, b - a + 1, 1, red, cl((dark ? 0.38 : 0.5) * bl, 0.34, 0.9))));
-    const mo = H.snout(g, genes.snout, h, C, st, genes);
-    // eyes
-    const lash = st === 2 && !/bulge|tiny|turret/.test(genes.eyes || ''), ring = onDark && genes.eyes !== 'tiny' ? hsl(C.fur.c[0], C.fur.c[1], C.fur.c[2] + 20) : null;
-    for (const s of [-1, 1])eye(g, s < 0 ? xl : xr, yl, W - (s > 0 ? thin : 0), L, s, m, C, { iris, lash, ring, lid });
-    // brows: small ones, mostly when they have something to say
-    const br = m.brow || 0, bc = hsl(lid.c[0], lid.c[1], lid.c[2] > 60 ? lid.c[2] * 0.6 : lid.c[2] < 46 ? lid.c[2] + 26 : lid.c[2] * 0.6), th = W > 9 ? 2 : 1;
-    if ((br || st === 1) && m.eyes !== 'arc' && !/bulge|turret|tiny/.test(genes.eyes || '')) for (const s of [-1, 1]){ const w = Math.max(3, R(W * 0.7)), x = (s < 0 ? xl : xr) + R((W - w) / 2), up = !br && s > 0 ? 1 : 0; for (let i = 0; i < w; i++){ const u = (i + 0.5) / w * 2 - 1, y = yl - 1 - th - up + R(s * u * br * W * 0.3) + (!br && Math.abs(u) > 0.7 ? 1 : 0); g.box(x + i, y, 1, th, bc); } }
-    // mouth: w to each side of the middle, in dots
-    if (mo){
-      const X = mo.side ? R(g.at(mo.x, h.y)[0]) : R(g.at(mo.x, h.y)[0]), mx = even && !mo.side ? cx : X, y = row(mo.y), k = m.mouth, w = Math.max(2, R(mo.w * z * 1.08)), t = w > 7 ? 2 : 1, c = mo.c || (onDark && !/muzzle|soft|big|point|grin|lobes/.test(genes.snout) ? hsl(C.fur.c[0], C.fur.c[1] * 0.6, C.fur.c[2] - 24) : C.ink), red2 = '#8e3048', pk = '#ff8fa6';
-      const both = (i, yy, h2 = t) => { g.box(mx + i, yy, 1, h2, c); g.box(mx - 1 - i, yy, 1, h2, c); };
-      const big = (ww, d) => { for (let j = 0; j < d; j++){ const q = j > d * 0.6 ? Math.max(1, ww - (j - R(d * 0.6)) - 0) : ww, a = Math.max(1, q); for (let i = 0; i < a; i++) for (const X2 of [mx + i, mx - 1 - i]) g.dot(X2, y + 1 + j, j >= d * 0.5 && i < a - 1 ? pk : red2); } for (let i = 0; i <= ww; i++) both(i, y + (i === ww ? 0 : 0), 1); if (/grin/.test(genes.snout)) for (let i = 0; i < ww - 1; i++){ g.dot(mx + i, y + 1, '#fff'); g.dot(mx - 1 - i, y + 1, '#fff'); } };
-      if (mo.grin && k === 'smile') big(w, Math.max(2, R(w * 0.7)));
-      else if (mo.wide && (k === 'smile' || k === 'tiny')){ const q = k === 'tiny' ? Math.max(2, w >> 1) : w, d = genes.snout === 'flatbill' ? 1 : Math.max(1, R(q * 0.3)); for (let i = 0; i < q; i++) both(i, y + R(d * (1 - Math.pow((i + 0.5) / q, 2)))); if (k === 'smile') both(q, y - 1); }
-      else if (k === 'smile' || k === 'lick'){
-        if (mo.side || st === 1){ for (let i = -w + 1; i < w; i++) g.box(mx + i, y + 1, 1, t, c); g.box(mx + w, y, 1, t, c); }
-        else if (w < 5){ for (let i = 0; i < w - 1; i++) both(i, y + 1); both(w - 1, y); } // a small smile
-        else { const d = w > 6 ? 2 : 1; both(0, y); for (let i = 1; i < w; i++) both(i, y + (i === 1 || i === w - 1 ? Math.max(1, d - 1) : d)); both(w, y); if (d > 1) both(0, y + 1); }
-        if (k === 'lick'){ const q = Math.max(2, R(w * 0.6)); g.box(mx + 1, y + 1 + t, q, q, pk); g.box(mx + 1, y + 1 + t + q, Math.max(1, q - 1), 1, '#e0607f'); } }
-      else if (k === 'open') big(Math.max(2, R(w * 0.85)), Math.max(3, R(ry * 0.24 * z)));
-      else if (k === 'o'){ const q = Math.max(1, w >> 1); g.box(mx - q, y + 1, q * 2, q + 1, red2); }
-      else if (k === 'tiny') for (let i = 0; i < Math.max(1, w >> 1); i++) both(i, y + 1);
-      else if (k === 'frown') for (let i = 0; i < w; i++) both(i, y + 1 + (i === w - 1 ? 1 : 0));
-      else if (k === 'wavy') for (let i = -w; i < w; i++) g.box(mx + i, y + 1 + ((i + w) >> 1) % 2, 1, t, c);
-      if (genes.extra === 'teeth' && /smile|lick/.test(k)){ const q = Math.max(1, R(w * 0.4)), d = Math.max(2, R(w * 0.7)); g.box(mx - q, y + 2, q * 2, d, '#fff'); g.box(mx - q, y + 2 + d, q * 2, 1, C.belly.shade); if (q > 1) g.box(mx - 1, y + 2, 1, d, '#dcd3dc'); }
-      if (genes.extra === 'batwings' && /smile|open/.test(k)) for (const x of [mx - w + (w > 2 ? 1 : 0), mx + w - (w > 2 ? 2 : 1)]) g.box(x, y + 2, 1, w > 4 ? 2 : 1, '#fff');
-    } else if (/open|lick/.test(m.mouth) && genes.snout === 'beak') g.box(cx - 1, row(h.y + ry * 0.54), 2, 1, '#c9506e');
-    if (genes.extra === 'whiskers') for (const s of [-1, 1]) for (const q of [-1, 0, 1]){ const w = R(rx * 0.3 * z), x0 = g.at(h.x + (s * 0.62 + h.turn * 0.2) * rx, 0)[0], y0 = row(h.y + ry * (0.44 + q * 0.13)); if (g.N < 90 && q === 0) continue; for (let i = 0; i < w; i++) g.dot(R(x0) + s * i, y0 + (i > w / 2 ? q : 0), hsl(C.fur.c[0], 15, dark ? 84 : 50), 0.7); }
-    if (m.tear && !o.blink){ const x = xl + (W > 6 ? 1 : 0), y = yl + L, q = W > 7 ? 2 : 1; g.box(x, y, q, q, '#c9efff'); g.box(x - (q > 1 ? 1 : 0), y + q, q > 1 ? 4 : 2, q + 1, '#8fd4fb'); g.box(x, y + q * 2 + 1, q, 1, '#5fb2e0'); }
-    return { E, mouth: mo };
-  };
   // a nose, dot by dot: a soft triangle with a light on it. n: half its width
   H.nose = function (g, x, y, w, l, t){ const z = g.zoom(), [X, Y] = g.at(x, y), n = Math.max(1, Math.round(w * z)), d = Math.max(n > 1 ? 2 : 1, Math.round(l * 2 * z)), cx = Math.round(X), y0 = Math.round(Y - d / 2); for (let j = 0; j < d; j++){ const q = Math.max(1, n - Math.max(0, Math.round((j - d * 0.3) / (d * 0.7) * n * 0.8)) - (j === 0 && n > 2 ? 1 : 0)); g.box(cx - q, y0 + j, q * 2, 1, t.base); } g.box(cx - n + (n > 2 ? 2 : n > 1 ? 1 : 0), y0 + (d > 3 ? 1 : 0), n > 4 ? 2 : 1, 1, t.hi); };
   // a small round dark thing (a nostril, a button): at least one dot

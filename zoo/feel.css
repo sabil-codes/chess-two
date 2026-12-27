@@ -1,0 +1,10 @@
+/* feelings (zoo/feel-view.js): the line on an animal's page, and the page with all its faces */
+.feel { display: flex; align-items: center; gap: 10px; width: 100%; margin: 10px 0 4px; padding: 10px 12px; border: 0; border-radius: 16px; background: #fff; box-shadow: 0 2px 0 var(--line); color: inherit; font: inherit; font-size: 14.5px; line-height: 1.35; text-align: left; cursor: pointer; }
+.feel .t { flex: 1; min-width: 0; overflow-wrap: anywhere; } .feel small { display: block; margin-top: 2px; color: var(--soft); font-size: 13px; } .feel i { font-style: normal; font-weight: 700; font-size: 13px; color: #a8456a; white-space: nowrap; }
+.feel-bright { background: #fff7de; } .feel-quiet { background: #f4f0ff; } .feel-dark { background: #e9f0fa; } .feel-body { background: #ffeeea; }
+.feel-mark { image-rendering: pixelated; flex: none; }
+.feel-big { display: flex; align-items: center; gap: 14px; min-height: 150px; } .feel-big h3 { margin: 0 0 4px; font-size: 20px; } .feel-big p { margin: 0; } .feel-big > div:last-child { flex: 1; min-width: 0; } .feel-pic { flex: none; }
+.feel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.feel-grid button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 6px 2px 8px; border: 0; border-radius: 16px; background: #fff; box-shadow: 0 2px 0 var(--line); color: inherit; font: inherit; cursor: pointer; } .feel-grid span { min-height: 72px; display: block; } .feel-grid b { font-size: 12.5px; line-height: 1.2; overflow-wrap: anywhere; text-align: center; }
+.feel-grid button[aria-pressed="true"] { background: #fff2f6; box-shadow: 0 0 0 2px var(--pink); }
+@media (max-width: 360px) { .feel-big { gap: 8px; } .feel-grid { grid-template-columns: repeat(3, 1fr); } }

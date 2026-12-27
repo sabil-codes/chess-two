@@ -56,7 +56,7 @@ const FILES = {
   'living.js': JS,
   'build-rules.js': JS, // house
   'talk-words.js': JS, // talk
-  'talk.js': JS,
+  'feel.js': JS, 'feel-view.js': JS, 'feel.css': 'text/css; charset=utf-8', 'talk.js': JS,
   'talk-ear.js': JS,
   'talk-roses.js': JS,
   'talk-ui.js': JS,
@@ -75,7 +75,7 @@ const FILES = {
   'layers.js': JS,
   'sprites.js': JS,
   'keeper.js': JS,
-  'hd-pixel.js': JS, 'hd-parts.js': JS, 'hd-wear.js': JS, 'hd.js': JS, 'hd-live.js': JS, // the animals up close, in pixels
+  'hd-pixel.js': JS, 'hd-parts.js': JS, 'hd-face.js': JS, 'hd-wear.js': JS, 'hd.js': JS, 'hd-live.js': JS, // the animals up close, in pixels
   'album.js': JS, 'album.css': 'text/css; charset=utf-8',
   'art-list.js': JS,
   'portraits.js': JS,
