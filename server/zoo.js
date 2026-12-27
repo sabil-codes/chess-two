@@ -4,6 +4,8 @@
 //   GET  /zoo, /zoo/<file>              the game's files (zoo/), never kept by anything in between
 //   GET  /zoo/all.js, /zoo/all.css      all of the page's scripts, and all of its styles, in one go
 //   GET  /zoo/home.webmanifest         what a phone's home screen needs to know, with its icons inside (zoo/home.js)
+//   GET  /zoo/voices/list.json, /zoo/voices/<kind>-<hello|happy|need>-<n>.m4a   sounds somebody recorded for the animals. They are not in
+//                                       the code: they lie in zoo-voices/ beside the database, on the machine the site runs on
 //   GET  /api/zoo/state                 {state, board, keeper, admin, now}: the saved zoo, moved on to now
 //   POST /api/zoo/act {type, ...}       one thing the keeper does (zoo/sim.js act); answers {ok, error?, said?, state, ...}
 //   POST /api/zoo/talk {id, ask} or {id, say}   an animal answers: {talk: {line, feeling, mood, ...}, album: what it remembers}
@@ -204,6 +206,16 @@ function zooRouter(db, opts = {}){
     let body; try { body = m && fs.readFileSync(path.join(DIR, 'art', m[0])); } catch (e) { body = null; }
     if (!body) return next('router');
     res.set({ 'Content-Type': m[1] === 'webp' ? 'image/webp' : 'image/jpeg', 'Cache-Control': PRIVATE, 'X-Robots-Tag': 'noindex, nofollow' }).send(body);
+  });
+
+  // recorded voices (zoo/voices.js plays them): only names of this shape, only from that folder
+  const VOICE = /^[a-z][a-z0-9]{1,23}-(?:hello|happy|need)-[0-9]\.m4a$/, own = { 'Cache-Control': PRIVATE, 'X-Robots-Tag': 'noindex, nofollow' };
+  r.get('/zoo/voices/:file', gate, (req, res, next) => {
+    const f = req.params.file, dir = opts.voices;
+    if (f === 'list.json'){ let l = []; if (dir) try { l = fs.readdirSync(dir).filter(x => VOICE.test(x)).sort(); } catch (e) {} return res.set(own).json(l); }
+    let body = null; if (dir && VOICE.test(f)) try { body = fs.readFileSync(path.join(dir, f)); } catch (e) {}
+    if (!body) return next('router');
+    res.set(own).set('Content-Type', 'audio/mp4').send(body);
   });
 
   // ---------- the game ----------

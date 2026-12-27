@@ -167,18 +167,31 @@
     if (b) kept.delete(key); else { const d = V.render(genes, stage, kind, take); b = ctx.createBuffer(1, d.length, RATE); b.getChannelData(0).set(d); if (kept.size > 89) kept.delete(kept.keys().next().value); }
     kept.set(key, b); return b;
   }
+  // Recorded voices: when somebody recorded a kind (server/zoo.js /zoo/voices/), its own sounds are heard instead of the made ones.
+  // They are recorded as the baby; a teen and a grown-up play them lower and slower. Mixed kinds and missing sounds keep the made voice.
+  const own = V.own = new Map(), GROWN = [1, 0.87, 0.76]; let asked = false;
+  function fetchOwn(ctx){
+    if (asked || !root.fetch) return; asked = true;
+    root.fetch('/zoo/voices/list.json').then(r => r.ok ? r.json() : []).then(l => l.forEach(f => {
+      const m = /^([a-z0-9]+-(?:hello|happy|need))-\d\.m4a$/.exec(f); if (!m) return;
+      root.fetch('/zoo/voices/' + f).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no))).then(b => own.set(m[1], (own.get(m[1]) || []).concat(b))).catch(() => {});
+    })).catch(() => { asked = false; });
+  }
+  const recorded = (genes, kind) => (genes.kind || [genes.sp]).length < 2 && own.get(genes.sp + '-' + kind) || null;
   // o: {vol, pan (-1 to 1), wait (seconds)}
   V.play = function (animal, kind = 'hello', o = {}){
     try {
       const m = M(); if (!animal || !KINDS.includes(kind) || !m || !m.voices || m.muted() || root.document && root.document.hidden) return false;
       box = m.voices(); if (!box) return false; // no tap yet
+      fetchOwn(box.ctx);
       const { ctx, out } = box, id = animal.id != null ? animal.id : genesOf(animal).sp, t = now(), genes = genesOf(animal), stage = Math.max(0, Math.min(2, animal.stage | 0));
       const was = spoke.get(id); if (was && t - was.t < 0.9 && (was.kind === kind || kind === 'hello')) return false; // the same tap, asked twice
       if (t - lastAt < 0.12) return false;
       // one at a time: whoever is still speaking makes room
       while (on.length){ const x = on.pop(); try { x.g.gain.cancelScheduledValues(ctx.currentTime); x.g.gain.setTargetAtTime(0, ctx.currentTime, 0.03); x.s.stop(ctx.currentTime + 0.2); } catch (e) {} }
-      const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = sound(ctx, genes, stage, kind, Math.floor(Math.random() * TAKES));
-      src.playbackRate.value = 0.955 + (hash('own:' + id) % 1000) / 1000 * 0.09; // every animal has its own voice, a little higher or lower than the next
+      const src = ctx.createBufferSource(), g = ctx.createGain(); const rec = recorded(genes, kind);
+      src.buffer = rec ? rec[Math.floor(Math.random() * rec.length)] : sound(ctx, genes, stage, kind, Math.floor(Math.random() * TAKES));
+      src.playbackRate.value = 0.955 + (hash('own:' + id) % 1000) / 1000 * 0.09; if (rec) src.playbackRate.value *= GROWN[stage]; // every animal has its own voice, a little higher or lower than the next
       g.gain.value = o.vol == null ? 1 : o.vol; src.connect(g);
       if (o.pan && ctx.createStereoPanner){ const p = ctx.createStereoPanner(); p.pan.value = Math.max(-0.6, Math.min(0.6, o.pan)); g.connect(p); p.connect(out); } else g.connect(out);
       const me = { s: src, g }; on.push(me); src.onended = () => { const i = on.indexOf(me); if (i >= 0) on.splice(i, 1); g.disconnect(); };
