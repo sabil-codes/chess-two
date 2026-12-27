@@ -1,12 +1,13 @@
 // The private zoo's little puzzles and its six animal games in a real browser, at four sizes, by touch, signed in as a test admin
 // with a zoo of the test's own (testZoo in check-world.mjs). On a phone each puzzle is solved and each animal game is played to the
 // end; at the other sizes they are opened and looked at. No page errors, nothing off the screen or covered, a picture on the canvas.
-// It only warns, because it was written where no browser could be opened. tools/check.mjs calls it; CHECK_SHOTS=folder keeps pictures.
+// It only warns, because it was written where no browser could be opened. tools/check.mjs calls it; CHECK_SHOTS=folder keeps pictures,
+// CHECK_ONLY=bath,yarn takes only those, CHECK_SAY=1 says where it is.
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { testZoo } from './check-world.mjs';
 
-const SIZES = [[390, 844, 3], [320, 568, 2], [844, 390, 3], [1280, 800, 1]], PUZZLES = ['pic', 'bed', 'quilt', 'yarn', 'jam', 'bake'], MINIS = ['bath', 'dinner', 'fetch', 'medicine', 'lullaby', 'hide'];
+const ONLY = (process.env.CHECK_ONLY || '').split(',').filter(Boolean), want = l => (ONLY.length ? l.filter(x => ONLY.includes(x)) : l), SIZES = [[390, 844, 3], [320, 568, 2], [844, 390, 3], [1280, 800, 1]], PUZZLES = want(['pic', 'bed', 'quilt', 'yarn', 'jam', 'bake']), MINIS = want(['bath', 'dinner', 'fetch', 'medicine', 'lullaby', 'hide']);
 
 export async function puzzlesCheck({ chrome, cdp, log = console.log, open }){
   const bad = [], took = []; let zoo = null, c = null, here = 'start'; const shots = process.env.CHECK_SHOTS || '', sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -52,11 +53,11 @@ export async function puzzlesCheck({ chrome, cdp, log = console.log, open }){
         await ev(`ZooMini.start('${g}')`); await sleep(400); if (await ev(`ZooHow.active()`)){ await shot(`zoo-game-${g}-how-${W}`); await ev(`document.querySelector('#howGo').click()`); } if (!await until(`!!(ZooMini.run() && ZooMini.run().game && ZooMini.run().id === '${g}')`, 6000)){ bad.push(here + ': did not start'); continue; }
         await sleep(900); await quiet(); const f = await fits('#mini', '#miniCv'); if (f) bad.push(here + ': ' + f); await shot(`zoo-game-${g}-${W}`);
         if (W !== 390) continue; const t0 = Date.now(); let on = false, n = 0; // one finger that goes where the game says, wiggles, and lets go now and then
-        while (Date.now() - t0 < 50000){ const r = await ev(`(() => { const r = ZooMini.run(); return !r || r.over ? 'over' : [ZooMini.aid(), !!(r.game.taps && r.game.taps())]; })()`); if (r === 'over') break; const p = r[0]; if (!p){ if (on) await mouse('mouseReleased', [5, 5]); on = false; await sleep(15); continue; } const q = [p[0] + (on ? Math.sin(n) * 12 : 0), p[1] + (on ? Math.cos(n * 1.3) * 8 : 0)]; await mouse(on ? 'mouseMoved' : 'mousePressed', q); on = true; if (++n % 12 === 11 || r[1]){ await mouse('mouseReleased', q); on = false; } if (n === 60) await shot(`zoo-game-${g}-later`); }
+        while (Date.now() - t0 < 50000){ const r = await ev(`(() => { const r = ZooMini.run(); return !r || r.over ? 'over' : [ZooMini.aid(), !!(r.game.taps && r.game.taps())]; })()`); if (r === 'over') break; const p = r[0]; if (!p){ if (on) await mouse('mouseReleased', [5, 5]); on = false; await sleep(15); continue; } const q = [p[0] + (on ? Math.sin(n) * 12 : 0), p[1] + (on ? Math.cos(n * 1.3) * 8 : 0)]; await mouse(on ? 'mouseMoved' : 'mousePressed', q); on = true; if (++n % 12 === 11 || r[1]){ await mouse('mouseReleased', q); on = false; } if (n === 60) await shot(`zoo-game-${g}-later`); await sleep(12); }
         if (!await until(`!!document.querySelector('#miniSheet:not([hidden]) .mini-done')`, 12000)) bad.push(here + ': did not come to its end'); else if (!/\u2764|loved it/.test(await ev(`document.querySelector('.mini-done').textContent`))) bad.push(here + ': the round was not saved'); await shot(`zoo-game-${g}-end`); took.push(g + ' ' + Math.round((Date.now() - t0) / 1000) + ' s');
       }
     }
-    if (!zoo.save().puzzles || !Object.keys(zoo.save().puzzles.got || {}).length) bad.push('no solved puzzle in the save');
+    if (PUZZLES.length) if (!zoo.save().puzzles || !Object.keys(zoo.save().puzzles.got || {}).length) bad.push('no solved puzzle in the save');
   } catch (e) { bad.push(here + ': ' + String(e.message || e).slice(0, 300)); }
   finally { if (c) c.close(); if (zoo) zoo.stop(); }
   bad.slice(0, 14).forEach(b => log('WARN zoo puzzles: ' + b)); if (!bad.length) log('ok   zoo puzzles: six little puzzles solved and six animal games played to the end on a phone, all of them opened at four sizes'); if (took.length) log('     ' + took.join(', ')); return bad;
