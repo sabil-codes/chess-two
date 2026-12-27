@@ -96,7 +96,7 @@ test('every file: it parses, the page loads it, and the server sends it', () => 
   const files = fs.readdirSync(DIR).filter(f => /\.(js|css)$/.test(f)); assert.ok(files.length > 45);
   for (const f of files){
     if (f.endsWith('.js')) assert.doesNotThrow(() => new Function(fs.readFileSync(path.join(DIR, f), 'utf8')), f);
-    if (f === 'home.js') continue; // the server's own
+    if (f === 'home.js' || f === 'doc-all.js') continue; // the server's own
     assert.equal(page.split('"/zoo/' + f + '"').length, 2, f + ' is on the page once'); assert.ok(server.includes("'" + f + "':"), f + ' is in FILES');
   }
   for (const m of page.matchAll(/"\/zoo\/([\w.-]+)"/g)) assert.ok(files.includes(m[1]), m[1] + ' exists');

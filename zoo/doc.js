@@ -5,6 +5,7 @@
 //   D.add(case)  D.dx({id: name})  D.bank(kind, {ask, exam, test})  D.kind(id, {...})      what the case files call
 //   D.start(id, seed, who?)  D.move(run, [what, ...])  D.replay(id, seed, who, log)       a visit
 //   D.see(run, 'ask:onset')   what that finding is, with this visit's numbers   D.grade(run)   the marks, once it is done
+//   (all cases at once: doc-all.js)
 //   D.act(s, a, at, k)        the zoo's actions, type 'doc'     D.upgrade(s)     s.doc in an old save
 // MOVES  ['tri', 1..3]  ['ask', id]  ['exam', id]  ['test', [ids]]  ['read', finding, choice]  ['now', id]  ['ddx', [ids]]  ['dx', id]
 //        ['sev', i]  ['next', i]  ['x', id, value] (a step another kind of case brings along)
@@ -199,7 +200,7 @@
   const NAMES = ['Biscuit', 'Pickle', 'Mabel', 'Otto', 'Waffles', 'Juniper', 'Pip', 'Clementine', 'Fern', 'Noodle', 'Hazel', 'Bruno', 'Olive', 'Toast', 'Maple', 'Figaro', 'Dot', 'Barnaby', 'Plum', 'Sprout', 'Mochi', 'Truffle', 'Percy', 'Nutmeg'];
   // k: what sim.js lends: {fail, okay, count, care, SPECIES, animal, cure}
   function act(s, a, at, k){
-    const d = s.doc, day = Math.floor(at / DAY);
+    const d = s.doc, day = k.dayOf(at);
     switch (a.do){
       case 'start': {
         const x = a.pet == null ? null : k.animal(s, a.pet); if (a.pet != null && !x) return k.fail('That animal is not here.'); if (x && !x.sick) return k.fail((x.name || 'They') + ' is well. Let it play.');
