@@ -207,7 +207,7 @@
   // plays a piece; a looped one goes round with a breath between (piece.gap); a new piece fades out the old.
   // Bars are handed to the browser a few seconds ahead, timed by the sound's own clock, so a loop joins on the beat and a long piece doesn't
   // load a phone with every note at once. After a pause (a hidden tab) it carries on from the next bar and never plays a pile of late ones.
-  const AHEAD = 3; let run = null;
+  const AHEAD = 3; let run = null, ring = null; // ring: the echo's way back into itself, cut when the piece ends
   M.play = function (name){
     if (!start() || playing === name) return;
     stopMusic();
@@ -219,11 +219,11 @@
   // where each line sits from left to right, and how much of it goes into the echo
   const PLACE = M.PLACE = { mel: [0, 0.8], duet: [-0.12, 0.6], counter: [-0.35, 0.5], arp: [0.35, 0.7], pad: [0, 0.2], bass: [0, 0], drums: [0.12, 0.08] };
   function lanesFor(piece){
-    const [late, loudness] = piece.echo || [0.75, 0.16], lanes = {}; let wet = null;
+    const [late, loudness] = piece.echo || [0.75, 0.16], lanes = {}; let wet = null; ring = null;
     if (ctx.createDelay && loudness > 0){
       const d = ctx.createDelay(2), back = ctx.createGain(), out = ctx.createGain(), dull = ctx.createBiquadFilter(); wet = ctx.createGain(); wet.gain.value = 1;
       d.delayTime.value = Math.min(1.9, late * 60 / piece.bpm); back.gain.value = 0.34; out.gain.value = loudness; dull.type = 'lowpass'; dull.frequency.value = 1100;
-      wet.connect(d); d.connect(dull); dull.connect(back); back.connect(d); dull.connect(out); out.connect(musicBus);
+      ring = back; wet.connect(d); d.connect(dull); dull.connect(back); back.connect(d); dull.connect(out); out.connect(musicBus);
     }
     for (const k in PLACE){
       const g = lanes[k] = ctx.createGain(), [pan, send] = PLACE[k];
@@ -263,13 +263,14 @@
     if (t < 0 && round > 0){ t += whole; round--; } // the next round is lined up already
     return { name: playing, t, round };
   };
-  function stopMusic(){ clearTimeout(timer); playing = null; run = null; if (musicBus && ctx){ const b = musicBus; b.gain.setTargetAtTime(0, ctx.currentTime, 0.4); setTimeout(() => b.disconnect(), 2500); musicBus = ctx.createGain(); musicBus.gain.value = 0.5; musicBus.connect(musicOut); } }
+  function stopMusic(){ clearTimeout(timer); playing = null; run = null; if (musicBus && ctx){ const b = musicBus, loop = ring; ring = null; b.gain.setTargetAtTime(0, ctx.currentTime, 0.4); setTimeout(() => { b.disconnect(); if (loop) loop.disconnect(); }, 2500); musicBus = ctx.createGain(); musicBus.gain.value = 0.5; musicBus.connect(musicOut); } }
   M.stop = stopMusic;
   M.now = () => playing;
 
   // ---------- sounds ----------
   // The effects are in sounds.js, each in a few takes, so that a sound that comes often doesn't come back exactly the same. An unknown name is silent.
   const turn = {};
+  M.knows = name => !!(root.ZooSounds && root.ZooSounds.has(name));
   M.sfx = function (name, vol = 1){
     const S = root.ZooSounds; if (!start() || muted || !S || !S.has(name)) return;
     const take = turn[name] = ((turn[name] === undefined ? -1 : turn[name]) + 1) % S.TAKES;
