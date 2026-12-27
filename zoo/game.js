@@ -433,7 +433,7 @@
         <h3>Forever homes</h3><div class="list">${S.homes.length ? S.homes.slice().reverse().map(x => row(x, 'living happily with a family')).join('') : '<p class="muted">Grown-ups you send to forever homes are remembered here.</p>'}</div>
         <h3>The Rainbow Meadow</h3><div class="list">${S.memorial.length ? S.memorial.slice().reverse().map(x => row(x, 'forever loved')).join('') : '<p class="muted">Nobody here. Keep it that way: check in every day.</p>'}</div>
         <h3>Rare coats</h3><div class="list">${S.coats && S.coats.length ? S.coats.slice().reverse().map(c => row({ genes: c.genes, stage: 0, name: Z.kindName({ genes: c.genes, stage: 0 }), kind: 'Rare coat' }, esc(Z.BY_MORPH[c.morph].note))).join('') : '<p class="muted">About one rescue in forty has a very special coat. Look for the sparkle on the rescue board.</p>'}</div>`, 'book');
-      document.querySelectorAll('[data-g]').forEach(s => { const [ge, st] = JSON.parse(s.dataset.g); s.replaceWith(pic(ge, st, 52)); });
+      $('#panel').querySelectorAll('[data-g]').forEach(s => { const [ge, st] = JSON.parse(s.dataset.g); s.replaceWith(pic(ge, st, 52)); });
     },
     rescue(){
       sheet(`<div class="head"><h2>The rescue board</h2><button class="x" data-close>&times;</button></div><p class="muted">Every day, two little ones somewhere need a home. Tomorrow there will be two more.</p>
