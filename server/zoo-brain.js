@@ -60,7 +60,7 @@ const NOT_ITS_PLACE = /\b(?:password|address|phone number|credit card|e-?mail|we
 const NEEDS = [['hungry', /\b(?:hungry|starving|starved|tummy (?:is )?(?:empty|rumbl\w*|growl\w*))\b/], ['poorly', /\b(?:sick|ill|poorly|unwell|fever|medicine|sniffl\w*|sneez\w*|cough\w*|tummy ?ache|headache)\b/], ['messy', /\b(?:muddy|dirty|filthy|stinky|smelly)\b/], ['lonely', /\b(?:lonely|alone|all by myself|nobody|no one|sad|cry|cried|crying|tears?|miserable|unhappy|heartbroken)\b/]];
 const KINDS = Z.SPECIES.flatMap(s => [...s.names, s.name, s.id].map(n => [n.toLowerCase(), s.id])).concat([['cat', 'cat'], ['dog', 'dog'], ['human', 'human'], ['person', 'human'], ['robot', 'robot'], ['bird', 'bird'], ['fox', 'fennec'], ['deer', 'fawn'], ['sheep', 'lamb'], ['pig', 'piglet'], ['rabbit', 'bunny'], ['horse', 'horse'], ['mouse', 'mouse'], ['man', 'human'], ['woman', 'human'], ['girl', 'human'], ['boy', 'human']]);
 const BIRDS = new Set(['duck', 'penguin', 'owl', 'flamingo', 'puffin']);
-const CAPS = new Set(['i', 'mr', 'mrs', 'dr', 'zoo', 'mum', 'mom', 'sun', 'moon', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'spring', 'summer', 'autumn', 'winter']);
+const CAPS = new Set(['ethereum', 'i', 'mr', 'mrs', 'dr', 'zoo', 'mum', 'mom', 'sun', 'moon', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'spring', 'summer', 'autumn', 'winter']);
 
 // The model's text -> a line that may be shown, or {no: the reason}. ctx: {facts, talk, heard, last: lines it has just said}
 function check(raw, ctx){
