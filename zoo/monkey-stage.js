@@ -3,6 +3,7 @@
 //   ZooMonkStage.init(hooks)       {state, act, busy, toast, resume, close, done(result)}: once, from monkey-view.js
 //   ZooMonkStage.play(id)          how to play the first time, then a round
 //   ZooMonkStage.add(id, {how: [three lines], tune, who, make(api)})   make returns {update(dt), draw(g), down/move/up(x, y), key(code, on), aid(), stop()}
+// Points (api.points(n)) are for beating her own best. After two stars a game can be played after dark: api.hard, faster and with less help.
 // A game never costs anything to lose. Every time in a row that one goes wrong, api.slips goes up and the game lets a little more pass.
 (function (root){
   'use strict';
@@ -39,7 +40,7 @@
   function sheet(cls){ const s = $('#monkSheet'), p = s.querySelector('.panel'); s.className = 'mini-sheet ' + (cls || ''); p.innerHTML = ''; s.hidden = false; return p; }
   function button(text, f, cls = ''){ const b = node('button', 'btn ' + cls, text); b.type = 'button'; b.onclick = f; return b; }
   function face(who, mood, px = 112){ const s = X.picture(who, { n: px, mood }), c = document.createElement('canvas'); c.width = s.width; c.height = s.height; c.getContext('2d').drawImage(s, 0, 0); c.className = 'monk-pic'; c.setAttribute('aria-hidden', 'true'); return c; }
-  St.face = face;
+  St.face = face; St.digits = n => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
 
   // ---------- how to play ----------
   function how(id, go, first){
@@ -50,11 +51,13 @@
 
   // ---------- what a game gets ----------
   const called = {}, SCALE = ['C4', 'D4', 'E4', 'G4', 'A4', 'C5'];
+  const digits = St.digits;
   function makeApi(me, seed, slips){
     return {
       get W(){ return W; }, get H(){ return Hh; }, get t(){ return me.t; }, get over(){ return me.over; }, get top(){ return Math.ceil($('.mini-top').getBoundingClientRect().bottom * dpr / q) + 4; },
-      seed, slips, plays: H.state().monkey.plays[me.id] || 0, rng: Z.rng(seed), calm: calm(), big: big(), X, B, dom: () => { const d = $('#monkDom'); d.hidden = false; d.innerHTML = ''; return d; }, node, button, face, el,
+      seed, slips: me.hard ? 0 : slips, hard: me.hard, plays: H.state().monkey.plays[me.id] || 0, rng: Z.rng(seed), calm: calm(), big: big(), X, B, dom: () => { const d = $('#monkDom'); d.hidden = false; d.innerHTML = ''; return d; }, node, button, face, el,
       name: me.name, hint(t){ const h = $('#monkHint'); if (h.textContent !== t) h.textContent = t; }, progress(v){ $('#monkBar').style.width = R(Math.max(0, Math.min(1, v)) * 100) + '%'; },
+      points(n, x, y, c){ me.points = Math.max(0, Math.min(99999, R(me.points + n))); $('#monkName').textContent = T.GAMES[me.id].name + ': ' + digits(me.points); if (n > 0 && x != null) this.say('+' + R(n), x, y, { c: c || '#ffd35a' }); return me.points; }, get score(){ return me.points; },
       sfx(n, gap = 0.05){ const t = performance.now(); if (t - (called[n] || 0) < gap * 1000) return; called[n] = t; M.sfx(n); },
       note(n, dur = 0.4, vol = 0.08){ if (M.note) M.note(n, dur, vol); }, step(i, vol){ if (M.note) M.note(SCALE[Math.min(SCALE.length - 1, Math.max(0, i))], 0.35, vol || 0.07); }, drum(k){ if (M.drum) M.drum(k); },
       actor(who, x, y, o = {}){ return X.actor(g, who, x, y, Object.assign({ t: me.t }, o)); },
@@ -74,13 +77,13 @@
 
   // ---------- a round ----------
   async function ask(a){ for (let i = 0; i < 40 && H.busy(); i++) await wait(150); return H.act(a, true); }
-  St.play = async function (id, sure){
+  St.play = async function (id, sure, dark){
     if (!el || !games[id] || starting) return; const m = H.state().monkey; X.cast(T.hero(H.state()));
-    H.close(); el.hidden = false; document.body.classList.add('mini-on');
+    H.close(); el.hidden = false; el.classList.toggle('dark', !!dark); document.body.classList.add('mini-on');
     if (!sure && !m.plays[id] && !m.slips[id]){ stop(); size(); backdrop(); $('#monkName').textContent = T.GAMES[id].name; $('#monkHint').textContent = 'How to play'; return how(id, () => St.play(id, true), true); }
-    starting = true; const r = await ask({ type: 'monkey', do: 'start', game: id }); starting = false; if (!r) return St.close();
+    starting = true; const r = await ask({ type: 'monkey', do: 'start', game: id, hard: !!dark }); starting = false; if (!r) return St.close();
     stop(); $('#monkSheet').hidden = true; $('#monkName').textContent = T.GAMES[id].name; $('#monkBar').style.width = '0';
-    const h = T.hero(H.state()), me = run = { id, round: r.round, t: 0, began: performance.now(), over: false, bits: [], says: [], last: performance.now(), wait: false, name: h && h.name || 'The monkey', game: null };
+    const h = T.hero(H.state()), me = run = { id, round: r.round, t: 0, began: performance.now(), over: false, bits: [], says: [], points: 0, hard: !!dark, last: performance.now(), wait: false, name: h && h.name || 'The monkey', game: null };
     size(); M.stop(); M.play(games[id].tune || 'monk-job'); me.game = games[id].make(makeApi(me, r.seed, r.slips || 0)); if (me.game.resize) me.game.resize();
     cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
   };
@@ -96,12 +99,13 @@
   async function end(me){
     M.sfx(me.stars ? 'sparkle' : 'meh'); $('#monkBar').style.width = '100%';
     await wait(Math.max(1300, T.GAMES[me.id].min + 400 - (performance.now() - me.began))); if (run !== me) return;
-    let r = await ask({ type: 'monkey', do: 'end', round: me.round, stars: me.stars }); const mine = () => { const o = H.state().monkey.open; return o && o.round === me.round; };
-    if (!r && run === me && mine()){ await wait(2000); r = await ask({ type: 'monkey', do: 'end', round: me.round, stars: me.stars }); } if (run !== me) return;
+    let r = await ask({ type: 'monkey', do: 'end', round: me.round, stars: me.stars, score: me.points }); const mine = () => { const o = H.state().monkey.open; return o && o.round === me.round; };
+    if (!r && run === me && mine()){ await wait(2000); r = await ask({ type: 'monkey', do: 'end', round: me.round, stars: me.stars, score: me.points }); } if (run !== me) return;
     const p = sheet('end'), d = games[me.id], row = node('p', 'monk-stars'); row.setAttribute('role', 'img'); row.setAttribute('aria-label', me.stars + ' of 3 stars'); for (let i = 0; i < 3; i++) row.append(node('span', i < me.stars ? 'on' : '', '\u2605'));
     p.append(face(d.who || 'hero', me.stars ? 'love' : 'worried'), node('h2', '', me.line || LINES[me.stars][0]), row);
     if (r && r.eth) p.append(node('p', 'won', '+' + T.eth(r.eth) + ' ETH toward the debt')); else if (!me.stars) p.append(node('p', 'muted', LINES[0][1])); if (!r) p.append(node('p', 'muted', 'That round could not be saved.'));
-    const c = node('div', 'chips'); c.append(button(me.stars ? 'Play again' : 'Try again', () => St.play(me.id, true), me.stars ? '' : 'primary'), button('Done', () => St.close(), me.stars ? 'primary' : '')); p.append(c);
+    if (me.points) p.append(node('p', r && r.record ? 'won' : 'muted', digits(me.points) + ' points' + (r && r.record ? '. A new best!' : r && r.top > me.points ? '. Your best is ' + digits(r.top) + '.' : '.')));
+    const c = node('div', 'chips'); c.append(button(me.stars ? 'Play again' : 'Try again', () => St.play(me.id, true, me.hard), me.stars ? '' : 'primary')); if (H.state().monkey.best[me.id] >= 2) c.append(button(me.hard ? 'By daylight' : 'After dark', () => St.play(me.id, true, !me.hard))); c.append(button('Done', () => St.close(), me.stars ? 'primary' : '')); p.append(c);
   }
   // for tests: what a finger should do now, in page pixels: [x, y, pressed]
   St.aid = () => { const a = run && !run.over && run.game && run.game.aid ? run.game.aid() : null; return a && [a[0] * q / dpr, a[1] * q / dpr, a[2]]; };
