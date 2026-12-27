@@ -76,7 +76,11 @@
     const put = mood => { if (!a || mood === face) return; face = mood; q('.pz-face').replaceChildren(P.face(a, 64, mood)); };
     if (a){ put('happy'); q('.pz-face').onclick = () => { hop(); if (root.ZooVoice) root.ZooVoice.play(a, 'hello'); }; } else q('.pz-face').remove();
     const hop = () => { const f = q('.pz-face'); if (!f || calm()) return; f.classList.remove('hop'); void f.offsetWidth; f.classList.add('hop'); };
-    st.say = (text, mood) => { q('.pz-pal p').textContent = text; if (mood){ put(mood); hop(); clearTimeout(timer); timer = setTimeout(() => { if (now === st) put('happy'); }, 2600); } };
+    // little room (a small phone, large text, a phone held sideways): everything draws closer together. A game may ask for more (def.roomy)
+    const zoom = () => (el.currentCSSZoom || el.getBoundingClientRect().width / (el.offsetWidth || 1) || 1), fit = () => { const high = root.innerHeight / zoom(); el.classList.toggle('tight', high < 660); el.classList.toggle('nopal', high < (def.roomy ? 740 : 430)); if (st.fit) st.fit(); };
+    fit(); root.addEventListener('resize', fit); st.unfit = () => root.removeEventListener('resize', fit);
+    let named = 0;
+    st.say = (text, mood) => { q('.pz-pal p').textContent = text; if (el.classList.contains('nopal')){ q('.pz-name span').textContent = text; clearTimeout(named); named = setTimeout(() => { q('.pz-name span').textContent = def.sub || ''; }, 4500); } if (mood){ put(mood); hop(); clearTimeout(timer); timer = setTimeout(() => { if (now === st) put('happy'); }, 2600); } };
     st.title = (t, sub) => { q('.pz-name b').textContent = t; q('.pz-name span').textContent = sub || ''; };
     st.title(def.title || '', def.sub);
     st.shake = x => { if (!x || calm()) return; x.classList.remove('pz-shake'); void x.offsetWidth; x.classList.add('pz-shake'); };
@@ -101,7 +105,7 @@
     return st;
   };
   const star = on => `<svg viewBox="0 0 24 24" width="40" height="40" class="${on ? 'on' : ''}"><path d="M12 2.800l2.8 5.9 6.4.8-4.7 4.5 1.2 6.400L12 17.300l-5.7 3.1 1.2-6.400L2.8 9.500l6.4-.8z" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
-  function shut(quiet){ if (!now) return; const st = now; now = null; if (st.left) try { st.left(); } catch (e) { console.warn(e); } st.el.remove(); document.body.classList.remove('puz-on', 'mini-on'); if (!quiet && H) H.resume(); }
+  function shut(quiet){ if (!now) return; const st = now; now = null; st.unfit(); if (st.left) try { st.left(); } catch (e) { console.warn(e); } st.el.remove(); document.body.classList.remove('puz-on', 'mini-on'); if (!quiet && H) H.resume(); }
   P.show = () => { tab = 'puzzles'; if (root.ZooMini) root.ZooMini.open(); }; // back to the shelf
   root.addEventListener && root.addEventListener('keydown', e => {
     if (!now || (root.ZooScenes && root.ZooScenes.active()) || e.ctrlKey || e.metaKey || e.altKey) return;

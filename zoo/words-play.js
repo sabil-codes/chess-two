@@ -90,6 +90,7 @@
         if (o.miss || o.bad === 'again'){ grid.querySelectorAll('.on').forEach(st.shake); M.sfx('meh'); st.say(o.bad === 'again' ? (o.near ? 'You tried those four. One of them is pretending.' : 'You tried those four already.') : o.near ? 'So close! Three of these belong together.' : pick(['Not quite those.', 'Hmm, not these four.', 'Good idea, but no.']), o.near ? 'excited' : null); }
       }
       st.key = k => { if (k === 'Enter') tuck(); else if (k === 'Backspace' || k === 'Delete'){ sel.pop(); mark(); } };
+      st.fit = () => { const n = Math.ceil(order.length / 4), room = st.body.clientHeight - done.offsetHeight - 22; if (n && room > 0){ const a = Math.max(34, Math.min(76, Math.floor(room / n) - 7)); grid.style.setProperty('--a', a + 'px'); grid.classList.toggle('low', a < 48); } };
       const basket = (d, cls = '') => `<div class="bk-b l${d.l} ${cls}"><b>${esc(d.n)}</b><span>${d.w.map(esc).join(', ')}</span></div>`;
       return {
         async show(v, out, was){
@@ -101,7 +102,7 @@
           order = order.length ? order.filter(w => v.words.includes(w)) : v.words.slice();
           const n = was ? was.done.length : 0;
           done.innerHTML = v.done.map((d, i) => basket(d, out && i >= n && !calm() ? 'open' : '')).join('') + (v.tip ? `<div class="bk-tip">One basket is for: <b>${esc(v.tip.n)}</b></div>` : '');
-          draw(); st.body.style.setProperty('--left', Math.ceil(v.words.length / 4)); st.body.style.setProperty('--done', v.done.length + (v.tip ? 0.7 : 0)); bar.hidden = !!v.over;
+          draw(); bar.hidden = !!v.over; st.fit(); requestAnimationFrame(st.fit);
           if (!out) st.say(v.over ? (v.over === 'won' ? 'All sorted.' : 'So that is how they go.') : v.done.length || v.misses ? 'Welcome back! Where were we?' : 'Which four belong together?');
           else if (v.over === 'shown') st.say('So that is how they go. The next one is yours.');
           else if (v.misses === 4 && out.miss) setTimeout(() => { if (st.alive()) st.say('Tricky one! The lamp can give you a hint.'); }, 2200);
@@ -239,7 +240,7 @@
 
   // ---------- Crossing Paths ----------
   G.crossing = {
-    name: 'Crossing Paths', tint: 214, blurb: 'A pocket crossword', art: ART.crossing,
+    name: 'Crossing Paths', tint: 214, roomy: true, blurb: 'A pocket crossword', art: ART.crossing,
     levels: { easy: 'Small, with plain clues', normal: 'A cup of tea long', hard: 'Bigger, with sly clues' },
     how: '<p><span>Tap a square and type. Tap it again to turn between across and down.</span></p><p><span>A word that is right gets a dotted line under it.</span></p><p><span>The lamp fills in one letter. <b>Check</b> marks what is wrong.</span></p>',
     ui(st, api){
@@ -249,12 +250,13 @@
       const locked = c => v().given.includes(c) || right.some(i => clues()[i].at.includes(c));
       function draw(){ const q = clues()[cur], done = new Set(right.flatMap(i => clues()[i].at)); cells.forEach((b, c) => { if (!b) return; b.querySelector('b').textContent = text[c].trim(); b.classList.toggle('word', q.at.includes(c) && !v().over); b.classList.toggle('at', c === at && !v().over); b.classList.toggle('ok', done.has(c)); b.classList.toggle('given', v().given.includes(c)); b.classList.toggle('bad', bad.has(c)); }); clue.querySelector('p').innerHTML = `<b>${q.n} ${q.d === 'a' ? 'across' : 'down'}</b> ${esc(q.c)} <i>(${q.at.length})</i>`; }
       const go = (i, c) => { cur = (i + clues().length) % clues().length; const q = clues()[cur]; at = c != null ? c : q.at.find(x => text[x] === ' ') ?? q.at[0]; draw(); };
+      clue.querySelector('p').onclick = () => { if (!st.carded()) all(); };
       const turn = d => { let i = cur; for (let k = 0; k < clues().length; k++){ i = (i + d + clues().length) % clues().length; if (clues()[i].at.some(x => text[x] === ' ')) break; } M.sfx('tap'); go(i); };
       [...clue.querySelectorAll('button')].forEach((b, i) => { b.onclick = () => turn(i ? 1 : -1); });
       const tap = c => { if (v().over) return; const l = on(c); M.sfx('step'); if (c === at && l.length > 1) go(l.find(i => i !== cur), c); else go(l.includes(cur) ? cur : l[0], c); };
       const send = async () => { clearTimeout(timer); timer = 0; if (text === sent || v().over) return null; sent = text; return api.send({ do: 'fill', text }); };
       async function check(){ await send(); const r = await api.send({ do: 'check' }); if (!r) return; bad = new Set(r.out.wrong); draw(); st.say(bad.size ? `${bad.size === 1 ? 'One letter is' : bad.size + ' letters are'} not right yet.` : text.trim().replace(/[. ]/g, '') ? 'So far, everything is right!' : 'Nothing to check yet.', bad.size ? null : 'happy'); }
-      function all(){ const p = st.card({ title: 'All clues', html: `<div class="cr-all">${['a', 'd'].map(d => `<h3>${d === 'a' ? 'Across' : 'Down'}</h3>${clues().map((q, i) => q.d === d ? `<button type="button" class="${right.includes(i) ? 'ok' : ''}" data-i="${i}"><b>${q.n}</b><span>${esc(q.c)} <i>(${q.at.length})</i></span></button>` : '').join('')}`).join('')}</div>`, buttons: [] }); p.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => { st.uncard(); if (!v().over) go(+b.dataset.i); }; }); }
+      function all(){ const p = st.card({ title: 'All clues', html: `<div class="cr-all">${['a', 'd'].map(d => `<h3>${d === 'a' ? 'Across' : 'Down'}</h3>${clues().map((q, i) => q.d === d ? `<button type="button" class="${right.includes(i) ? 'ok' : ''}" data-i="${i}"><b>${q.n}</b><span>${esc(q.c)} <i>(${q.at.length})</i></span></button>` : '').join('')}`).join('')}</div>`, buttons: v().over ? [] : [['Check my letters', () => { st.uncard(); check(); }]] }); p.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => { st.uncard(); if (!v().over) go(+b.dataset.i); }; }); }
       st.key = async k => {
         if (v().over) return; const q = clues()[cur], i = q.at.indexOf(at);
         if (k.startsWith('Arrow')){ const W = v().W, d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -W, ArrowDown: W }[k]; if (!d) return; const c = at + d; if ((Math.abs(d) === 1 && Math.floor(c / W) !== Math.floor(at / W)) || !cells[c]) return; const l = on(c), same = l.find(x => clues()[x].d === (Math.abs(d) === 1 ? 'a' : 'd')); go(l.includes(cur) ? cur : same != null ? same : l[0], c); return; }
@@ -301,7 +303,7 @@
     if (opening) return; opening = true; const r = await P.ask({ type: 'word-open', game: id, mode, level, fresh: !!fresh }); opening = false; if (!r || !r.view) return;
     let view = r.view, busy = false; const d = G[id], name = LEVELS.find(l => l[0] === level)[1];
     let ui = null, sure = false;
-    const how = d.how, st = P.stage({ id, tint: d.tint, title: d.name, sub: mode === 'day' ? 'Puzzle of the day' : `Endless, ${name.toLowerCase()} \u00b7 no. ${view.no}`, how, hint: () => { if (!busy && (!view.over || ui.after)) (ui.hint || (() => api.send({ do: 'hint' })))(); }, back: () => lobby(id) });
+    const how = d.how, st = P.stage({ id, tint: d.tint, roomy: d.roomy, title: d.name, sub: mode === 'day' ? 'Puzzle of the day' : `Endless, ${name.toLowerCase()} \u00b7 no. ${view.no}`, how, hint: () => { if (!busy && (!view.over || ui.after)) (ui.hint || (() => api.send({ do: 'hint' })))(); }, back: () => lobby(id) });
     const api = {
       view: () => view, busy: () => busy,
       async send(m){

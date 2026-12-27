@@ -55,7 +55,7 @@ Around the camp|Tell a ghost story|tent campfire lantern marshmallow hammock bac
 Game night|Your turn|chess puzzle domino checkers dice cards poker marble trivia token rook
 At the playground|Last one there!|swing slide seesaw sandbox ladder tag hopscotch marble kite bench
 On your marks|Ready, set|sprint hurdle marathon relay javelin medal race track finish coach
-Ball games|Keep your eye on it|soccer tennis baseball volleyball rugby golf cricket hockey squash
+Ball games|Keep your eye on it|soccer tennis baseball volleyball rugby golf cricket hockey squash softball bowling
 Make a splash|No running|swim diver goggles towel float lifeguard paddle lane pool snorkel
 Birthday party|Make a wish|cake candle balloon present streamer card wish guest ribbon confetti
 Happily ever after|Once upon a time|castle prince dragon wizard unicorn fairy knight spell crown giant
@@ -65,7 +65,7 @@ City lights|It never sleeps|skyscraper taxi subway museum theater plaza traffic 
 Family tree|Everybody at the table|mother brother cousin uncle sister nephew aunt father niece grandma
 How are you?|All the feelings|happy proud calm sleepy curious brave silly nervous excited shy
 Good words|You are all of these|kind clever funny gentle brave honest patient loyal warm bright caring
-Say it nicely|A few good manners|please thanks welcome sorry hello pardon goodbye cheers congrats
+Say it nicely|A few good manners|please thanks welcome sorry hello pardon goodbye cheers congrats bravo
 Shape up|From every side|circle square triangle diamond oval hexagon cube cone star heart
 Tick tock|It flies|minute hour second month week century decade morning noon midnight year
 Under the hood|What is that noise?|engine battery radiator piston brake gear clutch bumper belt valve
