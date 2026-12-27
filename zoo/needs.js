@@ -34,6 +34,7 @@
 
   N.bubble = function (g, kind, x, y, t){
     kind = kindOf(kind); const still = calm(), now = kind === 'wilting';
+    if (root.ZooWorldArt){ y += still ? 0 : Math.sin(t * 3) * 1.2; const s = now && !still ? 1 + Math.max(0, Math.sin(t * 5)) * 0.08 : 1; g.save(); g.translate(x, y + 16); g.scale(s, s); g.drawImage(root.ZooWorldArt.bubble(now), -4, -23); g.drawImage(N.icon(kind), 2, -18.4, 11, 11); return g.restore(); } // world: a round bubble
     x = Math.round(x); y = Math.round(y + (still ? 0 : Math.sin(t * 3) * 1.2));
     const edge = now ? '#e0476f' : '#4a3540';
     if (now){ // the one that can't wait has a bubble with spikes

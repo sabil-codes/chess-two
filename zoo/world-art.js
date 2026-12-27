@@ -56,7 +56,7 @@
   // ---------- soft ground from square tiles ----------
   // The border of all tiles for which on(x, y) holds, as closed lines through the middles of the tiles' sides: corners come out
   // round and a little uneven. grow moves the line outwards (units). It goes on past the edge of the map as the edge has it.
-  W.edge = function (m, on, grow = 0, wob = 1.1, seed = 3){
+  W.edge = function (m, on, grow = 0, wob = 1.1, seed = 3, soft = 0){
     const P = 6, is = (x, y) => on(Math.max(0, Math.min(m.w - 1, x)), Math.max(0, Math.min(m.h - 1, y))) && x >= -P && y >= -P && x < m.w + P && y < m.h + P, from = new Map(), R = rngOf(seed);
     const add = (x0, y0, x1, y1, nx, ny) => { const k = x0 + ',' + y0; if (!from.has(k)) from.set(k, []); from.get(k).push({ x0, y0, x1, y1, nx, ny }); };
     for (let y = -P; y < m.h + P; y++) for (let x = -P; x < m.w + P; x++) if (is(x, y)){ if (!is(x, y - 1)) add(x, y, x + 1, y, 0, -1); if (!is(x + 1, y)) add(x + 1, y, x + 1, y + 1, 1, 0); if (!is(x, y + 1)) add(x + 1, y + 1, x, y + 1, 0, 1); if (!is(x - 1, y)) add(x, y + 1, x, y, -1, 0); }
@@ -64,9 +64,11 @@
     for (const list of from.values()) while (list.length){
       const first = list.pop(), loop = [first]; let e = first;
       for (;;){ const next = from.get(e.x1 + ',' + e.y1); if (!next || !next.length) break; let i = next.findIndex(q => q.nx === e.ny * 0 + e.nx && q.ny === e.ny); if (i < 0 || next.length === 1) i = 0; else if (next.length > 1) i = next.findIndex(q => (q.x1 - q.x0) !== -(e.x1 - e.x0) || (q.y1 - q.y0) !== -(e.y1 - e.y0)); e = next.splice(Math.max(0, i), 1)[0]; loop.push(e); }
-      loops.push(loop.map((q, i) => { const n = loop[(i + 1) % loop.length], j = (R() - 0.5) * 2 * wob, a = grow + j; return { mx: ((q.x0 + q.x1) / 2) * T + q.nx * a, my: ((q.y0 + q.y1) / 2) * T + q.ny * a, cx: q.x1 * T + (q.nx + (n.nx !== q.nx || n.ny !== q.ny ? n.nx : 0)) * grow, cy: q.y1 * T + (q.ny + (n.nx !== q.nx || n.ny !== q.ny ? n.ny : 0)) * grow }; }));
+      let pts = loop.map(q => { const a = grow + (R() - 0.5) * 2 * wob; return [((q.x0 + q.x1) / 2) * T + q.nx * a, ((q.y0 + q.y1) / 2) * T + q.ny * a]; });
+      for (let k = 0; k < soft; k++) pts = pts.map((q, i) => { const a = pts[(i || pts.length) - 1], b = pts[(i + 1) % pts.length]; return [0.5 * q[0] + 0.25 * (a[0] + b[0]), 0.5 * q[1] + 0.25 * (a[1] + b[1])]; });
+      loops.push(pts);
     }
-    return g => { for (const l of loops){ g.moveTo(l[0].mx, l[0].my); for (let i = 0; i < l.length; i++){ const n = l[(i + 1) % l.length]; g.quadraticCurveTo(l[i].cx, l[i].cy, n.mx, n.my); } g.closePath(); } };
+    return g => { for (const l of loops){ const mid = i => { const a = l[i], b = l[(i + 1) % l.length]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }; g.moveTo(...mid(l.length - 1)); for (let i = 0; i < l.length; i++) g.quadraticCurveTo(l[i][0], l[i][1], ...mid(i)); g.closePath(); } };
   };
   const fillEdge = (g, path, c) => { g.fillStyle = c; g.beginPath(); path(g); g.fill(); };
   // grass: one colour, large soft patches of light and shade, blades, small flowers where `free` says there is room
@@ -90,9 +92,9 @@
   };
   // water with a bank round it. c: [deep, plain, light, bank]
   W.water = function (g, m, on, c, bank){
-    if (bank){ fillEdge(g, W.edge(m, on, 2.6, 1.2, 9), bank[1]); fillEdge(g, W.edge(m, on, 1.5, 1.2, 9), bank[0]); }
-    fillEdge(g, W.edge(m, on, 0, 1.2, 9), dark(c[0], 0.18)); g.save(); g.beginPath(); W.edge(m, on, 0, 1.2, 9)(g); g.clip();
-    g.translate(0, 1.7); fillEdge(g, W.edge(m, on, 0, 1.2, 9), c[1]); g.translate(0, 1.2); fillEdge(g, W.edge(m, on, -3.5, 1.4, 9), c[0]); fillEdge(g, W.edge(m, on, -8, 1.6, 9), mix(c[0], dark(c[0], 0.3), 0.45)); g.restore();
+    if (bank){ fillEdge(g, W.edge(m, on, 3.4, 0.8, 9, 2), bank[1]); fillEdge(g, W.edge(m, on, 2.2, 0.8, 9, 2), bank[0]); }
+    fillEdge(g, W.edge(m, on, 0.6, 0.8, 9, 2), dark(c[0], 0.18)); g.save(); g.beginPath(); W.edge(m, on, 0.6, 0.8, 9, 2)(g); g.clip();
+    g.translate(0, 1.7); fillEdge(g, W.edge(m, on, 0.6, 0.8, 9, 2), c[1]); g.translate(0, 1.2); fillEdge(g, W.edge(m, on, -3.5, 0.8, 9, 3), c[0]); fillEdge(g, W.edge(m, on, -9, 1, 9, 4), mix(c[0], dark(c[0], 0.3), 0.45)); g.restore();
   };
   W.WATER = ['#63bfe8', '#8ed8f2', '#d9f5ff'];
 
@@ -204,6 +206,13 @@
   const puffsSmall = (g, x, y, S, i) => { if (i % 3 === 0) puffs(g, [[x, y, 6], [x - 5, y + 2, 4], [x + 5, y + 2, 4]], S.bush, 0.7, S.snow); else for (let k = 0; k < 4; k++){ stroke(g, S.blade, 0.7, () => { g.moveTo(x + k * 3, y + 4); g.lineTo(x + k * 3, y - 3 - (k % 2) * 2); }); if (!S.snow) flower(g, x + k * 3, y - 4 - (k % 2) * 2, 2.2, S.bloom[(i + k) % 4]); } };
   const lilies = W.lilies = (g, list, S) => list.forEach(([x, y, r], i) => { if (S.snow) return; for (const [a, b, q] of [[0, 0, r], [r * 1.3, r * 0.5, r * 0.6]]){ ell(g, x + a, y + b + 0.8, q, q * 0.55, 'rgba(30,70,110,0.25)'); g.fillStyle = dark('#6cc47a', 0.35); g.beginPath(); g.ellipse(x + a, y + b, q + 0.5, q * 0.55 + 0.5, 0, 0.5, TAU + 0.1); g.lineTo(x + a, y + b); g.fill(); g.fillStyle = i % 2 ? '#6cc47a' : '#7fd088'; g.beginPath(); g.ellipse(x + a, y + b, q, q * 0.55, 0, 0.5, TAU + 0.1); g.lineTo(x + a, y + b); g.fill(); ell(g, x + a - q * 0.3, y + b - q * 0.15, q * 0.35, q * 0.14, 'rgba(255,255,230,0.45)'); } if (i % 2 === 0){ flower(g, x, y - 1.4, 2.8, '#ffd3e2', '#ffd76a', 7); flower(g, x, y - 1.7, 1.8, '#ffffff', '#ffd76a', 6); } });
   const reeds = W.reeds = (g, list, S) => list.forEach(([x, y], i) => { stroke(g, S.snow ? '#b7c8b4' : S.bush.dark, 0.9, () => { for (const [d, h] of [[-2.4, 8], [0, 12], [2.2, 9]]){ g.moveTo(x + d * 0.3, y); g.quadraticCurveTo(x + d * 0.4, y - h * 0.6, x + d, y - h); } }); for (const [d, h] of [[0, 12], [2.2, 9]]) ell(g, x + d, y - h - 1.4, 0.95, 2.2, '#9c6b47'); });
+  // round a room, where a tall screen sees past its walls: the garden round the greenhouse, stars round the attic nursery, paws and hearts round the house
+  W.around = function (id, season){ return C.kept('around:' + id + (id === 'greenhouse' ? season : ''), 128, 128, g => {
+    const S = W.season(season), R = rngOf(8);
+    if (id === 'greenhouse'){ g.fillStyle = S.grass; g.fillRect(-1, -1, 130, 130); const spots = [[18, 30], [92, 22], [58, 74], [108, 98], [24, 106]]; for (let i = 0; i < 60; i++) tuft(g, 5 + R() * 118, 8 + R() * 116, 0.8 + R() * 0.5, i % 3 ? S.blade : S.lo); for (const [i, [x, y]] of spots.entries()) if (i % 2){ shadow(g, x, y + 7, 12, 4); puffs(g, [[x, y, 7], [x - 7, y + 3, 5], [x + 7, y + 3, 5]], S.bush, 0.7, S.snow); } else for (let k = 0; k < 4; k++) flower(g, x + R() * 16 - 8, y + R() * 10 - 5, 2.2, S.bloom[k]); return; }
+    const n = id === 'nursery'; g.fillStyle = n ? '#565080' : '#5a4058'; g.fillRect(-1, -1, 130, 130);
+    for (const [i, [x, y]] of [[16, 18], [80, 14], [48, 46], [112, 52], [18, 78], [80, 84], [48, 112], [112, 116]].entries()){ g.globalAlpha = 0.5; const c = n ? '#7a73ab' : '#765571'; if (n) i % 2 ? spark(g, x, y, 5, c) : star(g, x, y, 4.6, c); else if (i % 2) heart(g, x, y, 4, c); else { ell(g, x, y + 1.6, 3.4, 2.8, c); for (const [a, b] of [[-3.6, -1.4], [-1.3, -3.4], [1.3, -3.4], [3.6, -1.4]]) ell(g, x + a, y + b, 1.2, 1.5, c); } }
+  }); };
   // The whole of it. Only the last one is kept (it is large), so walking to another place draws that one once.
   let last = { key: '' };
   const mapFor = id => { const m = PL.mapOf(id); if (!m.wetAt){ const w = new Set(m.water.map(String)); m.wetAt = (x, y) => w.has(x + ',' + y); } return m; };

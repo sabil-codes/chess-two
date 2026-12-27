@@ -157,7 +157,7 @@
       g.save(); g.beginPath(); g.rect(BASKET.x - 40, BASKET.y - 60, 80, 45); g.clip();
       list.slice().reverse().forEach((sp, i) => { const k = n - 1 - i, front = k === 0, x = BASKET.x + (n === 1 ? 0 : (k - (n - 1) / 2) * Math.min(11, 40 / n)), up = still() ? 0 : front ? Math.max(0, Math.sin(t * 2.2)) * 5 : Math.sin(t * 1.3 + k) * 1.2;
         const im = A.animal(Z.speciesGenes(sp, 'start:' + sp + ':' + S().created), 0, (t + k * 0.8) % 3.4 < 0.15 ? 2 : 0, false); g.drawImage(im, Math.round(x - 12), Math.round(BASKET.y - 38 - up + (front ? 0 : 2)), 24, 24); });
-      g.restore(); g.drawImage(weave(), Math.round(BASKET.x - 28), Math.round(BASKET.y - 22));
+      g.restore(); if (root.ZooWorldArt) g.drawImage(root.ZooWorldArt.weave(), BASKET.x - 32, BASKET.y - 26); else g.drawImage(weave(), Math.round(BASKET.x - 28), Math.round(BASKET.y - 22));
     } });
   };
   let start = null;

@@ -54,6 +54,8 @@ const FILES = {
   'crisp.js': JS, // world
   'world-art.js': JS,
   'world-places.js': JS,
+  'world-things.js': JS,
+  'world-keeper.js': JS,
   'layers.js': JS,
   'sprites.js': JS,
   'keeper.js': JS,

@@ -20,6 +20,7 @@
       const k = 0.5 + 0.5 * Math.sin(t * 2);
       for (const [r, a] of [[15, 0.1], [11, 0.14], [8, 0.18]]){ g.fillStyle = `rgba(255,221,130,${(a + k * 0.08).toFixed(3)})`; g.beginPath(); g.arc(x + 8, y - 1, r + k * 1.5, 0, 7); g.fill(); }
     }
+    if (root.ZooWorldArt) return g.drawImage(root.ZooWorldArt.postbox(lit), x - 8, y - 16); // world
     px(g, 'rgba(0,0,0,0.16)', x + 3, y + 14, 11, 2);
     px(g, '#5b3d2e', x + 6, y + 5, 4, 10); px(g, '#8a5a40', x + 7, y + 5, 2, 10);
     px(g, '#4a2f45', x + 1, y - 7, 14, 13); px(g, '#4a2f45', x + 2, y - 8, 12, 1); // outline
@@ -45,7 +46,7 @@
   function picture(kind, item, size){
     const c = document.createElement('canvas'); let src;
     if (kind === 'decor' && Z.BY_DECOR[item]){ const d = Z.BY_DECOR[item]; src = A.decor(item, d.w, d.h); }
-    else if (kind === 'outdoor' && Z.thing(kind, item)) src = root.ZooThings.picture(item);
+    else if (kind === 'outdoor' && Z.thing(kind, item)) { src = root.ZooThings.picture(item); if (src && src.lw) src = root.ZooCrisp.copy(src, 3); }
     else if (kind === 'food' && root.ZooMini && ZooMini.kit) src = ZooMini.kit.food(item);
     else if (kind === 'parcel'){ c.width = c.height = 16; const g = c.getContext('2d'); px(g, '#4a2f45', 1, 4, 14, 11); px(g, '#f2c48d', 2, 5, 12, 9); px(g, '#dca86c', 2, 12, 12, 2); px(g, '#ff7aa2', 7, 5, 2, 9); px(g, '#ff7aa2', 2, 8, 12, 1); px(g, '#d9567f', 4, 2, 3, 3); px(g, '#d9567f', 9, 2, 3, 3); px(g, '#ff9fbd', 5, 3, 1, 1); px(g, '#ff9fbd', 10, 3, 1, 1); px(g, '#d9567f', 7, 4, 2, 2); }
     else src = A.icon('happy');

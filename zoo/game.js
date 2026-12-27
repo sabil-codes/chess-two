@@ -214,7 +214,7 @@
     signs = [];
     const real = g, dark = PP.nightIn(view), at = [cam.s, 0, 0, cam.s, -Math.round(cam.x * cam.s), -Math.round(cam.y * cam.s)], things = [];
     // the still part of the place: the same picture until the camera or something in it moves (layers.js)
-    const ground = c => { c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = true; c.fillStyle = PP.beyond(view); c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.setTransform(...at); const n = LY.night(c, dark); if (view === 'house'){ room(n); if (LVW && !shot) LVW.duskRound(c); } else PP.ground0(n, view); };
+    const ground = c => { c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = true; c.fillStyle = PP.beyond(view); c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.setTransform(...at); const n = LY.night(c, dark); if (!PP.outdoor(view)) PP.around(n, view, c.canvas.width / cam.s, c.canvas.height / cam.s, cam); /* world */ if (view === 'house'){ room(n); if (LVW && !shot) LVW.duskRound(c); } else PP.ground0(n, view); };
     g.imageSmoothingEnabled = true;
     if (shot) ground(g); else LY.still(g, [view, dark, at, view === 'house' ? roomKey() : PP.groundKey(view)].join('|'), ground);
     g.setTransform(...at);
@@ -257,7 +257,7 @@
     syncPets(); PP.refresh();
   }
   function drawKeeper(t){
-    if (window.ZooKeeper){ g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.ellipse(me.x, me.y, 7, 2.5, 0, 0, 7); g.fill(); return window.ZooKeeper.draw(g, me.x, me.y, { dir: me.dir, moving: me.moving, step: me.step, t, pose: me.pose, genes: me.genes, outfit: me.on && window.ZooThingsArt ? window.ZooThingsArt.outfit(me.on) : undefined }); }
+    if (window.ZooKeeper){ g.fillStyle = 'rgba(38,44,74,0.22)'; g.beginPath(); g.ellipse(me.x, me.y, 7, 2.4, 0, 0, 7); g.fill(); return window.ZooKeeper.draw(g, me.x, me.y, { dir: me.dir, moving: me.moving, step: me.step, t, pose: me.pose, genes: me.genes, outfit: me.on && window.ZooThingsArt ? window.ZooThingsArt.outfit(me.on) : undefined }); }
     const step = me.moving ? 1 + (Math.floor(me.step) % 2) : 0;
     const img = A.keeper(me.dir, step);
     g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.ellipse(me.x, me.y, 6, 2.5, 0, 0, 7); g.fill();
