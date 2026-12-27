@@ -268,7 +268,7 @@
     const m = Z.mood(a), wilt = m === 'wilting', lp = LVW && LVW.pose(a, p, t), moving = LVW ? !!(lp && lp.moving) : p.wait <= 0 && Math.hypot(p.tx - p.x, p.ty - p.y) > 1; // lp: living, what it is doing
     const blink = (t + a.id * 0.7) % 4 < 0.15, fr = blink ? 2 : moving ? (Math.floor(t * 6) % 2 ? 3 : 0) : Math.floor(t * 1.6 + a.id) % 2;
     // hd: walking from the side, else facing the keeper; curled up asleep. A new picture may come a frame late (HD.soon)
-    const HD = window.ZooHD, calm = window.ZooSettings.calm(), lies = lp && lp.fr === 4, sits = lp && lp.fr === 5, look = HD && Object.assign(HD.moodOf(a, lies), MK && !shot && MK.face(a) ? { mood: MK.face(a) } : null), glad = p.said && p.said !== 'meh' && t - p.saidT < 1.6;
+    const HD = window.ZooHD, calm = window.ZooSettings.calm(), lies = lp && lp.fr === 4, sits = lp && lp.fr === 5, look = HD && HD.moodOf(a, lies), glad = p.said && p.said !== 'meh' && t - p.saidT < 1.6;
     const size = HD ? [32, 38, 43][a.stage] || 32 : a.stage === 0 ? 26 : a.stage === 1 ? 30 : 32;
     const k = Math.max(1, Math.round(cam.s / 2)), grid = Math.round(size * cam.s / k / 2) * 2; // hd: two of its dots to a unit, each k dots of the screen
     const img = HD ? (p.pic = HD.soon(a.genes, a.stage, { grid, pose: lies ? 'curl' : moving && !sits ? 'side' : 'front', frame: moving ? Math.floor(t * (a.stage === 0 ? 15 : 12) + a.id) % 8 : Math.floor(t * 1.6) % 2, blink: blink && !lies, breath: !moving && !calm && Math.sin(t * (lies ? 1.3 : 2.1) + a.id) > 0.2, wilt, mud: look.mud, mood: glad && !lies ? 'love' : look.mood, plain: true }, p.pic, shot)) : A.animal(a.genes, a.stage, lp && lp.fr != null && !(blink && lp.fr < 4) ? lp.fr : fr, wilt);
@@ -360,7 +360,7 @@
     const AL = window.ZooAlbum, growHtml = AL ? '' : need ? (() => { const xpK = Math.min(1, a.xp / need.xp), ageK = Math.min(1, (S.last - a.born) / need.age); return `<h3>Growing up</h3><div class="progress"><div style="width:${Math.round(Math.min(xpK, ageK) * 100)}%"></div></div><p class="muted">${xpK < 1 ? 'More care helps them grow.' : ageK < 1 ? 'Well cared for. Growing takes a little more time.' : 'Ready to grow when happy and healthy!'}</p>`; })() : '';
     const adult = a.stage === 2;
     const line = Z.lineOf(a, showPet.n = (showPet.n || 0) + (again ? 0 : 1));
-    const html = (AL ? AL.top(a, { rename: true, mood: MOODS[m], good: ['happy', 'ok'].includes(m), line, where: PP.where(a) }) : `<div class="head"><span class="muted">${esc(Z.kindName(a))}</span><button class="x" data-close>&times;</button></div>
+    const html = (AL ? AL.top(a, { rename: true, mood: MK && MK.face(a) === 'worried' ? 'Very worried' : MOODS[m], good: ['happy', 'ok'].includes(m), line, where: PP.where(a) }) : `<div class="head"><span class="muted">${esc(Z.kindName(a))}</span><button class="x" data-close>&times;</button></div>
       <div class="pet"><div class="pic" id="petPic"></div><div class="who"><div class="name"><span>${esc(a.name || 'No name yet')}</span><button id="rename" aria-label="Rename">&#9998;</button></div>
       <span class="mood ${['happy', 'ok'].includes(m) ? '' : 'bad'}">${MOODS[m]}</span>
       <p class="muted">${PP.where(a)} \u00B7 ${Z.STAGES[a.stage]} \u00B7 <b>${esc(Z.natureOf(a).name || '')}</b></p><p id="petLine">\u201C${esc(line)}\u201D</p></div></div>`) + `

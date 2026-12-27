@@ -21,7 +21,7 @@
 /* in the panels */
 .tale { background: #fff3dc; border: 2px solid #f0c987; border-radius: 16px; padding: 12px 14px; margin: 12px 0; } .tale b { display: block; margin-bottom: 2px; } .tale p { margin: 4px 0 8px; }
 .tale.oops { background: #ffe3e6; border-color: #f0a0ac; }
-.tale-list { display: grid; gap: 8px; margin: 10px 0; } .tale-list .row { width: 100%; text-align: left; } .tale-list .row .t span { display: block; } .tale-list .tick { color: #2c8a57; font-weight: 700; }
+.tale-list { display: grid; gap: 8px; margin: 10px 0; } .tale-list .row { width: 100%; text-align: left; } .tale-list .row { min-width: 0; white-space: normal; } .tale-list .row .t { min-width: 0; } .tale-list .row .t span { display: block; white-space: normal; overflow: visible; line-height: 1.3; } .tale-list .tick { color: #2c8a57; font-weight: 700; }
 .tale-pay { height: 18px; border-radius: 9px; background: #efe0c4; overflow: hidden; margin: 8px 0 4px; } .tale-pay i { display: block; height: 100%; background: linear-gradient(90deg, #dcae6a, #c98a3c); }
 .tale-says { display: flex; gap: 12px; align-items: center; margin: 8px 0 12px; } .tale-says .monk-pic { width: 96px; height: 96px; margin: 0; flex: 0 0 auto; } .tale-says .bubble { flex: 1; }
 .tale-door { display: block; width: 72px; height: 96px; image-rendering: pixelated; flex: 0 0 auto; }

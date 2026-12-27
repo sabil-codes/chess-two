@@ -10,6 +10,7 @@
 
   V.attach = function (hooks){
     H = hooks; H.PANELS.monkey = again => V.panel(again);
+    const HD = root.ZooHD, plain = HD && HD.moodOf; if (plain) HD.moodOf = (a, asleep) => { const m = plain(a, asleep), f = V.face(a); return f ? Object.assign(m, { mood: f }) : m; }; // on the map, on its card, everywhere
     root.ZooMonkStage.init({ state: S, act: H.act, busy: H.busy, toast: H.toast, close: H.close, resume: () => H.placeTune(), done: () => { if (live() && hero()) V.panel(); } });
   };
 
@@ -68,7 +69,7 @@
     if (run && (run.k === 'alert' || run.k === 'bolt' || run.k === 'through')){ const up = run.k === 'alert' && !calm() ? Math.max(0, 1 - run.t * 5) * 8 : 0, X = x - 2, Y = y - size - 15 - up; q('#3a1626', X - 1, Y - 1, 6, 10); q('#3a1626', X - 1, Y + 9, 6, 5); q('#ff4d5e', X, Y, 4, 8); q('#ff4d5e', X, Y + 10, 4, 3); q('#ffd0d6', X + 0.5, Y + 0.5, 1, 5); }
     if (run && run.k !== 'alert' && p.going && !calm()) for (let i = 0; i < 4; i++){ const k = (t * 3 + i / 4) % 1; g.globalAlpha = 0.6 * (1 - k); q('#e9dcc4', x - p.face * (8 + k * 22), y - 2 - k * 7 + (i % 2) * 2, 3, 2); g.globalAlpha = 1; }
     if (run && run.k === 'back' && Math.floor(t * 1.4) % 3){ const Y = y - size - 6 + (calm() ? 0 : Math.sin(t * 4) * 2); q('#4a3540', x + p.face * 12, Y, 1, 6); q('#4a3540', x + p.face * 12 - 2, Y + 5, 3, 2); q('#4a3540', x + p.face * 12 + 1, Y, 2, 1); } // a very innocent whistle
-    if (pace) for (let i = 0; i < 3; i++){ const k = calm() ? 0.4 : (t * 1.3 + i / 3) % 1; g.globalAlpha = 1 - k; q('#6fc3f2', x + (i - 1) * (9 + k * 5), y - size - 2 + k * k * 9 - k * 6, 1.5, 2.5); g.globalAlpha = 1; }
+    if (pace) for (let i = 0; i < 3; i++){ const k = calm() ? 0.4 : (t * 1.3 + i / 3) % 1; g.globalAlpha = 1 - k; const X = x + p.face * 7 + (i - 1) * (8 + k * 6), Y = y - size + 1 + k * k * 9 - k * 7; q('#2f7fb8', X - 0.5, Y - 0.5, 3, 4); q('#a9e0ff', X, Y, 2, 3); g.globalAlpha = 1; }
   };
   // how it looks: null leaves it as it is
   V.face = function (a){ if (!live() || !ok(a)) return null; const h = hero(); if (!h || h.id !== a.id) return null; return run ? run.k === 'back' ? 'smug' : 'scared' : m().phase === 'pace' ? 'worried' : null; };
@@ -121,7 +122,7 @@
     }
     if (k === 'test'){ says('calm', 'It says: one hand. On the house. No strings. I want to go. Not to play. I want to say it to their faces.'); chips(btn('Go with ' + nm(), e => { e.target.disabled = true; H.sfx('open'); act({ do: 'go' }); }, 'primary')); }
     if (k === 'done'){ says('love', 'It is Tuesday somewhere. Do you want to do the big bubble again?'); if (m().trip === 1) slowe(p, game, list, chips, act, true); }
-    if (k === 'test' || k === 'done' || k === 'why'){ if (T.since(s, 'help')){ head('Good thrills'); list(...T.THRILLS.map(g => game(g, 'Best so far, in stars. Go on.'))); if (m().met){ head('With Dr. Slowe'); list(game('surf', 'The wave comes, and grows, and goes.'), ...(m().trip === 2 ? [game('rewire', 'Tidy the paths in its head.')] : [])); if (k !== 'why' && !m().trip) p.append(...odd(act)); } } head('Odd jobs, for fun'); list(game('scoops', 'Table nine still orders nine.'), game('smoothies', 'They still change their minds.'), game('ledger', 'Nana keeps a page for you.')); }
+    if (k === 'test' || k === 'done' || k === 'why'){ if (T.since(s, 'help')){ head('Good thrills'); list(...T.THRILLS.map(g => game(g, 'Go on. Show me again.'))); if (m().met){ head('With Dr. Slowe'); list(game('surf', 'The wave comes, and grows, and goes.'), ...(m().trip === 2 ? [game('rewire', 'Tidy the paths in its head.')] : [])); if (k !== 'why' && !m().trip) p.append(...odd(act)); } } head('Odd jobs, for fun'); list(game('scoops', 'Table nine still orders nine.'), game('smoothies', 'They still change their minds.'), game('ledger', 'Nana keeps a page for you.')); }
     if (m().films.length){ head('Watch again'); chips(...m().films.map(f => btn('\u25B6 ' + (root.ZooMonkFilms.NAMES[f] || f), async () => { await film(f); H.placeTune(); V.panel(); }, 'sm'))); }
   };
   function slowe(p, game, list, chips, act, un){
