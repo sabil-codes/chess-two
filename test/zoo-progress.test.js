@@ -29,7 +29,8 @@ test('an update: every saved zoo comes back the same, and a copy of it is kept f
   try {
     let t = await site(file, clock); const people = [];
     for (const [name, { at, state }] of Object.entries(OLD)){
-      if (Z.untouched(state)) continue; const p = await t.player('p' + people.length, true); people.push({ p, name, at, text: JSON.stringify(state) });
+      if (Z.untouched(state)) continue; if (people.length % 8 === 7){ t.stop(); t = await site(file, clock); } // a fresh site now and then: it lets in ten new guests an hour
+      const p = await t.player('p' + people.length, true); people.push({ p, name, at, text: JSON.stringify(state) });
       t.db.prepare('INSERT INTO zoo_saves (user_id, state, updated_at) VALUES (?, ?, ?)').run(p.id, JSON.stringify(state), at);
     }
     assert.ok(people.length >= 8); t.stop(); t = await site(file, clock); // the site restarts with the new code, on the same database

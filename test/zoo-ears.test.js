@@ -65,3 +65,35 @@ test('through the site: the same 404 for everybody else, a size limit, and the m
     for (const t of a.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'zoo%'").all()) assert.doesNotMatch(JSON.stringify(a.db.prepare('SELECT * FROM ' + t.name).all()), /RIFF/);
   } finally { server.close(); server.closeAllConnections(); a.db.close(); }
 });
+// a page with a pretend microphone: `feed` plays sound into it, `tracks` says whether it is still on
+function page(o = {}){
+  const vm = require('node:vm'), track = { stopped: false, stop(){ this.stopped = true; }, addEventListener(n, f){ this[n] = f; } }, away = []; let node = null, closed = 0;
+  class Ctx { constructor(){ this.sampleRate = 48000; this.destination = {}; } resume(){ return Promise.resolve(); } close(){ closed++; return Promise.resolve(); } createMediaStreamSource(){ return { connect(){}, disconnect(){} }; } createGain(){ return { gain: {}, connect(){} }; } createScriptProcessor(){ return node = { connect(){}, disconnect(){} }; } }
+  const doc = { hidden: false, addEventListener: (n, f) => away.push(f), removeEventListener: (n, f) => away.splice(away.indexOf(f), 1) };
+  const w = { isSecureContext: true, document: doc, AudioContext: Ctx, setTimeout, clearTimeout, DataView, ArrayBuffer, Float32Array, matchMedia: () => ({ matches: !!o.home }), SpeechRecognition: o.SR, navigator: { language: 'en-US', userAgent: o.phone ? 'iPhone' : 'Mac', maxTouchPoints: 0, mediaDevices: o.none ? undefined : { getUserMedia: () => o.error ? Promise.reject(Object.assign(new Error('x'), { name: o.error })) : Promise.resolve({ getTracks: () => [track], getAudioTracks: () => [track] }) } } }; w.window = w;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'zoo', 'talk-ear.js'), 'utf8'), w);
+  return { E: w.ZooEar, track, doc, away, closed: () => closed, ready: () => new Promise(r => setTimeout(r, 5)), feed: x => { for (let i = 0; i + 2048 <= x.length && node.onaudioprocess; i += 2048) node.onaudioprocess({ inputBuffer: { getChannelData: () => x.subarray(i, i + 2048) } }); } };
+}
+const plain = x => JSON.parse(JSON.stringify(x));
+test('the microphone: on after her tap, off again however it ends, and nothing is sent once the page is closed', async () => {
+  const quiet = s => speech(s, 48000, 0), talk = (p, o = {}) => { const sent = [], l = p.E.listen({ way: 'here', post: async b => { sent.push(b); return { text: 'hello' }; }, ...o }); return { l, sent }; };
+  let p = page(), t = talk(p); await p.ready(); p.feed(quiet(0.6)); p.feed(speech(2, 48000)); assert.equal(p.track.stopped, false); p.feed(quiet(3));
+  assert.deepEqual(plain(await t.l.done), { text: 'hello' }); assert.ok(p.track.stopped && p.closed() === 1 && !p.away.length); assert.equal(t.sent.length, 1); assert.ok(loudFor(samples(Buffer.from(t.sent[0]))) > 0.8, 'what is sent can be heard');
+  p = page(); t = talk(p); await p.ready(); p.feed(quiet(9)); assert.deepEqual(plain(await t.l.done), { none: 'quiet' }); assert.ok(p.track.stopped); assert.equal(t.sent.length, 0);
+  p = page(); t = talk(p); await p.ready(); p.feed(speech(30, 48000)); await t.l.done; assert.ok(t.sent[0].byteLength < LIMIT.bytes, 'stops by itself');
+  p = page(); t = talk(p); await p.ready(); p.feed(speech(2, 48000)); t.l.finish(); assert.deepEqual(plain(await t.l.done), { text: 'hello' }, 'a second tap ends it');
+  p = page(); t = talk(p); await p.ready(); p.feed(speech(2, 48000)); t.l.cancel(); assert.deepEqual(plain(await t.l.done), { none: 'cancel' }); assert.ok(p.track.stopped && !t.sent.length);
+  p = page(); t = talk(p, { alive: () => false }); await p.ready(); p.feed(speech(2, 48000)); p.feed(quiet(3)); assert.deepEqual(plain(await t.l.done), { none: 'cancel' }); assert.ok(p.track.stopped && !t.sent.length, 'closed a moment before');
+  p = page(); t = talk(p); await p.ready(); p.doc.hidden = true; p.away[0](); assert.deepEqual(plain(await t.l.done), { none: 'cancel' }); assert.ok(p.track.stopped, 'another app: off');
+  p = page(); t = talk(p); t.l.cancel(); await p.ready(); assert.ok(p.track.stopped, 'changed her mind while the phone was asking');
+  p = page(); t = talk(p); await p.ready(); p.track.ended(); assert.deepEqual(plain(await t.l.done), { none: 'nomic' });
+  for (const [error, none] of [['NotAllowedError', 'denied'], ['NotFoundError', 'nomic'], ['Odd', 'nomic']]){ p = page({ error }); assert.deepEqual(plain(await talk(p).l.done), { none }); }
+  p = page(); t = talk(p, { post: async () => { throw new Error('offline'); } }); await p.ready(); p.feed(speech(2, 48000)); t.l.finish(); assert.deepEqual(plain(await t.l.done), { none: 'gone' });
+});
+test('without the owner\u2019s machine: the browser\u2019s own way where it works, and no button where nothing does', async () => {
+  let r = null; class SR { constructor(){ r = this; } start(){} stop(){ this.onend(); } abort(){ this.gone = true; } }
+  assert.equal(page({ SR }).E.way(true), 'here'); assert.equal(page({ SR }).E.way(false), 'device'); assert.equal(page({ SR, none: true }).E.way(true), 'device'); assert.equal(page().E.way(false), null); assert.equal(page({ none: true }).E.way(true), null);
+  assert.equal(page({ SR, phone: true }).E.way(false), 'device'); assert.equal(page({ SR, phone: true, home: true }).E.way(false), null, 'an iPhone\u2019s home screen');
+  const p = page({ SR }), saw = [], go = () => p.E.listen({ way: 'device', heard: t => saw.push(t) }); let l = go(); r.onresult({ results: [[{ transcript: 'hello ' }], [{ transcript: ' otter' }]] }); r.onend(); assert.deepEqual(plain(await l.done), { text: 'hello otter' }); assert.deepEqual(saw, ['hello otter']);
+  l = go(); r.onend(); assert.deepEqual(plain(await l.done), { none: 'quiet' }); l = go(); r.onerror({ error: 'not-allowed' }); r.onend(); assert.deepEqual(plain(await l.done), { none: 'denied' }); l = go(); r.onerror({ error: 'network' }); assert.deepEqual(plain(await l.done), { none: 'gone' }); l = go(); l.cancel(); assert.ok(r.gone); assert.deepEqual(plain(await l.done), { none: 'cancel' });
+});
