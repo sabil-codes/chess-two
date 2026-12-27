@@ -21,9 +21,10 @@
   // a tap somewhere there is no way to (a room walled off by a wardrobe): the keeper is simply there
   B.hop = function (wx, wy){ const x = Math.floor(wx / T), y = Math.floor(wy / T); if (B.walk(x, y) && Math.hypot(wx - C.me.x, wy - C.me.y) > 1.5 * T){ C.me.x = (x + 0.5) * T; C.me.y = (y + 0.7) * T; } };
   // the first room small, for the map: one dot to a unit and up
-  B.mini = function (g, w, h){ const s = S(), r = home().rooms[0], k = Math.max(w / (r.w * T), h / (r.h * T)) * 1.02, was = ed; ed = null; g.save(); g.scale(k, k); g.translate(-r.x * T, -r.y * T); B.ground(g, { x: r.x * T, y: r.y * T, w: r.w * T, h: r.h * T }); const l = []; B.stand(g, 0, l, { x: r.x * T, y: r.y * T, s: 3 }, r.w * T * 3, r.h * T * 3); l.sort((a, b) => a.y - b.y).forEach(q => q.f()); g.restore(); ed = was; };
+  B.mini = function (g, w, h){ const s = S(), r = home().rooms[0], k = Math.max(1, Math.ceil(Math.max(w / (r.w * T), h / (r.h * T)) - 0.05)), was = ed; ed = null; g.save(); g.scale(k, k); g.translate(-r.x * T, -r.y * T); B.ground(g, { x: r.x * T, y: r.y * T, w: r.w * T, h: r.h * T }); const l = []; B.stand(g, 0, l, { x: r.x * T, y: r.y * T, s: 3 }, r.w * T * 3, r.h * T * 3); l.sort((a, b) => a.y - b.y).forEach(q => q.f()); g.restore(); ed = was; };
   // the server's answer may have moved rooms about on the plan: whoever is in one goes along with it
   B.sync = function (was, now){
+    if (!was || was.decor.placed !== now.decor.placed && C.view() !== 'house') for (const p of B.things(now)) X.soon(() => piece(p)); // ready before the door opens
     for (const [id, p] of Object.entries((now.home && now.home.hung) || {})) X.photos.set(id, { photo: p, at: 0 });
     if (!was || !was.home || C.view() !== 'house' || was === now) return;
     const a = R.homeOf(was).rooms, b = R.homeOf(now).rooms, go = o => { const r = a.find(q => o.x >= (q.x - 0.5) * T && o.x < (q.x + q.w + 0.5) * T && o.y >= q.y * T && o.y < (q.y + q.h + 0.3) * T), n = r && b.find(q => q.id === r.id), dx = n ? (n.x - r.x) * T : 0, dy = n ? (n.y - r.y) * T : 0; o.x += dx; o.y += dy; return [dx, dy, !!n]; };
@@ -131,7 +132,7 @@
   // ed: {mode: 'things' | 'paint', set, pick: item id, moving: uid, f, c, sel: uid, room, look: [x, y] of the camera, at: where the held thing would go, drag, tint: the colours are open, buy}
   B.editor = () => ed; B.busy = async a => { for (let i = 0; i < 60 && C.busy(); i++) await wait(50); return C.act(a, true); };
   const act = B.busy, holding = () => { if (!ed) return null; if (ed.moving){ const p = S().decor.placed.find(q => q.uid === ed.moving); return p ? { d: Z.BY_DECOR[p.item], f: ed.f == null ? p.f || 0 : ed.f, c: p.c, pic: p.pic, uid: p.uid } : null; } return ed.pick ? { d: Z.BY_DECOR[ed.pick], f: ed.f || 0, c: ed.c } : null; };
-  B.start = function (mode){
+  B.start = function (mode){ if (C.away()) return null;
     ed = { mode: mode || 'things', set: ed ? ed.set : 'basics', pick: null, moving: null, sel: null, room: room().id, look: null, f: 0 }; const spare = S().decor.placed.length ? null : Object.keys(S().decor.owned).some(id => R.spare(S(), id) > 0 && !Z.BY_DECOR[id].free); if (spare || lesson()) ed.set = 'mine';
     document.body.classList.add('building'); tray(); if (!home().seen && !lesson()) setTimeout(() => { if (ed && !C.open()) B.guide(); }, 250); return ed;
   };

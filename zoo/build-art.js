@@ -283,7 +283,7 @@
     if (photo && root.ZooPhoto && root.ZooPhoto.render){ deep++; try { const v = make(1, 1); root.ZooPhoto.render(v, photo.photo, Math.max(1, Math.min(4, Math.ceil(w / 192))), photo.at); const s = Math.max(w / v.width, h / v.height); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(v, x + (w - v.width * s) / 2, y + (h - v.height * s) / 2, v.width * s, v.height * s); } catch (e) {} finally { deep--; } return; }
     if (pic.k === 'photo' || !pic.genes){ const v = X.own('memory', 10, 10, g => SCENE.hearts(g), { tile: 1 }); c.imageSmoothingEnabled = false; const s = Math.max(w, h) / 20; c.drawImage(v, x, y, 20 * s, 20 * s); return; }
     const t = tone(['mint', 'peach', 'sky', 'lilac', 'butter'][Math.abs(Math.round(pic.genes.fur ? pic.genes.fur[0] : 0)) % 5]); c.fillStyle = t.a; c.fillRect(x, y, w, h); c.fillStyle = t.hi; c.fillRect(x, y, w, Math.round(h * 0.55)); c.imageSmoothingEnabled = false;
-    try { const HD = root.ZooHD, size = Math.min(w, h) / one, px = HD && size > 40 ? 64 : 32, im = HD && HD.sprite ? HD.sprite(pic.genes, pic.stage, 0, false, px) : root.ZooArt.animal(pic.genes, pic.stage, 0, false), z = Math.max(1, Math.floor(size / 27)) * one * (px === 64 ? 0.5 : 1); const s = 32 * z * (px === 64 ? 1 : 1); c.drawImage(im, Math.round(x + (w - s) / 2), Math.round(y + (s > h ? -(s - h) * 0.42 : h - s)), Math.round(s), Math.round(s)); } catch (e) {}
+    try { const HD = root.ZooHD, size = Math.min(w, h) / one, px = HD && size > 40 ? 64 : 32, im = HD && HD.sprite ? HD.sprite(pic.genes, pic.stage, 0, false, px) : root.ZooArt.animal(pic.genes, pic.stage, 0, false), s = px * Math.max(1, Math.floor(size / (px * 0.8))) * one; c.drawImage(im, Math.round(x + (w - s) / 2), Math.round(y + (s > h ? -(s - h) * 0.42 : h - s)), Math.round(s), Math.round(s)); } catch (e) {}
   }
   X.photos = new Map(); // photo id -> description, from the page (zoo/build.js)
   let deep = 0;
@@ -319,10 +319,15 @@
   X.put = function (g, id, x, y, o){ const p = X.thing(id, o); g.imageSmoothingEnabled = false; g.drawImage(p.cv, x - p.ox, y - p.oy, p.w, p.h); };
   // where a spot of a thing is once it is turned: x, y (front to the bottom) and height, in units of the floor -> [x, y] from its corner on the plan
   X.spot = function (id, f, x, y, z = 0){ const d = by(id), b = new Set3(d.w, d.h, d.wall ? 0 : f, 0), [u, v] = d.flat || d.wall ? [x, y] : b.at(x, y, 0, 0); if (d.flat && f){ const W = d.w * T, H = d.h * T; return f === 1 ? [H - y, x] : f === 2 ? [W - x, H - y] : [y, W - x]; } return [u, v - z]; };
+  // a shelf of ninety pictures is painted a few at a time, so that a finger never waits for it
+  const queue = []; let busy = 0;
+  function soon(f){ queue.push(f); if (!busy) busy = setTimeout(work, 0); }
+  function work(){ const t = Date.now(); while (queue.length && Date.now() - t < 10) try { queue.shift()(); } catch (e) { console.warn(e); } busy = queue.length ? setTimeout(work, 8) : 0; }
+  X.soon = soon;
   // a picture for a button or a card: the thing alone, cut to what is painted, at most `px` css dots each way
   X.icon = function (id, px, o = {}){
-    const d = by(id), dpr = Math.min(3, root.devicePixelRatio || 1), [w, h] = R.sizeOf(d, o.f), tall = d.wall || d.flat ? 0 : { bookcase: 24, wardrobe: 18, canopy: 22, bigbed: 12, tent: 12, fort: 10, tree: 16, rocket: 16, grandclock: 24, climber: 16, fridge: 16, sunflowers: 14, lamp: 16, piano: 14, easel: 10 }[id] || 9, W = w * T + 2, Hh = h * T + 2 + tall, q = px * dpr / Math.max(W, Hh) / G, s = q >= 1 ? Math.floor(q + 0.15) : q > 0.72 && dpr < 2 ? 1 : q, c = make(W * G * s, Hh * G * s), g = c.getContext('2d'), p = X.thing(id, o); // whole dots, as long as it is large enough
-    g.imageSmoothingEnabled = s < 1; g.imageSmoothingQuality = 'high'; g.scale(s * G, s * G); g.drawImage(p.cv, 1 - p.ox, 1 + tall - p.oy, p.w, p.h); c.style.width = c.width / dpr + 'px'; c.style.height = c.height / dpr + 'px'; return c;
+    const d = by(id), dpr = Math.min(3, root.devicePixelRatio || 1), [w, h] = R.sizeOf(d, o.f), tall = d.wall || d.flat ? 0 : { bookcase: 24, wardrobe: 18, canopy: 22, bigbed: 12, tent: 12, fort: 10, tree: 16, rocket: 16, grandclock: 24, climber: 16, fridge: 16, sunflowers: 14, lamp: 16, piano: 14, easel: 10 }[id] || 9, W = w * T + 2, Hh = h * T + 2 + tall, q = px * dpr / Math.max(W, Hh) / G, s = q >= 1 ? Math.floor(q + 0.15) : q > 0.72 && dpr < 2 ? 1 : q, c = make(W * G * s, Hh * G * s), g = c.getContext('2d'); // whole dots, as long as it is large enough
+    soon(() => { const p = X.thing(id, o); g.imageSmoothingEnabled = s < 1; g.imageSmoothingQuality = 'high'; g.scale(s * G, s * G); g.drawImage(p.cv, 1 - p.ox, 1 + tall - p.oy, p.w, p.h); }); c.style.width = c.width / dpr + 'px'; c.style.height = c.height / dpr + 'px'; return c;
   };
 
   // ---------- papers and floors: 32 x 32 units that repeat ----------
