@@ -23,8 +23,8 @@
   // first day: every call says who this page belongs to, and whether it is the admin's practice zoo (/zoo#try)
   const TRY = /^#try\b/.test(location.hash); let who = '', tried = false;
   async function api(url, body){
-    const says = Object.assign({}, body ? { 'content-type': 'application/json' } : {}, who ? { 'x-zoo-who': who } : {}, TRY ? { 'x-zoo-try': tried ? 'on' : 'new' } : {});
-    const r = await fetch(url, body ? { method: 'POST', headers: says, body: JSON.stringify(body), credentials: 'same-origin' } : { headers: says, credentials: 'same-origin' });
+    const says = Object.assign({}, body ? { 'content-type': body instanceof ArrayBuffer ? 'audio/wav' : 'application/json' } : {}, who ? { 'x-zoo-who': who } : {}, TRY ? { 'x-zoo-try': tried ? 'on' : 'new' } : {});
+    const r = await fetch(url, body ? { method: 'POST', headers: says, body: body instanceof ArrayBuffer ? body : JSON.stringify(body), credentials: 'same-origin' } : { headers: says, credentials: 'same-origin' });
     let j = null; try { j = await r.json(); } catch (e) {}
     if (r.status === 409 && j && j.other){ location.reload(); return new Promise(() => {}); }
     if (j && j.who) who = String(j.who); tried = true;
@@ -594,6 +594,6 @@
   if (window.ZooFirst) ZooFirst.attach({ state: () => S, act, busy: () => busy, ready: () => ready, away: () => !!away, view: () => view, deco: () => deco, open: () => open, sheet: (h, n) => sheet(h, n), close: closePanel, toast, esc, pic, bar, me, pets, walkTo, go, pet: id => showPet(id), PANELS, api, cam: () => cam, dpr, board: () => board, now: () => serverNow() });
   if (window.ZooThingsUI) window.ZooThingsUI.attach({ state: () => S, act, toast, sheet: (h, n) => sheet(h, n), esc, pet: id => showPet(id), close: closePanel, PANELS, view: () => view });
   // talk (zoo/talk-ui.js): the animals say how they feel
-  if (window.ZooTalk) ZooTalk.attach(Object.assign({}, tools, { act, away: () => !!away, open: () => open, deco: () => deco, ready: () => ready, cam: () => cam, dpr, pet: id => showPet(id), sfx: k => M.sfx(k), voice: (a, k) => VO.play(a, k), asleep: id => !!(window.ZooLivingView && ZooLivingView.live && ZooLivingView.live.asleep(id)) }));
+  if (window.ZooTalk) ZooTalk.attach(Object.assign({}, tools, { act, away: () => !!away, open: () => open, deco: () => deco, ready: () => ready, cam: () => cam, dpr, pet: id => showPet(id), sfx: k => M.sfx(k), voice: (a, k) => VO.play(a, k), hush: on => M.hush && M.hush(on), asleep: id => !!(window.ZooLivingView && ZooLivingView.live && ZooLivingView.live.asleep(id)) }));
   boot();
 })();

@@ -178,6 +178,16 @@
     moment: ['Here they are.', 'Breathe in, as if you were the one smelling them first.', 'And out, slowly.', 'Nothing has to happen now.', 'Look, one petal is thinking about falling.', 'In again. It is nice here.', 'And out.', 'You are doing well. You can stay, or go. Both are fine.'],
   };
 
+  // when she talks out loud (zoo/talk-ear.js). quiet: nothing was heard; the rest is said by the page, not by the animal
+  const EARS = {
+    quiet: { any: ['I only heard the wind. It said hello. Try once more?', 'My ears are up, but no words came in. Shall we try again?'], baby: ['Huh? Again?', 'Me no hear. More!'] },
+    denied: 'No problem. You can type instead. To use your voice another time, allow the microphone for this site in your browser or phone settings.',
+    nomic: 'The microphone is not working just now. Something else may be using it. You can type instead.',
+    gone: 'The listening part is asleep just now. You can type instead.',
+    busy: 'That was a lot of listening. Give those little ears a minute, or type.',
+    ask: 'Your browser can turn your voice into words. Its maker, such as Apple or Google, may do that on its own servers. The zoo keeps no recording.',
+  };
+
   // ---------- fixed answers: never the model's ----------
   const FIXED = {
     // somebody in real trouble. The help line below it is the page's, not the animal's
@@ -192,5 +202,5 @@
   };
   const HELP = 'In the US, you can call or text 988 at any hour to talk to a person. If anyone is in danger right now, call 911 or your local emergency number.';
 
-  return { FEELINGS, ABOUT, WHY, MEMORY, HEARD, ASKS, ANSWERS, MUSINGS, REPLIES, CHEER, ROSES, FIXED, HELP };
+  return { FEELINGS, ABOUT, WHY, MEMORY, HEARD, ASKS, ANSWERS, MUSINGS, REPLIES, CHEER, ROSES, EARS, FIXED, HELP };
 });

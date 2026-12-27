@@ -37,6 +37,8 @@
   // quiet while nobody is looking (another tab, a locked phone), and on again where it was
   M.rest = off => { if (ctx) (off ? ctx.suspend() : ctx.resume()).catch(() => {}); };
   M.muted = () => muted;
+  // talk: quiet while the keeper speaks to an animal, and back again
+  M.hush = on => { if (!ctx) return; master.gain.setTargetAtTime(on || muted ? 0 : 0.55, ctx.currentTime, 0.08); petBus.gain.setTargetAtTime(on ? 0 : petGain(), ctx.currentTime, 0.08); if (!on) M.unlock(); };
   M.setMuted = function (v){
     muted = !!v; try { localStorage.setItem(SOUND, muted ? 'off' : 'on'); } catch (e) {}
     if (master){ master.gain.setTargetAtTime(muted ? 0 : 0.55, ctx.currentTime, 0.1); petBus.gain.setTargetAtTime(petGain(), ctx.currentTime, 0.1); }

@@ -7,6 +7,7 @@
 //   GET  /api/zoo/state                 {state, board, keeper, admin, now}: the saved zoo, moved on to now
 //   POST /api/zoo/act {type, ...}       one thing the keeper does (zoo/sim.js act); answers {ok, error?, said?, state, ...}
 //   POST /api/zoo/talk {id, ask} or {id, say}   an animal answers: {talk: {line, feeling, mood, ...}, album: what it remembers}
+//   POST /api/zoo/hear (a wave file)    what was said in it: {text}, or {none: why}; nothing of it is kept
 //   GET  /api/zoo/post                  the postbox: who is at the other end, parcels waiting, parcels opened, own gate
 //   POST /api/zoo/post/send {to, kind, item?, n?, note}   a gift: one a day each way, taken from the giver's zoo
 //   POST /api/zoo/post/open {id}        opens a parcel, once
@@ -27,6 +28,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
 const { createBrain } = require('./zoo-brain.js'); // talk: a small language model on this machine, when there is one
+const { createEars, LIMIT: EARS } = require('./zoo-ears.js'); // talk: hearing her, on this machine
 const { tx } = require('./db.js');
 const { csp } = require('./assets.js');
 const zlib = require('node:zlib');
@@ -49,6 +51,8 @@ const FILES = {
   'living.js': JS,
   'talk-words.js': JS, // talk
   'talk.js': JS,
+  'talk-ear.js': JS,
+  'talk-roses.js': JS,
   'talk-ui.js': JS,
   'talk.css': 'text/css; charset=utf-8',
   'sim.js': JS,
@@ -123,6 +127,7 @@ function sendText(req, res, text, kept = {}){
 function zooRouter(db, opts = {}){
   const now = opts.now || Date.now;
   const brain = opts.brain || createBrain({ file: opts.brainFile, now, key: process.env.CHESS_TWO_CHAT_KEY });
+  const ears = opts.ears || createEars({ file: opts.earsFile, now });
   const r = express.Router();
   const grant = uid => db.prepare('SELECT keeper_name FROM zoo_access WHERE user_id = ?').get(uid);
   // who may see it: a signed-in account (not a guest, not a simulated player) that is the admin or was let in
@@ -139,7 +144,7 @@ function zooRouter(db, opts = {}){
   const practice = new Map(), trying = req => !!(req.user.is_admin && req.get('x-zoo-try'));
   // a page left open while somebody else signed in on the same device must not touch the new person's zoo
   const same = (req, res, next) => { const w = req.get('x-zoo-who'); w && w !== String(req.user.id) ? res.status(409).set('Cache-Control', PRIVATE).json({ error: 'Somebody else is signed in now.', other: true })
-    : trying(req) && req.method === 'POST' && !/\/(act|send|open|photos|talk)$/.test(req.path) ? res.status(400).json({ error: 'Not in the practice zoo.' }) : next(); };
+    : trying(req) && req.method === 'POST' && !/\/(act|send|open|photos|talk|hear)$/.test(req.path) ? res.status(400).json({ error: 'Not in the practice zoo.' }) : next(); };
   // Nobody loses their progress to an update: a copy of the save, as it was, is kept the first time a zoo is opened after the
   // site starts, once a day, and before "Start fresh". A save that cannot be read is NEVER replaced by a new zoo: the page
   // says the zoo is resting, and the save waits as it is for a fix.
@@ -189,7 +194,7 @@ function zooRouter(db, opts = {}){
     let body; try { body = name === 'index.html' ? Home.page(whole().page, keeperOf(req.user)) : fs.readFileSync(path.join(DIR, name), 'utf8'); } catch (e) { return next('router'); }
     res.set({ 'Content-Type': FILES[name], 'Cache-Control': PRIVATE, 'X-Robots-Tag': 'noindex, nofollow' });
     if (name === 'index.html') body = body.replace('<html lang="en">', `<html lang="en" data-who="${req.user.id}"${db.prepare('SELECT 1 FROM zoo_saves WHERE user_id = ?').get(req.user.id) ? ' data-back' : ''}>`); // first day: settings are kept per player
-    if (name === 'index.html') res.set('Content-Security-Policy', csp(body));
+    if (name === 'index.html') res.set({ 'Content-Security-Policy': csp(body), 'Permissions-Policy': 'camera=(), microphone=(self), geolocation=(), payment=(), usb=()' }); // talk: the microphone, on this page alone
     sendText(req, res, body);
   });
 
@@ -233,7 +238,13 @@ function zooRouter(db, opts = {}){
     res.set('Cache-Control', PRIVATE);
     if (!out.result.ok) return res.status(400).json({ ok: false, error: out.result.error });
     const { words, ...talk } = out.result.talk, better = await brain.say({ who: req.user.id, facts: out.facts, talk: out.result.talk, heard: typeof q.say === 'string' && !talk.heard ? q.say : null }).catch(() => null);
-    res.json({ ok: true, talk: better ? Object.assign(talk, { line: better.line, cheer: better.warm && !talk.soft ? null : talk.cheer }) : talk, album: out.result.album });
+    res.json({ ok: true, ears: ears.on(), talk: better ? Object.assign(talk, { line: better.line, cheer: better.warm && !talk.soft ? null : talk.cheer }) : talk, album: out.result.album });
+  });
+
+  // talk: her voice. The body is only read after the gate, and only this much of it
+  r.post('/api/zoo/hear', gate, same, express.raw({ type: 'audio/wav', limit: EARS.bytes }), async (req, res) => {
+    const x = Buffer.isBuffer(req.body) ? await ears.hear({ who: req.user.id, wav: req.body }).catch(() => ({ none: 'gone' })) : { none: 'bad' };
+    res.set('Cache-Control', PRIVATE).status(x.none === 'bad' ? 400 : 200).json(x.text ? { text: x.text } : { none: x.none });
   });
 
   // ---------- gifts, visits and photos ----------
