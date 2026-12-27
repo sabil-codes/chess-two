@@ -159,7 +159,8 @@
   // ---------- the opening ----------
   // The keeper, walking home in the rain, finds five baby animals under a bridge and decides to make them a home.
   Sc.opening = function (keeper, starters){
-    const name = keeper || 'Hanan', at = (i, st) => A.look(starters[i].genes, 0, st, false, 320);
+    const name = keeper || 'Hanan', at = (i, st, mood) => A.look(starters[i].genes, 0, st, false, 320, mood);
+    const FIRST = { otter: ['hungry', 'hungry'], hippo: ['hungry', 'embarrassed'], monkey: ['fever', 'fever'], duck: ['disgusted', 'embarrassed'], bear: ['lonely', 'crying'] }, coldly = ['cold', 'scared', 'sick', 'low', 'lonely'], meeting = ['surprised', 'shy', 'curious', 'hopeful', 'touched'], home = ['joyful', 'excited', 'relieved', 'proud', 'love']; // how each one feels, shot by shot
     const kid = t => A.keeper(Math.floor(t * 4) % 2 ? 'right' : 'right', 1 + Math.floor(t * 4) % 2);
     const nightSky = g => sky(g, ['#1b2340', '#2c3561', '#45457a']);
     const city = (g, t) => {
@@ -174,7 +175,7 @@
       g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(bx, by + 150, 260, 26, 0, 0, 7); g.fill();
       g.fillStyle = '#b07a48'; g.fillRect(bx - 230, by + 40, 460, 110); g.fillStyle = '#9a6a3e'; g.fillRect(bx - 230, by + 40, 460, 14);
       g.fillStyle = '#c48a55'; g.beginPath(); g.moveTo(bx - 230, by + 40); g.lineTo(bx - 280, by - 10); g.lineTo(bx - 180, by + 40); g.fill(); g.beginPath(); g.moveTo(bx + 230, by + 40); g.lineTo(bx + 290, by + 4); g.lineTo(bx + 190, by + 40); g.fill();
-      for (let i = 0; i < 5; i++){ const j = shiver ? Math.sin(t * 40 + i * 2) * 2 : 0; sprite(g, at(i, Math.floor(t * 1.5 + i) % 3 === 2 ? 2 : 0), bx - 180 + i * 90 + j, by + 72 + Math.sin(t * 2 + i) * 2, 120); }
+      for (let i = 0; i < 5; i++){ const j = shiver ? Math.sin(t * 40 + i * 2) * 2 : 0; sprite(g, at(i, Math.floor(t * 1.5 + i) % 3 === 2 ? 2 : 0, coldly[i]), bx - 180 + i * 90 + j, by + 72 + Math.sin(t * 2 + i) * 2, 120); }
       g.fillStyle = '#b07a48'; g.fillRect(bx - 230, by + 92, 460, 58);
       // drips
       g.fillStyle = 'rgba(190,220,255,0.7)'; for (let i = 0; i < 6; i++){ const y = (t * 120 + i * 50) % 160; g.fillRect(bx - 200 + i * 80, by - 120 + y, 3, 8); }
@@ -184,10 +185,10 @@
         lines: [{ text: 'It was the coldest, wettest night of the year.' }, { text: name + ' was walking home along the river, hood up, thinking about nothing much.' }] },
       { draw(g, t){ sky(g, ['#141a30', '#1e2340']); bokeh(g, t * 0.5, ['#ffd27a', '#9fc7ff']); g.fillStyle = '#1e1a2c'; g.fillRect(0, 0, W, 120); box(g, t, true); rain(g, t, 60, 0.25); },
         lines: [{ text: 'Then, from under the old bridge, came the tiniest sound.' }, { text: '...squeak.', big: true }] },
-      { draw(g, t){ sky(g, ['#1b2340', '#33305c']); bokeh(g, t, ['#ffd27a', '#ff9fb5']); Sc.portrait(g, 300, 250, 1.05, 'sad', t); rain(g, t, 90, 0.3); for (let i = 0; i < 5; i++) sprite(g, at(i, 0), 640 + (i % 3) * 90, 250 + Math.floor(i / 3) * 110, 110); },
+      { draw(g, t, s, l = 0){ sky(g, ['#1b2340', '#33305c']); bokeh(g, t, ['#ffd27a', '#ff9fb5']); Sc.portrait(g, 300, 250, 1.05, 'sad', t); rain(g, t, 90, 0.3); for (let i = 0; i < 5; i++) sprite(g, at(i, 0, (l ? meeting : coldly)[i]), 640 + (i % 3) * 90, 250 + Math.floor(i / 3) * 110, 110); },
         lines: [{ who: name, text: 'Oh no. Oh no no no.' }, { who: name, text: 'Who left you all out here in the rain?' }] },
       ...[['otter', 'This one hadn\u2019t eaten in days.'], ['hippo', 'This one was so hungry it had tried to eat the box.'], ['monkey', 'This one had a little cough, and a little fever.'], ['duck', 'This one was covered head to feet in mud.'], ['bear', 'And this one was the loneliest of all. It just wanted a hug.']].map(([sp, text], n) => ({
-        draw(g, t){ sky(g, ['#252a4a', '#3d3a6a']); bokeh(g, t, ['#ffd27a', '#ff9fb5', '#9fc7ff']); const i = starters.findIndex(a => a.sp === sp); const s = 260 + Math.sin(t * 2) * 4; g.fillStyle = 'rgba(255,240,220,0.12)'; g.beginPath(); g.arc(W / 2, 270, 170, 0, 7); g.fill(); sprite(g, at(i < 0 ? n : i, Math.floor(t * 2) % 5 === 4 ? 2 : 0), W / 2, 400, s); rain(g, t, 50, 0.2); },
+        draw(g, t){ sky(g, ['#252a4a', '#3d3a6a']); bokeh(g, t, ['#ffd27a', '#ff9fb5', '#9fc7ff']); const i = starters.findIndex(a => a.sp === sp); const s = 260 + Math.sin(t * 2) * 4; g.fillStyle = 'rgba(255,240,220,0.12)'; g.beginPath(); g.arc(W / 2, 270, 170, 0, 7); g.fill(); sprite(g, at(i < 0 ? n : i, Math.floor(t * 2) % 5 === 4 ? 2 : 0, FIRST[sp][t % 6 < 3 ? 0 : 1]), W / 2, 400, s); rain(g, t, 50, 0.2); },
         lines: [{ text }] })),
       { music: 'opening', draw(g, t){ sky(g, ['#2c3561', '#5a4a7a', '#8a6a8a']); bokeh(g, t, ['#ffd27a', '#ffb3c6']); Sc.portrait(g, 480, 250, 1.1, 'determined', t); rain(g, t, Math.max(0, 80 - t * 20), 0.25); },
         lines: [{ who: name, text: 'Okay. Okay. Don\u2019t worry, little ones.' }, { who: name, text: 'You\u2019re coming home with me.' }, { who: name, text: 'And not just you. Every little animal who needs help, anywhere...' }, { who: name, text: 'I\u2019m going to make a zoo. A real home, for all of you.', big: true }] },
@@ -199,7 +200,7 @@
           hills(g, 330, '#9ed98c', 18, 0.5); hills(g, 380, '#7cc36a', 14, 2);
           // the little house on the hill
           g.save(); g.translate(640, 300); g.fillStyle = '#fbe7c6'; g.fillRect(0, 0, 90, 60); g.fillStyle = '#e36d6d'; g.beginPath(); g.moveTo(-12, 2); g.lineTo(45, -38); g.lineTo(102, 2); g.fill(); g.fillStyle = '#a8683f'; g.fillRect(36, 26, 18, 34); g.fillStyle = '#bfe7ff'; g.fillRect(10, 16, 16, 14); g.fillRect(64, 16, 16, 14); g.restore();
-          for (let i = 0; i < 5; i++) sprite(g, at(i, 0), 220 + i * 130, 410 - Math.abs(Math.sin(t * 3 + i)) * 26, 100);
+          for (let i = 0; i < 5; i++) sprite(g, at(i, 0, home[i]), 220 + i * 130, 410 - Math.abs(Math.sin(t * 3 + i)) * 26, 100);
           sparkles(g, t, W / 2, 200, 40, 360);
           const k = Math.min(1, Math.max(0, (t - 1) / 1.2));
           g.save(); g.globalAlpha = k; g.translate(W / 2, 140); g.scale(0.9 + 0.1 * k, 0.9 + 0.1 * k);
@@ -214,28 +215,28 @@
 
   // ---------- growing up ----------
   Sc.grow = function (e){
-    const from = A.look(e.genes, e.stage - 1, 0, false, 720), to = A.look(e.genes, e.stage, 0, false, 720), fw = whiteOf(from), tw = whiteOf(to);
+    const from = A.look(e.genes, e.stage - 1, 0, false, 720, 'surprised'), to = A.look(e.genes, e.stage, 0, false, 720, 'proud'), after = A.look(e.genes, e.stage, 0, false, 720, e.stage === 1 ? 'embarrassed' : 'joyful'), fw = whiteOf(from), tw = whiteOf(to);
     const who = e.name || 'Your baby';
-    return [{ music: 'fanfare', draw(g, t){
+    return [{ music: 'fanfare', draw(g, t, s, l = 0){
       const bg = g.createRadialGradient(W / 2, 260, 20, W / 2, 260, 520); bg.addColorStop(0, '#5b3a7a'); bg.addColorStop(1, '#1b1630'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
       sparkles(g, t, W / 2, 250, 50, 330, '#ffe9a8');
       const flip = t < 3.6 ? Math.floor(t * (2 + t * 2.2)) % 2 : 2;
       if (t < 0.8) sprite(g, from, W / 2, 400, 300);
       else if (flip < 2) sprite(g, flip ? tw : fw, W / 2, 400, 300);
-      else { sprite(g, to, W / 2, 400, 300 + Math.max(0, 1 - (t - 3.6) * 3) * 30); if (t < 4.2){ g.fillStyle = 'rgba(255,255,255,' + (1 - (t - 3.6) / 0.6) + ')'; g.fillRect(0, 0, W, H); } }
+      else { sprite(g, l > 2 ? after : to, W / 2, 400, 300 + Math.max(0, 1 - (t - 3.6) * 3) * 30); if (t < 4.2){ g.fillStyle = 'rgba(255,255,255,' + (1 - (t - 3.6) / 0.6) + ')'; g.fillRect(0, 0, W, H); } }
     }, lines: [{ text: 'Huh? ' + who + ' is...' }, { text: who + ' is growing up!', big: true },
       { text: who + ' became a ' + e.to + '!' }, { text: e.stage === 1 ? 'It\u2019s going through a bit of a phase. Teens are moody: extra playtime helps.' : (e.genes.build && A && root.ZooLiving ? root.ZooLiving.BY_BUILD[e.genes.build].note + ' ' : '') + 'All grown up, and grown-ups can pair up in a love nest.' }] }];
   };
 
   // ---------- hatching ----------
   Sc.hatch = function (e){
-    const baby = A.look(e.genes, 0, 0, false, 640), egg = A.egg(e.genes);
-    return [{ music: 'fanfare', draw(g, t){
+    const faces = ['surprised', 'curious', 'giggle', 'love'].map(m => () => A.look(e.genes, 0, 0, false, 640, m)), egg = A.egg(e.genes);
+    return [{ music: 'fanfare', draw(g, t, s, l = 0){
       sky(g, ['#ffe5ec', '#ffd6e0', '#fff1d6']); sparkles(g, t, W / 2, 250, 30, 320, '#ffffff');
       g.fillStyle = '#a36b3f'; g.beginPath(); g.ellipse(W / 2, 400, 200, 50, 0, 0, 7); g.fill(); g.fillStyle = '#c98a52'; g.beginPath(); g.ellipse(W / 2, 390, 180, 36, 0, 0, 7); g.fill();
       if (t < 3){ const wob = Math.sin(t * (6 + t * 6)) * (0.05 + t * 0.05); g.save(); g.translate(W / 2, 400); g.rotate(wob); g.imageSmoothingEnabled = false; g.drawImage(egg, -96, -200, 192, 192); g.restore();
         if (t > 1.6){ g.strokeStyle = '#5b4a3a'; g.lineWidth = 4; g.beginPath(); g.moveTo(W / 2 - 40, 280); g.lineTo(W / 2 - 15, 300); g.lineTo(W / 2 + 5, 280); g.lineTo(W / 2 + 30, 300); g.stroke(); } }
-      else { sprite(g, baby, W / 2, 410, 260 + Math.max(0, 1 - (t - 3) * 3) * 40); if (t < 3.5){ g.fillStyle = 'rgba(255,255,255,' + (1 - (t - 3) / 0.5) + ')'; g.fillRect(0, 0, W, H); } }
+      else { sprite(g, faces[l < 2 ? 0 : t < 6 ? 1 : l < 3 ? 2 : 3](), W / 2, 410, 260 + Math.max(0, 1 - (t - 3) * 3) * 40); if (t < 3.5){ g.fillStyle = 'rgba(255,255,255,' + (1 - (t - 3) / 0.5) + ')'; g.fillRect(0, 0, W, H); } }
     }, lines: [{ text: 'The egg in the nest is wobbling...' }, { text: 'Crack!', big: true }, { text: 'Say hello to a brand new baby: a ' + e.kind.toLowerCase() + '!' }, { text: 'Give it a name when you say hello.' }] }];
   };
 
@@ -251,7 +252,7 @@
 
   // ---------- goodbye ----------
   Sc.farewell = function (e){
-    const img = A.look(e.genes, e.stage || 0, 0, false, 480);
+    const img = A.look(e.genes, e.stage || 0, 0, false, 480, 'calm');
     return [{ music: 'farewell', draw(g, t){
       sky(g, ['#3d3a6a', '#7a6a9a', '#e8b4bc']);
       const cols = ['#ff8fa3', '#ffd166', '#fff3b0', '#b9fbc0', '#8ecae6', '#c3b8ff'];

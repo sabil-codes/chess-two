@@ -173,7 +173,7 @@
       clockT = t;
       for (const a of S().animals){
         const p = pets.get(a.id); if (!p || p.where !== C.view() || p.held) continue; // held: the monkey's side story has it (zoo/monkey-view.js)
-        const slow = Z.mood(a) === 'wilting' || a.sick ? 0.4 : 1;
+        const slow = Z.mood(a) === 'wilting' || a.sick ? 0.4 : root.ZooFeel ? root.ZooFeel.slow(a) : 1; // feelings: the sad ones trail along
         if (C.open() === 'pet:' + a.id && !(p.act && p.act.t0 != null)){ p.path = null; p.act = null; p.wait = 1; p.going = false; continue; } // being looked at
         const act = p.act, sleepy = asleep(a, p, t);
         if (act && act.uid && !thingsHere().some(q => q.uid === act.uid)){ stop(p); continue; } // it was put away
