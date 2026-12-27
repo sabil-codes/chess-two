@@ -117,7 +117,7 @@ test('the page files parse, register the six games, and follow the sound rules',
   vm.createContext(self);
   for (const f of FILES){ const code = fs.readFileSync(path.join(DIR, f), 'utf8'); new vm.Script(code, { filename: f }); if (f === 'mini.js'){ vm.runInContext(code, self); const add = self.ZooMini.add; self.ZooMini.add = (id, d) => { added[id] = d; add(id, d); }; } else vm.runInContext(code, self); assert.doesNotMatch(code, /createOscillator|AudioContext|https?:\/\//, f + ': sounds come from music.js, nothing from outside'); }
   assert.deepEqual(Object.keys(added).sort(), GAMES.slice().sort());
-  for (const [id, d] of Object.entries(added)){ assert.equal(d.tune, 'mini-' + id); assert.equal(typeof d.make, 'function'); assert.ok(d.blurb.length <= 40, 'fits one line on a phone: ' + d.blurb); }
+  for (const [id, d] of Object.entries(added)){ if (id === 'lullaby') assert.match(d.tune(1), /^mini-lullaby$/); else assert.equal(d.tune, 'mini-' + id); for (const n of [1, 5, 14, 99]){ assert.ok(d.news(n).length > 5 && d.news(n).length < 100, id + ': ' + d.news(n)); assert.equal(d.goals(n).length, 3); } assert.equal(typeof d.make, 'function'); assert.ok(d.blurb.length <= 40, 'fits one line on a phone: ' + d.blurb); }
   // the lullaby's stars: from its own melody when there is no tune, from the tune's notes when there is
   const own = self.ZooMini.lullabyChart(undefined); assert.ok(own.notes.length >= 14);
   const tune = self.ZooMini.lullabyChart({ bpm: 60, parts: [{ chords: ['C', 'F'], mel: 'C4 _ E4 _ G4 _ C5 _ | A4 A4 - - F4 _ _ _' }] });
@@ -125,4 +125,14 @@ test('the page files parse, register the six games, and follow the sound rules',
   const heard = self.ZooMini.lullabyChart(null, { length: 10, gap: 2, tune: [0, 1, 2, 4, 6, 8].map(t => ({ t, note: 'E4' })) }); assert.equal(heard.period, 12); assert.equal(heard.notes.length, 6); assert.equal(heard.notes[3].t, 4);
   for (const broken of [null, {}, { bpm: 0, parts: [] }, { bpm: 80, parts: [{}] }, { bpm: 80, parts: 'x' }]) assert.equal(self.ZooMini.lullabyChart(broken).notes.length, own.notes.length);
   for (const c of [own, tune]) for (let i = 1; i < c.notes.length; i++) assert.ok(c.notes[i].t - c.notes[i - 1].t >= 0.6, 'never two at once');
+});
+
+test('levels, stars and best scores: kept, never lowered, never skipped, and never worth a heart', () => {
+  const s = Z.newState(T0, 'H'); full(s); let t = T0; const end = (o, game = 'bath') => { const a = Z.act(s, { type: 'mini-start', game, id: s.animals[0].id }, t); t += 60 * SEC; const r = Z.act(s, { type: 'mini-end', round: a.round, ...o }, t); assert.ok(r.ok, r.error); return r; }, p = () => Z.playOf(s, 'bath');
+  assert.deepEqual(p(), { lv: 1, stars: [], best: [] }); const lost = end({ level: 1, stars: 0, score: 120 }); assert.equal(p().lv, 1); assert.equal(lost.bonus, M.hearts, 'a lost round pays the same'); assert.equal(end({ level: 1, stars: 2, score: 500 }).opened, true); assert.deepEqual(p(), { lv: 2, stars: [2], best: [500] });
+  const worse = end({ level: 1, stars: 1, score: 90 }); assert.equal(worse.record, false); assert.equal(worse.best, 500); assert.deepEqual(p(), { lv: 2, stars: [2], best: [500] }); assert.equal(end({ level: 1, stars: 3, score: 700 }).record, true); assert.deepEqual(p(), { lv: 2, stars: [3], best: [700] }); assert.equal(Z.playOf(s, 'hide').lv, 1, 'each game its own');
+  for (const bad of [{ level: 3 }, { level: 0 }, { level: '2' }, { level: 2.5 }, { level: 2, stars: 4 }, { level: 2, stars: -1 }, { level: 2, stars: 3, score: -5 }, { level: 2, stars: 3, score: 1e9 }, { level: [2] }, { level: 2, stars: NaN }]) end({ stars: 3, score: 10, ...bad }); assert.deepEqual(p(), { lv: 2, stars: [3], best: [700] });
+  assert.ok(Z.act(s, { type: 'mini-gentle', on: true }, t).ok); assert.equal(s.play.gentle, true); for (const on of [1, 'yes', null, undefined]) assert.equal(Z.act(s, { type: 'mini-gentle', on }, t).ok, false); assert.equal(s.play.gentle, true);
+  for (let i = 2; i <= 101; i++) end({ level: Math.min(i, 99), stars: 1, score: i }); assert.equal(p().lv, 99); assert.equal(p().stars.length, 99);
+  for (const play of [undefined, null, 5, 'x', {}]){ const o = Z.newState(T0, 'H'); o.play = play; Z.upgrade(o); assert.deepEqual(o.play, { gentle: false, games: {} }); } const seen = Z.visitView(s); assert.equal(seen.play && Object.keys(seen.play.games).length || 0, 0, 'a visitor does not see them');
 });

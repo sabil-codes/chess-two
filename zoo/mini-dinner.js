@@ -11,7 +11,7 @@
   const OPEN = [['berries', 1], ['fish', 1], ['fruit', 2], ['tea', 3], ['soup', 5], ['honey', 7], ['cake', 9]];
   const HELP = {
     ring: ['One more ring', 'Cook another thing at once.', 'pan'], window: ['Lower the flame', 'The golden moment lasts half as long again.', 'flame'], quick: ['A bigger fire', 'Everything cooks a quarter faster.', 'flame'], tray: ['A longer tray', 'Carry two more things.', 'trayicon'],
-    calm: ['Lavender on the counter', 'Guests wait a quarter longer.', 'flowers'], tips: ['Polished spoons', 'Tips are doubled.', 'ringgold'], wash: ['A second chance', 'The next three burnt things pay half.', 'sponge'], bread: ['Bread while you wait', 'Tap a guest with nothing for them: they wait longer. Once each.', 'bread'],
+    calm: ['Lavender on the counter', 'Guests wait a quarter longer.', 'flowers'], tips: ['Polished spoons', 'Tips are doubled.', 'ringgold'], wash: ['A second chance', 'The next three burnt things pay half.', 'sponge'], bread: ['Bread while you wait', 'Tap a guest empty-handed to calm them, once each.', 'bread'],
   };
   const NAT = { greedy: { more: 1, wait: 1 }, sleepy: { wait: 1.35 }, showoff: { wait: 0.75, tip: 2 }, shy: { wait: 1.1, tip: 1.2 }, brave: { wait: 0.95 }, clingy: { wait: 0.9, tip: 1.3 } };
   function plan(level){
@@ -94,7 +94,7 @@
       const h = more.find(d => DISH[d].cook); if (h && rings.some((r, i) => !r && i < S.rings)) return mid(R.items.find(b => b.d === h)); const c = more.find(d => !DISH[d].cook); if (c && tray.length < S.tray) return mid(R.items.find(b => b.d === c)); if (tray.length >= S.tray && have.length && !want.some(o => o.q.need.some(w => !w.ok && tray.some(x => x.d === w.d)))) return mid(R.bin); return null;
     }
     return {
-      resize, taps: () => true, look: () => ({ money, marks, cross, served, left: money + '/' + marks }),
+      resize, taps: () => true, look: () => ({ state, money, marks, cross, served, left: money + '/' + marks }),
       aid(){ if (api.t < lazy) return null; const p = bot(); if (p) lazy = api.t + (Mi.pace || 0.42); return p; },
       down(x, y){ focus = -1; tap(x, y); },
       key(c){ const l = spots(); if (!l.length) return; if (c === ' ' || c === 'Enter'){ if (focus >= 0 && l[focus]) l[focus].f(); return; } if (focus < 0 || !l[focus]){ focus = state === 'pick' ? 0 : 3 + S.rings; return; } const [a, b] = mid(l[focus].b), d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[c]; let best = -1, bd = 1e9; l.forEach((q, i) => { if (i === focus) return; const [x, y] = mid(q.b), along = (x - a) * d[0] + (y - b) * d[1], off = Math.abs((x - a) * d[1]) + Math.abs((y - b) * d[0]); if (along > 4 && along + off * 2 < bd){ bd = along + off * 2; best = i; } }); if (best >= 0) focus = best; },
