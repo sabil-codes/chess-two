@@ -39,7 +39,7 @@
       let wx = 1 + (s > 0 ? cheek * Math.sin(Math.min(PI, a)) * Math.abs(c) * 1.4 : top * s * -1 * Math.abs(c));
       if (o.spikes) for (const f of o.spikes){
         let d = (a - f.a) % TAU; if (d < 0) d += TAU; const len = ((f.b - f.a) % TAU + TAU) % TAU || TAU; if (d >= len) continue;
-        const u = d / len * f.n, v = u - Math.floor(u), edge = f.even ? 1 : 0.55 + 0.45 * Math.sin((Math.floor(u) + 0.5) / f.n * PI), at = f.lean < 0 ? 0.28 : 0.72;
+        const u = d / len * f.n, v = u - Math.floor(u), edge = f.even ? 1 : 0.55 + 0.45 * Math.sin((Math.floor(u) + 0.5) / f.n * PI), at = f.lean === 0 ? 0.5 : f.lean < 0 ? 0.28 : 0.72;
         const w = v < at ? v / at : (1 - v) / (1 - at); k += f.amp * edge * (1 - Math.cos(w * PI * 0.86)) * 0.53; // round tips: fur, not thorns
       }
       const x = cx + c * rx * k * wx, y = cy + s * ry * k; i ? p.lineTo(x, y) : p.moveTo(x, y);

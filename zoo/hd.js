@@ -263,7 +263,7 @@
       if (same) H.union(g, [...outer, p], C.fur, at); else { if (outer.length) H.union(g, outer, L, at); H.fill(g, p, C.fur, at); }
       coatOnBody(g, p, b, genes, C, st, false);
       if (genes.sp === 'redpanda' || (mark === 'mask' && genes.ears !== 'none')) H.inside(g, p, () => H.fill(g, H.blob(b.x, b.y + 1, b.rx * 0.8, b.ry * 0.95), C.belly, at, { line: false }));
-      if (ex === 'pouch' && st) pouch(b.x, b.y + b.ry * 0.3, b.rx * 0.5);
+      if (ex === 'pouch' && st) pouch(b.x, b.y + b.ry * (st === 2 ? 0.5 : 0.3), b.rx * 0.46);
       for (const s of [-1, 1]) foot(g, b.x + s * fx * (st === 1 ? 1.12 : 1), fy, frx * (ex === 'pouch' ? 1.25 : 1), fry, C, genes, { t: ft, pad: st !== 1 && mark !== 'wool' && ex !== 'claws' && ex !== 'diggers' });
       if (holds){ for (const s of [-1, 1]) H.arm(g, [[b.x + s * b.rx * 0.66, y0], [b.x + s * b.rx * 0.86, y0 + al * 0.6], [b.x + s * 4.4, y0 + al * 0.62]], aw * 1.1, aw * 0.95, L, at); leaf(b.x, y0 + al * 0.45, 5.4); for (const s of [-1, 1]) H.ball(g, b.x + s * 3.6, y0 + al * 0.66, aw * 0.5, aw * 0.46, L); return; }
       for (const s of arms){
@@ -322,7 +322,7 @@
       if (R.wader || R.neck){ // a tucked round body on one leg
         const p = H.poly([[b.x - b.rx * 1.25, b.y - b.ry * 0.1, st === 2 ? 1 : 0], [b.x - b.rx * 0.6, b.y - b.ry * 0.95], [b.x + b.rx * 0.4, b.y - b.ry * 1.05], [b.x + b.rx * 1.1, b.y - b.ry * 0.1], [b.x + b.rx * 0.5, b.y + b.ry * 1.05], [b.x - b.rx * 0.6, b.y + b.ry * 0.9]], true); H.fill(g, p, C.fur, { x: b.x, y: b.y, r: b.rx }); coatOnBody(g, p, b, genes, C, st, true);
         for (let i = 0; i < 3; i++){ const y = b.y - b.ry * 0.25 + i * b.ry * 0.3; H.fill(g, H.poly([[b.x + b.rx * (0.4 - i * 0.1), y - b.ry * 0.25], [b.x + b.rx * 0.3, y + b.ry * 0.3], [b.x - b.rx * (0.7 - i * 0.08), y + b.ry * 0.36], [b.x - b.rx * (1.0 - i * 0.16), y + b.ry * 0.1], [b.x - b.rx * 0.3, y - b.ry * 0.34]], true), i === 2 ? C.gill : C.fur, { x: b.x, y, r: b.rx * 0.9 }, { lw: 0.9, line: C.fur.shade }); }
-        const nx = b.x + b.rx * 0.74, ny = b.y - b.ry * 0.2, w = R.neck; if (st) H.tube(g, [[nx - 2, ny + 3], [nx + 13, ny - 6], [nx - 11, mix(ny, h.y, 0.62)], [h.x - 1, h.y + 2]], w, C.fur, { fade: 0.3 }); else H.tube(g, [[b.x, b.y], [h.x, h.y]], w * 2.2, C.fur); return;
+        const nx = b.x + b.rx * 0.74, ny = b.y - b.ry * 0.2, w = R.neck; if (st) H.tube(g, [[nx - 2, ny + 3], [nx + 13, ny - 6], [nx - 11, mix(ny, h.y, 0.62)], [h.x - 1, h.y + 2]], w, C.fur, { fade: 0.3 }); return;
       }
       const p = bodyPath(b, { cheek: 0.14 }); H.fill(g, p, C.fur, { x: b.x, y: b.y, r: b.ry }); coatOnBody(g, p, b, genes, C, st, false);
       if (mark === 'face') H.inside(g, p, () => { for (let r = 0; r < 4; r++) for (let i = -2; i <= 2; i++) line(g, C.fur.lit, 1, q => { const X = b.x + (i + (r % 2) * 0.5) * b.rx * 0.26, Y = b.y - b.ry * 0.18 + r * b.ry * 0.24; q.moveTo(X - 1.7, Y); q.quadraticCurveTo(X, Y + 2.4, X + 1.7, Y); }); });
@@ -387,8 +387,8 @@
       H.union(g, baby ? [lock(x - r * 0.2, r * 1.5, r * 1.5, r * 0.42), lock(x + r * 0.2, r * 0.9, r * 1.6, r * 0.42)] : [lock(x - r * 0.55, r * 1.25, r * 1.7, r * 0.42), lock(x, r * 1.0, r * 2.0, r * 0.42), lock(x - r * 0.75, r * 0.85, -r * 0.95, r * 0.32)], C.fur, { x, y: y + h.ry * 0.7, r: h.rx * 1.2 });
     }
     function mane(x, y, rx, ry){
-      const n = [12, 10, 15][st], k = [1.12, 1.2, 1.46][st], a = [0.1, 0.18, 0.13][st], q = k * ry / rx * 1.04; H.fill(g, H.blob(x, y + ry * (st === 2 ? 0.1 : 0), rx * k, rx * q, { spikes: [{ a: 0, b: TAU, n, amp: a, even: 1, lean: 1 }] }), C.dark, { x, y, r: rx * k });
-      if (st === 2) H.fill(g, H.blob(x, y + ry * 0.06, rx * 1.26, ry * 1.28, { spikes: [{ a: 0.2, b: TAU + 0.2, n: 14, amp: 0.13, even: 1, lean: 1 }] }), { ...C.dark, hi: C.dark.hi, lit: C.dark.hi, base: C.dark.lit, dim: C.dark.lit, shade: C.dark.base }, { x, y, r: rx * 1.3 }, { line: false });
+      const n = [12, 10, 15][st], k = [1.12, 1.2, 1.46][st], a = [0.1, 0.18, 0.13][st], q = k * ry / rx * 1.04; H.fill(g, H.blob(x, y + ry * (st === 2 ? 0.1 : 0), rx * k, rx * q, { spikes: [{ a: 0, b: TAU, n, amp: a, even: 1, lean: st === 1 ? 1 : 0 }] }), { ...C.dark, shade: C.dark.dim, dim: C.dark.base, base: C.dark.lit }, { x, y, r: rx * k });
+      if (st === 2) H.fill(g, H.blob(x, y + ry * 0.06, rx * 1.26, ry * 1.28, { spikes: [{ a: 0.2, b: TAU + 0.2, n: 13, amp: 0.12, even: 1, lean: 0 }] }), { ...C.dark, lit: C.dark.hi, base: C.dark.hi, dim: C.dark.lit, shade: C.dark.lit }, { x, y, r: rx * 1.3 }, { line: false });
     }
     function sparkle(kind, f){ const c = { golden: '#fff6c8', starry: '#dfe6ff', pastel: '#ffffff', twotone: '#fff0f7' }[kind] || '#fff', at = f ? [[14, 30, 3.6], [84, 52, 2.6], [70, 12, 2]] : [[82, 26, 3.6], [16, 54, 2.6], [30, 12, 2]]; for (const [x, y, r] of at){ H.glow(g, x, y, r * 1.6, r * 1.6, [48, 100, 92], 0.6); g.fillStyle = c; g.fill(H.star(x, y, r, 0.24, 4)); } }
   }
@@ -403,7 +403,7 @@
   function curl(g, genes, st, o){
     const C = H.palette(genes, o.wilt), c = classOf(genes);
     if (/bird|whale|seal|frog|low/.test(c)) return paint(g, genes, st, Object.assign({}, o, { pose: 'front', mood: 'asleep' }));
-    const k = [0.92, 0.94, 1.08][st], R = rigOf(genes, st, 'front'), rx = [20, 16.5, 19][st], ry = rx * 0.86, b = { x: 42, y: 78, rx: 28 * k, ry: 14.5 * k }, h = { x: 65, y: 93 - ry * 0.98, rx, ry, turn: 0 };
+    const k = [0.92, 0.94, 1.08][st], R = rigOf(genes, st, 'front'), maned = genes.extra === 'mane' && st === 2, rx = maned ? 15 : [20, 16.5, 19][st], ry = rx * 0.86, b = { x: 42, y: 78, rx: 28 * k, ry: 14.5 * k }, h = { x: maned ? 68 : 65, y: 93 - ry * (maned ? 1.42 : 0.98), rx, ry, turn: 0 };
     const wool = /wool|fleece/.test(genes.mark), p = H.blob(b.x, b.y, b.rx, b.ry, wool ? { spikes: [{ a: 0, b: TAU, n: 15, amp: 0.1, even: 1, lean: 1 }] } : {});
     g.save(); g.translate(50, 93); const tall = { huge: 0.8, long: 0.8, spear: 0.9, big: 0.86 }[genes.ears] || 1; g.scale(tall, tall); g.translate(-50, -93);
     H.fill(g, p, C.fur, { x: b.x, y: b.y - 2, r: b.rx }); coatOnBody(g, p, b, genes, C, st, true);
