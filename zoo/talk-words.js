@@ -64,7 +64,7 @@
     grumpy: { word: 'grumpy', mood: 'sad',
       any: ['I am in a mood. It will pass. Probably after a game.', 'Everything is annoying today. Not you. Everything else.'], baby: ['Hmph!', 'No. Yes. Hug.'],
       shy: 'I am having a grumble. A very quiet one.', greedy: 'I am grumpy. It could be growing. It could be lunch.', sleepy: 'Somebody woke me up. It was me. I am still cross.',
-      showoff: 'Nobody understands my art. The art is jumping.', clingy: 'I want to be left in peace. With you. Right here.', brave: 'I am cross with a butterfly. We will work it out.' },
+      showoff: 'My art is ahead of its time. The art is jumping.', clingy: 'I want to be left in peace. With you. Right here.', brave: 'I am cross with a butterfly. We will work it out.' },
     poorly: { word: 'poorly', mood: 'sick',
       any: ['I do not feel so well. Some medicine might help.', 'I am a bit wobbly today. Will you look after me?'], baby: ['Not feel good.', 'Achoo. Help?'],
       shy: 'I feel a bit poorly. I did not want to make a fuss.', greedy: 'I left half my lunch. I think I need the medicine.', sleepy: 'I am tired, but not the good kind.',

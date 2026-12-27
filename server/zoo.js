@@ -26,11 +26,11 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
+const { createBrain } = require('./zoo-brain.js'); // talk: a small language model on this machine, when there is one
 const { tx } = require('./db.js');
 const { csp } = require('./assets.js');
 const zlib = require('node:zlib');
 const Z = require('../zoo/sim.js');
-const { createBrain } = require('./zoo-brain.js'); // talk: a small language model on this machine, when there is one
 const Home = require('../zoo/home.js'); // polish: the icon and the manifest for a home screen
 
 const DIR = path.join(__dirname, '..', 'zoo');
