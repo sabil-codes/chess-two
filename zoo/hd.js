@@ -121,9 +121,6 @@
         case 'none': if (genes.extra === 'shell') spots(g, [[X(-0.6), Y(-0.55), 1.1], [X(0.1), Y(-0.8), 1.2], [X(0.6), Y(-0.6), 0.8]], C.fur.shade, rx * 0.09); if (genes.tail === 'flipper') P(X(0), Y(0.6), rx * 0.66, ry * 0.5, C.belly); if (genes.body === 'whale') H.glow(g, X(0), Y(0.9), rx * 0.9, ry * 0.6, C.belly.c, 0.9, 0.4); break;
         case 'spots': case 'stars': case 'hearts': case 'stripes': pattern(g, genes.mark, x, y - ry * 0.5, rx * 0.9, ry * 0.4, C, 0.7); break;
       }
-      // the light on top and the shadow under the chin, over everything
-      H.glow(g, x - rx * 0.36, y - ry * 0.62, rx * 0.62, ry * 0.42, [48, 100, 97], C.fur.c[2] > 80 ? 0.5 : 0.24);
-      H.glow(g, x + rx * 0.2, y + ry * 1.08, rx * 1.05, ry * 0.4, [285, 40, 30], 0.13);
       if (genes.morph === 'starry') night(g, x, y, rx, ry, 9);
       if (genes.morph === 'golden') sheen(g, x, y, rx, ry);
       if (genes.build === 'glossy' && st === 2) shine(g, x, y, rx, ry);
@@ -161,8 +158,6 @@
         case 'speckle': spots(g, [[x - rx * 0.6, y - ry * 0.2, 1.2], [x - rx * 0.34, y - ry * 0.54, 0.8], [x - rx * 0.1, y - ry * 0.26, 1], [x - rx * 0.82, y - ry * 0.02, 0.7], [x - rx * 0.42, y - ry * 0.06, 0.6], [x + rx * 0.1, y - ry * 0.7, 0.8]], C.dark.lit, 1.7); break;
         case 'spots': case 'stars': case 'hearts': case 'stripes': pattern(g, genes.mark, x, y - (turned ? ry * 0.15 : 0), rx * 0.95, ry * 0.8, C); break;
       }
-      H.glow(g, x - rx * 0.4, y - ry * 0.6, rx * 0.5, ry * 0.4, [48, 100, 97], C.fur.c[2] > 80 ? 0.4 : 0.16);
-      H.glow(g, x + rx * 0.25, y + ry * 1.05, rx * 1.1, ry * 0.5, [285, 40, 30], 0.14);
       if (genes.morph === 'starry') night(g, x, y, rx, ry, 11);
       if (genes.morph === 'golden') sheen(g, x, y, rx, ry);
       if (genes.build === 'glossy' && st === 2) shine(g, x, y, rx, ry);
@@ -207,7 +202,7 @@
     if (R.striped) for (const u of [0.5, 0.7]) line(g, C.dark.base, w * 0.24, z => { const X = mix(x0, x1, u) + q.bend * 0.7, Y = mix(y0, y1, u); z.moveTo(X - w * 0.34, Y); z.lineTo(X + w * 0.34, Y + 0.6); });
     if (R.st === 1 && R.leg > 16 && !far){ const X = (x0 + x1) / 2 + q.bend * 0.5, Y = mix(y0, y1, 0.6); line(g, t.shade, 0.8, z => { z.moveTo(X - w * 0.34, Y); z.quadraticCurveTo(X, Y + 1.5, X + w * 0.34, Y); }); } // knobbly knees
     if (R.hoof){ const p = H.poly([[x1 - w * 0.58, y1 - w * 0.62], [x1 + w * 0.58, y1 - w * 0.62], [x1 + w * 0.76, y1 + 1.4], [x1 - w * 0.66, y1 + 1.4]]); H.fill(g, p, C.hoof, { x: x1, y: y1 - w * 0.2, r: w }); }
-    else if (R.c === 'heavy'){ for (const k of [-0.3, 0.05, 0.4]) H.ball(g, x1 + k * w, y1 + 0.1, w * 0.15, 1.3, C.ivory, { line: false }); }
+    else if (R.c === 'heavy')g.onSkin(() => { for (const k of [-0.3, 0.05, 0.4]) H.ball(g, x1 + k * w, y1 - 0.6, w * 0.15, 1.6, C.ivory, { line: false }); });
     else { const f = R.footTone || t, a = R.st === 1 ? 1.25 : 1; H.ball(g, x1 + w * 0.2, y1 - 0.4, w * 0.76 * a, w * 0.46, f); for (const k of [0.25, 0.62]) line(g, f.line, 0.65, z => { z.moveTo(x1 + w * k * a, y1 + w * 0.02); z.lineTo(x1 + w * (k + 0.05) * a, y1 + w * 0.26); }); }
   }
 
@@ -239,17 +234,18 @@
     if (layer === 'all' || layer === 'body'){
       if (plan === 'teddy') teddy(); else if (plan === 'cat') cat(); else if (plan === 'quad' || plan === 'low') quad(); else if (plan === 'bird') bird(); else if (plan === 'whale') whale(); else if (plan === 'seal') seal(); else frog();
       if (root.ZooHDWear && genes.wear) root.ZooHDWear.neck(g, genes, R, C);
+      if (plan !== 'whale') g.drop(H.oval(h.x - h.turn, h.y + 2.4, h.rx * 0.98, h.ry * 0.99)); // the shade under the chin
     }
     // ----- head
     if (layer === 'all' || layer === 'head'){
       if (layer === 'head') g.save();
-      head(); g.restoreHead && g.restoreHead(); if (layer === 'head') g.restore();
+      head(); if (layer === 'head') g.restore();
     }
     g.restore();
     return R;
 
     function leaf(x, y, r){ const p = H.poly([[x - r * 0.5, y + r * 0.6], [x - r * 0.75, y - r * 0.3], [x, y - r * 1.5, 1], [x + r * 0.75, y - r * 0.3], [x + r * 0.5, y + r * 0.6]], true); H.fill(g, p, C.leaf, { x, y, r }); line(g, C.leaf.line, 0.6, q => { q.moveTo(x, y + r * 0.9); q.lineTo(x, y - r * 0.9); }); }
-    function pouch(x, y, w){ const p = H.poly([[x - w, y - w * 0.18], [x, y + w * 0.12], [x + w, y - w * 0.18], [x + w * 0.8, y + w * 0.85], [x - w * 0.8, y + w * 0.85]], true); H.fill(g, p, C.belly, { x, y: y + w * 0.3, r: w }, { lw: 1 }); line(g, C.pink.base, 1.5, q => { q.moveTo(x - w * 0.7, y - w * 0.02); q.quadraticCurveTo(x, y + w * 0.2, x + w * 0.7, y - w * 0.02); }); }
+function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [x + w * 0.95, y + w * 1.15], [x - w * 0.95, y + w * 1.15]], true); H.fill(g, p, C.belly, { x, y: y + w * 0.2, r: w * 1.3 }, { line: C.belly.shade }); }
     function chest(x, y, w){ // a soft bib
       if (st === 0 || wool || /tux/.test(mark)) return; const t = /belly|tiger|bandit|mask|face|cheeks/.test(mark) && C.belly.c[2] > 40 ? C.belly : C.fur; const p = H.poly([[x - w, y - w * 0.55], [x - w * 0.95, y + w * 0.35], [x - w * 0.5, y + w * 0.62, 1], [x - w * 0.42, y + w * 0.6], [x, y + w * 1.15, 1], [x + w * 0.42, y + w * 0.6], [x + w * 0.5, y + w * 0.62, 1], [x + w * 0.95, y + w * 0.35], [x + w, y - w * 0.55]], true); H.fill(g, p, t, { x, y, r: w * 1.2 }, { line: false, flat: 1 }); line(g, t.shade, 0.6, q => { q.moveTo(x - w * 0.45, y + w * 0.6); q.quadraticCurveTo(x - w * 0.2, y + w * 0.95, x, y + w * 1.05); q.quadraticCurveTo(x + w * 0.2, y + w * 0.95, x + w * 0.45, y + w * 0.6); });
     }
@@ -263,7 +259,7 @@
       if (same) H.union(g, [...outer, p], C.fur, at); else { if (outer.length) H.union(g, outer, L, at); H.fill(g, p, C.fur, at); }
       coatOnBody(g, p, b, genes, C, st, false);
       if (genes.sp === 'redpanda' || (mark === 'mask' && genes.ears !== 'none')) H.inside(g, p, () => H.fill(g, H.blob(b.x, b.y + 1, b.rx * 0.8, b.ry * 0.95), C.belly, at, { line: false }));
-      if (ex === 'pouch' && st) pouch(b.x, b.y + b.ry * (st === 2 ? 0.5 : 0.3), b.rx * 0.46);
+      if (ex === 'pouch' && st) pouch(b.x, b.y + b.ry * (st === 2 ? 0.2 : 0.02), b.rx * 0.5);
       for (const s of [-1, 1]) foot(g, b.x + s * fx * (st === 1 ? 1.12 : 1), fy, frx * (ex === 'pouch' ? 1.25 : 1), fry, C, genes, { t: ft, pad: st !== 1 && mark !== 'wool' && ex !== 'claws' && ex !== 'diggers' });
       if (holds){ for (const s of [-1, 1]) H.arm(g, [[b.x + s * b.rx * 0.66, y0], [b.x + s * b.rx * 0.86, y0 + al * 0.6], [b.x + s * 4.4, y0 + al * 0.62]], aw * 1.1, aw * 0.95, L, at); leaf(b.x, y0 + al * 0.45, 5.4); for (const s of [-1, 1]) H.ball(g, b.x + s * 3.6, y0 + al * 0.66, aw * 0.5, aw * 0.46, L); return; }
       for (const s of arms){
@@ -278,7 +274,7 @@
       for (const s of [-1, 1]){ H.ball(g, b.x + s * hx, hy, hrx, hry, L); H.ball(g, b.x + s * (hx + 2.4), 90, hrx * (rabbit ? 0.92 : 0.7), 3.6, ft); }
       const p = bodyPath(b, { cheek: 0.05 }); H.fill(g, p, C.fur, { x: b.x, y: b.y, r: b.ry }); coatOnBody(g, p, b, genes, C, st, false);
       if (ex === 'pouch') pouch(b.x, b.y + b.ry * 0.3, b.rx * 0.5);
-      for (const s of [-1, 1]){ const kn = st === 1 ? s * -1.2 : s * 0.8; H.arm(g, [[b.x + s * fx * 1.05, fy0 - 3], [b.x + s * fx + kn, (fy0 + 90) / 2], [b.x + s * fx * (st === 1 ? 1.25 : 1), 88.5]], fw * 1.15, fw, L, { x: b.x, y: b.y, r: b.ry }, 6); if (mark === 'tiger') for (const q of [0.55, 0.72]) line(g, C.dark.base, 1.3, z => { const Y = mix(fy0, 90, q); z.moveTo(b.x + s * (fx + fw * 0.42), Y - 0.6); z.lineTo(b.x + s * (fx - fw * 0.05), Y); }); foot(g, b.x + s * fx * (st === 1 ? 1.3 : 1.05), 90, paw * (st === 1 ? 0.92 : 0.94), 3.7, C, genes, { t: ft }); }
+      for (const s of [-1, 1]){ const kn = st === 1 ? s * -1.2 : s * 0.8; H.arm(g, [[b.x + s * fx * 1.05, fy0 - 3], [b.x + s * fx + kn, (fy0 + 90) / 2], [b.x + s * fx * (st === 1 ? 1.25 : 1), 88.5]], fw * 1.15, fw, L, { x: b.x, y: b.y + 14, r: 46 }, 6); if (mark === 'tiger') for (const q of [0.55, 0.72]) line(g, C.dark.base, 1.3, z => { const Y = mix(fy0, 90, q); z.moveTo(b.x + s * (fx + fw * 0.42), Y - 0.6); z.lineTo(b.x + s * (fx - fw * 0.05), Y); }); foot(g, b.x + s * fx * (st === 1 ? 1.3 : 1.05), 90, paw * (st === 1 ? 0.92 : 0.94), 3.7, C, genes, { t: ft }); }
       if (!rabbit || st === 2) chest(b.x, h.y + h.ry * 0.95, b.rx * (st === 1 ? 0.62 : 0.72));
     }
     function quad(){
@@ -366,7 +362,7 @@
       const furry = !/gills|casque|none/.test(genes.ears) || genes.body === 'bird' || genes.extra === 'claws', sleek = /bulge|turret/.test(genes.eyes || '') || R.sleek && genes.snout !== 'flatbill' || /whale|low/.test(genes.body) || genes.body === 'round' && /hippo|elephant|piglet|seal/.test(genes.sp);
       if (furry && !sleek && !wool){ const a = st === 1 ? 0.15 : 0.12, n = 3; sp.push({ a: 0.12, b: 0.98, n, amp: a, lean: -1 }, { a: PI - 0.98, b: PI - 0.12, n, amp: a, lean: 1 }); if (fl) sp.push({ a: PI * 1.05, b: PI * 1.95, n: 9, amp: 0.12, lean: 1, even: 1 }); }
       const p = mark === 'wool' ? H.blob(x, y, rx, ry, { cheek: 0.08 }) : mark === 'fleece' ? cloud(x, y, rx * 0.96, ry * 0.96, 11) : H.blob(x, y, rx, ry, { cheek: st === 0 ? 0.13 : 0.07, sq: boxy, top: genes.eyes === 'bulge' ? -0.12 : 0, spikes: sp.length ? sp : null });
-      if (st === 1 && ex !== 'mohawk' && !/bulge/.test(genes.eyes || '') && !wool) tuft(x + h.turn * rx * 0.1, y - ry * 0.93, rx * 0.34); // the hair that will not lie down
+      if (st === 1 && !sleek && ex !== 'mohawk' && !/bulge/.test(genes.eyes || '') && !wool) tuft(x + h.turn * rx * 0.1, y - ry * 0.95, rx * 0.27); // the hair that will not lie down
       else if (st === 0 && genes.body === 'bird') tuft(x, y - ry * 0.96, rx * 0.2, 1); else if (st === 0 && furry && !sleek && !wool && ex !== 'quills' && ex !== 'mohawk' && mark !== 'skunk') tuft(x, y - ry * 0.97, rx * 0.16, 1);
       H.fill(g, p, C.fur, { x, y, r: rx * 1.02 });
       if (genes.eyes === 'bulge') for (const s of [-1, 1]){ const E = H.eyeSpots(h, st, genes, C), q = s < 0 ? E.l : E.r; H.ball(g, q[0], q[1] + ry * 0.03, E.er * 1.5, E.er * 1.5, C.fur); H.inside(g, p, () => H.glow(g, q[0], q[1] + E.er * 1.5, E.er * 1.5, E.er * 0.9, C.fur.c, 1, 0.5)); }
@@ -421,29 +417,33 @@
   const dpr = () => Math.min(3, Math.max(1, root.devicePixelRatio || 1));
   const kept = new Map(), ids = new WeakMap(); let held = 0; const MOST = 22e6; // dots kept: about 88 MB
   const lookOf = g => { let s = ids.get(g), w = g.wear ? [g.wear.head, g.wear.neck, g.wear.face, g.wear.patch ? 1 : 0].join() : ''; const sig = w + (g.build || ''); if (s && s.sig === sig) return s.id; const id = [g.sp, (g.kind || []).join('+'), g.body, g.ears, g.snout, g.tail, g.mark, g.extra, g.neck || '', g.eyes || '', g.fur, g.belly, g.dark, g.fur2 || '', g.morph || ''].join('|') + '|' + w; ids.set(g, { sig, id }); return id; };
-  function render(genes, st, px, o){
-    const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d'); g.scale(px / 100, px / 100);
-    c.rig = o.pose === 'curl' ? curl(g, genes, st, o) : paint(g, genes, st, o); return c;
+  // N dots across, each k by k dots of the screen
+  function render(genes, st, N, k, o){
+    const g = root.ZooHDPixel(N), R = o.pose === 'curl' ? curl(g, genes, st, o) : paint(g, genes, st, o); let c = g.done();
+    if (k > 1){ const b = document.createElement('canvas'), q = b.getContext('2d'); b.width = b.height = N * k; q.imageSmoothingEnabled = false; q.drawImage(c, 0, 0, N * k, N * k); c = b; }
+    c.rig = R; c.grid = N; return c;
   }
-  const stageOf = s => s === 1 || s === 2 ? s : 0, sizeOf = (size, o) => o.px ? cl(Math.ceil(o.px / 8) * 8, 16, 1200) : cl(Math.ceil(size * dpr() / 8) * 8, 16, 1200), poseOf = o => o.pose === 'portrait' || !o.pose ? 'front' : o.pose;
-  function keyOf(genes, stage, o, size = 0){ const st = stageOf(stage), pose = poseOf(o); return [lookOf(genes), st === 2 ? genes.build || '' : '', st, sizeOf(size, o), o.mood || 'happy', pose, pose === 'side' || genes.morph ? (o.frame || 0) % 8 : 0, o.wilt ? 1 : 0, o.blink ? 1 : 0, o.layer || '', o.plain ? 1 : 0, o.mud ? 1 : 0].join('~'); }
+  // the grid for a picture of so many screen dots: about 64 for a small one, up to 112 for a large one, always whole dots
+  D.gridOf = function (px, size){ const css = size || px / dpr(), want = css < 110 ? 64 : css < 200 ? 88 : 112, k = Math.max(1, Math.round(px / want)); return [Math.max(16, Math.floor(px / k / 2) * 2), k]; };
+  const stageOf = s => s === 1 || s === 2 ? s : 0, sizeOf = (size, o) => o.grid ? [cl(Math.round(o.grid), 12, 160), 1] : D.gridOf(cl(Math.round(o.px || size * dpr()), 16, 1200), o.px ? 0 : size), poseOf = o => o.pose === 'portrait' || !o.pose ? 'front' : o.pose;
+  function keyOf(genes, stage, o, size = 0){ const st = stageOf(stage), pose = poseOf(o); return [lookOf(genes), st === 2 ? genes.build || '' : '', st, sizeOf(size, o).join('x'), o.mood || 'happy', pose, pose === 'side' || genes.morph ? (o.frame || 0) % 8 : 0, o.wilt ? 1 : 0, o.blink ? 1 : 0, o.layer || '', o.plain ? 1 : 0, o.mud ? 1 : 0].join('~'); }
   D.canvas = function (genes, stage, size, o = {}){
-    const st = stageOf(stage), px = sizeOf(size, o), pose = poseOf(o), key = keyOf(genes, stage, o, size);
+    const st = stageOf(stage), [N, k] = sizeOf(size, o), px = N * k, pose = poseOf(o), key = keyOf(genes, stage, o, size);
     let c = kept.get(key);
     if (c){ kept.delete(key); kept.set(key, c); return c; }
-    c = render(genes, st, px, Object.assign({}, o, { pose })); c.fine = c.hd = true; kept.set(key, c); held += px * px;
+    c = render(genes, st, N, k, Object.assign({}, o, { pose })); c.hd = true; kept.set(key, c); held += px * px;
     for (const [k, v] of kept){ if (held <= MOST || kept.size < 24) break; kept.delete(k); held -= v.width * v.width; }
     return c;
   };
-  D.draw = function (g, genes, stage, x, y, size, o){ const c = D.canvas(genes, stage, size, o); g.drawImage(c, x - size / 2, y - size * 0.93, size, size); return c; };
+  D.draw = function (g, genes, stage, x, y, size, o){ const c = D.canvas(genes, stage, size, o); D.put(g, c, x - size / 2, y - size * 0.93, size); return c; };
   // the pixel sprite's frames: 0 standing, 1 breathing, 2 blinking, 3 stepping, 4 asleep, 5 sitting
   D.sprite = (genes, stage, frame = 0, wilt = false, px = 256, mood) => { const k = genes.morph && frame === 1 ? 1 : 0; return D.canvas(genes, stage, 0, { px, wilt, mood, blink: frame === 2, pose: frame === 4 ? 'curl' : 'front', frame: k }); };
   // paints a kept picture smoothly, whatever the context is set to, and in the colours of the night if it is a night one (zoo/layers.js)
   D.put = function (g, img, x, y, w, h = w){
     const n = g.n && g.n.pictures && g.n.m ? g.n : null, was = g.imageSmoothingEnabled;
     if (n && !n.pictures.get(img)){ // mixed in by the graphics chip: reading the dots of a large picture would make the evening stutter
-      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const q = c.getContext('2d'); q.drawImage(img, 0, 0); q.globalCompositeOperation = 'multiply'; q.fillStyle = 'rgb(' + n.m.map(v => Math.round(v * 255)).join() + ')'; q.fillRect(0, 0, c.width, c.height); q.globalCompositeOperation = 'destination-in'; q.drawImage(img, 0, 0); c.fine = true; n.pictures.set(img, c); }
-    if (!was) g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(img, x, y, w, h); if (!was) g.imageSmoothingEnabled = false;
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const q = c.getContext('2d'); q.drawImage(img, 0, 0); q.globalCompositeOperation = 'multiply'; q.fillStyle = 'rgb(' + n.m.map(v => Math.round(v * 255)).join() + ')'; q.fillRect(0, 0, c.width, c.height); q.globalCompositeOperation = 'destination-in'; q.drawImage(img, 0, 0); n.pictures.set(img, c); }
+    if (was) g.imageSmoothingEnabled = false; g.drawImage(img, x, y, w, h); if (was) g.imageSmoothingEnabled = true;
   };
   // the mood on its face, from its state in the zoo: {mood, wilt, mud}
   D.moodOf = function (a, asleep){ const m = root.ZooSim.mood(a), wilt = m === 'wilting'; return { wilt, mud: m === 'dirty' || a.clean < 25, mood: asleep && !wilt ? 'asleep' : { hungry: 'hungry', sad: 'sad', sulky: 'sulky', sick: 'sick', wilting: 'sick', dirty: 'shy' }[m] || 'happy' }; };
