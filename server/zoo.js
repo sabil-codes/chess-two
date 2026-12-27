@@ -77,6 +77,7 @@ const FILES = {
   'scenes.js': JS,
   'keeper-face.js': JS,
   'mini.js': JS,
+  'mini-art.js': JS,
   'mini-bath.js': JS,
   'mini-dinner.js': JS,
   'mini-fetch.js': JS,
