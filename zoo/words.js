@@ -22,6 +22,7 @@
   P.init = hooks => { H = hooks; };
   P.state = () => H.state();
   P.active = () => !!now;
+  P.now = () => H.now();
   P.left = () => Z.puzLeft(H.state(), H.now());
   P.add = def => { const i = games.findIndex(g => g.id === def.id); if (i < 0) games.push(def); else games[i] = def; };
   // the page sends one thing at a time, so wait for the line to be free; calls are kept in the order they were made
