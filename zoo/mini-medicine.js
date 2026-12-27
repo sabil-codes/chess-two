@@ -1,137 +1,110 @@
-// Medicine match: turn two cards at a time and find the pairs. Each pair is something kind (tea, a scarf, a plaster), and goes
-// straight to the animal in bed, who wishes for one of them in its bubble. Then two small things to do by hand: plasters on the
-// sore spots, blowing the tea cool, the thermometer, or a gentle stroke. Wrong pairs just turn back.
+// The little clinic: who has what? Each patient says one thing that is wrong; the handbook says which signs go with which complaint.
+// Every look (ears, eyes, a thermometer) answers one question and takes some minutes, so the art is to ask the question that rules out
+// the most, and to know when a guess is worth it. A wrong cure costs time and is crossed out. The handbook is new every shift. Later
+// on: looks that take longer, two things at once, patients who fib, and a day when one of the instruments is stuck on yes.
+// The game works out each patient itself, always asking the best question, and that is what the stars are measured against.
 (function (root){
   'use strict';
   const Mi = root.ZooMini; if (!Mi) return;
-  const { px, disc, put, spr } = Mi.kit;
-  const SAY = { tea: 'Warm tea. Sip, sip.', scarf: 'A soft scarf. So cosy!', plaster: 'A plaster with a heart on it.', leaf: 'Mint leaves. Fresh!', teddy: 'A teddy to hold on to.', honey: 'A spoon of honey. Yum!', soup: 'Hot soup. Slurp!', book: 'A story for later.', lamp: 'A little light. Not so dark now.', blanket: 'One more blanket. Snug!', flowers: 'Flowers! They smell of spring.' };
-  const ALL = Object.keys(SAY), NEED = 6;
-  const back_ = w => spr('cardback:' + w, w, w, g => { const h = '#ff8fb0'; px(g, '#a8325c', 0.5, 0, w - 1, w); px(g, '#a8325c', 0, 0.5, w, w - 1); px(g, h, 1, 0.5, w - 2, w - 1.5); px(g, h, 0.5, 1, w - 1, w - 2.5); px(g, '#ffb3c6', 1, 0.5, w - 2, 1); px(g, '#e06a90', 1, w - 2, w - 2, 1); for (let y = 5; y < w - 5; y += 5) for (let x = 5 + (y % 2) * 2.5; x < w - 5; x += 5) px(g, '#ff9fbd', x, y, 1, 1); const c = w / 2; disc(g, '#ffd0dc', c, c, w * 0.27); for (const s of [-1, 1]) disc(g, '#e8507e', c + s * 2.4, c - 1.5, 3); for (let i = 0; i < 12; i++) px(g, '#e8507e', c - 5.2 + i * 0.45, c - 0.8 + i * 0.5, 10.4 - i * 0.9, 0.5); px(g, '#ffd0dc', c - 3.5, c - 3, 1.5, 1); });
-  const face_ = w => spr('cardface:' + w, w, w, g => { px(g, '#4a3540', 0.5, 0, w - 1, w); px(g, '#4a3540', 0, 0.5, w, w - 1); px(g, '#fffaf0', 1, 0.5, w - 2, w - 1.5); px(g, '#fffaf0', 0.5, 1, w - 1, w - 2.5); px(g, '#eadfd0', 1, w - 2, w - 2, 1); });
-  const sore = () => spr('sore', 9, 9, g => { for (const [c, r] of [['#c2476f', 1], ['#ff7aa2', 0]]) for (let i = 0; i < 4; i++){ const a = i * 0.785; for (let k = -8; k <= 8; k++) px(g, c, 4.5 + Math.cos(a) * k * 0.45 - 0.5 - r * 0.5, 4.5 + Math.sin(a) * k * 0.45 - 0.5 - r * 0.5, 1 + r, 1 + r); } px(g, '#ffffff', 4, 4, 1, 1); });
-  const steam = () => spr('steam', 22, 14, g => { g.globalAlpha = 0.9; for (const [c, d] of [['#c9d8e2', 1], ['#ffffff', 0]]) for (const [x, y, r] of [[7, 8, 5], [14, 7, 5.5], [11, 5, 4.5]]) disc(g, c, x, y + d, r, r * 0.9); });
+  const { px, disc, put, words, box } = Mi.kit;
+  // a look: its picture, the minutes it takes once they differ, what the patient says, what a yes and a no look like
+  const LOOK = { ears: ['ear', 1, 'My ears feel funny.', 'Pink ears!', 'The ears are fine.'], eyes: ['eye', 1, 'I see two of you.', 'Swirly eyes!', 'Bright eyes.'], nose: ['nose', 1, 'By dose is blocked.', 'A drippy nose!', 'A dry nose.'], tongue: ['tongue', 2, 'Everything tastes of socks.', 'A spotty tongue!', 'A pink tongue.'], temp: ['thermo', 2, 'I am hot. Or cold. Both.', 'Far too warm!', 'Just right.'], tummy: ['tummy', 2, 'My tummy is talking.', 'A rumbling tummy!', 'A quiet tummy.'], hop: ['hoppaw', 3, 'My feet went to bed without me.', 'Very wobbly!', 'A perfect hop.'] };
+  const LK = Object.keys(LOOK);
+  const ILL = [['The Wobbles', 'soup'], ['Sock Fever', 'scarf'], ['Biscuit Cough', 'honey'], ['Echo Ears', 'leaf'], ['Monday Tummy', 'tea'], ['The Grumbles', 'teddy'], ['Giggle Rash', 'plaster'], ['Owl Hours', 'lamp'], ['Damp Paws', 'blanket'], ['Hay Moon', 'flowers'], ['Page Nose', 'book']];
+  const plan = level => ({ ills: level < 2 ? 4 : level < 4 ? 5 : level < 8 ? 6 : level < 13 ? 7 : 8, looks: level < 2 ? 4 : level < 5 ? 5 : level < 11 ? 6 : 7, patients: level < 3 ? 4 : level < 12 ? 5 : 6, costs: level >= 4, pairs: level < 6 ? 0 : level < 12 ? 1 : level < 20 ? 2 : 3, fibs: level < 10 ? 0 : level < 18 ? 1 : 2, stuck: level >= 14 && level % 2 === 0, auto: level < 6 });
+  // ---------- the reasoning: what still fits, and which look splits it best ----------
+  // an answer is [i] or [i, j]; facts: [[look, yes]]. stuck: which instruments may be stuck on yes (-1: none is)
+  const has = (sign, ans, k) => ans.some(i => sign[i][k]);
+  const allOf = (n, two, out) => { const l = []; for (let i = 0; i < n; i++) if (!out.includes(i)) if (two){ for (let j = i + 1; j < n; j++) if (!out.includes(j)) l.push([i, j]); } else l.push([i]); return l; };
+  function fits(sign, list, facts, said, fib, stuck){ const l = []; for (const a of list) for (const s of stuck) if ((fib || said < 0 || has(sign, a, said)) && facts.every(([k, y]) => (has(sign, a, k) || k === s) === y)) l.push([a, s]); return l; }
+  const names = l => new Set(l.map(q => q[0].join())).size;
+  function bestLook(sign, left, facts, cost, K){ let b = -1, bv = 0; const n = names(left); for (let k = 0; k < K; k++){ if (facts.some(f => f[0] === k)) continue; const y = left.filter(([a, s]) => has(sign, a, k) || s === k), m = left.length - y.length; if (!m || !y.length) continue; const ny = names(y), nn = names(left.filter(([a, s]) => !(has(sign, a, k) || s === k))); const v = (n - (y.length * ny + m * nn) / left.length + 0.01) / cost[k]; if (v > bv){ bv = v; b = k; } } return b; }
+  function workOut(sign, p, cost, stuck, real, K){ const facts = [], out = []; let t = 0; for (let i = 0; i < 40; i++){ const left = fits(sign, allOf(sign.length, p.ans.length > 1, []).filter(a => !out.includes(a.join())), facts, p.said, p.fib, stuck), n = names(left), k = n > 1 ? bestLook(sign, left, facts, cost, K) : -1; if (k < 0){ const g = left[0] ? left[0][0] : p.ans; if (g.join() === p.ans.join() || !left.length) break; out.push(g.join()); t += 3; continue; } t += cost[k]; facts.push([k, has(sign, p.ans, k) || k === real]); } return { t, facts }; }
+  function shift(rng, level){
+    const P = plan(level), pickN = (l, n) => { l = l.slice(); const o = []; while (o.length < n) o.push(l.splice(Math.floor(rng() * l.length), 1)[0]); return o; }, looks = pickN(LK, P.looks).sort((a, b) => LK.indexOf(a) - LK.indexOf(b)), ills = pickN(ILL, P.ills), K = P.looks, N = P.ills; let sign = null, ok = false;
+    for (let go = 0; go < 900 && !ok; go++){ sign = ills.map(() => Array.from({ length: K }, () => (rng() < (P.pairs ? 0.38 : 0.48) ? 1 : 0))); const key = s => s.join(''), one = new Set(sign.map(key)); ok = one.size === N && !sign.some(s => s.every(v => !v)) && Array.from({ length: K }, (_, k) => sign.filter(s => s[k]).length).every(c => c > 0 && c < N); if (ok && P.pairs && go < 700){ const or = new Set(); for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) or.add(key(sign[i].map((v, k) => v | sign[j][k]))); ok = or.size > N * (N - 1) / 2 * 0.88; } }
+    const cost = looks.map(k => P.costs ? LOOK[k][1] : 1), real = P.stuck ? Math.floor(rng() * K) : -1, kinds = []; for (let i = 0; i < P.patients; i++) kinds.push(''); const slots = pickN(kinds.map((_, i) => i).slice(1), Math.min(P.patients - 1, P.pairs + P.fibs)); slots.forEach((s, i) => { kinds[s] = i < P.pairs ? 'two' : 'fib'; });
+    let last = ''; const list = kinds.map(kind => { let ans; for (let g = 0; g < 200; g++){ ans = kind === 'two' ? pickN(sign.map((_, i) => i), 2).sort((a, b) => a - b) : [Math.floor(rng() * N)]; if (ans.join() === last) continue; if (kind === 'two'){ const o = JSON.stringify(sign[0].map((_, k) => has(sign, ans, k))); if (allOf(N, true, []).filter(a => JSON.stringify(sign[0].map((_, k) => has(sign, a, k))) === o).length > 1) continue; } break; } last = ans.join(); const yes = sign[0].map((_, k) => k).filter(k => has(sign, ans, k)), no = sign[0].map((_, k) => k).filter(k => !has(sign, ans, k)), fib = kind === 'fib', from = fib && no.length && rng() < 0.75 ? no : yes; return { ans, fib, two: kind === 'two', said: from[Math.floor(rng() * from.length)] }; });
+    let stuck = P.stuck ? looks.map((_, k) => k) : [-1], par = 0; for (const p of list){ const w = workOut(sign, p, cost, stuck, real, K); par += w.t; stuck = stuck.filter(s => w.facts.every(([k, y]) => (has(sign, p.ans, k) || k === s) === y)); }
+    return { P, looks, ills, sign, cost, real, list, par, budget: Math.ceil(par * 1.45 + 4 + P.fibs + (P.stuck ? 2 : 0)) };
+  }
+  Mi.clinic = { plan, shift, fits, allOf, bestLook, names, has };
+  // now and then one of these comes first
+  const SAYS = ['Doctor, it is terrible.', 'I read about it, and I have all of it.', 'It started after the third sandwich.', 'My cousin had this. He is fine. He is a table now.', 'I came the moment I felt like a day off.', 'Please hurry, my programme is on at six.', 'Is this going on my permanent record?', 'I would like the soup, whatever it is.'];
+
   function make(api){
-    const { rng, pet } = api, poorly = pet.sick || pet.health < 90, twist = api.twist([['friend', 1, 'A visitor!', 1], ['swap', 3, 'Sleepy cards!']], 0.17), mate = twist === 'friend' ? api.guest() : null;
-    const mix = l => { for (let i = l.length - 1; i > 0; i--){ const j = Math.floor(rng() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
-    const ids = api.rounds ? mix(ALL.slice(0, Math.min(ALL.length, 6 + api.rounds * 2))).slice(0, NEED) : ALL.slice(0, NEED), deck = mix(ids.concat(ids));
-    const cards = deck.map((id, i) => ({ id, i, f: 0, up: true, done: false, x: 0, y: 0, ax: null, ay: 0, wig: 0 })); // f: how far turned, 0 back to 1 face; ax, ay: where it is on its way to x, y
-    const acts = mix(['plaster', 'tea', 'temp', 'stroke']).slice(0, 2), data = api.mask(pet);
-    let back = null, cw = 40, bx = 0, by = 0, s = 3, tx = 0, ty = 0, open = [], lock = 0, peek = 2.6, pairs = 0, flying = [], given = [], happy = 0, sel = -1, wish = null, miss = 0, act = null, sq = 0, did = 0, cols = 3;
-    const wants = () => { const l = ids.filter(id => !given.includes(id) && !flying.some(f => f.id === id)); wish = l.length ? l[Math.floor(rng() * l.length)] : null; };
-    const spot = p => [bx + (p[0] - 15.5) * s, by - s - api.lift(pet, 8) * s - (31 - p[1]) * s]; // a dot of its picture, on the screen
+    const { rng, pet, level } = api, D = shift(rng, level), { P, sign, cost, looks, ills, list } = D, K = looks.length, N = ills.length, budget = D.budget + api.ease * 4, auto = P.auto || api.ease > 0, who = [pet, ...api.others()];
+    let W = 0, H = 0, wide = false, back = null, R = {}, n = 0, p = list[0], a = who[0], used = 0, facts = [], out = [], struck = new Set(), sel = [], state = 'in', k = 0, say = '', typed = 0, mood = 0, nod = 0, score = 0, cured = 0, clean = 0, ended = false, look = null, stuckMay = P.stuck ? looks.map((_, i) => i) : [-1], show = null, focus = -1, bs = 2, wait = 0, tNeedle = 0, first = true;
+    const speak = s => { say = s; typed = 0; }, tell = () => { const l = budget - used; api.hint(p && p.two ? 'Two things at once: choose two.' : P.stuck && n < 2 ? 'One instrument is stuck on yes today.' : 'Patient ' + Math.min(n + 1, list.length) + ' of ' + list.length + '. ' + l + ' minutes left'); api.progress(cured / list.length); };
+    function come(){ p = list[n]; a = who[n % who.length]; facts = []; out = []; struck = new Set(); sel = []; state = 'in'; k = 0; show = null; look = null; speak((p.fib ? '(This one tells tales.) ' : '') + (n && rng() < 0.4 ? SAYS[Math.floor(rng() * SAYS.length)] + ' ' : '') + LOOK[looks[p.said]][2]); tell(); api.sfx('doorbell'); }
     function resize(){
-      const W = api.W, H = api.H, top = api.top, wide = W > H * 1.15; cols = wide ? 4 : H - top > 260 ? 3 : 4; const rows = 12 / cols, gap = 5;
-      const areaW = wide ? W * 0.56 : W - 14, areaH = wide ? H - top - 12 : (H - top) * 0.6;
-      cw = Math.floor(Math.min(50, (areaW - gap * (cols - 1)) / cols, (areaH - gap * (rows - 1)) / rows));
-      const gw = cols * cw + (cols - 1) * gap, gh = rows * cw + (rows - 1) * gap, x0 = Math.round(wide ? W - 12 - (areaW + gw) / 2 : (W - gw) / 2), y0 = Math.round(wide ? top + 4 + (areaH - gh) / 2 : H - gh - Math.max(14, (H - top) * 0.05));
-      cards.forEach(c => { c.x = x0 + (c.i % cols) * (cw + gap); c.y = y0 + Math.floor(c.i / cols) * (cw + gap); c.ax = c.x; c.ay = c.y; }); tx = x0 + gw / 2; ty = y0 + gh / 2;
-      const roomH = wide ? H - top : y0 - top; s = Math.max(1, Math.min(3, Math.floor((roomH - 24) / 34)));
-      bx = Math.round(wide ? Math.max(24 * s, (W - areaW) / 2 - 4) : W / 2); by = Math.round(wide ? top + roomH * 0.72 : y0 - 16);
+      W = api.W; H = api.H; const t = api.top; wide = W > H * 1.1; const big = Math.min(1.15, api.big); R = { t }; let x0, w0, y;
+      if (wide){ const left = Math.round(Math.min(W * 0.4, 200)); R.bed = { x: 0, y: t, w: left, h: H - t }; x0 = left + 4; w0 = W - left - 9; y = t + 2; } else { const bh = Math.round(Math.min(150, (H - t) * 0.35)); R.bed = { x: 0, y: t, w: W, h: bh }; x0 = 5; w0 = W - 10; y = t + bh + 4; }
+      const nameW = Math.min(w0 * (K > 5 ? 0.33 : 0.4), 92 * big), cw = Math.min(30, (w0 - nameW - 14) / K), giveH = 23, headH = Math.min(34, (H - y) * 0.2), rh = Math.min(26, (H - y - headH - giveH - 12) / N); R.nameW = w0 - cw * K - 14; R.cw = cw; R.rh = rh; R.x0 = x0; R.w0 = w0;
+      R.looks = looks.map((_, i) => ({ x: x0 + R.nameW + i * cw + 0.75, y, w: cw - 1.5, h: headH })); R.rows = ills.map((_, i) => ({ x: x0, y: y + headH + 3 + i * rh, w: w0 - 14, h: rh - 1.5 })); R.cross = R.rows.map(b => ({ x: x0 + w0 - 13, y: b.y, w: 13, h: b.h })); R.give = { x: x0 + w0 - Math.min(110, w0 * 0.55), y: H - giveH - 4, w: Math.min(110, w0 * 0.55), h: giveH }; R.clock = [x0 + 13, H - 16];
+      bs = Math.max(1, Math.floor(Math.min((R.bed.h - 38) / 27, R.bed.w / 40) * 2) / 2); R.bx = Math.round(R.bed.x + (wide ? R.bed.w * 0.5 : R.bed.w * 0.34)); R.by = Math.round(R.bed.y + R.bed.h - 7);
+      const { bx, by } = R, s = bs;
       back = api.layer(g => {
-        const fy = wide ? by - 4 : by - 6;
-        for (let x = 0; x < W; x += 16){ px(g, '#dff3ea', x, 0, 16, H); px(g, '#d0ebdf', x, 0, 6, H); px(g, '#eefaf4', x + 6, 0, 0.5, H); for (let y = 8 + (x / 16 % 2) * 9; y < fy; y += 18){ px(g, '#ffb3c6', x + 10, y, 3, 1.5); px(g, '#ffb3c6', x + 10.5, y + 1.5, 2, 1); px(g, '#ffb3c6', x + 11, y + 2.5, 1, 0.5); } }
-        px(g, '#c9b79c', 0, fy - 4.5, W, 0.5); px(g, '#ffffff', 0, fy - 4, W, 4); px(g, '#e6eee9', 0, fy - 1.5, W, 1.5); for (let y = fy; y < H; y += 10){ px(g, '#e5bd8c', 0, y, W, 10); px(g, '#f0cfa4', 0, y, W, 0.5); px(g, '#c99c69', 0, y + 9.5, W, 0.5); for (let x = (y - fy) % 20 ? 20 : 0; x < W; x += 40){ px(g, '#c99c69', x, y, 0.5, 9); px(g, '#d9ae7c', x + 9, y + 4, 11, 0.5); } }
-        // a window with the evening outside, where there is room
-        const wx = wide ? bx - 21 * s : 0; if (wx > 20 || !wide && W > 150 && roomH > 110){ const X = wide ? wx : 28, Y = top + 34; px(g, '#a47447', X - 17, Y - 21, 34, 42); px(g, '#ffffff', X - 16, Y - 20, 32, 40); px(g, '#ffd9b0', X - 13, Y - 17, 26, 34); px(g, '#ffc0b0', X - 13, Y - 17, 26, 12); disc(g, '#fff1c4', X + 5, Y - 5, 4); px(g, '#8fc48a', X - 13, Y + 9, 26, 8); px(g, '#ffffff', X - 1, Y - 17, 2, 34); px(g, '#ffffff', X - 13, Y - 1, 26, 2); for (const d of [-1, 1]) for (let j = 0; j < 40; j++) px(g, j % 6 < 3 ? '#ff9fb5' : '#ffb8c9', d < 0 ? X - 18 : X + 18 - 7 + j * 0.06, Y - 22 + j, 7 - j * 0.06, 1); px(g, '#8a5a34', X - 20, Y - 23, 40, 2); }
-        // a soft rug where the cards lie
-        const rw = Math.min(W - 6, gw + 14), rh = gh + 14, X0 = tx - rw / 2, Y0 = ty - rh / 2; for (const [c, o] of [['#6fae96', 0], ['#a9dcc6', 1], ['#c9eedd', 3]]){ px(g, c, X0 + o + 3, Y0 + o, rw - o * 2 - 6, rh - o * 2); px(g, c, X0 + o, Y0 + o + 3, rw - o * 2, rh - o * 2 - 6); px(g, c, X0 + o + 1.5, Y0 + o + 1, rw - o * 2 - 3, rh - o * 2 - 2); } for (let i = 8; i < rw - 8; i += 9) for (const q of [Y0 + 5, Y0 + rh - 7]) px(g, '#fffaf0', X0 + i, q, 4, 2); for (let i = 6; i < rh - 6; i += 5) for (const q of [X0 - 2.5, X0 + rw]) px(g, '#a9dcc6', q, Y0 + i, 2.5, 1.5);
-        const hw = 19 * s, top_ = by - 27 * s, Y = top_ + 14 * s; // the bed: headboard, pillow
-        disc(g, '#7a4a34', bx, Y, hw + 5.5, 16 * s + 0.5); disc(g, '#a9745a', bx, Y, hw + 5, 16 * s); disc(g, '#c98f6e', bx, Y, hw + 1, 14 * s); px(g, '#7a4a34', bx - hw - 5.5, Y, hw * 2 + 11, 12 * s); px(g, '#a9745a', bx - hw - 5, Y, hw * 2 + 10, 12 * s); px(g, '#c98f6e', bx - hw - 1, Y, hw * 2 + 2, 12 * s); for (let i = -3; i <= 3; i++) px(g, '#b87d5e', bx + i * hw / 3.4, top_ + 4 * s, 0.5, 20 * s);
-        disc(g, '#b9c6d9', bx, by - 12.5 * s, 16.5 * s, 8.5 * s); disc(g, '#e6ecf5', bx, by - 13 * s, 16 * s, 8 * s); disc(g, '#ffffff', bx, by - 14 * s, 15 * s, 7 * s);
+        const fy = by - 5; for (let x = 0; x < W; x += 16){ px(g, '#dff3ea', x, 0, 16, H); px(g, '#d0ebdf', x, 0, 6, H); px(g, '#eefaf4', x + 6, 0, 0.5, H); } px(g, '#ffffff', 0, fy - 4, W, 4); px(g, '#c9b79c', 0, fy - 4.5, W, 0.5); for (let q = fy; q < H; q += 10){ px(g, '#e5bd8c', 0, q, W, 10); px(g, '#f0cfa4', 0, q, W, 0.5); px(g, '#c99c69', 0, q + 9.5, W, 0.5); for (let x = (q - fy) % 20 ? 20 : 0; x < W; x += 40) px(g, '#c99c69', x, q, 0.5, 9); }
+        // a cabinet with bottles and a chart of an apple, where there is room
+        const cx = wide ? 20 : W - 28; if (R.bed.h > 105 && !wide){ box(g, cx - 17, fy - 44, 34, 40, '#a9745a'); px(g, '#c98f6e', cx - 15, fy - 42, 30, 36); for (const q of [-30, -17]) px(g, '#8a5a44', cx - 15, fy + q, 30, 1.5); [['#ff8fb0', -12, -38], ['#7cc3e8', -4, -37], ['#ffd166', 5, -38], ['#8fd6a8', -10, -25], ['#c9a7ff', 0, -24], ['#ff9a6a', 8, -25]].forEach(([c, x, q]) => { px(g, '#6b4a5a', cx + x - 0.5, fy + q - 0.5, 6, 8); px(g, c, cx + x, fy + q, 5, 7); px(g, '#ffffff', cx + x + 0.5, fy + q + 1, 1, 4); }); }
+        const hw = 17 * s, Y = by - 12 * s; disc(g, '#7a4a34', bx, Y, hw + 5.5, 15 * s + 0.5); disc(g, '#a9745a', bx, Y, hw + 5, 15 * s); disc(g, '#c98f6e', bx, Y, hw + 1, 13 * s); px(g, '#7a4a34', bx - hw - 5.5, Y, hw * 2 + 11, by - Y + 1); px(g, '#a9745a', bx - hw - 5, Y, hw * 2 + 10, by - Y); px(g, '#c98f6e', bx - hw - 1, Y, hw * 2 + 2, by - Y); disc(g, '#b9c6d9', bx, by - 11 * s, 15 * s, 8 * s); disc(g, '#ffffff', bx, by - 12 * s, 14.5 * s, 7 * s);
+        // the handbook: a sheet of paper under the table
+        box(g, x0 - 2, y - 2, w0 + 4, H - y - giveH - 7, '#fff6e2', '#8a6a4a'); for (let q = y + headH + 2; q < H - giveH - 10; q += rh) px(g, '#eadbb8', x0, q, w0, 0.5);
       });
     }
-    function flip(c){
-      if (peek > 0 || lock > 0 || c.up || c.done || open.length > 1 || act || api.over) return;
-      c.up = true; open.push(c); api.sfx('tap', 0.03);
-      if (open.length < 2) return;
-      const [a, b] = open;
-      if (a.id === b.id){
-        lock = 0.35; pairs++; miss = 0; api.progress(pairs / NEED * 0.7); a.done = b.done = true; open = [];
-        const wished = a.id === wish; api.good((a.x + b.x + cw) / 2, Math.min(a.y, b.y) + 6, wished ? 'Just what they wanted!' : ''); if (wished){ api.sfx('coin'); did++; }
-        for (const q of [a, b]) flying.push({ id: q.id, x: q.x + cw / 2, y: q.y + cw / 2, k: q === a ? -0.35 : -0.5, first: q === a, wished });
-        if (wished) wants();
-      } else { lock = 0.95; miss++; api.miss(); }
+    const may = () => fits(sign, allOf(N, p.two, []).filter(q => !out.includes(q.join())), facts, p.said, p.fib, stuckMay);
+    function spend(m){ used += m; tNeedle = 0.6; tell(); if (used > budget && !api.gentle){ stop(false); return true; } return false; }
+    function examine(i){ if (state !== 'ask' || facts.some(f => f[0] === i)) return; const y = has(sign, p.ans, i) || i === D.real; state = 'look'; k = 0; look = [i, y]; api.sfx('exam'); }
+    function pick(i){ if (state !== 'ask') return; api.sfx('tap'); const at = sel.indexOf(i); if (at >= 0) sel.splice(at, 1); else { sel.push(i); if (sel.length > (p.two ? 2 : 1)) sel.shift(); } }
+    function strike(i){ if (state !== 'ask') return; api.sfx('step'); if (struck.has(i)) struck.delete(i); else { struck.add(i); sel = sel.filter(q => q !== i); } }
+    function give(){
+      if (state !== 'ask' || sel.length < (p.two ? 2 : 1)) return; const g = sel.slice().sort((x, y) => x - y); if (g.join() === p.ans.join()){
+        state = 'well'; k = 0; cured++; mood = 2; api.sfx('cure'); const first = !out.length; if (first) clean++; score += 100 + (first ? 50 : 0) + Math.max(0, 5 - facts.length) * 10; api.good(R.bx, R.bed.y + 40, first ? 'First try!' : 'Cured!'); api.burst(R.bx, R.by - 18 * bs, 'heart', 10); api.giggle(a); speak(['So much better!', 'A miracle! Again!', 'You are a genius.', 'I felt fine all along.'][n % 4]); show = facts.filter(([i, y]) => y && !has(sign, p.ans, i)).map(f => f[0]); stuckMay = stuckMay.filter(s => facts.every(([i, y]) => (has(sign, p.ans, i) || i === s) === y)); if (show.length) api.say('That sign was wrong!', R.looks[show[0]].x, R.looks[0].y + 40, { c: '#b0483a', life: 2 }); tell();
+      } else { out.push(g.join()); if (!p.two) struck.add(g[0]); sel = []; mood = -1; nod = 0.7; api.sfx('wrong'); api.shake(2); api.miss(); speak(['Blegh! Not that one.', 'That made it worse, I think.', 'My tail feels blue now.'][out.length % 3]); api.say('-3 minutes', R.clock[0] + 20, R.clock[1] - 16, { c: '#b0483a' }); spend(3); }
     }
-    function after(){ // a wrong pair is back: a nudge for someone who is stuck, or two cards that swap
-      const l = cards.filter(c => !c.done);
-      if (miss >= (mate ? 2 : 4)){ miss = 0; const id = l[Math.floor(rng() * l.length)].id; l.filter(c => c.id === id).forEach(c => { c.wig = 1.6; }); if (mate){ api.hint((mate.name || root.ZooSim.kindName(mate)) + ' points at two cards.'); api.sfx('play', 0.3); } }
-    }
-    function swap(){ const l = cards.filter(c => !c.done && !c.up); if (l.length < 4) return; const [a, b] = mix(l.slice()); [a.i, b.i] = [b.i, a.i]; [a.x, b.x] = [b.x, a.x]; [a.y, b.y] = [b.y, a.y]; api.sfx('step'); api.hint('Two cards rolled over in their sleep.'); }
-    const HINT = { plaster: () => 'Tap the sore spots.', tea: () => 'Too hot! Swipe the steam away.', temp: () => 'Hold, and let go at the heart.', stroke: () => 'Now a gentle stroke for ' + api.name + '.' };
-    function begin(){
-      const id = acts.shift(); if (!id){ act = { id: 'end' }; api.burst(bx, by - 20 * s, 'spark', 18); api.burst(bx, by - 24 * s, 'heart', 10); api.giggle(); api.hint('Sleep well!'); return api.finish(poorly ? 'All better!' : 'Cosy and well!'); }
-      act = { id, t: 0, n: 0, end: 0 }; api.hint(HINT[id]());
-      if (id === 'plaster'){ const l = []; for (let i = 0; l.length < 3 && i < 900; i++){ const x = 5 + Math.floor(rng() * 22), y = 5 + Math.floor(rng() * 15); if ([[0, 0], [-2, 0], [2, 0], [0, -2], [0, 2]].every(([a, b]) => data[((y + b) * 32 + x + a) * 4 + 3]) && l.every(q => Math.hypot(q.p[0] - x, q.p[1] - y) > (i > 500 ? 5 : 9))) l.push({ p: [x, y], done: false }); } act.spots = l; }
-      if (id === 'tea') act.puffs = Array.from({ length: 6 }, (_, i) => ({ x: tx + ((i % 3) - 1) * 21 + (rng() - 0.5) * 8, y: ty - 26 - Math.floor(i / 3) * 13, vx: 0, a: 1, ph: rng() * 6 }));
-    }
-    function good(x, y, word){ api.good(x, y, word); happy = 1.2; sq = 0.25; act.n++; api.sfx('better', 0.2); api.burst(bx, by - 26 * s, 'heart', 3); }
-    function finishAct(){ act.end = 0.9; api.progress(1 - acts.length * 0.15); }
-    function handle(x, y, moved, start){
-      if (!act || act.end) return;
-      if (act.id === 'plaster' && start){ let b = null, d = Math.max(16, 7 * s); for (const q of act.spots){ const p = spot(q.p), e = Math.hypot(p[0] - x, p[1] - y); if (!q.done && e < d){ d = e; b = q; } } if (b){ b.done = true; b.t = act.t; good(...spot(b.p), ['There!', 'Kiss it better!', 'All patched up!'][act.n]); if (act.spots.every(q => q.done)) finishAct(); } }
-      if (act.id === 'tea' && moved > 0.5) for (const q of act.puffs) if (!q.vx && Math.hypot(q.x - x, (q.y - y) * 1.2) < 17){ q.vx = (act.dir || 1) * (50 + Math.random() * 40); api.sfx('step', 0.08); api.good(q.x, q.y - 8); if (act.puffs.every(o => o.vx)){ finishAct(); act.end = 1.6; api.say('Just right. Sip!', tx, ty - 34, { c: '#c2476f' }); flying.push({ id: 'tea', x: tx, y: ty, k: -0.5, sip: true }); } }
-      if (act.id === 'stroke' && Math.abs(x - bx) < 20 * s && y < by && y > by - 36 * s){ act.n += Math.min(moved, 14) / 260; happy = 0.4; api.sfx('step', 0.18); if (Math.random() < 0.08) api.burst(x, y, 'heart', 1); if (act.n >= (act.m || 0) + 0.34){ act.m = (act.m || 0) + 0.34; api.good(x, y - 14, ['Mmm...', 'So nice...', 'Purrrr!'][Math.round(act.m / 0.34) - 1]); sq = 0.25; } if (act.n >= 1) finishAct(); }
-    }
-    const bar = () => ({ x: tx - 62, y: ty - 8, w: 124 }), HIT = [0.62, 0.86];
-    let last = null;
+    function stop(won){ if (ended) return; ended = true; state = 'end'; const left = Math.max(0, budget - used); score += won ? left * 20 : 0; api.finish({ won, stars: used <= D.par + 1 ? 3 : used <= D.par * 1.2 + 2 ? 2 : 1, score, line: won ? (clean === list.length ? 'Every one at the first try!' : 'The waiting room is empty!') : 'Closing time!', tip: 'Ask what splits the list in half. Two left? A guess may be cheaper than a look.' }); }
+    const inside = (b, x, y, m = 1) => x >= b.x - m && x <= b.x + b.w + m && y >= b.y - m && y <= b.y + b.h + m, mid = b => [b.x + b.w / 2, b.y + b.h / 2];
+    const spots = () => [...R.looks.map((b, i) => ({ b, f: () => examine(i) })), ...R.cross.map((b, i) => ({ b, f: () => strike(i) })), ...R.rows.map((b, i) => ({ b, f: () => pick(i) })), { b: R.give, f: give }];
     return {
-      resize, taps: () => !act || act.id === 'plaster' || act.id === 'temp' && act.hold && act.v > 0.72,
-      aid(){
-        if (act){ if (act.end || act.id === 'end') return null; if (act.id === 'plaster'){ const q = act.spots.find(o => !o.done); return q && spot(q.p); } if (act.id === 'tea'){ const q = act.puffs.find(o => !o.vx); return q && [q.x, q.y]; } if (act.id === 'temp') return [tx, ty]; return [bx + Math.sin(api.t * 6) * 10 * s, by - 22 * s]; }
-        if (peek > 0 || lock > 0 || open.length > 1 || flying.length) return null; const c = open.length ? cards.find(q => q !== open[0] && q.id === open[0].id) : cards.find(q => !q.done); return c && [c.x + cw / 2, c.y + cw / 2];
-      },
-      down(x, y){ sel = -1; last = [x, y]; if (act){ if (act.id === 'temp' && !act.end) act.hold = true; return handle(x, y, 0, true); } const c = cards.find(q => x >= q.x - 2 && x <= q.x + cw + 2 && y >= q.y - 2 && y <= q.y + cw + 2); if (c) flip(c); },
-      move(x, y){ if (last && act){ const d = Math.hypot(x - last[0], y - last[1]); if (Math.abs(x - last[0]) > 0.5) act.dir = Math.sign(x - last[0]); handle(x, y, d, false); last = [x, y]; } },
-      up(){ last = null; if (act && act.id === 'temp' && act.hold && !act.end){ act.hold = false; if (act.v >= HIT[0] && act.v <= HIT[1]){ good(tx, ty - 24, 'Just right!'); finishAct(); act.end = 1.2; } else if (act.v > 0.1) api.hint('Nearly! Let go at the heart.'); } },
-      key(c){
-        if (act){ if (act.end) return; if (act.id === 'plaster'){ const q = act.spots.find(o => !o.done); if (q) handle(...spot(q.p), 0, true); } else if (act.id === 'tea'){ const q = act.puffs.find(o => !o.vx); if (q) handle(q.x, q.y, 5); } else if (act.id === 'stroke') handle(bx, by - 20 * s, 14); else if (!act.hold) act.hold = true; else this.up(); return; }
-        if (sel < 0){ sel = 0; return; } if (c === 'ArrowLeft') sel = (sel + 11) % 12; else if (c === 'ArrowRight') sel = (sel + 1) % 12; else if (c === 'ArrowUp') sel = (sel + 12 - cols) % 12; else if (c === 'ArrowDown') sel = (sel + cols) % 12; else flip(cards.find(q => q.i === sel));
-      },
+      resize, taps: () => true, look: () => ({ patient: n + 1, used, par: D.par, budget, left: used + '/' + D.par + '/' + budget }),
+      aid(){ if (state !== 'ask' || api.t < wait) return null; wait = api.t + 0.35; const l = may(), c = names(l), i = c > 1 ? bestLook(sign, l, facts, cost, K) : -1; if (i >= 0) return mid(R.looks[i]); const g = l[0] ? l[0][0] : p.ans, m = g.find(q => !sel.includes(q)); return m != null ? mid(R.rows[m]) : mid(R.give); },
+      down(x, y){ focus = -1; const s = spots().find(q => inside(q.b, x, y)); if (s) s.f(); else if (state === 'ask' && typed < say.length) typed = say.length; },
+      key(c){ const l = spots(); if (c === ' ' || c === 'Enter'){ if (l[focus]) l[focus].f(); return; } if (!l[focus]){ focus = 0; return; } const [x0, y0] = mid(l[focus].b), d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[c]; let best = -1, bd = 1e9; l.forEach((q, i) => { if (i === focus) return; const [x, y] = mid(q.b), al = (x - x0) * d[0] + (y - y0) * d[1], off = Math.abs((x - x0) * d[1]) + Math.abs((y - y0) * d[0]); if (al > 3 && al + off * 2 < bd){ bd = al + off * 2; best = i; } }); if (best >= 0) focus = best; },
       update(dt){
-        happy = Math.max(0, happy - dt); sq = Math.max(0, sq - dt);
-        if (peek > 0){ peek -= dt; if (peek <= 0){ cards.forEach(c => { c.up = false; }); wants(); api.hint('Now find two that match.'); } }
-        if (lock > 0){ lock -= dt; if (lock <= 0 && open.length === 2){ open.forEach(c => { c.up = false; }); open = []; after(); } }
-        for (const c of cards){ c.f += Math.max(-dt * 6, Math.min(dt * 6, (c.up ? 1 : 0) - c.f)); c.wig = Math.max(0, c.wig - dt); const q = Math.min(1, dt * 5); c.ax += (c.x - c.ax) * q; c.ay += (c.y - c.ay) * q; }
-        for (const f of flying){ f.k += dt * 1.5; if (f.k >= 1 && !f.in){ f.in = true; if (f.sip){ happy = 1.4; sq = 0.25; api.sfx('yum'); api.burst(bx, by - 26 * s, 'heart', 5); } else if (f.first){ given.push(f.id); happy = 1.3; sq = 0.25; api.hint(SAY[f.id]); api.sfx('better'); api.burst(bx, by - 26 * s, 'heart', f.wished ? 9 : 4); if (!f.wished && f.id === wish) wants(); if (twist === 'swap' && given.length % 2 === 0) swap(); if (given.length === NEED){ act = { id: 'wait', end: 1.3 }; } } } }
-        flying = flying.filter(f => !f.in);
-        if (act && act.id !== 'end'){
-          act.t = (act.t || 0) + dt; if (act.end){ act.end -= dt; if (act.end <= 0) begin(); }
-          if (act.id === 'temp'){ if (act.v == null){ act.v = 0; act.up = 1; } if (act.hold){ act.v += act.up * dt * 0.55; if (act.v >= 1){ act.v = 1; act.up = -1; } else if (act.v <= 0){ act.v = 0; act.up = 1; } } else if (!act.end){ act.v = Math.max(0, act.v - dt * 0.9); act.up = 1; } }
-          if (act.puffs) for (const q of act.puffs){ q.x += q.vx * dt; if (q.vx) q.a = Math.max(0, q.a - dt * 1.4); }
-        }
+        if (first){ first = false; come(); } k += dt; nod = Math.max(0, nod - dt); tNeedle = Math.max(0, tNeedle - dt); if (mood > 0) mood = Math.max(0, mood - dt); if (typed < say.length){ const was = Math.floor(typed); typed = Math.min(say.length, typed + dt * 34); if (Math.floor(typed) > was && Math.floor(typed) % 2 && say[was] !== ' ') api.sfx('talk', 0.055); }
+        if (ended) return; if (state === 'in' && k > 0.7){ state = 'ask'; mood = 0; }
+        if (state === 'look' && k > 0.55){ const [i, y] = look; facts.push([i, y]); state = 'ask'; look = null; speak(LOOK[looks[i]][y ? 3 : 4]); mood = 0; nod = y ? 0.5 : 0; api.sfx(y ? 'ding' : 'step'); if (spend(cost[i])) return; if (auto && !P.stuck && !p.two) for (let r = 0; r < N; r++) if (sign[r][i] !== (y ? 1 : 0)) struck.add(r); }
+        if (state === 'well' && k > (show && show.length ? 2.4 : 1.5)){ n++; if (n >= list.length) stop(true); else come(); }
       },
       draw(g){
-        const t = api.t; api.lay(g, back);
-        const has = id => given.includes(id), pale = poorly && given.length < 4, w = 32 * s;
-        if (has('lamp')){ g.globalAlpha = 0.18; disc(g, '#fff3b0', bx + 20 * s, by - 24 * s, 13 * s); g.globalAlpha = 1; put(g, 'lamp', bx + 21 * s, by - 8 * s, 9 * s, true); }
-        if (mate) api.animal(g, mate, Math.max(18, bx - 28 * s), by + 6, { s: s > 2 ? 2 : 1, frame: happy > 0.6 ? 2 : undefined, hop: happy > 0.6 ? Math.abs(Math.sin(t * 8)) * 3 : 0 });
-        api.animal(g, pet, bx, by - s - api.lift(pet, 8) * s, { s, shadow: false, sq: sq > 0 ? Math.sin(sq / 0.25 * 3.14) * 0.05 : 0, frame: happy > 0 || (pale && t % 3 < 1.2) ? 2 : undefined, hop: api.over ? Math.abs(Math.sin(t * 7)) * 5 : 0, turn: act && act.id === 'stroke' && happy > 0 ? Math.sin(t * 4) * 0.03 : 0 });
-        if (act && act.spots) for (const q of act.spots){ const [x, y] = spot(q.p); if (q.done) put(g, 'plaster', x, y, 7 * Math.max(1.4, s) * (1 + Math.max(0, 0.25 - (act.t - q.t)) * 2)); else { const z = api.calm ? 1 : 1 + Math.sin(t * 5) * 0.12; put(g, sore(), x, y, Math.max(9, 3.6 * s) * z); } }
-        if (has('leaf')) put(g, 'leaf', bx + 9 * s, by - 26 * s, 6 * s);
-        // the quilt over its legs, with what it was given lying on it
-        const q = 19 * s, qy = by - 9 * s, C = has('blanket') ? ['#bcdcf5', '#e6f3fc', '#8fb8dc'] : ['#ffc2d1', '#fff0c9', '#e59bb0']; px(g, C[2], bx - q - 0.5, qy, q * 2 + 1, 13 * s + 0.5); for (let j = 0; j < 13 * s; j += 6) for (let i = -q; i < q; i += 8){ const o = ((i + q) / 8 + j / 6) % 2, a = Math.min(8, q - i), b = Math.min(6, 13 * s - j); px(g, C[o ? 0 : 1], bx + i, qy + j, a, b); px(g, C[2], bx + i, qy + j, a, 0.5); if (a > 5 && b > 4) px(g, o ? '#ffffff' : C[0], bx + i + 3.5, qy + j + 2.5, 1.5, 1.5); } px(g, '#ffffff', bx - q, qy - 2, q * 2, 4); px(g, '#e6ecf5', bx - q, qy + 1, q * 2, 1);
-        if (has('scarf')){ px(g, '#8a2c44', bx - 7 * s, qy - 4.5, 14 * s, 5); px(g, '#e8607e', bx - 7 * s, qy - 4, 14 * s, 4); for (const d of [-4, 1, 5]) px(g, '#ffffff', bx + d * s, qy - 4, 2, 4); }
-        given.filter(id => !['scarf', 'leaf', 'lamp', 'blanket'].includes(id)).forEach((id, i) => put(g, id, bx - q + 9 * Math.min(1.4, s) + i * (q * 2 - 16) / 5, qy + 5 * s + (i % 2) * 2, Math.min(17, 8 * s)));
-        if (!act && (pale || wish)){ const a = t < 4 || pale && !wish, ix = Math.min(api.W - 26, bx + 14 * s), iy = Math.max(api.top + 3, by - 32 * s) + (api.calm ? 0 : Math.sin(t * 3)); api.bubble(g, ix, iy, 21, 20); disc(g, '#4a3540', ix + 1, iy + 22, 2); disc(g, '#fffaf0', ix + 1, iy + 22, 1.5); if (wish && !a) put(g, wish, ix + 10.5, iy + 10, 16); else g.drawImage(root.ZooArt.icon('sick'), ix + 4, iy + 4, 13.5, 13.5); }
-        cards.forEach(c => {
-          const x0 = c.ax + (c.wig > 0 ? Math.sin(t * 26) * 1.5 : 0), y0 = c.ay;
-          if (c.done && c.f >= 1 && !(lock > 0)) return;
-          const face = c.f > 0.5, w = Math.max(2, cw * Math.abs(c.f * 2 - 1)), x = x0 + (cw - w) / 2;
-          g.globalAlpha = 0.22; px(g, '#5a321e', x + 1, y0 + 3, w, cw); g.globalAlpha = 1; g.drawImage(face ? face_(cw) : back_(cw), x, y0, w, cw);
-          if (face && w > cw * 0.4){ g.save(); g.translate(x + w / 2, 0); g.scale(w / cw, 1); put(g, c.id, 0, y0 + cw / 2, Math.min(cw - 6, 36)); g.restore(); }
-          if (c.i === sel){ g.strokeStyle = '#4a3540'; g.lineWidth = 2; g.strokeRect(x0 - 2, y0 - 2, cw + 4, cw + 4); }
-        });
-        // the thing in hand, on the table where the cards were
-        if (act && act.id === 'tea'){ if (!act.end) put(g, 'tea', tx, ty + 8, 56); for (const o of act.puffs) if (o.a > 0){ g.globalAlpha = o.a; put(g, steam(), o.x, o.y + (api.calm ? 0 : Math.sin(t * 2 + o.ph) * 2), 26); g.globalAlpha = 1; } if (act.puffs.every(o => !o.vx)) api.hand(g, tx + Math.sin(t * 4) * 24, ty - 28); }
-        if (act && act.id === 'temp'){ const b = bar(), v = act.v || 0, inside = v >= HIT[0] && v <= HIT[1], r = 9; for (const [c, o] of [['#4a3540', 1], ['#ffffff', 0]]){ px(g, c, b.x - o, b.y - o, b.w + o * 2, 16 + o * 2); disc(g, c, b.x, b.y + 8, 13 + o); disc(g, c, b.x + b.w, b.y + 8, 8 + o); } px(g, '#ffe5ec', b.x, b.y + 4, b.w, 8); px(g, '#d9f2e3', b.x + b.w * HIT[0], b.y, b.w * (HIT[1] - HIT[0]), 16); disc(g, '#ff5d8f', b.x, b.y + 8, 10); px(g, '#ff5d8f', b.x, b.y + 4.5, b.w * v, 7); px(g, '#ffc2d1', b.x, b.y + 5.5, b.w * v, 1); disc(g, '#ffb3c6', b.x - 3, b.y + 5, 2.5); for (let i = 1; i < 10; i++) px(g, '#b08a9a', b.x + b.w * i / 10, b.y + 13, 0.5, 3);
-          const hx = b.x + b.w * (HIT[0] + HIT[1]) / 2, z = inside ? 1.5 : 1; g.drawImage(root.ZooArt.icon('happy'), hx - 7 * z, b.y - 17 - (z - 1) * 7, 14 * z, 14 * z); api.hand(g, tx, ty + 14); if (act.hold){ g.globalAlpha = 0.4; disc(g, '#ff9fb5', tx, ty + 34, 12, 6); g.globalAlpha = 1; } }
-        if (act && act.id === 'stroke' && !act.end) api.hand(g, bx + Math.sin(t * 3) * 10 * s, by - 22 * s);
-        for (const f of flying){ if (f.k < 0) continue; const k = f.k * f.k * (3 - 2 * f.k), x = f.x + (bx - f.x) * k, y = f.y + (by - 14 * s - f.y) * k - Math.sin(k * 3.14) * 24; put(g, f.id, x, y, 34 - k * 10); }
-        if (peek <= 0 && !act){ const c = cards.find(q => !q.done && !q.up); if (c) api.hand(g, c.x + cw / 2, c.y + cw / 2); }
+        const t = api.t, { bx, by } = R, s = bs, big = Math.min(1.15, api.big); api.lay(g, back);
+        // the patient, tucked in
+        const inn = state === 'in' ? Math.min(1, k / 0.45) : state === 'well' && k > (show && show.length ? 2 : 1.1) ? 1 - Math.min(1, (k - (show && show.length ? 2 : 1.1)) / 0.35) : 1, dy = (1 - inn) * 26 * s; g.save(); g.beginPath(); g.rect(R.bed.x, R.t - 20, R.bed.w, by - R.t + 20 - 1); g.clip();
+        api.animal(g, a, bx + (nod > 0 ? Math.sin(t * 34) * 1.5 : 0), by - 2 * s + dy, { s, shadow: false, frame: mood > 0 ? 2 : state === 'look' ? 2 : undefined, hop: state === 'well' ? Math.abs(Math.sin(t * 9)) * 5 : 0 }); g.restore();
+        const hw = 18 * s, qy = by - 8.5 * s; px(g, '#3f7d99', bx - hw - 0.5, qy - 0.5, hw * 2 + 1, by - qy + 4); px(g, '#8ed3f0', bx - hw, qy, hw * 2, by - qy + 3); for (let i = 0; i < hw * 2 - 4; i += 9) for (let j = 0; j < by - qy; j += 9) px(g, (i + j) / 9 % 2 ? '#7cc3e8' : '#a9e0f5', bx - hw + i, qy + 3 * s * 0.5 + j, 9, Math.min(9, by - qy + 3 - j - 1.5 * s)); px(g, '#ffffff', bx - hw, qy, hw * 2, 2.5 * s * 0.6); px(g, '#d5e6ef', bx - hw, qy + 1.5 * s, hw * 2, 0.5); 
+        if (state === 'look' && look){ const q = Math.sin(Math.min(1, k / 0.55) * 3.14); put(g, LOOK[looks[look[0]]][0], bx + (1 - q) * 30, by - 21 * s, 24); }
+        // what it says, letter by letter
+        const bw = Math.min(wide ? R.bed.w - 10 : R.bed.w - bx - 20 * s * 0.6, 110), bxx = wide ? R.bed.x + (R.bed.w - bw) / 2 : R.bed.w - bw - 6, size = 7.4 * big, text = say.slice(0, Math.floor(typed)); if (say && inn > 0.9){ g.font = `800 ${size}px Geist, system-ui, sans-serif`; const lines = lineUp(g, say, bw - 10), bh = lines.length * size * 1.25 + 8, byy = R.bed.y + 6; api.bubble(g, bxx, byy, bw, bh); px(g, '#4a3540', bxx + (wide ? bw / 2 : 12), byy + bh, 5, 3); px(g, '#fffaf0', bxx + (wide ? bw / 2 : 12) + 0.5, byy + bh - 1, 4, 3); let c = text.length; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#4a3540'; lines.forEach((l, i) => { const show_ = l.slice(0, Math.max(0, c)); c -= l.length + 1; g.fillText(show_, bxx + 5, byy + 4 + (i + 0.55) * size * 1.25); }); }
+        // the waiting room: who is still to come
+        for (let i = n + 1; i < list.length; i++) disc(g, '#ffffff', R.bed.x + R.bed.w - 8 - (i - n - 1) * 8, by - 1 - (wide ? 0 : 0), 3), disc(g, list[i].two ? '#ff9a6a' : '#8fd6a8', R.bed.x + R.bed.w - 8 - (i - n - 1) * 8, by - 1, 2);
+        // the looks, the handbook
+        R.looks.forEach((b, i) => { const f = facts.find(q => q[0] === i), said = i === p.said, bad = show && show.includes(i) && Math.floor(t * 6) % 2; box(g, b.x, b.y, b.w, b.h, bad ? '#ff9a9a' : f ? f[1] ? '#ffd0dc' : '#d8e6ee' : '#ffffff'); put(g, LOOK[looks[i]][0], b.x + b.w / 2, b.y + b.h * 0.4, Math.min(b.w - 3, b.h * 0.62)); if (f) words(g, f[1] ? 'yes' : 'no', b.x + b.w / 2, b.y + b.h - 6, Math.min(7.4 * big, b.w * 0.5), f[1] ? '#c2476f' : '#4a7fb0'); else if (P.costs) for (let j = 0; j < cost[i]; j++) disc(g, '#d9862f', b.x + b.w / 2 + (j - (cost[i] - 1) / 2) * 5, b.y + b.h - 4.5, 1.7); if (said && !f){ g.globalAlpha = 0.75 + Math.sin(t * 5) * 0.25; disc(g, p.fib ? '#f0ab1f' : '#ff5d8f', b.x + b.w - 3.5, b.y + 3.5, 3); g.globalAlpha = 1; words(g, p.fib ? '?' : '!', b.x + b.w - 3.5, b.y + 4, 5.5, '#4a3540'); } });
+        R.rows.forEach((b, i) => { const off = struck.has(i), on = sel.includes(i), right = state === 'well' && p.ans.includes(i); if (on || right) box(g, b.x, b.y, b.w, b.h, right ? '#c9f0d0' : '#ffe89a', right ? '#3f9f5c' : '#d9862f'); g.globalAlpha = off && !right ? 0.28 : 1; const c = b.y + b.h / 2, ic = Math.min(17, b.h - 2); put(g, ills[i][1], b.x + ic / 2 + 2, c, ic); g.font = `800 ${7.6 * big}px Geist, system-ui, sans-serif`; let sz = 7.6 * big; const room = R.nameW - ic - 6, tw = g.measureText(ills[i][0]).width; if (tw > room) sz *= room / tw; g.font = `800 ${sz}px Geist, system-ui, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#4a3540'; g.fillText(ills[i][0], b.x + ic + 4, c + 0.5);
+          for (let j = 0; j < K; j++){ const x = R.looks[j].x + R.looks[j].w / 2, y = sign[i][j], f = facts.find(q => q[0] === j); if (y){ disc(g, f ? '#a8325c' : '#c2476f', x, c, Math.min(4.5, R.rh * 0.24) + 0.5); disc(g, f ? '#ff5d8f' : '#ff9fb5', x, c, Math.min(4.5, R.rh * 0.24)); } else px(g, f ? '#4a7fb0' : '#b9c6cf', x - 3, c - 0.5, 6, 1.5); }
+          if (off && !right) px(g, '#4a3540', b.x + 2, c, b.w - 4, 1); g.globalAlpha = 1; const q = R.cross[i], X = q.x + 6.5; for (let j = -3; j <= 3; j += 0.5){ px(g, off ? '#8a6f7c' : '#d9c4cc', X + j, c + j, 1, 1); px(g, off ? '#8a6f7c' : '#d9c4cc', X + j, c - j, 1, 1); } });
+        for (const [i] of facts){ const b = R.looks[i]; g.globalAlpha = 0.1; px(g, '#4a3540', b.x, R.rows[0].y, b.w, R.rh * N); g.globalAlpha = 1; }
+        // the clock and the button
+        const [cx, cy] = R.clock, left = Math.max(0, budget - used), f = left / budget; disc(g, '#4a3540', cx, cy, 11.5); disc(g, '#fffaf0', cx, cy, 11); for (let i = 0; i < 40; i++) if (i / 40 < f){ const q = i / 40 * 6.283 - 1.57; px(g, f < 0.25 ? '#e85d75' : '#6cc7a8', cx + Math.cos(q) * 8.5 - 1, cy + Math.sin(q) * 8.5 - 1, 2, 2); } for (let j = 0; j < 7; j += 0.5){ const q = -1.57 + (1 - f) * -6.283; px(g, '#4a3540', cx + Math.cos(q) * j - 0.5, cy + Math.sin(q) * j - 0.5, 1, 1); } words(g, left + ' min', cx + 28, cy + 0.5, (tNeedle > 0 ? 10.5 : 9.5) * big, f < 0.25 ? '#e0405f' : '#4a3540');
+        const can = sel.length === (p.two ? 2 : 1) && state === 'ask', gb = R.give; box(g, gb.x, gb.y, gb.w, gb.h, can ? '#6cc7a8' : '#e4e0dc'); if (can) px(g, '#9fe0c8', gb.x + 1, gb.y + 1, gb.w - 2, 2); const n0 = sel.length; words(g, n0 ? 'Give' : p.two ? 'Pick two cures' : 'Pick a cure', gb.x + (n0 ? 20 : gb.w / 2), gb.y + gb.h / 2 + 0.5, 8.5 * big); sel.forEach((i, j) => put(g, ills[i][1], gb.x + 46 + j * 22, gb.y + gb.h / 2, 17));
+        if (focus >= 0){ const b = spots()[focus].b; for (const [x, y, w, h] of [[b.x - 1.5, b.y - 1.5, b.w + 3, 1.5], [b.x - 1.5, b.y + b.h, b.w + 3, 1.5], [b.x - 1.5, b.y - 1.5, 1.5, b.h + 3], [b.x + b.w, b.y - 1.5, 1.5, b.h + 3]]) px(g, '#2f7fae', x, y, w, h); }
+        if (level === 1 && n === 0 && state === 'ask' && !api.over){ const l = may(), c = names(l), i = c > 1 ? bestLook(sign, l, facts, cost, K) : -1, q = i >= 0 ? R.looks[i] : sel.length ? R.give : l[0] && R.rows[l[0][0][0]]; if (q){ const m = mid(q); const h = Mi.kit.hand(); g.drawImage(h, Math.round(m[0] - 3), Math.round(m[1] + Math.sin(t * 5) * 2)); } }
       },
     };
+    function lineUp(g, s, w){ const l = []; let c = ''; for (const q of s.split(' ')){ if (c && g.measureText(c + ' ' + q).width > w){ l.push(c); c = q; } else c = c ? c + ' ' + q : q; } l.push(c); return l; }
   }
-  Mi.add('medicine', { blurb: 'Have a good look at the cards...', tune: 'mini-medicine', make,
-    pic(g){ for (let x = 0; x < 48; x += 8){ px(g, '#dff3ea', x, 0, 8, 32); px(g, '#d0ebdf', x, 0, 3, 32); } [['tea', 13], ['teddy', 35]].forEach(([id, x]) => { put(g, face_(20), x, 16); put(g, id, x, 16, 17); }); } });
+  Mi.add('medicine', { blurb: 'Ask, rule out, and give the cure.', tune: 'mini-medicine', make,
+    news: n => ({ 1: 'Look, read the handbook, and give the one cure that fits.', 4: 'New: some looks take longer. The dots are minutes.', 6: 'New: somebody has two things at once. From now on you cross out yourself.', 10: 'New: somebody tells tales. What they say may not be so.', 14: 'New: one instrument is stuck on yes. Find out which.' })[n] || `${plan(n).patients} patients, ${plan(n).ills} complaints${plan(n).stuck ? ', and one instrument is stuck on yes' : ''}.`,
+    goals: () => ['Everybody well before closing time', 'Hardly a minute wasted', 'As quick as can be'],
+    pic(g){ for (let x = 0; x < 48; x += 8){ px(g, '#dff3ea', x, 0, 8, 32); px(g, '#d0ebdf', x, 0, 3, 32); } box(g, 14, 3, 31, 26, '#fff6e2', '#8a6a4a'); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) if ((i * 3 + j * 5) % 4 < 2) disc(g, '#ff7aa2', 25 + i * 5.5, 7 + j * 6, 1.8); else px(g, '#b9c6cf', 23.5 + i * 5.5, 6.5 + j * 6, 3, 1); ['tea', 'scarf', 'honey', 'soup'].forEach((q, i) => put(g, q, 18.5, 7 + i * 6, 6)); put(g, 'thermo', 8, 18, 18); } });
 })(typeof self !== 'undefined' ? self : this);
