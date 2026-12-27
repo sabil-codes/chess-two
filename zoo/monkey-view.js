@@ -30,7 +30,7 @@
     if (T.clueDue(S(), H.now()) && ok(a)){ due += dt; if (idle > 5) begin(a, p); return; } due = 0;
     if (m().phase === 'pace' && p && p.where === H.view() && ok(a)) pacing(a, p, dt, t); else if (pace) letGo();
   };
-  const cam = () => H.cam(), onScreen = p => { const c = cam(); return p.x > c.x + 14 && p.x < c.x + c.w - 14 && p.y > c.y + 30 && p.y < c.y + c.h - 12; };
+  const cam = () => H.cam(), onScreen = p => { const c = cam(); return p.x > c.x + 14 && p.x < c.x + c.w - 14 && p.y > c.y + 66 && p.y < c.y + c.h - 12; };
   function letGo(){ for (const q of [run, pace]) if (q && q.p){ q.p.held = false; q.p.going = false; q.p.act = null; q.p.path = null; q.p.wait = 1; if (q.was) q.p.where = q.was; const h = q.home || q.back; if (h){ q.p.x = h[0]; q.p.y = h[1]; } } run = null; pace = null; }
   const hold = p => { p.held = true; p.act = null; p.path = null; p.wait = 1; };
   function begin(a, p){
