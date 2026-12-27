@@ -56,6 +56,8 @@ const FILES = {
   'world-places.js': JS,
   'world-things.js': JS,
   'world-keeper.js': JS,
+  'world.js': JS,
+  'world-life.js': JS,
   'layers.js': JS,
   'sprites.js': JS,
   'keeper.js': JS,

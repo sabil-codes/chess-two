@@ -11,7 +11,7 @@
   const Y = {}, make = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 
   // ---------- night, mixed into the paint ----------
-  const TINT = [0x68, 0x72, 0xb8]; // what moonlight leaves of white
+  const TINT = [0x74, 0x80, 0xc8]; // what moonlight leaves of white
   const STEPS = 32; // evening falls in this many steps, about one in three minutes: a new set of pictures for each
   Y.step = dark => Math.round(dark * STEPS) / STEPS;
   const nights = new Map(); // dark -> {m, colours, pictures}, the last few

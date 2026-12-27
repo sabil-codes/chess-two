@@ -11,6 +11,7 @@
   const PL = typeof module === 'object' && module.exports ? require('./places.js') : (typeof self !== 'undefined' ? self : this).ZooPlaces; // areas, outdoor things, weather, holidays
   const LV = typeof module === 'object' && module.exports ? require('./living.js') : self.ZooLiving; // living: friends, rest, wishes, habitats
   const Things = typeof module === 'object' && module.exports ? require('./things.js') : self.ZooThings; // things: the wardrobe, the pantry, the vet corner (zoo/things.js)
+  const World = typeof module === 'object' && module.exports ? require('./world.js') : self.ZooWorld; // world: the wishing well and the small finds (zoo/world.js)
   const RESET_MS = 5 * HOUR; // the site's day starts at 05:00 UTC (server/quests.js siteDay)
   const dayOf = t => Math.floor((t - RESET_MS) / DAY);
 
@@ -308,6 +309,7 @@
     PL.upgrade(s); // places: outdoor things, areas seen, holidays
     liv.upgrade(s); // living
     Things.upgrade(s); // things: clothes, pantry, illnesses
+    World.upgrade(s); // world
     if (!s.first || typeof s.first !== 'object') s.first = { on: false, met: [], seen: {} }; // first day: a zoo from before it has every button already
     return s;
   }
@@ -811,6 +813,7 @@
   function apply(s, a, at, opts){
     if (a.type.startsWith('mini-')) return mini(s, a, at, opts); // the minigames: see their block below
     const placed = PL.act(s, a, at, placesKit(s)); if (placed) return placed; // places: visit, outbuy, outplace, outshift, outstow
+    if (a.type.startsWith('world-')) return World.act(s, a, { day: dayOf(at), rng, count: n => count(s, n), fail }) || fail('That did not make sense.'); // world: wish, find
     if (a.type.startsWith('desk-')) return together(s, a, at, opts); // gifts and photos: see their block below
     if (a.type.startsWith('things-')) return Things.act(s, a, at, { animal, care, count, fail, okay, clamp, isInt, likesOf, natureOf, fed: liv.fed }); // things
     const one = () => isInt(a.id, 1, 1e9) ? animal(s, a.id) : null;
@@ -1090,7 +1093,7 @@
   // Who sees what of a saved zoo. 'visit': shown to a visitor; anything else stays private, a field nobody has thought about
   // included. test/zoo-together.test.js fails when a new zoo has a field that is missing here.
   const SAVE_FIELDS = { v: 'visit', created: 'visit', last: 'visit', animals: 'visit', eggs: 'visit', decor: 'visit', outdoor: 'visit', bonds: 'visit',
-    keeper: 'own', hearts: 'own', nextId: 'own', memorial: 'own', homes: 'own', story: 'own', stats: 'own', gift: 'own', streak: 'own', rescue: 'own', events: 'own', log: 'own', coats: 'own', mini: 'own', letters: 'own', post: 'own', places: 'own', fest: 'own', fests: 'own', asks: 'own', things: 'own', first: 'own' };
+    keeper: 'own', hearts: 'own', nextId: 'own', memorial: 'own', homes: 'own', story: 'own', stats: 'own', gift: 'own', streak: 'own', rescue: 'own', events: 'own', log: 'own', coats: 'own', mini: 'own', letters: 'own', post: 'own', places: 'own', fest: 'own', fests: 'own', asks: 'own', things: 'own', first: 'own', world: 'own' };
   const PET_FIELDS = { id: 'look', sp: 'look', genes: 'look', name: 'look', stage: 'look', nature: 'visit', where: 'visit', born: 'visit', food: 'visit', joy: 'visit', clean: 'visit', health: 'visit', sick: 'visit', alive: 'visit', nap: 'visit', bed: 'visit',
     xp: 'own', cuddled: 'own', paired: 'own', parents: 'own', boom: 'own', rest: 'own', care: 'own', ill: 'own', snug: 'own', guard: 'own', exam: 'own' }; // look: also kept in a photo
   const copy = v => JSON.parse(JSON.stringify(v));
@@ -1190,5 +1193,5 @@
     MINI, miniPays, Things, waiting, untouched,
     PEOPLE, SPOTS, DRIFTS, VISITORS, FAMILIES, REPLIES, letterText, huntView, tourView,
     LV, living: liv,
-    GIFT, PHOTO, SAVE_FIELDS, PET_FIELDS, cleanText, thing, canGive, spare, visitView, snap, photoState };
+    GIFT, PHOTO, SAVE_FIELDS, PET_FIELDS, cleanText, thing, canGive, spare, visitView, snap, photoState, World };
 });

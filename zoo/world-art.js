@@ -121,8 +121,8 @@
   });
 
   // ---------- the yard ----------
-  const TREES = [[0, 0], [2, 0], [10, 0], [13, 1], [27, 0], [28, 3], [0, 8], [1, 15], [0, 18], [27, 16], [26, 9], [12, 16], [21, 15], [10, 7]], BUSHES = [[17, 9], [23, 10], [9, 15], [18, 18], [24, 13], [12, 4]];
-  W.TREES = TREES; W.BUSHES = BUSHES; W.WELL = [3, 13]; // the wishing well stands where a bush was: nothing may be put there, and it blocks the same tile
+  const TREES = [[0, 0], [2, 0], [10, 0], [13, 1], [27, 0], [28, 3], [0, 8], [1, 15], [0, 18], [27, 16], [26, 9], [12, 16], [21, 15], [10, 7]], BUSHES = [[17, 9], [23, 10], [3, 13], [18, 18], [24, 13], [12, 4]];
+  W.TREES = TREES; W.BUSHES = BUSHES; W.WELL = [9, 15]; // the wishing well stands where a bush was: nothing may be put there, and it blocks the same tile
   const yardPath = (x, y) => x === 7 && y >= 7 && y < 12 || y === 12 && x >= 3 && x < 27 || x === 15 && y >= 12 && y < 20;
   // the house from outside, 104 x 92, its walls' left top corner of old (tile 4, 2) at (12, 22); the door's middle is x = 52, its foot y = 86
   // o: {roof, wall, door, trim, shutter: colours; season; lit: 0 to 1, windows only, for the evening}
@@ -199,7 +199,7 @@
       const y = 340; for (const [h, c] of [[7.4, S.lo], [6, '#cfc3b6'], [5, '#ddd3c8']]){ g.fillStyle = c; g.fillRect(-2, y - h, 484, h * 2); } for (let i = 0; i < 500; i++) ell(g, R() * 480, y - 5 + R() * 10, 0.7, 0.5, i % 2 ? '#b9ab9d' : '#efe7dd');
       for (let i = 0; i < 61; i++) box(g, i * 8 + 1, y - 4.6, 3, 9.2, 0.8, '#b08560', 0.4); for (const q of [-2.8, 2.8]){ g.fillStyle = '#7d8398'; g.fillRect(-2, y + q - 0.1, 484, 1.3); g.fillStyle = '#d5dbea'; g.fillRect(-2, y + q - 0.7, 484, 0.8); }
       for (let i = 0; i < 46; i++){ const x = R() * 480, b = 358 + R() * 40; puffsSmall(g, x, b, S, i); }
-      for (const t of TREES) shadow(g, t[0] * T + 17, (t[1] + 2) * T - 2, 15, 5); for (const b of BUSHES) shadow(g, b[0] * T + 8, b[1] * T + 14, 9, 3); shadow(g, 3 * T + 8, 13 * T + 15, 11, 4); shadow(g, 8 * T + 8, 10 * T - 0.6, 7, 2.2); shadow(g, 9 * T + 8, 7 * T - 0.5, 7, 2.2);
+      for (const t of TREES) shadow(g, t[0] * T + 17, (t[1] + 2) * T - 2, 15, 5); for (const b of BUSHES) shadow(g, b[0] * T + 8, b[1] * T + 14, 9, 3); shadow(g, 9 * T + 9, 15 * T + 14, 13, 5); shadow(g, 8 * T + 8, 10 * T - 0.6, 7, 2.2); shadow(g, 9 * T + 8, 7 * T - 0.5, 7, 2.2);
       g.save(); g.filter = 'none'; for (let k = 0; k < 4; k++){ g.fillStyle = 'rgba(38,44,74,0.055)'; g.beginPath(); rr(4 * T - 2 - k, 6 * T - 8, 84 + k * 2.4, 9 + k * 1.4, 4)(g); g.fill(); } g.restore();
     },
   };

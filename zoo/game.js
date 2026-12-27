@@ -242,11 +242,12 @@
   function still(cv, st, place, spots, who, cx, cy, k, t, sky){
     const was = [S, g, view, cam, deco], my = Object.assign({}, me), had = [...pets];
     try {
+      if (window.ZooWorldLife) ZooWorldLife.photo = true; // world: nothing to find in a photo
       shot = true; S = st; g = cv.getContext('2d'); view = place; cam = { x: cx, y: cy, s: k }; deco = null;
       Object.assign(me, { moving: false, step: 0, pose: null, on: undefined }, who || { x: -999, y: -999 });
       pets.clear(); for (const [id, p] of spots) pets.set(id, { x: p.x, y: p.y, tx: p.x, ty: p.y, wait: 9, face: p.f, where: place, hop: 0, said: null, saidT: 0 });
       PP.under(sky, () => draw(t));
-    } finally { shot = false; [S, g, view, cam, deco] = was; Object.assign(me, my); pets.clear(); for (const [id, p] of had) pets.set(id, p); }
+    } finally { shot = false; if (window.ZooWorldLife) ZooWorldLife.photo = false; [S, g, view, cam, deco] = was; Object.assign(me, my); pets.clear(); for (const [id, p] of had) pets.set(id, p); }
   }
   // somebody else's zoo on the screen, to look at (zoo/visit.js); null comes home
   function lookAt(st){
@@ -326,12 +327,14 @@
     if (PP.decoTap(wx, wy)) return;
     if (window.ZooStory && window.ZooStory.tap(wx, wy, view)) return;
     if (window.ZooFirst && !away && ZooFirst.tap(wx, wy, view)) return; // first day
+    if (window.ZooWorldLife && ZooWorldLife.first(wx, wy, view)) return; // world: a small find
     // an animal?
     let hit = null, hd = 1e9;
     for (const a of S.animals){ const p = pets.get(a.id); if (!p || p.where !== view) continue; const d = Math.hypot(wx - p.x, wy - (p.y - 10)); if (d < 14 && d < hd){ hd = d; hit = a; } }
     if (hit){ const p = pets.get(hit.id); p.wait = 2.5; if (LVW) LVW.poke(hit.id); M.sfx('tap'); VO.tap(hit); /* voices */ walkTo(p.x + (me.x < p.x ? -12 : 12), p.y, () => { me.dir = me.x < p.x ? 'right' : 'left'; showPet(hit.id); }); return; }
     if (PP.tapGate(wx, wy)) return;
     if (window.ZooGifts && !away && ZooGifts.tap(wx, wy, view)) return;
+    if (window.ZooWorldLife && view !== 'house' && ZooWorldLife.tap(wx, wy, view)) return; // world: what answers a tap
     if (view === 'yard'){
       const D = A.YARD.door, tx = Math.floor(wx / T), ty = Math.floor(wy / T);
       if (tx >= D.x - 1 && tx <= D.x + 1 && ty >= D.y - 2 && ty <= D.y) return walkTo((D.x + 0.5) * T, (D.y + 0.5) * T, () => go('house'));
@@ -555,6 +558,8 @@
   function openingCast(){ return Z.STARTERS.map(sp => S.animals.find(a => a.sp === sp && a.stage === 0) || { sp, genes: Z.speciesGenes(sp, 'film:' + sp) }); }
 
   PP.attach({ state: () => S, ready: () => ready && !Sc.active(), view: () => view, now: () => serverNow(), size: () => [g.canvas.width, g.canvas.height], act, toast, sheet, closePanel, placeTune, walkTo, go, me, pets, get cam(){ return cam; }, PANELS });
+
+  if (window.ZooWorldLife) ZooWorldLife.attach({ state: () => S, live: () => !!S && !away, now: () => serverNow(), me, pets, view: () => ({ x: cam.x, y: cam.y, w: world.width / cam.s, h: world.height / cam.s }), walkTo, act, toast, sheet, PANELS }); // world
 
   // ---------- start ----------
   async function boot(){
