@@ -82,7 +82,7 @@
   const called = {};
   const hash = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return h >>> 0; };
   // a sound that may not be there yet: its own name when ZooMusic.knows it, else the nearest of the old ones
-  const NEAR = { merge: 'place', bigmerge: 'better', drop: 'step', kick: 'splash', danger: 'nope', sizzle: 'step', ding: 'coin', burnt: 'meh', serve: 'yum', doorbell: 'open', angry: 'nope', pickup: 'coin', throw: 'open', bounce: 'step', caught: 'love', inhole: 'sparkle', exam: 'tap', cure: 'better', wrong: 'nope', spotted: 'nope', huh: 'meh', squeak: 'play', hidein: 'step', win: 'sparkle', lose: 'meh', starup: 'coin', card: 'open' };
+  const NEAR = { merge: 'place', bigmerge: 'better', drop: 'step', kick: 'splash', danger: 'nope', sizzle: 'step', ding: 'coin', burnt: 'meh', serve: 'yum', doorbell: 'open', angry: 'nope', pickup: 'coin', throw: 'open', bounce: 'step', caught: 'love', inhole: 'sparkle', exam: 'tap', cure: 'better', wrong: 'nope', spotted: 'nope', huh: 'meh', squeak: 'play', hidein: 'step', win: 'sparkle', lose: 'meh', starup: 'coin', card: 'open', talk: 'step' };
   const sound = n => { M.sfx(M.knows && M.knows(n) ? n : NEAR[n] || n); };
   function makeApi(pet, seed, level){
     const api = {
@@ -295,6 +295,6 @@
   }
   // for tests: the round that is on, and where a player should touch next, in page pixels (each game's aid())
   Mi.run = () => run; Mi._cv = () => cv;
-  Mi.aid = () => { const p = run && !run.over && run.game && run.game.aid ? run.game.aid() : null; return p && [p[0] * k, p[1] * k]; };
+  Mi.aid = () => { const p = run && !run.over && run.game && run.game.aid ? run.game.aid() : null; return p && [p[0] * k, p[1] * k, p[2] === true]; }; // a third value: keep the finger down there
   root.ZooMini = Mi;
 })(typeof self !== 'undefined' ? self : this);
