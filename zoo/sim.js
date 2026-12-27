@@ -13,7 +13,7 @@
   const Things = typeof module === 'object' && module.exports ? require('./things.js') : self.ZooThings; // things: the wardrobe, the pantry, the vet corner (zoo/things.js)
   const World = typeof module === 'object' && module.exports ? require('./world.js') : self.ZooWorld; // world: the wishing well and the small finds (zoo/world.js)
   const HB = typeof module === 'object' && module.exports ? require('./build-rules.js') : self.ZooRooms; // house: rooms, doors, paint, furniture, the outside (zoo/build-rules.js)
-  const Tale = typeof module === 'object' && module.exports ? require('./monkey.js') : self.ZooTale; // monkey: its side story (zoo/monkey.js)
+  const Tale = typeof module === 'object' && module.exports ? require('./monkey.js') : self.ZooTale || null; // monkey: its side story (zoo/monkey.js). A page without that file simply has no story
   const TK = typeof module === 'object' && module.exports ? require('./talk.js') : self.ZooTalkRules; // talk: feelings, memories, what they say
   const RESET_MS = 5 * HOUR; // the site's day starts at 05:00 UTC (server/quests.js siteDay)
   const dayOf = t => Math.floor((t - RESET_MS) / DAY);
@@ -322,14 +322,14 @@
     if (!s.words || typeof s.words !== 'object' || Array.isArray(s.words)) s.words = {}; // word games: server/zoo-words.js
     if (!s.puzzles || typeof s.puzzles !== 'object' || Array.isArray(s.puzzles)) s.puzzles = { n: 0, on: {}, got: {}, days: {}, pics: [], row: 0, last: -1 }; // little puzzles: zoo/puz-make.js
     if (!s.first || typeof s.first !== 'object') s.first = { on: false, met: [], seen: {} }; // first day: a zoo from before it has every button already
-    Tale.upgrade(s); // monkey: its side story
+    if (Tale) Tale.upgrade(s); // monkey: its side story
     talk.upgrade(s); // talk: memories
     return s;
   }
   function tick(s, at){
     upgrade(s);
     talk.arrive(s, at); // talk: how long the keeper was away
-    storyTick(s, at); Tale.tick(s, at); // monkey
+    storyTick(s, at); if (Tale) Tale.tick(s, at); // monkey
     if (!(s.first.on && !s.first.seen.daily)) PL.tick(s, at, placesKit(s)); // places: a holiday may have begun (it waits until a new player knows the way round)
     const span = Math.min(at - s.last, 14 * DAY);
     if (!(span > 0)){ s.last = Math.max(s.last, at); liv.settle(s, at); return s; }
@@ -831,7 +831,7 @@
     if (a.type.startsWith('puz-')) return opts.puz ? opts.puz(s, a, at, { fail, okay, count, pay: puzPay, dayOf }) : fail('Puzzles are resting just now.'); // little puzzles: zoo/puz-make.js, called by the server
     const placed = PL.act(s, a, at, placesKit(s)); if (placed) return placed; // places: visit, outbuy, outplace, outshift, outstow
     if (a.type.startsWith('world-')) return World.act(s, a, { day: dayOf(at), rng, count: n => count(s, n), fail }) || fail('That did not make sense.'); // world: wish, find
-    if (a.type === 'monkey') return Tale.act(s, a, at, { fail, okay, count, event, hash, make: grownOne }, opts); // monkey: its side story
+    if (a.type === 'monkey' && Tale) return Tale.act(s, a, at, { fail, okay, count, event, hash, make: grownOne }, opts); // monkey: its side story
     if (a.type.startsWith('desk-')) return together(s, a, at, opts); // gifts and photos: see their block below
     if (a.type.startsWith('things-')) return Things.act(s, a, at, { animal, care, count, fail, okay, clamp, isInt, likesOf, natureOf, fed: liv.fed }); // things
     if (HB.isMine(a.type)) return HB.act(s, a, { fail, okay, count, animal, cleanName, WALLS, FLOORS, MAX: MAX_DECOR }, opts); // house: place, shift, stow, wall, floor, home-...
@@ -973,7 +973,7 @@
         s.last -= dt;
         for (const x of s.animals){ x.born -= dt; if (x.cuddled) x.cuddled -= dt; if (x.paired) x.paired -= dt; }
         for (const e of s.eggs){ e.hatch -= dt; e.laid -= dt; }
-        storySkip(s, dt); Tale.skip(s, dt); // monkey
+        storySkip(s, dt); if (Tale) Tale.skip(s, dt); // monkey
         liv.shift(s, dt); // living
         Things.back(s, dt); // things
         tick(s, at);
@@ -1196,7 +1196,7 @@
   // living (zoo/living.js): given what it needs from here
   const liv = LV.make({ clamp, rng, dayOf, care, count, event, likesOf, lovesWater, kindName, fail, okay, BY_DECOR });
   // talk (zoo/talk.js): the animals' feelings, memories and words
-  const talk = TK.make({ tale: Tale.mindOf, rng, kindName, likesOf, natureOf, mood, fail, okay, PL, liv, STARTERS, cleanText, foods: FOODS, games: MINI.games, nounOf: a => a.genes.sp === 'hybrid' ? hybridName(a.genes) : BY_SP[a.genes.sp].name });
+  const talk = TK.make({ tale: Tale && Tale.mindOf, rng, kindName, likesOf, natureOf, mood, fail, okay, PL, liv, STARTERS, cleanText, foods: FOODS, games: MINI.games, nounOf: a => a.genes.sp === 'hybrid' ? hybridName(a.genes) : BY_SP[a.genes.sp].name });
 
   return { HOUR, DAY, dayOf, rng, hash, SPECIES, BY_SP, STARTERS, STAGES, FOODS, DECOR, BY_DECOR, WALLS, FLOORS, ROOM, ARCS, GROW, EGG_TIME, PAIR_REST, MAX_ANIMALS,
     MORPHS, BY_MORPH, NATURES, BY_NATURE, natureOf, lineOf, swims: lovesWater, upgrade,

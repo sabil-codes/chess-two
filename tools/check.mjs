@@ -22,6 +22,7 @@
 //      and the weekly boss (bossCheck), offline play (offlineCheck), low graphics (liteCheck), Deep Fried Chess (deepFriedCheck) and the study pages (studyCheck), which only warn
 //      and the zoo's word games (zooWordsCheck), which only warns
 //      and the zoo's little puzzles and six animal games (tools/zoo/check-puzzles.mjs), played by touch, which only warns
+//      and the zoo's monkey story (tools/zoo/check-monkey.mjs): clues, a film and eight games, which only warns
 //   4. any test files in engine/ (engine/*.test.js) pass under node --test
 // Exit code 0 = all good, 1 = something failed (details printed).
 
@@ -1119,6 +1120,7 @@ if (!failed) {
         await zooTime('zoo world', 6, async () => (await import('./zoo/check-world.mjs')).zooWorldCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo animals', 6, () => zooAnimalsCheck(chrome)); await zooTime('zoo word games', 6, () => zooWordsCheck(chrome)); await zooTime('zoo talk', 6, () => talkCheck(chrome));
         await zooTime('zoo puzzles', 10, async () => (await import('./zoo/check-puzzles.mjs')).puzzlesCheck({ chrome, cdp, told: zooTold }));
+        await zooTime('zoo monkey story', 12, async () => (await import('./zoo/check-monkey.mjs')).monkeyCheck({ chrome, cdp, told: zooTold }));
       } }
     finally { chrome.proc.kill(); setTimeout(() => rmSync(chrome.prof, { recursive: true, force: true }), 500); }
   }
