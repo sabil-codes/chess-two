@@ -22,6 +22,7 @@
   V.now = function (a){ const f = V.of(a), x = f.also[0]; return !x || f.w >= 80 || calm() || (now() + a.id * 3700) % (SHOW + 4500) < SHOW ? f : x; };
   V.face = a => known(V.now(a).mood);
   const dot = why => /[.?!]$/.test(why) ? why : why + '.'; // some reasons are questions already
+  V.bright = m => !FE.MOODS[m] || FE.MOODS[m][2] === 'bright'; // a heart over a sad face would be odd
   V.line = a => { const f = V.of(a); return 'Feeling ' + f.name + ': ' + dot(f.why); };
   V.more = a => { const x = V.of(a).also[0]; return x ? 'And a little ' + x.name + ': ' + dot(x.why) : ''; };
   V.slow = a => /^(low|tired|numb|sad|lonely|fever|sick|pain|queasy|crying|dizzy)$/.test(V.of(a).mood) ? 0.6 : /^(joyful|excited|restless|panic)$/.test(V.of(a).mood) ? 1.2 : 1;
@@ -37,10 +38,13 @@
     const e = t - p.feelT, still = calm(), shake = !still && /^(cold|scared|panic|anxious|fever)$/.test(m) ? Math.floor(t * 14 + a.id) % 2 * 0.5 : !still && m === 'angry' && t % 2.4 < 0.5 ? Math.floor(t * 18) % 2 : 0, jump = still ? 0 : m === 'surprised' && e < 0.35 ? Math.sin(e / 0.35 * 3.14) * 5 : /^(joyful|excited|restless)$/.test(m) && (t + a.id) % 3.6 < 0.8 ? Math.abs(Math.sin((t + a.id) % 3.6 / 0.8 * 6.28)) * 3 : 0;
     return { mood: m, blink: p.felt != null && e < 0.13, dx: shake, hop: jump };
   };
+  // how much of its picture is empty above its head, so that the mark sits by a low one (a hippo, a seal) too. Measured once, one animal a frame
+  const tops = new Map(); let topT = -1;
+  function above(a, t){ const k = a.id + ':' + a.stage; if (tops.has(k)) return tops.get(k); if (topT === t || !root.ZooHD) return 0; topT = t; let v = 0; try { const c = root.ZooHD.canvas(a.genes, a.stage, 0, { grid: 64, plain: true }), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let i = 3; while (i < d.length && d[i] < 9) i += 4; v = Math.max(0, Math.floor(i / 4 / c.width) / c.height - 0.07); if (v > 0.8) v = 0; } catch (e) {} if (tops.size > 200) tops.clear(); tops.set(k, v); return v; }
   // the mark over its head: when the feeling comes, and every little while after that
   V.over = function (g, a, p, t, size){
     const m = p.feel, k = m && HP.MOODS[m] && HP.MOODS[m].mark; if (!k) return; const e = t - p.feelT, on = e < 3.4 || (e + a.id * 1.7) % 11 < 2.6; if (!on) return;
-    const im = HP.markPicture(k), w = im.width / 2, h = im.height / 2, bob = calm() ? 0 : Math.round(Math.sin(t * 4 + a.id)) / 2, x = Math.round((p.x + (p.face < 0 ? -1 : 1) * size * 0.2) * 2) / 2; g.imageSmoothingEnabled = false; g.drawImage(im, x - (p.face < 0 ? w : 0), Math.round((p.y - size * 0.92 - h) * 2) / 2 + bob, w, h);
+    const im = HP.markPicture(k), w = im.width / 2, h = im.height / 2, bob = calm() ? 0 : Math.round(Math.sin(t * 4 + a.id)) / 2, x = Math.round((p.x + (p.face < 0 ? -1 : 1) * size * 0.2) * 2) / 2; g.imageSmoothingEnabled = false; g.drawImage(im, x - (p.face < 0 ? w : 0), Math.round((p.y - size * (0.92 - above(a, t)) - h) * 2) / 2 + bob, w, h);
   };
 
   // ---------- on the panels ----------

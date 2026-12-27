@@ -282,11 +282,11 @@
     g.restore();
     if (wet){ g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 1; g.beginPath(); g.ellipse(p.x, p.y - 7, size * 0.35 + Math.sin(t * 3) * 1.5, 2, 0, 0, 7); g.stroke(); }
     // a bubble with the worst need, or a heart now and then when all is well
-    const icon = LVW && LVW.quiet(a, p, t) ? null : m === 'happy' ? ((t + a.id) % 6 < 1.2 ? 'happy' : null) : m === 'ok' ? null : m;
+    const icon = LVW && LVW.quiet(a, p, t) ? null : m === 'happy' ? ((t + a.id) % 6 < 1.2 && (!fl || FV.bright(fl.mood)) ? 'happy' : null) : m === 'ok' ? null : m;
     if (icon){
       signs.push(() => window.ZooNeeds.bubble(g, icon, p.x + 4, p.y - size - 9, t)); // polish: over the night and the weather, where it can be read
     }
-    if (fl && !p.held && (!icon || icon === 'happy') && !p.said && !(LVW && LVW.quiet(a, p, t))) signs.push(() => FV.over(g, a, p, t, size)); // feelings: a small mark over its head
+    if (fl && !p.held && !icon && !p.said && !(LVW && LVW.quiet(a, p, t))) signs.push(() => FV.over(g, a, p, t, size)); // feelings: a small mark over its head
     if (LVW && !p.held) LVW.over(g, a, p, t, size); // living: wishes, dreams
     if (MK && p.held) MK.over(g, a, p, t, size);
     if (p.said && t - p.saidT < 1.2){ const ic = A.icon(p.said === 'love' || p.said === 'yum' || p.said === 'play' || p.said === 'better' || p.said === 'splash' ? 'happy' : 'sulky'); g.globalAlpha = 1 - (t - p.saidT) / 1.2; g.drawImage(ic, p.x - 4, p.y - size - 12 - (t - p.saidT) * 12); g.globalAlpha = 1; }
