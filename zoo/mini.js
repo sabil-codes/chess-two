@@ -151,7 +151,7 @@
     const old = document.getElementById('toast'); if (old) old.classList.remove('on');
     stop(); el.hidden = false; document.body.classList.add('mini-on');
     const S = H.state(), pets = S.animals.filter(a => a.alive); chosen = pets.some(a => a.id === petId) ? petId : 0;
-    if (!pets.length){ sheet('<div class="head"><h2>Games</h2><button class="x" data-shut>&times;</button></div><p>There is nobody to play with yet. The rescue board has someone who needs a home.</p>', 'pick').querySelector('[data-shut]').onclick = Mi.close; return; }
+    if (!pets.length){ const p = sheet('<div class="head"><h2>Games</h2><button class="x" data-shut>&times;</button></div><p>There is nobody to play with yet. The rescue board has someone who needs a home.</p>', 'pick'); if (root.ZooPuzzles) root.ZooPuzzles.tabs(p, 0); p.querySelector('[data-shut]').onclick = Mi.close; return; }
     const now = H.now(), today = Z.MINI.cap - (S.mini && S.mini.day === Z.dayOf(now) ? S.mini.hearts : 0);
     const p = sheet(`<div class="head"><h2>Games</h2><button class="x" data-shut aria-label="Close">&times;</button></div>
       <p class="muted" id="miniLeft">${today > 0 ? `Up to ${today} more hearts from games today.` : 'All of today\u2019s game hearts are yours. Playing still makes them happy.'}</p>
@@ -159,6 +159,7 @@
       <div class="mini-games">${ready().map(id => { const d = games[id]; return `<button type="button" class="mini-card" data-g="${id}"><span data-gpic="${id}"></span><b>${esc(Z.MINI.games[id].name)}</b><span class="with" data-with="${id}"></span><span class="pay">${Z.miniPays(S, id, now) ? '&#10084; ' + Z.miniPays(S, id, now) : 'just for fun'}</span></button>`; }).join('')}</div>`, 'pick');
     p.querySelectorAll('[data-pic]').forEach(s => s.replaceWith(pic(pets.find(a => a.id === +s.dataset.pic), 48)));
     p.querySelectorAll('[data-gpic]').forEach(s => { const c = document.createElement('canvas'); c.width = 48; c.height = 32; games[s.dataset.gpic].pic(c.getContext('2d'), Mi.kit); s.replaceWith(c); });
+    if (root.ZooPuzzles) root.ZooPuzzles.tabs(p, petId); // puzzles: the second tab, with the word games
     if (root.ZooNeeds) root.ZooNeeds.list(p, pets, 'w', 20);
     const mark = () => { p.querySelectorAll('[data-w]').forEach(b => { const on = +b.dataset.w === chosen; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); p.querySelectorAll('[data-with]').forEach(s => { const a = chosen ? pets.find(x => x.id === chosen) : neediest(s.dataset.with); s.textContent = 'with ' + (a.name || Z.kindName(a)); }); };
     mark();

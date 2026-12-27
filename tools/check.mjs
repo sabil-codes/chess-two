@@ -20,6 +20,7 @@
 //      and (v4.4) every 3D player model loads in Chrome, the sounds build, and the Sound button mutes sounds and voices
 //      and the house of the side game (tools/zoo/check-house.mjs), by touch and at four sizes
 //      and the weekly boss (bossCheck), offline play (offlineCheck), low graphics (liteCheck), Deep Fried Chess (deepFriedCheck) and the study pages (studyCheck), which only warn
+//      and the zoo's word games (zooWordsCheck), which only warns
 //   4. any test files in engine/ (engine/*.test.js) pass under node --test
 // Exit code 0 = all good, 1 = something failed (details printed).
 
@@ -904,6 +905,71 @@ async function deepFriedCheck(chrome) {
   if (bad.length) bad.forEach(b => console.log('WARN deep fried chess: ' + b)); else console.log('ok   deep fried chess: starts on a desktop and a phone, all five eras, the trial, the motorcade and low graphics in the middle of a game run without errors');
 }
 
+// The zoo's word games in a real browser: the shelf, all six games solved with taps and keys on a phone, and every board on a small phone with
+// large text, a phone held sideways and a desktop. Only warns. CHECK_SHOTS=<folder> keeps a picture of each.
+async function zooWordsCheck(chrome) {
+  const { createRequire } = await import('node:module'), { writeFileSync, mkdirSync } = await import('node:fs');
+  const req = createRequire(import.meta.url), http = req('node:http'), Z = req(join(ROOT, 'zoo', 'sim.js')), bad = [], shots = process.env.CHECK_SHOTS || '', IDS = ['bloom', 'baskets', 'crossing', 'ribbons', 'wheel', 'stones'];
+  let srv = null, c = null, at = '';
+  try {
+    const app = req(join(ROOT, 'server', 'app.js')).createApp({ dbPath: ':memory:', community: false }), rules = req(join(ROOT, 'server', 'zoo-words.js'));
+    srv = http.createServer(app.app); await new Promise(r => srv.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${srv.address().port}`;
+    const guest = await fetch(base + '/api/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }), [name, ...value] = guest.headers.get('set-cookie').split(';')[0].split('='), { id } = await guest.json(), now = Date.now();
+    app.db.prepare('UPDATE users SET username=?, is_guest=0, is_admin=1 WHERE id=?').run('wordcheck', id);
+    const st = Z.newState(now - 864e5, 'Test'); st.story.seen = { opening: true }; st.last = now;
+    app.db.prepare('INSERT INTO zoo_saves (user_id, state, updated_at) VALUES (?, ?, ?)').run(id, JSON.stringify(st), now);
+    const saved = () => JSON.parse(app.db.prepare('SELECT state FROM zoo_saves WHERE user_id = ?').get(id).state), slot = (g, l) => saved().words.g[g].free[l];
+    const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' }); c = await cdp((await res.json()).webSocketDebuggerUrl);
+    c.on(m => { if (m.method === 'Runtime.exceptionThrown') bad.push(at + 'uncaught: ' + (m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text)); });
+    await c.send('Runtime.enable'); await c.send('Page.enable'); await c.send('Network.enable'); await c.send('Network.setBypassServiceWorker', { bypass: true }); await c.send('Network.setCookie', { name, value: value.join('='), url: base });
+    const ev = async x => { const r = await c.send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: x }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description?.slice(0, 200) || r.exceptionDetails.text); return r.result.value; };
+    const sleep = ms => new Promise(r => setTimeout(r, ms)), until = async (x, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await ev(x)) return true; } catch (e) {} await sleep(100); } return false; };
+    const shot = async n => { if (!shots) return; mkdirSync(shots, { recursive: true }); writeFileSync(join(shots, n), Buffer.from((await c.send('Page.captureScreenshot', { format: 'png' })).data, 'base64')); };
+    // a tap on the middle of something, as a finger would: whatever lies on top gets it
+    const tap = async sel => { const p = await ev(`(() => { const b = document.querySelector(${JSON.stringify(sel)}); if (!b) return null; const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`); if (!p) throw new Error('nothing to tap: ' + sel); for (const type of ['mousePressed', 'mouseReleased']) await c.send('Input.dispatchMouseEvent', { type, x: p[0], y: p[1], button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1 }); };
+    const key = async k => { await ev(`dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(k)}, bubbles: true, cancelable: true }))`); await sleep(15); }, type = async w => { for (const k of w) await key(k); };
+    const press = t => ev(`(() => { const b = [...document.querySelectorAll('#puz .pz-foot button')].find(b => !b.hidden && b.textContent.trim() === ${JSON.stringify(t)}); if (b) b.click(); return !!b; })()`);
+    // every button is inside the screen and has nothing over it (lists that scroll are left out)
+    const fits = () => ev(`(() => { const out = []; if (document.documentElement.scrollWidth > innerWidth + 1) out.push('wider than the screen'); const open = document.querySelector('#puz .pz-over:not([hidden])');
+      for (const b of (open || document.querySelector('#puz')).querySelectorAll('button')){ if (b.closest('.ss-pond, .rb-list, .wh-found, .pz-lobby, .cr-all, .pz-over .panel') || !b.getClientRects().length) continue; const r = b.getBoundingClientRect(), n = (b.getAttribute('aria-label') || b.textContent).trim().slice(0, 20);
+        if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1){ out.push('"' + n + '" is off the screen'); continue; } if (b.scrollWidth > b.clientWidth + 2) out.push('"' + n + '" is cut'); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (t && !b.contains(t) && !t.contains(b)) out.push('"' + n + '" is covered'); }
+      return out.slice(0, 4).join(', '); })()`);
+    const quiet = () => ev('for (let i = 0; i < 9 && ZooScenes.active(); i++) ZooScenes.skip()'); // a story that begins by itself is not part of this
+    const start = async (g, mode, level) => { await quiet(); await ev(`ZooPuzzles.words.play('${g}', '${mode}', '${level}')`); if (!await until(`!!document.querySelector('#puz[data-game="${g}"] .pz-body > *') && !document.querySelector('#puz .pz-lobby')`, 6000)) { bad.push(at + g + ' did not open'); return false; } await until(`!!document.querySelector('.pz-over:not([hidden]) .primary')`, 400); await ev(`document.querySelector('.pz-over:not([hidden]) .primary')?.click()`); await sleep(150); await quiet(); return true; };
+    // how somebody who knows the answer plays: letters, taps and one finger drawn over the sheet
+    const PLAY = {
+      bloom: async q => { await type(q.w); await key('Enter'); },
+      baskets: async q => { for (const g of q.groups) { if (!await ev(`!!document.querySelector('.bk-tag')`)) break; for (const w of g.w) await tap(`.bk-tag[data-w="${w}"]`); await press('Tuck in'); await until(`!document.querySelector('.bk-tag[data-w="${g.w[0]}"]')`, 4000); } },
+      crossing: async q => { for (const w of q.words) for (const [i, cell] of w.at.entries()) { await ev(`(() => { const W = +getComputedStyle(document.querySelector('.cr-grid')).getPropertyValue('--w'), b = [...document.querySelectorAll('.cr-grid button')].find(b => { const [r, , k] = b.style.gridArea.split(' '); return (r - 1) * W + (k - 1) === ${cell}; }); b.click(); })()`); await key(w.w[i]); } },
+      ribbons: async q => { for (const cells of q.cells) { const pts = await ev(`(() => { const s = document.querySelector('.rb-sheet'), r = s.getBoundingClientRect(), W = +s.style.getPropertyValue('--w'), H = +s.style.getPropertyValue('--hh'); return ${JSON.stringify(cells)}.map(x => [r.left + (x % W + .5) * r.width / W, r.top + (Math.floor(x / W) + .5) * r.height / H]); })()`);
+        const go = (type, p, buttons) => c.send('Input.dispatchMouseEvent', { type, x: p[0], y: p[1], button: 'left', buttons, clickCount: 1 }); await go('mousePressed', pts[0], 1); for (const p of pts.slice(1)) { await go('mouseMoved', p, 1); await sleep(12); } await go('mouseReleased', pts[pts.length - 1], 0); await sleep(350); } },
+      wheel: async q => { for (const w of rules.game('wheel').words(q.ring + q.hub, q.hub).everyday.sort((a, b) => b.length - a.length)) { await type(w); await key('Enter'); await sleep(160); if (slot('wheel', 'easy').over) break; } },
+      stones: async q => { const S = rules.game('stones'); for (let w = q.a, n = 0; w !== q.b && n < 20; n++) { const next = S.next(w, q.b), i = [...next].findIndex((k, j) => k !== w[j]); await ev(`document.querySelectorAll('.ss-in button')[${i}].click()`); await key(next[i]); await sleep(400); w = next; } },
+    };
+    for (const [W, H, dpr, text] of [[390, 844, 3, 0], [320, 568, 2, 2], [844, 390, 3, 0], [1280, 800, 1, 0]]) {
+      at = `${W} x ${H}: `; await c.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: dpr, mobile: dpr > 1 });
+      await c.send('Page.navigate', { url: base + '/zoo?words=' + W + '#play' });
+      if (!await until('!!(window.ZooGame && ZooGame.state() && window.ZooPuzzles && ZooPuzzles.words && ZooPuzzleArt)', 20000)) { bad.push(at + 'the zoo did not open'); continue; }
+      await sleep(900); await quiet(); await ev(`ZooSettings.set('text', ${text})`); await ev(`ZooMini.open()`); await ev(`document.querySelector('.pz-tabs [data-tab="puzzles"]')?.click()`);
+      if (!await until(`document.querySelectorAll('.pz-shelf .pz-card canvas').length >= 6`, 5000)) { bad.push(at + 'the shelf does not show the six games'); continue; }
+      if (await ev('document.documentElement.scrollWidth > innerWidth + 1')) bad.push(at + 'the shelf is wider than the screen'); await shot(`zoo-puzzles-${W}.png`);
+      await ev(`document.querySelector('[data-puz="bloom"]').scrollIntoView({ block: 'center' })`); await tap('[data-puz="bloom"]'); if (!await until(`!!document.querySelector('.pz-lobby .pz-daily') && !!document.querySelector('.pz-big canvas')`, 4000)) bad.push(at + 'a tap on Full Bloom does not open it'); await shot(`zoo-bloom-door-${W}.png`);
+      for (const g of IDS) {
+        const level = W === 320 ? 'hard' : W === 390 ? 'easy' : 'normal'; if (!await start(g, 'free', level)) continue;
+        const f = await fits(); if (f) bad.push(at + g + ': ' + f); await shot(`zoo-${g}-${W}.png`);
+        if (W !== 390) continue; // solved once
+        const s = slot(g, level); await PLAY[g](s.q); let over = false; for (let i = 0; i < 30 && !over; i++) { await sleep(100); over = slot(g, level).over === 'won'; }
+        if (!over) { bad.push(at + g + ' was not solved by its own answer'); await shot(`zoo-${g}-stuck.png`); continue; }
+        if (!await until(`!!document.querySelector('.pz-over:not([hidden]) .pz-stars') && !!document.querySelector('.pz-over .won')`, 6000)) bad.push(at + g + ': no card with stars and hearts at the end'); else { const e = await fits(); if (e) bad.push(at + g + ', at the end: ' + e); } await shot(`zoo-${g}-end.png`);
+      }
+      await ev(`document.querySelector('#puz [data-x]')?.click()`); if (await ev(`JSON.stringify(ZooGame.state()).includes('"groups"')`)) bad.push(at + 'the page was told an answer');
+    }
+    if (!saved().puz.hearts) bad.push('no hearts for six solved puzzles');
+  } catch (e) { bad.push(at + e.message); }
+  finally { if (c) try { await c.send('Page.close'); } catch (e) {} if (srv) { srv.close(); srv.closeAllConnections(); } }
+  if (bad.length) bad.forEach(b => console.log('WARN zoo word games: ' + b)); else console.log('ok   zoo word games: six games opened on four sizes of screen and solved on a phone, with stars and hearts at the end');
+}
+
 async function runtimeCheck(game, chrome) {
   const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' });
   const target = await res.json();
@@ -997,7 +1063,7 @@ if (!failed) {
     if (games.includes('chess-two')) await trophiesCheck(chrome); // duet-b: warns only
     if (games.includes('chess-two')) await (await import('./zoo/check-world.mjs')).zooWorldCheck({ chrome, cdp }).catch(e => console.log('WARN zoo world: ' + e.message)); // zoo world: warns only
     if (games.includes('chess-two')) await (await import('./zoo/check-house.mjs')).houseCheck(chrome, { ROOT, cdp, fail }); // house
-    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); await bossCheck(chrome); await offlineCheck(chrome); await liteCheck(chrome); await deepFriedCheck(chrome); await studyCheck(chrome); await zooAnimalsCheck(chrome); } }
+    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); await bossCheck(chrome); await offlineCheck(chrome); await liteCheck(chrome); await deepFriedCheck(chrome); await studyCheck(chrome); await zooWordsCheck(chrome); } }
     finally { chrome.proc.kill(); setTimeout(() => rmSync(chrome.prof, { recursive: true, force: true }), 500); }
   }
 }

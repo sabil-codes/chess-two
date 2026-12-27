@@ -31,6 +31,7 @@ const { tx } = require('./db.js');
 const { csp } = require('./assets.js');
 const zlib = require('node:zlib');
 const Z = require('../zoo/sim.js');
+const Words = require('./zoo-words.js'); // word games: makes and checks every puzzle; its lists never leave the server
 const Home = require('../zoo/home.js'); // polish: the icon and the manifest for a home screen
 
 const DIR = path.join(__dirname, '..', 'zoo');
@@ -82,6 +83,11 @@ const FILES = {
   'mini-lullaby.js': JS,
   'mini-hide.js': JS,
   'mini.css': 'text/css; charset=utf-8',
+  'words-art.js': JS, // pixel pictures for them
+  'words.js': JS, // the Puzzles shelf and the word games
+  'words-play.js': JS,
+  'words-music.js': JS,
+  'words.css': 'text/css; charset=utf-8',
   'story-people.js': JS,
   'story-letters.js': JS,
   'story-scenes.js': JS,
@@ -170,7 +176,7 @@ function zooRouter(db, opts = {}){
     return s;
   }
   const save = (uid, s, t, tr) => tr ? practice.set(uid, JSON.stringify(s)) : db.prepare('INSERT INTO zoo_saves (user_id, state, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at').run(uid, JSON.stringify(s), t);
-  const answer = (req, s, t, extra) => Object.assign({ state: s, board: Z.rescueBoard(s, t), keeper: keeperOf(req.user), admin: !!req.user.is_admin, now: t, who: req.user.id, post: trying(req) ? 0 : waiting(req.user.id) }, extra);
+  const answer = (req, s, t, extra) => Object.assign({ state: Words.hide(s), board: Z.rescueBoard(s, t), keeper: keeperOf(req.user), admin: !!req.user.is_admin, now: t, who: req.user.id, post: trying(req) ? 0 : waiting(req.user.id) }, extra);
 
   // Two things Express answers by itself, before any gate, and only where a route exists: an address it cannot decode
   // (/zoo/%zz, a 400) and OPTIONS (the list of methods). Both go on to the usual 404 instead.
@@ -228,7 +234,7 @@ function zooRouter(db, opts = {}){
     const t = now(), a = req.body;
     if (!a || typeof a !== 'object' || Array.isArray(a) || typeof a.type !== 'string') return res.status(400).json({ error: 'That request could not be read.' });
     const out = tx(db, () => {
-      const s = load(req.user, t, trying(req)), result = Z.act(s, a, t, { admin: !!req.user.is_admin, photo: a.type === 'home-hang' && a.k === 'photo' && typeof a.pic === 'string' && db.prepare('SELECT id FROM zoo_photos WHERE id = ? AND user_id = ?').get(a.pic, req.user.id) ? a.pic : undefined }); // house: her own photo in a frame
+      const s = load(req.user, t, trying(req)), result = Z.act(s, a, t, { admin: !!req.user.is_admin, words: Words.act, photo: a.type === 'home-hang' && a.k === 'photo' && typeof a.pic === 'string' && db.prepare('SELECT id FROM zoo_photos WHERE id = ? AND user_id = ?').get(a.pic, req.user.id) ? a.pic : undefined }); // house: her own photo in a frame
       save(req.user.id, s, t, trying(req)); // time moved on either way
       return { s, result };
     });

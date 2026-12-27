@@ -316,6 +316,8 @@
     Things.upgrade(s); // things: clothes, pantry, illnesses
     World.upgrade(s); // world
     HB.upgrade(s); // house: the one room becomes room 1 of a house
+    if (!s.puz || typeof s.puz !== 'object' || Array.isArray(s.puz)) s.puz = { day: -1, hearts: 0, best: {} }; // puzzles: the day's hearts from word games and puzzles
+    if (!s.words || typeof s.words !== 'object' || Array.isArray(s.words)) s.words = {}; // word games: server/zoo-words.js
     if (!s.first || typeof s.first !== 'object') s.first = { on: false, met: [], seen: {} }; // first day: a zoo from before it has every button already
     return s;
   }
@@ -818,6 +820,7 @@
   }
   function apply(s, a, at, opts){
     if (a.type.startsWith('mini-')) return mini(s, a, at, opts); // the minigames: see their block below
+    if (a.type.startsWith('word-')) return opts.words ? opts.words(s, a, at, { fail, okay, count, pay: puzPay, dayOf, rng, hash }) : fail('Puzzles are resting just now.'); // word games: the server has the words and the answers
     const placed = PL.act(s, a, at, placesKit(s)); if (placed) return placed; // places: visit, outbuy, outplace, outshift, outstow
     if (a.type.startsWith('world-')) return World.act(s, a, { day: dayOf(at), rng, count: n => count(s, n), fail }) || fail('That did not make sense.'); // world: wish, find
     if (a.type.startsWith('desk-')) return together(s, a, at, opts); // gifts and photos: see their block below
@@ -1019,6 +1022,18 @@
     return fail('That did not make sense.');
   }
   // ---------- END minigames ----------
+  // ---------- BEGIN puzzles: hearts (word games, and every other puzzle on the Puzzles shelf) ----------
+  // All of them share one amount a day. Call puzPay only where the SERVER has just seen a puzzle solved; it answers what was
+  // really paid, 0 once the day's hearts are used up (the games go on for fun). puzLeft changes nothing, so the page may ask.
+  const PUZ = { cap: 30 };
+  const puzLeft = (s, at) => PUZ.cap - (s.puz && s.puz.day === dayOf(at) && s.puz.hearts > 0 ? Math.min(PUZ.cap, Math.floor(s.puz.hearts)) : 0);
+  function puzPay(s, at, n){
+    const left = puzLeft(s, at), pays = Number.isFinite(n) ? clamp(Math.floor(n), 0, left) : 0;
+    if (!s.puz || typeof s.puz !== 'object') s.puz = { day: -1, hearts: 0, best: {} };
+    s.puz.day = dayOf(at); s.puz.hearts = PUZ.cap - left + pays; s.hearts += pays;
+    return pays;
+  }
+  // ---------- END puzzles ----------
   // ---------- BEGIN together: gifts, visits and photos (zoo/gifts.js, visit.js, photo.js) ----------
   // server/zoo.js calls these with opts.desk: they touch another zoo or its own tables, so POST /api/zoo/act refuses them.
   // A note or a caption: any letters, marks and pictures, on one line. Control characters, text-direction tricks and piled-up
@@ -1078,7 +1093,7 @@
   // Who sees what of a saved zoo. 'visit': shown to a visitor; anything else stays private, a field nobody has thought about
   // included. test/zoo-together.test.js fails when a new zoo has a field that is missing here.
   const SAVE_FIELDS = { v: 'visit', created: 'visit', last: 'visit', animals: 'visit', eggs: 'visit', decor: 'visit', outdoor: 'visit', bonds: 'visit',
-    keeper: 'own', hearts: 'own', nextId: 'own', memorial: 'own', homes: 'own', story: 'own', stats: 'own', gift: 'own', streak: 'own', rescue: 'own', events: 'own', log: 'own', coats: 'own', mini: 'own', letters: 'own', post: 'own', places: 'own', fest: 'own', fests: 'own', asks: 'own', things: 'own', first: 'own', world: 'own', home: 'visit' };
+    keeper: 'own', hearts: 'own', nextId: 'own', memorial: 'own', homes: 'own', story: 'own', stats: 'own', gift: 'own', streak: 'own', rescue: 'own', events: 'own', log: 'own', coats: 'own', mini: 'own', letters: 'own', post: 'own', places: 'own', fest: 'own', fests: 'own', asks: 'own', things: 'own', first: 'own', world: 'own', home: 'visit', puz: 'own', words: 'own' };
   const PET_FIELDS = { id: 'look', sp: 'look', genes: 'look', name: 'look', stage: 'look', nature: 'visit', where: 'visit', born: 'visit', food: 'visit', joy: 'visit', clean: 'visit', health: 'visit', sick: 'visit', alive: 'visit', nap: 'visit', bed: 'visit',
     xp: 'own', cuddled: 'own', paired: 'own', parents: 'own', boom: 'own', rest: 'own', care: 'own', ill: 'own', snug: 'own', guard: 'own', exam: 'own' }; // look: also kept in a photo
   const copy = v => JSON.parse(JSON.stringify(v));
@@ -1171,7 +1186,7 @@
   return { HOUR, DAY, dayOf, rng, hash, SPECIES, BY_SP, STARTERS, STAGES, FOODS, DECOR, BY_DECOR, WALLS, FLOORS, ROOM, ARCS, GROW, EGG_TIME, PAIR_REST, MAX_ANIMALS,
     MORPHS, BY_MORPH, NATURES, BY_NATURE, natureOf, lineOf, swims: lovesWater, upgrade,
     newState, tick, act, rescueBoard, storyView, kindName, hybridName, hybridGenes, speciesGenes, likesOf, mood, fits, valid, stepDone,
-    MINI, miniPays, Things, waiting, untouched,
+    MINI, miniPays, PUZ, puzLeft, puzPay, Things, waiting, untouched,
     PEOPLE, SPOTS, DRIFTS, VISITORS, FAMILIES, REPLIES, letterText, huntView, tourView,
     LV, living: liv, HB,
     GIFT, PHOTO, SAVE_FIELDS, PET_FIELDS, cleanText, thing, canGive, spare, visitView, snap, photoState, World };

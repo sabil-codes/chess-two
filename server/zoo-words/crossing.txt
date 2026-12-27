@@ -1,0 +1,598 @@
+# level (1 plain, 2 a little sly) word clue
+1 apple|It keeps the doctor away
+1 bread|Toast before it is toast
+1 honey|What bees make
+1 lemon|Life gives you these
+1 olive|Fruit that is pressed for oil
+1 pizza|It comes in a box and in slices
+1 salad|Dish that is tossed
+1 sugar|Sweet stuff in a bowl
+1 pasta|Penne or linguine
+1 onion|It makes the cook cry
+1 mango|Tropical fruit with a big flat stone
+1 peach|Fuzzy fruit
+1 grape|Raisin, before
+1 cookie|Dunk it in milk
+1 butter|Spread for toast
+1 cheese|Say this for a photo
+1 carrot|A snowman's nose
+1 potato|Fries, before
+1 soup|You eat it with a spoon
+1 rice|Sushi grain
+1 milk|It goes with cereal
+1 salt|Pepper's partner
+1 cake|Birthday centerpiece
+1 egg|Breakfast in a shell
+1 pie|Apple dessert
+1 tea|Drink that steeps
+1 jam|Toast topping, or slow traffic
+1 nut|Squirrel's snack
+1 ice|It clinks in a glass
+1 pea|Small green ball in a pod
+1 fig|Fruit with hundreds of tiny seeds
+1 bean|Coffee starts as one
+1 corn|It pops
+1 mint|Fresh flavor for breath
+1 plum|Purple fruit
+1 pear|Green fruit shaped like a bulb
+1 lime|Green citrus
+1 date|Sweet fruit, or a day
+1 taco|Folded tortilla with filling
+1 toast|Bread that popped up
+1 cocoa|Hot drink for a snow day
+1 waffle|Breakfast with little squares
+1 pickle|Cucumber, after a while
+1 garlic|Vampires avoid it
+1 pepper|It makes you sneeze
+1 cherry|It sits on top of a sundae
+1 banana|It comes with its own peel
+1 muffin|Cupcake without the frosting
+1 donut|Ring you can eat
+1 cat|It has nine lives, they say
+1 dog|Best friend with a tail
+1 owl|Bird that stays up late
+1 bee|Buzzing visitor to flowers
+1 ant|Tiny guest at a picnic
+1 bat|It sleeps upside down
+1 cow|Milk giver
+1 pig|Animal that loves mud
+1 hen|She lays eggs
+1 fox|Sly animal with a bushy tail
+1 bear|It sleeps all winter
+1 lion|King of the beasts
+1 frog|It says ribbit
+1 duck|Bird that quacks
+1 swan|Ugly duckling, later
+1 goat|It eats almost anything
+1 seal|It claps with its flippers
+1 wolf|It howls at the moon
+1 deer|Animal with antlers
+1 crab|It walks sideways
+1 mole|Digger with tiny eyes
+1 hare|It lost to the tortoise
+1 lamb|Baby sheep
+1 horse|It wears shoes but no socks
+1 tiger|Big cat with stripes
+1 zebra|Striped animal
+1 mouse|It squeaks, or it clicks
+1 sheep|Count these to fall asleep
+1 whale|Largest animal in the sea
+1 otter|River animal that floats on its back
+1 panda|Bear that eats bamboo
+1 koala|It naps in a eucalyptus tree
+1 snail|It carries its house
+1 eagle|Bird with very sharp eyes
+1 camel|Desert animal with humps
+1 bunny|It hops at Easter
+1 puppy|Young dog
+1 kitten|Young cat
+1 monkey|It swings from tree to tree
+1 rabbit|Animal in a magician's hat
+1 turtle|Slow animal with a shell
+1 parrot|Bird that talks back
+1 spider|It spins a web
+1 giraffe|Animal with the longest neck
+1 penguin|Bird dressed for a formal dinner
+1 dolphin|Clever swimmer that clicks
+1 hedgehog|Spiky garden visitor
+1 octopus|Animal with eight arms
+1 sun|Our nearest star
+1 moon|It has phases
+1 star|Twinkling thing
+1 sky|Where clouds live
+1 rain|Reason for an umbrella
+1 snow|It falls in flakes
+1 wind|What a kite needs
+1 cloud|Fluffy thing overhead
+1 storm|Thunder and lightning
+1 rainbow|Seven colors after rain
+1 river|It has banks but no money
+1 ocean|Atlantic or Pacific
+1 lake|Water with land all round
+1 beach|Place for sandcastles
+1 sand|Beach stuff
+1 wave|Surfer's ride, or a hello
+1 hill|Small mountain
+1 forest|Lots of trees
+1 tree|It has bark but no bite
+1 leaf|It turns red in autumn
+1 rose|Flower with thorns
+1 tulip|Spring flower from a bulb
+1 daisy|White flower with a yellow middle
+1 lily|Flower for a frog's pad
+1 seed|A plant's beginning
+1 grass|What a lawn is made of
+1 garden|Place for growing things
+1 island|Land with sea all round
+1 desert|Dry place full of sand
+1 summer|Hottest season
+1 winter|Season for mittens
+1 spring|Season when flowers appear
+1 bed|You make it every morning
+1 lamp|Light by the bed
+1 door|Knock on it
+1 key|It opens a lock
+1 roof|Top of a house
+1 wall|Picture hanger's place
+1 sofa|Seat for a movie night
+1 chair|Seat for one
+1 table|It has legs but cannot walk
+1 window|Look out of it
+1 mirror|It shows you yourself
+1 kitchen|Room where dinner is made
+1 pillow|Soft thing for your head
+1 blanket|It keeps you warm in bed
+1 clock|It has hands and a face
+1 candle|You blow it out and make a wish
+1 spoon|Soup tool
+1 fork|Tool with tines
+1 plate|Dinner goes on it
+1 oven|Hot box in the kitchen
+1 towel|It gets wetter as it dries
+1 soap|It gets smaller each time you wash
+1 broom|Sweeper, or a witch's ride
+1 vase|Home for a bouquet
+1 rug|Small carpet
+1 mug|Cup with a handle
+1 pan|Frying need
+1 pot|Stew goes in it
+1 box|A gift comes in one
+1 bag|Shopper's carrier
+1 pen|Writer's tool with ink
+1 ink|It is in a pen
+1 book|It has a spine and pages
+1 page|Part of a book
+1 poem|It often rhymes
+1 letter|A or B, or something in the mail
+1 pencil|Writing tool that needs sharpening
+1 paper|It beats rock
+1 map|It shows the way
+1 ring|Jewelry for a finger
+1 crown|A queen wears it
+1 hat|Head cover
+1 sock|It gets lost in the wash
+1 shoe|It comes in a pair, with laces
+1 scarf|Neck warmer
+1 dress|It goes with heels
+1 shirt|It has a collar and buttons
+1 glove|It has five fingers but no bones
+1 boots|Footwear for puddles
+1 jacket|Light coat
+1 button|Small round shirt closer
+1 pocket|Place for your keys
+1 umbrella|It goes up when rain comes down
+1 car|It has four wheels and a horn
+1 bus|Big yellow ride to school
+1 bike|It has two wheels and pedals
+1 boat|It floats and carries people
+1 ship|Large sea vessel
+1 train|It runs on tracks
+1 plane|It has wings and a pilot
+1 taxi|Yellow ride in the city
+1 truck|Big vehicle for moving house
+1 kite|Toy on a windy day
+1 ball|Round toy
+1 doll|Toy with a tiny dress
+1 game|Checkers or tag
+1 chess|Game with kings and queens
+1 puzzle|You are doing one now
+1 balloon|Party decoration that pops
+1 dance|Move to music
+1 music|Songs, for example
+1 song|It is on the radio
+1 drum|You beat it, but it does not mind
+1 piano|It has 88 keys
+1 guitar|It has six strings
+1 violin|It is played with a bow
+1 flute|You blow across it
+1 harp|An angel's instrument
+1 bell|It rings
+1 movie|It is better with popcorn
+1 photo|Picture from a phone
+1 paint|An artist's need
+1 school|Place with teachers
+1 friend|Somebody you can always call
+1 mother|She has a day in May
+1 sister|Girl you grew up with
+1 baby|Newest member of a family
+1 aunt|Your cousin's mother
+1 uncle|Your father's brother
+1 queen|Most powerful chess piece
+1 king|Chess piece you must protect
+1 prince|A frog, before the kiss
+1 fairy|She leaves a coin for a tooth
+1 dragon|It breathes fire in stories
+1 wizard|He has a wand and a long beard
+1 castle|Home with a moat
+1 giant|He lived up the beanstalk
+1 ghost|It says boo
+1 robot|Machine that beeps
+1 rocket|It goes to space
+1 planet|Earth is one
+1 nurse|Kind person in a hospital
+1 doctor|Say ah for this person
+1 farmer|Person with a tractor
+1 baker|Person who gets up early for bread
+1 pilot|Person who flies a plane
+1 chef|Person in a tall white hat
+1 heart|Shape on a valentine
+1 hand|Five fingers and a palm
+1 nose|It is as plain as this on your face
+1 ear|Corn comes on one, and you have two
+1 eye|It blinks
+1 toe|A foot has five
+1 knee|It bends in the middle of a leg
+1 thumb|It is up when all is well
+1 smile|Happy face feature
+1 hair|It is brushed and braided
+1 tooth|The dentist looks at each one
+1 red|Color of a stop sign
+1 blue|Color of a clear sky
+1 green|Color of grass
+1 pink|Color of a flamingo
+1 yellow|Color of a duckling
+1 purple|Red and blue together
+1 gold|First prize color
+1 orange|A color and a fruit
+1 one|It comes before two
+1 two|A pair
+1 ten|How many fingers you have
+1 three|A crowd, they say
+1 seven|Days in a week
+1 eight|Legs on a spider
+1 day|Twenty-four hours
+1 week|Seven days
+1 year|It has twelve months
+1 night|When owls wake up
+1 noon|Twelve o'clock, in daylight
+1 today|Not tomorrow
+1 morning|Time for coffee
+1 birthday|Day with candles
+1 party|Celebration with cake
+1 wish|You make it when you blow out candles
+1 gift|It is wrapped with a bow
+1 hug|Squeeze from a friend
+1 kiss|Peck on the cheek
+1 love|All you need, in a song
+1 dream|It happens while you sleep
+1 sleep|What pajamas are for
+1 nap|Short sleep
+1 joke|It has a punch line
+1 laugh|What you do at a joke
+1 happy|Glad
+1 brave|Not afraid
+1 kind|Nice to others
+1 quiet|What a library is
+1 warm|Between cool and hot
+1 cold|Like ice
+1 fast|Like a cheetah
+1 slow|Like a snail
+1 new|Fresh from the shop
+1 old|Not young
+1 big|Large
+1 tiny|Very, very small
+1 soft|Like a pillow
+1 sweet|Like honey
+1 round|Like a ball
+1 yes|Opposite of no
+1 run|Go faster than a walk
+1 jump|Leave the ground
+1 swim|Move like a fish
+1 sing|Do karaoke
+1 read|Enjoy a novel
+1 draw|Make a picture
+1 cook|Make dinner
+1 travel|See the world
+2 echo|It always has the last word
+2 shadow|It follows you on sunny days
+2 stamp|It travels the world and stays in a corner
+2 sponge|Full of holes, yet it holds water
+2 needle|It has one eye and cannot see
+2 comb|It has teeth but cannot bite
+2 bottle|It has a neck but no head
+2 coin|It has a head and a tail, but no body
+2 bridge|It crosses a river without getting wet
+2 ladder|Rung after rung
+2 secret|If you share it, you no longer have it
+2 silence|Say its name and you break it
+2 breath|Light as air, yet hard to hold for long
+2 name|It is yours, but others use it more
+2 tomorrow|It is always coming and never here
+2 alphabet|Twenty-six letters in a line
+2 envelope|It is pushed, or licked and sealed
+2 anchor|Taken up when it is not in use
+2 staple|Small metal thing that keeps pages together
+2 eraser|It fixes a mistake, a little at a time
+2 orbit|Go round and round, like the moon
+2 sauna|Finnish way to get warm
+2 siesta|Spanish afternoon rest
+2 haiku|Poem of seventeen syllables
+2 sonnet|Shakespeare wrote 154 of these
+2 novel|New, or a long story
+2 plot|What happens in a book, or a bit of land
+2 opera|Drama where nobody just talks
+2 encore|Shout for one more song
+2 tempo|Speed of music
+2 duet|Song for two
+2 solo|All alone on stage
+2 jazz|Music that is made up as it goes
+2 tango|It takes two
+2 waltz|One two three, one two three
+2 ballet|Dancing on the tips of the toes
+2 easel|A painting stands on it
+2 mosaic|Picture made of little tiles
+2 mural|Painting on a wall
+2 origami|Art with folds and no scissors
+2 pottery|Craft with clay and a wheel
+2 lace|Fabric full of holes, or a shoe tie
+2 velvet|Fabric that is smooth like some voices
+2 denim|What jeans are made of
+2 wool|Sweater stuff, from a sheep
+2 silk|Fabric spun by worms
+2 ribbon|It is curled with scissors on a gift
+2 zipper|It has teeth and goes up and down
+2 beret|Flat French hat
+2 pearl|An oyster's treasure
+2 opal|Gem that shows many colors
+2 ruby|Red gem
+2 amber|Golden stone that was once tree sap
+2 emerald|Green gem
+2 copper|Penny metal
+2 iron|It smooths shirts, or makes a frying pan
+2 magnet|Attractive thing on a fridge
+2 lava|Hot stuff from a volcano
+2 geyser|It lets off steam in a national park
+2 glacier|Very slow river of ice
+2 delta|A river's end, or a Greek letter
+2 oasis|Green place in the desert
+2 lagoon|Calm blue water behind a reef
+2 coral|Reef builder
+2 tide|The moon pulls it in and out
+2 fjord|Narrow Norwegian inlet
+2 meadow|Field with wildflowers
+2 canyon|A river carved it, very slowly
+2 cactus|Plant that would rather not be hugged
+2 fern|Plant with fronds
+2 moss|A rolling stone gathers none
+2 acorn|An oak, to begin with
+2 ivy|It climbs walls without a ladder
+2 lotus|Flower, or a way to sit
+2 orchid|Fancy flower that is hard to keep alive
+2 lavender|Purple plant that smells of sleep
+2 bamboo|A panda's whole menu
+2 pine|Evergreen with cones
+2 maple|Its leaf is on a flag
+2 willow|Tree that weeps
+2 heron|Tall bird that stands very still in water
+2 puffin|Seabird with a painted beak
+2 raven|Clever black bird
+2 finch|Darwin studied its beak
+2 falcon|Fastest bird there is
+2 ostrich|Bird that runs and never flies
+2 flamingo|Pink bird on one leg
+2 peacock|Show-off with a hundred eyes on its tail
+2 swallow|Bird, or what you do after chewing
+2 crane|Bird, or a machine at a building site
+2 beaver|Builder of dams
+2 badger|Striped digger, or to pester
+2 lynx|Wild cat with tufted ears
+2 llama|Woolly animal that may spit
+2 alpaca|Fluffy South American animal
+2 narwhal|Unicorn of the sea
+2 seahorse|Fish whose father carries the babies
+2 squid|It writes nothing, though it has ink
+2 oyster|It may hold a pearl
+2 lobster|It turns red when it is cooked
+2 cricket|A sport, or a singer in the grass
+2 ladybug|Lucky red insect
+2 firefly|Insect with its own lamp
+2 moth|It cannot resist a lamp
+2 cocoon|Caterpillar's changing room
+2 herd|A lot of cows
+2 flock|A lot of birds
+2 pride|A lot of lions
+2 saffron|Spice that costs more than most
+2 vanilla|Plain ice cream that is not plain at all
+2 cinnamon|Spice in a sweet roll
+2 ginger|Spicy root, or red hair
+2 basil|Pesto herb
+2 thyme|Herb that sounds like something on a clock
+2 cumin|Spice in hummus and chili
+2 tahini|Sesame paste
+2 pesto|Green sauce for pasta
+2 hummus|Dip made of chickpeas
+2 falafel|Crisp chickpea ball
+2 baklava|Pastry with nuts and syrup, in many layers
+2 croissant|Buttery French crescent
+2 espresso|Small, strong coffee
+2 latte|Coffee with a lot of milk
+2 chai|Spiced tea
+2 brunch|Meal for people who slept in
+2 dessert|There is always room for it
+2 sorbet|Ice cream without the cream
+2 fudge|Rich chocolate square
+2 caramel|Sugar that got a tan
+2 honeydew|Pale green melon
+2 avocado|Toast topping with a big stone
+2 papaya|Orange tropical fruit with black seeds
+2 coconut|Hard to open, with milk inside
+2 almond|Nut in marzipan
+2 cashew|Curved nut
+2 pretzel|Snack tied in a knot
+2 popcorn|Movie snack that explodes
+2 noodle|Long thing in ramen
+2 recipe|The cook follows it, more or less
+2 picnic|Lunch with ants
+2 menu|You read it and get hungry
+2 waiter|Person who brings the check
+2 bistro|Small French restaurant
+2 atlas|Book of maps
+2 compass|It always knows where north is
+2 passport|Little book full of stamps
+2 suitcase|It never closes at the end of a trip
+2 hotel|It has many beds and tiny soaps
+2 hammock|Bed between two trees
+2 cabin|Small house in the woods
+2 tent|House you can fold
+2 igloo|House that would melt in July
+2 palace|House with too many rooms
+2 attic|Top floor full of memories
+2 cellar|It is under the house, and cool
+2 chimney|Santa's way in
+2 balcony|Romeo looked up at one
+2 fountain|People throw coins in it
+2 museum|Place where you may look but not touch
+2 library|Building with the most stories
+2 theater|Place with a curtain and a hush
+2 circus|It has rings and a big tent
+2 carousel|Horses that go round and round
+2 bakery|Shop that smells best at dawn
+2 market|Place with stalls
+2 garage|A car sleeps here
+2 harbor|Where ships are safe
+2 lighthouse|Tall building with one very bright room
+2 tunnel|It has light at the end
+2 maze|You get lost in it on purpose
+2 subway|Train under a city, or a long sandwich
+2 bicycle|It cannot stand by itself, it is two tired
+2 canoe|Boat with a paddle
+2 kayak|Boat that is the same in both directions
+2 sled|It goes down easily and up slowly
+2 skate|Glide on ice
+2 parade|A street full of floats
+2 lantern|Light you can carry
+2 mirage|Water in a desert that is not there
+2 riddle|What has many clues and one answer?
+2 magic|How did the rabbit do that?
+2 mermaid|Half fish, and a good singer
+2 unicorn|Horse with a point
+2 phoenix|Bird that rises from its ashes
+2 genie|He lives in a lamp and does favors
+2 sphinx|Egyptian lion who asks questions
+2 pyramid|Pharaoh's very large project
+2 mummy|Somebody who is all wrapped up
+2 pirate|He says arr
+2 knight|His armor is loud, but his first letter is silent
+2 hero|Cape wearer, often
+2 villain|He laughs like this: mwahaha
+2 clown|Many of them fit in one small car
+2 detective|Person who loves a clue
+2 author|Name on the cover
+2 captain|Person at the wheel of a ship
+2 dentist|Look down in the mouth, for a living
+2 tailor|Person who will suit you
+2 plumber|Person who knows what the drain needs
+2 gardener|Person with green thumbs
+2 astronaut|Person who weighs nothing at work
+2 twin|Somebody who shares your birthday
+2 cousin|Your aunt's child
+2 nephew|Your sister's son
+2 elbow|Joint that should stay off the table
+2 ankle|It is between foot and leg
+2 dimple|Little dent in a smile
+2 freckle|Kiss from the sun
+2 wrist|Where a watch sits
+2 yawn|It is catching
+2 sneeze|Bless you comes after it
+2 hiccup|A fright may cure it
+2 whisper|Speak like a librarian
+2 giggle|Laugh like a child
+2 gossip|Did you hear about this?
+2 nostalgia|Longing for the good old days
+2 patience|You need it to wait
+2 courage|The lion asked the wizard for this
+2 curious|Like a cat, or like Alice
+2 clever|Quick-witted
+2 shy|Not one to talk first
+2 proud|How a parent feels at graduation
+2 calm|Like the sea without wind
+2 lucky|Like a four-leaf clover
+2 cozy|Like a blanket and tea
+2 spooky|Like an old house at midnight
+2 fragile|Word on a box of glasses
+2 empty|Like the cookie jar, too soon
+2 hidden|Like treasure
+2 ancient|Very, very old
+2 dizzy|How you feel after a carousel
+2 sticky|Like honey on your fingers
+2 sunset|The day's last show
+2 dawn|The day begins to break
+2 dusk|Between day and night
+2 eclipse|The moon steps in front of the sun
+2 comet|Visitor with a long bright tail
+2 galaxy|Our home, the Milky Way, is one
+2 gravity|It brings everybody down
+2 saturn|Planet with rings but no fingers
+2 mars|The red planet
+2 venus|The brightest planet
+2 thunder|Lightning is always faster
+2 breeze|Gentle wind
+2 frost|It draws on windows
+2 icicle|Winter's sharp decoration
+2 puddle|Rain leaves it for children
+2 snowman|He is gone when spring comes
+2 mitten|Glove that keeps the fingers together
+2 autumn|Season that leaves
+2 calendar|Its days are numbered
+2 minute|Sixty seconds, or very tiny
+2 decade|Ten years
+2 century|A hundred years
+2 leap|What a year does every four years
+2 zero|Nothing at all
+2 dozen|Twelve
+2 half|Fifty percent
+2 angle|It may be right, but it is never wrong
+2 circle|Shape with no corners
+2 square|Shape with four equal sides
+2 diamond|A gem, or a baseball field
+2 arrow|It shows the way, or flies from a bow
+2 knot|Sailors tie it, and it is a speed too
+2 pulley|Wheel with a rope
+2 hinge|A door swings on it
+2 battery|It is flat when it is empty
+2 screen|You are looking at one
+2 emoji|Little face in a text
+2 email|Letter without a stamp
+2 password|Do not write it on a sticky note
+2 cursor|It blinks at you while you think
+2 alarm|Least favorite sound of the morning
+2 snooze|Five more minutes, please
+2 pajamas|Clothes for doing nothing
+2 slipper|Shoe that Cinderella lost
+2 pumpkin|Coach, until midnight
+2 beanstalk|Jack's way up
+2 tortoise|It won the race
+2 trophy|A winner lifts it
+2 medal|A winner wears it
+2 tennis|Sport where love means nothing
+2 soccer|Sport where only one player may use hands
+2 marathon|A run of 26 miles
+2 yoga|Exercise with a downward dog
+2 surfer|Person who waits for a wave
+2 rook|Chess piece in the corner
+2 pawn|Small chess piece with big dreams
+2 dice|They have spots and they roll
+2 joker|Wild card
+2 ace|Best card, or a serve nobody touched
+2 domino|If one falls, they all do
+2 marble|Glass ball, or a statue's stone
