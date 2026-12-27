@@ -205,7 +205,7 @@
     $('#festDeco').onclick = () => { G.closePanel(); if (!PL.canDecorate(G.view())) G.go('yard'); startDeco(); };
     $('#festShop').onclick = () => shopPanel();
   }
-  function thing(id, max = 90){ if (TH.PAD){ const src = TH.picture(id), k = Math.min(3, max / Math.max(src.lw, src.lh)), c = root.ZooCrisp.copy(src, k * Math.min(3, root.devicePixelRatio || 1)); c.className = 'thing'; c.style.width = src.lw * k + 'px'; c.style.height = src.lh * k + 'px'; return c; } const src = TH.picture(id), c = document.createElement('canvas'), k = Math.min(3, Math.floor(max / Math.max(src.width, src.height) * 2) / 2 || 1); c.className = 'thing'; c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); c.style.width = src.width * k + 'px'; c.style.height = src.height * k + 'px'; return c; }
+  function thing(id, max = 90){ if (TH.PAD){ const src = TH.picture(id), c = root.ZooCrisp.fit(src, Math.min(max, Math.max(src.lw, src.lh) * 3)); c.className = 'thing'; return c; } const src = TH.picture(id), c = document.createElement('canvas'), k = Math.min(3, Math.floor(max / Math.max(src.width, src.height) * 2) / 2 || 1); c.className = 'thing'; c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); c.style.width = src.width * k + 'px'; c.style.height = src.height * k + 'px'; return c; }
 
   // ---------- the outdoor shop ----------
   function shopPanel(){

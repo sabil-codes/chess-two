@@ -136,7 +136,7 @@
     seaglass(g){ solid(g, () => { g.moveTo(-4.4, 1); g.quadraticCurveTo(-4, -4, 0.4, -4); g.quadraticCurveTo(5, -3, 4.4, 1.4); g.quadraticCurveTo(2, 4.8, -2, 4); g.quadraticCurveTo(-4.4, 3.4, -4.4, 1); }, lin(g, -4, -4, 4, 4, '#d6fff2', '#8fe0cc', '#5fb8b0'), '#3c8f8a', 0.5, () => ell(g, -1.4, -1.6, 1.8, 1, 'rgba(255,255,255,0.8)', -0.5)); },
     snail(g){ solid(g, () => g.arc(0, 0, 4.6, 0, TAU), '#f2b98a', '#97603c', 0.6); stroke(g, '#c98455', 1, () => { for (let a = 0; a < 11; a += 0.4) g.lineTo(Math.cos(a) * a * 0.38, Math.sin(a) * a * 0.38); }); },
   };
-  const trinket = (id, size) => C.copy(C.kept('trinket:' + id, 16, 16, g => { g.translate(8, 8); TRINKET[id](g); }, { apart: 14 }), size / 16);
+  const jarred = id => C.fit(C.kept('trinket:' + id, 16, 16, g => { g.translate(8, 8); TRINKET[id](g); }, { apart: 14 }), 64);
   L.trinkets = Object.keys(TRINKET);
   let found = { key: '', list: [] };
   function finds(){ if (!G || !G.live() || !Rules.ready(G.state())) return []; const s = G.state(), k = day() + '|' + JSON.stringify(s.world) + s.story.done.length; if (found.key !== k) found = { key: k, list: Rules.left(s, day(), root.ZooSim.rng) }; return found.list; }
@@ -243,7 +243,7 @@
   function jar(say){
     const s = G.state(), have = s.world ? s.world.jar : {}, n = Rules.KINDS.filter(k => have[k.id]).length, left = finds().length;
     G.sheet(`<div class="head"><h2>Your treasure jar</h2><button class="x" data-close>&times;</button></div>${say ? `<p>${say}</p>` : ''}<p class="muted">${n} of ${Rules.KINDS.length} kinds found. ${left ? left + (left > 1 ? ' little things are' : ' little thing is') + ' hidden outdoors today. Look for a glint in the grass.' : 'You have found everything hidden today. There will be more tomorrow.'}</p><div class="grid">${Rules.KINDS.map(k => `<div class="card"><span data-tk="${k.id}"></span><b>${have[k.id] ? k.name : '?'}</b><span class="muted">${have[k.id] ? k.line + (have[k.id] > 1 ? ' You have ' + have[k.id] + '.' : '') : 'Still out there somewhere.'}</span></div>`).join('')}</div>`, 'jar');
-    document.querySelectorAll('[data-tk]').forEach(e => { const id = e.dataset.tk, k = Math.min(3, root.devicePixelRatio || 1), c = trinket(id, 64 * k); c.style.width = c.style.height = '64px'; if (!have[id]) c.style.cssText += ';filter:brightness(0);opacity:.16'; e.replaceWith(c); });
+    document.querySelectorAll('[data-tk]').forEach(e => { const id = e.dataset.tk, c = jarred(id); if (!have[id]) c.style.cssText += ';filter:brightness(0);opacity:.16'; e.replaceWith(c); });
   }
   L.jar = jar;
   // o: from game.js {state(), live(): one's own zoo and not a visit, now(), me, pets, view(): what is on screen in units, walkTo, act, toast, sheet, PANELS}

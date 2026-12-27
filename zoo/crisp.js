@@ -11,6 +11,7 @@
 //   smooth(canvas)         an old picture (one pixel to a unit) brought to two, its steps halved along the edges and nothing blurred
 //   look(img)              the picture to use for img: itself, or its finer one when it is an old one
 //   copy(img, k)           a canvas for a panel, about k dots a unit, enlarged a whole number of times. .lw, .lh: units
+//   fit(img, max)          the same for a place of at most max CSS pixels, its CSS size set
 // A context from ZooLayers.night(g, dark) does all of this by itself: drawImage(picture, x, y) takes the size in units.
 (function (root){
   'use strict';
@@ -34,7 +35,7 @@
       }
       if (clear * 2 > N || !q) continue;
       let u = 0; for (let i = 1; i < q; i++) if (votes[i] > votes[u]) u = i;
-      let a = sumA / (N - clear); if (how.fine) a = Math.round(a / 20) * 20; else { let f = 0; for (let i = 1; i < 5; i++) if (Math.abs(LEVEL[i] - a) < Math.abs(LEVEL[f] - a)) f = i; a = LEVEL[f]; } if (a < 1) continue;
+      let a = sumA / (N - clear); let full = key[u] & 1; for (let i = 0; i < q; i++) if (key[i] === (key[u] | 1)) full = 1; if (!how.fine && full) a = 255; else if (how.fine) a = Math.round(a / 20) * 20; else { let f = 0; for (let i = 1; i < 5; i++) if (Math.abs(LEVEL[i] - a) < Math.abs(LEVEL[f] - a)) f = i; a = LEVEL[f]; } if (a < 1) continue;
       const v = votes[u], c = (Math.min(255, a) << 24 | Math.round(B[u] / v) << 16 | Math.round(G[u] / v) << 8 | Math.round(R[u] / v)) >>> 0; px[y * W + x] = c; const s = c & 0xfcfcfc; hits.set(s, (hits.get(s) || 0) + 1);
     }
     // few colours: the commonest, each clearly different from the others, and every pixel takes the nearest of them
@@ -68,6 +69,8 @@
   // small and made of a few flat dots: an old picture
   C.look = img => img.lw || !img.getContext || img.fine || img.width > 120 || img.height > 120 || img.width < 2 ? img : C.smooth(img);
   C.copy = function (img, k){ const s = img.lw ? img : C.smooth(img), n = Math.max(1, Math.round(k * s.lw / s.width)), c = canvas(s.width * n, s.height * n), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(s, 0, 0, c.width, c.height); c.lw = s.lw; c.lh = s.lh; c.style.imageRendering = 'pixelated'; return c; };
+  // a canvas for a panel, at most `max` CSS pixels large, every pixel a whole number of the screen's dots
+  C.fit = function (img, max){ const s = img.lw ? img : C.smooth(img), d = Math.min(3, root.devicePixelRatio || 1), n = Math.max(1, Math.floor(max * d / Math.max(s.width, s.height))), c = C.copy(s, n * s.width / s.lw); c.style.width = c.width / d + 'px'; c.style.height = c.height / d + 'px'; return c; };
   // drawImage in units, for a real context, always onto whole pixels
   C.put = function (g, img, a){
     if (a.length === 2 || a.length === 4 && img.lw && a[2] === img.lw && a[3] === img.lh){
