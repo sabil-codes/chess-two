@@ -14,7 +14,7 @@
     const { rng, pet } = api, MUD = 9, POP = 12;
     let back = null, front = null, s = 4, cx = 0, feet = 0, water = 0, left = 0, topY = 0, stage = 'scrub', mud = [], foam = [], bubbles = [], popped = 0, hand = null, happy = 0, wiggle = 0;
     // mud sits on the animal itself: points picked from its own picture, spread out, above the water
-    const im = root.ZooArt.animal(pet.genes, pet.stage, 0, false), data = im.getContext('2d').getImageData(0, 0, 32, 32).data, WL = 25 + Math.min(4, api.lift(pet, 9)); // WL: the picture's row where the water starts (a low-headed animal sits higher)
+    const data = api.mask(pet), WL = 25 + Math.min(4, api.lift(pet, 9)); // WL: the picture's row where the water starts (a low-headed animal sits higher)
     const solid = (x, y) => data[(y * 32 + x) * 4 + 3] > 0 && data[((y - 1) * 32 + x) * 4 + 3] > 0 && data[((y + 1) * 32 + x) * 4 + 3] > 0;
     for (let i = 0, gap = 6; mud.length < MUD && i < 1500; i++){
       if (i % 150 === 149) gap *= 0.8;
@@ -89,8 +89,8 @@
         g.restore();
         for (const m of mud){ // brown blots that shrink and fade
           if (m.d <= 0) continue; const [x, y] = at(m), z = 0.55 + m.d * 0.45; g.globalAlpha = 0.45 + m.d * 0.55;
-          // in the animal's own big pixels, so it looks stuck on
-          for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++){ const v = blot(m, i, j, z); if (v) px(g, v, x + (i - 0.5) * s, y + (j - 0.5) * s, s, s); }
+          // in dots as small as the animal's own, so it looks stuck on
+          const q = s / 2; for (let j = -8; j <= 8; j++) for (let i = -8; i <= 8; i++){ const v = blot(m, i / 2, j / 2, z); if (v) px(g, v, Math.round(x / q + i - 0.5) * q, Math.round(y / q + j - 0.5) * q, q, q); }
           g.globalAlpha = 1;
         }
         for (const f of foam){ const r = Math.min(f.r, f.t * 20); disc(g, '#dcecf5', f.x + 1, f.y + 1, r); disc(g, '#ffffff', f.x, f.y, r); }

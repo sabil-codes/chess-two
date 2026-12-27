@@ -9,9 +9,9 @@
   // ---------- painting helpers ----------
   function grad(g, y0, y1, stops){ const l = g.createLinearGradient(0, y0, 0, y1); stops.forEach((c, i) => l.addColorStop(i / (stops.length - 1), c)); return l; }
   function sky(g, stops){ g.fillStyle = grad(g, 0, H, stops); g.fillRect(0, 0, W, H); }
-  function sprite(g, img, x, y, size, alpha = 1){ if (root.ZooCrisp && !img.core) img = root.ZooCrisp.look(img); /* world */ g.save(); g.globalAlpha = alpha; g.imageSmoothingEnabled = false; if (img.core) root.ZooKeeper.put(g, img, Math.round(x - size / 3), Math.round(y - size), size * 2 / 3, size); else g.drawImage(img, Math.round(x - size / 2), Math.round(y - size), size, size); g.restore(); }
+  function sprite(g, img, x, y, size, alpha = 1){ if (root.ZooCrisp && !img.core) img = root.ZooCrisp.look(img); /* world */ g.save(); g.globalAlpha = alpha; g.imageSmoothingEnabled = false; if (img.core) root.ZooKeeper.put(g, img, Math.round(x - size / 3), Math.round(y - size), size * 2 / 3, size); else A.put(g, img, x - size / 2, y - size, size); g.restore(); }
   // a white silhouette of a picture (for the growing-up flash)
-  function whiteOf(img){ const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height); return c; }
+  function whiteOf(img){ const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height); c.hd = img.hd; return c; }
   function rain(g, t, n, alpha){
     g.save(); g.strokeStyle = 'rgba(200,220,255,' + alpha + ')'; g.lineWidth = 1.5;
     for (let i = 0; i < n; i++){ const sx = (i * 97.3) % W, sp = 520 + (i % 7) * 40, y = ((t * sp + i * 53) % (H + 40)) - 40, x = (sx + t * 60) % W; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 6, y + 18); g.stroke(); }
@@ -158,7 +158,7 @@
   // ---------- the opening ----------
   // The keeper, walking home in the rain, finds five baby animals under a bridge and decides to make them a home.
   Sc.opening = function (keeper, starters){
-    const name = keeper || 'Hanan', at = (i, st) => A.animal(starters[i].genes, 0, st);
+    const name = keeper || 'Hanan', at = (i, st) => A.look(starters[i].genes, 0, st, false, 320);
     const kid = t => A.keeper(Math.floor(t * 4) % 2 ? 'right' : 'right', 1 + Math.floor(t * 4) % 2);
     const nightSky = g => sky(g, ['#1b2340', '#2c3561', '#45457a']);
     const city = (g, t) => {
@@ -213,7 +213,7 @@
 
   // ---------- growing up ----------
   Sc.grow = function (e){
-    const from = A.animal(e.genes, e.stage - 1, 0), to = A.animal(e.genes, e.stage, 0), fw = whiteOf(from), tw = whiteOf(to);
+    const from = A.look(e.genes, e.stage - 1, 0, false, 720), to = A.look(e.genes, e.stage, 0, false, 720), fw = whiteOf(from), tw = whiteOf(to);
     const who = e.name || 'Your baby';
     return [{ music: 'fanfare', draw(g, t){
       const bg = g.createRadialGradient(W / 2, 260, 20, W / 2, 260, 520); bg.addColorStop(0, '#5b3a7a'); bg.addColorStop(1, '#1b1630'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
@@ -228,7 +228,7 @@
 
   // ---------- hatching ----------
   Sc.hatch = function (e){
-    const baby = A.animal(e.genes, 0, 0), egg = A.egg(e.genes);
+    const baby = A.look(e.genes, 0, 0, false, 640), egg = A.egg(e.genes);
     return [{ music: 'fanfare', draw(g, t){
       sky(g, ['#ffe5ec', '#ffd6e0', '#fff1d6']); sparkles(g, t, W / 2, 250, 30, 320, '#ffffff');
       g.fillStyle = '#a36b3f'; g.beginPath(); g.ellipse(W / 2, 400, 200, 50, 0, 0, 7); g.fill(); g.fillStyle = '#c98a52'; g.beginPath(); g.ellipse(W / 2, 390, 180, 36, 0, 0, 7); g.fill();
@@ -250,7 +250,7 @@
 
   // ---------- goodbye ----------
   Sc.farewell = function (e){
-    const img = A.animal(e.genes, e.stage || 0, 0);
+    const img = A.look(e.genes, e.stage || 0, 0, false, 480);
     return [{ music: 'farewell', draw(g, t){
       sky(g, ['#3d3a6a', '#7a6a9a', '#e8b4bc']);
       const cols = ['#ff8fa3', '#ffd166', '#fff3b0', '#b9fbc0', '#8ecae6', '#c3b8ff'];

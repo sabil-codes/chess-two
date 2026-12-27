@@ -77,7 +77,7 @@
     g.putImageData(im, 0, 0); out.lw = w; out.lh = h; out.dots = 2; if (src.core) out.core = src.core; finer.set(src, out); return out;
   };
   // small and made of a few flat dots: an old picture
-  C.look = img => img.lw || !img.getContext || img.fine || img.width > 120 || img.height > 120 || img.width < 2 ? img : C.smooth(img);
+  C.look = img => img.lw || img.hd || !img.getContext || img.fine || img.width > 120 || img.height > 120 || img.width < 2 ? img : C.smooth(img);
   C.copy = function (img, k){ const s = img.lw ? img : C.smooth(img), n = Math.max(1, Math.round(k * s.lw / s.width)), c = canvas(s.width * n, s.height * n), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(s, 0, 0, c.width, c.height); c.lw = s.lw; c.lh = s.lh; c.style.imageRendering = 'pixelated'; return c; };
   // a canvas for a panel, at most `max` CSS pixels large, every pixel a whole number of the screen's dots
   C.fit = function (img, max){ const s = img.lw ? img : C.smooth(img), d = Math.min(3, root.devicePixelRatio || 1), n = Math.max(1, Math.floor(max * d / Math.max(s.width, s.height))), c = C.copy(s, n * s.width / s.lw); c.style.width = c.width / d + 'px'; c.style.height = c.height / d + 'px'; return c; };

@@ -83,7 +83,7 @@
     }
     // the guest of honour, as itself, with a waxy shadow under its feet
     fill(ring(ax, ay - 4, as * 0.33, 9, 14), '#6b5a4a', 0.35, 4);
-    g.imageSmoothingEnabled = false; g.drawImage(A.animal(l.genes, 2, 0), Math.round(ax - as / 2), Math.round(ay - as + as * 0.05), as, as);
+    g.imageSmoothingEnabled = false; A.put(g, A.look(l.genes, 2, 0, false, as * 3), ax - as / 2, ay - as + as * 0.05, as);
     heart(ax + as * 0.42, ay - as * 0.92, 10); if (l.n > 0) heart(ax + as * 0.6, ay - as * 0.72, 7); if (l.n > 1) heart(ax - as * 0.44, ay - as * 0.9, 8);
     // paper: a soft edge and a grain that shows through the wax
     g.globalAlpha = 0.5; g.fillStyle = '#fffaf0'; for (let i = 0; i < 1500; i++) g.fillRect(r() * W, r() * H, 1.4, 1.4); g.globalAlpha = 1;

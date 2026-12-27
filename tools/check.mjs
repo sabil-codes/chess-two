@@ -941,6 +941,46 @@ async function runtimeCheck(game, chrome) {
   if (!errors.length) console.log(`ok   ${game}: loads and runs ${RUN_MS / 1000}s without errors`);
 }
 
+// The zoo's animals (zoo/hd*.js, zoo/album.js): all kinds at all ages drawn on their grid, the animals menu, an animal's page and
+// the book on four sizes of screen, signed in as a test admin with a zoo of its own on the test server. It only warns.
+async function zooAnimalsCheck(chrome) {
+  const { createRequire } = await import('node:module'), { writeFileSync, mkdirSync } = await import('node:fs');
+  const req = createRequire(import.meta.url), http = req('node:http'), Z = req(join(ROOT, 'zoo', 'sim.js')), bad = [], shots = process.env.CHECK_SHOTS || '';
+  let srv = null, c = null;
+  try {
+    const app = req(join(ROOT, 'server', 'app.js')).createApp({ dbPath: ':memory:', community: false });
+    srv = http.createServer(app.app); await new Promise(r => srv.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${srv.address().port}`;
+    const guest = await fetch(base + '/api/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }), [name, ...value] = guest.headers.get('set-cookie').split(';')[0].split('='), { id } = await guest.json(), now = Date.now();
+    app.db.prepare('UPDATE users SET username=?, is_guest=0, is_admin=1 WHERE id=?').run('zoocheck', id);
+    const st = Z.newState(now - 864e5, 'Test'); st.story.seen = { opening: true }; st.last = now;
+    app.db.prepare('INSERT INTO zoo_saves (user_id, state, updated_at) VALUES (?, ?, ?)').run(id, JSON.stringify(st), now);
+    const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' }); c = await cdp((await res.json()).webSocketDebuggerUrl);
+    c.on(m => { if (m.method === 'Runtime.exceptionThrown') bad.push('uncaught: ' + (m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text)); });
+    await c.send('Runtime.enable'); await c.send('Page.enable'); await c.send('Network.enable'); await c.send('Network.setBypassServiceWorker', { bypass: true }); await c.send('Network.setCookie', { name, value: value.join('='), url: base });
+    const ev = async x => (await c.send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: x })).result.value;
+    const until = async (x, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await ev(x)) return true; } catch (e) {} await new Promise(r => setTimeout(r, 150)); } return false; };
+    const shot = async n => { if (!shots) return; mkdirSync(shots, { recursive: true }); writeFileSync(join(shots, n), Buffer.from((await c.send('Page.captureScreenshot', { format: 'png' })).data, 'base64')); };
+    for (const [W, H, dpr] of [[390, 844, 3], [320, 568, 2], [844, 390, 3], [1280, 800, 1]]) {
+      const at = `${W} x ${H}: `, wide = async what => { if (await ev('document.documentElement.scrollWidth > innerWidth + 1')) bad.push(at + what + ' is wider than the screen'); };
+      await c.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: dpr, mobile: dpr > 1 });
+      await c.send('Page.navigate', { url: base + '/zoo?check=' + W + '#play' });
+      if (!await until('!!(window.ZooGame && ZooGame.state() && window.ZooHD && window.ZooAlbum)', 20000)) { bad.push(at + 'the zoo did not open'); continue; }
+      await new Promise(r => setTimeout(r, 1200)); await shot(`zoo-yard-${W}.png`);
+      await ev(`ZooGame.open('animals')`); if (!await until(`document.querySelectorAll('canvas.hdpic').length >= ${st.animals.length}`, 5000)) bad.push(at + 'the menu does not show every animal'); await wide('the menu'); await shot(`zoo-menu-${W}.png`);
+      await ev(`ZooGame.pet(${st.animals[0].id})`); if (!await until(`!!document.querySelector('canvas.hdlive') && document.querySelectorAll('.alb-ages [data-age], .alb-ages canvas').length >= 3`, 5000)) bad.push(at + `an animal's page lacks its big picture or its three ages`);
+      await ev(`document.querySelector('canvas.hdlive')?.click()`); await new Promise(r => setTimeout(r, 700)); await wide(`an animal's page`); await shot(`zoo-page-${W}.png`);
+      await ev(`ZooGame.open('kinds')`); if (!await until(`document.querySelectorAll('[data-k]').length === ZooSim.SPECIES.length`, 5000)) bad.push(at + 'the book does not list every kind');
+      await ev(`document.querySelector('[data-k="${st.animals[0].sp}"]')?.click()`); if (!await until(`!!document.querySelector('canvas.hdlive')`, 5000)) bad.push(at + 'a kind in the book does not open');
+      await ev('ZooGame.close()');
+    }
+    // every kind at every age has a body, a face with light in its eyes, and no half-clear dots
+    const odd = await ev(`(() => { const out = []; for (const s of ZooSim.SPECIES) for (const age of [0, 1, 2]){ const c = ZooHD.canvas(ZooSim.speciesGenes(s.id, 'check'), age, 0, { grid: 64 }), d = c.getContext('2d').getImageData(0, 0, 64, 64).data; let full = 0, half = 0, white = 0; for (let i = 0; i < d.length; i += 4){ if (d[i + 3] === 255) full++; else if (d[i + 3]) half++; if (d[i + 3] && d[i] + d[i + 1] + d[i + 2] === 765) white++; } if (full < 350 || half || white < 2) out.push(s.id + ' ' + age); } return out.join(', '); })()`);
+    if (odd !== '') bad.push('drawn wrongly: ' + odd);
+  } catch (e) { bad.push(e.message); }
+  finally { if (c) try { await c.send('Page.close'); } catch (e) {} if (srv) { srv.close(); srv.closeAllConnections(); } }
+  if (bad.length) bad.forEach(b => console.log('WARN zoo animals: ' + b)); else console.log('ok   zoo animals: every kind at every age, the menu, a page and the book on four sizes of screen');
+}
+
 for (const g of games) {
   const f = join(ROOT, g, 'index.html');
   if (!existsSync(f)) { fail(g, `${f} not found`); continue; }
@@ -955,7 +995,7 @@ if (!failed) {
     setTimeout(() => { fail('chess-two', `the browser checks were still running after ${MAX} minutes, so they were stopped`); chrome.proc.kill(); process.exit(1); }, MAX * 60000).unref();
     if (games.includes('chess-two')) await trophiesCheck(chrome); // duet-b: warns only
     if (games.includes('chess-two')) await (await import('./zoo/check-world.mjs')).zooWorldCheck({ chrome, cdp }).catch(e => console.log('WARN zoo world: ' + e.message)); // zoo world: warns only
-    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); await bossCheck(chrome); await offlineCheck(chrome); await liteCheck(chrome); await deepFriedCheck(chrome); await studyCheck(chrome); } }
+    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); await bossCheck(chrome); await offlineCheck(chrome); await liteCheck(chrome); await deepFriedCheck(chrome); await studyCheck(chrome); await zooAnimalsCheck(chrome); } }
     finally { chrome.proc.kill(); setTimeout(() => rmSync(chrome.prof, { recursive: true, force: true }), 500); }
   }
 }

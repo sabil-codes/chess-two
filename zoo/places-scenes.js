@@ -19,7 +19,7 @@
     const mine = (state ? state.animals : []).slice().sort((a, b) => (wet ? Z.swims(b) - Z.swims(a) : 0) || a.stage - b.stage).slice(0, n).map(a => ({ genes: a.genes, stage: a.stage }));
     for (let i = 0; mine.length < n; i++) mine.push({ genes: Z.speciesGenes(Z.STARTERS[i % 5], 'film:' + i), stage: 0 }); return mine;
   }
-  const show = (g, c, x, y, size, t, i, hop = 10) => { g.fillStyle = 'rgba(40,20,40,0.16)'; g.beginPath(); g.ellipse(x, y - 4, size * 0.3, size * 0.06, 0, 0, 7); g.fill(); sprite(g, A.animal(c.genes, c.stage, Math.floor(t * 1.6 + i) % 5 === 4 ? 2 : 0), x, y - Math.abs(Math.sin(t * 2.6 + i * 1.4)) * hop, size); };
+  const show = (g, c, x, y, size, t, i, hop = 10) => { g.fillStyle = 'rgba(40,20,40,0.16)'; g.beginPath(); g.ellipse(x, y - 4, size * 0.3, size * 0.06, 0, 0, 7); g.fill(); sprite(g, A.look(c.genes, c.stage, Math.floor(t * 1.6 + i) % 5 === 4 ? 2 : 0), x, y - Math.abs(Math.sin(t * 2.6 + i * 1.4)) * hop, size); };
 
   // ---------- the areas ----------
   const PLACE = {
@@ -49,7 +49,7 @@
         for (const [x, d] of [[336, 1], [624, -1]]) poly(g, '#ffc2d6', [[x, 36], [x + d * 62, 36], [x + d * 30, 270], [x - d * 14, 270]]);
         const r = g.createRadialGradient(480, 300, 20, 480, 300, 420); r.addColorStop(0, 'rgba(255,244,200,0.35)'); r.addColorStop(1, 'rgba(255,244,200,0)'); g.fillStyle = r; g.fillRect(0, 0, W, H);
         c.slice(0, 3).forEach((a, i) => { const x = 190 + i * 290, y = 440; g.strokeStyle = '#7f8fc0'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 210); g.stroke(); const s = Math.sin(t * 0.8 + i) * 26; disc(g, x - 44 + s * 0.4, 236, 11, '#ffd166'); heartAt(g, x + s * 0.3, 244, 11, '#ff9fb5'); disc(g, x + 44 + s * 0.4, 236, 11, '#ffffff'); g.fillRect(x - 50, 210, 100, 4);
-          g.fillStyle = '#f4ecf2'; g.fillRect(x - 96, y - 96, 192, 20); sprite(g, A.animal(a.genes, a.stage, 2), x, y - 46 + Math.sin(t * 1.2 + i) * 2, 132); g.fillStyle = i % 2 ? '#ffd6e0' : '#b8e0f2'; g.fillRect(x - 86, y - 58, 172, 48); g.fillStyle = '#ffffff'; for (let k = 0; k < 8; k++) g.fillRect(x - 96 + k * 26, y - 70, 8, 74); g.fillRect(x - 100, y - 76, 200, 12); g.fillRect(x - 100, y - 6, 200, 12); });
+          g.fillStyle = '#f4ecf2'; g.fillRect(x - 96, y - 96, 192, 20); sprite(g, A.look(a.genes, a.stage, 2), x, y - 46 + Math.sin(t * 1.2 + i) * 2, 132); g.fillStyle = i % 2 ? '#ffd6e0' : '#b8e0f2'; g.fillRect(x - 86, y - 58, 172, 48); g.fillStyle = '#ffffff'; for (let k = 0; k < 8; k++) g.fillRect(x - 96 + k * 26, y - 70, 8, 74); g.fillRect(x - 100, y - 76, 200, 12); g.fillRect(x - 100, y - 6, 200, 12); });
       } },
     greenhouse: { music: 'forest', lines: ['The storm blew the ivy off something made of glass.', 'Inside it is warm, and green, and it hums a little.', 'The greenhouse is open. Find it on the map.'],
       draw(g, t, c){
@@ -89,7 +89,7 @@
     summer: { tune: 'holiday-summer',
       draw(g, t, c, end){ sky(g, ['#6fc4f0', '#aee3f7', '#e6f8f4']); disc(g, 810, 90, 50, '#fff2a8'); g.save(); g.globalAlpha = 0.55; g.lineWidth = 12; ['#ff8fa3', '#ffd166', '#fff3b0', '#b9fbc0', '#8ecae6', '#c3b8ff'].forEach((q, i) => { g.strokeStyle = q; g.beginPath(); g.arc(480, 470, 330 - i * 12, Math.PI, 0); g.stroke(); }); g.restore();
         hills(g, 390, '#86d07a', 12, 1); hills(g, 440, '#6fc067', 9, 3); g.fillStyle = '#d1637c'; g.beginPath(); g.ellipse(480, 474, 262, 52, 0, 0, 7); g.fill(); g.fillStyle = '#ff8fa3'; g.beginPath(); g.ellipse(480, 462, 262, 50, 0, 0, 7); g.fill(); g.fillStyle = '#7fcff2'; g.beginPath(); g.ellipse(480, 460, 236, 38, 0, 0, 7); g.fill();
-        c.forEach((a, i) => { const x = 330 + i * 100, y = 484 + (i % 2) * 6, hop = Math.abs(Math.sin(t * 2.4 + i * 1.5)) * 46; g.save(); g.beginPath(); g.rect(0, 0, W, 462); g.clip(); sprite(g, A.animal(a.genes, a.stage, 0), x, y + 4 - hop, 116); g.restore(); if (hop < 14) for (let k = 0; k < 8; k++){ g.fillStyle = '#ffffff'; g.fillRect(x + (k - 3.5) * 12, 462 - (14 - hop) * (1.5 + (k % 3)), 5, 7); } });
+        c.forEach((a, i) => { const x = 330 + i * 100, y = 484 + (i % 2) * 6, hop = Math.abs(Math.sin(t * 2.4 + i * 1.5)) * 46; g.save(); g.beginPath(); g.rect(0, 0, W, 462); g.clip(); sprite(g, A.look(a.genes, a.stage, 0), x, y + 4 - hop, 116); g.restore(); if (hop < 14) for (let k = 0; k < 8; k++){ g.fillStyle = '#ffffff'; g.fillRect(x + (k - 3.5) * 12, 462 - (14 - hop) * (1.5 + (k % 3)), 5, 7); } });
         for (let k = 0; k < 60; k++){ const p = (t * 0.7 + k / 60) % 1, s = k % 2 ? 1 : -1; g.fillStyle = 'rgba(235,250,255,0.9)'; g.fillRect((s > 0 ? 80 : W - 80) + s * p * (130 + (k % 7) * 18), 420 - Math.sin(p * Math.PI) * (130 + (k % 5) * 18) + p * 40, 4, 6); } if (end) thing(g, 'icecart', 838, 500, 4.6, t); },
       start: ['It is too hot to do anything sensible.', 'So today is The Big Splash! There is a sprinkler in your shed.', 'Rule one: everybody gets wet. Rule two: see rule one.'],
       end: ['Everyone is clean, and you are soaked. That was always the plan.', 'An ice cream cart has turned up, and it says it lives here now.'] },

@@ -8,7 +8,7 @@
   const Ho = {}, Z = root.ZooSim, A = root.ZooArt, M = root.ZooMusic, Mi = root.ZooMini; if (!Mi) return;
   const { px, disc, food, hand } = Mi.kit, W = 120, H = 70;
   const calm = () => !!(root.ZooSettings && root.ZooSettings.calm()), esc = Mi.kit.esc, ease = q => q * q * (3 - 2 * q), clamp = v => Math.max(0, Math.min(1, v));
-  const who = (g, a, x, y, s, f = 0, flip) => { g.save(); g.translate(Math.round(x), Math.round(y)); if (flip) g.scale(-1, 1); g.drawImage(A.animal(a.genes, a.stage, f, false), -16 * s, -31 * s, 32 * s, 32 * s); g.restore(); };
+  const who = (g, a, x, y, s, f = 0, flip) => { g.save(); g.translate(Math.round(x), Math.round(y)); if (flip) g.scale(-1, 1); A.put(g, A.look(a.genes, a.stage, f, false, 32 * s * 4), -16 * s, -31 * s, 32 * s); g.restore(); };
   const point = (g, x, y, down) => g.drawImage(hand(), Math.round(x - 3), Math.round(y + (down ? 0 : 3)));
   const heart = (g, x, y) => g.drawImage(A.icon('happy'), Math.round(x - 4), Math.round(y - 4));
   const grass = g => { px(g, '#7cc36a', 0, 0, W, H); for (let i = 0; i < 26; i++) Mi.kit.tuft(g, (i * 37) % W, (i * 23) % H); };

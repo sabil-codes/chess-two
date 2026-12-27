@@ -61,6 +61,8 @@ const FILES = {
   'layers.js': JS,
   'sprites.js': JS,
   'keeper.js': JS,
+  'hd-pixel.js': JS, 'hd-parts.js': JS, 'hd-wear.js': JS, 'hd.js': JS, 'hd-live.js': JS, // the animals up close, in pixels
+  'album.js': JS, 'album.css': 'text/css; charset=utf-8',
   'art-list.js': JS,
   'portraits.js': JS,
   'music.js': JS,
