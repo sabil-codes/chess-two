@@ -47,6 +47,7 @@ const FILES = {
   'zoo.css': 'text/css; charset=utf-8',
   'places.js': JS,
   'monkey.js': JS, 'monkey-art.js': JS, 'monkey-films.js': JS, 'monkey-talk.js': JS, 'monkey-stage.js': JS, 'monkey-games.js': JS, 'monkey-thrills.js': JS, 'monkey-trip.js': JS, 'monkey-music.js': JS, 'monkey-view.js': JS, 'monkey.css': 'text/css; charset=utf-8', // the monkey's side story
+  'doc.js': JS, 'doc-pics.js': JS, 'doc-cases-heart.js': JS, 'doc-cases-belly.js': JS, 'doc-cases-nerves.js': JS, 'doc-cases-blood.js': JS, 'doc-cases-germs.js': JS, 'doc-names.js': JS, 'doc-art.js': JS, 'doc-sound.js': JS, 'doc-ui.js': JS, 'doc.css': 'text/css; charset=utf-8', // Dr. Hanan's office
   'places-music.js': JS,
   'places-art.js': JS,
   'places-things.js': JS,

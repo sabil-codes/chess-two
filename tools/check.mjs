@@ -1122,6 +1122,7 @@ if (!failed) {
         await zooTime('zoo puzzles', 18, async () => (await import('./zoo/check-puzzles.mjs')).puzzlesCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo monkey story', 12, async () => (await import('./zoo/check-monkey.mjs')).monkeyCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo feelings', 4, async () => (await import('./zoo/check-feel.mjs')).feelCheck({ chrome, cdp, told: zooTold }));
+        await zooTime('zoo doctor', 5, async () => (await import('./zoo/check-doctor.mjs')).doctorCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo sound', 4, async () => (await import('./zoo/check-sound.mjs')).soundCheck({ chrome, cdp, told: zooTold }));
       } }
     finally { chrome.proc.kill(); setTimeout(() => rmSync(chrome.prof, { recursive: true, force: true }), 500); }

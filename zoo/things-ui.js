@@ -143,7 +143,7 @@
     if (!list.length) return nobody('The vet corner');
     panel(`${head('The vet corner')}<p class="muted">Anyone who feels poorly comes first. Everybody else can have a check-up once a day, and nobody checked today can catch a cold.</p>
       <div class="list">${list.map(a => { const d = H.examDue(a, S().last); return `<button class="row" data-x="${a.id}"><span data-pet="${a.id}"></span><span class="t"><b>${noun(a)}</b><span class="${a.sick ? 'bad' : ''}">${a.sick ? 'Poorly. Find out why' : d ? 'Ready for a check-up' : 'Checked today'}</span></span>${!a.sick && !d ? '<span data-ic="sticker" data-size="32"></span>' : ''}</button>`; }).join('')}</div>`, 'vet');
-    pets(52); icons(32); all('[data-x]', b => b.onclick = () => { M.sfx('open'); exam(false, +b.dataset.x); });
+    pets(52); icons(32); all('[data-x]', b => b.onclick = () => { M.sfx('open'); exam(false, +b.dataset.x); }); if (root.ZooDocUI) root.ZooDocUI.link(document.querySelector('#panel')); // doctor
   }
   // the medicine game (zoo/mini-medicine.js), when it is there, follows a cure: already better, so stopping halfway does no harm
   const game = () => !!(root.ZooMini && root.ZooMini.start && Z.MINI && Z.MINI.games.medicine);
