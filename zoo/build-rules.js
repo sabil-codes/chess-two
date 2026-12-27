@@ -202,7 +202,7 @@
   B.things = function (s){
     const h = B.homeOf(s), out = [];
     for (const p of s.decor.placed){ const d = BY[p.item], r = roomOf(h, rOf(p)); if (!d || !r) continue; const [w, hh] = sizeOf(d, p.f); out.push(Object.assign({}, p, { lx: p.x, ly: p.y, x: r.x + p.x, y: r.y + p.y, w, h: hh, d, room: r, lift: 0 })); }
-    for (const p of out) if (p.d.small) for (const q of out) if (q.d.top && q.room === p.room && p.x >= q.x && p.x < q.x + q.w && p.y >= q.y && p.y < q.y + q.h) p.lift = q.d.top;
+    for (const p of out) if (p.d.small) for (const q of out) if (q.d.top && q.room === p.room && p.x >= q.x && p.x < q.x + q.w && p.y >= q.y && p.y < q.y + q.h){ p.lift = q.d.top; p.base = q.y + q.h; }
     return out;
   };
   // {W, H, walk(x, y)}: floors, less what stands on them, and the doorways
