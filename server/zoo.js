@@ -6,6 +6,7 @@
 //   GET  /zoo/home.webmanifest         what a phone's home screen needs to know, with its icons inside (zoo/home.js)
 //   GET  /api/zoo/state                 {state, board, keeper, admin, now}: the saved zoo, moved on to now
 //   POST /api/zoo/act {type, ...}       one thing the keeper does (zoo/sim.js act); answers {ok, error?, said?, state, ...}
+//   POST /api/zoo/talk {id, ask} or {id, say}   an animal answers: {talk: {line, feeling, mood, ...}, album: what it remembers}
 //   GET  /api/zoo/post                  the postbox: who is at the other end, parcels waiting, parcels opened, own gate
 //   POST /api/zoo/post/send {to, kind, item?, n?, note}   a gift: one a day each way, taken from the giver's zoo
 //   POST /api/zoo/post/open {id}        opens a parcel, once
@@ -29,6 +30,7 @@ const { tx } = require('./db.js');
 const { csp } = require('./assets.js');
 const zlib = require('node:zlib');
 const Z = require('../zoo/sim.js');
+const { createBrain } = require('./zoo-brain.js'); // talk: a small language model on this machine, when there is one
 const Home = require('../zoo/home.js'); // polish: the icon and the manifest for a home screen
 
 const DIR = path.join(__dirname, '..', 'zoo');
@@ -45,6 +47,10 @@ const FILES = {
   'places-page.js': JS,
   'places.css': 'text/css; charset=utf-8',
   'living.js': JS,
+  'talk-words.js': JS, // talk
+  'talk.js': JS,
+  'talk-ui.js': JS,
+  'talk.css': 'text/css; charset=utf-8',
   'sim.js': JS,
   'things.js': JS,
   'things-art.js': JS,
@@ -116,6 +122,7 @@ function sendText(req, res, text, kept = {}){
 
 function zooRouter(db, opts = {}){
   const now = opts.now || Date.now;
+  const brain = opts.brain || createBrain({ file: opts.brainFile, now, key: process.env.CHESS_TWO_CHAT_KEY });
   const r = express.Router();
   const grant = uid => db.prepare('SELECT keeper_name FROM zoo_access WHERE user_id = ?').get(uid);
   // who may see it: a signed-in account (not a guest, not a simulated player) that is the admin or was let in
@@ -132,7 +139,7 @@ function zooRouter(db, opts = {}){
   const practice = new Map(), trying = req => !!(req.user.is_admin && req.get('x-zoo-try'));
   // a page left open while somebody else signed in on the same device must not touch the new person's zoo
   const same = (req, res, next) => { const w = req.get('x-zoo-who'); w && w !== String(req.user.id) ? res.status(409).set('Cache-Control', PRIVATE).json({ error: 'Somebody else is signed in now.', other: true })
-    : trying(req) && req.method === 'POST' && !/\/(act|send|open|photos)$/.test(req.path) ? res.status(400).json({ error: 'Not in the practice zoo.' }) : next(); };
+    : trying(req) && req.method === 'POST' && !/\/(act|send|open|photos|talk)$/.test(req.path) ? res.status(400).json({ error: 'Not in the practice zoo.' }) : next(); };
   // Nobody loses their progress to an update: a copy of the save, as it was, is kept the first time a zoo is opened after the
   // site starts, once a day, and before "Start fresh". A save that cannot be read is NEVER replaced by a new zoo: the page
   // says the zoo is resting, and the save waits as it is for a fix.
@@ -210,6 +217,22 @@ function zooRouter(db, opts = {}){
       return { s, result };
     });
     res.set('Cache-Control', PRIVATE).status(out.result.ok ? 200 : 400).json(answer(req, out.s, t, out.result));
+  });
+
+  // talk: the rules answer first and are saved; then the model, if there is one, may put a 'chat' answer in its own words.
+  // No state in the answer: it can be seconds old by then, and newer news may already be on the page
+  r.post('/api/zoo/talk', gate, same, async (req, res) => {
+    const t = now(), a = req.body, tr = trying(req);
+    if (!readable(a)) return unread(res);
+    const q = { type: 'talk', id: a.id }; if (a.say != null) q.say = a.say; else q.ask = a.ask;
+    const out = tx(db, () => {
+      const s = load(req.user, t, tr), result = Z.act(s, q, t); save(req.user.id, s, t, tr);
+      const pet = result.ok && s.animals.find(x => x.id === a.id); return { result, facts: pet ? Object.assign(Z.talk.facts(s, pet, t), { keeper: keeperOf(req.user) }) : null };
+    });
+    res.set('Cache-Control', PRIVATE);
+    if (!out.result.ok) return res.status(400).json({ ok: false, error: out.result.error });
+    const { words, ...talk } = out.result.talk, better = await brain.say({ who: req.user.id, facts: out.facts, talk: out.result.talk, heard: typeof q.say === 'string' && !talk.heard ? q.say : null }).catch(() => null);
+    res.json({ ok: true, talk: better ? Object.assign(talk, { line: better.line }) : talk, album: out.result.album });
   });
 
   // ---------- gifts, visits and photos ----------
