@@ -146,14 +146,24 @@ test('the server: the page never gets an answer, other people get the usual 404,
     for (const g of W.NAMES){ const r = JSON.parse(await boss.act({ type: 'word-open', game: g, mode: 'day' })), text = JSON.stringify([r.view, r.state.words]); assert.ok(r.ok, r.error); for (const x of tells[g](secret(g))) assert.ok(!text.includes(x), g + ' gives away ' + x); assert.equal(r.state.words.g[g].day.how, 'on'); assert.equal(r.state.words.g[g].day.q, undefined); }
     const all = await (await boss.get('/api/zoo/state')).text(); assert.ok(!all.includes('"q":')); assert.ok(!all.includes('"past"'));
     const w = secret('bloom').w, won = JSON.parse(await boss.act({ type: 'word-move', game: 'bloom', mode: 'day', do: 'guess', word: w })); assert.equal(won.view.over, 'won'); assert.equal(won.view.paid, 6); assert.equal(won.state.words.g.bloom.day.stars, 3);
-    for (const f of ['words.js', 'words-play.js', 'words-music.js', 'words.css']){ assert.equal((await boss.get('/zoo/' + f)).status, 200, f); assert.equal((await other.get('/zoo/' + f)).status, 404, f); }
+    for (const f of ['words-art.js', 'words.js', 'words-play.js', 'words-music.js', 'words.css']){ assert.equal((await boss.get('/zoo/' + f)).status, 200, f); assert.equal((await other.get('/zoo/' + f)).status, 404, f); }
     for (const f of ['words.txt', 'groups.txt', 'zoo-words.js']) assert.equal((await boss.get('/zoo/' + f)).status, 404, f + ' stays on the server');
     const s = JSON.parse(app.db.prepare('SELECT state FROM zoo_saves WHERE user_id = ?').get(boss.id).state), v = Z.visitView(s); assert.equal(Object.keys((v.words && v.words.g) || {}).length, 0); assert.equal(Z.SAVE_FIELDS.puz, 'own');
   } finally { server.close(); server.closeAllConnections(); }
 });
 
 test('the page: the files follow the sound and movement rules, and the tune can be played', () => {
-  for (const f of ['words.js', 'words-play.js', 'words-music.js']){ const code = fs.readFileSync(path.join(DIR, f), 'utf8'); assert.doesNotMatch(code, /createOscillator|AudioContext|https?:\/\/|matchMedia/, f); assert.doesNotMatch(code, /\u2014|\u2013/, f); }
+  for (const f of ['words-art.js', 'words.js', 'words-play.js', 'words-music.js']){ const code = fs.readFileSync(path.join(DIR, f), 'utf8'); assert.doesNotMatch(code, /createOscillator|AudioContext|https?:\/\/|matchMedia/, f); assert.doesNotMatch(code, /\u2014|\u2013/, f); }
   const root = { ZooMusic: { PIECES: {} } }; new Function('self', fs.readFileSync(path.join(DIR, 'words-music.js'), 'utf8'))(root); const p = root.ZooMusic.PIECES.puzzle; assert.ok(p.loop);
   for (const q of p.parts){ const bars = q.mel.split('|').map(b => b.trim().split(/\s+/)); assert.equal(bars.length, q.chords.length); for (const b of bars){ assert.equal(b.length, 8); for (const n of b) assert.match(n, /^(-|_|[A-G][#b]?[2-5])$/); } for (const c of q.chords) assert.match(c, /^[A-G][#b]?(m|7|maj7|m7|sus|add9|6|7sus)?(\/[A-G][#b]?)?$/); }
+});
+
+test('the pictures: one for each game, whole dots of solid colour, room at every edge, and hills that meet', () => {
+  const A = require('../zoo/words-art.js'); assert.deepEqual(A.ids.slice().sort(), W.NAMES.slice().sort());
+  for (const id of A.ids){
+    const d = A.dots(id), used = new Map(); let n = 0; assert.deepEqual([d.w, d.h], [84, 72]);
+    for (let y = 0; y < d.h; y++) for (let x = 0; x < d.w; x++){ const c = d.at(x, y); if (!c) continue; n++; assert.match(c, /^#[0-9a-f]{6}$/, id); used.set(c, (used.get(c) || 0) + 1); }
+    assert.ok(n > 1200, id + ' ' + n); assert.ok(used.size >= 6 && used.size <= 32, id + ' ' + used.size); assert.equal(A.dots(id), d, 'kept');
+  }
+  const S = A.hillDots(338), top = x => { let y = 0; while (y < S.h && !S.at(x, y)) y++; return y; }; assert.ok(Math.abs(top(0) - top(S.w - 1)) <= 1); for (let x = 0; x < S.w; x++) assert.ok(S.at(x, S.h - 1));
 });
