@@ -56,7 +56,7 @@
     const k = !eye || eye.s !== s || Math.hypot(eye.x - x, eye.y - y) > 14 * T || calm() || ed && ed.pan ? 1 : Math.min(1, dt * 7); eye = eye && eye.s === s ? { x: eye.x + (x - eye.x) * k, y: eye.y + (y - eye.y) * k, s } : { x, y, s }; if (Math.abs(eye.x - x) + Math.abs(eye.y - y) < 0.15){ eye.x = x; eye.y = y; }
     cam.s = s; cam.x = Math.round((eye.x - vw / 2) * s) / s; cam.y = Math.round((eye.y - vh / 2 - top / s) * s) / s;
   };
-  B.enter = () => { eye = null; if (ed) ed.look = null; photos(); };
+  B.enter = () => { eye = null; if (ed) ed.look = null; photos(); const E = B.exit(), x = [E.x + 1, E.x].find(q => B.walk(q, E.y - 1)); if (x == null){ const n = nearest(E.x, E.y - 1); if (n){ C.me.x = (n[0] + 0.5) * T; C.me.y = (n[1] + 0.75) * T; } } else if (!B.walk(E.x, E.y - 1) || !B.walk(E.x + 1, E.y - 1)) C.me.x = (x + 0.5) * T; }; // something may stand before the door
 
   // ---------- drawing ----------
   const CAP = [34, 46, 88], LAWN = { spring: [102, 42, 66], summer: [106, 38, 60], autumn: [62, 36, 60], winter: [206, 36, 94] };
@@ -207,6 +207,7 @@
       if (ed.tint) t.append(colours(ed.c || held.d.tint, c => { ed.c = c; tray(); }));
     }
     if (ed.buy){ const d = Z.BY_DECOR[ed.buy], can = s.hearts >= d.price; t.append(row('bd-bar', el('b', '', C.esc(d.name)), can ? btn('btn sm primary', `Get it for &#10084; ${d.price}`, async () => { const r = await act({ type: 'buy', item: d.id }); if (!ed) return; if (r){ M.sfx('coin'); ed.pick = d.id; ed.f = 0; ed.c = undefined; } ed.buy = null; tray(); }) : null, btn('btn sm', 'Not now', () => { ed.buy = null; tray(); }), el('span', 'bd-hint', can ? `You have ${s.hearts}.` : `It costs &#10084; ${d.price}, and you have ${s.hearts}. The free shelf has plenty.`))); }
+    if (sel || held) return; // one thing in hand: the shelves make way, so the room shows
     const mine = Object.entries(s.decor.owned).filter(([id]) => Z.BY_DECOR[id] && R.spare(s, id) > 0 && !(Z.BY_DECOR[id].free));
     if (!lesson()) t.append(scroller('sets', ...R.SETS.map(q => btn('chip' + (ed.set === q.id ? ' fav' : ''), C.esc(q.name) + (q.id === 'mine' && mine.length ? ' ' + mine.reduce((n, [id]) => n + R.spare(s, id), 0) : ''), () => { ed.set = q.id; ed.buy = null; scrolled.items = 0; M.sfx('tap'); tray(); }))));
     const list = ed.set === 'mine' ? mine.map(([id]) => Z.BY_DECOR[id]) : Z.DECOR.filter(d => d.set === ed.set && (d.price > 0 || d.free || R.spare(s, d.id) > 0)), items = [];

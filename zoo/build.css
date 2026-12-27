@@ -1,11 +1,13 @@
 /* Decorating and building the house (zoo/build*.js): the tray at the bottom, the plan, the outside */
-body.building #dock, body.building .livepill, body.building .th-open, body.building .home-only { visibility: hidden; }
-#tray.bd { flex-direction: column; gap: 8px; bottom: calc(env(safe-area-inset-bottom) + 8px); overflow: hidden; padding: 8px; max-width: 760px; margin: 0 auto; }
+body.building :is(#dock, #placesBar, .mini-open, .photo-open), body.building .livepill, body.building .th-open, body.building .home-only { visibility: hidden; }
+body.building #tray.bd { bottom: calc(env(safe-area-inset-bottom) + 8px); }
+#tray.bd { flex-direction: column; gap: 8px; overflow: hidden; padding: 8px; max-width: 760px; margin: 0 auto; }
 .bd-top, .bd-bar { display: flex; align-items: center; gap: 6px; min-width: 0; } .bd-bar { flex-wrap: wrap; padding: 0 4px; } .bd-bar b { font-size: 15px; }
-.bd-gap { flex: 1; } .bd-hint { font-size: 13px; color: var(--soft); font-weight: 500; }
-.bd-tab { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 52px; min-height: 48px; padding: 5px 7px; border-radius: 14px; font-size: 12px; font-weight: 700; } .bd-tab i { font-style: normal; font-size: 20px; line-height: 1.1; } .bd-tab.on, .bd-tab:active { background: var(--pink2); }
+.bd-gap { flex: 1 1 0; } .bd-top { gap: 4px; } .bd-hint { font-size: 13px; color: var(--soft); font-weight: 500; }
+.bd-tab { display: flex; flex-direction: column; align-items: center; gap: 1px; flex: 1 1 0; max-width: 92px; min-width: 46px; min-height: 48px; padding: 5px 2px; border-radius: 14px; font-size: 11.5px; font-weight: 700; } .bd-tab i { font-style: normal; font-size: 20px; line-height: 1.1; } .bd-tab.on, .bd-tab:active { background: var(--pink2); }
+.bd-top .bd-ico { min-width: 40px; }
 .bd-ico { flex: 0 0 auto; min-width: 44px; height: 44px; border-radius: 14px; background: #fff; box-shadow: 0 2px 0 var(--line); font-size: 19px; font-weight: 700; display: inline-grid; place-items: center; } .bd-ico[disabled] { opacity: .35; pointer-events: none; } .bd-ico.on { background: var(--pink2); }
-#tray.bd .done { min-height: 44px; padding: 0 16px; border-radius: 14px; font-weight: 800; font-size: 15px; box-shadow: 0 2px 0 #d9567f; }
+#tray.bd .done { min-height: 44px; padding: 0 12px; border-radius: 14px; font-weight: 800; font-size: 15px; box-shadow: 0 2px 0 #d9567f; }
 .bd-row { display: flex; gap: 8px; overflow-x: auto; touch-action: pan-x; padding: 2px 2px 4px; scrollbar-width: none; flex: 0 0 auto; } .bd-row::-webkit-scrollbar { display: none; }
 .bd-row .chip { flex: 0 0 auto; min-height: 40px; white-space: nowrap; } .bd-row .chip.fav, .bd-bar .chip.fav { background: var(--pink); color: #fff; box-shadow: 0 2px 0 #d9567f; } .bd-bar .chip { min-height: 40px; }
 #tray.bd .item, .bp .item { flex: 0 0 auto; width: 82px; border-radius: 16px; background: #fff; border: 3px solid transparent; box-shadow: 0 2px 0 var(--line); padding: 6px 4px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; font-size: 12px; line-height: 1.15; font-weight: 600; text-align: center; }
@@ -13,13 +15,18 @@ body.building #dock, body.building .livepill, body.building .th-open, body.build
 .bd-dot { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; border: 2px solid; } .bd-dot.on { outline: 3px solid var(--pink); outline-offset: 1px; border-color: #fff; }
 #tray.bd .bd-row:has(.bd-dot), .bp .bd-row:has(.bd-dot) { padding: 5px; }
 .btn.sm { min-height: 40px; } .bd-pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; } .bd-pic { background: #fff; border-radius: 16px; box-shadow: 0 2px 0 var(--line); padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; } .bd-pic canvas { border-radius: 8px; } .bd-pic:active { background: var(--pink2); }
-.bd-guide canvas { display: block; width: 100%; height: auto; border-radius: 18px; background: #fff; } .bd-guide p { font-size: 16px; min-height: 48px; } .bd-steps { display: flex; justify-content: center; gap: 7px; margin: 10px 0 2px; } .bd-steps i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); } .bd-steps i.on { background: var(--pink); }
+.bd-guide canvas { display: block; width: auto; height: auto; max-width: 100%; max-height: 34vh; margin: 0 auto; border-radius: 18px; background: #fff; } .bd-guide p { font-size: 16px; min-height: 48px; } .bd-steps { display: flex; justify-content: center; gap: 7px; margin: 10px 0 2px; } .bd-steps i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); } .bd-steps i.on { background: var(--pink); }
 
 /* the plan and the outside: a screen of their own, under the sheets */
+.bp { zoom: 1 !important; } .bp-top, .bp-low { zoom: var(--big, 1); } /* larger text (settings.css), but the picture keeps its size, so a finger hits what it sees */
 .bp { position: fixed; inset: 0; z-index: 9; background: var(--cream); display: flex; flex-direction: column; } .bp > canvas { flex: 1 1 0; min-height: 0; width: 100%; touch-action: none; }
 .bp-top { display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 8px) 12px 8px; } .bp-top h2 { margin: 0; font-size: 20px; }
 .bp-low { display: flex; flex-direction: column; gap: 9px; padding: 10px 10px calc(env(safe-area-inset-bottom) + 12px); width: 100%; max-width: 820px; margin: 0 auto; } .bp-low small { font-weight: 500; opacity: .75; }
 .bp-step { display: inline-flex; align-items: center; gap: 4px; } .bp-step > span { display: grid; min-width: 38px; text-align: center; line-height: 1.1; } .bp-step small { font-size: 11px; }
-@media (max-width: 380px) { .bd-tab { min-width: 44px; padding: 5px 4px; font-size: 11px; } #tray.bd .done { padding: 0 11px; } .bd-ico { min-width: 40px; } }
+/* small phones and larger text: the four pages on one line, the tools on the next */
+@media (max-width: 430px) { .bd-top .bd-gap { display: none; } .bd-tab { min-width: 0; font-size: 11px; } }
+@media (max-width: 359px) { .bd-top { flex-wrap: wrap; } .bd-tab { flex: 1 1 21%; max-width: none; min-width: 0; } .bd-top .bd-gap { display: none; } .bd-top .bd-ico, #tray.bd .bd-top .done { flex: 1 1 0; } }
+@media (max-width: 560px) { :is(html.zoo-text1, html.zoo-text2) .bd-top { flex-wrap: wrap; } :is(html.zoo-text1, html.zoo-text2) .bd-tab { flex: 1 1 21%; max-width: none; min-width: 0; } :is(html.zoo-text1, html.zoo-text2) .bd-top .bd-gap { display: none; } :is(html.zoo-text1, html.zoo-text2) .bd-top .bd-ico, :is(html.zoo-text1, html.zoo-text2) #tray.bd .bd-top .done { flex: 1 1 0; } }
+@media (min-height: 521px) { .bp-low { max-height: 52vh; overflow-y: auto; touch-action: pan-y; flex: 0 0 auto; } }
 /* a phone held sideways: one line less, and the plan's buttons beside it */
-@media (max-height: 520px) { .bd-tab { flex-direction: row; min-height: 40px; } #tray.bd { gap: 4px; padding: 5px 8px; } #tray.bd .item { min-height: 0; padding: 2px 4px; } #tray.bd .item canvas { max-height: 32px; width: auto !important; height: auto !important; } .bp { display: grid; grid-template: auto 1fr / 1fr minmax(280px, 42%); } .bp-top { grid-column: 1 / -1; padding-top: 6px; padding-bottom: 6px; } .bp > canvas { height: 100%; } .bp-low { overflow-y: auto; touch-action: pan-y; } }
+@media (max-height: 520px) { .bd-tab { flex-direction: row; justify-content: center; gap: 5px; min-height: 40px; max-width: 120px; } #tray.bd { gap: 4px; padding: 5px 8px; } #tray.bd .item { min-height: 0; padding: 2px 4px; } #tray.bd .item canvas { max-height: 32px; width: auto !important; height: auto !important; } .bp { display: grid; grid-template: auto 1fr / 1fr minmax(280px, 42%); } .bp-top { grid-column: 1 / -1; padding-top: 6px; padding-bottom: 6px; } .bp > canvas { height: 100%; } .bp-low { overflow-y: auto; touch-action: pan-y; } }
