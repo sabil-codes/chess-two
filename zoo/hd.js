@@ -7,7 +7,7 @@
 //   ZooHD.draw(g, genes, stage, x, y, size, opts)      paints it with the middle of the feet at x, y (sizes as in g)
 //   ZooHD.sprite(genes, stage, frame, wilt, px)        stands in for ZooArt.animal: the same frames, the same square
 //   ZooHD.portrait(genes, stage, size, opts)           an element that breathes, blinks and reacts to a tap (hd-live.js)
-// mood: happy, sleepy, sad, hungry, sick, excited, shy, love (and asleep, giggle). pose: front, side (walking, faces right;
+// mood: any of ZooHDParts.MOODS (hd-parts.js, hd-face.js): happy, sad, angry, curious, scared, tired and forty more. pose: front, side (walking, faces right;
 // frame 0 to 7 is one step), curl (asleep on the ground). The square is 100 by 100: feet at y 93, the middle at x 50.
 (function (root){
   'use strict';
@@ -210,7 +210,7 @@
 
   // ---------- the animal, in three layers from back to front ----------
   function paint(g, genes, st, o){
-    muddy = !!o.mud; const C = H.palette(genes, o.wilt), R = rigOf(genes, st, o.pose), { h, b, plan } = R, layer = o.layer || 'all', G = D.GROUND, mood = o.wilt ? 'sick' : o.mood || 'happy', m = H.MOODS[mood] || H.MOODS.happy;
+    muddy = !!o.mud; const C = H.palette(genes, o.wilt), R = rigOf(genes, st, o.pose), { h, b, plan } = R, layer = o.layer || 'all', G = D.GROUND, mood = o.wilt ? 'sick' : o.mood || 'happy', m = H.MOODS[mood] || H.MOODS.happy, arms0 = o.pose === 'curl' ? '' : m.arms || '';
     const ph = (o.frame || 0) / 8 * TAU, walk = o.pose === 'side', swing = walk ? Math.sin(ph) : 0, bob = walk ? Math.abs(Math.sin(ph)) * (st === 1 ? 1.8 : 1.2) : 0;
     const mark = genes.mark, ex = genes.extra, twin = genes.morph === 'twotone' ? C.fur2 : null;
     R.limb = mark === 'panda' ? C.dark : C.fur; R.footTone = /panda|bandit/.test(mark) ? C.dark : mark === 'mask' && genes.ears !== 'none' ? C.belly : genes.ears === 'none' && genes.snout === 'flatbill' ? C.bill : null; R.striped = mark === 'zebra';
@@ -218,7 +218,7 @@
     if (genes.sp === 'redpanda') R.limb = C.belly;
     const big = o.big !== false; g.save(); g.lineJoin = 'round';
     g.translate(50 + R.dx, G); g.scale(R.k, R.k); g.translate(-50, -G);
-    if (walk){ h.y -= bob; b.y -= bob * 0.7; } if (o.wilt){ h.y += 3; } if (o.breath) h.y += 100 / g.N / R.k; // breathing in: the head goes down by one dot
+    if (walk){ h.y -= bob; b.y -= bob * 0.7; } if (o.wilt){ h.y += 3; } if (m.dn && plan !== 'whale' && !o.still) h.y += h.ry * m.dn * (R.long || R.wader ? 2.2 : plan === 'teddy' || plan === 'cat' || plan === 'bird' ? 1 : 1.25); if (m.fw && h.turn) h.x += h.rx * m.fw; // feelings: the head hangs, or is held high if (o.breath) h.y += 100 / g.N / R.k; // breathing in: the head goes down by one dot
     const wool = mark === 'wool' || mark === 'fleece', fl = R.fluff ? 1 : 0;
     const bodySpikes = wool ? [{ a: 0, b: TAU, n: Math.round((b.rx + b.ry) * 0.42), amp: 0 }] : fl ? [{ a: 0, b: TAU, n: 24, amp: 0.13, even: 1, lean: 1 }] : null;
     const cloud = (cx, cy, rx, ry, n) => { const p = new Path2D(), q = []; for (let i = 0; i <= n; i++){ const a = i / n * TAU - PI / 2; q.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]); } p.moveTo(...q[0]); for (let i = 0; i < n; i++){ const a = q[i], c = q[i + 1], mx = (a[0] + c[0]) / 2, my = (a[1] + c[1]) / 2, d = Math.hypot(c[0] - a[0], c[1] - a[1]) * 0.62, l = Math.hypot(mx - cx, my - cy) || 1; p.bezierCurveTo(a[0] + (a[0] - cx) / l * d * 0.8, a[1] + (a[1] - cy) / l * d * 0.8, c[0] + (c[0] - cx) / l * d * 0.8, c[1] + (c[1] - cy) / l * d * 0.8, c[0], c[1]); } p.closePath(); return p; };
@@ -227,8 +227,10 @@
     // ----- behind: tail, wings, shell, quills
     if (layer === 'all' || layer === 'back'){
       const k = [0.72, 0.78, 1][st] * (genes.tail === 'plume' && st === 0 ? 1.1 : 1), turned = plan === 'quad' || plan === 'low', tx = turned ? b.x - b.rx * 0.86 : b.x - b.rx * 0.72, ty = turned ? b.y - b.ry * 0.3 : Math.min(b.y + b.ry * 0.52, 84);
+      if (m.tail){ g.save(); g.translate(tx, ty); g.rotate(m.tail * (/curl|plume|fluff|ringed|bushy|tabby/.test(genes.tail) ? 0.6 : 1)); g.translate(-tx, -ty); }
       if (plan !== 'whale' && plan !== 'seal' && !(plan === 'frog')) tail(g, genes.tail, tx, /tuft/.test(genes.tail) && !turned ? ty - 8 : genes.tail === 'prop' && !turned ? 82 : genes.tail === 'puff' && !turned ? 82 : genes.tail === 'stub' && !turned ? 80 : ty, k, C, st, walk ? swing * 1.6 : 0, genes);
-      if (ex === 'batwings') wings(g, b, C, st, turned, walk ? swing : 0);
+      if (m.tail) g.restore();
+      if (ex === 'batwings') wings(g, b, C, st, turned, walk ? swing : arms0 === 'up' ? 1.1 : /hug|cover|cheeks|belly|droop/.test(arms0) ? -1.1 : 0);
       if (ex === 'quills' && !turned){ H.fill(g, H.blob(b.x, b.y - 1, b.rx * 1.2, b.ry * 1.06, { spikes: [{ a: PI * 0.85, b: PI * 2.15, n: 13, amp: 0.2, even: 1, lean: 1 }] }), C.dark, { x: b.x, y: b.y, r: b.rx * 1.3 }); }
       if (ex === 'shell' && !turned && plan !== 'whale') H.ball(g, b.x, b.y, b.rx * 1.35, b.ry * 1.1, C.dark);
     }
@@ -252,12 +254,23 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
       if (st === 0 || wool || /tux/.test(mark)) return; const t = /belly|tiger|bandit|mask|face|cheeks/.test(mark) && C.belly.c[2] > 40 ? C.belly : C.fur; const p = H.poly([[x - w, y - w * 0.55], [x - w * 0.95, y + w * 0.35], [x - w * 0.5, y + w * 0.62, 1], [x - w * 0.42, y + w * 0.6], [x, y + w * 1.15, 1], [x + w * 0.42, y + w * 0.6], [x + w * 0.5, y + w * 0.62, 1], [x + w * 0.95, y + w * 0.35], [x + w, y - w * 0.55]], true); H.fill(g, p, t, { x, y, r: w * 1.2 }, { line: false, flat: 1 }); line(g, t.shade, 0.6, q => { q.moveTo(x - w * 0.45, y + w * 0.6); q.quadraticCurveTo(x - w * 0.2, y + w * 0.95, x, y + w * 1.05); q.quadraticCurveTo(x + w * 0.2, y + w * 0.95, x + w * 0.45, y + w * 0.6); });
     }
     function teddy(){
-      const [fx, fy, frx, fry] = R.feet, [aw, al] = R.arm, L = R.limb, ft = R.footTone || L, at = st === 1 ? { x: b.x, y: b.y + 6, r: 32 } : { x: b.x, y: b.y, r: Math.max(b.rx, b.ry) }, up = m === H.MOODS.excited || mood === 'love' && st !== 1;
-      const y0 = b.y - b.ry * (st === 1 ? 0.5 : 0.4), long = ex === 'claws' || genes.tail === 'curl' ? 1.18 : 1, p = bodyPath(b), holds = ex === 'leaf';
+      const [fx, fy, frx, fry] = R.feet, [aw, al] = R.arm, L = R.limb, ft = R.footTone || L, at = st === 1 ? { x: b.x, y: b.y + 6, r: 32 } : { x: b.x, y: b.y, r: Math.max(b.rx, b.ry) }, pose = arms0 || (mood === 'love' && st !== 1 ? 'up' : ''), up = pose === 'up';
+      const y0 = b.y - b.ry * (st === 1 ? 0.5 : 0.4), long = ex === 'claws' || genes.tail === 'curl' ? 1.18 : 1, p = bodyPath(b), holds = ex === 'leaf' && !/up|cheeks|cover|hips|chin|wave|belly/.test(pose), wide = s => pose === 'wave' ? s > 0 : /up|cheeks|droop/.test(pose);
+      const outAt = s => wide(s) || st === 1 && !/hug|belly|clasp|cover|chin|hips/.test(pose) || st === 1 && pose === 'chin' && s < 0;
       // where each arm goes: thrown up, hanging (a teen's, much too long), or resting on the tummy
-      const armOf = s => { const out = st === 1 || up, x0 = b.x + s * b.rx * (out ? 0.6 : 0.62); return up ? [[x0, y0 + 2], [x0 + s * 8, y0 + 3], [b.x + s * (b.rx + 7), y0 - al * 0.5]] : st === 1 ? [[x0, y0], [b.x + s * (b.rx + 3.5), y0 + al * 0.35], [b.x + s * (b.rx + 3.6), y0 + al * long]] : [[x0, y0], [b.x + s * b.rx * 0.84, y0 + al * 0.72], [b.x + s * b.rx * (ex === 'diggers' ? 0.6 : 0.42), y0 + al * (long > 1 ? 1.06 : 1)]]; };
-      const arms = ex === 'batwings' || holds ? [] : [-1, 1], out = st === 1 || up, same = L === C.fur, legs = st === 1 ? [-1, 1].map(s => H.limb([[b.x + s * b.rx * 0.46, b.y + b.ry * 0.5], [b.x + s * fx * 1.05, b.y + b.ry + 5], [b.x + s * fx * 0.92, fy - 2]], R.legW * 1.2, R.legW)) : [];
-      const outer = [...legs, ...(out ? arms.map(s => H.limb(armOf(s), aw * 1.12, aw * 1.04)) : [])];
+      const armOf = s => { const out = outAt(s), x0 = b.x + s * b.rx * (out ? 0.6 : 0.62), L0 = [x0, y0]; switch (pose === 'chin' && s < 0 || pose === 'wave' && s < 0 ? '' : pose){
+        case 'cheeks': return [[x0, y0 + 2], [b.x + s * (b.rx + 8), y0 + 1], [h.x + s * h.rx * 0.8, h.y + h.ry * 0.6]];
+        case 'cover': return [L0, [b.x + s * b.rx * 1.1, y0 + 2], [h.x + s * h.rx * 0.2, h.y + h.ry * 0.7]];
+        case 'chin': return [L0, [b.x + s * b.rx * 1.05, y0 + 4], [h.x + s * h.rx * 0.34, h.y + h.ry * 0.94]];
+        case 'hips': return [L0, [b.x + s * (b.rx + 13), y0 + al * 0.42], [b.x + s * b.rx * 0.7, y0 + Math.min(al, 15) * 0.95]];
+        case 'droop': return [L0, [b.x + s * (b.rx + 1.5), y0 + al * 0.5], [b.x + s * (b.rx * 0.96), y0 + al * (st === 1 ? 1.05 : 1.14)]];
+        case 'hug': return [L0, [b.x + s * b.rx * 1.02, y0 + Math.min(al, 15) * 0.55], [b.x - s * b.rx * 0.22, y0 + Math.min(al, 15) * (s > 0 ? 0.5 : 0.66)]];
+        case 'belly': return [L0, [b.x + s * b.rx * 1.05, y0 + Math.min(al, 16) * 0.75], [b.x + s * b.rx * 0.2, y0 + Math.min(al, 16) * 0.98]];
+        case 'clasp': return [L0, [b.x + s * b.rx * 0.95, y0 + 6], [b.x + s * 2.4, y0 + 3.5]];
+        case 'up': case 'wave': return [[x0, y0 + 2], [x0 + s * 8, y0 + 3], [b.x + s * (b.rx + 7), y0 - al * 0.5]]; }
+        return st === 1 ? [[x0, y0], [b.x + s * (b.rx + 3.5), y0 + al * 0.35], [b.x + s * (b.rx + 3.6), y0 + al * long]] : [[x0, y0], [b.x + s * b.rx * 0.84, y0 + al * 0.72], [b.x + s * b.rx * (ex === 'diggers' ? 0.6 : 0.42), y0 + al * (long > 1 ? 1.06 : 1)]]; };
+      const arms = ex === 'batwings' || holds ? [] : [-1, 1], same = L === C.fur, legs = st === 1 ? [-1, 1].map(s => H.limb([[b.x + s * b.rx * 0.46, b.y + b.ry * 0.5], [b.x + s * fx * 1.05, b.y + b.ry + 5], [b.x + s * fx * 0.92, fy - 2]], R.legW * 1.2, R.legW)) : [];
+      const outer = [...legs, ...arms.filter(outAt).map(s => H.limb(armOf(s), aw * 1.12, aw * 1.04))];
       if (same) H.union(g, [...outer, p], C.fur, at); else { if (outer.length) H.union(g, outer, L, at); H.fill(g, p, C.fur, at); }
       coatOnBody(g, p, b, genes, C, st, false);
       if (genes.sp === 'redpanda' || (mark === 'mask' && genes.ears !== 'none')) H.inside(g, p, () => H.fill(g, H.blob(b.x, b.y + 1, b.rx * 0.8, b.ry * 0.95), C.belly, at, { line: false }));
@@ -265,10 +278,10 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
       for (const s of [-1, 1]) foot(g, b.x + s * fx * (st === 1 ? 1.12 : 1), fy, frx * (ex === 'pouch' ? 1.25 : 1), fry, C, genes, { t: ft, pad: st !== 1 && mark !== 'wool' && ex !== 'claws' && ex !== 'diggers' });
       if (holds){ for (const s of [-1, 1]) H.arm(g, [[b.x + s * b.rx * 0.66, y0], [b.x + s * b.rx * 0.86, y0 + al * 0.6], [b.x + s * 4.4, y0 + al * 0.62]], aw * 1.1, aw * 0.95, L, at); leaf(b.x, y0 + al * 0.45, 5.4); for (const s of [-1, 1]) H.ball(g, b.x + s * 3.6, y0 + al * 0.66, aw * 0.5, aw * 0.46, L); return; }
       for (const s of arms){
-        const pts = armOf(s), [px, py] = pts[2]; if (!out) H.arm(g, pts, aw * 1.12, aw, L, at);
+        const pts = armOf(s), [px, py] = pts[2]; if (!outAt(s)) H.arm(g, pts, aw * 1.12, aw, L, at);
         if (ex === 'diggers'){ H.fill(g, H.blob(px + s * 0.8, py + 0.5, aw * 0.8, aw * 0.68), C.pink, { x: px, y: py, r: aw }, { lw: 1 }); for (const q of [-0.45, 0, 0.45]) line(g, '#fffaf4', 1.5, z => { z.moveTo(px + s * 0.8 + q * aw, py + aw * 0.45); z.lineTo(px + s * 0.8 + q * aw * 1.25, py + aw * 0.86); }); }
         else if (ex === 'claws') for (const q of [-0.26, 0.04, 0.34]) for (const [c, w] of [[C.ivory.line, 1.9], [C.ivory.lit, 1.1]]) line(g, c, w, z => { z.moveTo(px + q * aw, py + aw * 0.3); z.quadraticCurveTo(px + q * aw - s * 0.3, py + aw * 0.62, px + q * aw - s * 1.1, py + aw * 0.76); });
-        else if (!up) for (const q of [-0.2, 0.16]) line(g, L.line, 0.65, z => { z.moveTo(px + q * aw, py + aw * 0.16); z.lineTo(px + q * aw, py + aw * 0.4); });
+        else if (!pose) for (const q of [-0.2, 0.16]) line(g, L.line, 0.65, z => { z.moveTo(px + q * aw, py + aw * 0.16); z.lineTo(px + q * aw, py + aw * 0.4); });
       }
     }
     function cat(){
@@ -319,13 +332,14 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
       for (const q of legs){ const tuck = R.wader && st === 2 && q.s > 0 && !walk, x0 = b.x + q.s * b.rx * (R.wader ? 0.16 : 0.42), y0 = b.y + b.ry * 0.7; if (tuck){ H.tube(g, [[x0, y0], [x0 + 6, y0 + 9], [x0 - 4, y0 + 12]], 2.4, col); continue; } H.tube(g, [[x0, y0], [(x0 + q.x) / 2 + (R.wader ? -1 : 0), (y0 + q.y) / 2], [q.x, q.y - 1]], R.wader ? 2.6 : [4, 3.2, 4.2][st], col); if (R.wader) H.ball(g, (x0 + q.x) / 2 - 0.5, (y0 + q.y) / 2, 1.9, 1.9, col, { line: false }); const f = [6.4, 6.6, 7.4][st] * (R.wader ? 0.66 : 1); foot(g, q.x + (walk ? 1.4 : q.s * 0.8), q.y + 0.6, f, 2.9, { ...C, beak: col }, genes, { web: 1 }); }
       if (R.wader || R.neck){ // a tucked round body on one leg
         const p = H.poly([[b.x - b.rx * 1.25, b.y - b.ry * 0.1, st === 2 ? 1 : 0], [b.x - b.rx * 0.6, b.y - b.ry * 0.95], [b.x + b.rx * 0.4, b.y - b.ry * 1.05], [b.x + b.rx * 1.1, b.y - b.ry * 0.1], [b.x + b.rx * 0.5, b.y + b.ry * 1.05], [b.x - b.rx * 0.6, b.y + b.ry * 0.9]], true); H.fill(g, p, C.fur, { x: b.x, y: b.y, r: b.rx }); coatOnBody(g, p, b, genes, C, st, true);
-        for (let i = 0; i < 3; i++){ const y = b.y - b.ry * 0.25 + i * b.ry * 0.3; H.fill(g, H.poly([[b.x + b.rx * (0.4 - i * 0.1), y - b.ry * 0.25], [b.x + b.rx * 0.3, y + b.ry * 0.3], [b.x - b.rx * (0.7 - i * 0.08), y + b.ry * 0.36], [b.x - b.rx * (1.0 - i * 0.16), y + b.ry * 0.1], [b.x - b.rx * 0.3, y - b.ry * 0.34]], true), i === 2 ? C.gill : C.fur, { x: b.x, y, r: b.rx * 0.9 }, { lw: 0.9, line: C.fur.shade }); }
+        const raised = /up|cheeks|hips|wave/.test(arms0); if (raised){ const X = b.x + b.rx * 0.25, Y = b.y - b.ry * 0.2, k = arms0 === 'hips' ? 0.62 : 1; for (let i = 0; i < 3; i++) H.fill(g, H.poly([[X, Y + 3], [X - b.rx * (0.5 + i * 0.26), Y - b.ry * (2.1 - i * 0.55) * k, 1], [X - b.rx * (0.95 + i * 0.12), Y - b.ry * (1.5 - i * 0.5) * k], [X - b.rx * 0.7, Y + b.ry * 0.45]], true), i === 2 ? C.gill : C.fur, { x: X - b.rx * 0.5, y: Y - b.ry * 0.6, r: b.rx }, { lw: 0.9, line: C.fur.shade }); } // a wing thrown up
+        for (let i = raised ? 2 : 0; i < 3; i++){ const y = b.y - b.ry * 0.25 + i * b.ry * 0.3; H.fill(g, H.poly([[b.x + b.rx * (0.4 - i * 0.1), y - b.ry * 0.25], [b.x + b.rx * 0.3, y + b.ry * 0.3], [b.x - b.rx * (0.7 - i * 0.08), y + b.ry * 0.36], [b.x - b.rx * (1.0 - i * 0.16), y + b.ry * 0.1], [b.x - b.rx * 0.3, y - b.ry * 0.34]], true), i === 2 ? C.gill : C.fur, { x: b.x, y, r: b.rx * 0.9 }, { lw: 0.9, line: C.fur.shade }); }
         const nx = b.x + b.rx * 0.74, ny = b.y - b.ry * 0.2, w = R.neck; if (st) H.tube(g, [[nx - 2, ny + 3], [nx + 13, ny - 6], [nx - 11, mix(ny, h.y, 0.62)], [h.x - 1, h.y + 2]], w, C.fur, { fade: 0.3 }); return;
       }
       const p = bodyPath(b, { cheek: 0.14 }); H.fill(g, p, C.fur, { x: b.x, y: b.y, r: b.ry }); coatOnBody(g, p, b, genes, C, st, false);
       if (mark === 'face') H.inside(g, p, () => { for (let r = 0; r < 4; r++) for (let i = -2; i <= 2; i++) line(g, C.fur.lit, 1, q => { const X = b.x + (i + (r % 2) * 0.5) * b.rx * 0.26, Y = b.y - b.ry * 0.18 + r * b.ry * 0.24; q.moveTo(X - 1.7, Y); q.quadraticCurveTo(X, Y + 2.4, X + 1.7, Y); }); });
-      const [ww, wl] = R.wing, up = mood === 'excited' || mood === 'love' ? 1 : 0;
-      for (const s of [-1, 1]){ if (walk && s > 0) continue; const flap = st === 1 && !up ? 0.34 : up ? 1.9 : 0.12; g.save(); g.translate(b.x + s * b.rx * (walk ? 0.1 : 0.88), b.y - b.ry * 0.48); g.rotate(-s * (flap + (walk ? Math.abs(swing) * 0.22 : 0))); const q = ex === 'flippers' ? H.poly([[-ww * 0.5, -1], [ww * 0.5, -1], [ww * 0.72, wl * 0.5], [0, wl * 1.25], [-ww * 0.72, wl * 0.5]], true) : H.poly([[-ww * 0.6, -2], [ww * 0.6, -2], [ww * 0.85, wl * 0.45], [ww * 0.45, wl * 0.86], [ww * 0.3, wl * 0.9, 1], [ww * 0.1, wl * 1.0], [-ww * 0.1, wl * 1.12, 1], [-ww * 0.35, wl * 0.8], [-ww * 0.85, wl * 0.45]], true); H.fill(g, q, C.fur, { x: 0, y: wl * 0.4, r: wl * 0.8 }); if (ex !== 'flippers') for (const k of [0.45, 0.68]) line(g, C.fur.shade, 0.8, z => { z.moveTo(-ww * 0.4, wl * k); z.quadraticCurveTo(0, wl * (k + 0.16), ww * 0.4, wl * k); }); g.restore(); }
+      const [ww, wl] = R.wing, wp = arms0 || (mood === 'love' ? 'up' : ''), up = wp === 'up' ? 1 : 0, set = { up: 1.9, cheeks: 2.62, hips: 0.95, hug: -0.42, belly: -0.55, clasp: -0.5, cover: -0.3, droop: 0.04 }[wp];
+      for (const s of [-1, 1]){ if (walk && s > 0) continue; const flap = wp === 'wave' || wp === 'chin' ? (s > 0 ? 1.9 : 0.12) : set != null ? set : st === 1 ? 0.34 : 0.12; g.save(); g.translate(b.x + s * b.rx * (walk ? 0.1 : 0.88), b.y - b.ry * 0.48); g.rotate(-s * (flap + (walk ? Math.abs(swing) * 0.22 : 0))); const q = ex === 'flippers' ? H.poly([[-ww * 0.5, -1], [ww * 0.5, -1], [ww * 0.72, wl * 0.5], [0, wl * 1.25], [-ww * 0.72, wl * 0.5]], true) : H.poly([[-ww * 0.6, -2], [ww * 0.6, -2], [ww * 0.85, wl * 0.45], [ww * 0.45, wl * 0.86], [ww * 0.3, wl * 0.9, 1], [ww * 0.1, wl * 1.0], [-ww * 0.1, wl * 1.12, 1], [-ww * 0.35, wl * 0.8], [-ww * 0.85, wl * 0.45]], true); H.fill(g, q, C.fur, { x: 0, y: wl * 0.4, r: wl * 0.8 }); if (ex !== 'flippers') for (const k of [0.45, 0.68]) line(g, C.fur.shade, 0.8, z => { z.moveTo(-ww * 0.4, wl * k); z.quadraticCurveTo(0, wl * (k + 0.16), ww * 0.4, wl * k); }); g.restore(); }
     }
     function whale(){
       const B = b, sway = walk ? swing * 2.4 : 0, tx = B.x - B.rx * 1.0, ty = B.y - B.ry * (st === 1 ? 1.35 : 1.15) + sway;
@@ -358,7 +372,7 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
       const boxy = genes.snout === 'big' && genes.ears !== 'fluffy' ? 0.05 : genes.snout === 'lobes' ? 0.04 : 0;
       if (ex === 'quills') H.fill(g, H.blob(x, y - ry * 0.12, rx * 1.12, ry * 1.12, { spikes: [{ a: PI * 0.86, b: PI * 2.14, n: 15, amp: st === 1 ? 0.3 : 0.24, even: 1, lean: 1 }] }), C.dark, { x, y, r: rx * 1.2 });
       if (ex === 'mane') mane(x, y, rx, ry);
-      H.lowEars = genes.ears === 'round' && mark === 'face'; H.ears(g, genes.ears === 'point' && ex === 'nubs' ? 'leaf' : genes.ears, h, C, e * (ex === 'nubs' ? 1.12 : 1), st, low, twin);
+      H.lowEars = genes.ears === 'round' && mark === 'face'; H.ears(g, genes.ears === 'point' && ex === 'nubs' ? 'leaf' : genes.ears, h, C, e * (ex === 'nubs' ? 1.12 : 1), st, low, twin, m.ear2 != null && !o.wilt ? m.ear2 : low);
       if (ex === 'horns') for (const s of [-1, 1]){ const X = x + s * rx * 0.34 + h.turn * rx * 0.05, Y = y - ry * 0.86; H.tube(g, [[X, Y], [X + s * 0.6, Y - ry * 0.4]], 3, C.fur); H.ball(g, X + s * 0.6, Y - ry * 0.48, 2.5, 2.3, C.dark); }
       const sp = []; // soft fur: a tuft on each cheek, a curl on top
       const furry = !/gills|casque|none/.test(genes.ears) || genes.body === 'bird' || genes.extra === 'claws', sleek = /bulge|turret/.test(genes.eyes || '') || R.sleek && genes.snout !== 'flatbill' || /whale|low/.test(genes.body) || genes.body === 'round' && /hippo|elephant|piglet|seal/.test(genes.sp);
@@ -376,9 +390,10 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
       if (ex === 'nubs') for (const s of [-1, 1]) if (st === 2){ for (const [c, w] of [[C.dark.line, 3.4], [C.dark.hi, 2.1]]) line(g, c, w, q => { const X = x + s * rx * 0.32, Y = y - ry * 0.86; q.moveTo(X, Y); q.quadraticCurveTo(X + s * 2, Y - ry * 0.35, X + s * rx * 0.3, Y - ry * 0.52); q.moveTo(X + s * 1.6, Y - ry * 0.26); q.lineTo(X + s * 0.6, Y - ry * 0.52); }); } else H.ball(g, x + s * rx * 0.3, y - ry * 0.93, rx * 0.085, ry * (st ? 0.2 : 0.12), C.dark);
       if (ex === 'horn'){ const L = ry * [0.62, 0.8, 1.12][st], X = x + rx * 0.3, Y = y - ry * 0.84, tx = X + L * 0.44, ty = Y - L, w = rx * 0.125, q = H.poly([[X - w, Y + 1.5], [tx, ty], [X + w, Y + 2.6]]); H.fill(g, q, C.ivory, { x: X, y: Y - L * 0.3, r: L * 0.6 }); H.inside(g, q, () => { for (let i = 0; i < 6; i++) line(g, C.ivory.shade, 0.85, z => { const u = i / 6; z.moveTo(mix(X - w * 1.3, tx, u), mix(Y + 1, ty, u)); z.lineTo(mix(X + w * 1.3, tx, u), mix(Y - 1.6, ty, u)); }); }); }
       const F = H.face(g, h, genes, C, st, mood, { blink: o.blink });
+      if (plan === 'teddy' && ex !== 'batwings' && /cheeks|cover|chin/.test(arms0)) for (const s of arms0 === 'chin' ? [1] : [-1, 1]){ const L = R.limb, w = R.arm[0], at = arms0 === 'cheeks' ? [0.8, 0.6] : arms0 === 'cover' ? [0.2, 0.7] : [0.34, 0.94]; H.ball(g, h.x + s * h.rx * at[0], h.y + h.ry * at[1], w * 0.62, w * 0.56, L); } // paws over the face
       if (root.ZooHDWear && genes.wear) root.ZooHDWear.head(g, genes, R, C, F, st);
       if (genes.morph && !o.wilt) sparkle(genes.morph, (o.frame || 0) % 2);
-      if (m.hearts && !o.plain) for (const [u, v, r, a] of [[-1.12, -0.86, 3.3, -0.3], [1.16, -1.0, 2.4, 0.3]]){ g.save(); g.translate(cl(x + u * rx, 6, 94), Math.max(6, y + v * ry)); g.rotate(a); H.fill(g, H.heart(0, 0, r), H.tone([345, 90, 68]), { x: 0, y: 0, r: r * 1.4 }, { line: false }); g.restore(); }
+      if (m.mark && !o.plain) H.mark(g, m.mark, h, genes); if (m.hearts && !o.plain) for (const [u, v, r, a] of [[-1.12, -0.86, 3.3, -0.3], [1.16, -1.0, 2.4, 0.3]]){ g.save(); g.translate(cl(x + u * rx, 6, 94), Math.max(6, y + v * ry)); g.rotate(a); H.fill(g, H.heart(0, 0, r), H.tone([345, 90, 68]), { x: 0, y: 0, r: r * 1.4 }, { line: false }); g.restore(); }
     }
     function tuft(x, y, r, baby){ // strands that all fall to one side
       const lock = (x0, l, tip, w) => H.poly([[x0 - w, y + r], [x0 - w * 0.9, y - l * 0.5], [x0 + tip * 0.35, y - l * 1.02], [x0 + tip, y - l * 0.98, 1], [x0 + tip * 0.62, y - l * 0.52], [x0 + w * 1.1, y + r]], true);
@@ -454,7 +469,7 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
     if (was) g.imageSmoothingEnabled = true;
   };
   // the mood on its face, from its state in the zoo: {mood, wilt, mud}
-  D.moodOf = function (a, asleep){ const m = root.ZooSim.mood(a), wilt = m === 'wilting'; return { wilt, mud: m === 'dirty' || a.clean < 25, mood: asleep && !wilt ? 'asleep' : { hungry: 'hungry', sad: 'sad', sulky: 'sulky', sick: 'sick', wilting: 'sick', dirty: 'shy' }[m] || 'happy' }; };
+  D.moodOf = function (a, asleep){ const m = root.ZooSim.mood(a), wilt = m === 'wilting'; return { wilt, mud: m === 'dirty' || a.clean < 25, mood: asleep && !wilt ? 'asleep' : wilt ? 'sick' : root.ZooFeel ? root.ZooFeel.face(a) : { hungry: 'hungry', sad: 'sad', sulky: 'sulky', sick: 'sick', wilting: 'sick', dirty: 'shy' }[m] || 'happy' }; };
   // a picture for a panel: an element of its own, `size` CSS px across
   D.pic = function (genes, stage, size, o = {}){ const s = D.canvas(genes, stage, size, o), c = document.createElement('canvas'); c.width = c.height = s.width; c.getContext('2d').drawImage(s, 0, 0); c.className = 'hdpic'; c.style.imageRendering = 'pixelated'; c.style.width = c.style.height = s.width / dpr() + 'px'; return c; };
   // for the places where the animals live: like canvas, but only a few new pictures are made in one frame. When there is no

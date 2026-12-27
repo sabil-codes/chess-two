@@ -185,7 +185,14 @@
 
     // ----- feelings -----
     // needs come first; then what has just happened; then the small things, one of those that are true, changing by the hour
+    // What it feels is worked out by zoo/feel.js, which knows many more feelings; id says which lines suit it.
     function feel(s, a, at){
+      const f = feelPlain(s, a, at), x = Z.feels && Z.feels.of(s, a, at); if (!x) return f;
+      const same = W.FEELINGS[f.id].mood === x.mood || f.id === x.talk || NEEDS.includes(f.id) || Z.tale && Z.tale(s, a) === f.id, id = same ? f.id : W.FEELINGS[x.talk] ? x.talk : f.id;
+      return { id, word: x.name, mood: x.mood, why: x.why, mine: same ? f.why : null };
+    }
+    const NEEDS = ['poorly', 'hungry', 'messy', 'grumpy', 'lonely'];
+    function feelPlain(s, a, at){
       const m = a.mem || {}, L = m.last || {}, T = s.talk || {}, need = mood(a), is = (id, why, o) => ({ id, word: W.FEELINGS[id].word, mood: W.FEELINGS[id].mood, why: fill(W.WHY[why], Object.assign({}, o)).replace(/^([A-Z])/, x => (o && o.friend ? x : x.toLowerCase())) });
       if (need === 'sick' || need === 'wilting') return is('poorly', 'sick');
       if (need === 'hungry') return is('hungry', 'hungry');
@@ -315,7 +322,7 @@
     // everything a model may know about the animal, as facts (the server makes the prompt). Only what is true now
     function facts(s, a, at){
       const f = feel(s, a, at), names = new Set(), put = n => n && names.add(n); put(a.name); put(s.keeper); for (const x of (a.mem || {}).friends || []) put(x.v);
-      return { name: a.name || '', keeper: s.keeper || '', kind: kindNoun(a), kinds: a.genes.kind || [a.sp], stage: a.stage, nature: natureOf(a).name || '', natureNote: natureOf(a).note || '', feeling: f.id, word: f.word, why: f.why, need: mood(a),
+      return { name: a.name || '', keeper: s.keeper || '', kind: kindNoun(a), kinds: a.genes.kind || [a.sp], stage: a.stage, nature: natureOf(a).name || '', natureNote: natureOf(a).note || '', feeling: f.id, word: f.word, why: f.mine || f.why.replace(/\bits\b/g, 'my'), need: mood(a),
         where: PL.NAMES[a.where] || 'the zoo', weather: { clear: 'clear sky', rain: 'soft rain', petals: 'blossom in the air', leaves: 'falling leaves', snow: 'snow' }[PL.weather(at)] || '', season: PL.season(at),
         foods: [...likesOf(a)].filter(x => x !== 'milk' || baby(a)).map(foodName), friends: liv.friendsOf(s, a).filter(x => x.a.name).map(x => x.a.name), memories: album(s, a, at).map(x => x.text), names: [...names] };
     }

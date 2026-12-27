@@ -107,11 +107,11 @@
       progress(v){ el.querySelector('#miniBar').style.width = Math.round(Math.max(0, Math.min(1, v)) * 100) + '%'; },
       // a sound, at most once every `gap` seconds: a finger scrubbing should not rattle
       sfx(name, gap = 0.05){ const n = performance.now(); if (n - (called[name] || 0) < gap * 1000) return; called[name] = n; sound(name); },
-      // an animal, feet at (x, y). s: whole-number size; frame: 0 to 3 (sprites.js), or left out for breathing and blinking
+      // an animal, feet at (x, y). s: whole-number size; frame: 0 to 3 (sprites.js), or left out for breathing and blinking; mood: its face (zoo/hd-face.js)
       animal(g, a, x, y, o = {}){
         const s = o.s || 1, t = run ? run.t : 0, i = a.id || 0;
         const fr = o.frame != null ? o.frame : (t + i * 0.7) % 4 < 0.15 ? 2 : Math.floor(t * 1.6 + i) % 2;
-        const im = A.look(a.genes, a.stage, fr, false, Math.min(720, 32 * s * k * dpr)), w = 32 * s;
+        const im = A.look(a.genes, a.stage, fr, false, Math.min(720, 32 * s * k * dpr), o.mood), w = 32 * s;
         if (o.shadow !== false){ g.globalAlpha = 0.16; disc(g, '#000', x, y, 9 * s, 2 * s); g.globalAlpha = 1; }
         g.save(); g.translate(snap(x), snap(y - (api.calm ? 0 : o.hop || 0))); if (o.flip) g.scale(-1, 1); if (o.sq && !api.calm) g.scale(1 + o.sq, 1 - o.sq); if (o.turn && !api.calm) { g.translate(0, -14 * s); g.rotate(o.turn); g.translate(0, 14 * s); }
         A.put(g, im, -w / 2, -w + (im.hd ? 1.6 * s : s), w); g.restore();
@@ -178,7 +178,7 @@
     if (run && run.game && run.game.resize) run.game.resize();
   }
   function sheet(html, cls){ const s = el.querySelector('#miniSheet'), p = s.querySelector('.panel'); s.className = 'mini-sheet ' + (cls || ''); p.innerHTML = html; p.scrollTop = 0; s.hidden = false; return p; }
-  function pic(a, size){ if (root.ZooHD) return root.ZooHD.pic(a.genes, a.stage, size, { plain: true }); const c = document.createElement('canvas'); c.width = c.height = 32; c.getContext('2d').drawImage(A.animal(a.genes, a.stage, 0, false), 0, 0); c.style.width = c.style.height = size + 'px'; return c; }
+  function pic(a, size, mood){ if (root.ZooHD) return root.ZooHD.pic(a.genes, a.stage, size, { plain: !mood, mood: mood || (root.ZooFeel ? root.ZooFeel.face(a) : 'happy') }); const c = document.createElement('canvas'); c.width = c.height = 32; c.getContext('2d').drawImage(A.animal(a.genes, a.stage, 0, false), 0, 0); c.style.width = c.style.height = size + 'px'; return c; }
 
   // ---------- choosing ----------
   // who needs this game most: the dirtiest for a bath, the hungriest for dinner, a poorly one for medicine
@@ -284,7 +284,8 @@
       ${!e.won ? `<p class="muted">${esc(e.tip || 'Nothing is lost.')}${helped ? ' The next try is a little kinder.' : ''}</p>` : ''}
       ${r ? `<p class="won">${r.hearts ? `<span class="heart">&#10084;</span> +${r.hearts}` : `${name} loved it`}</p>` : '<p class="muted">That round could not be saved, so it paid no hearts.</p>'}
       <div class="chips">${next ? '<button class="btn primary" data-next type="button">Next level</button>' : ''}<button class="btn ${next ? '' : 'primary'}" data-again type="button">${e.won ? 'Play again' : 'Try again'}</button><button class="btn" data-more type="button">Other games</button><button class="btn" data-shut type="button">Done</button></div></div>`, 'end');
-    p.querySelector('.pic').appendChild(pic(a, 112));
+    if (root.ZooFeel) root.ZooFeel.played(a, e.won, e.stars, id); // feelings
+    p.querySelector('.pic').appendChild(pic(a, 112, !e.won ? { showoff: 'embarrassed', brave: 'determined', shy: 'shy', clingy: 'touched' }[a.nature] || 'annoyed' : e.stars >= 3 ? 'joyful' : 'proud'));
     if (e.stars) [0, 1, 2].slice(0, e.stars).forEach(i => setTimeout(() => sound('starup'), 250 + i * 220));
     if (root.ZooVoice) root.ZooVoice.play(a, e.won ? 'happy' : 'hello', { wait: 0.4 }); // voices
     if (e.won) burst(W / 2, Hh / 3, 'heart', 10);

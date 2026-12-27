@@ -13,7 +13,7 @@
   const pet = id => { const s = H.state(); return s && s.animals.find(a => a.id === id); }, nameOf = a => a.name || Z.kindName(a), el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; };
 
   V.attach = function (tools){ H = tools; clearTimeout(V.timer); V.timer = setTimeout(round, 15000); };
-  V.feeling = a => H && a ? TK.shortFeeling(H.state(), a, H.now()) : '';
+  V.feeling = a => H && a ? root.ZooFeel ? root.ZooFeel.line(a) : TK.shortFeeling(H.state(), a, H.now()) : '';
   V.button = function (a){
     if (!H || H.away()) return null;
     const b = el('button', 'btn mint talk-btn'); b.type = 'button'; b.innerHTML = '<i aria-hidden="true">&#128172;</i>Talk'; b.setAttribute('aria-label', 'Talk with ' + nameOf(a));
@@ -23,7 +23,7 @@
     if (!H || H.away() || p.querySelector('.talk-btn')) return;
     const acts = p.querySelector('.acts'), line = p.querySelector('#petLine'); if (!acts) return;
     const b = V.button(a); b.classList.add('talk-wide'); acts.before(b);
-    if (line && !p.querySelector('.talk-feels')) line.before(el('p', 'muted talk-feels', V.feeling(a)));
+    if (line && !root.ZooFeel && !p.querySelector('.talk-feels')) line.before(el('p', 'muted talk-feels', V.feeling(a)));
   };
 
   // the high definition picture when it is there, with the face of the feeling; the old one otherwise
@@ -38,7 +38,7 @@
   V.open = function (id){
     const a = pet(id); if (!a || H.away()) return;
     hearNoMore(); const p = H.sheet('', 'talk'); p.classList.add('talk'); at = { id, wait: false, turn: 0, asked: [] };
-    const f = TK.feel(H.state(), a, H.now());
+    const f = feelNow(a);
     p.innerHTML = `<div class="head"><button class="btn sm talk-back" type="button">&#8592; Back</button><h2></h2><button class="x" type="button" aria-label="Close">&times;</button></div>
       <p class="talk-you" hidden></p><div class="talk-say" aria-hidden="true"><span></span></div><p class="talk-live" role="status" aria-live="polite"></p>
       <div class="talk-pic"></div><p class="talk-mood"></p><div class="talk-help" hidden></div><div class="talk-rest" hidden></div>
@@ -54,8 +54,9 @@
     face(p, a, f); asks(p); album(p, a, TK.album(H.state(), a, H.now()));
     mic(p); send(p, { open: true }); // it begins with a warm word for her
   };
+  const feelNow = a => { const f = TK.feel(H.state(), a, H.now()), x = root.ZooFeel && root.ZooFeel.of(a); return x ? Object.assign({}, f, { word: x.name, mood: x.mood, why: x.why }) : f; }; // feelings: the same face here as in the zoo
   const here = (p, turn) => at && at.turn === turn && p.isConnected && p.querySelector('.talk-say');
-  function face(p, a, f){ p.querySelector('.talk-pic').replaceChildren(picture(a, f.mood)); const m = p.querySelector('.talk-mood'); m.replaceChildren(el('span', '', FACES[f.mood] || ''), document.createTextNode(['crisis', 'hard', 'grief'].includes(f.route) ? ' Right here with you' : f.id === 'ears' ? ' All ears' : ' Feeling ' + f.word)); m.firstChild.setAttribute('aria-hidden', 'true'); }
+  function face(p, a, f){ p.querySelector('.talk-pic').replaceChildren(picture(a, f.mood)); const m = p.querySelector('.talk-mood'); m.replaceChildren(root.ZooFeel && root.ZooFeel.markOf(f.mood) || el('span', '', FACES[f.mood] || ''), document.createTextNode(['crisis', 'hard', 'grief'].includes(f.route) ? ' Right here with you' : f.id === 'ears' ? ' All ears' : ' Feeling ' + f.word)); m.firstChild.setAttribute('aria-hidden', 'true'); }
   // three questions at a time: how it feels, what it remembers, and a third that changes
   function asks(p){
     const box = p.querySelector('.talk-asks'), rest = ASKS.filter(k => k !== 'feel' && k !== 'remember'), third = rest[(at.asked.length + at.id) % rest.length];
@@ -130,8 +131,8 @@
     const r = await e.done; if (ear !== e) return; clearInterval(e.watch); ear = null; H.hush(false); if (!at || at.turn !== turn || !box.isConnected) return;
     if (r.text){ mic(p); return send(p, { say: [...r.text].slice(0, Z.TK.SAY_MAX).join('') }); }
     if (r.none === 'gone' && way === 'here') deaf = true; // until the page is opened again; the browser's own way may still be there
-    if (r.none === 'quiet'){ mic(p); const l = W.EARS.quiet[a.stage ? 'any' : 'baby']; speak(p, l[turn % l.length]); face(p, a, TK.feel(H.state(), a, H.now())); }
-    else { mic(p, W.EARS[r.none] || (r.none === 'cancel' ? '' : W.EARS.gone)); face(p, a, TK.feel(H.state(), a, H.now())); }
+    if (r.none === 'quiet'){ mic(p); const l = W.EARS.quiet[a.stage ? 'any' : 'baby']; speak(p, l[turn % l.length]); face(p, a, feelNow(a)); }
+    else { mic(p, W.EARS[r.none] || (r.none === 'cancel' ? '' : W.EARS.gone)); face(p, a, feelNow(a)); }
   }
 
   // ---------- the small things they say by themselves ----------
