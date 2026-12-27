@@ -22,3 +22,8 @@
 .pl-end { display: grid; place-items: center; } .pl-end:empty { display: none; } .pl-end canvas { image-rendering: pixelated; margin: 8px 0 2px; }
 @media (max-height: 700px) { #puz.pl-on .pz-pal { min-height: 66px; } .pl-hero canvas { zoom: .62; } .pl-pad button { height: 44px; font-size: 20px; } #puz .pl-lobby { gap: 9px; } .pl-tools button { min-height: 44px; } }
 @media (max-height: 520px) { .pl-hero { display: none; } .pl-tools button { min-height: 40px; } }
+/* a phone on its side: the board on the right at full height, everything else beside it */
+@media (max-height: 520px) and (orientation: landscape) {
+  #puz.pl-on { display: grid; grid-template-columns: minmax(250px, 37%) 1fr; grid-template-rows: auto auto 1fr; align-items: start; }
+  #puz.pl-on .pz-top { grid-area: 1 / 1; width: 100%; } #puz.pl-on .pz-pal { grid-area: 2 / 1; width: 100%; } #puz.pl-on .pz-foot { grid-area: 3 / 1; width: 100%; align-self: end; } #puz.pl-on .pz-body { grid-area: 1 / 2 / 4 / 3; width: 100%; height: 100%; padding: 6px calc(env(safe-area-inset-right) + 8px) 6px 4px; }
+  #puz.pl-on .pl-pad { grid-template-columns: repeat(5, 1fr); } #puz.pl-on .pl-pad button { height: 40px; } }
