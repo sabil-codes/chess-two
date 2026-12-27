@@ -230,13 +230,13 @@
       return out;
     }
     function cheer(s, a, at, seed, o = {}){
-      const C = W.CHEER, small = baby(a), r = rng(seed + 'c')(), say = (list, x) => fresh1(s, list, seed, x, o.avoid);
+      const C = W.CHEER, small = baby(a), r = rng(seed + 'c')(), say = (list, x) => fresh1(s, list, seed, x, o.avoid), left = (list, x) => list.some(t => { const l = fill(t, x || {}); return !((s.talk || {}).said || []).includes(mark(l)) && !(o.avoid || []).includes(l); }); // left: is there one of these that was not said lately
       if (o.soft) return say(small ? C.gentleBaby : C.gentle);
       if (o.back) return say(small ? C.backBaby : C.back);
       const goals = ((a.mem || {}).told || []).filter(t => t.k === 'goal'), did = small ? [] : deeds(s, a, at);
-      if (goals.length && r < 0.4){ const t = one(goals, seed + 'g'); return say(small ? C.goalBaby.concat(C.baby) : t.form === 'to' ? C.goalTo : C.goalOn, { v: small ? thing(t) : t.v }); }
-      if (did.length && r < 0.6){ const [k, x] = one(did, seed + 'd'); return say(C[k], x); }
-      return say(small ? C.baby : r < 0.8 && C[a.nature] ? C[a.nature] : C.any);
+      if (goals.length && r < 0.4){ const t = one(goals, seed + 'g'), L = [ small ? C.goalBaby.concat(C.baby) : t.form === 'to' ? C.goalTo : C.goalOn, { v: small ? thing(t) : t.v } ]; if (left(...L)) return say(...L); }
+      if (did.length && r < 0.6){ const [k, x] = one(did, seed + 'd'); if (left(C[k], x)) return say(C[k], x); }
+      return say(small ? C.baby : C[a.nature] && rng(seed + 'n')() < 0.5 && left(C[a.nature]) ? C[a.nature] : C.any);
     }
     // a break: after a while, late, or when she sounds busy; otherwise seldom, and never twice within three quarters of an hour
     function rest(s, a, at, seed, q, topic){
@@ -298,7 +298,7 @@
         out = Object.assign({ topic: q.ask }, answer(s, a, at, q.ask, seed, f));
       }
       s.stats.talk = n; soft = soft || out.topic === 'down'; s.talk.turn = (s.talk.turn || 0) % 1000 + 1;
-      const pause = rest(s, a, at, seed, q, out.topic); if (pause) s.talk.rose = at;
+      const pause = rest(s, a, at, seed, Object.assign({}, q, { soft }), out.topic); if (pause) s.talk.rose = at;
       const warm = !pause && (soft || s.talk.turn % 2 === 0 || ['good', 'tired', 'busy', 'bye', 'night', 'love', 'thanks', 'sorry'].includes(out.topic) || fresh && fresh.k === 'did') ? cheer(s, a, at, seed, { soft }) : null; said(s, pause || warm);
       return okay({ talk: { cheer: warm, rest: pause, soft, id: a.id, route: 'chat', topic: out.topic, line: out.line, feeling: f.id, word: f.word, why: f.why, mood: out.topic === 'love' || soft ? 'love' : f.mood, help: null, heard: fresh ? fresh.v : null, words: out.words }, album: album(s, a, at) });
     }

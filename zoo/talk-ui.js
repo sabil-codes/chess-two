@@ -54,7 +54,7 @@
     mic(p); send(p, { open: true }); // it begins with a warm word for her
   };
   const here = (p, turn) => at && at.turn === turn && p.isConnected && p.querySelector('.talk-say');
-  function face(p, a, f){ p.querySelector('.talk-pic').replaceChildren(picture(a, f.mood)); const m = p.querySelector('.talk-mood'); m.replaceChildren(el('span', '', FACES[f.mood] || ''), document.createTextNode(['crisis', 'hard', 'grief'].includes(f.route) ? ' Right here with you' : ' Feeling ' + f.word)); m.firstChild.setAttribute('aria-hidden', 'true'); }
+  function face(p, a, f){ p.querySelector('.talk-pic').replaceChildren(picture(a, f.mood)); const m = p.querySelector('.talk-mood'); m.replaceChildren(el('span', '', FACES[f.mood] || ''), document.createTextNode(['crisis', 'hard', 'grief'].includes(f.route) ? ' Right here with you' : f.id === 'ears' ? ' All ears' : ' Feeling ' + f.word)); m.firstChild.setAttribute('aria-hidden', 'true'); }
   // three questions at a time: how it feels, what it remembers, and a third that changes
   function asks(p){
     const box = p.querySelector('.talk-asks'), rest = ASKS.filter(k => k !== 'feel' && k !== 'remember'), third = rest[(at.asked.length + at.id) % rest.length];
@@ -121,8 +121,8 @@
         n.onclick = () => { q.hidden = true; p.querySelector('#talkSay').focus(); }; y.onclick = () => { try { localStorage.setItem(OKED, '1'); } catch (e) {} q.hidden = true; V.okay = true; hear(p); }; if (!V.okay) return; }
     }
     H.hush(true); box.classList.add('asks'); line.textContent = 'May I use the microphone?'; const ring = box.querySelector('.talk-mic');
-    const e = ear = root.ZooEar.listen({ way, post: body => H.api('/api/zoo/hear', body),
-      on: () => { if (ear !== e) return; box.className = 'talk-ear on'; line.textContent = nameOf(a) + ' is listening'; box.querySelector('.talk-stop').hidden = false; ring.setAttribute('aria-label', 'I have finished talking'); face(p, a, { mood: 'excited', word: 'all ears' }); },
+    const e = ear = root.ZooEar.listen({ way, post: body => H.api('/api/zoo/hear', body), alive: () => ear === e && H.open() === 'talk' && box.isConnected,
+      on: () => { if (ear !== e) return; box.className = 'talk-ear on'; line.textContent = nameOf(a) + ' is listening. Tap when you have finished.'; box.querySelector('.talk-stop').hidden = false; ring.setAttribute('aria-label', 'I have finished talking'); face(p, a, { id: 'ears', mood: 'excited' }); },
       level: v => ring.style.setProperty('--loud', (calm() ? 0.3 : v).toFixed(2)), heard: t => { line.textContent = t; }, thinking: () => { if (ear === e){ box.className = 'talk-ear thinks'; line.textContent = 'Hmm...'; box.querySelector('.talk-stop').hidden = true; } } });
     e.p = p; e.watch = setInterval(() => { if (H.open() !== 'talk' || !p.isConnected || !box.isConnected) hearNoMore(); }, 250); // the page was closed: the microphone goes off with it
     const r = await e.done; if (ear !== e) return; clearInterval(e.watch); ear = null; H.hush(false); if (!at || at.turn !== turn || !box.isConnected) return;

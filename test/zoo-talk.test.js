@@ -182,3 +182,39 @@ test('the Mac\u2019s setup: the scripts parse, listen on this machine only, and 
   execFileSync('sh', ['-n', path.join(dir, 'zoo', 'brain.sh')]); execFileSync(process.execPath, ['--check', path.join(dir, 'zoo', 'brain-try.mjs')]);
   assert.match(sh, /<string>127\.0\.0\.1:\$PORT<\/string>/); assert.doesNotMatch(sh, /0\.0\.0\.0|curl [^|\n]*\| *sh/); for (const f of ['deploy.sh', 'mac-service.sh', 'site-run.sh']) assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /brain/);
 });
+
+test('a warm word for her: every chat opens with one, never the same twice in a row, true when it speaks of today or a goal', () => {
+  const C = W.CHEER, s = zoo(), a = s.animals[0], open = o => Z.act(s, { type: 'talk', id: a.id, open: true, ...o }, s.last + 1000).talk; a.stage = 2; a.name = 'Biscuit';
+  for (const n of Z.NATURES) assert.ok(C[n.id].length >= 5); assert.ok(C.any.length >= 20 && C.baby.length >= 10 && C.gentle.length >= 6);
+  for (const l of Object.values(C).flat().concat(...Object.values(W.ROSES))){ assert.ok(l.length <= 130 && !/[\u2013\u2014]|\b(?:her|she|you must|you should|you have to|hurry)\b/i.test(l), l); }
+  const seen = []; for (let i = 0; i < 120; i++){ const t = open(); assert.equal(t.route, 'cheer'); assert.ok(t.line && !/[{}]|undefined/.test(t.line)); assert.ok(!seen.slice(-5).includes(t.line), 'not again so soon: ' + t.line); assert.doesNotMatch(t.line, /marathon|thesis|today\. You are really|gave .* a home/); seen.push(t.line); }
+  assert.ok(new Set(seen).size >= 20); assert.ok(s.talk.said.length <= 18);
+  const baby = s.animals[1]; for (let i = 0; i < 40; i++) assert.ok(Z.act(s, { type: 'talk', id: baby.id, open: true }, s.last + 1000).talk.line.length <= 40);
+  // answers: a warm word beside at least every second one
+  let bare = 0, warm = 0; for (let i = 0; i < 60; i++){ const t = ask(s, a.id, 'muse').talk; if (t.cheer || t.rest){ warm++; bare = 0; } else assert.ok(++bare <= 1); } assert.ok(warm >= 30);
+  // goals she told this animal, and only those
+  assert.equal(say(s, a.id, "I'm training for a marathon!").talk.heard, 'the marathon'); assert.equal(say(s, a.id, 'my goal is to travel to Japan').talk.heard, 'travel to Japan');
+  const l = []; for (let i = 0; i < 80; i++) l.push(open().line); assert.ok(l.some(x => /the marathon/.test(x)) && l.some(x => /travel to Japan/.test(x))); for (let i = 0; i < 40; i++) assert.doesNotMatch(Z.act(s, { type: 'talk', id: baby.id, open: true }, s.last + 1000).talk.line, /marathon|Japan/);
+  assert.ok(W.HEARD.reached.includes(say(s, a.id, 'I ran the marathon!').talk.line)); assert.deepEqual(a.mem.told.map(t => t.k), ['goal', 'did']); assert.match(Z.talk.album(s, a, s.last).at(-2).text, /You want to travel to Japan\./);
+  for (const x of ['I want to lose weight', 'my goal is to get pregnant', 'I want to go home', 'I want to play with you', "I'm working on it", 'I want to kiss you']) assert.ok(!heard(x) || heard(x).k !== 'goal', x);
+});
+
+test('on a heavy day: comfort first, gentle words only, no notes taken, and the fixed replies stay as they are', () => {
+  const s = zoo(), a = s.animals[0]; a.stage = 2;
+  for (const l of ['I had a bad day', 'I failed my exam', "I'm stressed about my thesis", "I'm so sad, I didn't get it"]){ const t = say(s, a.id, l).talk; assert.equal(t.topic, 'down', l); assert.ok(W.REPLIES.down.any.includes(t.line)); assert.ok(W.CHEER.gentle.includes(t.cheer)); assert.equal(t.rest, null); assert.equal(t.soft, true); } assert.equal(a.mem.told.length, 0);
+  for (let i = 0; i < 30; i++){ const t = ask(s, a.id, 'feel'); assert.ok(t.ok); const u = Z.act(s, { type: 'talk', id: a.id, ask: 'muse', soft: true, mins: 90, hour: 1 }, s.last).talk; assert.equal(u.rest, null); assert.ok(W.CHEER.gentle.includes(u.cheer)); assert.ok(W.CHEER.gentle.includes(Z.talk.musing(s, a, s.last, i, { soft: true }))); }
+  for (const l of ['i want to die', 'nobody loves me', 'my grandma died']){ const t = say(s, a.id, l).talk; assert.equal(t.cheer, undefined); assert.equal(t.rest, undefined); }
+});
+
+test('the roses: offered after a while, late, or when she is busy; seldom otherwise, and never again within three quarters of an hour', () => {
+  const s = zoo(), a = s.animals[0]; a.stage = 2; let t = s.last; const go = q => Z.act(s, { type: 'talk', id: a.id, ...q }, t).talk, all = Object.values(W.ROSES).flat();
+  const r = go({ say: "I'm so busy with everything" }); assert.ok(W.ROSES.busy.includes(r.rest)); assert.equal(r.cheer, null); for (let i = 0; i < 40; i++) assert.equal(go({ ask: 'muse', mins: 200, hour: 1 }).rest, null);
+  t += 50 * 6e4; const late = go({ ask: 'muse', mins: 40, hour: 0 }).rest; assert.ok(W.ROSES.late.includes(late)); t += 50 * 6e4; assert.ok(all.includes(go({ ask: 'muse', mins: 40, hour: 14 }).rest));
+  let n = 0; for (let i = 0; i < 200; i++){ t += 46 * 6e4; for (const x of s.animals) Object.assign(x, { food: 90, joy: 90, clean: 90, sick: false, health: 100 }); if (go({ ask: 'muse', mins: 3, hour: 14 }).rest) n++; } assert.ok(n > 3 && n < 40, String(n));
+  for (const q of [{ mins: 'x', hour: {} }, { mins: -5, hour: 99 }, { mins: 1e9, hour: 1.5 }]) assert.ok(go({ ask: 'muse', ...q }));
+});
+
+test('the model is told to cheer, may not make up a goal, and never talks a heavy day away', () => {
+  assert.match(prompt({ facts: F(), talk: TALK(), heard: 'hi' })[0].content, /great job at life/);
+  assert.equal(check('Good luck with your exam!', { facts: F(), talk: TALK(), heard: 'hello' }).no, 'something she never said'); assert.ok(check('Good luck with your exam!', { facts: F(), talk: TALK(), heard: 'I have an exam' }).line); assert.ok(check('Your thesis is lucky to have you.', { facts: F({ memories: ['You are working on your thesis.'] }), talk: TALK(), heard: 'hello' }).line);
+});

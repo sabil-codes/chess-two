@@ -3,7 +3,7 @@
 //   'device'   the browser's own speech recognition, which its maker may do on its own servers: the page says so first (zoo/talk-ui.js)
 // The microphone is asked for on her tap only, is on only while the ring shows, and is let go at once afterwards. Nothing is kept.
 //   ZooEar.way(ears)   'here', 'device' or null (then there is no button)      ears: the server says it can hear
-//   ZooEar.listen({way, level(0 to 1), heard(words so far), thinking()}) -> {done: promise of {text} or {none: why}, finish(), cancel()}
+//   ZooEar.listen({way, post(wave file), alive() (is the page still open), level(0 to 1), heard(words so far), thinking()}) -> {done: promise of {text} or {none: why}, finish(), cancel()}
 //   why: 'quiet' nothing was said, 'denied' no microphone allowed, 'nomic' there is none, 'busy', 'gone' the hearing part does not answer, 'cancel'
 (function (root){
   'use strict';
@@ -49,7 +49,8 @@
     const ctx = new (root.AudioContext || root.webkitAudioContext)(), parts = []; let stream = null, src = null, node = null, over = false; ctx.resume && ctx.resume().catch(() => {});
     const letGo = () => { over = true; if (node) node.onaudioprocess = null; for (const n of [src, node]) try { n && n.disconnect(); } catch (e) {} if (stream) stream.getTracks().forEach(t => t.stop()); ctx.close().catch(() => {}); };
     async function send(){
-      if (over) return; const rate = ctx.sampleRate; letGo(); let n = 0; for (const p of parts) n += p.length; const all = new Float32Array(n); n = 0; for (const p of parts){ all.set(p, n); n += p.length; } parts.length = 0;
+      if (over) return; const rate = ctx.sampleRate; letGo(); if (!o.alive()) return end({ none: 'cancel' }); // the page was closed a moment ago: nothing is sent
+      let n = 0; for (const p of parts) n += p.length; const all = new Float32Array(n); n = 0; for (const p of parts){ all.set(p, n); n += p.length; } parts.length = 0;
       o.thinking();
       try { const body = E.wav(E.resample(all, rate)); const r = await o.post(body); end(r && (r.text || r.none) ? r : { none: 'gone' }); } catch (e) { end({ none: 'gone' }); }
     }
@@ -77,7 +78,7 @@
     return { finish: () => { try { r.stop(); } catch (e) {} }, cancel: () => { over = true; clearTimeout(wait); try { r.abort(); } catch (e) {} } };
   }
   E.listen = function (o){
-    let end, over = false; const nothing = () => {}, done = new Promise(res => end = res), all = Object.assign({ level: nothing, heard: nothing, thinking: nothing, on: nothing }, o), fin = x => { if (!over){ over = true; root.document.removeEventListener('visibilitychange', away); end(x); } };
+    let end, over = false; const nothing = () => {}, done = new Promise(res => end = res), all = Object.assign({ level: nothing, heard: nothing, thinking: nothing, on: nothing, alive: () => true }, o), fin = x => { if (!over){ over = true; root.document.removeEventListener('visibilitychange', away); end(x); } };
     const l = (o.way === 'here' ? here : device)(all, fin), stop = () => { if (!over){ l.cancel(); fin({ none: 'cancel' }); } }, away = () => { if (root.document.hidden) stop(); };
     root.document.addEventListener('visibilitychange', away); // another app, a locked phone: the microphone goes off
     return { done, finish: l.finish, cancel: stop };

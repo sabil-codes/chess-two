@@ -6,9 +6,14 @@
 // Nothing is saved in any zoo, and no player's words are used: the animals here are made up.
 import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
 const R = createRequire(import.meta.url), Z = R('../../zoo/sim.js'), { createBrain, check } = R('../../server/zoo-brain.js');
+// `hear <recording.wav>`: what the ears (server/zoo-ears.js) make of a recording; the settings file is then zoo-ears.json
 const [file, what = 'sample', times = '1'] = process.argv.slice(2), H = Z.HOUR, t = Date.now();
 if (!file || !fs.existsSync(file)){ console.error('No settings file. Run tools/zoo/brain.sh first.'); process.exit(2); }
 
+if (what === 'hear'){
+  const { createEars } = R('../../server/zoo-ears.js'), t0 = Date.now(), r = await createEars({ file, limit: { ms: 60000 } }).hear({ who: 1, wav: fs.readFileSync(times) });
+  if (!r.text){ console.error('It did not hear any words (' + r.none + ').'); process.exit(1); } console.log(`It heard "${r.text}" in ${((Date.now() - t0) / 1000).toFixed(1)} s.`); process.exit(/otter|hello|today/i.test(r.text) ? 0 : 1);
+}
 // ten animals in different moods, with a little history
 function zoo(){
   const s = Z.newState(t - 9 * 24 * H, 'Sunny'); s.animals = []; s.story.arc = 3; s.last = t - 60000;
@@ -30,7 +35,7 @@ async function one(s, id, q){
 const s = zoo(), who = x => `${x.a.name}, ${['baby', 'teen', 'grown-up'][x.a.stage]} ${Z.BY_SP[x.a.sp].name.toLowerCase()}`;
 if (what === 'ping'){
   const x = await one(s, 2, { ask: 'feel' }); if (typeof x.raw !== 'string' || !x.raw.trim()){ console.error('The model gave no answer (' + x.why + ').'); process.exit(1); }
-  if (/<think>\s*\S/i.test(x.raw)){ console.error('The model thinks out loud, so its answers would be too slow.'); process.exit(1); }
+  if (/<think>(?!\s*<\/think>)/i.test(x.raw)){ console.error('The model thinks out loud, so its answers would be too slow.'); process.exit(1); }
   console.log('A real answer in ' + (x.ms / 1000).toFixed(1) + ' s.');
 } else if (what === 'sample'){
   const qs = [{ ask: 'feel' }, { ask: 'remember' }, { ask: 'feel' }, { ask: 'feel' }, { ask: 'feel' }, { ask: 'feel' }, { ask: 'feel' }, { ask: 'remember' }, { say: 'hello little one!' }, { say: 'what would you like to do today?' }]; let used = 0;
