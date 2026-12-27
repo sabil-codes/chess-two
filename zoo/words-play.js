@@ -7,7 +7,7 @@
 (function (root){
   'use strict';
   const P = root.ZooPuzzles, Z = root.ZooSim, M = root.ZooMusic; if (!P) return;
-  const { esc, wait, calm } = P, LEVELS = [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']];
+  const { wait, calm } = P, esc = s => P.esc(String(s).replace(/(\w)'/g, '$1\u2019')), LEVELS = [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']];
   const h = (html, cls) => { const d = document.createElement('div'); if (cls) d.className = cls; d.innerHTML = html; return d; };
   const btn = (label, f, cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.innerHTML = label; b.onclick = f; return b; };
   const row = (...x) => { const d = document.createElement('div'); d.className = 'pz-row'; d.append(...x); return d; };
@@ -200,7 +200,7 @@
       const top = h('', 'rb-top'), sheet = h('', 'rb-sheet'), list = h('', 'rb-list'); st.body.append(top, sheet, list); st.body.classList.add('rb'); let path = [], down = false, moved = false, cells = [], tappedLast = false;
       const HUES = [158, 338, 40, 205, 280, 18, 95, 240, 310];
       const v = () => api.view(), xy = c => [(c % v().W + 0.5) * 10, (Math.floor(c / v().W) + 0.5) * 10];
-      const line = (cs, k, cls = '') => { const d = cs.map((c, i) => (i ? 'L' : 'M') + xy(c).join(' ')).join('') + (cs.length === 1 ? 'l.01 0' : ''); return `<path class="${cls} o" d="${d}" stroke="${hue(HUES[k % 9], 42, 50)}"/><path class="${cls}" d="${d}" stroke="${hue(HUES[k % 9], 76, 80)}"/>`; };
+      const line = (cs, k, cls = '') => { const d = cs.map((c, i) => (i ? 'L' : 'M') + xy(c).join(' ')).join('') + (cs.length === 1 ? 'l.01 0' : ''); return `<path class="${cls} o" d="${d}" stroke="${hue(HUES[k % 9], 42, 50)}"/><path class="${cls}" d="${d}" stroke="${hue(HUES[k % 9], 76, 80)}"/>${cs.length > 2 ? `<path class="${cls} t" d="${d}"/>` : ''}`; };
       const draw = () => {
         const x = v(), used = new Map(); x.done.forEach((d, i) => d.c.forEach(c => used.set(c, i))); (x.rest || []).forEach(d => d.c.forEach(c => used.set(c, 9)));
         sheet.querySelector('svg').innerHTML = x.done.map((d, i) => line(d.c, i)).join('') + (x.rest || []).map((d, i) => line(d.c, x.done.length + i, 'ghost')).join('') + (path.length ? line(path, 3, 'live') : '');

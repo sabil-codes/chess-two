@@ -50,8 +50,8 @@ On the road|Are we there yet?|highway bridge tunnel traffic signal engine wheel 
 All aboard|Mind the gap|train station ticket platform engine whistle luggage tunnel track conductor
 Set sail|Anchors up|anchor captain sail harbor lighthouse rudder compass deck mast voyage
 Up and away|Window seat, please|airplane pilot runway ticket luggage passport wing cloud jet cabin
-Pack your bags|Do not forget the charger|suitcase passport camera sunscreen ticket map hotel souvenir sandal
-Around the camp|Tell a ghost story|tent campfire lantern marshmallow hammock backpack compass trail canoe
+Pack your bags|Do not forget the charger|suitcase passport camera sunscreen ticket map hotel souvenir sandal charger wallet guidebook
+Around the camp|Tell a ghost story|tent campfire lantern marshmallow hammock backpack compass trail canoe cooler firewood
 Game night|Your turn|chess puzzle domino checkers dice cards poker marble trivia token rook
 At the playground|Last one there!|swing slide seesaw sandbox ladder tag hopscotch marble kite bench
 On your marks|Ready, set|sprint hurdle marathon relay javelin medal race track finish coach
