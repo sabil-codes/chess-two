@@ -208,5 +208,11 @@
   };
   // the small keeper that walks about
   X.me = (g, x, y, dir = 'down', step = 0, k = 1) => { const im = root.ZooArt.keeper(dir, step), z = root.ZooCrisp && !im.core ? root.ZooCrisp.look(im) : im; g.save(); g.globalAlpha = 0.28; B.disc(g, '#120a1c', x, y, 12 * k, 3 * k); g.restore(); if (z.core) root.ZooKeeper.put(g, z, R(x - 16 * k), R(y - 48 * k), 32 * k, 48 * k); else g.drawImage(z, R(x - 16 * k), R(y - 48 * k), 32 * k, 48 * k); };
+  // anybody of the zoo's kinds, as a face in the crowd
+  X.crowd = sp => { if (!LOOKS[sp]) LOOKS[sp] = G(sp); return sp; };
+  // the same picture turned by k of 16 steps, dot by dot, so it stays crisp
+  X.turned = function (who, o, k){ const n = o.n; k = ((k % 16) + 16) % 16; const p = picture(who, o); if (!k) return p; return X.keep(['turn', who, n, o.mood, o.helmet, o.tie, k, LOOKS[who].fur, LOOKS[who].morph].join(), n, n, q => {
+    const src = canvas(n, n), z = src.getContext('2d'); z.drawImage(p, 0, 0); const a = z.getImageData(0, 0, n, n), b = q.createImageData(n, n), A = new Uint32Array(a.data.buffer), D = new Uint32Array(b.data.buffer), co = Math.cos(k / 16 * TAU), si = Math.sin(k / 16 * TAU), m = (n - 1) / 2;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++){ const u = R(m + (x - m) * co + (y - m) * si), v = R(m - (x - m) * si + (y - m) * co); if (u >= 0 && v >= 0 && u < n && v < n) D[y * n + x] = A[v * n + u]; } q.putImageData(b, 0, 0); }); };
   root.ZooMonkArt = X;
 })(typeof self !== 'undefined' ? self : this);

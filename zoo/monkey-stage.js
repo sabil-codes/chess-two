@@ -53,7 +53,7 @@
   function makeApi(me, seed, slips){
     return {
       get W(){ return W; }, get H(){ return Hh; }, get t(){ return me.t; }, get over(){ return me.over; }, get top(){ return Math.ceil($('.mini-top').getBoundingClientRect().bottom * dpr / q) + 4; },
-      seed, slips, rng: Z.rng(seed), calm: calm(), big: big(), X, B, dom: () => { const d = $('#monkDom'); d.hidden = false; d.innerHTML = ''; return d; }, node, button, face, el,
+      seed, slips, plays: H.state().monkey.plays[me.id] || 0, rng: Z.rng(seed), calm: calm(), big: big(), X, B, dom: () => { const d = $('#monkDom'); d.hidden = false; d.innerHTML = ''; return d; }, node, button, face, el,
       name: me.name, hint(t){ const h = $('#monkHint'); if (h.textContent !== t) h.textContent = t; }, progress(v){ $('#monkBar').style.width = R(Math.max(0, Math.min(1, v)) * 100) + '%'; },
       sfx(n, gap = 0.05){ const t = performance.now(); if (t - (called[n] || 0) < gap * 1000) return; called[n] = t; M.sfx(n); },
       note(n, dur = 0.4, vol = 0.08){ if (M.note) M.note(n, dur, vol); }, step(i, vol){ if (M.note) M.note(SCALE[Math.min(SCALE.length - 1, Math.max(0, i))], 0.35, vol || 0.07); }, drum(k){ if (M.drum) M.drum(k); },
@@ -62,6 +62,8 @@
       say(text, x, y, o = {}){ me.says = me.says.filter(s => Math.abs(s.y - y) > 9); me.says.push({ text, x, y, t: 0, life: o.life || 1.2, k: o.k || 2, c: o.c || '#fff8ea' }); },
       burst(x, y, c = '#ffd35a', n = 10){ if (calm()) n = Math.min(n, 3); for (let i = 0; i < n && me.bits.length < 140; i++){ const a = Math.random() * 6.28, v = 20 + Math.random() * 60; me.bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, t: 0, life: 0.5 + Math.random() * 0.6, c: Array.isArray(c) ? c[i % c.length] : c }); } },
       words(text, x, y, k, c, edge = '#24162e'){ for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) X.text(g, edge, text, x + a, y + b, k); X.text(g, c, text, x, y, k); },
+      // a button made of dots; returns whether x, y is on it
+      pill(text, x, y, w, h, c = '#ff7aa2', ink = '#fff8ea', k = 2){ B.box(g, '#24162e', x - 1, y - 1, w + 2, h + 4); B.box(g, 'rgba(36,22,46,.4)', x, y + h, w, 2); B.box(g, c, x, y, w, h); B.box(g, 'rgba(255,255,255,.35)', x, y, w, 2); X.text(g, ink, text, x + w / 2, y + (h - 5 * k) / 2, k); },
       finish(stars, line){ if (!me.over){ me.over = true; me.stars = Math.max(0, Math.min(3, Math.floor(stars))); me.line = line || ''; end(me); } },
     };
   }
