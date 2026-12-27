@@ -329,7 +329,7 @@
   function tick(s, at){
     upgrade(s);
     talk.arrive(s, at); // talk: how long the keeper was away
-    storyTick(s, at); if (Tale) Tale.tick(s, at); // monkey
+    storyTick(s, at); if (Tale) Tale.tick(s, at, { event, make: grownOne }); // monkey
     if (!(s.first.on && !s.first.seen.daily)) PL.tick(s, at, placesKit(s)); // places: a holiday may have begun (it waits until a new player knows the way round)
     const span = Math.min(at - s.last, 14 * DAY);
     if (!(span > 0)){ s.last = Math.max(s.last, at); liv.settle(s, at); return s; }
@@ -738,8 +738,8 @@
     const alive = s.animals.filter(a => a.alive);
     switch (st.has){
       case 'decor': return s.decor.placed.some(p => p.item === st.item);
-      case 'stage': return alive.some(a => a.stage >= st.stage);
-      case 'grownups': return alive.filter(a => a.stage === 2).length >= st.n;
+      case 'stage': return alive.some(a => (Tale ? Tale.ageOf(s, a) : a.stage) >= st.stage);
+      case 'grownups': return alive.filter(a => (Tale ? Tale.ageOf(s, a) : a.stage) === 2).length >= st.n;
       case 'cozy': return s.decor.placed.filter(p => BY_DECOR[p.item] && BY_DECOR[p.item].cozy).length >= st.n;
       case 'inside': return alive.filter(a => PL.indoors(a.where)).length >= st.n;
       case 'allwell': return alive.length >= 3 && alive.every(a => a.food >= 60 && a.clean >= 60 && a.joy >= 60 && !a.sick);

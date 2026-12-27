@@ -76,8 +76,8 @@
   V.busy = () => !!run; V.state = () => run && run.k || pace && 'pace' || null;
 
   // ---------- films ----------
-  const film = id => H.scene(root.ZooMonkFilms.make(id, { keeper: H.keeper(), monkey: hero() || { name: '', genes: Z.speciesGenes('monkey', 'film') } }));
-  V.event = async function (e){ if (!root.ZooMonkFilms.NAMES[e.scene]) return; if (bubble) bubble.hidden = true; await film(e.scene); films = true; };
+  const film = id => H.scene(root.ZooMonkFilms.make(id, { keeper: H.keeper(), monkey: hero() ? Object.assign({ from: m().from }, hero()) : { name: '', genes: Z.speciesGenes('monkey', 'film') } }));
+  V.event = async function (e){ if (!root.ZooMonkFilms.NAMES[e.scene]) return; if (bubble) bubble.hidden = true; await film(e.scene); films = e.scene !== 'grown'; };
   // after the films of an action: the panel, with what to do now
   V.after = function (){ if (!films) return; films = false; if (live() && hero() && !root.ZooMonkStage.active()) V.panel(); };
 

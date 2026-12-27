@@ -3,7 +3,7 @@
 (function (root){
   'use strict';
   const X = root.ZooMonkArt, B = X.B, { W, H } = X, R = Math.round, V = {};
-  V.NAMES = { confess: 'What the monkey said', paid: 'Three Ethereum', lamp: 'The lamp post', slowe: 'Dr. Slowe arrives', trip: 'The odd door', landed: 'Fresh snow', walk: 'One hand, on the house' };
+  V.NAMES = { grown: 'All grown up', arrives: 'One small suitcase', confess: 'What the monkey said', paid: 'Three Ethereum', lamp: 'The lamp post', slowe: 'Dr. Slowe arrives', trip: 'The odd door', landed: 'Fresh snow', walk: 'One hand, on the house' };
   const ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); }, calm = () => !!(root.ZooSettings && root.ZooSettings.calm());
   let n = 0;
   const tell = (text, big) => ({ text, big });
@@ -33,6 +33,17 @@
     const walker = (q, x, c) => { B.disc(q, c, x, 150, 7, 8); B.poly(q, c, [[x - 10, 160], [x + 10, 160], [x + 14, 206], [x - 14, 206]]); };
 
     const FILMS = {
+      // the monkey is grown up for its story: said kindly, so that it does not look like a mistake
+      grown: () => [
+        shot([tell('Something happened in the night.')], (q, t) => { X.home(q, t); X.dim(q, 0.45); const k = calm() ? 1 : ease(t / 2.4); A(q, 'hero', 240, 206, { n: Math.round((64 + 60 * k) / 4) * 4, stage: k < 0.5 ? Math.min(1, ctx.monkey && ctx.monkey.from || 0) : 2, mood: 'sleepy', t }); X.sparkle(q, t, 240, 150, 26, 110); end(q); }, { music: 'monk-heart' }),
+        shot([say('me', M + '? You were THIS big yesterday.'), say('hero', 'I had a very long nap, and I leaned into it.')], (q, t, i) => { X.home(q, t); A(q, 'hero', 170, 206, { n: 124, mood: i ? 'smug' : 'happy', t }); X.keeper(q, 326, 130, i ? 'smile' : 'wow', t); }),
+        shot([tell(M === 'The monkey' ? 'The monkey grew up overnight. It is still yours, and it still knows you.' : M + ' grew up overnight. Same ' + M + ', only with longer arms, and it still knows you.'), say('hero', 'I am a grown-up now. I have grown-up things to see to. They are nothing. Do not ask.')], (q, t, i) => { X.home(q, t); A(q, 'hero', 240, 208, { n: 144, mood: i ? 'worried' : 'love', t }); if (i) X.sweat(q, 240, 84, t); else X.sparkle(q, t, 240, 110, 24, 120); }),
+      ],
+      arrives: () => [
+        shot([tell('This morning there was somebody at the gate.')], (q, t) => { X.meadow(q, t); const x = calm() ? 262 : 470 - ease(t / 2.6) * 208, go = t < 2.6 && !calm(); B.box(q, '#6b4433', 118, 118, 10, 92); B.box(q, '#6b4433', 188, 118, 10, 92); for (let k = 0; k < 3; k++) B.box(q, '#a8745a', 118, 132 + k * 24, 80, 7); A(q, 'hero', x, 208, { n: 116, mood: 'happy', t, pose: go ? 'side' : 'front', frame: go ? Math.floor(t * 8) % 8 : 0, flip: go ? 1 : 0 }); const c = go ? x + 38 : 318; B.box(q, '#5a2f1e', c - 17, 183, 34, 25); B.box(q, '#b8693c', c - 15, 185, 30, 21); B.box(q, '#ffd35a', c - 2, 193, 5, 4); B.ring(q, '#5a2f1e', c, 181, 6, 4, 2); }, { music: 'monk-heart' }),
+        shot([say('me', 'Hello! Are you lost?'), say('hero', 'No. I am moving in. I have a suitcase, and everything.'), say('hero', 'Nobody is following me. Why would anybody be following me?')], (q, t, i) => { X.meadow(q, t); A(q, 'hero', 170, 208, { n: 124, mood: ['shy', 'happy', 'worried'][i], t }); if (i > 1) X.sweat(q, 170, 96, t); X.keeper(q, 326, 130, i > 1 ? 'wow' : 'smile', t); }),
+        shot([tell('A grown-up monkey has come to live with you. It would like a name.')], (q, t) => { X.meadow(q, t); A(q, 'hero', 210, 208, { n: 128, mood: 'love', t }); X.me(q, 300, 210, 'left', 0, 2); X.sparkle(q, t, 240, 100, 24, 140); }),
+      ],
       confess: () => [
         shot([say('hero', 'Okay. OKAY. I will tell you.'), say('hero', 'But you cannot tell the duck. The duck tells everybody.')], (q, t) => { X.home(q, t); A(q, 'hero', 178, 206, { n: 120, mood: 'worried', t }); X.sweat(q, 178, 96, t); X.keeper(q, 332, 130, 'sad', t); end(q); }, { music: 'monk-worry' }),
         shot([tell('It started with one little card game.'), say('hero', 'Behind the laundry. In all these years it has only ever washed money.')], (q, t) => { X.alley(q, t); const x = 420 - ease(t / 3.4) * 104, go = t < 3.4 && !calm(); A(q, 'hero', x, 206, { n: 72, mood: 'happy', t, pose: go ? 'side' : 'front', frame: go ? Math.floor(t * 10) % 8 : 0, flip: go ? 1 : 0, tie: !go }); end(q); }, { music: 'monk-room' }),
