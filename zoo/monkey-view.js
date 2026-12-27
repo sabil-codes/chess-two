@@ -52,7 +52,7 @@
   // up and down the same few boards: a clear stretch of floor, with as few others in front of it as can be
   function boards(a, p){
     let best = null; const free = (x, y) => H.walkable(Math.floor(x / 16), Math.floor(y / 16));
-    for (let i = 0; i < 40; i++){ const s = i ? H.randomSpot(a.where, a) : p; let x0 = s.x, x1 = s.x; if (!free(s.x, s.y)) continue; while (s.x - x0 < 44 && free(x0 - 12, s.y)) x0 -= 4; while (x1 - x0 < 80 && free(x1 + 12, s.y)) x1 += 4; if (x1 - x0 < 24) continue;
+    for (let i = 0; i < 40; i++){ const s = i ? H.randomSpot(a.where, a) : p; let x0 = s.x, x1 = s.x; if (!free(s.x, s.y)) continue; while (s.x - x0 < 44 && free(x0 - 18, s.y)) x0 -= 4; while (x1 - x0 < 80 && free(x1 + 18, s.y)) x1 += 4; if (x1 - x0 < 24) continue;
       let v = (x1 - x0) / 20; for (const [id, q] of H.pets) if (id !== a.id && q.where === p.where && q.y > s.y - 14 && q.y < s.y + 34 && q.x > x0 - 20 && q.x < x1 + 20) v -= 2; if (Math.abs(H.me.y - s.y) < 24 && H.me.x > x0 - 16 && H.me.x < x1 + 16) v -= 3; if (!onScreen(s)) v -= 4; if (!best || v > best.v) best = { v, x0, x1, y: s.y }; }
     return best;
   }
@@ -66,10 +66,10 @@
   // over its head: the exclamation mark, dust, sweat
   V.over = function (g, a, p, t, size){
     if (!live() || !(run && run.p === p || pace && pace.p === p)) return; const x = Math.round(p.x), y = Math.round(p.y), q = (c, u, v, w, h) => { g.fillStyle = c; g.fillRect(u, v, w, h); };
-    if (run && (run.k === 'alert' || run.k === 'bolt' || run.k === 'through')){ const up = run.k === 'alert' && !calm() ? Math.max(0, 1 - run.t * 5) * 8 : 0, X = x - 2, Y = y - size - 15 - up; q('#3a1626', X - 1, Y - 1, 6, 10); q('#3a1626', X - 1, Y + 9, 6, 5); q('#ff4d5e', X, Y, 4, 8); q('#ff4d5e', X, Y + 10, 4, 3); q('#ffd0d6', X + 0.5, Y + 0.5, 1, 5); }
+    if (run && (run.k === 'alert' || run.k === 'bolt' || run.k === 'through')){ const up = run.k === 'alert' && !calm() ? Math.max(0, 1 - run.t * 5) * 8 : 0, X = x - 2, Y = y - size - 9 - up; q('#fff8ea', X - 2, Y - 2, 8, 17); q('#3a1626', X - 1, Y - 1, 6, 10); q('#3a1626', X - 1, Y + 9, 6, 5); q('#ff4d5e', X, Y, 4, 8); q('#ff4d5e', X, Y + 10, 4, 3); q('#ffd0d6', X + 0.5, Y + 0.5, 1, 5); }
     if (run && run.k !== 'alert' && p.going && !calm()) for (let i = 0; i < 4; i++){ const k = (t * 3 + i / 4) % 1; g.globalAlpha = 0.6 * (1 - k); q('#e9dcc4', x - p.face * (8 + k * 22), y - 2 - k * 7 + (i % 2) * 2, 3, 2); g.globalAlpha = 1; }
     if (run && run.k === 'back' && Math.floor(t * 1.4) % 3){ const Y = y - size - 6 + (calm() ? 0 : Math.sin(t * 4) * 2); q('#4a3540', x + p.face * 12, Y, 1, 6); q('#4a3540', x + p.face * 12 - 2, Y + 5, 3, 2); q('#4a3540', x + p.face * 12 + 1, Y, 2, 1); } // a very innocent whistle
-    if (pace) for (let i = 0; i < 3; i++){ const k = calm() ? 0.4 : (t * 1.3 + i / 3) % 1; g.globalAlpha = 1 - k; const X = x + p.face * 7 + (i - 1) * (8 + k * 6), Y = y - size + 1 + k * k * 9 - k * 7; q('#2f7fb8', X - 0.5, Y - 0.5, 3, 4); q('#a9e0ff', X, Y, 2, 3); g.globalAlpha = 1; }
+    if (pace) for (let i = 0; i < 3; i++){ const k = calm() ? 0.4 : (t * 1.3 + i / 3) % 1; g.globalAlpha = 1 - k; const X = x + p.face * 7 + (i - 1) * (8 + k * 6), Y = y - size + 5 + k * k * 10 - k * 8; q('#2f7fb8', X - 1, Y - 1, 4, 5); q('#a9e0ff', X - 0.5, Y - 0.5, 3, 4); g.globalAlpha = 1; }
   };
   // how it looks: null leaves it as it is
   V.face = function (a){ if (!live() || !ok(a)) return null; const h = hero(); if (!h || h.id !== a.id) return null; return run ? run.k === 'back' ? 'smug' : 'scared' : m().phase === 'pace' ? 'worried' : null; };
