@@ -333,7 +333,7 @@
       const done = asks.filter(w => w.done).map(w => w.id).join(), day = s.asks && s.asks.day;
       if (had && had.day === day && had.done !== done){
         for (const w of asks) if (w.done && !had.done.split(',').includes(String(w.id))) hearts(w.id, 8);
-        const all = !open; C.toast(all ? 'Every wish granted! +' + (LV.WISH_HEARTS + LV.ALL_HEARTS) + ' hearts' : 'Wish granted! +' + LV.WISH_HEARTS + ' hearts');
+        const all = !open; if (C.sfx) C.sfx(all ? 'stars' : 'love'); C.toast(all ? 'Every wish granted! +' + (LV.WISH_HEARTS + LV.ALL_HEARTS) + ' hearts' : 'Wish granted! +' + LV.WISH_HEARTS + ' hearts');
       }
       had = { day, done };
     }

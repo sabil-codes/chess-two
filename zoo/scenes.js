@@ -48,7 +48,7 @@
     });
   };
   function finish(){
-    const c = cur; if (!c) return; cur = null; if (root.ZooChat) root.ZooChat.hush();
+    const c = cur; if (!c) return; cur = null; if (root.ZooChat) root.ZooChat.hush(); if (root.ZooCues) root.ZooCues.end();
     c.canvas.classList.remove('on'); c.canvas.hidden = true; c.done();
   }
   // a tap on the screen (CSS pixels): the skip button, else the next line or shot
@@ -67,7 +67,7 @@
     c.i++; c.line = 0; c.t0 = c.lt0 = performance.now();
     if (c.i >= c.shots.length){ finish(); return true; }
     if (c.shots[c.i].music) M.play(c.shots[c.i].music);
-    if (c.shots[c.i].sfx) M.sfx(c.shots[c.i].sfx);
+    if (c.shots[c.i].sfx && !(root.ZooCues && root.ZooCues.of(c.shots[c.i]))) M.sfx(c.shots[c.i].sfx);
     return true;
   };
   // how long a line takes to type itself, and how much of it is there: chatter.js, which also has the beeps
@@ -86,6 +86,7 @@
     if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)){ cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); }
     const shot = c.shots[c.i], real = (performance.now() - c.t0) / 1000, still = calm(), t = still ? stillAt(real) : real, line = shot.lines && shot.lines[c.line], el = (performance.now() - c.lt0) / 1000;
     const tall = ch > cw * 1.15, big = bigger();
+    if (root.ZooCues) root.ZooCues.frame(shot, real, c.line, el); // what is heard in it (cues.js)
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height);
     const paintAt = (k, ox, oy) => {
       g.setTransform(k, 0, 0, k, ox, oy);
@@ -241,7 +242,7 @@
 
   // ---------- a chapter done ----------
   Sc.arc = function (e, keeper){
-    return [{ music: 'fanfare', draw(g, t){
+    return [{ cue: 'arc', music: 'fanfare', draw(g, t){
       sky(g, ['#c9f2e7', '#fef6e4', '#ffe1ea']); sparkles(g, t, 700, 200, 30, 260, '#ffd166');
       hills(g, 420, '#9ed98c', 10, 1); Sc.portrait(g, 260, 260, 0.95, 'smile', t);
       g.textAlign = 'center'; g.fillStyle = '#8a3a5a'; g.font = '700 22px Geist, system-ui, sans-serif'; g.fillText('CHAPTER COMPLETE', 690, 150);

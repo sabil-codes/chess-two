@@ -1,0 +1,60 @@
+// Every scene of the zoo is heard: each shot of each film has its entry in zoo/cues.js, with effects that exist, at times when somebody still looks.
+const { test } = require('node:test'), assert = require('node:assert'), { readFileSync } = require('node:fs'), { join } = require('node:path'), vm = require('node:vm');
+const DIR = join(__dirname, '..', 'zoo'), src = f => readFileSync(join(DIR, f), 'utf8'), B = require('../zoo/beds.js'), S = require('../zoo/sounds.js'), chat = require('../zoo/chatter.js');
+
+// the page's scripts without a page: pictures go nowhere
+function page(){
+  const g = new Proxy({}, { get: (o, k) => k === 'measureText' ? () => ({ width: 10 }) : k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }) : /Gradient|Pattern/.test(String(k)) ? () => ({ addColorStop(){} }) : k in o ? o[k] : () => {}, set: (o, k, v) => { o[k] = v; return true; } });
+  const el = () => { const e = { style: {}, dataset: {}, width: 300, height: 150, classList: { add(){}, remove(){}, toggle(){} }, getContext: () => g, appendChild(){}, append(){}, setAttribute(){}, addEventListener(){}, querySelector: () => null, querySelectorAll: () => [] }; return e; };
+  const w = { console: { warn(){}, log(){}, error(){} }, performance: { now: () => 0 }, devicePixelRatio: 1, requestAnimationFrame(){}, cancelAnimationFrame(){}, setTimeout: () => 0, clearTimeout(){}, setInterval: () => 0, clearInterval(){}, addEventListener(){}, navigator: { userAgent: '' }, location: { hash: '' }, localStorage: { getItem: () => null, setItem(){} }, matchMedia: () => ({ matches: false, addEventListener(){} }), Image: function(){}, Path2D: function(){ return g; }, document: { createElement: el, body: el(), documentElement: el(), getElementById: () => null, addEventListener(){}, querySelector: () => null, querySelectorAll: () => [] } };
+  w.window = w.self = w; vm.createContext(w);
+  for (const [, f] of src('index.html').matchAll(/src="\/zoo\/([\w-]+\.js)"/g)) if (!/^(game|places-page|first|visit|title)\.js$/.test(f)) vm.runInContext(src(f), w, { filename: f });
+  w.ZooArt.look = w.ZooArt.egg = el; return w; // no animal has to be painted for this
+}
+const w = page(), C = w.ZooCues;
+function films(){
+  const G = w.ZooSim.speciesGenes, animals = ['otter', 'hippo', 'monkey', 'duck', 'bear'].map((sp, i) => ({ id: i + 1, sp, name: 'Pip', alive: true, stage: i % 3, genes: G(sp, 't' + i) })), state = { keeper: 'Kim', created: 5, animals, letters: [] }, e = { name: 'Pip', genes: animals[0].genes, stage: 1, to: 'teen', kind: 'Otter', title: 'T', text: 'Well done.' }, out = {}, Sc = w.ZooScenes, P = w.ZooPlacesScenes;
+  out.opening = Sc.opening('Kim', animals); for (const k of ['grow', 'hatch', 'arc', 'farewell']) out[k] = Sc[k](e, 'Kim'); out.grown = Sc.grow(Object.assign({}, e, { stage: 2 }));
+  for (const id of w.ZooStoryScenes.ids) out[id] = w.ZooStoryScenes.make(id, { keeper: 'Kim', state, event: e });
+  for (const id of P.ids.place) out['place-' + id] = P.place({ id }, state); for (const id of P.ids.fest) for (const part of ['start', 'end']) out['fest-' + id + '-' + part] = P.fest({ id, part }, state);
+  for (const id of Object.keys(w.ZooMonkFilms.NAMES)) for (const name of ['Mango', null]) out['monk-' + id + (name ? '' : '-nameless')] = w.ZooMonkFilms.make(id, { keeper: 'Kim', monkey: { name, genes: G('monkey', 'x'), stage: 2 } });
+  return out;
+}
+const all = films();
+
+test('no shot of any scene is silent by accident, and nothing in the table is left over', () => {
+  const used = new Set();
+  for (const [film, shots] of Object.entries(all)) shots.forEach((shot, i) => { const m = C.matches(shot), at = film + ' ' + i + ': ' + C.words(shot).slice(0, 80); assert.equal(m.length, 1, at + ' has ' + m.length + ' entries ' + m.map(e => e.says)); used.add(m[0]); assert.ok(m[0].cues.length > 0, at); });
+  for (const e of C.ALL) assert.ok(used.has(e), 'an entry without a shot: ' + e.film + ' "' + e.says + '"');
+});
+
+test('every cue names a sound there is, on a line there is, before the reader is gone', () => {
+  for (const [film, shots] of Object.entries(all)) for (const shot of shots){ const e = C.of(shot), at = film + ' "' + e.says + '"'; assert.ok(e.bed === null || B.has(e.bed), at + ' bed ' + e.bed); assert.ok(e.odd >= 0 && e.odd <= 1, at);
+    if (shot.sfx) assert.ok(w.ZooSounds.has(shot.sfx), at);
+    for (const c of e.cues){ const q = at + ' ' + c.fx; assert.ok(S.has(c.fx), q); assert.ok(c.line < shot.lines.length, q + ' on line ' + c.line); assert.ok(c.vol > 0 && c.vol <= 1.2, q); assert.ok(!c.o.every || c.o.every >= .2, q);
+      const total = shot.lines.reduce((s, l) => s + chat.time(l.text) + 2.5, 1), own = c.line < 0 ? total : chat.time(shot.lines[c.line].text) + 3; assert.ok(c.at < own, q + ' at ' + c.at + ' of ' + own.toFixed(1)); } }
+});
+
+test('a cue is played once, at its moment, and again when its line comes; a page that slept does not catch up', () => {
+  const e = { cues: [{ line: -1, at: .5, fx: 'tap', vol: 1, o: {}, many: 1 }, { line: 1, at: .2, fx: 'coin', vol: 1, o: { every: .5, p: [-1, 1], n: 3 }, many: 3 }, { line: -1, at: 0, fx: 'grass', vol: 1, o: { go: true }, many: 1 }] }, run = (still, times) => { const s = { k: [], line: -1 }; return times.flatMap(([t, l, el]) => C.due(e, s, t, l, el, still).map(q => q[0] + '@' + t + (q[2].pan === undefined ? '' : '/' + q[2].pan))); };
+  assert.deepEqual(run(false, [[0, 0, 0], [.4, 0, .4], [.52, 0, .52], [.6, 0, .6], [2, 1, .1], [2.2, 1, .25], [2.7, 1, .75], [3.2, 1, 1.25], [4, 1, 2.1]]), ['grass@0', 'tap@0.52', 'coin@2.2/-1', 'coin@2.7/0', 'coin@3.2/1']);
+  assert.deepEqual(run(false, [[0, 0, 0], [60, 0, 60]]), ['grass@0']); assert.ok(!run(true, [[0, 0, 0]]).length, 'less movement: no steps');
+});
+
+test('the sounds of places are quiet, low, without a seam, and come at the same times for everybody', async () => {
+  const { measure } = await import('../tools/zoo/hear.mjs');
+  for (const n of B.NAMES){ const b = B.BEDS[n], d = B.make(n), m = measure(d.map(x => x * b.vol * .33)); assert.ok(d.every(Number.isFinite) && m.lufs < -34 && m.lufs > -48 && m.over1k < -24, n + ' ' + JSON.stringify(m));
+    let step = 0; for (let i = 1; i < d.length; i++) step = Math.max(step, Math.abs(d[i] - d[i - 1])); assert.ok(Math.abs(d[0] - d[d.length - 1]) <= step * 1.05, n + ' has a seam');
+    b.now.forEach(([fx, every, vol], i) => { assert.ok(S.has(fx) && vol <= .85 && every >= .8, n + ' ' + fx); let last = -1; for (let k = 0; k < 30; k++){ const q = B.when(n, i, k); assert.ok(q.t > last && Math.abs(q.pan) <= 1); last = q.t; } }); }
+  for (let t = 0; t < 300; t += .5) assert.ok(Math.abs(B.lean(t, 1)) <= 1.4 && B.lean(t, 0) === 0);
+  for (const f of ['beds.js', 'cues.js']) assert.doesNotMatch(src(f), /Math\.random|fetch\(/);
+});
+
+test('every place, every hour and every weather has its air, and what the animals do can be heard', () => {
+  const P = w.ZooPlaceSounds; for (const where of ['yard', 'house', 'beach', 'forest', 'nursery', 'greenhouse', 'meadow']) for (const season of ['spring', 'summer', 'autumn', 'winter']) for (const weather of ['clear', 'rain', 'petals', 'leaves', 'snow']) for (const dark of [0, 1]){ const sky = { season, weather, dark }; assert.ok(B.has(P.bedFor(where, sky)), where + season); assert.ok(S.has(P.stepOn(where, sky))); }
+  for (const [fx, every, vol] of [...Object.values(P.DOES), ...Object.values(P.WITH)]) assert.ok(S.has(fx) && every >= .9 && vol <= .5, fx); for (const l of Object.values(P.NEWS)) for (const fx of l) assert.ok(S.has(fx)); for (const [bed] of Object.values(P.GAME)) assert.ok(B.has(bed));
+  const log = [], m = { sfx: (n, v) => log.push(n + ' ' + v.toFixed(2)), bed: n => log.push('bed ' + n), odd: k => { m.k = k; } }, old = w.ZooMusic; w.ZooMusic = m;
+  try { const me = { x: 50, y: 50, step: 0, moving: true }, pets = new Map([[1, { x: 60, y: 60, where: 'house', act: { k: 'sleep', t0: 1 } }], [2, { x: 90, y: 50, where: 'house', act: { k: 'use', use: 'tub', t0: 1 } }]]), look = { where: 'house', sky: { dark: 1 }, me, animals: [{ id: 1 }, { id: 2 }], pets, cam: { x: 0, y: 0, w: 100, h: 100 }, busy: false };
+    for (let t = 100; t < 104; t += .05){ me.step += .3; P.frame(t, look); } assert.equal(log[0], 'bed fire'); const steps = log.filter(l => l.startsWith('board')).length; assert.ok(steps >= 11 && steps <= 13, steps + ' steps in 4 seconds'); assert.ok(log.some(l => l.startsWith('snore')) && log.some(l => l.startsWith('splash'))); assert.ok(log.filter(l => /snore|splash/.test(l)).length <= 4); assert.equal(m.k, 0);
+    look.odd = 1; P.frame(105, look); assert.ok(m.k > .2 && m.k <= .4); P.frame(106, null); assert.equal(m.k, 0); assert.equal(log[log.length - 1], 'bed null'); } finally { w.ZooMusic = old; }
+});
