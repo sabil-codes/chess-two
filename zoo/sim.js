@@ -318,6 +318,7 @@
     HB.upgrade(s); // house: the one room becomes room 1 of a house
     if (!s.puz || typeof s.puz !== 'object' || Array.isArray(s.puz)) s.puz = { day: -1, hearts: 0, best: {} }; // puzzles: the day's hearts from word games and puzzles
     if (!s.words || typeof s.words !== 'object' || Array.isArray(s.words)) s.words = {}; // word games: server/zoo-words.js
+    if (!s.puzzles || typeof s.puzzles !== 'object' || Array.isArray(s.puzzles)) s.puzzles = { n: 0, on: {}, got: {}, days: {}, pics: [], row: 0, last: -1 }; // little puzzles: zoo/puz-make.js
     if (!s.first || typeof s.first !== 'object') s.first = { on: false, met: [], seen: {} }; // first day: a zoo from before it has every button already
     return s;
   }
@@ -821,6 +822,7 @@
   function apply(s, a, at, opts){
     if (a.type.startsWith('mini-')) return mini(s, a, at, opts); // the minigames: see their block below
     if (a.type.startsWith('word-')) return opts.words ? opts.words(s, a, at, { fail, okay, count, pay: puzPay, dayOf, rng, hash }) : fail('Puzzles are resting just now.'); // word games: the server has the words and the answers
+    if (a.type.startsWith('puz-')) return opts.puz ? opts.puz(s, a, at, { fail, okay, count, pay: puzPay, dayOf }) : fail('Puzzles are resting just now.'); // little puzzles: zoo/puz-make.js, called by the server
     const placed = PL.act(s, a, at, placesKit(s)); if (placed) return placed; // places: visit, outbuy, outplace, outshift, outstow
     if (a.type.startsWith('world-')) return World.act(s, a, { day: dayOf(at), rng, count: n => count(s, n), fail }) || fail('That did not make sense.'); // world: wish, find
     if (a.type.startsWith('desk-')) return together(s, a, at, opts); // gifts and photos: see their block below
@@ -1093,7 +1095,7 @@
   // Who sees what of a saved zoo. 'visit': shown to a visitor; anything else stays private, a field nobody has thought about
   // included. test/zoo-together.test.js fails when a new zoo has a field that is missing here.
   const SAVE_FIELDS = { v: 'visit', created: 'visit', last: 'visit', animals: 'visit', eggs: 'visit', decor: 'visit', outdoor: 'visit', bonds: 'visit',
-    keeper: 'own', hearts: 'own', nextId: 'own', memorial: 'own', homes: 'own', story: 'own', stats: 'own', gift: 'own', streak: 'own', rescue: 'own', events: 'own', log: 'own', coats: 'own', mini: 'own', letters: 'own', post: 'own', places: 'own', fest: 'own', fests: 'own', asks: 'own', things: 'own', first: 'own', world: 'own', home: 'visit', puz: 'own', words: 'own' };
+    keeper: 'own', hearts: 'own', nextId: 'own', memorial: 'own', homes: 'own', story: 'own', stats: 'own', gift: 'own', streak: 'own', rescue: 'own', events: 'own', log: 'own', coats: 'own', mini: 'own', letters: 'own', post: 'own', places: 'own', fest: 'own', fests: 'own', asks: 'own', things: 'own', first: 'own', world: 'own', home: 'visit', puz: 'own', words: 'own', puzzles: 'own' };
   const PET_FIELDS = { id: 'look', sp: 'look', genes: 'look', name: 'look', stage: 'look', nature: 'visit', where: 'visit', born: 'visit', food: 'visit', joy: 'visit', clean: 'visit', health: 'visit', sick: 'visit', alive: 'visit', nap: 'visit', bed: 'visit',
     xp: 'own', cuddled: 'own', paired: 'own', parents: 'own', boom: 'own', rest: 'own', care: 'own', ill: 'own', snug: 'own', guard: 'own', exam: 'own' }; // look: also kept in a photo
   const copy = v => JSON.parse(JSON.stringify(v));

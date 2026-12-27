@@ -32,6 +32,7 @@ const { csp } = require('./assets.js');
 const zlib = require('node:zlib');
 const Z = require('../zoo/sim.js');
 const Words = require('./zoo-words.js'); // word games: makes and checks every puzzle; its lists never leave the server
+const Puz = require('../zoo/puz-make.js'); // little puzzles: makes them and checks the finished ones
 const Home = require('../zoo/home.js'); // polish: the icon and the manifest for a home screen
 
 const DIR = path.join(__dirname, '..', 'zoo');
@@ -88,6 +89,18 @@ const FILES = {
   'words-play.js': JS,
   'words-music.js': JS,
   'words.css': 'text/css; charset=utf-8',
+  'puz-pics.js': JS, // the little puzzles
+  'puz-art.js': JS,
+  'puz-yarns.js': JS,
+  'puz-make.js': JS,
+  'puz-ui.js': JS,
+  'puz-pic.js': JS,
+  'puz-bed.js': JS,
+  'puz-jam.js': JS,
+  'puz-yarn.js': JS,
+  'puz-quilt.js': JS,
+  'puz-bake.js': JS,
+  'puz.css': 'text/css; charset=utf-8',
   'story-people.js': JS,
   'story-letters.js': JS,
   'story-scenes.js': JS,
@@ -234,7 +247,7 @@ function zooRouter(db, opts = {}){
     const t = now(), a = req.body;
     if (!a || typeof a !== 'object' || Array.isArray(a) || typeof a.type !== 'string') return res.status(400).json({ error: 'That request could not be read.' });
     const out = tx(db, () => {
-      const s = load(req.user, t, trying(req)), result = Z.act(s, a, t, { admin: !!req.user.is_admin, words: Words.act, photo: a.type === 'home-hang' && a.k === 'photo' && typeof a.pic === 'string' && db.prepare('SELECT id FROM zoo_photos WHERE id = ? AND user_id = ?').get(a.pic, req.user.id) ? a.pic : undefined }); // house: her own photo in a frame
+      const s = load(req.user, t, trying(req)), result = Z.act(s, a, t, { admin: !!req.user.is_admin, words: Words.act, puz: Puz.act, photo: a.type === 'home-hang' && a.k === 'photo' && typeof a.pic === 'string' && db.prepare('SELECT id FROM zoo_photos WHERE id = ? AND user_id = ?').get(a.pic, req.user.id) ? a.pic : undefined }); // house: her own photo in a frame
       save(req.user.id, s, t, trying(req)); // time moved on either way
       return { s, result };
     });

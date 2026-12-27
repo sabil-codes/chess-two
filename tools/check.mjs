@@ -1063,7 +1063,7 @@ if (!failed) {
     if (games.includes('chess-two')) await trophiesCheck(chrome); // duet-b: warns only
     if (games.includes('chess-two')) await (await import('./zoo/check-world.mjs')).zooWorldCheck({ chrome, cdp }).catch(e => console.log('WARN zoo world: ' + e.message)); // zoo world: warns only
     if (games.includes('chess-two')) await (await import('./zoo/check-house.mjs')).houseCheck(chrome, { ROOT, cdp, fail }); // house
-    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); await bossCheck(chrome); await offlineCheck(chrome); await liteCheck(chrome); await deepFriedCheck(chrome); await studyCheck(chrome); await zooWordsCheck(chrome); } }
+    try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); await bossCheck(chrome); await offlineCheck(chrome); await liteCheck(chrome); await deepFriedCheck(chrome); await studyCheck(chrome); await zooAnimalsCheck(chrome); await zooWordsCheck(chrome); } }
     finally { chrome.proc.kill(); setTimeout(() => rmSync(chrome.prof, { recursive: true, force: true }), 500); }
   }
 }

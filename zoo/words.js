@@ -24,6 +24,7 @@
   P.active = () => !!now;
   P.now = () => H.now();
   P.left = () => Z.puzLeft(H.state(), H.now());
+  P.now = () => H.now(); // the server's clock
   P.add = def => { const i = games.findIndex(g => g.id === def.id); if (i < 0) games.push(def); else games[i] = def; };
   // the page sends one thing at a time, so wait for the line to be free; calls are kept in the order they were made
   let line = Promise.resolve();
@@ -120,7 +121,7 @@
     e.stopImmediatePropagation(); // nothing under the stage hears the keys
     if (now.carded() || !now.key) return;
     if ((e.key === 'Enter' || e.key === ' ') && on && !on.matches('.pz-key')) return; // a button that has the focus is pressed
-    const k = /^[a-zA-Z]$/.test(e.key) ? e.key.toLowerCase() : /^(Enter|Backspace|Delete|Arrow\w+| )$/.test(e.key) ? e.key : null;
+    const k = /^[a-zA-Z]$/.test(e.key) ? e.key.toLowerCase() : /^(Enter|Backspace|Delete|Arrow\w+| |[0-9])$/.test(e.key) ? e.key : null;
     if (k){ e.preventDefault(); now.key(k); }
   }, true);
 
