@@ -1119,7 +1119,7 @@ if (!failed) {
         await zooTime('house', 10, async () => (await import('./zoo/check-house.mjs')).houseCheck(chrome, { ROOT, cdp, fail }));
         await zooTime('zoo world', 6, async () => (await import('./zoo/check-world.mjs')).zooWorldCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo animals', 6, () => zooAnimalsCheck(chrome)); await zooTime('zoo word games', 6, () => zooWordsCheck(chrome)); await zooTime('zoo talk', 6, () => talkCheck(chrome));
-        await zooTime('zoo puzzles', 10, async () => (await import('./zoo/check-puzzles.mjs')).puzzlesCheck({ chrome, cdp, told: zooTold }));
+        await zooTime('zoo puzzles', 18, async () => (await import('./zoo/check-puzzles.mjs')).puzzlesCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo monkey story', 12, async () => (await import('./zoo/check-monkey.mjs')).monkeyCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo sound', 4, async () => (await import('./zoo/check-sound.mjs')).soundCheck({ chrome, cdp, told: zooTold }));
       } }

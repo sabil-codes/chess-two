@@ -36,3 +36,13 @@
 .mini-on .livepill, .mini-on #placesBar, .mini-on #hud, .mini-on #dock, .mini-on .mini-open { visibility: hidden; }
 /* the zoo's toast would cover a game's bar at the top */
 .mini-on #toast { top: calc(env(safe-area-inset-top) + 96px); } /* under the bar at the top, clear of the buttons when a round ends */
+/* levels and stars */
+.mini-stars { display: inline-flex; gap: 2px; font-size: 18px; line-height: 1; } .mini-stars i { font-style: normal; color: #e4d3da; } .mini-stars i.on { color: #f0ab1f; }
+.mini-card .lvl { font-size: 13px; font-weight: 700; color: #a06a12; }
+.mini-easy { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 4px 0 10px; padding: 8px 12px; border-radius: 16px; background: #fff; box-shadow: 0 3px 0 var(--line); text-align: left; }
+.mini-easy b, .mini-easy small { display: block; } .mini-easy small { color: var(--soft); font-size: 13px; }
+.mini-easy .knob { position: relative; flex: 0 0 auto; width: 42px; height: 24px; border-radius: 12px; background: #dccbd2; } .mini-easy .knob::after { content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .15s; }
+.mini-easy[aria-checked="true"] .knob { background: var(--mint); } .mini-easy[aria-checked="true"] .knob::after { left: 21px; }
+.mini-lobby { text-align: center; } .mini-lobby .face canvas { image-rendering: pixelated; } .mini-lobby .chips { justify-content: center; margin-top: 6px; } .mini-lobby ul { list-style: none; margin: 6px auto 12px; padding: 0; display: inline-block; text-align: left; font-size: 15px; line-height: 1.6; }
+.mini-lv { display: flex; align-items: center; justify-content: center; gap: 14px; } .mini-lv > div { min-width: 150px; } .mini-lv b { display: block; font-size: 22px; } .mini-lv span { font-size: 13px; color: var(--soft); } .mini-lv .round { background: #fff; font-size: 26px; line-height: 1; } .mini-lv .round:disabled { opacity: .3; }
+.mini-done .mini-stars { font-size: 38px; } .mini-done .score { font-size: 16px; margin: 4px 0; } .mini-done .score b { font-size: 20px; } .mini-done .score em { font-style: normal; font-weight: 800; color: #c2476f; }
