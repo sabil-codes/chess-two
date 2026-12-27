@@ -34,6 +34,8 @@
     const pts = [edge.reduce((a, b) => (b[1] < a[1] ? b : a))]; while (pts.length < NEED){ let best = null, far = -1; for (const e of edge){ const q = Math.min(...pts.map(o => Math.hypot(o[0] - e[0], o[1] - e[1]))); if (q > far){ far = q; best = e; } } pts.push(best); }
     return { c, pts: pts.sort((a, b) => Math.atan2(a[1] - 0.5, a[0] - 0.5) - Math.atan2(b[1] - 0.5, b[0] - 0.5)) };
   });
+  // the basket, seen from the front; its rim is at the second unit from the top
+  const crib_ = s => { const w = 15 * s, h = 9 * s; return spr('crib:' + s, w * 2 + 4, h + 4, g => { g.translate(w + 2, 2); for (let j = 0; j < h; j += 0.5){ const q = w - j * 0.35; px(g, '#6b4426', -q - 0.5, j, q * 2 + 1, 0.5); px(g, '#b98556', -q, j, q * 2, 0.5); } for (let j = 2; j < h - 1; j += 4) for (let q = -w + 3; q < w - 4; q += 6){ const o = (j >> 2) % 2; px(g, o ? '#d9a873' : '#9c6b42', q + o * 3, j, 3, 2); px(g, o ? '#efc896' : '#b98556', q + o * 3, j, 3, 0.5); } px(g, '#6b4426', -w - 1.5, -1.5, w * 2 + 3, 4); px(g, '#e3b682', -w - 1, -1, w * 2 + 2, 1.5); px(g, '#c08f5e', -w - 1, 0.5, w * 2 + 2, 1.5); }); };
   const glowStar = (key, c, r) => spr('sky:' + key, r * 4 + 1, r * 4 + 1, g => { const m = r * 2; g.globalAlpha = 0.22; disc(g, c, m + 0.25, m + 0.25, r * 1.7); g.globalAlpha = 1; for (let i = 0; i < r * 4; i++){ const k = i / 2, w = Math.max(0.5, (r - Math.abs(k - r)) * 0.5); px(g, c, m - w / 2 + 0.25, m - r + k, w, 0.5); px(g, c, m - r + k, m - w / 2 + 0.25, 0.5, w); } px(g, '#ffffff', m - 0.75, m - 0.75, 2, 2); });
   function make(api){
     const { rng, pet } = api, piece = M.PIECES && M.PIECES['mini-lullaby'], song = chart(piece, M.beats && M.beats('mini-lullaby'));
@@ -120,7 +122,7 @@
           api.animal(g, a, x, floor - s - api.lift(a, 9) * s, { s, shadow: false, frame: out || moved[i] > 0 ? 2 : t % 5 > 5 - 1.4 * (good / NEED + 0.2) ? 2 : undefined, turn: out ? 0.06 : lull });
           const bl = [['#8f80c4', '#b7a9e6', '#cfc4f2'], ['#c9789a', '#f0a9c4', '#f9cfdf'], ['#6fa3c4', '#9fcbe8', '#c8e4f5']][i], up = out ? br : 0;
           disc(g, bl[0], x, y0 + 1 - up, 12.5 * s + 0.5, 5 * s + up + 0.5); disc(g, bl[1], x, y0 + 1 - up, 12.5 * s, 5 * s + up); disc(g, bl[2], x - s, y0 - s - up, 10 * s, 2.6 * s); for (const [dx, dy] of [[-6, 0], [0, 1], [6, 0], [-3, 2], [3, 2]]){ px(g, '#ffffff', x + dx * s - 1, y0 + dy * s, 2.5, 0.5); px(g, '#ffffff', x + dx * s, y0 + dy * s - 1, 0.5, 2.5); }
-          for (let j = 0; j < h; j += 0.5){ const q = w - j * 0.35; px(g, '#6b4426', x - q - 0.5, y0 + j, q * 2 + 1, 0.5); px(g, '#b98556', x - q, y0 + j, q * 2, 0.5); } for (let j = 2; j < h - 1; j += 4) for (let q = -w + 3; q < w - 4; q += 6){ const o = (j >> 2) % 2; px(g, o ? '#d9a873' : '#9c6b42', x + q + o * 3, y0 + j, 3, 2); px(g, o ? '#efc896' : '#b98556', x + q + o * 3, y0 + j, 3, 0.5); } px(g, '#6b4426', x - w - 1.5, y0 - 1.5, w * 2 + 3, 4); px(g, '#e3b682', x - w - 1, y0 - 1, w * 2 + 2, 1.5); px(g, '#c08f5e', x - w - 1, y0 + 0.5, w * 2 + 2, 1.5);
+          put(g, crib_(s), x, y0 - 2 + (h + 4) / 2);
         });
         if (near > 0.5) api.hand(g, mx + 8, my + 8);
       },
