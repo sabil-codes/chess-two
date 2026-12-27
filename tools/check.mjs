@@ -905,6 +905,9 @@ async function deepFriedCheck(chrome) {
   if (bad.length) bad.forEach(b => console.log('WARN deep fried chess: ' + b)); else console.log('ok   deep fried chess: starts on a desktop and a phone, all five eras, the trial, the motorcade and low graphics in the middle of a game run without errors');
 }
 
+// The zoo's new checks warn on their first run. Only a page that does not open and an error on the page hold the deploy.
+function zooTold(what, bad) { bad.forEach(b => /uncaught: |the zoo did not open|: did not load$/.test(b) ? fail(what, b) : console.log(`WARN ${what}: ${b}`)); }
+
 // The zoo's word games in a real browser: the shelf, all six games solved with taps and keys on a phone, and every board on a small phone with
 // large text, a phone held sideways and a desktop. Only warns. CHECK_SHOTS=<folder> keeps a picture of each.
 async function zooWordsCheck(chrome) {
@@ -967,7 +970,7 @@ async function zooWordsCheck(chrome) {
     if (!saved().puz.hearts) bad.push('no hearts for six solved puzzles');
   } catch (e) { bad.push(at + e.message); }
   finally { if (c) try { await c.send('Page.close'); } catch (e) {} if (srv) { srv.close(); srv.closeAllConnections(); } }
-  if (bad.length) bad.forEach(b => console.log('WARN zoo word games: ' + b)); else console.log('ok   zoo word games: six games opened on four sizes of screen and solved on a phone, with stars and hearts at the end');
+  if (bad.length) zooTold('zoo word games', bad); else console.log('ok   zoo word games: six games opened on four sizes of screen and solved on a phone, with stars and hearts at the end');
 }
 
 // A private page: its Talk sheet on four sizes. It fits, the microphone button (fed by a made-up sound, not a real microphone)
@@ -1010,7 +1013,7 @@ async function talkCheck(chrome) {
     }
   } catch (e) { bad.push(e.message); }
   finally { if (c) try { await c.send('Page.close'); } catch (e) {} if (srv) { srv.close(); srv.closeAllConnections(); } }
-  if (bad.length) bad.forEach(b => console.log('WARN ' + b)); else console.log('ok   talk page: four sizes, the microphone (a made-up sound), a refusal, a closed page and the quiet moment');
+  if (bad.length) zooTold('zoo', bad); else console.log('ok   talk page: four sizes, the microphone (a made-up sound), a refusal, a closed page and the quiet moment');
 }
 
 async function runtimeCheck(game, chrome) {
@@ -1088,7 +1091,7 @@ async function zooAnimalsCheck(chrome) {
     if (odd !== '') bad.push('drawn wrongly: ' + odd);
   } catch (e) { bad.push(e.message); }
   finally { if (c) try { await c.send('Page.close'); } catch (e) {} if (srv) { srv.close(); srv.closeAllConnections(); } }
-  if (bad.length) bad.forEach(b => console.log('WARN zoo animals: ' + b)); else console.log('ok   zoo animals: every kind at every age, the menu, a page and the book on four sizes of screen');
+  if (bad.length) zooTold('zoo animals', bad); else console.log('ok   zoo animals: every kind at every age, the menu, a page and the book on four sizes of screen');
 }
 
 for (const g of games) {
@@ -1104,7 +1107,7 @@ if (!failed) {
     const MAX = Number(process.env.CHECK_MAX_MIN || 40);
     setTimeout(() => { fail('chess-two', `the browser checks were still running after ${MAX} minutes, so they were stopped`); chrome.proc.kill(); process.exit(1); }, MAX * 60000).unref();
     if (games.includes('chess-two')) await trophiesCheck(chrome); // duet-b: warns only
-    if (games.includes('chess-two')) await (await import('./zoo/check-world.mjs')).zooWorldCheck({ chrome, cdp }).catch(e => console.log('WARN zoo world: ' + e.message)); // zoo world: warns only
+    if (games.includes('chess-two')) await (await import('./zoo/check-world.mjs')).zooWorldCheck({ chrome, cdp, told: zooTold }).catch(e => console.log('WARN zoo world: ' + e.message)); // zoo world
     if (games.includes('chess-two')) await (await import('./zoo/check-house.mjs')).houseCheck(chrome, { ROOT, cdp, fail }); // house
     try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); await bossCheck(chrome); await offlineCheck(chrome); await liteCheck(chrome); await deepFriedCheck(chrome); await studyCheck(chrome); await zooAnimalsCheck(chrome); await zooWordsCheck(chrome); await talkCheck(chrome); } }
     finally { chrome.proc.kill(); setTimeout(() => rmSync(chrome.prof, { recursive: true, force: true }), 500); }

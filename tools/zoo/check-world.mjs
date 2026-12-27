@@ -17,11 +17,11 @@ export async function testZoo(){
   return { base, cookie, save: () => JSON.parse(app.db.prepare('SELECT state FROM zoo_saves WHERE user_id = ?').get(id).state), stop: () => { srv.close(); srv.closeAllConnections(); } };
 }
 
-export async function zooWorldCheck({ chrome, cdp, log = console.log }){
+export async function zooWorldCheck({ chrome, cdp, log = console.log, told = (w, bad) => bad.forEach(b => console.log(`WARN ${w}: ${b}`)) }){
   const bad = [], times = []; let zoo = null, c = null, here = 'start';
   try {
     zoo = await testZoo(); const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' }); c = await cdp((await res.json()).webSocketDebuggerUrl);
-    c.on(m => { if (m.method === 'Runtime.exceptionThrown') bad.push(here + ': ' + (m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text).slice(0, 240)); });
+    c.on(m => { if (m.method === 'Runtime.exceptionThrown') bad.push(here + ': uncaught: ' + (m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text).slice(0, 240)); });
     for (const d of ['Runtime', 'Page', 'Network']) await c.send(d + '.enable'); await c.send('Network.setBypassServiceWorker', { bypass: true }); const [name, ...v] = zoo.cookie.split('='); await c.send('Network.setCookie', { name, value: v.join('='), url: zoo.base });
     const ev = async x => { const r = await c.send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: x }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
     const until = async (x, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms){ try { if (await ev(x)) return true; } catch (e) {} await new Promise(r => setTimeout(r, 150)); } return false; };
@@ -43,5 +43,5 @@ export async function zooWorldCheck({ chrome, cdp, log = console.log }){
     }
   } catch (e) { bad.push(here + ': ' + String(e.message || e).slice(0, 300)); }
   finally { if (c) c.close(); if (zoo) zoo.stop(); }
-  bad.slice(0, 12).forEach(b => log('WARN zoo world: ' + b)); if (!bad.length) log(`ok   zoo world: ${PLACES.length} places at ${SIZES.length} sizes, and a wish at the well`); times.forEach(t => log('     ms between frames, middle/slow: ' + t)); return bad;
+  told('zoo world', bad.slice(0, 12)); if (!bad.length) log(`ok   zoo world: ${PLACES.length} places at ${SIZES.length} sizes, and a wish at the well`); times.forEach(t => log('     ms between frames, middle/slow: ' + t)); return bad;
 }
