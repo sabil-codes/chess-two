@@ -167,9 +167,9 @@
 
   const small = new Map();
   function picture(id){ // a little window onto the place, for the map. world: drawn small on purpose, not cut from the big one
-    const season = sky().season, key = id + season; if (small.has(key)) return small.get(key);
+    const season = sky().season, key = id + season + (id === 'house' ? root.ZooBuild.key() : ''); if (small.has(key)) return small.get(key);
     const k = 2, c = document.createElement('canvas'); c.width = 184 * k; c.height = 120 * k; const g = LY.night(c.getContext('2d'), id === 'meadow' ? LY.step(0.85) : 0); g.imageSmoothingEnabled = false; g.scale(k, k);
-    if (id === 'house'){ for (let y = 0; y < 8; y++) for (let x = 0; x < 12; x++) g.drawImage(y < 3 ? A.wallTile(G.state().decor.wall) : A.floorTile(G.state().decor.floor, x, y), x * T, y * T, T + 0.3, T + 0.3); g.drawImage(A.decor('window', 2, 1), 40, 14); g.drawImage(A.decor('rug', 2, 2), 80, 72); g.drawImage(A.decor('bed', 1, 1), 40, 64); g.drawImage(A.decor('lamp', 1, 1), 140, 50); }
+    if (id === 'house') root.ZooBuild.mini(g, 192, 128); // house: the first room as it is
     else { const [ox, oy] = { yard: [44, 14], beach: [120, 90], forest: [40, 150], nursery: [8, 0], greenhouse: [4, 6], meadow: [86, 6] }[id], things = [], b = P.base(id, season, null, k), life = root.ZooWorldLife || {}; life.small = true; g.save(); g.translate(-ox, -oy); g.drawImage(b, 0, -b.top); P.draw(g, id, season, 0, things); things.sort((a, b) => a.y - b.y).forEach(q => q.f()); if (id === 'meadow') P.lights(g, { x: ox, y: oy, w: 184, h: 120 }, 0.85, [[176, 160, 70]], 0); g.restore(); life.small = false; }
     small.set(key, c); return c;
   }

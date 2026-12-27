@@ -34,7 +34,7 @@
   // gives: what it unlocks. at: what the hand points to. done: it has been tried. after: how many things to do in between
   const day = () => S().gift === Z.dayOf(G.now()), newest = () => S().animals.slice().sort((x, y) => y.id - x.id)[0];
   const LESSONS = [
-    { id: 'out', goal: 'Go back out to the yard.', gives: [], at: () => G.deco() ? '#tray .done' : { x: Z.ROOM.w / 2 * T, y: (Z.ROOM.h + 0.3) * T }, say: () => G.deco() ? 'It looks cosy! Press Done.' : 'Tap the doormat to go back outside.', done: () => G.view() !== 'house' },
+    { id: 'out', goal: 'Go back out to the yard.', gives: [], at: () => G.deco() ? '#tray .done' : { x: (root.ZooBuild.exit().x + 1) * T, y: (root.ZooBuild.exit().y + 0.6) * T }, say: () => G.deco() ? 'It looks cosy! Press Done.' : 'Tap the doormat to go back outside.', done: () => G.view() !== 'house' },
     { id: 'animals', goal: 'See how everyone is doing.', gives: ['animals'], at: () => '[data-open="animals"]', say: 'Everyone who lives here is in this list. A picture beside a name means they need you.', ok: 'Got it', opens: 'animals' },
     { id: 'games', goal: 'Play a game with somebody.', gives: ['games'], at: () => '#miniOpen', say: 'Games make them happy, and you earn hearts. Try one!', ok: 'Later', done: () => (S().stats.mini || 0) > 0 },
     { id: 'gift', goal: 'Open today\u2019s gift.', gives: ['gift'], at: () => G.open() === 'menu' ? '#gift' : '#menuBtn', panels: ['menu'], say: () => G.open() === 'menu' ? 'Here it is. There is a new one every day.' : 'There is a gift for you in the menu.', ok: 'Later', done: day },

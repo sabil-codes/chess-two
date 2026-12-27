@@ -14,7 +14,8 @@
   const me = { x: 7.5 * T, y: 8.5 * T, dir: 'down', path: [], moving: false, after: null, step: 0, on: undefined }; // on: the clothes in a photo; undefined: what the keeper wears now
   const pets = new Map(); // id -> where the animal is on screen (the page's own; the server does not know)
   let LVW = null; // living: made further down
-  let deco = null; // decorating: {pick: item id or {uid}, moving}
+  const BH = window.ZooBuild; // house: its rooms, the camera indoors, decorating and building (zoo/build.js)
+  let deco = null; // decorating: {pick, moving, ...}, kept by zoo/build.js
   let cam = { x: 0, y: 0, s: 3 }, open = null, panelTimer = 0;
   const VO = window.ZooVoice || { play(){}, tap(){}, greet(){}, after(){}, around(){} }; // voices: what the animals sound like (zoo/voices.js)
   let away = null, shot = false; // away: this keeper's own zoo, kept while S is somebody else's (zoo/visit.js); shot: drawing a photo
@@ -57,7 +58,7 @@
     if (!j || !j.state) return;
     if (window.ZooGifts) ZooGifts.count(j.post);
     if (away){ away = j.state; return; }
-    S = j.state; board = j.board || board; if (j.keeper) keeper = j.keeper; admin = !!j.admin;
+    const old = S; S = j.state; BH.sync(old, S); board = j.board || board; if (j.keeper) keeper = j.keeper; admin = !!j.admin;
     $('#heartN').textContent = S.hearts;
     const st = Z.storyView(S);
     $('#goalArc').textContent = st.finished ? 'Free roam' : 'Chapter ' + st.chapter + ': ' + st.name;
@@ -106,10 +107,8 @@
   }
   function randomSpot(where, a){
     for (let k = 0; k < 60; k++){
-      if (where === 'house'){
-        const x = 1 + Math.floor(Math.random() * (Z.ROOM.w - 2)), y = Z.ROOM.wall + 1 + Math.floor(Math.random() * (Z.ROOM.h - Z.ROOM.wall - 2));
-        if (houseWalk(x, y)) return { x: (x + 0.5) * T, y: (y + 0.8) * T };
-      } else {
+      if (where === 'house'){ const q = BH.anywhere(); return q ? { x: (q.x + 0.5) * T, y: (q.y + 0.8) * T } : { x: me.x, y: me.y }; } // house
+      else {
         const y = PP.ground(where), x = 1 + Math.floor(Math.random() * (y.W - 2)), yy = 2 + Math.floor(Math.random() * (y.H - 4));
         const wet = y.water.some(w => w[0] === x && w[1] === yy);
         if (y.walk(x, yy) || (wet && a && swims(a))) return { x: (x + 0.5) * T, y: (yy + 0.8) * T };
@@ -118,20 +117,12 @@
     return { x: 10 * T, y: 10 * T };
   }
   const swims = Z.swims;
-  function houseWalk(x, y){
-    if (x < 0 || y < Z.ROOM.wall || x >= Z.ROOM.w || y >= Z.ROOM.h) return false;
-    for (const p of S ? S.decor.placed : []){
-      const d = Z.BY_DECOR[p.item]; if (!d || d.wall || ['rug', 'heartrug', 'blanket'].includes(d.id)) continue;
-      if (x >= p.x && x < p.x + d.w && y >= p.y && y < p.y + d.h) return false;
-    }
-    return true;
-  }
-  function walkable(x, y){ return view === 'house' ? houseWalk(x, y) : PP.ground(view).walk(x, y); }
+  function walkable(x, y){ return view === 'house' ? BH.walk(x, y) : PP.ground(view).walk(x, y); }
 
   // ---------- moving the keeper ----------
   // the shortest way over tiles (breadth first: the maps are small)
   function route(fx, fy, tx, ty){
-    const map = view === 'house' ? Z.ROOM : PP.dims(view), W = map.w, H = map.h;
+    const map = view === 'house' ? BH.dims() : PP.dims(view), W = map.w, H = map.h;
     const start = [Math.floor(fx / T), Math.floor(fy / T)], goal = [Math.floor(tx / T), Math.floor(ty / T)];
     if (!walkable(goal[0], goal[1])){ // walk next to it instead
       let best = null, bd = 1e9;
@@ -155,7 +146,7 @@
     out.shift();
     return out;
   }
-  function walkTo(x, y, after){ me.path = route(me.x, me.y, x, y); me.after = after || null; if (!me.path.length && after){ me.after = null; after(); } }
+  function walkTo(x, y, after){ me.path = route(me.x, me.y, x, y); if (view === 'house' && !me.path.length) BH.hop(x, y); me.after = after || null; if (!me.path.length && after){ me.after = null; after(); } }
 
   // ---------- the frame ----------
   function frame(now){
@@ -189,7 +180,8 @@
     if (!open && !deco) VO.around(S.animals, a => { const p = pets.get(a.id); if (!p || p.where !== view || p.act && p.act.k === 'sleep') return null; const x = ((p.x - cam.x) * cam.s / world.width) * 2 - 1, y = (p.y - cam.y) * cam.s / world.height; return Math.abs(x) > 1 || y < 0 || y > 1 ? null : x; });
     // the camera follows the keeper in the yard; the house fits the screen
     const cw = world.width, ch = world.height;
-    if (PP.outdoor(view)){
+    if (view === 'house') BH.camera(cam, cw, ch, dt); // house
+    else if (PP.outdoor(view)){
       // about 18 tiles across on a wide screen, 12 on a phone held upright
       const across = ch > cw * 1.15 ? 12 : 18;
       cam.s = Math.max(2, 2 * Math.round(Math.min(cw / (across * T), ch / (11 * T)) / 2)); // world: even, for there are two pixels to a unit
@@ -200,9 +192,9 @@
       cam.y = hi < lo ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, me.y - vh * 0.52));
       if (vw > Y.w * T) cam.x = (Y.w * T - vw) / 2;
     } else {
-      const R = view === 'house' ? Z.ROOM : PP.dims(view), room = { w: R.w * T, h: (R.h + 1) * T };
-      // world: an even number, as outdoors; the nearest one, so on some screens a room is a little larger than the space and the camera follows the keeper in it. While decorating all of it shows
-      const bars = Math.min(150 * dpr(), ch * 0.2), fit = Math.min(cw / (room.w + 2), (ch - bars) / room.h) / 2; cam.s = Math.max(2, 2 * (deco ? Math.floor(fit) : Math.round(fit)));
+      const R = PP.dims(view), room = { w: R.w * T, h: (R.h + 1) * T };
+      // world: an even number, as outdoors; the nearest one, so on some screens a room is a little larger than the space and the camera follows the keeper in it.
+      const bars = Math.min(150 * dpr(), ch * 0.2), fit = Math.min(cw / (room.w + 2), (ch - bars) / room.h) / 2; cam.s = Math.max(2, 2 * Math.round(fit));
       const vw = cw / cam.s, vh = ch / cam.s, bar = bars / 2 / cam.s, in_ = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
       cam.x = room.w + 2 <= vw ? -(vw - room.w) / 2 : in_(me.x - vw / 2, -4, room.w + 4 - vw); cam.y = room.h <= vh - bar * 2 + 1 ? -(vh - room.h) / 2 + 8 : in_(me.y - vh / 2, -bar, room.h + bar - vh);
     }
@@ -218,12 +210,12 @@
     const real = g, P = cam.s / 2, X0 = Math.floor(cam.x * 2 + 0.001), Y0 = Math.floor(cam.y * 2 + 0.001), dark = PP.nightIn(view), at = [2, 0, 0, 2, -X0, -Y0], things = [], low = shot ? lowShot : lowCv, lw = Math.ceil(real.canvas.width / P) + 1, lh = Math.ceil(real.canvas.height / P) + 1;
     if (low.width !== lw || low.height !== lh){ low.width = lw; low.height = lh; } g = low.getContext('2d', { alpha: false }); g.globalAlpha = 1; lowCam = { x: X0 / 2, y: Y0 / 2, w: lw / 2, h: lh / 2 };
     // the still part of the place: the same picture until the camera or something in it moves (layers.js)
-    const ground = c => { c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.fillStyle = PP.beyond(view); c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.setTransform(...at); const n = LY.night(c, dark); if (!PP.outdoor(view)) PP.around(n, view, c.canvas.width / 2, c.canvas.height / 2, cam); /* world */ if (view === 'house'){ room(n); if (LVW && !shot) LVW.duskRound(c); } else PP.ground0(n, view); };
+    const ground = c => { c.setTransform(1, 0, 0, 1, 0, 0); c.imageSmoothingEnabled = false; c.fillStyle = PP.beyond(view); c.fillRect(0, 0, c.canvas.width, c.canvas.height); c.setTransform(...at); const n = LY.night(c, dark); if (!PP.outdoor(view) && view !== 'house') PP.around(n, view, c.canvas.width / 2, c.canvas.height / 2, cam); /* world */ if (view === 'house'){ BH.ground(n, { x: X0 / 2, y: Y0 / 2, w: c.canvas.width / 2, h: c.canvas.height / 2 }); if (LVW && !shot) LVW.duskRound(c); } else PP.ground0(n, view); };
     g.imageSmoothingEnabled = false;
-    if (shot) ground(g); else LY.still(g, [view, dark, at, view === 'house' ? roomKey() : PP.groundKey(view)].join('|'), ground);
+    if (shot) ground(g); else LY.still(g, [view, dark, at, view === 'house' ? (LVW ? LVW.evening() : '') + BH.key() : PP.groundKey(view)].join('|'), ground);
     g.setTransform(...at);
     const lowG = g; g = LY.night(lowG, dark); // from here to the lights, everything is painted in the colours of the hour
-    if (view !== 'house') PP.draw(g, view, t, things); else drawRoom(g, t, things);
+    if (view !== 'house') PP.draw(g, view, t, things); else BH.stand(g, t, things, { x: X0 / 2, y: Y0 / 2, s: 2 }, low.width, low.height, LVW && LVW.nudge); // house
     for (const a of S.animals){ const p = pets.get(a.id); if (p && p.where === view && !(me.held === a.id && me.pose && !shot)) things.push({ y: LVW ? LVW.depth(p) : p.y, f: () => drawPet(a, p, t) }); }
     if (window.ZooGifts) ZooGifts.things(things, g, view, t, !shot && !away);
     things.push({ y: me.y, f: () => drawKeeper(t) });
@@ -235,11 +227,11 @@
     if (view !== 'house') PP.over(g, view, t); // the lights of the night
     if (LVW && !shot) LVW.after(g, t); // living: hearts in the air, and the night
     signs.forEach(f => f());
-    if (view === 'house' && deco) drawGrid(t);
     if (view === 'yard' && !shot && Math.floor(t * 2) % 2 === 0 && Math.hypot(me.x - (A.YARD.door.x + 0.5) * T, me.y - (A.YARD.door.y + 0.5) * T) < 3 * T){
       const ax = (A.YARD.door.x + 0.5) * T, ay = (A.YARD.door.y - 0.5) * T; g.fillStyle = '#8a5a7a'; g.fillRect(ax - 3.5, ay - 0.5, 7, 2); g.fillStyle = '#fff'; for (let i = 0; i < 6; i++) g.fillRect(ax - 3 + i / 2, ay + i / 2, 6 - i, 0.5); // world
     }
     lowCam = null; g = real; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(low, X0 * P - Math.round(cam.x * cam.s), Y0 * P - Math.round(cam.y * cam.s), lw * P, lh * P);
+    if (view === 'house' && deco && !shot){ g.save(); g.setTransform(cam.s, 0, 0, cam.s, -Math.round(cam.x * cam.s), -Math.round(cam.y * cam.s)); BH.over(g, t); g.restore(); } // house: the tools, at the screen's own sharpness
   }
   // A described place painted on another canvas (zoo/photo.js) by the game's own drawing, so whatever draw() learns to show
   // is in photos too. st: a zoo to draw, spots: animal id -> {x, y, f}, who: the keeper's {x, y, dir} or null.
@@ -258,7 +250,7 @@
     if (!st && !away) return;
     const first = !away || !st;
     if (st){ if (!away) away = S; S = st; } else { S = away; away = null; }
-    if (first){ closePanel(); pets.clear(); me.after = null; go('yard'); }
+    BH.sync(null, S); if (first){ closePanel(); pets.clear(); me.after = null; go('yard'); }
     syncPets(); PP.refresh();
   }
   function drawKeeper(t){
@@ -293,36 +285,6 @@
     if (LVW) LVW.over(g, a, p, t, size); // living: wishes, dreams
     if (p.said && t - p.saidT < 1.2){ const ic = A.icon(p.said === 'love' || p.said === 'yum' || p.said === 'play' || p.said === 'better' || p.said === 'splash' ? 'happy' : 'sulky'); g.globalAlpha = 1 - (t - p.saidT) / 1.2; g.drawImage(ic, p.x - 4, p.y - size - 12 - (t - p.saidT) * 12); g.globalAlpha = 1; }
   }
-  const flatDecor = d => d.wall || ['rug', 'heartrug', 'blanket'].includes(d.id);
-  const roomKey = () => (LVW ? LVW.evening() : '') + S.decor.wall + S.decor.floor + (deco ? deco.moving : '') + S.decor.placed.map(p => p.item + p.x + ',' + p.y).join();
-  // the room itself with what lies or hangs flat in it
-  function room(g){
-    const R = Z.ROOM;
-    for (let y = 0; y < R.wall; y++) for (let x = 0; x < R.w; x++) g.drawImage(A.wallTile(S.decor.wall), x * T, y * T);
-    g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(0, R.wall * T - 2, R.w * T, 2);
-    for (let y = R.wall; y < R.h; y++) for (let x = 0; x < R.w; x++) g.drawImage(A.floorTile(S.decor.floor, x, y), x * T, y * T);
-    // walls round the room and the door at the bottom
-    g.fillStyle = '#6b4a3a'; g.fillRect(-4, -4, R.w * T + 8, 4); g.fillRect(-4, 0, 4, R.h * T + 4); g.fillRect(R.w * T, 0, 4, R.h * T + 4);
-    g.fillRect(-4, R.h * T, (R.w / 2 - 1) * T + 4, 4); g.fillRect((R.w / 2 + 1) * T, R.h * T, (R.w / 2 - 1) * T + 4, 4);
-    g.fillStyle = '#e8a87c'; g.fillRect((R.w / 2 - 1) * T, R.h * T, 2 * T, T * 0.6); g.fillStyle = '#d98a5f'; for (let i = 0; i < 4; i++) g.fillRect((R.w / 2 - 1) * T + 3 + i * 7, R.h * T + 3, 3, 4);
-    for (const p of S.decor.placed){ const d = Z.BY_DECOR[p.item]; if (!d || !flatDecor(d)) continue; if (deco && deco.moving === p.uid) g.globalAlpha = 0.5; g.drawImage(A.decor(d.id, d.w, d.h), p.x * T, p.y * T); g.globalAlpha = 1; }
-  }
-  // what stands in it, in the line-up by its bottom edge
-  function drawRoom(g, t, things){
-    for (const p of S.decor.placed){
-      const d = Z.BY_DECOR[p.item]; if (!d || flatDecor(d)) continue;
-      const img = A.decor(d.id, d.w, d.h);
-      const f = () => { if (deco && deco.moving === p.uid) g.globalAlpha = 0.5; const nd = LVW && d.toy ? LVW.nudge(p.uid, t) : [0, 0]; g.drawImage(img, p.x * T + Math.round(nd[0]), p.y * T + Math.round(nd[1])); g.globalAlpha = 1; if (d.nest) S.eggs.forEach((e, i) => g.drawImage(A.egg(e.genes), p.x * T + 2 + i * 9, p.y * T - 4 + Math.sin(t * 4 + i) * 0.6, 12, 12)); };
-      things.push({ y: (p.y + d.h) * T - 1, f });
-    }
-  }
-  function drawGrid(t){
-    const R = Z.ROOM; g.strokeStyle = 'rgba(255,122,162,0.35)'; g.lineWidth = 0.5;
-    for (let x = 0; x <= R.w; x++){ g.beginPath(); g.moveTo(x * T, 0); g.lineTo(x * T, R.h * T); g.stroke(); }
-    for (let y = 0; y <= R.h; y++){ g.beginPath(); g.moveTo(0, y * T); g.lineTo(R.w * T, y * T); g.stroke(); }
-    if (deco.hover){ const d = deco.hover.d, ok = Z.fits(S, d, deco.hover.x, deco.hover.y, deco.moving || -1); g.fillStyle = ok ? 'rgba(108,199,168,0.45)' : 'rgba(232,93,117,0.45)'; g.fillRect(deco.hover.x * T, deco.hover.y * T, d.w * T, d.h * T); }
-  }
-
   // ---------- taps on the world ----------
   function toWorld(e){ const k = dpr(); return [(e.clientX * k) / cam.s + cam.x, (e.clientY * k) / cam.s + cam.y]; }
   function onTap(e){
@@ -330,7 +292,7 @@
     if (Sc.active()) return;
     if (!ready) return;
     const [wx, wy] = toWorld(e);
-    if (view === 'house' && deco) return decoTap(wx, wy);
+    if (view === 'house' && deco) return BH.tap(wx, wy); // house
     if (PP.decoTap(wx, wy)) return;
     if (window.ZooStory && window.ZooStory.tap(wx, wy, view)) return;
     if (window.ZooFirst && !away && ZooFirst.tap(wx, wy, view)) return; // first day
@@ -346,20 +308,22 @@
       const D = A.YARD.door, tx = Math.floor(wx / T), ty = Math.floor(wy / T);
       if (tx >= D.x - 1 && tx <= D.x + 1 && ty >= D.y - 2 && ty <= D.y) return walkTo((D.x + 0.5) * T, (D.y + 0.5) * T, () => go('house'));
     } else if (view === 'house'){
-      const R = Z.ROOM, tx = Math.floor(wx / T), ty = Math.floor(wy / T);
-      if (ty >= R.h - 1 && (tx === R.w / 2 - 1 || tx === R.w / 2)) return walkTo((R.w / 2) * T, (R.h - 0.4) * T, () => go('yard'));
+      const E = BH.exit(), tx = Math.floor(wx / T), ty = Math.floor(wy / T); // house: the front door may be in any room
+      if (ty >= E.y - 1 && ty <= E.y + 1 && (tx === E.x || tx === E.x + 1)) return walkTo((E.x + 1) * T, (E.y - 0.4) * T, () => go('yard'));
     }
     if (window.ZooThingsUI && window.ZooThingsUI.tap(wx, wy, Math.floor(wx / T), Math.floor(wy / T), me)) return; // things: the kitchen, the vet corner, the keeper
     walkTo(wx, wy);
   }
-  world.addEventListener('pointerup', onTap);
-  world.addEventListener('pointermove', e => { if (view !== 'house') PP.hover(...toWorld(e)); if (deco && view === 'house'){ const [wx, wy] = toWorld(e), d = pickDef(); if (d) deco.hover = { d, x: Math.floor(wx / T), y: Math.floor(wy / T) }; } });
+  world.addEventListener('pointerdown', e => { if (ready && !Sc.active()) BH.down(...toWorld(e), e); }); // house: dragging
+  world.addEventListener('pointerup', e => { if (!BH.up(...toWorld(e), e)) onTap(e); });
+  world.addEventListener('pointercancel', () => BH.drop());
+  world.addEventListener('pointermove', e => { if (view !== 'house') PP.hover(...toWorld(e)); else BH.move(...toWorld(e), e, cam); });
   sceneCv.addEventListener('pointerup', e => { M.unlock(); Sc.tapAt(e.clientX, e.clientY); });
   addEventListener('keydown', e => { if (Sc.active() && (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape')){ e.preventDefault(); if (e.key === 'Escape') Sc.skip(); else Sc.next(); } else if (e.key === 'Escape') closePanel(); });
 
   function go(where){
     const from = view; view = where; me.path = []; me.after = null; if (where !== 'house') endDeco();
-    if (where === 'house'){ me.x = (Z.ROOM.w / 2) * T; me.y = (Z.ROOM.h - 0.5) * T; me.dir = 'up'; }
+    if (where === 'house'){ const E = BH.exit(); me.x = (E.x + 1) * T; me.y = (E.y - 0.5) * T; me.dir = 'up'; BH.enter(); }
     else if (where === 'yard'){ const D = A.YARD.door; me.x = (D.x + 0.5) * T; me.y = (D.y + 0.7) * T; me.dir = 'down'; endDeco(); }
     if (LVW) LVW.enter(); // living: whoever sleeps is in bed already
     $('#placeLabel').textContent = where === 'house' ? 'Decorate' : 'Go inside';
@@ -369,40 +333,8 @@
   $('#placeBtn').addEventListener('click', () => { M.unlock(); if (PP.placeBtn()) return; if (view === 'yard') go('house'); else if (deco) endDeco(); else startDeco(); });
 
   // ---------- decorating ----------
-  function pickDef(){ if (!deco || !deco.pick) return null; if (deco.moving){ const p = S.decor.placed.find(q => q.uid === deco.moving); return p && Z.BY_DECOR[p.item]; } return Z.BY_DECOR[deco.pick]; }
-  function startDeco(){ deco = { pick: null, moving: null, hover: null }; closePanel(); tray(); $('#placeBtn').classList.add('on'); if (!(window.ZooFirst && ZooFirst.on() && !S.story.arc)) toast('Pick something below, then tap where it goes. Tap a placed thing to move it or put it away.'); }
-  function endDeco(){ if (!deco) return; deco = null; $('#tray').hidden = true; $('#placeBtn').classList.remove('on'); $('#toast').classList.remove('on'); }
-  function tray(){
-    const t = $('#tray'); t.hidden = false; t.innerHTML = '';
-    const counts = {};
-    for (const [id, n] of Object.entries(S.decor.owned)) counts[id] = n - S.decor.placed.filter(p => p.item === id).length;
-    const items = Object.entries(counts).filter(([, n]) => n > 0);
-    if (!items.length){ const h = document.createElement('div'); h.className = 'hint'; h.textContent = 'Everything you own is out. The shop has more.'; t.appendChild(h); }
-    for (const [id, n] of items){
-      const d = Z.BY_DECOR[id], b = document.createElement('button'); b.type = 'button'; b.className = 'item' + (deco.pick === id && !deco.moving ? ' on' : '');
-      const c = A.decor(id, d.w, d.h), cc = document.createElement('canvas'); cc.width = c.width; cc.height = c.height; cc.getContext('2d').drawImage(c, 0, 0);
-      b.append(cc, document.createTextNode(d.name + (n > 1 ? ' \u00D7' + n : '')));
-      b.addEventListener('click', () => { deco.pick = id; deco.moving = null; tray(); });
-      t.appendChild(b);
-    }
-    for (const kind of ['wall', 'floor']){
-      const list = kind === 'wall' ? S.decor.walls : S.decor.floors; if (list.length < 2) continue;
-      for (const id of list){ const b = document.createElement('button'); b.type = 'button'; b.className = 'item' + (S.decor[kind] === id ? ' on' : ''); const c = kind === 'wall' ? A.wallTile(id) : A.floorTile(id, 0, 0), cc = document.createElement('canvas'); cc.width = cc.height = 16; cc.getContext('2d').drawImage(c, 0, 0); b.append(cc, document.createTextNode((kind === 'wall' ? Z.WALLS : Z.FLOORS).find(x => x.id === id).name)); b.addEventListener('click', async () => { await act({ type: kind, id }, true); tray(); }); t.appendChild(b); }
-    }
-    const done = document.createElement('button'); done.type = 'button'; done.className = 'item done'; done.textContent = 'Done'; done.addEventListener('click', endDeco); t.appendChild(done);
-  }
-  async function decoTap(wx, wy){
-    const x = Math.floor(wx / T), y = Math.floor(wy / T);
-    if (deco.moving){ const uid = deco.moving; const r = await act({ type: 'shift', uid, x, y }, true); if (r){ M.sfx('place'); deco.moving = null; deco.pick = null; tray(); } return; }
-    if (deco.pick){ const r = await act({ type: 'place', item: deco.pick, x, y }, true); if (r){ M.sfx('place'); deco.pick = null; tray(); } return; }
-    // a placed thing: move it or put it away
-    const p = S.decor.placed.slice().reverse().find(q => { const d = Z.BY_DECOR[q.item]; return x >= q.x && x < q.x + d.w && y >= q.y && y < q.y + d.h; });
-    if (!p) return;
-    const d = Z.BY_DECOR[p.item];
-    sheet(`<div class="head"><h2>${esc(d.name)}</h2><button class="x" data-close>&times;</button></div><div class="chips"><button class="btn primary" id="mv">Move it</button><button class="btn" id="st">Put it away</button></div>`);
-    $('#mv').onclick = () => { closePanel(); deco.moving = p.uid; deco.pick = p.item; toast('Tap where it should go.'); };
-    $('#st').onclick = async () => { closePanel(); await act({ type: 'stow', uid: p.uid }, true); tray(); };
-  }
+  function startDeco(mode){ closePanel(); deco = BH.start(mode); $('#placeBtn').classList.add('on'); } // house: zoo/build.js
+  function endDeco(){ if (!deco) return; deco = null; BH.end(); $('#placeBtn').classList.remove('on'); $('#toast').classList.remove('on'); }
 
   // ---------- panels ----------
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -512,13 +444,13 @@
     shop(again, tab){
       tab = tab || PANELS.shop.tab || 'decor'; PANELS.shop.tab = tab;
       const owned = id => (S.decor.owned[id] || 0);
-      const items = tab === 'decor' ? Z.DECOR.filter(d => d.price > 0 || !owned(d.id)) : tab === 'wall' ? Z.WALLS : Z.FLOORS;
-      const has = it => tab === 'wall' ? S.decor.walls.includes(it.id) : tab === 'floor' ? S.decor.floors.includes(it.id) : false;
+      const items = tab === 'decor' ? Z.DECOR.filter(d => d.price > 0 || !d.free && !owned(d.id)) : tab === 'wall' ? Z.WALLS : Z.FLOORS;
+      const has = it => tab === 'wall' ? it.tint && !it.price || S.decor.walls.includes(it.id) : tab === 'floor' ? it.tint && !it.price || S.decor.floors.includes(it.id) : false;
       sheet(`<div class="head"><h2>The shop</h2><span class="hearts"><span class="heart">&#10084;</span> ${S.hearts}</span><button class="x" data-close>&times;</button></div>
         <div class="tabs"><button data-tab="decor" class="${tab === 'decor' ? 'on' : ''}">Things</button><button data-tab="wall" class="${tab === 'wall' ? 'on' : ''}">Wallpaper</button><button data-tab="floor" class="${tab === 'floor' ? 'on' : ''}">Floors</button></div>
         <div class="grid">${items.map(it => `<div class="card"><span data-d="${it.id}"></span><b>${esc(it.name)}</b>${tab === 'decor' && owned(it.id) ? `<span class="muted">You have ${owned(it.id)}</span>` : ''}${has(it) ? '<span class="mood">Yours</span>' : `<button class="btn ${S.hearts >= it.price ? 'primary' : ''}" data-buy="${it.id}" ${S.hearts >= it.price ? '' : 'disabled'}>&#10084; ${it.price}</button>`}</div>`).join('')}</div>
         <p class="muted">Earn hearts by caring for the animals, opening the daily gift and finishing chapters. Clothes, bows and baking things are in the cupboard.</p>`, 'shop');
-      document.querySelectorAll('[data-d]').forEach(s => { const id = s.dataset.d, c = document.createElement('canvas'); let src; if (tab === 'decor'){ const d = Z.BY_DECOR[id]; src = A.decor(id, d.w, d.h); } else { src = document.createElement('canvas'); src.width = src.height = 32; const x = src.getContext('2d'); for (let i = 0; i < 4; i++) x.drawImage(tab === 'wall' ? A.wallTile(id) : A.floorTile(id, i % 2, i >> 1), (i % 2) * 16, (i >> 1) * 16); } c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); s.replaceWith(c); });
+      document.querySelectorAll('[data-d]').forEach(s => { const id = s.dataset.d; s.replaceWith(tab === 'decor' ? ZooBuildArt.icon(id, 84) : ZooBuildArt.swatch(tab, { p: id, c: items.find(it => it.id === id).tint }, 72)); }); // house
       document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => PANELS.shop(false, b.dataset.tab));
       document.querySelectorAll('[data-buy]').forEach(b => b.onclick = async () => { if (await act({ type: 'buy', item: b.dataset.buy }, true)){ M.sfx('coin'); toast(tab === 'decor' ? 'Bought! Go inside and tap Decorate to put it out.' : 'Bought! Choose it while decorating.'); } });
     },
@@ -554,6 +486,8 @@
       }
     },
   };
+  // house (zoo/build.js, build-plan.js, build-out.js)
+  BH.attach({ state: () => S, view: () => view, me, pets, act, api, busy: () => busy, away: () => !!away, shot: () => shot, open: () => open, sheet: (h, n) => sheet(h, n), closePanel, toast, esc, dpr, startDeco, endDeco, go, now: () => serverNow(), keeper: () => keeper });
   // living (zoo/living-view.js): what the animals do with themselves
   LVW = window.ZooLivingView ? window.ZooLivingView.make({ T, pets, me, PANELS, state: () => S, view: () => view, open: () => open, t: () => last / 1000, now: () => serverNow(), cam: () => lowCam || ({ x: cam.x, y: cam.y, w: world.width / cam.s, h: world.height / cam.s }),
     walkable, randomSpot, walkTo, go, act, toast, sheet, close: closePanel, showPet: id => showPet(id), pic, bar, esc, sfx: k => M.sfx(k) }) : null;

@@ -45,7 +45,7 @@
   // ---------- pictures ----------
   function picture(kind, item, size){
     const c = document.createElement('canvas'); let src;
-    if (kind === 'decor' && Z.BY_DECOR[item]){ const d = Z.BY_DECOR[item]; src = A.decor(item, d.w, d.h); }
+    if (kind === 'decor' && Z.BY_DECOR[item]){ const q = root.ZooBuildArt.icon(item, size); q.classList.add('gift-pic'); return q; } // house
     else if (kind === 'outdoor' && Z.thing(kind, item)) { src = root.ZooThings.picture(item); if (src && src.lw) src = root.ZooCrisp.copy(src, 3); }
     else if (kind === 'food' && root.ZooMini && ZooMini.kit) src = ZooMini.kit.food(item);
     else if (kind === 'parcel'){ c.width = c.height = 16; const g = c.getContext('2d'); px(g, '#4a2f45', 1, 4, 14, 11); px(g, '#f2c48d', 2, 5, 12, 9); px(g, '#dca86c', 2, 12, 12, 2); px(g, '#ff7aa2', 7, 5, 2, 9); px(g, '#ff7aa2', 2, 8, 12, 1); px(g, '#d9567f', 4, 2, 3, 3); px(g, '#d9567f', 9, 2, 3, 3); px(g, '#ff9fbd', 5, 3, 1, 1); px(g, '#ff9fbd', 10, 3, 1, 1); px(g, '#d9567f', 7, 4, 2, 2); }

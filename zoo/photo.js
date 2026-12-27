@@ -68,7 +68,7 @@
   };
 
   // ---------- the camera ----------
-  const PP = root.ZooPlacesPage, bounds = () => { const m = H.view() === 'house' ? Z.ROOM : PP.dims(H.view()); return [Math.max(0, m.w * T - W), Math.max(0, m.h * T - Hh)]; };
+  const PP = root.ZooPlacesPage, bounds = () => { const m = H.view() === 'house' ? root.ZooBuild.dims() : PP.dims(H.view()); return [Math.max(0, m.w * T - W), Math.max(0, m.h * T - Hh)]; };
   function aim(x, y){ const [bx, by] = bounds(); cam.x = clamp(Math.round(x), 0, bx); cam.y = clamp(Math.round(y), 0, by); }
   // what the camera sees now, as the page would send it
   function frameUp(){
