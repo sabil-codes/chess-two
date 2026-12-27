@@ -427,7 +427,7 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
   }
   // the grid for a picture of so many screen dots: about 64 for a small one, up to 112 for a large one, always whole dots
   D.gridOf = function (px, size){ const css = size || px / dpr(), want = css < 110 ? 64 : css < 200 ? 88 : 112, k = Math.max(1, Math.round(px / want)); return [Math.max(16, Math.floor(px / k / 2) * 2), k]; };
-  const stageOf = s => s === 1 || s === 2 ? s : 0, sizeOf = (size, o) => o.grid ? [cl(Math.round(o.grid), 12, 160), 1] : D.gridOf(cl(Math.round(o.px || size * dpr()), 16, 1200), o.px ? 0 : size), poseOf = o => o.pose === 'portrait' || !o.pose ? 'front' : o.pose;
+  const stageOf = s => s === 1 || s === 2 ? s : 0, sizeOf = (size, o) => o.grid ? [cl(Math.round(o.grid), 12, 160), 1] : D.gridOf(cl(Math.round(Math.abs(o.px) || size * dpr()), 16, 1200), o.px ? 0 : size), poseOf = o => o.pose === 'portrait' || !o.pose ? 'front' : o.pose;
   function keyOf(genes, stage, o, size = 0){ const st = stageOf(stage), pose = poseOf(o); return [lookOf(genes), st === 2 ? genes.build || '' : '', st, sizeOf(size, o).join('x'), o.mood || 'happy', pose, pose === 'side' || genes.morph ? (o.frame || 0) % 8 : 0, o.wilt ? 1 : 0, o.blink ? 1 : 0, o.breath ? 1 : 0, o.layer || '', o.plain ? 1 : 0, o.mud ? 1 : 0].join('~'); }
   D.canvas = function (genes, stage, size, o = {}){
     const st = stageOf(stage), [N, k] = sizeOf(size, o), px = N * k, pose = poseOf(o), key = keyOf(genes, stage, o, size);

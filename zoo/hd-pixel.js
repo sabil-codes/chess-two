@@ -5,10 +5,14 @@
 (function (root){
   'use strict';
   const pens = new Map(), colours = new Map(), KEYS = ['hi', 'lit', 'base', 'shade'];
-  function pen(N){ let s = pens.get(N); if (!s){ const c = document.createElement('canvas'); c.width = c.height = N; s = c.getContext('2d', { willReadFrequently: true }); if (pens.size > 12) pens.clear(); pens.set(N, s); } return s; }
-  function rgba(c){ // '#rrggbb', 'hsla(...)' and so on as [r, g, b, a]
-    let v = colours.get(c); if (v) return v; const s = pen(8); s.fillStyle = '#000'; s.fillStyle = c; const f = s.fillStyle, m = /^#/.test(f) ? null : f.match(/[\d.]+/g).map(Number);
-    v = m ? [m[0], m[1], m[2], m[3] == null ? 1 : m[3]] : [parseInt(f.slice(1, 3), 16), parseInt(f.slice(3, 5), 16), parseInt(f.slice(5, 7), 16), 1]; if (colours.size > 4000) colours.clear(); colours.set(c, v); return v;
+  function pen(N){ let s = pens.get(N); if (!s || s.isContextLost && s.isContextLost()){ const c = document.createElement('canvas'); c.width = c.height = N; s = c.getContext('2d', { willReadFrequently: true }); if (pens.size > 12) pens.clear(); pens.set(N, s); } return s; }
+  // '#rrggbb', 'hsl(...)', 'hsla(...)', 'rgba(...)' as [r, g, b, a].
+  function rgba(c){
+    let v = colours.get(c); if (v) return v; const n = (c.match(/-?[\d.]+/g) || []).map(Number);
+    if (c[0] === '#'){ const x = c.length < 6 ? c.replace(/[0-9a-f]/gi, '$&$&') : c; v = [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16)); v.push(1); }
+    else if (c.startsWith('hsl')){ const h = ((n[0] % 360) + 360) % 360, q = n[1] / 100, l = n[2] / 100, a = q * Math.min(l, 1 - l), f = k => { const z = (k + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(z - 3, 9 - z, 1)))); }; v = [f(0), f(8), f(4), n[3] == null ? 1 : n[3]]; }
+    else v = [n[0], n[1], n[2], n[3] == null ? 1 : n[3]];
+    if (colours.size > 4000) colours.clear(); colours.set(c, v); return v;
   }
   const pack = (r, g, b) => (r << 16 | g << 8 | b) + 1; // 0 is an empty dot
 
