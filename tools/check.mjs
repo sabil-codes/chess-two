@@ -21,6 +21,7 @@
 //      and the house of the side game (tools/zoo/check-house.mjs), by touch and at four sizes
 //      and the weekly boss (bossCheck), offline play (offlineCheck), low graphics (liteCheck), Deep Fried Chess (deepFriedCheck) and the study pages (studyCheck), which only warn
 //      and the zoo's word games (zooWordsCheck), which only warns
+//      and the zoo's little puzzles and six animal games (tools/zoo/check-puzzles.mjs), played by touch, which only warns
 //   4. any test files in engine/ (engine/*.test.js) pass under node --test
 // Exit code 0 = all good, 1 = something failed (details printed).
 
@@ -1062,6 +1063,7 @@ if (!failed) {
     setTimeout(() => { fail('chess-two', `the browser checks were still running after ${MAX} minutes, so they were stopped`); chrome.proc.kill(); process.exit(1); }, MAX * 60000).unref();
     if (games.includes('chess-two')) await trophiesCheck(chrome); // duet-b: warns only
     if (games.includes('chess-two')) await (await import('./zoo/check-world.mjs')).zooWorldCheck({ chrome, cdp }).catch(e => console.log('WARN zoo world: ' + e.message)); // zoo world: warns only
+    if (games.includes('chess-two')) await (await import('./zoo/check-puzzles.mjs')).puzzlesCheck({ chrome, cdp }).catch(e => console.log('WARN zoo puzzles: ' + e.message)); // little puzzles and the animal games: warns only
     if (games.includes('chess-two')) await (await import('./zoo/check-house.mjs')).houseCheck(chrome, { ROOT, cdp, fail }); // house
     try { for (const g of games) await runtimeCheck(g, chrome); if (games.includes('chess-two')){ await introCheck(chrome); await view3dCheck(chrome); await v4Check(chrome); await siteCheck(chrome); await bossCheck(chrome); await offlineCheck(chrome); await liteCheck(chrome); await deepFriedCheck(chrome); await studyCheck(chrome); await zooAnimalsCheck(chrome); await zooWordsCheck(chrome); } }
     finally { chrome.proc.kill(); setTimeout(() => rmSync(chrome.prof, { recursive: true, force: true }), 500); }

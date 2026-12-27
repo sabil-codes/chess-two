@@ -26,7 +26,7 @@
       cw = Math.floor(Math.min(50, (areaW - gap * (cols - 1)) / cols, (areaH - gap * (rows - 1)) / rows));
       const gw = cols * cw + (cols - 1) * gap, gh = rows * cw + (rows - 1) * gap, x0 = Math.round(wide ? W - 12 - (areaW + gw) / 2 : (W - gw) / 2), y0 = Math.round(wide ? top + 4 + (areaH - gh) / 2 : H - gh - Math.max(14, (H - top) * 0.05));
       cards.forEach(c => { c.x = x0 + (c.i % cols) * (cw + gap); c.y = y0 + Math.floor(c.i / cols) * (cw + gap); c.ax = c.x; c.ay = c.y; }); tx = x0 + gw / 2; ty = y0 + gh / 2;
-      const roomH = wide ? H - top : y0 - top; s = Math.max(1, Math.min(3, Math.floor((roomH - 24) / 34 * 2) / 2));
+      const roomH = wide ? H - top : y0 - top; s = Math.max(1, Math.min(3, Math.floor((roomH - 24) / 34)));
       bx = Math.round(wide ? Math.max(24 * s, (W - areaW) / 2 - 4) : W / 2); by = Math.round(wide ? top + roomH * 0.72 : y0 - 16);
       back = api.layer(g => {
         const fy = wide ? by - 4 : by - 6;
@@ -105,7 +105,7 @@
         const t = api.t; api.lay(g, back);
         const has = id => given.includes(id), pale = poorly && given.length < 4, w = 32 * s;
         if (has('lamp')){ g.globalAlpha = 0.18; disc(g, '#fff3b0', bx + 20 * s, by - 24 * s, 13 * s); g.globalAlpha = 1; put(g, 'lamp', bx + 21 * s, by - 8 * s, 9 * s, true); }
-        if (mate) api.animal(g, mate, Math.max(18, bx - 28 * s), by + 6, { s: Math.max(1, Math.min(2, s * 0.6)), frame: happy > 0.6 ? 2 : undefined, hop: happy > 0.6 ? Math.abs(Math.sin(t * 8)) * 3 : 0 });
+        if (mate) api.animal(g, mate, Math.max(18, bx - 28 * s), by + 6, { s: s > 2 ? 2 : 1, frame: happy > 0.6 ? 2 : undefined, hop: happy > 0.6 ? Math.abs(Math.sin(t * 8)) * 3 : 0 });
         api.animal(g, pet, bx, by - s - api.lift(pet, 8) * s, { s, shadow: false, sq: sq > 0 ? Math.sin(sq / 0.25 * 3.14) * 0.05 : 0, frame: happy > 0 || (pale && t % 3 < 1.2) ? 2 : undefined, hop: api.over ? Math.abs(Math.sin(t * 7)) * 5 : 0, turn: act && act.id === 'stroke' && happy > 0 ? Math.sin(t * 4) * 0.03 : 0 });
         if (act && act.spots) for (const q of act.spots){ const [x, y] = spot(q.p); if (q.done) put(g, 'plaster', x, y, 7 * Math.max(1.4, s) * (1 + Math.max(0, 0.25 - (act.t - q.t)) * 2)); else { const z = api.calm ? 1 : 1 + Math.sin(t * 5) * 0.12; put(g, sore(), x, y, Math.max(9, 3.6 * s) * z); } }
         if (has('leaf')) put(g, 'leaf', bx + 9 * s, by - 26 * s, 6 * s);

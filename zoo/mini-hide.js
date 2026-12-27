@@ -68,7 +68,7 @@
           if (i === peeker && j >= 0 && state === 'seek' && peek > 0 && !got.includes(j)){ const len = 1.3 - round * 0.2, q = Math.sin(Math.min(1, (len - peek) / len) * 3.14), a = who[j]; api.animal(g, a, s.x + (i % 2 ? 7 : -7), s.y - 5 - q * (21 - round * 3) - q * Math.min(5, api.lift(a, 8)), { s: 1, shadow: false, frame: 0 }); if (q > 0.3) eyes.push([s.x + (i % 2 ? 7 : -7), s.y - 24 - q * (14 - round * 3)]); }
           g.globalAlpha = 0.16; disc(g, '#000', s.x, s.y, 23, 4); g.globalAlpha = 1; put(g, s.kind, s.x + w, s.y + 1, TW, true);
           if (seen.includes(i)) px(g, '#ffffff', s.x - 3, s.y + 3, 6, 0.5);
-          if (j >= 0 && got.includes(j) && state === 'seek') api.animal(g, who[j], s.x, s.y + 6, { s: 1.4, hop: Math.abs(Math.sin(t * 8)) * 6, frame: 2 });
+          if (j >= 0 && got.includes(j) && state === 'seek') api.animal(g, who[j], s.x, s.y + 6, { s: ps, hop: Math.abs(Math.sin(t * 8)) * 6, frame: 2 });
           if (i === sel && state === 'seek'){ g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.strokeRect(s.x - 26, s.y - 46, 52, 50); }
         });
         if (state === 'found') at.forEach((a, j) => { const s = spots[a], q = Math.min(1, k * 3), x = Math.max(34, Math.min(api.W - 34, s.x)); api.animal(g, who[j], x, Math.min(api.H - 4, s.y + 8 * q), { s: ps, hop: 26 * Math.sin(q * 3.14) + (q >= 1 ? Math.abs(Math.sin(t * 8 + j)) * 7 : 0), frame: q >= 1 ? 2 : 0 }); });

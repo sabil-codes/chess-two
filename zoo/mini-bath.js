@@ -12,7 +12,7 @@
   const suds = r => { r = Math.max(1, Math.round(r * 2) / 2); return spr('suds:' + r, r * 2 + 2, r * 2 + 2, g => { disc(g, '#b9d3e4', r + 1, r + 1.5, r); disc(g, '#ffffff', r + 1, r + 0.8, r - 0.2); disc(g, '#e3f1fa', r + 1.6, r + 1.8, r * 0.5); px(g, '#ffffff', r * 0.6 + 0.5, r * 0.6 + 0.5, 1, 1); }); };
   function make(api){
     const { rng, pet } = api, MUD = 9, POP = 16; api.gap = 2;
-    let back = null, front = null, s = 4, cx = 0, feet = 0, water = 0, left = 0, topY = 0, stage = 'scrub', mud = [], foam = [], bubbles = [], chain = [], popped = 0, hand = null, happy = 0, wiggle = 0, shake = 0, tint = 'plain', dry = 0, fluff = 0, toys = [], streams = [], quiet = 0, wave = 0, tickled = 0;
+    let back = null, front = null, s = 4, cx = 0, feet = 0, water = 0, left = 0, topY = 0, stage = 'scrub', mud = [], foam = [], bubbles = [], chain = [], popped = 0, hand = null, happy = 0, wiggle = 0, shake = 0, tint = 'plain', dry = 0, fluff = 0, toys = [], streams = [], quiet = 0, wave = 0, tickled = 0, puffed = 0;
     const twist = api.twist([['race', 2, 'Extra bubbly!'], ['big', 4, 'Giant bubbles!'], ['spin', 6, 'Whirlpool!']]);
     // mud sits on the animal itself: points picked from its own picture, spread out, above the water
     const data = api.mask(pet), WL = 25 + Math.min(4, api.lift(pet, 9)); // WL: the picture's row where the water starts (a low-headed animal sits higher)
@@ -30,7 +30,7 @@
     }
     function resize(){
       const W = api.W, H = api.H, tall = H - api.top, was = foam.map(f => [(f.x - left) / s, (f.y - topY) / s]);
-      s = Math.max(2, Math.min(7, Math.floor(Math.min((W - 40) / 30, (tall - 66) / 30) * 2) / 2));
+      s = Math.max(2, Math.min(7, Math.floor(Math.min((W - 40) / 30, (tall - 66) / 30))));
       cx = Math.round(W / 2); water = Math.min(H - 62, Math.round(api.top + (tall - 34 * s - 62) * 0.62 + 6 + WL * s + 3 * s)); topY = water - WL * s; left = cx - 16 * s; feet = topY + 31 * s;
       foam.forEach((f, i) => { f.x = left + was[i][0] * s; f.y = topY + was[i][1] * s; });
       const half = Math.min(W / 2 - 8, 21 * s);
@@ -88,7 +88,7 @@
       const moved = hand && hand.on ? Math.hypot(x - hand.x, y - hand.y) : 6; if (moved < 0.5) return;
       if (stage === 'scrub') scrub(x, y, moved);
       else if (stage === 'pop'){ for (const b of bubbles.slice()) if (!b.gone && !(b.wait > 0) && !(b.safe > 0) && Math.hypot(b.x - x, b.y - y) <= b.r + 7) pop(b); }
-      else if (stage === 'dry' && Math.abs(x - cx) < 17 * s && y > topY - 10 && y < water + 14){ dry += Math.min(moved, 16) / (300 + s * 40); wiggle = 0.25; api.sfx('step', 0.12); if (Math.random() < 0.12) api.burst(x, y, 'drop', 1); if (Math.floor(dry * 4) > fluff){ fluff++; api.good(x, y - 10, ['Fluffy...', 'Fluffier...', 'So fluffy!'][fluff - 1]); happy = 1; } api.progress(0.85 + Math.min(1, dry) * 0.15); if (dry >= 1){ stage = 'done'; shake = 0.4; api.hint('Squeaky clean!'); api.burst(cx, topY + 12 * s, 'heart', 14); api.burst(cx, topY + 8 * s, 'spark', 16); api.giggle(); api.finish('Squeaky clean!'); } }
+      else if (stage === 'dry' && Math.abs(x - cx) < 17 * s && y > topY - 10 && y < water + 14){ dry += Math.min(moved, 16) / (300 + s * 40); wiggle = 0.25; api.sfx('step', 0.12); if (Math.random() < 0.12) api.burst(x, y, 'drop', 1); if (Math.floor(dry * 4) > fluff){ fluff++; puffed = 0.3; api.good(x, y - 10, ['Fluffy...', 'Fluffier...', 'So fluffy!'][fluff - 1]); happy = 1; } api.progress(0.85 + Math.min(1, dry) * 0.15); if (dry >= 1){ stage = 'done'; shake = 0.4; api.hint('Squeaky clean!'); api.burst(cx, topY + 12 * s, 'heart', 14); api.burst(cx, topY + 8 * s, 'spark', 16); api.giggle(); api.finish('Squeaky clean!'); } }
     }
     function tap(x, y){ // a toy in the water squeaks, a bomb drops in
       if (stage === 'bomb'){ const b = bombAt.find(q => Math.hypot(q.x - x, q.y - y) < 16); if (b){ tint = b.id; api.sfx('splash'); for (const d of [-1, 0, 1]) api.burst(cx + d * 20, water, 'spark', 8); api.good(cx, water - 20, 'Fizzzz!'); wave = 1.2; next(); return true; } }
@@ -107,7 +107,7 @@
       move(x, y, id, type){ if (hand && hand.on) rub(x, y); if (hand && hand.on || type === 'mouse') hand = { x, y, on: !!(hand && hand.on) }; },
       up(x, y, id, type){ hand = type === 'mouse' ? { x, y, on: false } : null; },
       update(dt){
-        happy = Math.max(0, happy - dt); wiggle = Math.max(0, wiggle - dt); shake = Math.max(0, shake - dt); wave = Math.max(0, wave - dt);
+        happy = Math.max(0, happy - dt); wiggle = Math.max(0, wiggle - dt); shake = Math.max(0, shake - dt); wave = Math.max(0, wave - dt); puffed = Math.max(0, puffed - dt);
         for (const f of foam){ f.t += dt; if (f.off){ f.vy += 160 * dt; f.y += f.vy * dt; f.x += f.vx * dt; } }
         foam = foam.filter(f => f.y < water + 2);
         if (stage === 'rinse' && hand && hand.on){
@@ -126,9 +126,9 @@
       draw(g){
         const t = api.t, W = api.W, w = WATER[tint], half = Math.min(W / 2 - 8, 21 * s), wet = stage === 'dry' || stage === 'done';
         api.lay(g, back);
-        const turn = shake > 0 ? Math.sin(t * 38) * 0.07 * Math.min(1, shake * 3) : wiggle > 0 ? Math.sin(t * 30) * 0.03 : 0, hop = stage === 'done' ? Math.abs(Math.sin(t * 7)) * 3 : 0, poof = stage === 'dry' || stage === 'done' ? Math.min(1, dry) * 0.06 : 0;
+        const turn = shake > 0 ? Math.sin(t * 38) * 0.07 * Math.min(1, shake * 3) : wiggle > 0 ? Math.sin(t * 30) * 0.03 : 0, hop = stage === 'done' ? Math.abs(Math.sin(t * 7)) * 3 : 0;
         g.save(); g.beginPath(); g.rect(0, 0, W, water + 2); g.clip();
-        api.animal(g, pet, cx, feet + 1 * s, { s: s * (1 + poof), shadow: false, turn: api.calm ? 0 : turn, hop, frame: happy > 0 ? 2 : undefined });
+        api.animal(g, pet, cx, feet + 1 * s, { s, shadow: false, turn: api.calm ? 0 : turn, hop, sq: puffed > 0 ? -Math.sin(puffed / 0.3 * 3.14) * 0.07 : 0, frame: happy > 0 ? 2 : undefined });
         g.restore();
         for (const m of mud){ // brown blots that shrink and fade, in dots as small as the animal's own, so they look stuck on
           if (m.d <= 0) continue; const [x, y] = at(m), z = 0.55 + m.d * 0.45, q = s / 2; g.globalAlpha = 0.45 + m.d * 0.55;
