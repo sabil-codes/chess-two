@@ -32,7 +32,7 @@
 .mini-card .with { font-size: 13px; color: var(--soft); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mini-card .pay { font-size: 13px; font-weight: 700; color: #c2476f; }
 .mini-done { text-align: center; } .mini-done .pic canvas { image-rendering: pixelated; }
-.mini-done .chips { justify-content: center; } .mini-done .won { font-size: 24px; font-weight: 800; }
+.mini-done .chips { justify-content: center; } .mini-done .won { font-size: 24px; font-weight: 800; } .mini-done .best { font-weight: 700; color: #c2476f; margin: 2px 0; }
 .mini-on .livepill, .mini-on #placesBar, .mini-on #hud, .mini-on #dock, .mini-on .mini-open { visibility: hidden; }
 /* the zoo's toast would cover a game's bar at the top */
 .mini-on #toast { top: calc(env(safe-area-inset-top) + 96px); } /* under the bar at the top, clear of the buttons when a round ends */

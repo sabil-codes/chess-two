@@ -270,7 +270,7 @@
       <h3>The games</h3><div class="howgames">${Object.keys(Ho.games).map(id => `<button type="button" data-how="${id}"><canvas width="48" height="32"></canvas>${G.esc(Z.MINI.games[id].name)}</button>`).join('')}</div>
       <div class="chips" style="margin-top:16px"><button class="btn primary" type="button" id="helpTour">${on() ? 'Skip being shown round' : 'Show me round'}</button></div>`);
     p.querySelectorAll('[data-n]').forEach(l => l.prepend(N.tag(l.dataset.n, 30)));
-    p.querySelectorAll('[data-how]').forEach(b => { root.ZooMini.games[b.dataset.how].pic(b.querySelector('canvas').getContext('2d'), root.ZooMini.kit); b.onclick = () => { M.sfx('open'); Ho.show(b.dataset.how); }; });
+    p.querySelectorAll('[data-how]').forEach(b => { root.ZooMini.picture(b.dataset.how, b.querySelector('canvas')); b.onclick = () => { M.sfx('open'); Ho.show(b.dataset.how); }; });
     p.querySelector('#helpTour').onclick = () => { Ho.close(); G.close(); if (on()) return skip(); if (G.view() !== 'yard') G.go('yard'); replay = TOUR.filter(id => { const q = LESSONS.find(l => l.id === id).at(); return typeof q !== 'string' || $(q); }); tickle(); };
   }
   F.on = on; F.help = help; F.now = () => G && S() ? now() : null; F.basket = BASKET; // for tests

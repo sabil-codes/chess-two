@@ -7,6 +7,9 @@
 //   ZooMini.add(id, {name, blurb, tune, pic, make})   a game registers itself; make(api) returns
 //     {update(dt), draw(g), down/move/up(x, y, id), key(code), resize(), restart(), done()}, all but draw optional.
 //     restart: a cutscene came in between, and the game's tune has just begun again.
+// Everything a game draws lies on one grid of half units: the size of the animals' own dots. Pictures of things are in
+// zoo/mini-art.js: kit.art(name), kit.put(g, name, x, y). A game may ask api.twist([[id, after how many rounds, title]]) for something
+// new, call api.good(x, y) for each thing done well (a streak, a rising note, a word now and then) and api.miss() to end the streak.
 // Rewards are decided in zoo/sim.js (the minigames block): this page only says "started" and "finished".
 (function (root){
   'use strict';
@@ -18,27 +21,24 @@
   let H = null, el = null, cv = null, g = null, run = null, raf = 0, W = 195, Hh = 422, k = 2, dpr = 1, chosen = 0;
 
   // ---------- drawing help for the games ----------
-  const px = (g, c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
-  const disc = (g, c, x, y, rx, ry = rx) => { g.fillStyle = c; for (let j = -Math.ceil(ry); j < ry; j++){ const t = (j + 0.5) / ry; if (Math.abs(t) >= 1) continue; const w = Math.round(rx * Math.sqrt(1 - t * t)); if (w > 0) g.fillRect(Math.round(x) - w, Math.round(y) + j, w * 2, 1); } };
-  const tone = (h, s, l) => [A.hsl(h, s, Math.min(96, l + 12)), A.hsl(h, s, l), A.hsl((h + 12) % 360, s, Math.max(4, l - 14))];
-  // a small shaded, outlined picture from ZooArt's pixel buffer
-  function icon(w, h, pal, outline, f){ const b = new A.Buf(w, h); f(b); return A.paint(b, pal, outline); }
+  let U = 0.5; // one dot, in units: half a unit, or the nearest whole number of screen dots to it
+  const snap = v => Math.round(v / U) * U;
+  const px = (g, c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(snap(x), snap(y), snap(w), snap(h)); };
+  const disc = (g, c, x, y, rx, ry = rx) => { g.fillStyle = c; x = snap(x); y = snap(y); for (let j = -Math.ceil(ry / U); j < ry / U; j++){ const t = (j + 0.5) * U / ry; if (Math.abs(t) >= 1) continue; const w = snap(rx * Math.sqrt(1 - t * t)); if (w > 0) g.fillRect(x - w, y + j * U, w * 2, U); } };
   const kept = new Map();
   const keep = (key, f) => { let c = kept.get(key); if (!c){ c = f(); kept.set(key, c); } return c; };
-  // food pictures, 16 x 16, in the order of sim.js FOODS; a food added later gets a filled bowl until it has its own
-  const FOOD = {
-    milk: () => icon(16, 16, { w: tone(45, 60, 92), g: tone(200, 40, 82), c: tone(350, 80, 74) }, '#5b4a5a', b => { b.rect(6, 1, 4, 2, 'c'); b.rect(6, 3, 4, 2, 'g'); b.oval(8, 9.5, 4.4, 5.6, 'w'); b.rect(5, 8, 6, 3, 'c', 1); b.set(6, 6, 'w', 0); }),
-    berries: () => icon(16, 16, { b: tone(262, 55, 52), r: tone(338, 75, 58), l: tone(130, 45, 42) }, '#3a2350', b => { b.oval(5.5, 7, 3.2, 3.2, 'b'); b.oval(10.8, 7.5, 3.2, 3.2, 'r'); b.oval(8, 11.4, 3.2, 3.2, 'b'); b.oval(8.5, 2.8, 3, 1.4, 'l'); b.set(4, 6, 'b', 0); b.set(9, 6, 'r', 0); }),
-    fruit: () => icon(16, 16, { r: tone(2, 78, 58), l: tone(120, 45, 42), s: tone(25, 45, 32) }, '#5a1f2a', b => { b.oval(6.3, 9, 4, 5, 'r'); b.oval(9.8, 9, 4, 5, 'r'); b.rect(8, 2, 1, 3, 's'); b.oval(11, 2.8, 2.4, 1.3, 'l'); b.rect(5, 6, 1, 2, 'r', 0); }),
-    greens: () => icon(16, 16, { g: tone(105, 50, 46), l: tone(85, 60, 66) }, '#27512c', b => { b.oval(5, 7, 4, 4.6, 'g'); b.oval(11, 7, 4, 4.6, 'g'); b.oval(8, 5, 4, 4, 'l'); b.oval(8, 11, 4.4, 3.6, 'g'); b.rect(7, 6, 2, 8, 'l', 0); }),
-    fish: () => icon(16, 16, { f: tone(205, 60, 62), b: tone(200, 50, 86), e: '#241a2a' }, '#264a66', b => { b.tri(10, 8, 15, 3, 15, 13, 'f'); b.oval(7, 8, 6, 3.8, 'f'); b.oval(6, 9.6, 4, 1.8, 'b'); b.set(3, 7, 'e'); b.set(8, 5, 'f', 0); }),
-    bugs: () => icon(16, 16, { b: tone(20, 60, 44), d: tone(20, 45, 26), y: tone(44, 90, 64) }, '#3b2115', b => { b.oval(8, 9.5, 5, 5, 'b'); b.oval(8, 4.6, 2.8, 2.2, 'd'); b.rect(8, 5, 1, 9, 'd', 1); b.set(5, 8, 'y', 0); b.set(11, 8, 'y', 0); b.set(6, 11, 'y', 0); b.set(10, 11, 'y', 0); b.set(5, 1, 'd'); b.set(11, 1, 'd'); }),
-    honey: () => icon(16, 16, { a: tone(40, 92, 58), w: tone(40, 60, 90), l: tone(25, 50, 46) }, '#6b3f17', b => { b.oval(8, 9.5, 5.4, 5.4, 'a'); b.rect(4, 2, 8, 2, 'l'); b.rect(5, 8, 6, 4, 'w', 1); b.rect(7, 9, 2, 2, 'a', 1); }),
-    sock: () => icon(16, 16, { s: tone(265, 45, 74), w: tone(330, 60, 82) }, '#4b3a66', b => { b.rect(6, 1, 5, 9, 's', 1); b.oval(6, 11, 4.6, 3, 's'); b.rect(6, 1, 5, 2, 'w', 0); b.rect(6, 5, 5, 1, 'w', 1); b.rect(6, 8, 5, 1, 'w', 1); }),
-    bowl: () => icon(16, 16, { b: tone(200, 45, 62), f: tone(28, 60, 58) }, '#2f4a5c', b => { b.oval(8, 7, 5, 3, 'f'); b.oval(8, 10.5, 6, 4, 'b'); }),
-  };
-  const food = id => keep('food:' + id, FOOD[id] || FOOD.bowl);
-  Mi.kit = { px, disc, tone, icon, keep, food, esc, wait, calm };
+  // a small picture made once: w x h units, two dots to a unit, drawn by f(g) in units
+  const spr = (key, w, h, f) => keep('spr:' + key, () => { const c = document.createElement('canvas'), u = U; c.width = Math.ceil(w * 2); c.height = Math.ceil(h * 2); c.lw = w; c.lh = h; const g = c.getContext('2d'); g.scale(2, 2); U = 0.5; f(g); U = u; return c; });
+  const art = id => keep('art:' + id, () => { const [n, list] = root.ZooMiniArt.ART[id], c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = n; c.lw = c.lh = n / 2; root.ZooPuzPics.paintList(list, n).forEach((v, i) => { if (v){ g.fillStyle = v; g.fillRect(i % n, Math.floor(i / n), 1, 1); } }); return c; });
+  // a picture (its name, or a canvas) with its middle at x, y, w units wide; foot: with its bottom edge at y
+  const put = (g, what, x, y, w, foot) => { const c = typeof what === 'string' ? art(what) : what, W = w || c.lw, H = W * c.lh / c.lw; g.drawImage(c, snap(x - W / 2), snap(foot ? y - H : y - H / 2), snap(W), snap(H)); };
+  const food = id => art(root.ZooMiniArt.ART[id] ? id : 'bowl'); // a food added later is a filled bowl until it has its own
+  function tuft(g, x, y){ px(g, '#5fa556', x, y - 0.5, 0.5, 3.5); px(g, '#8fd07c', x + 0.5, y + 0.5, 0.5, 2.5); px(g, '#5fa556', x + 1.5, y + 1, 0.5, 2); px(g, '#5fa556', x - 1.5, y + 1, 0.5, 2); }
+  function flower(g, x, y, c){ px(g, '#5fa556', x, y + 1.5, 0.5, 1.5); px(g, c, x - 1.5, y, 3.5, 1.5); px(g, c, x - 0.5, y - 1, 1.5, 3.5); px(g, '#ffd166', x - 0.5, y, 1.5, 1.5); }
+  // a lawn in two greens with tufts and flowers, for the games in the garden
+  function lawn(g, rng, W, H){ for (let y = 0; y < H; y += 16) for (let x = 0; x < W; x += 16) px(g, (x + y) / 16 % 2 ? '#7cc36a' : '#78bd65', x, y, 16, 16); for (let i = 0; i < W * H / 90; i++) px(g, i % 2 ? '#8ad077' : '#6fb35d', rng() * W, rng() * H, 1, 0.5); for (let i = 0; i < W * H / 420; i++) tuft(g, rng() * W, rng() * H); for (let i = 0; i < W * H / 2400; i++) flower(g, rng() * W, rng() * H, ['#ffffff', '#ff9fb5', '#c9a7ff', '#ffe07a'][i % 4]); }
+  const butterfly = (g, x, y, t) => put(g, Math.floor(t * 8) % 2 ? 'butterfly' : 'butterfly2', x, y);
+  Mi.kit = { tuft, flower, lawn, butterfly, px, disc, keep, spr, art, put, food, esc, wait, calm };
 
   // ---------- sparkles over any game ----------
   function burst(x, y, kind = 'spark', n = 8){
@@ -48,15 +48,26 @@
   }
   function drawBits(dt){
     for (const b of run.bits){
-      b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += (b.kind === 'drop' ? 160 : b.kind === 'heart' || b.kind === 'zzz' ? -16 : 30) * dt; b.vx *= 0.98;
+      b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += (b.kind === 'drop' ? 160 : b.kind === 'leaf' ? 60 : b.kind === 'heart' || b.kind === 'zzz' ? -16 : 30) * dt; b.vx *= 0.98;
       g.globalAlpha = Math.max(0, Math.min(1, (1 - b.t / b.life) * 1.6));
-      if (b.kind === 'heart') g.drawImage(A.icon('happy'), Math.round(b.x - 4), Math.round(b.y - 4));
+      if (b.kind === 'heart') put(g, HEART(), b.x, b.y);
       else if (b.kind === 'zzz') g.drawImage(A.icon('zzz'), Math.round(b.x - 4), Math.round(b.y - 4));
-      else if (b.kind === 'drop') px(g, '#a8e0f7', b.x, b.y, 2, 2);
-      else { px(g, b.c, b.x - 1, b.y, 3, 1); px(g, b.c, b.x, b.y - 1, 1, 3); }
+      else if (b.kind === 'drop'){ px(g, '#7fc8ea', b.x - 0.5, b.y, 2, 1.5); px(g, '#dff6ff', b.x, b.y - 0.5, 1, 1.5); }
+      else if (b.kind === 'leaf') px(g, ['#f0a23c', '#e0703c', '#e8c84a', '#8fbf4a'][b.c.charCodeAt(1) % 4], b.x, b.y, 2.5, 1.5);
+      else { px(g, b.c, b.x - 1.5, b.y, 3.5, 0.5); px(g, b.c, b.x, b.y - 1.5, 0.5, 3.5); px(g, b.c, b.x - 0.5, b.y - 0.5, 1.5, 1.5); }
     }
     g.globalAlpha = 1; run.bits = run.bits.filter(b => b.t < b.life);
   }
+  const HEART = () => spr('heart', 8, 7.5, g => { for (const [c, d] of [['#a8325c', 0], ['#ff5d8f', 0.5]]){ px(g, c, 1 + d, d, 2 - d, 1); px(g, c, 5, d, 2 - d, 1); px(g, c, 0.5 + d / 2, 0.5 + d / 2, 3.5 - d / 2, 3); px(g, c, 4, 0.5 + d / 2, 3.5 - d, 3); for (let i = 0; i < 7; i++) px(g, c, 0.5 + d + i * 0.5, 3 + i * 0.5, 7 - d * 2 - i, 1); } px(g, '#ffd0dc', 1.5, 1.5, 1, 1); });
+  // words that rise from where something happened, sharp at any size
+  const PRAISE = ['Nice!', 'Lovely!', 'So good!', 'Wow!', 'Amazing!'], SCALE = ['C4', 'D4', 'E4', 'G4', 'A4', 'C5', 'D5', 'E5'];
+  const big = () => root.ZooSettings && root.ZooSettings.big ? root.ZooSettings.big() : 1;
+  function words(g, text, x, y, size, c = '#4a3540'){ g.font = `800 ${size}px Geist, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = '#fffaf0'; g.lineWidth = size * 0.34; g.strokeText(text, x, y); g.fillStyle = c; g.fillText(text, x, y); }
+  function drawSays(dt){
+    for (const o of run.says){ o.t += dt; const q = o.t / o.life, up = calm() ? 0 : o.banner ? 0 : 12 * (1 - (1 - q) * (1 - q)); g.globalAlpha = Math.max(0, Math.min(1, o.t * 12, (1 - q) * 4)); g.font = `800 ${o.size}px Geist, system-ui, sans-serif`; const half = Math.min(W / 2 - 2, g.measureText(o.text).width / 2 + 4); words(g, o.text, Math.max(half, Math.min(W - half, o.x)), o.y - up, o.size * (calm() ? 1 : 1 + Math.max(0, 0.12 - o.t) * 3), o.c); }
+    g.globalAlpha = 1; run.says = run.says.filter(o => o.t < o.life);
+  }
+  Mi.kit.words = words;
 
   // ---------- what a game gets ----------
   const called = {};
@@ -65,6 +76,17 @@
       px, disc, pet, seed, food, burst, rng: Z.rng(seed), calm: calm(),
       get W(){ return W; }, get H(){ return Hh; }, get t(){ return run ? run.t : 0; }, get over(){ return !!(run && run.over); },
       get top(){ return Math.ceil(el.querySelector('.mini-top').getBoundingClientRect().bottom / k) + 2; }, // first free row under the bar
+      art, put, spr, big: big(), rounds: (H.state().stats || {})['mini:' + run.id] || 0, // how often she has played this one through
+      say(text, x, y, o = {}){ if (!run) return; run.says = run.says.filter(q => Math.abs(q.y - y) > 13 || q.banner); run.says.push({ text, x, y, t: 0, life: o.life || 1.1, size: (o.size || 9) * big(), c: o.c || '#4a3540', banner: o.banner }); },
+      // something done well: a note a step higher each time, and a word every few
+      good(x, y, word){ if (api.gap && run.t - (run.did || 0) > api.gap) run.streak = 0; run.did = run.t; const n = ++run.streak; run.best = Math.max(run.best, n); if (M.note) M.note(SCALE[Math.min(SCALE.length - 1, (n - 1) % 10)], 0.4, 0.07); if (word) api.say(word, x, y, { c: '#c2476f' }); else if (n >= 3 && n % 3 === 0) api.say(n % 6 ? n + ' in a row!' : PRAISE[(n / 6 - 1) % PRAISE.length], x, y, { c: '#c2476f' }); if (n % 5 === 0) api.giggle(); return n; },
+      miss(){ run.streak = 0; }, gap: 0, // gap: a streak also ends after this many seconds
+      get streak(){ return run ? run.streak : 0; }, keep(n){ run.best = Math.max(run.best, n); }, // keep: a streak the game counts itself
+      giggle(who = pet){ const n = performance.now(); if (root.ZooVoice && n - (called.giggle || 0) > 3500){ called.giggle = n; root.ZooVoice.play(who, 'happy'); } },
+      // [id, from which round on, title, needs another animal]. What is different this time: nothing the first time, then each new thing once it opens, then any of them
+      twist(list, y = 0.42){ const n = api.rounds, open = list.filter(q => n >= q[1] && (!q[3] || H.state().animals.some(a => a.alive && a.id !== pet.id))), pick = Mi.force ? list.find(q => q[0] === Mi.force) : open.find(q => q[1] === n) || open[Math.floor(api.rng() * (open.length + 0.5))]; if (!pick) return ''; api.say(pick[2], W / 2, Hh * y, { size: 13, life: 2.4, banner: true, c: '#c2476f' }); return pick[0]; },
+      // another of her animals that drops by, or null when there is nobody else
+      guest(){ const l = H.state().animals.filter(a => a.alive && a.id !== pet.id); return l.length ? l[Math.floor(api.rng() * l.length)] : null; },
       state: () => H.state(), name: pet.name || Z.kindName(pet),
       hint(text){ const h = el.querySelector('#miniHint'); if (h.textContent !== text) h.textContent = text; },
       progress(v){ el.querySelector('#miniBar').style.width = Math.round(Math.max(0, Math.min(1, v)) * 100) + '%'; },
@@ -76,7 +98,7 @@
         const fr = o.frame != null ? o.frame : (t + i * 0.7) % 4 < 0.15 ? 2 : Math.floor(t * 1.6 + i) % 2;
         const im = A.look(a.genes, a.stage, fr, false, Math.min(720, 32 * s * k * dpr)), w = 32 * s;
         if (o.shadow !== false){ g.globalAlpha = 0.16; disc(g, '#000', x, y, 9 * s, 2 * s); g.globalAlpha = 1; }
-        g.save(); g.translate(Math.round(x), Math.round(y - (api.calm ? 0 : o.hop || 0))); if (o.flip) g.scale(-1, 1); if (o.turn && !api.calm) { g.translate(0, -14 * s); g.rotate(o.turn); g.translate(0, 14 * s); }
+        g.save(); g.translate(snap(x), snap(y - (api.calm ? 0 : o.hop || 0))); if (o.flip) g.scale(-1, 1); if (o.sq && !api.calm) g.scale(1 + o.sq, 1 - o.sq); if (o.turn && !api.calm) { g.translate(0, -14 * s); g.rotate(o.turn); g.translate(0, 14 * s); }
         A.put(g, im, -w / 2, -w + (im.hd ? 1.6 * s : s), w); g.restore();
       },
       // for an animal tucked in up to its chin: how many of its own pixels to raise a low-headed one (an otter, a seal), so its
@@ -84,11 +106,12 @@
       lift(a, row){ return keep('top:' + a.id + ':' + a.stage, () => { const d = api.mask(a); let y = 0; while (y < 31){ let n = 0; for (let x = 0; x < 32; x++) if (d[(y * 32 + x) * 4 + 3]) n++; if (n >= 7) break; y++; } return y; }) > row ? kept.get('top:' + a.id + ':' + a.stage) - row : 0; },
       // the dots of a 32 x 32 picture that are the animal (every fourth number is above 0)
       mask: a => root.ZooHD ? root.ZooHD.mask(a.genes, a.stage) : A.animal(a.genes, a.stage, 0, false).getContext('2d').getImageData(0, 0, 32, 32).data,
-      // a picture kept until the window changes size, W x H pixels: for backgrounds
-      layer(f){ const c = document.createElement('canvas'); c.width = W; c.height = Hh; f(c.getContext('2d')); return c; },
+      // a picture kept until the window changes size, as large as the stage: for backgrounds. lay(g, it) puts it down
+      layer(f){ const c = document.createElement('canvas'), g = c.getContext('2d'), u = U; c.width = W * 2; c.height = Hh * 2; c.lw = W; c.lh = Hh; g.scale(2, 2); U = 0.5; f(g); U = u; return c; },
+      lay(g, c){ g.drawImage(c, 0, 0, c.lw, c.lh); },
       // a pointing hand, until the player has touched the game once
-      hand(g, x, y){ if (run.touched) return; const b = Math.sin(run.t * 5) * 2; g.drawImage(keep('hand', HAND), Math.round(x - 3), Math.round(y + b)); },
-      bubble(g, x, y, w, h){ px(g, '#4a3540', x + 1, y - 1, w - 2, h + 2); px(g, '#4a3540', x - 1, y + 1, w + 2, h - 2); px(g, '#fffaf0', x, y, w, h); },
+      hand(g, x, y){ if (run.touched) return; const b = Math.sin(run.t * 5) * 2; g.drawImage(keep('hand', HAND), snap(x - 3), snap(y + b)); },
+      bubble(g, x, y, w, h){ px(g, '#4a3540', x + 1.5, y - 0.5, w - 3, h + 1); px(g, '#4a3540', x + 0.5, y, w - 1, h); px(g, '#4a3540', x, y + 0.5, w, h - 1); px(g, '#4a3540', x - 0.5, y + 1.5, w + 1, h - 3); px(g, '#fffaf0', x + 1.5, y, w - 3, h); px(g, '#fffaf0', x + 0.5, y + 0.5, w - 1, h - 1); px(g, '#fffaf0', x, y + 1.5, w, h - 3); px(g, '#eadfd0', x + 1.5, y + h - 1, w - 3, 1); },
       finish(line){ if (!run.over){ run.over = true; run.line = line || ''; end(run); } },
     };
     return api;
@@ -158,7 +181,7 @@
       <div class="mini-who" role="group" aria-label="Who plays"><button type="button" data-w="0"><span class="any">?</span><span>Anyone</span></button>${pets.map(a => `<button type="button" data-w="${a.id}"><span data-pic="${a.id}"></span><span>${esc(a.name || Z.kindName(a))}</span></button>`).join('')}</div>
       <div class="mini-games">${ready().map(id => { const d = games[id]; return `<button type="button" class="mini-card" data-g="${id}"><span data-gpic="${id}"></span><b>${esc(Z.MINI.games[id].name)}</b><span class="with" data-with="${id}"></span><span class="pay">${Z.miniPays(S, id, now) ? '&#10084; ' + Z.miniPays(S, id, now) : 'just for fun'}</span></button>`; }).join('')}</div>`, 'pick');
     p.querySelectorAll('[data-pic]').forEach(s => s.replaceWith(pic(pets.find(a => a.id === +s.dataset.pic), 48)));
-    p.querySelectorAll('[data-gpic]').forEach(s => { const c = document.createElement('canvas'); c.width = 48; c.height = 32; games[s.dataset.gpic].pic(c.getContext('2d'), Mi.kit); s.replaceWith(c); });
+    p.querySelectorAll('[data-gpic]').forEach(s => { const c = document.createElement('canvas'); Mi.picture(s.dataset.gpic, c); s.replaceWith(c); });
     if (root.ZooPuzzles) root.ZooPuzzles.tabs(p, petId); // puzzles: the second tab, with the word games
     if (root.ZooNeeds) root.ZooNeeds.list(p, pets, 'w', 20);
     const mark = () => { p.querySelectorAll('[data-w]').forEach(b => { const on = +b.dataset.w === chosen; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); p.querySelectorAll('[data-with]').forEach(s => { const a = chosen ? pets.find(x => x.id === chosen) : neediest(s.dataset.with); s.textContent = 'with ' + (a.name || Z.kindName(a)); }); };
@@ -171,6 +194,8 @@
   Mi.close = function (){ if (!Mi.active()) return; if (run) M.stop(); stop(); el.hidden = true; document.body.classList.remove('mini-on'); M.sfx('close'); H.resume(); };
   function stop(){ cancelAnimationFrame(raf); if (run && run.game && run.game.done) run.game.done(); run = null; if (g) g.clearRect(0, 0, cv.width, cv.height); }
 
+  // a game's small picture, 48 x 32 units, on this canvas
+  Mi.picture = (id, c) => { c.width = 96; c.height = 64; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.scale(2, 2); games[id].pic(g, Mi.kit); };
   Mi.kit.hand = () => keep('hand', HAND); Mi.games = games; // first day: for how-to-play (zoo/first-how.js)
   // the page sends one thing at a time (game.js `busy`): wait for the line to be free, then ask
   async function ask(a){ for (let i = 0; i < 40 && H.busy(); i++) await wait(150); return H.act(a, true); }
@@ -186,7 +211,7 @@
     stop(); el.hidden = false; document.body.classList.add('mini-on');
     el.querySelector('#miniSheet').hidden = true;
     const def = games[id]; el.querySelector('#miniName').textContent = Z.MINI.games[id].name;
-    const me = run = { id, def, pet, round: r.round, t: 0, began: performance.now(), over: false, bits: [], touched: false, game: null, last: performance.now(), scene: false };
+    const me = run = { id, def, pet, round: r.round, t: 0, began: performance.now(), over: false, bits: [], says: [], streak: 0, best: 0, touched: false, game: null, last: performance.now(), scene: false };
     size();
     const api = makeApi(H.state().animals.find(a => a.id === pet.id) || pet, r.seed);
     api.progress(0); api.hint(def.blurb);
@@ -204,7 +229,7 @@
       run.t += dt;
       if (run.game.update) run.game.update(dt);
       g.setTransform(k * dpr, 0, 0, k * dpr, 0, 0); g.imageSmoothingEnabled = false; g.globalAlpha = 1;
-      run.game.draw(g); drawBits(dt);
+      U = Math.max(1, Math.round(k * dpr / 2)) / (k * dpr); run.game.draw(g); drawBits(dt); drawSays(dt); U = 0.5;
     }
     raf = requestAnimationFrame(loop);
   }
@@ -219,7 +244,7 @@
     if (run !== me) return;
     const a = H.state().animals.find(x => x.id === me.pet.id) || me.pet, name = esc(a.name || Z.kindName(a)), id = me.id;
     const p = sheet(`<div class="mini-done"><div class="pic"></div><h2>${esc(me.line || 'Well played!')}</h2>
-      ${r ? `<p class="won">${r.hearts ? `<span class="heart">&#10084;</span> +${r.hearts}` : `${name} loved it`}</p><p class="muted">${r.bonus ? `${name} is happier now.` : 'You have today\u2019s hearts from this one. It counts again tomorrow.'}</p>` : '<p class="muted">That round could not be saved, so it paid no hearts.</p>'}
+      ${r ? `<p class="won">${r.hearts ? `<span class="heart">&#10084;</span> +${r.hearts}` : `${name} loved it`}</p>${me.best > 2 ? `<p class="best">Best streak: ${me.best} in a row</p>` : ''}<p class="muted">${r.bonus ? `${name} is happier now.` : 'You have today\u2019s hearts from this one. It counts again tomorrow.'}</p>` : '<p class="muted">That round could not be saved, so it paid no hearts.</p>'}
       <div class="chips"><button class="btn primary" data-again type="button">Play again</button><button class="btn" data-more type="button">Other games</button><button class="btn" data-shut type="button">Done</button></div></div>`, 'end');
     p.querySelector('.pic').appendChild(pic(a, 112));
     if (r) M.sfx('love');

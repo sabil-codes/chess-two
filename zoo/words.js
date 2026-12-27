@@ -120,7 +120,7 @@
     e.stopImmediatePropagation(); // nothing under the stage hears the keys
     if (now.carded() || !now.key) return;
     if ((e.key === 'Enter' || e.key === ' ') && on && !on.matches('.pz-key')) return; // a button that has the focus is pressed
-    const k = /^[a-zA-Z]$/.test(e.key) ? e.key.toLowerCase() : /^(Enter|Backspace|Delete|Arrow\w+| )$/.test(e.key) ? e.key : null;
+    const k = /^[a-zA-Z]$/.test(e.key) ? e.key.toLowerCase() : /^(Enter|Backspace|Delete|Arrow\w+| |[0-9])$/.test(e.key) ? e.key : null;
     if (k){ e.preventDefault(); now.key(k); }
   }, true);
 
