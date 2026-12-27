@@ -1,5 +1,5 @@
 /* The animals' pages (zoo/album.js): the big picture, the ages, the menu of everyone, the book of kinds. */
-canvas.hdpic, canvas.hdlive { image-rendering: auto !important; flex: 0 0 auto; }
+canvas.hdpic, canvas.hdlive { image-rendering: pixelated; flex: 0 0 auto; }
 .alb-stage { position: relative; margin: -18px -18px 0; border-radius: 26px 26px 0 0; overflow: hidden; display: flex; justify-content: center; align-items: flex-end; background: #dff3ff; }
 .alb-back { position: absolute; inset: 0; width: 100%; height: 100%; }
 .alb-stage .hdlive { position: relative; display: block; cursor: pointer; margin-bottom: 4px; }

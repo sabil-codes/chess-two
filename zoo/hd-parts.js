@@ -1,7 +1,6 @@
-// The parts of the high definition animals (zoo/hd.js puts them together): colours, soft shapes, ears, noses, tails, coats,
-// faces and moods. Everything is a smooth shape in a box of 100 by 100, drawn at whatever size the caller asked for.
-// One look for all of them: round forms, a light from the top left, an outline in a deeper shade of the same coat (never
-// black), big glossy eyes set low, a blush. Loaded before hd.js.
+// The parts of the animals up close (zoo/hd.js puts them together): colours, shapes, ears, noses, faces and moods, in a box of
+// 100 by 100 that hd-pixel.js lays on a grid of dots. One look for all of them: round forms in three flat shades, light from
+// above, an outline in a deeper tone of the same coat (never black), big sparkling eyes set low, a blush. Loaded before hd.js.
 (function (root){
   'use strict';
   const H = {}, PI = Math.PI, TAU = PI * 2;
@@ -155,7 +154,7 @@
   // an eye, dot by dot: big and round, dark above and lit from below, with two sparks of light. x0, y0: its corner; w, l: in dots
   function eye(g, x0, y0, w, l, s, m, C, o){
     const ink = C.ink, closed = m.eyes, th = w > 9 ? 2 : 1, c = o.iris, mid = y0 + Math.round(l * 0.56);
-    if (closed === 'shut' || closed === 'arc'){ const up = closed === 'arc' ? -1 : 1, d = Math.max(1, Math.round(w * 0.24)); for (let i = 0; i < w; i++){ const u = Math.abs((i + 0.5) / w * 2 - 1), y = mid + up * Math.round(d * (1 - u * u * u) - d / 2); g.box(x0 + i, y, 1, th, ink); } if (o.lash && up > 0){ const q = s < 0 ? x0 - 1 : x0 + w; g.dot(q, mid + 1, ink); } return; }
+    if (closed === 'shut' || closed === 'arc'){ const up = closed === 'arc' ? -1 : 1, d = Math.max(2, Math.round(w * 0.34)); for (let i = 0; i < w; i++){ const u = Math.abs((i + 0.5) / w * 2 - 1), y = mid + up * Math.round(d * (1 - u * u) - d / 2); g.box(x0 + i, y, 1, th, ink); } if (o.lash && up > 0){ const q = s < 0 ? x0 - 1 : x0 + w; g.dot(q, mid + 1, ink); } return; }
     if (o.ring) g.round(x0 - 1, y0 - 1, w + 2, l + 2, (y, a, b) => g.box(a, y, b - a + 1, 1, o.ring));
     const lo = hsl(c[0], c[1], c[2] * 0.86), hi = hsl(c[0], c[1], Math.min(84, c[2] + 16)), lid = closed === 'half' ? Math.round(l * 0.42) : closed === 'low' ? Math.max(1, Math.round(l * 0.24)) : 0, wh = '#ffffff';
     g.round(x0, y0, w, l, (y, a, b) => { const v = (y - y0 + 0.5) / l; g.box(a, y, b - a + 1, 1, ink); if (v > 0.6 && y < y0 + l - 1 && b - a > 2) g.box(a + 1, y, b - a - 1, 1, y === y0 + l - 2 || l > 11 && y === y0 + l - 3 ? hi : lo); }, 2.3);
@@ -185,8 +184,7 @@
     const mo = H.snout(g, genes.snout, h, C, st, genes);
     // eyes
     const lash = st === 2 && !/bulge|tiny|turret/.test(genes.eyes || ''), ring = onDark && genes.eyes !== 'tiny' ? hsl(C.fur.c[0], C.fur.c[1], C.fur.c[2] + 20) : null;
-    for (const s of [-1, 1]){ let mm = m; if (st === 1 && g.N > 90 && mood === 'happy' && !o.blink && s < 0 && genes.eyes !== 'tiny') mm = Object.assign({}, m, { eyes: 'low' }); // a teen is not that easily impressed
-      eye(g, s < 0 ? xl : xr, yl, W - (s > 0 ? thin : 0), L, s, mm, C, { iris, lash, ring, lid }); }
+    for (const s of [-1, 1])eye(g, s < 0 ? xl : xr, yl, W - (s > 0 ? thin : 0), L, s, m, C, { iris, lash, ring, lid });
     // brows: small ones, mostly when they have something to say
     const br = m.brow || 0, bc = hsl(lid.c[0], lid.c[1], lid.c[2] > 60 ? lid.c[2] * 0.6 : lid.c[2] < 46 ? lid.c[2] + 26 : lid.c[2] * 0.6), th = W > 9 ? 2 : 1;
     if ((br || st === 1) && m.eyes !== 'arc' && !/bulge|turret|tiny/.test(genes.eyes || '')) for (const s of [-1, 1]){ const w = Math.max(3, R(W * 0.7)), x = (s < 0 ? xl : xr) + R((W - w) / 2), up = !br && s > 0 ? 1 : 0; for (let i = 0; i < w; i++){ const u = (i + 0.5) / w * 2 - 1, y = yl - 1 - th - up + R(s * u * br * W * 0.3) + (!br && Math.abs(u) > 0.7 ? 1 : 0); g.box(x + i, y, 1, th, bc); } }

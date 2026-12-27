@@ -264,14 +264,15 @@
     // hd: walking from the side, else facing the keeper; curled up asleep. A new picture may come a frame late (HD.soon)
     const HD = window.ZooHD, calm = window.ZooSettings.calm(), lies = lp && lp.fr === 4, sits = lp && lp.fr === 5, look = HD && HD.moodOf(a, lies), glad = p.said && p.said !== 'meh' && t - p.saidT < 1.6;
     const size = HD ? [32, 38, 43][a.stage] || 32 : a.stage === 0 ? 26 : a.stage === 1 ? 30 : 32;
-    const img = HD ? (p.pic = HD.soon(a.genes, a.stage, { px: size * cam.s, pose: lies ? 'curl' : moving && !sits ? 'side' : 'front', frame: moving ? Math.floor(t * (a.stage === 0 ? 15 : 12) + a.id) : Math.floor(t * 1.6) % 2, blink: blink && !lies, wilt, mud: look.mud, mood: glad && !lies ? 'love' : look.mood, plain: true }, p.pic, shot)) : A.animal(a.genes, a.stage, lp && lp.fr != null && !(blink && lp.fr < 4) ? lp.fr : fr, wilt);
+    const k = Math.max(1, Math.round(cam.s / 2)), grid = Math.round(size * cam.s / k / 2) * 2; // hd: two of its dots to a unit, each k dots of the screen
+    const img = HD ? (p.pic = HD.soon(a.genes, a.stage, { grid, pose: lies ? 'curl' : moving && !sits ? 'side' : 'front', frame: moving ? Math.floor(t * (a.stage === 0 ? 15 : 12) + a.id) % 8 : Math.floor(t * 1.6) % 2, blink: blink && !lies, breath: !moving && !calm && Math.sin(t * (lies ? 1.3 : 2.1) + a.id) > 0.2, wilt, mud: look.mud, mood: glad && !lies ? 'love' : look.mood, plain: true }, p.pic, shot)) : A.animal(a.genes, a.stage, lp && lp.fr != null && !(blink && lp.fr < 4) ? lp.fr : fr, wilt);
     const hop = moving && !calm ? Math.abs(Math.sin(t * 9)) * (HD ? 0.8 : 2) : 0, dot = v => HD ? Math.round(v * cam.s) / cam.s : Math.round(v);
     const tile = [Math.floor(p.x / T), Math.floor(p.y / T)], wet = view !== 'house' && PP.ground(view).water.some(w => w[0] === tile[0] && w[1] === tile[1]);
     g.save();
     if (!wet && !(lp && lp.still && p.act.uid)){ g.fillStyle = 'rgba(0,0,0,0.16)'; g.beginPath(); g.ellipse(p.x, p.y, size * 0.28, 2.5, 0, 0, 7); g.fill(); }
     g.translate(dot(p.x), dot(p.y - hop)); if (lp && lp.still){ g.translate(dot(lp.dx), dot(lp.dy)); if (lp.rot) g.rotate(lp.rot); } if (p.face < 0) g.scale(-1, 1);
     if (wet){ g.beginPath(); g.rect(-size, -size, size * 2, size - 7); g.clip(); }
-    if (HD){ if (!moving && !calm){ const b = 1 + Math.sin(t * (lies ? 1.3 : 2.1) + a.id) * (lies ? 0.022 : 0.012); g.scale(2 - b, b); } HD.put(g, img, -size / 2, -size * 0.93, size); } else g.drawImage(img, -size / 2, -size + 2, size, size);
+    if (HD) HD.put(g, img, -grid * k / cam.s / 2, -grid * k / cam.s * 0.93, grid * k / cam.s); else g.drawImage(img, -size / 2, -size + 2, size, size);
     g.restore();
     if (wet){ g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 1; g.beginPath(); g.ellipse(p.x, p.y - 7, size * 0.35 + Math.sin(t * 3) * 1.5, 2, 0, 0, 7); g.stroke(); }
     // a bubble with the worst need, or a heart now and then when all is well

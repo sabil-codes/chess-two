@@ -1,4 +1,4 @@
-// What the animals wear (genes.wear, bought in zoo/things.js), in the smooth look of zoo/hd.js: hats that sit between the ears,
+// What the animals wear (genes.wear, bought in zoo/things.js), laid on the same grid as the animals (zoo/hd-pixel.js): hats that sit between the ears,
 // scarves and collars tucked under the chin, glasses round the eyes the face has just drawn, a plaster. Fits every head.
 (function (root){
   'use strict';

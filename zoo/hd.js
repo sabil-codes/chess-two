@@ -1,7 +1,9 @@
-// The animals in high definition: smooth shapes drawn in code at the screen's real resolution, from the same genes as the
-// pixel ones, so hybrids, rare coats, grown-up builds and what they wear all work. Three clearly different ages: a round
-// baby with a big head, a gangly teen, a lovely grown-up. The parts are in hd-parts.js, the clothes in hd-wear.js.
+// The animals up close: crisp 8-bit pictures with more dots than the old ones, drawn from the same genes, so hybrids, rare
+// coats, grown-up builds and what they wear all work. Three clearly different ages: a round baby with a big head, a gangly
+// teen, a lovely grown-up. This file says where every shape goes, in a square of 100 by 100; hd-pixel.js turns shapes into
+// whole dots, hd-parts.js holds ears, noses and the faces (set dot by dot), hd-wear.js the clothes.
 //   ZooHD.canvas(genes, stage, sizeInCssPx, {mood, pose, frame, wilt, blink, layer})  a kept square canvas. Never paint on it
+//     (size becomes a grid of about 64, 88 or 112 dots at a whole-number scale; {grid: 64} gives one with a dot to a dot)
 //   ZooHD.draw(g, genes, stage, x, y, size, opts)      paints it with the middle of the feet at x, y (sizes as in g)
 //   ZooHD.sprite(genes, stage, frame, wilt, px)        stands in for ZooArt.animal: the same frames, the same square
 //   ZooHD.portrait(genes, stage, size, opts)           an element that breathes, blinks and reacts to a tap (hd-live.js)
@@ -216,7 +218,7 @@
     if (genes.sp === 'redpanda') R.limb = C.belly;
     const big = o.big !== false; g.save(); g.lineJoin = 'round';
     g.translate(50 + R.dx, G); g.scale(R.k, R.k); g.translate(-50, -G);
-    if (walk){ h.y -= bob; b.y -= bob * 0.7; } if (o.wilt){ h.y += 3; }
+    if (walk){ h.y -= bob; b.y -= bob * 0.7; } if (o.wilt){ h.y += 3; } if (o.breath) h.y += 100 / g.N / R.k; // breathing in: the head goes down by one dot
     const wool = mark === 'wool' || mark === 'fleece', fl = R.fluff ? 1 : 0;
     const bodySpikes = wool ? [{ a: 0, b: TAU, n: Math.round((b.rx + b.ry) * 0.42), amp: 0 }] : fl ? [{ a: 0, b: TAU, n: 24, amp: 0.13, even: 1, lean: 1 }] : null;
     const cloud = (cx, cy, rx, ry, n) => { const p = new Path2D(), q = []; for (let i = 0; i <= n; i++){ const a = i / n * TAU - PI / 2; q.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]); } p.moveTo(...q[0]); for (let i = 0; i < n; i++){ const a = q[i], c = q[i + 1], mx = (a[0] + c[0]) / 2, my = (a[1] + c[1]) / 2, d = Math.hypot(c[0] - a[0], c[1] - a[1]) * 0.62, l = Math.hypot(mx - cx, my - cy) || 1; p.bezierCurveTo(a[0] + (a[0] - cx) / l * d * 0.8, a[1] + (a[1] - cy) / l * d * 0.8, c[0] + (c[0] - cx) / l * d * 0.8, c[1] + (c[1] - cy) / l * d * 0.8, c[0], c[1]); } p.closePath(); return p; };
@@ -376,7 +378,7 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
       const F = H.face(g, h, genes, C, st, mood, { blink: o.blink });
       if (root.ZooHDWear && genes.wear) root.ZooHDWear.head(g, genes, R, C, F, st);
       if (genes.morph && !o.wilt) sparkle(genes.morph, (o.frame || 0) % 2);
-      if (m.hearts && !o.plain) for (const [u, v, r, a] of [[-1.12, -0.86, 3.3, -0.3], [1.16, -1.0, 2.4, 0.3]]){ g.save(); g.translate(cl(x + u * rx, 6, 94), Math.max(6, y + v * ry)); g.rotate(a); H.fill(g, H.heart(0, 0, r), H.tone([345, 90, 68]), { x: 0, y: 0, r: r * 1.4 }, { lw: 0.8 }); g.restore(); }
+      if (m.hearts && !o.plain) for (const [u, v, r, a] of [[-1.12, -0.86, 3.3, -0.3], [1.16, -1.0, 2.4, 0.3]]){ g.save(); g.translate(cl(x + u * rx, 6, 94), Math.max(6, y + v * ry)); g.rotate(a); H.fill(g, H.heart(0, 0, r), H.tone([345, 90, 68]), { x: 0, y: 0, r: r * 1.4 }, { line: false }); g.restore(); }
     }
     function tuft(x, y, r, baby){ // strands that all fall to one side
       const lock = (x0, l, tip, w) => H.poly([[x0 - w, y + r], [x0 - w * 0.9, y - l * 0.5], [x0 + tip * 0.35, y - l * 1.02], [x0 + tip, y - l * 0.98, 1], [x0 + tip * 0.62, y - l * 0.52], [x0 + w * 1.1, y + r]], true);
@@ -386,7 +388,7 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
       const n = [12, 10, 15][st], k = [1.12, 1.2, 1.46][st], a = [0.1, 0.18, 0.13][st], q = k * ry / rx * 1.04; H.fill(g, H.blob(x, y + ry * (st === 2 ? 0.1 : 0), rx * k, rx * q, { spikes: [{ a: 0, b: TAU, n, amp: a, even: 1, lean: st === 1 ? 1 : 0 }] }), { ...C.dark, shade: C.dark.dim, dim: C.dark.base, base: C.dark.lit }, { x, y, r: rx * k });
       if (st === 2) H.fill(g, H.blob(x, y + ry * 0.06, rx * 1.26, ry * 1.28, { spikes: [{ a: 0.2, b: TAU + 0.2, n: 13, amp: 0.12, even: 1, lean: 0 }] }), { ...C.dark, lit: C.dark.hi, base: C.dark.hi, dim: C.dark.lit, shade: C.dark.lit }, { x, y, r: rx * 1.3 }, { line: false });
     }
-    function sparkle(kind, f){ const c = { golden: '#fff6c8', starry: '#dfe6ff', pastel: '#ffffff', twotone: '#fff0f7' }[kind] || '#fff', at = f ? [[14, 30, 3.6], [84, 52, 2.6], [70, 12, 2]] : [[82, 26, 3.6], [16, 54, 2.6], [30, 12, 2]]; for (const [x, y, r] of at){ H.glow(g, x, y, r * 1.6, r * 1.6, [48, 100, 92], 0.6); g.fillStyle = c; g.fill(H.star(x, y, r, 0.24, 4)); } }
+    function sparkle(kind, f){ const c = { golden: '#fff6c8', starry: '#dfe6ff', pastel: '#ffffff', twotone: '#fff0f7' }[kind] || '#fff', at = f ? [[14, 30, 3.6], [84, 52, 2.6], [70, 12, 2]] : [[82, 26, 3.6], [16, 54, 2.6], [30, 12, 2]]; for (const [x, y, r] of at){ const [X, Y] = g.at(x, y).map(Math.round), k = Math.max(1, Math.round(r * g.zoom() * 0.7)); for (let i = -k; i <= k; i++){ g.dot(X + i, Y, c); g.dot(X, Y + i, c); } if (k > 2) g.box(X - 1, Y - 1, 3, 3, c); } }
   }
   function wings(g, b, C, st, turned, sw){ // skin between long fingers, scalloped underneath
     const w = [19, 25, 29][st], hh = [15, 20, 23][st];
@@ -426,29 +428,35 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
   // the grid for a picture of so many screen dots: about 64 for a small one, up to 112 for a large one, always whole dots
   D.gridOf = function (px, size){ const css = size || px / dpr(), want = css < 110 ? 64 : css < 200 ? 88 : 112, k = Math.max(1, Math.round(px / want)); return [Math.max(16, Math.floor(px / k / 2) * 2), k]; };
   const stageOf = s => s === 1 || s === 2 ? s : 0, sizeOf = (size, o) => o.grid ? [cl(Math.round(o.grid), 12, 160), 1] : D.gridOf(cl(Math.round(o.px || size * dpr()), 16, 1200), o.px ? 0 : size), poseOf = o => o.pose === 'portrait' || !o.pose ? 'front' : o.pose;
-  function keyOf(genes, stage, o, size = 0){ const st = stageOf(stage), pose = poseOf(o); return [lookOf(genes), st === 2 ? genes.build || '' : '', st, sizeOf(size, o).join('x'), o.mood || 'happy', pose, pose === 'side' || genes.morph ? (o.frame || 0) % 8 : 0, o.wilt ? 1 : 0, o.blink ? 1 : 0, o.layer || '', o.plain ? 1 : 0, o.mud ? 1 : 0].join('~'); }
+  function keyOf(genes, stage, o, size = 0){ const st = stageOf(stage), pose = poseOf(o); return [lookOf(genes), st === 2 ? genes.build || '' : '', st, sizeOf(size, o).join('x'), o.mood || 'happy', pose, pose === 'side' || genes.morph ? (o.frame || 0) % 8 : 0, o.wilt ? 1 : 0, o.blink ? 1 : 0, o.breath ? 1 : 0, o.layer || '', o.plain ? 1 : 0, o.mud ? 1 : 0].join('~'); }
   D.canvas = function (genes, stage, size, o = {}){
     const st = stageOf(stage), [N, k] = sizeOf(size, o), px = N * k, pose = poseOf(o), key = keyOf(genes, stage, o, size);
     let c = kept.get(key);
     if (c){ kept.delete(key); kept.set(key, c); return c; }
-    c = render(genes, st, N, k, Object.assign({}, o, { pose })); c.hd = true; kept.set(key, c); held += px * px;
+    c = render(genes, st, N, k, Object.assign({}, o, { pose })); c.hd = true; c.again = q => D.canvas(genes, stage, 0, Object.assign({}, o, { grid: 0, px: q })); kept.set(key, c); held += px * px;
     for (const [k, v] of kept){ if (held <= MOST || kept.size < 24) break; kept.delete(k); held -= v.width * v.width; }
     return c;
   };
   D.draw = function (g, genes, stage, x, y, size, o){ const c = D.canvas(genes, stage, size, o); D.put(g, c, x - size / 2, y - size * 0.93, size); return c; };
   // the pixel sprite's frames: 0 standing, 1 breathing, 2 blinking, 3 stepping, 4 asleep, 5 sitting
-  D.sprite = (genes, stage, frame = 0, wilt = false, px = 256, mood) => { const k = genes.morph && frame === 1 ? 1 : 0; return D.canvas(genes, stage, 0, { px, wilt, mood, blink: frame === 2, pose: frame === 4 ? 'curl' : 'front', frame: k }); };
-  // paints a kept picture smoothly, whatever the context is set to, and in the colours of the night if it is a night one (zoo/layers.js)
+  D.sprite = (genes, stage, frame = 0, wilt = false, px = 256, mood) => { const k = genes.morph && frame === 1 ? 1 : 0; return D.canvas(genes, stage, 0, { px, wilt, mood, blink: frame === 2, breath: frame === 1, pose: frame === 4 ? 'curl' : 'front', frame: k }); };
+  // paints a kept picture without blurring it, whatever the context is set to, and in the colours of the night if it is a night one (zoo/layers.js)
   D.put = function (g, img, x, y, w, h = w){
-    const n = g.n && g.n.pictures && g.n.m ? g.n : null, was = g.imageSmoothingEnabled;
+    const n = g.n && g.n.pictures && g.n.m ? g.n : null, was = g.imageSmoothingEnabled, m = g.getTransform(), to = Math.abs(m.a) * w; let straight = Math.abs(m.b) + Math.abs(m.c) < 0.001 && w === h && Math.abs(Math.abs(m.a) - Math.abs(m.d)) < 0.001;
+    const by = () => Math.max(1, Math.round(to / img.width)), fits = () => Math.abs(to / img.width / by() - 1) <= 0.05;
+    if (straight && !fits() && img.again){ if (img.asked === to) img = img.again(to); else img.asked = to; } // it stays this large: then one made for this size
     if (n && !n.pictures.get(img)){ // mixed in by the graphics chip: reading the dots of a large picture would make the evening stutter
       const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const q = c.getContext('2d'); q.drawImage(img, 0, 0); q.globalCompositeOperation = 'multiply'; q.fillStyle = 'rgb(' + n.m.map(v => Math.round(v * 255)).join() + ')'; q.fillRect(0, 0, c.width, c.height); q.globalCompositeOperation = 'destination-in'; q.drawImage(img, 0, 0); n.pictures.set(img, c); }
-    if (was) g.imageSmoothingEnabled = false; g.drawImage(img, x, y, w, h); if (was) g.imageSmoothingEnabled = true;
+    if (was) g.imageSmoothingEnabled = false;
+    // whole dots on the dots of the screen, its feet where they were asked for
+    if (straight && fits()){ const W = img.width * by(), k = 1 / Math.abs(m.a), X = m.a * (x + w / 2) + m.e, Y = m.d * (y + h * 0.93) + m.f, dx = (Math.round(X - W / 2) + W / 2 - X) / m.a, dy = (Math.round(Y - W * 0.93) + W * 0.93 - Y) / m.d, s = W * k; g.drawImage(img, x + w / 2 + dx - s / 2, y + h * 0.93 + dy - s * 0.93, s, s); }
+    else g.drawImage(img, x, y, w, h);
+    if (was) g.imageSmoothingEnabled = true;
   };
   // the mood on its face, from its state in the zoo: {mood, wilt, mud}
   D.moodOf = function (a, asleep){ const m = root.ZooSim.mood(a), wilt = m === 'wilting'; return { wilt, mud: m === 'dirty' || a.clean < 25, mood: asleep && !wilt ? 'asleep' : { hungry: 'hungry', sad: 'sad', sulky: 'sulky', sick: 'sick', wilting: 'sick', dirty: 'shy' }[m] || 'happy' }; };
   // a picture for a panel: an element of its own, `size` CSS px across
-  D.pic = function (genes, stage, size, o = {}){ const s = D.canvas(genes, stage, size, o), c = document.createElement('canvas'); c.width = c.height = s.width; c.getContext('2d').drawImage(s, 0, 0); c.className = 'hdpic'; c.style.width = c.style.height = size + 'px'; return c; };
+  D.pic = function (genes, stage, size, o = {}){ const s = D.canvas(genes, stage, size, o), c = document.createElement('canvas'); c.width = c.height = s.width; c.getContext('2d').drawImage(s, 0, 0); c.className = 'hdpic'; c.style.imageRendering = 'pixelated'; c.style.width = c.style.height = s.width / dpr() + 'px'; return c; };
   // for the places where the animals live: like canvas, but only a few new pictures are made in one frame. When there is no
   // time left, it gets the one it had a moment ago (was). now: make it whatever it costs (a photo)
   let slot = 0, used = 0;
@@ -458,7 +466,7 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
   };
   // which dots of a 32 by 32 picture are animal: for mud, water lines and the like
   const masks = new Map();
-  D.mask = function (genes, stage){ const s = D.canvas(genes, stage, 0, { px: 128 }), k = lookOf(genes) + stage; let m = masks.get(k); if (!m){ const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(s, 0, 0, 32, 32); m = g.getImageData(0, 0, 32, 32).data; for (let i = 3; i < m.length; i += 4) m[i] = m[i] > 110 ? 255 : 0; if (masks.size > 60) masks.clear(); masks.set(k, m); } return m; };
+D.mask = function (genes, stage){ const k = lookOf(genes) + stage; let m = masks.get(k); if (!m){ m = D.canvas(genes, stage, 0, { grid: 32 }).getContext('2d').getImageData(0, 0, 32, 32).data; if (masks.size > 60) masks.clear(); masks.set(k, m); } return m; };
   D.stats = () => ({ kept: kept.size, dots: held }); D.forget = () => { kept.clear(); held = 0; };
   root.ZooHD = D;
 })(typeof self !== 'undefined' ? self : this);

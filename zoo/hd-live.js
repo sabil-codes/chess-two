@@ -1,7 +1,7 @@
 // The big picture of an animal, alive: it breathes, blinks, wags, looks at your finger, and does something silly when tapped.
 //   ZooHD.portrait(genes, stage, size, {mood, wilt, mud, on})   a canvas element, `size` CSS px across. on(): it was tapped
 //     .show(genes, stage, {mood, wilt, mud})  the same element, another look      .react('love' | 'yum' | 'play' | 'splash' | 'better' | 'tap')
-// The animal is kept as three pictures (what is behind, the body, the head) and only those are moved, so a frame costs next to
+// It is kept as three pictures (what is behind, the body, the head) and only those are moved, dot by dot, so a frame costs next to
 // nothing. It stops by itself when it is taken off the page. With less movement chosen it holds still and only its face changes.
 (function (root){
   'use strict';
@@ -9,49 +9,42 @@
   const calm = () => !!(root.ZooSettings && root.ZooSettings.calm()), dpr = () => Math.min(3, Math.max(1, root.devicePixelRatio || 1));
   const FACE = { love: 'love', yum: 'giggle', play: 'excited', splash: 'giggle', better: 'love', tap: 'giggle', meh: 'sad' };
   const BITS = { love: 'heart', yum: 'crumb', play: 'star', splash: 'bubble', better: 'star', tap: 'heart' };
-  const pink = H.tone([345, 90, 70]), gold = H.tone([46, 95, 66]), crust = H.tone([32, 62, 62]);
-  function bit(g, k, x, y, r, a){
-    g.globalAlpha = a;
-    if (k === 'heart') H.fill(g, H.heart(x, y, r), pink, { x, y, r: r * 1.4 }, { lw: 0.8 }); else if (k === 'star') H.fill(g, H.star(x, y, r * 1.15, 0.5), gold, { x, y, r: r * 1.4 }, { lw: 0.8 });
-    else if (k === 'crumb') H.ball(g, x, y, r * 0.42, r * 0.36, crust, { lw: 0.6 });
-    else { g.strokeStyle = 'rgba(120,190,225,0.9)'; g.lineWidth = 0.7; g.fillStyle = 'rgba(210,240,255,0.45)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x - r * 0.35, y - r * 0.4, r * 0.24, r * 0.16, -0.6, 0, 7); g.fill(); }
-    g.globalAlpha = 1;
-  }
+  // small things that fly up, dot by dot: # its colour, + its light
+  const ART = { heart: ['.##.##.', '#+#####', '#######', '.#####.', '..###..', '...#...'], star: ['...#...', '...#...', '.#####.', '..+##..', '.##.##.', '.#...#.'], crumb: ['##', '#+'], bubble: ['.###.', '#+..#', '#...#', '#...#', '.###.'] };
+  const INK = { heart: ['#f0608c', '#ffd3e0'], star: ['#f6c445', '#fff3c0'], crumb: ['#c98d55', '#ecc592'], bubble: ['#7cc3e6', '#ffffff'] };
+  function bit(g, k, x, y){ const a = ART[k], w = a[0].length; x = Math.round(x - w / 2); y = Math.round(y - a.length / 2); a.forEach((r, j) => { for (let i = 0; i < w; i++) if (r[i] !== '.'){ g.fillStyle = INK[k][r[i] === '+' ? 1 : 0]; g.fillRect(x + i, y + j, 1, 1); } }); }
   D.portrait = function (genes, stage, size, o = {}){
-    const c = document.createElement('canvas'), g = c.getContext('2d'), born = Math.random() * 9; c.className = 'hdlive'; c.style.width = c.style.height = size + 'px'; c.style.touchAction = 'manipulation';
-    c.setAttribute('role', 'img');
+    const c = document.createElement('canvas'), born = Math.random() * 9; c.className = 'hdlive'; c.style.width = c.style.height = size + 'px'; c.style.touchAction = 'manipulation';
+    c.style.imageRendering = 'pixelated'; c.setAttribute('role', 'img');
     const me = { genes, stage, mood: o.mood || 'happy', wilt: !!o.wilt, mud: !!o.mud }; let re = null, bits = [], raf = 0, last = 0, look = 0, lookTo = 0, next = 2 + Math.random() * 2, turn = 0, sig = '';
-    const px = () => Math.round(Math.min(760, size * dpr()));
+    const dots = () => D.gridOf(Math.min(1100, Math.round(size * dpr())), size), small = document.createElement('canvas'), q = small.getContext('2d'); // the picture itself, one dot to a dot
+    // In frames, as on a handheld: everything moves by whole dots, twelve times a second, and nothing is turned or stretched
     function paint(now){
-      const t = now / 1000 + born, still = calm(), P = px(); if (c.width !== P) c.width = c.height = P;
-      const k = 0.9, u = P / 100, age = re ? t - re.t : 9; if (re && age > 1.7) re = null;
+      const t = Math.floor((now / 1000 + born) * 12) / 12, still = calm(), [N, K] = dots(), n = Math.round(N * 0.9 / 2) * 2; if (c.width !== N * K){ c.width = c.height = N * K; c.style.width = c.style.height = N * K / dpr() + 'px'; } if (small.width !== N) small.width = small.height = N;
+      const u = N / 100, age = re ? Math.max(0, now / 1000 + born - re.t) : 9; if (re && age > 1.7) re = null;
       const asleep = me.mood === 'asleep', mood = me.wilt ? 'sick' : re ? FACE[re.k] || 'giggle' : me.mood;
-      if (t > next + 0.14) next = t + (Math.random() < 0.18 ? 0.12 : 2 + Math.random() * 3.4);
-      const blink = !still && !asleep && t > next && t < next + 0.14, base = { px: Math.ceil(P * k / 8) * 8, mood, wilt: me.wilt, mud: me.mud, plain: true };
+      if (t > next + 0.14) next = t + (Math.random() < 0.18 ? 0.17 : 2 + Math.random() * 3.4);
+      const blink = !still && !asleep && t > next && t < next + 0.17, base = { grid: n, mood, wilt: me.wilt, mud: me.mud, plain: true };
       const munch = re && re.k === 'yum' && Math.floor(age * 7) % 2; if (munch) base.mood = 'happy';
       const L = l => D.canvas(me.genes, me.stage, 0, Object.assign({}, base, { layer: l, blink: l === 'head' && blink }));
-      const back = L('back'), body = L('body'), head = L('head'), R = head.rig, X = x => 50 + R.dx + (x - 50) * R.k, Y = y => 93 + (y - 93) * R.k;
-      const slow = me.wilt || asleep ? 0.55 : 1, br = still ? 0 : Math.sin(t * 2.1 * slow), live = still ? 0 : me.wilt ? 0.4 : 1;
-      look += (lookTo - look) * 0.08; let hop = 0, sq = 1 + br * 0.011, tilt = Math.sin(t * 0.8) * 0.018 * live + look * 0.07, roll = 0;
+      const back = L('back'), body = L('body'), head = L('head'), R = head.rig, live = !still && !me.wilt, slow = me.wilt || asleep ? 0.55 : 1, one = R.plan === 'whale', D1 = v => Math.round(v * u);
+      const br = still ? 0 : Math.sin(t * 2.1 * slow) > 0.1 ? 1 : 0; look += (lookTo - look) * 0.25; let hop = 0, sx = 0, hx = live ? Math.round(Math.sin(t * 0.8) * 0.8) : 0, dip = 0; hx += D1(look * 1.6);
       if (re && !still){ const e = age;
-        if (re.v === 0){ const q = e < 0.12 ? e / 0.12 : 0; if (q) sq = 1 - 0.09 * q; else if (e < 1.02){ const w = (e - 0.12) / 0.45, z = w % 1; hop = Math.sin(z * PI) * (w < 1 ? 11 : 6); sq = 1 + Math.cos(z * PI * 2) * -0.035; } }
-        else if (re.v === 1) roll = Math.sin(e * 15) * 0.075 * Math.max(0, 1 - e / 1.1); else tilt += Math.sin(Math.min(1, e / 0.25) * PI / 2) * 0.17 * (e < 1 ? 1 : Math.max(0, 1 - (e - 1) / 0.4)) * re.s; }
-      g.setTransform(u, 0, 0, u, 0, 0); g.clearRect(0, 0, 100, 100); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-      const G = 92; g.fillStyle = 'rgba(70,40,70,' + (0.17 - hop * 0.006) + ')'; g.beginPath(); g.ellipse(50 + (X(R.b.x) - 50) * k, G + 0.6, Math.max(12, R.b.rx * R.k * 1.12) * k * (1 - hop * 0.018), 3, 0, 0, 7); g.fill();
-      g.translate(50, G - hop); if (roll) g.rotate(roll); g.scale(k * (2 - sq), k * sq); g.translate(-50, -93); // from here in the animal's own square
-      const wag = still || me.wilt || asleep ? 0 : Math.sin(t * (re ? 13 : 3.2)) * (re ? 0.13 : 0.05), tx = X(R.b.x - R.b.rx * 0.7), ty = Y(Math.min(88, R.b.y + R.b.ry * 0.3));
-      g.save(); g.translate(tx, ty); g.rotate(R.plan === 'bird' || genes.extra === 'batwings' ? 0 : wag); g.translate(-tx, -ty); g.drawImage(back, 0, 0, 100, 100); g.restore();
-      g.drawImage(body, 0, 0, 100, 100);
-      const one = R.plan === 'whale', nx = X(R.h.x), ny = Y(R.h.y + R.h.ry * 0.75); g.save(); g.translate(nx + look * (one ? 0.3 : 1), ny - br * (one ? 0.15 : 0.45) - (munch ? 0.7 : 0)); g.rotate(one ? tilt * 0.25 : tilt); g.translate(-nx, -ny); g.drawImage(head, 0, 0, 100, 100); g.restore();
-      // hearts, crumbs, bubbles
-      g.setTransform(u, 0, 0, u, 0, 0); for (const b of bits){ const e = t - b.t; if (e < 0 || e > b.l) continue; const q = e / b.l; bit(g, b.k, b.x + b.vx * e + Math.sin(e * 3 + b.x) * 1.4, b.y + b.vy * e + (b.g || 0) * e * e, b.r * Math.min(1, e * 7), q < 0.7 ? 1 : (1 - q) / 0.3); }
-      bits = bits.filter(b => t - b.t < b.l);
+        if (re.v === 0){ if (e < 0.12) dip = 1; else if (e < 1.02){ const w = (e - 0.12) / 0.45; hop = D1(Math.sin((w % 1) * PI) * (w < 1 ? 11 : 6)); } }
+        else if (re.v === 1) sx = e < 1 ? D1(Math.sin(e * 15) * 2.4 * (1 - e)) : 0; else hx += e < 1.1 ? D1(2.4 * re.s) : 0; }
+      const wag = !live || asleep || R.plan === 'bird' || me.genes.extra === 'batwings' ? 0 : Math.round(Math.sin(t * (re ? 13 : 3.2)) * (re ? 1.6 : 1)), x0 = (N - n) / 2 + sx, y0 = Math.round(N * 0.92 - n * 0.93) - hop;
+      q.clearRect(0, 0, N, N); q.fillStyle = 'rgba(70,40,70,0.2)'; { const w = Math.round(Math.max(12, R.b.rx * R.k * 1.12) * 0.9 * u * (1 - hop / u * 0.018)), y = Math.round(N * 0.92), cx = Math.round((50 + (R.b.x - 50) * R.k + R.dx - 50) * 0.9 * u + N / 2), h = Math.max(1, D1(1.6)); for (let j = -h; j <= h; j++){ const k = Math.round(w * Math.sqrt(1 - Math.pow(j / (h + 1), 2))); q.fillRect(cx - k, y + j, k * 2, 1); } }
+      if (one){ q.drawImage(back, x0 - wag, y0); q.drawImage(body, x0, y0); q.drawImage(head, x0 + Math.round(hx / 2), y0 + (munch ? 1 : 0)); }
+      else { q.drawImage(back, x0, y0 + wag); q.drawImage(body, x0, y0 + dip); q.drawImage(head, x0 + hx, y0 + br + dip * 2 - (munch ? 1 : 0)); }
+      for (const b of bits){ const e = now / 1000 + born - b.t; if (e < 0 || e > b.l || e / b.l > 0.8 && Math.floor(e * 14) % 2) continue; bit(q, b.k, (b.x + b.vx * e + Math.sin(e * 3 + b.x) * 1.4) * u, (b.y + b.vy * e + (b.g || 0) * e * e) * u); } // they flicker out
+      bits = bits.filter(b => now / 1000 + born - b.t < b.l);
+      const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, N * K, N * K); g.drawImage(small, 0, 0, N * K, N * K);
     }
     // with less movement, only when something is different
     function frame(now){
       raf = 0; if (!c.isConnected){ sig = ''; return; }
-      raf = root.requestAnimationFrame(frame); if (now - last < 15) return; last = now;
-      if (calm() && !re && !bits.length){ const s = [px(), me.mood, me.wilt, me.mud, me.stage, JSON.stringify(me.genes.wear || 0)].join(); if (s === sig) return; sig = s; } else sig = '';
+      raf = root.requestAnimationFrame(frame); if (now - last < 40) return; last = now;
+      if (calm() && !re && !bits.length){ const s = [dots().join(), me.mood, me.wilt, me.mud, me.stage, JSON.stringify(me.genes.wear || 0)].join(); if (s === sig) return; sig = s; } else sig = '';
       paint(now);
     }
     const wake = () => { if (!raf) raf = root.requestAnimationFrame(frame); };
@@ -61,7 +54,7 @@
       wake();
     };
     c.show = function (genes, stage, o = {}){ Object.assign(me, { genes, stage, mood: o.mood || 'happy', wilt: !!o.wilt, mud: !!o.mud }); wake(); return c; };
-    c.size = s => { size = s; c.style.width = c.style.height = s + 'px'; sig = ''; wake(); };
+    c.size = s => { size = s; sig = ''; wake(); };
     c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(); lookTo = H.cl((e.clientX - r.left) / r.width * 2 - 1, -1, 1); }); c.addEventListener('pointerleave', () => { lookTo = 0; });
     c.addEventListener('click', () => { c.react('tap'); if (o.on) o.on(); });
     paint(performance.now()); wake(); setTimeout(wake, 60); // again, for a page that puts it in place a moment later
