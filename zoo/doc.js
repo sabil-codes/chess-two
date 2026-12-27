@@ -82,7 +82,7 @@
   const LEVELS = [null, 'By the book', 'A bit more to it', 'Look-alikes', 'Misleading', 'Rare and tricky'];
 
   // ---------- the lists that the case files fill ----------
-  const CASES = [], BY = {}, DX = {}, KIND = { body: { name: 'Body', bank: 'body' } };
+  const CASES = [], BY = Object.create(null), DX = Object.create(null), KIND = { body: { name: 'Body', bank: 'body' } };
   function add(c){ c.kind = c.kind || 'body'; if (BY[c.id]) throw new Error('two cases are called ' + c.id); BY[c.id] = c; CASES.push(c); return c; }
   const dx = o => Object.assign(DX, o);
   const kind = (id, o) => { KIND[id] = Object.assign({ name: id, bank: id }, KIND[id], o); if (o.banks) bank(KIND[id].bank, o.banks); };
@@ -92,7 +92,7 @@
   const allDx = k => { const l = new Set(); for (const o of CASES) if (o.kind === k){ l.add(o.dx); for (const d of o.dxs) l.add(d.id); } return [...l].sort((a, b) => (DX[a] || a).localeCompare(DX[b] || b)); };
 
   // ---------- one visit ----------
-  const roundTo = (v, d) => { const p = Math.pow(10, d || 0); return Math.round(v * p) / p; };
+  const roundTo = (v, d) => { if (Math.abs(v) >= 2000) return Math.round(v / 100) * 100; const p = Math.pow(10, d || 0); return Math.round(v * p) / p; };
   const inside = (r, k, d) => { const q = rng(r + ':' + k)(); return z => roundTo(z[0] + (z[1] - z[0]) * q, d); };
   const refOf = (id, sex) => { const r = REF[id], b = r[2] && typeof r[2] === 'object' ? r[2][sex === 'f' ? 'f' : 'm'] : [r[2], r[3]]; return { n: r[0], u: r[1], lo: b[0], hi: b[1], d: r[4] }; };
   function patient(c, seed, who){
