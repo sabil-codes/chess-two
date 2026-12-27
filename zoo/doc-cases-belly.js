@@ -46,6 +46,7 @@
     learn: 'The order of events is the clue: dull pain in the middle, then no appetite and nausea, then sharp pain low on the right. White cells are often up, but a normal count does not rule it out. Scores help to sort out who needs a picture and who does not, but no score proves the diagnosis.',
     point: 'Pain that starts in the middle and moves low to the right is the appendix until shown otherwise.',
     src: [{ t: 'Appendicitis', by: 'MSD Manual Professional', y: 2024, u: 'https://www.msdmanuals.com/professional/gastrointestinal-disorders/acute-abdomen-and-surgical-gastroenterology/appendicitis' }, { t: 'Diagnosis and treatment of acute appendicitis: 2020 update of the WSES Jerusalem guidelines', by: 'World Society of Emergency Surgery', y: 2020, u: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7386163' }, { t: 'Appendicitis', by: 'StatPearls', y: 2026, u: 'https://www.ncbi.nlm.nih.gov/books/NBK493193/' }, { t: 'Cochrane Briefs: analgesia in patients with acute abdominal pain', by: 'American Family Physician', y: 2007, u: 'https://www.aafp.org/afp/2007/1001/p971' }],
+    checked: { y: 2026, by: 2, note: 'Confirmed: order of pain, surgery within a day, relapse after antibiotics alone, early pain relief. No medical change.' },
   });
 
   D.add({
@@ -84,7 +85,8 @@
     best: ['Pain under the right ribs for more than six hours, with fever', 'A breath that stops short', 'Eyes white, bilirubin nearly normal: the duct is open', 'Ultrasound: stones, a thick wall, sore under the probe', 'Antibiotics, and early surgery'],
     learn: 'A stone stuck in the neck of the gallbladder hurts for an hour or two (colic). If it stays, the wall inflames: pain beyond six hours, fever, and a breath that stops short. Always look at the eyes and the bilirubin, because fever with jaundice points to an infected bile duct, which must be drained. Older patients may have no fever at all.',
     point: 'Colic lets go within hours. Pain that stays, with fever and a caught breath, is cholecystitis.',
-    src: [{ t: 'Acute Cholecystitis', by: 'MSD Manual Professional', y: 2025, u: 'https://www.msdmanuals.com/professional/hepatic-and-biliary-disorders/gallbladder-and-bile-duct-disorders/acute-cholecystitis' }, { t: 'Early Management of Severe Biliary Infection in the Era of the Tokyo Guidelines', by: 'Review on PubMed Central', y: 2023, u: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10380792/' }],
+    src: [{ t: 'Acute Cholecystitis', by: 'MSD Manual Professional', y: 2025, u: 'https://www.msdmanuals.com/professional/hepatic-and-biliary-disorders/gallbladder-and-bile-duct-disorders/acute-cholecystitis' }, { t: 'Early Management of Severe Biliary Infection in the Era of the Tokyo Guidelines', by: 'Review on PubMed Central', y: 2023, u: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10380792/' }, { t: 'Guidelines for the diagnosis and treatment of acute calculus cholecystitis', by: 'World Society of Emergency Surgery', y: 2020, u: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7643471' }],
+    checked: { y: 2026, by: 2, note: 'Confirmed: Tokyo grades, ultrasound first, early surgery, six week rule for late surgery. Added the 2020 emergency surgery guideline.' },
   });
 
   D.add({
@@ -124,6 +126,7 @@
     learn: 'A patient with an inflamed belly lies still. A patient with a stone cannot. Blood in the urine is common, but its absence does not rule a stone out. Low-dose CT without contrast is the usual test, ultrasound in pregnancy. The question that matters most is fever: infection above a blocked ureter must be drained without delay.',
     point: 'Stone patients pace. A stone with fever is an emergency.',
     src: [{ t: 'Renal and ureteric stones: assessment and management (NG118), recommendations', by: 'NICE', u: 'https://www.nice.org.uk/guidance/ng118/chapter/Recommendations' }, { t: 'Urinary Calculi', by: 'MSD Manual Professional', y: 2025, u: 'https://www.msdmanuals.com/professional/genitourinary-disorders/urinary-calculi/urinary-calculi' }],
+    checked: { y: 2026, by: 2, note: 'Confirmed: medicine for pain, low-dose CT, small stones pass, water does not flush them, blood in urine with a torn aorta.' },
   });
 
   // ---------- level 2 ----------
@@ -145,7 +148,7 @@
     },
     key: ['ask:fever', 'ask:wee', 'ask:sick', 'exam:flank', 'exam:belly', 'test:dip', 'test:ucult', 'test:bmp'], ok: ['test:cbc', 'test:preg', 'test:cult', 'test:gas', 'test:usb', 'test:crp', 'test:lft'], skip: { 'test:ctb': 'Not needed at the start of a plain kidney infection. It is for suspected blockage, sepsis, or no improvement after two to three days.' },
     now: { good: ['antibiotic', 'fluids', 'pain'], bad: {} },
-    late: { at: 150, say: 'Without antibiotics the infection reached the blood, and the pressure began to fall.', v: { t: [39.2, 39.8], hr: [120, 130], bp: [[86, 95], [48, 56]], rr: [23, 26] } },
+    late: { stop: ['antibiotic'], at: 150, say: 'Without antibiotics the infection reached the blood, and the pressure began to fall.', v: { t: [39.2, 39.8], hr: [120, 130], bp: [[86, 95], [48, 56]], rr: [23, 26] } },
     dxs: [
       { id: 'obstpyelo', yes: ['ask:fever', 'exam:flank'], no: ['ask:feel', 'test:usb'], why: 'The one never to miss: the same fever, but the urine cannot drain. Waves of pain or a widened kidney would say so.' },
       { id: 'appx', yes: ['ask:sick', 'v'], no: ['exam:rebound', 'exam:flank', 'test:dip'], why: 'Also on the right with fever and vomiting, but it hurts low in front, and the belly muscles guard it.' },
@@ -164,6 +167,7 @@
     learn: 'Flank pain and fever with white cells in the urine make the diagnosis. Up to one patient in five has no burning at all, so its absence proves nothing. Send a culture from everyone. Most are better within two or three days. If not, look for a stone, a blockage or an abscess. A blocked infected kidney needs a drain, and pregnancy means admission.',
     point: 'Fever, flank, white cells in the urine: culture, treat, and ask whether the urine can drain.',
     src: [{ t: 'Acute Pyelonephritis in Adults: Rapid Evidence Review', by: 'American Family Physician', y: 2020, u: 'https://www.aafp.org/afp/2020/0801/p173' }, { t: 'Management of Complicated UTI: Guidelines From the IDSA', by: 'American Family Physician', y: 2026, u: 'https://www.aafp.org/afp/2026/1200/practice-guidelines-complicated-uti' }, { t: 'Acute Pyelonephritis', by: 'StatPearls', y: 2026, u: 'https://www.ncbi.nlm.nih.gov/books/NBK519537/' }],
+    checked: { y: 2026, by: 2, note: 'Confirmed: 2025 IDSA wording, about a week of treatment, one in five without burning, when to scan. No change.' },
   });
 
   D.add({
@@ -180,13 +184,13 @@
     },
     test: {
       lipase: { lipase: [1400, 3200], rows: [['Triglycerides', [105, 145], 'mg/dL', 0, 149, 0]] }, cbc: { wbc: [13.5, 17.5], neut: [80, 87], hb: [16.3, 17.4] }, crp: { crp: [60, 140], esr: [26, 40] }, bmp: { na: [136, 138], k: [3.6, 4], cl: [100, 102], hco3: [20, 22], bun: [27, 32], cr: [0.9, 1.1], glu: [150, 185], ca: [8.1, 8.5] }, lft: { alt: [190, 320], ast: [150, 260], alp: [130, 180], bili: [1.2, 1.8], dbili: [0.5, 0.8], alb: [3.6, 4.2] },
-      gas: { ph: [7.39, 7.42], pco2: [33, 35], po2: [72, 77], ghco3: [20, 21], lac: [2, 2.6] }, sugar: { glu: [150, 185] }, dip: { say: 'Some ketones, dark and concentrated. No blood, protein, glucose, nitrite or leukocyte esterase.' }, ketone: { ket: [0.5, 1.1] }, ddimer: { ddimer: [900, 1800] }, osm: { posm: [291, 295], uosm: [650, 850], una: [10, 18] }, ecg: { say: '12-lead ECG.', pic: 'ecg-tachy' }, cxr: { say: 'Chest, from the front.', pic: 'cxr-eff' }, cta: { say: 'No clot in the lung arteries. The aorta is normal. A little fluid beside the left lung.' },
+      gas: { ph: 7.41, pco2: [33, 35], po2: [72, 77], ghco3: 21, lac: [2, 2.6] }, sugar: { glu: [150, 185] }, dip: { say: 'Some ketones, dark and concentrated. No blood, protein, glucose, nitrite or leukocyte esterase.' }, ketone: { ket: [0.5, 1.1] }, ddimer: { ddimer: [900, 1800] }, osm: { posm: [291, 295], uosm: [650, 850], una: [10, 18] }, ecg: { say: '12-lead ECG.', pic: 'ecg-tachy' }, cxr: { say: 'Chest, from the front.', pic: 'cxr-eff' }, cta: { say: 'No clot in the lung arteries. The aorta is normal. A little fluid beside the left lung.' },
       usb: { say: 'Several small stones in the gallbladder. Its wall is thin and not sore. No stone seen in the bile duct, which is not widened. Bowel gas hides the pancreas.' },
       ctb: { say: 'The pancreas is swollen, with some fluid around it, and takes up contrast everywhere. Gallstones. No free air. A little fluid beside the left lung.' },
     },
     key: ['ask:where|ask:spread', 'ask:habits', 'exam:belly', 'test:lipase', 'test:lft', 'test:usb', 'test:bmp', 'test:cxr'], ok: ['test:cbc', 'test:crp', 'test:ecg', 'test:trop', 'test:gas', 'test:preg', 'test:coag'], skip: { 'test:ctb': 'Pain and lipase have settled it already. An early CT is for real doubt. Later it looks for complications.' },
     now: { good: ['fluids', 'pain'], bad: { antibiotic: 'This is inflammation, not infection. Antibiotics given just in case are advised against, even in severe cases.' } },
-    late: { at: 120, say: 'Fluid kept leaking into the belly, and without a drip the pressure fell.', v: { hr: [122, 132], bp: [[86, 95], [50, 58]], rr: [25, 28] } },
+    late: { stop: ['fluids'], at: 120, say: 'Fluid kept leaking into the belly, and without a drip the pressure fell.', v: { hr: [122, 132], bp: [[86, 95], [50, 58]], rr: [25, 28] } },
     dxs: [
       { id: 'chole', yes: ['ask:again', 'test:usb'], no: ['exam:murphy', 'test:lipase'], why: 'The same stones, another victim. The gallbladder wall is thin, and the breath does not catch.' },
       { id: 'cholangitis', yes: ['test:lft', 'v'], no: ['exam:eyes', 'test:usb'], why: 'Think of it whenever stones meet a fever. White eyes, a narrow duct and only a slight fever speak against it. Check again tomorrow.' },
@@ -204,7 +208,8 @@
     best: ['Sudden steady pain on top, through to the back', 'Lipase more than three times the upper limit', 'Look for the cause: liver panel, ultrasound, triglycerides, alcohol', 'Fluids and pain relief early', 'Judge the risk: urea, mind, inflammation, age, fluid beside the lung'],
     learn: 'Two of three make the diagnosis: typical pain, lipase above three times the limit, a typical picture. Then ask why. Gallstones are a leading cause, and raised liver enzymes point to them. BISAP counts urea above 25, a clouded mind, signs of inflammation, age above 60 and fluid beside the lung. The true grade depends on organ failure beyond 48 hours.',
     point: 'Lipase makes the diagnosis. Organs, not lipase, tell how bad it is.',
-    src: [{ t: 'Acute Pancreatitis', by: 'MSD Manual Professional', y: 2026, u: 'https://www.msdmanuals.com/en-au/professional/gastrointestinal-disorders/pancreatitis/acute-pancreatitis' }, { t: 'Management of Acute Pancreatitis (summary of the ACG guideline)', by: 'American College of Gastroenterology, on MDCalc', y: 2024, u: 'https://www.mdcalc.com/guidelines/10120/acg/management-acute-pancreatitis' }, { t: 'Acute Pancreatitis: Rapid Evidence Review', by: 'American Family Physician', y: 2022, u: 'https://www.aafp.org/pubs/afp/issues/2022/0700/acute-pancreatitis.html' }, { t: 'Contemporary Approach to Acute Pancreatitis in Emergency Medicine', by: 'JACEP Open', y: 2025, u: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11883301' }],
+    src: [{ t: 'Acute Pancreatitis', by: 'MSD Manual Professional', y: 2026, u: 'https://www.msdmanuals.com/en-au/professional/gastrointestinal-disorders/pancreatitis/acute-pancreatitis' }, { t: 'Management of Acute Pancreatitis (summary of the ACG guideline)', by: 'American College of Gastroenterology, on MDCalc', y: 2024, u: 'https://www.mdcalc.com/guidelines/10120/acg/management-acute-pancreatitis' }, { t: 'Acute Pancreatitis: Rapid Evidence Review', by: 'American Family Physician', y: 2022, u: 'https://www.aafp.org/pubs/afp/issues/2022/0700/acute-pancreatitis.html' }, { t: 'Contemporary Approach to Acute Pancreatitis in Emergency Medicine', by: 'JACEP Open', y: 2025, u: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11883301' }, { t: 'Bedside index of severity in acute pancreatitis (BISAP) score', by: 'Merck Manual calculator', u: 'https://merckmanuals.com/medical-calculators/bisapscore.htm' }],
+    checked: { y: 2026, by: 2, note: 'Confirmed: two of three rule, BISAP items, moderate fluids, no routine antibiotics or ERCP. Added a source for BISAP.' },
   });
 
   // ---------- level 3 ----------
@@ -221,13 +226,13 @@
       look: 'Pale and quiet. Lies still, and does not feel like joking for long.', skin: { a: 'Pale, cool and a bit damp. No rash.', nopic: 1 }, hands: 'Cool. The nail beds take three seconds to pink up.', eyes: 'Clear and white, a little pale inside the lids. The pupils are equal.', mouth: { a: 'Pale, a little dry.', nopic: 1 }, heart: { a: 'Two sounds a beat.', snd: 'heart-fast' }, belly: 'A little full. Sore across the lower half, most on the left, and the muscles tighten slightly.', rebound: 'Letting go hurts, all along the lower belly.', bowel: 'Quiet.', pulses: 'Present and equal, but quick and thin.', gait: 'Two steps, then a paw on the wall. The room is turning, she says.', stand: 'On standing the top number falls by 24 and the pulse climbs by 30. She has to lie down again.',
     },
     test: {
-      preg: { say: 'Positive. The laboratory measured the level in the blood as well.', rows: [['hCG in blood', [3800, 5600], 'mIU/mL', 0, 5, 0]] }, cbc: { wbc: [11.3, 13.5], neut: [72, 80], hb: [10.6, 11.6], mcv: [84, 92] }, bmp: { na: [137, 139], k: [3.7, 4.2], cl: [103, 105], hco3: [20, 22], bun: [13, 18], cr: [0.7, 0.9], glu: [115, 135] }, gas: { ph: [7.4, 7.43], pco2: [32, 34], ghco3: [20, 21], lac: [2.4, 3.4] }, dip: { say: 'A trace of blood. No protein, glucose, ketones, nitrite or leukocyte esterase.' }, ucult: { say: 'A few red cells. No white cells, no casts. No growth.' }, ddimer: { ddimer: [900, 2200] }, ecg: { say: '12-lead ECG.', pic: 'ecg-tachy' },
+      preg: { say: 'Positive. The laboratory measured the level in the blood as well.', rows: [['hCG in blood', [3800, 5600], 'mIU/mL', 0, 5, 0]] }, cbc: { wbc: [11.3, 13.5], neut: [72, 80], hb: [10.6, 11.6], mcv: [84, 92] }, bmp: { na: [137, 139], k: [3.7, 4.2], cl: [103, 105], hco3: [20, 22], bun: [13, 18], cr: [0.7, 0.9], glu: [115, 135] }, gas: { ph: [7.42, 7.43], pco2: [32, 34], ghco3: 21, lac: [2.4, 3.4] }, dip: { say: 'A trace of blood. No protein, glucose, ketones, nitrite or leukocyte esterase.' }, ucult: { say: 'A few red cells. No white cells, no casts. No growth.' }, ddimer: { ddimer: [900, 2200] }, ecg: { say: '12-lead ECG.', pic: 'ecg-tachy' },
       usb: { say: 'The womb is empty. Beside the left ovary lies a lump of {mm} mm. A lot of cloudy fluid in the pelvis, and some beside the liver. No gallstones.' },
       ctb: { say: 'A lot of fluid in the belly, as dense as blood. A lump of {mm} mm to the left of the womb, with contrast leaking beside it. The appendix looks normal.' },
     },
     key: ['ask:cycle', 'ask:faint|ask:dizzy', 'ask:spread|ask:worse', 'exam:look|exam:hands', 'exam:belly|exam:rebound', 'exam:stand|exam:pulses', 'test:preg', 'test:usb'], ok: ['test:cbc', 'test:bmp', 'test:coag', 'test:gas', 'test:lft'], skip: { 'test:ctb': 'With a positive test and a falling pressure, the ultrasound at the bedside answers it. She should not leave for a scanner.' },
     now: { good: ['fluids', 'blood', 'surgeon'], bad: { thinner: 'She is bleeding inside.', aspirin: 'She is bleeding inside, and aspirin makes that harder to stop.' } },
-    late: { at: 60, say: 'She kept bleeding into the belly, and the pressure dropped away.', v: { hr: [126, 138], bp: [[74, 84], [40, 50]], rr: [24, 28] } },
+    late: { stop: ['surgeon', 'fluids|blood'], at: 60, say: 'She kept bleeding into the belly, and the pressure dropped away.', v: { hr: [126, 138], bp: [[74, 84], [40, 50]], rr: [24, 28] } },
     dxs: [
       { id: 'gastroent', yes: ['ask:stool', 'ask:around', 'ask:sick'], no: ['ask:spread', 'exam:rebound', 'exam:stand'], why: 'The story she tells herself. Two loose stools do not explain a near faint, a sore shoulder tip and a guarded belly.' },
       { id: 'appx', yes: ['ask:sick', 'exam:rebound'], no: ['ask:where', 'v', 'test:usb'], why: 'It can be pregnant and appendicitis at once. But the pain sits on the left, there is no fever, and the belly holds fluid.' },
@@ -238,19 +243,20 @@
     ], miss: ['torsion', 'appx'],
     sev: { q: 'Where does she stand right now?', of: [{ t: 'It has ruptured, and shock is beginning', ok: 1, why: 'A fast pulse, a low pressure that falls on standing, cool paws, and fluid up to the liver.' }, { t: 'Not ruptured, and stable', why: 'Not with that much fluid and a near faint. A hemoglobin that is only a little low must not calm you: the pulse and the pressure say more right now.' }, { t: 'A pregnancy of unknown place that can be watched', why: 'That is for a stable patient with an empty scan. Here there is a lump, and blood in the belly.' }] },
     next: { q: 'What does {name} need?', of: [
-      { t: 'The operating room now, with blood ready, and her Rh type checked', ok: 1, why: 'A bleeding tube has to be stopped by a surgeon. Rh negative patients also get Rh immune globulin.' },
+      { t: 'The operating room now, with blood ready, and her Rh type checked', ok: 1, why: 'A bleeding tube has to be stopped by a surgeon. Rh negative patients are usually given Rh immune globulin, too.' },
       { t: 'Methotrexate, and blood tests over the week', ok: 0, why: 'Good for small ones that have not ruptured, in a stable patient. It does not stop bleeding.' },
       { t: 'Repeat the hCG in 48 hours', ok: 0, why: 'Right for a stable patient with nothing on the scan. She does not have 48 hours.' },
       { t: 'Rehydration drinks and rest', ok: 0, why: 'This is not a stomach bug.' }] },
     back: '{name} is back on a stretcher, white as paper. The roommate is long well again. Ask when the last real period was, and why a shoulder should hurt when the trouble is in the belly.',
     best: ['A near faint and a fast pulse: this is more than a tummy bug', 'Ask about the last real period', 'Pregnancy test within minutes', 'Ultrasound: an empty womb and free fluid', 'Drip, blood, surgeon, all at once'],
-    learn: 'An ectopic pregnancy often dresses up as something else: diarrhea, a urinary complaint, a faint. Spotting gets counted as a period. Blood under the diaphragm is felt at the tip of the shoulder. About half of these patients have no known risk factor, so test everyone who could be pregnant. Above an hCG of about 3,500 an empty womb is a strong warning. Below that, a stable patient needs repeated tests, not reassurance.',
+    learn: 'An ectopic pregnancy often dresses up as something else: diarrhea, a urinary complaint, a faint. Spotting gets counted as a period. Blood under the diaphragm is felt at the tip of the shoulder. Between a third and a half of these patients have no known risk factor, so test everyone who could be pregnant. Above an hCG of about 3,500 an empty womb is a strong warning. Below that, a stable patient needs repeated tests, not reassurance.',
     point: 'Belly pain or a faint in anyone who could be pregnant: a pregnancy test before anything else.',
     src: [{ t: 'Ectopic Pregnancy: Diagnosis and Management', by: 'American Family Physician', y: 2020, u: 'https://www.aafp.org/pubs/afp/issues/2020/0515/p599.html' }, { t: 'Ectopic Pregnancy', by: 'MSD Manual Professional', y: 2025, u: 'https://www.msdmanuals.com/professional/gynecology-and-obstetrics/early-pregnancy-disorders/ectopic-pregnancy' }, { t: 'Symptoms and signs of ectopic pregnancy and initial assessment (NG126)', by: 'NICE', u: 'https://www.nice.org.uk/guidance/NG126/chapter/symptoms-and-signs-of-ectopic-pregnancy-and-initial-assessment' }],
+    checked: { y: 2026, by: 2, note: 'Changed: no risk factor in a third to a half, not simply half. Softened Rh advice. hCG limit and surgery confirmed.' },
   });
 
   D.add({
-    id: 'dka', kind: 'body', sys: 'hormone', level: 3, complaint: 'belly', dx: 'dka', who: { age: [13, 30], sex: 'any' }, triage: 1,
+    id: 'dka', kind: 'body', sys: 'hormone', level: 3, complaint: 'belly', dx: 'dka', who: { age: [18, 30], sex: 'any' }, triage: 1,
     open: ['My tummy hurts and I keep throwing up. I think it was the pizza.', 'I am so tired that even my whiskers droop.'],
     v: { t: [36.2, 36.9], hr: [112, 124], bp: [[100, 110], [60, 68]], rr: [26, 30], sat: [98, 99] }, num: { wks: [2, 3, 0], lb: [9, 14, 0] },
     ask: {
@@ -266,7 +272,7 @@
     },
     key: ['ask:thirst|ask:wee', 'ask:weight', 'exam:mouth', 'exam:look|exam:lungs|ask:breath', 'exam:belly', 'test:sugar', 'test:ketone|test:dip', 'test:bmp'], ok: ['test:gas', 'test:cbc', 'test:ecg', 'test:lipase', 'test:lft', 'test:preg', 'test:a1c', 'test:ucult'], skip: { 'test:ctb': 'A soft belly with this much acid gets treated first. Scan it only if the pain stays once the acid is gone.' },
     now: { good: ['fluids', 'monitor'], bad: { sugar: 'There is far too much of it in the blood already.', steroid: 'It pushes the sugar up further.' } },
-    late: { at: 90, say: 'Without fluids the drying out and the acid got worse, and the answers came slower.', v: { hr: [128, 138], bp: [[86, 95], [50, 58]], rr: [30, 34] } },
+    late: { stop: ['fluids'], at: 90, say: 'Without fluids the drying out and the acid got worse, and the answers came slower.', v: { hr: [128, 138], bp: [[86, 95], [50, 58]], rr: [30, 34] } },
     dxs: [
       { id: 'gastroent', yes: ['ask:sick'], no: ['ask:stool', 'ask:wee', 'exam:look'], why: 'Vomiting without diarrhea is a warning. A dried-out patient with a stomach bug hardly passes water. This one cannot stop.' },
       { id: 'appx', yes: ['ask:sick', 'test:cbc'], no: ['exam:belly', 'v', 'test:usb'], why: 'High white cells are common in this state even without infection. A soft belly with no sore spot speaks against it. Feel it again later.' },
@@ -285,6 +291,7 @@
     learn: 'Three things make it: diabetes or a glucose of 200 or more, ketones of 3 or more, and acid (pH below 7.3 or bicarbonate below 18). The belly pain comes from the state itself in many patients, and fades with treatment. If it stays, look for another cause. Potassium in the blood looks normal or high while the body is short of it. Fever is not part of it and means: look for an infection.',
     point: 'Belly pain and vomiting in a young patient who breathes too deep: check a sugar and ketones.',
     src: [{ t: 'Hyperglycaemic crises in adults with diabetes: a consensus report', by: 'ADA, EASD and others, in Diabetologia', y: 2024, u: 'https://link.springer.com/10.1007/s00125-024-06183-8' }, { t: 'Hyperglycemic crises in adults: A look at the 2024 consensus report', by: 'Cleveland Clinic Journal of Medicine', y: 2025, u: 'https://www.ccjm.org/content/92/3/152' }, { t: 'Diabetic Ketoacidosis', by: 'MSD Manual Professional', y: 2025, u: 'https://www.msdmanuals.com/professional/endocrine-and-metabolic-disorders/diabetes-mellitus-and-hypoglycemia/diabetic-ketoacidosis-dka' }, { t: 'Adult Diabetic Ketoacidosis', by: 'StatPearls', u: 'https://www.ncbi.nlm.nih.gov/books/NBK560723/' }],
+    checked: { y: 2026, by: 2, note: 'Changed: age now from 18, because children have other severity limits. Confirmed: 2024 criteria, potassium 3.5, bicarbonate.' },
   });
 
   D.add({
@@ -304,7 +311,7 @@
     },
     key: ['ask:stool', 'ask:meds', 'ask:dizzy|ask:faint', 'exam:eyes|exam:look', 'exam:stand|exam:pulses', 'test:cbc', 'test:bmp', 'test:scope'], ok: ['test:fob', 'test:coag', 'test:lft', 'test:ecg', 'test:trop', 'test:iron', 'test:gas'], skip: { 'test:colon': 'Black stool with a high urea points above the bowel. Look from the top first.' },
     now: { good: ['fluids', 'stop'], bad: { aspirin: 'It keeps the platelets from sealing the hole.', thinner: 'The patient is bleeding already.' } },
-    late: { at: 130, say: 'The vessel in the ulcer opened again, and the pressure fell.', v: { hr: [120, 130], bp: [[82, 92], [46, 54]], rr: [21, 24] } },
+    late: { stop: ['fluids'], at: 130, say: 'The vessel in the ulcer opened again, and the pressure fell.', v: { hr: [120, 130], bp: [[82, 92], [46, 54]], rr: [21, 24] } },
     dxs: [
       { id: 'varices', yes: ['ask:stool', 'v'], no: ['ask:habits', 'exam:skin', 'test:lft'], why: 'Always ask about the liver, because the treatment differs. No signs of liver disease here.' },
       { id: 'stomcancer', yes: ['ask:weight', 'test:cbc'], no: ['ask:onset', 'test:ctb'], why: 'It bleeds slowly and can hide in an ulcer. That is why ulcers in the stomach get samples taken.' },
@@ -323,6 +330,7 @@
     learn: 'Black, sticky stool is blood that came through the stomach. Digested blood raises the urea while the creatinine stays put. Anti-inflammatory pills and Helicobacter cause most ulcers, and many patients never feel pain. People rarely call a drugstore pill a medicine, so ask by name. If a patient is faint already while lying down, do not make them stand up for a measurement.',
     point: 'Tired, pale and dizzy: ask about black stool and about painkillers, by name.',
     src: [{ t: 'Upper Gastrointestinal Bleeding in Adults: Evaluation and Management', by: 'American Family Physician', y: 2020, u: 'https://www.aafp.org/pubs/afp/issues/2020/0301/p294.html' }, { t: 'Upper Gastrointestinal and Ulcer Bleeding (summary of the ACG guideline)', by: 'American College of Gastroenterology, on MDCalc', y: 2021, u: 'https://www.mdcalc.com/guidelines/10362/acg/upper-gastrointestinal-ulcer-bleeding' }, { t: 'Peptic Ulcer Disease', by: 'MSD Manual Professional', y: 2025, u: 'https://www.msdmanuals.com/professional/gastrointestinal-disorders/gastritis-and-peptic-ulcer-disease/peptic-ulcer-disease' }],
+    checked: { y: 2026, by: 2, note: 'Confirmed: Glasgow-Blatchford points, transfusion near 7, endoscopy within 24 hours, black stool and urea. No change.' },
   });
 
   // ---------- level 5 ----------
@@ -338,13 +346,13 @@
       look: 'Grey and sweaty. Rolls from side to side and moans.', skin: { a: 'Cool and damp. No rash, no bruises.', nopic: 1 }, heart: { a: 'Two sounds a beat.', snd: 'heart-irreg' }, belly: 'Soft and flat. Pressing hardly hurts, not even deep down. The groaning is the same with and without the paw. Nothing throbs.', bowel: 'Lively gurgles.', pulses: 'Present and equal in all four paws. The beat is uneven.', gait: 'Steady, but bent over, and only a few steps.',
     },
     test: {
-      ecg: { say: '12-lead ECG.', pic: 'ecg-af' }, cbc: { wbc: [14.5, 19], neut: [82, 89] }, bmp: { na: [137, 139], k: [4, 4.6], cl: [101, 103], hco3: [20, 21], bun: [17, 20], cr: [0.9, 1.1], glu: [145, 175] }, sugar: { glu: [145, 175] }, gas: { ph: [7.38, 7.41], pco2: [33, 35], ghco3: [20, 21], lac: [2.2, 3.2] }, lipase: { lipase: [170, 270] }, ddimer: { ddimer: [2200, 5200] }, fob: { say: 'Faintly positive.' }, echo: { say: 'The left atrium is large. The left ventricle pumps well. No clot in view, but this way of looking misses many. No fluid around the heart.' },
+      ecg: { say: '12-lead ECG.', pic: 'ecg-af' }, cbc: { wbc: [14.5, 19], neut: [82, 89] }, bmp: { na: [137, 139], k: [4, 4.6], cl: [101, 103], hco3: [20, 21], bun: [17, 20], cr: [0.9, 1.1], glu: [145, 175] }, sugar: { glu: [145, 175] }, gas: { ph: 7.39, pco2: [33, 35], ghco3: 20, lac: [2.2, 3.2] }, lipase: { lipase: [170, 270] }, ddimer: { ddimer: [2200, 5200] }, fob: { say: 'Faintly positive.' }, echo: { say: 'The left atrium is large. The left ventricle pumps well. No clot in view, but this way of looking misses many. No fluid around the heart.' },
       usb: { say: 'Bowel gas is in the way. No gallstones, kidneys not widened, the aorta is not wide. No free fluid.' }, cta: { say: 'No clot in the lung arteries. The aorta in the chest is normal.' },
       ctb: { say: 'As an angiogram: the artery to the small bowel ends {cm} cm from its start at a rounded plug. Loops take up less contrast. No gas in the wall. Aorta not wide.' },
     },
     key: ['ask:onset', 'ask:bad|ask:worse', 'ask:past|ask:beat', 'ask:meds', 'exam:belly', 'exam:heart|test:ecg', 'test:gas', 'test:ctb'], ok: ['test:cbc', 'test:bmp', 'test:lipase', 'test:trop', 'test:coag', 'test:lft', 'test:cxr', 'test:ddimer'], skip: { 'test:usb': 'It sees little behind bowel gas, and every half hour costs bowel.', 'test:scope': 'It cannot see the bowel that is dying.', 'test:colon': 'It cannot see the bowel that is dying.' },
     now: { good: ['fluids', 'pain', 'surgeon'], bad: { epi: 'It tightens the very arteries that are starving the bowel.', diuretic: 'Less fluid means even less blood for the bowel.' } },
-    late: { at: 100, say: 'The bowel went without blood for too long. The belly grew hard, and the pressure fell.', v: { t: [37.8, 38.4], hr: [124, 138], bp: [[84, 94], [48, 56]], rr: [26, 30] } },
+    late: { stop: ['surgeon'], at: 100, say: 'The bowel went without blood for too long. The belly grew hard, and the pressure fell.', v: { t: [37.8, 38.4], hr: [124, 138], bp: [[84, 94], [48, 56]], rr: [26, 30] } },
     dxs: [
       { id: 'gastroent', yes: ['ask:sick', 'ask:stool'], no: ['ask:onset', 'ask:bad', 'ask:around'], why: 'The comfortable mistake. It does not start within one minute, it does not hurt like a ten, and nobody else is ill.' },
       { id: 'pancr', yes: ['test:lipase', 'ask:sick'], no: ['exam:belly', 'test:ctb'], why: 'Starved bowel can raise the lipase a little, too. This is below three times the limit, and the upper belly is not sore.' },
@@ -352,7 +360,7 @@
       { id: 'sbo', yes: ['ask:sick', 'ask:feel'], no: ['ask:stool', 'exam:belly'], why: 'It swells the belly, comes in cramps and stops the stool. This belly is flat, and the bowels ran.' },
       { id: 'ulcerperf', yes: ['ask:onset', 'ask:bad'], no: ['exam:rebound', 'test:cxr'], why: 'Just as sudden, but the belly turns stiff as a board, and the patient lies still.' },
       { id: 'stemi', yes: ['exam:look', 'ask:sick'], no: ['test:ecg', 'test:trop'], why: 'Grey and sweaty with vomiting needs an ECG. It shows the rhythm, but no lifted ST segments.' },
-    ], miss: ['aaa', 'pancr'],
+    ], miss: ['aaa', 'ulcerperf'],
     sev: { q: 'How did the artery most likely close?', of: [{ t: 'A clot from the heart shot into it', ok: 1, why: 'Within one minute, with a fluttering heart, no blood thinner, and a rounded plug some way down the artery.' }, { t: 'Old plaque in the artery finally closed it', why: 'That often comes after months of pain after meals, fear of food and lost weight.' }, { t: 'A clot in the veins of the bowel', why: 'That tends to creep up over days, and the scan would show it in the veins.' }, { t: 'No clot, only too little flow', why: 'That strikes patients who are gravely ill already, often on medicines that tighten the vessels.' }] },
     next: { q: 'What does {name} need?', of: [
       { t: 'Heparin, antibiotics and fluids, and the artery opened now, by catheter or by surgery', ok: 1, why: 'Bowel can begin to die about six hours after the start. If the belly turns hard, it goes straight to the operating room.' },
@@ -361,8 +369,9 @@
       { t: 'Fluids at home, for a stomach bug', ok: 0, why: 'Severe pain with a soft belly is not reassuring. It is the warning.' }] },
     back: '{name} is back and in even more pain. Before you press again, look at the face, then at the belly. Those two do not fit together. Then feel the pulse for a whole minute, and ask which pill was stopped.',
     best: ['A ten for pain, and a soft belly', 'An uneven pulse, and a blood thinner that was stopped', 'Lactate, but do not wait for it to rise', 'CT angiogram of the belly at once', 'Heparin, antibiotics, and open the artery'],
-    learn: 'When the pain is far greater than anything your paws can find, think of the arteries of the bowel. Nearly half of the patients with a clot from the heart have atrial fibrillation. No blood test rules it out, and lactate rises late. Lipase and white cells mislead. Do not hold back the contrast because of the kidneys: a missed diagnosis is worse. A hard belly means the bowel is already dying.',
+    learn: 'When the pain is far greater than anything your paws can find, think of the arteries of the bowel. Nearly half of the patients with a clot from the heart have atrial fibrillation. A normal lactate never rules it out, because it rises late. Lipase and white cells mislead. Do not hold back the contrast because of the kidneys: a missed diagnosis is worse. A hard belly means the bowel is already dying.',
     point: 'Terrible pain, soft belly, fluttering heart: CT angiogram now.',
     src: [{ t: 'Acute mesenteric ischemia: updated guidelines of the World Society of Emergency Surgery', by: 'World Society of Emergency Surgery', y: 2022, u: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9580452/' }, { t: 'Acute Mesenteric Ischemia', by: 'MSD Manual Professional', y: 2024, u: 'https://www.msdmanuals.com/professional/gastrointestinal-disorders/acute-abdomen-and-surgical-gastroenterology/acute-mesenteric-ischemia' }, { t: 'Acute Mesenteric Ischemia', by: 'StatPearls', u: 'https://www.ncbi.nlm.nih.gov/books/NBK431068/' }],
+    checked: { y: 2026, by: 2, note: 'Changed: a normal lactate never rules it out (was: no blood test). Perforated ulcer now on the list not to miss. Six hours confirmed.' },
   });
 });
