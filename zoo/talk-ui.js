@@ -27,10 +27,11 @@
   };
 
   // the high definition picture when it is there, with the face of the feeling; the old one otherwise
-  function picture(a, mood){
-    const size = Math.min(190, Math.round(root.innerHeight * 0.24)), c = root.ZooHD ? root.ZooHD.canvas(a.genes, a.stage, size, { mood, pose: 'front' }) : H.pic(a.genes, a.stage, size);
+  function picture(a, mood, want){
+    const size = want || Math.min(190, Math.round(root.innerHeight * 0.24)), c = root.ZooHD ? root.ZooHD.canvas(a.genes, a.stage, size, { mood, pose: 'front' }) : H.pic(a.genes, a.stage, size);
     let x = c; if (root.ZooHD){ x = document.createElement('canvas'); x.width = c.width; x.height = c.height; x.getContext('2d').drawImage(c, 0, 0); } // a kept canvas may be on the page behind this one too
-    x.style.width = x.style.height = size + 'px'; x.setAttribute('role', 'img'); x.setAttribute('aria-label', nameOf(a)); return x;
+    x.style.width = x.style.height = (c.hd ? c.width / Math.min(3, Math.max(1, root.devicePixelRatio || 1)) : size) + 'px'; // whole dots, never stretched
+     x.setAttribute('role', 'img'); x.setAttribute('aria-label', nameOf(a)); return x;
   }
 
   // ---------- the page ----------
@@ -102,7 +103,7 @@
   function roses(id){
     const a = pet(id); if (!a || !root.ZooRoses) return; hearNoMore(); if (at) at.turn++; const p = H.sheet('', 'talk'); p.classList.add('talk'); H.sfx('open');
     p.innerHTML = `<div class="head"><h2>By the roses</h2><button class="x" type="button" aria-label="Close">&times;</button></div><div class="roses-box"></div>`; p.querySelector('.x').onclick = () => H.close();
-    root.ZooRoses.show(p.querySelector('.roses-box'), { picture: picture(a, 'happy'), name: nameOf(a), back: () => V.open(id) });
+    root.ZooRoses.show(p.querySelector('.roses-box'), { picture: picture(a, 'happy', 158), name: nameOf(a), back: () => V.open(id) });
   }
 
   // ---------- talking out loud ----------

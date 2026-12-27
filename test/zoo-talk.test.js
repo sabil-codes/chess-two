@@ -218,3 +218,8 @@ test('the model is told to cheer, may not make up a goal, and never talks a heav
   assert.match(prompt({ facts: F(), talk: TALK(), heard: 'hi' })[0].content, /great job at life/);
   assert.equal(check('Good luck with your exam!', { facts: F(), talk: TALK(), heard: 'hello' }).no, 'something she never said'); assert.ok(check('Good luck with your exam!', { facts: F(), talk: TALK(), heard: 'I have an exam' }).line); assert.ok(check('Your thesis is lucky to have you.', { facts: F({ memories: ['You are working on your thesis.'] }), talk: TALK(), heard: 'hello' }).line);
 });
+test('the rose scene: whole dots in its own few colours, moving slowly, still when she likes it calm', () => {
+  require('../zoo/talk-roses.js'); const R = globalThis.ZooRoses; delete globalThis.ZooRoses; const a = R.scene(0), b = R.scene(5), pink = d => [...d.dots].filter(i => i >= 14 && i <= 18).length;
+  for (const t of [0, 1.3, 5, 9999]){ const s = R.scene(t); assert.equal(s.dots.length, s.w * s.h); assert.ok(s.dots.every(i => i < R.INK.length)); assert.ok(pink(s) > 900, 'roses'); }
+  assert.notDeepEqual(a.dots, b.dots); assert.deepEqual(R.scene(0, true).dots, R.scene(77, true).dots); assert.ok(R.INK.length <= 24 && R.INK.every(c => /^#[0-9a-f]{6}$/.test(c)));
+});

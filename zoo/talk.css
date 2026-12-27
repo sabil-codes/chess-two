@@ -9,9 +9,9 @@ body.fd .talk-btn, body.fd .talk-feels { display: none; } /* first day: one thin
 .talk-say em { display: inline-block; width: 11px; height: 11px; margin: 0 4px; border-radius: 50%; background: var(--pink); animation: talkdot 1s infinite ease-in-out; } .talk-say em:nth-child(2) { animation-delay: .15s; } .talk-say em:nth-child(3) { animation-delay: .3s; }
 @keyframes talkdot { 0%, 60%, 100% { transform: none; opacity: .45; } 30% { transform: translateY(-7px); opacity: 1; } }
 .talk-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0 !important; }
-.talk-pic { display: grid; place-items: center; margin: 16px auto 0; } .talk-pic canvas { animation: talkbob 3.2s infinite ease-in-out; transform-origin: 50% 93%; }
+.talk-pic { display: grid; place-items: center; margin: 16px auto 0; } .talk-pic canvas { image-rendering: pixelated; animation: talkbob 3.2s infinite step-end; }
 .panel.talk .talk-pic { width: max-content; padding: 4px 22px 0; border-radius: 50%; background: radial-gradient(circle at 50% 60%, #ffe3ec 0, rgba(255,238,243,0) 68%); }
-@keyframes talkbob { 50% { transform: scale(1.02, .98); } }
+@keyframes talkbob { 50% { transform: translateY(-2px); } }
 .talk-mood { font-weight: 700; margin: 2px 0 0 !important; }
 .talk-help { margin: 10px auto 0; max-width: 420px; padding: 12px 16px; border-radius: 16px; background: #e8f1fb; color: #1f3f63; font-size: 16px; line-height: 1.45; font-weight: 600; user-select: text; -webkit-user-select: text; } .talk-help[hidden] { display: none; }
 .talk-asks { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; } .talk-asks .chip { min-height: 44px; padding: 10px 16px; }
@@ -32,16 +32,14 @@ body.fd .talk-btn, body.fd .talk-feels { display: none; } /* first day: one thin
 .talk-stop { min-height: 40px; } .talk-ok { max-width: 420px; background: #e8f1fb; color: #1f3f63; border-radius: 16px; padding: 12px 16px; line-height: 1.4; } .talk-ok .btn { margin: 10px 4px 0; min-height: 42px; }
 .talk .btn.mint { background: #2f8a6c; box-shadow: 0 3px 0 #226650; }
 /* by the roses */
-.roses { position: relative; height: 290px; border-radius: 24px; overflow: hidden; background: linear-gradient(#ffe9d6, #ffe3ec 55%, #cfe9c4 55.5%, #b5dba9); }
-.roses-sun { position: absolute; left: 50%; top: 8px; width: 190px; height: 190px; margin-left: -95px; border-radius: 50%; background: radial-gradient(circle, #fff6d8 0, #ffdf9c88 45%, #ffdf9c00 70%); animation: rosesbreath 10s infinite ease-in-out; } @keyframes rosesbreath { 0%, 100% { transform: scale(.8); } 42%, 55% { transform: scale(1.25); } }
-.roses-bush { position: absolute; left: calc(50% - 200px); bottom: 6px; width: 220px; } .roses-bush svg { display: block; width: 100%; } .ros > * { animation: rosesway 5s var(--d) infinite ease-in-out; } @keyframes rosesway { 50% { transform: rotate(5deg); } }
-.roses-pet { position: absolute; left: calc(50% + 6px); bottom: 14px; } .roses-pet canvas { width: 158px !important; height: 158px !important; animation: talkbob 5s infinite ease-in-out; transform-origin: 50% 93%; }
-.roses-fall i { position: absolute; left: var(--x); top: -16px; width: 12px; height: 9px; border-radius: 80% 10% 80% 30%; background: #ff9db8; animation: rosesfall var(--t) var(--w) infinite linear; } @keyframes rosesfall { 0% { transform: none; opacity: 0; } 8% { opacity: .95; } 50% { transform: translate(26px, 150px) rotate(200deg); } 92% { opacity: .9; } 100% { transform: translate(-10px, 296px) rotate(420deg); opacity: 0; } }
+.roses { position: relative; height: 290px; border-radius: 24px; overflow: hidden; background: #a9d894; }
+.roses-scene { position: absolute; left: 50%; top: 0; width: 560px; height: 290px; margin-left: -280px; image-rendering: pixelated; }
+.roses-pet { position: absolute; left: calc(50% + 12px); bottom: 12px; } .roses-pet canvas { display: block; image-rendering: pixelated; animation: talkbob 5s infinite step-end; }
 .roses-say { min-height: 56px; margin: 14px auto 4px !important; font-size: 18px; font-weight: 600; } .roses-say.in { animation: rosessay 6s ease-in-out; } @keyframes rosessay { 0% { opacity: 0; } 18%, 86% { opacity: 1; } 100% { opacity: .15; } } .roses-back { min-height: 46px; }
-@media (max-width: 380px) { .roses-bush { left: -26px; } .roses-pet { left: auto; right: 2px; } }
+@media (max-width: 380px) { .roses-scene { margin-left: -248px; } .roses-pet { left: auto; right: 2px; } }
 /* said by itself, over the animal. It never catches a tap */
 .talk-pop { position: fixed; left: 0; top: 0; z-index: 4; pointer-events: none; max-width: min(230px, 62vw); width: max-content; padding-bottom: 9px; }
 .talk-pop span { display: block; position: relative; background: #fff; color: var(--ink); border-radius: 18px; padding: 9px 14px; font-size: 14px; font-weight: 600; line-height: 1.35; text-align: center; box-shadow: 0 2px 0 rgba(74,53,64,.25), 0 0 0 2px #4a354022; animation: talkpop .25s ease-out; }
 .talk-pop span::after { content: ''; position: absolute; left: clamp(16px, calc(50% + var(--tip, 0px)), calc(100% - 16px)); bottom: -6px; width: 12px; height: 12px; margin-left: -6px; background: #fff; transform: rotate(45deg); border-radius: 0 0 3px 0; }
 .talk-pop.gone { opacity: 0; transition: opacity .22s; } @keyframes talkpop { from { transform: scale(.7); opacity: 0; } }
-@media (max-height: 480px) { .talk-say { min-height: 60px; padding: 10px 16px; font-size: 17px; } .talk-pic canvas { max-width: 90px; max-height: 90px; } }
+@media (max-height: 480px) { .talk-say { min-height: 60px; padding: 10px 16px; font-size: 17px; } }
