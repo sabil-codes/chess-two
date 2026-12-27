@@ -32,9 +32,11 @@
   // with a dark line round it, 11 x 11: the shape reads on any background
   const lined = kind => keep('+' + kind, () => { const c = canvas(11, 11), g = c.getContext('2d'); g.fillStyle = '#4a3540'; dots(ART[kind], (x, y) => { g.fillRect(x, y + 1, 3, 1); g.fillRect(x + 1, y, 1, 3); }); g.drawImage(N.icon(kind), 1, 1); return c; });
 
+  // the world's round bubble with any 9 x 9 picture in it, every dot whole; x, y as for bubble
+  N.cloud = function (g, img, x, y, now){ x = Math.round(x * 2) / 2; y = Math.round(y * 2) / 2; g.drawImage(root.ZooWorldArt.bubble(now), x - 4, y - 7); g.drawImage(img, x + 2.5, y - 1.5); };
   N.bubble = function (g, kind, x, y, t){
     kind = kindOf(kind); const still = calm(), now = kind === 'wilting';
-    if (root.ZooWorldArt){ y += still ? 0 : Math.sin(t * 3) * 1.2; const s = now && !still ? 1 + Math.max(0, Math.sin(t * 5)) * 0.08 : 1; g.save(); g.translate(x, y + 16); g.scale(s, s); g.drawImage(root.ZooWorldArt.bubble(now), -4, -23); g.drawImage(N.icon(kind), 2, -18.4, 11, 11); return g.restore(); } // world: a round bubble
+    if (root.ZooWorldArt){ return N.cloud(g, N.icon(kind), x, y + (still ? 0 : Math.sin(t * 3) * 1.2 - (now ? Math.max(0, Math.sin(t * 5)) * 2 : 0)), now); } // world: a round bubble
     x = Math.round(x); y = Math.round(y + (still ? 0 : Math.sin(t * 3) * 1.2));
     const edge = now ? '#e0476f' : '#4a3540';
     if (now){ // the one that can't wait has a bubble with spikes
