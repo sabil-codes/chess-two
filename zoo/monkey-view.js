@@ -16,7 +16,7 @@
 
   // ---------- what the keeper thinks, in a bubble at the bottom ----------
   let bubble = null;
-  function think(text, secs = 5.5){ if (!bubble){ bubble = document.createElement('div'); bubble.className = 'tale-think home-only'; bubble.setAttribute('role', 'status'); document.body.appendChild(bubble); } bubble.replaceChildren(Object.assign(document.createElement('i'), { textContent: '\u{1F4AD}' }), Object.assign(document.createElement('span'), { textContent: text })); bubble.hidden = false; thinkT = secs; }
+  function think(text, secs = 5.5){ if (!bubble){ bubble = document.createElement('div'); bubble.className = 'tale-think home-only'; bubble.setAttribute('role', 'status'); document.body.appendChild(bubble); } bubble.replaceChildren(Object.assign(document.createElement('i'), { textContent: '\u{1F4AD}' }), Object.assign(document.createElement('span'), { textContent: text })); bubble.hidden = false; if (root.ZooChat) root.ZooChat.say(bubble.lastChild, text, 'keeper'); thinkT = secs; }
   V.thought = () => bubble && !bubble.hidden ? bubble.textContent : '';
   const THINK = [() => 'Huh. Where is ' + nm() + ' off to in such a hurry?', () => 'Again? Something\u2019s not right with ' + nm() + '.', () => 'Something is DEFINITELY not right with ' + nm() + '. It ran into the house...'];
 
@@ -96,7 +96,7 @@
   V.panel = function (){
     if (!live() || !hero()) return; const s = S(), k = m().phase; if (!T.since(s, 'debt')) return H.pet(hero().id);
     const p = H.sheet('<div class="head"><h2></h2><button class="x" data-close aria-label="Close">&times;</button></div>', 'monkey'); p.querySelector('h2').textContent = { debt: 'The debt', why: 'Why, though?', help: 'Better thrills', test: 'One last invitation', done: Nm() + '\u2019s corner' }[k];
-    const says = (mood, text, who) => { const d = node('div', 'tale-says'); d.append(who ? root.ZooMonkStage.face(who, mood, 96) : face(mood), node('div', 'bubble', text)); p.append(d); }, act = async (a, quiet = true) => { const r = await H.act(Object.assign({ type: 'monkey' }, a), quiet); if (r && $('#sheet') && !$('#sheet').hidden && H.open() === 'monkey') V.panel(); return r; };
+    const says = (mood, text, who) => { const d = node('div', 'tale-says'); d.append(who ? root.ZooMonkStage.face(who, mood, 96) : face(mood), node('div', 'bubble', text)); p.append(d); if (root.ZooChat) root.ZooChat.say(d.lastChild, text, who || 'hero'); }, act = async (a, quiet = true) => { const r = await H.act(Object.assign({ type: 'monkey' }, a), quiet); if (r && $('#sheet') && !$('#sheet').hidden && H.open() === 'monkey') V.panel(); return r; };
     const game = (id, more) => { const g = T.GAMES[id], b = node('button', 'row'), t = node('span', 't'), n = m().best[id] || 0; b.type = 'button'; t.append(node('b', '', g.name), node('span', '', more)); b.append(t, node('span', 'tick', n ? '\u2605'.repeat(n) + '\u2606'.repeat(3 - n) : '\u25B6')); b.setAttribute('aria-label', g.name + '. ' + more + (n ? ' Best: ' + n + ' of 3 stars.' : '')); b.dataset.game = id; b.onclick = () => { H.sfx('open'); root.ZooMonkStage.play(id); }; return b; };
     const list = (...rows) => { const d = node('div', 'tale-list'); d.append(...rows); p.append(d); }, head = t => p.append(node('h3', '', t)), chips = (...b) => { const d = node('div', 'chips'); d.append(...b); p.append(d); };
     if (k === 'debt'){

@@ -171,11 +171,9 @@ test('which tune plays: a holiday, then the area, then night, then snow, then th
   assert.equal(U.darkAt(12), 0); assert.equal(U.darkAt(23), 1); assert.equal(U.darkAt(3), 1); assert.equal(U.darkAt(6.9) < 0.1, true); assert.ok(U.darkAt(19.2) > 0.3 && U.darkAt(19.2) < 0.7); assert.equal(U.darkAt(8), 0);
 });
 
-test('the yard\u2019s tune in other weather keeps the sound rule', () => {
-  const root = {}, log = []; const param = () => ({ value: 1, v: [], setValueAtTime(x){ this.v.push(x); }, linearRampToValueAtTime(x){ this.v.push(x); }, exponentialRampToValueAtTime(x){ this.v.push(x); }, setTargetAtTime(){} });
-  let ctx; root.AudioContext = class { constructor(){ ctx = this; this.currentTime = 0; this.state = 'running'; } createGain(){ return { gain: param(), connect(){}, disconnect(){} }; } createBiquadFilter(){ return { frequency: param(), Q: param(), connect(){} }; } createOscillator(){ const o = { type: '', frequency: param(), connect(g){ o.g = g; }, start(){ log.push(o); }, stop(){} }; return o; } };
-  for (const f of ['music.js', 'places-music.js']) new Function('self', 'localStorage', 'setTimeout', 'clearTimeout', src(f))(root, { getItem: () => null, setItem(){} }, (f, ms) => { if (ms === 700 && ctx.currentTime < 60){ ctx.currentTime += 0.7; f(); } return 1; }, () => {});
-  for (const n of ['yard-rain', 'yard-petals', 'yard-leaves']){ log.length = 0; if (ctx) ctx.currentTime = 0; root.ZooMusic.play(n); assert.ok(log.length > 100, n); for (const o of log){ const peak = Math.max(...o.g.gain.v); assert.equal(o.type, 'sine'); assert.equal(o.frequency.v.length, 0); assert.ok(o.frequency.value < 1400 && peak <= 0.2); if (o.frequency.value > 800) assert.ok(peak < 0.03, n + ' ' + o.frequency.value + ' ' + peak); } root.ZooMusic.stop(); }
+test('the yard\u2019s tune in other weather keeps the sound rule, and is the same tune', async () => {
+  const { load, tune, measure } = await import('../tools/zoo/hear.mjs'), root = load(), M = root.ZooMusic, notes = n => M.plan(n).tune.map(q => q.note).join();
+  for (const n of ['yard-rain', 'yard-petals', 'yard-leaves']){ const m = measure(tune(root, n, { to: 40 })); assert.ok(m.lufs < -27 && m.lufs > -34, n + ' ' + m.lufs); assert.ok(m.over1k < -12 && m.over2k < -28 && m.peak < -6, n + JSON.stringify(m)); assert.equal(notes(n), notes('yard')); }
 });
 
 test('the new files reach the page, in order, and nobody else', () => {

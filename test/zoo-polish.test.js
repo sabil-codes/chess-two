@@ -125,8 +125,8 @@ test('need pictures: eight shapes that can be told apart in black and white, and
 test('the two sliders: silence at 0, unchanged at the usual level, and the mute switch still beats both', () => {
   const nodes = [], w = browser(); const param = v => ({ value: v, setTargetAtTime(x){ this.value = x; }, setValueAtTime(){}, linearRampToValueAtTime(){}, exponentialRampToValueAtTime(){} });
   const node = kind => { const n = { kind, out: null, gain: param(1), frequency: param(0), Q: param(0), connect(o){ n.out = o; }, disconnect(){}, start(){}, stop(){} }; nodes.push(n); return n; };
-  w.AudioContext = function (){ return { currentTime: 1, state: 'running', destination: { kind: 'speaker' }, createGain: () => node('gain'), createBiquadFilter: () => node('filter'), createOscillator: () => node('osc') }; };
-  const M = run(w, 'music.js').ZooMusic; M.setLevels(1, 1); M.play('yard'); M.sfx('tap'); M.stop();
+  w.AudioContext = function (){ return { currentTime: 1, state: 'running', destination: { kind: 'speaker' }, createGain: () => node('gain'), createBiquadFilter: () => node('filter'), createBuffer: (c, n) => ({ length: n, getChannelData: () => ({ set(){} }) }), createBufferSource: () => node('osc') }; };
+  run(w, 'tones.js'); run(w, 'sounds.js'); const M = run(w, 'music.js').ZooMusic; M.setLevels(1, 1); M.play('yard'); M.sfx('tap'); M.stop();
   const loud = n => { let v = 1; for (let x = n.out; x && x.kind !== 'speaker'; x = x.out) if (x.kind === 'gain' && x !== n.out) v *= x.gain.value; return v; }, osc = nodes.filter(n => n.kind === 'osc'), tune = osc[0], tap = osc.at(-1);
   M.play('house'); const t2 = nodes.filter(n => n.kind === 'osc').at(-1);
   const usual = [loud(t2), loud(tap)]; assert.ok(usual[0] > 0 && usual[1] > 0); assert.ok(tune);

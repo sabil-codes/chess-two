@@ -3,15 +3,15 @@
 //   ZooSettings.calm()    less movement? Everything that moves for show asks this, never the browser's own answer directly:
 //                         until the player chooses, it is what their system asks for
 //   ZooSettings.get(k), .set(k, v)   music, sounds and animals: 0 to 10 (7: as loud as the game was made); calm: true, false or null
-//                         (follow the system); text: 0, 1 or 2
+//                         (follow the system); text: 0, 1 or 2; beeps: true or false, the small notes while somebody talks (chatter.js)
 //   ZooSettings.big()     how much larger text on a canvas should be: 1, 1.15 or 1.3
 //   ZooSettings.on(f)     f() after every change
 // The page wears it as classes on <html>: zoo-calm, zoo-text1, zoo-text2 (settings.css).
 (function (root){
   'use strict';
   const U = {}, PAGE = root.document && document.documentElement && document.documentElement.dataset || {}, KEY = 'zoo-settings' + (PAGE.who ? ':' + PAGE.who : ''), heard = new Set();
-  const USUAL = { music: 7, sounds: 7, animals: 7, calm: null, text: 0 };
-  const FINE = { music: v => Number.isInteger(v) && v >= 0 && v <= 10, sounds: v => Number.isInteger(v) && v >= 0 && v <= 10, animals: v => Number.isInteger(v) && v >= 0 && v <= 10, calm: v => v === null || typeof v === 'boolean', text: v => [0, 1, 2].includes(v) };
+  const USUAL = { music: 7, sounds: 7, animals: 7, calm: null, text: 0, beeps: true };
+  const FINE = { music: v => Number.isInteger(v) && v >= 0 && v <= 10, sounds: v => Number.isInteger(v) && v >= 0 && v <= 10, animals: v => Number.isInteger(v) && v >= 0 && v <= 10, calm: v => v === null || typeof v === 'boolean', text: v => [0, 1, 2].includes(v), beeps: v => typeof v === 'boolean' };
   const s = Object.assign({}, USUAL);
   try { const old = JSON.parse(root.localStorage.getItem(KEY) || (PAGE.back != null && root.localStorage.getItem('zoo-settings')) || 'null') || {}; /* each player their own; what this device kept before that goes to whoever has played already */ for (const k in USUAL) if (FINE[k](old[k])) s[k] = old[k]; } catch (e) {}
   const asks = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
@@ -76,7 +76,7 @@
   function panel(refresh){
     if (refresh === true) return; // the zoo's fresh numbers change nothing here, and a slider may be under a finger
     const M = root.ZooMusic, p = G.sheet(`<div class="head"><h2>Settings</h2><button class="x" type="button" data-close aria-label="Close">&times;</button></div>
-      <h3>Sound</h3>${flip('setSnd', 'Sound', !M.muted())}<div id="setLv" ${M.muted() ? 'class="off"' : ''}>${slide('setMus', 'Music', s.music)}${slide('setSfx', 'Sounds', s.sounds)}${slide('setPet', 'Animal voices', s.animals)}</div>
+      <h3>Sound</h3>${flip('setSnd', 'Sound', !M.muted())}<div id="setLv" ${M.muted() ? 'class="off"' : ''}>${slide('setMus', 'Music', s.music)}${slide('setSfx', 'Sounds', s.sounds)}${slide('setPet', 'Animal voices', s.animals)}${flip('setBeeps', 'Talking beeps', s.beeps, 'Small notes while somebody\u2019s words appear.')}</div>
       <h3>Comfort</h3>${flip('setCalm', 'Less movement', U.calm(), 'Stories become still pictures, and games sway and sparkle less.' + (s.calm === null && U.system() ? ' On because this device asks for it.' : ''))}
       <div class="setrow text"><b id="setTxt">Text size</b><span class="seg" role="group" aria-labelledby="setTxt">${['Usual', 'Large', 'Largest'].map((n, i) => `<button type="button" data-text="${i}" aria-pressed="${s.text === i}">${n}</button>`).join('')}</span></div>
       ${homeHtml()}<p class="muted">These are kept on this device only.</p>`, 'settings');
@@ -84,6 +84,7 @@
     el('#setSnd').onclick = e => { M.unlock(); M.setMuted(!M.muted()); if (!M.muted()){ G.placeTune(); M.sfx('tap'); } e.currentTarget.setAttribute('aria-checked', !M.muted()); el('#setLv').classList.toggle('off', M.muted()); };
     for (const [id, k] of [['setMus', 'music'], ['setSfx', 'sounds'], ['setPet', 'animals']]) el('#' + id).oninput = e => { const v = +e.target.value; if (v === s[k]) return; M.unlock(); U.set(k, v); el('#' + id + 'N').textContent = v || 'Off'; if (k === 'music') G.placeTune(); else if (k === 'animals'){ if (root.ZooVoice) root.ZooVoice.play('otter', 'happy'); } else M.sfx('yum'); };
     el('#setCalm').onclick = e => { U.set('calm', !U.calm()); M.sfx('tap'); e.currentTarget.setAttribute('aria-checked', U.calm()); };
+    el('#setBeeps').onclick = e => { M.unlock(); U.set('beeps', !s.beeps); e.currentTarget.setAttribute('aria-checked', s.beeps); if (s.beeps && root.ZooChat) root.ZooChat.mutter('keeper', 'Like this, then.'); else M.sfx('tap'); };
     p.querySelectorAll('[data-text]').forEach(b => { b.onclick = () => { U.set('text', +b.dataset.text); M.sfx('tap'); p.querySelectorAll('[data-text]').forEach(x => x.setAttribute('aria-pressed', x === b)); b.scrollIntoView({ block: 'nearest' }); }; });
     if (el('#setAdd')) el('#setAdd').onclick = async () => { const o = offer; offer = null; try { await o.prompt(); await o.userChoice; } catch (e) {} again(); };
   }

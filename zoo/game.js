@@ -59,7 +59,7 @@
     if (!j || !j.state) return;
     if (window.ZooGifts) ZooGifts.count(j.post);
     if (away){ away = j.state; return; }
-    const old = S; S = j.state; BH.sync(old, S); board = j.board || board; if (j.keeper) keeper = j.keeper; admin = !!j.admin;
+    const old = S; S = j.state; BH.sync(old, S); board = j.board || board; if (j.keeper) keeper = j.keeper; if (window.ZooChat) window.ZooChat.keeper(keeper); admin = !!j.admin;
     $('#heartN').textContent = S.hearts;
     const st = Z.storyView(S);
     $('#goalArc').textContent = st.finished ? 'Free roam' : 'Chapter ' + st.chapter + ': ' + st.name;

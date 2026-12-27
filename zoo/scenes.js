@@ -48,7 +48,7 @@
     });
   };
   function finish(){
-    const c = cur; if (!c) return; cur = null;
+    const c = cur; if (!c) return; cur = null; if (root.ZooChat) root.ZooChat.hush();
     c.canvas.classList.remove('on'); c.canvas.hidden = true; c.done();
   }
   // a tap on the screen (CSS pixels): the skip button, else the next line or shot
@@ -61,7 +61,7 @@
   Sc.skip = function (){ if (cur) finish(); };
   Sc.next = function (){
     const c = cur; if (!c) return false;
-    const shot = c.shots[c.i], lines = shot.lines || [], el = (performance.now() - c.lt0) / 1000, full = calm() ? 0 : lineLen(lines[c.line]) / 38;
+    const shot = c.shots[c.i], lines = shot.lines || [], el = (performance.now() - c.lt0) / 1000, full = calm() ? 0 : lineTime(lines[c.line]);
     if (lines[c.line] && el < full){ c.lt0 -= full * 1000; return true; } // show the whole line first
     if (c.line < lines.length - 1){ c.line++; c.lt0 = performance.now(); M.sfx('tap'); return true; }
     c.i++; c.line = 0; c.t0 = c.lt0 = performance.now();
@@ -70,7 +70,8 @@
     if (c.shots[c.i].sfx) M.sfx(c.shots[c.i].sfx);
     return true;
   };
-  const lineLen = l => l ? l.text.length : 0;
+  // how long a line takes to type itself, and how much of it is there: chatter.js, which also has the beeps
+  const lineTime = l => !l ? 0 : root.ZooChat ? root.ZooChat.time(l.text) : l.text.length / 38, lineShown = (l, el) => root.ZooChat ? root.ZooChat.shown(l.text, el) : Math.min(l.text.length, Math.floor(el * 38));
   // Less movement (zoo/settings.js): a shot is a few still pictures that melt into each other, and its words come all at
   // once. The moments are after the flashes of growing up and hatching, and late enough for what walks in to have arrived.
   const calm = () => !!(root.ZooSettings && root.ZooSettings.calm()), bigger = () => root.ZooSettings ? root.ZooSettings.big() : 1;
@@ -140,8 +141,8 @@
   function roundRect(g, x, y, w, h, r){ g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
   function textBox(g, line, el, t, b){
     if (!line) return;
-    const n = Math.min(line.text.length, Math.floor(el * 38)), text = line.text.slice(0, n), f = b.f;
-    const { x, y, w, h } = b;
+    const n = lineShown(line, el), text = line.text.slice(0, n), f = b.f;
+    const { x, y, w, h } = b; if (root.ZooChat) root.ZooChat.follow(line, n);
     g.fillStyle = 'rgba(255,250,240,0.95)'; roundRect(g, x, y, w, h, 18 * f); g.fill();
     g.strokeStyle = '#e8a0b4'; g.lineWidth = 4 * f; roundRect(g, x + 4 * f, y + 4 * f, w - 8 * f, h - 8 * f, 14 * f); g.stroke();
     if (line.who){ g.font = '700 ' + Math.round(19 * f) + 'px Geist, system-ui, sans-serif'; const tw = g.measureText(line.who).width; g.fillStyle = '#ff7aa2'; roundRect(g, x + 22 * f, y - 16 * f, tw + 36 * f, 32 * f, 16 * f); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText(line.who, x + 40 * f, y + 6 * f); }

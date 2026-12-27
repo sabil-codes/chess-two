@@ -5,11 +5,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const ROOT = path.join(__dirname, '..'), FILES = ['music.js', 'music-places.js', 'music-minis.js', 'music-holidays.js', 'music-chapters.js', 'monkey-music.js'];
+const ROOT = path.join(__dirname, '..'), FILES = ['tones.js', 'sounds.js', 'music.js', 'music-places.js', 'music-minis.js', 'music-holidays.js', 'music-chapters.js', 'monkey-music.js', 'words-music.js'];
 const src = f => fs.readFileSync(path.join(ROOT, 'zoo', f), 'utf8');
 const NEW = { places: ['beach', 'forest', 'night', 'snow'], minis: ['mini-bath', 'mini-dinner', 'mini-fetch', 'mini-medicine', 'mini-lullaby', 'mini-hide'],
   holidays: ['holiday-valentine', 'holiday-spring', 'holiday-summer', 'holiday-autumn', 'holiday-winter'], chapters: ['ch7', 'ch8', 'ch9', 'ch10', 'ch11', 'ch12'],
-  monkey: ['monk-worry', 'monk-room', 'monk-heart', 'monk-trip', 'monk-job', 'monk-bongo'] };
+  monkey: ['monk-worry', 'monk-room', 'monk-heart', 'monk-trip', 'monk-job', 'monk-bongo', 'monk-coin', 'monk-gun', 'monk-lamp', 'monk-slow'] };
 const NAMES = Object.values(NEW).flat();
 
 // a stand-in for the browser's sound: it keeps every tone asked for, and its clock moves when a test says so
@@ -20,7 +20,8 @@ function load(){
     constructor(){ ctx = this; this.currentTime = 0; this.state = 'running'; this.destination = {}; }
     createGain(){ return { gain: param(), connect(){}, disconnect(){} }; }
     createBiquadFilter(){ return { frequency: param(), Q: param(), connect(){} }; }
-    createOscillator(){ const o = { type: 'sine', frequency: param(), connect(g){ o.g = g; }, start(t){ o.t = t; log.push(o); }, stop(t){ o.end = t; } }; return o; }
+createBuffer(c, n){ return { length: n, getChannelData: () => new Float32Array(n) }; }
+    createBufferSource(){ const o = { playbackRate: param(), connect(g){ o.g = g; }, start(t){ o.t = t; o.end = t + o.buffer.length / 22050; log.push(o); }, stop(){} }; return o; }
   }
   const root = { AudioContext }, setTimeout = (fn, ms) => { const id = timers.length + 1; timers.push({ id, fn, at: (ctx ? ctx.currentTime : 0) + ms / 1000 }); return id; }, clearTimeout = id => { const i = timers.findIndex(x => x.id === id); if (i >= 0) timers[i].fn = null; };
   for (const f of FILES) new Function('self', 'localStorage', 'setTimeout', 'clearTimeout', src(f))(root, { getItem: () => null, setItem(){} }, setTimeout, clearTimeout);
@@ -46,25 +47,25 @@ test('every bar is full and every note and chord can be read', () => {
       assert.equal(bars.length, q.chords.length, where + ' bars');
       bars.forEach((b, k) => { assert.equal(b.length, per, where + ' bar ' + (k + 1)); for (const x of b) assert.match(x, /^(-|_|[A-G][#b]?[2-5])$/, where); });
     }
-    for (const c of q.chords) assert.match(c, /^[A-G][#b]?(m|7|maj7|m7|sus|add9|6|7sus)?(\/[A-G][#b]?)?$/, where);
-    for (const k of ['bassPat', 'arpPat', 'tap']) if (q[k]) assert.equal(q[k].split(' ').length, per, where + ' ' + k);
+    for (const c of q.chords) assert.match(c, /^[A-G][#b]?(m|7|maj7|m7|sus|add9|6|7sus|9|m9|m6|7b9|m7b5|dim|aug)?(\/[A-G][#b]?)?$/, where);
+    for (const [k, v] of [['bassPat', q.bassPat], ['arpPat', q.arpPat], ['tap', q.tap], ...Object.entries(q.drums || {})]) if (v) for (const bar of v.split('|')) assert.equal(bar.trim().split(/\s+/).length, per, where + ' ' + k);
   });
 });
 
-test('the sound rule: sines only, level tones, nothing strong up high, never loud', () => {
-  for (const f of FILES){ const s = src(f); assert.doesNotMatch(s, /'(square|sawtooth|triangle|custom)'|createPeriodicWave|createBufferSource|frequency\.(linear|exponential|setTarget|setValueCurve)/, f); }
-  for (const name of NAMES){
-    const t = load(); t.M.play(name); t.go(M.plan(name).length);
-    assert.ok(t.log.length > 100, name);
-    for (const o of t.log){
-      assert.equal(o.type, 'sine'); assert.equal(o.frequency.sets.length, 0, name + ': no sweep');
-      const peak = Math.max(...o.g.gain.sets.map(s => s[1])), hz = o.frequency.value;
-      assert.ok(hz < 1400, name + ' ' + hz); if (hz > 800) assert.ok(peak < 0.025, `${name}: ${hz} Hz at ${peak}`);
-      assert.ok(hz > 30 && peak <= 0.2 && o.end > o.t, name);
-    }
-    const edges = t.log.flatMap(o => [[o.t, Math.max(...o.g.gain.sets.map(s => s[1]))], [o.end, -Math.max(...o.g.gain.sets.map(s => s[1]))]]).sort((a, b) => a[0] - b[0]);
-    let now = 0, top = 0; for (const [, v] of edges) top = Math.max(top, now += v);
-    assert.ok(top < 1.5, name + ' cannot clip after the master level (0.55): ' + top);
+test('the sound rule: sines only, no hiss, nothing strong up high, all about equally loud, never close to clipping', async () => {
+  for (const f of FILES){ const s = src(f); assert.doesNotMatch(s, /'(square|sawtooth|triangle|custom)'|createPeriodicWave|createOscillator|Math\.random/, f); }
+  const { load: hear, tune, measure } = await import('../tools/zoo/hear.mjs'), root = hear();
+  for (const name of Object.keys(root.ZooMusic.PIECES)){
+    const m = measure(tune(root, name, { to: 45 })), all = name + ' ' + JSON.stringify(m);
+    assert.ok(m.lufs > -36 && m.lufs < -27, all); assert.ok(m.peak < -6, all); assert.ok(m.over1k < -12, all); assert.ok(m.over2k < -28, all);
+  }
+});
+
+test('a tune that goes round comes back changed, and its melody stays the same', () => {
+  for (const name of NAMES.concat('yard', 'house', 'puzzle')){
+    assert.ok(M.rounds(name) > 1, name); const a = M.plan(name, 0), b = M.plan(name, 1), sum = p => p.bars.flatMap(q => q.ev.map(e => e.lane + e.kind + e.f.toFixed(0))).join();
+    assert.notEqual(sum(a), sum(b), name); assert.equal(a.length, b.length, name); assert.deepEqual(a.tune.map(n => n.note), b.tune.map(n => n.note), name);
+    for (const e of a.bars.flatMap(q => q.ev)){ assert.ok(e.f > 40 && e.f < 1100 && e.vol > 0 && Number.isFinite(e.t), name + ' ' + e.kind + ' ' + e.f); assert.ok(M.PLACE[e.lane], e.lane); }
   }
 });
 
@@ -82,8 +83,8 @@ test('no two tunes share a shape', () => {
 test('a loop goes round on the beat, and a page that was asleep gets no pile of late notes', () => {
   for (const name of ['mini-bath', 'night', 'mini-lullaby']){
     const t = load(), p = t.M.plan(name), round = p.length + p.gap; t.M.play(name); t.go(round * 2.5);
-    const n = p.bars[0].ev[0].f, first = t.log.filter(o => o.t >= 0.09 && o.t < 0.11 && Math.abs(o.frequency.value - n) < 0.01).length;
-    for (const k of [1, 2]) assert.equal(t.log.filter(o => Math.abs(o.t - 0.1 - k * round) < 1e-6 && Math.abs(o.frequency.value - n) < 0.01).length, first, name + ' round ' + k);
+    const near = at => t.log.filter(o => Math.abs(o.t - at) < 1e-6).length, first = near(0.1); assert.ok(first > 2, name);
+    for (const k of [1, 2]) assert.ok(near(0.1 + k * round) >= first, name + ' round ' + k);
     for (const o of t.log) assert.ok(o.t >= 0.09);
   }
   const t = load(); t.M.play('beach'); t.go(10); const had = t.log.length; t.jump(400); t.go(401);

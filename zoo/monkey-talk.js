@@ -59,10 +59,11 @@
     const T = V.TALKS[n], p = H.sheet('<div class="head"><h2></h2><button class="x" data-close aria-label="Close">&times;</button></div><div class="tale-says"><canvas class="tale-door" aria-hidden="true"></canvas><div class="bubble" role="status"></div></div><div class="tale-asks"></div>', 'monkeytalk');
     const $ = s => p.querySelector(s), box = $('.tale-asks'), says = $('.bubble'), door = $('.tale-door'); let i = 0, open = n * 2, left = [], sent = false; $('h2').textContent = T.name;
     const el = (cls, text, f) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.textContent = text; b.onclick = f; box.append(b); return b; };
+    const tell = text => root.ZooChat ? root.ZooChat.say(says, text, 'hero') : says.textContent = text; // with its beeps (chatter.js)
     const paint = () => V.door(door, Math.min(6, open)), choices = () => { box.replaceChildren(); for (const a of left) el('', a.w, () => pick(a)); };
-    const step = () => { left = T.steps[i].asks.slice(); says.textContent = T.steps[i].m; paint(); choices(); };
+    const step = () => { left = T.steps[i].asks.slice(); tell(T.steps[i].m); paint(); choices(); };
     const pick = a => {
-      says.textContent = a.r; if (a.k < 2){ H.sfx(a.k ? 'tap' : 'meh'); left = left.filter(x => x !== a); if (!a.k){ open = Math.max(0, open - 0.5); paint(); } return choices(); }
+      tell(a.r); if (a.k < 2){ H.sfx(a.k ? 'tap' : 'meh'); left = left.filter(x => x !== a); if (!a.k){ open = Math.max(0, open - 0.5); paint(); } return choices(); }
       H.sfx('better'); open += 0.9; paint(); box.replaceChildren(); i++;
       if (i < T.steps.length) return el('primary', 'Go on', step);
       const q = document.createElement('p'); q.className = 'tale'; q.textContent = T.done; box.append(q); el('primary', n < V.TALKS.length - 1 ? 'Sit with ' + H.name() + ' a little longer' : 'Listen', async () => { if (sent) return; sent = true; const r = await H.act({ type: 'monkey', do: 'talk', n: n + 1 }, true); if (r){ H.sfx('love'); H.then(); } else sent = false; });

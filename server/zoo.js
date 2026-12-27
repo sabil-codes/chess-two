@@ -79,6 +79,7 @@ const FILES = {
   'album.js': JS, 'album.css': 'text/css; charset=utf-8',
   'art-list.js': JS,
   'portraits.js': JS,
+  'tones.js': JS, 'sounds.js': JS, 'chatter.js': JS, // sound: instruments, effects, talking beeps
   'music.js': JS,
   'music-places.js': JS,
   'music-minis.js': JS,

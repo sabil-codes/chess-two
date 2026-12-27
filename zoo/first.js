@@ -193,6 +193,7 @@
     const face = p.querySelector('.face'); face.appendChild(root.ZooHD ? root.ZooHD.portrait(a.genes, a.stage, 156, { mood: { sick: 'sick', hungry: 'hungry', dirty: 'shy', happy: 'happy' }[o.need] || 'sad', mud: o.need === 'dirty', on: () => voice(a, o.need === 'happy' ? 'hello' : 'need') }) : G.pic(a.genes, a.stage, 144, o.need !== 'happy' && o.need !== 'dirty')); if (o.need === 'dirty') face.appendChild(mud(a)); if (o.need !== 'happy') face.appendChild(N.tag(o.need, 44));
     p.querySelector('.facts .ic').appendChild(o.need === 'happy' ? document.createTextNode('?') : N.tag(o.need, 30));
     if (o.pips) pips(p.querySelector('.meet'));
+    if (root.ZooChat) root.ZooChat.say(p.querySelector('.says'), '\u201C' + o.says + '\u201D', a);
     M.sfx('open'); voice(a, 'hello'); if (o.need !== 'happy') setTimeout(() => { if (G.open() === 'meet') voice(a, 'need'); }, 1300);
     p.querySelector('#meetGo').onclick = () => { M.unlock(); M.sfx('tap'); G.close(); if (o.then) o.then(); };
     const b = p.querySelector('#meetBack'); if (b) b.onclick = () => { M.sfx('tap'); G.PANELS.rescue(); };
@@ -228,6 +229,7 @@
       ${a.name ? '' : `<form class="field" id="betterName"><input maxlength="16" placeholder="Give it a name" aria-label="Name" autocomplete="off"><button class="btn mint">Save</button></form>`}
       <button class="btn primary" type="button" id="betterGo" style="margin-top:14px">${next}</button></div>`, 'better');
     { const e = root.ZooHD ? root.ZooHD.portrait(a.genes, 0, 156, { mood: 'happy', on: () => voice(a, 'happy') }) : G.pic(a.genes, 0, 144); p.querySelector('.face').prepend(e); if (e.react) e.react('love'); } pips(p.querySelector('.meet'));
+    if (root.ZooChat) root.ZooChat.say(p.querySelector('.says'), '\u201C' + f.thanks + '\u201D', a);
     M.sfx('love'); voice(a, 'happy');
     if (f.bar) requestAnimationFrame(() => setTimeout(() => { const v = Math.round(a[f.bar[0]]), b = p.querySelector('.bar'); if (!b) return; const i = b.querySelector('.fill'); i.style.width = v + '%'; i.className = 'fill ' + (v < 25 ? 'low' : v < 55 ? 'mid' : ''); b.lastElementChild.textContent = v; }, 350));
     const form = p.querySelector('#betterName'), save = async () => { const v = form && form.querySelector('input').value.trim(); if (!v) return true; const r = await say({ type: 'name', id: a.id, name: v }); if (r){ M.sfx('love'); p.querySelector('h2').textContent = name(bySp(sp)) + ' ' + f.better; form.remove(); } return !!r; };

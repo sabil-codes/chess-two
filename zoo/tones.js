@@ -1,0 +1,83 @@
+// What the zoo's music, sounds and talking beeps are played on: small instruments built from stacked sine tones, worked out as plain numbers
+// by pure functions, so that the tests can measure exactly what the page plays.
+//   ZooTones.make(kind, hz, dur, take)   one note as numbers (Float32Array at ZooTones.RATE). KINDS lists the instruments
+//   ZooTones.mix(list)                   many notes in one: [[kind, at, hz, dur, vol], ...], for the effects (sounds.js)
+// The sound rule: sines only, round and low. Every partial is made softer the higher it lies (soft() below), and none is above TOP.
+(function (root, make){ const T = make(); if (typeof module === 'object' && module.exports) module.exports = T; else root.ZooTones = T; })(typeof self !== 'undefined' ? self : this, function (){
+  'use strict';
+  const T = {}, RATE = T.RATE = 22050, TAU = Math.PI * 2, TOP = 2600, SIZE = 8192, WAVE = new Float32Array(SIZE + 1);
+  for (let i = 0; i <= SIZE; i++) WAVE[i] = Math.sin(TAU * i / SIZE);
+  // full up to 750 Hz, then falling away by about 11 dB an octave: a sound can have an edge, never a sting
+  const soft = T.soft = hz => hz > TOP ? 0 : hz <= 750 ? 1 : Math.pow(750 / hz, 1.8);
+
+  // a: attack; ring: how fast it dies away by itself (0: held level while the key is down); r: how long the end takes, all in seconds
+  // over: [times the note, how loud, how much faster it dies]; fm: [ratio, depth, how fast the depth goes]: one sine bending another, for wood, brass and bells
+  // vib: [semitones, times a second, starts after]; pair: [a second voice this many times the note, how loud]; dip: [semitones, how fast]: starts higher and falls (drums)
+  const KINDS = T.KINDS = {
+    // melody
+    bell:   { a: .004, ring: .75, r: .25, over: [[1, 1, 1], [2, .2, 1.8], [3.01, .07, 3]] },
+    pluck:  { a: .003, ring: .42, r: .12, over: [[1, 1, 1], [2, .42, 1.7], [3, .2, 2.6], [4, .08, 4]] },
+    wood:   { a: .002, ring: .2, r: .1, over: [[1, 1, 1], [3.9, .22, 5], [.5, .12, 1]] },
+    glass:  { a: .012, ring: 1.3, r: .6, over: [[1, 1, 1], [2.76, .1, 3], [1.003, .5, 1]] },
+    box:    { a: .002, ring: .8, r: .4, over: [[1, 1, 1], [2, .12, 2], [4.2, .14, 6]] },                         // a music box
+    ep:     { a: .003, ring: .95, r: .14, over: [[1, 1, 1], [.5, .1, 1]], fm: [1, .95, .35], tine: [7, .12, .05] }, // an old electric piano
+    flute:  { a: .06, ring: 0, r: .16, over: [[1, 1, 0], [2, .16, 0], [3, .04, 0]], vib: [.16, 5, .25] },
+    warm:   { a: .035, ring: 0, r: .2, over: [[1, 1, 0], [.5, .22, 0], [2, .2, 0], [3, .06, 0]], vib: [.1, 4.6, .3] },
+    reed:   { a: .022, ring: 0, r: .1, over: [[1, 1, 0], [3, .34, 0], [5, .16, 0], [2, .05, 0]], vib: [.13, 5.2, .22] },   // a clarinet: only odd overtones
+    horn:   { a: .045, ring: 0, r: .12, over: [[1, 1, 0]], fm: [1, 1.15, 0], vib: [.16, 5, .3], pair: [1.0015, .3] },        // a muted trumpet, far away
+    toy:    { a: .003, ring: .34, r: .06, over: [[1, 1, 1], [3, .3, 1.2], [5, .15, 1.6], [7, .07, 2]] },          // a handheld game's lead, rounded off
+    string: { a: .014, ring: .3, r: .09, over: [[1, 1, 1], [2, .5, 1.2], [3, .28, 1.6], [4, .14, 2]], pair: [1.004, .5] },   // short bows
+    // under the melody
+    pad:    { a: .4, ring: 0, r: .6, over: [[1, 1, 0], [2, .22, 0], [3, .06, 0]], pair: [1.0045, .7] },
+    choir:  { a: .3, ring: 0, r: .5, over: [[1, .8, 0], [2, .5, 0], [3, .12, 0]], pair: [1.006, .7], vib: [.14, 4.3, .1] },
+    bass:   { a: .006, ring: .42, r: .07, over: [[1, 1, 1], [2, .55, 1.3], [3, .3, 1.9], [4, .12, 3]] },
+    round:  { a: .012, ring: .8, r: .12, over: [[1, 1, 1], [2, .35, 1.4], [3, .1, 2]] },
+    // drums, all of them tones
+    kick:   { a: .002, ring: .085, r: .05, fix: 1, over: [[1, 1, 1], [2, .3, 1.6]], dip: [9, .02] },
+    tom:    { a: .002, ring: .13, r: .06, fix: 1, over: [[1, 1, 1], [1.59, .3, 1.8], [2.14, .12, 2.5]], dip: [3, .03] },
+    snap:   { a: .0015, ring: .035, r: .03, fix: 1, over: [[1, 1, .8], [1.47, .8, 1], [2.09, .6, 1.2], [2.56, .4, 1.4]] },    // brushed rim
+    tick:   { a: .001, ring: .014, r: .014, fix: 1, over: [[1, 1, 1], [1.31, .8, 1], [1.73, .6, 1.2]] },
+    clack:  { a: .001, ring: .03, r: .025, fix: 1, over: [[1, 1, 1], [2.4, .35, 1.7]] },
+    // the talking beeps (chatter.js)
+    blip:   { a: .004, ring: 0, r: .022, over: [[1, 1, 0], [3, .3, 0], [5, .1, 0]] },
+    mum:    { a: .008, ring: 0, r: .03, over: [[1, .8, 0], [2, .6, 0], [3, .3, 0], [4, .15, 0]] },
+    brass:  { a: .009, ring: 0, r: .028, over: [[1, 1, 0]], fm: [1, 2, .09] },
+    dew:    { a: .003, ring: .05, r: .04, over: [[1, 1, 1], [2, .18, 1.5]] },
+  };
+  T.length = (kind, dur) => { const k = KINDS[kind]; return k.ring ? k.fix ? k.a + k.ring * 5 + k.r : Math.min(k.a + k.ring * 5, Math.max(dur, k.a + .03)) + k.r : Math.max(dur, k.a) + k.r; };
+
+  const sin = p => { const x = p * SIZE, i = Math.floor(x); return WAVE[i & 8191] + (WAVE[(i & 8191) + 1] - WAVE[i & 8191]) * (x - i); }; // p in turns, never below 0
+  T.make = function (kind, hz, dur = .3, take = 0){
+    const k = KINDS[kind]; if (!k || !(hz > 0)) return new Float32Array(1);
+    const long = T.length(kind, dur), n = Math.ceil(long * RATE), out = new Float32Array(n), down = Math.max(0, long - k.r), voices = [[1, 1]].concat(k.pair ? [k.pair] : []);
+    // the ends are straight lines squared, so nothing clicks
+    const env = t => { const up = t < k.a ? t / k.a : 1, left = t > down ? Math.max(0, 1 - (t - down) / k.r) : 1; return up * up * (3 - 2 * up) * left * left; };
+    voices.forEach(([times, loud], v) => {
+      const lines = k.over.map(([m, a, fast]) => [m, a * loud * soft(hz * m * times) / Math.max(.45, voices.length > 1 ? 1.25 : 1), k.ring && fast ? Math.exp(-fast / k.ring / RATE) : 1]).filter(l => l[1] > .001);
+      let ph = v * .37 + take * .13, bend = k.fm ? k.fm[1] * Math.sqrt(soft(hz * 2)) : 0; const cool = k.fm && k.fm[2] ? Math.exp(-1 / k.fm[2] / RATE) : 1, step = hz * times / RATE;
+      let tine = k.tine ? k.tine[1] * soft(hz * k.tine[0]) : 0; const tcool = k.tine ? Math.exp(-1 / k.tine[2] / RATE) : 1;
+      for (let i = 0; i < n; i++){
+        const t = i / RATE; let s = step;
+        if (k.vib && t > k.vib[2]) s *= 1 + .0578 * k.vib[0] * Math.min(1, (t - k.vib[2]) * 3) * sin((t - k.vib[2]) * k.vib[1]);
+        if (k.dip) s *= Math.pow(2, k.dip[0] / 12 * Math.exp(-t / k.dip[1]));
+        ph += s; const m = bend ? bend * sin(ph * k.fm[0]) / TAU + 8 : 0; bend *= cool; let y = 0;
+        for (const l of lines){ y += l[1] * sin(ph * l[0] + m); l[1] *= l[2]; }
+        if (tine > 1e-4){ y += tine * sin(ph * k.tine[0]); tine *= tcool; }
+        out[i] += y * env(t);
+      }
+    });
+    return out;
+  };
+  // a slide: one tone that goes from one note to another; for falling sounds, and for drops of water that turn up a little at the end
+  T.slide = function (from, to, dur, bright = .25){
+    const n = Math.ceil(dur * RATE), out = new Float32Array(n); let ph = 0;
+    for (let i = 0; i < n; i++){ const x = i / n, hz = from * Math.pow(to / from, x), e = Math.min(1, x * 14) * Math.pow(1 - x, 1.6); ph += hz / RATE; out[i] = e * (soft(hz) * sin(ph) + bright * soft(hz * 2) * sin(ph * 2)); }
+    return out;
+  };
+  // [kind, at, hz, dur, vol] or ['slide', at, from, dur, vol, to, bright]
+  T.mix = function (list){
+    const parts = list.map(([kind, at, hz, dur, vol, to, bright], i) => [Math.round(at * RATE), kind === 'slide' ? T.slide(hz, to, dur, bright) : T.make(kind, hz, dur, i), vol]);
+    const out = new Float32Array(Math.max(1, ...parts.map(([at, d]) => at + d.length))); for (const [at, d, vol] of parts) for (let i = 0; i < d.length; i++) out[at + i] += d[i] * vol; return out;
+  };
+  return T;
+});

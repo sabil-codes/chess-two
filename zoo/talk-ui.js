@@ -48,7 +48,7 @@
       <details class="talk-mem"><summary></summary><ul></ul><p class="muted">It only keeps small, happy things you tell it, like a favourite colour. The cross makes it forget one.</p></details>`;
     p.querySelector('h2').textContent = nameOf(a); p.querySelector('.talk-back').onclick = () => { H.sfx('tap'); H.pet(id); }; p.querySelector('.x').onclick = () => H.close();
     const input = p.querySelector('#talkSay'); input.placeholder = 'Write to ' + nameOf(a); input.setAttribute('aria-label', input.placeholder);
-    input.addEventListener('keydown', e => { if (e.key !== 'Escape') e.stopPropagation(); }); // letters are letters here, not the game's keys
+    input.addEventListener('keydown', e => { if (e.key !== 'Escape') e.stopPropagation(); }); input.addEventListener('input', () => { if (root.ZooChat) root.ZooChat.key(); }); // letters are letters here, not the game's keys
     p.querySelector('form').onsubmit = e => { e.preventDefault(); const t = input.value.trim(); if (t && !at.wait){ input.value = ''; send(p, { say: t }); } };
     p.querySelector('.talk-say').onclick = () => { typing = 0; }; p.querySelector('.talk-rose').onclick = () => roses(id); p.querySelector('.talk-mic').onclick = () => ear ? ear.finish() : hear(p); p.querySelector('.talk-stop').onclick = hearNoMore;
     face(p, a, f); asks(p); album(p, a, TK.album(H.state(), a, H.now()));
@@ -73,9 +73,10 @@
   function speak(p, text){
     const box = p.querySelector('.talk-say'), out = box.firstElementChild, mine = ++typing + Math.random(); typing = mine; box.classList.remove('think');
     p.querySelector('.talk-live').textContent = text;
-    if (calm()){ out.textContent = text; return; }
+    const Chat = root.ZooChat, line = { text, who: at && pet(at.id) || 'tell' };
+    if (calm()){ out.textContent = text; if (Chat) Chat.follow(line, text.length); return; }
     const letters = [...text], t0 = performance.now(), show = el('b'), rest = el('i'); out.replaceChildren(show, rest); // the rest is there but not seen, so the bubble never changes size
-    const step = now => { const n = typing === mine && p.isConnected ? Math.floor((now - t0) / 28) + 1 : letters.length; show.textContent = letters.slice(0, n).join(''); rest.textContent = letters.slice(n).join(''); if (n < letters.length) requestAnimationFrame(step); }; step(t0);
+    const step = now => { const n = typing === mine && p.isConnected ? Chat ? [...text.slice(0, Chat.shown(text, (now - t0) / 1000))].length : Math.floor((now - t0) / 28) + 1 : letters.length; if (Chat) Chat.follow(line, letters.slice(0, n).join('').length); show.textContent = letters.slice(0, n).join(''); rest.textContent = letters.slice(n).join(''); if (n < letters.length) requestAnimationFrame(step); }; step(t0);
   }
   async function send(p, q){
     const id = at.id, turn = ++at.turn; p.scrollTop = 0; at.wait = true; p.classList.add('talk-wait');
@@ -146,7 +147,7 @@
     const s = H.state(), on = s.animals.filter(a => { const q = where(a.id); return q && q.x > 50 && q.x < root.innerWidth - 50 && q.y > 130 && q.y < root.innerHeight - 120 && !H.asleep(a.id); });
     const a = id ? on.find(x => x.id === id) : on[Math.floor(Math.random() * on.length)]; if (!a) return false;
     let words = ''; for (let i = 0; i < 6 && (!words || lately.includes(words)); i++) words = TK.musing(s, a, H.now(), ++count, { avoid: lately, soft: soft() }); remember(words);
-    const b = bubble = el('div', 'talk-pop'); b.append(el('span', '', words)); document.body.append(b);
+    const b = bubble = el('div', 'talk-pop'); const said = el('span', '', words); b.append(said); document.body.append(b); if (root.ZooChat) root.ZooChat.say(said, words, a, { vol: 0.6 });
     const zoom = parseFloat(getComputedStyle(b).zoom) || 1, end = performance.now() + 5200;
     const step = now => { const q = where(a.id); if (now > end || !q || !free()){ b.classList.add('gone'); setTimeout(() => { b.remove(); if (bubble === b) bubble = null; }, 250); return; }
       const w = b.offsetWidth * zoom / 2 + 8, x = Math.max(w, Math.min(root.innerWidth - w, q.x)); b.style.transform = `translate(${x / zoom}px, ${q.y / zoom}px) translate(-50%, -100%)`; b.style.setProperty('--tip', (q.x - x) / zoom + 'px'); requestAnimationFrame(step); };

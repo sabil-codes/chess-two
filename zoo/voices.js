@@ -200,6 +200,7 @@
       return true;
     } catch (e) { return false; }
   };
+  V.sounding = () => on.length > 0; // the talking beeps wait for it (chatter.js)
   V.greet = function (a, o){ const was = a && spoke.get(a.id); if (!a || was && now() - was.t < 6) return false; return V.play(a, needy(a) ? 'need' : 'hello', o); };
   // a tap on the animal itself: it always answers
   V.tap = (a, o) => V.play(a, needy(a) ? 'need' : 'hello', o);
