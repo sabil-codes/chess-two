@@ -35,12 +35,13 @@ function prompt({ facts: f, talk, heard, before }){
     `Right now you feel ${f.word}, because: "${f.why}". You are in ${f.where}. ${f.season}, ${f.weather}.`,
     `You like to eat ${f.foods.slice(0, 3).join(', ')}. ${f.friends.length ? 'Your friends: ' + f.friends.map(x => line(x, 20)).join(', ') + '.' : 'You have no best friend yet.'}`,
     f.memories.length ? `True things you remember about ${her} ("you" is ${her}): ${f.memories.slice(-6).map(x => line(x, 70)).join(' ')}` : '',
+    `You think ${her} is doing a great job at life and with every goal, and you like to say so. Only speak of a goal that is in the list above. If ${her} is sad, comfort first.`,
     'Speak as the animal, in simple, kind, funny words. Never make up names, people or events. Never give advice, facts, links, numbers or gifts. Never complain that she was away. No emoji.',
   ].filter(Boolean).join('\n');
   const messages = [{ role: 'system', content: system }];
   if (heard){
     if (before) messages.push({ role: 'user', content: before[0] }, { role: 'assistant', content: before[1] });
-    messages.push({ role: 'user', content: line(heard) });
+    messages.push({ role: 'user', content: line(heard, 400) });
   } else {
     // one example of the job, about nothing in the zoo, so there is nothing in it to copy by mistake
     messages.push({ role: 'user', content: 'Say this in your own words: "The sun is warm. I am sleepy."' }, { role: 'assistant', content: f.stage ? 'Mmm, this sun is so warm that my eyes keep closing.' : 'Warm sun. Sleepy!' });
@@ -95,6 +96,8 @@ function check(raw, ctx){
   const known = new Set(f.names.concat(f.kind, f.keeper).flatMap(n => plain(n).split(/[ \-']/)));
   for (const w of out.matchAll(/(?<![.!?~]\s*)(?<=[\p{L},'] )(\p{Lu}[\p{L}]+)/gu)){ const n = plain(w[1]); if (!known.has(n) && !CAPS.has(n) && !(ctx.heard && plain(ctx.heard).includes(n))) return no('a name nobody has'); }
   const words = p.match(/[a-z']+/g) || []; for (const w of new Set(words)) if (w.length > 3 && words.filter(x => x === w).length > 3) return no('says the same again');
+  // a goal, a job or a school it was never told about
+  const told = plain([ctx.heard, ctx.talk && ctx.talk.line, ...f.memories].join(' ')); for (const m of p.matchAll(/\byour (?:\w+ )?(exams?|tests?|marathon|race|thesis|degree|school|college|class(?:es)?|homework|interview|job|work|project|promotion|career|studies|boss|book|paper|team|family|mother|father|mom|dad|brother|sister|husband|wife|children|kids)\b/g)) if (!told.includes(m[1])) return no('something she never said');
   const threes = words.slice(2).map((w, i) => words.slice(i, i + 3).join(' ')); if (new Set(threes).size < threes.length) return no('says the same again');
   if ((s.match(/\?/g) || []).length > 2) return no('too many questions');
   const bare = t => plain(t).replace(/[^a-z ]/g, '').trim();
@@ -160,7 +163,7 @@ function createBrain(opts = {}){
       const r = check(raw, { facts: x.facts, talk: x.talk, heard: x.heard, last: old.lines });
       if (r.no) return why(r.no);
       recent.delete(key); recent.set(key, { at: now(), lines: old.lines.concat(r.line).slice(-6), pair: x.heard ? [line(x.heard), r.line] : old.pair }); if (recent.size > 200) recent.delete(recent.keys().next().value);
-      stats.used++; return { line: r.line };
+      stats.used++; return { line: r.line, warm: /\b(?:proud|great job|good job|(?:doing|did) (?:so |very |really )*(?:well|great|good)|believe in you|you can do|amazing|wonderful at)\b/i.test(r.line) };
     } catch (e) {
       // after three in a row the model is left alone for a while, so nobody waits for one that is not there
       if (++fails >= 3) restUntil = now() + Math.min(10, 2 ** (fails - 3)) * 6e4;

@@ -79,7 +79,7 @@ test('odd and mean inputs go where they should; trouble always gets the fixed an
 
 test('junk in every field is turned away, and long or empty words too', () => {
   const s = zoo(), id = s.animals[0].id;
-  for (const q of [{}, { id }, { id: '1', ask: 'feel' }, { id: 999, ask: 'feel' }, { id, ask: 'constructor' }, { id, ask: 5 }, { id, say: 5 }, { id, say: {} }, { id, say: [] }, { id, say: '' }, { id, say: '   ' }, { id, say: 'x'.repeat(161) }, { id, say: 'x'.repeat(1e5) }, { id: null, say: 'hi' }]) assert.equal(Z.act(s, { type: 'talk', ...q }, s.last).ok, false, JSON.stringify(q).slice(0, 80));
+  for (const q of [{}, { id }, { id: '1', ask: 'feel' }, { id: 999, ask: 'feel' }, { id, ask: 'constructor' }, { id, ask: 5 }, { id, say: 5 }, { id, say: {} }, { id, say: [] }, { id, say: '' }, { id, say: '   ' }, { id, say: 'x'.repeat(401) }, { id, say: 'x'.repeat(1e5) }, { id: null, say: 'hi' }]) assert.equal(Z.act(s, { type: 'talk', ...q }, s.last).ok, false, JSON.stringify(q).slice(0, 80));
   for (const v of [undefined, 5, {}, 'nothing']) assert.equal(Z.act(s, { type: 'talk-forget', id, v }, s.last).ok, false);
   for (const say1 of ['\u202eabc', '\u0000\u0001hi', '\ud800', 'a\nb', '\u200b\u200bhi']) { const r = say(s, id, say1); assert.ok(r.ok || r.error); }
 });
@@ -173,7 +173,7 @@ test('through the site: the gate, the same 404, the written line without a model
   try {
     const boss = await t.player('boss', true); await t.call(boss, 'POST', '/api/zoo/act', { type: 'first', do: 'meet' }); const was = t.db.prepare('SELECT state FROM zoo_saves').get().state;
     assert.equal(JSON.parse((await t.call(boss, 'POST', '/api/zoo/talk', { id: 1, say: 'hello' })).text).talk.line, 'The model said this.'); assert.equal(got[0].heard, 'hello');
-    const now = JSON.parse(t.db.prepare('SELECT state FROM zoo_saves').get().state), old = JSON.parse(was); for (const k of Object.keys(old)) if (k !== 'stats') assert.deepEqual(now[k], old[k], k); assert.doesNotMatch(JSON.stringify(now), /model said/);
+    const now = JSON.parse(t.db.prepare('SELECT state FROM zoo_saves').get().state), old = JSON.parse(was); for (const k of Object.keys(old)) if (k !== 'stats' && k !== 'talk') assert.deepEqual(now[k], old[k], k); assert.doesNotMatch(JSON.stringify(now), /model said/);
   } finally { t.stop(); }
 });
 

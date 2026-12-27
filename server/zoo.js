@@ -224,7 +224,8 @@ function zooRouter(db, opts = {}){
   r.post('/api/zoo/talk', gate, same, async (req, res) => {
     const t = now(), a = req.body, tr = trying(req);
     if (!readable(a)) return unread(res);
-    const q = { type: 'talk', id: a.id }; if (a.say != null) q.say = a.say; else q.ask = a.ask;
+    const q = { type: 'talk', id: a.id }; if (a.say != null) q.say = a.say; else if (a.open === true) q.open = true; else q.ask = a.ask;
+    for (const k of ['mins', 'hour', 'soft']) if (a[k] != null) q[k] = a[k];
     const out = tx(db, () => {
       const s = load(req.user, t, tr), result = Z.act(s, q, t); save(req.user.id, s, t, tr);
       const pet = result.ok && s.animals.find(x => x.id === a.id); return { result, facts: pet ? Object.assign(Z.talk.facts(s, pet, t), { keeper: keeperOf(req.user) }) : null };
@@ -232,7 +233,7 @@ function zooRouter(db, opts = {}){
     res.set('Cache-Control', PRIVATE);
     if (!out.result.ok) return res.status(400).json({ ok: false, error: out.result.error });
     const { words, ...talk } = out.result.talk, better = await brain.say({ who: req.user.id, facts: out.facts, talk: out.result.talk, heard: typeof q.say === 'string' && !talk.heard ? q.say : null }).catch(() => null);
-    res.json({ ok: true, talk: better ? Object.assign(talk, { line: better.line }) : talk, album: out.result.album });
+    res.json({ ok: true, talk: better ? Object.assign(talk, { line: better.line, cheer: better.warm && !talk.soft ? null : talk.cheer }) : talk, album: out.result.album });
   });
 
   // ---------- gifts, visits and photos ----------

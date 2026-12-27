@@ -9,7 +9,7 @@
 })(typeof self !== 'undefined' ? self : this, function (W){
   'use strict';
   const HOUR = 36e5, DAY = 24 * HOUR, FRESH = 20 * 6e4;
-  const SAY_MAX = 160, TOLD_MAX = 6, FRIENDS_MAX = 4, VALUE_MAX = 30;
+  const SAY_MAX = 400, TOLD_MAX = 6, FRIENDS_MAX = 4, VALUE_MAX = 30;
 
   // ---------- reading what she types ----------
   // one form for the checks below: small letters, plain quotes, no invisible marks, "s o  s p a c e d" and "sooooo" undone
@@ -39,7 +39,8 @@
     ['night', /\b(?:good ?night|night night|sleep (?:well|tight)|sweet dreams|nighty)\b/], ['morning', /\bgood morning\b|^morning\b/], ['bye', /\b(?:bye|goodbye|see you|see ya|gotta go|have to go|got to go|talk later)\b/],
     ['thanks', /\b(?:thank you|thanks|thank u|ty)\b/], ['sorry', /\b(?:sorry|apologi[sz]e|forgive me)\b/], ['love', /\b(?:i|we) (?:\w+ )?(?:love|adore|like) (?:you|u|ya)\b|\blove (?:you|u)\b|\bmy favou?rite (?:animal|one|baby)\b/],
     ['cute', /\b(?:cute|cutest|adorable|fluffy|pretty|beautiful|handsome|sweet|sweetest|good (?:boy|girl|job|baby)|lovely|smart|clever|precious)\b/], ['joke', /\b(?:joke|funny|make me laugh|riddle)\b/], ['sing', /\b(?:sing|song|music|la la)\b/],
-    ['down', /\b(?:sad|bad day|rough day|hard day|long day|stressed|stress|upset|lonely|crying|cried|worried|anxious|nervous|scared|overwhelmed|not (?:great|good|ok|okay|well)|unhappy|miss (?:him|her|them|home|my))\b/],
+    ['down', /\b(?:sad|bad day|rough day|hard day|long day|stressed|stress|upset|lonely|crying|cried|worried|anxious|nervous|scared|overwhelmed|failed|messed up|rejected|got rejected|did(?:n'?t| not) (?:get|make|pass|win|work)|went badly|went wrong|not (?:great|good|ok|okay|well)|unhappy|miss (?:him|her|them|home|my))\b/],
+    ['busy', /\b(?:busy|so much to do|too much to do|deadlines?|no time|working (?:all|late)|studying all|long to[- ]do)\b/],
     ['tired', /\b(?:tired|sleepy|exhausted|need a nap)\b/], ['good', /\b(?:good day|great day|best day|happy|excited|i passed|i won|got (?:the|a) job|yay|so fun|good news|birthday)\b/],
     ['feel', /\bhow (?:are|r) (?:you|u)\b|\bhow (?:do|are) you feel\w*|\bhow'?s it going\b|\bare you (?:ok|okay|alright|happy|sad|hungry|tired|sleepy|sick)\b|\bwhat'?s wrong\b|\bwhat'?s up\b/],
     ['remember', /\b(?:remember|memory|memories|do you know me|when we met|forget me)\b/], ['friends', /\b(?:your friends?|best friend|who do you (?:like|play))\b/], ['dream', /\bdream(?:s|ed|t|ing)?\b/],
@@ -63,19 +64,28 @@
   const PETS = 'dog|puppy|cat|kitten|bunny|rabbit|hamster|fish|bird|parrot|turtle|garden|brother|sister|little brother|little sister|big brother|big sister|twin|piano|guitar|bike|plant|plants|teddy|teddy bear';
   const DID = 'baked|cooked|made|painted|drew|planted|read|saw|built|knitted|visited|finished|learned|learnt|won|passed|picked|grew|wrote|watched|played|danced|swam|hiked|ran|found';
   const ends = '(?=$|[.,!?;:]| and | but | because | so | when | today| yesterday| this (?:morning|week)| with )';
+  const VERBS = 'run|learn|finish|write|read|build|become|graduate|pass|travel|visit|paint|draw|cook|bake|make|climb|swim|speak|publish|open|train|practi[cs]e|start|grow|plant|dance|sing|play the|hike|teach|win|see the|go to';
   const TELLS = [
+    // goals. form 'to': something to do ("run a marathon"); 'on': a thing ("your thesis")
+    ['goal', new RegExp("\\b(?:my (?:\\w+ )?(?:goal|dream|plan|wish) (?:\\w+ )?is to|i(?:'m| am)? (?:\\w+ )?(?:want|wanna|hope|hoping|plan|planning|trying|going|would love|dream of being able)(?: to)?|i'd love to|i(?:'m| am) learning(?: how)? to) ((?:" + VERBS + ")(?: [a-z' \\-]{2,60}?)?)" + ends), 'to'],
+    ['goal', new RegExp("\\bi(?:'m| am) (?:\\w+ )?(?:training for|studying for|preparing for|getting ready for|working on|working towards?|writing|finishing|practi[cs]ing for) ((?:an?|my|the) [a-z' \\-]{3,60}?)" + ends), 'on'],
+    ['goal', /\bi (?:have|'ve got|got) ((?:an?|my) (?:[a-z]+ )?(?:exam|exams|interview|race|presentation|test|recital|marathon|competition|audition|deadline|performance))\b/, 'on'],
     ['fav', new RegExp("\\bmy favou?rite (" + FAVS + ") (?:is|are|has to be) (?:the |a |an )?([a-z' \\-]{2,60}?)" + ends)],
     ['likes', new RegExp("\\bi (?:really |also |just |absolutely |kind of )*(?:love|like|enjoy|adore) ([a-z' \\-]{3,60}?)" + ends)],
     ['has', new RegExp("\\bi(?:'ve got| have|'ve) ((?:an?|two|three|some|lots of) (?:[a-z]+ )?(?:" + PETS + ")s?)\\b")],
     ['did', new RegExp("\\bi (?:just |also |finally )?((?:" + DID + ") [a-z' \\-]{3,60}?)" + ends)],
   ];
-  const turned = v => v.replace(/\b(?:my|myself|me|i|mine|am)\b/g, x => ({ my: 'your', myself: 'yourself', me: 'you', i: 'you', mine: 'yours', am: 'are' }[x]));
+  const turned = v => v.replace(/\b(?:my|myself|me|i|mine|am)\b/gi, x => ({ my: 'your', myself: 'yourself', me: 'you', i: 'you', mine: 'yours', am: 'are' }[x.toLowerCase()]));
+  // the words as she wrote them, with Japan's big J; all in capitals is only shouting
+  const asWritten = (text, raw) => { const t = String(text).normalize('NFKC').replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' '), i = t.toLowerCase().indexOf(raw), x = i < 0 ? raw : t.slice(i, i + raw.length); return x.length === raw.length && x !== x.toUpperCase() ? x : raw; };
   function heard(text){
     const p = plain(text);
-    for (const [k, r] of TELLS){
+    for (const [k, r, form] of TELLS){
       const m = r.exec(p); if (!m) continue;
-      const raw = m[m.length - 1].replace(/^(?:the|to) (?=\w)/, x => x === 'to ' ? 'to ' : '').trim();
-      if (raw.length < 3 || raw.length > VALUE_MAX || raw.split(' ').length > 6 || KEEP_OUT.test(raw)) continue;
+      let raw = m[m.length - 1].replace(/^(?:the|to) (?=\w)/, x => x === 'to ' ? 'to ' : '').trim();
+      if (raw.length < 3 || raw.length > (form ? 40 : VALUE_MAX) || raw.split(' ').length > (form ? 8 : 6) || KEEP_OUT.test(raw)) continue;
+      raw = asWritten(text, raw);
+      if (form) return { k, form, v: turned(form === 'on' ? raw.replace(/^an? /i, 'the ') : raw).slice(0, 46) };
       const v = turned(raw).slice(0, VALUE_MAX + 6);
       return k === 'fav' ? { k, of: m[1].replace('color', 'colour'), v } : { k, v };
     }
@@ -91,6 +101,8 @@
     const foodName = id => (foods.find(f => f.id === id) || { name: id }).name.toLowerCase();
     const one = (list, seed) => list[Math.floor(rng(seed)() * list.length) % list.length];
     const ago = (at, then) => { const d = Math.floor((at - then) / DAY); return at - then < 3 * HOUR ? 'a little while ago' : d < 1 ? 'today' : d < 2 ? 'yesterday' : d < 7 ? 'a few days ago' : d < 14 ? 'last week' : d < 60 ? 'some weeks ago' : 'a long time ago'; };
+    const mark = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = (Math.imul(h, 33) ^ t.charCodeAt(i)) >>> 0; return h % 1e6; }; // a line, as a number, to know it again
+    const thing = t => t.k === 'goal' && t.form === 'to' ? 'your plan to ' + t.v : t.v; // a goal as a thing to talk about
     const fill = (t, o) => t.replace(/\{(\w+)\}/g, (m, k) => o[k] == null ? '' : o[k]).replace(/(^|[.!?] )([a-z])/g, (m, a, b) => a + b.toUpperCase());
 
     // ----- memory: one small object on each animal, a fixed set of drawers, so it can never grow large -----
@@ -122,6 +134,7 @@
     }
     function upgrade(s){
       if (!isObj(s.talk)) s.talk = { back: 0, gap: 0 };
+      if (!Array.isArray(s.talk.said)) Object.assign(s.talk, { said: [], turn: 0, rose: 0 }); // said: the last warm words, so none comes twice in a row
       for (const a of s.animals) memOf(s, a);
     }
     // before time moves on: how long the keeper was away. For a glad hello, never for a reproach
@@ -159,12 +172,12 @@
       if (L.wish) add('wish', 'wish', L.wish, {}, ['wish', 'wished']);
       if (L.game && games[L.game.v]) add('game', 'game', L.game.at, { v: low(games[L.game.v].name) }, ['game', 'played', 'play', ...low(games[L.game.v].name).split(' ').filter(w => w.length > 3)]);
       if (L.child) add('child', 'child', L.child, {}, ['egg', 'little', 'baby']);
-      m.told.forEach((t, i) => { if (W.MEMORY[t.k]) add('t' + i, t.k, t.at, { v: t.v, of: t.of }, t.v.toLowerCase().split(/[ \-]/).filter(w => w.length > 2), { told: i }); });
+      m.told.forEach((t, i) => { if (W.MEMORY[t.k]) add('t' + i, t.k, t.at, { v: thing(t), of: t.of }, t.v.toLowerCase().split(/[ \-]/).filter(w => w.length > 2), { told: i }); });
       return out;
     }
     // the list on the page: what it remembers, newest last. told: this one can be forgotten
     const album = (s, a, at) => memories(s, a, at).map(x => { const m = a.mem, t = x.told != null && m.told[x.told];
-      const text = t ? { likes: 'You like ' + t.v + '.', fav: 'Your favourite ' + t.of + ' is ' + t.v + '.', did: 'You ' + t.v + '.', has: 'You have ' + t.v + '.' }[t.k]
+      const text = t ? { likes: 'You like ' + t.v + '.', fav: 'Your favourite ' + t.of + ' is ' + t.v + '.', did: 'You ' + t.v + '.', has: 'You have ' + t.v + '.', goal: t.form === 'to' ? 'You want to ' + t.v + '.' : 'You are working on ' + t.v + '.' }[t.k]
         : x.id === 'met' ? { start: 'Came out of the basket with the first five.', rescue: 'You gave it a home.', lost: 'You found it by its clues.', egg: 'Hatched here.' }[m.met.from] || 'You gave it a home.'
         : x.id === 'name' ? 'You chose the name ' + a.name + '.' : x.id === 'grew' ? (a.stage === 2 ? 'Grew all the way up.' : 'Became a teen.') : x.id === 'ate' ? 'You gave it lots of its favourite food.' : x.id === 'well' ? 'You made it better.' : x.id === 'wish' ? 'You granted a wish.'
         : x.id === 'game' ? 'You played ' + low(games[m.last.game.v].name) + ' together.' : x.id === 'child' ? 'Shared an egg in the nest.' : (f => f.home ? f.v + ' went to a forever home.' : 'Friends with ' + f.v + '.')(m.friends.find(f => 'f' + f.id === x.id));
@@ -202,6 +215,38 @@
     function feelLine(a, id, seed){ const f = W.FEELINGS[id]; return baby(a) ? one(f.baby, seed) : rng(seed)() < 0.55 && f[a.nature] ? f[a.nature] : one(f.any, seed + 'x'); }
     const shortFeeling = (s, a, at) => { const f = feel(s, a, at); return 'Feeling ' + f.word + ': ' + f.why + '.'; };
 
+    // ----- a warm word, and a break -----
+    // one that was not said lately. avoid: more lines not to say, as they are shown (the page's own list)
+    function fresh1(s, list, seed, o, avoid = []){
+      const said = (s.talk || {}).said || [], shown = list.map(t => fill(t, o || {})), ok = shown.filter(t => !said.includes(mark(t)) && !avoid.includes(t)), last = said[said.length - 1];
+      return one(ok.length ? ok : shown.length > 1 ? shown.filter(t => mark(t) !== last && t !== avoid[avoid.length - 1]) : shown, seed);
+    }
+    // what is true about today, for this animal and the zoo
+    function deeds(s, a, at){
+      const since = t => t && at - t < DAY / 2, L = (a.mem || {}).last || {}, out = [];
+      if (s.animals.filter(x => since(((x.mem || {}).last || {}).fed)).length >= 3) out.push(['fed']);
+      for (const k of ['play', 'well', 'wish']) if (since(L[k])) out.push([k]);
+      const n = s.animals.find(x => x !== a && x.name && x.mem && x.mem.met && x.mem.met.from === 'rescue' && since(x.mem.met.at)); if (n) out.push(['home', { friend: n.name }]);
+      return out;
+    }
+    function cheer(s, a, at, seed, o = {}){
+      const C = W.CHEER, small = baby(a), r = rng(seed + 'c')(), say = (list, x) => fresh1(s, list, seed, x, o.avoid);
+      if (o.soft) return say(small ? C.gentleBaby : C.gentle);
+      if (o.back) return say(small ? C.backBaby : C.back);
+      const goals = ((a.mem || {}).told || []).filter(t => t.k === 'goal'), did = small ? [] : deeds(s, a, at);
+      if (goals.length && r < 0.4){ const t = one(goals, seed + 'g'); return say(small ? C.goalBaby.concat(C.baby) : t.form === 'to' ? C.goalTo : C.goalOn, { v: small ? thing(t) : t.v }); }
+      if (did.length && r < 0.6){ const [k, x] = one(did, seed + 'd'); return say(C[k], x); }
+      return say(small ? C.baby : r < 0.8 && C[a.nature] ? C[a.nature] : C.any);
+    }
+    // a break: after a while, late, or when she sounds busy; otherwise seldom, and never twice within three quarters of an hour
+    function rest(s, a, at, seed, q, topic){
+      if (q.soft === true || at - (s.talk.rose || 0) < 45 * 6e4) return null;
+      const mins = isInt(q.mins, 0, 1e4) ? q.mins : 0, late = isInt(q.hour, 0, 23) && (q.hour >= 23 || q.hour < 4), busy = topic === 'busy' || topic === 'tired', r = rng(seed + 'r')();
+      if (!(busy || mins >= 35 || late && mins >= 5 && r < 0.5 || r < 0.07)) return null;
+      const R = W.ROSES; return fresh1(s, baby(a) ? R.baby : busy ? R.busy : late ? R.late : r * 7 % 1 < 0.3 && R[a.nature] ? R[a.nature] : R.any, seed);
+    }
+    function said(s, line){ if (line){ s.talk.said.push(mark(line)); while (s.talk.said.length > 18) s.talk.said.shift(); } return line; }
+
     // ----- what it says -----
     function answer(s, a, at, topic, seed, f){
       const age = baby(a) ? 'baby' : 'any', nm = { name: a.name || 'me', keeper: s.keeper || 'you', kind: kindNoun(a) }, words = [];
@@ -216,6 +261,9 @@
     const isInt = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
     // {type: 'talk', id, ask} a question that was tapped, or {type: 'talk', id, say} her own words. Answers {talk: {...}}: the whole
     // answer in written words. route 'chat' means a model may say it instead (server/zoo-brain.js); every other route is fixed.
+    // {type: 'talk', id, open: true}: she has just come to talk; it begins with a warm word. An answer may also carry `cheer` (a warm word
+    // beside the answer) or `rest` (an offer to smell the roses). mins, hour: how long she has been here and her own hour, only for `rest`.
+    // soft: true: this is a heavy moment, so gentle words only
     // {type: 'talk-forget', id, v}: takes one thing she told it out of its memory
     function act(s, q, at){
       if (q.type !== 'talk' && q.type !== 'talk-forget') return null;
@@ -225,7 +273,10 @@
         const i = typeof q.v === 'string' ? m.told.findIndex(t => t.v === q.v) : -1; if (i < 0) return fail('It has already forgotten that.');
         m.told.splice(i, 1); return okay({ album: album(s, a, at) });
       }
-      const f = feel(s, a, at), n = (s.stats.talk || 0) + 1, seed = 'talk:' + s.created + ':' + a.id + ':' + n; let out, fresh = null;
+      const f = feel(s, a, at), n = (s.stats.talk || 0) + 1, seed = 'talk:' + s.created + ':' + a.id + ':' + n; let out, fresh = null, soft = q.soft === true;
+      if (q.open === true && q.say == null && q.ask == null){
+        s.talk.turn = 0; return okay({ talk: { id: a.id, route: 'cheer', topic: 'open', line: said(s, cheer(s, a, at, 'open:' + s.created + ':' + a.id + ':' + at, { soft, back: f.id === 'glad' })), feeling: f.id, word: f.word, why: f.why, mood: soft ? 'love' : f.mood, help: null, words: [] }, album: album(s, a, at) });
+      }
       if (q.say != null){
         const say = Z.cleanText(q.say, SAY_MAX); if (say === null) return fail('That is a bit long for such small ears. Up to ' + SAY_MAX + ' letters.'); if (!say) return fail('Say something, and it will listen.');
         const r = read(say);
@@ -233,22 +284,29 @@
           const w = W.FIXED[r.route]; s.stats.talk = n; // her words are not kept anywhere
           return okay({ talk: { id: a.id, route: r.route, topic: null, line: fill(one(baby(a) && w.baby || w.any, seed), { name: a.name || 'me', kind: kindNoun(a) }), feeling: f.id, word: f.word, why: f.why, mood: ['crisis', 'hard', 'grief'].includes(r.route) ? 'love' : f.mood, help: r.route === 'crisis' ? W.HELP : null, words: [] }, album: album(s, a, at) });
         }
-        fresh = heard(say);
+        fresh = r.topic === 'down' ? null : heard(say); // a bad day is for comfort, not for taking notes
         if (fresh){
+          // something finished that was a goal: the goal has been reached
+          const reached = fresh.k === 'did' && m.told.find(t => t.k === 'goal' && t.v.toLowerCase().split(' ').some(w => w.length > 3 && !/^(?:your|with|that|from|play|make|learn|write|finish)$/.test(w) && fresh.v.toLowerCase().split(' ').includes(w)));
+          if (reached) m.told.splice(m.told.indexOf(reached), 1);
           m.told = m.told.filter(t => t.v !== fresh.v && !(t.k === 'fav' && fresh.k === 'fav' && t.of === fresh.of)); m.told.push(Object.assign({}, fresh, { at }));
           while (m.told.length > TOLD_MAX) m.told.shift();
-          out = { line: fill(one(baby(a) ? W.HEARD.baby : W.HEARD[fresh.k], seed), fresh), words: baby(a) ? [] : fresh.v.toLowerCase().split(/[ \-]/).filter(w => w.length > 2), topic: 'heard' };
+          out = { line: fill(one(baby(a) ? W.HEARD.baby : reached ? W.HEARD.reached : W.HEARD[fresh.k], seed), fresh), words: baby(a) || reached ? [] : fresh.v.toLowerCase().split(/[ \-]/).filter(w => w.length > 2), topic: 'heard' };
         } else out = Object.assign({ topic: r.topic }, answer(s, a, at, r.topic, seed, f));
       } else {
         if (typeof q.ask !== 'string' || !Object.prototype.hasOwnProperty.call(W.ASKS, q.ask)) return fail('That did not make sense.');
         out = Object.assign({ topic: q.ask }, answer(s, a, at, q.ask, seed, f));
       }
-      s.stats.talk = n;
-      return okay({ talk: { id: a.id, route: 'chat', topic: out.topic, line: out.line, feeling: f.id, word: f.word, why: f.why, mood: out.topic === 'love' ? 'love' : f.mood, help: null, heard: fresh ? fresh.v : null, words: out.words }, album: album(s, a, at) });
+      s.stats.talk = n; soft = soft || out.topic === 'down'; s.talk.turn = (s.talk.turn || 0) % 1000 + 1;
+      const pause = rest(s, a, at, seed, q, out.topic); if (pause) s.talk.rose = at;
+      const warm = !pause && (soft || s.talk.turn % 2 === 0 || ['good', 'tired', 'busy', 'bye', 'night', 'love', 'thanks', 'sorry'].includes(out.topic) || fresh && fresh.k === 'did') ? cheer(s, a, at, seed, { soft }) : null; said(s, pause || warm);
+      return okay({ talk: { cheer: warm, rest: pause, soft, id: a.id, route: 'chat', topic: out.topic, line: out.line, feeling: f.id, word: f.word, why: f.why, mood: out.topic === 'love' || soft ? 'love' : f.mood, help: null, heard: fresh ? fresh.v : null, words: out.words }, album: album(s, a, at) });
     }
     // a small thing said by itself. n: any whole number, to go through them
-    function musing(s, a, at, n){
+    // o: {avoid: lines shown lately, soft}. About every second one is a warm word for her
+    function musing(s, a, at, n, o = {}){
       const seed = 'muse:' + a.id + ':' + n, r = rng(seed)(), f = feel(s, a, at);
+      if (o.soft || rng(seed + 'w')() < (['poorly', 'hungry', 'messy', 'lonely', 'grumpy'].includes(f.id) ? 0.3 : 0.5)) return !o.soft && rng(seed + 'q')() < 0.1 ? fresh1(s, baby(a) ? W.ROSES.baby : W.ROSES.any, seed, {}, o.avoid) : cheer(s, a, at, seed, { avoid: o.avoid, soft: o.soft, back: f.id === 'glad' });
       if (['poorly', 'hungry', 'messy', 'lonely', 'grumpy'].includes(f.id)) return feelLine(a, f.id, seed);
       if (baby(a)) return r < 0.5 ? one(W.ANSWERS.muse.baby, seed) : feelLine(a, f.id, seed);
       return r < 0.35 && W.MUSINGS[a.nature] ? one(W.MUSINGS[a.nature], seed) : r < 0.65 ? one(W.ANSWERS.muse.any, seed) : r < 0.85 ? feelLine(a, f.id, seed) : one(memories(s, a, at).concat([{ line: () => one(W.ANSWERS.muse.any, seed) }]), seed).line(seed);
@@ -260,7 +318,7 @@
         where: PL.NAMES[a.where] || 'the zoo', weather: { clear: 'clear sky', rain: 'soft rain', petals: 'blossom in the air', leaves: 'falling leaves', snow: 'snow' }[PL.weather(at)] || '', season: PL.season(at),
         foods: [...likesOf(a)].filter(x => x !== 'milk' || baby(a)).map(foodName), friends: liv.friendsOf(s, a).filter(x => x.a.name).map(x => x.a.name), memories: album(s, a, at).map(x => x.text), names: [...names] };
     }
-    return { upgrade, arrive, settle, before, did, act, feel, shortFeeling, musing, facts, album, memories };
+    return { cheer, upgrade, arrive, settle, before, did, act, feel, shortFeeling, musing, facts, album, memories };
   }
   return { make, read, heard, plain, W, SAY_MAX, TOLD_MAX, RX };
 });

@@ -96,9 +96,10 @@
     likes: { any: ['You told me that you like {v}. I think about that.', 'You like {v}. See? I listen.'], baby: ['You like {v}!'] },
     fav: { any: ['Your favourite {of} is {v}. I remembered.', 'You told me your favourite {of}. It is {v}.'], baby: ['{v}! You like!'] },
     did: { any: ['You told me that you {v}. I was very impressed.', 'You {v}. You told me {ago}.'], baby: ['You did it!'] },
+    goal: { any: ['You told me about {v}. I am cheering for you.', 'I remember {v}. You told me {ago}, and I believe in you.'], baby: ['{v}! You can do it!'] },
     has: { any: ['You have {v}. You told me. I would like to say hello one day.', 'I remember that you have {v}.'], baby: ['You have {v}!'] },
   };
-  const HEARD = { likes: ['You like {v}? I will remember that.', '{v}! I am going to think about that all day.'], fav: ['Your favourite {of} is {v}. I will keep that safe.'], did: ['You {v}? That is wonderful. Tell me more!'], has: ['You have {v}? I will remember. Say hello from me!'], baby: ['Ooh! Me remember!', 'Nice! Nice!'] };
+  const HEARD = { likes: ['You like {v}? I will remember that.', '{v}! I am going to think about that all day.'], fav: ['Your favourite {of} is {v}. I will keep that safe.'], did: ['You {v}? That is wonderful. Tell me more!'], has: ['You have {v}? I will remember. Say hello from me!'], goal: ['{v}? You can do that. I will remember, and I will cheer.', '{v}! What a good goal. I believe in you.'], reached: ['You did it! I knew it. I always knew it. I am so proud of you!', 'You really did it! I told everybody that you would.'], baby: ['Ooh! Me remember!', 'Nice! Nice!'] };
 
   // the questions to tap
   const ASKS = {
@@ -136,7 +137,45 @@
     who: { any: ['I am {name}, and I live here with you. It is a good job.', 'I am {name}. Part {kind}, part mystery.'], baby: ['Me {name}!'] },
     where: { any: ['I am right here. It is my favourite place to be.', 'I am here, and you are here. That is good planning.'], baby: ['Here! Me here!'] },
     question: { any: ['That is a big question for a small head. I will think about it in the sun.', 'I do not know. But I like how you wonder about things.', 'Hmm. I asked a beetle, and it did not know either.'], baby: ['Hmm? Hmm!', 'Me not know!'] },
+    busy: { any: ['That is a lot for one person. You are doing it, though.', 'Busy like a bee! Bees also sit down sometimes.'], baby: ['Big busy! Sit?'] },
     plain: { any: ['I like it when you tell me things.', 'Oh! Go on. I am all ears.', 'I listened to every word. I liked the middle best.'], baby: ['Ooh! More!', 'You talk nice.'] },
+  };
+
+  // ---------- a warm word for her ----------
+  // Yasseen's wish: they always tell her that she is doing a great job, at life and with her goals. Said when a chat opens, after
+  // every other answer, when she comes back, and in the yard. Never the same one again soon (talk.js keeps the last ones).
+  const CHEER = {
+    any: ['You are doing a great job. At all of it.', 'I have watched you all day, and you are wonderful at being you.', 'Whatever you are working on, I believe in you.', 'You get a gold star today. I drew it in the mud.', 'You are further along than you think. I can see it from here.',
+      'If life had a prize for trying, you would need a bigger shelf.', 'Big goals are only small steps in a row. You are good at steps.', 'I told the ducks about you. They were impressed.', 'You are doing so well. I wanted you to hear it from somebody fluffy.', 'You make hard things look like regular things.',
+      'I am proud of you. Quite loudly, on the inside.', 'Today counts too, even the messy bits of it.', 'You are growing as well, you know. I can tell these things.', 'Your goals are lucky to have you.', 'Nobody does your life better than you do.',
+      'You kept going. That is the whole secret, and you know it already.', 'I would pick you for my team every single time.', 'Look how far you have come! I would clap, but, paws.', 'Even on slow days, you are getting there.', 'You are kind and you work hard. That is a very good pair.',
+      'I checked, and you are doing great. I checked twice.', 'Somebody should tell you how well you are doing. It is me. I am somebody.', 'You can do big things. You already do small ones beautifully.', 'The sun came up, and so did you. Good start.'],
+    baby: ['You good! So good!', 'You do great!', 'Me proud of you!', 'You best. Yes.', 'Go, you! Go, go!', 'Good job, you!', 'You big star!', 'You can do it!', 'Clap clap! For you!', 'Wow. You!'],
+    shy: ['I wanted to say something. You are doing really well. That is all.', 'I am quietly very proud of you.', 'You are brave in ways that I notice.', 'I made you a medal. It is a leaf. You earned it.', 'I believe in you. I just say it softly.'],
+    greedy: ['You are doing great. You deserve a biscuit. We both do.', 'You are the best thing since breakfast, and I love breakfast.', 'Your goals are like cake. One slice at a time, and you are good at slices.', 'If you were a snack, you would be the good one at the bottom of the bag.', 'You work so hard. I would share my berries with you. Some of them.'],
+    sleepy: ['You are doing great. I dreamed it, and then I woke up and it was true.', 'You did a lot today. I got tired just being proud of you.', 'Slow is fine. You are still moving, and I am still impressed.', 'I believe in you, even with my eyes closed.', 'You are good at life. I am good at naps. What a team.'],
+    showoff: ['I am a star, and I say that you are one too. Stars know.', 'Ladies and gentlemen, look at you go! Go on, take a bow.', 'I would give you ten out of ten. I rarely do that for others.', 'You are doing so well that I had to do a flip about it.', 'One day they will write songs about you. I will do the dancing.'],
+    clingy: ['I am so proud of you that I have to hold your sleeve about it.', 'You can do anything. I will be cheering from very close by.', 'Every goal you have, I have it too now. We are going to do great.', 'You are my favourite success story.', 'I tell everybody that you are mine and that you are brilliant.'],
+    brave: ['You are the bravest person I know, and I know a lot of beetles.', 'Your goals look big. You look bigger.', 'Onward! You are doing splendidly.', 'I guard the gate, you chase the dreams. Good plan.', 'You faced today, and today did not stand a chance.'],
+    back: ['You are here! Whatever you did out there, I bet you did it well.', 'Hello! I was telling everybody how well you are doing.', 'There you are, my favourite achiever!'], backBaby: ['You here! You great!'],
+    // true things: said only when they are true
+    fed: ['You fed so many of us today. You are really good at looking after things.', 'Everybody has a full tummy because of you. That is a good day of work.'], play: ['You made time to play with me today. That was a lovely thing to do.', 'You played with me today. You are good at fun, too.'],
+    well: ['You made me better. You are wonderful at taking care, so take some for yourself as well.'], wish: ['You made my wish come true. I hope yours are next. I think they are.'], home: ['You gave {friend} a home. You make the world softer, do you know that?'],
+    // a goal she told this very animal about. to: "run a marathon"; on: "your thesis"
+    goalTo: ['You want to {v}. I believe in you, all the way.', 'I think about how you want to {v}. You are going to be so good at it.', 'One day you will {v}, and I will say that I always knew.', 'Any small step to {v} counts. Even a tiny one. I am proud of you.'],
+    goalOn: ['How is {v} going? I believe in you.', 'I thought about {v} today. You are doing a great job with it.', 'If anybody can do {v}, it is you.', 'I told a beetle about {v}. We are both cheering for you.'], goalBaby: ['You do it! {v}!'],
+    // for a heavy day: softer, and never cheery
+    gentle: ['You are doing better than it feels like. I can see that from here.', 'Today can be small. Small is enough.', 'You do not have to be good at today. I like you anyway.', 'One little thing at a time. I will sit with you for all of them.', 'You have got through hard days before. I will keep you company in this one.', 'Rest is part of it. You are still doing well.'], gentleBaby: ['Me here. Soft hug.', 'You okay. Me stay.'],
+  };
+  // now and then: a break, and the roses. An offer, never a push
+  const ROSES = {
+    any: ['The roses are out. Shall we go and smell them for a minute?', 'You can stop for a moment, you know. The world will wait. So will the roses.', 'I found the nicest rose. It smells like nothing is urgent.', 'Even bees take breaks. I asked one.', 'Let us do nothing, just for a little bit. I know a good rose for it.', 'Your goals will still be there after a deep breath. Come and see the roses.', 'A little break is not falling behind. It is how flowers do it.', 'Have you looked at something pretty today? I know a bush.'],
+    baby: ['Flower! Sniff sniff!', 'Rose! Come smell!', 'Break time? Sniff?'],
+    shy: ['There is a quiet spot by the roses. I saved it for us.'], greedy: ['The roses smell nearly as good as toast. Come and see.'], sleepy: ['I recommend a break. I am an expert.'], showoff: ['I look very good beside roses. Come and rest, and admire us.'], clingy: ['Come and smell the roses with me? We can share one.'], brave: ['Even explorers stop to smell the roses. It is in the rules.'],
+    late: ['The moon is out, and the roses smell best now. A slow breath, and then whatever you like.', 'It is late and soft outside. Shall we sit by the roses for a bit?'],
+    busy: ['That sounds like a lot. Shall we stop for one breath, by the roses?', 'You carry so many things. Put them down for a minute. The roses will hold them.'],
+    // the quiet moment itself: one after another, slowly
+    moment: ['Here they are.', 'Breathe in, as if you were the one smelling them first.', 'And out, slowly.', 'Nothing has to happen now.', 'Look, one petal is thinking about falling.', 'In again. It is nice here.', 'And out.', 'You are doing well. You can stay, or go. Both are fine.'],
   };
 
   // ---------- fixed answers: never the model's ----------
@@ -153,5 +192,5 @@
   };
   const HELP = 'In the US, you can call or text 988 at any hour to talk to a person. If anyone is in danger right now, call 911 or your local emergency number.';
 
-  return { FEELINGS, ABOUT, WHY, MEMORY, HEARD, ASKS, ANSWERS, MUSINGS, REPLIES, FIXED, HELP };
+  return { FEELINGS, ABOUT, WHY, MEMORY, HEARD, ASKS, ANSWERS, MUSINGS, REPLIES, CHEER, ROSES, FIXED, HELP };
 });
