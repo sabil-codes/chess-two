@@ -1,7 +1,7 @@
 // Puzzles: the "Puzzles" tab in the Games menu, and the full-screen stage that every puzzle is played on. The word games
 // themselves are in words-play.js; the server (server/zoo-words.js) makes every puzzle, checks every answer and pays.
-//   ZooPuzzles.add({id, name, blurb, icon, open, note})   a game puts itself on the shelf. icon: an SVG as text, or a function that
-//        returns an element; open(): called on a tap; note(): a few words under the name, or '' (looked up each time it is shown)
+//   ZooPuzzles.add({id, name, blurb, icon, open, note})   a game puts itself on the shelf. icon: a function that returns an element, or an SVG as text; about 84 x 72
+//        (pixel pictures, please: ZooPuzzleArt in words-art.js has the tools); open(): called on a tap; note(): a few words under the name, or '' (looked up each time it is shown)
 //   ZooPuzzles.stage({id, title, sub, tint, tune, how, hint, back})   opens the stage and returns it:
 //        .body (an empty box to fill)  .foot (under it: keys and buttons)  .say(text, face)  .title(title, sub)  .shake(el)
 //        .card({title, text, html, pay, face, buttons: [[label, f, primary]]})   a card over the game; .uncard()
@@ -56,9 +56,14 @@
   // one of the player's own animals sits beside the words and says what there is to say
   const pets = () => H.state().animals.filter(a => a.alive);
   function pal(){ const l = pets(); return l.find(a => a.id === friend) || (l.length ? (friend = l[Math.floor(Math.random() * l.length)].id, l.find(a => a.id === friend)) : null); }
+  // the picture is made for the real dots of the screen, larger text included, and never stretched
+  const big = () => { try { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--big')) || 1; } catch (e) { return 1; } };
   P.face = function (a, size, mood){
-    if (root.ZooHD && root.ZooHD.canvas){ try { const s = root.ZooHD.canvas(a.genes, a.stage, size, { mood: mood || 'happy', pose: 'front', frame: 0 }), c = document.createElement('canvas'); c.width = s.width; c.height = s.height; c.getContext('2d').drawImage(s, 0, 0); c.style.width = c.style.height = size + 'px'; return c; } catch (e) { console.warn(e); } }
-    const c = document.createElement('canvas'); c.width = c.height = 32; c.getContext('2d').drawImage(A.animal(a.genes, a.stage, mood === 'love' || mood === 'excited' ? 2 : 0, false), 0, 0); c.style.width = c.style.height = size + 'px'; c.className = 'px'; return c;
+    const real = (root.devicePixelRatio || 1) * big(), c = document.createElement('canvas'), g = c.getContext('2d'); c.className = 'px'; let s = null;
+    if (root.ZooHD && root.ZooHD.canvas) try { s = root.ZooHD.canvas(a.genes, a.stage, size, { px: Math.round(size * real), mood: mood || 'happy', pose: 'front', frame: 0 }); } catch (e) { console.warn(e); }
+    if (s){ c.width = s.width; c.height = s.height; g.drawImage(s, 0, 0); }
+    else { const k = Math.max(1, Math.round(size * real / 32)); c.width = c.height = 32 * k; g.imageSmoothingEnabled = false; g.drawImage(A.animal(a.genes, a.stage, mood === 'love' || mood === 'excited' ? 2 : 0, false), 0, 0, 32 * k, 32 * k); }
+    c.style.width = c.width / real + 'px'; c.style.height = c.height / real + 'px'; return c;
   };
 
   // ---------- the stage ----------
@@ -66,18 +71,19 @@
   P.stage = function (def){
     if (now) shut(true); if (root.ZooMini && root.ZooMini.active()) root.ZooMini.close(); if (H) H.close();
     const el = document.createElement('div'); el.id = 'puz'; el.style.setProperty('--h', def.tint == null ? 340 : def.tint); el.dataset.game = def.id || '';
-    el.innerHTML = `<div class="pz-back" aria-hidden="true"><svg viewBox="0 0 400 120" preserveAspectRatio="none"><path class="h1" d="M0 70C60 30 120 40 190 66S330 90 400 48V120H0z"/><path class="h2" d="M0 96C80 64 150 78 220 92S350 104 400 82V120H0z"/></svg></div>
+    el.innerHTML = `<div class="pz-back" aria-hidden="true"></div>
       <header class="pz-top"><button class="round" type="button" data-x aria-label="Back">&times;</button><div class="pz-name"><b></b><span></span></div>${def.hint ? `<button class="round" type="button" data-hint aria-label="A hint">${LAMP}</button>` : ''}${def.how ? '<button class="round" type="button" data-how aria-label="How to play">?</button>' : ''}</header>
       <div class="pz-pal"><button type="button" class="pz-face" aria-label="Say hello"></button><p role="status" aria-live="polite"></p></div>
       <main class="pz-body"></main><footer class="pz-foot"></footer><div class="pz-over" hidden><div class="panel" role="dialog" aria-modal="true"></div></div>`;
     document.body.appendChild(el); document.body.classList.add('mini-on', 'puz-on');
+    if (root.ZooPuzzleArt) root.ZooPuzzleArt.hills(el.querySelector('.pz-back'), def.tint == null ? 340 : def.tint);
     const q = s => el.querySelector(s), a = pal(), st = { el, def, body: q('.pz-body'), foot: q('.pz-foot'), key: null, left: null, pet: a };
     let face = '', timer = 0;
-    const put = mood => { if (!a || mood === face) return; face = mood; q('.pz-face').replaceChildren(P.face(a, 64, mood)); };
+    const put = mood => { if (!a || mood === face) return; face = mood; q('.pz-face').replaceChildren(P.face(a, el.classList.contains('tight') ? 46 : 64, mood)); };
     if (a){ put('happy'); q('.pz-face').onclick = () => { hop(); if (root.ZooVoice) root.ZooVoice.play(a, 'hello'); }; } else q('.pz-face').remove();
     const hop = () => { const f = q('.pz-face'); if (!f || calm()) return; f.classList.remove('hop'); void f.offsetWidth; f.classList.add('hop'); };
     // little room (a small phone, large text, a phone held sideways): everything draws closer together. A game may ask for more (def.roomy)
-    const zoom = () => (el.currentCSSZoom || el.getBoundingClientRect().width / (el.offsetWidth || 1) || 1), fit = () => { const high = root.innerHeight / zoom(); el.classList.toggle('tight', high < 660); el.classList.toggle('nopal', high < (def.roomy ? 740 : 430)); if (st.fit) st.fit(); };
+    const zoom = () => (el.currentCSSZoom || el.getBoundingClientRect().width / (el.offsetWidth || 1) || 1), fit = () => { const high = root.innerHeight / zoom(), was = el.classList.contains('tight'); el.classList.toggle('tight', high < 660); if (was !== high < 660 && face){ const f = face; face = ''; put(f); } el.classList.toggle('nopal', high < (def.roomy ? 740 : 430)); if (st.fit) st.fit(); };
     fit(); root.addEventListener('resize', fit); st.unfit = () => root.removeEventListener('resize', fit);
     let named = 0;
     st.say = (text, mood) => { q('.pz-pal p').textContent = text; if (el.classList.contains('nopal')){ q('.pz-name span').textContent = text; clearTimeout(named); named = setTimeout(() => { q('.pz-name span').textContent = def.sub || ''; }, 4500); } if (mood){ put(mood); hop(); clearTimeout(timer); timer = setTimeout(() => { if (now === st) put('happy'); }, 2600); } };

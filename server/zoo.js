@@ -73,6 +73,7 @@ const FILES = {
   'mini-lullaby.js': JS,
   'mini-hide.js': JS,
   'mini.css': 'text/css; charset=utf-8',
+  'words-art.js': JS, // pixel pictures for them
   'words.js': JS, // the Puzzles shelf and the word games
   'words-play.js': JS,
   'words-music.js': JS,
