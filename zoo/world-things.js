@@ -55,6 +55,7 @@
     paddling(g, x, y, t){ stroke(g, 'rgba(255,255,255,0.65)', 0.6, () => { for (let k = 0; k < 3; k++){ const p = (t * 0.22 + k * 0.33) % 1, w = Math.sin(p * Math.PI) * 3; g.moveTo(x + 9 + k * 5 + p * 3 - w, y + 10 + (k * 5) % 11); g.lineTo(x + 9 + k * 5 + p * 3 + w, y + 10 + (k * 5) % 11); } }); const b = Math.sin(t * 1.7); at(g, x + 21 + b * 2, y + 15 + Math.sin(t * 2.4) * 0.4, () => { g.rotate(b * 0.08); solid(g, () => { g.moveTo(-4, -0.6); g.quadraticCurveTo(-2, 0.4, 0.4, -1); g.quadraticCurveTo(-0.4, -4.8, 2.4, -4.8); g.quadraticCurveTo(5, -4.6, 4, -1.6); g.quadraticCurveTo(4.4, 2.4, 0, 2.4); g.quadraticCurveTo(-3.8, 2.4, -4, -0.6); }, SUN, '#b5803a', 0.5); solid(g, poly([[4.2, -3.6], [6, -2.8], [4.2, -2.2]]), '#ff9a4a', null); ell(g, 2.9, -3.4, 0.45, 0.5, '#4a3140'); }); },
     lighttree(g, x, y, t){ lit(g, t, [[13, 10.6, '#ff93ad'], [19, 11.4, SUN], [9.4, 20.4, SKY], [17, 21.4, '#ff9a78'], [22.6, 18.8, LILA], [7.4, 29.6, SUN], [15, 31, MINT], [23.6, 28.6, '#ff93ad'], [4.6, 38, '#ff9a78'], [11.6, 40.4, SKY], [19.4, 40.4, SUN], [26.6, 37.4, LILA]], x, y); },
   };
+  const LOOP = { swings: 3.927, sprinkler: 4.833, pondlet: 5, paddling: 3.696, lighttree: 2.856 }; // seconds until it starts again: 32 pictures
   O.PAD = PAD;
   const pic = (id, n) => { const d = PL.BY_OUT[id]; return C.kept('out:' + id + (n ? '' + +!!n.n + +!!n.e + +!!n.s + +!!n.w : ''), d.w * T + PAD * 2, d.h * T + O.topOf(d) + PAD * 2, g => { g.translate(PAD, PAD); D[id](g, O.topOf(d), n || {}); }); };
   O.picture = (id, n) => D[id] ? pic(id, n) : null;
@@ -63,7 +64,7 @@
     const d = PL.BY_OUT[p.item]; if (!d) return;
     let n; if (p.item === 'fence'){ const is = (x, y) => placed.some(q => q.item === 'fence' && q.x === x && q.y === y); n = { n: is(p.x, p.y - 1), s: is(p.x, p.y + 1), e: is(p.x + 1, p.y), w: is(p.x - 1, p.y) }; }
     const x = p.x * T, y = p.y * T - O.topOf(d), bob = p.item === 'balloons' ? Math.sin(t * 1.4 + p.x) * 0.9 : 0;
-    g.drawImage(pic(p.item, n), x - PAD, y - PAD + bob); if (L[p.item]) L[p.item](g, x, y, t);
+    g.drawImage(pic(p.item, n), x - PAD, y - PAD + bob); if (L[p.item]){ const len = LOOP[p.item], f = Math.floor((t % len) / len * 32); C.stamp(g, 'live:' + p.item + f, x, y, d.w * T + 24, d.h * T + O.topOf(d) + 24, 12, 12, q => L[p.item](q, 0, 0, f / 32 * len), { apart: 16 }); }
   };
 
   // ---------- the postbox (zoo/gifts.js): its tile's left top corner at (8, 16) of a 32 x 36 picture ----------

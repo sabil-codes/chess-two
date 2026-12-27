@@ -89,16 +89,16 @@
   const kept = new Map(); let rev = -1;
   K.frame = function (dir, key, o){
     o = o || {}; if (rev !== C.rev){ rev = C.rev; kept.clear(); } const W = wear(o), id = [dir, key, o.pose || '', o.blink ? 1 : 0, o.tips || 0, o.pour ? 1 : 0, o.part || '', W.jacket, W.hat, W.shoes].join('|');
-    let c = kept.get(id); if (!c){ c = C.make(K.W, K.H, g => paint(g, dir, key, o), Math.max(6, C.k)); if (kept.size > 260) kept.clear(); kept.set(id, c); } return c;
+    let c = kept.get(id); if (!c){ c = C.make(K.W, K.H, g => paint(g, dir, key, o), 2, { colours: 22, apart: 20 }); if (kept.size > 260) kept.clear(); kept.set(id, c); } return c;
   };
   const calm = () => !!(root.ZooSettings && root.ZooSettings.calm());
   K.draw = function (g, x, y, o){
     const dir = o.dir || 'down', t = o.t || 0, m = K.moment(o), art = o.art || root.ZooArt, baby = o.genes && art && art.animal, W0 = { outfit: o.outfit !== undefined ? o.outfit : K.wearing };
     let pose = o.pose || null; if (pose === 'bottle' && baby) pose = 'nurse'; else if (pose === 'baby' && !baby) pose = null;
     const key = o.moving ? 'w' + (Math.floor((o.step || 0) * 2.7) & 7) : 'stand', pour = pose === 'can' && !o.moving && t % 3 > 0.7, f = part => K.frame(dir, key, Object.assign({ pose, blink: m.blink, tips: o.moving ? 0 : m.tips, pour, part }, W0));
-    // breathing and a slow sway: the kept picture is drawn a hair taller and leans round her feet
-    const still = o.moving || calm(), sy = still ? 1 : 1 + Math.sin(t * 2.4) * 0.011, lean = still ? 0 : Math.sin(t * 0.9) * 0.014; g.save(); g.translate(x, y); if (lean) g.rotate(lean); g.scale(1 / Math.sqrt(sy), sy);
-    const put = c => g.drawImage(c, -K.AX, -K.AY, K.W, K.H);
+    // breathing: everything above her belt sinks by one pixel and comes up again
+    const sink = !o.moving && !calm() && Math.sin(t * 2.4) > 0.3 ? 0.5 : 0, belt = K.AY - 6; g.save(); g.translate(x, y);
+    const put = c => { if (!sink) return g.drawImage(c, -K.AX, -K.AY); g.drawImage(c, 0, belt, K.W, K.H - belt, -K.AX, belt - K.AY, K.W, K.H - belt); g.drawImage(c, 0, 0, K.W, belt, -K.AX, sink - K.AY, K.W, belt); };
     if (pose !== 'baby' && pose !== 'nurse') put(f(''));
     else {
       const side = dir === 'left' || dir === 'right', sgn = dir === 'left' ? -1 : 1, s = 15.5, HD = root.ZooHD; let img = null; if (HD && HD.canvas) try { img = HD.canvas(o.genes, 0, 48, { mood: 'happy', pose: 'front', frame: 0 }); } catch (e) { img = null; } if (!img) img = art.animal(o.genes, 0, t % 4 < 0.2 ? 2 : 0, false);

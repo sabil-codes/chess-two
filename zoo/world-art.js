@@ -15,7 +15,7 @@
   const ell = (g, x, y, rx, ry, c, r = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, r, 0, TAU); g.fill(); };
   const lin = (g, x0, y0, x1, y1, ...s) => { const q = g.createLinearGradient(x0, y0, x1, y1); s.forEach((c, i) => q.addColorStop(i / (s.length - 1), c)); return q; };
   const glow = (g, x, y, r, c, a = 1) => { const q = g.createRadialGradient(x, y, 0, x, y, r), v = rgb(c).join(); q.addColorStop(0, `rgba(${v},${a})`); q.addColorStop(0.45, `rgba(${v},${a * 0.45})`); q.addColorStop(1, `rgba(${v},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
-  const shadow = (g, x, y, rx, ry = rx * 0.32, a = 0.24) => { g.save(); g.translate(x, y); g.scale(1, ry / rx); const q = g.createRadialGradient(0, 0, 0, 0, 0, rx); q.addColorStop(0, `rgba(38,44,74,${a})`); q.addColorStop(0.6, `rgba(38,44,74,${a * 0.75})`); q.addColorStop(1, 'rgba(38,44,74,0)'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, rx, 0, TAU); g.fill(); g.restore(); };
+  const shadow = (g, x, y, rx, ry = rx * 0.32, a = 0.24) => { ell(g, x, y, rx * 0.88, ry * 0.88, 'rgba(38,44,74,0.28)'); };
   const stroke = (g, c, w, f) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); f(g); g.stroke(); };
   // a shape: its line behind it, its fill, and `inside` painted within its edge
   function solid(g, path, fill, line, lw = 0.8, inside){
@@ -42,6 +42,11 @@
   const star = (g, x, y, r, c, n = 5, in_ = 0.45) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < n * 2; i++){ const a = i / n * Math.PI - 1.57, q = i % 2 ? r * in_ : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fill(); };
   const spark = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(x, y - r); g.quadraticCurveTo(x, y, x + r, y); g.quadraticCurveTo(x, y, x, y + r); g.quadraticCurveTo(x, y, x - r, y); g.quadraticCurveTo(x, y, x, y - r); g.fill(); };
   W.kit = { mix, dark, light, ell, lin, glow, shadow, stroke, solid, rr, box, poly, puffs, heart, flower, tuft, star, spark, rgb, TAU };
+
+  // things that move, each a few pictures on the pixel grid: a sparkle, a ring on the water, a jet of water (i: 0 to 9)
+  W.twinkle = (g, x, y, r, c) => { const q = Math.round(r * 2); if (q > 0) C.stamp(g, 'tw' + q + c, x, y, q + 3, q + 3, (q + 3) / 2, (q + 3) / 2, h => spark(h, 0.25, 0.25, q / 2 + 0.3, c)); };
+  W.ring = (g, x, y, p) => { const q = Math.max(0, Math.min(8, Math.round(p * 8))); C.stamp(g, 'ring' + q, x, y, 24, 12, 12, 6, h => stroke(h, '#ffffff', 0.5, () => h.ellipse(0, 0, 1 + q * 1.3, 0.6 + q * 0.6, 0, 0, TAU))); };
+  W.spray = (g, x, y, k, i, wide = 9.5, drop = 8) => C.stamp(g, ['spray', k, i, wide, drop].join('|'), x, y, 44, 48, 22, 32, h => { h.globalAlpha = 0.8; stroke(h, '#d6f4ff', 0.6, () => { for (const s of [-1, -0.5, 0.5, 1]){ h.moveTo(0, -4); h.quadraticCurveTo(s * wide * 0.66 * k, -4 - 11 * k, s * wide * k, drop); } }); h.globalAlpha = 1; h.fillStyle = '#ffffff'; for (let n = 0; n < 12; n++){ const p = (n / 12 + i / 10) % 1, s = [-1, -0.5, 0.5, 1][n % 4], q = 1 - p, bx = 2 * q * p * s * wide * 0.66 * k + p * p * s * wide * k, by = q * q * -4 + 2 * q * p * (-4 - 11 * k) + p * p * drop; h.fillRect(Math.round(bx * 2) / 2 - 0.5, Math.round(by * 2) / 2 - 0.5, 1, 1); } });
 
   // ---------- the colours of a season ----------
   const leaf = (base, line) => ({ line: line || dark(base, 0.5), dark: dark(base, 0.22), base, lit: light(base, 0.24), glow: light(base, 0.55) });
@@ -71,10 +76,12 @@
     return g => { for (const l of loops){ const mid = i => { const a = l[i], b = l[(i + 1) % l.length]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }; g.moveTo(...mid(l.length - 1)); for (let i = 0; i < l.length; i++) g.quadraticCurveTo(l[i][0], l[i][1], ...mid(i)); g.closePath(); } };
   };
   const fillEdge = (g, path, c) => { g.fillStyle = c; g.beginPath(); path(g); g.fill(); };
+  // a patch of another shade: a few flat ovals that run into one another
+  const patch = W.patch = (g, x, y, r, c, R) => { for (let i = 0; i < 5; i++) ell(g, x + (R() - 0.5) * r * 1.7, y + (R() - 0.5) * r * 0.6, r * (0.45 + R() * 0.4), r * (0.2 + R() * 0.16), c); };
   // grass: one colour, large soft patches of light and shade, blades, small flowers where `free` says there is room
   W.grass = function (g, m, S, R, free, many = 1){
     const w = m.w * T, h = m.h * T + W.TOP + W.BOT, y0 = -W.TOP; g.fillStyle = S.grass; g.fillRect(-2, y0 - 2, w + 4, h + 4);
-    for (let i = 0; i < w * h / 2600; i++) { const x = R() * w, y = y0 + R() * h, r = 22 + R() * 34; g.save(); g.translate(x, y); g.scale(1, 0.62); glow(g, 0, 0, r, i % 2 ? S.hi : S.lo, 0.55); g.restore(); }
+    for (let i = 0; i < w * h / 2600; i++) { const x = R() * w, y = y0 + R() * h, r = 9 + R() * 17; patch(g, x, y, r, mix(S.grass, i % 2 ? S.hi : S.lo, 0.42), R); }
     const ok = (x, y) => { const i = Math.floor(x / T), j = Math.floor(y / T); return y < 0 || y >= m.h * T ? true : free(i, j); };
     for (let i = 0; i < w * h / 190; i++){ const x = R() * w, y = y0 + R() * h; if (ok(x, y) && ok(x, y + 4) && ok(x - 4, y) && ok(x + 4, y)) tuft(g, x, y, 0.8 + R() * 0.55, i % 3 ? S.blade : S.lo); }
     for (let i = 0; i < w * h / 700; i++){ const x = R() * w, y = y0 + R() * h; if (ok(x, y)) ell(g, x, y, 0.5 + R() * 0.5, 0.4, S.hi); }

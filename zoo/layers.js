@@ -63,7 +63,7 @@
     if (key !== keptKey){
       if (key !== lastKey){ lastKey = key; return f(g); } // the camera is moving, or something has just changed
       if (!kept) kept = make(1, 1).getContext('2d', { alpha: false }); if (kept.canvas.width !== width || kept.canvas.height !== height){ kept.canvas.width = width; kept.canvas.height = height; }
-      kept.setTransform(1, 0, 0, 1, 0, 0); kept.globalAlpha = 1; kept.imageSmoothingEnabled = true; f(kept); keptKey = key;
+      kept.setTransform(1, 0, 0, 1, 0, 0); kept.globalAlpha = 1; kept.imageSmoothingEnabled = false; f(kept); keptKey = key;
     }
     g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(kept.canvas, 0, 0);
   };

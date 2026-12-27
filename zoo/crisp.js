@@ -1,53 +1,78 @@
-// Crisp pictures. The world is measured in the yard's small units (16 to a tile); this file draws it at the screen's real
-// resolution. window.ZooCrisp:
-//   k                      dots to one unit on this screen now (set by zoo/game.js through scale(); art is made for it)
-//   make(w, h, f, k)       a new canvas of w x h units, drawn by f(g) in units. It remembers its size in units: .lw, .lh
-//   kept(key, w, h, f)     the same, made once for each key and k
-//   smooth(canvas, k)      an old blocky picture with its steps rounded off, k times as large. Kept, so ask as often as you like
-//   look(img)              the picture to use for img on this screen: itself, or its smoothed one when it is small and blocky
-//   copy(img, k)           a plain canvas for a panel, at k dots a unit (its width / k is the size in units)
+// Crisp pixels. The world is measured in the yard's small units (16 to a tile), and every picture in it is pixel art with TWO
+// pixels to a unit: the ground, the keeper, the trees and the animals (64 pixels across) all lie on that one grid. zoo/game.js
+// paints a small picture of the screen at that size and lays it down at a whole number of screen dots to a pixel, so nothing is
+// ever blurred or half a pixel. window.ZooCrisp:
+//   k                      2: pixels to a unit
+//   make(w, h, f, k, how)  a new canvas of w x h units, drawn by f(g) in units with ordinary shapes, then set in clean pixels: each
+//                          takes the colour most of it has (never a mix), few colours, hard edges. how: {raw: 1} leaves it alone,
+//                          {colours: 24, apart: 30} how many and how different, {fine: 1} soft light in more steps. It knows its size in units: .lw, .lh
+//   kept(key, w, h, f, how)  the same, made once for each key
+//   stamp(g, key, x, y, w, h, ax, ay, f, how)  paints a kept one with its point ax, ay at x, y: for things that move, a key for each frame
+//   smooth(canvas)         an old picture (one pixel to a unit) brought to two, its steps halved along the edges and nothing blurred
+//   look(img)              the picture to use for img: itself, or its finer one when it is an old one
+//   copy(img, k)           a canvas for a panel, about k dots a unit, enlarged a whole number of times. .lw, .lh: units
 // A context from ZooLayers.night(g, dark) does all of this by itself: drawImage(picture, x, y) takes the size in units.
 (function (root){
   'use strict';
-  const C = { k: 4, rev: 0 }, made = new Map(); let smoothed = new WeakMap();
+  const C = { k: 2, rev: 0 }, made = new Map(), finer = new WeakMap();
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
-  C.scale = function (k){ k = Math.max(1, Math.min(9, k)); if (Math.abs(k - C.k) < 0.01) return false; C.k = k; C.rev++; made.clear(); smoothed = new WeakMap(); return true; };
-  C.make = function (w, h, f, k = C.k){
-    const c = canvas(Math.ceil(w * k), Math.ceil(h * k)), g = c.getContext('2d'); c.lw = c.width / k; c.lh = c.height / k; c.dots = k;
-    g.scale(k, k); g.lineCap = g.lineJoin = 'round'; f(g); return c;
-  };
-  C.kept = function (key, w, h, f){ let c = made.get(key); if (!c){ if (made.size > 900) made.clear(); c = C.make(w, h, f); made.set(key, c); } return c; };
+  C.scale = () => false; // the grid is the same on every screen
 
-  // ---------- smoothing ----------
-  // Every dot of the large picture asks the small dots round it which colour it should have: near ones count most, dots of one
-  // colour vote together, and the strongest colour wins almost outright. Staircases come out as curves, flat areas stay clean.
-  const SIG = 0.62, POW = 4;
-  C.smooth = function (src, k = C.k){
-    k = Math.max(1, Math.min(9, Math.ceil(k - 0.01))); let by = smoothed.get(src); if (!by) smoothed.set(src, by = {}); if (by[k]) return by[k];
-    const w = src.width, h = src.height, d = new Uint32Array(src.getContext('2d').getImageData(0, 0, w, h).data.buffer), W = w * k, H = h * k;
-    const out = canvas(W, H), og = out.getContext('2d'), im = og.createImageData(W, H), o = im.data, o32 = new Uint32Array(o.buffer);
-    const wt = []; for (let p = 0; p < k; p++){ const f = (p + 0.5) / k - 0.5, r = []; for (let i = -2; i <= 2; i++) r.push(Math.exp(-((i - f) ** 2) / (2 * SIG * SIG))); wt.push(r); }
-    const at = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? 0 : (d[y * w + x] >>> 24) < 8 ? 0 : d[y * w + x];
-    const cols = new Uint32Array(25), sum = new Float64Array(25), near = new Uint8Array(25);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
-      let n = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++){ const c = at(x + i, y + j); let q = 0; while (q < n && cols[q] !== c) q++; if (q === n) cols[n++] = c; near[(j + 2) * 5 + i + 2] = q; }
-      if (n === 1){ if (cols[0]) for (let b = 0; b < k; b++) o32.fill(cols[0], (y * k + b) * W + x * k, (y * k + b) * W + x * k + k); continue; }
-      for (let b = 0; b < k; b++) for (let a = 0; a < k; a++){
-        sum.fill(0, 0, n); for (let j = 0, q = 0; j < 5; j++) for (let i = 0; i < 5; i++, q++) sum[near[q]] += wt[b][j] * wt[a][i];
-        let R = 0, G = 0, B = 0, A = 0, T = 0;
-        for (let q = 0; q < n; q++){ const v = sum[q] ** POW, c = cols[q], al = (c >>> 24) * v; T += v; A += al; R += (c & 255) * al; G += (c >> 8 & 255) * al; B += (c >> 16 & 255) * al; }
-        const p = ((y * k + b) * W + x * k + a) * 4; if (A > 0){ o[p] = R / A; o[p + 1] = G / A; o[p + 2] = B / A; o[p + 3] = A / T; }
+  // ---------- shapes into pixels ----------
+  // src was drawn n times too large; out gets one pixel for every n x n of its dots
+  const LEVEL = [0, 72, 128, 190, 255];
+  C.pixels = function (src, n, how = {}){
+    const W = Math.floor(src.width / n), H = Math.floor(src.height / n), d = src.getContext('2d').getImageData(0, 0, src.width, src.height).data, sw = src.width, N = n * n;
+    const px = new Uint32Array(W * H), key = new Int32Array(N), votes = new Float32Array(N), R = new Float32Array(N), G = new Float32Array(N), B = new Float32Array(N), hits = new Map();
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
+      let q = 0, clear = 0, sumA = 0;
+      for (let j = 0; j < n; j++) for (let i = 0, p = ((y * n + j) * sw + x * n) * 4; i < n; i++, p += 4){
+        const a = d[p + 3]; sumA += a; if (a < 20){ clear++; continue; }
+        const r = d[p], g = d[p + 1], b = d[p + 2], k = (r >> 4) << 11 | (g >> 4) << 6 | (b >> 4) << 1 | (a > 150 ? 1 : 0); let u = 0; while (u < q && key[u] !== k) u++;
+        if (u === q){ key[q] = k; votes[q] = R[q] = G[q] = B[q] = 0; q++; }
+        const v = 1.35 - (r * 0.3 + g * 0.59 + b * 0.11) / 255 * 0.45; votes[u] += v; R[u] += r * v; G[u] += g * v; B[u] += b * v; // dark lines are thin, so they count a little more
       }
+      if (clear * 2 > N || !q) continue;
+      let u = 0; for (let i = 1; i < q; i++) if (votes[i] > votes[u]) u = i;
+      let a = sumA / (N - clear); if (how.fine) a = Math.round(a / 20) * 20; else { let f = 0; for (let i = 1; i < 5; i++) if (Math.abs(LEVEL[i] - a) < Math.abs(LEVEL[f] - a)) f = i; a = LEVEL[f]; } if (a < 1) continue;
+      const v = votes[u], c = (Math.min(255, a) << 24 | Math.round(B[u] / v) << 16 | Math.round(G[u] / v) << 8 | Math.round(R[u] / v)) >>> 0; px[y * W + x] = c; const s = c & 0xfcfcfc; hits.set(s, (hits.get(s) || 0) + 1);
     }
-    og.putImageData(im, 0, 0); out.lw = w; out.lh = h; out.dots = k; if (src.core) out.core = src.core;
-    return by[k] = out;
+    // few colours: the commonest, each clearly different from the others, and every pixel takes the nearest of them
+    const most = how.colours || 28, apart = how.apart || 26, pal = [], far = (a, b) => { const r = (a & 255) - (b & 255), g = (a >> 8 & 255) - (b >> 8 & 255), l = (a >> 16 & 255) - (b >> 16 & 255); return r * r * 0.9 + g * g * 1.5 + l * l * 0.6; };
+    const list = [...hits].sort((a, b) => b[1] - a[1]); for (const [c] of list){ if (pal.length >= most) break; if (pal.every(p => far(p, c) > apart * apart)) pal.push(c); }
+    const to = new Map(); for (const [c] of list){ let best = pal[0], m = 1e9; for (const p of pal){ const f = far(p, c); if (f < m){ m = f; best = p; } } to.set(c, best); }
+    // no lonely dots: a pixel unlike all of its eight neighbours, on a surface, takes the colour round it
+    const o = new Uint32Array(W * H); for (let i = 0; i < px.length; i++) if (px[i]) o[i] = (px[i] & 0xff000000 | to.get(px[i] & 0xfcfcfc)) >>> 0;
+    const c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H); new Uint32Array(im.data.buffer).set(o); g.putImageData(im, 0, 0); return c;
+  };
+  C.make = function (w, h, f, k = C.k, how = {}){
+    const W = Math.ceil(w * k), H = Math.ceil(h * k), n = how.raw ? 1 : how.n || (W * H > 160000 ? 2 : 4), s = canvas(W * n, H * n), g = s.getContext('2d', how.raw ? undefined : { willReadFrequently: true });
+    g.scale(k * n, k * n); g.lineCap = g.lineJoin = 'round'; f(g); const c = how.raw ? s : C.pixels(s, n, how); if (c !== s) s.width = s.height = 1; c.lw = W / k; c.lh = H / k; c.dots = k; return c;
+  };
+  C.kept = function (key, w, h, f, how){ let c = made.get(key); if (!c){ if (made.size > 900) made.clear(); c = C.make(w, h, f, C.k, how); made.set(key, c); } return c; };
+  C.stamp = function (g, key, x, y, w, h, ax, ay, f, how){ const c = C.kept(key, w, h, q => { q.translate(ax, ay); f(q); }, how); g.drawImage(c, x - ax, y - ay); };
+
+  // ---------- old pictures ----------
+  // Two for one, and where an edge runs aslant the corner between takes the colour of the side it belongs to: finer steps, no new colours
+  C.smooth = function (src){
+    let out = finer.get(src); if (out) return out;
+    const w = src.width, h = src.height, d = new Uint32Array(src.getContext('2d').getImageData(0, 0, w, h).data.buffer), at = (x, y) => x < 0 || y < 0 || x >= w || y >= h ? 0 : d[y * w + x];
+    out = canvas(w * 2, h * 2); const g = out.getContext('2d'), im = g.createImageData(w * 2, h * 2), o = new Uint32Array(im.data.buffer);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+      const e = at(x, y), b = at(x, y - 1), l = at(x - 1, y), r = at(x + 1, y), t = at(x, y + 1), p = (y * w * 2 + x) * 2, on = b !== t && l !== r;
+      o[p] = on && l === b ? l : e; o[p + 1] = on && b === r ? r : e; o[p + w * 2] = on && l === t ? l : e; o[p + w * 2 + 1] = on && t === r ? r : e;
+    }
+    g.putImageData(im, 0, 0); out.lw = w; out.lh = h; out.dots = 2; if (src.core) out.core = src.core; finer.set(src, out); return out;
   };
   // small and made of a few flat dots: an old picture
-  C.look = img => img.lw || !img.getContext || img.fine || img.width > 120 || img.height > 120 || img.width < 2 ? img : C.smooth(img, C.k);
-  C.copy = function (img, k){ const s = img.lw ? img : C.smooth(img, k), w = s.lw || s.width, h = s.lh || s.height, c = canvas(Math.round(w * k), Math.round(h * k)), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(s, 0, 0, c.width, c.height); c.lw = w; c.lh = h; return c; };
-  // drawImage in units, for a real context
+  C.look = img => img.lw || !img.getContext || img.fine || img.width > 120 || img.height > 120 || img.width < 2 ? img : C.smooth(img);
+  C.copy = function (img, k){ const s = img.lw ? img : C.smooth(img), n = Math.max(1, Math.round(k * s.lw / s.width)), c = canvas(s.width * n, s.height * n), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(s, 0, 0, c.width, c.height); c.lw = s.lw; c.lh = s.lh; c.style.imageRendering = 'pixelated'; return c; };
+  // drawImage in units, for a real context, always onto whole pixels
   C.put = function (g, img, a){
-    if (a.length === 2) return img.lw ? g.drawImage(img, a[0], a[1], img.lw, img.lh) : g.drawImage(img, a[0], a[1]);
+    if (a.length === 2 || a.length === 4 && img.lw && a[2] === img.lw && a[3] === img.lh){
+      let x = a[0], y = a[1]; const m = g.getTransform && g.getTransform(); if (m && !m.b && !m.c && m.a && m.d){ x = (Math.round(m.e + x * m.a) - m.e) / m.a; y = (Math.round(m.f + y * m.d) - m.f) / m.d; }
+      return img.lw ? g.drawImage(img, x, y, img.lw, img.lh) : g.drawImage(img, x, y);
+    }
     if (a.length > 4 && img.lw){ const s = img.width / img.lw; return g.drawImage(img, a[0] * s, a[1] * s, a[2] * s, a[3] * s, a[4], a[5], a[6], a[7]); }
     return g.drawImage(img, ...a);
   };
