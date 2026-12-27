@@ -41,14 +41,14 @@ export async function puzzlesCheck({ chrome, cdp, log = console.log, open }){
       if (!await until('!!(window.ZooGame && ZooGame.state() && window.ZooPuzUI && window.ZooMini && ZooPuzzles.state())', 20000)){ bad.push(here + ': the zoo did not open'); continue; }
       await sleep(700); await quiet(); await ev(`ZooSettings.set('text', ${W === 320 ? 2 : 0}); ZooSettings.set('calm', ${W === 844 ? 1 : 0}); ZooMini.open(); document.querySelector('.pz-tabs [data-tab="puzzles"]')?.click()`).catch(() => {});
       for (const g of PUZZLES){
-        here = `${g} at ${W} x ${H}`; await quiet(); await ev(`ZooPuzUI.lobby('${g}')`); if (!await until(`!!document.querySelector('[data-l]')`, 5000)){ bad.push(here + ': did not open'); continue; }
+        here = `${g} at ${W} x ${H}`; if (process.env.CHECK_SAY) log(here); await quiet(); await ev(`ZooPuzUI.lobby('${g}')`); if (!await until(`!!document.querySelector('[data-l]')`, 5000)){ bad.push(here + ': did not open'); continue; }
         await button(`[data-l="${W === 390 ? 'easy' : 'hard'}"]`); if (!await until(`!!(ZooPuzUI.run && ZooPuzUI.run.board && document.querySelector('.pl-cv'))`, 8000)){ bad.push(here + ': no board'); continue; }
         await sleep(300); if (await ev(`!!document.querySelector('.pl-demo')`)) await ev(`document.querySelector('.pz-btns .primary').click()`); await sleep(500); const f = await fits('#puz', '.pl-cv'); if (f) bad.push(here + ': ' + f); await shot(`zoo-little-${g}-${W}`);
         if (W !== 390 || g === 'bake' && !SOLVE.bake) continue; const t0 = Date.now(); await SOLVE[g](); if (!await until(`ZooPuzUI.run && ZooPuzUI.run.api.over`, g === 'bake' ? 300 : 3000)){ if (g !== 'bake') bad.push(here + ': its own answer did not solve it'); continue; } // the bakery may need more pushes than this look has time for
         if (!await until(`!!document.querySelector('.pz-done')`, 8000)) bad.push(here + ': no card at the end'); await shot(`zoo-little-${g}-end`); took.push(g + ' ' + Math.round((Date.now() - t0) / 1000) + ' s');
       }
       for (const g of MINIS){
-        here = `${g} at ${W} x ${H}`; await quiet(); await ev(`document.querySelector('#puz [data-x]')?.click(); ZooGame.state().animals.forEach(a => { a.food = Math.max(a.food, 60); }); ZooMini.open()`); await sleep(150);
+        here = `${g} at ${W} x ${H}`; if (process.env.CHECK_SAY) log(here); await quiet(); await ev(`document.querySelector('#puz [data-x]')?.click(); ZooGame.state().animals.forEach(a => { a.food = Math.max(a.food, 60); }); ZooMini.open()`); await sleep(150);
         await ev(`ZooMini.start('${g}')`); await sleep(400); if (await ev(`ZooHow.active()`)){ await shot(`zoo-game-${g}-how-${W}`); await ev(`document.querySelector('#howGo').click()`); } if (!await until(`!!(ZooMini.run() && ZooMini.run().game && ZooMini.run().id === '${g}')`, 6000)){ bad.push(here + ': did not start'); continue; }
         await sleep(900); await quiet(); const f = await fits('#mini', '#miniCv'); if (f) bad.push(here + ': ' + f); await shot(`zoo-game-${g}-${W}`);
         if (W !== 390) continue; const t0 = Date.now(); let on = false, n = 0; // one finger that goes where the game says, wiggles, and lets go now and then
