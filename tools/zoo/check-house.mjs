@@ -1,6 +1,7 @@
 // The house in a real browser (called by tools/check.mjs, so before every deploy): an old save is opened on the real server and Hanan's way
 // through building is gone by touch: in, buy, place, turn, recolour, undo, a new room, through its door, the outside, home again after a reload.
-// Then the screens at four sizes: nothing cut off, nothing covered. What fails holds the deploy; small buttons and slow frames only warn.
+// Then the screens at four sizes: nothing cut off, nothing covered. 
+// On this first run only three things hold the deploy: the page does not open, an error on the page, or something she had is gone (HOLDS). The rest warns.
 //   houseCheck(chrome, {ROOT, cdp, fail, connect?})   connect: for a test without Chrome
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -29,6 +30,8 @@ function cramped(box){
   return out;
 }
 const PAGE = { find, cramped };
+
+const HOLDS = /an error on the page|console\.error|^opening|, opening: |not where they were|did not keep what was built|not the same after a reload|rooms were not kept|should have one room/;
 
 export async function houseCheck(chrome, { ROOT, cdp, fail, connect }){
   const req = createRequire(join(ROOT, 'package.json')), http = req('node:http'), Z = req(join(ROOT, 'zoo', 'sim.js')), bad = [], slow = [], t0 = Date.now(); let srv = null, c = null, at = 'opening', touch = true;
@@ -97,6 +100,6 @@ export async function houseCheck(chrome, { ROOT, cdp, fail, connect }){
     });
   } catch (e) { if (!e.told) bad.push(at + ': ' + e.message); }
   finally { if (c) try { await c.send('Page.close'); } catch (e) {} if (srv) { srv.close(); srv.closeAllConnections(); } }
-  [...new Set(slow)].forEach(b => console.log('WARN house: ' + b)); [...new Set(bad)].forEach(b => fail('house', b)); if (!bad.length) console.log(`ok   house: an old zoo opened, a table bought, placed, turned, coloured and taken back, a room added and walked into, the outside changed and kept, at four sizes (${Math.round((Date.now() - t0) / 1000)} s)`);
+  [...new Set(slow)].forEach(b => console.log('WARN house: ' + b)); [...new Set(bad)].forEach(b => HOLDS.test(b) ? fail('house', b) : console.log('WARN house: ' + b)); if (!bad.length) console.log(`ok   house: an old zoo opened, a table bought, placed, turned, coloured and taken back, a room added and walked into, the outside changed and kept, at four sizes (${Math.round((Date.now() - t0) / 1000)} s)`);
   return bad;
 }

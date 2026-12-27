@@ -1,7 +1,7 @@
 // The private zoo's little puzzles and its six animal games in a real browser, at four sizes, by touch, signed in as a test admin
 // with a zoo of the test's own (testZoo in check-world.mjs). On a phone each puzzle is solved and each animal game is played to the
 // end; at the other sizes they are opened and looked at. No page errors, nothing off the screen or covered, a picture on the canvas.
-// It only warns, because it was written where no browser could be opened. tools/check.mjs calls it; CHECK_SHOTS=folder keeps pictures,
+// It warns, because it was written where no browser could be opened; only a page that does not open and an error on it hold the deploy. tools/check.mjs calls it; CHECK_SHOTS=folder keeps pictures,
 // CHECK_ONLY=bath,yarn takes only those, CHECK_SAY=1 says where it is.
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,11 +9,11 @@ import { testZoo } from './check-world.mjs';
 
 const ONLY = (process.env.CHECK_ONLY || '').split(',').filter(Boolean), want = l => (ONLY.length ? l.filter(x => ONLY.includes(x)) : l), SIZES = [[390, 844, 3], [320, 568, 2], [844, 390, 3], [1280, 800, 1]], PUZZLES = want(['pic', 'bed', 'quilt', 'yarn', 'jam', 'bake']), MINIS = want(['bath', 'dinner', 'fetch', 'medicine', 'lullaby', 'hide']);
 
-export async function puzzlesCheck({ chrome, cdp, log = console.log, open }){
+export async function puzzlesCheck({ chrome, cdp, log = console.log, open, told = (w, bad) => bad.forEach(b => console.log(`WARN ${w}: ${b}`)) }){
   const bad = [], took = []; let zoo = null, c = null, here = 'start'; const shots = process.env.CHECK_SHOTS || '', sleep = ms => new Promise(r => setTimeout(r, ms));
   try {
     zoo = await testZoo(); if (open) c = await open(zoo); else { const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' }); c = await cdp((await res.json()).webSocketDebuggerUrl); }
-    c.on(m => { if (m.method === 'Runtime.exceptionThrown') bad.push(here + ': ' + (m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text).slice(0, 240)); });
+    c.on(m => { if (m.method === 'Runtime.exceptionThrown') bad.push(here + ': uncaught: ' + (m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text).slice(0, 240)); });
     for (const d of ['Runtime', 'Page', 'Network']) await c.send(d + '.enable'); await c.send('Network.setBypassServiceWorker', { bypass: true }); const [name, ...v] = zoo.cookie.split('='); await c.send('Network.setCookie', { name, value: v.join('='), url: zoo.base });
     const ev = async x => { const r = await c.send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: x }); if (r.exceptionDetails) throw new Error((r.exceptionDetails.exception?.description || r.exceptionDetails.text).slice(0, 240)); return r.result.value; };
     const until = async (x, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms){ try { if (await ev(x)) return true; } catch (e) {} await sleep(80); } return false; };
@@ -60,5 +60,5 @@ export async function puzzlesCheck({ chrome, cdp, log = console.log, open }){
     if (PUZZLES.length) if (!zoo.save().puzzles || !Object.keys(zoo.save().puzzles.got || {}).length) bad.push('no solved puzzle in the save');
   } catch (e) { bad.push(here + ': ' + String(e.message || e).slice(0, 300)); }
   finally { if (c) c.close(); if (zoo) zoo.stop(); }
-  bad.slice(0, 14).forEach(b => log('WARN zoo puzzles: ' + b)); if (!bad.length) log('ok   zoo puzzles: six little puzzles solved and six animal games played to the end on a phone, all of them opened at four sizes'); if (took.length) log('     ' + took.join(', ')); return bad;
+  told('zoo puzzles', bad.slice(0, 14)); if (!bad.length) log('ok   zoo puzzles: six little puzzles solved and six animal games played to the end on a phone, all of them opened at four sizes'); if (took.length) log('     ' + took.join(', ')); return bad;
 }
