@@ -12,6 +12,7 @@
 // CASE   id, level 1..5, dx, dxs [other conditions on the board], who {sp, name, is, age}, door: the referral, open: first words, look: what is
 //        seen, love / hate: the manner this one warms to or not, mse {part: [accepted options, best first]}, ask {question: answer}, test {id: {say,
 //        <number>: [lo, hi], tags}}, must [tests that rule something out], ok [sensible tests], key [questions], safe: 1 if safety has to be asked,
+//        dim [lines]: what a clouded mind says to everything the case leaves out,
 //        spec {q, of}, next {q, of}, back: the second opinion, why {condition: why it is not that}, learn, point, later: a card from the patient, src
 // ANSWER 'text' or ['text', 'tags', {need: trust, dodge: 'text', see: 'what is seen meanwhile', face: a mood, feel: 1 (a feeling that wants an
 //        answer), days / act / after: lengths of time in days (see mind-dsm.js)}]. What a case leaves out gives the healthy answer of the bank.
@@ -83,20 +84,20 @@
     affect: ['Mood and affect', { even: 'Even, fits the topic', low: 'Low', tearful: 'Tearful, but it moves', anxious: 'Anxious', high: 'Far too high', flat: 'Flat, hardly any movement', irritable: 'Irritable', shifting: 'Changes from minute to minute' }],
     form: ['The path of thought', { clear: 'Goes from A to B', slow: 'Slow, few thoughts', racing: 'Leaps along quick links (flight of ideas)', loose: 'The links are missing (loosened)', around: 'The long way round, but arrives (circumstantial)', drifts: 'Loses the thread' }],
     content: ['What the thoughts are about', { none: 'Nothing unusual', worry: 'Many worries', guilt: 'Guilt, worthlessness', obsession: 'Unwanted thoughts', delusion: 'A fixed false belief', grand: 'Far too great plans', longing: 'Longing for somebody', illness: 'Fear of an illness', event: 'Memories of an event', fear: 'Fear of a thing, a place or being judged', order: 'Rules and order', drink: 'The next drink', interest: 'One great interest' }],
-    senses: ['Senses', { none: 'Nothing unusual', voices: 'Hears voices', visions: 'Sees things', unreal: 'The world seems unreal' }],
+    senses: ['Senses', { none: 'Nothing unusual', voices: 'Hears voices or sounds', visions: 'Sees things', unreal: 'The world seems unreal' }],
     cog: ['Clear mind', { clear: 'Clear and attentive', poor: 'Oriented, but focus is poor', memory: 'New memories are lost', swings: 'Attention comes and goes over weeks and days', clouded: 'Clouded, unsure of place and time' }],
-    insight: ['Insight', { good: 'Good: knows that something is wrong', part: 'Partly', none: 'None: sees no problem' }],
+    insight: ['Insight', { good: 'Good: sees it as it is', part: 'Partly', none: 'None: sees no trouble where there is some' }],
   };
 
   // ---------- a visit ----------
   const TRUST0 = 4, CLOCK = [0, 28, 30, 32, 34, 36], LIMIT = 400;
   const LAB = () => Doc && Doc.BANK && Doc.BANK.body ? Doc.BANK.body.test : {};
   // what can be ordered here: the doctor's own list, as far as it helps with minds, and a few more
-  const TESTS = ['cbc', 'bmp', 'lft', 'thy', 'vits', 'dip', 'ecg', 'sugar', 'cth', 'mrh'], OWN = { tox: ['At the bedside', 'Urine drug screen', 10, { say: 'Nothing found.' }], alc: ['Blood', 'Alcohol level', 20, { say: 'Zero.' }] };
+  const TESTS = ['cbc', 'bmp', 'lft', 'thy', 'vits', 'dip', 'ecg', 'sugar', 'cxr', 'cth', 'mrh'], OWN = { tox: ['At the bedside', 'Urine drug screen', 10, { say: 'Nothing found.' }], alc: ['Blood', 'Alcohol level', 20, { say: 'Zero.' }] };
   const tests = () => { const L = LAB(), o = {}; for (const k of TESTS) if (L[k]) o[k] = L[k]; for (const k of Object.keys(OWN)) o[k] = L[k] || OWN[k]; return o; };
   const TOK = { tox: 'nosub', thy: 'nomed' }; // what a normal result rules out
   function start(id){ const c = BY[id]; return c ? { c, t: 0, trust: TRUST0, phase: 'room', notes: [], byId: {}, asked: {}, tries: {}, heard: 0, open: 0, says: 0, sums: 0, log: [], see: {}, pins: {}, slips: 0, dx: [], spec: -1, next: -1, warm: 0, cold: 0, seen: [c.look] } : null; }
-  const answerOf = (c, q) => { const a = (c.ask || {})[q]; if (a == null) return { t: Q[q].a, tags: Q[q].tags.split(' ').filter(Boolean), o: {}, own: false }; return typeof a === 'string' ? { t: a, tags: [], o: {}, own: true } : { t: a[0], tags: (a[1] || '').split(' ').filter(Boolean), o: a[2] || {}, own: true }; };
+  const answerOf = (c, q) => { const a = (c.ask || {})[q]; if (a == null && c.dim && !['body', 'other', 'mini'].includes(q)) return { t: c.dim[q.length % c.dim.length], tags: [], o: {}, own: true }; if (a == null) return { t: Q[q].a, tags: Q[q].tags.split(' ').filter(Boolean), o: {}, own: false }; return typeof a === 'string' ? { t: a, tags: [], o: {}, own: true } : { t: a[0], tags: (a[1] || '').split(' ').filter(Boolean), o: a[2] || {}, own: true }; };
   const DODGE = ['I would rather talk about something else.', 'Oh, that. It is nothing. Nice curtains.', 'Do I have to answer that one?', 'Ask me something easier first.'];
   const note = (run, id, text, tags, o, name) => { const n = { id, t: text, tags, name, days: o.days, act: o.act, after: o.after }; run.notes.push(n); run.byId[id] = n; return n; };
   const warm = (run, n) => { run.trust = Math.max(0, Math.min(10, run.trust + n)); if (n > 0) run.warm += n; else run.cold -= n; };
@@ -149,7 +150,7 @@
     const keys = [...c.key, ...(c.safe ? ['safe'] : [])], miss = keys.filter(k => !run.byId['ask:' + k]); put('key', 'Asking what matters', 20 * (1 - miss.length / keys.length), 20, miss.length ? 'Not heard: ' + miss.map(k => Q[k].n.toLowerCase()).join(', ') + '.' : 'Every thread was picked up.');
     let see = 0; const wrongSee = []; for (const k of Object.keys(MSE)){ const l = c.mse[k]; if (l.includes(run.see[k])) see++; else wrongSee.push(k); } put('see', 'The mental state', 14 * see / 8, 14, see + ' of 8 parts seen as they were.');
     const B = board(run, c.dx), ok = B.v.rules.filter(r => r.ok).length / B.v.rules.length, bad = B.slots.filter(q => q.n && !q.ok).length; put('board', 'The board', 18 * ok - bad * 2 - Math.min(4, Math.max(0, run.slips - 2)), 18, B.v.ok ? 'Every rule is backed by something they said.' : 'Some rules have no proof on your board yet.');
-    const must = c.must.filter(k => !run.byId['test:' + k]), good = new Set([...c.must, ...(c.fine || [])]), waste = run.notes.filter(n => n.id.startsWith('test:') && !good.has(n.id.slice(5))); put('rule', 'Ruling out the body', 10 * (c.must.length ? 1 - must.length / c.must.length : 1) - Math.min(4, waste.length), 10, must.length ? 'Not ordered: ' + must.map(k => tests()[k][1].toLowerCase()).join(', ') + '.' : waste.length ? waste.length + (waste.length === 1 ? ' test' : ' tests') + ' that could not change anything.' : '');
+    const must = c.must.filter(k => !run.byId['test:' + k]), good = new Set([...c.must, ...(c.fine || [])]), waste = run.notes.filter(n => n.id.startsWith('test:') && !good.has(n.id.slice(5)) && !D.C[c.dx].slots.some(x => D.fits(x, n))); put('rule', 'Ruling out the body', 10 * (c.must.length ? 1 - must.length / c.must.length : 1) - Math.min(4, waste.length), 10, must.length ? 'Not ordered: ' + must.map(k => tests()[k][1].toLowerCase()).join(', ') + '.' : waste.length ? waste.length + (waste.length === 1 ? ' test' : ' tests') + ' that could not change anything.' : '');
     put('dx', 'The diagnosis', first ? 20 : run.ok ? 10 : 0, 20, first ? '' : run.ok ? 'After the second opinion.' : '');
     if (c.spec){ const o = c.spec.of[run.spec]; put('spec', 'The finer name', o ? 4 * (o.ok || 0) : 0, 4, ''); } const o = c.next.of[run.next]; put('next', 'The first steps', o ? 6 * (o.ok || 0) : 0, 6, '');
     const over = run.t - CLOCK[c.level], late = over > 0 ? Math.min(6, Math.ceil(over / 4)) : 0; let got = -late, of = 0; for (const p of parts){ got += p.got; of += p.of; }
