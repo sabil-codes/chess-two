@@ -9,14 +9,10 @@ const Z = require('../zoo/sim.js');
 const M = Z.Mind, D = M.D, N = require('../zoo/mind-night.js'), DIR = path.join(__dirname, '..', 'zoo'), DAY = 864e5, T0 = Date.parse('2027-01-05T15:00:00Z');
 const OLD = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'zoo-old-saves.json'), 'utf8')), copy = v => JSON.parse(JSON.stringify(v));
 
-// the next move of somebody who knows the case; `U.aid` on the page does the same
-function good(run){
-  const c = run.c; if (run.phase === 'spec' || run.phase === 'next') return [run.phase, c[run.phase].of.findIndex(o => o.ok === 1)]; if (run.open) return ['say', 'feel'];
-  const need = k => M.answerOf(c, k).o.need || 0, left = [...c.key, ...(c.safe ? ['safe'] : [])].filter(k => !run.byId['ask:' + k]).sort((a, b) => need(a) - need(b)); if (left.length){ const f = [...M.Q[left[0]].fit]; return ['ask', left[0], f.includes(c.love) ? c.love : f.find(w => w !== c.hate) || f[0]]; }
-  const t = c.must.filter(k => !run.byId['test:' + k]); if (t.length) return ['test', t]; for (const k of Object.keys(M.MSE)) if (run.see[k] !== c.mse[k][0]) return ['see', k, c.mse[k][0]];
-  const p = run.pins[c.dx] || {}; for (const x of D.C[c.dx].slots) if (!p[x.id]){ const y = run.notes.find(o => D.fits(x, o)); if (y) return ['pin', c.dx, x.id, y.id]; } return ['dx', c.dx];
-}
-function perfect(id){ const run = M.start(id); for (let i = 0; run.phase !== 'done'; i++){ assert.ok(i < 150, id + ' ends'); assert.ok(M.move(run, good(run)), id + ' ' + JSON.stringify(good(run))); } return run; }
+// a visit played by somebody who knows it all (M.best): the same hand as on the page (ZooMindUI.aid)
+function perfect(id, v = 2, deep = true){ const run = M.start(id, v); for (let i = 0; run.phase !== 'done'; i++){ assert.ok(i < 160, id + ' ends'); const m = M.best(run, deep); assert.ok(M.move(run, m), id + ' ' + JSON.stringify(m)); } return run; }
+function comes(c, o){ const run = M.Back.start(c, o); for (let i = 0; run.phase !== 'done'; i++){ assert.ok(i < 20, c.id); assert.ok(M.Back.move(run, M.Back.best(run)), c.id); } return run; }
+const LOTS = (n, f) => { for (let l = 1; l <= 5; l++) for (let i = 0; i < n; i++) f('g' + l + 'n' + (i * 6007 + l)); }, die = seed => { let h = seed * 2654435761 >>> 0 || 1; return k => { h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return h % k; }; };
 const player = s => { let at = T0; s.last = at; return { s, act: a => Z.act(s, Object.assign({ type: 'mind' }, a), at), ok(a){ const r = this.act(a); assert.ok(r.ok, JSON.stringify(a).slice(0, 200) + ' ' + r.error); return r; }, no(a){ const was = JSON.stringify(s.mind), r = this.act(a); assert.ok(!r.ok && typeof r.error === 'string', JSON.stringify(a).slice(0, 100)); assert.equal(JSON.stringify(s.mind), was); }, wait(ms){ at += ms; }, visit(id, log){ const v = this.ok({ do: 'start', c: id }).visit; return this.ok({ do: 'end', n: v.n, log: log || perfect(id).log }).grade; } }; };
 const zoo = () => { const s = Z.upgrade(copy(OLD['4.22 talked with'].state)); s.last = T0; return s; };
 
@@ -30,7 +26,7 @@ test('three stars for a careful visit to anybody, and the same marks when it is 
 });
 test('guessing right without listening is worth little, and a wrong name gets one more chance', () => {
   for (const c of M.CASES){
-    const run = M.start(c.id); assert.ok(M.move(run, ['dx', c.dx])); if (c.spec) M.move(run, ['spec', 0]); M.move(run, ['next', 0]); assert.equal(run.phase, 'done'); assert.ok(M.grade(run).stars <= 1, c.id);
+    const run = M.start(c.id); assert.ok(M.move(run, ['dx', c.dx])); if (c.spec) M.move(run, ['spec', 0]); for (let i = 0; run.phase !== 'done'; i++){ assert.ok(i < 20); const p = run.phase, k = p === 'weigh' ? M.rivals(c).find(x => !(x in run.w)) : M.rows(c).find(x => !(x in run.f)); assert.ok(M.move(run, p === 'next' ? ['next', 0] : p === 'risk' ? ['risk', run.risk.length, run.risk.length === 1 ? ['swear'] : 1] : [p, k, 'none']), c.id + p); } assert.ok(M.grade(run).stars <= 1, c.id);
     const two = M.start(c.id); M.move(two, ['dx', c.dxs[0]]); assert.equal(two.phase, 'room'); assert.ok(!M.move(two, ['dx', c.dxs[0]])); M.move(two, ['dx', c.dxs[1]]); assert.equal(two.phase, 'done'); assert.equal(M.grade(two).stars, 0); assert.ok(!M.move(two, ['ask', 'low', 'o']));
   }
 });
@@ -40,7 +36,7 @@ test('trust: the right manner raises it, a dodged question may be asked again, a
   const f = M.CASES.find(c => Object.values(c.ask).some(a => Array.isArray(a) && a[2] && a[2].feel && !a[2].need)), k = Object.keys(f.ask).find(q => { const o = M.answerOf(f, q).o; return o.feel && !o.need; }), r = M.start(f.id); M.move(r, ['ask', k, M.Q[k].fit[0]]); const t = r.trust; M.move(r, ['say', 'wait']); assert.ok(r.trust > t); const u = r.trust; M.move(r, ['say', 'wait']); assert.ok(r.trust < u, 'not twice');
 });
 test('nonsense moves change nothing', () => {
-  const run = M.start('juniper'), was = JSON.stringify([run.notes, run.t, run.trust]); for (const m of [null, 5, [], ['x'], ['ask'], ['ask', 'constructor', 'o'], ['ask', 'low', 'constructor'], ['ask', ['low'], 'o'], ['say', '__proto__'], ['test', 'cbc'], ['test', []], ['test', ['toString']], ['test', ['cbc', 'cbc']], ['see', 'constructor', 'name'], ['see', 'affect', 'toString'], ['pin', 'mdd', 'low', 'ask:low'], ['pin', 'nope', 'a', 'b'], ['off', 'mdd', 'low'], ['dx', 'constructor'], ['spec', 0], ['next', 0]]) assert.equal(M.move(run, m), false, JSON.stringify(m));
+  const run = M.start('juniper'), was = JSON.stringify([run.notes, run.t, run.trust]); for (const m of [null, 5, [], ['x'], ['ask'], ['ask', 'constructor', 'o'], ['ask', 'low', 'constructor'], ['ask', ['low'], 'o'], ['say', '__proto__'], ['test', 'cbc'], ['test', []], ['test', ['toString']], ['test', ['cbc', 'cbc']], ['see', 'constructor', 'name'], ['see', 'affect', 'toString'], ['pin', 'mdd', 'low', 'ask:low'], ['pin', 'nope', 'a', 'b'], ['off', 'mdd', 'low'], ['dx', 'constructor'], ['spec', 0], ['next', 0], ['more', 'low'], ['more', 'constructor'], ['weigh', 'pdd', 'none'], ['form', 'set', 'none'], ['form', '__proto__', 'none'], ['risk', 0, 0]]) assert.equal(M.move(run, m), false, JSON.stringify(m));
   assert.equal(JSON.stringify([run.notes, run.t, run.trust]), was); assert.equal(M.start('constructor'), null); assert.equal(M.replay('juniper', Array(500).fill(['slip'])), null);
 });
 test('the server: hearts for four visits a day, levels one after another, and a patient comes back in time', () => {
@@ -68,6 +64,47 @@ test('the files are on the page and served, link nowhere but to their sources, a
   assert.ok(page.indexOf('/zoo/mind-cases3.js') < page.indexOf('/zoo/sim.js') && page.indexOf('/zoo/mind-ui.js') < page.indexOf('/zoo/game.js'));
 });
 
+
+// ---------- the second pass ----------
+test('somebody new for every condition: whole, inside the limits, solvable, the same one for the same number', () => {
+  assert.deepEqual(Object.keys(D.C).filter(k => !M.CONDS.includes(k)), []); const met = new Set(), said = new Set();
+  LOTS(140, id => { const c = M.make(id); assert.ok(c, id); assert.deepEqual(M.wrong(c), [], id); met.add(c.dx); said.add(JSON.stringify(c.ask)); const g = M.grade(perfect(id)); assert.equal(g.stars, 3, id + c.dx); assert.doesNotMatch(JSON.stringify(c), /\?[a-zA-Z]\w*\b"|\{\w+\}|undefined|NaN/, id); for (const q of Object.keys(c.ask)) assert.doesNotMatch(M.answerOf(c, q).t, /^[a-z]/, id + q); assert.ok(Z.BY_SP[c.who.sp]); assert.ok(!M.CASES.some(x => x.who.name === c.who.name), c.who.name); });
+  assert.equal(met.size, M.CONDS.length); // what the blood shows is what the patient has
+  for (let i = 0; i < 30; i++) for (const [k, f] of [['depthy', 'HL'], ['anxthy', 'LH']]){ const c = M.makeAs(k, i * 31); assert.equal(M.slip({ c, byId: {} }, 'thy').rows.map(r => r.f).join(''), f, k); assert.doesNotMatch(M.slip({ c, byId: {} }, 'thy').said, / 0\.0 /); } for (const c of [...M.CASES, ...M.CONDS.flatMap(k => [1, 2, 3].map(i => M.makeAs(k, i * 7)))]) for (const [t, o] of Object.entries(c.test || {})) for (const n of Object.keys(o || {})) assert.ok(n === 'say' || n === 'tags' || n === 'pic' || Z.Doc.REF[n], c.id + ' ' + t + ' ' + n);
+  assert.ok(said.size > 690, 'they differ: ' + said.size); for (const k of M.CONDS) for (let i = 0; i < 25; i++) assert.ok(M.makeAs(k, i * 977 + 3), k); assert.deepEqual(copy(M.makeAs('mdd', 5)), copy(M.makeAs('mdd', 5)));
+  for (const bad of ['g6n1', 'g0n1', 'g1n', 'g1n12345678', 'g1nx', '__proto__', 5, null, {}, ['g1n1']]) assert.equal(M.caseOf(bad), null); assert.match(M.deal(3, { fresh: {} }, 5), /^g3n\d+$/);
+});
+test('hearts of steel: rude, rushed and random visits never break, never earn three stars, and play again the same from their notes', () => {
+  const ids = [...M.CASES.map(c => c.id)]; LOTS(12, id => ids.push(id)); let stars = 0;
+  ids.forEach((id, n) => { const c = M.caseOf(id), rude = M.start(id); for (const q of Object.keys(M.Q)) M.move(rude, ['ask', q, 's']); assert.ok(rude.trust < perfect(id).trust || rude.cut + rude.cold > 0, id); assert.ok(rude.trust >= 0);
+    const r = die(n + 11), run = M.start(id), some = o => { const l = Object.keys(o); return l[r(l.length)]; }; for (let i = 0; i < 220 && run.phase !== 'done'; i++){ const b = M.boards(c)[r(M.boards(c).length)], note = run.notes.length ? run.notes[r(run.notes.length)].id : 'none', m = [['ask', some(M.Q), 'oks'[r(3)]], ['say', some(M.SAY)], ['more', some(M.Q)], ['test', [some(M.tests())]], ['see', some(M.MSE), 'low'], ['pin', b, D.C[b].slots[r(D.C[b].slots.length)].id, note], ['off', b, D.C[b].slots[0].id], ['weigh', b, note], ['form', some(M.FORM), r(2) ? note : 'none'], ['risk', r(3), r(3)], ['risk', 1, [some(M.PLAN)]], ['spec', r(3)], ['next', r(3)], ...(i > 60 ? [['dx', b]] : [])]; M.move(run, m[r(m.length)]); }
+    const g = M.grade(run); assert.ok(g.score >= 0 && g.score <= 100); assert.ok(g.stars < 3, id); stars += g.stars; const same = M.replay(id, copy(run.log)); assert.ok(same, id + ' again'); assert.deepEqual(M.grade(same), g); }); assert.ok(stars < ids.length, 'luck is not skill: ' + stars);
+});
+test('what is said is remembered: a hint picked up, an open feeling left, three straight ones in a row, and staying with it', () => {
+  const run = M.start('digby'); M.move(run, ['ask', 'since', 's']); const t = run.trust; M.move(run, ['ask', 'before', 'k']); assert.ok(run.last.aside, 'noticed'); assert.equal(run.leads, 1); assert.ok(run.trust > t);
+  const cut = M.start('digby'); M.move(cut, ['ask', 'story', 'o']); assert.equal(cut.open, 1); M.move(cut, ['ask', 'food', 's']); assert.equal(cut.cut, 1); assert.ok(cut.last.aside); const s = M.start('percival'); for (const q of ['sleep', 'energy', 'food']) M.move(s, ['ask', q, 's']); assert.ok(s.last.aside);
+  const m = M.start('digby'); assert.ok(!M.move(m, ['more', 'story'])); M.move(m, ['ask', 'story', 'o']); assert.ok(M.move(m, ['more', 'story'])); assert.ok(!M.move(m, ['more', 'story'])); assert.ok(m.byId['more:story']);
+});
+test('weighing, the whole story and safety: the right note is among the choices whenever it was heard', () => {
+  let risky = 0; for (const c of M.CASES){ const run = perfect(c.id); assert.equal(Object.keys(run.w).length, 2, c.id); assert.ok(Object.values(run.w).every(x => x === 1), c.id); assert.ok(Object.values(run.f).every(x => x === 1), c.id + JSON.stringify(run.f)); if (c.risk){ risky++; assert.deepEqual(run.risk, [1, 1, 1]); } for (const k of M.rivals(c)){ const o = M.choices(run, 'weigh', k); assert.ok(o.of.length >= 2 && o.of.length <= 4); assert.equal(o.of.filter(x => o.right.includes(x)).length, 1); assert.deepEqual(M.choices(run, 'weigh', k), o); } }
+  assert.ok(risky >= 4); const all = JSON.stringify([M.RISK, M.PLAN]); assert.doesNotMatch(all, /\b(pill|knife|rope|bridge|jump|gun|blade|overdose)/i); for (const c of M.CASES) if (/not to wake up|without me/i.test(M.answerOf(c, 'safe').t)) assert.ok(c.risk, c.id + ' is asked further');
+});
+test('some weeks later: every condition comes back twice, a poor plan comes back as one, and it is graded the same again', () => {
+  assert.deepEqual(Object.keys(D.C).flatMap(M.Back.wrong), []); const back = (c, o) => { const run = comes(c, o), g = M.Back.grade(run); assert.equal(g.stars, 3, c.id + o.b + JSON.stringify(g.parts)); assert.equal(g.score, 100); assert.deepEqual(M.Back.grade(M.Back.replay(c, o, copy(run.log))), g); for (const q of Object.keys(M.Back.TOPIC)) assert.doesNotMatch(M.Back.answer(run, q), /^[a-z]|\{|undefined|\?[a-z]/, c.id + q); return run; };
+  for (const c of [...M.CASES, ...M.CONDS.map(k => M.makeAs(k, 41))]){ back(c, { b: 2, p: 1, i: 0 }); back(c, { b: 3, p: 1, i: 0 }); c.next.of.forEach((x, i) => { if (x.ok < 1){ const run = back(c, { b: 2, p: x.ok, i }); assert.ok(M.Back.answer(run, 'done').includes(x.t), c.id); } }); }
+  const c = M.BY.wilma, run = M.Back.start(c, { b: 2, p: 1 }); for (const m of [['ask', 'constructor'], ['how', 'better'], ['why', 0], ['now', 0], ['plan', [0]], ['ask'], null, ['ask', ['safe']]]) assert.equal(M.Back.move(run, m), false); for (const q of ['done', 'safe']) M.Back.move(run, ['ask', q]); assert.match(M.Back.answer(run, 'safe'), /page/); assert.ok(!M.Back.move(run, ['ask', 'done'])); assert.ok(!M.Back.move(run, ['how', 'constructor']));
+});
+test('the server: a solved patient has two more appointments, inside the same daily hearts, and nobody else has one', () => {
+  const p = player(zoo()), s = p.s, c = M.BY.pim; p.no({ do: 'start', c: 'pim', back: true }); p.visit('pim'); assert.equal(s.mind.folk.pim.v, 2);
+  for (const b of [2, 3]){ const v = p.ok({ do: 'start', c: 'pim', back: true }).visit; assert.equal(v.b, b); const log = comes(c, v).log; p.no({ do: 'end', n: v.n, log: log.slice(0, 3) }); p.no({ do: 'keep', n: v.n, log: [['ask', 'low', 'k']] }); p.ok({ do: 'keep', n: v.n, log: log.slice(0, 2) }); assert.ok(Z.valid(copy(s))); Z.upgrade(s); assert.equal(s.mind.open.log.length, 2); assert.equal(p.ok({ do: 'end', n: v.n, log }).grade.hearts, 20); } assert.equal(s.mind.folk.pim, undefined); p.no({ do: 'start', c: 'pim', back: true });
+  assert.equal(p.visit('pim').hearts, 20); const v = p.ok({ do: 'start', c: 'pim', back: true }).visit; assert.equal(p.ok({ do: 'end', n: v.n, log: comes(c, v).log }).grade.hearts, 0, 'the fifth of the day');
+  const id = M.deal(1, s.mind, 7), g = p.visit(id); assert.equal(g.stars, 3); assert.equal(s.mind.cards[id], undefined); assert.equal(s.mind.fresh[M.condOf(id)].ok, 1); assert.ok(s.mind.folk[id]); p.no({ do: 'start', c: 'g5n3' }); p.no({ do: 'start', c: 'g9n3' }); for (let i = 0; i < 20; i++) p.visit(M.deal(1, s.mind, i * 991)); assert.ok(Object.keys(s.mind.folk).length <= 12); assert.ok(JSON.stringify(s.mind).length < 6000, 'small: ' + JSON.stringify(s.mind).length);
+});
+test('a visit from the first version, still open, ends by the rules it began with', () => {
+  for (const c of M.CASES){ const run = perfect(c.id, 1, false); assert.deepEqual([Object.keys(run.w), run.risk], [[], []]); const s = zoo(); s.mind = { cards: { fenwick: { n: 1, ok: 1, best: 90, st: 3, b: 1, due: T0, at: T0 } }, day: { d: 0, paid: 0 }, open: { n: 7, c: c.id, pet: 0, log: copy(run.log.slice(0, 9)), at: T0 }, all: false, n: 7, night: 4 }; Z.upgrade(s); assert.equal(s.mind.open.log.length, 9); assert.equal(s.mind.cards.fenwick.st, 3); const r = Z.act(s, { type: 'mind', do: 'end', n: 7, log: copy(run.log) }, T0); assert.ok(r.ok, c.id + r.error); assert.ok(r.grade.stars >= 2, c.id + ' ' + r.grade.score); assert.deepEqual(s.mind.folk, {}); }
+  const s = zoo(); s.mind = { cards: {}, open: { c: 'g3n5', log: 5 }, folk: { gone: {}, pim: { v: 2, p: 1, i: 0, at: 1 } }, fresh: [] }; Z.upgrade(s); assert.equal(s.mind.open, null); assert.deepEqual(Object.keys(s.mind.folk), ['pim']); assert.deepEqual(s.mind.fresh, {});
+});
+
 // ---------- the screens ----------
 const code = ['mind-night.js', 'mind-ui.js'].map(f => new vm.Script(fs.readFileSync(path.join(DIR, f), 'utf8'), { filename: f })), none = () => {};
 function screen(s){
@@ -84,25 +121,32 @@ function screen(s){
   const root = () => body.children[0], tap = async f => { const l = root().all(typeof f === 'string' ? e => e.tag === 'button' && e.textContent.includes(f) : f); assert.ok(l.length, 'a button: ' + f + ' on ' + root().className); assert.ok(!l[0].disabled, f + ' can be pressed'); l[0].onclick({ target: l[0] }); for (let i = 0; i < 12; i++) await null; }, frame = ms => { const l = raf; raf = []; for (const f of l) f(ms); };
   return { win, U, root, tap, frame, sounds, toasts, tunes, key: k => { const e = { key: k, preventDefault: none, stopImmediatePropagation(){ this.stopped = true; } }; keys[0](e); return e.stopped; }, text: () => root().textContent, visit: b => { away = b; } };
 }
-test('on the page: the list, a letter, the whole interview by touch, the card, and every shelf entry', async () => {
+// plays what M.best says by touch alone
+async function touch(p, c){
+  for (let i = 0; p.U.page() === 'room'; i++){
+    assert.ok(i < 170, c.id); const [w, a, b, d] = p.U.aid(true); p.frame(1000 + i * 100); assert.doesNotMatch(p.text(), /undefined|NaN|\[object/, c.id); const nav = t => p.tap(e => e.dataset.tab === t);
+    if (w === 'ask'){ await nav('ask'); await p.tap(e => e.dataset.way === b); p.U.group(M.Q[a].g); await p.tap(e => e.dataset.q === a); }
+    else if (w === 'say' || w === 'more') await p.tap(e => e.dataset.say === (w === 'more' ? 'more' : a)); else if (w === 'see'){ await nav('look'); await p.tap(e => e.dataset.part === Object.keys(M.MSE).indexOf(a)); await p.tap(e => e.dataset.see === a + ':' + b); }
+    else if (w === 'test'){ await nav('test'); for (const k of a) await p.tap(e => e.dataset.test === k); await p.tap(e => e.textContent.startsWith('Order ') && e.has('primary')); assert.ok(p.root().querySelector('.mind-slip')); }
+    else { await nav('notes'); assert.ok(p.text().includes('So far')); await nav('board'); await p.tap(e => e.dataset.cond === c.dx); if (w === 'pin'){ await p.tap(e => e.dataset.slot === b); await p.tap(e => e.dataset.note === d); } else { await p.tap(e => e.dataset.dx === c.dx); await p.tap('Yes, I am sure'); } }
+  }
+  await after(p);
+}
+async function after(p){ for (let i = 0; p.U.page() === 'last'; i++){ assert.ok(i < 14); assert.doesNotMatch(p.text(), /undefined|NaN|\[object|\{n\}/); const m = p.U.aid(); if (Array.isArray(m[2]) || m[0] === 'plan') for (const k of m[0] === 'plan' ? m[1] : m[2]) await p.tap(e => e.dataset.part === k); if (Array.isArray(m[2])) await p.tap('This is our plan'); else if (m[0] === 'plan') await p.tap('Write the card'); else await p.tap(e => e.has('mind-way') && (typeof m[2] === 'string' ? e.dataset.id === m[2] : e.dataset.i === m[m.length - 1])); await p.tap(e => e.tag === 'button' && e.textContent.trim() === 'Go on'); } }
+test('on the page: the list, a letter, the whole interview by touch, two visits later on, the card, and every shelf entry', async () => {
   const s = zoo(); s.mind.all = true;
   for (const c of M.CASES){
     const p = screen(s); p.U.open(); assert.match(p.text(), /somebody would like to talk/); assert.match(p.text(), /not a way to diagnose real people/); await p.tap(e => e.dataset.c === c.id); assert.ok(p.text().includes(c.door)); assert.doesNotMatch(p.text(), /undefined|NaN|\[object/); await p.tap('Come in'); assert.equal(p.U.page(), 'room'); p.frame(100); p.frame(300);
-    for (let i = 0; p.U.page() === 'room'; i++){
-      assert.ok(i < 150, c.id); const m = p.U.aid(), [w, a, b, d] = m; p.frame(1000 + i * 100); assert.doesNotMatch(p.text(), /undefined|NaN|\[object/, c.id);
-      if (w === 'ask'){ p.U.tab('ask'); await p.tap(M.Q[a].g); await p.tap(e => e.dataset.q === a); await p.tap(e => e.dataset.way === b); }
-      else if (w === 'say'){ p.U.tab('ask'); await p.tap(M.SAY[a][0]); } else if (w === 'see'){ p.U.tab('look'); await p.tap(e => e.dataset.see === a + ':' + b); }
-      else if (w === 'test'){ p.U.tab('test'); for (const k of a) await p.tap(e => e.dataset.test === k); await p.tap(e => e.textContent.startsWith('Order ') && e.has('primary')); assert.ok(p.root().querySelector('.mind-slip')); }
-      else { p.U.tab('board'); await p.tap(e => e.dataset.cond === c.dx); if (w === 'pin'){ await p.tap(e => e.dataset.slot === b); await p.tap(e => e.dataset.note === d); } else { await p.tap(e => e.dataset.dx === c.dx); await p.tap('Yes, I am sure'); } }
-    }
-    for (const w of c.spec ? ['spec', 'next'] : ['next']){ assert.equal(p.U.page(), 'last'); const i = c[w].of.findIndex(o => o.ok === 1); await p.tap(e => e.has('mind-way') && e.dataset.i === i); await p.tap('Go on'); }
-    assert.equal(p.U.page(), 'end', c.id); const t = p.text(); assert.ok(t.includes(c.later) && t.includes(c.point) && t.includes(D.C[c.dx].care)); assert.match(t, /\u2605\u2605\u2605/); assert.match(t, /hearts/); assert.doesNotMatch(t, /undefined|NaN|\[object/); assert.deepEqual(p.toasts, []); assert.equal(s.mind.cards[c.id].st, 3); p.key('Escape'); assert.equal(p.U.page(), 'list'); assert.ok(p.key('Escape')); assert.equal(p.U.active(), false); assert.equal(p.tunes.at(-1), 'place');
+    await touch(p, c);
+    assert.equal(p.U.page(), 'end', c.id); const t = p.text(); assert.ok(!t.includes(c.later) && t.includes(c.point) && t.includes(D.C[c.dx].care)); assert.match(t, /\u2605\u2605\u2605/); assert.match(t, /hearts/); assert.doesNotMatch(t, /undefined|NaN|\[object/); assert.deepEqual(p.toasts, []); assert.equal(s.mind.cards[c.id].st, 3); for (const w of ['Some weeks pass', 'More weeks pass']){ await p.tap(w); assert.equal(p.U.page(), 'back'); p.frame(9e5); while (p.U.run().phase === 'talk'){ const m = p.U.aid(); assert.doesNotMatch(p.text(), /undefined|NaN|\[object|\{\w+\}/, c.id); await p.tap(e => (m[0] === 'ask' ? e.dataset.topic === m[1] : e.dataset.how === m[1])); } await after(p); assert.equal(p.U.page(), 'end', c.id); assert.match(p.text(), /\u2605\u2605\u2605/); } assert.ok(p.text().includes(c.later)); assert.equal(s.mind.folk[c.id], undefined); p.key('Escape'); assert.equal(p.U.page(), 'list'); assert.ok(p.key('Escape')); assert.equal(p.U.active(), false); assert.equal(p.tunes.at(-1), 'place');
   }
   const p = screen(s); p.U.shelf(); for (const id of Object.keys(D.C)){ p.U.entry(id); assert.doesNotMatch(p.text(), /undefined|NaN|\[object/, id); assert.ok(p.text().includes(D.C[id].n)); }
 });
 test('on the page: a wrong pin bounces at first, a wrong name brings Dr. Slowe, a visit left goes on later, and the night desk', async () => {
-  const s = zoo(); s.mind.all = true; const p = screen(s), c = M.BY.fenwick; await p.U.visit('fenwick'); await p.tap(e => e.dataset.q === 'story'); await p.tap(e => e.dataset.way === 'k'); p.U.tab('board'); p.U.cond('gad'); const time = D.C.gad.slots.find(x => x.k === 'time').id; await p.tap(e => e.dataset.slot === time); await p.tap(e => e.dataset.note === 'ask:story'); assert.equal(p.toasts.length, 1); assert.equal(p.U.run().slips, 1); assert.ok(!(p.U.run().pins.gad || {})[time]);
-  await p.tap('Not yet'); p.U.cond(c.dxs[0]); await p.tap(e => e.dataset.dx === c.dxs[0]); await p.tap('Yes, I am sure'); assert.equal(p.U.page(), 'second'); assert.ok(p.text().includes(c.back)); await p.tap('Back to'); assert.equal(p.U.page(), 'room'); const n = p.U.run().log.length; p.key('Escape'); assert.equal(p.U.page(), 'list'); await null; assert.equal(s.mind.open.log.length, n); await p.tap('Your visit is still open'); assert.equal(p.U.run().log.length, n); p.U.close(); assert.equal(p.U.active(), false);
+  const s = zoo(); s.mind.all = true; const p = screen(s), c = M.BY.fenwick; await p.U.visit('fenwick'); await p.tap(e => e.dataset.way === 'k'); await p.tap(e => e.dataset.q === 'story'); p.U.tab('board'); p.U.cond('gad'); const time = D.C.gad.slots.find(x => x.k === 'time').id; await p.tap(e => e.dataset.slot === time); await p.tap(e => e.dataset.note === 'ask:story'); assert.equal(p.toasts.length, 1); assert.equal(p.U.run().slips, 1); assert.ok(!(p.U.run().pins.gad || {})[time]);
+  p.U.cond(c.dxs[0]); await p.tap(e => e.dataset.dx === c.dxs[0]); await p.tap('Not yet'); await p.tap(e => e.dataset.dx === c.dxs[0]); await p.tap('Yes, I am sure'); assert.equal(p.U.page(), 'second'); assert.ok(p.text().includes(c.back)); await p.tap('Back to'); assert.equal(p.U.page(), 'room'); const n = p.U.run().log.length; p.key('Escape'); assert.equal(p.U.page(), 'list'); await null; assert.equal(s.mind.open.log.length, n); await p.tap('Your visit is still open'); assert.equal(p.U.run().log.length, n); p.U.close(); assert.equal(p.U.active(), false);
+  // somebody new, a return visit left in the middle and opened again
+  p.U.open(); await p.tap(e => e.dataset.fresh === 2); const x = p.U.page(); assert.equal(x, 'door'); await p.tap('Come in'); const y = p.U.run().c; assert.ok(y.made); await touch(p, y); await p.tap('Some weeks pass'); await p.tap(e => e.dataset.topic === 'done'); p.key('Escape'); await null; assert.equal(p.U.page(), 'list'); await p.tap('Your visit is still open'); assert.equal(p.U.page(), 'back'); assert.equal(p.U.run().n, 1); p.U.close();
   p.U.night(); for (let i = 0; i < 10; i++){ await p.tap(e => e.has('mind-way')); await p.tap(i < 9 ? 'Next letter' : 'Morning'); } assert.match(p.text(), /of 10/); p.visit(true); p.U.close(); p.U.open(); assert.equal(p.U.active(), false, 'not in somebody else\u2019s zoo');
   // one of her own animals plays the part: it is an actor, and nothing about it changes
   p.visit(false); const a = Object.assign(s.animals[0], { name: 'Biscuit', stage: 2 }); const look = JSON.stringify([a.food, a.joy, a.health, a.sick]); await p.U.visit('pim', a.id); assert.ok(p.text().includes(a.name + ' as Pim')); assert.equal(JSON.stringify([a.food, a.joy, a.health, a.sick]), look);
