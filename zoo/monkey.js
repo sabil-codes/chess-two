@@ -5,6 +5,8 @@
 // It opens at once: the first time she opens her zoo with this in it (after the first day, for a new player) the page asks, once, and her
 // monkey is grown up overnight, the same animal with everything it had (`rise`); a zoo without one is joined by a grown one. m.grew says it is done: 1 was grown already,
 // 2 grew overnight (from: the age it really was, which the chapters of the zoo's own story still go by), 3 came with a suitcase.
+// Why it gambles: a machine in a very tidy room, which gave a monkey smoothie only sometimes, when it was small and missed somebody. Both ways get to it: the film 'origin'
+// (after the third session, or `nine` whenever the old habit is unlearned, also in a zoo that finished before there was one) and the bottom of the trip.
 // In a saved zoo: monkey = {id, phase, at, clues, last, owed, paid, talks, met, trip, calm, thrills, best, plays, slips, films, round, open, early, gifts, tops, dark, grew, from, odd}.
 // The Ethereum is pretend, like the gang: kept in whole hundredths (300 is 3.00 ETH), it only ever counts toward the debt, and nothing
 // here knows a real coin, price or wallet. A finished game says how many stars and points it got, and that is taken at its word, because
@@ -42,7 +44,7 @@
   const left = s => Math.max(0, s.monkey.owed - s.monkey.paid);
   // how many hearts it will still take
   const takes = s => Math.ceil(Math.max(0, Math.min(left(s), GIFTS - s.monkey.gifts)) / PER_HEART);
-  const unlearned = s => s.monkey.trip === 2 || s.monkey.calm >= CALM, thrilled = s => THRILLS.every(g => s.monkey.thrills[g]);
+  const unlearned = s => s.monkey.trip === 2 || s.monkey.calm >= CALM, nine = s => !!s.monkey.met && unlearned(s) && !s.monkey.films.includes('origin') && !!hero(s), thrilled = s => THRILLS.every(g => s.monkey.thrills[g]);
   // may this game be played now
   function open(s, game){
     if (!own(GAMES, game)) return false; const k = GAMES[game].kind;
@@ -109,7 +111,7 @@
         if (a.score > out.top){ out.record = out.top > 0; m.tops[g] = a.score; } if (o.hard && stars >= 2) m.dark[g] = true;
         m.slips[g] = 0; m.plays[g] = Math.min(9999, (m.plays[g] || 0) + 1); m.best[g] = Math.max(m.best[g] || 0, stars); k.count(s, 'monkeygame');
         if (m.phase === 'debt' && (G.kind === 'job' || G.kind === 'audit' && m.plays[g] <= PAGES)){ out.eth = Math.min(left(s), G.kind === 'job' ? wage(stars) + (o.hard ? DANGER : 0) : STRIKE); m.paid += out.eth; }
-        if (G.kind === 'calm') m.calm = Math.min(99, m.calm + 1);
+        if (G.kind === 'calm'){ m.calm = Math.min(99, m.calm + 1); if (m.calm === CALM && nine(s)) film('origin'); }
         if (G.kind === 'thrill') m.thrills[g] = true;
         if (G.kind === 'trip' && m.trip === 1){ m.trip = 2; m.odd = at; film('landed'); }
         if (m.phase === 'help' && unlearned(s) && thrilled(s)) to('test');
@@ -133,6 +135,9 @@
         if (!since(s, 'help')) return k.fail('Not yet. The story will get there.');
         if (m.met) return k.fail('Dr. Slowe is here already.');
         m.met = true; film('slowe'); return k.okay();
+      case 'nine': // she asks where it began
+        if (!nine(s)) return k.fail('Not just now.');
+        film('origin'); return k.okay();
       case 'trip': // chosen, never needed. Dr. Slowe sits with them the whole time
         if (!m.met) return k.fail('Dr. Slowe has to be here for that.');
         if (m.trip) return k.fail('That door has been opened already.');
@@ -145,5 +150,5 @@
   }
   // what it is on about when she talks with it (zoo/talk.js asks). null: its ordinary self
   const mindOf = (s, a) => { const m = s.monkey, h = m && hero(s); return !h || h.id !== a.id ? null : { clue: m.clues ? 'jumpy' : null, pace: 'jumpy', debt: 'owing', why: 'itchy', help: 'mending', test: 'mending', done: 'free' }[m.phase] || null; };
-  return { PHASES, GAMES, THRILLS, OWED, CLUES, TALKS, CALM, PAGES, STRIKE, GIVE, GIFTS, PER_HEART, HEARTS, upgrade, tick, skip, act, hero, ready, left, takes, open, since, clueDue, ageOf, oddness, ODD, unlearned, thrilled, wage, DANGER, eth, mindOf };
+  return { PHASES, GAMES, THRILLS, OWED, CLUES, TALKS, CALM, PAGES, STRIKE, GIVE, GIFTS, PER_HEART, HEARTS, upgrade, tick, skip, act, hero, ready, left, takes, open, since, clueDue, ageOf, oddness, ODD, unlearned, nine, thrilled, wage, DANGER, eth, mindOf };
 });

@@ -65,6 +65,7 @@ test('the wander behind the odd door is heard: wheels, the wave, doors, and an e
   const wave = run(Array.from({ length: 200 }, (_, i) => ({ room: 1, swell: i * .1 }))); assert.ok(wave.filter(x => x === 'heart').length >= 5 && wave.includes('breathout') && wave[wave.length - 1] === 'home');
   assert.deepEqual(run([{ room: 2, door: 'A0', size: 1 }, { room: 2, door: 'A0', size: 1.8 }, { room: 2, door: 'B1', size: .5 }]), ['creak', 'huge', 'creak', 'tiny']);
   assert.deepEqual(run([{ room: 3, home: 6 }, { room: 3, home: 7 }, { room: 3, home: 8 }, { room: 3, home: 8, out: true }]).slice(1), ['chair', 'hush', 'chair', 'shine', 'home']);
+  const seat = run(Array.from({ length: 111 }, (_, i) => ({ room: 4, near: 1, held: i * .1 }))); assert.ok(seat.includes('humfar') && seat.includes('hum'), 'she hums, first far away');
   for (let room = 0; room < 5; room++) for (const odd of [0, 1]){ const [bed, k] = C.air(Object.assign({}, base, { room, odd, home: 8 })); assert.ok(B.has(bed) && k > 0 && k <= .75); }
   assert.match(src('monkey-trip.js'), /hear: \(\) => \(\{ room, out/);
 });
@@ -78,7 +79,7 @@ test('whoever talks can be heard: every line of every film, the talk page, and t
     for (const [film, shots] of Object.entries(all)) for (const shot of shots) for (const line of shot.lines){ n = 0; for (let i = 0; i <= line.text.length; i++) w.ZooChat.follow(line, i); const letters = (line.text.match(/[\p{L}\p{N}]/gu) || []).length; if (letters){ assert.ok(n >= Math.max(1, Math.floor(letters / 9)), film + ' "' + line.text + '": ' + n); heard[line.who || 'story'] = (heard[line.who || 'story'] || 0) + n; } }
     w.ZooChat.hush(); }
   } finally { [w.ZooSettings, w.ZooMusic] = was; }
-  for (const who of ['The machine', 'The debt', 'The dealer', 'The lamp', 'The bookcase', 'The clock', 'A daisy', 'Somebody small', 'Dr. Slowe', 'Gus', 'story']) assert.ok(heard[who] > 0, who);
+  for (const who of ['The machine', 'The debt', 'The dealer', 'Somebody big', 'A white coat', 'The clock', 'A daisy', 'Somebody small', 'Dr. Slowe', 'Gus', 'story']) assert.ok(heard[who] > 0, who);
   const M = src('music.js'); assert.ok(+/M\.TALK = ([\d.]+)/.exec(M)[1] >= 1.5 && +/M\.ASIDE = ([\d.]+)/.exec(M)[1] <= .5, 'clearly above the music');
   assert.match(src('talk-ui.js'), /ZooChat\.(follow|say)\(/); assert.match(src('monkey-trip.js'), /ZooChat\.mutter\(who, text\)/); assert.match(src('monkey-view.js'), /ZooChat\.mutter\('flower'/);
 });
@@ -89,5 +90,7 @@ test('wherever somebody gambles it sounds like gambling: cards, chips, dice, whe
   has('Same time on Tuesday', 'riffle', 'deal'); has('only lying there', 'riffle', 'card'); has('they still might', 'riffle'); has('It has my face on', 'machines', 'lever', 'spinning', 'stopone', 'stoptwo', 'almost'); has('My first win', 'smallwin'); has('Which bit?', 'bet', 'chiprun'); has('only peckish', 'payout'); has('The dealer looked up', 'riffle', 'deal'); has('about to turn over', 'riffle', 'slidecard');
   const on = C.ALL.find(q => q.says.includes('It has my face on')).cues, at = f => { const q = on.find(c => c.fx === f); return [q.line, q.at]; }; assert.ok(at('stopone')[1] < at('stoptwo')[1] && at('stoptwo')[1] < at('almost')[1], 'one by one, and then so close');
   for (const f of ['slidecard', 'chiprun', 'dice', 'riffle', 'murmur']) assert.ok(B.BEDS.table.now.some(q => q[0] === f), f);
+  // the first machine it ever met sounds like the last one, and her hum comes back wherever she does
+  has('There were tasks', 'lab', 'press', 'presspour', 'humfar'); has('Every time. And then', 'pressnothing', 'presspour'); has('It likes sometimes', 'bulbs', 'firstwheels', 'almost'); has('I had a very good seat, once', 'canopy', 'hum'); has('the only warm thing', 'humsmall'); has('Oh. I had a very good', 'canopy', 'hum'); has('It is the square', 'presspour', 'pressnothing'); has('I can see everything', 'humsmall');
   const g = src('monkey-games.js'); for (const f of ['winbells', 'smallwin', 'almost', 'bet', 'slidecard', 'dice', 'spinning']) assert.ok(g.includes("'" + f + "'"), f);
 });

@@ -81,7 +81,7 @@
       ['this one will look up', 'street', 0, [.2, 'heel', .9, { every: .56, p: -.6 }], [.45, 'heel', .7, { every: .62, p: .1 }], [1.8, 'heel', .8, { every: .53, p: .7 }]],
       ['they still might', null, 0, [.5, 'riffle', .5], [1, 'hold', 1], [2.2, 'heart', .5, { every: 1.3, n: 3 }], ['L1+.4', 'smallwin', .3], ['L1+1', 'hold', .7]],
       ['one night, somebody did', 'street', 0, [.1, 'heel', 1, { every: .4, n: 10, p: [.8, .1], go }], [4.15, 'shine', 1], [4.4, 'heart', .5]],
-      ['Say that again. Slower', 'home', 0, [.3, 'sit', .6, { p: Rt }], ['L1+.2', 'breathin', .8, { p: L }], ['L1+1.4', 'breathout', .9, { p: L }]],
+      ['Say that again. Slower', 'home', 0, [.3, 'sit', .6, { p: Rt }], ['L1+.6', 'sigh', .6, { p: L }], ['L2+.3', 'heart', .6], ['L3+.2', 'breathin', .8, { p: L }], ['L3+1.4', 'breathout', .9, { p: L }]],
       ['A flutter, a maybe', 'dusk', 0, [.3, 'grass', .8], [1, 'rustle', .7], ['L1+.4', 'sparkle', .6]],
     ],
     'monk-slowe': [
@@ -92,6 +92,21 @@
       ['Wanting is a wave', 'tide', 0, [0, 'wave', 1, { every: 7.854 }], [2, 'breathin', .6, { every: 7.854 }], [4.6, 'breathout', .8, { every: 7.854 }], ['L2+.3', 'gulp', .5], ['L3+.2', 'bubble', .9]],
       ['There is also another door', 'dusk', 0, [.8, 'creak', 1, { p: Rt }], [2.2, 'bloom', .4, { p: Rt }], ['L1+.6', 'sit', .7, { p: L }], ['L1+2', 'shine', .6]],
     ],
+    // where it comes from: her two low notes, and then a square that does what the slot machine will do later: the same click, the same clunk
+    'monk-origin': [
+      ['What happens at nine', 'dusk', 0, [.4, 'clink', .8, { p: L }], [1.2, 'tick', .8, { every: 1, n: 9, p: Rt }], ['L1+.6', 'heart', .5, { every: 1, n: 2 }], ['L2+.5', 'pour', .7, { p: L }]],
+      ['I had a very good seat, once', 'canopy', 0, [.4, 'rustle', .8], [1.3, 'bird', .7, { p: Rt }], ['L1+.1', 'hum', .8], ['L2+1.6', 'hum', .7], ['L2+.4', 'hop', .4]],
+      ['Then there was a net', 'canopy', 0, [.1, 'rustle', 1.1, { every: .4, n: 5, p: [-.7, .7] }], [.5, 'whoosh', .9], [2.4, 'hush', 1]],
+      ['And then it was only the van', 'dusk', 0, [.1, 'humfar', 1], [1.5, 'putt', .6, { every: .95, n: 6, p: [0, .2] }], [3.4, 'humfar', .5]],
+      ['The box had six holes', 'box', 0, [.6, 'heart', .7, { every: 1, n: 3 }], [1.4, 'shiver', .6], ['L1+.6', 'shine', .9, { p: .3 }]],
+      ['Good morning, Nine', 'lab', 0, [.1, 'striplight', 1], [1.2, 'scribble', .7, { p: L }], ['L1+.8', 'gulp', .5, { p: Rt }]],
+      ['There were tasks', 'lab', 0, [.3, 'putdown', .6, { every: .5, n: 3, p: L }], [1.5, 'press', 1], ['L1', 'press', .8], ['L1+.35', 'presspour', 1.1, { p: .1 }], ['L2+.3', 'gulp', .7, { p: -.2 }], ['L2+1.1', 'heart', .5], ['L2+1.8', 'humfar', .4]],
+      ['Every time. And then only sometimes', 'lab', 0, [.1, 'press', 1], [.6, 'pressnothing', 1], [1.6, 'press', .9], [2.1, 'pressnothing', .9], ['L1+.7', 'pressnothing', .6], ['L2+.1', 'press', .8, { every: .6, n: 6 }], ['L2+3.4', 'presspour', 1], ['L3+.2', 'scribble', .9, { p: Rt, every: .8, n: 2 }]],
+      ['It likes sometimes', 'lab', 0, [.2, 'bulbs', 1], ['L1+.1', 'firstwheels', 1], ['L2+.1', 'press', .6], ['L2+.3', 'firstwheels', .9], ['L2+2.5', 'almost', .8, { p: .2 }]],
+      ['There was a window', 'dark', 0, [.8, 'tick', .6, { every: 1, n: 3, p: Rt }], [1.6, 'gust', .4], ['L1', 'press', .5], ['L1+.2', 'firstwheels', .8], ['L1+1.4', 'humfar', .7], ['L1+2', 'firstwheels', .5, { r: .84 }], ['L2', 'reelstop', .8, { r: .84 }], ['L2+.6', 'hush', 1]],
+      ['went out with the towels', 'street', 0, [.2, 'board', .7, { every: .7, n: 4, p: [L, Rt] }], ['L1+.5', 'gust', .7], ['L1+1.4', 'shine', .6], ['L2+.6', 'firstwheels', .4, { p: Rt }], ['L2+1.7', 'chiprun', .4, { p: Rt }], ['L2+2.3', 'smallwin', .25, { p: Rt }]],
+      ['the only warm thing in the room', 'dusk', 0, [.6, 'sigh', .6], ['L1+.3', 'heart', .6, { every: 1.1, n: 2 }], ['L2+.2', 'pour', 1, { p: L }], ['L2+1.8', 'clink', .7], ['L3+.4', 'gulp', .4], ['L4', 'humsmall', 1], ['L4+1.9', 'humfar', .7]],
+    ],
     // behind the odd door. It comes on line by line: [how odd on line 0, on line 1, ...]. Everything leans, nothing jumps; what he hears is what he does at the table
     'monk-trip': [
       ['This is the odd door', 'dusk', 0, [.5, 'creak', 1], [1.8, 'bloom', .35], ['L1+.3', 'hush', .6]],
@@ -99,7 +114,6 @@
       ['What if I turn into a lamp', 'dusk', 0, [.2, 'sit', .7, { p: Rt }], ['L1+1.1', 'neon', .6, { p: L }], ['L2+1.2', 'lampoff', 1, { p: Rt }]],
       ['The grass is breathing', 'odd', [0, .05, .1, .22, .4], [.8, 'cricket', .8, { every: 1, n: 2 }], ['L1', 'hush', .4], ['L2', 'chiprun', .6, { p: L }], ['L3', 'bet', .9], ['L3+.5', 'coin', .5, { r: .84 }], ['L4+.1', 'breathe', 1.1], ['L4+2.6', 'breathe', 1]],
       ['It loves you not', 'odd', .45, [.3, 'flowertalk', .8, { p: L }], [1.1, 'feather', 1, { p: [L, .1] }], ['L1', 'feather', 1, { p: [L, .1] }], ['L1+.6', 'coin', .4, { r: .8 }], ['L2', 'flowertalk', .9, { p: L }], ['L2+.3', 'feather', .8], ['L3+.2', 'droop', .7]],
-      ['Oh, surely the next one', 'odder', [.45, .5, .55, .55], [.1, 'lampvoice', .8, { p: .3 }], ['L1', 'shelfvoice', .9, { p: .7 }], ['L1+1.6', 'chairvoice', .5, { p: -.7 }], ['L2+.3', 'trail', .9], ['L3+.4', 'droop', .6]],
       // the wheels, and the last one stops one short
       ['It has my face on', 'machines', .45, [0, 'lever', 1], [.3, 'spinning', 1], ['L1', 'stopone', 1, { p: -.2 }], ['L1+.45', 'stoptwo', 1], ['L1+.6', 'reel', .8, { r: .8 }], ['L1+1.5', 'almost', 1, { p: .2 }], ['L1+2.9', 'reelstop', .8, { p: .2, r: .84 }], ['L2+.2', 'lean', .7], ['L3', 'payout', .3, { r: .8 }], ['L3+.9', 'almost', .6, { r: .84 }]],
       // each win is the same sound, further away and lower
@@ -111,17 +125,23 @@
       // out by the door, and in by the same door, one room deeper
       ['I am leaving now', 'table', [.5, .6, .7], [.2, 'heel', .9, { every: .45, n: 5, p: [-.6, .6] }], [2.2, 'door', .8, { p: .6 }], ['L1', 'door', .8, { p: .6 }], ['L1+.7', 'door', .6, { p: -.6, r: .8 }], ['L1+1.3', 'heel', .8, { every: .45, n: 4, p: [-.6, .4] }], ['L2', 'door', .6, { p: .6, r: .8 }], ['L2+.6', 'door', .5, { p: -.6, r: .7 }], ['L2+1.2', 'door', .4, { p: .3, r: .6 }]],
       ['The dealer looked up', 'dark', .4, [.3, 'hold', .9], [1.4, 'chair', .5, { r: .7 }], ['L1+.4', 'riffle', .8, { r: .75 }], ['L2+.2', 'heart', .7, { every: 1.4 }], ['L3+.4', 'deal', .6, { r: .8 }], ['L3+1.2', 'slidecard', .7, { r: .8 }], ['L4+.9', 'bet', .5, { r: .8 }], ['L4+.3', 'hold', .7], ['L5+.5', 'almost', .4, { r: .75 }]],
-      ['This is the good bit', 'eyes', [.45, .5, .35], [.2, 'looking', .9], [1.2, 'heart', .7, { every: 1.1 }], ['L1', 'looking', 1, { every: 1.5, p: [-.7, .7], n: 4 }], ['L2+.1', 'flip', 1], ['L2+.75', 'putdown', .9], ['L2+1.3', 'tick', .8, { every: .28, n: 8, p: [-.8, .8] }], ['L2+3.6', 'hush', .9]],
+      // under the table: the first machine of all, and further down than that. The odd goes out of it the nearer it gets to her
+      ['There is a door under here', 'deep', [.45, .55], [.4, 'creak', 1, { p: .2 }], [1.5, 'hush', .6], ['L1+.2', 'fall', .9], ['L1+1.4', 'slidecard', .5, { r: .75, every: 1.1, n: 3, p: [-.6, .6] }]],
+      ['Good evening, Nine', 'eyes', [.5, .4], [.1, 'striplight', .9], [.7, 'looking', .8], [1.4, 'scribble', .7, { p: L }], [2, 'scribble', .6, { p: Rt }], ['L1+.3', 'heart', .7, { every: 1.1, n: 4 }]],
+      ['Oh. It is the square', 'lab', [.4, .3, .4], [.2, 'press', 1, { every: 1.1, n: 2 }], ['L1', 'press', 1], ['L1+.35', 'presspour', 1, { p: .2 }], ['L1+2.6', 'rustle', .8, { p: [Rt, L] }], ['L2+.1', 'press', 1], ['L2+.6', 'pressnothing', 1], ['L2+1.7', 'press', .8, { r: .84 }], ['L2+2.2', 'pressnothing', .9, { r: .84 }]],
+      ['Give it its own face', 'machines', [.4, .45], [.2, 'bulbs', 1], [1.9, 'scribble', .6, { p: Rt }], ['L1', 'firstwheels', 1], ['L1+1.6', 'spinning', .7], ['L1+2.9', 'almost', .6]],
+      ['Before that, there was a box', 'box', [.3, .15], [.6, 'heart', .6, { every: 1.2, n: 4 }], [2, 'humfar', .5], ['L1+.8', 'hush', .8], ['L1+1.6', 'shine', 1]],
+      ['Oh. I had a very good', 'canopy', [.15, .08], [.2, 'hum', .8], [3.2, 'rustle', .6], ['L1+1', 'hum', .8], ['L1+3.4', 'bird', .6, { p: Rt }]],
+      ['She got small. It was the van', 'dark', [.1, .1, .1], [.2, 'hum', .7, { p: .2 }], [3, 'humfar', .8, { p: .3 }], ['L1+.4', 'press', .7], ['L1+1.3', 'pressnothing', .7], ['L2+.6', 'press', .5], ['L2+2', 'humfar', .4, { p: .3 }]],
       // something from outside: the first thing in here that keeps time
-      ['playing a drum. It is orange', 'inside', [.4, .28, .12], [.1, 'bongo', .8, { every: 1.55, p: .5 }], [.9, 'orange', .5, { p: .4 }], ['L1+.2', 'swing', .8], ['L2', 'bubble', .8, { p: -.6 }], ['L2+.6', 'love', .6]],
-      ['Not one of us likes cards', 'inside', .25, [.2, 'prism', .9], [1.6, 'coo', .5, { p: -.5 }], [2.1, 'huh', .4, { p: .5 }], ['L1', 'card', .5], ['L1+.5', 'laugh', .7]],
-      ['Every path went to the table', 'inside', [.3, .2, .06], [.3, 'fall', .7], [1.2, 'chiprun', .5, { r: .84 }], ['L1+.2', 'dig', .6], ['L2+.3', 'home', 1.1], ['L2+2', 'sparkle', .5]],
+      ['playing a drum. It is orange', 'inside', [.3, .12], [.1, 'bongo', .8, { every: 1.55, p: .5 }], [.9, 'orange', .5, { p: .4 }], ['L1+.2', 'swing', .8], ['L1+1', 'bubble', .8, { p: -.6 }], ['L1+1.8', 'love', .6]],
+      ['Every path went to the table', 'inside', [.3, .2, .06], [.3, 'fall', .7], [1.2, 'chiprun', .5, { r: .84 }], ['L1+.2', 'press', .6], ['L1+1', 'pressnothing', .5], ['L2+.3', 'home', 1.1], ['L2+2', 'sparkle', .5]],
     ],
     'monk-landed': [
       ['It snowed all night, on the inside', 'inside', .3, [.2, 'gust', .8], [1.2, 'prism', .5], [2.4, 'shine', .8]],
-      ['Did you look up', 'snow', .12, [.4, 'gust', .8], ['L1+.2', 'shiver', .5, { p: .2 }], ['L2+.3', 'shine', .9]],
-      ['You just come in', 'snow', 0, [.5, 'patter', 1, { p: Rt }], [1, 'crunch', 1, { n: 2, every: .3 }], ['L1+.3', 'shiver', .4, { p: Rt }], ['L2+.3', 'love', .8], ['L2+1.3', 'door', .5]],
-      ['And the next one?', 'day', .06, [.2, 'yawn', .8, { p: Rt }], ['L1', 'sweep', .8], ['L2+.3', 'card', .4], ['L3+.2', 'breathout', 1]],
+      ['It is nearly nine', 'lab', .1, [.2, 'firstwheels', .4, { p: Rt }], [2, 'almost', .3, { p: Rt }], ['L1+.2', 'patter', .8, { p: L }], ['L2+.3', 'gulp', .5], ['L3+.3', 'love', .8], ['L3+1.4', 'lampoff', .8, { p: Rt }]],
+      ['I can see everything', 'canopy', .04, [.2, 'hop', .8], [1, 'grass', .6, { every: 1.4, n: 4, p: [L, Rt], go }], [2.4, 'cheer', .4], ['L1+.1', 'hum', .7], ['L1+3', 'humsmall', .9]],
+      ['And the next one?', 'day', .06, [.2, 'yawn', .8, { p: Rt }], ['L1+.2', 'sigh', .6, { p: Rt }], ['L2+.3', 'card', .4], ['L3+.2', 'breathout', 1]],
       ['flower winked', 'day', .2, [.5, 'flowertalk', 1, { p: .6 }], ['L1+.8', 'bloom', .4], ['L1+3', 'unwind', .5]],
       ['Snow doesn', 'day', 0, [.4, 'crunch', .9, { every: .55, n: 4 }], [2.8, 'shine', .8]],
     ],
@@ -255,16 +275,18 @@
 
   // ---------- A Wander Inside (monkey-trip.js), which she plays ----------
   // The game says how things stand, {room, out, odd, pull, lv, swell, long, door, size, home}, and this hears what changed. Its own effects are the game's.
-  C.AIR = [['machines', .35, .3], ['tide', .35, .25], ['odder', .5, .2], ['room', .5, -.4]];
-  C.air = h => { const [bed, from, more] = C.AIR[Math.min(3, h.room)]; return [bed, Math.max(.06, from + more * (h.room === 3 ? h.home / 8 : h.odd))]; };
+  C.AIR = [['machines', .35, .3], ['tide', .35, .25], ['odder', .5, .2], ['room', .5, -.4], ['canopy', .06, .3]];
+  C.air = h => { const [bed, from, more] = C.AIR[Math.min(4, h.room)]; return [bed, Math.max(.06, from + more * (h.room === 3 ? h.home / 8 : h.room === 4 ? 1 - Math.min(1, (h.held || 0) / 11) : h.odd))]; };
   C.wander = function (h, was, t){
     const out = [], say = (fx, vol = 1, o = {}) => out.push([fx, vol, o]), crossed = (now, then, at) => now != null && now >= at && (then == null || then < at); if (!was) was = {};
-    if (h.out && !was.out) say(['unwind', 'breathout', 'bloom', 'home'][Math.min(3, h.room)], .9); if (h.out || h.room > 3) return out;
+    if (h.out && !was.out) say(['unwind', 'breathout', 'bloom', 'home', 'humsmall'][Math.min(4, h.room)], .9); if (h.out || h.room > 4) return out;
     if (h.room === 0){ if (crossed(h.pull, was.pull, .12)) say('spinning', .9); if (crossed(h.pull, was.pull, .9)) say('stopone', .9, { pan: -.3 }); if (crossed(h.pull, was.pull, 1.5)) say('stoptwo', .9); if (crossed(h.pull, was.pull, 1.6)) say('reel', .8, { rate: .84 }); if (crossed(h.pull, was.pull, 2.35)) say('almost', .8, { pan: .3 }); if (h.lv >= 0 && Math.floor(t / 2.6) !== Math.floor((was.t || t) / 2.6)) say('reel', .4, { rate: .8 + .1 * (Math.floor(t / 2.6) % 3), pan: [-.6, .2, .6][Math.floor(t / 2.6) % 3] }); }
     // the wave of wanting: in, the heart quicker near the top, and out
     if (h.room === 1){ const k = h.swell / h.long, p = (was.swell || 0) / h.long; if (h.swell && !was.swell) say('wave', 1); for (const [at, fx, vol] of [[.02, 'breathin', 1], [.2, 'wave', .9], [.24, 'breathin', 1], [.47, 'hold', 1], [.6, 'breathout', 1.1], [.68, 'wave', .8], [.8, 'breathout', 1], [.97, 'home', .55]]) if (p < at && k >= at) say(fx, vol); const beat = k > .3 && k < .7 ? k > .4 && k < .6 ? .95 : 1.3 : 0; if (beat && Math.floor(h.swell / beat) !== Math.floor((was.swell || 0) / beat)) say('heart', .7); }
     if (h.room === 2){ if (h.door && h.door !== was.door){ say('creak', .8, { rate: h.gold ? .8 : 1 }); if (h.gold) say(['riffle', 'chiprun', 'spinning'][(h.door.length + +h.door.slice(-1)) % 3], .5, { rate: .84 }); } /* what waits behind the gold ones */ if (h.size > 1.55 && was.size <= 1.55) say('huge', .7); if (h.size < .62 && was.size >= .62) say('tiny', .9); if (h.size > .8 && h.size < 1.25 && was.size && (was.size <= .8 || was.size >= 1.25)) say('lean', .5); }
     if (h.room === 3 && h.home < 8 && Math.floor(t / 4.6) !== Math.floor((was.t || t) / 4.6)) say(['slidecard', 'chiprun', 'dice', 'bet'][Math.floor(t / 4.6) % 4], .5 - h.home * .05, { pan: .3 - (Math.floor(t / 4.6) % 3) * .3 }); /* the game goes on, quieter for everybody who gets up */ if (h.room === 3 && h.home !== was.home && h.home){ say('chair', .6, { pan: h.home % 2 ? -.5 : .5 }); if (h.home === 7) say('hush', .9); if (h.home === 8) say('shine', 1); }
+    // nothing to win: leaves while she waits, her hum while she holds on
+    if (h.room === 4){ if (h.near && !was.near) say('rustle', .7); if (h.near && was.near && Math.floor(h.held / 3.6) !== Math.floor((was.held || 0) / 3.6)) say(h.held > 7 ? 'hum' : 'humfar', .9); }
     return out;
   };
 

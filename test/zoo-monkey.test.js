@@ -42,6 +42,13 @@ for (const way of ['slowe', 'trip', 'both']) test('from the debt to a good endin
   const was = s.hearts; for (const g of ['scoops', 'surf', 'swing']) assert.equal(p.round(g, 3).eth, 0); assert.equal(s.hearts, was, 'replays are for fun'); assert.ok(Z.valid(JSON.parse(JSON.stringify(s))));
 });
 
+test('where it began is told on every way: by itself after the third session, for the asking after the trip, and in a zoo that was done before', () => {
+  const [s, p] = helped(); p.no({ do: 'nine' }); p.ok({ do: 'slowe' }); p.no({ do: 'nine' }); p.seen(); p.round('surf', 1); p.round('surf', 1); assert.ok(!p.seen().includes('origin')); p.round('surf', 1); assert.ok(p.seen().includes('origin')); assert.ok(p.m().films.includes('origin')); assert.ok(!T.nine(s)); p.no({ do: 'nine' }); p.round('surf', 3); assert.ok(!p.seen().includes('origin'), 'once');
+  const [s2, q] = helped(); q.ok({ do: 'slowe' }); q.ok({ do: 'trip' }); q.no({ do: 'nine' }); q.round('drift', 1); q.round('rewire', 1); q.seen(); assert.ok(T.nine(s2)); q.ok({ do: 'nine' }); assert.deepEqual(q.seen(), ['origin']); q.no({ do: 'nine' });
+  // finished, or halfway, with the version before: nothing is lost, nothing is asked twice, and the film is there for the asking
+  for (const [phase, calm, trip] of [['done', 3, 0], ['done', 0, 2], ['test', 5, 2], ['help', 3, 0]]){ const z = zoo(), h = T.hero(z); z.monkey = { id: h.id, phase, at: 1, clues: 3, last: 1, owed: 300, paid: 300, talks: 3, met: true, trip, calm, thrills: { swing: true }, best: { surf: 2 }, plays: { surf: calm }, slips: {}, films: ['confess', 'lamp'], round: 9, open: null }; const was = JSON.parse(JSON.stringify(z.monkey)), r = player(z), hearts = z.hearts; assert.equal(r.m().phase, phase); for (const k of Object.keys(was)) assert.deepEqual(r.m()[k], was[k], k); assert.ok(!r.seen().length); assert.ok(T.nine(z)); r.ok({ do: 'nine' }); assert.equal(r.m().phase, phase); assert.equal(z.hearts, hearts); assert.deepEqual(r.m().films, ['confess', 'lamp', 'origin']); }
+});
+
 test('zoos from before open as they were, the story waits for a grown-up monkey, and another one may carry on', () => {
   for (const [name, o] of Object.entries(OLD)){ const s = JSON.parse(JSON.stringify(o.state)), had = s.monkey, hearts = s.hearts, ids = s.animals.map(a => a.id); Z.upgrade(s); assert.ok(T.PHASES.includes(s.monkey.phase), name); if (!had) assert.equal(s.monkey.phase, 'quiet', name); else for (const k of Object.keys(had)) assert.deepEqual(s.monkey[k], had[k], name + ': ' + k); assert.equal(s.hearts, hearts); assert.deepEqual(s.animals.map(a => a.id), ids); }
   for (const bad of [null, 5, 'x', [], { phase: 'nonsense', thrills: 3, best: null, films: {} }]){ const s = zoo(); s.monkey = bad; Z.upgrade(s); assert.ok(T.PHASES.includes(s.monkey.phase)); assert.equal(typeof s.monkey.thrills, 'object'); assert.ok(Array.isArray(s.monkey.films)); Z.tick(s, s.last + 1000); }
@@ -89,7 +96,7 @@ test('junk is turned away, the test button is the admin\u2019s, and only the pra
 });
 
 test('the hidden game stays hidden, its files are served, and its words are plain', () => {
-  const files = fs.readdirSync(DIR).filter(f => /^monkey/.test(f)), page = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8'), server = fs.readFileSync(path.join(DIR, '..', 'server', 'zoo.js'), 'utf8'); assert.equal(files.length, 11);
+  const files = fs.readdirSync(DIR).filter(f => /^monkey/.test(f)), page = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8'), server = fs.readFileSync(path.join(DIR, '..', 'server', 'zoo.js'), 'utf8'); assert.equal(files.length, 12);
   for (const f of files){ assert.ok(page.includes('/zoo/' + f), f + ' is on the page'); assert.ok(server.includes("'" + f + "'"), f + ' is served'); assert.doesNotMatch(fs.readFileSync(path.join(DIR, f), 'utf8'), /[\u2013\u2014]|https?:/, f); }
   assert.ok(page.indexOf('/zoo/monkey.js') < page.indexOf('/zoo/sim.js') && page.indexOf('/zoo/monkey-view.js') < page.indexOf('/zoo/game.js'));
 });
@@ -98,5 +105,5 @@ test('every face the story asks for is one that an animal can make', () => {
   const parts = fs.readFileSync(path.join(DIR, 'hd-parts.js'), 'utf8'), more = fs.readFileSync(path.join(DIR, 'hd-face.js'), 'utf8'), faces = new Set([...parts.slice(parts.indexOf('H.MOODS = ')).split('};')[0].matchAll(/(\w+): \{ eyes/g), ...more.matchAll(/(\w+): \{ eyes/g)].map(m => m[1])); assert.ok(faces.size > 12);
   for (const f of fs.readdirSync(DIR).filter(f => /^monkey-/.test(f))) for (const m of fs.readFileSync(path.join(DIR, f), 'utf8').matchAll(/mood: ([^,}]+)/g)) for (const w of m[1].replace(/=== '\w+'/g, '').matchAll(/'(\w+)'/g)) assert.ok(faces.has(w[1]), f + ': ' + w[1]);
   // and the ones written beside the lines of the films: 'hero:guilty gus:smug'
-  const film = fs.readFileSync(path.join(DIR, 'monkey-films.js'), 'utf8'), said = [...film.matchAll(/, (?:0|true), '((?:\w+:\w+ ?)+)'\)/g)].flatMap(m => m[1].split(' ')); assert.ok(said.length > 200, 'most lines have a feeling'); for (const x of said){ const [who, mood] = x.split(':'); assert.ok(faces.has(mood), x); assert.ok(['hero', 'small', 'dealer', 'gus', 'duchess', 'fingers', 'nana', 'tiny', 'slowe'].includes(who), x); }
+  const film = fs.readFileSync(path.join(DIR, 'monkey-films.js'), 'utf8'), said = [...film.matchAll(/, (?:0|true), '((?:\w+:\w+ ?)+)'\)/g)].flatMap(m => m[1].split(' ')); assert.ok(said.length > 200, 'most lines have a feeling'); for (const x of said){ const [who, mood] = x.split(':'); assert.ok(faces.has(mood), x); assert.ok(['hero', 'small', 'dealer', 'mum', 'doc', 'gus', 'duchess', 'fingers', 'nana', 'tiny', 'slowe'].includes(who), x); }
 });

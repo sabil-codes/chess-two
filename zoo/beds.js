@@ -32,6 +32,10 @@
     laundry: { wash: air(60, 200, [2, .3]), vol: .07, now: [['washer', 1.56, .4, 0, true], ['bubble', 2.4, .5, .6], ['murmur', 4, .4, .8]] },
     dark:    { wash: { lo: 60, hi: 160, many: 30, tilt: .5, hum: [[73.4, .3], [110, .22]], swell: null }, vol: .05, now: [['shine', 13, .2, .5]] },
     tide:    { wash: air(70, 330, [1, .8], { many: 130, hum: [[110, .06]] }), vol: .12, now: [['wave', 6, .4, .5]] },
+    // where the monkey comes from: high up in warm trees, a box on a van, and a very tidy room
+    canopy:  { wash: air(120, 420, [1, .5]), vol: .055, now: [['bird', 3.6, .5, .9], ['rustle', 4.4, .5, .8], ['cricket', 6, .3, .9], ['dove', 12, .35, .6]] },
+    box:     { wash: air(55, 170, [3, .3], { hum: [[73.4, .3], [98, .14]] }), vol: .09, now: [['board', 4.6, .5, .5], ['creak', 7, .3, .5]] },
+    lab:     { wash: air(80, 220, null, { hum: [[98, .22], [196, .05]] }), vol: .055, now: [['tick', 1, .3, .4, true], ['scribble', 7, .3, .7], ['striplight', 13, .3, 0]] },
     // rows of machines that want something back
     machines:{ wash: air(60, 240, [2, .2], { hum: [[98, .14], [147, .07]] }), vol: .075, now: [['spinning', 4.3, .32, .9], ['reelstop', 3.1, .3, .8], ['smallwin', 11, .3, .9], ['payout', 14, .26, .9], ['murmur', 5, .4, .7], ['clink', 8, .4, .6]] },
     // behind the odd door. The deeper, the less it keeps to a rhythm
