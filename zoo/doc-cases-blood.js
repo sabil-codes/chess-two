@@ -1,18 +1,13 @@
-// Dr. Hanan's office: cases of the blood and the hormones. The shape of a case is told in zoo/doc.js.
+// Dr. Hanan's office: cases, blood. The shape is told in doc.js; every case is checked by D.wrong and by the tests.
 (function (root, make){ if (typeof module === 'object' && module.exports) make(require('./doc.js')); else make(root.ZooDoc); })(typeof self === 'undefined' ? this : self, function (D){
   'use strict';
   D.dx({
-    ida: 'Iron deficiency anemia', thal: 'Thalassemia trait', acd: 'Anemia of long inflammation', coloncancer: 'Colon cancer', depress: 'Depression',
-    hypothy: 'Hypothyroidism (Hashimoto)', osa: 'Sleep apnea', hf: 'Heart failure', addison: 'Adrenal insufficiency (Addison disease)',
-    graves: 'Graves disease', panic: 'Panic attacks', thyroiditis: 'Thyroiditis', toxnod: 'Toxic thyroid nodule', storm: 'Thyroid storm', pheo: 'Pheochromocytoma', afib: 'Atrial fibrillation, not from the thyroid',
-    b12def: 'Vitamin B12 deficiency', diabneur: 'Diabetic nerve damage', cordcomp: 'Pressure on the spinal cord', gbs: 'Guillain-Barré syndrome', ms: 'Multiple sclerosis', copperdef: 'Copper deficiency',
-    acs: 'Acute chest syndrome (sickle cell)', pneumonia: 'Pneumonia', pe: 'Pulmonary embolism', voc: 'Sickle cell pain crisis alone', aplastic: 'Aplastic crisis', ptx: 'Pneumothorax',
-    myeloma: 'Multiple myeloma', backstrain: 'Ordinary back strain', bonemets: 'Cancer spread to the bones', hyperpara: 'Primary hyperparathyroidism', osteopor: 'Osteoporosis with a broken vertebra', spineinf: 'Infection of the spine',
-    siadh: 'Low sodium from SIADH', gastroent: 'Stomach bug (gastroenteritis)', dementia: 'Dementia', stroke: 'Stroke or TIA', polydip: 'Drinking far too much water',
-    celiac: 'Celiac disease', sepsis: 'Sepsis',
-    ttp: 'Thrombotic thrombocytopenic purpura (TTP)', itp: 'Immune thrombocytopenia (ITP)', hus: 'Hemolytic uremic syndrome', dic: 'Disseminated intravascular coagulation', migraine: 'Migraine', evans: 'Evans syndrome',
+    pe: 'Pulmonary embolism', pneumonia: 'Community-acquired pneumonia', ptx: 'Pneumothorax', stroke: 'Acute ischemic stroke', backstrain: 'Strained back muscle', coloncancer: 'Colon cancer',
+    hypothy: 'Hypothyroidism', migraine: 'Migraine without aura', b12def: 'Vitamin B12 deficiency', ida: 'Iron deficiency anemia', thal: 'Thalassemia trait', acd: 'Anemia of long inflammation',
+    acs: 'Acute chest syndrome (sickle cell)', voc: 'Sickle cell pain crisis alone', aplastic: 'Aplastic crisis', myeloma: 'Multiple myeloma', bonemets: 'Cancer spread to the bones', hyperpara: 'Primary hyperparathyroidism',
+    osteopor: 'Osteoporosis with a broken vertebra', spineinf: 'Infection of the spine', ttp: 'Thrombotic thrombocytopenic purpura (TTP)', itp: 'Immune thrombocytopenia (ITP)', hus: 'Hemolytic uremic syndrome', dic: 'Disseminated intravascular coagulation',
+    evans: 'Evans syndrome',
   });
-
   D.add({
     id: 'ironlow', kind: 'body', sys: 'blood', level: 1, complaint: 'tired', dx: 'ida', who: { age: [58, 70], sex: 'any' }, triage: 2,
     open: ['The stairs have grown. I am sure somebody adds a step every night.', 'I am tired from morning to bedtime, and I sleep a lot.'],
@@ -47,115 +42,6 @@
     point: 'Iron deficiency is a finding, not an end point. Always ask where the iron went.',
     src: [{ t: 'Iron Deficiency Anemia: Guidelines from the American Gastroenterological Association', by: 'American Family Physician', y: 2021, u: 'https://www.aafp.org/pubs/afp/issues/2021/0800/p211' }, { t: 'Iron Deficiency Anemia', by: 'MSD Manual Professional', u: 'https://www.msdmanuals.com/professional/hematology/anemias-caused-by-deficient-erythropoiesis/iron-deficiency-anemia' }],
     checked: { y: 2026, by: 2, note: 'Confirmed with the 2021 British guideline: ferritin, both scopes, response to iron. Malaria slide now matches the smear.' },
-  });
-
-  D.add({
-    id: 'hashimoto', kind: 'body', sys: 'hormone', level: 1, complaint: 'weight', dx: 'hypothy', who: { age: [32, 50], sex: 'any' }, triage: 3,
-    open: ['My trousers shrank. All of them, in one year. Very suspicious.', 'And I am cold. I wore a scarf in July.'],
-    v: { t: [35.9, 36.2], hr: [51, 57], bp: [[124, 134], [85, 92]], rr: [12, 14] }, num: { lb: [9, 16] },
-    ask: {
-      onset: 'Over the last year. So slowly that I blamed the sofa.', course: 'A bit worse every month.', feel: 'Like walking through honey.', worse: 'Cold days are worse. A hot bath helps for ten minutes.', fever: 'No fever. The opposite: I am always cold.', weight: 'Up {lb} pounds. And I do not even eat more. I counted the cookies.',
-      tired: 'Yes. I could sleep standing in line.', sleep: 'Ten hours, and I still wake up tired. Nobody says that I snore or stop breathing.', beat: 'If anything, it is slow and lazy.', stool: 'Every third day, if I ask nicely. No blood.', throat: 'It does not hurt. But my voice got deeper, and my collar feels tight.',
-      weak: 'No numbness. My thighs cramp at night.', skin: 'No rash. Dry like toast, and my hair comes out in the brush.', joints: 'Stiff muscles in the morning. No swollen joints.', swell: 'My face is puffy when I wake up.', family: 'My mother takes a small pill for something in her neck.', life: 'I used to sing in the shower. Now I just stand there. I forget why I came in.',
-    },
-    exam: {
-      look: 'Wrapped in a scarf. A puffy face, slow movements, a low husky voice.', alert: 'Awake. Knows the name, the place and the date, but every answer takes a moment.', skin: { a: 'Cool, dry and rough. No rash, no bruises.', nopic: 1 }, hands: 'Cool and dry, with brittle nails. The nail beds pink up within two seconds.', eyes: 'Puffy lids. The outer third of the eyebrows is thin. The whites are clear, and the pupils react.',
-      mouth: { a: 'Moist. The tongue is a little large, with tooth marks along the edge. The tonsils are small.', nopic: 1 }, neck: 'The thyroid is enlarged on both sides, firm like rubber, and does not hurt. No swollen glands.', heart: 'Two sounds a beat, slow and even.', bowel: 'A gurgle now and then, fewer than usual.', legs: 'The skin over the shins is a little puffy, and a finger leaves no dent. The calves are soft.',
-      reflex: 'Present and equal. The kick comes, and then the leg sinks back in slow motion. The toes go down.', face: 'The face moves evenly, the eyes follow a finger. The speech is slow but clear.',
-    },
-    test: {
-      thy: { tsh: [28, 62], ft4: [0.3, 0.5], say: 'Thyroid peroxidase (TPO) antibodies: strongly positive.' }, ecg: { say: '12-lead ECG.', pic: 'ecg-brady' }, cbc: { hb: [11.2, 11.8], mcv: [87, 95] }, ck: { ck: [210, 390] },
-    },
-    key: ['ask:weight', 'ask:fever', 'ask:stool|ask:skin|ask:throat', 'exam:neck', 'exam:reflex|exam:look', 'test:thy'], ok: ['test:cbc', 'test:bmp', 'test:ecg', 'test:sugar', 'test:a1c', 'test:lft', 'test:cort', 'test:iron'], skip: {},
-    dxs: [
-      { id: 'depress', yes: ['ask:life', 'ask:tired'], no: ['exam:neck', 'exam:reflex', 'test:thy'], why: 'The loss of joy fits, but a low mood does not slow the pulse or swell the neck. Check the thyroid before you settle on it.' },
-      { id: 'ida', yes: ['ask:tired', 'test:cbc'], no: ['ask:weight', 'test:iron'], why: 'The anemia here is mild and the red cells have a normal size. The iron is normal.' },
-      { id: 'osa', yes: ['ask:sleep', 'ask:weight'], no: ['ask:fever', 'exam:neck'], why: 'Sleepy and heavier fits. Always cold, constipated and a rubbery neck do not.' },
-      { id: 'hf', yes: ['ask:swell', 'ask:weight'], no: ['exam:jvp', 'ask:breath', 'exam:legs'], why: 'Fluid can add pounds, but the neck veins are flat and a finger leaves no dent.' },
-      { id: 'addison', yes: ['ask:tired'], no: ['ask:weight', 'v', 'test:cort'], why: 'That makes people lose weight and drop their pressure. It can travel together with Hashimoto, so if in doubt measure cortisol before you give thyroid hormone.' },
-    ], miss: ['addison'],
-    sev: { q: 'What do TSH and free T4 say together?', of: [{ t: 'The thyroid itself is failing, and clearly so', ok: 1, why: 'TSH high, free T4 low: the brain shouts, the thyroid cannot answer.' }, { t: 'A mild, silent form', why: 'Then free T4 would still be normal.' }, { t: 'The pituitary gland is failing', why: 'Then TSH would be low or not raised, although T4 is low.' }] },
-    next: { q: 'What do you do for {name}?', of: [{ t: 'Start levothyroxine daily, and measure TSH again in 6 to 8 weeks', ok: 1, why: 'It replaces what is missing. TSH takes weeks to settle, so testing earlier misleads.' }, { t: 'Iodine or kelp drops', ok: 0, why: 'Extra iodine can make Hashimoto disease worse.' }, { t: 'An ultrasound of the neck first, and treatment after it', ok: 0, why: 'It helps with lumps that you can feel, or when antibodies are absent. Here the blood has answered, and treatment need not wait for a picture.' }, { t: 'An antidepressant, and see', ok: 0, why: 'The low mood may well lift once the hormone is back.' }] },
-    back: '{name} is back in two scarves, and slower still. The pulse is slow, the skin is dry, the neck is full. Which gland sits there and sets the pace?',
-    best: ['Ask about weight, cold, stool and voice', 'Feel the neck and watch the ankle or knee jerk', 'TSH and free T4', 'Levothyroxine, and TSH again in 6 to 8 weeks'],
-    learn: 'Everything runs slowly: heart, bowel, thoughts, and the way back of a reflex. A high TSH with a low free T4 proves it, and TPO antibodies point to Hashimoto disease. Levothyroxine goes on an empty stomach, about four hours apart from iron and calcium. Start low in older patients and in heart disease. Autoimmune neighbors to remember: celiac disease, type 1 diabetes, pernicious anemia, Addison disease.',
-    point: 'Tired, cold, slow and heavier: one TSH saves many guesses.',
-    src: [{ t: 'Hypothyroidism: Diagnosis and Treatment', by: 'American Family Physician', y: 2021, u: 'https://www.aafp.org/pubs/afp/issues/2021/0515/p605' }, { t: 'Hashimoto\u2019s Disease', by: 'NIDDK', y: 2021, u: 'https://niddk.nih.gov/health-information/endocrine-diseases/hashimotos-disease' }, { t: 'Hashimoto Thyroiditis', by: 'MSD Manual Professional', u: 'https://www.msdmanuals.com/professional/endocrine-and-metabolic-disorders/thyroid-disorders/hashimoto-thyroiditis' }],
-    checked: { y: 2026, by: 2, note: 'Confirmed hormone tests, 6 to 8 weeks, four hour gap. Removed a normal mouth picture beside an abnormal tongue. Softened the ultrasound line.' },
-  });
-
-  D.add({
-    id: 'gravesaf', kind: 'body', sys: 'hormone', level: 2, complaint: 'heart', dx: 'graves', who: { age: [36, 52], sex: 'any' }, triage: 2,
-    open: ['There is a drummer in my chest, and he cannot keep time.', 'Also, is it hot in here? It is always hot in here.'],
-    v: { t: [36.9, 37.2], hr: [120, 138], bp: [[138, 150], [62, 70]], rr: [16, 20], sat: [97, 99] }, num: { days: [2, 5], lb: [11, 18] },
-    ask: {
-      onset: 'The drumming started {days} days ago. But I have been jumpy for months.', course: 'It comes and stays now.', feel: 'Fast, and all out of step. Like a squirrel in a drawer.', where: 'In the chest, and up into the neck.', worse: 'Stairs make it worse. Sitting still does not make it stop.', bad: 'A five. It does not hurt. It is just so rude.', again: 'Little flutters for some weeks. Never like this.',
-      fever: 'No fever. But I sweat, and I sleep with the window open in January.', weight: 'Down {lb} pounds, and I eat for two. I thought it was a miracle.', tired: 'Tired and wide awake at the same time.', sleep: 'Badly. At three in the morning I sort the pantry.', chest: 'No pain. Only the drumming.', breath: 'On the stairs, yes.', beat: 'Yes! Fast, and it skips.', stool: 'Soft, and three or four times a day. No blood.', thirst: 'More than usual, because of all the sweating.',
-      eyes: 'They feel sandy and they water. People ask why I am staring. I am not staring.', weak: 'My thighs give up on the stairs, and my paws tremble. No numbness.', throat: 'It does not hurt. My collar has become tight.', skin: 'No rash. Just damp.', swell: 'Only my neck, perhaps.',
-      family: 'My sister has something with her thyroid.', habits: 'Half a pack a day. No alcohol, and nothing else.', cycle: 'I am quite sure that no baby is on the way.', life: 'I start five things and finish none. I cried about a spoon.', meds: 'None. No diet pills either.',
-    },
-    exam: {
-      look: 'Thin and restless, in a T-shirt, with a wide-eyed look. Not in distress.', skin: { a: 'Warm, soft and damp. No rash, no bruises.', nopic: 1 }, hands: 'Warm and damp. When the paws are held out, a sheet of paper on them flutters.', eyes: 'White shows above the iris. When the eyes look down, the lids follow late. Both eyes stand forward a little and are slightly red. The pupils react.',
-      neck: 'The thyroid is enlarged evenly on both sides, soft and smooth, and does not hurt. Through the stethoscope it whooshes softly. No swollen glands.', heart: { a: 'Fast. No extra sounds.', snd: 'heart-irreg' }, pulses: 'Strong in all four paws, but no two beats are the same.', power: 'Cannot get up from a squat without using the arms. Otherwise strong.', reflex: 'Very brisk everywhere. The toes go down.', face: 'The face moves evenly, the eyes move fully in all directions, the speech is quick and clear.',
-    },
-    test: {
-      ecg: { say: '12-lead ECG. The rate is fast.', pic: 'ecg-af' }, thy: { tsh: [0, 0], ft4: [4.2, 6.5], say: 'TSH is too low for the machine to measure. TSH receptor antibodies: positive.', rows: [['Free T3', [9, 15], 'pg/mL', 2.3, 4.2, 1]] }, lft: { alt: [44, 60], alp: [130, 160] }, bnp: { bnp: [130, 240] },
-      echo: { say: 'The left atrium is slightly large. The left ventricle pumps strongly. The valves are fine. No clot is seen in this view. The rhythm is uneven.' },
-    },
-    key: ['ask:weight', 'ask:fever|ask:sleep', 'exam:eyes', 'exam:neck', 'exam:heart|exam:pulses', 'test:ecg', 'test:thy'], ok: ['test:cbc', 'test:bmp', 'test:lft', 'test:trop', 'test:echo', 'test:preg', 'test:cxr', 'test:bnp', 'test:coag'], skip: { 'test:cta': 'Nothing here points to a clot, and the iodine in the contrast disturbs thyroid tests and treatment.' },
-    now: { good: ['monitor'], bad: { epi: 'This heart is already racing. Epinephrine would whip it on.' } },
-    dxs: [
-      { id: 'panic', yes: ['ask:sleep', 'ask:life', 'ask:beat'], no: ['test:ecg', 'exam:neck', 'ask:weight'], why: 'Nerves can make a heart race, but evenly. They do not swell the neck, and they do not take the P waves away.' },
-      { id: 'thyroiditis', yes: ['test:thy'], no: ['exam:eyes', 'ask:onset'], why: 'It spills stored hormone, usually for weeks, not many months. It gives no receptor antibodies and no eyes that stand forward.' },
-      { id: 'toxnod', yes: ['test:thy'], no: ['exam:neck', 'exam:eyes'], why: 'One lump or several would be felt in the neck. Here the whole gland is smooth and large.' },
-      { id: 'storm', yes: ['v', 'test:thy'], no: ['ask:fever', 'exam:alert'], why: 'The emergency form, with high fever and confusion. Always ask yourself if you are looking at it. Here the mind is clear and there is no fever.' },
-      { id: 'afib', yes: ['test:ecg'], no: ['test:thy', 'ask:weight'], why: 'True as far as it goes, but every new atrial fibrillation needs a TSH, because the thyroid can be behind it.' },
-      { id: 'pheo', yes: ['ask:fever', 'ask:beat'], no: ['exam:neck', 'ask:head', 'test:thy'], why: 'It comes in attacks, with headache and high pressure. This has been there all day, for months.' },
-    ], miss: ['storm'],
-    sev: { q: 'How sick is {name} right now?', of: [{ t: 'Clearly overactive and with a new rhythm problem, but stable', ok: 1, why: 'Pressure, oxygen and mind are fine. It needs treatment today, not the intensive care unit.' }, { t: 'Thyroid storm', why: 'That would bring fever, confusion or a failing circulation.' }, { t: 'Only a mild, silent form', why: 'Free T4 and T3 are high, and the heart has lost its rhythm.' }] },
-    next: { q: 'What is the best plan?', of: [{ t: 'A beta blocker now, methimazole after a blood count and liver tests, and weigh the stroke risk for a blood thinner', ok: 1, why: 'The first slows the heart within hours, the second stops new hormone over weeks. Clots are judged by the usual score.' }, { t: 'Shock the heart back into rhythm this afternoon', ok: 0, why: 'After two days or more a clot may sit in the heart, and a shock can set it free. In a stable patient the rhythm often returns by itself once the thyroid is calm.' }, { t: 'Radioactive iodine tomorrow, and nothing until then', ok: 0, why: 'It works slowly, it can make the eyes worse, and the heart needs help now.' }, { t: 'Something calming, and more sleep', ok: 0, why: 'That treats the wrong thing while the heart keeps racing.' }] },
-    back: '{name} is back, thinner, and the drummer never stopped. Eating more, weighing less, and always hot: what turns up the whole engine? Look at the eyes and the neck.',
-    best: ['Feel the pulse: no pattern', 'Look at the eyes and feel the neck', 'ECG and TSH with free T4', 'Beta blocker, methimazole, think about stroke risk'],
-    learn: 'A low TSH with high free T4 or T3 means too much hormone. A smooth goiter with eyes that stand forward, or receptor antibodies, means Graves disease. About one in ten patients gets atrial fibrillation. Methimazole is the usual drug; propylthiouracil is for early pregnancy and for thyroid storm. Fever or a sore throat on these drugs means a white cell count at once. Smoking makes the eye disease worse.',
-    point: 'New atrial fibrillation: always check the thyroid.',
-    src: [{ t: 'Hyperthyroidism', by: 'MSD Manual Professional', u: 'https://www.msdmanuals.com/professional/endocrine-and-metabolic-disorders/thyroid-disorders/hyperthyroidism' }, { t: 'Graves Disease', by: 'StatPearls, NCBI Bookshelf', u: 'https://www.ncbi.nlm.nih.gov/books/NBK448195/' }, { t: 'Epidemiology, prognosis, and challenges in the management of hyperthyroidism-related atrial fibrillation', by: 'European Thyroid Journal', y: 2024, u: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11046323' }, { t: 'Hyperthyroidism: Diagnosis and Treatment (summary)', by: 'American Family Physician', y: 2025, u: 'https://www.aafp.org/afp/2025/0800/hyperthyroidism' }, { t: '2023 ACC/AHA/ACCP/HRS Guideline for Atrial Fibrillation: preventing clots at cardioversion', by: 'ACC and AHA', y: 2023, u: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11095842/table/T68' }],
-    checked: { y: 2026, by: 2, note: 'Confirmed drugs, 5 to 15 percent with atrial fibrillation, thyroid test. Added the clot risk of a shock after two days, with the 2023 guideline.' },
-  });
-
-  D.add({
-    id: 'b12nerve', kind: 'body', sys: 'blood', level: 3, complaint: 'nerves', dx: 'b12def', who: { age: [56, 70], sex: 'any' }, triage: 2,
-    open: ['Somebody put cotton wool under my feet. With pins in it.', 'My neighbor says that is just the sugar. Everybody with sugar has it.'],
-    v: { hr: [70, 84], bp: [[118, 128], [70, 80]] }, num: { yrs: [9, 14], mon: [4, 7] },
-    ask: {
-      onset: 'About {mon} months ago. Toes first, both feet at the same time.', course: 'It climbs. Now it is at the shins, and the fingertips have started.', where: 'Both feet up to the shins, and the tips of my fingers.', feel: 'Like walking on cotton wool. It tingles more than it hurts.', spread: 'Upward, slowly. Both sides are the same.', worse: 'The dark! When I wash my face with closed eyes, I bump into the wall.', bad: 'A three for pain. A seven for buttons.',
-      weak: 'Tingling in feet and fingers. And my legs are stiff on the stairs.', dizzy: 'The room does not spin. I just wobble, as if on a boat.', tired: 'A bit more than last year.', weight: 'No change. I eat everything: eggs, fish, cheese, whatever holds still.', life: 'I quit the choir. Nothing is much fun, I snap at everybody, and I lose words and keys.', throat: 'It does not hurt to swallow. My tongue is sore, though.',
-      past: 'Sugar for {yrs} years, always well behaved. Heartburn. No operations.', meds: 'Metformin for the sugar and an acid blocker for the heartburn. Both for {yrs} years.', habits: 'I do not smoke. A glass of wine at New Year. No laughing gas, no other funny business.', sleep: 'So-so. My feet buzz.',
-    },
-    exam: {
-      look: 'A good color. Walks in with wide, careful steps, and one paw on the wall.', alert: 'Awake. Knows the name, the place and the date. Gets lost twice while counting backward.', mouth: { a: 'Moist and sore. The tonsils are small.', pic: 'throat-tongue' }, hands: 'Warm, a good color. Buttons are hard work.', power: 'The arms are strong. Lifting the thighs is slightly weak on both sides, and the legs feel stiff.',
-      touch: 'The vibrating fork is not felt at the toes or ankles. With closed eyes, {name} cannot tell if a toe is bent up or down. Light touch is dull up to the shins.', reflex: 'Very brisk at both knees, missing at both ankles. Both big toes go up.', gait: 'Wide steps, eyes on the floor. With feet together and eyes closed, {name} sways and has to be caught.',
-    },
-    test: {
-      vits: { b12: [125, 172], rows: [['Methylmalonic acid', [900, 1800], 'nmol/L', 70, 270, 0]] }, cbc: { mcv: [98, 100] }, smear: { say: 'Under the microscope. Only a few cells look like this.', pic: 'smear-macro' }, malaria: { say: 'No parasites seen. A few cells look like this. Rapid antigen test negative.', pic: 'smear-macro' }, a1c: { a1c: [6.2, 6.6] }, bmp: { glu: [114, 134], bun: [11, 17] }, sugar: { glu: [112, 136] },
-      mrs: { say: 'A long, thin, bright stripe at the back of the cord in the neck, the same on both sides. Nothing presses on the cord.' }, nerve: { say: 'The signals in both legs are somewhat small and slow, on both sides alike.' }, marrow: { say: 'Large young red cells whose nuclei have fallen behind in growing up.' },
-    },
-    key: ['ask:meds', 'ask:worse', 'exam:touch', 'exam:reflex', 'exam:gait', 'exam:mouth', 'test:vits'], ok: ['test:cbc', 'test:smear', 'test:a1c', 'test:sugar', 'test:bmp', 'test:thy', 'test:mrs', 'test:hiv', 'test:lft'], skip: { 'test:marrow': 'The blood level and the methylmalonic acid answer it without a needle.' },
-    dxs: [
-      { id: 'diabneur', yes: ['ask:past', 'ask:where', 'ask:feel'], no: ['exam:reflex', 'test:a1c', 'exam:mouth'], why: 'The tempting answer. But damaged nerves make reflexes weaker. Brisk knees and rising toes come from the cord, not from the feet.' },
-      { id: 'cordcomp', yes: ['exam:reflex', 'exam:gait', 'exam:hands'], no: ['test:mrs', 'exam:mouth'], why: 'It also gives stiff legs, clumsy paws and rising toes, and it needs a surgeon. The MRI has to show that nothing presses.' },
-      { id: 'depress', yes: ['ask:life'], no: ['exam:touch', 'exam:reflex'], why: 'The low mood is real, but sadness does not switch off a vibrating fork. A lack of B12 can cause both.' },
-      { id: 'gbs', yes: ['ask:spread'], no: ['ask:onset', 'exam:reflex'], why: 'It climbs within days, not months, and the reflexes fade away everywhere.' },
-      { id: 'ms', yes: ['exam:reflex', 'exam:touch'], no: ['ask:onset', 'test:mrs', 'test:vits'], why: 'It usually starts younger, in attacks and in patches. Here everything is the same on both sides.' },
-      { id: 'copperdef', yes: ['exam:gait', 'test:mrs'], no: ['ask:past', 'test:vits'], why: 'A close twin of this picture, mostly after stomach surgery or with too much zinc. Think of it if B12 is fine or does not help.' },
-    ], miss: ['cordcomp'],
-    sev: { q: 'Where is the damage?', of: [{ t: 'In the back and side columns of the cord, and in the nerves', ok: 1, why: 'Lost vibration and position sense: back columns. Stiff legs and rising toes: side columns. Missing ankle jerks: nerves.' }, { t: 'Only in the small nerves of the feet', why: 'Then the knees would not be brisk and the toes would not rise.' }, { t: 'In the muscles', why: 'Muscles do not feel vibration.' }] },
-    next: { q: 'What do you do now?', of: [{ t: 'Start vitamin B12 injections today, and then look for the reason', ok: 1, why: 'The longer nerves go without it, the less comes back. Metformin, acid blockers and autoimmune gastritis are the first suspects.' }, { t: 'Folic acid', ok: 0, why: 'It can repair the blood count while the nerve damage goes on.' }, { t: 'Something for nerve pain, and stricter sugar control', ok: 0, why: 'The sugar is fine. This would cost {name} precious time.' }, { t: 'A multivitamin, and a check-up in half a year', ok: 0, why: 'After months, nerve damage can become permanent.' }] },
-    back: '{name} is back, with a cane and a bruise from a dark hallway. The knees are brisk and the toes go up. Can a problem in the feet alone do that? Look at the list of medicines.',
-    best: ['Read the medicine list', 'Vibrating fork, toe position, reflexes, eyes closed', 'B12 with methylmalonic acid, even though there is no anemia', 'Injections at once, then the cause'],
-    learn: 'A lack of B12 can harm the cord and the mind long before the blood count changes, so a normal hemoglobin rules out nothing. Below about 200 pg/mL is low. From there to about 350 is a grey zone, and there a high methylmalonic acid settles it, as long as the kidneys work well. After laughing gas the level can look normal, so go by methylmalonic acid or homocysteine. With nerve signs, start injections without waiting.',
-    point: 'Numb feet with brisk knees: think of the cord, and check B12 even without anemia.',
-    src: [{ t: 'Vitamin B12 Deficiency', by: 'MSD Manual Professional', u: 'https://www.msdmanuals.com/professional/nutritional-disorders/vitamin-deficiency%2C-dependency%2C-and-toxicity/vitamin-b12-deficiency' }, { t: 'Vitamin B12 deficiency in over 16s: diagnosis and management (NG239), recommendations', by: 'NICE', u: 'https://nice.org.uk/guidance/ng239/chapter/recommendations' }, { t: 'Subacute Combined Degeneration of the Spinal Cord (archived chapter)', by: 'StatPearls, NCBI Bookshelf', y: 2024, u: 'https://www.ncbi.nlm.nih.gov/books/NBK559316/' }],
-    checked: { y: 2026, by: 2, note: 'Confirmed limits with a 2025 review, and injections with nerve signs. Added the kidney caveat for methylmalonic acid. Malaria slide matches.' },
   });
 
   D.add({
@@ -232,79 +118,6 @@
     point: 'Back pain with anemia, high calcium or tired kidneys is not a back problem.',
     src: [{ t: 'Multiple Myeloma', by: 'MSD Manual Professional', u: 'https://www.msdmanuals.com/professional/hematology-and-oncology/plasma-cell-disorders/multiple-myeloma' }, { t: 'Myeloma: diagnosis and management (NG35), recommendations', by: 'NICE', u: 'https://www.nice.org.uk/guidance/ng35/chapter/recommendations' }, { t: 'Myeloma-Related Kidney Disease', by: 'MSD Manual Professional', u: 'https://www.msdmanuals.com/professional/nephrology/tubulointerstitial-diseases/myeloma-related-kidney-disease' }, { t: 'Multiple Myeloma: Diagnosis and Treatment', by: 'American Family Physician', y: 2017, u: 'https://www.aafp.org/pubs/afp/issues/2017/0315/p373.html' }, { t: 'Multiple Myeloma: Diagnosis and Treatment (summary)', by: 'American Family Physician', y: 2026, u: 'https://www.aafp.org/afp/2026/0300/multiple-myeloma' }],
     checked: { y: 2026, by: 2, note: 'Confirmed CRAB, light chains, kidney care, and the bone drug for weak kidneys. Malaria slide now shows the same red cells as the smear.' },
-  });
-
-  D.add({
-    id: 'lowsodium', kind: 'body', sys: 'hormone', level: 4, complaint: 'nerves', dx: 'siadh', who: { age: [62, 74], sex: 'any' }, triage: 1,
-    open: ['My head is full of porridge. I put my glasses in the fridge.', 'And my tummy is off. It is that bug, half the street has it.'],
-    v: { hr: [72, 84], bp: [[122, 134], [72, 80]], rr: [14, 18], sat: [95, 96] }, num: { wk: [2, 3], lb: [10, 15] },
-    ask: {
-      onset: 'I have been queasy for {wk} weeks. The porridge came... on Tuesday? Or was that last week?', course: 'It gets a bit foggier every day.', where: 'Everywhere above the collar.', feel: 'As if somebody turned the lights down.', bad: 'I forgot the question.', weight: 'Down {lb} pounds since the summer. I am not hungry.', tired: 'Yes. I fall asleep over the soup.', sleep: 'A lot, and at odd times.',
-      sick: 'Queasy all day. I threw up once yesterday.', stool: 'Quite normal, now that you ask. The neighbors have it running.', wee: 'As usual. A bit darker, maybe.', thirst: 'I am not very thirsty. About six cups of tea and soup a day, like always.', head: 'A dull ache all over, not sudden.', weak: 'No numbness. My calves cramp.', dizzy: 'Unsteady. I tripped over the rug, but I did not hit my head.', faint: 'No, and no fits either.',
-      cough: 'My old smoker\u2019s cough. It has changed since the summer, and once there was a pink streak.', breath: 'On the stairs, for years.', past: 'Bronchitis every winter. Otherwise nothing.', habits: 'A pack a day for forty-five years. No alcohol.', meds: 'None. I do not trust pills. No water pills either.', around: 'The whole street has a stomach bug.', life: 'I live alone. I left the stove on this morning. That is not like me.',
-    },
-    exam: {
-      look: 'Thin and tired, with a cardigan buttoned one hole off. Slow to answer.', alert: 'Awake but slow. Knows the name and the place, but not the day. Loses the thread when counting backward.', skin: 'Warm. It springs back at once when pinched. No rash, no bruises.', hands: 'Warm, with yellow stains on two claws. The nail beds pink up within two seconds.', neck: 'One hard, painless gland above the right collarbone, the size of a hazelnut. The thyroid is not enlarged.',
-      gait: 'Slow and a little unsteady, but not to one side.', face: 'The face moves evenly, the eyes follow a finger. The speech is slow but clear.',
-    },
-    test: {
-      bmp: { na: [115, 118], cl: [81, 83], hco3: [23, 25], k: [3.8, 4.3], bun: [6, 8], cr: [0.7, 0.8], glu: [92, 108] }, osm: { posm: [239, 244], uosm: [430, 560], una: [56, 84] }, gas: { po2: [80, 85] }, urate: { urate: [1.8, 2.3] }, cort: { cort: [18, 23], acth: [20, 45] }, cxr: { say: 'Chest, from the front.', pic: 'cxr-wide' }, cta: { say: 'No clot. A lump beside the right main airway, and large lymph nodes in the middle of the chest.' },
-    },
-    key: ['ask:cough', 'ask:habits', 'ask:meds', 'ask:stool', 'exam:alert', 'exam:mouth|exam:skin|exam:jvp|exam:legs|exam:stand', 'test:bmp', 'test:osm'], ok: ['test:cxr', 'test:sugar', 'test:cth', 'test:cort', 'test:thy', 'test:cbc', 'test:lft', 'test:urate', 'test:cta', 'test:ecg', 'test:mrh', 'test:dip'], skip: { 'test:lp': 'No fever, a neck that bends, and the sodium explains the fog.' },
-    now: { good: ['monitor'], bad: { fluids: 'Ordinary saline does not mend this kind of low sodium, because these kidneys hold on to the water. {name} is not dry.' } },
-    dxs: [
-      { id: 'gastroent', yes: ['ask:sick', 'ask:around'], no: ['ask:stool', 'exam:skin', 'test:osm'], why: 'The street has it, {name} does not: normal stools, moist mouth. Losing fluid would also make the urine sodium low.' },
-      { id: 'dementia', yes: ['ask:life', 'exam:alert'], no: ['ask:onset', 'test:bmp'], why: 'Dementia takes years. A mind that fogs within days or weeks has a cause that you must find.' },
-      { id: 'stroke', yes: ['exam:alert'], no: ['exam:face', 'exam:power', 'test:cth'], why: 'It strikes suddenly and usually on one side. Here face, strength and head CT are fine.' },
-      { id: 'addison', yes: ['ask:sick', 'ask:weight', 'test:bmp'], no: ['test:cort', 'exam:stand', 'exam:skin'], why: 'It lowers sodium too, and must be excluded before you may say SIADH. Cortisol, potassium and pressure are normal.' },
-      { id: 'hypothy', yes: ['ask:tired'], no: ['test:thy'], why: 'The second thing to exclude in every low sodium without a clear reason. The TSH is normal.' },
-      { id: 'polydip', yes: ['test:bmp'], no: ['ask:thirst', 'test:osm'], why: 'Then the kidneys would pour out very thin urine. This urine is concentrated.' },
-    ], miss: ['addison', 'stroke'],
-    sev: { q: 'What is most likely behind it in {name}?', of: [{ t: 'A tumor in the lung that makes the water-saving hormone', ok: 1, why: 'Forty-five years of smoking, a changed cough with blood, a hard gland, lost pounds and a broad middle shadow: small cell cancer is the classic one.' }, { t: 'A medicine', why: 'A common cause: antidepressants, carbamazepine, opioids. Good that you asked. {name} takes none.' }, { t: 'Too much tea', why: 'Healthy kidneys can get rid of that, with thin urine.' }] },
-    next: { q: 'The sodium is about 116 and {name} is confused. What now?', of: [{ t: 'Hospital: a small, measured amount of strong salt water, sodium checked every few hours, no more than 8 up in 24 hours. Then less water, and look at that chest', ok: 1, why: 'A rise of 4 to 6 is enough to protect the brain. Then go slowly and treat the cause.' }, { t: 'Bring the sodium to normal by tonight', ok: 0, why: 'Dangerous. After weeks of low sodium, a fast rise can destroy the brain\u2019s wiring for good.' }, { t: 'Rest at home, and plenty of water for the stomach bug', ok: 0, why: 'More water makes the sodium fall further. Seizures may come next.' }, { t: 'Several bags of ordinary saline', ok: 0, why: 'It works when somebody is dry. In SIADH it does not correct the sodium.' }] },
-    back: '{name} is back, and the neighbor says there were shoes in the oven. The stomach was never the problem. The blood is thin and the urine is not. Who is telling these kidneys to keep water?',
-    best: ['A foggy mind that is new: salts and sugar first', 'Look for dryness and swelling, and find neither', 'Osmolality of blood and urine, then cortisol and TSH', 'Correct slowly, and image the chest'],
-    learn: 'Low sodium with thin blood, urine over 100 mOsm/kg, urine sodium over 30, no dryness and no swelling is SIADH, once adrenal glands, thyroid and kidneys are cleared. Then find the reason: medicines, lungs, brain, cancer. Confusion or seizures need strong saline, a rise of 4 to 6 at first. Experts still argue about the speed after that, but 8 in 24 hours is the careful limit, above all in someone thin and poorly fed. Too fast can bring osmotic demyelination: days later the patient cannot speak, swallow or move.',
-    point: 'New confusion: check the sodium. Low sodium: raise it slowly, and find out why.',
-    src: [{ t: 'Diagnosis and Management of Sodium Disorders: Hyponatremia and Hypernatremia', by: 'American Family Physician', y: 2023, u: 'https://www.aafp.org/pubs/afp/issues/2023/1100/sodium-disorders-hyponatremia-hypernatremia.html' }, { t: 'Syndrome of Inappropriate ADH Secretion (SIADH)', by: 'MSD Manual Professional', u: 'https://www.msdmanuals.com/professional/nephrology/electrolyte-disorders/syndrome-of-inappropriate-adh-secretion-siadh' }, { t: 'Hyponatremia', by: 'MSD Manual Professional', u: 'https://www.msdmanuals.com/professional/nephrology/electrolyte-disorders/hyponatremia' }, { t: 'Approach to the Patient: Hyponatremia and the Syndrome of Inappropriate Antidiuresis (SIAD)', by: 'Journal of Clinical Endocrinology and Metabolism', y: 2022, u: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9282351' }],
-    checked: { y: 2026, by: 2, note: 'Confirmed criteria and first rise. The 24 hour limit is now called careful, since recent studies question it. Cortisol now clearly rules out Addison.' },
-  });
-
-  D.add({
-    id: 'addison', kind: 'body', sys: 'hormone', level: 5, complaint: 'belly', dx: 'addison', who: { age: [30, 48], sex: 'any' }, triage: 1,
-    open: ['The stomach bug is back. It has a season ticket.', 'I am so tired that I sat down in the shower. Twice.'],
-    v: { t: [36.2, 36.7], hr: [102, 110], bp: [[88, 97], [54, 61]], rr: [16, 19] }, num: { mon: [4, 7], lb: [14, 21], drop: [24, 34] },
-    ask: {
-      onset: 'On and off for {mon} months. Really bad for three days, since I caught a cold.', course: 'Each round is worse than the last one.', where: 'All over the belly. I cannot point to one spot.', feel: 'Dull and crampy.', worse: 'Lying down helps. Everything helps that is lying down.', bad: 'A five.', again: 'This is the third time. Twice they told me it was a bug.', fever: 'No. I am rather cold.',
-      weight: 'Down {lb} pounds. No appetite, except for salt. I drink the pickle juice. Please do not tell anyone.', tired: 'Completely. By noon I am finished.', sleep: 'All the time, and it does not help.', sick: 'I threw up four times since yesterday.', stool: 'Loose on some days. No blood.', wee: 'Not much today.', thirst: 'I try, but it comes back up.', dizzy: 'Whenever I stand up, the room goes grey.', beat: 'It hammers when I stand up.', faint: 'Nearly, getting out of the bath.', weak: 'Weak all over. No numbness.', joints: 'My muscles and joints ache.',
-      skin: 'No rash. Everybody says what a lovely tan. I have not left the house in weeks.', life: 'I stopped everything. My friends think I am depressed. I cry about cheese.', past: 'My thyroid is slow. They found that in the spring.', meds: 'A thyroid pill, for two months. I feel worse since I take it, to be honest. Never any steroids.', family: 'My aunt has type 1 diabetes.', around: 'Nobody else is throwing up. Only me, every time.', travel: 'No. I have been indoors.',
-    },
-    exam: {
-      look: 'Thin and worn out, lies down right away. Tanned, like after two weeks at sea.', alert: 'Awake but listless. Knows the name, the place and the date.', skin: { a: 'Dry and cool. A pinched fold stays up for a moment.', pic: 'skin-tan' }, hands: 'Cool. The lines of the paws are darker than the rest. The nail beds take three seconds to pink up.', mouth: { a: 'Dry. The tonsils are small.', pic: 'throat-dark' }, neck: 'No swollen glands. The thyroid is small and firm.', jvp: 'Flat, even when lying down.',
-      heart: { a: 'Two sounds a beat, fast.', snd: 'heart-fast' }, belly: 'Soft. A little sore everywhere, worst nowhere.', pulses: 'Equal in all four paws, but thin.', power: 'Everything works on both sides, but {name} gives up quickly.', gait: 'Slow. Has to stop and hold the table after getting up.', stand: 'The upper number falls by {drop} on standing, and the room goes grey. {name} has to lie down again.',
-    },
-    test: {
-      bmp: { na: [126, 128], k: [5.7, 6.1], cl: [98, 99], hco3: [18, 19], bun: [28, 36], cr: [1.4, 1.6], glu: [58, 66] }, sugar: { glu: [58, 66] }, cort: { cort: [1, 2], acth: [420, 880] }, cbc: { wbc: [4.6, 6], neut: [36, 40], lymph: [47, 51], eos: [7, 9] }, thy: { tsh: [5, 7.5] }, gas: { ph: [7.35, 7.36], pco2: [33, 34], ghco3: [18, 19] }, ketone: { ket: [0.6, 1.1] }, dip: { say: 'Ketones: a trace. No blood, protein, glucose, nitrite or leukocyte esterase.' },
-      osm: { posm: [268, 273], uosm: [390, 480], una: [46, 68] }, ecg: { say: '12-lead ECG.', pic: 'ecg-tachy' }, ctb: { say: 'Both adrenal glands are thin and small. Bowel, appendix, liver and kidneys look normal.' },
-    },
-    key: ['ask:weight', 'ask:skin|exam:skin', 'ask:course|ask:again', 'exam:mouth|exam:hands', 'exam:stand|exam:look', 'test:bmp', 'test:cort'], ok: ['test:sugar', 'test:cbc', 'test:gas', 'test:ecg', 'test:lft', 'test:lipase', 'test:crp', 'test:cult', 'test:thy', 'test:preg', 'test:dip', 'test:cxr', 'test:ketone', 'test:osm', 'test:virus'], skip: { 'test:scope': 'Too risky with this pressure, and the salts have already spoken.' },
-    now: { good: ['fluids', 'steroid'], bad: { insulin: 'It would bring the potassium down, but the sugar is already low. That could be fatal.', bpdown: 'The pressure is already too low.', diuretic: '{name} has lost far too much salt and water already.' } },
-    late: { at: 90, say: 'Without fluid and hydrocortisone the pressure gave way.', v: { hr: [122, 132], bp: [[72, 80], [40, 46]] } },
-    dxs: [
-      { id: 'gastroent', yes: ['ask:sick', 'ask:stool'], no: ['ask:again', 'ask:around', 'test:bmp', 'exam:skin'], why: 'Third time, and nobody else ill. Vomiting and diarrhea tend to lower potassium. Here it is high.' },
-      { id: 'depress', yes: ['ask:life', 'ask:tired', 'ask:sleep'], no: ['v', 'exam:stand', 'test:bmp'], why: 'Tired, thin and tearful fits, but a low mood does not drop the pressure on standing or make anyone drink pickle juice.' },
-      { id: 'hypothy', yes: ['ask:past', 'test:thy'], no: ['ask:weight', 'v', 'test:cort'], why: 'It is there, but it is a neighbor, not the culprit. A slow thyroid adds pounds and slows the heart.' },
-      { id: 'celiac', yes: ['ask:stool', 'ask:weight', 'ask:past'], no: ['exam:skin', 'test:bmp', 'test:cort'], why: 'It likes the same company of autoimmune diseases, but it does not darken the gums or raise potassium.' },
-      { id: 'sepsis', yes: ['v', 'exam:hands'], no: ['ask:fever', 'test:crp', 'test:cult'], why: 'Always think of it when the pressure is low. An infection can also be the spark for this illness, so look for one.' },
-    ], miss: ['sepsis'],
-    sev: { q: 'Where is the fault?', of: [{ t: 'In the adrenal glands themselves', ok: 1, why: 'ACTH is very high: the pituitary shouts and nobody answers. High ACTH darkens the skin, and the missing aldosterone lets potassium rise.' }, { t: 'In the pituitary gland', why: 'Then ACTH would be low or normal, the skin pale and the potassium normal.' }, { t: 'In steroid tablets that were stopped', why: 'The most common cause of all, so always ask. {name} never took any, and ACTH would not be high.' }] },
-    next: { q: 'What do you do?', of: [{ t: 'Draw cortisol and ACTH, then hydrocortisone, saline and sugar through the vein at once, without waiting for the results', ok: 1, why: 'This is the start of an adrenal crisis. Treating too early does little harm. Treating too late can kill.' }, { t: 'Wait for the full stimulation test, then decide', ok: 0, why: 'That test can be done later, when {name} is safe.' }, { t: 'A higher dose of the thyroid pill', ok: 0, why: 'Thyroid hormone uses up cortisol faster. It would make things worse.' }, { t: 'Something against nausea, and home', ok: 0, why: 'That happened twice already. The pressure may not allow a fourth visit.' }] },
-    back: '{name} is back on a stretcher, tanned and freezing. Line them up: salt hunger, a tan without sun, sodium low, potassium high. Which small gland sits on top of the kidneys?',
-    best: ['Notice the tan of someone who stays indoors, and the pickle juice', 'Pressure lying and standing, gums and paw creases', 'Salts and sugar, then cortisol and ACTH', 'Hydrocortisone and saline before the results'],
-    learn: 'Tired, thin, queasy, dizzy on standing and hungry for salt: add dark creases and gums, low sodium and high potassium, and the adrenal glands are failing. Low cortisol with high ACTH proves it. Hydrocortisone and fludrocortisone are then for life. Every patient must know: never stop them, take more in illness, and inject when vomiting. In autoimmune families it travels with thyroid disease and type 1 diabetes.',
-    point: 'Shock or vomiting with low sodium and high potassium: hydrocortisone first, proof later.',
-    src: [{ t: 'Primary Adrenal Insufficiency (Addison Disease)', by: 'MSD Manual Professional', u: 'https://www.msdmanuals.com/professional/endocrine-and-metabolic-disorders/adrenal-disorders/addison-disease' }, { t: 'Diagnosis and Treatment of Primary Adrenal Insufficiency: An Endocrine Society Clinical Practice Guideline', by: 'Endocrine Society', y: 2016, u: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4880116' }, { t: 'Symptoms and Causes of Adrenal Insufficiency and Addison\u2019s Disease', by: 'NIDDK', y: 2018, u: 'https://www.niddk.nih.gov/health-information/endocrine-diseases/adrenal-insufficiency-addisons-disease/symptoms-causes' }],
-    checked: { y: 2026, by: 2, note: 'Confirmed cortisol and ACTH limits, treating before results, and thyroid pills making it worse. No medical change needed.' },
   });
 
   D.add({

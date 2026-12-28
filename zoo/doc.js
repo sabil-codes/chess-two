@@ -3,17 +3,22 @@
 // (the numbers, the patient) and a list of moves; `replay` gives the same visit from the same list, so the page plays it by itself and the
 // server plays it again at the end, grades it and decides the hearts.
 //   D.add(case)  D.dx({id: name})  D.bank(kind, {ask, exam, test})  D.kind(id, {...})      what the case files call
-//   D.start(id, seed, who?)  D.move(run, [what, ...])  D.replay(id, seed, who, log)       a visit
-//   D.see(run, 'ask:onset')   what that finding is, with this visit's numbers   D.grade(run)   the marks, once it is done
+//   D.start(id, seed, who?, e?)  D.move(run, [what, ...])  D.replay(id, seed, who, log, e)      a visit (e: 2 since the patients differ; an older visit has none and gets the plain case)
+//   D.see(run, 'ask:onset', n?)   what that finding is, with this visit's numbers, as it was the n-th time she looked (left out: the last time)
+//   D.vitals(run)  D.state(run)   how the patient is now   D.odds(run)   what each finding did to each candidate   D.grade(run)   the marks, once it is done
 //   (all cases at once: doc-all.js)
 //   D.act(s, a, at, k)        the zoo's actions, type 'doc'     D.upgrade(s)     s.doc in an old save
-// MOVES  ['tri', 1..3]  ['ask', id]  ['exam', id]  ['test', [ids]]  ['read', finding, choice]  ['now', id]  ['ddx', [ids]]  ['dx', id]
-//        ['sev', i]  ['next', i]  ['x', id, value] (a step another kind of case brings along)
-// PHASES door (how urgent?) -> room (ask, examine, test, think) -> sev -> next -> done. A wrong diagnosis: the patient comes back once.
-// Nobody is ever lost here: a wrong or a late answer costs time and marks, and the medicine on an animal's card always works as well.
-// CASES  id, kind ('body'), sys, level 1..5, complaint, dx, who {age: [lo, hi], sex}, triage 1..3, open [lines], v {t, hr, bp, rr, sat},
-//        num {name: [lo, hi, decimals]}, ask / exam / test {id: finding}, key [findings], ok [tests], skip {test: why}, now {good, bad},
-//        late {at, say, v, stop: what holds it off, else all of now.good}, dxs [{id, yes, no, why}], sev {q, of}, next {q, of}, back, best, learn, point, src
+// MOVES  ['tri', 1..3]  ['ask', id]  ['exam', id]  ['asks', [ids]]  ['test', [ids]]  ['wait', minutes, or 0 for the next result]  ['read', finding, choice]
+//        ['now', id]  ['ddx', [ids]]  ['dx', id]  ['sev', i]  ['next', i]  ['follow', i]  ['x', id, value] (a step another kind of case brings along)
+//        ask, exam and test may come again: after some minutes the answer can have changed.
+// PHASES door (how urgent?) -> room (ask, examine, test, treat, think) -> sev -> next (what to do; the answer shows) -> follow -> done. After a wrong
+//        diagnosis the patient comes back once. Nobody is ever lost here: a wrong or a late answer costs time and marks, and the medicine on an animal's card always works as well.
+// TIME   Everything takes minutes. Tests are sent off and come back when they are due; she can go on meanwhile. run.w (0..1) is how far the illness has got
+//        ahead of her: it grows to 1 at late.at while late.stop is not done, and shrinks once it is. run.b (0..1) is how far the patient has recovered.
+//        Vital signs, answers, looks and tests follow both, and what she gave (tx). All of it is worked out from the moves alone.
+// CASES  the shape of a case is told in CASES.md of the job and checked by D.wrong: id, kind ('body'), sys, level 1..5, complaint, dx, who, triage, open, v, num,
+//        ask / exam / test, key, ok, skip, now {good, bad}, late {at, say, v, stop, mend, ask, exam, test}, tx {act: {min, say, v, raw, ask, exam, test}},
+//        turn [{at, ask, exam, test}], dxs, miss, prior, lean, sev, next, follow, back, best, learn, point, src, vary [whole patients], mix [histories]
 (function (root, make){ if (typeof module === 'object' && module.exports) module.exports = make(); else root.ZooDoc = make(); })(typeof self === 'undefined' ? this : self, function (){
   'use strict';
   const MIN = 6e4, DAY = 864e5;
@@ -38,6 +43,10 @@
   // what a healthy one usually shows, where the range of the laboratory is wider than that
   const TYP = { na: [137, 140], hco3: [24, 27], iron: [75, 130], tibc: [270, 350], a1c: [4.9, 5.5], cort: [12, 20], uosm: [300, 800], una: [40, 110], fev: [76, 84] };
   const VITAL = { t: ['Temperature', '°C', 36.1, 37.2, 1], hr: ['Heart rate', '/min', 60, 100, 0], sys: ['Blood pressure', 'mm Hg', 90, 129, 0], dia: ['', '', 60, 84, 0], rr: ['Breaths', '/min', 12, 20, 0], sat: ['Oxygen', '% in air', 95, 100, 0] };
+
+  // children's hearts and breaths are faster: [age below, {vital: [low, high]}] (awake; the PALS tables)
+  const YOUNG = [[3, { hr: [98, 140], rr: [22, 37], sys: [86, 106], dia: [42, 63] }], [6, { hr: [80, 120], rr: [20, 28], sys: [89, 112], dia: [46, 72] }], [12, { hr: [75, 118], rr: [18, 25], sys: [97, 120], dia: [57, 80] }]];
+  const vitalOf = (k, age) => { const y = YOUNG.find(q => age < q[0]); return y && y[1][k] || [VITAL[k][2], VITAL[k][3]]; };
 
   // ---------- the banks: the same questions, looks and tests stand open in every case, so the list never gives anything away ----------
   // ask: [group, question, what somebody without that trouble says, minutes]. exam: [group, name, normal finding, minutes, {pic}].
@@ -75,6 +84,12 @@
   // what can be done before anything is certain. In every case the whole list is there
   const NOW = {
     oxygen: 'Give oxygen', fluids: 'Start IV fluids', sugar: 'Give sugar', epi: 'Give epinephrine', nebs: 'Give an inhaled bronchodilator', steroid: 'Give a steroid', aspirin: 'Give aspirin', antibiotic: 'Start antibiotics, cultures first if quick', thinner: 'Start a blood thinner', needle: 'Decompress the chest with a needle', blood: 'Order blood for transfusion', insulin: 'Start insulin', bpdown: 'Lower the blood pressure', pain: 'Treat the pain', isolate: 'Put on masks and isolate', surgeon: 'Call the surgeon', heartteam: 'Call the heart team', stroke: 'Call the stroke team', monitor: 'Put on a heart monitor', breathing: 'Call for help with the breathing', stop: 'Stop a medicine', diuretic: 'Give a diuretic',
+    upright: 'Sit the patient up', rate: 'Slow the heart with a medicine', shock: 'Shock the heart back into rhythm', pressor: 'Support the blood pressure with a drip', calcium: 'Give calcium into the vein', potassium: 'Give potassium', thiamine: 'Give thiamine (vitamin B1)', antiviral: 'Start an antiviral', reverse: 'Reverse the blood thinner', antidote: 'Give an antidote', npo: 'Nothing by mouth',
+  };
+  // what an act does to the vital signs when it works: minutes until it shows, changes (never past healthy, unless raw)
+  const EFF = {
+    oxygen: { min: 3, v: { sat: 5 } }, fluids: { min: 30, v: { sys: 12, dia: 5, hr: -10 } }, sugar: { min: 10 }, epi: { min: 5, v: { sys: 18, sat: 3 }, raw: { hr: 6 } }, nebs: { min: 15, v: { sat: 2, rr: -4 }, raw: { hr: 6 } }, steroid: { min: 240 }, aspirin: { min: 30 }, antibiotic: { min: 180, v: { t: -0.6, hr: -8 } }, thinner: { min: 60 }, needle: { min: 2 }, blood: { min: 60, v: { sys: 10, hr: -10 } }, insulin: { min: 60 },
+    bpdown: { min: 15, raw: { sys: -28, dia: -14 } }, pain: { min: 20, v: { hr: -8, rr: -2, sys: -4 } }, isolate: { min: 1 }, surgeon: { min: 15 }, heartteam: { min: 15 }, stroke: { min: 10 }, monitor: { min: 1 }, breathing: { min: 10, v: { sat: 5, rr: -4 } }, stop: { min: 60 }, diuretic: { min: 40, v: { rr: -4, sat: 2 } }, upright: { min: 2, v: { rr: -2, sat: 1 } }, rate: { min: 15 }, shock: { min: 1 }, pressor: { min: 5, v: { sys: 20, dia: 10 } }, calcium: { min: 3 }, potassium: { min: 60 }, thiamine: { min: 60 }, antiviral: { min: 240 }, reverse: { min: 15 }, antidote: { min: 10 }, npo: { min: 1 },
   };
   const COMPLAINTS = { chest: 'Chest pain', breath: 'Short of breath', belly: 'Belly pain', head: 'Headache', nerves: 'Weak, numb or confused', tired: 'Tired all the time', fever: 'Fever', skin: 'Something on the skin', joint: 'A sore joint or limb', heart: 'A racing heart or a faint', water: 'Trouble passing water', throat: 'Sore throat', weight: 'Losing or gaining weight' };
   const SYS = { heart: 'Heart', lungs: 'Lungs', belly: 'Belly', kidney: 'Kidneys and water', nerves: 'Brain and nerves', blood: 'Blood', hormone: 'Hormones', germs: 'Infections', skin: 'Skin and allergy', joints: 'Joints and immune system' };
@@ -100,29 +115,77 @@
     w.age = Math.round(a[0] + (a[1] - a[0]) * r()); w.sex = sx === 'f' || sx === 'm' ? sx : r() < 0.5 ? 'f' : 'm'; w.any = sx !== 'f' && sx !== 'm';
     w.stage = w.age < 13 ? 0 : w.age < 20 ? 1 : 2; w.line = Math.floor(r() * 1e6); return w;
   }
-  function start(id, seed, who){
-    const c = BY[id]; if (!c) return null; const w = patient(c, seed, who), run = { c, seed: String(seed), who: w, t: 0, phase: 'door', tri: 0, got: [], reads: {}, now: [], ddx: [], ever: [], dx: [], sev: -1, next: -1, late: false, x: {}, wait: 0 };
-    run.v = vitals(run, c.v); return run;
+  // ---------- patients differ ----------
+  // `vary` are whole patients of the same illness (another age, another way it shows, milder or worse), `mix` are histories that go with any of them unless they
+  // say `not`. Both lay their own words and numbers over the case; every pair is checked by D.wrong and the tests. null in ask, exam or test: healthy after all.
+  const made = new Map(), LAY = ['ask', 'exam', 'test', 'num', 'v', 'skip', 'lean', 'leanWhy', 'prior', 'tx', 'who'];
+  function lay(c, o){
+    if (!o) return c; const n = Object.assign({}, c); for (const k of Object.keys(o)){
+      if (['id', 'w', 'not', 'only', 'tell', 'keyAdd', 'keyCut', 'okAdd', 'missAdd', 'dxs', 'now', 'late', 'dxsAdd'].includes(k)) continue;
+      if (LAY.includes(k)){ n[k] = Object.assign({}, c[k], o[k]); for (const q of Object.keys(n[k])) if (n[k][q] === null) delete n[k][q]; } else n[k] = o[k];
+    }
+    if (o.now) n.now = { good: o.now.good || (c.now || {}).good || [], bad: Object.assign({}, (c.now || {}).bad, o.now.bad) }; if (n.now) for (const q of Object.keys(n.now.bad || {})) if (n.now.bad[q] === null){ n.now = Object.assign({}, n.now, { bad: Object.assign({}, n.now.bad) }); delete n.now.bad[q]; }
+    if (o.late === null) delete n.late; else if (o.late){ n.late = Object.assign({}, c.late, o.late); for (const q of ['ask', 'exam', 'test']) if (c.late && c.late[q] && o.late[q]) n.late[q] = Object.assign({}, c.late[q], o.late[q]); }
+    if (o.dxs || o.dxsAdd) n.dxs = [...c.dxs.map(d => o.dxs && o.dxs[d.id] ? Object.assign({}, d, o.dxs[d.id]) : d), ...(o.dxsAdd || [])];
+    const cut = new Set(o.keyCut || []); if (o.keyAdd || o.keyCut) n.key = [...n.key.filter(k => !cut.has(k)), ...(o.keyAdd || [])]; if (o.okAdd) n.ok = [...(n.ok || []), ...o.okAdd]; if (o.missAdd) n.miss = [...(n.miss || []), ...o.missAdd]; return n;
   }
-  function vitals(run, v){ v = v || {}; const s = run.seed + (run.late ? ':late' : ''), g = (k, z, d) => inside(s, k, d)(z), bp = v.bp || [[108, 124], [66, 78]]; return { t: g('t', v.t || [36.4, 37.1], 1), hr: g('hr', v.hr || [64, 88], 0), sys: g('sys', bp[0], 0), dia: g('dia', bp[1], 0), rr: g('rr', v.rr || [12, 17], 0), sat: g('sat', v.sat || [97, 99], 0) }; }
+  const fits = (c, v, m) => { const id = v < 0 ? 'base' : c.vary[v].id, q = c.mix && c.mix[m]; return m < 0 || !(q.not || []).includes(id) && (!q.only || q.only.includes(id)); };
+  function resolve(c, v = -1, m = -1){ if (v < 0 && m < 0) return c; const key = c.id + '/' + v + '/' + m; if (!made.has(key)){ const n = lay(lay(c, v < 0 ? null : c.vary[v]), m < 0 ? null : c.mix[m]); n.base = c; n.way = [v, m]; made.set(key, n); } return made.get(key); }
+  // every patient a case can be: [[vary, mix], ...]
+  const ways = c => { const l = []; for (let v = -1; v < (c.vary || []).length; v++) for (let m = -1; m < (c.mix || []).length; m++) if (fits(c, v, m)) l.push([v, m]); return l; };
+  const anySex = c => !(c.who && ['f', 'm'].includes(c.who.sex));
+  function pickWay(c, seed, who){
+    const r = rng(seed + ':way'), own = !!who && !who.sp, V = [-1, ...(c.vary || []).map((_, i) => i)].filter(i => !own || !anySex(c) || anySex(resolve(c, i))), w = V.map(i => i < 0 ? 1 : c.vary[i].w || 1); let q = r() * w.reduce((a, b) => a + b, 0), v = V[0]; for (let i = 0; i < V.length; i++){ q -= w[i]; if (q < 0){ v = V[i]; break; } }
+    const Q = (c.mix || []).map((_, i) => i).filter(i => fits(c, v, i) && (!own || !anySex(c) || anySex(resolve(c, v, i)))), m = r() < 0.55 && Q.length ? Q[Math.floor(r() * Q.length)] : -1; return [v, m];
+  }
+
+  function start(id, seed, who, e, way){
+    const c0 = BY[id]; if (!c0) return null; const c = way || e ? resolve(c0, ...(way || pickWay(c0, seed, who))) : c0, w = patient(c, seed, who);
+    const run = { c, seed: String(seed), who: w, e: e || 0, t: 0, phase: 'door', tri: 0, got: [], seen: {}, out: [], ev: [], reads: {}, now: [], at: {}, ddx: [], ever: [], dx: [], sev: -1, next: -1, nexts: [], fol: -1, w: 0, b: 0, warn: false, late: false, x: {} };
+    run.v = vitals(run); run.v0 = run.v; return run;
+  }
+  const HEALTHY = { t: 36.8, hr: 78, sys: 116, dia: 73, rr: 15, sat: 98 }, wellOf = (k, age) => { const y = age < 12 && k !== 't' && k !== 'sat'; if (!y) return HEALTHY[k]; const z = vitalOf(k, age); return Math.round((z[0] + z[1]) / 2 - (k === 'hr' ? 4 : 0)); };
+  // how far an act has worked by now, 0..1
+  const actOf = (run, a) => Object.assign({}, EFF[a], (run.c.tx || {})[a]), worked = (run, a, t = run.t) => run.at[a] == null || run.at[a] > t ? 0 : Math.min(1, (t - run.at[a]) / Math.max(1, actOf(run, a).min || 1));
+  function vitals(run){
+    const c = run.c, age = run.who.age, V = c.v || {}, W = Object.assign({}, V, (c.late || {}).v), k0 = Math.pow(run.w, 1.4), out = {}, B = (v, q) => v.bp ? v.bp[q === 'sys' ? 0 : 1] : null, young = age < 12;
+    for (const k of ['t', 'hr', 'sys', 'dia', 'rr', 'sat']){
+      const d = VITAL[k][4], pt = k === 'sys' || k === 'dia', own = pt ? B(V, k) : V[k], bad = pt ? B(W, k) : W[k], well = wellOf(k, age), usual = young && k !== 't' && k !== 'sat' ? [well - (k === 'hr' ? 6 : 3), well + (k === 'hr' ? 6 : 3)] : { t: [36.4, 37.1], hr: [64, 88], sys: [108, 124], dia: [66, 78], rr: [12, 17], sat: [97, 99] }[k];
+      const a = inside(run.seed, k, d)(own || usual); let v = a; if (k0 > 0) v += (inside(run.seed + ':late', k, d)(bad || own || usual) - a) * k0;
+      if (run.b) v += (well - v) * 0.85 * run.b * (k === 't' && run.phase === 'room' ? 0.3 : 1); // a fever takes days
+      for (const n of run.now){ const q = actOf(run, n), f = worked(run, n), u = q.v && q.v[k], z = q.raw && q.raw[k]; if (u && f) v = u > 0 ? Math.max(v, Math.min(v + u * f, well)) : Math.min(v, Math.max(v + u * f, well)); if (z) v += z * f; }
+      if (run.t > 0 && k !== 't' && k !== 'sat'){ const j = rng(run.seed + ':j' + k + Math.floor(run.t / 4))() - 0.5; v += j * { hr: 5, sys: 6, dia: 4, rr: 2 }[k]; }
+      out[k] = roundTo(k === 'sat' ? Math.min(100, v) : v, d);
+    }
+    if (out.sys - out.dia < 18) out.dia = out.sys - 18; return out;
+  }
+  // how the patient is, in one word for the face and the body: 'well' 'better' 'ill' 'worse' 'grave'
+  const state = run => run.phase === 'done' ? (run.ok ? 'well' : 'ill') : run.w >= 1 ? 'grave' : run.w >= 0.55 ? 'worse' : run.b >= 0.3 ? 'better' : 'ill';
   const num = (run, k) => { const n = run.c.num && run.c.num[k]; return n ? inside(run.seed, 'n:' + k, n[2] || 0)(n) : null; };
   // {name}, {kind}, {age} and the case's own numbers in a text
   const fill = (run, s) => String(s).replace(/\{(\w+)\}/g, (m, k) => { if (k === 'name') return run.who.name || 'the patient'; if (k === 'kind') return run.who.kind || 'animal'; if (k === 'age') return run.who.age; const n = num(run, k); return n == null ? m : n; });
   // one finding, with this visit's numbers: {id, what, name, text, rows, pic, snd, key, normal}
-  function see(run, id){
+  const snap = run => ({ t: run.t, w: run.w, b: run.b, on: run.now.filter(n => worked(run, n) >= 0.8) }), FIRST = { t: 0, w: 0, b: 0, on: [] };
+  // what the case says about a finding, for a patient in this state: the plain words, then what time, getting worse and treatment change
+  function wordsOf(run, what, k, st){
+    const c = run.c; let o = (c[what] || {})[k]; const put = q => { if (q && q[what] && has(q[what], k)) o = q[what][k]; }; for (const q of c.turn || []) if (st.t >= q.at) put(q); if (st.w >= 0.6) put(c.late); for (const n of st.on) put((c.tx || {})[n]);
+    if (Array.isArray(o)) o = o[Math.floor(rng(run.seed + ':say:' + what + k)() * o.length)]; return o;
+  }
+  const times = (run, id) => run.seen[id] || [];
+  function see(run, id, n){
     const at = id.indexOf(':'), what = id.slice(0, at), k = id.slice(at + 1), b = bankOf(run.c)[what], q = b && b[k]; if (!q) return null;
-    let own = (run.c[what] || {})[k]; if (typeof own === 'string') own = what === 'test' ? { say: own } : { a: own }; const o = own || {}, x = what === 'test' ? q[3] || {} : q[4] || {}, out = { id, what, k, name: q[1], normal: !own, rows: [], pic: has(o, 'pic') ? o.pic : own && (o.a || o.say) && !o.keep ? (x.pic && !o.nopic ? x.pic : null) : x.pic || null, snd: has(o, 'snd') ? o.snd : x.snd || null };
-    if (what !== 'test'){ out.text = fill(run, o.a || q[2]); if (run.who.stage === 0 && !own && KID[k]) out.text = KID[k]; return out; }
+    const L = times(run, id), st = L[n == null ? L.length - 1 : n] || FIRST; let own = wordsOf(run, what, k, st); if (typeof own === 'string') own = what === 'test' ? { say: own } : { a: own }; const o = own || {}, x = what === 'test' ? q[3] || {} : q[4] || {}, out = { id, what, k, at: st.t, name: q[1], normal: !own, rows: [], pic: has(o, 'pic') ? o.pic : own && (o.a || o.say) && !o.keep ? (x.pic && !o.nopic ? x.pic : null) : x.pic || null, snd: has(o, 'snd') ? o.snd : x.snd || null };
+    if (what !== 'test'){ out.text = fill(run, o.a || q[2]); if (what === 'ask' && run.who.stage === 0 && !own && KID[k]) out.text = KID[k]; return out; }
     out.text = fill(run, o.say || (own && !x.pic && o.say == null && x.rows && !x.say ? '' : x.say || ''));
     for (const n of [...new Set([...(x.rows || []), ...Object.keys(o).filter(n => REF[n])])]){ const r = refOf(n, run.who.sex), z = o[n], v = z == null && n === 'posm' ? osmOf(run) : z == null ? inside(run.seed, id + n, r.d)(TYP[n] || [r.lo + (r.hi - r.lo) * 0.18, r.lo + (r.hi - r.lo) * 0.8]) : inside(run.seed, id + n, r.d)(Array.isArray(z) ? z : [z, z]); out.rows.push({ k: n, n: r.n, u: r.u, v, d: r.d, lo: r.lo, hi: r.hi, f: '' }); }
-    fit(run, k, o, out.rows); for (const q of out.rows) q.f = q.lo != null && q.v < q.lo ? 'L' : q.hi != null && q.v > q.hi ? 'H' : '';
+    fit(run, k, o, out.rows, st); for (const q of out.rows) q.f = q.lo != null && q.v < q.lo ? 'L' : q.hi != null && q.v > q.hi ? 'H' : '';
     if (k === 'malaria' && !own && run.c.test && run.c.test.smear && run.c.test.smear.pic) out.pic = run.c.test.smear.pic; // the same blood on another slide
     for (const [n, z, u, lo, hi, d] of o.rows || []){ const v = inside(run.seed, id + n, d)(Array.isArray(z) ? z : [z, z]); out.rows.push({ k: n, n, u: u || '', v, d: d || 0, lo, hi, f: lo != null && v < lo ? 'L' : hi != null && v > hi ? 'H' : '' }); }
     return out;
   }
   // numbers that hang together: what the case itself does not give follows from the others, as it does in a body
-  function fit(run, k, o, rows){
-    const q = {}, free = (...l) => l.every(n => o[n] == null), t = run.c.test || {}; for (const r of rows) q[r.k] = r;
+  function fit(run, k, o, rows, st){
+    const q = {}, free = (...l) => l.every(n => o[n] == null), t = { bmp: wordsOf(run, 'test', 'bmp', st) }; for (const r of rows) q[r.k] = r;
     if (k === 'bmp' && free('na', 'cl', 'hco3')) q.cl.v = Math.min(106, q.na.v - q.hco3.v - inside(run.seed, 'gap', 0)([8, 12]));
     if (k === 'gas' && free('ph', 'pco2', 'ghco3')) q.ph.v = roundTo(6.1 + Math.log10(q.ghco3.v / (0.0307 * q.pco2.v)), 2);
     if (k === 'iron' && free('tsat')) q.tsat.v = Math.round(100 * q.iron.v / q.tibc.v);
@@ -133,53 +196,81 @@
   const osmOf = run => { const q = {}; for (const r of see(run, 'test:bmp').rows) q[r.k] = r.v; return Math.round(2 * q.na + q.glu / 18 + q.bun / 2.8); };
   const KID = { habits: 'I had apple juice once.', cycle: 'I am little.', meds: 'Only the strawberry vitamins.', life: 'Kindergarten, sandbox, nap. Then the sandbox again.', past: 'I had a splinter.' };
   const minutes = (c, what, k) => { const q = bankOf(c)[what][k]; return what === 'test' ? q[2] : q[3] || 1; };
+  const SPAN = 720, tell = (run, k, id) => run.ev.push({ t: run.t, k, id }); // what happened by itself: 'warn' and 'worse' (the illness), 'act' (something given now works), 'back' (a result), 'held' (it stops getting worse)
+  const holding = run => { const l = run.c.late, stop = l && (l.stop || (run.c.now || {}).good || []); return !!stop && stop.length > 0 && stop.every(g => run.now.some(n => g.split('|').includes(n))); };
+  const noted = (run, id, st) => { (run.seen[id] = run.seen[id] || []).push(st || snap(run)); if (!run.got.includes(id)) run.got.push(id); };
+  // minutes go by, one after another
   function pass(run, m){
-    run.t += m; const l = run.c.late, stop = l && (l.stop || (run.c.now || {}).good || []); if (!l || run.late || run.t < l.at || run.phase !== 'room') return;
-    if (stop.length && stop.every(g => run.now.some(n => g.split('|').includes(n)))) return;
-    run.late = true; run.v = vitals(run, Object.assign({}, run.c.v, l.v));
+    const l = run.c.late, held = holding(run); for (let i = 0; i < m && run.t < SPAN; i++){
+      run.t++; if (l){ if (!held){ run.w = Math.min(1, run.w + 1 / l.at); if (!run.warn && run.w >= 0.55){ run.warn = true; tell(run, 'warn'); } if (!run.late && run.w >= 1 - 1e-9){ run.late = true; run.w = 1; tell(run, 'worse'); } } else { const q = l.mend || 90, was = run.w; run.w = Math.max(0, run.w - 1 / q); run.b = Math.max(run.b, Math.min(l.heal || 0.4, run.b + (l.heal || 0.4) / q)); if (was > 0.3 && run.w <= 0.3) tell(run, 'held'); } }
+      for (const a of run.now) if (run.at[a] + (actOf(run, a).min || 1) === run.t) tell(run, 'act', a);
+      if (run.out.some(o => o.due <= run.t)){ for (const o of run.out) if (o.due <= run.t){ noted(run, 'test:' + o.k, o.st); tell(run, 'back', o.k); } run.out = run.out.filter(o => o.due > run.t); }
+    }
+    run.v = vitals(run);
   }
-  const LIMIT = 240;
+  const LIMIT = 300, AGAIN = 5;
+  const canAgain = (run, id) => { const l = times(run, id); return !l.length || run.t - l[l.length - 1].t >= AGAIN && l.length < 6; };
   // one move; false if it makes no sense now (nothing changes then)
   function move(run, m){
-    if (!Array.isArray(m) || run.phase === 'done') return false; const c = run.c, [w, a, b] = m, B = bankOf(c), room = run.phase === 'room', list = (x, n, ok) => Array.isArray(x) && x.length <= n && new Set(x).size === x.length && x.every(ok);
+    if (!Array.isArray(m) || run.phase === 'done') return false; const c = run.c, [w, a, b] = m, B = bankOf(c), room = run.phase === 'room', list = (x, n, ok) => Array.isArray(x) && x.length <= n && new Set(x).size === x.length && x.every(ok), pickOf = q => q && Number.isInteger(a) && !!q.of[a];
     switch (w){
       case 'tri': if (run.phase !== 'door' || ![1, 2, 3].includes(a)) return false; run.tri = a; run.phase = 'room'; return true;
-      case 'ask': case 'exam': { if (!room || typeof a !== 'string' || !has(B[w], a) || run.got.includes(w + ':' + a)) return false; run.got.push(w + ':' + a); pass(run, minutes(c, w, a)); return true; }
-      case 'test': { if (!room || !list(a, 60, k => typeof k === 'string' && has(B.test, k) && !run.got.includes('test:' + k)) || !a.length) return false; for (const k of a) run.got.push('test:' + k); pass(run, Math.max(...a.map(k => minutes(c, 'test', k)))); return true; } // sent together, they come back together
-      case 'read': { if (typeof a !== 'string' || !run.got.includes(a) || has(run.reads, a) || typeof b !== 'string' || b.length > 40) return false; const f = see(run, a); if (!f || !(f.pic || f.snd)) return false; run.reads[a] = b; return true; }
-      case 'now': { if (!room || typeof a !== 'string' || !has(NOW, a) || run.now.includes(a)) return false; run.now.push(a); pass(run, 2); return true; }
+      case 'ask': case 'exam': { if (!room || typeof a !== 'string' || !has(B[w], a) || !canAgain(run, w + ':' + a)) return false; noted(run, w + ':' + a); pass(run, minutes(c, w, a)); return true; }
+      case 'asks': { if (!room || !list(a, 12, k => typeof k === 'string' && has(B.ask, k) && canAgain(run, 'ask:' + k)) || !a.length) return false; for (const k of a) noted(run, 'ask:' + k); pass(run, Math.ceil(a.length * 0.6)); return true; } // one breath: "tell me the whole story"
+      case 'test': { if (!room || !list(a, 60, k => typeof k === 'string' && has(B.test, k) && !run.out.some(o => o.k === k) && canAgain(run, 'test:' + k)) || !a.length) return false; if (!run.e){ for (const k of a) noted(run, 'test:' + k); pass(run, Math.max(...a.map(k => minutes(c, 'test', k)))); return true; } const st = snap(run); for (const k of a) run.out.push({ k, at: run.t, due: run.t + minutes(c, 'test', k), st }); pass(run, 1); return true; }
+      case 'wait': { if (!room || !Number.isInteger(a) || a < 0 || a > 120 || run.t >= SPAN || a === 0 && !run.out.length) return false; pass(run, a || Math.max(1, Math.min(...run.out.map(o => o.due)) - run.t)); return true; }
+      case 'read': { if (typeof a !== 'string' || !run.got.includes(a) || has(run.reads, a) || typeof b !== 'string' || b.length > 40) return false; const f = see(run, a); if (!f || !(f.pic || f.snd)) return false; run.reads[a] = b; (run.readOf = run.readOf || {})[a] = f.snd || f.pic; return true; }
+      case 'now': { if (!room || typeof a !== 'string' || !has(NOW, a) || run.now.includes(a)) return false; run.now.push(a); run.at[a] = run.t; pass(run, 2); return true; }
       case 'ddx': { if (!room || !list(a, 6, k => typeof k === 'string' && has(DX, k))) return false; run.ddx = a.slice(); for (const k of a) if (!run.ever.includes(k)) run.ever.push(k); return true; }
       case 'x': { const s = KIND[c.kind].step; if (!room || !s || !s(run, a, b)) return false; return true; }
-      case 'dx': { if (!room || typeof a !== 'string' || !has(DX, a) || run.dx.includes(a)) return false; run.dx.push(a); if (!run.ever.includes(a)) run.ever.push(a); run.ok = a === c.dx || (c.also || []).includes(a); if (run.ok) run.phase = c.sev ? 'sev' : 'next'; else if (run.dx.length < 2) run.t += 60; else run.phase = 'done'; return true; }
-      case 'sev': if (run.phase !== 'sev' || !c.sev.of[a] || !Number.isInteger(a)) return false; run.sev = a; run.phase = 'next'; return true;
-      case 'next': if (run.phase !== 'next' || !c.next.of[a] || !Number.isInteger(a)) return false; run.next = a; run.phase = 'done'; return true;
+      case 'dx': { if (!room || typeof a !== 'string' || !has(DX, a) || run.dx.includes(a)) return false; run.dx.push(a); if (!run.ever.includes(a)) run.ever.push(a); run.ok = a === c.dx || (c.also || []).includes(a); if (run.ok) run.phase = c.sev ? 'sev' : 'next'; else if (run.dx.length < 2) pass(run, 60); else run.phase = 'done'; return true; }
+      case 'sev': if (run.phase !== 'sev' || !pickOf(c.sev)) return false; run.sev = a; run.phase = 'next'; return true;
+      case 'next': { // a poor plan shows, and she may think again once
+        if (run.phase !== 'next' || !pickOf(c.next) || run.nexts.includes(a)) return false; run.nexts.push(a); run.next = a; const ok = c.next.of[a].ok || 0; if (run.e && ok < 0.5 && run.nexts.length < 2){ run.w = Math.min(0.95, run.w + 0.4); run.v = vitals(run); return true; }
+        run.phase = c.follow && run.e ? 'follow' : 'done'; run.b = Math.max(run.b, 0.8); run.w = 0; run.v = vitals(run); return true; }
+      case 'follow': if (run.phase !== 'follow' || !pickOf(c.follow)) return false; run.fol = a; run.b = 1; run.phase = 'done'; run.v = vitals(run); return true;
     }
     return false;
   }
-  function replay(id, seed, who, log){ const run = start(id, seed, who); if (!run || !Array.isArray(log) || log.length > LIMIT) return null; for (const m of log) if (!move(run, m)) return null; return run; }
+  function replay(id, seed, who, log, e){ const run = start(id, seed, who, e); if (!run || !Array.isArray(log) || log.length > LIMIT) return null; for (const m of log) if (!move(run, m)) return null; return run; }
+
+  // ---------- what each finding did to each candidate ----------
+  // lean: {finding: {diagnosis: -3..3}}: how much it speaks for (or against) each one, in the steps used at the bedside: 1 slight (about 2 times), 2 moderate (5), 3 strong
+  // (10 times as likely, or a tenth). Where a case says nothing, the lists yes and no of a candidate speak softly. Shares are rough on purpose: a way to think, not a number to quote.
+  const STEP = [1, 2, 5, 10], times10 = x => x < 0 ? 1 / STEP[Math.min(3, -x)] : STEP[Math.min(3, x)];
+  function leanOf(c, id, d){ const l = c.lean && c.lean[id]; if (l) return l[d] || 0; const q = c.dxs.find(x => x.id === d); if (!q) return 0; return (q.yes || []).includes(id) ? 1 : (q.no || []).includes(id) ? -2 : 0; }
+  function odds(run){
+    const c = run.c, D0 = [c.dx, ...c.dxs.map(d => d.id)], P = c.prior || {}; let o = D0.map(d => P[d] || 2); const share = () => { const n = o.reduce((a, b) => a + b, 0); return o.map(x => x / n); }, steps = [{ id: '', share: share(), by: D0.map(() => 0) }];
+    for (const id of ['v', ...run.got]){ const by = D0.map(d => leanOf(c, id, d)); if (!by.some(Boolean)) continue; o = o.map((x, i) => x * times10(by[i])); steps.push({ id, share: share(), by }); }
+    return { dx: D0, steps, share: share() };
+  }
 
   // ---------- the marks: 100 in all ----------
   // the options are shown in another order at every visit; a choice is saved as its place in the case's own list
   const order = (run, what) => { const l = run.c[what].of.map((_, i) => i), r = rng(run.seed + ':' + what); for (let i = l.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
   const met = (run, k) => k.split('|').some(x => x === 'v' || run.got.includes(x));
+  const COST = { sugar: 1, dip: 1, preg: 1, pef: 1, strep: 1, fob: 1, virus: 1, ecg: 1, cxr: 1, xray: 1, echo: 3, usb: 2, usl: 2, cth: 3, cta: 4, ctb: 4, cthn: 4, mrh: 4, mrs: 4, lp: 3, jtap: 2, spiro: 2, scope: 4, colon: 4, nerve: 3, marrow: 4, ana: 2, lyme: 2, hep: 2, hiv: 2, tox: 2, cort: 2, pth: 2, hemo: 2, iron: 2, vits: 2, thy: 2, smear: 2, osm: 2, malaria: 2, cult: 2, ucult: 2 }; // 1 small .. 4 large
+  const costOf = k => COST[k] || 1;
   function grade(run){
     const c = run.c, first = run.dx[0] === c.dx || (c.also || []).includes(run.dx[0]), parts = [], say = [], put = (id, name, got, of, note) => parts.push({ id, name, got: Math.max(0, Math.round(got)), of, note });
-    const off = Math.abs(run.tri - c.triage); put('tri', 'How urgent', off === 0 ? 10 : run.tri < c.triage ? (off === 1 ? 7 : 3) : off === 1 ? 3 : 0, 10, off === 0 ? '' : run.tri < c.triage ? 'A little too careful, the safer mistake.' : 'This one needed you sooner.');
-    const miss = c.key.filter(k => !met(run, k)), f = c.key.length ? 1 - miss.length / c.key.length : 1; put('key', 'Finding the clues', 22 * f, 22, miss.length ? miss.length + ' of ' + c.key.length + ' key clues not looked for.' : 'Every key clue.');
-    const good = new Set([...c.key.flatMap(k => k.split('|')), ...(c.ok || [])]), waste = run.got.filter(k => k.startsWith('test:') && !good.has(k)), cost = waste.reduce((n, k) => n + ((bankOf(c).test[k.slice(5)][3] || {}).heavy ? 4 : 2), 0) + Object.keys(c.skip || {}).filter(k => run.got.includes(k)).length * 2; put('thrift', 'Ordering what helps', 12 - cost, 12, waste.length ? waste.length + (waste.length === 1 ? ' test' : ' tests') + ' that could not change the plan.' : '');
+    const off = Math.abs(run.tri - c.triage); put('tri', 'How urgent', off === 0 ? 8 : run.tri < c.triage ? (off === 1 ? 6 : 3) : off === 1 ? 2 : 0, 8, off === 0 ? '' : run.tri < c.triage ? 'A little too careful, the safer mistake.' : 'This one needed you sooner.');
+    const miss = c.key.filter(k => !met(run, k)), f = c.key.length ? 1 - miss.length / c.key.length : 1; put('key', 'Finding the clues', 18 * f, 18, miss.length ? miss.length + ' of ' + c.key.length + ' key clues not looked for.' : 'Every key clue.');
+    const goods = (c.now || {}).good || [], done = goods.filter(g => g.split('|').some(n => run.now.includes(n))); if (goods.length) put('act', 'Acting in time', 14 * done.length / goods.length * (run.late ? 0.5 : 1), 14, done.length < goods.length ? 'Not done before being sure: ' + goods.filter(g => !done.includes(g)).map(g => NOW[g.split('|')[0]].toLowerCase()).join(', ') + '.' : run.late ? 'The right things, but late.' : 'The right things, in time.');
+    const good = new Set([...c.key.flatMap(k => k.split('|')), ...(c.ok || [])]), waste = run.got.filter(k => k.startsWith('test:') && !good.has(k)), cost = waste.reduce((n, k) => n + 1 + costOf(k.slice(5)) * 0.75, 0) + Object.keys(c.skip || {}).filter(k => run.got.includes(k)).length * 2; put('thrift', 'Ordering what helps', 10 - cost, 10, waste.length ? waste.length + (waste.length === 1 ? ' test' : ' tests') + ' that could not change the plan.' : '');
     const shown = Object.keys(run.reads), right = shown.filter(k => rightRead(run, k)); if (shown.length) put('read', 'Reading and listening', 6 * right.length / shown.length, 6, right.length < shown.length ? (shown.length - right.length) + ' read wrongly.' : '');
     const must = (c.miss || []).filter(d => !run.ever.includes(d)), broad = Math.min(1, run.ever.length / 3); put('ddx', 'Thinking of enough', (must.length ? 0.4 : 1) * 6 * broad, 6, must.length ? 'Never on your list: ' + must.map(d => DX[d]).join(', ') + '.' : broad < 1 ? 'Try to keep at least three on the list.' : '');
-    put('dx', 'The diagnosis', first ? 28 : run.ok ? 14 : 0, 28, first ? '' : run.ok ? 'At the second visit.' : '');
-    if (c.sev){ const o = c.sev.of[run.sev]; put('sev', 'How serious', o ? 6 * (o.ok || 0) : 0, 6, ''); } const o = c.next.of[run.next]; put('next', 'What to do', o ? 10 * (o.ok || 0) : 0, 10, '');
+    put('dx', 'The diagnosis', first ? 24 : run.ok ? 12 : 0, 24, first ? '' : run.ok ? 'At the second try.' : '');
+    if (c.sev){ const o = c.sev.of[run.sev]; put('sev', 'How serious', o ? 4 * (o.ok || 0) : 0, 4, ''); }
+    { const l = run.nexts.map(i => c.next.of[i].ok || 0), v = !l.length ? 0 : l[0] >= 0.5 ? l[0] : 0.5 * (l[1] || 0); put('next', 'What to do', 8 * v, 8, l.length > 1 ? 'Changed after the first plan did not work.' : ''); }
+    if (c.follow && run.e){ const o = c.follow.of[run.fol]; put('follow', 'Following up', o ? 4 * (o.ok || 0) : 0, 4, ''); }
     const X = KIND[c.kind].grade; if (X) X(run, put);
     let got = 0, of = 0; for (const p of parts){ got += p.got; of += p.of; } let score = 100 * got / of;
-    const bad = run.now.filter(n => ((c.now || {}).bad || {})[n]); for (const n of bad){ score -= 8; say.push(['bad', NOW[n] + ': ' + c.now.bad[n]]); } if (run.late){ score -= 8; say.push(['late', fill(run, c.late.say)]); }
-    const need = ((c.now || {}).good || []).filter(g => !g.split('|').some(n => run.now.includes(n))); if (need.length){ score -= 4 * need.length; say.push(['need', 'Before being sure: ' + need.map(g => NOW[g.split('|')[0]].toLowerCase()).join(', ') + '.']); }
-    score = Math.max(0, Math.min(100, Math.round(score))); return { score, stars: !run.ok ? 0 : score >= 85 && first ? 3 : score >= 65 && first ? 2 : 1, first, ok: !!run.ok, parts, miss, waste, say, bad, need };
+    const bad = run.now.filter(n => ((c.now || {}).bad || {})[n]); for (const n of bad){ score -= 8; say.push(['bad', NOW[n] + ': ' + fill(run, c.now.bad[n])]); } if (run.late){ score -= 6; say.push(['late', fill(run, c.late.say)]); }
+    score = Math.max(0, Math.min(100, Math.round(score))); return { score, stars: !run.ok ? 0 : score >= 85 && first ? 3 : score >= 65 && first ? 2 : 1, first, ok: !!run.ok, parts, miss, waste, say, bad, need: goods.filter(g => !done.includes(g)) };
   }
   let PICS = null; const pictures = p => { PICS = p; }; // zoo/doc-pics.js: {id: {g: group, n: what it shows}}
   const picOf = id => PICS && PICS[id] || null;
-  function rightRead(run, k){ const f = see(run, k), p = f && (f.snd || f.pic); return run.reads[k] === p || !!(picOf(p) && picOf(run.reads[k]) && picOf(p).n === picOf(run.reads[k]).n); }
+  function rightRead(run, k){ const f = see(run, k), p = (run.readOf || {})[k] || f && (f.snd || f.pic); return run.reads[k] === p || !!(picOf(p) && picOf(run.reads[k]) && picOf(p).n === picOf(run.reads[k]).n); }
   // four names to choose from: the right one, normal, and others of the same group
   function choices(run, k){ const f = see(run, k), id = f && (f.snd || f.pic), p = picOf(id); if (!p) return []; const r = rng(run.seed + ':read:' + k), names = new Set([p.n]), out = [id], add = i => { if (PICS[i] && !names.has(PICS[i].n)){ names.add(PICS[i].n); out.push(i); } }, same = Object.keys(PICS).filter(i => PICS[i].g === p.g); for (const i of p.like || []) if (out.length < 3) add(i); const ok = same.find(i => PICS[i].ok); if (ok) add(ok); while (out.length < 4 && same.some(i => !names.has(PICS[i].n))) add(same[Math.floor(r() * same.length)]); for (let i = out.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; } return out; }
 
@@ -206,14 +297,14 @@
         const x = a.pet == null ? null : k.animal(s, a.pet); if (a.pet != null && !x) return k.fail('That animal is not here.'); if (x && !x.sick) return k.fail((x.name || 'They') + ' is well. Let it play.');
         if (a.kind != null && !has(KIND, a.kind)) return k.fail('There is no such door.'); const kd = a.kind || (typeof a.c === 'string' && BY[a.c] ? BY[a.c].kind : 'body'), top = levelOf(d, kd); if (a.level != null && !(Number.isInteger(a.level) && a.level >= 1 && a.level <= top)) return k.fail('Solve a few more first.');
         const c = a.c != null ? (typeof a.c === 'string' && has(BY, a.c) && (BY[a.c].level <= top || d.cards[a.c]) ? BY[a.c] : null) : pick(s, at, { kind: kd, level: a.level, sys: typeof a.sys === 'string' ? a.sys : null, pet: !!x }); if (!c) return k.fail('Nobody is in the waiting room for that.');
-        d.n++; const seed = hash('doc:' + s.created + ':' + d.n + ':' + c.id), r = rng(seed + ':sp'), sp = k.SPECIES[Math.floor(r() * k.SPECIES.length)];
-        d.open = { n: d.n, c: c.id, seed, pet: x ? x.id : 0, who: x ? { name: x.name || 'Your patient', kind: k.kindOf(x) } : { name: NAMES[Math.floor(r() * NAMES.length)], sp: sp.id, kind: sp.name.toLowerCase() }, log: [], at }; return k.okay({ visit: d.open });
+        d.n++; const who0 = x ? { name: '' } : { sp: 1 }, was = (d.cards[c.id] || {}).way; let seed = hash('doc:' + s.created + ':' + d.n + ':' + c.id); for (let i = 1; i < 9 && was && String(pickWay(c, seed, who0)) === String(was); i++) seed = hash('doc:' + s.created + ':' + d.n + ':' + c.id + ':' + i); const r = rng(seed + ':sp'), sp = k.SPECIES[Math.floor(r() * k.SPECIES.length)];
+        d.open = { n: d.n, c: c.id, seed, pet: x ? x.id : 0, who: x ? { name: x.name || 'Your patient', kind: k.kindOf(x) } : { name: NAMES[Math.floor(r() * NAMES.length)], sp: sp.id, kind: sp.name.toLowerCase() }, log: [], at, e: 2 }; return k.okay({ visit: d.open });
       }
-      case 'keep': { const o = d.open; if (!o || o.n !== a.n) return k.fail('That visit is over.'); if (!replay(o.c, o.seed, o.who, a.log)) return k.fail('The notes of that visit could not be read.'); o.log = a.log.map(m => m.slice(0, 3)); return k.okay(); }
+      case 'keep': { const o = d.open; if (!o || o.n !== a.n) return k.fail('That visit is over.'); if (!replay(o.c, o.seed, o.who, a.log, o.e)) return k.fail('The notes of that visit could not be read.'); o.log = a.log.map(m => m.slice(0, 3)); return k.okay(); }
       case 'leave': d.open = null; return k.okay();
       case 'end': {
-        const o = d.open; if (!o || o.n !== a.n) return k.fail('That visit is over.'); const run = replay(o.c, o.seed, o.who, a.log); if (!run || run.phase !== 'done') return k.fail('That visit is not finished yet.');
-        const g = grade(run), q = d.cards[o.c] = d.cards[o.c] || { n: 0, r: 0, b: 0, due: 0, best: 0, at: 0, ok: 0 }; q.n++; q.at = at; q.best = Math.max(q.best, g.score); if (g.ok) q.ok = 1; if (g.first) q.r++; q.b = g.first ? Math.min(5, q.b + (g.score >= 65 ? 1 : 0)) : 0; q.due = at + BOX[q.b] * DAY - DAY / 4;
+        const o = d.open; if (!o || o.n !== a.n) return k.fail('That visit is over.'); const run = replay(o.c, o.seed, o.who, a.log, o.e); if (!run || run.phase !== 'done') return k.fail('That visit is not finished yet.');
+        const g = grade(run), q = d.cards[o.c] = d.cards[o.c] || { n: 0, r: 0, b: 0, due: 0, best: 0, at: 0, ok: 0 }; q.n++; q.at = at; if (run.c.way) q.way = run.c.way; else delete q.way; q.best = Math.max(q.best, g.score); if (g.ok) q.ok = 1; if (g.first) q.r++; q.b = g.first ? Math.min(5, q.b + (g.score >= 65 ? 1 : 0)) : 0; q.due = at + BOX[q.b] * DAY - DAY / 4;
         if (d.day.d !== day) d.day = { d: day, paid: 0 }; let hearts = 0; if (d.day.paid < PAID){ d.day.paid++; hearts = g.ok ? 8 + 4 * g.stars : 5; s.hearts += hearts; }
         d.book.push({ c: o.c, s: g.score, st: g.stars, at, nm: String(o.who.name).slice(0, 16) }); d.book = d.book.slice(-30); d.open = null; k.count(s, 'doctor');
         let cured = false; const x = o.pet ? k.animal(s, o.pet) : null; if (x && x.sick && g.ok){ k.cure(s, x, g.stars); cured = true; } return k.okay({ said: g.ok ? 'better' : 'meh', grade: { score: g.score, stars: g.stars, ok: g.ok, hearts }, cured });
@@ -226,18 +317,23 @@
   function skip(s, dt){ if (s.doc) for (const c of Object.values(s.doc.cards)){ c.due -= dt; c.at -= dt; } }
 
   // ---------- is a case whole? Used by the tests; an empty list means yes ----------
-  function wrong(c){
+  // `wrong(case)`: the case and every patient it can be
+  function wrong(c){ const l = new Set(wrong1(c)); if (c.base) return [...l]; for (const w of ways(c)) if (w[0] >= 0 || w[1] >= 0) for (const t of wrong1(resolve(c, ...w))) l.add(t + ' [' + [w[0] < 0 ? 'base' : c.vary[w[0]].id, w[1] < 0 ? '' : c.mix[w[1]].id].join('/') + ']'); const ids = [...(c.vary || []), ...(c.mix || [])].map(o => o.id); if (ids.some(i => !i || i === 'base') || new Set(ids).size !== ids.length) l.add(c.id + ': vary and mix need ids of their own'); for (const o of [...(c.vary || []), ...(c.mix || [])]) if (typeof o.tell !== 'string') l.add(c.id + '/' + o.id + ': tell (one sentence for the debrief: what was special about this patient)'); return [...l]; }
+  function wrong1(c){
     const bad = [], B = bankOf(c), say = t => bad.push(c.id + ': ' + t), okId = id => { const [w, k] = id.split(':'); return id === 'v' || (B[w] && has(B[w], k)); }, texts = [], T = t => { if (typeof t !== 'string' || !t.trim()) say('an empty text'); else texts.push(t); };
     if (!/^[a-z][a-z0-9]{1,23}$/.test(c.id)) say('odd id'); if (!(c.level >= 1 && c.level <= 5)) say('level'); if (!(c.triage >= 1 && c.triage <= 3)) say('triage'); if (c.kind === 'body' && !SYS[c.sys]) say('sys ' + c.sys); if (c.kind === 'body' && !COMPLAINTS[c.complaint]) say('complaint ' + c.complaint);
     if (!DX[c.dx]) say('dx not named: ' + c.dx); if (!Array.isArray(c.open) || c.open.length < 2) say('two opening lines at least'); else c.open.forEach(T);
-    for (const w of ['ask', 'exam', 'test']) for (const [k, o] of Object.entries(c[w] || {})){ if (!has(B[w], k)) say('no ' + w + ' ' + k); if (typeof o === 'string'){ T(o); if (w === 'test') say('test ' + k + ' must be { say: ... }'); } else { if (o.a) T(o.a); if (o.say) T(o.say); if (w !== 'test' && !o.a) say(w + ' ' + k + ' has no words'); for (const p of [o.pic, o.snd]) if (p && PICS && !PICS[p]) say('no picture or sound ' + p); for (const [n, z] of Object.entries(o)){ if (['a', 'say', 'pic', 'snd', 'rows', 'keep', 'nopic'].includes(n)) continue; if (!REF[n]) say('no number ' + n); else if (Array.isArray(z) && !(z[0] <= z[1])) say(n + ' upside down'); } } }
+    for (const [w, k, o] of [c, ...(c.turn || []), c.late || {}, ...Object.values(c.tx || {})].flatMap(q => ['ask', 'exam', 'test'].flatMap(w => Object.entries(q[w] || {}).flatMap(([k, o]) => (Array.isArray(o) ? o : [o]).map(o => [w, k, o]))))){ if (!has(B[w], k)) say('no ' + w + ' ' + k); if (typeof o === 'string'){ T(o); if (w === 'test') say('test ' + k + ' must be { say: ... }'); } else { if (o.a) T(o.a); if (o.say) T(o.say); if (w !== 'test' && !o.a) say(w + ' ' + k + ' has no words'); for (const p of [o.pic, o.snd]) if (p && PICS && !PICS[p]) say('no picture or sound ' + p); for (const [n, z] of Object.entries(o)){ if (['a', 'say', 'pic', 'snd', 'rows', 'keep', 'nopic'].includes(n)) continue; if (!REF[n]) say('no number ' + n); else if (Array.isArray(z) && !(z[0] <= z[1])) say(n + ' upside down'); } } }
     for (const [k, z] of Object.entries(c.num || {})) if (!(z[0] <= z[1])) say('num ' + k); if (!c.key || c.key.length < 4) say('four key findings at least'); for (const k of c.key || []) for (const x of k.split('|')) if (!okId(x)) say('key ' + x); for (const k of [...(c.ok || []), ...Object.keys(c.skip || {})]) if (!okId(k) || !k.startsWith('test:')) say('ok/skip ' + k);
     if (!Array.isArray(c.dxs) || c.dxs.length < 4) say('four others at least'); else for (const d of c.dxs){ if (!DX[d.id]) say('dx not named: ' + d.id); if (d.id === c.dx) say('the answer is among the others'); T(d.why); for (const l of [d.yes || [], d.no || []]) for (const x of l) if (!okId(x)) say('dxs ' + d.id + ': ' + x); } for (const m of c.miss || []) if (!c.dxs.some(d => d.id === m)) say('miss ' + m);
     if (c.now){ for (const g of c.now.good || []) for (const n of g.split('|')) if (!NOW[n]) say('now ' + n); for (const [n, w] of Object.entries(c.now.bad || {})){ if (!NOW[n]) say('now ' + n); T(w); } } if (c.late){ T(c.late.say); if (!(c.late.at >= 10)) say('late.at'); for (const g of c.late.stop || []) for (const n of g.split('|')) if (!NOW[n]) say('late.stop ' + n); }
     for (const w of ['sev', 'next']){ if (w === 'sev' && !c.sev) continue; const q = c[w]; if (!q || !Array.isArray(q.of) || q.of.length < 3){ say(w + ' needs three options'); continue; } T(q.q); if (q.of.filter(o => o.ok === 1).length !== 1) say(w + ' needs one best option'); for (const o of q.of){ T(o.t); T(o.why); } }
+    for (const [n, x] of Object.entries(c.tx || {})){ if (!NOW[n]) say('tx ' + n); if (x.say) T(x.say); if (x.min != null && !(x.min >= 1)) say('tx ' + n + ' min'); for (const q of [x.v, x.raw]) for (const z of Object.keys(q || {})) if (!VITAL[z]) say('tx ' + n + ': no vital sign ' + z); }
+    const cand = new Set([c.dx, ...(c.dxs || []).map(d => d.id)]); for (const [id, l] of Object.entries(c.lean || {})){ if (!okId(id)) say('lean ' + id); for (const [d, x] of Object.entries(l)){ if (!cand.has(d)) say('lean ' + id + ' speaks of ' + d); if (!Number.isInteger(x) || Math.abs(x) > 3) say('lean ' + id + ' ' + d); } } for (const [d, x] of Object.entries(c.prior || {})) if (!cand.has(d) || !(x > 0 && x <= 10)) say('prior ' + d);
+    if (c.follow){ const q = c.follow; T(q.when); T(q.say); T(q.q); if (!Array.isArray(q.of) || q.of.length < 3 || q.of.filter(o => o.ok === 1).length !== 1) say('follow needs three options, one of them best'); for (const o of q.of || []){ T(o.t); T(o.why); } for (const o of c.next.of || []) T(o.then); if (!c.lean || Object.keys(c.lean).length < 6) say('lean for six findings at least'); }
     T(c.back); T(c.learn); T(c.point); if (!Array.isArray(c.best) || c.best.length < 3) say('best path'); else c.best.forEach(T); if (!Array.isArray(c.src) || c.src.length < 2) say('two sources at least'); else for (const x of c.src) if (!x.t || !x.by || !/^https:\/\//.test(x.u || '')) say('a source needs t, by and u');
     for (const t of texts){ for (const [, k] of t.matchAll(/\{(\w+)\}/g)) if (!['name', 'kind', 'age'].includes(k) && !(c.num && c.num[k])) say('no number {' + k + '}'); if (/[\u2013\u2014]/.test(t)) say('a dash in: ' + t.slice(0, 60)); if (/\b\d+(\.\d+)?\s?(mg|mcg|µg|units?|mL)\b(?!\s?\/)/.test(t) && !/mg\/d|\/dL/.test(t)) say('looks like a dose: ' + t.slice(0, 80)); }
     return bad;
   }
-  return { add, dx, bank, kind, start, move, replay, see, grade, order, choices, rightRead, pictures, picOf, shelf, allDx, vitals, fill, refOf, minutes, wrong, upgrade, act, skip, pick, levelOf, dueList, rng, hash, CASES, BY, DX, KIND, BANK, REF, VITAL, NOW, COMPLAINTS, SYS, TRIAGE, LEVELS, PAID, BOX, OPEN_AT, met, get PICS(){ return PICS; } };
+  return { ways, resolve, pickWay, vitalOf, state, odds, canAgain, times, holding, worked, costOf, wordsOf, EFF, SPAN, AGAIN, add, dx, bank, kind, start, move, replay, see, grade, order, choices, rightRead, pictures, picOf, shelf, allDx, vitals, fill, refOf, minutes, wrong, upgrade, act, skip, pick, levelOf, dueList, rng, hash, CASES, BY, DX, KIND, BANK, REF, VITAL, NOW, COMPLAINTS, SYS, TRIAGE, LEVELS, PAID, BOX, OPEN_AT, met, get PICS(){ return PICS; } };
 });

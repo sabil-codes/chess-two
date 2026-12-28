@@ -1,8 +1,12 @@
-// Dr. Hanan's office: cases of the heart and the lungs. The shape of a case is told in zoo/doc.js.
+// Dr. Hanan's office: cases, heart. The shape is told in doc.js; every case is checked by D.wrong and by the tests.
 (function (root, make){ if (typeof module === 'object' && module.exports) make(require('./doc.js')); else make(root.ZooDoc); })(typeof self === 'undefined' ? this : self, function (D){
   'use strict';
-  D.dx({ stemi: 'Heart attack (STEMI)', dissect: 'Aortic dissection', pe: 'Pulmonary embolism', pericard: 'Acute pericarditis', gerd: 'Acid reflux', msk: 'Chest wall pain',
-    pneumonia: 'Community-acquired pneumonia', asthma: 'Asthma attack', hf: 'Worsening heart failure', ptx: 'Pneumothorax', tensptx: 'Tension pneumothorax', bronchitis: 'Acute bronchitis', lungca: 'Lung cancer', anaphylaxis: 'Anaphylaxis', foreign: 'Something breathed in', panic: 'Panic attack', myocard: 'Myocarditis', copd: 'COPD flare-up', nephrotic: 'Nephrotic syndrome', nstemi: 'Heart attack without ST elevation (NSTEMI)', stroke: 'Acute ischemic stroke', ich: 'Bleeding inside the brain', hypogly: 'Low blood sugar (hypoglycemia)' });
+  D.dx({
+    stemi: 'Heart attack (STEMI)', dissect: 'Aortic dissection', pe: 'Pulmonary embolism', pericard: 'Acute pericarditis', gerd: 'Acid reflux', msk: 'Chest wall pain',
+    pneumonia: 'Community-acquired pneumonia', hf: 'Worsening heart failure', ptx: 'Pneumothorax', myocard: 'Myocarditis', copd: 'COPD flare-up', nephrotic: 'Nephrotic syndrome',
+    nstemi: 'Heart attack without ST elevation (NSTEMI)', stroke: 'Acute ischemic stroke', ich: 'Bleeding inside the brain', hypogly: 'Low blood sugar (hypoglycemia)', pmr: 'Polymyalgia rheumatica alone', lupus: 'Systemic lupus with kidney disease',
+    endocarditis: 'Infective endocarditis', lymphoma: 'Lymphoma', tb: 'Tuberculosis', myxoma: 'Atrial myxoma',
+  });
   D.add({
     id: 'stemi', kind: 'body', sys: 'heart', level: 1, complaint: 'chest', dx: 'stemi', who: { age: [52, 68], sex: 'any' }, triage: 1,
     open: ['Something heavy is sitting on my chest. It is not an elephant. I checked.', 'It is like a tight belt, and I feel awful.'],
@@ -32,78 +36,7 @@
     checked: { y: 2026, by: 2, note: 'Confirmed ECG timing, leads, right heart advice. Added a fingerstick that fits the lab glucose; closed artery now said with care.' },
     src: [{ t: 'Acute Myocardial Infarction (MI)', by: 'MSD Manual Professional', y: 2026, u: 'https://www.msdmanuals.com/professional/cardiovascular-disorders/coronary-artery-disease/acute-myocardial-infarction-mi' }, { t: 'Inferior Myocardial Infarction', by: 'StatPearls, NCBI Bookshelf', y: 2023, u: 'https://www.ncbi.nlm.nih.gov/books/NBK470572/' }],
   });
-  D.add({
-    id: 'cap', kind: 'body', sys: 'lungs', level: 1, complaint: 'breath', dx: 'pneumonia', who: { age: [67, 78], sex: 'any' }, triage: 1,
-    open: ['I cough so hard that my hat falls off.', 'It started with the shivers. My teeth played the castanets.', 'The stairs have grown. I have to rest halfway.'],
-    v: { t: [38.6, 39.3], hr: [102, 114], bp: [[110, 124], [66, 76]], rr: [23, 27], sat: [88, 90] }, num: { days: [2, 3, 0] },
-    ask: {
-      onset: '{days} days ago, quite suddenly. I shook so much that the bed rattled.', course: 'Worse every day.', where: 'Low down on the right, at the side.', feel: 'A stitch when I breathe in or cough.', worse: 'Coughing and deep breaths hurt. Small breaths are better.', bad: 'The stitch is a five. The coughing is worse than that.',
-      fever: 'Yes. Hot, then freezing, then hot again.', weight: 'I have no appetite. Even my soup got cold.', tired: 'Very. I am worn out from sitting.', sleep: 'Badly. The cough keeps waking me.', chest: 'On the right side, when I breathe in.', breath: 'Yes. On the stairs, and now also when I dress.', cough: 'Yes, with thick stuff the color of rust.', beat: 'It goes quickly today.', thirst: 'Not enough, I think. A cup of tea since yesterday.',
-      past: 'High blood pressure. Nothing with my lungs.', meds: 'One tablet for the blood pressure.', habits: 'I smoked a little when I was young. I stopped at thirty.', around: 'My grandchild had a runny nose last week.', shots: 'The flu one, yes. The one against pneumonia I kept putting off.',
-    },
-    exam: {
-      look: 'Flushed and tired. Breathes fast and shallow, and holds the right side when coughing.', skin: { a: 'Hot and dry. No rash.', nopic: 1 }, mouth: 'The tongue is dry. The throat is pink, the tonsils are small.',
-      heart: { a: 'Two sounds a beat, quick and even.', snd: 'heart-fast' }, lungs: { a: 'Clear on the left. Low on the right the breathing sounds loud and hollow, with small pops.', snd: 'lung-bron' }, tap: 'Low on the right it sounds dull, like tapping a full barrel. Hollow everywhere else.', stand: 'The upper number falls by about ten on standing, with no dizziness.', gait: 'Slow and straight. Stops after ten steps to catch a breath.',
-    },
-    test: {
-      ecg: { say: '12-lead ECG.', pic: 'ecg-tachy' }, cxr: { say: 'Chest, from the front.', pic: 'cxr-pna' }, cbc: { wbc: [14.5, 19], neut: [83, 90] }, sugar: { glu: [115, 150] }, osm: { uosm: [600, 800], una: [8, 18] }, bmp: { na: [134, 136], cl: [100, 102], hco3: [22, 23], bun: [24, 31], cr: [1.1, 1.3], glu: [115, 150] }, crp: { crp: [140, 240], esr: [50, 80] },
-      gas: { ph: [7.45, 7.47], pco2: [31, 32], ghco3: [22, 22], po2: [54, 59], lac: [1.1, 1.7] }, ddimer: { ddimer: [650, 1400] }, lft: { alb: [3.2, 3.6] }, cult: { say: 'Two sets drawn. No growth so far. Results take a day or more.' }, dip: { say: 'A trace of protein. No blood, glucose, ketones, nitrite or leukocyte esterase.' }, pef: { pef: [62, 76] },
-      iron: { fer: [260, 450], iron: [30, 38], tibc: [225, 240], tsat: [13, 17] }, spiro: { say: 'Every blow ends in a cough. The volumes are a little small.' }, cta: { say: 'No clot in the lung arteries. The aorta is normal. The right lower lobe is dense, with open air tubes running through it.' }, ctb: { say: 'Nothing abnormal in the belly or pelvis. On the highest slices the bottom of the right lung is dense.' },
-    },
-    key: ['ask:onset', 'ask:cough', 'ask:fever', 'v', 'exam:alert', 'exam:lungs', 'test:cxr', 'test:bmp'], ok: ['test:cbc', 'test:crp', 'test:cult', 'test:virus', 'test:gas', 'test:ecg', 'test:lft'], skip: { 'test:cta': 'The plain X-ray and the story already agree. A contrast CT is for when they do not.' },
-    now: { good: ['oxygen', 'antibiotic'], bad: { diuretic: 'This patient has been drinking too little, and the kidneys show it. A diuretic dries them further.' } },
-    dxs: [
-      { id: 'pe', yes: ['ask:chest', 'ask:breath', 'test:ddimer'], no: ['ask:cough', 'exam:legs', 'test:cxr'], why: 'It can also stab on breathing in. But high fever, rusty phlegm and a dense lobe tell of infection, and a D-dimer rises with that too.' },
-      { id: 'hf', yes: ['ask:breath', 'exam:lungs'], no: ['ask:fever', 'exam:jvp', 'exam:legs'], why: 'It gives crackles on both sides, swollen legs and full neck veins, not one hot, dense lobe.' },
-      { id: 'bronchitis', yes: ['ask:cough', 'ask:around'], no: ['v', 'exam:lungs', 'test:cxr'], why: 'A cough with clear lungs and a clear X-ray. The low oxygen and the dull patch do not fit.' },
-      { id: 'lungca', yes: ['test:cxr', 'ask:weight'], no: ['ask:onset', 'ask:fever'], why: 'Three days of shivers are not its pace. Think of it if the cough or the shadow does not go away as it should.' },
-      { id: 'pericard', yes: ['ask:worse', 'ask:fever'], no: ['exam:heart', 'test:ecg'], why: 'The pain would sit in the middle and ease on leaning forward, with a different ECG.' },
-    ], miss: ['pe', 'hf'],
-    sev: { q: 'How many CURB-65 points does {name} have?', of: [{ t: 'None or one', why: 'Age 65 or more is one point. Now look at the urea nitrogen.' }, { t: 'Two', ok: 1, why: 'Age and a raised urea nitrogen. The mind is clear, breaths are under 30, and the pressure holds.' }, { t: 'Three or more', why: 'Not confused, under 30 breaths a minute, and the pressure is not low. That leaves age and urea nitrogen.' }] },
-    next: { q: 'Where and how should {name} be treated?', of: [{ t: 'In the hospital: antibiotics now, oxygen, fluids', ok: 1, why: 'Two points are a reason to think of the hospital, and the low oxygen settles it. The first antibiotic belongs within four hours of arrival.' }, { t: 'At home with tablets, back in a week', ok: 0, why: 'Good for a young patient with no points and normal oxygen. Not with this saturation.' }, { t: 'Wait for the cultures, then choose the antibiotic', ok: 0, why: 'Cultures take days and are often negative. If you want them, draw them first and start right after.' }, { t: 'Cough syrup and rest', ok: 0, why: 'This is an infection of the lung itself. It needs an antibiotic.' }] },
-    back: '{name} is back, still hot and breathing faster. Listen low on the right side, then look at the lung bases on the X-ray.',
-    best: ['Oxygen level and breaths first', 'Listen and tap: one side is different', 'Chest X-ray and urea nitrogen', 'Oxygen and antibiotics soon', 'Count CURB-65, choose the place'],
-    learn: 'Cough, fever, signs over one lobe and a new shadow on the X-ray make pneumonia. CURB-65 counts Confusion, Urea nitrogen above about 19 mg/dL, Respiratory rate of 30 or more, low Blood pressure, and age 65 or more. It guides the place of care and never replaces judgment: low oxygen is not even in it. American guidelines prefer a longer score, the Pneumonia Severity Index. Older patients may have no fever and only be confused.',
-    point: 'CURB-65 does not count oxygen. You have to.',
-    checked: { y: 2026, by: 2, note: 'Confirmed CURB-65 and four hours. Softened two points means hospital; added severity index, matching sugar and dry urine.' },
-    src: [{ t: 'Pneumonia: diagnosis and management (NG250), recommendations', by: 'NICE', y: 2025, u: 'https://www.nice.org.uk/guidance/ng250/chapter/Recommendations' }, { t: 'Community-Acquired Pneumonia', by: 'MSD Manual Professional', y: 2026, u: 'https://www.msdmanuals.com/professional/pulmonary-disorders/pneumonia/community-acquired-pneumonia' }, { t: 'Community-Acquired Pneumonia', by: 'StatPearls, NCBI Bookshelf', u: 'https://www.ncbi.nlm.nih.gov/books/NBK430749/' }, { t: 'Community-Acquired Pneumonia: Updated Recommendations from the ATS and IDSA', by: 'American Family Physician', y: 2020, u: 'https://www.aafp.org/afp/2020/0715/p121' }],
-  });
-  D.add({
-    id: 'asthma', kind: 'body', sys: 'lungs', level: 1, complaint: 'breath', dx: 'asthma', who: { age: [14, 17], sex: 'any' }, triage: 1,
-    open: ['Can\u2019t. Talk. Much.', 'Air goes in. It does not. Want out.'],
-    v: { t: [36.6, 37.1], hr: [127, 137], bp: [[112, 124], [68, 78]], rr: [31, 36], sat: [92, 93] }, num: { puffs: [10, 14, 0] },
-    ask: {
-      onset: 'Pillow fight. Old pillows. Three hours ago.', course: 'Worse. Every hour.', where: 'My whole chest.', feel: 'Tight. Like a vest that shrank.', worse: 'Moving. Lying down. Sitting forward helps.', bad: 'Eight. It is scary.', again: 'Yes. In spring. One night in the hospital.',
-      tired: 'Yes. Breathing is hard work.', sleep: 'Coughing woke me. Three nights.', chest: 'Tight. No stabbing.', breath: 'Yes. That.', cough: 'Dry. All week. Mostly at night.', beat: 'It is racing.', throat: 'Runny nose. My throat is fine.', skin: 'Old itchy patches. In my elbows. Nothing new.',
-      past: 'A whistling chest since I was five. And eczema.', meds: 'The rescue puffer. {puffs} puffs today. The daily one, I stopped. I felt fine.', allergy: 'Dust. And birch trees.', family: 'Mom sneezes all spring.', habits: 'No. Smoke makes me cough.', around: 'My brother has a cold.', life: 'School. Drums. And pillow fights.',
-    },
-    exam: {
-      look: 'Sits bent forward, paws on the knees. The skin pulls in between the ribs. Three or four words, then a breath.', skin: { a: 'Warm and a little sweaty. Dry, rough patches in the elbow creases. No hives.', nopic: 1 }, mouth: 'Pink. Lips and tongue are not swollen. The tonsils are small.',
-      heart: { a: 'Two sounds a beat, fast and even.', snd: 'heart-fast' }, lungs: { a: 'Air moves on both sides. Breathing out takes very long, and it whistles everywhere.', snd: 'lung-wheeze' }, tap: 'Very hollow, the same on both sides.', gait: 'Three steps, then has to stop and lean on the table.',
-    },
-    test: {
-      pef: { say: 'Best of three tries.', pef: [34, 39] }, ecg: { say: '12-lead ECG.', pic: 'ecg-tachy' }, cxr: { say: 'Chest, from the front.', pic: 'cxr-copd' }, cbc: { eos: [6, 9] }, sugar: { glu: [112, 150] }, bmp: { na: [138, 140], k: [3.3, 3.7], cl: [104, 106], hco3: [21, 23], glu: [112, 150] },
-      gas: { ph: [7.46, 7.48], pco2: [30, 32], ghco3: [22, 22], po2: [62, 68], lac: [1.6, 2.5] }, spiro: { say: 'Hard to do in this state. The air comes out very slowly.', fev: [45, 56] }, cta: { say: 'No clot in the lung arteries. The aorta is normal. The lungs are large, and the walls of the small air tubes are thick.' },
-    },
-    key: ['ask:meds', 'ask:past', 'ask:again', 'v', 'exam:look', 'exam:lungs', 'test:pef'], ok: ['test:gas', 'test:virus'], skip: { 'test:cxr': 'Both sides sound alike and there is no fever. In such an attack an X-ray rarely changes anything, and it costs time.' },
-    now: { good: ['nebs', 'steroid', 'oxygen'], bad: { needle: 'Air moves on both sides. The needle would make the very hole that it is meant to treat.' } },
-    late: { stop: ['nebs'], at: 35, say: 'Without treatment the attack tightened, and the oxygen fell.', v: { hr: [140, 150], rr: [36, 40], sat: [87, 90] } },
-    dxs: [
-      { id: 'ptx', yes: ['ask:breath'], no: ['exam:lungs', 'exam:tap'], why: 'It can come with an attack, so always compare the two sides. Here both sound the same.' },
-      { id: 'anaphylaxis', yes: ['ask:allergy', 'exam:lungs'], no: ['exam:skin', 'exam:mouth', 'v'], why: 'It also makes a chest whistle. Look for hives, a swollen tongue, vomiting or a falling pressure. None is here.' },
-      { id: 'foreign', yes: ['ask:onset'], no: ['ask:past', 'exam:lungs'], why: 'It starts with choking, and the whistling is often on one side only.' },
-      { id: 'panic', yes: ['ask:beat', 'ask:bad'], no: ['exam:lungs', 'test:pef'], why: 'Fear is real here, but fear does not whistle and does not lower the peak flow and the oxygen like this.' },
-      { id: 'pneumonia', yes: ['ask:cough'], no: ['ask:fever', 'exam:tap'], why: 'No fever, and no single patch that sounds different.' },
-    ], miss: ['ptx', 'anaphylaxis'],
-    sev: { q: 'How bad is this attack?', of: [{ t: 'Moderate', why: 'Whole sentences and a peak flow above half of the best would be moderate.' }, { t: 'Severe', ok: 1, why: 'No full sentences, a very fast pulse and breath, and a peak flow well under half.' }, { t: 'Life-threatening', why: 'Close. That would be a silent chest, confusion, exhaustion, blue lips, or a peak flow under a third.' }] },
-    next: { q: 'What comes next for {name}?', of: [{ t: 'Repeat bronchodilators with ipratropium, a steroid early, and check again within the hour', ok: 1, why: 'Open the airways, calm the swelling, and measure again. If it stays severe: magnesium, and a hospital bed.' }, { t: 'Something calming for the fear', ok: 0, why: 'Sedatives slow the breathing. Better air is the best comfort, and a steady voice.' }, { t: 'An antibiotic, and home', ok: 0, why: 'Most attacks are set off by viruses or allergens. No sign of a bacterial infection here.' }, { t: 'One more puff, and home', ok: 0, why: 'So many puffs already did not hold. A steroid is needed, and watching.' }] },
-    back: '{name} is back and can hardly speak. The whistling is on both sides. Have {name} blow into the peak flow meter, and ask about the puffers.',
-    best: ['Look and count: words, breaths, pulse', 'Listen on both sides', 'Peak flow', 'Bronchodilator, steroid, oxygen at once', 'Measure again within the hour'],
-    learn: 'Judge an attack by speech, pulse, breaths, oxygen and peak flow, and let the worst one count. In an attack a patient breathes fast, so the carbon dioxide should be low. A normal or rising value means that they are tiring. A chest that falls silent is not better: hardly any air is moving. Afterward talk about the daily inhaler, because stopping it is a common road to this day.',
-    point: 'In an asthma attack a normal carbon dioxide is bad news.',
-    checked: { y: 2026, by: 2, note: 'Confirmed severity limits, X-ray and carbon dioxide advice. Added a fingerstick that fits the lab glucose.' },
-    src: [{ t: 'Acute asthma in children (BTS, NICE and SIGN asthma pathway)', by: 'SIGN, Right Decisions', u: 'https://rightdecisions.scot.nhs.uk/asthma-pathway-bts-nice-sign-sign-244/managing-acute-asthma/management-of-acute-asthma-in-children/acute-asthma-in-children' }, { t: 'Acute Asthma Exacerbations: Management Strategies', by: 'American Family Physician', y: 2024, u: 'https://www.aafp.org/pubs/afp/issues/2024/0100/acute-asthma-exacerbations.pdf' }, { t: 'Treatment of Acute Asthma Exacerbations', by: 'MSD Manual Professional', y: 2026, u: 'https://msdmanuals.com/professional/pulmonary-disorders/asthma-and-related-disorders/treatment-of-acute-asthma-exacerbations' }, { t: 'Acute asthma in adults (BTS, NICE and SIGN asthma pathway)', by: 'SIGN, Right Decisions', u: 'https://rightdecisions.scot.nhs.uk/asthma-pathway-bts-nice-sign-sign-244/managing-acute-asthma/management-of-acute-asthma-in-adults/acute-asthma-in-adults' }],
-  });
+
   D.add({
     id: 'pericarditis', kind: 'body', sys: 'heart', level: 2, complaint: 'chest', dx: 'pericard', who: { age: [22, 40], sex: 'any' }, triage: 2,
     open: ['My chest hurts, but only when I lie down like a decent sleeper.', 'I spent the night in an armchair, hugging a pillow.'],
@@ -136,6 +69,7 @@
     checked: { y: 2026, by: 2, note: 'Added newer criteria (pain plus two findings) and the 2025 rest of at least a month beside the older three.' },
     src: [{ t: 'Acute Pericarditis: Rapid Evidence Review', by: 'American Family Physician', y: 2024, u: 'https://www.aafp.org/afp/2024/0500/acute-pericarditis' }, { t: 'Pericarditis', by: 'Merck Manual Professional', y: 2026, u: 'https://www.merckmanuals.com/professional/cardiovascular-disorders/pericarditis-and-myocarditis/pericarditis' }, { t: 'Pericarditis', by: 'StatPearls, NCBI Bookshelf', u: 'https://www.ncbi.nlm.nih.gov/books/NBK431080/' }],
   });
+
   D.add({
     id: 'heartfail', kind: 'body', sys: 'heart', level: 2, complaint: 'breath', dx: 'hf', who: { age: [66, 80], sex: 'any' }, triage: 1,
     open: ['My slippers have shrunk. Both of them.', 'I sleep like a king now: sitting up, on a pile of pillows.', 'I puff like a steam train, and I only went to the kitchen.'],
@@ -172,75 +106,7 @@
     checked: { y: 2026, by: 2, note: 'Confirmed diuretic, painkiller and BNP advice. Blood osmolality now follows the salts; clot versus fluid reworded.' },
     src: [{ t: 'Acute Heart Failure', by: 'MSD Manual Professional', y: 2026, u: 'https://www.msdmanuals.com/professional/cardiovascular-disorders/heart-failure/acute-heart-failure' }, { t: 'Chronic Heart Failure', by: 'MSD Manual Professional', y: 2026, u: 'https://www.msdmanuals.com/professional/cardiovascular-disorders/heart-failure/chronic-heart-failure' }, { t: 'Evolving therapeutic strategies for patients hospitalized with new or worsening heart failure across the spectrum of left ventricular ejection fraction', by: 'Clinical Cardiology', y: 2022, u: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9254675' }],
   });
-  D.add({
-    id: 'pneumothorax', kind: 'body', sys: 'lungs', level: 2, complaint: 'chest', dx: 'ptx', who: { age: [18, 28], sex: 'any' }, triage: 1,
-    open: ['I reached for the cereal, and something went pop. It was not the cereal.', 'Now it pokes me every time I breathe in.'],
-    v: { t: [36.4, 37], hr: [86, 98], bp: [[112, 126], [68, 80]], rr: [20, 24], sat: [94, 95] }, num: { hrs: [3, 6, 0] },
-    ask: {
-      onset: '{hrs} hours ago, from one second to the next. I was only standing in the kitchen.', course: 'The poke is a little softer. The short breath stayed.', where: 'On the right side, high up.', feel: 'A stab, and then a pulling.', spread: 'A bit to the tip of the right shoulder.', worse: 'Breathing in. Small breaths are fine.', bad: 'It was a seven. Now it is a four.',
-      chest: 'Yes, on the right.', breath: 'Yes. One flight of stairs, and I have to stop.', cough: 'A few dry ones, because it tickles.', habits: 'Half a pack a day, since I was sixteen.', life: 'I play the tuba. And I fly to a concert in three days.', family: 'My uncle once had the same sort of pop, I think.',
-    },
-    exam: {
-      look: 'Tall and very slim for this kind of animal. A good color. Breathes a little fast, and leans to the right.', neck: 'No swollen glands. The thyroid is not enlarged. The windpipe sits in the middle.', lungs: { a: 'A soft rustle on the left. On the right you hear next to nothing.', snd: 'lung-quiet' }, tap: 'The right side sounds like a drum, much more hollow than the left. It also moves less.',
-    },
-    test: {
-      cxr: { say: 'Chest, from the front, standing.', pic: 'cxr-ptx' }, gas: { ph: [7.45, 7.47], pco2: [32, 34], ghco3: [23, 23], po2: [71, 77] }, bmp: { na: [138, 140], cl: [103, 105], hco3: [22, 24] }, pef: { pef: [58, 72] }, spiro: { say: 'The volumes are small, because deep breaths hurt.' },
-      cta: { say: 'No clot in the lung arteries. The aorta is normal. Air lies between the right lung and the chest wall. A few small blisters at the tip of the lung. The heart is in its place.' }, ctb: { say: 'Nothing abnormal in the belly or pelvis. On the highest slices there is air around the bottom of the right lung.' }, echo: { say: 'Normal chambers and valves. The left ventricle pumps well. No fluid around the heart. The view from the right side is blocked by air.' },
-    },
-    key: ['ask:onset', 'ask:breath', 'ask:habits', 'v', 'exam:lungs', 'exam:tap', 'exam:neck|exam:jvp', 'test:cxr'], ok: ['test:ecg'], skip: { 'test:cta': 'The plain X-ray shows it. A CT is for when the X-ray leaves doubt.', 'test:ddimer': 'One side is silent. Look at it before looking for clots.' },
-    now: { good: ['monitor', 'pain'], bad: { needle: 'The pressure, the pulse and the neck veins are calm. The emergency needle is for a chest under tension.', thinner: 'Nothing here is a clot, and a chest that may need a drain should not bleed.' } },
-    dxs: [
-      { id: 'pe', yes: ['ask:onset', 'ask:worse', 'ask:breath'], no: ['exam:lungs', 'exam:legs', 'test:cxr'], why: 'It is just as sudden and stabs as well. But a clot does not silence a whole side.' },
-      { id: 'tensptx', yes: ['exam:lungs', 'exam:tap'], no: ['v', 'exam:neck', 'exam:jvp'], why: 'The same air, but under pressure: a racing pulse, a falling pressure, sometimes a windpipe pushed aside. Then there is no time for an X-ray.' },
-      { id: 'msk', yes: ['ask:onset', 'ask:worse'], no: ['ask:breath', 'exam:lungs'], why: 'Reaching up can strain a muscle. It does not take the breath sounds away.' },
-      { id: 'pericard', yes: ['ask:feel', 'ask:worse'], no: ['ask:where', 'test:ecg'], why: 'The pain would sit in the middle and change with posture, and the ECG would change.' },
-      { id: 'asthma', yes: ['ask:breath'], no: ['exam:lungs', 'ask:past'], why: 'It whistles on both sides. Silence on one side is something else.' },
-    ], miss: ['pe', 'tensptx'],
-    sev: { q: 'How dangerous is it at this moment?', of: [{ t: 'Steady: the lung is down, but the heart is not under pressure', ok: 1, why: 'Normal pressure, a windpipe in the middle, flat neck veins.' }, { t: 'Under tension', why: 'Then the pressure would fall, and the windpipe might move to the other side.' }, { t: 'Harmless, nothing to watch', why: 'It can grow, and {name} is short of breath. It has to be watched.' }] },
-    next: { q: 'What do you offer {name}?', of: [{ t: 'Draw off the air, or a small drain with a one-way valve, and watch', ok: 1, why: 'It fits someone with symptoms. With hardly any, watching alone is a good choice too. Decide it together.' }, { t: 'An emergency needle right away', ok: 0, why: 'That is for tension, and nothing here looks like it.' }, { t: 'Home without a check, and have a good flight', ok: 0, why: 'Trapped air expands in a plane. No flight until about a week after an X-ray shows the lung is fully back.' }, { t: 'Lung surgery today', ok: 0, why: 'That is for one that comes back, will not close, or for pilots and divers.' }] },
-    back: '{name} is back, and cannot climb the stairs. Listen on the left, then on the right, and compare. Then look for a thin line on the X-ray.',
-    best: ['Compare both sides: listen and tap', 'Pressure, pulse, windpipe: tension?', 'A standing chest X-ray', 'Relieve the pain, watch closely', 'Choose the treatment together'],
-    learn: 'In a tall, slim, young patient a small blister at the top of the lung can burst while they do nothing at all. Smoking makes it more likely, so stopping is part of the treatment. Today symptoms count more than size on the X-ray. Tension is a diagnosis made at the bedside, never one to wait for on film. Up to about one in three comes back, mostly in the first year.',
-    point: 'Sudden stab, one silent side, a drum when tapped.',
-    checked: { y: 2026, by: 2, note: 'Confirmed symptoms before size, flying, surgery. Return risk now up to one in three; shifted windpipe is not a must.' },
-    src: [{ t: 'Pneumothorax', by: 'MSD Manual Professional', y: 2026, u: 'https://msdmanuals.com/professional/pulmonary-disorders/mediastinal-and-pleural-disorders/pneumothorax' }, { t: 'The contemporary management of spontaneous pneumothorax in adults', by: 'Breathe', y: 2024, u: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC10790175' }, { t: 'Spontaneous Pneumothorax', by: 'StatPearls, NCBI Bookshelf', u: 'https://www.ncbi.nlm.nih.gov/books/NBK459302/' }],
-  });
-  D.add({
-    id: 'embolism', kind: 'body', sys: 'lungs', level: 3, complaint: 'breath', dx: 'pe', who: { age: [24, 36], sex: 'any' }, triage: 1,
-    open: ['It is probably only my nerves. I have a big exam next week.', 'I cannot get a proper breath, and my heart plays the drums.', 'My roommate says to breathe into my paws. It does not help.'],
-    v: { t: [37.4, 37.8], hr: [103, 109], bp: [[112, 124], [70, 80]], rr: [23, 27], sat: [92, 94] }, num: { cm: [3, 4, 0] },
-    ask: {
-      onset: 'The day before yesterday, all at once, on the way to the mailbox.', course: 'It has not stopped since. Today it is a little worse.', where: 'Low on the left, at the side.', feel: 'A small stab on top of every breath.', worse: 'Breathing in deeply. Walking makes me puff.', bad: 'The stab is a four. The breath scares me more.', again: 'I had a panic attack before my driving test. That was over in twenty minutes. This is two days.',
-      fever: 'A bit warm, maybe. No shivers.', tired: 'Yes, but I also study at night.', sleep: 'Badly. I think about the exam.', chest: 'A stab low on the left, when I breathe in.', breath: 'Yes, even when I sit still.', cough: 'A dry one. This morning there was a pink streak in the tissue.', beat: 'It races, also when I am calm.', faint: 'Nearly, on the stairs yesterday. Everything went gray.', weak: 'My lips and fingertips tingle when I breathe fast.', dizzy: 'On the stairs, a little.', swell: 'My left calf is a bit thick. I thought that was from the ankle.', joints: 'The left ankle, but it is healing.',
-      past: 'I cracked my left ankle. Three weeks in a boot. It came off five days ago.', meds: 'Nothing now. Pain pills in the first week.', family: 'My mother once had a clot in her leg.', life: 'Three weeks on the couch with my foot up, and a pile of books.',
-    },
-    exam: {
-      look: 'Worried, breathing quickly. Speaks in whole sentences and keeps looking at the clock.', heart: { a: 'Two sounds a beat, quick and even.', snd: 'heart-fast' }, lungs: { a: 'Air moves on both sides, quick and shallow. No whistling, no pops.' }, legs: 'The left calf is {cm} cm thicker than the right, and sore when pressed along the back. The right one is normal.', joints: 'The left ankle is a little stiff, cool, not red. The others move freely.', gait: 'Walks with a slight limp on the left. Steady with closed eyes.',
-    },
-    test: {
-      ecg: { say: '12-lead ECG.', pic: 'ecg-tachy' }, cbc: { wbc: [9.4, 11.8] }, crp: { crp: [14, 38], esr: [18, 34] }, ddimer: { ddimer: [1900, 4300] }, trop: { trop: [4, 11] }, bnp: { bnp: [30, 80] }, bmp: { na: [138, 140], cl: [105, 107], hco3: [21, 22] }, gas: { ph: [7.45, 7.47], pco2: [29, 31], ghco3: [21, 21], po2: [62, 69] }, pef: { pef: [74, 88] },
-      cta: { say: 'Gaps in the contrast in the arteries to both lower lobes: clots. A small wedge-shaped shadow at the edge of the left lung. The right side of the heart is not enlarged. The aorta is normal.' }, usl: { say: 'The deep vein behind the left knee does not squeeze flat, and there is something solid in it. The right leg is normal.' }, echo: { say: 'Normal chambers and valves. The right ventricle is not enlarged and pumps well. No fluid around the heart.' }, xray: { say: 'Left ankle: a healing crack in the outer ankle bone, in good position.' }, ctb: { say: 'Nothing abnormal in the belly or pelvis. On the highest slices a small wedge-shaped shadow at the edge of the left lung.' },
-    },
-    key: ['ask:onset', 'ask:past', 'ask:again', 'ask:cough', 'v', 'exam:legs', 'test:cta'], ok: ['test:ecg', 'test:cxr', 'test:trop', 'test:bnp', 'test:echo', 'test:usl', 'test:cbc', 'test:bmp', 'test:coag', 'test:gas', 'test:preg'], skip: { 'test:ddimer': 'With this leg, this pulse and three weeks of rest, a clot is likely. Then a D-dimer cannot settle it: go to the CT.' },
-    now: { good: ['thinner', 'monitor'], bad: { fluids: 'If a clot blocks the way, the right heart is already loaded. More fluid can stretch it further.' } },
-    late: { stop: ['thinner'], at: 110, say: 'More came loose while nothing held it back. The pulse rose and the oxygen fell.', v: { hr: [116, 126], rr: [28, 32], sat: [88, 90] } },
-    dxs: [
-      { id: 'panic', yes: ['ask:life', 'ask:weak', 'ask:again'], no: ['v', 'exam:legs', 'ask:course'], why: 'Fast breathing makes lips tingle whatever drives it. Fear alone does not lower the oxygen, thicken a calf or last two days.' },
-      { id: 'pneumonia', yes: ['ask:cough', 'v'], no: ['exam:lungs', 'exam:tap', 'test:cxr'], why: 'A cough and a little fever fit. But the lungs are clear to the ear and on the X-ray.' },
-      { id: 'pericard', yes: ['ask:worse'], no: ['ask:where', 'exam:heart', 'test:ecg'], why: 'It would hurt in the middle, change with posture, and show on the ECG.' },
-      { id: 'ptx', yes: ['ask:onset', 'ask:worse'], no: ['exam:lungs', 'exam:tap', 'test:cxr'], why: 'As sudden as this, but one side would be quiet.' },
-      { id: 'myocard', yes: ['ask:beat', 'ask:tired'], no: ['test:trop', 'test:echo'], why: 'The troponin is normal, and the heart moves well.' },
-      { id: 'asthma', yes: ['ask:breath', 'ask:cough'], no: ['exam:lungs', 'ask:past'], why: 'No whistling, and never any before.' },
-    ], miss: ['pneumonia', 'ptx'],
-    sev: { q: 'How hard does it press on the heart?', of: [{ t: 'The pressure holds, and the right heart is not strained', ok: 1, why: 'Normal troponin, normal BNP, a right ventricle of normal size.' }, { t: 'The pressure holds, but the right heart is strained', why: 'Then the right ventricle would be wide, or troponin and BNP raised.' }, { t: 'The pressure has collapsed', why: 'That would be a systolic pressure that stays below 90, the most dangerous group.' }] },
-    next: { q: 'What does {name} need?', of: [{ t: 'A blood thinner now, for at least three months', ok: 1, why: 'It stops the clot from growing and new ones from coming. A direct oral one suits most patients.' }, { t: 'A clot-dissolving drug at once', ok: 0, why: 'It can cause serious bleeding. It is mainly for patients whose pressure falls.' }, { t: 'Breathing exercises and good luck with the exam', ok: 0, why: 'Kind, and dangerous. The oxygen and the calf do not come from nerves.' }, { t: 'An antibiotic, and a new X-ray in a week', ok: 0, why: 'A week without treatment is the time in which the next clot comes.' }] },
-    back: '{name} is back, and the paper bag did not help. Nerves do not lower the oxygen. Look at both legs, side by side, and ask what the last month was like.',
-    best: ['Take the oxygen and the pulse seriously', 'Ask what came before: the boot, the couch', 'Compare the calves', 'Likely? Then no D-dimer, straight to the CT', 'Blood thinner, before the picture if it takes long'],
-    learn: 'A clear chest and a normal X-ray in a breathless patient should make you think of a clot. First judge how likely it is: a swollen, sore leg, a pulse above 100, rest or surgery within four weeks, blood when coughing. If it is unlikely, a normal D-dimer ends the search. If it is likely, go to the CT. The famous S1Q3T3 is rare; a plain fast rhythm is far more common.',
-    point: 'Panic is a diagnosis that comes after the oxygen and the legs.',
-    checked: { y: 2026, by: 2, note: 'Confirmed D-dimer rule, early blood thinner, three months. Softened the ECG and the most dangerous group.' },
-    src: [{ t: 'Pulmonary Embolism (PE)', by: 'MSD Manual Professional', y: 2026, u: 'https://www.msdmanuals.com/professional/pulmonary-disorders/pulmonary-embolism/pulmonary-embolism-pe' }, { t: 'Acute Pulmonary Embolism', by: 'StatPearls, NCBI Bookshelf', u: 'https://www.ncbi.nlm.nih.gov/books/NBK560551/' }, { t: 'First AHA/ACC acute pulmonary embolism guideline: prompt diagnosis and treatment are key', by: 'American Heart Association', y: 2026, u: 'https://newsroom.heart.org/news/first-ahaacc-acute-pulmonary-embolism-guideline-prompt-diagnosis-and-treatment-are-key' }],
-  });
+
   D.add({
     id: 'dissection', kind: 'body', sys: 'heart', level: 4, complaint: 'nerves', dx: 'dissect', who: { age: [58, 70], sex: 'any' }, triage: 1,
     open: ['My left paw dropped the teacup. It was my good teacup.', 'The left side has gone on strike, and my mouth feels crooked.'],
@@ -277,5 +143,39 @@
     point: 'Chest or back pain plus a nerve problem: feel both wrists before you thin the blood.',
     checked: { y: 2026, by: 2, note: 'Confirmed treatment order and warnings. Added which arm to trust, where the flap ends, and a belly CT that fits.' },
     src: [{ t: 'Aortic Dissection', by: 'MSD Manual Professional', y: 2024, u: 'https://www.msdmanuals.com/professional/cardiovascular-disorders/diseases-of-the-aorta-and-its-branches/aortic-dissection' }, { t: 'Aortic Dissection', by: 'StatPearls, NCBI Bookshelf', y: 2024, u: 'https://www.ncbi.nlm.nih.gov/books/NBK441963/' }, { t: 'Intravenous tPA in the treatment of acute stroke related to aortic dissection', by: 'BMJ Case Reports', y: 2019, u: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6557344' }, { t: '2022 ACC/AHA Guideline for the Diagnosis and Management of Aortic Disease: acute medical management', by: 'ACC/AHA', y: 2022, u: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9876736/table/T88' }, { t: 'Blood pressure differences in patients with acute aortic dissections', by: 'Academic Life in Emergency Medicine', y: 2022, u: 'https://www.aliem.com/blood-pressure-differences-patients-acute-aortic-dissections/' }],
+  });
+
+  D.add({
+    id: 'endocarditis', kind: 'body', sys: 'heart', level: 5, complaint: 'tired', dx: 'endocarditis', who: { age: [40, 64], sex: 'any' }, triage: 2,
+    open: ['I am running on an empty battery, and I cannot find the charger.', 'Two doctors gave me pills. Each time I was well for a week. Only a week.'],
+    v: { t: [37.9, 38.4], hr: [86, 98], bp: [[122, 134], [52, 60]], rr: [15, 18], sat: [96, 98] }, num: { weeks: [6, 8], lb: [8, 12] },
+    ask: {
+      onset: 'About {weeks} weeks ago. No special day. I just faded.', course: 'Up and down. Better on the pills, worse again after them.', where: 'Nowhere. That is what makes it so silly.', feel: 'Like a cold that forgot to bring the cold.', spread: 'Only the aches wander about.', worse: 'The antibiotics helped, both times. For a week.', bad: 'Not pain. Just gray.', fever: 'A little, most evenings. And I change my pajamas at night, they are soaked.', weight: '{lb} pounds less, and I did not even try.', tired: 'Bone-tired. I sat down halfway up the stairs yesterday.', sleep: 'I wake up wet and cold.',
+      breath: 'On the stairs, these past two weeks.', joints: 'My back and shoulders ache. It moves around.', throat: 'My throat is fine. I had a rotten tooth pulled about two months ago.', skin: 'No rash. One fingertip has a sore little bump.', past: 'As a child somebody heard a whisper in my heart. They said it would never bother me.', meds: 'Nothing now. Amoxicillin and then doxycycline, a week each. The last one was two weeks ago.', family: 'My brother also has a heart whisper.', life: 'I repair clocks. Lately they run better than I do.', habits: 'No smoking, no needles, a beer at the weekend.',
+    },
+    exam: {
+      look: 'Pale. The clothes look one size too big.', skin: 'Pale and warm. No rash on the body, no bruises.', hands: { a: 'Under three of the nails. No injury remembered. One finger pad has a tender bump the size of a pea.', pic: 'skin-splint' }, eyes: 'Pale inside the lids, with two pinpoint red dots on the left. The pupils are equal and react to light.', mouth: { a: 'A healed gap where a tooth was. The gums around two others are red. The throat is clean.', nopic: 1 },
+      heart: { a: 'Clearest at the left edge of the breastbone, leaning forward, after breathing out.', snd: 'heart-ar' }, organs: 'On a deep breath in, the soft tip of the spleen touches your finger.', pulses: 'Strong and bouncing, equal in all four paws.', joints: 'Cool, not swollen, and they move freely. The back is not tender.',
+    },
+    test: {
+      cult: { say: 'Three of three sets, from three places: gram-positive bacteria in chains.' }, echo: { say: 'The aortic valve has two leaflets instead of three, and a good deal of blood leaks back through it. The view is poor, no lump seen. The left ventricle pumps well.' }, cbc: { wbc: [10.4, 13.4], neut: [74, 82], lymph: [10, 15], hb: [9.6, 11], mcv: [83, 90], plt: [165, 260] }, ddimer: { ddimer: [700, 1500] }, crp: { crp: [55, 120], esr: [68, 105] }, dip: { say: 'Blood two plus, protein one plus. No nitrite, no leukocyte esterase.' }, ucult: { say: 'Under the microscope. Nothing grows.', pic: 'urine-rbc' }, ana: { say: 'Antinuclear antibody (ANA) negative. Rheumatoid factor positive. Anti-CCP negative.' },
+      iron: { fer: [320, 480], iron: [33, 35], tibc: [213, 217], tsat: [16, 16] }, lft: { alb: [3, 3.4] }, bnp: { bnp: [110, 190] }, usb: { say: 'The spleen is enlarged, with one small wedge that has no blood flow. Everything else looks normal.' }, ctb: { say: 'The spleen is enlarged. At its edge is a small, wedge-shaped area without blood flow. No large lymph nodes.' }, bmp: { bun: [16, 20] },
+    },
+    key: ['ask:fever', 'ask:meds', 'ask:past', 'ask:throat', 'exam:heart', 'exam:hands', 'test:cult', 'test:echo'], ok: ['test:cbc', 'test:crp', 'test:bmp', 'test:dip', 'test:ucult', 'test:ecg', 'test:cxr', 'test:hiv', 'test:ana', 'test:ctb', 'test:usb', 'test:lft'], skip: {},
+    dxs: [
+      { id: 'lymphoma', yes: ['ask:weight', 'ask:fever', 'exam:organs'], no: ['exam:neck', 'test:cult', 'exam:heart'], why: 'Night sweats, weight loss and a spleen fit well. But no antibiotic makes it better for a week.' },
+      { id: 'tb', yes: ['ask:fever', 'ask:weight'], no: ['ask:cough', 'test:cxr', 'test:cult'], why: 'The great imitator of slow fevers. The lungs are clear, and other germs grow in the blood.' },
+      { id: 'pmr', yes: ['ask:joints', 'test:crp'], no: ['exam:heart', 'ask:fever', 'test:dip'], why: 'Stiff shoulders and a high ESR after 50. Steroids here would be a disaster.' },
+      { id: 'lupus', yes: ['ask:joints', 'test:dip'], no: ['test:ana', 'test:crp'], why: 'Fever, joints and blood in the urine too, but the ANA is negative and the CRP is high.' },
+      { id: 'myxoma', yes: ['ask:weight', 'exam:hands'], no: ['test:echo', 'test:cult'], why: 'A soft tumor in the heart causes fever, weight loss and small emboli. The echo would show it, and nothing would grow.' },
+    ], miss: ['lymphoma', 'tb'],
+    sev: { q: 'The echo saw no lump on the valve. What now?', of: [{ t: 'It is still endocarditis: look again from inside the gullet', ok: 1, why: 'An echo through the chest wall misses many. The same germ in three sets, the leak, the fever and the bump on the finger are enough to believe it.' }, { t: 'Then it is ruled out', why: 'A poor view rules out nothing when the blood is full of bacteria.' }, { t: 'The germs came from the skin, by accident', why: 'One set, perhaps. Three sets from three places are no accident.' }] },
+    next: { q: 'How do you treat {name}?', of: [{ t: 'Hospital: weeks of antibiotics through a vein aimed at this germ, with heart, infection and surgery teams and a dentist', ok: 1, why: 'Heart failure, an abscess, a germ that will not go or repeated emboli are reasons to operate.' }, { t: 'A third course of tablets', why: 'Two short courses only hid it. The germs sit deep in the valve.' }, { t: 'A steroid for the aches', why: 'It would hide the fever and let the infection run.' }, { t: 'A blood thinner against the emboli', why: 'These emboli are made of germs, and bleeding in the brain is a real danger.' }] },
+    back: '{name} is back, five pounds lighter, after one more good week on antibiotics. Listen to the heart once more, leaning forward. And look at the nails.',
+    best: ['Ask what the antibiotics did', 'Ask about old murmurs and teeth', 'Heart, nails, eyes and spleen', 'Three sets of blood cultures before any antibiotic', 'Echo, then the one from the gullet'],
+    learn: 'Weeks of mild fever, weight loss and a murmur are endocarditis until the cultures say no. Mouth germs like to settle on a valve with two leaflets. Blood in the urine, a high ESR, anemia and a positive rheumatoid factor go with it and send people on the wrong track. If the patient is stable, take three sets from three places before the first antibiotic. Pills given blindly make cultures stay empty.',
+    point: 'A fever that returns after every antibiotic: take blood cultures before the next one, and listen to the heart.',
+    src: [{ t: '2023 ESC Guidelines for the Management of Endocarditis', by: 'European Heart Journal', y: 2023, u: 'https://academic.oup.com/eurheartj/article/44/39/3948/7243107' }, { t: 'Infective Endocarditis', by: 'MSD Manual Professional', y: 2025, u: 'https://www.msdmanuals.com/professional/cardiovascular-disorders/endocarditis/infective-endocarditis' }, { t: 'Infective Endocarditis: Diagnosis and Treatment', by: 'American Family Physician', y: 2026, u: 'https://www.aafp.org/afp/2026/0200/infective-endocarditis' }, { t: 'Clinical Criteria for Infective Endocarditis, 2023 Duke-ISCVID', by: 'MSD Manual Professional', y: 2023, u: 'https://www.msdmanuals.com/professional/multimedia/table/clinical-criteria-for-infective-endocarditis-according-to-the-2023-duke-international-society-for-cardiovascular-infectious-disease' }],
+    checked: { y: 2026, by: 2, note: 'Confirmed: three sets first, a poor chest echo rules out nothing, reasons to operate, 2023 Duke criteria. Iron numbers agree.' },
   });
 });

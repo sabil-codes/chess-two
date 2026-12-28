@@ -1,17 +1,13 @@
-// Dr. Hanan's office: cases of infections, skin, joints and the immune system. The shape of a case is told in zoo/doc.js.
+// Dr. Hanan's office: cases, germs. The shape is told in doc.js; every case is checked by D.wrong and by the tests.
 (function (root, make){ if (typeof module === 'object' && module.exports) make(require('./doc.js')); else make(root.ZooDoc); })(typeof self === 'undefined' ? this : self, function (D){
   'use strict';
   D.dx({
-    strep: 'Strep throat (group A)', viralthroat: 'Viral sore throat', mono: 'Infectious mononucleosis', quinsy: 'Peritonsillar abscess', flu: 'Influenza', hivacute: 'Acute HIV infection', cmv: 'Cytomegalovirus infection', leukemia: 'Acute leukemia',
-    lyme: 'Lyme disease', tinea: 'Ringworm (tinea)', bite: 'Insect bite reaction', cellulitis: 'Cellulitis', contact: 'Contact dermatitis', zoster: 'Shingles (herpes zoster)', hsv: 'Herpes simplex', impetigo: 'Impetigo', pleurisy: 'Pleurisy',
-    gout: 'Gout flare', cppd: 'Pseudogout (CPPD)', septicjoint: 'Septic arthritis', stressfx: 'Stress fracture', oa: 'Osteoarthritis', hemarth: 'Bleeding into a joint',
-    anaphylaxis: 'Anaphylaxis', asthma: 'Asthma attack', vasovagal: 'Simple faint (vasovagal)', urticaria: 'Hives alone (acute urticaria)', panic: 'Panic attack', angioedema: 'Angioedema without allergy',
-    dvt: 'Deep vein thrombosis', baker: 'Ruptured Baker cyst', stp: 'Superficial vein thrombosis', calfstrain: 'Torn calf muscle', necfasc: 'Necrotizing fasciitis',
-    urosepsis: 'Sepsis from a urinary infection', stroke: 'Stroke', sdh: 'Subdural hematoma', meddelir: 'Confusion caused by a medicine', dementia: 'Dementia', bmening: 'Bacterial meningitis', hypogly: 'Low blood sugar',
-    malaria: 'Malaria (falciparum)', dengue: 'Dengue fever', typhoid: 'Typhoid fever', lupus: 'Systemic lupus with kidney disease', ra: 'Rheumatoid arthritis', parvo: 'Parvovirus B19 infection', rosacea: 'Rosacea', vasculitis: 'Small vessel vasculitis (ANCA)',
-    endocarditis: 'Infective endocarditis', lymphoma: 'Lymphoma', tb: 'Tuberculosis', pmr: 'Polymyalgia rheumatica', myxoma: 'Atrial myxoma',
+    stroke: 'Acute ischemic stroke', hypogly: 'Low blood sugar (hypoglycemia)', bmening: 'Bacterial meningitis', flu: 'Influenza', dementia: 'Dementia', strep: 'Strep throat (group A)',
+    viralthroat: 'Viral sore throat', mono: 'Infectious mononucleosis', quinsy: 'Peritonsillar abscess', hivacute: 'Acute HIV infection', cmv: 'Cytomegalovirus infection', leukemia: 'Acute leukemia',
+    lyme: 'Lyme disease', tinea: 'Ringworm (tinea)', bite: 'Insect bite reaction', cellulitis: 'Cellulitis', contact: 'Contact dermatitis', zoster: 'Shingles (herpes zoster)',
+    hsv: 'Herpes simplex', impetigo: 'Impetigo', pleurisy: 'Pleurisy', urosepsis: 'Sepsis from a urinary infection', sdh: 'Subdural hematoma', meddelir: 'Confusion caused by a medicine',
+    malaria: 'Malaria (falciparum)', dengue: 'Dengue fever', typhoid: 'Typhoid fever',
   });
-
   D.add({
     id: 'strep', kind: 'body', sys: 'germs', level: 1, complaint: 'throat', dx: 'strep', who: { age: [15, 24], sex: 'any' }, triage: 2,
     open: ['I swallowed a hedgehog. That is how it feels, anyway.', 'Yesterday at lunch I was fine. By supper I was not.'],
@@ -98,67 +94,6 @@
   });
 
   D.add({
-    id: 'gout', kind: 'body', sys: 'joints', level: 1, complaint: 'joint', dx: 'gout', who: { age: [44, 66], sex: 'm' }, triage: 2,
-    open: ['My toe is on fire. Please do not even look at it too hard.', 'I went to bed with ten good toes and woke up with nine.'],
-    v: { t: [36.8, 37.4], hr: [78, 94], bp: [[142, 156], [84, 92]] },
-    ask: {
-      onset: 'Last night at about three. I went to bed fine and woke up like this.', course: 'By breakfast it was as bad as it could get. It still is.', where: 'The big toe, right at the root.', feel: 'Hot and throbbing. As if somebody parked a piano on it.', worse: 'The bed sheet. The sheet, doctor!', bad: 'A nine.', again: 'Once, last spring. The same toe. It was gone in a week, so I forgot about it.',
-      sleep: 'Until three, very well.', skin: 'It is red over the toe. Nowhere else.', joints: 'Only this toe. The others are behaving.', swell: 'The toe is twice its size.', past: 'High blood pressure. No kidney trouble, no stomach ulcers.', meds: 'A water pill for the blood pressure: hydrochlorothiazide.', family: 'My father had bad toes too. He was very grumpy about it.', habits: 'I do not smoke. Beer with the neighbors, and yesterday there was a barbecue, so a few more. And ribs.', life: 'I drive a delivery van. I did not bump the toe.',
-    },
-    exam: { look: 'One shoe on, one shoe off. Otherwise well.', skin: { a: 'Red and tight over the root of the right big toe. The skin is not broken, and there are no red streaks.', nopic: 1 }, joints: 'The joint at the root of the right big toe is swollen, shiny, dark red and hot. {name} pulls it away before you touch it. All other joints are cool.', gait: 'Hobbles on the right heel.', ears: 'Both eardrums are grey and shiny. No lumps on the rims.' },
-    test: { urate: { urate: [5.6, 8.8] }, jtap: { jw: [14000, 42000], jn: [82, 92], say: 'Cloudy and yellow. Gram stain: no bacteria.', pic: 'crys-gout' }, xray: { say: 'Swollen soft parts around the joint. No break, the bone is smooth.' }, cbc: { wbc: [9, 11.8], neut: [68, 76], lymph: [15, 20] }, crp: { crp: [18, 55], esr: [18, 38] } },
-    key: ['ask:onset', 'ask:where', 'ask:again', 'ask:fever', 'ask:habits', 'ask:meds', 'exam:joints'], ok: ['test:jtap', 'test:urate', 'test:bmp', 'test:cbc', 'test:crp', 'test:xray'], skip: {},
-    now: { good: ['pain'], bad: {} },
-    dxs: [
-      { id: 'septicjoint', yes: ['exam:joints'], no: ['ask:fever', 'ask:again', 'test:jtap'], why: 'The one never to miss in a single hot joint. With a fever, chills, broken skin or any doubt, a needle must go in.' },
-      { id: 'cppd', yes: ['ask:onset'], no: ['ask:where', 'test:jtap'], why: 'The same storm from other crystals, usually in a knee or wrist and at an older age.' },
-      { id: 'cellulitis', yes: ['exam:skin'], no: ['exam:joints', 'ask:onset'], why: 'Skin alone. The joint itself would move without much pain.' },
-      { id: 'stressfx', yes: ['ask:bad'], no: ['ask:life', 'test:xray', 'ask:onset'], why: 'Hurts with walking and gets worse over weeks. It does not wake you, red and hot, at three.' },
-    ], miss: ['septicjoint'],
-    next: { q: 'What do you do for the toe?', of: [{ t: 'Colchicine, an anti-inflammatory or a short course of steroid, today', ok: 1, why: 'All three work, the sooner the better. Kidneys, stomach, heart and other medicines decide which.' }, { t: 'Allopurinol alone', why: 'It lowers uric acid for the future, but does not calm the flare. If it is started now, it needs one of the others beside it.' }, { t: 'An antibiotic, to be safe', why: 'Doubt about infection is settled with a needle, not with a tablet.' }, { t: 'Nothing, because the uric acid may be normal', why: 'It is normal in many flares. Measure it again when the toe is quiet.' }] },
-    back: '{name} is back in one slipper. The toe is still furious. It struck at three in the morning, after ribs and beer, on a water pill. And it has struck before.',
-    best: ['Ask how fast it came, and if it came before', 'Ask about fever, medicines, beer and meat', 'Look for broken skin and other joints', 'If in doubt: joint fluid', 'Calm the flare today'],
-    learn: 'A hot big toe that peaks within a day, in a man with high blood pressure and an earlier attack, is very likely gout even before a test. Crystals in the joint fluid are the proof: needles that are negative under polarized light. Uric acid can be normal in the middle of a flare. Water pills like thiazides raise it, so talk about another blood pressure pill. Two or more flares a year are a reason to lower uric acid for good.',
-    point: 'A normal uric acid does not rule out gout, and one hot joint is infected until you have thought about it.',
-    src: [{ t: 'Management of Gout: Update from the American College of Rheumatology', by: 'American Family Physician', y: 2021, u: 'https://www.aafp.org/pubs/afp/issues/2021/0800/p209.html' }, { t: 'Gout: Rapid Evidence Review', by: 'American Family Physician', y: 2020, u: 'https://www.aafp.org/afp/2020/1101/p533' }, { t: 'Gout', by: 'MSD Manual Professional', y: 2026, u: 'https://www.msdmanuals.com/professional/musculoskeletal-and-connective-tissue-disorders/crystal-induced-arthritides/gout' }],
-    checked: { y: 2026, by: 2, note: 'Confirmed: three flare treatments, normal uric acid in a flare, two flares a year, change of thiazide. Source added.' },
-  });
-
-  D.add({
-    id: 'anaphylaxis', kind: 'body', sys: 'skin', level: 1, complaint: 'breath', dx: 'anaphylaxis', who: { age: [18, 46], sex: 'any' }, triage: 1,
-    open: ['I had one bite. One. Now my throat is getting small.', 'Itchy. Everywhere. Please hurry.'],
-    v: { t: [36.4, 37], hr: [112, 126], bp: [[82, 89], [44, 52]], rr: [24, 29], sat: [91, 94] }, num: { mins: [10, 20, 0] },
-    ask: {
-      onset: '{mins} minutes ago. A friend made curry. The paws itched first, then everything.', course: 'Worse. Every minute.', where: 'Throat, chest, skin, tummy. All of me.', feel: 'Tight. As if a scarf is being pulled.', spread: 'It started in my paws and went everywhere.', worse: 'Standing up. Then it all goes gray.', bad: 'Nine. I am scared.', again: 'Tingly lips from nuts, yes. Never like this.', tired: 'Suddenly weak as a noodle.',
-      chest: 'Tight. Not a pain.', breath: 'Yes. I cannot get enough.', cough: 'A dry little cough, since that curry.', beat: 'Racing.', faint: 'Nearly, when I stood up.', sick: 'Cramps. I threw up once.', eyes: 'My lids are puffy, but I can see.', dizzy: 'Very.', throat: 'Tight, and my voice sounds wrong.', skin: 'Bumps, coming up as we speak. They itch like mad.', swell: 'My lips and my eyelids.',
-      past: 'Asthma when I was small.', allergy: 'Nuts make my lips tingle. I never had it looked at. I forgot to ask about the curry.', travel: 'No sting, no bite. Only lunch at a friend\u2019s place.', life: 'I was having lunch. It was a nice lunch.', around: 'Everyone else at lunch is fine.',
-    },
-    exam: {
-      look: 'Frightened and flushed, with thick lips and swollen eyelids. Speaks three words at a time, in a hoarse voice.', alert: 'Awake and restless. Knows the name, the place and the date.', skin: { a: 'Warm and flushed. On the belly, the back and inside the arms, and new ones keep coming.', pic: 'skin-hives' }, hands: 'Warm and pink. The nail beds need three seconds to pink up.', eyes: 'The lids are swollen, the whites a little red. The pupils are equal and react to light.', mouth: { a: 'The lips, the tongue and the uvula are swollen. No food stuck, no bite marks.', nopic: 1 },
-      jvp: 'Flat.', heart: { a: 'Two sounds a beat.', snd: 'heart-fast' }, lungs: { a: 'The same on both sides. Breathing out takes long.', snd: 'lung-wheeze' }, belly: 'Soft. A little tender all over.', bowel: 'Loud and busy.', pulses: 'Fast and thin, equal in all four paws.', face: 'Swollen lips and lids, but both sides move evenly. The eyes follow a finger. The words are right, only the voice is hoarse.', gait: 'Too faint to walk.', stand: 'Nearly faints on sitting up. Lie down again, legs up.',
-    },
-    test: { ecg: { say: '12-lead ECG.', pic: 'ecg-tachy' }, gas: { ph: [7.37, 7.39], pco2: [32, 34], po2: [62, 72], ghco3: [19, 20], lac: [2.4, 3.2] }, bmp: { na: [138, 140], cl: [104, 106], hco3: [20, 21] }, pef: { pef: [45, 60] }, spiro: { fev: [58, 67], say: 'The air comes out slowly.' }, cbc: { wbc: [8, 11] } },
-    key: ['ask:onset', 'ask:allergy', 'ask:breath|exam:lungs', 'exam:look', 'exam:skin', 'exam:mouth|ask:throat'], ok: ['test:ecg', 'test:gas'], skip: { 'test:spiro': 'Nobody should blow into a tube while the throat is closing.' },
-    now: { good: ['epi', 'fluids', 'oxygen'], bad: { bpdown: 'The pressure is already far too low.', diuretic: 'The vessels are leaking. {name} needs more fluid, not less.' } },
-    late: { stop: ['epi'], at: 12, say: 'No epinephrine yet. The pressure keeps falling, and the breath gets shorter.', v: { hr: [132, 146], bp: [[62, 72], [34, 42]], rr: [30, 36], sat: [82, 87] } },
-    dxs: [
-      { id: 'asthma', yes: ['exam:lungs', 'ask:past'], no: ['exam:skin', 'v', 'ask:sick'], why: 'It wheezes too, but does not bring hives, swollen lips and a falling blood pressure.' },
-      { id: 'vasovagal', yes: ['ask:faint'], no: ['v', 'exam:skin'], why: 'A simple faint makes you pale and the pulse slow, and lying down cures it.' },
-      { id: 'urticaria', yes: ['exam:skin'], no: ['v', 'exam:lungs', 'exam:mouth'], why: 'Hives alone stay in the skin. Here the lungs, the tummy and the circulation are in it too.' },
-      { id: 'panic', yes: ['ask:beat', 'ask:bad'], no: ['exam:lungs', 'exam:skin', 'v'], why: 'Fear is real here, but it does not make hives, wheezing or a low blood pressure.' },
-      { id: 'angioedema', yes: ['exam:mouth'], no: ['exam:skin', 'ask:meds'], why: 'Swelling without hives or itching, for example from an ACE inhibitor.' },
-    ], miss: ['asthma'],
-    sev: { q: 'How bad is this reaction?', of: [{ t: 'Severe: the breathing and the circulation are both in trouble', ok: 1, why: 'A systolic pressure below 90 with wheezing after a known trigger.' }, { t: 'Mild: mostly the skin', why: 'Count the systems: skin, airways, tummy, circulation.' }, { t: 'No anaphylaxis unless the tryptase is high', why: 'Nobody waits for a blood test, and tryptase is often normal after food.' }] },
-    next: { q: 'What saves {name}, and what comes after?', of: [{ t: 'Epinephrine into the outer thigh, again if it does not help enough, then hours of watching', ok: 1, why: 'It opens the airways and lifts the pressure within minutes. Go home with an auto-injector, a plan and a visit to the allergist.' }, { t: 'An antihistamine, then home', why: 'It calms the itch in an hour or two. It does nothing for the throat or the pressure.' }, { t: 'A steroid first, then see', why: 'It needs hours to work and has not been shown to prevent a second wave.' }, { t: 'An inhaler, then home', why: 'It can help the wheeze after epinephrine, never in its place.' }] },
-    back: '{name} is wheeled back in, gray, wheezing and covered in bumps, more than an hour after the curry. Skin, breath, tummy and pressure, all at once.',
-    best: ['See it from the door: breath, skin, lips, pressure', 'Epinephrine into the outer thigh at once', 'Lie flat, legs up, oxygen, fluids', 'Watch for hours, then an auto-injector and a plan'],
-    learn: 'Two or more systems within minutes to a few hours of a likely trigger, or a low pressure after a known one, are anaphylaxis. Hives may be missing. Epinephrine comes first, before any test or any other medicine, and delay is what makes it dangerous. The trouble can come back without a new bite, so severe reactions are watched for six hours or longer.',
-    point: 'Epinephrine first. Everything else can wait, and epinephrine cannot.',
-    src: [{ t: 'Anaphylaxis: Recognition and Management', by: 'American Family Physician', y: 2020, u: 'https://www.aafp.org/afp/2020/0915/p355' }, { t: 'Anaphylaxis: Highlights From the Practice Parameter Update', by: 'Cleveland Clinic Journal of Medicine', y: 2022, u: 'https://www.ccjm.org/content/89/2/106' }],
-    checked: { y: 2026, by: 2, note: 'Confirmed: epinephrine first, six hours of watching, tryptase. Changed: time window, time on return, face and voice agree.' },
-  });
-
-  D.add({
     id: 'mono', kind: 'body', sys: 'germs', level: 2, complaint: 'throat', dx: 'mono', who: { age: [16, 24], sex: 'any' }, triage: 2,
     open: ['My throat hurts, and I could sleep inside a shoe.', 'A clinic said strep and gave me pills. I wanted to ask you first.'],
     v: { t: [37.9, 38.6], hr: [82, 96] },
@@ -187,71 +122,6 @@
     point: 'White tonsils and a tired teenager: feel the spleen before you reach for amoxicillin.',
     src: [{ t: 'Infectious Mononucleosis: Rapid Evidence Review', by: 'American Family Physician', y: 2023, u: 'https://www.aafp.org/pubs/afp/issues/2023/0100/infectious-mononucleosis.html' }, { t: 'About Infectious Mononucleosis (Mono)', by: 'CDC', y: 2024, u: 'https://www.cdc.gov/epstein-barr/about/mononucleosis.html' }],
     checked: { y: 2026, by: 2, note: 'Confirmed: spleen, three weeks, 10 percent, early false negatives, rash. Changed: platelets now normal, as the text on leukemia says.' },
-  });
-
-  D.add({
-    id: 'dvt', kind: 'body', sys: 'blood', level: 3, complaint: 'skin', dx: 'dvt', who: { age: [44, 70], sex: 'any' }, triage: 2,
-    open: ['My leg is red and hot. A clinic says the skin is infected.', 'Three days of antibiotics, and the leg has not read the label.'],
-    v: { t: [37.3, 37.8], hr: [82, 96], sat: [96, 98] }, num: { cm: [4, 5, 0] },
-    ask: {
-      onset: 'Five days ago. First the calf was tight, like a cramp. The red came a day later.', course: 'The pills did nothing. If anything, it is fatter.', where: 'The left lower leg. Mostly the calf.', feel: 'Tight and heavy, and a deep ache.', spread: 'Up to the knee, and a bit along the inside of the thigh.', worse: 'Standing. With the foot on a pillow it is kinder.', bad: 'A five.',
-      fever: 'No chills. Perhaps a little warm.', skin: 'Red and warm. It does not itch.', joints: 'The ankle is stiff since I broke it. The ache is in the calf, not in a joint.', swell: 'Only the left leg. My sock leaves a ditch, and the shoe will not close.',
-      past: 'I broke my left ankle six weeks ago. I wore a cast until last week.', meds: 'Cephalexin, for three days now. Nothing else.', family: 'My mother had a clot in her leg once.', travel: 'No bites, no scratches, no long trips.', life: 'Mostly the sofa, since the ankle. I have seen every cooking show there is.',
-    },
-    exam: {
-      look: 'Comfortable while sitting with the left leg up. Not ill.', skin: { a: 'The left lower leg, warm to the hand. No wound, no blisters, and the skin between the toes is whole.', pic: 'skin-cell' }, legs: 'The left calf is {cm} cm thicker than the right. A finger leaves a dent down to the ankle. Pressing deep into the calf and behind the knee hurts. Small veins stand out on the shin.', neck: 'No swollen glands. The thyroid is not enlarged. None in the groin either.', joints: 'The left ankle is a little stiff, not hot. The knee moves freely, with no lump behind it. The others are cool.', gait: 'Limps on the left.',
-    },
-    test: { usl: { say: 'Left: the vein behind the knee and the lower part of the deep thigh vein do not squeeze flat, and there is something gray inside. Right: all veins squeeze flat.' }, ddimer: { ddimer: [1800, 4200] }, cbc: { wbc: [7.4, 10.2] }, crp: { crp: [14, 34], esr: [20, 34] }, xray: { say: 'The old break in the ankle is healing well. No new break.' } },
-    key: ['ask:past', 'ask:life', 'ask:meds|ask:course', 'ask:breath|ask:chest', 'exam:legs', 'exam:skin', 'test:usl'], ok: ['test:cbc', 'test:bmp', 'test:coag', 'test:lft', 'test:crp'], skip: { 'test:ddimer': 'With this many points on the Wells score you go straight to the ultrasound. A high value adds nothing here.' },
-    dxs: [
-      { id: 'cellulitis', yes: ['exam:skin'], no: ['ask:course', 'ask:fever', 'exam:legs', 'test:cbc'], why: 'Red and warm too, but it starts at a break in the skin, brings chills, and three days of the right pills should slow it down.' },
-      { id: 'baker', yes: ['ask:onset', 'exam:legs'], no: ['exam:joints', 'test:usl'], why: 'A cyst behind a worn knee bursts and the calf swells. Only the ultrasound can tell for sure.' },
-      { id: 'stp', yes: ['exam:skin'], no: ['exam:legs', 'test:usl'], why: 'A hard, sore cord under the skin, without the whole calf swelling.' },
-      { id: 'calfstrain', yes: ['ask:feel'], no: ['ask:life', 'ask:swell'], why: 'A sudden snap during a jump or a sprint. Nobody tears a calf on the sofa.' },
-      { id: 'necfasc', yes: ['ask:course'], no: ['exam:look', 'ask:bad', 'v'], why: 'Pain far worse than the skin looks, and a very ill patient. Rare, and never to be forgotten in a red leg.' },
-    ], miss: ['cellulitis', 'necfasc'],
-    sev: { q: 'Which kind is it?', of: [{ t: 'In the big veins from the knee up, with a clear cause', ok: 1, why: 'Proximal clots are the ones that travel to the lungs. The cast explains why it happened.' }, { t: 'Only in the small veins of the calf', why: 'Look at the ultrasound again: behind the knee and the thigh.' }, { t: 'Already in the lungs', why: 'No breathlessness, no chest pain, good oxygen. Tell {name} which signs mean come back at once.' }] },
-    next: { q: 'What is the treatment?', of: [{ t: 'A blood thinner by mouth, such as apixaban or rivaroxaban, for at least three months', ok: 1, why: 'Start today, after a look at the kidneys and the risk of bleeding. The antibiotic can stop.' }, { t: 'A stronger antibiotic', why: 'It fails for the same reason as the first one.' }, { t: 'Aspirin and a stocking', why: 'Too weak for a fresh clot in a big vein.' }, { t: 'A filter in the large vein', why: 'Only for those who cannot take a blood thinner.' }] },
-    back: '{name} is back after the second antibiotic. The leg is even thicker. Take the tape measure to both calves, and ask what this leg did in the past six weeks.',
-    best: ['Ask why the antibiotic fails', 'Ask about casts, beds and operations', 'Measure both calves', 'Ultrasound of the leg veins', 'Blood thinner today'],
-    learn: 'Redness and a little fever belong to a clot as well as to an infected skin. Wells gives one point each for a recent cast, a calf at least 3 cm thicker, a dent from the finger, pain along the deep veins and standing-out small veins, and takes two away if something else is as likely. Two or more points: ultrasound. One or less: a D-dimer first, and if it is normal no scan is needed.',
-    point: 'A red leg that does not listen to antibiotics needs a tape measure and an ultrasound.',
-    src: [{ t: 'Diagnosing DVT in Nonpregnant Adults in the Primary Care Setting', by: 'American Family Physician', y: 2019, u: 'https://www.aafp.org/pubs/afp/issues/2019/1215/p778.html' }, { t: 'Venous Thromboembolism Management and the New NICE Guidance', by: 'British Journal of General Practice', y: 2021, u: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8312655/' }, { t: 'Deep Venous Thrombosis (DVT)', by: 'MSD Manual Professional', y: 2026, u: 'https://msdmanuals.com/professional/cardiovascular-disorders/peripheral-venous-disorders/deep-venous-thrombosis-dvt' }],
-    checked: { y: 2026, by: 2, note: 'Confirmed: Wells points and cutoff, ultrasound first, apixaban or rivaroxaban, three months. Nothing changed.' },
-  });
-
-  D.add({
-    id: 'septicjoint', kind: 'body', sys: 'germs', level: 3, complaint: 'joint', dx: 'septicjoint', who: { age: [62, 80], sex: 'any' }, triage: 2,
-    open: ['It is my gout again. I know my gout. We are old enemies.', 'This time it moved to the knee. It must have been bored with the toe.'],
-    v: { t: [37.8, 38.3], hr: [88, 95], bp: [[112, 126], [64, 76]], rr: [16, 19] }, num: { days: [8, 12] },
-    ask: {
-      onset: 'Two days ago. A bit stiff in the morning, and huge by night.', course: 'Worse every hour.', where: 'The right knee. All of it.', feel: 'Hot and full, like a balloon with a heartbeat.', worse: 'Moving it. Even when you move it for me.', bad: 'A nine.', again: 'Gout, many times. But always the toe. Never the knee.', fever: 'I shivered last night so hard that the bed rattled.', weight: 'No appetite since yesterday.', tired: 'Worn out since yesterday.', sleep: 'Not a minute last night.', thirst: 'More than usual these days.', wee: 'More often than I used to. It does not burn.', skin: 'No rash. The knee is a bit pink.', joints: 'Only the right knee.', swell: 'The knee. It is as big as a melon.',
-      past: 'Gout for ten years, and type 2 diabetes. And the knee is worn, so I had a steroid shot into it {days} days ago.', meds: 'Metformin and allopurinol. And colchicine since yesterday. It always works, but not this time.', habits: 'No smoking. A glass of wine on Sundays.', life: 'I walk to the park bench and back. Not this week.',
-    },
-    exam: {
-      look: 'Pale and tired. Keeps the right knee bent on a pillow and guards it with both paws.', skin: 'Warm and damp. No rash, no wounds.', ears: 'Both eardrums are grey and shiny. A small, hard, chalky lump on the rim of the right one.', legs: 'The right knee is swollen. The calves are soft and the same size.', joints: 'The right knee is large, hot and pink, with fluid under the kneecap. It allows only a few degrees of movement, even when you do the moving. All other joints are cool.', gait: 'Cannot put any weight on the right leg.',
-    },
-    test: {
-      jtap: { jw: [58000, 94000], jn: [91, 97], say: 'Cloudy, yellow-green and thin. Gram stain: a few round, purple bacteria in clusters. The culture is on its way.', pic: 'crys-gout' }, cbc: { wbc: [12.8, 17], neut: [82, 89], lymph: [6, 10] }, ddimer: { ddimer: [900, 2400] }, crp: { crp: [140, 260], esr: [60, 95] }, cult: { say: 'Two sets are in the incubator. Nothing has grown yet.' }, urate: { urate: [6.2, 8.2] }, sugar: { glu: [190, 250] }, bmp: { glu: [190, 250], na: [136, 139] }, a1c: { a1c: [7.8, 8.8] }, dip: { say: 'Glucose one plus. No blood, protein, ketones, nitrite or leukocyte esterase.' }, ucult: { say: 'No white cells, red cells or casts. No growth.' }, xray: { say: 'Fluid in the knee and a somewhat narrow joint space. No break.' },
-    },
-    key: ['ask:again', 'ask:past', 'ask:fever', 'ask:meds', 'exam:joints', 'test:jtap', 'test:cult'], ok: ['test:cbc', 'test:crp', 'test:bmp', 'test:sugar', 'test:xray', 'test:urate'], skip: {},
-    now: { good: ['antibiotic', 'pain'], bad: { steroid: 'It quiets the alarm and leaves the fire. First you must know that no germ is in there.' } },
-    late: { stop: ['antibiotic'], at: 120, say: 'Still no antibiotic. {name} is shaking with chills, and the fever is climbing.', v: { t: [38.9, 39.5], hr: [97, 99], bp: [[102, 110], [58, 64]], rr: [20, 23] } },
-    dxs: [
-      { id: 'gout', yes: ['ask:again', 'exam:ears', 'test:jtap'], no: ['ask:fever', 'ask:meds', 'ask:past', 'test:jtap'], why: 'The crystals are real. But chills, a needle in this knee last week and germs in the fluid tell the rest of the story.' },
-      { id: 'cppd', yes: ['ask:where'], no: ['test:jtap'], why: 'Loves old knees, but its crystals are short blocks and not needles.' },
-      { id: 'oa', yes: ['ask:past', 'test:xray'], no: ['ask:onset', 'ask:fever', 'exam:joints'], why: 'A worn knee aches on the stairs. It does not turn hot overnight.' },
-      { id: 'hemarth', yes: ['ask:onset'], no: ['ask:meds', 'test:jtap'], why: 'After a fall or on a blood thinner. The needle would bring blood.' },
-      { id: 'cellulitis', yes: ['exam:joints'], no: ['exam:gait', 'test:jtap'], why: 'Only the skin would be hot, and the knee would still bend.' },
-    ], miss: [],
-    sev: { q: 'The fluid shows crystals. What do they mean here?', of: [{ t: 'Gout and an infection in the same knee, and the infection comes first', ok: 1, why: 'Crystals never rule out germs. The two can share a joint.' }, { t: 'Only gout, because crystals prove it', why: 'They prove gout. They do not disprove anything else.' }, { t: 'A mistake in the laboratory', why: 'With a chalky lump on the ear, crystals are no surprise.' }] },
-    next: { q: 'What happens now?', of: [{ t: 'Into the hospital: antibiotics through a vein that cover staph, and the surgeon drains the knee', ok: 1, why: 'Pus destroys cartilage quickly. It has to come out, and more than one washing may be needed.' }, { t: 'A second steroid shot into the knee', why: 'That would feed the infection.' }, { t: 'More colchicine, and a visit in a week', why: 'By then the joint may be lost, and the germs may be in the blood.' }, { t: 'Antibiotic tablets at home', why: 'Not at the start. The joint needs drainage, and the first days belong in a vein.' }] },
-    back: '{name} is back on a stretcher. The gout medicine did nothing, and there were chills again. When did gout ever make this bed rattle?',
-    best: ['Ask what is different from the other attacks', 'Ask about needles, operations and diabetes', 'Move the knee gently', 'Joint fluid: cells, Gram stain, culture, crystals', 'Blood cultures, then antibiotics, then the surgeon'],
-    learn: 'One hot joint is infected until the fluid says otherwise, also in someone with gout. More than 50,000 white cells make infection likely, but fewer do not rule it out. The Gram stain and the blood cultures are often negative in a truly infected joint. Warning signs are diabetes, old age, a recent needle in the joint, a prosthesis and weak defenses. If you cannot tell, treat it as infected until the culture is back.',
-    point: 'Crystals prove gout. They never disprove infection.',
-    src: [{ t: 'Multi-centre Evaluation of Gram Stain in the Diagnosis of Septic Arthritis', by: 'PubMed Central', u: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12050984/' }, { t: 'Septic Arthritis: Diagnosis and Treatment', by: 'American Family Physician', y: 2021, u: 'https://www.aafp.org/pubs/afp/issues/2021/1200/p589.pdf' }, { t: 'Acute Infectious Arthritis', by: 'MSD Manual Professional', y: 2026, u: 'https://www.msdmanuals.com/professional/musculoskeletal-and-connective-tissue-disorders/infections-of-joints-and-bones/acute-infectious-arthritis' }, { t: 'Approach to Septic Arthritis', by: 'American Family Physician', y: 2011, u: 'https://www.aafp.org/pubs/afp/issues/2011/0915/p653.html' }],
-    checked: { y: 2026, by: 2, note: 'Changed: Gram stain claim softened, as studies differ widely. Pulse now rises when treatment is late. Passing water fits the sugar.' },
   });
 
   D.add({
@@ -325,75 +195,5 @@
     point: 'Fever? Ask: where have you been?',
     src: [{ t: 'Post-Travel Evaluation of the Ill Traveler', by: 'CDC Yellow Book', u: 'https://cdc.gov/yellow-book/hcp/post-travel-evaluation/post-travel-evaluation-of-the-ill-traveler.html' }, { t: 'Evaluation and Diagnosis of Malaria', by: 'CDC', y: 2026, u: 'https://www.cdc.gov/malaria/hcp/clinical-guidance/evaluation-and-diagnosis.html' }, { t: 'Algorithm for Malaria Diagnosis and Treatment in the United States', by: 'CDC', y: 2026, u: 'https://www.cdc.gov/malaria/hcp/clinical-guidance/appendix-b-algorithm.html' }, { t: 'Malaria', by: 'MSD Manual Professional', y: 2026, u: 'https://msdmanuals.com/professional/infectious-diseases/extraintestinal-protozoa/malaria' }],
     checked: { y: 2026, by: 2, note: 'Confirmed: a year, three months, three smears, 5 percent, admission, tablets. Bilirubin and iron numbers now agree. Source added.' },
-  });
-
-  D.add({
-    id: 'lupus', kind: 'body', sys: 'joints', level: 4, complaint: 'joint', dx: 'lupus', who: { age: [19, 36], sex: 'f' }, triage: 2,
-    open: ['Every morning my paws are stiff, like little oven mitts.', 'And I am tired. I tried coffee. Then I was tired and fast.'],
-    v: { t: [37.4, 37.9], hr: [82, 96], bp: [[146, 158], [92, 100]] },
-    ask: {
-      onset: 'About four months ago, in the summer. It crept in.', course: 'It comes and goes, but each time it stays longer.', where: 'My fingers, both wrists, sometimes the knees.', feel: 'Stiff and sore. Rings are a bad idea.', spread: 'It wanders. Monday the wrists, Thursday the fingers.', worse: 'Mornings are the worst, for about an hour. Moving helps.', bad: 'A five.', fever: 'A little warm in the evenings. Never much.', weight: 'I eat less, but the scale says six pounds more.', tired: 'All the time, even after sleeping in.', sleep: 'Enough, and it does not help.',
-      chest: 'Last month, for a week. A stab on the left with each deep breath. It went away.', wee: 'It foams. Like a root beer. It does not hurt.', head: 'A dull one, now and then.', throat: 'Not sore. There are two little spots on the roof of my mouth, but they do not hurt.', skin: 'A sunburn on my face, after a picnic. It never quite left. And there is hair in my brush.', joints: 'Fingers, wrists and knees, on both sides.', swell: 'My eyelids in the morning, my ankles in the evening.',
-      meds: 'Ibuprofen for the joints, nearly every day.', family: 'An aunt has something with her thyroid.', cycle: 'Regular periods, not pregnant. We might want a baby in a year or two.', travel: 'Some picnics in the sun. No bites, no trips.', life: 'I teach first grade. Everybody there always has something.', around: 'The children always have colds. I have none.',
-    },
-    exam: {
-      look: 'Tired, with puffy eyelids. Not in distress.', skin: { a: 'On the face, a little raised and warm. It does not itch. The hair is thin at the front. The rest of the skin is clear.', pic: 'skin-malar' }, hands: 'Cool. The fingertips turned white and then blue in the waiting room, and are pink again now. The nail beds pink up within two seconds.', eyes: 'The whites are clear, the inside of the lids a little pale. The lids are puffy. The pupils are equal and react to light.', mouth: { a: 'Two shallow sores on the hard palate. Touching them does not hurt. The tonsils are small and clean.', nopic: 1 }, neck: 'A few small, soft glands on both sides. The thyroid is not enlarged.',
-      legs: 'A finger leaves a dent at both ankles. The calves are soft and the same size.', joints: 'Several small finger joints and both wrists are puffy and tender. None is crooked. The knees are cool.',
-    },
-    test: {
-      dip: { say: 'Protein three plus, blood two plus. No glucose, ketones, nitrite or leukocyte esterase.' }, ucult: { say: 'Under the microscope. Nothing grows.', pic: 'urine-cast', rows: [['Protein to creatinine, urine', [1.6, 2.8], 'g/g', 0, 0.2, 1]] }, bmp: { cr: [1.3, 1.6], bun: [24, 34], k: [4.2, 4.8] }, lft: { alb: [2.7, 3.2] }, cbc: { wbc: [2.7, 3.7], neut: [72, 78], lymph: [12, 17], hb: [9.8, 11], mcv: [84, 91], plt: [105, 142] }, ddimer: { ddimer: [520, 950] }, crp: { crp: [2, 7], esr: [54, 88] },
-      ana: { say: 'ANA positive in a high titer, 1:1280. Antibodies against double-stranded DNA high. Complement C3 and C4 low. Rheumatoid factor and anti-CCP negative.' }, iron: { fer: [90, 145], iron: [38, 40], tibc: [225, 230], tsat: [17, 17] }, xray: { say: 'Hands and wrists: swollen soft parts. The bones and joint spaces are intact.' },
-    },
-    key: ['ask:skin', 'ask:chest', 'ask:wee', 'ask:meds', 'exam:skin', 'exam:joints', 'test:dip', 'test:ana'], ok: ['test:cbc', 'test:bmp', 'test:ucult', 'test:lft', 'test:crp', 'test:preg', 'test:hiv', 'test:hep', 'test:hemo', 'test:coag', 'test:usb', 'test:cxr', 'test:xray', 'test:cult'], skip: {},
-    now: { good: ['stop'], bad: {} },
-    dxs: [
-      { id: 'ra', yes: ['ask:worse', 'exam:joints'], no: ['test:ana', 'test:dip', 'exam:skin'], why: 'The hands feel the same. But it does not make the urine foam, lower all the blood cells or flare in the sun.' },
-      { id: 'parvo', yes: ['ask:life', 'ask:joints', 'exam:skin'], no: ['ask:onset', 'test:dip'], why: 'Teachers catch it from children, with sore hands and red cheeks. It is usually gone after some weeks.' },
-      { id: 'rosacea', yes: ['exam:skin'], no: ['ask:tired', 'exam:joints', 'test:cbc'], why: 'Red cheeks with pimples and fine vessels, and a healthy rest of the body.' },
-      { id: 'endocarditis', yes: ['ask:fever', 'test:dip'], no: ['exam:heart', 'test:cult', 'test:crp'], why: 'Fever, joints and red cell casts can be a heart valve too. There would be a murmur, a high CRP and germs in the blood.' },
-      { id: 'vasculitis', yes: ['test:ucult', 'test:bmp'], no: ['exam:skin', 'test:ana'], why: 'It inflames the same filters. The low complement and the DNA antibodies point elsewhere.' },
-    ], miss: ['endocarditis', 'vasculitis'],
-    sev: { q: 'Which organ is in danger, although it does not hurt?', of: [{ t: 'The kidneys', ok: 1, why: 'Foam, casts of red cells, a high creatinine and a high blood pressure. Kidneys suffer in silence.' }, { t: 'The joints', why: 'They ache, but lupus seldom destroys them.' }, { t: 'The skin', why: 'It needs shade and sunscreen. It is not what decides the future.' }] },
-    next: { q: 'What do you set in motion?', of: [{ t: 'Rheumatology and kidney doctors this week: a biopsy, hydroxychloroquine, and steroids without waiting for the result', ok: 1, why: 'The biopsy tells the class, and the class decides what comes with it. A pill like an ACE inhibitor protects the filters, but it can harm an unborn baby, so plan ahead before a pregnancy.' }, { t: 'Hydroxychloroquine alone, and urine again in six months', why: 'She needs it for sure, but the kidneys cannot wait that long.' }, { t: 'Methotrexate for rheumatoid arthritis', why: 'The wrong disease, and risky with these kidneys and a wish for a baby.' }, { t: 'More ibuprofen, and sunscreen', why: 'Sunscreen yes. Ibuprofen hurts kidneys that are already in trouble.' }] },
-    back: '{name} is back. The joint pills helped a little, but now the ankles are thick by noon. Has anyone looked at the urine?',
-    best: ['Collect the pieces: joints, face, chest, mouth, hair', 'Ask about foam and swelling', 'Dipstick, microscope, creatinine', 'ANA, DNA antibodies, complement', 'Stop the ibuprofen, biopsy soon'],
-    learn: 'Lupus is a disease of many small clues. ANA is positive in nearly everyone with it, but also in many healthy people, so only a fitting story makes it count. Antibodies against double-stranded DNA are far more specific, and low complement goes with active kidneys. A high ESR with a nearly normal CRP is typical; a high CRP makes you look for infection. More than half a gram of protein per gram of creatinine calls for a biopsy.',
-    point: 'Sore joints in a young patient: always dip the urine.',
-    src: [{ t: '2024 Guideline for the Screening, Treatment, and Management of Lupus Nephritis: Summary', by: 'American College of Rheumatology', y: 2024, u: 'https://assets.contentstack.io/v3/assets/bltee37abb6b278ab2c/blt4db6d0b451e88caf/lupus-nephritis-guideline-summary-2024.pdf' }, { t: 'Systemic Lupus Erythematosus (SLE)', by: 'MSD Manual Professional', y: 2025, u: 'https://www.msdmanuals.com/professional/musculoskeletal-and-connective-tissue-disorders/autoimmune-rheumatic-disorders/systemic-lupus-erythematosus-sle' }],
-    checked: { y: 2026, by: 2, note: 'Confirmed: biopsy above half a gram, steroid at once, hydroxychloroquine, CRP. ACE inhibitor wording softened, iron numbers agree.' },
-  });
-
-  D.add({
-    id: 'endocarditis', kind: 'body', sys: 'heart', level: 5, complaint: 'tired', dx: 'endocarditis', who: { age: [40, 64], sex: 'any' }, triage: 2,
-    open: ['I am running on an empty battery, and I cannot find the charger.', 'Two doctors gave me pills. Each time I was well for a week. Only a week.'],
-    v: { t: [37.9, 38.4], hr: [86, 98], bp: [[122, 134], [52, 60]], rr: [15, 18], sat: [96, 98] }, num: { weeks: [6, 8], lb: [8, 12] },
-    ask: {
-      onset: 'About {weeks} weeks ago. No special day. I just faded.', course: 'Up and down. Better on the pills, worse again after them.', where: 'Nowhere. That is what makes it so silly.', feel: 'Like a cold that forgot to bring the cold.', spread: 'Only the aches wander about.', worse: 'The antibiotics helped, both times. For a week.', bad: 'Not pain. Just gray.', fever: 'A little, most evenings. And I change my pajamas at night, they are soaked.', weight: '{lb} pounds less, and I did not even try.', tired: 'Bone-tired. I sat down halfway up the stairs yesterday.', sleep: 'I wake up wet and cold.',
-      breath: 'On the stairs, these past two weeks.', joints: 'My back and shoulders ache. It moves around.', throat: 'My throat is fine. I had a rotten tooth pulled about two months ago.', skin: 'No rash. One fingertip has a sore little bump.', past: 'As a child somebody heard a whisper in my heart. They said it would never bother me.', meds: 'Nothing now. Amoxicillin and then doxycycline, a week each. The last one was two weeks ago.', family: 'My brother also has a heart whisper.', life: 'I repair clocks. Lately they run better than I do.', habits: 'No smoking, no needles, a beer at the weekend.',
-    },
-    exam: {
-      look: 'Pale. The clothes look one size too big.', skin: 'Pale and warm. No rash on the body, no bruises.', hands: { a: 'Under three of the nails. No injury remembered. One finger pad has a tender bump the size of a pea.', pic: 'skin-splint' }, eyes: 'Pale inside the lids, with two pinpoint red dots on the left. The pupils are equal and react to light.', mouth: { a: 'A healed gap where a tooth was. The gums around two others are red. The throat is clean.', nopic: 1 },
-      heart: { a: 'Clearest at the left edge of the breastbone, leaning forward, after breathing out.', snd: 'heart-ar' }, organs: 'On a deep breath in, the soft tip of the spleen touches your finger.', pulses: 'Strong and bouncing, equal in all four paws.', joints: 'Cool, not swollen, and they move freely. The back is not tender.',
-    },
-    test: {
-      cult: { say: 'Three of three sets, from three places: gram-positive bacteria in chains.' }, echo: { say: 'The aortic valve has two leaflets instead of three, and a good deal of blood leaks back through it. The view is poor, no lump seen. The left ventricle pumps well.' }, cbc: { wbc: [10.4, 13.4], neut: [74, 82], lymph: [10, 15], hb: [9.6, 11], mcv: [83, 90], plt: [165, 260] }, ddimer: { ddimer: [700, 1500] }, crp: { crp: [55, 120], esr: [68, 105] }, dip: { say: 'Blood two plus, protein one plus. No nitrite, no leukocyte esterase.' }, ucult: { say: 'Under the microscope. Nothing grows.', pic: 'urine-rbc' }, ana: { say: 'Antinuclear antibody (ANA) negative. Rheumatoid factor positive. Anti-CCP negative.' },
-      iron: { fer: [320, 480], iron: [33, 35], tibc: [213, 217], tsat: [16, 16] }, lft: { alb: [3, 3.4] }, bnp: { bnp: [110, 190] }, usb: { say: 'The spleen is enlarged, with one small wedge that has no blood flow. Everything else looks normal.' }, ctb: { say: 'The spleen is enlarged. At its edge is a small, wedge-shaped area without blood flow. No large lymph nodes.' }, bmp: { bun: [16, 20] },
-    },
-    key: ['ask:fever', 'ask:meds', 'ask:past', 'ask:throat', 'exam:heart', 'exam:hands', 'test:cult', 'test:echo'], ok: ['test:cbc', 'test:crp', 'test:bmp', 'test:dip', 'test:ucult', 'test:ecg', 'test:cxr', 'test:hiv', 'test:ana', 'test:ctb', 'test:usb', 'test:lft'], skip: {},
-    dxs: [
-      { id: 'lymphoma', yes: ['ask:weight', 'ask:fever', 'exam:organs'], no: ['exam:neck', 'test:cult', 'exam:heart'], why: 'Night sweats, weight loss and a spleen fit well. But no antibiotic makes it better for a week.' },
-      { id: 'tb', yes: ['ask:fever', 'ask:weight'], no: ['ask:cough', 'test:cxr', 'test:cult'], why: 'The great imitator of slow fevers. The lungs are clear, and other germs grow in the blood.' },
-      { id: 'pmr', yes: ['ask:joints', 'test:crp'], no: ['exam:heart', 'ask:fever', 'test:dip'], why: 'Stiff shoulders and a high ESR after 50. Steroids here would be a disaster.' },
-      { id: 'lupus', yes: ['ask:joints', 'test:dip'], no: ['test:ana', 'test:crp'], why: 'Fever, joints and blood in the urine too, but the ANA is negative and the CRP is high.' },
-      { id: 'myxoma', yes: ['ask:weight', 'exam:hands'], no: ['test:echo', 'test:cult'], why: 'A soft tumor in the heart causes fever, weight loss and small emboli. The echo would show it, and nothing would grow.' },
-    ], miss: ['lymphoma', 'tb'],
-    sev: { q: 'The echo saw no lump on the valve. What now?', of: [{ t: 'It is still endocarditis: look again from inside the gullet', ok: 1, why: 'An echo through the chest wall misses many. The same germ in three sets, the leak, the fever and the bump on the finger are enough to believe it.' }, { t: 'Then it is ruled out', why: 'A poor view rules out nothing when the blood is full of bacteria.' }, { t: 'The germs came from the skin, by accident', why: 'One set, perhaps. Three sets from three places are no accident.' }] },
-    next: { q: 'How do you treat {name}?', of: [{ t: 'Hospital: weeks of antibiotics through a vein aimed at this germ, with heart, infection and surgery teams and a dentist', ok: 1, why: 'Heart failure, an abscess, a germ that will not go or repeated emboli are reasons to operate.' }, { t: 'A third course of tablets', why: 'Two short courses only hid it. The germs sit deep in the valve.' }, { t: 'A steroid for the aches', why: 'It would hide the fever and let the infection run.' }, { t: 'A blood thinner against the emboli', why: 'These emboli are made of germs, and bleeding in the brain is a real danger.' }] },
-    back: '{name} is back, five pounds lighter, after one more good week on antibiotics. Listen to the heart once more, leaning forward. And look at the nails.',
-    best: ['Ask what the antibiotics did', 'Ask about old murmurs and teeth', 'Heart, nails, eyes and spleen', 'Three sets of blood cultures before any antibiotic', 'Echo, then the one from the gullet'],
-    learn: 'Weeks of mild fever, weight loss and a murmur are endocarditis until the cultures say no. Mouth germs like to settle on a valve with two leaflets. Blood in the urine, a high ESR, anemia and a positive rheumatoid factor go with it and send people on the wrong track. If the patient is stable, take three sets from three places before the first antibiotic. Pills given blindly make cultures stay empty.',
-    point: 'A fever that returns after every antibiotic: take blood cultures before the next one, and listen to the heart.',
-    src: [{ t: '2023 ESC Guidelines for the Management of Endocarditis', by: 'European Heart Journal', y: 2023, u: 'https://academic.oup.com/eurheartj/article/44/39/3948/7243107' }, { t: 'Infective Endocarditis', by: 'MSD Manual Professional', y: 2025, u: 'https://www.msdmanuals.com/professional/cardiovascular-disorders/endocarditis/infective-endocarditis' }, { t: 'Infective Endocarditis: Diagnosis and Treatment', by: 'American Family Physician', y: 2026, u: 'https://www.aafp.org/afp/2026/0200/infective-endocarditis' }, { t: 'Clinical Criteria for Infective Endocarditis, 2023 Duke-ISCVID', by: 'MSD Manual Professional', y: 2023, u: 'https://www.msdmanuals.com/professional/multimedia/table/clinical-criteria-for-infective-endocarditis-according-to-the-2023-duke-international-society-for-cardiovascular-infectious-disease' }],
-    checked: { y: 2026, by: 2, note: 'Confirmed: three sets first, a poor chest echo rules out nothing, reasons to operate, 2023 Duke criteria. Iron numbers agree.' },
   });
 });
