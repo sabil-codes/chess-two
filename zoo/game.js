@@ -155,7 +155,7 @@
   // ---------- the frame ----------
   function frame(now){
     const gone = now - last, dt = Math.min(0.05, gone / 1000); last = now;
-    if (ready && !Sc.active() && !(window.ZooMini && ZooMini.active()) && !(window.ZooPuzzles && ZooPuzzles.active()) && !(MK && ZooMonkStage.active())){ update(dt, now / 1000); if (!(window.ZooPhoto && ZooPhoto.active())){ draw(now / 1000); if (LY.pace(gone)) resize(); } }
+    if (ready && !Sc.active() && !(window.ZooMini && ZooMini.active()) && !(window.ZooPuzzles && ZooPuzzles.active()) && !(MK && ZooMonkStage.active()) && !(window.ZooMindUI && ZooMindUI.active())){ update(dt, now / 1000); if (!(window.ZooPhoto && ZooPhoto.active())){ draw(now / 1000); if (LY.pace(gone)) resize(); } }
     if (!document.hidden) next = requestAnimationFrame(frame);
   }
   // nobody is looking: no frames and no music. Both go on where they were
@@ -485,7 +485,7 @@
           <div id="who" class="list" style="margin-top:10px"></div>
           <h3>Test time</h3><div class="chips"><button class="btn sm" data-skip="1">+1 hour</button><button class="btn sm" data-skip="6">+6 hours</button><button class="btn sm" data-skip="24">+1 day</button><button class="btn sm warn" data-skip="72">+3 days</button></div><p class="muted">Moves your own zoo forward in time to test growing up, hatching and neglect.</p>` : ''}`, 'menu');
       if (window.ZooFirst) ZooFirst.menu($('#panel'), admin, TRY);
-      if (window.ZooGifts) ZooGifts.menu($('#panel')); if (window.ZooPhoto) ZooPhoto.menu($('#panel')); if (MK) MK.menu($('#panel'), admin);
+      if (window.ZooGifts) ZooGifts.menu($('#panel')); if (window.ZooPhoto) ZooPhoto.menu($('#panel')); if (MK) MK.menu($('#panel'), admin); if (window.ZooMindUI) ZooMindUI.menu($('#panel')); // mind
       $('#gift').onclick = async () => { const r = await act({ type: 'gift' }, true); if (r){ M.sfx('coin'); toast('+' + r.hearts + ' hearts' + (r.streak > 1 ? ', ' + r.streak + ' days in a row!' : '!')); PANELS.menu(); } };
       $('#snd').onclick = () => { M.setMuted(!M.muted()); if (!M.muted()) placeTune(); PANELS.menu(); };
       $('#book2').onclick = () => PANELS.book();
@@ -554,7 +554,7 @@
   if (window.ZooStory) window.ZooStory.attach({ state: () => S, keeper: () => keeper, view: () => view, act, toast, sheet: (h, n) => sheet(h, n), closePanel, scene, placeTune, pic, walkTo, go, deco: () => { go('house'); startDeco(); }, pet: id => showPet(id), PANELS });
   // gifts, visits and photos (zoo/gifts.js, visit.js, photo.js)
   const tools = { state: () => S, away: () => !!away, view: () => view, me, pets, api, take, events, sheet, close: closePanel, toast, esc, pic, still, lookAt, go, now: () => serverNow(),
-    walk: (x, y, f) => walkTo(x, y, f), quiet: () => !busy && !Sc.active() && !(window.ZooDocUI && ZooDocUI.active()) && !(MK && (ZooMonkStage.active() || MK.busy())) && !(window.ZooMini && ZooMini.active()) && !(window.ZooPuzzles && ZooPuzzles.active()), moods: MOODS, map: () => PANELS.map(), leave: () => PP.placeBtn() || go(view === 'house' ? 'yard' : 'house') };
+    walk: (x, y, f) => walkTo(x, y, f), quiet: () => !busy && !Sc.active() && !(window.ZooDocUI && ZooDocUI.active()) && !(window.ZooMindUI && ZooMindUI.active()) && !(MK && (ZooMonkStage.active() || MK.busy())) && !(window.ZooMini && ZooMini.active()) && !(window.ZooPuzzles && ZooPuzzles.active()), moods: MOODS, map: () => PANELS.map(), leave: () => PP.placeBtn() || go(view === 'house' ? 'yard' : 'house') };
   for (const x of [window.ZooGifts, window.ZooVisit, window.ZooPhoto]) if (x) x.init(tools);
   // first day: being shown round, and how to play (zoo/first.js, first-how.js)
   if (window.ZooHow) ZooHow.init({ state: () => S, act, busy: () => busy });
@@ -562,6 +562,7 @@
   if (window.ZooThingsUI) window.ZooThingsUI.attach({ state: () => S, act, toast, sheet: (h, n) => sheet(h, n), esc, pet: id => showPet(id), close: closePanel, PANELS, view: () => view });
   // talk (zoo/talk-ui.js): the animals say how they feel
   if (window.ZooTalk) ZooTalk.attach(Object.assign({}, tools, { act, away: () => !!away, open: () => open, deco: () => deco, ready: () => ready, cam: () => cam, dpr, pet: id => showPet(id), sfx: k => M.sfx(k), voice: (a, k) => VO.play(a, k), hush: on => M.hush && M.hush(on), asleep: id => !!(window.ZooLivingView && ZooLivingView.live && ZooLivingView.live.asleep(id)) }));
+  if (window.ZooMindUI) ZooMindUI.attach({ state: () => S, act, busy: () => busy, away: () => !!away, close: closePanel, toast, placeTune, PANELS }); // mind: before the office, so that Escape reaches the room on top first
   if (window.ZooDocUI) ZooDocUI.attach({ state: () => S, api, take, away: () => !!away, now: () => serverNow(), close: closePanel, toast, placeTune, PANELS, keeper: () => keeper }); // doctor (zoo/doc-ui.js)
   if (window.ZooFeel) ZooFeel.attach({ state: () => S, away: () => !!away, now: () => serverNow(), dark: v => v === 'meadow' || PP.outdoor(v) ? PP.sky().dark || 0 : 0, sheet: (h, n) => sheet(h, n), pet: id => showPet(id), sfx: k => M.sfx(k) }); // feelings
   if (MK) MK.attach({ state: () => S, act, busy: () => busy, away: () => !!away, view: () => view, open: () => open, deco: () => deco, now: () => serverNow(), cam: () => ({ x: cam.x, y: cam.y, w: world.width / cam.s, h: world.height / cam.s }), me, pets, walkable, randomSpot, outdoor: v => v !== 'house' && PP.outdoor(v), sheet: (h, n) => sheet(h, n), close: closePanel, toast, scene, placeTune, PANELS, pet: id => showPet(id), keeper: () => keeper, sfx: k => M.sfx(k) });

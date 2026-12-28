@@ -23,6 +23,7 @@
 //      and the zoo's word games (zooWordsCheck), which only warns
 //      and the zoo's little puzzles and six animal games (tools/zoo/check-puzzles.mjs), played by touch, which only warns
 //      and the zoo's monkey story (tools/zoo/check-monkey.mjs): clues, a film and eight games, which only warns
+//      and the zoo's listening room (tools/zoo/check-mind.mjs): one visit from the letter to the card, which only warns
 //   4. any test files in engine/ (engine/*.test.js) pass under node --test
 // Exit code 0 = all good, 1 = something failed (details printed).
 
@@ -1122,6 +1123,7 @@ if (!failed) {
         await zooTime('zoo puzzles', 18, async () => (await import('./zoo/check-puzzles.mjs')).puzzlesCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo monkey story', 12, async () => (await import('./zoo/check-monkey.mjs')).monkeyCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo feelings', 4, async () => (await import('./zoo/check-feel.mjs')).feelCheck({ chrome, cdp, told: zooTold }));
+        await zooTime('zoo listening room', 5, async () => (await import('./zoo/check-mind.mjs')).mindCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo sound', 4, async () => (await import('./zoo/check-sound.mjs')).soundCheck({ chrome, cdp, told: zooTold }));
       } }
     finally { chrome.proc.kill(); setTimeout(() => rmSync(chrome.prof, { recursive: true, force: true }), 500); }

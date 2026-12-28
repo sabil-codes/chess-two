@@ -20,8 +20,8 @@ function broken(o, at = ''){
   return null;
 }
 const TYPES = ['feed', 'play', 'bathe', 'medicine', 'cuddle', 'name', 'move', 'adopt', 'pair', 'rehome', 'buy', 'place', 'shift', 'stow', 'wall', 'floor', 'gift', 'seen', 'story', 'skip', 'mini-start', 'mini-end', 'mini-finish', 'visit', 'outbuy', 'outplace', 'outshift', 'outstow',
-  'things-clothes', 'things-dress', 'things-extra', 'things-wear', 'things-stock', 'things-learn', 'things-cook', 'things-serve', 'things-exam', 'things-cure', 'nap', 'favor', 'desk-give', 'desk-open', 'desk-photo', 'monkey', 'nothing'];
-const FIELDS = ['id', 'food', 'name', 'where', 'rescue', 'a', 'b', 'item', 'x', 'y', 'uid', 'do', 'spot', 'reply', 'hours', 'game', 'round', 'at', 'kind', 'n', 'note', 'scene', 'slot', 'cure', 'dish', 'gift', 'place', 'frame', 'caption', 'pets', 'me', 'stickers', 'dark', 'stars'];
+  'things-clothes', 'things-dress', 'things-extra', 'things-wear', 'things-stock', 'things-learn', 'things-cook', 'things-serve', 'things-exam', 'things-cure', 'nap', 'favor', 'desk-give', 'desk-open', 'desk-photo', 'mind', 'monkey', 'nothing'];
+const FIELDS = ['c', 'log', 'id', 'food', 'name', 'where', 'rescue', 'a', 'b', 'item', 'x', 'y', 'uid', 'do', 'spot', 'reply', 'hours', 'game', 'round', 'at', 'kind', 'n', 'note', 'scene', 'slot', 'cure', 'dish', 'gift', 'place', 'frame', 'caption', 'pets', 'me', 'stickers', 'dark', 'stars'];
 const JUNK = [undefined, null, NaN, Infinity, -1, 0, 1, 2, 3, 1.5, 1e300, '', 'constructor', '__proto__', 'hasOwnProperty', 'bed', 'otter', 'milk', [], {}, [1], true, '\u0000', 'a'.repeat(3000), 'yard', 'house', 'hearts', 'decor', 'outdoor', 'food', 'checkup', 'search', 'pond', 'clue', 'ask', 'start', 'end', 'give', 'pay', 'talk', 'slowe', 'trip', 'go', 'now', 'scoops', 'surf'];
 // `n` random actions, with junk in about a third of their fields, on a zoo that must stay sound
 function storm(s, seed, n, t){
@@ -96,7 +96,7 @@ test('every file: it parses, the page loads it, and the server sends it', () => 
   const files = fs.readdirSync(DIR).filter(f => /\.(js|css)$/.test(f)); assert.ok(files.length > 45);
   for (const f of files){
     if (f.endsWith('.js')) assert.doesNotThrow(() => new Function(fs.readFileSync(path.join(DIR, f), 'utf8')), f);
-    if (f === 'home.js' || f === 'doc-all.js') continue; // the server's own
+    if (f === 'home.js' || f === 'doc-all.js' || f === 'mind-all.js') continue; // the server's own
     assert.equal(page.split('"/zoo/' + f + '"').length, 2, f + ' is on the page once'); assert.ok(server.includes("'" + f + "':"), f + ' is in FILES');
   }
   for (const m of page.matchAll(/"\/zoo\/([\w.-]+)"/g)) assert.ok(files.includes(m[1]), m[1] + ' exists');

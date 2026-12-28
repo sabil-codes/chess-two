@@ -46,11 +46,11 @@
   const wake = () => { if (!raf && el && !el.hidden && run) raf = requestAnimationFrame(loop); };
 
   // ---------- the frame around everything ----------
-  function make(){ if (el) return; el = n('div', ''); el.id = 'mind'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'The listening room'); document.body.append(el); document.addEventListener('visibilitychange', wake); addEventListener('keydown', e => { if (e.key === 'Escape' && el && !el.hidden){ e.stopPropagation(); back(); } }, true); }
+  function make(){ if (el || !H) return; el = n('div', ''); el.id = 'mind'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'The listening room'); document.body.append(el); document.addEventListener('visibilitychange', wake); }
   function show(cls){ make(); el.hidden = false; el.className = cls; el.replaceChildren(); el.scrollTop = 0; page = cls; document.body.classList.add('minding'); return el; }
   function hide(){ if (root.ZooChat && root.ZooChat.hush) root.ZooChat.hush(); keep(true); if (el){ el.hidden = true; el.replaceChildren(); } run = null; page = ''; document.body.classList.remove('minding'); cancelAnimationFrame(raf); raf = 0; if (H.placeTune) H.placeTune(); }
   const back = () => { if (sure) return shut(); if (page === 'room'){ keep(true); run = null; return list(); } if (page === 'list') return leave(); list(); };
-  const leave = () => { hide(); if (root.ZooDocUI && root.ZooDocUI.open) root.ZooDocUI.open(); };
+  const leave = () => { hide(); const o = root.ZooDocUI; if (o && o.active && o.active()) o.open(); }; // Dr. Hanan's office stays open underneath
   function top(title, f, more){ const h = n('header', 'mind-top'), x = b('\u2190', f || back, 'round2'); x.setAttribute('aria-label', 'Back'); add(h, x, n('h2', '', title), more); return h; }
 
   // ---------- who is waiting ----------
@@ -186,10 +186,10 @@
     const p = run.pins[c.dx] || {}; for (const x of D.C[c.dx].slots) if (!p[x.id]){ const y = run.notes.find(o => D.fits(x, o)); if (y) return ['pin', c.dx, x.id, y.id]; } return ['dx', c.dx];
   };
   U.run = () => run; U.page = () => page; U.go = m => { const r = go(m); if (r && page === 'room' && run.phase === 'room') draw(); return r; }; U.after = () => after(); U.tab = t => { tab = t; pickQ = pickS = null; draw(); }; U.cond = c => { cond = c; draw(); };
-  U.open = function (){ if (H.away && H.away()) return H.toast('You are only visiting. Nothing here can be changed.'); H.close(); list(); };
+  U.open = function (){ if (H.away && H.away()) return H.toast('You are only visiting. Nothing here can be changed.'); if (!S() || !S().mind) return; H.close(); list(); };
   U.active = () => !!(el && !el.hidden); U.entry = entry; U.shelf = shelf; U.night = night; U.close = hide;
-  U.attach = function (hooks){ H = hooks; if (H.PANELS) H.PANELS.mind = () => U.open(); };
-  // a way in from the menu, as long as Dr. Hanan's office has no door of its own
-  U.menu = function (p){ if (root.ZooDocUI || S().first && S().first.on) return; const c = n('div', 'chips'); c.append(b('\u{1FA91} The listening room', () => { sfx('open'); U.open(); })); const a = p.querySelector('.chips'); if (a) a.after(c); else p.append(c); };
+  U.attach = function (hooks){ H = hooks; addEventListener('keydown', e => { if (e.key === 'Escape' && U.active()){ e.preventDefault(); e.stopImmediatePropagation(); back(); } }, true); if (H.PANELS) H.PANELS.mind = () => U.open(); };
+  // a way in from the menu, beside the door in Dr. Hanan's office
+  U.menu = function (p){ if (S().first && S().first.on) return; const c = n('div', 'chips'); c.append(b('\u{1FA91} The listening room', () => { sfx('open'); U.open(); })); const a = p.querySelector('.chips'); if (a) a.after(c); else p.append(c); };
   root.ZooMindUI = U;
 })(typeof self !== 'undefined' ? self : this);
