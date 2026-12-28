@@ -96,7 +96,7 @@ test('junk is turned away, the test button is the admin\u2019s, and only the pra
 });
 
 test('the hidden game stays hidden, its files are served, and its words are plain', () => {
-  const files = fs.readdirSync(DIR).filter(f => /^monkey/.test(f)), page = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8'), server = fs.readFileSync(path.join(DIR, '..', 'server', 'zoo.js'), 'utf8'); assert.equal(files.length, 12);
+  const files = fs.readdirSync(DIR).filter(f => /^monkey/.test(f)), page = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8'), server = fs.readFileSync(path.join(DIR, '..', 'server', 'zoo.js'), 'utf8'); assert.equal(files.length, 14);
   for (const f of files){ assert.ok(page.includes('/zoo/' + f), f + ' is on the page'); assert.ok(server.includes("'" + f + "'"), f + ' is served'); assert.doesNotMatch(fs.readFileSync(path.join(DIR, f), 'utf8'), /[\u2013\u2014]|https?:/, f); }
   assert.ok(page.indexOf('/zoo/monkey.js') < page.indexOf('/zoo/sim.js') && page.indexOf('/zoo/monkey-view.js') < page.indexOf('/zoo/game.js'));
 });

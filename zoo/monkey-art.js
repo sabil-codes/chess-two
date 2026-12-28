@@ -78,9 +78,9 @@
   const ember = (c, who) => { const big = who === 'duchess', [x, y, r] = spot(c, big ? 0.24 : 0.2, big ? 0.6 : 0.62), l = r * (big ? 0.62 : 0.5); return [x + l + 1, y - 1]; };
 
   function picture(who, o){
-    const genes = LOOKS[who] || LOOKS.hero, base = root.ZooHD.canvas(genes, o.stage == null ? 2 : o.stage, 0, { grid: o.n || 112, mood: o.mood || 'happy', blink: !!o.blink, breath: !!o.breath, pose: o.pose || 'front', frame: o.frame || 0 });
+    const genes = LOOKS[who] || LOOKS.hero, base = root.ZooHD.canvas(genes, o.stage == null ? 2 : o.stage, 0, { grid: o.n || 112, mood: o.mood || 'happy', blink: !!o.blink, breath: !!o.breath, plain: !!o.plain, pose: o.pose || 'front', frame: o.frame || 0 });
     if (o.pose === 'side' || o.bare || !DRESS[who] || who === 'hero' && !(o.tie || o.smoke || o.shades || o.helmet)) return base;
-    const key = ['actor', who, genes.fur, genes.morph, genes.wear ? JSON.stringify(genes.wear) : '', o.n || 112, o.mood, o.blink ? 1 : 0, o.breath ? 1 : 0, o.tie, o.smoke, o.shades, o.helmet, o.tag].join();
+    const key = ['actor', who, genes.fur, genes.morph, genes.wear ? JSON.stringify(genes.wear) : '', o.n || 112, o.mood, o.blink ? 1 : 0, o.breath ? 1 : 0, o.plain ? 1 : 0, o.tie, o.smoke, o.shades, o.helmet, o.tag].join();
     const c = X.keep(key, base.width, base.height, g => { g.drawImage(base, 0, 0); DRESS[who](g, Object.assign(g.canvas, { rig: base.rig, grid: base.grid }), o); }); c.rig = base.rig; c.grid = base.grid; return c;
   }
   X.picture = picture;

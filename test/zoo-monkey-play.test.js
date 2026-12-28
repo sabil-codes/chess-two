@@ -7,7 +7,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const Z = require('../zoo/sim.js');
 const T = Z.Tale, DIR = path.join(__dirname, '..', 'zoo'), SIZE = { phone: [390, 844, 3], small: [320, 568, 2], wide: [844, 390, 3], desk: [1280, 800, 1] };
-const code = ['monkey-art.js', 'monkey-films.js', 'monkey-talk.js', 'monkey-stage.js', 'monkey-games.js', 'monkey-thrills.js', 'monkey-trip.js', 'monkey-origin.js'].map(f => new vm.Script(fs.readFileSync(path.join(DIR, f), 'utf8'), { filename: f }));
+const code = ['monkey-art.js', 'monkey-films.js', 'monkey-talk.js', 'monkey-stage.js', 'monkey-games.js', 'monkey-thrills.js', 'monkey-trip.js', 'monkey-paint.js', 'monkey-people.js', 'monkey-origin.js'].map(f => new vm.Script(fs.readFileSync(path.join(DIR, f), 'utf8'), { filename: f }));
 
 function page(size = 'phone', { calm = false, slips = 0, plays = 0, seed = 1, hard = false } = {}){
   const [W, H, dpr] = SIZE[size]; let now = 1000, raf = [], timers = []; const fin = l => { for (const v of l) if (typeof v === 'number' && !Number.isFinite(v)) assert.fail('drawn at a place that is not a number'); }, none = () => {};
