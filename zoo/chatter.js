@@ -27,6 +27,8 @@
     slowe:   { on: 'warm', hz: 156, every: 7, len: .14, steps: [0, 3, 5, 3], lilt: 1, vol: .108, end: 0 },
     door:    { on: 'tom', hz: 139, every: 5, len: .08, steps: [0, 0, 3], lilt: 1, vol: .168, end: -3 },
     small:   { on: 'dew', hz: 494, every: 4, len: .05, steps: [0, 2, -3], lilt: 1, vol: .226, end: 2 },
+    mother:  { on: 'mum', hz: 196, every: 2, len: .3, steps: [0, -3], lilt: 0, vol: .15, end: -3 },                // somebody big. She hums
+    coat:    { on: 'reed', hz: 262, every: 3, len: .04, steps: [0, 0, 2, 0], lilt: 0, vol: .13, end: 2 },          // very tidy
     flower:  { on: 'box', hz: 440, every: 4, len: .06, steps: [0, 4, 7, 11], lilt: 2, vol: .093, end: 7 },
     vet:     { on: 'ep', hz: 175, every: 4, len: .07, steps: [-3, 0, 2, 5], lilt: 1, vol: .148, end: -3 },           // Dr. Moss
     post:    { on: 'toy', hz: 294, every: 3, len: .05, steps: [0, 2, 4, 7, 9], lilt: 2, vol: .139, end: 5 },       // Wren
@@ -43,7 +45,7 @@
     debt:    { on: 'brass', hz: 110, every: 5, len: .13, steps: [0, -1, 0, -3], lilt: 1, vol: .2, end: -7 },         // round, and hungry
     dealer:  { on: 'blip', hz: 185, every: 5, len: .1, steps: [-5, -2, 0, 3, 5], lilt: 1, vol: .17, end: -5 },      // the monkey's own voice, an octave down
   };
-  const NAMES = { 'gus': 'gus', 'tiny': 'tiny', 'nana spikes': 'nana', 'the duchess': 'duchess', 'fingers': 'fingers', 'dr. slowe': 'slowe', 'the door': 'door', 'somebody small': 'small', 'a daisy': 'flower', 'dr. moss': 'vet', 'wren': 'post', 'olive': 'kid', 'the monkey': 'hero', 'the lamp': 'lamp', 'the bookcase': 'shelf', 'the clock': 'clock', 'the machine': 'machine', 'the debt': 'debt', 'the dealer': 'dealer', 'book': 'shelf' };
+  const NAMES = { 'gus': 'gus', 'tiny': 'tiny', 'nana spikes': 'nana', 'the duchess': 'duchess', 'fingers': 'fingers', 'dr. slowe': 'slowe', 'the door': 'door', 'somebody small': 'small', 'somebody big': 'mother', 'a white coat': 'coat', 'a daisy': 'flower', 'dr. moss': 'vet', 'wren': 'post', 'olive': 'kid', 'the monkey': 'hero', 'the lamp': 'lamp', 'the bookcase': 'shelf', 'the clock': 'clock', 'the machine': 'machine', 'the debt': 'debt', 'the dealer': 'dealer', 'book': 'shelf' };
   const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
   // an animal talks around its own note (voices.js), brought into the soft range; its kind decides the rest
