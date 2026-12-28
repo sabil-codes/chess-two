@@ -8,7 +8,7 @@
   'use strict';
   const D = root.ZooDoc, A = root.ZooDocArt, Snd = root.ZooDocSound, Z = root.ZooSim, M = root.ZooMusic, U = {}; if (!D) return;
   const TABS = {}, TUNE = 'mini-medicine', calm = () => !!(root.ZooSettings && root.ZooSettings.calm());
-  let H = null, el = null, run = null, visit = null, log = [], tab = 'ask', view = '', tray = [], marks = null, face = null, stopSound = null, find = null, open = {}, saving = 0, dirty = 0, busy = false, picking = false, drill = null, kind = 'body';
+  let H = null, el = null, run = null, visit = null, log = [], notes = null, tab = 'ask', view = '', tray = [], marks = null, face = null, stopSound = null, find = null, open = {}, saving = 0, dirty = 0, busy = false, picking = false, drill = null, kind = 'body';
   const S = () => H.state(), doc = () => S().doc, esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), $ = q => el.querySelector(q), all = (q, f) => el.querySelectorAll(q).forEach(f);
   U.run = () => run; U.active = () => !!el && !el.hidden; U.view = () => view; U.log = () => log;
   U.tab = (k, t) => { (TABS[k] = TABS[k] || []).push(t); };
@@ -88,11 +88,11 @@
   };
   async function resume(v){
     over(null); try { await fetchCase(v.c); } catch (e) { H.toast(e.message || 'No connection.'); return lobby(); } if (!U.active()) return; fetchFacts();
-    visit = v; log = []; run = D.start(v.c, v.seed, v.who, v.e); if (!run) return lobby(); kind = run.c.kind; for (const m of v.log || []) if (D.move(run, m)) log.push(m); heard0 = run.ev.length; dirty = 0; tab = 'ask'; tray = []; open = {}; find = null; news = 0; line = null; marks = null; scene(); draw();
+    visit = v; log = []; run = D.start(v.c, v.seed, v.who, v.e); if (!run) return lobby(); kind = run.c.kind; const kept = notes && notes.n === v.n && notes.log.length >= (v.log || []).length ? notes.log : v.log || []; /* what the server has not answered for yet */ for (const m of kept) if (D.move(run, m)) log.push(m); heard0 = run.ev.length; dirty = kept === v.log ? 0 : 1; tab = 'ask'; tray = []; open = {}; find = null; news = 0; line = null; marks = null; scene(); draw();
   }
   let heard0 = 0, news = 0, line = null, group = {}, sub = 'order'; // events told already; results not looked at; what was tapped last; the open group of each tab
   // (a longer list of ideas takes the place of the shorter one before it)
-  function move(m){ if (!run || !D.move(run, m)) return false; if (m[0] === 'ddx' && log.length && log[log.length - 1][0] === 'ddx' && log[log.length - 1][1].every(d => m[1].includes(d))) log.pop(); if (m[0] === 'wait' && m[1] && log.length && log[log.length - 1][0] === 'wait' && log[log.length - 1][1] && log[log.length - 1][1] + m[1] <= 120) log[log.length - 1] = ['wait', log[log.length - 1][1] + m[1]]; else log.push(m); dirty++; if (run.phase !== 'done') keep(log.length % 6 === 0); return true; }
+  function move(m){ if (!run || !D.move(run, m)) return false; if (m[0] === 'ddx' && log.length && log[log.length - 1][0] === 'ddx' && log[log.length - 1][1].every(d => m[1].includes(d))) log.pop(); if (m[0] === 'wait' && m[1] && log.length && log[log.length - 1][0] === 'wait' && log[log.length - 1][1] && log[log.length - 1][1] + m[1] <= 120) log[log.length - 1] = ['wait', log[log.length - 1][1] + m[1]]; else log.push(m); dirty++; notes = { n: visit.n, log: log.slice() }; if (run.phase !== 'done') keep(log.length % 6 === 0); return true; }
   const clock = t => t < 60 ? t + ' min' : Math.floor(t / 60) + ' h ' + String(t % 60).padStart(2, '0');
   const VIT = [['t', 'Temp', '\u00B0C'], ['hr', 'Pulse', ''], ['bp', 'BP', ''], ['rr', 'Breaths', ''], ['sat', 'Oxygen', '%']], off = (k, v) => { const [lo, hi] = D.vitalOf(k, run ? run.who.age : 30); return v < lo || v > hi; }, badV = k => k === 'bp' ? off('sys', run.v.sys) || off('dia', run.v.dia) : off(k, run.v[k]);
   const BIG = { t: 0.4, hr: 10, sys: 10, rr: 3, sat: 2 };
