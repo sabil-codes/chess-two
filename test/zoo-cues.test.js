@@ -61,7 +61,7 @@ test('every place, every hour and every weather has its air, and what the animal
 
 test('the wander behind the odd door is heard: wheels, the wave, doors, and an empty table, never two loud things at once', () => {
   const base = { room: 0, out: false, odd: .5, pull: null, lv: -1, swell: 0, long: 18, door: null, gold: false, size: 1, home: 0 }, run = states => { let was = null; return states.map((s, i) => { const h = Object.assign({ t: i * .1 }, base, s), l = C.wander(h, was, i * .1); was = h; for (const [fx, vol] of l) assert.ok(S.has(fx) && vol > 0 && vol <= 1.1, fx); assert.ok(l.length <= 3, 'at once: ' + l.map(q => q[0])); return l.map(q => q[0]); }).flat(); };
-  assert.deepEqual(run(Array.from({ length: 30 }, (_, i) => ({ pull: i * .1 }))), ['reel', 'reel', 'reelstop', 'reel', 'reelstop', 'almost']);
+  assert.deepEqual(run(Array.from({ length: 30 }, (_, i) => ({ pull: i * .1 }))), ['spinning', 'stopone', 'stoptwo', 'reel', 'almost']);
   const wave = run(Array.from({ length: 200 }, (_, i) => ({ room: 1, swell: i * .1 }))); assert.ok(wave.filter(x => x === 'heart').length >= 5 && wave.includes('breathout') && wave[wave.length - 1] === 'home');
   assert.deepEqual(run([{ room: 2, door: 'A0', size: 1 }, { room: 2, door: 'A0', size: 1.8 }, { room: 2, door: 'B1', size: .5 }]), ['creak', 'huge', 'creak', 'tiny']);
   assert.deepEqual(run([{ room: 3, home: 6 }, { room: 3, home: 7 }, { room: 3, home: 8 }, { room: 3, home: 8, out: true }]).slice(1), ['chair', 'hush', 'chair', 'shine', 'home']);
@@ -81,4 +81,13 @@ test('whoever talks can be heard: every line of every film, the talk page, and t
   for (const who of ['The machine', 'The debt', 'The dealer', 'The lamp', 'The bookcase', 'The clock', 'A daisy', 'Somebody small', 'Dr. Slowe', 'Gus', 'story']) assert.ok(heard[who] > 0, who);
   const M = src('music.js'); assert.ok(+/M\.TALK = ([\d.]+)/.exec(M)[1] >= 1.5 && +/M\.ASIDE = ([\d.]+)/.exec(M)[1] <= .5, 'clearly above the music');
   assert.match(src('talk-ui.js'), /ZooChat\.(follow|say)\(/); assert.match(src('monkey-trip.js'), /ZooChat\.mutter\(who, text\)/); assert.match(src('monkey-view.js'), /ZooChat\.mutter\('flower'/);
+});
+
+test('wherever somebody gambles it sounds like gambling: cards, chips, dice, wheels that stop one by one, a near miss, a small win', () => {
+  const of = says => { const e = C.ALL.find(q => q.says.includes(says)); assert.ok(e, says); return [e.bed].concat(e.cues.map(q => q.fx)); }, has = (says, ...fx) => { const l = of(says); for (const f of fx) assert.ok(l.includes(f), says + ' has no ' + f + ': ' + l); };
+  has('They brought guns', 'table', 'chiprun', 'deal', 'bet'); has('Two animals beat her once', 'table', 'slidecard', 'card'); has('very good. For about a minute', 'table', 'smallwin', 'winbells', 'bet'); has('a coaster', 'table', 'flip', 'lose'); has('I SWEAR TO GOD', 'diceland');
+  has('Same time on Tuesday', 'riffle', 'deal'); has('only lying there', 'riffle', 'card'); has('they still might', 'riffle'); has('It has my face on', 'machines', 'lever', 'spinning', 'stopone', 'stoptwo', 'almost'); has('My first win', 'smallwin'); has('Which bit?', 'bet', 'chiprun'); has('only peckish', 'payout'); has('The dealer looked up', 'riffle', 'deal'); has('about to turn over', 'riffle', 'slidecard');
+  const on = C.ALL.find(q => q.says.includes('It has my face on')).cues, at = f => { const q = on.find(c => c.fx === f); return [q.line, q.at]; }; assert.ok(at('stopone')[1] < at('stoptwo')[1] && at('stoptwo')[1] < at('almost')[1], 'one by one, and then so close');
+  for (const f of ['slidecard', 'chiprun', 'dice', 'riffle', 'murmur']) assert.ok(B.BEDS.table.now.some(q => q[0] === f), f);
+  const g = src('monkey-games.js'); for (const f of ['winbells', 'smallwin', 'almost', 'bet', 'slidecard', 'dice', 'spinning']) assert.ok(g.includes("'" + f + "'"), f);
 });

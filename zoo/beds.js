@@ -25,13 +25,15 @@
     leaves:  { wash: air(120, 420, [1, .55]), vol: .06, now: [['rustle', 3, .6, .9], ['gust', 9, .4, .7], ['dove', 14, .35, .6]] },
     // the monkey's story
     room:    { wash: air(55, 230, [1, .2], { hum: [[110, .12]] }), vol: .075, now: [['murmur', 3.4, .55, .8], ['clink', 7, .5, .7], ['neon', 6, .6, .6], ['chip', 5, .3, .5], ['puff', 9, .5, .4]] },
+    // the same room with a game going on in it: a pack shuffled, chips played with, dice at the next table
+    table:   { wash: air(55, 230, [1, .2], { hum: [[110, .12]] }), vol: .075, now: [['murmur', 3.4, .5, .8], ['chiprun', 5.2, .34, .6], ['slidecard', 3.7, .4, .5], ['riffle', 13, .4, .5], ['dice', 17, .28, .8], ['clink', 9, .4, .7]] },
     alley:   { wash: air(75, 300, [1, .5]), vol: .065, now: [['drip', 3.2, .7, .6], ['neon', 6, .5, .5], ['gust', 12, .4, .8]] },
     street:  { wash: air(80, 300, [1, .5], { hum: [[100, .1]] }), vol: .06, now: [['gust', 9, .45, .8], ['neon', 8, .3, 0], ['heel', 11, .25, .9]] },
     laundry: { wash: air(60, 200, [2, .3]), vol: .07, now: [['washer', 1.56, .4, 0, true], ['bubble', 2.4, .5, .6], ['murmur', 4, .4, .8]] },
     dark:    { wash: { lo: 60, hi: 160, many: 30, tilt: .5, hum: [[73.4, .3], [110, .22]], swell: null }, vol: .05, now: [['shine', 13, .2, .5]] },
     tide:    { wash: air(70, 330, [1, .8], { many: 130, hum: [[110, .06]] }), vol: .12, now: [['wave', 6, .4, .5]] },
     // rows of machines that want something back
-    machines:{ wash: air(60, 240, [2, .2], { hum: [[98, .14], [147, .07]] }), vol: .075, now: [['reel', 3, .5, .9], ['reelstop', 5, .3, .8], ['payout', 11, .3, .9], ['murmur', 5, .4, .7], ['clink', 8, .4, .6]] },
+    machines:{ wash: air(60, 240, [2, .2], { hum: [[98, .14], [147, .07]] }), vol: .075, now: [['spinning', 4.3, .32, .9], ['reelstop', 3.1, .3, .8], ['smallwin', 11, .3, .9], ['payout', 14, .26, .9], ['murmur', 5, .4, .7], ['clink', 8, .4, .6]] },
     // behind the odd door. The deeper, the less it keeps to a rhythm
     odd:     { wash: air(90, 380, [1, .8], { hum: [[73.4, .12], [110.4, .1]] }), vol: .07, now: [['cricket', 2.4, .35, 1], ['flowertalk', 6, .5, .9], ['breathe', 7, .45, .3]] },
     odder:   { wash: air(70, 300, [1, .7], { hum: [[73.4, .2], [110.6, .16], [147.4, .1]] }), vol: .08, now: [['lean', 5, .4, .9], ['bloom', 9, .35, .7], ['trail', 7, .35, 1]] },

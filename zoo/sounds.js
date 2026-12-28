@@ -77,6 +77,39 @@
     lose: () => [['horn', 0, n('Eb4'), .2, .14], ['horn', .24, n('D4'), .2, .14], ['horn', .48, n('Db4'), .2, .14], ['horn', .72, n('C4'), .55, .16], ['tom', .72, 100, .14, .16]],
     coins: r => seq(8, i => [['box', i * .055 + r() * .02, n(['B4', 'E5', 'G4', 'D5'][Math.floor(r() * 4)]), .16, .13 - i * .008], ['clack', i * .055, 560 + r() * 160, .02, .08]]),
     slam: (r, d) => [['kick', 0, 60 * d, .18, .5], ['tom', 0, 112 * d, .16, .34], ['snap', 0, 230 * d, .05, .24], ['clack', .11, 330, .04, .1], ['clack', .19, 300, .03, .06]],
+    // ---- gambling: cards, chips, dice, and the machine ----
+    // the pack cut in two, the halves run into each other, the bridge falls, and it is squared up on the table
+    riffle: r => [['snap', 0, 250, .04, .16], ['snap', .13, 235, .04, .16], ...seq(26, i => [['tick', .32 + i * .021 + r() * .005, 330 + (i % 2) * 70 + r() * 50, .018, .07 + .05 * Math.sin(i / 25 * Math.PI)]]), ...seq(12, i => [['tick', 1 + i * .024, 470 - i * 14, .018, .1 - i * .004]]), ['tom', 1.4, 150, .05, .2], ['snap', 1.4, 240, .04, .2], ['tom', 1.56, 140, .05, .14]],
+    // one card over the felt, and it stops
+    slidecard: (r, d) => [...seq(7, i => [['tick', i * .02, (300 + r() * 60) * d, .02, .05 + i * .007]]), ['snap', .16, 280 * d, .03, .2], ['tom', .16, 160 * d, .04, .1]],
+    // somebody playing with a stack, one hand, not looking
+    chiprun: r => [...seq(10, i => [['clack', i * .055, 600 + (i % 2) * 90 + r() * 20, .025, .15]]), ['clack', .66, 540, .04, .2], ['tom', .66, 180, .04, .1]],
+    // a stack pushed into the middle
+    bet: r => [...seq(8, i => [['reed', i * .03, 112 + r() * 14, .02, .045]]), ...seq(6, i => [['clack', .24 + i * .038 + r() * .012, 510 + r() * 200, .03, .21 - i * .02]]), ['tom', .25, 130, .07, .2]],
+    // rattled in a paw, thrown, and each bounce smaller and sooner than the last
+    dice: r => [...seq(9, i => [['clack', i * .062 + r() * .02, 430 + r() * 190, .025, .1 + r() * .05]]), ...seq(2, k => seq(6, i => [['clack', .74 + k * .05 + (1 - Math.pow(.66, i)) * .62, (400 + k * 90) + r() * 60, .03, .26 * Math.pow(.7, i)], ['tom', .74 + k * .05 + (1 - Math.pow(.66, i)) * .62, 170, .03, .12 * Math.pow(.6, i)]]))],
+    diceland: r => seq(5, i => [['clack', (1 - Math.pow(.62, i)) * .5, 400 + r() * 130, .03, .26 * Math.pow(.68, i)], ['tom', (1 - Math.pow(.62, i)) * .5, 170, .03, .12 * Math.pow(.6, i)]]),
+    // three wheels going round, and the little tune that goes round with them: the same four notes, so it could go on for ever
+    spinning: r => [...seq(30, i => [['clack', i * .058, i % 3 ? 340 : 420, .02, .11]]), ...seq(15, i => [['toy', i * .116, n(['C4', 'E4', 'G4', 'E4'][i % 4]), .09, .075 + r() * .01]])],
+    // stopped one by one, a note higher each, so that the third is owed to you
+    stopone: () => [['tom', 0, 142, .08, .3], ['clack', .005, 410, .04, .22], ['toy', .02, n('C4'), .2, .13]],
+    stoptwo: () => [['tom', 0, 142, .08, .3], ['clack', .005, 410, .04, .22], ['toy', .02, n('E4'), .2, .13], ['toy', .11, n('E4'), .2, .08]],
+    stopthree: () => [['tom', 0, 130, .1, .34], ['clack', .005, 390, .04, .24], ['toy', .02, n('G4'), .24, .13], ['box', .02, n('C5'), .4, .08]],
+    // a small win, which is mostly a tune
+    smallwin: r => [...run('toy', 'C4 E4 G4 E4 C5', .095, .1, .12), ['box', .38, n('C5'), .5, .1], ['box', .38, n('E4'), .5, .08], ...seq(7, i => [['clack', .5 + i * .07 + r() * .015, 480 + r() * 130, .02, .1], ['box', .5 + i * .07, n(['G4', 'C5', 'E4', 'A4'][i % 4]), .14, .06]])],
+    // the bells of a big one, low and round, somewhere across the room
+    winbells: () => seq(14, i => [['bell', i * .085, n(i % 2 ? 'E4' : 'G4'), .16, .1 - i * .003], ['glass', i * .085, n(i % 2 ? 'C4' : 'E4'), .2, .02]]),
+    // ---- the lab: the grandmother of the machine. The same click, the same clunk and the same three notes, before anybody gave it lights ----
+    press: (r, d) => [['clack', 0, 390 * d, .035, .24], ['tom', .012, 150, .05, .16], ['tom', .3, 96, .12, .3], ['clack', .31, 270, .04, .12]],
+    presspour: () => [...run('toy', 'C4 E4 G4', .15, .12, .09, 0), ['box', .3, n('G4'), .5, .07], ...seq(16, i => [drop(.5 + i * .075, 190 + i * 9, .11, .12)]), ['clack', 1.8, 420, .04, .1]],
+    pressnothing: () => [['tom', .1, 84, .12, .16], ['reed', .22, 98, .1, .035]],
+    striplight: r => [['reed', 0, 98, 1.5, .035], ['reed', .02, 98.7, 1.5, .03], ...seq(3, i => [['clack', .12 + i * .16 + r() * .04, 380, .02, .05]])],
+    bulbs: () => seq(8, i => [['clack', i * .3, 430, .02, .08], ['box', i * .3 + .02, n(['C4', 'E4', 'G4', 'E4', 'C4', 'E4', 'G4', 'C5'][i]), .5, .1]]),
+    firstwheels: r => [...seq(18, i => [['clack', i * .085 + r() * .012, i % 3 ? 300 : 370, .025, .12]]), ...seq(6, i => [['box', i * .255, n(['C4', 'E4', 'G4', 'E4', 'C4', 'E4'][i]), .3, .07]])],
+    // two low notes that somebody hums with her mouth shut; far away, and very small
+    hum: () => [['mum', 0, n('G3'), .9, .24], ['warm', .02, n('G3'), .9, .07], ['mum', 1.05, n('E3'), 1.5, .24], ['warm', 1.07, n('E3'), 1.5, .07]],
+    humfar: () => [['mum', 0, n('G3'), 1, .1], ['glass', 0, n('G3'), 1.2, .03], ['mum', 1.2, n('E3'), 1.5, .1], ['glass', 1.2, n('E3'), 1.5, .03]],
+    humsmall: () => [['mum', 0, n('G4'), .5, .13], ['mum', .62, n('E4'), .8, .13]],
     // ---- imaginary money ----
     mint: () => [['clack', 0, 480, .04, .2], ...run('toy', 'E4 B4', .06, .08, .12, .03), ['box', .15, n('G#4'), .4, .12], ['glass', .15, n('B4'), .6, .06]],
     pump: () => [...run('toy', 'C4 D4 E4 F#4 G#4 A#4', .062, .06, .12), ['box', .39, n('C5'), .3, .14]],
@@ -220,7 +253,7 @@
     ricochet: (r, d) => [['kick', 0, 80, .06, .24], ['slide', .02, 720 * d, .34, .15, 470 * d, .12], ['clack', .4, 540, .03, .1]],
   };
   // small dry noises, brought up to where they can be heard on a phone
-  const UP = { grass: 1.4, heel: 1.2, crunch: 1.2, patter: 2.1, slither: 2.8, swing: 1.2, neon: 1.5, murmur: 1.3, puff: 1.7, knit: 2.1, chalk: 1.7, breathin: 1.9, breathout: 1.9, pending: 1.9, lampoff: 1.7, wave: 1.2, gust: 1.2, drops: 1.6, crackle: 1.7, rustle: 1.3, bird: 1.5, cricket: 2.4, letters: 1.2, sweep: 1.6, flags: 1.8, feather: 1.9, reel: 1.5, oddclock: 1.3, tiny: 1.9, looking: 1.7 };
+  const UP = { grass: 1.4, heel: 1.2, crunch: 1.2, patter: 2.1, slither: 2.8, swing: 1.2, neon: 1.5, murmur: 1.3, puff: 1.7, knit: 2.1, chalk: 1.7, breathin: 1.9, breathout: 1.9, pending: 1.9, lampoff: 1.7, wave: 1.2, gust: 1.2, drops: 1.6, crackle: 1.7, rustle: 1.3, bird: 1.5, cricket: 2.4, letters: 1.2, sweep: 1.6, flags: 1.8, feather: 1.9, reel: 1.5, oddclock: 1.3, tiny: 1.9, looking: 1.7, chiprun: 1.5, spinning: 1.5, dice: 1.25, firstwheels: 1.4, pressnothing: 1.3, striplight: 1.3, humfar: 1.2 };
   S.NAMES = Object.keys(SOUND); S.has = k => Object.prototype.hasOwnProperty.call(SOUND, k);
   S.make = function (name, take = 0){ const r = dice(take + 1 + name.length * 31), d = take ? 0.955 + r() * 0.09 : 1; return T.mix(SOUND[name](r, d).filter(l => l[2] > 0).map(l => UP[name] ? Object.assign(l.slice(), { 4: l[4] * UP[name] }) : l)); };
   return S;
