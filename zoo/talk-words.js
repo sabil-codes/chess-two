@@ -25,7 +25,7 @@
     mending: { word: 'on the mend', mood: 'happy',
       any: ['Dr. Slowe says that a wave always ends. I counted. It does.', 'I am learning to be excited about things that do not send an elephant.'], baby: ['Better now!', 'All mended!'],
       shy: 'I told somebody how I feel. Out loud. On purpose.', greedy: 'I have new hobbies now. One of them has a net.', sleepy: 'I closed my eyes, and there was nothing left to count. Lovely.',
-      showoff: 'I am extremely good at getting better.', clingy: 'You looked up. I have not forgotten that.', brave: 'Saying no is the bravest thing I do all day.' },
+      showoff: 'I am extremely good at getting better.', clingy: 'You looked up. I have not forgotten that.', brave: 'I said no to a card today. It turned out to be a birthday card.' },
     happy: { word: 'happy', mood: 'happy',
       any: ['Today is a very good day. I checked.', 'I am so happy that my ears feel it too.'], baby: ['Happy! Happy!', 'Good day. Good you.'],
       shy: 'I am happy. I am just being quiet about it.', greedy: 'I am full of joy. And also of lunch.', sleepy: 'I am happy. It is the slow, warm kind.',

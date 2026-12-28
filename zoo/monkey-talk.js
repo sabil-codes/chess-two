@@ -1,51 +1,51 @@
 // The heart-to-hearts of the monkey's side story: three small talks on the steps, to find out why it gambles.
-// The monkey answers from behind a door. A good question opens it a little; a lecture gets a joke. Nothing here can go wrong for good.
+// The monkey answers from behind a door. A good question opens it a little; a lecture gets a dry answer. Nothing here can go wrong for good.
 // ZooMonkTalk.TALKS is the script: each step has the line it says and three things to say back, [words, how open it makes the door 0 to 2, its answer].
 (function (root){
   'use strict';
   const V = {}, E = (w, k, r) => ({ w, k, r });
   V.TALKS = [
-    { name: 'What it feels like', done: 'It is not the winning. It is the second before the card turns over.', steps: [
-      { m: 'I am behind a door. You cannot see me. I am a very private animal.', asks: [
-        E('You know gambling is bad for you.', 0, 'Is it? I will write that on the door.'),
-        E('Can I sit on this side of it?', 2, '...You may. It is a good door. The step is cold, I will push a cushion under.'),
-        E('I have a banana.', 1, 'I know. I can smell it. ...What kind?')] },
-      { m: 'You are going to ask about the winning. Everybody asks about the winning.', asks: [
-        E('How much did you win?', 1, 'A tenth of an Ethereum, once. I bought everybody a round. It cost two tenths.'),
-        E('Was it ever about the winning?', 2, 'Huh. No. When I won, I mostly felt finished. Like a crisp packet.'),
-        E('The odds are always against you, you know.', 0, 'I am a monkey. You are doing sums at a monkey.')] },
-      { m: 'There is one bit that is better than all of it. It only lasts a second.', asks: [
-        E('Then just stop having it.', 0, 'Oh. Stop. I had not thought of that.'),
-        E('Is it the snacks?', 1, 'There are three olives. It is not the snacks.'),
-        E('What happens in that second?', 2, 'The card is still face down. Everybody has gone quiet. And they are all looking at me, and nobody knows yet, and it could be anything.')] },
+    { name: 'The second before', done: 'The door stays. The cushion is on your side.', steps: [
+      { m: 'I have brought a door. I would like to be behind it.', asks: [
+        E('Gambling ruins lives, you know.', 0, 'Yes. Fingers says so too, while he deals.'),
+        E('Can I sit on this side of it?', 2, '...The step is cold there. I will push the cushion under.'),
+        E('Is it locked?', 1, 'It is not attached to anything.')] },
+      { m: 'Everybody asks how much I won.', asks: [
+        E('How much did you win?', 1, 'A tenth. I bought everybody a drink, and that was a fifth.'),
+        E('What was it like, winning?', 2, 'Short. And then I had to find my coat.'),
+        E('The odds are against you.', 0, 'I know about odds. I was very good at odds when I was small.')] },
+      { m: 'There is one part of it that I would miss.', asks: [
+        E('You\u2019ll find something else.', 0, 'You sound like the leaflet.'),
+        E('The company?', 1, 'They have never once asked me how my day was. It is restful.'),
+        E('Tell me about that part.', 2, 'It is before the card turns over. Nobody is breathing. I tap it twice. I do not know why I like it.')] },
     ] },
-    { name: 'When it began', done: 'There was a time before the zoo, and it was high up, and it was dark. And there is a before that. It will not say.', steps: [
-      { m: 'Today I have opened the door by one banana. That is a unit. I invented it.', asks: [
-        E('Thank you. That is a big banana.', 2, 'I nearly did half.'),
-        E('Open it properly, please.', 0, 'And now it is half a banana. Look what you did.'),
-        E('Is it a metric banana?', 1, 'It is a plantain. I did not want to say.')] },
-      { m: 'When I cannot sleep I count windows. Some animals count sheep. Sheep are busy.', asks: [
-        E('That is a strange thing to count.', 0, 'You have a favourite spoon. I have seen you choose it. Let us not.'),
-        E('Whose windows are they?', 2, 'Nobody\u2019s. Other people\u2019s. They were yellow. They went out one at a time, and I always bet on which one would be last.'),
-        E('How many do you get to?', 1, 'Four. Then I start again.')] },
-      { m: 'I bet on the windows, and I was never right, and it did not matter. It was something to do up there.', asks: [
-        E('Up where?', 2, '...On a lamp post. I was small. Before that there was a room, and I am not saying anything about the room.'),
-        E('So you were always a gambler.', 0, '...The door is closing a little. That is the wind.'),
-        E('Did you win any windows?', 1, 'They would not let me keep one. Apparently they are attached to the houses.')] },
+    { name: 'Counting windows', done: 'Before the zoo there was a lamp post. Before that there was a room.', steps: [
+      { m: 'I have opened the door as wide as a hand. Please do not say anything about it.', asks: [
+        E('(Say nothing.)', 2, '...Thank you.'),
+        E('Well done!', 0, 'That was something.'),
+        E('Is that a big hand or a small one?', 1, 'It is my hand.')] },
+      { m: 'When I cannot sleep, I count windows.', asks: [
+        E('Have you tried sheep?', 1, 'I have met sheep.'),
+        E('Which windows?', 2, 'Yellow ones, seen from above. They went out one at a time, and I used to guess which would be last.'),
+        E('You should sleep more.', 0, 'Yes. That is what the counting is for.')] },
+      { m: 'I was never right. I still think about the one on the third floor.', asks: [
+        E('Where were you, to see them from above?', 2, 'On a lamp post. I was small. Before that there was a room, and I do not talk about the room.'),
+        E('So it was always gambling, with you.', 0, '...The door is closing a little. It does that.'),
+        E('Who lived there?', 1, 'Somebody who read until late. I never saw what.')] },
     ] },
-    { name: 'What it needs', done: 'A flutter, a maybe, and somebody looking.', steps: [
-      { m: 'The door is open. It was stuffy. Do not make it into a thing.', asks: [
-        E('I am so proud of you!', 1, 'You are making it into a thing.'),
-        E('I like this room.', 2, 'Me too. It is better with two. I never noticed that it had a second chair.'),
-        E('So will you promise never to bet again?', 0, 'I promise. I am very good at promising. That was never the problem.')] },
-      { m: 'If I stop going there, what if I am just ordinary? What if I am a monkey who sits?', asks: [
-        E('Then who looks at you?', 2, '...Yes. That is the question.'),
-        E('Sitting is nice.', 1, 'For a turtle. I have a tail. It wants things.'),
-        E('You could take up filing.', 0, 'I did. I filed Tiny under T. He is still cross.')] },
-      { m: 'On the lamp post, whenever somebody walked by, my tummy did a thing. The card does the same thing. Is that stupid?', asks: [
-        E('A little bit.', 0, '...I thought so. Ask me again, though.'),
-        E('What did your tummy think would happen?', 2, 'It thought that it might be her. ...Nobody. I said nobody. It thought that somebody might look up.'),
-        E('Mine does it on stairs.', 1, 'When there is one stair more than you thought? Yes. Like that.')] },
+    { name: 'The second chair', done: 'Two chairs. Bring a cushion.', steps: [
+      { m: 'You may come in. There are two chairs. I do not know why I brought two.', asks: [
+        E('I\u2019m so proud of you.', 1, 'Please sit down before I put one back.'),
+        E('(Sit down.)', 2, '...It looked silly, empty.'),
+        E('Promise me you\u2019ll stop.', 0, 'I promise. I have promised before. I was very good at it.')] },
+      { m: 'Tiny gave me this back. It was in my pocket.', asks: [
+        E('What is it?', 2, 'It is a leaf. From very high up.'),
+        E('It\u2019s a bit broken.', 0, 'It is nearly as old as I am.'),
+        E('Shall we press it in a book?', 1, 'It has been in a book. It has been in a coat, and once in a shoe.')] },
+      { m: 'If I do not go there on Tuesday, I do not know where I would feel it.', asks: [
+        E('You could take up swimming.', 0, 'I have watched swimming. They go to the other end, and then they come back.'),
+        E('Do you have to feel it?', 1, 'I have tried being a monkey who sits. I lasted until lunch.'),
+        E('Feel what?', 2, 'High up. Nothing under me. And somebody has got me.')] },
     ] },
   ];
   // the door, in whole dots: open 0 to 6

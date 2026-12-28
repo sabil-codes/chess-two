@@ -143,5 +143,8 @@
     // the lamp over the table: its light has an edge, and leaves the corners alone
     const s = calm() || o.still ? 0 : Math.sin(t * 0.7) * 3, x = 240 + s; B.line(g, '#0f0810', 240, 0, x, 26, 1); g.save(); for (let i = 0; i < 5; i++){ g.globalAlpha = 0.045; B.poly(g, '#ffcf8a', [[x - 20, 42], [x + 20, 42], [x + 104 + i * 14, 214], [x - 104 - i * 14, 214]]); } g.restore(); B.poly(g, '#1c3a30', [[x - 26, 42], [x + 26, 42], [x + 12, 27], [x - 12, 27]]); B.poly(g, '#2f5f4c', [[x - 22, 41], [x - 6, 41], [x - 4, 28], [x - 10, 28]]); B.box(g, '#fff0c0', x - 18, 42, 37, 2); X.dust(g, t, 170, 50, 140, 130, 12, '#ffd9a0');
   };
+  // light without rings in it, and a soft dark round the edge of a picture (over the steps that monkey-art.js draws them with)
+  const steps = X.B.glow; X.B.glow = function (g, c, x, y, r, a = 0.1, n = 4, sq = 1){ const m = /^#(..)(..)(..)$/.exec(c); if (!m || r < 1 || !g.createRadialGradient) return steps(g, c, x, y, r, a, n, sq); const rgb = m.slice(1).map(v => parseInt(v, 16)).join(), top = 1 - (1 - a) ** n; g.save(); g.translate(x, y); g.scale(1, sq); const l = g.createRadialGradient(0, 0, 0, 0, 0, r); for (let i = 0; i <= 5; i++) l.addColorStop(i / 5, 'rgba(' + rgb + ',' + (top * (1 - i / 5) ** 1.5).toFixed(3) + ')'); g.fillStyle = l; g.fillRect(-r, -r, r * 2, r * 2); g.restore(); };
+  X.vignette = g => g.drawImage(X.keep('vig5', W, H, q => { const l = q.createRadialGradient(240, 118, 130, 240, 118, 330); l.addColorStop(0, 'rgba(10,5,20,0)'); l.addColorStop(0.5, 'rgba(10,5,20,.24)'); l.addColorStop(1, 'rgba(10,5,20,.66)'); q.fillStyle = l; q.fillRect(0, 0, W, H); }), 0, 0);
   root.ZooMonkPaint = P;
 })(typeof self !== 'undefined' ? self : this);

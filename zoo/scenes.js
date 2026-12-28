@@ -86,6 +86,7 @@
     if (cv.width !== Math.round(cw * dpr) || cv.height !== Math.round(ch * dpr)){ cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); }
     const shot = c.shots[c.i], real = (performance.now() - c.t0) / 1000, still = calm(), t = still ? stillAt(real) : real, line = shot.lines && shot.lines[c.line], el = (performance.now() - c.lt0) / 1000;
     const tall = ch > cw * 1.15, big = bigger();
+    if (shot.auto && real > shot.auto && !(shot.lines && shot.lines.length)) return Sc.next() && frame(); // a shot with no words in it goes on by itself
     if (root.ZooCues) root.ZooCues.frame(shot, real, c.line, el); // what is heard in it (cues.js)
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height);
     const paintAt = (k, ox, oy) => {
@@ -110,13 +111,13 @@
     if (still) melt(c, [c.i, c.line, t, cv.width, cv.height].join(), picture); else { c.now = null; picture(); }
     if (!tall){
       g.setTransform(k, 0, 0, k, ox, oy);
-      const bh = 100 * (1 + (big - 1) * 1.4); textBox(g, line, still ? 1e3 : el, still ? 0.2 : t, { x: 40, y: H - 18 - bh, w: W - 80, h: bh, f: big });
+      const bh = 100 * (1 + (big - 1) * 1.4); textBox(g, line, still ? 1e3 : el, still ? 0.2 : t, { x: 40, y: H - 18 - bh, w: W - 80, h: bh, f: big, quiet: shot.quiet });
       skipButton(g, W - 108, 14, 1);
       c.skipCss = { x: (ox + (W - 108) * k) / dpr, y: (oy + 14 * k) / dpr, w: 92 * k / dpr, h: 34 * k / dpr };
     } else {
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       const top = (oy + H * k) / dpr + 18;
-      textBox(g, line, still ? 1e3 : el, still ? 0.2 : t, { x: 14, y: Math.min(top, ch - boxH - 20), w: cw - 28, h: boxH, f: 0.82 * big });
+      textBox(g, line, still ? 1e3 : el, still ? 0.2 : t, { x: 14, y: Math.min(top, ch - boxH - 20), w: cw - 28, h: boxH, f: 0.82 * big, quiet: shot.quiet });
       skipButton(g, cw - 104, 14, 1);
       c.skipCss = { x: cw - 104, y: 14, w: 92, h: 34 };
     }
@@ -144,6 +145,13 @@
     if (!line) return;
     const n = lineShown(line, el), text = line.text.slice(0, n), f = b.f;
     const { x, y, w, h } = b; if (root.ZooChat) root.ZooChat.follow(line, n);
+    if (b.quiet){ // a story that is told softly: cream on dark, and the name only written
+      g.fillStyle = 'rgba(14,10,22,0.8)'; roundRect(g, x, y, w, h, 10 * f); g.fill(); g.textAlign = 'left';
+      if (line.who){ g.font = '600 ' + Math.round(16 * f) + 'px Geist, system-ui, sans-serif'; g.fillStyle = '#e6bd86'; g.fillText(line.who, x + 26 * f, y + 26 * f); }
+      g.fillStyle = '#fbf1e2'; g.font = (line.big ? '600 ' + Math.round(27 * f) : '500 ' + Math.round(23 * f)) + 'px Geist, system-ui, sans-serif'; wrap(g, text, x + 26 * f, y + (line.who ? 55 : 42) * f, w - 60 * f, 30 * f);
+      if (n >= line.text.length){ g.globalAlpha = 0.45 + 0.4 * Math.sin(t * 2.4); g.fillStyle = '#e6bd86'; g.beginPath(); g.moveTo(x + w - 34 * f, y + h - 24 * f); g.lineTo(x + w - 22 * f, y + h - 24 * f); g.lineTo(x + w - 28 * f, y + h - 16 * f); g.fill(); g.globalAlpha = 1; }
+      return;
+    }
     g.fillStyle = 'rgba(255,250,240,0.95)'; roundRect(g, x, y, w, h, 18 * f); g.fill();
     g.strokeStyle = '#e8a0b4'; g.lineWidth = 4 * f; roundRect(g, x + 4 * f, y + 4 * f, w - 8 * f, h - 8 * f, 14 * f); g.stroke();
     if (line.who){ g.font = '700 ' + Math.round(19 * f) + 'px Geist, system-ui, sans-serif'; const tw = g.measureText(line.who).width; g.fillStyle = '#ff7aa2'; roundRect(g, x + 22 * f, y - 16 * f, tw + 36 * f, 32 * f, 16 * f); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText(line.who, x + 40 * f, y + 6 * f); }

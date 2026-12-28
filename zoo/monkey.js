@@ -5,9 +5,10 @@
 // It opens at once: the first time she opens her zoo with this in it (after the first day, for a new player) the page asks, once, and her
 // monkey is grown up overnight, the same animal with everything it had (`rise`); a zoo without one is joined by a grown one. m.grew says it is done: 1 was grown already,
 // 2 grew overnight (from: the age it really was, which the chapters of the zoo's own story still go by), 3 came with a suitcase.
-// Why it gambles: a machine in a very tidy room, which gave a monkey smoothie only sometimes, when it was small and missed somebody. Both ways get to it: the film 'origin'
-// (after the third session, or `nine` whenever the old habit is unlearned, also in a zoo that finished before there was one) and the bottom of the trip.
-// In a saved zoo: monkey = {id, phase, at, clues, last, owed, paid, talks, met, trip, calm, thrills, best, plays, slips, films, round, open, early, gifts, tops, dark, grew, from, odd}.
+// Why it gambles: before his mother jumped from tree to tree she tapped him twice, and then there was nothing under them. The second before a card turns over is the only other place
+// where he has felt that, and a lit square in a laboratory taught him so. Both ways get to it: the film 'origin' (after the third session, or `nine` whenever the old habit is unlearned,
+// also in a zoo that saw an earlier telling: m.told says which one she has seen, m.tale the same for any film) and the bottom of the trip.
+// In a saved zoo: monkey = {id, phase, at, clues, last, owed, paid, talks, met, trip, calm, thrills, best, plays, slips, films, round, open, early, gifts, tops, dark, grew, from, odd, tale, told}.
 // The Ethereum is pretend, like the gang: kept in whole hundredths (300 is 3.00 ETH), it only ever counts toward the debt, and nothing
 // here knows a real coin, price or wallet. A finished game says how many stars and points it got, and that is taken at its word, because
 // they move this story along and nothing else. Hearts are given at four fixed moments, once each.
@@ -17,6 +18,7 @@
 })(typeof self !== 'undefined' ? self : this, function (){
   'use strict';
   const MIN = 6e4, ODD = 12 * MIN, /* how long the zoo stays a little odd after the trip: looks only */ STALE = 120 * MIN, OWED = 300;
+  const TELLING = 5, mark = (m, scene) => { m.tale = TELLING; if (scene === 'origin') m.told = TELLING; }; // which telling of the story she has seen: any film of it, and the one where it began
   const PHASES = ['quiet', 'clue', 'pace', 'debt', 'why', 'help', 'test', 'done'];
   const CLUES = 3, GAP = [0, MIN * 0.75, MIN * 1.5], PACE = MIN; // how long after one clue the next may come, and how long after the last it starts to pace
   const HEARTS = { ask: 10, paid: 40, lamp: 20, done: 120 }, TALKS = 3, CALM = 3, PER_HEART = 2, GIVE = [10, 25], GIFTS = 100; // at most this much may come from hearts: the rest it earns
@@ -28,7 +30,7 @@
   };
   const THRILLS = Object.keys(GAMES).filter(g => GAMES[g].kind === 'thrill'), PAGES = 3, STRIKE = 40, wage = stars => 20 + 10 * stars, DANGER = 10, eth = n => (n / 100).toFixed(2);
   const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k), int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi, obj = o => !!o && typeof o === 'object' && !Array.isArray(o);
-  const blank = () => ({ id: 0, phase: 'quiet', at: 0, clues: 0, last: 0, owed: OWED, paid: 0, talks: 0, met: false, trip: 0, calm: 0, thrills: {}, best: {}, plays: {}, slips: {}, films: [], round: 0, open: null, early: false, gifts: 0, tops: {}, dark: {}, grew: 0, from: 2, odd: 0 });
+  const blank = () => ({ id: 0, phase: 'quiet', at: 0, clues: 0, last: 0, owed: OWED, paid: 0, talks: 0, met: false, trip: 0, calm: 0, thrills: {}, best: {}, plays: {}, slips: {}, films: [], round: 0, open: null, early: false, gifts: 0, tops: {}, dark: {}, grew: 0, from: 2, odd: 0, tale: 0, told: 0 });
   function upgrade(s){
     const was = obj(s.monkey) ? s.monkey : {}, d = blank(); s.monkey = Object.assign(d, was);
     if (!PHASES.includes(d.phase)) d.phase = 'quiet';
@@ -44,7 +46,7 @@
   const left = s => Math.max(0, s.monkey.owed - s.monkey.paid);
   // how many hearts it will still take
   const takes = s => Math.ceil(Math.max(0, Math.min(left(s), GIFTS - s.monkey.gifts)) / PER_HEART);
-  const unlearned = s => s.monkey.trip === 2 || s.monkey.calm >= CALM, nine = s => !!s.monkey.met && unlearned(s) && !s.monkey.films.includes('origin') && !!hero(s), thrilled = s => THRILLS.every(g => s.monkey.thrills[g]);
+  const unlearned = s => s.monkey.trip === 2 || s.monkey.calm >= CALM, nine = s => !!s.monkey.met && unlearned(s) && s.monkey.told !== TELLING && !!hero(s), thrilled = s => THRILLS.every(g => s.monkey.thrills[g]);
   // may this game be played now
   function open(s, game){
     if (!own(GAMES, game)) return false; const k = GAMES[game].kind;
@@ -53,7 +55,7 @@
   // time alone moves two things: the story begins once there is somebody to tell it, and the worry grows until it paces
   // Which monkey, when there are several: a grown one if there is one, or else the furthest along, and the one she has had longest
   function rise(s, at, k){
-    const m = s.monkey; const film = scene => { m.films.push(scene); k.event(s, { k: 'monkey', scene }); };
+    const m = s.monkey; const film = scene => { m.films.push(scene); mark(m, scene); k.event(s, { k: 'monkey', scene }); };
     if (hero(s) || m.phase !== 'quiet'){ m.grew = 1; return; }
     const a = s.animals.filter(q => q.alive && q.sp === 'monkey').sort((p, q) => q.stage - p.stage || p.id - q.id)[0];
     if (a){ m.grew = 2; m.from = a.stage; m.id = a.id; s.hearts += 20 * (2 - a.stage) /* what growing up always gives */; a.stage = 2; film('grown'); } else { m.grew = 3; m.id = k.make(s, 'monkey', at).id; film('arrives'); }
@@ -73,7 +75,7 @@
 
   // k: {fail, okay, count, event, hash, make (a new animal: the practice zoo only)}
   function act(s, a, at, k, opts = {}){
-    const m = s.monkey, x = hero(s), film = scene => { if (!m.films.includes(scene)) m.films.push(scene); k.event(s, { k: 'monkey', scene }); }, to = phase => { m.phase = phase; m.at = at; };
+    const m = s.monkey, x = hero(s), film = scene => { if (!m.films.includes(scene)) m.films.push(scene); mark(m, scene); k.event(s, { k: 'monkey', scene }); }, to = phase => { m.phase = phase; m.at = at; };
     const gift = n => { s.hearts += n; return n; };
     if (typeof a.do !== 'string') return k.fail('That did not make sense.');
     if (a.do === 'now'){ // the admin's test button: no waiting for the next clue
@@ -150,5 +152,5 @@
   }
   // what it is on about when she talks with it (zoo/talk.js asks). null: its ordinary self
   const mindOf = (s, a) => { const m = s.monkey, h = m && hero(s); return !h || h.id !== a.id ? null : { clue: m.clues ? 'jumpy' : null, pace: 'jumpy', debt: 'owing', why: 'itchy', help: 'mending', test: 'mending', done: 'free' }[m.phase] || null; };
-  return { PHASES, GAMES, THRILLS, OWED, CLUES, TALKS, CALM, PAGES, STRIKE, GIVE, GIFTS, PER_HEART, HEARTS, upgrade, tick, skip, act, hero, ready, left, takes, open, since, clueDue, ageOf, oddness, ODD, unlearned, nine, thrilled, wage, DANGER, eth, mindOf };
+  return { TELLING, PHASES, GAMES, THRILLS, OWED, CLUES, TALKS, CALM, PAGES, STRIKE, GIVE, GIFTS, PER_HEART, HEARTS, upgrade, tick, skip, act, hero, ready, left, takes, open, since, clueDue, ageOf, oddness, ODD, unlearned, nine, thrilled, wage, DANGER, eth, mindOf };
 });
