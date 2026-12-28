@@ -145,7 +145,7 @@
       ['~trip-sit', 'labnight', .05, [.3, 'sit', .7, { p: .2 }], [1.2, 'spinning', .6], [3.1, 'reelstop', .9], [3.3, '*place', .1], [4.2, 'asleep', .5]],
       ['Then who is holding on', 'box', .05, [.2, 'tremble', .7], [1.1, 'engine', .5, { f: .5 }], ['L1+.3', 'twohearts', .5], ['L2+.3', 'armful', 1], ['L2+1.1', 'exhale', .7]],
       ['~trip-hand', 'nestrain', 0, [.1, '*tune:her-song', 1], [.2, '*music', .4], [.4, 'leaves', .6], [1.8, '*place', .3, { s: .8 }], [2.2, 'taptap', 1.15]],
-      ['I remember this part', 'falling', .08, [0, 'branch', .6], [.1, '*music', .25, { s: .8 }], [.3, 'under', 1.1], [.9, 'coin', .3, { p: -.6, f: .5, r: .8 }], [1.5, 'slidecard', .4, { p: .5, f: .4 }], [2.1, 'clockvoice', .3, { p: .3, f: .5 }]],
+      ['I remember this part', 'falling', .08, [0, 'branch', .6], [.1, '*music', .25, { s: .8 }], [.3, 'under', 1.1], [.9, 'coin', .6, { p: -.6, f: .3, r: .8 }], [1.5, 'slidecard', .8, { p: .5, f: .3 }], [2.1, 'clockvoice', .9, { p: .3, f: .3 }]],
       ['~trip-fall', 'falling', .04, [.1, '*tune:her-home', 1], [.2, 'under', .7, { every: 4 }], [1.6, 'twohearts', .5], [3, 'leaves', .7, { p: -.3 }], [4.6, 'leaves', .6, { p: .4 }]],
       ['And then it landed', 'nest', 0, [.05, 'landing', 1.1], [1.1, 'leaves', .7], [2, 'exhale', .6]],
       ['Were you holding my hand', 'nestrain', .02, [.2, 'leafrain', .7], ['L0+.4', 'inhale', .5], ['L1+.3', 'cloth', .5], ['L2+.3', 'grass', .5], ['L3+.2', 'exhale', .4, { p: Rt }], ['L4+.4', 'heart', .5, { every: 1.1, n: 2 }]],
@@ -291,7 +291,7 @@
 
   // ---------- A Wander Inside (monkey-trip.js), which she plays ----------
   // The game says how things stand, {room, out, odd, pull, lv, swell, long, door, size, home}, and this hears what changed. Its own effects are the game's.
-  C.AIR = [['machines', .35, .3], ['tide', .35, .25], ['odder', .5, .2], ['room', .5, -.4], ['canopy', .06, .3]];
+  C.AIR = [['machines', .35, .3], ['tide', .35, .25], ['odder', .5, .2], ['room', .5, -.4], ['nest', .06, .3]];
   C.air = h => { const [bed, from, more] = C.AIR[Math.min(4, h.room)]; return [bed, Math.max(.06, from + more * (h.room === 3 ? h.home / 8 : h.room === 4 ? 1 - Math.min(1, (h.held || 0) / 11) : h.odd))]; };
   C.wander = function (h, was, t){
     const out = [], say = (fx, vol = 1, o = {}) => out.push([fx, vol, o]), crossed = (now, then, at) => now != null && now >= at && (then == null || then < at); if (!was) was = {};
@@ -301,8 +301,8 @@
     if (h.room === 1){ const k = h.swell / h.long, p = (was.swell || 0) / h.long; if (h.swell && !was.swell) say('wave', 1); for (const [at, fx, vol] of [[.02, 'breathin', 1], [.2, 'wave', .9], [.24, 'breathin', 1], [.47, 'hold', 1], [.6, 'breathout', 1.1], [.68, 'wave', .8], [.8, 'breathout', 1], [.97, 'home', .55]]) if (p < at && k >= at) say(fx, vol); const beat = k > .3 && k < .7 ? k > .4 && k < .6 ? .95 : 1.3 : 0; if (beat && Math.floor(h.swell / beat) !== Math.floor((was.swell || 0) / beat)) say('heart', .7); }
     if (h.room === 2){ if (h.door && h.door !== was.door){ say('creak', .8, { rate: h.gold ? .8 : 1 }); if (h.gold) say(['riffle', 'chiprun', 'spinning'][(h.door.length + +h.door.slice(-1)) % 3], .5, { rate: .84 }); } /* what waits behind the gold ones */ if (h.size > 1.55 && was.size <= 1.55) say('huge', .7); if (h.size < .62 && was.size >= .62) say('tiny', .9); if (h.size > .8 && h.size < 1.25 && was.size && (was.size <= .8 || was.size >= 1.25)) say('lean', .5); }
     if (h.room === 3 && h.home < 8 && Math.floor(t / 4.6) !== Math.floor((was.t || t) / 4.6)) say(['slidecard', 'chiprun', 'dice', 'bet'][Math.floor(t / 4.6) % 4], .5 - h.home * .05, { pan: .3 - (Math.floor(t / 4.6) % 3) * .3 }); /* the game goes on, quieter for everybody who gets up */ if (h.room === 3 && h.home !== was.home && h.home){ say('chair', .6, { pan: h.home % 2 ? -.5 : .5 }); if (h.home === 7) say('hush', .9); if (h.home === 8) say('shine', 1); }
-    // nothing to win: leaves while she waits, her hum while she holds on
-    if (h.room === 4){ if (h.near && !was.near) say('rustle', .7); if (h.near && was.near && Math.floor(h.held / 3.6) !== Math.floor((was.held || 0) / 3.6)) say(h.held > 7 ? 'hum' : 'humfar', .9); }
+    // the last one, HOLD ON: two taps, and then there is only air for as long as she holds; let go, and they land
+    if (h.room === 4){ if (h.near && !was.near) say('taptap', 1.1); if (h.near && was.near){ if (crossed(h.held, was.held, .8)) say('under', .9); if (h.held > 1.5 && Math.floor(h.held / 3.6) !== Math.floor((was.held || 0) / 3.6)) say(Math.floor(h.held / 3.6) % 2 ? 'under' : 'leaves', .7); if (crossed(h.held, was.held, 7)) say('twohearts', .5); } if (!h.near && was.near && was.held > .8) say('landing', .8); }
     return out;
   };
 
