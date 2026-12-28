@@ -26,7 +26,7 @@ test('three stars for a careful visit to anybody, and the same marks when it is 
 });
 test('guessing right without listening is worth little, and a wrong name gets one more chance', () => {
   for (const c of M.CASES){
-    const run = M.start(c.id); assert.ok(M.move(run, ['dx', c.dx])); if (c.spec) M.move(run, ['spec', 0]); for (let i = 0; run.phase !== 'done'; i++){ assert.ok(i < 20); const p = run.phase, k = p === 'weigh' ? M.rivals(c).find(x => !(x in run.w)) : Object.keys(M.FORM).find(x => !(x in run.f)); assert.ok(M.move(run, p === 'next' ? ['next', 0] : p === 'risk' ? ['risk', run.risk.length, run.risk.length === 1 ? ['swear'] : 1] : [p, k, 'none']), c.id + p); } assert.ok(M.grade(run).stars <= 1, c.id);
+    const run = M.start(c.id); assert.ok(M.move(run, ['dx', c.dx])); if (c.spec) M.move(run, ['spec', 0]); for (let i = 0; run.phase !== 'done'; i++){ assert.ok(i < 20); const p = run.phase, k = p === 'weigh' ? M.rivals(c).find(x => !(x in run.w)) : M.rows(c).find(x => !(x in run.f)); assert.ok(M.move(run, p === 'next' ? ['next', 0] : p === 'risk' ? ['risk', run.risk.length, run.risk.length === 1 ? ['swear'] : 1] : [p, k, 'none']), c.id + p); } assert.ok(M.grade(run).stars <= 1, c.id);
     const two = M.start(c.id); M.move(two, ['dx', c.dxs[0]]); assert.equal(two.phase, 'room'); assert.ok(!M.move(two, ['dx', c.dxs[0]])); M.move(two, ['dx', c.dxs[1]]); assert.equal(two.phase, 'done'); assert.equal(M.grade(two).stars, 0); assert.ok(!M.move(two, ['ask', 'low', 'o']));
   }
 });
