@@ -37,7 +37,7 @@
   };
   // what a healthy one usually shows, where the range of the laboratory is wider than that
   const TYP = { na: [137, 140], hco3: [24, 27], iron: [75, 130], tibc: [270, 350], a1c: [4.9, 5.5], cort: [12, 20], uosm: [300, 800], una: [40, 110], fev: [76, 84] };
-  const VITAL = { t: ['Temperature', '°C', 36.1, 37.2, 1], hr: ['Heart rate', '/min', 60, 100, 0], sys: ['Blood pressure', 'mm Hg', 90, 129, 0], dia: ['', '', 60, 79, 0], rr: ['Breaths', '/min', 12, 20, 0], sat: ['Oxygen', '% in air', 95, 100, 0] };
+  const VITAL = { t: ['Temperature', '°C', 36.1, 37.2, 1], hr: ['Heart rate', '/min', 60, 100, 0], sys: ['Blood pressure', 'mm Hg', 90, 129, 0], dia: ['', '', 60, 84, 0], rr: ['Breaths', '/min', 12, 20, 0], sat: ['Oxygen', '% in air', 95, 100, 0] };
 
   // ---------- the banks: the same questions, looks and tests stand open in every case, so the list never gives anything away ----------
   // ask: [group, question, what somebody without that trouble says, minutes]. exam: [group, name, normal finding, minutes, {pic}].
