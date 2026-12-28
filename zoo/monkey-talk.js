@@ -11,7 +11,7 @@
         E('Can I sit on this side of it?', 2, '...The step is cold there. I will push the cushion under.'),
         E('Is it locked?', 1, 'It is not attached to anything.')] },
       { m: 'Everybody asks how much I won.', asks: [
-        E('How much did you win?', 1, 'A tenth. I bought everybody a drink, and that was a fifth.'),
+        E('How much did you win?', 1, 'I bought everybody a drink with it. It did not cover the drinks.'),
         E('What was it like, winning?', 2, 'Short. And then I had to find my coat.'),
         E('The odds are against you.', 0, 'I know about odds. I was very good at odds when I was small.')] },
       { m: 'There is one part of it that I would miss.', asks: [

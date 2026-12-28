@@ -84,7 +84,7 @@
   }
   X.picture = picture;
   X.actor = function (g, who, x, y, o = {}){
-    const t = o.t || 0, i = who.length, still = calm(), p = Object.assign({}, o); if (p.blink == null) p.blink = !still && (t + i * 0.7) % 3.7 < 0.13; if (p.breath == null) p.breath = !still && Math.sin(t * 2.1 + i) > 0.2;
+    const t = o.t || 0, i = who.length, still = calm(), p = Object.assign({ plain: 1 }, o); if (p.blink == null) p.blink = !still && (t + i * 0.7) % 3.7 < 0.13; if (p.breath == null) p.breath = !still && Math.sin(t * 2.1 + i) > 0.2;
     const c = picture(who, p), n = c.width; x = R(x); y = R(y);
     if (o.shadow !== false && !o.up){ g.save(); g.globalAlpha = 0.28; B.disc(g, '#120a1c', x, y, n * 0.27, n * 0.035); g.restore(); }
     const lean = still ? 0 : o.lean || 0, foot = R(n * 0.93);
