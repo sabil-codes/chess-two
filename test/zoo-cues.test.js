@@ -31,7 +31,7 @@ test('no shot of any scene is silent by accident, and nothing in the table is le
 test('every cue names a sound there is, on a line there is, before the reader is gone', () => {
   for (const [film, shots] of Object.entries(all)) for (const shot of shots){ const e = C.of(shot), at = film + ' "' + e.says + '"'; assert.ok(e.bed === null || B.has(e.bed), at + ' bed ' + e.bed); for (const k of [].concat(e.odd)) assert.ok(k >= 0 && k <= .75, at); assert.ok(!Array.isArray(e.odd) || e.odd.length === shot.lines.length, at + ' odd on every line');
     if (shot.sfx) assert.ok(w.ZooSounds.has(shot.sfx), at);
-    for (const c of e.cues){ const q = at + ' ' + c.fx; assert.ok(S.has(c.fx), q); assert.ok(c.line < shot.lines.length, q + ' on line ' + c.line); assert.ok(c.vol > 0 && c.vol <= 1.2, q); assert.ok(!c.o.every || c.o.every >= .2, q);
+    for (const c of e.cues){ const q = at + ' ' + c.fx; assert.ok(c.fx[0] === '*' ? C.WAYS.includes(c.fx.split(':')[0]) && (!c.fx.startsWith('*tune:') || w.ZooMusic.PIECES[c.fx.slice(6)]) : S.has(c.fx), q); assert.ok(c.line < shot.lines.length, q + ' on line ' + c.line); assert.ok(c.vol > 0 && c.vol <= 1.2, q); assert.ok(!c.o.every || c.o.every >= .2, q);
       const total = shot.lines.reduce((s, l) => s + chat.time(l.text) + 2.5, 1), own = c.line < 0 ? total : chat.time(shot.lines[c.line].text) + 3; assert.ok(c.at < own, q + ' at ' + c.at + ' of ' + own.toFixed(1)); } }
 });
 
@@ -93,4 +93,12 @@ test('wherever somebody gambles it sounds like gambling: cards, chips, dice, whe
   // the first machine it ever met sounds like the last one, and her hum comes back wherever she does
   has('There were tasks', 'lab', 'press', 'presspour', 'humfar'); has('Every time. And then', 'pressnothing', 'presspour'); has('It likes sometimes', 'bulbs', 'firstwheels', 'almost'); has('I had a very good seat, once', 'canopy', 'hum'); has('the only warm thing', 'humsmall'); has('Oh. I had a very good', 'canopy', 'hum'); has('It is the square', 'presspour', 'pressnothing'); has('I can see everything', 'humsmall');
   const g = src('monkey-games.js'); for (const f of ['winbells', 'smallwin', 'almost', 'bet', 'slidecard', 'dice', 'spinning']) assert.ok(g.includes("'" + f + "'"), f);
+});
+
+test('rooms answer, far things are dull, quiet is kept and given back, and people talk like people', () => {
+  for (const n of Object.keys(B.ROOMS)){ const r = B.ROOMS[n], l = B.taps(n, 0), m = B.taps(n, 1); assert.ok(Math.abs(l.reduce((s, q) => s + q[1] ** 2, 0) - 1) < 1e-6 && l.every(q => q[0] >= r.first && q[0] <= r.secs + .01) && r.wet < .5, n); assert.notDeepEqual(l, m); assert.deepEqual(l, B.taps(n, 0)); } for (const b of B.NAMES) assert.ok(B.roomOf(b) === null || B.ROOMS[B.roomOf(b)], b);
+  const FAR = w.ZooMusic.FAR; assert.equal(Math.round(FAR(0).hz), 2200); assert.ok(FAR(1).hz < 320 && FAR(1).vol < .4);
+  const log = [], m = { lull: (k, s) => log.push('lull ' + k), still: k => log.push('still ' + k), play: n => log.push(n), now: () => 'her-lab' }; C.ways(m, '*music', .001, { secs: 2 }); C.ways(m, '*place', .2, {}); C.ways(m, '*tune:her-far', 1, {}); C.ways(m, '*tune:her-lab', 1, {}); assert.deepEqual(log, ['lull 0.001', 'still 0.2', 'her-far']);
+  const say = (t, who) => chat.notes(t, who), a = say('What a morning, Nine. How did we sleep?', 'woman'), b = say('What a morning, Nine. How did we sleep?', 'man'); assert.ok(a.out.length >= 7 && a.out.length <= 10, a.out.length + ''); assert.ok(a.out[0].hz > b.out[0].hz * 1.4); assert.ok(new Set(a.out.map(q => q.on)).size === 3, 'different vowels'); assert.ok(a.out[a.out.length - 1].hz > a.out[a.out.length - 2].hz, 'a question goes up'); const c = say('He waits for it.', 'man').out; assert.ok(c[c.length - 1].hz < c[0].hz && c[c.length - 1].dur > c[0].dur, 'and a sentence comes to rest');
+  for (const who of ['woman', 'man', 'young', 'old', 'tired']) for (const t of ['Nine.', 'Once more, please.', 'It stopped eating on Tuesday. Write that down.', 'Hm.', '4:15']){ const l = say(t, who).out; assert.ok(l.length > 0, t); l.forEach((q, i) => assert.ok(q.hz > 60 && q.hz < 420 && q.vol > .05 && q.vol < .35 && (!i || q.i > l[i - 1].i), who + t)); }
 });

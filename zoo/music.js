@@ -4,7 +4,7 @@
 (function (root){
   'use strict';
   const M = {};
-  let ctx = null, master = null, musicOut = null, musicBus = null, sfxBus = null, bedBus = null, petBus = null, asked = -1e9, levels = [1, 1, 1], playing = null, timer = 0, muted = false;
+  let ctx = null, master = null, musicOut = null, musicBus = null, sfxBus = null, bedBus = null, petBus = null, lull = null, hold = null, hall = null, asked = -1e9, levels = [1, 1, 1], playing = null, timer = 0, muted = false;
   const PAGE = typeof document !== 'undefined' && document.documentElement && document.documentElement.dataset || {}, SOUND = 'zoo-sound' + (PAGE.who ? ':' + PAGE.who : ''); // each player on this device has their own
   try { muted = (localStorage.getItem(SOUND) || (PAGE.back != null && localStorage.getItem('zoo-sound'))) === 'off'; } catch (e) {}
 
@@ -26,10 +26,10 @@
     master = ctx.createGain(); master.gain.value = muted ? 0 : 0.55;
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200; lp.Q.value = 0.4;
     master.connect(lp); lp.connect(ctx.destination);
-    musicOut = ctx.createGain(); musicOut.gain.value = loud(levels[0]); musicOut.connect(master); // the player's own level, under every piece
+    musicOut = ctx.createGain(); musicOut.gain.value = loud(levels[0]); lull = ctx.createGain(); musicOut.connect(lull); lull.connect(master); // the player's own level, under every piece
     musicBus = ctx.createGain(); musicBus.gain.value = 0.5; musicBus.connect(musicOut);
     sfxBus = ctx.createGain(); sfxBus.gain.value = 0.6 * loud(levels[1]); sfxBus.connect(master);
-    bedBus = ctx.createGain(); bedBus.gain.value = 0.6 * loud(levels[1]); bedBus.connect(master); // what a place sounds like (beds.js)
+    bedBus = ctx.createGain(); bedBus.gain.value = 0.6 * loud(levels[1]); hold = ctx.createGain(); bedBus.connect(hold); hold.connect(master); // what a place sounds like (beds.js)
     // voices: the animals (zoo/voices.js) go past the low-pass above, which would take the mouth out of a quack, and through a wider one of their own
     petBus = ctx.createGain(); petBus.gain.value = petGain(); const wide = ctx.createBiquadFilter(); wide.type = 'lowpass'; wide.frequency.value = 2600; wide.Q.value = 0.4; petBus.connect(wide); wide.connect(ctx.destination);
     return ctx;
@@ -61,7 +61,7 @@
   // Every note is worked out once (tones.js) and kept while there is room: a tune asks for the same few dozen again and again.
   const Tones = () => root.ZooTones, kept = new Map(), ROOM = 22050 * 150; let held_ = 0; // about 2.5 minutes of notes, 13 MB
   // how much each instrument is turned up or down, so that the same number sounds about equally loud on all of them (measured by tools/zoo/hear.mjs)
-  const EVEN = M.EVEN = { bell: 0.98, pluck: 0.99, wood: 1.16, glass: 0.68, box: 0.98, ep: 1.08, flute: 0.91, warm: 0.88, reed: 0.90, horn: 1.46, toy: 1.06, string: 1.80, pad: 0.70, choir: 0.73, bass: 1.01, round: 1.06 };
+  const EVEN = M.EVEN = { bell: 0.98, pluck: 0.99, wood: 1.16, glass: 0.68, box: 0.98, ep: 1.08, flute: 0.91, warm: 0.88, reed: 0.90, horn: 1.46, toy: 1.06, string: 1.80, mum: 1, ah: 0.8, oh: 0.8, eh: 0.95, pad: 0.70, choir: 0.73, bass: 1.01, round: 1.06 };
   const nameOf = (kind, f, dur) => kind + '|' + f.toFixed(1) + '|' + (Tones().KINDS[kind].fix ? 0 : Math.round(Tones().KINDS[kind].ring ? Math.min(dur, Tones().KINDS[kind].ring * 5) * 25 : dur * 50));
   function buffer(key, make){
     let b = kept.get(key); if (b){ kept.delete(key); kept.set(key, b); return b; }
@@ -69,14 +69,31 @@
     while (held_ > ROOM && kept.size > 1){ const [k, old] = kept.entries().next().value; kept.delete(k); held_ -= old.length; }
     return b;
   }
+  // ---------- where it is ----------
+  // room(name): everything that makes a noise, and the beeps, are in that room from now on (ZooBeds.ROOMS): tiles answer, a crate is close, trees are soft
+  M.room = function (name){
+    const B = root.ZooBeds; if (!B || !B.ROOMS || !Object.prototype.hasOwnProperty.call(B.ROOMS, name || '')) name = null; if (hall ? hall.name === name : !name) return; if (name && (!start() || !ctx.createConvolver)) return;
+    if (hall){ const o = hall; hall = null; o.into.gain.setTargetAtTime(0, ctx.currentTime, 0.12); setTimeout(() => { try { sfxBus.disconnect(o.into); bedBus.disconnect(o.into); } catch (e) { /* gone already */ } o.out.disconnect(); }, 4200); }
+    if (!name) return; const r = B.ROOMS[name], c = ctx.createConvolver(), into = ctx.createGain(), out = ctx.createGain(), dull = ctx.createBiquadFilter(), rate = ctx.sampleRate || 44100, b = ctx.createBuffer(2, Math.ceil((r.secs + 0.05) * rate), rate);
+    for (const side of [0, 1]){ const d = b.getChannelData(side); for (const [t, v] of B.taps(name, side)) d[Math.round(t * rate)] += v; } c.normalize = false; c.buffer = b;
+    dull.type = 'lowpass'; dull.frequency.value = r.dull; into.gain.value = 0; into.gain.setTargetAtTime(1, ctx.currentTime, 0.08); out.gain.value = r.wet; sfxBus.connect(into); bedBus.connect(into); into.connect(dull); dull.connect(c); c.connect(out); out.connect(master); hall = { name, into, out };
+  };
+  M.roomNow = () => hall && hall.name;
+  // quiet on purpose: the music (lull) or the place (still) goes down to k, 0 to 1, over so many seconds, and stays there until it is told otherwise
+  M.lull = (k = 1, secs = 1.2) => { if (ctx && lull) lull.gain.setTargetAtTime(k, ctx.currentTime, secs / 3); };
+  M.still = (k = 1, secs = 1.2) => { if (ctx && hold) hold.gain.setTargetAtTime(k, ctx.currentTime, secs / 3); };
+  // how a thing sounds from there: far 0 is here, 1 is the other end of the valley, or behind two doors: softer and duller
+  const FAR = M.FAR = far => ({ vol: 1 - 0.68 * far, hz: 2200 * Math.pow(0.13, far) });
+
   const note = (kind, f, dur) => buffer(nameOf(kind, f, dur), () => Tones().make(kind, f, dur));
   function voice(out, f, t, dur, kind, vol){
     if (!f || !Tones() || !Tones().KINDS[kind]) return null;
     return sound(out, note(kind, f, dur), t, vol * (EVEN[kind] || 1));
   }
-  // o: pan: from -1, left, to 1, right, or [from, to] for something that goes by; rate: slower than it was made (below 1) or faster
+  // o: far: 0 to 1, see FAR; pan: from -1, left, to 1, right, or [from, to] for something that goes by; rate: slower than it was made (below 1) or faster
   function sound(out, buf, t, vol, o){
-    const src = ctx.createBufferSource(), g = ctx.createGain(); let last = g; src.buffer = buf; g.gain.value = vol; src.connect(g); t = Math.max(t, ctx.currentTime);
+    const src = ctx.createBufferSource(), g = ctx.createGain(); let last = g; src.buffer = buf; g.gain.value = vol; t = Math.max(t, ctx.currentTime);
+    if (o && o.far){ const q = FAR(o.far), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = q.hz; g.gain.value = vol * q.vol; src.connect(lp); lp.connect(g); } else src.connect(g);
     if (o && o.pan && ctx.createStereoPanner){ const p = last = ctx.createStereoPanner(), [a, b] = [].concat(o.pan); g.connect(p); p.pan.value = a; if (b !== undefined && p.pan.linearRampToValueAtTime){ p.pan.setValueAtTime(a, t); p.pan.linearRampToValueAtTime(b, t + buf.duration); } }
     last.connect(out); if (o && o.rate && src.playbackRate) src.playbackRate.value = o.rate;
     if (odd && !(o && o.still)) bendy(src, t, buf.duration, o && o.rate || 1);
@@ -168,7 +185,7 @@
     ];
   }
   M.PIECES = PIECES;
-  const LEVEL = M.LEVEL = { opening: 1.97, yard: 2.54, house: 2.56, farewell: 2.40, fanfare: 1.83, beach: 2.11, forest: 2.53, night: 2.69, snow: 3.09, 'mini-bath': 2.47, 'mini-dinner': 2.46, 'mini-fetch': 2.27, 'mini-medicine': 2.11, 'mini-lullaby': 2.39, 'mini-hide': 2.67, 'holiday-valentine': 2.07, 'holiday-spring': 2.56, 'holiday-summer': 2.12, 'holiday-autumn': 2.18, 'holiday-winter': 2.72, ch7: 2.23, ch8: 2.69, ch9: 2.13, ch10: 2.04, ch11: 2.27, ch12: 2.07, 'yard-rain': 2.44, 'yard-petals': 2.37, 'yard-leaves': 2.58, 'monk-worry': 2.05, 'monk-room': 1.95, 'monk-heart': 2.31, 'monk-trip': 2.43, 'monk-job': 2.09, 'monk-bongo': 1.99, 'monk-coin': 2.04, 'monk-gun': 1.93, 'monk-lamp': 2.51, 'monk-slow': 1.99, puzzle: 3.69 };
+  const LEVEL = M.LEVEL = { opening: 1.97, yard: 2.54, house: 2.56, farewell: 2.40, fanfare: 1.83, beach: 2.11, forest: 2.53, night: 2.69, snow: 3.09, 'mini-bath': 2.47, 'mini-dinner': 2.46, 'mini-fetch': 2.27, 'mini-medicine': 2.11, 'mini-lullaby': 2.39, 'mini-hide': 2.67, 'holiday-valentine': 2.07, 'holiday-spring': 2.56, 'holiday-summer': 2.12, 'holiday-autumn': 2.18, 'holiday-winter': 2.72, ch7: 2.23, ch8: 2.69, ch9: 2.13, ch10: 2.04, ch11: 2.27, ch12: 2.07, 'yard-rain': 2.44, 'yard-petals': 2.37, 'yard-leaves': 2.58, 'monk-worry': 2.05, 'monk-room': 1.95, 'monk-heart': 2.31, 'monk-trip': 2.43, 'monk-job': 2.09, 'monk-bongo': 1.99, 'monk-coin': 2.04, 'monk-gun': 1.93, 'monk-lamp': 2.51, 'monk-slow': 1.99, 'her-song': 1.50, 'her-far': 2.90, 'her-lab': 3.24, 'her-wheels': 2.30, 'her-alone': 2.93, 'her-home': 2.09, puzzle: 3.69 };
 
 
   function parse(mel){ return mel.replace(/\|/g, ' ').trim().split(/\s+/); }
