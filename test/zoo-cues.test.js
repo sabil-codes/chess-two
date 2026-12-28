@@ -91,7 +91,7 @@ test('wherever somebody gambles it sounds like gambling: cards, chips, dice, whe
   const on = C.ALL.find(q => q.says.includes('A lemon')).cues, at = f => { const q = on.find(c => c.fx === f); return q.line * 10 + q.at; }; assert.ok(at('stopone') < at('stoptwo') && at('stoptwo') < at('almost'), 'one by one, and then so close');
   for (const f of ['slidecard', 'chiprun', 'dice', 'riffle', 'murmur']) assert.ok(B.BEDS.table.now.some(q => q[0] === f), f);
   // the first machine it ever met sounds like the last one, and her hum comes back wherever she does
-  has('There were tasks', 'lab', 'press', 'presspour', 'humfar'); has('Every time. And then', 'pressnothing', 'presspour'); has('It likes sometimes', 'bulbs', 'firstwheels', 'almost'); has('I had a very good seat, once', 'canopy', 'hum'); has('the only warm thing', 'humsmall'); has('Oh. I had a very good', 'canopy', 'hum'); has('It is the square', 'presspour', 'pressnothing'); has('I can see everything', 'humsmall');
+  has('Trial one.', 'lab', 'press', 'presspour', 'straw'); has('now it gets less', 'press', 'pressnothing', 'counter'); has('It taps it first', 'press', 'pressnothing'); has('They said one in four', 'press', 'pressnothing'); has('How long have you been here', 'tapglass', 'press');
   const g = src('monkey-games.js'); for (const f of ['winbells', 'smallwin', 'almost', 'bet', 'slidecard', 'dice', 'spinning']) assert.ok(g.includes("'" + f + "'"), f);
 });
 
