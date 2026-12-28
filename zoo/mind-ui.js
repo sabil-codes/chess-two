@@ -139,7 +139,7 @@
 
   // tests
   // a note as it is shown to choose from: words in quotes, a test by what it found
-  const words = id => { if (!id.startsWith('test:')) return '\u201C' + run.byId[id].t + '\u201D'; const s = M.slip(run, id.slice(5)), off = s.rows.filter(r => r.f); return !s.rows.length ? run.byId[id].t : s.name + ': ' + (off.length ? off.map(r => r.n + ' ' + (r.f === 'H' ? 'high' : 'low')).join(', ') : 'all normal'); };
+  const words = id => { if (!id.startsWith('test:')) { const t = run.byId[id].t; return /\u201C/.test(t.slice(0, 60)) ? t : '\u201C' + t + '\u201D'; } const s = M.slip(run, id.slice(5)), off = s.rows.filter(r => r.f); return !s.rows.length ? run.byId[id].t : s.name + ': ' + (off.length ? off.map(r => r.n + ' ' + (r.f === 'H' ? 'high' : 'low')).join(', ') : 'all normal'); };
   const slip = s => { const c = n('div', 'mind-slip'); c.append(n('b', '', s.name)); if (s.text) c.append(n('p', '', s.text)); if (s.rows.length){ const t = n('table', ''); for (const r of s.rows){ const tr = n('tr', r.f ? 'off' : ''); add(tr, n('td', '', r.n), n('td', '', M.figure(r) + ' ' + r.u), n('td', '', r.f === 'H' ? 'high' : r.f === 'L' ? 'low' : 'normal')); t.append(tr); } c.append(t); } return c; };
   function drawTest(p){
     const T = M.tests(), done = run.notes.filter(x => x.id.startsWith('test:')); for (const x of done.slice().reverse()) p.append(slip(M.slip(run, x.id.slice(5)))); add(p, n('p', 'muted', 'Order what could change your mind. To examine the body, go to Ask, and there to \u201CAsk or look\u201D.'));

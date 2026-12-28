@@ -116,7 +116,7 @@
   function slip(run, k){
     const c = run.c, L = tests()[k], own = (c.test || {})[k] || null, o = own || {}, x = L[3] || {}, rows = [];
     if (Doc && Doc.REF) for (const n of [...new Set([...(x.rows || []), ...Object.keys(o).filter(n => Doc.REF[n])])]){ const r = Doc.refOf(n, 'f'), z = o[n], v = Doc.rng(c.id + k + n)(), a = z || [r.lo + (r.hi - r.lo) * 0.2, r.lo + (r.hi - r.lo) * 0.8], p = Math.pow(10, r.d || 0), val = Math.round((a[0] + (a[1] - a[0]) * v) * p) / p; rows.push({ n: r.n, u: r.u, v: val, d: r.d, lo: r.lo, hi: r.hi, f: val < r.lo ? 'L' : val > r.hi ? 'H' : '' }); }
-    const text = o.say || (own && !x.say ? '' : x.say || ''), said = text || rows.map(r => r.n + ' ' + figure(r) + (r.u ? ' ' + r.u : '') + (r.f === 'L' ? ' (low)' : r.f === 'H' ? ' (high)' : '')).join(', ');
+    const text = o.say || (own && !x.say ? '' : (x.say || '') + (x.pic && !own && !/normal/i.test(x.say || '') ? ' Read twice: normal.' : '')), said = text || rows.map(r => r.n + ' ' + figure(r) + (r.u ? ' ' + r.u : '') + (r.f === 'L' ? ' (low)' : r.f === 'H' ? ' (high)' : '')).join(', ');
     return { k, name: L[1], text, rows, said, pic: x.pic && !own ? x.pic : null, tags: own ? (o.tags || '').split(' ').filter(Boolean) : TOK[k] ? [TOK[k]] : [] };
   }
   const pick = (l, h) => l[h % l.length];
