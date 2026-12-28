@@ -18,7 +18,7 @@ test('every sound and tune that is asked for anywhere exists', async () => {
 });
 
 test('the effects are soft, low and short, come in takes, and end in silence', async () => {
-  const { load, effect, measure } = await import('../tools/zoo/hear.mjs'), root = load(), part = (a, b) => S.NAMES.slice(S.NAMES.indexOf(a), S.NAMES.indexOf(b) + 1), films = part('grass', 'click').concat(part('riffle', 'humsmall')); // a scene has time for a longer one
+  const { load, effect, measure } = await import('../tools/zoo/hear.mjs'), root = load(), part = (a, b) => S.NAMES.slice(S.NAMES.indexOf(a), S.NAMES.indexOf(b) + 1), films = part('grass', 'click').concat(part('riffle', 'lullabyend')); // a scene has time for a longer one
   for (const n of S.NAMES){
     for (let k = 0; k < S.TAKES; k++){ const d = effect(root, n, k), m = measure(d, true), all = n + ' ' + JSON.stringify(m); assert.ok(m.peak < -6 && m.lufs < -19 && m.lufs > -40, all); assert.ok(m.over1k < -9 && m.over2k < -26, all); assert.ok(m.secs < (films.includes(n) ? 3.6 : 2), all); assert.ok(Math.abs(d[d.length - 1]) < 0.004 && Math.abs(d[0]) < 0.02, n + ' has no click'); }
   }

@@ -76,4 +76,31 @@
   P['monk-slow'] = { title: 'Early, for Her', bpm: 72, loop: true, gap: 1, echo: [1, 0.18], again: [{ voice: 'ep', melVol: 0.09 }, { duet: 0.4, duetVoice: 'warm' }], parts: [
     part(slow, 'G F C/E G Em7 C D7sus D7', 'D4 _ _ G4 _ _ | A4 _ _ _ F4 _ | G4 _ _ E4 _ _ | D4 _ _ _ - - | E4 _ _ B4 _ _ | C5 _ _ _ G4 _ | A4 _ G4 _ C4 _ | D4 _ _ _ - -'),
     part(slow, 'Cmaj7 Bm7 Am7 G/B C A7 D7sus G', 'E4 _ G4 _ B4 _ | A4 _ _ _ F#4 _ | C4 _ E4 _ G4 _ | D4 _ _ _ B4 _ | C5 _ B4 _ G4 _ | C#5 _ _ _ E4 _ | C5 _ A4 _ G4 _ | G4 _ _ _ - -')] };
+
+  // ---------- "What She Hummed" ----------
+  // His mother's song, and everything that is made of it. It starts with the two notes she hums, a step down that is too wide to be a step, and it always stops
+  // before its last note: she never got that far, he was asleep by then. The first machine climbs the same three notes the other way (sounds.js, press), and
+  // that is why he stayed with it. Only the last version says the last note.
+  const hers = 'G4 _ _ _ E4 _ | E4 _ D4 _ E4 _ | A4 _ _ _ G4 _ | E4 _ _ _ _ _ | F4 _ G4 _ C5 _ | B4 _ G4 _ E4 _ | F4 _ _ E4 D4 _', open = ' | D4 _ _ _ - -', home = ' | C4 _ _ _ _ _';
+  const more = 'C5 _ _ _ B4 _ | G4 _ _ _ E4 _ | A4 _ B4 _ C5 _ | E5 _ _ _ D5 _ | C5 _ _ _ Ab4 _ | G4 _ _ _ E4 _ | D4 _ _ E4 D4 _';
+  const A1 = 'C Am7 F C/E F Em7 Dm7 G7sus', B1 = 'Am7 Em7 F C/E Fm6 C/G G7sus', her = { meter: 3, low: 'G3' };
+  // she herself, up in the leaves: a mouth that is shut, and one low string
+  P['her-song'] = { title: 'What She Hummed', bpm: 66, loop: true, gap: 3, echo: [1.5, 0.3], again: [{ duet: 0.3, duetVoice: 'warm' }, { voice: 'warm', melVol: 0.08 }], parts: [
+    part(Object.assign({ voice: 'mum', melVol: 0.105, pad: 0.03, padVoice: 'choir', bass: 0.04, bassVoice: 'round', bassPat: '0 - - - - -', arp: 0 }, her), A1, hers + open)] };
+  // from the van, and at night: a few of the notes, a long way off
+  P['her-far'] = { title: 'A Long Way Off', bpm: 50, loop: true, gap: 4, echo: [2, 0.5], again: [{ voice: 'box', melVol: 0.07 }, { voice: 'glass' }], parts: [
+    part(Object.assign({ voice: 'glass', melVol: 0.13, pad: 0.026, padVoice: 'choir', bass: 0.03, bassVoice: 'round', bassPat: '0 - - - - -', arp: 0 }, her), 'Am7 Am7 F F Am7 Em7 Dm7 Dm7', 'G4 _ _ _ E4 _ | - - - - - - | G4 _ _ _ E4 _ | - - - - - - | - - G4 _ E4 _ | D4 _ _ _ _ _ | - - - - - - | - - - - - -')] };
+  // the laboratory: one held note, a clock that isn't quite in it, and the two notes when nobody is listening
+  P['her-lab'] = { title: 'Room Nine', bpm: 60, loop: true, gap: 0, echo: [1, 0.24], again: [{ arpVoice: 'glass' }, { voice: 'glass' }], parts: [
+    part({ meter: 4, voice: 'ep', melVol: 0.065, pad: 0.046, padVoice: 'pad', low: 'E3', bass: 0.045, bassVoice: 'round', bassPat: '0 - - - - - - -', arp: 0.02, arpPat: '- - - - 1 - - - | - - - - - - 2 -', arpVoice: 'wood' }, 'Am9 Am9 Fmaj7 Fmaj7 Am9 Am9 Em7 Em7', '- - - - - - - - | - - E4 _ _ _ _ _ | - - - - - - - - | - - C4 _ _ _ B3 _ | - - - - - - - - | - - G4 _ _ _ E4 _ | - - - - - - - - | - - - - - - - -')] };
+  // what the machine made of it: the same tune with lights on. Too quick, a grin in it, and it never ends because it isn't allowed to
+  P['her-wheels'] = { title: 'So Close, Sir', bpm: 132, loop: true, gap: 0, echo: [0.75, 0.2], again: [{ duet: 0.5, duetVoice: 'horn' }, { voice: 'box', counter: 0.03 }], parts: [
+    part({ meter: 3, voice: 'toy', melVol: 0.08, pad: 0.024, low: 'G3', bass: 0.085, bassPat: '0 - 2 - 2 -', arp: 0.026, arpPat: '- 1 2 1 2 1', arpVoice: 'toy', drums: { kick: 'x - - - - -', tick: '- - x - x -' } }, 'C Am7 F C/E F Em7 Dm7 G7b9 C Am7 F C/E Ab7 Ab7 G7b9 G7b9', 'G4 G4 - G4 E4 - | E4 - D4 - E4 - | A4 A4 - A4 G4 - | E4 - - - - - | F4 - G4 - C5 - | B4 - G4 - E4 - | F4 F4 - E4 D4 - | F4 - Ab4 - B4 - | G4 G4 - G4 E4 - | E4 - D4 - E4 - | A4 A4 - A4 G4 - | E4 - G4 - C5 - | Eb5 - C5 - Ab4 - | Eb5 - C5 - Gb4 - | F4 - Ab4 - B4 - | D5 - B4 - F4 -')] };
+  // nobody but him: a piano in another room, slowly, looking for how it went on
+  P['her-alone'] = { title: 'How Did It Go On', bpm: 56, loop: true, gap: 3, echo: [1.5, 0.3], again: [{ voice: 'box', melVol: 0.08 }, { counter: 0.026, counterVoice: 'string' }], parts: [
+    part(Object.assign({ voice: 'ep', melVol: 0.1, pad: 0.024, bass: 0.045, bassVoice: 'round', bassPat: '0 - - - - -', arp: 0 }, her), 'Am7 F C/E G7sus Am7 F Dm7 E7', 'G4 _ _ _ E4 _ | - - G4 _ E4 _ | - - - - D4 _ | E4 _ _ _ _ _ | A4 _ _ _ G4 _ | - - A4 _ G4 _ | F4 _ _ _ _ _ | - - - - - -')] };
+  // and all of it, with the last note
+  P['her-home'] = { title: 'The Last Note', bpm: 63, loop: true, gap: 5, echo: [1.5, 0.28], again: [{ counter: 0.035, counterVoice: 'string' }, { voice: 'flute', duet: 0.3, duetVoice: 'warm' }], parts: [
+    part(Object.assign({ voice: 'ep', melVol: 0.095, pad: 0.036, padVoice: 'choir', bass: 0.055, bassVoice: 'round', bassPat: '0 - - - - -', arp: 0.018, arpPat: '- - 1 - 2 -', arpVoice: 'glass' }, her), A1, hers + open),
+    part(Object.assign({ voice: 'warm', melVol: 0.08, duet: 0.3, duetVoice: 'mum', pad: 0.048, padVoice: 'choir', bass: 0.07, bassVoice: 'round', bassPat: '0 - - - 2 -', arp: 0.024, arpPat: '- 1 2 3 2 1', arpVoice: 'box' }, her), B1 + ' C', more + home)] };
 })(typeof self !== 'undefined' ? self : this);

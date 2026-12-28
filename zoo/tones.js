@@ -29,6 +29,10 @@
     horn:   { a: .045, ring: 0, r: .12, over: [[1, 1, 0]], fm: [1, 1.15, 0], vib: [.16, 5, .3], pair: [1.0015, .3] },        // a muted trumpet, far away
     toy:    { a: .003, ring: .34, r: .06, over: [[1, 1, 1], [3, .3, 1.2], [5, .15, 1.6], [7, .07, 2]] },          // a handheld game's lead, rounded off
     string: { a: .014, ring: .3, r: .09, over: [[1, 1, 1], [2, .5, 1.2], [3, .28, 1.6], [4, .14, 2]], pair: [1.004, .5] },   // short bows
+    // people: a vowel each, low, with the two places where a mouth is loudest. Not a character out of a game: somebody talking in the next room
+    ah:     { a: .018, ring: 0, r: .06, over: [[1, .72, 0], [2, .6, 0], [3, .5, 0], [4, .42, 0], [5, .22, 0], [6, .1, 0]], dip: [.7, .05], vib: [.07, 4.7, .12] },
+    oh:     { a: .022, ring: 0, r: .07, over: [[1, .85, 0], [2, .75, 0], [3, .42, 0], [4, .14, 0], [5, .05, 0]], dip: [.5, .06], vib: [.06, 4.4, .12] },
+    eh:     { a: .016, ring: 0, r: .055, over: [[1, .6, 0], [2, .7, 0], [3, .34, 0], [4, .1, 0], [6, .12, 0], [7, .1, 0]], dip: [.6, .05], vib: [.06, 5, .12] },
     // under the melody
     pad:    { a: .4, ring: 0, r: .6, over: [[1, 1, 0], [2, .22, 0], [3, .06, 0]], pair: [1.0045, .7] },
     choir:  { a: .3, ring: 0, r: .5, over: [[1, .8, 0], [2, .5, 0], [3, .12, 0]], pair: [1.006, .7], vib: [.14, 4.3, .1] },
@@ -93,8 +97,17 @@
     for (let i = 0; i < n; i++){ out[i * 2] = half[i]; out[i * 2 + 1] = (half[i] + half[(i + 1) % n]) / 2; } return out;
   };
   // [kind, at, hz, dur, vol], ['slide', at, from, dur, vol, to, bright] or ['bend', at, hz, dur, vol, path, o]
+  // air: what is neither a note nor a knock: breath, cloth, a wheel on a wet road, a page. A handful of low sines from lo to hi, side by side, each fading in
+  // and out by itself a little earlier or later. o: a, r: how long it takes to come and to go; grain: how rough (0 to 1); move: how far it all moves in half steps
+  T.air = function (lo, hi, dur, o = {}, seed = 1){
+    const n = Math.ceil(dur * RATE), out = new Float32Array(n), many = o.many || 34, a = o.a || dur * .4, r = o.r || dur * .5, grain = o.grain || 0; let q = seed * 7919 + 17; const rnd = () => { q = q + 0x6D2B79F5 | 0; let t = Math.imul(q ^ q >>> 15, 1 | q); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    for (let k = 0; k < many; k++){ const hz = lo * Math.pow(hi / lo, (k + rnd()) / many), v = soft(hz) * Math.pow(lo / hz, o.tilt == null ? .4 : o.tilt) / Math.sqrt(many), wob = 3 + rnd() * 8, w0 = rnd(); let ph = rnd();
+      for (let i = 0; i < n; i++){ ph += hz * (o.move ? Math.pow(2, o.move * (i / n - .5) / 12) : 1) / RATE; out[i] += v * sin(ph) * (1 - grain * (.5 + .5 * sin(w0 + i / RATE * wob))); } }
+    for (let i = 0; i < n; i++){ const t = i / RATE, up = Math.min(1, t / a), left = Math.min(1, (dur - t) / r); out[i] *= up * up * (3 - 2 * up) * left * left * (3 - 2 * left); }
+    return out;
+  };
   T.mix = function (list){
-    const parts = list.map(([kind, at, hz, dur, vol, to, bright], i) => [Math.round(at * RATE), kind === 'slide' ? T.slide(hz, to, dur, bright) : kind === 'bend' ? T.bend(hz, dur, to, bright) : T.make(kind, hz, dur, i), vol]);
+    const parts = list.map(([kind, at, hz, dur, vol, to, bright], i) => [Math.round(at * RATE), kind === 'slide' ? T.slide(hz, to, dur, bright) : kind === 'bend' ? T.bend(hz, dur, to, bright) : kind === 'air' ? T.air(hz, to, dur, bright, i + 1) : T.make(kind, hz, dur, i), vol]);
     const out = new Float32Array(Math.max(1, ...parts.map(([at, d]) => at + d.length))); for (const [at, d, vol] of parts) for (let i = 0; i < d.length; i++) out[at + i] += d[i] * vol; return out;
   };
   return T;

@@ -28,7 +28,12 @@
     door:    { on: 'tom', hz: 139, every: 5, len: .08, steps: [0, 0, 3], lilt: 1, vol: .168, end: -3 },
     small:   { on: 'dew', hz: 494, every: 4, len: .05, steps: [0, 2, -3], lilt: 1, vol: .226, end: 2 },
     mother:  { on: 'mum', hz: 196, every: 2, len: .3, steps: [0, -3], lilt: 0, vol: .07, end: -3 },                // somebody big. She hums
-    coat:    { on: 'reed', hz: 262, every: 3, len: .04, steps: [0, 0, 2, 0], lilt: 0, vol: .13, end: 2 },          // very tidy
+    // people. They don't beep like the animals: a note to a syllable, on the vowel that is written there, loud where the word is, and the breath runs out toward the full stop
+    woman:   { human: 1, on: 'eh', hz: 208, every: 4, len: .07, steps: [-3, 0, 2, 4], lilt: 1, vol: .15, end: -4 },
+    man:     { human: 1, on: 'ah', hz: 124, every: 4, len: .075, steps: [-3, 0, 2, 3], lilt: 1, vol: .19, end: -4 },
+    young:   { human: 1, on: 'eh', hz: 240, every: 4, len: .06, steps: [-2, 0, 3, 5], lilt: 1, vol: .14, end: -2 },    // the one who is new here
+    old:     { human: 1, on: 'oh', hz: 104, every: 5, len: .1, steps: [-3, -1, 0, 2], lilt: 1, vol: .21, end: -5 },
+    tired:   { human: 1, on: 'oh', hz: 175, every: 5, len: .09, steps: [-2, -1, 0, 1], lilt: 1, vol: .15, end: -3 },
     flower:  { on: 'box', hz: 440, every: 4, len: .06, steps: [0, 4, 7, 11], lilt: 2, vol: .093, end: 7 },
     vet:     { on: 'ep', hz: 175, every: 4, len: .07, steps: [-3, 0, 2, 5], lilt: 1, vol: .148, end: -3 },           // Dr. Moss
     post:    { on: 'toy', hz: 294, every: 3, len: .05, steps: [0, 2, 4, 7, 9], lilt: 2, vol: .139, end: 5 },       // Wren
@@ -45,7 +50,7 @@
     debt:    { on: 'brass', hz: 110, every: 5, len: .13, steps: [0, -1, 0, -3], lilt: 1, vol: .2, end: -7 },         // round, and hungry
     dealer:  { on: 'blip', hz: 185, every: 5, len: .1, steps: [-5, -2, 0, 3, 5], lilt: 1, vol: .17, end: -5 },      // the monkey's own voice, an octave down
   };
-  const NAMES = { 'gus': 'gus', 'tiny': 'tiny', 'nana spikes': 'nana', 'the duchess': 'duchess', 'fingers': 'fingers', 'dr. slowe': 'slowe', 'the door': 'door', 'somebody small': 'small', 'somebody big': 'mother', 'a white coat': 'coat', 'a daisy': 'flower', 'dr. moss': 'vet', 'wren': 'post', 'olive': 'kid', 'the monkey': 'hero', 'the lamp': 'lamp', 'the bookcase': 'shelf', 'the clock': 'clock', 'the machine': 'machine', 'the debt': 'debt', 'the dealer': 'dealer', 'book': 'shelf' };
+  const NAMES = { 'gus': 'gus', 'tiny': 'tiny', 'nana spikes': 'nana', 'the duchess': 'duchess', 'fingers': 'fingers', 'dr. slowe': 'slowe', 'the door': 'door', 'somebody small': 'small', 'somebody big': 'mother', 'a white coat': 'man', 'a man': 'man', 'a woman': 'woman', 'a voice': 'tired', 'ruth': 'woman', 'weir': 'man', 'dr. weir': 'man', 'ines': 'young', 'the driver': 'old', 'a daisy': 'flower', 'dr. moss': 'vet', 'wren': 'post', 'olive': 'kid', 'the monkey': 'hero', 'the lamp': 'lamp', 'the bookcase': 'shelf', 'the clock': 'clock', 'the machine': 'machine', 'the debt': 'debt', 'the dealer': 'dealer', 'book': 'shelf' };
   const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
   // an animal talks around its own note (voices.js), brought into the soft range; its kind decides the rest
@@ -83,7 +88,7 @@
   // ---------- the notes ----------
   // which letters beep and on what note: worked out from the words alone, so the same line is always said the same way
   C.notes = function (text, who, big){
-    const v = C.voiceOf(who), out = [], ends = /[.!?\u2026]/, S = v.steps; let last = -99, at = Math.floor(S.length / 2), k = 0;
+    const v = C.voiceOf(who); if (v.human) return { v, out: spoken(text, v, big) }; const out = [], ends = /[.!?\u2026]/, S = v.steps; let last = -99, at = Math.floor(S.length / 2), k = 0;
     for (let i = 0; i < text.length; i++){
       if (!/[\p{L}\p{N}]/u.test(text[i])) continue; const fresh = i === 0 || !/[\p{L}\p{N}'\u2019]/u.test(text[i - 1]);
       if (i - last < v.every - (fresh && v.every > 3 ? 1 : 0)) continue; last = i;
@@ -96,9 +101,22 @@
     return { v, out };
   };
 
+  // somebody human: [{i, on, hz, vol, dur}], one to a syllable. In every sentence the voice starts a little up and comes down; the first beat of a real word stands out,
+  // small words are swallowed, a question goes up at the very end
+  const SMALL = /^(a|an|the|of|to|in|on|at|it|is|and|or|but|he|she|we|i|you|that|this|for|with|was|as|be|are|his|her|my|our|so|if|by|do|did)$/i, MOUTH = { a: 'ah', o: 'oh', u: 'oh', e: 'eh', i: 'eh', y: 'eh' };
+  function spoken(text, v, big){
+    const out = []; let last = -9; const parts = [...text.matchAll(/[^.!?\u2026]+[.!?\u2026]*/g)];
+    for (const p of parts){ const asks = p[0].includes('?'), long = Math.max(1, p[0].length), words = [...p[0].matchAll(/[\p{L}\p{N}'\u2019]+/gu)];
+      words.forEach((q, w) => { const word = q[0], tail = w === words.length - 1, small = SMALL.test(word) && !tail, groups = [...word.matchAll(/[aeiouy]+/gi)].filter((g, k, l) => !(k && k === l.length - 1 && g[0].toLowerCase() === 'e' && g.index === word.length - 1)), beats = groups.length ? groups : [{ 0: 'a', index: 0 }];
+        beats.forEach((g, k) => { const i = p.index + q.index + g.index, close = tail && k === beats.length - 1; if (i - last < (k || small ? v.every : 3) && !close || i <= last) return; last = i;
+          const c = (word.charCodeAt(0) * 7 + word.length * 5 + k * 3) % 3 - 1, at = (p.index === undefined ? 0 : (q.index + g.index) / long); let semi = 2.2 - 4 * at + (small ? -1.5 : k ? -.5 : 1.6) + c * .6; if (close) semi = asks ? 5 : v.end; else if (big) semi += 1.5;
+          out.push({ i, on: MOUTH[g[0][0].toLowerCase()] || v.on, hz: v.hz * Math.pow(2, semi / 12), vol: v.vol * (small ? .62 : k ? .8 : 1) * (close && !asks ? .8 : 1) * (big ? 1.25 : 1), dur: v.len * (small ? .8 : close ? 1.9 : g[0].length > 1 ? 1.35 : 1.1) }); }); }); }
+    return out;
+  }
+
   const M = () => root.ZooMusic, calm = () => !!(root.ZooSettings && root.ZooSettings.calm()), on = () => !(root.ZooSettings && root.ZooSettings.get && root.ZooSettings.get('beeps') === false) && !(root.document && root.document.hidden);
   let stop = null, now = null; const lately = new Map();
-  const beep = (v, q, vol = 1) => { const m = M(); if (!m || !m.blip) return; stop = m.blip(v.on, q.hz, q.dur, q.vol * vol); };
+  const beep = (v, q, vol = 1) => { const m = M(); if (!m || !m.blip) return; stop = m.blip(q.on || v.on, q.hz, q.dur, q.vol * vol); };
   C.hush = function (){ if (stop) stop(); stop = null; if (now) now.over = true; for (const t of typing) t.end(); };
   const quiet = () => { if (stop) stop(); stop = null; };
   const cut = new WeakSet(); // lines somebody else spoke over: they go on in silence

@@ -31,7 +31,7 @@ test('no shot of any scene is silent by accident, and nothing in the table is le
 test('every cue names a sound there is, on a line there is, before the reader is gone', () => {
   for (const [film, shots] of Object.entries(all)) for (const shot of shots){ const e = C.of(shot), at = film + ' "' + e.says + '"'; assert.ok(e.bed === null || B.has(e.bed), at + ' bed ' + e.bed); for (const k of [].concat(e.odd)) assert.ok(k >= 0 && k <= .75, at); assert.ok(!Array.isArray(e.odd) || e.odd.length === shot.lines.length, at + ' odd on every line');
     if (shot.sfx) assert.ok(w.ZooSounds.has(shot.sfx), at);
-    for (const c of e.cues){ const q = at + ' ' + c.fx; assert.ok(S.has(c.fx), q); assert.ok(c.line < shot.lines.length, q + ' on line ' + c.line); assert.ok(c.vol > 0 && c.vol <= 1.2, q); assert.ok(!c.o.every || c.o.every >= .2, q);
+    for (const c of e.cues){ const q = at + ' ' + c.fx; assert.ok(c.fx[0] === '*' ? C.WAYS.includes(c.fx.split(':')[0]) && (!c.fx.startsWith('*tune:') || w.ZooMusic.PIECES[c.fx.slice(6)]) : S.has(c.fx), q); assert.ok(c.line < shot.lines.length, q + ' on line ' + c.line); assert.ok(c.vol > 0 && c.vol <= 1.2, q); assert.ok(!c.o.every || c.o.every >= .2, q);
       const total = shot.lines.reduce((s, l) => s + chat.time(l.text) + 2.5, 1), own = c.line < 0 ? total : chat.time(shot.lines[c.line].text) + 3; assert.ok(c.at < own, q + ' at ' + c.at + ' of ' + own.toFixed(1)); } }
 });
 
@@ -65,7 +65,7 @@ test('the wander behind the odd door is heard: wheels, the wave, doors, and an e
   const wave = run(Array.from({ length: 200 }, (_, i) => ({ room: 1, swell: i * .1 }))); assert.ok(wave.filter(x => x === 'heart').length >= 5 && wave.includes('breathout') && wave[wave.length - 1] === 'home');
   assert.deepEqual(run([{ room: 2, door: 'A0', size: 1 }, { room: 2, door: 'A0', size: 1.8 }, { room: 2, door: 'B1', size: .5 }]), ['creak', 'huge', 'creak', 'tiny']);
   assert.deepEqual(run([{ room: 3, home: 6 }, { room: 3, home: 7 }, { room: 3, home: 8 }, { room: 3, home: 8, out: true }]).slice(1), ['chair', 'hush', 'chair', 'shine', 'home']);
-  const seat = run(Array.from({ length: 111 }, (_, i) => ({ room: 4, near: 1, held: i * .1 }))); assert.ok(seat.includes('humfar') && seat.includes('hum'), 'she hums, first far away');
+  const on = run([{ room: 4 }].concat(Array.from({ length: 90 }, (_, i) => ({ room: 4, near: true, held: i * .1 })), [{ room: 4, near: false, held: 8.9 }])); assert.equal(on[0], 'taptap'); assert.ok(on.includes('under') && on.includes('twohearts')); assert.equal(on[on.length - 1], 'landing', 'two taps, the air, and they land');
   for (let room = 0; room < 5; room++) for (const odd of [0, 1]){ const [bed, k] = C.air(Object.assign({}, base, { room, odd, home: 8 })); assert.ok(B.has(bed) && k > 0 && k <= .75); }
   assert.match(src('monkey-trip.js'), /hear: \(\) => \(\{ room, out/);
 });
@@ -86,11 +86,26 @@ test('whoever talks can be heard: every line of every film, the talk page, and t
 
 test('wherever somebody gambles it sounds like gambling: cards, chips, dice, wheels that stop one by one, a near miss, a small win', () => {
   const of = says => { const e = C.ALL.find(q => q.says.includes(says)); assert.ok(e, says); return [e.bed].concat(e.cues.map(q => q.fx)); }, has = (says, ...fx) => { const l = of(says); for (const f of fx) assert.ok(l.includes(f), says + ' has no ' + f + ': ' + l); };
-  has('They brought guns', 'table', 'chiprun', 'deal', 'bet'); has('Two animals beat her once', 'table', 'slidecard', 'card'); has('very good. For about a minute', 'table', 'smallwin', 'winbells', 'bet'); has('a coaster', 'table', 'flip', 'lose'); has('I SWEAR TO GOD', 'diceland');
-  has('Same time on Tuesday', 'riffle', 'deal'); has('only lying there', 'riffle', 'card'); has('they still might', 'riffle'); has('It has my face on', 'machines', 'lever', 'spinning', 'stopone', 'stoptwo', 'almost'); has('My first win', 'smallwin'); has('Which bit?', 'bet', 'chiprun'); has('only peckish', 'payout'); has('The dealer looked up', 'riffle', 'deal'); has('about to turn over', 'riffle', 'slidecard');
-  const on = C.ALL.find(q => q.says.includes('It has my face on')).cues, at = f => { const q = on.find(c => c.fx === f); return [q.line, q.at]; }; assert.ok(at('stopone')[1] < at('stoptwo')[1] && at('stoptwo')[1] < at('almost')[1], 'one by one, and then so close');
+  has('they had brought guns', 'table', 'chiprun', 'cock'); has('He came back as staff', 'table', 'riffle', 'deal', 'slidecard'); has('By ten I had given', 'table', 'smallwin', 'card', 'bet'); has('a coaster', 'table', 'flip'); has('I SWEAR TO GOD', 'diceland');
+  has('Same time Tuesday', 'riffle'); has('barely a hand', 'tapwood', 'slidecard'); has('A lemon', 'machines', 'lever', 'spinning', 'stopone', 'stoptwo', 'almost'); has('That was the first one', 'smallwin', 'winbells'); has('It put down nine', 'bet', 'chip'); has('The usual?', 'riffle', 'deal'); has('I made it some lights', 'bulbs', 'almost'); has('While it went round', 'spinning', 'reelstop');
+  const on = C.ALL.find(q => q.says.includes('A lemon')).cues, at = f => { const q = on.find(c => c.fx === f); return q.line * 10 + q.at; }; assert.ok(at('stopone') < at('stoptwo') && at('stoptwo') < at('almost'), 'one by one, and then so close');
   for (const f of ['slidecard', 'chiprun', 'dice', 'riffle', 'murmur']) assert.ok(B.BEDS.table.now.some(q => q[0] === f), f);
   // the first machine it ever met sounds like the last one, and her hum comes back wherever she does
-  has('There were tasks', 'lab', 'press', 'presspour', 'humfar'); has('Every time. And then', 'pressnothing', 'presspour'); has('It likes sometimes', 'bulbs', 'firstwheels', 'almost'); has('I had a very good seat, once', 'canopy', 'hum'); has('the only warm thing', 'humsmall'); has('Oh. I had a very good', 'canopy', 'hum'); has('It is the square', 'presspour', 'pressnothing'); has('I can see everything', 'humsmall');
+  has('Trial one.', 'lab', 'press', 'presspour', 'straw'); has('now it gets less', 'press', 'pressnothing', 'counter'); has('It taps it first', 'press', 'pressnothing'); has('They said one in four', 'press', 'pressnothing'); has('How long have you been here', 'tapglass', 'press');
   const g = src('monkey-games.js'); for (const f of ['winbells', 'smallwin', 'almost', 'bet', 'slidecard', 'dice', 'spinning']) assert.ok(g.includes("'" + f + "'"), f);
+});
+
+test('rooms answer, far things are dull, quiet is kept and given back, and people talk like people', () => {
+  for (const n of Object.keys(B.ROOMS)){ const r = B.ROOMS[n], l = B.taps(n, 0), m = B.taps(n, 1); assert.ok(Math.abs(l.reduce((s, q) => s + q[1] ** 2, 0) - 1) < 1e-6 && l.every(q => q[0] >= r.first && q[0] <= r.secs + .01) && r.wet < .5, n); assert.notDeepEqual(l, m); assert.deepEqual(l, B.taps(n, 0)); } for (const b of B.NAMES) assert.ok(B.roomOf(b) === null || B.ROOMS[B.roomOf(b)], b);
+  const FAR = w.ZooMusic.FAR; assert.equal(Math.round(FAR(0).hz), 2200); assert.ok(FAR(1).hz < 320 && FAR(1).vol < .4);
+  const log = [], m = { lull: (k, s) => log.push('lull ' + k), still: k => log.push('still ' + k), play: n => log.push(n), now: () => 'her-lab' }; C.ways(m, '*music', .001, { secs: 2 }); C.ways(m, '*place', .2, {}); C.ways(m, '*tune:her-far', 1, {}); C.ways(m, '*tune:her-lab', 1, {}); assert.deepEqual(log, ['lull 0.001', 'still 0.2', 'her-far']);
+  const say = (t, who) => chat.notes(t, who), a = say('What a morning, Nine. How did we sleep?', 'woman'), b = say('What a morning, Nine. How did we sleep?', 'man'); assert.ok(a.out.length >= 7 && a.out.length <= 10, a.out.length + ''); assert.ok(a.out[0].hz > b.out[0].hz * 1.4); assert.ok(new Set(a.out.map(q => q.on)).size === 3, 'different vowels'); assert.ok(a.out[a.out.length - 1].hz > a.out[a.out.length - 2].hz, 'a question goes up'); const c = say('He waits for it.', 'man').out; assert.ok(c[c.length - 1].hz < c[0].hz && c[c.length - 1].dur > c[0].dur, 'and a sentence comes to rest');
+  for (const who of ['woman', 'man', 'young', 'old', 'tired']) for (const t of ['Nine.', 'Once more, please.', 'It stopped eating on Tuesday. Write that down.', 'Hm.', '4:15']){ const l = say(t, who).out; assert.ok(l.length > 0, t); l.forEach((q, i) => assert.ok(q.hz > 60 && q.hz < 420 && q.vol > .05 && q.vol < .35 && (!i || q.i > l[i - 1].i), who + t)); }
+});
+
+test('the two taps are heard wherever they are seen, and where there is nothing under somebody the music goes away', () => {
+  const of = says => C.ALL.find(q => q.says.includes(says)).cues, fx = says => of(says).map(q => q.fx);
+  for (const [says, tap] of [['before the card turns over', 'tapcard'], ['with your fingers', 'tapcup'], ['tap me twice', 'taptap'], ['she tapped twice', 'taptap'], ['Her name was Ruth', 'tapsteel'], ['It taps it first', 'tapglass'], ['Why do we do that', 'tapcard'], ['trip-hand', 'taptap'], ['Sit down, kid', 'tapcard'], ['They get very tall', 'tapearth'], ['walk-climb', 'taptap']]) assert.ok(fx(says).includes(tap), says);
+  for (const says of ['before the card turns over', 'there was nothing under us', 'origin-net', 'I remember this part']) assert.ok(fx(says).includes('under') && of(says).some(q => q.fx === '*music' && q.vol <= .25), says);
+  assert.equal(C.ALL.filter(q => q.cues.some(c => c.fx === '*tune:her-home')).length, 2, 'her whole song is kept for two moments');
 });

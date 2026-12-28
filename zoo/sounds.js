@@ -110,6 +110,96 @@
     hum: () => [['mum', 0, n('G3'), .9, .24], ['warm', .02, n('G3'), .9, .07], ['mum', 1.05, n('E3'), 1.5, .24], ['warm', 1.07, n('E3'), 1.5, .07]],
     humfar: () => [['mum', 0, n('G3'), 1, .1], ['glass', 0, n('G3'), 1.2, .03], ['mum', 1.2, n('E3'), 1.5, .1], ['glass', 1.2, n('E3'), 1.5, .03]],
     humsmall: () => [['mum', 0, n('G4'), .5, .13], ['mum', .62, n('E4'), .8, .13]],
+    // ---- the real world: what is in the picture, as it would be ----
+    // air: ['air', at, lowest, how long, vol, highest, {a, r, grain, tilt, move}]
+    // on the road
+    vandoor: () => [['air', 0, 90, .62, .5, 420, { a: .5, r: .08, grain: .5 }], ...seq(8, i => [['tick', .04 + i * .07, 210 + i * 8, .02, .07]]), ['kick', .62, 58, .2, .55], ['tom', .62, 92, .16, .3], ['clack', .63, 240, .05, .2], ['clack', .72, 330, .03, .09]],
+    engine: r => [['air', 0, 60, 2.9, .7, 240, { a: .5, r: .9, grain: .3, tilt: .7 }], ...seq(24, i => [['tom', .1 + i * .114 + r() * .006, 58 + (i % 4 === 0 ? 7 : 0), .07, .13 * Math.min(1, (i + 2) / 5, (26 - i) / 7)]])],
+    tires: () => [['air', 0, 130, 3, .62, 620, { a: 1, r: 1.3, grain: .25, tilt: .7 }], ['air', .2, 60, 2.6, .4, 140, { a: .8, r: 1 }]],
+    passing: () => [['air', 0, 120, 3.1, .7, 520, { a: 1.5, r: 1.5, tilt: .7, move: -3 }]],
+    bump: (r, d) => [['kick', 0, 52 * d, .16, .42], ['tom', .16, 88 * d, .09, .22], ...seq(4, i => [['clack', .05 + i * .06 + r() * .03, 260 + r() * 120, .02, .09 - i * .015]])],
+    brake: () => [['air', 0, 110, .9, .5, 380, { a: .15, r: .6, move: -5 }], ['tom', .86, 70, .12, .22], ...seq(5, i => [['tick', 1.12 + i * .035, 240 + i * 14, .02, .13]])],
+    roofrain: r => seq(34, i => [['tom', r() * 2.6, 190 + r() * 150, .025, .05 + r() * .07], ...(i % 3 ? [] : [drop(r() * 2.5, 300 + r() * 200, .08, .05)])]),
+    wiper: (r, d) => [['air', 0, 140, .55, .3, 400, { a: .2, r: .25 }], ['tom', .52, 120 * d, .05, .13], ['air', .72, 130, .55, .25, 360, { a: .2, r: .25 }], ['tom', 1.24, 112 * d, .05, .13]],
+    // doors, locks, cages
+    keys: r => seq(9, i => [['clack', i * .055 + r() * .035, 540 + r() * 210, .025, .06 + r() * .07], ['box', i * .055 + r() * .03, n(['A4', 'B4', 'D5'][Math.floor(r() * 3)]), .06, .025]]),
+    latch: (r, d) => [['tick', 0, 420 * d, .02, .14], ['clack', .07, 330 * d, .04, .28], ['tom', .075, 150, .06, .14], ['clack', .19, 250 * d, .03, .09]],
+    cagedoor: (r, d) => [...seq(7, i => [['bend', i * .1, 176 + i * 5 + r() * 6, .13, .05, [0, .6, -.2], { bright: .6 }]]), ['clack', .84, 300 * d, .05, .28], ['tom', .84, 128, .1, .22], ...seq(5, i => [['clack', .93 + i * .05, 360 + r() * 90, .02, .1 - i * .016]])],
+    bars: r => seq(6, i => [['wood', i * .115 + r() * .015, n(['E3', 'F3', 'E3', 'G3', 'F3', 'E3'][i]), .1, .15 - i * .01], ['clack', i * .115, 330 + i * 9, .02, .06]]),
+    slowdoor: (r, d) => [['air', 0, 80, 1.1, .4, 260, { a: .3, r: .5, move: -2 }], ['tom', 1.12, 74 * d, .14, .32], ['clack', 1.13, 260, .05, .16], ['clack', 1.24, 340 * d, .03, .13]],
+    lightswitch: (r, d) => [['clack', 0, 380 * d, .03, .24], ['tick', .02, 260, .02, .14]],
+    // feet
+    sole: (r, d) => [['tom', 0, 120 * d, .05, .2], ['tick', .01, 260 * d, .02, .1], ['air', .05, 260, .1, .12, 560, { a: .02, r: .07 }]],
+    soles: (r, d) => seq(4, i => [['tom', i * .56, (i % 2 ? 124 : 114) * d, .05, .2 - i * .012], ['tick', i * .56 + .012, (250 + (i % 2) * 24) * d, .02, .1], ['air', i * .56 + .05, 260, .1, .1, 560, { a: .02, r: .07 }]]),
+    leaving: (r, d) => seq(6, i => [['tom', i * .5, (i % 2 ? 124 : 114) * d, .05, .2 * Math.pow(.72, i)], ['tick', i * .5 + .012, 250 * d, .02, .1 * Math.pow(.6, i)]]).concat([['tom', 2.8, 72, .12, .09]]),
+    bare: (r, d) => [['tom', 0, 160 * d, .03, .12], ['air', 0, 180, .08, .14, 420, { a: .01, r: .06 }]],
+    // a trolley with one bad wheel
+    trolley: r => [['air', 0, 90, 2.6, .34, 330, { a: .6, r: .9, grain: .4 }], ...seq(9, i => [['bend', .1 + i * .27, 330, .1, .035, [0, 1.2, 0], { bright: .1 }], ['clack', .2 + i * .27 + r() * .02, 300 + r() * 70, .02, .07]])],
+    // paper, pens, a coat
+    penclick: (r, d) => [['tick', 0, 520 * d, .02, .24], ['clack', .012, 390 * d, .025, .2], ['tick', .13, 470 * d, .02, .15]],
+    pen: r => [...seq(7, i => [['air', i * .15 + r() * .05, 300, .08 + r() * .08, .2 + r() * .08, 700, { a: .02, r: .05, tilt: .1 }]]), ['tick', 1.22, 360, .02, .2], ['tom', 1.22, 190, .03, .08]],
+    page: r => [['air', 0, 240, .42, .38, 760, { a: .26, r: .12, grain: .5, tilt: .2, move: 3 }], ...seq(5, i => [['tick', .2 + i * .035 + r() * .01, 330 + r() * 120, .02, .08]]), ['snap', .43, 210, .04, .11]],
+    clipboard: (r, d) => [['tom', 0, 170 * d, .06, .2], ['clack', .004, 320 * d, .04, .2], ['clack', .16, 430 * d, .03, .15]],
+    glove: (r, d) => [['air', 0, 200, .3, .3, 620, { a: .24, r: .05, grain: .7, move: 4 }], ['snap', .31, 250 * d, .05, .28], ['tom', .315, 170, .05, .12]],
+    cloth: () => [['air', 0, 150, .5, .4, 520, { a: .2, r: .26, grain: .6 }]],
+    label: () => [['air', 0, 230, .5, .3, 680, { a: .4, r: .08, grain: .8, move: 3 }], ['air', .62, 160, .22, .3, 440, { a: .06, r: .14 }]],
+    zip: () => [...seq(18, i => [['tick', i * .024, 270 + i * 9, .016, .09]]), ['clack', .46, 360, .03, .1]],
+    typing: r => seq(11, i => [['clack', i * .1 + r() * .05, 300 + r() * 120, .02, .09 + r() * .06], ['tom', i * .1 + r() * .05, 170, .02, .04]]),
+    // machines that are on when nobody is there
+    fridge: () => [['tom', 0, 82, .1, .2], ['bend', .05, 98, 3, .12, [0, 0, 0], { bright: .5, a: .5, r: 1.1, wob: [.05, 7] }], ['bend', .05, 98.8, 3, .08, [0, 0, 0], { bright: .3, a: .5, r: 1.1 }]],
+    fan: r => seq(13, i => [['air', i * .23, 110, .22, .22, 340, { a: .1, r: .11 }], ...(i % 4 ? [] : [['tick', i * .23 + r() * .01, 260, .02, .05]])]),
+    tape: () => [['clack', 0, 300, .05, .25], ['tom', .01, 120, .06, .18], ...seq(14, i => [['tick', .3 + i * .17, 230 + (i % 2) * 24, .02, .045]]), ['air', .2, 120, 2.5, .13, 300, { a: .4, r: .8 }]],
+    farphone: () => seq(2, k => seq(9, i => [['box', k * 1.1 + i * .05, i % 2 ? n('F4') : n('D4'), .07, .05]])),
+    tap2: r => seq(3, i => [drop(i * .9 + r() * .1, 330 + r() * 60, .24 - i * .03, .06), ['tom', i * .9 + .05, 210, .03, .05]]),
+    // somebody there
+    inhale: () => [['air', 0, 210, .8, .34, 520, { a: .55, r: .22, tilt: .2, move: 3 }]],
+    exhale: () => [['air', 0, 150, 1.3, .36, 430, { a: .25, r: 1, tilt: .5, move: -4 }]],
+    asleep: () => [['air', 0, 150, 1.1, .24, 380, { a: .7, r: .35, move: 2 }], ['air', 1.45, 120, 1.7, .28, 320, { a: .4, r: 1.2, move: -3 }]],
+    tremble: r => [...seq(4, i => [['air', i * .2, 230, .19, .24 - i * .02, 500, { a: .1, r: .08 }]]), ['air', .95, 150, 1.1, .28, 400, { a: .2, r: .8, move: -3 }]],
+    whimper: () => [['bend', 0, 392, .34, .08, [0, 1.4, -1.5], { bright: .1, a: .08, r: .2 }], ['bend', .5, 370, .55, .07, [0, 1, -3], { bright: .1, a: .1, r: .4 }]],
+    calling: () => [['bend', 0, 330, .55, .15, [0, 4, 3], { bright: .12, a: .1, r: .25 }], ['bend', .95, 330, .9, .13, [0, 4, 1], { bright: .12, a: .12, r: .55 }]],
+    answer: () => [['bend', 0, 165, .6, .2, [0, 3, 2], { bright: .5, a: .12, r: .3 }], ['bend', .85, 165, 1.1, .18, [0, 3, -1], { bright: .5, a: .15, r: .7 }]],
+    groom: r => seq(4, i => [['air', i * .5 + r() * .08, 170, .32, .26, 460, { a: .12, r: .18, grain: .5 }], ...(i % 2 ? [['tick', i * .5 + .3, 260, .02, .07]] : [])]),
+    twohearts: () => seq(3, k => [['kick', k * .95, 54, .11, .4], ['kick', k * .95 + .22, 50, .11, .28], ['tom', k * .95 + .42, 124, .04, .14], ['tom', k * .95 + .54, 116, .04, .1], ['tom', k * .95 + .86, 124, .04, .13]]),
+    pawglass: (r, d) => [['tom', 0, 210 * d, .03, .14], ['air', .02, 200, .4, .14, 420, { a: .05, r: .3, grain: .8 }]],
+    armful: () => [['air', 0, 130, .6, .42, 420, { a: .15, r: .4 }], ['tom', .2, 96, .1, .22], ['air', .5, 150, .9, .2, 380, { a: .3, r: .5, move: -3 }]],
+    // where he was born
+    leaves: r => seq(5, k => [['air', k * .42 + r() * .15, 230 + r() * 60, .9, .18 + r() * .08, 640, { a: .4, r: .45, grain: .7, tilt: .2 }]]),
+    branch: (r, d) => [['bend', 0, 120 * d, .7, .12, [0, 1.5, -.5, 1], { bright: .8, wob: [.4, 9], a: .1, r: .25 }], ...seq(6, i => [['tick', .1 + i * .09 + r() * .04, 210 + r() * 80, .02, .09]])],
+    farbirds: r => seq(3, k => { const h = n(['A4', 'D5', 'B4'][k]) * (.98 + r() * .04), t = k * .85 + r() * .3; return [['flute', t, h, .11, .035], ['flute', t + .17, h * 1.122, .09, .03], ['flute', t + .31, h * .891, .24, .035]]; }),
+    troop: r => seq(6, i => [['bend', i * .3 + r() * .08, 196 + r() * 40, .24, .07 + i * .008, [0, 3, 1], { bright: .3, a: .05, r: .12 }]]),
+    river: r => [['air', 0, 150, 3.3, .3, 520, { a: 1.1, r: 1.3, grain: .5 }], ...seq(12, () => [drop(.3 + r() * 2.5, 260 + r() * 240, .07, .06)])],
+    leafrain: r => seq(24, () => [drop(r() * 2.7, 270 + r() * 260, .06 + r() * .08, .05), ['tick', r() * 2.7, 230 + r() * 160, .02, .05]]),
+    farthunder: () => [['air', 0, 40, 3.3, .9, 110, { a: .5, r: 2.4, grain: .7 }], ['kick', .25, 44, .3, .16]],
+    netfall: r => [['air', 0, 140, .5, .5, 560, { a: .35, r: .1, move: -5 }], ['tom', .5, 78, .14, .34], ...seq(12, i => [['tick', .5 + i * .03 + r() * .02, 210 + r() * 160, .02, .1 - i * .006]])],
+    rope: (r, d) => seq(9, i => [['reed', i * .06 + r() * .012, (104 + i * 3) * d, .03, .07]]),
+    twig: (r, d) => [['snap', 0, 290 * d, .03, .26], ['clack', .012, 210 * d, .03, .12], ['tick', .1, 240, .02, .06]],
+    // two taps. Always the same two, the second a little softer, on whatever is under the hand: a back, a cup, a card, a table, glass, a steel door, earth
+    taptap: () => [0, .27].flatMap((t, i) => [['tom', t, 138, .06, .3 - i * .07], ['kick', t, 84, .05, .16 - i * .04], ['air', t, 160, .09, .14, 360, { a: .01, r: .07 }]]),
+    tapcup: () => [0, .27].flatMap((t, i) => [['clack', t, 470, .04, .2 - i * .05], ['glass', t, n('G4'), .25, .05 - i * .012], ['tom', t, 210, .03, .1]]),
+    tapcard: () => [0, .27].flatMap((t, i) => [['tick', t, 300, .02, .22 - i * .05], ['tom', t, 158, .04, .2 - i * .05]]),
+    tapwood: () => [0, .27].flatMap((t, i) => [['clack', t, 250, .04, .26 - i * .06], ['tom', t, 128, .06, .24 - i * .06]]),
+    tapglass: () => [0, .27].flatMap((t, i) => [['clack', t, 330, .03, .14 - i * .03], ['tom', t, 226, .05, .2 - i * .05], ['glass', t, 392, .3, .025]]),
+    tapsteel: () => [0, .27].flatMap((t, i) => [['clack', t, 300, .05, .24 - i * .05], ['tom', t, 118, .1, .2 - i * .05], ['wood', t, 176, .3, .08 - i * .02]]),
+    tapearth: () => [0, .27].flatMap((t, i) => [['kick', t, 70, .07, .34 - i * .08], ['air', t, 110, .12, .2, 280, { a: .01, r: .1 }]]),
+    taponce: () => [['clack', 0, 300, .05, .22], ['tom', 0, 118, .1, .2], ['wood', 0, 176, .3, .08]],
+    // nothing under them: the leaves stop, and there is only the air going by
+    under: () => [['air', 0, 110, 3.4, .5, 420, { a: 1.3, r: 1.5, tilt: .5, move: -2 }], ['bend', .3, 98, 2.8, .07, [0, -.4, 0], { bright: .2, a: 1, r: 1.3 }]],
+    landing: r => [['tom', 0, 104, .12, .34], ['kick', 0, 58, .14, .36], ['bend', .03, 118, .9, .1, [0, -1.5, .8, 0], { bright: .8, wob: [.5, 7], a: .03, r: .4 }], ...seq(4, k => [['air', .1 + k * .3 + r() * .1, 230, .8, .2 - k * .035, 620, { a: .15, r: .55, grain: .7, tilt: .2 }]])],
+    umbrella: r => seq(26, () => [['tom', r() * 2.5, 230 + r() * 110, .025, .04 + r() * .07], ...(r() < .3 ? [drop(r() * 2.5, 300 + r() * 160, .07, .05)] : [])]),
+    puddles: (r, d) => seq(4, i => [['air', i * .56, 170, .16, .22, 480, { a: .02, r: .13 }], drop(i * .56 + .05 + r() * .02, 240 + r() * 90, .14, .06), ['tom', i * .56, 118 * d, .04, .12]]),
+    // a number that goes up by one, and by one, and by one
+    counter: () => seq(7, i => [['clack', i * .29, 350, .02, .14], ['tick', i * .29 + .05, 240, .02, .12]]),
+    solder: r => [['air', 0, 260, .55, .15, 620, { a: .05, r: .4, grain: .9 }], ...seq(6, i => [['tick', .05 + i * .07 + r() * .04, 400 + r() * 100, .015, .06]]), ['clack', .8, 330, .03, .1]],
+    rowoff: () => seq(5, i => [['clack', i * .62, 300 - i * 12, .04, .24 - i * .035], ['tom', i * .62, 104, .07, .16 - i * .025], ['bend', i * .62 + .02, 98, .4, .05 - i * .008, [0, -2], { r: .3, bright: .5 }]]),
+    stairdrawers: (r, d) => seq(5, i => [['air', i * .5, 100, .3, .24 - i * .02, 260, { a: .12, r: .14 }], ['tom', i * .5 + .3, (150 - i * 12) * d, .07, .2 - i * .02]]),
+    settle: r => [drop(0, 250, .16, .08), ...seq(5, i => [drop(.35 + i * .34 + r() * .08, 230 - i * 12, .1 - i * .016, .07)])],
+    coatoff: () => [['air', 0, 140, .6, .3, 460, { a: .25, r: .3, grain: .6 }], ['tom', .62, 110, .05, .1]],
+    // cup, straw, glass
+    cupdown: (r, d) => [['tom', 0, 190 * d, .05, .2], ['clack', .003, 420 * d, .04, .15], ...seq(3, i => [['tick', .05 + i * .035, 340, .015, .05 - i * .012]])],
+    straw: r => [['air', 0, 180, .7, .24, 430, { a: .2, r: .2, grain: .6, move: 4 }], ...seq(6, i => [drop(.55 + i * .07 + r() * .02, 200 + r() * 90, .14, .05)])],
+    // ---- the quietest things there are ----
+    lullabyend: () => [['mum', 0, n('G3'), 1, .2], ['mum', 1.1, n('E3'), .9, .2], ['mum', 2.05, n('C3'), 1.2, .24], ['warm', 2.05, n('C3'), 1.2, .09]],
     // ---- imaginary money ----
     mint: () => [['clack', 0, 480, .04, .2], ...run('toy', 'E4 B4', .06, .08, .12, .03), ['box', .15, n('G#4'), .4, .12], ['glass', .15, n('B4'), .6, .06]],
     pump: () => [...run('toy', 'C4 D4 E4 F#4 G#4 A#4', .062, .06, .12), ['box', .39, n('C5'), .3, .14]],
@@ -253,8 +343,8 @@
     ricochet: (r, d) => [['kick', 0, 80, .06, .24], ['slide', .02, 720 * d, .34, .15, 470 * d, .12], ['clack', .4, 540, .03, .1]],
   };
   // small dry noises, brought up to where they can be heard on a phone
-  const UP = { grass: 1.4, heel: 1.2, crunch: 1.2, patter: 2.1, slither: 2.8, swing: 1.2, neon: 1.5, murmur: 1.3, puff: 1.7, knit: 2.1, chalk: 1.7, breathin: 1.9, breathout: 1.9, pending: 1.9, lampoff: 1.7, wave: 1.2, gust: 1.2, drops: 1.6, crackle: 1.7, rustle: 1.3, bird: 1.5, cricket: 2.4, letters: 1.2, sweep: 1.6, flags: 1.8, feather: 1.9, reel: 1.5, oddclock: 1.3, tiny: 1.9, looking: 1.7, chiprun: 1.5, spinning: 1.5, dice: 1.25, firstwheels: 1.4, pressnothing: 1.3, striplight: 1.3, humfar: 1.2 };
-  S.NAMES = Object.keys(SOUND); S.has = k => Object.prototype.hasOwnProperty.call(SOUND, k);
-  S.make = function (name, take = 0){ const r = dice(take + 1 + name.length * 31), d = take ? 0.955 + r() * 0.09 : 1; return T.mix(SOUND[name](r, d).filter(l => l[2] > 0).map(l => UP[name] ? Object.assign(l.slice(), { 4: l[4] * UP[name] }) : l)); };
+  const UP = { under: .7, landing: .85, counter: 1.8, solder: 1.6, settle: 1.9, engine: .5, tires: .5, passing: .5, vandoor: .75, wiper: .8, slowdoor: .72, farbirds: 2.6, farthunder: .5, netfall: .62, armful: .65, inhale: .75, exhale: 1, asleep: .8, zip: 1.7, typing: 1.7, keys: 1.6, roofrain: 1.35, leafrain: 1.9, whimper: 1.6, rope: 2.3, tap2: 1.9, farphone: 1.3, penclick: 1.8, lightswitch: 1.5, trolley: .8, pen: .75, page: .8, cloth: 1.05, label: .8, lullabyend: .8, latch: 1.2, bars: 1.2, bare: 2, river: 1.5, groom: 1.4, calling: 1.4, answer: 1.15, leaves: 1.3, pawglass: 1.4, troop: 1.9, grass: 1.4, heel: 1.2, crunch: 1.2, patter: 2.1, slither: 2.8, swing: 1.2, neon: 1.5, murmur: 1.3, puff: 1.7, knit: 2.1, chalk: 1.7, breathin: 1.9, breathout: 1.9, pending: 1.9, lampoff: 1.7, wave: 1.2, gust: 1.2, drops: 1.6, crackle: 1.7, rustle: 1.3, bird: 1.5, cricket: 2.4, letters: 1.2, sweep: 1.6, flags: 1.8, feather: 1.9, reel: 1.5, oddclock: 1.3, tiny: 1.9, looking: 1.7, chiprun: 1.5, spinning: 1.5, dice: 1.25, firstwheels: 1.4, pressnothing: 1.3, striplight: 1.3, humfar: 1.2 };
+  S.NAMES = Object.keys(SOUND); const REAL = new Set(S.NAMES.slice(S.NAMES.indexOf('vandoor'), S.NAMES.indexOf('straw') + 1)); S.has = k => Object.prototype.hasOwnProperty.call(SOUND, k);
+  S.make = function (name, take = 0){ const r = dice(take + 1 + name.length * 31), d = take ? 0.955 + r() * 0.09 : 1; const near = take && REAL.has(name) ? .97 + r() * .06 : 1; /* no two footsteps, doors or breaths are the same */ return T.mix(SOUND[name](r, d).filter(l => l[2] > 0).map(l => near === 1 ? l : Object.assign(l.slice(), { 2: l[2] * near }, typeof l[5] === 'number' ? { 5: l[5] * near } : null)).map(l => UP[name] ? Object.assign(l.slice(), { 4: l[4] * UP[name] }) : l)); };
   return S;
 });
