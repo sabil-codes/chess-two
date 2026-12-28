@@ -145,7 +145,7 @@
   });
 
   D.add({
-    id: 'stroke', kind: 'body', sys: 'nerves', level: 1, complaint: 'nerves', dx: 'stroke', who: { age: [62, 78], sex: 'any' }, triage: 1,
+    id: 'stroke', kind: 'body', sys: 'nerves', level: 1, complaint: 'nerves', dx: 'stroke', who: { age: [62, 78], sex: 'any' }, triage: 1, quick: { cth: [8, 'stroke'], cthn: [12, 'stroke'], sugar: 1 },
     open: ['I was buttering toast, and my left paw resigned.', 'My mouth is not doing what I tell it either.'],
     v: { t: [36.4, 36.9], hr: [82, 98], bp: [[152, 172], [84, 96]], rr: [14, 18], sat: [96, 98] }, num: { mins: [40, 70, -1] },
     ask: {
@@ -298,7 +298,7 @@
   });
 
   D.add({
-    id: 'sah', kind: 'body', sys: 'nerves', level: 2, complaint: 'head', dx: 'sah', who: { age: [42, 60], sex: 'any' }, triage: 1,
+    id: 'sah', kind: 'body', sys: 'nerves', level: 2, complaint: 'head', dx: 'sah', who: { age: [42, 60], sex: 'any' }, triage: 1, quick: { cth: [10, 'surgeon'] },
     open: ['Somebody hit me on the back of the head. But nobody was there.', 'I was lifting the watermelon, and bang.'],
     v: { t: [36.6, 37.1], hr: [64, 78], bp: [[164, 178], [90, 100]], rr: [15, 19], sat: [96, 98] }, num: { hrs: [2, 3], mm: [5, 8] },
     ask: {
@@ -340,7 +340,7 @@
     },
     turn: [{ at: 300, exam: { stiff: 'Now the chin stops far from the chest, and it hurts.' } }],
     tx: {
-      surgeon: { say: 'The neurosurgeon says one short word, "Scan", and comes along to it. A catheter room and a bed in a center that does this often are kept ready.' }, monitor: { say: 'The monitor runs. The beat is regular, the QT is long, and somebody checks the potassium and the magnesium.' },
+      surgeon: { say: 'The neurosurgeon comes to look at the scan in person. A catheter room and a bed in a center that does this often are kept ready.' }, monitor: { say: 'The monitor runs. The beat is regular, the QT is long, and somebody checks the potassium and the magnesium.' },
       pain: { min: 20, say: 'The pain falls from ten to six, and the pressure comes down with it. {name} stays awake enough to be examined.', ask: { bad: 'A six. The thunder has moved one village away.' } }, bpdown: { min: 20, say: 'A drip brings the upper number gently below 160, not lower. A second bleed becomes less likely.', raw: { sys: -20, dia: -10 } },
       aspirin: { say: 'Nothing improves. Now the platelets are asleep, and the surgeon asks who did that.' }, thinner: { say: 'The headache gets worse within the hour. This is the one medicine that a bleed was waiting for.', raw: { sys: 10 }, ask: { bad: 'It is coming back. All of it.' } }, fluids: { say: 'Good, as long as the volume stays normal. Too dry harms the brain, too much harms the lungs.' }, steroid: { say: 'Nothing changes, only the glucose climbs.' }, antibiotic: { say: 'Nothing changes. There is no infection.' }, antiviral: { say: 'Nothing changes. There is no infection.' }, npo: { say: 'Sensible, since a procedure is near.' }, upright: { say: 'With the head of the bed raised a little, the pressure in the head is somewhat lower.' },
     },

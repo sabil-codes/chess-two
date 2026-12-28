@@ -446,7 +446,7 @@
   });
 
   D.add({
-    id: 'dissection', kind: 'body', sys: 'heart', level: 4, complaint: 'nerves', dx: 'dissect', who: { age: [58, 70], sex: 'any' }, triage: 1,
+    id: 'dissection', kind: 'body', sys: 'heart', level: 4, complaint: 'nerves', dx: 'dissect', who: { age: [58, 70], sex: 'any' }, triage: 1, quick: { cta: [12, 'surgeon'], echo: [10, 'heartteam'] },
     open: ['My left paw dropped the teacup. It was my good teacup.', 'The left side has gone on strike, and my mouth feels crooked.'],
     v: { t: [36.2, 36.7], hr: [84, 97], bp: [[102, 112], [54, 62]], rr: [18, 21], sat: [95, 97] }, num: { mins: [50, 80, -1], dif: [40, 60, -1] },
     ask: {

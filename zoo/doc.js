@@ -36,7 +36,7 @@
     ph: ['pH', '', 7.35, 7.45, 2], pco2: ['pCO₂', 'mm Hg', 35, 45, 0], po2: ['pO₂', 'mm Hg', 80, 100, 0], ghco3: ['Bicarbonate', 'mEq/L', 22, 26, 0], lac: ['Lactate', 'mmol/L', 0.5, 1.9, 1], ket: ['Ketones (beta-hydroxybutyrate)', 'mmol/L', 0, 0.5, 1],
     tsh: ['TSH', 'mIU/L', 0.5, 4, 1], ft4: ['Free T4', 'ng/dL', 0.8, 1.8, 1], fer: ['Ferritin', 'ng/mL', { f: [24, 150], m: [24, 300] }, null, 0], iron: ['Iron', 'µg/dL', 50, 150, 0], tibc: ['TIBC', 'µg/dL', 250, 400, 0], tsat: ['Transferrin saturation', '%', 20, 50, 0], b12: ['Vitamin B12', 'pg/mL', 200, 800, 0], fol: ['Folate', 'ng/mL', 4, 20, 0],
     retic: ['Reticulocytes', '%', 0.5, 1.5, 1], ldh: ['LDH', 'U/L', 80, 225, 0], hapto: ['Haptoglobin', 'mg/dL', 50, 200, 0], ibili: ['Bilirubin, indirect', 'mg/dL', 0.2, 0.7, 1], ck: ['Creatine kinase', 'U/L', { f: [30, 135], m: [55, 170] }, null, 0], urate: ['Uric acid', 'mg/dL', 2.5, 7, 1], a1c: ['Hemoglobin A1c', '%', 4, 5.6, 1],
-    cort: ['Cortisol, 8 AM', 'µg/dL', 5, 25, 0], acth: ['ACTH', 'pg/mL', 10, 60, 0], posm: ['Osmolality, blood', 'mOsm/kg', 275, 295, 0], uosm: ['Osmolality, urine', 'mOsm/kg', 50, 1200, 0], una: ['Sodium, urine', 'mEq/L', 20, null, 0], pth: ['PTH', 'pg/mL', 10, 65, 0], mn: ['Metanephrine, free', 'nmol/L', 0, 0.49, 2], nmn: ['Normetanephrine, free', 'nmol/L', 0, 0.89, 2],
+    cort: ['Cortisol', 'µg/dL', 5, 25, 0], acth: ['ACTH', 'pg/mL', 10, 60, 0], posm: ['Osmolality, blood', 'mOsm/kg', 275, 295, 0], uosm: ['Osmolality, urine', 'mOsm/kg', 50, 1200, 0], una: ['Sodium, urine', 'mEq/L', 20, null, 0], pth: ['PTH', 'pg/mL', 10, 65, 0], mn: ['Metanephrine, free', 'nmol/L', 0, 0.49, 2], nmn: ['Normetanephrine, free', 'nmol/L', 0, 0.89, 2],
     csfw: ['CSF white cells', '/µL', 0, 5, 0], csfn: ['CSF neutrophils', '%', 0, 2, 0], csfg: ['CSF glucose', 'mg/dL', 40, 70, 0], csfp: ['CSF protein', 'mg/dL', 15, 45, 0], csfr: ['CSF red cells', '/µL', 0, 5, 0], csfo: ['Opening pressure', 'cm H₂O', 6, 20, 0],
     jw: ['Joint fluid white cells', '/µL', 0, 200, 0], jn: ['Joint fluid neutrophils', '%', 0, 25, 0], pef: ['Peak flow', '% of best', 80, 100, 0], fev: ['FEV₁/FVC', '%', 70, null, 0],
   };
@@ -125,13 +125,14 @@
   const refOf = (id, sex) => { const r = REF[id], b = r[2] && typeof r[2] === 'object' ? r[2][sex === 'f' ? 'f' : 'm'] : [r[2], r[3]]; return { n: r[0], u: r[1], lo: b[0], hi: b[1], d: r[4] }; };
   function patient(c, seed, who){
     const r = rng(seed + ':who'), w = Object.assign({}, who), a = c.who && c.who.age || [20, 50], sx = c.who && c.who.sex;
-    w.age = Math.round(a[0] + (a[1] - a[0]) * r()); w.sex = sx === 'f' || sx === 'm' ? sx : r() < 0.5 ? 'f' : 'm'; w.any = sx !== 'f' && sx !== 'm';
+    w.age = Math.round(a[0] + (a[1] - a[0]) * r()); { const q = r(); w.sex = sx === 'f' || sx === 'm' ? sx : (who && who.sp == null && who.name && who.kind && !who.guest ? rng('sex:' + who.kind + who.name)() : q) < 0.5 ? 'f' : 'm'; } // somebody who lives in the zoo stays the same at every visit
+     w.any = sx !== 'f' && sx !== 'm';
     w.stage = w.age < 13 ? 0 : w.age < 20 ? 1 : 2; w.line = Math.floor(r() * 1e6); return w;
   }
   // ---------- patients differ ----------
   // `vary` are whole patients of the same illness (another age, another way it shows, milder or worse), `mix` are histories that go with any of them unless they
   // say `not`. Both lay their own words and numbers over the case; every pair is checked by D.wrong and the tests. null in ask, exam or test: healthy after all.
-  const made = new Map(), LAY = ['ask', 'exam', 'test', 'num', 'v', 'skip', 'lean', 'leanWhy', 'prior', 'tx', 'who', 'near'];
+  const made = new Map(), LAY = ['ask', 'exam', 'test', 'num', 'v', 'skip', 'lean', 'leanWhy', 'prior', 'tx', 'who', 'near', 'quick'];
   function lay(c, o){
     if (!o) return c; const n = Object.assign({}, c); for (const k of Object.keys(o)){
       if (['id', 'w', 'not', 'only', 'tell', 'keyAdd', 'keyCut', 'okAdd', 'missAdd', 'dxs', 'now', 'late', 'dxsAdd'].includes(k)) continue;
@@ -178,7 +179,7 @@
   // {name}, {kind}, {age} and the case's own numbers in a text
   const fill = (run, s) => String(s).replace(/\{(\w+)\}/g, (m, k) => { if (k === 'name') return run.who.name || 'the patient'; if (k === 'kind') return run.who.kind || 'animal'; if (k === 'age') return run.who.age; const n = num(run, k); return n == null ? m : n; });
   // one finding, with this visit's numbers: {id, what, name, text, rows, pic, snd, key, normal}
-  const snap = run => ({ t: run.t, w: run.w, b: run.b, on: run.now.filter(n => worked(run, n) >= 0.8) }), FIRST = { t: 0, w: 0, b: 0, on: [] };
+  const snap = run => ({ t: run.t, w: run.w, b: run.b, sat: run.v && run.v.sat, on: run.now.filter(n => worked(run, n) >= 0.8) }), FIRST = { t: 0, w: 0, b: 0, on: [] };
   // what the case says about a finding, for a patient in this state: the plain words, then what time, getting worse and treatment change
   function wordsOf(run, what, k, st){
     const c = run.c; let o = (c[what] || {})[k]; const put = q => { if (q && q[what] && has(q[what], k)) o = q[what][k]; }; for (const q of c.turn || []) if (st.t >= q.at) put(q); if (st.w >= 0.6) put(c.late); for (const n of st.on) put((c.tx || {})[n]);
@@ -188,7 +189,7 @@
   function see(run, id, n){
     const at = id.indexOf(':'), what = id.slice(0, at), k = id.slice(at + 1), b = bankOf(run.c)[what], q = b && b[k]; if (!q) return null;
     const L = times(run, id), st = L[n == null ? L.length - 1 : n] || FIRST; let own = wordsOf(run, what, k, st); if (typeof own === 'string') own = what === 'test' ? { say: own } : { a: own }; const o = own || {}, x = what === 'test' ? q[3] || {} : q[4] || {}, out = { id, what, k, at: st.t, name: q[1], normal: !own, rows: [], pic: has(o, 'pic') ? o.pic : own && (o.a || o.say) && !o.keep ? (x.pic && !o.nopic ? x.pic : null) : x.pic || null, snd: has(o, 'snd') ? o.snd : x.snd || null };
-    if (what !== 'test'){ out.text = fill(run, o.a || q[2]); if (what === 'ask' && run.who.stage === 0 && !own && KID[k]) out.text = KID[k]; return out; }
+    if (what !== 'test'){ out.text = fill(run, o.a || q[2]); if (what === 'ask' && !own){ if (run.who.stage === 0 && KID[k]) out.text = KID[k]; else if (k === 'cycle') out.text = run.who.sex !== 'f' ? run.who.stage < 2 ? 'I am a boy.' : 'Not for me. I am a gentleman.' : run.who.age > 52 ? 'My periods stopped years ago.' : 'Right on time, the last one ended a week ago. I am surely not pregnant.'; } return out; }
     out.text = fill(run, o.say || (own && !x.pic && o.say == null && x.rows && !x.say ? '' : x.say || ''));
     for (const n of [...new Set([...(x.rows || []), ...Object.keys(o).filter(n => REF[n])])]){ const r = refOf(n, run.who.sex), z = o[n], v = z == null && n === 'posm' ? osmOf(run) : z == null ? inside(run.seed, id + n, r.d)(TYP[n] || [r.lo + (r.hi - r.lo) * 0.18, r.lo + (r.hi - r.lo) * 0.8]) : inside(run.seed, id + n, r.d)(Array.isArray(z) ? z : [z, z]); out.rows.push({ k: n, n: r.n, u: r.u, v, d: r.d, lo: r.lo, hi: r.hi, f: '' }); }
     fit(run, k, o, out.rows, st); for (const q of out.rows) q.f = q.lo != null && q.v < q.lo ? 'L' : q.hi != null && q.v > q.hi ? 'H' : '';
@@ -199,16 +200,25 @@
   // numbers that hang together: what the case itself does not give follows from the others, as it does in a body
   function fit(run, k, o, rows, st){
     const q = {}, free = (...l) => l.every(n => o[n] == null), t = { bmp: wordsOf(run, 'test', 'bmp', st) }; for (const r of rows) q[r.k] = r;
-    if (k === 'bmp' && free('na', 'cl', 'hco3')) q.cl.v = Math.min(106, q.na.v - q.hco3.v - inside(run.seed, 'gap', 0)([8, 12]));
-    if (k === 'gas' && free('ph', 'pco2', 'ghco3')) q.ph.v = roundTo(6.1 + Math.log10(q.ghco3.v / (0.0307 * q.pco2.v)), 2);
+    if (k === 'bmp'){ const g = acid(run, st); if (g.from === 'gas'){ q.hco3.v = Math.round(g.hco3); q.cl.v = Math.max(86, Math.min(112, Math.round(q.na.v - q.hco3.v - inside(run.seed, 'gap', 0)([8, 12]) - Math.max(0, g.lac - 1.5)))); } else if (free('na', 'cl', 'hco3')) q.cl.v = Math.min(106, q.na.v - q.hco3.v - inside(run.seed, 'gap', 0)([8, 12])); }
+    if (k === 'gas'){ const g = acid(run, st); if (g.from === 'bmp'){ q.ghco3.v = Math.round(g.hco3); if (free('pco2')) q.pco2.v = Math.max(16, Math.min(50, Math.round(40 - (24 - q.ghco3.v) * 1.1))); }
+      const fits = h => 6.1 + Math.log10(h / (0.0307 * q.pco2.v)); if (free('ph')) q.ph.v = roundTo(fits(q.ghco3.v), 2); else if (Math.abs(fits(q.ghco3.v) - q.ph.v) > 0.02) q.ghco3.v = Math.round(0.0307 * q.pco2.v * Math.pow(10, q.ph.v - 6.1)); }
+    if (k === 'gas' && st.on.includes('oxygen') && st.sat && !((run.c.tx || {}).oxygen || {}).test){ const s = Math.min(0.985, st.sat / 100), p = Math.round(26.8 * Math.pow(s / (1 - s), 1 / 2.7)); q.po2.v = Math.max(q.po2.v, p); } // drawn while the oxygen runs
     if (k === 'iron' && free('tsat')) q.tsat.v = Math.round(100 * q.iron.v / q.tibc.v);
     if (k === 'sugar' && free('glu')) q.glu.v = see(run, 'test:bmp').rows.find(r => r.k === 'glu').v;
     if (k === 'osm' && free('posm') && q.posm.v < 300 && !(t.bmp && (t.bmp.na || t.bmp.bun))) q.posm.v = Math.min(295, q.posm.v);
   }
+  // the bicarbonate stands on two slips, the blood gas and the salts: the one the case wrote last leads, the other follows
+  function acid(run, st){
+    const at = (k, fs) => { let n = 0; const o = q => q && q.test && has(q.test, k) ? (Array.isArray(q.test[k]) ? q.test[k][0] : q.test[k]) || {} : null, look = (q, i) => { const x = o(q); if (x) n = fs.some(f => x[f] != null) ? i : 0; }; look(run.c, 1); for (const t of run.c.turn || []) if (st.t >= t.at) look(t, 2); if (st.w >= 0.6) look(run.c.late, 3); for (const a of st.on) look((run.c.tx || {})[a], 4); return n; };
+    const g = at('gas', ['ghco3', 'ph']), b = at('bmp', ['hco3']), val = (k, f, d) => { const x = wordsOf(run, 'test', k, st) || {}; return x[f] == null ? d : inside(run.seed, 'test:' + k + f, refOf(f, run.who.sex).d)(Array.isArray(x[f]) ? x[f] : [x[f], x[f]]); };
+    if (g > b){ const p = val('gas', 'ph', null), c = val('gas', 'pco2', 40); return { from: 'gas', hco3: p == null ? val('gas', 'ghco3', 24) : 0.0307 * c * Math.pow(10, p - 6.1), lac: val('gas', 'lac', 1) }; } if (b > g) return { from: 'bmp', hco3: val('bmp', 'hco3', 24) }; return {};
+  }
   // blood osmolality goes with the salts, sugar and urea nitrogen of the same visit
   const osmOf = run => { const q = {}; for (const r of see(run, 'test:bmp').rows) q[r.k] = r.v; return Math.round(2 * q.na + q.glu / 18 + q.bun / 2.8); };
   const KID = { habits: 'I had apple juice once.', cycle: 'I am little.', meds: 'Only the strawberry vitamins.', life: 'Kindergarten, sandbox, nap. Then the sandbox again.', past: 'I had a splinter.' };
-  const minutes = (c, what, k) => { const q = bankOf(c)[what][k]; return what === 'test' ? q[2] : q[3] || 1; };
+  // `quick`: {test: minutes} or {test: [minutes, act]}: at the bedside in an emergency, or once the right people have been called
+  const minutes = (c, what, k, now) => { const z = what === 'test' && c.quick && c.quick[k]; if (z && (!Array.isArray(z) || (now || []).includes(z[1]))) return Array.isArray(z) ? z[0] : z; const q = bankOf(c)[what][k]; return what === 'test' ? q[2] : q[3] || 1; };
   const SPAN = 720, tell = (run, k, id) => run.ev.push({ t: run.t, k, id }); // what happened by itself: 'warn' and 'worse' (the illness), 'act' (something given now works), 'back' (a result), 'held' (it stops getting worse)
   const holding = run => { const l = run.c.late, stop = l && (l.stop || (run.c.now || {}).good || []); return !!stop && stop.length > 0 && stop.every(g => run.now.some(n => g.split('|').includes(n))); };
   const noted = (run, id, st) => { (run.seen[id] = run.seen[id] || []).push(st || snap(run)); if (!run.got.includes(id)) run.got.push(id); };
@@ -230,7 +240,7 @@
       case 'tri': if (run.phase !== 'door' || ![1, 2, 3].includes(a)) return false; run.tri = a; run.phase = 'room'; return true;
       case 'ask': case 'exam': { if (!room || typeof a !== 'string' || !has(B[w], a) || !canAgain(run, w + ':' + a)) return false; noted(run, w + ':' + a); pass(run, minutes(c, w, a)); return true; }
       case 'asks': { if (!room || !list(a, 12, k => typeof k === 'string' && has(B.ask, k) && canAgain(run, 'ask:' + k)) || !a.length) return false; for (const k of a) noted(run, 'ask:' + k); pass(run, Math.ceil(a.length * 0.6)); return true; } // one breath: "tell me the whole story"
-      case 'test': { if (!room || !list(a, 60, k => typeof k === 'string' && has(B.test, k) && !run.out.some(o => o.k === k) && canAgain(run, 'test:' + k)) || !a.length) return false; if (!run.e){ for (const k of a) noted(run, 'test:' + k); pass(run, Math.max(...a.map(k => minutes(c, 'test', k)))); return true; } const st = snap(run); for (const k of a) run.out.push({ k, at: run.t, due: run.t + minutes(c, 'test', k), st }); pass(run, 1); return true; }
+      case 'test': { if (!room || !list(a, 60, k => typeof k === 'string' && has(B.test, k) && !run.out.some(o => o.k === k) && canAgain(run, 'test:' + k)) || !a.length) return false; if (!run.e){ for (const k of a) noted(run, 'test:' + k); pass(run, Math.max(...a.map(k => minutes(c, 'test', k)))); return true; } const st = snap(run); for (const k of a) run.out.push({ k, at: run.t, due: run.t + minutes(c, 'test', k, run.now), st }); pass(run, 1); return true; }
       case 'wait': { if (!room || !Number.isInteger(a) || a < 0 || a > 120 || run.t >= SPAN || a === 0 && !run.out.length) return false; pass(run, a || Math.max(1, Math.min(...run.out.map(o => o.due)) - run.t)); return true; }
       case 'read': { if (typeof a !== 'string' || !run.got.includes(a) || has(run.reads, a) || typeof b !== 'string' || b.length > 40) return false; const f = see(run, a); if (!f || !(f.pic || f.snd)) return false; run.reads[a] = b; (run.readOf = run.readOf || {})[a] = f.snd || f.pic; return true; }
       case 'now': { if (!room || typeof a !== 'string' || !has(NOW, a) || run.now.includes(a)) return false; run.now.push(a); run.at[a] = run.t; pass(run, 2); return true; }
@@ -320,7 +330,7 @@
       case 'leave': d.open = null; return k.okay();
       case 'end': {
         const o = d.open; if (!o || o.n !== a.n) return k.fail('That visit is over.'); const run = replay(o.c, o.seed, o.who, a.log, o.e); if (!run || run.phase !== 'done') return k.fail('That visit is not finished yet.');
-        const g = grade(run), q = d.cards[o.c] = d.cards[o.c] || { n: 0, r: 0, b: 0, due: 0, best: 0, at: 0, ok: 0 }; q.n++; q.at = at; if (run.c.way) q.way = run.c.way; else delete q.way; q.best = Math.max(q.best, g.score); if (g.ok) q.ok = 1; if (g.first) q.r++; q.b = g.first ? Math.min(5, q.b + (g.score >= 65 ? 1 : 0)) : 0; q.due = at + BOX[q.b] * DAY - DAY / 4;
+        const g = grade(run), q = d.cards[o.c] = d.cards[o.c] || { n: 0, r: 0, b: 0, due: 0, best: 0, at: 0, ok: 0 }; q.n++; q.at = at; if (o.e) q.way = run.c.way || [-1, -1]; q.best = Math.max(q.best, g.score); if (g.ok) q.ok = 1; if (g.first) q.r++; q.b = g.first ? Math.min(5, q.b + (g.score >= 65 ? 1 : 0)) : 0; q.due = at + BOX[q.b] * DAY - DAY / 4;
         if (d.day.d !== day) d.day = { d: day, paid: 0 }; let hearts = 0; if (d.day.paid < PAID){ d.day.paid++; hearts = g.ok ? 8 + 4 * g.stars : 5; s.hearts += hearts; }
         d.book.push({ c: o.c, s: g.score, st: g.stars, at, nm: String(o.who.name).slice(0, 16) }); d.book = d.book.slice(-30); d.open = null; k.count(s, 'doctor');
         let cured = false; const x = o.pet ? k.animal(s, o.pet) : null; if (x && x.sick && g.ok){ k.cure(s, x, g.stars); cured = true; } return k.okay({ said: g.ok ? 'better' : 'meh', grade: { score: g.score, stars: g.stars, ok: g.ok, hearts }, cured });

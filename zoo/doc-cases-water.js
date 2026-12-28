@@ -534,7 +534,7 @@
       strongsalt: { min: 20, say: 'One small portion, and the sodium is up by two. The fog thins a little. Now measure, wait, and do not get greedy.', v: {}, ask: { course: 'A bit clearer. Did I say something about shoes?' }, exam: { alert: 'Awake, a little quicker. Knows the name and the place, and gets the day right at the second try.' }, test: { bmp: { na: [117, 120], cl: [83, 85], hco3: [23, 25], k: [3.8, 4.3], bun: [6, 8], cr: [0.7, 0.8], glu: [92, 108] }, osm: { posm: [243, 248], uosm: [430, 560], una: [60, 90] } } },
       catheter: { min: 5, say: 'A little dark urine runs. Now it is counted, and that helps: a sudden pale flood would be a warning.', v: {} },
       diuretic: { min: 60, say: 'Several trips to the bathroom later the fog is the same, and the legs are shakier.', raw: { sys: -10, hr: 8 } },
-      sugar: { min: 10, say: 'Nothing changes. The sugar was fine.', v: {} },
+      sugar: { min: 10, say: 'Nothing changes, so low sugar was not the reason. Measure it first next time, and in somebody thin who drinks, give thiamine along with it.', v: {} },
       steroid: { min: 240, say: 'Nothing changes. The adrenal glands were doing their work.', v: {} },
       antibiotic: { min: 180, say: 'Nothing changes. No germ is behind this fog.', v: {} },
       thiamine: { min: 60, say: 'It does no harm, and it does not lift the fog. {name} does not drink.', v: {} },
@@ -646,7 +646,7 @@
   });
 
   D.add({
-    id: 'ectopic', kind: 'body', sys: 'belly', level: 3, complaint: 'belly', dx: 'ectopic', who: { age: [21, 38], sex: 'f' }, triage: 1,
+    id: 'ectopic', kind: 'body', sys: 'belly', level: 3, complaint: 'belly', dx: 'ectopic', who: { age: [21, 38], sex: 'f' }, triage: 1, quick: { usb: [8, 'surgeon'] },
     open: ['I think I caught my roommate\u2019s tummy bug. Everything is loose and wobbly, me included.', 'I nearly fell over in the bathroom this morning. And I must have slept on my shoulder.'],
     v: { t: [36.3, 36.9], hr: [104, 114], bp: [[96, 105], [58, 66]], rr: [18, 21], sat: [98, 99] }, num: { hrs: [2, 4, 0], wks: [6, 7, 0], mm: [28, 38, 0] },
     ask: {

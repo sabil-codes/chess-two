@@ -97,6 +97,7 @@ test('every file: it parses, the page loads it, and the server sends it', () => 
   for (const f of files){
     if (f.endsWith('.js')) assert.doesNotThrow(() => new Function(fs.readFileSync(path.join(DIR, f), 'utf8')), f);
     if (f === 'home.js' || f === 'doc-all.js' || f === 'mind-all.js') continue; // the server's own
+    if (/^doc-(cases-\w+|names|facts)\.js$/.test(f)){ assert.ok(!page.includes('/zoo/' + f), f + ' stays on the server: the page has doc-index.js and fetches one case at a time'); continue; }
     assert.equal(page.split('"/zoo/' + f + '"').length, 2, f + ' is on the page once'); assert.ok(server.includes("'" + f + "':"), f + ' is in FILES');
   }
   for (const m of page.matchAll(/"\/zoo\/([\w.-]+)"/g)) assert.ok(files.includes(m[1]), m[1] + ' exists');
