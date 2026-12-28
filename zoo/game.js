@@ -564,8 +564,8 @@
   // talk (zoo/talk-ui.js): the animals say how they feel
   if (window.ZooTalk) ZooTalk.attach(Object.assign({}, tools, { act, away: () => !!away, open: () => open, deco: () => deco, ready: () => ready, cam: () => cam, dpr, pet: id => showPet(id), sfx: k => M.sfx(k), voice: (a, k) => VO.play(a, k), hush: on => M.hush && M.hush(on), asleep: id => !!(window.ZooLivingView && ZooLivingView.live && ZooLivingView.live.asleep(id)) }));
   if (window.ZooMindUI) ZooMindUI.attach({ state: () => S, act, busy: () => busy, away: () => !!away, close: closePanel, toast, placeTune, PANELS }); // mind: before the office, so that Escape reaches the room on top first
-  if (window.ZooDocUI) ZooDocUI.attach({ state: () => S, api, take, away: () => !!away, now: () => serverNow(), close: closePanel, toast, placeTune, PANELS, keeper: () => keeper }); // doctor (zoo/doc-ui.js)
   if (window.ZooFeel) ZooFeel.attach({ state: () => S, away: () => !!away, now: () => serverNow(), dark: v => v === 'meadow' || PP.outdoor(v) ? PP.sky().dark || 0 : 0, sheet: (h, n) => sheet(h, n), pet: id => showPet(id), sfx: k => M.sfx(k) }); // feelings
+  if (window.ZooDocUI) ZooDocUI.attach({ state: () => S, api, take, away: () => !!away, now: () => serverNow(), close: closePanel, toast, placeTune, PANELS, keeper: () => keeper }); // doctor (zoo/doc-ui.js)
   if (MK) MK.attach({ state: () => S, act, busy: () => busy, away: () => !!away, view: () => view, open: () => open, deco: () => deco, now: () => serverNow(), cam: () => ({ x: cam.x, y: cam.y, w: world.width / cam.s, h: world.height / cam.s }), me, pets, walkable, randomSpot, outdoor: v => v !== 'house' && PP.outdoor(v), sheet: (h, n) => sheet(h, n), close: closePanel, toast, scene, placeTune, PANELS, pet: id => showPet(id), keeper: () => keeper, sfx: k => M.sfx(k) });
   boot();
 })();
