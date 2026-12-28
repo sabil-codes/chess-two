@@ -32,7 +32,7 @@ test('every cue names a sound there is, on a line there is, before the reader is
   for (const [film, shots] of Object.entries(all)) for (const shot of shots){ const e = C.of(shot), at = film + ' "' + e.says + '"'; assert.ok(e.bed === null || B.has(e.bed), at + ' bed ' + e.bed); for (const k of [].concat(e.odd)) assert.ok(k >= 0 && k <= .75, at); assert.ok(!Array.isArray(e.odd) || e.odd.length === shot.lines.length, at + ' odd on every line');
     if (shot.sfx) assert.ok(w.ZooSounds.has(shot.sfx), at);
     for (const c of e.cues){ const q = at + ' ' + c.fx; assert.ok(c.fx[0] === '*' ? C.WAYS.includes(c.fx.split(':')[0]) && (!c.fx.startsWith('*tune:') || w.ZooMusic.PIECES[c.fx.slice(6)]) : S.has(c.fx), q); assert.ok(c.line < shot.lines.length, q + ' on line ' + c.line); assert.ok(c.vol > 0 && c.vol <= 1.2, q); assert.ok(!c.o.every || c.o.every >= .2, q);
-      const total = shot.lines.reduce((s, l) => s + chat.time(l.text) + 2.5, 1), own = c.line < 0 ? total : chat.time(shot.lines[c.line].text) + 3; assert.ok(c.at < own, q + ' at ' + c.at + ' of ' + own.toFixed(1)); } }
+      const total = shot.auto || shot.lines.reduce((s, l) => s + chat.time(l.text) + 2.5, 1), own = c.line < 0 ? total : chat.time(shot.lines[c.line].text) + 3; assert.ok(c.at < own, q + ' at ' + c.at + ' of ' + own.toFixed(1)); } }
 });
 
 test('a cue is played once, at its moment, and again when its line comes; a page that slept does not catch up', () => {
@@ -79,7 +79,7 @@ test('whoever talks can be heard: every line of every film, the talk page, and t
     for (const [film, shots] of Object.entries(all)) for (const shot of shots) for (const line of shot.lines){ n = 0; for (let i = 0; i <= line.text.length; i++) w.ZooChat.follow(line, i); const letters = (line.text.match(/[\p{L}\p{N}]/gu) || []).length; if (letters){ assert.ok(n >= Math.max(1, Math.floor(letters / 9)), film + ' "' + line.text + '": ' + n); heard[line.who || 'story'] = (heard[line.who || 'story'] || 0) + n; } }
     w.ZooChat.hush(); }
   } finally { [w.ZooSettings, w.ZooMusic] = was; }
-  for (const who of ['The machine', 'The debt', 'The dealer', 'Somebody big', 'A white coat', 'The clock', 'A daisy', 'Somebody small', 'Dr. Slowe', 'Gus', 'story']) assert.ok(heard[who] > 0, who);
+  for (const who of ['The debt', 'The dealer', 'Ruth', 'Ines', 'Weir', 'Somebody small', 'Dr. Slowe', 'Gus', 'story']) assert.ok(heard[who] > 0, who);
   const M = src('music.js'); assert.ok(+/M\.TALK = ([\d.]+)/.exec(M)[1] >= 1.5 && +/M\.ASIDE = ([\d.]+)/.exec(M)[1] <= .5, 'clearly above the music');
   assert.match(src('talk-ui.js'), /ZooChat\.(follow|say)\(/); assert.match(src('monkey-trip.js'), /ZooChat\.mutter\(who, text\)/); assert.match(src('monkey-view.js'), /ZooChat\.mutter\('flower'/);
 });
@@ -87,7 +87,7 @@ test('whoever talks can be heard: every line of every film, the talk page, and t
 test('wherever somebody gambles it sounds like gambling: cards, chips, dice, wheels that stop one by one, a near miss, a small win', () => {
   const of = says => { const e = C.ALL.find(q => q.says.includes(says)); assert.ok(e, says); return [e.bed].concat(e.cues.map(q => q.fx)); }, has = (says, ...fx) => { const l = of(says); for (const f of fx) assert.ok(l.includes(f), says + ' has no ' + f + ': ' + l); };
   has('they had brought guns', 'table', 'chiprun', 'cock'); has('He came back as staff', 'table', 'riffle', 'deal', 'slidecard'); has('By ten I had given', 'table', 'smallwin', 'card', 'bet'); has('a coaster', 'table', 'flip'); has('I SWEAR TO GOD', 'diceland');
-  has('Same time Tuesday', 'riffle'); has('barely a hand', 'tapwood', 'slidecard'); has('A lemon', 'machines', 'lever', 'spinning', 'stopone', 'stoptwo', 'almost'); has('That was the first one', 'smallwin', 'winbells'); has('It put down nine', 'bet', 'chip'); has('The usual?', 'riffle', 'deal'); has('I made it some lights', 'bulbs', 'almost'); has('While it went round', 'spinning', 'reelstop');
+  has('Same time Tuesday', 'riffle'); has('barely a hand', 'slidecard'); has('A lemon', 'machines', 'lever', 'spinning', 'stopone', 'stoptwo', 'almost'); has('It put down nine', 'bet', 'chip'); has('The usual?', 'riffle', 'deal'); has('I made it some lights', 'bulbs', 'almost'); has('While it went round', 'spinning', 'reelstop');
   const on = C.ALL.find(q => q.says.includes('A lemon')).cues, at = f => { const q = on.find(c => c.fx === f); return q.line * 10 + q.at; }; assert.ok(at('stopone') < at('stoptwo') && at('stoptwo') < at('almost'), 'one by one, and then so close');
   for (const f of ['slidecard', 'chiprun', 'dice', 'riffle', 'murmur']) assert.ok(B.BEDS.table.now.some(q => q[0] === f), f);
   // the first machine it ever met sounds like the last one, and her hum comes back wherever she does
@@ -105,7 +105,7 @@ test('rooms answer, far things are dull, quiet is kept and given back, and peopl
 
 test('the two taps are heard wherever they are seen, and where there is nothing under somebody the music goes away', () => {
   const of = says => C.ALL.find(q => q.says.includes(says)).cues, fx = says => of(says).map(q => q.fx);
-  for (const [says, tap] of [['before the card turns over', 'tapcard'], ['with your fingers', 'tapcup'], ['tap me twice', 'taptap'], ['she tapped twice', 'taptap'], ['Her name was Ruth', 'tapsteel'], ['It taps it first', 'tapglass'], ['Why do we do that', 'tapcard'], ['trip-hand', 'taptap'], ['Sit down, kid', 'tapcard'], ['They get very tall', 'tapearth'], ['walk-climb', 'taptap']]) assert.ok(fx(says).includes(tap), says);
+  for (const [says, tap] of [['before the card turns over', 'tapcard'], ['with your fingers', 'tapcup'], ['tap me twice', 'taptap'], ['she tapped twice', 'taptap'], ['Her name was Ruth', 'tapsteel'], ['It taps it first', 'tapglass'], ['Why do we do that', 'tapcard'], ['trip-hand', 'taptap'], ['Sit down, kid', 'tapcard'], ['walk-climb', 'taptap']]) assert.ok(fx(says).includes(tap), says);
   for (const says of ['before the card turns over', 'there was nothing under us', 'origin-net', 'I remember this part']) assert.ok(fx(says).includes('under') && of(says).some(q => q.fx === '*music' && q.vol <= .25), says);
   assert.equal(C.ALL.filter(q => q.cues.some(c => c.fx === '*tune:her-home')).length, 2, 'her whole song is kept for two moments');
 });

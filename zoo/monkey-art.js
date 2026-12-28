@@ -39,7 +39,7 @@
   // ---------- who is who ----------
   // The hero looks as she knows it. The others are nobody from the zoo.
   const G = (sp, o) => Object.assign(Z.speciesGenes(sp, 'backroom:' + sp), o);
-  const LOOKS = { hero: G('monkey'), gus: G('narwhal'), duchess: G('tiger'), fingers: G('raccoon', { wear: { face: 'shades' } }), nana: G('hedgehog'), tiny: G('elephant'), tinyup: G('elephant', { snout: 'none' }), slowe: G('turtle', { wear: { face: 'specs' } }), doc: G('penguin', { wear: { face: 'specs' } }) };
+  const LOOKS = { hero: G('monkey'), gus: G('narwhal'), duchess: G('tiger'), fingers: G('raccoon', { wear: { face: 'shades' } }), nana: G('hedgehog'), tiny: G('elephant'), tinyup: G('elephant', { snout: 'none' }), slowe: G('turtle', { wear: { face: 'specs' } }) };
   // the same monkey when it was very small, with nothing on yet, and somebody big that it looks like
   const family = () => { for (const k of ['kid', 'mum']) LOOKS[k] = Object.assign({}, LOOKS.hero, { wear: null }); }; family();
   X.LOOKS = LOOKS;
@@ -62,7 +62,6 @@
     mum(g, c){ const [x, y, r] = spot(c, 0.72, -0.6); for (let i = 0; i < 9; i++) B.disc(g, i % 4 === 2 ? '#8fd07a' : '#5fb35a', x - r * 0.2 + i * r * 0.07, y + r * 0.18 - i * r * 0.07, r * 0.13 * Math.sin((i + 1) / 10 * Math.PI) + 1); B.line(g, '#3f8a4a', x - r * 0.24, y + r * 0.22, x + r * 0.34, y - r * 0.36, 1); B.disc(g, '#ff9fc0', x - r * 0.18, y + r * 0.16, r * 0.1); },
     // a tag with a number on
     kid(g, c, o){ if (!o.tag) return; const n = c.grid / 100, k = Math.max(1, R(n * 1.9)), w = 3 * k + 4, x = R(50 * n), y = R(64 * n); B.box(g, '#5a6a80', x - 9 * n, y - 2, 18 * n, 2); B.box(g, '#2a3450', x - w / 2 - 1, y - 1, w + 2, 5 * k + 6); B.box(g, '#fff8ea', x - w / 2, y, w, 5 * k + 4); X.text(g, '#c0304a', '9', x, y + 2, k); },
-    doc(g, c){ const n = c.grid / 100, [, cy] = spot(c, 0, 0.98); for (const s of [-1, 1]) B.poly(g, '#8fa0b4', [[(50 + s * 3) * n, cy], [(50 + s * 22) * n, cy + 5 * n], [(50 + s * 25) * n, 90 * n], [(50 + s * 5) * n, 90 * n]]), B.poly(g, '#ffffff', [[(50 + s * 4) * n, cy + n], [(50 + s * 21) * n, cy + 6 * n], [(50 + s * 23.5) * n, 89 * n], [(50 + s * 6.5) * n, 89 * n]]), B.line(g, '#c8d4e0', (50 + s * 5) * n, cy + 2 * n, (50 + s * 10) * n, cy + 12 * n, 1); },
     tiny(g, c){ bowler(g, c); }, tinyup(g, c){ bowler(g, c); },
     slowe(g, c){ const n = c.grid / 100, x = 34 * n, y = 53 * n; B.box(g, '#f4efe4', x - 5 * n, y, 10 * n, 6 * n); B.box(g, '#d8cdb8', x - 5 * n, y + 5 * n, 10 * n, n); B.ring(g, '#f4efe4', x + 6 * n, y + 3 * n, 2 * n, 2 * n); B.box(g, '#d9ccb4', x - 8 * n, y + 6 * n, 16 * n, Math.max(1, n)); B.box(g, '#8a5a34', x - 4 * n, y, 8 * n, Math.max(1, n)); },
     hero(g, c, o){
