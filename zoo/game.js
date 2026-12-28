@@ -77,6 +77,7 @@
     if (!S || away || !S.events.length || Sc.active()) return;
     const list = S.events.slice();
     for (const e of list){
+      if (window.ZooPlaceSounds) ZooPlaceSounds.event(e);
       if (e.k === 'grow'){ VO.play(e, 'happy', { wait: 4 }); await scene(Sc.grow(e)); } // voices: as the picture clears
       else if (e.k === 'hatch'){ VO.play(e, 'hello', { wait: 3.3 }); await scene(Sc.hatch(e)); }
       else if (e.k === 'arc') await scene(Sc.arc(e, keeper));
@@ -156,6 +157,7 @@
   function frame(now){
     const gone = now - last, dt = Math.min(0.05, gone / 1000); last = now;
     if (ready && !Sc.active() && !(window.ZooMini && ZooMini.active()) && !(window.ZooPuzzles && ZooPuzzles.active()) && !(MK && ZooMonkStage.active()) && !(window.ZooMindUI && ZooMindUI.active())){ update(dt, now / 1000); if (!(window.ZooPhoto && ZooPhoto.active())){ draw(now / 1000); if (LY.pace(gone)) resize(); } }
+    else if (ready && !Sc.active() && window.ZooPlaceSounds) ZooPlaceSounds.frame(now / 1000, null); // a game or a puzzle is open
     if (!document.hidden) next = requestAnimationFrame(frame);
   }
   // nobody is looking: no frames and no music. Both go on where they were
@@ -181,6 +183,7 @@
       p.x += dx / d * Math.min(sp, d); p.y += dy / d * Math.min(sp, d); p.face = dx < 0 ? -1 : 1; p.hop += dt;
     }
     if (MK) MK.tick(dt, t);
+    if (window.ZooPlaceSounds) ZooPlaceSounds.frame(t, { where: view, sky: PP.sky(), me, animals: S.animals, pets, busy: !!open || !!deco, odd: MK && !away ? MK.oddness() : 0, cam: { x: cam.x, y: cam.y, w: world.width / cam.s, h: world.height / cam.s } }); // what the place sounds like
     // voices: now and then one of those on the screen calls
     if (!open && !deco) VO.around(S.animals, a => { const p = pets.get(a.id); if (!p || p.where !== view || p.act && p.act.k === 'sleep') return null; const x = ((p.x - cam.x) * cam.s / world.width) * 2 - 1, y = (p.y - cam.y) * cam.s / world.height; return Math.abs(x) > 1 || y < 0 || y > 1 ? null : x; });
     // the camera follows the keeper in the yard; the house fits the screen
@@ -336,7 +339,7 @@
     if (LVW) LVW.enter(); // living: whoever sleeps is in bed already
     $('#placeLabel').textContent = where === 'house' ? 'Decorate' : 'Go inside';
     PP.arrive(where, from);
-    M.sfx('open'); placeTune(where);
+    M.sfx(where === 'house' || from === 'house' ? 'door' : PP.outdoor(where) && PP.outdoor(from) ? 'gate' : 'door', 0.8); placeTune(where);
   }
   $('#placeBtn').addEventListener('click', () => { M.unlock(); if (PP.placeBtn()) return; if (view === 'yard') go('house'); else if (deco) endDeco(); else startDeco(); });
 
