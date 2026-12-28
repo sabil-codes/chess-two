@@ -48,7 +48,7 @@ const FILES = {
   'places.js': JS,
   'mind-dsm.js': JS, 'mind.js': JS, 'mind-cases.js': JS, 'mind-cases2.js': JS, 'mind-cases3.js': JS, 'mind-night.js': JS, 'mind-ui.js': JS, 'mind.css': 'text/css; charset=utf-8', // the listening room
   'monkey.js': JS, 'monkey-art.js': JS, 'monkey-films.js': JS, 'monkey-talk.js': JS, 'monkey-stage.js': JS, 'monkey-games.js': JS, 'monkey-thrills.js': JS, 'monkey-trip.js': JS, 'monkey-origin.js': JS, 'monkey-paint.js': JS, 'monkey-people.js': JS, 'monkey-music.js': JS, 'monkey-view.js': JS, 'monkey.css': 'text/css; charset=utf-8', // the monkey's side story
-  'doc.js': JS, 'doc-pics.js': JS, 'doc-cases-heart.js': JS, 'doc-cases-lungs.js': JS, 'doc-cases-belly.js': JS, 'doc-cases-water.js': JS, 'doc-cases-head.js': JS, 'doc-cases-nerves.js': JS, 'doc-cases-blood.js': JS, 'doc-cases-glands.js': JS, 'doc-cases-germs.js': JS, 'doc-names.js': JS, 'doc-art.js': JS, 'doc-sound.js': JS, 'doc-ui.js': JS, 'doc.css': 'text/css; charset=utf-8', // Dr. Hanan's office
+  'doc.js': JS, 'doc-pics.js': JS, 'doc-index.js': JS, 'doc-art.js': JS, 'doc-sound.js': JS, 'doc-ui.js': JS, 'doc.css': 'text/css; charset=utf-8', // Dr. Hanan's office
   'places-music.js': JS,
   'places-art.js': JS,
   'places-things.js': JS,
@@ -219,6 +219,11 @@ function zooRouter(db, opts = {}){
   // polish: before the files, which send every name they don't know away
   r.get('/zoo/home.webmanifest', gate, (req, res) => {
     res.set({ 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': PRIVATE, 'X-Robots-Tag': 'noindex, nofollow' }).send(JSON.stringify(Home.manifest(keeperOf(req.user))));
+  });
+  // one of Dr. Hanan's cases, or what is known about the tests ('facts'): the page fetches them when somebody comes in (zoo/doc-ui.js)
+  r.get('/zoo/case/:id', gate, (req, res, next) => {
+    const D = Z.Doc, id = req.params.id, c = id === 'facts' ? D.FACTS : Object.prototype.hasOwnProperty.call(D.BY, id) ? D.BY[id] : null; if (!c) return next('router');
+    res.set({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': PRIVATE, 'X-Robots-Tag': 'noindex, nofollow' }); sendText(req, res, JSON.stringify(c));
   });
   r.get(['/zoo/all.js', '/zoo/all.css'], gate, (req, res, next) => {
     const kind = /\.css/i.test(req.path) ? 'css' : 'js'; let all; try { all = whole()[kind]; } catch (e) { return next('router'); }
