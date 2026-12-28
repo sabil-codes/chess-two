@@ -1,6 +1,8 @@
 // What the zoo's music, sounds and talking beeps are played on: small instruments built from stacked sine tones, worked out as plain numbers
 // by pure functions, so that the tests can measure exactly what the page plays.
 //   ZooTones.make(kind, hz, dur, take)   one note as numbers (Float32Array at ZooTones.RATE). KINDS lists the instruments
+//   ZooTones.bend(hz, dur, path, o)      one voice whose note leans and sways: path in half steps, evenly spread over dur. For what is dizzy or asleep
+//   ZooTones.wash(o)                     a loop without a seam of many low sines side by side: wind, sea, rain, a room (beds.js)
 //   ZooTones.mix(list)                   many notes in one: [[kind, at, hz, dur, vol], ...], for the effects (sounds.js)
 // The sound rule: sines only, round and low. Every partial is made softer the higher it lies (soft() below), and none is above TOP.
 (function (root, make){ const T = make(); if (typeof module === 'object' && module.exports) module.exports = T; else root.ZooTones = T; })(typeof self !== 'undefined' ? self : this, function (){
@@ -74,9 +76,25 @@
     for (let i = 0; i < n; i++){ const x = i / n, hz = from * Math.pow(to / from, x), e = Math.min(1, x * 14) * Math.pow(1 - x, 1.6); ph += hz / RATE; out[i] = e * (soft(hz) * sin(ph) + bright * soft(hz * 2) * sin(ph * 2)); }
     return out;
   };
-  // [kind, at, hz, dur, vol] or ['slide', at, from, dur, vol, to, bright]
+  // o: bright: how much of the octave above; wob: [half steps, times a second]: a sway on top of the path; a, r: how long the start and the end take
+  T.bend = function (hz, dur, path = [0], o = {}){
+    const n = Math.ceil(dur * RATE), out = new Float32Array(n), a = o.a || .04, r = o.r || Math.min(.5, dur * .4), [by, fast] = o.wob || [0, 1], b = o.bright == null ? .2 : o.bright; let ph = 0;
+    for (let i = 0; i < n; i++){ const t = i / RATE, x = i / n * (path.length - 1), k = Math.floor(x), u = x - k, e = u * u * (3 - 2 * u), semi = path[k] + ((path[k + 1] === undefined ? path[k] : path[k + 1]) - path[k]) * e + by * sin(t * fast), f = hz * Math.pow(2, semi / 12), up = Math.min(1, t / a), left = Math.min(1, (dur - t) / r); ph += f / RATE; out[i] = up * up * (3 - 2 * up) * left * left * (soft(f) * sin(ph) + b * soft(f * 2) * sin(ph * 2)); }
+    return out;
+  };
+  // o: lo, hi: the lowest and the highest; many: how many sines; secs: how long the loop is; swell: [times it comes and goes in the loop, how deep, 0 to 1];
+  // tilt: how much softer the high ones are; hum: [[Hz, how loud]], steady tones under it. Every sine fits the loop a whole number of times: no seam
+  T.wash = function (o, seed = 1){
+    const secs = o.secs || 8, low = RATE / 2, n = Math.round(secs * low), half = new Float64Array(n), out = new Float32Array(n * 2), used = new Set(); let q = seed * 7919 + 13; const r = () => { q = q + 0x6D2B79F5 | 0; let t = Math.imul(q ^ q >>> 15, 1 | q); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    const add = (cycles, loud, ph) => { const w = TAU * cycles / n, c = 2 * Math.cos(w); let y1 = Math.sin(ph - w) * loud, y2 = Math.sin(ph - 2 * w) * loud; for (let i = 0; i < n; i++){ const y = c * y1 - y2; half[i] += y; y2 = y1; y1 = y; } };
+    const many = o.many || 0; for (let k = 0; k < many; k++){ const hz = o.lo * Math.pow(o.hi / o.lo, r()); let c = Math.round(hz * secs); while (used.has(c)) c++; used.add(c); add(c, soft(c / secs) * Math.pow(o.lo * secs / c, o.tilt || 0) / Math.sqrt(many), r() * TAU); }
+    if (o.swell) for (let i = 0; i < n; i++){ const s = .5 - .5 * Math.cos(TAU * o.swell[0] * i / n); half[i] *= 1 - o.swell[1] + o.swell[1] * s * s; }
+    for (const [hz, loud] of o.hum || []) add(Math.round(hz * secs), loud * soft(hz), r() * TAU);
+    for (let i = 0; i < n; i++){ out[i * 2] = half[i]; out[i * 2 + 1] = (half[i] + half[(i + 1) % n]) / 2; } return out;
+  };
+  // [kind, at, hz, dur, vol], ['slide', at, from, dur, vol, to, bright] or ['bend', at, hz, dur, vol, path, o]
   T.mix = function (list){
-    const parts = list.map(([kind, at, hz, dur, vol, to, bright], i) => [Math.round(at * RATE), kind === 'slide' ? T.slide(hz, to, dur, bright) : T.make(kind, hz, dur, i), vol]);
+    const parts = list.map(([kind, at, hz, dur, vol, to, bright], i) => [Math.round(at * RATE), kind === 'slide' ? T.slide(hz, to, dur, bright) : kind === 'bend' ? T.bend(hz, dur, to, bright) : T.make(kind, hz, dur, i), vol]);
     const out = new Float32Array(Math.max(1, ...parts.map(([at, d]) => at + d.length))); for (const [at, d, vol] of parts) for (let i = 0; i < d.length; i++) out[at + i] += d[i] * vol; return out;
   };
   return T;

@@ -4,7 +4,7 @@
 (function (root){
   'use strict';
   const M = {};
-  let ctx = null, master = null, musicOut = null, musicBus = null, sfxBus = null, petBus = null, asked = -1e9, levels = [1, 1, 1], playing = null, timer = 0, muted = false;
+  let ctx = null, master = null, musicOut = null, musicBus = null, sfxBus = null, bedBus = null, petBus = null, asked = -1e9, levels = [1, 1, 1], playing = null, timer = 0, muted = false;
   const PAGE = typeof document !== 'undefined' && document.documentElement && document.documentElement.dataset || {}, SOUND = 'zoo-sound' + (PAGE.who ? ':' + PAGE.who : ''); // each player on this device has their own
   try { muted = (localStorage.getItem(SOUND) || (PAGE.back != null && localStorage.getItem('zoo-sound'))) === 'off'; } catch (e) {}
 
@@ -29,6 +29,7 @@
     musicOut = ctx.createGain(); musicOut.gain.value = loud(levels[0]); musicOut.connect(master); // the player's own level, under every piece
     musicBus = ctx.createGain(); musicBus.gain.value = 0.5; musicBus.connect(musicOut);
     sfxBus = ctx.createGain(); sfxBus.gain.value = 0.6 * loud(levels[1]); sfxBus.connect(master);
+    bedBus = ctx.createGain(); bedBus.gain.value = 0.6 * loud(levels[1]); bedBus.connect(master); // what a place sounds like (beds.js)
     // voices: the animals (zoo/voices.js) go past the low-pass above, which would take the mouth out of a quack, and through a wider one of their own
     petBus = ctx.createGain(); petBus.gain.value = petGain(); const wide = ctx.createBiquadFilter(); wide.type = 'lowpass'; wide.frequency.value = 2600; wide.Q.value = 0.4; petBus.connect(wide); wide.connect(ctx.destination);
     return ctx;
@@ -49,7 +50,7 @@
   const loud = v => v <= 0 ? 0 : Math.pow(v, 1.6);
   M.setLevels = function (music, sounds, animals = sounds){
     levels = [music, sounds, animals]; if (!ctx) return; petBus.gain.setTargetAtTime(petGain(), ctx.currentTime, 0.05);
-    musicOut.gain.setTargetAtTime(loud(music), ctx.currentTime, 0.05); sfxBus.gain.setTargetAtTime(0.6 * loud(sounds), ctx.currentTime, 0.05);
+    musicOut.gain.setTargetAtTime(loud(music), ctx.currentTime, 0.05); for (const b of [sfxBus, bedBus]) b.gain.setTargetAtTime(0.6 * loud(sounds), ctx.currentTime, 0.05);
   };
 
   // voices: where the animals' sounds go in, or null while they can't be heard: sound off, their slider at 0, or no tap yet
@@ -73,10 +74,41 @@
     if (!f || !Tones() || !Tones().KINDS[kind]) return null;
     return sound(out, note(kind, f, dur), t, vol * (EVEN[kind] || 1));
   }
-  function sound(out, buf, t, vol){
-    const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buf; g.gain.value = vol; src.connect(g); g.connect(out);
-    src.onended = () => g.disconnect(); src.start(Math.max(t, ctx.currentTime)); return { src, g };
+  // o: pan: from -1, left, to 1, right, or [from, to] for something that goes by; rate: slower than it was made (below 1) or faster
+  function sound(out, buf, t, vol, o){
+    const src = ctx.createBufferSource(), g = ctx.createGain(); let last = g; src.buffer = buf; g.gain.value = vol; src.connect(g); t = Math.max(t, ctx.currentTime);
+    if (o && o.pan && ctx.createStereoPanner){ const p = last = ctx.createStereoPanner(), [a, b] = [].concat(o.pan); g.connect(p); p.pan.value = a; if (b !== undefined && p.pan.linearRampToValueAtTime){ p.pan.setValueAtTime(a, t); p.pan.linearRampToValueAtTime(b, t + buf.duration); } }
+    last.connect(out); if (o && o.rate && src.playbackRate) src.playbackRate.value = o.rate;
+    if (odd && !(o && o.still)) bendy(src, t, buf.duration, o && o.rate || 1);
+    src.onended = () => last.disconnect(); src.start(t); return { src, g };
   }
+
+  // ---------- while things are odd (behind the odd door, and for a while afterwards) ----------
+  // k from 0 to 1: every note of the music, the effects and the beeps leans a little off its pitch and back, all of them together, and what is said
+  // or falls comes back from the other side, lower each time. At 0 everything is as it was. With less movement it stays faint.
+  let odd = 0, maze = null;
+  function bendy(src, t, dur, rate){ const B = root.ZooBeds, p = src.playbackRate; if (!B || !p || !p.setValueAtTime) return; const at = q => rate * Math.pow(2, B.lean(q, odd) / 12); p.setValueAtTime(at(t), t); for (let q = 0.25; q < Math.min(dur + 0.25, 6); q += 0.25) p.linearRampToValueAtTime(at(t + q), t + q); }
+  M.odd = function (k){
+    k = Math.max(0, Math.min(1, k || 0)); if (Math.abs(k - odd) < 0.02 && (k || !odd)) return; odd = k; if (!start() || !ctx.createDelay || !ctx.createStereoPanner) return;
+    if (!maze){ if (!k) return; // two echoes that pass a sound from side to side; the length of each sways, so what comes back is never quite in tune
+      maze = ctx.createGain(); maze.gain.value = 0; const dull = ctx.createBiquadFilter(), into = [], gone = [0.31, 0.47]; dull.type = 'lowpass'; dull.frequency.value = 900; sfxBus.connect(maze); maze.connect(dull);
+      gone.forEach((late, i) => { const d = into[i] = ctx.createDelay(1), p = ctx.createStereoPanner(), g = ctx.createGain(), sway = ctx.createBufferSource(), by = ctx.createGain(); d.delayTime.value = late; sway.buffer = buffer('sway', () => Float32Array.from({ length: 44100 }, (_, n) => Math.sin(Math.PI * 2 * n / 44100))); sway.loop = true; sway.playbackRate.value = [0.42, 0.68][i]; by.gain.value = 0.007; sway.connect(by); by.connect(d.delayTime); sway.start(); p.pan.value = i ? 0.75 : -0.75; g.gain.value = 0.42; d.connect(p); p.connect(master); d.connect(g); into[i].back = g; });
+      dull.connect(into[0]); into[0].back.connect(into[1]); into[1].back.connect(into[0]); }
+    maze.gain.setTargetAtTime(k * 0.42, ctx.currentTime, 0.5);
+  };
+  M.oddness = () => odd;
+
+  // ---------- what a place sounds like ----------
+  // bed(name): the quiet sound of a place comes up slowly and the last one goes; bed() goes back to none
+  let bed = null;
+  M.bed = function (name, vol = 1){
+    const B = root.ZooBeds; if (!B || !B.has(name)) name = null; if (bed ? bed.name === name : !name) return; if (name && !start()) return;
+    if (bed){ const b = bed; bed = null; b.timers.forEach(clearTimeout); b.g.gain.setTargetAtTime(0, ctx.currentTime, 0.35); setTimeout(() => { try { b.src.stop(); } catch (e) { /* gone already */ } b.g.disconnect(); }, 2200); }
+    if (!name) return; const def = B.BEDS[name], src = ctx.createBufferSource(), g = ctx.createGain(), me = bed = { name, src, g, timers: [], t0: ctx.currentTime };
+    src.buffer = buffer('bed|' + name, () => B.make(name)); src.loop = true; g.gain.value = 0; g.gain.setTargetAtTime(def.vol * vol, ctx.currentTime, 0.7); src.connect(g); g.connect(bedBus); src.start();
+    def.now.forEach(([fx, , v], i) => { let k = 0; const next = () => { const w = B.when(name, i, k++); me.timers[i] = setTimeout(() => { if (bed !== me) return; const late = ctx.currentTime - me.t0 - w.t; if (ctx.state === 'running' && Math.abs(late) < 1) M.sfx(fx, v * vol, { pan: w.pan, bed: true }); else me.t0 += late; next(); }, Math.max(20, (w.t - (ctx.currentTime - me.t0)) * 1000)); }; next(); });
+  };
+  M.bedNow = () => bed && bed.name;
 
   // ---------- the pieces ----------
   // mel: one token per eighth note (a note, '-' rest, '_' hold). chords: one per bar (4 beats). Played once or looped.
@@ -271,19 +303,23 @@
   // The effects are in sounds.js, each in a few takes, so that a sound that comes often doesn't come back exactly the same. An unknown name is silent.
   const turn = {};
   M.knows = name => !!(root.ZooSounds && root.ZooSounds.has(name));
-  M.sfx = function (name, vol = 1){
+  M.sfx = function (name, vol = 1, o = null){
     const S = root.ZooSounds; if (!start() || muted || !S || !S.has(name)) return;
     const take = turn[name] = ((turn[name] === undefined ? -1 : turn[name]) + 1) % S.TAKES;
-    sound(sfxBus, buffer('sfx|' + name + take, () => S.make(name, take)), ctx.currentTime + 0.01, vol);
+    sound(sfxBus, buffer('sfx|' + name + take, () => S.make(name, take)), ctx.currentTime + 0.01, vol, o);
   };
   // one soft note by name, for games where a tap plays the tune (zoo/mini-lullaby.js)
   M.note = (n, dur = 0.6, vol = 0.1, kind = 'bell') => { if (start() && !muted) voice(sfxBus, freq(n), ctx.currentTime + 0.01, dur, kind, vol); };
   // a soft hand drum, 0 low and 1 high (zoo/monkey-thrills.js)
   M.drum = k => { if (start() && !muted) voice(sfxBus, k ? 236 : 148, ctx.currentTime + 0.005, 0.1, 'tom', 0.22); };
+  M.TALK = 1.9; M.ASIDE = 0.4; // how much louder the beeps are than they were written, and how far the rest steps back
+  // while somebody talks, the music and the place step back a little, so that the beeps stay clear above them
+  function aside(){ const t = ctx.currentTime; for (const [g, v] of [[musicOut.gain, loud(levels[0])], [bedBus.gain, 0.6 * loud(levels[1])]]){ if (!g.cancelScheduledValues) return; g.cancelScheduledValues(t); g.setTargetAtTime(v * M.ASIDE, t, 0.06); g.setTargetAtTime(v, t + 0.5, 0.3); } }
   // one short tone on any instrument, for the talking beeps (chatter.js); returns what stops it. Null while sounds can't be heard
   M.blip = function (kind, hz, dur, vol){
     if (!ctx || muted || !(levels[1] > 0) || ctx.state !== 'running' && Date.now() - asked > 1500) return null;
-    const v = voice(sfxBus, hz, ctx.currentTime + 0.005, dur, kind, vol); if (!v) return null;
+    if (kind !== 'tick') vol *= M.TALK; const v = voice(sfxBus, hz, ctx.currentTime + 0.005, dur, kind, vol); if (!v) return null; if (kind !== 'tick') aside();
+    if (odd > 0.45 && kind !== 'tick') sound(sfxBus, note(kind, hz, dur * 1.6), ctx.currentTime + 0.09 + odd * 0.05, vol * odd * 0.4, { rate: 0.94, pan: 0.5 }); // a second mouth, a little late and a little lower
     return () => { v.g.gain.setTargetAtTime(0, ctx.currentTime, 0.008); };
   };
   root.ZooMusic = M;
