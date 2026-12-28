@@ -93,7 +93,7 @@
       g.setTransform(k, 0, 0, k, ox, oy);
       g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip();
       const Fit = shot.asWas && root.ZooThingsArt, on = Fit && Fit.worn(); if (Fit) Fit.wear(null); // the first night: the clothes of that night
-      try { shot.draw(g, t, shot, c.line); } catch (e) { console.warn(e); }
+      try { shot.draw(g, t, shot, c.line, still ? 99 : el); } catch (e) { console.warn(e); }
       if (Fit) Fit.wear(on);
       if (t < 0.5 && !still){ g.fillStyle = 'rgba(0,0,0,' + (1 - t / 0.5) + ')'; g.fillRect(0, 0, W, H); }
       g.restore();

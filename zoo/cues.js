@@ -89,12 +89,12 @@
       ['could be seen from the gate', 'day', 0, [.3, 'bell', .5, { p: Rt, f: .7 }], [1.6, 'slither', .5, { every: 2, n: 2, p: -.6, f: .5 }]],
       ['At twenty to ten', 'day', 0, [.2, 'slither', .9, { every: 2, n: 2, p: -.4, f: .2 }], [2, 'yawn', .6, { p: Rt }]],
       ['I do not need a therapist', 'day', 0, [.2, 'slither', .7, { p: -.2 }], ['L0+1.6', 'sit', .7, { p: L }], ['L2+.3', 'sit', .8, { p: L }], ['L2+1.4', 'grass', .5], ['L3+.1', 'pour', .9, { p: L }], ['L4+.4', 'hop', .5, { p: Rt }]],
-      ['It climbs for about twenty minutes', 'dusk', 0, [.4, 'cricket', .6], ['L1+.3', 'taptap', .5, { p: Rt }], ['L2', 'wave', .7, { f: .3 }], ['L2+2.4', 'exhale', .7, { p: L }], ['L4+.4', 'cupdown', .8, { p: L }], ['L4+1.2', 'gulp', .5, { p: Rt }]],
+      ['It climbs for about twenty minutes', 'dusk', 0, [.4, 'cricket', .6], ['L1+.5', 'taptap', .7, { p: Rt }], ['L2', 'wave', .7, { f: .3 }], ['L2+2.4', 'exhale', .7, { p: L }], ['L4+.4', 'cupdown', .8, { p: L }], ['L4+1.2', 'gulp', .5, { p: Rt }]],
       ['something stronger than tea', 'dusk', 0, [.6, 'creak', .8, { p: Rt }], [1.8, 'under', .4, { p: Rt, f: .6 }], ['L1+.4', 'sit', .6, { p: L }]],
     ],
     // where it comes from. Warm, open and never quite still at the top; tiles, one hum and a clock at the bottom
     'monk-origin': [
-      ['You do that with your fingers', 'dusk', 0, [.1, '*music', .2, { s: .4 }], [.8, 'tapcup', 1.1, { every: 4, p: .2 }], ['L1+.2', 'cricket', .5], ['L2+.3', 'cupdown', .5, { p: L }], ['L3', '*music', .001], ['L3', '*place', .3], ['L3+.5', 'exhale', .7, { p: Rt }]],
+      ['You do that with your fingers', 'dusk', 0, [.1, '*music', .2, { s: .4 }], [.8, 'tapcup', 1.1, { p: .2 }], ['L1+.2', 'cricket', .5], ['L2+.3', 'cupdown', .5, { p: L }], ['L3', '*music', .001], ['L3', '*place', .3], ['L3+.5', 'exhale', .7, { p: Rt }]],
       ['the tops of the fig trees', 'nest', 0, [.05, '*tune:her-song', 1], [.4, 'leaves', .8], [1.6, 'farbirds', .8, { p: .5, f: .4 }], ['L1+.2', 'river', .4, { f: .6 }], ['L1+1.8', 'troop', .5, { p: -.6, f: .6 }]],
       ['She did not mention it', 'nest', 0, [.2, 'branch', .7, { every: 2.1, n: 3 }], [.3, 'bare', .9, { every: .77, n: 14, p: [-.4, .3], go }], [2.2, 'answer', .5, { f: .1 }], [3.6, 'groom', .4]],
       ['she would reach round and tap me twice', 'nest', 0, [.4, '*place', .35, { s: 1 }], [1.6, 'taptap', 1.2], [2.5, 'armful', .6], [3.3, 'twohearts', .7]],
@@ -121,7 +121,7 @@
       ['~origin-away', 'labnight', 0, [0, '*music', .001, { s: .2 }], [.2, 'leaving', 1.1], [3.2, 'leaving', .7, { f: .4 }], [1.9, 'lampoff', 1, { every: 1.87, n: 3 }], [7.5, 'slowdoor', .7, { f: .5 }], [7.6, 'leafrain', .5, { f: .5 }]],
       ['I went out under the towels', 'alleyrain', 0, [.1, '*tune:her-far', 1], [.2, 'trolley', .8, { p: [L, Rt] }], [2.9, 'trolley', .8, { p: [0, .5] }], [1.6, 'cloth', .7], ['L1+.1', 'bare', .9, { every: .25, n: 6, p: .05 }], ['L1+1.6', 'gust', .7], ['L1+3', 'calling', .8, { f: .15 }]],
       // nobody answers; here neither
-      ['she is not still in the air', 'dusk', 0, [.1, '*music', .001, { s: 1 }], [.3, 'leaves', .4], ['L0+1.4', 'exhale', .5, { p: Rt }], ['L1+.3', 'cricket', .5, { p: L }], ['L2+.3', 'taptap', .5, { p: Rt }], ['L3+.4', 'exhale', .7, { p: L }]],
+      ['she is not still in the air', 'dusk', 0, [.1, '*music', .001, { s: 1 }], [.3, 'leaves', .4], ['L0+1.4', 'exhale', .5, { p: Rt }], ['L1+.3', 'cricket', .5, { p: L }], ['L2+.7', 'tapcup', .9, { p: Rt }], ['L3+.4', 'exhale', .7, { p: L }]],
       ['You could put the kettle on', 'dusk', 0, [.1, '*tune:her-alone', 1], [.3, 'cloth', .5, { p: L }], [1.5, 'shine', .4, { f: .3 }], ['L1+.3', 'sit', .5, { p: L }], ['L1+1.2', 'grass', .5]],
     ],
     // behind the odd door. It comes on line by line: [how odd on line 0, on line 1, ...]
