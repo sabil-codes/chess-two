@@ -82,7 +82,7 @@
   function vitals(){ const v = run.v; return VIT.map(([k, n, u]) => { const bad = k === 'bp' ? off('sys', v.sys) || off('dia', v.dia) : off(k, v[k]); return `<span class="${bad ? 'bad' : ''}"><small>${n}</small><b>${k === 'bp' ? v.sys + '/' + v.dia : k === 't' ? v.t.toFixed(1) + u : v[k] + u}</b></span>`; }).join(''); }
   // the part that stays: the room, the patient on the table, the words, the numbers
   function scene(){
-    view = 'visit'; const b = $('#docB'); b.className = 'doc-body visit'; b.innerHTML = '<div class="doc-room"><canvas class="doc-bg" aria-hidden="true"></canvas><div class="doc-pat"></div></div><p class="doc-says" id="docSay" aria-live="polite"></p><div class="doc-vit" id="docV"></div><div class="doc-work" id="docW"></div>';
+    view = 'visit'; const b = $('#docB'); b.className = 'doc-body visit'; b.innerHTML = '<div class="doc-room"><canvas class="doc-bg" aria-hidden="true"></canvas><div class="doc-pat"></div></div><p class="doc-says"><span id="docSay" aria-live="polite"></span></p><div class="doc-vit" id="docV"></div><div class="doc-work" id="docW"></div>';
     face = portrait(visit, 132, mood()); face.setAttribute('aria-label', visit.who.name + ', ' + visit.who.kind); $('.doc-pat').appendChild(face); room($('.doc-bg')); const c = run.c; say(D.fill(run, c.open[run.who.line % c.open.length]));
   }
   root.addEventListener('resize', () => { if (view === 'visit' && $('.doc-bg')) room($('.doc-bg')); });
