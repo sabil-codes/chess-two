@@ -46,7 +46,7 @@ const FILES = {
   'index.html': 'text/html; charset=utf-8',
   'zoo.css': 'text/css; charset=utf-8',
   'places.js': JS,
-  'monkey.js': JS, 'monkey-art.js': JS, 'monkey-films.js': JS, 'monkey-talk.js': JS, 'monkey-stage.js': JS, 'monkey-games.js': JS, 'monkey-thrills.js': JS, 'monkey-trip.js': JS, 'monkey-music.js': JS, 'monkey-view.js': JS, 'monkey.css': 'text/css; charset=utf-8', // the monkey's side story
+  'monkey.js': JS, 'monkey-art.js': JS, 'monkey-films.js': JS, 'monkey-talk.js': JS, 'monkey-stage.js': JS, 'monkey-games.js': JS, 'monkey-thrills.js': JS, 'monkey-trip.js': JS, 'monkey-origin.js': JS, 'monkey-music.js': JS, 'monkey-view.js': JS, 'monkey.css': 'text/css; charset=utf-8', // the monkey's side story
   'places-music.js': JS,
   'places-art.js': JS,
   'places-things.js': JS,

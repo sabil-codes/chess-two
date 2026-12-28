@@ -19,7 +19,7 @@
         E('Is it the snacks?', 1, 'There are three olives. It is not the snacks.'),
         E('What happens in that second?', 2, 'The card is still face down. Everybody has gone quiet. And they are all looking at me, and nobody knows yet, and it could be anything.')] },
     ] },
-    { name: 'When it began', done: 'There was a time before the zoo, and it was high up, and it was dark.', steps: [
+    { name: 'When it began', done: 'There was a time before the zoo, and it was high up, and it was dark. And there is a before that. It will not say.', steps: [
       { m: 'Today I have opened the door by one banana. That is a unit. I invented it.', asks: [
         E('Thank you. That is a big banana.', 2, 'I nearly did half.'),
         E('Open it properly, please.', 0, 'And now it is half a banana. Look what you did.'),
@@ -29,7 +29,7 @@
         E('Whose windows are they?', 2, 'Nobody\u2019s. Other people\u2019s. They were yellow. They went out one at a time, and I always bet on which one would be last.'),
         E('How many do you get to?', 1, 'Four. Then I start again.')] },
       { m: 'I bet on the windows, and I was never right, and it did not matter. It was something to do up there.', asks: [
-        E('Up where?', 2, '...On a lamp post. I was small. That is all that I am saying about the lamp post.'),
+        E('Up where?', 2, '...On a lamp post. I was small. Before that there was a room, and I am not saying anything about the room.'),
         E('So you were always a gambler.', 0, '...The door is closing a little. That is the wind.'),
         E('Did you win any windows?', 1, 'They would not let me keep one. Apparently they are attached to the houses.')] },
     ] },
@@ -44,7 +44,7 @@
         E('You could take up filing.', 0, 'I did. I filed Tiny under T. He is still cross.')] },
       { m: 'On the lamp post, whenever somebody walked by, my tummy did a thing. The card does the same thing. Is that stupid?', asks: [
         E('A little bit.', 0, '...I thought so. Ask me again, though.'),
-        E('What did your tummy think would happen?', 2, 'It thought that somebody might look up.'),
+        E('What did your tummy think would happen?', 2, 'It thought that it might be her. ...Nobody. I said nobody. It thought that somebody might look up.'),
         E('Mine does it on stairs.', 1, 'When there is one stair more than you thought? Yes. Like that.')] },
     ] },
   ];
