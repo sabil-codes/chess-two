@@ -738,14 +738,14 @@
       const k = st.do + (st.sp ? ':' + st.sp : '') + (st.teen ? ':teen' : '');
       // chapter one names five animals. What was done for one of them before its step came counts too, and so does one that is no
       // longer here: else a keeper who gave the medicine first, or who lost the hippo, could never go on
-      if (st.sp && s.story.arc === 0) return (s.stats[k] || 0) >= 1 || !s.animals.some(a => a.alive && (a.sp === st.sp || (a.genes.kind || []).includes(st.sp)));
+      if (st.sp && s.story.arc === 0) return (s.stats[k] || 0) >= 1 || !s.animals.some(a => a.alive && !(Tale && s.monkey && s.monkey.grew === 3 && s.monkey.id === a.id) && (a.sp === st.sp || (a.genes.kind || []).includes(st.sp)));
       return delta(k) >= (st.n || 1);
     }
     const alive = s.animals.filter(a => a.alive);
     switch (st.has){
       case 'decor': return s.decor.placed.some(p => p.item === st.item);
-      case 'stage': return alive.some(a => a.stage >= st.stage);
-      case 'grownups': return alive.filter(a => a.stage === 2).length >= st.n;
+      case 'stage': return alive.some(a => (Tale ? Tale.ageOf(s, a) : a.stage) >= st.stage);
+      case 'grownups': return alive.filter(a => (Tale ? Tale.ageOf(s, a) : a.stage) === 2).length >= st.n;
       case 'cozy': return s.decor.placed.filter(p => BY_DECOR[p.item] && BY_DECOR[p.item].cozy).length >= st.n;
       case 'inside': return alive.filter(a => PL.indoors(a.where)).length >= st.n;
       case 'allwell': return alive.length >= 3 && alive.every(a => a.food >= 60 && a.clean >= 60 && a.joy >= 60 && !a.sick);

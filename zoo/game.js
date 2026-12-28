@@ -235,6 +235,7 @@
     if (view === 'yard' && !shot && Math.floor(t * 2) % 2 === 0 && Math.hypot(me.x - (A.YARD.door.x + 0.5) * T, me.y - (A.YARD.door.y + 0.5) * T) < 3 * T){
       const ax = (A.YARD.door.x + 0.5) * T, ay = Math.min((A.YARD.door.y - 0.5) * T, Math.abs(me.x - ax) < 16 ? me.y - 46 : 1e9); /* never on her face */ g.fillStyle = '#8a5a7a'; g.fillRect(ax - 3.5, ay - 0.5, 7, 2); g.fillStyle = '#fff'; for (let i = 0; i < 6; i++) g.fillRect(ax - 3 + i / 2, ay + i / 2, 6 - i, 0.5); // world
     }
+    if (MK && !shot && !away) MK.odd(low, lowCam, t); // monkey: for a while after its trip the zoo looks a little odd
     lowCam = null; g = real; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(low, X0 * P - Math.round(cam.x * cam.s), Y0 * P - Math.round(cam.y * cam.s), lw * P, lh * P);
     if (view === 'house' && deco && !shot){ g.save(); g.setTransform(cam.s, 0, 0, cam.s, -Math.round(cam.x * cam.s), -Math.round(cam.y * cam.s)); BH.over(g, t); g.restore(); } // house: the tools, at the screen's own sharpness
   }
