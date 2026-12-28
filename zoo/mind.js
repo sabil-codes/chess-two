@@ -134,9 +134,9 @@
   function choices(run, w, a){
     const c = run.c, L = w === 'weigh' ? c.no[a] : c.form[a], hear = q => run.byId[q.includes(':') ? q : 'ask:' + q], right = L.map(hear).filter(Boolean), rnd = Doc && Doc.rng ? Doc.rng(c.id + w + a) : (() => { let h = c.id.length * 7919 + a.length * 104729; return () => { h = (h * 48271 + 11) % 2147483647; return h / 2147483647; }; })();
     const others = run.notes.filter(x => !L.includes(x.id) && !L.includes(x.id.replace(/^ask:/, '')) && !x.id.startsWith('more:')), shuffle = l => { l = l.slice(); for (let i = l.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; }; let wrongs;
-    if (w === 'weigh'){ const S = D.C[a].slots, fitting = x => S.some(q => q.k === 'sign' && D.fits(q, x)); wrongs = [...shuffle(others.filter(fitting)), ...shuffle(others.filter(x => !fitting(x) && !x.tags.length && !has(c.ask || {}, x.id.slice(4))))]; }
-    else { const rest = new Set(Object.keys(FORM).filter(k => k !== a).flatMap(k => c.form[k])); wrongs = [...shuffle(others.filter(x => rest.has(x.id.slice(4)))), ...shuffle(others.filter(x => x.id.startsWith('ask:') && !has(c.ask || {}, x.id.slice(4))))]; }
-    const l = shuffle([...right.slice(0, 1), ...wrongs.slice(0, 3)]); return { of: l.map(x => x.id), right: right.map(x => x.id), none: !right.length };
+    if (w === 'weigh'){ const S = D.C[a].slots, fitting = x => S.some(q => q.k === 'sign' && D.fits(q, x)); wrongs = [...shuffle(others.filter(fitting)), ...shuffle(others.filter(x => !fitting(x) && !x.tags.length && !has(c.ask || {}, x.id.slice(4)))), ...shuffle(others.filter(x => !fitting(x) && has(c.ask || {}, x.id.slice(4))).sort((p, q) => p.tags.length - q.tags.length).slice(0, 3))]; }
+    else { const rest = new Set(Object.keys(FORM).filter(k => k !== a).flatMap(k => c.form[k])); wrongs = [...shuffle(others.filter(x => rest.has(x.id.slice(4)))), ...shuffle(others.filter(x => x.id.startsWith('ask:') && !has(c.ask || {}, x.id.slice(4)))), ...shuffle(others.filter(x => !rest.has(x.id.slice(4)) && x.id.startsWith('ask:')).slice(0, 3))]; }
+    const l = shuffle([...right.slice(0, 1), ...[...new Set(wrongs)].slice(0, 3)]); return { of: l.map(x => x.id), right: right.map(x => x.id), none: !right.length };
   }
   const after = (run, p) => { const c = run.c, l = run.v < 2 ? ['spec', 'next'] : ['spec', 'weigh', 'form', 'risk', 'next'], can = { spec: !!c.spec, weigh: rivals(c).length > 0, form: !!c.form, risk: !!c.risk, next: true }; return l.slice(l.indexOf(p) + 1).find(x => can[x]); };
   // one move; false if it makes no sense now (nothing changes then). run.last tells the page what came of it
@@ -156,8 +156,8 @@
       const A = run.v >= 2 && typeof a === 'string' && has(c.more || {}, a) ? moreOf(c, a) : null; if (!room || !A || !run.byId['ask:' + a] || run.byId['more:' + a]) return false;
       run.t += 1; run.more++; run.heard++; run.open = 0; warm(run, 0.5); note(run, 'more:' + a, A.t, A.tags, {}, Q[a].n + ', further'); last = { w, q: a, told: true, text: A.t, up: 0.5, face: c.face };
     } else if (w === 'say'){
-      if (!room || !has(SAY, a)) return false; run.t += 1; let up = 0;
-      if (a === 'sum'){ if (run.heard < 5 * (run.sums + 1)) return false; run.sums++; up = 1; const left = c.key.filter(k => k !== 'safe' && !run.byId['ask:' + k]), k = left[0]; last = { w, a, text: k ? 'Yes, that is it. Only... you have not asked me about one thing. ' + HINT(k) : 'Yes. That is all of it. Nobody ever put it so clearly.' }; }
+      if (!room || !has(SAY, a) || a === 'sum' && run.heard < 5 * (run.sums + 1)) return false; run.t += 1; let up = 0;
+      if (a === 'sum'){ run.sums++; up = 1; const left = c.key.filter(k => k !== 'safe' && !run.byId['ask:' + k]), k = left[0]; last = { w, a, text: k ? 'Yes, that is it. Only... you have not asked me about one thing. ' + HINT(k) : 'Yes. That is all of it. Nobody ever put it so clearly.' }; }
       else { up = run.open ? 2 : -0.5; if (run.open) run.says++; last = { w, a, text: run.open ? c.thanks || '...Thank you. It is easier to say it here.' : a === 'wait' ? '...Is that a yes?' : 'I only told you the time.' }; }
       run.open = 0; warm(run, up); last.up = up;
     } else if (w === 'test'){
@@ -198,7 +198,7 @@
     }
     const o = c.next.of[run.next]; put('next', 'The first steps', o ? 6 * (o.ok || 0) : 0, 6, '');
     const over = run.t - CLOCK[c.level], late = over > 0 ? Math.min(6, Math.ceil(over / 4)) : 0; let got = -late, of = 0; for (const p of parts){ got += p.got; of += p.of; }
-    const score = Math.max(0, Math.min(100, Math.round(100 * got / of))); return { score, stars: !run.ok ? 0 : score >= 82 && first ? 3 : score >= 60 && first ? 2 : 1, first, ok: !!run.ok, parts, miss, must, waste: waste.map(n => n.id.slice(5)), wrongSee, late, board: B };
+    const score = Math.max(0, Math.min(100, Math.round(100 * got / of))); return { score, stars: !run.ok ? 0 : score >= 85 && first ? 3 : score >= 60 && first ? 2 : 1, first, ok: !!run.ok, parts, miss, must, waste: waste.map(n => n.id.slice(5)), wrongSee, late, board: B };
   }
 
   // ---------- the room in the saved zoo: s.mind ----------

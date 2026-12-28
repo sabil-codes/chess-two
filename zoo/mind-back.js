@@ -346,5 +346,7 @@
     }
     return bad;
   }
-  M.Back = { TOPIC, HOW, B, has: OK, start, move, replay, grade, answer, fill, wrong };
+  // the next move of somebody who knows it all
+  function best(run){ const s = run.s; if (run.phase === 'talk'){ const q = [...new Set([...s.key, 'safe', 'done', 'days'])].find(q => !run.asked[q]); return q && (s.key.includes(q) || q === 'safe' || run.n < 2) ? ['ask', q] : ['how', s.how]; } return run.phase === 'why' || run.phase === 'now' ? [run.phase, 0] : run.phase === 'plan' ? ['plan', s.plan[0].map((_, i) => i)] : null; }
+  M.Back = { best, TOPIC, HOW, B, has: OK, start, move, replay, grade, answer, fill, wrong };
 });
