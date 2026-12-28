@@ -68,3 +68,17 @@ test('the wander behind the odd door is heard: wheels, the wave, doors, and an e
   for (let room = 0; room < 5; room++) for (const odd of [0, 1]){ const [bed, k] = C.air(Object.assign({}, base, { room, odd, home: 8 })); assert.ok(B.has(bed) && k > 0 && k <= .75); }
   assert.match(src('monkey-trip.js'), /hear: \(\) => \(\{ room, out/);
 });
+
+test('whoever talks can be heard: every line of every film, the talk page, and thoughts over animals, for a new player and with old settings', () => {
+  const vm2 = (saved, who) => { const box = { localStorage: { getItem: () => saved, setItem(){} }, document: { documentElement: { dataset: who ? { who } : {}, classList: { toggle(){} } } }, addEventListener(){}, innerWidth: 400 }; new Function('window', 'self', 'document', 'localStorage', src('settings.js'))(box, box, box.document, box.localStorage); return box.ZooSettings; };
+  const olds = [null, '{}', JSON.stringify({ music: 7, sounds: 7, animals: 7, calm: null, text: 0 }), JSON.stringify({ music: 3, sounds: 5 })];
+  for (const saved of olds) assert.equal(vm2(saved, 'x').get('beeps'), true, 'the beeps are on with ' + saved);
+  const was = [w.ZooSettings, w.ZooMusic], heard = {}; let n = 0; w.ZooMusic = { blip: (on, hz, dur, vol) => { assert.ok(hz >= 60 && hz <= 720 && vol > .02 && vol < .4, on + hz); n++; return () => {}; } };
+  try { for (const saved of olds){ w.ZooSettings = { get: k => vm2(saved, 'x').get(k), calm: () => false }; const S2 = vm2(saved, 'x'); w.ZooSettings.get = k => S2.get(k);
+    for (const [film, shots] of Object.entries(all)) for (const shot of shots) for (const line of shot.lines){ n = 0; for (let i = 0; i <= line.text.length; i++) w.ZooChat.follow(line, i); const letters = (line.text.match(/[\p{L}\p{N}]/gu) || []).length; if (letters){ assert.ok(n >= Math.max(1, Math.floor(letters / 9)), film + ' "' + line.text + '": ' + n); heard[line.who || 'story'] = (heard[line.who || 'story'] || 0) + n; } }
+    w.ZooChat.hush(); }
+  } finally { [w.ZooSettings, w.ZooMusic] = was; }
+  for (const who of ['The machine', 'The debt', 'The dealer', 'The lamp', 'The bookcase', 'The clock', 'A daisy', 'Somebody small', 'Dr. Slowe', 'Gus', 'story']) assert.ok(heard[who] > 0, who);
+  const M = src('music.js'); assert.ok(+/M\.TALK = ([\d.]+)/.exec(M)[1] >= 1.5 && +/M\.ASIDE = ([\d.]+)/.exec(M)[1] <= .5, 'clearly above the music');
+  assert.match(src('talk-ui.js'), /ZooChat\.(follow|say)\(/); assert.match(src('monkey-trip.js'), /ZooChat\.mutter\(who, text\)/); assert.match(src('monkey-view.js'), /ZooChat\.mutter\('flower'/);
+});

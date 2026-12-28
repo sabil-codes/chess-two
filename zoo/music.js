@@ -312,7 +312,7 @@
   M.note = (n, dur = 0.6, vol = 0.1, kind = 'bell') => { if (start() && !muted) voice(sfxBus, freq(n), ctx.currentTime + 0.01, dur, kind, vol); };
   // a soft hand drum, 0 low and 1 high (zoo/monkey-thrills.js)
   M.drum = k => { if (start() && !muted) voice(sfxBus, k ? 236 : 148, ctx.currentTime + 0.005, 0.1, 'tom', 0.22); };
-  M.TALK = 1.45; M.ASIDE = 0.5; // how much louder the beeps are than they were written, and how far the rest steps back
+  M.TALK = 1.9; M.ASIDE = 0.4; // how much louder the beeps are than they were written, and how far the rest steps back
   // while somebody talks, the music and the place step back a little, so that the beeps stay clear above them
   function aside(){ const t = ctx.currentTime; for (const [g, v] of [[musicOut.gain, loud(levels[0])], [bedBus.gain, 0.6 * loud(levels[1])]]){ if (!g.cancelScheduledValues) return; g.cancelScheduledValues(t); g.setTargetAtTime(v * M.ASIDE, t, 0.06); g.setTargetAtTime(v, t + 0.5, 0.3); } }
   // one short tone on any instrument, for the talking beeps (chatter.js); returns what stops it. Null while sounds can't be heard

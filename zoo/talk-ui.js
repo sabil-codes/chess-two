@@ -148,7 +148,7 @@
     const s = H.state(), on = s.animals.filter(a => { const q = where(a.id); return q && q.x > 50 && q.x < root.innerWidth - 50 && q.y > 130 && q.y < root.innerHeight - 120 && !H.asleep(a.id); });
     const a = id ? on.find(x => x.id === id) : on[Math.floor(Math.random() * on.length)]; if (!a) return false;
     let words = ''; for (let i = 0; i < 6 && (!words || lately.includes(words)); i++) words = TK.musing(s, a, H.now(), ++count, { avoid: lately, soft: soft() }); remember(words);
-    const b = bubble = el('div', 'talk-pop'); const said = el('span', '', words); b.append(said); document.body.append(b); if (root.ZooChat) root.ZooChat.say(said, words, a, { vol: 0.6 });
+    const b = bubble = el('div', 'talk-pop'); const said = el('span', '', words); b.append(said); document.body.append(b); if (root.ZooChat) root.ZooChat.say(said, words, a, { vol: 0.85 });
     const zoom = parseFloat(getComputedStyle(b).zoom) || 1, end = performance.now() + 5200;
     const step = now => { const q = where(a.id); if (now > end || !q || !free()){ b.classList.add('gone'); setTimeout(() => { b.remove(); if (bubble === b) bubble = null; }, 250); return; }
       const w = b.offsetWidth * zoom / 2 + 8, x = Math.max(w, Math.min(root.innerWidth - w, q.x)); b.style.transform = `translate(${x / zoom}px, ${q.y / zoom}px) translate(-50%, -100%)`; b.style.setProperty('--tip', (q.x - x) / zoom + 'px'); requestAnimationFrame(step); };
