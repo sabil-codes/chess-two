@@ -95,7 +95,7 @@
     // where it comes from: her two low notes, and then a square that does what the slot machine will do later: the same click, the same clunk
     'monk-origin': [
       ['What happens at nine', 'dusk', 0, [.4, 'clink', .8, { p: L }], [1.2, 'tick', .8, { every: 1, n: 9, p: Rt }], ['L1+.6', 'heart', .5, { every: 1, n: 2 }], ['L2+.5', 'pour', .7, { p: L }]],
-      ['I had a very good seat, once', 'canopy', 0, [.4, 'rustle', .8], [1.3, 'bird', .7, { p: Rt }], ['L1+.1', 'hum', 1.1], ['L2+1.6', 'hum', .7], ['L2+.4', 'hop', .4]],
+      ['I had a very good seat, once', 'canopy', 0, [.4, 'rustle', .8], [1.3, 'bird', .7, { p: Rt }], ['L1+.1', 'hum', .8], ['L2+1.6', 'hum', .7], ['L2+.4', 'hop', .4]],
       ['Then there was a net', 'canopy', 0, [.1, 'rustle', 1.1, { every: .4, n: 5, p: [-.7, .7] }], [.5, 'whoosh', .9], [2.4, 'hush', 1]],
       ['And then it was only the van', 'dusk', 0, [.1, 'humfar', 1], [1.5, 'putt', .6, { every: .95, n: 6, p: [0, .2] }], [3.4, 'humfar', .5]],
       ['The box had six holes', 'box', 0, [.6, 'heart', .7, { every: 1, n: 3 }], [1.4, 'shiver', .6], ['L1+.6', 'shine', .9, { p: .3 }]],
@@ -131,7 +131,7 @@
       ['Oh. It is the square', 'lab', [.4, .3, .4], [.2, 'press', 1, { every: 1.1, n: 2 }], ['L1', 'press', 1], ['L1+.35', 'presspour', 1, { p: .2 }], ['L1+2.6', 'rustle', .8, { p: [Rt, L] }], ['L2+.1', 'press', 1], ['L2+.6', 'pressnothing', 1], ['L2+1.7', 'press', .8, { r: .84 }], ['L2+2.2', 'pressnothing', .9, { r: .84 }]],
       ['Give it its own face', 'machines', [.4, .45], [.2, 'bulbs', 1], [1.9, 'scribble', .6, { p: Rt }], ['L1', 'firstwheels', 1], ['L1+1.6', 'spinning', .7], ['L1+2.9', 'almost', .6]],
       ['Before that, there was a box', 'box', [.3, .15], [.6, 'heart', .6, { every: 1.2, n: 4 }], [2, 'humfar', .5], ['L1+.8', 'hush', .8], ['L1+1.6', 'shine', 1]],
-      ['Oh. I had a very good', 'canopy', [.15, .08], [.2, 'hum', 1.1], [3.2, 'rustle', .6], ['L1+1', 'hum', .8], ['L1+3.4', 'bird', .6, { p: Rt }]],
+      ['Oh. I had a very good', 'canopy', [.15, .08], [.2, 'hum', .8], [3.2, 'rustle', .6], ['L1+1', 'hum', .8], ['L1+3.4', 'bird', .6, { p: Rt }]],
       ['She got small. It was the van', 'dark', [.1, .1, .1], [.2, 'hum', .7, { p: .2 }], [3, 'humfar', .8, { p: .3 }], ['L1+.4', 'press', .7], ['L1+1.3', 'pressnothing', .7], ['L2+.6', 'press', .5], ['L2+2', 'humfar', .4, { p: .3 }]],
       // something from outside: the first thing in here that keeps time
       ['playing a drum. It is orange', 'inside', [.3, .12], [.1, 'bongo', .8, { every: 1.55, p: .5 }], [.9, 'orange', .5, { p: .4 }], ['L1+.2', 'swing', .8], ['L1+1', 'bubble', .8, { p: -.6 }], ['L1+1.8', 'love', .6]],
@@ -140,7 +140,7 @@
     'monk-landed': [
       ['It snowed all night, on the inside', 'inside', .3, [.2, 'gust', .8], [1.2, 'prism', .5], [2.4, 'shine', .8]],
       ['It is nearly nine', 'lab', .1, [.2, 'firstwheels', .4, { p: Rt }], [2, 'almost', .3, { p: Rt }], ['L1+.2', 'patter', .8, { p: L }], ['L2+.3', 'gulp', .5], ['L3+.3', 'love', .8], ['L3+1.4', 'lampoff', .8, { p: Rt }]],
-      ['I can see everything', 'canopy', .04, [.2, 'hop', .8], [1, 'grass', .6, { every: 1.4, n: 4, p: [L, Rt], go }], [2.4, 'cheer', .4], ['L1+.1', 'hum', .8], ['L1+3', 'humsmall', .9]],
+      ['I can see everything', 'canopy', .04, [.2, 'hop', .8], [1, 'grass', .6, { every: 1.4, n: 4, p: [L, Rt], go }], [2.4, 'cheer', .4], ['L1+.1', 'hum', .7], ['L1+3', 'humsmall', .9]],
       ['And the next one?', 'day', .06, [.2, 'yawn', .8, { p: Rt }], ['L1+.2', 'sigh', .6, { p: Rt }], ['L2+.3', 'card', .4], ['L3+.2', 'breathout', 1]],
       ['flower winked', 'day', .2, [.5, 'flowertalk', 1, { p: .6 }], ['L1+.8', 'bloom', .4], ['L1+3', 'unwind', .5]],
       ['Snow doesn', 'day', 0, [.4, 'crunch', .9, { every: .55, n: 4 }], [2.8, 'shine', .8]],

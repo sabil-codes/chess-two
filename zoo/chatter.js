@@ -27,7 +27,7 @@
     slowe:   { on: 'warm', hz: 156, every: 7, len: .14, steps: [0, 3, 5, 3], lilt: 1, vol: .108, end: 0 },
     door:    { on: 'tom', hz: 139, every: 5, len: .08, steps: [0, 0, 3], lilt: 1, vol: .168, end: -3 },
     small:   { on: 'dew', hz: 494, every: 4, len: .05, steps: [0, 2, -3], lilt: 1, vol: .226, end: 2 },
-    mother:  { on: 'mum', hz: 196, every: 2, len: .3, steps: [0, -3], lilt: 0, vol: .15, end: -3 },                // somebody big. She hums
+    mother:  { on: 'mum', hz: 196, every: 2, len: .3, steps: [0, -3], lilt: 0, vol: .07, end: -3 },                // somebody big. She hums
     coat:    { on: 'reed', hz: 262, every: 3, len: .04, steps: [0, 0, 2, 0], lilt: 0, vol: .13, end: 2 },          // very tidy
     flower:  { on: 'box', hz: 440, every: 4, len: .06, steps: [0, 4, 7, 11], lilt: 2, vol: .093, end: 7 },
     vet:     { on: 'ep', hz: 175, every: 4, len: .07, steps: [-3, 0, 2, 5], lilt: 1, vol: .148, end: -3 },           // Dr. Moss
