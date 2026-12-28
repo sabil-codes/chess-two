@@ -14,7 +14,7 @@ function careful(c, seed){
   go(['tri', c.triage]); if (D.BANK[D.KIND[c.kind].bank].exam.look) go(['exam', 'look']); for (const g of (c.now || {}).good || []) go(['now', first(g)]);
   for (const w of ['ask', 'exam']) for (const k of keys(c, w)) if (!run.got.includes(w + ':' + k)) go([w, k]); const t = keys(c, 'test'); if (t.length) go(['test', t]);
   go(['ddx', [...new Set([c.dx, ...(c.miss || []), ...c.dxs.map(d => d.id)])].slice(0, 6)]); for (const k of run.got.slice()){ const f = D.see(run, k); if (f.pic || f.snd) go(['read', k, f.snd || f.pic]); }
-  return { run, log, go, end(){ go(['dx', c.dx]); if (c.sev) go(['sev', best(c.sev)]); go(['next', best(c.next)]); return D.grade(run); } };
+  return { run, log, go, end(){ go(['dx', c.dx]); if (c.sev) go(['sev', best(c.sev)]); go(['next', best(c.next)]); if (run.phase === 'follow') go(['follow', best(c.follow)]); return D.grade(run); } };
 }
 const BODY = D.CASES.filter(c => c.kind === 'body');
 

@@ -2,5 +2,5 @@
 'use strict';
 const D = require('./doc.js'); require('./doc-pics.js');
 for (const f of ['heart', 'lungs', 'belly', 'water', 'head', 'nerves', 'blood', 'glands', 'germs']) require('./doc-cases-' + f + '.js');
-require('./doc-names.js'); // other kinds of cases (zoo/mind-*.js) go before this line
+require('./doc-facts.js'); require('./doc-names.js'); // other kinds of cases (zoo/mind-*.js) go before this line
 module.exports = D;
