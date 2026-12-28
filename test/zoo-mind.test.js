@@ -68,7 +68,7 @@ test('the files are on the page and served, link nowhere but to their sources, a
 // ---------- the second pass ----------
 test('somebody new for every condition: whole, inside the limits, solvable, the same one for the same number', () => {
   assert.deepEqual(Object.keys(D.C).filter(k => !M.CONDS.includes(k)), []); const met = new Set(), said = new Set();
-  LOTS(140, id => { const c = M.make(id); assert.ok(c, id); assert.deepEqual(M.wrong(c), [], id); met.add(c.dx); said.add(JSON.stringify(c.ask)); const g = M.grade(perfect(id)); assert.equal(g.stars, 3, id + c.dx); assert.doesNotMatch(JSON.stringify(c), /\?[a-zA-Z]\w*\b"|\{\w+\}|undefined|NaN/, id); assert.ok(Z.BY_SP[c.who.sp]); assert.ok(!M.CASES.some(x => x.who.name === c.who.name), c.who.name); });
+  LOTS(140, id => { const c = M.make(id); assert.ok(c, id); assert.deepEqual(M.wrong(c), [], id); met.add(c.dx); said.add(JSON.stringify(c.ask)); const g = M.grade(perfect(id)); assert.equal(g.stars, 3, id + c.dx); assert.doesNotMatch(JSON.stringify(c), /\?[a-zA-Z]\w*\b"|\{\w+\}|undefined|NaN/, id); for (const q of Object.keys(c.ask)) assert.doesNotMatch(M.answerOf(c, q).t, /^[a-z]/, id + q); assert.ok(Z.BY_SP[c.who.sp]); assert.ok(!M.CASES.some(x => x.who.name === c.who.name), c.who.name); });
   assert.equal(met.size, M.CONDS.length); assert.ok(said.size > 690, 'they differ: ' + said.size); for (const k of M.CONDS) for (let i = 0; i < 25; i++) assert.ok(M.makeAs(k, i * 977 + 3), k); assert.deepEqual(copy(M.makeAs('mdd', 5)), copy(M.makeAs('mdd', 5)));
   for (const bad of ['g6n1', 'g0n1', 'g1n', 'g1n12345678', 'g1nx', '__proto__', 5, null, {}, ['g1n1']]) assert.equal(M.caseOf(bad), null); assert.match(M.deal(3, { fresh: {} }, 5), /^g3n\d+$/);
 });
@@ -88,7 +88,7 @@ test('weighing, the whole story and safety: the right note is among the choices 
   assert.ok(risky >= 4); const all = JSON.stringify([M.RISK, M.PLAN]); assert.doesNotMatch(all, /\b(pill|knife|rope|bridge|jump|gun|blade|overdose)/i); for (const c of M.CASES) if (/not to wake up|without me/i.test(M.answerOf(c, 'safe').t)) assert.ok(c.risk, c.id + ' is asked further');
 });
 test('some weeks later: every condition comes back twice, a poor plan comes back as one, and it is graded the same again', () => {
-  assert.deepEqual(Object.keys(D.C).flatMap(M.Back.wrong), []); const back = (c, o) => { const run = comes(c, o), g = M.Back.grade(run); assert.equal(g.stars, 3, c.id + o.b + JSON.stringify(g.parts)); assert.equal(g.score, 100); assert.deepEqual(M.Back.grade(M.Back.replay(c, o, copy(run.log))), g); for (const q of Object.keys(M.Back.TOPIC)) assert.doesNotMatch(M.Back.answer(run, q), /\{|undefined|\?[a-z]/, c.id + q); return run; };
+  assert.deepEqual(Object.keys(D.C).flatMap(M.Back.wrong), []); const back = (c, o) => { const run = comes(c, o), g = M.Back.grade(run); assert.equal(g.stars, 3, c.id + o.b + JSON.stringify(g.parts)); assert.equal(g.score, 100); assert.deepEqual(M.Back.grade(M.Back.replay(c, o, copy(run.log))), g); for (const q of Object.keys(M.Back.TOPIC)) assert.doesNotMatch(M.Back.answer(run, q), /^[a-z]|\{|undefined|\?[a-z]/, c.id + q); return run; };
   for (const c of [...M.CASES, ...M.CONDS.map(k => M.makeAs(k, 41))]){ back(c, { b: 2, p: 1, i: 0 }); back(c, { b: 3, p: 1, i: 0 }); c.next.of.forEach((x, i) => { if (x.ok < 1){ const run = back(c, { b: 2, p: x.ok, i }); assert.ok(M.Back.answer(run, 'done').includes(x.t), c.id); } }); }
   const c = M.BY.wilma, run = M.Back.start(c, { b: 2, p: 1 }); for (const m of [['ask', 'constructor'], ['how', 'better'], ['why', 0], ['now', 0], ['plan', [0]], ['ask'], null, ['ask', ['safe']]]) assert.equal(M.Back.move(run, m), false); for (const q of ['done', 'safe']) M.Back.move(run, ['ask', q]); assert.match(M.Back.answer(run, 'safe'), /page/); assert.ok(!M.Back.move(run, ['ask', 'done'])); assert.ok(!M.Back.move(run, ['how', 'constructor']));
 });
@@ -130,7 +130,7 @@ async function touch(p, c){
   }
   await after(p);
 }
-async function after(p){ for (let i = 0; p.U.page() === 'last'; i++){ assert.ok(i < 14); assert.doesNotMatch(p.text(), /undefined|NaN|\[object|\{n\}/); const m = p.U.aid(); if (Array.isArray(m[2]) || m[0] === 'plan') for (const k of m[0] === 'plan' ? m[1] : m[2]) await p.tap(e => e.dataset.part === k); if (Array.isArray(m[2])) await p.tap('This is our plan'); else if (m[0] === 'plan') await p.tap('Write the card'); else await p.tap(e => e.has('mind-way') && (typeof m[2] === 'string' ? e.dataset.id === m[2] : e.dataset.i === m[m.length - 1])); await p.tap('Go on'); } }
+async function after(p){ for (let i = 0; p.U.page() === 'last'; i++){ assert.ok(i < 14); assert.doesNotMatch(p.text(), /undefined|NaN|\[object|\{n\}/); const m = p.U.aid(); if (Array.isArray(m[2]) || m[0] === 'plan') for (const k of m[0] === 'plan' ? m[1] : m[2]) await p.tap(e => e.dataset.part === k); if (Array.isArray(m[2])) await p.tap('This is our plan'); else if (m[0] === 'plan') await p.tap('Write the card'); else await p.tap(e => e.has('mind-way') && (typeof m[2] === 'string' ? e.dataset.id === m[2] : e.dataset.i === m[m.length - 1])); await p.tap(e => e.tag === 'button' && e.textContent.trim() === 'Go on'); } }
 test('on the page: the list, a letter, the whole interview by touch, two visits later on, the card, and every shelf entry', async () => {
   const s = zoo(); s.mind.all = true;
   for (const c of M.CASES){

@@ -95,8 +95,8 @@
   function stage(c, label){ const cv = n('canvas', 'mind-cv'), a = actor(); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', label); return add(n('div', 'mind-stage'), cv, a && n('span', 'mind-badge', a.name + ' as ' + c.who.name)); }
   function build(e){
     const c = run.c, left = n('div', 'mind-left'), right = n('div', 'mind-right'), st = stage(c, c.who.name + ' in the armchair');
-    R = { clock: n('span', 'mind-clock'), trust: n('div', 'mind-trust'), bubble: n('div', 'mind-says'), seen: n('p', 'mind-seen'), reply: n('div', 'mind-say'), tabs: n('nav', 'mind-nav'), body: n('div', 'mind-body') }; R.bubble.setAttribute('role', 'status'); st.append(R.trust);
-    add(left, st, R.bubble, R.seen, R.reply); add(right, R.body); add(e, top(c.who.name, back, R.clock), add(n('div', 'mind-room'), left, right), R.tabs);
+    R = { room: n('div', 'mind-room'), clock: n('span', 'mind-clock'), trust: n('div', 'mind-trust'), bubble: n('div', 'mind-says'), seen: n('p', 'mind-seen'), reply: n('div', 'mind-say'), tabs: n('nav', 'mind-nav'), body: n('div', 'mind-body') }; R.bubble.setAttribute('role', 'status'); st.append(R.trust);
+    add(left, st, R.bubble, R.seen, R.reply); add(right, R.body); add(e, top(c.who.name, back, R.clock), add(R.room, left, right), R.tabs);
     for (const [id, icon, name] of TABS){ const x = n('button', ''); x.type = 'button'; x.dataset.tab = id; add(x, n('i', '', icon), n('span', '', name)); x.onclick = () => { tab = id; pickS = null; sure = false; sfx('tap'); draw(); }; R.tabs.append(x); }
     draw(); wake();
   }
@@ -104,7 +104,7 @@
   function draw(){
     if (page !== 'room') return; const over = run.t - M.CLOCK[run.c.level]; R.clock.textContent = '\u23F1 ' + run.t + ' min'; R.clock.classList.toggle('late', over > 0); R.clock.title = 'The next patient is due after ' + M.CLOCK[run.c.level] + ' minutes. Being late costs only a little.';
     R.trust.replaceChildren(n('span', '', 'Trust')); const bar = n('i', 'bar'), f = n('i', ''); f.style.width = run.trust * 10 + '%'; bar.append(f); R.trust.append(bar); R.trust.setAttribute('aria-label', 'Trust: ' + Math.round(run.trust) + ' of 10');
-    drawReply(); for (const x of R.tabs.children) x.setAttribute('aria-current', x.dataset.tab === tab ? 'page' : 'false'); R.body.replaceChildren(); R.body.scrollTop = 0; ({ ask: drawAsk, look: drawLook, test: drawTest, notes: drawNotes, board: drawBoard })[tab](R.body);
+    R.room.classList.toggle('work', tab !== 'ask' && tab !== 'look'); wake(); drawReply(); for (const x of R.tabs.children) x.setAttribute('aria-current', x.dataset.tab === tab ? 'page' : 'false'); R.body.replaceChildren(); R.body.scrollTop = 0; ({ ask: drawAsk, look: drawLook, test: drawTest, notes: drawNotes, board: drawBoard })[tab](R.body);
   }
   const redraw = () => { const y = R.body ? R.body.scrollTop : 0; draw(); if (R.body) R.body.scrollTop = y; };
   // what can be said to an answer, right under the words: only what makes sense now
@@ -138,6 +138,8 @@
   }
 
   // tests
+  // a note as it is shown to choose from: words in quotes, a test by what it found
+  const words = id => { if (!id.startsWith('test:')) return '\u201C' + run.byId[id].t + '\u201D'; const s = M.slip(run, id.slice(5)), off = s.rows.filter(r => r.f); return !s.rows.length ? run.byId[id].t : s.name + ': ' + (off.length ? off.map(r => r.n + ' ' + (r.f === 'H' ? 'high' : 'low')).join(', ') : 'all normal'); };
   const slip = s => { const c = n('div', 'mind-slip'); c.append(n('b', '', s.name)); if (s.text) c.append(n('p', '', s.text)); if (s.rows.length){ const t = n('table', ''); for (const r of s.rows){ const tr = n('tr', r.f ? 'off' : ''); add(tr, n('td', '', r.n), n('td', '', r.v.toFixed(r.d || 0) + ' ' + r.u), n('td', '', r.f === 'H' ? 'high' : r.f === 'L' ? 'low' : 'normal')); t.append(tr); } c.append(t); } return c; };
   function drawTest(p){
     const T = M.tests(), done = run.notes.filter(x => x.id.startsWith('test:')); for (const x of done.slice().reverse()) p.append(slip(M.slip(run, x.id.slice(5)))); add(p, n('p', 'muted', 'Order what could change your mind. To examine the body, go to Ask, and there to \u201CAsk or look\u201D.'));
@@ -189,7 +191,7 @@
     if (ph === 'spec' || ph === 'next'){ add(m, small(c, 88, 'hopeful'), n('p', 'lead', (ph === 'spec' ? name : '') + c[ph].q)); return choose(m, mixed(c[ph].of.map((o, i) => Object.assign({ id: i }, o)), ph), i => go([ph, i])); }
     if (ph === 'weigh' || ph === 'form'){
       const W = ph === 'weigh', keys = W ? M.rivals(c) : Object.keys(M.FORM), k = keys.find(x => !Object.prototype.hasOwnProperty.call(W ? run.w : run.f, x)), o = M.choices(run, ph, k), at = keys.indexOf(k); add(m, small(c, 72, 'curious'), n('p', 'muted', (at + 1) + ' of ' + keys.length), n('p', 'lead', W ? (at || c.spec ? '' : name) + 'What speaks against ' + D.C[k].n.replace(/^No disorder: /, '').replace(/^[A-Z][a-z]/, t => t.toLowerCase()) + '?' : M.FORM[k][0]), W ? null : n('p', 'muted', M.FORM[k][1]));
-      const none = o.none ? 1 : 0, l = o.of.map(id => ({ id, t: '\u201C' + run.byId[id].t + '\u201D', ok: o.right.includes(id) ? 1 : 0, why: W && o.right.includes(id) ? c.why[k] : '' })); l.push({ id: 'none', t: 'I have not heard anything about that', ok: none, why: none ? W ? c.why[k] : 'So it is. ' + big(M.Q[(c.form[k].find(q => !q.includes(':')) || 'story')].n.toLowerCase()) + ' would have told you.' : '' }); return choose(m, l, id => go([ph, k, id]), 'id');
+      const none = o.none ? 1 : 0, l = o.of.map(id => ({ id, t: words(id), ok: o.right.includes(id) ? 1 : 0, why: W && o.right.includes(id) ? c.why[k] : '' })); l.push({ id: 'none', t: 'I have not heard anything about that', ok: none, why: none ? W ? c.why[k] : 'So it is. ' + big(M.Q[(c.form[k].find(q => !q.includes(':')) || 'story')].n.toLowerCase()) + ' would have told you.' : '' }); return choose(m, l, id => go([ph, k, id]), 'id');
     }
     const i = run.risk.length, s = M.RISK[i]; add(m, small(c, 72, 'relieved'), n('p', 'muted', (i + 1) + ' of ' + M.RISK.length), n('p', 'lead', named(s.q)));
     if (s.plan){ several(m, mixed(Object.keys(M.PLAN).map(id => ({ id, t: M.PLAN[id][0], ok: M.PLAN[id][1] })), 'plan'), l => go(['risk', i, l]), 'This is our plan'); return m.append(n('p', 'muted', 'In real life, in the US: call or text 988, at any hour. In danger right now: the emergency services.')); }
