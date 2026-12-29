@@ -122,6 +122,29 @@ for (const [to, visit, w, h] of JOURNEYS) test(`a journey to ${to} on a screen o
   U.close(); b.step(3); assert.equal(U.active(), false); await b.settle(); assert.deepEqual(b.bad, []);
 });
 
+// the mountain from the first page to the last: all twelve parts played with a finger, the three films, the bill, the ledger, something left to eat, and an
+// evening in the zoo's own forest with whoever comes down. On three screens, a third of the way on each and the rest skipped to
+for (const [w, h, from, to] of [[390, 844, 0, 4], [844, 390, 4, 8], [1280, 800, 8, 12]]) test(`the mountain, pages ${from + 1} to ${to}, on a screen of ${w} by ${h}`, async () => {
+  const s = Z.upgrade(JSON.parse(JSON.stringify(OLD['4.21 well played'].state))), t0 = new Date(2026, 11, 29, 21, 30).getTime(), Y = Z.Wild; if (s.first) s.first.on = false; s.last = t0; s.wild.n = from; Y.upgrade(s); s.animals.forEach(a => Object.assign(a, { last: t0 })); const had = JSON.stringify(s.animals.map(a => [a.id, a.name, a.stage])), hearts = s.hearts;
+  const b = browser(s, t0, { w, h, act: true }); await b.settle(); b.step(3); await b.settle(); for (let i = 0; i < 80 && b.win.ZooScenes.active(); i++){ b.win.ZooScenes.skip(); b.step(2, 50); await b.settle(); }
+  const U = b.win.ZooWild, C = U.hand, films = [], make = b.win.ZooWildFilms.make, Sc = b.win.ZooScenes; b.win.ZooWildFilms.make = (id, o) => { films.push(id); return make(id, o); }; b.win.ZooGame.close(); U.open(); b.step(2); assert.ok(U.active()); assert.equal(U.run().step, 'place');
+  const said = new Set(), names = new Set(), steps = new Set(); let down = false, i = 0; for (; i < 60000 && s.wild.n < to; i++){
+    if (Sc.active()){ b.step(12, 50); if (i % 2 === 0) Sc.skip(); await b.settle(); continue; }
+    const r = U.run(); assert.ok(r, 'still up there'); steps.add(r.step + (r.part.aid ? '' : '-')); const q = C.talk(), sh = C.sheet();
+    if (q){ said.add(q.words); if (q.name) names.add(q.name); if (i % 5 === 0){ if (q.ask) q.ask[0][1](); else U.onward(); } }
+    else if (sh){ if (r.step === 'play' && C.bill){ for (const x of [0, 3, 5, 9]) C.bill.flip(x); C.bill.stamp(); C.bill = null; } else C.place({}); }
+    else { const p = r.part, a = U.aid(); if (a){ const [x, y] = [a[0] / r.k, a[1] / r.k]; if (!down) p.down(x, y, 'touch'); else if (p.move) p.move(x, y, 'mouse'); if (a[2] !== undefined){ if (a[2] === true) down = true; else { down = false; if (p.up) p.up(x, y, 'touch'); } } else { down = false; if (p.up) p.up(x, y, 'touch'); } } else if (down){ down = false; if (r.part.up) r.part.up(0, 0, 'touch'); } }
+    b.step(1, 33); if (i % 3 === 0) await b.settle();
+  }
+  assert.equal(s.wild.n, to, 'got as far as ' + s.wild.n); assert.ok(said.size > 30, 'they talk'); assert.ok(names.has('Na Tasadit')); assert.deepEqual(films, from === 0 ? [] : from === 4 ? ['zone'] : ['izem']);
+  for (let j = 0; j < 4000 && (C.talk() || Sc.active() || !C.sheet()); j++){ if (Sc.active()){ b.step(12, 50); Sc.skip(); await b.settle(); continue; } if (C.talk() && j % 5 === 0){ if (C.talk().ask) C.talk().ask[0][1](); else U.onward(); } b.step(1, 33); if (j % 3 === 0) await b.settle(); }
+  assert.ok(/You wrote it down/.test(C.sheet().innerHTML)); if (to === 12) assert.deepEqual(films, ['izem', 'other']); assert.equal(Y.over(s), to === 12);
+  C.place({ stay: true }); b.step(6, 50); U.ledger(); assert.ok(/The other side/.test(C.sheet().innerHTML)); U.ledger('kin'); b.step(20, 50); U.ledger('pages', from); b.step(2); C.place({ stay: true }); b.step(4, 50); const who = U.run().part.peek().beasts[0]; assert.ok(who); assert.ok(U.run().part.visit(who.kind)); b.step(2); for (let j = 0; j < 40 && C.talk() && !C.talk().ask; j++){ U.onward(); b.step(1, 33); } assert.ok(C.talk().ask, 'something can be left'); C.talk().ask[0][1](); await b.settle(); b.step(4); await b.settle(); assert.equal(s.wild.near[who.kind], 1);
+  U.close(); b.step(3); assert.equal(U.active(), false); assert.equal(JSON.stringify(s.animals.map(a => [a.id, a.name, a.stage])), had); assert.equal(s.hearts, hearts, 'no price and no wage');
+  for (const k of Y.K.KINDS) if (Y.met(s, k.id)) s.wild.near[k.id] = 5; const l = [], G = b.win.ZooGame; assert.ok(Y.down(s, 21, 1).length || from === 0); G.go('forest'); b.step(6, 50); U.things(l, b.win.document.createElement('canvas').getContext('2d'), 'forest', 1); assert.ok(l.length >= 1); l.forEach(x => x.f()); for (const x of ['wild-quill', 'wild-ledger', 'wild-bill', 'wild-lantern']) for (const f of [0, 1]) assert.ok(b.win.ZooBuildArt.thing(x, { f }).w > 4, x); for (const x of ['wild-oak', 'wild-bird', 'wild-pot']) assert.ok(b.win.ZooThings.picture(x).width > 8, x);
+  await b.settle(); assert.deepEqual(b.bad, []);
+});
+
 // the inventor's whole story, pressed through on the page: every visit, one answer after another, the seven films of the leg, his page and the fennec's card
 test('the inventor: every visit from the first knock on, his films to the end, the leg on and off, and his page in between', async () => {
   const s = Z.upgrade(JSON.parse(JSON.stringify(OLD['4.21 well played'].state))), t0 = new Date(2026, 11, 29, 12).getTime(), I = Z.Inventor; if (s.first) s.first.on = false; s.last = t0; const had = s.animals.map(a => a.id + a.name), hearts = s.hearts;
