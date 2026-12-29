@@ -78,6 +78,7 @@
     if (w.stache){ B.disc(g, w.hair, -3, y + 5, 4, 1.4); B.disc(g, dark(w.hair, 0.1), 4, y + 5, 4, 1.4); }
     if (o.talk) { B.box(g, '#7a2c34', -2, y + 6, 5, 3); B.box(g, '#e88a7c', -1, y + 8, 3, 1); } else { B.box(g, '#8a4438', -2, y + 7, 5, 1); B.box(g, '#8a4438', -3, y + 6, 1, 1); B.box(g, '#8a4438', 3, y + 6, 1, 1); }
     // what is on the head
+    if (w.hat) w.hat(g, y); // wild: a helmet (zoo/wild-art.js)
     const cap = (r, top) => { for (let j = 0; j < top; j++){ const q = r * Math.sqrt(1 - (j / (top + 1)) ** 2); B.box(g, j > top - 3 ? hl : h, -q, y - 5 - j, q * 2 + 1, 1); B.box(g, hd, q * 0.45, y - 5 - j, q * 0.55, 1); } };
     if (w.head === 'short' || w.head === 'curls' || w.head === 'plaits' || w.head === 'bun'){ const top = 9; for (let j = 0; j < top; j++){ const q = 13 * Math.sqrt(1 - (j / (top + 1)) ** 2); B.box(g, j > 5 ? light(hair, 0.16) : hair, -q, y - 5 - j, q * 2 + 1, 1); } B.box(g, hair, -13, y - 5, 3, 6); B.box(g, dark(hair, 0.2), 11, y - 5, 3, 6); B.poly(g, hair, [[-12, y - 5], [4, y - 5], [-6, y - 1]]); if (w.head === 'curls') for (const a of [-9, -4, 1, 6, 10]) B.disc(g, a > 4 ? dark(hair, 0.18) : hair, a, y - 7 - (a % 3), 4); }
     if (w.head === 'cap'){ B.box(g, w.hair, -13, y - 3, 3, 5); B.box(g, w.hair, 11, y - 3, 3, 5); cap(14, 9); B.box(g, w.trim, -13, y - 6, 27, 2); B.disc(g, dark(h, 0.4), 0, y - 4, 11, 1.6); B.box(g, w.trim, -1, y - 11, 3, 3); }

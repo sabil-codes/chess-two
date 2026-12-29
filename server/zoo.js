@@ -106,6 +106,7 @@ const FILES = {
   'mini.css': 'text/css; charset=utf-8',
   'hall.js': JS, 'hall-art.js': JS, 'hall-ui.js': JS, 'hall.css': 'text/css; charset=utf-8', // the mess hall
   'trains.js': JS, 'trains-words.js': JS, 'trains-art.js': JS, 'trains-land.js': JS, 'trains-play.js': JS, 'trains-ui.js': JS, 'trains-sounds.js': JS, 'trains-music.js': JS, 'trains.css': 'text/css; charset=utf-8', // train journeys
+  'wild.js': JS, 'wild-kinds.js': JS, 'wild-beasts.js': JS, 'wild-things.js': JS, 'wild-words.js': JS, 'wild-art.js': JS, 'wild-land.js': JS, 'wild-play.js': JS, 'wild-films.js': JS, 'wild-ui.js': JS, 'wild-sounds.js': JS, 'wild-music.js': JS, 'wild.css': 'text/css; charset=utf-8', // the mountain
   'words-art.js': JS, // pixel pictures for them
   'words.js': JS, // the Puzzles shelf and the word games
   'words-play.js': JS,
