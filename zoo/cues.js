@@ -338,6 +338,34 @@
       ['The tea poured itself', 'dusk', 0, [.3, 'pour', .9], [1.9, 'drip', .6, { every: .6, n: 2 }], [2.8, 'cupdown', .5], [3.6, 'yum', .5, { p: L }]],
       ['one behind his ear', 'dusk', 0, [.8, 'snore', .6, { every: 2.8 }], [1.5, 'dove', .4, { p: Rt }], ['L1+.7', 'legstep', .5, { p: .2 }], ['L1+1.6', 'cloth', .4], ['L1+2.4', 'heart', .4]],
     ],
+    // ---------- the mountain (wild-films.js) ----------
+    // The war is heard from where a child stands: boots, a crackling loudspeaker, a far thud. Nothing is loud, and after the last planes there is no music.
+    'wild-zone': [
+      ['The soldiers gave us until noon', 'wild-day', 0, [.5, 'boots', .7, { every: 1.35, n: 4, p: Rt }], [1.6, 'loudspeaker', .6, { p: Rt }], [3.4, 'hush', .5]],
+      ['She took it anyway', 'fire', 0, [.8, 'board', .5, { p: .2 }], [2.2, 'cloth', .6], [3.1, 'sigh', .5, { p: L }]],
+      ['anywhere to come back to', 'wild-burnt', 0, [.4, 'softstep', .8, { every: .55, n: 14, p: [L, .3], go }], [1.8, 'burning', .6, { p: -.2 }], [4, 'gust', .4]],
+      ['in rows, behind wire', 'wild-camp', 0, [.6, 'creakwire', .8], [2.2, 'gust', .7, { p: L }], [4.4, 'creakwire', .6, { p: Rt }]],
+      ['they dropped fire on the forest', 'wild-day', 0, [.1, 'farplanes', 1, { p: [L, Rt] }], [3, 'farboom', .8, { p: L }], [3.9, 'farboom', 1], [4.9, 'farboom', .7, { p: Rt }], [3.4, '*music', .15, { s: 1.5 }]],
+      ['Fire does not ask who you are', 'wild-burnt', 0, [.3, 'burning', .9, { every: 2.4, n: 3 }], [.5, '*music', .001, { s: .5 }]],
+      ['They could not put wire round that', 'wild-camp', 0, [.8, 'eaglecall', .9, { p: Rt }], [1.2, '*music', 1, { s: 2.5 }], [3.6, 'eaglecall', .5, { p: L }]],
+    ],
+    'wild-izem': [
+      ['The lion\u2019s rock.', 'wild-night', 0, [.5, 'gust', .5], [1.4, 'lantern', .7]],
+      ['down by the road, looking at them', 'dusk', 0, [.1, 'oldbus', .9, { p: L }], [1.9, 'steam', .4, { p: L }], [3, 'hush', .6, { p: Rt }], [4.6, 'laugh', .15, { p: L }]],
+      ['Nobody has seen a lion since', 'wild-burnt', 0, [.4, 'farboom', .7, { p: L }], [1.3, 'burning', .8], [3.4, 'farboom', .4, { p: Rt }]],
+      ['in the end they burned the house', 'dark', 0, [.3, 'bookleaf', .6], [1.3, 'burning', .8, { every: 2.2, n: 2 }]],
+      ['The plates heard him', 'home', 0, [.1, 'plates', 1, { every: 3.4 }], [2, 'gasp', .4]],
+      ['^Izem.', 'wild-night', 0, [.2, '*music', .1, { s: .4 }], [.5, 'izem', 1]],
+      ['as if it had been waiting for somebody to ask', 'wild-night', 0, [.4, 'izemfar', 1, { p: [L, Rt] }], [2.6, '*music', 1, { s: 3 }], [3, 'shine', .8], [5, 'cricket', .5, { every: 1.8, n: 4 }]],
+    ],
+    'wild-other': [
+      ['I danced until my shoes gave up', 'fair', 0, [.2, 'youyous', .9, { p: L }], [.4, 'handclaps', .8, { every: 1.3, n: 5 }], [2.2, 'youyous', .7, { p: Rt }], [3.6, 'cheer', .7]],
+      ['It took me sixty years', 'fire', 0, [.3, 'bookleaf', .8], [.9, 'pen', .8, { every: .7, n: 6, p: L }]],
+      ['Tonight he feeds a village', 'fire', 0, [.4, 'pour', .7], [1.2, 'laugh', .6, { p: L }], [2.2, 'glasses', .7, { p: Rt }], ['L1+.3', 'yum', .6, { p: L }], ['L1+1.4', 'munch', .6, { p: Rt }]],
+      ['There is one page left', 'home', 0, [.3, 'bookleaf', .9], [2, 'hush', .5]],
+      ['where the wire was?', 'dusk', 0, [.4, 'grass', .6, { every: .5, n: 6 }], [2.4, 'tsiit', .5, { p: Rt }]],
+      ['It means freedom', 'wild-day', 0, [.3, 'shine', .8], [1.4, 'peepstep', .6, { every: .34, n: 12, p: [L, 0], go }], [3, 'eaglecall', .5, { p: Rt }], [4.6, 'youyous', .5, { p: L }]],
+    ],
   };
   // ---------- finding the entry of a shot ----------
   const ALL = C.ALL = Object.entries(TABLE).flatMap(([film, l]) => l.map(([says, bed, odd, ...cues]) => ({ film, says, bed, odd, cues: cues.map(([when, fx, vol = 1, o = {}]) => { const m = /^L(\d+)(?:\+([\d.]+))?$/.exec(when); return { line: m ? +m[1] : -1, at: m ? +(m[2] || 0) : when, fx, vol, o, many: o.n || (o.every ? Infinity : 1) }; }) })));

@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'zoo'), require = createRequire(import.meta.url);
-export const TUNES = ['music.js', 'music-places.js', 'music-minis.js', 'music-holidays.js', 'music-algeria.js', 'music-chapters.js', 'places-music.js', 'monkey-music.js', 'inventor-music.js', 'words-music.js', 'trains-music.js'], RATE = 22050;
+export const TUNES = ['music.js', 'music-places.js', 'music-minis.js', 'music-holidays.js', 'music-algeria.js', 'music-chapters.js', 'places-music.js', 'monkey-music.js', 'inventor-music.js', 'words-music.js', 'trains-music.js', 'wild-music.js'], RATE = 22050;
 
 export function load(){
   const root = { ZooTones: require(join(DIR, 'tones.js')), ZooSounds: require(join(DIR, 'sounds.js')) };

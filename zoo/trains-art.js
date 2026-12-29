@@ -76,7 +76,7 @@
     if (w.old){ B.box(g, sh, -9, y + 1, 1, 2); B.box(g, sh, 9, y + 1, 1, 2); } if (w.glasses) for (const x of [-7, 2]){ B.box(g, '#4a3a4a', x, y - 3, 6, 1); B.box(g, '#4a3a4a', x, y + 2, 6, 1); B.box(g, '#4a3a4a', x, y - 3, 1, 6); B.box(g, '#4a3a4a', x + 5, y - 3, 1, 6); }
     if (w.beard){ const b = w.hair || '#ece6e0'; for (const [x, z, r] of [[-7, 7, 4], [7, 7, 4], [0, 10, w.beard === 2 ? 4 : 6], [-4, 9, 5], [4, 9, 5]]) B.disc(g, x > 2 ? dark(b, 0.12) : b, x, y + z, r, r * 0.8); }
     if (w.stache){ B.disc(g, w.hair, -3, y + 5, 4, 1.4); B.disc(g, dark(w.hair, 0.1), 4, y + 5, 4, 1.4); }
-    if (o.talk) { B.box(g, '#7a2c34', -2, y + 6, 5, 3); B.box(g, '#e88a7c', -1, y + 8, 3, 1); } else { B.box(g, '#8a4438', -2, y + 7, 5, 1); B.box(g, '#8a4438', -3, y + 6, 1, 1); B.box(g, '#8a4438', 3, y + 6, 1, 1); }
+    if (o.talk) { B.box(g, '#7a2c34', -2, y + 6, 5, 3); B.box(g, '#e88a7c', -1, y + 8, 3, 1); } else if (o.grave) B.box(g, '#8a4438', -2, y + 7, 5, 1); else { B.box(g, '#8a4438', -2, y + 7, 5, 1); B.box(g, '#8a4438', -3, y + 6, 1, 1); B.box(g, '#8a4438', 3, y + 6, 1, 1); }
     // what is on the head
     if (w.hat) w.hat(g, y); // wild: a helmet (zoo/wild-art.js)
     const cap = (r, top) => { for (let j = 0; j < top; j++){ const q = r * Math.sqrt(1 - (j / (top + 1)) ** 2); B.box(g, j > top - 3 ? hl : h, -q, y - 5 - j, q * 2 + 1, 1); B.box(g, hd, q * 0.45, y - 5 - j, q * 0.55, 1); } };
@@ -98,8 +98,8 @@
     glass(g){ B.box(g, '#f2a83c', -2, -20, 5, 5); B.box(g, '#fff0c8', -2, -22, 5, 2); B.box(g, '#ffffff', -2, -22, 1, 7); },
   };
   A.person = function (g, who, x, y, o = {}){
-    const w = LOOK[who]; if (!w) return; const t = o.t || 0, blink = !o.shut && (t + (who.length * 1.7)) % 3.7 < 0.13, talk = o.talk && Math.floor(t * 7) % 2 === 0, key = ['p', who, o.arm || '', o.hold || '', blink, talk, !!o.sit, !!o.shut].join(), s = w.small ? 1 : 0;
-    const c = A.sprite(key, 76, 84, 36, 80, q => { if (s){ q.save(); q.translate(0, 9); } body(q, w, o); if (s){ q.restore(); B.box(q, 'rgba(0,0,0,0)', 0, 0, 0, 0); } q.save(); if (s) q.translate(0, 9); if (o.hold && EXTRA[o.hold]) { EXTRA[o.hold](q); } head(q, w, { blink, talk, shut: o.shut }); q.restore(); if (s) q.clearRect(-36, 0, 76, 4); });
+    const w = LOOK[who]; if (!w) return; const t = o.t || 0, blink = !o.shut && (t + (who.length * 1.7)) % 3.7 < 0.13, talk = o.talk && Math.floor(t * 7) % 2 === 0, key = ['p', who, o.arm || '', o.hold || '', blink, talk, !!o.sit, !!o.shut, !!o.grave].join(), s = w.small ? 1 : 0;
+    const c = A.sprite(key, 76, 84, 36, 80, q => { if (s){ q.save(); q.translate(0, 9); } body(q, w, o); if (s){ q.restore(); B.box(q, 'rgba(0,0,0,0)', 0, 0, 0, 0); } q.save(); if (s) q.translate(0, 9); if (o.hold && EXTRA[o.hold]) { EXTRA[o.hold](q); } head(q, w, { blink, talk, shut: o.shut, grave: o.grave }); q.restore(); if (s) q.clearRect(-36, 0, 76, 4); });
     const up = o.sit ? 0 : !o.still && Math.sin(t * 2.2 + who.length) > 0.4 ? 1 : 0; if (!o.noshade) A.shade(g, x, y, 14); A.lay(g, c, x, y + up * 0, o.flip); };
   A.shade = (g, x, y, r) => { g.save(); g.globalAlpha = 0.18; B.disc(g, '#2a1838', x, y, r, Math.max(1, r * 0.2)); g.restore(); };
 

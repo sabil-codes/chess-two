@@ -58,6 +58,7 @@
   };
   const h = (a, b, c) => { let x = Math.imul(a * 73 + b * 151 + c * 31 + 7, 0x9E3779B1); x ^= x >>> 15; x = Math.imul(x, 0x85EBCA6B); x ^= x >>> 13; return (x >>> 0) / 4294967296; }, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   { const more = typeof module === 'object' && module.exports ? require('./trains-sounds.js') : (typeof self !== 'undefined' ? self : globalThis).ZooTrainSounds; if (more) Object.assign(BEDS, more.beds(air)); } // trains
+  { const more = typeof module === 'object' && module.exports ? require('./wild-sounds.js') : (typeof self !== 'undefined' ? self : globalThis).ZooWildSounds; if (more) Object.assign(BEDS, more.beds(air)); } // wild
   B.NAMES = Object.keys(BEDS); B.has = k => own(BEDS, k); B.make = name => T.wash(BEDS[name].wash, B.NAMES.indexOf(name) + 1);
   B.when = function (name, i, k){ const [, every, , wide = 0, steady] = BEDS[name].now[i], s = B.NAMES.indexOf(name) + 1; return { t: steady ? (k + .5) * every : (k + .12 + .76 * h(s, i, k)) * every, pan: wide * (h(s, i + 50, k) * 2 - 1) }; };
   // ---------- rooms ----------

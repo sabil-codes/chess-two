@@ -65,6 +65,8 @@
     alpaca: { lo: 230, hi: 400, size: 1.1, tilt: 1, says: 'a questioning hmmm?', hello: [[0, .46, [0, 0, 1, 4], 'mum', 1, { soft: .05 }]], happy: [[0, .2, [1, 3], 'mu', .9], [.26, .2, [2, 4], 'mu', .95], [.52, .32, [5, 4, 2], 'mum', 1]], need: [[0, .8, [2, 2, 1, -1, -3], 'umum', 1, { soft: .07, wob: [.35, 6] }]] },
   };
 
+  // wild: the twelve of the mountain (zoo/wild-sounds.js), as wild-wolf and so on. Not enumerable: whoever lists the zoo's own kinds here does not get them
+  { const more = typeof module === 'object' && module.exports ? require('./wild-sounds.js') : (typeof self !== 'undefined' ? self : globalThis).ZooWildSounds; if (more) for (const [k, v] of Object.entries(more.voices)) Object.defineProperty(SOUND, 'wild-' + k, { value: v }); }
   const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
   const dice = seed => { let a = hash(seed); return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   // a value along a list of points, x from 0 to 1, with soft corners

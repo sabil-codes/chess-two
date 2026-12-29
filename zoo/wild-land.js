@@ -1,6 +1,6 @@
 // The mountain itself: the Djurdjura with its snow, cedars, cork oaks, the Company's wire, the general in his clearing, the Lion's Rock. One place in four
 // lights, WIDE dots across; y 0 is the line the feet stand on. The layers are painted once and slide past each other. window.ZooWildLand:
-//   L.place(light) -> {wide, spots, ready(), back(g, cam, W, H, floor, t, n, calm), front(...), top(...), free()}   light: day, late, dusk, night; n: parts done
+//   L.place(light) -> {wide, spots, ready(), back(g, cam, W, H, floor, t, n, calm, bare), front(...), top(...), free()}   light: day, late, dusk, night; n: parts done
 //   L.SPOT where everybody stands; L.oak(g, x, y, k), L.cedar(g, x, y, k, s): trees, also for the games; L.PAL the colours
 (function (root){
   'use strict';
@@ -38,24 +38,25 @@
   const ground = (g, c, li) => { const f = c.floor; B.box(g, f, 0, -14, WIDE + 40, DOWN + 14); const hi = light(f, 0.16), lo = dark(f, 0.13); for (let i = 0; i < 560; i++){ const y = -12 + sc(i, 71) ** 1.4 * DOWN; B.box(g, i % 2 ? hi : lo, sc(i, 73) * WIDE, y, 3 + sc(i, 72) * (6 + y * 0.1), y > 60 ? 2 : 1); } const p = mix(f, li === 'night' ? '#6a6a80' : '#e8d4a8', 0.45); for (let x = 0; x < WIDE + 40; x++){ const y = 12 + 5 * rough(x / 60, 4), h = 20 + 4 * rough(x / 40, 6); B.box(g, p, x, y, 1, h); if (x % 3 === 0) B.box(g, light(p, 0.2), x, y + 2 + sc(x, 3) * h * 0.7, 2, 1); if (x % 5 === 0) B.box(g, dark(p, 0.16), x, y + h - 1, 3, 1); }
     for (let i = 0; i < 130; i++){ const x = sc(i, 81) * WIDE, y = i % 2 ? -11 + sc(i, 82) * 20 : 40 + sc(i, 82) * 220, q = ['#f7c84a', '#ffffff', '#e2708a', '#b08ad8'][i % 4]; B.line(g, dark(c.leaf, 0.1), x, y, x, y - 5, 1); if (i % 3 === 0) B.box(g, li === 'night' ? mix(q, f, 0.5) : q, x - 1, y - 7, 3, 3); } };
 
-  let made = null;
+  const made = new Map();
   L.place = function (li = 'day'){
-    if (made && made.light === li) return made; if (made) made.free(); const c = PAL[li], sky = []; c.sky.forEach((s, i) => { if (i) for (let k = 0; k < 3; k++) sky.push(mix(c.sky[i - 1], s, k / 3)); }); sky.push(c.sky[4]);
+    if (made.has(li)) return made.get(li); const c = PAL[li], sky = []; c.sky.forEach((s, i) => { if (i) for (let k = 0; k < 3; k++) sky.push(mix(c.sky[i - 1], s, k / 3)); }); sky.push(c.sky[4]);
     let cv = []; const todo = LAYERS.map(([k, f]) => () => { const s = canvas(WIDE + 40, UP + DOWN), g = s.getContext('2d'); g.translate(0, UP); f(g, c, li); return { k, s }; }); todo.push(() => { const s = canvas(WIDE + 40, UP + DOWN), g = s.getContext('2d'); g.translate(0, UP); ground(g, c, li); return { k: 1, s }; });
-    const P = made = { light: li, wide: WIDE, pal: c, dark: li === 'night', ready(){ if (cv.length < todo.length) cv.push(todo[cv.length]()); return cv.length < todo.length; } };
+    const P = { light: li, wide: WIDE, pal: c, dark: li === 'night', ready(){ if (cv.length < todo.length) cv.push(todo[cv.length]()); return cv.length < todo.length; } };
     // how much of the wire still stands: it goes from the left, a post for every part, and with the eleventh all of it
     P.posts = n => n >= 11 ? [] : [0, 1, 2, 3, 4, 5, 6].map(i => 420 + i * 44).slice(R(n * 0.45));
-    P.back = (g, cam, W, H, floor, t, n, calm) => { while (P.ready()); B.bands(g, sky, Math.min(0, floor - UP), floor - 60, 0, W); B.box(g, sky[sky.length - 1], 0, floor - 62, W, 62); if (floor > UP) B.box(g, c.sky[0], 0, 0, W, floor - UP);
+    P.back = (g, cam, W, H, floor, t, n, calm, bare) => { while (P.ready()); B.bands(g, sky, Math.min(0, floor - UP), floor - 60, 0, W); B.box(g, sky[sky.length - 1], 0, floor - 62, W, 62); if (floor > UP) B.box(g, c.sky[0], 0, 0, W, floor - UP);
       if (li === 'night' || li === 'dusk') for (let i = 0; i < (li === 'night' ? 70 : 22); i++) if (calm || Math.sin(t * 0.7 + i * 1.7) > -0.75) B.box(g, i % 5 ? '#fff6e0' : '#cfe0ff', (sc(i, 91) * WIDE - cam * 0.05 + WIDE) % WIDE, sc(i, 92) * Math.max(40, floor - 210), i % 9 ? 1 : 2, i % 9 ? 1 : 2);
       const mx = W * 0.74 - cam * 0.06, my = Math.max(70, floor - 280); if (li === 'night'){ B.glow(g, '#cfd8ff', mx, my, 32, 0.08, 3); B.disc(g, '#fff6dc', mx, my, 12); for (const [x, y, r] of [[-4, -3, 3], [5, 3, 3], [-2, 6, 2]]) B.disc(g, '#e6dcc4', mx + x, my + y, r, r * 0.8); } else if (li === 'late'){ B.glow(g, '#ffe6a8', mx, floor - 190, 44, 0.14, 3); B.disc(g, '#fff0b8', mx, floor - 190, 15); }
       cv.forEach((l, i) => { g.drawImage(l.s, R(-cam * l.k), floor - UP); if (i === 0 && li !== 'night') for (let j = 0; j < 3; j++) A.thing(g, 'gull', (60 + j * 90 + (calm ? 0 : t * (6 + j))) % (W + 80) - 40, floor - 244 - j * 16, t + j, { rate: 2.4 }); if (i === 2 && li === 'night' && n >= 10) B.glow(g, '#ffd890', R(286 - cam * l.k), floor - 178, 14, 0.12, 3); });
+      if (bare) return; // a film: only the land
       g.save(); g.translate(R(-cam), floor); const S = L.SPOT; V.thing(g, 'spring', S.spring, -2); if (!calm) for (let i = 0; i < 6; i++){ const u = (t * 1.1 + i / 6) % 1; B.box(g, '#d9f4f8', S.spring + 2 + Math.sin(i * 9) * 2, -20 + u * 14, 1, 2); }
       if (n < 11) V.thing(g, 'sign', S.sign, -8); else for (const x of [S.sign - 28, S.sign + 29]){ B.box(g, '#6a4a34', x, -12, 4, 6); B.box(g, '#d9b48a', x, -13, 4, 1); }
       const posts = P.posts(n); for (let i = 0; i + 1 < posts.length; i++) for (const y of [-38, -25, -12]) V.wire(g, posts[i], y - 6, posts[i + 1], y - 6, { sag: 4 + (i * 3 + y) % 3, gap: 11, c: li === 'night' ? '#8a8aa8' : '#6a6478' }); for (const x of posts) V.thing(g, 'post', x, -6); if (n >= 11) for (let i = 0; i < 7; i++){ B.disc(g, dark(c.floor, 0.4), 420 + i * 44, -5, 4, 2); B.line(g, '#5f9450', 420 + i * 44, -6, 421 + i * 44, -13, 1); B.disc(g, '#86b862', 419 + i * 44, -13, 3, 2); B.disc(g, '#86b862', 423 + i * 44, -15, 3, 2); } // a bean in every hole
       V.thing(g, 'plinth', S.general, -6); if (n < 12) V.thing(g, 'general', S.general, -44, t); g.restore(); };
     P.front = (g, cam, W, H, floor, t, n, calm) => { g.save(); g.translate(R(-cam), floor); const S = L.SPOT; V.thing(g, 'seat', S.seat - 4, 0); if (li !== 'day' || n >= 12) TL.fire(g, S.fire, 0, calm ? 0 : t); if (n >= 12){ TL.fire(g, S.general - 70, 6, calm ? 0 : t); V.thing(g, 'pot', S.general - 70, 2); A.smoke(g, S.general - 70, -40, t, 4); } g.restore(); };
     P.top = (g, cam, W, H, floor, t, n, calm) => { if (li === 'night'){ g.globalAlpha = 0.17; B.box(g, '#1a2258', 0, 0, W, H); g.globalAlpha = 1; for (let i = 0; i < 14; i++){ const a = t * 0.5 + i * 2.1, on = calm ? 0.6 : Math.sin(t * 1.6 + i * 1.9); if (on > 0.2) B.box(g, '#e8ff9a', ((sc(i, 1) * WIDE + Math.sin(a) * 26 - cam) % WIDE + WIDE) % WIDE, floor - 8 - sc(i, 2) * 80 + Math.cos(a * 1.3) * 10, 2, 2); } } };
-    P.free = () => { cv = []; if (made === P) made = null; }; return P;
+    P.free = () => { cv = []; made.delete(li); }; made.set(li, P); while (made.size > 2) made.get(made.keys().next().value).free(); return P;
   };
   root.ZooWildLand = L;
 })(typeof self !== 'undefined' ? self : this);
