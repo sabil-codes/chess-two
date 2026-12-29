@@ -10,7 +10,7 @@
   // the tune of where the keeper is: everything that hands the sound back to the place calls this
   const LY = window.ZooLayers; // layers: what keeps drawing quick (zoo/layers.js)
   const PP = window.ZooPlacesPage; // the other places, seasons, weather, holidays (zoo/places-page.js)
-  const placeTune = (where = view) => M.play(PP.tune(where));
+  const placeTune = (where = view) => { if (!(window.ZooHall && ZooHall.active())) M.play(PP.tune(where)); }; // hall: it has a tune of its own
   const me = { x: 7.5 * T, y: 8.5 * T, dir: 'down', path: [], moving: false, after: null, step: 0, on: undefined }; // on: the clothes in a photo; undefined: what the keeper wears now
   const pets = new Map(); // id -> where the animal is on screen (the page's own; the server does not know)
   let LVW = null; // living: made further down
@@ -71,11 +71,12 @@
     if (window.ZooFirst) ZooFirst.sync(); // first day: what to do now, and which buttons there are
     if (window.ZooThingsUI) window.ZooThingsUI.sync(); // things: what the keeper wears
     if (window.ZooDocUI) ZooDocUI.sync(); // doctor
+    if (window.ZooHall) ZooHall.sync(); // hall
     if (open) refreshPanel();
   }
   // cutscenes for what just happened, one after another, then tell the server they were seen
   async function events(){
-    if (!S || away || !S.events.length || Sc.active() || open === 'home') return;
+    if (!S || away || !S.events.length || Sc.active() || open === 'home' || window.ZooHall && ZooHall.active()) return; // hall: they wait until supper is over
     const list = S.events.slice();
     for (const e of list){
       if (window.ZooPlaceSounds) ZooPlaceSounds.event(e);
@@ -167,7 +168,7 @@
   // ---------- the frame ----------
   function frame(now){
     const gone = now - last, dt = Math.min(0.05, gone / 1000); last = now;
-    if (ready && !Sc.active() && !(window.ZooMini && ZooMini.active()) && !(window.ZooPuzzles && ZooPuzzles.active()) && !(MK && ZooMonkStage.active()) && !(window.ZooMindUI && ZooMindUI.active())){ update(dt, now / 1000); if (!(window.ZooPhoto && ZooPhoto.active())){ draw(now / 1000); if (LY.pace(gone)) resize(); } }
+    if (ready && !Sc.active() && !(window.ZooHall && ZooHall.active()) && !(window.ZooMini && ZooMini.active()) && !(window.ZooPuzzles && ZooPuzzles.active()) && !(MK && ZooMonkStage.active()) && !(window.ZooMindUI && ZooMindUI.active())){ update(dt, now / 1000); if (!(window.ZooPhoto && ZooPhoto.active())){ draw(now / 1000); if (LY.pace(gone)) resize(); } }
     else if (ready && !Sc.active() && window.ZooPlaceSounds) ZooPlaceSounds.frame(now / 1000, null); // a game or a puzzle is open
     if (!document.hidden) next = requestAnimationFrame(frame);
   }
@@ -236,6 +237,7 @@
     const lowG = g; g = LY.night(lowG, dark); // from here to the lights, everything is painted in the colours of the hour
     if (view !== 'house') PP.draw(g, view, t, things); else BH.stand(g, t, things, { x: X0 / 2, y: Y0 / 2, s: 2 }, low.width, low.height, LVW && LVW.nudge); // house
     for (const a of S.animals){ const p = pets.get(a.id); if (p && p.where === view && !(me.held === a.id && me.pose && !shot)) things.push({ y: LVW ? LVW.depth(p) : p.y, f: () => drawPet(a, p, t) }); }
+    if (window.ZooHall) ZooHall.things(things, g, view, t); // hall
     if (window.ZooGifts) ZooGifts.things(things, g, view, t, !shot && !away);
     things.push({ y: me.y, f: () => drawKeeper(t) });
     if (window.ZooStory) window.ZooStory.things(things, g, view, t);
@@ -325,6 +327,7 @@
     if (hit){ const p = pets.get(hit.id); p.wait = 2.5; if (LVW) LVW.poke(hit.id); M.sfx('tap'); VO.tap(hit); /* voices */ walkTo(p.x + (me.x < p.x ? -12 : 12), p.y, () => { me.dir = me.x < p.x ? 'right' : 'left'; showPet(hit.id); }); return; }
     if (PP.tapGate(wx, wy)) return;
     if (window.ZooGifts && !away && ZooGifts.tap(wx, wy, view)) return;
+    if (window.ZooHall && !away && ZooHall.tap(wx, wy, view)) return; // hall
     if (window.ZooWorldLife && view !== 'house' && ZooWorldLife.tap(wx, wy, view)) return; // world: what answers a tap
     if (view === 'yard'){
       const D = A.YARD.door, tx = Math.floor(wx / T), ty = Math.floor(wy / T);
@@ -535,11 +538,14 @@
   window.ZooSettings.attach({ sheet: (h, n) => sheet(h, n), PANELS, placeTune: () => { if (!Sc.active() && ready) placeTune(); }, isOpen: () => open }); // polish
   // the minigames (zoo/mini.js): the Games button, and Games on an animal's card
   if (window.ZooMini) ZooMini.init({ state: () => S, act, busy: () => busy, now: () => serverNow(), close: closePanel, toast, resume: () => placeTune() });
+  // hall: the mess hall. send: an answer without the cutscenes, which wait until she leaves
+  if (window.ZooHall) ZooHall.init({ state: () => S, away: () => !!away, busy: () => busy, view: () => view, now: () => serverNow(), close: closePanel, toast, walkTo, resume: () => placeTune(), events: () => events().catch(() => {}),
+    send: async a => { if (busy || away) return null; busy = true; try { const j = await api('/api/zoo/act', a); take(j); if (!j.ok){ toast(j.error); return null; } return j; } catch (e) { toast(e.message); return null; } finally { busy = false; } } });
   if (window.ZooPuzzles) ZooPuzzles.init({ state: () => S, act, busy: () => busy, now: () => serverNow(), close: closePanel, toast, resume: () => placeTune() }); // puzzles
   if (window.ZooStory) window.ZooStory.attach({ state: () => S, keeper: () => keeper, view: () => view, act, toast, sheet: (h, n) => sheet(h, n), closePanel, scene, placeTune, pic, walkTo, go, deco: () => { go('house'); startDeco(); }, pet: id => showPet(id), PANELS });
   // gifts, visits and photos (zoo/gifts.js, visit.js, photo.js)
   const tools = { state: () => S, away: () => !!away, view: () => view, me, pets, api, take, events, sheet, close: closePanel, toast, esc, pic, still, lookAt, go, now: () => serverNow(),
-    walk: (x, y, f) => walkTo(x, y, f), quiet: () => !busy && !Sc.active() && !(window.ZooDocUI && ZooDocUI.active()) && !(window.ZooMindUI && ZooMindUI.active()) && !(MK && (ZooMonkStage.active() || MK.busy())) && !(window.ZooMini && ZooMini.active()) && !(window.ZooPuzzles && ZooPuzzles.active()), moods: MOODS, map: () => PANELS.map(), leave: () => PP.placeBtn() || go(view === 'house' ? 'yard' : 'house') };
+    walk: (x, y, f) => walkTo(x, y, f), quiet: () => !busy && !Sc.active() && !(window.ZooHall && ZooHall.active()) && !(window.ZooDocUI && ZooDocUI.active()) && !(window.ZooMindUI && ZooMindUI.active()) && !(MK && (ZooMonkStage.active() || MK.busy())) && !(window.ZooMini && ZooMini.active()) && !(window.ZooPuzzles && ZooPuzzles.active()), moods: MOODS, map: () => PANELS.map(), leave: () => PP.placeBtn() || go(view === 'house' ? 'yard' : 'house') };
   for (const x of [window.ZooGifts, window.ZooVisit, window.ZooPhoto]) if (x) x.init(tools);
   // first day: being shown round, and how to play (zoo/first.js, first-how.js)
   if (window.ZooHow) ZooHow.init({ state: () => S, act, busy: () => busy });

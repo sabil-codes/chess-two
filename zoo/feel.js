@@ -63,6 +63,7 @@
       // ----- what has just happened
       const hug = fade(last.hug, 25 * MIN, 78); put(n === 'shy' ? 'touched' : n === 'clingy' ? 'joyful' : 'love', hug, 'you just had a cuddle', { talk: 'loved' });
       put(n === 'sleepy' ? 'happy' : age === 0 ? 'giggle' : 'excited', fade(last.play, 25 * MIN, 74), 'you just played', { talk: 'excited' }); if (since(last.play) < 50 * MIN && a.rest < 45) put('tired', 40, 'it played until it could not');
+      if (s.hall && s.hall.at && (a.born || 0) <= s.hall.at) put(n === 'shy' || n === 'greedy' ? 'touched' : 'joyful', fade(s.hall.at, 40 * MIN, 64), 'everybody had supper together', { talk: 'glad' });
       if (last.food && since(last.fed) < 25 * MIN){ const likes = likesOf(a).has(last.food); put(likes ? n === 'greedy' ? 'touched' : 'joyful' : 'disgusted', likes ? fade(last.fed, 25 * MIN, 70) : fade(last.fed, 5 * MIN, 48), likes ? 'lunch was its favourite' : 'that was not its favourite, and it is trying to be polite'); }
       put('relieved', fade(last.well, 4 * HOUR, 68), 'it feels well again'); put('touched', fade(last.wish, HOUR, 70), 'you granted its wish');
       if (T.gap >= 12 * HOUR) put(n === 'shy' ? 'touched' : 'joyful', fade(T.back, 40 * MIN, 76), 'you are back', { talk: 'glad' });
