@@ -27,6 +27,7 @@
 //      and the zoo from day to day (tools/zoo/check-days.mjs): the morning, a talk, the story page and the fire, which only warns
 //      and the zoo's listening room (tools/zoo/check-mind.mjs): one visit from the letter to the card, which only warns
 //      and the zoo's train journeys (tools/zoo/check-trains.mjs): four of them, there and back, which only warns
+//      and the zoo's mountain (tools/zoo/check-wild.mjs): its first four parts, which only warns
 //   4. any test files in engine/ (engine/*.test.js) pass under node --test
 // Exit code 0 = all good, 1 = something failed (details printed).
 
@@ -1139,6 +1140,7 @@ if (!failed) {
         await zooTime('zoo inventor', 6, async () => (await import('./zoo/check-inventor.mjs')).inventorCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo Algeria', 4, async () => (await import('./zoo/check-algeria.mjs')).algeriaCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo trains', 8, async () => (await import('./zoo/check-trains.mjs')).trainsCheck({ chrome, cdp, told: zooTold }));
+        await zooTime('zoo mountain', 8, async () => (await import('./zoo/check-wild.mjs')).wildCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo sound', 4, async () => (await import('./zoo/check-sound.mjs')).soundCheck({ chrome, cdp, told: zooTold }));
       } }
     finally { chrome.proc.kill(); setTimeout(() => rmSync(chrome.prof, { recursive: true, force: true }), 500); }

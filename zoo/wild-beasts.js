@@ -15,7 +15,7 @@
   // ---------- behind the body: quills, crests ----------
   W.back = function (g, R, genes, C, st, turned){
     const { b, h } = R, id = genes.wild;
-    if (id === 'porcupine'){ const n = [8, 9, 11][st], L = [15, 22, 28][st]; if (turned) for (let i = 0; i < n; i++){ const u = i / (n - 1), a = -PI * (0.62 + 0.36 * u); quill(g, b.x + b.rx * (0.5 - u * 1.3), b.y - b.ry * (0.55 - u * 0.4), a, L * (0.8 + (i % 3) * 0.14), 2); }
+    if (id === 'porcupine'){ const n = [8, 9, 11][st], L = [15, 22, 28][st]; if (turned) for (let i = 0; i < n; i++){ const u = i / (n - 1), a = -PI * (0.62 + 0.36 * u); quill(g, b.x + b.rx * (0.5 - u * 1.3), b.y - b.ry * (0.55 - u * 0.4), a, L * ([1.12, 1.12, 0.84][st] + (i % 3) * 0.18), [1.9, 2, 2.3][st]); }
       else for (let i = 0; i < n; i++){ const u = i / (n - 1) * 2 - 1, a = -PI / 2 + u * 1.75; quill(g, b.x + u * b.rx * 0.7, b.y - b.ry * (0.5 - Math.abs(u) * 0.55), a, L * (0.95 + (i % 2) * 0.16), [1.9, 1.9, 2.2][st]); } }
     if ((id === 'hyena' || id === 'boar') && turned && st){ const n = 9, L = (id === 'hyena' ? [0, 7, 9] : [0, 5, 7])[st]; for (let i = 0; i < n; i++){ const u = i / (n - 1), x = b.x + b.rx * (0.85 - u * 1.5), y = b.y - b.ry * (0.62 + 0.4 * Math.sin(u * PI)); H.fill(g, H.poly([[x - 2.2, y + 4], [x - 1.8 - L * 0.4, y - L, 1], [x + 2.2, y + 4]], true), C.dark, { x, y, r: L }, { lw: 0.8 }); } }
   };

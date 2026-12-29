@@ -282,7 +282,7 @@
     [['tasadit', "Listen. No, listen. That is the sound of nobody owning anything."], ['n', "It is mostly crickets."]],
     [['tasadit', "Tiziri wants to know why we lost so often before we won. I told her: count again. We are still here, and so is the language."]],
     [['tasadit', "The hyena came by. We had a very good silence together."]],
-    [['tasadit', "When I was small they made us stand in school and say: our ancestors the Gauls. In Kabylia! I had an ancestor, and he had a goat, and neither of them was a Gaul."]],
+    [['tasadit', "A man with a helmet once asked my grandfather for proof that the land was his. My grandfather showed him his hands."]],
     [['tasadit', "You look tired. The mountain does not need you today. Lie down on it."]],
   ];
   W.TIZIRI = ["I'm nine. When I'm ten I am going to read the whole ledger, both sides.", "I counted the holes where the posts were. A hundred and four. I put a bean in each one.", "The stag let me touch his nose. It is a serious nose."];
