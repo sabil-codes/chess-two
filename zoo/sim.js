@@ -19,6 +19,7 @@
   const Mind = typeof module === 'object' && module.exports ? require('./mind-all.js') : self.ZooMind || null; // mind: the listening room (zoo/mind.js). A page without that file simply has no such room
   const Hall = typeof module === 'object' && module.exports ? require('./hall.js') : self.ZooHallRules || null; // hall: the mess hall, one pot for everybody (zoo/hall.js)
   const Trains = typeof module === 'object' && module.exports ? require('./trains.js') : self.ZooTrainRules || null; // trains: journeys to other places (zoo/trains.js)
+  const Wild = typeof module === 'object' && module.exports ? require('./wild.js') : self.ZooWildRules || null; // wild: the mountain and who lives on it (zoo/wild.js)
   const TK = typeof module === 'object' && module.exports ? require('./talk.js') : self.ZooTalkRules; // talk: feelings, memories, what they say
   const DY = typeof module === 'object' && module.exports ? require('./days.js') : self.ZooDays_; // days: what happens from day to day (zoo/days.js)
   const SH = typeof module === 'object' && module.exports ? require('./share.js') : self.ZooShare_; // share: the exchange and the neighbours' shelf (zoo/share.js)
@@ -165,6 +166,7 @@
     { id: 'kitchen', name: 'Little kitchen', price: 0, w: 2, h: 1 }, { id: 'vetdesk', name: 'Vet corner', price: 0, w: 2, h: 1 }, // things: everyone gets one of each; a tap opens it
     ...HB.DECOR, // house
     ...(Trains ? Trains.DECOR : []), // trains: brought home, never sold
+    ...(Wild ? Wild.DECOR : []), // wild: from the mountain
     { id: 'goldframe', name: 'Golden frame', price: 0, keep: 1, w: 1, h: 1, wall: 1, pic: 1, set: 'walls', tint: 'honey' }, // days: only a best friend gives one
     // the inventor's (zoo/inventor.js): given, never sold
     { id: 'nicehours', name: 'Clock of nice hours', price: 0, keep: 1, w: 1, h: 1, wall: 1, set: 'walls', tint: 'butter', cozy: 1 },
@@ -348,6 +350,7 @@
     if (Mind) Mind.upgrade(s); // mind
     if (Hall) Hall.upgrade(s); // hall
     if (Trains) Trains.upgrade(s); // trains
+    if (Wild) Wild.upgrade(s); // wild
     talk.upgrade(s); // talk: memories
     days.upgrade(s); // days
     share.upgrade(s); // share
@@ -906,6 +909,7 @@
       cure(z, x, stars){ x.sick = false; x.health = clamp(x.health + 25 + stars * 5, 0, 100); x.joy = clamp(x.joy + 6, 0, 100); care(z, x, 'medicine', 4 + stars * 2, 0); } });
     if (a.type.startsWith('hall-') && Hall) return Hall.act(s, a, at, { fail, okay, count, care, likesOf, dayOf }); // hall: the mess hall
     if (a.type.startsWith('trains-') && Trains) return Trains.act(s, a, at, { fail, okay, count, thing }); // trains: journeys to other places
+    if (a.type.startsWith('wild-') && Wild) return Wild.act(s, a, at, { fail, okay, count, thing, day: dayOf(at) }); // wild: the mountain
     if (a.type === 'mind' && Mind) return Mind.act(s, a, at, { fail, okay, count }); // mind: the listening room
     if (a.type.startsWith('desk-')) return together(s, a, at, opts); // gifts and photos: see their block below
     if (a.type.startsWith('things-')) return Things.act(s, a, at, { animal, care, count, fail, okay, clamp, isInt, likesOf, natureOf, fed: liv.fed }); // things
@@ -1054,6 +1058,7 @@
         if (Mind) Mind.skip(s, dt); // mind
         if (Hall) Hall.skip(s, dt); // hall
         if (Trains) Trains.skip(s, dt); // trains
+        if (Wild) Wild.skip(s, dt); // wild
         liv.shift(s, dt); // living
         Things.back(s, dt); // things
         days.back(s, dt, at); // days
@@ -1207,6 +1212,7 @@
   SAVE_FIELDS.mind = 'own'; // mind
   SAVE_FIELDS.hall = 'own'; // hall
   SAVE_FIELDS.trains = 'own'; // trains
+  SAVE_FIELDS.wild = 'own'; // wild
   SAVE_FIELDS.days = 'own'; for (const k of ['fond', 'near', 'saying', 'calls', 'fd']) PET_FIELDS[k] = 'own'; // days
   SAVE_FIELDS.share = 'own'; // share
   SAVE_FIELDS.monkey = 'own'; // monkey: nobody else's business
@@ -1315,5 +1321,5 @@
     MINI, miniPays, PLAY, playOf, PUZ, puzLeft, puzPay, Things, waiting, untouched,
     PEOPLE, SPOTS, DRIFTS, VISITORS, FAMILIES, ZOHRA, REPLIES, letterText, huntView, tourView,
     days, share, PL, LV, living: liv, HB, TK, talk, FE, feels,
-    GIFT, PHOTO, SAVE_FIELDS, PET_FIELDS, cleanText, thing, canGive, spare, visitView, snap, photoState, World, Tale, Doc, Mind, Hall, Inventor, Trains };
+    GIFT, PHOTO, SAVE_FIELDS, PET_FIELDS, cleanText, thing, canGive, spare, visitView, snap, photoState, World, Tale, Doc, Mind, Hall, Inventor, Trains, Wild };
 });

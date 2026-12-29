@@ -21,7 +21,7 @@
   H.tone = tone;
   H.palette = function (g, wilt){
     const t = c => tone(c, wilt), hoof = [toward(g.dark[0], 22, 0.75), cl(g.dark[1], 12, 32), 36];
-    return { fur: t(g.fur), belly: t(g.belly), dark: t(g.dark), fur2: g.fur2 ? t(g.fur2) : null, pink: t([350, 72, 82]), rose: t([345, 72, 72]), gill: t([338, 82, 68]), beak: t([34, 95, 60]), white: t([40, 34, 95]), ivory: t([42, 62, 86]),
+    return { fur: t(g.fur), belly: t(g.belly), dark: t(g.dark), fur2: g.fur2 ? t(g.fur2) : null, pink: t([350, 72, 82]), rose: t([345, 72, 72]), gill: t([338, 82, 68]), beak: t(g.beak || [34, 95, 60]), white: t([40, 34, 95]), ivory: t([42, 62, 86]),
       hoof: t(hoof), leaf: t([112, 48, 50]), slate: t([215, 24, 52]), bill: t([g.dark[0], cl(g.dark[1], 14, 40), 48]), nose: t([g.dark[0], cl(g.dark[1] * 0.7, 12, 40), cl(g.dark[2], 20, 26)]), patch: t([g.dark[0], g.dark[1], Math.max(24, g.dark[2])]), ink: wilt ? '#5b4a58' : '#33232f' };
   };
 

@@ -138,6 +138,7 @@
   }
 
   const TRAINS = typeof module === 'object' && module.exports ? require('./trains.js') : (typeof self !== 'undefined' ? self : this).ZooTrainRules; // trains: what comes home from a journey
+  const WILD = typeof module === 'object' && module.exports ? require('./wild.js') : (typeof self !== 'undefined' ? self : this).ZooWildRules; // wild: what comes down from the mountain
   // ---------- outdoor things ----------
   // w, h: tiles it covers. flat: walked over. wet: swimmers may get in. tall: rows the picture reaches above its foot.
   // light: glows after dark. fest: sold during that holiday only (what you own stays yours). gift: earned, never sold.
@@ -192,6 +193,7 @@
     { id: 'rainorgan', name: 'Rain organ', price: 0, w: 2, h: 1, tall: 1, gift: 1 },
     { id: 'jasmine', name: 'Jasmine on a ladder', price: 0, w: 1, h: 1, tall: 2, gift: 1 },
     ...(TRAINS ? TRAINS.OUTDOOR : []),
+    ...(WILD ? WILD.OUTDOOR : []),
   ];
   const BY_OUT = Object.fromEntries(OUTDOOR.map(d => [d.id, d]));
   const MAX_OUT = 150;

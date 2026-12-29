@@ -20,6 +20,7 @@
   const BODY = { bird: 'bird', wader: 'bird', low: 'low', whale: 'whale', squat: 'frog' };
   // a hybrid is built like the parent whose body it has
   function classOf(g){
+    if (g.wild && H.wild) return H.wild.CLASS[g.wild]; // the wild ones of the mountain (zoo/wild-beasts.js)
     if (BODY[g.body]) return BODY[g.body];
     if (g.body === 'round' && g.tail === 'flipper') return 'seal';
     if (g.sp !== 'hybrid') return CLASS[g.sp] || 'teddy';
@@ -84,8 +85,8 @@
     // room for tall ears, horns and hats: the whole animal is drawn a little smaller, its feet where they were
     const up = { huge: 1.3, long: 1.75, spear: 1.35, bat: 0.95, point: 0.72, tufts: 0.35, perk: 0.8, casque: 0.55, big: 0.12, fluffy: 0.1, leaf: 0.3 }[genes.ears] || 0.05;
     const hat = genes.wear && genes.wear.head ? { party: 1.0, tophat: 0.95, gold: 0.72, straw: 0.7, cap: 0.8, bow: 0.4, bluebow: 0.4, flowers: 0.35 }[genes.wear.head] || 0 : 0;
-    const ex = Math.max(up, { horn: [0.62, 0.8, 1.1][st], horns: 0.62, quills: 0.42, mane: st === 2 ? 0.5 : 0.25, mohawk: 0.4 }[genes.extra] || 0, hat, genes.eyes === 'bulge' ? 0.35 : 0, st === 1 ? 0.45 : 0.12);
-    R.up = ex; const topY = R.h.y - R.h.ry * (1 + ex) - 2; R.k = Math.min(1, (D.GROUND + 3) / (D.GROUND + 3 - topY + 0.01) * ((D.GROUND + 3 - 1) / (D.GROUND + 3))); if (topY >= 1) R.k = 1; R.dx = 0;
+    let ex = Math.max(up, { horn: [0.62, 0.8, 1.1][st], horns: 0.62, quills: 0.42, mane: st === 2 ? 0.5 : 0.25, mohawk: 0.4 }[genes.extra] || 0, hat, genes.eyes === 'bulge' ? 0.35 : 0, st === 1 ? 0.45 : 0.12);
+    if (genes.wild && H.wild) ex = Math.max(ex, H.wild.up(genes, st)); R.up = ex; const topY = R.h.y - R.h.ry * (1 + ex) - 2; R.k = Math.min(1, (D.GROUND + 3) / (D.GROUND + 3 - topY + 0.01) * ((D.GROUND + 3 - 1) / (D.GROUND + 3))); if (topY >= 1) R.k = 1; R.dx = 0;
     // and sideways, for wide ears, wings and tails: the whole of it stays in the square
     const w = Math.max(R.h.rx * ({ big: 1.9, gills: 1.55, fluffy: 1.42, huge: 1.36, leaf: 1.8, flop: 1.3 }[genes.ears] || 1.08), genes.extra === 'mane' ? R.h.rx * (st === 2 ? 1.62 : 1.3) : 0), W = genes.extra === 'batwings' ? R.b.rx * 0.55 + [21, 27, 31][st] : 0, tk = [0.72, 0.78, 1][st];
     const T = plan === 'whale' ? R.b.rx + 15 : plan === 'seal' ? R.b.rx + 12 : plan === 'frog' ? 0 : R.b.rx * (plan === 'quad' || plan === 'low' ? 0.86 : 0.72) + ({ curl: 21, long: genes.ears === 'gills' ? 32 : 26, feather: 14, ringed: 26, bushy: 26, tabby: 23, fluff: 28, puff: 9, tuft: 17, plume: 25, prop: 28, thin: 18, paddle: 31, spiral: 24, stub: 6 }[genes.tail] || 2) * tk;
@@ -123,6 +124,7 @@
         case 'none': if (genes.extra === 'shell') spots(g, [[X(-0.6), Y(-0.55), 1.1], [X(0.1), Y(-0.8), 1.2], [X(0.6), Y(-0.6), 0.8]], C.fur.shade, rx * 0.09); if (genes.tail === 'flipper') P(X(0), Y(0.6), rx * 0.66, ry * 0.5, C.belly); if (genes.body === 'whale') H.glow(g, X(0), Y(0.9), rx * 0.9, ry * 0.6, C.belly.c, 0.9, 0.4); break;
         case 'spots': case 'stars': case 'hearts': case 'stripes': pattern(g, genes.mark, x, y - ry * 0.5, rx * 0.9, ry * 0.4, C, 0.7); break;
       }
+      if (genes.wild && H.wild) H.wild.face(g, h, genes, C, st);
       if (genes.morph === 'starry') night(g, x, y, rx, ry, 9);
       if (genes.morph === 'golden') sheen(g, x, y, rx, ry);
       if (genes.build === 'glossy' && st === 2) shine(g, x, y, rx, ry);
@@ -160,6 +162,7 @@
         case 'speckle': spots(g, [[x - rx * 0.6, y - ry * 0.2, 1.2], [x - rx * 0.34, y - ry * 0.54, 0.8], [x - rx * 0.1, y - ry * 0.26, 1], [x - rx * 0.82, y - ry * 0.02, 0.7], [x - rx * 0.42, y - ry * 0.06, 0.6], [x + rx * 0.1, y - ry * 0.7, 0.8]], C.dark.lit, 1.7); break;
         case 'spots': case 'stars': case 'hearts': case 'stripes': pattern(g, genes.mark, x, y - (turned ? ry * 0.15 : 0), rx * 0.95, ry * 0.8, C); break;
       }
+      if (genes.wild && H.wild) H.wild.coat(g, b, genes, C, st, turned);
       if (genes.morph === 'starry') night(g, x, y, rx, ry, 11);
       if (genes.morph === 'golden') sheen(g, x, y, rx, ry);
       if (genes.build === 'glossy' && st === 2) shine(g, x, y, rx, ry);
@@ -249,6 +252,7 @@
       if (m.tail){ g.save(); g.translate(tx, ty); g.rotate(m.tail * (/curl|plume|fluff|ringed|bushy|tabby/.test(genes.tail) ? 0.6 : 1)); g.translate(-tx, -ty); }
       if (plan !== 'whale' && plan !== 'seal' && !(plan === 'frog')) tail(g, genes.tail, tx, /tuft/.test(genes.tail) && !turned ? ty - 8 : genes.tail === 'prop' && !turned ? 82 : genes.tail === 'puff' && !turned ? 82 : genes.tail === 'stub' && !turned ? 80 : ty, k, C, st, walk ? swing * 1.6 : 0, genes);
       if (m.tail) g.restore();
+      if (genes.wild && H.wild) H.wild.back(g, R, genes, C, st, turned);
       if (ex === 'batwings') wings(g, b, C, st, turned, walk ? swing : arms0 === 'up' ? 1.1 : /hug|cover|cheeks|belly|droop/.test(arms0) ? -1.1 : 0);
       if (ex === 'quills' && !turned){ H.fill(g, H.blob(b.x, b.y - 1, b.rx * 1.2, b.ry * 1.06, { spikes: [{ a: PI * 0.85, b: PI * 2.15, n: 13, amp: 0.2, even: 1, lean: 1 }] }), C.dark, { x: b.x, y: b.y, r: b.rx * 1.3 }); }
       if (ex === 'shell' && !turned && plan !== 'whale') H.ball(g, b.x, b.y, b.rx * 1.35, b.ry * 1.1, C.dark);
@@ -413,8 +417,10 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
       if (ex === 'mohawk') for (let i = 0; i < 6; i++){ const u = i / 5; H.fill(g, H.poly([[x - rx * (0.34 - u * 0.62) - 2.2, y - ry * (0.88 + Math.sin(u * PI) * 0.06)], [x - rx * (0.42 - u * 0.62), y - ry * (1.28 + (st === 1 && i % 2 ? 0.2 : 0))], [x - rx * (0.3 - u * 0.62) + 2.2, y - ry * 0.86]], true), C.dark, { x: x - rx * (0.34 - u * 0.6), y: y - ry * 1.1, r: 5 }, { line: false }); }
       if (ex === 'nubs') for (const s of [-1, 1]) if (st === 2){ for (const [c, w] of [[C.dark.line, 3.4], [C.dark.hi, 2.1]]) line(g, c, w, q => { const X = x + s * rx * 0.32, Y = y - ry * 0.86; q.moveTo(X, Y); q.quadraticCurveTo(X + s * 2, Y - ry * 0.35, X + s * rx * 0.3, Y - ry * 0.52); q.moveTo(X + s * 1.6, Y - ry * 0.26); q.lineTo(X + s * 0.6, Y - ry * 0.52); }); } else H.ball(g, x + s * rx * 0.3, y - ry * 0.93, rx * 0.085, ry * (st ? 0.2 : 0.12), C.dark);
       if (ex === 'horn'){ const L = ry * [0.62, 0.8, 1.12][st], X = x + rx * 0.3, Y = y - ry * 0.84, tx = X + L * 0.44, ty = Y - L, w = rx * 0.125, q = H.poly([[X - w, Y + 1.5], [tx, ty], [X + w, Y + 2.6]]); H.fill(g, q, C.ivory, { x: X, y: Y - L * 0.3, r: L * 0.6 }); H.inside(g, q, () => { for (let i = 0; i < 6; i++) line(g, C.ivory.shade, 0.85, z => { const u = i / 6; z.moveTo(mix(X - w * 1.3, tx, u), mix(Y + 1, ty, u)); z.lineTo(mix(X + w * 1.3, tx, u), mix(Y - 1.6, ty, u)); }); }); }
+      if (genes.wild && H.wild) H.wild.top(g, h, genes, C, st);
       if (same) keepUnder(same, g, R); }
       const F = H.face(g, h, genes, C, st, mood, { blink: o.blink });
+      if (genes.wild && H.wild) H.wild.last(g, h, genes, C, st);
       if (plan === 'teddy' && ex !== 'batwings' && /cheeks|cover|chin/.test(arms0)) for (const s of arms0 === 'chin' ? [1] : [-1, 1]){ const L = R.limb, w = R.arm[0], at = arms0 === 'cheeks' ? [0.8, 0.6] : arms0 === 'cover' ? [0.2, 0.7] : [0.34, 0.94]; H.ball(g, h.x + s * h.rx * at[0], h.y + h.ry * at[1], w * 0.62, w * 0.56, L); } // paws over the face
       if (root.ZooHDWear && genes.wear) root.ZooHDWear.head(g, genes, R, C, F, st);
       if (genes.morph && !o.wilt) sparkle(genes.morph, (o.frame || 0) % 2);
