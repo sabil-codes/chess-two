@@ -467,7 +467,8 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
   // the pixel sprite's frames: 0 standing, 1 breathing, 2 blinking, 3 stepping, 4 asleep, 5 sitting
   D.sprite = (genes, stage, frame = 0, wilt = false, px = 256, mood) => { const k = genes.morph && frame === 1 ? 1 : 0; return D.canvas(genes, stage, 0, { px, wilt, mood, blink: frame === 2, breath: frame === 1, pose: frame === 4 ? 'curl' : 'front', frame: k }); };
   // paints a kept picture without blurring it, whatever the context is set to, and in the colours of the night if it is a night one (zoo/layers.js)
-  D.put = function (g, img, x, y, w, h = w){
+  // low: breathing out. The rows above that share of the picture are laid one dot lower, over the row below them: whole dots, and no new picture
+  D.put = function (g, img, x, y, w, h = w, low = 0){
     const n = g.n && g.n.pictures && g.n.m ? g.n : null, was = g.imageSmoothingEnabled, m = g.getTransform(), to = Math.abs(m.a) * w; let straight = Math.abs(m.b) + Math.abs(m.c) < 0.001 && w === h && Math.abs(Math.abs(m.a) - Math.abs(m.d)) < 0.001;
     const by = () => Math.max(1, Math.round(to / img.width)), fits = () => Math.abs(to / img.width / by() - 1) <= 0.05;
     if (straight && !fits() && img.again){ if (img.asked === to) img = img.again(to); else img.asked = to; } // it stays this large: then one made for this size
@@ -475,7 +476,7 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
       const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const q = c.getContext('2d'); q.drawImage(img, 0, 0); q.globalCompositeOperation = 'multiply'; q.fillStyle = 'rgb(' + n.m.map(v => Math.round(v * 255)).join() + ')'; q.fillRect(0, 0, c.width, c.height); q.globalCompositeOperation = 'destination-in'; q.drawImage(img, 0, 0); n.pictures.set(img, c); }
     if (was) g.imageSmoothingEnabled = false;
     // whole dots on the dots of the screen, its feet where they were asked for
-    if (straight && fits()){ const W = img.width * by(), k = 1 / Math.abs(m.a), X = m.a * (x + w / 2) + m.e, Y = m.d * (y + h * 0.93) + m.f, dx = (Math.round(X - W / 2) + W / 2 - X) / m.a, dy = (Math.round(Y - W * 0.93) + W * 0.93 - Y) / m.d, s = W * k; g.drawImage(img, x + w / 2 + dx - s / 2, y + h * 0.93 + dy - s * 0.93, s, s); }
+    if (straight && fits()){ const W = img.width * by(), k = 1 / Math.abs(m.a), X = m.a * (x + w / 2) + m.e, Y = m.d * (y + h * 0.93) + m.f, dx = (Math.round(X - W / 2) + W / 2 - X) / m.a, dy = (Math.round(Y - W * 0.93) + W * 0.93 - Y) / m.d, s = W * k, L = x + w / 2 + dx - s / 2, U = y + h * 0.93 + dy - s * 0.93; if (low){ const r = Math.round(img.height * low), q = s / img.height; g.drawImage(img, 0, r, img.width, img.height - r, L, U + r * q, s, (img.height - r) * q); g.drawImage(img, 0, 0, img.width, r, L, U + q, s, r * q); } else g.drawImage(img, L, U, s, s); }
     else g.drawImage(img, x, y, w, h);
     if (was) g.imageSmoothingEnabled = true;
   };

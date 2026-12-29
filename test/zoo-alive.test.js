@@ -32,3 +32,9 @@ for (const [name, date] of [['winter noon', new Date(2026, 11, 29, 12)], ['a spr
   b.win.ZooSettings.calm = () => true; G.go('yard'); b.step(400, 50); assert.equal(L.special() <= 3, true); for (const a of S.animals){ const x = V.pet(a.id).act; assert.ok(!x || !['zoom', 'dance', 'parade', 'leapfrog', 'kite', 'toss', 'build'].includes(x.k), x && x.k); }
   await b.settle(); assert.deepEqual(b.bad, []);
 });
+test('standing animals breathe, without a new picture, and rest with less movement', async () => {
+  const t0 = new Date(2026, 6, 4, 12).getTime(), s = Z.upgrade(JSON.parse(JSON.stringify(OLD['4.21 well played'].state))); if (s.first) s.first.on = false; s.last = t0;
+  const b = browser(s, t0); await b.settle(); b.step(3); await b.settle(); for (let i = 0; i < 90 && (i < 8 || b.win.ZooScenes.active()); i++){ if (b.win.ZooScenes.active()) b.win.ZooScenes.skip(); b.step(2, 50); await b.settle(); }
+  const D = b.win.ZooHD, put = D.put, low = new Set(); D.put = (...a) => { low.add(a[6] || 0); return put(...a); }; b.win.ZooGame.close(); b.step(160, 50); assert.ok(low.has(0) && [...low].some(v => v > 0.5 && v < 1), 'in and out: ' + [...low]);
+  b.win.ZooSettings.calm = () => true; b.step(2, 50); low.clear(); b.step(160, 50); assert.deepEqual([...low], [0]); assert.deepEqual(b.bad, []);
+});

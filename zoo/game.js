@@ -301,7 +301,7 @@
     if (!wet && !(lp && lp.still && p.act.uid)){ g.fillStyle = 'rgba(0,0,0,0.16)'; g.beginPath(); g.ellipse(p.x, p.y, size * 0.28, 2.5, 0, 0, 7); g.fill(); }
     g.translate(dot(p.x + (p.jig || 0) + (fl ? fl.dx : 0)), dot(p.y - hop)); if (lp && lp.still){ g.translate(dot(lp.dx), dot(lp.dy)); if (lp.rot) g.rotate(lp.rot); } if (p.face < 0) g.scale(-1, 1);
     if (wet){ g.beginPath(); g.rect(-size, -size, size * 2, size - 7); g.clip(); }
-    if (!img); else if (HD) HD.put(g, img, -grid * k / cam.s / 2, -grid * k / cam.s * 0.93, grid * k / cam.s); else g.drawImage(img, -size / 2, -size + 2, size, size);
+    if (!img); else if (HD) HD.put(g, img, -grid * k / cam.s / 2, -grid * k / cam.s * 0.93, grid * k / cam.s, undefined, !moving && !calm && !shot && Math.sin(t * (lies ? 1.3 : 2.1) + a.id) < -0.1 ? lies ? 0.86 : 0.74 : 0); else g.drawImage(img, -size / 2, -size + 2, size, size);
     g.restore();
     if (wet){ g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 1; g.beginPath(); g.ellipse(p.x, p.y - 7, size * 0.35 + Math.sin(t * 3) * 1.5, 2, 0, 0, 7); g.stroke(); }
     // a bubble with the worst need, or a heart now and then when all is well
