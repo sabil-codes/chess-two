@@ -15,7 +15,7 @@
 // A context from ZooLayers.night(g, dark) does all of this by itself: drawImage(picture, x, y) takes the size in units.
 (function (root){
   'use strict';
-  const C = { k: 2, rev: 0 }, made = new Map(), finer = new WeakMap();
+  const C = { k: 2, rev: 0 }; let made = new Map(), older = new Map(); const finer = new WeakMap();
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; };
   C.scale = () => false; // the grid is the same on every screen
 
@@ -34,8 +34,10 @@
   C.pixels = function (src, n, how = {}){
     const W = Math.floor(src.width / n), H = Math.floor(src.height / n), d = src.getContext('2d').getImageData(0, 0, src.width, src.height).data, sw = src.width, N = n * n;
     if (n === 1 && W * H > 60000 && !how.fine) return ground(d, W, H, how);
-    const px = new Uint32Array(W * H), key = new Int32Array(N), votes = new Float32Array(N), R = new Float32Array(N), G = new Float32Array(N), B = new Float32Array(N), hits = new Map();
+    const px = new Uint32Array(W * H), key = new Int32Array(N), votes = new Float32Array(N), R = new Float32Array(N), G = new Float32Array(N), B = new Float32Array(N), hits = new Map(), v32 = new Uint32Array(d.buffer, d.byteOffset, src.width * src.height), flat = new Map(); // speed: most cells are one colour (or empty); what one colour comes to is worked out once
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
+      const p0 = y * n * sw + x * n, one = v32[p0]; let same = true; for (let j = 0; same && j < n; j++) for (let i = 0, p = p0 + j * sw; i < n; i++, p++) if (v32[p] !== one){ same = false; break; }
+      if (same){ if (!one) continue; const had = flat.get(one); if (had !== undefined){ if (had){ px[y * W + x] = had; const s = had & 0xfcfcfc; hits.set(s, (hits.get(s) || 0) + 1); } continue; } flat.set(one, 0); }
       let q = 0, clear = 0, sumA = 0;
       for (let j = 0; j < n; j++) for (let i = 0, p = ((y * n + j) * sw + x * n) * 4; i < n; i++, p += 4){
         const a = d[p + 3]; sumA += a; if (a < 20){ clear++; continue; }
@@ -46,7 +48,7 @@
       if (clear * 2 > N || !q) continue;
       let u = 0; for (let i = 1; i < q; i++) if (votes[i] > votes[u]) u = i;
       let a = sumA / (N - clear); let full = key[u] & 1; for (let i = 0; i < q; i++) if (key[i] === (key[u] | 1)) full = 1; if (!how.fine && full) a = 255; else if (how.fine) a = Math.round(a / 20) * 20; else { let f = 0; for (let i = 1; i < 5; i++) if (Math.abs(LEVEL[i] - a) < Math.abs(LEVEL[f] - a)) f = i; a = LEVEL[f]; } if (a < 1) continue;
-      const v = votes[u], c = (Math.min(255, a) << 24 | Math.round(B[u] / v) << 16 | Math.round(G[u] / v) << 8 | Math.round(R[u] / v)) >>> 0; px[y * W + x] = c; const s = c & 0xfcfcfc; hits.set(s, (hits.get(s) || 0) + 1);
+      const v = votes[u], c = (Math.min(255, a) << 24 | Math.round(B[u] / v) << 16 | Math.round(G[u] / v) << 8 | Math.round(R[u] / v)) >>> 0; px[y * W + x] = c; if (same) flat.set(one, c); const s = c & 0xfcfcfc; hits.set(s, (hits.get(s) || 0) + 1);
     }
     // few colours: the commonest, each clearly different from the others, and every pixel takes the nearest of them
     const most = how.colours || 28, apart = how.apart || 26, pal = [];
@@ -61,7 +63,8 @@
     const W = Math.ceil(w * k), H = Math.ceil(h * k), n = how.raw ? 1 : how.n || (W * H > 160000 ? 2 : 4), s = canvas(W * n, H * n), g = s.getContext('2d', how.raw ? undefined : { willReadFrequently: true });
     g.scale(k * n, k * n); g.lineCap = g.lineJoin = 'round'; f(g); const c = how.raw ? s : C.pixels(s, n, how); if (c !== s) s.width = s.height = 1; c.lw = W / k; c.lh = H / k; c.dots = k; return c;
   };
-  C.kept = function (key, w, h, f, how){ let c = made.get(key); if (!c){ if (made.size > 900) made.clear(); c = C.make(w, h, f, C.k, how); made.set(key, c); } return c; };
+  // speed: when there are many, only those that nothing has asked for in a long while go (once all of them went, and all came back in one slow frame)
+  C.kept = function (key, w, h, f, how){ let c = made.get(key); if (!c){ if (made.size > 700){ older = made; made = new Map(); } c = older.get(key) || C.make(w, h, f, C.k, how); made.set(key, c); } return c; };
   C.stamp = function (g, key, x, y, w, h, ax, ay, f, how){ const c = C.kept(key, w, h, q => { q.translate(ax, ay); f(q); }, how); g.drawImage(c, x - ax, y - ay); };
 
   // ---------- old pictures ----------

@@ -109,6 +109,8 @@
     L(g){ box(g, 0.6, -6, 30.8, 21.6, 1.8, '#c98f60', 0.8); box(g, 2.6, -4, 26.8, 8, 0.8, '#8f5f40', 0.3); box(g, 2.6, 6, 26.8, 8, 0.8, '#8f5f40', 0.3); for (let k = 0; k < 9; k++) box(g, 3.4 + k * 2.8, -3 + (k % 3) * 0.7, 2.4, 6.9 - (k % 3) * 0.7, 0.5, ['#ff93aa', '#ffd76a', '#8fd0ee', '#b7eec0', '#cbb9ff'][k % 5], 0.35); ell(g, 7.6, 11, 2.8, 2.8, '#d99e62'); ell(g, 5.6, 8.6, 1, 1, '#d99e62'); ell(g, 9.6, 8.6, 1, 1, '#d99e62'); ell(g, 6.8, 10.6, 0.4, 0.5, '#4a3140'); ell(g, 8.6, 10.6, 0.4, 0.5, '#4a3140'); box(g, 13.4, 8.4, 5, 5, 0.8, '#b7eec0', 0.4); box(g, 21, 9.6, 6.4, 4, 1, '#ffd76a', 0.4); },
   };
   const stands = (q, season, i) => C.kept('st:' + q.k + ':' + ('TOq'.includes(q.k) ? season + i % 4 : ''), q.w * T + 16, q.h * T + 24, g => { g.translate(8, 20); STAND[q.k](g, season, i); });
+  // speed: what stands in a place, one small job for each picture, to be made before somebody walks in (ZooLayers.idle)
+  P.jobs = (id, season) => { let i = 0; return W.map(id).things.filter(q => STAND[q.k]).map(q => { const n = i++; return () => stands(q, season, n); }); };
   W.stands = k => !!STAND[k] || k === 'g';
   // the far country beyond an area's sides
   const was = P.beyond; P.beyond = (id, season) => id === 'house' ? was(id, season) : id === 'nursery' ? '#4a4468' : id === 'greenhouse' ? '#6fae86' : id === 'beach' ? '#f8e4b4' : W.season(season).grass;

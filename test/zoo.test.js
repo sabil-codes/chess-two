@@ -24,7 +24,7 @@ async function start(){
     const r = await fetch(base + '/api/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
     const cookie = r.headers.get('set-cookie').split(';')[0], { id } = await r.json();
     a.db.prepare('UPDATE users SET username = ?, is_guest = ?, is_admin = ? WHERE id = ?').run(name, opts.guest ? 1 : 0, opts.admin ? 1 : 0, id);
-    const p = { id, name, get: (u, acc) => call(cookie, 'GET', u, null, acc), post: (u, b) => call(cookie, 'POST', u, b || {}) };
+    const p = { id, name, cookie, get: (u, acc) => call(cookie, 'GET', u, null, acc), post: (u, b) => call(cookie, 'POST', u, b || {}) };
     p.json = async (u, b) => { const x = b === undefined ? await p.get(u) : await p.post(u, b); return Object.assign({ status: x.status }, JSON.parse(x.text)); };
     return p;
   };
@@ -68,7 +68,10 @@ test('the admin can open it; files are private and only the listed ones are serv
   // one file holds every script of the page, in its order, and one every style
   const list = [...fs.readFileSync(path.join(ROOT, 'zoo', 'index.html'), 'utf8').matchAll(/(?:src|href)="\/zoo\/([\w.-]+)"/g)].map(m => m[1]), all = { js: await admin.get('/zoo/all.js', '*/*'), css: await admin.get('/zoo/all.css', '*/*') }; let at = { js: 0, css: 0 };
   for (const f of list){ const k = f.endsWith('.css') ? 'css' : 'js', i = all[k].text.indexOf(fs.readFileSync(path.join(ROOT, 'zoo', f), 'utf8'), at[k]); assert.ok(i >= 0, f + ' is in, and in its place'); at[k] = i + 1; }
-  assert.ok(list.length > 45); assert.doesNotThrow(() => new Function(all.js.text)); assert.equal(all.js.headers.get('cache-control'), 'private, no-store'); assert.match(all.css.headers.get('content-type'), /css/);
+  assert.ok(list.length > 45); assert.doesNotThrow(() => new Function(all.js.text)); for (const k of ['js', 'css']) assert.equal(all[k].headers.get('cache-control'), 'private, no-cache', 'only her own browser may keep it, and it has to ask'); assert.match(all.css.headers.get('content-type'), /css/);
+  // speed: her browser has it already and asks: nothing is sent again. Somebody who is not let in and has a copy gets the usual 404
+  const again = (cookie, tag) => fetch(t.base + '/zoo/all.js', { headers: { cookie, 'if-none-match': tag, 'cache-control': 'max-age=0' } }), tag = all.js.headers.get('etag'); assert.ok(tag);
+  { const x = await again(admin.cookie, tag); assert.equal(x.status, 304); assert.equal(await x.text(), ''); assert.equal((await again(admin.cookie, 'W/"old"')).status, 200); const o = await t.player('stranger'); assert.equal((await again(o.cookie, tag)).status, 404); assert.equal((await again('', tag)).status, 404); }
   for (const f of ['sim.js', 'sprites.js', 'music.js', 'scenes.js', 'game.js', 'zoo.css']){
     const x = await admin.get('/zoo/' + f, '*/*'); assert.equal(x.status, 200, f); assert.equal(x.headers.get('cache-control'), 'private, no-store');
   }

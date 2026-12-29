@@ -167,9 +167,14 @@
   // ---------- the frame ----------
   function frame(now){
     const gone = now - last, dt = Math.min(0.05, gone / 1000); last = now;
-    if (ready && !Sc.active() && !(window.ZooHall && ZooHall.active()) && !(window.ZooMini && ZooMini.active()) && !(window.ZooPuzzles && ZooPuzzles.active()) && !(MK && ZooMonkStage.active()) && !(window.ZooMindUI && ZooMindUI.active())){ update(dt, now / 1000); if (!(window.ZooPhoto && ZooPhoto.active())){ draw(now / 1000); if (LY.pace(gone)) resize(); } }
+    if (ready && !Sc.active() && !(window.ZooHall && ZooHall.active()) && !(window.ZooMini && ZooMini.active()) && !(window.ZooPuzzles && ZooPuzzles.active()) && !(MK && ZooMonkStage.active()) && !(window.ZooMindUI && ZooMindUI.active())){ update(dt, now / 1000); if (!(window.ZooPhoto && ZooPhoto.active())){ draw(now / 1000); if (window.ZooHD) ZooHD.work(); /* speed: the animals' next pictures */ ahead(); if (LY.pace(gone)) resize(); } }
     else if (ready && !Sc.active() && window.ZooPlaceSounds) ZooPlaceSounds.frame(now / 1000, null); // a game or a puzzle is open
     if (!document.hidden) next = requestAnimationFrame(frame);
+  }
+  // speed: while nothing happens, the pictures of the house and of the places that are open are made one by one (zoo/layers.js)
+  function ahead(){
+    const sky = PP.sky(), PL = window.ZooPlaces;
+    LY.idle(!open && !deco && !away && !busy && !me.path.length && !(window.ZooHD && ZooHD.stats().wanted), sky.season + S.story.done.length + '|' + S.decor.placed.length, () => (view === 'house' ? [] : BH.jobs()).concat(...PL.AREAS.filter(a => a.id !== view && PL.isOpen(S, a.id)).map(a => window.ZooPlacesArt.jobs(a.id, sky.season))));
   }
   // nobody is looking: no frames and no music. Both go on where they were
   let next = 0;
@@ -296,7 +301,7 @@
     if (!wet && !(lp && lp.still && p.act.uid)){ g.fillStyle = 'rgba(0,0,0,0.16)'; g.beginPath(); g.ellipse(p.x, p.y, size * 0.28, 2.5, 0, 0, 7); g.fill(); }
     g.translate(dot(p.x + (p.jig || 0) + (fl ? fl.dx : 0)), dot(p.y - hop)); if (lp && lp.still){ g.translate(dot(lp.dx), dot(lp.dy)); if (lp.rot) g.rotate(lp.rot); } if (p.face < 0) g.scale(-1, 1);
     if (wet){ g.beginPath(); g.rect(-size, -size, size * 2, size - 7); g.clip(); }
-    if (HD) HD.put(g, img, -grid * k / cam.s / 2, -grid * k / cam.s * 0.93, grid * k / cam.s); else g.drawImage(img, -size / 2, -size + 2, size, size);
+    if (!img); else if (HD) HD.put(g, img, -grid * k / cam.s / 2, -grid * k / cam.s * 0.93, grid * k / cam.s); else g.drawImage(img, -size / 2, -size + 2, size, size);
     g.restore();
     if (wet){ g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 1; g.beginPath(); g.ellipse(p.x, p.y - 7, size * 0.35 + Math.sin(t * 3) * 1.5, 2, 0, 0, 7); g.stroke(); }
     // a bubble with the worst need, or a heart now and then when all is well

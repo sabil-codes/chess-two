@@ -2,7 +2,7 @@
 // admin lets in can see any of it. For everyone else every address here answers exactly as an address that does not
 // exist (the 8-bit 404 page, or the API's JSON 404), and no page, menu or script on the site mentions it.
 //   GET  /zoo, /zoo/<file>              the game's files (zoo/), never kept by anything in between
-//   GET  /zoo/all.js, /zoo/all.css      all of the page's scripts, and all of its styles, in one go
+//   GET  /zoo/all.js, /zoo/all.css      all of the page's scripts, and all of its styles, in one go; the browser may keep them, but asks each time
 //   GET  /zoo/home.webmanifest         what a phone's home screen needs to know, with its icons inside (zoo/home.js)
 //   GET  /zoo/voices/list.json, /zoo/voices/<kind>-<hello|happy|need>-<n>.m4a   sounds somebody recorded for the animals. They are not in
 //                                       the code: they lie in zoo-voices/ beside the database, on the machine the site runs on
@@ -141,6 +141,9 @@ const FILES = {
 };
 const TITLE_NAME = 'Hanan'; // whose zoo it is, unless the admin gave this account another name
 const PRIVATE = 'private, no-store';
+// The two big files may stay in the player's own browser, which has to ask here every time before it uses them: 304 to whoever is let
+// in, the usual 404 to anybody else, a new copy after an update. So a visit sends 2 KB instead of a megabyte (speed).
+const ASK = 'private, no-cache';
 
 // The page as a phone gets it: its fifty scripts and styles in two files, /zoo/all.js and /zoo/all.css, in the page's own order.
 // Nothing here may be kept between visits, so without this every visit would wait for each of them again. zoo/index.html stays
@@ -151,17 +154,25 @@ function whole(){
   const stamp = ['index.html', ...Object.keys(FILES)].map(f => { try { return fs.statSync(path.join(DIR, f)).mtimeMs; } catch (e) { return 0; } }).join();
   if (made.stamp === stamp) return made;
   const html = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8'), names = kind => [...html.matchAll(TAG[kind])].map(m => m[1]).filter(f => Object.prototype.hasOwnProperty.call(FILES, f));
-  const join = (kind, glue) => { const text = names(kind).map(f => fs.readFileSync(path.join(DIR, f), 'utf8')).join(glue); return { text, br: null, gzip: null }; };
+  const join = (kind, glue) => { const text = names(kind).map(f => fs.readFileSync(path.join(DIR, f), 'utf8')).join(glue); return { text, tag: crypto.createHash('sha1').update(text).digest('base64url').slice(0, 20) }; };
   let first = { js: '<script src="/zoo/all.js" defer></script>\n', css: '<link rel="stylesheet" href="/zoo/all.css">\n' }, page = html;
   for (const kind of ['js', 'css']) page = page.replace(TAG[kind], () => { const x = first[kind]; first[kind] = ''; return x; });
   return made = { stamp, page, js: join('js', '\n;\n'), css: join('css', '\n') };
 }
 const PACK = { br: t => zlib.brotliCompressSync(t, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 6, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: t.length } }), gzip: t => zlib.gzipSync(t) };
-// text, squeezed as the browser likes it; `kept` holds the squeezed copies of the two big ones
-function sendText(req, res, text, kept = {}){
+// the two big ones: squeezed once, on another thread, for squeezing them holds up every game on the site for half a second
+const LATER = { br: (t, f) => zlib.brotliCompress(t, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 6, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: t.length } }, f), gzip: (t, f) => zlib.gzip(t, f) };
+const squeezed = (all, enc) => all[enc] || (all[enc] = new Promise((ok, no) => LATER[enc](Buffer.from(all.text), (e, b) => e ? no(e) : ok(b))));
+async function sendBig(req, res, all){
+  const enc = req.acceptsEncodings('br') ? 'br' : req.acceptsEncodings('gzip') ? 'gzip' : null;
+  res.vary('Accept-Encoding'); res.set('ETag', `W/"${all.tag}"`); if (req.fresh) return res.status(304).end(); if (!enc) return res.send(all.text);
+  const body = await squeezed(all, enc); res.set('Content-Encoding', enc).send(body);
+}
+// text, squeezed as the browser likes it
+function sendText(req, res, text){
   const enc = req.acceptsEncodings('br') ? 'br' : req.acceptsEncodings('gzip') ? 'gzip' : null;
   res.vary('Accept-Encoding'); if (!enc) return res.send(text);
-  res.set('Content-Encoding', enc).send(kept[enc] || (kept[enc] = PACK[enc](Buffer.from(text))));
+  res.set('Content-Encoding', enc).send(PACK[enc](Buffer.from(text)));
 }
 
 function zooRouter(db, opts = {}){
@@ -228,10 +239,10 @@ function zooRouter(db, opts = {}){
     const D = Z.Doc, id = req.params.id, c = id === 'facts' ? D.FACTS : Object.prototype.hasOwnProperty.call(D.BY, id) ? D.BY[id] : null; if (!c) return next('router');
     res.set({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': PRIVATE, 'X-Robots-Tag': 'noindex, nofollow' }); sendText(req, res, JSON.stringify(c));
   });
-  r.get(['/zoo/all.js', '/zoo/all.css'], gate, (req, res, next) => {
+  r.get(['/zoo/all.js', '/zoo/all.css'], gate, (req, res, next) => { // speed: kept by the player's own browser, asked for each time (ASK)
     const kind = /\.css/i.test(req.path) ? 'css' : 'js'; let all; try { all = whole()[kind]; } catch (e) { return next('router'); }
-    res.set({ 'Content-Type': kind === 'css' ? FILES['zoo.css'] : JS, 'Cache-Control': PRIVATE, 'X-Robots-Tag': 'noindex, nofollow' });
-    sendText(req, res, all.text, all);
+    res.set({ 'Content-Type': kind === 'css' ? FILES['zoo.css'] : JS, 'Cache-Control': ASK, 'X-Robots-Tag': 'noindex, nofollow' });
+    sendBig(req, res, all).catch(next);
   });
   r.get(['/zoo', '/zoo/', '/zoo/:file'], gate, (req, res, next) => {
     const name = req.params.file || 'index.html';
