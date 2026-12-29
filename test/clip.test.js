@@ -22,7 +22,8 @@ function played(seed, ticks){
   }
   return { G, T, seen, record: { params: G.P, seed, countdown: 0, ticks: G.st.tick, moves } };
 }
-const GAME = played(11, 1500);
+// the computer players add a little chance to what they choose: always the same here, so that this is always the same game, with its capture in it
+const GAME = (() => { const was = Math.random; let r = 11; Math.random = () => (r = r * 16807 % 2147483647) / 2147483647; try { return played(11, 1500); } finally { Math.random = was; } })();
 
 test('the tape gives back every piece, exactly where it was', () => {
   const { T, seen, G } = GAME;
