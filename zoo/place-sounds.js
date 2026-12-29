@@ -18,7 +18,7 @@
     if (r.game && r.game.hear && !r.over){ const h = r.game.hear(); return [...root.ZooCues.air(h), h]; } return own(GAME, r.id) ? GAME[r.id] : [null];
   };
   // what an animal does: [effect, how many seconds apart, loudness]
-  const DOES = P.DOES = { sleep: ['snore', 7, .3], hug: ['coo', 9, .4], chase: ['patter', .9, .5], follow: ['patter', 1.1, .4], paddle: ['bubble', 2.6, .5] };
+  const DOES = P.DOES = { sleep: ['snore', 7, .3], hug: ['coo', 9, .4], chase: ['patter', .9, .5], follow: ['patter', 1.1, .4], paddle: ['bubble', 2.6, .5], zoom: ['patter', 1, .4], parade: ['patter', 1.4, .4], hunt: ['patter', 1.6, .3], ball: ['patter', 1.6, .3], leapfrog: ['bounce', 2.2, .25], build: ['dig', 3, .3], kite: ['whoosh', 6, .25] };
   const WITH = P.WITH = { tub: ['splash', 3.4, .4], clawtub: ['splash', 3.4, .4], ballpit: ['crumbs', 3, .5], ball: ['bounce', 1.6, .3], yarn: ['bounce', 1.8, .2], cactus: ['bonk', 6, .3], tank: ['bubble', 3.2, .5], shelf: ['paper', 4.5, .4], bookcase: ['paper', 4.5, .4], fireplace: ['sigh', 9, .25], swings: ['swing', 1.9, .5], sandbox: ['dig', 3.6, .35], slide: ['whoosh', 5, .5], telescope: ['click', 6, .3], pondlet: ['bubble', 3, .4], paddling: ['splashes', 3.6, .4], sprinkler: ['drops', 2, .5] };
   const ODD = ['trail', 'flowertalk', 'bloom', 'droop', 'plantvoice', 'lean'];
   let foot = 0, next = 0, last = new Map(), odd = 0, k = 0, seen = '', told = null;
@@ -29,7 +29,7 @@
     const step = Math.floor(me.step / 2); if (me.moving && step !== foot) m.sfx(P.stepOn(where, sky), .45); foot = step;
     const o = look.odd || 0; m.odd(o ? Math.min(.4, .12 + o * .28) * (calm() ? .4 : 1) : 0); if (o && t > odd && !busy){ if (odd) m.sfx(ODD[k++ % ODD.length], .35 + .25 * o, { pan: [-.6, .5, .1, -.2][k % 4] }); odd = t + 8 + (k * 5) % 7; }
     if (busy || t < next) return; let best = null;
-    for (const a of animals){ const p = pets.get(a.id), act = p && p.where === where && p.act; if (!act || act.t0 == null && act.k !== 'chase' && act.k !== 'follow') continue; const d = own(WITH, act.use) ? WITH[act.use] : act.k !== 'use' && own(DOES, act.k) ? DOES[act.k] : null, x = (p.x - cam.x) / cam.w * 2 - 1, y = (p.y - cam.y) / cam.h * 2 - 1; if (!d || Math.abs(x) > 1.1 || Math.abs(y) > 1.1) continue; const was = last.get(a.id) || -99; if (t - was < d[1]) continue; if (!best || was < best.was) best = { was, id: a.id, d, x, far: Math.hypot(p.x - me.x, p.y - me.y) }; }
+    for (const a of animals){ const p = pets.get(a.id), act = p && p.where === where && p.act; if (!act || act.t0 == null && !['chase', 'follow', 'zoom', 'parade'].includes(act.k)) continue; const d = own(WITH, act.use) ? WITH[act.use] : act.k !== 'use' && own(DOES, act.k) ? DOES[act.k] : null, x = (p.x - cam.x) / cam.w * 2 - 1, y = (p.y - cam.y) / cam.h * 2 - 1; if (!d || Math.abs(x) > 1.1 || Math.abs(y) > 1.1) continue; const was = last.get(a.id) || -99; if (t - was < d[1]) continue; if (!best || was < best.was) best = { was, id: a.id, d, x, far: Math.hypot(p.x - me.x, p.y - me.y) }; }
     if (best){ last.set(best.id, t); if (last.size > 80) last.delete(last.keys().next().value); next = t + 1.3; m.sfx(best.d[0], best.d[2] * Math.max(.35, 1 - best.far / 260), { pan: Math.max(-.8, Math.min(.8, best.x)) }); }
   };
   P.NEWS = { arrive: ['doorbell'], egg: ['wobble', 'love'], rehome: ['door', 'goodbye'], friends: ['love'] };

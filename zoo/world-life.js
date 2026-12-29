@@ -49,7 +49,7 @@
     put(g, 'fly' + f.c + q, f.x, f.y, [14, 14, 7, 6.5], h => { h.scale(0.66, 0.66); for (const d of [-1, 1]){ h.save(); h.scale(d * Math.max(0.2, q / 4), 1); wing(h, f.c); h.restore(); } ell(h, 0, 0.4, 1, 3.2, '#5b4458'); stroke(h, '#5b4458', 0.6, () => { h.moveTo(0, -2.2); h.lineTo(-1.8, -4.8); h.moveTo(0, -2.2); h.lineTo(1.8, -4.8); }); }, { apart: 14 });
   }
   function seats(){ // where one may land: heads, flowers
-    const out = [], b = view(); if (G && !L.photo){ out.push([() => [G.me.x + 4, G.me.y - 29], 1]); for (const [, p] of G.pets) if (p.where === place) out.push([() => [p.x, p.y - 24], 1]); }
+    const out = [], b = view(); if (G && !L.photo){ out.push([() => [G.me.x + 4, G.me.y - 29], 1]); const st = new Map(G.state().animals.map(a => [a.id, a.stage])); for (const [id, p] of G.pets) if (p.where === place) out.push([() => [p.x + p.face * 5, p.y - ([28, 33, 37][st.get(id)] || 30)], 1]); /* on the head, never on the face */ }
     for (let i = 0; i < 5; i++){ const x = rnd(b.x + 8, b.x + b.w - 8), y = rnd(b.y + 30, b.y + b.h - 30); out.push([() => [x, y], 0]); } return out;
   }
   function moveFlies(dt, t, n){
@@ -184,6 +184,7 @@
     const season_ = id === 'greenhouse' ? 'summer' : sky.season, out = id !== 'nursery' && id !== 'greenhouse', wet = sky.weather === 'rain' && out;
     if (id === 'yard'){ millAt(g, dt); pond(g, t, things); things.push({ y: 6 * T - 1, f: () => chimes(g, t) }, { y: WELL.y, f: () => wellAt(g, t) }, { y: 1e4, f: () => train(g, t, dt) }); }
     else if (id === 'beach') beach(g, t, dt, things); else if (id === 'forest') forest(g, t, dt, things); else if (id === 'meadow') meadow(g, t, dt, things);
+    if (root.ZooPlay) root.ZooPlay.draw(g, id, t, dt, things, { sky, calm: calm(), small: L.small, photo: L.photo, view: view() }); // corners that answer a touch, small guests
     if (L.small) return;
     drawFinds(g, t);
     const n = calm() || wet || season_ === 'winter' || id === 'nursery' || id === 'beach' || out && id !== 'meadow' && sky.dark > 0.6 ? 0 : id === 'greenhouse' ? 5 : 4; moveFlies(dt, t, n);
@@ -194,10 +195,11 @@
   // ---------- taps ----------
   const near = (x, y, p, r) => p && Math.hypot(x - p[0], y - p[1]) < r;
   // before the animals get the tap: the small finds, which may lie at somebody's feet
-  L.first = function (x, y, id){ if (!G || !G.live()) return false; const f = finds().find(q => q.at === id && near(x, y, spotOf(q), 9)); if (!f) return false; G.walkTo(...spotOf(f), async () => { if (!finds().some(q => q.i === f.i && q.at === f.at)) return; const r = await G.act({ type: 'world-find', i: f.i }, true); if (!r) return; const [a, b] = spotOf(f), k = Rules.BY_KIND[r.kind]; burst('spark', a, b, 9, { sx: 22, v0: -26, v1: -4, g: 14, c: ['#fff3a8', '#ffffff', '#ffd6ea'] }); if (M) M.sfx('coin'); G.toast(k.name + '! ' + k.line + ' +' + r.hearts + ' hearts' + (r.first ? ', and new in your jar.' : '.')); }); return true; };
+  L.first = function (x, y, id){ if (!G) return false; if (root.ZooPlay && root.ZooPlay.first(x, y, id)) return true; if (!G.live()) return false; const f = finds().find(q => q.at === id && near(x, y, spotOf(q), 9)); if (!f) return false; G.walkTo(...spotOf(f), async () => { if (!finds().some(q => q.i === f.i && q.at === f.at)) return; const r = await G.act({ type: 'world-find', i: f.i }, true); if (!r) return; const [a, b] = spotOf(f), k = Rules.BY_KIND[r.kind]; burst('spark', a, b, 9, { sx: 22, v0: -26, v1: -4, g: 14, c: ['#fff3a8', '#ffffff', '#ffd6ea'] }); if (M) M.sfx('coin'); G.toast(k.name + '! ' + k.line + ' +' + r.hearts + ' hearts' + (r.first ? ', and new in your jar.' : '.')); }); return true; };
   // true: the tap was for this and the keeper stays (or has been sent there)
   L.tap = function (x, y, id){
     if (id !== place) return false; const m = W.map(id), tx = Math.floor(x / T), ty = Math.floor(y / T);
+    if (root.ZooPlay && root.ZooPlay.tap(x, y, id)) return true;
     for (const f of flies) if (near(x, y, [f.x, f.y], 9)){ f.sit = 0; f.to = null; f.fast = 1.6; burst('spark', f.x, f.y, 5, { sx: 12, v0: -14, v1: 0, g: 6, c: [WINGS[f.c][0], '#ffffff'] }); notes(['E5', 'G5'], 0.08, 0.04); return true; }
     for (const b of birds) if (b.st === 'down' && near(x, y, [b.x, b.y - 3], 9)){ b.st = 'off'; b.dir = x > b.x ? -1 : 1; b.wait = rnd(9, 18); notes(pick([['G5', 'E5', 'G5'], ['A5', 'F5'], ['E5', 'A5', 'E5']]), 0.09, 0.035, 0.18); return true; }
     if (id === 'yard'){
@@ -229,7 +231,7 @@
     // what only answers, while the keeper walks there as ever
     if (id === 'yard'){ const q = W.yardThings(sky.season).find(o => o.k === 'tree' && Math.hypot(x - o.cx, y - (o.cy - 24)) < 14); if (q) rustle('yard' + q.i, q.cx, q.cy - 26); const b = W.yardThings(sky.season).find(o => o.k === 'bush' && near(x, y, [o.cx, o.cy - 5], 8)); if (b) burst('leaf', b.cx, b.cy - 6, 6, { sx: 12, v0: -16, v1: 0, c: [W.season(sky.season).bush.lit, W.season(sky.season).bush.base] }); }
     else { let n = 0; for (const o of m.things){ if (!W.stands(o.k) || o.k === 'g') continue; const k = n++; if ('TOPM'.includes(o.k) && x > o.x * T - 4 && x < (o.x + o.w) * T + 4 && y > o.y * T - 10 && y < (o.y + o.h) * T - 8){ if (o.k === 'M') burst('spark', x, y, 14, { w: 20, h: 10, sx: 6, v0: 2, v1: 12, g: 4, life: 1.5, c: ['#ffffff', '#d8ecff', '#fff3c4'] }), go('tree:' + id + k), notes(['C5', 'E5', 'G5'], 0.14, 0.04, 1.2); else rustle(id + k, (o.x + o.w / 2) * T, (o.y + 1) * T); break; } } }
-    const c = m.rows[ty] && m.rows[ty][tx]; if (c === '~' || m.wetAt(tx, ty)) { splash(x, y); notes([pick(['C4', 'D4', 'E4'])], 0, 0.045, 0.3); }
+    const c = m.rows[ty] && m.rows[ty][tx]; if (c === '~' || m.wetAt(tx, ty)) { if (id === 'beach' && ty < 6 && root.ZooPlay) root.ZooPlay.sea(); splash(x, y); notes([pick(['C4', 'D4', 'E4'])], 0, 0.045, 0.3); }
     else if (c === 'm'){ burst('puff', tx * T + 8, ty * T + 6, 5, { sx: 7, v0: -14, v1: -5, g: -2, c: ['rgba(255,240,220,0.7)', 'rgba(255,214,214,0.7)'] }); notes([pick(['E4', 'G4', 'A4'])], 0, 0.06, 0.4); }
     else if (c === 'g'){ burst('spark', tx * T + 8, ty * T + 6, 8, { sx: 10, v0: -18, v1: -4, g: 0, c: ['#9ffbe8', '#ffffff'] }); notes([pick(['C5', 'D5', 'E5', 'G5'])], 0, 0.06, 1.2); }
     return false;
@@ -245,10 +247,10 @@
     G.sheet(`<div class="head"><h2>Your treasure jar</h2><button class="x" data-close>&times;</button></div>${say ? `<p>${say}</p>` : ''}<p class="muted">${n} of ${Rules.KINDS.length} kinds found. ${left ? left + (left > 1 ? ' little things are' : ' little thing is') + ' hidden outdoors today. Look for a glint in the grass.' : 'You have found everything hidden today. There will be more tomorrow.'} Plant one in the soft patch in the yard, or take some to Wren\u2019s barrow.</p><div class="grid">${Rules.KINDS.map(k => `<div class="card"><span data-tk="${k.id}"></span><b>${k.id in have ? k.name : '?'}</b><span class="muted">${k.id in have ? k.line + (have[k.id] > 1 ? ' You have ' + have[k.id] + '.' : '') : 'Still out there somewhere.'}</span></div>`).join('')}</div>`, 'jar');
     document.querySelectorAll('[data-tk]').forEach(e => { const id = e.dataset.tk, c = jarred(id); if (!(id in have)) c.style.cssText += ';filter:brightness(0);opacity:.16'; e.replaceWith(c); });
   }
-  L.jar = jar; // days: the same small things in the ground, on a barrow and as a present (zoo/days-ui.js)
+  L.jar = jar; L.flies = () => flies; // days: the same small things in the ground, on a barrow and as a present (zoo/days-ui.js)
   L.treasure = (id, px) => C.fit(C.kept('trinket:' + id, 16, 16, g => { g.translate(8, 8); TRINKET[id](g); }, { apart: 14 }), px);
   L.trinket = (g, kind, x, y) => { shade(g, x, y + 3.6, 4); put(g, 'find' + kind, x, y, [14, 14, 7, 7], h => { h.scale(0.86, 0.86); TRINKET[kind](h); }, { apart: 14 }); };
   // o: from game.js {state(), live(): one's own zoo and not a visit, now(), me, pets, view(): what is on screen in units, walkTo, act, toast, sheet, PANELS}
-  L.attach = function (o){ G = o; const book = o.PANELS.book; o.PANELS.jar = () => jar(); o.PANELS.book = function (...a){ book.apply(o.PANELS, a); if (!G.live() || !Rules.ready(G.state())) return; const p = document.querySelector('#panel'); if (!p) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = '\u{1FAD9} Your treasure jar'; b.onclick = () => jar(); const d = document.createElement('div'); d.className = 'chips'; d.append(b); const h = p.querySelector('.head'); h.after(d); }; };
+  L.attach = function (o){ G = o; if (root.ZooPlay) root.ZooPlay.attach(o, { burst, notes, splash, ring }); const book = o.PANELS.book; o.PANELS.jar = () => jar(); o.PANELS.book = function (...a){ book.apply(o.PANELS, a); if (!G.live() || !Rules.ready(G.state())) return; const p = document.querySelector('#panel'); if (!p) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = '\u{1FAD9} Your treasure jar'; b.onclick = () => jar(); const d = document.createElement('div'); d.className = 'chips'; d.append(b); const h = p.querySelector('.head'); h.after(d); }; };
   root.ZooWorldLife = L;
 })(typeof self !== 'undefined' ? self : this);

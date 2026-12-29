@@ -54,7 +54,7 @@
     spring: { grass: '#9bdc86', hi: '#bdee9f', lo: '#80c976', blade: '#5fae62', bloom: ['#ffffff', '#ffb3cf', '#ffe07a', '#c9b3ff'], many: 1.5, crowns: ['#f7a8c6', '#fbbcd2', '#8fd47c'].map(c => leaf(c)), bush: leaf('#7ccb70'), fir: leaf('#4fa877'), path: ['#f3dfb4', '#fff0cf', '#cfae78'], dots: '#ffffff', far: ['#a9dfb0', '#8fd19c'] },
     summer: { grass: '#8bd077', hi: '#a9e08c', lo: '#70bd68', blade: '#4c9f57', bloom: ['#ffffff', '#ffd166', '#ff9fb5', '#c9a7ff'], many: 1, crowns: ['#58b765', '#6cc56a', '#4aaa66'].map(c => leaf(c)), bush: leaf('#57b565'), fir: leaf('#3f9b6c'), path: ['#f0d8a6', '#fdebc4', '#caa56c'], dots: '#ff6f86', far: ['#8fd3a0', '#79c48d'] },
     autumn: { grass: '#cdc974', hi: '#e2dc90', lo: '#b3b05f', blade: '#94934a', bloom: ['#fff1c9', '#f2a65a', '#e58a6b', '#ffffff'], many: 0.6, crowns: ['#ef9a4a', '#f4bd55', '#de7450'].map(c => leaf(c)), bush: leaf('#d49a52'), fir: leaf('#5d9a68'), path: ['#ecd3a2', '#f8e4bd', '#c09b64'], dots: '#c8483e', far: ['#e0c98a', '#d6b174'] },
-    winter: { grass: '#eaf3fb', hi: '#ffffff', lo: '#d3e2f1', blade: '#b9cfe4', bloom: ['#ffffff', '#dcebf8', '#cfe2f5', '#ffffff'], many: 0.5, crowns: ['#7fb3ad', '#8abdb4', '#74a7ab'].map(c => leaf(c)), bush: leaf('#82b5a9'), fir: leaf('#5f9f94'), path: ['#e6dccd', '#f4ede2', '#c4b5a2'], dots: '#e2576c', far: ['#dfeaf5', '#cfdeed'], snow: 1 },
+    winter: { grass: '#eaf3fb', hi: '#ffffff', lo: '#d3e2f1', blade: '#b9cfe4', bloom: ['#ff9fc0', '#ffd98a', '#b9a3f0', '#8fc9f0'], many: 0.9, crowns: ['#7fb3ad', '#8abdb4', '#74a7ab'].map(c => leaf(c)), bush: leaf('#82b5a9'), fir: leaf('#5f9f94'), path: ['#e6dccd', '#f4ede2', '#c4b5a2'], dots: '#e2576c', far: ['#dfeaf5', '#cfdeed'], snow: 1 },
   };
   W.season = s => YEAR[s] || YEAR.summer;
 

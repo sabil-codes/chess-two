@@ -119,7 +119,7 @@
     }
     if (view === 'meadow' || w.dark > 0.5 && w.season === 'summer') P.fireflies(g, r, t, view === 'meadow' ? 34 : 14, view === 'meadow' ? 1 : w.dark);
     });
-    if (view === 'beach' && root.ZooWorldLife) root.ZooWorldLife.beam(g, t, dark); if (view === 'forest' && root.ZooWorldLife) root.ZooWorldLife.light(g, t); // world
+    if (view === 'beach' && root.ZooWorldLife) root.ZooWorldLife.beam(g, t, dark); if (view === 'forest' && root.ZooWorldLife) root.ZooWorldLife.light(g, t); if (root.ZooPlay) root.ZooPlay.lights(g, view, t); // world
     if (deco && !fixed) grid(g, view);
   };
   function grid(g, view){

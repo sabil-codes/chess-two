@@ -119,7 +119,7 @@
       if (now){ p.x = act.x; p.y = act.y; p.path = []; }
       return true;
     }
-    const stop = (p, wait = 1) => { p.act = null; p.path = null; p.wait = wait; };
+    const stop = (p, wait = 1) => { p.act = null; p.going = false; p.path = null; p.wait = wait; };
     const free = (x, y, a) => walk(...tile(x, y), a);
     // somewhere to lie down: its own bed, a free one, a rug, the fire, then next to somebody it likes
     function bedFor(a, p){
@@ -139,6 +139,7 @@
     // what an animal with nothing to do does next
     function idea(a, p, t){
       if (!fine(a)) return null; // hungry, poorly or sad ones wander slowly, as before
+      const more = PLAY && PLAY.idea(a, p, t); if (more) return more; // zoo/living-play.js
       const r = Math.random(), house = C.view() === 'house', kinds = a.genes.kind || [a.sp];
       const pals = L.friendsOf(S(), a).filter(f => { const o = pets.get(f.a.id); return f.near && o && !o.act && fine(f.a) && !(o.up > t); });
       if (r < 0.3 && pals.length){
@@ -151,10 +152,10 @@
       }
       const out = house || r > 0.5 ? [] : useSpots(['swings', 'sandbox', 'bench', 'lovebench', 'haybales']);
       if (out.length) return () => start(a, p, Object.assign({ k: 'use', dur: rnd(8, 16) }, any(out)));
-      if (!house && r < 0.62){
-        if (Z.swims(a) && ground().water.length && Math.random() < 0.6){ const w = any(ground().water); return () => start(a, p, { k: 'paddle', key: 'w' + w, x: (w[0] + 0.5) * T, y: (w[1] + 0.8) * T, dur: rnd(4, 9) }); }
+      if (!house && r < 0.36){ // the rest of the time they walk about
+        if (Z.swims(a) && ground().water.length && Math.random() < 0.4){ const w = any(ground().water); return () => start(a, p, { k: 'paddle', key: 'w' + w, x: (w[0] + 0.5) * T, y: (w[1] + 0.8) * T, dur: rnd(4, 9) }); }
         if (kinds.some(k => DIGGERS.has(k)) && Math.random() < 0.5 && !wet(...tile(p.x, p.y))) return () => start(a, p, { k: 'dig', key: 'dig' + a.id, x: p.x, y: p.y, dur: 5 });
-        return () => start(a, p, { k: 'rest', key: 'rest' + a.id, x: p.x, y: p.y, dur: rnd(4, 9), pose: 5 });
+        return () => start(a, p, { k: 'rest', key: 'rest' + a.id, x: p.x, y: p.y, dur: rnd(3, 6), pose: 5 });
       }
       return null;
     }
@@ -168,27 +169,28 @@
     }
 
     // ---------- one frame ----------
-    let clockT = 0;
+    let clockT = 0, PLAY = null;
     function update(dt, t){
       clockT = t;
       for (const a of S().animals){
         const p = pets.get(a.id); if (!p || p.where !== C.view() || p.held) continue; // held: the monkey's side story has it (zoo/monkey-view.js)
         const slow = a.sick ? 0.4 : root.ZooFeel ? root.ZooFeel.slow(a) : 1; // feelings: the sad ones trail along
-        if (C.open() === 'pet:' + a.id && !(p.act && p.act.t0 != null)){ p.path = null; p.act = null; p.wait = 1; p.going = false; continue; } // being looked at
+        if (C.open() === 'pet:' + a.id && !(p.act && p.act.t0 != null && !p.act.fun)){ p.path = null; p.act = null; p.wait = 1; p.going = false; continue; } // being looked at
         const act = p.act, sleepy = asleep(a, p, t);
         if (act && act.uid && !thingsHere().some(q => q.uid === act.uid)){ stop(p); continue; } // it was put away
         if (sleepy && !(act && act.k === 'sleep') && !(act && act.must)){ const s = bedFor(a, p); start(a, p, Object.assign({}, s, { k: 'sleep', pose: 4, must: true, dur: 1e9 }), p.fresh !== false); p.fresh = false; continue; }
         p.fresh = false;
         if (act && act.k === 'follow'){
           const o = pets.get(act.with); if (!o || !o.act || t - act.t0 > act.dur){ stop(p); continue; }
-          const d = Math.hypot(o.x - p.x, o.y - p.y); p.going = d > 13;
-          if (p.going){ const w = p.trail = (p.trail || []); if (!w.length || Math.hypot(w[w.length - 1][0] - o.x, w[w.length - 1][1] - o.y) > 10) w.push([o.x, o.y]); go(p, w, 42 * slow * dt); }
+          const d = Math.hypot(o.x - p.x, o.y - p.y); p.going = d > (act.gap || 13);
+          if (p.going){ const w = p.trail = (p.trail || []); if (!w.length || Math.hypot(w[w.length - 1][0] - o.x, w[w.length - 1][1] - o.y) > 10) w.push([o.x, o.y]); go(p, w, (act.v || 42) * slow * dt); }
           continue;
         }
         p.trail = null;
+        if (act && act.run && act.t0 != null){ if (act.run(dt, t) === false && p.act === act) stop(p, rnd(0.6, 2)); continue; } // it moves itself (living-play.js)
         if (p.path && p.path.length){
-          p.going = true; go(p, p.path, (act && act.k === 'chase' ? 44 : a.stage === 0 ? 16 : 22) * (act && act.must && act.k !== 'sleep' ? 1.7 : 1) * slow * dt);
-          if (!p.path.length && act) { act.t0 = t; if (act.face) p.face = act.face; }
+          p.going = true; go(p, p.path, (act && act.v ? act.v : act && act.k === 'chase' ? 44 : a.stage === 0 ? 16 : 22) * (act && act.must && act.k !== 'sleep' ? 1.7 : 1) * slow * dt);
+          if (!p.path.length && act) { act.t0 = t; if (act.face) p.face = act.face; if (act.came) act.came(t); }
           continue;
         }
         p.going = false;
@@ -203,6 +205,7 @@
         if (Math.hypot(s.x - p.x, s.y - p.y) < 7 * T){ const w = way(p.x, p.y, s.x, s.y, a); if (w) { p.path = w; p.act = null; p.wait = rnd(1.5, 5); } }
       }
       walkies(t);
+      if (PLAY) PLAY.tend(t);
       effects(dt);
     }
     function go(p, path, step){
@@ -224,6 +227,7 @@
       const inPond = wet(...tile(p.x, p.y));
       if (act.k === 'sleep'){ out.dy = Math.sin(t * 1.4 + a.id) > 0.3 ? 0 : 0.5; out.shade = !act.uid; if (inPond) out.fr = 2; return out; }
       if (inPond && out.fr === 5) out.fr = undefined;
+      if (act.look) act.look(k, t, out);
       if (act.k === 'pal') out.rot = (p.face > 0 ? 1 : -1) * (0.05 + Math.max(0, Math.sin(k * 2.2)) * 0.09);
       if (act.k === 'dig'){ out.fr = Math.floor(t * 9) % 2 ? 3 : 1; out.dy = 2; out.rot = 0.18 * p.face; if (Math.random() < 0.3) puff(p.x + p.face * 8, p.y - 1, ['#8a5a40', '#a8734f', '#6b4a3a'], -p.face * rnd(8, 24), -rnd(14, 34)); }
       if (act.k === 'hug') out.dy = -Math.abs(Math.sin(k * 5)) * 2;
@@ -253,11 +257,11 @@
     }
     function nudge(uid, t){ for (const p of pets.values()) if (p.act && p.act.uid === uid && p.act.t0 != null && !p.going && USES[p.act.use].ball) return roll(uid, t); return [0, 0]; }
     const depth = p => p.act && p.act.t0 != null && !p.going ? p.y + (p.act.z || 0) : p.y;
-    const quiet = (a, p, t) => fine(a) && (p.act && p.act.k === 'sleep' || !!L.wishOf(S(), a.id));
+    const quiet = (a, p, t) => fine(a) && (p.act && (p.act.k === 'sleep' || !!p.act.fun) || !!L.wishOf(S(), a.id)); // busy ones show no bubble as well: what they do says it
 
     function cloud(g, x, y, img){ if (root.ZooWorldArt && root.ZooNeeds) return root.ZooNeeds.cloud(g, img, x - 2, y - 2); g.fillStyle = '#4a3540'; g.fillRect(x - 2, y - 1, 13, 11); g.fillRect(x - 1, y - 2, 11, 13); g.fillStyle = '#fff'; g.fillRect(x - 1, y - 1, 11, 11); g.drawImage(img, x, y); g.fillStyle = '#4a3540'; g.fillRect(x - 3, y + 11, 3, 3); g.fillStyle = '#fff'; g.fillRect(x - 2, y + 12, 1, 1); }
     function over(g, a, p, t, size){
-      const x = Math.round(p.x), y = Math.round(p.y);
+      const x = Math.round(p.x), y = Math.round(p.y); if (PLAY && PLAY.over(g, a, p, t, size)) return; // a dream
       if (p.act && p.act.k === 'sleep' && p.act.t0 != null){ // z z z
         const k = calm() ? 0.3 : (t * 0.45 + a.id * 0.37) % 1; g.globalAlpha = k < 0.2 ? k * 5 : 1 - (k - 0.2) / 0.8; g.drawImage(A.icon('zzz'), x - 12 + Math.sin(k * 6) * 2, y - 22 - k * 13); g.globalAlpha = 1; return;
       }
@@ -314,9 +318,9 @@
     }
 
     // ---------- tapped, moved, or a new view ----------
-    function poke(id){ const p = pets.get(id); if (!p) return; if (p.act && p.act.k === 'sleep'){ p.up = clockT + 45; stop(p, 3); } else if (!(p.act && p.act.t0 != null)) stop(p, 2.5); }
+    function poke(id){ const p = pets.get(id); if (!p) return; if (p.act && p.act.k === 'sleep'){ p.up = clockT + 45; stop(p, 3); } else if (!(p.act && p.act.t0 != null) || p.act.fun) stop(p, 2.5); }
     // whoever is asleep when the keeper comes in is already in bed
-    function enter(){ for (const p of pets.values()){ p.act = null; p.path = null; p.fresh = true; } }
+    function enter(){ for (const p of pets.values()){ p.act = null; p.path = null; p.fresh = true; } if (PLAY) PLAY.enter(); }
 
     // ---------- wishes ----------
     let btn = null, had = null; // its button lies in the drawer (zoo/side.js)
@@ -394,10 +398,12 @@
       for (const e of f.slice(0, 3)) for (const id of e.ids) hearts(id, 3);
     }
 
+    // what they get up to besides (zoo/living-play.js)
+    PLAY = root.ZooLivingPlay ? root.ZooLivingPlay.make({ T, pets, me, S, rnd, any, walk, wet, way, start, stop, go, tile, fine, swims: Z.swims, crowded, puff, hearts, view: C.view, cam: C.cam, randomSpot: C.randomSpot, t: C.t, busy: asleep, cloud, icon: V.icon, friends: a => L.friendsOf(S(), a).map(f => f.a) }) : null;
     C.PANELS.wishes = wishes;
     // days: one that has something to say comes over to her by itself
     function come(id, x, y){ const a = animal(id), p = pets.get(id); if (!a || !p || p.held || !free(x, y, a)) return false; stop(p, 0); return start(a, p, { k: 'come', key: 'come' + id, x, y, dur: 16, must: true, pose: 5, face: x < me.x ? 1 : -1 }); }
-    V.live = { come, card, perform, enter, night, asleep: id => asleep(animal(id), pets.get(id), clockT), hearts, start: (id, item) => { const a = animal(id), p = pets.get(id), l = useSpots([item]); return !!l.length && start(a, p, Object.assign({ k: 'use', dur: 30 }, l[0]), true); }, pals: (x, y) => { const p = pets.get(x), o = pets.get(y), s = [14, -14].find(d => free(o.x + d, o.y)); if (!s) return false; stop(p); stop(o); p.x = o.x + s; p.y = o.y; return sit(animal(x), p, animal(y), o, s); }, pet: id => pets.get(id) };
+    V.live = { come, play: PLAY, invite: (k, x, y, n) => PLAY && !C.open() ? PLAY.invite(k, x, y, n) : 0, card, perform, enter, night, asleep: id => asleep(animal(id), pets.get(id), clockT), hearts, start: (id, item) => { const a = animal(id), p = pets.get(id), l = useSpots([item]); return !!l.length && start(a, p, Object.assign({ k: 'use', dur: 30 }, l[0]), true); }, pals: (x, y) => { const p = pets.get(x), o = pets.get(y), s = [14, -14].find(d => free(o.x + d, o.y)); if (!s) return false; stop(p); stop(o); p.x = o.x + s; p.y = o.y; return sit(animal(x), p, animal(y), o, s); }, pet: id => pets.get(id) };
     return { update, pose, nudge, depth, quiet, over, after, evening, duskRound, poke, enter, take, news };
   };
   root.ZooLivingView = V;

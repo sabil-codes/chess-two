@@ -32,7 +32,7 @@
   const REACT = { love: 'love', yum: 'joyful', play: 'excited', splash: 'giggle', better: 'relieved', meh: 'disgusted' }, DOING = { pal: 'happy', hug: 'love', chase: 'excited', follow: 'playful', dig: 'determined', paddle: 'calm' };
   const HEAVY = /^(sick|fever|pain|queasy|hungry|low|crying|embarrassed|disgusted|angry|sulky|sad|lonely|cold|scared|dizzy|tired)$/;
   V.look = function (a, p, t){ // for drawPet in game.js: {mood, blink: it changes its face behind a blink, dx, hop}
-    let m = V.face(a); const act = p.act && p.act.t0 != null ? p.act.k === 'use' ? 'joyful' : DOING[p.act.k] : null; if (act && HP.MOODS[act] && !HEAVY.test(m)) m = act;
+    let m = V.face(a); const act = p.act && p.act.t0 != null ? p.act.mood || (p.act.k === 'use' ? 'joyful' : DOING[p.act.k]) : null; if (act && HP.MOODS[act] && !HEAVY.test(m)) m = act;
     if (p.said && t - p.saidT < 1.9 && t >= p.saidT) m = REACT[p.said] || m;
     if (p.feel !== m){ p.felt = p.feel; p.feel = m; p.feelT = t; }
     const e = t - p.feelT, still = calm(), shake = !still && /^(cold|scared|panic|anxious|fever)$/.test(m) ? Math.floor(t * 14 + a.id) % 2 * 0.5 : !still && m === 'angry' && t % 2.4 < 0.5 ? Math.floor(t * 18) % 2 : 0, jump = still ? 0 : m === 'surprised' && e < 0.35 ? Math.sin(e / 0.35 * 3.14) * 5 : /^(joyful|excited|restless)$/.test(m) && (t + a.id) % 3.6 < 0.8 ? Math.abs(Math.sin((t + a.id) % 3.6 / 0.8 * 6.28)) * 3 : 0;
