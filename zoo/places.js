@@ -137,6 +137,7 @@
     return seen;
   }
 
+  const TRAINS = typeof module === 'object' && module.exports ? require('./trains.js') : (typeof self !== 'undefined' ? self : this).ZooTrainRules; // trains: what comes home from a journey
   // ---------- outdoor things ----------
   // w, h: tiles it covers. flat: walked over. wet: swimmers may get in. tall: rows the picture reaches above its foot.
   // light: glows after dark. fest: sold during that holiday only (what you own stays yours). gift: earned, never sold.
@@ -154,22 +155,43 @@
     { id: 'sandbox', name: 'Sandbox', price: 45, w: 2, h: 2, flat: 1 },
     { id: 'archway', name: 'Flower arch', price: 45, w: 2, h: 1, tall: 1, flat: 1, stand: 1 },
     { id: 'swings', name: 'Swings', price: 60, w: 2, h: 1, tall: 1 },
+    { id: 'zellige', name: 'Tiled path', price: 4, w: 1, h: 1, flat: 1 },
+    { id: 'jars', name: 'Clay jars', price: 10, w: 1, h: 1 },
+    { id: 'teatable', name: 'Tea for whoever comes by', price: 15, w: 2, h: 1 },
+    { id: 'sebil', name: 'Street fountain', price: 30, w: 1, h: 1, tall: 1 },
+    { id: 'olivetree', name: 'Olive tree', price: 25, w: 2, h: 1, tall: 1 },
+    { id: 'orangetree', name: 'Orange tree', price: 25, w: 2, h: 1, tall: 1 },
+    { id: 'goalpost', name: 'Goal for the football', price: 20, w: 2, h: 1, tall: 1 },
+    { id: 'blueboat', name: 'Blue fishing boat', price: 35, w: 2, h: 1 },
     { id: 'pondlet', name: 'Little pond', price: 80, w: 3, h: 2, wet: 1 },
     { id: 'heartarch', name: 'Heart arch', price: 40, w: 2, h: 1, tall: 1, flat: 1, stand: 1, fest: 'valentine' },
     { id: 'balloons', name: 'Heart balloons', price: 20, w: 1, h: 1, tall: 1, fest: 'valentine' },
     { id: 'lovebench', name: 'Bench for two', price: 0, w: 2, h: 1, fest: 'valentine', gift: 1 },
     { id: 'bunting', name: 'Spring bunting', price: 25, w: 3, h: 1, tall: 1, flat: 1, stand: 1, fest: 'spring' },
     { id: 'pram', name: 'Baby pram', price: 30, w: 1, h: 1, fest: 'spring' },
-    { id: 'blossomtree', name: 'Blossom tree', price: 0, w: 2, h: 1, tall: 1, fest: 'spring', gift: 1 },
+    { id: 'blossomtree', name: 'Orange blossom tree', price: 0, w: 2, h: 1, tall: 1, fest: 'spring', gift: 1 },
     { id: 'sprinkler', name: 'Sprinkler', price: 25, w: 1, h: 1, fest: 'summer' },
     { id: 'paddling', name: 'Paddling pool', price: 45, w: 2, h: 2, wet: 1, fest: 'summer' },
-    { id: 'icecart', name: 'Ice cream cart', price: 0, w: 2, h: 1, tall: 1, fest: 'summer', gift: 1 },
+    { id: 'icecart', name: 'Lemon ice cart', price: 0, w: 2, h: 1, tall: 1, fest: 'summer', gift: 1 },
     { id: 'pumpkin', name: 'Big pumpkin', price: 15, w: 1, h: 1, fest: 'autumn' },
     { id: 'haybales', name: 'Hay bales', price: 25, w: 2, h: 1, fest: 'autumn' },
     { id: 'scarecrow', name: 'Friendly scarecrow', price: 0, w: 1, h: 1, tall: 1, fest: 'autumn', gift: 1 },
+    { id: 'bigdish', name: 'The big dish', price: 20, w: 2, h: 1, fest: 'yennayer' },
+    { id: 'almondtree', name: 'Almond tree in bloom', price: 0, w: 2, h: 1, tall: 1, fest: 'yennayer', gift: 1 },
+    { id: 'sweettray', name: 'Tray of sweets', price: 20, w: 2, h: 1, fest: 'eid' },
+    { id: 'moonlamps', name: 'Brass lanterns', price: 0, w: 3, h: 1, tall: 1, flat: 1, stand: 1, light: 1, fest: 'eid', gift: 1 },
+    { id: 'flagrow', name: 'Paper flags', price: 20, w: 3, h: 1, tall: 1, flat: 1, stand: 1, fest: 'summer' },
+    { id: 'olivebaskets', name: 'Olive baskets', price: 20, w: 2, h: 1, fest: 'autumn' },
     { id: 'lanternrow', name: 'Lantern row', price: 25, w: 3, h: 1, tall: 1, flat: 1, stand: 1, light: 1, fest: 'winter' },
     { id: 'snowfriend', name: 'Snow friend', price: 25, w: 1, h: 1, tall: 1, fest: 'winter' },
     { id: 'lighttree', name: 'Tree of lights', price: 0, w: 2, h: 1, tall: 2, light: 1, fest: 'winter', gift: 1 },
+    // the inventor's (zoo/inventor.js): given, never sold
+    { id: 'sunjar', name: 'Jar of afternoon', price: 0, w: 1, h: 1, tall: 1, light: 1, gift: 1 },
+    { id: 'teapourer', name: 'Tall tea machine', price: 0, w: 2, h: 1, tall: 2, gift: 1 },
+    { id: 'scratcher', name: 'Post that scratches back', price: 0, w: 1, h: 1, tall: 1, gift: 1 },
+    { id: 'rainorgan', name: 'Rain organ', price: 0, w: 2, h: 1, tall: 1, gift: 1 },
+    { id: 'jasmine', name: 'Jasmine on a ladder', price: 0, w: 1, h: 1, tall: 2, gift: 1 },
+    ...(TRAINS ? TRAINS.OUTDOOR : []),
   ];
   const BY_OUT = Object.fromEntries(OUTDOOR.map(d => [d.id, d]));
   const MAX_OUT = 150;
@@ -210,22 +232,31 @@
   // from, to: [month, day], both days included, by the site's day (05:00 UTC). Winter runs over the new year.
   // gives: put in the outdoor storeroom when it starts, so that the first step never costs anything. prize: for finishing.
   // A step counts something done since it began (do, n), or asks for a thing to stand somewhere outdoors (out).
+  // moves: it goes by the moon (see eidOf), and takes its turn before the others
   const FESTIVALS = [
+    { id: 'eid', name: 'Eid', moves: true, tune: 'holiday-eid', gives: 'sweettray', prize: 'moonlamps', hearts: 60, steps: [
+      { text: 'Put the tray of sweets out, for whoever comes by.', out: 'sweettray' },
+      { text: 'Share it round: serve four meals.', do: 'feed', n: 4 },
+      { text: 'Everybody gets a hug today. Cuddle four animals.', do: 'cuddle', n: 4 } ] },
+    { id: 'yennayer', name: 'Yennayer', from: [1, 10], to: [1, 14], tune: 'holiday-yennayer', gives: 'bigdish', prize: 'almondtree', hearts: 60, steps: [
+      { text: 'Put the big dish out. Everyone eats from the same one.', out: 'bigdish' },
+      { text: 'A full table for a good year: serve five meals.', do: 'feed', n: 5 },
+      { text: 'The little ones are the guests of honour. Play four times.', do: 'play', n: 4 } ] },
     { id: 'valentine', name: 'Paper Hearts Week', from: [2, 10], to: [2, 16], tune: 'holiday-valentine', gives: 'heartarch', prize: 'lovebench', hearts: 60, steps: [
       { text: 'Put the heart arch up outdoors.', out: 'heartarch' },
       { text: 'Deliver four valentines. They are cuddles.', do: 'cuddle', n: 4 },
       { text: 'Serve three favourite meals.', do: 'favourite', n: 3 } ] },
-    { id: 'spring', name: 'Baby Week', from: [4, 8], to: [4, 14], tune: 'holiday-spring', gives: 'bunting', prize: 'blossomtree', hearts: 60, steps: [
+    { id: 'spring', name: 'Tafsut', from: [3, 20], to: [3, 26], tune: 'holiday-spring', gives: 'bunting', prize: 'blossomtree', hearts: 60, steps: [
       { text: 'Hang the spring bunting outdoors.', out: 'bunting' },
-      { text: 'Everyone is growing. Serve five meals.', do: 'feed', n: 5 },
+      { text: 'Picnic in the grass: serve five meals.', do: 'feed', n: 5 },
       { text: 'Play four times. New legs need practice.', do: 'play', n: 4 } ] },
-    { id: 'summer', name: 'The Big Splash', from: [7, 10], to: [7, 16], tune: 'holiday-summer', gives: 'sprinkler', prize: 'icecart', hearts: 60, steps: [
-      { text: 'Set up the sprinkler outdoors.', out: 'sprinkler' },
-      { text: 'Give three baths. Splashing is allowed.', do: 'bathe', n: 3 },
-      { text: 'Play four times in the sun.', do: 'play', n: 4 } ] },
-    { id: 'autumn', name: 'Harvest Days', from: [10, 10], to: [10, 16], tune: 'holiday-autumn', gives: 'pumpkin', prize: 'scarecrow', hearts: 60, steps: [
-      { text: 'Put the big pumpkin out.', out: 'pumpkin' },
-      { text: 'Share the harvest: serve four favourite meals.', do: 'favourite', n: 4 },
+    { id: 'summer', name: 'The Fifth of July', from: [7, 3], to: [7, 9], tune: 'holiday-summer', gives: 'flagrow', prize: 'icecart', hearts: 60, steps: [
+      { text: 'Hang the paper flags outdoors.', out: 'flagrow' },
+      { text: 'It is hot. Give three baths, and splash.', do: 'bathe', n: 3 },
+      { text: 'The whole street is outside. Play four times.', do: 'play', n: 4 } ] },
+    { id: 'autumn', name: 'Twiza Days', from: [10, 10], to: [10, 16], tune: 'holiday-autumn', gives: 'olivebaskets', prize: 'scarecrow', hearts: 60, steps: [
+      { text: 'Put the olive baskets out.', out: 'olivebaskets' },
+      { text: 'Everyone picked, so everyone eats: serve four favourite meals.', do: 'favourite', n: 4 },
       { text: 'It is getting chilly. Cuddle three animals.', do: 'cuddle', n: 3 } ] },
     { id: 'winter', name: 'Festival of Little Lights', from: [12, 15], to: [1, 2], tune: 'holiday-winter', gives: 'lanternrow', prize: 'lighttree', hearts: 80, steps: [
       { text: 'Put the lantern row out, so nobody gets lost.', out: 'lanternrow' },
@@ -233,14 +264,27 @@
       { text: 'Share the glow: cuddle four animals.', do: 'cuddle', n: 4 } ] },
   ];
   const BY_FEST = Object.fromEntries(FESTIVALS.map(f => [f.id, f]));
+  // ---- the moon's calendar ----
+  // The months of the Islamic year, counted by the usual table of 30 years. The real ones begin when the new moon is seen, so any day here can
+  // be off by one, and on the page it is only ever used with room on both sides. 1 is Muharram, 9 Ramadan, 10 Shawwal (Eid is its first day)
+  const moonDay = (y, m, d) => (d + Math.ceil(29.5 * (m - 1)) + (y - 1) * 354 + Math.floor((3 + 11 * y) / 30) + 1948439.5 - 1 - 2440587.5) * DAY; // that day in Greenwich, in ms
+  const dayOf = at => { const { y, m, d } = dateOf(at); return Date.UTC(y, m - 1, d); }, moonYear = day => { let y = Math.floor((day / DAY + 2440587.5 - 1948439.5) / 354.367) + 1; while (moonDay(y, 1, 1) > day) y--; while (moonDay(y + 1, 1, 1) <= day) y++; return y; };
+  // the first and the last day the Eid of that moon year is kept here: from the day before the table's to two days after
+  const eidOf = y => [moonDay(y, 10, 1) - DAY, moonDay(y, 10, 1) + 2 * DAY];
+  // the quiet mood of the evenings, apart from any holiday: 'ramadan' in that month, 'eid' during Eid, 'adha' on the days of the second Eid, or ''. No steps and nothing to win
+  function mood(at){ const day = dayOf(at), y = moonYear(day), [a, b] = eidOf(y); return day >= a && day <= b ? 'eid' : Math.abs(day - moonDay(y, 12, 10)) <= DAY ? 'adha' : day >= moonDay(y, 9, 1) && day < a ? 'ramadan' : ''; }
   // the holiday on at this moment, or null: {id, name, key ('winter-2026', the year it began), last: is it the last day, days: days left with today}
   function festival(at){
-    const { y, m, d } = dateOf(at), n = m * 100 + d;
+    const { y, m, d } = dateOf(at), n = m * 100 + d, today = Date.UTC(y, m - 1, d);
     for (const f of FESTIVALS){
-      const a = f.from[0] * 100 + f.from[1], b = f.to[0] * 100 + f.to[1], over = a > b;
-      if (over ? n < a && n > b : n < a || n > b) continue;
-      const year = over && n <= b ? y - 1 : y, end = Date.UTC(over && n >= a ? y + 1 : y, f.to[0] - 1, f.to[1]), days = Math.round((end - Date.UTC(y, m - 1, d)) / DAY) + 1;
-      return { id: f.id, name: f.name, key: f.id + '-' + year, days, last: days === 1 };
+      let year = y, end;
+      if (f.moves){ const [a, b] = eidOf(moonYear(today)); if (today < a || today > b) continue; year = new Date(a).getUTCFullYear(); end = b; if (new Date(a).getUTCMonth() === 11) year += 'b'; } // two in one year: the later one has a key of its own
+      else {
+        const a = f.from[0] * 100 + f.from[1], b = f.to[0] * 100 + f.to[1], over = a > b;
+        if (over ? n < a && n > b : n < a || n > b) continue;
+        year = over && n <= b ? y - 1 : y; end = Date.UTC(over && n >= a ? y + 1 : y, f.to[0] - 1, f.to[1]);
+      }
+      const days = Math.round((end - today) / DAY) + 1; return { id: f.id, name: f.name, key: f.id + '-' + year, days, last: days === 1 };
     }
     return null;
   }
@@ -298,10 +342,10 @@
         k.count('visit'); return { ok: true };
       }
       case 'outbuy': {
-        const d = has(BY_OUT, a.item) && BY_OUT[a.item]; if (!d) return fail('The shop does not have that.');
+        const d = has(BY_OUT, a.item) && BY_OUT[a.item]; if (!d) return fail('The exchange does not have that.');
         const f = festival(at);
-        if (d.gift) return fail('That one cannot be bought. It is a thank-you for a holiday well spent.');
-        if (d.fest && (!f || f.id !== d.fest)) return fail('The shop only has that during ' + BY_FEST[d.fest].name + '.');
+        if (d.gift) return fail(d.fest ? 'That one cannot be bought. It is a thank-you for a holiday well spent.' : 'That one cannot be bought. Somebody made it for you.');
+        if (d.fest && (!f || f.id !== d.fest)) return fail('The exchange only has that during ' + BY_FEST[d.fest].name + '.');
         if (s.hearts < d.price) return fail('That needs ' + d.price + ' hearts.');
         if (Object.values(s.outdoor.owned).reduce((x, y) => x + y, 0) >= MAX_OUT) return fail('The shed is full.');
         s.hearts -= d.price; s.outdoor.owned[d.id] = (s.outdoor.owned[d.id] || 0) + 1; k.count('outbuy');
@@ -331,5 +375,5 @@
   }
 
   return { AREAS, BY_AREA, NAMES, isOpen, indoors, mapOf, reach, OUTDOOR, BY_OUT, MAX_OUT, KEEP, tiles, outAt, canDecorate, whyNot,
-    dateOf, SEASONS, season, weather, FESTIVALS, BY_FEST, festival, festView, upgrade, tick, advance, opened, act };
+    dateOf, SEASONS, season, weather, FESTIVALS, BY_FEST, festival, mood, eidOf, moonDay, moonYear, festView, upgrade, tick, advance, opened, act };
 });

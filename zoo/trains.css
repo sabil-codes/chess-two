@@ -1,0 +1,27 @@
+/* The train journeys (zoo/trains-ui.js). They stand on the minigames' stage styles (mini.css): the bar at the top, the sheet, the card at the end. */
+#trains { position: fixed; inset: 0; z-index: 15; background: #3a2a40; overflow: hidden; }
+#trains[hidden], #trTalk[hidden], #trGo[hidden], #trTalk b[hidden] { display: none; }
+#trCv { position: absolute; left: 0; top: 0; display: block; touch-action: none; image-rendering: pixelated; }
+.tr-low { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 12px calc(env(safe-area-inset-bottom) + 12px); display: grid; gap: 8px; justify-items: center; pointer-events: none; }
+.tr-low > * { pointer-events: auto; }
+#trGo { justify-content: center; margin: 0; } #trGo.away { display: none; } #trGo .btn { min-height: 46px; }
+#trTalk { position: relative; width: min(520px, 100%); min-height: 84px; padding: 10px 16px 14px; border-radius: 18px; background: rgba(255, 250, 240, .97); box-shadow: 0 3px 0 rgba(0, 0, 0, .14); cursor: pointer; }
+#trTalk b { font-size: 13px; color: #c2476f; } #trTalk p { margin: 2px 0 0; font-size: 16px; line-height: 1.42; min-height: 2.8em; }
+#trTalk.tells p { font-style: italic; color: #6b4d5c; } #trTalk .chips { margin-top: 8px; } #trTalk .chips:empty { display: none; } #trTalk .btn { min-height: 44px; }
+#trTalk > i { position: absolute; right: 14px; bottom: 6px; font-style: normal; font-size: 13px; color: #c2476f; } #trTalk.asks > i { display: none; }
+.tr-sheet { background: linear-gradient(transparent 40%, rgba(60, 30, 45, .25)); }
+.tr-sheet .panel { max-width: 460px; max-height: min(56vh, 100dvh - 16px, 560px); }
+.tr-sheet.end .panel { max-height: min(80vh, 100dvh - 16px, 640px); }
+.tr-list { display: grid; gap: 7px; }
+.tr-stop { display: grid; grid-template-columns: 78px 1fr auto; gap: 12px; align-items: center; min-height: 58px; padding: 4px 14px 4px 4px; border-radius: 16px; background: #fff; box-shadow: 0 2px 0 var(--line); text-align: left; }
+.tr-stop canvas { width: 78px; height: 50px; object-fit: cover; border-radius: 12px; image-rendering: pixelated; }
+.tr-stop b { display: block; font-size: 16px; } .tr-stop small { font-size: 13px; color: var(--soft); } .tr-stop em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--soft); }
+.tr-stop.next { background: #fff0f4; } .tr-stop.next em { color: #c2476f; }
+.tr-who { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; margin-top: 10px; max-height: 30vh; overflow-y: auto; touch-action: pan-y; padding: 3px; }
+.tr-who button { display: grid; justify-items: center; gap: 2px; min-height: 92px; padding: 6px 4px; border-radius: 16px; background: #fff; box-shadow: 0 2px 0 var(--line); font-size: 13px; font-weight: 600; overflow: hidden; }
+.tr-who button[aria-pressed="true"] { background: #ffe3ea; box-shadow: 0 0 0 3px var(--pink); }
+.tr-who canvas { width: 64px; height: 64px; image-rendering: pixelated; } .tr-who span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr-aboard { width: 100%; min-height: 52px; margin-top: 12px; font-size: 17px; }
+.tr-gift { display: grid; place-items: center; min-height: 100px; } .tr-gift canvas { image-rendering: pixelated; max-width: 100%; }
+@media (min-width: 700px) { .tr-sheet:not(.end) { justify-content: flex-end; } .tr-sheet:not(.end) .panel { width: min(420px, 44vw); margin-right: 24px; max-height: min(84vh, 100dvh - 16px); border-radius: 26px; } .tr-who { max-height: 44vh; } }
+@media (max-height: 460px) { .tr-low { padding-bottom: 6px; gap: 4px; } #trTalk { min-height: 0; padding: 6px 14px 8px; } #trTalk p { font-size: 15px; min-height: 1.4em; } .tr-sheet:not(.end) { justify-content: flex-end; } .tr-sheet:not(.end) .panel { width: min(420px, 50vw); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); border-radius: 26px; } }

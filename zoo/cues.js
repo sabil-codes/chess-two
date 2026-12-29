@@ -132,7 +132,7 @@
       ['There are people in it', 'odd', [.32, .38], [.2, 'settle', .8], [1, 'prism', .7], [1.8, 'heel', .5, { every: .5, n: 5, p: [-.8, .8], f: .6 }], ['L1+.2', 'heel', .5, { every: .56, n: 6, p: [.8, -.8], f: .7 }]],
       ['A lemon', 'machines', [.4, .45, .45], [0, 'lever', 1], [.3, 'spinning', .9, { every: 1.75, n: 3 }], ['L1', 'stopone', .9, { p: -.2 }], ['L1+.3', 'stoptwo', .9], ['L1+.9', 'reel', .7, { r: .8 }], ['L1+2.4', 'reelstop', .9, { p: .2 }], ['L2', 'almost', .9]],
       ['It bet nine o', 'clocks', [.45, .55, .5], [1.4, 'bet', .7, { every: .79, n: 7, p: [-.6, .6] }], [2.4, 'clockvoice', .5], ['L1+.3', 'cupdown', .7], ['L1+.7', 'chip', .5], ['L1+1.1', 'inhale', .5], ['L1+1.6', 'puff', .7], ['L1+1.7', '*music', .15, { s: 1 }], ['L2+.3', 'exhale', .6], ['L2+1.2', 'tick', .6, { every: 1, n: 2 }]],
-      ['You have got very big', 'deep', [.5, .5, .5, .35], [.3, 'gulp', .9, { p: Rt, r: .7 }], [1.2, 'huge', .7, { p: .3 }], ['L1+.2', 'munch', .8, { every: .63, n: 3, p: Rt, r: .8 }], ['L3', '*music', .2], ['L3+.4', 'tiny', .7, { p: Rt }], ['L3+1.4', 'exhale', .6, { p: Rt }]],
+      ['You have got very big', 'deep', [.5, .5, .5, .35, .35, .4, .45, .5], [.3, 'gulp', .9, { p: Rt, r: .7 }], [1.2, 'huge', .7, { p: .3 }], ['L1+.2', 'munch', .8, { every: .63, n: 3, p: Rt, r: .8 }], ['L3', '*music', .2], ['L3+.4', 'tiny', .7, { p: Rt }], ['L3+1.4', 'exhale', .6, { p: Rt }], ['L7+.5', 'board', .6, { f: .4 }], ['L7+1.3', 'board', .5, { f: .7 }]],
       ['The usual?', 'dark', [.4, .35, .35], [.2, 'riffle', .7, { r: .75 }], [1.2, 'deal', .5, { r: .8 }], ['L1+.3', 'heart', .6, { every: 1.3, n: 2 }], ['L2+.2', 'leafrain', .7]],
       ['Why do we do that', 'dark', [.3, .3, .2], [0, '*music', .1, { s: .4 }], [.8, 'tapcard', 1.1], ['L1+.3', 'chair', .3, { r: .8 }], ['L2', '*place', .1, { s: .3 }], ['L2+.9', 'tapwood', 1.1, { f: .3 }]],
       ['~trip-under', 'deep', .3, [.1, '*music', .001], [.3, 'stairdrawers', 1], [2.8, 'stairdrawers', .8, { r: .8 }], [2, 'under', .5], [5, 'striplight', .7], [5.2, 'soles', .5, { f: .6 }]],
@@ -246,6 +246,14 @@
     'place-nursery': [['Up the narrow stairs', 'crib', 0, [.1, 'board', 1, { every: .45, n: 5, p: [-.4, 0] }], [2.6, 'door', .8], ['L1+1.2', 'creak', .8, { every: 1.6, n: 2, p: Rt }], ['L2+.2', 'lantern', .9], ['L2+1.4', 'snore', .4, { p: L }]]],
     'place-greenhouse': [['ivy off something made of glass', 'glass', 0, [.1, 'gust', .8], [1.2, 'rustle', .9], ['L1+.3', 'drip', 1, { every: .8, n: 4 }], ['L2+.2', 'clink', .8]]],
     'place-meadow': [['through the little gate, it is night', 'moon', 0, [.4, 'bird', .6], [1.8, 'gate', .8], ['L1', 'cricket', 1, { every: .9, n: 3, p: .5 }], ['L1+.8', 'shine', .8], ['L2+.4', 'owl', .9]]],
+    'fest-eid': [
+      ['up since before the birds', 'fair', 0, [.2, 'hop', .7, { every: .6, n: 4, p: .4 }], [1.8, 'bird', .7], ['L1+.3', 'lantern', .9, { every: .5, n: 4, p: [-.6, .5] }], ['L2+.3', 'munch', .8, { every: 1.1, n: 3 }]],
+      ['Every door was open', 'dusk', 0, [.2, 'door', .7], [1, 'laugh', .7], ['L1+.2', 'lantern', .9, { every: .4, n: 4, p: [-.5, .5] }]],
+    ],
+    'fest-yennayer': [
+      ['one tree has decided', 'petals', 0, [.3, 'rustle', .9], [1.6, 'bird', .7], ['L1+.4', 'thud', .7], ['L1+1.1', 'cheer', .6], ['L2+.4', 'munch', .9, { every: 1, n: 3 }]],
+      ['The dish is empty', 'petals', 0, [.2, 'gulp', .6], [1.1, 'snore', .7, { every: 3, p: .4 }], ['L1+.4', 'rustle', 1], ['L1+1', 'shine', .8]],
+    ],
     'fest-valentine': [
       ['card on the doormat', 'day', 0, [.1, 'flip', .8], [.7, 'paper', .8], [2.6, 'munch', .6], ['L1+.2', 'love', .8], ['L2+.3', 'scribble', .8, { every: .8, n: 3 }]],
       ['Every valentine has been delivered', 'dusk', 0, [.2, 'paper', .7, { every: .6, n: 3 }], [1.6, 'love', .8], ['L1+.3', 'chair', .7], ['L1+1.4', 'stomp', .7]],
@@ -255,16 +263,80 @@
       ['Nobody fell over today', 'petals', 0, [1.4, 'shoe', .9, { every: .45, n: 2 }], [2.2, 'laugh', .6], ['L1+.3', 'rustle', 1], ['L1+.9', 'shine', .8]],
     ],
     'fest-summer': [
-      ['too hot to do anything sensible', 'pool', 0, [.3, 'sigh', .8], [1.4, 'splashes', .8], ['L1+.4', 'splash', 1.1], ['L1+.9', 'cheer', .6], ['L2', 'splashes', 1, { every: 1.8 }]],
+      ['too hot to do anything sensible', 'pool', 0, [.3, 'sigh', .8], [1.4, 'splashes', .8], ['L1+.6', 'flags', 1], ['L1+1.4', 'cheer', .6], ['L2', 'splashes', 1, { every: 1.8 }]],
       ['Everyone is clean', 'pool', 0, [.2, 'splash', 1.1], [1.2, 'drip', .9, { every: .5, n: 4 }], ['L1+.2', 'bell', .6, { p: .6 }], ['L1+1', 'yum', .7]],
     ],
     'fest-autumn': [
-      ['pumpkins have been growing', 'leaves', 0, [.3, 'rustle', 1], [1.5, 'creak', .8, { p: L }], [2.4, 'thud', .7], ['L1+.4', 'wobble', .8], ['L2+.6', 'munch', 1, { every: 1.1, n: 2 }]],
-      ['sleep inside a pumpkin', 'leaves', 0, [.2, 'gulp', .6], [1, 'snore', .9, { every: 3, p: .4 }], ['L1+.4', 'creak', .7], ['L1+1.4', 'bird', 1]],
+      ['far too many for two hands', 'leaves', 0, [.3, 'rustle', 1], [1.5, 'creak', .8, { p: L }], [2.4, 'patter', .7], ['L1+.4', 'hop', .7, { every: .5, n: 4 }], ['L2+.6', 'munch', 1, { every: 1.1, n: 2 }]],
+      ['sleep inside a basket', 'leaves', 0, [.2, 'gulp', .6], [1, 'snore', .9, { every: 3, p: .4 }], ['L1+.4', 'creak', .7], ['L1+1.4', 'bird', 1]],
     ],
     'fest-winter': [
       ['The nights are long now', 'snow', 0, [.3, 'gust', .8], ['L1+.4', 'lantern', .9, { every: .55, n: 5, p: [-.7, .4] }], ['L2+.2', 'lantern', .8], ['L2+1.2', 'shine', .8]],
       ['Every window is lit', 'snow', 0, [.3, 'lantern', .9, { every: .4, n: 4, p: [.6, -.3] }], ['L1+.2', 'lantern', .8, { every: .25, n: 6 }], ['L2', 'bell', .6], ['L2+.6', 'cheer', .7]],
+    ],
+    // ---------- the inventor (inventor-films.js) ----------
+    // The leg has a voice of its own from the first film it is in: a small click and a breath of air (legstep), never the thud of something heavy.
+    'inv-hello': [
+      ['Then a wheelbarrow came through the gate', 'day', 0, [.1, 'gate', .6, { p: L }], [.4, 'putter', .8, { every: 1.5, n: 3, p: [-.4, .6] }], [1.3, 'bird', .6, { p: Rt }], [2.2, 'roll', .5, { p: Rt }]],
+      ['Stop! Please!', 'day', 0, [.1, 'grass', .8, { every: .3, n: 9, p: [-.6, .1], go }], [.3, 'putter', .5, { p: Rt }]],
+      ['It comes when it is called', 'day', 0, [.5, 'putter', .5, { every: 3, p: [-.6, .6] }], ['L0+1.6', 'roll', .4, { p: L }], ['L1+.3', 'bonk', .3, { p: Rt }]],
+      ['It stopped at the tulips', 'day', 0, [.1, 'putter', .6, { p: L }], [1.3, 'creak', .6, { p: -.2 }], [2, 'puff', .6, { p: -.2 }], [2.8, 'sparkle', .5]],
+      ['I mend things. Some of them on purpose', 'day', 0, [.5, 'clink', .5], [1.8, 'coo', .4, { p: Rt }], ['L1+.5', 'cloth', .6], ['L1+1.6', 'paper', .5]],
+    ],
+    'inv-fox': [
+      ['It was mostly ears', 'dusk', 0, [.4, 'dig', .5, { n: 2, every: .5 }], [1.6, 'frog', .4, { p: Rt }], [2.4, 'squeak', .6]],
+      ['ever told it that this was a number', 'dusk', 0, [.3, 'bare', .8, { every: .42, n: 12, p: [-.6, .3], go }], [3, 'gate', .4, { p: L }]],
+      ['Is this bowl anybody', 'home', 0, [.3, 'bare', .6, { every: .3, n: 3 }], ['L1+.4', 'heart', .5], ['L2+.3', 'munch', 1, { every: .7, n: 4, p: .2 }]],
+      ['a bed, a bowl and a favourite stone', 'home', 0, [.3, 'putdown', .5, { p: .3 }], [1.2, 'cloth', .5], [2, 'asleep', .7, { every: 3.2 }]],
+    ],
+    'inv-measure': [
+      ['Hold still, please', 'day', 0, [.3, 'tape', .8], ['L1+.4', 'patter', .5, { p: Rt }], ['L2+.1', 'boing', .5, { p: L }], ['L2+.7', 'grass', .6]],
+      ['Then he measured the ears', 'room', 0, [.2, 'scribble', .8, { every: 1.1, n: 5 }], [2.9, 'cupdown', .5, { p: Rt }]],
+      ['And you say when it is wrong', 'room', 0, [.3, 'pen', .7, { every: 1.3, n: 3 }], ['L1+.45', 'splat', .8, { p: .2 }], ['L1+1.1', 'leglamp', .4]],
+      ['Now, where is my', 'day', 0, [.3, 'cloth', .6, { every: .9, n: 3 }], [.6, 'bare', .6, { every: .3, n: 10, p: [0, .6], go }], ['L1+.8', 'coo', .5, { p: Rt }]],
+    ],
+    'inv-tries': [
+      ['The first one had a spring in it', 'day', 0, [.26, 'springup', 1, { every: 2.2, n: 2 }], [2.1, 'landing', .5], ['L1+.2', 'springup', 1, { every: 2.2, n: 2 }], ['L1+1', 'cheer', .5]],
+      ['The second one had a wheel', 'day', 0, [.1, 'roll', .9, { every: 1.7 }], [.4, 'grass', .7, { every: .3, n: 8, p: L, go }], [1.4, 'gasp', .6], ['L1+.4', 'whoosh', .5, { p: [.5, -.5] }]],
+      ['The third one could think for itself', 'day', 0, [.3, 'legstep', .9, { every: .45, n: 7, p: [0, .5] }], [1.2, 'tick', .5], ['L1+.2', 'legstep', .7, { every: .45, n: 6, p: .5 }], ['L2+.2', 'legstep', .4, { every: .45, n: 5, p: .7 }]],
+      ['Three legs, and all of them wrong', 'room', 0, [.4, 'exhale', .7], [1.6, 'putdown', .5], ['L1+.2', 'patter', .5], ['L2+.3', 'lightswitch', .7], ['L2+1', 'scribble', .8]],
+    ],
+    'inv-twiza': [
+      ['And something soft to stand on', 'room', 0, [.3, 'drawer', .8, { p: Rt }], [1.4, 'crumbs', .5], ['L1+.3', 'thud', .7], ['L1+.7', 'clink', .8]],
+      ['Wren brought the ribs of an umbrella', 'room', 0, [.1, 'knock', .8, { p: L }], [.9, 'door', .7, { p: L }], [1.8, 'clink', .6, { every: .3, n: 3, p: L }], [3, 'cloth', .7, { p: Rt }], [4, 'lightswitch', .6, { p: Rt }]],
+      ['her second-best scooter', 'room', 0, [.3, 'boing', .5, { every: 1.05, n: 3, p: -.3 }], [2.6, 'putdown', .8, { p: .1 }], [3.3, 'yum', .6], [4, 'bubble', .4, { p: .1 }]],
+      ['Nobody asked what it cost', 'room', 0, [.3, 'ratchet', .8, { every: 1.7, n: 3, p: -.1 }], [1.2, 'solder', .6, { every: 2.4, n: 2, p: -.1 }], ['L1+1.4', 'laugh', .4, { p: Rt }], ['L1+3', 'munch', .5, { p: L }]],
+      ['when the birds began', 'room', 0, [.3, 'farbirds', .8, { p: .2 }], [1.4, 'leglamp', .7], ['L1+.3', 'squeak', .5, { p: Rt }], ['L2+.3', 'snore', .7, { p: L, every: 2.6 }]],
+    ],
+    'inv-steps': [
+      ['It goes on like a sock', 'day', 0, [.5, 'cloth', .6], [2.3, 'ratchet', .9, { p: .1 }], [2.9, 'better', .6]],
+      ['somebody at the end of my leg', 'day', 0, [.4, 'legstep', .7], [1.3, 'legstep', .8], [2.1, 'coo', .5]],
+      ['One.|T...', 'day', 0, [.5, 'legstep', 1], [1, 'bare', .6], ['L1+.15', 'whoosh', .4], ['L1+.55', 'thud', .7], ['L1+.9', '*music', .25, { s: .5 }]],
+      ['put them back in his pockets', 'day', 0, [.2, '*music', .35], [.5, 'inhale', .7], [2.4, 'cloth', .6], ['L1+.5', 'exhale', .7]],
+      ['The ground came up', 'day', 0, [.1, '*music', .4], [.9, 'farbirds', .6, { p: Rt }], ['L1+.3', 'grass', .4], ['L2+.6', 'exhale', .4, { p: .1 }]],
+      ['What comes after three?', 'day', 0, [.1, 'bare', .8, { every: 1, n: 3, p: [-.3, .1] }], [.45, 'legstep', 1, { every: 1, n: 3, p: [-.3, .1] }], ['L1', '*music', .3, { s: .4 }], ['L2+.1', 'legstep', 1.1], ['L2+.3', '*music', 1, { s: .5 }], ['L2+.5', 'cheer', .7], ['L2+.8', 'sparkle', .7]],
+    ],
+    'inv-run': [
+      ['After breakfast it ran', 'day', 0, [.1, 'bare', .7, { every: .5, n: 12 }], [.35, 'legstep', .9, { every: .5, n: 12 }], [1.4, 'gust', .5, { p: [.6, -.6] }], [2.6, 'laugh', .4]],
+      ['Nobody asked where to', 'day', 0, [.1, 'patter', .9, { every: .5, n: 12, p: [-.6, .2] }], [.35, 'legstep', .7, { every: .5, n: 12, p: .3 }], [1, 'cheer', .7], [2, 'paper', .5, { p: L, every: .8, n: 3 }], [3, 'laugh', .5, { p: L }]],
+      ['one hole, as big as the idea', 'day', 0, [.1, 'dig', 1, { every: .6, n: 5 }], [.8, 'cheer', .5], ['L1+.1', 'dig', .8, { every: .8, n: 4 }], ['L1+1.5', 'laugh', .5, { p: L }]],
+      ['He nailed the drawing to the gate', 'day', 0, [.3, 'paper', .7, { p: L }], [.9, 'knock', .8, { p: L }], ['L1+.4', 'tapwood', .8, { p: L }], ['L1+2.6', 'cloth', .5], ['L1+3.4', 'coo', .4, { p: Rt }]],
+      ['with all of its paws in a row', 'home', 0, [.5, 'leglamp', .4], [1.4, 'asleep', .7, { every: 3.2 }], [2.6, 'shine', .4, { p: L }]],
+    ],
+    'inv-refit': [
+      ['The leg had not', 'day', 0, [.2, 'bare', .7, { every: .5, n: 6 }], [1.4, 'coo', .5], ['L1+.2', 'patter', .6]],
+      ['Click. How is that?', 'day', 0, [.2, 'ratchet', .9], ['L1+.1', 'legstep', 1], ['L1+.4', 'grow', .6], ['L1+.9', 'better', .6]],
+    ],
+    'inv-lantern': [
+      ['It has taken me eleven nights', 'room', 0, [.3, 'windup', .8, { p: .2 }], [1.8, 'tick', .5, { every: .5, n: 5, p: .2 }], ['L1+.2', '*music', .1, { s: .6 }], ['L1+.4', 'inhale', .7], ['L1+1.1', 'tick', .6, { every: .5, n: 3, p: .2 }]],
+      ['for one whole second', 'dark', 0, [.05, 'shine', 1], [1.15, 'pop', .9, { p: .2 }], [1.4, '*music', .001, { s: .2 }], [1.7, 'puff', .7, { p: .2 }]],
+      ['That was the fuse', 'dark', 0, [.3, 'lightswitch', .7, { n: 2, every: .6 }], [1.6, 'coo', .3, { p: Rt }], ['L1+.2', 'bonk', .5, { p: L }], ['L1+1', 'door', .8, { p: Rt }], ['L1+1.6', 'gust', .4, { p: Rt }]],
+      ['one for everybody', 'dusk', 0, [.2, 'gust', .5], ['L0+.6', 'exhale', .6], ['L1+.3', '*music', 1, { s: 2 }], ['L1+1.4', 'shine', .6], ['L1+3', 'cricket', .5, { every: 1.6 }]],
+    ],
+    'inv-evening': [
+      ['It went on for hours', 'dusk', 0, [.6, 'cricket', .5, { every: 1.7, p: Rt }], [1.3, 'shine', .4]],
+      ['The tea poured itself', 'dusk', 0, [.3, 'pour', .9], [1.9, 'drip', .6, { every: .6, n: 2 }], [2.8, 'cupdown', .5], [3.6, 'yum', .5, { p: L }]],
+      ['one behind his ear', 'dusk', 0, [.8, 'snore', .6, { every: 2.8 }], [1.5, 'dove', .4, { p: Rt }], ['L1+.7', 'legstep', .5, { p: .2 }], ['L1+1.6', 'cloth', .4], ['L1+2.4', 'heart', .4]],
     ],
   };
   // ---------- finding the entry of a shot ----------

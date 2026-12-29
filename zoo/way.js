@@ -1,4 +1,4 @@
-// Where things are going: what moves forward, how far along it is and what it leads to (Yasseen, Dec 29: "make it clearer when the game is
+// Where things are going: what moves forward, how far along it is and what it leads to (the owner, Dec 29: "make it clearer when the game is
 // progressing in a certain direction"). It only reads the zoo and changes nothing. In node: require('./way.js')(Z).
 //   chapter(s, at)   {n, of, name, step, steps, text, count: [2, 3] or null, part: 0 to 1, leads} or null when every chapter is done
 //   along(s, at)     the few other things that are on their way: [{k, id, name, text, part, next}], the nearest first, four at most
@@ -16,13 +16,13 @@
     home: ['Name the baby otter', 'Feed the baby hippo', 'Cure the poor monkey', 'Bathe the duckling', 'Cuddle the bear cub', 'Put the bed indoors'],
     rescue: ['Welcome a new baby', 'Feed its favourite food', 'Play with the animals'], teen: ['Raise a baby to a teen', 'Play with a teen', 'Raise a teen all the way'],
     nest: ['Raise two grown-ups', 'Put a love nest indoors', 'Pair two grown-ups', 'Wait for the egg'], storm: ['Put out cozy things', 'Bring animals inside', 'Make all of them happy'],
-    forever: ['Save up some hearts', 'Find one a new home', 'Welcome new babies'], vet: ['Take some to Dr. Moss', 'Cure the little sniffle', 'Play with the animals'],
+    forever: ['Leave a gift on the shelf', 'Find one a new home', 'Welcome new babies'], vet: ['Take some to Dr. Moss', 'Cure the little sniffle', 'Play with the animals'],
     duckling: ['Follow the clues', 'Find where it hides', 'Name the duckling', 'Feed the duckling'], boom: ['Put a love nest indoors', 'Tuck the eggs in', 'Wait for the eggs', 'Name all three babies', 'Cuddle the animals'],
     snow: ['Put out cozy things', 'Bring them all inside', 'Dig out the snowdrifts', 'Feed the animals'], letters: ['Read the letters', 'Write back to one', 'Hang up a picture frame'],
     openday: ['Put more in the house', 'Make some of them shine', 'Open the gate', 'Show the visitors round', 'Take one big photo'],
   };
   // the first day (zoo/first.js) has goals of its own
-  const FIRST = { 'Go back out to the yard.': 'Go back to the yard', 'See how everyone is doing.': 'See how they all are', 'Play a game with somebody.': 'Play a game', 'Open today\u2019s gift.': 'Open today\u2019s gift', 'Welcome a new baby from the rescue board.': 'Welcome a new baby', 'Feed the newcomer its favourite food.': 'Feed its favourite food', 'Have a look in the shop.': 'Look in the shop', 'Look in the cupboard.': 'Look in the cupboard', 'Look at the map.': 'Look at the map', 'Take a photo of somebody.': 'Take a photo',
+  const FIRST = { 'Go back out to the yard.': 'Go back to the yard', 'See how everyone is doing.': 'See how they all are', 'Play a game with somebody.': 'Play a game', 'Open today\u2019s gift.': 'Open today\u2019s gift', 'Welcome a new baby from the rescue board.': 'Welcome a new baby', 'Feed the newcomer its favourite food.': 'Feed its favourite food', 'Have a look at the exchange.': 'See the exchange', 'Look in the cupboard.': 'Look in the cupboard', 'Look at the map.': 'Look at the map', 'Take a photo of somebody.': 'Take a photo',
     'Take a look around the yard.': 'Look round the yard', 'Someone is in the basket. Tap it!': 'Tap the basket', 'One little one is still in the basket.': 'One is still in there', 'See who is next in the basket.': 'See who is next', 'Go inside. Someone needs a bed.': 'Go into the house' };
   for (const arc of Z.ARCS) arc.steps.forEach((st, i) => { if (!FIRST[st.text]) FIRST[st.text] = (W.BAR[arc.id] || [])[i] || st.text; });
   W.brief = text => FIRST[text] || text;
@@ -56,6 +56,7 @@
     const D = Z.days, out = [], l = alive(s); if (!D.open(s)) return out;
     if (Tale && s.monkey && Tale.since(s, 'clue') && (s.monkey.phase !== 'clue' || s.monkey.clues > 0) && TALE[s.monkey.phase]){ const m = s.monkey, h = Tale.hero(s), n = Object.keys(TALE).indexOf(m.phase), some = m.phase === 'debt' ? clamp((m.paid || 0) / (m.owed || 300)) : 0; if (h) out.push({ k: 'tale', id: h.id, name: nameOf(h) + '\u2019s secret', text: TALE[m.phase][0], next: TALE[m.phase][1], part: clamp((n + 0.15 + some * 0.8) / 6), count: [n + 1, 6] }); }
     for (const m of s.days.list.filter(q => q.t === 'story').concat(s.days.later)){ const st = D.story(m.k), a = l.find(x => x.id === m.id); if (st && a && m.p > 0 && out.length < 3) out.push({ k: 'story', id: a.id, name: 'A story with ' + nameOf(a), text: m.on ? 'It goes on tomorrow.' : 'It goes on today.', next: m.p === st.parts.length - 1 ? 'the end of it' : 'the next part', part: m.p / st.parts.length, count: [m.p, st.parts.length] }); }
+    const inv = Z.Inventor && Z.Inventor.along(s, at); if (inv) out.push({ k: 'inventor', name: inv.leg ? 'A leg for ' + ((l.find(a => a.id === s.inventor.fox) || {}).name || 'the fennec') : '{i}', text: inv.text, next: inv.here ? 'a visit, out in the yard' : 'his next visit', part: inv.part, count: inv.count });
     const young = l.filter(a => a.stage < 2 && !(s.monkey && s.monkey.id === a.id && s.monkey.grew)).sort((a, b) => W.grown(b, at) - W.grown(a, at))[0]; if (young) out.push({ k: 'grow', id: young.id, name: nameOf(young) + ' is growing up', text: growing(young, at), next: young.stage ? 'a grown-up' : 'a teen', part: W.grown(young, at) });
     const fr = l.filter(a => a.name && a.near < 4).map(a => { const lo = a.near ? D.STEPS[a.near - 1] : 0; return { a, p: clamp((a.fond - lo) / (D.STEPS[a.near] - lo)) }; }).sort((x, y) => y.a.near + y.p - x.a.near - x.p)[0];
     if (fr) out.push({ k: 'friend', id: fr.a.id, name: nameOf(fr.a) + ' and you', text: fr.p >= 1 ? 'It has something special to tell you soon.' : 'Closer with everything you do together.', next: CLOSER[fr.a.near], part: clamp((fr.a.near + fr.p) / 4), count: [fr.a.near, 4] });

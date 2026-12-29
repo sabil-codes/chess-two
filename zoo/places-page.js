@@ -6,7 +6,7 @@
   const U = {}, $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ICON = { yard: '&#127795;', house: '&#127968;', beach: '&#127958;', forest: '&#127794;', nursery: '&#127772;', greenhouse: '&#127807;', meadow: '&#127769;' };
-  const FEST_ICON = { valentine: '&#128140;', spring: '&#128035;', summer: '&#128166;', autumn: '&#127810;', winter: '&#127982;' };
+  const FEST_ICON = { valentine: '&#128140;', spring: '&#127804;', summer: '&#127881;', autumn: '&#129746;', winter: '&#127982;', eid: '&#127769;', yennayer: '&#127858;' };
   const calm = () => !!(root.ZooSettings && root.ZooSettings.calm()); // less movement: the player's choice, or the system's
   let G = null, now = { at: -1 }, deco = null, fade = { kind: 'clear', amount: 0 };
 
@@ -27,7 +27,7 @@
       $('#panel').insertAdjacentHTML('beforeend', `<h3>Holidays</h3><div class="list">${s.fests.slice().reverse().map(f => `<div class="row"><span style="font-size:28px">${FEST_ICON[f.id]}</span><span class="t"><b>${esc(PL.BY_FEST[f.id].name)}</b><span>${new Date(f.at).getFullYear()}</span></span></div>`).join('')}</div>`);
     };
     refresh();
-    setInterval(() => { if (!document.hidden){ refresh(); if (G.ready() && !(root.ZooMini && root.ZooMini.active()) && !(root.ZooHall && root.ZooHall.active())) G.placeTune(); } }, 30000); // the weather turns, night falls
+    setInterval(() => { if (!document.hidden){ refresh(); if (G.ready() && !(root.ZooMini && root.ZooMini.active()) && !(root.ZooHall && root.ZooHall.active()) && !(root.ZooTrains && root.ZooTrains.active())) G.placeTune(); } }, 30000); // the weather turns, night falls
   };
 
   // ---------- what time it is, and what that means ----------
@@ -38,7 +38,7 @@
     if (fixed) return fixed;
     const at = G ? G.now() : 0, k = Math.floor(at / 10000); if (now.at === k) return now;
     const f = PL.festival(at), d = new Date(at), h = d.getHours() + d.getMinutes() / 60;
-    now = { at: k, season: PL.season(at), weather: PL.weather(at), fest: f && G.state() && G.state().story.done.includes('home') ? f.id : null, dark: U.darkAt(h) };
+    now = { at: k, season: PL.season(at), weather: PL.weather(at), fest: f && G.state() && G.state().story.done.includes('home') ? f.id : null, mood: G && G.state() && G.state().story.done.includes('home') ? PL.mood(at) : '', dark: U.darkAt(h) };
     return now;
   }
   U.sky = sky;
@@ -51,13 +51,14 @@
   U.where = a => a.where === 'house' ? 'Lives in the house' : a.where === 'yard' ? 'Plays in the yard' : 'Lives ' + (a.where === 'nursery' || a.where === 'greenhouse' ? 'in ' : a.where === 'meadow' || a.where === 'forest' ? 'on ' : 'at ') + PL.NAMES[a.where];
   // the tune of a place: a holiday first, then the area, then night, then snow, then the yard's own in this weather. Indoors stays indoors
   U.tuneFor = function (where, w){
-    if (where === 'house' || where === 'nursery') return 'house';
+    if (where === 'house') return w.dark >= 1 ? 'house' : 'alg-house'; if (where === 'nursery') return 'house';
     if (w.fest) return PL.BY_FEST[w.fest].tune;
-    if (where === 'beach' || where === 'forest') return where;
+    if (where === 'yard' && w.mood === 'ramadan' && w.dark > 0.3) return 'alg-evening';
+    if (where === 'beach' || where === 'forest') return w.dark >= 1 ? where : 'alg-' + where; // by night the quieter ones
     if (where === 'greenhouse') return 'forest';
-    if (where === 'meadow' || w.dark >= 1) return 'night';
+    if (where === 'meadow') return 'alg-night'; if (w.dark >= 1) return 'night';
     if (w.season === 'winter') return 'snow';
-    return { rain: 'yard-rain', petals: 'yard-petals', leaves: 'yard-leaves' }[w.weather] || 'yard';
+    return { rain: 'yard-rain', petals: 'yard-petals', leaves: 'yard-leaves' }[w.weather] || 'alg-yard';
   };
   U.tune = where => G ? U.tuneFor(where, sky()) : where === 'house' ? 'house' : 'yard';
 
@@ -87,8 +88,9 @@
     const placed = PL.outAt(G.state(), view); for (const p of placed){ const d = PL.BY_OUT[p.item]; if (d && lies(d)) faint(g, p, () => TH.draw(g, p, 0, placed)); }
   };
   U.draw = function (g, view, t, things){
-    const w = sky(); if (view === 'yard') P.dress(g, w.fest, t); // world: what the holiday hangs up comes before the house it hangs on
-    P.draw(g, view, w.season, t, things);
+    const w = sky(); if (view === 'yard') P.dress(g, w.fest || w.mood, t); // world: what the holiday hangs up comes before the house it hangs on
+    P.draw(g, view, w.season, t, things); const cloth = root.ZooAlg && root.ZooAlg.CLOTH; // Ramadan evenings: a cloth on the grass and supper for everybody, where nothing stands
+    if (cloth && view === 'yard' && w.mood === 'ramadan' && w.dark > 0.3 && !PL.outAt(G.state(), view).some(p => { const d = PL.BY_OUT[p.item]; return d && p.x < cloth.x + cloth.w && p.x + d.w > cloth.x && p.y < cloth.y + cloth.h && p.y + d.h > cloth.y; })) root.ZooAlg.supper(g, cloth.x * T, cloth.y * T);
     const placed = PL.outAt(G.state(), view), one = p => faint(g, p, () => TH.draw(g, p, t, placed));
     for (const p of placed){ const d = PL.BY_OUT[p.item]; if (!d || lies(d)) continue; if (d.wet) one(p); else things.push({ y: (p.y + d.h) * T - 2, f: () => one(p) }); }
   };
@@ -100,7 +102,7 @@
   let was = 0;
   U.weather = function (g, view, t){
     const w = sky(), dt = Math.min(0.1, Math.max(0, t - was)); was = t;
-    if (view === 'greenhouse' || view === 'nursery') return;
+    if (view === 'greenhouse' || view === 'nursery' || view === 'meadow' && w.weather !== 'rain') return; // no snow or petals in the desert
     if (fade.kind !== w.weather){ fade.amount -= dt / 3; if (fade.amount <= 0) fade = { kind: w.weather, amount: 0 }; } else fade.amount = Math.min(1, fade.amount + dt / 3);
     if (!fade.kind || fade.kind === 'clear' || fade.amount <= 0) return;
     const r = overMap(view); within(g, r, () => P.weather(g, r, fade.kind, t, fade.amount, calm()));
@@ -112,7 +114,7 @@
     if (dark > 0 || w.dark > 0.5) within(g, r, () => {
     if (dark > 0){
       const lights = PL.outAt(G.state(), view).flatMap(TH.glows);
-      if (view === 'yard'){ lights.push([5 * T, 5 * T - 4, 34], [8 * T, 5 * T - 4, 34], ...(root.ZooHall ? root.ZooHall.LIGHTS : [])); const fire = root.ZooDays && root.ZooDays.light(view); if (fire) lights.push(fire); if (w.fest === 'winter') for (let i = 1; i < 30; i += 4) lights.push([i * T, 19 * T + 6, 20]); }
+      if (view === 'yard'){ lights.push([5 * T, 5 * T - 4, 34], [8 * T, 5 * T - 4, 34], ...(root.ZooHall ? root.ZooHall.LIGHTS : [])); const fire = root.ZooDays && root.ZooDays.light(view); if (fire) lights.push(fire); if (w.fest === 'winter' || w.mood && w.mood !== 'adha') for (let i = 1; i < 30; i += 4) lights.push([i * T, 19 * T + 6, 20]); }
       if (view === 'meadow') lights.push([11 * T, 10 * T, 70]);
       if (view === 'beach') lights.push([17 * T, 17 * T, 34]);
       P.lights(g, r, dark, lights, t); if (view === 'yard') P.windows(g, dark);
@@ -213,10 +215,10 @@
     const s = G.state(), f = PL.festival(G.now()), list = PL.OUTDOOR.filter(d => !d.gift && (!d.fest || f && f.id === d.fest)).sort((a, b) => !!b.fest - !!a.fest);
     G.sheet(`<div class="head"><h2>Outdoor things</h2><span class="hearts"><span class="heart">&#10084;</span> ${s.hearts}</span><button class="x" data-close>&times;</button></div>
       <div class="tabs"><button type="button" id="indoorsTab">Indoors</button><button type="button" class="on">Outdoors</button></div>
-      <div class="grid">${list.map(d => `<div class="card"><span data-th="${d.id}"></span><b>${esc(d.name)}</b><span class="muted">${d.fest ? FEST_ICON[d.fest] + ' This holiday only. ' : ''}${s.outdoor.owned[d.id] ? 'You have ' + s.outdoor.owned[d.id] : ''}</span><button class="btn ${s.hearts >= d.price ? 'primary' : ''}" data-ob="${d.id}" ${s.hearts >= d.price ? '' : 'disabled'}>&#10084; ${d.price}</button></div>`).join('')}</div>`, 'outdoors');
+      <div class="grid">${list.map(d => `<div class="card"><span data-th="${d.id}"></span><b>${esc(d.name)}</b><span class="muted">${d.fest ? FEST_ICON[d.fest] + ' This holiday only. ' : ''}${s.outdoor.owned[d.id] ? 'You have ' + s.outdoor.owned[d.id] : ''}</span><button class="btn ${s.hearts >= d.price ? 'primary' : ''}" data-ob="${d.id}" ${s.hearts >= d.price ? '' : 'disabled'}>&#10084; ${d.price}</button><i data-lend="${d.id}"></i></div>`).join('')}</div>`, 'outdoors'); if (root.ZooShareUI){ const tabs = $('#indoorsTab').parentElement; tabs.before(root.ZooShareUI.strip(shopPanel)); document.querySelectorAll('[data-lend]').forEach(e => { const b = root.ZooShareUI.lend('outdoor', e.dataset.lend, () => { shopPanel(); if (deco) tray(); }); if (b) e.replaceWith(b); else e.remove(); }); } // share
     document.querySelectorAll('[data-th]').forEach(x => x.replaceWith(thing(x.dataset.th)));
     $('#indoorsTab').onclick = () => G.PANELS.shop(false, 'decor');
-    document.querySelectorAll('[data-ob]').forEach(b => b.onclick = async () => { if (await G.act({ type: 'outbuy', item: b.dataset.ob }, true)){ M.sfx('coin'); G.toast('Bought! Out in the yard, open Things to do and tap Decorate to put it out.'); if (deco) tray(); } });
+    document.querySelectorAll('[data-ob]').forEach(b => b.onclick = async () => { if (await G.act({ type: 'outbuy', item: b.dataset.ob }, true)){ M.sfx('coin'); G.toast('Bsaha! Out in the yard, open Things to do and tap Decorate to put it out.'); if (deco) tray(); } });
   }
 
   // ---------- decorating outdoors ----------
@@ -234,7 +236,7 @@
       const b = item('', deco.pick === d.id && !deco.moving ? ' on' : '', () => { deco.pick = d.id; deco.moving = null; deco.hover = null; tray(); }), c = thing(d.id, 46);
       b.append(c, document.createTextNode(d.name + (n > 1 ? ' \u00D7' + n : '')));
     }
-    if (!any){ const h = document.createElement('div'); h.className = 'hint'; h.textContent = s.outdoor.placed.length ? 'Everything you own is out.' : 'The shed is empty. The shop has fences, flowers, lamps and more.'; t.append(h); }
+    if (!any){ const h = document.createElement('div'); h.className = 'hint'; h.textContent = s.outdoor.placed.length ? 'Everything you own is out.' : 'The shed is empty. The exchange has fences, flowers, lamps and more.'; t.append(h); }
     item('Done', ' done', endDeco); t.scrollLeft = at;
   }
   U.hover = (wx, wy) => { if (deco && picked()) deco.hover = { x: Math.floor(wx / T), y: Math.floor(wy / T) }; };

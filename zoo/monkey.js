@@ -8,8 +8,8 @@
 // Why it gambles: before his mother jumped from tree to tree she tapped him twice, and then there was nothing under them. The second before a card turns over is the only other place
 // where he has felt that, and a lit square in a laboratory taught him so. Both ways get to it: the film 'origin' (after the last session, or `nine` whenever the old habit is unlearned,
 // also in a zoo that saw an earlier telling: m.told says which one she has seen, m.tale the same for any film) and the bottom of the trip.
-// In a saved zoo: monkey = {id, phase, at, clues, last, owed, paid, talks, met, trip, calm, thrills, best, plays, slips, films, round, open, early, gifts, tops, dark, grew, from, odd, tale, told, skips}.
-// The way through is short on purpose (Yasseen, Dec 28): a round that goes badly moves the story on like any other, only for a little less, and every
+// In a saved zoo: monkey = {id, phase, at, clues, last, owed, paid, talks, met, trip, calm, thrills, best, plays, slips, films, round, open, early, gifts, tops, dark, grew, from, odd, tale, told, skips, twiza (everybody has put in, once)}.
+// The way through is short on purpose (the owner, Dec 28): a round that goes badly moves the story on like any other, only for a little less, and every
 // game the story waits for can be passed by any player (`pass`, `passable`). Nobody is ever kept from the next scene by a game.
 // The Ethereum is pretend, like the gang: kept in whole hundredths (300 is 3.00 ETH), it only ever counts toward the debt, and nothing
 // here knows a real coin, price or wallet. A finished game says how many stars and points it got, and that is taken at its word, because
@@ -23,7 +23,7 @@
   const TELLING = 5, mark = (m, scene) => { m.tale = TELLING; if (scene === 'origin') m.told = TELLING; }; // which telling of the story she has seen: any film of it, and the one where it began
   const PHASES = ['quiet', 'clue', 'pace', 'debt', 'why', 'help', 'test', 'done'];
   const CLUES = 3, GAP = [0, MIN * 0.5, MIN * 0.75], PACE = MIN * 0.5; // how long after one clue the next may come, and how long after the last it starts to pace
-  const HEARTS = { ask: 10, paid: 40, lamp: 20, done: 120 }, TALKS = 3, CALM = 2, ENOUGH = 2 /* of the three thrills */, PER_HEART = 2, GIVE = [10, 25, 50], GIFTS = 200; // at most this much may come from hearts: the rest it earns
+  const HEARTS = { ask: 10, paid: 40, lamp: 20, done: 120 }, TALKS = 3, CALM = 2, ENOUGH = 2 /* of the three thrills */, PER_HEART = 2, GIVE = [10, 25, 50], GIFTS = 200, TWIZA = 60; // at most this much may come from hearts: the rest it earns
   // kind: job (pays), audit (strikes charges off, three pages), calm (a session), trip, thrill. min: a round cannot be over sooner
   const GAMES = {
     scoops: { name: 'Nine Scoops', kind: 'job', min: 8000 }, smoothies: { name: 'Fussy Smoothies', kind: 'job', min: 8000 }, ledger: { name: 'The Dodgy Ledger', kind: 'audit', min: 5000 },
@@ -32,7 +32,7 @@
   };
   const THRILLS = Object.keys(GAMES).filter(g => GAMES[g].kind === 'thrill'), PAGES = 3, STRIKE = 100, wage = stars => [75, 100, 110, 120][stars], /* three rounds that go at all well pay the debt, or four bad ones */ DANGER = 10, eth = n => (n / 100).toFixed(2);
   const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k), int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi, obj = o => !!o && typeof o === 'object' && !Array.isArray(o);
-  const blank = () => ({ id: 0, phase: 'quiet', at: 0, clues: 0, last: 0, owed: OWED, paid: 0, talks: 0, met: false, trip: 0, calm: 0, thrills: {}, best: {}, plays: {}, slips: {}, films: [], round: 0, open: null, early: false, gifts: 0, tops: {}, dark: {}, grew: 0, from: 2, odd: 0, tale: 0, told: 0, skips: {} });
+  const blank = () => ({ id: 0, phase: 'quiet', at: 0, clues: 0, last: 0, owed: OWED, paid: 0, talks: 0, met: false, trip: 0, calm: 0, thrills: {}, best: {}, plays: {}, slips: {}, films: [], round: 0, open: null, early: false, gifts: 0, tops: {}, dark: {}, grew: 0, from: 2, odd: 0, tale: 0, told: 0, skips: {}, twiza: 0 });
   function upgrade(s){
     const was = obj(s.monkey) ? s.monkey : {}, d = blank(); s.monkey = Object.assign(d, was);
     if (!PHASES.includes(d.phase)) d.phase = 'quiet';
@@ -144,6 +144,11 @@
         const n = Math.min(a.n, takes(s)); if (!n) return k.fail('It wants to earn the rest itself.'); if (s.hearts < n) return k.fail('That needs ' + n + ' hearts.');
         s.hearts -= n; const p = Math.min(left(s), n * PER_HEART); m.paid += p; m.gifts += p; return k.okay({ eth: p, spent: n });
       }
+      case 'twiza': { // everybody in the zoo puts in, once. It is a present, not a loan, and it costs her nothing
+        if (m.phase !== 'debt' || !left(s)) return k.fail('There is nothing to pay.'); if (m.twiza) return k.fail('Everybody has put in already.');
+        const n = s.animals.filter(q => q.alive && q !== x).length; if (!n) return k.fail('There is nobody else here to ask.');
+        m.twiza = 1; const p = Math.min(left(s), TWIZA); m.paid += p; k.count(s, 'twiza'); return k.okay({ eth: p, n });
+      }
       case 'pay':
         if (m.phase !== 'debt') return k.fail('There is nothing to pay.');
         if (left(s)) return k.fail('Still ' + eth(left(s)) + ' ETH short.');
@@ -171,5 +176,5 @@
   }
   // what it is on about when she talks with it (zoo/talk.js asks). null: its ordinary self
   const mindOf = (s, a) => { const m = s.monkey, h = m && hero(s); return !h || h.id !== a.id ? null : { clue: m.clues ? 'jumpy' : null, pace: 'jumpy', debt: 'owing', why: 'itchy', help: 'mending', test: 'mending', done: 'free' }[m.phase] || null; };
-  return { TELLING, PHASES, GAMES, THRILLS, OWED, CLUES, TALKS, CALM, ENOUGH, PAGES, STRIKE, GIVE, GIFTS, PER_HEART, HEARTS, upgrade, tick, skip, act, hero, ready, left, takes, open, passable, since, clueDue, ageOf, oddness, ODD, unlearned, nine, thrilled, wage, DANGER, eth, mindOf };
+  return { TELLING, PHASES, GAMES, THRILLS, OWED, CLUES, TALKS, CALM, ENOUGH, PAGES, STRIKE, GIVE, GIFTS, TWIZA, PER_HEART, HEARTS, upgrade, tick, skip, act, hero, ready, left, takes, open, passable, since, clueDue, ageOf, oddness, ODD, unlearned, nine, thrilled, wage, DANGER, eth, mindOf };
 });

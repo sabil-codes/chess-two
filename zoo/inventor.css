@@ -1,0 +1,6 @@
+/* The inventor (zoo/inventor-ui.js): his box is the one the animals speak in (days.css), with his face over it; his letters and the leg's page. */
+#inv { position: fixed; inset: 0; z-index: 13; display: flex; align-items: flex-end; justify-content: center; padding: 0 12px calc(env(safe-area-inset-bottom) + 14px); } #inv[hidden] { display: none; }
+.iv-face { position: absolute; left: 10px; bottom: calc(100% - 12px); pointer-events: none; line-height: 0; } .iv-face:empty { display: none; } #inv .faced .dy-who { left: 122px; max-width: 58%; } #inv .dy-asks .btn { gap: 10px; }
+.iv-paint { flex: none; display: inline-block; width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(74,53,64,.35); margin-right: 8px; }
+.iv-top { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; margin: 4px 0 14px; } .iv-top p { margin: 0; font-size: 17px; font-weight: 600; } .panel .btn.on, .panel .row.on { box-shadow: inset 0 0 0 3px var(--pink); }
+.iv-letter { background: #fff; border-radius: 6px; box-shadow: 0 2px 0 var(--line); padding: 16px 20px; margin: 6px 0 14px; font-size: 17px; line-height: 1.5; } .iv-letter p { margin: 0 0 12px; } .iv-sign { text-align: right; font-weight: 800; margin: 0 !important; }

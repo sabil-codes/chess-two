@@ -1,0 +1,17 @@
+/* iPhone and iPad (zoo/phone.js says more). Loaded last. Nothing here changes how the zoo looks. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* held sideways, Safari would make some of the words larger */
+html, body { -webkit-touch-callout: none; overscroll-behavior: none; }
+.panel, .doc-body, .doc-work, .doc-card { overscroll-behavior: contain; } /* the end of a list does not pull the page along */
+input, textarea { -webkit-user-select: text; user-select: text; }
+/* what scrolls starts afresh with every gesture allowed, two fingers and the double tap that zooms too: each says which way it goes */
+.doc-stay, .hall-list, .mind-left, #monkDom { touch-action: pan-y; } .mind-say, #tray { touch-action: pan-x; } .doc-big { touch-action: pan-x pan-y; }
+/* an iPhone may draw a written heart as its own red one, whatever colour it is given: how many are filled has to show in another way */
+@supports (-webkit-touch-callout: none) { .dy-hearts i:not(.on) { color: var(--pink); opacity: .28; } }
+/* before iOS 16 a word game's board can not ask how large its own box is (cqw, cqh in words.css): close enough, from the screen */
+@supports not (width: 1cqw) {
+  .bl-bed { --s: min(66px, calc((100vw - 58px) / 5), calc((100dvh - 400px) / (var(--rows) * 1.09))); }
+  .bk-tag b { font-size: min(17px, calc((25vw - 21px) / (var(--n) * .70))); }
+  .wh-wheel { width: min(330px, 88vw, max(190px, calc(100dvh - 520px))); } .wh-l { font-size: 27px; } .wh-l.hub { font-size: 33px; }
+  .rb-sheet { --c: min(62px, calc((100vw - 24px) / var(--w)), calc((100dvh - 380px) / var(--hh))); }
+  .cr-grid { --c: min(54px, calc((100vw - 24px - 3px * var(--w)) / var(--w)), calc((100dvh - 430px - 3px * var(--hh)) / var(--hh))); }
+}

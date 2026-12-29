@@ -111,20 +111,17 @@
   }
 
   // ---------- the kitchen ----------
-  const short = r => H.missing(S(), r).reduce((n, m) => n + m.n * H.BY_GOOD[m.id].price, 0); // hearts for what a recipe still needs
   function kitchen(){
-    const t = S().things, h = S().hearts;
-    const uses = r => Object.entries(r.uses).map(([k, n]) => `<span class="${(t.goods[k] || 0) < n ? 'th-short' : ''}">${n} ${esc(H.BY_GOOD[k].name.toLowerCase())}</span>`).join(', ');
-    const button = r => !t.recipes.includes(r.id) ? `<button class="btn sm ${h >= r.price ? 'primary' : ''}" data-learn="${r.id}" ${h >= r.price ? '' : 'disabled'}>Learn ${cost(r.price)}</button>`
-      : `${short(r) ? `<button class="btn sm" data-fetch="${r.id}" ${h >= short(r) ? '' : 'disabled'} aria-label="Buy what is missing for ${short(r)} hearts">Buy it ${cost(short(r))}</button>` : `<button class="btn sm mint" data-cook="${r.id}">Cook ${H.PORTIONS}</button>`}${t.dishes[r.id] ? `<button class="btn sm primary" data-serve="${r.id}">Serve (${t.dishes[r.id]})</button>` : ''}`;
-    panel(`${head('The kitchen', hearts())}
-      <p class="muted">A home-cooked meal fills them up more, and keeps them full for longer. Fresh food from the garden is always free.</p>
-      <h3>The pantry shelf</h3><div class="th-shelf">${H.GOODS.map(g => `<div><span data-ic="${g.id}"></span><b>${t.goods[g.id] || 0}</b><span>${esc(g.name)}</span><button class="btn sm ${h >= g.price ? 'primary' : ''}" data-buy="${g.id}" ${h >= g.price ? '' : 'disabled'} aria-label="Buy ${esc(g.name.toLowerCase())} for ${g.price} hearts">${cost(g.price)}</button></div>`).join('')}</div>
+    const t = S().things;
+    const uses = r => Object.keys(r.uses).map(k => esc(H.BY_GOOD[k].name)).join(', ').toLowerCase().replace(/^./, c => c.toUpperCase());
+    const button = r => !t.recipes.includes(r.id) ? `<button class="btn sm primary" data-learn="${r.id}">Ask how</button>`
+      : `<button class="btn sm mint" data-cook="${r.id}">Cook ${H.PORTIONS}</button>${t.dishes[r.id] ? `<button class="btn sm primary" data-serve="${r.id}">Serve (${t.dishes[r.id]})</button>` : ''}`;
+    panel(`${head('The kitchen')}
+      <p class="muted">A home-cooked meal fills them up more, and keeps them full for longer.${S().share.back ? ' The pantry belongs to everybody now, so the ' + S().share.back + ' hearts that you once gave for it have come back to you.' : ''}</p>
+      <h3>The common pantry</h3><div class="th-shelf">${H.GOODS.map(g => `<div><span data-ic="${g.id}"></span><span>${esc(g.name)}</span></div>`).join('')}</div><p class="muted">It is always full, because everybody fills it. Take what you need.</p>
       <h3>Recipes</h3><div class="list">${H.RECIPES.map(r => `<div class="row th-rec"><span data-ic="${r.id}" data-size="52"></span><span class="t"><b>${esc(r.name)}</b><span>${uses(r)}, and ${esc(r.fresh)}</span><span>${esc(r.note)}</span></span><span class="th-do">${button(r)}</span></div>`).join('')}</div>`, 'kitchen');
     icons(44);
-    all('[data-buy]', b => b.onclick = async () => { if (await ask({ type: 'things-stock', item: b.dataset.buy, n: 1 })) M.sfx('coin'); });
-    all('[data-fetch]', b => b.onclick = async () => { let ok = true; for (const m of H.missing(S(), H.BY_RECIPE[b.dataset.fetch])) ok = ok && await ask({ type: 'things-stock', item: m.id, n: m.n }); if (ok) M.sfx('coin'); });
-    all('[data-learn]', b => b.onclick = async () => { const r = H.BY_RECIPE[b.dataset.learn]; if (await ask({ type: 'things-learn', item: r.id })){ M.sfx('coin'); G.toast('You can make ' + r.name.toLowerCase() + ' now!'); } });
+    all('[data-learn]', b => b.onclick = async () => { const r = H.BY_RECIPE[b.dataset.learn]; if (await ask({ type: 'things-learn', item: r.id })){ M.sfx('love'); G.toast(r.by || 'You can make ' + r.name.toLowerCase() + ' now!'); } });
     all('[data-cook]', b => b.onclick = async () => { const r = H.BY_RECIPE[b.dataset.cook]; if (await ask({ type: 'things-cook', item: r.id })){ M.sfx('yum'); G.toast(r.name + ' for ' + H.PORTIONS + '. It smells wonderful.'); } });
     all('[data-serve]', b => b.onclick = () => { M.sfx('open'); serve(false, b.dataset.serve); });
   }

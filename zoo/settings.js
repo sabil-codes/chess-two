@@ -76,7 +76,7 @@
   function panel(refresh){
     if (refresh === true) return; // the zoo's fresh numbers change nothing here, and a slider may be under a finger
     const M = root.ZooMusic, p = G.sheet(`<div class="head"><h2>Settings</h2><button class="x" type="button" data-close aria-label="Close">&times;</button></div>
-      <h3>Sound</h3>${flip('setSnd', 'Sound', !M.muted())}<div id="setLv" ${M.muted() ? 'class="off"' : ''}>${slide('setMus', 'Music', s.music)}${slide('setSfx', 'Sounds', s.sounds)}${slide('setPet', 'Animal voices', s.animals)}${flip('setBeeps', 'Talking beeps', s.beeps, 'Small notes while somebody\u2019s words appear.')}</div>
+      <h3>Sound</h3>${flip('setSnd', 'Sound', !M.muted())}<div id="setLv" ${M.muted() ? 'class="off"' : ''}>${slide('setMus', 'Music', s.music)}${slide('setSfx', 'Sounds', s.sounds)}${slide('setPet', 'Animal voices', s.animals)}${flip('setBeeps', 'Talking beeps', s.beeps, 'Small notes while somebody\u2019s words appear.')}</div>${root.ZooPhone && root.ZooPhone.apple() ? '<p class="muted">Nothing to hear? The zoo is quiet while silent mode is on.</p>' : ''}
       <h3>Comfort</h3>${flip('setCalm', 'Less movement', U.calm(), 'Stories become still pictures, and games sway and sparkle less.' + (s.calm === null && U.system() ? ' On because this device asks for it.' : ''))}
       <div class="setrow text"><b id="setTxt">Text size</b><span class="seg" role="group" aria-labelledby="setTxt">${['Usual', 'Large', 'Largest'].map((n, i) => `<button type="button" data-text="${i}" aria-pressed="${s.text === i}">${n}</button>`).join('')}</span></div>
       ${homeHtml()}<p class="muted">These are kept on this device only.</p>`, 'settings');

@@ -1,0 +1,58 @@
+// What can stand outdoors, from Algeria: a tiled path, clay jars, tea on a low table, a street fountain, an olive, an orange and an almond tree,
+// a goal for the football, a blue fishing boat, the big dish of Yennayer, the tray of Eid, brass lanterns, the flags of the fifth of July, the
+// baskets of the olive harvest. Drawn on the storybook grid like zoo/world-things.js, whose lists (ZooThings.D, L, LOOP) they join.
+// What they cost and when they can be had is in zoo/places.js.
+(function (root){
+  'use strict';
+  const O = root.ZooThings, W = root.ZooWorldArt, K = root.ZooAlg, C = root.ZooCrisp; if (!O || !O.D || !K) return;
+  const { dark, light, ell, lin, shadow, stroke, solid, rr, box, poly, puffs, heart, flower, star } = W.kit, TAU = Math.PI * 2, INK = K.INK;
+  const at = (g, x, y, f) => { g.save(); g.translate(x, y); f(); g.restore(); };
+  const small = (g, x, y, s, f) => at(g, x, y, () => { g.scale(s, s); f(); });
+  const tree = (g, i, season) => { shadow(g, 16, 30, 14, 4.6); small(g, 16, 30, 0.72, () => C.put(g, W.tree(season, i), [-20, -44])); };
+  // a paper flag: green and white, the red crescent and star in the middle. Hangs from its top edge
+  const flag = (g, x, y, w, h) => { solid(g, rr(x, y, w, h, 0.4), '#ffffff', '#7a8c84', 0.4, () => { g.fillStyle = '#2f9a5c'; g.fillRect(x, y, w / 2, h); }); const X = x + w / 2, Y = y + h / 2, r = h * 0.3; g.fillStyle = '#d8393f'; g.beginPath(); g.arc(X, Y, r, 0.7, TAU - 0.7); g.arc(X + r * 0.32, Y, r * 0.76, TAU - 0.95, 0.95, true); g.closePath(); g.fill(); star(g, X + r * 0.55, Y, r * 0.52, '#d8393f'); };
+  K.flag = flag;
+  const LANT = ['#ffcf6b', '#8fd6c0', '#ff9f80', '#9cc8f0'];
+
+  Object.assign(O.D, {
+    zellige(g){ box(g, 0, 0, 16, 16, 0.6, '#d8d2c4', 0.4, () => K.dado(g, 0.6, 0.6, 14.8, 14.8, 7.4, K.ZEL, (i, j) => (i + j) % 2 ? 1 : 0)); },
+    jars(g){ small(g, 5.4, 13.4, 0.82, () => K.jar(g, 1, 0)); small(g, 11.4, 14.8, 0.66, () => K.jar(g, 1, 1)); },
+    teatable(g){ shadow(g, 16, 14, 17, 3.2); for (const [x, c] of [[3.6, '#c94f3a'], [28.4, '#4a8fb8']]) solid(g, rr(x - 3.6, 8.6, 7.2, 5.4, 2), c, dark(c, 0.42), 0.6, () => K.frieze(g, x - 4, 10.6, 8, 2.2, 1, { bg: '#f6e7c9', a: c, b: '#43302f' })); at(g, 16, 13.4, () => K.tea(g)); },
+    sebil(g){ shadow(g, 8, 30, 8, 2.6); box(g, 0.8, 5, 14.4, 25, 1, INK.lime, 0.7, () => { K.dado(g, 0.8, 20, 14.4, 10, 5, K.ZEL, (i, j) => (i + j) % 2 ? 2 : 0); }); solid(g, K.arch(8, 24, 13, 5), '#3d8fbf', '#4a6788', 0.6, () => { K.dado(g, 2, 7, 12, 12, 4, { bg: '#e8f4f2', a: INK.blue, b: INK.green, c: INK.sun }, 3); }); ell(g, 8, 16, 1.6, 1.6, INK.brass); ell(g, 8, 16, 0.7, 0.7, '#8a642c'); stroke(g, '#c9eefb', 1.1, () => { g.moveTo(8, 17); g.lineTo(8, 24); }); solid(g, () => { g.moveTo(1.6, 23); g.lineTo(14.4, 23); g.quadraticCurveTo(14, 28.4, 8, 28.4); g.quadraticCurveTo(2, 28.4, 1.6, 23); }, '#f7f3ea', '#7d86a4', 0.6); ell(g, 8, 23.4, 5.4, 1.2, '#6cc4e6'); box(g, -0.4, 2.8, 16.8, 3, 0.8, '#4e9f7c', 0.6, () => { for (let i = 0; i < 6; i++) ell(g, 1 + i * 3, 5.6, 1.4, 2, i % 2 ? '#5fb592' : '#6cc09c'); }); },
+    olivetree(g){ tree(g, 1, 'summer'); },
+    orangetree(g){ tree(g, 0, 'spring'); },
+    almondtree(g){ tree(g, 2, 'spring'); for (const [x, y] of [[5, 29], [25, 30], [11, 31], [21, 28.4]]) ell(g, x, y, 1.3, 0.7, '#ffd3e0', x); },
+    goalpost(g){ shadow(g, 16, 30, 17, 2.6); stroke(g, 'rgba(255,255,255,0.75)', 0.5, () => { for (let x = 4; x < 30; x += 3){ g.moveTo(x, 9); g.lineTo(x + (x - 16) * 0.05, 28); } for (let y = 11; y < 28; y += 3){ g.moveTo(3, y); g.lineTo(29, y); } }); for (const x of [1.6, 27.6]) box(g, x, 8, 2.8, 22.6, 0.8, '#e9f3ee', 0.6, () => { g.fillStyle = '#4e9f7c'; for (let y = 8; y < 32; y += 7) g.fillRect(x, y, 3, 3.4); }); box(g, 1.6, 6.6, 28.8, 2.8, 0.8, '#e9f3ee', 0.6, () => { g.fillStyle = '#4e9f7c'; for (let x = 4; x < 32; x += 7) g.fillRect(x, 6, 3.4, 4); }); solid(g, () => g.arc(21, 28, 2.8, 0, TAU), '#ffffff', '#5a5f70', 0.55, () => { ell(g, 21, 28, 1, 1, '#454a5c'); for (const [x, y] of [[18.6, 26.6], [23.4, 26.6], [19.4, 30.6], [22.8, 30.6]]) ell(g, x, y, 0.8, 0.8, '#454a5c'); }); },
+    blueboat(g){ shadow(g, 16, 14.6, 17, 3); at(g, 16, 13.6, () => { g.scale(0.86, 0.86); K.boat(g, 34, '#4f97cc', false); }); },
+    bigdish(g){ shadow(g, 16, 14.8, 16, 3); solid(g, () => { g.moveTo(1.6, 6.4); g.quadraticCurveTo(4, 14.4, 11, 14.4); g.lineTo(21, 14.4); g.quadraticCurveTo(28, 14.4, 30.4, 6.4); }, '#d98a5f', '#7a4030', 0.7, () => K.frieze(g, 0, 8.4, 32, 4, 0, { bg: '#f0dcb8', a: INK.red, b: INK.black })); solid(g, () => g.ellipse(16, 6.4, 14.6, 4.8, 0, 0, TAU), '#e8a878', '#7a4030', 0.6); puffs(g, [[8, 4.4, 3], [13, 2, 4], [19, 2, 4], [24, 4.4, 3], [16, 0.4, 3.6], [16, 5, 4.4]], { line: '#b98a3a', dark: '#e2b85c', base: '#f6d98c', lit: '#fdeab4', glow: '#fff8dc' }, 0.5); for (const [x, y, c] of [[9, 3.4, '#f08a4a'], [13, 0.6, '#8fce7c'], [17, -1.6, '#f08a4a'], [20.6, 1, '#f7c948'], [23, 4.2, '#8fce7c'], [15.4, 3, '#f7c948'], [19, 4.6, '#c9744a'], [11.6, 5.4, '#c9744a']]) ell(g, x, y, 1.8, 1.1, dark(c, 0.3), x), ell(g, x, y - 0.3, 1.5, 0.8, c, x); for (const s of [-1, 1]) box(g, 16 + s * 13 - (s < 0 ? 3 : -0.6), 2.6, 2.4, 1.2, 0.5, '#c4905f', 0.4); },
+    sweettray(g){ shadow(g, 16, 14.6, 15, 3); for (const x of [7, 25]) box(g, x - 1, 8, 2, 6.6, 0.6, '#a86a3e', 0.5); at(g, 16, 10.4, () => { g.scale(1.55, 1.35); K.sweets(g); }); },
+    moonlamps(g){ for (const x of [2, 46]){ shadow(g, x, 31, 4, 1.5); box(g, x - 1.2, 3, 2.4, 28, 0.8, INK.lime, 0.6); ell(g, x, 2.4, 1.9, 1.9, INK.brass); } const y = x => 5 + Math.sin((x - 2) / 44 * Math.PI) * 4; stroke(g, '#8a642c', 0.6, () => { for (let x = 2; x <= 46; x += 2) g.lineTo(x, y(x)); }); for (let k = 0; k < 4; k++){ const x = 9 + k * 10; ell(g, x, y(x) + 7.6, 5.4, 5.8, 'rgba(255,222,140,0.3)'); at(g, x, y(x), () => K.lantern(g, 1, LANT[k])); } },
+    flagrow(g){ for (const x of [2, 46]){ shadow(g, x, 31, 4, 1.5); box(g, x - 1.2, 3, 2.4, 28, 0.8, '#d9a878', 0.6); ell(g, x, 2.4, 1.8, 1.8, '#2f9a5c'); } const y = x => 5 + Math.sin((x - 2) / 44 * Math.PI) * 5; stroke(g, '#9aa8a0', 0.6, () => { for (let x = 2; x <= 46; x += 2) g.lineTo(x, y(x)); }); for (let k = 0; k < 4; k++) flag(g, 4.6 + k * 10, y(9 + k * 10), 8.6, 6); },
+    olivebaskets(g){ shadow(g, 16, 15, 17, 3.2); for (const [x, y, c] of [[8, 14.4, ['#8fae4a', '#a5c05c']], [23, 14.8, ['#5b4468', '#76597f']]]) at(g, x, y, () => { for (let i = 0; i < 16; i++) ell(g, -5 + (i % 6) * 2 + (i / 6 | 0) * 0.8, -8.6 - (i / 6 | 0) * 1.5, 1.3, 1.1, i % 2 ? c[0] : c[1]); solid(g, () => { g.moveTo(-7.6, -7.6); g.quadraticCurveTo(-6.6, 0, -4, 0); g.lineTo(4, 0); g.quadraticCurveTo(6.6, 0, 7.6, -7.6); }, '#dcb173', '#7a5230', 0.7, () => { for (let r = 0; r < 4; r++) for (let i = -4; i < 5; i++) box(g, i * 2.2 + (r % 2) * 1.1, -7.4 + r * 1.9, 2, 1.7, 0.4, r % 2 ? '#e8c48c' : '#cc9c5c', 0); }); stroke(g, '#a87740', 1.2, () => g.arc(0, -8, 6.6, Math.PI, TAU)); }); stroke(g, '#7c9a5c', 0.8, () => { g.moveTo(14, 15); g.quadraticCurveTo(16, 11, 18, 10); }); for (const [x, y, a] of [[15, 12.6, 0.4], [16.6, 11, -0.6], [17.6, 10.4, 0.8]]) ell(g, x, y, 1.6, 0.6, '#8fae74', a); },
+  });
+  // ---------- the string along the house and the things on the wall, by holiday ----------
+  // k: which of ten. False when the day is not one of ours: then plain little flags hang there
+  const orange = (g, x, y, r) => { ell(g, x, y, r + 0.35, r + 0.35, '#a85a1c'); ell(g, x, y, r, r, '#ff9f45'); ell(g, x - r * 0.35, y - r * 0.4, r * 0.3, r * 0.25, '#ffe3b0'); }, sprig = (g, x, y, s = 1) => { stroke(g, '#7c9a5c', 0.6 * s, () => { g.moveTo(x, y - 1); g.lineTo(x, y + 5 * s); }); for (let i = 0; i < 3; i++) for (const q of [-1, 1]) ell(g, x + q * 1.4 * s, y + (0.4 + i * 1.6) * s, 1.5 * s, 0.6 * s, i % 2 ? '#8fae74' : '#a9c48c', q * -0.6); ell(g, x + 0.9 * s, y + 3.6 * s, 0.9 * s, 1.1 * s, '#5b4468'); };
+  const poppy = (g, x, y, r) => { for (let i = 0; i < 4; i++) ell(g, x + Math.cos(i * 1.57 + 0.5) * r * 0.5, y + Math.sin(i * 1.57 + 0.5) * r * 0.45, r * 0.62, r * 0.55, i % 2 ? '#e8503f' : '#f26a52'); ell(g, x, y, r * 0.26, r * 0.26, '#4a2f3a'); };
+  K.hung = function (g, fest, k, x, y, t){
+    if (fest === 'summer') flag(g, x - 2.6, y - 0.2, 5.2, 3.8); else if (fest === 'autumn') sprig(g, x, y, 0.8); else if (fest === 'yennayer') k % 2 ? orange(g, x, y + 2.4, 2) : flower(g, x, y + 2, 2.2, '#ffd3e0', '#e86f98'); else if (fest === 'spring') k % 2 ? poppy(g, x, y + 2, 2.6) : flower(g, x, y + 2, 2.4, '#ffffff', '#f2b83f', 7);
+    else if (fest === 'eid' || fest === 'ramadan'){ if (k % 2){ K.khatam(g, x, y + 2.6, 2.1, '#a9762c'); K.khatam(g, x, y + 2.4, 1.7, '#ffd97a'); } else { const a = 0.4 + 0.3 * Math.sin(t * 2.2 + k); g.globalAlpha = a; ell(g, x, y + 5, 4, 4.4, '#ffe6a0'); g.globalAlpha = 1; at(g, x, y, () => K.lantern(g, 0.62, LANT[(k / 2) % 4])); } }
+    else if (fest === 'adha') k % 2 ? sprig(g, x, y, 0.7) : flower(g, x, y + 2, 2.2, '#ffffff', '#f2b83f'); else return false; return true;
+  };
+  K.onWall = function (g, fest, i, x, y){
+    if (fest === 'summer') flag(g, x - 4.4, y - 2, 8.8, 6.2); else if (fest === 'spring') i % 2 ? poppy(g, x, y, 4) : flower(g, x, y, 4, '#ffffff', '#f2b83f', 7); else if (fest === 'autumn') sprig(g, x, y - 2, 1.5); else if (fest === 'yennayer'){ orange(g, x - 2.4, y + 0.4, 2.4); orange(g, x + 2.4, y + 0.4, 2.4); orange(g, x, y - 2.8, 2.4); ell(g, x + 1, y - 5, 1.6, 0.7, '#5fae6a', -0.5); }
+    else if (fest === 'eid' || fest === 'ramadan') at(g, x, y - 5, () => K.lantern(g, 1.05, LANT[(i / 3) % 4])); else if (fest === 'adha') sprig(g, x, y - 2, 1.4);
+  };
+  // supper in the grass on the evenings of Ramadan: one long cloth, soup, dates, bread, and room for more. Where it lies in the yard, in tiles
+  K.CLOTH = { x: 17, y: 13, w: 4, h: 2 };
+  K.supper = (g, x, y) => C.stamp(g, 'supper', x, y, 84, 48, 10, 10, g => {
+    box(g, 0, 3, 64, 26, 1, '#fdf6e6', 0.6, () => { K.frieze(g, 0, 4, 64, 3.4, 1); K.frieze(g, 0, 24.6, 64, 3.4, 1); });
+    for (const [a, b, c] of [[4, -1, '#c94f3a'], [20, -3, '#4a8fb8'], [36, -3, '#e3ad45'], [52, -1, '#3f9d78'], [8, 33, '#4a8fb8'], [28, 35, '#c94f3a'], [48, 33, '#e3ad45']]) solid(g, rr(a - 0.4, b - 2.4, 9, 5.4, 2.4), c, dark(c, 0.42), 0.6, () => ell(g, a + 3, b - 1, 3, 1.2, light(c, 0.3)));
+    for (const [a, b] of [[9, 12], [24, 11], [40, 11], [55, 12], [14, 20], [33, 21], [50, 20]]){ solid(g, () => g.ellipse(a, b, 4, 2.6, 0, 0, TAU), '#f4efe4', '#7d86a4', 0.5); ell(g, a, b - 0.3, 3, 1.7, '#d9683f'); ell(g, a - 0.7, b - 0.6, 0.8, 0.4, '#8fce7c'); }
+    for (const [a, b] of [[17, 13], [47.6, 13.6], [24, 20.6]]){ solid(g, () => g.ellipse(a, b, 3.6, 2.4, 0, 0, TAU), '#e8b872', '#8a5a30', 0.5); stroke(g, '#c08a48', 0.4, () => { g.moveTo(a - 3, b); g.lineTo(a + 3, b); g.moveTo(a, b - 2); g.lineTo(a, b + 2); }); }
+    solid(g, () => g.ellipse(32, 15, 4.6, 2.8, 0, 0, TAU), '#f0c768', '#9a6c28', 0.5); for (let i = 0; i < 9; i++) ell(g, 29.6 + (i % 5) * 1.2, 14 + (i / 5 | 0) * 1.4, 1, 0.7, i % 2 ? '#7d4420' : '#a2602c', 0.4);
+    for (const a of [2, 62]){ ell(g, a, 14, 6, 5, 'rgba(255,222,140,0.3)'); at(g, a, 9, () => K.lantern(g, 0.9, a < 9 ? '#ffcf6b' : '#8fd6c0')); }
+  }, { apart: 14 });
+  O.L.sebil = (g, x, y, t) => { stroke(g, 'rgba(255,255,255,0.9)', 0.6, () => { for (let k = 0; k < 3; k++){ const p = (t * 0.9 + k / 3) % 1; g.moveTo(x + 8, y + 17.4 + p * 5); g.lineTo(x + 8, y + 18.6 + p * 5); } }); const p = (t * 0.45) % 1; g.globalAlpha = 1 - p; stroke(g, '#ffffff', 0.5, () => g.ellipse(x + 8, y + 23.6, 1 + p * 4, 0.3 + p * 0.8, 0, 0, TAU)); g.globalAlpha = 1; }; O.LOOP.sebil = 6.667;
+  if (O.GLOW) O.GLOW.moonlamps = [[9, 13, 24], [19, 15, 24], [29, 15, 24], [39, 13, 24]];
+})(typeof self !== 'undefined' ? self : this);

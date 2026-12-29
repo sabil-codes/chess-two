@@ -48,17 +48,19 @@ test('accessories: one of each on one animal at a time, back in the drawer when 
   s.animals = s.animals.filter(a => a.id !== 2); assert.equal(T.free(s, 'bow'), 1);
 });
 
-test('the pantry: staples cost, recipes are learned once, cooking uses the shelf up, and a meal is worth making', () => {
+test('the pantry: staples and recipes are everybody\u2019s, what stood on her own shelf is used first, and a meal is worth making', () => {
   const s = zoo(100), a = s.animals.find(x => x.sp === 'bear');
-  no(s, { type: 'things-cook', item: 'porridge' }); no(s, { type: 'things-cook', item: 'cake' }); no(s, { type: 'things-serve', id: a.id, dish: 'porridge' });
-  yes(s, { type: 'things-stock', item: 'oats', n: 3 }); assert.equal(s.hearts, 91);
+  no(s, { type: 'things-cook', item: 'cake' }); no(s, { type: 'things-serve', id: a.id, dish: 'porridge' });
+  yes(s, { type: 'things-stock', item: 'oats', n: 3 }); assert.equal(s.hearts, 100, 'free');
   assert.equal(yes(s, { type: 'things-cook', item: 'porridge' }).portions, 4); assert.equal(s.things.goods.oats, 1);
   a.food = 20; const r = yes(s, { type: 'things-serve', id: a.id, dish: 'porridge' });
   assert.equal(r.loved, true); assert.equal(a.food, 75); assert.equal(s.things.dishes.porridge, 3);
   a.food = 96; no(s, { type: 'things-serve', id: a.id, dish: 'porridge' });
   no(s, { type: 'things-learn', item: 'porridge' });
-  // no recipe may pay for itself: serving a whole batch gives fewer hearts than its staples cost
-  for (const q of T.RECIPES) assert.ok(Object.entries(q.uses).reduce((n, [k, m]) => n + m * T.BY_GOOD[k].price, 0) >= T.PORTIONS, q.id);
+  for (const q of T.RECIPES){ if (q.id !== 'porridge') assert.ok(yes(s, { type: 'things-learn', item: q.id }).by, q.id + ' comes from somebody'); assert.ok(yes(s, { type: 'things-cook', item: q.id })); } assert.equal(s.hearts, 101, 'only the meal that was loved paid');
+  // cooking is for the love of it: for the same hunger, a dish never pays more hearts than what the garden gives for nothing
+  { const b = zoo(100), y = b.animals.find(x => x.sp === 'bear'), pays = q => { y.food = 0; const h = b.hearts; yes(b, q); return [b.hearts - h, y.food]; }; b.things.dishes.porridge = 1; const [h1, f1] = pays({ type: 'things-serve', id: y.id, dish: 'porridge' }), [h2, f2] = pays({ type: 'feed', id: y.id, food: 'berries' }); assert.ok(h1 / f1 <= h2 / f2); }
+  s.things.dishes.cake = 40; no(s, { type: 'things-cook', item: 'cake' });
   s.things.goods.oats = 49; no(s, { type: 'things-stock', item: 'oats', n: 2 });
 });
 
@@ -116,7 +118,7 @@ function page(){
   for (const m of 'save restore translate scale beginPath moveTo lineTo bezierCurveTo quadraticCurveTo ellipse arc fill stroke clip closePath rect strokeRect setTransform rotate'.split(' ')) Ctx.prototype[m] = function (){ this.n = (this.n || 0) + 1; };
   const w = { document: { createElement: () => { const c = { width: 0, height: 0, px: new Map(), getContext(){ return this.g || (this.g = new Ctx(this)); } }; return c; } }, ZooMusic: { play(){}, sfx(){} }, performance, console };
   w.self = w; w.window = w; vm.createContext(w);
-  for (const f of ['places', 'living', 'things', 'build-rules', 'talk-words', 'talk', 'days-words', 'days', 'sim', 'sprites', 'keeper', 'things-art', 'scenes', 'keeper-face']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'zoo', f + '.js'), 'utf8'), w, { filename: f + '.js' });
+  for (const f of ['places', 'living', 'things', 'build-rules', 'talk-words', 'talk', 'days-words', 'days', 'share', 'sim', 'sprites', 'keeper', 'things-art', 'scenes', 'keeper-face']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'zoo', f + '.js'), 'utf8'), w, { filename: f + '.js' });
   return w;
 }
 const same = (a, b) => a.px.size === b.px.size && [...a.px].every(([k, v]) => b.px.get(k) === v);

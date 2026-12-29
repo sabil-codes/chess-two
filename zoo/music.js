@@ -35,12 +35,30 @@
     return ctx;
   }
   // phones allow sound only from the end of a touch: the page calls M.unlock() from a tap
-  M.unlock = function (){ start(); asked = Date.now(); if (ctx && ctx.state !== 'running' && !(root.document && root.document.hidden)) ctx.resume(); }; // a phone call leaves an iPhone's sound 'interrupted'
+  M.unlock = function (){ start(); asked = Date.now(); if (ctx && ctx.state !== 'running' && !(root.document && root.document.hidden)) go(ctx); }; // a phone call leaves an iPhone's sound 'interrupted'
   // quiet while nobody is looking (another tab, a locked phone), and on again where it was
-  M.rest = off => { if (ctx) (off ? ctx.suspend() : ctx.resume()).catch(() => {}); };
+  M.rest = off => { if (!ctx) return; if (off) ctx.suspend().catch(() => {}); else { go(ctx); listen(); } };
+  // phone: Safari sometimes stays silent after a call or a locked screen: it says 'interrupted' for good, or 'running' while its clock stands still.
+  // M.wake() comes with every tap (zoo/phone.js) and does nothing while all is well. If not, each tap tries a little more: go on; stop and go on; and a
+  // new sound part, half a minute apart at least, with the tune, the place and the room that were there.
+  const go = c => { const p = c.resume(); if (p && p.catch) p.catch(() => {}); };
+  let ill = 0, look = 0, lastNew = -1e9;
+  function listen(){ // half a second later: does the clock go?
+    const c = ctx, t = c.currentTime; clearTimeout(look); look = setTimeout(() => { if (c !== ctx || root.document && root.document.hidden) return; ill = c.state === 'running' && c.currentTime > t ? 0 : ill + 1; }, 600);
+  }
+  M.wake = function (){
+    if (!ctx || root.document && root.document.hidden || ctx.state === 'running' && !ill) return;
+    if (ill > 1 && Date.now() - lastNew > 30000){ lastNew = Date.now(); ill = 0; anew(); } else if (ill){ const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); go(ctx); } else go(ctx);
+    listen();
+  };
+  function anew(){
+    const was = ctx, tune = playing, place = bed, room = hall && hall.name, lean = odd; clearTimeout(timer); if (bed) bed.timers.forEach(clearTimeout);
+    ctx = playing = run = ring = bed = hall = maze = null; odd = 0; const p = was.close && was.close(); if (p && p.catch) p.catch(() => {});
+    if (!start()) return; go(ctx); if (room) M.room(room); if (place) M.bed(place.name, place.vol); if (lean) M.odd(lean); if (tune) M.play(tune);
+  }
   M.muted = () => muted;
   // talk: quiet while the keeper speaks to an animal, and back again
-  M.hush = on => { if (!ctx) return; master.gain.setTargetAtTime(on || muted ? 0 : 0.55, ctx.currentTime, 0.08); petBus.gain.setTargetAtTime(on ? 0 : petGain(), ctx.currentTime, 0.08); if (!on) M.unlock(); };
+  M.hush = on => { if (!ctx) return; master.gain.setTargetAtTime(on || muted ? 0 : 0.55, ctx.currentTime, 0.08); petBus.gain.setTargetAtTime(on ? 0 : petGain(), ctx.currentTime, 0.08); if (!on){ M.unlock(); listen(); } }; // phone: the microphone may have taken the sound away
   M.setMuted = function (v){
     muted = !!v; try { localStorage.setItem(SOUND, muted ? 'off' : 'on'); } catch (e) {}
     if (master){ master.gain.setTargetAtTime(muted ? 0 : 0.55, ctx.currentTime, 0.1); petBus.gain.setTargetAtTime(petGain(), ctx.currentTime, 0.1); }
@@ -61,7 +79,7 @@
   // Every note is worked out once (tones.js) and kept while there is room: a tune asks for the same few dozen again and again.
   const Tones = () => root.ZooTones, kept = new Map(), ROOM = 22050 * 150; let held_ = 0; // about 2.5 minutes of notes, 13 MB
   // how much each instrument is turned up or down, so that the same number sounds about equally loud on all of them (measured by tools/zoo/hear.mjs)
-  const EVEN = M.EVEN = { bell: 0.98, pluck: 0.99, wood: 1.16, glass: 0.68, box: 0.98, ep: 1.08, flute: 0.91, warm: 0.88, reed: 0.90, horn: 1.46, toy: 1.06, string: 1.80, mum: 1, ah: 0.8, oh: 0.8, eh: 0.95, pad: 0.70, choir: 0.73, bass: 1.01, round: 1.06 };
+  const EVEN = M.EVEN = { bell: 0.98, pluck: 0.99, wood: 1.16, glass: 0.68, box: 0.98, ep: 1.08, flute: 0.91, warm: 0.88, reed: 0.90, horn: 1.46, toy: 1.06, string: 1.80, mandole: 1.58, gasba: 0.83, imzad: 0.97, mum: 1, ah: 0.8, oh: 0.8, eh: 0.95, pad: 0.70, choir: 0.73, bass: 1.01, round: 1.06 };
   const nameOf = (kind, f, dur) => kind + '|' + f.toFixed(1) + '|' + (Tones().KINDS[kind].fix ? 0 : Math.round(Tones().KINDS[kind].ring ? Math.min(dur, Tones().KINDS[kind].ring * 5) * 25 : dur * 50));
   function buffer(key, make){
     let b = kept.get(key); if (b){ kept.delete(key); kept.set(key, b); return b; }
@@ -121,7 +139,7 @@
   M.bed = function (name, vol = 1){
     const B = root.ZooBeds; if (!B || !B.has(name)) name = null; if (bed ? bed.name === name : !name) return; if (name && !start()) return;
     if (bed){ const b = bed; bed = null; b.timers.forEach(clearTimeout); b.g.gain.setTargetAtTime(0, ctx.currentTime, 0.35); setTimeout(() => { try { b.src.stop(); } catch (e) { /* gone already */ } b.g.disconnect(); }, 2200); }
-    if (!name) return; const def = B.BEDS[name], src = ctx.createBufferSource(), g = ctx.createGain(), me = bed = { name, src, g, timers: [], t0: ctx.currentTime };
+    if (!name) return; const def = B.BEDS[name], src = ctx.createBufferSource(), g = ctx.createGain(), me = bed = { name, src, g, vol, timers: [], t0: ctx.currentTime };
     src.buffer = buffer('bed|' + name, () => B.make(name)); src.loop = true; g.gain.value = 0; g.gain.setTargetAtTime(def.vol * vol, ctx.currentTime, 0.7); src.connect(g); g.connect(bedBus); src.start();
     def.now.forEach(([fx, , v], i) => { let k = 0; const next = () => { const w = B.when(name, i, k++); me.timers[i] = setTimeout(() => { if (bed !== me) return; const late = ctx.currentTime - me.t0 - w.t; if (ctx.state === 'running' && Math.abs(late) < 1) M.sfx(fx, v * vol, { pan: w.pan, bed: true }); else me.t0 += late; next(); }, Math.max(20, (w.t - (ctx.currentTime - me.t0)) * 1000)); }; next(); });
   };
@@ -185,14 +203,14 @@
     ];
   }
   M.PIECES = PIECES;
-  const LEVEL = M.LEVEL = { opening: 1.97, yard: 2.54, house: 2.56, farewell: 2.40, fanfare: 1.83, beach: 2.11, forest: 2.53, night: 2.69, snow: 3.09, 'mini-bath': 2.47, 'mini-dinner': 2.46, 'mini-fetch': 2.27, 'mini-medicine': 2.11, 'mini-lullaby': 2.39, 'mini-hide': 2.67, hall: 2.35, 'hall-table': 1.98, 'holiday-valentine': 2.07, 'holiday-spring': 2.56, 'holiday-summer': 2.12, 'holiday-autumn': 2.18, 'holiday-winter': 2.72, ch7: 2.23, ch8: 2.69, ch9: 2.13, ch10: 2.04, ch11: 2.27, ch12: 2.07, 'yard-rain': 2.44, 'yard-petals': 2.37, 'yard-leaves': 2.58, 'monk-worry': 2.05, 'monk-room': 1.95, 'monk-heart': 2.31, 'monk-trip': 2.43, 'monk-job': 2.09, 'monk-bongo': 1.99, 'monk-coin': 2.04, 'monk-gun': 1.93, 'monk-lamp': 2.51, 'monk-slow': 1.99, 'her-song': 1.50, 'her-far': 2.90, 'her-lab': 3.24, 'her-wheels': 2.30, 'her-alone': 2.93, 'her-home': 2.09, puzzle: 3.69 };
+  const LEVEL = M.LEVEL = { opening: 1.97, yard: 2.54, house: 2.56, farewell: 2.40, fanfare: 1.83, beach: 2.11, forest: 2.53, night: 2.69, snow: 3.09, 'mini-bath': 2.47, 'mini-dinner': 2.46, 'mini-fetch': 2.27, 'mini-medicine': 2.11, 'mini-lullaby': 2.39, 'mini-hide': 2.67, hall: 2.35, 'hall-table': 1.98, 'holiday-valentine': 2.07, 'holiday-spring': 2.56, 'holiday-autumn': 2.18, 'holiday-winter': 2.72, 'alg-yard': 2.07, 'alg-beach': 2.17, 'alg-forest': 2.14, 'alg-night': 2.47, 'alg-house': 2.27, 'alg-evening': 2.72, 'holiday-yennayer': 2.11, 'holiday-eid': 2.03, 'holiday-summer': 2.29, ch7: 2.23, ch8: 2.69, ch9: 2.13, ch10: 2.04, ch11: 2.27, ch12: 2.07, 'yard-rain': 2.44, 'yard-petals': 2.37, 'yard-leaves': 2.58, 'monk-worry': 2.05, 'monk-room': 1.95, 'monk-heart': 2.31, 'monk-trip': 2.43, 'monk-job': 2.09, 'monk-bongo': 1.99, 'monk-coin': 2.04, 'monk-gun': 1.93, 'monk-lamp': 2.51, 'monk-slow': 1.99, 'her-song': 1.50, 'her-far': 2.90, 'her-lab': 3.24, 'her-wheels': 2.30, 'her-alone': 2.93, 'her-home': 2.09, 'inv-him': 1.92, 'inv-leg': 2.20, 'inv-wall': 1.96, puzzle: 3.69, 'trains-ride': 2.34, 'trains-algiers': 1.85, 'trains-constantine': 2.49, 'trains-kabylia': 1.80, 'trains-timimoun': 2.51, 'trains-tassili': 1.97, 'trains-home': 2.60 };
 
 
   function parse(mel){ return mel.replace(/\|/g, ' ').trim().split(/\s+/); }
   const held = (toks, i) => { let n = 1; while (toks[i + n] === '_') n++; return n; };
   // small, always the same unevenness: a player, not a machine
   const loose = i => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };
-  const FIXED = { kick: 74, tom: 128, snap: 345, tick: 700, clack: 590 }, DRUM = { kick: 0.2, tom: 0.12, snap: 0.07, tick: 0.028, clack: 0.06 };
+  const FIXED = { dum: 92, tak: 330, kick: 74, tom: 128, snap: 345, tick: 700, clack: 590 }, DRUM = { dum: 0.16, tak: 0.06, kick: 0.2, tom: 0.12, snap: 0.07, tick: 0.028, clack: 0.06 };
   // the piece as it sounds in its k-th round
   const ROUNDS = [{ duet: 0.42 }, { counter: 0.045 }];
   function partsOf(piece, k){

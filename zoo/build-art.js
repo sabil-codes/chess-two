@@ -266,6 +266,7 @@
     neonheart(g, w, h, c, o){ const t = tone(c); bulb(g, 16, 8, 14, !o.off); P.line(g, '#a98b74', 0.35, [12, 0], [12.6, 3]); P.line(g, '#a98b74', 0.35, [20, 0], [19.4, 3]); for (const [lw, col] of [[2.8, o.off ? t.line : hsl(t.h, t.s, t.l, 0.45)], [1.5, o.off ? t.lo : t.a], [0.6, o.off ? t.a : '#fff']]){ g.strokeStyle = col; g.lineWidth = lw; g.lineJoin = 'round'; g.beginPath(); g.moveTo(16, 13.6); g.bezierCurveTo(6.4, 8, 10.4, 0.6, 16, 5); g.bezierCurveTo(21.6, 0.6, 25.6, 8, 16, 13.6); g.closePath(); g.stroke(); } for (const x of [5, 27]) P.star(g, x, 8, 1.8, o.off ? t.lo : t.hi, t.a); },
     cuckoo(g, w, h, c){ const t = tone(c); P.line(g, '#a98b74', 0.4, [6, 11], [6, 14.4]); P.line(g, '#a98b74', 0.4, [10, 11], [10, 15]); P.oval(g, 6, 14.6, 0.8, 1.1, LEAFD, { lw: 0.25 }); P.oval(g, 10, 15, 0.8, 0.9, LEAFD, { lw: 0.25 }); P.plate(g, 3.4, 4.6, 9.2, 7.6, 0.8, c); P.poly(g, [[1.6, 5.6], [8, 0.6], [14.4, 5.6], [13.4, 6.6], [8, 2.6], [2.6, 6.6]], t.lo, t.line); P.oval(g, 8, 8.8, 2.6, 2.6, 'cream', { lw: 0.35 }); P.line(g, '#5a3b46', 0.45, [8, 7.2], [8, 8.8], [9.2, 9.2]); P.dot(g, 8, 4.6, 0.9, '#5b3b40'); P.dot(g, 8, 4.6, 0.55, tone('butter').a); },
   };
+  if (root.ZooInventorThings) root.ZooInventorThings.home(D, WALL_, P, tone); // the inventor's
 
   // ---------- pictures ----------
   const SCENE = {
@@ -306,7 +307,7 @@
   X.age = 0; X.forget = () => { kept.clear(); dots = 0; X.age++; };
   const UP = 30, SIDE = 5, LOW = 3; // how far a picture may reach beyond its tiles
   const by = id => (root.ZooSim && root.ZooSim.BY_DECOR[id]) || R.DECOR.find(d => d.id === id);
-  X.has = id => !!(D[id] || FLAT[id] || WALL_[id]);
+  X.has = id => !!(D[id] || FLAT[id] || WALL_[id]); X.more = f => f({ D, FLAT, WALL: WALL_, P, tone, hsl, WOOD, LEAF }); // trains: a file loaded later may add its own things
   X.thing = function (id, o = {}){
     const d = by(id), f = d.wall ? 0 : (o.f || 0) % 4, c = o.c || d.tint || 'oak', key = [id, f, c, o.off ? 1 : 0, o.pic ? o.pic.k === 'pet' ? JSON.stringify(o.pic) + !!root.ZooHD : o.pic.k + o.pic.id + (o.pic.k === 'photo' ? X.photos.has(o.pic.id) && !deep : '') : ''].join('|');
     return keep(key, () => {
@@ -329,7 +330,7 @@
   X.soon = soon;
   // a picture for a button or a card: the thing alone, cut to what is painted, at most `px` css dots each way
   X.icon = function (id, px, o = {}){
-    const d = by(id), dpr = Math.min(3, root.devicePixelRatio || 1), [w, h] = R.sizeOf(d, o.f), tall = d.wall || d.flat ? 0 : { bookcase: 24, wardrobe: 18, canopy: 22, bigbed: 12, tent: 12, fort: 10, tree: 16, rocket: 16, grandclock: 24, climber: 16, fridge: 16, sunflowers: 14, lamp: 16, piano: 14, easel: 10 }[id] || 9, W = w * T + 2, Hh = h * T + 2 + tall, q = px * dpr / Math.max(W, Hh) / G, s = q >= 1 ? Math.floor(q + 0.15) : q > 0.72 && dpr < 2 ? 1 : q, c = make(W * G * s, Hh * G * s), g = c.getContext('2d'); // whole dots, as long as it is large enough
+    const d = by(id), dpr = Math.min(3, root.devicePixelRatio || 1), [w, h] = R.sizeOf(d, o.f), tall = d.wall || d.flat ? 0 : { bookcase: 24, wardrobe: 18, canopy: 22, bigbed: 12, tent: 12, fort: 10, tree: 16, rocket: 16, grandclock: 24, climber: 16, fridge: 16, sunflowers: 14, lamp: 16, piano: 14, easel: 10, loom: 16, jasmine: 12, clayjar: 9, couscoussier: 8 }[id] || 9, W = w * T + 2, Hh = h * T + 2 + tall, q = px * dpr / Math.max(W, Hh) / G, s = q >= 1 ? Math.floor(q + 0.15) : q > 0.72 && dpr < 2 ? 1 : q, c = make(W * G * s, Hh * G * s), g = c.getContext('2d'); // whole dots, as long as it is large enough
     soon(() => { const p = X.thing(id, o); g.imageSmoothingEnabled = s < 1; g.imageSmoothingQuality = 'high'; g.scale(s * G, s * G); g.drawImage(p.cv, 1 - p.ox, 1 + tall - p.oy, p.w, p.h); }); c.style.width = c.width / dpr + 'px'; c.style.height = c.height / dpr + 'px'; return c;
   };
 
@@ -373,5 +374,6 @@
   X.paper = piece('w', PAPER, 'plain'); X.floor = piece('f', GROUND, 'boards');
   X.names = { things: () => [...Object.keys(D), ...Object.keys(FLAT), ...Object.keys(WALL_)], papers: () => Object.keys(PAPER), floors: () => Object.keys(GROUND), scenes: () => Object.keys(SCENE) };
   X.swatch = function (kind, paint, px){ const dpr = Math.min(3, root.devicePixelRatio || 1), n = Math.round(px * dpr), s = Math.max(1, Math.round(n / 64)), c = make(n, n), g = c.getContext('2d'), t = (kind === 'wall' ? X.paper : X.floor)(paint); g.imageSmoothingEnabled = false; for (let y = 0; y < n; y += 64 * s) for (let x = 0; x < n; x += 64 * s) g.drawImage(t, x, y, 64 * s, 64 * s); c.style.width = c.style.height = px + 'px'; return c; };
+  Object.assign(X, { D, FLAT, WALL: WALL_, PAPER, GROUND, SCENE }); // for zoo/alg-house.js, which adds to them
   root.ZooBuildArt = X;
 })(typeof self !== 'undefined' ? self : this);

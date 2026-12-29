@@ -108,7 +108,7 @@
     const near = root.ZooDays && root.ZooDays.near(a); if (near) box.querySelector('.pc-line').after(near); // days: how close it is to her
     b('find', 'Go to it', () => G.goTo(a)); b('move', G.moveLabel(a), () => G.move(a)); b('rename', 'Rename', () => G.rename(a));
     if (root.ZooFeel) root.ZooFeel.card(box, a);
-    if (tale && !tale.now) box.append(tale.el);
+    if (tale && !tale.now) box.append(tale.el); { const leg = root.ZooInventorUI && root.ZooInventorUI.card && root.ZooInventorUI.card(a); if (leg) box.append(leg); }
     const rest = el('div'); rest.innerHTML = root.ZooAlbum.rest(a); box.append(...rest.childNodes); root.ZooAlbum.ages(box, a);
     if (life) box.querySelector('.alb-grow').after(life.living);
     if (a.stage === 2){ box.append(el('h3', '', 'Grown-up things')); const c = el('div', 'chips'), x = button('btn', '\u{1F495} Pair up', () => G.pair(a)), y = button('btn', '\u{1F3E1} Forever home', () => G.rehome(a)); x.id = 'pair'; y.id = 'rehome'; c.append(x, y); box.append(c); }

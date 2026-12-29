@@ -73,7 +73,7 @@ test('things: turned, painted, on rugs and on tables, put out; free ones never r
   ok(s, { type: 'place', item: 'plainrug', x: 3, y: 4 }); ok(s, { type: 'place', item: 'table', x: 3, y: 4 }); const v = ok(s, { type: 'place', item: 'vase', x: 3, y: 4, c: 'red' }).uid; no(s, { type: 'place', item: 'books', x: 3, y: 4 }); no(s, { type: 'place', item: 'chair', x: 4, y: 4 });
   assert.equal(B.things(s).find(p => p.uid === v).lift, 9, 'the vase stands on the table');
   for (let i = 0; i < 5; i++) ok(s, { type: 'place', item: 'chair', x: 6 + i, y: 6, f: i % 4 });
-  no(s, { type: 'place', item: 'bigsofa', x: 0, y: 7 }, /buy/); ok(s, { type: 'buy', item: 'bigsofa' }); const sofa = ok(s, { type: 'place', item: 'bigsofa', x: 0, y: 6 }).uid;
+  no(s, { type: 'place', item: 'bigsofa', x: 0, y: 7 }, /get another/); ok(s, { type: 'buy', item: 'bigsofa' }); const sofa = ok(s, { type: 'place', item: 'bigsofa', x: 0, y: 6 }).uid;
   ok(s, { type: 'home-look', uid: sofa, f: 1 }); assert.deepEqual(B.things(s).find(p => p.uid === sofa).h, 3); ok(s, { type: 'home-look', uid: sofa, c: 'navy' }); ok(s, { type: 'home-look', uid: sofa, c: 'sage' }); assert.equal('c' in s.decor.placed.find(p => p.uid === sofa), false, 'its own colour is not written down');
   no(s, { type: 'home-look', uid: sofa, c: 'gold' }); no(s, { type: 'home-look', uid: sofa, c: 'constructor' }); no(s, { type: 'home-look', uid: sofa, f: 4 }); no(s, { type: 'home-look', uid: sofa, off: true });
   const l = ok(s, { type: 'place', item: 'glowlamp', x: 11, y: 8 }).uid; ok(s, { type: 'home-look', uid: l, off: true }); no(s, { type: 'home-look', uid: l, off: 'no' });
@@ -84,7 +84,7 @@ test('things: turned, painted, on rugs and on tables, put out; free ones never r
 test('paint and the outside: free colours, bought papers, words from the list only', () => {
   const s = zoo(100), k = ok(s, { type: 'home-add', w: 8, h: 8, x: 13, y: 0 }).room;
   ok(s, { type: 'home-paint', r: k, part: 'wall', p: 'stripe', c: 'mint' }); ok(s, { type: 'home-paint', r: 1, part: 'floor', p: 'tiles' }); assert.equal(s.decor.floor, 'oak', 'what room one wore is still known');
-  no(s, { type: 'home-paint', r: k, part: 'wall', p: 'peach' }, /Buy/); ok(s, { type: 'buy', item: 'peach' }); ok(s, { type: 'home-paint', r: k, part: 'wall', p: 'peach' }); no(s, { type: 'home-paint', r: k, part: 'wall', p: 'peach', c: 'red' }); no(s, { type: 'home-paint', r: k, part: 'wall', p: 'rainbows' }, /Buy/); no(s, { type: 'home-paint', r: k, part: 'roof', p: 'plain' });
+  no(s, { type: 'home-paint', r: k, part: 'wall', p: 'peach' }, /Get/); ok(s, { type: 'buy', item: 'peach' }); ok(s, { type: 'home-paint', r: k, part: 'wall', p: 'peach' }); no(s, { type: 'home-paint', r: k, part: 'wall', p: 'peach', c: 'red' }); no(s, { type: 'home-paint', r: k, part: 'wall', p: 'rainbows' }, /Get/); no(s, { type: 'home-paint', r: k, part: 'roof', p: 'plain' });
   ok(s, { type: 'floor', id: 'oak' }); assert.deepEqual(B.paint(s, s.home.rooms[0], 'floor'), { p: 'oak' }, 'back to what it was'); no(s, { type: 'wall', id: 'plain' });
   assert.equal(s.home.out, null); ok(s, { type: 'home-out', set: { roof: 'thatch', roofc: 'honey' } }); assert.equal(s.home.out.door, 'panel'); ok(s, { type: 'home-out', set: { text: 'Home <b>' } }); assert.equal(s.home.out.text, 'Home b');
   for (const set of [{ roof: 'x' }, { roofc: 'x' }, { constructor: 'x' }, {}, [], 'x', { text: 5 }]) no(s, { type: 'home-out', set }); ok(s, { type: 'home-out', set: null }); assert.equal(s.home.out, null);

@@ -5,11 +5,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const ROOT = path.join(__dirname, '..'), FILES = ['tones.js', 'sounds.js', 'music.js', 'music-places.js', 'music-minis.js', 'music-holidays.js', 'music-chapters.js', 'monkey-music.js', 'words-music.js'];
+const ROOT = path.join(__dirname, '..'), FILES = ['tones.js', 'sounds.js', 'music.js', 'music-places.js', 'music-minis.js', 'music-holidays.js', 'music-algeria.js', 'music-chapters.js', 'monkey-music.js', 'words-music.js', 'trains-music.js'];
 const src = f => fs.readFileSync(path.join(ROOT, 'zoo', f), 'utf8');
-const NEW = { places: ['beach', 'forest', 'night', 'snow'], minis: ['mini-bath', 'mini-dinner', 'mini-fetch', 'mini-medicine', 'mini-lullaby', 'mini-hide'],
+const NEW = { places: ['beach', 'forest', 'night', 'snow'], algeria: ['alg-yard', 'alg-beach', 'alg-forest', 'alg-night', 'alg-house', 'alg-evening', 'holiday-yennayer', 'holiday-eid'], minis: ['mini-bath', 'mini-dinner', 'mini-fetch', 'mini-medicine', 'mini-lullaby', 'mini-hide'],
   holidays: ['holiday-valentine', 'holiday-spring', 'holiday-summer', 'holiday-autumn', 'holiday-winter'], chapters: ['ch7', 'ch8', 'ch9', 'ch10', 'ch11', 'ch12'],
-  monkey: ['monk-worry', 'monk-room', 'monk-heart', 'monk-trip', 'monk-job', 'monk-bongo', 'monk-coin', 'monk-gun', 'monk-lamp', 'monk-slow'], hers: ['her-song', 'her-far', 'her-lab', 'her-wheels', 'her-alone', 'her-home'] };
+  monkey: ['monk-worry', 'monk-room', 'monk-heart', 'monk-trip', 'monk-job', 'monk-bongo', 'monk-coin', 'monk-gun', 'monk-lamp', 'monk-slow'], hers: ['her-song', 'her-far', 'her-lab', 'her-wheels', 'her-alone', 'her-home'],
+  trains: ['trains-ride', 'trains-algiers', 'trains-constantine', 'trains-kabylia', 'trains-timimoun', 'trains-tassili', 'trains-home'] };
 const NAMES = Object.values(NEW).flat();
 
 // a stand-in for the browser's sound: it keeps every tone asked for, and its clock moves when a test says so

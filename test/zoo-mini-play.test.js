@@ -10,7 +10,7 @@ const vm = require('node:vm');
 const Z = require('../zoo/sim.js');
 
 const DIR = path.join(__dirname, '..', 'zoo'), T0 = Date.parse('2027-03-01T15:00:00Z'), SIZE = { phone: [390, 844], small: [320, 568], wide: [844, 390], desk: [1280, 800] }, GAMES = Object.keys(Z.MINI.games);
-const FILES = ['puz-pics.js', 'mini-art.js', 'mini.js', ...GAMES.map(g => `mini-${g}.js`)], TUNES = ['music.js', 'music-places.js', 'music-minis.js', 'music-holidays.js', 'music-chapters.js'], script = f => new vm.Script(fs.readFileSync(path.join(DIR, f), 'utf8'), { filename: f }), code = FILES.map(script), tunes = TUNES.map(script);
+const FILES = ['puz-pics.js', 'mini-art.js', 'mini.js', ...GAMES.map(g => `mini-${g}.js`)], TUNES = ['music.js', 'music-places.js', 'music-minis.js', 'music-holidays.js', 'music-algeria.js', 'music-chapters.js'], script = f => new vm.Script(fs.readFileSync(path.join(DIR, f), 'utf8'), { filename: f }), code = FILES.map(script), tunes = TUNES.map(script);
 
 function page([W, H], s, { calm = false, music = true } = {}){
   let now = 1000, raf = [], timers = [], clock = T0, tune = null; const listen = {}, keys = {}, sounds = [];

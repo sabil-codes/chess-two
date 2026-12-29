@@ -152,7 +152,7 @@
     el.querySelector('#miniHow').onclick = () => { if (run && !run.over && root.ZooHow){ M.sfx('open'); root.ZooHow.show(run.id, { pet: run.pet }); } }; // first day
     const at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / k, (e.clientY - r.top) / k]; };
     const pass = (name, touch) => e => { if (!run || run.over || !run.game) return; e.preventDefault(); if (touch){ M.unlock(); run.touched = true; try { cv.setPointerCapture(e.pointerId); } catch (x) {} } const f = run.game[name], [x, y] = at(e); if (f) f(x, y, e.pointerId, e.pointerType); };
-    cv.addEventListener('pointerdown', pass('down', true)); cv.addEventListener('pointermove', pass('move')); cv.addEventListener('pointerup', pass('up')); cv.addEventListener('pointercancel', pass('up'));
+    if (root.ZooPhone) root.ZooPhone.hold(cv); cv.addEventListener('pointerdown', pass('down', true)); cv.addEventListener('pointermove', pass('move')); cv.addEventListener('pointerup', pass('up')); cv.addEventListener('pointercancel', pass('up'));
     addEventListener('keydown', e => {
       if (!Mi.active() || paused()) return;
       if (e.key === 'Escape'){ e.preventDefault(); e.stopImmediatePropagation(); if (el.querySelector('#miniSheet').hidden) Mi.open(chosen); else Mi.close(); return; }

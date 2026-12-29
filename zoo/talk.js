@@ -19,7 +19,7 @@
     s = s.replace(/\b(?:[a-z][ .\-_*]+){3,}[a-z]\b/g, x => x.replace(/[ .\-_*]+/g, '')).replace(/([a-z])\1{2,}/g, '$1$1');
     return s.replace(/\s+/g, ' ').trim();
   }
-  const leet = s => s.replace(/(?<=[a-z])[01345@$](?=[a-z])|\b[@$](?=[a-z])/g, c => ({ 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', '@': 'a', $: 's' }[c]));
+  const leet = s => s.replace(/[01345@$](?=[a-z])/g, (c, i) => i && (/[a-z]/.test(s[i - 1]) || /[@$]/.test(c) && /\w/.test(s[i - 1])) ? { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', '@': 'a', $: 's' }[c] : c); // phone: without a look behind in the pattern: Safari before 16.4 can not read the whole file then
   // sayings that sound worse than they are. They are taken out before the search for trouble, so what is left still counts
   const SAYINGS = /\b(?:i'?m |im |i am )?(?:dying|dead) (?:of|from|with|at) (?:laughter|laughing|cuteness|embarrassment|boredom)\b|\bdying (?:to|for) (?:know|see|try|meet|a |some )|\b(?:laughed|laughing) (?:so hard )?(?:i|to) (?:nearly |almost )?(?:died|death)\b|\b(?:you'?re|you are|this|that|it|these)(?: \w+)?(?: is| are|'s)? killing me\b|\bcute (?:enough )?(?:that )?i(?: could|'m going to| might)? die\b|\bi(?: could|'d) die for (?:some |a |you|this|that|these)|\bkill(?:ed|ing)? (?:it|time)\b|\bdead(?:ly)? (?:tired|serious|line|funny|cute)\b|\bshoot(?:ing)? (?:stars?|hoops)\b|\bhang(?:ing)? out\b/g;
   const RX = {

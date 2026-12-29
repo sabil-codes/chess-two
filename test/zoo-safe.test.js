@@ -1,4 +1,4 @@
-// Nobody in the zoo is ever lost (Yasseen, Dec 28): however long nobody looks in, the animals get hungry, muddy and sad, and that is all.
+// Nobody in the zoo is ever lost (the owner, Dec 28): however long nobody looks in, the animals get hungry, muddy and sad, and that is all.
 // Years away in one go and in many visits, every zoo ever saved, animals an older version had left nearly gone, a meal and a game that put
 // it right, eggs that wait, and no word on the page that says or hints anything else.
 const test = require('node:test');

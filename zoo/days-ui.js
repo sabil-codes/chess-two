@@ -58,8 +58,8 @@
   const typing = () => { const s = q('.dy-say').zooSays; return s && !s.gone ? s : null; };
   function onward(){ const s = typing(); if (s) return s.end(); if (tapped){ const f = tapped; tapped = null; M.sfx('tap'); f(true); } }
   const next = me => new Promise(r => { tapped = r; me.stop = () => { tapped = null; r(false); }; q('.dy-next').hidden = false; });
-  // who speaks: a and b are animals, w Wren, o Olive, n nobody
-  const WHO = { w: ['Wren', 'post'], o: ['Olive', 'kid'], n: ['', 'tell'] };
+  // who speaks: a and b are animals, w Wren, o Olive, z Lalla Zohra, n nobody
+  const WHO = { w: ['Wren', 'post'], o: ['Olive', 'kid'], z: ['Lalla Zohra', 'zohra'], n: ['', 'tell'] };
   async function line(me, [who, text]){
     const a = who === 'a' ? animal(me.a) : who === 'b' ? animal(me.b) : null, w = WHO[who] || WHO.n; q('.dy-who').textContent = (a ? nameOf(a) : w[0]) + (a && me.part ? ' \u00B7 part ' + me.part[0] + ' of ' + me.part[1] : ''); q('.dy-who').hidden = !a && !w[0]; q('.dy-box').classList.toggle('told', !a && !w[0]); q('.dy-asks').replaceChildren(); q('.dy-in').replaceChildren(); face(a);
     me.says = a ? a.id : null; if (a && root.ZooVoice && !me.spoke){ me.spoke = true; root.ZooVoice.play(a, 'hello'); }
@@ -81,7 +81,7 @@
     q('.dy-who').hidden = true; q('.dy-box').classList.add('told'); q('.dy-asks').replaceChildren(); q('.dy-in').replaceChildren(); if (o) q('.dy-in').append(picture(o));
     M.sfx(o ? 'stars' : 'coin'); const t = made(o, r.hearts), s = q('.dy-say'); if (s.zooSays) s.zooSays.end(); s.textContent = t; return next(me);
   }
-  const lower = t => t.charAt(0).toLowerCase() + t.slice(1), WHERE = { decor: 'It is in your things, for the house.', outdoor: 'It can stand outdoors.', extra: 'It is in the cupboard.', clothes: 'It is in your wardrobe.', recipe: 'A new recipe for the kitchen.', goods: 'It is on the pantry shelf.', treasure: 'It is in your treasure jar.' };
+  const lower = t => t.charAt(0).toLowerCase() + t.slice(1), WHERE = { decor: 'It is in your things, for the house.', outdoor: 'It can stand outdoors.', extra: 'It is in the cupboard.', clothes: 'It is in your wardrobe.', recipe: 'A new recipe for the kitchen.', goods: 'It is on the pantry shelf.', dish: 'Still warm, and waiting in the kitchen.', treasure: 'It is in your treasure jar.' };
   function made(o, n){ const h = n ? n + ' hearts' : ''; if (!o) return h ? '+' + h : ''; return (o.n > 1 ? o.n + ' \u00D7 ' + lower(o.name) : o.name) + (h ? ', and ' + h : '') + '. ' + WHERE[o.kind]; }
 
   function start(o){ box(); U.close(); G.close(); const me = talking = Object.assign({ stop: null }, o); el.hidden = false; doc.body.classList.add('days-on'); hold(me); return me; }
@@ -122,7 +122,7 @@
       case 'photo': if (a.where !== G.view()) G.go(a.where); return root.ZooPhoto.open();
       case 'put': G.decorate(); return G.toast('Your ' + Z.BY_DECOR[r.x].name.toLowerCase() + ' is in the row below.');
       case 'word': return root.ZooPuzzles.show();
-      case 'cook': return P.kitchen();
+      case 'cook': return P.kitchen(); case 'share': return P.shelf();
       case 'doctor': return root.ZooDocUI.open();
       case 'plant': if (G.view() !== 'yard') G.go('yard'); { const p = spot('patch'); return G.walkTo(p.x, p.y + 12, patch); }
       default: return G.toast('No hurry. It waits for as long as you like.');
@@ -192,7 +192,7 @@
   // ---------- Wren's barrow, and Olive ----------
   function barrow(){
     const b = DY.barrow(S(), G.now()); if (!b) return; const n = b.have;
-    const p = G.sheet(`<div class="head"><h2>Wren\u2019s barrow</h2>${x}</div><p>\u201C${G.esc(b.hello)}\u201D</p><div class="grid dy-three">${b.offers.map((o, i) => `<div class="card"><span data-o="${i}"></span><b>${G.esc(o.name)}</b>${o.got ? '<span class="mood">Yours</span>' : `<button class="btn" type="button" data-swap="${i}" ${n >= o.price ? '' : 'disabled'}>Swap ${o.price}</button>`}</div>`).join('')}</div><p class="muted">You have ${n} small treasure${n === 1 ? '' : 's'}. Swap some for a thing; what you have most of goes first.</p>`, 'barrow');
+    const p = G.sheet(`<div class="head"><h2>Wren\u2019s barrow</h2>${x}</div><p>\u201C${G.esc(b.hello)}\u201D</p><div class="grid dy-three">${b.offers.map((o, i) => `<div class="card"><span data-o="${i}"></span><b>${G.esc(o.name)}</b>${o.got ? '<span class="mood">Yours</span>' : `<button class="btn" type="button" data-swap="${i}" ${n >= o.price || b.free ? '' : 'disabled'}>${n < o.price && b.free ? 'Take it' : 'Swap ' + o.price}</button>`}</div>`).join('')}</div><p class="muted">You have ${n} small treasure${n === 1 ? '' : 's'}. Swap some for a thing; what you have most of goes first. If you are short, one thing is yours anyway.</p>`, 'barrow');
     p.querySelectorAll('[data-o]').forEach(e => e.replaceWith(picture(b.offers[+e.dataset.o], 72))); p.querySelectorAll('[data-swap]').forEach(e => e.onclick = async () => { e.disabled = true; const r = await act({ type: 'days-swap', i: +e.dataset.swap }); if (r) tell([['w', r.line]], r); });
   }
   function olive(){
@@ -252,7 +252,7 @@
     if (n.barrow && n.barrow.offers.some(o => !o.got)) row(null, 'Wren\u2019s barrow', 'In the yard today. It takes small treasures.', to('barrow', barrow)); if (n.olive && !n.olive.done) row(null, 'Olive', 'It is show and tell day, in the yard.', to('olive', olive)); if (n.fire) row(null, 'The fire', 'It is lit, in the yard. Everybody will come.', to('fire', fire));
     if (box.children.length < 2) box.append(make('p', '', 'Nothing is waiting. Enjoy the yard.')); const a = DY.ahead(s, at, 3).filter(l => !n.fire || !l.includes('fire')); if (a.length) box.append(make('p', 'muted', a.join(' ')));
     // where things are going: the few that are on their way, each with what it leads to
-    const w = root.ZooWay.along(s, at), c = root.ZooWay.chapter(s, at); if (w.length) box.append(make('h3', '', 'On its way')); for (const r of w){ const b = button('dy-way', '', () => { if (r.k === 'best') return; const a = animal(r.id); if (!a) return; if (r.k === 'tale') G.pet(a.id); else see(a); }), t = make('span', 'dy-wt'); t.append(make('b', '', r.name), make('span', '', r.text), root.ZooWay.bar(r.part), make('small', '', 'Then: ' + r.next + '.')); if (r.id) b.append(face(animal(r.id))); b.append(t); box.append(b); }
+    const w = root.ZooWay.along(s, at), c = root.ZooWay.chapter(s, at); if (w.length) box.append(make('h3', '', 'On its way')); for (const r of w){ const b = button('dy-way', '', () => { if (r.k === 'best') return; const a = animal(r.id); if (!a) return; if (r.k === 'tale') G.pet(a.id); else see(a); }), t = make('span', 'dy-wt'), iv = root.ZooInventorUI, his = r.k === 'inventor' && iv && iv.fill; if (his) b.onclick = () => iv.panel(); t.append(make('b', '', his ? iv.fill(r.name) : r.name), make('span', '', r.text), root.ZooWay.bar(r.part), make('small', '', 'Then: ' + r.next + '.')); if (r.id) b.append(face(animal(r.id))); b.append(t); box.append(b); }
     if (c){ const now_ = p.querySelector('.steps .now'), l = make('p', 'dy-leads'); if (now_ && c.count) now_.append(make('span', 'dy-count', c.count[0] + ' of ' + c.count[1])); l.append(root.ZooWay.bar(c.part), make('small', '', 'Then: ' + c.leads)); const ol = p.querySelector('ol.steps'); if (ol) ol.after(l); }
     const d = p.querySelector('details'); if (d) p.insertBefore(box, d); else p.append(box);
   }
@@ -276,6 +276,6 @@
     P.animals = function (...a){ const r = animals.apply(P, a), p = doc.getElementById('panel'); if (ready() && p) rounds(p); return r; };
     const b = doc.querySelector('#dock [data-open="story"]'); if (b){ const d = make('em', 'dot'); d.id = 'daysDot'; d.hidden = true; b.append(d); }
   };
-  U.talk = talk; U.spot = spot; U.picture = picture; U.tell = tell; // for tests and the films
+  U.made = made; U.talk = talk; U.spot = spot; U.picture = picture; U.tell = tell; // for tests and the films
   root.ZooDays = U;
 })(window);

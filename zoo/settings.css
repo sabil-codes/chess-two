@@ -26,8 +26,8 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 html.zoo-text1 { --big: 1.15; } html.zoo-text2 { --big: 1.3; }
 @media (max-width: 359px) { html.zoo-text1 { --big: 1.08; } html.zoo-text2 { --big: 1.15; } } /* the smallest phones have no room for more */
 @media (max-width: 359px) { #placesBar { gap: 4px; } .ph-row { gap: 6px; } .ph-row .btn { padding-left: 12px; padding-right: 12px; font-size: 13px; } }
-:is(html.zoo-text1, html.zoo-text2) :is(body > :not(canvas, #mini, #hall, #title, #dock, #photo), #title .tcard, :is(#mini, #hall) .mini-info, :is(#mini, #hall) .panel, #photo header, #photo .ph-tools) { zoom: var(--big); }
-:is(html.zoo-text1, html.zoo-text2) .panel { max-height: min(calc(86vh / var(--big)), 820px); }
+:is(html.zoo-text1, html.zoo-text2) :is(body > :not(canvas, #mini, #hall, #monk, #trains, #title, #dock, #photo), #title .tcard, :is(#mini, #hall, #monk, #trains) .mini-info, :is(#mini, #hall, #monk, #trains) .panel, #monkDom > *, .tr-low > *, #photo header, #photo .ph-tools) { zoom: var(--big); }
+:is(html.zoo-text1, html.zoo-text2) .panel { max-height: min(calc(86vh / var(--big)), calc((100dvh - 16px) / var(--big)), 820px); }
 :is(html.zoo-text1, html.zoo-text2) #toast { max-width: calc(100vw / var(--big) - 30px); }
 :is(html.zoo-text1, html.zoo-text2) #tray { bottom: calc(env(safe-area-inset-bottom) + 92px / var(--big)); }
 @media (min-width: 700px) { :is(html.zoo-text1, html.zoo-text2) #dock { zoom: var(--big); } }

@@ -14,11 +14,14 @@
   const World = typeof module === 'object' && module.exports ? require('./world.js') : self.ZooWorld; // world: the wishing well and the small finds (zoo/world.js)
   const HB = typeof module === 'object' && module.exports ? require('./build-rules.js') : self.ZooRooms; // house: rooms, doors, paint, furniture, the outside (zoo/build-rules.js)
   const Tale = typeof module === 'object' && module.exports ? require('./monkey.js') : self.ZooTale || null; // monkey: its side story (zoo/monkey.js). A page without that file simply has no story
+  const Inventor = typeof module === 'object' && module.exports ? require('./inventor.js') : self.ZooInventor || null; // the inventor (zoo/inventor.js)
   const Doc = typeof module === 'object' && module.exports ? require('./doc-all.js') : self.ZooDoc || null; // doctor: Dr. Hanan's office (zoo/doc.js). A page without that file simply has no office
   const Mind = typeof module === 'object' && module.exports ? require('./mind-all.js') : self.ZooMind || null; // mind: the listening room (zoo/mind.js). A page without that file simply has no such room
   const Hall = typeof module === 'object' && module.exports ? require('./hall.js') : self.ZooHallRules || null; // hall: the mess hall, one pot for everybody (zoo/hall.js)
+  const Trains = typeof module === 'object' && module.exports ? require('./trains.js') : self.ZooTrainRules || null; // trains: journeys to other places (zoo/trains.js)
   const TK = typeof module === 'object' && module.exports ? require('./talk.js') : self.ZooTalkRules; // talk: feelings, memories, what they say
   const DY = typeof module === 'object' && module.exports ? require('./days.js') : self.ZooDays_; // days: what happens from day to day (zoo/days.js)
+  const SH = typeof module === 'object' && module.exports ? require('./share.js') : self.ZooShare_; // share: the exchange and the neighbours' shelf (zoo/share.js)
   const FE = typeof module === 'object' && module.exports ? require('./feel.js') : self.ZooFeelRules; // feelings: what each one feels, and why (zoo/feel.js)
   const RESET_MS = 5 * HOUR; // the site's day starts at 05:00 UTC (server/quests.js siteDay)
   const dayOf = t => Math.floor((t - RESET_MS) / DAY);
@@ -161,7 +164,12 @@
     { id: 'garland', name: 'Leaf garland', price: 15, w: 2, h: 1, wall: 1 },
     { id: 'kitchen', name: 'Little kitchen', price: 0, w: 2, h: 1 }, { id: 'vetdesk', name: 'Vet corner', price: 0, w: 2, h: 1 }, // things: everyone gets one of each; a tap opens it
     ...HB.DECOR, // house
+    ...(Trains ? Trains.DECOR : []), // trains: brought home, never sold
     { id: 'goldframe', name: 'Golden frame', price: 0, keep: 1, w: 1, h: 1, wall: 1, pic: 1, set: 'walls', tint: 'honey' }, // days: only a best friend gives one
+    // the inventor's (zoo/inventor.js): given, never sold
+    { id: 'nicehours', name: 'Clock of nice hours', price: 0, keep: 1, w: 1, h: 1, wall: 1, set: 'walls', tint: 'butter', cozy: 1 },
+    { id: 'legsketch', name: 'The first drawing', price: 0, keep: 1, w: 1, h: 1, wall: 1, set: 'walls', tint: 'oak' },
+    { id: 'pageturner', name: 'Page turner', price: 0, keep: 1, w: 1, h: 1, small: 1, set: 'sitting', tint: 'coral' },
   ];
   for (const d of DECOR) if (HB.FIRST[d.id]) Object.assign(d, HB.FIRST[d.id]); // house: they can be painted and turned too
   const BY_DECOR = Object.fromEntries(DECOR.map(d => [d.id, d])); HB.know(BY_DECOR);
@@ -335,11 +343,14 @@
     if (!s.puzzles || typeof s.puzzles !== 'object' || Array.isArray(s.puzzles)) s.puzzles = { n: 0, on: {}, got: {}, days: {}, pics: [], row: 0, last: -1 }; // little puzzles: zoo/puz-make.js
     if (!s.first || typeof s.first !== 'object') s.first = { on: false, met: [], seen: {} }; // first day: a zoo from before it has every button already
     if (Tale) Tale.upgrade(s); // monkey: its side story
+    if (Inventor) Inventor.upgrade(s); // the inventor
     if (Doc) Doc.upgrade(s); // doctor
     if (Mind) Mind.upgrade(s); // mind
     if (Hall) Hall.upgrade(s); // hall
+    if (Trains) Trains.upgrade(s); // trains
     talk.upgrade(s); // talk: memories
     days.upgrade(s); // days
+    share.upgrade(s); // share
     return s;
   }
   function tick(s, at){
@@ -364,7 +375,7 @@
         // a dirty animal can catch a cold: the chance is the same on the server and in the tests. Only in the first day of
         // an absence: a week away brings no more colds than a day does
         if (!a.sick && a.clean < 25 && dt === HOUR && t - from <= DAY && !Things.guarded(a, t) && rng('sick:' + a.id + ':' + Math.floor(t / HOUR))() < 0.04) a.sick = true;
-        // Nobody is ever lost (Yasseen, Dec 28): however long nobody looks in, they get hungry, muddy and sad, and that is all.
+        // Nobody is ever lost (the owner, Dec 28): however long nobody looks in, they get hungry, muddy and sad, and that is all.
         // Hunger and sadness never touch health. A cold takes the edge off it, down to POORLY and no further; without one it comes back
         const rest = a.sick ? POORLY : 100; a.health = a.health > rest ? Math.max(rest, a.health - h) : Math.min(rest, a.health + 2 * h);
       }
@@ -467,7 +478,7 @@
     ], end: { title: 'All grown up', text: 'The awkward phase is over. It was a lot. Everyone survived.', hearts: 60 } },
     { id: 'nest', name: 'Two Hearts, One Nest', steps: [
       { text: 'Raise a second animal to grown-up.', has: 'grownups', n: 2 },
-      { text: 'Buy a love nest and put it in the house.', has: 'decor', item: 'nest' },
+      { text: 'Get a love nest, or borrow one, and put it in the house.', has: 'decor', item: 'nest' },
       { text: 'Pair two grown-ups. They can be different kinds!', do: 'pair' },
       { text: 'Wait for the egg to hatch.', do: 'hatch' },
     ], end: { title: 'A brand new kind of animal', text: 'Nobody has ever seen one of these before. Nobody but you.', hearts: 80 } },
@@ -477,10 +488,10 @@
       { text: 'Get everyone fed, clean and happy at the same time.', has: 'allwell' },
     ], end: { title: 'Safe and warm', text: 'The wind howled all night. Inside, nobody even noticed.', hearts: 80 } },
     { id: 'forever', name: 'Forever Homes', steps: [
-      { text: 'Have 100 hearts put by.', has: 'hearts', n: 100 },
+      { text: 'Leave something on the neighbours\u2019 shelf.', do: 'share' },
       { text: 'Find a grown-up a forever home.', do: 'rehome' },
       { text: 'Welcome three more babies from the rescue board.', do: 'adopt', n: 3 },
-    ], end: { title: 'The heart of the zoo', text: 'Some stay, some go on to new homes. All of them were loved here first.', hearts: 100 } },
+    ], end: { title: 'The heart of the zoo', text: 'Some stay, some go on to new homes. All of them were loved here first. It turns out that love is the one thing that you can give away and still have.', hearts: 100 } },
   ];
 
   // ===== STORY, PART TWO: chapters 7 to 12, the people in them, and letters from forever homes =====
@@ -488,9 +499,9 @@
   // New save fields, each made when first needed (an old save simply lacks them; letters comes from upgrade): letters, post, and in story: opened, films,
   // patient, trail, hunt, lost, dug, tour. film: true gives a chapter a cutscene at its start and its end; after: one in between.
   const PEOPLE = {
-    vet: { name: 'Dr. Moss', note: 'The vet from down the hill. Has looked after everything from ants to elephants.' },
-    post: { name: 'Wren', note: 'Brings the post, and quite often someone small in the bicycle basket.' },
-    kid: { name: 'Olive', note: 'Lives next door. Owns boots, a notebook and a magnifying glass.' },
+    vet: { name: 'Dr. Moss', note: 'The vet from down the hill. His grandmother\u2019s village is in the mountains of Kabylia, so he says "azul" for hello. Has looked after everything from ants to elephants. The ants pay in crumbs.' },
+    post: { name: 'Wren', note: 'Learned to carry the post on the stairs of the Casbah of Algiers. Brings letters, and quite often someone small in the bicycle basket.' },
+    kid: { name: 'Olive', note: 'Lives next door, with boots, a notebook, a magnifying glass and a grandmother, Lalla Zohra. Named after a very old tree.' },
   };
   ARCS.push(
     { id: 'vet', name: 'The Vet\u2019s Visit', film: true, who: 'vet', steps: [
@@ -607,19 +618,42 @@
       '{n} helped with the planting. {n} also helped with the digging up. We are calling it teamwork.',
       'The sunflowers are taller than the shed. {n} sits underneath and looks extremely proud.',
       'We saved the first strawberry of the year for {n}. {n} carried it round for an hour, then gave it back to us.'] },
+    // new ones only ever go at the end, and a home that has written before keeps its family (homeLetter)
+    { id: 'terrace', from: 'Yamina and the whole house, Casbah of Algiers', bodies: [
+      '{n} is here! Our house has a hundred steps, and then a roof with the sea at the end of it. {n} looked at the steps, looked at the sea, and has decided to live on the roof.',
+      'The neighbours hang out their washing on the next roof, and {n} helps. There is one sock that we have all agreed not to talk about.',
+      'On summer nights everybody comes up here with a melon and a chair. Nobody is invited. Nobody ever was. {n} goes round and sits with each of them for a while, like a host.'] },
+    { id: 'palms', from: 'The gardeners under the palms, Touat', bodies: [
+      '{n} has arrived, after a very long road. We gave {n} dates. {n} gave us back the stones, in a very neat row.',
+      'Our water walks for miles in the dark, under the sand, before it comes up here. Then it is measured, so that every garden gets its share. {n} watches the measuring each time, and has not found a mistake yet.',
+      'It was a hot year. No garden went dry, because no garden drank first. {n} sleeps in the shade of a palm that my grandfather planted. He never sat under it. I think of him, and I move over for {n}.'] },
+    { id: 'press', from: 'Everybody at the olive press, up the mountain', bodies: [
+      'Azul from Kabylia! {n} came on the same day as the olives. So {n} has met the whole village, and the whole village was carrying something.',
+      'We pick together, and we begin with the trees of whoever has the fewest hands. Nobody is paid, and everybody is fed. {n} does not pick. {n} lies down in the net, and we work around {n}.',
+      'It snowed up here. Somebody had cleared our step before we woke up, so we cleared the next one. {n} walked down the whole street, to make sure that it was joined up.'] },
   ];
   // the people of the story write too, so there is always something in the sack
   const FRIENDS = [
-    { who: 'post', from: 'Wren', body: 'This is me writing to say there is a letter for you. It is this one. I have always wanted to get one of my own deliveries.' },
-    { who: 'vet', from: 'Dr. Moss', body: 'A follow-up on my last visit: everyone is well. I left my hat. Please tell whoever is sleeping in it that they may keep it.' },
+    { who: 'post', from: 'Wren', body: 'This is me writing to say there is a letter for you. It is this one. I carried it up my own stairs and back down again, so that it would feel like a real one.' },
+    { who: 'vet', from: 'Dr. Moss', body: 'A follow-up on my last visit: everyone is well. I left my hat. Please tell whoever is sleeping in it that they may keep it. My grandmother would say that it was theirs all along, and I was only bringing it.' },
     { who: 'kid', from: 'Olive', body: 'I live next door, so I could have just told you this. But letters are better. You are my favourite zoo. I have been to one zoo.' },
   ];
+  // Olive's grandmother writes as well, now and then, once chapter eleven has begun. In this order: they grow on each other
+  const ZOHRA = [
+    'I am Olive\u2019s grandmother. This plate is yours. It came to me full, so it cannot go home empty: that is the law where I come from, and nobody ever had to write it down. There are dates on it. Now it is your turn. I am sorry. It never ends. That is what it is for.',
+    'When I was small, all the roofs in our street in Algiers touched. You could visit everybody and never once come down. My mother went out for salt and came back with salt, news, and somebody else\u2019s baby. People think that a city is walls. It is who you can ask for salt.',
+    'I am mending a coat. It was my brother\u2019s, then my son\u2019s, and now it is Olive\u2019s. They tell me that a new one is cheaper. I am sure. But a new one has never met any of us. There is still sand in the left pocket, from a day at the sea in 1971. I sew around it.',
+    'At home they say that a debt turns your cheeks pale, even if it is only two dirhams. So in our street nobody lent anything. They forgot it. Every winter our neighbour forgot a sack of flour at our door, and my mother forgot her jam at theirs. Terrible memories, all of them. I have never known such kind people.',
+    'In July 1962 I was seven, and Algeria was free. Everybody came out to sing. It went on for days. Nobody could find their shoes, or their own children, and nobody minded whose they were feeding. My aunt made the youyou until her voice was gone, and then she clapped. They had told me that freedom was a very big thing. It was. It was everybody, outside, at the same time.',
+    'Olive asked me how long an olive tree takes. I said that you plant one for your grandchildren. Olive was quiet for a long time, and then asked who had planted ours. I did not know the name. So we opened the window and said thank you anyway, in the direction of the mountains.',
+  ], ZOHRA_GAP = 5 * DAY;
   const REPLIES = [
     'Thank you for loving them. Give them a kiss on the nose from me.',
     'I read this one out loud to everybody here. We all cheered.',
     'There is always a bed here if you want to visit. And cake.',
   ];
   function letterText(l){
+    if (l.who === 'zohra') return { from: 'Lalla Zohra', body: ZOHRA[l.n % ZOHRA.length], place: ['desk', 'terrace', 'desk', 'desk', 'terrace', 'press'][l.n % ZOHRA.length] };
     const f = l.who ? FRIENDS.find(x => x.who === l.who) : FAMILIES[l.fam % FAMILIES.length];
     if (!f) return { from: 'A friend', body: 'Hello from all of us.', place: 'garden' };
     return { from: f.from, body: (l.who ? f.body : f.bodies[l.n % f.bodies.length]).split('{n}').join(l.name), place: l.who ? 'desk' : f.id };
@@ -629,14 +663,17 @@
     while (s.letters.length > MAX_LETTERS){ const i = s.letters.findIndex(x => x.read); s.letters.splice(i < 0 ? 0 : i, 1); }
   }
   function homeLetter(s, h, at){
-    addLetter(s, { name: h.name, kind: h.kind, genes: h.genes, fam: hash(h.name + ':' + h.at) % FAMILIES.length, n: h.sent || 0 }, at);
+    addLetter(s, { name: h.name, kind: h.kind, genes: h.genes, fam: h.fam = Number.isInteger(h.fam) ? h.fam : hash(h.name + ':' + h.at) % (h.sent ? 8 : FAMILIES.length) /* there were eight up to 4.30 */, n: h.sent || 0 }, at);
     h.sent = (h.sent || 0) + 1;
   }
   // after chapter eleven begins, the post keeps coming: one letter at a time, never a flood
   function postRound(s, at){
     if (!s.post || at - s.post < POST_GAP) return;
     const h = s.homes.find(x => (x.sent || 0) < LETTER_AFTER.length && at - x.at >= LETTER_AFTER[x.sent || 0]);
-    if (!h) return;
+    if (!h){ // a quiet day for the families: Lalla Zohra's turn
+      const n = s.story.zohra || 0, last = s.story.zohraAt || s.post; if (n >= ZOHRA.length || at - last < ZOHRA_GAP || !s.animals.some(a => a.alive)) return;
+      s.story.zohra = n + 1; s.story.zohraAt = at; const a = s.animals.filter(x => x.alive)[n % s.animals.filter(x => x.alive).length]; addLetter(s, { who: 'zohra', name: 'Lalla Zohra', kind: '', genes: a.genes, fam: 0, n }, at); event(s, { k: 'letter', name: 'Lalla Zohra', who: 'zohra' }); return;
+    }
     s.post = at; homeLetter(s, h, at);
     event(s, { k: 'letter', name: h.name });
   }
@@ -681,7 +718,7 @@
   }
   function storyTick(s, at){ begin(s, at); postRound(s, at); }
   // the admin's test button moves these back with everything else
-  function storySkip(s, dt){ if (s.post) s.post -= dt; for (const h of s.homes) h.at -= dt; }
+  function storySkip(s, dt){ if (s.post) s.post -= dt; if (s.story.zohraAt) s.story.zohraAt -= dt; for (const h of s.homes) h.at -= dt; }
 
   // what the page may show of the search: the clue for the next place, not the whole trail
   function huntView(s){
@@ -863,13 +900,16 @@
     if (a.type.startsWith('puz-')) return opts.puz ? opts.puz(s, a, at, { fail, okay, count, pay: puzPay, dayOf }) : fail('Puzzles are resting just now.'); // little puzzles: zoo/puz-make.js, called by the server
     const placed = PL.act(s, a, at, placesKit(s)); if (placed) return placed; // places: visit, outbuy, outplace, outshift, outstow
     if (a.type.startsWith('world-')) return World.act(s, a, { day: dayOf(at), rng, count: n => count(s, n), fail }) || fail('That did not make sense.'); // world: wish, find
+    if (a.type === 'inventor' && Inventor) return Inventor.act(s, a, at, { fail, okay, count, event, make: babyOne }); // the inventor
     if (a.type === 'monkey' && Tale) return Tale.act(s, a, at, { fail, okay, count, event, hash, make: grownOne }, opts); // monkey: its side story
     if (a.type === 'doc' && Doc) return Doc.act(s, a, at, { fail, okay, count, dayOf, SPECIES, kindOf: x => kindName(x).toLowerCase(), animal: (z, id) => isInt(id, 1, 1e9) ? animal(z, id) : null, // doctor: her office
       cure(z, x, stars){ x.sick = false; x.health = clamp(x.health + 25 + stars * 5, 0, 100); x.joy = clamp(x.joy + 6, 0, 100); care(z, x, 'medicine', 4 + stars * 2, 0); } });
     if (a.type.startsWith('hall-') && Hall) return Hall.act(s, a, at, { fail, okay, count, care, likesOf, dayOf }); // hall: the mess hall
+    if (a.type.startsWith('trains-') && Trains) return Trains.act(s, a, at, { fail, okay, count, thing }); // trains: journeys to other places
     if (a.type === 'mind' && Mind) return Mind.act(s, a, at, { fail, okay, count }); // mind: the listening room
     if (a.type.startsWith('desk-')) return together(s, a, at, opts); // gifts and photos: see their block below
     if (a.type.startsWith('things-')) return Things.act(s, a, at, { animal, care, count, fail, okay, clamp, isInt, likesOf, natureOf, fed: liv.fed }); // things
+    if (a.type.startsWith('share-')) return share.act(s, a, at); // share
     if (HB.isMine(a.type)) return HB.act(s, a, { fail, okay, count, animal, cleanName, WALLS, FLOORS, MAX: MAX_DECOR }, opts); // house: place, shift, stow, wall, floor, home-...
     const one = () => isInt(a.id, 1, 1e9) ? animal(s, a.id) : null;
     switch (a.type){
@@ -977,7 +1017,7 @@
       }
       case 'buy': {
         const d = decorOf(a.item), w = WALLS.find(x => x.id === a.item), f = FLOORS.find(x => x.id === a.item);
-        const it = d || w || f; if (!it || d && d.keep || !d && !it.price && it.tint) return fail('The shop does not have that.');
+        const it = d || w || f; if (!it || d && d.keep || !d && !it.price && it.tint) return fail('The exchange does not have that.');
         if (w && s.decor.walls.includes(w.id) || f && s.decor.floors.includes(f.id)) return fail('You already have that.');
         if (s.hearts < it.price) return fail('That needs ' + it.price + ' hearts.');
         const owned = Object.values(s.decor.owned).reduce((x, y) => x + y, 0);
@@ -1010,12 +1050,14 @@
         s.last -= dt;
         for (const x of s.animals){ x.born -= dt; if (x.cuddled) x.cuddled -= dt; if (x.paired) x.paired -= dt; }
         for (const e of s.eggs){ e.hatch -= dt; e.laid -= dt; }
-        storySkip(s, dt); if (Tale) Tale.skip(s, dt); if (Doc) Doc.skip(s, dt); // monkey, doctor
+        storySkip(s, dt); if (Tale) Tale.skip(s, dt); if (Inventor) Inventor.skip(s, dt); if (Doc) Doc.skip(s, dt); // monkey, doctor
         if (Mind) Mind.skip(s, dt); // mind
         if (Hall) Hall.skip(s, dt); // hall
+        if (Trains) Trains.skip(s, dt); // trains
         liv.shift(s, dt); // living
         Things.back(s, dt); // things
         days.back(s, dt, at); // days
+        share.back(s, dayOf(at) - dayOf(at - dt)); // share
         tick(s, at);
         return okay();
       }
@@ -1116,7 +1158,7 @@
   const LIST = { decor: BY_DECOR, outdoor: PL.BY_OUT }, thing = (kind, id) => Object.prototype.hasOwnProperty.call(LIST, kind) && Object.prototype.hasOwnProperty.call(LIST[kind], id) ? LIST[kind][id] : null;
   const spare = (s, id, kind = 'decor') => (s[kind].owned[id] || 0) - s[kind].placed.filter(p => p.item === id).length;
   // what costs nothing stays: the pet bed of chapter one, and the prizes of the holidays
-  const canGive = (s, id, kind = 'decor') => !!thing(kind, id) && thing(kind, id).price > 0 && spare(s, id, kind) > 0;
+  const canGive = (s, id, kind = 'decor') => !!thing(kind, id) && thing(kind, id).price > 0 && share.own(s, id, kind) > 0; // what is on loan is not hers to give
   function give(s, a){
     const note = cleanText(a.note, GIFT.note);
     if (note === null) return fail('A note can have up to ' + GIFT.note + ' letters.');
@@ -1164,8 +1206,11 @@
   SAVE_FIELDS.doc = 'own'; // doctor
   SAVE_FIELDS.mind = 'own'; // mind
   SAVE_FIELDS.hall = 'own'; // hall
+  SAVE_FIELDS.trains = 'own'; // trains
   SAVE_FIELDS.days = 'own'; for (const k of ['fond', 'near', 'saying', 'calls', 'fd']) PET_FIELDS[k] = 'own'; // days
+  SAVE_FIELDS.share = 'own'; // share
   SAVE_FIELDS.monkey = 'own'; // monkey: nobody else's business
+  SAVE_FIELDS.inventor = 'own'; // the inventor: what she told him is hers
   const copy = v => JSON.parse(JSON.stringify(v));
   const fieldsOf = (x, table, ...kinds) => { const out = {}; for (const k of Object.keys(x)) if (Object.prototype.hasOwnProperty.call(table, k) && kinds.includes(table[k])) out[k] = copy(x[k]); return out; };
   // an empty zoo in the shape the page draws: no animals, no history
@@ -1247,6 +1292,8 @@
     return 'ok';
   }
   // a grown-up of a kind, out of nowhere: for the admin's practice zoo and the tests only
+  if (Inventor) Inventor.clock(dayOf);
+  function babyOne(s, sp, at){ const x = makeAnimal(s, speciesGenes(sp, 'inventor:' + s.created), { at, extra: { food: 70, joy: 80, clean: 70, health: 100 } }); s.animals.push(x); return x; } // the inventor's story: there is always room for one more
   function grownOne(s, sp, at){ const x = makeAnimal(s, speciesGenes(sp, 'grown:' + s.nextId + ':' + s.created), { at, extra: { stage: 2, food: 90, joy: 80, clean: 90, health: 100, xp: 200 } }); s.animals.push(x); return x; }
   // a light check of a saved zoo read back from the database: wrong shapes start over rather than break the page
   function valid(s){ return s && s.v === 1 && Array.isArray(s.animals) && s.decor && Array.isArray(s.decor.placed) && s.story && s.stats; }
@@ -1260,12 +1307,13 @@
   // days (zoo/days.js): what happens in the zoo from day to day
   const days = DY.make({ rng, dayOf, count, fail, okay, clamp, event, likesOf, kindName, natureOf, PL, liv, Things, World, BY_DECOR, DECOR, MAX_DECOR, games: MINI.games, cleanText, mood, lovesWater, tale: Tale && Tale.mindOf, doctor: !!Doc,
     homeOf: a => a.parents && a.parents.length || a.boom || !BY_SP[a.sp] ? 'It was an egg. Quite a small one, under a very large blanket.' : BY_SP[a.sp].home, nearly: (a, at) => a.stage > 1 ? 0 : Math.min(1, a.xp / GROW[a.stage].xp, (at - a.born) / GROW[a.stage].age) });
+  const share = SH.make({ rng, dayOf, count, fail, okay, thing, spare, Things, World, PL, FOODS, DECOR, MAX_DECOR, BASKET: GIFT.basket, days: () => days }); // share
 
   return { HOUR, DAY, dayOf, rng, hash, SPECIES, BY_SP, STARTERS, STAGES, FOODS, DECOR, BY_DECOR, WALLS, FLOORS, ROOM, ARCS, GROW, EGG_TIME, PAIR_REST, MAX_ANIMALS,
     MORPHS, BY_MORPH, NATURES, BY_NATURE, natureOf, lineOf, swims: lovesWater, upgrade,
     newState, tick, act, rescueBoard, storyView, kindName, hybridName, hybridGenes, speciesGenes, likesOf, mood, fits, valid, stepDone,
     MINI, miniPays, PLAY, playOf, PUZ, puzLeft, puzPay, Things, waiting, untouched,
-    PEOPLE, SPOTS, DRIFTS, VISITORS, FAMILIES, REPLIES, letterText, huntView, tourView,
-    days, PL, LV, living: liv, HB, TK, talk, FE, feels,
-    GIFT, PHOTO, SAVE_FIELDS, PET_FIELDS, cleanText, thing, canGive, spare, visitView, snap, photoState, World, Tale, Doc, Mind, Hall };
+    PEOPLE, SPOTS, DRIFTS, VISITORS, FAMILIES, ZOHRA, REPLIES, letterText, huntView, tourView,
+    days, share, PL, LV, living: liv, HB, TK, talk, FE, feels,
+    GIFT, PHOTO, SAVE_FIELDS, PET_FIELDS, cleanText, thing, canGive, spare, visitView, snap, photoState, World, Tale, Doc, Mind, Hall, Inventor, Trains };
 });

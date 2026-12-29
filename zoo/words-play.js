@@ -206,7 +206,7 @@
       const say = () => { top.querySelector('.rb-now').textContent = path.length ? word().toUpperCase() : ''; };
       const step = c => { // onto a letter, or back along the way already gone
         if (!free(c)) return; const i = path.indexOf(c); if (i >= 0){ if (i === path.length - 2) path.pop(); } else if (!path.length || near(path[path.length - 1], c)){ path.push(c); P.note(1 + (path.length % 7), 0.03); } else if (!down) path = [c]; draw(); say(); };
-      const cellAt = (e, tight) => { const r = sheet.getBoundingClientRect(), W = v().W, H = v().H, fx = (e.clientX - r.left) / r.width * W, fy = (e.clientY - r.top) / r.height * H, x = Math.floor(fx), y = Math.floor(fy); if (x < 0 || y < 0 || x >= W || y >= H) return -1; if (tight && Math.hypot(fx - x - 0.5, fy - y - 0.5) > 0.4) return -1; return y * W + x; }; // while sliding only near the middle of a letter, so slanting lines work
+      const cellAt = (e, tight) => { const r = root.ZooPhone ? root.ZooPhone.box(sheet) : sheet.getBoundingClientRect(), W = v().W, H = v().H, fx = (e.clientX - r.left) / r.width * W, fy = (e.clientY - r.top) / r.height * H, x = Math.floor(fx), y = Math.floor(fy); if (x < 0 || y < 0 || x >= W || y >= H) return -1; if (tight && Math.hypot(fx - x - 0.5, fy - y - 0.5) > 0.4) return -1; return y * W + x; }; // while sliding only near the middle of a letter, so slanting lines work
       async function done(){
         if (api.busy()) return; const cs = path.slice(), w = word(); path = []; if (cs.length < 3){ draw(); say(); return; }
         const r = await api.send({ do: 'trace', cells: cs }); draw(); say(); if (!r) return;

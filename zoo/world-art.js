@@ -106,26 +106,7 @@
   W.WATER = ['#63bfe8', '#8ed8f2', '#d9f5ff'];
 
   // ---------- trees and small growing things ----------
-  const crown = [[[16, 3, 12], [6.5, 10, 8.4], [25.5, 10, 8.4], [16, 13, 9.5]], [[16, 5, 11], [8, 8, 8], [24, 8, 8], [11, 14.5, 7], [21, 14.5, 7], [16, -2, 8]], [[13, 3, 10], [22, 6, 9.6], [7, 11, 7.8], [16, 13, 9], [26, 13, 6.6]]];
-  const trunk = (g, x, y, h, w = 2.6, c = '#a3724d') => solid(g, () => { g.moveTo(x - w, y); g.quadraticCurveTo(x - w * 0.8, y + h * 0.6, x - w * 1.9, y + h); g.quadraticCurveTo(x, y + h + 1.2, x + w * 1.9, y + h); g.quadraticCurveTo(x + w * 0.8, y + h * 0.6, x + w, y); }, lin(g, x - w, 0, x + w, 0, light(c, 0.2), c, dark(c, 0.25)), dark(c, 0.5), 0.7, () => stroke(g, dark(c, 0.28), 0.5, () => { g.moveTo(x - 0.4, y + h * 0.3); g.lineTo(x - 0.8, y + h * 0.75); g.moveTo(x + 1, y + h * 0.45); g.lineTo(x + 1.3, y + h * 0.8); }));
-  // the foot is at (16, 30) of a 40 x 50 picture that starts at (-4, -14)
-  W.tree = (season, i = 0) => C.kept('tree:' + season + (i % 3), 40, 48, g => {
-    const S = W.season(season), k = i % 3, L = crown[k]; g.translate(4, 14); trunk(g, 16, 16, 13.4); puffs(g, L, S.crowns[k], 0.9, S.snow);
-    const R = rngOf(11 + k);
-    if (season === 'spring') for (let n = 0; n < 11; n++){ const [x, y, r] = L[n % L.length], a = R() * TAU; flower(g, x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.6, 1.4, k === 2 ? '#ffd3e2' : '#fff4f8', '#ff9dbb'); }
-    else for (let n = 0; n < (S.snow ? 5 : 6); n++){ const [x, y, r] = L[(n + 1) % L.length], a = 0.4 + R() * 2.4, X = x + Math.cos(a) * r * 0.55, Y = y + Math.sin(a) * r * 0.55; ell(g, X, Y, 1.5, 1.5, dark(S.dots, 0.35)); ell(g, X - 0.1, Y - 0.15, 1.25, 1.25, S.dots); ell(g, X - 0.5, Y - 0.6, 0.42, 0.36, '#ffffff'); }
-  });
-  W.fir = (season, i = 0) => C.kept('fir:' + season + (i % 2), 40, 56, g => {
-    const S = W.season(season), p = S.fir, s = i % 2 ? 0.92 : 1; g.translate(20, 52); g.scale(s, s); trunk(g, 0, -9, 8, 2.2);
-    for (const [y, w, h] of [[-8, 15, 17], [-18, 12.4, 16], [-28, 9.4, 16], [-37, 6, 12]]){
-      const tier = () => { g.moveTo(0, y - h); g.quadraticCurveTo(w * 0.35, y - h * 0.42, w, y - 1); g.quadraticCurveTo(w * 0.86, y + 2.2, w * 0.62, y + 0.6); g.quadraticCurveTo(w * 0.36, y + 3.6, 0, y + 1.6); g.quadraticCurveTo(-w * 0.36, y + 3.6, -w * 0.62, y + 0.6); g.quadraticCurveTo(-w * 0.86, y + 2.2, -w, y - 1); g.quadraticCurveTo(-w * 0.35, y - h * 0.42, 0, y - h); };
-      solid(g, tier, lin(g, -w, 0, w, 0, p.lit, p.base, p.dark), p.line, 0.8, () => { ell(g, -w * 0.4, y - h * 0.3, w * 0.3, h * 0.22, p.glow, -0.8); if (S.snow){ g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(0, y - h - 1); g.quadraticCurveTo(w * 0.32, y - h * 0.45, w * 0.8, y - 3); g.quadraticCurveTo(w * 0.5, y - 5.5, w * 0.24, y - 3.6); g.quadraticCurveTo(0, y - 6.5, -w * 0.3, y - 3.4); g.quadraticCurveTo(-w * 0.55, y - 5.4, -w * 0.84, y - 2.8); g.quadraticCurveTo(-w * 0.32, y - h * 0.45, 0, y - h - 1); g.fill(); } });
-    }
-  });
-  W.bush = (season, i = 0) => C.kept('bush:' + season + (i % 3), 24, 20, g => { // starts at (-4, -2)
-    const S = W.season(season), k = i % 3; g.translate(4, 2); puffs(g, [[8, 7.5, 6.4], [2.6, 10.4, 4.2], [13.4, 10.4, 4.2], [8, 12, 4.4]], S.bush, 0.8, S.snow);
-    const c = S.snow ? '#e2576c' : [S.bloom[1], S.bloom[0], S.bloom[2]][k]; for (const [x, y] of [[4, 8], [9.5, 5], [13, 10], [7, 11.5]]) if (S.snow){ ell(g, x, y + 2, 1.1, 1.1, c); ell(g, x - 0.3, y + 1.7, 0.3, 0.3, '#fff'); } else flower(g, x, y, 1.9, c);
-  });
+  // trees and bushes are drawn in alg-art.js: W.tree, W.fir, W.cork, W.bush. The foot of a tree is at (16, 30) of a 40 x 50 picture that starts at (-4, -14)
 
   // ---------- the yard ----------
   const TREES = [[0, 0], [2, 0], [10, 0], [13, 1], [27, 0], [28, 3], [0, 8], [1, 15], [0, 18], [27, 16], [26, 9], [12, 16], [21, 15], [10, 7]], BUSHES = [[17, 9], [23, 10], [3, 13], [18, 18], [24, 13], [12, 4]];
@@ -134,15 +115,15 @@
   // the house from outside, 104 x 92, its walls' left top corner of old (tile 4, 2) at (12, 22); the door's middle is x = 52, its foot y = 86
   // o: {roof, wall, door, trim, shutter: colours; season; lit: 0 to 1, windows only, for the evening}
   W.house = function (o = {}){
-    const c = Object.assign({ roof: '#ee7d84', wall: '#fff0d2', door: '#c98455', trim: '#ffffff', shutter: '#8ccfc0', season: 'summer' }, o), S = W.season(c.season), key = 'house:' + [c.roof, c.wall, c.door, c.trim, c.shutter, c.season].join();
+    const c = Object.assign({ roof: '#e2835f', wall: '#fcf7ec', door: '#4488c0', trim: '#ffffff', shutter: '#5a9ccb', season: 'summer' }, o), S = W.season(c.season), key = 'house:' + [c.roof, c.wall, c.door, c.trim, c.shutter, c.season].join();
     return C.kept(key, 104, 92, g => {
       const line = dark(c.roof, 0.5), wl = dark(c.wall, 0.42); g.translate(12, 22);
       // chimney
       box(g, 61, -11, 10, 20, 1.2, '#c98a78', 0.8, () => { stroke(g, dark('#c98a78', 0.22), 0.5, () => { for (let k = 0; k < 5; k++){ g.moveTo(60, -7 + k * 3.6); g.lineTo(72, -7 + k * 3.6); g.moveTo(k % 2 ? 64 : 67, -7 + k * 3.6); g.lineTo(k % 2 ? 64 : 67, -10.6 + k * 3.6); } }); }); box(g, 59.5, -13.5, 13, 3.6, 1.2, '#e0a48f', 0.8);
       // walls, with a stone foot
       solid(g, rr(3, 22, 74, 42, 2), lin(g, 0, 26, 0, 64, dark(c.wall, 0.2), c.wall, c.wall, light(c.wall, 0.3)), wl, 0.9, () => {
-        stroke(g, dark(c.wall, 0.1), 0.6, () => { for (let k = 0; k < 6; k++){ g.moveTo(2, 33 + k * 5); g.lineTo(78, 33 + k * 5); } });
-        g.fillStyle = '#c9bdb2'; g.fillRect(2, 58, 76, 8); for (let k = 0; k < 11; k++) box(g, 3 + k * 7 - (k % 2), 58.4 + (k % 2) * 0.5, 6.2, 6.6, 2, ['#ddd3c8', '#cfc3b8', '#e6ddd2'][k % 3], 0.4);
+        for (const [x, y] of [[8, 37], [28, 35], [54, 36], [72, 52], [26, 52], [6, 53], [55, 53]]) stroke(g, dark(c.wall, 0.09), 0.6, () => { g.moveTo(x, y); g.quadraticCurveTo(x + 2, y - 0.8, x + 4, y); });
+        W.alg.dado(g, 3, 57, 74, 6, 6, W.alg.ZEL, k => k % 2 ? 2 : 0); g.fillStyle = '#4488c0'; g.fillRect(2, 56.2, 76, 0.8); g.fillStyle = '#cfd3e2'; g.fillRect(2, 63, 76, 2); // a band of tiles along the foot
         g.fillStyle = 'rgba(60,40,80,0.16)'; g.fillRect(2, 22, 76, 8);
       });
       // windows: shutters, a round top, a box of flowers
@@ -155,9 +136,9 @@
       }
       // the door, with a heart window and a step
       box(g, 30, 62.4, 20, 3.4, 1.4, '#d9cfc4', 0.6);
-      solid(g, () => { g.moveTo(32, 63); g.lineTo(32, 45); g.quadraticCurveTo(32, 37, 40, 37); g.quadraticCurveTo(48, 37, 48, 45); g.lineTo(48, 63); }, c.trim, wl, 0.7);
-      solid(g, () => { g.moveTo(33.7, 63); g.lineTo(33.7, 45.4); g.quadraticCurveTo(33.7, 38.6, 40, 38.6); g.quadraticCurveTo(46.3, 38.6, 46.3, 45.4); g.lineTo(46.3, 63); }, lin(g, 33, 0, 47, 0, light(c.door, 0.18), c.door, dark(c.door, 0.12)), dark(c.door, 0.45), 0.5, () => stroke(g, dark(c.door, 0.22), 0.6, () => { for (const x of [36.8, 40, 43.2]){ g.moveTo(x, 38); g.lineTo(x, 63); } }));
-      heart(g, 40, 46, 2.9, dark(c.door, 0.4)); heart(g, 40, 46, 2.3, '#ffe9b0'); ell(g, 44.2, 54, 1, 1, '#a8742a'); ell(g, 44, 53.8, 0.8, 0.8, '#ffd166');
+      solid(g, () => { W.alg.arch(40, 63, 44.6, 8.9)(g); }, c.trim, wl, 0.7);
+      solid(g, () => { W.alg.arch(40, 63, 45, 7.2)(g); }, lin(g, 33, 0, 47, 0, light(c.door, 0.18), c.door, dark(c.door, 0.12)), dark(c.door, 0.45), 0.5, () => { g.fillStyle = dark(c.door, 0.24); g.fillRect(39.7, 38, 0.6, 26); for (const x of [35.6, 38, 42, 44.4]) for (const y of [51.5, 55, 58.5, 61.6]) ell(g, x, y, 0.45, 0.45, '#ffe3a0'); });
+      heart(g, 40, 45, 2.9, dark(c.door, 0.4)); heart(g, 40, 45, 2.3, '#ffe9b0'); stroke(g, '#8a642c', 0.9, () => g.arc(43, 50, 1.1, 0, TAU)); ell(g, 43, 48.8, 0.8, 0.7, '#ffd166');
       // a rose that climbs beside the door
       if (!S.snow){ stroke(g, S.bush.dark, 0.9, () => { g.moveTo(51.4, 63); g.bezierCurveTo(49.5, 54, 53, 48, 50.6, 40); g.quadraticCurveTo(49, 34, 43, 32.5); }); for (const [x, y] of [[51, 60], [50.6, 55], [51.8, 50], [51.6, 45], [50.4, 40], [48, 35.4], [44, 33]]) ell(g, x, y, 1.9, 1.5, S.bush.base, x); for (const [x, y] of [[52, 57.6], [50.4, 52], [52.4, 47], [49.6, 37.6], [45.6, 33.4]]) flower(g, x, y, 1.7, '#ff9fbe', '#ffe3a0', 6); }
       // the roof: rows of round tiles, thicker at the eaves
@@ -174,13 +155,9 @@
     });
   };
   // the light in the windows, drawn over the night
-  W.lit = () => C.kept('lit', 104, 92, q => { q.translate(12, 22); for (const x of [15, 65]){ q.fillStyle = lin(q, 0, 35, 0, 49, '#fff0b8', '#ffd27a'); q.beginPath(); q.moveTo(x - 5, 48.4); q.lineTo(x - 5, 39.4); q.quadraticCurveTo(x - 5, 35, x, 35); q.quadraticCurveTo(x + 5, 35, x + 5, 39.4); q.lineTo(x + 5, 48.4); q.fill(); stroke(q, '#a98a6a', 1, () => { q.moveTo(x, 35.5); q.lineTo(x, 48.4); q.moveTo(x - 5, 42); q.lineTo(x + 5, 42); }); } heart(q, 40, 46, 2.3, '#ffe9a6'); });
+  W.lit = () => C.kept('lit', 104, 92, q => { q.translate(12, 22); for (const x of [15, 65]){ q.fillStyle = lin(q, 0, 35, 0, 49, '#fff0b8', '#ffd27a'); q.beginPath(); q.moveTo(x - 5, 48.4); q.lineTo(x - 5, 39.4); q.quadraticCurveTo(x - 5, 35, x, 35); q.quadraticCurveTo(x + 5, 35, x + 5, 39.4); q.lineTo(x + 5, 48.4); q.fill(); stroke(q, '#a98a6a', 1, () => { q.moveTo(x, 35.5); q.lineTo(x, 48.4); q.moveTo(x - 5, 42); q.lineTo(x + 5, 42); }); } heart(q, 40, 45, 2.3, '#ffe9a6'); });
   W.windows = function (g, k){ g.save(); g.globalAlpha = 0.9 * k; g.drawImage(W.lit(), 4 * T - 12, 2 * T - 22); g.restore(); };
-  W.fence = season => C.kept('fence:' + season, 496, 24, g => { // along the bottom, open at the gate (tile 15). Starts at (-8, 298)
-    const S = W.season(season), c = '#e3b98c'; g.translate(8, 6);
-    for (const [a, b] of [[-8, 239], [257, 488]]) for (const y of [6, 11.6]) box(g, a, y, b - a, 2.6, 1.2, c, 0.6, () => { g.fillStyle = 'rgba(255,250,230,0.4)'; g.fillRect(a, y, b - a, 0.9); });
-    for (let i = 0; i < 61; i++){ const x = i * 8 - 1; if (x > 240 && x < 254) continue; const end = Math.abs(x - 239) < 3 || Math.abs(x - 255) < 3, h = end ? 4 : 0; solid(g, () => { g.moveTo(x, 16.6); g.lineTo(x, 3 - h); g.quadraticCurveTo(x + 2, 0.2 - h, x + 4, 3 - h); g.lineTo(x + 4, 16.6); }, lin(g, x, 0, x + 4, 0, light(c, 0.25), c, dark(c, 0.12)), dark(c, 0.42), 0.6); if (end) heart(g, x + 2, 4.4, 1.3, '#ff8aa8'); if (S.snow){ ell(g, x + 2, 2 - h, 2.6, 1.5, '#ffffff'); } }
-  });
+  // the wall along the bottom: W.fence in alg-places.js, 496 x 24 from (-8, 298), open at the gate (tile 15)
   const sign = season => C.kept('sign:' + season, 20, 22, g => { g.translate(2, 3); box(g, 6.6, 8, 2.8, 9, 0.8, '#a3724d', 0.6); box(g, 0.4, 0.6, 15.2, 9.4, 1.8, '#f0cf9a', 0.7, () => stroke(g, '#dcb67c', 0.5, () => { g.moveTo(0, 4); g.lineTo(16, 4); g.moveTo(0, 7.2); g.lineTo(16, 7.2); })); heart(g, 8, 5, 2.9, '#ff7f9f'); if (W.season(season).snow) ell(g, 8, 0.4, 8, 1.7, '#ffffff'); });
   // what stands in the yard, each with the line it is sorted by, its place and (tap) what it is for zoo/world-life.js
   W.yardThings = season => [
@@ -196,9 +173,7 @@
     yard(g, m, S, R, season){
       W.grass(g, m, S, R, (x, y) => !yardPath(x, y) && !m.wetAt(x, y));
       // hills far behind, and a hedge of trees along the top
-      const mist = mix(S.far[0], '#eef8ff', 0.55); g.fillStyle = lin(g, 0, -W.TOP, 0, -40, mist, S.far[0]); g.fillRect(-2, -W.TOP - 2, m.w * T + 4, W.TOP - 36);
-      for (const [x, y, rx, ry, c] of [[150, -40, 150, 24, 0], [390, -40, 150, 26, 0], [40, -40, 130, 17, 1], [270, -40, 130, 15, 1], [470, -40, 100, 17, 1]]) ell(g, x, y, rx, ry, lin(g, 0, y - ry, 0, y, light(S.far[c], 0.3), S.far[1]));
-      g.fillStyle = lin(g, 0, -42, 0, -4, S.far[1], S.grass); g.fillRect(-2, -42, m.w * T + 4, 40);
+      W.vista(g, m.w * T, S, season, -W.TOP); // alg-places.js: the bay, the white city, the mountains
       for (let i = 0; i < 38; i++){ const x = i * 13 + R() * 6, y = -14 - R() * 14; if (Math.abs(x - 344) < 26) continue; shadow(g, x, y + 7, 9, 3); puffs(g, [[x, y, 7 + R() * 3], [x - 6, y + 3, 5], [x + 6, y + 3, 5]], i % 4 === 3 ? S.fir : S.crowns[(i * 5) % 3], 0.8, S.snow); }
       W.path(g, m, yardPath, S.path, S, R);
       W.water(g, m, m.wetAt, W.WATER, S.snow ? ['#ffffff', '#c6d9ea'] : [mix(S.path[0], S.grass, 0.35), S.lo]);

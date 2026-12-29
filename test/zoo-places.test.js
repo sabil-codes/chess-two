@@ -32,13 +32,13 @@ test('the seasons turn on the first of March, June, September and December, by t
 });
 
 test('every holiday starts and ends on its day, every year, and winter runs over the new year', () => {
-  for (const y of [2026, 2027, 2028, 2031]) for (const [id, from, to] of [['valentine', `${y}-02-10`, `${y}-02-17`], ['spring', `${y}-04-08`, `${y}-04-15`], ['summer', `${y}-07-10`, `${y}-07-17`], ['autumn', `${y}-10-10`, `${y}-10-17`], ['winter', `${y}-12-15`, `${y + 1}-01-03`]]){
+  for (const y of [2027, 2028, 2031, 2035]) for (const [id, from, to] of [['valentine', `${y}-02-10`, `${y}-02-17`], ['yennayer', `${y}-01-10`, `${y}-01-15`], ['spring', `${y}-03-20`, `${y}-03-27`], ['summer', `${y}-07-03`, `${y}-07-10`], ['autumn', `${y}-10-10`, `${y}-10-17`], ['winter', `${y}-12-15`, `${y + 1}-01-03`]]){
     const a = at(from + 'T05:00:00Z'), b = at(to + 'T05:00:00Z');
     assert.equal(P.festival(a - 1), null, id + ' not yet'); assert.equal(P.festival(b), null, id + ' over');
-    const days = Math.round((b - a) / Z.DAY); assert.equal(days, id === 'winter' ? 19 : 7);
-    for (let d = 0; d < days; d++) for (const t of [a + d * Z.DAY, a + (d + 1) * Z.DAY - 1]){ const f = P.festival(t); assert.equal(f && f.id, id); assert.equal(f.key, id + '-' + y, 'one holiday, one key'); assert.equal(f.days, days - d); assert.equal(f.last, d === days - 1); }
+    const days = Math.round((b - a) / Z.DAY); assert.equal(days, id === 'winter' ? 19 : id === 'yennayer' ? 5 : 7);
+    for (let d = 0; d < days; d++) for (const t of [a + d * Z.DAY, a + (d + 1) * Z.DAY - 1]){ const f = P.festival(t); if (f && f.id === 'eid') continue; assert.equal(f && f.id, id); assert.equal(f.key, id + '-' + y, 'one holiday, one key'); assert.equal(f.days, days - d); assert.equal(f.last, d === days - 1); }
   }
-  let on = 0; for (let d = 0; d < 365; d++) if (P.festival(at('2027-01-01T12:00Z') + d * Z.DAY)) on++; assert.equal(on, 47);
+  let on = 0; for (let d = 0; d < 365; d++) if (P.festival(at('2027-01-01T12:00Z') + d * Z.DAY)) on++; assert.equal(on, 56);
 });
 
 test('the weather suits the season, is the same for everyone, and changes', () => {
@@ -111,13 +111,13 @@ test('nothing can shut the door, the gate or the spots the story uses, however h
 
 test('a holiday from its first day to its prize; it waits for chapter one, comes once a year, and stays in the book', () => {
   for (const F of P.FESTIVALS){
-    const t = at(`2027-${String(F.from[0]).padStart(2, '0')}-${String(F.from[1]).padStart(2, '0')}T15:00:00Z`);
+    const from = F.from || [3, 9], t = at(`2027-${String(from[0]).padStart(2, '0')}-${String(from[1]).padStart(2, '0')}T15:00:00Z`);
     const s = zoo(t - Z.DAY); for (const a of s.animals) Object.assign(a, { food: 100, joy: 100, clean: 100, health: 100, sick: false, nature: 'shy' });
     const well = () => s.animals.forEach(a => Object.assign(a, { food: 40, joy: 40, clean: 40, health: 100, sick: false }));
     Z.tick(s, t); assert.equal(s.fest, null, 'not in the middle of chapter one'); assert.ok(s.animals.length); s.story.done = ['home']; s.story.arc = 1; well();
     Z.tick(s, t); assert.equal(s.fest.key, F.id + '-2027'); assert.equal(s.outdoor.owned[F.gives], 1); assert.equal(s.events.filter(e => e.k === 'fest' && e.part === 'start').length, 1);
     Z.tick(s, t + H); assert.equal(s.outdoor.owned[F.gives], 1, 'given once'); assert.equal(s.events.filter(e => e.k === 'fest').length, 1);
-    const view = P.festView(s, t + H); assert.equal(view.step, 0); assert.equal(view.steps.length, 3); assert.equal(P.festView(s, t + 40 * Z.DAY), null);
+    const view = P.festView(s, t + H); assert.equal(view.step, 0); assert.equal(view.steps.length, 3); assert.equal(P.festView(s, t + 45 * Z.DAY), null);
     no(s, { type: 'outbuy', item: F.prize }, /cannot be bought/);
     let now = t + 2 * H; ok(s, { type: 'outplace', item: F.gives, at: 'yard', x: 9, y: 13 }, now); assert.equal(s.fest.step, 1); const hearts = s.hearts; let guard = 0;
     while (!s.fest.done && guard++ < 40){ now += 2 * H; well(); const st = F.steps[s.fest.step], a = s.animals[guard % s.animals.length], like = [...Z.likesOf(a)].find(f => f !== 'milk'); Z.act(s, st.do === 'feed' || st.do === 'favourite' ? { type: 'feed', id: a.id, food: like } : { type: st.do, id: a.id }, now); }
@@ -128,7 +128,7 @@ test('a holiday from its first day to its prize; it waits for chapter one, comes
 
 test('holiday things are sold only in their week, and stay when it is over', () => {
   const s = zoo(at('2027-02-16T12:00Z'), ['home']); s.hearts = 500;
-  ok(s, { type: 'outbuy', item: 'balloons' }); no(s, { type: 'outbuy', item: 'pumpkin' }, /Harvest Days/); ok(s, { type: 'outplace', item: 'balloons', at: 'yard', x: 9, y: 13 });
+  ok(s, { type: 'outbuy', item: 'balloons' }); no(s, { type: 'outbuy', item: 'pumpkin' }, /Twiza Days/); ok(s, { type: 'outplace', item: 'balloons', at: 'yard', x: 9, y: 13 });
   const after = at('2027-02-17T06:00Z'); const r = Z.act(s, { type: 'outbuy', item: 'balloons' }, after); assert.equal(r.ok, false); assert.equal(s.outdoor.placed.length, 1); assert.equal(s.outdoor.owned.balloons, 1);
   // the winter festival is one holiday on both sides of the new year
   const w = zoo(at('2026-12-31T12:00Z'), ['home']); assert.equal(w.fest.key, 'winter-2026'); Z.tick(w, at('2027-01-01T12:00Z')); assert.equal(w.outdoor.owned.lanternrow, 1);
@@ -143,19 +143,19 @@ test('a zoo saved before all this opens with everything where it was', () => {
 });
 
 test('everything the rules name can be drawn, and stays inside its picture', () => {
-  const w = page(), TH = w.ZooThings, PA = w.ZooPlacesArt; assert.equal(P.OUTDOOR.length, 29); assert.equal(new Set(P.OUTDOOR.map(d => d.id)).size, 29);
+  const w = page(), TH = w.ZooThings, PA = w.ZooPlacesArt; assert.equal(new Set(P.OUTDOOR.map(d => d.id)).size, P.OUTDOOR.length); const BASE = P.OUTDOOR.filter(d => TH.has(d.id)); assert.ok(BASE.length >= 29); // the others are drawn in alg-out.js: zoo-algeria.test.js
   const looks = new Set();
-  for (const d of P.OUTDOOR){ assert.ok(TH.has(d.id), d.id); const c = TH.picture(d.id), W = d.w * 16, h = d.h * 16 + TH.topOf(d); assert.deepEqual([c.width, c.height], [W, h]); let n = 0; for (const k of c.px.keys()){ const [x, y] = k.split(',').map(Number); if (x >= 0 && y >= 0 && x < W && y < h) n++; } assert.ok(n > 40, d.id + ' ' + n); assert.ok(n > c.px.size * 0.85, d.id + ' spills over'); looks.add(JSON.stringify([...c.px])); }
-  assert.equal(looks.size, 29); for (const a of P.AREAS) for (const t of P.mapOf(a.id).things) assert.ok(PA.stands(t.k) || t.k === 'g', a.id + ' ' + t.k);
-  for (const d of P.OUTDOOR.filter(x => x.light)) assert.ok(TH.glows({ item: d.id, x: 3, y: 3 }).length, d.id + ' shines');
+  for (const d of BASE){ const c = TH.picture(d.id), W = d.w * 16, h = d.h * 16 + TH.topOf(d); assert.deepEqual([c.width, c.height], [W, h]); let n = 0; for (const k of c.px.keys()){ const [x, y] = k.split(',').map(Number); if (x >= 0 && y >= 0 && x < W && y < h) n++; } assert.ok(n > 40, d.id + ' ' + n); assert.ok(n > c.px.size * 0.85, d.id + ' spills over'); looks.add(JSON.stringify([...c.px])); }
+  assert.equal(looks.size, BASE.length); for (const a of P.AREAS) for (const t of P.mapOf(a.id).things) assert.ok(PA.stands(t.k) || t.k === 'g', a.id + ' ' + t.k);
+  for (const d of BASE.filter(x => x.light)) assert.ok(TH.glows({ item: d.id, x: 3, y: 3 }).length, d.id + ' shines');
   // each season paints the leaves and the grass differently
   assert.equal(new Set(P.SEASONS.map(s => JSON.stringify(PA.PAINT[s]))).size, 4);
 });
 
 test('the films: one for each area, two for each holiday, each with a tune and short lines', () => {
   const w = page(), S = w.ZooPlacesScenes, s = zoo(T0, ALL); assert.deepEqual(S.ids.place.slice().sort(), P.AREAS.map(a => a.id).sort()); assert.deepEqual(S.ids.fest, P.FESTIVALS.map(f => f.id));
-  const M = { ZooMusic: null }; { const root = { ZooMusic: { PIECES: {} } }; const AC = function (){}; root.AudioContext = AC; const setT = () => 0; for (const f of ['music.js', 'music-places.js', 'music-holidays.js', 'places-music.js']) new Function('self', 'localStorage', 'setTimeout', 'clearTimeout', src(f))(root, { getItem: () => null, setItem(){} }, setT, () => {}); M.ZooMusic = root.ZooMusic; }
-  const films = [...P.AREAS.map(a => S.place({ id: a.id }, s)), ...P.FESTIVALS.flatMap(f => ['start', 'end'].map(part => S.fest({ id: f.id, part }, s)))]; assert.equal(films.length, 15);
+  const M = { ZooMusic: null }; { const root = { ZooMusic: { PIECES: {} } }; const AC = function (){}; root.AudioContext = AC; const setT = () => 0; for (const f of ['music.js', 'music-places.js', 'music-holidays.js', 'music-algeria.js', 'places-music.js']) new Function('self', 'localStorage', 'setTimeout', 'clearTimeout', src(f))(root, { getItem: () => null, setItem(){} }, setT, () => {}); M.ZooMusic = root.ZooMusic; }
+  const films = [...P.AREAS.map(a => S.place({ id: a.id }, s)), ...P.FESTIVALS.flatMap(f => ['start', 'end'].map(part => S.fest({ id: f.id, part }, s)))]; assert.equal(films.length, 19);
   for (const [f] of films){ assert.ok(M.ZooMusic.PIECES[f.music], f.music); const c = w.canvas(); for (const t of [0, 1.7, 9]) f.draw(c.getContext('2d'), t); assert.ok(f.lines.length >= 2); for (const l of f.lines) assert.ok(l.text.length <= 110, l.text); }
   assert.doesNotThrow(() => S.place({ id: 'beach' }, Object.assign({}, s, { animals: [] })), 'an empty zoo still has a film');
 });
@@ -164,9 +164,9 @@ test('the films: one for each area, two for each holiday, each with a tune and s
 function pageRules(){ const w = page(); w.ZooMusic = { play(){} }; new Function('self', 'document', src('places-page.js'))(w, {}); return w.ZooPlacesPage; }
 test('which tune plays: a holiday, then the area, then night, then snow, then the yard in its weather', () => {
   const U = pageRules(), day = { fest: null, dark: 0, season: 'summer', weather: 'clear' }, t = (w, o) => U.tuneFor(w, Object.assign({}, day, o));
-  assert.equal(t('yard', {}), 'yard'); assert.equal(t('house', { fest: 'winter', dark: 1 }), 'house'); assert.equal(t('nursery', {}), 'house');
+  assert.equal(t('yard', {}), 'alg-yard'); assert.equal(t('house', { fest: 'winter', dark: 1 }), 'house'); assert.equal(t('house', {}), 'alg-house'); assert.equal(t('yard', { mood: 'ramadan', dark: 0.6 }), 'alg-evening'); assert.equal(t('yard', { mood: 'ramadan' }), 'alg-yard'); assert.equal(t('nursery', {}), 'house');
   for (const f of P.FESTIVALS) for (const w of ['yard', 'beach', 'meadow']) assert.equal(t(w, { fest: f.id, dark: 1, season: 'winter' }), 'holiday-' + f.id);
-  assert.equal(t('beach', { dark: 1 }), 'beach'); assert.equal(t('forest', { season: 'winter' }), 'forest'); assert.equal(t('meadow', {}), 'night'); assert.equal(t('yard', { dark: 1, season: 'winter' }), 'night'); assert.equal(t('yard', { season: 'winter' }), 'snow');
+  assert.equal(t('beach', { dark: 1 }), 'beach'); assert.equal(t('beach', {}), 'alg-beach'); assert.equal(t('forest', { season: 'winter' }), 'alg-forest'); assert.equal(t('greenhouse', {}), 'forest'); assert.equal(t('meadow', {}), 'alg-night'); assert.equal(t('yard', { dark: 1, season: 'winter' }), 'night'); assert.equal(t('yard', { season: 'winter' }), 'snow');
   for (const w of ['rain', 'petals', 'leaves']) assert.equal(t('yard', { weather: w, season: 'spring' }), 'yard-' + w);
   assert.equal(U.darkAt(12), 0); assert.equal(U.darkAt(23), 1); assert.equal(U.darkAt(3), 1); assert.equal(U.darkAt(6.9) < 0.1, true); assert.ok(U.darkAt(19.2) > 0.3 && U.darkAt(19.2) < 0.7); assert.equal(U.darkAt(8), 0);
 });

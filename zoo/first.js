@@ -40,7 +40,7 @@
     { id: 'gift', goal: 'Open today\u2019s gift.', gives: ['gift'], at: () => G.open() === 'menu' ? '#gift' : '#menuBtn', panels: ['menu'], say: () => G.open() === 'menu' ? 'Here it is. There is a new one every day.' : 'There is a gift for you in the menu.', ok: 'Later', done: day },
     { id: 'rescue', goal: 'Welcome a new baby from the rescue board.', gives: ['rescue'], at: () => G.open() === 'rescue' ? '[data-take]' : '[data-open="rescue"]', panels: ['rescue'], say: () => G.open() === 'rescue' ? 'Read what happened to them. Who comes home first?' : 'Every day, two more little ones need a home. Have a look.', ok: 'Later', done: () => (S().stats.adopt || 0) > 0 },
     { id: 'favourite', goal: 'Feed the newcomer its favourite food.', gives: [], at: () => { const a = newest(); return G.open() === 'pet:' + a.id ? button('feed') : petAt(a); }, get panels(){ return ['pet:' + newest().id]; }, say: () => { const a = newest(); return G.open() === 'pet:' + a.id ? ($('#foods') && !$('#foods').hidden ? 'Milk is for every baby. The other stars are its own favourites.' : button('feed') === '#petBack' ? 'Tap Back.' : 'Tap Feed.') : 'Tap ' + name(a) + '. Everyone has a favourite food.'; }, ok: 'Later', done: () => S().story.arc !== 1 || S().story.step !== 1 },
-    { id: 'shop', goal: 'Have a look in the shop.', gives: ['shop'], at: () => '[data-open="shop"]', say: 'This is what hearts are for: beds, toys, wallpaper and more.', ok: 'Got it', opens: 'shop' },
+    { id: 'shop', goal: 'Have a look at the exchange.', gives: ['shop'], at: () => '[data-open="shop"]', say: 'Hearts are how the zoo says thank you. Find something nice with them, or borrow it for nothing.', ok: 'Got it', opens: 'shop' },
     { id: 'daily', gives: ['map'], sheet: () => daily() },
     { id: 'cupboard', after: 3, goal: 'Look in the cupboard.', gives: ['cupboard'], at: () => side('#thOpen'), say: () => side('#thOpen') === '#thOpen' ? 'New in the cupboard: clothes for you, bows for them, a kitchen and a vet.' : 'Something new in here: the cupboard.', ok: 'Got it', opens: 'cupboard' },
     { id: 'map', after: 3, goal: 'Look at the map.', gives: [], at: () => '#mapBtn', say: 'The map shows other places. They open as the story goes on. You can decorate the yard too, under Things to do.', ok: 'Got it', opens: 'map' },
@@ -103,7 +103,7 @@
   async function say(a){ for (let i = 0; i < 40 && G.busy(); i++) await wait(150); return G.act(a, true); }
   // is the screen free for a pointer? panels: the open panels this one belongs to
   function free(w){
-    if (!G.ready() || G.away() || Sc.active() || Ho.active() || root.ZooMini && root.ZooMini.active() || root.ZooHall && root.ZooHall.active() || root.ZooPhoto && root.ZooPhoto.active()) return false;
+    if (!G.ready() || G.away() || Sc.active() || Ho.active() || root.ZooMini && root.ZooMini.active() || root.ZooHall && root.ZooHall.active() || root.ZooTrains && root.ZooTrains.active() || root.ZooPhoto && root.ZooPhoto.active()) return false;
     const o = G.open(); return !o || (w.panels || []).includes(o);
   }
   function tickle(){
@@ -123,18 +123,19 @@
     const ok = el.querySelector('.say .btn'), sk = el.querySelector('.skip'); ok.hidden = !w.ok; ok.textContent = w.ok || ''; sk.hidden = !w.skip || !!w.ok;
     shown = w; el.hidden = false; document.body.classList.add('coaching'); if (!raf) place();
   }
+  const where = x => root.ZooPhone ? root.ZooPhone.box(x) : x.getBoundingClientRect(); // phone: right under larger text in every Safari
   function place(){
     raf = 0; if (!shown || !el || el.hidden) return; raf = requestAnimationFrame(place);
     const zoom = parseFloat(getComputedStyle(el).zoom) || 1, W = innerWidth, H = innerHeight, at = shown.at && shown.at(), ring = el.querySelector('.ring'), hand = el.querySelector('.hand'), box = el.querySelector('.say'); let r = null;
-    if (typeof at === 'string'){ const t = $(at); if (t){ const b = t.getBoundingClientRect(); if (b.width) r = { x: b.left - 4, y: b.top - 4, w: b.width + 8, h: b.height + 8 }; } if (r && t.closest('#panel') && (b => b.bottom > H - 8 || b.top < 70)(t.getBoundingClientRect())) t.scrollIntoView({ block: 'center' }); }
+    if (typeof at === 'string'){ const t = $(at); if (t){ const b = where(t); if (b.width) r = { x: b.left - 4, y: b.top - 4, w: b.width + 8, h: b.height + 8 }; } if (r && t.closest('#panel') && (b => b.bottom > H - 8 || b.top < 70)(where(t))) t.scrollIntoView({ block: 'center' }); }
     else if (at){ const c = G.cam(), k = c.s / G.dpr(), q = (at.r || 11) * k, x = (at.x - c.x) * k, y = (at.y - c.y) * k; r = { x: x - q, y: y - q, w: q * 2, h: q * 2, round: true }; if (r.x + r.w < 0 || r.y + r.h < 0 || r.x > W || r.y > H) r = null; }
     ring.hidden = hand.hidden = !r; ring.style.display = hand.style.display = r ? '' : 'none';
-    const low = r && r.y + r.h / 2 > H * 0.52, panel = G.open() ? $('#panel').getBoundingClientRect() : null, dock = $('#dock').getBoundingClientRect(), tray = $('#tray').hidden ? null : $('#tray').getBoundingClientRect();
+    const low = r && r.y + r.h / 2 > H * 0.52, panel = G.open() ? where($('#panel')) : null, dock = where($('#dock')), tray = $('#tray').hidden ? null : where($('#tray'));
     if (r){
       ring.style.width = r.w / zoom + 'px'; ring.style.height = r.h / zoom + 'px'; ring.style.borderRadius = r.round ? '50%' : ''; ring.style.transform = `translate(${r.x / zoom}px, ${r.y / zoom}px)`;
       const up = r.y + r.h + 40 > H, hx = r.x + r.w * (r.w > 110 ? 0.82 : 0.5) - 9, hy = up ? r.y - 40 : r.y + r.h * (r.round ? 0.62 : 0.72); hand.style.transform = `translate(${hx / zoom}px, ${hy / zoom}px)` + (up ? ' rotate(180deg)' : '');
     }
-    const bh = box.offsetHeight * zoom, hud = $('#hud').getBoundingClientRect(), top = Math.max(hud.top + ($('#goal').getBoundingClientRect().height || 50) + 24, 74); let y;
+    const bh = box.offsetHeight * zoom, hud = where($('#hud')), top = Math.max(hud.top + (where($('#goal')).height || 50) + 24, 74); let y;
     if (panel && panel.top <= 60) y = 8; else if (panel) y = Math.max(8, Math.min(top, panel.top - bh - 14)); else if (low || tray) y = top; else y = (dock.height ? dock.top : H - 12) - bh - 14;
     if (r && !panel && y < r.y + r.h && y + bh > r.y) y = low ? Math.max(8, r.y - bh - 56) : Math.min(H - bh - 8, r.y + r.h + 60); // never over what it points to
     box.style.top = y / zoom + 'px';

@@ -18,6 +18,7 @@ function films(){
   for (const id of w.ZooStoryScenes.ids) out[id] = w.ZooStoryScenes.make(id, { keeper: 'Kim', state, event: e });
   for (const id of P.ids.place) out['place-' + id] = P.place({ id }, state); for (const id of P.ids.fest) for (const part of ['start', 'end']) out['fest-' + id + '-' + part] = P.fest({ id, part }, state);
   for (const id of Object.keys(w.ZooMonkFilms.NAMES)) for (const name of ['Mango', null]) out['monk-' + id + (name ? '' : '-nameless')] = w.ZooMonkFilms.make(id, { keeper: 'Kim', monkey: { name, genes: G('monkey', 'x'), stage: 2 } });
+  for (const id of Object.keys(w.ZooInventorFilms.NAMES)) for (const name of ['Bibi', null]) out['inv-' + id + (name ? '' : '-nameless')] = w.ZooInventorFilms.make(id, name ? { name: 'Sami', low: 'Sami', fox: { name, genes: G('fennec', 'y'), stage: 1 }, paint: 'sea', others: animals.map(a => ({ genes: a.genes, stage: a.stage })) } : {});
   return out;
 }
 const all = films();

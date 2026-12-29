@@ -25,7 +25,7 @@
     $('#monkX').onclick = () => { M.sfx('close'); St.close(); }; $('#monkHow').onclick = () => { if (run && !run.over){ run.wait = true; how(run.id, () => { run.wait = false; run.last = performance.now(); }); } };
     const at = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * dpr / q, (e.clientY - r.top) * dpr / q]; };
     const pass = (name, first) => e => { if (!run || run.over || !run.game || paused()) return; e.preventDefault(); if (first){ M.unlock(); try { cv.setPointerCapture(e.pointerId); } catch (x) {} } const f = run.game[name]; if (f) f(...at(e)); };
-    cv.addEventListener('pointerdown', pass('down', true)); cv.addEventListener('pointermove', pass('move')); cv.addEventListener('pointerup', pass('up')); cv.addEventListener('pointercancel', pass('up'));
+    if (root.ZooPhone) root.ZooPhone.hold(cv); cv.addEventListener('pointerdown', pass('down', true)); cv.addEventListener('pointermove', pass('move')); cv.addEventListener('pointerup', pass('up')); cv.addEventListener('pointercancel', pass('up'));
     const KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'Enter'];
     const key = on => e => { if (!St.active() || root.ZooScenes && root.ZooScenes.active()) return; if (e.key === 'Escape'){ if (on){ e.preventDefault(); e.stopImmediatePropagation(); St.close(); } return; } if (run && !run.over && !run.wait && run.game && run.game.key && KEYS.includes(e.key) && e.target.tagName !== 'BUTTON'){ e.preventDefault(); if (!e.repeat) run.game.key(e.key, on); } };
     addEventListener('keydown', key(true), true); addEventListener('keyup', key(false), true);

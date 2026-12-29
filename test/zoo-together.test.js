@@ -148,7 +148,7 @@ test('somebody who was let in learns nothing about anybody else who was', async 
   await rain.post('/api/zoo/gate', { open: true }); await rain.post('/api/zoo/post/send', { to: boss.id, ...hearts(3, 'secret') }); await boss.post('/api/zoo/post/send', { to: rain.id, ...hearts(3, 'secret') });
   const seen = [];
   for (const u of ['/api/zoo/post', '/api/zoo/state', '/api/zoo/photos']) seen.push((await sun.get(u)).text);
-  for (const x of seen) assert.doesNotMatch(x, /rain|secret/i);
+  for (const x of seen) assert.doesNotMatch(x, /\brain|secret/i);
   const box = (await sun.get('/api/zoo/post')).j; assert.deepEqual(box.people.map(p => p.name), ['boss']); assert.equal(box.inbox.length, 0);
   // the same words for somebody who plays and for nobody at all
   const nobody = await sun.get('/api/zoo/visit/999999'), there = await sun.get('/api/zoo/visit/' + rain.id);

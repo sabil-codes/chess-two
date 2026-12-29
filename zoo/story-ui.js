@@ -21,7 +21,7 @@
   // ---------- cutscenes ----------
   U.event = function (e){
     if (!G) return null;
-    if (e.k === 'letter'){ G.toast('A letter from ' + e.name + '\u2019s family! Wren is waiting by the gate.'); return null; }
+    if (e.k === 'letter'){ G.toast('A letter from ' + (e.who ? e.name : e.name + '\u2019s family') + '! Wren is waiting by the gate.'); return null; }
     if (e.k !== 'story') return null;
     note = null;
     return films(e.scene, e);
@@ -105,10 +105,10 @@
         case 'hatch': box.append(para(s.eggs.length ? 'The next one hatches in about ' + wait(s) + '.' : 'Any moment now...', 'muted')); break;
         case 'dig': box.append(chips(...drifts().map(d => button('Dig out ' + d.name, () => dig(d))))); break;
         case 'letter': case 'reply': box.append(chips(button(now.k === 'reply' ? 'Choose a letter to answer' : 'Open the sack', () => G.PANELS.mail()))); break;
-        case 'open': box.append(speech('kid', N.name, 'Everyone in position? Ears washed? Cake hidden from the bear? Okay. Now!', 'proud'), chips(button('Open the gate', () => doIt({ do: 'open' }, ['kid', N.name])))); break;
+        case 'open': box.append(speech('kid', N.name, 'Everyone in position? Ears washed? Couscous hidden from the bear? Okay. It costs nothing to come in, so stand well back. Now!', 'proud'), chips(button('Open the gate', () => doIt({ do: 'open' }, ['kid', N.name])))); break;
         case 'tour': { const v = Z.tourView(s); if (v) box.append(speech(v.id, v.name, v.wish, 'talk'), para('Visitor ' + ((s.story.tour || 0) + 1) + ' of 5. Who should they meet?', 'muted'), list(...here.map(a => petRow(a, Z.kindName(a) + ' \u00B7 ' + Z.STAGES[a.stage], () => { doIt({ do: 'tour', id: a.id }, [v.id, v.name], 'proud'); })))); break; }
         case 'photo': box.append(speech('kid', N.name, 'Tall ones at the back! Doctor, you are blocking a penguin!', 'talk'), chips(button('Take the photo', () => doIt({ do: 'photo' }, ['kid', N.name])))); break;
-        default: if (['decor', 'cozy', 'placed'].includes(now.st.has)) box.append(chips(button('Go and decorate', () => { G.closePanel(); G.deco(); }), button('Visit the shop', () => G.PANELS.shop(), ''))); else box.append(chips(button('See your animals', () => G.PANELS.animals(), '')));
+        default: if (['decor', 'cozy', 'placed'].includes(now.st.has)) box.append(chips(button('Go and decorate', () => { G.closePanel(); G.deco(); }), button('Go to the exchange', () => G.PANELS.shop(), ''))); else box.append(chips(button('See your animals', () => G.PANELS.animals(), '')));
       }
     } else note = null;
     if (steps) steps.insertAdjacentElement(now ? 'afterend' : 'beforebegin', box); else panel.append(box);

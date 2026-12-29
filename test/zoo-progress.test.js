@@ -37,7 +37,9 @@ test('an update: every saved zoo comes back the same, and a copy of it is kept f
     for (const { p, name, at, text } of people){
       clock.t = at + 1000; const r = await t.call(p, 'GET', '/api/zoo/state'), was = JSON.parse(text); assert.equal(r.status, 200, name);
       const a = has(was), b = JSON.parse(JSON.stringify(has(r.state))); for (const k of ['stats', 'things']) if (a[k]) for (const f of Object.keys(a[k])) assert.deepEqual(b[k][f], a[k][f], name + ' keeps ' + k + '.' + f);
-      for (const k of ['keeper', 'created', 'animals', 'homes', 'memorial', 'story', 'step', 'done', 'letters', 'coats', 'first']) if (a[k] !== undefined) assert.deepEqual(b[k], a[k], name + ' keeps ' + k);
+      for (const k of ['keeper', 'created', 'animals', 'homes', 'memorial', 'story', 'step', 'done', 'coats', 'first']) if (a[k] !== undefined) assert.deepEqual(b[k], a[k], name + ' keeps ' + k);
+      // time goes on, so a new letter may have come; every old one is there, unchanged and in its order
+      if (a.letters) assert.deepEqual(b.letters.filter(l => a.letters.some(o => o.id === l.id)), a.letters, name + ' keeps its letters');
       for (const k of ['decor', 'outdoor']) if (a[k]) for (const f of Object.keys(a[k])) f === 'owned' ? Object.keys(a[k].owned).forEach(i => assert.ok(b[k].owned[i] >= a[k].owned[i], name + ' keeps ' + i)) : assert.deepEqual(b[k][f], a[k][f], name + ' keeps ' + k + '.' + f);
       assert.ok(r.state.hearts >= was.hearts, name);
       const kept = t.db.prepare('SELECT why, state FROM zoo_kept WHERE user_id = ?').all(p.id); assert.deepEqual(kept.map(k => [k.why, k.state]), [['start', text]], name + ': the copy is the old save to the letter');

@@ -1,4 +1,4 @@
-// Whoever an older version of the zoo had let go comes home (Yasseen, Dec 29): once, with name, looks and age, well, and without
+// Whoever an older version of the zoo had let go comes home (the owner, Dec 29): once, with name, looks and age, well, and without
 // changing anything that is there. Every zoo ever saved, a full one, one with eggs, a friend who is here already, clothes, the story.
 const test = require('node:test');
 const assert = require('node:assert/strict');

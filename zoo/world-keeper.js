@@ -8,9 +8,9 @@
   const { mix, dark, light, ell, lin, stroke, solid, rr, box, heart, star, flower } = WA.kit, TAU = Math.PI * 2;
   const HAIR = '#f9dc8a', LIT = '#fff3c4', SHADE = '#e8bd68', DEEP = '#d3a052', HLINE = '#a9763a', SKIN = '#fde0c6', SKIN2 = '#f3bf9c', SLINE = '#c98a6c', LASH = '#5a3a4a';
   // what each piece of the wardrobe looks like, by the ids in an outfit's key (jacket+hat+shoes)
-  const JACKET = { shell: ['#5bb3a4', '#3f8c80'], blossom: ['#f7a3bb', '#d6779a'], linen: ['#fff3d9', '#e0c48c'], flannel: ['#d2643c', '#94391f'], parka: ['#5b82ba', '#3a5b8c'], raincoat: ['#ffd44f', '#d99c1c'], vetcoat: ['#ffffff', '#b9c9d6'], stars: ['#4f4992', '#2b2759'] };
-  const LONG = { parka: 1, raincoat: 1, vetcoat: 1 }, SHOE = { trail: ['#fff4e4', '#ff9a86'], rainboots: ['#f0646a', '#ffb0b0'], snowboots: ['#c79a6e', '#fff6e6'], clogs: ['#7ccb80', '#b4e6ae'] }, BOOT = { rainboots: 1, snowboots: 1 };
-  const LEGS = { shell: '#6675a8', linen: '#86b0d8', flannel: '#8a6a50' };
+  const JACKET = { shell: ['#5bb3a4', '#3f8c80'], blossom: ['#f7a3bb', '#d6779a'], linen: ['#fff3d9', '#e0c48c'], flannel: ['#d2643c', '#94391f'], parka: ['#5b82ba', '#3a5b8c'], raincoat: ['#ffd44f', '#d99c1c'], vetcoat: ['#ffffff', '#b9c9d6'], stars: ['#4f4992', '#2b2759'], burnous: ['#f8f0de', '#cdbd97'], taqendurt: ['#ffd45c', '#d99a2c'], karakou: ['#6b2c60', '#3f1838'], maillot: ['#ffffff', '#b5cdbf'] };
+  const LONG = { parka: 1, raincoat: 1, vetcoat: 1, burnous: 1, taqendurt: 1 }, SHOE = { trail: ['#fff4e4', '#ff9a86'], rainboots: ['#f0646a', '#ffb0b0'], snowboots: ['#c79a6e', '#fff6e6'], clogs: ['#7ccb80', '#b4e6ae'], belgha: ['#f2c14e', '#ffe59a'] }, BOOT = { rainboots: 1, snowboots: 1 };
+  const LEGS = { shell: '#6675a8', linen: '#86b0d8', flannel: '#8a6a50', burnous: '#c98a5a', taqendurt: '#b8402f', karakou: '#f3e6cc', maillot: '#2f9a5c' };
   function wear(o){ const f = o && o.outfit, key = f && f.key ? f.key.split('+') : ['shell', '', 'trail']; return { jacket: key[0] || 'shell', hat: key[1] || '', shoes: key[2] || 'trail' }; }
   const PRINT = {
     blossom(g){ for (let i = 0; i < 9; i++) flower(g, -6 + (i * 5.3) % 12, -9.6 + (i * 3.1) % 8, 1.1, '#fff6f9', '#ffd166'); },
@@ -18,6 +18,10 @@
     flannel(g){ g.globalAlpha = 0.45; g.fillStyle = '#7d2f1c'; for (let x = -7; x < 8; x += 3.2) g.fillRect(x, -12, 1.2, 14); for (let y = -10; y < 0; y += 3) g.fillRect(-8, y, 16, 1.1); g.globalAlpha = 0.8; g.fillStyle = '#ffd98a'; for (let x = -5.2; x < 8; x += 3.2) g.fillRect(x, -12, 0.35, 14); g.globalAlpha = 1; },
     parka(g){ stroke(g, '#3a5b8c', 0.5, () => { for (const y of [-6.4, -3.6]){ g.moveTo(-8, y + 0.5); g.quadraticCurveTo(0, y - 0.4, 8, y + 0.5); } }); },
     vetcoat(g){ heart(g, 3.2, -5.4, 1.1, '#f0647a'); },
+    burnous(g){ stroke(g, '#ddd0ae', 0.5, () => { for (const x of [-4.6, -2.4, 2.4, 4.6]){ g.moveTo(x, -10); g.lineTo(x * 1.2, 0); } }); stroke(g, '#b99a62', 0.7, () => { g.moveTo(-1.1, -9.6); g.lineTo(-1.5, 0); g.moveTo(1.1, -9.6); g.lineTo(1.5, 0); }); },
+    taqendurt(g){ for (const y of [-7.4, -2.6]){ g.fillStyle = '#c9402f'; g.fillRect(-8, y, 16, 2.2); for (let x = -7, i = 0; x < 8; x += 1.9, i++) ell(g, x, y + 1.1, 0.6, 0.7, ['#ffe79a', '#2f8f6a', '#fff6e0'][i % 3]); g.fillStyle = '#3a2a30'; g.fillRect(-8, y - 0.5, 16, 0.5); } },
+    karakou(g){ stroke(g, '#ffd97a', 0.55, () => { for (const s of [-1, 1]){ g.moveTo(s * 1.1, -9.4); g.lineTo(s * 1.1, 0); for (const y of [-7.6, -4.6]){ g.moveTo(s * 3.8, y); g.arc(s * 2.8, y, 1, 0, 5); } } }); },
+    maillot(g){ g.fillStyle = '#3aa868'; for (const x of [-5.8, -1.2, 3.4]) g.fillRect(x, -12, 2.4, 14); },
     stars(g){ for (let i = 0; i < 9; i++) star(g, -6 + (i * 5.3) % 12, -9.4 + (i * 3.7) % 9, i % 3 ? 0.9 : 0.6, i % 2 ? '#ffe9a8' : '#cfd8ff'); },
   };
   const limb = (g, c, w, pts, line) => { const go = () => { g.moveTo(...pts[0]); pts.length > 2 ? g.quadraticCurveTo(...pts[1], ...pts[2]) : g.lineTo(...pts[1]); }; stroke(g, line, w + 1.1, go); stroke(g, c, w, go); };

@@ -13,7 +13,7 @@
     if (el) return; sel = add = drag = null; el = mk('div', 'bp'); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'The plan of the house');
     const top = mk('div', 'bp-top'); top.append(mk('h2', '', 'Your house'), mk('span', 'bd-gap'), btn('bd-ico', '&#8630;', undo, 'Take back the last change'), btn('btn primary', 'Done', P.close)); top.children[2].id = 'bpUndo';
     cv = mk('canvas'); cv.setAttribute('aria-label', 'The rooms from above'); const low = mk('div', 'bp-low'); low.id = 'bpLow'; el.append(top, cv, low); document.body.appendChild(el); g = cv.getContext('2d');
-    cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { drag = null; paint(); });
+    if (root.ZooPhone) root.ZooPhone.hold(cv); cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { drag = null; paint(); });
     root.addEventListener('resize', size); root.addEventListener('keydown', key, true); tools(); size(); el.querySelector('.btn.primary').focus({ preventScroll: true });
   };
   const key = e => { if (e.key === 'Escape' && !C().open()){ e.stopPropagation(); P.close(); } };
@@ -111,10 +111,10 @@
       low.append(row(mk('b', '', C().esc(nameOf(r))), btn('btn sm', '&#9998; Name', () => rename(r)), btn('btn sm', '&#127912; Paint', () => { const id = r.id; P.close(); B.paintRoom(id); }), front && front.length ? btn('btn sm', 'Front door here', () => go({ type: 'home-front', r: r.id, at: front[Math.floor(front.length / 2)] })) : null, r.id === 1 ? null : btn('btn sm warn', 'Take away', () => away(r))),
         row(step('wide', r.w, r.w <= R.SIZE.minW, r.w >= R.SIZE.maxW, d => sz(r.w + d, r.h)), step('deep', r.h - 2, r.h <= R.SIZE.minH, r.h >= R.SIZE.maxH, d => sz(r.w, r.h + d)), mk('span', 'bd-gap'), more)); return;
     }
-    if (sel.k === 'front'){ const f = h.front, r = R.roomOf(h, f.r), can = d => R.frontFree(h, r, f.at + d), side = (d, c, n) => { const b = btn('bd-ico', c, () => go({ type: 'home-front', r: f.r, at: f.at + d }), n); b.disabled = !can(d); return b; }; low.append(row(mk('b', '', 'The front door'), side(-1, '&#9664;', 'Move it left'), side(1, '&#9654;', 'Move it right'), mk('span', 'bd-hint', 'Drag it along any wall at the front.'))); return; }
+    if (sel.k === 'front'){ const f = h.front, r = R.roomOf(h, f.r), can = d => R.frontFree(h, r, f.at + d), side = (d, c, n) => { const b = btn('bd-ico', c, () => go({ type: 'home-front', r: f.r, at: f.at + d }), n); b.disabled = !can(d); return b; }; low.append(row(mk('b', '', 'The front door'), side(-1, '&#9664;&#xFE0E;', 'Move it left'), side(1, '&#9654;&#xFE0E;', 'Move it right'), mk('span', 'bd-hint', 'Drag it along any wall at the front.'))); return; }
     const d = h.doors.find(q => q.a === sel.a && q.b === sel.b), l = d && R.link(h, R.roomOf(h, d.a), R.roomOf(h, d.b)); if (!l){ sel = null; return tools(); }
     const base = l.side === 'v' ? l.a.x : l.a.y, kind = (k, n) => btn('chip' + (d.k === k ? ' fav' : ''), n, () => go({ type: 'home-door', a: d.a, b: d.b, k, at: d.at })), side = (q, c, n) => { const b = btn('bd-ico', c, () => go({ type: 'home-door', a: d.a, b: d.b, k: d.k, at: d.at + q }), n); b.disabled = d.k === 'open' || d.at + q + base < l.lo || d.at + q + base > l.hi - 2; return b; };
-    low.append(row(mk('b', '', 'Between two rooms'), kind('door', 'Door'), kind('arch', 'Arch'), kind('open', 'No wall')), row(side(-1, l.side === 'v' ? '&#9664;' : '&#9650;', 'Move it back'), side(1, l.side === 'v' ? '&#9654;' : '&#9660;', 'Move it on'), btn('btn sm warn', 'Close it up', async () => { if (await go({ type: 'home-door', a: d.a, b: d.b, k: 'none' })) { sel = null; tools(); paint(); } })));
+    low.append(row(mk('b', '', 'Between two rooms'), kind('door', 'Door'), kind('arch', 'Arch'), kind('open', 'No wall')), row(side(-1, l.side === 'v' ? '&#9664;&#xFE0E;' : '&#9650;', 'Move it back'), side(1, l.side === 'v' ? '&#9654;&#xFE0E;' : '&#9660;', 'Move it on'), btn('btn sm warn', 'Close it up', async () => { if (await go({ type: 'home-door', a: d.a, b: d.b, k: 'none' })) { sel = null; tools(); paint(); } })));
   }
   const fitSpots = () => R.spots(S(), add.w, add.h).length;
   function rename(r){

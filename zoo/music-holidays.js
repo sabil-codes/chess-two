@@ -1,4 +1,4 @@
-// Tunes for the holidays: holiday-valentine, holiday-spring, holiday-summer, holiday-autumn, holiday-winter. All new: none quotes a carol or a song.
+// Tunes for the holidays: holiday-valentine, holiday-spring, holiday-autumn, holiday-winter (music-algeria.js has the others). All new: none quotes a carol or a song.
 // Written here as notes; music.js says how to read them and plays them.
 (function (root){
   'use strict';
@@ -22,15 +22,6 @@
     Object.assign({}, hoof, { chords: ['F#m', 'D', 'A/C#', 'Bm7', 'D', 'C#m7', 'Bm7', 'E'], voice: 'flute', melVol: 0.065,
       mel: 'A4 _ F#4 A4 _ C#5 | D5 _ _ A4 _ - | E5 _ C#5 A4 _ E4 | F#4 _ _ B4 _ - | D5 _ C#5 B4 _ A4 | G#4 _ _ E4 _ - | F#4 _ B4 D5 _ C#5 | B4 _ _ _ _ -' }),
     hoofA,
-  ] };
-
-  // "Splash Day": summer. Three, three and two, on wooden bars, G major.
-  const splash = { drums: { kick: 'x - - x - - x -', snap: '- - x - - - x -', tick: 'o x o x o x o x' }, voice: 'wood', melVol: 0.125, pad: 0.03, low: 'G3', bass: 0.08, bassPat: '0 - - 2 - - 0 -', arp: 0.024, arpPat: '- 1 2 - 1 - - 2', arpVoice: 'toy' };
-  P['holiday-summer'] = { title: 'Splash Day', echo: [0.75, 0.15], bpm: 116, loop: true, gap: 3, parts: [
-    Object.assign({ chords: ['G', 'C', 'D', 'G', 'Em', 'C', 'D', 'D'],
-      mel: 'B4 _ - D5 - - B4 - | G4 - - E4 - - G4 - | A4 _ - F#4 - - A4 - | B4 _ _ - - - D4 E4 | G4 - - B4 - - E5 - | E5 _ C5 - G4 - - - | F#4 - A4 - - A4 C5 - | D5 _ _ - - - - -' }, splash),
-    Object.assign({ chords: ['C', 'G/B', 'Am7', 'G', 'C', 'Bm7', 'Am7', 'D7'],
-      mel: 'E5 - E5 D5 - C5 - - | D5 - D5 B4 - G4 - - | C5 - C5 B4 - A4 - - | B4 - - G4 - - - - | E5 - E5 D5 - C5 - - | D5 - - F#5 - - D5 - | C5 _ A4 - E4 - G4 - | F#4 _ A4 - D4 - - -' }, splash),
   ] };
 
   // "Leaf Pile": autumn harvest. Five beats to a bar, so that it never quite lands, E minor.

@@ -3,6 +3,7 @@
 //   upgrade(s) and settle(s) when time passes, hunger and guarded inside an hour, act(...) for every 'things-' action.
 // The server checks every purchase and every use. Pure like sim.js: no DOM, no clock, no Math.random.
 // New save fields, all made by upgrade: s.things {have, on, acc, goods, recipes, dishes}; on an animal: genes.wear
+// (goods and learn cost nothing any more: the pantry is everybody's. What was once paid for them comes back, zoo/share.js)
 // {head, neck, face, patch} (in the genes so every picture of it shows them; children never inherit it), ill (which
 // illness, only while sick), snug and guard (times: slower hunger until, no colds until), exam (time of the last check-up).
 (function (root, factory){
@@ -24,6 +25,10 @@
     { id: 'raincoat', slot: 'jacket', name: 'Yellow raincoat', price: 45, note: 'Ducks approve.' },
     { id: 'vetcoat', slot: 'jacket', name: 'Little vet coat', price: 0, need: { stat: 'cured', n: 5, text: 'Find the right cure five times' }, note: 'With a pocket for biscuits.' },
     { id: 'stars', slot: 'jacket', name: 'Starry cardigan', price: 0, need: { stat: 'grow2', n: 3, text: 'Raise three grown-ups' }, note: 'Knitted from one whole evening.' },
+    { id: 'burnous', slot: 'jacket', name: 'Wool burnous', price: 45, note: 'A cloak with a hood. Woven by hand, and room for a duckling.' },
+    { id: 'taqendurt', slot: 'jacket', name: 'Kabyle dress', price: 45, note: 'Yellow like broom in May, with bands in every colour.' },
+    { id: 'karakou', slot: 'jacket', name: 'Karakou from Algiers', price: 60, note: 'Velvet and gold thread. For weddings, and for Tuesdays.' },
+    { id: 'maillot', slot: 'jacket', name: 'Football shirt', price: 25, note: 'Green and white. For the game in the street.' },
     { id: 'beanie', slot: 'hat', name: 'Coral beanie', price: 25, note: 'Matches the trail shoes.' },
     { id: 'sunhat', slot: 'hat', name: 'Straw sun hat', price: 35, note: 'Shade for one. Two, if one is a duckling.' },
     { id: 'rainhat', slot: 'hat', name: 'Rain hat', price: 25, note: 'Drip, drip, not on you.' },
@@ -31,10 +36,13 @@
     { id: 'muffs', slot: 'hat', name: 'Fluffy earmuffs', price: 30, note: 'For loud mornings.' },
     { id: 'daisies', slot: 'hat', name: 'Daisy crown', price: 0, need: { stat: 'adopt', n: 8, text: 'Welcome eight rescues' }, note: 'Made by many small paws.' },
     { id: 'chef', slot: 'hat', name: 'Baker\u2019s hat', price: 0, need: { stat: 'cook', n: 10, text: 'Cook ten times' }, note: 'Tall enough to hide a biscuit.' },
+    { id: 'cheche', slot: 'hat', name: 'Indigo ch\u00e8che', price: 30, note: 'Five metres of cotton against the sand. It takes practice.' },
+    { id: 'amendil', slot: 'hat', name: 'Amendil headscarf', price: 25, note: 'A flowered scarf from the mountains, tied at the back.' },
     { id: 'trail', slot: 'shoes', name: 'Trail shoes', price: 0, note: 'They know every path here.' },
     { id: 'rainboots', slot: 'shoes', name: 'Red rain boots', price: 30, note: 'Puddles are now a plan.' },
     { id: 'snowboots', slot: 'shoes', name: 'Snow boots', price: 35, note: 'Warm to the last toe.' },
     { id: 'clogs', slot: 'shoes', name: 'Garden clogs', price: 20, note: 'Clip, clop.' },
+    { id: 'belgha', slot: 'shoes', name: 'Yellow belgha', price: 20, note: 'Soft leather, no laces, no hurry.' },
   ];
   const BY_CLOTHES = by(CLOTHES), KEEPER_SLOTS = ['jacket', 'hat', 'shoes'], PLAIN = { jacket: 'shell', hat: null, shoes: 'trail' };
 
@@ -49,26 +57,34 @@
     { id: 'garland', slot: 'neck', name: 'Daisy chain', price: 30 },
     { id: 'specs', slot: 'face', name: 'Round glasses', price: 25 }, { id: 'shades', slot: 'face', name: 'Sunglasses', price: 30 },
     { id: 'hearts', slot: 'face', name: 'Heart glasses', price: 35 },
+    { id: 'chechia', slot: 'head', name: 'Red chechia', price: 20 }, { id: 'jasminechain', slot: 'neck', name: 'Jasmine garland', price: 15 },
+    { id: 'brooch', slot: 'neck', name: 'Silver brooch', price: 30 }, { id: 'kerchief', slot: 'neck', name: 'Flowered kerchief', price: 15 },
   ];
   const BY_EXTRA = by(EXTRAS), SLOTS = ['head', 'neck', 'face'], MAX_EACH = 20;
 
   // ---------- the pantry ----------
-  // Staples cost hearts. The fresh part of a recipe is the food the zoo always has, so nobody ever goes hungry for hearts.
+  // The common pantry (the owner, Dec 29): staples are everybody's and never run out, and recipes are asked for, not paid for. was: what each
+  // cost up to 4.30, so that zoo/share.js can give it back, once. goods in a save are what stood on her own shelf then: they are used up first.
   const GOODS = [
-    { id: 'oats', name: 'Oats', price: 3 }, { id: 'flour', name: 'Flour', price: 3 }, { id: 'sugar', name: 'Sugar', price: 3 },
-    { id: 'butter', name: 'Butter', price: 4 }, { id: 'cream', name: 'Cream', price: 4 },
+    { id: 'oats', name: 'Oats', price: 0, was: 3 }, { id: 'flour', name: 'Flour', price: 0, was: 3 }, { id: 'sugar', name: 'Sugar', price: 0, was: 3 },
+    { id: 'butter', name: 'Butter', price: 0, was: 4 }, { id: 'cream', name: 'Cream', price: 0, was: 4 }, { id: 'semolina', name: 'Semolina', price: 0, was: 0 },
   ];
   const BY_GOOD = by(GOODS), MAX_GOODS = 50, MAX_DISH = 40, PORTIONS = 4;
-  // tastes: whoever likes one of these foods loves the dish. all: everybody does. price: learning it, once.
+  // tastes: whoever likes one of these foods loves the dish. all: everybody does. by: who tells her how, when she asks (days-words.js spells the names).
   const RECIPES = [
-    { id: 'porridge', name: 'Berry porridge', price: 0, uses: { oats: 2 }, fresh: 'berries', tastes: ['berries'], note: 'Warm, purple, and gone in a minute.' },
-    { id: 'soup', name: 'Garden soup', price: 15, uses: { cream: 1 }, fresh: 'greens', tastes: ['greens'], note: 'Everything green, in a good mood.' },
-    { id: 'fishcakes', name: 'Fish cakes', price: 20, uses: { flour: 1, butter: 1 }, fresh: 'fish', tastes: ['fish'], note: 'Shaped like fish, so there is no confusion.' },
-    { id: 'crunch', name: 'Cricket crunch', price: 20, uses: { oats: 1, sugar: 1 }, fresh: 'crunchy bugs', tastes: ['bugs'], note: 'Do not ask. They love it.' },
-    { id: 'smoothie', name: 'Sunrise smoothie', price: 20, uses: { cream: 1, sugar: 1 }, fresh: 'fruit and warm milk', tastes: ['milk', 'fruit'], note: 'Every baby\u2019s favourite. With a moustache.' },
-    { id: 'biscuits', name: 'Honey biscuits', price: 25, uses: { flour: 1, butter: 1, sugar: 1 }, fresh: 'honey', tastes: ['honey'], note: 'Golden outside, sticky inside.' },
-    { id: 'crumble', name: 'Fruit crumble', price: 25, uses: { flour: 1, butter: 1, oats: 1 }, fresh: 'fruit', tastes: ['fruit'], note: 'The crumbly bit is the best bit.' },
-    { id: 'cake', name: 'Celebration cake', price: 60, uses: { flour: 2, butter: 2, sugar: 2, cream: 1 }, fresh: 'berries and honey', tastes: [], all: true, joy: 12, note: 'Nobody needs a reason.' },
+    { id: 'porridge', name: 'Berry porridge', price: 0, was: 0, uses: { oats: 2 }, fresh: 'berries', tastes: ['berries'], note: 'Warm, purple, and gone in a minute.' },
+    { id: 'soup', name: 'Garden soup', price: 0, was: 15, by: 'Wren had it from a cook on a boat. The boat sank. The soup did not.', uses: { cream: 1 }, fresh: 'greens', tastes: ['greens'], note: 'Everything green, in a good mood.' },
+    { id: 'fishcakes', name: 'Fish cakes', price: 0, was: 20, by: 'Dr. Moss wrote it down. Nobody can read it. Olive guessed.', uses: { flour: 1, butter: 1 }, fresh: 'fish', tastes: ['fish'], note: 'Shaped like fish, so there is no confusion.' },
+    { id: 'crunch', name: 'Cricket crunch', price: 0, was: 20, by: 'The crickets have asked us not to say.', uses: { oats: 1, sugar: 1 }, fresh: 'crunchy bugs', tastes: ['bugs'], note: 'Do not ask. They love it.' },
+    { id: 'smoothie', name: 'Sunrise smoothie', price: 0, was: 20, by: 'Olive made it up. There were no clean bowls.', uses: { cream: 1, sugar: 1 }, fresh: 'fruit and warm milk', tastes: ['milk', 'fruit'], note: 'Every baby\u2019s favourite. With a moustache.' },
+    { id: 'biscuits', name: 'Honey biscuits', price: 0, was: 25, by: 'Wren swapped it for a story, and kept the story.', uses: { flour: 1, butter: 1, sugar: 1 }, fresh: 'honey', tastes: ['honey'], note: 'Golden outside, sticky inside.' },
+    { id: 'crumble', name: 'Fruit crumble', price: 0, was: 25, by: 'It was on the back of a letter. The letter was about something else.', uses: { flour: 1, butter: 1, oats: 1 }, fresh: 'fruit', tastes: ['fruit'], note: 'The crumbly bit is the best bit.' },
+    { id: 'cake', name: 'Celebration cake', price: 0, was: 60, by: 'Lalla Zohra said: a bit of this, a bit of that, until it is right.', uses: { flour: 2, butter: 2, sugar: 2, cream: 1 }, fresh: 'berries and honey', tastes: [], all: true, joy: 12, note: 'Nobody needs a reason.' },
+    // from Lalla Zohra's kitchen, and other kitchens in Algeria
+    { id: 'couscous', name: 'Friday couscous', price: 0, was: 0, by: 'Lalla Zohra. She says that the seventh vegetable is the one that you argue about.', uses: { semolina: 2, butter: 1 }, fresh: 'seven vegetables', tastes: [], all: true, joy: 12, note: 'One big dish in the middle, and everybody around it.' },
+    { id: 'mhadjeb', name: 'Mhadjeb', price: 0, was: 0, by: 'Wren ate one on a stair in Algiers, and went back up to ask.', uses: { semolina: 2 }, fresh: 'onions and tomatoes', tastes: ['greens'], note: 'A flat bread folded round its own surprise. Eat it before you get home.' },
+    { id: 'baghrir', name: 'Baghrir', price: 0, was: 0, by: 'Lalla Zohra. She has counted the holes. It is a thousand, more or less.', uses: { semolina: 1, flour: 1, butter: 1 }, fresh: 'honey', tastes: ['honey'], note: 'A pancake with a thousand holes. The honey finds every one.' },
+    { id: 'makrout', name: 'Makrout', price: 0, was: 0, by: 'Dr. Slowe\u2019s aunt. It took all afternoon. It always takes all afternoon.', uses: { semolina: 2, butter: 1 }, fresh: 'dates', tastes: ['fruit'], note: 'Little semolina cakes with dates inside. You take one. Then you take the others.' },
   ];
   const BY_RECIPE = by(RECIPES);
   const SNUG = 12 * HOUR, SNUG_RATE = 0.6; // a home-cooked meal: hungry again more slowly, for half a day
@@ -124,7 +140,6 @@
   const total = (s, id) => s.things.acc[id] || 0;
   const free = (s, id) => total(s, id) - s.animals.filter(a => a.genes.wear && SLOTS.some(k => a.genes.wear[k] === id)).length;
   const earned = (s, c) => !c.need || (s.stats[c.need.stat] || 0) >= c.need.n;
-  const missing = (s, r) => Object.entries(r.uses).filter(([k, n]) => (s.things.goods[k] || 0) < n).map(([k, n]) => ({ id: k, n: n - (s.things.goods[k] || 0) }));
   const loves = (likes, r) => !!r.all || r.tastes.some(f => likes.has(f));
   const examDue = (a, at) => !(at - (a.exam || -1e15) < EXAM_REST);
 
@@ -150,7 +165,7 @@
         t.on[a.slot] = c.id; return okay();
       }
       case 'things-extra': {
-        const e = get(BY_EXTRA, a.item); if (!e) return fail('The shop does not have that.');
+        const e = get(BY_EXTRA, a.item); if (!e) return fail('Nobody here has that.');
         if (total(s, e.id) >= MAX_EACH) return fail('That is enough of those for one zoo.');
         if (!pay(e.price)) return poor(e.price);
         t.acc[e.id] = total(s, e.id) + 1; k.count(s, 'extra'); return okay();
@@ -161,28 +176,25 @@
         if (a.item == null){ if (x.genes.wear){ delete x.genes.wear[a.slot]; tidy(x); } return okay(); }
         const e = get(BY_EXTRA, a.item); if (!e || e.slot !== a.slot) return fail('That cannot be worn there.');
         const w = x.genes.wear || {}; if (w[a.slot] === e.id) return okay();
-        if (free(s, e.id) < 1) return fail('Somebody else is wearing it. You can buy another.');
+        if (free(s, e.id) < 1) return fail('Somebody else is wearing it. The drawer has another.');
         x.genes.wear = w; w[a.slot] = e.id; return okay({ said: 'love' });
       }
-      case 'things-stock': {
-        const g = get(BY_GOOD, a.item); if (!g) return fail('The shop does not have that.');
+      case 'things-stock': { // from before the pantry was common: an open page may still ask
+        const g = get(BY_GOOD, a.item); if (!g) return fail('Nobody here has that.');
         if (!k.isInt(a.n, 1, 10)) return fail('Between 1 and 10 at a time.');
         if ((t.goods[g.id] || 0) + a.n > MAX_GOODS) return fail('The shelf is full.');
-        if (!pay(g.price * a.n)) return poor(g.price * a.n);
         t.goods[g.id] = (t.goods[g.id] || 0) + a.n; return okay();
       }
       case 'things-learn': {
         const r = get(BY_RECIPE, a.item); if (!r) return fail('Nobody knows that recipe.');
         if (t.recipes.includes(r.id)) return fail('You already know that one.');
-        if (!pay(r.price)) return poor(r.price);
-        t.recipes.push(r.id); return okay();
+        t.recipes.push(r.id); return okay({ by: r.by });
       }
       case 'things-cook': {
         const r = get(BY_RECIPE, a.item); if (!r) return fail('Nobody knows that recipe.');
-        if (!t.recipes.includes(r.id)) return fail('Learn that recipe first.');
-        const m = missing(s, r); if (m.length) return fail('You need ' + m.map(x => x.n + ' more ' + BY_GOOD[x.id].name.toLowerCase()).join(' and ') + '.');
+        if (!t.recipes.includes(r.id)) return fail('Ask for that recipe first.');
         if ((t.dishes[r.id] || 0) + PORTIONS > MAX_DISH) return fail('There is plenty of that already. Share it out first!');
-        for (const g in r.uses) t.goods[g] -= r.uses[g];
+        for (const g in r.uses) if (t.goods[g] > 0) t.goods[g] = Math.max(0, t.goods[g] - r.uses[g]); // her own shelf first, the common one for the rest
         t.dishes[r.id] = (t.dishes[r.id] || 0) + PORTIONS; k.count(s, 'cook'); return okay({ portions: PORTIONS });
       }
       case 'things-serve': {
@@ -225,6 +237,6 @@
     return fail('That did not make sense.');
   }
 
-  return { CLOTHES, BY_CLOTHES, KEEPER_SLOTS, PLAIN, EXTRAS, BY_EXTRA, SLOTS, GOODS, BY_GOOD, RECIPES, BY_RECIPE, PORTIONS, ILLS, BY_ILL, CURES, BY_CURE, WELL,
-    upgrade, settle, hunger, guarded, back, act, illOf, free, total, earned, missing, loves, examDue };
+  return { CLOTHES, BY_CLOTHES, KEEPER_SLOTS, PLAIN, EXTRAS, BY_EXTRA, SLOTS, GOODS, BY_GOOD, RECIPES, BY_RECIPE, PORTIONS, MAX_DISH, ILLS, BY_ILL, CURES, BY_CURE, WELL,
+    upgrade, settle, hunger, guarded, back, act, illOf, free, total, earned, loves, examDue };
 });

@@ -111,7 +111,7 @@
       el.querySelectorAll('[data-kind]').forEach(b => b.classList.toggle('on', b.dataset.kind === tab));
       list.innerHTML = '';
       const p = document.createElement('p'); p.className = 'muted';
-      p.textContent = tab === 'hearts' ? `You have ${S.hearts}. They come out of your own.` : tab === 'food' ? 'Everyone in their zoo gets a bite.' : things.length ? 'From your storeroom. It moves to theirs.' : 'You have nothing spare in the storeroom. Buy something in the shop, or put something away, and it can go in a parcel.';
+      p.textContent = tab === 'hearts' ? `You have ${S.hearts}. They come out of your own.` : tab === 'food' ? 'Everyone in their zoo gets a bite.' : things.length ? 'From your storeroom. It moves to theirs.' : 'You have nothing spare in the storeroom. Put something away, or find something at the exchange, and it can go in a parcel.';
       const grid = document.createElement('div'); grid.className = 'gift-grid';
       const items = tab === 'hearts' ? [5, 10, 25, Z.GIFT.hearts].map(n => ({ n, item: '', label: String(n), off: S.hearts < n })) : tab === 'food' ? foods.map(f => ({ n: 1, item: f.id, label: f.name })) : things.map(({ kind, d, left }) => ({ n: 1, kind, item: d.id, label: d.name + (left > 1 ? ' \u00D7' + left : '') }));
       for (const it of items){

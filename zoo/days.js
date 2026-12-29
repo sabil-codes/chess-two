@@ -1,10 +1,11 @@
 // The zoo from day to day: who has something to tell her, small errands, stories over several days, how close each animal is to her,
 // the soft patch where a treasure turns into something by the next day, Wren's barrow, Olive's show and tell, the fire, the paper.
 // Rules only (the words are in zoo/days-words.js, the page's side in zoo/days-ui.js). Pure, like zoo/sim.js, which loads this file.
-// What it is for (Yasseen, Dec 29): the zoo should be fun the way Animal Crossing is. So: somebody always has something of their own going
+// What it is for (the owner, Dec 29): the zoo should be fun the way Animal Crossing is. So: somebody always has something of their own going
 // on, something small is always waiting for tomorrow, and nothing here is ever a duty. Three promises, held by test/zoo-days.test.js:
 //   nothing is missed by staying away (an errand waits, a story goes on where it was, what was planted keeps);
 //   nothing costs her a thing she can not get again; every meeting can be finished in the zoo as it is.
+// (the neighbours' shelf and what is on loan from the exchange: zoo/share.js)
 // s.days = {day, list: [meeting], later: [part of a story], seen: {id: day}, who: {animal: day}, plant, round, barrow, show, fire, n}
 // a meeting = {u, k: id, t: tell|talk|errand|story|party|closer, id, to?, st: 0 waiting, 1 she said yes, 2 it is done and it wants to say so, at, ...}
 // on an animal: fond (how close it is to her), near (how many of the four steps of W.CLOSER it has taken), saying, calls, fd [day, points]
@@ -70,7 +71,7 @@
     function gives(s, pool, r, like, who){
       if (!pool) return null; if (pool === 'treasure') return treasure(s, r);
       if (pool === 'frame') { if (who) s.days.frames.push({ genes: JSON.parse(JSON.stringify(who.genes)), stage: who.stage }); return put(s, { kind: 'decor', id: 'goldframe', name: BY_DECOR.goldframe.name }); }
-      if (pool === 'bite'){ const g = Things.GOODS[Math.floor(r() * Things.GOODS.length)], n = Math.min(3, 50 - (s.things.goods[g.id] || 0)); if (n < 1) return treasure(s, r); s.things.goods[g.id] = (s.things.goods[g.id] || 0) + n; return { kind: 'goods', id: g.id, name: g.name, n }; }
+      if (pool === 'bite'){ const g = Things.RECIPES[Math.floor(r() * Things.RECIPES.length)], h = s.things.dishes[g.id] || 0; if (h + 2 > Things.MAX_DISH) return treasure(s, r); s.things.dishes[g.id] = h + 2; return { kind: 'dish', id: g.id, name: g.name, n: 2 }; } // somebody cooked too much, on purpose
       const x = choose(s, pool, r, like); return x ? put(s, x) : treasure(s, r);
     }
 
@@ -87,7 +88,7 @@
     const busyHero = (s, a) => !!(Z.tale && Z.tale(s, a)); // the monkey has a story of its own to think about
     function suits(s, a, is, at, older){
       if (!is) return true; const g = a.genes;
-      return (is.nature == null || a.nature === is.nature) && (is.stage == null || a.stage === is.stage) && (is.sky == null || PL.weather(at) === is.sky) && (is.body == null || g.body === is.body) && (!is.older || a.stage > 0);
+      return (is.nature == null || a.nature === is.nature) && (is.stage == null || a.stage === is.stage) && (is.sky == null || PL.weather(at) === is.sky) && (is.body == null || g.body === is.body) && (is.sp == null || a.sp === is.sp) && (!is.older || a.stage > 0);
     }
     const openAreas = s => ['yard', 'house', ...PL.AREAS.filter(x => PL.isOpen(s, x.id)).map(x => x.id)];
     // can this errand be done in the zoo as it is? Answers what it is about, or null
@@ -170,7 +171,7 @@
       const o = { a: a ? nameOf(a) : '', b: b ? nameOf(b) : 'somebody', me: s.keeper || 'you', x: thingName(m), place: !m.place ? '' : e && e.kind === 'go' ? PL.NAMES[m.place] : placeName(m.place), n: alive(s).length, c: chosen(m), d: m.t === 'party' ? W.PARTY.long[m.x] : '', how: m.t === 'party' ? W.PARTY.how[m.from] : '', home };
       return t => fill(t, o);
     }
-    const fill = (t, o) => t.replace(/\{(\w+)\}/g, (z, k) => o[k] == null ? z : o[k]).replace(/(^|(?<!\.)[.!?] )([a-z])/g, (z, a, b) => a + b.toUpperCase());
+    const fill = (t, o) => t.replace(/\{(\w+)\}/g, (z, k) => o[k] == null ? z : o[k]).replace(/(^|[.!?] )([a-z])/g, (z, a, b, i, all) => a && all[i - 1] === '.' ? z : a + b.toUpperCase()); // phone: not after three dots; without a look behind in the pattern, which Safari before 16.4 can not read
     // Everything the page shows of a meeting: {u, t, who: whose mark, id, to, st, say: [[who, text]], ask: [text], own: a saying of her own can be typed, thing}
     function view(s, m){
       const f = words(s, m), say = l => l.map(([w, t]) => [w, f(t)]), out = { u: m.u, t: m.t, k: m.k, who: speaker(m), id: m.id, to: m.to, st: m.st, say: [], ask: [] };
@@ -185,7 +186,7 @@
       if (m.t === 'closer'){ const e = CLOSER[m.k], a = here(s, m.id); out.say = say(e.say); out.ask = m.k === 'saying' ? W.SAYINGS[a && a.nature] || W.SAYINGS.shy : m.k === 'calls' ? e.ask.map(f) : e.ask.map(q => f(q[0])); out.own = !!e.own; return out; }
       const d = defOf(m); if (m.t === 'story') out.part = [m.p + 1, STORIES[m.k].parts.length]; out.say = say(d.by ? d.by[Math.min(m.c || 0, d.by.length - 1)] : d.say); out.ask = d.ask.map(q => f(q[0])); return out;
     }
-    const WAY = { find: 'I am looking', go: 'Let us go now', game: 'Let us play', wear: 'Let us dress you up', photo: 'Get the camera', put: 'Let us decorate', word: 'To the puzzles', meet: 'I will fetch them', cook: 'To the kitchen', doctor: 'To the office', plant: 'To the soft patch' };
+    const WAY = { find: 'I am looking', go: 'Let us go now', game: 'Let us play', wear: 'Let us dress you up', photo: 'Get the camera', put: 'Let us decorate', word: 'To the puzzles', meet: 'I will fetch them', cook: 'To the kitchen', doctor: 'To the office', share: 'To the shelf', plant: 'To the soft patch' };
     // the meetings of now. An evening one shows only when its time has come
     const now = (s, at) => open(s) ? s.days.list.filter(m => m.st > 0 || (m.at || 0) <= at) : [];
     // who has a mark over its head: {id: view}. Something under way that is not done yet has none
@@ -196,7 +197,7 @@
     function check(s, m){
       const e = ERRANDS[m.k], a = here(s, m.id); if (!a || !e) return;
       const st = k => (s.stats[k] || 0) > ((m.was || {})[k] || 0);
-      const done = { go: () => a.where === m.place, meet: () => { const b = here(s, m.to); return !!b && b.where === a.where; }, photo: () => st('snap'), word: () => st('word') || st('puzzle'), cook: () => st('cook') || st('hall'), doctor: () => st('doctor') || st('mindcase'), plant: () => st('plant'),
+      const done = { go: () => a.where === m.place, meet: () => { const b = here(s, m.to); return !!b && b.where === a.where; }, photo: () => st('snap'), word: () => st('word') || st('puzzle'), cook: () => st('cook') || st('hall'), doctor: () => st('doctor') || st('mindcase'), plant: () => st('plant'), share: () => st('share'),
         put: () => s.decor.placed.filter(p => p.item === m.x).length > (m.had || 0) }[e.kind];
       if (done && done()) m.st = 2;
     }
@@ -245,8 +246,9 @@
         }
         case 'days-swap': {
           const b = barrow(s, at); if (!b) return fail('Wren is not here today.'); const o = isInt(q.i, 0, 2) && b.offers[q.i]; if (!o || o.got) return fail('That one is gone.');
-          if (treasures(s) < o.price) return fail(W.WREN.none); if (!room(s, o)) return fail('The storeroom is full.');
-          if (D.barrow.day !== d) D.barrow = { day: d, got: [] };
+          if (D.barrow.day !== d) D.barrow = { day: d, got: [] }; const short = treasures(s) < o.price;
+          if (short && D.barrow.free) return fail(W.WREN.none); if (!room(s, o)) return fail('The storeroom is full.');
+          if (short){ D.barrow.free = 1; D.barrow.got.push(q.i); count(s, 'swap'); return okay({ said: 'love', got: put(s, o), line: W.WREN.short }); } // nobody goes home without, once each market day
           // what she has most of goes first
           for (let i = 0; i < o.price; i++){ const k = Object.keys(s.world.jar).filter(x => s.world.jar[x] > 0).sort((x, y) => s.world.jar[y] - s.world.jar[x] || (x < y ? -1 : 1))[0]; s.world.jar[k]--; }
           D.barrow.got.push(q.i); const got = put(s, o); count(s, 'swap'); return okay({ said: 'love', got, line: D.barrow.got.length > 2 ? W.WREN.bye : W.WREN.done });
@@ -277,7 +279,7 @@
         const e = ERRANDS[m.k];
         if (m.st === 0){
           if (q.c === 1){ D.list = D.list.filter(x => x !== m); D.seen['e:' + m.k] = d; return okay({ over: true, reply: [['a', 'All right. It was only an idea.']] }); }
-          m.st = 1; m.was = {}; for (const k of ['snap', 'word', 'puzzle', 'cook', 'hall', 'doctor', 'mindcase', 'plant']) m.was[k] = s.stats[k] || 0;
+          m.st = 1; m.was = {}; for (const k of ['snap', 'word', 'puzzle', 'cook', 'hall', 'doctor', 'mindcase', 'plant', 'share']) m.was[k] = s.stats[k] || 0;
           let got = null; if (e.kind === 'put'){ m.had = s.decor.placed.filter(p => p.item === m.x).length; got = put(s, GOODS.find(g => g.kind === 'decor' && g.id === m.x)); } if (e.kind === 'wear') got = gives(s, 'wear', r);
           if (e.kind === 'bring' && s.world.jar[m.x] > 0){ s.world.jar[m.x]--; m.st = 2; return okay({ said: 'love', next: true }); }
           check(s, m); return okay({ said: 'love', got, go: m.st === 1 ? e.kind : null, x: m.x, place: m.place, to: m.to, next: m.st === 2 });
@@ -313,7 +315,7 @@
     function barrow(s, at){
       const d = dayOf(at), w = weekday(d); if (!open(s) || w !== 3 && w !== 6) return null;
       const r = rng('barrow:' + d + ':' + s.created), got = s.days.barrow.day === d ? s.days.barrow.got : [], used = new Set(), offers = ['small', 'nice', 'best'].map((pool, i) => { const l = GOODS.filter(x => POOLS[pool](x) && x.kind !== 'recipe' && !used.has(x.id)), x = l[Math.floor(r() * l.length)]; used.add(x.id); return Object.assign({}, x, { price: [2, 4, 7][i], got: got.includes(i) || owns(s, x) >= 99 }); });
-      return { offers, have: treasures(s), hello: W.WREN.hello[d % W.WREN.hello.length] };
+      return { offers, have: treasures(s), free: !(s.days.barrow.day === d && s.days.barrow.free), hello: W.WREN.hello[d % W.WREN.hello.length] };
     }
     // Olive, on Sundays: show and tell
     function olive(s, at){ const d = dayOf(at); if (!open(s) || weekday(d) !== 0) return null; const t = THEMES[Math.floor(d / 7) % THEMES.length]; return { id: t.id, ask: W.OLIVE.hello + ' ' + t.ask + '!', what: t.what, done: s.days.show === d }; }
@@ -364,7 +366,7 @@
       const D = s.days, n = dayOf(at) - dayOf(at - dt); for (const m of D.list) if (m.at) m.at -= dt; if (!n) return;
       for (const q of D.later) q.on -= n; if (D.plant) D.plant.day -= n; for (const o of [D.seen, D.who]) for (const k in o) o[k] -= n; D.barrow.day -= n; D.round.day -= n; D.show -= n; D.fire -= n; if (D.day >= 0) D.day = Math.max(0, D.day - n); if (s.gift > n) s.gift -= n;
     }
-    return { upgrade, settle, act, did, view, meeting, marks, now, open, ahead, paper, barrow, olive, story: k => STORIES[k], line, withSaying, close, fonder, gives, treasures, back, weekday, placeName, STEPS, GOODS };
+    return { upgrade, settle, act, did, view, meeting, marks, now, open, ahead, paper, barrow, olive, story: k => STORIES[k], line, withSaying, close, fonder, gives, treasures, back, weekday, placeName, STEPS, GOODS, put, room, treasure };
   }
   return { make, W, GROWS, STEPS, A_DAY, OWN_MAX, ROUND, STORIES, ERRANDS };
 });

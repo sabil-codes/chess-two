@@ -1,0 +1,26 @@
+// The inventor in a real browser: he stands in the yard, his box opens and fits on four screens with every answer in reach, his page and the leg's page fit,
+// and the films of the leg draw quickly enough. It only warns: it was written where no browser could be opened. tools/check.mjs calls it.
+import { testZoo } from './check-world.mjs';
+
+export async function inventorCheck({ chrome, cdp, log = console.log, told = (w, bad) => bad.forEach(b => console.log(`WARN ${w}: ${b}`)) }){
+  const bad = []; let zoo = null, c = null, here = 'start'; const sleep = ms => new Promise(r => setTimeout(r, ms));
+  try {
+    zoo = await testZoo(); const res = await fetch(`http://127.0.0.1:${chrome.port}/json/new?about:blank`, { method: 'PUT' }); c = await cdp((await res.json()).webSocketDebuggerUrl);
+    c.on(m => { if (m.method === 'Runtime.exceptionThrown') bad.push(here + ': uncaught: ' + (m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text).slice(0, 240)); });
+    for (const d of ['Runtime', 'Page', 'Network']) await c.send(d + '.enable'); await c.send('Network.setBypassServiceWorker', { bypass: true }); const [name, ...v] = zoo.cookie.split('='); await c.send('Network.setCookie', { name, value: v.join('='), url: zoo.base });
+    const ev = async x => { const r = await c.send('Runtime.evaluate', { returnByValue: true, awaitPromise: true, userGesture: true, expression: x }); if (r.exceptionDetails) throw new Error((r.exceptionDetails.exception?.description || r.exceptionDetails.text || '').slice(0, 240)); return r.result.value; };
+    const screen = (width, height) => c.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: width < 900 });
+    await screen(390, 844); await c.send('Page.navigate', { url: zoo.base + '/zoo#play' });
+    here = 'opening'; let ready = false; for (let i = 0; i < 150 && !ready; i++){ await sleep(100); try { ready = await ev('!!(window.ZooGame && ZooGame.state() && window.ZooInventorUI && window.ZooInventorFilms)'); } catch (e) {} } if (!ready) throw new Error('the zoo did not open');
+    await ev(`(async () => { for (let i = 0; i < 80; i++){ if (ZooScenes.active()) ZooScenes.skip(); await new Promise(r => setTimeout(r, 50)); } ZooGame.close(); ZooGame.go('yard'); })()`);
+    // the box: opened by itself with words of its own, so that the test zoo needs no story
+    here = 'the visit'; const met = await ev(`(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), I = ZooSim.Inventor, S = ZooGame.state(); if (!I.now(S, Date.now())) return 'nobody'; ZooInventorUI.begin(); for (let i = 0; i < 400; i++){ if (ZooScenes.active()) ZooScenes.skip(); const b = document.querySelector('#inv .dy-box'), a = document.querySelectorAll('#inv .dy-asks button'); if (ZooInventorUI.active() && a.length) return 'asked'; if (ZooInventorUI.active() && b) b.click(); await w(40); } return 'stuck'; })()`);
+    if (met === 'stuck') bad.push('his first visit never comes to a question'); else if (met === 'asked') for (const [w, h] of [[390, 844], [320, 568], [844, 390], [1280, 800]]){ here = 'the box at ' + w + ' by ' + h; await screen(w, h); await sleep(200);
+      const r = await ev(`(() => { const box = document.querySelector('#inv .dy-box').getBoundingClientRect(), f = document.querySelector('#inv .iv-face').getBoundingClientRect(), l = [...document.querySelectorAll('#inv .dy-asks button')].map(b => b.getBoundingClientRect()); return { fits: box.left >= -1 && box.right <= innerWidth + 1 && box.top >= -1 && box.bottom <= innerHeight + 1, reach: l.every(b => b.height >= 40 && b.left >= 0 && b.right <= innerWidth + 1 && b.bottom <= innerHeight + 1), face: f.width > 40 && f.top >= -1 }; })()`); if (!r.fits || !r.reach || !r.face) bad.push(here + ': ' + JSON.stringify(r)); }
+    await ev('ZooInventorUI.close(); ZooScenes.active() && ZooScenes.skip()'); await screen(390, 844);
+    here = 'his page'; const page = await ev(`(async () => { ZooGame.open('inventor'); await new Promise(r => setTimeout(r, 200)); const p = document.querySelector('.panel'), t = p ? p.textContent : ''; const ok = !!p && p.scrollWidth - p.clientWidth < 2; ZooGame.close(); return { ok, t: t.slice(0, 60) }; })()`); if (!page.ok) bad.push('his page: ' + JSON.stringify(page));
+    here = 'the films'; const slow = await ev(`(async () => { const c = document.createElement('canvas'); c.width = 960; c.height = 540; const g = c.getContext('2d'), out = []; for (const id of Object.keys(ZooInventorFilms.NAMES)) for (const [i, s] of ZooInventorFilms.make(id, { others: ZooGame.state().animals.slice(0, 5) }).entries()){ for (let k = 0; k < 6; k++) s.draw(g, 1 + k / 30, s, 0, 1 + k / 30); await new Promise(requestAnimationFrame); const l = []; for (let k = 0; k < 9; k++){ const a = performance.now(); s.draw(g, 1.5 + k / 30, s, 0, 1.5 + k / 30); l.push(performance.now() - a); } l.sort((a, b) => a - b); if (l[4] > 16) out.push(id + ' ' + i + ': ' + l[4].toFixed(1) + ' ms'); } return out; })()`); if (slow.length) bad.push('slow to draw: ' + slow.join(', '));
+  } catch (e) { bad.push(here + ': ' + String(e.message || e).slice(0, 300)); }
+  finally { if (c) c.close(); if (zoo) zoo.stop(); }
+  told('zoo inventor', bad.slice(0, 12)); if (!bad.length) log('ok   zoo inventor: his visit, his page and his films, on four screens'); return bad;
+}

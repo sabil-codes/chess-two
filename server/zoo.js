@@ -43,13 +43,15 @@ const DIR = path.join(__dirname, '..', 'zoo');
 const JS = 'text/javascript; charset=utf-8';
 // every file the game loads, one to a line: a name missing here answers 404
 const FILES = {
+  'phone.js': JS, 'phone.css': 'text/css; charset=utf-8', // what iPhones do differently
   'index.html': 'text/html; charset=utf-8',
   'zoo.css': 'text/css; charset=utf-8',
   'places.js': JS,
   'mind-dsm.js': JS, 'mind.js': JS, 'mind-cases.js': JS, 'mind-cases2.js': JS, 'mind-cases3.js': JS, 'mind-deep.js': JS, 'mind-back.js': JS, 'mind-people.js': JS, 'mind-people2.js': JS, 'mind-people3.js': JS, 'mind-make.js': JS, 'mind-night.js': JS, 'mind-ui.js': JS, 'mind.css': 'text/css; charset=utf-8', // the listening room
   'monkey.js': JS, 'monkey-art.js': JS, 'monkey-films.js': JS, 'monkey-talk.js': JS, 'monkey-stage.js': JS, 'monkey-games.js': JS, 'monkey-thrills.js': JS, 'monkey-trip.js': JS, 'monkey-origin.js': JS, 'monkey-paint.js': JS, 'monkey-people.js': JS, 'monkey-music.js': JS, 'monkey-view.js': JS, 'monkey.css': 'text/css; charset=utf-8', // the monkey's side story
   'doc.js': JS, 'doc-pics.js': JS, 'doc-index.js': JS, 'doc-art.js': JS, 'doc-sound.js': JS, 'doc-ui.js': JS, 'doc.css': 'text/css; charset=utf-8', // Dr. Hanan's office
-  'days-words.js': JS, 'days.js': JS, 'days-ui.js': JS, 'way.js': JS, 'days.css': 'text/css; charset=utf-8', // what happens from day to day
+  'inventor-words.js': JS, 'inventor.js': JS, 'inventor-things.js': JS, 'inventor-art.js': JS, 'inventor-music.js': JS, 'inventor-films.js': JS, 'inventor-ui.js': JS, 'inventor.css': 'text/css; charset=utf-8', // the inventor
+  'days-words.js': JS, 'days.js': JS, 'days-ui.js': JS, 'way.js': JS, 'share.js': JS, 'share-ui.js': JS, 'days.css': 'text/css; charset=utf-8', // what happens from day to day
   'places-music.js': JS,
   'places-art.js': JS,
   'places-things.js': JS,
@@ -70,7 +72,7 @@ const FILES = {
   'things-ui.js': JS,
   'crisp.js': JS, // world
   'world-art.js': JS,
-  'world-places.js': JS,
+  'world-places.js': JS, 'alg-art.js': JS, 'alg-places.js': JS, 'alg-house.js': JS, 'alg-out.js': JS,
   'world-things.js': JS,
   'world-keeper.js': JS,
   'world.js': JS,
@@ -88,7 +90,7 @@ const FILES = {
   'music.js': JS,
   'music-places.js': JS,
   'music-minis.js': JS,
-  'music-holidays.js': JS,
+  'music-holidays.js': JS, 'music-algeria.js': JS,
   'music-chapters.js': JS,
   'voices.js': JS,
   'scenes.js': JS,
@@ -103,6 +105,7 @@ const FILES = {
   'mini-hide.js': JS,
   'mini.css': 'text/css; charset=utf-8',
   'hall.js': JS, 'hall-art.js': JS, 'hall-ui.js': JS, 'hall.css': 'text/css; charset=utf-8', // the mess hall
+  'trains.js': JS, 'trains-words.js': JS, 'trains-art.js': JS, 'trains-land.js': JS, 'trains-play.js': JS, 'trains-ui.js': JS, 'trains-sounds.js': JS, 'trains-music.js': JS, 'trains.css': 'text/css; charset=utf-8', // train journeys
   'words-art.js': JS, // pixel pictures for them
   'words.js': JS, // the Puzzles shelf and the word games
   'words-play.js': JS,
@@ -182,6 +185,13 @@ function zooRouter(db, opts = {}){
   const brain = opts.brain || createBrain({ file: opts.brainFile, now, key: process.env.CHESS_TWO_CHAT_KEY });
   const ears = opts.ears || createEars({ file: opts.earsFile, now });
   const r = express.Router();
+  // The inventor's shown name is private, like the voices: one line of text in a file beside the database, on the machine the site runs on. Read
+  // again when the file changes. Without it, or with anything odd in it, he is "the inventor". It leaves only behind the gate, with the zoo's state.
+  const inventor = { at: -1, name: '' };
+  function inventorName(){
+    if (!opts.inventorFile) return ''; try { const at = fs.statSync(opts.inventorFile).mtimeMs; if (at !== inventor.at){ inventor.at = at; const t = fs.readFileSync(opts.inventorFile, 'utf8').slice(0, 200).split('\n')[0].trim(); inventor.name = /^[\p{L}\p{M}][\p{L}\p{M} .'\u2019-]{0,23}$/u.test(t) ? t : ''; } } catch (e) { inventor.at = -1; inventor.name = ''; }
+    return inventor.name;
+  }
   const grant = uid => db.prepare('SELECT keeper_name FROM zoo_access WHERE user_id = ?').get(uid);
   // who may see it: a signed-in account (not a guest, not a simulated player) that is the admin or was let in
   function allowed(req){
@@ -222,7 +232,7 @@ function zooRouter(db, opts = {}){
     return s;
   }
   const save = (uid, s, t, tr) => tr ? practice.set(uid, JSON.stringify(s)) : db.prepare('INSERT INTO zoo_saves (user_id, state, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at').run(uid, JSON.stringify(s), t);
-  const answer = (req, s, t, extra) => Object.assign({ state: Words.hide(s), board: Z.rescueBoard(s, t), keeper: keeperOf(req.user), admin: !!req.user.is_admin, now: t, who: req.user.id, post: trying(req) ? 0 : waiting(req.user.id) }, extra);
+  const answer = (req, s, t, extra) => Object.assign({ state: Words.hide(s), board: Z.rescueBoard(s, t), keeper: keeperOf(req.user), admin: !!req.user.is_admin, now: t, who: req.user.id, inventor: inventorName(), post: trying(req) ? 0 : waiting(req.user.id) }, extra);
 
   // Two things Express answers by itself, before any gate, and only where a route exists: an address it cannot decode
   // (/zoo/%zz, a 400) and OPTIONS (the list of methods). Both go on to the usual 404 instead.

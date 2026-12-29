@@ -29,6 +29,10 @@
     horn:   { a: .045, ring: 0, r: .12, over: [[1, 1, 0]], fm: [1, 1.15, 0], vib: [.16, 5, .3], pair: [1.0015, .3] },        // a muted trumpet, far away
     toy:    { a: .003, ring: .34, r: .06, over: [[1, 1, 1], [3, .3, 1.2], [5, .15, 1.6], [7, .07, 2]] },          // a handheld game's lead, rounded off
     string: { a: .014, ring: .3, r: .09, over: [[1, 1, 1], [2, .5, 1.2], [3, .28, 1.6], [4, .14, 2]], pair: [1.004, .5] },   // short bows
+    // from Algeria: the mandole's round double strings, a long reed flute with breath in it, a fiddle of one string
+    mandole: { a: .003, ring: .5, r: .14, over: [[1, 1, 1], [2, .5, 1.5], [3, .24, 2.3], [4, .1, 3.4]], pair: [1.0035, .45] },
+    gasba:  { a: .07, ring: 0, r: .18, over: [[1, 1, 0], [2, .3, 0], [3, .1, 0], [1.012, .12, 0]], vib: [.2, 4.7, .22], dip: [-.35, .05] },
+    imzad:  { a: .09, ring: 0, r: .22, over: [[1, .85, 0], [2, .5, 0], [3, .3, 0], [4, .12, 0]], vib: [.24, 4.4, .16], dip: [-.5, .07] },
     // people: a vowel each, low, with the two places where a mouth is loudest. Not a character out of a game: somebody talking in the next room
     ah:     { a: .018, ring: 0, r: .06, over: [[1, .72, 0], [2, .6, 0], [3, .5, 0], [4, .42, 0], [5, .22, 0], [6, .1, 0]], dip: [.7, .05], vib: [.07, 4.7, .12] },
     oh:     { a: .022, ring: 0, r: .07, over: [[1, .85, 0], [2, .75, 0], [3, .42, 0], [4, .14, 0], [5, .05, 0]], dip: [.5, .06], vib: [.06, 4.4, .12] },
@@ -42,6 +46,8 @@
     kick:   { a: .002, ring: .085, r: .05, fix: 1, over: [[1, 1, 1], [2, .3, 1.6]], dip: [9, .02] },
     tom:    { a: .002, ring: .13, r: .06, fix: 1, over: [[1, 1, 1], [1.59, .3, 1.8], [2.14, .12, 2.5]], dip: [3, .03] },
     snap:   { a: .0015, ring: .035, r: .03, fix: 1, over: [[1, 1, .8], [1.47, .8, 1], [2.09, .6, 1.2], [2.56, .4, 1.4]] },    // brushed rim
+    dum:    { a: .002, ring: .15, r: .07, fix: 1, over: [[1, 1, 1], [1.5, .22, 1.8], [2.3, .1, 3]], dip: [4, .03] },          // a clay drum, the middle of the skin
+    tak:    { a: .001, ring: .04, r: .03, fix: 1, over: [[1, 1, 1], [1.8, .5, 1.3], [2.6, .25, 1.8]] },                          // and its rim
     tick:   { a: .001, ring: .014, r: .014, fix: 1, over: [[1, 1, 1], [1.31, .8, 1], [1.73, .6, 1.2]] },
     clack:  { a: .001, ring: .03, r: .025, fix: 1, over: [[1, 1, 1], [2.4, .35, 1.7]] },
     // the talking beeps (chatter.js)

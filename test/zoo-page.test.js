@@ -43,7 +43,7 @@ function browser(state, clock, { w = 390, h = 844, act = false } = {}){
 }
 
 const PLACES = ['yard', 'house'].concat(Z.Places ? Z.Places.AREAS.map(a => a.id) : ['beach', 'forest', 'nursery', 'greenhouse', 'meadow']), LOOKS = [{}, { food: 5 }, { joy: 5 }, { clean: 5 }, { sick: true, health: 70 }, { food: 0, joy: 0, clean: 0 }];
-for (const name of ['v1 new', '4.21 well played', '4.23 the monkey half mended', '4.24 the doctor\u2019s office'.replace('\u2019', "'")]) test(`the page on "${name}": every place, every animal in every mood, every card and panel`, async () => { for (const hour of [12, 23]){
+for (const name of ['v1 new', '4.21 well played', '4.23 the monkey half mended', '4.24 the doctor\u2019s office'.replace('\u2019', "'"), '4.31 the fennec and its leg']) test(`the page on "${name}": every place, every animal in every mood, every card and panel`, async () => { for (const hour of [12, 23]){
   const s = Z.upgrade(JSON.parse(JSON.stringify(OLD[name].state))); if (s.first) s.first.on = false; const b = browser(s, new Date(2026, 11, 29, hour).getTime()); await b.settle(); const G = b.win.ZooGame; assert.ok(G.state(), 'the zoo is open'); b.step(3); await b.settle();
   if (b.win.ZooScenes.active()){ for (let i = 0; i < 60 && b.win.ZooScenes.active(); i++){ b.win.ZooScenes.skip(); b.step(2, 50); await b.settle(); } } assert.ok(!b.win.ZooScenes.active(), 'the films are over');
   const S = G.state(); G.close();
@@ -51,7 +51,7 @@ for (const name of ['v1 new', '4.21 well played', '4.23 the monkey half mended',
     G.go(v); assert.equal(G.view(), v); for (const [k, a] of S.animals.entries()){ a.where = v; Object.assign(a, { sick: false, health: 100, food: 80, joy: 80, clean: 80 }, LOOKS[(k + i) % LOOKS.length]); }
     const was = b.count(); b.step(6); b.step(40, 50); assert.ok(b.count() > was, v + ' is drawn');
   }
-  for (const a of S.animals){ b.win.ZooCard.show(a, 'about'); if (S.animals.length > 1) assert.equal(b.win.ZooCard.view(), 'about'); b.step(1); G.pet(a.id); b.step(1); G.close(); } for (const p of ['animals', 'rescue', 'shop', 'story', 'menu', 'map', 'book', 'settings', 'kinds', 'morning', 'patch', 'barrow', 'olive']){ G.open(p); b.step(1); G.close(); }
+  for (const a of S.animals){ b.win.ZooCard.show(a, 'about'); if (S.animals.length > 1) assert.equal(b.win.ZooCard.view(), 'about'); b.step(1); G.pet(a.id); b.step(1); G.close(); } for (const p of ['animals', 'rescue', 'shop', 'story', 'menu', 'map', 'book', 'settings', 'kinds', 'morning', 'patch', 'barrow', 'olive', 'cupboard', 'kitchen', 'shelf', 'inventor']){ G.open(p); b.step(1); G.close(); }
   // the first look (zoo/card.js) of each kind of day, the drawer in the yard (zoo/side.js), and somebody coming home
   const [x] = S.animals, card = b.win.ZooCard; for (const l of [...LOOKS, { name: '' }, { rest: 5 }, { nap: S.last + 9e9 }]){ const was = { ...x }; Object.assign(x, { sick: false, health: 100, food: 80, joy: 80, clean: 80 }, l); G.pet(x.id); assert.equal(card.view(), 'now'); assert.ok(card.state(x).word && card.main(x).do); b.step(2, 100); G.close(); Object.assign(x, was); }
   if (b.win.ZooSim.days.open(S)){ const Y = b.win.ZooDays, id = Object.keys(b.win.ZooSim.days.marks(S, new Date(2026, 11, 30, hour).getTime()))[0]; G.go('yard'); b.step(3); Y.tell([['w', 'Hello.'], ['n', 'It is quiet.']]); assert.ok(Y.active(), 'the box they speak in opens'); b.step(2); Y.close(); assert.ok(!Y.active()); if (id) Y.talk(+id); b.step(1); Y.close(); Y.fire(); b.step(6); b.win.document.body.children.find(c => c.id === 'fire')?.children[1]?.onclick?.(); b.step(1); }
@@ -79,4 +79,61 @@ for (const [w, h, n] of [[390, 844, 8], [320, 568, 26], [844, 390, 22], [1280, 8
   }
   assert.deepEqual(steps, ['pick', 'chop', 'stir', 'pour', 'bell', 'meal']); assert.match(panel.innerHTML, /Everybody has eaten/); assert.equal(s.animals.filter(a => a.food >= 82).length, n, 'every one of them'); assert.equal(s.hall.n, 1); assert.ok(Object.values(s.hall.soups)[0] >= 2, 'the aid cooks well');
   U.close(); b.step(3); assert.equal(U.active(), false); await b.settle(); assert.deepEqual(b.bad, []);
+});
+
+// the exchange and the neighbours' shelf (zoo/share-ui.js), pressed the way she would
+test('borrow, return, leave and take, with the page\u2019s own buttons', async () => {
+  const s = Z.upgrade(JSON.parse(JSON.stringify(OLD['4.21 well played'].state))), t0 = new Date(2026, 11, 29, 12).getTime(); s.first.on = false; s.last = t0; s.share.back = 87; const b = browser(s, t0, { act: true }); await b.settle(); b.step(3); await b.settle(); for (let i = 0; i < 80 && b.win.ZooScenes.active(); i++){ b.win.ZooScenes.skip(); b.step(2, 50); await b.settle(); }
+  const G = b.win.ZooGame, U = b.win.ZooShareUI, panel = b.win.document.querySelector('#panel'), S = () => G.state(), all = (e, l = []) => { if (e && e.children) for (const c of e.children){ l.push(c); all(c, l); } return l; }, by = (e, re) => all(e).filter(x => x.onclick && re.test([x, ...all(x)].map(q => q.textContent || '').join(' ')) && !x.disabled).pop(), press = async x => { assert.ok(x, 'there is such a button'); x.onclick({ currentTarget: x, target: x }); for (let i = 0; i < 6; i++){ await b.settle(); b.step(2, 60); } };
+  G.open('kitchen'); assert.match(panel.innerHTML, /The common pantry/); assert.match(panel.innerHTML, /87 hearts/); assert.doesNotMatch(panel.innerHTML, /Learn|data-buy/);
+  G.open('shop'); assert.match(panel.innerHTML, /The exchange/); let again = 0; const id = 'teddy', had = S().decor.owned[id] || 0; await press(U.lend('decor', id, () => again++)); assert.equal(S().share.loans.length, 1); assert.equal(again, 1); assert.equal(S().decor.owned[id], had + 1); assert.equal(U.lend('decor', 'bed', () => {}), null);
+  await press(by(U.strip(() => again++), /^Return/)); assert.equal(S().share.loans.length, 0); assert.equal(again, 2);
+  panel.children = []; G.open('shelf'); await press(by(panel, /Take it/)); assert.ok(S().share.took > 0); panel.children = []; G.open('shelf'); assert.equal(by(panel, /Take it/), undefined, 'once a day'); const n = S().stats.share || 0, h = S().hearts; await press(by(panel, /basket from the garden/)); assert.equal(S().stats.share, n + 1); assert.equal(S().hearts, h + 1); G.close(); b.step(3); assert.deepEqual(b.bad, []);
+});
+
+// everything the round of Algeria brought (zoo/alg-*.js), drawn by the page itself: outdoors, indoors, worn, and on each of its days
+test('Algeria: every new thing outdoors and in, everything to wear, and the zoo on each of the new days and evenings', async () => {
+  const OUT = 'zellige jars teatable sebil olivetree orangetree almondtree goalpost blueboat bigdish sweettray moonlamps flagrow olivebaskets'.split(' '), IN = Z.DECOR.filter(d => d.set === 'dar').map(d => d.id); assert.ok(IN.length >= 12);
+  for (const [day, id, mood] of [['2027-01-12T18:00:00Z', 'yennayer', ''], ['2027-02-16T23:30:00Z', 'valentine', 'ramadan'], ['2027-02-24T23:30:00Z', null, 'ramadan'], ['2027-03-10T18:00:00Z', 'eid', 'eid'], ['2027-05-16T18:00:00Z', null, 'adha'], ['2027-07-05T18:00:00Z', 'summer', ''], ['2027-10-12T18:00:00Z', 'autumn', '']]){
+    const t0 = Date.parse(day), f = Z.PL.festival(t0); assert.equal(f && f.id, id, day); assert.equal(Z.PL.mood(t0), mood, day);
+    const s = Z.upgrade(JSON.parse(JSON.stringify(OLD['4.21 well played'].state))); if (s.first) s.first.on = false; s.last = t0; Z.PL.AREAS.forEach(a => { s.places.seen[a.id] = true; });
+    s.outdoor.placed = OUT.map((item, i) => ({ uid: 9000 + i, item, at: ['yard', 'beach', 'forest', 'meadow'][i % 4], x: 2 + i, y: 8 })); for (const p of s.outdoor.placed) s.outdoor.owned[p.item] = 1;
+    const b = browser(s, t0); await b.settle(); b.step(3); for (let i = 0; i < 80 && b.win.ZooScenes.active(); i++){ b.win.ZooScenes.skip(); b.step(2, 50); await b.settle(); } const G = b.win.ZooGame; G.close();
+    for (const v of PLACES){ G.go(v); const was = b.count(); b.step(4); b.step(12, 50); assert.ok(b.count() > was, day + ' ' + v); } await b.settle(); assert.deepEqual(b.bad, [], day);
+    if (id !== 'eid') continue; const w = b.win;
+    for (const o of OUT) assert.ok(w.ZooThings.picture(o).width > 8, o); for (const o of IN) for (const f of [0, 1]) assert.ok(w.ZooBuildArt.thing(o, { f }).w > 4, o);
+    const X = w.ZooThingsArt, K = w.ZooKeeper; for (const j of ['burnous', 'taqendurt', 'karakou', 'maillot']) for (const h of ['cheche', 'amendil', null]){ const outfit = X.outfit({ jacket: j, hat: h, shoes: 'belgha' }); assert.ok(outfit); for (const dir of ['down', 'up', 'left', 'right']) K.draw(w.document.createElement('canvas').getContext('2d'), 20, 40, { dir, outfit, t: 1 }); }
+    for (const wear of [{ head: 'chechia' }, { neck: 'jasminechain' }, { neck: 'brooch' }, { neck: 'kerchief' }]) for (const k of ['fennec', 'otter', 'giraffe']) for (const stage of [0, 1, 2]){ const g = w.ZooSim.speciesGenes(k, 'q'); g.wear = wear; assert.ok(w.ZooHD.canvas(g, stage, 96, { mood: 'happy', pose: 'front', frame: 0 }).width > 0); assert.ok(w.ZooArt.animal(g, stage, 0, false).width > 0); }
+  }
+});
+
+// a whole journey by train, there and back, for every place: the ride, the talk, walking to somebody, the one thing to do there, and the way home
+const JOURNEYS = [['algiers', 0, 390, 844], ['constantine', 0, 844, 390], ['kabylia', 1, 1280, 800], ['timimoun', 1, 320, 568], ['tassili', 0, 768, 1024]];
+for (const [to, visit, w, h] of JOURNEYS) test(`a journey to ${to} on a screen of ${w} by ${h}: there, a hand with the work, and home with something for everybody`, async () => {
+  const s = Z.upgrade(JSON.parse(JSON.stringify(OLD['4.21 well played'].state))), t0 = new Date(2026, 11, 29, 12).getTime(), T = Z.Trains; if (s.first) s.first.on = false; s.last = t0; s.trains.been = visit ? { [to]: visit } : {}; s.animals.forEach(a => Object.assign(a, { food: 60, joy: 60, health: 100, sick: false, last: t0 })); const n = s.animals.length;
+  const b = browser(s, t0, { w, h, act: true }); await b.settle(); b.step(3); await b.settle(); for (let i = 0; i < 80 && b.win.ZooScenes.active(); i++){ b.win.ZooScenes.skip(); b.step(2, 50); await b.settle(); }
+  const U = b.win.ZooTrains, C = U.hand; b.win.ZooGame.close(); U.open(); b.step(3); assert.equal(U.run().step, 'map'); C.choose(to); b.step(2); assert.equal(U.run().step, 'who'); await C.aboard(); b.step(2); assert.equal(U.run().step, 'ride');
+  const steps = [], said = new Set(); let down = false, at = 0; for (let i = 0; i < 6000; i++){
+    const r = U.run(); assert.ok(r, 'still on the way'); if (steps[steps.length - 1] !== r.step){ steps.push(r.step); down = false; at = i; } if (r.step === 'end') break; const q = C.talk(), moving = r.step === 'ride' || r.step === 'home', p = r.part;
+    if (q){ said.add(q.words); if (i % 6 === 0){ if (q.ask) q.ask[0][1](); else U.onward(); } } else { const a = !b.win.document.x && p.aid && p.aid(); if (a){ if (!down) p.down(a[0], a[1], 'touch'); else if (p.move) p.move(a[0], a[1], 'mouse'); down = a[2] === true; if (!down && p.up) p.up(a[0], a[1], 'touch'); } else if (down){ down = false; if (p.up) p.up(0, 0, 'touch'); } if (moving && i - at > 40 && p.peek().talked && !p.peek().arrived) p.skip(); const g = C.buttons(); if (moving && p.peek().arrived && g.length || r.step === 'place' && r.trip.done && i - at > 30) g[0][1](); }
+    b.step(1, 33); if (i % 3 === 0) await b.settle();
+  }
+  assert.deepEqual(steps, ['ride', 'place', 'play', 'place', 'home', 'end']); assert.ok(said.size > 10, 'they talk'); assert.equal(T.times(s, to), visit + 1); const [where, id] = T.BY[to].things[visit]; assert.equal(s[where].owned[id], 1); assert.equal(s.animals.length, n); if (to === 'constantine') assert.ok(s.trains.tray.length >= 5);
+  U.close(); b.step(3); assert.equal(U.active(), false); await b.settle(); assert.deepEqual(b.bad, []);
+});
+
+// the inventor's whole story, pressed through on the page: every visit, one answer after another, the seven films of the leg, his page and the fennec's card
+test('the inventor: every visit from the first knock on, his films to the end, the leg on and off, and his page in between', async () => {
+  const s = Z.upgrade(JSON.parse(JSON.stringify(OLD['4.21 well played'].state))), t0 = new Date(2026, 11, 29, 12).getTime(), I = Z.Inventor; if (s.first) s.first.on = false; s.last = t0; const had = s.animals.map(a => a.id + a.name), hearts = s.hearts;
+  const b = browser(s, t0, { act: true }); await b.settle(); b.step(3); await b.settle(); for (let i = 0; i < 80 && b.win.ZooScenes.active(); i++){ b.win.ZooScenes.skip(); b.step(2, 50); await b.settle(); }
+  const G = b.win.ZooGame, U = b.win.ZooInventorUI, S = () => G.state(), box = () => b.win.document.body.children.find(c => c.id === 'inv'), films = [], F = b.win.ZooInventorFilms, make = F.make; F.make = (n, ...a) => { films.push(n); return make(n, ...a); }; let visits = 0, turn = 0;
+  for (let day = 0; day < 90 && !films.includes('evening'); day++){
+    b.step(1, 864e5); await b.settle(); G.close(); G.go('yard'); b.step(4); if (!I.now(S(), b.win.Date.now())) { if (day % 9 === 0){ G.open('inventor'); b.step(2); G.close(); } continue; }
+    const n = S().inventor.n; U.begin(); visits++; await b.settle(); let i = 0;
+    for (; i < 900 && (U.active() || b.win.ZooScenes.active()); i++){ if (b.win.ZooScenes.active()){ b.step(3, 120); if (i % 4 === 3) b.win.ZooScenes.next(); } else { const asks = box().querySelector('.dy-asks').children; if (asks.length) asks[turn++ % asks.length].onclick(); else U.onward(); b.step(2, 60); } await b.settle(); }
+    assert.ok(i < 900, 'visit ' + n + ' comes to an end'); G.close(); await b.settle();
+  }
+  assert.deepEqual([...new Set(films)].filter(f => f !== 'refit').sort(), ['evening', 'fox', 'hello', 'lantern', 'measure', 'run', 'steps', 'tries', 'twiza']); assert.ok(visits >= 15, visits + ' visits');
+  const f = S().animals.find(a => a.id === S().inventor.fox); assert.ok(f && f.alive && I.wears(S())); G.pet(f.id); b.step(4, 60); G.close(); G.open('inventor'); b.step(3); G.close();
+  for (const id of had) assert.ok(S().animals.some(a => a.id + a.name === id), id); assert.ok(S().hearts >= hearts); for (const v of PLACES){ G.go(v); b.step(5, 60); } assert.deepEqual(b.bad, []);
 });

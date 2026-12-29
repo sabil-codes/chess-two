@@ -10,7 +10,7 @@
   // the tune of where the keeper is: everything that hands the sound back to the place calls this
   const LY = window.ZooLayers; // layers: what keeps drawing quick (zoo/layers.js)
   const PP = window.ZooPlacesPage; // the other places, seasons, weather, holidays (zoo/places-page.js)
-  const placeTune = (where = view) => { if (!(window.ZooHall && ZooHall.active()) && !(window.ZooDays && ZooDays.singing())) M.play(PP.tune(where)); }; // hall: it has a tune of its own, and so has the fire
+  const placeTune = (where = view) => { if (!(window.ZooHall && ZooHall.active()) && !(window.ZooTrains && ZooTrains.active()) && !(window.ZooDays && ZooDays.singing())) M.play(PP.tune(where)); }; // hall: it has a tune of its own, and so has the fire
   const me = { x: 7.5 * T, y: 8.5 * T, dir: 'down', path: [], moving: false, after: null, step: 0, on: undefined }; // on: the clothes in a photo; undefined: what the keeper wears now
   const pets = new Map(); // id -> where the animal is on screen (the page's own; the server does not know)
   let LVW = null; // living: made further down
@@ -26,7 +26,7 @@
   const TRY = /^#try\b/.test(location.hash); let who = '', tried = false;
   async function api(url, body){
     const says = Object.assign({}, body ? { 'content-type': body instanceof ArrayBuffer ? 'audio/wav' : 'application/json' } : {}, who ? { 'x-zoo-who': who } : {}, TRY ? { 'x-zoo-try': tried ? 'on' : 'new' } : {});
-    const r = await fetch(url, body ? { method: 'POST', headers: says, body: body instanceof ArrayBuffer ? body : JSON.stringify(body), credentials: 'same-origin' } : { headers: says, credentials: 'same-origin' });
+    const r = await fetch(url, body ? { method: 'POST', headers: says, body: body instanceof ArrayBuffer ? body : JSON.stringify(body), credentials: 'same-origin', keepalive: document.hidden && !(body instanceof ArrayBuffer) } : { headers: says, credentials: 'same-origin' }).catch(() => { throw new Error('No connection just now. Try again in a moment.'); }); // phone: Safari's own word for it is "Load failed"
     let j = null; try { j = await r.json(); } catch (e) {}
     if (r.status === 409 && j && j.other){ location.reload(); return new Promise(() => {}); }
     if (j && j.who) who = String(j.who); tried = true;
@@ -70,12 +70,14 @@
     if (window.ZooThingsUI) window.ZooThingsUI.sync(); // things: what the keeper wears
     if (window.ZooDocUI) ZooDocUI.sync(); // doctor
     if (window.ZooHall) ZooHall.sync(); // hall
+    if (window.ZooTrains) ZooTrains.sync(); // trains
     if (window.ZooDays) ZooDays.sync(); // days: who has something to say
+    if (window.ZooInventorUI) ZooInventorUI.sync(j); // the inventor
     if (open) refreshPanel();
   }
   // cutscenes for what just happened, one after another, then tell the server they were seen
   async function events(){
-    if (!S || away || !S.events.length || Sc.active() || open === 'home' || window.ZooHall && ZooHall.active()) return; // hall: they wait until supper is over
+    if (!S || away || !S.events.length || Sc.active() || open === 'home' || window.ZooHall && ZooHall.active() || window.ZooTrains && ZooTrains.active()) return; // hall: they wait until supper is over
     const list = S.events.slice();
     for (const e of list){
       if (window.ZooPlaceSounds) ZooPlaceSounds.event(e);
@@ -89,6 +91,7 @@
       else if (e.k === 'egg') toast(e.parents[0] + ' and ' + e.parents[1] + ' made an egg! It will hatch in the nest.');
       else if (e.k === 'rehome') toast(e.name + ' went to a forever home. Thank you for loving them.');
       else if (e.k === 'monkey'){ if (MK) await MK.event(e); } // the monkey's side story
+      else if (e.k === 'inventor'){ if (window.ZooInventorUI) await ZooInventorUI.event(e); }
       else if (window.ZooStory){ const shots = window.ZooStory.event(e); if (shots) await scene(shots); } // chapters 7 to 12, letters
     }
     if (LVW) LVW.news(list); // living: new friends
@@ -167,7 +170,7 @@
   // ---------- the frame ----------
   function frame(now){
     const gone = now - last, dt = Math.min(0.05, gone / 1000); last = now;
-    if (ready && !Sc.active() && !(window.ZooHall && ZooHall.active()) && !(window.ZooMini && ZooMini.active()) && !(window.ZooPuzzles && ZooPuzzles.active()) && !(MK && ZooMonkStage.active()) && !(window.ZooMindUI && ZooMindUI.active())){ update(dt, now / 1000); if (!(window.ZooPhoto && ZooPhoto.active())){ draw(now / 1000); if (window.ZooHD) ZooHD.work(); /* speed: the animals' next pictures */ ahead(); if (LY.pace(gone)) resize(); } }
+    if (ready && !Sc.active() && !(window.ZooHall && ZooHall.active()) && !(window.ZooTrains && ZooTrains.active()) && !(window.ZooMini && ZooMini.active()) && !(window.ZooPuzzles && ZooPuzzles.active()) && !(MK && ZooMonkStage.active()) && !(window.ZooMindUI && ZooMindUI.active())){ update(dt, now / 1000); if (!(window.ZooPhoto && ZooPhoto.active())){ draw(now / 1000); if (window.ZooHD) ZooHD.work(); /* speed: the animals' next pictures */ ahead(); if (LY.pace(gone)) resize(); } }
     else if (ready && !Sc.active() && window.ZooPlaceSounds) ZooPlaceSounds.frame(now / 1000, null); // a game or a puzzle is open
     if (!document.hidden) next = requestAnimationFrame(frame);
   }
@@ -246,6 +249,7 @@
     things.push({ y: me.y, f: () => drawKeeper(t) });
     if (window.ZooStory) window.ZooStory.things(things, g, view, t);
     if (window.ZooDays && !shot && !away) ZooDays.things(things, g, view, t); // days
+    if (window.ZooInventorUI && !shot && !away) ZooInventorUI.things(things, g, view, t);
     if (window.ZooFirst && !shot && !away) ZooFirst.things(things, g, view, t); // first day: the basket
     things.sort((x, y) => x.y - y.y).forEach(x => x.f());
     if (view !== 'house') PP.weather(g, view, t);
@@ -327,6 +331,7 @@
     if (window.ZooStory && window.ZooStory.tap(wx, wy, view)) return;
     if (window.ZooFirst && !away && ZooFirst.tap(wx, wy, view)) return; // first day
     if (window.ZooWorldLife && ZooWorldLife.first(wx, wy, view)) return; // world: a small find
+    if (window.ZooInventorUI && !away && ZooInventorUI.tap(wx, wy, view)) return; // he waits by the path
     // an animal?
     let hit = null, hd = 1e9;
     for (const a of S.animals){ const p = pets.get(a.id); if (!p || p.where !== view) continue; const d = Math.hypot(wx - p.x, wy - (p.y - 10)); if (d < 14 && d < hd){ hd = d; hit = a; } }
@@ -403,7 +408,7 @@
     const others = S.animals.filter(x => x.id !== a.id && x.stage === 2);
     const hasNest = S.decor.placed.some(p => p.item === 'nest');
     sheet(`<div class="head"><h2>Who should ${esc(a.name || 'they')} pair with?</h2><button class="x" data-close>&times;</button></div>
-      <p class="muted">${hasNest ? 'Any two grown-ups can pair, even different kinds. Their egg hatches in the love nest a few hours later, and the baby takes after both.' : 'You need a love nest in the house first. The shop has one.'}</p>
+      <p class="muted">${hasNest ? 'Any two grown-ups can pair, even different kinds. Their egg hatches in the love nest a few hours later, and the baby takes after both.' : 'You need a love nest in the house first. You can borrow one at the exchange.'}</p>
       <div class="list">${others.length ? others.map(o => `<button class="row" data-p="${o.id}"><span data-pic="${o.id}"></span><span class="t"><b>${esc(o.name || Z.kindName(o))}</b><span>${esc(Z.kindName(o))}</span></span></button>`).join('') : '<p class="muted">No other grown-ups yet.</p>'}</div>`, 'pair');
     document.querySelectorAll('[data-pic]').forEach(s => { const o = S.animals.find(x => x.id === +s.dataset.pic); s.replaceWith(pic(o.genes, o.stage, 52)); });
     document.querySelectorAll('[data-p]').forEach(b => b.onclick = async () => { const r = await act({ type: 'pair', a: a.id, b: +b.dataset.p }); if (r){ M.sfx('love'); closePanel(); } });
@@ -451,13 +456,14 @@
       const owned = id => (S.decor.owned[id] || 0);
       const items = tab === 'decor' ? Z.DECOR.filter(d => d.price > 0 || !d.free && !d.keep && !owned(d.id)) : tab === 'wall' ? Z.WALLS : Z.FLOORS;
       const has = it => tab === 'wall' ? it.tint && !it.price || S.decor.walls.includes(it.id) : tab === 'floor' ? it.tint && !it.price || S.decor.floors.includes(it.id) : false;
-      sheet(`<div class="head"><h2>The shop</h2><span class="hearts"><span class="heart">&#10084;</span> ${S.hearts}</span><button class="x" data-close>&times;</button></div>
+      sheet(`<div class="head"><h2>The exchange</h2><span class="hearts"><span class="heart">&#10084;</span> ${S.hearts}</span><button class="x" data-close>&times;</button></div><span id="shTop"></span>
         <div class="tabs"><button data-tab="decor" class="${tab === 'decor' ? 'on' : ''}">Things</button><button data-tab="wall" class="${tab === 'wall' ? 'on' : ''}">Wallpaper</button><button data-tab="floor" class="${tab === 'floor' ? 'on' : ''}">Floors</button></div>
-        <div class="grid">${items.map(it => `<div class="card"><span data-d="${it.id}"></span><b>${esc(it.name)}</b>${tab === 'decor' && owned(it.id) ? `<span class="muted">You have ${owned(it.id)}</span>` : ''}${has(it) ? '<span class="mood">Yours</span>' : `<button class="btn ${S.hearts >= it.price ? 'primary' : ''}" data-buy="${it.id}" ${S.hearts >= it.price ? '' : 'disabled'}>&#10084; ${it.price}</button>`}</div>`).join('')}</div>
-        <p class="muted">Earn hearts by caring for the animals, opening the daily gift and finishing chapters. Clothes, bows and baking things are in the cupboard.</p>`, 'shop');
+        <div class="grid">${items.map(it => `<div class="card"><span data-d="${it.id}"></span><b>${esc(it.name)}</b>${tab === 'decor' && owned(it.id) ? `<span class="muted">You have ${owned(it.id)}</span>` : ''}${has(it) ? '<span class="mood">Yours</span>' : `<button class="btn ${S.hearts >= it.price ? 'primary' : ''}" data-buy="${it.id}" ${S.hearts >= it.price ? '' : 'disabled'}>&#10084; ${it.price}</button>`}${tab === 'decor' ? `<i data-lend="${it.id}"></i>` : ''}</div>`).join('')}</div>
+        <p class="muted">Hearts are how the zoo says thank you, and here they find the things they like. Whatever you only need for a while, you can borrow. Clothes and bows are in the cupboard.</p>`, 'shop');
       document.querySelectorAll('[data-d]').forEach(s => { const id = s.dataset.d; s.replaceWith(tab === 'decor' ? ZooBuildArt.icon(id, 84) : ZooBuildArt.swatch(tab, { p: id, c: items.find(it => it.id === id).tint }, 72)); }); // house
       document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => PANELS.shop(false, b.dataset.tab));
-      document.querySelectorAll('[data-buy]').forEach(b => b.onclick = async () => { if (await act({ type: 'buy', item: b.dataset.buy }, true)){ M.sfx('coin'); toast(tab === 'decor' ? 'Bought! Go inside and tap Decorate to put it out.' : 'Bought! Choose it while decorating.'); } });
+      document.querySelectorAll('[data-buy]').forEach(b => b.onclick = async () => { if (await act({ type: 'buy', item: b.dataset.buy }, true)){ M.sfx('coin'); toast(tab === 'decor' ? 'Bsaha! Go inside and tap Decorate to put it out.' : 'Bsaha! Choose it while decorating.'); } });
+      const anew = () => PANELS.shop(true, tab); $('#shTop').replaceWith(ZooShareUI.strip(anew)); document.querySelectorAll('[data-lend]').forEach(e => { const b = ZooShareUI.lend('decor', e.dataset.lend, anew); if (b) e.replaceWith(b); else e.remove(); }); // share
     },
     story(){
       const st = Z.storyView(S);
@@ -517,7 +523,7 @@
   async function boot(){
     resize(); addEventListener('resize', resize);
     let j;
-    try { j = await api('/api/zoo/state'); } catch (e) { $('#loading').innerHTML = '<p>' + esc(e.message) + '</p>'; return; }
+    try { j = await api('/api/zoo/state'); } catch (e) { $('#loading').innerHTML = '<p>' + esc(e.message) + '</p><button class="btn" type="button">Try again</button>'; $('#loading button').onclick = () => location.reload(); return; } // phone: opened from the home screen there is no other way to load it again
     skew = j.now - Date.now();
     take(j);
     $('#loading').hidden = true;
@@ -548,11 +554,13 @@
   // hall: the mess hall. send: an answer without the cutscenes, which wait until she leaves
   if (window.ZooHall) ZooHall.init({ state: () => S, away: () => !!away, busy: () => busy, view: () => view, now: () => serverNow(), close: closePanel, toast, walkTo, resume: () => placeTune(), events: () => events().catch(() => {}),
     send: async a => { if (busy || away) return null; busy = true; try { const j = await api('/api/zoo/act', a); take(j); if (!j.ok){ toast(j.error); return null; } return j; } catch (e) { toast(e.message); return null; } finally { busy = false; } } });
+  if (window.ZooTrains) ZooTrains.init({ state: () => S, away: () => !!away, busy: () => busy, view: () => view, keeper: () => keeper, close: closePanel, toast, walkTo, resume: () => placeTune(), events: () => events().catch(() => {}),
+    send: async a => { if (busy || away) return null; busy = true; try { const j = await api('/api/zoo/act', a); take(j); if (!j.ok){ toast(j.error); return null; } return j; } catch (e) { toast(e.message); return null; } finally { busy = false; } } }); // trains
   if (window.ZooPuzzles) ZooPuzzles.init({ state: () => S, act, busy: () => busy, now: () => serverNow(), close: closePanel, toast, resume: () => placeTune() }); // puzzles
   if (window.ZooStory) window.ZooStory.attach({ state: () => S, keeper: () => keeper, view: () => view, act, toast, sheet: (h, n) => sheet(h, n), closePanel, scene, placeTune, pic, walkTo, go, deco: () => { go('house'); startDeco(); }, pet: id => showPet(id), PANELS });
   // gifts, visits and photos (zoo/gifts.js, visit.js, photo.js)
   const tools = { state: () => S, away: () => !!away, view: () => view, me, pets, api, take, events, sheet, close: closePanel, toast, esc, pic, still, lookAt, go, now: () => serverNow(),
-    walk: (x, y, f) => walkTo(x, y, f), quiet: () => !busy && !Sc.active() && !(window.ZooDays && ZooDays.active()) && !(window.ZooHall && ZooHall.active()) && !(window.ZooDocUI && ZooDocUI.active()) && !(window.ZooMindUI && ZooMindUI.active()) && !(MK && (ZooMonkStage.active() || MK.busy())) && !(window.ZooMini && ZooMini.active()) && !(window.ZooPuzzles && ZooPuzzles.active()), moods: MOODS, map: () => PANELS.map(), leave: () => PP.placeBtn() || go(view === 'house' ? 'yard' : 'house') };
+    walk: (x, y, f) => walkTo(x, y, f), quiet: () => !busy && !Sc.active() && !(window.ZooTrains && ZooTrains.active()) && !(window.ZooDays && ZooDays.active()) && !(window.ZooInventorUI && ZooInventorUI.active && ZooInventorUI.active()) && !(window.ZooHall && ZooHall.active()) && !(window.ZooDocUI && ZooDocUI.active()) && !(window.ZooMindUI && ZooMindUI.active()) && !(MK && (ZooMonkStage.active() || MK.busy())) && !(window.ZooMini && ZooMini.active()) && !(window.ZooPuzzles && ZooPuzzles.active()), moods: MOODS, map: () => PANELS.map(), leave: () => PP.placeBtn() || go(view === 'house' ? 'yard' : 'house') };
   for (const x of [window.ZooGifts, window.ZooVisit, window.ZooPhoto]) if (x) x.init(tools);
   // first day: being shown round, and how to play (zoo/first.js, first-how.js)
   if (window.ZooHow) ZooHow.init({ state: () => S, act, busy: () => busy });
@@ -564,7 +572,9 @@
   if (window.ZooMindUI) ZooMindUI.attach({ state: () => S, act, busy: () => busy, away: () => !!away, close: closePanel, toast, placeTune, PANELS }); // mind: before the office, so that Escape reaches the room on top first
   if (window.ZooFeel) ZooFeel.attach({ state: () => S, away: () => !!away, now: () => serverNow(), dark: v => v === 'meadow' || PP.outdoor(v) ? PP.sky().dark || 0 : 0, sheet: (h, n) => sheet(h, n), pet: id => showPet(id), sfx: k => M.sfx(k) }); // feelings
   if (window.ZooDocUI) ZooDocUI.attach({ state: () => S, api, take, away: () => !!away, now: () => serverNow(), close: closePanel, toast, placeTune, PANELS, keeper: () => keeper }); // doctor (zoo/doc-ui.js)
+  if (window.ZooShareUI) ZooShareUI.attach({ state: () => S, act, now: () => serverNow(), toast, sheet: (h, n) => sheet(h, n), PANELS }); // share (zoo/share-ui.js)
   if (window.ZooDays) ZooDays.attach({ state: () => S, act, busy: () => busy, away: () => !!away, now: () => serverNow(), view: () => view, open: () => open, deco: () => deco, me, pets, go, walkTo, close: closePanel, toast, sheet: (h, n) => sheet(h, n), esc, pic, PANELS, pet: id => showPet(id), keeper: () => keeper, placeTune, decorate: () => { if (view !== 'house') go('house'); startDeco(); }, find(a){ if (a.where !== view) go(a.where); const q = pets.get(a.id); if (q){ q.wait = 3; walkTo(q.x - 12, q.y); } } }); // days (zoo/days-ui.js)
+  if (window.ZooInventorUI && ZooInventorUI.attach) ZooInventorUI.attach({ state: () => S, act, busy: () => busy, away: () => !!away, now: () => serverNow(), view: () => view, open: () => open, deco: () => deco, me, pets, go, walkTo, close: closePanel, toast, sheet: (h, n) => sheet(h, n), esc, pic, PANELS, pet: id => showPet(id), scene }); // the inventor (zoo/inventor-ui.js)
   if (MK) MK.attach({ state: () => S, act, busy: () => busy, away: () => !!away, view: () => view, open: () => open, deco: () => deco, now: () => serverNow(), cam: () => ({ x: cam.x, y: cam.y, w: world.width / cam.s, h: world.height / cam.s }), me, pets, walkable, randomSpot, outdoor: v => v !== 'house' && PP.outdoor(v), sheet: (h, n) => sheet(h, n), close: closePanel, toast, scene, placeTune, PANELS, pet: id => showPet(id), keeper: () => keeper, sfx: k => M.sfx(k) });
   boot();
 })();

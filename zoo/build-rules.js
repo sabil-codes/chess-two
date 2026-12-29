@@ -35,11 +35,13 @@
     { id: 'gingham', name: 'Gingham', price: 0, tint: 'peach' }, { id: 'hearts', name: 'Little hearts', price: 0, tint: 'pink' }, { id: 'brick', name: 'Painted brick', price: 0, tint: 'white' }, { id: 'clouds', name: 'Clouds', price: 0, tint: 'sky' },
     { id: 'daisy', name: 'Daisies', price: 10, tint: 'mint' }, { id: 'leaves', name: 'Leafy vines', price: 10, tint: 'cream' }, { id: 'stars', name: 'Night sky', price: 15, tint: 'navy' }, { id: 'paws', name: 'Paw prints', price: 10, tint: 'lilac' },
     { id: 'waves', name: 'Waves', price: 10, tint: 'aqua' }, { id: 'rainbows', name: 'Rainbows', price: 20, tint: 'white' }, { id: 'strawberry', name: 'Strawberries', price: 15, tint: 'rose' }, { id: 'mountains', name: 'Far hills', price: 20, tint: 'sage' },
+    { id: 'zellij', name: 'Tiles and lime wash', price: 0, tint: 'blue' }, { id: 'frieze', name: 'Painted Kabyle band', price: 0, tint: 'red' },
   ];
   const FLOORS = [
     { id: 'boards', name: 'Painted boards', price: 0, tint: 'honey' }, { id: 'tiles', name: 'Tiles', price: 0, tint: 'white' }, { id: 'chess', name: 'Checkered', price: 0, tint: 'rose' }, { id: 'carpet', name: 'Soft carpet', price: 0, tint: 'lilac' },
     { id: 'herring', name: 'Herringbone', price: 0, tint: 'oak' }, { id: 'hexagon', name: 'Honeycomb tiles', price: 10, tint: 'butter' }, { id: 'pebble', name: 'Pebbles', price: 10, tint: 'stone' }, { id: 'meadow', name: 'Grass with daisies', price: 15, tint: 'leaf' },
     { id: 'cloudy', name: 'Cloud carpet', price: 15, tint: 'sky' }, { id: 'parquet', name: 'Star parquet', price: 20, tint: 'walnut' },
+    { id: 'carreaux', name: 'Patterned tiles', price: 0, tint: 'blue' },
   ];
 
   // ---------- furniture ----------
@@ -88,9 +90,14 @@
     // windows and pictures
     { id: 'bigwindow', name: 'Wide window', price: 25, w: 3, h: 2, set: 'walls', tint: 'white', wall: 1 }, { id: 'archwindow', name: 'Arched window', price: 25, w: 2, h: 2, set: 'walls', tint: 'oak', wall: 1 }, { id: 'porthole', name: 'Round window', price: 15, w: 1, h: 1, set: 'walls', tint: 'honey', wall: 1 },
     { id: 'widepicture', name: 'Wide picture', price: 10, w: 2, h: 1, set: 'walls', tint: 'white', wall: 1, pic: 1 }, { id: 'grandpicture', name: 'Grand picture', price: 20, w: 2, h: 2, set: 'walls', tint: 'honey', wall: 1, pic: 1 }, { id: 'cuckoo', name: 'Cuckoo clock', price: 25, w: 1, h: 1, set: 'walls', tint: 'walnut', wall: 1 },
+    // dar: a house in Algeria (drawn in zoo/alg-house.js)
+    { id: 'meida', name: 'Meida, the low table', price: 15, w: 2, h: 2, set: 'dar', tint: 'oak', top: 6 }, { id: 'teaset', name: 'Mint tea for everyone', price: 5, w: 1, h: 1, set: 'dar', tint: 'honey', small: 1, cozy: 1 }, { id: 'brasstray', name: 'Brass tray table', price: 10, w: 1, h: 1, set: 'dar', tint: 'honey', top: 8 },
+    { id: 'seddari', name: 'Seddari, the long sofa', price: 40, w: 3, h: 1, set: 'dar', tint: 'red', cozy: 1 }, { id: 'kilim', name: 'Woven rug', price: 25, w: 3, h: 2, set: 'dar', tint: 'coral', flat: 1, cozy: 1 }, { id: 'clayjar', name: 'Painted clay jar', price: 10, w: 1, h: 1, set: 'dar', tint: 'cream' },
+    { id: 'brasslamp', name: 'Brass lantern', price: 15, w: 1, h: 1, set: 'dar', tint: 'butter', wall: 1, cozy: 1, lamp: 44 }, { id: 'couscoussier', name: 'Couscous steamer', price: 10, w: 1, h: 1, set: 'dar', tint: 'slate', small: 1 }, { id: 'loom', name: 'Weaving loom', price: 35, w: 2, h: 1, set: 'dar', tint: 'coral' },
+    { id: 'mandole', name: 'Mandole on its hook', price: 25, w: 1, h: 2, set: 'dar', tint: 'honey', wall: 1 }, { id: 'tilepanel', name: 'Tile picture', price: 15, w: 2, h: 2, set: 'dar', tint: 'blue', wall: 1 }, { id: 'jasmine', name: 'Pot of jasmine', price: 10, w: 1, h: 1, set: 'dar', tint: 'coral' },
   ];
   // the shelves of the tray, in order. The first things (zoo/sim.js) stand on these too
-  const SETS = [['mine', 'Yours'], ['basics', 'Free'], ['bedroom', 'Bedroom'], ['sitting', 'Sitting room'], ['kitchen', 'Kitchen'], ['bathroom', 'Bathroom'], ['play', 'Play'], ['plants', 'Plants'], ['rugs', 'Rugs'], ['lights', 'Lights'], ['walls', 'On the wall'], ['starry', 'Starry']].map(([id, name]) => ({ id, name }));
+  const SETS = [['mine', 'Yours'], ['basics', 'Free'], ['dar', 'Dar'], ['bedroom', 'Bedroom'], ['sitting', 'Sitting room'], ['kitchen', 'Kitchen'], ['bathroom', 'Bathroom'], ['play', 'Play'], ['plants', 'Plants'], ['rugs', 'Rugs'], ['lights', 'Lights'], ['walls', 'On the wall'], ['starry', 'Starry']].map(([id, name]) => ({ id, name }));
   // what the first things of the house can do now: painted, turned, stood on, lain on. Nothing they had changes
   const FIRST = {
     bed: { set: 'bedroom', tint: 'violet' }, basket: { set: 'bedroom', tint: 'rose' }, rug: { set: 'rugs', tint: 'coral', flat: 1 }, heartrug: { set: 'rugs', tint: 'pink', flat: 1 }, blanket: { set: 'rugs', tint: 'blue', flat: 1 }, beanbag: { set: 'sitting', tint: 'pink' }, sofa: { set: 'sitting', tint: 'blue' },
@@ -98,22 +105,22 @@
     tank: { set: 'sitting', tint: 'walnut' }, shelf: { set: 'sitting', tint: 'walnut', top: 15 }, fireplace: { set: 'sitting', tint: 'stone', lamp: 62 }, fort: { set: 'play', tint: 'peach' }, nest: { set: 'bedroom', tint: 'rose' }, window: { set: 'walls', tint: 'rose' }, lights: { set: 'lights', lamp: 44 }, frame: { set: 'walls', tint: 'oak', pic: 1 }, clock: { set: 'walls', tint: 'oak' }, garland: { set: 'plants', tint: 'leaf' }, kitchen: { set: 'kitchen', tint: 'mint' }, vetdesk: { set: 'kitchen', tint: 'white' },
   };
   // what a frame can show without a photo or a portrait
-  const ART = [['hearts', 'Hearts'], ['sea', 'The sea'], ['hills', 'Hills'], ['moon', 'Moonlight'], ['bloom', 'A flower'], ['pear', 'A pear'], ['rainbow', 'A rainbow'], ['paw', 'A paw'], ['boat', 'A boat'], ['house', 'Home']].map(([id, name]) => ({ id, name }));
+  const ART = [['hearts', 'Hearts'], ['sea', 'The sea'], ['hills', 'Hills'], ['moon', 'Moonlight'], ['bloom', 'A flower'], ['pear', 'A pear'], ['rainbow', 'A rainbow'], ['paw', 'A paw'], ['boat', 'A boat'], ['house', 'Home'], ['casbah', 'The white city'], ['sahara', 'The Sahara'], ['bridge', 'The high bridge']].map(([id, name]) => ({ id, name }));
 
   // ---------- the outside ----------
   // choices for each part, and the colours that go with it. The first of each is the house as it always was
   const OUT = {
     floors: { name: 'Size', of: [['one', 'Cottage'], ['two', 'Two floors']] },
-    roof: { name: 'Roof', color: 'roofc', of: [['gable', 'Tiles'], ['thatch', 'Thatch'], ['round', 'Rounded'], ['steep', 'Pointed'], ['scallop', 'Fish scales'], ['garden', 'Roof garden']] },
-    wall: { name: 'Walls', color: 'wallc', of: [['plaster', 'Plaster'], ['boards', 'Boards'], ['brick', 'Brick'], ['logs', 'Logs'], ['stone', 'Stone'], ['timber', 'Timber frame']] },
-    door: { name: 'Door', color: 'doorc', of: [['panel', 'Panels'], ['arch', 'Arched'], ['heart', 'Heart window'], ['round', 'Round'], ['stable', 'Stable door']] },
-    win: { name: 'Windows', color: 'winc', of: [['cross', 'Crossed'], ['arch', 'Arched'], ['round', 'Round'], ['shutters', 'Shutters']] },
+    roof: { name: 'Roof', color: 'roofc', of: [['gable', 'Tiles'], ['thatch', 'Thatch'], ['round', 'Rounded'], ['steep', 'Pointed'], ['scallop', 'Fish scales'], ['garden', 'Roof garden'], ['terrace', 'Roof terrace']] },
+    wall: { name: 'Walls', color: 'wallc', of: [['plaster', 'Plaster'], ['boards', 'Boards'], ['brick', 'Brick'], ['logs', 'Logs'], ['stone', 'Stone'], ['timber', 'Timber frame'], ['tiled', 'Lime and tiles']] },
+    door: { name: 'Door', color: 'doorc', of: [['panel', 'Panels'], ['arch', 'Arched'], ['heart', 'Heart window'], ['round', 'Round'], ['stable', 'Stable door'], ['studded', 'Studded arch']] },
+    win: { name: 'Windows', color: 'winc', of: [['cross', 'Crossed'], ['arch', 'Arched'], ['round', 'Round'], ['shutters', 'Shutters'], ['lattice', 'Lattice']] },
     box: { name: 'Window boxes', color: 'boxc', of: [['flowers', 'Flowers'], ['none', 'None'], ['herbs', 'Greens'], ['hearts', 'Hearts']] },
     porch: { name: 'Porch', color: 'porchc', of: [['none', 'None'], ['awning', 'Awning'], ['posts', 'Little roof'], ['roses', 'Rose arch'], ['steps', 'Steps and pots']] },
     chimney: { name: 'Chimney', color: 'chimneyc', of: [['brick', 'Brick'], ['none', 'None'], ['stone', 'Stone'], ['hearts', 'Heart smoke']] },
     path: { name: 'Path', color: 'pathc', of: [['sand', 'Sand'], ['stones', 'Stepping stones'], ['bricks', 'Bricks'], ['petals', 'Petals'], ['boards', 'Boards']] },
     sign: { name: 'Name sign', color: 'signc', of: [['none', 'None'], ['board', 'Board'], ['heart', 'Heart'], ['ribbon', 'Ribbon']] },
-    extra: { name: 'Extras', of: [['none', 'None'], ['lights', 'Fairy lights'], ['bunting', 'Bunting'], ['vane', 'Weather cat'], ['ivy', 'Ivy'], ['balloons', 'Balloons']] },
+    extra: { name: 'Extras', of: [['none', 'None'], ['lights', 'Fairy lights'], ['bunting', 'Bunting'], ['vane', 'Weather cat'], ['ivy', 'Ivy'], ['balloons', 'Balloons'], ['laundry', 'Washing line']] },
   };
   const OUT_COLORS = { roofc: 'red', wallc: 'cream', doorc: 'oak', winc: 'walnut', boxc: 'walnut', porchc: 'rose', chimneyc: 'walnut', pathc: 'honey', signc: 'white' };
   const usualOut = () => Object.assign(Object.fromEntries(Object.keys(OUT).map(k => [k, OUT[k].of[0][0]])), OUT_COLORS, { text: '' });
@@ -281,7 +288,7 @@
         const d = has(BY, a.item) ? BY[a.item] : null, r = room(a.r, 1), f = turn(a.f); if (!d) return fail('There is no such thing.'); if (!r) return fail('There is no such room.');
         if (f === null || a.c !== undefined && !(has(BY_COLOR, a.c) && d.tint)) return fail('That did not make sense.');
         if (!isInt(a.x, 0, r.w - 1) || !isInt(a.y, 0, r.h - 1)) return fail('That spot is outside the room.');
-        const buy = spare(s, d.id) <= 0; if (buy && !d.free) return fail('You need to buy another one first.');
+        const buy = spare(s, d.id) <= 0; if (buy && !d.free) return fail('You need to get another one first.');
         if (s.decor.placed.length >= k.MAX || buy && Object.values(s.decor.owned).reduce((x, y) => x + y, 0) >= k.MAX) return fail('The house is full to the roof! Put something away first.');
         const why = B.whyNot(s, d, a.x, a.y, -1, r.id, f); if (why) return fail(why);
         if (buy) s.decor.owned[d.id] = (s.decor.owned[d.id] || 0) + 1;
@@ -296,7 +303,7 @@
       }
       case 'stow': { const p = thing(); if (!p) return fail('That is not in the room.'); s.decor.placed = s.decor.placed.filter(q => q !== p); return okay(); }
       case 'wall': case 'floor': { // room 1 in a paper with its own colours
-        const list = a.type === 'wall' ? k.WALLS : k.FLOORS, it = list.find(x => x.id === a.id); if (!it || it.tint || !s.decor[a.type + 's'].includes(a.id)) return fail(a.type === 'wall' ? 'Buy that wallpaper first.' : 'Buy that floor first.');
+        const list = a.type === 'wall' ? k.WALLS : k.FLOORS, it = list.find(x => x.id === a.id); if (!it || it.tint || !s.decor[a.type + 's'].includes(a.id)) return fail(a.type === 'wall' ? 'Get that wallpaper first.' : 'Get that floor first.');
         s.decor[a.type] = a.id; delete roomOf(h, 1)[a.type]; return okay();
       }
       case 'home-look': { // turned, painted, a light put on or out
@@ -322,7 +329,7 @@
       case 'home-paint': {
         const r = room(a.r, 1), part = a.part; if (!r) return fail('There is no such room.'); if (part !== 'wall' && part !== 'floor') return fail('That did not make sense.');
         const list = part === 'wall' ? k.WALLS : k.FLOORS, it = list.find(x => x.id === a.p); if (!it) return fail('There is no such ' + (part === 'wall' ? 'wallpaper.' : 'floor.'));
-        if (!owns(s, part, a.p, list)) return fail(part === 'wall' ? 'Buy that wallpaper first.' : 'Buy that floor first.');
+        if (!owns(s, part, a.p, list)) return fail(part === 'wall' ? 'Get that wallpaper first.' : 'Get that floor first.');
         if (it.tint ? a.c !== undefined && !has(BY_COLOR, a.c) : a.c !== undefined) return fail('That one has its own colours.');
         r[part] = it.tint ? { p: it.id, c: a.c || it.tint } : { p: it.id }; return okay();
       }

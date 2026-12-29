@@ -110,7 +110,7 @@ test('every face the story asks for is one that an animal can make', () => {
   const film = fs.readFileSync(path.join(DIR, 'monkey-films.js'), 'utf8'), said = [...film.matchAll(/, (?:0|true), '((?:\w+:\w+ ?)+)'\)/g)].flatMap(m => m[1].split(' ')); assert.ok(said.length > 160, 'most lines have a feeling'); for (const x of said){ const [who, mood] = x.split(':'); assert.ok(faces.has(mood), x); assert.ok(['hero', 'small', 'dealer', 'gus', 'duchess', 'fingers', 'nana', 'tiny', 'slowe'].includes(who), x); }
 });
 
-// ---------- nobody gets stuck (Yasseen, Dec 28) ----------
+// ---------- nobody gets stuck (the owner, Dec 28) ----------
 // what a player still has to do now, in the order the panel shows it; how: 'bad' (no stars, ever), 'skip' (every game passed), 1 to 3 stars
 function walk(s, p, how, way = 'slowe'){
   const n = { rounds: 0, skips: 0 }, seen = [], look = () => seen.push(...p.seen()), game = g => { if (how === 'skip'){ assert.ok(T.passable(s, g), g + ' can be passed'); p.ok({ do: 'pass', game: g }); n.skips++; } else { p.round(g, how === 'bad' ? 0 : how); n.rounds++; } look(); };

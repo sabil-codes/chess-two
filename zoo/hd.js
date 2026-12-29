@@ -208,6 +208,17 @@
     else { const f = R.footTone || t, a = R.st === 1 ? 1.25 : 1; H.ball(g, x1 + w * 0.2, y1 - 0.4, w * 0.76 * a, w * 0.46, f); for (const k of [0.25, 0.62]) line(g, f.line, 0.65, z => { z.moveTo(x1 + w * k * a, y1 + w * 0.02); z.lineTo(x1 + w * (k + 0.05) * a, y1 + w * 0.26); }); }
   }
 
+  // a leg somebody built (zoo/inventor.js): genes.leg is 'three' for one who was born with three, or the paint of the made one it wears. It
+  // is the right one in front: a soft cup, two thin rods, a round joint with a bolt, a painted shin and a rubber foot. pts: shoulder, elbow, ground
+  const PAINT = D.PAINT = { brass: [41, 78, 56], sea: [184, 58, 48], poppy: [356, 78, 60] }, METAL = [214, 18, 64], RUBBER = [262, 16, 34], made = leg => !!leg && Object.prototype.hasOwnProperty.call(PAINT, leg);
+  function madeLeg(g, leg, pts, w, step = 1){
+    { const [a, b, c] = pts, long = Math.hypot(b[0] - a[0], b[1] - a[1]) + Math.hypot(c[0] - b[0], c[1] - b[1]); w *= Math.max(0.74, Math.min(1, long / (w * 3))); } // a baby's is short, so everything on it is smaller
+    const c = H.tone(PAINT[leg]), m = H.tone(METAL), r = H.tone(RUBBER), [[x0, y0], [x1, y1], [x2, y2]] = pts, l = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / l, ny = (x2 - x1) / l;
+    H.tube(g, [[x0, y0], [mix(x0, x1, 0.5), mix(y0, y1, 0.5)], [x1, y1]], w * 0.62, m); H.tube(g, [[x1, y1], [mix(x1, x2, 0.5), mix(y1, y2, 0.5)], [x2, y2 - w * 0.3]], w * 0.86, c);
+    line(g, c.hi, w * 0.16, q => { q.moveTo(mix(x1, x2, 0.25) + nx * w * 0.16, mix(y1, y2, 0.25) + ny * w * 0.16); q.lineTo(mix(x1, x2, 0.7) + nx * w * 0.16, mix(y1, y2, 0.7) + ny * w * 0.16); });
+    H.ball(g, x0, y0, w * 0.78, w * 0.62, c); H.ball(g, x1, y1, w * 0.52, w * 0.52, m); H.ball(g, x1, y1, w * 0.18, w * 0.18, r, { line: false }); H.ball(g, x2 + w * 0.14 * step, y2, w * 0.78, w * 0.44, r);
+  }
+
   // speed: most new pictures differ from an older one only in the face (a blink, a passing mood). What lies under the face is
   // kept for the last few hundred, by everything that shapes it; a mood that also moves the arms, ears, tail or head has its own.
   const faceless = new Map(); let faceRoom = 0; const FACES = 10e6; // bytes
@@ -217,7 +228,7 @@
   // ---------- the animal, in three layers from back to front ----------
   function paint(g, genes, st, o){
     muddy = !!o.mud; const C = H.palette(genes, o.wilt), R = rigOf(genes, st, o.pose), { h, b, plan } = R, layer = o.layer || 'all', G = D.GROUND, mood = o.wilt ? 'sick' : o.mood || 'happy', m = H.MOODS[mood] || H.MOODS.happy, arms0 = o.pose === 'curl' ? '' : m.arms || '';
-    const ph = (o.frame || 0) / 8 * TAU, walk = o.pose === 'side', swing = walk ? Math.sin(ph) : 0, bob = walk ? Math.abs(Math.sin(ph)) * (st === 1 ? 1.8 : 1.2) : 0;
+    const ph = (o.frame || 0) / 8 * TAU, walk = o.pose === 'side', swing = walk ? Math.sin(ph) : 0, hop3 = genes.leg === 'three' && walk, bob = hop3 ? Math.max(0, Math.cos(ph + PI)) * [3, 4.4, 4][st] : walk ? Math.abs(Math.sin(ph)) * (st === 1 ? 1.8 : 1.2) : 0; // on three legs it goes in little bounds, over the one in front
     const mark = genes.mark, ex = genes.extra, twin = genes.morph === 'twotone' ? C.fur2 : null;
     R.limb = mark === 'panda' ? C.dark : C.fur; R.footTone = /panda|bandit/.test(mark) ? C.dark : mark === 'mask' && genes.ears !== 'none' ? C.belly : genes.ears === 'none' && genes.snout === 'flatbill' ? C.bill : null; R.striped = mark === 'zebra';
     if (mark === 'wool'){ R.limb = C.belly; }
@@ -277,7 +288,7 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
         case 'clasp': return [L0, [b.x + s * b.rx * 0.95, y0 + 6], [b.x + s * 2.4, y0 + 3.5]];
         case 'up': case 'wave': return [[x0, y0 + 2], [x0 + s * 8, y0 + 3], [b.x + s * (b.rx + 7), y0 - al * 0.5]]; }
         return st === 1 ? [[x0, y0], [b.x + s * (b.rx + 3.5), y0 + al * 0.35], [b.x + s * (b.rx + 3.6), y0 + al * long]] : [[x0, y0], [b.x + s * b.rx * 0.84, y0 + al * 0.72], [b.x + s * b.rx * (ex === 'diggers' ? 0.6 : 0.42), y0 + al * (long > 1 ? 1.06 : 1)]]; };
-      const arms = ex === 'batwings' || holds ? [] : [-1, 1], same = L === C.fur, legs = st === 1 ? [-1, 1].map(s => H.limb([[b.x + s * b.rx * 0.46, b.y + b.ry * 0.5], [b.x + s * fx * 1.05, b.y + b.ry + 5], [b.x + s * fx * 0.92, fy - 2]], R.legW * 1.2, R.legW)) : [];
+      const built = genes.leg && !holds, arms = ex === 'batwings' || holds ? [] : built ? [1] : [-1, 1], same = L === C.fur, legs = st === 1 ? [-1, 1].map(s => H.limb([[b.x + s * b.rx * 0.46, b.y + b.ry * 0.5], [b.x + s * fx * 1.05, b.y + b.ry + 5], [b.x + s * fx * 0.92, fy - 2]], R.legW * 1.2, R.legW)) : [];
       const outer = [...legs, ...arms.filter(outAt).map(s => H.limb(armOf(s), aw * 1.12, aw * 1.04))];
       if (same) H.union(g, [...outer, p], C.fur, at); else { if (outer.length) H.union(g, outer, L, at); H.fill(g, p, C.fur, at); }
       coatOnBody(g, p, b, genes, C, st, false);
@@ -291,18 +302,21 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
         else if (ex === 'claws') for (const q of [-0.26, 0.04, 0.34]) for (const [c, w] of [[C.ivory.line, 1.9], [C.ivory.lit, 1.1]]) line(g, c, w, z => { z.moveTo(px + q * aw, py + aw * 0.3); z.quadraticCurveTo(px + q * aw - s * 0.3, py + aw * 0.62, px + q * aw - s * 1.1, py + aw * 0.76); });
         else if (!pose) for (const q of [-0.2, 0.16]) line(g, L.line, 0.65, z => { z.moveTo(px + q * aw, py + aw * 0.16); z.lineTo(px + q * aw, py + aw * 0.4); });
       }
+      if (built && made(genes.leg)) madeLeg(g, genes.leg, armOf(-1), aw * 0.86, -1);
     }
     function cat(){
       const [fx, fy0, fw, paw] = R.front, [hx, hy, hrx, hry] = R.haunch, L = R.limb, ft = R.footTone || L, rabbit = genes.ears === 'long';
       for (const s of [-1, 1]){ H.ball(g, b.x + s * hx, hy, hrx, hry, L); H.ball(g, b.x + s * (hx + 2.4), 90, hrx * (rabbit ? 0.92 : 0.7), 3.6, ft); }
       const p = bodyPath(b, { cheek: 0.05 }); H.fill(g, p, C.fur, { x: b.x, y: b.y, r: b.ry }); coatOnBody(g, p, b, genes, C, st, false);
       if (ex === 'pouch') pouch(b.x, b.y + b.ry * 0.3, b.rx * 0.5);
-      for (const s of [-1, 1]){ const kn = st === 1 ? s * -1.2 : s * 0.8; H.arm(g, [[b.x + s * fx * 1.05, fy0 - 3], [b.x + s * fx + kn, (fy0 + 90) / 2], [b.x + s * fx * (st === 1 ? 1.25 : 1), 88.5]], fw * 1.15, fw, L, { x: b.x, y: b.y + 14, r: 46 }, 6); if (mark === 'tiger') for (const q of [0.55, 0.72]) line(g, C.dark.base, 1.3, z => { const Y = mix(fy0, 90, q); z.moveTo(b.x + s * (fx + fw * 0.42), Y - 0.6); z.lineTo(b.x + s * (fx - fw * 0.05), Y); }); foot(g, b.x + s * fx * (st === 1 ? 1.3 : 1.05), 90, paw * (st === 1 ? 0.92 : 0.94), 3.7, C, genes, { t: ft }); }
+      for (const side of genes.leg ? [1] : [-1, 1]){ const s = genes.leg === 'three' ? side * 0.3 : side, kn = st === 1 ? s * -1.2 : s * 0.8; H.arm(g, [[b.x + s * fx * 1.05, fy0 - 3], [b.x + s * fx + kn, (fy0 + 90) / 2], [b.x + s * fx * (st === 1 ? 1.25 : 1), 88.5]], fw * 1.15, fw, L, { x: b.x, y: b.y + 14, r: 46 }, 6); if (mark === 'tiger') for (const q of [0.55, 0.72]) line(g, C.dark.base, 1.3, z => { const Y = mix(fy0, 90, q); z.moveTo(b.x + s * (fx + fw * 0.42), Y - 0.6); z.lineTo(b.x + s * (fx - fw * 0.05), Y); }); foot(g, b.x + s * fx * (st === 1 ? 1.3 : 1.05), 90, paw * (st === 1 ? 0.92 : 0.94), 3.7, C, genes, { t: ft }); }
+      if (made(genes.leg)) madeLeg(g, genes.leg, [[b.x - fx * 1.1, fy0 + 4], [b.x - fx - (st === 1 ? 0.6 : 1.4), (fy0 + 94) / 2], [b.x - fx * (st === 1 ? 1.3 : 1.1), 90.6]], fw * 1.02, -1);
       if (!rabbit || st === 2) chest(b.x, h.y + h.ry * 0.95, b.rx * (st === 1 ? 0.62 : 0.72));
     }
     function quad(){
       const L = R.limb, low = plan === 'low', stride = walk ? [3.4, 7, 5.5][st] * (low ? 0.8 : 1) * (R.c === 'heavy' ? 0.7 : 1) : 0, lift = walk ? [2, 4, 3][st] : 0, y0 = b.y + b.ry * (low ? 0.1 : 0.15), splay = low ? 2 : 0, at = { x: b.x + 2, y: b.y + (st === 1 ? 4 : 2), r: Math.max(b.rx * 1.12, st === 1 ? 33 : 0) };
       const legs = [[-0.62, 0, 1], [0.66, PI, 1], [-0.42, PI, 0], [0.42, 0, 0]].map(([u, a, far]) => { const s = Math.sin(ph + a), c2 = Math.cos(ph + a), x0 = b.x + u * b.rx * (far ? 1 : 1.3) + (far ? 3 : 0); return { far, x0, y0, w: R.legW * (far ? 0.94 : 1), x1: x0 + (u < 0 ? -splay : splay) + (walk ? s * stride : st === 1 ? (u < 0 ? -1.6 : 1.4) : 0), y1: 90.4 - (far ? 1.6 : 0) - (walk ? Math.max(0, c2) * lift : 0), bend: walk ? Math.max(0, c2) * (u < 0 ? -1 : 1) * 1.6 : st === 1 ? (u < 0 ? -1.8 : 1.2) : 0 }; });
+      const mine = genes.leg ? legs.pop() : null; if (genes.leg === 'three'){ const q = legs[1]; q.x0 -= b.rx * 0.14; q.x1 -= b.rx * 0.2; }
       const farT = { ...L, hi: L.base, lit: L.dim, base: L.dim, dim: L.shade };
       for (const q of legs) if (q.far){ H.union(g, [legPath(q)], farT, { x: q.x0, y: q.y0, r: 30 }); legEnd(g, q, C, R, true); }
       // the neck, the trunk and the near legs are one shape
@@ -322,6 +336,7 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
       if (ex === 'pouch') pouch(b.x + b.rx * 0.2, b.y + b.ry * 0.5, b.rx * 0.32);
       if (mark === 'panda') for (const q of near){ const P = H.limb([[q.x0, b.y + b.ry * 0.2], [(q.x0 + q.x1) / 2, q.y1 - 8], [q.x1, q.y1 - q.w * 0.42]], q.w * 1.5, q.w); H.union(g, [P], C.dark, at); }
       for (const q of near) legEnd(g, q, C, R, false);
+      if (mine && made(genes.leg)) madeLeg(g, genes.leg, [[mine.x0, b.y + b.ry * 0.62], [(mine.x0 + mine.x1) / 2 + mine.bend + 0.8, mix(b.y + b.ry * 0.62, mine.y1, 0.48)], [mine.x1, mine.y1 - 0.4]], mine.w * 0.92);
       if (ex === 'diggers') for (const q of near) if (q.x0 > b.x) H.ball(g, q.x1 + 1, q.y1 - 1.5, q.w * 0.95, q.w * 0.6, C.pink, { lw: 1 });
       if (np && !wool){ const N = necks[0], U = u => { const v = 1 - u; return [v * v * np[0][0] + 2 * v * u * np[1][0] + u * u * np[2][0], v * v * np[0][1] + 2 * v * u * np[1][1] + u * u * np[2][1]]; }; H.inside(g, N, () => {
         if (mark === 'patches') for (const [u, d, r] of [[0.2, 0.3, 3], [0.34, -0.3, 3], [0.5, 0.24, 2.6], [0.64, -0.26, 2.5], [0.8, 0.2, 2.2]]){ const [X, Y] = U(u); g.fillStyle = C.dark.lit; g.fill(H.oval(X + d * nw, Y, r * [0.95, 0.75, 1][st], r * 0.92 * [0.95, 0.8, 1][st], 0.4)); }
@@ -433,6 +448,7 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
     if (genes.extra === 'quills') H.fill(g, H.blob(b.x - 1, b.y - 2, b.rx * 1.02, b.ry * 1.06, { spikes: [{ a: PI * 0.95, b: PI * 2, n: 15, amp: 0.16, even: 1, lean: -1 }] }), C.dark, { x: b.x, y: b.y - 4, r: b.rx });
     H.ball(g, 27, 89, 8 * k, 4.4, genes.mark === 'panda' ? C.dark : C.fur);
     if (!/none|stub|nub|puff|prop/.test(genes.tail)){ const w = /plume|fluff|bushy|ringed/.test(genes.tail) ? 9 : 4; const t = /plume/.test(genes.tail) ? C.white : /ringed/.test(genes.tail) ? C.dark : C.fur; H.tube(g, [[15, 80], [14, 95], [44, 90]], w, C.fur); H.ball(g, 44, 90, w * 0.62, w * 0.5, t); }
+    if (made(genes.leg)) madeLeg(g, genes.leg, [[31, 84], [40, 87], [49, 91.6]], 5.6 * k); // its foot sticks out from under the tail
     g.restore();
     // the head comes from the usual drawing, laid down
     const q = Object.assign({}, R, { h, b }); g.save(); g.translate(50, 93); g.scale(tall, tall); g.translate(-50, -93); headOnly(g, genes, st, q, o); g.restore();
@@ -444,7 +460,7 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
   const clock = () => root.performance.now();
   const dpr = () => Math.min(3, Math.max(1, root.devicePixelRatio || 1));
   const kept = new Map(), ids = new WeakMap(); let held = 0; const MOST = 22e6; // dots kept: about 88 MB
-  const lookOf = g => { let s = ids.get(g), w = g.wear ? [g.wear.head, g.wear.neck, g.wear.face, g.wear.patch ? 1 : 0].join() : ''; const sig = w + (g.build || ''); if (s && s.sig === sig) return s.id; const id = [g.sp, (g.kind || []).join('+'), g.body, g.ears, g.snout, g.tail, g.mark, g.extra, g.neck || '', g.eyes || '', g.fur, g.belly, g.dark, g.fur2 || '', g.morph || ''].join('|') + '|' + w; ids.set(g, { sig, id }); return id; };
+  const lookOf = g => { let s = ids.get(g), w = g.wear ? [g.wear.head, g.wear.neck, g.wear.face, g.wear.patch ? 1 : 0].join() : ''; if (g.leg) w += '/' + g.leg; const sig = w + (g.build || ''); if (s && s.sig === sig) return s.id; const id = [g.sp, (g.kind || []).join('+'), g.body, g.ears, g.snout, g.tail, g.mark, g.extra, g.neck || '', g.eyes || '', g.fur, g.belly, g.dark, g.fur2 || '', g.morph || ''].join('|') + '|' + w; ids.set(g, { sig, id }); return id; };
   // N dots across, each k by k dots of the screen
   function render(genes, st, N, k, o){
     const g = root.ZooHDPixel(N), R = o.pose === 'curl' ? curl(g, genes, st, o) : paint(g, genes, st, o); let c = g.done();

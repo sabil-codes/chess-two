@@ -47,6 +47,16 @@
     lighttree(g){ shade(g, 5, 45, 22); px(g, '#7a5236', 14, 38, 4, 8); for (const [y, w] of [[6, 6], [14, 10], [23, 13], [32, 15]]) for (let r = 0; r < 10; r++){ const k = Math.round(2 + (w - 2) * r / 9); px(g, r > 7 ? '#256a4a' : '#2f8a5a', 16 - k, y + r - 2, k * 2, 1); px(g, '#4bab74', 16 - k + 1, y + r - 2, Math.max(1, k - 3), 1); } px(g, '#ffd166', 15, 0, 2, 5); px(g, '#ffd166', 13, 1, 6, 2); },
     swings(g){ shade(g, 2, 29, 28); for (const x of [1, 28]){ px(g, '#d1637c', x, 2, 3, 28); px(g, '#ff8fa3', x, 2, 2, 28); } px(g, '#d1637c', 1, 1, 30, 3); px(g, '#ff8fa3', 1, 1, 30, 2); },
     pondlet(g){ oval(g, 24, 17, 23, 13, '#8f897d'); oval(g, 24, 15, 23, 14, '#b5ad9e'); for (let k = 0; k < 18; k++){ const a = k / 18 * 6.283; px(g, k % 2 ? '#cfc8bb' : '#e0dacd', Math.round(24 + Math.cos(a) * 21) - 2, Math.round(15 + Math.sin(a) * 12.5) - 1, 4, 3); } oval(g, 24, 15, 19, 11, '#5bb6e6'); oval(g, 23, 13, 14, 7, '#6cc3ec'); oval(g, 33, 19, 3, 2, '#45a85a'); oval(g, 15, 20, 3, 1, '#45a85a'); flower(g, 33, 18, '#ffd6e0'); },
+    // what the inventor gives (their real pictures are in inventor-things.js)
+    sunjar(g){ shade(g, 3, 29, 10); px(g, '#8a5a40', 7, 17, 2, 13); px(g, '#c08a5c', 3, 15, 10, 2); px(g, '#7d6a86', 3, 3, 10, 12); px(g, '#ffe9a0', 4, 4, 8, 4); px(g, '#ffc45a', 4, 8, 8, 3); px(g, '#c96f4a', 4, 11, 8, 3); px(g, '#fff6cc', 7, 7, 3, 3); px(g, '#e9b949', 4, 1, 8, 2); },
+    teapourer(g){ shade(g, 2, 45, 28); px(g, '#c4905f', 4, 37, 2, 9); px(g, '#c4905f', 26, 37, 2, 9); px(g, '#5fa3a0', 2, 33, 28, 3); px(g, '#aab6c8', 21, 5, 2, 28); px(g, '#aab6c8', 13, 5, 9, 2); px(g, '#e9b949', 7, 3, 7, 7); px(g, '#7d4f22', 4, 4, 3, 1); px(g, '#d99b4a', 7, 30, 3, 3); px(g, '#d99b4a', 12, 30, 3, 3); },
+    scratcher(g){ shade(g, 2, 29, 12); px(g, '#c4905f', 2, 27, 12, 3); px(g, '#e8cfa0', 6, 5, 4, 22); for (let y = 7; y < 27; y += 3) px(g, '#b98f58', 6, y, 4, 1); px(g, '#e9b949', 5, 2, 6, 3); px(g, '#aab6c8', 2, 10, 4, 1); px(g, '#e2574c', 1, 11, 3, 2); px(g, '#aab6c8', 10, 16, 4, 1); px(g, '#e2574c', 12, 17, 3, 2); },
+    rainorgan(g){ shade(g, 2, 29, 28); px(g, '#c4905f', 2, 27, 28, 3); [16, 20, 23, 25, 21, 17].forEach((h, i) => { px(g, i % 2 ? '#e3a06c' : '#d98a5c', 3 + i * 4, 28 - h, 3, h); px(g, '#5a3040', 4 + i * 4, 23, 1, 2); }); px(g, '#c2d2e4', 0, 0, 14, 1); px(g, '#c2d2e4', 14, 1, 16, 1); },
+    jasmine(g){ shade(g, 1, 45, 14); for (const x of [3, 11]) px(g, '#c4905f', x, 3, 2, 43); for (let y = 6; y < 44; y += 6) px(g, '#d9a878', 3, y, 10, 1); for (let k = 0; k < 12; k++){ const x = 3 + (k * 7) % 10, y = 5 + k * 3; blob(g, x, y, 1, '#45a85a'); flower(g, x + 1, y, '#ffffff', '#fff0b0'); } },
+    // trains: brought home from a journey
+    'trains-olive'(g){ shade(g, 2, 29, 12); px(g, '#6a5448', 6, 18, 4, 12); px(g, '#8a7060', 6, 18, 1, 12); px(g, '#6a5448', 9, 15, 2, 5); blob(g, 8, 10, 6, '#5f8058'); blob(g, 5, 11, 4, '#7a9868'); blob(g, 11, 8, 4, '#93ad84'); for (const [x, y] of [[4, 9], [8, 6], [12, 11], [7, 13], [11, 5]]) px(g, '#4a3260', x, y, 1, 2); for (const [x, y] of [[3, 12], [9, 9], [13, 7], [6, 6]]) px(g, '#c4d8b4', x, y, 2, 1); },
+    'trains-bridge'(g){ px(g, '#8a94b4', 0, 24, 48, 3); px(g, '#c9a27c', 0, 23, 48, 2); for (let x = 1; x < 48; x += 4) px(g, '#a8805c', x, 23, 1, 2); for (const x of [10, 35]){ px(g, '#d9c4a4', x, 6, 4, 24); px(g, '#f2e2c8', x, 6, 1, 24); px(g, '#f2e2c8', x - 1, 4, 6, 2); } for (let x = 14; x < 35; x++){ const u = (x - 24.5) / 10.5, y = 8 + Math.round((1 - u * u) * 11); px(g, '#8a94b4', x, y, 1, 1); if (x % 3 === 0) px(g, '#8a94b4', x, y, 1, 23 - y); } for (let i = 0; i < 10; i++){ px(g, '#8a94b4', i, 23 - Math.round(i * 1.5), 1, 1); px(g, '#8a94b4', 48 - i, 23 - Math.round(i * 1.5), 1, 1); } for (const x of [11, 36]) px(g, '#ffe8a3', x, 2, 2, 2); },
+    'trains-comb'(g){ px(g, '#b5704a', 0, 3, 32, 12); px(g, '#6ccad8', 1, 4, 30, 4); px(g, '#c9f0f6', 5, 5, 4, 1); px(g, '#c9f0f6', 18, 6, 5, 1); px(g, '#ead2b4', 0, 8, 32, 4); px(g, '#c4a488', 0, 11, 32, 1); for (let i = 0; i < 5; i++){ px(g, '#6ccad8', 3 + i * 6, 8, 2 + (i % 2), 8); px(g, '#c9f0f6', 3 + i * 6, 12, 1, 2); } for (const x of [8, 20]){ px(g, '#8a7a72', x, 7, 3, 2); px(g, '#b5a79c', x, 7, 2, 1); } },
   };
   // what moves. (x, y): the top left of the picture; lit: 0 by day to 1 at night
   const twinkle = (g, t, list, x, y) => list.forEach(([a, b, c], i) => { if (Math.sin(t * 2.2 + i * 2.1) > -0.35){ px(g, c, x + a, y + b, 2, 2); px(g, '#ffffff', x + a, y + b, 1, 1); } });
@@ -59,7 +69,7 @@
     balloons(){},
   };
   // where a thing shines from, in pixels from its picture's top left, and how far
-  const GLOW = { lamppost: [[8, 5, 46]], lanternrow: [[9, 9, 24], [19, 11, 24], [29, 11, 24], [39, 9, 24]], lighttree: [[16, 24, 50]] };
+  const GLOW = { lamppost: [[8, 5, 46]], lanternrow: [[9, 9, 24], [19, 11, 24], [29, 11, 24], [39, 9, 24]], lighttree: [[16, 24, 50]], sunjar: [[8, 9, 44]], 'trains-bridge': [[12, 3, 24], [37, 3, 24]] };
 
   O.topOf = d => (d.tall || 0) * T;
   // the still picture; n: the neighbours a fence joins up with
@@ -76,6 +86,6 @@
   };
   O.glows = p => { const d = PL.BY_OUT[p.item]; return (GLOW[p.item] || []).map(([x, y, r]) => [p.x * T + x, p.y * T - O.topOf(d) + y, r]); };
   O.has = id => !!D[id];
-  O.kit = { blob, oval, heart, shade, flower, twinkle, FLAGS };
+  O.kit = { blob, oval, heart, shade, flower, twinkle, FLAGS }; O.GLOW = GLOW;
   root.ZooThings = O;
 })(typeof self !== 'undefined' ? self : this);

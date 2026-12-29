@@ -11,7 +11,7 @@
         E('Can I sit on this side of it?', 2, '...The step is cold there. I will push the cushion under.'),
         E('Is it locked?', 1, 'It is not attached to anything.')] },
       { m: 'Everybody asks how much I won.', asks: [
-        E('How much did you win?', 1, 'I bought everybody a drink with it. It did not cover the drinks.'),
+        E('How much did you win?', 1, 'I bought everybody a drink with it. It did not cover the drinks. Mostly the table wins, and it never even looks pleased.'),
         E('What was it like, winning?', 2, 'Short. And then I had to find my coat.'),
         E('The odds are against you.', 0, 'I know about odds. I was very good at odds when I was small.')] },
       { m: 'There is one part of it that I would miss.', asks: [
@@ -40,7 +40,7 @@
         E('Promise me you\u2019ll stop.', 0, 'I promise. I have promised before. I was very good at it.')] },
       { m: 'Tiny gave me this back. It was in my pocket.', asks: [
         E('What is it?', 2, 'It is a leaf. From very high up.'),
-        E('It\u2019s a bit broken.', 0, 'It is nearly as old as I am.'),
+        E('It\u2019s a bit broken.', 0, 'It is nearly as old as I am. Nobody ever offered me anything for it. That is how I know that it is mine.'),
         E('Shall we press it in a book?', 1, 'It has been in a book. It has been in a coat, and once in a shoe.')] },
       { m: 'If I do not go there on Tuesday, I do not know where I would feel it.', asks: [
         E('You could take up swimming.', 0, 'I have watched swimming. They go to the other end, and then they come back.'),

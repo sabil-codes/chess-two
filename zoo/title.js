@@ -35,6 +35,7 @@
       for (let i = 0; i < n * 3; i++){ const v = Math.min(n - 1.001, i / 3), a = Math.floor(v); g.fillStyle = mix(H0.sky[a], H0.sky[Math.min(n - 1, a + 1)], v - a); g.fillRect(0, i * step - 1, W, H); }
       if (night) for (let i = 0; i < W * top / 420; i++) px(g, i % 4 ? '#c9d2ff' : '#fff7d8', r() * W, r() * (top - 4), 1, 1);
       const sx = W * (H0.low ? 0.4 : W > 260 ? 0.86 : 0.84), sy = H0.low ? ground - 34 : 20; for (const [q, a] of [[20, 0.16], [15, 0.22]]){ g.globalAlpha = a; ell(g, sx, sy, q, q, H0.disc); } g.globalAlpha = 1; ell(g, sx, sy, 11, 11, H0.disc); if (night){ ell(g, sx - 3, sy - 3, 2.2, 2, '#e6d9b0'); ell(g, sx + 4, sy + 3, 1.7, 1.5, '#e6d9b0'); }
+      if (A2.alg && A2.alg.bay) A2.alg.bay(g, W, ground - 30, season, dim); // the sea, the white city, the mountains
       under(g, far, 0, dim(S.snow ? '#dbe7f4' : H0.far)); const R = Z.rng('hedge'); for (let i = 0; i < W / 9; i++){ const x = i * 9 + R() * 6, q = 3 + R() * 3; ell(g, x, far(x) + 1, q * 1.3, q, dim(S.far[i % 2])); }
       under(g, crest, -1, dim(dark(S.grass, 0.3))); under(g, crest, 0, dim(S.hi)); under(g, crest, 2.5, dim(S.grass));
       for (let i = 0; i < 12; i++){ const x = r() * W, y = ground + r() * (H - ground); A2.patch(g, x, y, 10 + r() * 16, dim(mix(S.grass, i % 2 ? S.hi : S.lo, 0.42)), r); }
@@ -78,7 +79,7 @@
       const el = document.createElement('div'); el.id = 'title';
       const list = o.first ? [] : o.state.animals.filter(a => a.alive), want = list.filter(a => N && N.of(a).length), st = Z.storyView(o.state);
       const first = want.length === 1 ? want[0].name || Z.kindName(want[0]) : '';
-      const news = o.first ? 'Turn your sound on' : !list.length ? 'Someone on the rescue board needs a home' : !want.length ? 'Everyone is doing fine' : want.length === 1 ? first + ' needs you' : want.length + ' little ones need you';
+      const news = o.first ? (root.ZooPhone && root.ZooPhone.apple() ? 'Turn silent mode off for sound' : 'Turn your sound on') : !list.length ? 'Someone on the rescue board needs a home' : !want.length ? 'Everyone is doing fine' : want.length === 1 ? first + ' needs you' : want.length + ' little ones need you';
       el.innerHTML = `<canvas class="view" aria-hidden="true"></canvas><h1></h1><div class="tcard"><p class="tnote"><span class="tw"></span></p><button class="btn primary" id="titlePlay" type="button">${o.first ? 'Begin' : 'Come in'}</button><button class="btn" id="titleSet" type="button">Settings</button></div>`;
       el.querySelector('h1').textContent = o.name + '\u2019s Zoo';
       const w = el.querySelector('.tw'); w.textContent = news;
@@ -91,7 +92,7 @@
         const w = root.innerWidth, h = root.innerHeight; if (size === w + 'x' + h) return; size = w + 'x' + h;
         k = Math.max(1, Math.round(Math.min(w / 190, h / 270))); W = Math.ceil(w / k); H = Math.ceil(h / k);
         cv.width = W * 2; cv.height = H * 2; g.setTransform(2, 0, 0, 2, 0, 0); cv.style.width = W * k + 'px'; cv.style.height = H * k + 'px';
-        const wide = W > H, card = el.querySelector('.tcard').getBoundingClientRect().top / k;
+        const wide = W > H, tc = el.querySelector('.tcard'), card = (root.ZooPhone ? root.ZooPhone.box(tc) : tc.getBoundingClientRect()).top / k;
         ground = Math.round(Math.min(card - (wide ? 48 : 40), H * (wide ? 0.6 : 0.58)));
         name = logo(o.name, Math.min(W - 8, wide ? 330 : 230), wide); if (name.height > ground - 40) name = logo(o.name, Math.min(W - 8, 330), true);
         name = root.ZooCrisp.smooth(name); back = backdrop(W, H, ground, H0, o.season);

@@ -21,6 +21,10 @@
     raincoat: { ink: { j: '#ffcf3f', J: '#e0a21f', k: '#ffe58a', z: '#b87a12' }, long: true },
     vetcoat: { ink: { j: '#f7fafc', J: '#cfdbe4', k: '#ffffff', z: '#9fb4c2' }, print: (x, y, c) => c === 'j' && x === 4 && y === 3 ? '#e85d75' : null, long: true },
     stars: { ink: { j: '#3f3a7a', J: '#2b2759', k: '#6a63b5', z: '#ffe08a' }, print: (x, y) => (x * 5 + y * 3) % 13 === 0 ? '#ffe9a8' : null },
+    burnous: { ink: { j: '#f6eeda', J: '#d9ccab', k: '#fffaf0', z: '#b99a62', l: '#c98a5a', L: '#a56c42' }, print: x => x % 5 === 2 ? '#e9dfc4' : null, collar: '#fffaf0', long: true },
+    taqendurt: { ink: { j: '#ffd45c', J: '#e0a836', k: '#ffe79a', z: '#b8402f', l: '#b8402f', L: '#8f2f24' }, print: (x, y) => y % 4 === 1 ? ['#c9402f', '#3a2a30', '#2f8f6a'][x % 3] : null, long: true },
+    karakou: { ink: { j: '#5a2450', J: '#3f1838', k: '#7d3a70', z: '#ffd97a', l: '#f3e6cc', L: '#d9c8a4' }, print: (x, y) => (x * 3 + y * 5) % 9 === 0 ? '#ffd97a' : null },
+    maillot: { ink: { j: '#ffffff', J: '#d9e6de', k: '#ffffff', z: '#2f9a5c', l: '#2f9a5c', L: '#23764a' }, print: x => x % 6 < 2 ? '#3aa868' : null },
   };
   // boot: the shaft goes up the leg in this colour [plain, shaded]
   const SHOES = {
@@ -28,6 +32,7 @@
     rainboots: { ink: { t: '#e5484d', T: '#ff8a80', u: '#a92c36' }, boot: ['#e5484d', '#b8323c'] },
     snowboots: { ink: { t: '#b98a5e', T: '#fff6e6', u: '#6b4a34' }, boot: ['#fff6e6', '#dccbb0'] },
     clogs: { ink: { t: '#6cc070', T: '#a5e0a0', u: '#3f8a4c' } },
+    belgha: { ink: { t: '#f2c14e', T: '#ffe08a', u: '#b07f22' } },
   };
   // rows of letters over the head (20 wide): dy counts from its top row, dx from its left column. any: the same from every
   // side; side is drawn facing right. ink letters: a A q (plain, shaded, lit), p P (trim), g (a second trim); o is the outline.
@@ -43,6 +48,8 @@
       any: { dx: -2, dy: -1, rows: ['.......oooooooooo.......', '.....oopppppppPPPoo.....', '....opppooooooooPPPo....', '...opPo..........oPPo...', '..opPo............oPPo..', '..opo..............oPo..', '..opo..............oPo..', '.oooo..............oooo.', 'oqqqao............oqqaAo', 'oqqaao............oqaaAo', 'oqaaao............oaaaAo', 'oaaaAo............oaaaAo', 'oaaAAo............oaaAAo', '.oooo..............oooo.'] },
       side: { dx: 0, dy: -1, rows: ['.....oooooo.........', '.....opppPo.........', '.....opppPo.........', '.....opppPo.........', '......opPo..........', '......opPo..........', '......opPo..........', '......opPo..........', '....oooooooo........', '...oqqqqaaaao.......', '...oqqqaaaaAo.......', '...oqqaaaaaAo.......', '...oqaaaaaaAo.......', '...oaaaaaaAAo.......', '....oaaaaAAo........', '.....oooooo.........'] } },
     daisies: { edge: '#7d9a86', ink: { a: '#ffffff', A: '#dfe8f0', q: '#ffd84d', p: '#6bbf6a', P: '#3f8a4c' }, any: { dx: -1, dy: 2, rows: ['.........oaao.........', '....oaaooaqqaooaao....', '..ooaqqaPaqqaPaqqaoo..', '.oaaaqqaPPaaPPaqqaaao.', 'oaqqaaaPp.pp.pPaaaqqao', 'oaqqaoPo......oPoaqqao', '.oaao............oaao.'] } },
+    cheche: { ink: { a: '#4a5cb0', A: '#34438a', q: '#7f90d8', p: '#5f72c4', P: '#3b4a94' }, any: { dx: 0, dy: -4, rows: ['......ooooooo.......', '....ooqqqaaaaoo.....', '...oqqaaaaPPPAAo....', '..oqaaaPPPaaaaaAo...', '..oaPPPaaaaaPPPAo...', '.oqqaaaaaPPPaaaaAo..', '.oaaaaPPPaaaaaPPAo..', '.oaPPPaaaaaPPPaaAAo.', 'oqqaaaaaPPPaaaaaaAAo', 'opppPPPpppppPPPppPPo', '.ooooooooooooooooooo'] } },
+    amendil: { ink: { a: '#e2503f', A: '#b8382c', q: '#ff8a70', p: '#ffd45c', P: '#3a2a30' }, any: { dx: 0, dy: -2, rows: ['.....ooqqaaaaoo.....', '....oqqpaaapaaAo....', '...oqaaaaaaaaaaAo...', '..oqapaaapaaapaaAo..', '.oqaaaaaaaaaaaaaaAo.', '.oppPppPppPppPppPpo.', 'oqaaaaaaaaaaaaaaaaAo', '.oooooooooooooooooo.'] } },
     chef: { ink: { a: '#ffffff', A: '#d3dbe6', q: '#ffffff', p: '#f3f6fa', P: '#c2ccd8' }, edge: '#7d889c', any: { dx: 0, dy: -7, rows: ['......oooo.ooo......', '....ooaaaaoaaaoo....', '...oaaaaaaaaaaaAo...', '..oaaaaaaaaaaaaaAo..', '..oaaaaaaaaaaaaaAo..', '..oaaaaAaaaaAaaaAo..', '..oAaaaAaaaaAaaAAo..', '...oAaaAaaaaAaAAo...', '...oaaaAaaaaAaaAo...', '..opppppppppppppPo..', '..opppppppppppppPo..', '.oppppppppppppppPPo.', '.oPPPPPPPPPPPPPPPPo.'] } },
   };
   const NONE = { jacket: 'shell', hat: null, shoes: 'trail' }, made = new Map();
@@ -69,6 +76,10 @@
     raincoat: { hood: '#e0a21f', body: '#ffcf3f', lit: '#ffdd70', collar: '#eab02a', line: '#b87a12', seam: '#e0a21f' },
     vetcoat: { hood: '#cfdbe4', body: '#f4f8fb', lit: '#ffffff', collar: '#dfe8ef', line: '#9fb4c2', seam: '#cfdbe4' },
     stars: { hood: '#2b2759', body: '#3f3a7a', lit: '#4f4992', collar: '#353070', line: '#ffe08a', seam: '#2b2759' },
+    burnous: { hood: '#e6d9b8', body: '#f6eeda', lit: '#fffaf0', collar: '#fffaf0', line: '#b99a62', seam: '#d9ccab' },
+    taqendurt: { hood: '#e0a836', body: '#ffd45c', lit: '#ffe79a', collar: '#c9402f', line: '#8f2f24', seam: '#e0a836' },
+    karakou: { hood: '#3f1838', body: '#5a2450', lit: '#7d3a70', collar: '#6b2c60', line: '#ffd97a', seam: '#3f1838' },
+    maillot: { hood: '#2f9a5c', body: '#ffffff', lit: '#ffffff', collar: '#3aa868', line: '#23764a', seam: '#d9e6de' },
   };
   const dot = (g, c, x, y, r, ry = r) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, r, ry, 0, 0, 7); g.fill(); };
   const star = (g, c, x, y, r) => { g.fillStyle = c; g.beginPath(); for (let i = 0; i < 10; i++){ const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.fill(); };
@@ -81,6 +92,12 @@
     vetcoat(g){ g.strokeStyle = '#cfdbe4'; g.lineWidth = 3; g.strokeRect(50, 262, 46, 60); g.fillStyle = '#e85d75'; g.fillRect(66, 282, 14, 5); g.fillRect(70.5, 277.5, 5, 14); },
     stars(g){ for (let i = 0; i < 20; i++) star(g, i % 3 ? '#ffe9a8' : '#cfd8ff', -160 + (i * 83) % 320, 192 + (i * 47) % 140, 4 + (i % 3) * 2); },
   };
+  Object.assign(PRINT, {
+    burnous(g){ g.strokeStyle = '#e6dabc'; g.lineWidth = 4; for (let x = -165; x < 175; x += 30){ g.beginPath(); g.moveTo(x, 160); g.quadraticCurveTo(x * 1.06, 250, x * 1.1, 345); g.stroke(); } g.strokeStyle = '#b99a62'; g.lineWidth = 6; g.beginPath(); g.moveTo(-26, 190); g.quadraticCurveTo(-34, 270, -40, 340); g.moveTo(26, 190); g.quadraticCurveTo(34, 270, 40, 340); g.stroke(); dot(g, '#b99a62', 0, 206, 9); },
+    taqendurt(g){ for (const [y, h] of [[214, 30], [286, 30]]){ g.fillStyle = '#c9402f'; g.fillRect(-180, y, 360, h); for (let x = -176, i = 0; x < 180; x += 22, i++){ g.fillStyle = ['#ffe79a', '#2f8f6a', '#fff6e0'][i % 3]; g.beginPath(); g.moveTo(x, y + h / 2); g.lineTo(x + 9, y + 4); g.lineTo(x + 18, y + h / 2); g.lineTo(x + 9, y + h - 4); g.fill(); } g.fillStyle = '#3a2a30'; g.fillRect(-180, y - 5, 360, 5); g.fillRect(-180, y + h, 360, 5); } },
+    karakou(g){ g.strokeStyle = '#ffd97a'; g.lineWidth = 4; for (const s of [-1, 1]){ for (let i = 0; i < 5; i++){ const y = 194 + i * 30; g.beginPath(); g.arc(s * 34, y, 11, 0, 4.7); g.stroke(); dot(g, '#ffd97a', s * 58, y + 10, 4); dot(g, '#ffe9a8', s * 80, y - 6, 3); } g.beginPath(); g.moveTo(s * 14, 178); g.lineTo(s * 14, 340); g.stroke(); } },
+    maillot(g){ g.fillStyle = '#3aa868'; for (const x of [-150, -90, -30, 30, 90, 150]) g.fillRect(x - 15, 150, 30, 200); },
+  });
   const fluff = (g, c, pts, r) => pts.forEach(([x, y], i) => dot(g, c, x, y, r + (i % 3)));
   function dome(g, c, lit, y0, top){ g.fillStyle = c; g.beginPath(); g.moveTo(-101, y0); g.bezierCurveTo(-108, top + 14, -60, top, 0, top); g.bezierCurveTo(60, top, 108, top + 14, 101, y0); g.quadraticCurveTo(0, y0 - 26, -101, y0); g.fill(); g.fillStyle = lit; g.beginPath(); g.moveTo(-80, y0 - 18); g.bezierCurveTo(-82, top + 34, -46, top + 14, -10, top + 12); g.bezierCurveTo(-46, top + 34, -58, y0 - 50, -56, y0 - 24); g.fill(); }
   function band(g, c, line, y0, w){ g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(-98, y0); g.quadraticCurveTo(0, y0 - 30, 98, y0); g.stroke(); if (line){ g.strokeStyle = line; g.lineWidth = 2.5; for (let i = -9; i <= 9; i++){ const x = i * 10.4, y = y0 - 15 + (x * x) / 640; g.beginPath(); g.moveTo(x, y - w * 0.36); g.lineTo(x, y + w * 0.36); g.stroke(); } } }
@@ -93,6 +110,10 @@
     daisies(g){ g.strokeStyle = '#4f9a55'; g.lineWidth = 9; g.beginPath(); g.moveTo(-96, -56); g.quadraticCurveTo(0, -132, 96, -56); g.stroke(); for (let i = -4; i <= 4; i++){ const x = i * 23, y = -98 + i * i * 2.5; g.fillStyle = '#6bbf6a'; g.beginPath(); g.ellipse(x + 11, y + 6, 11, 5, 0.7, 0, 7); g.fill(); } for (let i = -4; i <= 4; i++) daisy(g, i * 23, -100 + i * i * 2.5 + (i % 2 ? 5 : 0), i % 2 ? 15 : 19); },
     chef(g){ fluff(g, '#d9e1ea', [[-66, -164], [-30, -186], [10, -190], [48, -182], [72, -160], [0, -150]], 34); fluff(g, '#ffffff', [[-62, -168], [-28, -190], [10, -194], [44, -186], [66, -164], [0, -156], [-34, -154], [36, -154]], 31); g.fillStyle = '#f3f6fa'; g.beginPath(); g.moveTo(-88, -72); g.lineTo(-82, -142); g.quadraticCurveTo(0, -166, 82, -142); g.lineTo(88, -72); g.quadraticCurveTo(0, -104, -88, -72); g.fill(); g.strokeStyle = '#c2ccd8'; g.lineWidth = 3; for (const x of [-48, -16, 16, 48]){ g.beginPath(); g.moveTo(x, -92 + x * x / 260); g.lineTo(x * 0.96, -146 + x * x / 400); g.stroke(); } },
   };
+  Object.assign(PAINTED, {
+    cheche(g){ dome(g, '#3b4a94', '#5f72c4', -62, -186); g.lineCap = 'round'; for (const [y, d, c] of [[-150, 22, '#5f72c4'], [-126, -20, '#4a5cb0'], [-102, 24, '#6f82d0'], [-78, -14, '#4a5cb0']]){ g.strokeStyle = '#2b3672'; g.lineWidth = 27; const w = 60 + (y + 170) * 0.44; g.beginPath(); g.moveTo(-w, y + d * 0.5); g.quadraticCurveTo(0, y - 24, w, y - d * 0.5); g.stroke(); g.strokeStyle = c; g.lineWidth = 21; g.stroke(); } g.strokeStyle = '#8b9ce2'; g.lineWidth = 4; g.beginPath(); g.moveTo(-54, -140); g.quadraticCurveTo(-10, -160, 40, -160); g.stroke(); },
+    amendil(g){ dome(g, '#e2503f', '#f07a62', -58, -166); for (let i = 0; i < 9; i++){ const x = -72 + i * 18, y = -112 - (i % 3) * 16 + Math.abs(i - 4) * 3; daisy(g, x, y, 9); } g.strokeStyle = '#3a2a30'; g.lineWidth = 24; g.lineCap = 'round'; g.beginPath(); g.moveTo(-98, -58); g.quadraticCurveTo(0, -92, 98, -58); g.stroke(); g.strokeStyle = '#ffd45c'; g.lineWidth = 17; g.stroke(); for (let i = -4; i <= 4; i++){ const x = i * 21, y = -75 + x * x / 570; g.fillStyle = i % 2 ? '#c9402f' : '#2f8f6a'; g.beginPath(); g.moveTo(x, y - 7); g.lineTo(x + 7, y); g.lineTo(x, y + 7); g.lineTo(x - 7, y); g.fill(); } },
+  });
   X.cloth = () => CLOTH[worn.jacket] || TEAL;
   X.print = function (g){
     const f = PRINT[worn.jacket]; if (!f) return;
@@ -129,6 +150,7 @@
     tophat(b, p){ const w = Math.round(Math.min(3.6, p.w * 0.72)), h = Math.min(p.room, 6), B = Math.round(Math.min(6, p.w * 1.02)), x = Math.round(p.x); b.rect(x - w, p.y - h, w * 2, h, 'black', 1); b.rect(x - w + 1, p.y - h, 1, h, 'black', 0); b.rect(x - w, p.y - 2, w * 2, 1, 'red', 1); b.rect(x - B, p.y - 1, B * 2, 1, 'black', 0); },
     gold(b, p){ const w = Math.round(Math.min(4, p.w * 0.74)), x = Math.round(p.x), h = Math.min(4, p.room); b.rect(x - w, p.y - 2, w * 2, 2, 'gold', 1); for (const i of [-w, -1, w - 1]){ b.rect(i === -1 ? x - 1 : x + i, p.y - h - (i === -1 ? 0 : -1), i === -1 ? 2 : 1, h - 2 + 1, 'gold', 0); } b.rect(x - 1, p.y - 2, 2, 1, 'red', 0); b.set(x - w + 1, p.y - 2, 'blue', 0); b.set(x + w - 2, p.y - 2, 'blue', 0); },
   };
+  HEAD.chechia = (b, p) => { const w = Math.round(Math.min(4, p.w * 0.8)), h = Math.min(p.room, 4), x = Math.round(p.x); b.rect(x - w, p.y - h, w * 2, h, 'red', 1); b.rect(x - w + 1, p.y - h, 1, h, 'red', 0); b.rect(x - w, p.y - 1, w * 2, 1, 'red', 2); b.rect(x, p.y - h - 1, 1, 1, 'black', 1); b.rect(x + 1, p.y - h, 1, 2, 'black', 1); };
   // neck: {x, y, w} just under the chin, or round a long neck
   function collar(o, genes){
     const { cx, hy, r, P, by } = o;
@@ -145,6 +167,10 @@
     bell(b, n){ const x0 = wrap(b, n, 1, () => ['blue', 1]), y = n.y + dip(n, 0) + 1; b.rect(x0 - 1, y, 2, 2, 'gold', 0); b.set(x0, y + 1, 'gold', 2); },
     garland(b, n){ wrap(b, n, 1, () => ['leaf', 1]); const w = Math.round(n.w), x0 = Math.round(n.x); for (let i = -w + 1; i < w; i += 4){ const y = n.y + dip(n, i); b.rect(x0 + i - 1, y, 3, 1, 'white', 0); b.rect(x0 + i, y - 1, 1, 3, 'white', 1); b.set(x0 + i, y, 'gold', 0); } },
   };
+  NECK.jasminechain = (b, n) => { wrap(b, n, 1, i => [i % 2 ? 'white' : 'cream', i % 2 ? 0 : 1]); const x0 = Math.round(n.x), y = n.y + dip(n, 0) + 1; b.rect(x0 - 1, y, 2, 2, 'white', 0); b.set(x0, y + 2, 'leaf', 1); };
+  NECK.brooch = (b, n) => { wrap(b, n, 1, () => ['red', 2]); const x0 = Math.round(n.x), y = n.y + dip(n, 0) + 1; b.rect(x0 - 2, y, 4, 1, 'glassy', 1); b.rect(x0 - 1, y + 1, 2, 1, 'red', 0); b.set(x0, y + 2, 'glassy', 2); };
+  NECK.kerchief = (b, n) => { wrap(b, n, 2, (i, j) => (i + j) % 4 ? ['red', j ? 2 : 1] : ['gold', 0]); const x0 = Math.round(n.x), y = n.y + 2 + dip(n, 0); b.rect(x0 - 2, y, 4, 1, 'red', 1); b.rect(x0 - 1, y + 1, 2, 1, 'gold', 0); };
+  C.glassy = tone(205, 26, 78);
   // glasses: straight onto the picture, round the eyes the face has just drawn. e: {lx, rx, ey, w (2, or 3 for a baby)}
   function glasses(g, id, e){
     const p = (c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, W = e.w + 2, top = e.ey - 2, mid = e.lx - 1 + W;
@@ -167,7 +193,7 @@
 
   // ---------- small pictures, 16 x 16 ----------
   const P2 = Object.assign({ brown: tone(26, 52, 48), crust: tone(34, 62, 62), purple: tone(285, 42, 50), green: tone(105, 45, 52), orange: tone(28, 90, 62), sack: tone(36, 40, 78), steel: tone(210, 16, 72), yellow: tone(50, 90, 72), rose: tone(350, 80, 82), glassy: tone(195, 55, 84), wood: tone(24, 40, 44) }, C);
-  const bowl = (b, fill) => { b.oval(8, 8, 6, 2.6, fill); for (let y = 9; y < 14; y++) b.rect(2 + (y - 9), y, 12 - (y - 9) * 2, 1, 'blue', y > 11 ? 2 : 1); b.rect(1, 8, 14, 1, 'blue', 0); b.rect(3, 7, 10, 1, fill, 0); };
+  const bowl = (b, fill) => { b.oval(8, 8, 6, 2.6, fill); for (let y = 9; y < 14; y++) b.rect(2 + (y - 9), y, 12 - (y - 9) * 2, 1, 'blue', y > 11 ? 2 : 1); b.rect(1, 8, 14, 1, 'blue', 0); for (const x of [4, 7, 10]) b.rect(x, 10, 2, 1, 'cream', 0); b.rect(3, 7, 10, 1, fill, 0); };
   const DRAW = {
     oats(b){ b.rect(3, 4, 10, 11, 'sack', 1); b.rect(3, 4, 2, 11, 'sack', 0); b.rect(4, 2, 8, 2, 'crust', 1); b.rect(5, 7, 6, 5, 'cream', 1); for (const [x, y] of [[6, 8], [9, 9], [7, 10]]) b.set(x, y, 'crust', 2); },
     flour(b){ b.rect(3, 4, 10, 11, 'white', 1); b.rect(11, 4, 2, 11, 'white', 2); b.rect(4, 2, 8, 2, 'white', 2); b.rect(5, 7, 6, 4, 'blue', 0); b.rect(7, 8, 2, 2, 'white', 0); },
@@ -182,9 +208,16 @@
     biscuits(b){ for (const [x, y] of [[6, 6], [10, 11]]){ b.oval(x, y, 4.2, 3.8, 'crust'); b.rect(x - 2, y - 1, 1, 1, 'gold', 0); b.rect(x + 1, y, 1, 1, 'brown', 1); b.rect(x - 1, y + 1, 1, 1, 'brown', 1); } b.rect(5, 2, 3, 1, 'gold', 0); },
     crumble(b){ b.rect(2, 9, 12, 5, 'red', 1); b.rect(3, 13, 10, 1, 'red', 2); for (let i = 0; i < 6; i++) b.oval(3.4 + i * 1.9, 8 - (i % 2), 1.8, 1.7, 'crust'); },
     cake(b){ b.rect(2, 7, 12, 7, 'pink', 1); b.rect(2, 10, 12, 1, 'cream', 0); b.rect(2, 6, 12, 2, 'cream', 0); for (const x of [3, 6, 9, 12]) b.set(x, 8, 'cream', 0); b.rect(7, 2, 2, 4, 'blue', 1); b.rect(7, 1, 2, 1, 'gold', 0); },
+    // from kitchens in Algeria, and the basket for the neighbours' shelf
+    semolina(b){ b.rect(3, 5, 10, 10, 'sack', 1); b.rect(3, 5, 2, 10, 'sack', 0); b.oval(8, 5, 5, 2, 'yellow'); b.rect(6, 3, 4, 2, 'yellow', 0); b.rect(5, 9, 6, 3, 'red', 1); b.rect(7, 10, 2, 1, 'cream', 0); },
+    couscous(b){ b.oval(8, 7, 6, 3.6, 'yellow'); b.rect(6, 3, 4, 1, 'yellow', 0); for (const [x, y, c] of [[4, 6, 'orange'], [7, 4, 'green'], [10, 5, 'orange'], [6, 7, 'red'], [9, 7, 'green'], [11, 7, 'purple'], [3, 8, 'green']]) b.rect(x, y, 2, 1, c, 1); b.rect(1, 9, 14, 2, 'red', 1); b.rect(1, 9, 14, 1, 'red', 0); for (const x of [3, 6, 9, 12]) b.set(x, 10, 'gold', 0); b.rect(3, 11, 10, 1, 'red', 2); b.rect(5, 12, 6, 2, 'red', 2); },
+    mhadjeb(b){ b.rect(2, 5, 12, 8, 'yellow', 1); b.rect(2, 5, 12, 1, 'yellow', 0); b.rect(2, 12, 12, 1, 'crust', 2); b.rect(8, 6, 1, 6, 'crust', 1); for (const [x, y] of [[4, 7], [11, 8], [5, 10], [10, 11]]) b.rect(x, y, 2, 1, 'crust', 1); b.rect(12, 7, 2, 4, 'red', 1); b.set(13, 8, 'green', 1); },
+    baghrir(b){ b.oval(8, 9, 7, 5, 'yellow'); for (const [x, y] of [[5, 7], [8, 6], [11, 7], [3, 9], [6, 9], [9, 9], [12, 9], [5, 11], [8, 12], [11, 11]]) b.set(x, y, 'crust', 2); b.rect(7, 7, 3, 2, 'gold', 0); b.set(10, 8, 'gold', 1); },
+    makrout(b){ for (const [x, y] of [[1, 9], [8, 9], [4, 4]]){ b.rect(x + 1, y, 6, 4, 'crust', 1); b.rect(x + 1, y, 6, 1, 'crust', 0); b.rect(x + 3, y + 1, 2, 2, 'brown', 2); b.set(x + 1, y + 3, 'crust', 2); } },
+    basket(b){ b.oval(8, 5, 5, 4.4, 'wood', true); b.oval(8, 6, 3.8, 3.8, 'cream', true); b.oval(5, 7, 2.2, 2.2, 'red'); b.oval(9, 6.4, 2.2, 2.2, 'orange'); b.oval(12, 7.4, 1.8, 1.8, 'purple'); b.rect(1, 8, 14, 2, 'crust', 0); b.rect(2, 10, 12, 4, 'crust', 1); for (const x of [4, 7, 10]) b.rect(x, 10, 1, 4, 'crust', 2); },
     syrup(b){ b.rect(4, 6, 8, 8, 'gold', 1); b.rect(4, 6, 2, 8, 'gold', 0); b.rect(6, 3, 4, 3, 'gold', 2); b.rect(5, 1, 6, 2, 'white', 1); b.rect(5, 8, 6, 4, 'white', 0); b.rect(7, 9, 2, 2, 'red', 1); },
     cloth(b){ b.rect(2, 5, 12, 8, 'glassy', 1); b.rect(2, 5, 12, 2, 'glassy', 0); b.rect(2, 9, 12, 1, 'blue', 1); b.rect(12, 5, 2, 8, 'glassy', 2); b.set(4, 14, 'blue', 0); b.set(8, 15, 'blue', 0); },
-    tea(b){ b.rect(3, 7, 8, 7, 'mint', 1); b.rect(11, 8, 2, 1, 'mint', 2); b.rect(12, 9, 1, 2, 'mint', 2); b.rect(11, 11, 2, 1, 'mint', 2); b.rect(4, 7, 6, 1, 'orange', 0); b.rect(5, 2, 1, 3, 'white', 0); b.rect(8, 3, 1, 3, 'white', 0); },
+    tea(b){ b.rect(4, 6, 7, 8, 'glassy', 1); b.rect(5, 8, 5, 6, 'gold', 2); b.rect(4, 6, 1, 8, 'glassy', 0); b.rect(6, 5, 2, 2, 'leaf', 0); b.rect(8, 6, 2, 1, 'leaf', 2); b.rect(3, 14, 9, 1, 'gold', 1); b.rect(5, 2, 1, 3, 'white', 0); b.rect(8, 3, 1, 3, 'white', 0); },
     plaster(b){ b.rect(1, 6, 14, 5, 'beige', 1); b.rect(1, 6, 14, 1, 'beige', 0); b.rect(5, 6, 6, 5, 'cream', 1); for (const [x, y] of [[3, 7], [3, 9], [12, 7], [12, 9]]) b.set(x, y, 'beige', 2); },
     lotion(b){ b.rect(4, 6, 8, 8, 'cream', 1); b.rect(10, 6, 2, 8, 'cream', 2); b.rect(7, 3, 2, 3, 'steel', 1); b.rect(4, 2, 5, 1, 'steel', 1); b.oval(8, 10, 2.2, 2.2, 'crust'); },
     mint(b){ b.oval(8, 8, 4, 4, 'white'); for (const [x, y] of [[6, 5], [10, 6], [9, 10], [5, 9]]) b.rect(x, y, 2, 2, 'mint', 1); b.tri(1, 5, 1, 11, 5, 8, 'mint', 1); b.tri(15, 5, 15, 11, 11, 8, 'mint', 1); },

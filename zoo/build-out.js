@@ -4,7 +4,7 @@
 // The walls stand at x 3 to 77 and the ground is at y 64, counted from (12, 22) in the picture. The door is in the middle, as in the yard's map.
 (function (root){
   'use strict';
-  const O = {}, B = root.ZooBuild, R = root.ZooRooms, X = root.ZooBuildArt, M = root.ZooMusic, PP = root.ZooPlacesPage, PA = root.ZooPlacesArt, A = root.ZooArt, P = X.P, T = 16, TAU = Math.PI * 2, tone = X.tone;
+  const O = {}, B = root.ZooBuild, R = root.ZooRooms, X = root.ZooBuildArt, M = root.ZooMusic, PP = root.ZooPlacesPage, PA = root.ZooPlacesArt, A = root.ZooArt, K = root.ZooAlg, P = X.P, T = 16, TAU = Math.PI * 2, tone = X.tone;
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; };
   const STONE = [30, 14, 78], LEAF = 'leaf', SNOW = '#ffffff';
   const inside = (g, f) => { g.save(); g.clip(); f(); g.restore(); };
@@ -19,8 +19,10 @@
     steep(g, e, r){ const t = Math.max(-19, r - 11); g.moveTo(40, t); g.quadraticCurveTo(43, t + 1, 46, t + 6); g.quadraticCurveTo(62, e - 13, 87, e - 2); g.quadraticCurveTo(87, e + 1, 84, e + 0.6); g.quadraticCurveTo(40, e + 3, -4, e + 0.6); g.quadraticCurveTo(-7, e + 1, -7, e - 2); g.quadraticCurveTo(18, e - 13, 34, t + 6); g.quadraticCurveTo(37, t + 1, 40, t); },
     thatch(g, e, r){ g.moveTo(-6, e - 1); g.quadraticCurveTo(-8, e - 8, 2, e - 15); g.quadraticCurveTo(8, r - 3, 22, r - 3); g.quadraticCurveTo(40, r - 5, 58, r - 3); g.quadraticCurveTo(72, r - 3, 78, e - 15); g.quadraticCurveTo(88, e - 8, 86, e - 1); g.quadraticCurveTo(84, e + 4, 76, e + 1.4); g.quadraticCurveTo(58, e + 4.4, 48, e + 1.6); g.quadraticCurveTo(40, e - 1.4, 32, e + 1.6); g.quadraticCurveTo(22, e + 4.4, 4, e + 1.4); g.quadraticCurveTo(-4, e + 4, -6, e - 1); },
   };
+  SHAPE.terrace = (g, e, r) => { const t = e - 9; g.moveTo(1, t); g.lineTo(79, t); g.lineTo(79, e + 1); g.lineTo(1, e + 1); g.closePath(); }; // a flat roof to sit on, behind a low wall
   SHAPE.scallop = SHAPE.gable; SHAPE.garden = SHAPE.gable;
   function roof(g, o, e, r, snow){
+    if (o.roof === 'terrace') return terrace(g, o, e, snow);
     const t = tone(o.roofc), top = o.roof === 'steep' ? Math.max(-19, r - 11) : r - 5, path = () => { g.beginPath(); (SHAPE[o.roof] || SHAPE.gable)(g, e, r); g.closePath(); };
     path(); g.fillStyle = t.a; g.fill(); inside(g, () => {
       if (o.roof === 'thatch'){ g.fillStyle = P.down(g, top, e + 4, t.hi, t.a, t.lo); g.fillRect(-10, top - 2, 100, e - top + 8); for (let i = 0; i < 170; i++){ const x = -8 + (i * 37 % 96), y = top + (i * 23 % 100) / 100 * (e - top + 4), l = 3.4 + i % 3; g.strokeStyle = i % 3 ? t.lo : t.hi; g.globalAlpha = 0.6; g.lineWidth = 0.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (x - 40) * 0.045, y + l); g.stroke(); } g.globalAlpha = 1; for (const y of [e - 9]) { g.strokeStyle = t.dk; g.lineWidth = 0.8; g.beginPath(); for (let x = -8; x < 90; x += 5){ g.moveTo(x, y); g.lineTo(x + 2.5, y + 2.4); g.lineTo(x + 5, y); } g.stroke(); } }
@@ -32,12 +34,21 @@
     if (o.roof === 'round' || o.roof === 'thatch'){ P.heart(g, 40, e - 11, 4.4, 'rgba(255,250,235,0.95)', t.line); P.heart(g, 40, e - 11, 2.2, tone('pink').a); }
   }
 
+  function terrace(g, o, e, snow){
+    const w = tone(o.wallc), t = tone(o.roofc), y = e - 9, two = o.floors === 'two'; // what stands up there, then the wall before it
+    P.plate(g, 52, y - 11, 17, 13, 1, o.wallc, { lw: 0.8 }); g.save(); g.beginPath(); K.arch(60.5, y + 2, y - 4.4, 3)(g); g.fillStyle = tone(o.doorc).a; g.fill(); g.restore(); P.plate(g, 50.6, y - 12.6, 19.8, 2.6, 0.9, o.roofc, { lw: 0.6 });
+    for (const [x, c] of [[8, 'coral'], [15.4, 'butter']]){ if (snow) P.oval(g, x, y - 2.6, 3, 2, 'white', { lw: 0.4 }); else for (const a of [-0.8, -0.3, 0.3, 0.8]) P.leaf(g, x, y - 1, 5.4, 1.3, a, LEAF); if (!snow) for (const q of [-1.8, 1.6]) flower(g, x + q, y - 4.4 + q * 0.4, 1.4, c); P.plate(g, x - 2.6, y - 2, 5.2, 4, 0.8, 'coral', { lw: 0.5 }); }
+    if (!two && !snow){ P.line(g, tone('walnut').a, 0.9, [25, y], [25, y - 12]); P.line(g, tone('walnut').a, 0.9, [46, y], [46, y - 12]); P.poly(g, [[24, y - 12.4], [47, y - 12.4], [48.6, y - 8.8], [22.4, y - 8.8]], '#fffaf2', w.line); for (let i = 0; i < 4; i++) P.poly(g, [[25.6 + i * 5.6, y - 12.2], [28.4 + i * 5.6, y - 12.2], [28.4 + i * 6, y - 9], [25.2 + i * 6, y - 9]], t.a); }
+    P.plate(g, 1, y, 78, 10.4, 1, o.wallc, { lw: 0.9 }); for (let i = 0; i < 11; i++){ g.beginPath(); K.arch(6 + i * 6.8, y + 7.4, y + 4.2, 1.7)(g); g.fillStyle = w.dk; g.fill(); } P.plate(g, -0.6, y - 1.4, 81.2, 2.6, 0.9, o.roofc, { lw: 0.6 }); P.plate(g, 0, e + 0.2, 80, 1.8, 0.6, o.roofc, { lw: 0.5 }); if (snow) P.oval(g, 40, y - 1.2, 40, 1.4, 'white', { noline: 1, flat: 1 });
+  }
+
   // ---------- walls ----------
   function walls(g, o, y0){
     const c = o.wallc, t = tone(c), w = 74, x = 3, y1 = 64, body = () => P.rr(g, x, y0, w, y1 - y0, 2); body(); g.fillStyle = P.down(g, y0, y1, t.lo, t.a, t.a, t.hi); g.fill();
     inside(g, () => {
-      g.lineWidth = 0.55; g.strokeStyle = t.lo; const foot = !['logs', 'stone'].includes(o.wall);
+      g.lineWidth = 0.55; g.strokeStyle = t.lo; const foot = !['logs', 'stone', 'tiled'].includes(o.wall);
       if (o.wall === 'plaster') for (let i = 0; i < 16; i++){ g.globalAlpha = 0.55; g.beginPath(); g.moveTo(6 + i * 29 % 66, y0 + 6 + i * 17 % (y1 - y0 - 8)); g.quadraticCurveTo(9 + i * 29 % 66, y0 + 5 + i * 17 % (y1 - y0 - 8), 12 + i * 29 % 66, y0 + 6 + i * 17 % (y1 - y0 - 8)); g.stroke(); }
+      if (o.wall === 'tiled'){ for (const [a, b] of [[8, 9], [30, 7], [54, 10], [70, 20], [24, 22]]) if (y0 + b < 50) P.line(g, t.lo, 0.5, [a, y0 + b], [a + 4, y0 + b]); const z = tone(o.doorc); K.dado(g, x, 53.6, w, 12, 6, { bg: '#fdfaf2', a: z.a, b: '#3f9d78', c: '#f2b83f' }, i => i % 2 ? 2 : 0); g.fillStyle = z.a; g.fillRect(x, 52.6, w, 1); }
       if (o.wall === 'boards') for (let y = y1; y > y0; y -= 4.4){ g.fillStyle = 'rgba(255,255,255,0.28)'; g.fillRect(x, y - 4.4, w, 0.9); g.fillStyle = t.lo; g.fillRect(x, y - 0.6, w, 0.6); }
       if (o.wall === 'brick'){ g.fillStyle = tone([t.h, t.s * 0.35, Math.min(94, t.l + 14)]).a; g.fillRect(x, y0, w, y1 - y0); for (let j = 0; j * 3.4 < y1 - y0; j++) for (let i = -1; i < 13; i++){ g.fillStyle = [t.a, t.hi, t.lo, t.a][(i * 7 + j * 5 + 70) % 4]; P.rr(g, x + i * 6.4 + (j % 2) * 3.2 + 0.25, y1 - (j + 1) * 3.4 + 0.25, 5.9, 2.9, 0.5); g.fill(); } }
       if (o.wall === 'logs') for (let y = y1; y > y0; y -= 5.2){ P.rr(g, x - 3, y - 5.2, w + 6, 5.2, 2.4); g.fillStyle = P.down(g, y - 5.2, y, t.hi, t.a, t.lo); g.fill(); shut(g, t, 0.4); }
@@ -50,7 +61,7 @@
   }
 
   // ---------- windows ----------
-  const pane = (g, style, x, y, w, h) => { g.beginPath(); if (style === 'round') g.ellipse(x, y, Math.min(w, h) / 2, Math.min(w, h) / 2, 0, 0, TAU); else if (style === 'arch'){ g.moveTo(x - w / 2, y + h / 2); g.lineTo(x - w / 2, y - h * 0.12); g.quadraticCurveTo(x - w / 2, y - h / 2, x, y - h / 2); g.quadraticCurveTo(x + w / 2, y - h / 2, x + w / 2, y - h * 0.12); g.lineTo(x + w / 2, y + h / 2); } else g.rect(x - w / 2, y - h / 2, w, h); g.closePath(); };
+  const pane = (g, style, x, y, w, h) => { g.beginPath(); if (style === 'lattice') style = 'arch'; if (style === 'round') g.ellipse(x, y, Math.min(w, h) / 2, Math.min(w, h) / 2, 0, 0, TAU); else if (style === 'arch'){ g.moveTo(x - w / 2, y + h / 2); g.lineTo(x - w / 2, y - h * 0.12); g.quadraticCurveTo(x - w / 2, y - h / 2, x, y - h / 2); g.quadraticCurveTo(x + w / 2, y - h / 2, x + w / 2, y - h * 0.12); g.lineTo(x + w / 2, y + h / 2); } else g.rect(x - w / 2, y - h / 2, w, h); g.closePath(); };
   // every window of the house: [x, y, w, h]
   const panes = o => (o.floors === 'two' ? [[15, 43, 11, 12], [65, 43, 11, 12], [15, 19, 10, 11], [40, 19, 10, 11], [65, 19, 10, 11]] : [[15, 42.6, 11, 12.4], [65, 42.6, 11, 12.4]]);
   function window_(g, o, [x, y, w, h], lit){
@@ -58,6 +69,7 @@
       if (st === 'shutters') for (const s of [-1, 1]){ P.plate(g, x + s * (w / 2 + 3.1) - 2.3, y - h / 2 - 0.6, 4.6, h + 1.4, 0.8, o.winc, { lw: 0.5 }); for (let k = 0; k < 4; k++) P.line(g, c.lo, 0.5, [x + s * (w / 2 + 3.1) - 1.3, y - h / 2 + 2 + k * h / 4.4], [x + s * (w / 2 + 3.1) + 1.3, y - h / 2 + 2 + k * h / 4.4]); }
       const f = st === 'shutters' ? 'white' : o.winc; pane(g, st, x, y, w + 2.6, h + 2.6); g.fillStyle = tone(f).a; g.fill(); shut(g, tone(f), 0.6); pane(g, st, x, y, w, h); g.fillStyle = P.down(g, y - h / 2, y + h / 2, '#a5daf2', '#dcf4fd'); g.fill(); inside(g, () => { g.fillStyle = 'rgba(255,255,255,0.6)'; g.beginPath(); g.moveTo(x - w * 0.42, y + h / 2); g.lineTo(x - w * 0.02, y - h / 2); g.lineTo(x + w * 0.16, y - h / 2); g.lineTo(x - w * 0.22, y + h / 2); g.fill(); g.fillStyle = 'rgba(255,255,255,0.75)'; for (const s of [-1, 1]){ g.beginPath(); g.moveTo(x + s * w / 2, y - h / 2); g.quadraticCurveTo(x + s * w * 0.18, y - h * 0.1, x + s * w / 2, y + h * 0.3); g.fill(); } });
     }
+    if (st === 'lattice'){ pane(g, st, x, y, w, h); inside(g, () => { g.strokeStyle = lit ? '#a98a6a' : c.a; g.lineWidth = 0.7; g.beginPath(); for (let k = -14; k < 16; k += 2.6){ g.moveTo(x + k, y - 8); g.lineTo(x + k + 16, y + 8); g.moveTo(x + k, y - 8); g.lineTo(x + k - 16, y + 8); } g.stroke(); }); return; }
     const f = lit ? '#a98a6a' : tone(st === 'shutters' ? 'white' : o.winc).a, r = st === 'round' ? Math.min(w, h) / 2 : 0; P.line(g, f, 1, [x, y - (r || h / 2)], [x, y + (r || h / 2)]); P.line(g, f, 1, [x - (r || w / 2), y], [x + (r || w / 2), y]);
   }
   function box(g, o, [x, y, w, h], snow){
@@ -67,11 +79,11 @@
   }
 
   // ---------- the door, and what stands before it ----------
-  const LEAFOF = { panel: g => P.rr(g, 33, 40, 14, 25, 1.4), heart: g => P.rr(g, 33, 40, 14, 25, 1.4), stable: g => P.rr(g, 33, 40, 14, 25, 1.4), arch(g){ g.beginPath(); g.moveTo(33, 65); g.lineTo(33, 46); g.quadraticCurveTo(33, 38, 40, 38); g.quadraticCurveTo(47, 38, 47, 46); g.lineTo(47, 65); g.closePath(); }, round(g){ g.beginPath(); g.ellipse(40, 52.4, 11, 12, 0, 0, TAU); } };
+  const LEAFOF = { panel: g => P.rr(g, 33, 40, 14, 25, 1.4), heart: g => P.rr(g, 33, 40, 14, 25, 1.4), stable: g => P.rr(g, 33, 40, 14, 25, 1.4), arch(g){ g.beginPath(); g.moveTo(33, 65); g.lineTo(33, 46); g.quadraticCurveTo(33, 38, 40, 38); g.quadraticCurveTo(47, 38, 47, 46); g.lineTo(47, 65); g.closePath(); }, round(g){ g.beginPath(); g.ellipse(40, 52.4, 11, 12, 0, 0, TAU); }, studded(g){ g.beginPath(); K.arch(40, 65, 45, 8)(g); g.closePath(); } };
   function door(g, o, lit){
     const t = tone(o.doorc), leaf = LEAFOF[o.door] || LEAFOF.panel, k = tone('cream'); if (!lit){
       g.save(); g.beginPath(); g.rect(20, 30, 40, 34.4); g.clip(); leaf(g); g.lineWidth = 4; g.strokeStyle = k.line; g.stroke(); g.lineWidth = 3; g.strokeStyle = k.a; g.stroke(); leaf(g); const q = g.createLinearGradient(33, 0, 47, 0); q.addColorStop(0, t.hi); q.addColorStop(0.5, t.a); q.addColorStop(1, t.lo); g.fillStyle = q; g.fill();
-      inside(g, () => { if (o.door === 'panel') for (const [x, y, h] of [[35, 42.4, 8], [40.8, 42.4, 8], [35, 53.4, 9], [40.8, 53.4, 9]]){ P.rr(g, x, y, 4.2, h, 0.7); g.fillStyle = t.lo; g.fill(); P.rr(g, x + 0.5, y + 0.6, 3.7, h - 0.6, 0.6); g.fillStyle = t.a; g.fill(); } else for (const x of [36.5, 40, 43.5]) P.line(g, t.lo, 0.6, [x, 36], [x, 65]); if (o.door === 'stable'){ P.line(g, t.dk, 0.8, [32, 52], [48, 52]); P.line(g, t.dk, 0.7, [33.6, 63], [46.4, 53.4]); } }); leaf(g); shut(g, t, 0.6); g.restore();
+      inside(g, () => { if (o.door === 'panel') for (const [x, y, h] of [[35, 42.4, 8], [40.8, 42.4, 8], [35, 53.4, 9], [40.8, 53.4, 9]]){ P.rr(g, x, y, 4.2, h, 0.7); g.fillStyle = t.lo; g.fill(); P.rr(g, x + 0.5, y + 0.6, 3.7, h - 0.6, 0.6); g.fillStyle = t.a; g.fill(); } else for (const x of [36.5, 40, 43.5]) P.line(g, t.lo, 0.6, [x, 36], [x, 65]); if (o.door === 'studded'){ P.line(g, t.dk, 0.9, [40, 36], [40, 65]); for (const x of [35, 37.6, 42.4, 45]) for (const y of [49, 52.6, 56.2, 59.8]) P.dot(g, x, y, 0.6, '#ffdf96'); } if (o.door === 'stable'){ P.line(g, t.dk, 0.8, [32, 52], [48, 52]); P.line(g, t.dk, 0.7, [33.6, 63], [46.4, 53.4]); } }); leaf(g); shut(g, t, 0.6); g.restore();
       if (o.door === 'stable') P.plate(g, 34, 51, 12, 1.8, 0.4, o.doorc, { lw: 0.4 }); if (o.door === 'round'){ P.dot(g, 40, 53, 1.3, '#a8742a'); P.dot(g, 39.7, 52.7, 0.9, '#ffd166'); } else { P.dot(g, 44.6, 54, 1.1, '#a8742a'); P.dot(g, 44.4, 53.8, 0.75, '#ffd166'); }
       P.plate(g, 29.6, 62.4, 20.8, 3.4, 1.3, STONE, { lw: 0.6 });
     }
@@ -84,7 +96,7 @@
     if (o.porch === 'steps'){ P.plate(g, 26.6, 63.4, 26.8, 3, 1, STONE, { lw: 0.5 }); for (const x of [26.4, 53.6]){ if (snow) P.oval(g, x, 53, 3.6, 4, 'white', { lw: 0.4 }); else { P.oval(g, x, 53.6, 4.2, 4.6, 'moss', { lw: 0.5 }); for (const [a, b] of [[-2, -1], [1.6, -2.4], [0, 1], [2.4, 1.2], [-0.8, -3.4]]) flower(g, x + a, 53.6 + b, 1.3, c); } P.plate(g, x - 3.1, 57, 6.2, 6.6, 1.4, 'coral', { lw: 0.5 }); P.plate(g, x - 3.6, 56.4, 7.2, 2, 0.8, 'coral', { lw: 0.5 }); } }
   }
   function chimney(g, o, r, snow){
-    if (o.chimney === 'none') return; const t = tone(o.chimneyc), y = Math.max(-19, r - 11), h = r + 11 - y; P.rr(g, 61, y, 10, h, 1); g.fillStyle = t.a; g.fill(); inside(g, () => { if (o.chimney === 'stone') for (let j = 0; j < 6; j++) for (let i = -1; i < 3; i++) P.plate(g, 61 + i * 5 + (j % 2) * 2.5, y + j * 3.8, 4.8, 3.6, 1.6, [t.h, t.s, t.l + (i * 3 + j) % 3 * 3 - 3], { lw: 0.3 }); else { g.fillStyle = t.lo; for (let j = 0; j < 7; j++){ g.fillRect(60, y + j * 3.2, 12, 0.5); g.fillRect(64 + (j % 2) * 3.4, y + j * 3.2, 0.5, 3.2); } } g.fillStyle = 'rgba(70,40,70,0.14)'; g.fillRect(68, y, 4, h); }); P.rr(g, 61, y, 10, h, 1); shut(g, t, 0.7); P.plate(g, 59.6, y - 2.4, 12.8, 3.4, 1, o.chimneyc, { lw: 0.7 }); if (o.chimney === 'hearts') P.heart(g, 66, y + 6, 2, tone('pink').a, tone('pink').line); if (snow) P.oval(g, 66, y - 2.4, 6.4, 1.7, 'white', { noline: 1, flat: 1 });
+    if (o.chimney === 'none') return; const t = tone(o.chimneyc), y = Math.max(-19, r - 11), h = r + (o.roof === 'terrace' ? 26 : 11) - y; P.rr(g, 61, y, 10, h, 1); g.fillStyle = t.a; g.fill(); inside(g, () => { if (o.chimney === 'stone') for (let j = 0; j < 6; j++) for (let i = -1; i < 3; i++) P.plate(g, 61 + i * 5 + (j % 2) * 2.5, y + j * 3.8, 4.8, 3.6, 1.6, [t.h, t.s, t.l + (i * 3 + j) % 3 * 3 - 3], { lw: 0.3 }); else { g.fillStyle = t.lo; for (let j = 0; j < 7; j++){ g.fillRect(60, y + j * 3.2, 12, 0.5); g.fillRect(64 + (j % 2) * 3.4, y + j * 3.2, 0.5, 3.2); } } g.fillStyle = 'rgba(70,40,70,0.14)'; g.fillRect(68, y, 4, h); }); P.rr(g, 61, y, 10, h, 1); shut(g, t, 0.7); P.plate(g, 59.6, y - 2.4, 12.8, 3.4, 1, o.chimneyc, { lw: 0.7 }); if (o.chimney === 'hearts') P.heart(g, 66, y + 6, 2, tone('pink').a, tone('pink').line); if (snow) P.oval(g, 66, y - 2.4, 6.4, 1.7, 'white', { noline: 1, flat: 1 });
   }
   // the name: on a board, a heart or a ribbon, over the door or, with a porch there, beside it
   function write(g, text, x, y, w, size, c){ if (!text) return P.heart(g, x, y, size * 0.5, c); g.fillStyle = c; g.textAlign = 'center'; g.textBaseline = 'middle'; let s = size; do { g.font = '800 ' + s + 'px Geist, system-ui, sans-serif'; s -= 0.25; } while (s > 1.6 && g.measureText(text).width > w); g.fillText(text, x, y + 0.2); }
@@ -100,6 +112,7 @@
     if (o.extra === 'bunting'){ g.strokeStyle = '#a98b74'; g.lineWidth = 0.5; g.beginPath(); for (let x = -4; x <= 84; x++) g[x > -4 ? 'lineTo' : 'moveTo'](x, dip(x)); g.stroke(); for (let i = 0; i < 15; i++){ const x = -3 + i * 5.9, k = tone(c[i % 5]); P.poly(g, [[x, dip(x)], [x + 4.6, dip(x + 4.6)], [x + 2.3, dip(x + 2.3) + 5]], k.a, k.line); } }
     if (o.extra === 'vane'){ const y = (o.roof === 'steep' ? Math.max(-19, r - 11) : r - 2.6); P.line(g, '#5b4a58', 0.9, [22, y + 9], [22, y - 6]); P.line(g, '#5b4a58', 0.7, [16, y - 4], [28, y - 4]); P.poly(g, [[28, y - 5.6], [31, y - 4], [28, y - 2.4]], '#5b4a58'); g.fillStyle = '#5b4a58'; g.beginPath(); g.ellipse(21, y - 8, 4.2, 2.6, 0, 0, TAU); g.fill(); P.dot(g, 25.6, y - 10.6, 2, '#5b4a58'); P.poly(g, [[24, y - 11.4], [24.4, y - 14], [25.8, y - 12]], '#5b4a58'); P.poly(g, [[25.6, y - 12], [27, y - 14], [27.4, y - 11.4]], '#5b4a58'); g.strokeStyle = '#5b4a58'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(17, y - 8); g.quadraticCurveTo(13, y - 9, 14, y - 13); g.stroke(); }
     if (o.extra === 'ivy'){ for (let i = 0; i < 56; i++){ const k = i / 56, y = 64 - k * (64 - e - 2), x = 5 + Math.sin(i * 2.4) * (4 - k * 1.4) + (k > 0.8 ? (k - 0.8) * 60 : 0); snow && i % 3 === 0 ? P.dot(g, x, y, 1.3, SNOW) : P.leaf(g, x, y + 1.6, 3.6, 1.6, Math.sin(i * 1.7) * 1.4, i % 3 ? LEAF : 'moss'); } }
+    if (o.extra === 'laundry'){ const y = e + 8; P.line(g, '#a98b74', 0.5, [20, y - 3], [40, y - 1.4], [60, y - 3]); [['sky', 23], ['white', 28.4], ['coral', 47.4], ['butter', 53]].forEach(([k, x], i) => P.plate(g, x, y - 2.4, 4.4, 5 + i % 2 * 1.6, 0.6, k, { lw: 0.4 })); }
     if (o.extra === 'balloons'){ [[79, 34, 'pink'], [85, 28, 'butter'], [73.4, 27, 'sky'], [79.4, 21, 'violet']].forEach(([x, y, k]) => { P.line(g, '#b59aa4', 0.4, [x, y + 5], [78, 56]); P.oval(g, x, y, 4.4, 5.2, k, { lw: 0.5 }); P.shine(g, x - 1.5, y - 2, 0.9, 1.4); }); P.plate(g, 75.6, 55.6, 5, 8.6, 1, 'honey', { lw: 0.5 }); }
   }
 

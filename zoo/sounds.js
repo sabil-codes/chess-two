@@ -67,6 +67,17 @@
     stamp: (r, d) => [['kick', 0, 84, .1, .44], ['snap', .004, 260 * d, .04, .2], ['clack', .12, 340, .04, .1]],
     heart: () => [['kick', 0, 62, .1, .5], ['tom', 0, 98, .1, .14], ['kick', .2, 56, .1, .4], ['tom', .2, 88, .1, .1]],
     alarm: () => seq(3, i => [['horn', i * .36, n('A3'), .13, .12], ['horn', i * .36 + .16, n('E3'), .15, .12]]),
+    // ---- the inventor ----
+    legstep: (r, d) => [['tick', 0, 380 * d, .03, .14], ['kick', .004, 104, .04, .12], ['dew', .012, 330 * d, .04, .05]], // rubber on earth, and a very small spring
+    legnotes: () => [...run('box', 'G4 B4 D5 G5', .3, .5, .12)],
+    leglamp: (r, d) => [['clack', 0, 500 * d, .03, .16], ['glass', .03, n('D5'), .5, .05]],
+    ratchet: (r, d) => seq(6, i => [['clack', i * .07, (430 + i * 22) * d, .03, .2]]),
+    windup: (r, d) => seq(9, i => [['tick', i * .085, (300 + i * 24) * d, .03, .2], ['reed', i * .085, 110 + i * 6, .03, .05]]),
+    springup: (r, d) => [['slide', 0, 150 * d, .3, .3, 520 * d, .4], ...seq(4, i => [['wood', .06 + i * .06, (240 + i * 60) * d, .05, .1]])],
+    roll: (r, d) => seq(12, i => [['tick', i * .06, (240 + (i % 3) * 30) * d, .03, .13], ['kick', i * .06, 78, .03, .05]]),
+    putter: r => seq(7, i => [['kick', i * .11 + r() * .02, 74 + r() * 14, .06, .26], ['reed', i * .11, 88 + r() * 10, .05, .07]]),
+    gutters: () => seq(10, i => [['wood', i * .15 + (i % 3) * .03, n(['G4', 'D4', 'A4', 'E4', 'B3', 'G4', 'D5', 'A4', 'E4', 'D4'][i]), .3, .15], drop(i * .15, 300 + (i * 97) % 220, .06, .05)]),
+    planefold: r => [...seq(6, i => [['tick', i * .06 + r() * .02, 340 + r() * 200, .02, .11]]), ['slide', .45, 420, .3, .07, 250, .3]],
     // ---- the back room ----
     card: (r, d) => [['tick', 0, 560 * d, .02, .2], ['snap', .028, 300 * d, .03, .17]],
     cards: r => [...seq(14, i => [['tick', i * .026 + r() * .006, 380 + i * 14 + r() * 60, .02, .09 + i * .004]]), ['snap', .4, 270, .04, .2], ['kick', .4, 96, .06, .14]],
@@ -344,6 +355,7 @@
   };
   // small dry noises, brought up to where they can be heard on a phone
   const UP = { under: .7, landing: .85, counter: 1.8, solder: 1.6, settle: 1.9, engine: .5, tires: .5, passing: .5, vandoor: .75, wiper: .8, slowdoor: .72, farbirds: 2.6, farthunder: .5, netfall: .62, armful: .65, inhale: .75, exhale: 1, asleep: .8, zip: 1.7, typing: 1.7, keys: 1.6, roofrain: 1.35, leafrain: 1.9, whimper: 1.6, rope: 2.3, tap2: 1.9, farphone: 1.3, penclick: 1.8, lightswitch: 1.5, trolley: .8, pen: .75, page: .8, cloth: 1.05, label: .8, lullabyend: .8, latch: 1.2, bars: 1.2, bare: 2, river: 1.5, groom: 1.4, calling: 1.4, answer: 1.15, leaves: 1.3, pawglass: 1.4, troop: 1.9, grass: 1.4, heel: 1.2, crunch: 1.2, patter: 2.1, slither: 2.8, swing: 1.2, neon: 1.5, murmur: 1.3, puff: 1.7, knit: 2.1, chalk: 1.7, breathin: 1.9, breathout: 1.9, pending: 1.9, lampoff: 1.7, wave: 1.2, gust: 1.2, drops: 1.6, crackle: 1.7, rustle: 1.3, bird: 1.5, cricket: 2.4, letters: 1.2, sweep: 1.6, flags: 1.8, feather: 1.9, reel: 1.5, oddclock: 1.3, tiny: 1.9, looking: 1.7, chiprun: 1.5, spinning: 1.5, dice: 1.25, firstwheels: 1.4, pressnothing: 1.3, striplight: 1.3, humfar: 1.2 };
+  { const more = typeof module === 'object' && module.exports ? require('./trains-sounds.js') : (typeof self !== 'undefined' ? self : globalThis).ZooTrainSounds; if (more) Object.assign(SOUND, more.sounds({ n, run, seq, drop })); } // trains: their own noises (zoo/trains-sounds.js)
   S.NAMES = Object.keys(SOUND); const REAL = new Set(S.NAMES.slice(S.NAMES.indexOf('vandoor'), S.NAMES.indexOf('straw') + 1)); S.has = k => Object.prototype.hasOwnProperty.call(SOUND, k);
   S.make = function (name, take = 0){ const r = dice(take + 1 + name.length * 31), d = take ? 0.955 + r() * 0.09 : 1; const near = take && REAL.has(name) ? .97 + r() * .06 : 1; /* no two footsteps, doors or breaths are the same */ return T.mix(SOUND[name](r, d).filter(l => l[2] > 0).map(l => near === 1 ? l : Object.assign(l.slice(), { 2: l[2] * near }, typeof l[5] === 'number' ? { 5: l[5] * near } : null)).map(l => UP[name] ? Object.assign(l.slice(), { 4: l[4] * UP[name] }) : l)); };
   return S;
