@@ -69,6 +69,17 @@
   };
   Y.forget = () => { keptKey = lastKey = ''; if (kept) kept.canvas.width = kept.canvas.height = 1; };
 
+  // ---------- made ahead ----------
+  // Pictures of the places next door, made one at a time while nothing else is going on, so that a door opens at once. quiet: nothing
+  // moves that a hitch would spoil. jobs(): the list, asked for when the last one is done and `key` has changed. A slow picture is
+  // followed by a long rest: at most a twentieth of the time goes into this.
+  let todo = [], todoKey = null, rest = 0;
+  Y.idle = function (quiet, key, jobs){
+    const t = root.performance.now(); if (!quiet){ rest = Math.max(rest, t + 700); return; } if (t < rest) return;
+    if (!todo.length){ if (key === todoKey) return; todoKey = key; todo = jobs(); rest = t + 100; return; }
+    try { todo.shift()(); } catch (e) { todo = []; } const ms = root.performance.now() - t; rest = t + ms + Math.min(4000, ms * 20);
+  };
+
   // ---------- keeping up ----------
   // Called with the time between two frames. Two bad seconds in a row (under 45 frames a second), and most (3) dots to a CSS
   // pixel become 2: under half the work, on a screen so fine that it is hard to see. It stays that way until the page is opened again.

@@ -66,6 +66,8 @@
   const lies = p => { const d = Z.BY_DECOR[p.item]; return !!d && !!(d.wall || d.flat); };
   const season = () => { const p = root.ZooPlacesPage; return p ? p.sky().season : 'summer'; };
   function piece(p){ const key = (p.off ? 'o' : '') + (p.pic && p.pic.k === 'photo' ? X.photos.size : ''); if (p.kept && p.keptAt === key && p.fresh === X.age) return p.kept; p.kept = X.thing(p.item, { f: p.f, c: p.c, pic: p.pic, off: p.off }); p.keptAt = key; p.fresh = X.age; return p.kept; }
+  // speed: the same for the house: its papers, floors and things (ZooLayers.idle)
+  B.jobs = () => { const s = S(); return R.homeOf(s).rooms.flatMap(r => [() => X.paper(R.paint(s, r, 'wall')), () => X.floor(R.paint(s, r, 'floor'))]).concat(of(s).things.map(p => () => piece(p))); };
   const lay = (g, t, x, y) => { g.imageSmoothingEnabled = false; g.drawImage(t.cv, x - t.ox, y - t.oy, t.w, t.h); };
   // the rooms with what lies or hangs flat in them: the still part of the picture. v: the part to paint {x, y, w, h}; bare: no lawn
   B.ground = function (g, v, s = S(), bare){

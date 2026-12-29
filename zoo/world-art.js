@@ -221,8 +221,8 @@
     const n = id === 'nursery'; g.fillStyle = n ? '#565080' : '#5a4058'; g.fillRect(-1, -1, 130, 130);
     for (const [i, [x, y]] of [[16, 18], [80, 14], [48, 46], [112, 52], [18, 78], [80, 84], [48, 112], [112, 116]].entries()){ g.globalAlpha = 0.5; const c = n ? '#7a73ab' : '#765571'; if (n) i % 2 ? spark(g, x, y, 5, c) : star(g, x, y, 4.6, c); else if (i % 2) heart(g, x, y, 4, c); else { ell(g, x, y + 1.6, 3.4, 2.8, c); for (const [a, b] of [[-3.6, -1.4], [-1.3, -3.4], [1.3, -3.4], [3.6, -1.4]]) ell(g, x + a, y + b, 1.2, 1.5, c); } }
   }); };
-  // The whole of it. Only the last one is kept (it is large), so walking to another place draws that one once.
-  let last = { key: '' };
+  // The whole of it. The last six are kept (up to 4 MB each), so that going back to a place is quick (speed).
+  const bases = new Map();
   const mapFor = id => { const m = PL.mapOf(id); if (!m.wetAt){ const w = new Set(m.water.map(String)); m.wetAt = (x, y) => w.has(x + ',' + y); } return m; };
   W.map = mapFor;
   const room = id => !!(PL.BY_AREA[id] && PL.BY_AREA[id].room);
@@ -232,6 +232,6 @@
     const c = C.make(w, h, g => { g.translate(0, top); GROUND[id](g, m, S, rngOf(31 + id.length), season); if (id === 'yard' && fest && W.dressGround) W.dressGround(g, fest); }, k, { colours: 52, apart: 17, n: 1 });
     c.opaque = true; c.top = top; return c;
   }
-  W.base = function (id, season, fest, k){ if (k) return paint(id, season, fest, k); const key = [id, season, id === 'yard' && fest || '', C.k].join('|'); if (last.key !== key) last = { key, c: paint(id, season, fest, C.k) }; return last.c; };
+  W.base = function (id, season, fest, k){ if (k) return paint(id, season, fest, k); const key = [id, season, id === 'yard' && fest || '', C.k].join('|'); let c = bases.get(key); if (c) bases.delete(key); else c = paint(id, season, fest, C.k); bases.set(key, c); if (bases.size > 6) bases.delete(bases.keys().next().value); return c; };
   root.ZooWorldArt = W;
 })(typeof self !== 'undefined' ? self : this);

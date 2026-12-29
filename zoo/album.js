@@ -42,10 +42,10 @@
   };
   // baby, teen, grown-up: the ages it has reached, and the next one as a soft outline that fills with colour
   function shade(genes, stage, size, k){
-    const s = D.canvas(genes, stage, size, { plain: true }), c = document.createElement('canvas'), g = c.getContext('2d'), n = c.width = c.height = s.width; c.className = 'hdpic'; c.style.width = c.style.height = size + 'px';
-    g.drawImage(s, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#eadbe4'; g.fillRect(0, 0, n, n); g.globalCompositeOperation = 'source-over';
+    const c = document.createElement('canvas'), n = c.width = c.height = D.dotsOf(size); c.className = 'hdpic'; c.style.width = c.style.height = size + 'px';
+    D.later(D.has(genes, stage, size, { plain: true }), () => { const s = D.canvas(genes, stage, size, { plain: true }), g = c.getContext('2d'); g.drawImage(s, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#eadbe4'; g.fillRect(0, 0, n, n); g.globalCompositeOperation = 'source-over';
     if (k > 0){ const y = n * (0.95 - 0.9 * k); g.save(); g.beginPath(); g.rect(0, y, n, n); g.clip(); g.globalAlpha = 0.42; g.drawImage(s, 0, 0); g.restore(); }
-    const o = document.createElement('canvas'), q = o.getContext('2d'); o.width = o.height = n; const w = Math.max(1, n / 90); for (let i = 0; i < 12; i++) q.drawImage(c, Math.cos(i / 12 * 6.283) * w, Math.sin(i / 12 * 6.283) * w); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#c9b0c0'; q.fillRect(0, 0, n, n); q.globalCompositeOperation = 'source-over'; q.drawImage(c, 0, 0); g.clearRect(0, 0, n, n); g.drawImage(o, 0, 0); return c;
+    const o = document.createElement('canvas'), q = o.getContext('2d'); o.width = o.height = n; const w = Math.max(1, n / 90); for (let i = 0; i < 12; i++) q.drawImage(c, Math.cos(i / 12 * 6.283) * w, Math.sin(i / 12 * 6.283) * w); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#c9b0c0'; q.fillRect(0, 0, n, n); q.globalCompositeOperation = 'source-over'; q.drawImage(c, 0, 0); g.clearRect(0, 0, n, n); g.drawImage(o, 0, 0); }); return c;
   }
   const grown = a => { const n = Z.GROW[a.stage]; if (!n) return null; const xp = Math.min(1, a.xp / n.xp), age = Math.min(1, (S().last - a.born) / n.age); return { xp, age, k: Math.min(xp, age) }; };
   const DAYS = ms => { const h = Math.ceil(ms / 36e5); return h <= 1 ? 'an hour' : h < 30 ? h + ' hours' : Math.ceil(h / 24) + ' days'; };

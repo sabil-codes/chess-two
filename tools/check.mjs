@@ -1125,6 +1125,7 @@ if (!failed) {
         await zooTime('zoo monkey story', 12, async () => (await import('./zoo/check-monkey.mjs')).monkeyCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo feelings', 4, async () => (await import('./zoo/check-feel.mjs')).feelCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo calm screens', 4, async () => (await import('./zoo/check-calm.mjs')).calmCheck({ chrome, cdp, told: zooTold }));
+        await zooTime('zoo speed', 4, async () => (await import('./zoo/check-speed.mjs')).speedCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo doctor', 5, async () => (await import('./zoo/check-doctor.mjs')).doctorCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo listening room', 5, async () => (await import('./zoo/check-mind.mjs')).mindCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo mess hall', 8, async () => (await import('./zoo/check-hall.mjs')).hallCheck({ chrome, cdp, told: zooTold }));

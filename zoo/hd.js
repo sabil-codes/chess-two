@@ -441,6 +441,7 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
   function headOnly(g, genes, st, q, o){ const R = rigOf(genes, st, 'front'), k = q.h.rx / R.h.rx; g.translate(q.h.x, q.h.y); g.scale(k, k * 0.95); g.rotate(0.1); g.translate(-(50 + R.dx) - (R.h.x - 50) * R.k, -(D.GROUND + (R.h.y - D.GROUND) * R.k)); g.scale(1, 1); paint(g, Object.assign({}, genes), st, Object.assign({}, o, { pose: 'front', mood: 'asleep', layer: 'head' })); }
 
   // ---------- kept pictures ----------
+  const clock = () => root.performance.now();
   const dpr = () => Math.min(3, Math.max(1, root.devicePixelRatio || 1));
   const kept = new Map(), ids = new WeakMap(); let held = 0; const MOST = 22e6; // dots kept: about 88 MB
   const lookOf = g => { let s = ids.get(g), w = g.wear ? [g.wear.head, g.wear.neck, g.wear.face, g.wear.patch ? 1 : 0].join() : ''; const sig = w + (g.build || ''); if (s && s.sig === sig) return s.id; const id = [g.sp, (g.kind || []).join('+'), g.body, g.ears, g.snout, g.tail, g.mark, g.extra, g.neck || '', g.eyes || '', g.fur, g.belly, g.dark, g.fur2 || '', g.morph || ''].join('|') + '|' + w; ids.set(g, { sig, id }); return id; };
@@ -480,11 +481,19 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
   };
   // the mood on its face, from its state in the zoo: {mood, mud}
   D.moodOf = function (a, asleep){ const m = root.ZooSim.mood(a); return { mud: m === 'dirty' || a.clean < 25, mood: asleep ? 'asleep' : root.ZooFeel ? root.ZooFeel.face(a) : { hungry: 'hungry', sad: 'sad', sulky: 'sulky', sick: 'sick', dirty: 'shy' }[m] || 'happy' }; };
-  // a picture for a panel: an element of its own, `size` CSS px across
-  D.pic = function (genes, stage, size, o = {}){ const s = D.canvas(genes, stage, size, o), c = document.createElement('canvas'); c.width = c.height = s.width; c.getContext('2d').drawImage(s, 0, 0); c.className = 'hdpic'; c.style.imageRendering = 'pixelated'; c.style.width = c.style.height = s.width / dpr() + 'px'; return c; };
+  // a picture for a panel: an element of its own, `size` CSS px across.
+  // Speed: a page full of them opens at once and is filled in a few at a time (the first ones straight away), as the house's shelves are.
+  const slices = []; let slicing = 0, spent = 0, since = -1e9;
+  function slice(){ const t = clock(); while (slices.length && clock() - t < 9) try { slices.shift()(); } catch (e) { console.warn(e); } slicing = slices.length ? root.setTimeout(slice, 8) : 0; }
+  D.later = function (ready, f){ const t = clock(); if (t - since > 60){ since = t; spent = 0; } if (ready || !slices.length && spent < 14 || !root.setTimeout){ f(); spent += clock() - t; return; } slices.push(f); if (!slicing) slicing = root.setTimeout(slice, 0); };
+  D.dotsOf = (size, o = {}) => { const [N, k] = sizeOf(size, o); return N * k; }; D.has = (genes, stage, size, o = {}) => kept.has(keyOf(genes, stage, o, size));
+  D.pic = function (genes, stage, size, o = {}){
+    const px = D.dotsOf(size, o), c = document.createElement('canvas'); c.width = c.height = px; c.className = 'hdpic'; c.style.imageRendering = 'pixelated'; c.style.width = c.style.height = px / dpr() + 'px';
+    D.later(D.has(genes, stage, size, o), () => c.getContext('2d').drawImage(D.canvas(genes, stage, size, o), 0, 0)); return c;
+  };
   // For the places where the animals live: the picture if there is one, else the one it had a moment ago (was), and the wanted one
   // is made soon after by work(). null when it never had one and this frame has no time left. now: make it whatever it costs (a photo)
-  const wanted = new Map(), latest = new WeakMap(); let first = 0, rests = 0, cost = 0; const clock = () => root.performance.now();
+  const wanted = new Map(), latest = new WeakMap(); let first = 0, rests = 0, cost = 0;
   function timed(genes, stage, o){ const t = clock(), c = D.canvas(genes, stage, 0, o), ms = clock() - t; cost = cost ? cost * 0.8 + ms * 0.2 : ms; latest.set(genes, c); return c; }
   D.soon = function (genes, stage, o, was, now){
     const key = keyOf(genes, stage, o), c = kept.get(key);
@@ -500,7 +509,7 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
   D.work = function (){
     first = 0; const t = clock(); if (!wanted.size || t < rests) return;
     let key = null; for (const [k, w] of wanted) if (!w[2].blink || key == null || wanted.get(key)[2].blink) key = k;
-    const w = wanted.get(key); wanted.delete(key); timed(...w); rests = cost > 4 ? clock() + cost * 3 : 0;
+    const w = wanted.get(key); wanted.delete(key); timed(...w); rests = cost > 1.5 ? clock() + cost * 3 : 0;
   };
   // which dots of a 32 by 32 picture are animal: for mud, water lines and the like
   const masks = new Map();
