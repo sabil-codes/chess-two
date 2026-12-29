@@ -4,7 +4,7 @@
 @keyframes dyup { from { transform: translateY(18px); opacity: 0; } }
 .dy-who { position: absolute; left: 22px; top: -17px; max-width: 70%; padding: 6px 18px; border-radius: 999px; background: #ffd76a; font-size: 17px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .dy-who[hidden] { display: none; }
 .dy-face-of { position: absolute; left: 14px; bottom: calc(100% - 13px); width: 92px; height: 92px; pointer-events: none; } .dy-face-of:empty { display: none; } .faced .dy-who { left: 104px; }
-.dy-say { margin: 0; padding-right: 26px; font-size: 19px; line-height: 1.45; font-weight: 600; overflow-wrap: anywhere; } .told .dy-say { padding: 0 26px; text-align: center; color: var(--soft); }
+.dy-say { margin: 0; padding-right: 26px; font-size: 19px; line-height: 1.45; font-weight: 600; overflow-wrap: break-word; } .told .dy-say { padding: 0 26px; text-align: center; color: var(--soft); }
 .dy-in { display: flex; justify-content: center; } .dy-in:empty { display: none; } .dy-in canvas, .dy-one canvas { image-rendering: pixelated; }
 .dy-asks { display: grid; gap: 8px; } .dy-asks:empty { display: none; } .dy-asks .btn { min-height: 50px; justify-content: flex-start; text-align: left; font-size: 16px; } .dy-asks .field { margin: 0; } .dy-asks input { font-size: 16px; }
 .dy-next { position: absolute; right: 20px; bottom: 10px; width: 44px; height: 32px; font-size: 20px; color: #a8305a; animation: dynext 1s infinite step-end; } .dy-next[hidden] { display: none; } @keyframes dynext { 50% { transform: translateY(3px); } }
@@ -25,6 +25,8 @@
 @media (max-height: 520px) { .dy-box { min-height: 104px; padding: 20px 20px 14px; gap: 8px; } .dy-say { font-size: 17px; } .dy-asks { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } .dy-asks .btn { min-height: 44px; } .fire-say { font-size: 17px; bottom: 14px; } }
 /* where things are going (zoo/way.js): the bar at the top fills along its lower edge, says when a step is done, and what is next */
 .goal { --way: 0%; position: relative; overflow: hidden; }
+/* on a phone the goal gets all the room there is */
+@media (max-width: 480px) { #hud { gap: 6px; padding-left: 8px; padding-right: 8px; } #hud .hearts { padding: 8px 9px; } .goal { padding: 7px 10px; } }
 .goal::after { content: ''; position: absolute; left: 0; bottom: 0; height: 4px; width: var(--way); background: #8fd6bd; transition: width .6s; }
 .goal.done { background: #d5f2e6; } .goal.done span:first-child { color: #1f6f58; } .goal.done span:first-child::before { content: '\2713  '; } .goal.done, .goal.next { animation: waypop .4s ease-out; } .goal.next { background: #fff0f5; } @keyframes waypop { 40% { transform: scale(1.04); } }
 .way-bar { height: 8px; border-radius: 99px; background: #f3e8e6; overflow: hidden; margin: 6px 0 3px; } .way-bar i { display: block; height: 100%; border-radius: 99px; background: #8fd6bd; }

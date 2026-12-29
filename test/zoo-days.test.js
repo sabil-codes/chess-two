@@ -104,3 +104,22 @@ test('where things are going: every save can say what is next, bars stay between
   for (const [i, arc] of Z.ARCS.entries()) for (let j = 0; j < arc.steps.length; j++){ const [s, at] = zoo(); s.story.arc = i; s.story.step = j; s.story.base = copy(s.stats); const c = Way.chapter(s, at); assert.ok(c.part >= j / arc.steps.length - 1e-9 && c.part < (j + 1) / arc.steps.length, arc.id + j); }
   const areas = PL.AREAS.map(a => a.name + ' opens.'); assert.equal(new Set(Z.ARCS.map((a, i) => { const [s, at] = zoo(); s.story.arc = i; s.story.step = 0; return Way.chapter(s, at).leads; }).filter(t => areas.includes(t))).size, areas.length, 'every place is announced by the chapter that opens it');
 });
+
+// how wide the letters from space to ~ are in Geist (site/fonts/geist-latin.woff2), in hundredths of the size: semibold for the goal, bold for the small line
+const SEMI = '24 24 38 55 66 82 68 19 31 31 42 57 22 42 22 51 68 43 64 64 64 66 61 54 64 62 31 31 55 55 55 58 94 71 69 72 71 61 60 73 72 29 62 67 59 90 75 76 66 76 69 67 58 70 71 99 66 61 58 37 48 37 45 56 27 58 62 58 62 59 43 62 60 27 31 63 30 89 60 60 62 62 41 55 43 60 58 84 63 57 57 40 28 40 52'.split(' ').map(Number);
+const BOLD = '23 26 39 59 67 82 71 20 32 32 42 57 24 42 24 52 69 45 65 65 66 67 63 54 66 63 31 31 55 55 55 59 96 73 70 73 72 62 60 74 72 30 63 69 59 91 75 78 67 77 70 68 60 70 73 101 69 63 59 39 50 39 46 56 28 59 63 60 63 60 45 63 61 28 33 65 31 90 61 62 63 63 42 57 44 61 61 85 65 59 58 41 29 41 52'.split(' ').map(Number);
+const wide = (t, px, table, more = 0) => [...t].reduce((n, c) => n + ((table[c.charCodeAt(0) - 32] || 60) / 100 + more) * px, 0);
+const lines = (t, px, room) => { let n = 1, x = 0; for (const word of t.split(' ')){ const w = wide(word, px, SEMI), gap = x ? wide(' ', px, SEMI) : 0; if (w > room) return 99; if (x + gap + w > room){ n++; x = w; } else x += gap + w; } return n; };
+
+test('the bar at the top: every goal of every chapter and of the first day is whole in two lines, on every phone and at every text size', () => {
+  const css = f => fs.readFileSync(path.join(__dirname, '..', 'zoo', f), 'utf8'), days = css('days.css'), first = css('first.js');
+  // the numbers below are the ones on the page
+  assert.match(days, /max-width: 480px\) \{ #hud \{ gap: 6px; padding-left: 8px; padding-right: 8px; \} #hud \.hearts \{ padding: 8px 9px; \} \.goal \{ padding: 7px 10px; \}/); assert.match(css('zoo.css'), /\.goal span:last-child \{ font-size: 14px; font-weight: 600;/); assert.match(css('zoo.css'), /\.goal span:first-child \{ font-size: 11px; font-weight: 700;/); for (const f of fs.readdirSync(path.join(__dirname, '..', 'zoo')).filter(f => f.endsWith('.css'))) assert.doesNotMatch(css(f), /\.goal span:last-child \{[^}]*(nowrap|hidden|clamp)/, f + ' cuts the goal');
+  const own = [...first.matchAll(/goal: ([^\n]*?), (?:at|done|opens|sheet|say|panels|skip|used|back)/g)].flatMap(m => [...m[1].matchAll(/'([^']+)'/g)].map(x => x[1].replace('\\u2019', '\u2019'))); assert.ok(own.length >= 12, 'the goals of the first day are found');
+  const all = [...own, ...Z.ARCS.flatMap(a => a.steps.map(s => s.text))], rooms = [];
+  for (const W_ of [320, 360, 375, 390, 412, 430]) for (const big of W_ < 360 ? [1, 1.08, 1.15] : [1, 1.15, 1.3]) rooms.push([W_ + ' at ' + big, W_ / big - 16 - 12 - 42 - (18 + 16 + wide(' 99999', 16, BOLD)) - 20]);
+  for (const a of Z.ARCS) assert.equal((Way.BAR[a.id] || []).length, a.steps.length, 'a short goal for each step of ' + a.id);
+  for (const t of all){ const b = Way.brief(t); assert.ok(b.length <= 25, 'needs a short form: ' + t); for (const [name, room] of rooms) assert.ok(lines(b, 14, room) <= 2, `"${b}" is cut on a screen of ${name}`); }
+  for (const t of ['99 of 100', 'Chapter 12', '\u2713 DONE', 'Next', 'Today', 'First steps']) for (const [name, room] of rooms) assert.ok(wide(t.toUpperCase(), 11, BOLD, 0.06) <= room, `"${t}" is cut on a screen of ${name}`);
+  for (const [name, room] of rooms) assert.ok(lines('All quiet. Enjoy it.', 14, room) <= 2, name);
+});

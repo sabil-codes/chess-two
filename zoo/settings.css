@@ -49,5 +49,4 @@ html.zoo-calm .ph-flash { display: none; }
 
 /* the chapter's name on one line, so the bar keeps its height on a phone */
 .goal span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-:is(html.zoo-text1, html.zoo-text2) .goal span:last-child { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .tabs { flex-wrap: wrap; }

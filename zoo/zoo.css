@@ -11,9 +11,9 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 #hud > * { pointer-events: auto; }
 .hearts { background: var(--cream); border-radius: 999px; padding: 8px 14px; font-weight: 700; box-shadow: 0 3px 0 rgba(0,0,0,.12); white-space: nowrap; }
 .heart { color: var(--pink); }
-.goal { flex: 1; min-width: 0; text-align: left; background: rgba(255,250,240,.94); border-radius: 18px; padding: 7px 14px; box-shadow: 0 3px 0 rgba(0,0,0,.12); display: flex; flex-direction: column; line-height: 1.2; }
+.goal { flex: 1; min-width: 0; text-align: left; background: rgba(255,250,240,.94); border-radius: 18px; padding: 7px 14px; box-shadow: 0 3px 0 rgba(0,0,0,.12); line-height: 1.2; } .goal span { display: block; }
 .goal span:first-child { font-size: 11px; font-weight: 700; color: var(--pink); text-transform: uppercase; letter-spacing: .06em; }
-.goal span:last-child { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.goal span:last-child { font-size: 14px; font-weight: 600; overflow-wrap: break-word; }
 .round { width: 42px; height: 42px; border-radius: 50%; background: var(--cream); box-shadow: 0 3px 0 rgba(0,0,0,.12); font-size: 20px; }
 
 /* bottom dock */
