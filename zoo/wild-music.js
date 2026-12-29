@@ -50,7 +50,7 @@
   // "What Grows Where the Posts Were": afterwards, and on July 5, 1962. The same mountain, dancing.
   const free = { step: 3, meter: 2, voice: 'gasba', drums: { dum: 'x - o x - -', tak: '- o - - x o', tick: 'o - o o - o' }, melVol: 0.075, pad: 0.034, low: 'A3', bass: 0.08, bassPat: '0 - 2 0 - 1', arp: 0.026, arpPat: '1 - 2 1 2 -', arpVoice: 'mandole' };
   const freeA = Object.assign({ chords: ['A', 'D', 'A', 'E', 'A', 'D', 'E', 'A'],
-    mel: 'A4 _ C#5 B4 C#5 E5 | F#5 _ D5 A4 _ - | C#5 E5 C#5 A4 B4 _ | G#4 _ B4 E4 _ - | E5 _ F#5 E5 C#5 A4 | D5 F#5 _ E5 D5 _ | B4 C#5 D5 B4 _ G#4 | A4 _ _ _ - -' }, free);
+    mel: 'A4 _ C#5 B4 C#5 E5 | F#5 _ D5 A4 _ - | C#5 E5 _ B4 C#5 A4 | G#4 _ B4 E4 _ - | E5 _ F#5 E5 C#5 A4 | D5 F#5 _ E5 D5 _ | B4 C#5 D5 B4 _ G#4 | A4 _ _ _ - -' }, free);
   P['wild-free'] = { title: 'What Grows Where the Posts Were', echo: [0.5, 0.16], bpm: 116, loop: true, gap: 3, again: [{ voice: 'mandole', melVol: 0.095, duet: 0.35 }, { voice: 'reed', melVol: 0.062, counter: 0.03 }], parts: [
     freeA,
     Object.assign({}, free, { chords: ['F#m', 'D', 'Bm', 'E', 'F#m', 'D', 'Bm', 'E7'], voice: 'mandole', melVol: 0.095,
