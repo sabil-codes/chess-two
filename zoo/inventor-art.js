@@ -11,7 +11,7 @@
   'use strict';
   const I = {}, C = root.ZooCrisp, WA = root.ZooWorldArt; if (!C || !WA || !root.document){ root.ZooInventorArt = I; return; }
   const { ell, lin, stroke, solid, rr, box, poly, dark, light, shadow, flower } = WA.kit, TAU = Math.PI * 2, calm = () => !!(root.ZooSettings && root.ZooSettings.calm());
-  const LOOK = I.LOOK = { skin: '#dba37a', skin2: '#c4875f', line: '#8a5638', hair: '#35262b', lit: '#6d4f4c', beard: '#6b4a41', jacket: '#4f76b5', jacket2: '#385a94', shirt: '#fff6e4', vest: '#e2a93f', vest2: '#bd8428', trousers: '#7a6a5c', shoe: '#8a4f34', sock: ['#e2574c', '#63b58a'], brass: '#e9b949', pencil: '#f2c14a' };
+  const LOOK = I.LOOK = { skin: '#dba37a', skin2: '#c4875f', line: '#8a5638', hair: '#35262b', lit: '#6d4f4c', beard: '#46312f', jacket: '#4f76b5', jacket2: '#385a94', shirt: '#fff6e4', vest: '#e2a93f', vest2: '#bd8428', trousers: '#7a6a5c', shoe: '#8a4f34', sock: ['#e2574c', '#63b58a'], brass: '#e9b949', pencil: '#f2c14a' };
   const W = I.W = 52, Hh = I.H = 46, AX = I.AX = 26, AY = I.AY = 43;
   // brows: [height, tilt]; eye: open, wide, down, side, shut, glad (closed upward), half; mouth: see below; blush; head: how it leans
   const MOODS = I.MOODS = {
@@ -50,9 +50,8 @@
     curls(g, side ? [[-6.4, -9.6, 2.4], [-6.8, -13, 2.6], [-5, -16.4, 2.6]] : [[-6.8, -9, 2], [6.8, -9, 2], [-7.2, -12.6, 2.4], [7.2, -12.6, 2.4]]);
     if (side) { ell(g, -1.4, -7.8, 1.5, 1.8, L.line); ell(g, -1.4, -7.8, 1.1, 1.4, L.skin2); } else for (const s of [-1, 1]){ ell(g, s * 6.9, -7.6, 1.5, 1.8, L.line); ell(g, s * 6.9, -7.6, 1.05, 1.35, L.skin); }
     solid(g, () => { g.moveTo(X - 6.8, -10); g.bezierCurveTo(X - 7, -4, X - 4.4, -0.7, X, -0.6); g.bezierCurveTo(X + 4.4, -0.7, X + 7, -4, X + 6.8, -10); g.bezierCurveTo(X + 6.6, -17, X - 6.6, -17, X - 6.8, -10); }, L.skin, L.line, 0.45, () => {
-      g.globalAlpha = 0.72; g.fillStyle = L.beard; g.beginPath(); g.moveTo(X - 8, -7.6); g.quadraticCurveTo(X - 5.6, -4.8, X - 3, -4.9); g.quadraticCurveTo(X, -5.9, X + 3, -4.9); g.quadraticCurveTo(X + 5.6, -4.8, X + 8, -7.6); g.lineTo(X + 8, 1); g.lineTo(X - 8, 1); g.fill(); g.globalAlpha = 1; // a short beard, clipped by himself
       const b = 0.25 + (M.blush || 0) * 0.55; g.globalAlpha = b; for (const s of [-1, 1]) ell(g, X + s * 4.7, -6.5, 1.7, 1, '#f0705c'); g.globalAlpha = 1; });
-    mouth(g, X, M.m); // glasses, eyes, brows
+    goatee(g, X); mouth(g, X, M.m); // glasses, eyes, brows
     const E = side ? [[X - 2.1, 1], [X + 3.3, 0.84]] : [[-3.2, 1], [3.2, 1]];
     for (const [x, k] of E){ eye(g, x, -8.5, k, blink ? 'shut' : M.e, side); }
     ell(g, X + (side ? 1.4 : 0), -6.1, 1.25, 0.9, L.skin2); ell(g, X + (side ? 1.2 : -0.2), -6.5, 0.8, 0.5, light(L.skin, 0.25));
@@ -69,8 +68,13 @@
     ell(g, x, y + (e === 'half' || e === 'down' ? 0.4 : 0), 1.85 * k * big, h, '#ffffff'); g.save(); g.beginPath(); g.ellipse(x, y + (e === 'half' || e === 'down' ? 0.4 : 0), 1.85 * k * big, h, 0, 0, TAU); g.clip(); ell(g, X, Y, (e === 'wide' ? 1.15 : 1.4) * k, e === 'wide' ? 1.3 : 1.65, '#6a4022'); ell(g, X, Y + 0.7, 0.95 * k, 0.7, '#b0763c'); ell(g, X, Y, 0.72 * k, 0.85, '#2a1a1c'); ell(g, X - 0.5 * k, Y - 0.7, 0.55 * k, 0.55, '#ffffff'); g.restore();
     stroke(g, lash, 0.7, () => { const t = y - h + (e === 'half' || e === 'down' ? 0.5 : 0); g.moveTo(x - 1.8 * k, t + 0.9); g.quadraticCurveTo(x, t - 0.5, x + 1.8 * k, t + 0.9); });
   }
+  // a goatee and nothing more: a thin moustache that comes down beside the mouth to a small round tuft on the chin. The cheeks and the jaw are bare.
+  function goatee(g, x){
+    const c = LOOK.beard; stroke(g, c, 0.95, () => { g.moveTo(x - 2.2, -1.9); g.quadraticCurveTo(x - 3.7, -3.6, x - 2.3, -4.7); g.quadraticCurveTo(x - 0.9, -5.4, x, -4.8); g.quadraticCurveTo(x + 0.9, -5.4, x + 2.3, -4.7); g.quadraticCurveTo(x + 3.7, -3.6, x + 2.2, -1.9); });
+    solid(g, () => { g.moveTo(x - 2.5, -2.3); g.quadraticCurveTo(x, -1.3, x + 2.5, -2.3); g.quadraticCurveTo(x + 2.2, 0, x, 0.35); g.quadraticCurveTo(x - 2.2, 0, x - 2.5, -2.3); }, c, dark(c, 0.3), 0.35);
+  }
   function mouth(g, x, m){
-    const c = '#a5483f', y = -3.5, path = f => stroke(g, '#2f1f22', 0.75, f); ell(g, x, y + 0.1, 2.9, 1.5, LOOK.skin);
+    const c = '#a5483f', y = -3.5, path = f => stroke(g, '#2f1f22', 0.75, f); ell(g, x, y + 0.1, 2.5, 1.1, LOOK.skin);
     if (m === 'line') path(() => { g.moveTo(x - 1.4, y); g.lineTo(x + 1.4, y); }); else if (m === 'smile') path(() => { g.moveTo(x - 1.9, y - 0.4); g.quadraticCurveTo(x, y + 1.3, x + 1.9, y - 0.4); }); else if (m === 'frown') path(() => { g.moveTo(x - 1.5, y + 0.6); g.quadraticCurveTo(x, y - 0.7, x + 1.5, y + 0.6); });
     else if (m === 'wob') path(() => { g.moveTo(x - 1.8, y + 0.1); g.quadraticCurveTo(x - 0.9, y - 0.8, x, y + 0.1); g.quadraticCurveTo(x + 0.9, y + 0.9, x + 1.8, y); }); else if (m === 'side') path(() => { g.moveTo(x - 0.4, y + 0.3); g.quadraticCurveTo(x + 1, y + 0.4, x + 1.9, y - 0.5); });
     else if (m === 'o' || m === 'bigo'){ const r = m === 'o' ? 0.85 : 1.3; ell(g, x, y + 0.1, r + 0.4, r + 0.4, '#2f1f22'); ell(g, x, y + 0.3, r * 0.8, r * 0.7, c); }
@@ -87,10 +91,10 @@
     else { if (back) for (const s of [-1, 1]) arm(g, s * 4.4, -15.6, s * 5, -8.4); if (!sit) bag(g, side); body(g, side); if (o.pose === 'pockets') for (const s of [-1, 1]) arm(g, s * 4.4, -15.6, s * 5.2, -9); const high = hands.some(h => h[1] < -17); if (!high && !back && o.pose !== 'pockets') arm(g, -4.4, -15.6, ...hands[0]); if (!high && !back && o.pose !== 'pockets' && o.pose !== 'think') arm(g, 4.4, -15.6, ...hands[1]); head(g, side, M, o.blink); if (high){ arm(g, -4.4, -15.6, ...hands[0]); arm(g, 4.4, -15.6, ...hands[1]); } if (o.pose === 'think') arm(g, 4.4, -15.6, ...hands[1]); }
     g.restore();
   };
-  const KEEP = ['#ffffff', '#6a4022', '#7a4a2c', '#e2574c', '#63b58a'], kept = new Map();
+  const KEEP = [LOOK.beard, '#f7a9b0', '#ffffff', '#6a4022', '#7a4a2c', '#e2574c', '#63b58a'], kept = new Map();
   I.picture = function (k, o = {}){
     const key = [k, o.mood || 'calm', o.pose || '', o.pose2 || '', o.dir || '', o.step == null ? '' : o.step & 7, o.blink ? 1 : 0].join('|'); let c = kept.get(key);
-    if (!c){ c = C.make(W, Hh, g => { g.translate(AX, AY); paint(g, o); }, k, { colours: 34, apart: 15, keep: KEEP }); kept.set(key, c); if (kept.size > 220) kept.delete(kept.keys().next().value); } return c;
+    if (!c){ c = C.make(W, Hh, g => { g.translate(AX, AY); paint(g, o); }, k, { colours: 38, apart: 15, keep: KEEP }); kept.set(key, c); if (kept.size > 220) kept.delete(kept.keys().next().value); } return c;
   };
   const blinks = t => !calm() && (t + 1.3) % 4.3 < 0.14;
   I.draw = function (q, x, y, k, o = {}){
@@ -104,7 +108,7 @@
     g.save(); g.translate(Math.round(x * 2) / 2, Math.round(y * 2) / 2); if (o.flip) g.scale(-1, 1); g.drawImage(c, -AX, -AY); g.restore();
   };
   I.face = function (mood = 'calm', px = 92){
-    const d = Math.min(3, root.devicePixelRatio || 1), k = Math.max(2, Math.round(px * d / 30)), p = C.make(30, 30, g => { g.translate(14.5, 41.5); paint(g, { mood }); }, k > 6 ? Math.round(k / 2) : k, { colours: 34, apart: 14, keep: KEEP }), n = k > 6 ? 2 : 1, c = root.document.createElement('canvas'); c.width = p.width * n; c.height = p.height * n; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(p, 0, 0, c.width, c.height); c.style.width = c.width / d + 'px'; c.style.height = c.height / d + 'px'; c.style.imageRendering = 'pixelated'; return c;
+    const d = Math.min(3, root.devicePixelRatio || 1), k = Math.max(2, Math.round(px * d / 30)), p = C.make(30, 30, g => { g.translate(14.5, 41.5); paint(g, { mood }); }, k > 6 ? Math.round(k / 2) : k, { colours: 38, apart: 14, keep: KEEP }), n = k > 6 ? 2 : 1, c = root.document.createElement('canvas'); c.width = p.width * n; c.height = p.height * n; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(p, 0, 0, c.width, c.height); c.style.width = c.width / d + 'px'; c.style.height = c.height / d + 'px'; c.style.imageRendering = 'pixelated'; return c;
   };
   root.ZooInventorArt = I;
 })(typeof self !== 'undefined' ? self : this);
