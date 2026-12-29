@@ -7,7 +7,7 @@ const { createApp } = require('../server/app.js');
 test('player profile page', async () => {
   const { app } = createApp({ dbPath: ':memory:' });
   const server = http.createServer(app);
-  await new Promise(r => server.listen(0, r));
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
   const res = await fetch(base + '/u?name=alice');
   assert.equal(res.status, 200);

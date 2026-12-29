@@ -269,7 +269,7 @@
       hills(g, 440, '#6a8f7a', 10, 1);
       sprite(g, img, W / 2, 380 - Math.min(120, t * 18), 200, Math.max(0.15, 1 - t / 10));
       sparkles(g, t, W / 2, 260 - t * 10, 18, 140, '#ffffff');
-    }, lines: [{ text: e.name + ' has gone to the Rainbow Meadow.' }, { text: 'Animals there never get hungry, never get cold, and never forget who loved them.' }, { text: 'Look in on the others often. They need you.' }] }];
+    }, lines: [{ text: e.name + ' has gone to the Rainbow Meadow.' }, { text: 'Animals there never get hungry, never get cold, and never forget who loved them.' }, { text: 'The others are all here, and nobody else is going anywhere.' }] }];
   };
 
   const firstNight = Sc.opening; Sc.opening = (...a) => firstNight(...a).map(shot => Object.assign(shot, { asWas: true }));

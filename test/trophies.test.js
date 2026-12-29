@@ -16,7 +16,7 @@ const day0 = '2027-01-04', at = (day, h = 12) => Date.parse(day + 'T00:00:00Z') 
 async function start(){
   const clock = { t: at(day0) };
   const a = createApp({ dbPath: ':memory:', community: false, storyMinMs: 0, now: () => clock.t });
-  const server = http.createServer(a.app); await new Promise(r => server.listen(0, r)); open.add(server);
+  const server = http.createServer(a.app); await new Promise(r => server.listen(0, '127.0.0.1', r)); open.add(server);
   const base = `http://127.0.0.1:${server.address().port}`;
   const call = (cookie, m, u, b) => fetch(base + u, { method: m, headers: Object.assign({ 'content-type': 'application/json' }, cookie ? { cookie } : {}), body: b && JSON.stringify(b) })
     .then(async x => ({ status: x.status, json: await x.json().catch(() => null) }));

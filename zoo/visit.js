@@ -62,7 +62,7 @@
     const el = H.sheet(`<div class="head"><span class="muted">${e(Z.kindName(a))}</span><button class="x" data-close aria-label="Close">&times;</button></div>
       <div class="pet"><div class="pic" id="visitPic"></div><div class="who"><div class="name"><span>${e(a.name || 'No name yet')}</span></div><span class="mood ${['happy', 'ok'].includes(m) ? '' : 'bad'}">${e(H.moods[m] || '')}</span>
       <p class="muted">${Z.STAGES[a.stage]} \u00B7 <b>${e(Z.natureOf(a).name || '')}</b></p><p>\u201C${e(Z.lineOf(a, n))}\u201D</p></div></div>`, 'visit');
-    el.querySelector('#visitPic').appendChild(H.pic(a.genes, a.stage, 112, m === 'wilting'));
+    el.querySelector('#visitPic').appendChild(H.pic(a.genes, a.stage, 112));
   };
   V.active = () => !!at;
   root.ZooVisit = V;

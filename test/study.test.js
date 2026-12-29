@@ -35,7 +35,7 @@ test('a solved position returns after 1, 3, 7 and 21 days and is then learned; a
 test('statistics count what was played', async () => {
   assert.deepEqual(['Checkmate: x', 'White resigned', 'Black ran out of time'].map(endingOf), ['mate', 'resign', 'time']);
   const g0 = E.createGame({ params: E.cleanParams({}), seed: 1 }); g0.setup(); g0.pieces.forEach((p, i) => assert.equal(kindOf(i), p.type, 'piece ' + i));
-  const a = createApp({ dbPath: ':memory:' }), srv = http.createServer(a.app); await new Promise(r => srv.listen(0, r)); const base = `http://127.0.0.1:${srv.address().port}`;
+  const a = createApp({ dbPath: ':memory:' }), srv = http.createServer(a.app); await new Promise(r => srv.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${srv.address().port}`;
   const ids = {}; for (const n of ['ann', 'ben']){ const r = await fetch(base + '/api/signup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: n, password: 'longenough' }) }); assert.equal(r.status, 201); ids[n] = a.db.prepare('SELECT id FROM users WHERE username = ?').get(n).id; }
   const knight = g0.pieces.findIndex(p => p.type === 'n' && p.side === 'w' && p.x > 4), pawn = g0.pieces.findIndex(p => p.type === 'p' && p.side === 'b');
   const save = (n, w, b, winner, reason, rated = true) => recordGame(a.db, { id: 'g' + n, mode: 'turns', rated, white: { id: ids[w], username: w }, black: { id: ids[b], username: b }, winner, reason, rulesVersion: 1, params: g0.P, seed: 1, countdown: 3, ticks: 100,

@@ -16,7 +16,7 @@ test.after(() => { for (const s of open){ s.close(); s.closeAllConnections(); } 
 async function start(){
   const clock = { t: Date.parse('2027-03-01T15:00:00Z') };
   const a = createApp({ dbPath: ':memory:', community: false, now: () => clock.t });
-  const server = http.createServer(a.app); await new Promise(r => server.listen(0, r)); open.add(server);
+  const server = http.createServer(a.app); await new Promise(r => server.listen(0, '127.0.0.1', r)); open.add(server);
   const base = `http://127.0.0.1:${server.address().port}`;
   const call = (cookie, m, u, b, accept) => fetch(base + u, { method: m, redirect: 'manual', headers: Object.assign({ 'content-type': 'application/json', accept: accept || 'application/json' }, cookie ? { cookie, origin: base } : {}), body: b && JSON.stringify(b) })
     .then(async x => ({ status: x.status, headers: x.headers, text: await x.text() }));
@@ -143,16 +143,16 @@ test('chapter one plays through: name, feed, medicine, bath, cuddle, bed', () =>
   assert.ok(s.events.some(e => e.k === 'arc' && e.arc === 'home'));
 });
 
-test('neglect: an animal left alone for days wilts, then goes to the Rainbow Meadow', () => {
+test('neglect: an animal left alone for days gets hungry and sad, and nothing worse (all of it in zoo-safe.test.js)', () => {
   const s = Z.newState(T0, 'H');
   Z.tick(s, T0 + 30 * H);
   const otter = sp(s, 'otter');
-  assert.ok(otter && otter.alive && otter.health < 100, 'still here after a day, but hurting');
-  assert.ok(['wilting', 'hungry', 'sick', 'dirty', 'sad'].includes(Z.mood(otter)));
+  assert.ok(otter && otter.alive, 'still here after a day');
+  assert.ok(['hungry', 'sick', 'dirty', 'sad'].includes(Z.mood(otter)));
   Z.tick(s, T0 + 4 * Z.DAY);
-  assert.equal(s.animals.length, 0, 'four days of nothing is too long');
-  assert.equal(s.memorial.length, 5);
-  assert.ok(s.events.some(e => e.k === 'farewell'));
+  assert.equal(s.animals.length, 5, 'four days of nothing, and everybody is here');
+  assert.equal(s.memorial.length, 0);
+  assert.ok(s.animals.every(a => a.food < 25 && a.joy < 25 && a.health >= 60)); assert.ok(!s.events.some(e => e.k === 'farewell'));
 });
 
 test('a cared-for animal is fine after a day away', () => {

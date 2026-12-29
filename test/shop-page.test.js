@@ -14,7 +14,7 @@ const site = f => fs.readFileSync(path.join(__dirname, '..', 'site', f), 'utf8')
 
 async function start(t){
   const a = createApp({ dbPath: ':memory:', community: false }), srv = http.createServer(a.app);
-  await new Promise(r => srv.listen(0, r)); t.after(() => { srv.close(); srv.closeAllConnections(); });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r)); t.after(() => { srv.close(); srv.closeAllConnections(); });
   const base = 'http://127.0.0.1:' + srv.address().port;
   const client = () => { let cookie = ''; const ask = async (u, body) => { const r = await fetch(base + u, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', cookie }, body: body && JSON.stringify(body) });
     const set = r.headers.get('set-cookie'); if (set) cookie = set.split(';')[0]; return { status: r.status, json: await r.json().catch(() => null) }; };

@@ -264,10 +264,11 @@
   const leave = () => { root.history.replaceState(null, '', root.location.pathname); root.location.reload(); };
   // everything there is to know, on one page, for anyone at any time
   function help(){
-    const needs = [['hungry', 'Hungry', 'Feed them. Stars are favourites.'], ['dirty', 'Muddy', 'Give them a bath.'], ['sad', 'Lonely', 'Play, or cuddle.'], ['sick', 'Poorly', 'Give medicine.'], ['wilting', 'Wilting', 'Help this one first, with everything it needs.']];
+    const needs = [['hungry', 'Hungry', 'Feed them. Stars are favourites.'], ['dirty', 'Muddy', 'Give them a bath.'], ['sad', 'Lonely', 'Play, or cuddle.'], ['sick', 'Poorly', 'Give medicine.']];
     const p = Ho.box(`<div class="head"><h2>How to play</h2><button class="x" type="button" data-shut aria-label="Close">&times;</button></div>
       <p>Tap an animal to look after it. Tap the ground to walk. What to do next is at the top.</p><h3>What the pictures mean</h3><ul class="howsteps">${needs.map(n => `<li data-n="${n[0]}"><span>${n[1]}<small>${n[2]}</small></span></li>`).join('')}</ul>
-      <h3>Growing up</h3><p>Care, time and a good mood turn a baby into a teen, and a teen into a grown-up. Look in once a day: someone left alone for days can be lost.</p>
+      <h3>Growing up</h3><p>Care, time and a good mood turn a baby into a teen, and a teen into a grown-up. </p>
+      <h3>When you are away</h3><p>Stay away as long as you like. They get hungry and a bit sad, and that is all: nobody is ever lost. One meal and one game, and they are themselves again.</p>
       <h3>Wishes</h3><p>A thought cloud is a wish. Tap the animal to grant it, for extra hearts.</p>
       <h3>The games</h3><div class="howgames">${Object.keys(Ho.games).map(id => `<button type="button" data-how="${id}"><canvas width="48" height="32"></canvas>${G.esc(Z.MINI.games[id].name)}</button>`).join('')}</div>
       <div class="chips" style="margin-top:16px"><button class="btn primary" type="button" id="helpTour">${on() ? 'Skip being shown round' : 'Show me round'}</button></div>`);

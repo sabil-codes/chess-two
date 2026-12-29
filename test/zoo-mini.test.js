@@ -96,7 +96,7 @@ test('the same start gives the same seed, a different round another one', () => 
 
 test('the server: the files are there for the admin only, and rounds are saved between requests', async () => {
   const clock = { t: T0 }, app = createApp({ dbPath: ':memory:', community: false, now: () => clock.t }), server = http.createServer(app.app);
-  await new Promise(r => server.listen(0, r)); const base = 'http://127.0.0.1:' + server.address().port;
+  await new Promise(r => server.listen(0, '127.0.0.1', r)); const base = 'http://127.0.0.1:' + server.address().port;
   try {
     const who = async admin => { const r = await fetch(base + '/api/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }), cookie = r.headers.get('set-cookie').split(';')[0], { id } = await r.json(); app.db.prepare('UPDATE users SET username = ?, is_guest = 0, is_admin = ? WHERE id = ?').run(admin ? 'boss' : 'someone', admin ? 1 : 0, id); return { get: u => fetch(base + u, { headers: { cookie } }), act: async b => (await fetch(base + '/api/zoo/act', { method: 'POST', headers: { cookie, origin: base, 'content-type': 'application/json' }, body: JSON.stringify(b) })).json() }; };
     const boss = await who(true), other = await who(false), page = await (await boss.get('/zoo')).text();

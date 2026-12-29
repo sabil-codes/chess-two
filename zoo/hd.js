@@ -468,8 +468,8 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
     else g.drawImage(img, x, y, w, h);
     if (was) g.imageSmoothingEnabled = true;
   };
-  // the mood on its face, from its state in the zoo: {mood, wilt, mud}
-  D.moodOf = function (a, asleep){ const m = root.ZooSim.mood(a), wilt = m === 'wilting'; return { wilt, mud: m === 'dirty' || a.clean < 25, mood: asleep && !wilt ? 'asleep' : wilt ? 'sick' : root.ZooFeel ? root.ZooFeel.face(a) : { hungry: 'hungry', sad: 'sad', sulky: 'sulky', sick: 'sick', wilting: 'sick', dirty: 'shy' }[m] || 'happy' }; };
+  // the mood on its face, from its state in the zoo: {mood, mud}
+  D.moodOf = function (a, asleep){ const m = root.ZooSim.mood(a); return { mud: m === 'dirty' || a.clean < 25, mood: asleep ? 'asleep' : root.ZooFeel ? root.ZooFeel.face(a) : { hungry: 'hungry', sad: 'sad', sulky: 'sulky', sick: 'sick', dirty: 'shy' }[m] || 'happy' }; };
   // a picture for a panel: an element of its own, `size` CSS px across
   D.pic = function (genes, stage, size, o = {}){ const s = D.canvas(genes, stage, size, o), c = document.createElement('canvas'); c.width = c.height = s.width; c.getContext('2d').drawImage(s, 0, 0); c.className = 'hdpic'; c.style.imageRendering = 'pixelated'; c.style.width = c.style.height = s.width / dpr() + 'px'; return c; };
   // for the places where the animals live: like canvas, but only a few new pictures are made in one frame. When there is no

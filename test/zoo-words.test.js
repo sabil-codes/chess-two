@@ -137,7 +137,7 @@ test('junk in every field: never an exception, never a heart', () => {
 });
 
 test('the server: the page never gets an answer, other people get the usual 404, a visitor sees none of it', async () => {
-  const clock = { t: T0 }, app = createApp({ dbPath: ':memory:', community: false, now: () => clock.t }), server = http.createServer(app.app); await new Promise(r => server.listen(0, r)); const base = 'http://127.0.0.1:' + server.address().port;
+  const clock = { t: T0 }, app = createApp({ dbPath: ':memory:', community: false, now: () => clock.t }), server = http.createServer(app.app); await new Promise(r => server.listen(0, '127.0.0.1', r)); const base = 'http://127.0.0.1:' + server.address().port;
   try {
     const who = async admin => { const r = await fetch(base + '/api/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }), cookie = r.headers.get('set-cookie').split(';')[0], { id } = await r.json(); app.db.prepare('UPDATE users SET username = ?, is_guest = 0, is_admin = ? WHERE id = ?').run(admin ? 'boss' : 'someone', admin ? 1 : 0, id); return { id, get: u => fetch(base + u, { headers: { cookie } }), act: async b => { const x = await fetch(base + '/api/zoo/act', { method: 'POST', headers: { cookie, origin: base, 'content-type': 'application/json' }, body: JSON.stringify(b) }); return x.text(); } }; };
     const boss = await who(true), other = await who(false); await boss.act({ type: 'first', do: 'done' });

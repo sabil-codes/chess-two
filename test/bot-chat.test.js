@@ -84,7 +84,7 @@ test('live.js WS relays sanitized chat with country/avatar and enforces per-sock
     getRules: mode => ({ version: 1, params: Object.assign({}, E.DEFAULTS, { timing: mode }) }),
     speed: 6, countdown: 0.1, disconnectMs: 500, now: () => clk,
   });
-  await new Promise(r => server.listen(0, r));
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
   const url = `ws://127.0.0.1:${server.address().port}/ws`;
   const open = name => new Promise((ok, bad) => {
     const ws = new WebSocket(url, { headers: { cookie: 'user=' + name } });

@@ -24,7 +24,7 @@ async function start(day = '2027-01-04'){
   const clock = { t: at(day) };
   const a = createApp({ dbPath: ':memory:', community: false, storyMinMs: 0, now: () => clock.t });
   const server = http.createServer(a.app);
-  await new Promise(r => server.listen(0, r)); open.add(server);
+  await new Promise(r => server.listen(0, '127.0.0.1', r)); open.add(server);
   const base = `http://127.0.0.1:${server.address().port}`;
   const client = () => {
     let cookie = '';
@@ -324,7 +324,7 @@ test('pages: the scripts parse, the Today card is on Play, and the wording never
 
 test('a live game: the server notes the lead, moves the ladder and counts the quests for both players', async () => {
   const WS = require('ws'), a = createApp({ dbPath: ':memory:', community: false, live: { countdown: 0 } }), server = http.createServer(a.app);
-  a.attach(server); await new Promise(r => server.listen(0, r)); open.add(server);
+  a.attach(server); await new Promise(r => server.listen(0, '127.0.0.1', r)); open.add(server);
   const base = `127.0.0.1:${server.address().port}`, two = [await named(a, 'http://' + base, 'ann'), await named(a, 'http://' + base, 'ben')], ids = two.map(p => p.id);
   const until = async fn => { for (let i = 0; i < 200; i++){ const v = fn(); if (v) return v; await new Promise(r => setTimeout(r, 20)); } throw new Error('waited too long'); };
   const ws = await Promise.all(two.map(p => new Promise(r => { const w = new WS(`ws://${base}/ws`, { headers: { cookie: p.cookie } }); w.on('open', () => { w.send('{"t":"queue","mode":"turns"}'); r(w); }); })));

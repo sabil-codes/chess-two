@@ -64,7 +64,7 @@ test('the Shop never sends you into a game to try something, and its preview is 
   assert.doesNotMatch(site('shop-preview.js'), /\/chess-two\/|location\.href/);
   assert.match(site('board3d.js'), /S\.orbit/, 'the 3D board still takes the preview\u2019s camera');
   const a = createApp({ dbPath: ':memory:', community: false }), srv = http.createServer(a.app);
-  await new Promise(r => srv.listen(0, r));
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const res = await fetch(`http://127.0.0.1:${srv.address().port}/shop`), text = await res.text();
   assert.match(text, /src="\/shop-preview\.js\?v=[0-9a-f]{10}"/);
   assert.match(text, /src="\/board3d\.js\?v=[0-9a-f]{10}"/);

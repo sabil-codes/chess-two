@@ -44,7 +44,7 @@ test('strings, templates and regular expressions keep what looks like a comment'
 
 test('a page asks early for what its scripts need, and names only public answers that exist', async () => {
   const http = require('node:http'), { createApp } = require('../server/app.js');
-  const T = createApp({ dbPath: ':memory:' }), server = http.createServer(T.app); await new Promise(r => server.listen(0, r));
+  const T = createApp({ dbPath: ':memory:' }), server = http.createServer(T.app); await new Promise(r => server.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + server.address().port;
   try {
     for (const p of ['/', '/play', '/story', '/shop', '/puzzles', '/daily', '/leaderboard', '/ladder', '/battlepass', '/boss', '/tournaments', '/watch', '/login', '/chess-two/']){

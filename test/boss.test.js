@@ -232,7 +232,7 @@ test('bosses: each has a picture for every round, a 3D head, and a board that is
 // ---- on a running server ----
 async function start(){
   const a = createApp({ dbPath: ':memory:', community: false, live: { speed: 30, countdown: 0, disconnectMs: 300 } }), server = http.createServer(a.app); a.attach(server);
-  await new Promise(r => server.listen(0, r)); const base = `http://127.0.0.1:${server.address().port}`;
+  await new Promise(r => server.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${server.address().port}`;
   const guest = async () => { const r = await fetch(base + '/api/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }), cookie = r.headers.get('set-cookie').split(';')[0], me = await r.json();
     const call = async (method, url, body) => { const q = await fetch(base + url, { method, headers: { 'content-type': 'application/json', cookie }, body: body && JSON.stringify(body) }); return { status: q.status, json: await q.json().catch(() => null) }; };
     return { cookie, me, get: u => call('GET', u), post: (u, b) => call('POST', u, b || {}) }; };

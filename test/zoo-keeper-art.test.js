@@ -51,7 +51,7 @@ test('portraits: an ordinary rescue uses its species picture; a rare coat or a h
 test('portraits are served to those let in, and are a plain missing page to everyone else', async t => {
   const { createApp } = require('../server/app.js');
   const a = createApp({ dbPath: ':memory:', community: false }), server = http.createServer(a.app);
-  await new Promise(r => server.listen(0, r)); t.after(() => { server.close(); server.closeAllConnections(); });
+  await new Promise(r => server.listen(0, '127.0.0.1', r)); t.after(() => { server.close(); server.closeAllConnections(); });
   const base = `http://127.0.0.1:${server.address().port}`;
   const player = async admin => { const r = await fetch(base + '/api/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }), cookie = r.headers.get('set-cookie').split(';')[0], { id } = await r.json(); a.db.prepare('UPDATE users SET username = ?, is_guest = 0, is_admin = ? WHERE id = ?').run('p' + admin, admin, id); return u => fetch(base + u, { headers: { cookie, accept: 'image/*' }, redirect: 'manual' }); };
   const boss = await player(1), other = await player(0), anon = u => fetch(base + u, { headers: { accept: 'image/*' }, redirect: 'manual' });

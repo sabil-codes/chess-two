@@ -7,7 +7,7 @@ const { createApp } = require('../server/app.js');
 test('site pages', async () => {
   const { app } = createApp({ dbPath: ':memory:' });
   const server = http.createServer(app);
-  await new Promise(r => server.listen(0, r));
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
   const page = async p => { const r = await fetch(base + p); assert.equal(r.status, 200, p); return r.text(); };
   for (const p of ['/', '/play', '/login', '/signup', '/leaderboard', '/rules', '/account', '/finish', '/privacy', '/friends', '/shop', '/character', '/boss', '/review', '/analysis', '/learn', '/stats', '/train']){

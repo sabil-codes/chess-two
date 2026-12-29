@@ -3,8 +3,8 @@
 //   ZooMonkStage.init(hooks)       {state, act, busy, toast, resume, close, done(result)}: once, from monkey-view.js
 //   ZooMonkStage.play(id)          how to play the first time, then a round
 //   ZooMonkStage.add(id, {how: [three lines], tune, who, make(api)})   make returns {update(dt), draw(g), down/move/up(x, y), key(code, on), aid(), stop()}
-// Points (api.points(n)) are for beating her own best. After two stars a game can be played after dark: api.hard, faster and with less help.
-// A game never costs anything to lose. Every time in a row that one goes wrong, api.slips goes up and the game lets a little more pass.
+// Points (api.points(n)) are for beating her own best. After one star a game can be played after dark: api.hard, faster and with less help.
+// A game never costs anything to lose, and a lost round moves the story on too. One that the story waits for can be passed: St.pass. Every time in a row that one goes wrong, api.slips goes up and the game lets a little more pass.
 (function (root){
   'use strict';
   const St = {}, games = {}, Z = root.ZooSim, M = root.ZooMusic, X = root.ZooMonkArt, B = X.B, T = Z.Tale, R = Math.round;
@@ -46,8 +46,12 @@
   function how(id, go, first){
     const d = games[id], p = sheet('how'); p.append(face(d.who || 'hero', d.mood || 'happy'), node('h2', '', T.GAMES[id].name));
     const ol = node('ol', 'monk-how'); for (const t of d.how) ol.append(node('li', '', t)); p.append(ol);
-    const row = node('div', 'chips'); row.append(button(first ? 'Start' : 'Carry on', () => { M.unlock(); M.sfx('open'); $('#monkSheet').hidden = true; go(); }, 'primary')); if (first) row.append(button('Not now', () => St.close())); p.append(row);
+    const row = node('div', 'chips'); row.append(button(first ? 'Start' : 'Carry on', () => { M.unlock(); M.sfx('open'); $('#monkSheet').hidden = true; go(); }, 'primary')); if (T.passable(H.state(), id)) row.append(button('Skip this game', e => { e.target.disabled = true; St.pass(id); })); if (first) row.append(button('Not now', () => St.close())); p.append(row);
+    if (T.passable(H.state(), id)) p.append(node('p', 'muted', 'Skipping is fine. The story goes on, and you miss none of it.'));
   }
+  // not her kind of game: the story goes on as if it had been played (zoo/monkey.js, pass)
+  St.pass = async function (id){ if (starting) return; starting = true; stop(); const r = await ask({ type: 'monkey', do: 'pass', game: id }); starting = false; if (r){ M.sfx(r.eth ? 'coin' : 'better'); H.toast(skipped(r)); } St.close(); };
+  const skipped = St.skipped = r => { const h = T.hero(H.state()), n = h && h.name || 'The monkey'; return r.eth ? n + ' did that one alone: +' + T.eth(r.eth) + ' ETH.' : 'Skipped. The story goes on.'; };
 
   // ---------- what a game gets ----------
   const called = {}, SCALE = ['C4', 'D4', 'E4', 'G4', 'A4', 'C5'];
@@ -95,7 +99,7 @@
   }
   function stop(){ cancelAnimationFrame(raf); if (run && run.game && run.game.stop) run.game.stop(); run = null; if (el){ $('#monkDom').hidden = true; $('#monkDom').innerHTML = ''; } }
   St.close = function (){ if (!St.active()) return; const was = run; stop(); el.hidden = true; document.body.classList.remove('mini-on'); if (was) M.stop(); H.resume(); if (H.done) H.done(); };
-  const LINES = [['Not this time.', 'Nothing is lost. The next go is a little kinder.'], ['Good enough!', ''], ['Nicely done!', ''], ['Magnificent!', '']];
+  const LINES = [['Not this time.', 'Nothing is lost. The next go is a little kinder.', 'It counts all the same. The story goes on.'], ['Good enough!', ''], ['Nicely done!', ''], ['Magnificent!', '']];
   async function end(me){
     M.sfx(me.stars ? 'sparkle' : 'meh'); $('#monkBar').style.width = '100%';
     await wait(Math.max(1300, T.GAMES[me.id].min + 400 - (performance.now() - me.began))); if (run !== me) return;
@@ -103,9 +107,9 @@
     if (!r && run === me && mine()){ await wait(2000); r = await ask({ type: 'monkey', do: 'end', round: me.round, stars: me.stars, score: me.points }); } if (run !== me) return;
     const p = sheet('end'), d = games[me.id], row = node('p', 'monk-stars'); row.setAttribute('role', 'img'); row.setAttribute('aria-label', me.stars + ' of 3 stars'); for (let i = 0; i < 3; i++) row.append(node('span', i < me.stars ? 'on' : '', '\u2605'));
     p.append(face(d.who || 'hero', me.stars ? 'love' : 'worried'), node('h2', '', me.line || LINES[me.stars][0]), row);
-    if (r && r.eth) p.append(node('p', 'won', '+' + T.eth(r.eth) + ' ETH toward the debt')); else if (!me.stars) p.append(node('p', 'muted', LINES[0][1])); if (!r) p.append(node('p', 'muted', 'That round could not be saved.'));
+    if (r && r.eth) p.append(node('p', 'won', '+' + T.eth(r.eth) + ' ETH toward the debt')); if (!me.stars) p.append(node('p', 'muted', LINES[0][r && r.on ? 2 : 1])); if (!r) p.append(node('p', 'muted', 'That round could not be saved.'));
     if (me.points) p.append(node('p', r && r.record ? 'won' : 'muted', digits(me.points) + ' points' + (r && r.record ? '. A new best!' : r && r.top > me.points ? '. Your best is ' + digits(r.top) + '.' : '.')));
-    const c = node('div', 'chips'); c.append(button(me.stars ? 'Play again' : 'Try again', () => St.play(me.id, true, me.hard), me.stars ? '' : 'primary')); if (H.state().monkey.best[me.id] >= 2) c.append(button(me.hard ? 'By daylight' : 'After dark', () => St.play(me.id, true, !me.hard))); c.append(button('Done', () => St.close(), me.stars ? 'primary' : '')); p.append(c);
+    const c = node('div', 'chips'), on = me.stars || r && r.on; c.append(button(me.stars ? 'Play again' : 'Try again', () => St.play(me.id, true, me.hard), on ? '' : 'primary')); if (H.state().monkey.best[me.id] >= 1) c.append(button(me.hard ? 'By daylight' : 'After dark', () => St.play(me.id, true, !me.hard))); c.append(button('Done', () => St.close(), on ? 'primary' : '')); p.append(c);
   }
   // for tests: what a finger should do now, in page pixels: [x, y, pressed]
   St.aid = () => { const a = run && !run.over && run.game && run.game.aid ? run.game.aid() : null; return a && [a[0] * q / dpr, a[1] * q / dpr, a[2]]; };

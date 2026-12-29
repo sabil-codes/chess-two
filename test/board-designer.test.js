@@ -12,15 +12,16 @@ const BOARDS = require('../site/boards.js');
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
+const LONG = 20000;
 async function start(){
   const a = createApp({ dbPath: ':memory:' });
   const server = http.createServer(a.app);
-  await new Promise(r => server.listen(0, r));
+  await new Promise((r, no) => { server.once('error', no); server.listen(0, '127.0.0.1', r); }); // the very address that is asked: on every address ('::'), a Mac can give out a port that another program already holds on 127.0.0.1
   const base = `http://127.0.0.1:${server.address().port}`;
   const client = () => {
     let cookie = '';
     const call = async (method, url, body) => {
-      const res = await fetch(base + url, { method, headers: Object.assign({ 'content-type': 'application/json', origin: base }, cookie ? { cookie } : {}), body: body && JSON.stringify(body) });
+      const res = await fetch(base + url, { signal: AbortSignal.timeout(LONG), method, headers: Object.assign({ 'content-type': 'application/json', origin: base }, cookie ? { cookie } : {}), body: body && JSON.stringify(body) });
       const set = res.headers.get('set-cookie');
       if (set) cookie = set.split(';')[0].endsWith('=') ? '' : set.split(';')[0];
       const text = await res.text();
@@ -29,7 +30,11 @@ async function start(){
     };
     return { get: u => call('GET', u), post: (u, b) => call('POST', u, b || {}) };
   };
-  return { base, client, stop: () => new Promise(r => { server.close(r); server.closeAllConnections(); }) };
+  // Nothing here waits for ever: an ask is given up after LONG and made again on a new connection (three times at most), every
+  // answer is read to its end, and closing does not wait for a connection that will not close.
+  const page = async url => { for (let i = 1; ; i++) try { const res = await fetch(base + url, { headers: { connection: 'close' }, signal: AbortSignal.timeout(LONG) }); return { status: res.status, text: await res.text() }; } catch (e) { if (i === 3) throw new Error(`${url}: no answer, ${i} times: ${e.message}`); console.log(`WARN board designer test: ${url} did not answer (${e.name}), asked again`); } };
+  const stop = async () => { const shut = new Promise(r => server.close(r)); server.closeAllConnections(); let t; await Promise.race([shut, new Promise(r => { t = setTimeout(r, 5000); })]); clearTimeout(t); server.closeAllConnections(); server.unref(); };
+  return { base, client, page, stop };
 }
 
 // a 2D context that takes every call and remembers nothing, to run the decor in Node
@@ -159,12 +164,12 @@ test('designs: save, list, edit, equip, take off and delete; private to their ow
 test('the designer page, the Shop link and the game page hook', async () => {
   const s = await start();
   try {
-    const r = await fetch(s.base + '/board-designer'); assert.equal(r.status, 200);
-    const html = await r.text();
+    const r = await s.page('/board-designer'); assert.equal(r.status, 200);
+    const html = r.text;
     assert.match(html, /\/site\.css/); assert.match(html, /\/site\.js/); assert.match(html, /\/board-design\.js/); assert.match(html, /\/board-designer\.css/);
-    assert.equal((await fetch(s.base + '/board-designer.css')).status, 200);
+    assert.equal((await s.page('/board-designer.css')).status, 200);
     assert.match(html, /<main class="container">/);
-    const js = await fetch(s.base + '/board-design.js'); assert.equal(js.status, 200);
+    const js = await s.page('/board-design.js'); assert.equal(js.status, 200);
   } finally { await s.stop(); }
   assert.match(read('site/shop.js'), /href="\/board-designer"/); // the v4.15 Shop draws its shelves in shop.js
   const game = read('chess-two/index.html');

@@ -35,7 +35,7 @@ for (const mode of ['turns', 'realtime']) test(`${mode}: the changes always add 
 test('a page that asks gets changes, an old page and a page that missed one get whole positions', async () => {
   const USERS = { alice: { id: 1, username: 'alice' }, bob: { id: 2, username: 'bob' } }, server = http.createServer();
   const live = createLive({ server, authenticate: req => USERS[(req.headers.cookie || '').replace('user=', '')] || null, getRules: mode => ({ version: 1, params: params(mode) }), countdown: 0 });
-  await new Promise(r => server.listen(0, r));
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
   const open = (name, q) => new Promise(ok => { const ws = new WebSocket(`ws://127.0.0.1:${server.address().port}/ws${q}`, { headers: { cookie: 'user=' + name } }); ws.in = []; ws.on('message', d => ws.in.push(JSON.parse(d))); ws.on('open', () => ok(ws)); });
   try {
     const A = await open('alice', '?d=1'), B = await open('bob', '');

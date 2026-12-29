@@ -53,7 +53,7 @@
          need = mood(a), friends = liv.friendsOf(s, a), near = friends.filter(f => f.near), others = s.animals.filter(x => x !== a && x.alive), here = others.filter(x => x.where === a.where);
       // ----- its body
       if (a.sick){ const [m, why] = ILL[Things && Things.illOf ? Things.illOf(s, a) : a.ill] || ILL.sniffles; put(m, 96, why); if (age === 0 || n === 'clingy') put('sad', 60, 'it wants you close by'); else if (n === 'brave') put('determined', 60, 'it hardly hurts. It hurts a bit'); }
-      if (a.health < 35) put('low', 97, 'it needs care, and soon'); else if (!a.sick && a.health < 60) put('tired', 58, 'it is still getting its strength back');
+      if (!a.sick && a.health < 70) put('tired', 58, 'it is still getting its strength back');
       if (a.food < 25) put('hungry', 90, a.food < 8 ? 'its tummy is very, very empty' : 'its tummy is empty'); else if (a.food < (n === 'greedy' ? 58 : 42)) put('hungry', 34, 'it could eat');
       if (a.clean < 25){ const m = { showoff: ['embarrassed', 'it is covered in mud, and people can see'], shy: ['embarrassed', 'it is all muddy, and you are looking'], greedy: ['guilty', 'that is not all mud'], brave: ['disgusted', 'even battle stains itch'], sleepy: ['disgusted', 'it slept in a puddle'] }[n] || ['disgusted', 'there is mud between its toes']; put(m[0], 82, m[1]); }
       if (a.joy < 25){ const deep = a.joy < 9; put(age === 1 ? deep ? 'angry' : 'sulky' : deep ? age === 0 ? 'crying' : 'low' : n === 'clingy' || n === 'shy' ? 'lonely' : 'sad', deep ? 88 : 80, age === 1 ? 'being a teen is a lot' : deep ? 'it could really use a game and a long hug' : 'a game or a cuddle would be nice'); }
@@ -73,7 +73,7 @@
       // ----- somebody else
       const gone = (s.memorial || []).filter(m => since(m.at) < 2 * DAY).pop(); if (gone) put(age === 0 || n === 'clingy' ? 'crying' : 'sad', fade(gone.at, 2 * DAY, 72), 'it misses ' + gone.name);
       const left = (M.friends || []).find(f => f.home && f.v), lastHome = (s.homes || [])[(s.homes || []).length - 1]; if (left && lastHome && since(lastHome.at) < 2 * DAY && lastHome.name === left.v) put('crying', fade(lastHome.at, 2 * DAY, 66), left.v + ' has moved to a forever home');
-      const ill = friends.find(f => f.a.sick || f.a.health < 35); if (ill) put('worried', 60, nm(ill.a) + ' is not well');
+      const ill = friends.find(f => f.a.sick); if (ill) put('worried', 60, nm(ill.a) + ' is not well');
       const blue = !ill && friends.find(f => f.near && f.a.joy < 25); if (blue) put('worried', 38, nm(blue.a) + ' is sad');
       if (friends.length && !near.length) put('lonely', n === 'clingy' ? 48 : 32, 'it misses ' + nm(friends[0].a)); else if (near.length) put(near[0].best ? 'love' : 'happy', 30, nm(near[0].a) + ' is close by');
       if (!others.length || !here.length && !friends.length) put('lonely', 30, 'nobody else is here');

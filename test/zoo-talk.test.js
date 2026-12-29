@@ -152,7 +152,7 @@ test('asking: thinking is off, one at a time, and every kind of failure falls ba
 
 test('through the site: the gate, the same 404, the written line without a model, the model\u2019s words with one, and nothing else changed', async () => {
   const site = async brain => {
-    const clock = { t: T0 }, a = createApp({ dbPath: ':memory:', community: false, now: () => clock.t, zooBrain: brain }), server = http.createServer(a.app); await new Promise(r => server.listen(0, r)); const base = 'http://127.0.0.1:' + server.address().port;
+    const clock = { t: T0 }, a = createApp({ dbPath: ':memory:', community: false, now: () => clock.t, zooBrain: brain }), server = http.createServer(a.app); await new Promise(r => server.listen(0, '127.0.0.1', r)); const base = 'http://127.0.0.1:' + server.address().port;
     const call = async (cookie, m, u, b, h = {}) => { const x = await fetch(base + u, { method: m, headers: { 'content-type': 'application/json', ...(cookie ? { cookie, origin: base } : {}), ...h }, body: b && JSON.stringify(b) }); return { status: x.status, text: await x.text(), cache: x.headers.get('cache-control') }; };
     const player = async (name, admin) => { const r = await fetch(base + '/api/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }), { id } = await r.json(); a.db.prepare('UPDATE users SET username = ?, is_guest = 0, is_admin = ? WHERE id = ?').run(name, admin ? 1 : 0, id); return r.headers.get('set-cookie').split(';')[0]; };
     return { clock, call, player, db: a.db, stop: () => { server.close(); server.closeAllConnections(); a.db.close(); } };

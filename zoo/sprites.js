@@ -660,7 +660,6 @@
     else if (kind === 'hungry'){ px(g, '#ff6b6b', 3, 1, 3, 6); px(g, '#ffd6d6', 4, 2, 1, 2); px(g, '#3d9c53', 4, 0, 2, 1); }
     else if (kind === 'dirty'){ px(g, '#8a5a40', 1, 3, 7, 4); px(g, '#a8734f', 2, 2, 4, 2); px(g, '#6b4a3a', 5, 5, 2, 1); }
     else if (kind === 'sick'){ px(g, '#ffffff', 3, 0, 3, 8); px(g, '#ff6b6b', 4, 4, 1, 3); px(g, '#ff6b6b', 3, 7, 3, 2); px(g, '#c8c8d0', 3, 0, 1, 7); }
-    else if (kind === 'wilting'){ px(g, '#7a7a8a', 1, 1, 7, 3); px(g, '#5bb6e6', 2, 5, 1, 2); px(g, '#5bb6e6', 5, 6, 1, 2); }
     else if (kind === 'sad' || kind === 'sulky'){ px(g, '#5bb6e6', 3, 2, 3, 4); px(g, '#5bb6e6', 4, 1, 1, 1); px(g, '#bfe7ff', 3, 3, 1, 1); }
     else if (kind === 'zzz'){ px(g, '#9d8df1', 1, 1, 4, 1); px(g, '#9d8df1', 3, 2, 1, 1); px(g, '#9d8df1', 2, 3, 1, 1); px(g, '#9d8df1', 1, 4, 4, 1); }
     cache.set(key, c); return c;

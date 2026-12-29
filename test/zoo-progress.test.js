@@ -12,7 +12,7 @@ const Z = require('../zoo/sim.js');
 const OLD = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'zoo-old-saves.json'), 'utf8')), H = Z.HOUR;
 let guests = 0;
 async function site(dbPath, clock){
-  const a = createApp({ dbPath, community: false, now: () => clock.t }), server = http.createServer(a.app); await new Promise(r => server.listen(0, r));
+  const a = createApp({ dbPath, community: false, now: () => clock.t }), server = http.createServer(a.app); await new Promise(r => server.listen(0, '127.0.0.1', r));
   const base = 'http://127.0.0.1:' + server.address().port;
   const player = async (name, admin) => {
     const r = await fetch(base + '/api/guest', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': '10.0.0.' + ++guests }, body: '{}' }), { id } = await r.json(); // each from an address of its own: ten an hour are the most from one

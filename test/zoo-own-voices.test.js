@@ -9,7 +9,7 @@ const { createApp } = require('../server/app.js');
 
 test('the sounds are sent to who may play, and nobody else can tell they exist', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zoo-voices-')); fs.writeFileSync(path.join(dir, 'otter-hello-0.m4a'), 'abc'); fs.writeFileSync(path.join(dir, 'secret.txt'), 'x');
-  const a = createApp({ dbPath: ':memory:', community: false, zooVoices: dir }), server = http.createServer(a.app); await new Promise(r => server.listen(0, r)); const base = 'http://127.0.0.1:' + server.address().port;
+  const a = createApp({ dbPath: ':memory:', community: false, zooVoices: dir }), server = http.createServer(a.app); await new Promise(r => server.listen(0, '127.0.0.1', r)); const base = 'http://127.0.0.1:' + server.address().port;
   try {
     const g = await fetch(base + '/api/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }), cookie = g.headers.get('set-cookie').split(';')[0], { id } = await g.json();
     const get = async (u, c) => { const r = await fetch(base + u, { headers: c ? { cookie } : {} }); return { status: r.status, type: r.headers.get('content-type'), text: await r.text() }; };

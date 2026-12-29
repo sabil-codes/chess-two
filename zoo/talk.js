@@ -194,7 +194,7 @@
     const NEEDS = ['poorly', 'hungry', 'messy', 'grumpy', 'lonely'];
     function feelPlain(s, a, at){
       const m = a.mem || {}, L = m.last || {}, T = s.talk || {}, need = mood(a), is = (id, why, o) => ({ id, word: W.FEELINGS[id].word, mood: W.FEELINGS[id].mood, why: fill(W.WHY[why], Object.assign({}, o)).replace(/^([A-Z])/, x => (o && o.friend ? x : x.toLowerCase())) });
-      if (need === 'sick' || need === 'wilting') return is('poorly', 'sick');
+      if (need === 'sick') return is('poorly', 'sick');
       if (need === 'hungry') return is('hungry', 'hungry');
       if (need === 'dirty') return is('messy', 'dirty');
       if (need === 'sulky') return is('grumpy', 'teen');

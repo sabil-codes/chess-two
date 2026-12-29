@@ -10,7 +10,7 @@ const C = require('../engine/chess.js');
 
 test('the page, its files, and the ways to it', async () => {
   const { app } = createApp({ dbPath: ':memory:' }), server = http.createServer(app);
-  await new Promise(r => server.listen(0, r));
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
   const get = async p => { const r = await fetch(base + p); assert.equal(r.status, 200, p); return r.text(); };
   const html = await get('/chess');

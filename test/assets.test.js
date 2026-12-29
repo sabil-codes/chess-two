@@ -11,7 +11,7 @@ const express = require('express');
 const { createApp } = require('../server/app.js');
 const { createAssets, smallJson } = require('../server/assets.js');
 
-const listen = async app => { const s = http.createServer(app); await new Promise(r => s.listen(0, r)); return s; };
+const listen = async app => { const s = http.createServer(app); await new Promise(r => s.listen(0, '127.0.0.1', r)); return s; };
 // fetch() unpacks bodies by itself, so ask with http to see what really went over the wire
 const ask = (s, url, headers = {}, method = 'GET') => new Promise((ok, no) => http.request({ port: s.address().port, path: url, headers, method }, r => {
   const c = []; r.on('data', d => c.push(d)); r.on('end', () => ok({ status: r.statusCode, h: r.headers, body: Buffer.concat(c) }));

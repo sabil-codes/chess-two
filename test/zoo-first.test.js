@@ -11,7 +11,7 @@ const Z = require('../zoo/sim.js');
 const DIR = path.join(__dirname, '..', 'zoo'), T0 = Date.parse('2026-12-25T15:00:00Z'), H = Z.HOUR;
 const servers = new Set(); test.after(() => { for (const s of servers){ s.close(); s.closeAllConnections(); } });
 async function start(){
-  const clock = { t: T0 }, a = createApp({ dbPath: ':memory:', community: false, now: () => clock.t }), server = http.createServer(a.app); await new Promise(r => server.listen(0, r)); servers.add(server);
+  const clock = { t: T0 }, a = createApp({ dbPath: ':memory:', community: false, now: () => clock.t }), server = http.createServer(a.app); await new Promise(r => server.listen(0, '127.0.0.1', r)); servers.add(server);
   const base = `http://127.0.0.1:${server.address().port}`;
   const player = async (name, admin) => {
     const r = await fetch(base + '/api/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }), cookie = r.headers.get('set-cookie').split(';')[0], { id } = await r.json();

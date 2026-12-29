@@ -22,7 +22,7 @@ async function setup(extra = {}){
     onGameEnd: r => ended.push(r),
     speed: 12, countdown: 0.2, disconnectMs: 300,
   }, extra));
-  await new Promise(r => server.listen(0, r));
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
   const url = `ws://127.0.0.1:${server.address().port}/ws`;
   const t = {
     live, ended,

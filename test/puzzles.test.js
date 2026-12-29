@@ -11,7 +11,7 @@ const C = require('../server/puzzle-catalog.js');
 async function start(){
   const a = createApp({ dbPath: ':memory:' });
   const server = http.createServer(a.app);
-  await new Promise(r => server.listen(0, r));
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
   const client = () => {
     let cookie = '';

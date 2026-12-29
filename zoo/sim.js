@@ -197,12 +197,12 @@
 
   // ---------- personalities ----------
   // Each changes a few numbers. food, joy, clean: how fast that need goes down (never faster than for anyone else, so no
-  // personality makes a missed day more dangerous). The rest are what an action gives, always the usual or a little
+  // personality makes a missed day harder). The rest are what an action gives, always the usual or a little
   // better, for the same reason.
   const NATURES = [
     { id: 'shy', name: 'Shy', note: 'Blooms with a quiet cuddle, and stays content for longer.', joy: 0.85, cuddle: 24,
       lines: ['Oh! Hello. It is you.', 'I made you a leaf. You do not have to keep it.', 'Can we sit here and say nothing?', 'I waved at someone today. From behind a bush.', 'You are my favourite loud thing.'],
-      hungry: 'Um. If there is any food. No rush.', dirty: 'Please do not look at me. I am all muddy.', sad: 'I hid, and then nobody came to look.', sick: 'I did not want to bother you, but my tummy hurts.' },
+      hungry: 'Um. If there is any food. No rush.', dirty: 'Please do not look at me. I am all muddy.', sad: 'I hid so well that I got a bit lonely.', sick: 'I did not want to bother you, but my tummy hurts.' },
     { id: 'greedy', name: 'Greedy', note: 'Every meal is the best meal. Even the wrong one.', meal: 8, mealJoy: 6,
       lines: ['Is that a snack? Is that? What about that?', 'I dreamed about breakfast. Twice.', 'I am not begging. This is just my face.', 'I saved you a bite. Then I ate it.', 'My favourite food is the next one.'],
       hungry: 'It has been a thousand years since lunch.', dirty: 'That is not mud. That is for later.', sad: 'I am so sad I could only eat four things.', sick: 'I do not even want seconds. It is serious.' },
@@ -211,10 +211,10 @@
       hungry: 'Could someone chew it for me?', dirty: 'I slept in a puddle. No regrets.', sad: 'Even my dreams are boring today.', sick: 'I am tired, but the bad kind.' },
     { id: 'showoff', name: 'Show-off', note: 'Lives for playtime and a good bath.', play: 40, bath: 10,
       lines: ['Watch this! Were you watching? I will do it again.', 'I am the fastest one here. I asked everybody.', 'Which side is my best side? Correct. All of them.', 'I can stand on one leg! Nearly.', 'Please hold your applause. No, do not hold it.'],
-      hungry: 'A star cannot perform on an empty tummy.', dirty: 'Nobody may see me like this!', sad: 'I did a flip, and nobody saw it.', sick: 'The show is off today.' },
+      hungry: 'A star cannot perform on an empty tummy.', dirty: 'Nobody may see me like this!', sad: 'I have a flip ready. Would you like to see it?', sick: 'The show is off today.' },
     { id: 'clingy', name: 'Clingy', note: 'Happiest indoors, and ready for the next cuddle in half the time.', cuddle: 20, cuddleRest: 0.5, homeJoy: 0.8,
       lines: ['You were gone for four whole minutes!', 'I will just hold on to your shoe.', 'Where are we going? I am coming too.', 'I counted your footsteps. There were not enough.', 'If you blink, blink near me.'],
-      hungry: 'Feed me, and then stay. Mostly stay.', dirty: 'Hug me anyway?', sad: 'I thought you had moved to the moon.', sick: 'I feel poorly. Hold my paw.' },
+      hungry: 'Feed me, and then stay. Mostly stay.', dirty: 'Hug me anyway?', sad: 'I would like to hold on to your shoe for a while.', sick: 'I feel poorly. Hold my paw.' },
     { id: 'brave', name: 'Brave', note: 'Takes its medicine without a fuss and gets well faster.', sickJoy: 1.1, cure: 35, cureJoy: 0, play: 34,
       lines: ['I barked at the thunder. It stopped.', 'I guarded the gate all night. Nothing got in. One moth.', 'I am not scared of baths. I am only careful.', 'Stand behind me. I will handle this butterfly.', 'One day I will climb the big tree. Today I climbed the step.'],
       hungry: 'Heroes need lunch too.', dirty: 'These are battle stains.', sad: 'Even brave ones get lonely.', sick: 'It hardly hurts. It hurts a bit.' },
@@ -226,13 +226,14 @@
   const natureOf = a => BY_NATURE[a.nature] || {};
   // what it says when tapped: its worst need first, else one of its own lines (n: any whole number, to go through them)
   function lineOf(a, n = 0){
-    const p = natureOf(a), m = mood(a), need = { wilting: 'sick', sulky: 'sad' }[m] || m;
+    const p = natureOf(a), m = mood(a), need = m === 'sulky' ? 'sad' : m;
     if (typeof p[need] === 'string') return p[need];
     return p.lines ? p.lines[(Math.abs(Math.floor(n)) + (a.id || 0)) % p.lines.length] : '';
   }
 
   // ---------- rules of care ----------
   const MAX_ANIMALS = 20, MAX_DECOR = 260, NAME_MAX = 16;
+  const HALE = 60, POORLY = 70; // no animal's health is ever below the first; a cold lets it sink to the second
   const DECAY = { food: 3.5, joy: 3, clean: 2.5 };        // per hour: a full animal is hungry after about a day
   const GROW = [{ xp: 30, age: DAY }, { xp: 80, age: 3 * DAY }]; // baby -> teen, teen -> grown-up
   const PAIR_REST = 3 * DAY, EGG_TIME = 4 * HOUR, CUDDLE_REST = HOUR;
@@ -315,6 +316,7 @@
     if (!Number.isFinite(s.hearts)) s.hearts = 0;
     if (!Array.isArray(s.coats)) s.coats = []; // rare coats seen here, for the book
     for (const a of s.animals) if (!BY_NATURE[a.nature]) a.nature = natureFor(s, a.id, a.sp);
+    for (const a of s.animals) if (a.alive && !(a.health >= HALE)) a.health = HALE; // whoever was fading in an older version is safe the moment this one loads
     if (!Array.isArray(s.letters)) s.letters = []; // story part two: letters from forever homes
     PL.upgrade(s); // places: outdoor things, areas seen, holidays
     liv.upgrade(s); // living
@@ -339,7 +341,7 @@
     if (!(s.first.on && !s.first.seen.daily)) PL.tick(s, at, placesKit(s)); // places: a holiday may have begun (it waits until a new player knows the way round)
     const span = Math.min(at - s.last, 14 * DAY);
     if (!(span > 0)){ s.last = Math.max(s.last, at); liv.settle(s, at); return s; }
-    let t = at - span;
+    const from = at - span; let t = from;
     while (t < at){
       const dt = Math.min(HOUR, at - t), h = dt / HOUR;
       t += dt;
@@ -351,13 +353,12 @@
         a.food = clamp(a.food - DECAY.food * h * (p.food || 1) * Things.hunger(a, t), 0, 100);
         a.joy = clamp(a.joy - DECAY.joy * h * moody * (p.joy || 1) * ease(a) * (PL.indoors(a.where) && p.homeJoy || 1) * (a.sick ? p.sickJoy || 1.5 : 1), 0, 100);
         a.clean = clamp(a.clean - DECAY.clean * h * (p.clean || 1), 0, 100);
-        // a dirty animal can catch a cold: the chance is the same on the server and in the tests
-        if (!a.sick && a.clean < 25 && dt === HOUR && !Things.guarded(a, t) && rng('sick:' + a.id + ':' + Math.floor(t / HOUR))() < 0.04) a.sick = true;
-        // neglect hurts slowly: a well-fed animal left alone lasts about two days, so a missed day is a scare, not a loss
-        const hurt = (a.food < 10 ? 2 : 0) + (a.clean < 10 ? 1 : 0) + (a.sick ? 1 : 0) + (a.joy < 5 ? 0.5 : 0);
-        a.health = clamp(a.health + (hurt ? -hurt : 2) * h, 0, 100);
-        if (s.first.on && s.story.arc === 0) a.health = Math.max(a.health, 40); // first day: nobody is lost before the player has been shown what to do
-        if (a.health <= 0) farewell(s, a, t);
+        // a dirty animal can catch a cold: the chance is the same on the server and in the tests. Only in the first day of
+        // an absence: a week away brings no more colds than a day does
+        if (!a.sick && a.clean < 25 && dt === HOUR && t - from <= DAY && !Things.guarded(a, t) && rng('sick:' + a.id + ':' + Math.floor(t / HOUR))() < 0.04) a.sick = true;
+        // Nobody is ever lost (Yasseen, Dec 28): however long nobody looks in, they get hungry, muddy and sad, and that is all.
+        // Hunger and sadness never touch health. A cold takes the edge off it, down to POORLY and no further; without one it comes back
+        const rest = a.sick ? POORLY : 100; a.health = a.health > rest ? Math.max(rest, a.health - h) : Math.min(rest, a.health + 2 * h);
       }
       for (const e of s.eggs.slice()) if (e.hatch <= t) hatch(s, e, t);
     }
@@ -368,16 +369,10 @@
     talk.settle(s, at); // talk: new friends, growing up
     return s;
   }
-  function farewell(s, a, at){
-    a.alive = false;
-    s.animals = s.animals.filter(x => x !== a);
-    s.memorial.push({ name: a.name || kindName(a), kind: kindName(a), genes: a.genes, stage: a.stage, at });
-    if (s.memorial.length > 60) s.memorial.shift();
-    event(s, { k: 'farewell', name: a.name || kindName(a), genes: a.genes, stage: a.stage });
-  }
+  // s.memorial holds whoever was lost before 4.26, when that could still happen. It is kept as it is, and nothing adds to it now
   function hatch(s, e, at){
+    if (living(s) >= MAX_ANIMALS + 2 && !e.boom) return; // a full zoo still takes its own babies, up to two over; the next egg waits until there is room
     s.eggs = s.eggs.filter(x => x !== e);
-    if (living(s) >= MAX_ANIMALS + 2 && !e.boom) return; // a full zoo still takes its own babies, up to two over
     const a = makeAnimal(s, e.genes, { at, extra: { parents: e.parents, where: 'house', food: 70, joy: 80, clean: 80 } });
     if (e.boom) a.boom = 1; // one of the three from chapter nine
     s.animals.push(a);
@@ -1208,7 +1203,6 @@
   // a sad or happy face for an animal, worst need first
   function mood(a){
     if (a.sick) return 'sick';
-    if (a.health < 35) return 'wilting';
     if (a.food < 25) return 'hungry';
     if (a.clean < 25) return 'dirty';
     if (a.joy < 25) return a.stage === 1 ? 'sulky' : 'sad';

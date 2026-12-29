@@ -15,7 +15,7 @@ test.after(() => { for (const s of open){ s.close(); s.closeAllConnections(); } 
 
 async function start(dbPath = ':memory:', clock = { t: T0 }){
   const a = createApp({ dbPath, community: false, now: () => clock.t });
-  const server = http.createServer(a.app); await new Promise(r => server.listen(0, r)); open.add(server);
+  const server = http.createServer(a.app); await new Promise(r => server.listen(0, '127.0.0.1', r)); open.add(server);
   const base = `http://127.0.0.1:${server.address().port}`;
   const at = (cookie, root = base) => {
     const call = async (m, u, b) => { const x = await fetch(root + u, { method: m, redirect: 'manual', headers: Object.assign({ 'content-type': 'application/json', accept: 'application/json' }, cookie ? { cookie, origin: root } : {}), body: b === undefined ? undefined : JSON.stringify(b) }); const text = await x.text(); let j = {}; try { j = JSON.parse(text); } catch (e) {} return Object.assign({ status: x.status, text, type: x.headers.get('content-type') }, { j }); };

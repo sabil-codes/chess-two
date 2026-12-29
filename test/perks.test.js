@@ -17,7 +17,7 @@ async function start(){
   const a = createApp({ dbPath: ':memory:', community: false, live: { speed: 12, countdown: 0.1, disconnectMs: 300 } });
   const server = http.createServer(a.app);
   a.attach(server);
-  await new Promise(r => server.listen(0, r));
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
   const port = server.address().port, base = `http://127.0.0.1:${port}`;
   const client = () => {
     let cookie = '';

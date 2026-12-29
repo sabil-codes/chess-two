@@ -83,7 +83,7 @@
       el.querySelector('h1').textContent = o.name + '\u2019s Zoo';
       const w = el.querySelector('.tw'); w.textContent = news;
       if (!o.first){ const s = document.createElement('small'); s.textContent = st.finished ? 'Every chapter done' : 'Chapter ' + st.chapter + ': ' + st.name; w.appendChild(s); }
-      if (N && want.length) w.parentNode.prepend(N.tag(N.of(want.find(a => N.of(a)[0] === 'wilting') || want[0])[0], 28));
+      if (N && want.length) w.parentNode.prepend(N.tag(N.of(want[0])[0], 28));
       document.body.appendChild(el); document.body.classList.add('title-on');
       const cv = el.querySelector('canvas'), g = root.ZooLayers.night(cv.getContext('2d'), 0); let W, H, k, back, name, ground, cast = [], raf = 0, alive = true, size = '';
       const H0 = HOURS[Ti.hour(new Date().getHours())];
@@ -95,7 +95,7 @@
         ground = Math.round(Math.min(card - (wide ? 48 : 40), H * (wide ? 0.6 : 0.58)));
         name = logo(o.name, Math.min(W - 8, wide ? 330 : 230), wide); if (name.height > ground - 40) name = logo(o.name, Math.min(W - 8, 330), true);
         name = root.ZooCrisp.smooth(name); back = backdrop(W, H, ground, H0, o.season);
-        const fits = q => Math.abs(q[0]) < W / 2 - 12, a = ASK.filter(fits), b = REST.filter(fits), urgent = want.slice().sort((x, y) => (N.of(y)[0] === 'wilting') - (N.of(x)[0] === 'wilting') || N.of(y).length - N.of(x).length).slice(0, a.length);
+        const fits = q => Math.abs(q[0]) < W / 2 - 12, a = ASK.filter(fits), b = REST.filter(fits), urgent = want.slice().sort((x, y) => N.of(y).length - N.of(x).length).slice(0, a.length);
         cast = urgent.map((x, i) => [x, a[i], true]).concat(list.filter(x => !urgent.includes(x)).slice(0, b.length + a.length - urgent.length).map((x, i) => [x, b.concat(a.slice(urgent.length))[i], false]));
       }
       const start = performance.now();
@@ -111,7 +111,7 @@
         for (const [a, [dx, dy], ask] of cast){
           const s = a.stage === 0 ? 26 : a.stage === 1 ? 30 : 32, x = Math.round(mid + dx), y = feet + dy, u = t + a.id * 0.7, needs = N ? N.of(a) : [];
           const beat = (t * 0.9 + a.id * 0.37) % 7, hop = !still && !needs.length && beat < 0.9 ? Math.abs(Math.sin(beat / 0.9 * Math.PI * 2)) * 5 : 0;
-          things.push({ y, f(){ shade(x, y, s * 0.28); g.save(); g.translate(x, Math.round(y - hop)); if (dx > 0) g.scale(-1, 1); const im = A.look(a.genes, a.stage, still ? 0 : u % 4 < 0.15 ? 2 : Math.floor(u * 1.6) % 2, Z.mood(a) === 'wilting', 2 * [32, 38, 43][a.stage], root.ZooFeel ? root.ZooFeel.face(a) : undefined), z = im.hd ? [32, 38, 43][a.stage] : s; /* as large as in the yard */ A.put(g, im, -z / 2, -z * (im.hd ? 0.93 : 0.94), z); g.restore(); if (ask) N.bubble(g, needs[0], x + (dx > 70 && W < 260 ? -13 : 2), y - s - 12, u); } });
+          things.push({ y, f(){ shade(x, y, s * 0.28); g.save(); g.translate(x, Math.round(y - hop)); if (dx > 0) g.scale(-1, 1); const im = A.look(a.genes, a.stage, still ? 0 : u % 4 < 0.15 ? 2 : Math.floor(u * 1.6) % 2, false, 2 * [32, 38, 43][a.stage], root.ZooFeel ? root.ZooFeel.face(a) : undefined), z = im.hd ? [32, 38, 43][a.stage] : s; /* as large as in the yard */ A.put(g, im, -z / 2, -z * (im.hd ? 0.93 : 0.94), z); g.restore(); if (ask) N.bubble(g, needs[0], x + (dx > 70 && W < 260 ? -13 : 2), y - s - 12, u); } });
         }
         things.sort((a, b) => a.y - b.y).forEach(q => q.f());
         g.drawImage(name, Math.round((W - name.lw) / 2), Math.round(Math.max(4, (room - name.lh) * 0.55) - (1 - ease) * (name.lh + 30)));

@@ -14,7 +14,7 @@ const read = f => readFileSync(path.join(__dirname, '..', f), 'utf8');
 
 async function start(t, opts = {}){
   const clock = { t: Date.now() }, a = createApp({ dbPath: ':memory:', now: () => clock.t, live: { speed: 12, countdown: 0.1, disconnectMs: 300 }, ...opts });
-  const server = http.createServer(a.app); a.attach(server); await new Promise(r => server.listen(0, r));
+  const server = http.createServer(a.app); a.attach(server); await new Promise(r => server.listen(0, '127.0.0.1', r));
   const socks = []; t.after(() => new Promise(r => { for (const w of socks) w.terminate(); server.close(r); server.closeAllConnections(); }));
   const base = `http://127.0.0.1:${server.address().port}`;
   const call = async (cookie, method, url, body) => { const r = await fetch(base + url, { method, headers: Object.assign({ 'content-type': 'application/json' }, cookie ? { cookie } : {}), body: body && JSON.stringify(body) }); let json = null; try { json = await r.json(); } catch (e) {} return { status: r.status, json }; };

@@ -10,7 +10,7 @@ const { createApp } = require('../server/app.js');
 const ROOT = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
 async function start(){
   const a = createApp({ dbPath: ':memory:', community: false }), server = http.createServer(a.app); a.attach(server);
-  await new Promise(r => server.listen(0, r)); const base = `http://127.0.0.1:${server.address().port}`;
+  await new Promise(r => server.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${server.address().port}`;
   return { ...a, base, stop: () => { server.close(); server.closeAllConnections(); } };
 }
 

@@ -93,7 +93,7 @@ test('it stays calm: no pictures popping up, no colour splitting, few words over
 });
 
 test('the page is served, its files exist, and low graphics asks for none of the 3D', async () => {
-  const s = createApp({ dbPath: ':memory:' }).app.listen(0); await new Promise(r => s.once('listening', r)); const base = 'http://127.0.0.1:' + s.address().port;
+  const s = createApp({ dbPath: ':memory:' }).app.listen(0, '127.0.0.1'); await new Promise(r => s.once('listening', r)); const base = 'http://127.0.0.1:' + s.address().port;
   try {
     const html = await (await fetch(base + '/deep-fried')).text(), src = [...html.matchAll(/<script\b[^>]*\bsrc="(\/[^"]+)/g)].map(m => m[1]); assert.ok(src.length >= 8);
     const page = fs.readFileSync(path.join(DIR, 'page.js'), 'utf8'), parts = JSON.parse(/PARTS = (\[[^\]]+\])/.exec(page)[1].replace(/'/g, '"'));

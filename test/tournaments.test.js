@@ -17,7 +17,7 @@ async function until(f, what, ms = 15000){ const t0 = Date.now(); for (;;){ cons
 async function start(live = {}, opts = {}){
   const a = createApp(Object.assign({ dbPath: ':memory:', limits: { perPlayer: 1e6, perAddress: 1e6 }, live: Object.assign({ speed: 4, countdown: 0.05, disconnectMs: 250, noShowMs: 1500 }, live) }, opts));
   const server = http.createServer(a.app); server.live = a.attach(server);
-  await new Promise(r => server.listen(0, r)); open.add(server);
+  await new Promise(r => server.listen(0, '127.0.0.1', r)); open.add(server);
   const base = `http://127.0.0.1:${server.address().port}`;
   let n = 0;
   const t = { ...a, get live(){ return a.live; }, base, stop: () => new Promise(r => { open.delete(server); for (const ws of a.live.wss.clients) ws.terminate(); server.close(r); server.closeAllConnections(); }) };

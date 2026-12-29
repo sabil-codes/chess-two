@@ -14,7 +14,7 @@ const DIR = path.join(__dirname, '..', 'zoo'), read = f => fs.readFileSync(path.
 const servers = new Set();
 test.after(() => { for (const s of servers){ s.close(); s.closeAllConnections(); } });
 async function start(){
-  const a = createApp({ dbPath: ':memory:', community: false }), server = http.createServer(a.app); await new Promise(r => server.listen(0, r)); servers.add(server);
+  const a = createApp({ dbPath: ':memory:', community: false }), server = http.createServer(a.app); await new Promise(r => server.listen(0, '127.0.0.1', r)); servers.add(server);
   const base = `http://127.0.0.1:${server.address().port}`;
   const get = cookie => (u, accept = '*/*') => fetch(base + u, { redirect: 'manual', headers: Object.assign({ accept }, cookie ? { cookie } : {}) }).then(async x => ({ status: x.status, headers: x.headers, text: await x.text() }));
   const player = async (name, o = {}) => {
@@ -111,15 +111,15 @@ test('less movement: a cutscene is a few still pictures, and none of them in the
   }
 });
 
-test('need pictures: eight shapes that can be told apart in black and white, and one source for them', () => {
+test('need pictures: seven shapes that can be told apart in black and white, and one source for them', () => {
   const w = browser(); w.ZooSim = Z; w.ZooArt = { icon: 'the old one' }; run(w, 'needs.js'); const N = w.ZooNeeds, kinds = Object.keys(N.WORDS);
-  assert.equal(kinds.length, 8); assert.equal(w.ZooArt.icon, N.icon, 'whoever asks ZooArt gets the same pictures');
+  assert.equal(kinds.length, 7); assert.equal(w.ZooArt.icon, N.icon, 'whoever asks ZooArt gets the same pictures');
   const shape = k => { const c = N.icon(k); assert.deepEqual([c.width, c.height], [9, 9]); for (const p of c.px.keys()) assert.match(p, /^[0-8],[0-8]$/); return new Set(c.px.keys()); };
   for (const a of kinds) for (const b of kinds) if (a < b){ const x = shape(a), y = shape(b), both = [...x].filter(p => y.has(p)).length, all = new Set([...x, ...y]).size; assert.ok(both / all < 0.82, `${a} and ${b} share ${Math.round(both / all * 100)}% of their outline`); }
-  assert.equal(new Set(Object.values(N.WORDS)).size, 8); assert.equal(N.icon('feed'), N.icon('hungry')); assert.equal(N.icon('bathe'), N.icon('dirty'));
+  assert.equal(new Set(Object.values(N.WORDS)).size, 7); assert.equal(N.icon('feed'), N.icon('hungry')); assert.equal(N.icon('bathe'), N.icon('dirty'));
   const a = { food: 80, joy: 80, clean: 80, health: 100, stage: 0 };
-  assert.deepEqual(N.of(a), []); assert.deepEqual(N.of({ ...a, food: 5, joy: 5 }), ['hungry', 'sad']); assert.deepEqual(N.of({ ...a, joy: 5, stage: 1 }), ['sulky']); assert.deepEqual(N.of({ ...a, health: 20, sick: false, clean: 3 }), ['wilting', 'dirty']); assert.equal(N.of({ ...a, sick: true })[0], 'sick');
-  for (const m of ['hungry', 'dirty', 'sad', 'sulky', 'sick', 'wilting', 'happy']) assert.ok(kinds.includes(m));
+  assert.deepEqual(N.of(a), []); assert.deepEqual(N.of({ ...a, food: 5, joy: 5 }), ['hungry', 'sad']); assert.deepEqual(N.of({ ...a, joy: 5, stage: 1 }), ['sulky']); assert.deepEqual(N.of({ ...a, health: 20, sick: false, clean: 3 }), ['dirty']); assert.equal(N.of({ ...a, sick: true })[0], 'sick');
+  for (const m of ['hungry', 'dirty', 'sad', 'sulky', 'sick', 'happy']) assert.ok(kinds.includes(m));
 });
 
 test('the two sliders: silence at 0, unchanged at the usual level, and the mute switch still beats both', () => {

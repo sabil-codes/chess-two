@@ -53,7 +53,7 @@ test('hearing: words come back; silence is not even sent; every failure is a pla
   assert.deepEqual(await createEars({}).hear({ who: 1, wav: x }), { none: 'gone' });
 });
 test('through the site: the same 404 for everybody else, a size limit, and the microphone is allowed on this page alone', async () => {
-  const got = [], a = createApp({ dbPath: ':memory:', community: false, zooEars: { on: () => true, hear: async q => { got.push(q); return { text: 'hello' }; } } }), server = http.createServer(a.app); await new Promise(r => server.listen(0, r)); const base = 'http://127.0.0.1:' + server.address().port;
+  const got = [], a = createApp({ dbPath: ':memory:', community: false, zooEars: { on: () => true, hear: async q => { got.push(q); return { text: 'hello' }; } } }), server = http.createServer(a.app); await new Promise(r => server.listen(0, '127.0.0.1', r)); const base = 'http://127.0.0.1:' + server.address().port;
   const player = async (name, admin) => { const r = await fetch(base + '/api/guest', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }), { id } = await r.json(); a.db.prepare('UPDATE users SET username = ?, is_guest = 0, is_admin = ? WHERE id = ?').run(name, admin ? 1 : 0, id); return r.headers.get('set-cookie').split(';')[0]; };
   const post = async (cookie, u, body, type = 'audio/wav', h = {}) => { const r = await fetch(base + u, { method: 'POST', headers: { 'content-type': type, ...(cookie ? { cookie, origin: base } : {}), ...h }, body }); return { status: r.status, text: await r.text() }; };
   try {

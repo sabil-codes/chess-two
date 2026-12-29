@@ -14,7 +14,7 @@ async function start(chess = {}, more = {}){
   const a = createApp(Object.assign({ dbPath: ':memory:', community: false, chess }, more));
   const server = http.createServer(a.app);
   a.attach(server);
-  await new Promise(r => server.listen(0, r));
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${server.address().port}`;
   async function guest(){
     let cookie = '';
