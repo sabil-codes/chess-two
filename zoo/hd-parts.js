@@ -27,13 +27,16 @@
 
   // ---------- shapes ----------
   const LW = H.LW = 1.25;
-  H.oval = (cx, cy, rx, ry, rot = 0) => { const p = new Path2D(); p.ellipse(cx, cy, Math.max(0.1, rx), Math.max(0.1, ry), rot, 0, TAU); return p; };
+  // speed: a shape says how far it reaches (path.box: x, y, x, y, never too little), so hd-pixel.js need only look there
+  const reach = (p, l, o = 0) => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const q of l){ if (q[0] < a) a = q[0]; if (q[0] > c) c = q[0]; if (q[1] < b) b = q[1]; if (q[1] > d) d = q[1]; } p.box = [a - o, b - o, c + o, d + o]; return p; };
+  H.oval = (cx, cy, rx, ry, rot = 0) => { const p = new Path2D(), x = Math.max(0.1, rx), y = Math.max(0.1, ry), m = Math.max(x, y); p.ellipse(cx, cy, x, y, rot, 0, TAU); p.box = rot ? [cx - m, cy - m, cx + m, cy + m] : [cx - x, cy - y, cx + x, cy + y]; return p; };
   // a round shape with cheeks, corners and tufts of fur. spikes: [{a, b, n, amp, lean}] from angle a to b (0 is right,
   // a quarter turn is down); each one is a soft tuft that leans the way the fur lies
+  const TURN = {}; for (const n of [72, 260]){ TURN[n] = new Float64Array(n * 2); for (let i = 0; i < n; i++){ TURN[n][i * 2] = Math.cos(i / n * TAU); TURN[n][i * 2 + 1] = Math.sin(i / n * TAU); } }
   H.blob = function (cx, cy, rx, ry, o = {}){
-    const p = new Path2D(), N = o.spikes ? 260 : 72, cheek = o.cheek || 0, sq = o.sq || 0, top = o.top || 0;
+    const p = new Path2D(), N = o.spikes ? 260 : 72, cheek = o.cheek || 0, sq = o.sq || 0, top = o.top || 0, turn = TURN[N]; let ax = 1e9, ay = 1e9, bx = -1e9, by = -1e9;
     for (let i = 0; i < N; i++){
-      const a = i / N * TAU, c = Math.cos(a), s = Math.sin(a); let k = 1;
+      const a = i / N * TAU, c = turn[i * 2], s = turn[i * 2 + 1]; let k = 1;
       if (sq) k *= 1 + sq * Math.pow(Math.sin(2 * a), 2);
       let wx = 1 + (s > 0 ? cheek * Math.sin(Math.min(PI, a)) * Math.abs(c) * 1.4 : top * s * -1 * Math.abs(c));
       if (o.spikes) for (const f of o.spikes){
@@ -41,9 +44,9 @@
         const u = d / len * f.n, v = u - Math.floor(u), edge = f.even ? 1 : 0.55 + 0.45 * Math.sin((Math.floor(u) + 0.5) / f.n * PI), at = f.lean === 0 ? 0.5 : f.lean < 0 ? 0.28 : 0.72;
         const w = v < at ? v / at : (1 - v) / (1 - at); k += f.amp * edge * (1 - Math.cos(w * PI * 0.86)) * 0.53; // round tips: fur, not thorns
       }
-      const x = cx + c * rx * k * wx, y = cy + s * ry * k; i ? p.lineTo(x, y) : p.moveTo(x, y);
+      const x = cx + c * rx * k * wx, y = cy + s * ry * k; i ? p.lineTo(x, y) : p.moveTo(x, y); if (x < ax) ax = x; if (x > bx) bx = x; if (y < ay) ay = y; if (y > by) by = y;
     }
-    p.closePath(); return p;
+    p.closePath(); p.box = [ax, ay, bx, by]; return p;
   };
   // fills a shape in flat shades, light from above, and draws its edge, one dot wide (hd-pixel.js). at: {x, y, r} where it lies
   H.fill = (g, path, t, at, o) => g.part([path], t, at, o);
@@ -56,25 +59,25 @@
   H.limb = function (pts, w0, w1){
     const n = pts.length, N = 14, at = u => { const v = 1 - u; return [0, 1].map(i => n === 2 ? mix(pts[0][i], pts[1][i], u) : n === 3 ? v * v * pts[0][i] + 2 * v * u * pts[1][i] + u * u * pts[2][i] : v * v * v * pts[0][i] + 3 * v * v * u * pts[1][i] + 3 * v * u * u * pts[2][i] + u * u * u * pts[3][i]); };
     const L = [], Q = []; let a = 0; for (let i = 0; i <= N; i++){ const u = i / N, c = at(u), d = at(Math.min(1, u + 0.02)), e = at(Math.max(0, u - 0.02)); a = Math.atan2(d[1] - e[1], d[0] - e[0]); const w = mix(w0, w1, u) / 2; L.push([c[0] + Math.sin(a) * w, c[1] - Math.cos(a) * w]); Q.push([c[0] - Math.sin(a) * w, c[1] + Math.cos(a) * w]); }
-    const p = new Path2D(), e = pts[n - 1], b = pts[0], a0 = Math.atan2(at(0.03)[1] - b[1], at(0.03)[0] - b[0]); p.moveTo(...L[0]); for (const q of L) p.lineTo(...q); p.arc(e[0], e[1], w1 / 2, a - PI / 2, a + PI / 2); for (const q of Q.reverse()) p.lineTo(...q); p.arc(b[0], b[1], w0 / 2, a0 + PI / 2, a0 + PI * 1.5); p.closePath(); return p; };
+    const p = new Path2D(), e = pts[n - 1], b = pts[0], a0 = Math.atan2(at(0.03)[1] - b[1], at(0.03)[0] - b[0]); p.moveTo(...L[0]); for (const q of L) p.lineTo(...q); reach(p, L.concat(Q, [[e[0] - w1 / 2, e[1] - w1 / 2], [e[0] + w1 / 2, e[1] + w1 / 2], [b[0] - w0 / 2, b[1] - w0 / 2], [b[0] + w0 / 2, b[1] + w0 / 2]])); p.arc(e[0], e[1], w1 / 2, a - PI / 2, a + PI / 2); for (const q of Q.reverse()) p.lineTo(...q); p.arc(b[0], b[1], w0 / 2, a0 + PI / 2, a0 + PI * 1.5); p.closePath(); return p; };
   // a limb in front of the body: its outline begins a little way down, so it grows out of the coat
   H.arm = function (g, pts, w0, w1, t, at, melt = 5){ const p = H.limb(pts, w0, w1); g.part([p], t, at, { open: [pts[0][0], pts[0][1], w0 * 0.3 + melt * 0.9] }); return p; };
   // a limb, neck or tail: a line with round ends. fade: how much of its beginning melts into the body
   H.tube = function (g, pts, w, t, o = {}){
     const p = new Path2D(), n = pts.length; p.moveTo(pts[0][0], pts[0][1]);
     if (n === 2) p.lineTo(pts[1][0], pts[1][1]); else if (n === 3) p.quadraticCurveTo(...pts[1], ...pts[2]); else p.bezierCurveTo(...pts[1], ...pts[2], ...pts[3]);
-    const a = pts[0], b = pts[n - 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); g.tube(p, w + LW, t, { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, r: Math.max(w, l * 0.6) }, { line: o.line, open: o.fade ? [a[0], a[1], w * 0.6 + l * o.fade * 0.6] : null }); return p;
+    reach(p, pts); const a = pts[0], b = pts[n - 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); g.tube(p, w + LW, t, { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, r: Math.max(w, l * 0.6) }, { line: o.line, open: o.fade ? [a[0], a[1], w * 0.6 + l * o.fade * 0.6] : null }); return p;
   };
   H.inside = (g, path, f) => g.inside(path, f);
-  H.poly = function (pts, round){ const p = new Path2D(), n = pts.length, m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; // a smooth closed shape through the middles of its sides; a point with a third value is sharp
+  H.poly = function (pts, round){ const p = reach(new Path2D(), pts), n = pts.length, m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; // a smooth closed shape through the middles of its sides; a point with a third value is sharp
     if (!round){ pts.forEach((q, i) => i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1])); p.closePath(); return p; }
     let s = m(pts[n - 1], pts[0]); p.moveTo(...s); for (let i = 0; i < n; i++){ const e = m(pts[i], pts[(i + 1) % n]); if (pts[i][2]){ p.lineTo(pts[i][0], pts[i][1]); p.lineTo(...e); } else p.quadraticCurveTo(pts[i][0], pts[i][1], ...e); } p.closePath(); return p; };
   const line = (g, c, w, f) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); f(g); g.stroke(); };
   H.line = line;
-  H.heart = (x, y, r) => { const p = new Path2D(); p.moveTo(x, y + r * 0.95); p.bezierCurveTo(x - r * 1.5, y - r * 0.1, x - r * 0.85, y - r * 1.15, x, y - r * 0.4); p.bezierCurveTo(x + r * 0.85, y - r * 1.15, x + r * 1.5, y - r * 0.1, x, y + r * 0.95); p.closePath(); return p; };
-  H.star = (x, y, r, k = 0.45, n = 5) => { const p = new Path2D(); for (let i = 0; i < n * 2; i++){ const a = -PI / 2 + i * PI / n, q = i % 2 ? r * k : r; p.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } p.closePath(); return p; };
+  H.heart = (x, y, r) => { const p = reach(new Path2D(), [[x, y]], Math.abs(r) * 1.6); p.moveTo(x, y + r * 0.95); p.bezierCurveTo(x - r * 1.5, y - r * 0.1, x - r * 0.85, y - r * 1.15, x, y - r * 0.4); p.bezierCurveTo(x + r * 0.85, y - r * 1.15, x + r * 1.5, y - r * 0.1, x, y + r * 0.95); p.closePath(); return p; };
+  H.star = (x, y, r, k = 0.45, n = 5) => { const p = reach(new Path2D(), [[x, y]], Math.abs(r) * Math.max(1, k)); for (let i = 0; i < n * 2; i++){ const a = -PI / 2 + i * PI / n, q = i % 2 ? r * k : r; p.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } p.closePath(); return p; };
   // a triangle with a round tip, for ears: base from a to b, tip t, how round
-  const ear = (a, b, t, r = 0.22) => { const p = new Path2D(), k = (u, v, q) => [mix(u[0], v[0], q), mix(u[1], v[1], q)], bow = (u, v, o) => { const m = k(u, v, 0.5), dx = v[0] - u[0], dy = v[1] - u[1]; return [m[0] + dy * o, m[1] - dx * o]; }; const s = Math.sign((b[0] - a[0]) * (t[1] - a[1]) - (b[1] - a[1]) * (t[0] - a[0])) || 1, l = k(t, a, r), q = k(t, b, r); p.moveTo(a[0], a[1]); p.quadraticCurveTo(...bow(a, l, -0.12 * s * -1), l[0], l[1]); p.quadraticCurveTo(t[0], t[1], q[0], q[1]); p.quadraticCurveTo(...bow(q, b, -0.12 * s * -1), b[0], b[1]); p.closePath(); return p; };
+  const ear = (a, b, t, r = 0.22) => { const p = reach(new Path2D(), [a, b, t], 0.15 * Math.max(Math.hypot(t[0] - a[0], t[1] - a[1]), Math.hypot(t[0] - b[0], t[1] - b[1]))), k = (u, v, q) => [mix(u[0], v[0], q), mix(u[1], v[1], q)], bow = (u, v, o) => { const m = k(u, v, 0.5), dx = v[0] - u[0], dy = v[1] - u[1]; return [m[0] + dy * o, m[1] - dx * o]; }; const s = Math.sign((b[0] - a[0]) * (t[1] - a[1]) - (b[1] - a[1]) * (t[0] - a[0])) || 1, l = k(t, a, r), q = k(t, b, r); p.moveTo(a[0], a[1]); p.quadraticCurveTo(...bow(a, l, -0.12 * s * -1), l[0], l[1]); p.quadraticCurveTo(t[0], t[1], q[0], q[1]); p.quadraticCurveTo(...bow(q, b, -0.12 * s * -1), b[0], b[1]); p.closePath(); return p; };
 
   // ---------- ears ----------
   // h: the head {x, y, rx, ry, turn}; e: how big they are at this age; low: -1 to 1, drooping when sad, up when excited

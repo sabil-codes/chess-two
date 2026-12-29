@@ -208,6 +208,12 @@
     else { const f = R.footTone || t, a = R.st === 1 ? 1.25 : 1; H.ball(g, x1 + w * 0.2, y1 - 0.4, w * 0.76 * a, w * 0.46, f); for (const k of [0.25, 0.62]) line(g, f.line, 0.65, z => { z.moveTo(x1 + w * k * a, y1 + w * 0.02); z.lineTo(x1 + w * (k + 0.05) * a, y1 + w * 0.26); }); }
   }
 
+  // speed: most new pictures differ from an older one only in the face (a blink, a passing mood). What lies under the face is
+  // kept for the last few hundred, by everything that shapes it; a mood that also moves the arms, ears, tail or head has its own.
+  const faceless = new Map(); let faceRoom = 0; const FACES = 10e6; // bytes
+  function under(key){ const k = faceless.get(key); if (k){ faceless.delete(key); faceless.set(key, k); } return k; }
+  function keepUnder(key, g, R){ const k = g.keep(); k.R = Object.assign({}, R, { h: Object.assign({}, R.h), b: Object.assign({}, R.b) }); k.size = g.N * g.N * 7; faceless.set(key, k); faceRoom += k.size; for (const [q, v] of faceless){ if (faceRoom <= FACES) break; faceless.delete(q); faceRoom -= v.size; } }
+
   // ---------- the animal, in three layers from back to front ----------
   function paint(g, genes, st, o){
     muddy = !!o.mud; const C = H.palette(genes, o.wilt), R = rigOf(genes, st, o.pose), { h, b, plan } = R, layer = o.layer || 'all', G = D.GROUND, mood = o.wilt ? 'sick' : o.mood || 'happy', m = H.MOODS[mood] || H.MOODS.happy, arms0 = o.pose === 'curl' ? '' : m.arms || '';
@@ -224,8 +230,10 @@
     const cloud = (cx, cy, rx, ry, n) => { const p = new Path2D(), q = []; for (let i = 0; i <= n; i++){ const a = i / n * TAU - PI / 2; q.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]); } p.moveTo(...q[0]); for (let i = 0; i < n; i++){ const a = q[i], c = q[i + 1], mx = (a[0] + c[0]) / 2, my = (a[1] + c[1]) / 2, d = Math.hypot(c[0] - a[0], c[1] - a[1]) * 0.62, l = Math.hypot(mx - cx, my - cy) || 1; p.bezierCurveTo(a[0] + (a[0] - cx) / l * d * 0.8, a[1] + (a[1] - cy) / l * d * 0.8, c[0] + (c[0] - cx) / l * d * 0.8, c[1] + (c[1] - cy) / l * d * 0.8, c[0], c[1]); } p.closePath(); return p; };
     const bodyPath = (bb, extra = {}) => wool ? cloud(bb.x, bb.y, bb.rx * 0.98, bb.ry * 0.96, st === 0 ? 11 : 13) : H.blob(bb.x, bb.y, bb.rx, bb.ry, Object.assign({ cheek: plan === 'teddy' || plan === 'cat' || plan === 'bird' ? 0.12 : 0 }, bodySpikes ? { spikes: bodySpikes } : {}, extra));
 
+    const same = layer === 'all' && o.pose !== 'curl' ? [lookOf(genes), st === 2 ? genes.build || '' : '', st, g.N, o.pose, walk ? (o.frame || 0) % 8 : 0, o.wilt ? 1 : 0, muddy ? 1 : 0, o.still ? 1 : 0, arms0, mood === 'love' ? 1 : 0, m.tail || 0, m.dn || 0, m.fw || 0, m.ear || 0, m.ear2 == null ? '' : m.ear2].join('~') : null, had = same && under(same);
+    if (had){ g.back(had); const { h: h2, b: b2, ...rest } = had.R; Object.assign(R, rest); Object.assign(h, h2); Object.assign(b, b2); }
     // ----- behind: tail, wings, shell, quills
-    if (layer === 'all' || layer === 'back'){
+    if (had); else if (layer === 'all' || layer === 'back'){
       const k = [0.72, 0.78, 1][st] * (genes.tail === 'plume' && st === 0 ? 1.1 : 1), turned = plan === 'quad' || plan === 'low', tx = turned ? b.x - b.rx * 0.86 : b.x - b.rx * 0.72, ty = turned ? b.y - b.ry * 0.3 : Math.min(b.y + b.ry * 0.52, 84);
       if (m.tail){ g.save(); g.translate(tx, ty); g.rotate(m.tail * (/curl|plume|fluff|ringed|bushy|tabby/.test(genes.tail) ? 0.6 : 1)); g.translate(-tx, -ty); }
       if (plan !== 'whale' && plan !== 'seal' && !(plan === 'frog')) tail(g, genes.tail, tx, /tuft/.test(genes.tail) && !turned ? ty - 8 : genes.tail === 'prop' && !turned ? 82 : genes.tail === 'puff' && !turned ? 82 : genes.tail === 'stub' && !turned ? 80 : ty, k, C, st, walk ? swing * 1.6 : 0, genes);
@@ -235,7 +243,7 @@
       if (ex === 'shell' && !turned && plan !== 'whale') H.ball(g, b.x, b.y, b.rx * 1.35, b.ry * 1.1, C.dark);
     }
     // ----- body
-    if (layer === 'all' || layer === 'body'){
+    if (had); else if (layer === 'all' || layer === 'body'){
       if (plan === 'teddy') teddy(); else if (plan === 'cat') cat(); else if (plan === 'quad' || plan === 'low') quad(); else if (plan === 'bird') bird(); else if (plan === 'whale') whale(); else if (plan === 'seal') seal(); else frog();
       if (root.ZooHDWear && genes.wear) root.ZooHDWear.neck(g, genes, R, C);
       if (plan !== 'whale') g.drop(H.oval(h.x - h.turn, h.y + 2.4, h.rx * 0.98, h.ry * 0.99)); // the shade under the chin
@@ -368,6 +376,7 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
 
     function head(){
       const { x, y, rx, ry } = h, e = [1, 1.3, 1.06][st] * (genes.ears === 'huge' && st === 1 ? 0.92 : 1), low = o.wilt ? 1 : m.ear || 0;
+      if (!had){
       // wide heads for the wide-faced, longer ones for the long-faced
       const boxy = genes.snout === 'big' && genes.ears !== 'fluffy' ? 0.05 : genes.snout === 'lobes' ? 0.04 : 0;
       if (ex === 'quills') H.fill(g, H.blob(x, y - ry * 0.12, rx * 1.12, ry * 1.12, { spikes: [{ a: PI * 0.86, b: PI * 2.14, n: 15, amp: st === 1 ? 0.3 : 0.24, even: 1, lean: 1 }] }), C.dark, { x, y, r: rx * 1.2 });
@@ -389,6 +398,7 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
       if (ex === 'mohawk') for (let i = 0; i < 6; i++){ const u = i / 5; H.fill(g, H.poly([[x - rx * (0.34 - u * 0.62) - 2.2, y - ry * (0.88 + Math.sin(u * PI) * 0.06)], [x - rx * (0.42 - u * 0.62), y - ry * (1.28 + (st === 1 && i % 2 ? 0.2 : 0))], [x - rx * (0.3 - u * 0.62) + 2.2, y - ry * 0.86]], true), C.dark, { x: x - rx * (0.34 - u * 0.6), y: y - ry * 1.1, r: 5 }, { line: false }); }
       if (ex === 'nubs') for (const s of [-1, 1]) if (st === 2){ for (const [c, w] of [[C.dark.line, 3.4], [C.dark.hi, 2.1]]) line(g, c, w, q => { const X = x + s * rx * 0.32, Y = y - ry * 0.86; q.moveTo(X, Y); q.quadraticCurveTo(X + s * 2, Y - ry * 0.35, X + s * rx * 0.3, Y - ry * 0.52); q.moveTo(X + s * 1.6, Y - ry * 0.26); q.lineTo(X + s * 0.6, Y - ry * 0.52); }); } else H.ball(g, x + s * rx * 0.3, y - ry * 0.93, rx * 0.085, ry * (st ? 0.2 : 0.12), C.dark);
       if (ex === 'horn'){ const L = ry * [0.62, 0.8, 1.12][st], X = x + rx * 0.3, Y = y - ry * 0.84, tx = X + L * 0.44, ty = Y - L, w = rx * 0.125, q = H.poly([[X - w, Y + 1.5], [tx, ty], [X + w, Y + 2.6]]); H.fill(g, q, C.ivory, { x: X, y: Y - L * 0.3, r: L * 0.6 }); H.inside(g, q, () => { for (let i = 0; i < 6; i++) line(g, C.ivory.shade, 0.85, z => { const u = i / 6; z.moveTo(mix(X - w * 1.3, tx, u), mix(Y + 1, ty, u)); z.lineTo(mix(X + w * 1.3, tx, u), mix(Y - 1.6, ty, u)); }); }); }
+      if (same) keepUnder(same, g, R); }
       const F = H.face(g, h, genes, C, st, mood, { blink: o.blink });
       if (plan === 'teddy' && ex !== 'batwings' && /cheeks|cover|chin/.test(arms0)) for (const s of arms0 === 'chin' ? [1] : [-1, 1]){ const L = R.limb, w = R.arm[0], at = arms0 === 'cheeks' ? [0.8, 0.6] : arms0 === 'cover' ? [0.2, 0.7] : [0.34, 0.94]; H.ball(g, h.x + s * h.rx * at[0], h.y + h.ry * at[1], w * 0.62, w * 0.56, L); } // paws over the face
       if (root.ZooHDWear && genes.wear) root.ZooHDWear.head(g, genes, R, C, F, st);
@@ -443,7 +453,7 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
   // the grid for a picture of so many screen dots: about 64 for a small one, up to 112 for a large one, always whole dots
   D.gridOf = function (px, size){ const css = size || px / dpr(), want = css < 110 ? 64 : css < 200 ? 88 : 112, k = Math.max(1, Math.round(px / want)); return [Math.max(16, Math.floor(px / k / 2) * 2), k]; };
   const stageOf = s => s === 1 || s === 2 ? s : 0, sizeOf = (size, o) => o.grid ? [cl(Math.round(o.grid), 12, 160), 1] : D.gridOf(cl(Math.round(Math.abs(o.px) || size * dpr()), 16, 1200), o.px ? 0 : size), poseOf = o => o.pose === 'portrait' || !o.pose ? 'front' : o.pose;
-  function keyOf(genes, stage, o, size = 0){ const st = stageOf(stage), pose = poseOf(o); return [lookOf(genes), st === 2 ? genes.build || '' : '', st, sizeOf(size, o).join('x'), o.mood || 'happy', pose, pose === 'side' || genes.morph ? (o.frame || 0) % 8 : 0, o.wilt ? 1 : 0, o.blink ? 1 : 0, o.breath ? 1 : 0, o.layer || '', o.plain ? 1 : 0, o.mud ? 1 : 0].join('~'); }
+  function keyOf(genes, stage, o, size = 0){ const st = stageOf(stage), pose = poseOf(o); return [lookOf(genes), st === 2 ? genes.build || '' : '', st, sizeOf(size, o).join('x'), o.mood || 'happy', pose, pose === 'side' || genes.morph ? (o.frame || 0) % 8 : 0, o.wilt ? 1 : 0, o.blink ? 1 : 0, o.layer || '', o.plain ? 1 : 0, o.mud ? 1 : 0].join('~'); }
   D.canvas = function (genes, stage, size, o = {}){
     const st = stageOf(stage), [N, k] = sizeOf(size, o), px = N * k, pose = poseOf(o), key = keyOf(genes, stage, o, size);
     let c = kept.get(key);
@@ -472,16 +482,29 @@ function pouch(x, y, w){ const p = H.poly([[x - w * 1.1, y], [x + w * 1.1, y], [
   D.moodOf = function (a, asleep){ const m = root.ZooSim.mood(a); return { mud: m === 'dirty' || a.clean < 25, mood: asleep ? 'asleep' : root.ZooFeel ? root.ZooFeel.face(a) : { hungry: 'hungry', sad: 'sad', sulky: 'sulky', sick: 'sick', dirty: 'shy' }[m] || 'happy' }; };
   // a picture for a panel: an element of its own, `size` CSS px across
   D.pic = function (genes, stage, size, o = {}){ const s = D.canvas(genes, stage, size, o), c = document.createElement('canvas'); c.width = c.height = s.width; c.getContext('2d').drawImage(s, 0, 0); c.className = 'hdpic'; c.style.imageRendering = 'pixelated'; c.style.width = c.style.height = s.width / dpr() + 'px'; return c; };
-  // for the places where the animals live: like canvas, but only a few new pictures are made in one frame. When there is no
-  // time left, it gets the one it had a moment ago (was). now: make it whatever it costs (a photo)
-  let slot = 0, used = 0;
+  // For the places where the animals live: the picture if there is one, else the one it had a moment ago (was), and the wanted one
+  // is made soon after by work(). null when it never had one and this frame has no time left. now: make it whatever it costs (a photo)
+  const wanted = new Map(), latest = new WeakMap(); let first = 0, rests = 0, cost = 0; const clock = () => root.performance.now();
+  function timed(genes, stage, o){ const t = clock(), c = D.canvas(genes, stage, 0, o), ms = clock() - t; cost = cost ? cost * 0.8 + ms * 0.2 : ms; latest.set(genes, c); return c; }
   D.soon = function (genes, stage, o, was, now){
-    const t = performance.now(), n = Math.floor(t / 14); if (n !== slot){ slot = n; used = 0; } if (!now && was && used >= 2){ const c = kept.get(keyOf(genes, stage, o)); return c || was; }
-    const before = kept.size + held, c = D.canvas(genes, stage, 0, o); if (kept.size + held !== before) used++; return c;
+    const key = keyOf(genes, stage, o), c = kept.get(key);
+    if (c){ kept.delete(key); kept.set(key, c); latest.set(genes, c); return c; }
+    if (now) return D.canvas(genes, stage, 0, o);
+    was = was || latest.get(genes); if (was && was.grid !== o.grid) was = null; // another age, or another screen
+    if (!was && first < 24) { const t = clock(); was = timed(genes, stage, o); first += Math.max(1, clock() - t); return was; }
+    wanted.delete(key); wanted.set(key, [genes, stage, o]); if (wanted.size > 80) wanted.delete(wanted.keys().next().value);
+    return was || null;
+  };
+  // once a frame, when the place is drawn: one of the wanted pictures, the newest first and blinks last. On a slow device it
+  // rests three times as long as a picture took, so that the zoo keeps moving while the pictures come in.
+  D.work = function (){
+    first = 0; const t = clock(); if (!wanted.size || t < rests) return;
+    let key = null; for (const [k, w] of wanted) if (!w[2].blink || key == null || wanted.get(key)[2].blink) key = k;
+    const w = wanted.get(key); wanted.delete(key); timed(...w); rests = cost > 4 ? clock() + cost * 3 : 0;
   };
   // which dots of a 32 by 32 picture are animal: for mud, water lines and the like
   const masks = new Map();
 D.mask = function (genes, stage){ const k = lookOf(genes) + stage; let m = masks.get(k); if (!m){ m = D.canvas(genes, stage, 0, { grid: 32 }).getContext('2d').getImageData(0, 0, 32, 32).data; if (masks.size > 60) masks.clear(); masks.set(k, m); } return m; };
-  D.stats = () => ({ kept: kept.size, dots: held }); D.forget = () => { kept.clear(); held = 0; };
+  D.stats = () => ({ kept: kept.size, dots: held, wanted: wanted.size, cost }); D.forget = () => { kept.clear(); held = 0; faceless.clear(); faceRoom = 0; wanted.clear(); };
   root.ZooHD = D;
 })(typeof self !== 'undefined' ? self : this);
