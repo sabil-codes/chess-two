@@ -137,7 +137,7 @@
     function step(s, t, h){
       const groups = {}, hour = Math.floor(t / HOUR);
       for (const a of s.animals) if (a.alive) (groups[a.where] = groups[a.where] || []).push(a);
-      const mates = {}; for (const a of s.animals) mates[a.id] = friendIds(s, a.id);
+      const mates = {}; for (const a of s.animals) mates[a.id] = []; for (const k of Object.keys(s.bonds || {})) if (s.bonds[k] >= FRIEND){ const [x, y] = k.split(':').map(Number); if (mates[x]) mates[x].push(y); if (mates[y] && y !== x) mates[y].push(x); } // speed: once through the pairs, not once for each animal
       // everyone keeps one other company each hour, more often one it likes or has something in common with
       for (const where in groups) for (const a of groups[where]){
         let pal = null, top = -1; const r = rng('pal:' + hour + ':' + a.id + ':' + s.created), homes = homesOf(a);
