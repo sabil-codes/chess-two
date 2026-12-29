@@ -173,7 +173,7 @@ test('through the site: the gate, the same 404, the written line without a model
   try {
     const boss = await t.player('boss', true); await t.call(boss, 'POST', '/api/zoo/act', { type: 'first', do: 'meet' }); const was = t.db.prepare('SELECT state FROM zoo_saves').get().state;
     assert.equal(JSON.parse((await t.call(boss, 'POST', '/api/zoo/talk', { id: 1, say: 'hello' })).text).talk.line, 'The model said this.'); assert.equal(got[0].heard, 'hello');
-    const now = JSON.parse(t.db.prepare('SELECT state FROM zoo_saves').get().state), old = JSON.parse(was); for (const k of Object.keys(old)) if (k !== 'stats' && k !== 'talk') assert.deepEqual(now[k], old[k], k); assert.doesNotMatch(JSON.stringify(now), /model said/);
+    const now = JSON.parse(t.db.prepare('SELECT state FROM zoo_saves').get().state), old = JSON.parse(was); for (const z of [now, old]) for (const x of z.animals){ delete x.fond; delete x.fd; delete x.near; } /* a talk brings them a little closer (zoo/days.js) */ for (const k of Object.keys(old)) if (k !== 'stats' && k !== 'talk') assert.deepEqual(now[k], old[k], k); assert.doesNotMatch(JSON.stringify(now), /model said/);
   } finally { t.stop(); }
 });
 

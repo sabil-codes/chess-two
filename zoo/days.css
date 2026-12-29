@@ -1,0 +1,32 @@
+/* What happens from day to day (zoo/days-ui.js): the box they speak in, the morning, the fire. Colours come from zoo.css. */
+#days { position: fixed; inset: 0; z-index: 13; display: flex; align-items: flex-end; justify-content: center; padding: 0 12px calc(env(safe-area-inset-bottom) + 14px); } #days[hidden] { display: none; }
+.dy-box { position: relative; width: min(520px, 100%); min-height: 148px; padding: 26px 22px 20px; background: var(--cream); border-radius: 30px; box-shadow: 0 4px 0 rgba(74,53,64,.28); display: flex; flex-direction: column; gap: 12px; animation: dyup .22s ease-out; }
+@keyframes dyup { from { transform: translateY(18px); opacity: 0; } }
+.dy-who { position: absolute; left: 22px; top: -17px; max-width: 70%; padding: 6px 18px; border-radius: 999px; background: #ffd76a; font-size: 17px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .dy-who[hidden] { display: none; }
+.dy-face-of { position: absolute; left: 14px; bottom: calc(100% - 13px); width: 92px; height: 92px; pointer-events: none; } .dy-face-of:empty { display: none; } .faced .dy-who { left: 104px; }
+.dy-say { margin: 0; padding-right: 26px; font-size: 19px; line-height: 1.45; font-weight: 600; overflow-wrap: anywhere; } .told .dy-say { padding: 0 26px; text-align: center; color: var(--soft); }
+.dy-in { display: flex; justify-content: center; } .dy-in:empty { display: none; } .dy-in canvas, .dy-one canvas { image-rendering: pixelated; }
+.dy-asks { display: grid; gap: 8px; } .dy-asks:empty { display: none; } .dy-asks .btn { min-height: 50px; justify-content: flex-start; text-align: left; font-size: 16px; } .dy-asks .field { margin: 0; } .dy-asks input { font-size: 16px; }
+.dy-next { position: absolute; right: 20px; bottom: 10px; width: 44px; height: 32px; font-size: 20px; color: #a8305a; animation: dynext 1s infinite step-end; } .dy-next[hidden] { display: none; } @keyframes dynext { 50% { transform: translateY(3px); } }
+.dy-x { position: absolute; right: 10px; top: 8px; opacity: .6; }
+.days-on :is(#dock, #sideBtn, #side, #placesBar, .talk-pop, #coach) { visibility: hidden; }
+/* the morning */
+.panel .dy-paper { margin: 6px 0 16px; padding: 14px 18px; background: #fff; border-radius: 6px; box-shadow: 0 2px 0 var(--line); text-align: center; font-size: 18px; font-weight: 700; line-height: 1.35; } .dy-paper small { display: block; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--soft); margin-bottom: 4px; }
+.dy-one { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding-bottom: 8px; } .dy-one p { margin: 0; } .dy-one h3 { margin: 12px 0 0; }
+.dy-present { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 28px 18px; border-radius: 26px; font-size: 18px; font-weight: 800; } .dy-present canvas { animation: dygift 1.8s infinite ease-in-out; } @keyframes dygift { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-6deg); } 86% { transform: rotate(6deg); } }
+.dy-faces { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; } .dy-face { display: flex; flex-direction: column; align-items: center; min-width: 92px; padding: 8px 10px 10px; border-radius: 20px; background: #fff; box-shadow: 0 2px 0 var(--line); font-size: 14px; } .dy-ahead { margin-top: 10px !important; }
+.dy-today { display: grid; gap: 8px; margin: 14px 0; } .dy-today h3, .dy-today p { margin: 0; } .dy-today .row { width: 100%; text-align: left; }
+.dy-round { margin: 4px 0 12px; display: flex; flex-wrap: nowrap; gap: 8px; } .dy-round .btn { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 8px 4px; font-size: 14px; } .dy-grid button.card { width: 100%; font: inherit; color: inherit; } 
+.dy-three { grid-template-columns: repeat(3, 1fr) !important; } .dy-three .btn { min-width: 0; padding: 8px 6px; font-size: 14px; }
+.dy-near { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; margin: 0 0 14px; font-size: 14px; color: var(--soft); text-align: center; } .dy-hearts i { font-style: normal; font-size: 18px; color: #ecd6db; } .dy-hearts i.on { color: var(--pink); }
+/* the fire */
+#fire { position: fixed; inset: 0; z-index: 14; background: #1f2348; } #fire canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; } .fire-x { position: absolute; right: 12px; top: calc(env(safe-area-inset-top) + 12px); }
+.fire-say { position: absolute; left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 9%); margin: 0; text-align: center; color: #fff3c4; font-size: 20px; font-weight: 700; line-height: 1.4; }
+@media (max-height: 520px) { .dy-box { min-height: 104px; padding: 20px 20px 14px; gap: 8px; } .dy-say { font-size: 17px; } .dy-asks { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } .dy-asks .btn { min-height: 44px; } .fire-say { font-size: 17px; bottom: 14px; } }
+/* where things are going (zoo/way.js): the bar at the top fills along its lower edge, says when a step is done, and what is next */
+.goal { --way: 0%; position: relative; overflow: hidden; }
+.goal::after { content: ''; position: absolute; left: 0; bottom: 0; height: 4px; width: var(--way); background: #8fd6bd; transition: width .6s; }
+.goal.done { background: #d5f2e6; } .goal.done span:first-child { color: #1f6f58; } .goal.done span:first-child::before { content: '\2713  '; } .goal.done, .goal.next { animation: waypop .4s ease-out; } .goal.next { background: #fff0f5; } @keyframes waypop { 40% { transform: scale(1.04); } }
+.way-bar { height: 8px; border-radius: 99px; background: #f3e8e6; overflow: hidden; margin: 6px 0 3px; } .way-bar i { display: block; height: 100%; border-radius: 99px; background: #8fd6bd; }
+.dy-way { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; border-radius: 18px; background: #fff; box-shadow: 0 2px 0 var(--line); text-align: left; } .dy-wt { flex: 1; min-width: 0; font-size: 14px; } .dy-wt > b, .dy-wt > span, .dy-wt > small { display: block; } .dy-wt > b { font-size: 16px; } .dy-wt small, .dy-leads small { color: var(--soft); font-size: 13px; }
+.panel .dy-leads { margin: 4px 0 14px; } .dy-count { display: inline-block; margin-left: 8px; padding: 1px 10px; border-radius: 99px; background: #d5f2e6; font-size: 13px; font-weight: 700; white-space: nowrap; }

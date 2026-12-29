@@ -105,6 +105,7 @@
     const n = Z.natureOf(a), coat = a.genes.morph && Z.BY_MORPH && Z.BY_MORPH[a.genes.morph];
     box.innerHTML = `<p class="pc-kind">${esc(Z.kindName(a))} \u00B7 ${Z.STAGES[a.stage]} \u00B7 ${esc(n.name || '')}${life && life.build ? ' \u00B7 ' + esc(life.build) : ''}${coat ? ` \u00B7 &#10022; ${esc(coat.name)} coat` : ''}<br>${esc(G.where(a))}</p><p class="pc-line" id="petLine">\u201C${esc(life && life.dozing ? 'Zzz.' : G.line(a))}\u201D</p><div class="pc-more"></div>`;
     const more = box.querySelector('.pc-more'), b = (id, label, f) => { const x = button('btn', label, f); x.id = id; more.append(x); };
+    const near = root.ZooDays && root.ZooDays.near(a); if (near) box.querySelector('.pc-line').after(near); // days: how close it is to her
     b('find', 'Go to it', () => G.goTo(a)); b('move', G.moveLabel(a), () => G.move(a)); b('rename', 'Rename', () => G.rename(a));
     if (root.ZooFeel) root.ZooFeel.card(box, a);
     if (tale && !tale.now) box.append(tale.el);

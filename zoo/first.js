@@ -59,7 +59,6 @@
     else { for (const k of ['dock', 'place']) give.add(k); const now = lesson(); for (const l of LESSONS) if (seen(l.id) || l === now && ripe(l)) for (const k of l.gives) give.add(k); }
     for (const k of give) b.add('fd-' + k);
     const w = now(); if (w && w.goal){ $('#goalArc').textContent = s.story.arc ? 'Getting started' : 'Chapter 1: ' + Z.ARCS[0].name; $('#goalText').textContent = w.goal; }
-    else { const st = Z.storyView(s); if (!st.finished) $('#goalText').textContent = st.steps[st.step] || ''; }
   };
   // an animal's sheet (zoo/card.js) asks what to offer: what the lesson is about, and only what has been handed over
   F.wants = a => { if (!on()) return null; if (S().story.arc === 0){ const st = step(); return st && a.sp === st.sp && /^(name|feed|medicine|bathe|cuddle)$/.test(st.do) ? st.do : null; } const l = lesson(); return l && l.id === 'favourite' && ripe(l) && newest() && newest().id === a.id ? 'feed' : null; };

@@ -261,7 +261,7 @@
       if (p.act && p.act.k === 'sleep' && p.act.t0 != null){ // z z z
         const k = calm() ? 0.3 : (t * 0.45 + a.id * 0.37) % 1; g.globalAlpha = k < 0.2 ? k * 5 : 1 - (k - 0.2) / 0.8; g.drawImage(A.icon('zzz'), x - 12 + Math.sin(k * 6) * 2, y - 22 - k * 13); g.globalAlpha = 1; return;
       }
-      const w = L.wishOf(S(), a.id); if (w && fine(a)) cloud(g, x + 6, Math.round(y - size - 9 + (calm() ? 0 : Math.sin(t * 2 + a.id) * 1.2)), V.icon(w.k === 'food' ? w.food : w.k));
+      const w = L.wishOf(S(), a.id); if (w && fine(a) && !(root.ZooDays && root.ZooDays.mark(a.id))) cloud(g, x + 6, Math.round(y - size - 9 + (calm() ? 0 : Math.sin(t * 2 + a.id) * 1.2)), V.icon(w.k === 'food' ? w.food : w.k));
       const u = p.act && p.act.t0 != null && USES[p.act.use];
       if (u && u.book){ g.fillStyle = '#8a3a5a'; g.fillRect(x - 5, y - 6, 10, 6); g.fillStyle = '#fff8e7'; g.fillRect(x - 4, y - 7, 4, 5); g.fillRect(x + 1, y - 7, 4, 5); }
       if (p.act && p.act.k === 'pal' && p.act.t0 != null){ const o = pets.get(p.act.with); if (o && o.act && o.act.with === a.id && o.act.t0 != null && !o.going && p.x < o.x && Math.abs(o.x - p.x) < 24){ const b = 1 + (Math.sin(t * 5) > 0.5 ? 1 : 0), hx = Math.round((p.x + o.x) / 2), hy = Math.round(Math.min(p.y, o.y) - 32 + Math.sin(t * 2)); g.drawImage(A.icon('happy'), hx - 4 - b / 2, hy - b, 9 + b, 9 + b); } }
@@ -395,7 +395,9 @@
     }
 
     C.PANELS.wishes = wishes;
-    V.live = { card, perform, enter, night, asleep: id => asleep(animal(id), pets.get(id), clockT), hearts, start: (id, item) => { const a = animal(id), p = pets.get(id), l = useSpots([item]); return !!l.length && start(a, p, Object.assign({ k: 'use', dur: 30 }, l[0]), true); }, pals: (x, y) => { const p = pets.get(x), o = pets.get(y), s = [14, -14].find(d => free(o.x + d, o.y)); if (!s) return false; stop(p); stop(o); p.x = o.x + s; p.y = o.y; return sit(animal(x), p, animal(y), o, s); }, pet: id => pets.get(id) };
+    // days: one that has something to say comes over to her by itself
+    function come(id, x, y){ const a = animal(id), p = pets.get(id); if (!a || !p || p.held || !free(x, y, a)) return false; stop(p, 0); return start(a, p, { k: 'come', key: 'come' + id, x, y, dur: 16, must: true, pose: 5, face: x < me.x ? 1 : -1 }); }
+    V.live = { come, card, perform, enter, night, asleep: id => asleep(animal(id), pets.get(id), clockT), hearts, start: (id, item) => { const a = animal(id), p = pets.get(id), l = useSpots([item]); return !!l.length && start(a, p, Object.assign({ k: 'use', dur: 30 }, l[0]), true); }, pals: (x, y) => { const p = pets.get(x), o = pets.get(y), s = [14, -14].find(d => free(o.x + d, o.y)); if (!s) return false; stop(p); stop(o); p.x = o.x + s; p.y = o.y; return sit(animal(x), p, animal(y), o, s); }, pet: id => pets.get(id) };
     return { update, pose, nudge, depth, quiet, over, after, evening, duskRound, poke, enter, take, news };
   };
   root.ZooLivingView = V;

@@ -199,5 +199,6 @@
     const b = document.createElement('button'); b.type = 'button'; b.className = 'th-open home-only'; b.id = 'thOpen'; b.innerHTML = '<i>&#129530;</i><span>Cupboard</span>';
     b.onclick = () => { M.unlock(); M.sfx('open'); cupboard(); }; document.body.appendChild(b);
   };
+  U.keeper = keeperPic; // days: how a gift of clothes looks on
   root.ZooThingsUI = U;
 })(typeof self !== 'undefined' ? self : this);

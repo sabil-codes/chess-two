@@ -89,7 +89,7 @@ test('paint and the outside: free colours, bought papers, words from the list on
   assert.equal(s.home.out, null); ok(s, { type: 'home-out', set: { roof: 'thatch', roofc: 'honey' } }); assert.equal(s.home.out.door, 'panel'); ok(s, { type: 'home-out', set: { text: 'Home <b>' } }); assert.equal(s.home.out.text, 'Home b');
   for (const set of [{ roof: 'x' }, { roofc: 'x' }, { constructor: 'x' }, {}, [], 'x', { text: 5 }]) no(s, { type: 'home-out', set }); ok(s, { type: 'home-out', set: null }); assert.equal(s.home.out, null);
   const names = [...Z.DECOR, ...Z.WALLS, ...Z.FLOORS].map(x => x.id); assert.equal(new Set(names).size, names.length, 'no two things in the shop share an id');
-  assert.ok(Z.DECOR.filter(d => d.free).length >= 12); for (const d of Z.DECOR) assert.ok(d.free ? d.price === 0 : d.price > 0 || ['bed', 'kitchen', 'vetdesk'].includes(d.id), d.id); for (const d of Z.DECOR) assert.ok(d.price <= 90 && B.SETS.some(x => x.id === d.set), d.id);
+  assert.ok(Z.DECOR.filter(d => d.free).length >= 12); for (const d of Z.DECOR) assert.ok(d.free || d.keep ? d.price === 0 : d.price > 0 || ['bed', 'kitchen', 'vetdesk'].includes(d.id), d.id); for (const d of Z.DECOR) assert.ok(d.price <= 90 && B.SETS.some(x => x.id === d.set), d.id);
 });
 
 test('taking back: each step of a long afternoon, in order, down to the house as it was', () => {

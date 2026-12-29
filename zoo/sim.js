@@ -18,6 +18,7 @@
   const Mind = typeof module === 'object' && module.exports ? require('./mind-all.js') : self.ZooMind || null; // mind: the listening room (zoo/mind.js). A page without that file simply has no such room
   const Hall = typeof module === 'object' && module.exports ? require('./hall.js') : self.ZooHallRules || null; // hall: the mess hall, one pot for everybody (zoo/hall.js)
   const TK = typeof module === 'object' && module.exports ? require('./talk.js') : self.ZooTalkRules; // talk: feelings, memories, what they say
+  const DY = typeof module === 'object' && module.exports ? require('./days.js') : self.ZooDays_; // days: what happens from day to day (zoo/days.js)
   const FE = typeof module === 'object' && module.exports ? require('./feel.js') : self.ZooFeelRules; // feelings: what each one feels, and why (zoo/feel.js)
   const RESET_MS = 5 * HOUR; // the site's day starts at 05:00 UTC (server/quests.js siteDay)
   const dayOf = t => Math.floor((t - RESET_MS) / DAY);
@@ -160,6 +161,7 @@
     { id: 'garland', name: 'Leaf garland', price: 15, w: 2, h: 1, wall: 1 },
     { id: 'kitchen', name: 'Little kitchen', price: 0, w: 2, h: 1 }, { id: 'vetdesk', name: 'Vet corner', price: 0, w: 2, h: 1 }, // things: everyone gets one of each; a tap opens it
     ...HB.DECOR, // house
+    { id: 'goldframe', name: 'Golden frame', price: 0, keep: 1, w: 1, h: 1, wall: 1, pic: 1, set: 'walls', tint: 'honey' }, // days: only a best friend gives one
   ];
   for (const d of DECOR) if (HB.FIRST[d.id]) Object.assign(d, HB.FIRST[d.id]); // house: they can be painted and turned too
   const BY_DECOR = Object.fromEntries(DECOR.map(d => [d.id, d])); HB.know(BY_DECOR);
@@ -226,9 +228,11 @@
   const natureFor = (state, id, sp) => id <= STARTERS.length && START_NATURE[sp] || pick(rng('nature:' + state.created + ':' + id), NATURES).id;
   const natureOf = a => BY_NATURE[a.nature] || {};
   // what it says when tapped: its worst need first, else one of its own lines (n: any whole number, to go through them)
-  function lineOf(a, n = 0){
+  // with the zoo and the time it knows more: the weather, its friends, its own saying (zoo/days.js)
+  function lineOf(a, n = 0, s, at, o){
     const p = natureOf(a), m = mood(a), need = m === 'sulky' ? 'sad' : m;
     if (typeof p[need] === 'string') return p[need];
+    if (s) return days.line(s, a, at, n, o);
     return p.lines ? p.lines[(Math.abs(Math.floor(n)) + (a.id || 0)) % p.lines.length] : '';
   }
 
@@ -236,6 +240,7 @@
   const MAX_ANIMALS = 20, MAX_DECOR = 260, NAME_MAX = 16;
   const HALE = 60, POORLY = 70; // no animal's health is ever below the first; a cold lets it sink to the second
   const DECAY = { food: 3.5, joy: 3, clean: 2.5 };        // per hour: a full animal is hungry after about a day
+  const GROWN_NEEDS = 0.5; // how fast a grown-up gets hungry, muddy and bored, next to a baby. Twenty of them were 150 taps a day
   const GROW = [{ xp: 30, age: DAY }, { xp: 80, age: 3 * DAY }]; // baby -> teen, teen -> grown-up
   const PAIR_REST = 3 * DAY, EGG_TIME = 4 * HOUR, CUDDLE_REST = HOUR;
 
@@ -334,6 +339,7 @@
     if (Mind) Mind.upgrade(s); // mind
     if (Hall) Hall.upgrade(s); // hall
     talk.upgrade(s); // talk: memories
+    days.upgrade(s); // days
     return s;
   }
   function tick(s, at){
@@ -342,7 +348,7 @@
     storyTick(s, at); if (Tale) Tale.tick(s, at); // monkey
     if (!(s.first.on && !s.first.seen.daily)) PL.tick(s, at, placesKit(s)); // places: a holiday may have begun (it waits until a new player knows the way round)
     const span = Math.min(at - s.last, 14 * DAY);
-    if (!(span > 0)){ s.last = Math.max(s.last, at); liv.settle(s, at); return s; }
+    if (!(span > 0)){ s.last = Math.max(s.last, at); liv.settle(s, at); days.settle(s, at); return s; }
     const from = at - span; let t = from;
     while (t < at){
       const dt = Math.min(HOUR, at - t), h = dt / HOUR;
@@ -351,10 +357,10 @@
       for (const a of s.animals){
         if (!a.alive) continue;
         const moody = a.stage === 1 ? 1.3 : 1; // teens: moody
-        const p = natureOf(a);
-        a.food = clamp(a.food - DECAY.food * h * (p.food || 1) * Things.hunger(a, t), 0, 100);
-        a.joy = clamp(a.joy - DECAY.joy * h * moody * (p.joy || 1) * ease(a) * (PL.indoors(a.where) && p.homeJoy || 1) * (a.sick ? p.sickJoy || 1.5 : 1), 0, 100);
-        a.clean = clamp(a.clean - DECAY.clean * h * (p.clean || 1), 0, 100);
+        const p = natureOf(a), own = a.stage === 2 ? GROWN_NEEDS : 1; // days: a grown-up looks after itself, mostly
+        a.food = clamp(a.food - DECAY.food * h * own * (p.food || 1) * Things.hunger(a, t), 0, 100);
+        a.joy = clamp(a.joy - DECAY.joy * h * own * moody * (p.joy || 1) * ease(a) * (PL.indoors(a.where) && p.homeJoy || 1) * (a.sick ? p.sickJoy || 1.5 : 1), 0, 100);
+        a.clean = clamp(a.clean - DECAY.clean * h * own * (p.clean || 1), 0, 100);
         // a dirty animal can catch a cold: the chance is the same on the server and in the tests. Only in the first day of
         // an absence: a week away brings no more colds than a day does
         if (!a.sick && a.clean < 25 && dt === HOUR && t - from <= DAY && !Things.guarded(a, t) && rng('sick:' + a.id + ':' + Math.floor(t / HOUR))() < 0.04) a.sick = true;
@@ -370,6 +376,7 @@
     for (const a of s.animals) if (a.alive) grow(s, a, at);
     liv.settle(s, at); // living
     talk.settle(s, at); // talk: new friends, growing up
+    days.settle(s, at); // days: who has something to tell her
     return s;
   }
   // s.memorial holds whoever an older version of the zoo let go, before 4.26. They come home, the first time this
@@ -470,7 +477,7 @@
       { text: 'Get everyone fed, clean and happy at the same time.', has: 'allwell' },
     ], end: { title: 'Safe and warm', text: 'The wind howled all night. Inside, nobody even noticed.', hearts: 80 } },
     { id: 'forever', name: 'Forever Homes', steps: [
-      { text: 'Save up 300 hearts.', has: 'hearts', n: 300 },
+      { text: 'Have 100 hearts put by.', has: 'hearts', n: 100 },
       { text: 'Find a grown-up a forever home.', do: 'rehome' },
       { text: 'Welcome three more babies from the rescue board.', do: 'adopt', n: 3 },
     ], end: { title: 'The heart of the zoo', text: 'Some stay, some go on to new homes. All of them were loved here first.', hearts: 100 } },
@@ -847,7 +854,7 @@
     if (!a || typeof a.type !== 'string') return fail('That did not make sense.');
     tick(s, at); const poorly = talk.before(s); // talk
     const res = apply(s, a, at, opts);
-    if (res.ok){ advance(s); for (const x of s.animals) if (x.alive) grow(s, x, at); advance(s); PL.advance(s, at, placesKit(s)); talk.did(s, a, at, poorly, res); }
+    if (res.ok){ advance(s); for (const x of s.animals) if (x.alive) grow(s, x, at); advance(s); PL.advance(s, at, placesKit(s)); talk.did(s, a, at, poorly, res); days.did(s, a, at, res); }
     return res;
   }
   function apply(s, a, at, opts){
@@ -970,7 +977,7 @@
       }
       case 'buy': {
         const d = decorOf(a.item), w = WALLS.find(x => x.id === a.item), f = FLOORS.find(x => x.id === a.item);
-        const it = d || w || f; if (!it || !d && !it.price && it.tint) return fail('The shop does not have that.');
+        const it = d || w || f; if (!it || d && d.keep || !d && !it.price && it.tint) return fail('The shop does not have that.');
         if (w && s.decor.walls.includes(w.id) || f && s.decor.floors.includes(f.id)) return fail('You already have that.');
         if (s.hearts < it.price) return fail('That needs ' + it.price + ' hearts.');
         const owned = Object.values(s.decor.owned).reduce((x, y) => x + y, 0);
@@ -983,10 +990,11 @@
       case 'gift': {
         const d = dayOf(at);
         if (s.gift === d) return fail('Today\u2019s gift is already open. See you tomorrow!');
-        s.streak = s.gift === d - 1 ? s.streak + 1 : 1; s.gift = d;
+        s.streak++; s.gift = d; // days: it counts the gifts opened, and a day away takes nothing back
         const n = 15 + Math.min(s.streak, 7) * 5; s.hearts += n;
         count(s, 'gift');
-        return okay({ hearts: n, streak: s.streak });
+        const got = days.open(s) ? days.gives(s, s.streak % 7 ? s.streak % 2 ? 'small' : 'treasure' : 'best', rng('gift:' + d + ':' + s.created)) : null; // days: something is in it, too
+        return okay({ hearts: n, streak: s.streak, got });
       }
       case 'seen': { // the page has shown these events (cutscenes): clear them
         s.events = []; if (typeof a.scene === 'string' && /^[a-z]{1,20}$/.test(a.scene)) s.story.seen[a.scene] = true;
@@ -1007,11 +1015,12 @@
         if (Hall) Hall.skip(s, dt); // hall
         liv.shift(s, dt); // living
         Things.back(s, dt); // things
+        days.back(s, dt, at); // days
         tick(s, at);
         return okay();
       }
     }
-    return liv.apply(s, a, at) || talk.act(s, a, at) || fail('That did not make sense.'); // living: nap, favor; talk: talk, talk-forget
+    return days.act(s, a, at) || liv.apply(s, a, at) || talk.act(s, a, at) || fail('That did not make sense.'); // living: nap, favor; talk: talk, talk-forget
   }
   // ---------- BEGIN minigames (zoo/mini*.js) ----------
   // The page plays; the server only hears "start" and "finished". It gets no score, because a page can claim any score:
@@ -1155,6 +1164,7 @@
   SAVE_FIELDS.doc = 'own'; // doctor
   SAVE_FIELDS.mind = 'own'; // mind
   SAVE_FIELDS.hall = 'own'; // hall
+  SAVE_FIELDS.days = 'own'; for (const k of ['fond', 'near', 'saying', 'calls', 'fd']) PET_FIELDS[k] = 'own'; // days
   SAVE_FIELDS.monkey = 'own'; // monkey: nobody else's business
   const copy = v => JSON.parse(JSON.stringify(v));
   const fieldsOf = (x, table, ...kinds) => { const out = {}; for (const k of Object.keys(x)) if (Object.prototype.hasOwnProperty.call(table, k) && kinds.includes(table[k])) out[k] = copy(x[k]); return out; };
@@ -1247,11 +1257,15 @@
   // talk (zoo/talk.js): the animals' feelings, memories and words
   const talk = TK.make({ feels, tale: Tale && Tale.mindOf, rng, kindName, likesOf, natureOf, mood, fail, okay, PL, liv, STARTERS, cleanText, foods: FOODS, games: MINI.games, nounOf: a => a.genes.sp === 'hybrid' ? hybridName(a.genes) : BY_SP[a.genes.sp].name });
 
+  // days (zoo/days.js): what happens in the zoo from day to day
+  const days = DY.make({ rng, dayOf, count, fail, okay, clamp, event, likesOf, kindName, natureOf, PL, liv, Things, World, BY_DECOR, DECOR, MAX_DECOR, games: MINI.games, cleanText, mood, lovesWater, tale: Tale && Tale.mindOf, doctor: !!Doc,
+    homeOf: a => a.parents && a.parents.length || a.boom || !BY_SP[a.sp] ? 'It was an egg. Quite a small one, under a very large blanket.' : BY_SP[a.sp].home, nearly: (a, at) => a.stage > 1 ? 0 : Math.min(1, a.xp / GROW[a.stage].xp, (at - a.born) / GROW[a.stage].age) });
+
   return { HOUR, DAY, dayOf, rng, hash, SPECIES, BY_SP, STARTERS, STAGES, FOODS, DECOR, BY_DECOR, WALLS, FLOORS, ROOM, ARCS, GROW, EGG_TIME, PAIR_REST, MAX_ANIMALS,
     MORPHS, BY_MORPH, NATURES, BY_NATURE, natureOf, lineOf, swims: lovesWater, upgrade,
     newState, tick, act, rescueBoard, storyView, kindName, hybridName, hybridGenes, speciesGenes, likesOf, mood, fits, valid, stepDone,
     MINI, miniPays, PLAY, playOf, PUZ, puzLeft, puzPay, Things, waiting, untouched,
     PEOPLE, SPOTS, DRIFTS, VISITORS, FAMILIES, REPLIES, letterText, huntView, tourView,
-    LV, living: liv, HB, TK, talk, FE, feels,
+    days, PL, LV, living: liv, HB, TK, talk, FE, feels,
     GIFT, PHOTO, SAVE_FIELDS, PET_FIELDS, cleanText, thing, canGive, spare, visitView, snap, photoState, World, Tale, Doc, Mind, Hall };
 });

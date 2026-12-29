@@ -49,6 +49,7 @@ const FILES = {
   'mind-dsm.js': JS, 'mind.js': JS, 'mind-cases.js': JS, 'mind-cases2.js': JS, 'mind-cases3.js': JS, 'mind-deep.js': JS, 'mind-back.js': JS, 'mind-people.js': JS, 'mind-people2.js': JS, 'mind-people3.js': JS, 'mind-make.js': JS, 'mind-night.js': JS, 'mind-ui.js': JS, 'mind.css': 'text/css; charset=utf-8', // the listening room
   'monkey.js': JS, 'monkey-art.js': JS, 'monkey-films.js': JS, 'monkey-talk.js': JS, 'monkey-stage.js': JS, 'monkey-games.js': JS, 'monkey-thrills.js': JS, 'monkey-trip.js': JS, 'monkey-origin.js': JS, 'monkey-paint.js': JS, 'monkey-people.js': JS, 'monkey-music.js': JS, 'monkey-view.js': JS, 'monkey.css': 'text/css; charset=utf-8', // the monkey's side story
   'doc.js': JS, 'doc-pics.js': JS, 'doc-index.js': JS, 'doc-art.js': JS, 'doc-sound.js': JS, 'doc-ui.js': JS, 'doc.css': 'text/css; charset=utf-8', // Dr. Hanan's office
+  'days-words.js': JS, 'days.js': JS, 'days-ui.js': JS, 'way.js': JS, 'days.css': 'text/css; charset=utf-8', // what happens from day to day
   'places-music.js': JS,
   'places-art.js': JS,
   'places-things.js': JS,

@@ -24,6 +24,7 @@
 //      and the zoo's little puzzles and six animal games (tools/zoo/check-puzzles.mjs), played by touch, which only warns
 //      and the zoo's monkey story (tools/zoo/check-monkey.mjs): clues, a film and eight games, which only warns
 //      and the zoo's calm screens (tools/zoo/check-calm.mjs): an animal's sheet and the drawer in the yard, which only warns
+//      and the zoo from day to day (tools/zoo/check-days.mjs): the morning, a talk, the story page and the fire, which only warns
 //      and the zoo's listening room (tools/zoo/check-mind.mjs): one visit from the letter to the card, which only warns
 //   4. any test files in engine/ (engine/*.test.js) pass under node --test
 // Exit code 0 = all good, 1 = something failed (details printed).
@@ -1125,6 +1126,7 @@ if (!failed) {
         await zooTime('zoo monkey story', 12, async () => (await import('./zoo/check-monkey.mjs')).monkeyCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo feelings', 4, async () => (await import('./zoo/check-feel.mjs')).feelCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo calm screens', 4, async () => (await import('./zoo/check-calm.mjs')).calmCheck({ chrome, cdp, told: zooTold }));
+        await zooTime('zoo day by day', 6, async () => (await import('./zoo/check-days.mjs')).daysCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo doctor', 5, async () => (await import('./zoo/check-doctor.mjs')).doctorCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo listening room', 5, async () => (await import('./zoo/check-mind.mjs')).mindCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo mess hall', 8, async () => (await import('./zoo/check-hall.mjs')).hallCheck({ chrome, cdp, told: zooTold }));

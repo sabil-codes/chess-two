@@ -112,7 +112,7 @@
     if (dark > 0 || w.dark > 0.5) within(g, r, () => {
     if (dark > 0){
       const lights = PL.outAt(G.state(), view).flatMap(TH.glows);
-      if (view === 'yard'){ lights.push([5 * T, 5 * T - 4, 34], [8 * T, 5 * T - 4, 34], ...(root.ZooHall ? root.ZooHall.LIGHTS : [])); if (w.fest === 'winter') for (let i = 1; i < 30; i += 4) lights.push([i * T, 19 * T + 6, 20]); }
+      if (view === 'yard'){ lights.push([5 * T, 5 * T - 4, 34], [8 * T, 5 * T - 4, 34], ...(root.ZooHall ? root.ZooHall.LIGHTS : [])); const fire = root.ZooDays && root.ZooDays.light(view); if (fire) lights.push(fire); if (w.fest === 'winter') for (let i = 1; i < 30; i += 4) lights.push([i * T, 19 * T + 6, 20]); }
       if (view === 'meadow') lights.push([11 * T, 10 * T, 70]);
       if (view === 'beach') lights.push([17 * T, 17 * T, 34]);
       P.lights(g, r, dark, lights, t); if (view === 'yard') P.windows(g, dark);
