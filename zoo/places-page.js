@@ -27,7 +27,7 @@
       $('#panel').insertAdjacentHTML('beforeend', `<h3>Holidays</h3><div class="list">${s.fests.slice().reverse().map(f => `<div class="row"><span style="font-size:28px">${FEST_ICON[f.id]}</span><span class="t"><b>${esc(PL.BY_FEST[f.id].name)}</b><span>${new Date(f.at).getFullYear()}</span></span></div>`).join('')}</div>`);
     };
     refresh();
-    setInterval(() => { if (!document.hidden){ refresh(); if (G.ready() && !(root.ZooMini && root.ZooMini.active()) && !(root.ZooHall && root.ZooHall.active()) && !(root.ZooTrains && root.ZooTrains.active())) G.placeTune(); } }, 30000); // the weather turns, night falls
+    setInterval(() => { if (!document.hidden){ refresh(); if (G.ready() && !(root.ZooMini && root.ZooMini.active()) && !(root.ZooHall && root.ZooHall.active()) && !(root.ZooTrains && root.ZooTrains.active()) && !(root.ZooWild && root.ZooWild.active())) G.placeTune(); } }, 30000); // the weather turns, night falls
   };
 
   // ---------- what time it is, and what that means ----------

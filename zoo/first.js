@@ -103,7 +103,7 @@
   async function say(a){ for (let i = 0; i < 40 && G.busy(); i++) await wait(150); return G.act(a, true); }
   // is the screen free for a pointer? panels: the open panels this one belongs to
   function free(w){
-    if (!G.ready() || G.away() || Sc.active() || Ho.active() || root.ZooMini && root.ZooMini.active() || root.ZooHall && root.ZooHall.active() || root.ZooTrains && root.ZooTrains.active() || root.ZooPhoto && root.ZooPhoto.active()) return false;
+    if (!G.ready() || G.away() || Sc.active() || Ho.active() || root.ZooMini && root.ZooMini.active() || root.ZooHall && root.ZooHall.active() || root.ZooTrains && root.ZooTrains.active() || root.ZooWild && root.ZooWild.active() || root.ZooPhoto && root.ZooPhoto.active()) return false;
     const o = G.open(); return !o || (w.panels || []).includes(o);
   }
   function tickle(){

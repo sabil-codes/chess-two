@@ -46,7 +46,7 @@
         ['hectare', "Lion, forty francs. Panther, forty. Lion cub, fifteen. Hyena, five. Jackal, one franc fifty. Dead, of course. We are not a charity."],
         ['wolf', "One franc fifty. I know what I cost. I would like to know who was selling."],
         ['tasadit', "That list was the law, {k}. 1852. In the year 1880 alone they paid for sixteen lions, a hundred and twelve panthers, a hundred and forty-one hyenas and two thousand nine hundred jackals."],
-        ['n', "The pup has a tag in its ear, with a number. It has been trying to look as if it were jewelry."],
+        ['n', "The pup has a tag in its ear, with a number. It has been trying to look as if it were jewellery."],
         ['tasadit', "Here is the ledger. There is your pen. Do what the list deserves."]],
       after: [
         ['hectare', "You cannot do that! Those are official prices!"],
@@ -248,7 +248,7 @@
         ['hectare', "You hate us. You hate the French."],
         ['tasadit', "Listen, because I say it once. Maurice Audin taught mathematics in Algiers. He was twenty-five, and he stood with us. The French army tortured him to death for it."],
         ['tasadit', "Him I know by name. That one up there I don't."],
-        ['tasadit', "I have no quarrel with a people. I have a quarrel with whoever takes a country and calls it a favor."],
+        ['tasadit', "I have no quarrel with a people. I have a quarrel with whoever takes a country and calls it a favour."],
         { ask: [['Shall we?', [['tasadit', "We shall."]]], ['He is blocking the view', [['tasadit', "He has been blocking it since before I was born."]]]] }],
       after: [
         ['n', "He goes over slowly, like somebody who has just been told. A cloud of dust, one clang, and a great deal of sky."],
@@ -289,6 +289,15 @@
   // between two parts, while somebody waits for her
   W.WAIT = ["Whenever you are ready. The wire has been there for a hundred and sixty years. It can wait for you to finish your tea.", "Somebody over there needs a pair of hands. I will put the kettle on."];
   W.HECTARE = ["I am counting the trees. Please do not move the trees.", "This desk is Company property. So is its shadow, until six o'clock.", "The macaque has my second-best helmet. I have written to it.", "Is that ink? Is that ink on the *back*?"];
+
+  // what there is to look at up there, before and after
+  W.TOUCH = {
+    sign: ["The paint has come off in places. Somebody has scratched a small bird into the corner, with a nail, a long time ago.", "Two short stumps, sawn off neatly. A snail lives on the left one."],
+    spring: ["It comes straight out of the rock, and so cold that it hurts in your teeth. Everybody up here drinks from it. It has never asked who."],
+    rock: ["A great bare rock over the cedars. It isn't on the plan. When you ask about it, Na Tasadit says: later.", "Azru bbwar, the lion's rock. Up on top there is a small light."],
+    wire: ["Three strands and a barb every hand's width. Something has left a tuft of wool on it. Something else has left a hole.", "A row of beans, where the posts were. They are doing well."],
+    general: ["A general, twice as large as life, with his arm out. The ivy has got as far as his chin.", "Only the stone is left. A partridge is standing on it, looking very much like somebody."],
+  };
 
   // ---------- the animals, once they live up there: three things each says, by how well it knows her ----------
   W.SAY = {
@@ -331,7 +340,7 @@
   W.all = function (){
     const out = [], walk = (at, l) => l.forEach(x => Array.isArray(x) ? out.push([at, x[0], x[1]]) : x.ask.forEach(([label, more]) => { out.push([at, 'k', label]); walk(at, more); }));
     for (const [id, p] of Object.entries(W.PART)){ walk(id + ' before', p.before); if (p.between) walk(id + ' between', p.between); walk(id + ' after', p.after); for (const t of p.how) out.push([id, 'n', t]); }
-    W.TASADIT.forEach((l, i) => walk('tasadit' + i, l)); for (const [who, l] of [['tiziri', W.TIZIRI], ['tasadit', W.WAIT], ['hectare', W.HECTARE], ['n', W.LEFT], ['n', [W.TAME]]]) for (const t of l) out.push(['by the way', who, t]);
+    W.TASADIT.forEach((l, i) => walk('tasadit' + i, l)); for (const [who, l] of [['tiziri', W.TIZIRI], ['tasadit', W.WAIT], ['hectare', W.HECTARE], ...Object.values(W.TOUCH).map(l => ['n', l]), ['n', W.LEFT], ['n', [W.TAME]]]) for (const t of l) out.push(['by the way', who, t]);
     for (const [k, l] of Object.entries(W.SAY)) for (const t of l) out.push(['says', k, t]); for (const [k, f] of Object.entries(W.FILM)) for (const t of f.lines) out.push(['film ' + k, 'tasadit', t]); return out;
   };
   return W;

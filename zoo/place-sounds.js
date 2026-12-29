@@ -15,6 +15,7 @@
   const GAME = P.GAME = { scoops: ['day'], smoothies: ['fair'], ledger: ['room'], surf: ['tide'], rewire: ['dark', .1], swing: ['fair'], bubble: ['dusk'], fetch: ['day'], hide: ['forest'], lullaby: ['crib'], medicine: ['home'], dinner: ['fire'] };
   P.gameAir = function (){
     if (root.ZooTrains && root.ZooTrains.active()) return [root.ZooTrains.air()]; // trains
+    if (root.ZooWild && root.ZooWild.active()) return [root.ZooWild.air()]; // wild
     const S = root.ZooMonkStage, I = root.ZooMini, r = S && S.active && S.active() ? S.run() : I && I.active && I.active() && I.run ? I.run() : null; if (!r) return [null];
     if (r.game && r.game.hear && !r.over){ const h = r.game.hear(); return [...root.ZooCues.air(h), h]; } return own(GAME, r.id) ? GAME[r.id] : [null];
   };

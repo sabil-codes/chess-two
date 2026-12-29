@@ -1,0 +1,30 @@
+/* The mountain (zoo/wild-ui.js). It stands on the minigames' stage styles (mini.css): the bar at the top, the sheet, the card at the end. */
+#wild { position: fixed; inset: 0; z-index: 15; background: #2a3448; overflow: hidden; }
+#wild[hidden], #wild .wd-talk[hidden], #wild .wd-go[hidden], #wild .wd-talk b[hidden] { display: none; }
+#wdCv { position: absolute; left: 0; top: 0; display: block; touch-action: none; image-rendering: pixelated; }
+.wd-low { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 12px calc(env(safe-area-inset-bottom) + 12px); display: grid; gap: 8px; justify-items: center; pointer-events: none; }
+.wd-low > * { pointer-events: auto; }
+.wd-go { justify-content: center; margin: 0; } .wd-go.away { display: none; } .wd-go .btn { min-height: 46px; }
+.wd-talk { position: relative; width: min(520px, 100%); min-height: 84px; padding: 10px 16px 14px; border-radius: 18px; background: rgba(255, 250, 240, .97); box-shadow: 0 3px 0 rgba(0, 0, 0, .14); cursor: pointer; }
+.wd-talk b { font-size: 13px; color: #1f7470; } .wd-talk p { margin: 2px 0 0; font-size: 16px; line-height: 1.42; min-height: 2.8em; }
+.wd-talk.tells p { font-style: italic; color: #6b4d5c; } .wd-talk .chips { margin-top: 8px; } .wd-talk .chips:empty { display: none; } .wd-talk .btn { min-height: 44px; }
+.wd-talk > i { position: absolute; right: 14px; bottom: 6px; font-style: normal; font-size: 13px; color: #1f7470; } .wd-talk.asks > i { display: none; }
+.wd-sheet { background: linear-gradient(transparent 30%, rgba(30, 30, 45, .3)); }
+.wd-sheet .panel { max-width: 480px; max-height: min(82vh, 100dvh - 16px, 720px); overflow-y: auto; }
+.wd-sheet h2 { margin: 0; }
+/* the ledger: old paper, the Company's hand on the left side, hers on the other */
+.wd-page { margin: 10px 0 0; padding: 14px 16px 16px; border-radius: 10px; background: #f6ecd2; color: #3b2a38; box-shadow: inset 0 0 0 1px #d9c49a, 0 2px 0 #d9c49a; }
+.wd-page h3 { margin: 0 0 6px; font-size: 18px; } .wd-page p { margin: 0 0 9px; font-size: 15px; line-height: 1.5; } .wd-page small { display: block; font-size: 12px; line-height: 1.45; color: #755f58; } .wd-page .no { font-size: 12px; color: #8a2f34; letter-spacing: .04em; }
+.wd-list { display: grid; gap: 7px; margin-top: 10px; }
+.wd-row { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; min-height: 50px; padding: 6px 14px 6px 10px; border-radius: 12px; background: #f6ecd2; box-shadow: 0 2px 0 #d9c49a; text-align: left; color: #3b2a38; }
+.wd-row b { font-size: 15px; } .wd-row i { font-style: normal; font-weight: 700; color: #8a2f34; text-align: center; } .wd-row em { font-style: normal; font-size: 12px; color: #755f58; }
+.wd-row:disabled { opacity: .62; }
+.wd-kin { display: grid; grid-template-columns: 76px 1fr; gap: 12px; align-items: center; padding: 8px 12px 8px 6px; border-radius: 14px; background: #fff; box-shadow: 0 2px 0 var(--line); }
+.wd-kin canvas { width: 72px; height: 72px; image-rendering: pixelated; } .wd-kin b { font-size: 16px; } .wd-kin i { font-size: 13px; color: var(--soft); } .wd-kin p { margin: 3px 0 0; font-size: 14px; line-height: 1.42; } .wd-kin s { font-size: 13px; color: #8a2f34; }
+.wd-bill { display: grid; gap: 6px; margin: 10px 0 12px; }
+.wd-bill button { display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: center; min-height: 46px; padding: 6px 12px; border-radius: 10px; background: #f6ecd2; box-shadow: 0 1px 0 #d9c49a; text-align: left; font-size: 15px; color: #3b2a38; }
+.wd-bill button::before { content: ''; width: 18px; height: 18px; border-radius: 5px; box-shadow: inset 0 0 0 2px #8a7468; }
+.wd-bill button[aria-pressed="true"] { background: #fff6da; box-shadow: 0 0 0 2px #2f8a86; } .wd-bill button[aria-pressed="true"]::before { content: '\2713'; background: #2f8a86; color: #fff; box-shadow: none; font-size: 13px; line-height: 18px; text-align: center; }
+.wd-gift { display: grid; place-items: center; min-height: 96px; } .wd-gift canvas { image-rendering: pixelated; max-width: 100%; }
+.wd-tabs { display: flex; gap: 8px; margin-top: 10px; } .wd-tabs .btn { flex: 1; min-height: 44px; } .wd-tabs .btn[aria-pressed="true"] { background: #2f8a86; color: #fff; }
+@media (max-height: 460px) { .wd-low { padding-bottom: 6px; gap: 4px; } .wd-talk { min-height: 0; padding: 6px 14px 8px; } .wd-talk p { font-size: 15px; min-height: 1.4em; } }

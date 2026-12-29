@@ -10,7 +10,7 @@
   // the tune of where the keeper is: everything that hands the sound back to the place calls this
   const LY = window.ZooLayers; // layers: what keeps drawing quick (zoo/layers.js)
   const PP = window.ZooPlacesPage; // the other places, seasons, weather, holidays (zoo/places-page.js)
-  const placeTune = (where = view) => { if (!(window.ZooHall && ZooHall.active()) && !(window.ZooTrains && ZooTrains.active()) && !(window.ZooDays && ZooDays.singing())) M.play(PP.tune(where)); }; // hall: it has a tune of its own, and so has the fire
+  const placeTune = (where = view) => { if (!(window.ZooHall && ZooHall.active()) && !(window.ZooTrains && ZooTrains.active()) && !(window.ZooWild && ZooWild.active()) && !(window.ZooDays && ZooDays.singing())) M.play(PP.tune(where)); }; // hall: it has a tune of its own, and so has the fire
   const me = { x: 7.5 * T, y: 8.5 * T, dir: 'down', path: [], moving: false, after: null, step: 0, on: undefined }; // on: the clothes in a photo; undefined: what the keeper wears now
   const pets = new Map(); // id -> where the animal is on screen (the page's own; the server does not know)
   let LVW = null; // living: made further down
@@ -71,13 +71,14 @@
     if (window.ZooDocUI) ZooDocUI.sync(); // doctor
     if (window.ZooHall) ZooHall.sync(); // hall
     if (window.ZooTrains) ZooTrains.sync(); // trains
+    if (window.ZooWild) ZooWild.sync(); // wild: the mountain
     if (window.ZooDays) ZooDays.sync(); // days: who has something to say
     if (window.ZooInventorUI) ZooInventorUI.sync(j); // the inventor
     if (open) refreshPanel();
   }
   // cutscenes for what just happened, one after another, then tell the server they were seen
   async function events(){
-    if (!S || away || !S.events.length || Sc.active() || open === 'home' || window.ZooHall && ZooHall.active() || window.ZooTrains && ZooTrains.active()) return; // hall: they wait until supper is over
+    if (!S || away || !S.events.length || Sc.active() || open === 'home' || window.ZooHall && ZooHall.active() || window.ZooTrains && ZooTrains.active() || window.ZooWild && ZooWild.active()) return; // hall: they wait until supper is over
     const list = S.events.slice();
     for (const e of list){
       if (window.ZooPlaceSounds) ZooPlaceSounds.event(e);
@@ -170,7 +171,7 @@
   // ---------- the frame ----------
   function frame(now){
     const gone = now - last, dt = Math.min(0.05, gone / 1000); last = now;
-    if (ready && !Sc.active() && !(window.ZooHall && ZooHall.active()) && !(window.ZooTrains && ZooTrains.active()) && !(window.ZooMini && ZooMini.active()) && !(window.ZooPuzzles && ZooPuzzles.active()) && !(MK && ZooMonkStage.active()) && !(window.ZooMindUI && ZooMindUI.active())){ update(dt, now / 1000); if (!(window.ZooPhoto && ZooPhoto.active())){ draw(now / 1000); if (window.ZooHD) ZooHD.work(); /* speed: the animals' next pictures */ ahead(); if (LY.pace(gone)) resize(); } }
+    if (ready && !Sc.active() && !(window.ZooHall && ZooHall.active()) && !(window.ZooTrains && ZooTrains.active()) && !(window.ZooWild && ZooWild.active()) && !(window.ZooMini && ZooMini.active()) && !(window.ZooPuzzles && ZooPuzzles.active()) && !(MK && ZooMonkStage.active()) && !(window.ZooMindUI && ZooMindUI.active())){ update(dt, now / 1000); if (!(window.ZooPhoto && ZooPhoto.active())){ draw(now / 1000); if (window.ZooHD) ZooHD.work(); /* speed: the animals' next pictures */ ahead(); if (LY.pace(gone)) resize(); } }
     else if (ready && !Sc.active() && window.ZooPlaceSounds) ZooPlaceSounds.frame(now / 1000, null); // a game or a puzzle is open
     if (!document.hidden) next = requestAnimationFrame(frame);
   }
@@ -250,6 +251,7 @@
     if (window.ZooStory) window.ZooStory.things(things, g, view, t);
     if (window.ZooDays && !shot && !away) ZooDays.things(things, g, view, t); // days
     if (window.ZooInventorUI && !shot && !away) ZooInventorUI.things(things, g, view, t);
+    if (window.ZooWild && !shot && !away) ZooWild.things(things, g, view, t); // wild: the path up, and who comes down it
     if (window.ZooFirst && !shot && !away) ZooFirst.things(things, g, view, t); // first day: the basket
     things.sort((x, y) => x.y - y.y).forEach(x => x.f());
     if (view !== 'house') PP.weather(g, view, t);
@@ -332,6 +334,7 @@
     if (window.ZooFirst && !away && ZooFirst.tap(wx, wy, view)) return; // first day
     if (window.ZooWorldLife && ZooWorldLife.first(wx, wy, view)) return; // world: a small find
     if (window.ZooInventorUI && !away && ZooInventorUI.tap(wx, wy, view)) return; // he waits by the path
+    if (window.ZooWild && !away && ZooWild.tap(wx, wy, view)) return; // wild: the path up the mountain
     // an animal?
     let hit = null, hd = 1e9;
     for (const a of S.animals){ const p = pets.get(a.id); if (!p || p.where !== view) continue; const d = Math.hypot(wx - p.x, wy - (p.y - 10)); if (d < 14 && d < hd){ hd = d; hit = a; } }
@@ -556,11 +559,13 @@
     send: async a => { if (busy || away) return null; busy = true; try { const j = await api('/api/zoo/act', a); take(j); if (!j.ok){ toast(j.error); return null; } return j; } catch (e) { toast(e.message); return null; } finally { busy = false; } } });
   if (window.ZooTrains) ZooTrains.init({ state: () => S, away: () => !!away, busy: () => busy, view: () => view, keeper: () => keeper, close: closePanel, toast, walkTo, resume: () => placeTune(), events: () => events().catch(() => {}),
     send: async a => { if (busy || away) return null; busy = true; try { const j = await api('/api/zoo/act', a); take(j); if (!j.ok){ toast(j.error); return null; } return j; } catch (e) { toast(e.message); return null; } finally { busy = false; } } }); // trains
+  if (window.ZooWild) ZooWild.init({ state: () => S, away: () => !!away, busy: () => busy, view: () => view, now: () => serverNow(), keeper: () => keeper, close: closePanel, toast, walkTo, resume: () => placeTune(), events: () => events().catch(() => {}), scene: shots => Sc.play(sceneCv, shots),
+    send: async a => { if (busy || away) return null; busy = true; try { const j = await api('/api/zoo/act', a); take(j); if (!j.ok){ toast(j.error); return null; } return j; } catch (e) { toast(e.message); return null; } finally { busy = false; } } }); // wild
   if (window.ZooPuzzles) ZooPuzzles.init({ state: () => S, act, busy: () => busy, now: () => serverNow(), close: closePanel, toast, resume: () => placeTune() }); // puzzles
   if (window.ZooStory) window.ZooStory.attach({ state: () => S, keeper: () => keeper, view: () => view, act, toast, sheet: (h, n) => sheet(h, n), closePanel, scene, placeTune, pic, walkTo, go, deco: () => { go('house'); startDeco(); }, pet: id => showPet(id), PANELS });
   // gifts, visits and photos (zoo/gifts.js, visit.js, photo.js)
   const tools = { state: () => S, away: () => !!away, view: () => view, me, pets, api, take, events, sheet, close: closePanel, toast, esc, pic, still, lookAt, go, now: () => serverNow(),
-    walk: (x, y, f) => walkTo(x, y, f), quiet: () => !busy && !Sc.active() && !(window.ZooTrains && ZooTrains.active()) && !(window.ZooDays && ZooDays.active()) && !(window.ZooInventorUI && ZooInventorUI.active && ZooInventorUI.active()) && !(window.ZooHall && ZooHall.active()) && !(window.ZooDocUI && ZooDocUI.active()) && !(window.ZooMindUI && ZooMindUI.active()) && !(MK && (ZooMonkStage.active() || MK.busy())) && !(window.ZooMini && ZooMini.active()) && !(window.ZooPuzzles && ZooPuzzles.active()), moods: MOODS, map: () => PANELS.map(), leave: () => PP.placeBtn() || go(view === 'house' ? 'yard' : 'house') };
+    walk: (x, y, f) => walkTo(x, y, f), quiet: () => !busy && !Sc.active() && !(window.ZooTrains && ZooTrains.active()) && !(window.ZooWild && ZooWild.active()) && !(window.ZooDays && ZooDays.active()) && !(window.ZooInventorUI && ZooInventorUI.active && ZooInventorUI.active()) && !(window.ZooHall && ZooHall.active()) && !(window.ZooDocUI && ZooDocUI.active()) && !(window.ZooMindUI && ZooMindUI.active()) && !(MK && (ZooMonkStage.active() || MK.busy())) && !(window.ZooMini && ZooMini.active()) && !(window.ZooPuzzles && ZooPuzzles.active()), moods: MOODS, map: () => PANELS.map(), leave: () => PP.placeBtn() || go(view === 'house' ? 'yard' : 'house') };
   for (const x of [window.ZooGifts, window.ZooVisit, window.ZooPhoto]) if (x) x.init(tools);
   // first day: being shown round, and how to play (zoo/first.js, first-how.js)
   if (window.ZooHow) ZooHow.init({ state: () => S, act, busy: () => busy });
