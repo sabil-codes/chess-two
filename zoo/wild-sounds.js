@@ -14,12 +14,12 @@
       softstep: (r, d) => [['tom', 0, 118 * d, .05, .1], ['tick', .02, 240 + r() * 60, .02, .035]],
       earturn: () => [['ep', 0, n('A4'), .12, .07], ['ep', .1, n('D5'), .14, .05]],
       startled: r => [...seq(4, i => [['tom', i * .055, 150 + r() * 40, .04, .13]]), ['air', 0, 180, .3, .14, 420, { a: .02, r: .2 }]],
-      peepstep: r => [['tick', 0, 380 + r() * 60, .02, .06], ['ep', .05, n('A5') * (.94 + r() * .05), .05, .035]],
+      peepstep: r => [['tick', 0, 380 + r() * 60, .02, .06], ['ep', .05, n('E5') * (.94 + r() * .05), .05, .06], ['tom', 0, 190, .03, .05]],
       // the nuthatch: from the wood itself, a hill away, two trees away, and out in the open. Two notes, the second drawn out
-      tsiitfar: () => [['flute', 0, n('E5'), .09, .018], ['flute', .13, n('F#5'), .2, .02]],
-      tsiitmid: () => [['flute', 0, n('E5'), .09, .04], ['flute', .13, n('F#5'), .22, .046], ['tick', .4, 260, .02, .05]],
-      tsiitnear: () => [['flute', 0, n('E5'), .1, .075], ['flute', .13, n('F#5'), .24, .085], ['tick', .42, 260, .02, .1], ['tick', .5, 280, .02, .1]],
-      tsiit: () => [...seq(3, i => [['flute', i * .3, n('E5'), .09, .09], ['flute', i * .3 + .12, n('F#5'), .15, .1]]), ['glass', .9, n('B4'), .6, .05]],
+      tsiitfar: () => [['flute', 0, n('E5'), .09, .046], ['flute', .13, n('F#5'), .2, .05]],
+      tsiitmid: () => [['flute', 0, n('E5'), .09, .06], ['flute', .13, n('F#5'), .22, .066], ['tick', .4, 260, .02, .05]],
+      tsiitnear: () => [['flute', 0, n('E5'), .1, .09], ['flute', .13, n('F#5'), .24, .1], ['tick', .42, 260, .02, .1], ['tick', .5, 280, .02, .1]],
+      tsiit: () => [...seq(3, i => [['flute', i * .3, n('E5'), .09, .09], ['flute', i * .3 + .12, n('F#5'), .15, .1]]), ['glass', .86, n('B4'), .4, .05]],
       unroll: r => seq(8, i => [['tick', i * .05 + r() * .02, 210 + r() * 90, .02, .1], ['tom', i * .05, 160, .03, .05]]),
       // everybody pulls: a frame drum, a breath, the rope; and what came down
       drumone: (r, d) => [['tom', 0, 104 * d, .16, .22], ['snap', .004, 190, .03, .06]],
@@ -27,7 +27,7 @@
       creakbig: (r, d) => [...seq(9, i => [['reed', i * .13, (74 + i * 4) * d, .11, .07]]), ...seq(5, i => [['tick', .1 + i * .25, 250 + r() * 90, .02, .12]])],
       clang: (r, d) => [['tom', 0, 66 * d, .3, .4], ['bell', 0, n('E3') * d, 1.4, .2], ['bell', .01, n('B3') * 1.02 * d, 1.1, .1], ['bell', .02, n('A#4') * .99 * d, .6, .04], ['tom', .3, 82, .14, .16], ['tom', .52, 90, .1, .09], ...seq(8, i => [['tick', .16 + r() * .6, 200 + r() * 200, .02, .07]])],
       // the films
-      loudspeaker: r => seq(6, i => [['reed', i * .17 + r() * .03, 172 + (i % 3) * 14 + r() * 12, .11, .035]]),
+      loudspeaker: r => seq(6, i => [['reed', i * .17 + r() * .03, 172 + (i % 3) * 14 + r() * 12, .11, .06]]),
       boots: (r, d) => seq(4, i => [['tom', i * .31, (i % 2 ? 92 : 98) * d, .06, .2], ['clack', i * .31 + .012, 260 + r() * 30, .02, .07]]),
       farplanes: () => [['bend', 0, 73, 3, .12, [0, .5, .6, 0, -2], { bright: .5, wob: [.12, 9], a: .8, r: 1.2 }], ['bend', .2, 78, 2.8, .08, [0, .4, .5, 0, -2], { bright: .4, wob: [.14, 11], a: .8, r: 1.2 }]],
       farboom: (r, d) => [['tom', 0, 52 * d, .4, .3], ['air', .05, 60, 1.3, .4, 190, { a: .05, r: 1.1 }]],
@@ -38,7 +38,7 @@
       izem: () => [['bend', 0, 82, 1.5, .24, [-2, 2, 3, 0, -4], { bright: .9, wob: [.3, 21], a: .12, r: .5 }], ['bend', .02, 123, 1.3, .1, [-2, 2, 3, 0, -4], { bright: .7, wob: [.3, 23], a: .12, r: .5 }]],
       izemfar: () => [['bend', 0, 80, 1.8, .11, [-2, 2, 2, 0, -4], { bright: .5, wob: [.2, 19], a: .4, r: .9 }], ['air', .1, 70, 1.8, .2, 220, { a: .6, r: 1 }]],
       // the ululation of the women, kept low: a trill on two neighbouring notes, once, and once more from somewhere else
-      youyous: r => seq(26, i => [['eh', i * .062, n(i % 2 ? 'A4' : 'B4') * (.995 + r() * .01), .055, .075 * Math.sin((i + 1) / 27 * Math.PI)]]),
+      youyous: r => seq(26, i => [['eh', i * .062, n(i % 2 ? 'D4' : 'E4') * (.995 + r() * .01), .055, .09 * Math.sin((i + 1) / 27 * Math.PI)]]),
       oldbus: r => [...seq(12, i => [['tom', i * .13 + r() * .015, 74 + (i % 2) * 7, .07, .13]]), ['air', 0, 70, 1.7, .25, 210, { a: .2, r: .6 }], ['reed', 1.1, 146, .16, .04]],
     }),
     beds: air => ({
