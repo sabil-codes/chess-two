@@ -79,6 +79,7 @@ const FILES = {
   'keeper.js': JS,
   'hd-pixel.js': JS, 'hd-parts.js': JS, 'hd-face.js': JS, 'hd-wear.js': JS, 'hd.js': JS, 'hd-live.js': JS, // the animals up close, in pixels
   'album.js': JS, 'album.css': 'text/css; charset=utf-8',
+  'card.js': JS, 'side.js': JS, 'calm.css': 'text/css; charset=utf-8', // the sheet of one animal, the drawer in the yard
   'art-list.js': JS,
   'portraits.js': JS,
   'tones.js': JS, 'sounds.js': JS, 'beds.js': JS, 'cues.js': JS, 'place-sounds.js': JS, 'chatter.js': JS, // sound: instruments, effects, talking beeps

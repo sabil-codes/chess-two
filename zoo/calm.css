@@ -1,0 +1,58 @@
+/* Calm screens: one thing at a time. The sheet of one animal (zoo/card.js), the drawer in the yard (zoo/side.js), and quiet
+   colours on the other sheets. Pink is kept for the one thing to do next; everything else is plain. Loaded last. */
+
+/* ---------- the sheet of one animal ---------- */
+.pc-name { margin: 14px 0 0 !important; text-align: center; font-size: 26px !important; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+.pc-back { position: absolute; left: 12px; top: 12px; z-index: 2; min-height: 40px; padding: 4px 16px 4px 12px; border-radius: 999px; background: rgba(255,255,255,.92); font-weight: 700; font-size: 15px; } .pc-back span { font-size: 20px; line-height: 0; vertical-align: -1px; }
+.pc-now { text-align: center; padding: 4px 0 18px; }
+.panel .pc-feel { margin: 4px auto 18px; max-width: 320px; min-height: 46px; line-height: 1.4; } .pc-feel b { display: block; font-size: 17px; } .pc-feel span { color: var(--soft); font-size: 15px; } .pc-feel .feel-mark { vertical-align: middle; margin: -4px 6px -2px 0; }
+.pc-do { display: flex; flex-direction: column; align-items: center; gap: 10px; min-height: 58px; }
+.pc-main { width: min(280px, 100%); min-height: 58px; font-size: 19px; border-radius: 20px; gap: 10px; }
+.pc-main .needic { background: #fff; border-radius: 9px; padding: 3px; box-sizing: content-box; }
+.panel.pc { padding-bottom: env(safe-area-inset-bottom); } .pc-tabs { position: sticky; bottom: 0; display: flex; gap: 4px; margin: 0 -18px; padding: 8px 14px 10px; background: var(--cream); border-top: 2px solid #f6e8e4; z-index: 1; }
+.pc-tabs button { flex: 1 1 0; min-width: 0; position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 54px; padding: 7px 4px 6px; border-radius: 16px; font-size: 13px; font-weight: 600; } .pc-tabs i { font-style: normal; font-size: 21px; line-height: 1.1; }
+.pc-tabs button.on, .pc-tabs button:active { background: #f8e9ec; } .pc-tabs .dot { right: calc(50% - 22px); }
+.pc-food { padding: 14px 0 20px; text-align: center; } .pc-food .chips { justify-content: center; } .pc-food .chip { min-height: 48px; padding: 10px 16px; font-size: 16px; }
+.pc-care { padding: 14px 0 20px; display: grid; gap: 10px; }
+.pc-row { display: grid; grid-template-columns: 82px 1fr 104px; gap: 12px; align-items: center; min-height: 44px; } .pc-lab { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+.pc-row .track { height: 10px; background: #f3e8e6; border-radius: 99px; overflow: hidden; } .pc-row .fill { height: 100%; border-radius: 99px; background: #9ad3bf; transition: width .4s; } .pc-row .fill.mid { background: #f3d388; } .pc-row .fill.low { background: #ee8b9d; }
+.pc-row .btn { min-height: 44px; width: 100%; padding: 6px 8px; font-size: 14px; } .pc-row .btn.need { background: #ffe3ea; color: #a8305a; box-shadow: 0 3px 0 #f7c3d0; } .pc-row .btn[disabled] { background: none; box-shadow: none; opacity: .75; font-weight: 600; color: var(--soft); }
+.pc-more { display: flex; gap: 8px; margin-top: 6px; } .pc-more .btn { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 8px 6px; font-size: 14px; }
+.panel .pc-warm { margin: 0; text-align: center; }
+.pc-about { padding: 4px 0 20px; } .panel .pc-kind { text-align: center; color: var(--soft); font-size: 14px; line-height: 1.5; margin: 2px 0 8px; } .panel .pc-line { text-align: center; margin: 0 0 14px; font-size: 16px; }
+.pc-about .feel { margin-top: 14px; background: #fff; }
+.pc-wish { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; } .pc-wish canvas { width: 32px; height: 32px; image-rendering: pixelated; } .panel .pc-wish p { margin: 0; font-size: 16px; } .pc-wish small, .pc-wish i { display: block; font-style: normal; color: var(--soft); font-size: 13px; } .pc-wish .btn { min-width: 180px; min-height: 52px; font-size: 17px; }
+.pc-care .pc-wish { flex-direction: row; gap: 12px; text-align: left; margin-bottom: 6px; } .pc-care .pc-wish p { flex: 1; min-width: 0; font-size: 14px; } .pc-care .pc-wish .btn { min-width: 0; min-height: 44px; font-size: 14px; background: #fff; color: var(--ink); box-shadow: 0 3px 0 var(--line); }
+.doc-card-btn { width: auto; min-height: 44px; margin: 0; background: none; box-shadow: none; color: #39705c; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
+.pc-do .tale { margin: 6px 0 0; width: 100%; }
+.panel.pc { scrollbar-width: none; }
+@media (max-height: 520px) { .pc-name { margin-top: 8px !important; } .panel .pc-feel { margin-bottom: 10px; min-height: 0; max-width: none; } .pc-now { padding-bottom: 10px; } .pc-tabs button { flex-direction: row; justify-content: center; gap: 8px; min-height: 46px; } .pc-tabs .dot { right: 8px; } }
+/* a phone on its side: the picture stands at the left and stays, everything else is beside it, so that the one button is on the screen */
+@media (max-height: 520px) and (min-width: 560px) { .panel.pc { width: min(700px, calc(100% - 24px)); height: 86vh; padding-left: 258px; }
+  .pc > .alb-stage { float: left; position: sticky; top: 0; width: 240px; height: calc(100% + 18px) !important; margin: -18px 0 -100vh -258px; border-radius: 0; padding-bottom: 34px; box-sizing: border-box; } .pc > .alb-stage .alb-back { object-fit: cover; object-position: 50% 100%; }
+  .pc > section { min-height: calc(86vh - 132px); box-sizing: border-box; } .pc-now { padding-top: 14px; } .pc-tabs { margin-left: -18px; } }
+@media (max-width: 340px) { .pc-row { grid-template-columns: 74px 1fr 92px; gap: 8px; } .pc-lab { font-size: 14px; gap: 6px; } }
+
+/* ---------- the yard: what to do lies in one drawer ---------- */
+.side-btn { position: fixed; right: 12px; top: calc(env(safe-area-inset-top) + 74px); z-index: 6; display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 8px 16px; border-radius: 999px; background: var(--cream); box-shadow: 0 3px 0 rgba(0,0,0,.12); font-size: 14px; font-weight: 700; white-space: nowrap; } .side-btn i { font-style: normal; font-size: 13px; transition: transform .15s; } .side-btn.on i { transform: rotate(180deg); } .side-btn .dot { top: 0; right: 6px; }
+#side { position: fixed; right: 12px; top: calc(env(safe-area-inset-top) + 128px); z-index: 6; width: 236px; max-width: calc(100vw - 24px); max-height: calc(100vh - 230px); overflow-y: auto; touch-action: pan-y; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px; border-radius: 24px; background: rgba(255,250,240,.97); box-shadow: 0 4px 0 rgba(0,0,0,.14); }
+#side[hidden] { display: none; }
+#side > button { position: relative; left: auto; right: auto; top: auto; bottom: auto; width: auto; height: auto; min-height: 72px; max-width: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px 4px; border-radius: 18px; background: none; box-shadow: none; font-size: 13px; font-weight: 600; line-height: 1.2; text-align: center; }
+#side > button:active { background: var(--pink2); } #side > button[hidden] { display: none; } #side > button > i { font-style: normal; font-size: 24px; line-height: 1; } #side > button > .dot { top: 8px; right: 30px; }
+#side .fest b { font-size: 13px; font-weight: 600; color: inherit; display: block; } #side .fest :is(u, s) { display: none; }
+@media (max-height: 520px) { #side { width: min(460px, calc(100vw - 24px)); grid-template-columns: repeat(4, 1fr); max-height: calc(100vh - 140px); } }
+.visiting :is(#sideBtn, #side), .title-on :is(#sideBtn, #side) { display: none; } .mini-on :is(#sideBtn, #side), .photo-on :is(#sideBtn, #side), body.building :is(#sideBtn, #side) { visibility: hidden; }
+#tray:not([hidden]) ~ :is(#sideBtn, #side) { visibility: hidden; }
+
+/* ---------- the other sheets ---------- */
+/* a price is not a thing to do: pink only where one is meant to press */
+.panel .btn.primary:is([data-buy], [data-get], [data-ob], [data-learn]) { background: #fbf0ee; color: var(--ink); box-shadow: none; }
+.panel .tabs button { box-shadow: none; } .panel .tabs button.on { background: var(--pink2); color: var(--ink); box-shadow: none; }
+.panel details.quiet { margin-top: 16px; } .panel details.quiet > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 10px 16px; border-radius: 16px; background: #fff; box-shadow: 0 2px 0 var(--line); font-weight: 700; font-size: 15px; cursor: pointer; } .panel details.quiet > summary::-webkit-details-marker { display: none; } .panel details.quiet > summary::after { content: '\25BE'; color: var(--soft); margin-left: 8px; } .panel details.quiet[open] > summary::after { content: '\25B4'; } .panel details.quiet > summary .muted { margin-left: auto; font-weight: 600; }
+.steps li.done { text-decoration: none; }
+/* the menu: today's gift, then plain tiles */
+.menu-gift { width: 100%; min-height: 54px; font-size: 17px; margin: 4px 0 12px; } .menu-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; } .menu-tiles .btn { min-height: 52px; justify-content: flex-start; text-align: left; padding: 10px 14px; box-shadow: none; font-size: 15px; font-weight: 600; min-width: 0; }
+/* everyone: who needs something says what, the others only say how they are */
+.alb-card, .alb-card.asks { background: #fff; box-shadow: 0 2px 0 var(--line); padding: 10px 8px 12px; } .alb-card.asks .alb-face { background: radial-gradient(ellipse 60% 26% at 50% 92%, #dff0d6 0 98%, transparent), linear-gradient(#eef8ff, #fbfdf6); } .alb-card .m { font-weight: 600; color: var(--soft); font-size: 13px; } .alb-card.asks .m { font-weight: 700; }
+/* friends who came home */
+.pc-home { text-align: center; padding: 8px 0 4px; } .pc-faces { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; margin: 14px 0; } .pc-faces b { display: block; font-size: 15px; } .pc-home .btn { width: min(280px, 100%); min-height: 54px; font-size: 17px; margin-top: 14px; }

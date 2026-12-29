@@ -14,7 +14,7 @@
   U.attach = function (api){
     G = api;
     const bar = document.createElement('div'); bar.id = 'placesBar';
-    bar.innerHTML = '<button class="round" id="mapBtn" type="button" aria-label="Map">&#128506;<em class="dot" hidden></em></button><button class="round" id="outBtn" type="button" aria-label="Decorate outdoors">&#127799;</button><button class="fest" id="festBtn" type="button" hidden></button>';
+    bar.innerHTML = '<button class="round" id="mapBtn" type="button" aria-label="Map">&#128506;<em class="dot" hidden></em></button><button class="round" id="outBtn" type="button" aria-label="Decorate outdoors"><i>&#127799;</i><span>Decorate</span></button><button class="fest" id="festBtn" type="button" hidden></button>';
     document.body.appendChild(bar);
     $('#mapBtn').onclick = () => { M.unlock(); M.sfx('open'); endDeco(); mapPanel(); };
     $('#outBtn').onclick = () => { M.unlock(); M.sfx('open'); if (deco) endDeco(); else startDeco(); };
@@ -215,7 +215,7 @@
       <div class="grid">${list.map(d => `<div class="card"><span data-th="${d.id}"></span><b>${esc(d.name)}</b><span class="muted">${d.fest ? FEST_ICON[d.fest] + ' This holiday only. ' : ''}${s.outdoor.owned[d.id] ? 'You have ' + s.outdoor.owned[d.id] : ''}</span><button class="btn ${s.hearts >= d.price ? 'primary' : ''}" data-ob="${d.id}" ${s.hearts >= d.price ? '' : 'disabled'}>&#10084; ${d.price}</button></div>`).join('')}</div>`, 'outdoors');
     document.querySelectorAll('[data-th]').forEach(x => x.replaceWith(thing(x.dataset.th)));
     $('#indoorsTab').onclick = () => G.PANELS.shop(false, 'decor');
-    document.querySelectorAll('[data-ob]').forEach(b => b.onclick = async () => { if (await G.act({ type: 'outbuy', item: b.dataset.ob }, true)){ M.sfx('coin'); G.toast('Bought! Tap the tulip button outdoors to put it out.'); if (deco) tray(); } });
+    document.querySelectorAll('[data-ob]').forEach(b => b.onclick = async () => { if (await G.act({ type: 'outbuy', item: b.dataset.ob }, true)){ M.sfx('coin'); G.toast('Bought! Out in the yard, open Things to do and tap Decorate to put it out.'); if (deco) tray(); } });
   }
 
   // ---------- decorating outdoors ----------

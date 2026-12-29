@@ -34,7 +34,6 @@ test('real things in the zoo decide: needs first, then what just happened', () =
   is(a => { a.sick = true; a.ill = 'fever'; }, 'fever'); is(a => { a.sick = true; a.ill = 'tummy'; }, 'queasy'); is(a => { a.sick = true; a.ill = 'a new one'; }, 'sick');
   is(a => { a.mem = { last: { hug: T0 - 6e4 } }; }, 'love', /cuddle/); is(a => { a.nature = 'shy'; a.mem = { last: { hug: T0 - 6e4 } }; }, 'touched'); is(a => { a.mem = { last: { play: T0 - 6e4 } }; }, 'excited', /played/); is(a => { a.mem = { last: { well: T0 - 6e4 } }; }, 'relieved');
   is((a, s) => { a.nature = 'clingy'; a.joy = 70; s.animals[1].name = 'Olive'; s.animals[1].mem = { last: { play: T0 - 6e4 } }; }, 'jealous', /Olive/);
-  is((a, s) => { s.memorial = [{ name: 'Bo', at: T0 - H }]; }, 'sad', /misses Bo/);
 });
 
 test('feelings pass, and several can be there at once', () => {

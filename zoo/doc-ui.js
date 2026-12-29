@@ -284,7 +284,7 @@
   }
 
   // ---------- on an animal's card: a poorly one can be taken to the office ----------
-  U.card = function (p, a){ if (!H || !a.sick || H.away() || root.ZooFirst && ZooFirst.on && ZooFirst.on()) return; const acts = p.querySelector('.acts'); if (!acts) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn need doc-card-btn'; b.innerHTML = `<i>&#129658;</i><span><b>Take to Dr. ${esc(H.keeper())}</b><small>Find out what it has. Or give medicine right away.</small></span>`; b.onclick = () => { M.unlock(); M.sfx('open'); kind = 'body'; const o = doc().open; if (o && o.pet === a.id){ show(); resume(o); } else U.visit({ pet: a.id }); }; acts.before(b); };
+  U.card = function (a){ if (!H || !a.sick || H.away() || root.ZooFirst && ZooFirst.on && ZooFirst.on()) return null; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn doc-card-btn'; b.textContent = 'Or take it to Dr. ' + H.keeper(); b.onclick = () => { M.unlock(); M.sfx('open'); kind = 'body'; const o = doc().open; if (o && o.pet === a.id){ show(); resume(o); } else U.visit({ pet: a.id }); }; return b; };
   U.link = function (p){ if (!H || H.away()) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn doc-link'; b.innerHTML = '&#129658; Dr. ' + esc(H.keeper()) + '\u2019s office: real cases'; b.onclick = () => { M.sfx('open'); U.open(); }; p.querySelector('.head').after(b); };
   root.ZooDocUI = U;
 })(typeof self === 'undefined' ? this : self);

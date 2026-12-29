@@ -114,7 +114,7 @@
     if (steps) steps.insertAdjacentElement(now ? 'afterend' : 'beforebegin', box); else panel.append(box);
     // films already seen can be watched again
     const seen = s.story.films || [];
-    if (seen.length){ const h = document.createElement('h3'); h.textContent = 'Watch again'; panel.append(h, chips(...seen.map(e => button(filmName(e.scene), async () => { const shots = films(e.scene, e); if (shots){ await G.scene(shots); G.placeTune(); } }, 'sm')))); }
+    if (seen.length){ const h = document.createElement('details'), t = document.createElement('summary'); h.className = 'quiet'; t.textContent = 'Watch a story again'; h.append(t); panel.append(h); h.append(chips(...seen.map(e => button(filmName(e.scene), async () => { const shots = films(e.scene, e); if (shots){ await G.scene(shots); G.placeTune(); } }, 'sm')))); }
   }
   const filmName = id => { const [a, b] = id.split('-'), arc = Z.ARCS.find(x => x.id === a); return arc.name + ({ start: '', end: ': the end', found: ': found!', dug: ': the van', open: ': the gate' }[b] || ''); };
   function wait(s){ const m = Math.max(1, Math.ceil((Math.min(...s.eggs.map(e => e.hatch)) - s.last) / 6e4)); return m < 60 ? m + (m === 1 ? ' minute' : ' minutes') : Math.round(m / 60) + (m < 90 ? ' hour' : ' hours'); }

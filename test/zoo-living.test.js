@@ -64,7 +64,7 @@ test('friendships leave with an animal, and never crowd out bigger news', () => 
   s.bonds = { [a.id + ':' + b.id]: 90, [b.id + ':' + c.id]: 90 }; a.stage = 2; a.joy = a.health = 100;
   assert.ok(Z.act(s, { type: 'rehome', id: a.id }, T0 + 2000).ok); Z.tick(s, T0 + 3000);
   assert.deepEqual(Object.keys(s.bonds).filter(k => k.split(':').includes(String(a.id))), []); assert.equal(L.friendsOf(s, b).length, 1);
-  const n = zoo(20); n.events = [{ k: 'farewell' }]; for (let h = 1; h < 24 * 14; h++){ Z.tick(n, T0 + h * H); well(n); } assert.equal(n.events[0].k, 'farewell');
+  const n = zoo(20); n.events = [{ k: 'home', ids: [1] }]; for (let h = 1; h < 24 * 14; h++){ Z.tick(n, T0 + h * H); well(n); } assert.equal(n.events[0].k, 'home');
 });
 
 test('rest: tired after about a day, then a nap by itself; a bed is better, and tucking in is only for the sleepy', () => {

@@ -71,7 +71,6 @@
       if (last.child) put('hopeful', fade(last.child, 4 * HOUR, 58), 'there is an egg in the nest');
       const child = others.find(x => (x.parents || []).includes(a.id) && since(x.born) < DAY); if (child) put('proud', 62, 'it has a little one');
       // ----- somebody else
-      const gone = (s.memorial || []).filter(m => since(m.at) < 2 * DAY).pop(); if (gone) put(age === 0 || n === 'clingy' ? 'crying' : 'sad', fade(gone.at, 2 * DAY, 72), 'it misses ' + gone.name);
       const left = (M.friends || []).find(f => f.home && f.v), lastHome = (s.homes || [])[(s.homes || []).length - 1]; if (left && lastHome && since(lastHome.at) < 2 * DAY && lastHome.name === left.v) put('crying', fade(lastHome.at, 2 * DAY, 66), left.v + ' has moved to a forever home');
       const ill = friends.find(f => f.a.sick); if (ill) put('worried', 60, nm(ill.a) + ' is not well');
       const blue = !ill && friends.find(f => f.near && f.a.joy < 25); if (blue) put('worried', 38, nm(blue.a) + ' is sad');

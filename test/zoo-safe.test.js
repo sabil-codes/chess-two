@@ -36,10 +36,10 @@ test('whoever was fading in an older version is safe the moment this one loads, 
   for (const hp of [0.01, 1, 5, 34, 59, null, undefined, NaN]){ const s = Z.newState(T0, 'H'), was = copy(s); s.animals.forEach(a => { a.health = hp; a.food = a.joy = a.clean = 0; }); Z.upgrade(s); safe(s, who(was), 'health ' + hp); Z.tick(s, T0 + 30 * D); safe(s, who(was), 'later'); }
   const h = Z.newState(T0, 'H'); h.animals[0].health = 83; Z.upgrade(h); assert.equal(h.animals[0].health, 83);
 });
-test('every zoo ever saved, left alone for years: the same animals, and the record of those lost before is left as it is', () => {
+test('every zoo ever saved, left alone for years: the same animals, and whoever an older version had let go is home', () => {
   for (const [name, o] of Object.entries(OLD)) for (const low of [false, true]){
-    const s = copy(o.state); if (low) for (const a of s.animals){ a.health = 0.5; a.food = 0; a.sick = true; } const ids = s.animals.filter(a => a.alive !== false).map(a => a.id); s.memorial = (s.memorial || []).concat({ name: 'Old Tom', kind: 'Owl', genes: Z.speciesGenes('owl', 'x'), stage: 2, at: 5 }); const mem = copy(s.memorial), arc = s.story.arc;
-    let t = s.last; for (let i = 0; i < 60; i++){ t += 14 * D; Z.tick(s, t); } safe(s, ids, name); assert.deepEqual(s.memorial, mem, name); assert.equal(s.story.arc, arc);
+    const s = copy(o.state); if (low) for (const a of s.animals){ a.health = 0.5; a.food = 0; a.sick = true; } const ids = s.animals.filter(a => a.alive !== false).map(a => a.id); s.memorial = (s.memorial || []).concat({ name: 'Old Tom', kind: 'Owl', genes: Z.speciesGenes('owl', 'x'), stage: 2, at: 5 }); const arc = s.story.arc, first = s.first && s.first.on;
+    let t = s.last; for (let i = 0; i < 60; i++){ t += 14 * D; Z.tick(s, t); } safe(s, ids, name); assert.equal(s.animals.filter(a => a.name === 'Old Tom').length + s.memorial.length, 1, name); if (!first && ids.length < 20) assert.equal(s.memorial.length, 0, name); assert.equal(s.story.arc, arc);
   }
 });
 test('an egg waits for room instead of being lost', () => {

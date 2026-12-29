@@ -319,16 +319,10 @@
     function enter(){ for (const p of pets.values()){ p.act = null; p.path = null; p.fresh = true; } }
 
     // ---------- wishes ----------
-    let btn = null, had = null;
-    if (root.ZooSettings) root.ZooSettings.on(() => { if (btn) take(); }); // larger text moves the buttons above it
-    root.addEventListener('resize', () => { if (btn) take(); }); // and so does turning the phone
+    let btn = null, had = null; // its button lies in the drawer (zoo/side.js)
     function take(){
       const s = S(), asks = s.asks && s.asks.list || [], open = asks.filter(w => !w.done).length;
       if (!btn){ btn = document.createElement('button'); btn.type = 'button'; btn.id = 'wishBtn'; btn.className = 'livepill home-only'; document.body.appendChild(btn); btn.addEventListener('click', () => { C.sfx('open'); wishes(); }); }
-      // under whatever other buttons are on the left (the places, the cupboard)
-      const above = [...document.querySelectorAll('#placesBar, .th-open')].map(b => b.getBoundingClientRect()).filter(b => b.height && b.left < 60).map(b => b.bottom); btn.style.top = above.length ? Math.round((Math.max(...above) + 8) / big()) + 'px' : '';
-      const cup = document.querySelector('.th-open'), cr = cup && cup.getBoundingClientRect(), beside = cr && cr.height && cr.left < 60 && root.innerHeight > 520 && root.innerWidth - cr.right > 245 * big(); // where there is room it stands beside the cupboard, and a row less lies over the zoo
-      if (beside) btn.style.top = Math.round(cr.top / big()) + 'px'; btn.style.left = beside ? Math.round((cr.right + 8) / big()) + 'px' : '';
       btn.hidden = !asks.length; btn.innerHTML = `<i>&#128173;</i><span>${open ? open + (open > 1 ? ' wishes' : ' wish') : 'All granted'}</span>`;
       const done = asks.filter(w => w.done).map(w => w.id).join(), day = s.asks && s.asks.day;
       if (had && had.day === day && had.done !== done){
@@ -342,7 +336,7 @@
     function wishes(){
       const list = S().asks && S().asks.list || [];
       C.sheet(`<div class="head"><h2>Today\u2019s wishes</h2><button class="x" data-close>&times;</button></div>
-        <p class="muted">Small things that would make someone\u2019s day. Each one is worth ${LV.WISH_HEARTS} hearts, and there are ${LV.ALL_HEARTS} more when nobody has a wish left. No rush, and no harm done if one is missed.</p>
+        <p class="muted">${LV.WISH_HEARTS} hearts for each, and ${LV.ALL_HEARTS} more when all are granted. No rush.</p>
         <div class="list">${list.map(w => { const a = animal(w.id), m = missing(w); return `<div class="row wish"><span data-wp="${w.id}"></span><span class="t"><b>${C.esc(nameOf(a))}</b><span>${w.done ? 'Wish granted. Look at that face.' : '\u201C' + C.esc(L.wishText(S(), w)) + '\u201D'}${m && !w.done ? ' <i>Needs a ' + C.esc(m) + ' in the house.</i>' : ''}</span></span>${w.done ? '<span class="mood">&#10084;</span>' : `<button class="btn sm primary" data-wish="${w.id}" ${m ? 'disabled' : ''}>${C.esc(label(w))}</button>`}</div>`; }).join('') || '<p class="muted">Nobody needs anything special today.</p>'}</div>`, 'wishes');
       document.querySelectorAll('[data-wp]').forEach(s => { const a = animal(+s.dataset.wp); s.replaceWith(C.pic(a.genes, a.stage, 52)); });
       document.querySelectorAll('[data-wish]').forEach(b => b.onclick = () => { b.disabled = true; grant(+b.dataset.wish); });
@@ -381,24 +375,17 @@
       if (p.going) go(p, w, (d > 40 ? 95 : 60) / 60);
     }
 
-    // ---------- on an animal's card ----------
-    function panel(a, p){
-      const now = C.now(), nap = L.napping(a, now), pp = pets.get(a.id), dozing = nap || pp && pp.act && pp.act.k === 'sleep', rest = a.rest == null ? 80 : a.rest;
-      const bars = p.querySelector('.bars'), acts = p.querySelector('.acts'); if (!bars || !acts) return;
-      if (dozing && fine(a)){ const m = p.querySelector('.mood'); if (m) m.textContent = 'Fast asleep'; const l = p.querySelector('#petLine'); if (l) l.textContent = 'Zzz. (It is dreaming of ' + (L.friendsOf(S(), a)[0] ? nameOf(L.friendsOf(S(), a)[0].a) : 'you') + '.)'; }
-      const b = L.buildOf(a); if (b) p.querySelector('.name span').insertAdjacentHTML('beforeend', ` <small class="livetitle">${C.esc(b.title)}</small>`);
-      bars.insertAdjacentHTML('beforeend', C.bar('Rest', rest));
-      const t = document.createElement('button'); t.type = 'button'; t.className = 'btn livetuck' + (rest < 30 && !nap ? ' need' : ''); t.id = 'tuck'; t.disabled = nap || rest >= LV.DROWSY;
-      t.innerHTML = '<i>&#127769;</i>' + (nap ? 'Napping' : rest >= LV.DROWSY ? 'Not sleepy yet' : 'Tuck in for a nap'); acts.appendChild(t);
-      t.onclick = async () => { const r = await C.act({ type: 'nap', id: a.id }); if (r){ C.close(); hearts(a.id, 3); const q = pets.get(a.id); if (q){ q.up = 0; stop(q, 0); } } };
-      const w = L.wishOf(S(), a.id);
-      if (w){ const m = missing(w), d = document.createElement('div'); d.className = 'row wish livewish'; d.innerHTML = `<span class="t"><b>Today\u2019s wish</b><span>\u201C${C.esc(L.wishText(S(), w))}\u201D${m ? ' <i>Needs a ' + C.esc(m) + ' in the house.</i>' : ''}</span></span><button class="btn sm primary" ${m ? 'disabled' : ''}>${C.esc(label(w))}</button>`; const ic = document.createElement('canvas'); ic.width = ic.height = 9; ic.getContext('2d').drawImage(V.icon(w.k === 'food' ? w.food : w.k), 0, 0); d.prepend(ic); d.querySelector('button').onclick = e => { e.target.disabled = true; grant(a.id); }; bars.before(d); }
-      const h = L.habitatOf(S(), a), fr = L.friendsOf(S(), a), lean = a.stage < 2 && L.leaning(a), box = document.createElement('div'); box.className = 'living';
-      box.innerHTML = `<h3>A good life</h3><p>${h.ok ? '<b>&#10003; At home.</b> Loves ' + C.esc(h.name) + ', and has it here.' : '<b>Dreams of ' + C.esc(h.name) + '.</b> Try ' + C.esc(h.tip) + (h.have ? ' (' + h.have + ' of ' + h.need + ' so far).' : '.')}</p>
-        ${b ? `<p><b>${C.esc(b.name)}.</b> ${C.esc(b.note)}</p>` : lean ? `<p class="muted">${C.esc(lean.hint)}</p>` : a.stage < 2 ? '<p class="muted">What you do most (play, treats, cuddles or baths) will show when it grows up.</p>' : ''}
-        <div class="friends">${fr.length ? fr.map(f => `<button type="button" class="friend" data-f="${f.a.id}"><span></span><b>${C.esc(nameOf(f.a))}</b><small>${f.best ? 'Best friends' : 'Friends'}${f.near ? '' : ', missing each other'}</small></button>`).join('') : '<p class="muted">No close friends yet. Animals that spend time in the same place find each other.</p>'}</div>`;
-      acts.after(box);
+    // ---------- its part of an animal's sheet (zoo/card.js) ----------
+    // {rest, nap, dozing, dream, sleepy: it can be tucked in, tuck(), build: 'the Soft', wish: {text, label, icon, missing, go} or null, living: an element}
+    function card(a){
+      const now = C.now(), nap = L.napping(a, now), pp = pets.get(a.id), rest = a.rest == null ? 80 : a.rest, w = L.wishOf(S(), a.id), b = L.buildOf(a), fr = L.friendsOf(S(), a), h = L.habitatOf(S(), a), lean = a.stage < 2 && L.leaning(a), box = document.createElement('div'); box.className = 'living';
+      box.innerHTML = `<h3>Friends</h3><div class="friends">${fr.length ? fr.map(f => `<button type="button" class="friend" data-f="${f.a.id}"><span></span><b>${C.esc(nameOf(f.a))}</b><small>${f.best ? 'Best friends' : 'Friends'}${f.near ? '' : ', missing each other'}</small></button>`).join('') : '<p class="muted">No close friends yet. Animals that spend time in the same place find each other.</p>'}</div>
+        <h3>A good life</h3><p>${h.ok ? '<b>&#10003; At home.</b> Loves ' + C.esc(h.name) + ', and has it here.' : '<b>Dreams of ' + C.esc(h.name) + '.</b> Try ' + C.esc(h.tip) + (h.have ? ' (' + h.have + ' of ' + h.need + ' so far).' : '.')}</p>
+        ${b ? `<p><b>${C.esc(b.name)}.</b> ${C.esc(b.note)}</p>` : lean ? `<p class="muted">${C.esc(lean.hint)}</p>` : a.stage < 2 ? '<p class="muted">What you do most (play, treats, cuddles or baths) will show when it grows up.</p>' : ''}`;
       box.querySelectorAll('[data-f]').forEach(x => { const o = animal(+x.dataset.f); x.querySelector('span').replaceWith(C.pic(o.genes, o.stage, 48)); x.onclick = () => C.showPet(o.id); });
+      return { rest, nap, dozing: fine(a) && !!(nap || pp && pp.act && pp.act.k === 'sleep'), dream: fr[0] ? nameOf(fr[0].a) : 'you', sleepy: !nap && rest < LV.DROWSY, build: b ? b.title : '', living: box,
+        async tuck(){ const r = await C.act({ type: 'nap', id: a.id }); if (r){ C.close(); hearts(a.id, 3); const q = pets.get(a.id); if (q){ q.up = 0; stop(q, 0); } } },
+        wish: w ? { text: L.wishText(S(), w), label: label(w), icon: V.icon(w.k === 'food' ? w.food : w.k), missing: missing(w), go: () => grant(a.id) } : null };
     }
     // news from the server that needs no film
     function news(list){
@@ -408,8 +395,8 @@
     }
 
     C.PANELS.wishes = wishes;
-    V.live = { perform, enter, night, asleep: id => asleep(animal(id), pets.get(id), clockT), hearts, start: (id, item) => { const a = animal(id), p = pets.get(id), l = useSpots([item]); return !!l.length && start(a, p, Object.assign({ k: 'use', dur: 30 }, l[0]), true); }, pals: (x, y) => { const p = pets.get(x), o = pets.get(y), s = [14, -14].find(d => free(o.x + d, o.y)); if (!s) return false; stop(p); stop(o); p.x = o.x + s; p.y = o.y; return sit(animal(x), p, animal(y), o, s); }, pet: id => pets.get(id) };
-    return { update, pose, nudge, depth, quiet, over, after, evening, duskRound, poke, enter, take, panel, news };
+    V.live = { card, perform, enter, night, asleep: id => asleep(animal(id), pets.get(id), clockT), hearts, start: (id, item) => { const a = animal(id), p = pets.get(id), l = useSpots([item]); return !!l.length && start(a, p, Object.assign({ k: 'use', dur: 30 }, l[0]), true); }, pals: (x, y) => { const p = pets.get(x), o = pets.get(y), s = [14, -14].find(d => free(o.x + d, o.y)); if (!s) return false; stop(p); stop(o); p.x = o.x + s; p.y = o.y; return sit(animal(x), p, animal(y), o, s); }, pet: id => pets.get(id) };
+    return { update, pose, nudge, depth, quiet, over, after, evening, duskRound, poke, enter, take, news };
   };
   root.ZooLivingView = V;
 })(window);

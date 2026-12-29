@@ -6,7 +6,7 @@
 // locked there and nobody is shown round, but introductions, how to play and "Show me round" work for them too.
 //   ZooFirst.attach(tools)     from game.js            ZooFirst.sync()     after every answer from the server
 //   ZooFirst.did(action, was)  something worked; was: the zoo before it    ZooFirst.arrived(e)  somebody new from the board
-//   ZooFirst.things / tap      the basket in the yard  ZooFirst.card / menu   an animal's card, the menu
+//   ZooFirst.things / tap      the basket in the yard  ZooFirst.menu     the menu       ZooFirst.wants / lets   for an animal's sheet
 (function (root){
   'use strict';
   const F = {}, Z = root.ZooSim, A = root.ZooArt, M = root.ZooMusic, Sc = root.ZooScenes, N = root.ZooNeeds, T = A.T, Ho = root.ZooHow;
@@ -27,7 +27,7 @@
     duck: { a: 'a duckling', from: 'Mud, from beak to toes.', says: 'I was yellow this morning. I promise.', wrong: 'So muddy that it could get ill.', help: 'A warm bath, with bubbles.', sign: '&#129532;', need: 'dirty', do: 'Run a bath', better: 'is all clean!', thanks: 'See? Yellow! I told you!', bar: ['clean', 'Clean'] },
     bear: { a: 'a bear cub', from: 'It sat at the very back and made no sound.', says: 'Could you stay here for a bit?', wrong: 'The loneliest of them all.', help: 'A long, warm cuddle.', sign: '&#129303;', need: 'sad', do: 'Go to it', better: 'is not lonely any more!', thanks: 'Again, please.', bar: ['joy', 'Joy'] },
   };
-  const BUTTON = { feed: '#feed', medicine: '#medicine', bathe: '#bathe', cuddle: '#cuddle' };
+  const button = d => root.ZooCard.where(d), side = q => root.ZooSide ? root.ZooSide.where(q) : q; // where it is on the screen now: the animal's sheet, the drawer in the yard
   const TAPHERE = { feed: 'Tap Feed.', medicine: 'Tap Medicine.', bathe: 'Tap Bath.', cuddle: 'Tap Cuddle.' };
 
   // ---------- after chapter one: a button at a time ----------
@@ -36,15 +36,15 @@
   const LESSONS = [
     { id: 'out', goal: 'Go back out to the yard.', gives: [], at: () => G.deco() ? '#tray .done' : { x: (root.ZooBuild.exit().x + 1) * T, y: (root.ZooBuild.exit().y + 0.6) * T }, say: () => G.deco() ? 'It looks cosy! Press Done.' : 'Tap the doormat to go back outside.', done: () => G.view() !== 'house' },
     { id: 'animals', goal: 'See how everyone is doing.', gives: ['animals'], at: () => '[data-open="animals"]', say: 'Everyone who lives here is in this list. A picture beside a name means they need you.', ok: 'Got it', opens: 'animals' },
-    { id: 'games', goal: 'Play a game with somebody.', gives: ['games'], at: () => '#miniOpen', say: 'Games make them happy, and you earn hearts. Try one!', ok: 'Later', done: () => (S().stats.mini || 0) > 0 },
+    { id: 'games', goal: 'Play a game with somebody.', gives: ['games'], at: () => side('#miniOpen'), say: () => side('#miniOpen') === '#miniOpen' ? 'Games make them happy, and you earn hearts. Try one!' : 'New: things to do. Tap here, and Games is inside.', ok: 'Later', done: () => (S().stats.mini || 0) > 0 },
     { id: 'gift', goal: 'Open today\u2019s gift.', gives: ['gift'], at: () => G.open() === 'menu' ? '#gift' : '#menuBtn', panels: ['menu'], say: () => G.open() === 'menu' ? 'Here it is. There is a new one every day.' : 'There is a gift for you in the menu.', ok: 'Later', done: day },
     { id: 'rescue', goal: 'Welcome a new baby from the rescue board.', gives: ['rescue'], at: () => G.open() === 'rescue' ? '[data-take]' : '[data-open="rescue"]', panels: ['rescue'], say: () => G.open() === 'rescue' ? 'Read what happened to them. Who comes home first?' : 'Every day, two more little ones need a home. Have a look.', ok: 'Later', done: () => (S().stats.adopt || 0) > 0 },
-    { id: 'favourite', goal: 'Feed the newcomer its favourite food.', gives: [], at: () => { const a = newest(); return G.open() === 'pet:' + a.id ? ($('#foods') && !$('#foods').hidden ? '#foods .fav:not([data-food="milk"])' : '#feed') : petAt(a); }, get panels(){ return ['pet:' + newest().id]; }, say: () => { const a = newest(); return G.open() === 'pet:' + a.id ? ($('#foods') && !$('#foods').hidden ? 'Milk is for every baby. The other stars are its own favourites.' : 'Tap Feed.') : 'Tap ' + name(a) + '. Everyone has a favourite food.'; }, ok: 'Later', done: () => S().story.arc !== 1 || S().story.step !== 1 },
+    { id: 'favourite', goal: 'Feed the newcomer its favourite food.', gives: [], at: () => { const a = newest(); return G.open() === 'pet:' + a.id ? button('feed') : petAt(a); }, get panels(){ return ['pet:' + newest().id]; }, say: () => { const a = newest(); return G.open() === 'pet:' + a.id ? ($('#foods') && !$('#foods').hidden ? 'Milk is for every baby. The other stars are its own favourites.' : button('feed') === '#petBack' ? 'Tap Back.' : 'Tap Feed.') : 'Tap ' + name(a) + '. Everyone has a favourite food.'; }, ok: 'Later', done: () => S().story.arc !== 1 || S().story.step !== 1 },
     { id: 'shop', goal: 'Have a look in the shop.', gives: ['shop'], at: () => '[data-open="shop"]', say: 'This is what hearts are for: beds, toys, wallpaper and more.', ok: 'Got it', opens: 'shop' },
     { id: 'daily', gives: ['map'], sheet: () => daily() },
-    { id: 'cupboard', after: 3, goal: 'Look in the cupboard.', gives: ['cupboard'], at: () => '#thOpen', say: 'New in the cupboard: clothes for you, bows for them, a kitchen and a vet.', ok: 'Got it', opens: 'cupboard' },
-    { id: 'map', after: 3, goal: 'Look at the map.', gives: [], at: () => '#mapBtn', say: 'The map shows other places. They open as the story goes on. The flower is for decorating the yard.', ok: 'Got it', opens: 'map' },
-    { id: 'photo', after: 3, goal: 'Take a photo of somebody.', gives: ['photo'], at: () => '#photoOpen', say: 'Take photos for your scrapbook. Wishes show up on the left: grant them for extra hearts.', ok: 'Got it', done: () => (S().stats.snap || 0) > 0 },
+    { id: 'cupboard', after: 3, goal: 'Look in the cupboard.', gives: ['cupboard'], at: () => side('#thOpen'), say: () => side('#thOpen') === '#thOpen' ? 'New in the cupboard: clothes for you, bows for them, a kitchen and a vet.' : 'Something new in here: the cupboard.', ok: 'Got it', opens: 'cupboard' },
+    { id: 'map', after: 3, goal: 'Look at the map.', gives: [], at: () => '#mapBtn', say: 'The map shows other places. They open as the story goes on. You can decorate the yard too, under Things to do.', ok: 'Got it', opens: 'map' },
+    { id: 'photo', after: 3, goal: 'Take a photo of somebody.', gives: ['photo'], at: () => side('#photoOpen'), say: 'Take photos for your scrapbook. Wishes are in here too: grant them for extra hearts.', ok: 'Got it', done: () => (S().stats.snap || 0) > 0 },
   ];
   const TOUR = ['animals', 'games', 'gift', 'rescue', 'shop', 'cupboard', 'map', 'photo']; // "Show me round", for anybody
   const lesson = () => S().story.arc > 0 ? LESSONS.find(l => !seen(l.id)) : null;
@@ -56,11 +56,14 @@
     b.toggle('fd', on()); for (const c of [...b]) if (c.startsWith('fd-')) b.remove(c);
     if (!on()) return;
     if (s.story.arc === 0){ const k = s.story.step; if (k > 0) give.add('feed'); if (k > 1) give.add('medicine'); if (k > 2) give.add('bathe'); if (k > 3) give.add('cuddle'); if (k > 4){ give.add('dock'); give.add('place'); } }
-    else { for (const k of ['dock', 'place', 'care']) give.add(k); const now = lesson(); for (const l of LESSONS) if (seen(l.id) || l === now && ripe(l)) for (const k of l.gives) give.add(k); }
+    else { for (const k of ['dock', 'place']) give.add(k); const now = lesson(); for (const l of LESSONS) if (seen(l.id) || l === now && ripe(l)) for (const k of l.gives) give.add(k); }
     for (const k of give) b.add('fd-' + k);
     const w = now(); if (w && w.goal){ $('#goalArc').textContent = s.story.arc ? 'Getting started' : 'Chapter 1: ' + Z.ARCS[0].name; $('#goalText').textContent = w.goal; }
     else { const st = Z.storyView(s); if (!st.finished) $('#goalText').textContent = st.steps[st.step] || ''; }
   };
+  // an animal's sheet (zoo/card.js) asks what to offer: what the lesson is about, and only what has been handed over
+  F.wants = a => { if (!on()) return null; if (S().story.arc === 0){ const st = step(); return st && a.sp === st.sp && /^(name|feed|medicine|bathe|cuddle)$/.test(st.do) ? st.do : null; } const l = lesson(); return l && l.id === 'favourite' && ripe(l) && newest() && newest().id === a.id ? 'feed' : null; };
+  F.lets = d => !on() || S().story.arc > 0 || S().story.step > ({ feed: 0, medicine: 1, bathe: 2, cuddle: 3 }[d] ?? 99); // 'more': everything beyond the one button
   const ripe = l => !l.after || acts >= l.after;
   // the naming box waits until they feel better
   F.nameLater = a => on() && S().story.arc === 0 ? !(step() && step().do === 'name' && a.sp === step().sp) : N.of(a).length > 0;
@@ -78,9 +81,9 @@
       if (Z.waiting(S())) return { goal: left === 5 ? 'Someone is in the basket. Tap it!' : left === 1 ? 'One little one is still in the basket.' : 'See who is next in the basket.', at: () => ({ x: BASKET.x, y: BASKET.y - 12, r: 26 }), say: left === 5 ? 'Something is moving in the basket. Tap it to see who is there.' : left === 1 ? 'One is left, right at the back.' : left + ' more are waiting. Who is next?', skip: true };
       if (!a) return null;
       const mine = G.open() === 'pet:' + a.id, foods = $('#foods');
-      if (st.do === 'name') return { goal: st.text, panels: ['pet:' + a.id, 'name'], at: () => G.open() === 'name' ? '#nf' : mine ? '#rename' : petAt(a), say: () => G.open() === 'name' ? 'Type a name, then press Save.' : mine ? 'Tap the pencil.' : 'Tap the baby otter.', skip: true };
+      if (st.do === 'name') return { goal: st.text, panels: ['pet:' + a.id, 'name'], at: () => G.open() === 'name' ? '#nf' : mine ? button('name') : petAt(a), say: () => G.open() === 'name' ? 'Type a name, then press Save.' : mine ? 'Tap the button to choose one.' : 'Tap the baby otter.', skip: true };
       if (st.do === 'feed' && mine && foods && !foods.hidden) return { goal: st.text, panels: ['pet:' + a.id], at: () => '#foods .fav:not([data-food="milk"])', say: 'The stars are what it loves. Pick one.' };
-      return { goal: st.text, panels: ['pet:' + a.id], at: () => mine ? BUTTON[st.do] : petAt(a), say: () => mine ? TAPHERE[st.do] : 'Tap ' + name(a) + '. ' + f.wrong, skip: true };
+      return { goal: st.text, panels: ['pet:' + a.id], at: () => mine ? button(st.do) : petAt(a), say: () => mine ? (button(st.do) === '#petBack' ? 'Tap Back.' : TAPHERE[st.do]) : 'Tap ' + name(a) + '. ' + f.wrong, skip: true };
     }
     if (G.view() !== 'house') return { goal: 'Go inside. Someone needs a bed.', at: () => '#placeBtn', say: 'Everyone feels better, and now they are sleepy. Go inside to make a bed.', skip: true };
     if (!G.deco()) return { goal: st.text, at: () => '#placeBtn', say: 'This is their house. Tap Decorate.', skip: true };
@@ -252,14 +255,12 @@
   }
 
   // ---------- on the panels ----------
-  // before chapter one is done, an animal's card shows only what has been explained
-  F.card = function (p){ if (!on() || S().story.arc !== 0) return; const a = p.querySelector('.acts'); setTimeout(() => { for (let n = a && a.nextElementSibling; n; n = n.nextElementSibling) if (n.id !== 'foods') n.style.display = 'none'; }, 0); for (let n = a && a.nextElementSibling; n; n = n.nextElementSibling) if (n.id !== 'foods') n.style.display = 'none'; };
   F.menu = function (p, admin, trying){
     const row = p.querySelector('.chips'); if (!row) return;
     const add = (box, html, f, id) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; if (id) b.id = id; b.innerHTML = html; b.onclick = f; box.appendChild(b); return b; };
     add(row, '&#10067; How to play', () => { M.sfx('open'); help(); }, 'howOpen');
     if (trying) add(row, 'Leave practice', leave);
-    else if (admin){ const h = p.querySelector('#grant'); if (h){ const d = document.createElement('div'); d.innerHTML = '<h3>The start, as a new player</h3><p class="muted">A practice zoo that begins from nothing. Yours stays as it is.</p><div class="chips"></div>'; p.appendChild(d); add(d.querySelector('.chips'), 'Try the start', () => { root.location.hash = '#try'; root.location.reload(); }, 'tryStart'); } }
+    else if (admin){ const h = p.querySelector('#grant'); if (h){ const d = document.createElement('div'); d.innerHTML = '<h3>The start, as a new player</h3><p class="muted">A practice zoo that begins from nothing. Yours stays as it is.</p><div class="chips"></div>'; (p.querySelector('#adminBox') || p).appendChild(d); add(d.querySelector('.chips'), 'Try the start', () => { root.location.hash = '#try'; root.location.reload(); }, 'tryStart'); } }
   };
   const leave = () => { root.history.replaceState(null, '', root.location.pathname); root.location.reload(); };
   // everything there is to know, on one page, for anyone at any time

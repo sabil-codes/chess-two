@@ -5,7 +5,7 @@
 //   ZooNeeds.bubble(g, kind, x, y, t)  the speech bubble in the world: x its left edge, y its top (13 x 13 and a tail)
 //   ZooNeeds.tag(kind, size)           an outlined picture for a panel, as an element with its words for screen readers
 //   ZooNeeds.of(animal)                everything it needs now, the most urgent first
-//   ZooNeeds.card / list / board       put the pictures on an animal's card, on rows of animals, on the rescue board
+//   ZooNeeds.list / board              put the pictures on rows of animals, on the rescue board
 // kind: one of WORDS below, or a word for the same thing in ALSO ('food', 'bathe', 'health', ...).
 (function (root){
   'use strict';
@@ -57,14 +57,7 @@
   const row = (kinds, size) => { const s = document.createElement('span'); s.className = 'needs'; for (const k of kinds) s.appendChild(N.tag(k, size)); return s; };
 
   // ---------- on the panels: called once after a panel is written ----------
-  const BARS = { food: 'hungry', joy: 'sad', clean: 'dirty', health: 'sick', rest: 'zzz' };
   const quiet = c => { c.setAttribute('aria-hidden', 'true'); c.removeAttribute('aria-label'); c.removeAttribute('role'); c.removeAttribute('title'); return c; }; // the words are right beside it
-  N.card = function (p, a){
-    const m = Z.mood(a), pill = p.querySelector('.who .mood');
-    if (pill && m !== 'ok') pill.prepend(quiet(N.tag(m, 22)));
-    p.querySelectorAll('.bar').forEach(b => { const s = b.firstElementChild, k = s && BARS[s.textContent.trim().toLowerCase()]; if (k){ s.classList.add('with'); s.prepend(quiet(N.tag(k, 22))); } });
-    for (const id of ['feed', 'play', 'bathe', 'medicine']){ const b = p.querySelector('#' + id); if (b && b.classList.contains('need')){ const c = quiet(N.tag(id, 26)); c.classList.add('badge'); b.appendChild(c); } }
-  };
   // rows or buttons that carry an animal's id in data-<key>: the needs go at the end of each
   N.list = function (p, animals, key = 'a', size = 26){
     p.querySelectorAll('[data-' + key + ']').forEach(b => { const a = animals.find(x => x.id === +b.dataset[key]), k = a ? N.of(a) : []; if (k.length) b.appendChild(row(k.slice(0, 3), size)); });

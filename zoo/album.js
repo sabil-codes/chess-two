@@ -1,7 +1,7 @@
 // The animals' own pages: a menu of everyone who lives here, a page for each with a big living picture, how it grows up, and a
-// book of all forty kinds. zoo/game.js owns the care card (showPet) and asks this file for the parts round it.
+// book of all forty kinds. zoo/card.js has the sheet of one animal and asks this file for its parts.
 //   ZooAlbum.attach(tools)         what the page lends: state, esc, act, sheet, pic, PANELS, pet(id), find(animal), ...
-//   ZooAlbum.top(a) / .rest(a)     the card's upper and lower part, as text        .mount(panel, a, again)   brings them to life
+//   ZooAlbum.top(a)   the whole card on a visit   .rest(a)   growing up and its story, as text   .ages(box, a)  their three pictures   .mount(panel, a, again)   the big picture
 //   ZooAlbum.said(id, what)        something was done for it: the big picture shows how that felt
 //   ZooAlbum.menu()  .kinds()      the two panels
 (function (root){
@@ -36,13 +36,9 @@
   const lined = () => S().animals.slice().sort((x, y) => x.id - y.id); // the order in which they came
   const ageWords = a => { const d = Math.floor((S().last - a.born) / 864e5); return d < 1 ? 'New today' : d === 1 ? 'Here for a day' : 'Here for ' + d + ' days'; };
   const coat = a => { const m = a.genes.morph && Z.BY_MORPH && Z.BY_MORPH[a.genes.morph]; return m ? `<span class="mood alb-rare">&#10022; ${esc(m.name)} coat</span>` : ''; };
-  B.top = function (a, o){
-    const many = !G.away() && S().animals.length > 1, n = Z.natureOf(a);
-    return `<div class="alb-stage" id="petPic"><button class="x alb-x" data-close aria-label="Close">&times;</button>${many ? '<button class="alb-go" type="button" data-turn="-1" aria-label="The one before">&#8249;</button><button class="alb-go next" type="button" data-turn="1" aria-label="The next one">&#8250;</button>' : ''}</div>
-      <div class="pet alb-pet"><div class="who"><div class="name"><span>${esc(a.name || 'No name yet')}</span>${o.rename ? '<button id="rename" aria-label="Rename">&#9998;</button>' : ''}</div>
-      <p class="muted alb-kind">${esc(Z.kindName(a))} \u00B7 ${Z.STAGES[a.stage]} \u00B7 <b>${esc(n.name || '')}</b>${o.where ? ' \u00B7 ' + o.where : ''}</p>
-      <span class="mood ${o.good ? '' : 'bad'}">${o.mood}</span> ${coat(a)}
-      <div class="alb-say"><p id="petLine">\u201C${esc(o.line)}\u201D</p><span id="albTalk"></span></div></div></div>`;
+  B.top = function (a, o){ // somebody else's animal: look, and say hello
+    return `<div class="alb-stage" id="petPic"><button class="x alb-x" data-close aria-label="Close">&times;</button></div><h2 class="pc-name">${esc(nameOf(a))}</h2>
+      <div class="pc-now"><p class="pc-feel"><b>${o.mood}</b><span id="petLine">\u201C${esc(o.line)}\u201D</span></p><p class="pc-kind">${esc(Z.kindName(a))} \u00B7 ${Z.STAGES[a.stage]} \u00B7 ${esc(Z.natureOf(a).name || '')} ${coat(a)}</p></div>`;
   };
   // baby, teen, grown-up: the ages it has reached, and the next one as a soft outline that fills with colour
   function shade(genes, stage, size, k){
@@ -65,9 +61,10 @@
     const box = p.querySelector('.alb-stage'); if (!box) return; const sz = big(), w = Math.min(560, root.innerWidth), look = D.moodOf(a, asleep(a)); box.prepend(backdrop(a.where, w, sz + 22)); box.style.height = sz + 22 + 'px';
     const key = JSON.stringify([a.id, a.stage]); if (!live || live.key !== key || !again){ live = { id: a.id, key, el: D.portrait(a.genes, a.stage, sz, Object.assign({ on: () => { if (root.ZooVoice && root.ZooVoice.tap) root.ZooVoice.tap(S().animals.find(x => x.id === a.id) || a); } }, look)) }; } else live.el.show(a.genes, a.stage, look);
     live.el.setAttribute('aria-label', nameOf(a) + ', ' + Z.kindName(a)); box.appendChild(live.el);
-    p.querySelectorAll('[data-turn]').forEach(b => b.onclick = () => { const l = lined(), i = l.findIndex(x => x.id === a.id), n = l[(i + +b.dataset.turn + l.length) % l.length]; M.sfx('tap'); p.scrollTop = 0; G.pet(n.id); });
+    p.querySelectorAll('[data-turn]').forEach(b => b.onclick = () => { const l = lined(), i = l.findIndex(x => x.id === a.id), n = l[(i + +b.dataset.turn + l.length) % l.length]; M.sfx('tap'); p.scrollTop = 0; G.pet(n.id, 'about'); });
+  };
+  B.ages = function (p, a){
     p.querySelectorAll('[data-age]').forEach(s => { const i = +s.dataset.age, q = i === 2 ? 88 : i === 1 ? 84 : 74, g = grown(a); const e = i <= a.stage ? D.pic(a.genes, i, q, { plain: true, mood: 'happy' }) : shade(a.genes, i, q, i === a.stage + 1 && g ? g.k : 0); s.replaceWith(e); });
-    const T = root.ZooTalk; if (T && !G.away()) try { const f = T.feeling && T.feeling(a), b = T.button && T.button(a); if (f && !root.ZooFeel) p.querySelector('#petLine').textContent = f; if (b) p.querySelector('#albTalk').replaceWith(b); } catch (e) { console.error(e); }
   };
   B.said = function (id, what){ if (live && live.id === id && live.el.isConnected) live.el.react({ love: 'love', yum: 'yum', play: 'play', splash: 'splash', better: 'better' }[what] || 'meh'); };
   B.close = () => { live = null; };
@@ -76,9 +73,9 @@
   B.menu = function (o){
     const well = x => ['ok', 'happy'].includes(Z.mood(x)), list = S().animals.slice().sort((x, y) => well(x) - well(y) || x.id - y.id), met = B.met();
     const p = G.sheet(`<div class="head"><h2>Your animals <span class="muted">${S().animals.length}/${Z.MAX_ANIMALS}</span></h2><button class="x" data-close aria-label="Close">&times;</button></div>
-      <div class="alb-grid">${list.map(a => { const g = grown(a); return `<button class="alb-card ${well(a) ? '' : 'asks'}" type="button" data-a="${a.id}"><span class="alb-face" data-pic="${a.id}"></span><b>${esc(a.name || 'No name yet')}</b><span class="k">${esc(Z.kindName(a))}</span><span class="m">${asleep(a) && well(a) ? 'Fast asleep' : root.ZooFeel && well(a) ? root.ZooFeel.name(root.ZooFeel.of(a).mood) : o.moods[Z.mood(a)]}</span><span class="alb-dots" aria-label="${Z.STAGES[a.stage]}">${[0, 1, 2].map(i => `<i style="--k:${i <= a.stage ? 100 : i === a.stage + 1 && g ? Math.round(g.k * 100) : 0}%"></i>`).join('')}</span></button>`; }).join('')}</div>
+      <div class="alb-grid">${list.map(a => { return `<button class="alb-card ${well(a) ? '' : 'asks'}" type="button" data-a="${a.id}"><span class="alb-face" data-pic="${a.id}"></span><b>${esc(nameOf(a))}</b><span class="m">${asleep(a) && well(a) ? 'Fast asleep' : root.ZooFeel && well(a) ? root.ZooFeel.name(root.ZooFeel.of(a).mood) : o.moods[Z.mood(a)]}</span></button>`; }).join('')}</div>
       ${S().eggs.length ? `<h3>In the nest</h3><p>${S().eggs.length} egg${S().eggs.length > 1 ? 's' : ''}, hatching ${S().eggs.map(e => 'in ' + Math.max(1, Math.ceil((e.hatch - S().last) / 6e4)) + ' min').join(', ')}.</p>` : ''}
-      <h3>Books</h3><div class="chips"><button class="btn" id="kinds" type="button">&#128062; Animal book <span class="muted">${met.size}/${Z.SPECIES.length}</span></button><button class="btn" id="book" type="button">&#128214; Forever homes${S().memorial.length ? ' and the Rainbow Meadow' : ''}</button></div>`, 'animals');
+      <h3>Books</h3><div class="chips"><button class="btn" id="kinds" type="button">&#128062; Animal book <span class="muted">${met.size}/${Z.SPECIES.length}</span></button><button class="btn" id="book" type="button">&#128214; Forever homes</button></div>`, 'animals');
     p.querySelectorAll('[data-pic]').forEach(s => { const a = S().animals.find(x => x.id === +s.dataset.pic); s.appendChild(D.pic(a.genes, a.stage, [112, 118, 124][a.stage], Object.assign(D.moodOf(a, asleep(a)), { plain: true }))); });
     p.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { M.sfx('tap'); p.scrollTop = 0; G.pet(+b.dataset.a); });
     p.querySelector('#book').onclick = () => G.PANELS.book(); p.querySelector('#kinds').onclick = () => { M.sfx('open'); G.PANELS.kinds(); };

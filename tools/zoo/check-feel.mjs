@@ -17,7 +17,7 @@ export async function feelCheck({ chrome, cdp, log = console.log, told = (w, bad
     if (same.length) bad.push('faces that are the same: ' + same.slice(0, 6).join(', '));
     for (const [w, h] of [[390, 844], [320, 568], [844, 390], [1280, 800]]){
       here = 'page at ' + w + ' by ' + h; await screen(w, h); await sleep(200); const id = await ev('(ZooGame.state().animals.find(a => a.alive) || {}).id');
-      await ev(`ZooGame.pet(${id})`); await sleep(150); if (!await ev(`/Feeling .+: .+/.test((document.querySelector('.feel') || {}).textContent || '')`)){ bad.push(here + ': its page does not say what it feels'); continue; }
+      await ev(`ZooGame.pet(${id})`); await sleep(150); if (!await ev(`document.querySelectorAll('#panel .pc-feel b, #panel .pc-feel span').length === 2 && [...document.querySelectorAll('#panel .pc-feel b, #panel .pc-feel span')].every(e => e.textContent.trim().length > 2)`)){ bad.push(here + ': its page does not say what it feels'); continue; }
       const r = await ev(`(async () => { ZooFeel.faces(ZooGame.state().animals.find(a => a.id === ${id})); for (let i = 0; i < 40; i++) await new Promise(requestAnimationFrame); const p = document.querySelector('#panel'), b = [...p.querySelectorAll('.feel-grid button')]; for (const x of b) x.click(); return { n: b.length, pics: p.querySelectorAll('.feel-grid canvas').length, wide: p.scrollWidth - p.clientWidth, cut: b.filter(x => x.scrollWidth > x.clientWidth + 1).length, on: p.querySelectorAll('[aria-pressed="true"]').length }; })()`);
       if (r.n < 45 || r.pics !== r.n || r.on !== 1) bad.push(here + ': ' + JSON.stringify(r)); if (r.wide > 1 || r.cut) bad.push(here + ': something does not fit: ' + JSON.stringify(r)); await ev('ZooGame.close()');
     }

@@ -260,6 +260,6 @@
   U.active = () => !!(el && !el.hidden); U.entry = entry; U.shelf = shelf; U.night = night; U.close = hide;
   U.attach = function (hooks){ H = hooks; addEventListener('keydown', e => { if (e.key === 'Escape' && U.active()){ e.preventDefault(); e.stopImmediatePropagation(); back(); } }, true); if (H.PANELS) H.PANELS.mind = () => U.open(); };
   // a way in from the menu, beside the door in Dr. Hanan's office
-  U.menu = function (p){ if (S().first && S().first.on) return; const c = n('div', 'chips'); c.append(b('\u{1FA91} The listening room', () => { sfx('open'); U.open(); })); const a = p.querySelector('.chips'); if (a) a.after(c); else p.append(c); };
+  U.menu = function (p){ if (S().first && S().first.on) return; const a = p.querySelector('.chips') || p; a.append(b('\u{1FA91} Listening room', () => { sfx('open'); U.open(); })); };
   root.ZooMindUI = U;
 })(typeof self !== 'undefined' ? self : this);

@@ -50,11 +50,11 @@
   // ---------- on the panels ----------
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   V.markOf = function (m, k = 2){ const n = HP.MOODS[m] && HP.MOODS[m].mark; if (!n) return null; const s = HP.markPicture(n), c = document.createElement('canvas'); c.width = s.width; c.height = s.height; c.getContext('2d').drawImage(s, 0, 0); c.className = 'feel-mark'; c.style.width = s.width * k + 'px'; c.style.height = s.height * k + 'px'; c.setAttribute('aria-hidden', 'true'); return c; };
-  // on an animal's page: the feeling with its reason, the one beneath it, and the way to all its faces
-  V.card = function (p, a){
-    if (!H || p.querySelector('.feel')) return; const f = V.of(a), at = p.querySelector('.alb-pet') || p.querySelector('.pet'); if (!at) return;
+  // on an animal's page, under About: the feeling with its reason, the one beneath it, and the way to all its faces
+  V.card = function (box, a){
+    if (!H) return; const f = V.of(a);
     const b = el('button', 'feel feel-' + (FE.MOODS[f.mood] || ['', '', 'bright'])[2]); b.type = 'button'; const mark = V.markOf(f.mood), w = el('span', 't'); if (mark) b.append(mark);
-    const l = el('span'); l.append('Feeling ', el('b', '', f.name), ': ' + dot(f.why)); w.append(l); if (V.more(a)) w.append(el('small', '', V.more(a))); b.append(w, el('i', '', 'Faces')); b.setAttribute('aria-label', V.line(a) + ' ' + V.more(a) + ' See all its faces.'); b.onclick = () => V.faces(a); at.after(b);
+    const l = el('span'); l.append('Feeling ', el('b', '', f.name), ': ' + dot(f.why)); w.append(l); if (V.more(a)) w.append(el('small', '', V.more(a))); b.append(w, el('i', '', 'Faces')); b.setAttribute('aria-label', V.line(a) + ' ' + V.more(a) + ' See all its faces.'); b.onclick = () => V.faces(a); box.append(b);
   };
   V.faces = function (a, first){
     const D = root.ZooHD, name = a.name || Z.kindName(a), size = root.innerHeight < 560 ? 130 : 190; if (!D) return; if (H.sfx) H.sfx('open'); const f = V.of(a);

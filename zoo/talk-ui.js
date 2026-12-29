@@ -1,8 +1,7 @@
 // Talking with an animal: its picture, a speech bubble that types itself out, questions to tap, a box for her own words, and
 // what it remembers. Also the small things animals say by themselves. What is said comes from the server (POST /api/zoo/talk):
 // the rules in zoo/talk.js, sometimes in the words of the small model there. This file only shows it.
-//   ZooTalk.button(pet)   the Talk button for an animal's page (null on a visit)      ZooTalk.feeling(pet)   "Feeling cosy: ..."
-//   ZooTalk.card(panel, pet)   puts both on the old card, unless they are there already   ZooTalk.open(id)   ZooTalk.muse(id?)   one says something now
+//   ZooTalk.open(id)   (the Talk button is in zoo/card.js)      ZooTalk.feeling(pet)   "Feeling cosy: ..."      ZooTalk.muse(id?)   one says something now
 (function (root){
   'use strict';
   const V = {}, Z = root.ZooSim, TK = Z.talk, W = Z.TK.W, calm = () => root.ZooSettings.calm();
@@ -14,18 +13,6 @@
 
   V.attach = function (tools){ H = tools; clearTimeout(V.timer); V.timer = setTimeout(round, 15000); };
   V.feeling = a => H && a ? root.ZooFeel ? root.ZooFeel.line(a) : TK.shortFeeling(H.state(), a, H.now()) : '';
-  V.button = function (a){
-    if (!H || H.away()) return null;
-    const b = el('button', 'btn mint talk-btn'); b.type = 'button'; b.innerHTML = '<i aria-hidden="true">&#128172;</i>Talk'; b.setAttribute('aria-label', 'Talk with ' + nameOf(a));
-    b.onclick = () => V.open(a.id); return b;
-  };
-  V.card = function (p, a){
-    if (!H || H.away() || p.querySelector('.talk-btn')) return;
-    const acts = p.querySelector('.acts'), line = p.querySelector('#petLine'); if (!acts) return;
-    const b = V.button(a); b.classList.add('talk-wide'); acts.before(b);
-    if (line && !root.ZooFeel && !p.querySelector('.talk-feels')) line.before(el('p', 'muted talk-feels', V.feeling(a)));
-  };
-
   // the high definition picture when it is there, with the face of the feeling; the old one otherwise
   function picture(a, mood, want){
     const size = want || Math.min(190, Math.round(root.innerHeight * 0.24)), c = root.ZooHD ? root.ZooHD.canvas(a.genes, a.stage, size, { mood, pose: 'front' }) : H.pic(a.genes, a.stage, size);

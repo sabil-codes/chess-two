@@ -20,7 +20,7 @@
     const dots = () => D.gridOf(Math.min(1100, Math.round(size * dpr())), size), small = document.createElement('canvas'), q = small.getContext('2d'); // the picture itself, one dot to a dot
     // In frames, as on a handheld: everything moves by whole dots, twelve times a second, and nothing is turned or stretched
     function paint(now){
-      const t = Math.floor((now / 1000 + born) * 12) / 12, still = calm(), [N, K] = dots(), n = Math.round(N * 0.9 / 2) * 2; if (c.width !== N * K){ c.width = c.height = N * K; c.style.width = c.style.height = N * K / dpr() + 'px'; } if (small.width !== N) small.width = small.height = N;
+      const t = Math.floor((now / 1000 + born) * 12) / 12, still = calm(), [N, K] = dots(), n = Math.round(N * 0.9 / 2) * 2; if (c.height !== N * K){ /* not the width: a new canvas is 300 wide already */ c.width = c.height = N * K; c.style.width = c.style.height = N * K / dpr() + 'px'; } if (small.width !== N) small.width = small.height = N;
       const u = N / 100, age = re ? Math.max(0, now / 1000 + born - re.t) : 9; if (re && age > 1.7) re = null;
       const asleep = me.mood === 'asleep', mood = me.wilt ? 'sick' : re ? re.k === 'tap' && HARD.test(me.mood) ? age < 0.9 ? 'touched' : me.mood : FACE[re.k] || 'giggle' : me.mood, FX = H.MOODS[mood] || {};
       if (t > next + 0.14) next = t + (Math.random() < 0.18 ? 0.17 : 2 + Math.random() * 3.4);

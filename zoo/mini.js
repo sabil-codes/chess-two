@@ -5,7 +5,6 @@
 // little kinder (api.ease, 0 to 3), and the Easy-going switch (api.gentle) means a round is always won.
 //   ZooMini.init(hooks)        called once by zoo/game.js: {state, act, busy, now, close, toast, resume}
 //   ZooMini.open(petId?)       the chooser          ZooMini.start(game, petId?)   straight into one game
-//   ZooMini.petButton(panel, petId)   adds "Games" to an animal's card
 //   ZooMini.lobby(game, petId?)   the card before a round: which level, what is new there, what the stars ask for
 //   ZooMini.add(id, {blurb, tune, pic, news(level), goals(level), make})   a game registers itself; tune is a name or f(level). make(api)
 //     returns {update(dt), draw(g), down/move/up(x, y, id), key(code), keyUp(code), resize(), restart(), done(), bot()}, all but draw optional.
@@ -164,11 +163,6 @@
     const b = document.createElement('button'); b.type = 'button'; b.className = 'mini-open'; b.id = 'miniOpen'; b.innerHTML = '<i>&#127880;</i><span>Games</span>';
     b.onclick = () => { M.unlock(); M.sfx('open'); H.close(); Mi.open(); };
     document.body.appendChild(b);
-  };
-  Mi.petButton = function (panel, id){
-    const acts = panel.querySelector('.acts'); if (!acts || !ready().length) return;
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn mini-pet'; b.innerHTML = '<i>&#127880;</i>Games'; b.onclick = () => { M.unlock(); H.close(); Mi.open(id); };
-    acts.appendChild(b);
   };
   const paused = () => !!(root.ZooScenes && root.ZooScenes.active() || root.ZooHow && root.ZooHow.active()); // a cutscene is playing over the game
   function size(){

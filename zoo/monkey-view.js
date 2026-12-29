@@ -95,11 +95,12 @@
   const node = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text != null) x.textContent = text; return x; };
   const btn = (text, f, cls = '') => { const b = node('button', 'btn ' + cls, text); b.type = 'button'; b.onclick = f; return b; };
   const face = mood => { root.ZooMonkArt.cast(hero()); return root.ZooMonkStage.face('hero', mood, 96); };
-  V.card = function (p, a){
-    if (!live()) return; const h = hero(); if (!h || h.id !== a.id || !T.since(S(), 'clue') || m().phase === 'clue' && !m().clues) return;
+  // {el, now: it belongs to the first look, not to About}, or null (zoo/card.js puts it there)
+  V.card = function (a){
+    if (!live()) return null; const h = hero(); if (!h || h.id !== a.id || !T.since(S(), 'clue') || m().phase === 'clue' && !m().clues) return null;
     const k = m().phase, box = node('div', 'tale'), txt = { clue: ['Something\u2019s not right with ' + nm() + '.', 'It keeps looking at the door. When you ask, it says \u201CWhat door?\u201D'], pace: [Nm() + ' is very worried.', 'It has been walking up and down since before it was light.'], debt: ['Three Ethereum', 'There is a debt to pay, one odd job at a time. The people it is owed to are very polite, and they have guns.'], why: ['The debt is paid', 'But why does ' + nm() + ' do it? It is sitting on the step, behind a door it brought itself.'], help: ['Other ways up', 'There is a swing behind the big tree. ' + Nm() + ' has asked how high.'], test: ['One last invitation', 'A card came under the door. It smells of cigars.'], done: ['Drums on Thursdays', Nm() + ' waters the fig every morning. The games are still here whenever you like.'] }[k];
     box.append(node('b', '', txt[0]), node('p', '', txt[1])); if (k === 'pace') box.append(btn('What\u2019s up, ' + nm() + '?', async e => { e.target.disabled = true; H.close(); const r = await H.act({ type: 'monkey', do: 'ask' }, true); if (!r) H.pet(a.id); }, 'primary')); else if (k !== 'clue') box.append(btn('Sit with ' + nm(), () => V.panel(), 'primary'));
-    const at = p.querySelector('.acts'); if (at) at.before(box); else p.append(box);
+    return { el: box, now: k !== 'done' };
   };
 
   // ---------- the story's own panel ----------

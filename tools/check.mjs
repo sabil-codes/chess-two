@@ -23,6 +23,7 @@
 //      and the zoo's word games (zooWordsCheck), which only warns
 //      and the zoo's little puzzles and six animal games (tools/zoo/check-puzzles.mjs), played by touch, which only warns
 //      and the zoo's monkey story (tools/zoo/check-monkey.mjs): clues, a film and eight games, which only warns
+//      and the zoo's calm screens (tools/zoo/check-calm.mjs): an animal's sheet and the drawer in the yard, which only warns
 //      and the zoo's listening room (tools/zoo/check-mind.mjs): one visit from the letter to the card, which only warns
 //   4. any test files in engine/ (engine/*.test.js) pass under node --test
 // Exit code 0 = all good, 1 = something failed (details printed).
@@ -1088,7 +1089,7 @@ async function zooAnimalsCheck(chrome) {
       if (!await until('!!(window.ZooGame && ZooGame.state() && window.ZooHD && window.ZooAlbum)', 20000)) { bad.push(at + 'the zoo did not open'); continue; }
       await new Promise(r => setTimeout(r, 1200)); await shot(`zoo-yard-${W}.png`);
       await ev(`ZooGame.open('animals')`); if (!await until(`document.querySelectorAll('canvas.hdpic').length >= ${st.animals.length}`, 5000)) bad.push(at + 'the menu does not show every animal'); await wide('the menu'); await shot(`zoo-menu-${W}.png`);
-      await ev(`ZooGame.pet(${st.animals[0].id})`); if (!await until(`!!document.querySelector('canvas.hdlive') && document.querySelectorAll('.alb-ages [data-age], .alb-ages canvas').length >= 3`, 5000)) bad.push(at + `an animal's page lacks its big picture or its three ages`);
+      await ev(`ZooGame.pet(${st.animals[0].id})`); if (!await until(`!!document.querySelector('canvas.hdlive') && !!document.querySelector('#petMain, .pc-wish .btn, .tale .btn')`, 5000)) bad.push(at + `an animal's page lacks its big picture or its one button`); await ev(`document.querySelector('[data-tab="about"]')?.click()`); if (!await until(`[...document.querySelectorAll('.alb-ages [data-age], .alb-ages canvas')].filter(e => e.getClientRects().length).length >= 3`, 5000)) bad.push(at + `About lacks the three ages`); await wide('About');
       await ev(`document.querySelector('canvas.hdlive')?.click()`); await new Promise(r => setTimeout(r, 700)); await wide(`an animal's page`); await shot(`zoo-page-${W}.png`);
       await ev(`ZooGame.open('kinds')`); if (!await until(`document.querySelectorAll('[data-k]').length === ZooSim.SPECIES.length`, 5000)) bad.push(at + 'the book does not list every kind');
       await ev(`document.querySelector('[data-k="${st.animals[0].sp}"]')?.click()`); if (!await until(`!!document.querySelector('canvas.hdlive')`, 5000)) bad.push(at + 'a kind in the book does not open');
@@ -1123,6 +1124,7 @@ if (!failed) {
         await zooTime('zoo puzzles', 18, async () => (await import('./zoo/check-puzzles.mjs')).puzzlesCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo monkey story', 12, async () => (await import('./zoo/check-monkey.mjs')).monkeyCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo feelings', 4, async () => (await import('./zoo/check-feel.mjs')).feelCheck({ chrome, cdp, told: zooTold }));
+        await zooTime('zoo calm screens', 4, async () => (await import('./zoo/check-calm.mjs')).calmCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo doctor', 5, async () => (await import('./zoo/check-doctor.mjs')).doctorCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo listening room', 5, async () => (await import('./zoo/check-mind.mjs')).mindCheck({ chrome, cdp, told: zooTold }));
         await zooTime('zoo sound', 4, async () => (await import('./zoo/check-sound.mjs')).soundCheck({ chrome, cdp, told: zooTold }));

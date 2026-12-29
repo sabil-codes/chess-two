@@ -16,10 +16,7 @@ body.coaching #toast { top: 42%; } /* never over the bubble */
 
 /* a new player's buttons come one by one */
 body.fd:not(.fd-dock) #dock, body.fd:not(.fd-animals) [data-open="animals"], body.fd:not(.fd-place) #placeBtn, body.fd:not(.fd-rescue) [data-open="rescue"], body.fd:not(.fd-shop) [data-open="shop"], body.fd:not(.fd-rescue) [data-open="story"],
-body.fd:not(.fd-games) :is(.mini-open, .mini-pet), body.fd:not(.fd-cupboard) :is(.th-open, .th-act), body.fd:not(.fd-photo) .photo-open, body.fd:not(.fd-map) #placesBar, body.fd:not(.fd-photo) :is(.livepill, .livewish),
-body.fd:not(.fd-care) #panel :is(.livetuck, .living, .growing, .aliveline, #move, #play, #cuddle, #bathe, #medicine, #feed), body.fd:not(.fd-gift) #menuBtn { display: none !important; }
-body.fd:not(.fd-care).fd-feed #panel #feed, body.fd:not(.fd-care).fd-medicine #panel #medicine, body.fd:not(.fd-care).fd-bathe #panel #bathe, body.fd:not(.fd-care).fd-cuddle #panel #cuddle { display: inline-flex !important; }
-body.fd:not(.fd-care) #panel .acts { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+body.fd:not(.fd-games) :is(.mini-open, .mini-pet, #sideBtn), body.fd:not(.fd-cupboard) :is(.th-open, .th-act), body.fd:not(.fd-photo) :is(.photo-open, .livepill, .pc-wish), body.fd:not(.fd-map) :is(#placesBar, #outBtn, #festBtn), body.fd:not(.fd-gift) #menuBtn { display: none !important; }
 /* the goal is what a new player goes by: all of it shows */
 .goal span:last-child { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 

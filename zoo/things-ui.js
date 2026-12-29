@@ -2,7 +2,7 @@
 // kitchen, the vet), and the extra buttons on an animal's card. The server decides every change; this asks and shows.
 //   ZooThingsUI.attach(api)   once, from game.js: {state, act, busy, toast, sheet, esc, pic, pet, close, PANELS, go, view}
 //   ZooThingsUI.sync()        after every answer from the server: dresses the keeper
-//   ZooThingsUI.pet(a, p)     adds to an animal's card (p) once it is open
+//   ZooThingsUI.buttons(a) / .dishes(a, box, view)   its part of an animal's sheet (zoo/card.js)
 //   ZooThingsUI.tap(x, y, tx, ty, me)   a tap on the kitchen, the vet corner or the keeper; true if it was one
 (function (root){
   'use strict';
@@ -172,17 +172,17 @@
     });
   }
 
-  // ---------- on an animal's card ----------
-  U.pet = function (a, p){
-    if (!G) return; const acts = p.querySelector('.acts'), foods = p.querySelector('#foods .chips'); if (!acts) return;
-    const add = (label, sign, f, need) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn th-act' + (need ? ' need' : ''); b.innerHTML = `<i>${sign}</i>${label}`; b.onclick = f; acts.insertBefore(b, acts.querySelector('.mini-pet')); };
-    add(a.sick ? 'See the vet' : 'Check-up', '&#129658;', () => { M.sfx('open'); exam(false, a.id); }, a.sick);
-    add('Dress up', '&#127872;', () => { M.sfx('open'); dressup(false, a.id); });
-    if (a.snug > S().last){ const m = p.querySelector('.who .mood'); if (m) m.insertAdjacentHTML('afterend', ' <span class="mood th-warm">Tummy full of home cooking</span>'); }
-    const likes = Z.likesOf(a);
-    if (foods) for (const r of H.RECIPES){ const n = S().things.dishes[r.id]; if (!n) continue;
+  // ---------- its part of an animal's sheet (zoo/card.js) ----------
+  U.buttons = function (a){
+    if (!G) return []; const make = (label, f) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn th-act'; b.textContent = label; b.onclick = () => { M.sfx('open'); f(); }; return b; };
+    return [make(a.sick ? 'See the vet' : 'Check-up', () => exam(false, a.id)), make('Dress up', () => dressup(false, a.id))];
+  };
+  // what is ready in the kitchen goes before the raw food. view(v): the sheet shows 'now' once it has eaten, 'food' again if it did not
+  U.dishes = function (a, box, view){
+    if (!G) return; const likes = Z.likesOf(a);
+    for (const r of H.RECIPES){ const n = S().things.dishes[r.id]; if (!n) continue;
       const b = document.createElement('button'), y = H.loves(likes, r); b.type = 'button'; b.className = 'chip' + (y ? ' fav' : ''); b.append(icon(r.id, 20), (y ? ' \u2605 ' : ' ') + r.name + ' \u00D7' + n);
-      b.onclick = async () => { await ask({ type: 'things-serve', id: a.id, dish: r.id }, false); }; foods.prepend(b); }
+      b.onclick = async () => { view('now'); if (!await ask({ type: 'things-serve', id: a.id, dish: r.id }, false)) view('food'); }; box.prepend(b); }
   };
 
   // ---------- taps in the world ----------

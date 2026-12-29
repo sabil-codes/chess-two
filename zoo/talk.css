@@ -1,7 +1,6 @@
 /* Talking with an animal (zoo/talk-ui.js). Colours come from zoo.css. */
 .talk-btn i { font-style: normal; font-size: 20px; } .btn.talk-btn { background: #2f8a6c; box-shadow: 0 3px 0 #226650; min-height: 46px; }
-.talk-wide { width: 100%; margin-top: 12px; } .talk-feels { font-weight: 600; }
-body.fd .talk-btn, body.fd .talk-feels { display: none; } /* first day: one thing at a time */
+body.fd .talk-btn { display: none; } /* first day: one thing at a time */
 .panel.talk { text-align: center; } .talk .head h2 { flex: 1; min-width: 0; overflow-wrap: anywhere; margin: 0; }
 .talk-say { position: relative; min-height: 84px; display: grid; place-items: center; margin: 6px auto 0; max-width: 420px; padding: 16px 20px; background: #fff; border-radius: 26px; box-shadow: 0 3px 0 var(--line), 0 0 0 2px var(--line); font-size: 19px; font-weight: 600; line-height: 1.4; cursor: pointer; }
 .talk-say::after { content: ''; position: absolute; left: 50%; bottom: -11px; width: 20px; height: 20px; margin-left: -10px; background: #fff; border-right: 2px solid var(--line); border-bottom: 2px solid var(--line); transform: rotate(45deg); border-radius: 0 0 6px 0; }

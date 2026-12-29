@@ -38,7 +38,7 @@
   };
   G.menu = function (panel){
     const c = panel.querySelector('.chips'); if (!c) return;
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (waiting ? ' primary' : ''); b.id = 'postBtn'; b.textContent = '\u{1F48C} ' + (waiting ? `Postbox: ${waiting} waiting` : 'Postbox and visits');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (waiting ? ' primary' : ''); b.id = 'postBtn'; b.textContent = '\u{1F48C} ' + (waiting ? `Postbox: ${waiting} waiting` : 'Postbox');
     b.onclick = () => G.open(); c.appendChild(b);
   };
 
@@ -84,7 +84,7 @@
     H.take(j);
     if (!j.ok){ H.toast(j.error); M.sfx('nope'); return G.open(); }
     const g = j.parcel, e = H.esc; M.sfx('love');
-    const where = g.kind === 'decor' ? 'It is in your storeroom. Go inside and tap Decorate to put it out.' : g.kind === 'outdoor' ? 'It is in the shed. Tap the tulip button outdoors to put it out.' : g.kind === 'food' ? `Shared out: ${g.fed} ${g.fed === 1 ? 'animal' : 'animals'} had a bite.` : 'Added to your hearts.';
+    const where = g.kind === 'decor' ? 'It is in your storeroom. Go inside and tap Decorate to put it out.' : g.kind === 'outdoor' ? 'It is in the shed. Out in the yard, open Things to do and tap Decorate to put it out.' : g.kind === 'food' ? `Shared out: ${g.fed} ${g.fed === 1 ? 'animal' : 'animals'} had a bite.` : 'Added to your hearts.';
     const back = post && post.people.find(o => o.name === g.from && !o.sent);
     const el = H.sheet(`<div class="gift-open"><div class="gift-big" id="giftBig"></div><h2>${e(g.from)} sent you ${e(nameOf(g))}!</h2>${g.note ? `<p class="gift-paper">${e(g.note)}</p>` : ''}<p class="muted">${where}</p>
       <div class="chips">${back ? '<button class="btn primary" id="giveBack">Send something back</button>' : ''}<button class="btn" id="giftDone">Thank you!</button></div></div>`, 'parcel');

@@ -1,8 +1,7 @@
 /* The minigames' stage (zoo/mini.js): a full-screen canvas under a small bar, the chooser and the card at the end.
    Under the cutscenes (20) and the toast (30), over the zoo's own panels (10). Colours come from zoo.css. */
 .mini-open { position: fixed; right: 12px; top: calc(env(safe-area-inset-top) + 76px); z-index: 5; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border-radius: 999px; background: var(--cream); box-shadow: 0 3px 0 rgba(0,0,0,.12); font-weight: 700; font-size: 14px; }
-.mini-open i, .mini-pet i { font-style: normal; }
-#panel .mini-pet { grid-column: 1 / -1; flex-direction: row; min-height: 44px; }
+.mini-open i { font-style: normal; }
 .mini-open i { font-size: 18px; line-height: 1; }
 .mini-open:active { background: var(--pink2); }
 #mini { position: fixed; inset: 0; z-index: 15; background: #ffe5ec; }

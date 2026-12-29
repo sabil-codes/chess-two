@@ -67,6 +67,7 @@
     $('#rescueDot').hidden = !board.some(b => !b.taken);
     syncPets(); PP.refresh();
     if (LVW) LVW.take(); // living: today's wishes
+    if (window.ZooSide) ZooSide.sync(); // the drawer with things to do
     if (window.ZooFirst) ZooFirst.sync(); // first day: what to do now, and which buttons there are
     if (window.ZooThingsUI) window.ZooThingsUI.sync(); // things: what the keeper wears
     if (window.ZooDocUI) ZooDocUI.sync(); // doctor
@@ -74,14 +75,14 @@
   }
   // cutscenes for what just happened, one after another, then tell the server they were seen
   async function events(){
-    if (!S || away || !S.events.length || Sc.active()) return;
+    if (!S || away || !S.events.length || Sc.active() || open === 'home') return;
     const list = S.events.slice();
     for (const e of list){
       if (window.ZooPlaceSounds) ZooPlaceSounds.event(e);
       if (e.k === 'grow'){ VO.play(e, 'happy', { wait: 4 }); await scene(Sc.grow(e)); } // voices: as the picture clears
       else if (e.k === 'hatch'){ VO.play(e, 'hello', { wait: 3.3 }); await scene(Sc.hatch(e)); }
       else if (e.k === 'arc') await scene(Sc.arc(e, keeper));
-      else if (e.k === 'farewell') await scene(Sc.farewell(e));
+      else if (e.k === 'home') await homeAgain(e); // friends an older zoo had let go
       else if (e.k === 'area' || e.k === 'fest') await scene(PP.event(e)); // a new place, a holiday
       else if (e.k === 'arrive' && window.ZooFirst) ZooFirst.arrived(e); // first day: everyone gets an introduction
       else if (e.k === 'arrive') toast(e.kind + ' is here! It is ' + e.need + '.');
@@ -97,6 +98,16 @@
     placeTune();
     if (window.ZooStory) window.ZooStory.after(list); // a new chapter shows what to do first
     if (MK) MK.after();
+  }
+  // whoever came home, and one button; it goes on once the sheet is closed
+  function homeAgain(e){
+    const l = S.animals.filter(a => e.ids.includes(a.id)), n = l.length; if (!n) return; const names = l.map(a => esc(a.name || Z.kindName(a)));
+    const p = sheet(`<div class="pc-home"><h2>Look who is here!</h2><div class="pc-faces">${l.slice(0, 6).map(a => `<div><span data-home="${a.id}"></span><b>${esc(a.name || Z.kindName(a))}</b></div>`).join('')}</div>
+      <p>${n === 1 ? names[0] + ' went to see the world, and liked it best here.' : n < 4 ? names.slice(0, -1).join(', ') + ' and ' + names[n - 1] + ' went to see the world, and liked it best here.' : 'All ' + n + ' of them went to see the world, and liked it best here.'}</p><button class="btn primary" type="button" data-close>Welcome home</button></div>`, 'home');
+    p.querySelectorAll('[data-home]').forEach(s => { const a = l.find(x => x.id === +s.dataset.home); s.replaceWith(window.ZooHD ? ZooHD.pic(a.genes, a.stage, n > 2 ? 92 : 132, { mood: 'joyful', plain: true }) : pic(a.genes, a.stage, 92)); });
+    M.sfx('love'); VO.play(l[0], 'happy');
+    for (const a of l) if (window.ZooFeel) ZooFeel.set(a, 'joyful', 1800, 'it is home again', 90);
+    return new Promise(done => { const t = setInterval(() => { if (open !== 'home'){ clearInterval(t); done(); } }, 120); });
   }
   async function scene(shots){ closePanel(); await Sc.play(sceneCv, shots); }
 
@@ -349,7 +360,7 @@
 
   // ---------- panels ----------
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  function sheet(html, name){ open = name || 'misc'; const p = $('#panel'); p.innerHTML = html; p.classList.remove('talk'); $('#sheet').hidden = false; p.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closePanel)); return p; }
+  function sheet(html, name){ open = name || 'misc'; const p = $('#panel'); p.innerHTML = html; p.classList.remove('talk', 'pc'); $('#sheet').hidden = false; p.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closePanel)); return p; }
   function closePanel(){ $('#sheet').hidden = true; open = null; clearInterval(panelTimer); }
   $('#sheet').addEventListener('pointerup', e => { if (e.target.id === 'sheet') closePanel(); });
   function refreshPanel(){ if (!open) return; if (open.startsWith('pet:')) showPet(+open.slice(4), true); else if (PANELS[open]) PANELS[open](true); }
@@ -357,52 +368,20 @@
   const MOODS = { happy: 'Happy as can be', ok: 'Doing fine', hungry: 'Hungry', dirty: 'Needs a bath', sad: 'Feeling lonely', sulky: 'Sulking (teens!)', sick: 'Poorly: needs medicine' };
   function bar(label, v){ const c = v < 25 ? 'low' : v < 55 ? 'mid' : ''; return `<div class="bar"><span>${label}</span><div class="track"><div class="fill ${c}" style="width:${Math.round(v)}%"></div></div><span>${Math.round(v)}</span></div>`; }
 
+  // an animal's own sheet: zoo/card.js has all of it. again: true after something changed; 'about' when leafing from one to the next
   function showPet(id, again){
     const a = S.animals.find(x => x.id === id); if (!a){ closePanel(); return; }
-    if (!again) VO.greet(a); // voices
+    if (again !== true) VO.greet(a); // voices
     if (away) return ZooVisit.pet(a);
-    open = 'pet:' + id;
-    const m = Z.mood(a), likes = Z.likesOf(a), need = Z.GROW[a.stage];
-    const AL = window.ZooAlbum, growHtml = AL ? '' : need ? (() => { const xpK = Math.min(1, a.xp / need.xp), ageK = Math.min(1, (S.last - a.born) / need.age); return `<h3>Growing up</h3><div class="progress"><div style="width:${Math.round(Math.min(xpK, ageK) * 100)}%"></div></div><p class="muted">${xpK < 1 ? 'More care helps them grow.' : ageK < 1 ? 'Well cared for. Growing takes a little more time.' : 'Ready to grow when happy and healthy!'}</p>`; })() : '';
-    const adult = a.stage === 2;
-    const line = Z.lineOf(a, showPet.n = (showPet.n || 0) + (again ? 0 : 1));
-    const html = (AL ? AL.top(a, { rename: true, mood: MK && MK.face(a) === 'worried' ? 'Very worried' : window.ZooFeel && ['happy', 'ok'].includes(m) ? ZooFeel.name(ZooFeel.of(a).mood) : MOODS[m], good: ['happy', 'ok'].includes(m), line, where: PP.where(a) }) : `<div class="head"><span class="muted">${esc(Z.kindName(a))}</span><button class="x" data-close>&times;</button></div>
-      <div class="pet"><div class="pic" id="petPic"></div><div class="who"><div class="name"><span>${esc(a.name || 'No name yet')}</span><button id="rename" aria-label="Rename">&#9998;</button></div>
-      <span class="mood ${['happy', 'ok'].includes(m) ? '' : 'bad'}">${MOODS[m]}</span>
-      <p class="muted">${PP.where(a)} \u00B7 ${Z.STAGES[a.stage]} \u00B7 <b>${esc(Z.natureOf(a).name || '')}</b></p><p id="petLine">\u201C${esc(line)}\u201D</p></div></div>`) + `
-      <div class="bars">${bar('Food', a.food)}${bar('Joy', a.joy)}${bar('Clean', a.clean)}${bar('Health', a.health)}</div>
-      <div class="acts">
-        <button class="btn ${a.food < 40 ? 'need' : ''}" id="feed"><i>&#127827;</i>Feed</button>
-        <button class="btn ${a.joy < 40 ? 'need' : ''}" id="play"><i>&#127934;</i>Play</button>
-        <button class="btn ${a.clean < 40 ? 'need' : ''}" id="bathe"><i>&#129532;</i>Bath</button>
-        <button class="btn ${a.sick || a.health < 60 ? 'need' : ''}" id="medicine"><i>&#128138;</i>Medicine</button>
-        <button class="btn" id="cuddle"><i>&#129303;</i>Cuddle</button>
-        <button class="btn" id="move"><i>${a.where === 'house' ? '&#127795;' : '&#127968;'}</i>${PP.moveLabel(a)}</button>
-      </div>
-      <div id="foods" hidden><h3>What to feed</h3><div class="chips">${Z.FOODS.filter(f => f.id !== 'milk' || a.stage === 0).map(f => `<button class="chip ${likes.has(f.id) ? 'fav' : ''}" data-food="${f.id}">${likes.has(f.id) ? '&#9733; ' : ''}${esc(f.name)}</button>`).join('')}</div><p class="muted">&#9733; marks favourites.</p></div>
-      ${AL ? AL.rest(a) : growHtml}
-      ${adult ? `<h3>Grown-up things</h3><div class="chips"><button class="btn" id="pair">&#128149; Pair up</button><button class="btn" id="rehome">&#127969; Forever home</button></div>` : ''}`;
-    const p = sheet(html, 'pet:' + id);
-    if (AL) AL.mount(p, a, again); else $('#petPic').appendChild(pic(a.genes, a.stage, 112));
-    const say = r => { if (AL && r) AL.said(id, r.said); const pp = pets.get(id); if (pp && r){ pp.said = r.said; pp.saidT = performance.now() / 1000; } };
-    $('#feed').onclick = () => { const f = $('#foods'); f.hidden = !f.hidden; };
-    p.querySelectorAll('[data-food]').forEach(b => b.onclick = async () => say(await act({ type: 'feed', id, food: b.dataset.food })));
-    for (const k of ['play', 'bathe', 'medicine', 'cuddle']) $('#' + k).onclick = async () => say(await act({ type: k, id }));
-    $('#move').onclick = async () => { if (PP.choosePlace(a)) return; await act({ type: 'move', id, where: a.where === 'house' ? 'yard' : 'house' }, true); toast(a.where === 'house' ? 'Off to the yard!' : 'Inside it goes. Find them in the house.'); };
-    $('#rename').onclick = () => rename(a);
-    if (window.ZooMini) ZooMini.petButton(p, id);
-    if (LVW) LVW.panel(a, p); // living: rest, wish, friends, surroundings
-    if (window.ZooThingsUI) window.ZooThingsUI.pet(a, p); // things: the vet, dressing up, home cooking
-    window.ZooNeeds.card(p, a); // polish: what it needs, as pictures
-    if (AL){ p.querySelector('.acts').after($('#foods')); if (a.where){ const f = document.createElement('button'); f.type = 'button'; f.className = 'btn sm alb-find'; f.id = 'find'; f.innerHTML = '&#128205; Go to it'; f.onclick = () => { if (a.where !== view) go(a.where); closePanel(); const q = pets.get(a.id); if (q){ q.wait = 3; walkTo(q.x - 12, q.y); } }; p.querySelector('.alb-pet .name').appendChild(f); } } // album
-    if (adult){ $('#pair').onclick = () => pairPanel(a); $('#rehome').onclick = () => rehomePanel(a); }
-    if (window.ZooTalk) ZooTalk.card(p, a); // talk
-    if (window.ZooFeel) ZooFeel.card(p, a); // feelings
-    if (MK) MK.card(p, a);
-    if (window.ZooDocUI) ZooDocUI.card(p, a); // doctor
-    if (window.ZooFirst) ZooFirst.card(p, a); // first day
+    if (again !== true) showPet.n = (showPet.n || 0) + 1;
+    ZooCard.show(a, again);
     if (!a.name && !again && !(window.ZooFirst && ZooFirst.nameLater(a))) setTimeout(() => open === 'pet:' + id && rename(a), 300);
   }
+  ZooCard.attach({ state: () => S, act, sheet: (h, n) => sheet(h, n), close: () => closePanel(), esc, rename: a => rename(a), pair: a => pairPanel(a), rehome: a => rehomePanel(a),
+    line: a => Z.lineOf(a, showPet.n || 0), where: a => PP.where(a), moveLabel: a => PP.moveLabel(a),
+    felt(id, said){ if (window.ZooAlbum) ZooAlbum.said(id, said); const p = pets.get(id); if (p){ p.said = said; p.saidT = performance.now() / 1000; } },
+    goTo(a){ if (a.where !== view) go(a.where); closePanel(); const q = pets.get(a.id); if (q){ q.wait = 3; walkTo(q.x - 12, q.y); } },
+    async move(a){ if (PP.choosePlace(a)) return; await act({ type: 'move', id: a.id, where: a.where === 'house' ? 'yard' : 'house' }, true); toast(a.where === 'house' ? 'Off to the yard!' : 'Inside it goes. Find them in the house.'); } });
   function rename(a){
     sheet(`<div class="head"><h2>A name for this ${esc(Z.kindName(a).toLowerCase())}</h2><button class="x" data-close>&times;</button></div><div class="pet"><div class="pic" id="nPic"></div></div>
       <form class="field" id="nf"><input id="nm" maxlength="16" placeholder="Name" value="${esc(a.name)}" autocomplete="off"><button class="btn primary">Save</button></form>`, 'name');
@@ -427,6 +406,7 @@
     $('#yes').onclick = async () => { if (await act({ type: 'rehome', id: a.id })) closePanel(); };
   }
 
+  let menuWide = false; // the admin's part of the menu stays as it was left
   const PANELS = {
     kinds: () => window.ZooAlbum.kinds(),
     animals(again){
@@ -435,7 +415,7 @@
       sheet(`<div class="head"><h2>Your animals <span class="muted">${S.animals.length}/${Z.MAX_ANIMALS}</span></h2><button class="x" data-close>&times;</button></div>
         <div class="list">${list.map(a => `<button class="row" data-a="${a.id}"><span data-pic="${a.id}"></span><span class="t"><b>${esc(a.name || 'No name yet')}</b><span>${esc(Z.kindName(a))} \u00B7 ${MOODS[Z.mood(a)]} \u00B7 ${PP.name(a.where)}</span></span></button>`).join('')}</div>
         ${S.eggs.length ? `<h3>In the nest</h3><p>${S.eggs.length} egg${S.eggs.length > 1 ? 's' : ''}, hatching ${S.eggs.map(e => 'in ' + Math.max(1, Math.ceil((e.hatch - S.last) / 6e4)) + ' min').join(', ')}.</p>` : ''}
-        <h3>Your book</h3><div class="chips"><button class="btn" id="book">&#128214; Forever homes${S.memorial.length ? ' and the Rainbow Meadow' : ''}</button></div>`, 'animals');
+        <h3>Your book</h3><div class="chips"><button class="btn" id="book">&#128214; Forever homes</button></div>`, 'animals');
       document.querySelectorAll('[data-pic]').forEach(s => { const a = S.animals.find(x => x.id === +s.dataset.pic); s.replaceWith(pic(a.genes, a.stage, 52)); });
       document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const a = S.animals.find(x => x.id === +b.dataset.a); if (a.where !== view) go(a.where); closePanel(); const p = pets.get(a.id); if (p){ p.wait = 3; walkTo(p.x - 12, p.y, () => showPet(a.id)); } });
       $('#book').onclick = () => PANELS.book();
@@ -445,7 +425,7 @@
       const row = (x, note) => `<div class="row"><span data-g='${esc(JSON.stringify([x.genes, x.stage == null ? 2 : x.stage]))}'></span><span class="t"><b>${esc(x.name)}</b><span>${esc(x.kind || '')} \u00B7 ${note}</span></span></div>`;
       sheet(`<div class="head"><h2>Your book</h2><button class="x" data-close>&times;</button></div>
         <h3>Forever homes</h3><div class="list">${S.homes.length ? S.homes.slice().reverse().map(x => row(x, 'living happily with a family')).join('') : '<p class="muted">Grown-ups you send to forever homes are remembered here.</p>'}</div>
-        ${S.memorial.length ? `<h3>The Rainbow Meadow</h3><div class="list">${S.memorial.slice().reverse().map(x => row(x, 'forever loved')).join('')}</div>` : ''}
+        ${S.memorial.length ? `<h3>On their way home</h3><p class="muted">They come as soon as there is room in the zoo.</p><div class="list">${S.memorial.map(x => row(x, 'packing its bag')).join('')}</div>` : ''}
         <h3>Rare coats</h3><div class="list">${S.coats && S.coats.length ? S.coats.slice().reverse().map(c => row({ genes: c.genes, stage: 0, name: Z.kindName({ genes: c.genes, stage: 0 }), kind: 'Rare coat' }, esc(Z.BY_MORPH[c.morph].note))).join('') : '<p class="muted">About one rescue in forty has a very special coat. Look for the sparkle on the rescue board.</p>'}</div>`, 'book');
       $('#panel').querySelectorAll('[data-g]').forEach(s => { const [ge, st] = JSON.parse(s.dataset.g); s.replaceWith(pic(ge, st, 52)); });
     },
@@ -472,25 +452,26 @@
     story(){
       const st = Z.storyView(S);
       sheet(`<div class="head"><h2>${st.finished ? 'Free roam' : 'Chapter ' + st.chapter + ': ' + esc(st.name)}</h2><button class="x" data-close>&times;</button></div>
-        ${st.finished ? '<p>Every chapter is done. The zoo is yours: keep rescuing, raising and decorating.</p>' : `<ol class="steps">${st.steps.map((s, i) => `<li class="${i < st.step ? 'done' : i === st.step ? 'now' : ''}">${esc(s)}</li>`).join('')}</ol><p class="muted">The story is a guide. You can do anything else at any time.</p>`}
-        <h3>Chapters</h3><ol class="steps">${Z.ARCS.map((a, i) => `<li class="${st.done.includes(a.id) ? 'done' : i === st.chapter - 1 ? 'now' : ''}">${esc(a.name)}</li>`).join('')}</ol>
+        ${st.finished ? '<p>Every chapter is done. The zoo is yours: keep rescuing, raising and decorating.</p>' : `<ol class="steps">${st.steps.map((s, i) => `<li class="${i < st.step ? 'done' : i === st.step ? 'now' : ''}">${esc(s)}</li>`).join('')}</ol><p class="muted">No hurry. You can do anything else at any time.</p>`}
+        <details class="quiet"><summary>Chapters <span class="muted">${st.done.length} of ${Z.ARCS.length} done</span></summary><ol class="steps">${Z.ARCS.map((a, i) => `<li class="${st.done.includes(a.id) ? 'done' : i === st.chapter - 1 ? 'now' : ''}">${esc(a.name)}</li>`).join('')}</ol></details>
         <div class="chips"><button class="btn" id="replay">&#127916; Watch the opening again</button></div>`, 'story');
       $('#replay').onclick = async () => { await scene(Sc.opening(keeper, openingCast())); placeTune(); };
     },
     menu(){
       const giftDay = S.gift === Z.dayOf(serverNow());
       sheet(`<div class="head"><h2>${esc(keeper)}\u2019s Zoo</h2><button class="x" data-close>&times;</button></div>
-        <div class="chips"><button class="btn ${giftDay ? '' : 'primary'}" id="gift" ${giftDay ? 'disabled' : ''}>&#127873; ${giftDay ? 'Gift opened today' : 'Open today\u2019s gift'}</button>
-        <button class="btn" id="snd">${M.muted() ? '&#128263; Sound off' : '&#128264; Sound on'}</button><button class="btn" id="book2">&#128214; Your book</button></div>
-        <p class="muted">${S.streak > 1 ? S.streak + ' days in a row. ' : ''}The animals get hungry and a bit sad while you are away, and nothing worse. They will be here, however long it takes.</p>
+        ${giftDay ? '' : '<button class="btn primary menu-gift" id="gift">&#127873; Open today\u2019s gift</button>'}
+        <div class="chips menu-tiles"><button class="btn" id="book2">&#128214; Your book</button><button class="btn" id="snd">${M.muted() ? '&#128263; Sound off' : '&#128264; Sound on'}</button></div>
+        <p class="muted" style="margin-top:14px">${giftDay ? 'Today\u2019s gift is open. ' : ''}${S.streak > 1 ? S.streak + ' days in a row. ' : ''}Everyone will be here, however long you stay away.</p>
         <p><a href="/" class="muted">Back to Squareless Chess</a></p>
-        ${admin ? `<h3>Admin</h3><p class="muted">Only you see this. Give someone the zoo by their username: it stays hidden from everyone else.</p>
+        ${admin ? `<details class="quiet" id="adminBox" ${menuWide ? 'open' : ''}><summary>Admin</summary><p class="muted">Only you see this. Give someone the zoo by their username: it stays hidden from everyone else.</p>
           <form class="field" id="grant"><input id="gu" placeholder="Username" autocomplete="off"><input id="gn" placeholder="Another name in the title (optional)" autocomplete="off"><button class="btn primary">Give access</button></form>
           <div id="who" class="list" style="margin-top:10px"></div>
-          <h3>Test time</h3><div class="chips"><button class="btn sm" data-skip="1">+1 hour</button><button class="btn sm" data-skip="6">+6 hours</button><button class="btn sm" data-skip="24">+1 day</button><button class="btn sm warn" data-skip="72">+3 days</button></div><p class="muted">Moves your own zoo forward in time to test growing up, hatching and being away.</p>` : ''}`, 'menu');
+          <h3>Test time</h3><div class="chips"><button class="btn sm" data-skip="1">+1 hour</button><button class="btn sm" data-skip="6">+6 hours</button><button class="btn sm" data-skip="24">+1 day</button><button class="btn sm warn" data-skip="72">+3 days</button></div><p class="muted">Moves your own zoo forward in time to test growing up, hatching and being away.</p></details>` : ''}`, 'menu');
+      const box = admin ? $('#adminBox') : $('#panel'); if (admin) box.ontoggle = () => { menuWide = box.open; };
       if (window.ZooFirst) ZooFirst.menu($('#panel'), admin, TRY);
-      if (window.ZooGifts) ZooGifts.menu($('#panel')); if (window.ZooPhoto) ZooPhoto.menu($('#panel')); if (MK) MK.menu($('#panel'), admin); if (window.ZooMindUI) ZooMindUI.menu($('#panel')); // mind
-      $('#gift').onclick = async () => { const r = await act({ type: 'gift' }, true); if (r){ M.sfx('coin'); toast('+' + r.hearts + ' hearts' + (r.streak > 1 ? ', ' + r.streak + ' days in a row!' : '!')); PANELS.menu(); } };
+      if (window.ZooGifts) ZooGifts.menu($('#panel')); if (window.ZooPhoto) ZooPhoto.menu($('#panel')); if (MK) MK.menu(box, admin); if (window.ZooMindUI) ZooMindUI.menu($('#panel')); // mind
+      if (!giftDay) $('#gift').onclick = async () => { const r = await act({ type: 'gift' }, true); if (r){ M.sfx('coin'); toast('+' + r.hearts + ' hearts' + (r.streak > 1 ? ', ' + r.streak + ' days in a row!' : '!')); PANELS.menu(); } };
       $('#snd').onclick = () => { M.setMuted(!M.muted()); if (!M.muted()) placeTune(); PANELS.menu(); };
       $('#book2').onclick = () => PANELS.book();
       if (admin){
@@ -506,7 +487,7 @@
   // living (zoo/living-view.js): what the animals do with themselves
   LVW = window.ZooLivingView ? window.ZooLivingView.make({ T, pets, me, PANELS, state: () => S, view: () => view, open: () => open, t: () => last / 1000, now: () => serverNow(), cam: () => lowCam || ({ x: cam.x, y: cam.y, w: world.width / cam.s, h: world.height / cam.s }),
     walkable, randomSpot, walkTo, go, act, toast, sheet, close: closePanel, showPet: id => showPet(id), pic, bar, esc, sfx: k => M.sfx(k) }) : null;
-  if (window.ZooAlbum) window.ZooAlbum.attach({ state: () => S, away: () => !!away, now: () => serverNow(), sheet: (h, n) => sheet(h, n), esc, toast, PANELS, pet: id => showPet(id) }); // album
+  if (window.ZooAlbum) window.ZooAlbum.attach({ state: () => S, away: () => !!away, now: () => serverNow(), sheet: (h, n) => sheet(h, n), esc, toast, PANELS, pet: (id, how) => showPet(id, how) }); // album
   let skew = 0; const serverNow = () => Date.now() + skew;
   document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => { M.unlock(); M.sfx('open'); PANELS[b.dataset.open](); }));
   $('#menuBtn').addEventListener('click', () => { M.unlock(); M.sfx('open'); PANELS.menu(); });
@@ -562,6 +543,7 @@
   for (const x of [window.ZooGifts, window.ZooVisit, window.ZooPhoto]) if (x) x.init(tools);
   // first day: being shown round, and how to play (zoo/first.js, first-how.js)
   if (window.ZooHow) ZooHow.init({ state: () => S, act, busy: () => busy });
+  if (window.ZooSide) ZooSide.attach({ state: () => S, away: () => !!away, open: () => open });
   if (window.ZooFirst) ZooFirst.attach({ state: () => S, act, busy: () => busy, ready: () => ready, away: () => !!away, view: () => view, deco: () => deco, open: () => open, sheet: (h, n) => sheet(h, n), close: closePanel, toast, esc, pic, bar, me, pets, walkTo, go, pet: id => showPet(id), PANELS, api, cam: () => cam, dpr, board: () => board, now: () => serverNow() });
   if (window.ZooThingsUI) window.ZooThingsUI.attach({ state: () => S, act, toast, sheet: (h, n) => sheet(h, n), esc, pet: id => showPet(id), close: closePanel, PANELS, view: () => view });
   // talk (zoo/talk-ui.js): the animals say how they feel

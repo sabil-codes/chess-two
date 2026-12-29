@@ -363,13 +363,35 @@
       for (const e of s.eggs.slice()) if (e.hatch <= t) hatch(s, e, t);
     }
     s.last = at;
+    comeHome(s, at);
     Things.settle(s, at); // things: a name for each illness
     for (const a of s.animals) if (a.alive) grow(s, a, at);
     liv.settle(s, at); // living
     talk.settle(s, at); // talk: new friends, growing up
     return s;
   }
-  // s.memorial holds whoever was lost before 4.26, when that could still happen. It is kept as it is, and nothing adds to it now
+  // s.memorial holds whoever an older version of the zoo let go, before 4.26. They come home, the first time this
+  // code moves that zoo on: the same name, looks and age, well fed and well. Their nature, memories and friendships were never kept,
+  // so those begin anew, under a new id. The list is emptied as they come, so nobody comes twice; one who is somehow here already is
+  // not made again. They only take free places (the same limit as for the zoo's own babies, a place kept for every egg): the others
+  // wait in the list, which the book shows as being on their way, and come as soon as there is room. Nothing that is there changes.
+  function comeHome(s, at){
+    s.events = s.events.filter(e => e.k !== 'farewell'); // a goodbye nobody has seen yet is not shown any more
+    if (!Array.isArray(s.memorial) || !s.memorial.length || s.first.on) return; // a new player finds their way round first
+    const same = (a, m) => looks(a.genes) === looks(m.genes) && (!a.name || a.name === m.name || m.name === kindName(m)), ids = [], wait = [];
+    for (const m of s.memorial){
+      if (!m || !m.genes || !(m.genes.sp === 'hybrid' || BY_SP[m.genes.sp])){ if (m) wait.push(m); continue; } // cannot be drawn: kept as it is
+      if (s.animals.some(a => a.alive && same(a, m))) continue;
+      if (living(s) + s.eggs.length >= MAX_ANIMALS + 2){ wait.push(m); continue; }
+      const stage = [0, 1, 2].includes(m.stage) ? m.stage : 0, was = stage ? GROW[stage - 1] : { xp: 0, age: 0 }, genes = copy(m.genes), coats = s.coats.slice(), name = cleanText(m.name || '', NAME_MAX);
+      const a = makeAnimal(s, genes, { at, extra: { stage, xp: was.xp, name: name === kindName({ genes, stage }) ? '' : name, food: 90, joy: 90, clean: 90 } }); s.coats = coats; // its coat is in the book already
+      a.born = Math.max(Math.min(s.created, at), Math.min(at, m.at || at) - was.age);
+      if (genes.wear){ delete genes.wear.patch; for (const k of Object.keys(genes.wear)) if (Things.free(s, genes.wear[k]) < 1) delete genes.wear[k]; if (!Object.keys(genes.wear).length) delete genes.wear; } // its bow, unless somebody else wears that now
+      s.animals.push(a); ids.push(a.id);
+    }
+    s.memorial = wait; if (ids.length) event(s, { k: 'home', ids });
+  }
+  const looks = g => JSON.stringify([g.sp, g.kind, g.fur, g.belly, g.dark, g.body, g.ears, g.snout, g.tail, g.mark, g.extra, g.morph || '']);
   function hatch(s, e, at){
     if (living(s) >= MAX_ANIMALS + 2 && !e.boom) return; // a full zoo still takes its own babies, up to two over; the next egg waits until there is room
     s.eggs = s.eggs.filter(x => x !== e);

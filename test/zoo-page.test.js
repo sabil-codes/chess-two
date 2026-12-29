@@ -50,6 +50,14 @@ for (const name of ['v1 new', '4.21 well played', '4.23 the monkey half mended',
     G.go(v); assert.equal(G.view(), v); for (const [k, a] of S.animals.entries()){ a.where = v; Object.assign(a, { sick: false, health: 100, food: 80, joy: 80, clean: 80 }, LOOKS[(k + i) % LOOKS.length]); }
     const was = b.count(); b.step(6); b.step(40, 50); assert.ok(b.count() > was, v + ' is drawn');
   }
-  for (const a of S.animals){ G.pet(a.id); b.step(1); G.close(); } for (const p of ['animals', 'rescue', 'shop', 'story', 'menu', 'map', 'book', 'settings']){ G.open(p); b.step(1); G.close(); }
+  for (const a of S.animals){ b.win.ZooCard.show(a, 'about'); if (S.animals.length > 1) assert.equal(b.win.ZooCard.view(), 'about'); b.step(1); G.pet(a.id); b.step(1); G.close(); } for (const p of ['animals', 'rescue', 'shop', 'story', 'menu', 'map', 'book', 'settings', 'kinds']){ G.open(p); b.step(1); G.close(); }
+  // the first look (zoo/card.js) of each kind of day, the drawer in the yard (zoo/side.js), and somebody coming home
+  const [x] = S.animals, card = b.win.ZooCard; for (const l of [...LOOKS, { name: '' }, { rest: 5 }, { nap: S.last + 9e9 }]){ const was = { ...x }; Object.assign(x, { sick: false, health: 100, food: 80, joy: 80, clean: 80 }, l); G.pet(x.id); assert.equal(card.view(), 'now'); assert.ok(card.state(x).word && card.main(x).do); b.step(2, 100); G.close(); Object.assign(x, was); }
+  b.win.ZooSide.open(true); assert.ok(b.win.ZooSide.isOpen()); b.step(2); b.win.ZooSide.open(false);
   await b.settle(); assert.deepEqual(b.bad, []);
 } });
+test('somebody an older version had let go is welcomed home, and it is drawn', async () => {
+  const s = Z.upgrade(JSON.parse(JSON.stringify(OLD['4.21 well played'].state))); s.first.on = false; s.events = [{ k: 'home', ids: s.animals.slice(0, 3).map(a => a.id) }]; const b = browser(s, new Date(2026, 11, 29, 12).getTime()), panel = b.win.document.querySelector('#panel'); await b.settle();
+  for (let i = 0; i < 80 && !/Look who is here/.test(panel.innerHTML); i++){ if (b.win.ZooScenes.active()) b.win.ZooScenes.skip(); b.step(2, 50); await b.settle(); }
+  assert.match(panel.innerHTML, /Look who is here/); assert.match(panel.innerHTML, /liked it best here/); b.step(3, 100); assert.deepEqual(b.bad, []);
+});
