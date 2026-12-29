@@ -1,0 +1,13 @@
+/* The mess hall (zoo/hall-ui.js). It stands on the minigames' stage styles (mini.css): the bar at the top, the sheet, the card at the end. */
+#hall { position: fixed; inset: 0; z-index: 15; background: #f3d3a4; }
+#hall[hidden] { display: none; }
+#hallCv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; image-rendering: pixelated; }
+.hall-sheet { background: linear-gradient(transparent 30%, rgba(60, 30, 45, .28)); }
+.hall-sheet .panel { max-width: 460px; }
+@media (min-width: 700px) { .hall-sheet { align-items: flex-end; } .hall-sheet .panel { margin-bottom: 24px; border-radius: 26px; } }
+.hall-go { display: flex; width: 100%; justify-content: center; align-items: center; gap: 8px; min-height: 52px; margin-top: 10px; font-size: 17px; }
+.hall-go small { font-size: 14px; opacity: .9; }
+.hall-book { display: block; margin: 12px auto 0; min-height: 44px; padding: 6px 14px; background: none; font-size: 14px; font-weight: 600; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; }
+.hall-list { display: grid; gap: 8px; max-height: 46vh; overflow-y: auto; }
+.hall-list > div { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 10px 14px; border-radius: 16px; background: #fff; }
+.hall-list span:last-child { grid-column: 1 / -1; font-size: 13px; color: var(--soft); }

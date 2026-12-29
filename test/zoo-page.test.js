@@ -11,8 +11,9 @@ const HTML = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8');
 const SCRIPTS = [...HTML.matchAll(/<script src="\/zoo\/([\w-]+\.js)"/g)].map(m => m[1]).map(f => [f, new vm.Script(fs.readFileSync(path.join(DIR, f), 'utf8'), { filename: f })]);
 const OLD = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'zoo-old-saves.json'), 'utf8'));
 
-function browser(state, clock){
-  let now = 1000, frames = [], drawn = 0; const none = () => {}, bad = [];
+// w and h: the size of the screen. act: the page's actions go through the real rules, and its timers run
+function browser(state, clock, { w = 390, h = 844, act = false } = {}){
+  let now = 1000, frames = [], drawn = 0, timers = []; const none = () => {}, bad = [];
   // whatever a page may ask of an element that this one does not have: it can be called, read and counted with, and does nothing
   const nothing = new Proxy(function (){}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* (){} : k === 'then' ? undefined : k === 'length' ? 0 : nothing, set: () => true, apply: () => nothing, construct: () => nothing, has: () => true });
   // a 2D context with a prototype like the real one, because zoo/layers.js reads its list of methods from there
@@ -33,12 +34,12 @@ function browser(state, clock){
     querySelector: q => { if (q[0] === '#'){ if (!named.has(q)) named.set(q, element(/^#(world|scene)$/.test(q) ? 'canvas' : 'div')); return named.get(q); } return null; }, querySelectorAll: () => [] };
   const store = {}, keep = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
   const answer = () => ({ ok: true, state, now: state.last, who: 'x', keeper: 'Hanan', admin: true, board: Z.rescueBoard(state, state.last), post: 0 });
-  const win = { document, CanvasRenderingContext2D: Context, localStorage: keep, sessionStorage: keep, location: { hash: '', href: 'http://zoo/zoo', search: '', pathname: '/zoo', reload: none }, history: { replaceState: none, pushState: none }, navigator: { userAgent: 'test', language: 'en', maxTouchPoints: 1 }, screen: { width: 390, height: 844 }, innerWidth: 390, innerHeight: 844, devicePixelRatio: 2, performance: { now: () => now }, matchMedia: () => ({ matches: false, addEventListener: none, addListener: none }), getComputedStyle: () => ({ getPropertyValue: () => '' }),
-    requestAnimationFrame: f => frames.push(f), cancelAnimationFrame: none, requestIdleCallback: f => 0, setTimeout: () => 0, clearTimeout: none, setInterval: () => 0, clearInterval: none, addEventListener: none, removeEventListener: none, dispatchEvent: none, queueMicrotask, structuredClone, console: { log: none, info: none, warn: none, error: (...a) => bad.push(a.join(' ')) }, Image: function (){ return element('img'); }, Path2D: function (){ return nothing; }, OffscreenCanvas: undefined, DOMMatrix: function (){ return nothing; }, Event: function (){}, CustomEvent: function (){}, MutationObserver: function (){ return { observe: none, disconnect: none }; }, ResizeObserver: function (){ return { observe: none, disconnect: none }; }, IntersectionObserver: function (){ return { observe: none, disconnect: none }; }, URL, Blob, TextEncoder, TextDecoder, AbortController, atob, btoa, fetch: async () => ({ ok: true, status: 200, json: async () => answer(), text: async () => '' }) };
+  const win = { document, CanvasRenderingContext2D: Context, localStorage: keep, sessionStorage: keep, location: { hash: '', href: 'http://zoo/zoo', search: '', pathname: '/zoo', reload: none }, history: { replaceState: none, pushState: none }, navigator: { userAgent: 'test', language: 'en', maxTouchPoints: 1 }, screen: { width: 390, height: 844 }, innerWidth: w, innerHeight: h, devicePixelRatio: 2, performance: { now: () => now }, matchMedia: () => ({ matches: false, addEventListener: none, addListener: none }), getComputedStyle: () => ({ getPropertyValue: () => '' }),
+    requestAnimationFrame: f => frames.push(f), cancelAnimationFrame: none, requestIdleCallback: f => 0, setTimeout: (f, ms = 0) => act ? timers.push({ at: now + ms, f }) : 0, clearTimeout: i => { if (act && timers[i - 1]) timers[i - 1].at = Infinity; }, setInterval: () => 0, clearInterval: none, addEventListener: none, removeEventListener: none, dispatchEvent: none, queueMicrotask, structuredClone, console: { log: none, info: none, warn: none, error: (...a) => bad.push(a.join(' ')) }, Image: function (){ return element('img'); }, Path2D: function (){ return nothing; }, OffscreenCanvas: undefined, DOMMatrix: function (){ return nothing; }, Event: function (){}, CustomEvent: function (){}, MutationObserver: function (){ return { observe: none, disconnect: none }; }, ResizeObserver: function (){ return { observe: none, disconnect: none }; }, IntersectionObserver: function (){ return { observe: none, disconnect: none }; }, URL, Blob, TextEncoder, TextDecoder, AbortController, atob, btoa, fetch: async (u, o) => { const r = act && /zoo\/act/.test(u) ? Object.assign(answer(), Z.act(state, JSON.parse(o.body), clock + now)) : answer(); return { ok: true, status: 200, json: async () => r, text: async () => '' }; } };
   win.Date = class extends Date { constructor(...a){ super(...(a.length ? a : [clock + now])); } static now(){ return clock + now; } }; // the hour is the test's own: some things are only drawn at night
   win.window = win.self = win.globalThis = win; vm.createContext(win);
   for (const [f, s] of SCRIPTS){ if (f === 'game.js') win.ZooTitle.show = async () => {}; s.runInContext(win); }
-  return { win, bad, count: () => drawn, settle: async () => { for (let i = 0; i < 12; i++) await new Promise(r => setImmediate(r)); }, step(n = 1, ms = 16){ for (let i = 0; i < n; i++){ now += ms; const l = frames; frames = []; for (const f of l) f(now); } } };
+  return { win, bad, count: () => drawn, settle: async () => { for (let i = 0; i < 12; i++) await new Promise(r => setImmediate(r)); }, step(n = 1, ms = 16){ for (let i = 0; i < n; i++){ now += ms; for (const q of timers) if (q.at <= now){ q.at = Infinity; q.f(); } const l = frames; frames = []; for (const f of l) f(now); } } };
 }
 
 const PLACES = ['yard', 'house'].concat(Z.Places ? Z.Places.AREAS.map(a => a.id) : ['beach', 'forest', 'nursery', 'greenhouse', 'meadow']), LOOKS = [{}, { food: 5 }, { joy: 5 }, { clean: 5 }, { sick: true, health: 70 }, { food: 0, joy: 0, clean: 0 }];
@@ -51,5 +52,22 @@ for (const name of ['v1 new', '4.21 well played', '4.23 the monkey half mended',
     const was = b.count(); b.step(6); b.step(40, 50); assert.ok(b.count() > was, v + ' is drawn');
   }
   for (const a of S.animals){ G.pet(a.id); b.step(1); G.close(); } for (const p of ['animals', 'rescue', 'shop', 'story', 'menu', 'map', 'book', 'settings']){ G.open(p); b.step(1); G.close(); }
+  b.win.ZooHall.open(); assert.ok(b.win.ZooHall.active(), 'the mess hall opens'); const was = b.count(); b.step(6); assert.ok(b.count() > was, 'the mess hall is drawn'); b.win.ZooHall.close(); b.step(2);
   await b.settle(); assert.deepEqual(b.bad, []);
 } });
+
+// a whole supper in the mess hall, cooked by the page's own aid with a finger on the pot, on four screens; then everybody in the zoo has eaten
+for (const [w, h, n] of [[390, 844, 8], [320, 568, 26], [844, 390, 22], [1280, 800, 22]]) test(`a supper cooked on a screen of ${w} by ${h} for ${n}: every step, every animal at its table, and everybody fed`, async () => {
+  const s = Z.upgrade(JSON.parse(JSON.stringify(OLD['4.21 well played'].state))), kinds = Z.SPECIES.map(k => k.id), t0 = new Date(2026, 11, 29, 12).getTime(); if (s.first) s.first.on = false; s.last = t0;
+  s.animals.length = Math.min(n, s.animals.length); while (s.animals.length < n) s.animals.push(Object.assign(JSON.parse(JSON.stringify(s.animals[0])), { id: s.nextId++, name: 'Pip' + s.nextId, genes: Z.speciesGenes(kinds[s.animals.length % kinds.length], 'r' + s.nextId), sp: kinds[s.animals.length % kinds.length] }));
+  s.animals.forEach((a, i) => Object.assign(a, { alive: true, food: 10 + i * 2, joy: 60, health: 100, stage: i % 3, nature: Z.NATURES[i % 6].id, where: PLACES[i % PLACES.length], sick: i === 2, last: t0 }));
+  const b = browser(s, t0, { w, h, act: true }); await b.settle(); b.step(3); await b.settle(); for (let i = 0; i < 80 && b.win.ZooScenes.active(); i++){ b.win.ZooScenes.skip(); b.step(2, 50); await b.settle(); }
+  const G = b.win.ZooGame, U = b.win.ZooHall; G.close(); U.open(); b.step(2); const el = b.win.document.body.children.find(c => c.id === 'hall'), panel = el.querySelector('.mini-sheet').querySelector('.panel'); assert.match(panel.innerHTML, /One pot feeds them all/); panel.querySelector('[data-cook]').onclick();
+  const steps = []; let down = false; for (let i = 0; i < 4000; i++){
+    const r = U.run(); assert.ok(r, 'still at it'); if (steps[steps.length - 1] !== r.step){ steps.push(r.step); down = false; } if (r.step === 'meal' && r.part.end()) break;
+    const a = U.aid() && r.part.aid(); if (a){ const P = r.part; r.part.held = a[2] === true; if (!down) P.down(a[0], a[1], 1, 'touch'); else if (P.move) P.move(a[0], a[1], 1, 'touch'); down = a[2] === true; if (!down && P.up) P.up(a[0], a[1], 1, 'touch'); } else if (down && U.run().part.up){ r.part.up(0, 0, 1, 'touch'); r.part.held = down = false; }
+    b.step(1, 33); if (i % 3 === 0) await b.settle();
+  }
+  assert.deepEqual(steps, ['pick', 'chop', 'stir', 'pour', 'bell', 'meal']); assert.match(panel.innerHTML, /Everybody has eaten/); assert.equal(s.animals.filter(a => a.food >= 82).length, n, 'every one of them'); assert.equal(s.hall.n, 1); assert.ok(Object.values(s.hall.soups)[0] >= 2, 'the aid cooks well');
+  U.close(); b.step(3); assert.equal(U.active(), false); await b.settle(); assert.deepEqual(b.bad, []);
+});

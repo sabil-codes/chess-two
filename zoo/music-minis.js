@@ -57,4 +57,22 @@
     Object.assign({}, tiptoe, { chords: ['Eb', 'Bb', 'Fm7', 'Cm', 'Ab', 'Eb/G', 'Fm7', 'G7'], voice: 'warm', melVol: 0.07,
       mel: 'Bb4 _ G4 - Eb4 - G4 - | F4 _ _ - D4 - - - | Ab4 _ F4 - C5 - Ab4 - | G4 _ _ - - - - - | C5 _ Ab4 - Eb4 - Ab4 - | G4 _ _ - Bb4 - - - | Ab4 - - F4 - - C4 - | D4 - - - G4 - - -' }),
   ] };
+
+  // "One Big Pot": cooking in the mess hall. An easy walk in D with spoons on the edge of the pot.
+  const pot = { voice: 'pluck', drums: { kick: 'x - - - - o - -', clack: '- - x - - - x o', tick: '- o - - - o - -' }, swing: 0.2, melVol: 0.11, pad: 0.03, low: 'A3', bass: 0.08, bassPat: '0 - - 2 - - 1 -', arp: 0.022, arpPat: '- - 1 - - 2 - -', arpVoice: 'wood' };
+  P.hall = { title: 'One Big Pot', echo: [0.75, 0.16], again: [{ voice: 'reed', melVol: 0.07, duet: 0.35 }, { voice: 'box', counter: 0.03, counterVoice: 'reed' }], bpm: 100, loop: true, gap: 0, parts: [
+    Object.assign({ chords: ['D', 'G', 'Bm7', 'A', 'D/F#', 'G', 'Em7', 'A7'],
+      mel: 'F#4 - A4 - D5 - C#5 - | B4 _ - G4 - - F#4 - | F#4 - D4 F#4 - A4 B4 - | E4 _ _ - - C#4 - - | A4 - - D5 F#5 - E5 - | D5 - B4 G4 - - - - | G4 - F#4 E4 - B3 - E4 | C#4 _ - E4 - A4 - -' }, pot),
+    Object.assign({ chords: ['G', 'D/F#', 'Em7', 'Bm', 'G', 'A', 'F#m7', 'A7sus'],
+      mel: 'D5 _ - B4 - G4 - B4 | A4 _ - F#4 - - D4 - | E4 - G4 - B4 A4 - G4 | F#4 _ _ - - - B3 - | D4 - G4 - D5 - B4 - | C#5 - A4 - E5 - - - | E5 _ C#5 - A4 - C#5 - | D5 - B4 - E4 - - -' }, pot),
+  ] };
+
+  // "Everybody Sit Down": the supper itself. Slow, in three, warm all through.
+  const sit = { meter: 3, voice: 'flute', bassVoice: 'round', padVoice: 'choir', melVol: 0.075, pad: 0.045, low: 'F3', bass: 0.075, bassPat: '0 _ _ - 2 -', arp: 0.03, arpPat: '- - 1 - 2 -', arpVoice: 'ep' };
+  P['hall-table'] = { title: 'Everybody Sit Down', echo: [1, 0.22], again: [{ voice: 'reed', duet: 0.4 }, { voice: 'box' }], bpm: 88, loop: true, gap: 0, parts: [
+    Object.assign({ chords: ['F', 'Am7', 'Bb', 'F/A', 'Gm7', 'C7', 'F', 'C7'],
+      mel: 'C4 _ F4 _ A4 _ | C5 _ _ A4 G4 _ | F4 _ D4 _ Bb4 _ | A4 _ _ _ - - | Bb4 _ A4 G4 F4 _ | G4 _ _ C5 _ _ | A4 _ F4 _ C4 _ | E4 _ _ _ - -' }, sit),
+    Object.assign({ chords: ['Dm7', 'Bb', 'F', 'C', 'Dm7', 'Bb', 'Gm7', 'C7sus'],
+      mel: 'F4 _ A4 _ D5 _ | D5 _ C5 Bb4 _ _ | A4 _ C5 _ F5 _ | E5 _ _ C5 _ _ | D5 _ A4 _ F4 _ | F4 _ G4 Bb4 _ _ | D5 _ Bb4 _ G4 _ | C5 _ _ _ G4 _' }, sit),
+  ] };
 })(typeof self !== 'undefined' ? self : this);
